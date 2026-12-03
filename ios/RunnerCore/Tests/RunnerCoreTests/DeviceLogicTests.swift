@@ -329,6 +329,21 @@ final class RepeatedControlTests: XCTestCase {
         XCTAssertEqual(repeatedControls([control("a"), control("a", flags: 0), control("a", window: 1)]), [])
     }
 
+    func testTheKeyboardsOwnCopiesAreNotAsked() {
+        let at = { (id: String, top: Int) in
+            Node(parent: -1, window: 0, type: "Button", id: id, left: 0, top: top, right: 10, bottom: top + 10,
+                 flags: Flag.visible)
+        }
+        let keyboard = Node(parent: -1, window: 0, type: "Keyboard", left: 0, top: 500, right: 400, bottom: 800,
+                            flags: Flag.visible)
+        // the dictation key twice under the keys is the keyboard's; a bar's copies above it are the app's
+        let nodes = [at("done", 440), at("done", 460), keyboard, at("dictation", 810), at("dictation", 812)]
+        XCTAssertEqual(repeatedControls(nodes), [[0, 1]])
+        // one copy above the keyboard and one under it is still asked, and so are all with no keyboard shown
+        XCTAssertEqual(repeatedControls([at("x", 100), keyboard, at("x", 600)]), [[0, 2]])
+        XCTAssertEqual(repeatedControls([at("dictation", 810), at("dictation", 812)]), [[0, 1]])
+    }
+
     func testGroupsComeInTheScreensOrder() {
         let nodes = [control("b"), control("a"), control("b"), control("a"), control("c"), control("c")]
         for _ in 0 ..< 20 { XCTAssertEqual(repeatedControls(nodes), [[0, 2], [1, 3], [4, 5]]) }

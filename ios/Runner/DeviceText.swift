@@ -9,12 +9,37 @@ extension Device {
      */
     func focusedField(_ app: XCUIApplication) -> (field: XCUIElement, snap: XCUIElementSnapshot)? {
         let f = app.descendants(matching: .any).matching(NSPredicate(format: "hasKeyboardFocus == true")).firstMatch
-        // `exists` answers at once; a snapshot of a missing element waits for it to appear, as before a tap
-        guard f.exists, let snap = try? f.snapshot() else { return nil }
+        let snap: XCUIElementSnapshot
+        if let looked = firstIn(app, Device.hasKeyboardFocus) {
+            guard let found = looked else { return nil }
+            snap = found
+        } else {
+            // `exists` answers at once; a snapshot of a missing element waits for it to appear, as before a tap
+            guard f.exists, let own = try? f.snapshot() else { return nil }
+            snap = own
+        }
         if !snap.identifier.isEmpty {
             return (app.descendants(matching: snap.elementType).matching(identifier: snap.identifier).firstMatch, snap)
         }
         return (f, snap)
+    }
+
+    /**
+     * The first of the app's elements that fits, in the order a query meets them, by one snapshot of the whole app
+     * that asks XCTest only for what a field is read by (`KeyedSnapshot`), as a read of the screen takes it. Nil
+     * inside: none fits. Nil outside: this XCTest gives no such snapshot, or the app did not answer it, and the query
+     * is asked as before. On an iPhone 13 Pro Max a query's own snapshot took 0.9 to 1.4 s and its `exists` 0.3 to
+     * 0.8 s, and a text of five letters asked six of them.
+     */
+    private func firstIn(_ app: XCUIApplication, _ fits: (XCUIElementSnapshot) -> Bool) -> XCUIElementSnapshot?? {
+        guard let root = KeyedSnapshot.of(app) else { return nil }
+        // the app itself is no descendant of its own
+        var left = Array(root.children.reversed())
+        while let node = left.popLast() {
+            if fits(node) { return .some(node) }
+            left.append(contentsOf: node.children.reversed())
+        }
+        return .some(nil)
     }
 
     /// A field's text in a snapshot; a field showing its placeholder is empty.
@@ -23,10 +48,19 @@ extension Device {
         return value == snap.placeholderValue ? "" : value
     }
 
-    /// The field's text from a snapshot (nil when it is gone).
-    private func currentText(_ f: XCUIElement) -> String? {
-        (try? f.snapshot()).map(textIn)
+    /// The field as it stands now, nil when it is gone: the first of its type and identifier, or the one with the
+    /// focus where it has no identifier, as its query finds it.
+    private func now(_ input: FieldInput) -> XCUIElementSnapshot? {
+        let type = input.snap.elementType, id = input.snap.identifier
+        let looked = firstIn(input.app) {
+            id.isEmpty ? Device.hasKeyboardFocus($0) : $0.elementType == type && $0.identifier == id
+        }
+        if let looked { return looked }
+        return input.field.exists ? (try? input.field.snapshot()) : nil
     }
+
+    /// The field's text now (nil when it is gone).
+    private func currentText(_ input: FieldInput) -> String? { now(input).map(textIn) }
 
     /// Whether a field has the keyboard focus, and what a key can change of it (`KeyState`): nil where none has it, or
     /// a secure one, which reads back as dots. A phone's pasteboard is the app in front's alone, so a copy there is not
@@ -76,41 +110,42 @@ extension Device {
             return try typeUnfocused(request, into: app, job: job, focusMs: focusMs)
         }
         let replace = request.replace
-        let secure = snap.elementType == .secureTextField
-        let before = textIn(snap)
+        let secure = snap.elementType == .secureTextField, before = textIn(snap)
         let holds = { (now: String) in holdsText(now, before: before, text: text, replace: replace) }
         // keys, not a paste: a paste the user did not make brings up iOS's "Allow Paste" alert, which no one
         // answers here and which holds the text up (a timeout, or text doubled once it goes)
         keyboardUp(app, job: job)
         try job.stillWaited(before: "the text was typed")
         var verified: Bool? = false
-        var input = FieldInput(field: field, snap: snap, app: app, job: job, focusS: timeout, end: job.deadline)
-        if field.exists {
+        var input = FieldInput(field: field, snap: snap, app: app, job: job, focusS: timeout,
+                               turn: Device.keysOrientation(), end: job.deadline)
+        // the field was found by its snapshot a moment ago: it is not looked for once more before its first key
+        do {
             // an empty field has nothing to clear, and its focus is not looked at once more for it
             if replace, !before.isEmpty, try !clear(input) {
                 try job.stillWaited(before: "the text was typed")
                 throw Device.lostFocus
             }
-            if !replace || field.exists { try type(text, into: input, perSecond: 60) }
+            if !replace || now(input) != nil { try type(text, into: input, perSecond: 60) }
             // a secure field reads back as dots: waiting for it to hold the text took the whole echo wait, 1.5 s
             // a field that formats what is typed (a phone number) drops a key that comes while it rewrites itself,
             // one of ten at 60 a second: where what it must hold is known, it is typed again, a key at a time, once
             // it holds the focus again: a field that let go of it reads back as other
             let known = replace || before.isEmpty
-            verified = secure ? nil : echoed(field, job: job, givesUp: known, until: input.end, holds: holds)
+            verified = secure ? nil : echoed(input, givesUp: known, holds: holds)
             // from `extrasEnd` on no step of the retype begins, each checked before it goes: a look held for all of
             // XCTest's wait then would outlast the deadline. The first attempt goes on to the deadline, as before
             input.end = job.extrasEnd
-            if retypes(verified: verified, known: known, text: text), !input.over, field.exists, try clear(input) {
+            if retypes(verified: verified, known: known, text: text), !input.over, now(input) != nil, try clear(input) {
                 try typeEach(text, waitS: Device.echoWaitS, keys(input, perSecond: 15))
-                if !input.over { verified = echoed(field, job: job, givesUp: false, until: input.end, holds: holds) }
+                if !input.over { verified = echoed(input, givesUp: false, holds: holds) }
             }
         }
         // no verdict when the field cannot be read back: gone (it took the text and submitted), or secure
         let verdict = secure ? nil : verified
         let submits = submitsText(asked: request.submit, verified: verdict)
         // a field that is gone has taken the text and submitted it already
-        if submits, field.exists, !job.over { try type("\n", into: input, perSecond: 60) }
+        if submits, now(input) != nil, !job.over { try type("\n", into: input, perSecond: 60) }
         let out = try afterText(request.after, job: job)
         let wire = textWire(focusMs: focusMs, verified: verdict, notSubmitted: request.submit && !submits)
         return out.merging(wire) { $1 }
@@ -127,14 +162,16 @@ extension Device {
     }
 
     /// The field keys go to: its element, the snapshot that found its focus, its app, the request, how long a tap
-    /// that gives it the focus again is waited for, and from when none of its keys and reads begins (the deadline, or
-    /// for a retype `Job.extrasEnd`).
+    /// that gives it the focus again is waited for, the turn its keys go with, asked once a text as the device's
+    /// answer took 0.3 s on an iPhone, and from when none of its keys and reads begins (the deadline, or for a retype
+    /// `Job.extrasEnd`).
     struct FieldInput {
         let field: XCUIElement
         let snap: XCUIElementSnapshot
         let app: XCUIApplication
         let job: Job
         let focusS: Double
+        let turn: Int
         var end: Date
         var over: Bool { job.over || Date() >= end }
     }
@@ -148,7 +185,7 @@ extension Device {
     /// XCUI's typing writes plain text into the test's log and result bundle, and goes only to a field that holds the
     /// focus, as with none it records a failure that ends the runner's test.
     private func type(_ text: String, into input: FieldInput, perSecond: UInt64) throws {
-        if try !EventShim.type(text, orientation: Device.keysOrientation(), perSecond: perSecond) {
+        if try !EventShim.type(text, orientation: input.turn, perSecond: perSecond) {
             guard holdsFocus(input) else { throw Device.lostFocus }
             input.field.typeText(text)
         }
@@ -161,6 +198,11 @@ extension Device {
         guard !snap.identifier.isEmpty else {
             return sameField(was: Device.mark(snap), now: focusedField(input.app).map { Device.mark($0.snap) })
         }
+        let type = snap.elementType, id = snap.identifier
+        let looked = firstIn(input.app) {
+            $0.elementType == type && $0.identifier == id && Device.hasKeyboardFocus($0)
+        }
+        if let looked { return looked != nil }
         return input.app.descendants(matching: snap.elementType).matching(identifier: snap.identifier)
             .matching(NSPredicate(format: "hasKeyboardFocus == true")).firstMatch.exists
     }
@@ -194,18 +236,18 @@ extension Device {
      * more, and a loaded Mac's app takes its keys in long after they went. The wait lasts while the text keeps
      * changing, until it has held still for the echo wait (`givesUp`: half a second), counted from the read that last
      * saw it change, as one read of a slow app took most of a second, and for `echoMostS` at most, none begun past
-     * `until`; nil: the field is gone (a code entry that submitted itself took the text).
+     * the input's end; nil: the field is gone (a code entry that submitted itself took the text).
      */
-    private func echoed(_ field: XCUIElement, job: Job, givesUp: Bool, until: Date,
-                        holds: (String) -> Bool) -> Bool? {
+    private func echoed(_ input: FieldInput, givesUp: Bool, holds: (String) -> Bool) -> Bool? {
+        let job = input.job
         let stillS = givesUp ? 0.5 : Device.echoWaitS
-        let end = min(Date().addingTimeInterval(Device.echoMostS), until)
-        var last = currentText(field)
+        let end = min(Date().addingTimeInterval(Device.echoMostS), input.end)
+        var last = currentText(input)
         var changed = Date()
         while let now = last, !holds(now), Date().timeIntervalSince(changed) < stillS, Date() < end, !job.over {
             Thread.sleep(forTimeInterval: 0.05)
             let readAt = Date()
-            let next = currentText(field)
+            let next = currentText(input)
             if next != last { changed = readAt }
             last = next
         }
@@ -276,7 +318,7 @@ extension Device {
             toEnd: {
                 NSLog("appdyno runner: the deletes left text: the field is tapped at its end, for its caret")
                 // where it stands now: a search field narrows for its Cancel button, which its old end would tap
-                let frame = (try? input.field.snapshot())?.frame ?? input.snap.frame
+                let frame = self.now(input)?.frame ?? input.snap.frame
                 self.point(frame.maxX - min(8, frame.width / 4), frame.midY).tap()
                 guard input.over || self.holdsFocus(input) else { throw Device.lostFocus }
             }))
@@ -284,7 +326,7 @@ extension Device {
         if cleared {
             NSLog("appdyno runner: the field was cleared in %d ms", ms)
         } else {
-            let left = currentText(input.field)?.count ?? 0
+            let left = currentText(input)?.count ?? 0
             NSLog("appdyno runner: a delete took nothing after %d ms, %d characters left", ms, left)
         }
         return true
@@ -293,7 +335,7 @@ extension Device {
     /// The field's keys, sent at `perSecond`, and its text read back, for `typeEach` and `deleteEach`.
     private func keys(_ input: FieldInput, perSecond: UInt64) -> KeysProbe {
         KeysProbe(send: { try self.type($0, into: input, perSecond: perSecond) },
-                  read: { self.currentText(input.field) }, clock: { Date().timeIntervalSince1970 },
+                  read: { self.currentText(input) }, clock: { Date().timeIntervalSince1970 },
                   pause: { Thread.sleep(forTimeInterval: $0) }, over: { input.over })
     }
 

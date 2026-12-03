@@ -171,14 +171,21 @@ public func actionable(_ nodes: [Node]?, x: Int, y: Int) -> Bool {
 }
 
 /// The controls found more than once in the app's window, by index: a control drawn twice (an overlay's spare
-/// copy) comes in 2 or 3; an id repeated more is a list's rows.
+/// copy) comes in 2 or 3; an id repeated more is a list's rows. Not the keyboard's own, from its top down: iOS 27 has
+/// its dictation key twice under the keys, which a read says as the keyboard and no control, and asking which of the
+/// two a tap reaches took 0.4 s of every read with a keyboard up on an iPhone 13 Pro Max.
 public func repeatedControls(_ nodes: [Node]) -> [[Int]] {
+    let shown = { (node: Node) in node.window == 0 && node.flags & Flag.visible != 0 }
+    let keyboardTop = nodes.first { $0.type == "Keyboard" && shown($0) }?.top
     var groups: [String: [Int]] = [:]
-    for (index, node) in nodes.enumerated() where node.window == 0 && node.flags & Flag.visible != 0 {
+    for (index, node) in nodes.enumerated() where shown(node) {
         if let id = node.id { groups["\(node.type)#\(id)", default: []].append(index) }
     }
     // in the screen's order: a dictionary's varies, and only the first few are asked
-    return groups.values.filter { (2 ... 3).contains($0.count) }.sorted { $0[0] < $1[0] }
+    let keyboards = { (group: [Int]) in
+        keyboardTop.map { top in group.allSatisfy { nodes[$0].top >= top } } ?? false
+    }
+    return groups.values.filter { (2 ... 3).contains($0.count) && !keyboards($0) }.sorted { $0[0] < $1[0] }
 }
 
 /// What a group of copies is known by: the control and how many of it there are. Where they stand, and how large,

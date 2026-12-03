@@ -299,9 +299,12 @@ export abstract class RpcDevice extends DeviceActions {
       replace?: boolean;
       submit?: boolean;
       secret?: boolean;
+      ready?: Promise<unknown>;
       focusTimeoutMs?: number;
     } & ActOptions = {},
   ): Promise<TextResult> {
+    // the agent touches the field and types in one call
+    await opts.ready;
     const settle = opts.settle === false ? undefined : Settle.parse(opts.settle ?? {});
     const { result } = await this.call(
       'text.set',

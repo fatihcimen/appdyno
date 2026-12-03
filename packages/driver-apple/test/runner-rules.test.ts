@@ -118,6 +118,26 @@ describe('the rules the direct read shares with the runner', () => {
     for (const c of covers) expect(coverKey(nodes, c.hidden), c.why).toBe(c.cover);
   });
 
+  it("leaves the keyboard's own copies unasked, as the runner does: the dictation key twice under the keys", () => {
+    // RunnerCore's testTheKeyboardsOwnCopiesAreNotAsked, the same screens
+    const at = (c: string, id: string | undefined, top: number, bottom = top + 10): Node => ({
+      p: -1,
+      w: 0,
+      c,
+      ...(id && { id }),
+      b: [0, top, 10, bottom],
+      f: 1,
+    });
+    const keyboard = at('Keyboard', undefined, 500, 800);
+    const dictation = [at('Button', 'dictation', 810), at('Button', 'dictation', 812)];
+    const done = [at('Button', 'done', 440), at('Button', 'done', 460)];
+    expect(repeatedControls([...done, keyboard, ...dictation])).toEqual([[0, 1]]);
+    expect(repeatedControls([at('Button', 'x', 100), keyboard, at('Button', 'x', 600)])).toEqual([
+      [0, 2],
+    ]);
+    expect(repeatedControls(dictation)).toEqual([[0, 1]]);
+  });
+
   it('asks of copies again when the runner does', () => {
     expect(rules.copies.verdicts.length).toBeGreaterThan(0);
     for (const t of rules.copies.verdicts) {

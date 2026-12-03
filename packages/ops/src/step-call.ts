@@ -105,12 +105,16 @@ async function typeText(
 ): Promise<Done> {
   // a simulator types a US keyboard's text by its helper's keys, anything else by its runner, which it may wait
   // for: a typing by keys that the runner's start ended meanwhile is no wait, and takes no 3 s
-  // a simulator's keyboard would rewrite the text once its field loses the focus
-  const asIs = await typingAsIs(s);
+  // a simulator's keyboard would rewrite the text as it is typed and once its field loses the focus: its corrections
+  // are put off before the first key, while the device touches the field where it does that itself
+  const settled = typingAsIs(s);
+  // heard by the device before its first key, and below
+  settled.catch(() => undefined);
   const waited = s.device.agentUp ? undefined : Date.now();
   const r = await s.device
     .typeText(st.text, {
       ...(at && { at }),
+      ready: settled,
       replace: st.replace ?? false,
       submit: st.submit ?? false,
       // a listed secret goes by no clipboard, which another app, a keyboard's history or a sync would read
@@ -131,6 +135,7 @@ async function typeText(
         );
       throw e;
     });
+  const asIs = await settled;
   const started =
     waited !== undefined && s.device.agentUp && Date.now() - waited >= 3_000
       ? `, after the runner's start: ${((Date.now() - waited) / 1000).toFixed(1)} s`
