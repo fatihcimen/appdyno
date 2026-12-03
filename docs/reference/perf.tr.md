@@ -527,33 +527,33 @@ Bunun nasıl ve hangi cihazlarda sınandığı: [kanıtlar](perf-evidence.tr.md#
 
 Kendiniz çalıştırın: `node scripts/speed.mjs <device id> [runs]`, bir MCP istemcisinin en sık yaptığı çağrıları fixture uygulamasında (`dev.appdyno.fixture`, `android/fixture` ya da `ios/` içinden), herhangi bir cihazda ölçer. Önce `pnpm build`. Her çalıştırma, bir istemcinin yaptığı gibi stdio üzerinden yeni bir sunucu başlatır, `initialize` ve `tools/list` gönderir, sonra aşağıdaki çağrıları. Her çağrı yanıtıyla kanıtlanır: bir dokunuş sonraki ekrana ulaşmalı, yazılan bir alan metni tutmalıdır; bir ret ya da eksik bir kanıt çalıştırmayı durdurur. Fixture her `launch_app`'ten önce durdurulur, bu yüzden her açılış soğuktur. Ölçülenlerden önceki bir çalıştırma cihazın ihtiyaç duyduğunu (iOS runner'ının derlenmesini ve başlatılmasını ya da Android ajanınınkini) başlatır ve yalnızca ilk okuması saklanır. Sonunda betik başlattığı iOS runner'ını durdurur ve bitmesini bekler, çünkü xcodebuild bitirirken oturumun sonuçlarını betiğin durum klasörüne yazar; sonra o klasörü siler.
 
-5 çalıştırmanın medyanları ve en kötüleri, ms olarak, her biri MCP sunucusu üzerinden stdio ile: simulator, emulator ve iPhone 1.5.0'da, 2026-12-03'te, 10 çekirdekli ve macOS 26.7.3'lü bir M1 Pro'da; Samsung 2026-11-09'da ve Xiaomi 2026-11-07'de, 15 çekirdekli ve macOS 27.0.1'li bir M5 Pro'da. Host yükü her cihazın yanındadır. Bir dokunuş ya da kaydırma iki biçimde ölçülür. Yalnızca dokunuş, `read: none` ile, dokunuş gidince, durulma ve okuma olmadan yanıt verir ve tek başına hiçbir şey kanıtlamaz: betik onu ardından gelen, ölçülmeyen bir beklemeyle kanıtlar. Durulmuş ekranla, yani varsayılanla, çağrı ekranın 200 ms boyunca durgun kalmasını da bekler ve neyin değiştiğiyle yanıt verir; bu onun kanıtıdır. Başka yerlerdeki bir dokunuş çoğu zaman yalnızca dokunuştur, bu yüzden onu o satırla karşılaştırın:
+5 çalıştırmanın medyanları ve en kötüleri, ms olarak, her biri MCP sunucusu üzerinden stdio ile: simulator, emulator, iPhone ve Xiaomi 1.5.0'da, 2026-12-03'te, 10 çekirdekli ve macOS 26.7.3'lü bir M1 Pro'da; Samsung 2026-11-09'da, 15 çekirdekli ve macOS 27.0.1'li bir M5 Pro'da. Host yükü her cihazın yanındadır. Bir dokunuş ya da kaydırma iki biçimde ölçülür. Yalnızca dokunuş, `read: none` ile, dokunuş gidince, durulma ve okuma olmadan yanıt verir ve tek başına hiçbir şey kanıtlamaz: betik onu ardından gelen, ölçülmeyen bir beklemeyle kanıtlar. Durulmuş ekranla, yani varsayılanla, çağrı ekranın 200 ms boyunca durgun kalmasını da bekler ve neyin değiştiğiyle yanıt verir; bu onun kanıtıdır. Başka yerlerdeki bir dokunuş çoğu zaman yalnızca dokunuştur, bu yüzden onu o satırla karşılaştırın:
 
 | çağrı                                                     | iOS simulator'ı | Android emulator'ı | iPhone        | Samsung       | Xiaomi        |
 | --------------------------------------------------------- | --------------- | ------------------ | ------------- | ------------- | ------------- |
-| `initialize`                                              | 197 / 212       | 178 / 185          | 174 / 176     | 120 / 131     | 104 / 115     |
-| `tools/list`                                              | 12 / 12         | 9 / 10             | 9 / 9         | 6 / 6         | 6 / 7         |
-| `list_devices`                                            | 189 / 198       | 161 / 167          | 372 / 395     | 118 / 148     | 476 / 568     |
-| `read_screen`, bir sunucunun ilki                         | 686 / 809       | 58 / 250           | 386 / 436     | 147 / 181     | 136 / 159     |
-| fixture'ın `launch_app`'i, soğuk                          | 4.326 / 4.371   | 1.045 / 1.080      | 3.414 / 3.634 | 1.548 / 1.615 | 1.890 / 2.063 |
-| `read_screen`                                             | 24 / 35         | 23 / 27            | 215 / 223     | 49 / 59       | 58 / 68       |
-| `swipe_screen`, yalnızca dokunuş (`read: none`)           | 317 / 319       | 698 / 713          | 947 / 954     | 380 / 432     | 679 / 717     |
-| `swipe_screen`, durulmuş ekranla                          | 3.224 / 3.309   | 1.318 / 1.336      | 4.076 / 4.087 | 2.344 / 2.350 | 2.512 / 2.560 |
-| `selector` ile `read_screen`                              | 18 / 125        | 15 / 18            | 131 / 134     | 123 / 151     | 42 / 44       |
-| koordinatla `tap_screen`, yalnızca dokunuş (`read: none`) | 153 / 279       | 293 / 297          | 371 / 381     | 80 / 108      | 142 / 144     |
-| koordinatla `tap_screen`, durulmuş ekranla                | 1.053 / 1.196   | 472 / 485          | 1.033 / 1.076 | 711 / 1.517   | 810 / 858     |
-| geri                                                      | 435 / 486       | 491 / 493          | 1.227 / 1.244 | 768 / 803     | 624 / 805     |
-| seçiciyle `tap_screen`, durulmuş ekranla                  | 1.061 / 1.140   | 674 / 685          | 1.192 / 1.296 | 989 / 1.075   | 825 / 879     |
-| seçiciyle bir alana `type_text`                           | 1.554 / 1.589   | 715 / 743          | 2.344 / 2.597 | 930 / 949     | 1.199 / 1.351 |
-| ekrandaki bir öğe için `timeoutMs` ile `check_element`    | 466 / 481       | 267 / 460          | 465 / 601     | 160 / 162     | 130 / 144     |
-| `take_screenshot`                                         | 132 / 200       | 40 / 50            | 193 / 310     | 166 / 284     | 111 / 119     |
-| `read_logs`, 20 satır                                     | 1.105 / 1.626   | 51 / 53            | 173 / 189     | 717 / 747     | 233 / 246     |
+| `initialize`                                              | 197 / 212       | 178 / 185          | 174 / 176     | 120 / 131     | 181 / 187     |
+| `tools/list`                                              | 12 / 12         | 9 / 10             | 9 / 9         | 6 / 6         | 9 / 10        |
+| `list_devices`                                            | 189 / 198       | 161 / 167          | 372 / 395     | 118 / 148     | 161 / 178     |
+| `read_screen`, bir sunucunun ilki                         | 686 / 809       | 58 / 250           | 386 / 436     | 147 / 181     | 1.804 / 2.428 |
+| fixture'ın `launch_app`'i, soğuk                          | 4.326 / 4.371   | 1.045 / 1.080      | 3.414 / 3.634 | 1.548 / 1.615 | 2.386 / 2.436 |
+| `read_screen`                                             | 24 / 35         | 23 / 27            | 215 / 223     | 49 / 59       | 75 / 83       |
+| `swipe_screen`, yalnızca dokunuş (`read: none`)           | 317 / 319       | 698 / 713          | 947 / 954     | 380 / 432     | 671 / 717     |
+| `swipe_screen`, durulmuş ekranla                          | 3.224 / 3.309   | 1.318 / 1.336      | 4.076 / 4.087 | 2.344 / 2.350 | 2.412 / 2.493 |
+| `selector` ile `read_screen`                              | 18 / 125        | 15 / 18            | 131 / 134     | 123 / 151     | 55 / 67       |
+| koordinatla `tap_screen`, yalnızca dokunuş (`read: none`) | 153 / 279       | 293 / 297          | 371 / 381     | 80 / 108      | 256 / 359     |
+| koordinatla `tap_screen`, durulmuş ekranla                | 1.053 / 1.196   | 472 / 485          | 1.033 / 1.076 | 711 / 1.517   | 884 / 967     |
+| geri                                                      | 435 / 486       | 491 / 493          | 1.227 / 1.244 | 768 / 803     | 622 / 682     |
+| seçiciyle `tap_screen`, durulmuş ekranla                  | 1.061 / 1.140   | 674 / 685          | 1.192 / 1.296 | 989 / 1.075   | 923 / 960     |
+| seçiciyle bir alana `type_text`                           | 1.554 / 1.589   | 715 / 743          | 2.344 / 2.597 | 930 / 949     | 1.211 / 1.401 |
+| ekrandaki bir öğe için `timeoutMs` ile `check_element`    | 466 / 481       | 267 / 460          | 465 / 601     | 160 / 162     | 519 / 573     |
+| `take_screenshot`                                         | 132 / 200       | 40 / 50            | 193 / 310     | 166 / 284     | 310 / 337     |
+| `read_logs`, 20 satır                                     | 1.105 / 1.626   | 51 / 53            | 173 / 189     | 717 / 747     | 308 / 335     |
 
 - iOS simulator'ı: iOS 27.2'li bir iPhone 17 Pro, host yükü 3,9-4,9.
 - Android emulator'ı: API 37'li bir Pixel 6 AVD (`google_apis`, arm64), `-gpu host`, host yükü 3,1-3,6. Bu tablodan önceki API 34'lüydü.
 - iPhone: iOS 27.2.1'li bir iPhone 13 Pro Max, USB ile, çalıştırmalardan önce yeniden başlatıldı, host yükü 1,7-2,8. `read_logs`'u, uygulamanın log aktarıcısının açılışından beri gönderdiği satırları okur. Aynı telefon, öncesinde saatlerce sürüldükten sonra yavaşlamıştı: `type_text` yeniden başlatılana kadar 7 ile 14 s sürdü.
 - Samsung: Android 14'lü bir SM-A525F, USB ile, `97aa4b06`'da, host yükü 4,8-5,1. `read_logs`'u bu commit'te de tablonun önceki build'inde de 717-764 ms sürdü, o zaman 446 sürmüştü: telefonun logunda olan, kodun değil.
-- Xiaomi: Türkçe Android 16'lı bir 25078RA3EY, USB ile, `b9c2bbf0`'da, host yükü 5,4-6,2.
+- Xiaomi: Türkçe Android 16'lı bir 25078RA3EY, USB ile, host yükü 1,8-2,7; fixture ona `manage_app install` ile kondu, o da telefonun USB kurulum sorusunu yanıtladı. Her sunucunun ilk okuması ajanı yeniden başlatır, çünkü bir telefon bir oturumdan sonra appdyno'dan hiçbir şey tutmaz: `APPDYNO_KEEP_AGENT=1` onu tutar.
 
 Durulmuş ekranla bir çağrının süresinin çoğu uygulamanın kendisinindir: betiğin settle sütunu ne kadar olduğunu söyler. `back` Android'de tuştur, iOS'ta ekranın kendi kontrolü. `selector` ile `read_screen` ve `timeoutMs` ile `check_element` bir ekran değiştikten sonra gelir, bu yüzden her biri onu yeniden okur. Bir bekleme, öğesi 200 ms'lik sessiz pencereden sonra hâlâ oradaysa geçer, bu yüzden durgun bir ekranda `check_element` o pencereyi harcar. Bir iOS uygulamasını başlatan `launch_app`, geç gelen bir sayfa için ekranını 1 s daha izler. 2026-12-02'de, bu Mac'te, 1.4.2 ile o günün 1.5 kodu simulator'da ve iPhone'da her çağrıda aynı sürdü, 90 ms içinde. 2026-12-03'te 1.5.0 simulator'da bir alana 1.560 ms'de yazdı; yazmadaki değişikliğinden önceki kod 2.024 ms sürüyordu. Bir sayı bu yükteki bu Mac'e göredir.
 
