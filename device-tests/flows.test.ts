@@ -393,10 +393,16 @@ for (const { platform, serial, form } of targets)
       'records and replays from the command line, each command its own process',
       async () => {
         const flow = cliFile;
+        // each command's answer and when it came, so a step that fails shows what the ones before it said, as a tap
+        // that answered and went nowhere
+        const said: string[] = [];
         const run = async (...args: string[]) => {
           const r = await cli(...args, '--device', serial, '--share');
-          expect(r.err && r.code ? r.err : '').toBe('');
-          expect(r.code).toBe(0);
+          said.push(
+            `${new Date().toISOString()} ${args.join(' ')}: ${r.out.trim()} ${r.err.trim()}`,
+          );
+          expect(r.err && r.code ? r.err : '', said.join('\n')).toBe('');
+          expect(r.code, said.join('\n')).toBe(0);
           return r;
         };
         await run('run-flow', 'record');
