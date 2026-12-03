@@ -131,9 +131,9 @@ export const BUDGETS = {
   p50: { pct: 25, by: 50 },
   // a call's slowest times wait on the device's own animations and on this Mac's load: 25 % at most
   p95: { pct: 50, by: 100 },
-  // a tool's stalls, its calls over 3 times their place's median of the first third and 100 ms past it, more in the
-  // last third than the first by over 3 and over twice the chance spread, the root of both: a web view's read slow one
-  // time in six made the last third's read stalls 6 fewer to 6 more than the first's over 1000 orders of 2026-12-03
+  // a tool's stalls, its calls over twice their place's median of the first third and 100 ms past it, and every tool's
+  // together, more in the last third than the first by over 3 and over twice the root of both: every tool's came 6
+  // fewer to 6 more than the first's over 1000 orders of 2026-12-03, a web view's read slow one time in six among them
   stalls: { pct: 0, by: 3 },
 };
 
@@ -221,12 +221,12 @@ const placeDrift = (calls: Placed[]): Drift | undefined => {
   return { early: first, late: first * r, by: first * (r - 1), pct: (r - 1) * 100 };
 };
 
-/** A place's calls in its first and last thirds that stalled: over 3 times the first third's median, and 100 ms past it. */
+/** A place's calls in its first and last thirds that stalled: over twice the first third's median, and 100 ms past it. */
 const stalled = (calls: Placed[]) => {
   const n = Math.floor(calls.length / 3);
   const base = median(calls.slice(0, n).map((c) => c.ms));
   const count = (cs: Placed[]) =>
-    cs.filter((c) => c.ms > 3 * base && c.ms - base > BUDGETS.p95.by).length;
+    cs.filter((c) => c.ms > 2 * base && c.ms - base > BUDGETS.p95.by).length;
   return n < DRIFT_MIN_THIRD
     ? undefined
     : { early: count(calls.slice(0, n)), late: count(calls.slice(-n)) };
@@ -273,9 +273,19 @@ export function budgets(run: SoakRun): Budget[] {
     const was = stalls.get(tool) ?? { early: 0, late: 0 };
     stalls.set(tool, { early: was.early + s.early, late: was.late + s.late });
   }
-  for (const [tool, s] of [...stalls].sort(([a], [b]) => a.localeCompare(b))) {
+  // stalls spread over tools are few in each: every tool's together are held too
+  const all = [...stalls.values()].reduce(
+    (a, s) => ({ early: a.early + s.early, late: a.late + s.late }),
+    {
+      early: 0,
+      late: 0,
+    },
+  );
+  const rows = [...stalls].sort(([a], [b]) => a.localeCompare(b));
+  for (const [tool, s] of stalls.size > 0 ? [...rows, ['every tool', all] as const] : []) {
     const by = s.late - s.early;
-    const pct = s.early > 0 ? (by / s.early) * 100 : by > 0 ? Infinity : 0;
+    // none in the first third is held as one, so that its share is a number
+    const pct = (by / Math.max(s.early, 1)) * 100;
     const row = budget(`${tool}, stalls`, '', { ...s, by, pct }, BUDGETS.stalls);
     out.push({
       ...row,
@@ -426,7 +436,7 @@ export function markdown(run: SoakRun, s: SoakSummary): string {
     '',
     '## Budgets',
     '',
-    `The last third of the run against its first, after ${WARM_CYCLES} cycles of warm-up: memory by the median of each cycle's end, a call's p50 by its place in its scenario, each time against those of the first third after the same scenario, its p95 where a third holds 30 of its calls, and each tool's stalls, calls over 3 times their place's median of the first third and 100 ms past it. A measure fails past both its share and its floor; one with too few samples is not judged.`,
+    `The last third of the run against its first, after ${WARM_CYCLES} cycles of warm-up: memory by the median of each cycle's end, a call's p50 by its place in its scenario, each time against those of the first third after the same scenario, its p95 where a third holds 30 of its calls, and the stalls of each tool and of every tool, calls over twice their place's median of the first third and 100 ms past it. A measure fails past both its share and its floor; one with too few samples is not judged.`,
     '',
     table(
       ['what', 'first third', 'last third', 'change %', 'may grow by', ''],

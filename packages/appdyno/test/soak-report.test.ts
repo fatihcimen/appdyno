@@ -99,6 +99,6 @@ describe("the soak's judge", () => {
     let left = 6;
     const stalls = (n: number, _: number, p: string) =>
       n > LATE && p === 'list: open_link' && left-- > 0 ? 5 : 1;
-    expect(over(budgets(run(stalls)))).toEqual(['open_link, stalls']);
+    expect(over(budgets(run(stalls)))).toEqual(['open_link, stalls', 'every tool, stalls']);
   });
 });
