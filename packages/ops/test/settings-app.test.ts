@@ -4,11 +4,15 @@ import { join } from 'node:path';
 import { inCall, type DeviceProvider, type DeviceSettings, type SettingName } from '@appdyno/core';
 import { DeviceError, LOCKED_HINT } from '@appdyno/protocol';
 import { opCaller } from '@appdyno/testing/calls.js';
+import { asHost } from '@appdyno/testing/fake-host.js';
 import { fakeSecretTool } from '@appdyno/testing/fake-secrets.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_POLICY, opsFor, ServerContext, type Policy } from '../src/index.js';
 import { passcodeTool, UNLOCKED } from '../src/passcode.js';
+
+// the store's fakes speak the Mac's commands: on Linux the store would take its secret service's
+asHost('darwin');
 
 const SERIAL = 'phone-1';
 const PASSCODE = '246810';
