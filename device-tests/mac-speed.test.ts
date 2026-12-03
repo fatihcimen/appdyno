@@ -218,7 +218,12 @@ describe.runIf(UDID || SERIAL)('the Mac app against its budgets', () => {
     // a line the self-test skipped, as on a busy Mac, judged nothing and counts for none of them
     const left = lines.find((l) => l.check?.startsWith('speed:') && l.skipped !== undefined);
     if (left) skip(`${String(left.check)} was not judged: ${String(left.skipped)}`);
-    expect(judged.length).toBe(10);
+    // every check the self-test's source has, so one added is asked for with it and one lost fails
+    const asked = readFileSync(
+      new URL('../mac/Viewer/SelfTestSpeed.m', import.meta.url),
+      'utf8',
+    ).match(/@"speed: /g);
+    expect(judged.length).toBe(asked?.length);
   }, 180_000);
 
   it('shows a moving stream on the glass at its rate, and a click within its time, with no stall', async ({
