@@ -9,6 +9,16 @@ import { checkedOps, opCaller } from '@appdyno/testing/calls.js';
 
 beforeEach(() => {
   vi.stubEnv('APPDYNO_STATE_DIR', mkdtempSync(join(tmpdir(), 'appdyno-bare-refusals-')));
+  // a shell that signs for a phone has these set, and with one of them a phone has a runner at hand: not in these cases
+  for (const name of [
+    'APPDYNO_IOS_TEAM',
+    'APPDYNO_IOS_PROFILE',
+    'APPDYNO_IOS_KEYCHAIN',
+    'APPDYNO_IOS_KEYCHAIN_PASSWORD',
+    'APPDYNO_IOS_PRODUCTS',
+    'APPDYNO_IOS_DEVICE_PRODUCTS',
+  ])
+    vi.stubEnv(name, undefined);
 });
 afterEach(() => {
   vi.unstubAllEnvs();

@@ -1,11 +1,25 @@
 import { readFileSync } from 'node:fs';
-import { assert, describe, expect, it } from 'vitest';
+import { afterEach, assert, beforeEach, describe, expect, it, vi } from 'vitest';
 import { must } from '@appdyno/core';
 import { phoneFacts, type ListedPhone } from '../src/devicectl.js';
 import { iphoneProvider, phoneNeed } from '../src/phone-provider.js';
 import { fine, overlapped, slowDevicectl } from '@appdyno/testing/slow-devicectl.js';
 
 const phone = '00001234-0123456789ABCDEF';
+
+// a shell that signs for a phone has these set, and with one of them a phone has a runner at hand: not in these cases
+beforeEach(() => {
+  for (const name of [
+    'APPDYNO_IOS_TEAM',
+    'APPDYNO_IOS_PROFILE',
+    'APPDYNO_IOS_KEYCHAIN',
+    'APPDYNO_IOS_KEYCHAIN_PASSWORD',
+    'APPDYNO_IOS_PRODUCTS',
+    'APPDYNO_IOS_DEVICE_PRODUCTS',
+  ])
+    vi.stubEnv(name, undefined);
+});
+afterEach(() => vi.unstubAllEnvs());
 
 describe('the iPhone provider', () => {
   it('lists the phones on a cable, and how each is driven by its iOS', async () => {
