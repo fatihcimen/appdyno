@@ -279,19 +279,19 @@ Trying them showed what to fix in appdyno. An app with two launcher activities, 
 
 ## Speed
 
-Medians of 5 runs, through MCP over stdio, on the fixture app, on an M5 Pro, on 2026-11-10 (the phones on 2026-11-09). The iPhone is a 13 Pro Max, and the Android phone a Samsung SM-A525F:
+Medians of 5 runs, through MCP over stdio, on the fixture app, on 1.5.0, on an M1 Pro, on 2026-12-03. The iPhone is a 13 Pro Max. The Android phone is a Samsung SM-A525F, measured on 2026-11-09 on an M5 Pro:
 
 | call              | iOS simulator | Android emulator | iPhone   | Android phone |
 | ----------------- | ------------- | ---------------- | -------- | ------------- |
-| read the screen   | 18 ms         | 11 ms            | 308 ms   | 49 ms         |
-| tap by coordinate | 890 ms        | 469 ms           | 970 ms   | 711 ms        |
-| tap by selector   | 1,084 ms      | 696 ms           | 918 ms   | 989 ms        |
-| type into a field | 1,137 ms      | 648 ms           | 1,934 ms | 930 ms        |
-| screenshot        | 82 ms         | 28 ms            | 184 ms   | 166 ms        |
+| read the screen   | 24 ms         | 23 ms            | 215 ms   | 49 ms         |
+| tap by coordinate | 1,053 ms      | 472 ms           | 1,033 ms | 711 ms        |
+| tap by selector   | 1,061 ms      | 674 ms           | 1,192 ms | 989 ms        |
+| type into a field | 1,554 ms      | 715 ms           | 2,344 ms | 930 ms        |
+| screenshot        | 132 ms        | 40 ms            | 193 ms   | 166 ms        |
 
 A tap waits until the screen has been still for 200 ms and answers with what changed, so most of its time is the app's own. In a checkout, after `pnpm build` and with the fixture app installed on the device, `node scripts/speed.mjs <device id>` runs the same calls on your Mac. [Speed](docs/reference/perf.md#speed) has every call, where the time goes, and what each one proves.
 
-**Long sessions.** On 2026-12-02, on an M5 Pro, an iPhone 17 Pro simulator on iOS 27.2 and a Pixel 6 emulator on API 37 were each driven for 30 minutes through the library and for 20 minutes through one MCP server. The library made 1,382 calls on the simulator and 2,784 on the emulator, and the server 1,264 and 2,097: every call was answered. The iOS runner stayed at 345 MB and the Android agent at 48 to 56 MB from start to end, and nothing was left running after either session closed. The release sweep judges memory growth and late-against-early latency for each call, and fails a run that grows or slows: [CI and releases](docs/reference/ci.md).
+**Long sessions.** On 2026-12-02, on an M1 Pro, an iPhone 17 Pro simulator on iOS 27.2 and a Pixel 6 emulator on API 37 were each driven for 30 minutes through the library and for 20 minutes through one MCP server. The library made 1,382 calls on the simulator and 2,784 on the emulator, and the server 1,264 and 2,097: every call was answered. The iOS runner stayed at 345 MB and the Android agent at 48 to 56 MB from start to end, and nothing was left running after either session closed. The release sweep judges memory growth and late-against-early latency for each call, and fails a run that grows or slows: [CI and releases](docs/reference/ci.md).
 
 ## Documentation
 

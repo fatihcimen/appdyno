@@ -458,6 +458,30 @@ Hiçbir çalıştırmada hiçbir şey kıpırdamadı ve hiçbir yanıt eski değ
 uygulamayı ajanla yan yana başlatarak azaldı. Başka bir aracın UI otomasyonu üzerinde bunu yapmaz; orada oturum reddedilebilir
 ve cihaza dokunmamış olmalıdır.
 
+### Fixture'ın çağrıları, 2026-11-10
+
+[Hız](perf.tr.md#hız) tablosunun 2026-12-03'ten önceki simulator, emulator ve iPhone sütunları: 15 çekirdekli ve macOS 27.0.1'li bir M5 Pro'da; simulator iOS 27.2'li bir iPhone 17 Pro ve emulator API 34'lü bir Pixel 6, 2026-11-10'da; iPhone iOS 27.2'li bir 13 Pro Max, 2026-11-09'da. Medyanlar ve en kötüleri, ms olarak:
+
+| çağrı                                                     | iOS simulator'ı | Android emulator'ı | iPhone        |
+| --------------------------------------------------------- | --------------- | ------------------ | ------------- |
+| `initialize`                                              | 141 / 153       | 142 / 148          | 134 / 137     |
+| `tools/list`                                              | 7 / 7           | 8 / 9              | 6 / 7         |
+| `list_devices`                                            | 112 / 123       | 119 / 175          | 220 / 258     |
+| `read_screen`, bir sunucunun ilki                         | 375 / 434       | 30 / 32            | 591 / 624     |
+| fixture'ın `launch_app`'i, soğuk                          | 2.044 / 2.139   | 823 / 834          | 2.636 / 2.654 |
+| `read_screen`                                             | 18 / 27         | 11 / 14            | 308 / 317     |
+| `swipe_screen`, yalnızca dokunuş (`read: none`)           | 313 / 315       | 647 / 710          | 913 / 1.044   |
+| `swipe_screen`, durulmuş ekranla                          | 2.768 / 2.965   | 1.336 / 1.402      | 3.965 / 4.233 |
+| `selector` ile `read_screen`                              | 14 / 108        | 11 / 12            | 139 / 140     |
+| koordinatla `tap_screen`, yalnızca dokunuş (`read: none`) | 168 / 311       | 260 / 294          | 310 / 314     |
+| koordinatla `tap_screen`, durulmuş ekranla                | 890 / 993       | 469 / 599          | 970 / 1.101   |
+| geri                                                      | 384 / 813       | 486 / 562          | 1.123 / 1.133 |
+| seçiciyle `tap_screen`, durulmuş ekranla                  | 1.084 / 1.149   | 696 / 759          | 918 / 925     |
+| seçiciyle bir alana `type_text`                           | 1.137 / 1.333   | 648 / 690          | 1.934 / 2.076 |
+| ekrandaki bir öğe için `timeoutMs` ile `check_element`    | 49 / 52         | 23 / 26            | 163 / 281     |
+| `take_screenshot`                                         | 82 / 113        | 28 / 81            | 184 / 223     |
+| `read_logs`, 20 satır                                     | 1.128 / 1.205   | 45 / 47            | 1 / 2         |
+
 ## Yansıtma
 
 Bir pencerenin kendi maliyeti, boştaki bir iPhone 17 Pro simulator'ında her ekranın dışında tutularak, sessiz bir Mac'te (yük 3 ile 10 arası), 22 s'lik beş ve 60 s'lik bir çalıştırma boyunca: ilk resmi 338 ms'de (269 ile 437 arası), hiçbir şey kıpırdamazken bir çekirdeğin %0,01'i ve durulduktan sonra 106 MB, ilk saniyesinde 121 MB.

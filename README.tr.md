@@ -279,19 +279,19 @@ Onları denemek appdyno'da neyin düzeltilmesi gerektiğini gösterdi. LeakCanar
 
 ## Hız
 
-5 çalıştırmanın medyanı; MCP üzerinden stdio ile, fixture uygulamasında, bir M5 Pro'da, 2026-11-10'da (telefonlar 2026-11-09'da). iPhone bir 13 Pro Max, Android telefon bir Samsung SM-A525F:
+5 çalıştırmanın medyanı; MCP üzerinden stdio ile, fixture uygulamasında, 1.5.0'da, bir M1 Pro'da, 2026-12-03'te. iPhone bir 13 Pro Max. Android telefon bir Samsung SM-A525F; 2026-11-09'da bir M5 Pro'da ölçüldü:
 
 | çağrı                | iOS simulator'ı | Android emulator'ı | iPhone   | Android telefon |
 | -------------------- | --------------- | ------------------ | -------- | --------------- |
-| ekranı okumak        | 18 ms           | 11 ms              | 308 ms   | 49 ms           |
-| koordinatla dokunmak | 890 ms          | 469 ms             | 970 ms   | 711 ms          |
-| seçiciyle dokunmak   | 1.084 ms        | 696 ms             | 918 ms   | 989 ms          |
-| bir alana yazmak     | 1.137 ms        | 648 ms             | 1.934 ms | 930 ms          |
-| ekran görüntüsü      | 82 ms           | 28 ms              | 184 ms   | 166 ms          |
+| ekranı okumak        | 24 ms           | 23 ms              | 215 ms   | 49 ms           |
+| koordinatla dokunmak | 1.053 ms        | 472 ms             | 1.033 ms | 711 ms          |
+| seçiciyle dokunmak   | 1.061 ms        | 674 ms             | 1.192 ms | 989 ms          |
+| bir alana yazmak     | 1.554 ms        | 715 ms             | 2.344 ms | 930 ms          |
+| ekran görüntüsü      | 132 ms          | 40 ms              | 193 ms   | 166 ms          |
 
 Dokunuş, ekran 200 ms boyunca durgun kalana kadar bekler ve neyin değiştiğini söyler; bu yüzden süresinin çoğu uygulamanın kendisine aittir. Bir kaynak kopyasında, `pnpm build` sonrasında ve fixture uygulaması cihazda kuruluyken `node scripts/speed.mjs <device id>` aynı çağrıları sizin Mac'inizde çalıştırır. Her çağrı, sürenin nereye gittiği ve her birinin neyi kanıtladığı: [Hız](docs/reference/perf.tr.md#hız).
 
-**Uzun oturumlar.** 2026-12-02'de, bir M5 Pro'da, iOS 27.2'li bir iPhone 17 Pro simulator'ı ve API 37'li bir Pixel 6 emulator'ı, her biri kütüphane üzerinden 30 dakika ve tek bir MCP sunucusu üzerinden 20 dakika kullanıldı. Kütüphane simulator'da 1.382, emulator'da 2.784 çağrı yaptı, sunucu ise 1.264 ve 2.097: her çağrı yanıtlandı. iOS runner'ı baştan sona 345 MB'ta, Android ajanı 48 ile 56 MB arasında kaldı ve iki oturum da kapandıktan sonra çalışan hiçbir şey kalmadı. Sürüm taraması her çağrı için bellek büyümesini ve geç çağrıların erken çağrılara göre gecikmesini değerlendirir; büyüyen ya da yavaşlayan bir çalıştırmayı başarısız sayar: [CI ve sürümler](docs/reference/ci.tr.md).
+**Uzun oturumlar.** 2026-12-02'de, bir M1 Pro'da, iOS 27.2'li bir iPhone 17 Pro simulator'ı ve API 37'li bir Pixel 6 emulator'ı, her biri kütüphane üzerinden 30 dakika ve tek bir MCP sunucusu üzerinden 20 dakika kullanıldı. Kütüphane simulator'da 1.382, emulator'da 2.784 çağrı yaptı, sunucu ise 1.264 ve 2.097: her çağrı yanıtlandı. iOS runner'ı baştan sona 345 MB'ta, Android ajanı 48 ile 56 MB arasında kaldı ve iki oturum da kapandıktan sonra çalışan hiçbir şey kalmadı. Sürüm taraması her çağrı için bellek büyümesini ve geç çağrıların erken çağrılara göre gecikmesini değerlendirir; büyüyen ya da yavaşlayan bir çalıştırmayı başarısız sayar: [CI ve sürümler](docs/reference/ci.tr.md).
 
 ## Belgeler
 

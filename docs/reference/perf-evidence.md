@@ -458,6 +458,30 @@ Nothing moved and no answer was stale in any run, and a first open's answer hold
 went down by starting the app alongside the agent. It does not do so over another tool's UI automation, where the session may be
 refused and must have left the device alone.
 
+### The fixture's calls, 2026-11-10
+
+The [Speed](perf.md#speed) table's simulator, emulator and iPhone before 2026-12-03: on an M5 Pro with 15 cores and macOS 27.0.1, the simulator an iPhone 17 Pro with iOS 27.2 and the emulator a Pixel 6 with API 34 on 2026-11-10, the iPhone a 13 Pro Max with iOS 27.2 on 2026-11-09. Medians and the worst, in ms:
+
+| call                                                       | iOS simulator | Android emulator | iPhone        |
+| ---------------------------------------------------------- | ------------- | ---------------- | ------------- |
+| `initialize`                                               | 141 / 153     | 142 / 148        | 134 / 137     |
+| `tools/list`                                               | 7 / 7         | 8 / 9            | 6 / 7         |
+| `list_devices`                                             | 112 / 123     | 119 / 175        | 220 / 258     |
+| `read_screen`, first of a server                           | 375 / 434     | 30 / 32          | 591 / 624     |
+| `launch_app` of the fixture, cold                          | 2,044 / 2,139 | 823 / 834        | 2,636 / 2,654 |
+| `read_screen`                                              | 18 / 27       | 11 / 14          | 308 / 317     |
+| `swipe_screen`, the touch alone (`read: none`)             | 313 / 315     | 647 / 710        | 913 / 1,044   |
+| `swipe_screen`, with the settled screen                    | 2,768 / 2,965 | 1,336 / 1,402    | 3,965 / 4,233 |
+| `read_screen` with `selector`                              | 14 / 108      | 11 / 12          | 139 / 140     |
+| `tap_screen` by coordinate, the touch alone (`read: none`) | 168 / 311     | 260 / 294        | 310 / 314     |
+| `tap_screen` by coordinate, with the settled screen        | 890 / 993     | 469 / 599        | 970 / 1,101   |
+| back                                                       | 384 / 813     | 486 / 562        | 1,123 / 1,133 |
+| `tap_screen` by selector, with the settled screen          | 1,084 / 1,149 | 696 / 759        | 918 / 925     |
+| `type_text` into a field by selector                       | 1,137 / 1,333 | 648 / 690        | 1,934 / 2,076 |
+| `check_element` with `timeoutMs`, an element on the screen | 49 / 52       | 23 / 26          | 163 / 281     |
+| `take_screenshot`                                          | 82 / 113      | 28 / 81          | 184 / 223     |
+| `read_logs`, 20 lines                                      | 1,128 / 1,205 | 45 / 47          | 1 / 2         |
+
 ## Mirror
 
 A window's own cost, kept off every screen on an iPhone 17 Pro simulator at rest, on a quiet Mac (load 3 to 10), over five runs of 22 s and one of 60 s: its first picture in 338 ms (269 to 437), 0.01 % of a core while nothing moves, and 106 MB once it has settled, with 121 MB at its first second.
