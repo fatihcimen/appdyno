@@ -5,7 +5,11 @@ import { join } from 'node:path';
 import type { Device, DeviceProvider, SecretTool } from '@appdyno/core';
 import { passcodeTool } from '@appdyno/ops';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { asHost } from '@appdyno/testing/fake-host.js';
 import { passcodeAsFlag, passcodeCommand } from '../src/passcode-command.js';
+
+// the store's fakes speak the Mac's commands: on Linux the store would take its secret service's
+asHost('darwin');
 
 const random = () => `pc-${randomBytes(9).toString('base64url')}`;
 

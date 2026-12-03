@@ -22,6 +22,7 @@ import {
 } from '@appdyno/core';
 import { DeviceError, LOCKED_HINT } from '@appdyno/protocol';
 import { opCaller } from '@appdyno/testing/calls.js';
+import { asHost } from '@appdyno/testing/fake-host.js';
 import { fakeSecretTool as fakeTool } from '@appdyno/testing/fake-secrets.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -41,6 +42,9 @@ import { parseFlow } from '@appdyno/flows';
 import { toolStep } from '../src/flow/tool-steps.js';
 import { inside, readInside } from '../src/writes.js';
 import { z } from 'zod';
+
+// the store's fakes speak the Mac's commands: on Linux the store would take its secret service's
+asHost('darwin');
 
 /** A passcode of this test's own making: a search for it finds what this test left, and nothing else. */
 const random = () => `pc-${randomBytes(9).toString('base64url')}`;
