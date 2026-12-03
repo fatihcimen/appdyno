@@ -6,6 +6,7 @@
 // answer: a tap that landed nowhere, or anything refused, stops the run. The device is always named, and it needs
 // the fixture (dev.appdyno.fixture) installed. The fixture is stopped before each launch, so each is a cold one.
 // A run before the measured ones starts what the device needs, and only its first read is kept, apart.
+import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { loadavg, tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -195,6 +196,18 @@ const median = (values) => {
 };
 
 const state = mkdtempSync(join(tmpdir(), 'appdyno-speed-'));
+
+/**
+ * A server ended with what it changed on the device still to put back hands it to a process of its own, which holds the
+ * device until it is done: a new session waits that out, and so does a run here, so as not to time it. On a Xiaomi a
+ * server's end left one each time, and the next server found the device held.
+ */
+const putBack = async () => {
+  for (let t = Date.now(); Date.now() - t < 60_000;) {
+    if (spawnSync('pgrep', ['-f', 'appdyno.*put-back']).status !== 0) return;
+    await new Promise((r) => setTimeout(r, 500));
+  }
+};
 /** @type {string | undefined} */
 let failed;
 try {
@@ -206,6 +219,7 @@ try {
     } finally {
       await s.stop();
     }
+    await putBack();
   }
 } catch (e) {
   failed = e instanceof Error ? e.message : String(e);
