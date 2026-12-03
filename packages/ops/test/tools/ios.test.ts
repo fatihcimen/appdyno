@@ -1,7 +1,7 @@
 import { must, type DeviceProvider } from '@appdyno/core';
 import { DeviceError, type Tree } from '@appdyno/protocol';
 import { asHost } from '@appdyno/testing/fake-host.js';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ServerContext } from '../../src/context.js';
 import { DEFAULT_POLICY, type Policy } from '../../src/policy.js';
 import { iosScreen, iphoneProvider, simulatorProvider } from '@appdyno/driver-apple';
@@ -92,6 +92,20 @@ class FakeIos extends FakeDevice {
     };
   }
 }
+
+// a shell that signs for a phone has these set, and with one of them a phone has a runner at hand: not in these cases
+beforeEach(() => {
+  for (const name of [
+    'APPDYNO_IOS_TEAM',
+    'APPDYNO_IOS_PROFILE',
+    'APPDYNO_IOS_KEYCHAIN',
+    'APPDYNO_IOS_KEYCHAIN_PASSWORD',
+    'APPDYNO_IOS_PRODUCTS',
+    'APPDYNO_IOS_DEVICE_PRODUCTS',
+  ])
+    vi.stubEnv(name, undefined);
+});
+afterEach(() => vi.unstubAllEnvs());
 
 describe('iOS simulators', () => {
   it('says iOS for an iOS device in use_device and device_info', async () => {

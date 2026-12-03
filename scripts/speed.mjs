@@ -117,7 +117,9 @@ async function run(s, warmUp) {
   // a wait names its time
   const WAIT_MS = 5_000;
   // a row is `@ref "label"` under its header, or `@ref role "label"`; on iOS its cell says the row's words
-  const row1 = /(@\S+) (?:\w+ )?"Product 1\b/.exec(rows.text)?.[1];
+  // the first row the answer lists: on Android 15 and up the fixture's list is drawn under the status bar, and its
+  // first row's words are not on the screen
+  const row1 = /(@\S+) (?:\w+ )?"Product \d+\b/.exec(rows.text)?.[1];
   await call('`swipe_screen`, the touch alone (`read: none`)', 'swipe_screen', {
     direction: 'up',
     ...none,

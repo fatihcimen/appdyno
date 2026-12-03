@@ -198,6 +198,10 @@ extension Device {
             // it never was, and is asked at the next read
             if unasked, Date() < soon || !askedOne {
                 askedOne = true
+                // why XCUI is asked: each look took an iPhone 0.4 to 1.9 s
+                NSLog("appdyno runner: the copies of %@ are asked of, %@", id, verdict.map {
+                    "which stood at \($0.places) under [\($0.cover)] and stand at \(places) under [\(cover)]"
+                } ?? "not known yet")
                 if let hidden = askCopies(app, c.nodes, idxs, until: Date().addingTimeInterval(Device.copiesGroupS)) {
                     verdict = CopiesVerdict(places: places, hidden: hidden,
                                             cover: coverKey(c.nodes, hidden.map { idxs[$0] }), at: c.at)

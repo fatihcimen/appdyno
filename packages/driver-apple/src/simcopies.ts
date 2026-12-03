@@ -12,13 +12,18 @@ export const COPIES_STILL_MS = 300;
  * `repeatedControls`): a control drawn twice comes in 2 or 3; an id repeated more is a list's rows.
  */
 export function repeatedControls(nodes: Node[]): number[][] {
+  const inApp = (n: Node) => n.w === 0 && (n.f & NODE_FLAGS.visible) !== 0;
   const groups = new Map<string, number[]>();
   nodes.forEach((n, i) => {
-    if (n.w !== 0 || (n.f & NODE_FLAGS.visible) === 0 || n.id === undefined) return;
+    if (!inApp(n) || n.id === undefined) return;
     const key = `${n.c}#${n.id}`;
     groups.set(key, [...(groups.get(key) ?? []), i]);
   });
-  return [...groups.values()].filter((g) => g.length === 2 || g.length === 3);
+  // not the keyboard's own, from its top down: iOS 27 has its dictation key twice under the keys
+  const top = nodes.find((n) => n.c === 'Keyboard' && inApp(n))?.b[1];
+  const keyboards = (g: number[]) =>
+    top !== undefined && g.every((i) => must(nodes[i], 'a node').b[1] >= top);
+  return [...groups.values()].filter((g) => (g.length === 2 || g.length === 3) && !keyboards(g));
 }
 
 /** What a group of copies is known by: the control and how many of it there are (RunnerCore's `copiesId`). */

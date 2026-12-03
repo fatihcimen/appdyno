@@ -1,6 +1,6 @@
 import { inCall } from '@appdyno/core';
 import { NODE_FLAGS as F, type ActParams, type Tree } from '@appdyno/protocol';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { HelperActs } from '../src/sim-act.js';
 import { holdsText, typeByKeys, typesByKeys } from '../src/sim-keys.js';
 import { fakeTimed } from '@appdyno/testing/fake-time.js';
@@ -92,6 +92,30 @@ describe("typing by a simulator's keys", () => {
     expect(f.text()).toBe('Ada');
     expect(f.sent[0]).toEqual({ kind: 'tap', ...AT });
     expect(f.sent[1]).toEqual({ kind: 'key', key: 'A', modifiers: ['shift'] });
+  });
+
+  it('touches the field at once, and sends no key before what it was told to wait for is done', async () => {
+    const f = field();
+    let done: () => void = () => undefined;
+    const ready = new Promise<void>((resolve) => (done = resolve));
+    const typing = typeByKeys('Ada', { at: AT, ready }, f.keyboard);
+    await vi.waitFor(() => expect(f.sent).toEqual([{ kind: 'tap', ...AT }]));
+    await new Promise((later) => setTimeout(later, 150));
+    expect(f.sent).toHaveLength(1);
+    done();
+    expect(await typing).toMatchObject({ mode: 'keys', verified: true });
+    expect(f.text()).toBe('Ada');
+  });
+
+  it('types nothing where what it waits for fails', async () => {
+    const f = field();
+    const ready = Promise.reject(new Error('the setting could not be read'));
+    // heard by whoever began it, as the session does, before the keys wait for it
+    ready.catch(() => undefined);
+    await expect(typeByKeys('Ada', { at: AT, ready }, f.keyboard)).rejects.toThrow(
+      'could not be read',
+    );
+    expect(f.text()).toBe('');
   });
 
   it("types at once where a new simulator's slide-to-type introduction stands in the keyboard's place", async () => {

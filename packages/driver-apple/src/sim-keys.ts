@@ -104,10 +104,11 @@ async function echoed(k: Keyboard, find: Find, holds: (s: string) => boolean, gi
  * held other text after a second try, as keys make on a simulator whose keyboard layout is not US, and was cleared for
  * the runner, which types the text as it is in its place: the field held nothing before, or was to be replaced.
  * `append`: a field that held text, which the keys added other text to, has that taken back for the runner to type.
+ * `ready`: no key goes before it is done, the touch and the wait for the focus do.
  */
 export async function typeByKeys(
   text: string,
-  opts: { at?: Point; replace?: boolean; submit?: boolean },
+  opts: { at?: Point; replace?: boolean; submit?: boolean; ready?: Promise<unknown> },
   k: Keyboard,
 ) {
   const start = Date.now();
@@ -131,6 +132,9 @@ export async function typeByKeys(
     }
   }
   const focusMs = Date.now() - start;
+  // what the keys wait for was begun before the touch: a simulator's corrections took 0.5 s to read, which a session's
+  // first text waited out before it touched its field, and the keyboard takes that long to come
+  await opts.ready;
   const before = field?.t ?? '';
   const holds = (now: string) => holdsText(now, before, text, replace);
   // a field that formats what is typed drops a key that comes while it rewrites itself: where what it must hold is
