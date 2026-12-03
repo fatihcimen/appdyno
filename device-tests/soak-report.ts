@@ -233,8 +233,9 @@ const stalled = (calls: Placed[]) => {
 };
 
 /**
- * The run's memory, each call's p50 in its place against those after the same scenario, its p95 where a third holds
- * enough of it, and each tool's stalls, the last third against the first after the warm-up.
+ * The run's memory, each call's p50 in its place against those after the same scenario, its p95 where all of it comes
+ * after one scenario and a third holds enough of it, and the stalls of the rest, the last third against the first after
+ * the warm-up.
  */
 export function budgets(run: SoakRun): Budget[] {
   const cycles = run.cycles.filter((c) => c.n > WARM_CYCLES);
@@ -253,21 +254,30 @@ export function budgets(run: SoakRun): Budget[] {
     .filter((c) => c.cycle > WARM_CYCLES && !c.injected && c.ok)
     .map((c) => ({ ...c, before: before(c) }));
   const places = [...groupBy(plain, (c) => c.place)].sort(([a], [b]) => a.localeCompare(b));
+  // a place whose calls all come after one scenario, as the MCP run's, has its p95 judged; one the shuffle deals each
+  // third its own mix of what came before has its stalls counted, as an emulator's soak of 96 cycles held 31 calls a
+  // third of a place, whose p95 failed 36 of 300 orders of it with nothing slower
+  const tailed = new Set(
+    places
+      .filter(
+        ([, cs]) => cs.length >= 3 * P95_MIN_THIRD && new Set(cs.map((c) => c.before)).size === 1,
+      )
+      .map(([place]) => place),
+  );
   for (const [place, calls] of places) {
     const enough = calls.length >= TOOL_MIN_CALLS;
     out.push(budget(`${place}, p50`, 'ms', enough ? placeDrift(calls) : undefined, BUDGETS.p50));
-    const p95 =
-      calls.length >= 3 * P95_MIN_THIRD
-        ? drift(
-            calls.map((c) => c.ms),
-            (xs) => quantile(xs, 0.95),
-          )
-        : undefined;
+    const p95 = tailed.has(place)
+      ? drift(
+          calls.map((c) => c.ms),
+          (xs) => quantile(xs, 0.95),
+        )
+      : undefined;
     out.push(budget(`${place}, p95`, 'ms', p95, BUDGETS.p95));
   }
   const stalls = new Map<string, { early: number; late: number }>();
-  for (const [, calls] of places) {
-    const s = calls.length >= TOOL_MIN_CALLS ? stalled(calls) : undefined;
+  for (const [place, calls] of places) {
+    const s = calls.length >= TOOL_MIN_CALLS && !tailed.has(place) ? stalled(calls) : undefined;
     const tool = calls[0]?.tool;
     if (!s || !tool) continue;
     const was = stalls.get(tool) ?? { early: 0, late: 0 };
@@ -436,7 +446,7 @@ export function markdown(run: SoakRun, s: SoakSummary): string {
     '',
     '## Budgets',
     '',
-    `The last third of the run against its first, after ${WARM_CYCLES} cycles of warm-up: memory by the median of each cycle's end, a call's p50 by its place in its scenario, each time against those of the first third after the same scenario, its p95 where a third holds 30 of its calls, and the stalls of each tool and of every tool, calls over twice their place's median of the first third and 100 ms past it. A measure fails past both its share and its floor; one with too few samples is not judged.`,
+    `The last third of the run against its first, after ${WARM_CYCLES} cycles of warm-up: memory by the median of each cycle's end, a call's p50 by its place in its scenario, each time against those of the first third after the same scenario, its p95 where every call of it comes after one scenario and a third holds 30 of them, and, of the rest, the stalls of each tool and of every tool, calls over twice their place's median of the first third and 100 ms past it. A measure fails past both its share and its floor; one with too few samples is not judged.`,
     '',
     table(
       ['what', 'first third', 'last third', 'change %', 'may grow by', ''],
