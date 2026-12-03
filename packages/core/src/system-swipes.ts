@@ -32,6 +32,29 @@ export async function swipeThrough(
   }
 }
 
+/** How long a view's drag waits for the view: Control Center came a second after its drag, where it came late. */
+const VIEW_COMES_MS = 3_000;
+
+/**
+ * A drag to a system view, done once the layout `read` gives has moved from the one it began on, or VIEW_COMES_MS on.
+ * After an app's launch an iPhone 17 simulator on iOS 27.2 opened Control Center a second after the drag, when the
+ * read that answered the press, quiet for 200 ms, still showed the screen under it. A read that fails waits for nothing.
+ */
+export async function dragUntilMoved(
+  drag: () => Promise<unknown>,
+  read: () => Promise<{ hash: string }>,
+) {
+  const layout = () =>
+    read().then(
+      (t) => t.hash,
+      () => undefined,
+    );
+  const began = await layout();
+  await drag();
+  const end = Date.now() + VIEW_COMES_MS;
+  while (began !== undefined && Date.now() < end && (await layout()) === began) await pause(40);
+}
+
 /** The same drag as one finger's path, for a device with no input of its own but its agent. */
 export const swipePath = ({ x, from, to }: SystemSwipe, size: { w: number; h: number }) => [
   { x: x * size.w, y: from * size.h, t: 0 },

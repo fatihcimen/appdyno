@@ -309,6 +309,8 @@ describe("the system's own drags on an iPhone", () => {
           ? Promise.reject(rotation)
           : Promise.resolve({ result: method === 'orientation.get' ? { rotation } : {} }),
       target: () => Promise.resolve(),
+      // a view's drag reads the screen around it: the flag of a kept read is this host's own
+      keepDump: () => Promise.resolve(),
       act: (a: { pointers: { x: number; y: number }[][] }) => {
         paths.push(must(a.pointers[0], 'a finger'));
         return Promise.resolve({});
@@ -543,6 +545,58 @@ describe('Spotlight on a simulator', () => {
         'Spotlight did not open: neither Command-Space nor a drag down on the home screen brought it',
     });
     expect(seen).toEqual(BY_DRAG);
+  });
+});
+
+describe("the home screen app's views on a simulator", () => {
+  afterEach(() => void vi.restoreAllMocks());
+
+  /** A simulator whose reads give these layouts in turn, the last one after them; what was read and dragged, in order. */
+  const dragging = (layouts: (string | Error)[]) => {
+    const device = new IosSimulatorDevice('7994F239-7CD7-4247-9FC0-4F92C7CFC951');
+    const seen: string[] = [];
+    vi.spyOn(device, 'target').mockResolvedValue();
+    vi.spyOn(device, 'tree').mockImplementation(() => {
+      const next = layouts.length > 1 ? layouts.shift() : layouts[0];
+      seen.push(`read ${String(next instanceof Error ? 'failed' : next)}`);
+      return next instanceof Error ? Promise.reject(next) : Promise.resolve({ hash: next } as Tree);
+    });
+    const drags = device as unknown as { drag: (way: { from: number }) => Promise<void> };
+    vi.spyOn(drags, 'drag').mockImplementation((way) => {
+      seen.push(`drag from ${String(way.from)}`);
+      return Promise.resolve();
+    });
+    return { device, seen };
+  };
+
+  it('is answered once its layout moved from the one the drag began on, not by a read under it', async () => {
+    // after an app's launch the home screen app took Control Center's drag a second late, after the press's read
+    const { device, seen } = dragging(['app', 'app', 'app', 'control center']);
+    await device.openView('control_center');
+    expect(seen).toEqual([
+      'read app',
+      'drag from 0.012',
+      'read app',
+      'read app',
+      'read control center',
+    ]);
+  });
+
+  it('waits for no view where the read failed, nor longer than 3 s for one that never came', async () => {
+    const failed = dragging([new Error('no read'), 'app']);
+    await failed.device.openView('notification_center');
+    expect(failed.seen).toEqual(['read failed', 'drag from 0']);
+    vi.useFakeTimers();
+    try {
+      const { device, seen } = dragging(['home']);
+      const opened = device.openView('control_center');
+      await vi.advanceTimersByTimeAsync(3_100);
+      await opened;
+      expect(seen.slice(0, 2)).toEqual(['read home', 'drag from 0.012']);
+      expect(seen.length).toBeGreaterThan(10);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

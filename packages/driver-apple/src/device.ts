@@ -1,4 +1,5 @@
 import {
+  dragUntilMoved,
   sleep,
   type LogsQuery,
   type CrashesQuery,
@@ -264,10 +265,10 @@ export abstract class IosDevice extends RpcDevice implements Device {
       // read as the home screen app's it showed nothing of itself, but its keyboard: a second late by the runner's keys
       await this.target(SPOTLIGHT_APP);
       await this.spotlightFront();
-    } else
-      await this.drag(
-        view === 'control_center' ? SYSTEM_SWIPES.controlCenter : SYSTEM_SWIPES.notifications,
-      );
+    } else {
+      const way = SYSTEM_SWIPES[view === 'control_center' ? 'controlCenter' : 'notifications'];
+      await dragUntilMoved(() => this.drag(way), this.tree.bind(this));
+    }
   }
 
   /**
