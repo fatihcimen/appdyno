@@ -359,6 +359,7 @@ describe('the workflows', () => {
       '   > Could not find org.jetbrains.kotlin:kotlin-stdlib:2.4.21.',
       '      > Could not resolve com.android.tools:sdk-common:32.5.1.',
       "> Could not GET 'https://dl.google.com/dl/android/maven2/com/android/tools/build/gradle/9.2.0/gradle-9.2.0.pom'.",
+      "- Plugin Repositories (could not resolve plugin artifact 'org.jetbrains.kotlin.plugin.compose:org.jetbrains.kotlin.plugin.compose.gradle.plugin:2.4.21')",
       'java.io.IOException: Downloading from https://services.gradle.org/distributions/gradle-9.9.1-bin.zip failed: timeout',
     ])
       expect(fetched.test(line), line).toBe(true);

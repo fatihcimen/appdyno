@@ -224,7 +224,7 @@ jobs:
           set -o pipefail
           build() { (cd android && ./gradlew --console=plain "$@" :agent:assembleDebug :netprobe:assembleRelease :fixture:assembleDebug) 2>&1 | tee "$LOGS/gradle.log"; }
           build && exit 0
-          why=$(grep -m 1 -E 'Could not (resolve|find|GET|HEAD|download) ([A-Za-z0-9._-]+:[A-Za-z0-9._-]+|.?https?://)|Downloading from https://services\.gradle\.org' "$LOGS/gradle.log") || exit 1
+          why=$(grep -m 1 -E 'Could not (resolve|find|GET|HEAD|download) ([A-Za-z0-9._-]+:[A-Za-z0-9._-]+|.?https?://)|could not resolve plugin artifact .?[A-Za-z0-9._-]+:|Downloading from https://services\.gradle\.org' "$LOGS/gradle.log") || exit 1
           echo "::warning::retrying in 30 s, as fetching what the build needs failed: $why"
           sleep 30
           build --refresh-dependencies
