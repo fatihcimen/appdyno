@@ -1,4 +1,5 @@
 // The Network pane's own parts, for the files it is written in: what it holds, and what one file asks of another.
+#import "Network.h"
 #import "Place.h"
 #import "Window.h"
 
@@ -20,16 +21,24 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nonatomic, readonly) NSString *said;
 @end
 
-@interface MVNetworkPane () <NSMenuItemValidation, NSMenuDelegate, NSSplitViewDelegate> {
+@interface MVNetworkPane () <NSMenuItemValidation, NSMenuDelegate, NSSplitViewDelegate, NSToolbarDelegate, NSWindowDelegate> {
   MVNetworkDetailView *_detailView;
   NSSplitView *_split;
   /// The request chosen has the whole pane; and its parts, as the parent last gave them.
   BOOL _full;
   NSDictionary *_parts;
   NSView *_listCard;
-  /// The hosts a person closed, and the request a menu was opened on.
-  NSMutableSet<NSString *> *_closed;
+  /// The request a menu was opened on.
   NSString *_menuKey;
+  /// The pane's own window, which it fills under a toolbar of its capture's controls, and whether it is open; its
+  /// summary in the Inspector, and whether that shows. The pane reads the device while either shows.
+  NSWindow *_home;
+  BOOL _homeShown, _summaryShown;
+  __weak MVNetworkSide *_side;
+  /// The card that starts a capture, at a width to read in the middle of the window.
+  NSView *_cardPlace, *_rulesPlace;
+  /// The toolbar's items by their names, each to stand where what it holds does.
+  NSMutableDictionary<NSString *, NSToolbarItem *> *_barItems;
   void (^_onSend)(NSDictionary *message);
   BOOL _watching;
   MVAnswerView *_answer;
@@ -48,7 +57,7 @@ NS_ASSUME_NONNULL_BEGIN
   NSArray<NSDictionary *> *_rulesSaid;
   BOOL _strictSaid, _unmatchedSaid;
   NSStackView *_column;
-  MVList *_list;
+  MVNetworkTable *_list;
   NSView *_card, *_slack;
   NSTimer *_tick;
   NSArray<MVRow *> *_allRows;
@@ -77,8 +86,8 @@ NS_ASSUME_NONNULL_BEGIN
   /// Who started the capture and who set its speed, where not this window; whether a rule is another's.
   NSString *_capturedBy, *_throttleBy;
   BOOL _othersRules;
-  /// The list flat by when each request began; a stop asked for as the window closes, which closes it once answered.
-  BOOL _byTime, _closing;
+  /// A stop asked for as the window closes, which closes it once answered.
+  BOOL _closing;
   /// What was last asked of the op for a person's words, and the wait after their last key.
   NSString *_soughtKey;
   NSTimer *_seeking;
@@ -87,8 +96,6 @@ NS_ASSUME_NONNULL_BEGIN
   /// An iPhone's card for appdyno's proxy over Wi-Fi, made as the parent first tells of one.
   MVPhoneCard *_phone;
 }
-/// The request chosen's card, made as the first is chosen.
-- (MVNetworkDetailView *)detailView;
 @end
 
 /// What the pane says: of the capture in its row, in the card where no request is listed, of a speed, and at its foot.
@@ -113,6 +120,8 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 - (void)listRows;
 - (void)sifted;
 - (void)showDetail:(nullable NSString *)key;
+/// The request chosen's card, made as the first is chosen.
+- (MVNetworkDetailView *)detailView;
 @end
 
 /// What a person does in it.
@@ -126,6 +135,7 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 - (void)followMessages;
 - (void)setReal:(BOOL)real;
 - (void)send:(NSString *)name;
+/// Start or Stop, as its own button would.
 - (void)go:(nullable id)sender;
 - (void)bodiesChosen:(nullable id)sender;
 - (void)openMenu:(nullable id)sender;
@@ -134,9 +144,8 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 - (void)sectionChosen:(NSInteger)at;
 - (void)readAgain:(nullable id)sender;
 - (void)wayChosen:(nullable id)sender;
-/// A host's heading opened or closed; a request chosen by its key, as a click on its row chooses it; the request chosen
-/// left; and what is done to one request, by its name.
-- (void)toggle:(NSString *)host;
+/// A request chosen by its key, as a click on its row chooses it; the request chosen left; and what is done to one
+/// request, by its name.
 - (void)chooseRequest:(NSString *)key;
 - (void)leave;
 - (void)act:(NSString *)name on:(nullable NSString *)key;

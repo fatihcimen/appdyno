@@ -53,8 +53,8 @@ static NSString *const kBodiesKept = @"networkBodies";
 - (BOOL)validateMenuItem:(NSMenuItem *)item {
   if (item.menu == _list.rowMenu) return YES;
   NSString *name = item.identifier;
-  BOOL on = [name isEqual:@"networkReal"] ? _real : [name isEqual:@"networkByTime"] ? _byTime
-                                                                                    : [name isEqual:@"networkByHost"] && !_byTime;
+  BOOL on = [name isEqual:@"networkReal"] ? _real : [name isEqual:@"networkByTime"] ? [_list.sortKey isEqual:@"at"]
+                                                                                    : [name isEqual:@"networkByHost"] && [_list.sortKey isEqual:@"host"];
   item.state = on ? NSControlStateValueOn : NSControlStateValueOff;
   return [self acts:name] || [name hasPrefix:@"networkBy"] || [name isEqual:@"networkHarOpen"];
 }
@@ -130,15 +130,6 @@ static NSString *const kBodiesKept = @"networkBodies";
   [self layOut];
 }
 
-/// A host's heading clicked: its requests close under it, or open again.
-- (void)toggle:(NSString *)host {
-  if ([_closed containsObject:host]) [_closed removeObject:host];
-  else [_closed addObject:host];
-  [self listRows];
-  [self layOut];
-  [self showDetail:_list.selected.key];
-}
-
 - (void)chooseRequest:(NSString *)key {
   [_list selectKey:key];
 }
@@ -199,7 +190,7 @@ static NSString *const kBodiesKept = @"networkBodies";
   if (menu != _list.rowMenu) return;
   [menu removeAllItems];
   _menuKey = _list.clickedKey;
-  if (!_menuKey || [_menuKey hasPrefix:@"host "]) return;
+  if (!_menuKey) return;
   for (NSArray<NSString *> *deed in self.deeds) {
     NSMenuItem *item = [menu addItemWithTitle:MVWord(deed[1]) action:@selector(rowChosen:) keyEquivalent:@""];
     item.target = self;

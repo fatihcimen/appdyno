@@ -1,6 +1,7 @@
 // The window: the device on a backdrop drawn from its own picture, full bleed, with glass floating over it: its status,
 // its controls and the Inspector. The picture's view is exactly the device's screen, so its maths never hear of a frame.
 #import "Defaults.h"
+#import "Network.h"
 #import "WindowParts.h"
 #import "Words.h"
 
@@ -115,6 +116,7 @@ MVShow MVShowOf(BOOL focus, BOOL behind) {
                                                                               : nil;
   [_frame setEdge:edge];
   [self showSide];
+  _inspector.deviceName = _line.name;
   if (_window.toolbar != _toolbar) return;
   _window.title = _line.name ?: @"";
   // the model beneath the name, said once where it is the name, as an iPhone's is
@@ -422,7 +424,7 @@ void MVPresent(MVOffscreenWindow *window, MVShow how) {
 /// A capture the window started ends with it: asked first where it holds a rule or a speed the window did not set.
 - (BOOL)windowShouldClose:(NSWindow *)sender {
   // a pane never shown started nothing here to ask about: the parent ends what runs as the window goes
-  MVNetworkPane *network = (MVNetworkPane *)[_inspector madePane:MVPaneNetwork];
+  MVNetworkPane *network = ((MVNetworkSide *)[_inspector madePane:MVPaneNetwork]).pane;
   return !network || [network closes];
 }
 

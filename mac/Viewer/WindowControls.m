@@ -1,4 +1,5 @@
 // A window's bar and what its controls do.
+#import "Network.h"
 #import "WindowParts.h"
 #import "Words.h"
 
@@ -127,6 +128,7 @@ static NSMutableArray<MVToolbar *> *keptIn(NSView *room) {
   // the Network pane's filter takes the keyboard: a key typed anywhere else goes to the device
   if ([name isEqual:@"find"]) {
     [self showPane:MVPaneNetwork];
+    [_inspector.network openWindow:YES];
     return [_inspector.network focusFilter];
   }
   if ([name isEqual:@"both"]) return MVEmitFrom(_view, @{@"op": @"control", @"name": name});

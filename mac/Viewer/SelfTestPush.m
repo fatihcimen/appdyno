@@ -158,6 +158,13 @@ static void checkInHub(void) {
     if ([above isKindOfClass:MVRootView.class]) apart = NO;
   MVCheck(@"push: in the hub its pane stands apart from the device's views", apart, nil);
   MVCheck(@"push: and what Push, Links and Apps send names the device", [MVStageOf(inspector.push) isEqual:@"emulator-5554"] && [MVStageOf(inspector.links) isEqual:@"emulator-5554"] && [MVStageOf(inspector) isEqual:@"emulator-5554"], MVStageOf(inspector.push));
+  // the Network pane stands in a window of its own, and names the device from the first, as its summary watches through it
+  MVNetworkPane *network = inspector.network;
+  NSString *before = MVStageOf(network);
+  [network openWindow:YES];
+  NSString *named = inspector.networkWindow.identifier;
+  [network openWindow:NO];
+  MVCheck(@"network: what its pane sends names the device, its window shut or open, and the window is named by it", [before isEqual:@"emulator-5554"] && [MVStageOf(network) isEqual:@"emulator-5554"] && [named isEqual:@"appdynoNetwork:emulator-5554"], [NSString stringWithFormat:@"%@ %@", before, named]);
   [window leave];
 }
 

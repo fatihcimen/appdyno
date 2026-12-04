@@ -314,16 +314,19 @@ static void checkPanes(void) {
                                                    @"ms": @(i % 300)}];
   [window showPane:MVPaneNetwork];
   MVNetworkPane *pane = window.inspector.network;
-  double har = longestPass(window.nsWindow, ^{
+  // in the Network window, where its requests are listed
+  [pane openWindow:YES];
+  double har = longestPass(pane.home, ^{
     [pane show:@{@"op": @"network", @"har": @"large.har", @"entries": many}];
   });
   // its rows are made off the main thread and come in a pass of their own, which counts as well
   for (int i = 0; i < 2000 && pane.rows.count < many.count; i++) {
     usleep(1000);
-    har = MAX(har, timed(window.nsWindow, ^{
+    har = MAX(har, timed(pane.home, ^{
                 ranOut();
               }));
   }
+  [pane openWindow:NO];
   MVJudgeTime(@"speed: a HAR of 3,000 requests lists within a hitch", pane.rows.count == many.count && har < kStallMs, [NSString stringWithFormat:@"%.1f ms, its longest pass; %lu rows", har, (unsigned long)pane.rows.count]);
   // a device's own window closed ends the process too
   [window.nsWindow orderOut:nil];

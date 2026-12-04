@@ -215,15 +215,17 @@ static void fill(MVWindow *window, NSInteger pane) {
   }
 }
 
-/// The Network pane on a capture an agent shares: its requests, its rules with one open in its fields, and Stop's question.
-static void sweepNetwork(MVWindow *window) {
+/// The Network window on a capture an agent shares: its requests, its rules with one open in its fields, and Stop's
+/// question; at its least size where the device's window is small.
+static void sweepNetwork(MVWindow *window, NSSize size) {
   [window showPane:MVPaneNetwork];
   MVNetworkPane *pane = window.inspector.network;
-  // at the window's least the Inspector gives way, as it should; a pane has its fixed width at any other
-  [pane.window layoutIfNeeded];
-  if (pane.isHiddenOrHasHiddenAncestor || !window.inspecting) return;
   pane.onSend = ^(__unused NSDictionary *message) {
   };
+  [pane openWindow:YES];
+  NSWindow *home = pane.home;
+  home.appearance = window.nsWindow.appearance;
+  [home setContentSize:NSMakeSize(MAX(size.width, home.contentMinSize.width), MAX(size.height, home.contentMinSize.height))];
   NSArray *entries = @[@{@"id": @1,
                          @"method": @"GET",
                          @"url": @"https://api.example.test/v1/feed?page=2",
@@ -256,20 +258,21 @@ static void sweepNetwork(MVWindow *window) {
                @"rules": rules,
                @"entries": entries}];
   MVPump(0.05);
-  look(window.nsWindow, @"window: network capture shared with an agent");
+  look(home, @"window: network capture shared with an agent");
   [window pokeClick:@"networkShowRules"];
   [window pokeClick:@"networkRule.0"];
   MVPump(0.05);
-  look(window.nsWindow, @"window: network rules");
+  look(home, @"window: network rules");
   [window pokeClick:@"networkGo"];
   MVPump(0.1);
-  NSWindow *sheet = window.nsWindow.attachedSheet;
+  NSWindow *sheet = home.attachedSheet;
   if (sheet) look(sheet, @"sheet: stop a capture");
   else [of(gCut, @"sheet: stop a capture") addObject:[@"no sheet stood " stringByAppendingString:gVariant]];
-  if (sheet) [window.nsWindow endSheet:sheet returnCode:NSAlertThirdButtonReturn];
+  if (sheet) [home endSheet:sheet returnCode:NSAlertThirdButtonReturn];
   [pane show:@{@"op": @"network",
                @"capturing": @NO,
                @"ways": @[@"probe"]}];
+  [pane openWindow:NO];
 }
 
 /// A device's window of its own, with its bar and the numbers beside it.
@@ -294,7 +297,7 @@ static void sweepWindow(NSAppearanceName appearance, NSSize size) {
     MVPump(pane == MVPaneDevice ? 0.8 : 0.05);
     look(window.nsWindow, [NSString stringWithFormat:@"window: pane %@", kPanes[pane]]);
   }
-  sweepNetwork(window);
+  sweepNetwork(window, size);
   [window.nsWindow orderOut:nil];
 }
 

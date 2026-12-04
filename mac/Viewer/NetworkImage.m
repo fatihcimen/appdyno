@@ -1,5 +1,6 @@
 // A picture a request sent or got, on its card in the Network pane, in place of a text it has none of. A capture keeps
 // a picture's bytes whole where they are 64 kB at most, for a person to see here; an agent is told its type and size.
+#import "Network.h"
 #import "NetworkCard.h"
 #import "Place.h"
 #import "Window.h"

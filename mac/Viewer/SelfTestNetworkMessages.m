@@ -74,7 +74,7 @@ static NSArray<NSDictionary *> *asked(NSMutableArray<NSDictionary *> *sent) {
 /// A socket's card: its sections, its messages as the op gave them, the words they are sought by, and follow.
 static void checkSocket(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
   MVNetworkDetailView *card = [pane valueForKey:@"_detailView"];
-  MVList *list = [pane valueForKey:@"_list"];
+  MVNetworkTable *list = [pane valueForKey:@"_list"];
   [pane show:socketCapture(@"probe", NO, 2, 1)];
   [sent removeAllObjects];
   [list selectKey:@"3"];
@@ -159,7 +159,7 @@ static void checkOwn(MVWindow *window, MVNetworkPane *pane) {
   MVCheck(@"own: through a person's proxy the list has no rules and no speed, and is ordered by host or time all the same", sections.hidden && throttle.hidden && !more.hidden && more.enabled && allowed(@"By Time") && !allowed(@"Save HAR"), nil);
   [pane show:socketCapture(@"proxy", YES, 2, 1)];
   MVCheck(@"own: appdyno's own proxy's capture has its rules, its speed and its More menu, as the probe's", !sections.hidden && !throttle.hidden && !more.hidden && more.enabled && allowed(@"Save HAR") && allowed(@"By Time"), nil);
-  MVList *list = [pane valueForKey:@"_list"];
+  MVNetworkTable *list = [pane valueForKey:@"_list"];
   MVRow *passed = nil, *tunnel = nil;
   for (MVRow *row in pane.rows) {
     if ([row.key isEqual:@"5"]) passed = row;
@@ -196,20 +196,20 @@ static void checkOwn(MVWindow *window, MVNetworkPane *pane) {
   list.onSelect(nil);
 }
 
-/// The socket's card at the Inspector's width, in both languages and both looks: no word of the pane's own is cut.
-static void checkFits(MVWindow *window) {
+/// The socket's card in the Network window at its least size, in both languages and both looks: no word of the pane's own is cut.
+static void checkFits(void) {
   NSMutableArray<NSString *> *found = [NSMutableArray array];
-  NSAppearance *was = window.nsWindow.appearance;
   for (NSNumber *turkish in @[@NO, @YES])
     for (NSAppearanceName look in @[NSAppearanceNameAqua, NSAppearanceNameDarkAqua]) {
       MVTestTurkish(turkish.boolValue);
-      window.nsWindow.appearance = [NSAppearance appearanceNamed:look];
-      MVNetworkPane *fresh = [[MVNetworkPane alloc] initWithFrame:NSMakeRect(0, 0, MVInspectorWidth - 32, 640)];
+      MVNetworkPane *fresh = [MVNetworkPane new];
       fresh.onSend = ^(__unused NSDictionary *message) {
       };
-      [window.nsWindow.contentView addSubview:fresh];
+      fresh.home.appearance = [NSAppearance appearanceNamed:look];
+      [fresh openWindow:YES];
+      [fresh.home setContentSize:fresh.home.contentMinSize];
       [fresh show:socketCapture(@"proxy", YES, 2, 1)];
-      MVList *list = [fresh valueForKey:@"_list"];
+      MVNetworkTable *list = [fresh valueForKey:@"_list"];
       [list selectKey:@"3"];
       list.onSelect(list.selected);
       NSMutableArray<NSString *> *here = [NSMutableArray array];
@@ -224,7 +224,7 @@ static void checkFits(MVWindow *window) {
       for (NSString *words in @[@"", @"shipped"]) {
         [fresh show:@{@"op": @"network",
                       @"messages": @{@"id": @3, @"list": fifty, @"matched": words.length ? @120 : @340, @"kept": @340, @"words": words}}];
-        [fresh layoutSubtreeIfNeeded];
+        [fresh.home layoutIfNeeded];
         MVNetworkDetailView *card = [fresh valueForKey:@"_detailView"];
         NSTextField *count = [card valueForKey:@"_count"];
         NSView *find = [card valueForKey:@"_find"];
@@ -233,15 +233,13 @@ static void checkFits(MVWindow *window) {
         if (needs > NSHeight(count.frame) + 1 || NSWidth(find.frame) < 200) [here addObject:[NSString stringWithFormat:@"%@ (%.0f of %.0f high), search %.0f", count.stringValue, NSHeight(count.frame), needs, NSWidth(find.frame)]];
       }
       [fresh show:messages(@"late")];
-      [fresh layoutSubtreeIfNeeded];
-      MVLook(window, [NSString stringWithFormat:@"messages-%@-%@", turkish.boolValue ? @"tr" : @"en", look]);
-      MVCutWords(fresh, fresh, here);
+      [fresh.home layoutIfNeeded];
+      MVCutWords(MVNetworkTop(fresh), MVNetworkTop(fresh), here);
       if (here.count) [found addObject:[NSString stringWithFormat:@"%@ %@: %@", turkish.boolValue ? @"tr" : @"en", look, [here componentsJoinedByString:@", "]]];
-      [fresh removeFromSuperview];
+      [fresh leaveHome];
     }
   MVTestTurkish(NO);
-  window.nsWindow.appearance = was;
-  MVCheck(@"messages: a socket's card and its messages fit the Inspector's width, no word cut, in English and Turkish, light and dark", found.count == 0, [found componentsJoinedByString:@" | "]);
+  MVCheck(@"messages: a socket's card and its messages fit the Network window at its least size, no word cut, in English and Turkish, light and dark", found.count == 0, [found componentsJoinedByString:@" | "]);
 }
 
 /// The probe's card on each platform: what goes in and what it asks of a pin differ.
@@ -268,7 +266,7 @@ void MVCheckNetworkMessages(MVWindow *window, MVNetworkPane *pane, NSMutableArra
   checkProbeCard(window);
   checkSocket(window, pane, sent);
   checkOwn(window, pane);
-  checkFits(window);
+  checkFits();
   // a HAR file a person opens, after a capture by appdyno's proxy: it takes the list over a capture that runs
   MVCheckNetworkHar(window, pane, sent);
 }

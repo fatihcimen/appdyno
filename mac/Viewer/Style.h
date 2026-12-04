@@ -42,6 +42,8 @@ NSColor *MVFillTo(void);
 NSColor *MVHeroMark(void);
 /// A solid ground of the palette's, for what lies over a device.
 NSColor *MVSurface(void);
+/// The palette's ground behind the glass, plain: a window of the hub's with cards and no device stands on it.
+NSColor *MVGroundColor(void);
 /// What a person asked of the whole Mac. Increase Contrast: stronger lines and marks. Reduce Transparency: plain grounds, solid
 /// cards. Differentiate Without Color: what a colour alone would say gets a shape too.
 BOOL MVStrongContrast(void);

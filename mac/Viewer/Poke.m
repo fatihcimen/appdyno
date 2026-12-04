@@ -93,13 +93,22 @@ NSDictionary *MVClickControl(NSWindow *window, NSView *_Nullable button, NSStrin
 /// A click on a control where it stands, as a mouse's: through the window's own hit testing, and no shortcut to what it does.
 - (void)pokeClick:(NSString *)name {
   // a sheet holds the window's clicks while it stands, as it does a person's
-  NSWindow *sheet = self.nsWindow.attachedSheet;
-  NSButton *inSheet = sheet ? MVFindControl(sheet.contentView, name) : nil;
-  // a field as well as a button: a test types into one as a person does, clicked first
-  NSView *button = inSheet ?: [self.bar buttonNamed:name]                  ?
-                          : MVFindControl(self.nsWindow.contentView, name) ?
-                                                                           : named(self.nsWindow.contentView, name);
-  MVEmitFrom(self.screenView, MVClickControl(inSheet ? sheet : self.nsWindow, button, name));
+  NSWindow *in = self.nsWindow.attachedSheet;
+  NSView *button = in ? MVFindControl(in.contentView, name) : nil;
+  // then the Network pane's own window while it shows, its sheet first, its toolbar and what it holds: before the
+  // Inspector, whose summary has a Start of the same name
+  NSWindow *network = self.inspector.networkWindow;
+  if (!button && network.isVisible) {
+    in = network.attachedSheet ?: network;
+    button = MVFindControl(in.contentView.superview ?: in.contentView, name);
+  }
+  if (!button) {
+    in = self.nsWindow;
+    // a field as well as a button: a test types into one as a person does, clicked first
+    button = [self.bar buttonNamed:name] ?: MVFindControl(self.nsWindow.contentView, name) ?
+                                                                                           : named(self.nsWindow.contentView, name);
+  }
+  MVEmitFrom(self.screenView, MVClickControl(in, button, name));
 }
 
 /// The menu's own wiring and no click: a menu kept off every screen would open on a person's, and its loop would hold their mouse.

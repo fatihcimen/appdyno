@@ -318,6 +318,14 @@ static const double kBand = 28, kSmallBand = 24, kSymbolSide = 24, kTrack = 0.09
   [self.window makeFirstResponder:_field];
 }
 
+- (BOOL)enabled {
+  return _field.enabled;
+}
+
+- (void)setEnabled:(BOOL)enabled {
+  _field.enabled = _chip.enabled = _clear.enabled = enabled;
+}
+
 - (void)controlTextDidChange:(NSNotification *)note {
   [self changed:nil];
 }

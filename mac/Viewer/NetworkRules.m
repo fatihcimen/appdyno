@@ -3,6 +3,7 @@
 // a new one, is written under the list in fields with names, and its line beside them. Every change is of that one
 // rule, by the name the parent told it by, so that a rule an agent set meanwhile stays as it is, and one that went from
 // under a person is said to have.
+#import "Network.h"
 #import "Place.h"
 #import "Window.h"
 #import "Words.h"
@@ -245,10 +246,11 @@ static NSScrollView *scrolling(NSView *column) {
   _listCard.hidden = !_rules.count;
   _none.hidden = _rules.count || _editing;
   _listHigh.constant = MIN((double)_rules.count, kListMost) * kRowHigh;
-  _new.hidden = _editing;
+  // the row of New Rule goes with it, or its room would stand between the list and the rule open under it
+  _new.hidden = _new.superview.hidden = _editing;
   _editCard.hidden = !_editing;
   // a rule being written has the room: what the capture holds beside its rules comes back as it closes
-  _keeps.hidden = _slack.hidden = _editing;
+  _keeps.hidden = _editing;
   _editTitle.stringValue = MVWord(at == NSNotFound ? @"New Rule" : @"Change This Rule");
   _save.title = MVWord(at == NSNotFound ? @"Add" : @"Save");
   _remove.hidden = at == NSNotFound;

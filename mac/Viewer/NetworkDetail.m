@@ -1,6 +1,7 @@
 // One request of the Network pane whole, from the parts the parent gives: what the list says of it, what the session
 // measured, and its headers and bodies where the capture kept them. The names of the parts are the window's own, in the
 // Mac's language; what the app and the server sent stands as it was sent.
+#import "Network.h"
 #import "NetworkCard.h"
 #import "Place.h"
 #import "Window.h"

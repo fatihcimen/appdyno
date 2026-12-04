@@ -1,6 +1,7 @@
 // How a request's time was spent, on its card in the Network pane: a row for each phase the session measured, its name,
 // its bar where it began and as long as it took, and its time. A phase the session had none of has no row: a
 // connection that was there already shows the wait and what came, and nothing of a connection made.
+#import "Network.h"
 #import "NetworkCard.h"
 #import "Place.h"
 #import "Window.h"

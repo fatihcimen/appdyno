@@ -3,6 +3,7 @@
 #import "AppsPane.h"
 #import "AuditPane.h"
 #import "DataPane.h"
+#import "Network.h"
 #import "Place.h"
 #import "ViewsPane.h"
 #import "Window.h"
@@ -137,7 +138,7 @@ static const struct {
     case MVPaneApps: pane = [MVAppsPane new]; break;
     case MVPaneActivity: pane = [MVActivityPane new]; break;
     case MVPaneLogs: pane = [MVLogPane new]; break;
-    case MVPaneNetwork: pane = [MVNetworkPane new]; break;
+    case MVPaneNetwork: pane = [MVNetworkSide new]; break;
     case MVPaneAccessibility: {
       MVAuditPane *audit = [MVAuditPane new];
       audit.onMark = _onMark;
@@ -199,7 +200,11 @@ static const struct {
 }
 
 - (MVNetworkPane *)network {
-  return (MVNetworkPane *)[self paneAt:MVPaneNetwork];
+  return ((MVNetworkSide *)[self paneAt:MVPaneNetwork]).pane;
+}
+
+- (nullable NSWindow *)networkWindow {
+  return ((MVNetworkSide *)_panes[MVPaneNetwork]).pane.home;
 }
 
 - (MVAuditPane *)audit {
@@ -260,7 +265,7 @@ static const struct {
 - (void)watchPanes {
   // a pane not made yet reads nothing, and is told as it is shown
   ((MVLogPane *)_panes[MVPaneLogs]).watching = _open && _chosen == MVPaneLogs;
-  ((MVNetworkPane *)_panes[MVPaneNetwork]).watching = _open && _chosen == MVPaneNetwork;
+  ((MVNetworkSide *)_panes[MVPaneNetwork]).watching = _open && _chosen == MVPaneNetwork;
   ((MVAuditPane *)_panes[MVPaneAccessibility]).watching = _open && _chosen == MVPaneAccessibility;
   ((MVViewsPane *)_panes[MVPaneViews]).watching = _open && _chosen == MVPaneViews;
   ((MVDataPane *)_panes[MVPaneData]).watching = _open && _chosen == MVPaneData;

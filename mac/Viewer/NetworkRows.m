@@ -1,7 +1,7 @@
 // The rows of the Network pane's list: a request on one line, its mark, its status, its method, its path and how long it
-// took; one still under way as that; and the requests of a host under its name, so that a long list reads by where it
-// went. Colour sits in the mark alone, and the mark's shape says the same without it: a circle is the app's fault, a
+// took; and one still under way as that. Colour sits in the mark alone, and the mark's shape says the same without it: a circle is the app's fault, a
 // triangle the server's, a slash one that never arrived, a diamond a rule's doing.
+#import "Network.h"
 #import "Place.h"
 #import "Window.h"
 #import "Words.h"
@@ -98,6 +98,7 @@ static void mark(MVRow *row, NSDictionary *e) {
 MVRow *MVNetworkRow(NSDictionary *e, NSUInteger at) {
   MVRow *row = [MVRow new];
   row.key = MVNetworkKey(e, at);
+  row.entry = e;
   row.detail = MVNetworkFigures(e);
   NSString *url = [e[@"url"] isKindOfClass:NSString.class] ? e[@"url"] : nil;
   if (!url) {
@@ -148,49 +149,4 @@ NSUInteger MVNetworkBad(NSArray<MVRow *> *rows) {
            return row.bad;
          }]
       .count;
-}
-
-/// The host a row's request went to, with its port where it names one; nil for a count, which went to none.
-static NSString *hostOf(MVRow *row) {
-  NSRange space = [row.help ?: @"" rangeOfString:@" "];
-  NSURL *url = space.location == NSNotFound ? nil : [NSURL URLWithString:[row.help substringFromIndex:space.location + 1]];
-  if (!url.host) return nil;
-  return url.port ? [NSString stringWithFormat:@"%@:%@", url.host, url.port] : url.host;
-}
-
-NSArray<MVRow *> *MVNetworkGrouped(NSArray<MVRow *> *rows, NSSet<NSString *> *_Nullable closed, NSDictionary *_Nullable whole) {
-  NSMutableArray<NSString *> *hosts = [NSMutableArray array];
-  NSMutableDictionary<NSString *, NSMutableArray<MVRow *> *> *under = [NSMutableDictionary dictionary];
-  NSMutableArray<MVRow *> *out = [NSMutableArray array];
-  for (MVRow *row in rows) {
-    NSString *host = hostOf(row);
-    if (!host) {
-      [out addObject:row];
-      continue;
-    }
-    if (!under[host]) {
-      under[host] = [NSMutableArray array];
-      [hosts addObject:host];
-    }
-    [under[host] addObject:row];
-  }
-  // each host once, in the order its first request came, with how many it has and how many of them failed
-  for (NSString *host in hosts) {
-    MVRow *head = [MVRow headerNamed:host];
-    NSRange colon = [host rangeOfString:@":" options:NSBackwardsSearch];
-    head.key = [@"host " stringByAppendingString:host];
-    head.line = colon.location == NSNotFound ? host : [host substringToIndex:colon.location];
-    head.ends = colon.location == NSNotFound ? nil : [host substringFromIndex:colon.location];
-    // the whole capture's, where the list is the latest of it; else those it holds
-    NSArray *all = [whole[host] isKindOfClass:NSArray.class] && [whole[host] count] == 2 ? whole[host] : nil;
-    head.count = all ? [all[0] unsignedIntegerValue] : under[host].count;
-    head.failed = all ? [all[1] unsignedIntegerValue] : MVNetworkBad(under[host]);
-    head.closed = [closed containsObject:host];
-    head.finds = host;
-    NSString *counted = MVFormat(head.count == 1 ? @"%@ request" : @"%@ requests", @[MVCount(head.count)]);
-    head.says = head.failed ? [NSString stringWithFormat:@"%@, %@, %@", host, counted, MVFormat(@"%@ failed", @[MVCount(head.failed)])] : [NSString stringWithFormat:@"%@, %@", host, counted];
-    [out addObject:head];
-    if (!head.closed) [out addObjectsFromArray:under[host]];
-  }
-  return out;
 }
