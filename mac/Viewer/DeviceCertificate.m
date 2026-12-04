@@ -38,6 +38,9 @@ static NSString *const kSheet = @"certificate";
     _back = MVPlaceButton(@"Take Back", @"certificateBack", self, @selector(takeBack:));
     NSStackView *under = [NSStackView stackViewWithViews:@[_choose, _capture, _back]];
     under.spacing = 6;
+    // one under another: side by side, a language of longer words cut them where scroll bars always show
+    under.orientation = NSUserInterfaceLayoutOrientationVertical;
+    under.alignment = NSLayoutAttributeLeading;
     _note = MVPaneNote(@"");
     MVHoldContent(_note);
     _view = MVPlaceColumn(@[line, under, _note], 4);

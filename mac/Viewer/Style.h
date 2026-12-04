@@ -27,6 +27,8 @@ NSTextField *MVContentText(NSString *text, MVStyle style);
 /// Makes a label of the two above show what it is given as it is: content, or words its caller already put in the Mac's
 /// language with content in them.
 void MVHoldContent(NSTextField *field);
+/// A label whose lines wrap, as high as they are at the width the layout gives it, up to `widest`.
+void MVWrapsAtItsWidth(NSTextField *field, CGFloat widest);
 /// A colour as it is, by its look: the system's own fade to 2:1 in the bar of a window behind others, and this does not.
 NSColor *MVSolid(NSColor *color);
 /// Main words.
