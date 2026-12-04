@@ -45,6 +45,8 @@ NSIndexSet *MVViewsShown(NSArray<NSDictionary *> *views);
 @property(nonatomic, readonly) NSArray<MVRow *> *rows;
 /// What it says of the read, and what it shows of the view chosen.
 @property(nonatomic, readonly) NSString *said, *detail;
+/// When the views shown were read, as the pane says it; empty with none shown.
+@property(nonatomic, readonly) NSString *when;
 /// A view chosen, by its index in the views shown, as a click on its plane or its row chooses it.
 - (void)choose:(NSInteger)at;
 /// A Flutter app's widget chosen, by its index in the widgets read, as a click on its row chooses it.

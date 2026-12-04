@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   must,
   PUSH_NOT_ALLOWED_HINT,
+  reportProgress,
   startOf,
   type AppManager,
   type DeviceEvents,
@@ -51,6 +52,26 @@ describe('what a window sends to its device', () => {
     };
     return { sends, told, open, answer };
   };
+
+  it("names the device in what an op says as it goes by its name, as the window's title does, not by its id", async () => {
+    const device = new FakeDevice();
+    device.views = () => {
+      reportProgress(`connecting to ${device.serial}`);
+      return Promise.resolve({ truncated: false, views: [] });
+    };
+    const told: Record<string, unknown>[] = [];
+    const sends = windowSends(
+      new ServerContext(DEFAULT_POLICY, []),
+      device,
+      () => ({ tell: (m) => void told.push(m) }),
+      undefined,
+      'iPhone 17 Pro',
+    );
+    await sends.call('views', 'read_screen', { views: true, raw: true });
+    const lines = told.map((m) => m.line).filter((l) => typeof l === 'string');
+    expect(lines).toContain('Connecting to iPhone 17 Pro');
+    expect(lines.join(' ')).not.toContain(device.serial);
+  });
 
   it("opens a link by the agent's own op, and remembers it for this device", async () => {
     const device = new FakeDevice();

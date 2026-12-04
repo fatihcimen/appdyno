@@ -76,6 +76,8 @@ describe("a window's Views pane", () => {
     expect(told[0]).toEqual({ op: 'answer', name: 'views', line: 'Reading the views' });
     const answer = await last();
     expect(answer).toMatchObject({ op: 'answer', name: 'views', ok: true, platform: 'ios' });
+    // when it read, which the pane says
+    expect(Math.abs(Number(answer?.read) - Date.now())).toBeLessThan(3_000);
     expect((answer?.views as unknown[]).length).toBe(3);
     const picture = String(answer?.picture);
     expect(statSync(picture).mode & 0o777).toBe(0o600);
@@ -117,9 +119,10 @@ describe("a window's Views pane", () => {
     );
     fronting(device, 'dev.app');
     pane.onWindow({ op: 'control', name: 'viewsRead' });
+    // in a person's words: the probe's own named the app by its id and how its bundle was looked through
     expect(await last()).toMatchObject({
       ok: false,
-      text: 'dev.app runs without the view probe',
+      text: VIEWS_SAY.probe,
       views: [],
       probe: true,
     });
@@ -257,8 +260,12 @@ describe("a window's Views pane", () => {
     // a clock or a spinner changed the screen; its views are the same
     state.screen = 'list, a second later';
     await expect.poll(() => asked.length, { timeout: 6_000 }).toBe(3);
+    // only when they were read: the pane says it follows the screen
+    await expect
+      .poll(() => told, { timeout: 6_000 })
+      .toEqual([{ op: 'answer', name: 'views', read: expect.any(Number) as number }]);
     await pause(300);
-    expect(told).toEqual([]);
+    expect(told).toHaveLength(1);
     pane.end();
   });
 });

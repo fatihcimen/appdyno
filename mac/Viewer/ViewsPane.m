@@ -8,7 +8,10 @@
 #import "Words.h"
 
 /// The picture's height, and the card of the view chosen.
-static const CGFloat kSceneHigh = 300, kDetailHigh = 156;
+// the list between them had room for two rows at the Inspector's height: the picture and the card give it some of theirs
+static const CGFloat kSceneHigh = 236, kDetailHigh = 124;
+/// The picture's size on the planes, past the picture's own: a view turned near, or zoomed in, keeps its detail.
+static const CGFloat kPictureFits = 300;
 /// How the views stand as the pane first shows them: turned a little, their layers apart, so that they read as layers.
 static const double kFirstYaw = -28, kFirstPitch = 12, kFirstSpread = 0.5;
 
@@ -46,7 +49,10 @@ static NSString *aboutWidget(NSDictionary *w) {
 static NSString *const kWidgetKey = @"w";
 
 @implementation MVViewsPane {
-  NSTextField *_state;
+  /// What it read, and when: it reads again by itself as the screen changes, and a person sees it did.
+  NSTextField *_state, *_when;
+  /// What the card says with no view chosen, in words, not the card's code.
+  NSTextField *_hint;
   NSButton *_probe, *_copy;
   /// The picture, the list and the view chosen: shown only while there are views to show, else the pane says why.
   NSArray<NSView *> *_shown;
@@ -77,6 +83,8 @@ static NSString *const kWidgetKey = @"w";
     // a refusal may say why and what to do: it is read whole, at the pane's width
     _state.maximumNumberOfLines = 0;
     MVHoldContent(_state);
+    _when = MVPaneNote(@"");
+    _when.hidden = YES;
     _probe = MVPlaceButton(@"Start With the View Probe", @"viewsProbe", self, @selector(probe:));
     _probe.toolTip = MVWord(@"Starts the app in front again with the view probe in it, which reads its views");
     _probe.hidden = YES;
@@ -92,8 +100,11 @@ static NSString *const kWidgetKey = @"w";
     _spread.identifier = @"viewsSpread";
     _spread.accessibilityLabel = MVWord(@"How far apart the layers stand");
     _spread.continuous = YES;
-    NSStackView *spreadRow = [NSStackView stackViewWithViews:@[MVText(@"Spread", MVStyleSub), _spread]];
+    _copy = [MVSymbolButton buttonNamed:@"viewsCopy" symbol:@"photo.on.rectangle" size:13 label:@"Copy Picture" target:self action:@selector(copyPicture:)];
+    _copy.toolTip = MVWord(@"Copies the view chosen as the screen shows it, as take_screenshot ref gives an agent an element's");
+    NSStackView *spreadRow = [NSStackView stackViewWithViews:@[MVText(@"Spread", MVStyleSub), _spread, _copy]];
     spreadRow.spacing = 8;
+    [spreadRow setCustomSpacing:14 afterView:_spread];
     _list = [MVList new];
     _list.accessibilityLabel = MVWord(@"Views");
     [_list setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
@@ -106,11 +117,18 @@ static NSString *const kWidgetKey = @"w";
     NSView *card = nil;
     _text = MVReadText(@"viewsDetail", @"The view chosen", &card);
     [card.heightAnchor constraintEqualToConstant:kDetailHigh].active = YES;
-    _copy = MVPlaceButton(@"Copy Picture", @"viewsCopy", self, @selector(copyPicture:));
-    _copy.toolTip = MVWord(@"Copies the view chosen as the screen shows it, as take_screenshot ref gives an agent an element's");
-    NSView *copyRow = MVPaneRow(@[_copy]);
-    _shown = @[MVCardInset(_scene, 2, 2), spreadRow, _list, card, copyRow];
-    MVPaneFill(self, [@[_state, _probe] arrayByAddingObjectsFromArray:_shown], 10);
+    _hint = MVPaneNote(@"");
+    _hint.alignment = NSTextAlignmentCenter;
+    _hint.translatesAutoresizingMaskIntoConstraints = NO;
+    [card addSubview:_hint];
+    [NSLayoutConstraint activateConstraints:@[
+      [_hint.centerXAnchor constraintEqualToAnchor:card.centerXAnchor],
+      [_hint.centerYAnchor constraintEqualToAnchor:card.centerYAnchor],
+      [_hint.widthAnchor constraintLessThanOrEqualToAnchor:card.widthAnchor
+                                                  constant:-24],
+    ]];
+    _shown = @[MVCardInset(_scene, 2, 2), spreadRow, _list, card];
+    MVPaneFill(self, [@[_state, _when, _probe] arrayByAddingObjectsFromArray:_shown], 10);
     [self showParts];
     [self showDetail];
   }
@@ -130,6 +148,7 @@ static NSString *const kWidgetKey = @"w";
   _widgets = @[];
   _file = nil;
   _placed = nil;
+  _when.stringValue = @"";
   [_scene showViews:_views picture:nil];
   _list.rows = @[];
   [self showParts];
@@ -151,6 +170,9 @@ static NSString *const kWidgetKey = @"w";
     _state.stringValue = MVSentence(m[@"line"]);
     return;
   }
+  [self readAt:m[@"read"]];
+  // a read by itself that found the views shown: only when it read
+  if (!m[@"ok"] && !m[@"picked"]) return;
   if (m[@"picked"]) {
     if ([m[@"picked"] integerValue] != _scene.chosen) return;
     _placed = m;
@@ -170,7 +192,7 @@ static NSString *const kWidgetKey = @"w";
   // shown before it is given its views: a picture hidden as they came drew none once it showed
   [self showParts];
   // a read that comes once the pane has gone keeps no picture: the next show reads again
-  [_scene showViews:_views picture:file && _watching ? MVPictureFitting(file, NSMakeSize(kSceneHigh, kSceneHigh), NULL) : nil];
+  [_scene showViews:_views picture:file && _watching ? MVPictureFitting(file, NSMakeSize(kPictureFits, kPictureFits), NULL) : nil];
   NSMutableArray<MVRow *> *rows = [NSMutableArray array];
   [MVViewsShown(_views) enumerateIndexesUsingBlock:^(NSUInteger at, __unused BOOL *stop) {
     NSDictionary *v = self->_views[at];
@@ -199,10 +221,24 @@ static NSString *const kWidgetKey = @"w";
   [self showDetail];
 }
 
+/// When the views shown were read, on this Mac's clock: they are read again as the screen changes, with no button.
+- (void)readAt:(id)read {
+  if (![read isKindOfClass:NSNumber.class]) return;
+  static NSDateFormatter *clock;
+  if (!clock) {
+    clock = [NSDateFormatter new];
+    clock.timeStyle = NSDateFormatterMediumStyle;
+    clock.dateStyle = NSDateFormatterNoStyle;
+  }
+  _when.stringValue = MVFormat(@"Read at %@, and again as the screen changes", @[[clock stringFromDate:[NSDate dateWithTimeIntervalSince1970:[read doubleValue] / 1000]]]);
+  _when.hidden = !_views.count && !_widgets.count;
+}
+
 /// Empty cards say nothing: with no views read, the pane is its words alone.
 - (void)showParts {
   BOOL any = _views.count || _widgets.count;
   for (NSView *part in _shown) part.hidden = !any;
+  _when.hidden = !any || !_when.stringValue.length;
 }
 
 - (void)choose:(NSInteger)at {
@@ -221,6 +257,7 @@ static NSString *const kWidgetKey = @"w";
   _scene.chosen = -1;
   NSDictionary *w = _widgets[at];
   [self markRect:[w[@"rect"] isKindOfClass:NSDictionary.class] ? w[@"rect"] : nil];
+  _hint.hidden = YES;
   NSMutableArray<NSString *> *lines = [NSMutableArray arrayWithObjects:[w[@"type"] description] ?: @"", aboutWidget(w), nil];
   [lines addObject:[w[@"ref"] length] ? MVFormat(@"Its words are those of %@ on the screen", @[w[@"ref"]]) : MVWord(@"Its words are on no one element of the screen")];
   _text.string = [lines componentsJoinedByString:@"\n"];
@@ -267,8 +304,10 @@ static NSString *const kWidgetKey = @"w";
 - (void)showDetail {
   NSInteger at = _scene.chosen;
   _copy.enabled = _file && at >= 0 && at < (NSInteger)_views.count;
-  if (at < 0 || at >= (NSInteger)_views.count) {
-    _text.string = _views.count ? MVWord(@"Choose a view on the picture or in the list") : @"";
+  _hint.hidden = at >= 0 && at < (NSInteger)_views.count;
+  if (!_hint.hidden) {
+    _hint.stringValue = _views.count ? MVWord(@"Choose a view on the picture or in the list") : @"";
+    _text.string = @"";
     return;
   }
   NSDictionary *v = _views[at];
@@ -304,7 +343,11 @@ static NSString *const kWidgetKey = @"w";
 }
 
 - (NSString *)detail {
-  return _text.string;
+  return _hint.hidden ? _text.string : _hint.stringValue;
+}
+
+- (NSString *)when {
+  return _when.isHiddenOrHasHiddenAncestor ? @"" : _when.stringValue;
 }
 
 @end
