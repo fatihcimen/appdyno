@@ -119,6 +119,8 @@ void MVPressReturn(NSWindow *window);
 void MVPokeListRow(id list, NSString *title);
 /// The same on the hub's sidebar.
 void MVPokeRow(MVHub *hub, NSString *title);
+/// The hub's window, or the sheet on it, as its parts: each one's words, as a snapshot gives them.
+NSArray<NSDictionary *> *MVHubParts(MVHub *hub);
 @class MVNetworkPane, MVWindow;
 /// The whole of the Network pane's window, its toolbar with it.
 NSView *MVNetworkTop(MVNetworkPane *pane);
