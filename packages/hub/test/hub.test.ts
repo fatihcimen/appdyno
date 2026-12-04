@@ -13,8 +13,9 @@ import type {
   VirtualDevices,
 } from '@appdyno/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { callSignal, must, reportProgress, startOf } from '@appdyno/core';
-import { hubArgs, runHub, stageLink } from '../src/hub.js';
+import { callSignal, MirrorSession, must, reportProgress, startOf } from '@appdyno/core';
+import { FakeClock, FakeMirror, flush } from '@appdyno/testing/mirror-fakes.js';
+import { hubArgs, runHub, type Stage, stageHeard, stageLink } from '../src/hub.js';
 import { CREATE_REFUSED, hubDevices, type HubDevice } from '../src/hub-list.js';
 import { Parent } from '../src/parent.js';
 import {
@@ -430,8 +431,9 @@ describe('the hub', () => {
     const stage = stageLink(
       () => window().link,
       'R58M',
-      new Map(),
+      new Map<string, Stage>(),
       () => gone,
+      new Map<string, Stage[]>(),
     );
     const early = vi.fn();
     stage.onExit(early);
@@ -440,6 +442,77 @@ describe('the hub', () => {
     const late = vi.fn();
     stage.onExit(late);
     expect(late).toHaveBeenCalledOnce();
+  });
+
+  it('leaves the stage of a device chosen again to its new stream, where the one left before its picture would close it', async () => {
+    const { link, told } = window();
+    const stages = new Map<string, Stage>();
+    const leaving = new Map<string, Stage[]>();
+    const clock = new FakeClock();
+    const stream = () =>
+      new MirrorSession({
+        mirror: new FakeMirror(),
+        viewer: () =>
+          Promise.resolve(
+            stageLink(
+              () => link,
+              'A',
+              stages,
+              () => false,
+              leaving,
+            ),
+          ),
+        options: { quality: 'auto' },
+        title: 'A',
+        clock,
+      });
+    // left before its picture: the window had no stage to close, and says nothing of it
+    const left = stream();
+    await left.start();
+    await left.stop('another device was chosen');
+    const again = stream();
+    await again.start();
+    await flush();
+    told.length = 0;
+    await clock.advance(10_000);
+    expect(told.filter((m) => m.op === 'quit')).toEqual([]);
+  });
+
+  it("gives a stage's goodbye to the stream that told it to quit, where the device's next stream took it for its own end", async () => {
+    const { link, told } = window();
+    const stages = new Map<string, Stage>();
+    const leaving = new Map<string, Stage[]>();
+    const clock = new FakeClock();
+    const stream = () =>
+      new MirrorSession({
+        mirror: new FakeMirror(),
+        viewer: () =>
+          Promise.resolve(
+            stageLink(
+              () => link,
+              'A',
+              stages,
+              () => false,
+              leaving,
+            ),
+          ),
+        options: { quality: 'auto' },
+        title: 'A',
+        clock,
+      });
+    const left = stream();
+    await left.start();
+    await flush();
+    // its picture came: the window made its stage, which says goodbye once told to quit
+    expect(told.some((m) => m.op === 'attach')).toBe(true);
+    await left.stop('another device was chosen');
+    const again = stream();
+    await again.start();
+    await flush();
+    told.length = 0;
+    stageHeard({ op: 'closed', stage: 'A' }, 'A', stages, leaving);
+    await flush();
+    expect(told.filter((m) => m.op === 'quit' || m.op === 'detach')).toEqual([]);
   });
 
   it('takes a device back as soon as its own window has come and gone', async () => {
