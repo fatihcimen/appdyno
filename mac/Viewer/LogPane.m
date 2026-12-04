@@ -114,11 +114,26 @@ NSTextView *MVReadText(NSString *name, NSString *label, NSView *_Nullable *_Nonn
   buttons.spacing = 10;
   _buttons = buttons;
   // the search the pane's width, then the level and what acts on the log on one line: at the Inspector's width the
-  // three on one line left the search too narrow for its own word
-  NSStackView *acts = [NSStackView new];
-  [acts addView:_level inGravity:NSStackViewGravityLeading];
-  [acts addView:buttons inGravity:NSStackViewGravityTrailing];
-  NSStackView *find = MVPaneStack(@[_search, acts], 8);
+  // three on one line left the search too narrow for its own word. A view of its own, as the card is, not a stack: a
+  // stack hidden and shown again in the column came back at times at its least width, against the column's end
+  NSView *find = [NSView new];
+  for (NSView *view in @[_search, _level, buttons]) {
+    view.translatesAutoresizingMaskIntoConstraints = NO;
+    [find addSubview:view];
+  }
+  [NSLayoutConstraint activateConstraints:@[
+    [_search.topAnchor constraintEqualToAnchor:find.topAnchor],
+    [_search.leadingAnchor constraintEqualToAnchor:find.leadingAnchor],
+    [_search.trailingAnchor constraintEqualToAnchor:find.trailingAnchor],
+    [_level.topAnchor constraintEqualToAnchor:_search.bottomAnchor
+                                     constant:8],
+    [_level.leadingAnchor constraintEqualToAnchor:find.leadingAnchor],
+    [_level.bottomAnchor constraintEqualToAnchor:find.bottomAnchor],
+    [buttons.centerYAnchor constraintEqualToAnchor:_level.centerYAnchor],
+    [buttons.trailingAnchor constraintEqualToAnchor:find.trailingAnchor],
+    [buttons.leadingAnchor constraintGreaterThanOrEqualToAnchor:_level.trailingAnchor
+                                                       constant:8],
+  ]];
   _find = find;
   _about = MVPaneNote(@"");
   _about.maximumNumberOfLines = 0;
