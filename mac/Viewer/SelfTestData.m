@@ -130,6 +130,14 @@ static void checkPrefs(MVDataPane *pane, NSMutableArray<NSDictionary *> *sent) {
   [pane setChosen:@"hi"];
   [pane setChosen:nil];
   MVCheck(@"data: a key set to a value, and removed with none, as the person's own, for the app it shows", sent.count == 2 && [sent.firstObject isEqual:(@{@"op": @"control", @"name": @"dataSet", @"app": @"dev.app", @"file": @"dev.app", @"key": @"greeting", @"value": @"hi"})] && sent.lastObject[@"value"] == nil && [sent.lastObject[@"key"] isEqual:@"greeting"], sent.description);
+  // a file of no keys stood as its name alone, as if they were still to come
+  [pane show:@{@"op": @"answer",
+               @"name": @"data",
+               @"part": @"prefs",
+               @"app": @"dev.app",
+               @"files": @[@{@"name": @"dev.app",
+                             @"prefs": @[]}]}];
+  MVCheck(@"data: a preferences file of no keys says it is empty", [titles(pane.rows) isEqual:(@[@"dev.app", MVWord(@"Empty")])], titles(pane.rows).description);
 }
 
 static void checkSql(MVDataPane *pane, NSMutableArray<NSDictionary *> *sent) {
@@ -142,7 +150,7 @@ static void checkSql(MVDataPane *pane, NSMutableArray<NSDictionary *> *sent) {
                @"databases": @[@{@"path": @"databases/fixture.db",
                                  @"tables": @[@{@"name": @"notes",
                                                 @"rows": @3}]}]}];
-  MVCheck(@"data: Databases lists each database's tables with their rows", [sent.firstObject[@"part"] isEqual:@"sql"] && [titles(pane.rows) isEqual:(@[@"databases/fixture.db", @"notes"])] && [pane.rows[1].detail isEqual:MVFormat(@"%@ rows", @[@"3"])], titles(pane.rows).description);
+  MVCheck(@"data: Databases lists each database by its file's name, its path in its help, and its tables with their rows", [sent.firstObject[@"part"] isEqual:@"sql"] && [titles(pane.rows) isEqual:(@[@"fixture.db", @"notes"])] && [pane.rows[0].help isEqual:@"databases/fixture.db"] && [pane.rows[1].detail isEqual:MVFormat(@"%@ rows", @[@"3"])], titles(pane.rows).description);
   [sent removeAllObjects];
   [pane query:@"SELECT count(*) AS n FROM notes"];
   MVCheck(@"data: a query goes to the only database there is", [sent.lastObject isEqual:(@{@"op": @"control", @"name": @"dataQuery", @"path": @"databases/fixture.db", @"query": @"SELECT count(*) AS n FROM notes"})], sent.description);
