@@ -340,8 +340,13 @@ static CGImageRef spark(void) {
   for (id observer in @[_fire ?: NSNull.null, _end ?: NSNull.null])
     if (observer != NSNull.null) [_player removeTimeObserver:observer];
   _fire = _end = nil;
-  if (gWelcome == self) dispatch_async(dispatch_get_main_queue(), ^{
-    gWelcome = nil;
+  if (gWelcome != self) return;
+  // the hub's welcome is none from now: one asked for before the next pass is a new one, where the closing one was
+  // shown and then dropped. This one, the window's delegate, is kept to the end of its close
+  gWelcome = nil;
+  MVWelcome *closing = self;
+  dispatch_async(dispatch_get_main_queue(), ^{
+    (void)closing;
   });
 }
 @end

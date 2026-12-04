@@ -45,6 +45,16 @@ void MVCheckWelcome(void) {
   NSWindow *sheet = hub.room.window.attachedSheet;
   MVCheck(@"welcome: where Xcode can make one, it asks for a new simulator", sheet != nil, nil);
   if (sheet) [hub.room.window endSheet:sheet];
+  // asked for again in the pass that closes it: the closing one was shown, then dropped, and there was none
+  [hub openWelcome:nil];
+  MVPump(0.2);
+  NSWindow *closed = hub.welcomeWindow;
+  [closed close];
+  [hub openWelcome:nil];
+  MVPump(0.2);
+  MVCheck(@"welcome: asked for again as it closes, a new one stands", hub.welcomeWindow && hub.welcomeWindow != closed && hub.welcomeWindow.visible, nil);
+  [hub.welcomeWindow close];
+  MVPump(0.2);
   MVTestTurkish(YES);
   [hub openWelcome:nil];
   MVPump(0.2);
