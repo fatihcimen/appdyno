@@ -23,6 +23,10 @@ class Data implements AppData {
   written: string[] = [];
   files(_app: string, path: string) {
     const all = [
+      // what the system keeps in a container, which the pane lists not: no file of the app's
+      { path: '.com.apple.mobile_container_manager.metadata.plist', size: 579 },
+      { path: 'SystemData', size: 0, folder: true as const },
+      { path: 'SystemData/com.apple.SafariViewService', size: 0, folder: true as const },
       { path: 'Documents', size: 0, folder: true as const },
       { path: 'Documents/notes.json', size: 30 },
       ...this.written.map((p) => ({ path: p, size: 2 })),
@@ -93,7 +97,7 @@ describe("a window's Data pane", () => {
     });
     Object.assign(device.apps, {
       data,
-      listApps: () => Promise.resolve([{ id: 'dev.app' }, { id: 'dev.other' }]),
+      listApps: () => Promise.resolve([{ id: 'dev.app', name: 'Dev App' }, { id: 'dev.other' }]),
       downloadData: (_app: string, to: string) => {
         writeFileSync(join(to, 'all'), 'everything');
         return Promise.resolve();
@@ -128,6 +132,8 @@ describe("a window's Data pane", () => {
     expect(await said('part')).toMatchObject({
       part: 'files',
       app: 'dev.app',
+      // a person reads the app's name: the pane said the data of dev.app
+      appName: 'Dev App',
       reveal: true,
       entries: [
         { path: 'Documents', size: '30 B', folder: true, files: 1 },
