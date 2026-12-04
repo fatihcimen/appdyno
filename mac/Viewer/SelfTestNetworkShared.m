@@ -34,13 +34,14 @@ static void looks(MVWindow *window, NSString *name) {
   if (!folder.length) return;
   NSAppearance *was = window.nsWindow.appearance;
   for (NSAppearanceName look in @[NSAppearanceNameAqua, NSAppearanceNameDarkAqua]) {
-    window.nsWindow.appearance = [NSAppearance appearanceNamed:look];
+    // the Network window's too, which is the one pictured where it shows
+    window.nsWindow.appearance = window.inspector.networkWindow.appearance = [NSAppearance appearanceNamed:look];
     NSString *named = [NSString stringWithFormat:@"%@-%@", name, [look isEqual:NSAppearanceNameAqua] ? @"light" : @"dark"];
     MVLook(window, named);
     NSWindow *sheet = window.nsWindow.attachedSheet;
     if (sheet) MVWriteWindow(sheet, [folder stringByAppendingPathComponent:[named stringByAppendingString:@"-sheet.png"]]);
   }
-  window.nsWindow.appearance = was;
+  window.nsWindow.appearance = window.inspector.networkWindow.appearance = was;
 }
 
 static NSString *keys(MVNetworkPane *pane) {
@@ -188,6 +189,19 @@ static void checkWhole(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSD
   [pane show:capture(latest, @{@"total": @3000,
                                @"counts": counts})];
   looks(window, @"whole");
+  // a window as tall as a screen gives its room to the list, the note above it as high as its lines
+  NSWindow *home = window.inspector.networkWindow;
+  NSRect was = home.frame;
+  [home setFrame:NSMakeRect(NSMinX(was), NSMinY(was), NSWidth(was), 1400) display:NO];
+  // the note come while the window is tall, as a capture grows past its latest
+  [pane show:capture(latest, @{})];
+  [home layoutIfNeeded];
+  [pane show:capture(latest, @{@"total": @3000,
+                               @"counts": counts})];
+  [home layoutIfNeeded];
+  NSView *note = [pane valueForKey:@"_note"], *split = [pane valueForKey:@"_split"];
+  MVCheck(@"whole: in a window as tall as a screen the list takes the room, the note above it as high as its lines", !note.hidden && NSHeight(note.frame) < 40 && NSHeight(split.frame) > 1100, [NSString stringWithFormat:@"note %.0f, list %.0f", NSHeight(note.frame), NSHeight(split.frame)]);
+  [home setFrame:was display:NO];
 }
 
 /// The list by when each request began unless a person sorts it otherwise: by host from the pane's own menu, and back.

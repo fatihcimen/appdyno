@@ -415,6 +415,7 @@ static void checkStopped(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
   [pane choose:@"networkReal"];
   MVCheck(@"stopped: what reads the capture is off, asks for nothing, and the pane says why; its list is still ordered by host or time", !curl.enabled && [curl.toolTip isEqual:pane.note] && more.enabled && sent.count == 0 && !pane.real && [pane.note hasPrefix:MVWord(@"The capture has ended.")] && [more.toolTip isEqual:pane.note] && [pane.detail hasPrefix:@"POST https://b.test/pay"] && [pane.detail hasSuffix:MVWord(@"The capture has ended, and the headers and bodies it kept went with it.")], [NSString stringWithFormat:@"%@ | %@", sent, pane.note]);
   MVLook(window, @"stopped");
+  MVCheck(@"stopped: its note comes in the window's own size, the list and the request under it", NSHeight(pane.home.frame) < 1000 && NSHeight([[pane valueForKey:@"_split"] frame]) > 300, NSStringFromRect(pane.home.frame));
   pane.filter.words = @"";
   [pane show:probing(left, @{})];
   MVCheck(@"stopped: a capture that runs again has them back", more.enabled && !pane.note.length && curl.enabled && MVStands(curl, pane), pane.note);
