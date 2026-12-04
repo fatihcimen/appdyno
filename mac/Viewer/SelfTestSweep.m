@@ -201,11 +201,21 @@ static void fill(MVWindow *window, NSInteger pane) {
                                                                         @"files": @3},
                                                                       @{@"path": @"Documents/notes.json", @"size": @"26 B"}]}];
   if (pane == MVPaneActivity)
-    for (int i = 0; i < 3; i++) [window addActivity:@{@"at": @(i * 1000),
-                                                      @"tool": i ? @"tap" : @"read_screen",
-                                                      @"ok": @(i != 2),
-                                                      @"ms": @(40 * i + 3),
-                                                      @"time": @"12:00"}];
+    [window addActivity:@{@"calls": @[@{@"at": @0,
+                                        @"ok": @YES,
+                                        @"ms": @3,
+                                        @"said": @"Read the screen",
+                                        @"client": @"Test Client"},
+                                      @{@"at": @1000,
+                                        @"ok": @YES,
+                                        @"ms": @1322,
+                                        @"said": @"Tapped Sign in"},
+                                      @{@"at": @2000,
+                                        @"ok": @NO,
+                                        @"ms": @2001,
+                                        @"said": @"Tap",
+                                        @"on": @"Continue",
+                                        @"failure": @"Not found on the screen"}]}];
   if (pane == MVPaneLogs) {
     [window.inspector.logs show:@{@"op": @"logs",
                                   @"reset": @YES,

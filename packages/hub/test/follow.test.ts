@@ -13,6 +13,7 @@ import {
 } from '@appdyno/ops';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { answerOf, followDevice, NOTICE_SHOWN_MS, pausedWhenAsked } from '../src/follow.js';
+import { WINDOW } from '../src/measures.js';
 
 const dir = mkdtempSync(join(tmpdir(), 'appdyno-follow-'));
 const before = process.env.APPDYNO_STATE_DIR;
@@ -114,17 +115,112 @@ describe('what a window is told', () => {
       appendActivity('guarded', { at: Date.now(), tool: 'tap_screen', ms: 3, ok: true, args: {} });
       await vi.advanceTimersByTimeAsync(300);
       expect(told[0]).toEqual({ op: 'agent', driving: true, tool: 'tap_screen' });
-      expect(told[1]).toMatchObject({
-        op: 'activity',
-        tool: 'tap_screen',
-        ms: 3,
-        ok: true,
-        args: '{}',
-      });
+      expect(told[1]).toMatchObject({ op: 'activity', calls: [{ ms: 3, ok: true, said: 'Tap' }] });
       await vi.advanceTimersByTimeAsync(1_500);
       expect(told.filter((m) => m.driving === false)).toEqual([]);
       await vi.advanceTimersByTimeAsync(600);
       expect(told.at(-1)).toEqual({ op: 'agent', driving: false });
+      off();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('lists what the device kept before as the window opens, in one telling that drives nothing', async () => {
+    vi.useFakeTimers();
+    try {
+      rmSync(activityFile(), { force: true });
+      const at = Date.now() - 600_000;
+      for (let i = 0; i < 2_500; i++)
+        appendActivity('guarded', { at: at + i, tool: 'read_screen', ms: 40, ok: true, args: {} });
+      // what a person sent from this window is no agent's
+      appendActivity('guarded', {
+        at: at + 3_000,
+        tool: 'tap_screen',
+        ms: 3,
+        ok: true,
+        args: {},
+        client: WINDOW,
+      });
+      const told: Record<string, unknown>[] = [];
+      const off = followDevice('guarded', { tell: (m) => told.push(m) });
+      await vi.advanceTimersByTimeAsync(300);
+      const lists = told.filter((m) => m.op === 'activity') as { calls: { at: number }[] }[];
+      expect(lists).toHaveLength(1);
+      // the newest of a file that keeps hours of them, oldest first
+      expect(lists[0]?.calls).toHaveLength(2_000);
+      expect(lists[0]?.calls.at(-1)).toEqual({
+        at: at + 2_499,
+        ms: 40,
+        ok: true,
+        said: 'Read the screen',
+      });
+      expect(told.filter((m) => m.op === 'agent' || m.op === 'touchAt')).toEqual([]);
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(told.filter((m) => m.op === 'activity')).toHaveLength(1);
+      off();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('tells the calls of a turn in one message, each as a person reads it, and why one failed by its code alone', async () => {
+    vi.useFakeTimers();
+    try {
+      rmSync(activityFile(), { force: true });
+      const told: Record<string, unknown>[] = [];
+      const off = followDevice('guarded', { tell: (m) => told.push(m) });
+      const at = Date.now();
+      appendActivity('guarded', {
+        at,
+        tool: 'tap_screen',
+        ms: 1_322,
+        ok: true,
+        args: { selector: { text: 'List' } },
+        done: 'tapped @m8r7 "List"',
+        client: 'Test Client',
+      });
+      appendActivity('guarded', {
+        at: at + 1,
+        tool: 'tap_screen',
+        ms: 2_001,
+        ok: false,
+        args: { selector: { text: 'Nothing here' } },
+        code: 'NOT_FOUND',
+        hint: 'nearest: @zikb textField "Mobile phone"',
+      });
+      appendActivity('guarded', {
+        at: at + 2,
+        tool: 'type_text',
+        ms: 31,
+        ok: false,
+        args: { text: '•••' },
+        code: 'NO_FOCUS',
+      });
+      await vi.advanceTimersByTimeAsync(300);
+      expect(told.filter((m) => m.op === 'activity')).toEqual([
+        {
+          op: 'activity',
+          calls: [
+            { at, ms: 1_322, ok: true, said: 'Tapped List', client: 'Test Client' },
+            {
+              at: at + 1,
+              ms: 2_001,
+              ok: false,
+              said: 'Tap',
+              on: 'Nothing here',
+              failure: 'Not found on the screen',
+            },
+            {
+              at: at + 2,
+              ms: 31,
+              ok: false,
+              said: 'Type text',
+              failure: 'No field had the keyboard',
+            },
+          ],
+        },
+      ]);
       off();
     } finally {
       vi.useRealTimers();

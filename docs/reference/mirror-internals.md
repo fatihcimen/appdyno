@@ -243,7 +243,7 @@ What it takes:
 
 | Name         | What it asks                                                                                                  |
 | ------------ | ------------------------------------------------------------------------------------------------------------- |
-| `activity`   | A line for the Activity pane.                                                                                 |
+| `activity`   | Calls for the Activity pane, as a person reads each; the first holds those the device kept before.            |
 | `agent`      | Who drives the device now, and by what tool.                                                                  |
 | `answer`     | What came of a link, a push, a capture or a check with settings asked for in a pane.                          |
 | `approval`   | The app's question for a client that cannot ask, or its end.                                                  |

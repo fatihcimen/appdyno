@@ -6,6 +6,7 @@ import { HOLDS_COMPOSE, NOT_DEBUGGABLE, PLACED_BY_COMPOSE } from '@appdyno/drive
 import { NO_RUNTIME, NOT_READY, PHONE_PREFS } from '@appdyno/driver-apple';
 import { ASKED, DATA_LOSS, shareLines, type RunRecord } from '@appdyno/ops';
 import {
+  CALL_WORDS,
   CAPABILITY_WORDS,
   CREATE_REFUSED,
   DATA_SAY,
@@ -22,6 +23,7 @@ import {
   INSTALL_WORDS,
   PERSON_HINTS,
   PERSON_REASONS,
+  REFUSAL_WORDS,
   UNDECIDED,
   SWEEP_SAY,
   VIEWS_SAY,
@@ -46,6 +48,7 @@ const rows = [
   'WordsPool.m',
   'WordsNetwork.m',
   'WordsAccessibility.m',
+  'WordsActivity.m',
 ]
   .flatMap((file) => [
     ...source(file).matchAll(/^\s*\{"((?:[^"\\]|\\.)*)", "((?:[^"\\]|\\.)*)"\},$/gm),
@@ -121,6 +124,24 @@ describe('the table of words', () => {
       'reconnect the cable, or restart the emulator',
     ];
     expect(fixes.filter((w) => !known(w))).toEqual([]);
+  });
+
+  it('has what the Activity pane says a call did and why one failed, as the parent names each', () => {
+    const said = [...Object.values(CALL_WORDS), ...Object.values(REFUSAL_WORDS)];
+    expect(said.filter((w) => !known(w))).toEqual([]);
+    // what a tool says it did, once the parent has made it a person's line
+    const done = [
+      'Tapped Sign in',
+      'Swiped up',
+      'Swiped left',
+      'Typed 5 characters',
+      'Pressed back',
+      'Brought dev.app to the front',
+      'Restarted dev.app',
+      'Started dev.app',
+      'Launched dev.app',
+    ];
+    expect(done.filter((w) => !known(w))).toEqual([]);
   });
 
   it('has what the Performance pane says to do after a measure is refused, in the words it says it in', () => {

@@ -28,7 +28,8 @@ NSTextField *MVPaneHeading(NSString *text);
 
 /// What an agent did on this device, as runs of work.
 @interface MVActivityPane : NSView
-- (void)add:(NSDictionary *)call;
+/// Calls as the parent tells them, under `calls`.
+- (void)add:(NSDictionary *)message;
 /// The newest line, for a look at what it says, how many lines stand, and where the first is in its window.
 - (NSString *)firstLine;
 - (NSUInteger)lines;

@@ -35,6 +35,7 @@ static void eachTable(void (^take)(const MVWordRow *, size_t)) {
   take(MVWordTablePaths, MVWordCountPaths);
   take(MVWordTablePool, MVWordCountPool);
   take(MVWordTableNetwork, MVWordCountNetwork);
+  take(MVWordTableActivity, MVWordCountActivity);
 }
 
 /// What has no `%@` is found at once; what has one is a pattern, in the table's order, so a longer row may stand first.
