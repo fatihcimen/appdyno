@@ -89,7 +89,10 @@ NSString *_Nullable MVPackageIn(NSPasteboard *board) {
     // come a part a pass once the pane is first in a window: all in the first, its pull-down's and checkbox's first
     // layouts SwiftUI's, held it 46 to 51 ms of the main thread in a real hub
     NSMutableArray<dispatch_block_t> *later = [NSMutableArray array];
-    for (NSArray<NSView *> *part in @[@[MVPaneRow(@[_launch, _quit, _remove])], @[MVSeparator(), MVPaneRow(@[_choose, _builds])], @[_fresh, _answer]])
+    // Fresh on a row of its own stands at the column's edge, under Install: the column's width put it at the far end
+    NSStackView *freshRow = [NSStackView stackViewWithViews:@[_fresh]];
+    [freshRow setHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
+    for (NSArray<NSView *> *part in @[@[MVPaneRow(@[_launch, _quit, _remove])], @[MVSeparator(), MVPaneRow(@[_choose, _builds])], @[freshRow, _answer]])
       [later addObject:^{
         for (NSView *view in part) [stack addArrangedSubview:view];
       }];
@@ -140,7 +143,8 @@ NSString *_Nullable MVPackageIn(NSPasteboard *board) {
     ownBefore = own;
     MVRow *row = [MVRow new];
     row.title = name;
-    row.detail = app[@"version"] ? [NSString stringWithFormat:@"%@  ·  %@", app[@"id"], app[@"version"]] : app[@"id"];
+    // a system app's version is the system's, 1.0 on each of a simulator's: only the person's own says one worth reading
+    row.detail = own && app[@"version"] ? [NSString stringWithFormat:@"%@  ·  %@", app[@"id"], app[@"version"]] : app[@"id"];
     row.symbol = @"app.dashed";
     row.tile = MVHueTile((NSInteger)(name.hash % 6));
     row.picture = [app[@"icon"] isKindOfClass:NSString.class] ? app[@"icon"] : nil;

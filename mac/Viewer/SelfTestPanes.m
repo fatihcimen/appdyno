@@ -432,6 +432,7 @@ void MVCheckPanes(void) {
   [window showPane:MVPanePerf];
   MVPump(0.3);
   checkApps(window);
+  MVCheckAppsRead(window);
   checkRemoveSheet(window);
   checkInstall(window);
   checkLogs(window);
