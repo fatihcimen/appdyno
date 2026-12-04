@@ -140,7 +140,10 @@ function watchTree(skip: Set<number>) {
   const watching = { on: true };
   const done = (async () => {
     while (watching.on) {
-      seen.push({ at: Date.now(), rows: treeOf(await table(), skip) });
+      // stamped once ps has read: one stamped before it, as a step ended and the hub closed, was the step's and
+      // missed the window that closed after it
+      const rows = treeOf(await table(), skip);
+      seen.push({ at: Date.now(), rows });
       await pause(2_000);
     }
   })();
