@@ -86,3 +86,18 @@ export type NetworkToldMore = {
   /** An iPhone's card for appdyno's proxy over Wi-Fi: off, or where it listens, the QR's address, and whom it paired. */
   phone?: unknown;
 };
+
+/** What a test reads of the Push pane: what it offers and shows, and where each of its rows stands. */
+export type PushState = {
+  wide: number;
+  frames: unknown[];
+  app: string;
+  apps: unknown[];
+  types: { type: string; enabled: boolean }[];
+  chosen: string;
+  how: string;
+  cannot: string;
+  fields: string[];
+  send: boolean;
+  said: string;
+};

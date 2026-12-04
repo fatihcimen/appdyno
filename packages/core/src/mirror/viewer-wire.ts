@@ -1,7 +1,7 @@
 import type { NetworkVia } from '../device-network.js';
 import type { Control } from './control-wire.js';
 import type { Need } from './need.js';
-import type { NetworkToldMore } from './pane-wire.js';
+import type { NetworkToldMore, PushState } from './pane-wire.js';
 import type { PathAsk, PathTold } from './path-wire.js';
 import type { PoolAsk } from './pool-wire.js';
 import type { MotionWatch } from './port.js';
@@ -71,6 +71,8 @@ export const VIEWER_OPS = {
     'paneWatch',
     'perfWatch',
     'pick',
+    'picked',
+    'pushState',
     'ready',
     'recorded',
     'refused',
@@ -163,6 +165,10 @@ export type ViewerMessage = Staged &
     | { op: 'paneWatch'; pane: string; on: boolean; level?: string }
     | { op: 'perfWatch'; on: boolean; network?: boolean }
     | { op: 'pick'; x: number; y: number; as: string }
+    /** The answer to a test's choice in the Push pane: whether the app and the type it named could be chosen. */
+    | { op: 'picked'; app?: boolean; type?: boolean }
+    /** The answer to a test's read of the Push pane. */
+    | ({ op: 'pushState' } & PushState)
     | { op: 'ready' }
     | { op: 'recorded'; frames: number; seconds?: number; dropped?: number; why?: string }
     | { op: 'refused'; need: Need }

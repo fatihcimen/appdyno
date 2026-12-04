@@ -305,6 +305,8 @@ Söyledikleri:
 | `paneWatch` | Cihazı okuyan bir panel görünüyor ya da artık görünmüyor. |
 | `perfWatch` | Sayılar isteniyor ya da artık istenmiyor.                 |
 | `pick`      | Denetçide bir öğeye tıklama.                              |
+| `picked`    | Bir testin Push panelindeki seçimine yanıt.               |
+| `pushState` | Bir testin Push panelini okumasına yanıt.                 |
 | `ready`     | Süreç ayakta.                                             |
 | `recorded`  | `recordStop`'a yanıt.                                     |
 | `refused`   | Açılamıyor ve neye ihtiyacı olduğu.                       |

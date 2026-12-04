@@ -90,6 +90,22 @@ function refusals(ask: NonNullable<CallScope['ask']>) {
 }
 
 /**
+ * A token a person typed for the app in the pane, which the device keeps for this session for its pushes by APNs or
+ * FCM. No op takes it, so no call, Activity or log of one sees it, and nothing here says it back: what it was kept as.
+ */
+function keepToken(ctx: ServerContext, device: Device, m: ViewerControl<'pushToken'>) {
+  const app = field(m.app);
+  const kind = PUSH_TOKEN_KINDS.find((k) => k === m.kind);
+  if (!app) throw new ToolError('give the app the token is for', 'INVALID_ARGUMENT');
+  checkApp(ctx.policy, app);
+  if (!kind) throw new ToolError(`kind: ${PUSH_TOKEN_KINDS.join(', ')}`, 'INVALID_ARGUMENT');
+  if (!device.events.pushToken)
+    throw new ToolError('this device takes no token a person types', 'UNSUPPORTED');
+  device.events.pushToken(app, field(m.token), kind);
+  return `Kept ${app}'s ${kind} token for this session only`;
+}
+
+/**
  * What a window sends to its device by the ops an agent calls, with the same arguments: a link, a push and the device's
  * conditions. Each line of progress goes back as it comes, then what the op did, or its refusal with what a person can
  * do. A push token goes by no op. `inOrder` runs a person's action in turn with what a recording writes.
@@ -209,24 +225,6 @@ export function windowSends(
     tell('push', (await call('push', 'send_push', given)).answer);
   };
 
-  /**
-   * A token a person typed for the app in the pane, which the device keeps for this session for its pushes by APNs or
-   * FCM. No op takes it, so no call, Activity or log of one sees it, and nothing here says it back.
-   */
-  const pushToken = (m: ViewerControl<'pushToken'>) =>
-    new Promise<void>((resolve) => {
-      const app = field(m.app);
-      const kind = PUSH_TOKEN_KINDS.find((k) => k === m.kind);
-      if (!app) throw new ToolError('give the app the token is for', 'INVALID_ARGUMENT');
-      checkApp(ctx.policy, app);
-      if (!kind) throw new ToolError(`kind: ${PUSH_TOKEN_KINDS.join(', ')}`, 'INVALID_ARGUMENT');
-      if (!device.events.pushToken)
-        throw new ToolError('this device takes no token a person types', 'UNSUPPORTED');
-      device.events.pushToken(app, field(m.token), kind);
-      tell('push', { ok: true, text: `Kept ${app}'s ${kind} token for this session only` });
-      resolve();
-    });
-
   const sends = {
     links: async (m: ViewerControl<'links'>) => {
       const front = await ownFront();
@@ -245,7 +243,8 @@ export function windowSends(
       openLink(field(m.url), field(m.app), m.restart === true),
     pushes: (m: ViewerControl<'pushes'>) => pushes(field(m.app)),
     push: (m: ViewerControl<'push'>) => push(m.args),
-    pushToken,
+    pushToken: (m: ViewerControl<'pushToken'>) =>
+      Promise.resolve().then(() => tell('push', { ok: true, text: keepToken(ctx, device, m) })),
     // what a change asks of the person first, as the whole device's language, is asked in the window's own question
     ...conditionSends(
       device,
