@@ -88,9 +88,10 @@ describe('compare', () => {
     expect(compareMetric('fps', slower, base, 'ms', 'higher').verdict).toBe('ok');
   });
 
+  // 300 permutation tests: 8 s on a quiet Mac, past a minute on one whose cores the other suites took
   it(
     'why the floor: the rank test alone alarms on those same unchanged runs',
-    { timeout: 60_000 },
+    { timeout: 300_000 },
     () => {
       const r = rng(1);
       let alarms = 0;
