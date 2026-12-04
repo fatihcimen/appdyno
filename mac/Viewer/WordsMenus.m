@@ -45,6 +45,7 @@ const MVWordRow MVWordTableMenus[] = {
     {"Accept and Download", "Kabul Et ve İndir"},
     {"Settings", "Ayarlar"},
     {"Updates", "Güncellemeler"},
+    {"Updates:", "Güncellemeler:"},
     {"Check for updates automatically", "Güncellemeleri kendiliğinden denetle"},
     {"Check Now", "Şimdi Denetle"},
     {"Appdyno looks for a new release as it opens and once a day, and installs one only when you say so.", "Appdyno açılırken ve günde bir kez yeni sürüm arar, birini ancak siz isteyince kurar."},
