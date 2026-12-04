@@ -59,6 +59,8 @@ void MVCheckBusyLog(MVWindow *window) {
   NSTextView *text = [pane valueForKey:@"_text"];
   NSArray<NSString *> *shown = pane.shownLines;
   MVCheck(@"logs: a busy app's 3,000 lines come in reads of 200, each shown in one pass under 100 ms, the newest 2,000 to 2,500 kept", slowest < 100 && shown.count >= 2000 && shown.count <= 2500 && [shown.lastObject hasPrefix:@"Choreographer: line 2999 "], [NSString stringWithFormat:@"slowest %.0f ms, %.0f ms a read; %lu kept, the last %@", slowest, all / 15, (unsigned long)shown.count, shown.lastObject]);
+  NSArray<NSString *> *drawn = [text.string componentsSeparatedByString:@"\n"];
+  MVCheck(@"logs: the oldest lines go from the text's start, and it holds each kept line once, the first kept first", drawn.count == shown.count + 1 && [drawn.firstObject containsString:@"Choreographer: line 600 "], [NSString stringWithFormat:@"%lu drawn for %lu kept; %@", (unsigned long)drawn.count - 1, (unsigned long)shown.count, drawn.firstObject]);
   BOOL follows = NSMaxY(text.visibleRect) >= NSMaxY(text.bounds) - 20;
   MVCheck(@"logs: the newest line is in sight, as a log followed", follows, NSStringFromRect(text.visibleRect));
   // its time on this Mac's clock and its level's letter, before the words
