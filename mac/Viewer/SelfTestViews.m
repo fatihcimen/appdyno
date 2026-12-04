@@ -205,6 +205,19 @@ void MVCheckViews(NSString *fixtures) {
   scene.spread = 0;
   checkPicture(scene, views, picture);
   look(scene, @"views-straight");
+  // a picture of a window kept behind held the 3D's first frame, or none: what a person checking the pane was shown
+  NSString *taken = [NSTemporaryDirectory() stringByAppendingPathComponent:[NSString stringWithFormat:@"appdyno-views-window-%d.png", getpid()]];
+  [scene setNeedsDisplay:YES];
+  MVWriteWindowPart(window.nsWindow, [scene convertRect:scene.bounds toView:nil], taken);
+  NSBitmapImageRep *inWindow = [[NSBitmapImageRep alloc] initWithData:[NSData dataWithContentsOfFile:taken]];
+  [NSFileManager.defaultManager removeItemAtPath:taken error:nil];
+  NSMutableSet<NSString *> *tones = [NSMutableSet set];
+  for (NSInteger x = 1; x < 10; x++)
+    for (NSInteger y = 1; y < 10; y++) {
+      NSColor *c = [[inWindow colorAtX:inWindow.pixelsWide * x / 10 y:inWindow.pixelsHigh * y / 10] colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
+      [tones addObject:[NSString stringWithFormat:@"%.1f %.1f %.1f", c.redComponent, c.greenComponent, c.blueComponent]];
+    }
+  MVCheck(@"views: a picture of the window kept behind shows the 3D as it stands now", !scene.device || tones.count > 5, [NSString stringWithFormat:@"%lu tones in %ldx%ld", (unsigned long)tones.count, (long)inWindow.pixelsWide, (long)inWindow.pixelsHigh]);
   // a real click, as a person's: the view drawn there is chosen, asked for its constraints and marked on the device's
   // picture; a click again at the same place chooses the one behind it
   scene.spread = 1;

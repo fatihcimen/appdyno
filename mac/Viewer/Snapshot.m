@@ -3,6 +3,7 @@
 #import "Place.h"
 #import "Viewer.h"
 #import "Window.h"
+#import <SceneKit/SceneKit.h>
 #import <dlfcn.h>
 
 typedef CGImageRef (*MVCapture)(CGRect, CGWindowListOption, CGWindowID, CGWindowImageOption);
@@ -33,6 +34,43 @@ BOOL MVShortcutMayAct(NSEvent *_Nullable current, MVOffscreenWindow *window) {
   return current.type != NSEventTypeKeyDown || window.personHere;
 }
 
+/// The 3D views in sight of a window: kept off screen, the window server holds the first frame each drew and no other.
+static void scenesOf(NSView *view, NSMutableArray<SCNView *> *found) {
+  if (view.hidden) return;
+  if ([view isKindOfClass:SCNView.class]) [found addObject:(SCNView *)view];
+  for (NSView *inside in view.subviews) scenesOf(inside, found);
+}
+
+/// A window kept off screen with each of its 3D views drawn over where it stands, as each renders itself now: the
+/// window server's picture of one was blank or its first frame. The picture given is let go.
+CF_RETURNS_RETAINED static CGImageRef withScenes(NSWindow *window, CGImageRef CF_CONSUMED image) {
+  NSMutableArray<SCNView *> *scenes = [NSMutableArray array];
+  // its views are the main thread's: a picture taken on another goes as the window server has it
+  if (NSThread.isMainThread && [window isKindOfClass:MVOffscreenWindow.class] && ((MVOffscreenWindow *)window).offscreen) scenesOf(window.contentView, scenes);
+  if (!scenes.count) return image;
+  size_t wide = CGImageGetWidth(image), high = CGImageGetHeight(image);
+  double scale = wide / MAX(1, window.frame.size.width);
+  CGColorSpaceRef space = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+  CGContextRef drawn = CGBitmapContextCreate(NULL, wide, high, 8, 0, space, (CGBitmapInfo)kCGImageAlphaPremultipliedFirst | kCGBitmapByteOrder32Host);
+  CGColorSpaceRelease(space);
+  if (!drawn) return image;
+  CGContextDrawImage(drawn, CGRectMake(0, 0, wide, high), image);
+  CGImageRelease(image);
+  CGContextScaleCTM(drawn, scale, scale);
+  for (SCNView *scene in scenes) {
+    CGImageRef own = [scene.snapshot CGImageForProposedRect:NULL context:nil hints:nil];
+    NSRect seen = [scene convertRect:scene.visibleRect toView:nil];
+    if (!own || NSIsEmptyRect(seen)) continue;
+    CGContextSaveGState(drawn);
+    CGContextClipToRect(drawn, seen);
+    CGContextDrawImage(drawn, [scene convertRect:scene.bounds toView:nil], own);
+    CGContextRestoreGState(drawn);
+  }
+  CGImageRef whole = CGBitmapContextCreateImage(drawn);
+  CGContextRelease(drawn);
+  return whole;
+}
+
 /// The window as the window server composites it now. `part` is in the window's own points, from its bottom left; empty
 /// for all of it.
 CF_RETURNS_RETAINED static CGImageRef _Nullable captured(NSWindow *window, NSRect part) {
@@ -41,6 +79,7 @@ CF_RETURNS_RETAINED static CGImageRef _Nullable captured(NSWindow *window, NSRec
   MVCapture capture = (MVCapture)dlsym(RTLD_DEFAULT, "CGWindowListCreateImage");
   if (!capture) return NULL;
   CGImageRef image = capture(CGRectNull, kCGWindowListOptionIncludingWindow, (CGWindowID)window.windowNumber, kCGWindowImageBoundsIgnoreFraming);
+  if (image) image = withScenes(window, image);
   if (!image || NSIsEmptyRect(part)) return image;
   double scale = CGImageGetWidth(image) / window.frame.size.width;
   CGRect flipped = CGRectMake(part.origin.x * scale, (window.frame.size.height - NSMaxY(part)) * scale, part.size.width * scale, part.size.height * scale);
