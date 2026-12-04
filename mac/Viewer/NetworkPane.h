@@ -37,8 +37,6 @@ NS_ASSUME_NONNULL_BEGIN
   __weak MVNetworkSide *_side;
   /// The card that starts a capture, at a width to read in the middle of the window.
   NSView *_cardPlace, *_rulesPlace;
-  /// The toolbar's items by their names, each to stand where what it holds does.
-  NSMutableDictionary<NSString *, NSToolbarItem *> *_barItems;
   void (^_onSend)(NSDictionary *message);
   BOOL _watching;
   MVAnswerView *_answer;
