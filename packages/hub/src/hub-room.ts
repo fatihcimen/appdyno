@@ -51,6 +51,8 @@ export class HubRoom {
   private readonly ownWindows = new Map<string, number>();
   private wanted: string | undefined;
   private choosing: Promise<unknown> = Promise.resolve();
+  /** Which choice is the last: one the person left before its turn came opens nothing. */
+  private choices = 0;
   /** Each stream's end under way, by its device: one chosen again opens once its end is done. */
   private readonly ending = new Map<string, Promise<unknown>>();
   /** Each device's open under way: one left before it was open ends once it is, as an end before finds nothing to end. */
@@ -79,6 +81,7 @@ export class HubRoom {
    * emulator still booting held the next choice's picture back until it had opened.
    */
   private choose(serials: string[], paired = false, waits = true) {
+    const choice = ++this.choices;
     // a pair's sides open in their order, and the choice is answered once its own are open
     let opened: Promise<unknown> = Promise.resolve();
     this.choosing = this.choosing
@@ -104,7 +107,9 @@ export class HubRoom {
         for (const serial of fresh) {
           const open = (opened = opened
             .then(() => this.ending.get(serial))
-            .then(() => this.parent.open(serial))
+            // a run of quick choices opens the last alone: each opened and closed in turn held its picture back by
+            // seconds, at Connecting
+            .then(() => (choice === this.choices ? this.parent.open(serial) : undefined))
             .catch(this.note));
           this.opening.set(serial, open);
           void open.then(() => {

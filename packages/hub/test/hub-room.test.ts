@@ -80,6 +80,8 @@ describe("the hub's room", () => {
       serial === 'A' ? new Promise<void>((resolve) => (opened = resolve)) : Promise.resolve(),
     );
     void t.select('A');
+    // its open has begun
+    await new Promise((r) => setTimeout(r, 0));
     await t.select('B');
     expect(t.opened()).toEqual(['A', 'B']);
     // a close before its open would find no stream to end, and leave it running unseen
@@ -87,6 +89,17 @@ describe("the hub's room", () => {
     opened();
     await new Promise((r) => setTimeout(r, 10));
     expect(t.closed()).toEqual(['A']);
+  });
+
+  it('opens only the last of quick choices whose turn came after it, and ends each stream before it once', async () => {
+    // a stream's end takes a while: the choices after it come before their turn
+    const t = room(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
+    await t.select('A');
+    await t.select('B');
+    void t.select('A');
+    void t.select('B');
+    await t.select('A');
+    expect(t.opened()).toEqual(['A', 'B', 'A']);
   });
 
   it('brings forward the window a device has of its own, and starts no second one', async () => {
