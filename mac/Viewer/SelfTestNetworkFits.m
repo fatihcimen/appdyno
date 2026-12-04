@@ -1,9 +1,22 @@
-// The Network pane at the Inspector's width, in both of the window's languages: no word of the window's own is cut,
-// and nothing stands past the pane's edge. What an app or a server sent, such as a path, is theirs and may be cut.
+// The Network window at the least size it takes, in both of the window's languages: no word of the window's own is cut,
+// in its toolbar or under it, and nothing stands past its edge. What an app or a server sent, such as a path, is theirs
+// and may be cut.
 #import "Place.h"
 #import "SelfTest.h"
 #import "WindowParts.h"
 #import "Words.h"
+
+/// Whether a part of the pane shows, whole, inside it.
+BOOL MVStands(NSView *part, NSView *pane) {
+  [pane.window layoutIfNeeded];
+  NSRect at = [part convertRect:part.bounds toView:pane];
+  return !part.isHiddenOrHasHiddenAncestor && at.size.width > 0 && NSContainsRect(NSInsetRect(pane.bounds, -0.5, -0.5), at);
+}
+
+/// The whole of the pane's window, its toolbar with it: where the capture's row, the sections and the filter stand.
+NSView *MVNetworkTop(MVNetworkPane *pane) {
+  return pane.home.contentView.superview;
+}
 
 /// Every label and button under a view that shows and has not the room for its words, as `words (has of needs)`.
 static void cut(NSView *view, NSView *pane, NSMutableArray<NSString *> *found) {
@@ -63,22 +76,22 @@ void MVCheckNetworkFits(MVWindow *window, MVNetworkPane *pane) {
                           @"responseBody": @"{\"error\":\"card_declined\"}"};
   for (NSNumber *turkish in @[@NO, @YES]) {
     MVTestTurkish(turkish.boolValue);
-    // the words of a pane are set as it is made: one of its own, at the Inspector's width, for each language
-    MVNetworkPane *fresh = [[MVNetworkPane alloc] initWithFrame:NSMakeRect(0, 0, MVInspectorWidth - 32, 640)];
+    // the words of a pane are set as it is made: one of its own, in its window at its least size, for each language
+    MVNetworkPane *fresh = [MVNetworkPane new];
     fresh.onSend = ^(__unused NSDictionary *message) {
     };
-    [window.nsWindow.contentView addSubview:fresh];
+    [fresh openWindow:YES];
+    [fresh.home setContentSize:fresh.home.contentMinSize];
+    NSView *top = fresh.home.contentView.superview;
     NSMutableArray<NSString *> *found = [NSMutableArray array];
     void (^state)(NSString *) = ^(NSString *name) {
-      [fresh layoutSubtreeIfNeeded];
+      [fresh.home layoutIfNeeded];
       NSMutableArray<NSString *> *here = [NSMutableArray array];
-      cut(fresh, fresh, here);
+      cut(top, top, here);
       // the capture's own line is made here of a time and a count, and is the window's to keep whole
       NSTextField *line = [fresh valueForKey:@"_state"];
       if (!line.isHiddenOrHasHiddenAncestor && [line.cell cellSizeForBounds:NSMakeRect(0, 0, 10000, 100)].width > NSWidth(line.bounds) + 1) [here addObject:line.stringValue];
-      NSView *tool = fresh.titleTool;
       if (here.count) [found addObject:[NSString stringWithFormat:@"%@: %@", name, [here componentsJoinedByString:@", "]]];
-      if (!tool) [found addObject:[name stringByAppendingString:@": no tool"]];
     };
     [fresh show:@{@"op": @"network",
                   @"capturing": @NO,
@@ -133,8 +146,8 @@ void MVCheckNetworkFits(MVWindow *window, MVNetworkPane *pane) {
                   @"entries": requests,
                   @"total": @2}];
     state(@"stopped");
-    MVCheck([NSString stringWithFormat:@"fits: at the Inspector's width no word of the pane is cut and nothing stands past its edge, in %@", turkish.boolValue ? @"Turkish" : @"English"], found.count == 0, [found componentsJoinedByString:@" | "]);
-    [fresh removeFromSuperview];
+    MVCheck([NSString stringWithFormat:@"fits: in its window at its least size no word of the pane is cut and nothing stands past its edge, in %@", turkish.boolValue ? @"Turkish" : @"English"], found.count == 0, [found componentsJoinedByString:@" | "]);
+    [fresh leaveHome];
   }
   MVTestTurkish(NO);
   // Find, from the menu or its key, puts the keyboard in the filter: a key typed anywhere else is the device's
@@ -144,8 +157,8 @@ void MVCheckNetworkFits(MVWindow *window, MVNetworkPane *pane) {
   [window perform:@"find"];
   MVPump(0.1);
   NSTextField *filter = [pane.filter valueForKey:@"_field"];
-  MVCheck(@"find: the menu has it under \u2318F, and it puts the keyboard in the Network pane's filter", find >= 0 && [[edit itemAtIndex:find].keyEquivalent isEqual:@"f"] && [edit itemAtIndex:find].keyEquivalentModifierMask == NSEventModifierFlagCommand && filter.currentEditor != nil && window.nsWindow.firstResponder == filter.currentEditor, NSStringFromClass([window.nsWindow.firstResponder class]));
-  [window.nsWindow makeFirstResponder:nil];
+  MVCheck(@"find: the menu has it under \u2318F, and it opens the Network window with the keyboard in its filter", find >= 0 && [[edit itemAtIndex:find].keyEquivalent isEqual:@"f"] && [edit itemAtIndex:find].keyEquivalentModifierMask == NSEventModifierFlagCommand && pane.home.isVisible && filter.currentEditor != nil && pane.home.firstResponder == filter.currentEditor, NSStringFromClass([pane.home.firstResponder class]));
+  [pane.home makeFirstResponder:nil];
   [pane show:@{@"op": @"answer",
                @"ok": @NO,
                @"text": @"a rule sends requests only to this Mac or its own network, and example.org is neither",

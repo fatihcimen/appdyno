@@ -17,7 +17,7 @@ static NSTextView *_Nullable MVFindText(NSView *view, NSString *name) {
 
 void MVCheckNetworkCard(MVWindow *window, MVNetworkPane *pane, NSDictionary *parts) {
   MVNetworkDetailView *card = [pane valueForKey:@"_detailView"];
-  MVList *list = [pane valueForKey:@"_list"];
+  MVNetworkTable *list = [pane valueForKey:@"_list"];
   NSView *row = [pane valueForKey:@"_captureRow"], *listCard = [pane valueForKey:@"_listCard"];
   [pane show:@{@"op": @"network", @"detail": parts}];
   // a figure and its unit stay on one line, by a space that does not break
@@ -78,13 +78,13 @@ void MVCheckNetworkCard(MVWindow *window, MVNetworkPane *pane, NSDictionary *par
   [window pokeClick:@"networkResponse"];
   MVPump(0.1);
   MVLook(window, @"request");
-  MVCheck(@"card: it stands under the list, the row it belongs to in sight above it", MVStands(card, pane) && MVStands(listCard, pane) && NSMinY([card convertRect:card.bounds toView:pane]) < NSMinY([listCard convertRect:listCard.bounds toView:pane]) && list.selected, nil);
+  MVCheck(@"card: it stands beside the list at a width to read in, the row it belongs to in sight beside it", MVStands(card, pane) && MVStands(listCard, pane) && NSMinX([card convertRect:card.bounds toView:pane]) >= NSMaxX([listCard convertRect:listCard.bounds toView:pane]) && NSWidth(card.frame) >= 400 && NSHeight(card.frame) >= 400 && list.selected, NSStringFromRect(card.frame));
   [window pokeClick:@"networkFull"];
   MVPump(0.1);
   MVLook(window, @"request-full");
-  MVCheck(@"card: opened full it has the pane, the bands and the list out of its way", card.full && MVStands(card, pane) && row.isHiddenOrHasHiddenAncestor && listCard.isHiddenOrHasHiddenAncestor && pane.filter.isHiddenOrHasHiddenAncestor && NSHeight(card.frame) > 400, NSStringFromRect(card.frame));
+  MVCheck(@"card: opened full it has the pane, the list out of its way", card.full && MVStands(card, pane) && listCard.isHiddenOrHasHiddenAncestor && NSWidth(card.frame) > NSWidth(pane.frame) - 20 && NSHeight(card.frame) > 400, NSStringFromRect(card.frame));
   list.onKey(@"escape");
-  MVCheck(@"card: Esc brings the list back, the request still chosen", !card.full && MVStands(row, pane) && MVStands(listCard, pane) && [list.selected.key isEqual:@"7"] && pane.detail.length, nil);
+  MVCheck(@"card: Esc brings the list back, the request still chosen", !card.full && MVStands(row, MVNetworkTop(pane)) && MVStands(listCard, pane) && [list.selected.key isEqual:@"7"] && pane.detail.length, nil);
   list.onKey(@"open");
   BOOL opened = card.full;
   [window pokeClick:@"networkFull"];

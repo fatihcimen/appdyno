@@ -70,7 +70,9 @@ static NSString *cutButtons(NSWindow *sheet) {
 
 /// The sheet Stop opened, its words and its buttons; ended with the button at `answer`, or left where none.
 NSArray<NSString *> *MVSheetSays(MVWindow *window, NSModalResponse answer, NSString *_Nullable *_Nullable cut) {
-  NSWindow *sheet = window.nsWindow.attachedSheet;
+  // the device's window, or the Network window where a question was asked in it
+  NSWindow *on = window.nsWindow.attachedSheet ? window.nsWindow : window.inspector.networkWindow;
+  NSWindow *sheet = on.attachedSheet;
   if (!sheet) return @[];
   NSMutableArray<NSString *> *says = [NSMutableArray array];
   NSMutableArray<NSView *> *views = [NSMutableArray arrayWithObject:sheet.contentView];
@@ -83,7 +85,7 @@ NSArray<NSString *> *MVSheetSays(MVWindow *window, NSModalResponse answer, NSStr
     if ([view isKindOfClass:NSButton.class] && ((NSButton *)view).title.length) [says addObject:[@"button: " stringByAppendingString:((NSButton *)view).title]];
   }
   if (cut) *cut = cutButtons(sheet);
-  if (answer) [window.nsWindow endSheet:sheet returnCode:answer];
+  if (answer) [on endSheet:sheet returnCode:answer];
   MVPump(0.1);
   return says;
 }
@@ -119,9 +121,9 @@ static void checkMakers(MVWindow *window, MVNetworkPane *pane) {
   MVTestTurkish(YES);
   [pane show:told];
   NSArray<NSString *> *turkish = pane.rules.says;
-  // the line under each rule's sentence has the room for its words, at the Inspector's width
+  // the line under each rule's sentence has the room for its words, in the pane's window
   NSMutableArray<NSString *> *cut = [NSMutableArray array];
-  [window.nsWindow layoutIfNeeded];
+  [pane.window layoutIfNeeded];
   looks(window, @"makers-tr");
   for (NSView *row in [[pane.rules valueForKey:@"_rows"] arrangedSubviews])
     for (NSView *part in row.subviews)
@@ -145,9 +147,8 @@ static void checkWhole(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSD
                            @"hosts": @{@"a.test": @[@1500, @9], @"b.test": @[@1500, @5]}};
   [pane show:capture(latest, @{@"total": @3000,
                                @"counts": counts})];
-  NSButton *failed = MVFindControl(pane, @"networkFailed");
-  NSArray<MVRow *> *heads = [[[pane valueForKey:@"_list"] rows] filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"header == YES"]];
-  MVCheck(@"whole: what failed is counted over the whole capture, and each host's heading counts all of its own", [failed.accessibilityLabel hasSuffix:@", 14"] && heads.count == 2 && heads[0].count == 1500 && heads[0].failed == 5 && heads[1].failed == 9 && [pane.note isEqual:@"Showing the latest 200 of 3,000 requests"], [NSString stringWithFormat:@"%@ | %lu", failed.accessibilityLabel, (unsigned long)heads.firstObject.count]);
+  NSButton *failed = MVFindControl(pane.filter, @"networkFailed");
+  MVCheck(@"whole: what failed is counted over the whole capture, and the note says the list is the latest of it", [failed.accessibilityLabel hasSuffix:@", 14"] && [pane.note isEqual:@"Showing the latest 200 of 3,000 requests"], [NSString stringWithFormat:@"%@ | %@", failed.accessibilityLabel, pane.note]);
   [sent removeAllObjects];
   pane.filter.words = @"item/12";
   MVCheck(@"whole: words are not asked of the op while a person types", !sent.count, sent.description);
@@ -166,8 +167,9 @@ static void checkWhole(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSD
                                @"matched": @14})];
   MVCheck(@"whole: and in Turkish", [pane.note isEqual:@"3.000 istekten 14 tanesi eşleşiyor"], pane.note);
   MVTestTurkish(NO);
-  [sent removeAllObjects];
   pane.filter.words = @"";
+  MVPump(0.45);
+  [sent removeAllObjects];
   [window pokeClick:@"networkFailed"];
   sentOne(sent);
   MVCheck(@"whole: the scope of what failed is asked of the op alone", sent.count == 1 && [sent[0] isEqual:(@{@"op": @"control",
@@ -188,21 +190,21 @@ static void checkWhole(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSD
   looks(window, @"whole");
 }
 
-/// The list by when each request began, from the pane's own menu; and back under its hosts.
+/// The list by when each request began unless a person sorts it otherwise: by host from the pane's own menu, and back.
 static void checkByTime(MVWindow *window, MVNetworkPane *pane) {
   [pane show:capture(@[request(1, @"a.test", 200), request(2, @"b.test", 200), request(3, @"a.test", 200)], @{})];
-  MVList *list = [pane valueForKey:@"_list"];
-  MVCheck(@"time: the list stands under its hosts unless a person chooses otherwise", [[list.rows valueForKey:@"header"] containsObject:@YES] && [keys(pane) isEqual:@"1 3 2"], keys(pane));
-  [pane choose:@"networkByTime"];
   NSMenu *menu = [pane valueForKey:@"_menu"];
-  NSMenuItem *byTime = menu.itemArray[[menu indexOfItemWithTitle:MVWord(@"By Time")]];
+  NSMenuItem *byTime = menu.itemArray[[menu indexOfItemWithTitle:MVWord(@"By Time")]], *byHost = menu.itemArray[[menu indexOfItemWithTitle:MVWord(@"By Host")]];
   BOOL offered = [(id<NSMenuItemValidation>)pane validateMenuItem:byTime];
-  MVCheck(@"time: By Time is flat, the oldest first and the newest last, and the menu says it is chosen", ![[list.rows valueForKey:@"header"] containsObject:@YES] && [keys(pane) isEqual:@"1 2 3"] && byTime.state == NSControlStateValueOn && offered, keys(pane));
-  [pane show:capture(@[request(1, @"a.test", 200), request(2, @"b.test", 200), request(3, @"a.test", 200), request(4, @"b.test", 200)], @{})];
-  looks(window, @"by-time");
-  MVCheck(@"time: what comes after stands last", [keys(pane) isEqual:@"1 2 3 4"], keys(pane));
+  MVCheck(@"time: the list stands by when each began, the oldest first and the newest last, and the menu says so", [keys(pane) isEqual:@"1 2 3"] && byTime.state == NSControlStateValueOn && offered, keys(pane));
   [pane choose:@"networkByHost"];
-  MVCheck(@"time: By Host puts them back under their hosts", [keys(pane) isEqual:@"1 3 2 4"], keys(pane));
+  [(id<NSMenuItemValidation>)pane validateMenuItem:byHost];
+  MVCheck(@"time: By Host sorts them by their host, each host's as they began", [keys(pane) isEqual:@"1 3 2"] && byHost.state == NSControlStateValueOn, keys(pane));
+  [pane show:capture(@[request(1, @"a.test", 200), request(2, @"b.test", 200), request(3, @"a.test", 200), request(4, @"b.test", 200)], @{})];
+  MVCheck(@"time: what comes after takes its place by its host", [keys(pane) isEqual:@"1 3 2 4"], keys(pane));
+  [pane choose:@"networkByTime"];
+  looks(window, @"by-time");
+  MVCheck(@"time: By Time puts them back as they began, what came after last", [keys(pane) isEqual:@"1 2 3 4"], keys(pane));
 }
 
 /// Stop asks first where it ends rules, a speed or another's capture; and as a window closes on what it did not make.

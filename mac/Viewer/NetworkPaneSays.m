@@ -156,6 +156,7 @@ NSString *MVNetworkWayTitle(NSString *via) {
   if (![_state.stringValue isEqual:shown]) _state.stringValue = shown;
   NSString *spoken = _capturing && !_har && chosen >= 0 ? MVFormat(kCapturing[chosen], @[timeOf(_since ?: NSDate.date)]) : first;
   _state.accessibilityLabel = lists ? [NSString stringWithFormat:@"%@, %@", spoken, count] : spoken;
+  [_side showState];
 }
 
 /// What the card says where no request is listed: what the way chosen does, what the device lacks, or that it listens.

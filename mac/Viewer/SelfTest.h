@@ -1,3 +1,4 @@
+#import "Network.h"
 #import "Viewer.h"
 
 NS_ASSUME_NONNULL_BEGIN
@@ -113,11 +114,14 @@ BOOL MVPumpUntil(double seconds, BOOL (^done)(void));
 /// Return, as the keyboard sends it, to whatever has the window's keyboard.
 void MVPressReturn(NSWindow *window);
 @class MVHub, MVList;
-/// A row of a list by a real click, or, where a table takes none from this test, chosen as that click would.
-void MVPokeListRow(MVList *list, NSString *title);
+/// A row of a list by a real click, or, where a table takes none from this test, chosen as that click would: a list's,
+/// or the Network window's table, which take the same calls.
+void MVPokeListRow(id list, NSString *title);
 /// The same on the hub's sidebar.
 void MVPokeRow(MVHub *hub, NSString *title);
 @class MVNetworkPane, MVWindow;
+/// The whole of the Network pane's window, its toolbar with it.
+NSView *MVNetworkTop(MVNetworkPane *pane);
 /// The Accessibility pane, shown: its states, its findings and what it asks of the parent, which `sent` holds.
 void MVCheckAudit(MVWindow *window, NSMutableArray<NSDictionary *> *sent);
 /// Whether words say an app conforms, complies or passes, in English or Turkish: no check's words may.
@@ -132,8 +136,10 @@ void MVCheckNetworkKept(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sen
 /// APPDYNO_NETPANE_LOOK names, for a state to be judged by eye: with no folder named it does nothing.
 BOOL MVStands(NSView *part, NSView *pane);
 void MVLook(MVWindow *window, NSString *name);
-/// That nothing of it is cut at the Inspector's width, in English and in Turkish; and what was refused, at its foot.
+/// That nothing of it is cut in its window at its least size, in English and in Turkish; and what was refused, at its foot.
 void MVCheckNetworkFits(MVWindow *window, MVNetworkPane *pane);
+/// Its table with many requests: the one chosen in sight and kept, and the latest 200 read again and thousands scrolled, in time.
+void MVCheckNetworkTable(MVWindow *window, MVNetworkPane *pane);
 /// Its rules, by the probe.
 void MVCheckNetworkRules(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent);
 /// A capture an agent shares: who made what, the whole counted and found, the Stop question, and the list by time.

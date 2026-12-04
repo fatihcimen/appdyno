@@ -6,7 +6,7 @@
 #import "Window.h"
 #import "Words.h"
 
-static const double kLine = 16, kNames = 104;
+static const double kLine = 16, kNames = 104, kNamesMost = 260;
 
 static NSFont *mono(void) {
   return [NSFont monospacedSystemFontOfSize:11 weight:NSFontWeightRegular];
@@ -89,10 +89,16 @@ NSAttributedString *MVNetworkBodyText(NSString *text) {
 
 NSAttributedString *MVNetworkHeadersText(NSArray<NSArray *> *groups) {
   NSMutableAttributedString *out = [NSMutableAttributedString new];
+  // the names a column as wide as the widest of them, up to a point, and each value from one left edge beside it
+  double names = kNames;
+  for (NSArray *group in groups)
+    for (NSDictionary *header in [group[1] isKindOfClass:NSArray.class] ? group[1] : @[])
+      if ([header isKindOfClass:NSDictionary.class]) names = MAX(names, ceil([[header[@"name"] description] sizeWithAttributes:inked(MVInkColor(), nil)].width) + 16);
+  names = MIN(names, kNamesMost);
   NSMutableParagraphStyle *set = [NSMutableParagraphStyle new];
   set.minimumLineHeight = kLine;
-  set.tabStops = @[[[NSTextTab alloc] initWithTextAlignment:NSTextAlignmentLeft location:kNames options:@{}]];
-  set.headIndent = kNames;
+  set.tabStops = @[[[NSTextTab alloc] initWithTextAlignment:NSTextAlignmentLeft location:names options:@{}]];
+  set.headIndent = names;
   set.lineBreakMode = NSLineBreakByCharWrapping;
   set.paragraphSpacing = 4;
   for (NSArray *group in groups) {

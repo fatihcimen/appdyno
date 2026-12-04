@@ -3,7 +3,8 @@
 #import "Place.h"
 #import "Words.h"
 
-static const double kDetailHeight = 236, kListLeast = 96, kDetailLeast = 150;
+/// The card of the request chosen takes this much of the width as it opens; the list and the card keep at least these.
+static const double kDetailShare = 0.46, kListLeast = 340, kDetailLeast = 400;
 /// A list this long has its rows made off the main thread: a HAR of 3,000 made there held it over 100 ms.
 static const NSUInteger kRowsApart = 500;
 
@@ -16,6 +17,24 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries) {
 }
 
 @implementation MVNetworkPane (Shows)
+
+/// A request's card under the list, made as the first is chosen: its text views and its buttons, laid out with the pane
+/// while it stood hidden, held its first show for a tenth of a second.
+- (MVNetworkDetailView *)detailView {
+  if (_detailView) return _detailView;
+  _detailView = [MVNetworkDetailView new];
+  _detailView.hidden = YES;
+  _detailView.full = _full;
+  __weak MVNetworkPane *weak = self;
+  _detailView.onAct = ^(NSString *name) {
+    [weak detailAct:name];
+  };
+  _detailView.onHeld = ^(NSDictionary *control) {
+    [weak heldSent:control];
+  };
+  [_split addSubview:_detailView];
+  return _detailView;
+}
 
 /// The requests told, and those found past them, as the list's rows. A probe's are read again every few seconds: the
 /// one a person reads stays chosen, and stays open.
@@ -59,17 +78,8 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries) {
                                                                             return YES;
                                                                           }]];
   _cutSays = [self cutSays:left.count narrowed:narrowed];
-  // by time, and what failed in either order, stand flat as each began, the newest last
-  if (_byTime || scoped) {
-    _list.rows = [left sortedArrayWithOptions:NSSortStable
-                              usingComparator:^NSComparisonResult(MVRow *a, MVRow *b) {
-                                return [@(a.key.integerValue) compare:@(b.key.integerValue)];
-                              }];
-    return;
-  }
-  // those left stand under their hosts, a host with none left gone with them; what a person looked for is not kept
-  // closed away from them, and is counted as it is found
-  _list.rows = MVNetworkGrouped(left, narrowed ? nil : _closed, narrowed ? nil : _counts[@"hosts"]);
+  // in the order of the column a person sorts by: as each began, the newest last, until they choose another
+  _list.rows = left;
 }
 
 /// The filter changed: the list again, and the request chosen as it stands in it; the op is asked past it once typing stops.
@@ -80,8 +90,8 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries) {
   [self showDetail:_list.selected.key];
 }
 
-/// The request chosen, on its card under the list: drawn at once from its row, and its parts asked for once, where the
-/// capture keeps them. The card takes its room as it opens, and the row it belongs to stays in sight above it.
+/// The request chosen, on its card beside the list: drawn at once from its row, and its parts asked for once, where the
+/// capture keeps them. The card takes its room as it opens, and the row it belongs to stays in sight beside it.
 - (void)showDetail:(nullable NSString *)key {
   NSDictionary *e = [self entryOf:key];
   if (e) [self detailView];
@@ -110,27 +120,32 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries) {
   _detailView.real = _real;
   [_detailView showEntry:entry reading:_keeps && !has];
   if (has) [_detailView showParts:_parts];
+  // what its answer said it was, in the list's column of types, as its headers come
+  if (has && key && [_parts[@"responseHeaders"] isKindOfClass:NSArray.class])
+    for (NSDictionary *header in _parts[@"responseHeaders"])
+      if ([header isKindOfClass:NSDictionary.class] && [[header[@"name"] description].lowercaseString isEqual:@"content-type"]) [_list setType:[header[@"value"] description] ofKey:key];
   [self followMessages];
   if (!opens) return;
   [self layoutSubtreeIfNeeded];
   [_split adjustSubviews];
-  [_split setPosition:MAX(NSHeight(_split.bounds) - kDetailHeight - _split.dividerThickness, kListLeast) ofDividerAtIndex:0];
+  CGFloat wide = NSWidth(_split.bounds);
+  [_split setPosition:MAX(wide - MAX(kDetailLeast, round(wide * kDetailShare)) - _split.dividerThickness, kListLeast) ofDividerAtIndex:0];
   // once the list has its new height, the row this belongs to comes into sight
   [self layoutSubtreeIfNeeded];
   [_list showSelected];
-  MVList *list = _list;
+  MVNetworkTable *list = _list;
   dispatch_async(dispatch_get_main_queue(), ^{
     [list showSelected];
   });
 }
 
-/// The list keeps a few rows and the card its head and a few lines, however the line between them is moved.
+/// The list keeps its first columns and the card its head and its buttons, however the line between them is moved.
 - (CGFloat)splitView:(NSSplitView *)split constrainMinCoordinate:(CGFloat)least ofSubviewAt:(NSInteger)divider {
   return kListLeast;
 }
 
 - (CGFloat)splitView:(NSSplitView *)split constrainMaxCoordinate:(CGFloat)most ofSubviewAt:(NSInteger)divider {
-  return MAX(NSHeight(split.bounds) - kDetailLeast, kListLeast);
+  return MAX(NSWidth(split.bounds) - kDetailLeast, kListLeast);
 }
 
 @end

@@ -2,6 +2,7 @@
 // address, how its time was spent, and its headers, what was sent and what came back, one of the three at a time in a
 // well of its own; a socket's or a stream's headers and messages. It is drawn at once from what the list has of the
 // request, and filled when the parent gives its parts.
+#import "Network.h"
 #import "NetworkCard.h"
 #import "NetworkHeld.h"
 #import "Place.h"
@@ -51,6 +52,15 @@ static const double kWellRound = 9, kWellInset = 10;
   NSView *_well;
   NSDictionary *_entry, *_parts, *_said;
   BOOL _reading;
+}
+
+/// The address and the count wrap at the width the card has, which the window gives it.
+- (void)layout {
+  [super layout];
+  CGFloat wide = NSWidth(_address.frame);
+  if (wide <= 0 || fabs(_address.preferredMaxLayoutWidth - wide) < 0.5) return;
+  _address.preferredMaxLayoutWidth = _count.preferredMaxLayoutWidth = wide;
+  [super layout];
 }
 
 - (instancetype)initWithFrame:(NSRect)frame {

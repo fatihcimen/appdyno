@@ -233,7 +233,7 @@ static NSString *_Nullable textOf(id value) {
 - (void)showPhone:(NSDictionary *)phone {
   if (!_phone) {
     _phone = [[MVPhoneCard alloc] initWithPane:self];
-    [_column insertArrangedSubview:_phone.view atIndex:[_column.arrangedSubviews indexOfObject:_card] + 1];
+    [_column insertArrangedSubview:_phone.view atIndex:[_column.arrangedSubviews indexOfObject:_cardPlace] + 1];
     _phone.compact = _capturing != nil;
   }
   [_phone show:[phone isKindOfClass:NSDictionary.class] ? phone : @{}];

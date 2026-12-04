@@ -1,14 +1,15 @@
 // The Network pane: the app's requests as `capture_network` gives them, by the capture that op keeps for the device, so
-// an agent's and this pane's are one. Four bands stand over the list, and no more: what the capture is doing and how
-// fast its network is, the requests or the rules, and the words that narrow the list. What a way does is said where a
-// capture starts, in the card that holds Start; what failed stays at the pane's foot until it is read. The parent offers
-// only the ways this device has, a proxy only where one is set already: no window sets a proxy.
+// an agent's and this pane's are one. It fills a window of its own, whose toolbar holds what the capture is doing and how
+// fast its network is, the requests or the rules, and the words that narrow the list; under it, the requests in columns
+// beside the one chosen. What a way does is said where a capture starts, in the card that holds Start; what failed stays
+// at the pane's foot until it is read. The parent offers only the ways this device has, a proxy only where one is set
+// already: no window sets a proxy.
 #import "NetworkPane.h"
 #import "Defaults.h"
 #import "Place.h"
 #import "Words.h"
 
-static const double kBand = 28;
+static const double kBand = 28, kCardWide = 560, kRulesWide = 760;
 
 static NSString *const kBodiesKept = @"networkBodies";
 
@@ -77,15 +78,9 @@ static NSString *const kBodiesKept = @"networkBodies";
     MVHoldContent(_note);
     [self makeCard];
     _answer = [MVAnswerView new];
-    _list = [MVList new];
-    _list.accessibilityLabel = MVWord(@"Requests");
-    [_list useLines];
-    _closed = [NSMutableSet set];
+    _list = [MVNetworkTable new];
     _list.onSelect = ^(MVRow *row) {
       [weak showDetail:row.key];
-    };
-    _list.onToggle = ^(MVRow *heading) {
-      [weak toggle:heading.title];
     };
     _list.onKey = ^(NSString *key) {
       if ([key isEqual:@"escape"]) [weak leave];
@@ -98,9 +93,9 @@ static NSString *const kBodiesKept = @"networkBodies";
     _list.rowMenu.delegate = self;
     _listCard = MVCardInset(_list, 4, 0);
     [_listCard setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
-    // the list over what is open of the request chosen, the line between them a person's to move
+    // the list beside what is open of the request chosen, the line between them a person's to move
     _split = [MVPaneSplit new];
-    _split.vertical = NO;
+    _split.vertical = YES;
     _split.dividerStyle = NSSplitViewDividerStyleThin;
     _split.delegate = self;
     [_split addSubview:_listCard];
@@ -110,7 +105,9 @@ static NSString *const kBodiesKept = @"networkBodies";
     [_slack setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
     _rulesSaid = @[];
     [self makeMenu];
-    _column = MVPaneFill(self, @[_captureRow, _sections, _filter, _note, _card, _split, _slack, _answer], 8);
+    // what the capture is doing, the sections and the filter stand in the window's toolbar
+    _column = MVPaneFill(self, @[_note, _cardPlace, _split, _slack, _answer], 10);
+    [self makeHome];
     [self layOut];
   }
   return self;
@@ -123,7 +120,7 @@ static NSString *const kBodiesKept = @"networkBodies";
   _cardWords = MVWrappedText(@"", MVStyleCallout);
   _cardWords.textColor = MVQuietColor();
   _cardWords.maximumNumberOfLines = 0;
-  _cardWords.preferredMaxLayoutWidth = MVInspectorWidth - 2 * 16 - 2 * 14;
+  _cardWords.preferredMaxLayoutWidth = kCardWide - 2 * 14;
   MVHoldContent(_cardWords);
   _bodies = MVCheckbox(MVWord(@"Keep headers and bodies"), self, @selector(bodiesChosen:));
   _bodies.identifier = @"networkBodies";
@@ -132,6 +129,12 @@ static NSString *const kBodiesKept = @"networkBodies";
   _bodies.state = [MVDefaults() objectForKey:kBodiesKept] && ![MVDefaults() boolForKey:kBodiesKept] ? NSControlStateValueOff : NSControlStateValueOn;
   _cardRows = MVPaneStack(@[_cardTitle, _cardWords], 8);
   _card = MVCard(_cardRows, 14);
+  // at a width to read, in the middle of what the window gives it
+  NSStackView *place = MVPaneStack(@[_card], 0);
+  place.alignment = NSLayoutAttributeCenterX;
+  place.edgeInsets = NSEdgeInsetsMake(24, 0, 0, 0);
+  [_card.widthAnchor constraintEqualToConstant:kCardWide].active = YES;
+  _cardPlace = place;
 }
 
 /// What is done to the whole capture, behind the pane's own button: each by the name the parent takes it by.
@@ -149,10 +152,6 @@ static NSString *const kBodiesKept = @"networkBodies";
   [_menu itemAtIndex:1].toolTip = MVWord(@"Empties this window's list. The capture keeps its requests, and an AI client still reads them all.");
   [_menu itemAtIndex:2].toolTip = MVWord(@"Shows headers, cookies and bodies as they were sent, here only. An AI client still gets them hidden.");
   _more = [MVSymbolButton buttonNamed:@"networkMore" symbol:@"ellipsis.circle" size:15 label:@"More" target:self action:@selector(openMenu:)];
-}
-
-- (NSView *)titleTool {
-  return _more;
 }
 
 - (void)setWatching:(BOOL)watching {
@@ -181,18 +180,20 @@ static NSString *const kBodiesKept = @"networkBodies";
   [self keepTime];
 }
 
-/// What the capture's row has room for is known once it is laid out.
+/// What the capture's row has room for is known once it is laid out, and how wide the note's lines are.
 - (void)layout {
   [super layout];
+  CGFloat wide = NSWidth(_note.frame);
+  if (wide > 0 && fabs(_note.preferredMaxLayoutWidth - wide) > 0.5) {
+    _note.preferredMaxLayoutWidth = wide;
+    [super layout];
+  }
   [self sayState];
 }
 
 - (void)choose:(NSString *)name {
   // the order is this window's, kept while it is open
-  if ([name isEqual:@"networkByHost"] || [name isEqual:@"networkByTime"]) {
-    _byTime = [name isEqual:@"networkByTime"];
-    return [self sifted];
-  }
+  if ([name isEqual:@"networkByHost"] || [name isEqual:@"networkByTime"]) return [_list sortBy:[name isEqual:@"networkByTime"] ? @"at" : @"host"];
   if ([name isEqual:@"networkHarOpen"]) return [self pickHar];
   if (![self acts:name]) return;
   if (![name isEqual:@"networkReal"]) return [self send:name];
@@ -210,7 +211,7 @@ static NSString *const kBodiesKept = @"networkBodies";
     [self foot:m];
     _go.enabled = !_answer.waiting;
     // a stop asked for as the window closed: it closes once the stop is answered, whichever way
-    if (_closing && m[@"ok"]) [self.window close];
+    if (_closing && m[@"ok"]) [_side.hostWindow close];
     return;
   }
   // one request whole, asked for as it was chosen: nothing else of the pane changes
@@ -351,10 +352,13 @@ static void stand(NSView *view, NSStackView *stack, NSUInteger at, BOOL wide) {
   else _tortoise.hidden = _throttle.indexOfSelectedItem == 0;
   [self sayState];
   _sections.hidden = !probe;
-  _filter.hidden = _onRules || !(any || _filter.words.length || _filter.failedOnly);
+  // it stands in the toolbar whatever there is, taking words where there is a list to narrow
+  _filter.enabled = !_onRules && (any || _filter.words.length || _filter.failedOnly);
   (_onRules ? self.rules : _rules).hidden = !_onRules;
+  _rulesPlace.hidden = !_onRules;
   _split.hidden = _onRules || !_list.rows.count;
   _card.hidden = _onRules || any;
+  _cardPlace.hidden = _card.hidden;
   _phone.compact = _capturing != nil;
   if (!_card.hidden) [self sayCard:via];
   // the list is the latest of more; and what a capture that ended can no longer do, with why
@@ -367,8 +371,7 @@ static void stand(NSView *view, NSStackView *stack, NSUInteger at, BOOL wide) {
   _slack.hidden = !_split.hidden || _onRules;
   // a request opened full has the pane: the bands and the list give it their room, and take it back as it closes
   if (_full && (!_list.selected || _split.hidden)) _full = NO;
-  if (_full)
-    for (NSView *band in @[_captureRow, _sections, _filter, _note]) band.hidden = YES;
+  if (_full) _note.hidden = YES;
   _listCard.hidden = _full;
   _detailView.full = _full;
   [_split adjustSubviews];
@@ -377,14 +380,16 @@ static void stand(NSView *view, NSStackView *stack, NSUInteger at, BOOL wide) {
   _more.hidden = NO;
   _more.enabled = YES;
   if (!probe) _more.toolTip = left && _wasProbe ? MVWord(@"The capture has ended. Its requests can still be searched; copying, mocking and saving need a capture that runs.") : MVWord(@"More");
+  [self showBar];
+  [_side showPane];
 }
 
 - (void)focusFilter {
-  if (!_filter.hidden) [_filter focus];
+  if (_filter.enabled) [_filter focus];
 }
 
 - (NSArray<MVRow *> *)rows {
-  return [_list.rows filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"header == NO"]];
+  return _list.rows;
 }
 
 - (NSString *)said {
@@ -413,8 +418,26 @@ static void stand(NSView *view, NSStackView *stack, NSUInteger at, BOOL wide) {
     [weak sectionChosen:0];
   };
   _rules.hidden = YES;
-  [_rules setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
-  [_column insertArrangedSubview:_rules atIndex:[_column.arrangedSubviews indexOfObject:_slack]];
+  // as wide as a form reads at, in the middle of what the window gives it
+  NSView *place = [NSView new];
+  place.hidden = YES;
+  _rules.translatesAutoresizingMaskIntoConstraints = NO;
+  [place addSubview:_rules];
+  NSLayoutConstraint *fill = [_rules.widthAnchor constraintEqualToAnchor:place.widthAnchor];
+  // under what keeps the window's size: above it, the window would shrink to the form's widest
+  fill.priority = NSLayoutPriorityWindowSizeStayPut - 1;
+  [NSLayoutConstraint activateConstraints:@[
+    [_rules.topAnchor constraintEqualToAnchor:place.topAnchor],
+    [_rules.bottomAnchor constraintEqualToAnchor:place.bottomAnchor],
+    [_rules.centerXAnchor constraintEqualToAnchor:place.centerXAnchor],
+    [_rules.widthAnchor constraintLessThanOrEqualToConstant:kRulesWide],
+    [_rules.widthAnchor constraintLessThanOrEqualToAnchor:place.widthAnchor],
+    fill,
+  ]];
+  _rulesPlace = place;
+  [_column insertArrangedSubview:place atIndex:[_column.arrangedSubviews indexOfObject:_slack]];
+  // the column's own alignment holds no view put in it later
+  [place.widthAnchor constraintEqualToAnchor:_column.widthAnchor].active = YES;
   [_rules show:_rulesSaid];
   [_rules showStrict:_strictSaid unmatched:_unmatchedSaid];
   return _rules;
@@ -422,24 +445,6 @@ static void stand(NSView *view, NSStackView *stack, NSUInteger at, BOOL wide) {
 
 - (NSString *)detail {
   return !_detailView || _detailView.hidden || _split.hidden ? @"" : _detailView.text;
-}
-
-/// A request's card under the list, made as the first is chosen: its text views and its buttons, laid out with the pane
-/// while it stood hidden, held its first show for a tenth of a second.
-- (MVNetworkDetailView *)detailView {
-  if (_detailView) return _detailView;
-  _detailView = [MVNetworkDetailView new];
-  _detailView.hidden = YES;
-  _detailView.full = _full;
-  __weak MVNetworkPane *weak = self;
-  _detailView.onAct = ^(NSString *name) {
-    [weak detailAct:name];
-  };
-  _detailView.onHeld = ^(NSDictionary *control) {
-    [weak heldSent:control];
-  };
-  [_split addSubview:_detailView];
-  return _detailView;
 }
 
 @end
