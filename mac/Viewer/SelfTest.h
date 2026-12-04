@@ -135,6 +135,8 @@ void MVCheckAudit(MVWindow *window, NSMutableArray<NSDictionary *> *sent);
 void MVWordsCut(NSView *view, NSView *pane, NSMutableArray<NSString *> *found);
 /// The Logs pane as a busy app fills it: thousands of lines, each with its time and level, kept up with in a pass each.
 void MVCheckBusyLog(MVWindow *window);
+/// The Apps pane's rows and controls as a person reads them: what each row says, and Install's checkbox under it.
+void MVCheckAppsRead(MVWindow *window);
 /// Whether words say an app conforms, complies or passes, in English or Turkish: no check's words may.
 BOOL MVClaimsConformance(NSString *words);
 /// The Network pane, shown: its states, a capture, the list and what narrows it; `sent` is what the pane has asked of its parent.
