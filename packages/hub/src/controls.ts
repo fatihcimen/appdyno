@@ -134,7 +134,14 @@ async function screenshotOf(parts: WindowParts, copyOnly: boolean) {
 function windowApps({ device, hardware, session, ready }: WindowParts, policy: Policy) {
   /** The list, and what was just done to one of them, by its name. */
   const listApps = async (done?: { id: string; what: string }) => {
-    const apps = await device.apps.listApps(hardware?.systemApps === true);
+    // the person's own apps, as `manage_app list` names them, are told apart from the system's the device lists too
+    const system = hardware?.systemApps === true;
+    const [own, all] = await Promise.all([
+      device.apps.listApps(false),
+      system ? device.apps.listApps(true) : undefined,
+    ]);
+    const mine = new Set(own.map((a) => a.id));
+    const apps = (all ?? own).map((a) => ({ ...a, ...(mine.has(a.id) && { own: true }) }));
     const name = done ? (apps.find((a) => a.id === done.id)?.name ?? done.id) : undefined;
     session().tell({ op: 'apps', apps, ...(done && name && { note: `${done.what} ${name}` }) });
   };

@@ -119,9 +119,25 @@ NSString *_Nullable MVPackageIn(NSPasteboard *board) {
   NSString *chosen = _apps.selected.key;
   NSString *needle = _filter.stringValue;
   NSMutableArray<MVRow *> *rows = [NSMutableArray array];
+  // the person's own apps first, then the system's a simulator lists as well, each by its name
+  NSMutableArray<NSDictionary *> *apps = [NSMutableArray array];
   for (NSDictionary *app in _appList) {
     NSString *name = app[@"name"] ?: app[@"id"];
-    if (needle.length && ![name localizedStandardContainsString:needle] && ![app[@"id"] localizedStandardContainsString:needle]) continue;
+    if (!needle.length || [name localizedStandardContainsString:needle] || [app[@"id"] localizedStandardContainsString:needle]) [apps addObject:app];
+  }
+  [apps sortUsingComparator:^NSComparisonResult(NSDictionary *a, NSDictionary *b) {
+    BOOL ownA = [a[@"own"] boolValue], ownB = [b[@"own"] boolValue];
+    if (ownA != ownB) return ownA ? NSOrderedAscending : NSOrderedDescending;
+    return [(a[@"name"] ?: a[@"id"]) localizedStandardCompare:(b[@"name"] ?: b[@"id"])];
+  }];
+  // headed only where both stand: a list of one kind needs no heading
+  BOOL both = [apps.firstObject[@"own"] boolValue] && ![apps.lastObject[@"own"] boolValue];
+  BOOL ownBefore = NO;
+  for (NSDictionary *app in apps) {
+    NSString *name = app[@"name"] ?: app[@"id"];
+    BOOL own = [app[@"own"] boolValue];
+    if (both && (app == apps.firstObject || own != ownBefore)) [rows addObject:[MVRow headerNamed:MVWord(own ? @"Your Apps" : @"System Apps")]];
+    ownBefore = own;
     MVRow *row = [MVRow new];
     row.title = name;
     row.detail = app[@"version"] ? [NSString stringWithFormat:@"%@  ·  %@", app[@"id"], app[@"version"]] : app[@"id"];

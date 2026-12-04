@@ -5,15 +5,27 @@ import { fixture, mocks, WAIT } from './mirror-controls-setup.js';
 
 describe("a window's Apps pane", () => {
   const apps = {
-    listApps: vi.fn(() => Promise.resolve([{ id: 'a.b', name: 'App' }])),
+    listApps: vi.fn((all: boolean) =>
+      Promise.resolve([
+        { id: 'a.b', name: 'App' },
+        ...(all ? [{ id: 'com.apple.Preferences', name: 'Settings' }] : []),
+      ]),
+    ),
     uninstall: vi.fn(() => Promise.resolve(undefined)),
   };
 
-  it('lists them', async () => {
+  it("lists them, the person's own told apart from the system's", async () => {
     const { controls, told } = fixture('ios', { apps } as unknown as Partial<Device>);
     controls.onWindow({ op: 'app', action: 'list' });
     await vi.waitFor(
-      () => expect(told).toContainEqual({ op: 'apps', apps: [{ id: 'a.b', name: 'App' }] }),
+      () =>
+        expect(told).toContainEqual({
+          op: 'apps',
+          apps: [
+            { id: 'a.b', name: 'App', own: true },
+            { id: 'com.apple.Preferences', name: 'Settings' },
+          ],
+        }),
       WAIT,
     );
   });

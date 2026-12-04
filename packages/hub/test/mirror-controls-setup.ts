@@ -46,7 +46,8 @@ export function fixture(
     terminate: vi.fn(() => Promise.resolve(undefined)),
     ...device,
   } as unknown as Device;
-  const hardware = { platform, controls: [], model: 'Test Phone' };
+  // a simulator lists the system's apps too, as the Apple driver says
+  const hardware = { platform, controls: [], model: 'Test Phone', systemApps: platform === 'ios' };
   const measured = {
     title: 'Cold launch',
     value: '412 ms',
