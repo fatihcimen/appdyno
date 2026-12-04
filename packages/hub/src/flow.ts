@@ -103,7 +103,8 @@ export function windowFlow(
   let stopping = false;
   let inspecting = false;
   let auditing = false;
-  let viewing = false;
+  /** The panes that read again as the screen settles, which want the follower while they show. */
+  const following = new Set<string>();
   let ours = false;
   let failing: string | undefined;
 
@@ -122,7 +123,7 @@ export function windowFlow(
       failing = e.message;
     },
   });
-  const wanted = () => follow.want(recording || inspecting || auditing || viewing);
+  const wanted = () => follow.want(recording || inspecting || auditing || following.size > 0);
   const sizeOf = (screen: Screen) => shownSize(device.hello?.screen, screen.window);
 
   const tellFlow = (r: Recording | undefined, extra: Record<string, unknown> = {}) =>
@@ -244,9 +245,10 @@ export function windowFlow(
         wanted();
         return true;
       }
-      // the Views pane reads again each screen that settles, which the follower reads while it shows: the pane's too
-      if (m.op === 'paneWatch' && m.pane === 'views') {
-        viewing = m.on;
+      // the Views and Data panes read again as each screen settles, which the follower reads while one shows
+      if (m.op === 'paneWatch' && (m.pane === 'views' || m.pane === 'data')) {
+        if (m.on) following.add(m.pane);
+        else following.delete(m.pane);
         wanted();
         return false;
       }
@@ -287,7 +289,8 @@ export function windowFlow(
     async end() {
       inspector.end();
       if (ours) await stop(true).catch(() => undefined);
-      inspecting = recording = auditing = viewing = false;
+      inspecting = recording = auditing = false;
+      following.clear();
       wanted();
     },
   };

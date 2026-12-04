@@ -9,6 +9,7 @@ import {
   type DataEntry,
   type Device,
   type PrefsFile,
+  type Screen,
   type ViewerControl,
   type WindowControl,
 } from '@appdyno/core';
@@ -27,6 +28,7 @@ import {
   type Policy,
 } from '@appdyno/ops';
 import { frontApp, stamp, type WindowSession } from './controls.js';
+import { settledScreens } from './screen-settled.js';
 
 /** What the pane is told in a person's words, which the window has in its own language too. */
 export const DATA_SAY = {
@@ -117,8 +119,11 @@ export function windowData(
   device: Device,
   policy: Policy,
   session: () => Pick<WindowSession, 'tell'>,
-  /** An edit stops the app: a recording would not have it, and a measure's numbers would not be its own. */
-  o: { recording(): boolean; measuring(): boolean },
+  /**
+   * An edit stops the app: a recording would not have it, and a measure's numbers would not be its own. `latest`: the
+   * screen as the window's follower last read it, which reads while the pane shows.
+   */
+  o: { recording(): boolean; measuring(): boolean; latest?: () => Screen | undefined },
 ) {
   /** The app the pane shows: chosen as it shows, and kept while that app stops for a write. */
   let app: string | undefined;
@@ -182,11 +187,30 @@ export function windowData(
 
   const PARTS: Record<string, (pkg: string) => Promise<void>> = { files, prefs, sql };
 
-  const read = async (part: string) => {
-    const pkg = await choose();
-    tell({ line: said(DATA_SAY.reading, pkg) });
-    await (PARTS[part] ?? files)(pkg);
+  /** The part the pane shows, read again as the screen changes: the app in front may be another, or have written. */
+  let shownPart = 'files';
+  let reading = false;
+  /** `quiet`: a read the screen's change asked for, which leaves what the pane shows until it answers. */
+  const read = async (part: string, quiet = false) => {
+    shownPart = part;
+    screens.reading();
+    reading = true;
+    try {
+      const pkg = await choose();
+      if (!quiet) tell({ line: said(DATA_SAY.reading, pkg) });
+      await (PARTS[part] ?? files)(pkg);
+    } finally {
+      reading = false;
+    }
   };
+  const screens = settledScreens(
+    o.latest,
+    () =>
+      void read(shownPart, true).catch((e: unknown) => {
+        tell({ ok: false, text: e instanceof Error ? e.message : String(e) });
+      }),
+    () => reading || o.recording() || o.measuring(),
+  );
 
   /**
    * A file's preview: a picture by its path, a database by its tables, a plist as XML, text cut and hidden. One copy at
@@ -295,6 +319,7 @@ export function windowData(
       if (!watched && !act) return false;
       // real values are held while the pane shows, and go as it hides
       if (watched && !m.on) real = false;
+      if (watched) screens.on(m.on);
       const done = watched ? (m.on ? read('files') : Promise.resolve()) : act?.(m);
       void done?.catch((e: unknown) => {
         tell({ ok: false, text: e instanceof Error ? e.message : String(e) });
@@ -304,6 +329,7 @@ export function windowData(
 
     /** The window closed: what it copied here goes with it. */
     end() {
+      screens.on(false);
       rmSync(folder, { recursive: true, force: true });
     },
   };

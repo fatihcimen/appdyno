@@ -11,6 +11,7 @@ import {
   type WindowControl,
 } from '@appdyno/core';
 import { frontApp, type WindowSession } from './controls.js';
+import { settledScreens } from './screen-settled.js';
 import type { windowSends } from './window-sends.js';
 
 type Call = ReturnType<typeof windowSends>['call'];
@@ -25,11 +26,6 @@ export const VIEWS_SAY = {
   recording: 'The view probe restarts the app: stop the recording first',
   changed: 'The screen changed: read the views again',
 };
-
-/** A screen that changed is read again once it has stayed the same this long, as the Accessibility pane audits it. */
-const SETTLED_MS = 1_000;
-/** How often the pane looks whether the screen changed, from what the window's follower read last. */
-const LOOK_MS = 300;
 
 /** A refusal that a restart with the view probe answers: none in the app, or an earlier version's. */
 const NO_PROBE = /runs without the view probe|view probe in this app is an earlier version's/;
@@ -56,13 +52,6 @@ export function windowViews(
   /** The views the pane was last told, which its index names. */
   let views: NativeView[] = [];
   let reading: Promise<void> | undefined;
-  /** The screen the last read began on. */
-  let readOn: string | undefined;
-  /** A read began since the pane showed. */
-  let began = false;
-  /** The screen shown now, and since when it has stood still. */
-  let settled: { hash: string; at: number } | undefined;
-  let watching: NodeJS.Timeout | undefined;
   const tell = (m: Record<string, unknown>) => {
     session().tell({ op: 'answer', name: 'views', ...m });
   };
@@ -77,8 +66,7 @@ export function windowViews(
 
   /** `quiet`: a read the screen's change asked for, which leaves what the pane shows until it answers. */
   const read = async (quiet = false) => {
-    readOn = o.latest?.()?.hash;
-    began = true;
+    screens.reading();
     if (o.measuring()) {
       tell({ line: VIEWS_SAY.measuring });
       return;
@@ -133,30 +121,14 @@ export function windowViews(
   };
 
   /** The screen changed and has stood still: its views are read as a person would ask, with no button to press. */
-  const look = () => {
-    const hash = o.latest?.()?.hash;
-    if (!hash || o.measuring()) return;
-    // the first screen the follower reads is the one the read on showing began on
-    if (began && readOn === undefined) readOn = hash;
-    if (hash !== settled?.hash) {
-      settled = { hash, at: Date.now() };
-      return;
-    }
-    if (reading || hash === readOn || Date.now() - settled.at < SETTLED_MS) return;
-    void again(true).catch((e: unknown) =>
-      tell({ ok: false, text: e instanceof Error ? e.message : String(e) }),
-    );
-  };
-  const watch = (on: boolean) => {
-    clearInterval(watching);
-    watching = undefined;
-    settled = undefined;
-    began = false;
-    readOn = undefined;
-    if (!on) return;
-    watching = setInterval(look, LOOK_MS);
-    watching.unref();
-  };
+  const screens = settledScreens(
+    o.latest,
+    () =>
+      void again(true).catch((e: unknown) =>
+        tell({ ok: false, text: e instanceof Error ? e.message : String(e) }),
+      ),
+    () => reading !== undefined || o.measuring(),
+  );
 
   const pick = async (at: number) => {
     const held = views[at];
@@ -227,7 +199,7 @@ export function windowViews(
       const shown = m.op === 'paneWatch' && m.pane === 'views';
       const act = m.op === 'control' ? controls[m.name] : undefined;
       if (!shown && !act) return false;
-      if (shown) watch(m.on);
+      if (shown) screens.on(m.on);
       const done = shown ? (m.on ? again() : Promise.resolve()) : act?.(m);
       void done?.catch((e: unknown) =>
         tell({ ok: false, text: e instanceof Error ? e.message : String(e) }),
@@ -237,7 +209,7 @@ export function windowViews(
 
     /** The window closed: its picture goes with it. */
     end() {
-      watch(false);
+      screens.on(false);
       rmSync(picture, { force: true });
     },
   };
