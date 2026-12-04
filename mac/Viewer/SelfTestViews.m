@@ -352,6 +352,19 @@ void MVCheckViews(NSString *fixtures) {
                @"screen": @{@"w": @402, @"h": @874}}];
   [pane chooseWidget:2];
   MVCheck(@"views: with no view read, a widget chosen is marked by the screen's size the parent gives", [marked.lastObject isEqual:sendMark], [marked.lastObject description]);
+  // an Android view's id began with its app's package, and the row was cut off at the Inspector's width
+  [pane show:@{@"op": @"answer",
+               @"name": @"views",
+               @"ok": @YES,
+               @"platform": @"android",
+               @"views": @[@{@"class": @"android.widget.FrameLayout",
+                             @"id": @"android:id/content",
+                             @"rect": @{@"x": @0, @"y": @0, @"width": @1080, @"height": @2400}},
+                           @{@"class": @"android.widget.Button",
+                             @"id": @"dev.appdyno.fixture:id/fetch",
+                             @"rect": @{@"x": @32, @"y": @214, @"width": @1016, @"height": @126},
+                             @"parent": @0}]}];
+  MVCheck(@"views: a row names an Android view's id without its app's package, the system's as they are", pane.rows.count == 2 && [pane.rows.lastObject.detail hasPrefix:@"#fetch  "] && [pane.rows.firstObject.detail hasPrefix:@"#android:id/content  "], [[pane.rows valueForKey:@"detail"] componentsJoinedByString:@" | "]);
   [pane show:@{@"op": @"answer",
                @"name": @"views",
                @"ok": @YES,

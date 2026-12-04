@@ -29,10 +29,17 @@ static NSString *figure(id value) {
   return MVFigure([value doubleValue], fmod([value doubleValue], 1) == 0 ? 0 : 1);
 }
 
+/// An Android view's id without its app's package, as dev.appdyno.fixture:id/fetch cut a row off at the Inspector's
+/// width; the system's keep theirs, and the card of the view chosen has it whole.
+static NSString *shortId(NSString *viewId) {
+  NSRange in = [viewId rangeOfString:@":id/"];
+  return in.location == NSNotFound || [viewId hasPrefix:@"android:"] ? viewId : [viewId substringFromIndex:NSMaxRange(in)];
+}
+
 /// A view's id, its words and its frame, on one line.
-static NSString *aboutView(NSDictionary *v) {
+static NSString *aboutView(NSDictionary *v, BOOL whole) {
   NSMutableArray<NSString *> *parts = [NSMutableArray array];
-  if ([v[@"id"] length]) [parts addObject:[@"#" stringByAppendingString:v[@"id"]]];
+  if ([v[@"id"] length]) [parts addObject:[@"#" stringByAppendingString:whole ? v[@"id"] : shortId(v[@"id"])]];
   NSString *words = [v[@"label"] length] ? v[@"label"] : v[@"text"];
   if (words.length) [parts addObject:[NSString stringWithFormat:@"“%@”", words]];
   NSDictionary *r = v[@"rect"];
@@ -202,7 +209,7 @@ static NSString *const kWidgetKey = @"w";
     NSDictionary *v = self->_views[at];
     MVRow *row = [MVRow new];
     row.title = shortClass([v[@"class"] description] ?: @"");
-    row.detail = aboutView(v);
+    row.detail = aboutView(v, NO);
     row.help = [v[@"class"] description];
     row.key = @(at).stringValue;
     [rows addObject:row];
@@ -315,7 +322,7 @@ static NSString *const kWidgetKey = @"w";
     return;
   }
   NSDictionary *v = _views[at];
-  NSMutableArray<NSString *> *lines = [NSMutableArray arrayWithObjects:[v[@"class"] description] ?: @"", aboutView(v), nil];
+  NSMutableArray<NSString *> *lines = [NSMutableArray arrayWithObjects:[v[@"class"] description] ?: @"", aboutView(v, YES), nil];
   if (v[@"alpha"]) [lines addObject:MVFormat(@"Alpha %@", @[figure(v[@"alpha"])])];
   if ([v[@"controller"] length]) [lines addObject:MVFormat(@"Controller: %@", @[v[@"controller"]])];
   [lines addObject:@""];
