@@ -174,6 +174,37 @@ type Called = { answer: { ok: boolean; text: string; hint?: string }; data: unkn
 /** What a device read, by condition. */
 type Reads = Partial<Record<string, string>>;
 
+/** What an op's answer read back, by condition: the rows it changed, which need no read of their own. */
+const readBack = (data: unknown): Reads => (data as { reads?: Reads } | undefined)?.reads ?? {};
+
+/** The events a device's pane offers, each with why it cannot send one where it cannot. */
+const events = (device: Device) =>
+  EVENTS.map((name) => {
+    const why = device.events.cannot?.(name);
+    return {
+      name,
+      ...(why && { why: personal(why) }),
+      ...(why && noneOfIt(why) && { absent: true }),
+    };
+  });
+
+const given = (m: ViewerControl<'deviceSet' | 'deviceLocation'>) => m.args;
+/** A pane's place, or its clearing, as `set_device` takes a location. */
+const placed = ({ lat, lon, clear }: Record<string, unknown>) => ({
+  name: 'location',
+  value: clear ? 'none' : `${String(lat)},${String(lon)}`,
+});
+
+/** The presets saved, each by its name and line, for the pane to offer. */
+const presets = () => Object.entries(savedPresets()).map(([name, line]) => ({ name, line }));
+/** A preset's conditions, by its line or the name of one saved. */
+const presetNames = (value: unknown) => {
+  const line = typeof value === 'string' ? (savedPresets()[value] ?? value) : '';
+  return presetPairs(line).map(([name]) => name);
+};
+/** Those that could cut a phone's way to this Mac. */
+const cutsIn = (value: unknown) => presetNames(value).filter((name) => CUTS.includes(name));
+
 /**
  * The Device pane: each condition as the device reads it, or why it cannot be, and a change by `set_device`, the op
  * an agent calls, so that the one record of what to put back holds what a person changed here too.
@@ -266,36 +297,8 @@ export function conditionSends(
     await Promise.all(Array.from({ length: READS_AT_ONCE }, reader));
     return read.filter(Boolean);
   };
-  /** What an op's answer read back, by condition: the rows it changed, which need no read of their own. */
-  const readBack = (data: unknown): Reads => (data as { reads?: Reads } | undefined)?.reads ?? {};
-  const events = () =>
-    EVENTS.map((name) => {
-      const why = device.events.cannot?.(name);
-      return {
-        name,
-        ...(why && { why: personal(why) }),
-        ...(why && noneOfIt(why) && { absent: true }),
-      };
-    });
-
-  const given = (m: ViewerControl<'deviceSet' | 'deviceLocation'>) => m.args;
-  /** A pane's place, or its clearing, as `set_device` takes a location. */
-  const placed = ({ lat, lon, clear }: Record<string, unknown>) => ({
-    name: 'location',
-    value: clear ? 'none' : `${String(lat)},${String(lon)}`,
-  });
   /** A location has nothing to read: only whether one fixed here is written down to go back. */
   const location = () => ({ name: 'location', ...(changed('location') && { changed: true }) });
-
-  /** The presets saved, each by its name and line, for the pane to offer. */
-  const presets = () => Object.entries(savedPresets()).map(([name, line]) => ({ name, line }));
-  /** A preset's conditions, by its line or the name of one saved. */
-  const presetNames = (value: unknown) => {
-    const line = typeof value === 'string' ? (savedPresets()[value] ?? value) : '';
-    return presetPairs(line).map(([name]) => name);
-  };
-  /** Those that could cut a phone's way to this Mac. */
-  const cutsIn = (value: unknown) => presetNames(value).filter((name) => CUTS.includes(name));
 
   return {
     deviceList: async () => {
@@ -316,7 +319,7 @@ export function conditionSends(
       await new Promise((r) => setImmediate(r));
       tell('device', {
         platform: device.platform,
-        conditions: [...events(), location()],
+        conditions: [...events(device), location()],
         certificate: certificateNow(device.serial),
         presets: presets(),
         read: true,

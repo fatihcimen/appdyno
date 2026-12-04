@@ -83,6 +83,27 @@ function fromPane(m: ViewerSaid<'app'>): FlowStep | undefined {
   return undefined;
 }
 
+/** A window's follower of its screen: read while `may` says, and a failure said once until a read goes again. */
+function windowFollower(
+  read: () => Promise<Screen>,
+  may: () => boolean,
+  say: (text: string) => void,
+) {
+  let failing: string | undefined;
+  return followScreen({
+    read: async () => {
+      const screen = await read();
+      failing = undefined;
+      return screen;
+    },
+    may,
+    failed: (e) => {
+      if (failing !== e.message) say(`The screen could not be read: ${e.message}`);
+      failing = e.message;
+    },
+  });
+}
+
 /**
  * A window's flow: what a person does on it, written as a flow's steps, and what is under the pointer. It reads the
  * screen only while one of them is in use, as a read costs the device. The recording is the one `run_flow` keeps, on disk,
@@ -106,23 +127,15 @@ export function windowFlow(
   /** The panes that read again as the screen settles, which want the follower while they show. */
   const following = new Set<string>();
   let ours = false;
-  let failing: string | undefined;
 
   const say = (text: string) => session().tell({ op: 'note', text });
   const readerSession = async () => (reader ??= await own.session());
 
-  const follow = followScreen({
-    read: async () => {
-      const screen = await (await readerSession()).look();
-      failing = undefined;
-      return screen;
-    },
-    may: () => session().status.state === 'live' && !measuring(),
-    failed: (e) => {
-      if (failing !== e.message) say(`The screen could not be read: ${e.message}`);
-      failing = e.message;
-    },
-  });
+  const follow = windowFollower(
+    async () => (await readerSession()).look(),
+    () => session().status.state === 'live' && !measuring(),
+    say,
+  );
   const wanted = () => follow.want(recording || inspecting || auditing || following.size > 0);
   const sizeOf = (screen: Screen) => shownSize(device.hello?.screen, screen.window);
 
