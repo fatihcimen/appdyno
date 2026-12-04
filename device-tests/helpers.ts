@@ -201,3 +201,10 @@ export function madeUp(service: 'apns' | 'fcm') {
   writeFileSync(join(state, 'push', `${service}.json`), JSON.stringify(made), { mode: 0o600 });
   return { APPDYNO_STATE_DIR: state };
 }
+
+/**
+ * The Push pane's types for an app, as it shows them: the app in front's where it named none, else those it asked for.
+ * Its Send waits for them, as a person does: types told for the app before are another's.
+ */
+export const pushTypesOf = (app: string) => (m: Record<string, unknown>) =>
+  'types' in m && (m.asked || m.app) === app;

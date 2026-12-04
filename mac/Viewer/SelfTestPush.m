@@ -1,5 +1,6 @@
 // The Push pane in a window kept behind: what the op says a device takes, the fields that follow the type, the payload
-// to start from, what a send carries, an answer shown whole, and a token a person types where a route takes one.
+// to start from, what a send carries, an answer shown whole, and a token a person types where a route takes one. An
+// app's id is typed as a person types it, key by key with no end to the editing, and chosen from the device's apps.
 #import "Place.h"
 #import "SelfTest.h"
 #import "WindowParts.h"
@@ -7,10 +8,18 @@
 
 static NSString *const kToken = @"c0ffeec0ffeec0ffeec0ffeec0ffeec0ffeec0ffeec0ffeec0ffeec0ffeec0ffee";
 
+/// The person's own apps, as the parent lists them with what a device takes.
+static NSArray *ownApps(void) {
+  return @[@{@"id": @"dev.other", @"name": @"Other"}, @{@"id": @"dev.app", @"name": @"Shop"}];
+}
+
+/// What a simulator takes for the app in front, none named: the parent says which it asked for.
 static NSDictionary *typesSaid(void) {
   return @{@"op": @"answer",
            @"name": @"push",
            @"app": @"dev.app",
+           @"asked": @"",
+           @"apps": ownApps(),
            @"types": @[
              @{@"type": @"alert",
                @"route": @"simctl push",
@@ -24,10 +33,38 @@ static NSDictionary *typesSaid(void) {
            ]};
 }
 
+/// The same, for the app named.
+static NSDictionary *typesFor(NSString *app) {
+  NSMutableDictionary *said = [typesSaid() mutableCopy];
+  said[@"asked"] = app;
+  return said;
+}
+
+/// Why an emulator's app with no Firebase Messaging takes only a tapped push, as the parent says it.
+static NSString *const kNoFcm = @"This app has no Firebase Messaging, and an Android push reaches an app only through it.";
+
+/// What such an app takes: the tapped push alone.
+static NSDictionary *noFcmSaid(NSString *app) {
+  return @{@"op": @"answer",
+           @"name": @"push",
+           @"app": @"dev.app",
+           @"asked": app,
+           @"apps": ownApps(),
+           @"types": @[
+             @{@"type": @"alert", @"why": kNoFcm},
+             @{@"type": @"background", @"why": kNoFcm},
+             @{@"type": @"tapped",
+               @"route": @"am start",
+               @"fields": @[@"data"],
+               @"template": @"{}"},
+           ]};
+}
+
 /// The same once APNs is set up: a route by it names the tokens it goes by.
 static NSDictionary *tokensSaid(void) {
   return @{@"op": @"answer",
            @"name": @"push",
+           @"asked": @"dev.app",
            @"types": @[
              @{@"type": @"alert",
                @"route": @"simctl push",
@@ -46,6 +83,27 @@ static NSDictionary *tokensSaid(void) {
            ]};
 }
 
+/// A note shows each of its lines: none cut at its end, at the width the form gave it.
+static BOOL whole(NSTextField *note) {
+  NSRect needed = [note.attributedStringValue boundingRectWithSize:NSMakeSize(NSWidth(note.frame) - 4, CGFLOAT_MAX) options:NSStringDrawingUsesLineFragmentOrigin];
+  return !note.isHiddenOrHasHiddenAncestor && NSHeight(note.frame) >= NSHeight(needed) - 1;
+}
+
+/// Each control the form shows stands inside the pane, and every name ends where the others do.
+static NSString *outOfLine(MVPushPane *pane) {
+  NSDictionary *state = pane.state;
+  double wide = [state[@"wide"] doubleValue], nameEnd = -1;
+  for (NSArray *at in state[@"frames"]) {
+    double x = [at[2] doubleValue], w = [at[4] doubleValue];
+    if (x < -2 || x + w > wide + 2 || w < 1) return [at description];
+    if ([at[1] intValue] == 0 && [at[0] intValue] != 10) {
+      if (nameEnd >= 0 && fabs(x + w - nameEnd) > 1) return [at description];
+      nameEnd = x + w;
+    }
+  }
+  return nil;
+}
+
 static void checkToken(MVWindow *window, MVPushPane *pane, NSMutableArray<NSDictionary *> *sent) {
   MVHoldStill(YES);
   [pane show:@{@"op": @"answer",
@@ -53,11 +111,12 @@ static void checkToken(MVWindow *window, MVPushPane *pane, NSMutableArray<NSDict
                @"ok": @YES,
                @"text": @"Pushed to dev.app"}];
   NSView *card = [pane valueForKey:@"_tokenCard"];
-  MVCheck(@"push: no token field where no route takes one a person types", card.isHiddenOrHasHiddenAncestor, nil);
+  NSGridRow *row = [(NSGridView *)[pane valueForKey:@"_form"] cellForView:card].row;
+  MVCheck(@"push: no token field where no route takes one a person types", row.hidden, nil);
   [pane show:tokensSaid()];
   NSPopUpButton *type = [pane valueForKey:@"_type"], *kind = [pane valueForKey:@"_kind"];
   NSTextField *token = [pane valueForKey:@"_token"], *note = [pane valueForKey:@"_tokenNote"];
-  MVCheck(@"push: a field unseen as it is typed where a route takes a token, with each kind the routes go by", !card.hidden && [token isKindOfClass:NSSecureTextField.class] && kind.numberOfItems == 3 && [[kind itemAtIndex:2].title isEqual:MVWord(@"Push to Start")], [kind.itemTitles componentsJoinedByString:@"|"]);
+  MVCheck(@"push: a field unseen as it is typed where a route takes a token, with each kind the routes go by", !row.hidden && [token isKindOfClass:NSSecureTextField.class] && kind.numberOfItems == 3 && [[kind itemAtIndex:2].title isEqual:MVWord(@"Push to Start")], [kind.itemTitles componentsJoinedByString:@"|"]);
   [type selectItemAtIndex:2];
   [type sendAction:type.action to:type.target];
   MVCheck(@"push: the kind follows the type, and the pane says whose the token is and for how long", [kind.titleOfSelectedItem isEqual:MVWord(@"Activity")] && [note.stringValue isEqual:MVWord(@"Kept for this session only, as dev.app's Activity token")], note.stringValue);
@@ -80,7 +139,7 @@ static void checkToken(MVWindow *window, MVPushPane *pane, NSMutableArray<NSDict
   // a secure field with the keyboard keeps the Mac's other apps from what is typed: it lets go
   [window.nsWindow makeFirstResponder:nil];
   [pane show:typesSaid()];
-  MVCheck(@"push: the field goes with the routes that took a token", card.isHiddenOrHasHiddenAncestor, nil);
+  MVCheck(@"push: the field goes with the routes that took a token", row.hidden, nil);
 }
 
 /// In the hub a device's Inspector stands in the room's slot, apart from the device's views: what it and its panes send
@@ -102,6 +161,40 @@ static void checkInHub(void) {
   [window leave];
 }
 
+/// In Turkish, whose names and reasons run longer, the form as a Turkish Mac builds it: each name in its column, every
+/// control inside the pane, and why a type cannot go whole.
+static void checkInTurkish(void) {
+  MVTestTurkish(YES);
+  MVWindow *window = [MVWindow new];
+  window.behind = YES;
+  [window configure:@{@"title": @"push",
+                      @"look": @{@"controls": @[@"home"]}}];
+  [window.nsWindow setContentSize:NSMakeSize(1200, 800)];
+  [window pokeMenu:@"push"];
+  MVPump(0.3);
+  MVPushPane *pane = window.inspector.push;
+  NSString *refused = @"This app has no Firebase Messaging, and an Android push reaches an app only through it.";
+  [pane fill:@{@"app": @"dev.app"}];
+  [pane show:@{@"op": @"answer",
+               @"name": @"push",
+               @"asked": @"dev.app",
+               @"types": @[
+                 @{@"type": @"alert", @"why": refused},
+                 @{@"type": @"live_activity", @"why": refused},
+                 @{@"type": @"tapped",
+                   @"route": @"am start",
+                   @"fields": @[@"data"],
+                   @"template": @"{}"},
+               ]}];
+  [window.nsWindow layoutIfNeeded];
+  NSTextField *cannot = [pane valueForKey:@"_cannot"];
+  NSString *said = [NSString stringWithFormat:@"%@, %@: %@", MVWord(@"Alert"), MVWord(@"Live Activity"), MVSentence(refused)];
+  NSString *out = outOfLine(pane);
+  MVCheck(@"push: in Turkish every control stands inside the pane, the names end in one line, and why is whole", !out && [cannot.stringValue isEqual:said] && ![said isEqual:[@"Alert, Live Activity: " stringByAppendingString:refused]] && whole(cannot), out ?: cannot.stringValue);
+  [window leave];
+  MVTestTurkish(NO);
+}
+
 void MVCheckPush(void) {
   MVWindow *window = [MVWindow new];
   window.behind = YES;
@@ -115,27 +208,72 @@ void MVCheckPush(void) {
   };
   [window pokeMenu:@"push"];
   MVPump(0.3);
-  MVCheck(@"push: Send Push in More shows the pane, and asks what this device takes", window.inspecting && window.inspector.chosen == MVPanePush && [sent.lastObject[@"name"] isEqual:@"pushes"], sent.description);
+  BOOL listed = NO;
+  for (NSDictionary *m in sent) listed |= [m[@"op"] isEqual:@"app"] && [m[@"action"] isEqual:@"list"];
+  MVCheck(@"push: Send Push in More shows the pane, and asks what this device takes and which apps it has", window.inspecting && window.inspector.chosen == MVPanePush && [sent.lastObject[@"name"] isEqual:@"pushes"] && listed, sent.description);
   MVCheck(@"push: in a window of its own, of one device, what it sends names none", MVStageOf(pane) == nil, MVStageOf(pane));
+  NSButton *go = (NSButton *)MVFindControl(window.nsWindow.contentView, @"pushGo");
+  MVCheck(@"push: nothing can be sent before the device says what it takes", !go.enabled, nil);
   [pane show:typesSaid()];
+  [window.nsWindow layoutIfNeeded];
   NSPopUpButton *type = [pane valueForKey:@"_type"];
-  NSTextField *app = [pane valueForKey:@"_app"];
-  MVCheck(@"push: the window's app stands in its field", [app.stringValue isEqual:@"dev.app"], app.stringValue);
+  NSTextField *app = [pane valueForKey:@"_app"], *cannot = [pane valueForKey:@"_cannot"];
+  MVCheck(@"push: the app in front stands in its field, and Send is ready", [app.stringValue isEqual:@"dev.app"] && go.enabled, app.stringValue);
   NSTextField *how = [pane valueForKey:@"_how"];
-  MVCheck(@"push: a type says what it does in words of its own, and how it goes on this device under the pointer", [how.stringValue isEqual:@"A notification a person sees, with a title and a body"] && [how.toolTip isEqual:@"simctl push"], how.stringValue);
+  MVCheck(@"push: a type says what it does in words of its own, and how it goes on this device under the pointer", [how.stringValue isEqual:MVWord(@"A notification a person sees, with a title and a body")] && [how.toolTip isEqual:@"simctl push"], how.stringValue);
+  MVCheck(@"push: a type the device does not take is there, and cannot be chosen, with why in sight and under the pointer", type.numberOfItems == 3 && ![type itemAtIndex:1].enabled && [[type itemAtIndex:1].toolTip containsString:@"simctl"] && [type.titleOfSelectedItem isEqual:MVWord(@"Alert")] && [cannot.stringValue isEqual:[MVWord(@"Background") stringByAppendingString:@": simctl takes no push with nothing to see"]] && whole(cannot), cannot.stringValue);
+  MVCheck(@"push: every control stands inside the pane, and the names end in one line", !outOfLine(pane), outOfLine(pane));
+  // the owner's case: an app's id typed, its fields filled, and Send for the types of the app that stood there before
   [window.nsWindow makeFirstResponder:app];
   [app.currentEditor selectAll:nil];
-  [app.currentEditor insertText:@"dev.other"];
+  [app.currentEditor deleteBackward:nil];
+  MVPump(0.6);
+  [pane show:typesSaid()];
+  MVCheck(@"push: a field a person emptied stays empty as they pause: the app in front is not typed back into it", !app.stringValue.length && !go.enabled, app.stringValue);
   [sent removeAllObjects];
+  for (NSString *key in @[@"d", @"e", @"v", @".", @"o", @"t", @"h", @"e", @"r"]) [app.currentEditor insertText:key];
+  MVCheck(@"push: as an app's id is typed, Send waits: the types shown are another app's", !go.enabled && sent.count == 0, sent.description);
+  MVPump(0.6);
+  MVCheck(@"push: a moment after the typing stops, and still in the field, the pane asks what that app takes", [sent.lastObject isEqual:(@{@"op": @"control", @"name": @"pushes", @"app": @"dev.other"})] && window.nsWindow.firstResponder == app.currentEditor, sent.description);
+  [pane show:typesSaid()];
+  MVCheck(@"push: a late answer for the app before shows nothing, and asks nothing again", !go.enabled && sent.count == 1, sent.description);
+  [pane show:noFcmSaid(@"dev.other")];
+  [window.nsWindow layoutIfNeeded];
+  NSString *refused = [NSString stringWithFormat:@"%@, %@: %@", MVWord(@"Alert"), MVWord(@"Background"), MVWord(kNoFcm)];
+  MVCheck(@"push: that app's types come in its place: the one it takes is chosen, and why the rest cannot go is in sight", [type.titleOfSelectedItem isEqual:MVWord(@"Tapped")] && [cannot.stringValue isEqual:refused] && whole(cannot) && [pane.state[@"fields"] isEqual:@[@"data"]] && go.enabled, cannot.stringValue);
+  [sent removeAllObjects];
+  [go performClick:nil];
+  MVCheck(@"push: Send sends that app the type it takes", [sent.lastObject[@"args"] isEqual:(@{@"app": @"dev.other", @"type": @"tapped"})], sent.description);
+  [pane show:@{@"op": @"answer",
+               @"name": @"push",
+               @"ok": @YES,
+               @"text": @"Opened dev.other as a tapped push"}];
+  // a click on Send while the types are another app's asks for the app's own, and sends nothing
+  [app.currentEditor selectAll:nil];
+  [app.currentEditor insertText:@"dev.third"];
+  [sent removeAllObjects];
+  MVPressReturn(window.nsWindow);
+  MVCheck(@"push: Return in the app's field before its types have come asks for them, and sends nothing", sent.count == 1 && [sent[0][@"name"] isEqual:@"pushes"] && [sent[0][@"app"] isEqual:@"dev.third"], sent.description);
   [window.nsWindow makeFirstResponder:nil];
-  MVCheck(@"push: another app named, the pane asks what that app's build takes", [sent.lastObject isEqual:(@{@"op": @"control", @"name": @"pushes", @"app": @"dev.other"})], sent.description);
-  app.stringValue = @"dev.app";
-  MVCheck(@"push: a type the device does not take is there, and cannot be chosen, with why", type.numberOfItems == 3 && ![type itemAtIndex:1].enabled && [[type itemAtIndex:1].toolTip containsString:@"simctl"] && [type.titleOfSelectedItem isEqual:MVWord(@"Alert")], type.titleOfSelectedItem);
-  NSGridView *fields = [pane valueForKey:@"_fields"];
-  MVCheck(@"push: the fields follow the type", [fields rowAtIndex:2].hidden && ![fields rowAtIndex:0].hidden, nil);
+  // the chevron's menu: the app in front first, the person's own, then the rest the device lists, a UI test's runner not
+  [pane showApps:@{@"op": @"apps",
+                   @"apps": @[@{@"id": @"com.apple.Maps", @"name": @"Maps"}, @{@"id": @"dev.app", @"name": @"Shop"}, @{@"id": @"dev.appdyno.runner.xctrunner", @"name": @"appdyno"}]}];
+  NSMenu *menu = [pane valueForKey:@"appMenu"];
+  NSMutableArray *ids = [NSMutableArray array], *heads = [NSMutableArray array];
+  for (NSMenuItem *item in menu.itemArray)
+    if (item.representedObject) [ids addObject:item.representedObject];
+    else if (!item.isSeparatorItem) [heads addObject:item.title];
+  NSMenuItem *shop = [menu itemAtIndex:[menu indexOfItemWithRepresentedObject:@"dev.app"]];
+  MVCheck(@"push: the chevron lists the app in front, the person's own, then the device's others, each once, by name with its id, and no UI test's runner", [ids isEqual:(@[@"dev.app", @"dev.other", @"com.apple.Maps"])] && [heads isEqual:(@[MVWord(@"In Front"), MVWord(@"Your Apps"), MVWord(@"Other Apps")])] && [shop.attributedTitle.string isEqual:@"Shop  dev.app"], [NSString stringWithFormat:@"%@ %@", ids, heads]);
+  [sent removeAllObjects];
+  NSDictionary *picked = [pane pick:@{@"app": @"dev.app"}];
+  MVCheck(@"push: an app chosen there goes in the field, and the pane asks at once what it takes", [picked[@"app"] boolValue] && [app.stringValue isEqual:@"dev.app"] && [sent.lastObject isEqual:(@{@"op": @"control", @"name": @"pushes", @"app": @"dev.app"})] && !go.enabled, sent.description);
+  [pane show:typesFor(@"dev.app")];
+  [window.nsWindow layoutIfNeeded];
+  MVCheck(@"push: the type the pane chose for the app before does not hold this one to fewer fields", [type.titleOfSelectedItem isEqual:MVWord(@"Alert")] && [pane.state[@"fields"] isEqual:(@[@"title", @"body", @"data"])] && go.enabled, type.titleOfSelectedItem);
   [type selectItemAtIndex:2];
   [type sendAction:type.action to:type.target];
-  MVCheck(@"push: and a rich push takes an image", ![fields rowAtIndex:2].hidden, nil);
+  MVCheck(@"push: and a rich push takes an image", [pane.state[@"fields"] containsObject:@"image"], nil);
   MVCheck(@"push: its control and fields say what they are to a screen reader", [type.accessibilityLabel isEqual:MVWord(@"Type of push")] && [[pane valueForKey:@"_inputs"][@"title"] accessibilityLabel].length > 0, nil);
   [sent removeAllObjects];
   NSTextField *title = [pane valueForKey:@"_inputs"][@"title"];
@@ -150,12 +288,13 @@ void MVCheckPush(void) {
                            @"title": @"Order 42",
                            @"data": @{@"order": @"42", @"kind": @"shipped"}};
   MVCheck(@"push: Return sends what the type takes, and only what was filled", sent.count == 1 && [args isEqual:wanted], [args description]);
+  MVCheck(@"push: and Send waits for the answer", !go.enabled, nil);
   NSString *refusal = @"payload replaces the fields: give one or the other";
   [pane show:@{@"op": @"answer",
                @"name": @"push",
                @"ok": @NO,
                @"text": refusal}];
-  MVCheck(@"push: a refusal is shown whole", [pane.answer.said isEqual:MVWord(refusal)], pane.answer.said);
+  MVCheck(@"push: a refusal is shown whole, and Send is ready again", [pane.answer.said isEqual:MVWord(refusal)] && go.enabled, pane.answer.said);
   // an emulator's tapped push read Açıldı: and went on in English after it
   NSString *tapped = MVInTurkish(@"Opened dev.app as a tapped push, with 2 data keys as extras");
   MVCheck(@"push: what an Android device says of a tapped push is said whole in Turkish", [tapped isEqual:@"dev.app bir bildirime dokunulmuş gibi açıldı, ek olarak 2 veri anahtarıyla"], tapped);
@@ -164,16 +303,19 @@ void MVCheckPush(void) {
   NSTextView *payload = [pane valueForKey:@"_payload"];
   MVCheck(@"push: the payload starts from the op's own template for the type", [payload.string containsString:@"\"mutable-content\" : 1"], payload.string);
   [sent removeAllObjects];
-  [MVFindControl(window.nsWindow.contentView, @"pushGo") performClick:nil];
+  [go performClick:nil];
   MVCheck(@"push: a payload goes alone, as the op takes it", [sent.lastObject[@"args"][@"payload"] isEqual:payload.string] && !sent.lastObject[@"args"][@"title"], [sent.lastObject description]);
   checkToken(window, pane, sent);
   // an iPhone takes none: why, whole, where the note stopped at three lines and cut its end
   NSString *why = @"An iPhone takes a push only from Apple's servers, once APNs is set up with appdyno push setup apns in Terminal. Until then, open the app's link in Links, or send the push to a simulator.";
   [pane show:@{@"op": @"answer",
                @"name": @"push",
+               @"asked": @"dev.app",
                @"types": @[@{@"type": @"alert", @"why": why}, @{@"type": @"tapped", @"why": why}]}];
   [window.nsWindow layoutIfNeeded];
-  NSRect needed = [how.attributedStringValue boundingRectWithSize:NSMakeSize(NSWidth(how.frame) - 4, CGFLOAT_MAX) options:NSStringDrawingUsesLineFragmentOrigin];
-  MVCheck(@"push: why an iPhone takes none is said whole, and nothing can be sent", [how.stringValue isEqual:MVWord(why)] && NSHeight(how.frame) >= NSHeight(needed) - 1 && !MVFindControl(window.nsWindow.contentView, @"pushGo").enabled, [NSString stringWithFormat:@"%.0f for %.0f", NSHeight(how.frame), NSHeight(needed)]);
+  NSString *none = [NSString stringWithFormat:@"%@, %@: %@", MVWord(@"Alert"), MVWord(@"Tapped"), MVSentence(why)];
+  MVCheck(@"push: why an iPhone takes none is said whole, and nothing can be sent", [cannot.stringValue isEqual:none] && whole(cannot) && !go.enabled && [pane.state[@"fields"] count] == 0, [NSString stringWithFormat:@"%.0f high: %@", NSHeight(cannot.frame), cannot.stringValue]);
+  MVCheck(@"push: and the pane still stands in its width", !outOfLine(pane), outOfLine(pane));
   checkInHub();
+  checkInTurkish();
 }
