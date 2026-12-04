@@ -103,7 +103,8 @@ static NSView *named(NSString *label, NSView *control) {
     NSStackView *does = [NSStackView stackViewWithViews:@[status, delay, named(@"Failure", _fail)]];
     for (NSStackView *row in @[first, does]) {
       row.spacing = 8;
-      row.alignment = NSLayoutAttributeBottom;
+      // by their names' tops: a choice stands lower than a field, and its name would sink with it
+      row.alignment = NSLayoutAttributeTop;
     }
     does.distribution = NSStackViewDistributionFillEqually;
     [_method setContentHuggingPriority:NSLayoutPriorityRequired forOrientation:NSLayoutConstraintOrientationHorizontal];
