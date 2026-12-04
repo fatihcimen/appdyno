@@ -6,6 +6,8 @@ NS_ASSUME_NONNULL_BEGIN
 
 /// An Android text scale as a percent: 1.15 is 115, where its double times 100 is 114.99999999999999.
 NSString *MVScalePercent(NSString *scale);
+/// A setting by the title its row has in the Device pane, `bold_text` as Bold Text; a name it has none for as it is.
+NSString *MVConditionTitle(NSString *name);
 /// What a choice offers, as the op takes it and as a person reads it: a text size is a size on iOS and a scale on Android.
 NSArray<NSArray<NSString *> *> *MVChoicesOf(NSString *name, BOOL android);
 /// A foldable's own poses as the op takes them, each in a person's words where it has any: a device lists more than

@@ -2,6 +2,7 @@
 // what was not, and chooses the baseline file the app's checks are judged against and writes it, each by the name the
 // parent takes it by.
 #import "AuditPane.h"
+#import "DeviceSaid.h"
 #import "Words.h"
 
 /// What a check with settings sets, as `check_screen` takes them, in the order its menu offers them; the first sets all.
@@ -29,6 +30,37 @@ NSString *MVSettingWords(NSString *setting) {
   for (NSInteger i = 1; i < kSettingCount; i++)
     if ([name isEqual:kSettings[i][0]]) return MVWord(kSettings[i][1]);
   return setting;
+}
+
+/// What a setting reads, as the Device pane names it: a scale as a percent, a size by its menu's name, on and off.
+static NSString *readWords(NSString *value) {
+  NSString *now = [value hasPrefix:@"default (now "] && [value hasSuffix:@")"] ? [value substringWithRange:NSMakeRange(13, value.length - 14)] : value;
+  if (now.doubleValue > 0) return MVScalePercent(now);
+  NSString *word = @{@"on": @"On", @"yes": @"On", @"dark": @"On", @"off": @"Off", @"no": @"Off", @"light": @"Off", @"default": @"Default"}[now.lowercaseString];
+  if (word) return MVWord(word);
+  for (NSArray<NSString *> *choice in MVChoicesOf(@"text_size", NO))
+    if ([choice[0] isEqual:now]) return MVWord(choice[1]);
+  return now;
+}
+
+/// Why a setting was not set, or what one not put back reads, in a person's words: the names an agent reads, as
+/// `bold_text is on already` or `text_size (was default): it reads 2.0`, are the Device pane's titles here.
+static NSString *sweepSaid(NSString *raw) {
+  NSArray<NSString *> * (^parts)(NSString *) = ^NSArray<NSString *> *(NSString *pattern) {
+    NSTextCheckingResult *m = [[NSRegularExpression regularExpressionWithPattern:pattern options:0 error:nil] firstMatchInString:raw options:0 range:NSMakeRange(0, raw.length)];
+    if (!m) return nil;
+    NSMutableArray<NSString *> *found = [NSMutableArray array];
+    for (NSUInteger i = 1; i < m.numberOfRanges; i++) [found addObject:[raw substringWithRange:[m rangeAtIndex:i]]];
+    return found;
+  };
+  NSArray<NSString *> *m;
+  if (parts(@"^\\w+ is on already$")) return MVWord(@"On already");
+  if ([raw isEqual:@"the screen is landscape already"]) return MVWord(@"Landscape already");
+  if ((m = parts(@"^text is at (.+) already$"))) return [NSString stringWithFormat:MVWord(@"At %@ already"), readWords(m[0])];
+  if ((m = parts(@"^(\\w+) \\(was (.+)\\): it reads (.+)$")))
+    return [NSString stringWithFormat:MVWord(@"%1$@: was %2$@, reads %3$@"), MVConditionTitle(m[0]), readWords(m[1]), readWords(m[2])];
+  if ((m = parts(@"^(\\w+) \\(was (.+)\\): (.+)$"))) return [NSString stringWithFormat:MVWord(@"%1$@: was %2$@; %3$@"), MVConditionTitle(m[0]), readWords(m[1]), MVSentence(m[2])];
+  return MVSentence(raw);
 }
 
 /// A row of words alone, with a symbol where it has one.
@@ -163,13 +195,13 @@ static NSString *saidOf(NSDictionary *m) {
     NSString *outcome = [ran[@"outcome"] description] ?: @"";
     for (NSInteger i = 0; i < kSweptCount; i++)
       if ([outcome isEqual:kSwept[i][0]]) outcome = MVWord(kSwept[i][1]);
-    NSString *why = ran[@"why"] ? [NSString stringWithFormat:@"%@ · %@", outcome, MVSentence([ran[@"why"] description])] : outcome;
+    NSString *why = ran[@"why"] ? [NSString stringWithFormat:@"%@ · %@", outcome, sweepSaid([ran[@"why"] description])] : outcome;
     [steps addObject:lineRow(MVSettingWords([ran[@"setting"] description] ?: @""), why, @"slider.horizontal.3")];
   }
   // what was not put back is said plainly, each with what it reads now, and Put Back Settings stands beside it
   NSArray *left = MVAuditList(_swept[@"notRestored"]);
   for (NSString *one in left) {
-    MVRow *row = lineRow(MVWord(@"Not put back"), MVSentence(one), @"exclamationmark.triangle");
+    MVRow *row = lineRow(MVWord(@"Not put back"), sweepSaid(one), @"exclamationmark.triangle");
     row.tint = MVOrange();
     [steps addObject:row];
   }
