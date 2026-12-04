@@ -12,6 +12,11 @@ NS_ASSUME_NONNULL_BEGIN
 @end
 
 /// What a test reads of the pane.
+@interface MVActivityPane (Apps)
+/// The apps the device lists, as the Apps pane is told them: each call names an app by its name, not its id.
+- (void)showApps:(NSDictionary *)message;
+@end
+
 @interface MVActivityPane (Seen)
 /// Each row as it is drawn, its title and the line beneath it.
 - (NSArray<NSString *> *)rowsSeen;

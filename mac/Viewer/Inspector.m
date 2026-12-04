@@ -1,5 +1,6 @@
 // The pane beside the device: what an agent has called, the device's apps, the app's log, its requests and what an audit
 // finds, and a link or a push to send, from the parent by messages; and the stream's numbers, from this process.
+#import "Activity.h"
 #import "AppsPane.h"
 #import "AuditPane.h"
 #import "DataPane.h"
@@ -40,7 +41,7 @@ static const struct {
   /// What the Performance and Flow panes' rows send to, as they are made.
   __weak id _target;
   MVNumbers *_counted;
-  BOOL _appsShown;
+  BOOL _appsShown, _activityShown;
   BOOL _open;
 }
 
@@ -271,9 +272,11 @@ static const struct {
   ((MVDataPane *)_panes[MVPaneData]).watching = _open && _chosen == MVPaneData;
   // the apps are listed again each time they come into sight: one installed or removed since, by an agent or by Xcode,
   // shows as it is
-  BOOL apps = _open && _chosen == MVPaneApps;
-  if (apps && !_appsShown) MVEmitFrom(self, @{@"op": @"app", @"action": @"list"});
+  // and Activity, which names an app by the name they list
+  BOOL apps = _open && _chosen == MVPaneApps, activity = _open && _chosen == MVPaneActivity;
+  if ((apps && !_appsShown) || (activity && !_activityShown)) MVEmitFrom(self, @{@"op": @"app", @"action": @"list"});
   _appsShown = apps;
+  _activityShown = activity;
 }
 
 - (BOOL)readings {
@@ -364,6 +367,7 @@ static const struct {
 
 - (void)showApps:(NSDictionary *)message {
   [self.apps showApps:message];
+  [self.activity showApps:message];
   // and the Push and Links panes' chevrons, where they are made
   [(MVPushPane *)_panes[MVPanePush] showApps:message];
   [(MVLinkPane *)_panes[MVPaneLinks] showApps:message];

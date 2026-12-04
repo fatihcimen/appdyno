@@ -72,6 +72,23 @@ static MVCall *callOf(NSDictionary *told) {
   return call;
 }
 
+/// A call's words with each app the device lists by its name: `Launched dev.appdyno.fixture` reads Launched appdyno
+/// fixture. Words of no dot are an element's, and stay.
+static void nameApps(MVCall *call, NSDictionary<NSString *, NSString *> *names) {
+  NSMutableArray<NSString *> *words = [[call.title componentsSeparatedByString:@" "] mutableCopy];
+  NSCharacterSet *around = [NSCharacterSet characterSetWithCharactersInString:@"“”\",;:"];
+  for (NSUInteger i = 0; i < words.count; i++) {
+    NSString *bare = [words[i] stringByTrimmingCharactersInSet:around];
+    NSString *name = [bare containsString:@"."] ? names[bare] : nil;
+    if (name) words[i] = [words[i] stringByReplacingOccurrencesOfString:bare withString:name];
+  }
+  NSString *named = [words componentsJoinedByString:@" "];
+  if ([named isEqual:call.title]) return;
+  call.says = [call.says stringByReplacingOccurrencesOfString:call.title withString:named];
+  call.title = named;
+  call.found = MVFolded([@[call.title, call.line, call.client] componentsJoinedByString:@" "]);
+}
+
 static NSArray<MVCall *> *callsOf(NSArray *told) {
   NSMutableArray<MVCall *> *calls = [NSMutableArray arrayWithCapacity:told.count];
   for (id one in told)
@@ -81,6 +98,8 @@ static NSArray<MVCall *> *callsOf(NSArray *told) {
 
 @implementation MVActivityPane {
   NSMutableArray<MVCall *> *_calls;
+  /// The device's apps by their ids, as the Apps pane is told them: a call names an app by its name.
+  NSDictionary<NSString *, NSString *> *_names;
   NSArray<MVRun *> *_runs;
   /// What the list shows, a run or a call a row, top first.
   NSArray *_rows;
@@ -174,6 +193,8 @@ static NSArray<MVCall *> *callsOf(NSArray *told) {
 }
 
 - (void)take:(NSArray<MVCall *> *)calls {
+  if (_names.count)
+    for (MVCall *call in calls) nameApps(call, _names);
   [_calls addObjectsFromArray:calls];
   // a session of hours keeps its newest: the oldest go
   if (_calls.count > kKept) [_calls removeObjectsInRange:NSMakeRange(0, _calls.count - kKept)];
@@ -325,6 +346,18 @@ static NSUInteger rowOf(NSArray *rows, id row) {
     [pane toggleAt:(NSInteger)[pane->_rows indexOfObjectIdenticalTo:run]];
   };
   return cell;
+}
+
+- (void)showApps:(NSDictionary *)message {
+  NSMutableDictionary<NSString *, NSString *> *names = [NSMutableDictionary dictionary];
+  for (NSDictionary *app in [message[@"apps"] isKindOfClass:NSArray.class] ? message[@"apps"] : @[])
+    if ([app isKindOfClass:NSDictionary.class] && [app[@"id"] isKindOfClass:NSString.class] && [app[@"name"] isKindOfClass:NSString.class] && [app[@"name"] length])
+      names[app[@"id"]] = app[@"name"];
+  if ([names isEqual:_names]) return;
+  _names = names;
+  // the calls listed before the device named its apps
+  for (MVCall *call in _calls) nameApps(call, names);
+  [self list];
 }
 
 - (NSUInteger)lines {
