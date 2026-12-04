@@ -21,7 +21,10 @@ NSArray<MVRow *> *MVDataTreeRows(NSArray<NSDictionary *> *entries, NSSet<NSStrin
     BOOL folder = [e[@"folder"] boolValue];
     MVRow *row = [MVRow new];
     row.title = [[@"" stringByPaddingToLength:(parts.count - 1) * 2 withString:@" " startingAtIndex:0] stringByAppendingString:parts.lastObject];
-    row.detail = folder ? MVFormat([e[@"files"] integerValue] == 1 ? @"%@, %@ file" : @"%@, %@ files", @[e[@"size"], [e[@"files"] stringValue]]) : e[@"size"];
+    NSInteger files = [e[@"files"] integerValue];
+    // a folder of nothing said 0 B, 0 files
+    row.detail = !folder ? e[@"size"] : files == 0 ? MVWord(@"Empty")
+                                                   : MVFormat(files == 1 ? @"%@, %@ file" : @"%@, %@ files", @[e[@"size"], @(files).stringValue]);
     row.symbol = folder ? ([open containsObject:path] ? @"folder.fill" : @"folder") : @"doc";
     row.key = [@"f:" stringByAppendingString:path];
     [rows addObject:row];
@@ -51,7 +54,10 @@ NSArray<MVRow *> *MVDataTreeRows(NSArray<NSDictionary *> *entries, NSSet<NSStrin
     _sections = sections;
     _list = [MVList new];
     _list.accessibilityLabel = MVWord(@"The app's data");
-    [_list.heightAnchor constraintEqualToConstant:kListHigh].active = YES;
+    // the list takes the room the pane has: at a set height a container of a few folders filled it, and the room under
+    // the buttons stood empty
+    [_list.heightAnchor constraintGreaterThanOrEqualToConstant:kListHigh].active = YES;
+    [_list setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
     __weak MVDataPane *weak = self;
     _list.onSelect = ^(MVRow *row) {
       [weak selected:row];
@@ -277,9 +283,12 @@ NSArray<MVRow *> *MVDataTreeRows(NSArray<NSDictionary *> *entries, NSSet<NSStrin
         [self ask];
       }
       NSInteger hidden = [m[@"hidden"] integerValue], more = [m[@"more"] integerValue];
-      _state.stringValue = hidden > 0 ? MVFormat(@"The data of %@: %@ values hidden as secrets", @[m[@"app"] ?: @"", @(hidden).stringValue])
-                           : more > 0 ? MVFormat(@"The data of %@: %@ more files not listed", @[m[@"app"] ?: @"", @(more).stringValue])
-                                      : MVFormat(@"The data of %@", @[m[@"app"] ?: @""]);
+      // the app as a person knows it: its id where the device gives no name
+      NSString *app = [m[@"appName"] isKindOfClass:NSString.class] ? m[@"appName"] : m[@"app"] ?
+                                                                                               : @"";
+      _state.stringValue = hidden > 0 ? MVFormat(@"The data of %@: %@ values hidden as secrets", @[app, @(hidden).stringValue])
+                           : more > 0 ? MVFormat(@"The data of %@: %@ more files not listed", @[app, @(more).stringValue])
+                                      : MVFormat(@"The data of %@", @[app]);
       if (i == _part) [self showPart:i];
       return;
     }

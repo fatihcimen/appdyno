@@ -63,6 +63,17 @@ static NSString *picture(void) {
 }
 
 static void checkFiles(MVDataPane *pane, NSMutableArray<NSDictionary *> *sent) {
+  // the app by its name, and a folder of nothing: it said the data of dev.app, and 0 B, 0 files
+  NSMutableDictionary *named = [filesSaid() mutableCopy];
+  named[@"appName"] = @"Dev App";
+  named[@"entries"] = [named[@"entries"] arrayByAddingObject:@{@"path": @"tmp",
+                                                               @"size": @"0 B",
+                                                               @"folder": @YES,
+                                                               @"files": @0}];
+  [pane show:named];
+  NSView *roomy = [pane valueForKey:@"_list"];
+  [pane layoutSubtreeIfNeeded];
+  MVCheck(@"data: it names the app as a person knows it, says a folder of nothing is empty, and its list takes the pane's room", [[pane valueForKey:@"_state"] stringValue].length && [[[pane valueForKey:@"_state"] stringValue] isEqual:MVFormat(@"The data of %@", @[@"Dev App"])] && [pane.rows.lastObject.detail isEqual:MVWord(@"Empty")] && NSHeight(roomy.frame) > 200, [NSString stringWithFormat:@"%@ | %@ | %.0f of %.0f", [[pane valueForKey:@"_state"] stringValue], pane.rows.lastObject.detail, NSHeight(roomy.frame), NSHeight(pane.bounds)]);
   [pane show:filesSaid()];
   MVCheck(@"data: the top of the tree, each folder with what its files come to", [titles(pane.rows) isEqual:(@[@"Documents", @"Library"])] && [pane.rows[1].detail isEqual:MVFormat(@"%@, %@ files", @[@"2.2 KB", @"2"])], [NSString stringWithFormat:@"%@ %@", titles(pane.rows), pane.rows.lastObject.detail]);
   MVTestTurkish(YES);

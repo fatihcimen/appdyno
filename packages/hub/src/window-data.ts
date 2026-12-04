@@ -56,6 +56,9 @@ const cut = (v: string) => (v.length > VALUE_CHARS ? `${v.slice(0, VALUE_CHARS)}
 const MOST_ENTRIES = 2_000;
 const PICTURE = /\.(png|jpe?g|gif|heic|webp|tiff?|bmp)$/i;
 const DATABASE = /\.(db|sqlite3?|store)$/i;
+/** What the system keeps in an app's folder, no file the app wrote: iOS's record of the container and SystemData, ART's compiled code. */
+const SYSTEM_ENTRY =
+  /^(\.com\.apple\.mobile_container_manager\.metadata\.plist|SystemData|code_cache)(\/|$)/;
 
 const said = (words: string, ...values: string[]) =>
   values.reduce((s, v) => s.replace('%@', v), words);
@@ -78,6 +81,20 @@ function treeRows(entries: DataEntry[]) {
   };
   walk(treeOf(entries, ''), '');
   return rows;
+}
+
+/** The name of the app in front, as the device gives it. */
+const nameOf = (front: { app?: string; apps: { id: string; name?: string }[] }) =>
+  front.apps.find((a) => a.id === front.app)?.name;
+
+/** Each database of the app with its tables, each copied here to be read; `copying` is told which, as it goes. */
+async function databasesRead(own: AppData, pkg: string, copying?: (name: string) => void) {
+  const databases = [];
+  for (const path of databasesOf(await own.files(pkg, ''))) {
+    copying?.(basename(path));
+    databases.push({ path, tables: await withCopy(own, pkg, path, (file) => tablesOf(file)) });
+  }
+  return databases;
 }
 
 /** Each file's preferences as the pane lists them, each value as `shown` gives it, and how many it hid. */
@@ -176,6 +193,9 @@ export function windowData(
 ) {
   /** The app the pane shows: chosen as it shows, and kept while that app stops for a write. */
   let app: string | undefined;
+  /** Its name, as a person knows it, where the device gives one. */
+  let appName: string | undefined;
+  const owner = (pkg: string) => ({ app: pkg, ...(appName && { appName }) });
   let real = false;
   const folder = mkdtempSync(join(tmpdir(), `appdyno-data-${safeName(device.serial)}-`));
   const tell = (m: Record<string, unknown>) => {
@@ -196,7 +216,7 @@ export function windowData(
   /** The app in front where it is a person's own, else the one shown before: asked as the pane reads a part. */
   const choose = async () => {
     const front = await frontApp(device).catch(() => undefined);
-    if (front?.mine && front.app) app = checkApp(policy, front.app);
+    if (front?.mine && front.app) [app, appName] = [checkApp(policy, front.app), nameOf(front)];
     return held();
   };
   /** The app the pane shows: what it opens, sets or pushes is that app's, whichever has come in front since. */
@@ -212,10 +232,10 @@ export function windowData(
   };
 
   const files = async (pkg: string) => {
-    const rows = treeRows(await data().files(pkg, ''));
+    const rows = treeRows((await data().files(pkg, '')).filter((e) => !SYSTEM_ENTRY.test(e.path)));
     tellPart({
       part: 'files',
-      app: pkg,
+      ...owner(pkg),
       entries: rows.slice(0, MOST_ENTRIES),
       ...(rows.length > MOST_ENTRIES && { more: rows.length - MOST_ENTRIES }),
       reveal: device.virtual && data().local !== undefined,
@@ -224,17 +244,17 @@ export function windowData(
 
   const prefs = async (pkg: string) => {
     const read = await data().prefs(pkg);
-    tellPart({ part: 'prefs', app: pkg, ...shownPrefs(read.files, shown), unread: read.unread });
+    tellPart({
+      part: 'prefs',
+      ...owner(pkg),
+      ...shownPrefs(read.files, shown),
+      unread: read.unread,
+    });
   };
 
   const sql = async (pkg: string) => {
-    const own = data();
-    const databases = [];
-    for (const path of databasesOf(await own.files(pkg, ''))) {
-      if (!quietNow) tell({ line: said(DATA_SAY.copying, basename(path)) });
-      databases.push({ path, tables: await withCopy(own, pkg, path, (file) => tablesOf(file)) });
-    }
-    tellPart({ part: 'sql', app: pkg, databases });
+    const copying = (name: string) => quietNow || tell({ line: said(DATA_SAY.copying, name) });
+    tellPart({ part: 'sql', ...owner(pkg), databases: await databasesRead(data(), pkg, copying) });
   };
 
   const PARTS: Record<string, (pkg: string) => Promise<void>> = { files, prefs, sql };
