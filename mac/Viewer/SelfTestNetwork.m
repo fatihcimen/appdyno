@@ -254,7 +254,7 @@ static void checkRows(MVWindow *window, MVNetworkPane *pane) {
   // what each column shows of a row, as it is drawn
   NSString * (^cells)(NSUInteger) = ^(NSUInteger at) {
     NSMutableArray<NSString *> *words = [NSMutableArray array];
-    for (NSInteger c = 0; c < list.tableView.numberOfColumns; c++) [words addObject:((NSTableCellView *)[list.tableView viewAtColumn:c row:(NSInteger)at makeIfNecessary:YES]).textField.stringValue];
+    for (NSInteger c = 0; c < list.tableView.numberOfColumns; c++) [words addObject:((MVNetworkCell *)[list.tableView viewAtColumn:c row:(NSInteger)at makeIfNecessary:YES]).words];
     return [words componentsJoinedByString:@"|"];
   };
   NSArray<NSString *> *columns = [list.tableView.tableColumns valueForKey:@"title"];
@@ -313,7 +313,7 @@ static void checkRequest(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
   [pane show:@{@"op": @"network", @"detail": parts}];
   NSString *inEnglish = pane.detail;
   NSInteger typeColumn = [list.tableView columnWithIdentifier:@"type"];
-  NSString *type = ((NSTableCellView *)[list.tableView viewAtColumn:typeColumn row:list.tableView.selectedRow makeIfNecessary:YES]).textField.stringValue;
+  NSString *type = ((MVNetworkCell *)[list.tableView viewAtColumn:typeColumn row:list.tableView.selectedRow makeIfNecessary:YES]).words;
   MVCheck(@"request: its type in the list is what its answer said it was, once its headers come", [type isEqual:@"json"], type);
   MVTestTurkish(YES);
   [pane show:@{@"op": @"network", @"detail": parts}];
