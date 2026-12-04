@@ -132,6 +132,15 @@ export function windowData(
   const tell = (m: Record<string, unknown>) => {
     session().tell({ op: 'answer', name: 'data', ...m });
   };
+  /** What each part last told, to tell no read by itself that found the same: a folder open or a row chosen stays. */
+  const toldParts = new Map<unknown, string>();
+  let quietNow = false;
+  const tellPart = (m: Record<string, unknown>) => {
+    const said = JSON.stringify(m);
+    const same = toldParts.get(m.part) === said;
+    toldParts.set(m.part, said);
+    if (!(quietNow && same)) tell(m);
+  };
   const shown = (key: string, value: string) =>
     real || !hiddenPref(policy, key, value) ? cut(value) : '•••';
 
@@ -161,7 +170,7 @@ export function windowData(
 
   const files = async (pkg: string) => {
     const rows = treeRows(await data().files(pkg, ''));
-    tell({
+    tellPart({
       part: 'files',
       app: pkg,
       entries: rows.slice(0, MOST_ENTRIES),
@@ -172,17 +181,17 @@ export function windowData(
 
   const prefs = async (pkg: string) => {
     const read = await data().prefs(pkg);
-    tell({ part: 'prefs', app: pkg, ...shownPrefs(read.files, shown), unread: read.unread });
+    tellPart({ part: 'prefs', app: pkg, ...shownPrefs(read.files, shown), unread: read.unread });
   };
 
   const sql = async (pkg: string) => {
     const own = data();
     const databases = [];
     for (const path of databasesOf(await own.files(pkg, ''))) {
-      tell({ line: said(DATA_SAY.copying, basename(path)) });
+      if (!quietNow) tell({ line: said(DATA_SAY.copying, basename(path)) });
       databases.push({ path, tables: await withCopy(own, pkg, path, (file) => tablesOf(file)) });
     }
-    tell({ part: 'sql', app: pkg, databases });
+    tellPart({ part: 'sql', app: pkg, databases });
   };
 
   const PARTS: Record<string, (pkg: string) => Promise<void>> = { files, prefs, sql };
@@ -195,12 +204,14 @@ export function windowData(
     shownPart = part;
     screens.reading();
     reading = true;
+    quietNow = quiet;
     try {
       const pkg = await choose();
       if (!quiet) tell({ line: said(DATA_SAY.reading, pkg) });
       await (PARTS[part] ?? files)(pkg);
     } finally {
       reading = false;
+      quietNow = false;
     }
   };
   const screens = settledScreens(

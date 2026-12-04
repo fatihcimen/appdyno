@@ -100,6 +100,8 @@ static void checkPicture(MVViewsScene *scene, NSArray<NSDictionary *> *views, NS
 /// A drag across the picture turns the views, chooses none and leaves the window where it stands.
 static void checkDrag(MVWindow *window, MVViewsScene *scene) {
   [scene turnTo:0 pitch:0];
+  // a picture hidden while no views were read is laid out again as it shows: the drag aims at where it stands now
+  [window.nsWindow.contentView layoutSubtreeIfNeeded];
   NSInteger chosen = scene.chosen;
   NSRect frame = window.nsWindow.frame;
   NSPoint from = [scene convertPoint:NSMakePoint(NSMidX(scene.bounds), NSMidY(scene.bounds)) toView:nil];
