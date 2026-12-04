@@ -92,7 +92,6 @@ const MVWordRow MVWordTableNetwork[] = {
     {"Settings, General, About, Certificate Trust Settings: full trust for %@.", "Ayarlar, Genel, Hakkında, Sertifika Güven Ayarları: %@ için tam güven."},
     {"To undo: Remove Profile there, and Configure Proxy: Off.", "Geri almak için: orada Profili Sil, ve Proxy’yi Ayarla: Kapalı."},
     // the Network window: its columns, its toolbar, and the pane's summary in the Inspector
-    {"Type", "Tür"},
     {"Size", "Boyut"},
     {"Duration", "Süre"},
     {"Time", "Saat"},

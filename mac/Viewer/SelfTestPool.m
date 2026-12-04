@@ -44,7 +44,7 @@ static BOOL sheetOn(NSWindow *window, BOOL up) {
 }
 
 static NSString *wordsOf(MVHub *hub) {
-  return [[hub.parts valueForKey:@"text"] componentsJoinedByString:@"|"];
+  return [[MVHubParts(hub) valueForKey:@"text"] componentsJoinedByString:@"|"];
 }
 
 /// What `pool status --json` says of two clones, one held by a lane, with one in line, and what the hub adds.
