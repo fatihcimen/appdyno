@@ -59,4 +59,11 @@ export default defineConfig(
       ],
     },
   },
+  {
+    files: ['**/test/**', 'device-tests/**'],
+    rules: {
+      // a test's fake stands for a class by the members the code under test calls, and no more
+      '@typescript-eslint/no-unsafe-class-instance-assignment': 'off',
+    },
+  },
 );

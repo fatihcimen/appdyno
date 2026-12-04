@@ -99,7 +99,7 @@ describe('a service connection', () => {
     const { connection, written } = fakeConnection();
     const x = RemoteXpc.start(connection);
     written.length = 0;
-    x.send({ big: Buffer.alloc(40_000) }, false);
+    x.send({ long: Buffer.alloc(40_000) }, false);
     const f = framesOf(written);
     expect(f.length).toBe(3);
     expect(f.every((p) => p.payload.length <= 16_384)).toBe(true);
