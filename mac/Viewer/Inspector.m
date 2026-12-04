@@ -41,7 +41,7 @@ static const struct {
   /// What the Performance and Flow panes' rows send to, as they are made.
   __weak id _target;
   MVNumbers *_counted;
-  BOOL _appsShown, _activityShown;
+  BOOL _appsShown, _activityAsked;
   BOOL _open;
 }
 
@@ -272,11 +272,11 @@ static const struct {
   ((MVDataPane *)_panes[MVPaneData]).watching = _open && _chosen == MVPaneData;
   // the apps are listed again each time they come into sight: one installed or removed since, by an agent or by Xcode,
   // shows as it is
-  // and Activity, which names an app by the name they list
-  BOOL apps = _open && _chosen == MVPaneApps, activity = _open && _chosen == MVPaneActivity;
-  if ((apps && !_appsShown) || (activity && !_activityShown)) MVEmitFrom(self, @{@"op": @"app", @"action": @"list"});
+  // and once for Activity, which names an app by the name they list: Apps lists them again as they change
+  BOOL apps = _open && _chosen == MVPaneApps, activity = _open && _chosen == MVPaneActivity && !_activityAsked;
+  if ((apps && !_appsShown) || activity) MVEmitFrom(self, @{@"op": @"app", @"action": @"list"});
   _appsShown = apps;
-  _activityShown = activity;
+  _activityAsked |= activity;
 }
 
 - (BOOL)readings {

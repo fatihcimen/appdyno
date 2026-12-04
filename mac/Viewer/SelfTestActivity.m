@@ -168,6 +168,12 @@ static void checkMany(void) {
   NSString *times = [NSString stringWithFormat:@"told in %.1f ms, listed in %.0f ms, longest pass %.0f ms, drawn in %.0f ms", told, listed, longest, drawn];
   MVCheck(@"activity: thousands of calls are said off the main thread, which takes them at once", told < 20, times);
   MVJudgeTime(@"activity: 6,000 calls listed with no pass of the main thread over 100 ms", longest + drawn < 100, times);
+  // the device names its apps after thousands came: each kept is said again by them, in a pass a person does not see
+  double naming = MVNowMs();
+  [pane showApps:@{@"apps": @[@{@"id": @"dev.appdyno.fixture", @"name": @"appdyno fixture"}]}];
+  [window displayIfNeeded];
+  naming = MVNowMs() - naming;
+  MVJudgeTime(@"activity: the device's apps named over 5,000 calls kept, in a pass under 50 ms", naming < 50, [NSString stringWithFormat:@"%.1f ms", naming]);
   // calls as an agent makes them, one a turn
   double slowest = 0;
   for (int i = 1; i <= 100; i++) {
