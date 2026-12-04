@@ -35,11 +35,18 @@ static const double kLine = 28;
   return _capturing != nil;
 }
 
+/// The newest few by their place in the capture, found in one pass: a HAR of thousands was sorted whole at each layout.
 - (NSArray<MVRow *> *)latest:(NSUInteger)count {
-  NSArray<MVRow *> *newest = [_allRows sortedArrayUsingComparator:^NSComparisonResult(MVRow *a, MVRow *b) {
-    return [@(b.key.integerValue) compare:@(a.key.integerValue)];
-  }];
-  return [newest subarrayWithRange:NSMakeRange(0, MIN(count, newest.count))];
+  NSMutableArray<MVRow *> *newest = [NSMutableArray arrayWithCapacity:count + 1];
+  for (MVRow *row in _allRows) {
+    NSInteger at = row.key.integerValue;
+    NSUInteger i = newest.count;
+    while (i > 0 && newest[i - 1].key.integerValue < at) i--;
+    if (i >= count) continue;
+    [newest insertObject:row atIndex:i];
+    if (newest.count > count) [newest removeLastObject];
+  }
+  return newest;
 }
 
 @end

@@ -65,6 +65,16 @@ NSString *MVNetworkRuleSentence(NSDictionary *rule);
 @property(nonatomic, readonly) BOOL editing, moved, fromRequest;
 @end
 
+/// A cell of the Network window's list, which draws its words itself: a screen of rows whose cells were fields of their
+/// own held the main thread past 100 ms as a HAR of thousands first showed. Each column's cell keeps its alignment, its
+/// cut and its mark's room; a row chosen in a window in front has its words in the selection's own colour.
+@interface MVNetworkCell : NSTableCellView <MVShowsWords>
+- (instancetype)initWithKey:(NSString *)key font:(NSFont *)font alignment:(NSTextAlignment)alignment cut:(NSLineBreakMode)cut marked:(BOOL)marked;
+- (void)showWords:(NSString *)words ink:(NSColor *)ink font:(NSFont *)font mark:(nullable NSImage *)mark;
+@property(nonatomic, readonly, copy) NSString *words;
+@property(nonatomic, readonly) NSFont *font;
+@end
+
 /// The Network window's requests, a row to each, in columns a person sorts by: the same few calls a list takes, so that
 /// the pane chooses, reads and menus its rows as it did one.
 @interface MVNetworkTable : NSScrollView <NSTableViewDataSource, NSTableViewDelegate>
