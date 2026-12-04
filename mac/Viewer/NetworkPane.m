@@ -180,10 +180,10 @@ static NSString *const kBodiesKept = @"networkBodies";
   [self keepTime];
 }
 
-/// What the capture's row has room for is known once it is laid out, and how wide the note's lines are.
+/// What the capture's row has room for is known once it is laid out, and how wide the note's lines are, never a hidden one's few points.
 - (void)layout {
   [super layout];
-  CGFloat wide = NSWidth(_note.frame);
+  CGFloat wide = _note.hidden ? 0 : NSWidth(_note.frame);
   if (wide > 0 && fabs(_note.preferredMaxLayoutWidth - wide) > 0.5) {
     _note.preferredMaxLayoutWidth = wide;
     [super layout];
