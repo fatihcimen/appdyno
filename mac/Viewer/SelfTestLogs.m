@@ -74,7 +74,22 @@ void MVCheckBusyLog(MVWindow *window) {
   [NSApp sendAction:search.action to:search.target from:search];
   MVCheck(@"logs: a search that holds no line says so in the card", !empty.isHiddenOrHasHiddenAncestor && [empty.stringValue isEqual:MVFormat(@"No line holds “%@”", @[@"nothing like this"])], empty.stringValue);
   search.stringValue = @"";
-  [NSApp sendAction:search.action to:search.target from:search];
+  double whole = timed(window.nsWindow, ^{
+    [NSApp sendAction:search.action to:search.target from:search];
+  });
+  // a read after two seconds of a very busy app brings all the hub keeps in one message
+  [pane show:@{@"op": @"logs",
+               @"reset": @YES,
+               @"app": @"Dev App"}];
+  NSMutableArray *burst = [NSMutableArray array];
+  for (int i = 0; i < 2000; i++, at += 1)
+    [burst addObject:@{@"text": [NSString stringWithFormat:@"Choreographer: burst line %d, long enough to wrap at the Inspector's width once or twice", i],
+                       @"level": levels[i % 4],
+                       @"at": @(at)}];
+  double one = timed(window.nsWindow, ^{
+    [pane show:@{@"op": @"logs", @"lines": burst}];
+  });
+  MVCheck(@"logs: the whole log again after a search, and 2,000 lines in one message, each shown in a pass under 100 ms", whole < 100 && one < 100 && pane.shownLines.count == 2000, [NSString stringWithFormat:@"whole log %.0f ms, 2,000 at once %.0f ms, %lu shown", whole, one, (unsigned long)pane.shownLines.count]);
   [pane show:@{@"op": @"logs",
                @"reset": @YES,
                @"app": @"Dev App"}];
