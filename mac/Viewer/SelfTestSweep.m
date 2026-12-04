@@ -322,6 +322,9 @@ static void sweepSettings(NSAppearanceName appearance) {
 }
 
 void MVCheckSweep(void) {
+  // a cut is judged where things stand: the Inspector slides open as the first pane shows, and a Mac with its cores
+  // taken measured it half way in, past the window's edge
+  MVHoldStill(YES);
   gCut = [NSMutableDictionary dictionary];
   gUnnamed = [NSMutableDictionary dictionary];
   for (NSNumber *turkish in @[@NO, @YES]) {
@@ -336,6 +339,7 @@ void MVCheckSweep(void) {
       }
   }
   MVTestTurkish(NO);
+  MVHoldStill(NO);
   NSMutableOrderedSet<NSString *> *surfaces = [NSMutableOrderedSet orderedSetWithArray:gCut.allKeys];
   [surfaces addObjectsFromArray:gUnnamed.allKeys];
   for (NSString *surface in [surfaces.array sortedArrayUsingSelector:@selector(compare:)]) {
