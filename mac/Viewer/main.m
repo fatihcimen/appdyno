@@ -215,11 +215,8 @@ static MVApp *gApp;
   if ([op isEqual:@"poke"]) return [_hub poke:m];
   if ([op isEqual:@"snapshot"]) {
     NSString *file = m[@"file"] ?: @"";
-    // another of the app's windows by its identifier, as Settings' appdynoSettings; with none, the hub's
-    NSWindow *named = nil;
-    for (NSWindow *window in NSApp.windows)
-      if ([window.identifier isEqual:m[@"window"]]) named = window;
-    NSArray<NSDictionary *> *parts = named ? MVWindowParts(named) : [_hub parts];
+    NSWindow *window = [_hub windowNamed:[m[@"window"] isKindOfClass:NSString.class] ? m[@"window"] : nil];
+    NSArray<NSDictionary *> *parts = window ? MVWindowParts(window) : @[];
     void (^said)(BOOL) = ^(BOOL ok) {
       MVEmit(@{@"op": @"snapped",
                @"file": file,
@@ -227,9 +224,8 @@ static MVApp *gApp;
                @"parts": parts});
     };
     // with no file, only the words it shows: nothing of the screen is captured
-    if (!file.length) return said(NO);
-    if (named) return MVWriteWindowLater(named, NSZeroRect, file, said);
-    return [_hub snapshot:file then:said];
+    if (!file.length || !window) return said(NO);
+    return MVWriteWindowLater(window, NSZeroRect, file, said);
   }
   if ([op isEqual:@"quit"]) {
     MVEndRecordings();

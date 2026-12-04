@@ -404,8 +404,9 @@ static NSString *stateWords(NSDictionary *device) {
   if (_held) MVEmit(@{@"op": @"control", @"name": @"reconnect", @"stage": _held});
 }
 
-- (void)snapshot:(NSString *)file then:(void (^)(BOOL ok))then {
-  MVWriteWindowLater(_window.attachedSheet ?: _window, NSZeroRect, file, then);
+- (nullable NSWindow *)windowNamed:(nullable NSString *)name {
+  NSWindow *window = name ? [NSApp.windows filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"identifier == %@", name]].firstObject : _window;
+  return window.attachedSheet ?: window;
 }
 
 - (void)windowDidResize:(NSNotification *)notification {
@@ -429,10 +430,6 @@ static NSString *stateWords(NSDictionary *device) {
     if (stands && !narrow) [bar removeItemAtIndex:0];
     if (!stands && narrow) [bar insertItemWithItemIdentifier:NSToolbarToggleSidebarItemIdentifier atIndex:0];
   }
-}
-
-- (NSArray<NSDictionary *> *)parts {
-  return MVWindowParts(_window.attachedSheet ?: _window);
 }
 
 /// The hub closed ends what the device in it started: a capture holding what another made is asked of first, as in a
