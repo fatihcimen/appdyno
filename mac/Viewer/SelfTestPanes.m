@@ -157,8 +157,12 @@ static void checkRemoveSheet(MVWindow *window) {
 /// w-iphone: Launch listed the apps again, and the app just launched was no longer chosen, so Quit took a second click on it.
 static void checkApps(MVWindow *window) {
   [window showPane:MVPaneApps];
-  NSArray *apps = @[@{@"id": @"dev.appdyno.fixture", @"name": @"appdyno fixture"}, @{@"id": @"com.apple.Preferences", @"name": @"Settings"}];
+  NSArray *apps = @[@{@"id": @"com.apple.Preferences", @"name": @"Settings"}, @{@"id": @"com.apple.mobilesafari", @"name": @"Safari"}, @{@"id": @"dev.appdyno.fixture",
+                                                                                                                                         @"name": @"appdyno fixture",
+                                                                                                                                         @"own": @YES}];
   [window.inspector showApps:@{@"apps": apps}];
+  NSArray *titles = [[(MVList *)[window.inspector.apps valueForKey:@"_apps"] rows] valueForKey:@"title"];
+  MVCheck(@"apps: the person's own come first, then the system's, each under its heading and by its name", [titles isEqual:@[MVWord(@"Your Apps"), @"appdyno fixture", MVWord(@"System Apps"), @"Safari", @"Settings"]], [titles componentsJoinedByString:@" | "]);
   [window.inspector pokeApp:@"dev.appdyno.fixture"];
   MVPump(0.2);
   NSButton *quit = MVFindControl(window.nsWindow.contentView, @"appQuit");
