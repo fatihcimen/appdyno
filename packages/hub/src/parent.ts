@@ -166,6 +166,7 @@ export class Parent {
     const data = windowData(device, this.ctx.policy, () => session, {
       recording: flow.recording,
       measuring: controls.measuring,
+      latest: flow.latest,
     });
     const sweep = windowSweep(device, () => session, sends.call, {
       recording: flow.recording,

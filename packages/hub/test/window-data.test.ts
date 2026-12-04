@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { onMac, type AppData, type Pref, type PrefsFile } from '@appdyno/core';
+import { onMac, pause, type AppData, type Pref, type PrefsFile, type Screen } from '@appdyno/core';
 import { DEFAULT_POLICY } from '@appdyno/ops';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
@@ -19,10 +19,13 @@ class Data implements AppData {
       ],
     },
   ];
+  /** Files the app wrote since, listed with the rest. */
+  written: string[] = [];
   files(_app: string, path: string) {
     const all = [
       { path: 'Documents', size: 0, folder: true as const },
       { path: 'Documents/notes.json', size: 30 },
+      ...this.written.map((p) => ({ path: p, size: 2 })),
       { path: 'Library', size: 0, folder: true as const },
       { path: 'Library/Preferences', size: 0, folder: true as const },
       { path: 'Library/Preferences/dev.app.plist', size: 2048 },
@@ -100,9 +103,12 @@ describe("a window's Data pane", () => {
     Object.defineProperty(device, 'platform', { value: 'ios' });
     const told: Record<string, unknown>[] = [];
     const session = () => ({ tell: (m: Record<string, unknown>) => void told.push(m) });
+    /** The screen as the window's follower read it last, by its hash alone. */
+    const screen = { hash: '' };
     const pane = windowData(device, DEFAULT_POLICY, session, {
       recording: () => false,
       measuring: () => false,
+      latest: () => (screen.hash ? (screen as Screen) : undefined),
     });
     /** What the pane was told with this field, once it has been. */
     const said = async (field: string) => {
@@ -113,7 +119,7 @@ describe("a window's Data pane", () => {
     };
     const control = (m: Record<string, unknown>) =>
       pane.onWindow({ op: 'control', ...m } as Parameters<typeof pane.onWindow>[0]);
-    return { pane, data, told, said, control, top, front };
+    return { pane, data, told, said, control, top, front, screen };
   };
 
   it("lists the app in front's files as it shows, and opens a file hidden as a log is until real values are asked for", async () => {
@@ -197,5 +203,30 @@ describe("a window's Data pane", () => {
     expect(readFileSync(join(top, 'Documents', 'in.txt'), 'utf8')).toBe('pushed');
     control({ name: 'dataReveal' });
     expect((await said('reveal')).reveal).toBe(top);
+  });
+
+  it('reads the part shown again by itself once the screen changes and stands still: another app in front, or a file it wrote', async () => {
+    const { pane, said, told, data, front, screen } = paneOn();
+    screen.hash = 'list';
+    pane.onWindow({ op: 'paneWatch', pane: 'data', on: true });
+    expect(await said('part')).toMatchObject({ app: 'dev.app' });
+    // the app writes a file as a person taps: the screen changes, and the list has it with no button pressed
+    data.written.push('Documents/saved.json');
+    screen.hash = 'saved';
+    await expect.poll(() => told.some((m) => 'part' in m), { timeout: 6_000 }).toBe(true);
+    // what the pane showed stands until the new read answers: no "Reading the data" over it
+    expect(told.filter((m) => 'line' in m)).toEqual([]);
+    const again = told.find((m) => 'part' in m) as { entries: { path: string }[] };
+    expect(again.entries.map((e) => e.path)).toContain('Documents/saved.json');
+    told.length = 0;
+    front.app = 'dev.other';
+    screen.hash = 'other';
+    expect(await said('part')).toMatchObject({ part: 'files', app: 'dev.other' });
+    // hidden, it reads nothing
+    pane.onWindow({ op: 'paneWatch', pane: 'data', on: false });
+    screen.hash = 'later';
+    await pause(1_600);
+    expect(told).toEqual([]);
+    pane.end();
   });
 });
