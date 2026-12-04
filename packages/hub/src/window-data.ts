@@ -108,6 +108,55 @@ async function previewOf(file: string, path: string, hide: (text: string) => str
   return { text: hide(head.toString('utf8')), ...(bytes.length > PREVIEW_BYTES && { cut: true }) };
 }
 
+/** A file's preview, copied afresh into `at`, which holds one at a time: none of a file too big to show. */
+async function previewFile(
+  own: AppData,
+  pkg: string,
+  path: string,
+  at: string,
+  hide: (text: string) => string,
+) {
+  // read from its folder, as a device lists a folder's files; a size it cannot read holds nothing back
+  const folderOf = dataPath(path).split('/').slice(0, -1).join('/');
+  const listed = (await own.files(pkg, folderOf).catch(() => [])).find(
+    (e) => e.path === dataPath(path),
+  );
+  if (listed && listed.size > PREVIEW_MOST)
+    return { opened: path, none: said(DATA_SAY.big, path), size: sizeText(listed.size) };
+  rmSync(at, { recursive: true, force: true });
+  mkdirSync(at, { mode: 0o700 });
+  await own.copyOut(pkg, [dataPath(path)], at);
+  const file = join(at, dataPath(path));
+  return {
+    opened: path,
+    size: sizeText(statSync(file).size),
+    ...(await previewOf(file, path, hide)),
+  };
+}
+
+/** A query's rows as the pane lists them, each cell as `shown` gives it by its column. */
+function cellsOf(rows: Record<string, unknown>[], shown: (key: string, value: string) => string) {
+  const columns = Object.keys(rows[0] ?? {});
+  const cells = rows.map((r) =>
+    columns.map((c) => {
+      const v = r[c];
+      return shown(c, typeof v === 'string' ? v : JSON.stringify(v));
+    }),
+  );
+  return { columns, rows: cells };
+}
+
+/** Each part's teller, which tells a quiet read nothing where it found what that part last told. */
+function partTeller(tell: (m: Record<string, unknown>) => void, quiet: () => boolean) {
+  const told = new Map<unknown, string>();
+  return (m: Record<string, unknown>) => {
+    const said = JSON.stringify(m);
+    const same = told.get(m.part) === said;
+    told.set(m.part, said);
+    if (!(quiet() && same)) tell(m);
+  };
+}
+
 /**
  * A window's Data pane: the files, preferences and databases of the app it shows, the app in front where it is a
  * person's own, read as `transfer_files` reads them and hidden as an agent is given them until the person asks for
@@ -133,14 +182,8 @@ export function windowData(
     session().tell({ op: 'answer', name: 'data', ...m });
   };
   /** What each part last told, to tell no read by itself that found the same: a folder open or a row chosen stays. */
-  const toldParts = new Map<unknown, string>();
   let quietNow = false;
-  const tellPart = (m: Record<string, unknown>) => {
-    const said = JSON.stringify(m);
-    const same = toldParts.get(m.part) === said;
-    toldParts.set(m.part, said);
-    if (!(quietNow && same)) tell(m);
-  };
+  const tellPart = partTeller(tell, () => quietNow);
   const shown = (key: string, value: string) =>
     real || !hiddenPref(policy, key, value) ? cut(value) : '•••';
 
@@ -223,44 +266,23 @@ export function windowData(
     () => reading || o.recording() || o.measuring(),
   );
 
-  /**
-   * A file's preview: a picture by its path, a database by its tables, a plist as XML, text cut and hidden. One copy at
-   * a time, the last one's gone as the next is made, and none of a file too big to show.
-   */
+  /** A file's preview: a picture by its path, a database by its tables, a plist as XML, text cut and hidden. */
   const open = async (path: string) => {
     const pkg = await held();
-    const own = data();
-    // read from its folder, as a device lists a folder's files; a size it cannot read holds nothing back
-    const folderOf = dataPath(path).split('/').slice(0, -1).join('/');
-    const listed = (await own.files(pkg, folderOf).catch(() => [])).find(
-      (e) => e.path === dataPath(path),
-    );
-    if (listed && listed.size > PREVIEW_MOST) {
-      tell({ opened: path, none: said(DATA_SAY.big, path), size: sizeText(listed.size) });
-      return;
-    }
-    const at = join(folder, 'open');
-    rmSync(at, { recursive: true, force: true });
-    mkdirSync(at, { mode: 0o700 });
-    await own.copyOut(pkg, [dataPath(path)], at);
-    const file = join(at, dataPath(path));
-    const size = sizeText(statSync(file).size);
     const hide = (text: string) => (real ? text : redactData(policy, text));
-    tell({ opened: path, size, ...(await previewOf(file, path, hide)) });
+    tell(await previewFile(data(), pkg, path, join(folder, 'open'), hide));
   };
 
-  /** A query's first rows, or a table's by one, each cell hidden by its column or its shape unless real values show. */
-  const rows = async (path: string, query: string, table?: string) => {
+  /** A query's first rows, or a table's, each cell hidden by its column or its shape unless real values show. */
+  const rows = async ({ path, query, table }: { path: string; query?: string; table?: string }) => {
     const pkg = await held();
-    const got = await withCopy(data(), pkg, dataPath(path), (file) => queryOf(file, query));
-    const columns = Object.keys(got.rows[0] ?? {});
-    const cells = got.rows.map((r) =>
-      columns.map((c) => {
-        const v = r[c];
-        return shown(c, typeof v === 'string' ? v : JSON.stringify(v));
-      }),
-    );
-    tell({ table: { path, ...(table && { name: table }) }, columns, rows: cells, more: got.more });
+    const asked = query ?? `SELECT * FROM "${(table ?? '').replaceAll('"', '""')}"`;
+    const got = await withCopy(data(), pkg, dataPath(path), (file) => queryOf(file, asked));
+    tell({
+      table: { path, ...(table && { name: table }) },
+      ...cellsOf(got.rows, shown),
+      more: got.more,
+    });
   };
 
   /** A person's edit, set here: what a removal asks of them they answered in the pane, and nothing is put back. */
@@ -304,14 +326,8 @@ export function windowData(
   const controls: Record<string, (m: WindowControl) => Promise<void>> = {
     dataRead: (m) => read((m as ViewerControl<'dataRead'>).part),
     dataOpen: (m) => open((m as ViewerControl<'dataOpen'>).path),
-    dataTable: (m) => {
-      const { path, table } = m as ViewerControl<'dataTable'>;
-      return rows(path, `SELECT * FROM "${table.replaceAll('"', '""')}"`, table);
-    },
-    dataQuery: (m) => {
-      const { path, query } = m as ViewerControl<'dataQuery'>;
-      return rows(path, query);
-    },
+    dataTable: (m) => rows(m as ViewerControl<'dataTable'>),
+    dataQuery: (m) => rows(m as ViewerControl<'dataQuery'>),
     dataReal: (m) => {
       real = (m as ViewerControl<'dataReal'>).on;
       return Promise.resolve();

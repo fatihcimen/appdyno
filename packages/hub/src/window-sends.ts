@@ -72,6 +72,23 @@ const answering = (name: string) =>
         ? 'device'
         : 'openLink';
 
+/** A field the pane sent, as text: the window sends each as a string, and what is none is empty. */
+const field = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
+
+/** Questions asked as `ask` asks them, kept to say whether the person refused one, or it failed to be answered. */
+function refusals(ask: NonNullable<CallScope['ask']>) {
+  let no = false;
+  const asked: CallScope['ask'] = (question, about) =>
+    ask(question, about).then(
+      (yes) => ((no ||= !yes), yes),
+      (e: unknown) => {
+        no = true;
+        throw e;
+      },
+    );
+  return { asked, refused: () => no };
+}
+
 /**
  * What a window sends to its device by the ops an agent calls, with the same arguments: a link, a push and the device's
  * conditions. Each line of progress goes back as it comes, then what the op did, or its refusal with what a person can
@@ -87,8 +104,6 @@ export function windowSends(
   const tell = (name: string, m: Record<string, unknown>) =>
     session().tell({ op: 'answer', name, ...m });
   const recent = () => recentLinks.read(serial) ?? [];
-  /** A field the pane sent, as text: the window sends each as a string, and what is none is empty. */
-  const field = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
   const server = opened(() => windowContext(ctx, device));
   // a file the person gave the window, as a package dropped on it, is read where it is, as their own command line
   // reads it: all else the window sends, a goal's step among it, keeps to the server's folders
@@ -245,19 +260,10 @@ export function windowSends(
      * what its op may lose, as a flow's `fresh clear`: that is asked of the person in this window's own question.
      */
     stepCall: async (op: string, args: Record<string, unknown>, app?: string) => {
-      const ask = askInApp(ctx);
-      const got = { no: false as boolean };
-      const asked: CallScope['ask'] = (question, about) =>
-        ask(question, about).then(
-          (yes) => ((got.no ||= !yes), yes),
-          (e: unknown) => {
-            got.no = true;
-            throw e;
-          },
-        );
+      const { asked, refused } = refusals(askInApp(ctx));
       const { answer } = await call('', op, args, app, asked);
       // a run refused what it would lose is no outcome of the step's: it stops there, and the person is told why
-      return got.no ? { ok: false, text: NOT_ALLOWED, no: true as const } : answer;
+      return refused() ? { ok: false, text: NOT_ALLOWED, no: true as const } : answer;
     },
 
     /** What is a send of what the window says; false: it is another's. */
