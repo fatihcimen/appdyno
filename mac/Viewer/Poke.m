@@ -61,7 +61,17 @@ NSDictionary *MVClickAnswer(NSDictionary *answer) {
   return refused;
 }
 
-NSDictionary *MVClickControl(NSWindow *window, NSButton *_Nullable button, NSString *name) {
+/// Any view by its name, as a field a test clicks into.
+static NSView *_Nullable named(NSView *view, NSString *name) {
+  if ([view.identifier isEqual:name]) return view;
+  for (NSView *child in view.subviews) {
+    NSView *found = named(child, name);
+    if (found) return found;
+  }
+  return nil;
+}
+
+NSDictionary *MVClickControl(NSWindow *window, NSView *_Nullable button, NSString *name) {
   // a hidden control takes no click, and one where it last stood would land on what stands there now
   if (!button.window || button.isHiddenOrHasHiddenAncestor) return @{@"op": @"clicked",
                                                                      @"name": name,
@@ -85,8 +95,10 @@ NSDictionary *MVClickControl(NSWindow *window, NSButton *_Nullable button, NSStr
   // a sheet holds the window's clicks while it stands, as it does a person's
   NSWindow *sheet = self.nsWindow.attachedSheet;
   NSButton *inSheet = sheet ? MVFindControl(sheet.contentView, name) : nil;
-  NSButton *button = inSheet ?: [self.bar buttonNamed:name] ?
-                                                            : MVFindControl(self.nsWindow.contentView, name);
+  // a field as well as a button: a test types into one as a person does, clicked first
+  NSView *button = inSheet ?: [self.bar buttonNamed:name]                  ?
+                          : MVFindControl(self.nsWindow.contentView, name) ?
+                                                                           : named(self.nsWindow.contentView, name);
   MVEmitFrom(self.screenView, MVClickControl(inSheet ? sheet : self.nsWindow, button, name));
 }
 

@@ -19,6 +19,7 @@ import { windowControls, windowLook } from '../packages/hub/src/controls.js';
 import { windowFlow } from '../packages/hub/src/flow.js';
 import { windowSends } from '../packages/hub/src/window-sends.js';
 import { windowMeasures } from '../packages/hub/src/measures.js';
+import { pushTypesOf } from './helpers.js';
 import { untilWithin } from './until.js';
 
 /**
@@ -166,6 +167,8 @@ async function windowOn(device: Device) {
     told.length = 0;
     poke({ control: 'push' });
     await until('the types', () => told.some((m) => m.op === 'answer' && 'types' in m));
+    poke({ push: { app: APP } });
+    await until("the fixture's types", () => told.some(pushTypesOf(APP)));
     told.length = 0;
     poke({ push: { app: APP, ...fields } });
     poke({ clickOn: 'pushGo' });

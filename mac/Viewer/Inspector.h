@@ -102,6 +102,12 @@ void MVPaneSend(NSView<MVAsks> *pane, NSDictionary *message);
 @interface MVPushPane : NSView <MVSendPane>
 /// For a test: a type chosen and its fields typed, by the op's names.
 - (void)fill:(NSDictionary<NSString *, NSString *> *)fields;
+/// For a test: what each control shows and whether it can be used, as a person would find it.
+@property(nonatomic, readonly) NSDictionary *state;
+/// For a test: an app chosen from the chevron's menu and a type from its popup, by the op's names, as a click picks them.
+- (NSDictionary *)pick:(NSDictionary *)what;
+/// The apps the device lists, as the Apps pane is told them.
+- (void)showApps:(NSDictionary *)message;
 @end
 
 /// What a row of the Device pane holds: a switch, a choice, a field, a slider, or the controls of what happens once. A

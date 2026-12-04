@@ -1,0 +1,56 @@
+// The Push pane's state, which its parts in two files share: the form in PushPane.m, and what the push goes to, an app
+// chosen from the device's and a token kept for it, in PushPaneApps.m.
+#import "Inspector.h"
+#import "Place.h"
+#import "Window.h"
+
+NS_ASSUME_NONNULL_BEGIN
+
+@interface MVPushPane () <NSTextFieldDelegate> {
+  NSTextField *_app, *_how, *_cannot, *_token, *_tokenNote;
+  NSString *_template, *_front;
+  /// The app last asked for, and the one whose types the pane shows: Send waits for the app in the field's.
+  NSString *_asked, *_shownFor;
+  /// The person's own apps, from the types' answer, and all the device lists, from the Apps pane's.
+  NSArray<NSDictionary *> *_own, *_listed;
+  NSPopUpButton *_type, *_kind;
+  NSArray<MVAccentButton *> *_modes;
+  NSGridView *_form;
+  NSDictionary<NSString *, NSTextField *> *_inputs;
+  NSView *_appPlate, *_tokenCard;
+  NSTextView *_payload;
+  MVAccentButton *_send;
+  /// A payload in place of the fields, and a type a person chose, which another app keeps where it takes it.
+  BOOL _raw, _typePicked;
+  /// An app a person typed or chose, which the app in front no longer replaces: one who emptied the field types another.
+  BOOL _appPicked;
+}
+/// The app's id as typed, without the spaces around it.
+@property(nonatomic, readonly) NSString *appNamed;
+/// The type chosen, as the op said it; none where the device takes none.
+@property(nonatomic, readonly, nullable) NSDictionary *chosen;
+/// Another app in the field: what it takes, unless that is what the pane shows or has asked for already.
+- (void)appChanged;
+- (void)enableSend;
+/// What the type takes, filled, to the app named: Return in a field, or Send.
+- (void)sendPush:(id)sender;
+@end
+
+/// What the push goes to: the app, typed or chosen from the device's, and a token kept for it.
+@interface MVPushPane (Apps)
+- (NSView *)appPlate;
+- (NSView *)tokenCard;
+/// The device's apps, as a menu: the app in front, the person's own, then the rest.
+@property(nonatomic, readonly) NSMenu *appMenu;
+/// The kinds of token the types' routes go by, to choose from.
+- (void)listKinds:(NSArray<NSString *> *)kinds;
+/// The kind of token a route goes by first, chosen.
+- (void)chooseKind:(nullable NSString *)kind;
+/// What becomes of a token typed here, said before it is.
+- (void)sayToken;
+@end
+
+/// The person's own apps as the parent lists them: dictionaries with an id, by name.
+NSArray<NSDictionary *> *MVPushApps(id _Nullable apps);
+
+NS_ASSUME_NONNULL_END

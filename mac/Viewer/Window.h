@@ -158,7 +158,7 @@ void MVClickHandled(int64_t tag);
 void MVClickRefused(void);
 #endif
 /// The same on a control, wherever it is scrolled to, and what the click landed on, for the parent.
-NSDictionary *MVClickControl(NSWindow *window, NSButton *_Nullable button, NSString *name);
+NSDictionary *MVClickControl(NSWindow *window, NSView *_Nullable button, NSString *name);
 
 /// The symbol of what holds a device up, by the name `NEEDS` has for it.
 NSString *MVNeedSymbol(NSString *_Nullable need);

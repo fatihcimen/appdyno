@@ -10,6 +10,7 @@ import { Adb, AndroidDevice } from '../packages/driver-android/src/index.js';
 import { IosSimulatorDevice } from '../packages/driver-apple/src/index.js';
 import { DEFAULT_POLICY, ServerContext } from '../packages/ops/src/index.js';
 import { windowSends } from '../packages/hub/src/window-sends.js';
+import { pushTypesOf } from './helpers.js';
 import { untilWithin } from './until.js';
 
 /**
@@ -174,6 +175,8 @@ describe.runIf(devices.length > 0).each(devices)(
       told.length = 0;
       poke({ control: 'push' });
       await until('the types', () => told.some((m) => m.op === 'answer' && 'types' in m));
+      poke({ push: { app: APP } });
+      await until("the fixture's types", () => told.some(pushTypesOf(APP)));
       poke({ push: { app: APP, ...fields } });
       poke({ clickOn: 'pushGo' });
       await until('an answer', () => !!answered());
