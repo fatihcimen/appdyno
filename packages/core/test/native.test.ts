@@ -1,6 +1,7 @@
-import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { inCheckout, NATIVE_PARTS, nativeBinary, nativeFile, NeedError } from '../src/index.js';
 import { checkoutOf } from '../src/native.js';
@@ -62,6 +63,25 @@ describe('a native part', () => {
 
 describe('a compile', () => {
   afterEach(() => vi.unstubAllEnvs());
+
+  it.skipIf(process.platform !== 'darwin')(
+    'of many sources, each on a core of its own, links them into one program',
+    async () => {
+      const dir = mkdtempSync(join(tmpdir(), 'appdyno-native-'));
+      vi.stubEnv('APPDYNO_NATIVE_DIR', join(dir, 'built'));
+      const sources = [0, 1, 2].map((i) => join(dir, `part${String(i)}.c`));
+      writeFileSync(
+        sources[0] ?? '',
+        '#include <stdio.h>\nint one(void);\nint two(void);\nint main(void) { printf("%d", one() + two()); }\n',
+      );
+      writeFileSync(sources[1] ?? '', 'int one(void) { return 40; }\n');
+      writeFileSync(sources[2] ?? '', 'int two(void) { return 2; }\n');
+      const binary = await nativeBinary({ name: 'parts', sources, flags: ['clang', '-O2'] });
+      expect(execFileSync(binary, { encoding: 'utf8' })).toBe('42');
+      // what each was compiled into is gone with the link
+      expect(readdirSync(dirname(binary))).toEqual(['parts']);
+    },
+  );
 
   it('with no compiler says what a person needs', async () => {
     vi.stubEnv('PATH', '/nowhere');
