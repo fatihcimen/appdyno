@@ -20,11 +20,20 @@ void MVCheckBusyLog(MVWindow *window) {
   MVPump(0.2);
   [window pokeClick:@"logShowLog"];
   MVPump(0.2);
+  // an app in front after none was: its search and the line under it came back short, at the pane's trailing edge
+  [pane show:@{@"op": @"logs",
+               @"reset": @YES,
+               @"note": @"Open an app of yours to read its log",
+               @"none": @YES}];
+  [window.nsWindow layoutIfNeeded];
   [pane show:@{@"op": @"logs",
                @"reset": @YES,
                @"app": @"Dev App",
                @"note": @""}];
   [window.nsWindow layoutIfNeeded];
+  NSView *field = [pane valueForKey:@"_search"], *level = [pane valueForKey:@"_level"], *card = [pane valueForKey:@"_logCard"];
+  NSRect a = [field convertRect:field.bounds toView:nil], b = [level convertRect:level.bounds toView:nil], c = [card convertRect:card.bounds toView:nil];
+  MVCheck(@"logs: a log after none, its search the card's width again, and its level under the search's start", fabs(NSMinX(a) - NSMinX(c)) < 1 && fabs(NSWidth(a) - NSWidth(c)) < 1 && fabs(NSMinX(b) - NSMinX(c)) < 1, [NSString stringWithFormat:@"search %@, level %@, card %@", NSStringFromRect(a), NSStringFromRect(b), NSStringFromRect(c)]);
   NSTextField *empty = [pane valueForKey:@"_empty"];
   MVCheck(@"logs: an empty log's card says the log is awaited", !empty.isHiddenOrHasHiddenAncestor && [empty.stringValue isEqual:MVWord(@"Waiting for the app's log")], empty.stringValue);
   // 3,000 lines in reads of 200, as a busy app's two seconds each, the last ones past what the pane keeps
