@@ -338,6 +338,18 @@ NSString *MVStepWords(NSArray *says) {
   _contrast.textColor = issues.count ? MVOrange() : MVQuietColor();
 }
 
+/// Its words wrap at the width the pane has: an Inspector beside scroll bars that always show, as a mouse's Mac has
+/// them, is narrower than 288 points, and words wrapped at 288 there were cut.
+- (void)layout {
+  CGFloat wide = NSWidth(self.bounds);
+  NSArray<NSTextField *> *column = @[_state, _end, _naming], *card = @[_does, _contrast];
+  for (NSTextField *said in [column arrayByAddingObjectsFromArray:card]) {
+    CGFloat at = [column containsObject:said] ? wide : wide - 24;
+    if (wide > 24 && said.preferredMaxLayoutWidth != at) said.preferredMaxLayoutWidth = at;
+  }
+  [super layout];
+}
+
 @end
 
 /// The element's rectangle, as fractions of the picture from its top left, in a view of `size`.
