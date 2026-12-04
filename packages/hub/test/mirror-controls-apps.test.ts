@@ -31,6 +31,24 @@ describe("a window's Apps pane", () => {
     );
   });
 
+  it("lists no test runner as an app of the person's, appdyno's own or another app's tests", async () => {
+    const withRunners = {
+      ...apps,
+      listApps: (all: boolean) =>
+        Promise.resolve([
+          { id: 'a.b', name: 'App' },
+          { id: 'a.b.test', test: true },
+          { id: 'dev.appdyno.runner.xctrunner', name: 'appdyno' },
+          ...(all ? [{ id: 'com.apple.Preferences', name: 'Settings' }] : []),
+        ]),
+    };
+    const { controls, told } = fixture('ios', { apps: withRunners } as unknown as Partial<Device>);
+    controls.onWindow({ op: 'app', action: 'list' });
+    await vi.waitFor(() => expect(told.some((m) => m.op === 'apps')).toBe(true), WAIT);
+    const listed = told.find((m) => m.op === 'apps')?.apps as { id: string }[];
+    expect(listed.map((a) => a.id)).toEqual(['a.b', 'com.apple.Preferences']);
+  });
+
   it('launches and quits, on a device made ready for it', async () => {
     const { controls, device } = fixture('ios', { apps } as unknown as Partial<Device>);
     controls.onWindow({ op: 'app', action: 'launch', id: 'a.b' });

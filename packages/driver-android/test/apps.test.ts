@@ -20,6 +20,27 @@ it('names an app with two launcher activities by its own, the first, as it is st
   ]);
 });
 
+it("marks a package of another app's tests, as the fixture's androidTest APK, and no app that tests itself", async () => {
+  const said: Record<string, string> = {
+    'pm list packages -3': 'package:dev.app\r\npackage:dev.app.test\r\npackage:dev.selfish\r\n',
+    'pm list instrumentation': [
+      'instrumentation:dev.app.test/androidx.test.runner.AndroidJUnitRunner (target=dev.app)',
+      'instrumentation:dev.selfish/.Checks (target=dev.selfish)',
+    ].join('\r\n'),
+  };
+  const adb = {
+    exec: (_: string, c: string) => Promise.resolve(said[c.replace(' 2>&1', '')] ?? ''),
+  } as unknown as Adb;
+  const apps = new AndroidApps(adb, 'emulator-5560', {} as never, undefined, () =>
+    Promise.resolve([{ id: 'dev.app', name: 'Dev' }]),
+  );
+  expect(await apps.listApps(false)).toEqual([
+    { id: 'dev.app', name: 'Dev' },
+    { id: 'dev.app.test', test: true },
+    { id: 'dev.selfish' },
+  ]);
+});
+
 it("reads an installed app's version and build from what the system says of its package", async () => {
   const said = [
     'Packages:',

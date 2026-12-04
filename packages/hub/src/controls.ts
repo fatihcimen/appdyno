@@ -3,6 +3,7 @@ import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pause, safeName, swipeThrough, SYSTEM_SWIPES } from '@appdyno/core';
 import type {
+  AppEntry,
   Device,
   DeviceHardware,
   MirrorSession,
@@ -44,14 +45,19 @@ export type WindowSession = Pick<
   'send' | 'tell' | 'recording' | 'streamsItsOwn' | 'askAgain' | 'status'
 >;
 
+/**
+ * A UI test's runner, appdyno's own among them, or a package of another app's tests: installed as a person's app is,
+ * and never one of theirs, nor one to open.
+ */
+export const testRunner = (a: AppEntry) => a.test === true || a.id.endsWith('.xctrunner');
+
 /** What is in front, whether it is a person's own app, and their apps, which tell it. */
 export async function frontApp(device: Device) {
   const [app, listed] = await Promise.all([
     device.frontApp?.() ?? device.foreground(),
     device.apps.listApps(false),
   ]);
-  // a UI test's runner, appdyno's own among them: installed as a person's app is, and never one of theirs
-  const apps = listed.filter((a) => !a.id.endsWith('.xctrunner'));
+  const apps = listed.filter((a) => !testRunner(a));
   return { app, mine: !!app && apps.some((a) => a.id === app), apps };
 }
 
@@ -147,11 +153,13 @@ function windowApps({ device, hardware, session, ready }: WindowParts, policy: P
       device.apps.icons?.().catch(() => undefined),
     ]);
     const mine = new Set(own.map((a) => a.id));
-    const apps = (all ?? own).map((a) => ({
-      ...a,
-      ...(mine.has(a.id) && { own: true }),
-      ...(icons?.[a.id] && { icon: icons[a.id] }),
-    }));
+    const apps = (all ?? own)
+      .filter((a) => !testRunner(a))
+      .map((a) => ({
+        ...a,
+        ...(mine.has(a.id) && { own: true }),
+        ...(icons?.[a.id] && { icon: icons[a.id] }),
+      }));
     const name = done ? (apps.find((a) => a.id === done.id)?.name ?? done.id) : undefined;
     session().tell({ op: 'apps', apps, ...(done && name && { note: `${done.what} ${name}` }) });
   };

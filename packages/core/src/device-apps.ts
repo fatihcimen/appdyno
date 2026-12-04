@@ -1,7 +1,8 @@
 import type { AppData } from './app-data.js';
 import type { Owner } from './owner.js';
 
-export type AppEntry = { id: string; name?: string; version?: string };
+/** `test`: a package of another app's tests, which runs inside that app and is no app a person opens. */
+export type AppEntry = { id: string; name?: string; version?: string; test?: true };
 
 export type AppState = 'not_installed' | 'stopped' | 'running' | 'foreground';
 
