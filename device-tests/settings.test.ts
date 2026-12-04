@@ -216,6 +216,19 @@ describe.skipIf(!EMULATOR)('conditions on an emulator', () => {
     await until('Wi-Fi on', () => adb('settings', 'get', 'global', 'wifi_on') === '1');
   });
 
+  it('asks nothing of Wi-Fi turned off while airplane mode holds it off, so it comes back as that ends', async () => {
+    await until('Wi-Fi on', () => adb('settings', 'get', 'global', 'wifi_on') === '1');
+    await set(call, 'airplane', 'on');
+    // 3: off until airplane mode ends; `svc wifi disable` would have made it 0, off for good
+    expect(adb('settings', 'get', 'global', 'wifi_on')).toBe('3');
+    expect((await set(call, 'wifi', 'off')).text).toContain('nothing changed');
+    expect(adb('settings', 'get', 'global', 'wifi_on')).toBe('3');
+    await call('set_device', { name: 'restore' });
+    expect(await value(call, 'airplane')).toBe('off');
+    await until('Wi-Fi on', () => adb('settings', 'get', 'global', 'wifi_on') === '1');
+    await until('the network back', reaches);
+  });
+
   it('turns Wi-Fi off and on, by the state of the radio', async () => {
     await set(call, 'wifi', 'off');
     expect(await value(call, 'wifi')).toBe('off');
