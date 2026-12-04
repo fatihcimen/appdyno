@@ -637,11 +637,16 @@ describe("a window's measures", () => {
         vi.advanceTimersByTime(5_000);
         await vi.waitFor(() => expect(results().at(-1)).toMatchObject({ app: 'Other' }), WAIT);
         expect(measures.history).toHaveBeenLastCalledWith('dev.other');
-        // what is the system's has no name: the pane asks for an app again
+        // what is the system's has no name: the pane asks for an app again, and shows its numbers as no app's of theirs
         foreground.mockResolvedValue('com.android.launcher');
         vi.advanceTimersByTime(5_000);
         await vi.waitFor(
-          () => expect(results().at(-1)).toEqual({ op: 'results', results: [] }),
+          () =>
+            expect(results().at(-1)).toEqual({
+              op: 'results',
+              results: [],
+              notYours: 'com.android.launcher',
+            }),
           WAIT,
         );
         controls.onWindow({ op: 'perfWatch', on: false });

@@ -2,25 +2,12 @@
 // now and before. The measures are the ones an agent calls, run by the parent and kept with every other run: this draws what
 // it is told.
 #import "Place.h"
-#import "Window.h"
+#import "Readings.h"
 #import "Words.h"
 
-enum { kSeconds = 60,
-       kResults = 20 };
+enum { kResults = 20 };
 static const double kNewsGrows = 1.02, kFirstFrom = 14;
-static const double kChartHeight = 34, kWhyWide = 244, kRowHeight = 36, kRowInset = 10, kTile = 24, kBetween = 14, kFigure = 20, kMaySwayShare = 0.1, kMaySwayFps = 3, kWaiting = 0.6;
-
-/// What a line of readings shows, in the order it stands.
-typedef struct {
-  const char *field, *title, *unit;
-} MVTrendRow;
-
-static const MVTrendRow kTrends[] = {
-    {"fps", "Frame rate", "fps"},
-    {"cpuPercent", "CPU", "%"},
-    {"memoryMb", "Memory", "MB"},
-};
-enum { kTrendCount = sizeof kTrends / sizeof kTrends[0] };
+static const double kRowHeight = 36, kRowInset = 10, kTile = 24, kBetween = 14, kMaySwayShare = 0.1, kMaySwayFps = 3, kWaiting = 0.6;
 
 NSTextField *MVPaneNote(NSString *text) {
   return MVWrappedText(text, MVStyleSub);
@@ -65,54 +52,20 @@ static NSView *grouped(NSArray<NSView *> *rows) {
   return MVCardInset(MVPlaceColumn(lines, 0), 2, 0);
 }
 
-@interface MVTrend : NSObject
-@property(nonatomic) NSTextField *now, *why, *title;
-@property(nonatomic) NSView *reason;
-@property(nonatomic) MVSpark *line;
-@property(nonatomic, copy) NSString *field, *unit;
-@property(nonatomic) NSView *view;
+/// The pane's column, top down, in what room the Inspector has.
+@interface MVPerfPage : NSView
 @end
 
-@implementation MVTrend
-@end
-
-/// A figure and its minute on a card of their own. What it cannot say stands in the same card, and the card keeps its height.
-static MVTrend *trendOf(const MVTrendRow *row, NSInteger hue) {
-  MVTrend *trend = [MVTrend new];
-  trend.field = @(row->field);
-  trend.unit = @(row->unit);
-  trend.now = MVText(@"–", MVStyleBody);
-  trend.now.font = MVRoundedFont(kFigure, NSFontWeightSemibold);
-  trend.now.alignment = NSTextAlignmentRight;
-  MVInk *dot = [[MVInk alloc] initWithSymbol:@"circle.fill" color:MVHue(hue) size:8];
-  trend.title = MVText(@(row->title), MVStyleCallout);
-  NSStackView *name = [NSStackView stackViewWithViews:@[dot, trend.title]];
-  name.spacing = 6;
-  NSView *top = MVPlaceRow(name, @[trend.now]);
-  trend.line = [MVSpark new];
-  trend.line.capacity = kSeconds;
-  trend.line.stays = YES;
-  trend.line.fills = YES;
-  trend.line.glows = YES;
-  trend.line.color = MVHue(hue);
-  [trend.line.heightAnchor constraintEqualToConstant:kChartHeight].active = YES;
-  trend.why = MVWrappedText(@"", MVStyleSub);
-  trend.why.maximumNumberOfLines = 2;
-  trend.why.preferredMaxLayoutWidth = kWhyWide;
-  MVInk *note = [[MVInk alloc] initWithSymbol:@"info.circle" color:MVQuietColor() size:11];
-  NSStackView *reason = [NSStackView stackViewWithViews:@[note, trend.why]];
-  reason.spacing = 6;
-  reason.alignment = NSLayoutAttributeTop;
-  reason.hidden = YES;
-  trend.reason = reason;
-  trend.view = MVCard(MVPlaceColumn(@[top, trend.line, reason], 4), 10);
-  return trend;
+@implementation MVPerfPage
+- (BOOL)isFlipped {
+  return YES;
 }
+@end
 
 @implementation MVPerfPane {
   NSMutableArray<MVTrend *> *_trends;
   NSTextField *_sentence, *_app, *_hint;
-  NSString *_shownApp;
+  NSString *_shownApp, *_notYours;
   NSView *_slack, *_none, *_resultsCard, *_againCard;
   NSArray<NSButton *> *_measures;
   NSMutableArray<NSDictionary *> *_kept;
@@ -131,10 +84,8 @@ static MVTrend *trendOf(const MVTrendRow *row, NSInteger hue) {
     _past = @[];
     _trends = [NSMutableArray array];
     NSMutableArray<NSView *> *lines = [NSMutableArray array];
-    for (size_t i = 0; i < kTrendCount; i++) {
-      [_trends addObject:trendOf(&kTrends[i], (NSInteger)i)];
-      [lines addObject:_trends.lastObject.view];
-    }
+    [_trends addObjectsFromArray:MVTrends()];
+    for (MVTrend *trend in _trends) [lines addObject:trend.view];
     _sentence = MVText(@"Waiting for the first readings", MVStyleStrong);
     _app = MVPaneNote(@"Open an app, then measure it. It restarts.");
     MVHoldContent(_app);
@@ -155,7 +106,9 @@ static MVTrend *trendOf(const MVTrendRow *row, NSInteger hue) {
     NSView *measures = grouped([_measures subarrayWithRange:NSMakeRange(0, 3)]);
     NSMutableArray<NSView *> *all = [NSMutableArray arrayWithObject:_sentence];
     [all addObjectsFromArray:lines];
-    [all addObjectsFromArray:@[MVPaneHeading(@"Measure"), measures, _app, _hint, MVPaneHeading(@"Results"), _none, _resultsCard, _againCard, _slack, grouped(@[rowButton(@"dashboard", 3, target)])]];
+    NSButton *dashboard = rowButton(@"dashboard", 3, target);
+    dashboard.toolTip = MVWord(@"Write one page of what was measured, and open it.");
+    [all addObjectsFromArray:@[MVPaneHeading(@"Measure"), measures, _app, _hint, MVPaneHeading(@"Results"), _none, _resultsCard, _againCard, _slack, grouped(@[dashboard])]];
     NSStackView *stack = [NSStackView stackViewWithViews:all];
     stack.orientation = NSUserInterfaceLayoutOrientationVertical;
     stack.alignment = NSLayoutAttributeLeading;
@@ -171,13 +124,33 @@ static MVTrend *trendOf(const MVTrendRow *row, NSInteger hue) {
     _fit = [_resultsCard.heightAnchor constraintEqualToConstant:kRowHeight];
     _fit.priority = 300;
     _fit.active = YES;
-    stack.translatesAutoresizingMaskIntoConstraints = NO;
-    [self addSubview:stack];
+    // the pane scrolls where its cards run past the Inspector, as a short window's did: they gave way before, and the
+    // results' card was cut to half a row
+    NSScrollView *scroll = [NSScrollView new];
+    scroll.drawsBackground = NO;
+    scroll.hasVerticalScroller = YES;
+    scroll.autohidesScrollers = YES;
+    scroll.translatesAutoresizingMaskIntoConstraints = NO;
+    NSView *page = [MVPerfPage new];
+    page.translatesAutoresizingMaskIntoConstraints = stack.translatesAutoresizingMaskIntoConstraints = NO;
+    [page addSubview:stack];
+    scroll.documentView = page;
+    [self addSubview:scroll];
+    NSClipView *clip = scroll.contentView;
     [NSLayoutConstraint activateConstraints:@[
-      [stack.topAnchor constraintEqualToAnchor:self.topAnchor],
-      [stack.leadingAnchor constraintEqualToAnchor:self.leadingAnchor],
-      [stack.trailingAnchor constraintEqualToAnchor:self.trailingAnchor],
-      [stack.bottomAnchor constraintEqualToAnchor:self.bottomAnchor],
+      [scroll.topAnchor constraintEqualToAnchor:self.topAnchor],
+      [scroll.leadingAnchor constraintEqualToAnchor:self.leadingAnchor],
+      [scroll.trailingAnchor constraintEqualToAnchor:self.trailingAnchor],
+      [scroll.bottomAnchor constraintEqualToAnchor:self.bottomAnchor],
+      [page.topAnchor constraintEqualToAnchor:clip.topAnchor],
+      [page.leadingAnchor constraintEqualToAnchor:clip.leadingAnchor],
+      [page.widthAnchor constraintEqualToAnchor:clip.widthAnchor],
+      // as tall as the pane at least, so that the dashboard stands at its foot
+      [page.heightAnchor constraintGreaterThanOrEqualToAnchor:clip.heightAnchor],
+      [stack.topAnchor constraintEqualToAnchor:page.topAnchor],
+      [stack.leadingAnchor constraintEqualToAnchor:page.leadingAnchor],
+      [stack.trailingAnchor constraintEqualToAnchor:page.trailingAnchor],
+      [stack.bottomAnchor constraintEqualToAnchor:page.bottomAnchor],
     ]];
     [self listResults];
   }
@@ -206,22 +179,28 @@ static MVTrend *trendOf(const MVTrendRow *row, NSInteger hue) {
   // a reading sent as a measure began is of before it, and the measure has the device to itself
   if (_measuring) return;
   NSDictionary *sample = message[@"sample"];
-  // another app in front holds a rate of its own: how long the last one held says nothing of it
-  if (![(sample[@"app"] ?: @"") isEqual:_heldApp ?: @""]) _heldSince = 0;
-  _heldApp = sample[@"app"];
+  NSString *app = [sample[@"app"] isKindOfClass:NSString.class] ? sample[@"app"] : nil;
+  // another app in front holds a rate of its own: how long the last one held says nothing of it, and its lines are its own
+  if (![(app ?: @"") isEqual:_heldApp ?: @""]) {
+    _heldSince = 0;
+    for (MVTrend *trend in _trends) MVClearTrend(trend);
+  }
+  _heldApp = app;
+  // the system's own screen in front, as the home screen: its numbers are no app's of the person's
+  BOOL others = app && [app isEqual:_notYours];
+  if (others) _sentence.stringValue = @"No app of yours is in front";
   for (MVTrend *trend in _trends) {
-    NSNumber *value = MVReadingOf(sample, trend.field, _pictureRate);
-    // a person's words: what a tool names by its id is here only the app in front
-    NSString *why = [sample[@"app"] length] ? [sample[@"absent"][trend.field] stringByReplacingOccurrencesOfString:sample[@"app"] withString:@"This app"] : sample[@"absent"][trend.field];
-    // a source's note starts a sentence here, as a person reads it
-    trend.why.stringValue = why.length ? [[why substringToIndex:1].uppercaseString stringByAppendingString:[why substringFromIndex:1]] : @"";
+    NSNumber *value = others ? nil : MVReadingOf(sample, trend.field, _pictureRate);
+    NSString *why = others ? ([trend.field isEqual:@"fps"] ? @"Open one of your apps on the device: its frame rate, CPU and memory show here." : @"") : MVReasonOf(sample, trend.field);
+    trend.why.stringValue = why;
     trend.reason.hidden = !why.length;
     // with no number there is nothing to draw, and with one the line says what the words cannot
     trend.line.hidden = !value;
+    if (!value) trend.judged.hidden = YES;
     BOOL still = [trend.field isEqual:@"fps"] && value && value.doubleValue <= 0;
     trend.now.stringValue = still ? @"Still" : value ? MVReadingWords(value.doubleValue, trend.unit)
                                                      : @"–";
-    if ([trend.field isEqual:@"fps"]) {
+    if ([trend.field isEqual:@"fps"] && !others) {
       _sentence.stringValue = [self sentenceFor:value];
       // the capsule counts the picture that reaches this Mac, and a device that counts its app's frames is read here; a
       // rate the device counts with a note beside it is its display's, as an iPhone's is, and is no app's
@@ -231,6 +210,7 @@ static MVTrend *trendOf(const MVTrendRow *row, NSInteger hue) {
     if (!value) continue;
     [trend.line pass];
     [trend.line add:value.doubleValue];
+    MVJudge(trend, value.doubleValue, sample);
   }
 }
 
@@ -245,6 +225,7 @@ static MVTrend *trendOf(const MVTrendRow *row, NSInteger hue) {
     trend.now.stringValue = @"–";
     trend.line.hidden = YES;
     trend.reason.hidden = YES;
+    trend.judged.hidden = YES;
   }
   for (NSButton *measure in _measures) {
     measure.enabled = NO;
@@ -259,9 +240,9 @@ static MVRow *rowOfResult(NSDictionary *result) {
   NSString *verdict = result[@"verdict"];
   BOOL plain = [result[@"ok"] boolValue] && ![result[@"flagged"] boolValue], regression = [verdict isEqual:@"regression"];
   BOOL undecided = [verdict isEqual:@"inconclusive"], fine = plain && [verdict isEqual:@"pass"];
-  NSString *title = result[@"title"] ?: @"";
-  if ([result[@"value"] length]) title = [NSString stringWithFormat:@"%@  %@", title, result[@"value"]];
-  row.title = MVWord(title);
+  // its name said in the Mac's language, and its value as it came: joined first, the two had no row
+  NSString *title = MVWord(result[@"title"] ?: @"");
+  row.title = [result[@"value"] length] ? [NSString stringWithFormat:@"%@  %@", title, result[@"value"]] : title;
   // a refusal names the app in front as it is, and whole: a launcher's id was cut in its middle. What was measured says
   // the hub's own words, its runs and what stands behind the number, joined: no name is in it
   NSString *detail = result[@"detail"] ?: @"";
@@ -309,6 +290,8 @@ static MVRow *rowOfResult(NSDictionary *result) {
   NSString *hint = [result[@"hint"] isKindOfClass:NSString.class] ? result[@"hint"] : @"";
   _hint.stringValue = hint.length ? [[hint substringToIndex:1].uppercaseString stringByAppendingString:[hint substringFromIndex:1]] : @"";
   _hint.hidden = !hint.length;
+  // what to do next is said once: the note under the measures says it of no app as well
+  _app.hidden = !_hint.hidden;
   if (_kept.count > kResults) [_kept removeLastObject];
   [self listResults];
 }
@@ -317,10 +300,13 @@ static MVRow *rowOfResult(NSDictionary *result) {
 - (void)showHistory:(NSDictionary *)message {
   _past = [message[@"results"] isKindOfClass:NSArray.class] ? message[@"results"] : @[];
   NSString *app = [message[@"app"] length] ? message[@"app"] : nil;
+  // the app in front, by its id, where it is none of the person's: its readings are not shown as theirs
+  _notYours = [message[@"notYours"] isKindOfClass:NSString.class] ? message[@"notYours"] : nil;
   // what was measured of the app before stays with it: another app in front starts from its own
   if (!(app == _shownApp || [app isEqual:_shownApp])) {
     [_kept removeAllObjects];
     _hint.hidden = _againCard.hidden = YES;
+    _app.hidden = NO;
   }
   _shownApp = app;
   // a line the Mac kept stands in for this session's own: one it has no number of to keep stays

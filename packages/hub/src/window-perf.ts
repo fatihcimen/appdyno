@@ -84,15 +84,17 @@ export function windowPerf(parts: WindowParts, measures: WindowMeasures) {
 
   /**
    * What was measured here before, with the app's own name: a person never reads its id. What is not an app of theirs
-   * has no name, and the pane goes back to asking for one.
+   * has no name, and the pane goes back to asking for one; its id goes as `notYours`, where the list of their apps came,
+   * so that the pane shows the home screen's numbers as no app's of theirs.
    */
   const tellHistory = async (app: string | undefined) => {
-    const known = app ? await device.apps.listApps(false).catch(() => []) : [];
-    const name = known.find((a) => a.id === app)?.name;
+    const known = app ? await device.apps.listApps(false).catch(() => undefined) : [];
+    const name = known?.find((a) => a.id === app)?.name;
     session().tell({
       op: 'results',
       results: app ? await measures.history(app) : [],
       ...(name && { app: name }),
+      ...(app && known && !known.some((a) => a.id === app) && { notYours: app }),
     });
   };
   // a tool's progress names the device by its id, as `connecting to <udid>`: a person reads its name
