@@ -106,7 +106,9 @@ NSImage *_Nullable MVPictureFitting(id source, NSSize points, CGSize *_Nullable 
 }
 
 NSButton *_Nullable MVFindControl(NSView *view, NSString *name) {
-  if ([view isKindOfClass:NSButton.class] && [view.identifier isEqual:name]) return (NSButton *)view;
+  // a switch is clicked as a button is, and read by its state and whether it is enabled, which a button has too
+  BOOL clicked = [view isKindOfClass:NSButton.class] || [view isKindOfClass:NSSwitch.class];
+  if (clicked && [view.identifier isEqual:name]) return (NSButton *)view;
   NSMutableArray<NSView *> *inside = [NSMutableArray arrayWithArray:view.subviews];
   if ([view respondsToSelector:@selector(contentView)]) {
     NSView *content = [(id)view contentView];
