@@ -133,21 +133,30 @@ describe('the depth of each view by paint order', () => {
     expect(viewDepths(tree(views), 'paint').depth).toEqual(slow);
     // the recorded screen sixteen times over, one on another: 2,000 views, a tenth of them the screen's size
     const one = recorded();
-    const list = tree(
-      Array.from({ length: 16 }, (_, k) =>
-        one.map((v) => ({
-          ...v,
-          ...(v.parent !== undefined && { parent: v.parent + k * one.length }),
-        })),
-      ).flat(),
-    );
+    const copies = (n: number) =>
+      tree(
+        Array.from({ length: n }, (_, k) =>
+          one.map((v) => ({
+            ...v,
+            ...(v.parent !== undefined && { parent: v.parent + k * one.length }),
+          })),
+        ).flat(),
+      );
+    const list = copies(16);
     expect(viewDepths(list, 'paint').depth).toEqual(paneLayers(list, shownViews(list)));
-    const times = Array.from({ length: 9 }, () => {
-      const from = performance.now();
-      viewDepths(list, 'paint');
-      return performance.now() - from;
-    });
-    // about 30 ms on the Mac this was written on: a pass of the pane may take 50
-    expect(Math.min(...times)).toBeLessThan(50);
+    const timed = (views: ViewTree) =>
+      Math.min(
+        ...Array.from({ length: 9 }, () => {
+          const from = performance.now();
+          viewDepths(views, 'paint');
+          return performance.now() - from;
+        }),
+      );
+    const whole = timed(list);
+    // four times the views take about four times as long, on any machine: every pair of them would take sixteen
+    expect(whole / timed(copies(4))).toBeLessThan(8);
+    // about 30 ms on the Mac this was written on: a pass of the pane may take 50. A shared CI machine, two or three
+    // times slower, is held to the growth above
+    if (!process.env.CI) expect(whole).toBeLessThan(50);
   });
 });
