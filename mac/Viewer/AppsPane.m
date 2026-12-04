@@ -143,6 +143,7 @@ NSString *_Nullable MVPackageIn(NSPasteboard *board) {
     row.detail = app[@"version"] ? [NSString stringWithFormat:@"%@  ·  %@", app[@"id"], app[@"version"]] : app[@"id"];
     row.symbol = @"app.dashed";
     row.tile = MVHueTile((NSInteger)(name.hash % 6));
+    row.picture = [app[@"icon"] isKindOfClass:NSString.class] ? app[@"icon"] : nil;
     row.key = app[@"id"];
     [rows addObject:row];
   }

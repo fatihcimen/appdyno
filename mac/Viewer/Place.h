@@ -27,6 +27,8 @@ NSColor *MVFillFor(NSColor *color);
 NSView *MVTile(NSString *symbol, NSColor *color, CGFloat side);
 /// The same with a letter, for what has a name and no symbol.
 NSView *MVLetterTile(NSString *letter, NSColor *color, CGFloat side);
+/// A picture file as a tile, as an app's icon stands: the tile of `color` where the file reads as no picture.
+NSView *MVPictureTile(NSString *file, NSColor *color, CGFloat side);
 /// A word of how something stands, in a capsule, with its symbol.
 NSView *MVChip(NSString *symbol, NSString *words, NSColor *color);
 void MVChipSay(NSView *chip, NSString *words);
