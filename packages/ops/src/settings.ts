@@ -4,6 +4,7 @@ import {
   heldElsewhere,
   ON_BATTERY,
   Owner,
+  reportProgress,
   SETTINGS,
   type DeviceSettings,
   type SettingName,
@@ -324,11 +325,17 @@ export function restoreConditions(s: Session, whose: Whose) {
     // the newest first: two names can hold one thing (Android's animations and reduce_motion), and the older holds the
     // user's value. The keyboards last, as a language put back may bring its keyboard again
     const keyboardsLast = ([name]: [string, unknown]) => Number(name === 'keyboards');
-    for (const [name, c] of changes.sort((a, b) => keyboardsLast(a) - keyboardsLast(b))) {
+    const ordered = changes.sort((a, b) => keyboardsLast(a) - keyboardsLast(b));
+    for (const [at, [name, c]] of ordered.entries()) {
       if (!whose(c.owner)) {
         left.push(`${name} (pid ${String(c.owner?.pid)})`);
         continue;
       }
+      // each a set and a read back, a second or two on a loaded Mac: a window says which it is on
+      reportProgress(
+        `putting back ${name}, ${String(at + 1)} of ${String(ordered.length)}`,
+        at / ordered.length,
+      );
       try {
         const reads = await putBack(s, name as Kept, c);
         // one that read empty, as a locale no app had set, is named alone

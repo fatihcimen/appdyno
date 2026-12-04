@@ -223,7 +223,13 @@ export function windowSends(
     pushes: (m: ViewerControl<'pushes'>) => pushes(field(m.app)),
     push: (m: ViewerControl<'push'>) => push(m.args),
     pushToken,
-    ...conditionSends(device, () => context().session(), call, tell),
+    // what a change asks of the person first, as the whole device's language, is asked in the window's own question
+    ...conditionSends(
+      device,
+      () => context().session(),
+      (pane, op, args, app) => call(pane, op, args, app, askInApp(ctx)),
+      tell,
+    ),
     ...certificateSends(device, call, tell),
     ...installSends(ctx, device, call, tell),
   };

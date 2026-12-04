@@ -12,7 +12,8 @@ import {
   type WindowControl,
 } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
-import { conditions, DEFAULT_POLICY, ServerContext } from '@appdyno/ops';
+import { conditions, DEFAULT_POLICY, ServerContext, writeMirrorFile } from '@appdyno/ops';
+import { answerOf, followDevice } from '../src/follow.js';
 import { windowSends } from '../src/window-sends.js';
 import { Adb, AndroidDevice } from '@appdyno/driver-android';
 import { IosPhoneDevice, IosSimulatorDevice } from '@appdyno/driver-apple';
@@ -343,6 +344,38 @@ describe("a window's Device pane", () => {
     expect(device.calls.find((c) => c.name === 'setLocation')?.args).toEqual([41, 29]);
     expect(readdirSync(join(state, 'routes'))).toEqual([]);
     expect(await sends.end()).toEqual([]);
+  });
+
+  it("asks in the window's own question before the whole device takes a language, and sets it only on a yes", async () => {
+    for (const allow of [true, false]) {
+      const { device, sets } = deviceWith({ locale: 'en-US' });
+      // a window stands on the device, which asks the person in its own question
+      writeMirrorFile({
+        pid: process.pid,
+        started: startOf(process.pid),
+        session: 's',
+        serial: device.serial,
+        status: { state: 'live', since: 1, inputDropped: 0, inputFailed: 0 },
+      });
+      const asked: string[] = [];
+      const off = followDevice(device.serial, {
+        tell: (m) => {
+          if (m.op !== 'approval' || typeof m.id !== 'string') return;
+          asked.push(String(m.doing));
+          answerOf(device.serial)(m.id, allow);
+        },
+      });
+      try {
+        const done = await paneOn(device).said('deviceSet', {
+          args: { name: 'locale', value: 'de-DE' },
+        });
+        expect(asked).toEqual(['Let appdyno put the whole device in de-DE']);
+        expect(done.ok).toBe(allow);
+        expect(sets).toEqual(allow ? [['locale', 'de-DE']] : []);
+      } finally {
+        off();
+      }
+    }
   });
 
   it("on a phone, keeps to itself what could cut the hub's link to it", async () => {
