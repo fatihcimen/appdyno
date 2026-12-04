@@ -345,7 +345,7 @@ void MVGiveWay(NSSplitViewItem *item, BOOL narrow, BOOL *gaveWay);
 /// What the sidebar says of a device.
 @property(nonatomic, copy, nullable) NSDictionary *_Nullable (^rowOf)(NSString *serial);
 /// A stage took the bar and the Inspector: the sidebar says it is the one they speak of.
-@property(nonatomic, copy, nullable) void (^tookBar)(NSString *serial);
+@property(nonatomic, copy, nullable) void (^tookBar)(NSString *serial, BOOL paired);
 /// The window of the stage that has the bar: what the menu bar's items of a device go to.
 @property(nonatomic, weak, nullable) id holder;
 /// What takes the room in place of a device.

@@ -57,7 +57,7 @@ static NSMutableArray<MVToolbar *> *keptIn(NSView *room) {
   _window.toolbarStyle = NSWindowToolbarStyleUnified;
   _window.titleVisibility = NSWindowTitleHidden;
   // told once the bar is the window's, which the hub fits to the window's width
-  if (_room.tookBar) _room.tookBar(_root.stage ?: @"");
+  if (_room.tookBar) _room.tookBar(_root.stage ?: @"", _look[@"pair"] != nil);
   NSDictionary *row = _room.rowOf ? _room.rowOf(_root.stage ?: @"") : nil;
   _line.about = row[@"about"] ?: _look[@"frame"][@"model"];
   _line.link = row[@"link"];
