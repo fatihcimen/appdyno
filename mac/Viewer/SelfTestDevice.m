@@ -115,13 +115,31 @@ void MVCheckDevice(void) {
   NSTextField *reading = [pane valueForKey:@"_reading"];
   NSString *before = [@[[pane shown:@"liquid_glass"], [pane shown:@"standby"], [pane shown:@"show_borders"], [pane shown:@"animations"], @([(NSPopUpButton *)rows[@"text_size"].control numberOfItems]), @([(NSPopUpButton *)rows[@"display"].control numberOfItems]), rows[@"locale"].field.placeholderString ?: @""] componentsJoinedByString:@"|"];
   MVCheck(@"device: told the platform first, it offers its choices and keeps to its own rows while the device is read", [before isEqual:@"absent|absent|absent|disabled: |8|2|"] && !reading.hidden, before);
-  [pane show:listSaid()];
+  // a row not read yet shows a spinner where its control stands, not a switch drawn off that would read as the device's
+  MVConditionRow *dark = rows[@"dark_mode"];
+  for (int tries = 0; tries < 100 && !dark.control.window; tries++) MVPump(0.05);
+  NSView *darkSpin = [dark valueForKey:@"spin"];
+  MVCheck(@"device: a row not read yet shows a spinner in its control's place", dark.unread && dark.control.hiddenOrHasHiddenAncestor && darkSpin && !darkSpin.hidden, nil);
+  // the rows come as each is read: one, then the rest
+  [pane show:@{@"op": @"answer",
+               @"name": @"device",
+               @"conditions": @[listSaid()[@"conditions"][0]]}];
+  MVCheck(@"device: a row read stands at once, while the rest are read", !dark.unread && !dark.control.hiddenOrHasHiddenAncestor && darkSpin.hidden && [[pane shown:@"dark_mode"] isEqual:@"off"] && !reading.hidden && rows[@"text_size"].unread, [pane shown:@"dark_mode"]);
+  NSMutableDictionary *all = [listSaid() mutableCopy];
+  all[@"read"] = @YES;
+  [pane show:all];
   MVPump(0.1);
-  NSString *hint = rows[@"locale"].field.placeholderString;
-  MVCheck(@"device: a language to type is an example in the window's own, once it can be typed", reading.hidden && [hint isEqual:MVWord(@"en-US")] && [MVInTurkish(@"en-US") isEqual:@"tr-TR"], hint);
+  NSPopUpButton *languages = (NSPopUpButton *)rows[@"locale"].control;
+  NSString *english = [[NSLocale localeWithLocaleIdentifier:MVWord(@"en-US")] localizedStringForLocaleIdentifier:@"en-US"];
+  MVCheck(@"device: a language and region is chosen from a menu, each by its name in the window's language", reading.hidden && [languages isKindOfClass:NSPopUpButton.class] && [languages.titleOfSelectedItem isEqual:english] && [[pane shown:@"locale"] isEqual:@"en-US"] && languages.numberOfItems >= 20 && [MVInTurkish(@"en-US") isEqual:@"tr-TR"], languages.titleOfSelectedItem);
   MVCheck(@"device: each row stands as the device reads it, a scale and a level as a person reads them", [[pane shown:@"dark_mode"] isEqual:@"off"] && [[pane shown:@"text_size"] isEqual:@"1.3"] && [[pane shown:@"network"] isEqual:@"full"] && [[pane shown:@"battery"] isEqual:@"85"] && [[pane shown:@"proxy"] isEqual:@""], [@[[pane shown:@"dark_mode"], [pane shown:@"text_size"], [pane shown:@"network"], [pane shown:@"battery"]] componentsJoinedByString:@"|"]);
   // a field and a menu at a line's end start where each other does, and a label beside one stands whole
   NSArray<NSString *> *lined = @[@"text_size", @"locale", @"color_filter", @"network", @"proxy", @"battery"];
+  // the pane's rows on a card for each heading, as a grouped form's: the first row stands in one
+  for (int tries = 0; tries < 100 && !viewIdentified(pane, @"condition:dark_mode").window; tries++) MVPump(0.05);
+  NSView *card = viewIdentified(pane, @"condition:dark_mode");
+  while (card && ![NSStringFromClass(card.class) isEqual:@"MVCardView"]) card = card.superview;
+  MVCheck(@"device: its rows stand on a card for each heading", card != nil, nil);
   // the pane shows its rows a row a pass, later on a busy Mac: each stands before it is measured
   for (int tries = 0; tries < 100; tries++) {
     BOOL standing = YES;
@@ -153,7 +171,8 @@ void MVCheckDevice(void) {
   MVCheck(@"device: what the device cannot do from here stands disabled, with its reason in a person's words", [why isEqual:[@"disabled: " stringByAppendingString:MVWord(@"Only an emulator takes a call from here.")]], why);
   MVCheck(@"device: and what it has none of has no row at all", [[pane shown:@"reduce_transparency"] isEqual:@"absent"] && viewSaying(pane, MVWord(@"Reduce Transparency")).hiddenOrHasHiddenAncestor, [pane shown:@"reduce_transparency"]);
   MVCheck(@"device: a location has nothing to read, and can be set", ![[pane shown:@"location"] hasPrefix:@"disabled"], [pane shown:@"location"]);
-  MVCheck(@"device: Put Back All stands ready where something was changed here", MVFindControl(window.nsWindow.contentView, @"deviceBack").enabled, nil);
+  NSTextField *changes = [pane valueForKey:@"_changes"];
+  MVCheck(@"device: Put Back All stands ready where something was changed here, and names what goes back", MVFindControl(window.nsWindow.contentView, @"deviceBack").enabled && [changes.stringValue isEqual:MVFormat(@"Changed here: %@", @[MVWord(@"Text Size")])], changes.stringValue);
   // an answer leaves a row that reads as it did as it stands, a foldable's menu its items and all, and sets one that changed
   // whole: what it reads, and that it cannot be changed
   NSDictionary * (^folded)(NSDictionary *) = ^(NSDictionary *network) {
@@ -177,6 +196,22 @@ void MVCheckDevice(void) {
   BOOL whole = [held isEqual:@"disabled: The network is held by another program."] && !MVFindControl(window.nsWindow.contentView, @"condition:network").enabled;
   MVCheck(@"device: an answer sets again only the row that changed, whole", kept && whole, [NSString stringWithFormat:@"%@; kept %d", held, kept]);
   [pane show:listSaid()];
+  [sent removeAllObjects];
+  // a real click on the switch, through the window's own events, as a person's
+  [window pokeClick:@"condition:dark_mode"];
+  for (int tries = 0; tries < 100 && !sent.count; tries++) MVPump(0.05);
+  MVCheck(@"device: a click on a switch turns it and sends its condition", [sent.firstObject[@"args"] isEqual:(@{@"name": @"dark_mode", @"value": @"on"})] && [[pane shown:@"dark_mode"] isEqual:@"on"], sent.description);
+  [pane show:@{@"op": @"answer",
+               @"name": @"device",
+               @"ok": @YES,
+               @"text": @"dark_mode reads off, as before: nothing changed",
+               @"moved": @NO,
+               @"conditions": @[@{@"name": @"dark_mode",
+                                  @"value": @"off",
+                                  @"on": @NO}]}];
+  [pane.answer show:@{@"op": @"answer",
+                      @"ok": @YES,
+                      @"text": @""}];
   [sent removeAllObjects];
   [pane set:@"dark_mode" to:@"on"];
   [pane set:@"text_size" to:@"1.5"];
@@ -265,7 +300,8 @@ void MVCheckDevice(void) {
                                   @"value": @"on",
                                   @"on": @YES,
                                   @"changed": @YES}]}];
-  MVCheck(@"device: a preset's answer names each condition as the op does, what it skipped too", [pane.answer.said containsString:@"skipped: network"] && [[pane shown:@"dark_mode"] isEqual:@"on"], pane.answer.said);
+  NSString *applied = MVFormat(@"Applied %@: %@", @[@"night", [NSString stringWithFormat:@"%@ %@", MVWord(@"Dark Mode"), MVWord(@"On")]]);
+  MVCheck(@"device: a preset's answer names each condition by its title as it now stands, and what it skipped under it", [pane.answer.said isEqual:applied] && [pane.answer.hint containsString:@"skipped: network"] && [[pane shown:@"dark_mode"] isEqual:@"on"], pane.answer.said);
   [sent removeAllObjects];
   NSTextField *presetName = [pane valueForKey:@"_presetName"];
   presetName.stringValue = @"day";
@@ -292,7 +328,58 @@ void MVCheckDevice(void) {
   [pane show:@{@"op": @"answer",
                @"name": @"device",
                @"platform": @"ios",
-               @"conditions": @[@{@"name": @"text_size", @"value": @"extra-extra-large"}, @{@"name": @"thermal", @"value": @"ThermalStateFair"}, @{@"name": @"bold_text", @"why": @"This can't be changed on an iPhone or iPad from here."}]}];
+               @"conditions": @[@{@"name": @"text_size", @"value": @"extra-extra-large"}, @{@"name": @"thermal", @"value": @"ThermalStateFair"}, @{@"name": @"bold_text", @"why": @"This can't be changed on an iPhone or iPad from here."}, @{@"name": @"liquid_glass", @"value": @"0.5"}, @{@"name": @"locale", @"value": @"en_TR (languages en-TR, tr-TR)"}]}];
+  MVConditionRow *glass = rows[@"liquid_glass"];
+  NSString *turkey = [[NSLocale localeWithLocaleIdentifier:MVWord(@"en-US")] localizedStringForLocaleIdentifier:@"en-TR"];
+  MVCheck(@"device: Liquid Glass's opacity is a slider that reads as a percent, and a simulator's language by its name", [glass.control isKindOfClass:NSSlider.class] && [glass.state isEqual:MVPercent(50)] && [[pane shown:@"liquid_glass"] isEqual:@"0.5"] && [languages.titleOfSelectedItem isEqual:turkey], [NSString stringWithFormat:@"%@ %@", glass.state, languages.titleOfSelectedItem]);
+  [sent removeAllObjects];
+  [pane set:@"liquid_glass" to:@"0.3"];
+  MVCheck(@"device: a slider sends an opacity as the op takes one, a dot and two places", [sent.firstObject[@"args"] isEqual:(@{@"name": @"liquid_glass", @"value": @"0.30"})], sent.description);
+  [pane show:@{@"op": @"answer",
+               @"name": @"device",
+               @"ok": @YES,
+               @"text": @"liquid_glass: 0.30; put back when this session ends, or by restore",
+               @"moved": @YES,
+               @"conditions": @[@{@"name": @"liquid_glass",
+                                  @"value": @"0.3",
+                                  @"changed": @YES}]}];
+  MVCheck(@"device: and its answer says the opacity as a percent, by the row's title", [pane.answer.said isEqual:MVFormat(@"%@ is now %@", @[MVWord(@"Liquid Glass Opacity"), MVPercent(30)])], pane.answer.said);
+  [sent removeAllObjects];
+  [pane set:@"locale" to:@"tr-TR"];
+  [pane show:@{@"op": @"answer",
+               @"name": @"device",
+               @"ok": @YES,
+               @"text": @"locale: tr-TR",
+               @"moved": @YES,
+               @"conditions": @[@{@"name": @"locale",
+                                  @"value": @"tr_TR",
+                                  @"changed": @YES}]}];
+  NSTextField *localeNote = [rows[@"locale"] valueForKey:@"note"];
+  MVCheck(@"device: a language chosen reads as taken, where the device writes it tr_TR", [sent.firstObject[@"args"][@"value"] isEqual:@"tr-TR"] && localeNote.hidden && [[pane shown:@"locale"] isEqual:@"tr-TR"], localeNote.stringValue);
+  // an answer this pane did not ask for, a change asked before it was made or another pane's put back, in its words too
+  [pane show:@{@"op": @"answer",
+               @"name": @"device",
+               @"ok": @YES,
+               @"text": @"Dark_mode: off; put back when this session ends, or by restore; it cannot be kept past the session",
+               @"moved": @YES,
+               @"conditions": @[@{@"name": @"dark_mode",
+                                  @"value": @"off",
+                                  @"on": @NO,
+                                  @"changed": @YES}]}];
+  NSString *unasked = pane.answer.said;
+  [pane show:@{@"op": @"answer",
+               @"name": @"device",
+               @"ok": @YES,
+               @"restore": @YES,
+               @"text": @"Restored dark_mode: on; liquid_glass: 0.5; locale: en_TR (languages en-TR, tr-TR)",
+               @"conditions": @[@{@"name": @"dark_mode",
+                                  @"value": @"on",
+                                  @"on": @YES},
+                                @{@"name": @"liquid_glass", @"value": @"0.5"}, @{@"name": @"locale", @"value": @"en_TR (languages en-TR, tr-TR)"}]}];
+  NSString *restored = pane.answer.said;
+  NSRegularExpression *snake = [NSRegularExpression regularExpressionWithPattern:@"[a-z]+_[a-z]+" options:NSRegularExpressionCaseInsensitive error:nil];
+  BOOL plain = ![snake firstMatchInString:unasked options:0 range:NSMakeRange(0, unasked.length)] && ![snake firstMatchInString:restored options:0 range:NSMakeRange(0, restored.length)];
+  MVCheck(@"device: an answer it did not ask for is said by the rows' titles, with no condition's id", plain && [unasked isEqual:MVFormat(@"%@ is now %@", @[MVWord(@"Dark Mode"), MVWord(@"Off")])] && [restored hasPrefix:MVFormat(@"Put back: %@", @[@""])], [NSString stringWithFormat:@"%@ | %@", unasked, restored]);
   MVCheck(@"device: an iPhone's text size stands as read, not as the first size its name ends like", [[pane shown:@"text_size"] isEqual:@"extra-extra-large"] && [[pane shown:@"thermal"] isEqual:@"fair"], [pane shown:@"text_size"]);
   NSString *bold = [pane shown:@"bold_text"];
   MVCheck(@"device: and its Bold Text, which the phone has and appdyno cannot set, stands greyed with why", [bold isEqual:[@"disabled: " stringByAppendingString:MVWord(@"This can't be changed on an iPhone or iPad from here.")]] && !MVFindControl(window.nsWindow.contentView, @"condition:bold_text").enabled, bold);

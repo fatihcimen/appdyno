@@ -88,6 +88,9 @@ const MVWordRow MVWordTableHelp[] = {
     // the Device pane's answers, filled by MVFormat
     {"Setting %@", "%@ ayarlanıyor"},
     {"Put back: %@", "Geri alındı: %@"},
+    {"Changed here: %@", "Burada değişti: %@"},
+    {"%@ and %@ more", "%1$@ ve %2$@ tane daha"},
+    {"Applied %@: %@", "%1$@ uygulandı: %2$@"},
     {"%@ is now %@", "%1$@ artık %2$@"},
     {"%@ already reads %@", "%1$@ zaten %2$@"},
     {"%@ did not change: the device reads %@", "%1$@ değişmedi: cihaz %2$@ okuyor"},

@@ -131,6 +131,8 @@ const MVWordRow MVWordTableDevice[] = {
     {"Changed here: it goes back when the device leaves this window", "Burada değişti: cihaz bu pencereden ayrıldığında geri alınır"},
     {"Changing", "Değiştiriliyor"},
     {"Nothing here was changed", "Burada hiçbir şey değiştirilmemişti"},
+    {"Nothing is changed here", "Burada değişen bir şey yok"},
+    {"Puts back what was changed here, as the device read it before", "Burada değişeni, cihazın önceden okuduğu haline geri alır"},
     {"The location is the real one again", "Konum yeniden gerçek konum"},
     {"The location is set", "Konum ayarlandı"},
     {"Answered with a match", "Eşleşir diye yanıtlandı"},

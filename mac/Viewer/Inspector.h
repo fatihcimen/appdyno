@@ -104,10 +104,12 @@ void MVPaneSend(NSView<MVAsks> *pane, NSDictionary *message);
 - (void)fill:(NSDictionary<NSString *, NSString *> *)fields;
 @end
 
-/// What a row of the Device pane holds: a switch, a choice, a field, or the controls of what happens once.
+/// What a row of the Device pane holds: a switch, a choice, a field, a slider, or the controls of what happens once. A
+/// kind before MVRowLocation has its controls on the label's line and a value the device reads.
 typedef NS_ENUM(NSInteger, MVRowKind) { MVRowSwitch,
                                         MVRowChoice,
                                         MVRowField,
+                                        MVRowSlider,
                                         MVRowLocation,
                                         MVRowBiometric,
                                         MVRowCall,
@@ -118,6 +120,7 @@ typedef NS_ENUM(NSInteger, MVRowKind) { MVRowSwitch,
 - (void)switched:(NSSwitch *)sender;
 - (void)chosen:(NSPopUpButton *)sender;
 - (void)typed:(NSTextField *)sender;
+- (void)slid:(NSSlider *)sender;
 - (void)pressed:(NSButton *)sender;
 @end
 
@@ -128,6 +131,8 @@ typedef NS_ENUM(NSInteger, MVRowKind) { MVRowSwitch,
 @property(nonatomic, readonly, copy) NSString *name, *title;
 /// The heading the row opens, where it opens one.
 @property(nonatomic, readonly, copy, nullable) NSString *heading;
+/// The device has not said it yet: the row shows a spinner where its control stands.
+@property(nonatomic, readonly) BOOL unread;
 @property(nonatomic, readonly) MVRowKind kind;
 @property(nonatomic, readonly) NSView *view;
 @property(nonatomic, readonly, nullable) NSTextField *field, *from;
