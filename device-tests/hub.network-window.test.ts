@@ -1,0 +1,194 @@
+import { appendFileSync, mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { viewerTestBinary, ViewerProcess, type ViewerMessage } from '../packages/core/src/index.js';
+import { DEFAULT_POLICY, ServerContext } from '../packages/ops/src/index.js';
+import { runHub } from '../packages/hub/src/index.js';
+import { checkedOps } from '@appdyno/testing/calls.js';
+import { opCaller, SIM_FIXTURE, type Call } from './helpers.js';
+import { screenSays, talkServer } from './net-servers.js';
+import { androidProvider, Simctl, simulatorProvider } from './workspace.js';
+import { untilWithin } from './until.js';
+
+/**
+ * The Network window of the hub, kept off every screen, on our own emulator (APPDYNO_ANDROID_SERIAL) or simulator
+ * (APPDYNO_IOS_UDID): opened from the Inspector's summary, its Start begins a capture by the probe, and a request the
+ * fixture makes to a server here stands in its list, by its path and its status, within its time of the screen saying
+ * it was answered; chosen, its answer's body and headers show beside the list within theirs. Judged by the words the
+ * window shows and where, as its snapshot with no file says them: nothing of the screen is captured. Closed and opened
+ * again, the window still lists it. APPDYNO_NETWINDOW_SHOTS names a folder for a picture of each state and the times.
+ */
+const serial = process.env.APPDYNO_ANDROID_SERIAL ?? process.env.APPDYNO_IOS_UDID ?? '';
+const android = !!process.env.APPDYNO_ANDROID_SERIAL;
+const shots = process.env.APPDYNO_NETWINDOW_SHOTS ?? '';
+const APP = 'dev.appdyno.fixture';
+const LIVE_MS = 180_000;
+/** The hub reads the capture every 3 s: a request is listed by the next read, drawn after it. */
+const LISTED_MS = 6_000;
+/** A chosen request's parts are one read of what the capture kept. */
+const OPENED_MS = 3_000;
+const PATH = '/v1/orders/4217';
+
+const until = untilWithin(60_000);
+const quiet = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+type Part = { text: string; kind: string; x: number; y: number; w: number; h: number };
+
+describe.runIf(serial)('the Network window, with the fixture’s own requests', () => {
+  const told: ViewerMessage[] = [];
+  const sent: Record<string, unknown>[] = [];
+  let link: ViewerProcess;
+  let done: Promise<number>;
+  let ctx: ServerContext;
+  let call: Call;
+  let web: Awaited<ReturnType<typeof talkServer>>;
+
+  const ok: Call = async (name, args = {}) => {
+    const r = await call(name, args);
+    expect(r.error ? r.text : '').toBe('');
+    return r;
+  };
+  const poke = (m: Record<string, unknown>) => link.send({ op: 'poke', stage: serial, ...m });
+  /** A real click on a control of the window, by its name: it must be found. */
+  const click = async (name: string) => {
+    const from = told.length;
+    poke({ clickOn: name });
+    await until(`a click on ${name}`, () => told.slice(from).some((m) => m.op === 'clicked'));
+    expect(told.slice(from).find((m) => m.op === 'clicked')?.found, name).toBeTruthy();
+  };
+  /** Every word the Network window shows and where; a picture of it too where one is asked for, by `name`. */
+  const shown = async (name = '') => {
+    const from = told.length;
+    const file = shots && name ? join(shots, `${name}-${android ? 'android' : 'ios'}.png`) : '';
+    link.send({ op: 'snapshot', file, window: `appdynoNetwork:${serial}` });
+    await until('a snapshot', () => told.slice(from).some((m) => m.op === 'snapped'));
+    return (told.slice(from).find((m) => m.op === 'snapped') as unknown as { parts: Part[] }).parts;
+  };
+  /** Looks at the window until `test` holds of it, and how long that took from `since`; fails past `ms`. */
+  const within = async (what: string, ms: number, since: number, test: (p: Part[]) => boolean) => {
+    let parts: Part[] = [];
+    while (Date.now() - since < ms) {
+      parts = await shown();
+      if (test(parts)) return Date.now() - since;
+      await quiet(200);
+    }
+    expect.fail(
+      `${what}: not in ${String(ms)} ms; the window said ${parts.map((p) => p.text).join(' | ')}`,
+    );
+  };
+  /** The row of the fixture's request: its path, and its method and status on the same line. */
+  const listed = (parts: Part[]) => {
+    const path = parts.find((p) => p.text === PATH);
+    const beside = (text: string) =>
+      !!path &&
+      parts.some((p) => p.text === text && Math.abs(p.y + p.h / 2 - (path.y + path.h / 2)) < 4);
+    return beside('GET') && beside('200');
+  };
+  const lines = (parts: Part[]) =>
+    parts
+      .filter((p) => p.kind === 'lines')
+      .map((p) => p.text)
+      .join('\n');
+
+  beforeAll(async () => {
+    if (shots) mkdirSync(shots, { recursive: true });
+    web = await talkServer();
+    if (!android) await new Simctl().install(serial, SIM_FIXTURE);
+    const binary = await viewerTestBinary();
+    ctx = new ServerContext(
+      { ...DEFAULT_POLICY, devices: new RegExp(`^${serial}$`) },
+      [android ? androidProvider() : simulatorProvider()],
+      { device: serial, app: APP },
+    );
+    call = opCaller(checkedOps(ctx));
+    done = runHub(ctx, {
+      focus: false,
+      behind: true,
+      log: () => undefined,
+      viewer: () => {
+        link = new ViewerProcess(binary, ['--hub', '--behind']);
+        link.onMessage((m) => told.push(m));
+        const send = link.send.bind(link);
+        link.send = (m) => {
+          sent.push(m);
+          send(m);
+        };
+        return link;
+      },
+    });
+    await until('the hub', () => sent.some((m) => m.op === 'hub'));
+    const live = () => told.some((m) => m.op === 'first' && m.stage === serial);
+    for (let tries = 0; !live() && tries < 18; tries++) {
+      link.send({ op: 'poke', id: serial });
+      await quiet(10_000);
+    }
+    await until('the device live in the hub', live, LIVE_MS);
+    await ok('launch_app');
+  }, LIVE_MS + 240_000);
+
+  afterAll(async () => {
+    await call('capture_network', { action: 'stop' });
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- unset where beforeAll failed
+    link?.send({ op: 'quit' });
+    await done;
+    ctx.close();
+    web.close();
+  }, 120_000);
+
+  it(
+    'lists a request of the fixture within its time, and shows its body and headers once chosen',
+    async () => {
+      await click('tabNetwork');
+      await click('networkOpenWindow');
+      await until('the ways it has', () =>
+        sent.some((m) => m.op === 'network' && Array.isArray(m.ways)),
+      );
+      await within('the window, with Start in it', 10_000, Date.now(), (p) =>
+        p.some((x) => x.text === 'Start'),
+      );
+      await click('networkGo');
+      await until(
+        'a capture by the probe',
+        () => sent.some((m) => m.op === 'network' && m.capturing === 'probe'),
+        120_000,
+      );
+      const host = android ? '10.0.2.2' : '127.0.0.1';
+      const url = `http://${host}:${String(web.port)}${PATH}`;
+      expect((await screenSays(ok, url, 'fetch', /fetched 200 \d+/)).said).toMatch(/^fetched 200/);
+      const answered = Date.now();
+      const tookToList = await within('the request in the list', LISTED_MS, answered, listed);
+      await shown('listed');
+
+      type Entry = { id?: number; url?: string };
+      const entry = sent
+        .filter((m) => m.op === 'network' && m.stage === serial && Array.isArray(m.entries))
+        .flatMap((m) => m.entries as Entry[])
+        .find((e) => e.url === url);
+      expect(entry?.id, 'its id').toBeTypeOf('number');
+      const chosen = Date.now();
+      poke({ request: String(entry?.id) });
+      await click('networkResponse');
+      const tookToOpen = await within('its body', OPENED_MS, chosen, (p) =>
+        /"ok"\s*:\s*true/.test(lines(p)),
+      );
+      // what its answer said it was, in the list's column of types
+      expect((await shown()).some((p) => p.text === 'json')).toBe(true);
+      await shown('body');
+      await click('networkHeaders');
+      await within('its headers', OPENED_MS, Date.now(), (p) =>
+        /Content-Type\s+application\/json/i.test(lines(p)),
+      );
+      await shown('headers');
+
+      // closed, the capture goes on and what it listed stays; opened again, the request is there
+      poke({ network: 'close' });
+      await quiet(1_000);
+      await click('networkOpenWindow');
+      await within('the request, the window opened again', LISTED_MS, Date.now(), listed);
+      const line = `network window ${android ? 'android' : 'ios'}: listed ${String(tookToList)} ms after the screen said answered, body ${String(tookToOpen)} ms after chosen`;
+      process.stderr.write(`${line}\n`);
+      if (shots) appendFileSync(join(shots, 'network-window-times.txt'), `${line}\n`);
+    },
+    6 * LIVE_MS,
+  );
+});
