@@ -75,6 +75,9 @@ export class AndroidRadios {
         'UNSUPPORTED',
         `${this.serial} is reached over its network: with ${name} ${value} nothing could reach it to put it back`,
       );
+    // one that reads as asked is asked nothing: Wi-Fi turned off while airplane mode holds it off would lose its way
+    // back as that ends, a change no reading shows, and so none that a restore puts back
+    if ((await this.get(name)) === value) return;
     const said = await this.sh(`${RADIOS[name]} ${value === 'on' ? 'enable' : 'disable'}`);
     const end = Date.now() + RADIO_MS;
     let now = await this.get(name);

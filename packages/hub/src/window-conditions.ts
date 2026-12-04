@@ -190,6 +190,9 @@ type Called = { answer: { ok: boolean; text: string; hint?: string }; data: unkn
 /** What a device read, by condition. */
 type Reads = Partial<Record<string, string>>;
 
+/** What a change of a condition reads again beside its own row: airplane mode takes Wi-Fi with it, and gives it back. */
+const READ_WITH: Partial<Record<string, SettingName[]>> = { airplane: ['wifi'] };
+
 /** What an op's answer read back, by condition: the rows it changed, which need no read of their own. */
 const readBack = (data: unknown): Reads => (data as { reads?: Reads } | undefined)?.reads ?? {};
 
@@ -382,7 +385,10 @@ export function conditionSends(
         ...answer,
         // a refusal the pane has words for is said in them
         text: personal(answer.text),
-        ...(setting && { moved, conditions: await rows([setting], readBack(data)) }),
+        ...(setting && {
+          moved,
+          conditions: await rows([setting, ...(READ_WITH[setting] ?? [])], readBack(data)),
+        }),
       });
     },
 
