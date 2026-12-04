@@ -148,7 +148,10 @@ static void checkSteps(MVHub *hub) {
   [hub showPath:@{@"serial": @"v", @"view": goal(3)}];
   MVCheck(@"steps: a goal told of another device leaves these as they are", [states(pane) isEqual:@"done now later done later later later"], states(pane));
   MVRoomView *room = (MVRoomView *)hub.room;
-  room.tookBar(@"v");
+  [gSent removeAllObjects];
+  room.tookBar(@"v", NO);
+  MVCheck(@"hub: a stream alone of a device left already takes the bar, not the choice: that device chosen again is told", [hub.chosen isEqual:@"u"] && asked().count == 0, hub.chosen);
+  room.tookBar(@"v", YES);
   MVCheck(@"steps: the other of two taking the bar asks for its goal, and the first one's steps go", [asked()[@"do"] isEqual:@"state"] && [asked()[@"serial"] isEqual:@"v"] && room.path == nil, asked().description);
   [hub showPath:@{@"serial": @"v", @"view": goal(3)}];
   MVCheck(@"steps: and its own stand there", room.path == pane && [states(pane) isEqual:@"done done done done later now later"], states(pane));
