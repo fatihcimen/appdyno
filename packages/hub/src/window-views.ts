@@ -64,6 +64,14 @@ export function windowViews(
     return picture;
   };
 
+  /** What the pane was last told of the views, to tell no read by itself that found the same. */
+  let lastSaid = '';
+  const same = (quiet: boolean, said: Record<string, unknown>) => {
+    const was = lastSaid;
+    lastSaid = JSON.stringify(said);
+    return quiet && lastSaid === was;
+  };
+
   /** `quiet`: a read the screen's change asked for, which leaves what the pane shows until it answers. */
   const read = async (quiet = false) => {
     screens.reading();
@@ -82,14 +90,16 @@ export function windowViews(
       // not theirs, as the system's own, takes no probe, and the way to its views is an app of their own
       const probing = code === 'UNSUPPORTED' && NO_PROBE.test(answer.text);
       const mine = probing && (await frontApp(device).catch(() => undefined))?.mine === true;
-      tell(
+      const refused =
         probing && !mine
           ? { ok: false, text: VIEWS_SAY.none, views: [] }
-          : { ...answer, views: [], ...(probing && { probe: true }) },
-      );
+          : { ...answer, views: [], ...(probing && { probe: true }) };
+      if (!same(quiet, refused)) tell(refused);
       return;
     }
     views = (data?.views as NativeView[] | undefined) ?? [];
+    // the same views read again by itself are no news: the pane keeps the view chosen and its constraints
+    if (same(quiet, { views, widgets: data?.widgets })) return;
     const file = await shot().catch(() => undefined);
     // the screen in the units of the read's places: what marks a widget where no view says how big the screen is
     const size = (await device.screenNow?.().catch(() => undefined)) ?? device.hello?.screen;

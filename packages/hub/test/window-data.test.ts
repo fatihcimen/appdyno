@@ -210,6 +210,10 @@ describe("a window's Data pane", () => {
     screen.hash = 'list';
     pane.onWindow({ op: 'paneWatch', pane: 'data', on: true });
     expect(await said('part')).toMatchObject({ app: 'dev.app' });
+    // the screen changed, its data did not: nothing is told, and what the person opened or chose stays
+    screen.hash = 'list, scrolled';
+    await pause(1_800);
+    expect(told).toEqual([]);
     // the app writes a file as a person taps: the screen changes, and the list has it with no button pressed
     data.written.push('Documents/saved.json');
     screen.hash = 'saved';

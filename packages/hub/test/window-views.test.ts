@@ -208,14 +208,19 @@ describe("a window's Views pane", () => {
   });
 
   it('reads the views again by itself once a screen that changed stands still, while it shows, and never hidden', async () => {
-    const { pane, asked, last, told, state } = paneOn(placing);
+    // the settings screen has a view fewer than home
+    const on = { screen: 'home' };
+    const { pane, asked, last, told, state } = paneOn(async (at) => {
+      const tree = await placing(at);
+      return on.screen === 'home' ? tree : { ...tree, views: tree.views.slice(0, 2) };
+    });
     state.screen = 'home';
     pane.onWindow({ op: 'paneWatch', pane: 'views', on: true });
     await last();
     // the screen it read is not read again
     await pause(1_600);
     expect(asked).toHaveLength(1);
-    state.screen = 'settings';
+    state.screen = on.screen = 'settings';
     await expect.poll(() => told.some((m) => 'ok' in m), { timeout: 6_000 }).toBe(true);
     // what the pane showed stands until the new read answers: no "Reading the views" over it
     expect(told.filter((m) => 'line' in m)).toEqual([]);
@@ -240,5 +245,20 @@ describe("a window's Views pane", () => {
     await pause(400);
     // the answer stands: a line after it would put "Starting the iOS runner" over the views read
     expect(told).toEqual([]);
+  });
+
+  it('tells nothing of a read by itself that found the views it told: the view chosen and its constraints stay', async () => {
+    const { pane, asked, last, told, state } = paneOn(placing);
+    state.screen = 'list';
+    pane.onWindow({ op: 'paneWatch', pane: 'views', on: true });
+    await last();
+    pane.onWindow({ op: 'control', name: 'viewsPick', at: 2 });
+    expect(await last()).toMatchObject({ picked: 2, ok: true });
+    // a clock or a spinner changed the screen; its views are the same
+    state.screen = 'list, a second later';
+    await expect.poll(() => asked.length, { timeout: 6_000 }).toBe(3);
+    await pause(300);
+    expect(told).toEqual([]);
+    pane.end();
   });
 });
