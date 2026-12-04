@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
-import { chmod, mkdir, readFile, rename } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, readFile, rename, rm } from 'node:fs/promises';
+import { availableParallelism } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Check } from './device.js';
@@ -95,10 +96,12 @@ export async function nativeBinary(build: NativeBuild): Promise<string> {
   if (existsSync(binary)) return binary;
   await mkdir(dir, { recursive: true, mode: 0o700 });
   const tmp = `${binary}.${randomBytes(4).toString('hex')}`;
-  await run('xcrun', [...build.flags, '-o', tmp, ...build.sources], {
-    ...(build.env && { env: build.env }),
-    timeout: COMPILE_MS,
-  }).catch((e: unknown) => {
+  const opts = { ...(build.env && { env: build.env }), timeout: COMPILE_MS };
+  await (
+    build.sources.length > 1
+      ? compiledApart(build, tmp, opts)
+      : run('xcrun', [...build.flags, '-o', tmp, ...build.sources], opts)
+  ).catch((e: unknown) => {
     if (e instanceof Error && /ENOENT|invalid active developer path|xcrun: error/.test(e.message))
       throw new NeedError('no-compiler');
     throw e;
@@ -106,6 +109,47 @@ export async function nativeBinary(build: NativeBuild): Promise<string> {
   await chmod(tmp, 0o700);
   await rename(tmp, binary);
   return binary;
+}
+
+/**
+ * Each source compiled on a core of its own, then all linked: in one clang, the viewer's 120 files took 80 s of a single
+ * core the first time a person opened its window.
+ */
+async function compiledApart(
+  build: NativeBuild,
+  out: string,
+  opts: { env?: NodeJS.ProcessEnv; timeout: number },
+) {
+  const objects = await mkdtemp(`${out}-`);
+  try {
+    const made = build.sources.map((s, i) => join(objects, `${String(i)}-${basename(s)}.o`));
+    let next = 0;
+    let failed = false;
+    // a source that fails stops the rest from starting; those running end before their folder goes
+    const one = async () => {
+      while (!failed && next < made.length) {
+        const i = next++;
+        const flags = [
+          ...build.flags,
+          '-Wno-unused-command-line-argument',
+          '-c',
+          '-o',
+          made[i] ?? '',
+        ];
+        await run('xcrun', [...flags, build.sources[i] ?? ''], opts).catch((e: unknown) => {
+          failed = true;
+          throw e;
+        });
+      }
+    };
+    const cores = Math.min(availableParallelism(), made.length);
+    const ended = await Promise.allSettled(Array.from({ length: cores }, one));
+    const bad = ended.find((r) => r.status === 'rejected');
+    if (bad) throw bad.reason;
+    await run('xcrun', [...build.flags, '-o', out, ...made], opts);
+  } finally {
+    await rm(objects, { recursive: true, force: true });
+  }
 }
 
 /** Whether this Mac can compile a helper: Command Line Tools are enough. */
