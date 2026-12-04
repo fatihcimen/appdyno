@@ -351,7 +351,15 @@ async function withHub(binary: string, drive: (hub: Hub) => Promise<void>) {
   }
 }
 
-const openUrl = (url: string) => run('xcrun', ['simctl', 'openurl', UDID, url]);
+/**
+ * A screen of the fixture by its link, the fixture in front first: a link from another app, Settings here, asks "Open in
+ * …?" and waits, and the walk went on under the question, through a form, a list and a log the fixture never showed.
+ */
+const openUrl = async (url: string) => {
+  await run('xcrun', ['simctl', 'launch', UDID, 'dev.appdyno.fixture']);
+  await pause(1_000);
+  await run('xcrun', ['simctl', 'openurl', UDID, url]);
+};
 
 /** The hub as a person uses it: Settings, the fixture, every pane, a HAR of thousands, a condition, another device. */
 async function hubUsed({ probe, poke, onSim }: Hub, use: Steps) {
