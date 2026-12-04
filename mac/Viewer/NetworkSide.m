@@ -1,0 +1,162 @@
+// The Network pane's place in the Inspector, which has no room to read a request in: how the capture stands, how many
+// requests it has and how many failed, the latest few, and the way to the window of its own where they are read whole.
+// The pane stands in that window, so that what it captured stays as either closes; a row clicked here opens the window
+// on it, and Start or Stop is here too, so that a capture needs no window to begin.
+#import "NetworkPane.h"
+#import "Place.h"
+#import "Words.h"
+
+static const NSUInteger kLatest = 6;
+static const double kLine = 28;
+
+@implementation MVNetworkPane (Side)
+
+- (NSString *)stateSaid {
+  return _state.accessibilityLabel.length ? _state.accessibilityLabel : MVWord(@"Not capturing");
+}
+
+- (nullable NSString *)goTitle {
+  return _go.hidden ? nil : _go.title;
+}
+
+- (NSString *)cardTitle {
+  return _cardTitle.stringValue;
+}
+
+- (NSString *)cardWords {
+  return _cardWords.hidden ? @"" : _cardWords.stringValue;
+}
+
+- (NSUInteger)total {
+  return MAX(_total, _allRows.count);
+}
+
+- (BOOL)capturing {
+  return _capturing != nil;
+}
+
+- (NSArray<MVRow *> *)latest:(NSUInteger)count {
+  NSArray<MVRow *> *newest = [_allRows sortedArrayUsingComparator:^NSComparisonResult(MVRow *a, MVRow *b) {
+    return [@(b.key.integerValue) compare:@(a.key.integerValue)];
+  }];
+  return [newest subarrayWithRange:NSMakeRange(0, MIN(count, newest.count))];
+}
+
+@end
+
+@implementation MVNetworkSide {
+  MVNetworkPane *_pane;
+  NSTextField *_state, *_title, *_words, *_heading;
+  MVInk *_dot;
+  MVList *_latest;
+  NSLayoutConstraint *_latestTall;
+  NSView *_latestCard;
+  NSButton *_go, *_open;
+}
+
+- (instancetype)initWithFrame:(NSRect)frame {
+  if ((self = [super initWithFrame:frame])) {
+    _pane = [MVNetworkPane new];
+    _pane.side = self;
+    __weak MVNetworkSide *weak = self;
+    _dot = [[MVInk alloc] initWithSymbol:@"circle.fill" color:MVGreen() size:8];
+    [_dot.widthAnchor constraintEqualToConstant:10].active = YES;
+    _state = MVText(@"", MVStyleCallout);
+    _state.font = [NSFont monospacedDigitSystemFontOfSize:12 weight:NSFontWeightRegular];
+    _state.textColor = MVQuietColor();
+    [_state setContentCompressionResistancePriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
+    NSStackView *stateRow = [NSStackView stackViewWithViews:@[_dot, _state]];
+    stateRow.spacing = 6;
+    _title = MVText(@"", MVStyleStrong);
+    MVHoldContent(_title);
+    _words = MVWrappedText(@"", MVStyleCallout);
+    _words.textColor = MVQuietColor();
+    _words.maximumNumberOfLines = 0;
+    MVHoldContent(_words);
+    _heading = MVPaneHeading(@"Latest Requests");
+    _latest = [MVList new];
+    _latest.accessibilityLabel = MVWord(@"Latest Requests");
+    [_latest useLines];
+    // a row is a way into the window, on that request: none stays chosen here
+    _latest.onClick = ^(MVRow *row) {
+      [weak openOn:row.key];
+    };
+    _latestTall = [_latest.heightAnchor constraintEqualToConstant:0];
+    _latestTall.active = YES;
+    _latestCard = MVCardInset(_latest, 4, 0);
+    _open = MVPlacePrimary(@"Open Network Window", @"networkOpenWindow", self, @selector(openWindow:));
+    _open.toolTip = MVWord(@"Requests in columns, and each one's headers, bodies and timing, in a window of its own");
+    // by the name of the window's own: it does what that one does
+    _go = MVPlaceButton(@"Start", @"networkGo", self, @selector(go:));
+    NSView *slack = [NSView new];
+    [slack setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
+    MVPaneFill(self, @[stateRow, _title, _words, _heading, _latestCard, _open, _go, slack], 10);
+    [self showPane];
+  }
+  return self;
+}
+
+- (MVNetworkPane *)pane {
+  return _pane;
+}
+
+- (void)dealloc {
+  [_pane leaveHome];
+}
+
+- (void)setWatching:(BOOL)watching {
+  _watching = watching;
+  _pane.summaryShown = watching;
+}
+
+/// The Inspector it stands in, or will: what made it is what it answers to until it is placed.
+- (nullable MVInspector *)inspector {
+  id up = self.superview ?: self.nextResponder;
+  return [up isKindOfClass:MVInspector.class] ? up : nil;
+}
+
+- (nullable NSWindow *)hostWindow {
+  return self.window ?: self.inspector.window;
+}
+
+- (nullable NSString *)deviceName {
+  return self.inspector.deviceName;
+}
+
+- (void)openWindow:(id)sender {
+  [_pane openWindow:YES];
+}
+
+- (void)openOn:(NSString *)key {
+  [_pane openWindow:YES];
+  [_pane chooseRequest:key];
+}
+
+- (void)go:(id)sender {
+  [_pane go:sender];
+}
+
+- (void)showState {
+  _state.stringValue = _pane.stateSaid;
+  _dot.hidden = !_pane.capturing;
+}
+
+- (void)showPane {
+  [self showState];
+  NSString *go = _pane.goTitle;
+  _go.hidden = !go;
+  if (go) _go.title = go;
+  // while nothing is listed, what the card in the window says; then the latest requests in their place
+  BOOL none = _pane.total == 0;
+  _title.stringValue = _pane.cardTitle;
+  _words.stringValue = _pane.cardWords;
+  _title.hidden = !none || !_title.stringValue.length;
+  _words.hidden = !none || !_words.stringValue.length;
+  NSArray<MVRow *> *latest = none ? @[] : [_pane latest:kLatest];
+  _heading.hidden = _latestCard.hidden = !latest.count;
+  _latestTall.constant = latest.count * kLine;
+  _latest.rows = latest;
+  _open.accessibilityValue = _pane.total ? MVFormat(_pane.total == 1 ? @"%@ request" : @"%@ requests", @[MVCount(_pane.total)]) : nil;
+}
+
+@end

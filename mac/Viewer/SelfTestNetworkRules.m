@@ -29,7 +29,7 @@ void MVCheckNetworkRules(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
     return m;
   };
   NSButton * (^control)(NSString *) = ^(NSString *name) {
-    return MVFindControl(pane, name);
+    return MVFindControl(MVNetworkTop(pane), name);
   };
   [pane show:holding(@[], @{})];
   [window pokeClick:@"networkShowRules"];
@@ -55,6 +55,11 @@ void MVCheckNetworkRules(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
   MVPump(0.1);
   NSButton *save = control(@"networkRuleSave");
   MVCheck(@"rules: one clicked opens under the list in fields with names, filled from it", rules.editing && [form.fields isEqual:first[@"fields"]] && [save.title isEqual:MVWord(@"Save")] && !control(@"networkRuleRemove").isHiddenOrHasHiddenAncestor, form.fields.description);
+  [pane.home layoutIfNeeded];
+  NSRect stands = [rules convertRect:rules.bounds toView:nil], whole = pane.home.contentView.bounds;
+  NSView *listCard = [rules valueForKey:@"_listCard"], *editCard = [rules valueForKey:@"_editCard"];
+  double between = NSMinY([listCard convertRect:listCard.bounds toView:nil]) - NSMaxY([editCard convertRect:editCard.bounds toView:nil]);
+  MVCheck(@"rules: in the middle of the window as wide as a form reads, the one opened right under the list", fabs(NSMidX(stands) - NSMidX(whole)) < 2 && NSWidth(stands) >= 600 && between < 20, [NSString stringWithFormat:@"%@ in %@, %.0f between", NSStringFromRect(stands), NSStringFromRect(whole), between]);
   NSTextField *status = [form valueForKey:@"_texts"][@"status"];
   status.stringValue = @"404";
   [NSNotificationCenter.defaultCenter postNotificationName:NSControlTextDidChangeNotification object:status];

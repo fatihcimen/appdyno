@@ -1,0 +1,205 @@
+// The Network pane and what it is made of: the side of it in the Inspector, the window of its own it stands in, its
+// table of requests, the card that opens one, its rules and what it asks before a stop.
+#import "Inspector.h"
+
+NS_ASSUME_NONNULL_BEGIN
+
+/// The rules the probe holds for the app's requests, as `network` `mock` lists them: one added, changed, turned off
+/// and on, or removed here is set by that op.
+/// A request's row in the pane's list, and one still under way as that; its figures in a line; and the key a person's
+/// choice of it is kept by.
+MVRow *MVNetworkRow(NSDictionary *entry, NSUInteger at);
+NSString *MVNetworkFigures(NSDictionary *entry);
+NSString *MVNetworkKey(NSDictionary *entry, NSUInteger at);
+/// How many of the rows failed.
+NSUInteger MVNetworkBad(NSArray<MVRow *> *rows);
+/// Whether a request failed: refused by its server or lost on its way, and not by a rule's doing.
+BOOL MVNetworkFailed(NSDictionary *entry);
+/// How long and how much, as a person reads them: ms, then seconds, then minutes; B, KB, MB to three figures.
+NSString *MVNetworkTook(double ms);
+NSString *MVNetworkSize(double bytes);
+/// A request's phases as the session measured them, each a name here, its milliseconds and its key; and what it says of its connection.
+NSArray<NSArray *> *MVNetworkPhases(NSDictionary *timings);
+NSString *MVNetworkConnection(NSDictionary *timings);
+/// Why a request's detail has no headers and bodies, where it has none.
+NSString *_Nullable MVNetworkNotKept(NSDictionary *detail);
+/// One request whole as text, from the parts the parent gives, each part named in the Mac's language.
+NSString *MVNetworkDetailText(NSDictionary *detail);
+
+/// A way a rule fails a request, and a rule whole, as a person reads them: what it takes, and then what it does.
+NSString *MVNetworkFailWord(NSString *fail);
+NSString *MVNetworkRuleSentence(NSDictionary *rule);
+
+/// A rule as fields, each under its name, with its line for who would rather type it. The parent reads a line into
+/// them and writes them as one.
+@interface MVNetworkRuleForm : NSView
+/// A field changed; and enter was pressed in one.
+@property(nonatomic, copy, nullable) void (^onEdit)(void);
+@property(nonatomic, copy, nullable) void (^onSubmit)(void);
+/// What the fields hold, by the names the parent reads a rule's parts by: none for one left empty.
+@property(nonatomic, readonly) NSDictionary<NSString *, NSString *> *fields;
+/// The rule's line, whether it shows, and whether it was typed in last: then it is what is saved, and not the fields.
+@property(nonatomic, copy) NSString *line;
+@property(nonatomic) BOOL asText;
+@property(nonatomic, readonly) BOOL typed;
+- (void)show:(nullable NSDictionary *)fields line:(nullable NSString *)line;
+@end
+
+/// The probe's rules, each as a sentence with its switch; one chosen, or a new one, opens under the list to be written.
+@interface MVNetworkRules : NSView
+/// Where a change goes: one rule saved, removed or switched, by its name.
+@property(nonatomic, copy, nullable) void (^onSend)(NSDictionary *message);
+/// A rule made of a request's answer was added: the person goes back to the request.
+@property(nonatomic, copy, nullable) void (^onDone)(void);
+/// The parent's rules, each with its line, its parts, what it took, and whether it is off.
+- (void)show:(NSArray<NSDictionary *> *)rules;
+/// A rule opened to be added, as one made of a request's answer, by its line and its parts.
+- (void)fill:(NSString *)line fields:(nullable NSDictionary *)fields;
+/// What the capture holds beside its rules: whether a failed request fails an action, and one no rule takes fails.
+- (void)showStrict:(BOOL)strict unmatched:(BOOL)fails;
+@property(nonatomic, readonly) MVNetworkRuleForm *form;
+@property(nonatomic, readonly) NSUInteger count;
+/// What each rule's row says, whole.
+@property(nonatomic, readonly) NSArray<NSString *> *says;
+/// A rule is open under the list; it went from the list by another's doing, and the pane says so; it was made of a request's answer.
+@property(nonatomic, readonly) BOOL editing, moved, fromRequest;
+@end
+
+/// The Network window's requests, a row to each, in columns a person sorts by: the same few calls a list takes, so that
+/// the pane chooses, reads and menus its rows as it did one.
+@interface MVNetworkTable : NSScrollView <NSTableViewDataSource, NSTableViewDelegate>
+@property(nonatomic, copy) NSArray<MVRow *> *rows;
+@property(nonatomic, copy, nullable) void (^onSelect)(MVRow *_Nullable row);
+/// `open` for Return or a double click, `escape`, `delete`.
+@property(nonatomic, copy, nullable) void (^onKey)(NSString *key);
+@property(nonatomic, copy, nullable) NSArray<NSAccessibilityCustomAction *> * (^rowActions)(MVRow *row);
+@property(nonatomic, nullable) NSMenu *rowMenu;
+@property(nonatomic, readonly, nullable) NSString *clickedKey;
+@property(nonatomic, readonly, nullable) MVRow *selected;
+@property(nonatomic, readonly) NSTableView *tableView;
+/// The column the rows are sorted by, by its key: `at` as each began, `host`, `status` and the rest.
+@property(nonatomic, readonly) NSString *sortKey;
+- (void)sortBy:(NSString *)key;
+- (void)selectKey:(nullable NSString *)key;
+- (void)showSelected;
+- (void)showRow:(NSUInteger)at;
+- (NSPoint)pointOfRow:(NSUInteger)at;
+- (void)scrollToEnd;
+/// What came back is of this content type, as its headers said once read.
+- (void)setType:(NSString *)type ofKey:(NSString *)key;
+@end
+/// A request's kind in its usual short name: `json`, `png`, a socket; from the content type its headers told where read.
+NSString *MVNetworkTypeOf(NSDictionary *entry, NSString *_Nullable told);
+
+/// A request's headers, each group under its name, and a body as it was sent, set out to be read where it is JSON.
+NSAttributedString *MVNetworkHeadersText(NSArray<NSArray *> *groups);
+NSAttributedString *MVNetworkBodyText(NSString *text);
+NSString *MVNetworkBodyKind(NSString *text);
+/// A socket's or a stream's messages as the parent gives them: each with when, which way, what and how long, then its
+/// text; how many there are and match; why there are none to show; and the field whose words the op chooses them by.
+NSAttributedString *MVNetworkMessagesText(NSArray *messages);
+NSString *MVNetworkMessagesCount(NSDictionary *said);
+NSString *_Nullable MVNetworkMessagesNone(NSDictionary *_Nullable said, NSDictionary *entry, BOOL live);
+NSSearchField *MVNetworkMessagesFind(id target, SEL action);
+
+/// One request on a card: how it ended and what there is to do with it, its address, how its time was spent, and its
+/// headers, what it sent and what came back, one at a time.
+@interface MVNetworkDetailView : NSView
+/// The request as the list has it, shown at once; `reading` while its parts are asked for.
+- (void)showEntry:(NSDictionary *)entry reading:(BOOL)reading;
+/// Its parts, as the parent gives them.
+- (void)showParts:(NSDictionary *)parts;
+/// A capture runs, so that the request can be copied and mocked; real values show; and it has the whole pane.
+@property(nonatomic) BOOL live, real, full;
+/// Why it has no headers and bodies to show, where the pane knows: the capture ended, or was started without them.
+@property(nonatomic, copy, nullable) NSString *why;
+/// Why what acts on it is off, where not that the capture ended; and the request forgotten, as another source's come.
+@property(nonatomic, copy, nullable) NSString *offWhy;
+- (void)forget;
+/// A button of its head was pressed, by its name: `networkCurl`, `networkMockFrom`, `networkFull`.
+@property(nonatomic, copy, nullable) void (^onAct)(NSString *name);
+/// A request a rule holds: its parts as the parent gives them, to edit; and what it is let go with, or failed by.
+- (void)showHeld:(NSDictionary *)held;
+@property(nonatomic, copy, nullable) void (^onHeld)(NSDictionary *control);
+/// A request's parts to edit and send again from this Mac, as the parent gives them: its editor opens on them.
+- (void)showRepeat:(NSDictionary *)form;
+/// The section that shows: headers, request, response, messages. All it holds as text; its head; and what its well shows.
+@property(nonatomic, readonly) NSInteger section;
+@property(nonatomic, readonly) NSString *text, *head, *shown;
+/// A socket's or a stream's messages, as the parent gives them for the request shown; and the words they are sought by.
+- (void)showMessages:(NSDictionary *)said;
+@property(nonatomic, readonly) NSString *messageWords;
+@end
+
+/// The app's requests as `capture_network` gives them, the ways this device has to see them, and what a person needs
+/// where none. By the probe it also keeps headers and bodies, holds rules and slows the app's network.
+@interface MVNetworkPane : NSView <MVWatches>
+@property(nonatomic, readonly) MVAnswerView *answer;
+/// The requests listed, in the order they stand.
+@property(nonatomic, readonly) NSArray<MVRow *> *rows;
+/// What it says of the capture, and of the request chosen.
+@property(nonatomic, readonly) NSString *said, *detail;
+/// What it says under the filter: that it lists the latest of more requests, that the capture ended, that nothing matches.
+@property(nonatomic, readonly) NSString *note;
+@property(nonatomic, readonly) MVNetworkRules *rules;
+@property(nonatomic, readonly) MVFilterField *filter;
+/// A person chose to see real values: held while the capture runs in this window, and never kept.
+@property(nonatomic, readonly) BOOL real;
+/// An item of the pane's own menu, by the name the parent takes it by: `networkSave`, `networkClear`, `networkReal`.
+- (void)choose:(NSString *)name;
+/// The filter takes the keyboard, where it shows.
+- (void)focusFilter;
+@end
+
+/// Its own window, one to a device, which it fills under a toolbar of the capture's controls: made with the pane, and
+/// shown as a person or a poke asks. What it holds stays as the window closes; it closes and lets go of the pane as its
+/// device goes.
+@class MVNetworkSide;
+/// What its summary in the Inspector says: how the capture stands, the way to start or stop it where there is one, what
+/// the card says while nothing is listed, how many requests, and the latest few, the newest first.
+@interface MVNetworkPane (Side)
+@property(nonatomic, readonly) NSString *stateSaid;
+@property(nonatomic, readonly, nullable) NSString *goTitle;
+@property(nonatomic, readonly) NSString *cardTitle, *cardWords;
+@property(nonatomic, readonly) NSUInteger total;
+@property(nonatomic, readonly) BOOL capturing;
+- (NSArray<MVRow *> *)latest:(NSUInteger)count;
+@end
+
+/// The window of its own the pane stands in, one to each device, and whether it reads the device.
+@interface MVNetworkPane (Home)
+@property(nonatomic, readonly) NSWindow *home;
+@property(nonatomic, weak, nullable) MVNetworkSide *side;
+- (void)makeHome;
+- (void)openWindow:(BOOL)open;
+- (void)leaveHome;
+/// Whether its summary shows in the Inspector: the pane reads the device while that or its window shows.
+@property(nonatomic) BOOL summaryShown;
+- (void)watchAgain;
+/// The toolbar's items where what they hold stands.
+- (void)showBar;
+@end
+
+/// The Network pane's place in the Inspector: how the capture stands, the latest requests, and the way to the window
+/// where they are read whole. It makes the pane, which stands in that window.
+@interface MVNetworkSide : NSView
+@property(nonatomic, readonly) MVNetworkPane *pane;
+@property(nonatomic) BOOL watching;
+/// The pane said something new: all of it, or how its capture stands alone, as its time ticks.
+- (void)showPane;
+- (void)showState;
+/// The window it is in, or the Inspector's where it is not placed yet: a question as a window closes is asked there.
+@property(nonatomic, readonly, nullable) NSWindow *hostWindow;
+/// The device's name, for the window's title.
+@property(nonatomic, readonly, nullable) NSString *deviceName;
+@end
+
+/// The question the pane asks where a stop ends rules, a speed or another's capture.
+@interface MVNetworkPane (Stop)
+/// Stop pressed: asked first where it ends what a person may not mean to lose, else stopped at once.
+- (void)askStop;
+/// Whether the window may close now: no, while it asks first, where closing ends a capture it started that holds what it did not make.
+- (BOOL)closes;
+@end
+
+NS_ASSUME_NONNULL_END

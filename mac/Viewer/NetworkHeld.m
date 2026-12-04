@@ -2,6 +2,7 @@
 // was, its parts to edit (the request's method and address, or the answer's status; its headers, one a line, and its
 // body), and Let Go and Fail. What is sent is what the editor holds: the parent tells what changed from what it showed.
 #import "NetworkHeld.h"
+#import "Network.h"
 #import "Place.h"
 #import "Window.h"
 #import "Words.h"

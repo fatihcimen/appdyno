@@ -83,21 +83,24 @@ static double timedMs(NSWindow *window, void (^act)(void)) {
   return MVNowMs() - start;
 }
 
-/// The window's own words cut in a pane of the Inspector's width made anew, in English and in Turkish, as `set` leaves it.
-static NSArray<NSString *> *cutIn(MVWindow *window, void (^set)(MVNetworkPane *fresh)) {
+/// The window's own words cut in a pane made anew, in its window at the least size it takes, in English and in Turkish,
+/// as `set` leaves it: its toolbar with it.
+static NSArray<NSString *> *cutIn(void (^set)(MVNetworkPane *fresh)) {
   NSMutableArray<NSString *> *found = [NSMutableArray array];
   for (NSNumber *turkish in @[@NO, @YES]) {
     MVTestTurkish(turkish.boolValue);
-    MVNetworkPane *fresh = [[MVNetworkPane alloc] initWithFrame:NSMakeRect(0, 0, MVInspectorWidth - 32, 640)];
-    [window.nsWindow.contentView addSubview:fresh];
+    MVNetworkPane *fresh = [MVNetworkPane new];
     fresh.onSend = ^(__unused NSDictionary *message) {
     };
+    [fresh openWindow:YES];
+    [fresh.home setContentSize:fresh.home.contentMinSize];
     set(fresh);
-    [fresh layoutSubtreeIfNeeded];
+    [fresh.home layoutIfNeeded];
     NSMutableArray<NSString *> *here = [NSMutableArray array];
-    MVCutWords(fresh, fresh, here);
+    NSView *top = MVNetworkTop(fresh);
+    MVCutWords(top, top, here);
     for (NSString *one in here) [found addObject:[NSString stringWithFormat:@"%@: %@", turkish.boolValue ? @"tr" : @"en", one]];
-    [fresh removeFromSuperview];
+    [fresh leaveHome];
   }
   MVTestTurkish(NO);
   return found;
@@ -121,14 +124,14 @@ static MVNetworkDetailView *cardOn(MVNetworkPane *fresh, NSDictionary *parts) {
   return card;
 }
 
-/// The tree at what a capture keeps, 64 kB, opened and sought within a hitch; and every word of it whole at the Inspector's width.
+/// The tree at what a capture keeps, 64 kB, opened and sought within a hitch; and every word of it whole in the window at its least size.
 static void checkTreeLoad(MVWindow *window, MVNetworkPane *pane, NSDictionary *json) {
-  NSArray<NSString *> *found = cutIn(window, ^(MVNetworkPane *fresh) {
+  NSArray<NSString *> *found = cutIn(^(MVNetworkPane *fresh) {
     NSButton *toggle = MVFindControl(cardOn(fresh, json), @"networkTree");
     [toggle sendAction:toggle.action to:toggle.target];
     ((MVJsonTree *)[[fresh valueForKey:@"_detailView"] valueForKey:@"_tree"]).words = @"price";
   });
-  MVCheck(@"tree: its switch, its search and how many match stand whole at the Inspector's width, in English and Turkish", !found.count, [found componentsJoinedByString:@" | "]);
+  MVCheck(@"tree: its switch, its search and how many match stand whole in the window at its least size, in English and Turkish", !found.count, [found componentsJoinedByString:@" | "]);
   NSMutableString *body = [NSMutableString stringWithString:@"{\"items\":["];
   for (int i = 0; body.length < 64 * 1024 - 80; i++) [body appendFormat:@"%@{\"id\":%d,\"name\":\"item %d\",\"price\":%d.5,\"tags\":[\"a\",\"b\"]}", i ? @"," : @"", i, i, i % 90];
   [body appendString:@"]}"];
@@ -221,15 +224,15 @@ static void checkPicture(MVWindow *window, MVNetworkPane *pane, NSDictionary *pa
   [pane show:@{@"op": @"network", @"detail": drawn}];
   NSString *want = MVFormat(@"A picture of %@, not kept whole: one of 64 kB or less is kept to be shown here", @[@"72 KB"]);
   MVCheck(@"picture: one past what a capture keeps whole, or that does not draw, says so in its place", picture.hidden && [card.shown isEqual:want] && [junked hasPrefix:MVFormat(@"A picture of %@", @[@"68 B"])], card.shown);
-  NSMutableArray<NSString *> *found = [NSMutableArray arrayWithArray:cutIn(window, ^(MVNetworkPane *fresh) {
+  NSMutableArray<NSString *> *found = [NSMutableArray arrayWithArray:cutIn(^(MVNetworkPane *fresh) {
                                                         cardOn(fresh, drawn);
                                                       })];
   drawn[@"responseImage"] = dot;
   drawn[@"responseBodySize"] = @68;
-  [found addObjectsFromArray:cutIn(window, ^(MVNetworkPane *fresh) {
+  [found addObjectsFromArray:cutIn(^(MVNetworkPane *fresh) {
            cardOn(fresh, drawn);
          })];
-  MVCheck(@"picture: what is said of one, drawn or not kept, stands whole at the Inspector's width, in English and Turkish", !found.count, [found componentsJoinedByString:@" | "]);
+  MVCheck(@"picture: what is said of one, drawn or not kept, stands whole in the window at its least size, in English and Turkish", !found.count, [found componentsJoinedByString:@" | "]);
   [pane show:@{@"op": @"network", @"detail": parts}];
 }
 
@@ -282,8 +285,8 @@ void MVCheckNetworkHar(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSD
   MVLook(window, @"har");
   NSString *named = [@"ci run.har, " stringByAppendingString:MVFormat(@"%@ requests", @[@"2"])];
   BOOL quiet = [[pane valueForKey:@"_sections"] isHidden] && [[pane valueForKey:@"_throttle"] isHidden] && [[pane valueForKey:@"_again"] isHidden] && [[pane valueForKey:@"_dot"] isHidden] && ![pane validateMenuItem:[menu itemAtIndex:0]];
-  NSString *seen = [NSString stringWithFormat:@"%lu | %@ | %@ | %d %d | %@", (unsigned long)pane.rows.count, state.accessibilityLabel, go.title, MVStands(go, pane), quiet, pane.note];
-  MVCheck(@"har: its requests stand in the list, its row named by the file with Close, and nothing of a capture offered", pane.rows.count == 2 && [state.accessibilityLabel isEqual:named] && [go.title isEqual:MVWord(@"Close")] && MVStands(go, pane) && quiet && !pane.note.length, seen);
+  NSString *seen = [NSString stringWithFormat:@"%lu | %@ | %@ | %d %d | %@", (unsigned long)pane.rows.count, state.accessibilityLabel, go.title, MVStands(go, MVNetworkTop(pane)), quiet, pane.note];
+  MVCheck(@"har: its requests stand in the list, its row named by the file with Close, and nothing of a capture offered", pane.rows.count == 2 && [state.accessibilityLabel isEqual:named] && [go.title isEqual:MVWord(@"Close")] && MVStands(go, MVNetworkTop(pane)) && quiet && !pane.note.length, seen);
   MVCheck(@"har: what the pane knows of the capture under it stands, so that a window that closes still asks before it ends another's rule", [[pane valueForKey:@"_capturing"] isEqual:@"probe"] && [[pane valueForKey:@"_othersRules"] boolValue], nil);
   [sent removeAllObjects];
   MVPokeListRow([pane valueForKey:@"_list"], @"POST /login");
@@ -314,7 +317,7 @@ void MVCheckNetworkHar(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSD
   // middle where the row has no room for it, and said whole to a screen reader and in its tooltip
   NSString *saved = @"appdyno network 2026-11-22-04-55-12.har";
   NSMutableArray<NSString *> *cut = [NSMutableArray array];
-  [cut addObjectsFromArray:cutIn(window, ^(MVNetworkPane *fresh) {
+  [cut addObjectsFromArray:cutIn(^(MVNetworkPane *fresh) {
          [fresh show:@{@"op": @"network",
                        @"har": saved,
                        @"entries": @[@{@"id": @0,
@@ -322,12 +325,12 @@ void MVCheckNetworkHar(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSD
                                        @"url": @"https://a.test/x",
                                        @"status": @200,
                                        @"ms": @3}]}];
-         [fresh layoutSubtreeIfNeeded];
+         [fresh.home layoutIfNeeded];
          NSTextField *line = [fresh valueForKey:@"_state"];
          BOOL told = line.lineBreakMode == NSLineBreakByTruncatingMiddle && [line.toolTip isEqual:saved] && [line.accessibilityLabel hasPrefix:saved];
-         if (!told || !MVStands([fresh valueForKey:@"_go"], fresh)) [cut addObject:[NSString stringWithFormat:@"%@ (%@)", line.stringValue, line.accessibilityLabel]];
+         if (!told || !MVStands([fresh valueForKey:@"_go"], MVNetworkTop(fresh))) [cut addObject:[NSString stringWithFormat:@"%@ (%@)", line.stringValue, line.accessibilityLabel]];
        })];
-  MVCheck(@"har: its row has Close whole beside the file's name at the Inspector's width, the name said whole, in English and Turkish", !cut.count, [cut componentsJoinedByString:@" | "]);
+  MVCheck(@"har: its row has Close whole beside the file's name in the window at its least size, the name said whole, in English and Turkish", !cut.count, [cut componentsJoinedByString:@" | "]);
   NSMutableArray<NSDictionary *> *many = [NSMutableArray array];
   for (int i = 0; i < 3000; i++) [many addObject:@{@"id": @(i),
                                                    @"method": i % 4 ? @"GET" : @"POST",

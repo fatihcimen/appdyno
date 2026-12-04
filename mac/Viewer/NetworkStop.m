@@ -31,14 +31,14 @@ static NSString *const kSheet = @"networkStop";
   return NO;
 }
 
-// shortcut: the panes standing in the window, which in the hub are the device's that has the Inspector; a second device
-// beside it, or one not chosen now, ends its capture unasked. Ask each stage's pane if a person meets that.
+// shortcut: the panes whose summary stands in the window, which in the hub are the device's that has the Inspector; a
+// second device beside it, or one not chosen now, ends its capture unasked. Ask each stage's pane if a person meets that.
 BOOL MVCapturesClose(NSWindow *window) {
   NSMutableArray<NSView *> *under = [NSMutableArray arrayWithObject:window.contentView.superview ?: NSView.new];
   while (under.count) {
     NSView *view = under.lastObject;
     [under removeLastObject];
-    if ([view isKindOfClass:MVNetworkPane.class] && ![(MVNetworkPane *)view closes]) return NO;
+    if ([view isKindOfClass:MVNetworkSide.class] && ![((MVNetworkSide *)view).pane closes]) return NO;
     [under addObjectsFromArray:view.subviews];
   }
   return YES;
@@ -48,7 +48,8 @@ BOOL MVCapturesClose(NSWindow *window) {
 - (void)ask:(BOOL)closing {
   NSString *ends = self.ends;
   if (!closing && !ends && !_capturedBy) return [self stop:NO closing:NO];
-  NSWindow *window = self.window;
+  // on the window that closes, or the one Stop was pressed in: the pane's own where it shows, else the Inspector's
+  NSWindow *window = closing || !_home.isVisible ? _side.hostWindow : _home;
   if (!window || [window.attachedSheet.identifier isEqual:kSheet]) return;
   // a HAR holds the requests a capture lists: one that only counts has none to keep
   BOOL saves = MVNetworkLists(_capturing);

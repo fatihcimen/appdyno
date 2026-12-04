@@ -79,8 +79,11 @@ static const double kFollowSeconds = 0.5;
   if ([m[@"pushPick"] isKindOfClass:NSDictionary.class]) return [self say:[_window.inspector.push pick:m[@"pushPick"]]];
   if (m[@"condition"]) return [_window.inspector.device set:m[@"condition"] to:m[@"value"] ?: @""];
   if (m[@"issue"]) return [_window.inspector.audit choose:[m[@"issue"] description]];
+  // a HAR opened and a request chosen in the Network window, as a person does both
+  if (m[@"har"] || m[@"request"]) [_window.inspector.network openWindow:YES];
   if (m[@"har"]) return [_window.inspector.network openHar:[m[@"har"] description]];
   if (m[@"request"]) return [_window.inspector.network chooseRequest:[m[@"request"] description]];
+  if (m[@"network"]) return [_window.inspector.network openWindow:[m[@"network"] isEqual:@"open"]];
   if ([m[@"viewsAt"] isKindOfClass:NSDictionary.class]) return [self say:[_window.inspector.views clickAt:m[@"viewsAt"]]];
   if (m[@"app"]) return [_window.inspector pokeApp:[m[@"app"] description]];
   if (m[@"click"]) return [_window chooseClick:m[@"click"]];

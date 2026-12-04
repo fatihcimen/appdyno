@@ -102,15 +102,21 @@ void MVCheckClickAnswer(void) {
   [window close];
 }
 
-void MVPokeListRow(MVList *list, NSString *title) {
-  NSUInteger at = [[list.rows valueForKey:@"title"] indexOfObject:MVWord(title)];
+void MVPokeListRow(id list, NSString *title) {
+  NSArray<MVRow *> *rows = [list rows];
+  NSUInteger at = [[rows valueForKey:@"title"] indexOfObject:MVWord(title)];
   if (at == NSNotFound) return;
-  [list.window layoutIfNeeded];
-  [list.window displayIfNeeded];
-  if (tablesTakeClicks()) return MVRealClick(list.window, [list pointOfRow:at]);
-  // the table's own choosing, which its click would have set off; on the row already chosen, the table's action
-  if ([list.selected.key isEqual:list.rows[at].key] && list.onClickChosen) return list.onClickChosen(list.rows[at]);
-  [list selectKey:list.rows[at].key];
+  NSWindow *window = [list window];
+  [window layoutIfNeeded];
+  [window displayIfNeeded];
+  if (tablesTakeClicks()) return MVRealClick(window, [list pointOfRow:at]);
+  // what a click on a row of a list that chooses none does; the table's own choosing, which its click would have set off;
+  // on the row already chosen, the table's action
+  void (^clicked)(MVRow *) = [list isKindOfClass:MVList.class] ? ((MVList *)list).onClick : nil;
+  if (clicked) return clicked(rows[at]);
+  void (^chosen)(MVRow *) = [list respondsToSelector:@selector(onClickChosen)] ? [list onClickChosen] : nil;
+  if ([[[list selected] key] isEqual:rows[at].key] && chosen) return chosen(rows[at]);
+  [list selectKey:rows[at].key];
 }
 
 void MVPokeRow(MVHub *hub, NSString *title) {

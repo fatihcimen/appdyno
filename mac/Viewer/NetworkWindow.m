@@ -1,0 +1,151 @@
+// The Network pane's own window, one to a device: as large as a person makes it and kept so, with what the capture is
+// doing, the sections and the filter in its toolbar, and the pane filling the rest. Closing it hides it and nothing
+// more: the capture runs on, and what it listed is there as it opens again. The pane reads the device while this window
+// or its summary in the Inspector shows.
+#import "Defaults.h"
+#import "NetworkPane.h"
+#import "Place.h"
+#import "Words.h"
+
+static const double kWide = 1180, kTall = 760, kLeastWide = 1100, kLeastTall = 480, kInset = 14;
+
+/// The window's own view, which names the device the pane's messages are of: its summary's, in that device's Inspector.
+@interface MVNetworkRoot : NSView <MVStaged>
+@property(nonatomic, weak, nullable) NSView *of;
+@end
+
+@implementation MVNetworkRoot
+- (nullable NSString *)stage {
+  return MVStageOf(_of);
+}
+@end
+
+/// The toolbar's items, by their names: the capture's row at the start, the sections in the middle, the filter at the end.
+static NSArray<NSToolbarItemIdentifier> *items(void) {
+  return @[@"networkCapture", NSToolbarFlexibleSpaceItemIdentifier, @"networkSections", NSToolbarFlexibleSpaceItemIdentifier, @"networkFind", @"networkMenu"];
+}
+
+@implementation MVNetworkPane (Home)
+
+/// Made with the pane, and shown only as it is asked for: a pane is told and lays out whether its window shows or not.
+- (void)makeHome {
+  NSWindowStyleMask style = NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable | NSWindowStyleMaskResizable;
+  MVOffscreenWindow *home = [[MVOffscreenWindow alloc] initWithContentRect:NSMakeRect(200, 140, kWide, kTall) styleMask:style backing:NSBackingStoreBuffered defer:YES];
+  home.releasedWhenClosed = NO;
+  home.contentMinSize = NSMakeSize(kLeastWide, kLeastTall);
+  home.tabbingMode = NSWindowTabbingModeDisallowed;
+  home.title = MVWord(@"Network");
+  // its cards are the Inspector's, which stand out of a ground and not of a white window
+  home.backgroundColor = MVGroundColor();
+  home.delegate = self;
+  MVNetworkRoot *root = [MVNetworkRoot new];
+  home.contentView = root;
+  self.translatesAutoresizingMaskIntoConstraints = NO;
+  [root addSubview:self];
+  [NSLayoutConstraint activateConstraints:@[
+    [self.topAnchor constraintEqualToAnchor:root.topAnchor
+                                   constant:kInset],
+    [self.bottomAnchor constraintEqualToAnchor:root.bottomAnchor
+                                      constant:-kInset],
+    [self.leadingAnchor constraintEqualToAnchor:root.leadingAnchor
+                                       constant:kInset],
+    [self.trailingAnchor constraintEqualToAnchor:root.trailingAnchor
+                                        constant:-kInset],
+  ]];
+  // the capture's row has room for its time and its count beside its buttons, the sections for their names and counts,
+  // and the filter for a few words: each as wide at any size of the window, which at its least has room for them all, so
+  // that none goes into the toolbar's overflow
+  [_captureRow.widthAnchor constraintEqualToConstant:290].active = YES;
+  [_sections.widthAnchor constraintEqualToConstant:250].active = YES;
+  [_filter.widthAnchor constraintEqualToConstant:210].active = YES;
+  // one of its own: toolbars of one name follow each other's items, and each device's holds its own pane's views
+  NSToolbar *bar = [[NSToolbar alloc] initWithIdentifier:[NSString stringWithFormat:@"network %p", (void *)self]];
+  bar.delegate = self;
+  bar.displayMode = NSToolbarDisplayModeIconOnly;
+  bar.allowsUserCustomization = NO;
+  home.toolbar = bar;
+  home.toolbarStyle = NSWindowToolbarStyleUnified;
+  _home = home;
+}
+
+- (NSArray<NSToolbarItemIdentifier> *)toolbarDefaultItemIdentifiers:(NSToolbar *)toolbar {
+  return items();
+}
+
+- (NSArray<NSToolbarItemIdentifier> *)toolbarAllowedItemIdentifiers:(NSToolbar *)toolbar {
+  return items();
+}
+
+- (nullable NSToolbarItem *)toolbar:(NSToolbar *)toolbar itemForItemIdentifier:(NSToolbarItemIdentifier)name willBeInsertedIntoToolbar:(BOOL)flag {
+  NSDictionary<NSString *, NSView *> *views = @{@"networkCapture": _captureRow, @"networkSections": _sections, @"networkFind": _filter, @"networkMenu": _more};
+  NSDictionary<NSString *, NSString *> *labels = @{@"networkCapture": @"Capture", @"networkSections": @"Requests", @"networkFind": @"Filter", @"networkMenu": @"More"};
+  if (!views[name]) return nil;
+  NSToolbarItem *item = [[NSToolbarItem alloc] initWithItemIdentifier:name];
+  item.label = MVWord(labels[name]);
+  item.view = views[name];
+  if (!_barItems) _barItems = [NSMutableDictionary dictionary];
+  return _barItems[name] = item;
+}
+
+/// A toolbar item stands only where what it holds does: an empty one is no control to press.
+- (void)showBar {
+  if (@available(macOS 15, *))
+    for (NSToolbarItem *item in _barItems.allValues) item.hidden = item.view.hidden;
+}
+
+- (NSWindow *)home {
+  return _home;
+}
+
+- (nullable MVNetworkSide *)side {
+  return _side;
+}
+
+- (void)setSide:(nullable MVNetworkSide *)side {
+  _side = side;
+  // what the pane says goes as its device's from the first, its window open or not: the summary watches through it
+  ((MVNetworkRoot *)_home.contentView).of = side;
+}
+
+/// Shown where a person asked, or behind every window where a test does; its frame is kept by the device it is of.
+- (void)openWindow:(BOOL)open {
+  if (!open) return [_home close];
+  NSString *stage = MVStageOf(self) ?: @"";
+  _home.identifier = [@"appdynoNetwork:" stringByAppendingString:stage];
+  _home.subtitle = _side.deviceName ?: @"";
+  BOOL behind = MVPlaceIsBehind();
+  // a test's run keeps no frame, and one kept behind has none to keep
+  if (!behind && !MVDefaultsAreATest() && !_home.frameAutosaveName.length) _home.frameAutosaveName = [@"network " stringByAppendingString:stage];
+  if (!_home.isVisible) MVPresent((MVOffscreenWindow *)_home, behind ? MVShowBehind : MVShowFocused);
+  else if (!behind) [_home makeKeyAndOrderFront:nil];
+  _homeShown = YES;
+  [self watchAgain];
+  if (_filter.enabled && !behind) [_home makeFirstResponder:_list.tableView];
+}
+
+- (void)windowWillClose:(NSNotification *)note {
+  _homeShown = NO;
+  [self watchAgain];
+}
+
+- (BOOL)summaryShown {
+  return _summaryShown;
+}
+
+- (void)setSummaryShown:(BOOL)shown {
+  _summaryShown = shown;
+  [self watchAgain];
+}
+
+- (void)watchAgain {
+  self.watching = _summaryShown || _homeShown;
+}
+
+/// Its device has gone: the window closes, and lets go of the pane it holds.
+- (void)leaveHome {
+  _home.delegate = nil;
+  [_home close];
+  _home.contentView = nil;
+}
+
+@end

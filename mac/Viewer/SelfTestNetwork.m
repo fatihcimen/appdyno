@@ -24,21 +24,16 @@ static NSDictionary *probing(NSArray<NSDictionary *> *entries, NSDictionary *mor
   return m;
 }
 
-/// Whether a part of the pane shows, whole, inside it.
-BOOL MVStands(NSView *part, NSView *pane) {
-  [pane.window layoutIfNeeded];
-  NSRect at = [part convertRect:part.bounds toView:pane];
-  return !part.isHiddenOrHasHiddenAncestor && at.size.width > 0 && NSContainsRect(NSInsetRect(pane.bounds, -0.5, -0.5), at);
-}
-
 /// A picture of the window as it stands, into the folder APPDYNO_NETPANE_LOOK names: a state to be judged by eye, which
 /// no check here can do. With no folder named it does nothing.
 void MVLook(MVWindow *window, NSString *name) {
   NSString *folder = NSProcessInfo.processInfo.environment[@"APPDYNO_NETPANE_LOOK"];
   if (!folder.length) return;
-  [window.nsWindow layoutIfNeeded];
+  // the Network window where it shows, which the pane stands in
+  NSWindow *shown = window.inspector.networkWindow.isVisible ? window.inspector.networkWindow : window.nsWindow;
+  [shown layoutIfNeeded];
   MVPump(0.4);
-  MVWriteWindow(window.nsWindow, [folder stringByAppendingPathComponent:[name stringByAppendingString:@".png"]]);
+  MVWriteWindow(shown, [folder stringByAppendingPathComponent:[name stringByAppendingString:@".png"]]);
 }
 
 /// A colour as its three parts, in the look it is asked in: two colours made apart are one hue where these are alike.
@@ -152,9 +147,10 @@ static void checkCapture(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
 
 /// The requests: under their hosts, counted, narrowed by words in either language and by the scope of what failed.
 static void checkList(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
-  MVList *list = [pane valueForKey:@"_list"];
+  MVNetworkTable *list = [pane valueForKey:@"_list"];
   MVFilterField *filter = pane.filter;
-  NSButton *failed = MVFindControl(pane, @"networkFailed");
+  NSView *top = MVNetworkTop(pane);
+  NSButton *failed = MVFindControl(pane.filter, @"networkFailed");
   NSArray<NSDictionary *> *two = @[@{@"id": @7,
                                      @"method": @"GET",
                                      @"url": @"https://a.test/x?token=•••",
@@ -164,7 +160,7 @@ static void checkList(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDi
                                      @"how": @"mocked"},
                                    request(8, @"POST", @"https://b.test/pay", 500, 9)];
   [pane show:probing(two, @{})];
-  MVCheck(@"requests: each stands under its host, by its method and path, the card gone", [[list.rows valueForKey:@"title"] isEqual:(@[@"a.test", @"GET /x", @"b.test", @"POST /pay"])] && [[pane valueForKey:@"_card"] isHidden] && MVStands(list, pane) && MVStands(filter, pane), [[list.rows valueForKey:@"title"] componentsJoinedByString:@"|"]);
+  MVCheck(@"requests: each stands in the order it began, by its method and path, the card gone and the filter in the toolbar", [[list.rows valueForKey:@"title"] isEqual:(@[@"GET /x", @"POST /pay"])] && [[pane valueForKey:@"_card"] isHidden] && MVStands(list, pane) && MVStands(filter, top) && NSMaxY([filter convertRect:filter.bounds toView:top]) > NSMaxY([pane convertRect:pane.bounds toView:top]), [[list.rows valueForKey:@"title"] componentsJoinedByString:@"|"]);
   MVCheck(@"requests: one a rule answered says so, and one the server refused is marked", [pane.rows[0].detail containsString:MVWord(@"Mocked")] && pane.rows[1].tint != nil && !pane.note.length, pane.rows[0].detail);
   [pane show:probing([two arrayByAddingObject:@{@"id": @9,
                                                 @"method": @"GET",
@@ -173,7 +169,7 @@ static void checkList(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDi
                                                 @"inFlight": @YES}],
                      @{@"total": @1234})];
   MVLook(window, @"list");
-  MVCheck(@"requests: one still under way stands with its host's, and says for how long", [titles(pane) isEqual:@"GET /x|GET /feed|POST /pay"] && [pane.rows[1].detail isEqual:MVFormat(@"In flight for %@", @[@"41.0 s"])] && pane.rows[1].spins && [pane.rows[1].symbol isEqual:@"hourglass"], [[pane.rows valueForKey:@"detail"] componentsJoinedByString:@"|"]);
+  MVCheck(@"requests: one still under way stands last, as it began last, and says for how long", [titles(pane) isEqual:@"GET /x|POST /pay|GET /feed"] && [pane.rows[2].detail isEqual:MVFormat(@"In flight for %@", @[@"41.0 s"])] && pane.rows[2].spins && [pane.rows[2].symbol isEqual:@"hourglass"], [[pane.rows valueForKey:@"detail"] componentsJoinedByString:@"|"]);
   NSTextField *state = [pane valueForKey:@"_state"];
   MVCheck(@"requests: a list that is the latest of more says how many it shows of how many, and the capture's row how many there are", [pane.note isEqual:@"Showing the latest 3 of 1,235 requests"] && [state.accessibilityLabel hasSuffix:@", 1,235 requests"], [NSString stringWithFormat:@"%@ | %@", pane.note, state.stringValue]);
   MVTestTurkish(YES);
@@ -191,9 +187,9 @@ static void checkList(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDi
   NSString *english = [@[found(@"failed"), found(@"Failed"), found(@"başarısız"), found(@"mocked"), found(@"post 500")] componentsJoinedByString:@" "];
   MVCheck(@"requests: `failed` and `başarısız` find what failed in a Turkish window and an English one, in capitals and without the marks", [turkish isEqual:@"POST /pay POST /pay POST /pay POST /pay POST /pay POST /pay"] && [mocked isEqual:@"GET /x GET /x GET /x GET /x"] && [english isEqual:@"POST /pay POST /pay POST /pay GET /x POST /pay"], [NSString stringWithFormat:@"%@ ; %@ ; %@", turkish, mocked, english]);
   filter.words = @"nothing-has-this";
-  MVCheck(@"requests: words that leave nothing say so, and the filter stays to be changed", !pane.rows.count && [pane.note isEqual:MVWord(@"No request here matches the filter.")] && MVStands(filter, pane), pane.note);
+  MVCheck(@"requests: words that leave nothing say so, and the filter stays to be changed", !pane.rows.count && [pane.note isEqual:MVWord(@"No request here matches the filter.")] && MVStands(filter, top), pane.note);
   filter.words = @"";
-  MVCheck(@"requests: what failed is counted beside the filter, one a rule answered not among it", MVStands(failed, pane) && [failed.accessibilityLabel hasSuffix:@", 1"] && [failed.accessibilityValue isEqual:@NO], failed.accessibilityLabel);
+  MVCheck(@"requests: what failed is counted beside the filter, one a rule answered not among it", MVStands(failed, top) && [failed.accessibilityLabel hasSuffix:@", 1"] && [failed.accessibilityValue isEqual:@NO], failed.accessibilityLabel);
   [window pokeClick:@"networkFailed"];
   MVPump(0.1);
   MVCheck(@"requests: its scope leaves only what failed, and says it is on", [titles(pane) isEqual:@"POST /pay"] && [failed.accessibilityValue isEqual:@YES], titles(pane));
@@ -201,14 +197,14 @@ static void checkList(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDi
   MVPump(0.1);
   MVSegments *sections = [pane valueForKey:@"_sections"];
   NSButton *requests = MVFindControl(sections, @"networkShowRequests");
-  MVCheck(@"requests: the sections stand as one choice of two, the one chosen said, with how many it holds", MVStands(sections, pane) && sections.chosen == 0 && [requests.accessibilityLabel isEqual:[NSString stringWithFormat:@"%@, 2", MVWord(@"Requests")]] && [requests.accessibilityValue isEqual:@YES] && [requests.accessibilityRole isEqual:NSAccessibilityRadioButtonRole], requests.accessibilityLabel);
+  MVCheck(@"requests: the sections stand as one choice of two, the one chosen said, with how many it holds", MVStands(sections, top) && sections.chosen == 0 && [requests.accessibilityLabel isEqual:[NSString stringWithFormat:@"%@, 2", MVWord(@"Requests")]] && [requests.accessibilityValue isEqual:@YES] && [requests.accessibilityRole isEqual:NSAccessibilityRadioButtonRole], requests.accessibilityLabel);
   [sent removeAllObjects];
 }
 
-/// A row for each way a request can stand: its mark and its figures, with nothing that is no figure; its host's heading,
-/// counted and closed; and what a screen reader has of it.
+/// A row for each way a request can stand: its mark and its figures, with nothing that is no figure; its columns, sorted
+/// as a person clicks them; and what a screen reader has of it.
 static void checkRows(MVWindow *window, MVNetworkPane *pane) {
-  MVList *list = [pane valueForKey:@"_list"];
+  MVNetworkTable *list = [pane valueForKey:@"_list"];
   NSArray<NSDictionary *> *all = @[
     request(1, @"GET", @"https://api.test:8443/v1/items", 200, 23),
     request(2, @"GET", @"https://api.test:8443/assets/hero.png", 304, 37296),
@@ -255,16 +251,26 @@ static void checkRows(MVWindow *window, MVNetworkPane *pane) {
   MVCheck(@"rows: colour sits in the mark, one hue for the app's fault, one for the server's and the way, one for a rule's doing", [hue(rows[2].tint) isEqual:hue(MVOrange())] && [hue(rows[3].tint) isEqual:hue(rows[4].tint)] && [hue(rows[5].tint) isEqual:hue(MVAgent())] && [hue(rows[6].tint) isEqual:hue(MVAgent())] && ![hue(rows[3].tint) isEqual:hue(rows[6].tint)] && ![hue(rows[2].tint) isEqual:hue(rows[3].tint)], [@[hue(rows[2].tint), hue(rows[3].tint), hue(rows[5].tint)] componentsJoinedByString:@" | "]);
   MVCheck(@"rows: one a rule failed says only that, with no status of 0, no time, no size and no cut error", [rows[6].detail isEqual:MVWord(@"Failed by a rule")] && !rows[6].bad && rows[4].bad && [rows[4].detail isEqual:@"8 ms · Failed: Could not connect to the server."], [NSString stringWithFormat:@"%@ | %@", rows[6].detail, rows[4].detail]);
   MVCheck(@"rows: a screen reader hears how each stands in words, as its mark is none", [rows[3].says isEqual:@"POST /v1/pay, failed, 500, 8 ms"] && [rows[5].says isEqual:@"GET /v1/profile, 200, 1 ms, 29 B, Mocked"] && [rows[7].says isEqual:@"GET /v1/feed, In flight for 1.7 s"], [@[rows[3].says, rows[5].says, rows[7].says] componentsJoinedByString:@" | "]);
-  NSArray<MVRow *> *heads = [list.rows filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"header == YES"]];
-  MVCheck(@"hosts: each heading has its host, its port apart, how many requests and how many failed", heads.count == 2 && [heads[0].line isEqual:@"api.test"] && [heads[0].ends isEqual:@":8443"] && heads[0].count == 3 && heads[0].failed == 1 && heads[1].count == 5 && heads[1].failed == 2 && [heads[1].says isEqual:@"pay.test, 5 requests, 2 failed"], heads[1].says);
-  list.onToggle(heads[1]);
-  MVCheck(@"hosts: a heading clicked closes its requests under it, and still says how many it has", [titles(pane) isEqual:@"GET /v1/items|GET /assets/hero.png|DELETE /v1/coupons/SPRING"] && list.rows.lastObject.closed && list.rows.lastObject.count == 5, titles(pane));
-  pane.filter.words = @"health";
-  MVCheck(@"hosts: what a person looks for is found in a host that is closed", [titles(pane) isEqual:@"GET /v1/health"], titles(pane));
+  // what each column shows of a row, as it is drawn
+  NSString * (^cells)(NSUInteger) = ^(NSUInteger at) {
+    NSMutableArray<NSString *> *words = [NSMutableArray array];
+    for (NSInteger c = 0; c < list.tableView.numberOfColumns; c++) [words addObject:((NSTableCellView *)[list.tableView viewAtColumn:c row:(NSInteger)at makeIfNecessary:YES]).textField.stringValue];
+    return [words componentsJoinedByString:@"|"];
+  };
+  NSArray<NSString *> *columns = [list.tableView.tableColumns valueForKey:@"title"];
+  NSArray<NSString *> *named = @[MVWord(@"Path"), MVWord(@"Method"), MVWord(@"Status"), MVWord(@"Host"), MVWord(@"Type"), MVWord(@"Size"), MVWord(@"Duration"), MVWord(@"Time")];
+  NSString *hero = cells(1), *mocked = cells(5);
+  NSImage *mark = ((NSTableCellView *)[list.tableView viewAtColumn:0 row:3 makeIfNecessary:YES]).imageView.image;
+  MVCheck(@"columns: a request's path with its mark, method, status, host with its port, type, size, duration and time each stand in a column of their own", [columns isEqual:named] && [hero hasPrefix:@"/assets/hero.png|GET|304|api.test:8443|png||37.3 s|"] && [mocked hasPrefix:@"/v1/profile|GET|200|pay.test||29 B|1 ms|"] && mark.size.width > 0, [NSString stringWithFormat:@"%@ ; %@", hero, mocked]);
+  list.tableView.sortDescriptors = @[[NSSortDescriptor sortDescriptorWithKey:@"status" ascending:NO]];
+  NSString *byStatus = titles(pane);
+  [pane choose:@"networkByHost"];
+  NSString *byHost = titles(pane);
+  [pane choose:@"networkByTime"];
+  MVCheck(@"columns: a column clicked sorts by it, and By Host and By Time in the menu sort by those", [byStatus hasPrefix:@"POST /v1/pay|DELETE /v1/coupons/SPRING|GET /assets/hero.png|"] && [byHost hasPrefix:@"GET /v1/items|GET /assets/hero.png|DELETE /v1/coupons/SPRING|POST /v1/pay"] && [titles(pane) hasPrefix:@"GET /v1/items|GET /assets/hero.png"], [NSString stringWithFormat:@"%@ ; %@", byStatus, byHost]);
   pane.filter.words = @"#4";
   MVCheck(@"rows: a request is found by the number an agent names it by", [titles(pane) isEqual:@"POST /v1/pay"], titles(pane));
   pane.filter.words = @"";
-  list.onToggle(list.rows.lastObject);
   NSArray<NSString *> *offered = [list.rowActions(rows[3]) valueForKey:@"name"];
   NSArray<NSString *> *deeds = @[MVWord(@"Copy as cURL"), MVWord(@"Mock This Answer"), MVWord(@"Hold Requests Like This"), MVWord(@"Hold Answers Like This"), MVWord(@"Copy Address"), MVWord(@"Show Only This Host")];
   MVCheck(@"rows: what is done to a request is offered on its row, to a screen reader as in its menu", [offered isEqual:deeds] && list.rowMenu.delegate == (id)pane, [offered componentsJoinedByString:@"|"]);
@@ -273,26 +279,11 @@ static void checkRows(MVWindow *window, MVNetworkPane *pane) {
   [list.rowActions(rows[3])[5] handler]();
   MVCheck(@"rows: Show Only This Host narrows the list to it", [pane.filter.words isEqual:@"pay.test"] && pane.rows.count == 5, pane.filter.words);
   pane.filter.words = @"";
-  // many rows, and one chosen far down: the detail that opens under the list takes room, and the row stays in sight
-  NSMutableArray<NSDictionary *> *many = [NSMutableArray array];
-  for (NSInteger i = 0; i < 60; i++) [many addObject:request(100 + i, @"GET", [NSString stringWithFormat:@"https://api.test/v1/items/%ld", (long)i], 200, i)];
-  [pane show:probing(many, @{})];
-  MVPokeListRow(list, @"GET /v1/items/40");
-  MVPump(0.2);
-  NSTableView *table = [list valueForKey:@"_table"];
-  [window.nsWindow layoutIfNeeded];
-  MVCheck(@"rows: the one chosen stays in sight above what opens of it", table.selectedRow >= 0 && NSContainsRect(NSInsetRect(table.visibleRect, 0, -1), [table rectOfRow:table.selectedRow]) && pane.detail.length > 0, NSStringFromRect([table rectOfRow:table.selectedRow]));
-  MVLook(window, @"rows-chosen");
-  many[40] = request(140, @"GET", @"https://api.test/v1/items/40", 200, 999);
-  [pane show:probing(many, @{})];
-  MVCheck(@"rows: read again, the same rows keep the one chosen, and only what changed is drawn again", [list.selected.key isEqual:@"140"] && [list.selected.ends isEqual:@"999 ms"], list.selected.ends);
-  list.onKey(@"escape");
-  MVCheck(@"rows: Esc in the list leaves the request, and what showed of it closes", !list.selected && !pane.detail.length, pane.detail);
 }
 
 /// One request chosen, and what is done to it and to the capture.
 static void checkRequest(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
-  MVList *list = [pane valueForKey:@"_list"];
+  MVNetworkTable *list = [pane valueForKey:@"_list"];
   NSArray<NSDictionary *> *two = @[@{@"id": @7,
                                      @"method": @"GET",
                                      @"url": @"https://a.test/x?token=•••",
@@ -321,6 +312,9 @@ static void checkRequest(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
                           @"responseBodySize": @16};
   [pane show:@{@"op": @"network", @"detail": parts}];
   NSString *inEnglish = pane.detail;
+  NSInteger typeColumn = [list.tableView columnWithIdentifier:@"type"];
+  NSString *type = ((NSTableCellView *)[list.tableView viewAtColumn:typeColumn row:list.tableView.selectedRow makeIfNecessary:YES]).textField.stringValue;
+  MVCheck(@"request: its type in the list is what its answer said it was, once its headers come", [type isEqual:@"json"], type);
   MVTestTurkish(YES);
   [pane show:@{@"op": @"network", @"detail": parts}];
   NSString *inTurkish = pane.detail;
@@ -411,7 +405,7 @@ static void checkStopped(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
                @"ways": @[@"probe"],
                @"entries": left,
                @"total": @2}];
-  MVCheck(@"stopped: the requests stay with the words that narrow them, and the row says when it stopped and offers Start", pane.rows.count == 2 && MVStands(pane.filter, pane) && [state.stringValue hasPrefix:MVFormat(@"Stopped at %@", @[@""])] && [state.stringValue hasSuffix:@" · 2 requests"] && [go.title isEqual:MVWord(@"Start")] && MVStands(go, [pane valueForKey:@"_captureRow"]), state.stringValue);
+  MVCheck(@"stopped: the requests stay with the words that narrow them, and the row says when it stopped and offers Start", pane.rows.count == 2 && MVStands(pane.filter, MVNetworkTop(pane)) && [state.stringValue hasPrefix:MVFormat(@"Stopped at %@", @[@""])] && [state.stringValue hasSuffix:@" · 2 requests"] && [go.title isEqual:MVWord(@"Start")] && MVStands(go, [pane valueForKey:@"_captureRow"]), state.stringValue);
   pane.filter.words = @"pay";
   MVCheck(@"stopped: and those words still narrow the list", [titles(pane) isEqual:@"POST /pay"], titles(pane));
   MVPokeListRow([pane valueForKey:@"_list"], @"POST /pay");
@@ -430,7 +424,7 @@ static void checkStopped(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
                @"entries": @[@{@"direction": @"Received",
                                @"host": @"uid 10123",
                                @"bytes": @2048}]}];
-  MVCheck(@"network: a count stands as a row too, with Read Again where nothing reads it by itself, and no speed or sections", [pane.rows[0].title isEqual:@"Received · uid 10123"] && MVStands([pane valueForKey:@"_again"], pane) && [[pane valueForKey:@"_throttle"] isHidden] && [[pane valueForKey:@"_sections"] isHidden], pane.rows[0].title);
+  MVCheck(@"network: a count stands as a row too, with Read Again where nothing reads it by itself, and no speed or sections", [pane.rows[0].title isEqual:@"Received · uid 10123"] && MVStands([pane valueForKey:@"_again"], MVNetworkTop(pane)) && [[pane valueForKey:@"_throttle"] isHidden] && [[pane valueForKey:@"_sections"] isHidden], pane.rows[0].title);
 }
 
 void MVCheckNetwork(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
@@ -438,6 +432,7 @@ void MVCheckNetwork(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDict
   checkCapture(window, pane, sent);
   checkList(window, pane, sent);
   checkRows(window, pane);
+  MVCheckNetworkTable(window, pane);
   checkRequest(window, pane, sent);
   MVCheckNetworkRules(window, pane, sent);
   [window pokeClick:@"networkShowRequests"];

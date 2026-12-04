@@ -126,9 +126,53 @@ static void checkNetwork(MVWindow *window) {
                                                                                              @"pane": @"network",
                                                                                              @"on": @YES}],
           sent.description);
+  // the pane stands in a window of its own, opened from its summary in the Inspector as a person opens it
+  NSButton *open = MVFindControl(window.inspector, @"networkOpenWindow");
+  [window pokeClick:@"networkOpenWindow"];
+  MVPump(0.3);
+  MVCheckRowClick(@"network: Open Network Window in the Inspector opens the pane's own window, at a size to read in, and reading goes on", pane.home.isVisible && NSWidth(pane.frame) >= 700 && NSHeight(pane.frame) >= 400 && MVStands(open, window.inspector) && pane.watching, NSStringFromRect(pane.frame));
+  if (!pane.home.isVisible) [pane openWindow:YES];
   MVCheckNetwork(window, pane, sent);
   MVCheckNetworkKept(pane, sent);
   MVCheckNetworkPhone(window, pane, sent);
+  [sent removeAllObjects];
+  [window showPane:MVPaneLogs];
+  MVPump(0.1);
+  MVCheck(@"network: with its window open, the pane reads on while the Inspector shows another", pane.watching && !sent.count, sent.description);
+  // closing the window loses nothing it listed, and its summary leads back to each request
+  [pane show:@{@"op": @"network",
+               @"capturing": @"probe",
+               @"ways": @[@"probe"],
+               @"entries": @[@{@"id": @1,
+                               @"method": @"GET",
+                               @"url": @"https://a.test/one",
+                               @"status": @200,
+                               @"ms": @3},
+                             @{@"id": @2,
+                               @"method": @"POST",
+                               @"url": @"https://a.test/two",
+                               @"status": @500,
+                               @"ms": @9}]}];
+  [pane.home performClose:nil];
+  MVPump(0.1);
+  NSDictionary *off = @{@"op": @"paneWatch",
+                        @"pane": @"network",
+                        @"on": @NO};
+  MVCheck(@"network: its window closed, and its summary not shown, it reads nothing, and keeps what it listed", !pane.home.isVisible && !pane.watching && [sent.lastObject isEqual:off] && pane.rows.count == 2, sent.description);
+  [window showPane:MVPaneNetwork];
+  MVPump(0.1);
+  MVList *latest = [pane.side valueForKey:@"_latest"];
+  NSArray *keys = [latest.rows valueForKey:@"key"];
+  MVCheck(@"network: its summary in the Inspector lists the latest requests, the newest first, and reads the device", [keys isEqual:@[@"2", @"1"]] && MVStands(latest, window.inspector) && pane.watching, [keys componentsJoinedByString:@" "]);
+  // as a person clicks its row, or by its action where a test's click reaches no table
+  MVPokeListRow(latest, @"GET /one");
+  MVPump(0.2);
+  NSString *chosen = [[pane valueForKey:@"_list"] selected].key;
+  MVCheck(@"network: a request clicked in the summary opens the window on it, its card beside the list", pane.home.isVisible && [chosen isEqual:@"1"] && pane.detail.length, chosen);
+  [pane.home performClose:nil];
+  [pane show:@{@"op": @"network",
+               @"capturing": @NO,
+               @"ways": @[@"probe"]}];
 }
 
 /// Every label's words under a view.

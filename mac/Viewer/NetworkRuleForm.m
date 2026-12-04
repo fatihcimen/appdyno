@@ -2,6 +2,7 @@
 // match, and then what it does, an answer with a status and a body, a wait, a failure or another host. Its line stands
 // under them for who would rather type it. The parent reads a rule's line into these and writes them as a line, so the
 // two never disagree on how a rule is written. A name stands over its field, as Turkish names are the longer ones.
+#import "Network.h"
 #import "Place.h"
 #import "Window.h"
 #import "Words.h"
