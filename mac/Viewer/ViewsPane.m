@@ -167,6 +167,8 @@ static NSString *const kWidgetKey = @"w";
   _file = file;
   [self mark:-1];
   _placed = nil;
+  // shown before it is given its views: a picture hidden as they came drew none once it showed
+  [self showParts];
   // a read that comes once the pane has gone keeps no picture: the next show reads again
   [_scene showViews:_views picture:file && _watching ? MVPictureFitting(file, NSMakeSize(kSceneHigh, kSceneHigh), NULL) : nil];
   NSMutableArray<MVRow *> *rows = [NSMutableArray array];
