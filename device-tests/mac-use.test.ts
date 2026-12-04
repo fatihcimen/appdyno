@@ -133,6 +133,20 @@ async function runnerKept() {
 }
 
 /**
+ * The windows of this build running, by their program's whole path: a hub of another checkout on this Mac runs a build
+ * of its own, and one started while this test ran is not this test's.
+ */
+async function ownViewers(binary: string) {
+  const { stdout } = await run('ps', ['-axo', 'pid=,comm=']);
+  const own = new Set<number>();
+  for (const line of stdout.trim().split('\n')) {
+    const [, pid = '', comm = ''] = /^\s*(\d+)\s+(.*)$/.exec(line) ?? [];
+    if (comm === binary) own.add(Number(pid));
+  }
+  return own;
+}
+
+/**
  * Each process of the tree's CPU, % of a core, and memory every 2 s while `steps` run: what a step burned, what grew.
  */
 function watchTree(skip: Set<number>) {
@@ -587,9 +601,7 @@ describe.runIf(UDID)('the Mac app used as a person uses it, on a busy Mac', () =
         }),
       );
       const skip = new Set(loops.map((l) => must(l.pid, 'a loop')));
-      const viewersBefore = new Set(
-        (await table()).filter((r) => r.comm.startsWith('appdyno-viewer')).map((r) => r.pid),
-      );
+      const viewersBefore = await ownViewers(binary);
       const watch = watchTree(skip);
       const use = stepper();
       try {
@@ -613,8 +625,9 @@ describe.runIf(UDID)('the Mac app used as a person uses it, on a busy Mac', () =
         const afterQuit = treeOf(rows, skip).filter(
           (r) => r.pid !== process.pid && !kept.has(r.pid),
         );
+        const left = await ownViewers(binary);
         const viewersLeft = (await table()).filter(
-          (r) => r.comm.startsWith('appdyno-viewer') && !viewersBefore.has(r.pid),
+          (r) => left.has(r.pid) && !viewersBefore.has(r.pid),
         );
         await Promise.all(use.sampling);
         const steps = stepsRead(use, watch);
