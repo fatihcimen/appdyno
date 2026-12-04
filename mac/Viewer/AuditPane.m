@@ -261,6 +261,8 @@ static NSTextField *_Nullable wordsIn(NSView *view) {
   // more that say the same at one place, as a list piles rows while it loads
   if ([f[@"count"] integerValue] > 1) [parts addObject:[NSString stringWithFormat:@"×%@", f[@"count"]]];
   row.detail = [parts componentsJoinedByString:@" · "];
+  // two criteria's names and how sure: cut in its middle, the line under lost the end of one and the start of the other
+  row.wraps = YES;
   row.help = [@[row.title, row.detail, MVFormat(@"Finding %@", @[[f[@"id"] description] ?: @""])] componentsJoinedByString:@"\n"];
   row.symbol = kSure[sure][2];
   // a failure that is certain is red; one likely, or a person's to check, is orange: each with a symbol of its own
@@ -309,6 +311,7 @@ static NSTextField *_Nullable wordsIn(NSView *view) {
     NSMutableArray<NSString *> *parts = [NSMutableArray arrayWithObjects:verdict, MVFindingWords([f[@"message"] description] ?: @""), nil];
     if (quoted(f)) [parts insertObject:namesOf(f, names) atIndex:0];
     row.detail = [parts componentsJoinedByString:@" · "];
+    row.wraps = YES;
     row.help = row.detail;
     row.symbol = @"minus.circle";
     row.tint = MVQuietColor();
@@ -375,6 +378,17 @@ static NSTextField *_Nullable wordsIn(NSView *view) {
 
 - (NSString *)said {
   return _state.stringValue;
+}
+
+/// Its words wrap at the width the pane has: an Inspector beside scroll bars that always show, as a mouse's Mac has
+/// them, is narrower than 288 points, and words wrapped at 288 there were cut.
+- (void)layout {
+  CGFloat wide = NSWidth(self.bounds);
+  for (NSTextField *said in @[_state, _cardTitle, _cardWords]) {
+    CGFloat at = said == _state ? wide : wide - 24;
+    if (wide > 24 && said.preferredMaxLayoutWidth != at) said.preferredMaxLayoutWidth = at;
+  }
+  [super layout];
 }
 
 @end

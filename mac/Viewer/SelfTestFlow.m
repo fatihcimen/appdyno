@@ -160,44 +160,50 @@ void MVWordsCut(NSView *view, NSView *pane, NSMutableArray<NSString *> *found) {
   for (NSView *child in view.subviews) MVWordsCut(child, pane, found);
 }
 
-/// At the Inspector's width, in both of the window's languages: its column fills the pane from its top, and no word of
-/// its own is cut in any state. The column once stood in the middle of the pane, its card at the right.
+/// The pane `wide` points wide in each of its states: what is cut in each goes in `found`.
+static void fitsAt(double wide, NSMutableArray<NSString *> *found) {
+  MVFlowPane *pane = [[MVFlowPane alloc] initWithFrame:NSMakeRect(0, 0, wide, 900) target:NSNull.null];
+  void (^state)(NSString *, NSDictionary *) = ^(NSString *name, NSDictionary *m) {
+    if (m) [pane show:m];
+    [pane layoutSubtreeIfNeeded];
+    NSMutableArray<NSString *> *here = [NSMutableArray array];
+    MVWordsCut(pane, pane, here);
+    if (here.count) [found addObject:[NSString stringWithFormat:@"%.0f %@: %@", wide, name, [here componentsJoinedByString:@", "]]];
+  };
+  [pane showElement:@{@"role": @"textField",
+                      @"label": @"Mobile phone, caret kept",
+                      @"id": @"mobile_caret_input",
+                      @"tap": @"tap id=x",
+                      @"contrast": @[],
+                      @"contrastNote": @"Not read while recording"}];
+  state(@"empty", nil);
+  NSView *record = MVFindControl(pane, @"recordFlow");
+  NSView *card = [[pane valueForKey:@"_what"] superview].superview;
+  NSView *clicks = [pane valueForKey:@"_clicks"];
+  NSRect r = [record convertRect:record.bounds toView:pane], c = [card convertRect:card.bounds toView:pane], k = [clicks convertRect:clicks.bounds toView:pane];
+  double top = pane.isFlipped ? NSMinY(r) : NSHeight(pane.bounds) - NSMaxY(r);
+  MVCheck(@"flow: its column starts at the pane's top left, and its card and choices span it", NSMinX(r) < 0.5 && top < 0.5 && NSMinX(c) < 0.5 && fabs(NSWidth(c) - wide) < 0.5 && fabs(NSWidth(k) - wide) < 0.5, [NSString stringWithFormat:@"record %@, card %@, choices %@", NSStringFromRect(r), NSStringFromRect(c), NSStringFromRect(k)]);
+  state(@"recording", recording(YES));
+  NSMutableDictionary *saved = [recording(NO) mutableCopy];
+  saved[@"file"] = @"/Users/someone/Desktop/appdyno-ux-dev 2026-12-04 21.59.00.flow";
+  saved[@"end"] = @"It ended on another screen than it began on: an app that reopens its last screen starts a replay there";
+  state(@"saved", saved);
+  state(@"replaying", replayed(@[@"passed", @"running"], @{@"state": @"running"}));
+  state(@"failed", replayed(@[@"passed", @"passed", @"failed"], @{@"state": @"failed",
+                                                                  @"ms": @9000,
+                                                                  @"why": @[@"The device did not answer in time"]}));
+  [[pane valueForKey:@"_steps"] selectKey:@"2"];
+  state(@"naming", nil);
+}
+
+/// At the Inspector's width, and at what it leaves beside scroll bars that always show, in both of the window's
+/// languages: its column fills the pane from its top, and no word of its own is cut in any state. The column once stood
+/// in the middle of the pane, its card at the right.
 static void checkFits(void) {
   for (NSNumber *turkish in @[@NO, @YES]) {
     MVTestTurkish(turkish.boolValue);
-    MVFlowPane *pane = [[MVFlowPane alloc] initWithFrame:NSMakeRect(0, 0, 288, 900) target:NSNull.null];
     NSMutableArray<NSString *> *found = [NSMutableArray array];
-    void (^state)(NSString *, NSDictionary *) = ^(NSString *name, NSDictionary *m) {
-      if (m) [pane show:m];
-      [pane layoutSubtreeIfNeeded];
-      NSMutableArray<NSString *> *here = [NSMutableArray array];
-      MVWordsCut(pane, pane, here);
-      if (here.count) [found addObject:[NSString stringWithFormat:@"%@: %@", name, [here componentsJoinedByString:@", "]]];
-    };
-    [pane showElement:@{@"role": @"textField",
-                        @"label": @"Mobile phone, caret kept",
-                        @"id": @"mobile_caret_input",
-                        @"tap": @"tap id=x",
-                        @"contrast": @[],
-                        @"contrastNote": @"Not read while recording"}];
-    state(@"empty", nil);
-    NSView *record = MVFindControl(pane, @"recordFlow");
-    NSView *card = [[pane valueForKey:@"_what"] superview].superview;
-    NSView *clicks = [pane valueForKey:@"_clicks"];
-    NSRect r = [record convertRect:record.bounds toView:pane], c = [card convertRect:card.bounds toView:pane], k = [clicks convertRect:clicks.bounds toView:pane];
-    double top = pane.isFlipped ? NSMinY(r) : NSHeight(pane.bounds) - NSMaxY(r);
-    MVCheck(@"flow: its column starts at the pane's top left, and its card and choices span it", NSMinX(r) < 0.5 && top < 0.5 && NSMinX(c) < 0.5 && fabs(NSWidth(c) - 288) < 0.5 && fabs(NSWidth(k) - 288) < 0.5, [NSString stringWithFormat:@"record %@, card %@, choices %@", NSStringFromRect(r), NSStringFromRect(c), NSStringFromRect(k)]);
-    state(@"recording", recording(YES));
-    NSMutableDictionary *saved = [recording(NO) mutableCopy];
-    saved[@"file"] = @"/Users/someone/Desktop/appdyno-ux-dev 2026-12-04 21.59.00.flow";
-    saved[@"end"] = @"It ended on another screen than it began on: an app that reopens its last screen starts a replay there";
-    state(@"saved", saved);
-    state(@"replaying", replayed(@[@"passed", @"running"], @{@"state": @"running"}));
-    state(@"failed", replayed(@[@"passed", @"passed", @"failed"], @{@"state": @"failed",
-                                                                    @"ms": @9000,
-                                                                    @"why": @[@"The device did not answer in time"]}));
-    [[pane valueForKey:@"_steps"] selectKey:@"2"];
-    state(@"naming", nil);
+    for (NSNumber *width in @[@288, @272]) fitsAt(width.doubleValue, found);
     MVCheck(turkish.boolValue ? @"flow: no word of its own is cut in Turkish" : @"flow: no word of its own is cut", !found.count, [found componentsJoinedByString:@"; "]);
   }
   MVTestTurkish(NO);

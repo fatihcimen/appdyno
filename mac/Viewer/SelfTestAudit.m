@@ -38,26 +38,35 @@ static NSDictionary *findingOn(NSString *label, NSUInteger n) {
            @"variant": @"text 2.0"};
 }
 
-/// At the Inspector's width, in both of the window's languages: no word of its own is cut, its head and a finding chosen
-/// said whole; and a long list of findings is shown in less than a frame's budget of the main thread. The head once stood
-/// beside Check Again, cut after its second line, and a finding of two criteria was cut in its card's title.
+/// The pane `wide` points wide with a finding chosen: what is cut of its own words goes in `found`. Its list's rows are
+/// its table's, whose cells a pane outside a window lays out at no width of its own: a row says whole by wrapping.
+static void auditFitsAt(double wide, NSDictionary *names, NSMutableArray<NSString *> *found) {
+  MVAuditPane *pane = [[MVAuditPane alloc] initWithFrame:NSMakeRect(0, 0, wide, 900)];
+  [pane show:@{@"op": @"audit",
+               @"state": @"done",
+               @"standard": @"wcag22-aa",
+               @"summary": @"WCAG 2.2 AA, this screen: 0 failed, 10 for a person; 6 of 55 criteria tested, 49 not. Not a conformance result.",
+               @"baselineFile": @"/Users/someone/Projects/shop/.appdyno/a11y-baseline.json",
+               @"baseline": @"against /Users/someone/Projects/shop/.appdyno/a11y-baseline.json: new 2; known 1; waived 0",
+               @"issues": @[findingOn(@"Mobile phone, caret kept", 1)],
+               @"names": names}];
+  [pane choose:@"f1 text 2.0"];
+  [pane layoutSubtreeIfNeeded];
+  NSMutableArray<NSString *> *here = [NSMutableArray array];
+  MVWordsCut(pane, pane, here);
+  if (here.count) [found addObject:[NSString stringWithFormat:@"%.0f: %@", wide, [here componentsJoinedByString:@", "]]];
+}
+
+/// At the Inspector's width, and at what it leaves beside scroll bars that always show, in both of the window's
+/// languages: no word of its own is cut, its head and the finding chosen said whole; and a long list of
+/// findings is shown in less than a frame's budget of the main thread. The head once stood beside Check Again, cut after
+/// its second line, a row of two criteria was cut in the middle of its line under, and its card's title at its end.
 static void checkAuditFits(void) {
   NSDictionary *names = @{@"1.4.3": @"Contrast (Minimum)", @"1.4.6": @"Contrast (Enhanced)", @"4.1.2": @"Name, Role, Value"};
   for (NSNumber *turkish in @[@NO, @YES]) {
     MVTestTurkish(turkish.boolValue);
-    MVAuditPane *pane = [[MVAuditPane alloc] initWithFrame:NSMakeRect(0, 0, 288, 900)];
-    [pane show:@{@"op": @"audit",
-                 @"state": @"done",
-                 @"standard": @"wcag22-aa",
-                 @"summary": @"WCAG 2.2 AA, this screen: 0 failed, 10 for a person; 6 of 55 criteria tested, 49 not. Not a conformance result.",
-                 @"baselineFile": @"/Users/someone/Projects/shop/.appdyno/a11y-baseline.json",
-                 @"baseline": @"against /Users/someone/Projects/shop/.appdyno/a11y-baseline.json: new 2; known 1; waived 0",
-                 @"issues": @[findingOn(@"Mobile phone, caret kept", 1)],
-                 @"names": names}];
-    [pane choose:@"f1 text 2.0"];
-    [pane layoutSubtreeIfNeeded];
     NSMutableArray<NSString *> *found = [NSMutableArray array];
-    MVWordsCut(pane, pane, found);
+    for (NSNumber *wide in @[@288, @272]) auditFitsAt(wide.doubleValue, names, found);
     MVCheck(turkish.boolValue ? @"audit: no word of its own is cut in Turkish" : @"audit: no word of its own is cut", !found.count, [found componentsJoinedByString:@"; "]);
   }
   MVTestTurkish(NO);
@@ -162,7 +171,7 @@ void MVCheckAudit(MVWindow *window, NSMutableArray<NSDictionary *> *sent) {
   NSArray<NSString *> *want = @[group(@"Failed", 2), MVCapitalized(MVFindingWords(@"image control, no name")), @"“Faint text”", group(@"For a person to check", 2), MVCapitalized(MVFindingWords(@"2 controls are read as \"Add\"")), group(@"Platform guidance", 1), group(@"Since the last check", 1), @"Non-text Contrast", group(@"Not tested here", 2)];
   MVCheck(@"audit: WCAG's failures first, certain before likely, then what is a person's, each group counted as the head counts, the platform's apart and closed, what the last check found and what was not tested; each by its element's words, else by what is wrong", [titles isEqual:want] && [pane.said isEqual:[NSString stringWithFormat:@"%@\n%@", MVSentence(head), MVFindingWords(baseline)]] && export.enabled, [titles componentsJoinedByString:@"|"]);
   MVRow *faint = pane.rows[2], *icon = pane.rows[1], *fixed = pane.rows[7];
-  MVCheck(@"audit: a finding says what it fails, how sure it is in a word with a symbol of its own, what a baseline file says of it, what changed since the last check and how many say the same there", [icon.detail isEqual:[@[@"Non-text Content · Name, Role, Value", MVWord(@"Certain"), MVWord(@"New")] componentsJoinedByString:@" · "]] && [faint.detail isEqual:[@[@"Contrast (Minimum)", MVWord(@"Likely")] componentsJoinedByString:@" · "]] && ![faint.symbol isEqual:icon.symbol] && ![icon.tint isEqual:faint.tint] && [pane.rows[4].detail hasPrefix:[NSString stringWithFormat:@"Headings and Labels · %@ · %@", MVWord(@"Needs a person"), MVWord(@"In the baseline")]] && [pane.rows[4].detail hasSuffix:@" · ×2"] && [fixed.detail hasPrefix:MVWord(@"Fixed")], [@[icon.detail, faint.detail, pane.rows[4].detail, fixed.detail] componentsJoinedByString:@"|"]);
+  MVCheck(@"audit: a finding says what it fails, how sure it is in a word with a symbol of its own, what a baseline file says of it, what changed since the last check and how many say the same there, its line under wrapped whole and never cut in its middle", [icon.detail isEqual:[@[@"Non-text Content · Name, Role, Value", MVWord(@"Certain"), MVWord(@"New")] componentsJoinedByString:@" · "]] && [faint.detail isEqual:[@[@"Contrast (Minimum)", MVWord(@"Likely")] componentsJoinedByString:@" · "]] && ![faint.symbol isEqual:icon.symbol] && ![icon.tint isEqual:faint.tint] && icon.wraps && faint.wraps && fixed.wraps && [pane.rows[4].detail hasPrefix:[NSString stringWithFormat:@"Headings and Labels · %@ · %@", MVWord(@"Needs a person"), MVWord(@"In the baseline")]] && [pane.rows[4].detail hasSuffix:@" · ×2"] && [fixed.detail hasPrefix:MVWord(@"Fixed")], [@[icon.detail, faint.detail, pane.rows[4].detail, fixed.detail] componentsJoinedByString:@"|"]);
   MVCheck(@"audit: under the pointer, its id", [faint.help containsString:MVFormat(@"Finding %@", @[@"7kq2"])], faint.help);
   MVCheck(@"audit: no word of it says the app passes", !MVClaimsConformance(paneWords(pane)), paneWords(pane));
   // a re-check of the screen comes while they are read: they stay, dimmed, until its result takes their place
