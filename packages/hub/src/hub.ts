@@ -6,6 +6,7 @@ import {
   type ViewerLink,
   type ViewerHubAsk,
   type ViewerMessage,
+  type ViewerOrder,
   type ViewerSaid,
 } from '@appdyno/core';
 import { hubChoices, HubList, NOTHING_MADE, problemOf } from './hub-list.js';
@@ -40,8 +41,12 @@ export type HubServices = {
   end(): Promise<void>;
 };
 
-/** What a stage's session listens with. */
-type Stage = { message: (m: ViewerMessage) => void; exit: (tail: string) => void };
+/** What a stage's session listens with, and whether the window has its stage: one it made at an attach until it quit. */
+export type Stage = {
+  message: (m: ViewerMessage) => void;
+  exit: (tail: string) => void;
+  standing?: boolean;
+};
 type HubAsk = ViewerSaid<'hub'>;
 
 const POLL_MS = 2_000;
@@ -65,11 +70,25 @@ export function stageLink(
   stage: string,
   heard: Map<string, Stage>,
   windowGone: () => boolean,
+  leaving: Map<string, Stage[]>,
 ): ViewerLink {
   const own: Stage = { message: () => undefined, exit: () => undefined };
   heard.set(stage, own);
+  // a stage is its device's name: once the device is chosen again it is the new stream's, and an old one's late quit,
+  // as its limit sends where the window had no stage to close and said nothing, would close the new one's
+  const mine = () => heard.get(stage) === own;
+  const send = (m: ViewerOrder) => {
+    if (!mine()) return;
+    if (m.op === 'attach') own.standing = true;
+    // its goodbye is this one's, however soon the device is chosen again
+    if (m.op === 'quit' && own.standing) {
+      own.standing = false;
+      leaving.set(stage, [...(leaving.get(stage) ?? []), own]);
+    }
+    link().send({ ...m, stage });
+  };
   return {
-    send: (m) => link().send({ ...m, stage }),
+    send,
     onMessage: (listener) => {
       own.message = listener;
     },
@@ -78,8 +97,28 @@ export function stageLink(
       // once, however it ended: what waits for a stage whose window has gone would wait out its limit for nothing
       if (windowGone()) listener('');
     },
-    kill: () => link().send({ op: 'quit', stage }),
+    kill: () => send({ op: 'quit' }),
   };
+}
+
+/**
+ * What the window says of a stage, to the session whose stage it is. It answers in order, so until the goodbye of one
+ * told to quit has come, what it says of that name is the one's that is leaving.
+ */
+export function stageHeard(
+  m: ViewerMessage,
+  stage: string,
+  heard: Map<string, Stage>,
+  leaving: Map<string, Stage[]>,
+) {
+  const left = leaving.get(stage);
+  const to = left?.[0] ?? heard.get(stage);
+  if (m.op === 'closed') {
+    if (left?.shift() && !left.length) leaving.delete(stage);
+    if (to) to.standing = false;
+    to?.exit('');
+  }
+  to?.message(m);
 }
 
 /** What the hub's own viewer is started with: the app's switch shows as it is, each time the window starts. */
@@ -112,6 +151,7 @@ export async function runHub(ctx: ServerContext, o: HubRun): Promise<number> {
   const start = await windowMaker(o);
   let link: ViewerLink;
   const stages = new Map<string, Stage>();
+  const quitting = new Map<string, Stage[]>();
   const parent = new Parent(ctx, {
     serials: [],
     max: 2,
@@ -125,6 +165,7 @@ export async function runHub(ctx: ServerContext, o: HubRun): Promise<number> {
           serial,
           stages,
           () => windowGone,
+          quitting,
         ),
       ),
     noInput: false,
@@ -205,8 +246,7 @@ export async function runHub(ctx: ServerContext, o: HubRun): Promise<number> {
   let deaths: number[] = [];
   const heard = (m: ViewerMessage) => {
     if (typeof m.stage === 'string') {
-      if (m.op === 'closed') stages.get(m.stage)?.exit('');
-      stages.get(m.stage)?.message(m);
+      stageHeard(m, m.stage, stages, quitting);
       return;
     }
     if (m.op === 'closed') leaving = true;
@@ -233,7 +273,12 @@ export async function runHub(ctx: ServerContext, o: HubRun): Promise<number> {
       o.log(`the window ended, and comes back: ${tail.slice(-200)}`);
       list.forgetTold();
       listen(start());
-      for (const stage of stages.values()) stage.exit(tail);
+      // a new window has no stage, and says goodbye of none
+      quitting.clear();
+      for (const stage of stages.values()) {
+        stage.standing = false;
+        stage.exit(tail);
+      }
       void list.refresh().catch(() => undefined);
     });
   };
