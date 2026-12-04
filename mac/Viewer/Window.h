@@ -243,6 +243,8 @@ NSColor *MVMarkRed(void);
 @property(nonatomic, nullable) NSColor *tint;
 /// Its symbol stands on a tile of this colour.
 @property(nonatomic, nullable) NSColor *tile;
+/// A picture file that stands in the tile's place, as an app's icon: the tile where it reads as none.
+@property(nonatomic, copy, nullable) NSString *picture;
 @property(nonatomic, copy, nullable) NSString *key;
 /// What a list knows it by from one telling to the next, where its title and key change: its key, or its title, unless set.
 @property(nonatomic, copy, null_resettable) NSString *identity;

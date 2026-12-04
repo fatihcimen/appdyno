@@ -136,12 +136,18 @@ function windowApps({ device, hardware, session, ready }: WindowParts, policy: P
   const listApps = async (done?: { id: string; what: string }) => {
     // the person's own apps, as `manage_app list` names them, are told apart from the system's the device lists too
     const system = hardware?.systemApps === true;
-    const [own, all] = await Promise.all([
+    // and each with its icon, where the device's apps are on this Mac's disk: for the window, never an agent's list
+    const [own, all, icons] = await Promise.all([
       device.apps.listApps(false),
       system ? device.apps.listApps(true) : undefined,
+      device.apps.icons?.().catch(() => undefined),
     ]);
     const mine = new Set(own.map((a) => a.id));
-    const apps = (all ?? own).map((a) => ({ ...a, ...(mine.has(a.id) && { own: true }) }));
+    const apps = (all ?? own).map((a) => ({
+      ...a,
+      ...(mine.has(a.id) && { own: true }),
+      ...(icons?.[a.id] && { icon: icons[a.id] }),
+    }));
     const name = done ? (apps.find((a) => a.id === done.id)?.name ?? done.id) : undefined;
     session().tell({ op: 'apps', apps, ...(done && name && { note: `${done.what} ${name}` }) });
   };

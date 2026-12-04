@@ -12,6 +12,7 @@ describe("a window's Apps pane", () => {
       ]),
     ),
     uninstall: vi.fn(() => Promise.resolve(undefined)),
+    icons: () => Promise.resolve({ 'a.b': '/apps/App.app/AppIcon60x60@3x.png' }),
   };
 
   it("lists them, the person's own told apart from the system's", async () => {
@@ -22,7 +23,7 @@ describe("a window's Apps pane", () => {
         expect(told).toContainEqual({
           op: 'apps',
           apps: [
-            { id: 'a.b', name: 'App', own: true },
+            { id: 'a.b', name: 'App', own: true, icon: '/apps/App.app/AppIcon60x60@3x.png' },
             { id: 'com.apple.Preferences', name: 'Settings' },
           ],
         }),
