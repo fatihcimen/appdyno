@@ -38,13 +38,9 @@ NSArray<MVRow *> *MVDataTreeRows(NSArray<NSDictionary *> *entries, NSSet<NSStrin
     _open = [NSMutableSet set];
     _reveals = YES;
     _state = MVPaneNote(@"Shows the app's data once it is read");
-    _state.maximumNumberOfLines = 2;
+    // read again by itself as the screen changes: what it says has the pane's width, and the lines it needs
+    _state.maximumNumberOfLines = 0;
     MVHoldContent(_state);
-    [_state setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
-    NSButton *again = MVPlaceButton(@"Read Again", @"dataRead", self, @selector(again:));
-    NSStackView *head = [NSStackView stackViewWithViews:@[_state, again]];
-    head.spacing = 8;
-    _state.preferredMaxLayoutWidth -= again.fittingSize.width + head.spacing;
     NSMutableArray *sections = [NSMutableArray array];
     NSString *titles[] = {@"Files", @"Preferences", @"Databases"};
     for (NSInteger i = 0; i < 3; i++) {
@@ -86,7 +82,7 @@ NSArray<MVRow *> *MVDataTreeRows(NSArray<NSDictionary *> *entries, NSSet<NSStrin
     _picture.hidden = YES;
     _query = MVSendField(@"dataQuery", @"SELECT …", @"A query of the database chosen", self, @selector(queried:));
     // Show Real Values stands under what it reveals, the values the card and the list show
-    MVPaneFill(self, @[head, MVPaneRow(_sections), _list, _query, _card, _picture, [self realBox], [self fileButtons], [self editRow]], 8);
+    MVPaneFill(self, @[_state, MVPaneRow(_sections), _list, _query, _card, _picture, [self realBox], [self fileButtons], [self editRow]], 8);
     [self showPart:MVDataFiles];
   }
   return self;
@@ -147,10 +143,6 @@ NSArray<MVRow *> *MVDataTreeRows(NSArray<NSDictionary *> *entries, NSSet<NSStrin
 
 - (NSString *)preview {
   return _picture.hidden ? _text.string : [@"picture: " stringByAppendingString:_picture.toolTip ?: @""];
-}
-
-- (void)again:(id)sender {
-  [self ask];
 }
 
 /// The part shown, asked of the parent again.
