@@ -399,10 +399,22 @@ async function hubUsed({ probe, poke, onSim }: Hub, use: Steps) {
   await use.step(probe, 'hub: Device, dark and back', async () => {
     onSim({ pane: 7 });
     await pause(2_000);
+    // the simulator itself takes each, in seconds on a Mac this busy: dark mode set from the pane once stood minutes
+    // unchanged, the pane's switch flipped back by a read the change overtook
+    const appearance = async () =>
+      (await run('xcrun', ['simctl', 'ui', UDID, 'appearance'])).stdout.trim();
     onSim({ condition: 'dark_mode', value: 'on' });
-    await pause(4_000);
+    await untilWithin(10_000)(
+      'dark mode on the simulator',
+      async () => (await appearance()) === 'dark',
+    );
+    await pause(2_000);
     onSim({ condition: 'dark_mode', value: 'off' });
-    await pause(4_000);
+    await untilWithin(10_000)(
+      'light mode on the simulator',
+      async () => (await appearance()) === 'light',
+    );
+    await pause(2_000);
   });
   await use.step(probe, 'hub: another device and back', async () => {
     for (let i = 0; i < 2; i++) {
