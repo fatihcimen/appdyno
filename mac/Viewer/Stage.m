@@ -75,6 +75,8 @@ static const double kFollowSeconds = 0.5;
   if (m[@"control"]) return [_window perform:m[@"control"]];
   if (m[@"link"]) return [_window.inspector.links fill:m[@"link"] app:m[@"app"]];
   if (m[@"push"]) return [_window.inspector.push fill:m[@"push"]];
+  if (m[@"pushState"]) return [self say:_window.inspector.push.state];
+  if ([m[@"pushPick"] isKindOfClass:NSDictionary.class]) return [self say:[_window.inspector.push pick:m[@"pushPick"]]];
   if (m[@"condition"]) return [_window.inspector.device set:m[@"condition"] to:m[@"value"] ?: @""];
   if (m[@"issue"]) return [_window.inspector.audit choose:[m[@"issue"] description]];
   if (m[@"har"]) return [_window.inspector.network openHar:[m[@"har"] description]];

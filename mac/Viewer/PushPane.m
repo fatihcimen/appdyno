@@ -1,19 +1,31 @@
 // The Push pane: a push to an app by `push`, the op an agent calls. Which types the device takes, how each goes, the
 // fields each takes and the payload to start from are the op's: the pane shows them, and sends what a person fills in.
 // Where a route goes by a token a person may type, a token typed here goes to the parent alone, never to an op.
-#import "Place.h"
-#import "Window.h"
+#import "PushPane.h"
 #import "Words.h"
 
-static const double kBetween = 10, kPayloadHigh = 150;
+/// How long a person's typing of an app's id pauses before the pane asks what that app takes.
+static const double kTypingSeconds = 0.4, kPayloadHigh = 150;
+/// The Inspector's width less its insets, as a pane's words are measured.
+static const double kFormWide = MVInspectorWidth - 32;
 /// The fields a type may take, in the order they stand, by the op's names.
 static NSString *const kFields[] = {@"title", @"body", @"image", @"data"};
 enum { kFieldCount = sizeof kFields / sizeof kFields[0] };
-/// The kinds of token, by the op's names, as a person reads them.
-static NSString *const kKinds[][2] = {{@"device", @"Device"}, {@"activity", @"Activity"}, {@"start", @"Push to Start"}, {@"voip", @"VoIP"}, {@"widget", @"Widget"}};
+/// The form's rows: what the app is, what goes, then what it carries and Send.
+enum { kRowApp,
+       kRowType,
+       kRowHow,
+       kRowCannot,
+       kRowToken,
+       kRowMode,
+       kRowFields,
+       kRowPayload = kRowFields + kFieldCount,
+       kRowSend };
 
 /// A type as a person reads it: `live_activity` is Live Activity.
 static NSString *typeTitle(NSString *type) {
+  // VoIP as it is written, not as a word is capitalized
+  if ([type isEqual:@"voip"]) return @"VoIP";
   return MVWord([type stringByReplacingOccurrencesOfString:@"_" withString:@" "].capitalizedString);
 }
 
@@ -29,13 +41,6 @@ static NSString *typeWords(NSString *type) {
     @"widgets": @"Asks the app's widgets to load again",
   };
   return words[type] ?: @"";
-}
-
-/// A kind of token in English, where the table has it.
-static NSString *kindTitle(NSString *kind) {
-  for (size_t i = 0; i < sizeof kKinds / sizeof kKinds[0]; i++)
-    if ([kKinds[i][0] isEqual:kind]) return kKinds[i][1];
-  return kind;
 }
 
 /// `key=value` a line, as the op takes them: keys to strings.
@@ -56,60 +61,31 @@ static NSString *readable(NSString *json) {
   return pretty ? [[NSString alloc] initWithData:pretty encoding:NSUTF8StringEncoding] : json;
 }
 
-@interface MVPushPane () <NSTextFieldDelegate>
-@end
-
-@implementation MVPushPane {
-  NSTextField *_app, *_how, *_token, *_tokenNote;
-  NSString *_suggested, *_template;
-  NSPopUpButton *_type, *_kind;
-  NSArray<MVAccentButton *> *_modes;
-  NSGridView *_fields;
-  NSDictionary<NSString *, NSTextField *> *_inputs;
-  NSView *_payloadCard, *_tokenCard;
-  NSTextView *_payload;
-  MVAccentButton *_send;
-  BOOL _raw;
+/// A note under the type, its lines whole, however many a reason takes in Turkish.
+static NSTextField *formNote(void) {
+  NSTextField *note = MVPaneNote(@"");
+  note.maximumNumberOfLines = 0;
+  return note;
 }
+
+@implementation MVPushPane
 
 @synthesize onSend = _onSend, answer = _answer;
 
-/// A token for the app in the field, of a kind to choose, and what becomes of it, said before it is typed.
-- (NSView *)tokenCard {
-  _token = MVSecretField(@"push:token", @"Push token", @"Push token", self, @selector(keepToken:));
-  _kind = [NSPopUpButton new];
-  _kind.identifier = @"pushTokenKind";
-  _kind.target = self;
-  _kind.action = @selector(sayToken);
-  _kind.accessibilityLabel = MVWord(@"Kind of token");
-  NSButton *keep = MVPlaceButton(@"Keep", @"pushTokenGo", self, @selector(keepToken:));
-  keep.accessibilityLabel = MVWord(@"Keep push token");
-  NSStackView *field = [NSStackView stackViewWithViews:@[MVFieldPlate(_token, nil), keep]];
-  field.spacing = 8;
-  _tokenNote = MVPaneNote(@"");
-  MVHoldContent(_tokenNote);
-  NSStackView *card = [NSStackView stackViewWithViews:@[_kind, field, _tokenNote]];
-  card.orientation = NSUserInterfaceLayoutOrientationVertical;
-  card.alignment = NSLayoutAttributeLeading;
-  card.spacing = 6;
-  for (NSView *view in card.arrangedSubviews) [view.widthAnchor constraintEqualToAnchor:card.widthAnchor].active = YES;
-  card.hidden = YES;
-  return card;
-}
-
 - (instancetype)initWithFrame:(NSRect)frame {
   if ((self = [super initWithFrame:frame])) {
-    _app = MVSendField(@"push:app", @"The app's id", @"App", self, @selector(sendPush:));
-    _app.delegate = self;
+    _asked = _shownFor = @"";
+    _appPlate = [self appPlate];
     _type = [NSPopUpButton new];
     _type.identifier = @"pushType";
     _type.autoenablesItems = NO;
     _type.target = self;
     _type.action = @selector(typeChosen:);
     _type.accessibilityLabel = MVWord(@"Type of push");
-    _how = MVPaneNote(@"Asking the device what it takes");
-    // why a type cannot go may take more lines than a note's three, in Turkish the more
-    _how.maximumNumberOfLines = 0;
+    _how = formNote();
+    // why a type cannot go for this app, and what to do, in sight: a disabled item's tooltip is found by nobody
+    _cannot = formNote();
+    _cannot.identifier = @"pushCannot";
     NSMutableArray<MVAccentButton *> *modes = [NSMutableArray array];
     [@[@"Fields", @"Payload"] enumerateObjectsUsingBlock:^(NSString *word, NSUInteger at, __unused BOOL *stop) {
       MVAccentButton *mode = (MVAccentButton *)MVPlaceButton(word, [NSString stringWithFormat:@"pushMode:%lu", (unsigned long)at], self, @selector(modeChosen:));
@@ -128,12 +104,6 @@ static NSString *readable(NSString *json) {
     };
     // lines of their own, by Option-Return: a body may run to lines, and data takes a key a line
     for (NSString *name in @[@"body", @"data"]) _inputs[name].usesSingleLineMode = NO;
-    NSMutableArray *rows = [NSMutableArray array];
-    for (int i = 0; i < kFieldCount; i++) [rows addObject:@[MVText(_inputs[kFields[i]].accessibilityLabel, MVStyleStrong), MVFieldPlate(_inputs[kFields[i]], nil)]];
-    _fields = [NSGridView gridViewWithViews:rows];
-    _fields.rowSpacing = 6;
-    _fields.columnSpacing = 8;
-    [_fields columnAtIndex:0].xPlacement = NSGridCellPlacementTrailing;
     NSScrollView *scroll = [NSTextView scrollableTextView];
     scroll.drawsBackground = NO;
     _payload = scroll.documentView;
@@ -145,43 +115,108 @@ static NSString *readable(NSString *json) {
     _payload.automaticQuoteSubstitutionEnabled = _payload.automaticDashSubstitutionEnabled = _payload.automaticTextReplacementEnabled = NO;
     _payload.accessibilityLabel = MVWord(@"Payload, as JSON");
     [scroll.heightAnchor constraintEqualToConstant:kPayloadHigh].active = YES;
-    _payloadCard = MVCard(scroll, 6);
-    _payloadCard.hidden = YES;
+    NSView *payloadCard = MVCard(scroll, 6);
     _send = MVPlacePrimary(@"Send", @"pushGo", self, @selector(sendPush:));
     _send.accessibilityLabel = MVControlTitle(@"push");
     _send.enabled = NO;
     _answer = [MVAnswerView new];
     _tokenCard = [self tokenCard];
-    NSStackView *stack = [NSStackView stackViewWithViews:@[MVFieldPlate(_app, nil), _type, _how, _tokenCard, mode, _fields, _payloadCard, _send, _answer]];
-    stack.orientation = NSUserInterfaceLayoutOrientationVertical;
-    stack.alignment = NSLayoutAttributeLeading;
-    stack.spacing = 6;
-    for (NSView *view in @[stack.arrangedSubviews[0], _type, _how, _tokenCard, _fields, _payloadCard, _answer]) [view.widthAnchor constraintEqualToAnchor:stack.widthAnchor].active = YES;
-    [stack setCustomSpacing:kBetween afterView:_how];
-    [stack setCustomSpacing:kBetween afterView:_tokenCard];
-    [stack setCustomSpacing:kBetween afterView:_send];
-    stack.translatesAutoresizingMaskIntoConstraints = NO;
-    [self addSubview:stack];
+    // a form as the system's are: each name at the end of its column, on the line of what it names
+    NSView *none = NSGridCell.emptyContentView;
+    NSMutableArray *rows = [@[
+      @[MVText(@"App", MVStyleStrong), _appPlate],
+      @[MVText(@"Type", MVStyleStrong), _type],
+      @[none, _how],
+      @[none, _cannot],
+      @[none, _tokenCard],
+      @[none, mode],
+    ] mutableCopy];
+    for (int i = 0; i < kFieldCount; i++) [rows addObject:@[MVText(_inputs[kFields[i]].accessibilityLabel, MVStyleStrong), MVFieldPlate(_inputs[kFields[i]], nil)]];
+    [rows addObject:@[payloadCard, none]];
+    [rows addObject:@[none, _send]];
+    _form = [NSGridView gridViewWithViews:rows];
+    _form.rowSpacing = 8;
+    _form.columnSpacing = 10;
+    // the names' column as wide as its widest, in the Mac's language, and the rest the controls': a note's lines are
+    // measured at the width it gets
+    double names = 0;
+    for (NSInteger i = 0; i < _form.numberOfRows; i++) names = MAX(names, ceil([_form cellAtColumnIndex:0 rowIndex:i].contentView.intrinsicContentSize.width));
+    [_form columnAtIndex:0].width = names;
+    _how.preferredMaxLayoutWidth = _cannot.preferredMaxLayoutWidth = kFormWide - names - _form.columnSpacing;
+    _form.yPlacement = NSGridCellPlacementCenter;
+    [_form columnAtIndex:0].xPlacement = NSGridCellPlacementTrailing;
+    [_form columnAtIndex:1].xPlacement = NSGridCellPlacementFill;
+    [_form cellForView:mode].xPlacement = NSGridCellPlacementLeading;
+    [_form cellForView:_send].xPlacement = NSGridCellPlacementTrailing;
+    // a payload is edited the width of the pane
+    [_form mergeCellsInHorizontalRange:NSMakeRange(0, 2) verticalRange:NSMakeRange(kRowPayload, 1)];
+    [_form cellAtColumnIndex:0 rowIndex:kRowPayload].xPlacement = NSGridCellPlacementFill;
+    // notes stand close under the type they speak of; what goes and Send a step apart from the rest
+    [_form rowAtIndex:kRowHow].topPadding = [_form rowAtIndex:kRowCannot].topPadding = -3;
+    [_form rowAtIndex:kRowMode].topPadding = [_form rowAtIndex:kRowSend].topPadding = 6;
+    _form.translatesAutoresizingMaskIntoConstraints = NO;
+    _answer.translatesAutoresizingMaskIntoConstraints = NO;
+    [self addSubview:_form];
+    [self addSubview:_answer];
     [NSLayoutConstraint activateConstraints:@[
-      [stack.topAnchor constraintEqualToAnchor:self.topAnchor],
-      [stack.leadingAnchor constraintEqualToAnchor:self.leadingAnchor],
-      [stack.trailingAnchor constraintEqualToAnchor:self.trailingAnchor],
+      [_form.topAnchor constraintEqualToAnchor:self.topAnchor],
+      [_form.leadingAnchor constraintEqualToAnchor:self.leadingAnchor],
+      [_form.trailingAnchor constraintEqualToAnchor:self.trailingAnchor],
+      [_answer.topAnchor constraintEqualToAnchor:_form.bottomAnchor
+                                        constant:12],
+      [_answer.leadingAnchor constraintEqualToAnchor:self.leadingAnchor],
+      [_answer.trailingAnchor constraintEqualToAnchor:self.trailingAnchor],
     ]];
-    [self showMode];
+    [self list:@[]];
+    _how.stringValue = MVWord(@"Asking the device what it takes");
+    [self showRows];
   }
   return self;
 }
 
-/// What this device takes for the app a person named, else the one in front, and that one, asked again each time: any
-/// may have changed, and an app's build may take other routes.
+/// The pane in sight: the device's apps, as the Apps pane lists them, for the chevron, and what the app in the field
+/// takes, asked again each time: the app in front may have changed, and an app's build may take other routes.
 - (void)ask {
-  NSString *app = self.appNamed;
-  MVPaneSend(self, app.length && ![app isEqual:_suggested] ? @{@"op": @"control", @"name": @"pushes", @"app": app} : @{@"op": @"control", @"name": @"pushes"});
+  MVPaneSend(self, @{@"op": @"app", @"action": @"list"});
+  [self askTypes];
 }
 
-/// Another app named, once a person is done with it.
+/// What the app in the field takes; none named, the device's for the app in front where it is the person's own.
+- (void)askTypes {
+  [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(appChanged) object:nil];
+  _asked = self.appNamed;
+  [self enableSend];
+  MVPaneSend(self, _asked.length ? @{@"op": @"control", @"name": @"pushes", @"app": _asked} : @{@"op": @"control", @"name": @"pushes"});
+}
+
+/// Another app in the field: what it takes, unless that is what the pane shows or has asked for already.
+- (void)appChanged {
+  [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(appChanged) object:nil];
+  if (!self.current && ![_asked isEqual:self.appNamed]) [self askTypes];
+}
+
+/// The types shown are the app in the field's.
+- (BOOL)current {
+  return [_shownFor isEqual:self.appNamed];
+}
+
+- (void)enableSend {
+  _send.enabled = self.current && self.appNamed.length && self.chosen[@"route"] && !_answer.waiting;
+}
+
+/// Once a person is done with the field, or has stopped typing a moment: what the app they named takes, before they send.
 - (void)controlTextDidEndEditing:(NSNotification *)note {
-  if (note.object == _app) [self ask];
+  if (note.object == _app) [self appChanged];
+}
+
+- (void)controlTextDidChange:(NSNotification *)note {
+  if (note.object != _app) return;
+  _appPicked = YES;
+  // the token typed is for the app named
+  [self sayToken];
+  [self enableSend];
+  [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(appChanged) object:nil];
+  [self performSelector:@selector(appChanged) withObject:nil afterDelay:kTypingSeconds];
 }
 
 - (void)focus {
@@ -193,135 +228,210 @@ static NSString *readable(NSString *json) {
 }
 
 - (void)show:(NSDictionary *)m {
-  // the app in front, unless a person has put another
-  if ([m[@"app"] isKindOfClass:NSString.class] && (!_app.stringValue.length || [_app.stringValue isEqual:_suggested])) _app.stringValue = _suggested = m[@"app"];
-  if ([m[@"types"] isKindOfClass:NSArray.class]) [self list:m[@"types"]];
-  [_answer show:m];
-  _send.enabled = self.chosen[@"route"] && !_answer.waiting;
+  if (![m[@"asked"] isKindOfClass:NSString.class]) {
+    // what a send did, or a line of it as it goes
+    [_answer show:m];
+    return [self enableSend];
+  }
+  // what the device takes, and the apps to choose from: the app in front first, else the person's first
+  if ([m[@"apps"] isKindOfClass:NSArray.class]) _own = MVPushApps(m[@"apps"]);
+  _front = [m[@"app"] isKindOfClass:NSString.class] ? m[@"app"] : nil;
+  NSString *suggest = _front ?: _own.firstObject[@"id"];
+  if (suggest && !_appPicked && ![suggest isEqual:_app.stringValue]) {
+    _app.stringValue = suggest;
+    [self sayToken];
+  }
+  // the parent asked for the app in front where none was named
+  NSString *answered = [m[@"asked"] length] ? m[@"asked"] : (_front ?: @"");
+  if (![answered isEqual:self.appNamed]) {
+    // an answer for an app no longer in the field
+    if (![_asked isEqual:self.appNamed]) [self askTypes];
+    return [self enableSend];
+  }
+  _shownFor = answered;
+  [self list:[m[@"types"] isKindOfClass:NSArray.class] ? m[@"types"] : @[]];
+  // nothing could be read for it, as an id that is none: why, where the types stand
+  if (![m[@"types"] isKindOfClass:NSArray.class] && [m[@"text"] isKindOfClass:NSString.class]) {
+    _how.stringValue = @"";
+    _cannot.stringValue = MVSentence(m[@"text"]);
+    [self showRows];
+  }
+}
+
+/// All the device lists, as the Apps pane shows them: under the person's own in the chevron's menu.
+- (void)showApps:(NSDictionary *)message {
+  _listed = MVPushApps(message[@"apps"]);
+}
+
+/// For a test: an app chosen through the chevron's menu, and a type through its popup, as a person's click picks them.
+- (NSDictionary *)pick:(NSDictionary *)what {
+  NSMutableDictionary *said = [@{@"op": @"picked"} mutableCopy];
+  if ([what[@"app"] isKindOfClass:NSString.class]) {
+    NSMenu *menu = self.appMenu;
+    NSInteger at = [menu indexOfItemWithRepresentedObject:what[@"app"]];
+    if (at >= 0) [menu performActionForItemAtIndex:at];
+    said[@"app"] = @(at >= 0);
+  }
+  if ([what[@"type"] isKindOfClass:NSString.class]) {
+    NSInteger at = -1;
+    for (NSInteger i = 0; i < _type.numberOfItems; i++)
+      if ([[_type itemAtIndex:i].representedObject[@"type"] isEqual:what[@"type"]]) at = i;
+    BOOL enabled = at >= 0 && [_type itemAtIndex:at].enabled;
+    if (enabled) {
+      [_type selectItemAtIndex:at];
+      [_type sendAction:_type.action to:_type.target];
+    }
+    said[@"type"] = @(enabled);
+  }
+  return said;
 }
 
 - (void)list:(NSArray<NSDictionary *> *)types {
   NSString *was = self.chosen[@"type"];
   [_type removeAllItems];
   NSMutableOrderedSet<NSString *> *kinds = [NSMutableOrderedSet orderedSet];
+  // the types that cannot go, by why: all of an app with no Firebase Messaging share one line
+  NSMutableArray<NSString *> *whys = [NSMutableArray array];
+  NSMutableDictionary<NSString *, NSMutableArray<NSString *> *> *refused = [NSMutableDictionary dictionary];
   for (NSDictionary *entry in types) {
     if (![entry isKindOfClass:NSDictionary.class] || ![entry[@"type"] isKindOfClass:NSString.class]) continue;
     [_type addItemWithTitle:typeTitle(entry[@"type"])];
     NSMenuItem *item = _type.lastItem;
     item.representedObject = entry;
     item.enabled = entry[@"route"] != nil;
-    item.toolTip = entry[@"why"];
+    // in a person's words already, the parent's, which the table has; an app's id in one stays as it came
+    NSString *why = [entry[@"why"] isKindOfClass:NSString.class] ? entry[@"why"] : nil;
+    item.toolTip = why ? MVSentence(why) : nil;
+    if (!item.enabled && why) {
+      if (!refused[why]) [whys addObject:why];
+      refused[why] = refused[why] ?: [NSMutableArray array];
+      [refused[why] addObject:typeTitle(entry[@"type"])];
+    }
     for (id kind in [entry[@"tokens"] isKindOfClass:NSArray.class] ? entry[@"tokens"] : @[])
       if ([kind isKindOfClass:NSString.class]) [kinds addObject:kind];
   }
-  // the kinds of token the routes go by: none until a person sets APNs or FCM up for this device
-  [_kind removeAllItems];
-  for (NSString *kind in kinds) {
-    [_kind addItemWithTitle:MVWord(kindTitle(kind))];
-    _kind.lastItem.representedObject = kind;
-  }
-  _tokenCard.hidden = kinds.count == 0;
-  // the type chosen before if it is still taken, else the first that is
+  NSMutableArray<NSString *> *lines = [NSMutableArray array];
+  for (NSString *why in whys) [lines addObject:[NSString stringWithFormat:@"%@: %@", [refused[why] componentsJoinedByString:@", "], MVSentence(why)]];
+  _cannot.stringValue = [lines componentsJoinedByString:@"\n"];
+  [self listKinds:kinds.array];
+  // the type a person chose if this app takes it too, else the first it takes: one the pane chose for the app before
+  // would hold another app's first to a type with fewer fields
   NSInteger first = -1, same = -1;
   for (NSInteger i = 0; i < _type.numberOfItems; i++) {
     NSMenuItem *item = [_type itemAtIndex:i];
     if (!item.enabled) continue;
     if (first < 0) first = i;
-    if ([item.representedObject[@"type"] isEqual:was]) same = i;
+    if (_typePicked && [item.representedObject[@"type"] isEqual:was]) same = i;
   }
   NSInteger keep = same >= 0 ? same : first;
   if (keep >= 0) [_type selectItemAtIndex:keep];
   [self typeChosen:nil];
 }
 
-/// The fields the type takes, how it goes or why not, and its payload to start from where a person has not changed it.
+/// The fields the type takes, what it does, and its payload to start from where a person has not changed it.
 - (void)typeChosen:(nullable id)sender {
+  if (sender == _type) _typePicked = YES;
   NSDictionary *entry = self.chosen;
-  NSString *words = entry[@"route"] ? typeWords(entry[@"type"]) : @"";
-  NSString *plain = entry[@"route"] ?: (entry[@"why"] ?: @"");
-  _how.stringValue = MVWord(words.length ? words : plain);
-  _how.toolTip = words.length ? entry[@"route"] : nil;
-  NSArray *takes = [entry[@"fields"] isKindOfClass:NSArray.class] ? entry[@"fields"] : @[];
-  for (int i = 0; i < kFieldCount; i++) [_fields rowAtIndex:i].hidden = ![takes containsObject:kFields[i]];
+  _how.stringValue = entry[@"route"] ? MVWord(typeWords(entry[@"type"])) : @"";
+  _how.toolTip = entry[@"route"];
   if ([entry[@"template"] isKindOfClass:NSString.class] && (!_payload.string.length || [_payload.string isEqual:_template])) _payload.string = _template = readable(entry[@"template"]);
-  _send.enabled = entry[@"route"] && !_answer.waiting;
+  [self showRows];
+  [self enableSend];
   // the token this type goes by first
   if ([entry[@"tokens"] isKindOfClass:NSArray.class]) [self chooseKind:[entry[@"tokens"] firstObject]];
   [self sayToken];
 }
 
+/// Each row of the form that has something to say or take for the type chosen, in the mode chosen.
+- (void)showRows {
+  NSDictionary *entry = self.chosen;
+  NSArray *takes = entry[@"route"] && [entry[@"fields"] isKindOfClass:NSArray.class] ? entry[@"fields"] : @[];
+  [_form rowAtIndex:kRowHow].hidden = !_how.stringValue.length;
+  [_form rowAtIndex:kRowCannot].hidden = !_cannot.stringValue.length;
+  [_form rowAtIndex:kRowToken].hidden = _kind.numberOfItems == 0;
+  [_form rowAtIndex:kRowMode].hidden = !entry[@"route"];
+  for (int i = 0; i < kFieldCount; i++) [_form rowAtIndex:kRowFields + i].hidden = _raw || ![takes containsObject:kFields[i]];
+  [_form rowAtIndex:kRowPayload].hidden = !_raw || !entry[@"route"];
+  for (MVAccentButton *mode in _modes) {
+    mode.hue = (mode.tag == 1) == _raw ? MVAccent() : nil;
+    mode.accessibilityValue = (mode.tag == 1) == _raw ? MVWord(@"selected") : nil;
+  }
+}
+
 - (void)fill:(NSDictionary<NSString *, NSString *> *)fields {
-  if (fields[@"app"]) _app.stringValue = fields[@"app"];
+  if (fields[@"app"]) {
+    _app.stringValue = fields[@"app"];
+    _appPicked = YES;
+  }
   for (NSInteger i = 0; i < _type.numberOfItems; i++)
-    if ([[_type itemAtIndex:i].representedObject[@"type"] isEqual:fields[@"type"]]) [_type selectItemAtIndex:i];
+    if ([[_type itemAtIndex:i].representedObject[@"type"] isEqual:fields[@"type"]]) {
+      [_type selectItemAtIndex:i];
+      _typePicked = YES;
+    }
   [self typeChosen:nil];
   for (NSString *name in _inputs) _inputs[name].stringValue = fields[name] ?: @"";
   if (fields[@"kind"]) [self chooseKind:fields[@"kind"]];
   [self sayToken];
   _token.stringValue = fields[@"token"] ?: @"";
+  [self appChanged];
 }
 
-- (void)chooseKind:(nullable NSString *)kind {
-  NSInteger at = kind ? [_kind indexOfItemWithRepresentedObject:kind] : -1;
-  if (at >= 0) [_kind selectItemAtIndex:at];
+- (NSDictionary *)state {
+  NSMutableArray *types = [NSMutableArray array];
+  for (NSMenuItem *item in _type.itemArray) [types addObject:@{@"type": [item.representedObject[@"type"] description] ?: @"", @"enabled": @(item.enabled)}];
+  NSMutableArray *rows = [NSMutableArray array];
+  for (int i = 0; i < kFieldCount; i++)
+    if (![_form rowAtIndex:kRowFields + i].hidden) [rows addObject:kFields[i]];
+  NSMutableArray *apps = [NSMutableArray array];
+  for (NSMenuItem *item in self.appMenu.itemArray)
+    if (item.representedObject) [apps addObject:item.representedObject];
+  // where each row stands in the pane, and how wide the pane is, for a look at what is cut or out of line
+  NSMutableArray *frames = [NSMutableArray array];
+  for (NSInteger i = 0; i < _form.numberOfRows; i++)
+    for (NSInteger c = 0; c < 2; c++) {
+      NSView *view = [_form cellAtColumnIndex:c rowIndex:i].contentView;
+      if (!view || view == NSGridCell.emptyContentView || [_form rowAtIndex:i].hidden) continue;
+      NSRect at = [view convertRect:view.bounds toView:self];
+      [frames addObject:@[@(i), @(c), @(round(NSMinX(at))), @(round(NSMinY(at))), @(round(NSWidth(at))), @(round(NSHeight(at))), @(view.isHiddenOrHasHiddenAncestor)]];
+    }
+  return @{@"op": @"pushState",
+           @"wide": @(NSWidth(self.bounds)),
+           @"frames": frames,
+           @"app": _app.stringValue,
+           @"apps": apps,
+           @"types": types,
+           @"chosen": self.chosen[@"type"] ?: @"",
+           @"how": _how.stringValue,
+           @"cannot": [_form rowAtIndex:kRowCannot].hidden ? @"" : _cannot.stringValue,
+           @"fields": rows,
+           @"send": @(_send.enabled),
+           @"said": _answer.said};
 }
 
 - (NSString *)appNamed {
   return [_app.stringValue stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
 }
 
-/// Another app named: the token typed is for it.
-- (void)controlTextDidChange:(NSNotification *)note {
-  [self sayToken];
-}
-
-/// What becomes of a token typed here, said before it is: whose it is, which, and for how long.
-- (void)sayToken {
-  NSString *app = self.appNamed, *kind = _kind.selectedItem.representedObject;
-  // the app's id is its own
-  _tokenNote.stringValue = app.length && kind ? MVFormat(@"Kept for this session only, as %@'s %@ token", @[app, MVWord(kindTitle(kind))]) : MVWord(@"Kept for this session only, for the app above");
-}
-
-/// To the parent alone, and out of the field as it goes: a token is never shown back.
-- (void)keepToken:(id)sender {
-  NSString *token = [_token.stringValue stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
-  NSString *kind = _kind.selectedItem.representedObject;
-  if (_tokenCard.hidden || !token.length || !kind || _answer.waiting) return;
-  _token.stringValue = @"";
-  _send.enabled = NO;
-  [_answer sending:MVWord(@"Keeping the token")];
-  MVPaneSend(self, @{@"op": @"control", @"name": @"pushToken", @"app": self.appNamed, @"token": token, @"kind": kind});
-}
-
 - (void)modeChosen:(NSButton *)sender {
   _raw = sender.tag == 1;
-  [self showMode];
+  [self showRows];
 }
 
-- (void)showMode {
-  for (MVAccentButton *mode in _modes) {
-    mode.hue = (mode.tag == 1) == _raw ? MVAccent() : nil;
-    mode.accessibilityValue = (mode.tag == 1) == _raw ? MVWord(@"selected") : nil;
-  }
-  _fields.hidden = _raw;
-  _payloadCard.hidden = !_raw;
-}
-
-/// What the type takes, filled: a payload replaces the fields, as the op has it.
+/// What the type takes, filled: a payload replaces the fields, as the op has it. Return in the app's field before its
+/// types have come asks for them, and sends nothing for another app's.
 - (void)sendPush:(id)sender {
   NSDictionary *entry = self.chosen;
-  if (!entry[@"route"] || _answer.waiting) return;
-  NSMutableDictionary *args = [NSMutableDictionary dictionaryWithObject:entry[@"type"] forKey:@"type"];
-  NSString *app = self.appNamed;
-  if (app.length) args[@"app"] = app;
+  if (!self.current) return [self appChanged];
+  if (!entry[@"route"] || !self.appNamed.length || _answer.waiting) return;
+  NSMutableDictionary *args = [NSMutableDictionary dictionaryWithObjectsAndKeys:entry[@"type"], @"type", self.appNamed, @"app", nil];
   if (_raw) args[@"payload"] = _payload.string;
   for (NSString *name in _raw ? @[] : entry[@"fields"]) {
     NSString *value = _inputs[name].stringValue;
     if (!value.length) continue;
     args[name] = [name isEqual:@"data"] ? dataOf(value) : value;
   }
-  _send.enabled = NO;
   [_answer sending:MVFormat(@"Sending %@", @[_type.titleOfSelectedItem ?: @""])];
+  [self enableSend];
   MVPaneSend(self, @{@"op": @"control", @"name": @"push", @"args": args});
 }
 

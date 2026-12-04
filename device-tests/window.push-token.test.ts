@@ -14,7 +14,7 @@ import { simulatorApnsTarget } from '../packages/driver-apple/src/sim-apns.js';
 import { SimulatorEvents } from '../packages/driver-apple/src/sim-events.js';
 import { DEFAULT_POLICY, ServerContext } from '../packages/ops/src/index.js';
 import { windowSends } from '../packages/hub/src/window-sends.js';
-import { madeUp } from './helpers.js';
+import { madeUp, pushTypesOf } from './helpers.js';
 import { untilWithin } from './until.js';
 
 /**
@@ -50,8 +50,9 @@ describe.runIf(UDID)('a push token typed in a window, on a simulator', () => {
     told.length = 0;
     poke({ control: 'push' });
     await until('the types', () => told.some((m) => 'types' in m), ms);
-    return (told.find((m) => 'types' in m) as { types: { type: string; tokens?: string[] }[] })
-      .types;
+    poke({ push: { app: APP } });
+    await until("the fixture's types", () => told.some(pushTypesOf(APP)), ms);
+    return (told.find(pushTypesOf(APP)) as { types: { type: string; tokens?: string[] }[] }).types;
   };
 
   /** A real click on the pane's Keep, and whether it landed on it. */
