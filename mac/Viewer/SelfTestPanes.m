@@ -76,7 +76,7 @@ static void checkLogs(MVWindow *window) {
   text.selectedRange = NSMakeRange(broke.location, 2);
   [window pokeClick:@"logCopy"];
   MVPump(0.1);
-  MVCheck(@"logs: Copy takes the whole lines a selection touches", [[MVPlaceBoard() stringForType:NSPasteboardTypeString] isEqual:@"E Dev: it broke\n"], [MVPlaceBoard() stringForType:NSPasteboardTypeString]);
+  MVCheck(@"logs: Copy takes the whole lines a selection touches, with the letter of their level", [[MVPlaceBoard() stringForType:NSPasteboardTypeString] isEqual:@"E  E Dev: it broke\n"], [MVPlaceBoard() stringForType:NSPasteboardTypeString]);
   [sent removeAllObjects];
   [window pokeClick:@"logClear"];
   MVPump(0.1);
@@ -84,8 +84,10 @@ static void checkLogs(MVWindow *window) {
   [window.nsWindow layoutIfNeeded];
   MVCheck(@"logs: its controls stand whole in the Inspector", within(level, pane) && within([pane valueForKey:@"_copy"], pane) && within(search, pane), nil);
   NSView *pause = MVFindControl(pane, @"logPause"), *clear = MVFindControl(pane, @"logClear");
-  NSRect from = [pause convertRect:pause.bounds toView:pane], to = [clear convertRect:clear.bounds toView:pane];
-  MVCheck(@"logs: its buttons take the pane's width, edge to edge", NSMinX(from) < 1 && NSMaxX(to) > NSWidth(pane.bounds) - 1, [NSString stringWithFormat:@"%@ to %@ of %.0f", NSStringFromRect(from), NSStringFromRect(to), NSWidth(pane.bounds)]);
+  NSView *logCard = [pane valueForKey:@"_logCard"];
+  NSRect to = [clear convertRect:clear.bounds toView:pane], card = [logCard convertRect:logCard.bounds toView:pane];
+  // Pause, Copy and Clear were three wide buttons on a row of their own, over a card that took what was left
+  MVCheck(@"logs: Pause, Copy and Clear are symbols at the end of the search's line, named for a screen reader, and the log takes the room", NSMaxX(to) > NSWidth(pane.bounds) - 1 && NSWidth(to) < 30 && [pause.accessibilityLabel isEqual:MVWord(@"Pause")] && NSHeight(card) > NSHeight(pane.bounds) * 0.6, [NSString stringWithFormat:@"%@, card %@ of %@", NSStringFromRect(to), NSStringFromRect(card), NSStringFromRect(pane.bounds)]);
   // an iPhone gives no log: a level, a search, Pause, Copy, Clear and a big empty box stood over a note that said so
   NSString *noLog = @"An iPhone gives this Mac no log of an app while it runs. Its crash reports are under Crashes, and Console on this Mac shows the phone's own log.";
   [pane show:@{@"op": @"logs",
@@ -93,7 +95,6 @@ static void checkLogs(MVWindow *window) {
                @"note": noLog,
                @"none": @YES}];
   [window.nsWindow layoutIfNeeded];
-  NSView *logCard = [pane valueForKey:@"_logCard"];
   MVCheck(@"logs: where no log comes, only its note stands, and Crashes", level.isHiddenOrHasHiddenAncestor && pause.isHiddenOrHasHiddenAncestor && logCard.isHiddenOrHasHiddenAncestor && !about.hidden && [about.stringValue isEqual:MVWord(noLog)] && !MVFindControl(pane, @"logShowCrashes").isHiddenOrHasHiddenAncestor, about.stringValue);
   [pane show:@{@"op": @"logs",
                @"lines": @[],
@@ -434,6 +435,7 @@ void MVCheckPanes(void) {
   checkRemoveSheet(window);
   checkInstall(window);
   checkLogs(window);
+  MVCheckBusyLog(window);
   checkNetwork(window);
   MVCheckAudit(window, heard(window.inspector.audit));
   checkContent(window);

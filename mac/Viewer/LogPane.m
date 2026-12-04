@@ -10,8 +10,30 @@ enum { kKeep = 2000,
        kInfo = 2 };
 static const double kLogFont = 10.5, kCrashList = 150, kTextInset = 4;
 
-/// The levels a person chooses from, by what `logs` takes and what a person reads.
-static NSString *const kLevels[kLevelCount][2] = {{@"verbose", @"Verbose"}, {@"debug", @"Debug"}, {@"info", @"Info"}, {@"warn", @"Warnings"}, {@"error", @"Errors"}};
+/// The levels a person chooses from, by what `logs` takes and what a person reads, and the letter a line of each wears.
+static NSString *const kLevels[kLevelCount][3] = {{@"verbose", @"Verbose", @"V"}, {@"debug", @"Debug", @"D"}, {@"info", @"Info", @"I"}, {@"warn", @"Warnings", @"W"}, {@"error", @"Errors", @"E"}};
+
+/// A line's time on this Mac's clock, to the millisecond, as a log is read.
+static NSDateFormatter *clockFormat(void) {
+  static NSDateFormatter *format;
+  static dispatch_once_t once;
+  dispatch_once(&once, ^{
+    format = [NSDateFormatter new];
+    format.dateFormat = @"HH:mm:ss.SSS";
+  });
+  return format;
+}
+
+/// What a line's words wrap under: a little in, so that a message of several lines reads as one, and only a line's
+/// first begins with its time; under its words, past the time, they had half the Inspector's width.
+static NSParagraphStyle *hanging(void) {
+  static NSMutableParagraphStyle *hang;
+  if (hang) return hang;
+  NSFont *font = [NSFont monospacedSystemFontOfSize:kLogFont weight:NSFontWeightRegular];
+  hang = [NSMutableParagraphStyle new];
+  hang.headIndent = 2 * [@"0" sizeWithAttributes:@{NSFontAttributeName: font}].width;
+  return hang;
+}
 
 /// Text to read, select and copy, on a card that scrolls: a log's lines, or a crash report.
 NSTextView *MVReadText(NSString *name, NSString *label, NSView *_Nullable *_Nonnull card) {
@@ -38,8 +60,9 @@ NSTextView *MVReadText(NSString *name, NSString *label, NSView *_Nullable *_Nonn
   NSView *_logPart, *_crashPart, *_find, *_buttons, *_logCard, *_slack;
   NSPopUpButton *_level;
   NSSearchField *_search;
-  NSButton *_pause, *_copy;
-  NSTextField *_about, *_crashNote;
+  MVSymbolButton *_pause, *_copy;
+  /// What an empty card says: that the log is awaited, or that the search holds no line.
+  NSTextField *_about, *_crashNote, *_empty;
   NSTextView *_text, *_report;
   MVList *_crashes;
   NSMutableArray<NSDictionary *> *_lines, *_held;
@@ -81,15 +104,22 @@ NSTextView *MVReadText(NSString *name, NSString *label, NSView *_Nullable *_Nonn
   _search.accessibilityLabel = MVWord(@"Search the log");
   _search.target = self;
   _search.action = @selector(searched:);
-  NSStackView *find = [NSStackView stackViewWithViews:@[_level, _search]];
-  find.spacing = 8;
-  _find = find;
-  _pause = MVPlaceButton(@"Pause", @"logPause", self, @selector(pause:));
-  _copy = MVPlaceButton(@"Copy", @"logCopy", self, @selector(copyLines:));
+  // symbols on the line of what the pane follows, as a Mac's own log windows have them: the log keeps the room
+  _pause = [MVSymbolButton buttonNamed:@"logPause" symbol:@"pause.fill" size:13 label:@"Pause" target:self action:@selector(pause:)];
+  _copy = [MVSymbolButton buttonNamed:@"logCopy" symbol:@"doc.on.doc" size:13 label:@"Copy" target:self action:@selector(copyLines:)];
   _copy.toolTip = MVWord(@"Copies the lines chosen, or all that show");
-  NSButton *clear = MVPlaceButton(@"Clear", @"logClear", self, @selector(clear:));
+  MVSymbolButton *clear = [MVSymbolButton buttonNamed:@"logClear" symbol:@"trash" size:13 label:@"Clear" target:self action:@selector(clear:)];
   clear.toolTip = MVWord(@"Empties this view: the device keeps its log");
-  _buttons = MVPaneRow(@[_pause, _copy, clear]);
+  NSStackView *buttons = [NSStackView stackViewWithViews:@[_pause, _copy, clear]];
+  buttons.spacing = 10;
+  _buttons = buttons;
+  // the search the pane's width, then the level and what acts on the log on one line: at the Inspector's width the
+  // three on one line left the search too narrow for its own word
+  NSStackView *acts = [NSStackView new];
+  [acts addView:_level inGravity:NSStackViewGravityLeading];
+  [acts addView:buttons inGravity:NSStackViewGravityTrailing];
+  NSStackView *find = MVPaneStack(@[_search, acts], 8);
+  _find = find;
   _about = MVPaneNote(@"");
   _about.maximumNumberOfLines = 0;
   _about.hidden = YES;
@@ -97,11 +127,21 @@ NSTextView *MVReadText(NSString *name, NSString *label, NSView *_Nullable *_Nonn
   NSView *card;
   _text = MVReadText(@"logText", @"The app's log", &card);
   _logCard = card;
+  _empty = MVPaneNote(@"");
+  _empty.alignment = NSTextAlignmentCenter;
+  _empty.translatesAutoresizingMaskIntoConstraints = NO;
+  [card addSubview:_empty];
+  [NSLayoutConstraint activateConstraints:@[
+    [_empty.centerXAnchor constraintEqualToAnchor:card.centerXAnchor],
+    [_empty.centerYAnchor constraintEqualToAnchor:card.centerYAnchor],
+    [_empty.widthAnchor constraintLessThanOrEqualToAnchor:card.widthAnchor
+                                                 constant:-24],
+  ]];
   // what takes the room where no log comes, as the log's card does where one does
   _slack = [NSView new];
   _slack.hidden = YES;
   [_slack setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
-  NSStackView *part = MVPaneStack(@[find, _buttons, _about, card, _slack], 8);
+  NSStackView *part = MVPaneStack(@[find, _about, card, _slack], 8);
   [card setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
   return part;
 }
@@ -168,7 +208,8 @@ NSTextView *MVReadText(NSString *name, NSString *label, NSView *_Nullable *_Nonn
 /// A pause holds what comes, and the parent stops reading; a resume shows what was held and reads on from there.
 - (void)pause:(id)sender {
   _paused = !_paused;
-  _pause.title = MVWord(_paused ? @"Resume" : @"Pause");
+  [_pause paint:_paused ? @"play.fill" : @"pause.fill" color:MVInkColor()];
+  _pause.toolTip = _pause.accessibilityLabel = MVWord(_paused ? @"Resume" : @"Pause");
   if (!_paused) {
     NSArray *held = [_held copy];
     [_held removeAllObjects];
@@ -199,14 +240,38 @@ NSTextView *MVReadText(NSString *name, NSString *label, NSView *_Nullable *_Nonn
   return !needle.length || [line[@"text"] localizedCaseInsensitiveContainsString:needle];
 }
 
-/// A line as it reads, a warning and an error in their colours: the line itself names its level too.
+/// A line as it reads: its time, quiet, and the letter of its level, then its words, wrapped under themselves; a
+/// warning and an error in their colours, their letter in bold, so that the level reads without its colour too.
 - (NSAttributedString *)textOf:(NSDictionary *)line {
-  NSColor *ink = MVInkColor();
-  if ([line[@"level"] isEqual:@"error"]) ink = MVRed();
-  if ([line[@"level"] isEqual:@"warn"]) ink = MVOrange();
+  static NSFont *font, *bold;
+  if (!font) {
+    font = [NSFont monospacedSystemFontOfSize:kLogFont weight:NSFontWeightRegular];
+    bold = [NSFont monospacedSystemFontOfSize:kLogFont weight:NSFontWeightBold];
+  }
+  NSString *level = [line[@"level"] isKindOfClass:NSString.class] ? line[@"level"] : @"";
+  NSString *letter = @" ";
+  for (int i = 0; i < kLevelCount; i++)
+    if ([level isEqual:kLevels[i][0]]) letter = kLevels[i][2];
+  BOOL loud = [level isEqual:@"error"] || [level isEqual:@"warn"];
+  NSColor *ink = [level isEqual:@"error"] ? MVRed() : [level isEqual:@"warn"] ? MVOrange()
+                                                                              : MVInkColor();
+  NSString *time = [line[@"at"] isKindOfClass:NSNumber.class] ? [clockFormat() stringFromDate:[NSDate dateWithTimeIntervalSince1970:[line[@"at"] doubleValue] / 1000]] : nil;
+  NSString *head = time ? [NSString stringWithFormat:@"%@ %@  ", time, letter] : [letter stringByAppendingString:@"  "];
   NSString *text = [line[@"text"] isKindOfClass:NSString.class] ? line[@"text"] : @"";
-  return [[NSAttributedString alloc] initWithString:[text stringByAppendingString:@"\n"]
-                                         attributes:@{NSFontAttributeName: [NSFont monospacedSystemFontOfSize:kLogFont weight:NSFontWeightRegular], NSForegroundColorAttributeName: ink}];
+  NSMutableAttributedString *all = [[NSMutableAttributedString alloc] initWithString:[head stringByAppendingFormat:@"%@\n", text]
+                                                                          attributes:@{NSFontAttributeName: font, NSForegroundColorAttributeName: ink, NSParagraphStyleAttributeName: hanging()}];
+  [all addAttribute:NSForegroundColorAttributeName value:MVQuietColor() range:NSMakeRange(0, head.length)];
+  NSRange mark = NSMakeRange(head.length - 3, 1);
+  [all addAttributes:@{NSForegroundColorAttributeName: loud ? ink : MVQuietColor(), NSFontAttributeName: loud ? bold : font} range:mark];
+  return all;
+}
+
+/// An empty card says why: the log is awaited, or the search holds no line of it.
+- (void)showEmpty {
+  BOOL any = _text.textStorage.length > 0;
+  _empty.hidden = any;
+  if (any) return;
+  _empty.stringValue = _search.stringValue.length && _lines.count ? MVFormat(@"No line holds “%@”", @[_search.stringValue]) : MVWord(@"Waiting for the app's log");
 }
 
 - (void)render {
@@ -215,6 +280,7 @@ NSTextView *MVReadText(NSString *name, NSString *label, NSView *_Nullable *_Nonn
     if ([self passes:line]) [all appendAttributedString:[self textOf:line]];
   [_text.textStorage setAttributedString:all];
   [_text scrollToEndOfDocument:nil];
+  [self showEmpty];
 }
 
 /// New lines at the end, followed there unless a person scrolled up to read; the oldest go past what is kept.
@@ -233,6 +299,7 @@ NSTextView *MVReadText(NSString *name, NSString *label, NSView *_Nullable *_Nonn
   BOOL atEnd = NSMaxY(_text.visibleRect) >= NSMaxY(_text.bounds) - kLogFont;
   [_text.textStorage appendAttributedString:more];
   if (atEnd) [_text scrollToEndOfDocument:nil];
+  [self showEmpty];
 }
 
 /// The parent's `logs`: lines as they come, a new start for another app or level, and what it cannot read.
@@ -295,8 +362,10 @@ NSTextView *MVReadText(NSString *name, NSString *label, NSView *_Nullable *_Nonn
 }
 
 - (NSArray<NSString *> *)shownLines {
-  NSString *all = _text.string;
-  return all.length ? [[all substringToIndex:all.length - 1] componentsSeparatedByString:@"\n"] : @[];
+  NSMutableArray<NSString *> *shown = [NSMutableArray array];
+  for (NSDictionary *line in _lines)
+    if ([self passes:line]) [shown addObject:[line[@"text"] isKindOfClass:NSString.class] ? line[@"text"] : @""];
+  return shown;
 }
 
 - (NSArray<MVRow *> *)crashRows {

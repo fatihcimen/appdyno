@@ -1,0 +1,81 @@
+// The Logs pane as a busy app fills it: lines that come by the hundred, each with its time and level, read as a person
+// reads them and kept up with in a pass of the main thread each, at the most the pane keeps.
+#import "SelfTest.h"
+#import "WindowParts.h"
+#import "Words.h"
+
+/// What a step holds the main thread for, drawn.
+static double timed(NSWindow *window, void (^step)(void)) {
+  CFTimeInterval began = CACurrentMediaTime();
+  step();
+  [window displayIfNeeded];
+  return (CACurrentMediaTime() - began) * 1000;
+}
+
+void MVCheckBusyLog(MVWindow *window) {
+  MVLogPane *pane = window.inspector.logs;
+  pane.onSend = ^(__unused NSDictionary *message) {
+  };
+  [window pokeClick:@"tabLogs"];
+  MVPump(0.2);
+  [window pokeClick:@"logShowLog"];
+  MVPump(0.2);
+  [pane show:@{@"op": @"logs",
+               @"reset": @YES,
+               @"app": @"Dev App",
+               @"note": @""}];
+  [window.nsWindow layoutIfNeeded];
+  NSTextField *empty = [pane valueForKey:@"_empty"];
+  MVCheck(@"logs: an empty log's card says the log is awaited", !empty.isHiddenOrHasHiddenAncestor && [empty.stringValue isEqual:MVWord(@"Waiting for the app's log")], empty.stringValue);
+  // 3,000 lines in reads of 200, as a busy app's two seconds each, the last ones past what the pane keeps
+  double at = 1795000000000, slowest = 0, all = 0;
+  NSArray *levels = @[@"info", @"debug", @"warn", @"error"];
+  for (int read = 0; read < 15; read++) {
+    NSMutableArray *lines = [NSMutableArray array];
+    for (int i = 0; i < 200; i++, at += 7)
+      [lines addObject:@{@"text": [NSString stringWithFormat:@"Choreographer: line %d of a busy app, long enough to wrap at the Inspector's width once or twice", read * 200 + i],
+                         @"level": levels[i % 4],
+                         @"at": @(at)}];
+    double took = timed(window.nsWindow, ^{
+      [pane show:@{@"op": @"logs", @"lines": lines}];
+    });
+    slowest = MAX(slowest, took);
+    all += took;
+  }
+  NSTextView *text = [pane valueForKey:@"_text"];
+  NSArray<NSString *> *shown = pane.shownLines;
+  MVCheck(@"logs: a busy app's 3,000 lines come in reads of 200, each shown in one pass under 100 ms, the newest 2,000 to 2,500 kept", slowest < 100 && shown.count >= 2000 && shown.count <= 2500 && [shown.lastObject hasPrefix:@"Choreographer: line 2999 "], [NSString stringWithFormat:@"slowest %.0f ms, %.0f ms a read; %lu kept, the last %@", slowest, all / 15, (unsigned long)shown.count, shown.lastObject]);
+  BOOL follows = NSMaxY(text.visibleRect) >= NSMaxY(text.bounds) - 20;
+  MVCheck(@"logs: the newest line is in sight, as a log followed", follows, NSStringFromRect(text.visibleRect));
+  // its time on this Mac's clock and its level's letter, before the words
+  NSDateFormatter *clock = [NSDateFormatter new];
+  clock.dateFormat = @"HH:mm:ss.SSS";
+  NSString *last = [text.string componentsSeparatedByString:@"\n"][[text.string componentsSeparatedByString:@"\n"].count - 2];
+  NSString *want = [NSString stringWithFormat:@"%@ E  Choreographer: line 2999 ", [clock stringFromDate:[NSDate dateWithTimeIntervalSince1970:(at - 7) / 1000]]];
+  MVCheck(@"logs: a line reads its time and the letter of its level, then the app's words", [last hasPrefix:want], last);
+  NSUInteger letter = [text.string rangeOfString:want options:NSBackwardsSearch].location + 13;
+  NSColor *ink = [text.textStorage attribute:NSForegroundColorAttributeName atIndex:letter effectiveRange:NULL];
+  NSFont *font = [text.textStorage attribute:NSFontAttributeName atIndex:letter effectiveRange:NULL];
+  NSParagraphStyle *hang = [text.textStorage attribute:NSParagraphStyleAttributeName atIndex:letter effectiveRange:NULL];
+  // a colour of the palette is made anew for each look: it is compared as the card draws it
+  __block BOOL red = NO;
+  [text.effectiveAppearance performAsCurrentDrawingAppearance:^{
+    NSColor *a = [ink colorUsingColorSpace:NSColorSpace.sRGBColorSpace], *b = [MVRed() colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
+    red = fabs(a.redComponent - b.redComponent) < 0.01 && fabs(a.greenComponent - b.greenComponent) < 0.01 && fabs(a.blueComponent - b.blueComponent) < 0.01;
+  }];
+  MVCheck(@"logs: an error's letter is in red and bold, and a line that wraps goes on a little in, the pane's width under its time", red && (font.fontDescriptor.symbolicTraits & NSFontDescriptorTraitBold) && hang.headIndent > 5 && hang.headIndent < 30, [NSString stringWithFormat:@"%@ %@ %.0f", ink, font, hang.headIndent]);
+  NSSearchField *search = [pane valueForKey:@"_search"];
+  search.stringValue = @"line 2998 ";
+  double found = timed(window.nsWindow, ^{
+    [NSApp sendAction:search.action to:search.target from:search];
+  });
+  MVCheck(@"logs: a search of 2,000 lines shows the one that holds it in a pass under 100 ms", found < 100 && pane.shownLines.count == 1, [NSString stringWithFormat:@"%.0f ms, %lu lines", found, (unsigned long)pane.shownLines.count]);
+  search.stringValue = @"nothing like this";
+  [NSApp sendAction:search.action to:search.target from:search];
+  MVCheck(@"logs: a search that holds no line says so in the card", !empty.isHiddenOrHasHiddenAncestor && [empty.stringValue isEqual:MVFormat(@"No line holds “%@”", @[@"nothing like this"])], empty.stringValue);
+  search.stringValue = @"";
+  [NSApp sendAction:search.action to:search.target from:search];
+  [pane show:@{@"op": @"logs",
+               @"reset": @YES,
+               @"app": @"Dev App"}];
+}
