@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   hostCan,
   must,
+  reportProgress,
   startOf,
   type DeviceEvents,
   type SettingName,
@@ -54,20 +55,26 @@ describe("a window's Device pane", () => {
     const sends = windowSends(new ServerContext(DEFAULT_POLICY, []), device, () => ({
       tell: (m) => void told.push(m),
     }));
-    /** What the pane is told of what it asked: the device read, or what the op answered. */
+    /**
+     * What the pane is told of what it asked: what the op answered, or the device read whole, its rows told as each was
+     * read gathered in the order the read's end says them.
+     */
     const said = async (name: string, m: Record<string, unknown> = {}) => {
       told.length = 0;
       expect(sends.onWindow({ op: 'control', name, ...m } as WindowControl)).toBe(true);
-      const answer = () => told.find((t) => 'conditions' in t || 'ok' in t);
+      const answer = () => told.find((t) => t.read === true || 'ok' in t);
       await expect.poll(answer).toBeDefined();
-      return must(answer(), 'an answer');
+      const last = must(answer(), 'an answer');
+      if (last.read !== true) return last;
+      const rows = told.flatMap((t) => (t.conditions ?? []) as { name: string }[]);
+      return { ...last, conditions: rows };
     };
     const rowOf = (m: Record<string, unknown>, name: string) =>
       (m.conditions as { name: string }[]).find((r) => r.name === name);
     return { sends, said, rowOf, told };
   };
 
-  it('tells the platform before the device is read, which a slow read does not hold', async () => {
+  it('tells the platform first, then each row as it is read, which a slow read does not hold', async () => {
     const { device } = deviceWith({});
     let release: (() => void) | undefined;
     const get = device.settings.get.bind(device.settings);
@@ -75,17 +82,81 @@ describe("a window's Device pane", () => {
       name === 'sensor'
         ? new Promise((resolve) => (release = () => resolve('light 0')))
         : get(name, app);
-    const { sends, told, rowOf } = paneOn(device);
+    const { sends, told } = paneOn(device);
     sends.onWindow({ op: 'control', name: 'deviceList' });
-    // the session open and every other row read, the sensors still being read
-    await expect.poll(() => release).toBeDefined();
-    expect(told).toEqual([{ op: 'answer', name: 'device', platform: 'android' }]);
-    must(release, 'the read')();
-    await expect.poll(() => told.length).toBe(2);
-    expect(rowOf(must(told[1], 'the read'), 'sensor')).toEqual({
-      name: 'sensor',
-      value: 'light 0',
+    const rows = () => told.flatMap((t) => (t.conditions ?? []) as { name: string }[]);
+    // every other row read and told, the sensors still being read: Dark Mode can be changed already
+    await expect.poll(() => rows().some((r) => r.name === 'doze')).toBe(true);
+    expect(told[0]).toEqual({ op: 'answer', name: 'device', platform: 'android' });
+    expect(rows().find((r) => r.name === 'dark_mode')).toEqual({
+      name: 'dark_mode',
+      value: 'off',
+      on: false,
     });
+    expect(rows().some((r) => r.name === 'sensor')).toBe(false);
+    expect(told.some((t) => t.read)).toBe(false);
+    must(release, 'the read')();
+    await expect.poll(() => told.some((t) => t.read)).toBe(true);
+    expect(rows().find((r) => r.name === 'sensor')).toEqual({ name: 'sensor', value: 'light 0' });
+    // the rows read in one pass of the loop are told together: a few lines, not one a row
+    expect(told.length).toBeLessThan(8);
+  });
+
+  it("reads a simulator's or an emulator's rows without its session, whose start may build the iOS runner", async () => {
+    const { device } = deviceWith({ dark_mode: 'on' });
+    // a device whose helper does not answer, so that its session's start waits on the runner's build
+    device.open = () => new Promise(() => undefined);
+    const { said, rowOf } = paneOn(device);
+    expect(rowOf(await said('deviceList'), 'dark_mode')).toEqual({
+      name: 'dark_mode',
+      value: 'on',
+      on: true,
+    });
+  });
+
+  it('says to the pane what a change waits for as the session opens', async () => {
+    const { device } = deviceWith({ dark_mode: 'off' });
+    const open = device.open.bind(device);
+    device.open = () => {
+      reportProgress(
+        'Building the iOS runner for the simulator once (a few minutes): compiling, 3 s',
+      );
+      return open();
+    };
+    const { said, told } = paneOn(device);
+    expect(await said('deviceSet', { args: { name: 'dark_mode', value: 'on' } })).toMatchObject({
+      ok: true,
+    });
+    expect(told.map((t) => t.line).filter(Boolean)).toContain(
+      'Building the iOS runner for the simulator once (a few minutes): compiling, 3 s',
+    );
+  });
+
+  it('leaves out a row a change overtook while the device was read again, so that the pane keeps the change', async () => {
+    const values: Record<string, string> = { dark_mode: 'off' };
+    const { device } = deviceWith(values);
+    const get = device.settings.get.bind(device.settings);
+    let release: (() => void) | undefined;
+    // the list's read of Dark Mode reads off, and ends after the change
+    device.settings.get = (name, app) =>
+      name === 'dark_mode' && !release
+        ? new Promise((resolve) => (release = () => resolve('off')))
+        : get(name, app);
+    const { sends, said, told } = paneOn(device);
+    sends.onWindow({ op: 'control', name: 'deviceList' });
+    await expect.poll(() => release).toBeDefined();
+    const listed = told;
+    const set = await said('deviceSet', { args: { name: 'dark_mode', value: 'on' } });
+    expect(set).toMatchObject({ ok: true, moved: true });
+    const after = told.length;
+    must(release, 'the read')();
+    await expect.poll(() => told.some((t) => t.read)).toBe(true);
+    const dark = listed
+      .slice(after)
+      .flatMap((t) => (t.conditions ?? []) as { name: string }[])
+      .filter((r) => r.name === 'dark_mode');
+    expect(dark).toEqual([]);
+    expect(values.dark_mode).toBe('on');
   });
 
   it('reads the conditions a few at a time, each row where it stands', async () => {
