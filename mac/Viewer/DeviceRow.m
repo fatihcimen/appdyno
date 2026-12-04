@@ -167,7 +167,7 @@ static NSTextField *plated(NSTextField *field, double wide, NSMutableArray<NSVie
     _label.cell.wraps = YES;
     _label.lineBreakMode = NSLineBreakByWordWrapping;
     _label.maximumNumberOfLines = 2;
-    _label.preferredMaxLayoutWidth = kLabelWide;
+    MVWrapsAtItsWidth(_label, kLabelWide);
   }
   _mark = [[MVInk alloc] initWithSymbol:@"circle.fill" color:MVAccent() size:kMark];
   _mark.toolTip = MVWord(@"Changed here: it goes back when the device leaves this window");

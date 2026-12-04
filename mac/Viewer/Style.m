@@ -11,6 +11,8 @@ static const double kPulseSeconds = 0.16, kPulseBounce = 0.2;
 @interface MVLabel : NSTextField
 /// What it shows is an app's or a device's, or words a caller already put in the Mac's language: it stands as given.
 @property(nonatomic) BOOL content;
+/// Where above 0, the most its lines are measured at: less, as the layout gives it less.
+@property(nonatomic) CGFloat widest;
 @end
 
 @implementation MVLabel
@@ -21,6 +23,20 @@ static const double kPulseSeconds = 0.16, kPulseBounce = 0.2;
 /// The window's own words are put in the Mac's language here, where every word on a pane passes; content never is.
 - (void)setStringValue:(NSString *)value {
   [super setStringValue:self.content ? value : MVWord(value)];
+  // words of another length are measured again from the most they may have
+  if (self.widest > 0 && self.preferredMaxLayoutWidth != self.widest) {
+    self.preferredMaxLayoutWidth = self.widest;
+    [self invalidateIntrinsicContentSize];
+  }
+}
+
+/// Its lines as many as the width it was given needs: a pane narrowed by scroll bars that always show, or by words of
+/// another language beside it, leaves a title less than it was measured at, and the line that wrapped had no room.
+- (void)setFrameSize:(NSSize)size {
+  [super setFrameSize:size];
+  if (self.widest <= 0 || size.width < 1 || fabs(self.preferredMaxLayoutWidth - MIN(size.width, self.widest)) < 0.5) return;
+  self.preferredMaxLayoutWidth = MIN(size.width, self.widest);
+  [self invalidateIntrinsicContentSize];
 }
 @end
 
@@ -68,6 +84,11 @@ NSTextField *MVText(NSString *text, MVStyle style) {
   field.lineBreakMode = NSLineBreakByTruncatingTail;
   dress(field, style);
   return field;
+}
+
+void MVWrapsAtItsWidth(NSTextField *field, CGFloat widest) {
+  field.preferredMaxLayoutWidth = widest;
+  if ([field isKindOfClass:MVLabel.class]) ((MVLabel *)field).widest = widest;
 }
 
 void MVHoldContent(NSTextField *field) {
