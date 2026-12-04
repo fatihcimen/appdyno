@@ -43,6 +43,12 @@ void MVPump(double seconds) {
     for (NSEvent *e; (e = [NSApp nextEventMatchingMask:NSEventMaskAny untilDate:[NSDate dateWithTimeIntervalSinceNow:0.02] inMode:NSDefaultRunLoopMode dequeue:YES]);) [NSApp sendEvent:e];
 }
 
+BOOL MVPumpUntil(double seconds, BOOL (^done)(void)) {
+  NSDate *end = [NSDate dateWithTimeIntervalSinceNow:seconds];
+  while (!done() && end.timeIntervalSinceNow > 0) MVPump(0.02);
+  return done();
+}
+
 /// Two rows of a plain table, for the trial below: AppKit's own, so the trial asks the system and not the list under test.
 @interface MVClickTrial : NSObject <NSTableViewDataSource>
 @end

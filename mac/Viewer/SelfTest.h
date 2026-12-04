@@ -108,6 +108,8 @@ void MVCheckData(void);
 void MVTapEmits(void (^_Nullable tap)(NSDictionary *message));
 /// Lets what was sent reach a window kept behind.
 void MVPump(double seconds);
+/// The same until `done` says, for `seconds` at most: a timer on a host under load fires late. Whether it said.
+BOOL MVPumpUntil(double seconds, BOOL (^done)(void));
 /// Return, as the keyboard sends it, to whatever has the window's keyboard.
 void MVPressReturn(NSWindow *window);
 @class MVHub, MVList;

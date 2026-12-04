@@ -47,6 +47,14 @@ static NSString *keys(MVNetworkPane *pane) {
   return [[pane.rows valueForKey:@"key"] componentsJoinedByString:@" "];
 }
 
+/// Waits for the pane's ask of the op, which a timer sends once typing stops, and a little past it, so that a second shows.
+static void sentOne(NSMutableArray<NSDictionary *> *sent) {
+  MVPumpUntil(3, ^{
+    return (BOOL)(sent.count > 0);
+  });
+  MVPump(0.15);
+}
+
 /// The words of a sheet's buttons that have not the room for them, as `words (has of needs)`.
 static NSString *cutButtons(NSWindow *sheet) {
   NSMutableArray<NSString *> *cut = [NSMutableArray array];
@@ -143,7 +151,7 @@ static void checkWhole(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSD
   [sent removeAllObjects];
   pane.filter.words = @"item/12";
   MVCheck(@"whole: words are not asked of the op while a person types", !sent.count, sent.description);
-  MVPump(0.45);
+  sentOne(sent);
   NSDictionary *asked = @{@"op": @"control", @"name": @"networkFind", @"words": @"item/12"};
   MVCheck(@"whole: once typing stops, the op is asked for them past the latest", sent.count == 1 && [sent[0] isEqual:asked], sent.description);
   [pane show:capture(latest, @{@"total": @3000,
@@ -161,7 +169,7 @@ static void checkWhole(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSD
   [sent removeAllObjects];
   pane.filter.words = @"";
   [window pokeClick:@"networkFailed"];
-  MVPump(0.45);
+  sentOne(sent);
   MVCheck(@"whole: the scope of what failed is asked of the op alone", sent.count == 1 && [sent[0] isEqual:(@{@"op": @"control",
                                                                                                               @"name": @"networkFind",
                                                                                                               @"failed": @YES})],
@@ -173,7 +181,7 @@ static void checkWhole(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSD
   MVCheck(@"whole: what failed stands flat by when it began, the oldest first", [keys(pane) isEqual:@"12 402 2990"] && [pane.note isEqual:@"14 of 3,000 match"], keys(pane));
   [sent removeAllObjects];
   [window pokeClick:@"networkFailed"];
-  MVPump(0.45);
+  sentOne(sent);
   MVCheck(@"whole: and the op is told when nothing is looked for", sent.count == 1 && [sent[0] isEqual:(@{@"op": @"control", @"name": @"networkFind"})], sent.description);
   [pane show:capture(latest, @{@"total": @3000,
                                @"counts": counts})];
@@ -283,7 +291,7 @@ static void checkAnew(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDi
   MVPump(0.45);
   BOOL quiet = !sent.count;
   [pane show:capture(@[], @{})];
-  MVPump(0.45);
+  sentOne(sent);
   MVCheck(@"anew: words typed while nothing captures are asked of the capture that begins, and of none before", quiet && sent.count == 1 && [sent[0] isEqual:(@{@"op": @"control", @"name": @"networkFind", @"words": @"feed"})], sent.description);
   pane.filter.words = @"";
   MVPump(0.45);
