@@ -67,7 +67,7 @@ void MVCheckNetworkTable(MVWindow *window, MVNetworkPane *pane) {
     all += took;
   }
   BOOL follows = NSIntersectsRect(table.visibleRect, [table rectOfRow:table.numberOfRows - 1]);
-  NSString *newest = ((NSTableCellView *)[table viewAtColumn:0 row:table.numberOfRows - 1 makeIfNecessary:NO]).textField.stringValue;
+  NSString *newest = ((MVNetworkCell *)[table viewAtColumn:0 row:table.numberOfRows - 1 makeIfNecessary:NO]).words;
   MVCheck(@"many: the latest 200 read again as each request comes take under 25 ms each, drawn, and the list follows the newest", all / 60 < 25 && follows && [newest isEqual:@"/v1/items/259"], [NSString stringWithFormat:@"%.1f ms a read, the slowest %.1f; newest %@", all / 60, slowest, newest]);
 
   // a HAR's thousands, shown at once and scrolled through a screen at a time

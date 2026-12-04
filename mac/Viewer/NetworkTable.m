@@ -7,7 +7,7 @@
 #import "Window.h"
 #import "Words.h"
 
-static const double kRowHigh = 22, kMarkWide = 16;
+static const double kRowHigh = 22;
 
 /// Each column: the key it sorts by, its name, how wide it starts, may become and may grow, and whether its figures stand
 /// right. The path comes first, with the mark of how the request stands, as a file's name does in a Finder list; what
@@ -222,7 +222,7 @@ static NSString *typeKey(MVRow *row) {
   NSRange seen = [_table rowsInRect:_table.visibleRect];
   for (NSUInteger at = seen.location; at < NSMaxRange(seen) && at < _shown.count; at++) {
     for (NSUInteger c = 0; c < _table.tableColumns.count; c++) {
-      NSTableCellView *cell = [_table viewAtColumn:(NSInteger)c row:(NSInteger)at makeIfNecessary:NO];
+      MVNetworkCell *cell = [_table viewAtColumn:(NSInteger)c row:(NSInteger)at makeIfNecessary:NO];
       if (cell) [self fill:cell key:_table.tableColumns[c].identifier row:_shown[at]];
     }
     NSTableRowView *view = [_table rowViewAtRow:(NSInteger)at makeIfNecessary:NO];
@@ -296,43 +296,28 @@ static NSString *typeKey(MVRow *row) {
 }
 
 /// A cell of a column, made once and used again: its words, and for the status the mark of how it stands.
-- (NSTableCellView *)cellFor:(NSString *)key {
-  NSTableCellView *cell = [_table makeViewWithIdentifier:key owner:self];
+- (MVNetworkCell *)cellFor:(NSString *)key {
+  MVNetworkCell *cell = [_table makeViewWithIdentifier:key owner:self];
   if (cell) return cell;
-  cell = [[NSTableCellView alloc] initWithFrame:NSMakeRect(0, 0, 100, kRowHigh)];
-  cell.identifier = key;
   // an address and a figure are what was sent, never words of the window's own
-  NSTextField *words = MVContentText(@"", MVStyleCallout);
   BOOL figures = [@[@"status", @"size", @"ms", @"at"] containsObject:key];
-  words.font = figures ? [NSFont monospacedDigitSystemFontOfSize:12 weight:NSFontWeightRegular] : [NSFont systemFontOfSize:12];
-  words.lineBreakMode = [key isEqual:@"path"] || [key isEqual:@"host"] ? NSLineBreakByTruncatingMiddle : NSLineBreakByTruncatingTail;
-  words.alignment = [@[@"size", @"ms", @"at"] containsObject:key] ? NSTextAlignmentRight : NSTextAlignmentLeft;
-  double high = ceil(words.font.ascender - words.font.descender + words.font.leading) + 2, left = 0;
-  if ([key isEqual:@"path"]) {
-    NSImageView *mark = [NSImageView imageViewWithImage:[NSImage new]];
-    mark.frame = NSMakeRect(0, (kRowHigh - 14) / 2, 14, 14);
-    mark.autoresizingMask = NSViewMinYMargin | NSViewMaxYMargin;
-    [cell addSubview:mark];
-    cell.imageView = mark;
-    left = kMarkWide + 2;
-  }
-  words.frame = NSMakeRect(left, floor((kRowHigh - high) / 2), 100 - left, high);
-  words.autoresizingMask = NSViewWidthSizable | NSViewMinYMargin | NSViewMaxYMargin;
-  [cell addSubview:words];
-  cell.textField = words;
-  return cell;
+  NSFont *font = figures ? [NSFont monospacedDigitSystemFontOfSize:12 weight:NSFontWeightRegular] : [NSFont systemFontOfSize:12];
+  NSLineBreakMode cut = [key isEqual:@"path"] || [key isEqual:@"host"] ? NSLineBreakByTruncatingMiddle : NSLineBreakByTruncatingTail;
+  NSTextAlignment alignment = [@[@"size", @"ms", @"at"] containsObject:key] ? NSTextAlignmentRight : NSTextAlignmentLeft;
+  return [[MVNetworkCell alloc] initWithKey:key font:font alignment:alignment cut:cut marked:[key isEqual:@"path"]];
 }
 
 - (NSView *)tableView:(NSTableView *)table viewForTableColumn:(NSTableColumn *)column row:(NSInteger)at {
-  NSTableCellView *cell = [self cellFor:column.identifier];
+  MVNetworkCell *cell = [self cellFor:column.identifier];
   [self fill:cell key:column.identifier row:_shown[(NSUInteger)at]];
   return cell;
 }
 
 /// A row's cell in a column, as it stands now.
-- (void)fill:(NSTableCellView *)cell key:(NSString *)key row:(MVRow *)row {
-  NSTextField *words = cell.textField;
+- (void)fill:(MVNetworkCell *)cell key:(NSString *)key row:(MVRow *)row {
   NSDictionary *e = row.entry;
+  NSImage *mark = nil;
+  NSFont *font = cell.font;
   NSString *text = @"";
   NSColor *ink = MVInkColor();
   if ([key isEqual:@"status"]) {
@@ -342,7 +327,7 @@ static NSString *typeKey(MVRow *row) {
     if (row.bad || row.tint) ink = row.tint ?: MVMarkRed();
   } else if ([key isEqual:@"path"]) {
     text = pathOf(row);
-    cell.imageView.image = row.symbol ? MVSymbol(row.symbol, row.tint ?: MVQuietColor(), 11, NSFontWeightSemibold) : nil;
+    mark = row.symbol ? MVSymbol(row.symbol, row.tint ?: MVQuietColor(), 11, NSFontWeightSemibold) : nil;
   } else if ([key isEqual:@"method"]) text = row.method ?: @"";
   else if ([key isEqual:@"host"]) text = hostOf(row);
   else if ([key isEqual:@"type"]) text = MVNetworkTypeOf(e, _types[typeKey(row)]);
@@ -350,11 +335,11 @@ static NSString *typeKey(MVRow *row) {
   else if ([key isEqual:@"ms"]) text = row.ends ?: @"";
   else text = clockOf(e[@"at"]);
   if (![key isEqual:@"status"] && ![key isEqual:@"path"]) ink = MVQuietColor();
-  words.stringValue = text;
-  words.textColor = ink;
-  if ([key isEqual:@"status"]) words.font = [NSFont monospacedDigitSystemFontOfSize:12 weight:row.strong ? NSFontWeightSemibold : NSFontWeightRegular];
+  if ([key isEqual:@"status"]) font = [NSFont monospacedDigitSystemFontOfSize:12 weight:row.strong ? NSFontWeightSemibold : NSFontWeightRegular];
+  [cell showWords:text ink:ink font:font mark:mark];
   // all of an address that a column cuts, where the pointer rests
-  words.toolTip = [key isEqual:@"path"] || [key isEqual:@"host"] ? [e[@"url"] description] : nil;
+  NSString *tip = [key isEqual:@"path"] || [key isEqual:@"host"] ? [e[@"url"] description] : nil;
+  if (!(tip == cell.toolTip || [tip isEqual:cell.toolTip])) cell.toolTip = tip;
 }
 
 - (NSTableRowView *)tableView:(NSTableView *)table rowViewForRow:(NSInteger)at {

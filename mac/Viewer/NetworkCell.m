@@ -1,0 +1,89 @@
+// A cell of the Network window's list that draws its words, and the mark of the path's column, itself: no field of its
+// own, so that a screen of rows is made and drawn in a few milliseconds.
+#import "Network.h"
+
+@implementation MVNetworkCell {
+  NSFont *_font;
+  NSColor *_ink;
+  NSImage *_mark;
+  NSParagraphStyle *_style;
+  BOOL _marked;
+}
+
+- (instancetype)initWithKey:(NSString *)key font:(NSFont *)font alignment:(NSTextAlignment)alignment cut:(NSLineBreakMode)cut marked:(BOOL)marked {
+  if ((self = [super initWithFrame:NSMakeRect(0, 0, 100, 22)])) {
+    self.identifier = key;
+    _font = font;
+    _ink = NSColor.labelColor;
+    _words = @"";
+    _marked = marked;
+    NSMutableParagraphStyle *style = [NSMutableParagraphStyle new];
+    style.alignment = alignment;
+    style.lineBreakMode = cut;
+    _style = style;
+  }
+  return self;
+}
+
+- (void)showWords:(NSString *)words ink:(NSColor *)ink font:(NSFont *)font mark:(nullable NSImage *)mark {
+  if ([words isEqual:_words] && ink == _ink && font == _font && mark == _mark) return;
+  _words = [words copy];
+  _ink = ink;
+  _font = font;
+  _mark = mark;
+  self.needsDisplay = YES;
+}
+
+- (NSString *)shownWords {
+  return _words;
+}
+
+- (BOOL)isFlipped {
+  return YES;
+}
+
+/// In the selection of a window in front, the selection's own colour, as a field in a cell takes it.
+- (void)setBackgroundStyle:(NSBackgroundStyle)style {
+  super.backgroundStyle = style;
+  self.needsDisplay = YES;
+}
+
+- (void)viewDidChangeEffectiveAppearance {
+  [super viewDidChangeEffectiveAppearance];
+  self.needsDisplay = YES;
+}
+
+- (void)drawRect:(NSRect)dirty {
+  NSRect bounds = self.bounds;
+  CGFloat left = 0;
+  if (_marked) {
+    if (_mark.size.width > 0) {
+      NSSize size = _mark.size;
+      [_mark drawInRect:NSMakeRect(floor((16 - size.width) / 2), floor((NSHeight(bounds) - size.height) / 2), size.width, size.height) fromRect:NSZeroRect operation:NSCompositingOperationSourceOver fraction:1 respectFlipped:YES hints:nil];
+    }
+    left = 18;
+  }
+  if (!_words.length) return;
+  NSColor *ink = self.backgroundStyle == NSBackgroundStyleEmphasized ? NSColor.alternateSelectedControlTextColor : _ink;
+  CGFloat high = ceil(_font.ascender - _font.descender + _font.leading);
+  NSRect line = NSMakeRect(left, floor((NSHeight(bounds) - high) / 2), NSWidth(bounds) - left, high);
+  [_words drawWithRect:line
+               options:NSStringDrawingUsesLineFragmentOrigin | NSStringDrawingTruncatesLastVisibleLine
+            attributes:@{NSFontAttributeName: _font, NSForegroundColorAttributeName: ink, NSParagraphStyleAttributeName: _style}
+               context:nil];
+}
+
+/// What a screen reader reads of the cell: its words, as of a field.
+- (BOOL)isAccessibilityElement {
+  return YES;
+}
+
+- (NSAccessibilityRole)accessibilityRole {
+  return NSAccessibilityStaticTextRole;
+}
+
+- (nullable id)accessibilityValue {
+  return _words;
+}
+
+@end

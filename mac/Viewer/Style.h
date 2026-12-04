@@ -4,6 +4,11 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+/// A view that draws its words itself, with no field to hold them: what a snapshot gives of it, as of a field.
+@protocol MVShowsWords <NSObject>
+@property(nonatomic, readonly, copy) NSString *shownWords;
+@end
+
 @class MVStatusLine;
 
 /// Words of the hub's panes.
