@@ -24,7 +24,7 @@ import { frontApp, type WindowSession } from './controls.js';
 import { spokenDone } from './follow.js';
 import { PERSON_HINTS, WINDOW, windowContext } from './measures.js';
 import { certificateSends } from './window-certificate.js';
-import { conditionSends, personal } from './window-conditions.js';
+import { conditionSends, noneOfIt, personal } from './window-conditions.js';
 import { installSends } from './window-install.js';
 
 /** A device's links a person opened, newest first. */
@@ -182,17 +182,25 @@ export function windowSends(
 
   /**
    * What this device takes, by the op with no type, for the app the pane names, else the one in front where it is a
-   * person's own, as an app's build may take another route; and that app in front, which the pane starts from.
+   * person's own, as an app's build may take another route; that app in front, which the pane starts from; and the
+   * person's own apps, which it offers first. `asked` is the app the pane named: it keeps only the answer for its own.
    */
   const pushes = async (named: string) => {
-    const front = await ownFront();
-    const app = named || front.app;
+    const front = await frontApp(device).catch(() => undefined);
+    const own = front?.mine ? front.app : undefined;
+    const app = named || own;
     const { answer, data } = await call('push', 'send_push', app ? { app } : {});
-    // why a type cannot go, in a person's words where the pane has them: the op's are an agent's
-    const types = (data?.types as { why?: string }[] | undefined)?.map((t) =>
-      t.why ? { ...t, why: personal(t.why) } : t,
-    );
-    tell('push', types ? { types, ...front } : answer);
+    // why a type cannot go, in a person's words where the pane has them: the op's are an agent's. A type this platform
+    // never has, as VoIP on Android, is no choice at all
+    const types = (data?.types as { why?: string }[] | undefined)
+      ?.filter((t) => !t.why || !noneOfIt(t.why))
+      .map((t) => (t.why ? { ...t, why: personal(t.why) } : t));
+    tell('push', {
+      ...(types ? { types } : answer),
+      ...(own && { app: own }),
+      apps: front?.apps ?? [],
+      asked: named,
+    });
   };
 
   /** What the pane filled in, as the op takes it: the op refuses what does not fit. */

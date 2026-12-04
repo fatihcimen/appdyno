@@ -214,6 +214,10 @@ export const PUSH_TYPES = [
   'widgets',
 ] as const;
 export type PushType = (typeof PUSH_TYPES)[number];
+/** What to do for a simulator's app not allowed notifications, which no tool can allow there. */
+export const PUSH_NOT_ALLOWED_HINT = "allow them: the app's own prompt, answered as a system alert";
+/** What to do for an Android app that was force-stopped, which takes no FCM message until it runs. */
+export const PUSH_STOPPED_HINT = 'a force-stopped app takes none, as from FCM: launch it once';
 
 /** A push by its fields, or by `payload`, the platform's own: APNs' on iOS, FCM's message on Android. */
 export type Push = {

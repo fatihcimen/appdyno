@@ -44,11 +44,15 @@ export type WindowSession = Pick<
   'send' | 'tell' | 'recording' | 'streamsItsOwn' | 'askAgain' | 'status'
 >;
 
-/** What is in front, and whether it is a person's own app. */
+/** What is in front, whether it is a person's own app, and their apps, which tell it. */
 export async function frontApp(device: Device) {
-  const app = await (device.frontApp?.() ?? device.foreground());
-  const mine = !!app && (await device.apps.listApps(false)).some((a) => a.id === app);
-  return { app, mine };
+  const [app, listed] = await Promise.all([
+    device.frontApp?.() ?? device.foreground(),
+    device.apps.listApps(false),
+  ]);
+  // a UI test's runner, appdyno's own among them: installed as a person's app is, and never one of theirs
+  const apps = listed.filter((a) => !a.id.endsWith('.xctrunner'));
+  return { app, mine: !!app && apps.some((a) => a.id === app), apps };
 }
 
 /** A device's name, for a file. */

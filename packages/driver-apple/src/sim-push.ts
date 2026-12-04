@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
+  PUSH_NOT_ALLOWED_HINT,
   PUSH_PLACEHOLDERS,
   PUSH_TYPES,
   type Push,
@@ -87,7 +88,7 @@ export async function simulatorPush(
       throw new DeviceError(
         'UNSUPPORTED',
         `${app} is not allowed notifications, and is not in front: the push reached nothing`,
-        "allow them: the app's own prompt, answered as a system alert",
+        PUSH_NOT_ALLOWED_HINT,
       );
     return `pushed to ${app} by simctl, which shows none, as it is not allowed notifications: ${at === 'front' ? REACHED.front : 'its code gets it only if it is in front (what is in front could not be read)'}`;
   } finally {

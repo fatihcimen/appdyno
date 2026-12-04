@@ -1,4 +1,4 @@
-import { must, type Push, type PushRoute } from '@appdyno/core';
+import { must, PUSH_STOPPED_HINT, type Push, type PushRoute } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { assertPkg, shq } from './adb.js';
 import { checkMessage } from './fcm.js';
@@ -22,7 +22,8 @@ const SHOWN: Record<string, string> = {
 };
 
 /** Who hands the message over: the app's own uid by run-as, or root where adbd runs as root; or why neither can. */
-export type LocalSender = { by: 'run-as' | 'root' } | { why: string };
+/** How FCM's own message reaches the app, or why it cannot; `missing`: no push of any type can, as the app is not there. */
+export type LocalSender = { by: 'run-as' | 'root' } | { why: string; missing?: true };
 const BY = { 'run-as': 'run-as on its debuggable build', root: 'root, as adbd runs here' };
 
 type Message = {
@@ -97,7 +98,7 @@ export class LocalFcm {
         ? {
             why: `${pkg} has no Firebase Messaging, which takes FCM's own message: an Android push reaches an app's code only by it`,
           }
-        : { why: `${pkg} is not installed on this device` };
+        : { why: `${pkg} is not installed on this device`, missing: true };
     if (/^\d+$/.test((await this.sh(`run-as ${pkg} id -u`)).trim())) return { by: 'run-as' };
     if ((await this.sh('id -u')).trim() === '0') return { by: 'root' };
     return {
@@ -108,8 +109,9 @@ export class LocalFcm {
   /** The route of each type FCM takes, by this sender, or why there is none; any other stays as it was. */
   static route(r: PushRoute, sender: LocalSender): PushRoute {
     const t = BY_TYPE[r.type];
-    if (!t) return r;
-    if ('why' in sender) return { type: r.type, why: sender.why };
+    // an app not on the device takes a tapped push as little as FCM's
+    if ('why' in sender && (t || sender.missing)) return { type: r.type, why: sender.why };
+    if (!t || 'why' in sender) return r;
     const what = t.notification
       ? 'in front onMessageReceived gets it, else the SDK draws it'
       : `onMessageReceived gets it wherever the app is${r.type === 'live_activity' ? ', for the app to make its own Live Update' : ''}`;
@@ -137,7 +139,7 @@ export class LocalFcm {
       throw new DeviceError(
         'UNSUPPORTED',
         `${pkg}'s Firebase receiver did not take the message: ${result === undefined ? (said.find((l) => /Exception|Error/.test(l)) ?? must(said[0], 'a line')) : `result ${result}`}`,
-        'a force-stopped app takes none, as from FCM: launch it once',
+        PUSH_STOPPED_HINT,
       );
     }
     const said = `pushed to ${pkg} as FCM's own message, by ${BY[by]}: its receiver took it`;

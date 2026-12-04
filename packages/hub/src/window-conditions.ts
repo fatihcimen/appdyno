@@ -142,6 +142,21 @@ export const PERSON_REASONS: readonly (readonly [RegExp, string])[] = [
     /^nothing taps a push on an iPhone but a person/,
     'Only a person taps a push on an iPhone: send an alert, then tap it on the phone.',
   ],
+  // why a push cannot go to a simulator's app or an emulator's, for the Push pane: the app is named above it
+  [
+    /^simctl (takes no push with nothing to see|push runs no Notification Service Extension|push makes a notification, which no|takes no VoIP push)/,
+    "A simulator takes this only from Apple's servers, once APNs is set up with appdyno push setup apns in Terminal.",
+  ],
+  [/^simctl taps nothing/, 'A simulator taps no push itself: send an alert, then tap its banner.'],
+  [
+    /^[\w.]+ has no Firebase Messaging, which takes FCM's own message/,
+    'This app has no Firebase Messaging, and an Android push reaches an app only through it.',
+  ],
+  [/^[\w.]+ is not installed on this device$/, 'This app is not installed on this device.'],
+  [
+    /^[\w.]+ is not a debuggable build and adbd does not run as root here/,
+    'This build of the app is not debuggable, so no push can be handed to it here. Install a debug build, or set FCM up with appdyno push setup fcm in Terminal.',
+  ],
 ];
 
 /** A reason as a person reads it, where it is one of those; else as the op said it. */
@@ -164,6 +179,7 @@ const NONE_OF_IT: readonly RegExp[] = [
   /^an iPhone folds only/,
   /^an iPhone or iPad has no \w+ switch/,
   /^an iPhone draws its own status bar/,
+  /^(PushKit|WidgetKit)'s, an iOS push/,
 ];
 
 /** Whether a reason says the device has none of the condition, so that its row is not shown. */
