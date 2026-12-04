@@ -133,6 +133,22 @@ describe("a window's Device pane", () => {
     );
   });
 
+  it("reads Wi-Fi again with airplane mode, which takes it off and gives it back: the pane's row is not left as it was", async () => {
+    const values: Record<string, string> = { airplane: 'off', wifi: 'on' };
+    const { device } = deviceWith(values);
+    const set = device.settings.set.bind(device.settings);
+    device.settings.set = async (name, value, app) => {
+      await set(name, value, app);
+      if (name === 'airplane') values.wifi = value === 'on' ? 'off' : 'on';
+    };
+    const { said, rowOf } = paneOn(device);
+    const answer = await said('deviceSet', { args: { name: 'airplane', value: 'on' } });
+    expect([rowOf(answer, 'airplane'), rowOf(answer, 'wifi')]).toMatchObject([
+      { value: 'on' },
+      { value: 'off' },
+    ]);
+  });
+
   it('leaves out a row a change overtook while the device was read again, so that the pane keeps the change', async () => {
     const values: Record<string, string> = { dark_mode: 'off' };
     const { device } = deviceWith(values);

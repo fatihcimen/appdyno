@@ -1060,7 +1060,7 @@ A recording, a network capture, an open report and a flow recording go the same 
 
 ### Radios
 
-A radio is done when the device reads as asked, within 10 s: Wi-Fi by the state of the radio, because its setting changes first, and airplane mode and mobile data by the user's switch, so that a restore during airplane mode brings back what they chose. A device that does not change is refused with what it said. A device reached over its network (`adb connect`, wireless debugging) refuses `wifi off` and `airplane on`, because nothing could reach it to put them back. On an emulator, mobile data off or airplane mode on leaves the device no way to this Mac, and `restore` brings it back. A switch says nothing of a connection.
+A radio is done when the device reads as asked, within 10 s: Wi-Fi by the state of the radio, because its setting changes first, and airplane mode and mobile data by the user's switch, so that a restore during airplane mode brings back what they chose. A radio that reads as asked already is asked nothing: Wi-Fi turned off while airplane mode holds it off would otherwise lose its way back as airplane mode ends, a change no reading shows. A device that does not change is refused with what it said. A device reached over its network (`adb connect`, wireless debugging) refuses `wifi off` and `airplane on`, because nothing could reach it to put them back. On an emulator, mobile data off or airplane mode on leaves the device no way to this Mac, and `restore` brings it back. A switch says nothing of a connection.
 
 ### Biometrics
 

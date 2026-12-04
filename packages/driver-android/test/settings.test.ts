@@ -106,6 +106,15 @@ describe('a radio', () => {
     }
   });
 
+  it('asks nothing of a radio that reads as asked: Wi-Fi off in airplane mode keeps its way back after it', async () => {
+    // 3: off while airplane mode holds it, on again as that ends; `svc wifi disable` would make it 0, off for good
+    const { settings, asked } = device('emulator-5554', [
+      [/dumpsys wifi/, '3\n1\nWi-Fi is disabled\n'],
+    ]);
+    await settings.set('wifi', 'off');
+    expect(asked.filter((c) => c.includes('svc wifi'))).toEqual([]);
+  });
+
   it('says what it reads when Wi-Fi never comes to its setting', async () => {
     const start = Date.now();
     const now = vi
@@ -158,9 +167,12 @@ describe('a radio', () => {
       await refusal(settings.set('airplane', 'on'));
       expect(asked).toEqual([]);
     }
-    const { settings, asked } = device('192.168.1.5:5555', [[/settings get/, '0']]);
+    let reads = 0;
+    const { settings, asked } = device('192.168.1.5:5555', [
+      [/settings get/, () => (++reads < 2 ? '1' : '0')],
+    ]);
     await settings.set('mobile_data', 'off');
-    expect(asked[0]).toContain('svc data disable');
+    expect(asked).toContain('svc data disable 2>&1');
   });
 
   it('takes on or off alone', async () => {
