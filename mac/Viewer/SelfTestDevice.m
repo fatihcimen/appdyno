@@ -131,7 +131,9 @@ void MVCheckDevice(void) {
   MVPump(0.1);
   NSPopUpButton *languages = (NSPopUpButton *)rows[@"locale"].control;
   NSString *english = [[NSLocale localeWithLocaleIdentifier:MVWord(@"en-US")] localizedStringForLocaleIdentifier:@"en-US"];
-  MVCheck(@"device: a language and region is chosen from a menu, each by its name in the window's language", reading.hidden && [languages isKindOfClass:NSPopUpButton.class] && [languages.titleOfSelectedItem isEqual:english] && [[pane shown:@"locale"] isEqual:@"en-US"] && languages.numberOfItems >= 20 && [MVInTurkish(@"en-US") isEqual:@"tr-TR"], languages.titleOfSelectedItem);
+  // what the shut menu draws, which is not its selected item's title once it is shortened
+  NSString * (^shut)(void) = ^{ return ((NSPopUpButtonCell *)languages.cell).menuItem.title ?: @""; };
+  MVCheck(@"device: a language and region is chosen from a menu, each by its name in the window's language", reading.hidden && [languages isKindOfClass:NSPopUpButton.class] && [languages.titleOfSelectedItem isEqual:english] && [shut() hasSuffix:@" (US)"] && [[pane shown:@"locale"] isEqual:@"en-US"] && languages.numberOfItems >= 20 && [MVInTurkish(@"en-US") isEqual:@"tr-TR"], [NSString stringWithFormat:@"%@ shut as %@", languages.titleOfSelectedItem, shut()]);
   MVCheck(@"device: each row stands as the device reads it, a scale and a level as a person reads them", [[pane shown:@"dark_mode"] isEqual:@"off"] && [[pane shown:@"text_size"] isEqual:@"1.3"] && [[pane shown:@"network"] isEqual:@"full"] && [[pane shown:@"battery"] isEqual:@"85"] && [[pane shown:@"proxy"] isEqual:@""], [@[[pane shown:@"dark_mode"], [pane shown:@"text_size"], [pane shown:@"network"], [pane shown:@"battery"]] componentsJoinedByString:@"|"]);
   // a field and a menu at a line's end start where each other does, and a label beside one stands whole
   NSArray<NSString *> *lined = @[@"text_size", @"locale", @"color_filter", @"network", @"proxy", @"battery"];
@@ -331,7 +333,7 @@ void MVCheckDevice(void) {
                @"conditions": @[@{@"name": @"text_size", @"value": @"extra-extra-large"}, @{@"name": @"thermal", @"value": @"ThermalStateFair"}, @{@"name": @"bold_text", @"why": @"This can't be changed on an iPhone or iPad from here."}, @{@"name": @"liquid_glass", @"value": @"0.5"}, @{@"name": @"locale", @"value": @"en_TR (languages en-TR, tr-TR)"}]}];
   MVConditionRow *glass = rows[@"liquid_glass"];
   NSString *turkey = [[NSLocale localeWithLocaleIdentifier:MVWord(@"en-US")] localizedStringForLocaleIdentifier:@"en-TR"];
-  MVCheck(@"device: Liquid Glass's opacity is a slider that reads as a percent, and a simulator's language by its name", [glass.control isKindOfClass:NSSlider.class] && [glass.state isEqual:MVPercent(50)] && [[pane shown:@"liquid_glass"] isEqual:@"0.5"] && [languages.titleOfSelectedItem isEqual:turkey], [NSString stringWithFormat:@"%@ %@", glass.state, languages.titleOfSelectedItem]);
+  MVCheck(@"device: Liquid Glass's opacity is a slider that reads as a percent, and a simulator's language by its name", [glass.control isKindOfClass:NSSlider.class] && [glass.state isEqual:MVPercent(50)] && [[pane shown:@"liquid_glass"] isEqual:@"0.5"] && [languages.titleOfSelectedItem isEqual:turkey] && [shut() hasSuffix:@" (TR)"], [NSString stringWithFormat:@"%@ %@ shut as %@", glass.state, languages.titleOfSelectedItem, shut()]);
   [sent removeAllObjects];
   [pane set:@"liquid_glass" to:@"0.3"];
   MVCheck(@"device: a slider sends an opacity as the op takes one, a dot and two places", [sent.firstObject[@"args"] isEqual:(@{@"name": @"liquid_glass", @"value": @"0.30"})], sent.description);
