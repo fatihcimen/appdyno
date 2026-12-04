@@ -21,7 +21,11 @@ static const double kFirstYaw = -28, kFirstPitch = 12, kFirstSpread = 0.5;
 static NSString *shortClass(NSString *cls) {
   NSRange generic = [cls rangeOfString:@"<"];
   NSString *name = generic.location == NSNotFound ? cls : [cls substringToIndex:generic.location];
+  // a Swift type private to its file reads as (FloatingBarHostingView in $1c568131c), after its module
+  NSRange in = [name rangeOfString:@" in $"];
+  if (in.location != NSNotFound) name = [name substringToIndex:in.location];
   name = [name componentsSeparatedByString:@"."].lastObject ?: name;
+  name = [name stringByTrimmingCharactersInSet:[NSCharacterSet characterSetWithCharactersInString:@"("]];
   return generic.location == NSNotFound ? name : [name stringByAppendingString:@"<…>"];
 }
 

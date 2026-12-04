@@ -356,6 +356,12 @@ void MVCheckViews(NSString *fixtures) {
   [pane show:@{@"op": @"answer",
                @"name": @"views",
                @"ok": @YES,
+               @"views": @[@{@"class": @"UIKit.(FloatingBarHostingView in $1c568131c)<UIKit.FloatingBarContainer>",
+                             @"rect": @{@"x": @0, @"y": @0, @"width": @402, @"height": @874}}]}];
+  MVCheck(@"views: a row names a Swift type private to its file by its name alone", [pane.rows.firstObject.title isEqual:@"FloatingBarHostingView<…>"], pane.rows.firstObject.title);
+  [pane show:@{@"op": @"answer",
+               @"name": @"views",
+               @"ok": @YES,
                @"platform": @"android",
                @"views": @[@{@"class": @"android.widget.FrameLayout",
                              @"id": @"android:id/content",
