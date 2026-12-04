@@ -346,6 +346,47 @@ describe("a window's Device pane", () => {
     expect(await sends.end()).toEqual([]);
   });
 
+  it('leaves out a row read while a change of it went on, which read what was before it', async () => {
+    const values: Record<string, string> = { dark_mode: 'off' };
+    const { device } = deviceWith(values);
+    const get = device.settings.get.bind(device.settings);
+    let releaseSet: (() => void) | undefined;
+    let releaseGet: (() => void) | undefined;
+    // the change is on its way, and the device still reads off
+    device.settings.set = (name, value) =>
+      new Promise((resolve) => {
+        releaseSet = () => {
+          values[name] = value;
+          resolve(undefined);
+        };
+      });
+    device.settings.get = (name, app) =>
+      name === 'dark_mode' && releaseSet && !releaseGet
+        ? new Promise((resolve) => (releaseGet = () => resolve('off')))
+        : get(name, app);
+    const { sends, told } = paneOn(device);
+    sends.onWindow({
+      op: 'control',
+      name: 'deviceSet',
+      args: { name: 'dark_mode', value: 'on' },
+    });
+    await expect.poll(() => releaseSet).toBeDefined();
+    // the pane shows again and reads the device, as the change goes on
+    sends.onWindow({ op: 'control', name: 'deviceList' });
+    await expect.poll(() => releaseGet).toBeDefined();
+    must(releaseSet, 'the set')();
+    await expect.poll(() => told.some((t) => 'ok' in t)).toBe(true);
+    const after = told.length;
+    must(releaseGet, 'the read')();
+    await expect.poll(() => told.some((t) => t.read)).toBe(true);
+    const dark = told
+      .slice(after)
+      .flatMap((t) => (t.conditions ?? []) as { name: string }[])
+      .filter((r) => r.name === 'dark_mode');
+    expect(dark).toEqual([]);
+    expect(told.find((t) => 'ok' in t)).toMatchObject({ ok: true, moved: true });
+  });
+
   it("asks in the window's own question before the whole device takes a language, and sets it only on a yes", async () => {
     for (const allow of [true, false]) {
       const { device, sets } = deviceWith({ locale: 'en-US' });
