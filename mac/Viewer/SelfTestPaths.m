@@ -92,7 +92,7 @@ static void checkPlace(MVHub *hub) {
   MVCheck(@"goals: a test opens with its flow", [asked()[@"flow"] isEqual:@"/x/pay.flow"], asked().description);
   [hub showPath:@{@"serial": @"u", @"other": @"reproduce_bug", @"view": goal(1)}];
   MVPump(0.1);
-  NSString *words = [[hub.parts valueForKey:@"text"] componentsJoinedByString:@"|"];
+  NSString *words = [[MVHubParts(hub) valueForKey:@"text"] componentsJoinedByString:@"|"];
   MVCheck(@"goals: another goal open on the device is said on the card, and the place stays", [words containsString:MVFormat(@"%@ is open on this device.", @[MVWord(@"Reproduce a bug")])] && hub.placeShown == goals, words);
   [gSent removeAllObjects];
   [hub pokeClick:@"reopen:make_regression_test"];

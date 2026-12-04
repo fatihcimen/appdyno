@@ -1,4 +1,5 @@
 // AI Clients and Help with no parent: what each real click asks of it, and what its answers show. A device run has the parent.
+#import "HubParts.h"
 #import "Place.h"
 #import "SelfTest.h"
 #import "Words.h"
@@ -29,8 +30,12 @@ static NSDictionary *fixture(void) {
   };
 }
 
+NSArray<NSDictionary *> *MVHubParts(MVHub *hub) {
+  return MVWindowParts([hub windowNamed:nil]);
+}
+
 static NSString *wordsOf(MVHub *hub) {
-  return [[hub.parts valueForKey:@"text"] componentsJoinedByString:@"|"];
+  return [[MVHubParts(hub) valueForKey:@"text"] componentsJoinedByString:@"|"];
 }
 
 static BOOL has(MVHub *hub, NSString *name) {

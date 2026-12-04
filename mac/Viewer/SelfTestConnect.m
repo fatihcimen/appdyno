@@ -8,7 +8,7 @@
 static NSMutableArray<NSDictionary *> *gAsked;
 
 static NSString *wordsOf(MVHub *hub) {
-  return [[hub.parts valueForKey:@"text"] componentsJoinedByString:@"|"];
+  return [[MVHubParts(hub) valueForKey:@"text"] componentsJoinedByString:@"|"];
 }
 
 static BOOL says(MVHub *hub, NSString *english) {

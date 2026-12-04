@@ -119,8 +119,8 @@ static NSArray<NSToolbarItemIdentifier> *items(void) {
   BOOL behind = MVPlaceIsBehind();
   // a test's run keeps no frame, and one kept behind has none to keep
   if (!behind && !MVDefaultsAreATest() && !_home.frameAutosaveName.length) _home.frameAutosaveName = [@"network " stringByAppendingString:stage];
-  if (!_home.isVisible) MVPresent((MVOffscreenWindow *)_home, behind ? MVShowBehind : MVShowFocused);
-  else if (!behind) [_home makeKeyAndOrderFront:nil];
+  // a person asked for it: to the front, as the one place that takes the keyboard does it
+  if (!_home.isVisible || !behind) MVPresent((MVOffscreenWindow *)_home, behind ? MVShowBehind : MVShowFocused);
   _homeShown = YES;
   [self watchAgain];
   if (_filter.enabled && !behind) [_home makeFirstResponder:_list.tableView];
