@@ -1,6 +1,7 @@
 // The Device pane: the device's conditions as it reads them, each changed by `set_device`, the op an
 // agent calls, so that one record holds what goes back, whoever changed it. What this device cannot do stands disabled with
 // the device's own reason, and what a person changes here goes back when the device leaves the window.
+#import "DeviceCertificate.h"
 #import "DeviceSaid.h"
 #import "Place.h"
 #import "Window.h"
