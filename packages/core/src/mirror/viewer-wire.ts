@@ -231,13 +231,19 @@ export type ViewerOrder = Staged &
   (
     | {
         op: 'activity';
-        at: number;
-        time: string;
-        tool: string;
-        ms: number;
-        ok: boolean;
-        args: string;
-        done?: string;
+        /**
+         * Calls an agent made on the device, oldest first: what it did (`said`), at what (`on`), why it failed
+         * (`failure`) and who called (`client`), as a person reads each. The first telling holds those it kept before.
+         */
+        calls: {
+          at: number;
+          ms: number;
+          ok: boolean;
+          said: string;
+          on?: string;
+          failure?: string;
+          client?: string;
+        }[];
       }
     | { op: 'agent'; driving: boolean; tool?: string; client?: string }
     | ({ op: 'answer'; name: string; ok?: boolean; text?: string; line?: string } & Record<

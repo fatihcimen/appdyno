@@ -243,7 +243,7 @@ Aldıkları:
 
 | Ad           | Ne ister                                                                                                     |
 | ------------ | ------------------------------------------------------------------------------------------------------------ |
-| `activity`   | Etkinlik paneli için bir satır.                                                                              |
+| `activity`   | Etkinlik paneli için çağrılar, her biri bir kişinin okuyacağı gibi; ilki cihazın önceden tuttuklarıdır.      |
 | `agent`      | Cihazı şimdi kimin, hangi araçla yönettiği.                                                                  |
 | `answer`     | Bir panelden istenen bir bağlantının, push'un, yakalamanın ya da ayarlarla denetimin sonucu.                 |
 | `approval`   | Soramayan bir istemci için uygulamanın sorusu ya da sonu.                                                    |

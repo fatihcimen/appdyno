@@ -1,5 +1,6 @@
 // The Logs, Network and Accessibility panes in a window kept behind: each asks the parent to read only while it shows,
 // says what it is told, and does nothing to the device a person did not ask for.
+#import "Activity.h"
 #import "AppsPane.h"
 #import "AuditPane.h"
 #import "Place.h"
@@ -317,29 +318,23 @@ static void checkContent(MVWindow *window) {
   MVCheck(@"content: an app's name stands as it is in the list and in what was done to it", [apps containsObject:@"Small"] && [note.stringValue isEqual:@"Small başlatıldı"], [NSString stringWithFormat:@"%@ / %@", [apps componentsJoinedByString:@"|"], note.stringValue]);
   [window.inspector.flow showElement:@{@"role": @"button", @"label": @"Continue", @"ref": @"@e3", @"tap": @"tap text=\"Settings\""}];
   MVCheck(@"content: the element under the pointer stands as the app names it", [window.inspector.flow.elementShown hasPrefix:@"button Continue | @e3 | tap text=\"Settings\""], window.inspector.flow.elementShown);
-  [window addActivity:@{@"at": @0,
-                        @"tool": @"tap",
-                        @"ok": @YES,
-                        @"ms": @3,
-                        @"time": @"12:00",
-                        @"done": @"Tapped Settings"}];
-  NSArray<NSString *> *calls = drawn([window.inspector.activity valueForKey:@"_list"]);
-  MVCheck(@"content: what an agent did is said, and what it touched kept", [calls containsObject:@"Settings öğesine dokunuldu"], [calls componentsJoinedByString:@"|"]);
   // iOS names a Settings cell and its value with a comma between: `Bluetooth, On` read `Bluetooth öğesine dokunuldu, Açık`
-  [window addActivity:@{@"at": @1,
-                        @"tool": @"tap",
-                        @"ok": @YES,
-                        @"ms": @3,
-                        @"time": @"12:00",
-                        @"done": @"Tapped Bluetooth, On"}];
-  [window addActivity:@{@"at": @2,
-                        @"tool": @"tap",
-                        @"ok": @YES,
-                        @"ms": @3,
-                        @"time": @"12:00",
-                        @"done": @"Tapped Wi-Fi, Off"}];
-  calls = drawn([window.inspector.activity valueForKey:@"_list"]);
-  MVCheck(@"content: a label's words after its comma stay as the app has them", [calls containsObject:@"Bluetooth öğesine dokunuldu, On"] && [calls containsObject:@"Wi-Fi öğesine dokunuldu, Off"], [calls componentsJoinedByString:@"|"]);
+  [window addActivity:@{@"calls": @[@{@"at": @0,
+                                      @"ok": @YES,
+                                      @"ms": @3,
+                                      @"said": @"Tapped Settings"},
+                                    @{@"at": @1,
+                                      @"ok": @YES,
+                                      @"ms": @3,
+                                      @"said": @"Tapped Bluetooth, On"},
+                                    @{@"at": @2,
+                                      @"ok": @YES,
+                                      @"ms": @3,
+                                      @"said": @"Tapped Wi-Fi, Off"}]}];
+  MVPump(0.05);
+  NSString *calls = [window.inspector.activity.rowsSeen componentsJoinedByString:@"|"];
+  MVCheck(@"content: what an agent did is said, and what it touched kept", [calls containsString:@"Settings öğesine dokunuldu\n"], calls);
+  MVCheck(@"content: a label's words after its comma stay as the app has them", [calls containsString:@"Bluetooth öğesine dokunuldu, On\n"] && [calls containsString:@"Wi-Fi öğesine dokunuldu, Off\n"], calls);
   MVTestTurkish(NO);
 }
 

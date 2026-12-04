@@ -21,7 +21,7 @@ import {
 } from '@appdyno/ops';
 import { z } from 'zod';
 import { frontApp, type WindowSession } from './controls.js';
-import { spokenDone } from './follow.js';
+import { spokenDone } from './activity-words.js';
 import { PERSON_HINTS, WINDOW, windowContext } from './measures.js';
 import { certificateSends } from './window-certificate.js';
 import { conditionSends, noneOfIt, personal } from './window-conditions.js';
