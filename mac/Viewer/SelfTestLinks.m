@@ -113,6 +113,27 @@ static void checkAnswers(MVLinkPane *pane, NSMutableArray<NSDictionary *> *sent)
   MVCheck(@"links: one chosen stands in the field, a filter's star left for a person to fill", [field.stringValue isEqual:@"https://example.test/order"], field.stringValue);
 }
 
+/// The app field's chevron: the app in front, the person's own, then the rest the device lists, each once; one picked
+/// stands in the field, and the links it opens are asked.
+static void checkAppMenu(MVLinkPane *pane, NSMutableArray<NSDictionary *> *sent) {
+  [pane show:@{@"op": @"answer",
+               @"name": @"openLink",
+               @"app": @"dev.app",
+               @"apps": @[@{@"id": @"dev.app", @"name": @"Fixture"}, @{@"id": @"dev.shop", @"name": @"Shop"}, @{@"id": @"dev.app.xctrunner", @"name": @"Runner"}]}];
+  [pane showApps:@{@"apps": @[@{@"id": @"com.apple.Preferences", @"name": @"Settings"}, @{@"id": @"dev.shop", @"name": @"Shop"}]}];
+  NSMenu *menu = [pane valueForKey:@"appMenu"];
+  NSMutableArray *offered = [NSMutableArray array];
+  for (NSMenuItem *item in menu.itemArray) [offered addObject:item.separatorItem ? @"-" : item.representedObject ?
+                                                                                                                 : item.title];
+  NSArray *expected = @[MVWord(@"In Front"), @"dev.app", @"-", MVWord(@"Your Apps"), @"dev.shop", @"-", MVWord(@"Other Apps"), @"com.apple.Preferences"];
+  MVCheck(@"links: the app field's menu offers the app in front, the person's own, then the rest, each once and no test runner", [offered isEqual:expected], [offered componentsJoinedByString:@"|"]);
+  [sent removeAllObjects];
+  NSInteger shop = [menu indexOfItemWithRepresentedObject:@"dev.shop"];
+  if (shop >= 0) [menu performActionForItemAtIndex:shop];
+  NSTextField *app = [pane valueForKey:@"_app"];
+  MVCheck(@"links: an app picked from it stands in the field, and the links it opens are asked", [app.stringValue isEqual:@"dev.shop"] && sent.count == 1 && [sent[0][@"name"] isEqual:@"links"] && [sent[0][@"app"] isEqual:@"dev.shop"], sent.description);
+}
+
 void MVCheckLinks(void) {
   MVWindow *window = [MVWindow new];
   window.behind = YES;
@@ -142,4 +163,5 @@ void MVCheckLinks(void) {
   MVCheck(@"links: Return sends the link, once, until its answer comes, in the app in front", sent.count == 1 && [sent[0][@"name"] isEqual:@"openLink"] && [sent[0][@"url"] isEqual:@"appdyno-fixture://open/form"] && [sent[0][@"app"] isEqual:@"dev.app"], sent.description);
   MVCheck(@"links: and says it is opening", [pane.answer.said containsString:@"appdyno-fixture://open/form"], pane.answer.said);
   checkAnswers(pane, sent);
+  checkAppMenu(pane, sent);
 }

@@ -74,6 +74,7 @@ describe('what a window sends to its device', () => {
           op: 'answer',
           name: 'openLink',
           recent: ['app://screen/form', 'https://example.test/item/7'],
+          apps: [],
         },
       ]);
   });
@@ -362,10 +363,10 @@ describe('what a window sends to its device', () => {
       apps: [must(front, 'the app in front')],
     });
     sends.onWindow({ op: 'control', name: 'links' });
-    // and what that app opens, as open_link lists it
+    // and what that app opens, as open_link lists it, and the person's apps for the field's menu
     await expect
       .poll(() => told.find((m) => 'recent' in m))
-      .toMatchObject({ app: front, suggested: opens });
+      .toMatchObject({ app: front, suggested: opens, apps: [{ id: front }] });
     told.length = 0;
     sends.onWindow({ op: 'control', name: 'openLink', url: 'app://screen', app: front });
     expect(await answer()).toMatchObject({ ok: true });
