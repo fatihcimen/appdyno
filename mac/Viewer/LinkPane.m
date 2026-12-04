@@ -14,6 +14,9 @@ static const double kBetween = 10;
   NSButton *_fresh;
   NSString *_suggested, *_linksWhy;
   NSArray *_recentLinks, *_appLinks;
+  /// The person's own apps, from the links' answer, and all the device lists, from the Apps pane's.
+  NSArray<NSDictionary *> *_own, *_listed;
+  NSView *_appPlate;
   MVAccentButton *_open;
   MVList *_recent;
   NSView *_none;
@@ -29,6 +32,7 @@ static const double kBetween = 10;
     // an iPhone opens a web link in Safari when no app is named, any other only in a named app; elsewhere none lets the system choose
     _app = MVSendField(@"linkApp", @"Any app, or one app's id", @"App to open it in", self, @selector(open:));
     _app.delegate = self;
+    _appPlate = MVAppPlate(_app, @"linkApps", self, @selector(listApps:));
     // a cold start: the app ends first, so that the link starts it
     _fresh = [NSButton checkboxWithTitle:MVWord(@"Start the app fresh for it") target:nil action:nil];
     _fresh.identifier = @"linkFresh";
@@ -42,7 +46,7 @@ static const double kBetween = 10;
     _why = MVPaneNote(@"");
     _why.maximumNumberOfLines = 0;
     _why.hidden = YES;
-    NSStackView *stack = [NSStackView stackViewWithViews:@[ask, MVFieldPlate(_app, nil), _fresh, MVPaneNote(@"Any scheme: a web link, a universal link or App Link, or the app's own."), _answer, _why, _none]];
+    NSStackView *stack = [NSStackView stackViewWithViews:@[ask, _appPlate, _fresh, MVPaneNote(@"Any scheme: a web link, a universal link or App Link, or the app's own."), _answer, _why, _none]];
     stack.orientation = NSUserInterfaceLayoutOrientationVertical;
     stack.alignment = NSLayoutAttributeWidth;
     stack.spacing = 6;
@@ -81,6 +85,26 @@ static const double kBetween = 10;
   [self ask];
 }
 
+/// All the device lists, as the Apps pane is told them: under the person's own in the chevron's menu.
+- (void)showApps:(NSDictionary *)message {
+  _listed = MVOfferedApps(message[@"apps"]);
+}
+
+/// The device's apps under the chevron, the one in front first: one picked is where the link opens, and its links are asked.
+- (NSMenu *)appMenu {
+  NSString *named = [_app.stringValue stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+  return MVAppsMenu(_suggested, _own, _listed, named, self, @selector(appPicked:));
+}
+
+- (void)listApps:(NSButton *)sender {
+  MVPopAppsMenu(self.appMenu, _appPlate);
+}
+
+- (void)appPicked:(NSMenuItem *)item {
+  _app.stringValue = [item.representedObject description];
+  [self ask];
+}
+
 - (void)focus {
   [self.window makeFirstResponder:_field];
 }
@@ -105,6 +129,7 @@ static const double kBetween = 10;
   // the app in front, unless a person has put another
   if ([m[@"app"] isKindOfClass:NSString.class] && (!_app.stringValue.length || [_app.stringValue isEqual:_suggested])) _app.stringValue = _suggested = m[@"app"];
   if ([m[@"recent"] isKindOfClass:NSArray.class]) _recentLinks = m[@"recent"];
+  if ([m[@"apps"] isKindOfClass:NSArray.class]) _own = MVOfferedApps(m[@"apps"]);
   if ([m[@"suggested"] isKindOfClass:NSArray.class]) _appLinks = m[@"suggested"];
   if (m[@"suggested"]) _linksWhy = [m[@"linksWhy"] isKindOfClass:NSString.class] ? m[@"linksWhy"] : nil;
   if (m[@"recent"] || m[@"suggested"]) [self list];

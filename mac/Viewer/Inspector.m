@@ -359,8 +359,9 @@ static const struct {
 
 - (void)showApps:(NSDictionary *)message {
   [self.apps showApps:message];
-  // and the Push pane's chevron, where it is made
+  // and the Push and Links panes' chevrons, where they are made
   [(MVPushPane *)_panes[MVPanePush] showApps:message];
+  [(MVLinkPane *)_panes[MVPaneLinks] showApps:message];
 }
 
 - (void)pokeApp:(NSString *)app {

@@ -234,7 +234,7 @@ static NSTextField *formNote(void) {
     return [self enableSend];
   }
   // what the device takes, and the apps to choose from: the app in front first, else the person's first
-  if ([m[@"apps"] isKindOfClass:NSArray.class]) _own = MVPushApps(m[@"apps"]);
+  if ([m[@"apps"] isKindOfClass:NSArray.class]) _own = MVOfferedApps(m[@"apps"]);
   _front = [m[@"app"] isKindOfClass:NSString.class] ? m[@"app"] : nil;
   NSString *suggest = _front ?: _own.firstObject[@"id"];
   if (suggest && !_appPicked && ![suggest isEqual:_app.stringValue]) {
@@ -260,7 +260,7 @@ static NSTextField *formNote(void) {
 
 /// All the device lists, as the Apps pane shows them: under the person's own in the chevron's menu.
 - (void)showApps:(NSDictionary *)message {
-  _listed = MVPushApps(message[@"apps"]);
+  _listed = MVOfferedApps(message[@"apps"]);
 }
 
 /// For a test: an app chosen through the chevron's menu, and a type through its popup, as a person's click picks them.

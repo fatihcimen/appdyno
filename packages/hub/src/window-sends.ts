@@ -181,10 +181,10 @@ export function windowSends(
     }
   };
 
-  /** The app in front, where it is a person's own: what a pane starts from. */
+  /** The app in front, where it is a person's own: what a pane starts from; and their apps, which its field offers. */
   const ownFront = async () => {
     const front = await frontApp(device).catch(() => undefined);
-    return front?.mine ? { app: front.app } : {};
+    return { ...(front?.mine && { app: front.app }), apps: front?.apps ?? [] };
   };
 
   const openLink = async (url: string, app: string, restart: boolean) => {
