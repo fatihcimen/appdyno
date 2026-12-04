@@ -52,6 +52,8 @@ void MVCheckMood(void);
 /// A click's answer, where macOS posts it and where it posts none; MVCheckFrame's, in its turn.
 void MVCheckClickAnswer(void);
 void MVCheckPerfPane(void);
+/// The Performance pane's live readings: whose they are, a chart's scale, a state in words, why one is not read.
+void MVCheckReadings(void);
 void MVCheckFlow(void);
 void MVCheckShell(void);
 /// The Activity pane: runs and calls in a person's words, thousands listed, a search, the keyboard and a screen reader.

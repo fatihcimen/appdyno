@@ -1,6 +1,6 @@
 // The live numbers beside the device: one glass card a measure, in one container, each with a line of its last minute
 // and its state in words and a symbol as well as a colour. What a device cannot give is a dash with the reason, never 0.
-#import "Window.h"
+#import "Readings.h"
 #import "Words.h"
 
 enum { kHistory = 60,
@@ -85,6 +85,7 @@ NSFont *MVRoundedFont(CGFloat size, NSFontWeight weight) {
   double _values[kLongest];
   char _marks[kLongest];
   int _count;
+  double _least, _room;
 }
 
 - (instancetype)initWithFrame:(NSRect)frame {
@@ -107,8 +108,8 @@ NSFont *MVRoundedFont(CGFloat size, NSFontWeight weight) {
 }
 
 - (void)drawRect:(NSRect)dirty {
-  double top = MAX(self.usual, 1);
-  for (int i = 0; i < _capacity; i++) top = MAX(top, _values[i]);
+  double top = MAX(MAX(self.usual, _least), 1);
+  for (int i = 0; i < _capacity; i++) top = MAX(top, _values[i] * (1 + _room));
   NSRect box = self.bounds;
   // a long line starts as wide as a short one: its room is not a reason to squeeze its first minute into a corner
   int span = self.fills ? MAX(_count, 2) : MAX(_count, MIN(_capacity, kHistory));
@@ -342,3 +343,44 @@ static MVMeasureCard *cardOf(const MVMeasureRow *row) {
 }
 
 @end
+
+@implementation MVSpark (Scale)
+
+- (double)least {
+  return _least;
+}
+
+- (void)setLeast:(double)least {
+  _least = least;
+  self.needsDisplay = YES;
+}
+
+- (double)room {
+  return _room;
+}
+
+- (void)setRoom:(double)room {
+  _room = room;
+  self.needsDisplay = YES;
+}
+
+- (void)clear {
+  memset(_values, 0, sizeof _values);
+  memset(_marks, 0, sizeof _marks);
+  _count = 0;
+  self.needsDisplay = YES;
+}
+
+@end
+
+NSString *MVLiveWords(MVLiveState state) {
+  return wordsOf(state);
+}
+
+NSString *MVLiveSymbol(MVLiveState state) {
+  return symbolOf(state);
+}
+
+NSColor *MVLiveColor(MVLiveState state) {
+  return colorOf(state);
+}

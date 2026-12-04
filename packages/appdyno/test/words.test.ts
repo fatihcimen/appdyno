@@ -49,6 +49,7 @@ const rows = [
   'WordsNetwork.m',
   'WordsAccessibility.m',
   'WordsActivity.m',
+  'WordsPerf.m',
 ]
   .flatMap((file) => [
     ...source(file).matchAll(/^\s*\{"((?:[^"\\]|\\.)*)", "((?:[^"\\]|\\.)*)"\},$/gm),
