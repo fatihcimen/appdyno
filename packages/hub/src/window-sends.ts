@@ -112,8 +112,6 @@ export function windowSends(
     const by = pathTheirs ? person : server;
     const tool = must(by.ops()[op], `the op ${op}`);
     try {
-      if (app !== undefined)
-        (await by.context().session()).select(app ? checkApp(ctx.policy, app) : undefined);
       // a call no pane answers says nothing to the window as it goes, and one that answered says no more: what it
       // began and goes on, as the iOS runner's start, would put its lines over the answer
       let answered = false;
@@ -126,7 +124,12 @@ export function windowSends(
         theirs === true ? { ask: () => Promise.resolve(true) } : theirs ? { ask: theirs } : {};
       const { data, blocks } = await inCall(
         { client: WINDOW, ...(progress && { progress }), ...ask },
-        () => tool.handler(argumentsFor(tool, args)),
+        async () => {
+          // in the call, so that what the session's opening waits for, as the iOS runner built first, is said to the pane
+          if (app !== undefined)
+            (await by.context().session()).select(app ? checkApp(ctx.policy, app) : undefined);
+          return tool.handler(argumentsFor(tool, args));
+        },
       ).finally(() => {
         answered = true;
       });
