@@ -1,12 +1,13 @@
 // A row of the Device pane: a condition by the op's name for it, its control, and what the parent last said of it, the
 // device's state or why it cannot change it. What a person does with a control goes to the pane, which sends it.
+#import "DeviceSaid.h"
 #import "Place.h"
 #import "Window.h"
 #import "Words.h"
 
 /// A field and a menu at a line's end are one width, so that they start where each other does; a label beside one has what
-/// is left of the pane's 288 points and the line's two gaps, and takes a second line where it needs one.
-static const double kControlWide = 164, kLabelWide = 288 - kControlWide - 12, kMark = 6;
+/// is left of the pane's 288 points less its card's sides and the line's gap, and takes a second line where it needs one.
+static const double kControlWide = 150, kLabelWide = 288 - 2 * 12 - kControlWide - 6, kMark = 6, kAmountWide = 40;
 
 /// Each row by the op's name for it, under the heading it opens where it opens one, and the one platform it is of where
 /// only one has it: until the device is read, a row of another platform's stands hidden.
@@ -18,9 +19,9 @@ static const struct {
     {"dark_mode", "Dark Mode", MVRowSwitch, "General", NULL},
     {"text_size", "Text Size", MVRowChoice, NULL, NULL},
     {"display", "Display Size", MVRowChoice, NULL, "android"},
-    {"locale", "Language and Region", MVRowField, NULL, NULL},
+    {"locale", "Language and Region", MVRowChoice, NULL, NULL},
     {"status_bar", "Clean Status Bar", MVRowSwitch, NULL, NULL},
-    {"liquid_glass", "Liquid Glass Opacity", MVRowField, NULL, "ios"},
+    {"liquid_glass", "Liquid Glass Opacity", MVRowSlider, NULL, "ios"},
     {"standby", "StandBy", MVRowSwitch, NULL, "ios"},
     {"reduce_motion", "Reduce Motion", MVRowSwitch, "Accessibility", NULL},
     {"increase_contrast", "Increase Contrast", MVRowSwitch, NULL, NULL},
@@ -48,53 +49,18 @@ static const struct {
 };
 enum { kRowCount = sizeof kRows / sizeof kRows[0] };
 
-/// An Android text scale as a percent: 1.15 is 115, where its double times 100 is 114.99999999999999.
-static NSString *scalePercent(NSString *scale) {
-  return MVPercent(round(scale.doubleValue * 1000) / 10);
-}
-
-/// What a choice offers, as the op takes it and as a person reads it: a text size is a size on iOS and a scale on Android.
-static NSArray<NSArray<NSString *> *> *choicesOf(NSString *name, BOOL android) {
-  if ([name isEqual:@"network"]) return @[@[@"full", @"Full Speed"], @[@"slow", @"Slow (EDGE)"]];
-  if ([name isEqual:@"fold"]) return @[@[@"open", @"Unfolded"], @[@"closed", @"Folded"]];
-  if ([name isEqual:@"display"]) return @[@[@"default", @"Default"], @[@"tablet", @"Tablet"]];
-  if ([name isEqual:@"thermal"]) return @[@[@"nominal", @"Nominal"], @[@"fair", @"Fair"], @[@"serious", @"Serious"], @[@"critical", @"Critical"]];
-  if ([name isEqual:@"color_filter"])
-    return @[@[@"none", @"None"], @[@"grayscale", @"Grayscale"], @[@"protanopia", @"Protanopia"], @[@"deuteranopia", @"Deuteranopia"], @[@"tritanopia", @"Tritanopia"]];
-  if (android) {
-    NSMutableArray *scales = [NSMutableArray arrayWithObject:@[@"default", @"Default"]];
-    for (NSString *scale in @[@"0.85", @"1.0", @"1.15", @"1.3", @"1.5", @"1.8", @"2.0"]) [scales addObject:@[scale, scalePercent(scale)]];
-    return scales;
-  }
-  return @[
-    @[@"extra-small", @"Extra Small"], @[@"small", @"Small"], @[@"medium", @"Medium"], @[@"large", @"Large (Default)"], @[@"extra-large", @"Extra Large"],
-    @[@"extra-extra-large", @"Extra Extra Large"], @[@"extra-extra-extra-large", @"Extra Extra Extra Large"], @[@"accessibility-medium", @"Accessibility Medium"],
-    @[@"accessibility-large", @"Accessibility Large"], @[@"accessibility-extra-large", @"Accessibility Extra Large"],
-    @[@"accessibility-extra-extra-large", @"Accessibility Extra Extra Large"], @[@"accessibility-extra-extra-extra-large", @"Accessibility Extra Extra Extra Large"]
-  ];
-}
-
-/// A foldable's own poses as the op takes them, each in a person's words where it has any: a device lists more than
-/// folded and unfolded, and which ones differs by device.
-static NSArray<NSArray<NSString *> *> *foldChoices(NSArray *poses) {
-  NSDictionary<NSString *, NSString *> *words = @{@"open": @"Unfolded", @"closed": @"Folded", @"half": @"Half Open", @"half_opened": @"Half Open", @"rear_display": @"Rear Display", @"dual": @"Both Displays"};
-  NSMutableArray *choices = [NSMutableArray array];
-  for (id pose in poses)
-    if ([pose isKindOfClass:NSString.class]) [choices addObject:@[pose, words[pose] ?: pose]];
-  return choices;
-}
-
 /// What a device reads with its state of the moment after it, `default (now 85)`, as what that state is.
 static NSString *nowOf(NSString *value) {
   if (![value hasPrefix:@"default (now "] || ![value hasSuffix:@")"]) return value;
   return [value substringWithRange:NSMakeRange(13, value.length - 14)];
 }
 
-/// A choice the device reads: as named, by its head (`full (-1)`), as a number (1.0 for 1), or, loosely, by how its name
-/// ends (an iPhone's thermal profile).
+/// A choice the device reads: as named, by its head (`full (-1)`), as a number (1.0 for 1), as a language and region
+/// (`tr_TR` for tr-TR), or, loosely, by how its name ends (an iPhone's thermal profile).
 static BOOL sameChoice(NSString *choice, NSString *read, BOOL loose) {
   NSString *head = [nowOf(read) componentsSeparatedByString:@" ("].firstObject;
-  return [choice isEqual:head] || (choice.doubleValue > 0 && choice.doubleValue == head.doubleValue) || (loose && [head.lowercaseString hasSuffix:choice]);
+  BOOL tag = [choice containsString:@"-"] && [MVLocaleTag(read) caseInsensitiveCompare:choice] == NSOrderedSame;
+  return [choice isEqual:head] || tag || (choice.doubleValue > 0 && choice.doubleValue == head.doubleValue) || (loose && [head.lowercaseString hasSuffix:choice]);
 }
 
 /// A field on its plate, `wide` unless it takes what room is left.
@@ -132,12 +98,14 @@ static NSTextField *plated(NSTextField *field, double wide, NSMutableArray<NSVie
 @end
 
 @interface MVConditionRow ()
-@property(nonatomic) NSTextField *label, *note;
+@property(nonatomic) NSTextField *label, *note, *amount;
 @property(nonatomic) MVInk *mark;
 @property(nonatomic) NSProgressIndicator *spin;
 /// The label's line, which a spinner joins the first time a change of this row is on its way.
 @property(nonatomic) NSStackView *line;
 @property(nonatomic) NSArray<NSControl *> *controls;
+/// What stands at the line's end and under it, hidden until the device is read.
+@property(nonatomic) NSArray<NSView *> *ends;
 @end
 
 /// A row's views are made the first time they are wanted, as the pane adds the row in a pass of its own: all the rows made
@@ -193,7 +161,8 @@ static NSTextField *plated(NSTextField *field, double wide, NSMutableArray<NSVie
 - (void)make {
   _label = MVText(_title, MVStyleBody);
   [_label setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
-  if (_kind == MVRowChoice || _kind == MVRowField) {
+  // a wide control leaves its title two lines, never a cut one
+  if (_kind == MVRowChoice || _kind == MVRowField || _kind == MVRowSlider) {
     _label.usesSingleLineMode = NO;
     _label.cell.wraps = YES;
     _label.lineBreakMode = NSLineBreakByWordWrapping;
@@ -205,14 +174,16 @@ static NSTextField *plated(NSTextField *field, double wide, NSMutableArray<NSVie
   _mark.hidden = YES;
   [_mark.widthAnchor constraintEqualToConstant:kMark + 2].active = YES;
   NSArray<NSView *> *ends = [self controlsFor:_target];
+  _ends = ends;
   // what takes more than one control has a line of its own under the label, but a message's sender, on the label's line
   NSUInteger onLine = _kind < MVRowLocation ? ends.count : _kind == MVRowSms ? 1
                                                                              : 0;
   NSView *gap = [NSView new];
   [gap setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
-  // the mark stands right after the words it marks, and the control at the line's end
+  // the mark stands right after the words it marks, and the control at the line's end, as high as a menu is
   NSStackView *line = [NSStackView stackViewWithViews:[@[_label, _mark, gap] arrayByAddingObjectsFromArray:[ends subarrayWithRange:NSMakeRange(0, onLine)]]];
   line.spacing = 6;
+  [line.heightAnchor constraintGreaterThanOrEqualToConstant:24].active = YES;
   _line = line;
   _note = MVPaneNote(@"");
   // why it cannot names a value, such as a proxy's address, as the device has it
@@ -229,7 +200,6 @@ static NSTextField *plated(NSTextField *field, double wide, NSMutableArray<NSVie
   if (_platform) self.platform = _platform;
   [self fill];
   [self enable:_enabled];
-  if (_pending) self.pending = YES;
 }
 
 /// Its control, by its kind: one on the label's line, or a line of its own for what takes more than one.
@@ -249,9 +219,21 @@ static NSTextField *plated(NSTextField *field, double wide, NSMutableArray<NSVie
     _control = [MVFixedChoice new];
     _control.action = @selector(chosen:);
     [_control.widthAnchor constraintEqualToConstant:kControlWide].active = YES;
+  } else if (_kind == MVRowSlider) {
+    // from clear to opaque, a tenth a step, sent once as the knob is let go: iOS's own is half
+    NSSlider *slider = [NSSlider sliderWithValue:0.5 minValue:0 maxValue:1 target:target action:@selector(slid:)];
+    slider.continuous = NO;
+    slider.numberOfTickMarks = 11;
+    slider.allowsTickMarkValuesOnly = YES;
+    slider.controlSize = NSControlSizeSmall;
+    [slider.widthAnchor constraintEqualToConstant:kControlWide - kAmountWide - 6].active = YES;
+    _control = slider;
+    _amount = MVText(@"", MVStyleBody);
+    _amount.alignment = NSTextAlignmentRight;
+    _amount.font = [NSFont monospacedDigitSystemFontOfSize:NSFont.systemFontSize weight:NSFontWeightRegular];
+    [_amount.widthAnchor constraintEqualToConstant:kAmountWide].active = YES;
   } else if (_kind == MVRowField) {
-    // an example in the window's language: a language and region as Android and set_device write one
-    _hint = @{@"locale": @"en-US", @"proxy": @"host:port", @"battery": @"0–100, unplugged", @"sensor": @"light 250", @"liquid_glass": @"0–1"}[_name];
+    _hint = @{@"proxy": @"host:port", @"battery": @"0–100, unplugged", @"sensor": @"light 250"}[_name];
     _field = plated(MVSendField(named, _hint, _title, target, @selector(typed:)), kControlWide, views, controls);
   } else if (_kind == MVRowLocation) {
     _field = plated(MVSendField(named, @"41.0082, 28.9784", @"Latitude, longitude", target, @selector(typed:)), 0, views, controls);
@@ -278,13 +260,14 @@ static NSTextField *plated(NSTextField *field, double wide, NSMutableArray<NSVie
     [views addObject:_control];
     [controls addObject:_control];
   }
+  if (_amount) [views addObject:_amount];
   _controls = controls;
   return views;
 }
 
 - (void)setPlatform:(NSString *)platform {
   _platform = [platform copy];
-  if (_kind == MVRowChoice) [self offer:choicesOf(_name, [platform isEqual:@"android"])];
+  if (_kind == MVRowChoice) [self offer:MVChoicesOf(_name, [platform isEqual:@"android"])];
   // whether it stands at all is the platform's until the device is read
   _filled = NO;
   [self fill];
@@ -313,6 +296,7 @@ static NSTextField *plated(NSTextField *field, double wide, NSMutableArray<NSVie
   if (_kind == MVRowSwitch) return [(NSSwitch *)_control state] == NSControlStateValueOn ? @"on" : @"off";
   NSPopUpButton *choice = _kind == MVRowChoice ? (NSPopUpButton *)_control : nil;
   if (choice) return [NSString stringWithFormat:@"%@ of %ld", choice.selectedItem.representedObject, (long)choice.numberOfItems];
+  if (_kind == MVRowSlider) return [NSString stringWithFormat:@"%g", [(NSSlider *)_control doubleValue]];
   return _kind == MVRowField ? _field.stringValue : @"";
 }
 
@@ -322,6 +306,15 @@ static NSTextField *plated(NSTextField *field, double wide, NSMutableArray<NSVie
   BOOL warned = [_warning isEqual:_filledWarning] || _warning == _filledWarning;
   if (_filled && same && warned && [self.shows isEqual:_filledShows]) return;
   [self fillControls];
+  if (_kind != MVRowChoice) return;
+  // a long name, as English (United States), is cut in a narrow pane: whole under the pointer, and a language and region
+  // shut by the short name macOS's own Language & Region gives it, English (US), its menu whole
+  NSPopUpButton *choice = (NSPopUpButton *)_control;
+  choice.toolTip = choice.titleOfSelectedItem;
+  if (![_name isEqual:@"locale"] || !choice.selectedItem) return;
+  NSPopUpButtonCell *cell = choice.cell;
+  cell.usesItemFromMenu = NO;
+  cell.menuItem = [[NSMenuItem alloc] initWithTitle:MVLocaleShort(choice.selectedItem.representedObject) action:nil keyEquivalent:@""];
   if (!_view) return;
   _filled = YES;
   _filledSaid = _said;
@@ -334,8 +327,9 @@ static NSTextField *plated(NSTextField *field, double wide, NSMutableArray<NSVie
   NSString *why = [_said[@"why"] isKindOfClass:NSString.class] ? _said[@"why"] : @"";
   NSString *value = [_said[@"value"] isKindOfClass:NSString.class] ? _said[@"value"] : nil;
   _can = !why.length && (_kind >= MVRowLocation || value);
-  // a condition the device has none of, its platform's or its kind's, has no row: before the read, by its platform
-  _view.hidden = _said ? [_said[@"absent"] boolValue] : _only && _platform && ![_only isEqual:_platform];
+  // a condition the device has none of, its platform's or its kind's, has no row: one named as the other platform's
+  // has none whatever was said of it, as before the read
+  _view.hidden = [_said[@"absent"] boolValue] || (_only && _platform && ![_only isEqual:_platform]);
   // why it cannot be changed, else that the device did not take a change of it
   _note.stringValue = why.length ? MVSentence(MVCapitalized(why)) : _warning ?
                                                                              : @"";
@@ -343,24 +337,35 @@ static NSTextField *plated(NSTextField *field, double wide, NSMutableArray<NSVie
   _note.hidden = !_note.stringValue.length;
   // what to type shows where something can be typed: before the read it would read as the device's own
   if (_kind == MVRowField) _field.placeholderString = _can ? MVWord(_hint) : nil;
-  _label.textColor = _can ? MVInkColor() : MVQuietColor();
+  _label.textColor = _can || self.unread ? MVInkColor() : MVQuietColor();
   _mark.hidden = !self.changed;
+  // until it is read, a spinner where its control will stand: a switch drawn off would read as the device's own
+  for (NSView *end in _ends) end.hidden = self.unread && _kind < MVRowLocation;
+  [self turnSpin];
   if (!value) return;
   if (_kind == MVRowSwitch) [(NSSwitch *)_control setState:[_said[@"on"] boolValue] ? NSControlStateValueOn : NSControlStateValueOff];
   if (_kind == MVRowField) _field.stringValue = [_name isEqual:@"proxy"] && [value isEqual:@"none"] ? @"" : nowOf(value);
+  if (_kind == MVRowSlider) {
+    [(NSSlider *)_control setDoubleValue:value.doubleValue];
+    _amount.stringValue = MVPercent(round(value.doubleValue * 100));
+  }
   if (_kind != MVRowChoice) return;
   NSPopUpButton *choice = (NSPopUpButton *)_control;
   // the device's own poses where it lists them, each time: another device may stand in this row next
   NSArray *own = [_said[@"choices"] isKindOfClass:NSArray.class] ? _said[@"choices"] : nil;
-  if ([_name isEqual:@"fold"]) [self offer:own.count ? foldChoices(own) : choicesOf(_name, NO)];
+  if ([_name isEqual:@"fold"]) [self offer:own.count ? MVFoldChoices(own) : MVChoicesOf(_name, NO)];
   // by its name before by how a name ends, which extra-extra-large shares with large
   for (NSNumber *loose in @[@NO, @YES])
     for (NSInteger i = 0; i < choice.numberOfItems; i++)
       if (sameChoice([choice itemAtIndex:i].representedObject, value, loose.boolValue)) return [choice selectItemAtIndex:i];
-  // what the device reads that no choice is, as it reads it: an Android scale as a percent, as the choices are
+  // what the device reads that no choice is, as it reads it: an Android scale as a percent, as the choices are, and a
+  // language and region by its name, its languages under the pointer
   NSString *read = nowOf(value);
-  [choice addItemWithTitle:[_name isEqual:@"text_size"] && read.doubleValue > 0 ? scalePercent(read) : read];
+  BOOL language = [_name isEqual:@"locale"];
+  [choice addItemWithTitle:[_name isEqual:@"text_size"] && read.doubleValue > 0 ? MVScalePercent(read) : language && read.length ? MVLocaleName(MVLocaleTag(read))
+                                                                                                                                 : read];
   choice.lastItem.representedObject = nowOf(value);
+  if (language) choice.lastItem.toolTip = read;
   [choice selectItem:choice.lastItem];
 }
 
@@ -374,29 +379,42 @@ static NSTextField *plated(NSTextField *field, double wide, NSMutableArray<NSVie
   [self view];
   if (_kind == MVRowSwitch) return MVWord([(NSSwitch *)_control state] == NSControlStateValueOn ? @"On" : @"Off");
   if (_kind == MVRowChoice) return [(NSPopUpButton *)_control titleOfSelectedItem] ?: @"";
+  if (_kind == MVRowSlider) return [self titleFor:[NSString stringWithFormat:@"%g", [(NSSlider *)_control doubleValue]]];
   return _field.stringValue;
+}
+
+/// What the device reads of it has not come yet; what has nothing to read comes with the read's end.
+- (BOOL)unread {
+  return !_said;
 }
 
 - (void)setPending:(BOOL)pending {
   _pending = pending;
-  // made the first time it turns: a spinner for each row, made with the pane, held its first show some 9 ms longer
-  if (pending && !_spin && _line) {
+  [self turnSpin];
+}
+
+/// A spinner at the line's end while it is read, and beside its control while a change of it is on its way: made the
+/// first time it is wanted, as one for each row made with the pane held its first show some 9 ms longer.
+- (void)turnSpin {
+  BOOL on = _pending || (self.unread && _kind < MVRowLocation);
+  if (on && !_spin && _line) {
     _spin = [NSProgressIndicator new];
     _spin.style = NSProgressIndicatorStyleSpinning;
     _spin.controlSize = NSControlSizeSmall;
-    _spin.accessibilityLabel = MVWord(@"Changing");
-    [_line insertArrangedSubview:_spin atIndex:2];
+    [_line insertArrangedSubview:_spin atIndex:3];
   }
-  _spin.hidden = !pending;
-  if (pending) [_spin startAnimation:nil];
+  _spin.accessibilityLabel = MVWord(_pending ? @"Changing" : @"Reading");
+  _spin.hidden = !on;
+  if (on) [_spin startAnimation:nil];
   else [_spin stopAnimation:nil];
 }
 
 - (BOOL)reads:(NSString *)value {
   NSString *read = [_said[@"value"] isKindOfClass:NSString.class] ? _said[@"value"] : nil;
   // a field's value is read in the device's own form (a locale, a level of the moment), so only a switch and a choice tell
-  if (!read || (_kind != MVRowSwitch && _kind != MVRowChoice)) return YES;
+  if (!read || (_kind != MVRowSwitch && _kind != MVRowChoice && _kind != MVRowSlider)) return YES;
   if (_kind == MVRowSwitch) return [_said[@"on"] boolValue] == [value isEqual:@"on"];
+  if (_kind == MVRowSlider) return fabs(read.doubleValue - value.doubleValue) < 0.005;
   // an iPhone's thermal profile goes by how its name ends, which a text size cannot
   return sameChoice(value, read, ![_name isEqual:@"text_size"]);
 }
@@ -404,6 +422,7 @@ static NSTextField *plated(NSTextField *field, double wide, NSMutableArray<NSVie
 - (NSString *)titleFor:(NSString *)value {
   [self view];
   if (_kind == MVRowSwitch) return MVWord([value isEqual:@"on"] ? @"On" : @"Off");
+  if (_kind == MVRowSlider) return MVPercent(round(value.doubleValue * 100));
   NSPopUpButton *choice = _kind == MVRowChoice ? (NSPopUpButton *)_control : nil;
   NSInteger at = [choice indexOfItemWithRepresentedObject:value];
   return choice && at >= 0 ? [choice itemAtIndex:at].title : value;
@@ -415,6 +434,7 @@ static NSTextField *plated(NSTextField *field, double wide, NSMutableArray<NSVie
   if (!_can) return [@"disabled: " stringByAppendingString:_note.stringValue];
   if (_kind == MVRowSwitch) return [(NSSwitch *)_control state] == NSControlStateValueOn ? @"on" : @"off";
   if (_kind == MVRowChoice) return [(NSPopUpButton *)_control selectedItem].representedObject ?: @"";
+  if (_kind == MVRowSlider) return [NSString stringWithFormat:@"%g", [(NSSlider *)_control doubleValue]];
   return _field.stringValue ?: @"";
 }
 

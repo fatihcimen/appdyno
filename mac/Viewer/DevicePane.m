@@ -1,11 +1,14 @@
 // The Device pane: the device's conditions as it reads them, each changed by `set_device`, the op an
 // agent calls, so that one record holds what goes back, whoever changed it. What this device cannot do stands disabled with
 // the device's own reason, and what a person changes here goes back when the device leaves the window.
+#import "DeviceSaid.h"
 #import "Place.h"
 #import "Window.h"
 #import "Words.h"
 
-static const double kBetween = 10, kHeadingGap = 18;
+static const double kBetween = 10, kHeadingGap = 18, kCardTall = 8, kCardSide = 12, kRowGap = 10;
+/// The pane's width for words, and what MVPlaceRow keeps between words and the button at their end.
+static const double kPaneWide = 288, kBeforeButton = 14;
 /// The main thread's time a pass of the pane's rows may take, their first layouts in it: a quiet Mac adds several rows in
 /// one, and a busy one a row a pass.
 static const double kPassCpuMs = 8;
@@ -15,13 +18,12 @@ static NSView *viewOf(id part) {
   return [part isKindOfClass:NSView.class] ? part : [part view];
 }
 
-/// Views under what went before, a heading at their head nearer what it heads than that.
-static void addViews(NSStackView *column, NSArray *parts, BOOL headed) {
-  NSMutableArray<NSView *> *views = [NSMutableArray array];
-  for (id part in parts) [views addObject:viewOf(part)];
-  if (headed) [column setCustomSpacing:kHeadingGap afterView:column.arrangedSubviews.lastObject];
-  for (NSView *view in views) [column addArrangedSubview:view];
-  if (headed) [column setCustomSpacing:6 afterView:views.firstObject];
+/// A heading and the card its rows stand on, under what went before: the heading nearer what it heads than that.
+static void addSection(NSStackView *column, NSView *heading, NSView *card) {
+  if (column.arrangedSubviews.count) [column setCustomSpacing:kHeadingGap afterView:column.arrangedSubviews.lastObject];
+  [column addArrangedSubview:heading];
+  [column addArrangedSubview:card];
+  [column setCustomSpacing:6 afterView:heading];
 }
 
 /// The rows' column, from its top.
@@ -41,9 +43,10 @@ static void addViews(NSStackView *column, NSArray *parts, BOOL headed) {
   NSArray<MVConditionRow *> *_ordered;
   NSMutableDictionary<NSString *, MVConditionRow *> *_rows;
   NSTextField *_reading;
+  /// What was changed here, by name, beside Put Back All.
+  NSTextField *_changes;
   NSButton *_back;
   NSDictionary *_asked;
-  NSSet<NSString *> *_changedBefore;
   MVCertificateRow *_certificate;
   /// The presets saved, Apply for the one chosen, and a name to save what is set now under.
   NSPopUpButton *_preset;
@@ -65,6 +68,7 @@ static void addViews(NSStackView *column, NSArray *parts, BOOL headed) {
     NSTextField *back = MVPaneNote(@"What you change here goes back when the device leaves this window.");
     NSStackView *column = MVPlaceColumn(@[back, _reading], 8);
     [column setCustomSpacing:kHeadingGap afterView:back];
+    [column setCustomSpacing:kHeadingGap afterView:_reading];
     // a preset sets several conditions at once, each by the op as a row sets one, so that each goes back with the rest
     _preset = [NSPopUpButton new];
     _preset.identifier = @"devicePreset";
@@ -76,8 +80,9 @@ static void addViews(NSStackView *column, NSArray *parts, BOOL headed) {
     [self showPresets:@[]];
     _ordered = [MVConditionRow rowsFor:self];
     _certificate = [[MVCertificateRow alloc] initWithPane:self];
-    // each heading with the rows it heads, a row's views made as it is added
-    NSMutableArray<NSMutableArray *> *groups = [NSMutableArray arrayWithObject:[@[MVPaneHeading(@"Presets"), MVPaneRow(@[_preset, _apply]), MVPaneRow(@[_presetName, _save])] mutableCopy]];
+    // each heading with the rows it heads, on a card of their own as a grouped form's are; the presets, which a person
+    // makes once, last
+    NSMutableArray<NSMutableArray *> *groups = [NSMutableArray array];
     for (MVConditionRow *row in _ordered) {
       _rows[row.name] = row;
       if (row.heading) [groups addObject:[NSMutableArray arrayWithObject:MVPaneHeading(row.heading)]];
@@ -85,16 +90,20 @@ static void addViews(NSStackView *column, NSArray *parts, BOOL headed) {
       // a CA trusted is how a proxy reads HTTPS: it stands under the proxy
       if ([row.name isEqual:@"proxy"]) [groups.lastObject addObject:_certificate];
     }
-    // the first pass shows the pane's head; then, once it is first in a window, a heading with the row under it, and a row
-    // a pass after, each made as it comes: a row's switch or pop-up takes SwiftUI 5 to 14 ms of the main thread in a real
-    // hub, and three a pass, with the Presets in the first, held a pass past 50 ms on a Mac with its cores taken
+    [groups addObject:[@[MVPaneHeading(@"Presets"), MVPaneRow(@[_preset, _apply]), MVPaneRow(@[_presetName, _save])] mutableCopy]];
+    // the first pass shows the pane's head; then, once it is first in a window, a heading and its card, and a row a step
+    // after, each made as it comes: a row's switch or pop-up takes SwiftUI 5 to 14 ms of the main thread in a real hub
     NSMutableArray<dispatch_block_t> *later = [NSMutableArray array];
     for (NSArray *group in groups) {
-      for (NSUInteger from = 0; from < group.count; from += from ? 1 : 2) {
-        NSArray *part = [group subarrayWithRange:NSMakeRange(from, MIN(from ? 1 : 2, group.count - from))];
-        BOOL headed = from == 0;
+      NSStackView *rows = MVPlaceColumn(@[], kRowGap);
+      NSView *card = MVCardInset(rows, kCardTall, kCardSide);
+      [later addObject:^{
+        addSection(column, group.firstObject, card);
+      }];
+      for (NSUInteger at = 1; at < group.count; at++) {
+        id part = group[at];
         [later addObject:^{
-          addViews(column, part, headed);
+          [rows addArrangedSubview:viewOf(part)];
         }];
       }
     }
@@ -102,9 +111,13 @@ static void addViews(NSStackView *column, NSArray *parts, BOOL headed) {
     NSScrollView *scroll = [self scrolling:column];
     _answer = [MVAnswerView new];
     _back = MVPlaceButton(@"Put Back All", @"deviceBack", self, @selector(putBack:));
-    // the pane's one button, at its trailing edge, as a sheet's are
-    NSStackView *end = [NSStackView new];
-    [end addView:_back inGravity:NSStackViewGravityTrailing];
+    _back.toolTip = MVWord(@"Puts back what was changed here, as the device read it before");
+    _changes = MVPaneNote(@"");
+    MVHoldContent(_changes);
+    // its lines wrap at what the button leaves of the pane, not at the whole of it, or its second line is cut
+    _changes.preferredMaxLayoutWidth = kPaneWide - _back.fittingSize.width - kBeforeButton;
+    // what goes back, by name, and the pane's one button at its trailing edge, as a sheet's are
+    NSView *end = MVPlaceRow(_changes, @[_back]);
     NSStackView *foot = MVPlaceColumn(@[MVSeparator(), _answer, end], 8);
     for (NSView *part in @[scroll, foot]) {
       part.translatesAutoresizingMaskIntoConstraints = NO;
@@ -217,12 +230,35 @@ static void addViews(NSStackView *column, NSArray *parts, BOOL headed) {
   [self send:@"deviceSet" args:@{@"name": @"preset", @"title": name} asked:@{@"name": @"preset"} saying:MVFormat(@"Saving %@", @[name])];
 }
 
+/// The rows changed here, by name, and the certificate where one put on from here is trusted.
+- (NSSet<NSString *> *)changedNow {
+  NSMutableSet<NSString *> *changed = [NSMutableSet set];
+  for (MVConditionRow *row in _ordered)
+    if (row.changed) [changed addObject:row.name];
+  if (_certificate.held) [changed addObject:@"certificate"];
+  return changed;
+}
+
 - (void)show:(NSDictionary *)m {
+  NSSet<NSString *> *before = [self changedNow];
   if ([m[@"platform"] isKindOfClass:NSString.class]) [self setPlatform:m[@"platform"]];
   if ([m[@"presets"] isKindOfClass:NSArray.class]) [self showPresets:m[@"presets"]];
-  for (NSDictionary *said in [m[@"conditions"] isKindOfClass:NSArray.class] ? m[@"conditions"] : @[])
-    if ([said isKindOfClass:NSDictionary.class]) _rows[said[@"name"]].said = said;
+  NSArray *conditions = [m[@"conditions"] isKindOfClass:NSArray.class] ? m[@"conditions"] : @[];
+  // each row as the device reads it before what was done is said of it: a preset's answer names them as they stand
+  for (NSDictionary *said in conditions)
+    if ([said isKindOfClass:NSDictionary.class]) {
+      _rows[said[@"name"]].said = said;
+      [_rows[said[@"name"]] fill];
+    }
+  // the read whole: a row it did not name has nothing to wait for, and stands with no value, as one it cannot change
+  for (MVConditionRow *row in _ordered)
+    if ([m[@"read"] boolValue] && row.unread) row.said = @{@"name": row.name};
+  // what was asked, or, of an answer this pane did not ask for, what it answers: another pane's put back, or a change
+  // asked before this pane was made
   NSDictionary *asked = _asked;
+  NSString *first = [conditions.firstObject isKindOfClass:NSDictionary.class] ? conditions.firstObject[@"name"] : nil;
+  if (!asked && m[@"ok"] && [m[@"restore"] boolValue]) asked = @{@"what": @"deviceRestore"};
+  if (!asked && m[@"ok"] && m[@"moved"] && first) asked = @{@"what": @"deviceSet", @"name": first};
   if (m[@"ok"]) {
     _asked = nil;
     for (MVConditionRow *row in _ordered) row.pending = NO;
@@ -236,62 +272,31 @@ static void addViews(NSStackView *column, NSArray *parts, BOOL headed) {
     [changing fill];
   }
   [_certificate show:m];
-  // read, or an answer that it could not be
-  if (m[@"conditions"] || m[@"ok"]) _reading.hidden = YES;
-  [_answer show:[m[@"ok"] boolValue] && asked ? [self done:asked said:m] : m];
+  // the whole read, or an answer that it could not be
+  if ([m[@"read"] boolValue] || m[@"ok"]) _reading.hidden = YES;
+  [_answer show:[m[@"ok"] boolValue] && asked ? MVDeviceDone(asked, m, _ordered, before, [self changedNow]) : MVDeviceSpoken(m, _ordered)];
   // every control back to what the device last read, one a person moved while another change was on its way too: its
   // value and whether it can be changed in one step, and a row that stands so already left as it is
   for (MVConditionRow *row in _ordered) [row stand:!_answer.waiting];
   [self enable:!_answer.waiting];
 }
 
-/// What was done, in a person's words; the op's own stay for what went wrong.
-- (NSDictionary *)done:(NSDictionary *)asked said:(NSDictionary *)m {
-  // a certificate's answer is in a person's words already, and its row says whose; a preset's names each condition
-  if ([asked[@"what"] hasPrefix:@"deviceCa"] || [asked[@"name"] isEqual:@"preset"]) return m;
-  NSMutableDictionary *said = [m mutableCopy];
-  MVConditionRow *row = _rows[asked[@"name"]];
-  NSString *value = asked[@"value"];
-  NSString *words = nil;
-  if ([asked[@"what"] isEqual:@"deviceRestore"]) {
-    NSMutableArray<NSString *> *back = [NSMutableArray array];
-    BOOL left = NO;
-    for (MVConditionRow *each in _ordered) {
-      if ([_changedBefore containsObject:each.name] && !each.changed) [back addObject:each.title];
-      left = left || each.changed;
-    }
-    if ([_changedBefore containsObject:@"certificate"] && !_certificate.held) [back addObject:MVWord(@"Certificate")];
-    left = left || _certificate.held;
-    // what could not go back, or another program's, is said by the op whole
-    if (left) return m;
-    words = back.count ? MVFormat(@"Put back: %@", @[[back componentsJoinedByString:@", "]]) : MVWord(@"Nothing here was changed");
-  } else if ([asked[@"what"] isEqual:@"deviceLocation"])
-    words = MVWord(value ? @"The location is the real one again" : @"The location is set");
-  else if (row.kind == MVRowBiometric)
-    words = MVWord([value isEqual:@"match"] ? @"Answered with a match" : @"Answered with no match");
-  else if (row.kind == MVRowCall)
-    words = MVFormat([value hasPrefix:@"end "] ? @"The call from %@ ended" : @"A call from %@ is coming in", @[asked[@"number"] ?: @""]);
-  else if (row.kind == MVRowSms)
-    words = MVWord(@"The message came in");
-  else if (row.warning)
-    words = MVFormat(@"%@ did not change: the device reads %@", @[row.title, row.state]);
-  else
-    words = MVFormat([m[@"moved"] boolValue] ? @"%@ is now %@" : @"%@ already reads %@", @[row.title, row.state]);
-  said[@"text"] = words;
-  [said removeObjectForKey:@"hint"];
-  return said;
-}
-
-/// One change at a time, each control standing as the device last read it until its answer comes.
+/// One change at a time, each control standing as the device last read it until its answer comes; what goes back, by
+/// name, beside Put Back All.
 - (void)enable:(BOOL)on {
-  BOOL changed = NO;
+  NSMutableArray<NSString *> *changed = [NSMutableArray array];
   for (MVConditionRow *row in _ordered) {
     [row enable:on];
-    changed = changed || row.changed;
+    if (row.changed) [changed addObject:row.title];
   }
   [_certificate enable:on];
-  changed = changed || _certificate.held;
-  _back.enabled = on && changed;
+  if (_certificate.held) [changed addObject:MVWord(@"Certificate")];
+  _back.enabled = on && changed.count;
+  // two by name at most, in the two lines beside the button, and every one under the pointer
+  NSString *all = [changed componentsJoinedByString:@", "];
+  NSString *named = changed.count > 2 ? MVFormat(@"%@ and %@ more", @[changed.firstObject, @(changed.count - 1).stringValue]) : all;
+  _changes.stringValue = changed.count ? MVFormat(@"Changed here: %@", @[named]) : MVWord(@"Nothing is changed here");
+  _changes.toolTip = changed.count > 2 ? all : nil;
   _apply.enabled = _preset.enabled = on && _preset.selectedItem.representedObject != nil;
   _save.enabled = _presetName.enabled = on;
 }
@@ -331,6 +336,11 @@ static void addViews(NSStackView *column, NSArray *parts, BOOL headed) {
 
 - (void)chosen:(NSPopUpButton *)sender {
   [self set:[self rowOf:sender] value:sender.selectedItem.representedObject ?: @""];
+}
+
+/// A slider's value as the op takes an opacity, a dot before its two places whatever the Mac's language.
+- (void)slid:(NSSlider *)sender {
+  [self set:[self rowOf:sender] value:[NSString stringWithFormat:@"%.2f", sender.doubleValue]];
 }
 
 - (void)typed:(NSTextField *)sender {
@@ -401,11 +411,6 @@ static void addViews(NSStackView *column, NSArray *parts, BOOL headed) {
 
 /// Everything this session changed, by `set_device restore`: what another program changed stays, as it puts it back.
 - (void)putBack:(id)sender {
-  NSMutableSet<NSString *> *changed = [NSMutableSet set];
-  for (MVConditionRow *row in _ordered)
-    if (row.changed) [changed addObject:row.name];
-  if (_certificate.held) [changed addObject:@"certificate"];
-  _changedBefore = changed;
   [self send:@"deviceRestore" args:@{} asked:@{} saying:MVWord(@"Putting back what changed")];
 }
 
@@ -421,6 +426,10 @@ static void addViews(NSStackView *column, NSArray *parts, BOOL headed) {
     NSInteger at = [choice indexOfItemWithRepresentedObject:value];
     if (at >= 0) [choice selectItemAtIndex:at];
     return [self chosen:choice];
+  }
+  if (row.kind == MVRowSlider) {
+    [(NSSlider *)row.control setDoubleValue:value.doubleValue];
+    return [self slid:(NSSlider *)row.control];
   }
   row.field.stringValue = value;
   [self typed:row.field];
