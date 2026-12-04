@@ -66,6 +66,8 @@ NSTextView *MVReadText(NSString *name, NSString *label, NSView *_Nullable *_Nonn
   NSTextView *_text, *_report;
   MVList *_crashes;
   NSMutableArray<NSDictionary *> *_lines, *_held;
+  /// How long each kept line stands in the text: none for one the level or the search leaves out.
+  NSMutableArray<NSNumber *> *_shown;
   NSArray<NSDictionary *> *_reports;
   NSString *_app, *_note, *_said;
   BOOL _paused;
@@ -76,6 +78,7 @@ NSTextView *MVReadText(NSString *name, NSString *label, NSView *_Nullable *_Nonn
 - (instancetype)initWithFrame:(NSRect)frame {
   if ((self = [super initWithFrame:frame])) {
     _lines = [NSMutableArray array];
+    _shown = [NSMutableArray array];
     _held = [NSMutableArray array];
     // capsules as Flows has them, which hold their strength in a window behind others, as a segmented control does not
     _sections = @[(MVAccentButton *)MVPlaceButton(@"Log", @"logShowLog", self, @selector(sectionChosen:)), (MVAccentButton *)MVPlaceButton(@"Crashes", @"logShowCrashes", self, @selector(sectionChosen:))];
@@ -293,8 +296,12 @@ NSTextView *MVReadText(NSString *name, NSString *label, NSView *_Nullable *_Nonn
 
 - (void)render {
   NSMutableAttributedString *all = [NSMutableAttributedString new];
-  for (NSDictionary *line in _lines)
+  [_shown removeAllObjects];
+  for (NSDictionary *line in _lines) {
+    NSUInteger before = all.length;
     if ([self passes:line]) [all appendAttributedString:[self textOf:line]];
+    [_shown addObject:@(all.length - before)];
+  }
   [_text.textStorage setAttributedString:all];
   [_text scrollToEndOfDocument:nil];
   [self showEmpty];
@@ -302,19 +309,27 @@ NSTextView *MVReadText(NSString *name, NSString *label, NSView *_Nullable *_Nonn
 
 /// New lines at the end, followed there unless a person scrolled up to read; the oldest go past what is kept.
 - (void)append:(NSArray *)lines {
+  BOOL atEnd = NSMaxY(_text.visibleRect) >= NSMaxY(_text.bounds) - kLogFont;
   NSMutableAttributedString *more = [NSMutableAttributedString new];
   for (NSDictionary *line in lines) {
     if (![line isKindOfClass:NSDictionary.class]) continue;
     [_lines addObject:line];
+    NSUInteger before = more.length;
     if ([self passes:line]) [more appendAttributedString:[self textOf:line]];
+    [_shown addObject:@(more.length - before)];
   }
-  if (_lines.count > kKeep + kSpare) {
-    [_lines removeObjectsInRange:NSMakeRange(0, _lines.count - kKeep)];
-    return [self render];
-  }
-  if (!more.length) return;
-  BOOL atEnd = NSMaxY(_text.visibleRect) >= NSMaxY(_text.bounds) - kLogFont;
-  [_text.textStorage appendAttributedString:more];
+  // the oldest go from the text's start by the room each took there: the whole text made anew held a busy app's read
+  // three times as long as another, past 100 ms on a busy Mac
+  NSUInteger gone = _lines.count > kKeep + kSpare ? _lines.count - kKeep : 0, chars = 0;
+  for (NSUInteger i = 0; i < gone; i++) chars += _shown[i].unsignedIntegerValue;
+  [_lines removeObjectsInRange:NSMakeRange(0, gone)];
+  [_shown removeObjectsInRange:NSMakeRange(0, gone)];
+  if (!more.length && !chars) return;
+  NSTextStorage *text = _text.textStorage;
+  [text beginEditing];
+  [text deleteCharactersInRange:NSMakeRange(0, chars)];
+  [text appendAttributedString:more];
+  [text endEditing];
   if (atEnd) [_text scrollToEndOfDocument:nil];
   [self showEmpty];
 }
