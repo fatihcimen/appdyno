@@ -6,6 +6,7 @@ import {
   selectorOfView,
   type Device,
   type NativeView,
+  type Screen,
   type ViewerControl,
   type WindowControl,
 } from '@appdyno/core';
@@ -25,6 +26,11 @@ export const VIEWS_SAY = {
   changed: 'The screen changed: read the views again',
 };
 
+/** A screen that changed is read again once it has stayed the same this long, as the Accessibility pane audits it. */
+const SETTLED_MS = 1_000;
+/** How often the pane looks whether the screen changed, from what the window's follower read last. */
+const LOOK_MS = 300;
+
 /** A refusal that a restart with the view probe answers: none in the app, or an earlier version's. */
 const NO_PROBE = /runs without the view probe|view probe in this app is an earlier version's/;
 
@@ -37,8 +43,11 @@ export function windowViews(
   device: Device,
   session: () => Pick<WindowSession, 'tell'>,
   call: Call,
-  /** A measure's numbers are not to pay for a read, and a recording writes no restart of the app. */
-  o: { recording(): boolean; measuring(): boolean },
+  /**
+   * A measure's numbers are not to pay for a read, and a recording writes no restart of the app. `latest`: the screen
+   * as the window's follower last read it, which reads while the pane shows.
+   */
+  o: { recording(): boolean; measuring(): boolean; latest?: () => Screen | undefined },
 ) {
   const picture = join(
     tmpdir(),
@@ -47,6 +56,13 @@ export function windowViews(
   /** The views the pane was last told, which its index names. */
   let views: NativeView[] = [];
   let reading: Promise<void> | undefined;
+  /** The screen the last read began on. */
+  let readOn: string | undefined;
+  /** A read began since the pane showed. */
+  let began = false;
+  /** The screen shown now, and since when it has stood still. */
+  let settled: { hash: string; at: number } | undefined;
+  let watching: NodeJS.Timeout | undefined;
   const tell = (m: Record<string, unknown>) => {
     session().tell({ op: 'answer', name: 'views', ...m });
   };
@@ -59,18 +75,30 @@ export function windowViews(
     return picture;
   };
 
-  const read = async () => {
+  /** `quiet`: a read the screen's change asked for, which leaves what the pane shows until it answers. */
+  const read = async (quiet = false) => {
+    readOn = o.latest?.()?.hash;
+    began = true;
     if (o.measuring()) {
       tell({ line: VIEWS_SAY.measuring });
       return;
     }
-    tell({ line: VIEWS_SAY.reading });
-    const { answer, data, code } = await call('views', 'read_screen', { views: true, raw: true });
+    if (!quiet) tell({ line: VIEWS_SAY.reading });
+    const { answer, data, code } = await call(quiet ? '' : 'views', 'read_screen', {
+      views: true,
+      raw: true,
+    });
     if (!answer.ok) {
       views = [];
-      // what the person can do here: start the app again with the probe in it, which the pane offers
-      const probe = code === 'UNSUPPORTED' && NO_PROBE.test(answer.text);
-      tell({ ...answer, views: [], ...(probe && { probe: true }) });
+      // what the person can do here: start their app again with the probe in it, which the pane offers; one that is
+      // not theirs, as the system's own, takes no probe, and the way to its views is an app of their own
+      const probing = code === 'UNSUPPORTED' && NO_PROBE.test(answer.text);
+      const mine = probing && (await frontApp(device).catch(() => undefined))?.mine === true;
+      tell(
+        probing && !mine
+          ? { ok: false, text: VIEWS_SAY.none, views: [] }
+          : { ...answer, views: [], ...(probing && { probe: true }) },
+      );
       return;
     }
     views = (data?.views as NativeView[] | undefined) ?? [];
@@ -89,12 +117,45 @@ export function windowViews(
     });
   };
   /** One read at a time: a second asked meanwhile waits for it, then reads anew. */
-  const again = () => {
-    const next = reading ? reading.then(read, read) : read();
-    reading = next.finally(() => {
-      if (reading === next) reading = undefined;
+  const again = (quiet = false) => {
+    const next = reading
+      ? reading.then(
+          () => read(quiet),
+          () => read(quiet),
+        )
+      : read(quiet);
+    // the promise it holds is the one it compares: compared to `next`, it was never let go
+    const held: Promise<void> = next.finally(() => {
+      if (reading === held) reading = undefined;
     });
+    reading = held;
     return next;
+  };
+
+  /** The screen changed and has stood still: its views are read as a person would ask, with no button to press. */
+  const look = () => {
+    const hash = o.latest?.()?.hash;
+    if (!hash || o.measuring()) return;
+    // the first screen the follower reads is the one the read on showing began on
+    if (began && readOn === undefined) readOn = hash;
+    if (hash !== settled?.hash) {
+      settled = { hash, at: Date.now() };
+      return;
+    }
+    if (reading || hash === readOn || Date.now() - settled.at < SETTLED_MS) return;
+    void again(true).catch((e: unknown) =>
+      tell({ ok: false, text: e instanceof Error ? e.message : String(e) }),
+    );
+  };
+  const watch = (on: boolean) => {
+    clearInterval(watching);
+    watching = undefined;
+    settled = undefined;
+    began = false;
+    readOn = undefined;
+    if (!on) return;
+    watching = setInterval(look, LOOK_MS);
+    watching.unref();
   };
 
   const pick = async (at: number) => {
@@ -155,7 +216,7 @@ export function windowViews(
   };
 
   const controls: Record<string, (m: WindowControl) => Promise<void>> = {
-    viewsRead: again,
+    viewsRead: () => again(),
     viewsProbe: probe,
     viewsPick: (m) => pick((m as ViewerControl<'viewsPick'>).at),
   };
@@ -166,6 +227,7 @@ export function windowViews(
       const shown = m.op === 'paneWatch' && m.pane === 'views';
       const act = m.op === 'control' ? controls[m.name] : undefined;
       if (!shown && !act) return false;
+      if (shown) watch(m.on);
       const done = shown ? (m.on ? again() : Promise.resolve()) : act?.(m);
       void done?.catch((e: unknown) =>
         tell({ ok: false, text: e instanceof Error ? e.message : String(e) }),
@@ -175,6 +237,7 @@ export function windowViews(
 
     /** The window closed: its picture goes with it. */
     end() {
+      watch(false);
       rmSync(picture, { force: true });
     },
   };

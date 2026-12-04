@@ -103,6 +103,7 @@ export function windowFlow(
   let stopping = false;
   let inspecting = false;
   let auditing = false;
+  let viewing = false;
   let ours = false;
   let failing: string | undefined;
 
@@ -121,7 +122,7 @@ export function windowFlow(
       failing = e.message;
     },
   });
-  const wanted = () => follow.want(recording || inspecting || auditing);
+  const wanted = () => follow.want(recording || inspecting || auditing || viewing);
   const sizeOf = (screen: Screen) => shownSize(device.hello?.screen, screen.window);
 
   const tellFlow = (r: Recording | undefined, extra: Record<string, unknown> = {}) =>
@@ -227,6 +228,8 @@ export function windowFlow(
 
     /** A check with settings runs: the window audits none of the screens it makes. */
     holdAudits: inspector.hold,
+    /** The screen as the follower last read it, while something wants it read. */
+    latest: follow.latest,
     /** The baseline file the open panel chose for the app of the check shown: a check with settings takes no other. */
     baselineShown: inspector.baselineShown,
 
@@ -240,6 +243,12 @@ export function windowFlow(
         if (m.on) trying(() => readerSession().then(() => undefined));
         wanted();
         return true;
+      }
+      // the Views pane reads again each screen that settles, which the follower reads while it shows: the pane's too
+      if (m.op === 'paneWatch' && m.pane === 'views') {
+        viewing = m.on;
+        wanted();
+        return false;
       }
       if (inspector.control(m)) return true;
       if (m.op === 'hover') {
@@ -278,7 +287,7 @@ export function windowFlow(
     async end() {
       inspector.end();
       if (ours) await stop(true).catch(() => undefined);
-      inspecting = recording = auditing = false;
+      inspecting = recording = auditing = viewing = false;
       wanted();
     },
   };
