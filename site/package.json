@@ -17,10 +17,10 @@
     "models": "node scripts/compress-models.mjs"
   },
   "devDependencies": {
-    "@astrojs/starlight": "^0.43.1",
+    "@astrojs/starlight": "^0.43.2",
     "@gltf-transform/cli": "^4.5.1",
     "@types/three": "^0.187.0",
-    "astro": "^7.4.12",
+    "astro": "^7.4.13",
     "three": "^0.187.0"
   }
 }

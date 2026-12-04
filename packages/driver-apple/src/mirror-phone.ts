@@ -22,7 +22,7 @@ import {
   type Need,
   type ViewerOrder,
 } from '@appdyno/core';
-import { keyOfUsage, type DeviceError } from '@appdyno/protocol';
+import { keyOfUsage } from '@appdyno/protocol';
 import { Devicectl } from './devicectl.js';
 import { applePress, pasteKeys } from './mirror-press.js';
 import { usageOf } from './simtouch.js';
@@ -338,7 +338,7 @@ export class PhoneMirror implements Mirror {
     if (runner && !this.keysOnly) {
       const failed = await runner.keys(letters.s, under || undefined).catch((e: unknown) => e);
       if (!failed) return;
-      if ((failed as DeviceError).code === 'NO_FOCUS') {
+      if ((failed as { code?: unknown } | undefined)?.code === 'NO_FOCUS') {
         this.refuse();
         return;
       }
