@@ -91,7 +91,11 @@ static void addSection(NSStackView *column, NSView *heading, NSView *card) {
       // a CA trusted is how a proxy reads HTTPS: it stands under the proxy
       if ([row.name isEqual:@"proxy"]) [groups.lastObject addObject:_certificate];
     }
-    [groups addObject:[@[MVPaneHeading(@"Presets"), MVPaneRow(@[_preset, _apply]), MVPaneRow(@[_presetName, _save])] mutableCopy]];
+    // the menu takes what the button leaves, as a preset's name is long
+    NSStackView *presets = MVPaneRow(@[_preset, _apply]);
+    presets.distribution = NSStackViewDistributionFill;
+    [_apply setContentHuggingPriority:NSLayoutPriorityDefaultHigh forOrientation:NSLayoutConstraintOrientationHorizontal];
+    [groups addObject:[@[MVPaneHeading(@"Presets"), presets, MVPaneRow(@[_presetName, _save])] mutableCopy]];
     // the first pass shows the pane's head; then, once it is first in a window, a heading and its card, and a row a step
     // after, each made as it comes: a row's switch or pop-up takes SwiftUI 5 to 14 ms of the main thread in a real hub
     NSMutableArray<dispatch_block_t> *later = [NSMutableArray array];
@@ -265,7 +269,8 @@ static void addSection(NSStackView *column, NSView *heading, NSView *card) {
     for (MVConditionRow *row in _ordered) row.pending = NO;
   }
   // the row a change was asked of first, as what is said of it reads its control
-  MVConditionRow *changing = _rows[asked[@"name"]];
+  NSString *named = [asked[@"name"] isKindOfClass:NSString.class] ? asked[@"name"] : nil;
+  MVConditionRow *changing = named ? _rows[named] : nil;
   [changing fill];
   // a change the device answered and did not take: the row says what it reads instead, where the change was made
   if (changing && [m[@"ok"] boolValue] && [asked[@"what"] isEqual:@"deviceSet"] && asked[@"value"] && ![changing reads:asked[@"value"]]) {
