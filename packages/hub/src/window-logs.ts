@@ -78,11 +78,12 @@ export function windowLogs(
     turn++;
     since = undefined;
     atSince = new Set();
-    // a device that gives no log gives none for the next app either: its note stands, and what works on a log stays hidden
+    // a device that gives no log gives none for the next app either: its note stands, and what works on a log stays hidden;
+    // no app to read hides it too, where an empty log's card stood under the note
     tell({
       reset: true,
       ...(app?.name && { app: app.name }),
-      ...(noLog ? {} : note(app?.why ?? '')),
+      ...(noLog ? {} : { ...note(app?.why ?? ''), ...(app?.why && { none: true }) }),
     });
   };
 

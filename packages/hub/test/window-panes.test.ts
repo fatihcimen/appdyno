@@ -116,7 +116,8 @@ describe("a window's Logs pane", () => {
     const one = windowLogs(away.ctx, away.device, away.session);
     one.onWindow({ op: 'paneWatch', pane: 'logs', on: true });
     await vi.advanceTimersByTimeAsync(100);
-    expect(away.of('logs')[0]).toMatchObject({ reset: true, note: OPEN_AN_APP });
+    // what works on a log is hidden: no log comes until an app of the person's is in front
+    expect(away.of('logs')[0]).toMatchObject({ reset: true, note: OPEN_AN_APP, none: true });
     expect(away.device.logAsked).toBeUndefined();
     one.end();
 
@@ -126,6 +127,7 @@ describe("a window's Logs pane", () => {
     await vi.advanceTimersByTimeAsync(100);
     expect(barred.of('logs')[0]).toMatchObject({
       note: 'dev.app is not an allowed app (dev.other)',
+      none: true,
     });
     expect(barred.device.logAsked).toBeUndefined();
     two.end();
@@ -140,7 +142,6 @@ describe("a window's Logs pane", () => {
     expect(phone.of('logs').some((m) => m.note === phone.device.logNote)).toBe(false);
     // and with it the pane hides the level, search, Pause, Copy, Clear and the empty log, which no log fills here
     expect(phone.of('logs').find((m) => m.note === NO_PHONE_LOG)).toMatchObject({ none: true });
-    expect(barred.of('logs').some((m) => m.none)).toBe(false);
     three.end();
   });
 
