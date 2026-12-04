@@ -13,6 +13,7 @@ import {
   readCondition,
   savedPresets,
   withRouteKept,
+  wordOf,
   type Session,
 } from '@appdyno/ops';
 import { certificateNow } from './window-certificate.js';
@@ -190,21 +191,40 @@ export function conditionSends(
     return !!held && !heldElsewhere(held.owner);
   };
 
+  /**
+   * What the device reads of a condition. A simulator's and an emulator's are read by simctl, devicectl and adb, which
+   * need no session: its opening starts the device's helper or agent, 1 to 9 s on a busy Mac, and the iOS runner, built
+   * first, where a simulator's helper does not answer. A phone's go by the session, which opens its lock with a saved
+   * passcode.
+   */
+  const readNow = async (name: SettingName) =>
+    phone ? readCondition(await session(), name) : wordOf(name, await device.settings.get(name));
+
+  /**
+   * Each condition's changes asked here, counted as they start: a read begun before one is stale once it ends, and the
+   * change's own answer says what the device reads. A list read again as the pane showed set a switch back as it was.
+   */
+  const changes = new Map<string, number>();
+  const changing = (names: readonly string[]) => {
+    for (const name of names) changes.set(name, (changes.get(name) ?? 0) + 1);
+  };
+
   /** A condition's row: as `read` says it where an op just read it back, else as the device reads it now. */
-  const row = async (s: Session, name: SettingName, read?: string) => {
+  const row = async (name: SettingName, read?: string) => {
     const also = {
       ...(changed(name) && { changed: true }),
       ...(phone && CUTS.includes(name) && { why: CUTS_WHY }),
     };
-    const settingsApp = s.device.settings.inSettingsApp?.(name) === true;
+    const settings = device.settings;
+    const settingsApp = settings.inSettingsApp?.(name) === true;
     if (read === undefined && settingsApp) return { name, why: IN_SETTINGS_WHY, ...also };
     try {
-      const value = read ?? (await readCondition(s, name));
+      const value = read ?? (await readNow(name));
       const on = SWITCHES.includes(name) ? switchOf(name, value) : undefined;
       // read, and yet not set from here: a simulator follows the Mac's proxy
-      const why = await s.device.settings.cannotSet?.(name);
+      const why = await settings.cannotSet?.(name);
       // a foldable's own poses, which no other device shares
-      const choices = settingsApp ? undefined : await s.device.settings.choices?.(name);
+      const choices = settingsApp ? undefined : await settings.choices?.(name);
       return {
         name,
         value,
@@ -219,18 +239,31 @@ export function conditionSends(
       return { name, why: personal(why), ...(noneOfIt(why) && { absent: true }), ...also };
     }
   };
+  type Row = Awaited<ReturnType<typeof row>>;
 
-  /** Every condition, a few at a time, then the events and a location, which have nothing to read. */
-  const rows = async (names: readonly SettingName[] = ROWS, reads: Reads = {}) => {
-    const s = await session();
+  /**
+   * Every condition, a few at a time, each given to `each` as it is read where one is given; a read a change overtook is
+   * left out. Then the events and a location, which have nothing to read.
+   */
+  const rows = async (
+    names: readonly SettingName[] = ROWS,
+    reads: Reads = {},
+    each?: (r: Row) => void,
+  ) => {
     const todo = [...names.entries()];
-    const read: Awaited<ReturnType<typeof row>>[] = [];
+    const read: Row[] = [];
     const reader = async () => {
-      for (let next = todo.shift(); next; next = todo.shift())
-        read[next[0]] = await row(s, next[1], reads[next[1]]);
+      for (let next = todo.shift(); next; next = todo.shift()) {
+        const [at, name] = next;
+        const begun = changes.get(name);
+        const r = await row(name, reads[name]);
+        if (changes.get(name) !== begun) continue;
+        read[at] = r;
+        each?.(r);
+      }
     };
     await Promise.all(Array.from({ length: READS_AT_ONCE }, reader));
-    return read;
+    return read.filter(Boolean);
   };
   /** What an op's answer read back, by condition: the rows it changed, which need no read of their own. */
   const readBack = (data: unknown): Reads => (data as { reads?: Reads } | undefined)?.reads ?? {};
@@ -255,23 +288,37 @@ export function conditionSends(
 
   /** The presets saved, each by its name and line, for the pane to offer. */
   const presets = () => Object.entries(savedPresets()).map(([name, line]) => ({ name, line }));
-  /** A preset's conditions that could cut a phone's way to this Mac, by its line or the name of one saved. */
-  const cutsIn = (value: unknown) => {
+  /** A preset's conditions, by its line or the name of one saved. */
+  const presetNames = (value: unknown) => {
     const line = typeof value === 'string' ? (savedPresets()[value] ?? value) : '';
-    return presetPairs(line)
-      .map(([name]) => name)
-      .filter((name) => CUTS.includes(name));
+    return presetPairs(line).map(([name]) => name);
   };
+  /** Those that could cut a phone's way to this Mac. */
+  const cutsIn = (value: unknown) => presetNames(value).filter((name) => CUTS.includes(name));
 
   return {
     deviceList: async () => {
-      // what the pane's choices and rows follow, said before the first read opens a session and starts the device agent
+      // what the pane's choices and rows follow, said before any row is read
       tell('device', { platform: device.platform });
+      // the session a change needs opens beside the read, which waits for none of it; what fails is said by the change
+      session().catch(() => undefined);
+      // each row as it is read, those read in one pass of the loop together: the slowest held every row
+      let pass: Row[] = [];
+      const told = (r: Row) => {
+        if (pass.push(r) > 1) return;
+        setImmediate(() => {
+          tell('device', { conditions: pass });
+          pass = [];
+        });
+      };
+      await rows(ROWS, {}, told);
+      await new Promise((r) => setImmediate(r));
       tell('device', {
         platform: device.platform,
-        conditions: [...(await rows()), ...events(), location()],
+        conditions: [...events(), location()],
         certificate: certificateNow(device.serial),
         presets: presets(),
+        read: true,
       });
     },
 
@@ -285,6 +332,7 @@ export function conditionSends(
       }
       if (name === 'preset') {
         // each condition the preset set comes back as the op read it, and the presets as now saved
+        changing(presetNames(args.value));
         const { answer, data } = await call('device', 'set_device', args, '');
         const reads = readBack(data);
         tell('device', {
@@ -299,6 +347,7 @@ export function conditionSends(
         return;
       }
       // the whole device's: the app another pane named is no app of this one
+      changing([name]);
       const { answer, data } = await call('device', 'set_device', args, '');
       const setting = SETTINGS.find((n) => n === name);
       // what reads as it did is no change, and the answer says so
@@ -326,12 +375,15 @@ export function conditionSends(
      * running. Another pane's put back is this too, so that the Device pane's rows read again: its answer is returned.
      */
     deviceRestore: async () => {
+      changing(Object.keys(conditions.read(device.serial) ?? {}));
       const { answer, data } = await call('device', 'set_device', { name: 'restore' }, '');
       // what went back is as the restore read it back, and nothing else moved: a refusal reads every row again
       const reads = readBack(data);
       const back = answer.ok ? ROWS.filter((n) => n in reads) : ROWS;
       tell('device', {
         ...answer,
+        // what it answers, for a pane that did not ask: another pane's put back is this too
+        restore: true,
         conditions: [...(await rows(back, reads)), location()],
         certificate: certificateNow(device.serial),
       });
