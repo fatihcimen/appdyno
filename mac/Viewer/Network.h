@@ -73,6 +73,7 @@ NSString *MVNetworkRuleSentence(NSDictionary *rule);
 - (void)showWords:(NSString *)words ink:(NSColor *)ink font:(NSFont *)font mark:(nullable NSImage *)mark;
 @property(nonatomic, readonly, copy) NSString *words;
 @property(nonatomic, readonly) NSFont *font;
+@property(nonatomic, readonly, nullable) NSImage *mark;
 @end
 
 /// The Network window's requests, a row to each, in columns a person sorts by: the same few calls a list takes, so that
