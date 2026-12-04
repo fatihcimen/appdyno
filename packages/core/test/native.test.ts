@@ -3,7 +3,14 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync } from '
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { inCheckout, NATIVE_PARTS, nativeBinary, nativeFile, NeedError } from '../src/index.js';
+import {
+  inCheckout,
+  NATIVE_PARTS,
+  nativeBinary,
+  nativeFile,
+  NeedError,
+  onMac,
+} from '../src/index.js';
 import { checkoutOf } from '../src/native.js';
 
 const root = join(import.meta.dirname, '../../..');
@@ -64,7 +71,7 @@ describe('a native part', () => {
 describe('a compile', () => {
   afterEach(() => vi.unstubAllEnvs());
 
-  it.skipIf(process.platform !== 'darwin')(
+  it.skipIf(!onMac())(
     'of many sources, each on a core of its own, links them into one program',
     async () => {
       const dir = mkdtempSync(join(tmpdir(), 'appdyno-native-'));
