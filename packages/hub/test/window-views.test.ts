@@ -2,7 +2,14 @@ import { mkdtempSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { NoViewProbe, type DartVmReach, type ViewTree } from '@appdyno/core';
+import {
+  NoViewProbe,
+  pause,
+  reportProgress,
+  type DartVmReach,
+  type Screen,
+  type ViewTree,
+} from '@appdyno/core';
 import { DEFAULT_POLICY, ServerContext } from '@appdyno/ops';
 import { servedVm } from '@appdyno/testing/dart-vm.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
@@ -42,10 +49,12 @@ describe("a window's Views pane", () => {
     const told: Record<string, unknown>[] = [];
     const session = () => ({ tell: (m: Record<string, unknown>) => void told.push(m) });
     const sends = windowSends(new ServerContext(DEFAULT_POLICY, []), device, session);
-    const state = { recording: false, measuring: false };
+    const state = { recording: false, measuring: false, screen: '' };
     const pane = windowViews(device, session, sends.call, {
       recording: () => state.recording,
       measuring: () => state.measuring,
+      // the screen as the window's follower read it last, by its hash alone
+      latest: () => (state.screen ? ({ hash: state.screen } as Screen) : undefined),
     });
     const last = async () => {
       await expect.poll(() => told.some((m) => 'ok' in m), { timeout: 6_000 }).toBe(true);
@@ -95,10 +104,18 @@ describe("a window's Views pane", () => {
     expect(await last()).toMatchObject({ picked: 9, ok: false, text: 'That view is not shown' });
   });
 
+  /** The app in front, and the apps that are the person's own. */
+  const fronting = (device: FakeDevice, front: string) =>
+    Object.assign(device, {
+      frontApp: () => Promise.resolve(front),
+      apps: { ...device.apps, listApps: () => Promise.resolve([{ id: 'dev.app' }]) },
+    });
+
   it('offers to start the app again with the probe in it, where it has none', async () => {
-    const { pane, last } = paneOn(() =>
+    const { pane, last, device } = paneOn(() =>
       Promise.reject(new NoViewProbe('dev.app runs without the view probe')),
     );
+    fronting(device, 'dev.app');
     pane.onWindow({ op: 'control', name: 'viewsRead' });
     expect(await last()).toMatchObject({
       ok: false,
@@ -106,6 +123,17 @@ describe("a window's Views pane", () => {
       views: [],
       probe: true,
     });
+  });
+
+  it("offers no probe for an app that is not the person's own, as the system's, and says what reads views", async () => {
+    const { pane, last, device } = paneOn(() =>
+      Promise.reject(new NoViewProbe('com.apple.Preferences runs without the view probe')),
+    );
+    fronting(device, 'com.apple.Preferences');
+    pane.onWindow({ op: 'control', name: 'viewsRead' });
+    const answer = await last();
+    expect(answer).toMatchObject({ ok: false, text: VIEWS_SAY.none, views: [] });
+    expect(answer).not.toHaveProperty('probe');
   });
 
   it("lists a Flutter app's own widgets as the read gives them, with no view probe in it", async () => {
@@ -177,5 +205,40 @@ describe("a window's Views pane", () => {
     await expect
       .poll(() => told)
       .toEqual([{ op: 'answer', name: 'views', line: VIEWS_SAY.recording }]);
+  });
+
+  it('reads the views again by itself once a screen that changed stands still, while it shows, and never hidden', async () => {
+    const { pane, asked, last, told, state } = paneOn(placing);
+    state.screen = 'home';
+    pane.onWindow({ op: 'paneWatch', pane: 'views', on: true });
+    await last();
+    // the screen it read is not read again
+    await pause(1_600);
+    expect(asked).toHaveLength(1);
+    state.screen = 'settings';
+    await expect.poll(() => told.some((m) => 'ok' in m), { timeout: 6_000 }).toBe(true);
+    // what the pane showed stands until the new read answers: no "Reading the views" over it
+    expect(told.filter((m) => 'line' in m)).toEqual([]);
+    expect(told.find((m) => 'ok' in m)).toMatchObject({ ok: true });
+    told.length = 0;
+    expect(asked).toHaveLength(2);
+    pane.onWindow({ op: 'paneWatch', pane: 'views', on: false });
+    state.screen = 'safari';
+    await pause(1_600);
+    expect(asked).toHaveLength(2);
+    expect(told).toEqual([]);
+    pane.end();
+  });
+
+  it('says nothing more once a read answered, though what the read began goes on, as a runner starting', async () => {
+    const { pane, told, last } = paneOn((at) => {
+      setTimeout(() => reportProgress('Starting the iOS runner'), 200);
+      return placing(at);
+    });
+    pane.onWindow({ op: 'control', name: 'viewsRead' });
+    expect(await last()).toMatchObject({ ok: true });
+    await pause(400);
+    // the answer stands: a line after it would put "Starting the iOS runner" over the views read
+    expect(told).toEqual([]);
   });
 });

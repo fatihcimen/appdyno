@@ -114,14 +114,22 @@ export function windowSends(
     try {
       if (app !== undefined)
         (await by.context().session()).select(app ? checkApp(ctx.policy, app) : undefined);
-      // a call no pane answers says nothing to the window as it goes
-      const progress = name ? (line: string) => tell(name, { line: spokenDone(line) }) : undefined;
+      // a call no pane answers says nothing to the window as it goes, and one that answered says no more: what it
+      // began and goes on, as the iOS runner's start, would put its lines over the answer
+      let answered = false;
+      const progress = name
+        ? (line: string) => {
+            if (!answered) tell(name, { line: spokenDone(line) });
+          }
+        : undefined;
       const ask =
         theirs === true ? { ask: () => Promise.resolve(true) } : theirs ? { ask: theirs } : {};
       const { data, blocks } = await inCall(
         { client: WINDOW, ...(progress && { progress }), ...ask },
         () => tool.handler(argumentsFor(tool, args)),
-      );
+      ).finally(() => {
+        answered = true;
+      });
       // an op that says what it did in its answer alone, as compare_performance's verdict, says it by its first line
       const done =
         typeof data.done === 'string'

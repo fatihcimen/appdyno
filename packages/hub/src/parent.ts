@@ -161,6 +161,7 @@ export class Parent {
     const views = windowViews(device, () => session, sends.call, {
       recording: flow.recording,
       measuring: controls.measuring,
+      latest: flow.latest,
     });
     const data = windowData(device, this.ctx.policy, () => session, {
       recording: flow.recording,
