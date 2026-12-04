@@ -58,6 +58,9 @@ static NSArray<NSToolbarItemIdentifier> *items(void) {
   [_captureRow.widthAnchor constraintEqualToConstant:290].active = YES;
   [_sections.widthAnchor constraintEqualToConstant:250].active = YES;
   [_filter.widthAnchor constraintEqualToConstant:210].active = YES;
+  // the room a window is given goes to the list: a note above it is as tall as its lines, and grows no window
+  [_note setContentHuggingPriority:NSLayoutPriorityDefaultHigh forOrientation:NSLayoutConstraintOrientationVertical];
+  [_note setContentCompressionResistancePriority:NSLayoutPriorityWindowSizeStayPut - 1 forOrientation:NSLayoutConstraintOrientationVertical];
   // one of its own: toolbars of one name follow each other's items, and each device's holds its own pane's views
   NSToolbar *bar = [[NSToolbar alloc] initWithIdentifier:[NSString stringWithFormat:@"network %p", (void *)self]];
   bar.delegate = self;
