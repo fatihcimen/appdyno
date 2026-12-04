@@ -227,7 +227,8 @@ jobs:
           why=$(grep -m 1 -E 'Could not (resolve|find|GET|HEAD|download) ([A-Za-z0-9._-]+:[A-Za-z0-9._-]+|.?https?://)|could not resolve plugin artifact .?[A-Za-z0-9._-]+:|Downloading from https://services\.gradle\.org' "$LOGS/gradle.log") || exit 1
           echo "::warning::retrying in 30 s, as fetching what the build needs failed: $why"
           sleep 30
-          build --refresh-dependencies
+          # Gradle says only "not found" of a plugin it could not fetch; what each repository answered is in --info
+          build --refresh-dependencies --info || { grep -E 'Resource missing|status code|Could not (HEAD|GET)|timed out|Connection' "$LOGS/gradle.log" | head -20; exit 1; }
       - run: pnpm build
       - name: Boot an API 34 emulator under KVM, timed from its start
         id: boot
