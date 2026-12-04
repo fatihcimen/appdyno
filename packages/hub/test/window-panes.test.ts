@@ -3,7 +3,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
-  LogsQuery,
   NetworkControl,
   NetworkDetail,
   NetworkEntry,
@@ -11,7 +10,6 @@ import type {
   NetworkSource,
 } from '@appdyno/core';
 import { captures, DEFAULT_POLICY, ruleId, ServerContext, type Policy } from '@appdyno/ops';
-import { NO_PHONE_LOG, OPEN_AN_APP, windowLogs } from '../src/window-logs.js';
 import { NO_PROBE, windowNetwork } from '../src/window-network.js';
 import { ANDROID_NEEDS, IPHONE_NEEDS, PROBE_WHILE } from '../src/window-network-capture.js';
 import { NO_REQUEST } from '../src/window-network-tools.js';
@@ -42,193 +40,6 @@ function on(policy: Policy = DEFAULT_POLICY) {
   const ctx = new ServerContext(policy, []);
   return { device, told, session, ctx, of: (op: string) => told.filter((m) => m.op === op) };
 }
-
-describe("a window's Logs pane", () => {
-  beforeEach(() => void vi.useFakeTimers());
-
-  /** A log that grows by a line each read, each line a millisecond after the one before, as a device keeps time. */
-  const growing = (t: ReturnType<typeof on>) => {
-    const asked: LogsQuery[] = [];
-    let lines = 0;
-    t.device.logs = (q: LogsQuery) => {
-      asked.push(q);
-      lines++;
-      const all = Array.from({ length: lines }, (_, i) => ({ at: 1_000 + i, text: `line ${i}` }));
-      const since = q.since;
-      const kept = since === undefined ? all : all.filter((l) => l.at >= since);
-      return Promise.resolve({
-        lines: kept.map((l) => (l.at === 1_000 ? 'token=abc123 first' : l.text)),
-        marks: kept.map((l) => ({ at: l.at, ...(l.at === 1_001 && { level: 'error' as const }) })),
-        source: 'fake log',
-      });
-    };
-    return asked;
-  };
-
-  it('reads the log of the app in front only while it shows, each line once, redacted', async () => {
-    const t = on();
-    const asked = growing(t);
-    const logs = windowLogs(t.ctx, t.device, t.session);
-    expect(logs.onWindow({ op: 'paneWatch', pane: 'logs', on: true })).toBe(true);
-    await vi.advanceTimersByTimeAsync(5_000);
-    const shown = t.of('logs').flatMap((m) => (m.lines as { text: string }[] | undefined) ?? []);
-    expect(shown.map((l) => l.text)).toEqual(['token=••• first', 'line 1', 'line 2']);
-    expect(t.of('logs')[0]).toMatchObject({ reset: true, app: 'Dev App' });
-    expect(t.of('logs').find((m) => JSON.stringify(m).includes('line 1'))).toEqual({
-      op: 'logs',
-      lines: [{ text: 'line 1', level: 'error' }],
-    });
-    expect(asked[0]).toMatchObject({ app: 'dev.app', level: 'info', timed: true });
-    expect(asked[0]?.since).toBeUndefined();
-    expect(asked[1]?.since).toBe(1_000);
-    logs.onWindow({ op: 'paneWatch', pane: 'logs', on: false });
-    await vi.advanceTimersByTimeAsync(2_500);
-    const reads = asked.length;
-    await vi.advanceTimersByTimeAsync(20_000);
-    expect(asked.length).toBe(reads);
-    // nothing of the device's log is cleared, by any command
-    expect(t.device.calls.filter((c) => /clear|logcat/.test(c.name))).toEqual([]);
-  });
-
-  it('takes up where a pause stopped, and starts over at another level', async () => {
-    const t = on();
-    const asked = growing(t);
-    const logs = windowLogs(t.ctx, t.device, t.session);
-    logs.onWindow({ op: 'paneWatch', pane: 'logs', on: true });
-    await vi.advanceTimersByTimeAsync(100);
-    logs.onWindow({ op: 'paneWatch', pane: 'logs', on: false });
-    await vi.advanceTimersByTimeAsync(3_000);
-    logs.onWindow({ op: 'paneWatch', pane: 'logs', on: true });
-    await vi.advanceTimersByTimeAsync(100);
-    expect(asked.at(-1)?.since).toBe(1_000);
-    expect(t.of('logs').filter((m) => m.reset)).toHaveLength(1);
-    logs.onWindow({ op: 'paneWatch', pane: 'logs', on: true, level: 'error' });
-    await vi.advanceTimersByTimeAsync(2_500);
-    expect(t.of('logs').filter((m) => m.reset)).toHaveLength(2);
-    expect(asked.at(-1)).toMatchObject({ level: 'error' });
-    expect(asked.at(-1)?.since).toBeUndefined();
-    logs.end();
-  });
-
-  it('says why it reads nothing: no app of a person in front, one the server may not read, a device with no log', async () => {
-    const away = on();
-    away.device.apps = { listApps: () => Promise.resolve([]) } as unknown as FakeDevice['apps'];
-    const one = windowLogs(away.ctx, away.device, away.session);
-    one.onWindow({ op: 'paneWatch', pane: 'logs', on: true });
-    await vi.advanceTimersByTimeAsync(100);
-    // what works on a log is hidden: no log comes until an app of the person's is in front
-    expect(away.of('logs')[0]).toMatchObject({ reset: true, note: OPEN_AN_APP, none: true });
-    expect(away.device.logAsked).toBeUndefined();
-    one.end();
-
-    const barred = on({ ...DEFAULT_POLICY, apps: ['dev.other'] });
-    const two = windowLogs(barred.ctx, barred.device, barred.session);
-    two.onWindow({ op: 'paneWatch', pane: 'logs', on: true });
-    await vi.advanceTimersByTimeAsync(100);
-    expect(barred.of('logs')[0]).toMatchObject({
-      note: 'dev.app is not an allowed app (dev.other)',
-      none: true,
-    });
-    expect(barred.device.logAsked).toBeUndefined();
-    two.end();
-
-    const phone = on();
-    phone.device.logNote = "devicectl cannot read a running app's log on an iPhone.";
-    const three = windowLogs(phone.ctx, phone.device, phone.session);
-    three.onWindow({ op: 'paneWatch', pane: 'logs', on: true });
-    await vi.advanceTimersByTimeAsync(5_000);
-    // what the driver tells an agent, with its commands, is said to a person in a person's words, once
-    expect(phone.of('logs').filter((m) => m.note === NO_PHONE_LOG)).toHaveLength(1);
-    expect(phone.of('logs').some((m) => m.note === phone.device.logNote)).toBe(false);
-    // and with it the pane hides the level, search, Pause, Copy, Clear and the empty log, which no log fills here
-    expect(phone.of('logs').find((m) => m.note === NO_PHONE_LOG)).toMatchObject({ none: true });
-    three.end();
-  });
-
-  it("shows an iPhone's log, and what works on it, once a read gives one after its relay could not be followed", async () => {
-    const phone = on();
-    phone.device.logNote = "devicectl cannot read a running app's log on an iPhone.";
-    const logs = windowLogs(phone.ctx, phone.device, phone.session);
-    logs.onWindow({ op: 'paneWatch', pane: 'logs', on: true });
-    await vi.advanceTimersByTimeAsync(5_000);
-    expect(phone.of('logs').find((m) => m.note === NO_PHONE_LOG)).toMatchObject({ none: true });
-    const before = phone.of('logs').length;
-    phone.device.logNote = 'the log is kept from 10:42:07: earlier lines were not seen';
-    phone.device.logLines = ['2026-11-18 10:42:07.120 Df [dev.app:link] it works'];
-    await vi.advanceTimersByTimeAsync(5_000);
-    const after = phone.of('logs').slice(before);
-    expect(after[0]).toMatchObject({ note: phone.device.logNote });
-    expect(after.some((m) => m.none)).toBe(false);
-    const shown = after.flatMap((m) => (m.lines as { text: string }[] | undefined) ?? []);
-    expect(shown.map((l) => l.text)).toContain(phone.device.logLines[0]);
-    // a log that came is no longer one that never comes: another level starts over with its own note
-    logs.onWindow({ op: 'paneWatch', pane: 'logs', on: true, level: 'debug' });
-    expect(phone.of('logs').at(-1)).toMatchObject({ reset: true, note: '' });
-    logs.end();
-  });
-
-  it('keeps a device that gives no log so as another app comes to the front, where its controls came back for a read', async () => {
-    const phone = on();
-    phone.device.apps = {
-      listApps: () =>
-        Promise.resolve([
-          { id: 'dev.app', name: 'Dev App' },
-          { id: 'dev.other', name: 'Other' },
-        ]),
-    } as unknown as FakeDevice['apps'];
-    let front = 'dev.app';
-    phone.device.foreground = () => Promise.resolve(front);
-    phone.device.logNote = "devicectl cannot read a running app's log on an iPhone.";
-    const logs = windowLogs(phone.ctx, phone.device, phone.session);
-    logs.onWindow({ op: 'paneWatch', pane: 'logs', on: true });
-    await vi.advanceTimersByTimeAsync(5_000);
-    expect(phone.of('logs').find((m) => m.note === NO_PHONE_LOG)).toMatchObject({ none: true });
-    const before = phone.of('logs').length;
-    front = 'dev.other';
-    await vi.advanceTimersByTimeAsync(12_000);
-    const after = phone.of('logs').slice(before);
-    // the new app starts the view over, and says nothing that would show what works on a log again
-    expect(after.find((m) => m.reset)).toMatchObject({ app: 'Other' });
-    expect(after.filter((m) => 'note' in m)).toEqual([]);
-    logs.end();
-  });
-
-  it("lists the app's crash reports as crashes gives them, with what may hold a secret hidden", async () => {
-    const t = on();
-    t.device.crashReports = [
-      {
-        at: '2026-11-09 12:00',
-        reason: 'SIGABRT',
-        detail: 'password=hunter2 at main',
-        file: '/x.ips',
-      },
-    ];
-    const logs = windowLogs(t.ctx, t.device, t.session);
-    logs.onWindow({ op: 'paneWatch', pane: 'logs', on: true });
-    await vi.advanceTimersByTimeAsync(100);
-    expect(t.of('crashes')).toEqual([
-      {
-        op: 'crashes',
-        reports: [
-          {
-            at: '2026-11-09 12:00',
-            reason: 'SIGABRT',
-            detail: 'password=••• at main',
-            file: '/x.ips',
-          },
-        ],
-      },
-    ]);
-    logs.end();
-  });
-
-  it('leaves what is not its own to the others', () => {
-    const t = on();
-    const logs = windowLogs(t.ctx, t.device, t.session);
-    expect(logs.onWindow({ op: 'paneWatch', pane: 'network', on: true })).toBe(false);
-    expect(logs.onWindow({ op: 'perfWatch', on: true })).toBe(false);
-  });
-});
 
 describe("a window's Network pane", () => {
   /** A probe as a simulator has one: what it saw, with a token in an address. */

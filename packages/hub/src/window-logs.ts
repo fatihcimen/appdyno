@@ -12,9 +12,39 @@ import { testRunner, type WindowSession } from './controls.js';
 const LOG_LOOK_MS = 2_000;
 /** How often what is in front is asked again, as the Performance pane asks. */
 const APP_LOOK_MS = 5_000;
-/** What one read brings at most, as the `read_logs` tool's default, and how long a line may be, as it cuts one. */
+/** What the first read brings, as the `read_logs` tool's default, and how long a line may be, as it cuts one. */
 const MOST_LINES = 200;
 const LONGEST = 2_000;
+/**
+ * What a read after it brings at most: as many as the pane keeps, so that a busy app's lines between two reads all
+ * show. Past it what the pane would let go at once is not sent.
+ */
+const KEPT_LINES = 2_000;
+/** Each platform's rank of a line, by the letters its log prints it with. */
+const RANKS: Record<string, LogLevel> = {
+  V: 'verbose',
+  D: 'debug',
+  Db: 'debug',
+  I: 'info',
+  Df: 'info',
+  W: 'warn',
+  E: 'error',
+  F: 'error',
+  Fa: 'error',
+  A: 'error',
+};
+
+/**
+ * A line as a person reads it: its rank, and what the app said. Logcat's process, thread and rank go, as a simulator's
+ * rank and the app's own process do; the tag, and the subsystem, stay. A line of another shape is left as it is.
+ */
+export function shapedLine(text: string): { text: string; level?: LogLevel } {
+  const m =
+    /^\s*\d+\s+\d+\s+([VDIWEFA])\s+([\s\S]*)$/.exec(text) ??
+    /^(Df|Db|Fa|[IEFA])\s+\S+\[\d+:[0-9a-f]+\]\s+([\s\S]*)$/.exec(text);
+  const level = m?.[1] ? RANKS[m[1]] : undefined;
+  return level && m?.[2] !== undefined ? { text: m[2], level } : { text };
+}
 const CRASHES = 5;
 const LEVELS: readonly LogLevel[] = ['verbose', 'debug', 'info', 'warn', 'error'];
 export const OPEN_AN_APP = 'Open an app of yours to read its log';
@@ -143,17 +173,22 @@ export function windowLogs(
           ? was === undefined || mark.at > was || (mark.at === was && !atSince.has(text))
           : !atSince.has(text),
       )
-      .slice(-MOST_LINES);
+      .slice(-KEPT_LINES);
     const last = fresh.at(-1)?.mark?.at;
     if (last !== undefined) {
       if (last !== since) atSince = new Set();
       since = last;
     }
     for (const l of fresh) if (!l.mark || l.mark.at === last) atSince.add(l.text);
-    const lines = fresh.map(({ text, mark }) => ({
-      text: redactLog(ctx.policy, text).slice(0, LONGEST),
-      ...(mark?.level && { level: mark.level }),
-    }));
+    const lines = fresh.map(({ text, mark }) => {
+      const shaped = shapedLine(text);
+      const level = mark?.level ?? shaped.level;
+      return {
+        text: redactLog(ctx.policy, shaped.text).slice(0, LONGEST),
+        ...(level && { level }),
+        ...(mark && { at: mark.at }),
+      };
+    });
     const why = personal(r.note ?? '');
     // an iPhone's log relay that could not be followed once may be at the next read
     noLog = why === NO_PHONE_LOG;
