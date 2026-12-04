@@ -133,6 +133,8 @@ void MVCheckAudit(MVWindow *window, NSMutableArray<NSDictionary *> *sent);
 /// Every label and button of a pane's own under `view` that shows and has not the room for its words, or stands past the
 /// pane's edge, as `words (has of needs at)`.
 void MVWordsCut(NSView *view, NSView *pane, NSMutableArray<NSString *> *found);
+/// The Logs pane as a busy app fills it: thousands of lines, each with its time and level, kept up with in a pass each.
+void MVCheckBusyLog(MVWindow *window);
 /// Whether words say an app conforms, complies or passes, in English or Turkish: no check's words may.
 BOOL MVClaimsConformance(NSString *words);
 /// The Network pane, shown: its states, a capture, the list and what narrows it; `sent` is what the pane has asked of its parent.

@@ -4,7 +4,7 @@
 #import "Place.h"
 
 static const double kWordsHold = 4.5, kSymbolHolds = 3, kDarkenBy = 0.95, kPressedBy = 0.14, kDisabledAlpha = 0.66;
-static const double kButtonHigh = 28, kButtonWide = 14, kSoftAlpha = 0.14, kWordsLift = 0.5, kPlainAlpha = 0.09, kRimAlpha = 0.28, kOutlineAlpha = 0.6;
+static const double kButtonHigh = 28, kButtonWide = 14, kSoftAlpha = 0.14, kWordsLift = 0.5, kDarkSoftAlpha = 0.34, kDarkWordsLift = 0.85, kPlainAlpha = 0.09, kRimAlpha = 0.28, kOutlineAlpha = 0.6;
 static const double kTileRound = 0.28, kTileLift = 0.14, kWashRound = 12;
 static const double kChipHigh = 22, kChipWide = 9, kChipAlpha = 0.14;
 static const double kHeadTile = 44, kHeadGap = 14;
@@ -72,7 +72,9 @@ static void fillGradient(NSBezierPath *shape, NSColor *from, NSColor *to, double
 
 - (NSColor *)wordsColor {
   if (!_quiet) return NSColor.whiteColor;
-  return _hue ? [MVSolid(_hue) blendedColorWithFraction:kWordsLift ofColor:MVSolid(MVInkColor())] : MVInkColor();
+  // on a dark look the accent's blue read dimmer than the ink of one not chosen beside it: there it is lifted nearer the ink
+  double lift = MVIsDark(self.effectiveAppearance) ? kDarkWordsLift : kWordsLift;
+  return _hue ? [MVSolid(_hue) blendedColorWithFraction:lift ofColor:MVSolid(MVInkColor())] : MVInkColor();
 }
 
 - (void)fill:(NSBezierPath *)shape {
@@ -82,7 +84,7 @@ static void fillGradient(NSBezierPath *shape, NSColor *from, NSColor *to, double
   } else if (!_quiet) {
     fillGradient(shape, MVFillFor(MVFillFrom()), MVFillFor(MVFillTo()), 0);
   } else {
-    [(_hue ? [_hue colorWithAlphaComponent:kSoftAlpha] : MVRule(kPlainAlpha)) setFill];
+    [(_hue ? [_hue colorWithAlphaComponent:MVIsDark(self.effectiveAppearance) ? kDarkSoftAlpha : kSoftAlpha] : MVRule(kPlainAlpha)) setFill];
     [shape fill];
   }
 }
