@@ -201,8 +201,9 @@ export function conditionSends(
     phone ? readCondition(await session(), name) : wordOf(name, await device.settings.get(name));
 
   /**
-   * Each condition's changes asked here, counted as they start: a read begun before one is stale once it ends, and the
-   * change's own answer says what the device reads. A list read again as the pane showed set a switch back as it was.
+   * Each condition's changes asked here, counted as they start and as they end: a read begun before one ends, or while
+   * one goes on, may have read what was before it and is stale, and the change's own answer says what the device reads.
+   * A list read again as the pane showed set a switch back as it was.
    */
   const changes = new Map<string, number>();
   const changing = (names: readonly string[]) => {
@@ -332,14 +333,18 @@ export function conditionSends(
       }
       if (name === 'preset') {
         // each condition the preset set comes back as the op read it, and the presets as now saved
-        changing(presetNames(args.value));
-        const { answer, data } = await call('device', 'set_device', args, '');
+        const names = presetNames(args.value);
+        changing(names);
+        const { answer, data } = await call('device', 'set_device', args, '').finally(() =>
+          changing(names),
+        );
         const reads = readBack(data);
         tell('device', {
           ...answer,
           text: personal(answer.text),
+          // a refusal read back nothing: its rows are read again, as a read it overtook was left out
           conditions: await rows(
-            ROWS.filter((n) => n in reads),
+            ROWS.filter((n) => n in reads || (!answer.ok && names.includes(n))),
             reads,
           ),
           presets: presets(),
@@ -348,7 +353,9 @@ export function conditionSends(
       }
       // the whole device's: the app another pane named is no app of this one
       changing([name]);
-      const { answer, data } = await call('device', 'set_device', args, '');
+      const { answer, data } = await call('device', 'set_device', args, '').finally(() =>
+        changing([name]),
+      );
       const setting = SETTINGS.find((n) => n === name);
       // what reads as it did is no change, and the answer says so
       const moved = answer.ok && !!(data as { changed?: unknown } | undefined)?.changed;
@@ -375,8 +382,11 @@ export function conditionSends(
      * running. Another pane's put back is this too, so that the Device pane's rows read again: its answer is returned.
      */
     deviceRestore: async () => {
-      changing(Object.keys(conditions.read(device.serial) ?? {}));
-      const { answer, data } = await call('device', 'set_device', { name: 'restore' }, '');
+      const held = Object.keys(conditions.read(device.serial) ?? {});
+      changing(held);
+      const { answer, data } = await call('device', 'set_device', { name: 'restore' }, '').finally(
+        () => changing(held),
+      );
       // what went back is as the restore read it back, and nothing else moved: a refusal reads every row again
       const reads = readBack(data);
       const back = answer.ok ? ROWS.filter((n) => n in reads) : ROWS;
