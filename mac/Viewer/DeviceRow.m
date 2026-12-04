@@ -48,6 +48,11 @@ static const struct {
     {"sms", "Text Message", MVRowSms, NULL, NULL},
 };
 enum { kRowCount = sizeof kRows / sizeof kRows[0] };
+NSString *MVConditionTitle(NSString *name) {
+  for (int i = 0; i < kRowCount; i++)
+    if ([name isEqual:@(kRows[i].name)]) return MVWord(@(kRows[i].title));
+  return name;
+}
 
 /// What a device reads with its state of the moment after it, `default (now 85)`, as what that state is.
 static NSString *nowOf(NSString *value) {

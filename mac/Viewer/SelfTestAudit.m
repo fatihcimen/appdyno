@@ -3,6 +3,7 @@
 // passes. Its rows were once titled by the criterion alone, seven of nine `1.4.3 Contrast (Minimum)`, the element and
 // the measure cut in the middle of the line under: each row now names its element, and the one chosen is said whole.
 #import "AuditPane.h"
+#import "DeviceSaid.h"
 #import "SelfTest.h"
 #import "Window.h"
 #import "Words.h"
@@ -266,9 +267,9 @@ void MVCheckAudit(MVWindow *window, NSMutableArray<NSDictionary *> *sent) {
                   @"names": @{@"1.4.4": @"Resize Text"}}];
   NSArray<MVRow *> *swept = pane.rows;
   NSButton *restore = [pane valueForKey:@"_restore"];
-  MVCheck(@"audit: then each setting by its menu's name with what it came to, what was not put back said plainly, and what a setting showed", [[swept valueForKey:@"title"] isEqual:@[group(@"Settings checked", 2), MVWord(@"Largest Text"), MVWord(@"Bold Text"), MVWord(@"Not put back"), MVWord(@"Not all put back"), group(@"Found under a setting", 1), @"“Pay”", group(@"Not tested here", 47)]] && [swept[2].detail isEqual:[NSString stringWithFormat:@"%@ · %@", MVWord(@"Not set"), MVSentence(@"bold_text is on already")]] && [swept[3].detail isEqual:MVSentence(@"text_size (was default): it reads 2.0")] && [swept[6].detail hasSuffix:MVWord(@"Largest Text")] && [swept[6].key isEqual:@"t9cl text 2.0"] && settings.enabled && !restore.hidden, [[swept valueForKey:@"title"] componentsJoinedByString:@"|"]);
+  MVCheck(@"audit: then each setting by its menu's name with what it came to, what was not put back said plainly, and what a setting showed", [[swept valueForKey:@"title"] isEqual:@[group(@"Settings checked", 2), MVWord(@"Largest Text"), MVWord(@"Bold Text"), MVWord(@"Not put back"), MVWord(@"Not all put back"), group(@"Found under a setting", 1), @"“Pay”", group(@"Not tested here", 47)]] && [swept[2].detail isEqual:[NSString stringWithFormat:@"%@ · %@", MVWord(@"Not set"), MVWord(@"On already")]] && [swept[3].detail isEqual:[NSString stringWithFormat:MVWord(@"%1$@: was %2$@, reads %3$@"), MVWord(@"Text Size"), MVWord(@"Default"), MVScalePercent(@"2.0")]] && [swept[6].detail hasSuffix:MVWord(@"Largest Text")] && [swept[6].key isEqual:@"t9cl text 2.0"] && settings.enabled && !restore.hidden, [[[swept valueForKey:@"title"] componentsJoinedByString:@"|"] stringByAppendingFormat:@" / %@ / %@", swept[2].detail, swept[3].detail]);
   NSString *told = [@[paneWords(pane), restore.toolTip ?: @"", [[pane valueForKey:@"_update"] toolTip] ?: @""] componentsJoinedByString:@"\n"];
-  MVCheck(@"audit: and no tool's name, in its rows or under the pointer", [told rangeOfString:@"set_device|check_screen|accessibility_baseline" options:NSRegularExpressionSearch].location == NSNotFound, told);
+  MVCheck(@"audit: and no tool's name, nor a setting's as an agent reads it, in its rows or under the pointer", [told rangeOfString:@"set_device|check_screen|accessibility_baseline|bold_text|text_size" options:NSRegularExpressionSearch].location == NSNotFound, told);
   MVCheck(@"audit: no word of a check with settings says the app passes", !MVClaimsConformance(paneWords(pane)), paneWords(pane));
   [pane choose:@"t9cl text 2.0"];
   MVPump(0.1);
