@@ -227,23 +227,21 @@ static const double MVHudWidth = 188;
 - (NSString *)whyFor:(NSString *)field;
 @end
 
-/// One line of a list.
 /// The red of a mark in a list: the palette's own, lifted in the dark look, where that one falls under 3:1 on a card.
 NSColor *MVMarkRed(void);
 
+/// One line of a list.
 @interface MVRow : NSObject
 /// A small mark of how a device is, and the shape that says it where colour is not to be relied on.
 @property(nonatomic, nullable) NSColor *dot;
 @property(nonatomic, copy, nullable) NSString *dotShape;
-@property(nonatomic, copy) NSString *title;
-@property(nonatomic, copy) NSString *detail;
+@property(nonatomic, copy) NSString *title, *detail;
 /// All there is to say of it, where a line has no room.
 @property(nonatomic, copy, nullable) NSString *help;
 @property(nonatomic, copy, nullable) NSString *symbol;
 @property(nonatomic, nullable) NSColor *tint;
-/// Its symbol stands on a tile of this colour.
+/// Its symbol stands on a tile of this colour, and in the tile's place a `picture` file that reads as one, as an app's icon.
 @property(nonatomic, nullable) NSColor *tile;
-/// A picture file that stands in the tile's place, as an app's icon: the tile where it reads as none.
 @property(nonatomic, copy, nullable) NSString *picture;
 @property(nonatomic, copy, nullable) NSString *key;
 /// What a list knows it by from one telling to the next, where its title and key change: its key, or its title, unless set.
