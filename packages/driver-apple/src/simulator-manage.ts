@@ -113,6 +113,31 @@ export class SimulatorApps implements AppManager {
       .sort((a, b) => a.id.localeCompare(b.id));
   }
 
+  /**
+   * The largest icon a bundle holds as a file of its own, as Xcode leaves an app's AppIcon60x60@3x.png: an icon only in
+   * its asset catalog, as some of the system's are, has none here.
+   */
+  async icons() {
+    const icons: Record<string, string> = {};
+    for (const [id, a] of Object.entries(await listedApps(this.simctl, this.udid))) {
+      if (!a.Path) continue;
+      const files = (() => {
+        try {
+          return readdirSync(a.Path).filter(
+            (f) => /^AppIcon.*\.png$/.test(f) && !f.includes('~ipad'),
+          );
+        } catch {
+          return [];
+        }
+      })();
+      const scale = (f: string) =>
+        Number(/@(\d)x/.exec(f)?.[1] ?? 1) * Number(/(\d+)x\d+/.exec(f)?.[1] ?? 0);
+      const best = files.sort((x, y) => scale(y) - scale(x))[0];
+      if (best) icons[id] = join(a.Path, best);
+    }
+    return icons;
+  }
+
   async appState(app: string) {
     const installed = await this.simctl
       .exec(['get_app_container', this.udid, assertBundle(app)])

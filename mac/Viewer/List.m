@@ -146,7 +146,7 @@ static NSString *drawnColor(NSColor *_Nullable color) {
 
 /// All a row of a title and a line beneath shows: two that are alike here are drawn alike.
 static NSString *looksOf(MVRow *row) {
-  return [@[row.title ?: @"", row.detail ?: @"", row.help ?: @"", row.symbol ?: @"", drawnColor(row.tint), drawnColor(row.tile), drawnColor(row.dot), row.dotShape ?: @"", row.button ?: @"", @(row.wraps), @(row.header)] componentsJoinedByString:@"\x1f"];
+  return [@[row.title ?: @"", row.detail ?: @"", row.help ?: @"", row.symbol ?: @"", row.picture ?: @"", drawnColor(row.tint), drawnColor(row.tile), drawnColor(row.dot), row.dotShape ?: @"", row.button ?: @"", @(row.wraps), @(row.header)] componentsJoinedByString:@"\x1f"];
 }
 
 /// Each row whose looks differ from the row it was is drawn anew, and its height asked again: a line beneath that wraps
@@ -337,8 +337,9 @@ static NSDictionary *subLine(void) {
   // in a sidebar the whole name, as a long one is cut where the row ends
   if (sidebar && !row.help) cell.toolTip = row.title;
   if (row.header) return [self headerCell:row.title in:cell];
-  NSView *icon = row.tile ? MVTile(row.symbol, row.tile, kTileSide) : row.symbol ? [[MVInk alloc] initWithSymbol:row.symbol color:row.tint ?: MVInkColor() size:15]
-                                                                                 : [NSView new];
+  NSView *icon = row.tile && row.picture ? MVPictureTile(row.picture, row.tile, kTileSide) : row.tile ? MVTile(row.symbol, row.tile, kTileSide)
+                                                                                         : row.symbol ? [[MVInk alloc] initWithSymbol:row.symbol color:row.tint ?: MVInkColor() size:15]
+                                                                                                      : [NSView new];
   // a row may have no line beneath, as a note where a list would stand has none: a label of nothing is refused
   NSTextField *title = MVContentText(row.title ?: @"", MVStyleBody);
   cell.title = title;

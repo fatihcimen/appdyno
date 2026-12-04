@@ -162,6 +162,13 @@ static void checkApps(MVWindow *window) {
                                                                                                                                          @"own": @YES}];
   [window.inspector showApps:@{@"apps": apps}];
   NSArray *titles = [[(MVList *)[window.inspector.apps valueForKey:@"_apps"] rows] valueForKey:@"title"];
+  // an app's icon file stands in its tile's place, and a file that is no picture leaves the tile
+  NSString *icon = [NSTemporaryDirectory() stringByAppendingPathComponent:[NSString stringWithFormat:@"appdyno-icon-test-%d.png", getpid()]];
+  NSBitmapImageRep *dot = [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:NULL pixelsWide:8 pixelsHigh:8 bitsPerSample:8 samplesPerPixel:4 hasAlpha:YES isPlanar:NO colorSpaceName:NSDeviceRGBColorSpace bytesPerRow:0 bitsPerPixel:0];
+  [[dot representationUsingType:NSBitmapImageFileTypePNG properties:@{}] writeToFile:icon atomically:YES];
+  NSView *pictured = MVPictureTile(icon, NSColor.blueColor, 30), *none = MVPictureTile(@"/nowhere/AppIcon60x60@3x.png", NSColor.blueColor, 30);
+  [NSFileManager.defaultManager removeItemAtPath:icon error:nil];
+  MVCheck(@"apps: an app's icon file stands as its tile, and a missing one leaves the tile", [pictured isKindOfClass:NSImageView.class] && ![none isKindOfClass:NSImageView.class], [NSString stringWithFormat:@"%@ / %@", pictured.className, none.className]);
   MVCheck(@"apps: the person's own come first, then the system's, each under its heading and by its name", [titles isEqual:@[MVWord(@"Your Apps"), @"appdyno fixture", MVWord(@"System Apps"), @"Safari", @"Settings"]], [titles componentsJoinedByString:@" | "]);
   [window.inspector pokeApp:@"dev.appdyno.fixture"];
   MVPump(0.2);

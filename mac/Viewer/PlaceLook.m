@@ -155,6 +155,25 @@ NSView *MVTile(NSString *symbol, NSColor *color, CGFloat side) {
   return tile;
 }
 
+NSView *MVPictureTile(NSString *file, NSColor *color, CGFloat side) {
+  // read once for each file, as a list makes its rows again each time it is told
+  static NSCache<NSString *, NSImage *> *read;
+  read = read ?: [NSCache new];
+  NSImage *image = [read objectForKey:file] ?: [[NSImage alloc] initWithContentsOfFile:file];
+  if (!image.isValid) return MVTile(@"app.dashed", color, side);
+  [read setObject:image forKey:file];
+  NSImageView *view = [NSImageView imageViewWithImage:image];
+  view.imageScaling = NSImageScaleProportionallyUpOrDown;
+  // an iOS app's icon is square in its bundle: the system rounds it where it stands, as here
+  view.wantsLayer = YES;
+  view.layer.cornerRadius = side * 0.225;
+  view.layer.cornerCurve = kCACornerCurveContinuous;
+  view.layer.masksToBounds = YES;
+  [view.widthAnchor constraintEqualToConstant:side].active = YES;
+  [view.heightAnchor constraintEqualToConstant:side].active = YES;
+  return view;
+}
+
 NSView *MVLetterTile(NSString *letter, NSColor *color, CGFloat side) {
   MVTileView *tile = newTile(color, side);
   tile.letter = letter;

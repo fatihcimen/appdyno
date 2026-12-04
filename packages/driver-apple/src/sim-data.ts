@@ -33,6 +33,8 @@ export type ListedApp = {
   CFBundleName?: string;
   CFBundleShortVersionString?: string;
   GroupContainers?: Record<string, string>;
+  /** The app's bundle on this Mac. */
+  Path?: string;
 };
 
 /** The simulator's apps as `simctl listapps` lists them, its plist read as JSON. */
