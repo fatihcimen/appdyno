@@ -6,7 +6,6 @@ const MVWordRow MVWordTablePanes[] = {
     // Apps: a package installed, its progress and what came of it, and the builds found
     {"Install…", "Kur…"},
     {"Recent Builds", "Son Derlemeler"},
-    {"Your Apps", "Uygulamaların"},
     {"System Apps", "Sistem Uygulamaları"},
     {"Recent builds", "Son derlemeler"},
     {"Fresh install: remove its data first", "Temiz kurulum: önce verisini sil"},

@@ -305,6 +305,8 @@ What it says:
 | `paneWatch` | A pane that reads the device shows, or no longer.  |
 | `perfWatch` | The numbers are wanted, or no longer.              |
 | `pick`      | A click on an element, in the inspector.           |
+| `picked`    | The answer to a test's choice in the Push pane.    |
+| `pushState` | The answer to a test's read of the Push pane.      |
 | `ready`     | The process is up.                                 |
 | `recorded`  | The answer to `recordStop`.                        |
 | `refused`   | It cannot open, and what it needs.                 |

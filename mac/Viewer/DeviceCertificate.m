@@ -3,6 +3,7 @@
 // calls, the click on Trust being the yes that op asks for. While one put on from here is trusted, the row wears a
 // badge with whose it is, and Take Back takes it off; it goes back with the rest as the device leaves the window. On a
 // device appdyno puts none on, a phone, the sheet gives the steps a person takes on it instead, and trusts nothing.
+#import "DeviceCertificate.h"
 #import "Place.h"
 #import "Window.h"
 #import "Words.h"
