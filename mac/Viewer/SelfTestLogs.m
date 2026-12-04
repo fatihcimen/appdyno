@@ -13,6 +13,9 @@ static double timed(NSWindow *window, void (^step)(void)) {
 }
 
 void MVCheckBusyLog(MVWindow *window) {
+  // on the emulator, under load, the card stood blank for the 16 s its first answer took
+  NSTextField *waits = [[MVLogPane new] valueForKey:@"_empty"];
+  MVCheck(@"logs: before its first answer, the card says the log is awaited", !waits.hidden && [waits.stringValue isEqual:MVWord(@"Waiting for the app's log")], waits.stringValue);
   MVLogPane *pane = window.inspector.logs;
   pane.onSend = ^(__unused NSDictionary *message) {
   };
