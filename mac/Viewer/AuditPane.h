@@ -8,14 +8,18 @@ NS_ASSUME_NONNULL_BEGIN
 
 /// A value the parent sent as a list, or none.
 NSArray *MVAuditList(id _Nullable value);
+/// A setting a check with settings set, `text 2.0`, by the name its menu gives it; one it does not name, as it came.
+NSString *MVSettingWords(NSString *setting);
 
-/// What `check_screen` finds on the screen shown, by outcome; one chosen is marked on the device's picture. Check With
-/// Settings checks it again under each setting, as `check_screen` with `settings` does, and says what was not put back.
-@interface MVAuditPane : NSView <MVWatches>
+/// What `check_screen` finds on the screen shown, by outcome; one chosen is marked on the device's picture and said whole
+/// under the list. Check With Settings checks it again under each setting, as `check_screen` with `settings` does, and
+/// says what was not put back. Check Again stands on the line of the pane's name.
+@interface MVAuditPane : NSView <MVWatches, MVTitled>
 /// A finding was chosen, with where it stands on the picture; nil: none.
 @property(nonatomic, copy, nullable) void (^onMark)(NSDictionary *_Nullable rect);
-/// A finding chosen, by its id (and the setting it was found under, after a space), as a person's click chooses it.
-- (void)choose:(NSString *)key;
+/// A finding chosen, by its id (and the setting it was found under, after a space), as a person's click chooses it; nil:
+/// none.
+- (void)choose:(nullable NSString *)key;
 @property(nonatomic, readonly) NSArray<MVRow *> *rows;
 @property(nonatomic, readonly) NSString *said;
 @end
@@ -37,6 +41,9 @@ NSArray *MVAuditList(id _Nullable value);
   /// What writing the baseline file came to, said under the head until the next audit begins.
   NSString *_wrote;
   MVList *_list;
+  /// The finding chosen, whole: what it fails, how sure, what is wrong, where and how to fix it.
+  NSView *_card;
+  NSTextField *_cardTitle, *_cardWords;
   NSView *_none;
   NSTextField *_noneWords;
   NSArray<NSDictionary *> *_issues;

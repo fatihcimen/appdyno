@@ -24,6 +24,13 @@ static NSString *const kSwept[][2] = {
 };
 enum { kSweptCount = sizeof kSwept / sizeof kSwept[0] };
 
+NSString *MVSettingWords(NSString *setting) {
+  NSString *name = [setting componentsSeparatedByString:@" "].firstObject;
+  for (NSInteger i = 1; i < kSettingCount; i++)
+    if ([name isEqual:kSettings[i][0]]) return MVWord(kSettings[i][1]);
+  return setting;
+}
+
 /// A row of words alone, with a symbol where it has one.
 static MVRow *lineRow(NSString *title, NSString *detail, NSString *_Nullable symbol) {
   MVRow *row = [MVRow new];
@@ -53,15 +60,19 @@ static NSString *saidOf(NSDictionary *m) {
   _settings.target = self;
   _settings.action = @selector(sweepChosen:);
   _restore = MVPlaceButton(@"Put Back Settings", @"auditRestore", self, @selector(restore:));
-  _restore.toolTip = MVWord(@"Puts back what changed, as set_device restore does");
+  _restore.toolTip = MVWord(@"Puts back each setting the check changed");
   _restore.hidden = YES;
   _baseline = MVPlaceButton(@"Baseline…", @"auditBaselineChoose", self, @selector(openBaseline:));
   _update = MVPlaceButton(@"Update Baseline", @"auditBaselineUpdate", self, @selector(updateBaseline:));
-  _update.toolTip = MVWord(@"Writes the baseline file from the screen shown, as check_screen with accessibility_baseline does");
+  _update.toolTip = MVWord(@"Writes what this screen shows now into the baseline file, so that only what is new counts");
   _steps = [NSMutableArray array];
   [self enableActs];
-  // rows of their own: beside the standard and Export, or each other, their words are cut in a narrow pane
-  return @[_settings, _restore, _baseline, _update];
+  // a check with settings beside the baseline, the menu with what the button leaves: in Turkish, halves would cut it;
+  // what writes the file, and what puts settings back, only while there is a file, or a setting left changed
+  NSStackView *row = MVPaneRow(@[_settings, _baseline]);
+  row.distribution = NSStackViewDistributionFill;
+  [_baseline setContentHuggingPriority:NSLayoutPriorityDefaultHigh forOrientation:NSLayoutConstraintOrientationHorizontal];
+  return @[row, _update, _restore];
 }
 
 /// What stands to be done now: a sweep or a write while none runs, a baseline once a check names the app.
@@ -73,6 +84,7 @@ static NSString *saidOf(NSDictionary *m) {
   _baseline.enabled = ![_audit[@"state"] isEqual:@"reading"] && [[_told[@"summary"] description] length] > 0;
   _baseline.toolTip = file.length ? file : MVWord(@"Chooses the baseline file this app's checks are judged against");
   _update.enabled = file.length && !running;
+  _update.hidden = !file.length;
 }
 
 - (void)sweepChosen:(NSPopUpButton *)sender {
@@ -152,7 +164,7 @@ static NSString *saidOf(NSDictionary *m) {
     for (NSInteger i = 0; i < kSweptCount; i++)
       if ([outcome isEqual:kSwept[i][0]]) outcome = MVWord(kSwept[i][1]);
     NSString *why = ran[@"why"] ? [NSString stringWithFormat:@"%@ · %@", outcome, MVSentence([ran[@"why"] description])] : outcome;
-    [steps addObject:lineRow([NSString stringWithFormat:@"%@ %@", ran[@"setting"] ?: @"", ran[@"value"] ?: @""], why, @"slider.horizontal.3")];
+    [steps addObject:lineRow(MVSettingWords([ran[@"setting"] description] ?: @""), why, @"slider.horizontal.3")];
   }
   // what was not put back is said plainly, each with what it reads now, and Put Back Settings stands beside it
   NSArray *left = MVAuditList(_swept[@"notRestored"]);
@@ -163,7 +175,7 @@ static NSString *saidOf(NSDictionary *m) {
   }
   if ([_swept[@"ok"] isEqual:@NO]) [steps addObject:lineRow(saidOf(_swept), @"", @"xmark.circle")];
   else if (!left.count) [steps addObject:lineRow(MVWord(@"All put back"), @"", @"arrow.uturn.backward")];
-  else if (!_putBack) [steps addObject:lineRow(MVWord(@"Not all put back"), MVWord(@"Put Back Settings puts back what changed, as set_device restore does"), nil)];
+  else if (!_putBack) [steps addObject:lineRow(MVWord(@"Not all put back"), MVWord(@"Put Back Settings puts back each setting the check changed"), nil)];
   if (_putBack) [steps addObject:lineRow(saidOf(_putBack), @"", [_putBack[@"ok"] isEqual:@YES] ? @"arrow.uturn.backward" : @"xmark.circle")];
   [self add:steps counted:MVAuditList(_swept[@"ran"]).count named:@"Settings checked" closed:NO to:rows];
   NSDictionary *names = [_swept[@"names"] isKindOfClass:NSDictionary.class] ? _swept[@"names"] : @{};
