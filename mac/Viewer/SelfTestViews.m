@@ -179,6 +179,8 @@ void MVCheckViews(NSString *fixtures) {
   [pane show:@{@"op": @"answer",
                @"name": @"views",
                @"read": @(readAt.timeIntervalSince1970 * 1000)}];
+  NSArray<MVRow *> *named = [pane.rows filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"help CONTAINS '.'"]];
+  MVCheck(@"views: a row names a view's class without its package or module, the help whole", named.count && ![named.firstObject.title containsString:@"."] && [named.firstObject.help containsString:[named.firstObject.title stringByReplacingOccurrencesOfString:@"<…>" withString:@""]], [NSString stringWithFormat:@"%@ for %@", named.firstObject.title, named.firstObject.help]);
   MVCheck(@"views: it says when it read, and that it reads again as the screen changes, its views kept", [pane.when isEqual:MVFormat(@"Read at %@, and again as the screen changes", @[[clock stringFromDate:readAt]])] && pane.rows.count == drawn && scene.planes == drawn, pane.when);
   NSView *list = [pane valueForKey:@"_list"];
   NSTextField *hint = [pane valueForKey:@"_hint"];

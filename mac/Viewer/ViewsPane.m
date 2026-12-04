@@ -15,10 +15,14 @@ static const CGFloat kPictureFits = 300;
 /// How the views stand as the pane first shows them: turned a little, their layers apart, so that they read as layers.
 static const double kFirstYaw = -28, kFirstPitch = 12, kFirstSpread = 0.5;
 
-/// A class as a row says it: a generic's arguments, which run to hundreds of characters in SwiftUI's, left out.
+/// A class as a row says it: a generic's arguments, which run to hundreds of characters in SwiftUI's, left out, and its
+/// package or module, as com.android.internal.policy.DecorView cut its own name off at the Inspector's width. The
+/// row's help has it whole.
 static NSString *shortClass(NSString *cls) {
   NSRange generic = [cls rangeOfString:@"<"];
-  return generic.location == NSNotFound ? cls : [[cls substringToIndex:generic.location] stringByAppendingString:@"<…>"];
+  NSString *name = generic.location == NSNotFound ? cls : [cls substringToIndex:generic.location];
+  name = [name componentsSeparatedByString:@"."].lastObject ?: name;
+  return generic.location == NSNotFound ? name : [name stringByAppendingString:@"<…>"];
 }
 
 static NSString *figure(id value) {
