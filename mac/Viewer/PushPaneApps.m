@@ -13,8 +13,7 @@ static NSString *kindTitle(NSString *kind) {
   return kind;
 }
 
-/// Apps a device listed, as dictionaries with an id, by their names as a person reads them.
-NSArray<NSDictionary *> *MVPushApps(id apps) {
+NSArray<NSDictionary *> *MVOfferedApps(id apps) {
   NSMutableArray *kept = [NSMutableArray array];
   for (id app in [apps isKindOfClass:NSArray.class] ? apps : @[])
     // a UI test's runner, installed as a person's app is, is none of theirs
@@ -52,47 +51,33 @@ NSArray<NSDictionary *> *MVPushApps(id apps) {
 - (NSView *)appPlate {
   _app = MVSendField(@"push:app", @"Choose an app, or type its id", @"App", self, @selector(sendPush:));
   _app.delegate = self;
-  NSButton *list = [MVBarButton buttonWithImage:MVSymbol(@"chevron.down", MVQuietColor(), 11, NSFontWeightSemibold) target:self action:@selector(listApps:)];
-  list.bordered = NO;
-  list.identifier = @"pushApps";
-  list.accessibilityLabel = MVWord(@"Choose an app, or type its id");
-  return MVFieldPlate(_app, list);
+  return MVAppPlate(_app, @"pushApps", self, @selector(listApps:));
 }
 
-/// The apps to choose from: the one in front, the person's own, then the rest the device lists.
-- (NSArray<NSArray *> *)appSections {
-  NSMutableSet<NSString *> *seen = [NSMutableSet set];
-  NSMutableArray *sections = [NSMutableArray array];
-  NSDictionary *front;
-  for (NSDictionary *app in [_own arrayByAddingObjectsFromArray:_listed ?: @[]] ?: _listed)
-    if ([app[@"id"] isEqual:_front]) front = app;
-  for (NSArray *section in @[@[@"In Front", front ? @[front] : @[]], @[@"Your Apps", _own ?: @[]], @[@"Other Apps", _listed ?: @[]]]) {
-    NSMutableArray *apps = [NSMutableArray array];
-    for (NSDictionary *app in section[1])
-      if (![seen containsObject:app[@"id"]]) {
-        [seen addObject:app[@"id"]];
-        [apps addObject:app];
-      }
-    if (apps.count) [sections addObject:@[section[0], apps]];
-  }
-  return sections;
-}
-
-/// Each app by its name, its id beside it in the quieter ink: the id is what goes in the field.
-- (NSMenu *)appMenu {
+NSMenu *MVAppsMenu(NSString *front, NSArray<NSDictionary *> *own, NSArray<NSDictionary *> *listed, NSString *chosen, id target, SEL action) {
   NSMenu *menu = [[NSMenu alloc] initWithTitle:@""];
   menu.autoenablesItems = NO;
   NSDictionary *quiet = @{NSForegroundColorAttributeName: NSColor.secondaryLabelColor, NSFontAttributeName: [NSFont menuFontOfSize:NSFont.smallSystemFontSize]};
-  for (NSArray *section in self.appSections) {
-    if (menu.numberOfItems) [menu addItem:NSMenuItem.separatorItem];
-    [menu addItemWithTitle:MVWord(section[0]) action:nil keyEquivalent:@""].enabled = NO;
+  NSMutableSet<NSString *> *seen = [NSMutableSet set];
+  NSDictionary *inFront;
+  for (NSDictionary *app in [own ?: @[] arrayByAddingObjectsFromArray:listed ?: @[]])
+    if ([app[@"id"] isEqual:front]) inFront = app;
+  for (NSArray *section in @[@[@"In Front", inFront ? @[inFront] : @[]], @[@"Your Apps", own ?: @[]], @[@"Other Apps", listed ?: @[]]]) {
+    BOOL headed = NO;
     for (NSDictionary *app in section[1]) {
+      if ([seen containsObject:app[@"id"]]) continue;
+      [seen addObject:app[@"id"]];
+      if (!headed) {
+        if (menu.numberOfItems) [menu addItem:NSMenuItem.separatorItem];
+        [menu addItemWithTitle:MVWord(section[0]) action:nil keyEquivalent:@""].enabled = NO;
+        headed = YES;
+      }
       NSString *name = [app[@"name"] description] ?: app[@"id"];
-      NSMenuItem *item = [menu addItemWithTitle:name action:@selector(appPicked:) keyEquivalent:@""];
-      item.target = self;
+      NSMenuItem *item = [menu addItemWithTitle:name action:action keyEquivalent:@""];
+      item.target = target;
       item.representedObject = app[@"id"];
       item.indentationLevel = 1;
-      item.state = [app[@"id"] isEqual:self.appNamed] ? NSControlStateValueOn : NSControlStateValueOff;
+      item.state = [app[@"id"] isEqual:chosen] ? NSControlStateValueOn : NSControlStateValueOff;
       if (![name isEqual:app[@"id"]]) {
         NSMutableAttributedString *title = [[NSMutableAttributedString alloc] initWithString:name attributes:@{NSFontAttributeName: [NSFont menuFontOfSize:0]}];
         [title appendAttributedString:[[NSAttributedString alloc] initWithString:[@"  " stringByAppendingString:app[@"id"]] attributes:quiet]];
@@ -103,11 +88,27 @@ NSArray<NSDictionary *> *MVPushApps(id apps) {
   return menu;
 }
 
+NSView *MVAppPlate(NSTextField *field, NSString *name, id target, SEL list) {
+  NSButton *chevron = [MVBarButton buttonWithImage:MVSymbol(@"chevron.down", MVQuietColor(), 11, NSFontWeightSemibold) target:target action:list];
+  chevron.bordered = NO;
+  chevron.identifier = name;
+  chevron.accessibilityLabel = MVWord(@"Choose an app, or type its id");
+  return MVFieldPlate(field, chevron);
+}
+
+void MVPopAppsMenu(NSMenu *menu, NSView *plate) {
+  if (MVPlaceIsBehind() || !menu.numberOfItems) return;
+  [menu popUpMenuPositioningItem:nil atLocation:NSMakePoint(0, plate.isFlipped ? NSHeight(plate.bounds) + 4 : -4) inView:plate];
+}
+
+/// The device's apps under the chevron: the one in front, the person's own, then the rest the device lists.
+- (NSMenu *)appMenu {
+  return MVAppsMenu(_front, _own, _listed, self.appNamed, self, @selector(appPicked:));
+}
+
 /// The device's apps, for a click: a menu takes the screen, which a window kept behind never does.
 - (void)listApps:(NSButton *)sender {
-  NSMenu *menu = self.appMenu;
-  if (MVPlaceIsBehind() || !menu.numberOfItems) return;
-  [menu popUpMenuPositioningItem:nil atLocation:NSMakePoint(0, _appPlate.isFlipped ? NSHeight(_appPlate.bounds) + 4 : -4) inView:_appPlate];
+  MVPopAppsMenu(self.appMenu, _appPlate);
 }
 
 - (void)appPicked:(NSMenuItem *)item {

@@ -50,7 +50,4 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)sayToken;
 @end
 
-/// The person's own apps as the parent lists them: dictionaries with an id, by name.
-NSArray<NSDictionary *> *MVPushApps(id _Nullable apps);
-
 NS_ASSUME_NONNULL_END
