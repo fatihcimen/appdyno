@@ -305,9 +305,11 @@ static void checkContent(MVWindow *window) {
                                  ],
                                  @"untested": @[],
                                  @"names": @{@"2.5.8": @"Target Size (Minimum)", @"1.4.3": @"Contrast (Minimum)"}}];
-  NSString *issue = [drawn([window.inspector.audit valueForKey:@"_list"]) componentsJoinedByString:@"|"];
+  [window.inspector.audit choose:@"k2mr"];
+  NSString *issue = [@[[drawn([window.inspector.audit valueForKey:@"_list"]) componentsJoinedByString:@"|"], [[window.inspector.audit valueForKey:@"_cardWords"] stringValue]] componentsJoinedByString:@"|"];
+  [window.inspector.audit choose:nil];
   NSString *head = window.inspector.audit.said;
-  MVCheck(@"content: a finding is said in Turkish, a measure's tail and a baseline's line too, and the element it names stands as the app names it", [issue containsString:@"Bir kişi gerekir · Dokunma alanı çok küçük · \"Small\""] && ![issue containsString:@"Küçük"] && [issue containsString:@"4.4999:1, #EFEFEF üzerinde #6D6D6D, arka planına göre 4.2 ile 5.1:1 arası, yazının yanında ikinci bir renk: bir bağlantı, bir simge ya da bir imleç mi?, yazı boyutu bilinmiyor"] && [head isEqual:@"WCAG 2.2 AA, bu ekran: 0 hata, kişinin bakacağı 2 bulgu; 55 ölçütten 8 tanesi sınandı, 47 tanesi sınanmadı. Bir uygunluk sonucu değildir.\n.appdyno/a11y-baseline.json dosyasına göre: yeni 0; bilinen 5; muaf 2; düzelen k3m9 p2x4: dosyada var, artık bulunmuyor; --update-baselines onları çıkarır; süresi dolan muafiyetler: text-contrast #promo_* (2027-03-31), w7ta (2027-01-01)"] && !MVClaimsConformance(issue) && !MVClaimsConformance(head), [NSString stringWithFormat:@"%@ / %@", head, issue]);
+  MVCheck(@"content: a finding is said in Turkish, a measure's tail and a baseline's line too, and the element it names stands as the app names it", [issue containsString:@"|Target Size (Minimum) · Bir kişi gerekir|“Small”|"] && [issue containsString:@"Dokunma alanı çok küçük"] && ![issue containsString:@"Küçük"] && [issue containsString:@"4.4999:1, #EFEFEF üzerinde #6D6D6D, arka planına göre 4.2 ile 5.1:1 arası, yazının yanında ikinci bir renk: bir bağlantı, bir simge ya da bir imleç mi?, yazı boyutu bilinmiyor"] && [head isEqual:@"WCAG 2.2 AA, bu ekran: 0 hata, kişinin bakacağı 2 bulgu; 55 ölçütten 8 tanesi sınandı, 47 tanesi sınanmadı. Bir uygunluk sonucu değildir.\n.appdyno/a11y-baseline.json dosyasına göre: yeni 0; bilinen 5; muaf 2; düzelen k3m9 p2x4: dosyada var, artık bulunmuyor; --update-baselines onları çıkarır; süresi dolan muafiyetler: text-contrast #promo_* (2027-03-31), w7ta (2027-01-01)"] && !MVClaimsConformance(issue) && !MVClaimsConformance(head), [NSString stringWithFormat:@"%@ / %@", head, issue]);
   // the apps' check before chose one by typing its id in the filter
   ((NSSearchField *)[window.inspector.apps valueForKey:@"_filter"]).stringValue = @"";
   [window.inspector showApps:@{@"op": @"apps",
@@ -317,7 +319,7 @@ static void checkContent(MVWindow *window) {
   NSTextField *note = [window.inspector.apps valueForKey:@"_appsNote"];
   MVCheck(@"content: an app's name stands as it is in the list and in what was done to it", [apps containsObject:@"Small"] && [note.stringValue isEqual:@"Small başlatıldı"], [NSString stringWithFormat:@"%@ / %@", [apps componentsJoinedByString:@"|"], note.stringValue]);
   [window.inspector.flow showElement:@{@"role": @"button", @"label": @"Continue", @"ref": @"@e3", @"tap": @"tap text=\"Settings\""}];
-  MVCheck(@"content: the element under the pointer stands as the app names it", [window.inspector.flow.elementShown hasPrefix:@"button Continue | @e3 | tap text=\"Settings\""], window.inspector.flow.elementShown);
+  MVCheck(@"content: the element under the pointer stands as the app names it", [window.inspector.flow.elementShown hasPrefix:@"Continue | Düğme | Tıklama “Continue” öğesine dokunur"], window.inspector.flow.elementShown);
   // iOS names a Settings cell and its value with a comma between: `Bluetooth, On` read `Bluetooth öğesine dokunuldu, Açık`
   [window addActivity:@{@"calls": @[@{@"at": @0,
                                       @"ok": @YES,

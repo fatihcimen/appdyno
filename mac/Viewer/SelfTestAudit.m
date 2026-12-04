@@ -1,6 +1,7 @@
 // The Accessibility pane in a window kept behind: the rules' findings by outcome and how sure each is, the standard
 // it judged by, what the last check found, what was not tested and a sweep's settings, and never a word that the app
-// passes.
+// passes. Its rows were once titled by the criterion alone, seven of nine `1.4.3 Contrast (Minimum)`, the element and
+// the measure cut in the middle of the line under: each row now names its element, and the one chosen is said whole.
 #import "AuditPane.h"
 #import "SelfTest.h"
 #import "Window.h"
@@ -19,7 +20,59 @@ static NSString *paneWords(MVAuditPane *pane) {
   return [all componentsJoinedByString:@"\n"];
 }
 
+/// A finding as the parent sends it, of an element named `label`.
+static NSDictionary *findingOn(NSString *label, NSUInteger n) {
+  return @{@"id": [NSString stringWithFormat:@"f%lu", (unsigned long)n],
+           @"type": @"contrast",
+           @"rule": @"text-contrast",
+           @"message": @"2.0052:1 #A0B5F9 on #FFFFFF, beside its main ink at 20.999:1 #000000, a second colour beside the text: a link, an icon or a caret?",
+           @"label": label,
+           @"rect": @{@"x": @0.1, @"y": @0.2, @"w": @0.8, @"h": @0.04},
+           @"outcome": @"cantTell",
+           @"confidence": @"needs-human",
+           @"class": @"wcag",
+           @"criteria": @[@"1.4.3", @"4.1.2"],
+           @"advisory": @[@"1.4.6"],
+           @"key": @"#gsm_caret_input",
+           @"fix": @"SwiftUI .foregroundStyle(_:), or a colour asset with a High Contrast appearance",
+           @"variant": @"text 2.0"};
+}
+
+/// At the Inspector's width, in both of the window's languages: no word of its own is cut, its head and a finding chosen
+/// said whole; and a long list of findings is shown in less than a frame's budget of the main thread. The head once stood
+/// beside Check Again, cut after its second line, and a finding of two criteria was cut in its card's title.
+static void checkAuditFits(void) {
+  NSDictionary *names = @{@"1.4.3": @"Contrast (Minimum)", @"1.4.6": @"Contrast (Enhanced)", @"4.1.2": @"Name, Role, Value"};
+  for (NSNumber *turkish in @[@NO, @YES]) {
+    MVTestTurkish(turkish.boolValue);
+    MVAuditPane *pane = [[MVAuditPane alloc] initWithFrame:NSMakeRect(0, 0, 288, 900)];
+    [pane show:@{@"op": @"audit",
+                 @"state": @"done",
+                 @"standard": @"wcag22-aa",
+                 @"summary": @"WCAG 2.2 AA, this screen: 0 failed, 10 for a person; 6 of 55 criteria tested, 49 not. Not a conformance result.",
+                 @"baselineFile": @"/Users/someone/Projects/shop/.appdyno/a11y-baseline.json",
+                 @"baseline": @"against /Users/someone/Projects/shop/.appdyno/a11y-baseline.json: new 2; known 1; waived 0",
+                 @"issues": @[findingOn(@"Mobile phone, caret kept", 1)],
+                 @"names": names}];
+    [pane choose:@"f1 text 2.0"];
+    [pane layoutSubtreeIfNeeded];
+    NSMutableArray<NSString *> *found = [NSMutableArray array];
+    MVWordsCut(pane, pane, found);
+    MVCheck(turkish.boolValue ? @"audit: no word of its own is cut in Turkish" : @"audit: no word of its own is cut", !found.count, [found componentsJoinedByString:@"; "]);
+  }
+  MVTestTurkish(NO);
+  MVAuditPane *pane = [[MVAuditPane alloc] initWithFrame:NSMakeRect(0, 0, 288, 900)];
+  NSMutableArray *many = [NSMutableArray array];
+  for (NSUInteger i = 0; i < 200; i++) [many addObject:findingOn([NSString stringWithFormat:@"Row %lu", (unsigned long)i], i)];
+  CFTimeInterval began = CACurrentMediaTime();
+  [pane show:@{@"op": @"audit", @"state": @"done", @"standard": @"wcag22-aa", @"summary": @"WCAG 2.2 AA", @"issues": many, @"names": names}];
+  [pane layoutSubtreeIfNeeded];
+  double ms = (CACurrentMediaTime() - began) * 1000;
+  MVCheck(@"audit: 200 findings are shown in under 100 ms", ms < 100 && pane.rows.count == 201, [NSString stringWithFormat:@"%.0f ms, %lu rows", ms, (unsigned long)pane.rows.count]);
+}
+
 void MVCheckAudit(MVWindow *window, NSMutableArray<NSDictionary *> *sent) {
+  checkAuditFits();
   MVAuditPane *pane = window.inspector.audit;
   void (^marks)(NSDictionary *) = pane.onMark;
   NSMutableArray *marked = [NSMutableArray array];
@@ -106,11 +159,11 @@ void MVCheckAudit(MVWindow *window, NSMutableArray<NSDictionary *> *sent) {
   NSString * (^group)(NSString *, NSUInteger) = ^(NSString *name, NSUInteger count) {
     return [NSString stringWithFormat:@"%@ · %@", MVWord(name), MVCount(count)];
   };
-  NSArray<NSString *> *want = @[group(@"Failed", 2), @"1.1.1 Non-text Content · 4.1.2 Name, Role, Value", @"1.4.3 Contrast (Minimum)", group(@"For a person to check", 2), @"2.4.6 Headings and Labels", group(@"Platform guidance", 1), group(@"Since the last check", 1), @"1.4.11 Non-text Contrast", group(@"Not tested here", 2)];
-  MVCheck(@"audit: WCAG's failures first, certain before likely, then what is a person's, each group counted as the head counts, the platform's apart and closed, what the last check found and what was not tested", [titles isEqual:want] && [pane.said isEqual:[NSString stringWithFormat:@"%@\n%@", MVSentence(head), MVFindingWords(baseline)]] && export.enabled, [titles componentsJoinedByString:@"|"]);
+  NSArray<NSString *> *want = @[group(@"Failed", 2), MVCapitalized(MVFindingWords(@"image control, no name")), @"“Faint text”", group(@"For a person to check", 2), MVCapitalized(MVFindingWords(@"2 controls are read as \"Add\"")), group(@"Platform guidance", 1), group(@"Since the last check", 1), @"Non-text Contrast", group(@"Not tested here", 2)];
+  MVCheck(@"audit: WCAG's failures first, certain before likely, then what is a person's, each group counted as the head counts, the platform's apart and closed, what the last check found and what was not tested; each by its element's words, else by what is wrong", [titles isEqual:want] && [pane.said isEqual:[NSString stringWithFormat:@"%@\n%@", MVSentence(head), MVFindingWords(baseline)]] && export.enabled, [titles componentsJoinedByString:@"|"]);
   MVRow *faint = pane.rows[2], *icon = pane.rows[1], *fixed = pane.rows[7];
-  MVCheck(@"audit: a finding says how sure it is in a word with a symbol of its own, what a baseline file says of it, what changed since the last check, its measure, the element's words and how many say the same there", [icon.detail isEqual:[@[MVWord(@"Certain"), MVWord(@"New"), MVFindingWords(@"image control, no name")] componentsJoinedByString:@" · "]] && [faint.detail isEqual:[@[MVWord(@"Likely"), MVFindingWords(@"1.6671:1 #C8C8C8 on #FFFFFF"), @"\"Faint text\""] componentsJoinedByString:@" · "]] && ![faint.symbol isEqual:icon.symbol] && [pane.rows[4].detail hasPrefix:[NSString stringWithFormat:@"%@ · %@", MVWord(@"Needs a person"), MVWord(@"In the baseline")]] && [pane.rows[4].detail hasSuffix:@" · ×2"] && [fixed.detail hasPrefix:MVWord(@"Fixed")], [@[icon.detail, faint.detail, fixed.detail] componentsJoinedByString:@"|"]);
-  MVCheck(@"audit: under the pointer, its id, what to search the source for and the AAA criterion it also misses", [faint.help containsString:MVFormat(@"Finding %@", @[@"7kq2"])] && [faint.help containsString:MVFormat(@"Search the source for %@", @[@"id/a11y_faint"])] && [faint.help containsString:@"1.4.6 Contrast (Enhanced)"], faint.help);
+  MVCheck(@"audit: a finding says what it fails, how sure it is in a word with a symbol of its own, what a baseline file says of it, what changed since the last check and how many say the same there", [icon.detail isEqual:[@[@"Non-text Content · Name, Role, Value", MVWord(@"Certain"), MVWord(@"New")] componentsJoinedByString:@" · "]] && [faint.detail isEqual:[@[@"Contrast (Minimum)", MVWord(@"Likely")] componentsJoinedByString:@" · "]] && ![faint.symbol isEqual:icon.symbol] && ![icon.tint isEqual:faint.tint] && [pane.rows[4].detail hasPrefix:[NSString stringWithFormat:@"Headings and Labels · %@ · %@", MVWord(@"Needs a person"), MVWord(@"In the baseline")]] && [pane.rows[4].detail hasSuffix:@" · ×2"] && [fixed.detail hasPrefix:MVWord(@"Fixed")], [@[icon.detail, faint.detail, pane.rows[4].detail, fixed.detail] componentsJoinedByString:@"|"]);
+  MVCheck(@"audit: under the pointer, its id", [faint.help containsString:MVFormat(@"Finding %@", @[@"7kq2"])], faint.help);
   MVCheck(@"audit: no word of it says the app passes", !MVClaimsConformance(paneWords(pane)), paneWords(pane));
   // a re-check of the screen comes while they are read: they stay, dimmed, until its result takes their place
   [pane show:@{@"op": @"audit",
@@ -123,10 +176,14 @@ void MVCheckAudit(MVWindow *window, NSMutableArray<NSDictionary *> *sent) {
   [pane choose:@"group:Not tested here"];
   MVPump(0.1);
   titles = [pane.rows valueForKey:@"title"];
-  MVCheck(@"audit: the platform's guidance and what was not tested open as they are chosen, each criterion by its name", [titles containsObject:MVSentence(@"under 48 dp")] && [titles containsObject:@"1.2.1 Audio-only and Video-only (Prerecorded)"] && [titles containsObject:@"2.4.2 Page Titled"], [titles componentsJoinedByString:@"|"]);
-  MVPokeListRow([pane valueForKey:@"_list"], @"1.4.3 Contrast (Minimum)");
+  MVCheck(@"audit: the platform's guidance and what was not tested open as they are chosen, each criterion by its name", [titles containsObject:MVCapitalized(MVFindingWords(@"30×30 dp"))] && [pane.rows[[titles indexOfObject:MVCapitalized(MVFindingWords(@"30×30 dp"))]].detail hasPrefix:MVCapitalized(MVSentence(@"under 48 dp"))] && [titles containsObject:@"1.2.1 Audio-only and Video-only (Prerecorded)"] && [titles containsObject:@"2.4.2 Page Titled"], [titles componentsJoinedByString:@"|"]);
+  NSView *wholeCard = [pane valueForKey:@"_card"];
+  MVCheck(@"audit: with none chosen, no card stands under the list", wholeCard.hidden, nil);
+  MVPokeListRow([pane valueForKey:@"_list"], @"“Faint text”");
   MVPump(0.1);
-  MVCheck(@"audit: one chosen is marked where it stands on the picture", [marked.lastObject isEqual:rect], [marked description]);
+  NSString *whole = [NSString stringWithFormat:@"%@\n%@", [[pane valueForKey:@"_cardTitle"] stringValue], [[pane valueForKey:@"_cardWords"] stringValue]];
+  NSArray<NSString *> *wholeWants = @[@"1.4.3 Contrast (Minimum)", [NSString stringWithFormat:@"%@ · %@", MVWord(@"Failed"), MVWord(@"Likely")], MVCapitalized(MVFindingWords(@"1.6671:1 #C8C8C8 on #FFFFFF")), MVFormat(@"On the element %@", @[@"“Faint text”"]), MVFormat(@"Search the source for %@", @[@"id/a11y_faint"]), MVFormat(@"Also misses, as advice: %@", @[@"1.4.6 Contrast (Enhanced)"])];
+  MVCheck(@"audit: one chosen is marked where it stands on the picture, and said whole under the list: what it fails, how bad, what is wrong, where and what to search the source for", [marked.lastObject isEqual:rect] && !wholeCard.hidden && [[whole componentsSeparatedByString:@"\n"] isEqual:wholeWants], [NSString stringWithFormat:@"%@ / %@", whole, [marked description]]);
   [sent removeAllObjects];
   NSPopUpButton *standard = [pane valueForKey:@"_standard"];
   [standard selectItemAtIndex:1];
@@ -200,7 +257,9 @@ void MVCheckAudit(MVWindow *window, NSMutableArray<NSDictionary *> *sent) {
                   @"names": @{@"1.4.4": @"Resize Text"}}];
   NSArray<MVRow *> *swept = pane.rows;
   NSButton *restore = [pane valueForKey:@"_restore"];
-  MVCheck(@"audit: then each setting with what it came to, what was not put back said plainly, and what a setting showed", [[swept valueForKey:@"title"] isEqual:@[group(@"Settings checked", 2), @"text 2.0", @"bold on", MVWord(@"Not put back"), MVWord(@"Not all put back"), group(@"Found under a setting", 1), @"1.4.4 Resize Text", group(@"Not tested here", 47)]] && [swept[2].detail isEqual:[NSString stringWithFormat:@"%@ · %@", MVWord(@"Not set"), MVSentence(@"bold_text is on already")]] && [swept[3].detail isEqual:MVSentence(@"text_size (was default): it reads 2.0")] && [swept[6].detail containsString:@"text 2.0"] && [swept[6].key isEqual:@"t9cl text 2.0"] && settings.enabled && !restore.hidden, [[swept valueForKey:@"title"] componentsJoinedByString:@"|"]);
+  MVCheck(@"audit: then each setting by its menu's name with what it came to, what was not put back said plainly, and what a setting showed", [[swept valueForKey:@"title"] isEqual:@[group(@"Settings checked", 2), MVWord(@"Largest Text"), MVWord(@"Bold Text"), MVWord(@"Not put back"), MVWord(@"Not all put back"), group(@"Found under a setting", 1), @"“Pay”", group(@"Not tested here", 47)]] && [swept[2].detail isEqual:[NSString stringWithFormat:@"%@ · %@", MVWord(@"Not set"), MVSentence(@"bold_text is on already")]] && [swept[3].detail isEqual:MVSentence(@"text_size (was default): it reads 2.0")] && [swept[6].detail hasSuffix:MVWord(@"Largest Text")] && [swept[6].key isEqual:@"t9cl text 2.0"] && settings.enabled && !restore.hidden, [[swept valueForKey:@"title"] componentsJoinedByString:@"|"]);
+  NSString *told = [@[paneWords(pane), restore.toolTip ?: @"", [[pane valueForKey:@"_update"] toolTip] ?: @""] componentsJoinedByString:@"\n"];
+  MVCheck(@"audit: and no tool's name, in its rows or under the pointer", [told rangeOfString:@"set_device|check_screen|accessibility_baseline" options:NSRegularExpressionSearch].location == NSNotFound, told);
   MVCheck(@"audit: no word of a check with settings says the app passes", !MVClaimsConformance(paneWords(pane)), paneWords(pane));
   [pane choose:@"t9cl text 2.0"];
   MVPump(0.1);
@@ -226,6 +285,7 @@ void MVCheckAudit(MVWindow *window, NSMutableArray<NSDictionary *> *sent) {
   MVCheck(@"audit: all put back is said so", [[pane.rows valueForKey:@"title"] containsObject:MVWord(@"All put back")] && restore.hidden, [[pane.rows valueForKey:@"title"] componentsJoinedByString:@"|"]);
   // a baseline file for the app shown: chosen by the open panel's path, written by Update Baseline, its answer under the head
   NSButton *update = [pane valueForKey:@"_update"], *choose = [pane valueForKey:@"_baseline"];
+  MVCheck(@"audit: with no baseline file, Update Baseline takes no room", update.hidden, nil);
   NSString *file = @"/p/.appdyno/a11y-baseline.json";
   [pane show:@{@"op": @"audit",
                @"state": @"done",
@@ -234,7 +294,7 @@ void MVCheckAudit(MVWindow *window, NSMutableArray<NSDictionary *> *sent) {
                @"issues": @[faintText],
                @"baselineFile": file,
                @"baseline": [NSString stringWithFormat:@"against %@: new 1; known 0; waived 0", file]}];
-  MVCheck(@"audit: the baseline file chosen stands under Baseline…, its line under the head, and Update Baseline is offered", choose.enabled && [choose.toolTip isEqual:file] && update.enabled && [pane.said hasSuffix:MVFindingWords([NSString stringWithFormat:@"against %@: new 1; known 0; waived 0", file])], pane.said);
+  MVCheck(@"audit: the baseline file chosen stands under Baseline…, its line under the head, and Update Baseline is offered", choose.enabled && [choose.toolTip isEqual:file] && update.enabled && !update.hidden && [pane.said hasSuffix:MVFindingWords([NSString stringWithFormat:@"against %@: new 1; known 0; waived 0", file])], pane.said);
   [sent removeAllObjects];
   [window pokeClick:@"auditBaselineChoose"];
   MVPump(0.1);

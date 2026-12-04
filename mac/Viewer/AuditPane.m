@@ -1,8 +1,9 @@
 // The Accessibility pane: what `check_screen` finds on the screen shown, as the parent's rules judge it under the
 // standard chosen, read once a screen has settled and never while a recording runs. WCAG's failures first, certain
 // before likely, then what a person must check, then what the platform and good practice ask, and the criteria no check
-// tested: none of it says the app passes. A finding chosen is marked on the device's picture, as the element under the
-// pointer is.
+// tested: none of it says the app passes. Each row names the element by its words and what it fails; one chosen is
+// marked on the device's picture, as the element under the pointer is, and said whole under the list: how sure, what is
+// wrong, where to look in the source and how to fix it.
 #import "AuditPane.h"
 #import "Words.h"
 
@@ -17,8 +18,8 @@ enum { kStandardCount = sizeof kStandards / sizeof kStandards[0] };
 
 /// How sure a finding is, in words and with a symbol of its own, as a colour says nothing to many.
 static NSString *const kSure[][3] = {
-    {@"certain", @"Certain", @"xmark.octagon"},
-    {@"likely", @"Likely", @"exclamationmark.triangle"},
+    {@"certain", @"Certain", @"xmark.octagon.fill"},
+    {@"likely", @"Likely", @"exclamationmark.triangle.fill"},
     {@"needs-human", @"Needs a person", @"person.fill.questionmark"},
 };
 enum { kSureCount = sizeof kSure / sizeof kSure[0] };
@@ -56,12 +57,38 @@ static NSString *titleOf(NSDictionary *f, NSDictionary *names) {
   for (id sc in MVAuditList(f[@"criteria"])) [named addObject:names[sc] ? [NSString stringWithFormat:@"%@ %@", sc, names[sc]] : [sc description]];
   if (named.count) return [named componentsJoinedByString:@" · "];
   NSString *words = [f[@"guidance"] description] ?: [f[@"rule"] description];
-  return MVSentence(words ?: @"");
+  return MVCapitalized(MVSentence(words ?: @""));
+}
+
+/// What a finding fails, by the criteria's names alone, as a row says it beside the element; else the platform's or good
+/// practice's words.
+static NSString *namesOf(NSDictionary *f, NSDictionary *names) {
+  NSMutableArray<NSString *> *named = [NSMutableArray array];
+  for (id sc in MVAuditList(f[@"criteria"])) [named addObject:names[sc] ?: [sc description]];
+  return named.count ? [named componentsJoinedByString:@" · "] : titleOf(f, names);
 }
 
 /// The element's own words, quoted as it names itself.
 static NSString *quoted(NSDictionary *f) {
-  return [f[@"label"] length] ? [NSString stringWithFormat:@"\"%@\"", f[@"label"]] : nil;
+  return [f[@"label"] length] ? [NSString stringWithFormat:@"“%@”", f[@"label"]] : nil;
+}
+
+/// A finding whole, as the card under the list says it: how bad and how sure, what is wrong, where, and how to fix it.
+static NSString *wholeOf(NSDictionary *f, NSDictionary *names) {
+  // a failure says so, and how sure it is; what a person must check says only that
+  NSMutableArray<NSString *> *head = [NSMutableArray arrayWithObject:MVWord(kSure[sureOf(f)][1])];
+  if ([f[@"outcome"] isEqual:@"failed"]) [head insertObject:MVWord(@"Failed") atIndex:0];
+  for (NSInteger i = 0; i < kBaselineCount; i++)
+    if ([f[@"baseline"] isEqual:kBaseline[i][0]]) [head addObject:MVWord(kBaseline[i][1])];
+  if (f[@"variant"]) [head addObject:MVSettingWords([f[@"variant"] description])];
+  NSMutableArray<NSString *> *lines = [NSMutableArray arrayWithObjects:[head componentsJoinedByString:@" · "], MVCapitalized(MVFindingWords([f[@"message"] description] ?: @"")), nil];
+  if (quoted(f)) [lines addObject:MVFormat(@"On the element %@", @[quoted(f)])];
+  if ([f[@"count"] integerValue] > 1) [lines addObject:MVFormat(@"%@ the same at this place", @[[f[@"count"] description]])];
+  if (f[@"key"]) [lines addObject:MVFormat(@"Search the source for %@", @[[f[@"key"] description]])];
+  if (f[@"fix"]) [lines addObject:MVFormat(@"Fix with %@", @[[f[@"fix"] description]])];
+  NSArray *advice = MVAuditList(f[@"advisory"]);
+  if (advice.count) [lines addObject:MVFormat(@"Also misses, as advice: %@", @[titleOf(@{@"criteria": advice}, names)])];
+  return [lines componentsJoinedByString:@"\n"];
 }
 
 /// What the pane says of where an audit stands, by the parent's word for it, and once done the head of the tool's answer.
@@ -100,12 +127,11 @@ static NSTextField *_Nullable wordsIn(NSView *view) {
     _open = [NSMutableSet set];
     _state = MVPaneNote(@"Waiting for the screen to settle");
     _state.maximumNumberOfLines = 0;
+    // the Inspector's width, less what its pane leaves at the sides: the head is said whole, on as many lines as it takes
+    _state.preferredMaxLayoutWidth = 288;
     MVHoldContent(_state);
-    [_state setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
-    _again = MVPlaceButton(@"Check Again", @"auditAgain", self, @selector(again:));
-    _again.toolTip = MVWord(@"Audits the screen shown once more");
-    NSStackView *head = [NSStackView stackViewWithViews:@[_state, _again]];
-    head.spacing = 8;
+    // on the line of the pane's name, as a list's reload stands in a Mac app's title: the head has the column
+    _again = [MVSymbolButton buttonNamed:@"auditAgain" symbol:@"arrow.clockwise" size:14 label:@"Check Again" target:self action:@selector(again:)];
     _standard = [NSPopUpButton new];
     for (NSInteger i = 0; i < kStandardCount; i++) {
       [_standard addItemWithTitle:kStandards[i][1]];
@@ -119,8 +145,19 @@ static NSTextField *_Nullable wordsIn(NSView *view) {
     _export = MVPlaceButton(@"Export", @"auditExport", self, @selector(exportScan:));
     _export.toolTip = MVWord(@"Saves the check shown, whole, in a folder on the Desktop");
     _export.enabled = NO;
-    NSStackView *tools = [NSStackView stackViewWithViews:@[_standard, _export]];
-    tools.spacing = 8;
+    NSStackView *tools = MVPaneRow(@[_standard, _export]);
+    // a finding of two criteria names both, on two lines where one is too short
+    _cardTitle = MVWrappedText(@"", MVStyleStrong);
+    _cardTitle.preferredMaxLayoutWidth = 264;
+    _cardWords = MVPaneNote(@"");
+    _cardWords.maximumNumberOfLines = 0;
+    _cardWords.preferredMaxLayoutWidth = 264;
+    _cardWords.selectable = YES;
+    for (NSTextField *said in @[_cardTitle, _cardWords]) MVHoldContent(said);
+    NSStackView *card = MVPaneStack(@[_cardTitle, _cardWords], 4);
+    [card setHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
+    _card = MVCardInset(card, 8, 12);
+    _card.hidden = YES;
     _none = MVEmptyCard(@"info.circle", @"");
     _noneWords = wordsIn(_none);
     _none.hidden = YES;
@@ -136,7 +173,8 @@ static NSTextField *_Nullable wordsIn(NSView *view) {
       });
       [pane mark:row.key];
     };
-    MVPaneFill(self, [[@[head, tools] arrayByAddingObjectsFromArray:[self acts]] arrayByAddingObjectsFromArray:@[_none, _list]], 10);
+    NSStackView *stack = MVPaneFill(self, [[@[_state, tools] arrayByAddingObjectsFromArray:[self acts]] arrayByAddingObjectsFromArray:@[_none, _list, _card]], 10);
+    [_card.widthAnchor constraintEqualToAnchor:stack.widthAnchor].active = YES;
   }
   return self;
 }
@@ -149,8 +187,12 @@ static NSTextField *_Nullable wordsIn(NSView *view) {
   if (!watching) [self mark:nil];
 }
 
-- (void)choose:(NSString *)key {
+- (void)choose:(nullable NSString *)key {
   [_list selectKey:key];
+}
+
+- (NSView *)titleTool {
+  return _again;
 }
 
 - (void)again:(id)sender {
@@ -172,9 +214,22 @@ static NSTextField *_Nullable wordsIn(NSView *view) {
   return nil;
 }
 
-/// The finding chosen, marked where it stands on the picture; one with no place, or none, takes the mark away.
+/// The finding chosen, marked where it stands on the picture and said whole under the list; one with no place, or none,
+/// takes the mark away.
 - (void)mark:(nullable NSString *)key {
-  id place = [self findingOf:key][@"rect"];
+  NSDictionary *f = [self findingOf:key];
+  // a setting's finding by the sweep's names, where it gave them
+  id from = (f[@"variant"] ? _swept[@"names"] : nil) ?: _told[@"names"];
+  NSDictionary *names = [from isKindOfClass:NSDictionary.class] ? from : @{};
+  BOOL shown = !_card.hidden;
+  _card.hidden = !f;
+  _cardTitle.stringValue = f ? titleOf(f, names) : @"";
+  _cardWords.stringValue = f ? wholeOf(f, names) : @"";
+  // the card takes the list's foot: the row chosen stays in sight above it
+  if (f && !shown) dispatch_async(dispatch_get_main_queue(), ^{
+    [self->_list showSelected];
+  });
+  id place = f[@"rect"];
   NSDictionary *rect = [place isKindOfClass:NSDictionary.class] ? place : nil;
   if (!rect && !_marked) return;
   _marked = rect != nil;
@@ -191,30 +246,25 @@ static NSTextField *_Nullable wordsIn(NSView *view) {
   [self mark:nil];
 }
 
-/// One finding: what it names, then how sure, what a baseline file says of it, what changed since the last check, the setting, the measure and the
-/// element's own words; all of it, and what to search the source for, under the pointer.
+/// One finding: the element by its words, else what is wrong; then what it fails, how sure, what a baseline file says of
+/// it, what changed since the last check, the setting, and how many say the same there. The card under the list says all
+/// of it.
 - (MVRow *)rowOf:(NSDictionary *)f names:(NSDictionary *)names {
   MVRow *row = [MVRow new];
   NSInteger sure = sureOf(f);
-  row.title = titleOf(f, names);
-  NSMutableArray<NSString *> *parts = [NSMutableArray arrayWithObject:MVWord(kSure[sure][1])];
+  row.title = quoted(f) ?: MVCapitalized(MVFindingWords([f[@"message"] description] ?: @""));
+  NSMutableArray<NSString *> *parts = [NSMutableArray arrayWithObjects:namesOf(f, names), MVWord(kSure[sure][1]), nil];
   for (NSInteger i = 0; i < kBaselineCount; i++)
     if ([f[@"baseline"] isEqual:kBaseline[i][0]]) [parts addObject:MVWord(kBaseline[i][1])];
   if (f[@"verdict"]) [parts addObject:MVWord([f[@"verdict"] isEqual:@"new"] ? @"New" : @"Still failing")];
-  if (f[@"variant"]) [parts addObject:[f[@"variant"] description]];
-  [parts addObject:MVFindingWords([f[@"message"] description] ?: @"")];
-  if (quoted(f)) [parts addObject:quoted(f)];
+  if (f[@"variant"]) [parts addObject:MVSettingWords([f[@"variant"] description])];
   // more that say the same at one place, as a list piles rows while it loads
   if ([f[@"count"] integerValue] > 1) [parts addObject:[NSString stringWithFormat:@"×%@", f[@"count"]]];
   row.detail = [parts componentsJoinedByString:@" · "];
-  NSMutableArray<NSString *> *help = [NSMutableArray arrayWithObjects:row.title, row.detail, MVFormat(@"Finding %@", @[[f[@"id"] description] ?: @""]), nil];
-  if (f[@"key"]) [help addObject:MVFormat(@"Search the source for %@", @[[f[@"key"] description]])];
-  if (f[@"fix"]) [help addObject:MVFormat(@"Fix with %@", @[[f[@"fix"] description]])];
-  NSArray *advice = MVAuditList(f[@"advisory"]);
-  if (advice.count) [help addObject:MVFormat(@"Also misses, as advice: %@", @[titleOf(@{@"criteria": advice}, names)])];
-  row.help = [help componentsJoinedByString:@"\n"];
+  row.help = [@[row.title, row.detail, MVFormat(@"Finding %@", @[[f[@"id"] description] ?: @""])] componentsJoinedByString:@"\n"];
   row.symbol = kSure[sure][2];
-  row.tint = MVOrange();
+  // a failure that is certain is red; one likely, or a person's to check, is orange: each with a symbol of its own
+  row.tint = sure == 0 && [f[@"outcome"] isEqual:@"failed"] ? MVRed() : MVOrange();
   row.key = keyOf(f);
   return row;
 }
@@ -254,10 +304,10 @@ static NSTextField *_Nullable wordsIn(NSView *view) {
   NSMutableArray<MVRow *> *was = [NSMutableArray array];
   for (NSDictionary *f in MVAuditList(_told[@"was"])) {
     MVRow *row = [MVRow new];
-    row.title = titleOf(f, names);
+    row.title = quoted(f) ?: namesOf(f, names);
     NSString *verdict = MVWord([f[@"verdict"] isEqual:@"fixed"] ? @"Fixed" : @"Gone: its element is not on the screen");
     NSMutableArray<NSString *> *parts = [NSMutableArray arrayWithObjects:verdict, MVFindingWords([f[@"message"] description] ?: @""), nil];
-    if (quoted(f)) [parts addObject:quoted(f)];
+    if (quoted(f)) [parts insertObject:namesOf(f, names) atIndex:0];
     row.detail = [parts componentsJoinedByString:@" · "];
     row.help = row.detail;
     row.symbol = @"minus.circle";
