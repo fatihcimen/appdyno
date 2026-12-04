@@ -11,6 +11,8 @@
 #import <sys/sysctl.h>
 
 static BOOL gByItselfHere = YES;
+/// Settings' width, its margins and the column its controls stand in, and how far a checkbox's title is from its edge.
+static const double kWide = 480, kMargin = 20, kColumn = 320, kBoxIndent = 20;
 /// The project's home, whose pages the Help menu opens.
 static NSString *const kHome = @"https://github.com/fatihcimen/appdyno";
 static NSMutableArray<NSArray *> *gTold;
@@ -84,23 +86,50 @@ NSDictionary *MVAboutOptions(void) {
   MVPresent(_window, MVPlaceIsBehind() ? MVShowBehind : MVShowFocused);
 }
 
+/// Settings as a Mac's own are laid out: each group's name right-aligned before it, its controls in one column after,
+/// and what a control does in small words under it, at the window's standard margins.
 - (void)make {
-  _window = [[MVOffscreenWindow alloc] initWithContentRect:NSMakeRect(0, 0, 460, 200) styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable backing:NSBackingStoreBuffered defer:NO];
+  _window = [[MVOffscreenWindow alloc] initWithContentRect:NSMakeRect(0, 0, kWide, 160) styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable backing:NSBackingStoreBuffered defer:NO];
   _window.title = MVWord(@"Settings");
+  _window.identifier = @"appdynoSettings";
   _window.releasedWhenClosed = NO;
   _window.offscreen = MVPlaceIsBehind();
   _byItself = [NSButton checkboxWithTitle:MVWord(@"Check for updates automatically") target:self action:@selector(byItself:)];
   _byItself.identifier = @"updatesByItself";
   _byItself.enabled = MVInTheApp();
-  NSTextField *about = MVParagraph(MVInTheApp() ? @"Appdyno looks for a new release as it opens and once a day, and installs one only when you say so." : @"This copy is updated by appdyno update, in a terminal.", MVStyleSub);
-  NSButton *now = MVPlaceButton(@"Check Now", @"checkNow", self, @selector(checkNow:));
+  NSTextField *about = [NSTextField wrappingLabelWithString:MVWord(MVInTheApp() ? @"Appdyno looks for a new release as it opens and once a day, and installs one only when you say so." : @"This copy is updated by appdyno update, in a terminal.")];
+  about.font = [NSFont systemFontOfSize:NSFont.smallSystemFontSize];
+  about.textColor = NSColor.secondaryLabelColor;
+  about.preferredMaxLayoutWidth = kColumn - kBoxIndent;
+  [about.widthAnchor constraintEqualToConstant:kColumn - kBoxIndent].active = YES;
+  NSButton *now = [NSButton buttonWithTitle:MVWord(@"Check Now") target:self action:@selector(checkNow:)];
+  now.identifier = @"checkNow";
   now.enabled = [MVAppItems.shared canCheck];
-  NSStackView *column = MVPlaceColumn(@[MVText(@"Updates", MVStyleHeading), _byItself, about, now], 10);
-  column.edgeInsets = NSEdgeInsetsMake(20, 20, 20, 20);
-  // its own width: a column of wrapping words fits the window to its narrowest, which cut the switch's words
-  [column.widthAnchor constraintEqualToConstant:460].active = YES;
-  _window.contentView = column;
-  [_window setContentSize:NSMakeSize(460, column.fittingSize.height)];
+  NSTextField *label = [NSTextField labelWithString:MVWord(@"Updates:")];
+  NSGridView *grid = [NSGridView gridViewWithViews:@[@[label, _byItself], @[NSGridCell.emptyContentView, about], @[NSGridCell.emptyContentView, now]]];
+  grid.columnSpacing = 8;
+  grid.rowSpacing = 6;
+  grid.rowAlignment = NSGridRowAlignmentFirstBaseline;
+  [grid columnAtIndex:0].xPlacement = NSGridCellPlacementTrailing;
+  [grid columnAtIndex:1].width = kColumn;
+  // the words under a box start where its title does, and its button a little lower
+  NSGridCell *under = [grid cellForView:about];
+  under.xPlacement = NSGridCellPlacementNone;
+  under.customPlacementConstraints = @[[about.leadingAnchor constraintEqualToAnchor:_byItself.leadingAnchor constant:kBoxIndent]];
+  [grid rowAtIndex:2].topPadding = 6;
+  grid.translatesAutoresizingMaskIntoConstraints = NO;
+  NSView *content = [NSView new];
+  [content addSubview:grid];
+  [NSLayoutConstraint activateConstraints:@[
+    [grid.topAnchor constraintEqualToAnchor:content.topAnchor
+                                   constant:kMargin],
+    [grid.bottomAnchor constraintEqualToAnchor:content.bottomAnchor
+                                      constant:-kMargin],
+    [grid.centerXAnchor constraintEqualToAnchor:content.centerXAnchor],
+    [content.widthAnchor constraintEqualToConstant:kWide],
+  ]];
+  _window.contentView = content;
+  [_window setContentSize:NSMakeSize(kWide, content.fittingSize.height)];
   [_window center];
 }
 

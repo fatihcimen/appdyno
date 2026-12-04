@@ -362,6 +362,8 @@ static NSString *stateWords(NSDictionary *device) {
   if (message[@"clickOn"]) return [self pokeClick:message[@"clickOn"]];
   if (message[@"clickRow"]) return [self pokeRow:message[@"clickRow"]];
   if (message[@"board"]) return [self pokeBoard];
+  // Settings opened as its menu item opens it, or closed, for a look at it
+  if (message[@"settings"]) return [message[@"settings"] boolValue] ? [MVAppItems.shared settings:nil] : [MVSettings.shared.window close];
   // a width a person may give it, as a test's look at where its parts give way
   if ([message[@"size"] isKindOfClass:NSArray.class] && [message[@"size"] count] == 2) return [_window setContentSize:NSMakeSize([message[@"size"][0] doubleValue], [message[@"size"][1] doubleValue])];
   if (message[@"ask"]) return [self ask:message[@"ask"]];
