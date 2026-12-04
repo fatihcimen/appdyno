@@ -101,6 +101,31 @@ describe('the element under the pointer', () => {
     expect((element(t) as { ref: string }).ref).toMatch(/^@/);
   });
 
+  // it said what was under the pointer before a click, until the pointer moved: the button gone, its mark still drawn
+  it('tells anew what is under the pointer once a click changed the screen under it', async () => {
+    const t = await opened();
+    t.flow.onWindow({ op: 'hover', x: 0.5, y: 350 / 2400 });
+    await t.settle();
+    expect(element(t)).toMatchObject({ label: 'Form' });
+    const told = t.told.length;
+    await t.click(FORM_BUTTON.x, FORM_BUTTON.y);
+    await t.settle();
+    const after = t.told.slice(told).filter((m) => m.op === 'element');
+    expect(after.length).toBeGreaterThan(0);
+    expect(element(t)).not.toMatchObject({ label: 'Form' });
+  });
+
+  it('tells nothing of the pointer once the Flow pane hides', async () => {
+    const t = await opened();
+    t.flow.onWindow({ op: 'hover', x: 0.5, y: 350 / 2400 });
+    await t.settle();
+    t.flow.onWindow({ op: 'inspect', on: false });
+    const told = t.told.length;
+    await t.click(FORM_BUTTON.x, FORM_BUTTON.y);
+    await t.settle();
+    expect(t.told.slice(told).filter((m) => m.op === 'element')).toEqual([]);
+  });
+
   it('names no contrast the rules pass: a text the device measured under 7:1 is no issue', async () => {
     const t = await opened();
     t.flow.onWindow({ op: 'hover', x: 0.5, y: 150 / 2400 });

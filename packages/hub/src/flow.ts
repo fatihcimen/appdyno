@@ -12,8 +12,10 @@ import {
   type ViewerSaid,
   type WindowControl,
 } from '@appdyno/core';
-import { type FlowStep, type Recording, stepLine } from '@appdyno/flows';
+import { type Flow, type FlowStep, type Recording, stepLine } from '@appdyno/flows';
 import { windowSteps } from './window-steps.js';
+import { endNote, recordedSteps } from './flow-words.js';
+import { windowReplay } from './window-replay.js';
 import { fileName, frontApp, stamp, type WindowSession } from './controls.js';
 import { windowInspector } from './inspect.js';
 import { windowContext } from './measures.js';
@@ -66,14 +68,43 @@ const turnStep = (device: Device, rotation: 0 | 1 | 2 | 3) => {
   return value && stepOf('setting', {}, { name: 'orientation', value });
 };
 
-/** What the pane shows of the recording. */
-const flowShown = (r: Recording | undefined, on: boolean, starting: boolean) => ({
+/** What the pane shows of the recording: its lines, and its steps in a person's words with when each was written. */
+const flowShown = (
+  r: Recording | undefined,
+  on: boolean,
+  starting: boolean,
+  known: ReturnType<typeof recordedSteps>,
+) => ({
   op: 'flow' as const,
   on,
   starting,
   lines: r?.state.steps.map(stepLine) ?? [],
   look: r ? flagged(r.flow()) : [],
+  steps: r ? known.rows(r.flow(), true) : [],
 });
+
+/**
+ * A recording stopped, kept, and saved where the window saves: what is said of it and what the pane shows of it; none
+ * where nothing but the app's start was recorded.
+ */
+function savedRecording(
+  r: Recording,
+  device: Device,
+  hardware: DeviceHardware | undefined,
+  ending: boolean,
+  latest: Screen | undefined,
+) {
+  r.state.running = false;
+  keepRecording(r);
+  if (!r.state.steps.some((st) => st.action !== 'launch')) return undefined;
+  const { file, where } = savedTo(device, hardware, ending);
+  const notes = saveRecording(r, file, false, latest);
+  const end = endNote(notes);
+  return {
+    said: savedNote(where, r.state.steps.length, notes.length),
+    shown: { file, look: notes, ...(end && { end }) },
+  };
+}
 
 /** A step from the window that is no input. */
 function fromPane(m: ViewerSaid<'app'>): FlowStep | undefined {
@@ -130,9 +161,16 @@ export function windowFlow(
 
   const say = (text: string) => session().tell({ op: 'note', text });
   const readerSession = async () => (reader ??= await own.session());
+  const known = recordedSteps();
 
   const follow = windowFollower(
-    async () => (await readerSession()).look(),
+    async () => {
+      const screen = await (await readerSession()).look();
+      if (recording) known.seen(screen.list);
+      // what is under the pointer is told anew of the screen a click made
+      setImmediate(() => inspector.again());
+      return screen;
+    },
     () => session().status.state === 'live' && !measuring(),
     say,
   );
@@ -140,7 +178,8 @@ export function windowFlow(
   const sizeOf = (screen: Screen) => shownSize(device.hello?.screen, screen.window);
 
   const tellFlow = (r: Recording | undefined, extra: Record<string, unknown> = {}) =>
-    session().tell({ ...flowShown(r, recording, starting), ...extra });
+    session().tell({ ...flowShown(r, recording, starting, known), ...extra });
+  const replays = windowReplay(ctx, device, known.names, (m) => session().tell(m));
 
   const steps = windowSteps({
     seen: follow.seen,
@@ -178,6 +217,7 @@ export function windowFlow(
       const { app, mine } = await frontApp(device);
       if (mine) s.select(app);
       const first = await follow.first();
+      known.begin(first.list);
       startRecording(own, serial, mine ? app : undefined, s.owner, undefined, first);
       const r = must(loadRecording(own, serial), 'the recording');
       // to the front if it runs: on another device, the way to where this one is
@@ -199,22 +239,11 @@ export function windowFlow(
     await steps.finish().finally(() => (stopping = false));
     recording = ours = false;
     wanted();
+    inspector.again(true);
     const r = loadRecording(own, serial);
-    if (!r) {
-      tellFlow(undefined);
-      return;
-    }
-    r.state.running = false;
-    keepRecording(r);
-    if (!r.state.steps.some((st) => st.action !== 'launch')) {
-      say('Nothing was recorded');
-      tellFlow(undefined);
-      return;
-    }
-    const { file, where } = savedTo(device, hardware, ending);
-    const notes = saveRecording(r, file, false, follow.latest());
-    say(savedNote(where, r.state.steps.length, notes.length));
-    tellFlow(r, { file, look: notes });
+    const saved = r && savedRecording(r, device, hardware, ending, follow.latest());
+    if (r) say(saved?.said ?? 'Nothing was recorded');
+    tellFlow(saved ? r : undefined, saved?.shown);
   };
 
   const trying = (work: () => Promise<void>) =>
@@ -226,6 +255,9 @@ export function windowFlow(
       if (recording) steps.input(e, Date.now());
       follow.touched(e);
     },
+
+    /** A flow's steps as the pane lists them, with their times where they are the recording's. */
+    rowsOf: (flow: Flow, recorded: boolean) => known.rows(flow, recorded),
 
     /** A recording runs: a step that restarts the app is refused by name. */
     recording: () => recording,
@@ -252,7 +284,7 @@ export function windowFlow(
       const accessibility = m.op === 'paneWatch' && m.pane === 'accessibility';
       if (m.op === 'inspect' || accessibility) {
         if (accessibility) auditing = m.on;
-        else inspecting = m.on;
+        else inspector.pointing((inspecting = m.on));
         inspector.audits(auditing);
         if (m.on) trying(() => readerSession().then(() => undefined));
         wanted();
@@ -266,14 +298,11 @@ export function windowFlow(
         return false;
       }
       if (inspector.control(m)) return true;
-      if (m.op === 'hover') {
-        inspector.hover({ x: m.x, y: m.y });
-        return true;
-      }
-      if (m.op === 'pick') {
-        inspector.pick(m);
-        return true;
-      }
+      if (m.op === 'hover') inspector.hover({ x: m.x, y: m.y });
+      else if (m.op === 'pick') inspector.pick(m);
+      if (m.op === 'hover' || m.op === 'pick') return true;
+      // a replay's own, and a recording that waits for it to end
+      if (replays.control(m, recording || starting, say)) return true;
       if (m.op === 'control' && m.name === 'recordFlow') {
         if (!starting && !stopping) trying(recording ? () => stop() : start);
         return true;
@@ -282,10 +311,8 @@ export function windowFlow(
         say('A measure restarts the app: stop the recording first');
         return true;
       }
-      if (recording && m.op === 'app') {
-        const step = fromPane(m);
-        if (step) steps.add(step);
-      }
+      const step = recording && m.op === 'app' && fromPane(m);
+      if (step) steps.add(step);
       return false;
     },
 
@@ -294,12 +321,14 @@ export function windowFlow(
       if (starting || recording === !!activeRecording(own, serial)) return;
       recording = !recording;
       ours = false;
+      if (recording) known.begin();
       wanted();
       tellFlow(loadRecording(own, serial));
     },
 
     /** The window closed: what was recorded in it is kept, as a movie is. */
     async end() {
+      replays.stop();
       inspector.end();
       if (ours) await stop(true).catch(() => undefined);
       inspecting = recording = auditing = false;

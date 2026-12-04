@@ -157,7 +157,7 @@ export class Parent {
       ...(this.ctx.person.clientNamed && { named: this.ctx.person.clientNamed }),
       ask: askInApp(this.ctx),
     });
-    const naming = windowNaming(this.ctx, device, () => session, flow.inOrder);
+    const naming = windowNaming(this.ctx, device, () => session, flow.inOrder, flow.rowsOf);
     const views = windowViews(device, () => session, sends.call, {
       recording: flow.recording,
       measuring: controls.measuring,

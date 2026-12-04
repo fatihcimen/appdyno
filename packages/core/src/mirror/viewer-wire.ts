@@ -318,6 +318,12 @@ export type ViewerOrder = Staged &
         lines: string[];
         look: unknown[];
         file?: string;
+        /** Each step in a person's words, with why to look at it, when it was recorded and how a replay of it went. */
+        steps?: unknown[];
+        /** Why to look at the whole recording, as its end on another screen than its start. */
+        end?: string;
+        /** A replay of `file`: under way, or how it ended, in how long and why. */
+        run?: { state: string; ms?: number; why?: string[] };
       }
     | { op: 'hub'; devices: unknown[]; kinds: unknown[]; showing?: string }
     | { op: 'hub'; choices: Record<string, unknown> }
