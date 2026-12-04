@@ -126,8 +126,8 @@ static NSString *stateWords(NSDictionary *device) {
     room.rowOf = ^(NSString *serial) {
       return [weak rowFor:serial];
     };
-    room.tookBar = ^(NSString *serial) {
-      [weak barTakenBy:serial];
+    room.tookBar = ^(NSString *serial, BOOL paired) {
+      [weak barTakenBy:serial paired:paired];
     };
     _window.toolbar = room.bare;
     _window.toolbarStyle = NSWindowToolbarStyleUnified;
@@ -344,8 +344,11 @@ static NSString *stateWords(NSDictionary *device) {
 }
 
 /// Of two standing here, the one whose bar and Inspector are up is the one chosen: the parent was told of both already.
-- (void)barTakenBy:(NSString *)serial {
+- (void)barTakenBy:(NSString *)serial paired:(BOOL)paired {
   [self standSidebarSwitch];
+  // one alone is a stream of a choice the person has left already, which the parent closes: taken for the choice, the
+  // device chosen again was told to the parent never, and stood at Connecting
+  if (!paired && ![serial isEqual:_chosen]) return;
   if (![serial isEqual:_chosen]) [self askPathOf:serial];
   for (NSDictionary *device in _devices)
     if ([(device[@"serial"] ?: device[@"id"]) isEqual:serial]) {

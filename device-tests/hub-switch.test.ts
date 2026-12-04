@@ -81,6 +81,16 @@ describe.runIf(ids.every(Boolean) && ids[0] !== ids[1])(
       console.log(
         `a choice to its picture, ms: ${took.join(' ')}; p50 ${String(sorted[5])}, most ${String(sorted.at(-1))}`,
       );
+      // how long the window said Connecting for each: the word a person sees while they switch
+      const said = sent.filter((m) => m.op === 'status');
+      const connecting = said.flatMap((m, i) => {
+        if (m.state !== 'connecting') return [];
+        const next = said.slice(i + 1).find((x) => x.stage === m.stage);
+        return next
+          ? [`${String(next.at - m.at)}${next.state === 'live' ? '' : `→${String(next.state)}`}`]
+          : [];
+      });
+      console.log(`Connecting shown, ms: ${connecting.join(' ')}`);
     }, 120_000);
 
     it('keeps the device chosen last live after quick choices, with no quit of its stage', async () => {
@@ -92,7 +102,28 @@ describe.runIf(ids.every(Boolean) && ids[0] !== ids[1])(
       const last = ids[0] ?? '';
       const from = Date.now();
       choose(last);
-      await until(`${last}'s picture`, () => pictureAfter(last, from) !== undefined, PICTURE_MS);
+      await until(
+        `${last}'s picture`,
+        () => pictureAfter(last, from) !== undefined,
+        PICTURE_MS,
+      ).catch((e: unknown) => {
+        // what went between the window and the hub from the quick choices on, to see where it stood
+        const begun = from - 3_500;
+        const word = (v: unknown) => (typeof v === 'string' ? v : '');
+        const line = (who: string, m: Record<string, unknown> & { at: number }) =>
+          `${String(m.at - begun)} ${who} ${word(m.op)} ${(word(m.stage) || word(m.id)).slice(0, 4)} ${word(m.state)}`;
+        console.log(
+          [
+            ...sent.filter((m) => m.at >= begun && m.op !== 'hub').map((m) => line('hub→', m)),
+            ...told
+              .filter((m) => m.at >= begun && m.op !== 'stats')
+              .map((m) => line('←win', m as unknown as Record<string, unknown> & { at: number })),
+          ]
+            .sort((a, b) => Number(a.split(' ')[0]) - Number(b.split(' ')[0]))
+            .join('\n'),
+        );
+        throw e;
+      });
       const shown = pictureAfter(last, from)?.at ?? 0;
       await pause(STANDS_MS);
       const quits = sent.filter((m) => m.op === 'quit' && m.stage === last && m.at > shown);
