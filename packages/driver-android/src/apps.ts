@@ -39,6 +39,17 @@ const success = (out: string, what: string) => {
     throw new DeviceError('INTERNAL', `${what}: ${out.trim().slice(0, 300)}`);
 };
 
+/**
+ * The packages of tests `pm list instrumentation` names, each with the app it tests:
+ * `instrumentation:dev.app.test/androidx.test.runner.AndroidJUnitRunner (target=dev.app)`. One that tests itself is an app.
+ */
+export function testPackages(listed: string) {
+  const tests = new Set<string>();
+  for (const m of listed.matchAll(/^instrumentation:([\w.]+)\/\S+ \(target=([\w.]+)\)/gm))
+    if (m[1] !== m[2]) tests.add(m[1] ?? '');
+  return tests;
+}
+
 const UNINSTALL_FIRST =
   'uninstalling it first takes the installed app away with all it keeps on the device, so it asks a person; nothing uninstalls it by itself';
 
@@ -314,7 +325,11 @@ export class AndroidApps implements AppManager {
   }
 
   async listApps(all: boolean): Promise<AppEntry[]> {
-    const out = await this.sh(`pm list packages${all ? '' : ' -3'}`);
+    const [out, instruments] = await Promise.all([
+      this.sh(`pm list packages${all ? '' : ' -3'}`),
+      this.sh('pm list instrumentation').catch(() => ''),
+    ]);
+    const tests = testPackages(instruments);
     const labels: { id: string; name: string }[] = await this.labels().catch(() => []);
     // an app with two launcher activities, as LeakCanary adds one, is named by the first, its own, which `start` starts
     const names = new Map(labels.toReversed().map((a) => [a.id, a.name]));
@@ -324,7 +339,7 @@ export class AndroidApps implements AppManager {
         if (!l.startsWith('package:')) return [];
         const id = l.slice(8).trim();
         const name = names.get(id);
-        return [{ id, ...(name && { name }) }];
+        return [{ id, ...(name && { name }), ...(tests.has(id) && { test: true as const }) }];
       })
       .sort((a, b) => a.id.localeCompare(b.id));
   }

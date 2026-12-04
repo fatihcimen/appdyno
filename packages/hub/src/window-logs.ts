@@ -6,7 +6,7 @@ import {
   type WindowControl,
 } from '@appdyno/core';
 import { checkApp, redact, redactLog, type ServerContext } from '@appdyno/ops';
-import type { WindowSession } from './controls.js';
+import { testRunner, type WindowSession } from './controls.js';
 
 /** Between one read of the log and the next, once the first has answered: `log show` may take seconds. */
 const LOG_LOOK_MS = 2_000;
@@ -64,7 +64,7 @@ export function windowLogs(
     // a device that cannot say now says later: what was followed stays
     if (id === null) return undefined;
     const known = id ? await device.apps.listApps(false).catch(() => []) : [];
-    const own = known.find((a) => a.id === id);
+    const own = known.find((a) => a.id === id && !testRunner(a));
     if (!own) return { why: OPEN_AN_APP };
     try {
       checkApp(ctx.policy, own.id);
