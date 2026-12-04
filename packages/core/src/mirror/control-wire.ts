@@ -24,6 +24,8 @@ export type Control =
         | 'reconnect'
         | 'record'
         | 'recordFlow'
+        /** The Flow pane's replay under way, stopped before its next step. */
+        | 'replayStop'
         | 'screenshot'
         | 'shake';
     }
@@ -42,6 +44,8 @@ export type Control =
   | { name: 'auditBaselineUpdate'; file: string; standard?: string }
   /** The Flow pane's step, from 1, named `as`: in the file it shows, where it shows one, else in the recording. */
   | { name: 'nameStep'; step: number; as: string; file?: string }
+  /** The flow's file the Flow pane shows, run again as `run_flow run` runs it, each step's outcome told as it comes. */
+  | { name: 'replayFlow'; file: string }
   | { name: 'links'; app?: string }
   | { name: 'networkStart'; via: NetworkVia; bodies?: boolean }
   | { name: 'networkDetail' | 'networkCurl'; id: number; real?: boolean }

@@ -91,6 +91,8 @@ function assertion(screen: Screen, e: ScreenElement): { step: FlowStep; aim: Aim
 export function windowInspector(o: InspectPort) {
   let audit: Audit | undefined;
   let last: { x: number; y: number } | undefined;
+  /** The screen what is under the pointer was last told of. */
+  let toldOf: string | undefined;
   let resting: NodeJS.Timeout | undefined;
   let auditing = false;
   let watching: NodeJS.Timeout | undefined;
@@ -179,6 +181,7 @@ export function windowInspector(o: InspectPort) {
     const u = under(o, at);
     if (!u) return;
     const { screen, size, p, e } = u;
+    toldOf = screen.hash;
     const tap = stepLine(stepOf('tap', aimAt(screen, p, size)));
     if (!e) {
       o.tell({ op: 'element', tap });
@@ -206,6 +209,20 @@ export function windowInspector(o: InspectPort) {
   return {
     /** The pointer moved over the picture. */
     hover,
+
+    /** The Flow pane shows what is under the pointer, or no longer: a pointer it hid is told of no more. */
+    pointing(on: boolean) {
+      if (!on) last = toldOf = undefined;
+    },
+
+    /**
+     * The screen was read: what is under the pointer is told anew where the screen changed under it, as a click does;
+     * `whatever`: as a recording starts or stops, which changes what may be read of it.
+     */
+    again(whatever = false) {
+      const screen = o.latest();
+      if (last && screen && (whatever || screen.hash !== toldOf)) hover(last);
+    },
 
     /** The Accessibility pane shows, or not: while it does, each screen that settles is audited. */
     audits(on: boolean) {
@@ -267,20 +284,23 @@ export function windowInspector(o: InspectPort) {
     },
 
     /** A click that is no touch: it copies what names an element, or checks it. */
-    pick(m: ViewerSaid<'pick'>) {
-      const u = under(o, { x: m.x, y: m.y });
-      if (!u?.e) {
-        o.say('Nothing is named there');
-        return;
-      }
-      if (m.as === 'copy') {
-        const text = selectorLine(named(u.screen, u.e).selector);
-        o.tell({ op: 'copyText', text });
-        o.say(`Copied ${text}`);
-        return;
-      }
-      const { step, aim } = assertion(u.screen, u.e);
-      o.say(o.assert(step, aim) ? `Added ${stepLine(step)}` : 'Start a recording first');
-    },
+    pick: (m: ViewerSaid<'pick'>) => pick(o, m),
   };
+}
+
+/** A click that is no touch: it copies what names an element, or checks it. */
+function pick(o: InspectPort, m: ViewerSaid<'pick'>) {
+  const u = under(o, { x: m.x, y: m.y });
+  if (!u?.e) {
+    o.say('Nothing is named there');
+    return;
+  }
+  if (m.as === 'copy') {
+    const text = selectorLine(named(u.screen, u.e).selector);
+    o.tell({ op: 'copyText', text });
+    o.say(`Copied ${text}`);
+    return;
+  }
+  const { step, aim } = assertion(u.screen, u.e);
+  o.say(o.assert(step, aim) ? `Added ${stepLine(step)}` : 'Start a recording first');
 }

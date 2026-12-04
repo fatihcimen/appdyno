@@ -130,6 +130,9 @@ NSArray<NSDictionary *> *MVHubParts(MVHub *hub);
 NSView *MVNetworkTop(MVNetworkPane *pane);
 /// The Accessibility pane, shown: its states, its findings and what it asks of the parent, which `sent` holds.
 void MVCheckAudit(MVWindow *window, NSMutableArray<NSDictionary *> *sent);
+/// Every label and button of a pane's own under `view` that shows and has not the room for its words, or stands past the
+/// pane's edge, as `words (has of needs at)`.
+void MVWordsCut(NSView *view, NSView *pane, NSMutableArray<NSString *> *found);
 /// Whether words say an app conforms, complies or passes, in English or Turkish: no check's words may.
 BOOL MVClaimsConformance(NSString *words);
 /// The Network pane, shown: its states, a capture, the list and what narrows it; `sent` is what the pane has asked of its parent.

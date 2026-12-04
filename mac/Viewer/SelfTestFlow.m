@@ -1,7 +1,43 @@
-// The Flow pane and what a click does there: what a window draws of a recording and an element, with no device.
+// The Flow pane and what a click does there: what a window draws of a recording, a replay and an element, with no device.
+// Its steps were once the file's own lines, `tap id=submit`, ticked alike whatever a replay did: each check here reads
+// what a person reads.
+#import "FlowPane.h"
 #import "SelfTest.h"
-#import "Window.h"
 #import "Words.h"
+
+/// A recording of three steps, the last to look at, as the parent sends it.
+static NSDictionary *recording(BOOL on) {
+  return @{@"on": @(on),
+           @"starting": @NO,
+           @"lines": @[@"launch", @"tap id=submit", @"tap x=1 y=2 !coordinates"],
+           @"look": @[@"step 3: coordinates"],
+           @"steps": @[@{@"says": @[@"Open the app"],
+                         @"at": @1},
+                       @{@"says": @[@"Tap “%@”", @"Send"],
+                         @"at": @65400},
+                       @{@"says": @[@"Tap a point of the screen"],
+                         @"at": @70000,
+                         @"note": @"Nothing named this spot: a replay touches the same point of the screen"}]};
+}
+
+/// The same flow saved, replayed: `ran` for each step, and how the run stands.
+static NSDictionary *replayed(NSArray *ran, NSDictionary *run) {
+  NSMutableArray *steps = [NSMutableArray array];
+  NSArray *says = @[@[@"Open the app"], @[@"Tap “%@”", @"Send"], @[@"Wait for “%@”", @"Thanks"]];
+  [says enumerateObjectsUsingBlock:^(NSArray *said, NSUInteger i, __unused BOOL *stop) {
+    NSMutableDictionary *step = [@{@"says": said} mutableCopy];
+    if (i < ran.count && ![ran[i] isEqual:NSNull.null]) [step addEntriesFromDictionary:@{@"ran": ran[i],
+                                                                                         @"ms": @(1234 * (i + 1))}];
+    [steps addObject:step];
+  }];
+  return @{@"on": @NO,
+           @"starting": @NO,
+           @"file": @"/x/a b.flow",
+           @"lines": @[],
+           @"look": @[],
+           @"steps": steps,
+           @"run": run};
+}
 
 /// A step chosen in the list is named in a field under it: what the pane asks, with the file it shows where it shows one.
 static void checkNaming(MVFlowPane *pane) {
@@ -18,54 +54,62 @@ static void checkNaming(MVFlowPane *pane) {
   [(NSButton *)MVFindControl(pane, @"nameStep") performClick:nil];
   NSDictionary *asked = sent.lastObject;
   MVCheck(@"flow: Name Step asks for that step by its number, in the recording", [asked[@"name"] isEqual:@"nameStep"] && [asked[@"step"] isEqual:@2] && [asked[@"as"] isEqual:@"checkout.submit"] && !asked[@"file"], asked.description);
-  [pane show:@{@"on": @YES,
-               @"starting": @NO,
-               @"lines": @[@"launch", @"tap id=submit as=checkout.submit", @"tap x=1 y=2 !coordinates", @"type \"Ada\""],
-               @"look": @[]}];
+  NSMutableDictionary *named = [recording(YES) mutableCopy];
+  named[@"steps"] = @[@{@"says": @[@"Open the app"]}, @{@"says": @[@"Tap “%@”", @"Send"],
+                                                        @"as": @"checkout.submit"},
+                      @{@"says": @[@"Type “%@”", @"Ada"]}];
+  [pane show:named];
   MVCheck(@"flow: the step named stays chosen as the next lines come", [steps.selected.key isEqual:@"2"] && [field.stringValue isEqual:@"checkout.submit"], field.stringValue);
-  [pane show:@{@"on": @NO,
-               @"starting": @NO,
-               @"file": @"/x/a b.flow",
-               @"lines": @[@"launch", @"tap id=submit as=checkout.submit", @"tap id=send as=checkout.send"],
-               @"look": @[]}];
+  named[@"on"] = @NO;
+  named[@"file"] = @"/x/a b.flow";
+  named[@"steps"] = @[@{@"says": @[@"Open the app"]}, @{@"says": @[@"Tap “%@”", @"Send"],
+                                                        @"as": @"checkout.submit"},
+                      @{@"says": @[@"Tap “%@”", @"Pay"],
+                        @"as": @"checkout.send"}];
+  [pane show:named];
   [steps selectKey:@"3"];
   MVCheck(@"flow: a named step's field holds its name", [field.stringValue isEqual:@"checkout.send"], field.stringValue);
   [field sendAction:field.action to:field.target];
   asked = sent.lastObject;
   MVCheck(@"flow: once saved, a name goes to the file the pane shows", [asked[@"step"] isEqual:@3] && [asked[@"file"] isEqual:@"/x/a b.flow"] && [asked[@"as"] isEqual:@"checkout.send"], asked.description);
+  [steps selectKey:nil];
   MVTapEmits(nil);
 }
 
-void MVCheckFlow(void) {
-  id target = NSNull.null;
-  MVFlowPane *pane = [[MVFlowPane alloc] initWithFrame:NSMakeRect(0, 0, 276, 600) target:target];
-  MVCheck(@"flow: its record button is the table's", MVFindControl(pane, @"recordFlow") != nil, nil);
-  MVCheck(@"flow: a click touches the device until a person says otherwise", pane.clickDoes == nil, nil);
-  // its column starts where the pane's title does, as every other pane's, and an empty list of steps says what to do
-  [pane layoutSubtreeIfNeeded];
-  NSView *record = MVFindControl(pane, @"recordFlow");
-  NSTextField *naming = [pane valueForKey:@"_naming"];
-  double left = NSMinX([record convertRect:record.bounds toView:pane]);
-  NSView *steps = [pane valueForKey:@"_steps"];
-  MVCheck(@"flow: its column stands at the pane's edge, and no steps yet says how to make them", left < 0.5 && !naming.hidden && steps.hidden && [naming.stringValue isEqual:MVWord(@"No steps yet. Press Record, then click the device: each click is a step here.")], [NSString stringWithFormat:@"%.1f from the edge; list %@; %@ %@", left, steps.hidden ? @"hidden" : @"shown", naming.hidden ? @"hidden" : @"shown", naming.stringValue]);
-  [pane chooseClick:@"copy"];
-  MVCheck(@"flow: a click can copy", [pane.clickDoes isEqual:@"copy"], nil);
-  [pane chooseClick:@"assert"];
-  MVCheck(@"flow: a click can assert", [pane.clickDoes isEqual:@"assert"], nil);
-
-  [pane show:@{@"on": @YES,
-               @"starting": @NO,
-               @"lines": @[@"launch", @"tap id=submit", @"tap x=1 y=2 !coordinates"],
-               @"look": @[@"step 3: coordinates"]}];
-  MVCheck(@"flow: the button stops what is recording", [pane.recordTitle isEqual:@"Stop"], pane.recordTitle);
-  MVCheck(@"flow: each step has its row", pane.rows.count == 3 && [pane.rows[1].title isEqual:@"tap id=submit"], nil);
-  MVCheck(@"flow: a step to look at says why, in words as well as a colour", [pane.rows[2].detail isEqual:@"coordinates"] && [pane.rows[2].symbol isEqual:@"exclamationmark.triangle.fill"], pane.rows[2].detail);
-  checkNaming(pane);
+/// A replay as it goes, passes and fails: each step's outcome and time in words, and the button that stops it.
+static void checkReplay(MVFlowPane *pane) {
+  NSMutableArray<NSDictionary *> *sent = [NSMutableArray array];
+  MVTapEmits(^(NSDictionary *message) {
+    [sent addObject:message];
+  });
+  [pane show:recording(NO)];
   [pane show:@{@"on": @NO,
-               @"starting": @YES,
-               @"lines": @[]}];
-  MVCheck(@"flow: a start can't be pressed twice", ![pane.recordTitle isEqual:@"Record"], pane.recordTitle);
+               @"starting": @NO,
+               @"file": @"/x/a b.flow",
+               @"lines": @[],
+               @"look": @[],
+               @"steps": recording(NO)[@"steps"]}];
+  MVCheck(@"flow: a flow saved can be replayed", pane.replayEnabled && [pane.replayTitle isEqual:@"Replay"] && [pane.stateShown isEqual:@"Saved as a b"], pane.stateShown);
+  [(NSButton *)MVFindControl(pane, @"replayFlow") performClick:nil];
+  MVCheck(@"flow: Replay asks for the file the pane shows", [sent.lastObject[@"name"] isEqual:@"replayFlow"] && [sent.lastObject[@"file"] isEqual:@"/x/a b.flow"], [sent.lastObject description]);
+  MVList *steps = [pane valueForKey:@"_steps"];
+  [pane show:replayed(@[@"passed", @"running"], @{@"state": @"running"})];
+  MVCheck(@"flow: a replay under way says where it is, its step chosen, the rest not run", [pane.stateShown isEqual:@"Replaying step 2 of 3"] && [steps.selected.key isEqual:@"2"] && [pane.rows[0].detail isEqual:@"Passed in 1.2 s"] && [pane.rows[1].detail isEqual:@"Running"] && [pane.rows[2].detail isEqual:@"Not run"], [NSString stringWithFormat:@"%@ / %@", pane.stateShown, [[pane.rows valueForKey:@"detail"] componentsJoinedByString:@"|"]]);
+  MVCheck(@"flow: and its button stops it, as no recording starts meanwhile", [pane.replayTitle isEqual:@"Stop"] && ![(NSButton *)MVFindControl(pane, @"recordFlow") isEnabled], pane.replayTitle);
+  [(NSButton *)MVFindControl(pane, @"replayFlow") performClick:nil];
+  MVCheck(@"flow: Stop asks the replay to stop", [sent.lastObject[@"name"] isEqual:@"replayStop"], [sent.lastObject description]);
+  [pane show:replayed(@[@"passed", @"passed", @"passed"], @{@"state": @"passed",
+                                                            @"ms": @4012})];
+  MVCheck(@"flow: a replay that passed says so with its time, each step's time, and leaves no step chosen", [pane.stateShown isEqual:@"Replay passed: 3 steps in 4.0 s"] && [pane.rows[2].detail isEqual:@"Passed in 3.7 s"] && [pane.rows[2].symbol isEqual:@"checkmark.circle.fill"] && !steps.selected, pane.stateShown);
+  [pane show:replayed(@[@"passed", @"passed", @"failed"], @{@"state": @"failed",
+                                                            @"ms": @9000,
+                                                            @"why": @[@"Did not show in %@ s", @"2"]})];
+  MVCheck(@"flow: a replay that failed says at which step and why, in words", [pane.stateShown isEqual:@"Replay failed at step 3\nDid not show in 2 s"] && [pane.rows[2].detail isEqual:@"Failed after 3.7 s"] && [pane.rows[2].symbol isEqual:@"xmark.circle.fill"], pane.stateShown);
+  MVTapEmits(nil);
+}
 
+/// What is under the pointer: its words, what it is, what a click does, its contrast; nothing a tool writes.
+static void checkElement(MVFlowPane *pane) {
   [pane showElement:@{@"role": @"button",
                       @"label": @"Send",
                       @"ref": @"@k3f9",
@@ -73,17 +117,135 @@ void MVCheckFlow(void) {
                       @"tap": @"tap id=submit",
                       @"contrast": @[@"text contrast 2.1:1"]}];
   NSString *shown = pane.elementShown;
-  MVCheck(@"flow: an element says its role, words, ref and id", [shown containsString:@"button Send"] && [shown containsString:@"@k3f9"] && [shown containsString:@"id submit"], shown);
-  MVCheck(@"flow: an element says what a click writes, and its contrast", [shown containsString:@"tap id=submit"] && [shown containsString:@"2.1:1"], shown);
-  [pane showElement:@{@"role": @"text",
+  MVCheck(@"flow: an element says its words, what it is and what a click does to it", [shown hasPrefix:@"Send | Button · submit | A click taps “Send” | "] && [shown containsString:@"2.1:1"], shown);
+  MVCheck(@"flow: and no ref or line a tool writes", ![shown containsString:@"@k3f9"] && ![shown containsString:@"tap id="], shown);
+  [pane chooseClick:@"copy"];
+  MVCheck(@"flow: a click to copy says what it copies", [pane.elementShown containsString:@"A click copies how to find “Send”"], pane.elementShown);
+  [pane chooseClick:@"touch"];
+  [pane showElement:@{@"role": @"image",
                       @"label": @"",
-                      @"ref": @"@a",
-                      @"tap": @"tap x=1 y=2",
+                      @"id": @"logo",
+                      @"tap": @"tap id=logo",
+                      @"contrast": @[],
+                      @"contrastNote": @"the target app is not in front"}];
+  MVCheck(@"flow: an element with no words is named by its id, and a note is said as a sentence", [pane.elementShown isEqual:@"logo | Image | A click taps “logo” | The target app is not in front"], pane.elementShown);
+  [pane showElement:@{@"role": @"text",
+                      @"label": @"Total",
+                      @"tap": @"tap text=Total",
                       @"contrast": @[],
                       @"contrastNote": @"Reading contrast"}];
-  MVCheck(@"flow: contrast not yet read says so, and is no pass", [pane.elementShown containsString:@"Reading contrast"], pane.elementShown);
+  MVCheck(@"flow: contrast not yet read says so, and is no pass", [pane.elementShown hasSuffix:@"Reading contrast"], pane.elementShown);
   [pane showElement:@{@"tap": @"tap x=1 y=2 !coordinates"}];
-  MVCheck(@"flow: a place nothing names says a click there is coordinates", [pane.elementShown containsString:@"coordinates"], pane.elementShown);
+  MVCheck(@"flow: a place nothing names says what a click there does", [pane.elementShown isEqual:@"Nothing named here |  | A click taps this point of the screen | "], pane.elementShown);
+}
+
+void MVWordsCut(NSView *view, NSView *pane, NSMutableArray<NSString *> *found) {
+  if (view.isHiddenOrHasHiddenAncestor || [view isKindOfClass:NSTableView.class]) return;
+  // where it stands by its own measure: a label's frame reaches a little past its words on each side
+  NSRect at = view.superview ? [view.superview convertRect:[view alignmentRectForFrame:view.frame] toView:pane] : view.bounds;
+  NSString *words = nil;
+  CGFloat needs = 0;
+  if ([view isKindOfClass:NSButton.class]) {
+    words = ((NSButton *)view).title;
+    needs = view.intrinsicContentSize.width;
+  } else if ([view isKindOfClass:NSTextField.class] && !((NSTextField *)view).editable) {
+    NSTextField *field = (NSTextField *)view;
+    words = field.stringValue;
+    BOOL oneLine = field.maximumNumberOfLines == 1 || !field.cell.wraps;
+    needs = oneLine ? [field.cell cellSizeForBounds:NSMakeRect(0, 0, 10000, 100)].width : 0;
+    // wrapped as the cell lays it out, in its whole frame
+    if (!oneLine && [field.cell cellSizeForBounds:NSMakeRect(0, 0, NSWidth(view.frame), 10000)].height > NSHeight(view.frame) + 1) needs = 10000;
+  }
+  if (words.length && (needs > NSWidth(at) + 1 || NSMinX(at) < -0.5 || NSMaxX(at) > NSWidth(pane.bounds) + 0.5)) [found addObject:[NSString stringWithFormat:@"%@ (%.0f of %.0f at %.0f)", words, NSWidth(at), needs, NSMinX(at)]];
+  for (NSView *child in view.subviews) MVWordsCut(child, pane, found);
+}
+
+/// At the Inspector's width, in both of the window's languages: its column fills the pane from its top, and no word of
+/// its own is cut in any state. The column once stood in the middle of the pane, its card at the right.
+static void checkFits(void) {
+  for (NSNumber *turkish in @[@NO, @YES]) {
+    MVTestTurkish(turkish.boolValue);
+    MVFlowPane *pane = [[MVFlowPane alloc] initWithFrame:NSMakeRect(0, 0, 288, 900) target:NSNull.null];
+    NSMutableArray<NSString *> *found = [NSMutableArray array];
+    void (^state)(NSString *, NSDictionary *) = ^(NSString *name, NSDictionary *m) {
+      if (m) [pane show:m];
+      [pane layoutSubtreeIfNeeded];
+      NSMutableArray<NSString *> *here = [NSMutableArray array];
+      MVWordsCut(pane, pane, here);
+      if (here.count) [found addObject:[NSString stringWithFormat:@"%@: %@", name, [here componentsJoinedByString:@", "]]];
+    };
+    [pane showElement:@{@"role": @"textField",
+                        @"label": @"Mobile phone, caret kept",
+                        @"id": @"mobile_caret_input",
+                        @"tap": @"tap id=x",
+                        @"contrast": @[],
+                        @"contrastNote": @"Not read while recording"}];
+    state(@"empty", nil);
+    NSView *record = MVFindControl(pane, @"recordFlow");
+    NSView *card = [[pane valueForKey:@"_what"] superview].superview;
+    NSView *clicks = [pane valueForKey:@"_clicks"];
+    NSRect r = [record convertRect:record.bounds toView:pane], c = [card convertRect:card.bounds toView:pane], k = [clicks convertRect:clicks.bounds toView:pane];
+    double top = pane.isFlipped ? NSMinY(r) : NSHeight(pane.bounds) - NSMaxY(r);
+    MVCheck(@"flow: its column starts at the pane's top left, and its card and choices span it", NSMinX(r) < 0.5 && top < 0.5 && NSMinX(c) < 0.5 && fabs(NSWidth(c) - 288) < 0.5 && fabs(NSWidth(k) - 288) < 0.5, [NSString stringWithFormat:@"record %@, card %@, choices %@", NSStringFromRect(r), NSStringFromRect(c), NSStringFromRect(k)]);
+    state(@"recording", recording(YES));
+    NSMutableDictionary *saved = [recording(NO) mutableCopy];
+    saved[@"file"] = @"/Users/someone/Desktop/appdyno-ux-dev 2026-12-04 21.59.00.flow";
+    saved[@"end"] = @"It ended on another screen than it began on: an app that reopens its last screen starts a replay there";
+    state(@"saved", saved);
+    state(@"replaying", replayed(@[@"passed", @"running"], @{@"state": @"running"}));
+    state(@"failed", replayed(@[@"passed", @"passed", @"failed"], @{@"state": @"failed",
+                                                                    @"ms": @9000,
+                                                                    @"why": @[@"The device did not answer in time"]}));
+    [[pane valueForKey:@"_steps"] selectKey:@"2"];
+    state(@"naming", nil);
+    MVCheck(turkish.boolValue ? @"flow: no word of its own is cut in Turkish" : @"flow: no word of its own is cut", !found.count, [found componentsJoinedByString:@"; "]);
+  }
+  MVTestTurkish(NO);
+}
+
+void MVCheckFlow(void) {
+  id target = NSNull.null;
+  MVFlowPane *pane = [[MVFlowPane alloc] initWithFrame:NSMakeRect(0, 0, 288, 600) target:target];
+  MVCheck(@"flow: its record button is the table's", MVFindControl(pane, @"recordFlow") != nil, nil);
+  MVCheck(@"flow: a click touches the device until a person says otherwise", pane.clickDoes == nil, nil);
+  [pane layoutSubtreeIfNeeded];
+  NSTextField *naming = [pane valueForKey:@"_naming"];
+  NSView *steps = [pane valueForKey:@"_steps"];
+  MVCheck(@"flow: no steps yet says how to make them", !naming.hidden && steps.hidden && [naming.stringValue isEqual:MVWord(@"No steps yet. Press Record, then click the device: each click is a step here.")], naming.stringValue);
+  [pane chooseClick:@"copy"];
+  MVCheck(@"flow: a click can copy", [pane.clickDoes isEqual:@"copy"], nil);
+  [pane chooseClick:@"assert"];
+  MVCheck(@"flow: a click can assert", [pane.clickDoes isEqual:@"assert"], nil);
+  [pane chooseClick:@"touch"];
+
+  [pane show:recording(YES)];
+  MVCheck(@"flow: the button stops what is recording, and the line under it counts the steps", [pane.recordTitle isEqual:@"Stop"] && [pane.stateShown isEqual:@"Recording: 3 steps, 1 to look at"], pane.stateShown);
+  NSArray *titles = [pane.rows valueForKey:@"title"];
+  MVCheck(@"flow: each step is said in words, by what it touched", [titles isEqual:@[@"Open the app", @"Tap “Send”", @"Tap a point of the screen"]], [titles componentsJoinedByString:@"|"]);
+  MVCheck(@"flow: with its number and when it was recorded", [pane.rows[1].detail isEqual:@"Step 2 · 1:05"], pane.rows[1].detail);
+  NSString *all = [[[pane.rows valueForKey:@"title"] arrayByAddingObjectsFromArray:[pane.rows valueForKey:@"detail"]] componentsJoinedByString:@"|"];
+  MVCheck(@"flow: and no line of the file", [all rangeOfString:@"(\\b(tap|id|text|role)=|!coordinates|\\blaunch\\b)" options:NSRegularExpressionSearch].location == NSNotFound, all);
+  MVCheck(@"flow: a step to look at says why, in words as well as a colour", [pane.rows[2].detail hasPrefix:@"Nothing named this spot"] && [pane.rows[2].symbol isEqual:@"exclamationmark.triangle.fill"], pane.rows[2].detail);
+  checkNaming(pane);
+  checkReplay(pane);
+  [pane show:@{@"on": @NO,
+               @"starting": @YES,
+               @"lines": @[]}];
+  MVCheck(@"flow: a start can't be pressed twice", ![pane.recordTitle isEqual:@"Record"], pane.recordTitle);
+  checkElement(pane);
+  checkFits();
+
+  // a long recording is set and laid out in less than a frame's budget of the main thread
+  NSMutableArray *many = [NSMutableArray array];
+  for (int i = 0; i < 300; i++) [many addObject:@{@"says": @[@"Tap “%@”", [NSString stringWithFormat:@"Row %d", i]],
+                                                  @"at": @(i * 900)}];
+  NSMutableDictionary *longOne = [recording(YES) mutableCopy];
+  longOne[@"steps"] = many;
+  CFTimeInterval began = CACurrentMediaTime();
+  [pane show:longOne];
+  [pane layoutSubtreeIfNeeded];
+  double ms = (CACurrentMediaTime() - began) * 1000;
+  MVCheck(@"flow: 300 steps are shown in under 100 ms", ms < 100 && pane.rows.count == 300, [NSString stringWithFormat:@"%.0f ms", ms]);
 
   NSRect mark = MVMarkFrame(@{@"x": @0.1,
                               @"y": @0.2,

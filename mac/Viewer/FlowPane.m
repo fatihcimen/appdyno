@@ -1,10 +1,11 @@
-// The Flow pane: what a person's clicks have written so far, and what is under the pointer. The parent reads the device
-// and keeps the recording: this draws what it is told, and says what a click is to do.
+// The Flow pane: what a person's clicks have written so far, each step in their words with when it was written, a
+// replay of the flow saved with each step's outcome and time, and what is under the pointer. The parent reads the device,
+// keeps the recording and runs the replay: this draws what it is told, and says what a click is to do.
+#import "FlowPane.h"
 #import "Place.h"
-#import "Window.h"
 #import "Words.h"
 
-static const double kBetween = 10;
+static const double kBetween = 12;
 // the Inspector's width, less what its pane leaves at the sides
 static const double kWordsWide = 288;
 
@@ -14,94 +15,121 @@ static NSString *clickNamed(NSInteger segment) {
                                                : nil;
 }
 
+/// What an element is, by the role a tool reads it as, in a person's words.
+static NSString *roleWords(NSString *role) {
+  NSDictionary *words = @{@"button": @"Button", @"link": @"Link", @"switch": @"Switch", @"checkbox": @"Checkbox", @"radio": @"Radio button", @"textField": @"Text field", @"cell": @"Cell", @"slider": @"Slider", @"tab": @"Tab", @"image": @"Image", @"heading": @"Heading", @"text": @"Text"};
+  return MVWord(words[role] ?: @"Element");
+}
+
+/// A step's symbol, by the first word of what it does: a touch, typing, a check, a wait, a gesture.
+static NSString *symbolOf(NSString *says) {
+  NSString *first = [says componentsSeparatedByString:@" "].firstObject ?: @"";
+  NSDictionary *symbols = @{@"Tap": @"hand.tap", @"Double-tap": @"hand.tap", @"Touch": @"hand.point.up", @"Type": @"keyboard", @"Press": @"keyboard", @"Open": @"arrow.up.forward.app", @"Close": @"xmark.app", @"Swipe": @"hand.draw", @"Scroll": @"hand.draw", @"Drag": @"hand.draw", @"Check": @"checkmark.seal", @"Wait": @"clock", @"Hide": @"keyboard.chevron.compact.down"};
+  return symbols[first] ?: @"circle.dashed";
+}
+
+/// Seconds with one decimal, as a step's time is said.
+static NSString *seconds(id ms) {
+  return MVDecimal([ms doubleValue] / 1000);
+}
+
+NSString *MVStepWords(NSArray *says) {
+  if (!says.count) return @"";
+  return MVFormat([says.firstObject description], [says subarrayWithRange:NSMakeRange(1, says.count - 1)]);
+}
+
 @implementation MVFlowPane {
-  MVAccentButton *_record;
-  NSTextField *_state, *_what, *_ids, *_writes, *_contrast;
-  NSArray<MVAccentButton *> *_clicks;
+  MVAccentButton *_record, *_replay;
+  MVSymbolButton *_reveal;
+  NSTextField *_state, *_end, *_what, *_kind, *_does, *_contrast;
+  MVSegments *_clicks;
   NSInteger _clickChosen;
   MVList *_steps;
-  NSArray<NSString *> *_look;
   NSTextField *_naming, *_name;
-  NSView *_nameRow;
-  /// The file the steps are of, once saved: a name is written there, else in the recording.
+  NSView *_nameRow, *_filler;
+  /// The file the steps are of, once saved: a name is written there, and a replay runs it.
   NSString *_file;
-  /// The step whose name the field holds.
+  /// The step whose name the field holds; the element under the pointer as the parent last said it.
   NSString *_nameOf;
+  NSDictionary *_element;
+  BOOL _on, _starting, _replaying, _followed;
 }
 
 - (instancetype)initWithFrame:(NSRect)frame target:(id)target {
   if ((self = [super initWithFrame:frame])) {
     _record = MVPlacePrimary(@"Record", @"recordFlow", target, @selector(control:));
     _record.accessibilityLabel = MVControlTitle(@"recordFlow");
-    _state = MVPaneNote(@"Each click is written by the element it touched.");
-    _what = MVText(@"Nothing yet", MVStyleStrong);
-    _what.lineBreakMode = NSLineBreakByTruncatingTail;
-    _ids = MVPaneNote(@"Move the pointer over the device.");
-    _writes = MVPaneNote(@"");
-    _writes.font = [NSFont monospacedSystemFontOfSize:11 weight:NSFontWeightRegular];
-    _writes.textColor = MVInkColor();
-    _writes.selectable = YES;
-    _contrast = MVPaneNote(@"");
-    _contrast.lineBreakMode = NSLineBreakByWordWrapping;
-    _contrast.preferredMaxLayoutWidth = kWordsWide;
-    // what is under the pointer is the app's, and a saved flow's name a person's: each is said by what sets it
-    for (NSTextField *said in @[_state, _what, _ids, _writes, _contrast]) MVHoldContent(said);
-    NSMutableArray<MVAccentButton *> *clicks = [NSMutableArray array];
-    [@[@"Touches", @"Copies", @"Asserts"] enumerateObjectsUsingBlock:^(NSString *word, NSUInteger at, __unused BOOL *stop) {
-      MVAccentButton *click = (MVAccentButton *)MVPlaceButton(word, [NSString stringWithFormat:@"clickDoes:%lu", (unsigned long)at], self, @selector(clickChosen:));
-      click.tag = (NSInteger)at;
-      [clicks addObject:click];
-    }];
-    _clicks = clicks;
-    NSStackView *click = [NSStackView stackViewWithViews:clicks];
-    click.spacing = 6;
-    click.accessibilityLabel = MVWord(@"What a click on the device does");
+    _replay = (MVAccentButton *)MVPlaceButton(@"Replay", @"replayFlow", self, @selector(replay:));
+    _replay.toolTip = MVWord(@"Runs the saved flow again from the app's start, each step's outcome and time shown");
+    _reveal = [MVSymbolButton buttonNamed:@"flowReveal" symbol:@"folder" size:14 label:@"Show in Finder" target:self action:@selector(reveal:)];
+    NSView *gap = [NSView new];
+    [gap setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
+    NSStackView *acts = [NSStackView stackViewWithViews:@[_record, _replay, gap, _reveal]];
+    acts.spacing = 8;
+    _state = MVPaneNote(@"");
+    _state.maximumNumberOfLines = 0;
+    _state.preferredMaxLayoutWidth = kWordsWide;
+    _end = MVPaneNote(@"");
+    _end.maximumNumberOfLines = 0;
+    _end.preferredMaxLayoutWidth = kWordsWide;
+    _end.textColor = MVOrange();
     _steps = [MVList new];
+    _steps.accessibilityLabel = MVWord(@"Steps");
     __weak MVFlowPane *weak = self;
     _steps.onSelect = ^(MVRow *row) {
       [weak chose:row];
     };
-    _look = @[];
-    _naming = MVPaneNote(@"Click a step to name it: a measure keeps its numbers by the name.");
+    _naming = MVPaneNote(@"");
+    _naming.maximumNumberOfLines = 0;
+    _naming.preferredMaxLayoutWidth = kWordsWide;
     _name = MVSendField(@"stepName", @"checkout.submit", @"The step's name", self, @selector(nameStep:));
     NSStackView *nameRow = [NSStackView stackViewWithViews:@[_name, MVPlaceButton(@"Name Step", @"nameStep", self, @selector(nameStep:))]];
     nameRow.spacing = 6;
     _nameRow = nameRow;
-    NSStackView *stack = [NSStackView stackViewWithViews:@[_record, _state, MVPaneHeading(@"Under the pointer"), _what, _ids, _writes, _contrast, MVPaneHeading(@"A click on the device"), click, MVPaneHeading(@"Steps"), _steps, _naming, nameRow]];
-    stack.orientation = NSUserInterfaceLayoutOrientationVertical;
-    stack.alignment = NSLayoutAttributeLeading;
-    stack.spacing = 4;
-    [stack setCustomSpacing:kBetween afterView:_state];
-    [stack setCustomSpacing:kBetween afterView:_contrast];
-    [stack setCustomSpacing:kBetween afterView:click];
-    stack.translatesAutoresizingMaskIntoConstraints = NO;
-    [self addSubview:stack];
-    [NSLayoutConstraint activateConstraints:@[
-      // at the pane's own edges, under its title as every other pane's column
-      [stack.topAnchor constraintEqualToAnchor:self.topAnchor],
-      [stack.leadingAnchor constraintEqualToAnchor:self.leadingAnchor],
-      [stack.trailingAnchor constraintEqualToAnchor:self.trailingAnchor],
-      [stack.bottomAnchor constraintEqualToAnchor:self.bottomAnchor],
-      [_steps.widthAnchor constraintEqualToAnchor:stack.widthAnchor],
-      [_what.widthAnchor constraintEqualToAnchor:stack.widthAnchor],
-      [_writes.widthAnchor constraintEqualToAnchor:stack.widthAnchor],
-      [_contrast.widthAnchor constraintEqualToAnchor:stack.widthAnchor],
-      [_state.widthAnchor constraintEqualToAnchor:stack.widthAnchor],
-      [_naming.widthAnchor constraintEqualToAnchor:stack.widthAnchor],
-      [nameRow.widthAnchor constraintEqualToAnchor:stack.widthAnchor],
-    ]];
+    // what stands under the steps while there are none, so that the column keeps to the top
+    _filler = [NSView new];
+    [_filler setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
+    NSView *pointer = [self pointer];
+    // what a recording came to, its end's note with it: a hidden view's own spacing goes with it
+    NSStackView *said = MVPaneStack(@[_state, _end], 6);
+    NSStackView *stack = MVPaneFill(self, @[acts, said, pointer, MVPaneHeading(@"Steps"), _naming, _steps, nameRow, _filler], 6);
+    [stack setCustomSpacing:kBetween afterView:said];
+    [stack setCustomSpacing:kBetween afterView:pointer];
     [_steps setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
-    [self showClick];
-    [self chose:nil];
+    [self show:@{}];
   }
   return self;
 }
 
-- (void)showClick {
-  for (MVAccentButton *click in _clicks) {
-    click.hue = click.tag == _clickChosen ? MVAccent() : nil;
-    click.accessibilityValue = click.tag == _clickChosen ? MVWord(@"selected") : nil;
-  }
+/// What is under the pointer, on a card: its words, what it is, what a click there does as chosen, and its contrast.
+- (NSView *)pointer {
+  _what = MVText(@"", MVStyleStrong);
+  _what.lineBreakMode = NSLineBreakByTruncatingTail;
+  _kind = MVPaneNote(@"");
+  _kind.lineBreakMode = NSLineBreakByTruncatingMiddle;
+  // what a click does names the element, whose words may be long: said whole, on a second line where it needs one
+  _does = MVPaneNote(@"");
+  _does.maximumNumberOfLines = 0;
+  _does.preferredMaxLayoutWidth = kWordsWide - 24;
+  _contrast = MVPaneNote(@"");
+  _contrast.maximumNumberOfLines = 0;
+  _contrast.preferredMaxLayoutWidth = kWordsWide - 24;
+  // what is under the pointer is the app's: each is said by what sets it
+  for (NSTextField *said in @[_what, _kind, _does, _contrast]) MVHoldContent(said);
+  NSStackView *card = MVPaneStack(@[_what, _kind, _does, _contrast], 3);
+  // as wide as the column, whatever its words
+  [card setHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
+  _clicks = [[MVSegments alloc] initWithNames:@[@"clickDoes:0", @"clickDoes:1", @"clickDoes:2"] titles:@[@"Touch", @"Copy", @"Assert"] small:YES];
+  _clicks.accessibilityLabel = MVWord(@"What a click on the device does");
+  __weak MVFlowPane *weak = self;
+  _clicks.onChoose = ^(NSInteger at) {
+    [weak chooseClick:clickNamed(at) ?: @""];
+  };
+  NSView *plate = MVCardInset(card, 8, 12);
+  NSStackView *section = MVPaneStack(@[MVPaneHeading(@"Under the pointer"), plate, _clicks], 6);
+  [plate.widthAnchor constraintEqualToAnchor:section.widthAnchor].active = YES;
+  [self showElement:@{}];
+  return section;
 }
 
 - (nullable NSString *)clickDoes {
@@ -111,12 +139,9 @@ static NSString *clickNamed(NSInteger segment) {
 - (void)chooseClick:(NSString *)does {
   _clickChosen = [does isEqual:@"copy"] ? 1 : [does isEqual:@"assert"] ? 2
                                                                        : 0;
-  [self showClick];
+  _clicks.chosen = _clickChosen;
+  [self showElement:_element ?: @{}];
   if (self.onClick) self.onClick();
-}
-
-- (void)clickChosen:(NSButton *)sender {
-  [self chooseClick:clickNamed(sender.tag) ?: @""];
 }
 
 - (NSString *)recordTitle {
@@ -124,53 +149,127 @@ static NSString *clickNamed(NSInteger segment) {
 }
 
 - (NSString *)elementShown {
-  return [NSString stringWithFormat:@"%@ | %@ | %@ | %@", _what.stringValue, _ids.stringValue, _writes.stringValue, _contrast.stringValue];
+  return [NSString stringWithFormat:@"%@ | %@ | %@ | %@", _what.stringValue, _kind.stringValue, _does.stringValue, _contrast.stringValue];
 }
 
 - (NSArray<MVRow *> *)rows {
   return _steps.rows;
 }
 
-/// Why a person should look at a step: `step 3: coordinates`, as the parent's `look` says it.
-- (nullable NSString *)lookAt:(NSUInteger)step {
-  NSString *start = [NSString stringWithFormat:@"step %lu: ", (unsigned long)step];
-  for (NSString *line in _look)
-    if ([line hasPrefix:start]) return [line substringFromIndex:start.length];
-  return nil;
+- (NSString *)stateShown {
+  return _state.hidden ? @"" : _state.stringValue;
+}
+
+- (NSString *)replayTitle {
+  return _replay.title;
+}
+
+- (BOOL)replayEnabled {
+  return _replay.enabled && !_replay.hidden;
+}
+
+/// A step as the list shows it: what it does, then its outcome in a replay, else why to look at it, else its number and
+/// when it was recorded.
+- (MVRow *)rowOf:(NSDictionary *)step at:(NSUInteger)i replaying:(BOOL)replaying {
+  MVRow *row = [MVRow new];
+  NSArray *says = [step[@"says"] isKindOfClass:NSArray.class] ? step[@"says"] : @[];
+  row.title = MVStepWords(says);
+  NSString *ran = [step[@"ran"] description], *note = [step[@"note"] description];
+  NSString *number = MVFormat(@"Step %@", @[@(i + 1).stringValue]);
+  row.symbol = symbolOf([says.firstObject description] ?: @"");
+  row.tint = MVQuietColor();
+  if (replaying) {
+    NSDictionary *said = @{@"running": @"Running", @"skipped": @"Not run on this platform"};
+    row.detail = MVWord(said[ran] ?: @"Not run");
+    if ([ran isEqual:@"passed"]) row.detail = MVFormat(@"Passed in %@ s", @[seconds(step[@"ms"])]);
+    if ([ran isEqual:@"failed"]) row.detail = MVFormat(@"Failed after %@ s", @[seconds(step[@"ms"])]);
+    NSDictionary *marks = @{@"passed": @[@"checkmark.circle.fill", MVGreen()], @"failed": @[@"xmark.circle.fill", MVRed()], @"running": @[@"play.circle.fill", MVAccent()]};
+    if (marks[ran]) {
+      row.symbol = marks[ran][0];
+      row.tint = marks[ran][1];
+    }
+  } else if (note.length) {
+    row.detail = MVSentence(note);
+    row.symbol = @"exclamationmark.triangle.fill";
+    row.tint = MVOrange();
+  } else {
+    double at = [step[@"at"] doubleValue] / 1000;
+    row.detail = step[@"at"] ? [NSString stringWithFormat:@"%@ · %d:%02d", number, (int)at / 60, (int)at % 60] : number;
+  }
+  row.help = [@[number, row.title, row.detail] componentsJoinedByString:@"\n"];
+  row.key = @(i + 1).stringValue;
+  row.identity = row.key;
+  // its name, which the field shows as the step is chosen
+  row.entry = step;
+  return row;
+}
+
+/// The line under the buttons: a replay's place and outcome, a recording's count, or where the flow was saved.
+- (NSString *)stateOf:(NSDictionary *)m steps:(NSArray *)steps {
+  NSDictionary *run = [m[@"run"] isKindOfClass:NSDictionary.class] ? m[@"run"] : nil;
+  NSString *state = [run[@"state"] description];
+  NSUInteger at = [[steps valueForKey:@"ran"] indexOfObject:[state isEqual:@"running"] ? @"running" : @"failed"];
+  NSString *total = @(steps.count).stringValue, *place = @(at == NSNotFound ? 1 : at + 1).stringValue;
+  if ([state isEqual:@"running"]) return MVFormat(@"Replaying step %@ of %@", @[place, total]);
+  if ([state isEqual:@"passed"]) return MVFormat(@"Replay passed: %@ steps in %@ s", @[total, seconds(run[@"ms"])]);
+  if ([state isEqual:@"stopped"]) return MVWord(@"Replay stopped");
+  if ([state isEqual:@"failed"]) {
+    NSString *failed = MVFormat(@"Replay failed at step %@", @[place]);
+    NSArray *why = [run[@"why"] isKindOfClass:NSArray.class] ? run[@"why"] : nil;
+    return why.count ? [NSString stringWithFormat:@"%@\n%@", failed, MVCapitalized(MVStepWords(why))] : failed;
+  }
+  if (_starting) return MVWord(@"Reading the screen. The first time, this starts the device agent.");
+  if (_on) {
+    NSUInteger look = [[steps valueForKey:@"note"] indexesOfObjectsPassingTest:^BOOL(id note, __unused NSUInteger i, __unused BOOL *stop) {
+                        return [note isKindOfClass:NSString.class];
+                      }].count;
+    NSString *count = @(steps.count).stringValue;
+    if (look) return MVFormat(@"Recording: %@ steps, %@ to look at", @[count, @(look).stringValue]);
+    return steps.count == 1 ? MVWord(@"Recording: one step") : MVFormat(@"Recording: %@ steps", @[count]);
+  }
+  return _file ? MVFormat(@"Saved as %@", @[_file.lastPathComponent.stringByDeletingPathExtension]) : @"";
 }
 
 - (void)show:(NSDictionary *)m {
-  BOOL on = [m[@"on"] boolValue], starting = [m[@"starting"] boolValue];
-  _record.title = MVWord(on ? @"Stop" : starting ? @"Starting"
-                                                 : @"Record");
-  _record.enabled = !starting;
-  _record.hasDestructiveAction = on;
+  _on = [m[@"on"] boolValue];
+  _starting = [m[@"starting"] boolValue];
+  NSDictionary *run = [m[@"run"] isKindOfClass:NSDictionary.class] ? m[@"run"] : nil;
+  _replaying = [run[@"state"] isEqual:@"running"];
+  BOOL ran = run != nil;
+  _record.title = MVWord(_on ? @"Stop" : _starting ? @"Starting"
+                                                   : @"Record");
+  _record.enabled = !_starting && !_replaying;
+  _record.hasDestructiveAction = _on;
   _record.needsDisplay = YES;
-  NSArray<NSString *> *lines = [m[@"lines"] isKindOfClass:NSArray.class] ? m[@"lines"] : @[];
-  _look = [m[@"look"] isKindOfClass:NSArray.class] ? m[@"look"] : @[];
-  NSString *state = MVWord(@"Each click is written by the element it touched.");
-  if (m[@"file"]) state = MVFormat(@"Saved %@", @[[m[@"file"] lastPathComponent]]);
-  if (on) state = MVWord([NSString stringWithFormat:@"Recording: %lu steps, %lu to look at", (unsigned long)lines.count, (unsigned long)_look.count]);
-  if (starting) state = MVWord(@"Reading the screen. The first time, this starts the device agent.");
+  if (m[@"file"] || !_on) _file = m[@"file"];
+  _replay.title = MVWord(_replaying ? @"Stop" : @"Replay");
+  _replay.enabled = _file && !_on && !_starting;
+  _replay.hidden = !_file && !_replaying;
+  _reveal.hidden = !_file || _on;
+  NSArray *steps = [m[@"steps"] isKindOfClass:NSArray.class] ? m[@"steps"] : @[];
+  NSString *state = [self stateOf:m steps:steps];
   _state.stringValue = state;
+  _state.hidden = !state.length;
+  _state.textColor = [run[@"state"] isEqual:@"failed"] ? MVRed() : MVQuietColor();
+  _end.stringValue = [m[@"end"] length] && !ran ? MVSentence([m[@"end"] description]) : @"";
+  _end.hidden = !_end.stringValue.length;
   NSMutableArray<MVRow *> *rows = [NSMutableArray array];
-  [lines enumerateObjectsUsingBlock:^(NSString *line, NSUInteger i, __unused BOOL *stop) {
-    NSString *why = [self lookAt:i + 1];
-    MVRow *row = [MVRow new];
-    row.title = line;
-    row.detail = why ? MVSentence(why) : MVWord([NSString stringWithFormat:@"Step %lu", (unsigned long)i + 1]);
-    row.help = line;
-    row.key = [NSString stringWithFormat:@"%lu", (unsigned long)i + 1];
-    row.symbol = why ? @"exclamationmark.triangle.fill" : @"checkmark.circle.fill";
-    row.tint = why ? MVOrange() : MVGreen();
-    [rows addObject:row];
+  [steps enumerateObjectsUsingBlock:^(NSDictionary *step, NSUInteger i, __unused BOOL *stop) {
+    if ([step isKindOfClass:NSDictionary.class]) [rows addObject:[self rowOf:step at:i replaying:ran]];
   }];
   NSString *chosen = _steps.selected.key;
-  _file = m[@"file"];
+  BOOL followed = _followed;
+  _followed = _replaying;
   _steps.rows = rows;
   // the step being named stays chosen as its line comes back with its name
   if (chosen.integerValue <= (NSInteger)rows.count) [_steps selectKey:chosen];
-  if (!_steps.selected) [_steps scrollToEnd];
+  if (_replaying) {
+    NSUInteger at = [[steps valueForKey:@"ran"] indexOfObject:@"running"];
+    if (at != NSNotFound) [_steps selectKey:@(at + 1).stringValue];
+  } else if (followed) {
+    // the step a replay ran last was chosen by it, not by a person: none stays chosen once it ends
+    [_steps selectKey:nil];
+  } else if (!_steps.selected) [_steps scrollToEnd];
   [self chose:_steps.selected];
 }
 
@@ -179,15 +278,15 @@ static NSString *clickNamed(NSInteger segment) {
 - (void)chose:(nullable MVRow *)row {
   // with no step yet, what makes one; with steps, how to name one
   _naming.stringValue = MVWord(_steps.rows.count ? @"Click a step to name it: a measure keeps its numbers by the name." : @"No steps yet. Press Record, then click the device: each click is a step here.");
-  _naming.hidden = row != nil;
+  _naming.hidden = _steps.rows.count && (row != nil || _replaying);
   // an empty list takes no room: what makes a step stands under the heading
   _steps.hidden = !_steps.rows.count;
-  _nameRow.hidden = row == nil;
+  _filler.hidden = !_steps.hidden;
+  _nameRow.hidden = row == nil || _replaying;
   BOOL same = [row.key isEqual:_nameOf];
   _nameOf = row.key;
   if (!row || same) return;
-  NSRange named = [row.title rangeOfString:@"(?<=\\sas=)\\S+" options:NSRegularExpressionSearch];
-  _name.stringValue = named.location == NSNotFound ? @"" : [row.title substringWithRange:named];
+  _name.stringValue = [row.entry[@"as"] description] ?: @"";
 }
 
 - (void)nameStep:(id)sender {
@@ -197,20 +296,45 @@ static NSString *clickNamed(NSInteger segment) {
   MVEmitFrom(self, named);
 }
 
+/// The flow saved, run again; or the replay under way, stopped.
+- (void)replay:(id)sender {
+  if (_replaying) return MVEmitFrom(self, @{@"op": @"control", @"name": @"replayStop"});
+  if (_file) MVEmitFrom(self, @{@"op": @"control", @"name": @"replayFlow", @"file": _file});
+}
+
+- (void)reveal:(id)sender {
+  // Finder comes to the front, which a window kept behind for a test never brings
+  if (MVPlaceIsBehind()) return MVOpenOutside(@"Finder");
+  if (_file) [NSWorkspace.sharedWorkspace activateFileViewerSelectingURLs:@[[NSURL fileURLWithPath:_file]]];
+}
+
 - (void)showElement:(NSDictionary *)m {
-  BOOL named = m[@"role"] != nil;
-  // its role, label, ref and id are the app's, as a tool reads them: only the words around them are said
-  NSString *label = [m[@"label"] length] ? m[@"label"] : MVWord(@"with no words");
-  _what.stringValue = named ? [NSString stringWithFormat:@"%@ %@", m[@"role"], label] : MVWord(@"Nothing named here");
-  NSString *ids = m[@"id"] ? [NSString stringWithFormat:@"%@  ·  id %@", m[@"ref"], m[@"id"]] : m[@"ref"];
-  _ids.stringValue = named ? ids : MVWord(@"A click here is written as coordinates.");
-  _writes.stringValue = m[@"tap"] ?: @"";
+  _element = m;
+  NSString *role = [m[@"role"] description], *label = [m[@"label"] description], *id = [m[@"id"] description];
+  BOOL named = role != nil, any = m[@"tap"] != nil;
+  // its words and id are the app's, as a tool reads them: only what it is and what a click does are said
+  NSString *name = label.length ? label : id ?
+                                             : (named ? roleWords(role) : @"");
+  _what.stringValue = named ? (label.length ? label : id ?
+                                                         : MVWord(@"with no words"))
+                            : MVWord(any ? @"Nothing named here" : @"Nothing yet");
+  // a place nothing names is said by what a click there does alone
+  _kind.stringValue = named ? (id && label.length ? [NSString stringWithFormat:@"%@ · %@", roleWords(role), id] : roleWords(role)) : any ? @""
+                                                                                                                                         : MVWord(@"Move the pointer over the device.");
+  _kind.hidden = !_kind.stringValue.length;
+  NSString *does = @"";
+  if (_clickChosen == 0) does = named ? MVFormat(@"A click taps “%@”", @[name]) : MVWord(@"A click taps this point of the screen");
+  if (_clickChosen == 1) does = named ? MVFormat(@"A click copies how to find “%@”", @[name]) : MVWord(@"Nothing here to copy");
+  if (_clickChosen == 2) does = named ? MVFormat(@"A click adds a check that “%@” shows", @[name]) : MVWord(@"Nothing here to check");
+  _does.stringValue = any ? does : @"";
+  _does.hidden = !any;
   NSArray *issues = [m[@"contrast"] isKindOfClass:NSArray.class] ? m[@"contrast"] : @[];
   NSMutableArray<NSString *> *said = [NSMutableArray array];
   for (NSString *issue in issues) [said addObject:MVFindingWords(issue)];
-  NSString *contrast = m[@"contrastNote"] ? MVSentence(m[@"contrastNote"]) : MVWord(@"No contrast issue");
+  NSString *contrast = m[@"contrastNote"] ? MVCapitalized(MVSentence(m[@"contrastNote"])) : MVWord(@"No contrast issue");
   if (said.count) contrast = [said componentsJoinedByString:@"\n"];
   _contrast.stringValue = named ? contrast : @"";
+  _contrast.hidden = !named;
   _contrast.textColor = issues.count ? MVOrange() : MVQuietColor();
 }
 

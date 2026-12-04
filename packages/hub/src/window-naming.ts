@@ -10,6 +10,7 @@ import {
   type ServerContext,
 } from '@appdyno/ops';
 import type { WindowSession } from './controls.js';
+import { flowRows, type FlowRow } from './flow-words.js';
 
 /**
  * A step of the Flow pane named by a person: `as=` on its line of the file the pane shows, or on the step of the
@@ -21,6 +22,8 @@ export function windowNaming(
   device: Device,
   session: () => Pick<WindowSession, 'tell'>,
   inOrder: (work: () => Promise<void>) => Promise<void>,
+  /** The steps in a person's words, with their times where they are the recording's. */
+  rowsOf: (flow: Flow, recorded: boolean) => FlowRow[] = (flow) => flowRows(flow, new Map()),
 ) {
   const say = (text: string) => session().tell({ op: 'note', text });
   const show = (flow: Flow, on: boolean, file?: string) =>
@@ -30,6 +33,7 @@ export function windowNaming(
       starting: false,
       lines: flow.steps.map(stepLine),
       look: flagged(flow),
+      steps: rowsOf(flow, on),
       ...(file && { file }),
     });
 

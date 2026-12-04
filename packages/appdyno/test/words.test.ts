@@ -28,6 +28,9 @@ import {
   SWEEP_SAY,
   VIEWS_SAY,
   WAKE_AND_OPEN,
+  FLOW_NOTES,
+  everyFailureSaid,
+  everyStepSaid,
 } from '@appdyno/hub';
 import { TRIED } from '../src/hub-services.js';
 import { KEPT_IN_ENGLISH, REPLACED_IN_TURKISH } from './turkish-terms.js';
@@ -50,6 +53,7 @@ const rows = [
   'WordsAccessibility.m',
   'WordsActivity.m',
   'WordsPerf.m',
+  'WordsFlow.m',
 ]
   .flatMap((file) => [
     ...source(file).matchAll(/^\s*\{"((?:[^"\\]|\\.)*)", "((?:[^"\\]|\\.)*)"\},$/gm),
@@ -109,6 +113,14 @@ describe('the table of words', () => {
     // commands stay as they are typed
     const words = said.filter((w) => w && !/^(xcode-select|xcrun) /.test(w));
     expect(words.filter((w) => !known(w))).toEqual([]);
+  });
+
+  it('has every way the Flow pane says a step, why to look at one or at a whole recording, and why a replay failed', () => {
+    const said = everyStepSaid();
+    expect(said.length).toBeGreaterThan(40);
+    expect(said.filter((w) => !english.has(w))).toEqual([]);
+    expect(FLOW_NOTES().filter((w) => !english.has(w))).toEqual([]);
+    expect(everyFailureSaid().filter((w) => !english.has(w))).toEqual([]);
   });
 
   it('has what a test of a client can say, and what to do next', () => {
