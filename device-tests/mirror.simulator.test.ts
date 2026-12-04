@@ -165,12 +165,7 @@ describe.runIf(udid && process.env.APPDYNO_MIRROR_WINDOW === '1')('the one real 
       session.tell({ op: 'agent', driving: true, tool: 'tap_screen' });
       session.tell({
         op: 'activity',
-        at: Date.now(),
-        time: '',
-        tool: 'tap_screen',
-        ms: 3,
-        ok: true,
-        args: '{}',
+        calls: [{ at: Date.now(), ms: 3, ok: true, said: 'Tapped the screen' }],
       });
       session.tell({ op: 'poke', pane: 3 });
       session.tell({ op: 'banner', id: 'r1', text: 'Face ID', needsDone: true, sound: false });
