@@ -103,12 +103,12 @@ describe.runIf(udid && shots)('the Network pane, looked at', () => {
   const entries = () => (network((m) => Array.isArray(m.entries)).at(-1)?.entries ?? []) as Entry[];
   const listed = (what: string, test: (e: Entry) => boolean) =>
     until(what, () => entries().some(test));
-  /** The whole window, and every word it shows, as `<state>-<look>-<language>`. */
+  /** The Network window, and every word it shows, as `<state>-<look>-<language>`. */
   const looked = async (state: string) => {
     await quiet(1_500);
     const file = join(shots, `${state}-${look}-${language}.png`);
     const from = told.length;
-    link.send({ op: 'snapshot', file });
+    link.send({ op: 'snapshot', file, window: `appdynoNetwork:${udid}` });
     await until('a picture', () => told.slice(from).some((m) => m.op === 'snapped'));
     const snapped = told.slice(from).find((m) => m.op === 'snapped') as unknown as {
       ok: boolean;
@@ -182,6 +182,8 @@ describe.runIf(udid && shots)('the Network pane, looked at', () => {
       await ok('launch_app');
       await ok('open_link', { url: 'appdyno-fixture://open/network' });
       await click('tabNetwork');
+      // the pane's own window, from its summary in the Inspector
+      await click('networkOpenWindow');
       await until('the ways it has', () => network((m) => Array.isArray(m.ways)).length > 0);
       await looked('empty');
 

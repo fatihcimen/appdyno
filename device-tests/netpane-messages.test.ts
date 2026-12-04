@@ -62,12 +62,16 @@ describe.runIf(device && shots)("a socket's messages and a CA, in the hub's wind
   const messages = () => toPane('network', (m) => !!m.messages).map((m) => m.messages as Said);
   const answered = (more: (m: Record<string, unknown>) => boolean) =>
     toPane('answer', (m) => m.name === 'device' && more(m));
-  /** The whole window, and every word it shows, as `<state>-<platform>`. */
-  const looked = async (state: string) => {
+  /** The Network window, or the device's, and every word it shows, as `<state>-<platform>`. */
+  const looked = async (state: string, network = true) => {
     await quiet(1_500);
     const file = join(shots, `${state}-${android ? 'android' : 'ios'}.png`);
     const from = told.length;
-    link.send({ op: 'snapshot', file });
+    link.send({
+      op: 'snapshot',
+      file,
+      ...(network && { window: `appdynoNetwork:${device}` }),
+    });
     await until('a picture', () => told.slice(from).some((m) => m.op === 'snapped'));
     const snapped = told.slice(from).find((m) => m.op === 'snapped') as unknown as {
       ok: boolean;
@@ -133,6 +137,7 @@ describe.runIf(device && shots)("a socket's messages and a CA, in the hub's wind
         bodies: true,
       });
       await click('tabNetwork');
+      await click('networkOpenWindow');
       const url = `http://${android ? '10.0.2.2' : '127.0.0.1'}:${String(web.port)}/talk`;
       expect((await screenSays(ok, url, 'socket', /socket got 2: bytes/)).said).toBe(
         'socket got 2: bytes',
@@ -189,7 +194,7 @@ describe.runIf(device && shots)("a socket's messages and a CA, in the hub's wind
         sha256: string;
       };
       if (!android) expect(ca.sha256).toBe(new X509Certificate(readFileSync(pem)).fingerprint256);
-      await looked('certificate-asks');
+      await looked('certificate-asks', false);
       await click('certificateTrust');
       await until(
         'the certificate trusted',
@@ -198,7 +203,7 @@ describe.runIf(device && shots)("a socket's messages and a CA, in the hub's wind
         120_000,
       );
       expect((await ok('set_device', { name: 'certificate' })).text).toContain(ca.sha256);
-      await looked('certificate-held');
+      await looked('certificate-held', false);
       const back = sent.length;
       await click('certificateBack');
       await until(
@@ -217,7 +222,7 @@ describe.runIf(device && shots)("a socket's messages and a CA, in the hub's wind
       expect((await ok('set_device', { name: 'certificate' })).text).toBe(
         'certificate: none put on this device by appdyno',
       );
-      await looked('certificate-back');
+      await looked('certificate-back', false);
     },
     6 * LIVE_MS,
   );
@@ -228,6 +233,7 @@ describe.runIf(device && shots)("a socket's messages and a CA, in the hub's wind
       await call('capture_network', { action: 'stop' });
       await ok('launch_app');
       await click('tabNetwork');
+      await click('networkOpenWindow');
       // what lists requests stands first, so Start is the probe's
       await until('the probe offered first', () =>
         toPane('network', (m) => Array.isArray(m.ways)).some(

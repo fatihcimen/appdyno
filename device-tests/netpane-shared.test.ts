@@ -74,6 +74,8 @@ describe.runIf(udid)('the Network pane and an agent, changing rules at once', ()
     await until('the simulator live in the hub', live, LIVE_MS);
     await ok('launch_app');
     await click('tabNetwork');
+    // the pane's own window, from its summary in the Inspector, where its rules and filter stand
+    await click('networkOpenWindow');
     await until('the ways it has', () =>
       sent.some((m) => m.op === 'network' && Array.isArray(m.ways)),
     );
