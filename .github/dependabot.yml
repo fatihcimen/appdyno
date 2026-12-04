@@ -7,6 +7,10 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
+    ignore:
+      # the types of the oldest Node the package runs on, which engines names
+      - dependency-name: '@types/node'
+        update-types: [version-update:semver-major]
     groups:
       runtime:
         dependency-type: production
