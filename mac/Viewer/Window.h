@@ -426,9 +426,6 @@ NSString *MVSystemName(NSDictionary *row);
 - (void)showStatus:(NSDictionary *)message;
 /// Presses a device's button as a person does.
 - (void)poke:(NSDictionary *)message;
-/// The window to a PNG, as MVWriteWindowLater writes one.
-- (void)snapshot:(NSString *)file then:(void (^)(BOOL ok))then;
-- (NSArray<NSDictionary *> *)parts;
 @end
 
 @interface MVHub (Rows)

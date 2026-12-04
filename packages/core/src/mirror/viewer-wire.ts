@@ -414,7 +414,8 @@ export type ViewerOrder = Staged &
     | { op: 'recording'; on: boolean }
     | { op: 'recordStop' }
     | { op: 'results'; results: unknown[]; app?: string }
-    | { op: 'snapshot'; file: string }
+    /** A window of the viewer's by its identifier, `appdynoNetwork:<serial>` a device's Network window; the main one where none. */
+    | { op: 'snapshot'; file: string; window?: string }
     | { op: 'status'; state: string; title?: string; fix?: string; need?: Need }
     | { op: 'tick'; w?: number; h?: number; seq?: number; turns?: number }
     | { op: 'touchAt'; x: number; y: number; agent?: boolean }

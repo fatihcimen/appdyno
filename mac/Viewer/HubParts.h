@@ -113,6 +113,9 @@ NSArray<NSString *> *MVNamedParts(NSString *name);
 - (nullable NSDictionary *)deviceKeyed:(nullable NSString *)key;
 /// A simulator or an emulator is listed, running or not: a phone is the Connect guide's to wait for.
 - (BOOL)hasVirtual;
+/// The hub's window, or one of the app's by its identifier, as a device's Network window is `appdynoNetwork:<serial>`;
+/// the sheet on it where one stands. A snapshot is of it.
+- (nullable NSWindow *)windowNamed:(nullable NSString *)name;
 @end
 
 /// What a person asks of a device from the hub, in a file of its own.
