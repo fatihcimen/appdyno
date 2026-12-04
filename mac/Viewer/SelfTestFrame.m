@@ -246,12 +246,13 @@ static void checkRoomPair(void) {
                             @{@"id": @"b", @"serial": @"b", @"kind": @"simulator", @"state": @"running", @"name": @"Second"}]}];
   MVWindow *one = [[MVWindow alloc] initInRoom:hub.room], *two = [[MVWindow alloc] initInRoom:hub.room];
   one.behind = two.behind = YES;
+  // as the parent attaches a pair: each side said in its look
   [one configure:@{@"title": @"First",
                    @"stage": @"a",
-                   @"look": @{}}];
+                   @"look": @{@"pair": @"left"}}];
   [two configure:@{@"title": @"Second",
                    @"stage": @"b",
-                   @"look": @{}}];
+                   @"look": @{@"pair": @"right"}}];
   MVList *list = [hub valueForKey:@"_list"];
   MVCheck(@"room pair: the sidebar chooses the device whose bar is up", [list.selected.key isEqual:@"b"], list.selected.key);
   [one setPair:@{@"both": @YES,
