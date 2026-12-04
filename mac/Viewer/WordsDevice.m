@@ -179,6 +179,14 @@ const MVWordRow MVWordTableDevice[] = {
     // why a push cannot go to an iPhone, for the Push pane
     {"An iPhone takes a push only from Apple's servers, once APNs is set up with appdyno push setup apns in Terminal. Until then, open the app's link in Links, or send the push to a simulator.", "iPhone bir bildirimi yalnızca Apple'ın sunucularından, APNs Terminal'de appdyno push setup apns ile kurulduktan sonra alır. O zamana dek uygulamanın bağlantısını Bağlantılar'da açın ya da bildirimi bir simulator'a gönderin."},
     {"Only a person taps a push on an iPhone: send an alert, then tap it on the phone.", "Bir iPhone'da bir bildirime yalnızca bir kişi dokunur: bir uyarı gönderin, sonra telefonda ona dokunun."},
+    // why a push cannot go to a simulator's app or an emulator's, and what to do where one reached nothing
+    {"A simulator takes this only from Apple's servers, once APNs is set up with appdyno push setup apns in Terminal.", "Simulator bunu yalnızca Apple'ın sunucularından, APNs Terminal'de appdyno push setup apns ile kurulduktan sonra alır."},
+    {"A simulator taps no push itself: send an alert, then tap its banner.", "Simulator bir bildirime kendisi dokunmaz: bir uyarı gönderin, sonra afişine dokunun."},
+    {"This app has no Firebase Messaging, and an Android push reaches an app only through it.", "Bu uygulamada Firebase Messaging yok; Android'de bir bildirim bir uygulamaya yalnızca onun üzerinden ulaşır."},
+    {"This app is not installed on this device.", "Bu uygulama bu cihazda kurulu değil."},
+    {"This build of the app is not debuggable, so no push can be handed to it here. Install a debug build, or set FCM up with appdyno push setup fcm in Terminal.", "Uygulamanın bu derlemesi debug edilebilir değil, bu yüzden ona buradan bildirim verilemez. Bir debug derlemesi kurun ya da FCM'yi Terminal'de appdyno push setup fcm ile kurun."},
+    {"Open the app and allow its notifications when it asks, then send again. Nothing can allow them on a simulator for it, and an app in front gets a push in its code all the same.", "Uygulamayı açın ve sorduğunda bildirimlerine izin verin, sonra yeniden gönderin. Simulator'da onun yerine bunlara hiçbir şey izin veremez; önde olan bir uygulama bildirimi yine de kodunda alır."},
+    {"Launch the app once, then send again: an app that was force-stopped takes no push.", "Uygulamayı bir kez başlatın, sonra yeniden gönderin: zorla durdurulmuş bir uygulama bildirim almaz."},
     // what an Android device says of a tapped push, whole: its comma kept "Opened %@" to its first half
     {"Opened %@ as a tapped push, with %@ data keys as extras", "%1$@ bir bildirime dokunulmuş gibi açıldı, ek olarak %2$@ veri anahtarıyla"},
     {"Opened %@ as a tapped push, with %@ data key as extras", "%1$@ bir bildirime dokunulmuş gibi açıldı, ek olarak %2$@ veri anahtarıyla"},

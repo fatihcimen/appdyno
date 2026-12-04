@@ -65,6 +65,7 @@ describe("FCM's own message to an app's Firebase SDK, on this device", () => {
     });
     expect(await local({ receiver: false, installed: false }).local.sender('dev.app')).toEqual({
       why: 'dev.app is not installed on this device',
+      missing: true,
     });
   });
 
@@ -168,5 +169,11 @@ describe("an Android device's pushes, by the app's own Firebase SDK", () => {
     expect(await e.push('dev.app', { type: 'tapped' })).toMatch(
       /^opened dev\.app as a tapped push/,
     );
+  });
+
+  it('refuse a tap too where the app is not on the device: Send would open nothing', async () => {
+    const routes = await said(events({ receiver: false, installed: false }), 'dev.gone');
+    for (const type of ['alert', 'background', 'tapped'])
+      expect(routes[type], type).toBe('dev.gone is not installed on this device');
   });
 });

@@ -2,13 +2,25 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { must, startOf, type AppManager, type DeviceEvents } from '@appdyno/core';
+import {
+  must,
+  PUSH_NOT_ALLOWED_HINT,
+  startOf,
+  type AppManager,
+  type DeviceEvents,
+} from '@appdyno/core';
+import { Adb, AndroidDevice } from '@appdyno/driver-android';
+import { IosSimulatorDevice } from '@appdyno/driver-apple';
 import { DeviceError } from '@appdyno/protocol';
 import { DEFAULT_POLICY, readRun, ServerContext, writeMirrorFile } from '@appdyno/ops';
 import { windowSends } from '../src/window-sends.js';
 import { answerOf, followDevice } from '../src/follow.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { fakeTimed } from '@appdyno/testing/fake-time.js';
+
+/** Why a simulator takes a type only from APNs, as the Push pane says it. */
+const APNS_ONLY =
+  "A simulator takes this only from Apple's servers, once APNs is set up with appdyno push setup apns in Terminal.";
 
 describe('what a window sends to its device', () => {
   let state: string;
@@ -121,9 +133,13 @@ describe('what a window sends to its device', () => {
       },
     } as unknown as DeviceEvents;
     const front = await device.foreground();
-    device.apps = { listApps: () => Promise.resolve([{ id: front }]) } as unknown as AppManager;
+    const own = [{ id: front, name: 'Shop' }];
+    // a UI test's runner is installed as a person's app is: it is none of theirs to push to
+    const runner = { id: 'dev.appdyno.runner.xctrunner', name: 'appdyno' };
+    device.apps = { listApps: () => Promise.resolve([...own, runner]) } as unknown as AppManager;
     const { sends, told, answer } = sendsOn(device);
     sends.onWindow({ op: 'control', name: 'pushes' });
+    // the person's own apps come with it, for the pane to offer, and what it asked for, which none named here
     await expect
       .poll(() => told.find((m) => 'types' in m))
       .toEqual({
@@ -131,13 +147,15 @@ describe('what a window sends to its device', () => {
         name: 'push',
         types: routes,
         app: front,
+        apps: own,
+        asked: '',
       });
     told.length = 0;
     // another app named in the pane: its build may take other routes, and the pane still starts from the one in front
     sends.onWindow({ op: 'control', name: 'pushes', app: 'dev.other' });
     await expect
       .poll(() => told.find((m) => 'types' in m))
-      .toMatchObject({ types: routes, app: front });
+      .toMatchObject({ types: routes, app: front, asked: 'dev.other' });
     expect(listedFor).toEqual([front, 'dev.other']);
     told.length = 0;
     const args = { app: 'dev.app', type: 'alert', title: 'Order 42', data: { order: '42' } };
@@ -163,6 +181,26 @@ describe('what a window sends to its device', () => {
       hint: "Give the app's id, as the Apps pane lists it.",
     });
     expect(pushed).toHaveLength(1);
+  });
+
+  it("never offers the runner in front as the person's app, where it stands over the home screen", async () => {
+    const device = new FakeDevice();
+    const listedFor: (string | undefined)[] = [];
+    device.events = {
+      pushRoutes: (app?: string) => {
+        listedFor.push(app);
+        return Promise.resolve([]);
+      },
+    } as unknown as DeviceEvents;
+    device.foreground = () => Promise.resolve('dev.appdyno.runner.xctrunner');
+    const runner = { id: 'dev.appdyno.runner.xctrunner', name: 'appdyno' };
+    device.apps = { listApps: () => Promise.resolve([runner]) } as unknown as AppManager;
+    const { sends, told } = sendsOn(device);
+    sends.onWindow({ op: 'control', name: 'pushes' });
+    await expect
+      .poll(() => told.find((m) => 'types' in m))
+      .toEqual({ op: 'answer', name: 'push', types: [], apps: [], asked: '' });
+    expect(listedFor).toEqual([undefined]);
   });
 
   it("says why an iPhone takes no push in a person's words, and the driver's where it has none", async () => {
@@ -195,6 +233,102 @@ describe('what a window sends to its device', () => {
         },
         { type: 'voip', why: 'no words of ours' },
       ]);
+  });
+
+  it(
+    "says why each type cannot go by the drivers' own reasons, in a person's words and with no tool's name, and none " +
+      'a platform never has',
+    async () => {
+      // an emulator's routes, as its driver reads them: one app with no Firebase Messaging, and one not installed
+      const adb = new Adb();
+      vi.spyOn(adb, 'exec').mockImplementation((_serial: string, command: string) =>
+        Promise.resolve(
+          command.includes('pm path dev.shop') ? 'package:/data/app/shop/base.apk' : '',
+        ),
+      );
+      const device = new FakeDevice();
+      device.events = new AndroidDevice('emulator-5999', adb).events;
+      device.apps = {
+        listApps: () => Promise.resolve([{ id: 'dev.shop', name: 'Shop' }]),
+      } as unknown as AppManager;
+      const { sends, told } = sendsOn(device);
+      const typesFor = async (app: string, on = sends) => {
+        told.length = 0;
+        on.onWindow({ op: 'control', name: 'pushes', app });
+        await expect.poll(() => told.find((m) => 'types' in m)).toBeDefined();
+        return must(
+          told.find((m) => 'types' in m),
+          'the types',
+        ).types as {
+          type: string;
+          why?: string;
+        }[];
+      };
+      const shop = await typesFor('dev.shop');
+      expect(shop.map((t) => t.type)).toEqual([
+        'alert',
+        'background',
+        'rich',
+        'live_activity',
+        'tapped',
+      ]);
+      expect(shop.find((t) => t.type === 'alert')?.why).toBe(
+        'This app has no Firebase Messaging, and an Android push reaches an app only through it.',
+      );
+      expect((await typesFor('dev.gone')).find((t) => t.type === 'rich')?.why).toBe(
+        'This app is not installed on this device.',
+      );
+      // a simulator's, as its driver gives them with no APNs set up
+      const simulator = new FakeDevice();
+      simulator.events = new IosSimulatorDevice('00000000-0000-4000-8000-000000000001').events;
+      simulator.apps = device.apps;
+      const onSimulator = sendsOn(simulator);
+      onSimulator.sends.onWindow({ op: 'control', name: 'pushes', app: 'dev.shop' });
+      await expect.poll(() => onSimulator.told.find((m) => 'types' in m)).toBeDefined();
+      const sim = must(
+        onSimulator.told.find((m) => 'types' in m),
+        'the types',
+      ).types as {
+        type: string;
+        why?: string;
+      }[];
+      expect(Object.fromEntries(sim.map((t) => [t.type, t.why ?? 'sent']))).toEqual({
+        alert: 'sent',
+        background: APNS_ONLY,
+        rich: APNS_ONLY,
+        live_activity: APNS_ONLY,
+        tapped: 'A simulator taps no push itself: send an alert, then tap its banner.',
+        voip: APNS_ONLY,
+        widgets: APNS_ONLY,
+      });
+    },
+  );
+
+  it("says what a person does where a push reached nothing, in a person's words", async () => {
+    const device = new FakeDevice();
+    device.apps = { listApps: () => Promise.resolve([]) } as unknown as AppManager;
+    device.events = {
+      pushRoutes: () =>
+        Promise.resolve([{ type: 'alert', route: 'by simctl', fields: ['title'], template: '{}' }]),
+      push: (app: string) =>
+        Promise.reject(
+          new DeviceError(
+            'UNSUPPORTED',
+            `${app} is not allowed notifications, and is not in front: the push reached nothing`,
+            PUSH_NOT_ALLOWED_HINT,
+          ),
+        ),
+    } as unknown as DeviceEvents;
+    const { sends, answer } = sendsOn(device);
+    sends.onWindow({
+      op: 'control',
+      name: 'push',
+      args: { app: 'dev.shop', type: 'alert', title: 'T' },
+    });
+    expect(await answer()).toMatchObject({
+      ok: false,
+      hint: 'Open the app and allow its notifications when it asks, then send again. Nothing can allow them on a simulator for it, and an app in front gets a push in its code all the same.',
+    });
   });
 
   it('says where the links of an app would stand why a device cannot tell them', async () => {
