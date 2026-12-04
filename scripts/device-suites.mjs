@@ -65,6 +65,7 @@ export const MEASURING = [
 export const RESTARTING = [
   'driving',
   'hub',
+  'hub-switch',
   'hub.pool',
   'lifecycle',
   'mirror.android',
