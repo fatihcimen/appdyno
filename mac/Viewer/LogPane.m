@@ -85,6 +85,8 @@ NSTextView *MVReadText(NSString *name, NSString *label, NSView *_Nullable *_Nonn
     _crashPart = [self crashPart];
     MVPaneFill(self, @[sections, _logPart, _crashPart], 10);
     [self showSection:NO];
+    // the card says what it waits for before the parent's first word, which a slow device keeps for seconds
+    [self showEmpty];
   }
   return self;
 }
