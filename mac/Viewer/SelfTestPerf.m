@@ -162,4 +162,5 @@ void MVCheckPerfPane(void) {
   checkKeptResult();
   checkLongIdWhole();
   checkRefusedWhole();
+  MVCheckReadings();
 }
