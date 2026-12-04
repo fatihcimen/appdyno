@@ -54,11 +54,12 @@ describe('what a window sends to its device', () => {
   };
 
   it("names the device in what an op says as it goes by its name, as the window's title does, not by its id", async () => {
-    const device = new FakeDevice();
-    device.views = () => {
-      reportProgress(`connecting to ${device.serial}`);
-      return Promise.resolve({ truncated: false, views: [] });
-    };
+    const device = Object.assign(new FakeDevice(), {
+      views: () => {
+        reportProgress(`connecting to ${device.serial}`);
+        return Promise.resolve({ truncated: false, views: [] });
+      },
+    });
     const told: Record<string, unknown>[] = [];
     const sends = windowSends(
       new ServerContext(DEFAULT_POLICY, []),
