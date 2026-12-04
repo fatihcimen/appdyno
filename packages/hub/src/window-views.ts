@@ -145,9 +145,25 @@ export function windowViews(
     return next;
   };
 
+  /**
+   * The screen as this pane compares it: its layout and its words. A layout's digest leaves words out, and a label that
+   * ticks, as a counter or a clock, left the rows saying what it said at the read.
+   */
+  const latest = o.latest;
+  const worded =
+    latest &&
+    (() => {
+      const s = latest();
+      return (
+        s && {
+          hash: `${s.hash}\n${s.list.map((e) => `${e.label}\t${e.value ?? ''}`).join('\n')}`,
+        }
+      );
+    });
+
   /** The screen changed and has stood still: its views are read as a person would ask, with no button to press. */
   const screens = settledScreens(
-    o.latest,
+    worded,
     () =>
       void again(true).catch((e: unknown) =>
         tell({ ok: false, text: e instanceof Error ? e.message : String(e) }),

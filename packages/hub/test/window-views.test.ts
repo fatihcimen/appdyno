@@ -49,12 +49,15 @@ describe("a window's Views pane", () => {
     const told: Record<string, unknown>[] = [];
     const session = () => ({ tell: (m: Record<string, unknown>) => void told.push(m) });
     const sends = windowSends(new ServerContext(DEFAULT_POLICY, []), device, session);
-    const state = { recording: false, measuring: false, screen: '' };
+    const state = { recording: false, measuring: false, screen: '', words: '' };
     const pane = windowViews(device, session, sends.call, {
       recording: () => state.recording,
       measuring: () => state.measuring,
-      // the screen as the window's follower read it last, by its hash alone
-      latest: () => (state.screen ? ({ hash: state.screen } as Screen) : undefined),
+      // the screen as the window's follower read it last, by its layout's hash and its words
+      latest: () =>
+        state.screen
+          ? ({ hash: state.screen, list: [{ label: state.words }] } as unknown as Screen)
+          : undefined,
     });
     const last = async () => {
       await expect.poll(() => told.some((m) => 'ok' in m), { timeout: 6_000 }).toBe(true);
@@ -235,6 +238,26 @@ describe("a window's Views pane", () => {
     await pause(1_600);
     expect(asked).toHaveLength(2);
     expect(told).toEqual([]);
+    pane.end();
+  });
+
+  it('reads the views again where only the words changed, as a counter that ticks: the layout the same', async () => {
+    // a label's text, as the read gives it, is what the screen's words say
+    const on = { words: 'Count 1' };
+    const { pane, asked, last, state } = paneOn(async (at) => {
+      const tree = await placing(at);
+      return { ...tree, views: tree.views.map((v, i) => (i === 0 ? { ...v, text: on.words } : v)) };
+    });
+    state.screen = 'home';
+    state.words = on.words;
+    pane.onWindow({ op: 'paneWatch', pane: 'views', on: true });
+    await last();
+    await pause(1_600);
+    expect(asked).toHaveLength(1);
+    state.words = on.words = 'Count 2';
+    await expect.poll(() => asked.length, { timeout: 6_000 }).toBe(2);
+    const answer = await last();
+    expect(JSON.stringify(answer)).toContain('Count 2');
     pane.end();
   });
 

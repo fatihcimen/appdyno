@@ -12,7 +12,7 @@ const LOOK_MS = 300;
  * stands still, as a clock, a feed or an animation, is read this often all the same; without it, never until it stands.
  */
 export function settledScreens(
-  latest: (() => Screen | undefined) | undefined,
+  latest: (() => Pick<Screen, 'hash'> | undefined) | undefined,
   changed: () => void,
   busy: () => boolean,
   movingMs?: number,
