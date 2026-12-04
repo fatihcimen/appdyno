@@ -36,7 +36,6 @@ const MVWordRow MVWordTableActivity[] = {
     {"Launch an app", "Bir uygulamayı başlat"},
     {"Manage an app", "Bir uygulamayı yönet"},
     {"Move files", "Dosyaları taşı"},
-    {"Open a link", "Bir bağlantı aç"},
     {"Send a push", "Bildirim gönder"},
     {"Read the logs", "Günlükleri oku"},
     {"Capture network traffic", "Ağ trafiğini yakala"},

@@ -231,10 +231,7 @@ export type ViewerOrder = Staged &
   (
     | {
         op: 'activity';
-        /**
-         * Calls an agent made on the device, oldest first: what it did (`said`), at what (`on`), why it failed
-         * (`failure`) and who called (`client`), as a person reads each. The first telling holds those it kept before.
-         */
+        /** An agent's calls on the device, oldest first, as a person reads each; the first telling, all kept. */
         calls: {
           at: number;
           ms: number;
