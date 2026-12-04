@@ -156,7 +156,7 @@ void MVCheckViews(NSString *fixtures) {
   NSUInteger drawn = MVViewsShown(views).count;
   MVCheck(@"views: the fixture's UIKit screen stands as a plane for each view drawn, and a row for each", scene.planes == drawn && pane.rows.count == drawn && drawn > 100 && CGSizeEqualToSize(scene.screen, screen), [NSString stringWithFormat:@"%lu planes, %lu rows, %lu drawn", (unsigned long)scene.planes, (unsigned long)pane.rows.count, (unsigned long)drawn]);
   MVCheck(@"views: it says how many views are drawn, and by what most", [pane.said isEqual:MVFormat(@"%@ views drawn, most by %@", @[@(drawn).stringValue, @"UIKit inside SwiftUI"])], pane.said);
-  // beside Read Again it has less than a pane's width: what it says takes a second line, and the line is not cut
+  // what it says takes the lines it needs, and no line is cut
   __block NSTextField *said = nil;
   __block __weak void (^find)(NSView *);
   void (^seek)(NSView *) = ^(NSView *view) {
@@ -167,7 +167,7 @@ void MVCheckViews(NSString *fixtures) {
   seek(pane);
   [pane layoutSubtreeIfNeeded];
   double needs = [said.cell cellSizeForBounds:NSMakeRect(0, 0, NSWidth(said.frame), CGFLOAT_MAX)].height;
-  MVCheck(@"views: what it says beside Read Again stands whole, a second line if it needs one", said && NSHeight(said.frame) + 0.5 >= needs, [NSString stringWithFormat:@"%.0f high, needs %.0f, %.0f wide", NSHeight(said.frame), needs, NSWidth(said.frame)]);
+  MVCheck(@"views: what it says stands whole, on as many lines as it needs", said && NSHeight(said.frame) + 0.5 >= needs, [NSString stringWithFormat:@"%.0f high, needs %.0f, %.0f wide", NSHeight(said.frame), needs, NSWidth(said.frame)]);
   NSInteger stack = [views indexOfObjectPassingTest:^BOOL(NSDictionary *v, __unused NSUInteger at, __unused BOOL *stop) {
     return [v[@"class"] isEqual:@"UIStackView"];
   }];

@@ -1,5 +1,5 @@
 // The Views pane: the app's native views as `read_screen` `views` reads them, the call an agent makes, read by the parent
-// while the pane shows and on Read Again, drawn in 3D from a picture of the screen; each as a row, and the one chosen
+// as the pane shows and again each time the screen changes and stands still, with nothing to press; drawn in 3D from a picture of the screen; each as a row, and the one chosen
 // whole with the constraints that place it, as the same call with a selector gives them. A Flutter app's own widgets,
 // which the same call reads from its Dart VM service, follow as rows, each marked where the screen shows its words.
 #import "ViewsPane.h"
@@ -47,7 +47,9 @@ static NSString *const kWidgetKey = @"w";
 
 @implementation MVViewsPane {
   NSTextField *_state;
-  NSButton *_again, *_probe, *_copy;
+  NSButton *_probe, *_copy;
+  /// The picture, the list and the view chosen: shown only while there are views to show, else the pane says why.
+  NSArray<NSView *> *_shown;
   /// The picture of the screen the views are cut from, as the parent saved it.
   NSString *_file;
   NSSlider *_spread;
@@ -72,16 +74,9 @@ static NSString *const kWidgetKey = @"w";
     _views = @[];
     _widgets = @[];
     _state = MVPaneNote(@"Shows the app's views once they are read");
-    _state.maximumNumberOfLines = 2;
+    // a refusal may say why and what to do: it is read whole, at the pane's width
+    _state.maximumNumberOfLines = 0;
     MVHoldContent(_state);
-    [_state setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
-    _again = MVPlaceButton(@"Read Again", @"viewsRead", self, @selector(again:));
-    _again.toolTip = MVWord(@"Reads the app's views and the screen once more");
-    NSStackView *head = [NSStackView stackViewWithViews:@[_state, _again]];
-    head.spacing = 8;
-    // its lines are as wide as Read Again leaves it: measured at a pane's whole width, "60 views drawn, most by Android
-    // views" was a line high and its last words were cut, beside the button
-    _state.preferredMaxLayoutWidth -= _again.fittingSize.width + head.spacing;
     _probe = MVPlaceButton(@"Start With the View Probe", @"viewsProbe", self, @selector(probe:));
     _probe.toolTip = MVWord(@"Starts the app in front again with the view probe in it, which reads its views");
     _probe.hidden = YES;
@@ -113,7 +108,10 @@ static NSString *const kWidgetKey = @"w";
     [card.heightAnchor constraintEqualToConstant:kDetailHigh].active = YES;
     _copy = MVPlaceButton(@"Copy Picture", @"viewsCopy", self, @selector(copyPicture:));
     _copy.toolTip = MVWord(@"Copies the view chosen as the screen shows it, as take_screenshot ref gives an agent an element's");
-    MVPaneFill(self, @[head, _probe, MVCardInset(_scene, 2, 2), spreadRow, _list, card, MVPaneRow(@[_copy])], 10);
+    NSView *copyRow = MVPaneRow(@[_copy]);
+    _shown = @[MVCardInset(_scene, 2, 2), spreadRow, _list, card, copyRow];
+    MVPaneFill(self, [@[_state, _probe] arrayByAddingObjectsFromArray:_shown], 10);
+    [self showParts];
     [self showDetail];
   }
   return self;
@@ -134,11 +132,8 @@ static NSString *const kWidgetKey = @"w";
   _placed = nil;
   [_scene showViews:_views picture:nil];
   _list.rows = @[];
+  [self showParts];
   [self showDetail];
-}
-
-- (void)again:(id)sender {
-  MVPaneSend(self, @{@"op": @"control", @"name": @"viewsRead"});
 }
 
 - (void)probe:(id)sender {
@@ -198,7 +193,14 @@ static NSString *const kWidgetKey = @"w";
   NSString *drawn = framework ? MVFormat(@"%@ views drawn, most by %@", @[count, framework]) : MVFormat(@"%@ views drawn", @[count]);
   if (_widgets.count) drawn = MVFormat(@"%@; %@ Flutter widgets of the app's own", @[drawn, @(_widgets.count).stringValue]);
   _state.stringValue = ok ? drawn : MVCapitalized(MVSentence([m[@"text"] description] ?: @""));
+  [self showParts];
   [self showDetail];
+}
+
+/// Empty cards say nothing: with no views read, the pane is its words alone.
+- (void)showParts {
+  BOOL any = _views.count || _widgets.count;
+  for (NSView *part in _shown) part.hidden = !any;
 }
 
 - (void)choose:(NSInteger)at {
