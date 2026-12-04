@@ -83,14 +83,14 @@ static NSArray<NSToolbarItemIdentifier> *items(void) {
   NSToolbarItem *item = [[NSToolbarItem alloc] initWithItemIdentifier:name];
   item.label = MVWord(labels[name]);
   item.view = views[name];
-  if (!_barItems) _barItems = [NSMutableDictionary dictionary];
-  return _barItems[name] = item;
+  return item;
 }
 
 /// A toolbar item stands only where what it holds does: an empty one is no control to press.
 - (void)showBar {
   if (@available(macOS 15, *))
-    for (NSToolbarItem *item in _barItems.allValues) item.hidden = item.view.hidden;
+    for (NSToolbarItem *item in _home.toolbar.items)
+      if (item.view) item.hidden = item.view.hidden;
 }
 
 - (NSWindow *)home {
