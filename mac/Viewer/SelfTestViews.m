@@ -35,11 +35,12 @@ static void look(MVViewsScene *scene, NSString *name) {
   [[rep representationUsingType:NSBitmapImageFileTypePNG properties:@{}] writeToFile:[@(folder) stringByAppendingPathComponent:[name stringByAppendingPathExtension:@"png"]] atomically:YES];
 }
 
-/// Whether a view's edge passes within a point of `p`: the 3D draws each view's edges over the picture.
-static BOOL nearEdge(NSArray<NSDictionary *> *views, NSPoint p) {
+/// Whether a view's edge passes near `p`: the 3D draws each view's edges over the picture.
+/// `by`: how near, in the screen's points, as a point of the scene covers them: an edge blends what is on its sides.
+static BOOL nearEdge(NSArray<NSDictionary *> *views, NSPoint p, CGFloat by) {
   __block BOOL near = NO;
   [MVViewsShown(views) enumerateIndexesUsingBlock:^(NSUInteger at, BOOL *stop) {
-    NSRect r = NSInsetRect(rectOf(views[at]), -1.5, -1.5), in = NSInsetRect(rectOf(views[at]), 1.5, 1.5);
+    NSRect r = NSInsetRect(rectOf(views[at]), -by, -by), in = NSInsetRect(rectOf(views[at]), by, by);
     *stop = near = NSPointInRect(p, r) && !NSPointInRect(p, in);
   }];
   return near;
@@ -83,7 +84,7 @@ static void checkPicture(MVViewsScene *scene, NSArray<NSDictionary *> *views, NS
   for (NSUInteger at = shown.firstIndex; at != NSNotFound; at = [shown indexGreaterThanIndex:at]) {
     NSRect r = rectOf(views[at]);
     NSPoint tap = inside(r);
-    if (nearEdge(views, tap)) continue;
+    if (nearEdge(views, tap, MAX(1.5, screen.height / NSHeight(scene.bounds)))) continue;
     compared++;
     NSPoint in = [scene pointOf:tap];
     // a snapshot's pixels run from the top, a view's points from the bottom
@@ -170,6 +171,20 @@ void MVCheckViews(NSString *fixtures) {
   [pane layoutSubtreeIfNeeded];
   double needs = [said.cell cellSizeForBounds:NSMakeRect(0, 0, NSWidth(said.frame), CGFLOAT_MAX)].height;
   MVCheck(@"views: what it says stands whole, on as many lines as it needs", said && NSHeight(said.frame) + 0.5 >= needs, [NSString stringWithFormat:@"%.0f high, needs %.0f, %.0f wide", NSHeight(said.frame), needs, NSWidth(said.frame)]);
+  // it read by itself as the screen changed, and said nothing of it: a person pressed Read Again to be sure
+  NSDate *readAt = [NSDate dateWithTimeIntervalSince1970:1795000000];
+  NSDateFormatter *clock = [NSDateFormatter new];
+  clock.timeStyle = NSDateFormatterMediumStyle;
+  clock.dateStyle = NSDateFormatterNoStyle;
+  [pane show:@{@"op": @"answer",
+               @"name": @"views",
+               @"read": @(readAt.timeIntervalSince1970 * 1000)}];
+  MVCheck(@"views: it says when it read, and that it reads again as the screen changes, its views kept", [pane.when isEqual:MVFormat(@"Read at %@, and again as the screen changes", @[[clock stringFromDate:readAt]])] && pane.rows.count == drawn && scene.planes == drawn, pane.when);
+  NSView *list = [pane valueForKey:@"_list"];
+  NSTextField *hint = [pane valueForKey:@"_hint"];
+  [pane layoutSubtreeIfNeeded];
+  // the picture and the card left the list two rows at the Inspector's height
+  MVCheck(@"views: the list has room for six rows at least, and the card with no view chosen says so in words", NSHeight(list.frame) >= 6 * 26 && !hint.isHiddenOrHasHiddenAncestor && !(hint.font.fontDescriptor.symbolicTraits & NSFontDescriptorTraitMonoSpace) && [pane.detail isEqual:MVWord(@"Choose a view on the picture or in the list")], [NSString stringWithFormat:@"%.0f high in %.0f; %@", NSHeight(list.frame), NSHeight(pane.bounds), pane.detail]);
   NSInteger stack = [views indexOfObjectPassingTest:^BOOL(NSDictionary *v, __unused NSUInteger at, __unused BOOL *stop) {
     return [v[@"class"] isEqual:@"UIStackView"];
   }];

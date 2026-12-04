@@ -25,7 +25,12 @@ export const VIEWS_SAY = {
   measuring: 'Not read while a measure runs',
   recording: 'The view probe restarts the app: stop the recording first',
   changed: 'The screen changed: read the views again',
+  probe:
+    'The app runs without the view probe, which reads its views. Start it again with the probe in it to read them',
 };
+
+/** A screen that never stands still, as a clock or a feed, is read again this often all the same. */
+const MOVING_MS = 5_000;
 
 /** A refusal that a restart with the view probe answers: none in the app, or an earlier version's. */
 const NO_PROBE = /runs without the view probe|view probe in this app is an earlier version's/;
@@ -90,16 +95,25 @@ export function windowViews(
       // not theirs, as the system's own, takes no probe, and the way to its views is an app of their own
       const probing = code === 'UNSUPPORTED' && NO_PROBE.test(answer.text);
       const mine = probing && (await frontApp(device).catch(() => undefined))?.mine === true;
-      const refused =
-        probing && !mine
-          ? { ok: false, text: VIEWS_SAY.none, views: [] }
-          : { ...answer, views: [], ...(probing && { probe: true }) };
+      // the probe's own words name the app by its id and how its bundle was looked through: an agent's, not a person's
+      const refused = probing
+        ? {
+            ok: false,
+            text: mine ? VIEWS_SAY.probe : VIEWS_SAY.none,
+            views: [],
+            ...(mine && { probe: true }),
+          }
+        : { ...answer, views: [] };
       if (!same(quiet, refused)) tell(refused);
       return;
     }
     views = (data?.views as NativeView[] | undefined) ?? [];
-    // the same views read again by itself are no news: the pane keeps the view chosen and its constraints
-    if (same(quiet, { views, widgets: data?.widgets })) return;
+    // the same views read again by itself are no news: the pane keeps the view chosen and its constraints, and is told
+    // only when they were read, that a person sees the pane follows the screen
+    if (same(quiet, { views, widgets: data?.widgets })) {
+      tell({ read: Date.now() });
+      return;
+    }
     const file = await shot().catch(() => undefined);
     // the screen in the units of the read's places: what marks a widget where no view says how big the screen is
     const size = (await device.screenNow?.().catch(() => undefined)) ?? device.hello?.screen;
@@ -112,6 +126,7 @@ export function windowViews(
       ...(typeof data?.framework === 'string' && { framework: data.framework }),
       ...(file && { picture: file }),
       ...(size && { screen: { w: size.w, h: size.h } }),
+      read: Date.now(),
     });
   };
   /** One read at a time: a second asked meanwhile waits for it, then reads anew. */
@@ -138,6 +153,7 @@ export function windowViews(
         tell({ ok: false, text: e instanceof Error ? e.message : String(e) }),
       ),
     () => reading !== undefined || o.measuring(),
+    MOVING_MS,
   );
 
   const pick = async (at: number) => {

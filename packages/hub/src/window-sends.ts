@@ -115,8 +115,15 @@ export function windowSends(
   device: Device,
   session: () => Pick<WindowSession, 'tell'>,
   inOrder: (work: () => Promise<void>) => Promise<void> = (work) => work(),
+  /** The device's name, as the window's title has it: a tool's progress names the device by its id. */
+  named?: string,
 ) {
   const { serial } = device;
+  const idOf = new RegExp(
+    `(?<![\\w-])${serial.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w-])`,
+    'g',
+  );
+  const byName = (line: string) => (named ? line.replace(idOf, named) : line);
   const tell = (name: string, m: Record<string, unknown>) =>
     session().tell({ op: 'answer', name, ...m });
   const recent = () => recentLinks.read(serial) ?? [];
@@ -148,7 +155,7 @@ export function windowSends(
       let answered = false;
       const progress = name
         ? (line: string) => {
-            if (!answered) tell(name, { line: spokenDone(line) });
+            if (!answered) tell(name, { line: spokenDone(byName(line)) });
           }
         : undefined;
       const ask =

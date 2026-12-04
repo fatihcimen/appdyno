@@ -148,7 +148,13 @@ export class Parent {
       },
     );
     const flow = windowFlow(this.ctx, device, hardware, () => session, controls.measuring);
-    const sends = windowSends(this.ctx, device, () => session, flow.inOrder);
+    const sends = windowSends(
+      this.ctx,
+      device,
+      () => session,
+      flow.inOrder,
+      hardware?.name ?? hardware?.model,
+    );
     const logs = windowLogs(this.ctx, device, () => session);
     const network = windowNetwork(device, this.ctx.policy, () => session, sends.call, {
       recording: flow.recording,

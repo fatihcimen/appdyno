@@ -337,6 +337,8 @@ const MVWordRow MVWordTablePanes[] = {
     {"The view chosen", "Seçilen görünüm"},
     {"The views in 3D: the list below has each of them in words", "Görünümler üç boyutlu: aşağıdaki liste her birini sözcüklerle verir"},
     {"%@ views drawn", "%@ görünüm çizildi"},
+    {"Read at %@, and again as the screen changes", "%@ saatinde okundu; ekran değiştikçe yeniden okunur"},
+    {"The app runs without the view probe, which reads its views. Start it again with the probe in it to read them", "Uygulama, görünümlerini okuyan görünüm probe'u olmadan çalışıyor. Onları okumak için uygulamayı probe içindeyken yeniden başlatın"},
     {"%@ views drawn, most by %@", "%1$@ görünüm çizildi, çoğunu %2$@ çiziyor"},
     {"Choose a view on the picture or in the list", "Resimden ya da listeden bir görünüm seçin"},
     {"Flutter widgets", "Flutter widget'ları"},
