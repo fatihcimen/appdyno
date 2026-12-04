@@ -207,6 +207,7 @@ NSArray<MVRow *> *MVDataTreeRows(NSArray<NSDictionary *> *entries, NSSet<NSStrin
   if (_part == MVDataPrefs) {
     for (NSDictionary *file in m[@"files"] ?: @[]) {
       [rows addObject:[MVRow headerNamed:file[@"name"]]];
+      if (![file[@"prefs"] count]) [rows addObject:[self row:MVWord(@"Empty") detail:@"" symbol:@"key" key:@""]];
       for (NSDictionary *p in file[@"prefs"]) [rows addObject:[self row:p[@"key"] detail:[NSString stringWithFormat:@"%@  ·  %@", p[@"type"], p[@"value"]] symbol:@"key" key:[NSString stringWithFormat:@"p:%@\n%@", file[@"name"], p[@"key"]]]];
     }
     if (m && ![m[@"files"] count]) [rows addObject:[self row:MVWord(@"No preferences file") detail:@"" symbol:@"key" key:@""]];
@@ -215,7 +216,10 @@ NSArray<MVRow *> *MVDataTreeRows(NSArray<NSDictionary *> *entries, NSSet<NSStrin
   }
   if (_part == MVDataSql) {
     for (NSDictionary *db in m[@"databases"] ?: @[]) {
-      [rows addObject:[MVRow headerNamed:db[@"path"]]];
+      // its file's name: a simulator's path, Library/Caches/<the app's id>/Cache.db, was cut off at the Inspector's width
+      MVRow *named = [MVRow headerNamed:[db[@"path"] lastPathComponent]];
+      named.help = db[@"path"];
+      [rows addObject:named];
       for (NSDictionary *t in db[@"tables"]) [rows addObject:[self row:t[@"name"] detail:MVFormat(@"%@ rows", @[[t[@"rows"] stringValue]]) symbol:@"tablecells" key:[NSString stringWithFormat:@"t:%@\n%@", db[@"path"], t[@"name"]]]];
     }
     if (m && ![m[@"databases"] count]) [rows addObject:[self row:MVWord(@"No SQLite database") detail:@"" symbol:@"tablecells" key:@""]];
