@@ -1,4 +1,12 @@
-import { inCall, must, openPath, type Device, type MirrorSession } from '@appdyno/core';
+import {
+  inCall,
+  must,
+  openPath,
+  PUSH_NOT_ALLOWED_HINT,
+  PUSH_STOPPED_HINT,
+  type Device,
+  type MirrorSession,
+} from '@appdyno/core';
 import { loud, NO_BASELINE, writeDashboard, type Noise, type Outcome } from '@appdyno/perf';
 import { measureHistory, type PastMeasure } from './history.js';
 import { scenarioOf } from './path-checks.js';
@@ -80,6 +88,14 @@ export const PERSON_HINTS = new Map([
   [CONNECTION_HINT, 'The device is not connected, or stopped answering. Try once more.'],
   [CHANGE_HINT, 'Nothing was done. Change it and try again.'],
   [NO_APP_HINT, "Give the app's id, as the Apps pane lists it."],
+  [
+    PUSH_NOT_ALLOWED_HINT,
+    'Open the app and allow its notifications when it asks, then send again. Nothing can allow them on a simulator for it, and an app in front gets a push in its code all the same.',
+  ],
+  [
+    PUSH_STOPPED_HINT,
+    'Launch the app once, then send again: an app that was force-stopped takes no push.',
+  ],
   [
     byPerson('by --allow-apps'),
     'The hub was started with a list of allowed apps that leaves this one out.',
