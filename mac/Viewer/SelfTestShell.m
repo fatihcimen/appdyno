@@ -74,13 +74,25 @@ static void checkTabs(void) {
   [window pokeClick:@"status"];
   MVPump(0.2);
   [window showPane:MVPaneActivity];
-  for (int i = 0; i < 3; i++) [window addActivity:@{@"at": @(i * 1000),
-                                                    @"tool": @"tap",
-                                                    @"ok": @YES,
-                                                    @"ms": @3,
-                                                    @"time": @"12:00"}];
-  [window.nsWindow displayIfNeeded];
+  [window addActivity:@{@"calls": @[@{@"at": @0,
+                                      @"ok": @YES,
+                                      @"ms": @3,
+                                      @"said": @"Tap"},
+                                    @{@"at": @1000,
+                                      @"ok": @YES,
+                                      @"ms": @3,
+                                      @"said": @"Tap"},
+                                    @{@"at": @2000,
+                                      @"ok": @YES,
+                                      @"ms": @3,
+                                      @"said": @"Tap"}]}];
   MVPump(0.1);
+  [window.nsWindow displayIfNeeded];
+  // in a stack, a scroll view has no height of its own: the list took none where the pane's slack took the room
+  NSView *card = [window.inspector.activity valueForKey:@"_card"];
+  MVCheck(@"activity: the list takes the room of the Inspector under its search", NSHeight(card.frame) > NSHeight(window.inspector.activity.frame) - 80, [NSString stringWithFormat:@"%@ in %@", NSStringFromRect(card.frame), NSStringFromRect(window.inspector.activity.frame)]);
+  NSTableView *table = [window.inspector.activity valueForKey:@"_table"];
+  MVCheck(@"activity: a run's heading is as tall as a call, its two lines whole", NSHeight([table rectOfRow:0]) == NSHeight([table rectOfRow:1]), [NSString stringWithFormat:@"%.0f and %.0f", NSHeight([table rectOfRow:0]), NSHeight([table rectOfRow:1])]);
   NSUInteger open = window.inspector.activity.lines;
   MVRealClick(window.nsWindow, window.inspector.activity.firstLinePoint);
   MVPump(0.2);
@@ -141,51 +153,6 @@ static void checkLine(void) {
     if ([part isKindOfClass:NSTextField.class]) words = [part convertRect:part.bounds toView:capsule];
   BOOL whole = [capsule.toolTip hasPrefix:@"Picture lags by seconds: the guest"] && [capsule.toolTip hasSuffix:@"with no lag"];
   MVCheck(@"capsule: a long note is said short and capitalised, inside the capsule, and whole in its tooltip", [capsule.words isEqual:@"Picture lags by seconds"] && NSContainsRect(capsule.bounds, words) && NSWidth(capsule.frame) <= 220 && whole, [NSString stringWithFormat:@"%@: words %@ in %@; %@", capsule.words, NSStringFromRect(words), NSStringFromRect(capsule.bounds), capsule.toolTip]);
-}
-
-static void checkActivity(void) {
-  MVActivityPane *pane = [[MVActivityPane alloc] initWithFrame:NSMakeRect(0, 0, 288, 400)];
-  for (int i = 0; i < 23; i++) [pane add:@{@"at": @(1000 + i * 1000),
-                                           @"tool": @"tap",
-                                           @"ok": @YES,
-                                           @"ms": @3,
-                                           @"time": @"12:00",
-                                           @"done": @"Tapped Sign in"}];
-  MVCheck(@"activity: calls close together are one run, said in a line", [pane.firstLine isEqual:@"Worked for 22 s · 23 calls"], pane.firstLine);
-  [pane add:@{@"at": @(100000),
-              @"tool": @"tap",
-              @"ok": @YES,
-              @"ms": @3,
-              @"time": @"12:01"}];
-  MVCheck(@"activity: a gap starts a new run, which stands first", [pane.firstLine isEqual:@"Worked for 1 s · 1 call"], pane.firstLine);
-  [pane add:@{@"at": @(101000),
-              @"tool": @"tap",
-              @"ok": @NO,
-              @"ms": @3,
-              @"time": @"12:01",
-              @"done": @"Tapped Sign in"}];
-  MVList *list = [pane valueForKey:@"_list"];
-  NSString *english = list.rows[1].title;
-  MVTestTurkish(YES);
-  [pane add:@{@"at": @(102000),
-              @"tool": @"tap",
-              @"ok": @YES,
-              @"ms": @3,
-              @"time": @"12:01"}];
-  MVTestTurkish(NO);
-  MVCheck(@"activity: a call that failed says so in words, as well as by its mark, in Turkish too", [english isEqual:@"Failed: Tapped Sign in"] && list.rows[2].symbol && [list.rows[2].title isEqual:@"Başarısız: Sign in öğesine dokunuldu"], [NSString stringWithFormat:@"%@ / %@", english, list.rows[2].title]);
-}
-
-/// An agent that never stops for 20 s is one run for an hour: it keeps its newest calls, as the pane keeps its newest runs.
-static void checkLongRun(void) {
-  MVActivityPane *busy = [[MVActivityPane alloc] initWithFrame:NSMakeRect(0, 0, 288, 400)];
-  for (int i = 0; i < 250; i++) [busy add:@{@"at": @(1000 + i * 1000),
-                                            @"tool": @"tap",
-                                            @"ok": @YES,
-                                            @"ms": @3,
-                                            @"time": @"12:00",
-                                            @"done": @"Tapped Sign in"}];
-  MVCheck(@"activity: one run that never pauses keeps its newest 200 calls, and counts them all", busy.lines == 201 && [busy.firstLine isEqual:@"Worked for 4 min · 250 calls"], [NSString stringWithFormat:@"%lu lines, %@", (unsigned long)busy.lines, busy.firstLine]);
 }
 
 static void checkPlaces(void) {
@@ -429,8 +396,7 @@ void MVCheckShell(void) {
   checkMotion();
   checkStateMoves();
   checkLine();
-  checkActivity();
-  checkLongRun();
+  MVCheckActivity();
   checkTabs();
   checkPlaces();
   checkGoneAnotherWay();

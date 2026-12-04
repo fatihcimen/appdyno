@@ -1,6 +1,7 @@
 import type { MirrorSession } from '@appdyno/core';
 import {
   activityFollower,
+  activitySince,
   type ActivityLine,
   approvalQuestion,
   approvalAnswer,
@@ -9,34 +10,17 @@ import {
   handoffRequest,
   pauseAsked,
 } from '@appdyno/ops';
+import { callOf } from './activity-words.js';
 import { WINDOW } from './measures.js';
 
 const POLL_MS = 250;
 /** The pill goes this long after the last call. */
 const DRIVING_MS = 2_000;
-const ARGS_SHOWN = 200;
 /** A device that waits for a person shows it this long after it was last seen waiting. */
 export const NOTICE_SHOWN_MS = 15_000;
 
-/** What a tool said it did, as a person reads it: `tapped e12 "Sign in"` is `Tapped Sign in`. */
-export const spokenDone = (done: string | undefined) => {
-  if (!done) return undefined;
-  const plain = done
-    .replace(/\b[a-z]?\d+ "((?:[^"\\]|\\.)*)"/g, '$1')
-    .replace(/ \((up|down|left|right)\)$/, '');
-  return plain.charAt(0).toUpperCase() + plain.slice(1);
-};
-
-const forWindow = ({ at, tool, ms, ok, args, done }: ActivityLine) => ({
-  op: 'activity' as const,
-  at,
-  time: new Date(at).toLocaleTimeString(),
-  tool,
-  ms,
-  ok,
-  args: JSON.stringify(args).slice(0, ARGS_SHOWN),
-  ...(done && { done: spokenDone(done) }),
-});
+/** The calls a window lists as it opens, of those its device kept: the file holds some hours of them. */
+const PAST_SHOWN = 2_000;
 
 /**
  * A measure another process keeps for the gate on this device, which asks its window to stop the stream, as the window
@@ -70,6 +54,10 @@ export function followDevice(
   each?: () => void,
   heard?: (line: ActivityLine) => void,
 ) {
+  // what the device kept before is listed as the window opens, and nothing of it is driving now
+  let past: ActivityLine[] | undefined = activitySince(serial, 0)
+    .filter((l) => l.client !== WINDOW)
+    .slice(-PAST_SHOWN);
   const lines = activityFollower(serial);
   let lastCall = 0;
   let driving = false;
@@ -80,8 +68,11 @@ export function followDevice(
   const timer = setInterval(() => {
     each?.();
     const now = Date.now();
+    if (past?.length) session.tell({ op: 'activity', calls: past.map(callOf) });
+    past = undefined;
     // what a person sent from this window is no agent driving
-    for (const line of lines().filter((l) => l.client !== WINDOW)) {
+    const calls = lines().filter((l) => l.client !== WINDOW);
+    for (const line of calls) {
       lastCall = now;
       driving = true;
       session.tell({
@@ -90,10 +81,11 @@ export function followDevice(
         tool: line.tool,
         ...(line.client && { client: line.client }),
       });
-      session.tell(forWindow(line));
       if (line.touched) session.tell({ op: 'touchAt', ...line.touched, agent: true });
       heard?.(line);
     }
+    // the calls of a turn in one telling: a pane lists them in one pass
+    if (calls.length) session.tell({ op: 'activity', calls: calls.map(callOf) });
     if (driving && now - lastCall >= DRIVING_MS) {
       driving = false;
       session.tell({ op: 'agent', driving: false });

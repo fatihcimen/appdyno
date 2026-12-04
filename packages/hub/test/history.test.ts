@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { recordsOf, saveRun } from '@appdyno/perf';
-import { spokenDone } from '../src/follow.js';
+import { spokenDone } from '../src/activity-words.js';
 import { measureHistory } from '../src/history.js';
 
 const phone = {
@@ -193,7 +193,14 @@ describe('what a tool did, as a person reads it', () => {
   it('drops the ref and the quotes', () => {
     expect(spokenDone('tapped e12 "Sign in"')).toBe('Tapped Sign in');
     expect(spokenDone('dragged e1 "A" to e2 "B"')).toBe('Dragged A to B');
-    expect(spokenDone('swiped (up)')).toBe('Swiped');
+    expect(spokenDone('swiped (up)')).toBe('Swiped up');
+    // a ref as a screen gives it today, and what a typing or a key adds of how it was read back
+    expect(spokenDone('tapped @m8r7 "List"')).toBe('Tapped List');
+    expect(spokenDone('typed (5 characters, submitted, read back)')).toBe('Typed 5 characters');
+    expect(spokenDone('pressed back (the screen was not read)')).toBe('Pressed back');
+    expect(spokenDone('brought dev.app to the front, on the screen it was on')).toBe(
+      'Brought dev.app to the front',
+    );
     expect(spokenDone('tapped 100,200')).toBe('Tapped 100,200');
     expect(spokenDone(undefined)).toBeUndefined();
   });
