@@ -1060,7 +1060,7 @@ Bir kayıt, bir ağ yakalaması, açık bir rapor ve bir flow kaydı da aynı yo
 
 ### Kablosuz bağlantılar
 
-Bir kablosuz bağlantı, cihaz 10 s içinde istendiği gibi okunduğunda tamamdır: Wi-Fi radyonun durumuna göre, çünkü önce onun ayarı değişir; uçak modu ve mobil veri ise kullanıcının anahtarına göre, böylece uçak modu sırasında yapılan bir geri yükleme kullanıcının seçtiğini geri getirir. Değişmeyen bir cihaz, söylediğiyle reddedilir. Kendi ağı üzerinden ulaşılan bir cihaz (`adb connect`, kablosuz hata ayıklama) `wifi off` ve `airplane on`'u reddeder, çünkü onları geri almak için hiçbir şey ona ulaşamazdı. Bir emulator'da mobil verinin kapatılması ya da uçak modunun açılması cihazın bu Mac'e giden yolunu keser, `restore` da onu geri getirir. Bir anahtar bir bağlantı hakkında hiçbir şey söylemez.
+Bir kablosuz bağlantı, cihaz 10 s içinde istendiği gibi okunduğunda tamamdır: Wi-Fi radyonun durumuna göre, çünkü önce onun ayarı değişir; uçak modu ve mobil veri ise kullanıcının anahtarına göre, böylece uçak modu sırasında yapılan bir geri yükleme kullanıcının seçtiğini geri getirir. Zaten istendiği gibi okunan bir radyoya hiçbir şey sorulmaz: uçak modu Wi-Fi'yi kapalı tutarken Wi-Fi'yi kapatmak, aksi halde onun uçak modu bitince geri gelme yolunu silerdi ve bu değişikliği hiçbir okuma göstermezdi. Değişmeyen bir cihaz, söylediğiyle reddedilir. Kendi ağı üzerinden ulaşılan bir cihaz (`adb connect`, kablosuz hata ayıklama) `wifi off` ve `airplane on`'u reddeder, çünkü onları geri almak için hiçbir şey ona ulaşamazdı. Bir emulator'da mobil verinin kapatılması ya da uçak modunun açılması cihazın bu Mac'e giden yolunu keser, `restore` da onu geri getirir. Bir anahtar bir bağlantı hakkında hiçbir şey söylemez.
 
 ### Biyometri
 
