@@ -306,20 +306,24 @@ static NSTextField *plated(NSTextField *field, double wide, NSMutableArray<NSVie
   BOOL warned = [_warning isEqual:_filledWarning] || _warning == _filledWarning;
   if (_filled && same && warned && [self.shows isEqual:_filledShows]) return;
   [self fillControls];
+  [self titleChoice];
+  if (!_view) return;
+  _filled = YES;
+  _filledSaid = _said;
+  _filledWarning = _warning;
+  _filledShows = self.shows;
+}
+
+/// A long name, as English (United States), is cut in a narrow pane: whole under the pointer, and a language and region
+/// shut by the short name macOS's own Language & Region gives it, English (US), its menu whole.
+- (void)titleChoice {
   if (_kind != MVRowChoice) return;
-  // a long name, as English (United States), is cut in a narrow pane: whole under the pointer, and a language and region
-  // shut by the short name macOS's own Language & Region gives it, English (US), its menu whole
   NSPopUpButton *choice = (NSPopUpButton *)_control;
   choice.toolTip = choice.titleOfSelectedItem;
   if (![_name isEqual:@"locale"] || !choice.selectedItem) return;
   NSPopUpButtonCell *cell = choice.cell;
   cell.usesItemFromMenu = NO;
   cell.menuItem = [[NSMenuItem alloc] initWithTitle:MVLocaleShort(choice.selectedItem.representedObject) action:nil keyEquivalent:@""];
-  if (!_view) return;
-  _filled = YES;
-  _filledSaid = _said;
-  _filledWarning = _warning;
-  _filledShows = self.shows;
 }
 
 /// As the parent said it: its state, or why the device cannot change it, and whether it was changed here.
