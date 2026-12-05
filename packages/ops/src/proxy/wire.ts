@@ -20,14 +20,18 @@ export const HOLD_MS = 600_000;
 export const HOP =
   /^(connection|keep-alive|proxy-connection|proxy-authorization|proxy-authenticate|te|trailer|transfer-encoding|upgrade)$/i;
 
-/** Headers as they came, in their own case, without those of one hop; a name given twice once, its values joined. */
+/**
+ * Headers as they came, in their own case, without those of one hop; a name given twice once, its values joined, a
+ * cookie's by `; `, as HTTP/2 may send each cookie as a header of its own.
+ */
 export function headersOf(raw: string[]): Record<string, string> {
   const out: Record<string, string> = {};
   for (let i = 0; i + 1 < raw.length; i += 2) {
     const [name, value] = [String(raw[i]), String(raw[i + 1])];
     if (HOP.test(name)) continue;
     const had = Object.keys(out).find((k) => k.toLowerCase() === name.toLowerCase()) ?? name;
-    out[had] = out[had] === undefined ? value : `${out[had]}, ${value}`;
+    const between = /^cookie$/i.test(name) ? '; ' : ', ';
+    out[had] = out[had] === undefined ? value : `${out[had]}${between}${value}`;
   }
   return out;
 }
