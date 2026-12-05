@@ -295,8 +295,8 @@ static NSString *rowsOf(NSDictionary *table) {
       // the app as a person knows it: its id where the device gives no name
       NSString *app = [m[@"appName"] isKindOfClass:NSString.class] ? m[@"appName"] : m[@"app"] ?
                                                                                                : @"";
-      _state.stringValue = hidden > 0 ? MVFormat(@"The data of %@: %@ values hidden as secrets", @[app, @(hidden).stringValue])
-                           : more > 0 ? MVFormat(@"The data of %@: %@ more files not listed", @[app, @(more).stringValue])
+      _state.stringValue = hidden > 0 ? MVFormat(hidden == 1 ? @"The data of %@: %@ value hidden as a secret" : @"The data of %@: %@ values hidden as secrets", @[app, @(hidden).stringValue])
+                           : more > 0 ? MVFormat(more == 1 ? @"The data of %@: %@ more file not listed" : @"The data of %@: %@ more files not listed", @[app, @(more).stringValue])
                                       : MVFormat(@"The data of %@", @[app]);
       if (i == _part) [self showPart:i];
       return;

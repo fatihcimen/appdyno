@@ -396,6 +396,8 @@ const MVWordRow MVWordTablePanes[] = {
     {"The data of %@", "%@ verisi"},
     {"The data of %@: %@ values hidden as secrets", "%1$@ verisi: %2$@ değer gizli diye saklandı"},
     {"The data of %@: %@ more files not listed", "%1$@ verisi: %2$@ dosya daha listelenmedi"},
+    {"The data of %@: %@ value hidden as a secret", "%1$@ verisi: %2$@ değer gizli diye saklandı"},
+    {"The data of %@: %@ more file not listed", "%1$@ verisi: %2$@ dosya daha listelenmedi"},
     {"Only the start of the file is shown", "Dosyanın yalnızca başı gösteriliyor"},
     {"Only the first rows are shown", "Yalnızca ilk satırlar gösteriliyor"},
     {"Choose a table of the database to ask", "Sorulacak veritabanının bir tablosunu seçin"},

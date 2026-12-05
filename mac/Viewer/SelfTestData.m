@@ -114,7 +114,7 @@ static void checkPrefs(MVDataPane *pane, NSMutableArray<NSDictionary *> *sent) {
   [pane choosePart:MVDataPrefs];
   MVCheck(@"data: Preferences asks for them as it is first chosen", [sent.lastObject isEqual:(@{@"op": @"control", @"name": @"dataRead", @"part": @"prefs"})], sent.description);
   [pane show:prefsSaid(NO)];
-  MVCheck(@"data: each file's keys under its name, a secret's value hidden, and how many were, then what it does not read", [titles(pane.rows) isEqual:(@[@"dev.app", @"greeting", @"auth_token", MVWord(@"Not read"), @"files/datastore/settings.preferences_pb: DataStore, which only the app reads"])] && [pane.rows[2].detail containsString:@"•••"] && [pane.said containsString:@"1"], [NSString stringWithFormat:@"%@ %@", titles(pane.rows), pane.said]);
+  MVCheck(@"data: each file's keys under its name, a secret's value hidden, and how many were, one a value, then what it does not read", [titles(pane.rows) isEqual:(@[@"dev.app", @"greeting", @"auth_token", MVWord(@"Not read"), @"files/datastore/settings.preferences_pb: DataStore, which only the app reads"])] && [pane.rows[2].detail containsString:@"•••"] && [pane.said isEqual:@"The data of dev.app: 1 value hidden as a secret"], [NSString stringWithFormat:@"%@ %@", titles(pane.rows), pane.said]);
   MVCheck(@"data: real values are not shown until a person asks", !pane.real, nil);
   [sent removeAllObjects];
   [pane showReal:YES];
