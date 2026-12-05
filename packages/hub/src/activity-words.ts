@@ -73,7 +73,9 @@ export const spokenDone = (done: string | undefined) => {
     .replace(/^typed \((\d+) characters?[^)]*\).*$/, 'typed $1 characters')
     .replace(/^(pressed \S+)(?: \d+ times)? \(.*$/, '$1')
     .replace(/^brought (\S+) to the front, on the screen it was on$/, 'brought $1 to the front')
-    .replace(/^restarted (\S+), which was running$/, 'restarted $1');
+    .replace(/^restarted (\S+), which was running$/, 'restarted $1')
+    // the tool that answers a system alert is the agent's: a person answers it on the screen, where it stands
+    .replace(/: answer it with answer_alert$/, '');
   return plain.charAt(0).toUpperCase() + plain.slice(1);
 };
 

@@ -202,6 +202,13 @@ describe('what a tool did, as a person reads it', () => {
       'Brought dev.app to the front',
     );
     expect(spokenDone('tapped 100,200')).toBe('Tapped 100,200');
+    expect(
+      spokenDone(
+        'sent appdyno-fixture://open/form, and the system asks: Open in "appdyno fixture"? (Cancel, Open): answer it with answer_alert',
+      ),
+    ).toBe(
+      'Sent appdyno-fixture://open/form, and the system asks: Open in "appdyno fixture"? (Cancel, Open)',
+    );
     expect(spokenDone(undefined)).toBeUndefined();
   });
 });
