@@ -78,7 +78,11 @@ const askOn =
  * host, else as HTTP/1.1's do.
  */
 export class H2 {
-  /** Node's own HTTP/2 server, which never listens: it is handed each connection once its TLS has ended here. */
+  /**
+   * Node's own HTTP/2 server, which never listens: it is handed each connection once its TLS has ended here. Its
+   * settings are Node's, which leave the extended CONNECT of RFC 8441 off: a client that would open a WebSocket over
+   * HTTP/2 where it is on opens it by HTTP/1.1, where the proxy reads one.
+   */
   private readonly server = createServer();
   /** Where a connection's requests go, and the socket under it, by its session: a request's own socket is no key. */
   private readonly served = new WeakMap<Http2Session, { socket: Socket; origin: string }>();
