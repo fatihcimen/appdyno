@@ -429,6 +429,11 @@ describe("a window's Device pane", () => {
         expect(asked).toEqual(['Let appdyno put the whole device in de-DE']);
         expect(done.ok).toBe(allow);
         expect(sets).toEqual(allow ? [['locale', 'de-DE']] : []);
+        // in a person's words, with no device's id
+        if (!allow)
+          expect(done.text).toBe(
+            'Nothing was changed: the question was denied, or not answered within 2 minutes.',
+          );
       } finally {
         off();
       }

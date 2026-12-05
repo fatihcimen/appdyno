@@ -152,6 +152,11 @@ export const PERSON_REASONS: readonly (readonly [RegExp, string])[] = [
     /^[\w.]+ has no Firebase Messaging, which takes FCM's own message/,
     'This app has no Firebase Messaging, and an Android push reaches an app only through it.',
   ],
+  // a window's question stands 2 minutes, and denied, closed or unanswered it is no yes
+  [
+    / was not allowed: its question got no yes, and nothing was done$/,
+    'Nothing was changed: the question was denied, or not answered within 2 minutes.',
+  ],
   [/^[\w.]+ is not installed on this device$/, 'This app is not installed on this device.'],
   [
     /^[\w.]+ is not a debuggable build and adbd does not run as root here/,
