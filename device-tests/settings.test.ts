@@ -2,7 +2,7 @@ import { execFile, execFileSync } from 'node:child_process';
 import { createServer, type AddressInfo } from 'node:net';
 import { promisify } from 'node:util';
 import { beforeAll, describe, expect, it, onTestFinished } from 'vitest';
-import { Adb, androidProvider, simulatorProvider } from './workspace.js';
+import { Adb, androidProvider, LANGUAGE_AT_START, simulatorProvider } from './workspace.js';
 import { opsOn, type Call } from './helpers.js';
 import { agentMayGo } from './one-agent.js';
 import { untilWithin } from './until.js';
@@ -414,6 +414,10 @@ describe.skipIf(!SIMULATOR)('conditions on a simulator', () => {
         },
       ).trim();
     const before = global();
+    // a check that fails with the simulator in Turkish leaves it so for the next suite, whose launches then read Turkish
+    onTestFinished(async () => {
+      if (global() !== before) await call('set_device', { name: 'restore' });
+    });
     // what a session changes goes back when it ends, and the answer says so
     const back =
       'put back when this session ends, or by restore; it cannot be kept past the session';
@@ -435,7 +439,7 @@ describe.skipIf(!SIMULATOR)('conditions on a simulator', () => {
 
     const whole = await call('set_device', { name: 'locale', value: 'tr-TR', app: '' });
     expect(whole.text).toBe(
-      `locale: tr-TR; the whole simulator: app for one app's launches; ${back}`,
+      `locale: tr-TR; the whole simulator, and ${LANGUAGE_AT_START}: app for one app's launches; ${back}`,
     );
     expect(global()).toBe('tr_TR');
     await call('set_device', { name: 'restore' });

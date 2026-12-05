@@ -68,11 +68,14 @@ const PANES: readonly Pane[] = [
     ms: 10_000,
     shows: (w) => w.some((t) => (android ? /^(files|cache)$/ : /^(Documents|Library)$/).test(t)),
   },
-  // a line of the app's log under the pane's own words
+  // a line of the app's log under the pane's own words, which name the app: Clear is a symbol, with no word to find
   {
     tab: 'tabLogs',
     ms: 10_000,
-    shows: (w) => w.indexOf('Clear') > 0 && w.length > w.indexOf('Clear') + 2,
+    shows: (w) => {
+      const head = w.findIndex((said) => /^The log of .+, as it comes$/.test(said));
+      return head > 0 && w.length > head + 1;
+    },
   },
   {
     tab: 'tabAccessibility',

@@ -121,15 +121,11 @@ describe.runIf(serial)("the hub's Device pane", () => {
       const was = { dark: await read('dark_mode'), size: await read('text_size') };
       let from = sent.length;
       poke({ pane: PANES.indexOf('device') });
-      await until(
-        'the conditions',
-        () => answers(from).some((m) => Array.isArray(m.conditions)),
-        FIRST_MS,
+      // the rows come as each is read, and the last message says all were
+      await until('the conditions', () => answers(from).some((m) => m.read === true), FIRST_MS);
+      const rows = answers(from).flatMap((m) =>
+        Array.isArray(m.conditions) ? (m.conditions as { name: string; why?: string }[]) : [],
       );
-      const rows = answers(from).find((m) => Array.isArray(m.conditions))?.conditions as {
-        name: string;
-        why?: string;
-      }[];
       expect(rows.find((r) => r.name === 'dark_mode')).not.toHaveProperty('why');
       // what the platform has not got says why, as device_setting does, in a person's words
       expect(
