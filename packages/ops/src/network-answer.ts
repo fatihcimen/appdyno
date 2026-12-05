@@ -12,6 +12,7 @@ import { WINDOW } from './context-options.js';
 import { boundLines } from './diagnose.js';
 import { readCapture, takesRules, wayOf, type Capture } from './network-capture.js';
 import { cleanHeaders, harOf } from './network-har.js';
+import { operations } from './network-graphql.js';
 import { compactList } from './network-list.js';
 import { messageLines, streamPart, streams, windowMessages } from './network-messages.js';
 import { heldData, heldLines } from './network-hold.js';
@@ -343,7 +344,8 @@ export function networkAnswers(ctx: ServerContext) {
     // whole; a read of all of them is as few lines as tell them apart, and counts what the lines it has room for stand for
     const sifted = asked.contains ?? asked.method ?? asked.status ?? asked.among;
     const folded = sifted === undefined && hits.some((e) => e.url);
-    const all = folded ? compactList(hits, (e) => line(e, true), howOf) : [];
+    const named = folded ? await operations(s.device.serial, c, hits, detailOf(s, c)) : undefined;
+    const all = folded ? compactList(hits, (e) => line(e, true), howOf, named) : [];
     const { kept, dropped } = folded
       ? { kept: all.slice(0, limit).map((l) => l.text), dropped: 0 }
       : boundLines(

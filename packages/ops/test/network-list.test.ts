@@ -41,6 +41,24 @@ describe('a list of requests as few lines as tell them apart', () => {
     expect(lines.reduce((n, l) => n + l.requests, 0)).toBe(entries.length);
   });
 
+  it('gives each GraphQL operation at one address its own line, where the address alone would fold them', () => {
+    const ops = ['GetCart', 'AddItem', 'GetCart', undefined];
+    const entries = ops.map((_, id) => get(id, 'https://api.test/graphql', { method: 'POST' }));
+    const lines = compactList(entries, (e) => String(e.id), undefined, (e) => ops[e.id ?? -1]);
+    expect(lines.map((l) => l.text)).toEqual([
+      'api.test:',
+      '  POST /graphql · GetCart ×2 200 median 102 ms (ids 0 to 2)',
+      '  1 POST /graphql · AddItem 200 101 ms 10 B',
+      '  3 POST /graphql 200 103 ms 10 B',
+    ]);
+    expect(lines.reduce((n, l) => n + l.requests, 0)).toBe(entries.length);
+    // with no name known they fold as they did
+    expect(compactList(entries, (e) => String(e.id)).map((l) => l.text)).toEqual([
+      'api.test:',
+      '  POST /graphql ×4 200 median 102 ms (ids 0 to 3)',
+    ]);
+  });
+
   it('folds a failure that came again the same way into one line, as each attempt of a refused connection does', () => {
     const refused = (id: number) =>
       get(id, 'https://pinned.test:443', { method: 'CONNECT', status: 0, error: 'tls refused' });

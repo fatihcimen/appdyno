@@ -34,12 +34,14 @@ export type ListLine = { text: string; requests: number };
  * socket and stream whole; then each host
  * once, with under it each method and path once, a query by its names, and the ones asked several times folded into
  * one line with how many, their statuses and their median time; pictures last, counted. `whole` writes a request's
- * own line, and `mark` what a rule did to it.
+ * own line, and `mark` what a rule did to it. `named` is the GraphQL operation a request asks for: each operation at
+ * one address has its own line, as `POST /graphql · GetCart ×3`, where they would fold into one that tells nothing.
  */
 export function compactList(
   entries: NetworkEntry[],
   whole: (e: NetworkEntry) => string,
   mark: (e: NetworkEntry) => string = () => '',
+  named: (e: NetworkEntry) => string | undefined = () => undefined,
 ): ListLine[] {
   const bad = entries.filter(failed);
   // a socket or a stream is one connection whose messages are what is read of it
@@ -52,7 +54,8 @@ export function compactList(
     if (image) continue;
     const paths = hosts.get(host) ?? new Map<string, NetworkEntry[]>();
     hosts.set(host, paths);
-    const key = `${e.method ?? 'GET'} ${path}`;
+    const op = named(e);
+    const key = `${e.method ?? 'GET'} ${path}${op ? ` · ${op}` : ''}`;
     paths.set(key, [...(paths.get(key) ?? []), e]);
   }
   const how = (group: NetworkEntry[]) => {
