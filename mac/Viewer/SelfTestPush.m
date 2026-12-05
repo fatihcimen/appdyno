@@ -233,7 +233,7 @@ void MVCheckPush(void) {
   [window.nsWindow layoutIfNeeded];
   NSPopUpButton *type = [pane valueForKey:@"_type"];
   NSTextField *app = [pane valueForKey:@"_app"], *cannot = [pane valueForKey:@"_cannot"];
-  MVCheck(@"push: the app in front stands in its field, and Send is ready", [app.stringValue isEqual:@"dev.app"] && go.enabled, app.stringValue);
+  MVCheck(@"push: the app in front stands in its field by its name, as the device names it, and Send is ready", [app.stringValue isEqual:@"Shop"] && [[pane valueForKey:@"appNamed"] isEqual:@"dev.app"] && go.enabled, app.stringValue);
   NSTextField *how = [pane valueForKey:@"_how"];
   MVCheck(@"push: a type says what it does in words of its own, and how it goes on this device under the pointer", [how.stringValue isEqual:MVWord(@"A notification a person sees, with a title and a body")] && [how.toolTip isEqual:@"simctl push"], how.stringValue);
   MVCheck(@"push: a type the device does not take is there, and cannot be chosen, with why in sight and under the pointer", type.numberOfItems == 3 && ![type itemAtIndex:1].enabled && [[type itemAtIndex:1].toolTip containsString:@"simctl"] && [type.titleOfSelectedItem isEqual:MVWord(@"Alert")] && [cannot.stringValue isEqual:[MVWord(@"Background") stringByAppendingString:@": simctl takes no push with nothing to see"]] && whole(cannot), cannot.stringValue);
@@ -283,7 +283,7 @@ void MVCheckPush(void) {
   MVCheck(@"push: the chevron lists the app in front, the person's own, then the device's others, each once, by name with its id, and no UI test's runner", [ids isEqual:(@[@"dev.app", @"dev.other", @"com.apple.Maps"])] && [heads isEqual:(@[MVWord(@"In Front"), MVWord(@"Your Apps"), MVWord(@"Other Apps")])] && [shop.attributedTitle.string isEqual:@"Shop  dev.app"], [NSString stringWithFormat:@"%@ %@", ids, heads]);
   [sent removeAllObjects];
   NSDictionary *picked = [pane pick:@{@"app": @"dev.app"}];
-  MVCheck(@"push: an app chosen there goes in the field, and the pane asks at once what it takes", [picked[@"app"] boolValue] && [app.stringValue isEqual:@"dev.app"] && [sent.lastObject isEqual:(@{@"op": @"control", @"name": @"pushes", @"app": @"dev.app"})] && !go.enabled, sent.description);
+  MVCheck(@"push: an app chosen there goes in the field by its name, and the pane asks at once what its id takes", [picked[@"app"] boolValue] && [app.stringValue isEqual:@"Shop"] && [sent.lastObject isEqual:(@{@"op": @"control", @"name": @"pushes", @"app": @"dev.app"})] && !go.enabled, sent.description);
   [pane show:typesFor(@"dev.app")];
   [window.nsWindow layoutIfNeeded];
   MVCheck(@"push: the type the pane chose for the app before does not hold this one to fewer fields", [type.titleOfSelectedItem isEqual:MVWord(@"Alert")] && [pane.state[@"fields"] isEqual:(@[@"title", @"body", @"data"])] && go.enabled, type.titleOfSelectedItem);

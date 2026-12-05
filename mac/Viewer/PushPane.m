@@ -240,8 +240,8 @@ static NSTextField *formNote(void) {
   if ([m[@"apps"] isKindOfClass:NSArray.class]) _own = MVOfferedApps(m[@"apps"]);
   _front = [m[@"app"] isKindOfClass:NSString.class] ? m[@"app"] : nil;
   NSString *suggest = _front ?: _own.firstObject[@"id"];
-  if (suggest && !_appPicked && ![suggest isEqual:_app.stringValue]) {
-    _app.stringValue = suggest;
+  if (suggest && !_appPicked && ![suggest isEqual:self.appNamed]) {
+    [self showApp:suggest];
     [self sayToken];
   }
   // the parent asked for the app in front where none was named
@@ -265,6 +265,8 @@ static NSTextField *formNote(void) {
 /// All the device lists, as the Apps pane shows them: under the person's own in the chevron's menu.
 - (void)showApps:(NSDictionary *)message {
   _listed = MVOfferedApps(message[@"apps"]);
+  // the app suggested, named by them where the person's own did not
+  if (!_appPicked) [self showApp:self.appNamed];
 }
 
 /// For a test: an app chosen through the chevron's menu, and a type through its popup, as a person's click picks them.
@@ -364,7 +366,7 @@ static NSTextField *formNote(void) {
 
 - (void)fill:(NSDictionary<NSString *, NSString *> *)fields {
   if (fields[@"app"]) {
-    _app.stringValue = fields[@"app"];
+    [self showApp:fields[@"app"]];
     _appPicked = YES;
   }
   for (NSInteger i = 0; i < _type.numberOfItems; i++)
@@ -410,10 +412,6 @@ static NSTextField *formNote(void) {
            @"fields": rows,
            @"send": @(_send.enabled),
            @"said": _answer.said};
-}
-
-- (NSString *)appNamed {
-  return [_app.stringValue stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
 }
 
 - (void)modeChosen:(NSButton *)sender {

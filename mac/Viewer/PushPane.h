@@ -27,8 +27,6 @@ NS_ASSUME_NONNULL_BEGIN
   /// The device is an Android one, where a Live Activity's type is a Live Update the app draws.
   BOOL _android;
 }
-/// The app's id as typed, without the spaces around it.
-@property(nonatomic, readonly) NSString *appNamed;
 /// The type chosen, as the op said it; none where the device takes none.
 @property(nonatomic, readonly, nullable) NSDictionary *chosen;
 /// Another app in the field: what it takes, unless that is what the pane shows or has asked for already.
@@ -40,6 +38,9 @@ NS_ASSUME_NONNULL_BEGIN
 
 /// What the push goes to: the app, typed or chosen from the device's, and a token kept for it.
 @interface MVPushPane (Apps)
+/// The app the field names, by its id, as the device names it or as typed, without the spaces around it.
+@property(nonatomic, readonly) NSString *appNamed;
+- (void)showApp:(NSString *)app;
 - (NSView *)appPlate;
 - (NSView *)tokenCard;
 /// The device's apps, as a menu: the app in front, the person's own, then the rest.

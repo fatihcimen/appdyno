@@ -111,8 +111,24 @@ void MVPopAppsMenu(NSMenu *menu, NSView *plate) {
   MVPopAppsMenu(self.appMenu, _appPlate);
 }
 
+/// The app the field names, by its id: where it shows an app's name, that app's; else what was typed, an id.
+- (NSString *)appNamed {
+  NSString *typed = [_app.stringValue stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+  for (NSDictionary *app in [_own ?: @[] arrayByAddingObjectsFromArray:_listed ?: @[]])
+    if ([[app[@"name"] description] isEqual:typed]) return app[@"id"];
+  return typed;
+}
+
+/// An app in the field by its name, where the device gives one: its id is not what a person knows it by.
+- (void)showApp:(NSString *)app {
+  NSString *name = app;
+  for (NSDictionary *known in [_own ?: @[] arrayByAddingObjectsFromArray:_listed ?: @[]])
+    if ([known[@"id"] isEqual:app] && [known[@"name"] isKindOfClass:NSString.class]) name = known[@"name"];
+  _app.stringValue = name;
+}
+
 - (void)appPicked:(NSMenuItem *)item {
-  _app.stringValue = [item.representedObject description];
+  [self showApp:[item.representedObject description]];
   _appPicked = YES;
   [self sayToken];
   [self appChanged];
