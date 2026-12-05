@@ -1,4 +1,3 @@
-import type { IncomingMessage } from 'node:http';
 import {
   HELD_BODY_CAP,
   holdFor,
@@ -9,6 +8,7 @@ import {
 } from '@appdyno/core';
 import { setHeaders } from './change.js';
 import type { ProxyState } from './server.js';
+import type { ServerAnswer } from './wire.js';
 
 /** What a hold knows of the request it holds: its number, its rule, and how to tell the app or the capture went. */
 export type Hold = {
@@ -87,7 +87,7 @@ export async function holding(
 }
 
 /** Why a hold on an answer cannot hold this one, known from its headers: it goes as it came, and its line says so. */
-export function unheld(up: IncomingMessage) {
+export function unheld(up: ServerAnswer) {
   const encoding = (up.headers['content-encoding'] ?? 'identity').trim().toLowerCase();
   if (encoding !== 'identity') return `not held: its body is encoded (${encoding})`;
   if (/^text\/event-stream/i.test(up.headers['content-type'] ?? ''))

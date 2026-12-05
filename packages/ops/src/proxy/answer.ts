@@ -1,9 +1,17 @@
-import type { IncomingMessage, ServerResponse } from 'node:http';
+import type { ServerResponse } from 'node:http';
 import type { NetworkFail, NetworkRule } from '@appdyno/core';
 import { changedAnswer } from './change.js';
 import { holding, unheld, wentWith, type Hold } from './hold.js';
 import type { ProxyState } from './server.js';
-import { closeOn, FAILED, goneOn, headersOf, heldUntil, wireOf } from './wire.js';
+import {
+  closeOn,
+  FAILED,
+  goneOn,
+  headersOf,
+  heldUntil,
+  wireOf,
+  type ServerAnswer,
+} from './wire.js';
 
 /**
  * A rule's failure before any answer, on the proxy's connection to the app: a host with no address answered 502, no
@@ -32,7 +40,7 @@ export async function failBefore(o: {
  * changed, or failed as a rule fails one. One that cannot be held, an encoded body, a stream or one over 4 MB, goes as
  * it came, and its line says why.
  */
-async function heldAnswer(up: IncomingMessage, h: Hold, a: Answering): Promise<void> {
+async function heldAnswer(up: ServerAnswer, h: Hold, a: Answering): Promise<void> {
   const why = unheld(up);
   if (why) {
     h.p.folder.line({ hold: h.n, at: Date.now(), let: why });
@@ -40,7 +48,7 @@ async function heldAnswer(up: IncomingMessage, h: Hold, a: Answering): Promise<v
   }
   const parts: Buffer[] = [];
   try {
-    for await (const chunk of up as AsyncIterable<Buffer>) parts.push(chunk);
+    for await (const chunk of up) parts.push(chunk);
   } catch (e) {
     closeOn(a.res);
     a.end(e instanceof Error ? e.message : String(e));
@@ -94,7 +102,7 @@ export type Answering = {
  * The server's answer to the app: its status and headers as they came, then its body at the throttle's pace; under
  * `stall` nothing after the headers, under `cut` half the body, or its first part where it states no length.
  */
-export async function answered(up: IncomingMessage, a: Answering): Promise<void> {
+export async function answered(up: ServerAnswer, a: Answering): Promise<void> {
   const { res, fail, holdMs, pass, answerWith, end, change, hold } = a;
   if (hold) return heldAnswer(up, hold, a);
   if (change)
@@ -118,7 +126,7 @@ export async function answered(up: IncomingMessage, a: Answering): Promise<void>
   const length = Number(up.headers['content-length'] ?? 0);
   let left = fail !== 'cut' ? Infinity : length > 1 ? Math.floor(length / 2) : undefined;
   try {
-    for await (const chunk of up as AsyncIterable<Buffer>) {
+    for await (const chunk of up) {
       left ??= chunk.length;
       if (goneOn(res)) break;
       await pass(chunk.subarray(0, left));

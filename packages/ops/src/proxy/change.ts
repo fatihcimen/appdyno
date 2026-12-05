@@ -1,7 +1,7 @@
-import type { IncomingMessage, ServerResponse } from 'node:http';
+import type { ServerResponse } from 'node:http';
 import type { NetworkRule } from '@appdyno/core';
 import { setIn } from '@appdyno/flows';
-import { closeOn, goneOn } from './wire.js';
+import { closeOn, goneOn, type ServerAnswer } from './wire.js';
 
 /** The longest real answer whose body a rule changes: a longer one goes as it came. */
 export const CHANGE_CAP = 4 * 1024 * 1024;
@@ -29,7 +29,7 @@ export const requestSet = (pairs: string[], change: Change) =>
   });
 
 /** Why the body of this answer cannot be changed, known from its headers alone. */
-function unchangeable(up: IncomingMessage) {
+function unchangeable(up: ServerAnswer) {
   const encoding = (up.headers['content-encoding'] ?? 'identity').trim().toLowerCase();
   if (encoding !== 'identity') return `its body is encoded (${encoding})`;
   if (/^text\/event-stream/i.test(up.headers['content-type'] ?? ''))
@@ -57,7 +57,7 @@ export type Changing = {
  * the body read whole first and sent with its new length. A body that cannot be changed goes as it came, and its line
  * says why. A head goes out once, before any of the body.
  */
-export async function changedAnswer(up: IncomingMessage, change: Change, c: Changing) {
+export async function changedAnswer(up: ServerAnswer, change: Change, c: Changing) {
   const status = change.status ?? up.statusCode ?? 502;
   let wire = setHeaders(c.wire, change.headers);
   const head = () => c.answerWith(status, c.headersOf(wire), wire);
@@ -67,7 +67,7 @@ export async function changedAnswer(up: IncomingMessage, change: Change, c: Chan
   const held: Buffer[] = [];
   let size = 0;
   try {
-    for await (const chunk of up as AsyncIterable<Buffer>) {
+    for await (const chunk of up) {
       if (goneOn(c.res)) break;
       if (holding && size + chunk.length <= CHANGE_CAP) {
         held.push(chunk);

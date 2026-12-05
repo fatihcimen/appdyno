@@ -1,4 +1,4 @@
-import type { ServerResponse } from 'node:http';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import { constants, type ServerHttp2Stream } from 'node:http2';
 import { sleep, type NetworkFail } from '@appdyno/core';
 
@@ -42,6 +42,16 @@ export function wireOf(raw: string[]) {
 
 export const valueOf = (h: Record<string, string>, name: string) =>
   Object.entries(h).find(([k]) => k.toLowerCase() === name.toLowerCase())?.[1];
+
+/**
+ * A server's answer as the proxy reads one, whichever protocol brought it: its status and headers, its body in parts,
+ * and its trailers, there once the body has ended.
+ */
+export type ServerAnswer = Pick<
+  IncomingMessage,
+  'statusCode' | 'rawHeaders' | 'headers' | 'rawTrailers'
+> &
+  AsyncIterable<Buffer> & { destroy(): unknown };
 
 /** The HTTP/2 stream a request came on; none for one that came on a connection read as HTTP/1.1. */
 export const streamOf = (res: ServerResponse) =>
