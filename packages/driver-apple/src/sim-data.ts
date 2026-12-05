@@ -5,6 +5,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readdirSync,
+  readFileSync,
   realpathSync,
   rmSync,
   writeFileSync,
@@ -15,6 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { dataPath, run, type AppData, type DataEntry, type Pref } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { prefsOfPlist } from './apple-prefs.js';
+import { readBplist } from './bplist.js';
 import { isGroup } from './phone-group.js';
 import { assertBundle, type Simctl } from './simctl.js';
 
@@ -36,6 +38,23 @@ export type ListedApp = {
   /** The app's bundle on this Mac. */
   Path?: string;
 };
+
+const ICON_KEYS = ['CFBundleIcons', 'CFBundleIcons~ipad', 'CFBundleIconFiles', 'CFBundleIconFile'];
+
+/**
+ * A system app a person cannot open: its bundle names no icon, so it is on no home screen and in no App Library, as
+ * SpringBoard, a wallpaper's poster or an intent's host are; or its icon is hidden until asked for, as Xcode's previews.
+ */
+export function unopenable(a: ListedApp) {
+  if (a.ApplicationType !== 'System' || !a.Path) return false;
+  try {
+    const info = readBplist(readFileSync(join(a.Path, 'Info.plist'))) as Record<string, unknown>;
+    return !ICON_KEYS.some((k) => k in info) || info.SBIconVisibilityDefaultVisible === false;
+  } catch {
+    // a plist written as text, or none: listed, as nothing says a person cannot open it
+    return false;
+  }
+}
 
 /** The simulator's apps as `simctl listapps` lists them, its plist read as JSON. */
 export async function listedApps(simctl: Simctl, udid: string) {

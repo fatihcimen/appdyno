@@ -13,7 +13,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Devicectl } from '../src/devicectl.js';
 import { PhoneData } from '../src/phone-data.js';
 import { PhoneApps } from '../src/phone-manage.js';
-import { SimulatorData } from '../src/sim-data.js';
+import { SimulatorData, unopenable } from '../src/sim-data.js';
+import { writeBplist, type Plist } from '../src/bplist.js';
 import type { Simctl } from '../src/simctl.js';
 import { SimulatorApps } from '../src/simulator-manage.js';
 
@@ -140,6 +141,28 @@ describe('an iOS app data', () => {
     expect(calls[0]).toEqual(
       expect.arrayContaining(['to', 'appDataContainer', APP, from, '.', 'true']),
     );
+  });
+});
+
+describe("a simulator's system apps", () => {
+  it('leaves out one a person cannot open: no icon in its bundle, or one hidden until asked for', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'app-icons-test-'));
+    const app = (name: string, info: Record<string, Plist>, type = 'System') => {
+      mkdirSync(join(dir, name));
+      writeFileSync(join(dir, name, 'Info.plist'), writeBplist(info));
+      return { ApplicationType: type, Path: join(dir, name) };
+    };
+    try {
+      expect(unopenable(app('Maps.app', { CFBundleIcons: {} }))).toBe(false);
+      expect(unopenable(app('Poster.app', { CFBundleIdentifier: 'dev.poster' }))).toBe(true);
+      const hidden = { CFBundleIcons: {}, SBIconVisibilityDefaultVisible: false };
+      expect(unopenable(app('Previews.app', hidden))).toBe(true);
+      // a person's own build with no icon is theirs to open
+      expect(unopenable(app('Mine.app', {}, 'User'))).toBe(false);
+      expect(unopenable({ ApplicationType: 'System', Path: join(dir, 'Gone.app') })).toBe(false);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 

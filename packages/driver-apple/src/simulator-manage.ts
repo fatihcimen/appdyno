@@ -8,7 +8,7 @@ import {
 } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { buildScheme } from './build.js';
-import { dataContainer, listedApps, SimulatorData } from './sim-data.js';
+import { dataContainer, listedApps, SimulatorData, unopenable } from './sim-data.js';
 import { opens, simulatorLinks } from './sim-links.js';
 import { type Simctl, assertBundle } from './simctl.js';
 import { DATA_FOLDERS, installingApp } from './manage.js';
@@ -101,7 +101,7 @@ export class SimulatorApps implements AppManager {
 
   async listApps(all: boolean): Promise<AppEntry[]> {
     return Object.entries(await listedApps(this.simctl, this.udid))
-      .filter(([, a]) => all || a.ApplicationType === 'User')
+      .filter(([, a]) => (all || a.ApplicationType === 'User') && !unopenable(a))
       .map(([id, a]) => {
         const name = a.CFBundleDisplayName ?? a.CFBundleName;
         return {
