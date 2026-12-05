@@ -58,6 +58,15 @@ const UNSHOWN: Answer = {
   text: 'Sent, but no notification shows: the app has not allowed notifications',
   hint: 'Its code still gets the push while it is in front. To see one, allow notifications when the app asks, then send again.',
 };
+/** What a person reads of a send that went but did not do what they chose, with a caution: no success to them. */
+const cautioned = (answer: Answer): Answer =>
+  !answer.ok
+    ? answer
+    : answer.text.includes(' in another app: ')
+      ? { ...answer, caution: true, hint: TAKEN }
+      : answer.text.includes(NOT_ALLOWED_PUSH)
+        ? UNSHOWN
+        : answer;
 
 /**
  * A window's context over its device and its ops, made as first used: the first call opens a session, which starts the
@@ -211,9 +220,7 @@ export function windowSends(
     const { answer } = await call('openLink', 'open_link', args, app, true);
     if (answer.ok)
       recentLinks.write(serial, [url, ...recent().filter((u) => u !== url)].slice(0, RECENT));
-    // a link another app took is no success for the app the person chose
-    const other = answer.ok && answer.text.includes(' in another app: ');
-    tell('openLink', { ...answer, ...(other && { caution: true, hint: TAKEN }), recent: recent() });
+    tell('openLink', { ...cautioned(answer), recent: recent() });
   };
 
   /**
@@ -245,7 +252,7 @@ export function windowSends(
   const push = async (args: unknown) => {
     const given = args && typeof args === 'object' ? (args as Record<string, unknown>) : {};
     const { answer } = await call('push', 'send_push', given);
-    tell('push', answer.ok && answer.text.includes(NOT_ALLOWED_PUSH) ? UNSHOWN : answer);
+    tell('push', cautioned(answer));
   };
 
   const sends = {
