@@ -33,6 +33,7 @@ NS_ASSUME_NONNULL_BEGIN
   /// The pane's own window, which it fills under a toolbar of its capture's controls, and whether it is open; its
   /// summary in the Inspector, and whether that shows. The pane reads the device while either shows.
   NSWindow *_home;
+  NSView *_root;
   BOOL _homeShown, _summaryShown;
   __weak MVNetworkSide *_side;
   /// The card that starts a capture, at a width to read in the middle of the window.

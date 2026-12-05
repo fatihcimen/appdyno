@@ -128,6 +128,8 @@ static void checkNetwork(MVWindow *window) {
                                                                                              @"pane": @"network",
                                                                                              @"on": @YES}],
           sent.description);
+  // the window is made as it is first opened: made with the summary, it held that pass 30 ms of 40
+  MVCheck(@"network: its summary shown makes no window till one is opened", !pane.madeHome && !window.inspector.networkWindow, pane.madeHome.description);
   // the pane stands in a window of its own, opened from its summary in the Inspector as a person opens it
   NSButton *open = MVFindControl(window.inspector, @"networkOpenWindow");
   [window pokeClick:@"networkOpenWindow"];

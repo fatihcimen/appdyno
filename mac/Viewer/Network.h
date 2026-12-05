@@ -177,11 +177,15 @@ NSSearchField *MVNetworkMessagesFind(id target, SEL action);
 - (NSArray<MVRow *> *)latest:(NSUInteger)count;
 @end
 
-/// The window of its own the pane stands in, one to each device, and whether it reads the device.
+/// The window of its own the pane stands in, one to each device, and whether it reads the device. The window is made the
+/// first time it is wanted: made with the pane, it held the pass that first showed the summary 30 ms of 40.
 @interface MVNetworkPane (Home)
 @property(nonatomic, readonly) NSWindow *home;
+/// The window where it was made, and none where it was not: asking makes nothing.
+@property(nonatomic, readonly, nullable) NSWindow *madeHome;
 @property(nonatomic, weak, nullable) MVNetworkSide *side;
-- (void)makeHome;
+/// The view the pane stands in, which names its device from the first, and which its window holds once made.
+- (void)makeRoot;
 - (void)openWindow:(BOOL)open;
 - (void)leaveHome;
 /// Whether its summary shows in the Inspector: the pane reads the device while that or its window shows.

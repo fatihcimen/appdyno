@@ -205,7 +205,7 @@ static const struct {
 }
 
 - (nullable NSWindow *)networkWindow {
-  return ((MVNetworkSide *)_panes[MVPaneNetwork]).pane.home;
+  return ((MVNetworkSide *)_panes[MVPaneNetwork]).pane.madeHome;
 }
 
 - (MVAuditPane *)audit {

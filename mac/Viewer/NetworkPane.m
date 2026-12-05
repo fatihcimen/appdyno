@@ -107,7 +107,7 @@ static NSString *const kBodiesKept = @"networkBodies";
     [self makeMenu];
     // what the capture is doing, the sections and the filter stand in the window's toolbar
     _column = MVPaneFill(self, @[_note, _cardPlace, _split, _slack, _answer], 10);
-    [self makeHome];
+    [self makeRoot];
     [self layOut];
   }
   return self;
@@ -161,9 +161,9 @@ static NSString *const kBodiesKept = @"networkBodies";
   [self keepTime];
 }
 
-/// The time gone ticks only while it is looked at.
+/// The time gone ticks only while it is looked at, in its window or through its summary: a pane let go of stands nowhere.
 - (void)keepTime {
-  BOOL ticks = _watching && _capturing && self.window;
+  BOOL ticks = _watching && _capturing && self.superview;
   if (ticks == (_tick != nil)) return;
   [_tick invalidate];
   __weak MVNetworkPane *weak = self;

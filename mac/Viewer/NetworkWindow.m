@@ -27,19 +27,9 @@ static NSArray<NSToolbarItemIdentifier> *items(void) {
 
 @implementation MVNetworkPane (Home)
 
-/// Made with the pane, and shown only as it is asked for: a pane is told and lays out whether its window shows or not.
-- (void)makeHome {
-  NSWindowStyleMask style = NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable | NSWindowStyleMaskResizable;
-  MVOffscreenWindow *home = [[MVOffscreenWindow alloc] initWithContentRect:NSMakeRect(200, 140, kWide, kTall) styleMask:style backing:NSBackingStoreBuffered defer:YES];
-  home.releasedWhenClosed = NO;
-  home.contentMinSize = NSMakeSize(kLeastWide, kLeastTall);
-  home.tabbingMode = NSWindowTabbingModeDisallowed;
-  home.title = MVWord(@"Network");
-  // its cards are the Inspector's, which stand out of a ground and not of a white window
-  home.backgroundColor = MVGroundColor();
-  home.delegate = self;
-  MVNetworkRoot *root = [MVNetworkRoot new];
-  home.contentView = root;
+/// Made with the pane, at the window's size: a pane is told and lays out whether its window is made, shows or not.
+- (void)makeRoot {
+  MVNetworkRoot *root = [[MVNetworkRoot alloc] initWithFrame:NSMakeRect(0, 0, kWide, kTall)];
   self.translatesAutoresizingMaskIntoConstraints = NO;
   [root addSubview:self];
   [NSLayoutConstraint activateConstraints:@[
@@ -61,6 +51,21 @@ static NSArray<NSToolbarItemIdentifier> *items(void) {
   // the room a window is given goes to the list: a note above it is as tall as its lines, and grows no window
   [_note setContentHuggingPriority:NSLayoutPriorityDefaultHigh forOrientation:NSLayoutConstraintOrientationVertical];
   [_note setContentCompressionResistancePriority:NSLayoutPriorityWindowSizeStayPut - 1 forOrientation:NSLayoutConstraintOrientationVertical];
+  _root = root;
+}
+
+/// Made as it is first wanted, and shown only as it is asked for.
+- (void)makeHome {
+  NSWindowStyleMask style = NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable | NSWindowStyleMaskResizable;
+  MVOffscreenWindow *home = [[MVOffscreenWindow alloc] initWithContentRect:NSMakeRect(200, 140, kWide, kTall) styleMask:style backing:NSBackingStoreBuffered defer:YES];
+  home.releasedWhenClosed = NO;
+  home.contentMinSize = NSMakeSize(kLeastWide, kLeastTall);
+  home.tabbingMode = NSWindowTabbingModeDisallowed;
+  home.title = MVWord(@"Network");
+  // its cards are the Inspector's, which stand out of a ground and not of a white window
+  home.backgroundColor = MVGroundColor();
+  home.delegate = self;
+  home.contentView = _root;
   // one of its own: toolbars of one name follow each other's items, and each device's holds its own pane's views
   NSToolbar *bar = [[NSToolbar alloc] initWithIdentifier:[NSString stringWithFormat:@"network %p", (void *)self]];
   bar.delegate = self;
@@ -69,6 +74,7 @@ static NSArray<NSToolbarItemIdentifier> *items(void) {
   home.toolbar = bar;
   home.toolbarStyle = NSWindowToolbarStyleUnified;
   _home = home;
+  [self showBar];
 }
 
 - (NSArray<NSToolbarItemIdentifier> *)toolbarDefaultItemIdentifiers:(NSToolbar *)toolbar {
@@ -97,6 +103,11 @@ static NSArray<NSToolbarItemIdentifier> *items(void) {
 }
 
 - (NSWindow *)home {
+  if (!_home) [self makeHome];
+  return _home;
+}
+
+- (nullable NSWindow *)madeHome {
   return _home;
 }
 
@@ -107,12 +118,13 @@ static NSArray<NSToolbarItemIdentifier> *items(void) {
 - (void)setSide:(nullable MVNetworkSide *)side {
   _side = side;
   // what the pane says goes as its device's from the first, its window open or not: the summary watches through it
-  ((MVNetworkRoot *)_home.contentView).of = side;
+  ((MVNetworkRoot *)_root).of = side;
 }
 
 /// Shown where a person asked, or behind every window where a test does; its frame is kept by the device it is of.
 - (void)openWindow:(BOOL)open {
   if (!open) return [_home close];
+  [self home];
   NSString *stage = MVStageOf(self) ?: @"";
   _home.identifier = [@"appdynoNetwork:" stringByAppendingString:stage];
   _home.subtitle = _side.deviceName ?: @"";
@@ -149,6 +161,9 @@ static NSArray<NSToolbarItemIdentifier> *items(void) {
   _home.delegate = nil;
   [_home close];
   _home.contentView = nil;
+  // the view it stands in holds it, and it that view
+  [self removeFromSuperview];
+  _root = nil;
 }
 
 @end
