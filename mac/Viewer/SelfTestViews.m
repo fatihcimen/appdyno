@@ -387,7 +387,7 @@ void MVCheckViews(NSString *fixtures) {
                              @"rect": @{@"x": @32, @"y": @214, @"width": @1016, @"height": @126},
                              @"parent": @0}]}];
   MVCheck(@"views: a row names an Android view's id without its app's package, the system's as they are", pane.rows.count == 2 && [pane.rows.lastObject.detail hasPrefix:@"#fetch  "] && [pane.rows.firstObject.detail hasPrefix:@"#android:id/content  "], [[pane.rows valueForKey:@"detail"] componentsJoinedByString:@" | "]);
-  MVCheck(@"views: a view's row stands as deep as the view is in the tree, by an indent", pane.rows.firstObject.level == 0 && pane.rows.lastObject.level == 1 && ![pane.rows.lastObject.title hasPrefix:@" "], pane.rows.lastObject.title);
+  MVCheck(@"views: a view's row stands as deep as the view is in the tree, by an indent, with a symbol of its kind", pane.rows.firstObject.level == 0 && pane.rows.lastObject.level == 1 && ![pane.rows.lastObject.title hasPrefix:@" "] && [pane.rows.lastObject.symbol isEqual:@"button.horizontal"] && [pane.rows.firstObject.symbol isEqual:@"rectangle"], pane.rows.lastObject.title);
   NSArray *deep = @[@{}, @{@"parent": @0}, @{@"parent": @1}, @{@"parent": @5}];
   MVCheck(@"views: a view's depth counts its parents, and stops at one listed after it", MVViewDepth(deep, 2) == 2 && MVViewDepth(deep, 3) == 0, nil);
   [pane show:@{@"op": @"answer",

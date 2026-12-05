@@ -7,6 +7,30 @@
 #import "Window.h"
 #import "Words.h"
 
+/// What kind of view a class is, by its name on either platform, as a symbol before its row: a tree of names alone reads
+/// as a wall of words. The first that the name holds.
+static NSString *const kKinds[][2] = {
+    {@"Window", @"macwindow"},
+    {@"TextField", @"character.cursor.ibeam"},
+    {@"EditText", @"character.cursor.ibeam"},
+    {@"Button", @"button.horizontal"},
+    {@"Label", @"textformat"},
+    {@"Text", @"textformat"},
+    {@"Image", @"photo"},
+    {@"Switch", @"switch.2"},
+    {@"Scroll", @"scroll"},
+    {@"Table", @"list.bullet"},
+    {@"Collection", @"square.grid.2x2"},
+    {@"Recycler", @"list.bullet"},
+    {@"List", @"list.bullet"},
+};
+
+static NSString *kindOf(NSString *cls) {
+  for (size_t i = 0; i < sizeof kKinds / sizeof kKinds[0]; i++)
+    if ([cls containsString:kKinds[i][0]]) return kKinds[i][1];
+  return @"rectangle";
+}
+
 /// The picture's height, and the card of the view chosen.
 // the list between them had room for two rows at the Inspector's height: the picture and the card give it some of theirs
 static const CGFloat kSceneHigh = 236, kDetailHigh = 124;
@@ -215,6 +239,7 @@ static NSString *const kWidgetKey = @"w";
     MVRow *row = [MVRow new];
     row.level = MVViewDepth(self->_views, at);
     row.title = shortClass([v[@"class"] description] ?: @"");
+    row.symbol = kindOf(row.title);
     row.detail = aboutView(v, NO);
     row.help = [v[@"class"] description];
     row.key = @(at).stringValue;
