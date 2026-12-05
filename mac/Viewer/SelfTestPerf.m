@@ -225,6 +225,26 @@ static void checkCautionKept(void) {
   MVCheck(@"performance: a kept run of an emulator keeps its caution on its help, in the Mac's language", [help isEqual:@"sanal cihaz: yalnızca kendi türüyle karşılaştırın"], help);
 }
 
+/// In Turkish a scroll's row read "Kaydırma  41% jank", its value left in English though the table has it.
+static void checkValueSaid(void) {
+  NSWindow *window;
+  MVPerfPane *pane = tallPane(&window);
+  MVTestTurkish(YES);
+  [pane showHistory:@{@"results": @[@{@"ok": @YES,
+                                      @"title": @"Scroll",
+                                      @"value": @"41% jank",
+                                      @"detail": @""},
+                                    @{@"ok": @YES,
+                                      @"title": @"Cold launch",
+                                      @"value": @"446 ms",
+                                      @"detail": @""}],
+                      @"app": @"appdyno fixture"}];
+  NSArray<MVRow *> *rows = ((MVList *)[pane valueForKey:@"_results"]).rows;
+  MVTestTurkish(NO);
+  NSString *said = [NSString stringWithFormat:@"%@ | %@", rows.firstObject.title, rows.lastObject.title];
+  MVCheck(@"performance: a result's value is said in the Mac's language, a number of its own kept", [said isEqual:@"Kaydırma  %41 takılma | Cold launch  446 ms"], said);
+}
+
 void MVCheckPerfPane(void) {
   checkJourneyVerdicts();
   checkSaidJoined();
@@ -236,5 +256,6 @@ void MVCheckPerfPane(void) {
   checkRefusedWhole();
   checkAgoMovesOn();
   checkCautionKept();
+  checkValueSaid();
   MVCheckReadings();
 }

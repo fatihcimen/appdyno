@@ -254,9 +254,9 @@ static MVRow *rowOfResult(NSDictionary *result) {
   NSString *verdict = result[@"verdict"];
   BOOL plain = [result[@"ok"] boolValue] && ![result[@"flagged"] boolValue], regression = [verdict isEqual:@"regression"];
   BOOL undecided = [verdict isEqual:@"inconclusive"], fine = plain && [verdict isEqual:@"pass"];
-  // its name said in the Mac's language, and its value as it came: joined first, the two had no row
+  // its name and its value said in the Mac's language, each on its own: joined first, the two had no row
   NSString *title = MVWord(result[@"title"] ?: @"");
-  row.title = [result[@"value"] length] ? [NSString stringWithFormat:@"%@  %@", title, result[@"value"]] : title;
+  row.title = [result[@"value"] length] ? [NSString stringWithFormat:@"%@  %@", title, MVSentence(result[@"value"])] : title;
   // a refusal names the app in front as it is, and whole: a launcher's id was cut in its middle. What was measured says
   // the hub's own words, its runs and what stands behind the number, joined: no name is in it
   NSString *detail = result[@"detail"] ?: @"";
