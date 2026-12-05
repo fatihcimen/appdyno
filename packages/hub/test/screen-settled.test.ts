@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Screen } from '@appdyno/core';
 import { settledScreens } from '../src/screen-settled.js';
 
 describe('the screens a pane reads again by itself', () => {
@@ -11,7 +10,7 @@ describe('the screens a pane reads again by itself', () => {
     let screen = 'home';
     const reads: string[] = [];
     const screens = settledScreens(
-      () => ({ hash: screen }) as Screen,
+      () => ({ hash: screen }),
       () => {
         reads.push(screen);
         screens.reading();

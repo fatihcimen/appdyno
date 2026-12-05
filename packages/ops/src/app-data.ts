@@ -109,7 +109,8 @@ async function sqlOf(
     reportProgress(`copying ${db}`);
     const tables = await withCopy(data, app, db, (file) => tablesOf(file));
     lines.push(
-      `${db}${systemStore(db) ? ' (kept by the system)' : ''}: ${tables.map((t) => `${t.name} ${String(t.rows)} row${t.rows === 1 ? '' : 's'}`).join(', ') || 'no tables'}`,
+      // the note after the tables: a path read up to its colon stays the file's own
+      `${db}: ${tables.map((t) => `${t.name} ${String(t.rows)} row${t.rows === 1 ? '' : 's'}`).join(', ') || 'no tables'}${systemStore(db) ? '; kept by the system' : ''}`,
     );
   }
   return lines.join('\n');

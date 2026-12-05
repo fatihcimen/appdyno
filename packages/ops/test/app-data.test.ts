@@ -432,6 +432,12 @@ describe('transfer_files on an app’s data', () => {
       expect((await call('transfer_files', { ...query, path: 'Documents/own.db' })).text).toBe(
         'Documents/own.db: 1 row\nv\nof-this-mac',
       );
+      // the tables of each, the system's after the app's own, said so after its tables: the path stays the file's own
+      data.write('Library/Caches/dev.app/Cache.db', '');
+      execFileSync('sqlite3', [join(data.top, 'Library/Caches/dev.app/Cache.db')], { input: make });
+      expect((await call('transfer_files', { action: 'sql' })).text).toBe(
+        'Documents/own.db: keys 1 row\nLibrary/Caches/dev.app/Cache.db: keys 1 row; kept by the system',
+      );
       symlinkSync(mine, join(data.top, 'Documents/a.db'));
       const linked = await call('transfer_files', { ...query, path: 'Documents/a.db' });
       expect(linked.text).toBe(
