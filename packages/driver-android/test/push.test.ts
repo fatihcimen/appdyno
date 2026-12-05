@@ -25,10 +25,13 @@ describe('a push on Android', () => {
 
   it('stops first an app the system holds for its crash dialog, which no start reaches', async () => {
     const { push, asked } = device(() => 'Status: ok');
-    await push.send('dev.app', {
-      type: 'tapped',
-      payload: { notification: { click_action: 'X' } },
-    });
+    // none is said so, not counted: "with 0 data keys" read as something missing
+    expect(
+      await push.send('dev.app', {
+        type: 'tapped',
+        payload: { notification: { click_action: 'X' } },
+      }),
+    ).toBe('opened dev.app as a tapped push, with no data');
     // only a process held so, in the same command as the start: `am start -W` waited 10 s on one, its dialog still up
     expect(asked).toHaveLength(1);
     expect(asked[0]).toMatch(

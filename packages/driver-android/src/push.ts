@@ -79,6 +79,9 @@ export class AndroidPush {
         'NOT_FOUND',
         `the app did not open: ${must(out.trim().split('\n').at(-1), 'a line')}`,
       );
-    return `opened ${pkg} as a tapped push, with ${data.length} data key${data.length === 1 ? '' : 's'} as extras`;
+    const keys = data.length
+      ? `${data.length} data key${data.length === 1 ? '' : 's'} as extras`
+      : 'no data';
+    return `opened ${pkg} as a tapped push, with ${keys}`;
   }
 }

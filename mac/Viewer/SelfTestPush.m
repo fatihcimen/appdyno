@@ -307,7 +307,9 @@ void MVCheckPush(void) {
   MVCheck(@"push: a refusal is shown whole, and Send is ready again", [pane.answer.said isEqual:MVWord(refusal)] && go.enabled, pane.answer.said);
   // an emulator's tapped push read Açıldı: and went on in English after it
   NSString *tapped = MVInTurkish(@"Opened dev.app as a tapped push, with 2 data keys as extras");
-  MVCheck(@"push: what an Android device says of a tapped push is said whole in Turkish", [tapped isEqual:@"dev.app bir bildirime dokunulmuş gibi açıldı, ek olarak 2 veri anahtarıyla"], tapped);
+  // and one with no data says so, not "0 data keys"
+  NSString *bare = MVInTurkish(@"Opened dev.app as a tapped push, with no data");
+  MVCheck(@"push: what an Android device says of a tapped push is said whole in Turkish, with data or none", [tapped isEqual:@"dev.app bir bildirime dokunulmuş gibi açıldı, ek olarak 2 veri anahtarıyla"] && [bare isEqual:@"dev.app bir bildirime dokunulmuş gibi açıldı, verisiz"], [NSString stringWithFormat:@"%@ | %@", tapped, bare]);
   [window pokeClick:@"pushMode:1"];
   MVPump(0.1);
   NSTextView *payload = [pane valueForKey:@"_payload"];

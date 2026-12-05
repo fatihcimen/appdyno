@@ -190,6 +190,7 @@ const MVWordRow MVWordTableDevice[] = {
     // what an Android device says of a tapped push, whole: its comma kept "Opened %@" to its first half
     {"Opened %@ as a tapped push, with %@ data keys as extras", "%1$@ bir bildirime dokunulmuş gibi açıldı, ek olarak %2$@ veri anahtarıyla"},
     {"Opened %@ as a tapped push, with %@ data key as extras", "%1$@ bir bildirime dokunulmuş gibi açıldı, ek olarak %2$@ veri anahtarıyla"},
+    {"Opened %@ as a tapped push, with no data", "%@ bir bildirime dokunulmuş gibi açıldı, verisiz"},
     // the app's own question for a client that cannot ask: each question, what may come of it, and its buttons
     {"%@ asks you", "%@ size soruyor"},
     {"An agent asks you", "Bir ajan size soruyor"},
