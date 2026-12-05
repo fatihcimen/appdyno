@@ -55,6 +55,25 @@ describe("a window's flow, in a person's words", () => {
     expect(JSON.stringify(steps)).not.toMatch(/role=|text=|\btap\b/);
   });
 
+  it('stamps typing with when it was typed, not when the step after it ended it', async () => {
+    const device = new WithKeyboard(nextSerial());
+    device.screen = 'login';
+    const t = setup(device);
+    await t.toggle();
+    await t.click(540, 150);
+    await vi.advanceTimersByTimeAsync(2_000);
+    await t.type('ada');
+    // a person stops to read before the next tap, which is what writes the typing down
+    await vi.advanceTimersByTimeAsync(20_000);
+    await t.click(540, 150);
+    const { steps } = shown(t);
+    const typed = steps.findIndex((s) => s.says[0]?.startsWith('Type'));
+    const at = steps.map((s) => s.at ?? -1);
+    expect(typed).toBeGreaterThan(0);
+    expect(at[typed]).toBeLessThan(5_000);
+    expect(at[typed + 1]).toBeGreaterThanOrEqual(22_000);
+  });
+
   it('names a step written by an id as the screen named its element', async () => {
     const device = new WithKeyboard(nextSerial());
     device.screen = 'login';

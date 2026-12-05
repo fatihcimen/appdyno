@@ -211,6 +211,7 @@ export function recordedSteps() {
   const names = new Map<string, string>();
   const stamps: number[] = [];
   let began = Date.now();
+  let done: number | undefined;
   return {
     names: (): ReadonlyMap<string, string> => names,
     /** A recording begins, of the screen read first: what was named and timed of the last one goes. */
@@ -221,11 +222,16 @@ export function recordedSteps() {
       rememberNames(names, list);
     },
     seen: (list: readonly { id?: string; label: string }[]) => rememberNames(names, list),
+    /** The steps listed next were done at `at`, before they were written: typing goes down at what ends it. */
+    doneAt(at: number) {
+      done = at;
+    },
     /** A flow's steps as the pane lists them; `recorded`: the recording's, with when each was written, one rewritten kept. */
     rows(flow: Pick<Flow, 'steps'>, recorded: boolean) {
       if (!recorded) return flowRows(flow, names);
       stamps.length = Math.min(stamps.length, flow.steps.length);
-      while (stamps.length < flow.steps.length) stamps.push(Date.now() - began);
+      while (stamps.length < flow.steps.length) stamps.push((done ?? Date.now()) - began);
+      done = undefined;
       return flowRows(flow, names, stamps);
     },
   };

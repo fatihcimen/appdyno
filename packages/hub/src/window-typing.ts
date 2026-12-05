@@ -13,7 +13,8 @@ const UNKNOWN_FIELD = 'TYPED';
 const DELETE = KEY_USAGES.delete.usage;
 const ENTER = KEY_USAGES.enter.usage;
 
-type Typing = { text: string; submit: boolean; before: Promise<Screen | undefined> };
+/** `at`: when its last key was typed, which is when the step was done, however much later something ends it. */
+type Typing = { text: string; submit: boolean; before: Promise<Screen | undefined>; at: number };
 
 const focusOf = (screen: Screen | undefined) => screen?.elements.find((e) => e.focused);
 
@@ -24,7 +25,7 @@ const isEmpty = (f: UiElement) => !f.text || f.text === f.placeholder;
 export class TypingSteps {
   private typing: Typing | undefined;
   /** On-screen keys were tapped, into this field. */
-  private keyed: { field: UiElement | undefined } | undefined;
+  private keyed: { field: UiElement | undefined; at: number } | undefined;
   /** The field the last tap landed on. */
   field: UiElement | undefined;
 
@@ -38,27 +39,31 @@ export class TypingSteps {
     return !!(this.typing ?? this.keyed);
   }
 
-  text(s: string) {
-    this.typing ??= { text: '', submit: false, before: this.o.seen() };
+  text(s: string, now: number) {
+    this.typing ??= { text: '', submit: false, before: this.o.seen(), at: now };
     this.typing.text += s;
+    this.typing.at = now;
   }
 
   /** A key that belongs to what is being typed; true when it did. */
-  key(usage: number) {
+  key(usage: number, now: number) {
     if (!this.typing) return false;
     if (usage === DELETE) {
       this.typing.text = Array.from(this.typing.text).slice(0, -1).join('');
+      this.typing.at = now;
       return true;
     }
     if (usage !== ENTER) return false;
     this.typing.submit = true;
+    this.typing.at = now;
     this.end(this.o.seen());
     return true;
   }
 
   /** A tap on the device's own keyboard. */
-  keyTapped(screen: Screen) {
-    this.keyed ??= { field: this.field ?? focusOf(screen) };
+  keyTapped(screen: Screen, when: number) {
+    this.keyed ??= { field: this.field ?? focusOf(screen), at: when };
+    this.keyed.at = when;
   }
 
   /** The typing so far is a step, however it ended: `after` is what the screen came to. */
@@ -99,6 +104,7 @@ export class TypingSteps {
           },
         ),
       ),
+      t.at,
     );
   }
 
@@ -117,7 +123,7 @@ export class TypingSteps {
     const secret = el.password ? randomUUID() : undefined;
     const text = secret ?? el.text;
     if (secret) r.learnSecret(secret, fieldName(el));
-    if (text) this.steps.write(r, stepOf('type', {}, { text, replace: true }));
+    if (text) this.steps.write(r, stepOf('type', {}, { text, replace: true }), k.at);
     this.o.say("Typed on the device's keyboard: read from the field. Its Return key is not seen.");
   }
 }

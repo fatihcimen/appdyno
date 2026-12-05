@@ -189,7 +189,10 @@ export function windowFlow(
     keyboardOf: (screen) => device.platformScreen.keyboardArea(screen.tree),
     recording: () => loadRecording(own, serial),
     say,
-    wrote: (r) => tellFlow(r),
+    wrote: (r, at) => {
+      if (at !== undefined) known.doneAt(at);
+      tellFlow(r);
+    },
   });
 
   const inspector = windowInspector({

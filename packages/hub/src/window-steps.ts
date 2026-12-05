@@ -91,10 +91,10 @@ export function windowSteps(o: WindowStepsPort) {
           return;
         }
         case 'text':
-          typing.text(e.s);
+          typing.text(e.s, now);
           return;
         case 'key':
-          if (e.state !== 1 || typing.key(e.usage)) return;
+          if (e.state !== 1 || typing.key(e.usage, now)) return;
           thenOnScreen(o.seen(), (r) => onKey(r, e.usage));
           return;
         case 'button':

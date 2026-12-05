@@ -18,7 +18,8 @@ export type WindowStepsPort = {
   recording(): Recording | undefined;
   /** A person is told, at that moment. */
   say(note: string): void;
-  wrote(r: Recording): void;
+  /** `at`: when what it wrote was done, where that was before it was written, as typing is at what ends it. */
+  wrote(r: Recording, at?: number): void;
 };
 
 /** Writes a window's steps one at a time: input only queues work, so that nothing here is in front of a touch. */
@@ -48,9 +49,9 @@ export class StepWriter {
     return done;
   }
 
-  write(r: Recording, step: FlowStep | FlowStep[]) {
+  write(r: Recording, step: FlowStep | FlowStep[], at?: number) {
     addSteps(r, step);
-    this.o.wrote(r);
+    this.o.wrote(r, at);
   }
 
   /** The last steps turn out to have been this one. */

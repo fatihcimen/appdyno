@@ -126,7 +126,7 @@ export class TouchSteps {
     const p = { x: Math.round(g.at.x * size.w), y: Math.round(g.at.y * size.h) };
     const keyboard = this.o.keyboardOf(screen);
     if (keyboard && inside(p, keyboard)) {
-      if (g.kind === 'tap') this.typing.keyTapped(screen);
+      if (g.kind === 'tap') this.typing.keyTapped(screen, when);
       else this.steps.told(r, "a gesture on the device's keyboard");
       return;
     }
