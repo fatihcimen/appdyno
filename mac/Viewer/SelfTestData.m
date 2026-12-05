@@ -149,8 +149,10 @@ static void checkSql(MVDataPane *pane, NSMutableArray<NSDictionary *> *sent) {
                @"app": @"dev.app",
                @"databases": @[@{@"path": @"databases/fixture.db",
                                  @"tables": @[@{@"name": @"notes",
-                                                @"rows": @3}]}]}];
-  MVCheck(@"data: Databases lists each database by its file's name, its path in its help, and its tables with their rows", [sent.firstObject[@"part"] isEqual:@"sql"] && [titles(pane.rows) isEqual:(@[@"fixture.db", @"notes"])] && [pane.rows[0].help isEqual:@"databases/fixture.db"] && [pane.rows[1].detail isEqual:MVFormat(@"%@ rows", @[@"3"])], titles(pane.rows).description);
+                                                @"rows": @3},
+                                              @{@"name": @"meta",
+                                                @"rows": @1}]}]}];
+  MVCheck(@"data: Databases lists each database by its file's name, its path in its help, and its tables with their rows, one a row", [sent.firstObject[@"part"] isEqual:@"sql"] && [titles(pane.rows) isEqual:(@[@"fixture.db", @"notes", @"meta"])] && [pane.rows[0].help isEqual:@"databases/fixture.db"] && [pane.rows[1].detail isEqual:@"3 rows"] && [pane.rows[2].detail isEqual:@"1 row"], [NSString stringWithFormat:@"%@ %@", titles(pane.rows), [pane.rows valueForKey:@"detail"]]);
   [sent removeAllObjects];
   [pane query:@"SELECT count(*) AS n FROM notes"];
   MVCheck(@"data: a query goes to the only database there is", [sent.lastObject isEqual:(@{@"op": @"control", @"name": @"dataQuery", @"path": @"databases/fixture.db", @"query": @"SELECT count(*) AS n FROM notes"})], sent.description);

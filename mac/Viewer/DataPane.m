@@ -32,6 +32,11 @@ NSArray<MVRow *> *MVDataTreeRows(NSArray<NSDictionary *> *entries, NSSet<NSStrin
   return rows;
 }
 
+/// A table's rows as a person counts them: one is a row.
+static NSString *rowsOf(NSDictionary *table) {
+  return MVFormat([table[@"rows"] integerValue] == 1 ? @"%@ row" : @"%@ rows", @[[table[@"rows"] stringValue] ?: @"0"]);
+}
+
 @implementation MVDataPane
 
 @synthesize onSend = _onSend, watching = _watching;
@@ -220,7 +225,7 @@ NSArray<MVRow *> *MVDataTreeRows(NSArray<NSDictionary *> *entries, NSSet<NSStrin
       MVRow *named = [MVRow headerNamed:[db[@"path"] lastPathComponent]];
       named.help = db[@"path"];
       [rows addObject:named];
-      for (NSDictionary *t in db[@"tables"]) [rows addObject:[self row:t[@"name"] detail:MVFormat(@"%@ rows", @[[t[@"rows"] stringValue]]) symbol:@"tablecells" key:[NSString stringWithFormat:@"t:%@\n%@", db[@"path"], t[@"name"]]]];
+      for (NSDictionary *t in db[@"tables"]) [rows addObject:[self row:t[@"name"] detail:rowsOf(t) symbol:@"tablecells" key:[NSString stringWithFormat:@"t:%@\n%@", db[@"path"], t[@"name"]]]];
     }
     if (m && ![m[@"databases"] count]) [rows addObject:[self row:MVWord(@"No SQLite database") detail:@"" symbol:@"tablecells" key:@""]];
   }
@@ -316,7 +321,7 @@ NSArray<MVRow *> *MVDataTreeRows(NSArray<NSDictionary *> *entries, NSSet<NSStrin
     return;
   }
   NSMutableString *text = [NSMutableString stringWithFormat:@"%@  ·  %@\n\n", m[@"opened"], m[@"size"]];
-  for (NSDictionary *t in m[@"tables"] ?: @[]) [text appendFormat:@"%@  ·  %@\n", t[@"name"], MVFormat(@"%@ rows", @[[t[@"rows"] stringValue]])];
+  for (NSDictionary *t in m[@"tables"] ?: @[]) [text appendFormat:@"%@  ·  %@\n", t[@"name"], rowsOf(t)];
   if ([m[@"none"] isKindOfClass:NSString.class]) [text appendString:MVSentence(m[@"none"])];
   if ([m[@"text"] isKindOfClass:NSString.class]) [text appendString:m[@"text"]];
   if ([m[@"cut"] boolValue]) [text appendFormat:@"\n\n%@", MVWord(@"Only the start of the file is shown")];

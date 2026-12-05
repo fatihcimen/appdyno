@@ -392,6 +392,7 @@ const MVWordRow MVWordTablePanes[] = {
     {"Choose a key to see its value here", "Değerini burada görmek için bir anahtar seçin"},
     {"Choose a table, or write a query, to see it here", "Burada görmek için bir tablo seçin ya da bir sorgu yazın"},
     {"%@ rows", "%@ satır"},
+    {"%@ row", "%@ satır"},
     {"The data of %@", "%@ verisi"},
     {"The data of %@: %@ values hidden as secrets", "%1$@ verisi: %2$@ değer gizli diye saklandı"},
     {"The data of %@: %@ more files not listed", "%1$@ verisi: %2$@ dosya daha listelenmedi"},
