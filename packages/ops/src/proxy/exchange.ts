@@ -65,7 +65,13 @@ async function readFirst(p: ProxyState, req: IncomingMessage, begun: Begun, read
 }
 
 /** A request's body as it goes to its server: what was read first whole, else in parts, kept to the cap as they pass. */
-function forward(req: IncomingMessage, out: Writable, request: Side, keep: boolean, length: number) {
+function forward(
+  req: IncomingMessage,
+  out: Writable,
+  request: Side,
+  keep: boolean,
+  length: number,
+) {
   if (request.body) return void out.end(request.body);
   let size = 0;
   req.on('data', (chunk: Buffer) => {
