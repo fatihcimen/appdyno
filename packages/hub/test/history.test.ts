@@ -74,6 +74,16 @@ describe('what a window says of past measures', () => {
       detail: '',
     });
     expect(line?.at).toBe(Date.parse('2026-11-05T10:00:00Z'));
+    // a phone's number needs no caution, and the time is no tooltip
+    expect(line?.why).toBeUndefined();
+  });
+
+  it("keeps the caution of a number an emulator measured, as the measure's own line gave it", async () => {
+    const d = dir();
+    const emulator = { ...phone, serial: 'emulator-5554', virtual: true };
+    await saveRun(d, run('a', '2026-11-05T10:00:00Z', steady, emulator));
+    const [line] = await measureHistory(d, 'dev.app', emulator.serial);
+    expect(line?.why).toBe('virtual device: compare only with its kind');
   });
 
   it('calls a regression what the gate would, newest first, in words', async () => {

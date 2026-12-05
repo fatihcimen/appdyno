@@ -371,7 +371,12 @@ describe("a window's measures", () => {
 
   it('say whether the Mac kept a line of it, which stands in for it, or none, and it stays', async () => {
     const { controls, told, measures } = fixture('ios', yours as unknown as Partial<Device>);
-    const line = { title: 'Scroll', value: '1% jank', detail: '', why: '2026-11-09T08:00:00Z' };
+    const line = {
+      title: 'Scroll',
+      value: '1% jank',
+      detail: '',
+      at: Date.parse('2026-11-09T08:00:00Z'),
+    };
     measures.history.mockResolvedValueOnce([]).mockResolvedValue([line] as never);
     controls.onWindow({ op: 'control', name: 'measureScroll' });
     await vi.waitFor(() => expect(answer(told)).toMatchObject({ ok: true, kept: true }), WAIT);

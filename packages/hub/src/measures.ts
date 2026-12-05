@@ -8,7 +8,7 @@ import {
   type MirrorSession,
 } from '@appdyno/core';
 import { loud, NO_BASELINE, writeDashboard, type Noise, type Outcome } from '@appdyno/perf';
-import { measureHistory, type PastMeasure } from './history.js';
+import { measureHistory, VIRTUAL_CAUTION, type PastMeasure } from './history.js';
 import { scenarioOf } from './path-checks.js';
 import { pathOn } from './path-state.js';
 import {
@@ -122,7 +122,7 @@ const judged = (app: string, runs: string, data: { virtualDevice: boolean; noise
   // a mark is said where all of it is, and is no alarm on a line of its own, as on the dashboard
   const marks = data.noise.map((n) => NOISE[n] ?? n);
   const alarms = loud(data.noise as Noise[]).map((n) => NOISE[n] ?? n);
-  const relative = data.virtualDevice ? ['virtual device: compare only with its kind'] : [];
+  const relative = data.virtualDevice ? [VIRTUAL_CAUTION] : [];
   return {
     detail: [runs, ...alarms].join(', '),
     why: [app, runs, ...relative, ...marks].join(', '),

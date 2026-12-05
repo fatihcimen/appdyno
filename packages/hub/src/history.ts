@@ -10,6 +10,9 @@ import {
   type PerfRecord,
 } from '@appdyno/perf';
 
+/** Said of a number measured on a simulator or an emulator, which measures this Mac. */
+export const VIRTUAL_CAUTION = 'virtual device: compare only with its kind';
+
 /** A kept run, as a window's Results says it. */
 export type PastMeasure = {
   ok: true;
@@ -18,7 +21,8 @@ export type PastMeasure = {
   detail: string;
   /** When it was measured, in ms: the window says how long ago as it draws, so that it moves on while the pane stays. */
   at: number;
-  why: string;
+  /** What to keep in mind of the number, where there is something. */
+  why?: string;
   /** A person should look: what was found, or that it could not be judged. */
   flagged: boolean;
   verdict?: 'regression' | 'improvement';
@@ -87,7 +91,8 @@ const lineOf = (main: PerfRecord, title: string, value: string, c: Comparison): 
     value: words ? '' : value,
     detail: words ? `${title} ${value}` : '',
     at: Date.parse(main.at),
-    why: main.at,
+    // the caution the measure's own line gave, kept where this line takes its place
+    ...(main.device.virtual && { why: VIRTUAL_CAUTION }),
     ...verdict,
   };
 };

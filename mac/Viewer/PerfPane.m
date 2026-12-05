@@ -269,7 +269,8 @@ static MVRow *rowOfResult(NSDictionary *result) {
   row.detail = detail;
   // a refusal, and what the gate made of a journey and why, are read whole: a cut would leave the reason unread
   row.wraps = !result[@"ok"] || verdict != nil;
-  row.help = result[@"why"];
+  // what to keep in mind of the number, in the Mac's language: a kept run's line keeps the measure's caution
+  row.help = [result[@"why"] isKindOfClass:NSString.class] ? MVFindingWords(result[@"why"]) : nil;
   row.symbol = regression ? @"arrow.up.circle.fill" : undecided ? @"questionmark.circle.fill"
                                                   : fine        ? @"checkmark.circle.fill"
                                                   : plain       ? @"chart.bar"

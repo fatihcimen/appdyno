@@ -156,7 +156,8 @@ export function windowPerf(parts: WindowParts, measures: WindowMeasures) {
           });
           return;
         }
-        const newest = async () => (await measures.history(app).catch(() => []))[0]?.why;
+        // by when the newest kept run was measured: an emulator gives each of its runs the same caution
+        const newest = async () => (await measures.history(app).catch(() => []))[0]?.at;
         const was = await newest();
         const said = await work(app, saying);
         // a line the Mac keeps stands in for this one in the pane, and one with no number to keep stays as it is

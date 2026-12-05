@@ -16,5 +16,7 @@ const MVWordRow MVWordTablePerf[] = {
     {"Counting starts with the next second.", "Sayım bir sonraki saniyeyle başlar."},
     {"Another measure started counting its frames again.", "Başka bir ölçüm karelerini yeniden saymaya başladı."},
     {"This device is too slow to read it each second.", "Bu cihaz onu her saniye okuyamayacak kadar yavaş."},
+    // what to keep in mind of a number, on a result's help
+    {"virtual device: compare only with its kind", "sanal cihaz: yalnızca kendi türüyle karşılaştırın"},
 };
 const size_t MVWordCountPerf = sizeof(MVWordTablePerf) / sizeof(MVWordTablePerf[0]);

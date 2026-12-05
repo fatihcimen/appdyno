@@ -208,6 +208,23 @@ static void checkAgoMovesOn(void) {
   MVCheck(@"performance: a kept run's \"ago\" moves on while the pane shows, with nothing sent again", [then isEqual:MVWord(@"1 second ago")] && [later hasSuffix:@"seconds ago"] && ![later isEqual:then], [NSString stringWithFormat:@"%@ → %@", then, later]);
 }
 
+/// The history line that stood in for an emulator's measure lost its caution, and its help was a raw time.
+static void checkCautionKept(void) {
+  NSWindow *window;
+  MVPerfPane *pane = tallPane(&window);
+  MVTestTurkish(YES);
+  [pane showHistory:@{@"results": @[@{@"ok": @YES,
+                                      @"title": @"Scroll",
+                                      @"value": @"12% jank",
+                                      @"detail": @"",
+                                      @"at": @(NSDate.date.timeIntervalSince1970 * 1000),
+                                      @"why": @"virtual device: compare only with its kind"}],
+                      @"app": @"appdyno fixture"}];
+  NSString *help = ((MVList *)[pane valueForKey:@"_results"]).rows.firstObject.help ?: @"";
+  MVTestTurkish(NO);
+  MVCheck(@"performance: a kept run of an emulator keeps its caution on its help, in the Mac's language", [help isEqual:@"sanal cihaz: yalnızca kendi türüyle karşılaştırın"], help);
+}
+
 void MVCheckPerfPane(void) {
   checkJourneyVerdicts();
   checkSaidJoined();
@@ -218,5 +235,6 @@ void MVCheckPerfPane(void) {
   checkLongIdWhole();
   checkRefusedWhole();
   checkAgoMovesOn();
+  checkCautionKept();
   MVCheckReadings();
 }

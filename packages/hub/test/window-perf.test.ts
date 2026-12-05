@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Device } from '@appdyno/core';
 import type { WindowParts } from '../src/controls.js';
 import type { WindowMeasures } from '../src/measures.js';
+import { VIRTUAL_CAUTION, type PastMeasure } from '../src/history.js';
 import { windowPerf } from '../src/window-perf.js';
 
 describe("the Performance pane's app", () => {
@@ -64,5 +65,36 @@ describe("the Performance pane's app", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('tells a measure the Mac kept by when its run was, though an emulator gives each run the same caution', async () => {
+    const run = (at: number): PastMeasure => ({
+      ok: true,
+      title: 'Cold launch',
+      value: '400 ms',
+      detail: '',
+      at,
+      why: VIRTUAL_CAUTION,
+      flagged: false,
+    });
+    let runs = [run(1)];
+    const told: { op: string; kept?: boolean }[] = [];
+    const parts = {
+      device: { serial: 'emulator-5554', apps: { listApps: () => Promise.resolve([]) } },
+      hardware: undefined,
+      session: () => ({ tell: (m: { op: string }) => told.push(m) }),
+      ready: () => Promise.resolve(),
+      note: () => undefined,
+      frontApp: () => Promise.resolve({ app: 'dev.app', mine: true }),
+    } as unknown as WindowParts;
+    const perf = windowPerf(parts, {
+      history: () => Promise.resolve(runs),
+    } as unknown as WindowMeasures);
+    await perf.measure(() => {
+      runs = [run(2), ...runs];
+      return Promise.resolve({ title: 'Cold launch', value: '410 ms' } as never);
+    });
+    // kept: the line the Mac keeps stands in for this one, where both stood one over the other
+    expect(told.find((m) => m.op === 'measured')).toMatchObject({ kept: true });
   });
 });
