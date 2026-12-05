@@ -4,6 +4,7 @@ import type { NetworkDetail, NetworkEntry } from '@appdyno/core';
 import { stepLine } from '@appdyno/flows';
 import { defined } from './flow/shared.js';
 import { fits, HAR_DIR, type Filter } from './network-answer.js';
+import { bodyOperation } from './network-graphql.js';
 import { fileInside, MAX_RULES, placed } from './network-rules.js';
 import type { Policy } from './policy.js';
 import { ToolError } from './tool.js';
@@ -19,6 +20,8 @@ type Answered = {
   status: number;
   type?: string | undefined;
   body?: string | undefined;
+  /** The GraphQL operation its request named in its body: what tells it from another at the same address. */
+  op?: string | undefined;
 };
 
 /** Rules made of answers, each as its line, and what is to be known of them. */
@@ -35,7 +38,8 @@ const extension = (type = '') =>
 
 /**
  * The line of a rule that answers a request as it was answered: by its method, host and path, with `query` its query
- * too, the answer's status and type, and its body in a file of that name, which the rule reads at each request.
+ * too and the GraphQL operation it named, the answer's status and type, and its body in a file of that name, which the
+ * rule reads at each request.
  */
 function ruleOf(
   policy: Policy,
@@ -57,6 +61,7 @@ function ruleOf(
       request: `${u.host}${u.pathname}`,
       method: r.method === 'GET' ? undefined : r.method,
       query: query?.(u),
+      op: r.op,
       status: r.status,
       type: r.type,
       body: body && `@${body}`,
@@ -99,6 +104,7 @@ export function ruleFromRequest(
       status: e.status,
       type: typeOf(d?.responseHeaders),
       body: cleaned,
+      op: e.method === 'GET' ? undefined : bodyOperation(d?.requestBody),
     },
     join(HAR_DIR, `mock-${slug(`${u.host}${u.pathname}`)}-${id}`),
     overwrite,
@@ -121,7 +127,7 @@ export function ruleFromRequest(
 type HarFile = {
   log?: {
     entries?: {
-      request?: { method?: string; url?: string };
+      request?: { method?: string; url?: string; postData?: { text?: string } };
       response?: {
         status?: number;
         content?: { mimeType?: string; text?: string; encoding?: string };
@@ -141,8 +147,9 @@ export const harFile = (name: string) => placed(harName(name));
 
 /**
  * A rule for each answer of a HAR file, the ones asked for where a part of an address, a method or a status narrows
- * them: a request asked twice is answered as it was last, and one asked with several queries has a rule for each. The
- * bodies go to a folder of the file's name, written again each time, as a flow that replays it runs more than once.
+ * them: a request asked twice is answered as it was last, one asked with several queries has a rule for each, and so
+ * has each GraphQL operation sent to one address, by the name its body gave. The bodies go to a folder of the file's
+ * name, written again each time, as a flow that replays it runs more than once.
  */
 export function rulesFromHar(
   policy: Policy,
@@ -180,10 +187,12 @@ export function rulesFromHar(
     const text = content?.encoding === undefined ? content?.text : undefined;
     if (content?.encoding !== undefined && content.text) binary++;
     const u = new URL(r.url);
-    last.set(`${r.method} ${u.host}${u.pathname}${u.search}`, {
+    const op = r.method === 'GET' ? undefined : bodyOperation(request?.postData?.text);
+    last.set(`${r.method} ${u.host}${u.pathname}${u.search} ${op ?? ''}`, {
       ...r,
       type: content?.mimeType,
       body: text,
+      op,
     });
   }
   if (last.size === 0)
@@ -197,9 +206,12 @@ export function rulesFromHar(
       'INVALID_ARGUMENT',
     );
   const place = (r: Answered) => `${r.method} ${new URL(r.url).host}${new URL(r.url).pathname}`;
-  // one asked with a query before the same with none, whose rule would take them all
+  // one that names its operation or was asked with a query before the same with neither, whose rule would take them
+  // all, as the first rule that takes a request wins
   const all = [...last.values()].sort(
-    (a, b) => new URL(b.url).search.length - new URL(a.url).search.length,
+    (a, b) =>
+      Number(!!b.op) - Number(!!a.op) ||
+      new URL(b.url).search.length - new URL(a.url).search.length,
   );
   const dir = join(HAR_DIR, slug(basename(file).replace(/\.har$/i, '')));
   // the pairs of a query that tell one request from another, less any that names a credential: a rule's line is read
