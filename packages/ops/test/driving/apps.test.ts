@@ -532,6 +532,17 @@ describe('a web link the selected app does not open', () => {
     ]);
   });
 
+  it('says the app did not take a link the device gave a browser all the same, as a simulator does', async () => {
+    class Given extends Held {
+      override openUrl(url: string, pkg?: string) {
+        return super.openUrl(url, pkg && undefined);
+      }
+    }
+    const r = await (await connect(new Given())).call('open_link', { url: 'https://example.com/' });
+    expect(r.done).toBe('opened https://example.com/ in another app: dev.app does not open it');
+    expect(r.text).toContain('foreground: browser');
+  });
+
   it('answers with the browser, which is in front a moment after the device took the link', async () => {
     class Late extends Held {
       override openUrl(url: string, pkg?: string) {

@@ -97,12 +97,16 @@ const linkSaid =
     notIn?: string,
     before?: Screen,
     fresh = '',
+    app?: string,
   ) =>
   (screen: Screen | undefined) => {
     const asks = screen && s.device.platformScreen.systemAlert(screen.tree, screen.elements);
     if (asks) return `sent ${href}, and ${systemAsks(asks)}`;
     const same = before && screen && !changedBeside(before.list, screen.list, s.lastSettle.band);
-    return `${same ? 'sent' : 'opened'} ${href}${notIn ? ` in another app: ${notIn} does not open it` : ''}${said.answered ? `, answering the system's "Open in …?" for ${said.answered} on the way` : ''}${fresh}${same && said.toFront ? TO_FRONT : ''}`;
+    // a device may give a link held to an app to another all the same, as a simulator a web link to a browser
+    const other =
+      notIn ?? (before && !same && screen?.foreground && screen.foreground !== app ? app : undefined);
+    return `${same ? 'sent' : 'opened'} ${href}${other ? ` in another app: ${other} does not open it` : ''}${said.answered ? `, answering the system's "Open in …?" for ${said.answered} on the way` : ''}${fresh}${same && said.toFront ? TO_FRONT : ''}`;
   };
 
 export function appOps(ctx: ServerContext, { changing, afterChange }: Answers, { one }: Steps) {
@@ -271,7 +275,7 @@ export function appOps(ctx: ServerContext, { changing, afterChange }: Answers, {
         return afterChange(
           s,
           held ? { ...was, base: held.list } : was,
-          linkSaid(s, href, said, notIn, held, fresh),
+          linkSaid(s, href, said, notIn, held, fresh, app),
           read,
           undefined,
           from !== undefined && (!app || notIn) ? arrived : undefined,
