@@ -398,6 +398,8 @@ const MVWordRow MVWordTablePanes[] = {
     {"The data of %@: %@ more files not listed", "%1$@ verisi: %2$@ dosya daha listelenmedi"},
     {"The data of %@: %@ value hidden as a secret", "%1$@ verisi: %2$@ değer gizli diye saklandı"},
     {"The data of %@: %@ more file not listed", "%1$@ verisi: %2$@ dosya daha listelenmedi"},
+    {"%@'s requests show only from a debuggable build: install one of yours to see them here.", "%@ uygulamasının istekleri yalnızca debug derlemesinde görünür: burada görmek için kendi debug derlemenizi kurun."},
+    {"%@'s requests show only from a debuggable build: install one of yours to see them here, or choose Bytes to count what this one sends and receives.", "%@ uygulamasının istekleri yalnızca debug derlemesinde görünür: burada görmek için kendi debug derlemenizi kurun ya da bu derlemenin gönderip aldığını saymak için Baytlar'ı seçin."},
     {"%@'s data opens only from a debuggable build. Install a debuggable build of yours to see its files, preferences and databases here.", "%@ uygulamasının verileri yalnızca debug derlemesinde açılır. Dosyalarını, tercihlerini ve veritabanlarını burada görmek için kendi debug derlemenizi kurun."},
     {"Only the start of the file is shown", "Dosyanın yalnızca başı gösteriliyor"},
     {"Only the first rows are shown", "Yalnızca ilk satırlar gösteriliyor"},

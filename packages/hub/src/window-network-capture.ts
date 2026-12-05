@@ -31,6 +31,16 @@ export const ANDROID_NEEDS =
 export const PROBE_WHILE =
   'The probe restarts the app: stop the recording first, or wait for the measure to end';
 const NO_APP = 'Open an app of yours to capture its requests';
+/**
+ * A build the probe cannot go into, said to a person by the app's name with what they can do: the driver's words name it
+ * by its id and point an agent at another way by its op's name.
+ */
+export const NOT_DEBUGGABLE = {
+  said: ' is not a debuggable build: the probe goes into one alone',
+  only: "%@'s requests show only from a debuggable build: install one of yours to see them here.",
+  bytes:
+    "%@'s requests show only from a debuggable build: install one of yours to see them here, or choose Bytes to count what this one sends and receives.",
+};
 const PACKETS_LATER = 'Packets are counted when the capture stops';
 const TRACE_LATER = 'Requests are listed when the capture stops: the trace is read then';
 
@@ -69,6 +79,19 @@ export function soughtOf(words: string) {
 
 /** A capture by appdyno's own proxy, which takes rules, a throttle and bodies as the probe's does, is said to be. */
 const owned = (c: Capture | undefined) => (byOwnProxy(c) ? { own: true } : {});
+
+/** A refusal as a person reads it, where the op's own words were an agent's. */
+async function refused(
+  device: Device,
+  said: Called['answer'],
+  front: Awaited<ReturnType<typeof frontApp>> | undefined,
+) {
+  if (!said.text.endsWith(NOT_DEBUGGABLE.said)) return said;
+  const name = front?.apps.find((a) => a.id === front.app)?.name ?? front?.app ?? '';
+  const { ways } = await waysOf(device);
+  const text = ways.includes('bytes') ? NOT_DEBUGGABLE.bytes : NOT_DEBUGGABLE.only;
+  return { ok: false, text: text.replace('%@', name) };
+}
 
 /** What a device can see, read from it alone: listing them opens no session, and starts no agent. */
 async function waysOf(device: Device) {
@@ -273,7 +296,7 @@ export function paneCapture(
       ...(bodies && (via === 'probe' || via === 'dart' || via === 'proxy') && { bodies }),
     });
     // what the op says it sees is the pane's to say, in its own words
-    answer(said.ok ? { ok: true, text: 'Capture started' } : said);
+    answer(said.ok ? { ok: true, text: 'Capture started' } : await refused(device, said, front));
     if (said.ok) ours = true;
     // a new capture numbers its requests from the start, holds nothing yet for anyone to have changed, and is looked
     // in for what the pane asks of it

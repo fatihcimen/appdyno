@@ -11,7 +11,12 @@ import type {
 } from '@appdyno/core';
 import { captures, DEFAULT_POLICY, ruleId, ServerContext, type Policy } from '@appdyno/ops';
 import { NO_PROBE, windowNetwork } from '../src/window-network.js';
-import { ANDROID_NEEDS, IPHONE_NEEDS, PROBE_WHILE } from '../src/window-network-capture.js';
+import {
+  ANDROID_NEEDS,
+  IPHONE_NEEDS,
+  NOT_DEBUGGABLE,
+  PROBE_WHILE,
+} from '../src/window-network-capture.js';
 import { NO_REQUEST } from '../src/window-network-tools.js';
 import { RULE_MOVED } from '../src/window-network-rules.js';
 import { windowSends } from '../src/window-sends.js';
@@ -209,6 +214,38 @@ describe("a window's Network pane", () => {
     await pane.end();
     pane.onWindow({ op: 'paneWatch', pane: 'network', on: true });
     await expect.poll(() => said(t)).toMatchObject({ capturing: false });
+  });
+
+  it("says of a build the probe cannot go into what a person can do, by the app's name, with no agent's words", async () => {
+    const refusing = (bytes: boolean): NetworkSource => ({
+      ...probe(),
+      paths: () =>
+        Promise.resolve([
+          { via: 'probe', sees: 'the requests' },
+          bytes
+            ? { via: 'bytes', sees: 'the bytes' }
+            : { via: 'bytes', refused: 'no count per app' },
+        ]),
+      start: () =>
+        Promise.reject(
+          new DeviceError(
+            'UNSUPPORTED',
+            'dev.app is not a debuggable build: the probe goes into one alone',
+            "a release build's requests go through appdyno's proxy: via proxy",
+          ),
+        ),
+    });
+    for (const bytes of [false, true]) {
+      const t = on();
+      Object.assign(t.device, { network: refusing(bytes) });
+      const pane = open(t);
+      pane.onWindow({ op: 'paneWatch', pane: 'network', on: true });
+      await expect.poll(() => said(t)).toMatchObject({ capturing: false });
+      pane.onWindow({ op: 'control', name: 'networkStart', via: 'probe' });
+      const text = (bytes ? NOT_DEBUGGABLE.bytes : NOT_DEBUGGABLE.only).replace('%@', 'Dev App');
+      await expect.poll(() => answered(t)).toMatchObject({ ok: false, text });
+      expect(answered(t)).not.toHaveProperty('hint');
+    }
   });
 
   it('numbers each request by its place since the capture began, which a read past the most it shows keeps', async () => {
