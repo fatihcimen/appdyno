@@ -2,6 +2,7 @@ import { appendFileSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { brotliDecompressSync, constants, gunzipSync, inflateSync } from 'node:zlib';
 import type { NetworkControl, NetworkMessage } from './device-network.js';
+import { isProto, type KeptProto } from './proto-body.js';
 
 /** A text body is kept to here, and all the bodies of a capture to there: the probe's own caps, which every writer keeps. */
 export const BODY_CAP = 64 * 1024;
@@ -151,13 +152,25 @@ export class Folder {
         detail[`${key}Image`] = body.toString('base64');
         return;
       }
-      if (!body?.length || !isText(side.type)) return;
+      const proto = isProto(side.type);
+      if (!body?.length || !(proto || isText(side.type))) return;
       if (this.kept + body.length > CAPTURE_CAP) {
         detail.note = "over the capture's 20 MB of bodies: not kept";
         return;
       }
       this.kept += body.length;
-      detail[`${key}Body`] = textOf(body);
+      if (!proto) {
+        detail[`${key}Body`] = textOf(body);
+        return;
+      }
+      // protobuf is kept as its bytes, to the cap a text has: whoever reads the detail prints them, and nothing
+      // is decoded here, between an app and its server
+      const cut = body.length > BODY_CAP || (side.body?.length ?? 0) < side.size;
+      const bytes: KeptProto = {
+        data: body.subarray(0, BODY_CAP).toString('base64'),
+        ...(cut && { cut }),
+      };
+      detail[`${key}Proto`] = bytes;
     };
     body('request', request, request.body);
     body('response', response, response.body && opened(response.body, response.encoding));

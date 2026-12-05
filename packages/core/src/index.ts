@@ -40,6 +40,8 @@ export * from './device-logs.js';
 export * from './device-network.js';
 export * from './network-folder.js';
 export * from './network-folder-write.js';
+export * from './protobuf.js';
+export * from './proto-body.js';
 export * from './network-held.js';
 export * from './device-views.js';
 export * from './framework-label.js';

@@ -5,9 +5,11 @@ import type {
   NetworkDetail,
   NetworkEntry,
   NetworkHandle,
+  NetworkMessage,
   NetworkPath,
 } from './device-network.js';
 import { BODY_CAP, isText } from './network-folder-write.js';
+import { isProto, protoRows } from './proto-body.js';
 
 /** What the way sees, as `capture_network paths` says it. */
 export const DART_SEES =
@@ -115,9 +117,21 @@ const sizeOf = (side?: { contentLength?: number; compressionState?: string }) =>
     ? { size: side.contentLength }
     : {};
 
-/** Whether a side of the request has a body kept as text, which only its full record holds. */
+/** A protobuf body as its rows, printed from the bytes its full record holds, to the cap a text has. */
+function rowsOf(
+  bytes: number[] | undefined,
+  type: string | undefined,
+  dir: NetworkMessage['dir'],
+  at: string,
+) {
+  if (!bytes?.length || type === undefined || !isProto(type)) return [];
+  const whole = { size: bytes.length, cut: bytes.length > BODY_CAP };
+  return protoRows(type, Uint8Array.from(bytes.slice(0, BODY_CAP)), whole, { dir, at });
+}
+
+/** Whether a side of the request has a body kept as text or read as protobuf, which only its full record holds. */
 const textual = (r: Profiled) =>
-  isText(typeOf(r.request?.headers)) || isText(typeOf(r.response?.headers));
+  [typeOf(r.request?.headers), typeOf(r.response?.headers)].some((t) => isText(t) || isProto(t));
 
 /** When each phase the app's client marked came, after the request began. */
 function phasesOf(r: Profiled) {
@@ -133,6 +147,11 @@ function detailOf(r: Profiled, one?: Profiled): NetworkDetail {
   const sent = one ? bodyOf(one.requestBody, typeOf(one.request?.headers)) : sizeOf(r.request);
   const got = one ? bodyOf(one.responseBody, typeOf(one.response?.headers)) : sizeOf(r.response);
   const note = phasesOf(of);
+  const at = new Date(Math.floor(r.startTime / 1000)).toISOString();
+  const messages = [
+    ...rowsOf(one?.requestBody, typeOf(one?.request?.headers), 'out', at),
+    ...rowsOf(one?.responseBody, typeOf(one?.response?.headers), 'in', at),
+  ];
   return {
     requestHeaders: headersOf(of.request?.headers),
     responseHeaders: headersOf(of.response?.headers),
@@ -141,6 +160,7 @@ function detailOf(r: Profiled, one?: Profiled): NetworkDetail {
     ...('text' in got && got.text !== undefined && { responseBody: got.text }),
     ...(got.size !== undefined && { responseBodySize: got.size }),
     ...(note && { note }),
+    ...(messages.length > 0 && { messages }),
   };
 }
 

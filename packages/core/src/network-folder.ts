@@ -11,6 +11,7 @@ import type {
   NetworkHandle,
   NetworkMessage,
 } from './device-network.js';
+import { protoDetail, type KeptDetail } from './proto-body.js';
 import { stateDir } from './state.js';
 
 /**
@@ -62,8 +63,9 @@ const bodiesFile = (h: NetworkHandle, name: string | undefined, suffix: string) 
     : Promise.resolve(undefined);
 
 /**
- * One request's headers and bodies, as its last line names the file they were kept in; and a socket's or a stream's
- * last messages, as its message lines name theirs, there before it ends.
+ * One request's headers and bodies, as its last line names the file they were kept in, a protobuf body as the rows
+ * its bytes print to; and a socket's or a stream's last messages, as its message lines name theirs, there before it
+ * ends.
  */
 export async function folderDetail(
   h: NetworkHandle,
@@ -89,7 +91,11 @@ export async function folderDetail(
     })
     .slice(-MESSAGES_KEPT);
   const told = messages.length > 0 ? { messages } : {};
-  if (text !== undefined) return { ...(JSON.parse(text) as NetworkDetail), ...told };
+  if (text !== undefined)
+    return {
+      ...protoDetail(JSON.parse(text) as KeptDetail, e?.at ?? new Date(0).toISOString()),
+      ...told,
+    };
   return messages.length > 0 ? { requestHeaders: {}, responseHeaders: {}, messages } : undefined;
 }
 
