@@ -36,6 +36,52 @@ const MOVING_MS = 5_000;
 const NO_PROBE = /runs without the view probe|view probe in this app is an earlier version's/;
 
 /**
+ * The screen as the Views pane compares it: its layout and its words. A layout's digest leaves words out, and a label
+ * that ticks, as a counter or a clock, left the rows saying what it said at the read.
+ */
+const worded = (latest: (() => Screen | undefined) | undefined) =>
+  latest &&
+  (() => {
+    const s = latest();
+    return (
+      s && { hash: `${s.hash}\n${s.list.map((e) => `${e.label}\t${e.value ?? ''}`).join('\n')}` }
+    );
+  });
+
+/** One view chosen: its constraints, as the same call with a selector reads them, where the screen still shows it. */
+async function pick(
+  views: NativeView[],
+  call: Call,
+  tell: (m: Record<string, unknown>) => void,
+  at: number,
+) {
+  const held = views[at];
+  const selector = selectorOfView({ views, truncated: false }, at);
+  if (!held || !selector) {
+    tell({ picked: at, ok: false, text: VIEWS_SAY.gone });
+    return;
+  }
+  const { answer, data } = await call('views', 'read_screen', { views: true, selector });
+  if (!answer.ok) {
+    tell({ picked: at, ...answer });
+    return;
+  }
+  const view = (data?.views as NativeView[] | undefined)?.[0];
+  // the selector names the view by its place among those of its class, which a screen that changed gives another
+  const same =
+    view?.class === held.class &&
+    (['x', 'y', 'width', 'height'] as const).every(
+      (k) => Math.abs(view.rect[k] - held.rect[k]) < 0.5,
+    );
+  if (!same) {
+    tell({ picked: at, ok: false, text: VIEWS_SAY.changed });
+    return;
+  }
+  // the lines are the op's own, cleaned as an agent is given them; the pane writes the view's line from its data
+  tell({ picked: at, ok: true, constraints: view.constraints ?? [], rect: view.rect });
+}
+
+/**
  * A window's Views pane: the app's native views as `read_screen` `views` reads them, the call an agent makes, with a
  * picture of the screen to draw them from, and a Flutter app's own widgets as the same call gives them; and one view's constraints as the same call with a selector reads them, so a
  * person sees the lines an agent is given. The picture is a file of this user's alone, written again at each read.
@@ -145,25 +191,9 @@ export function windowViews(
     return next;
   };
 
-  /**
-   * The screen as this pane compares it: its layout and its words. A layout's digest leaves words out, and a label that
-   * ticks, as a counter or a clock, left the rows saying what it said at the read.
-   */
-  const latest = o.latest;
-  const worded =
-    latest &&
-    (() => {
-      const s = latest();
-      return (
-        s && {
-          hash: `${s.hash}\n${s.list.map((e) => `${e.label}\t${e.value ?? ''}`).join('\n')}`,
-        }
-      );
-    });
-
   /** The screen changed and has stood still: its views are read as a person would ask, with no button to press. */
   const screens = settledScreens(
-    worded,
+    worded(o.latest),
     () =>
       void again(true).catch((e: unknown) =>
         tell({ ok: false, text: e instanceof Error ? e.message : String(e) }),
@@ -171,33 +201,6 @@ export function windowViews(
     () => reading !== undefined || o.measuring(),
     MOVING_MS,
   );
-
-  const pick = async (at: number) => {
-    const held = views[at];
-    const selector = selectorOfView({ views, truncated: false }, at);
-    if (!held || !selector) {
-      tell({ picked: at, ok: false, text: VIEWS_SAY.gone });
-      return;
-    }
-    const { answer, data } = await call('views', 'read_screen', { views: true, selector });
-    if (!answer.ok) {
-      tell({ picked: at, ...answer });
-      return;
-    }
-    const view = (data?.views as NativeView[] | undefined)?.[0];
-    // the selector names the view by its place among those of its class, which a screen that changed gives another
-    const same =
-      view?.class === held.class &&
-      (['x', 'y', 'width', 'height'] as const).every(
-        (k) => Math.abs(view.rect[k] - held.rect[k]) < 0.5,
-      );
-    if (!same) {
-      tell({ picked: at, ok: false, text: VIEWS_SAY.changed });
-      return;
-    }
-    // the lines are the op's own, cleaned as an agent is given them; the pane writes the view's line from its data
-    tell({ picked: at, ok: true, constraints: view.constraints ?? [], rect: view.rect });
-  };
 
   /** The app in front, a person's own, started again with the probe in it, as `launch_app` does for an agent. */
   const probe = async () => {
@@ -232,7 +235,7 @@ export function windowViews(
   const controls: Record<string, (m: WindowControl) => Promise<void>> = {
     viewsRead: () => again(),
     viewsProbe: probe,
-    viewsPick: (m) => pick((m as ViewerControl<'viewsPick'>).at),
+    viewsPick: (m) => pick(views, call, tell, (m as ViewerControl<'viewsPick'>).at),
   };
 
   return {
