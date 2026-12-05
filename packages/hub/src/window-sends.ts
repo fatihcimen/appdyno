@@ -50,6 +50,8 @@ type Answer = { ok: boolean; text: string; hint?: string; caution?: true };
 
 /** A push that went to an app not allowed notifications: none shows, which is no success to a person. */
 const NOT_ALLOWED_PUSH = 'not allowed notifications';
+/** What a person reads of a link the device gave another app than the one chosen. */
+const TAKEN = 'The device gave the link to another app, as the app chosen does not claim it here.';
 const UNSHOWN: Answer = {
   ok: true,
   caution: true,
@@ -209,7 +211,9 @@ export function windowSends(
     const { answer } = await call('openLink', 'open_link', args, app, true);
     if (answer.ok)
       recentLinks.write(serial, [url, ...recent().filter((u) => u !== url)].slice(0, RECENT));
-    tell('openLink', { ...answer, recent: recent() });
+    // a link another app took is no success for the app the person chose
+    const other = answer.ok && answer.text.includes(' in another app: ');
+    tell('openLink', { ...answer, ...(other && { caution: true, hint: TAKEN }), recent: recent() });
   };
 
   /**

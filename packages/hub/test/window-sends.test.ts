@@ -398,6 +398,22 @@ describe('what a window sends to its device', () => {
       });
   });
 
+  it('says of a web link the app chosen does not open, which another app took, as a caution', async () => {
+    const device = new FakeDevice();
+    const front = must(await device.foreground(), 'the app in front');
+    device.apps = { listApps: () => Promise.resolve([{ id: front }]) } as unknown as AppManager;
+    const opens = device.openUrl.bind(device);
+    device.openUrl = (url, pkg) =>
+      pkg ? Promise.reject(new DeviceError('NOT_FOUND', 'no app holds it')) : opens(url);
+    const { sends, answer } = sendsOn(device);
+    sends.onWindow({ op: 'control', name: 'openLink', url: 'https://example.test/7', app: front });
+    expect(await answer()).toMatchObject({
+      ok: true,
+      caution: true,
+      text: expect.stringContaining('in another app') as unknown,
+    });
+  });
+
   it('opens a link in the app the pane names, the app in front first, through the policy', async () => {
     const device = new FakeDevice();
     const front = await device.foreground();
