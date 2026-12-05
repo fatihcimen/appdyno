@@ -143,10 +143,10 @@ export function endedLines(c: Capture) {
   return parts.length > 0 ? [`stopped; ${parts.join(' and ')} ended with it`] : [];
 }
 
-const body = (what: string, text: string | undefined, size: number | undefined) =>
+const body = (what: string, text: string | undefined, size: number | undefined, rows = false) =>
   text === undefined
     ? size
-      ? [`${what} body: ${size} B, not text or not kept`]
+      ? [`${what} body: ${size} B, ${rows ? 'protobuf, read as the messages below' : 'not text or not kept'}`]
       : []
     : [
         `${what} body (${size ?? text.length} B${text.length > BODY_CHARS ? `, its first ${BODY_CHARS} characters` : ''}):`,
@@ -224,15 +224,17 @@ export function detailLines(
     ];
   const headers = (h: Record<string, string>) =>
     cleanHeaders(clean, h).map(({ name, value }) => `  ${name}: ${value}`);
+  // a protobuf body is read as rows, the request's sent and the answer's received
+  const rows = (dir: string) => !e.kind && !!d.messages?.some((m) => m.dir === dir);
   return [
     line(e, true),
     ...timingLine(e.timings),
     'request headers:',
     ...headers(d.requestHeaders),
-    ...body('request', d.requestBody && clean(d.requestBody), d.requestBodySize),
+    ...body('request', d.requestBody && clean(d.requestBody), d.requestBodySize, rows('out')),
     'response headers:',
     ...headers(d.responseHeaders),
-    ...body('response', d.responseBody && clean(d.responseBody), d.responseBodySize),
+    ...body('response', d.responseBody && clean(d.responseBody), d.responseBodySize, rows('in')),
     ...(d.note ? [d.note] : []),
     ...said,
   ];

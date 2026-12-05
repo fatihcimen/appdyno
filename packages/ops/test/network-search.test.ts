@@ -172,3 +172,50 @@ describe('a search of more requests than it reads', () => {
     expect([...all.asked.among]).toEqual([0, 2]);
   });
 });
+
+describe('a request whose body is protobuf', () => {
+  const at = '2026-11-18T10:00:00.100Z';
+  const entries = [post(0, '/pkg.Shop/GetCart'), post(1, '/v1/plain')];
+  const details: Record<number, NetworkDetail> = {
+    0: {
+      requestHeaders: { 'Content-Type': 'application/proto' },
+      responseHeaders: { 'Content-Type': 'application/proto' },
+      requestBodySize: 9,
+      responseBodySize: 14,
+      messages: [
+        { at, dir: 'out', type: 'binary', bytes: 9, text: '1:"abc" 2{1:5}' },
+        { at, dir: 'in', type: 'binary', bytes: 14, text: '1:"s3cr3t" 2:"tea"' },
+      ],
+    },
+    1: kept('{"abc":1}', 'tea'),
+  };
+
+  it('is read by its id as the rows it prints to, a secret of the policy hidden in them', async () => {
+    const { call } = capture('emulator-5984', entries, details);
+    const one = textOf(await call({ action: 'read', id: 0 }));
+    expect(one).toContain('request body: 9 B, protobuf, read as the messages below');
+    expect(one).toContain('response body: 14 B, protobuf, read as the messages below');
+    expect(one).toContain(
+      [
+        'messages: the last 2 of 2 kept',
+        '  10:00:00.100 out binary 9 B: 1:"abc" 2{1:5}',
+        '  10:00:00.100 in binary 14 B: 1:"',
+      ].join('\n'),
+    );
+    expect(one).toContain('2:"tea"');
+    expect(one).not.toContain('s3cr3t');
+    // one that is no protobuf says of a body not kept what it said
+    const plain = textOf(await call({ action: 'read', id: 1 }));
+    expect(plain).not.toContain('messages');
+  });
+
+  it('is found by what its rows hold, by read and by check', async () => {
+    const { call } = capture('emulator-5985', entries, details);
+    const found = await call({ action: 'read', has: '1:"abc"' });
+    expect((found.data as { entries: NetworkEntry[] }).entries.map((e) => e.id)).toEqual([0]);
+    const both = await call({ action: 'read', has: 'response: tea' });
+    expect((both.data as { entries: NetworkEntry[] }).entries.map((e) => e.id)).toEqual([0, 1]);
+    const checked = await call({ action: 'check', has: '2{1:5}', timeoutMs: 0 });
+    expect(textOf(checked)).toMatch(/^found: 0 POST https:\/\/api\.test\/pkg\.Shop\/GetCart 200/);
+  });
+});

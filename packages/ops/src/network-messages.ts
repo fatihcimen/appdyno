@@ -53,7 +53,7 @@ function chosen(d: NetworkDetail | undefined, clean: (text: string) => string, a
 
 /**
  * The last messages of a socket or a stream, a line each, `contains` only those whose text has it; with a word for a
- * socket whose texts were not kept.
+ * socket whose texts were not kept. A request whose body is protobuf has the rows it was read as, the same way.
  */
 export function messageLines(
   e: NetworkEntry,
@@ -61,7 +61,7 @@ export function messageLines(
   clean: (text: string) => string,
   { contains, limit }: Asked = {},
 ) {
-  if (!e.kind) return [];
+  if (!e.kind && !d?.messages?.length) return [];
   const { all, hits, shown } = chosen(d, clean, { contains, limit });
   if (all.length === 0)
     return e.messages && e.messages.in + e.messages.out > 0
@@ -107,13 +107,14 @@ export function windowMessages(
   };
 }
 
-/** The texts a check looks in for `has`: a socket's or a stream's messages, else the one body. */
-export const textsOf = (e: NetworkEntry, d: NetworkDetail | undefined, body: string | undefined) =>
-  e.kind
-    ? (d?.messages ?? []).flatMap((m) => (m.text === undefined ? [] : [m.text]))
-    : body === undefined
-      ? []
-      : [body];
+/**
+ * The texts a check looks in for `has`: a socket's or a stream's messages, else the one body, and with it the rows a
+ * protobuf body was read as.
+ */
+export const textsOf = (e: NetworkEntry, d: NetworkDetail | undefined, body: string | undefined) => [
+  ...(d?.messages ?? []).flatMap((m) => (m.text === undefined ? [] : [m.text])),
+  ...(e.kind || body === undefined ? [] : [body]),
+];
 
 /** A WebSocket's messages as Chrome writes them in a HAR: what was sent and received, a text or binary opcode. */
 export const harMessages = (
