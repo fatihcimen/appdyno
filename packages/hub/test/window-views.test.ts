@@ -42,9 +42,10 @@ describe("a window's Views pane", () => {
       views: (at?: number) => (asked.push(at), views(at)),
     });
     Object.defineProperty(device, 'platform', { value: 'ios' });
+    let shot = 0;
     device.mirror = {
       ...device.mirror,
-      screenshot: () => Promise.resolve({ data: PNG, format: 'png' }),
+      screenshot: () => (shot++, Promise.resolve({ data: PNG, format: 'png' })),
     };
     const told: Record<string, unknown>[] = [];
     const session = () => ({ tell: (m: Record<string, unknown>) => void told.push(m) });
@@ -65,7 +66,7 @@ describe("a window's Views pane", () => {
       told.length = 0;
       return answer;
     };
-    return { pane, told, asked, last, state, device };
+    return { pane, told, asked, last, state, device, shots: () => shot };
   };
   const placing = (at?: number) =>
     Promise.resolve({
@@ -273,8 +274,8 @@ describe("a window's Views pane", () => {
     expect(told).toEqual([]);
   });
 
-  it('tells nothing of a read by itself that found the views it told: the view chosen and its constraints stay', async () => {
-    const { pane, asked, last, told, state } = paneOn(placing);
+  it('tells only a new picture of a read by itself that found the views it told: the view chosen and its constraints stay', async () => {
+    const { pane, asked, last, told, state, shots } = paneOn(placing);
     state.screen = 'list';
     pane.onWindow({ op: 'paneWatch', pane: 'views', on: true });
     await last();
@@ -283,12 +284,35 @@ describe("a window's Views pane", () => {
     // a clock or a spinner changed the screen; its views are the same
     state.screen = 'list, a second later';
     await expect.poll(() => asked.length, { timeout: 6_000 }).toBe(3);
-    // only when they were read: the pane says it follows the screen
+    // when they were read, that the pane says it follows the screen, and the screen as it is now
     await expect
       .poll(() => told, { timeout: 6_000 })
-      .toEqual([{ op: 'answer', name: 'views', read: expect.any(Number) as number }]);
+      .toEqual([
+        {
+          op: 'answer',
+          name: 'views',
+          read: expect.any(Number) as number,
+          picture: expect.any(String) as string,
+        },
+      ]);
     await pause(300);
     expect(told).toHaveLength(1);
+    expect(shots()).toBe(2);
+    pane.end();
+  });
+
+  it("takes the picture anew where words a view draws by itself changed, as SwiftUI's text, which no view read carries", async () => {
+    // the counter's words are in the screen's list, and in none of the views the probe reads
+    const { pane, asked, last, told, state, shots } = paneOn(placing);
+    state.screen = 'ticker';
+    state.words = 'Ticker: 1';
+    pane.onWindow({ op: 'paneWatch', pane: 'views', on: true });
+    await last();
+    expect(shots()).toBe(1);
+    state.words = 'Ticker: 2';
+    await expect.poll(() => asked.length, { timeout: 6_000 }).toBe(2);
+    await expect.poll(() => told.find((m) => 'picture' in m), { timeout: 6_000 }).toBeTruthy();
+    expect(shots()).toBe(2);
     pane.end();
   });
 });

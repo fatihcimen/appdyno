@@ -260,6 +260,22 @@ void MVCheckViews(NSString *fixtures) {
   NSColor *middle = [[cut colorAtX:cut.pixelsWide / 2 y:cut.pixelsHigh / 2] colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
   NSColor *drawnThere = [[rep colorAtX:(NSInteger)NSMidX(frame) y:(NSInteger)NSMidY(frame)] colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
   MVCheck(@"views: Copy Picture puts the view chosen on the board, cut from the screen's picture at its frame", cut && cut.pixelsWide == (NSInteger)NSWidth(frame) && cut.pixelsHigh == (NSInteger)NSHeight(frame) && fabs(middle.redComponent - drawnThere.redComponent) < 0.02 && fabs(middle.greenComponent - drawnThere.greenComponent) < 0.02, [NSString stringWithFormat:@"%ldx%ld for %@", (long)cut.pixelsWide, (long)cut.pixelsHigh, NSStringFromRect(frame)]);
+  // a read by itself found the same views, as a counter's words SwiftUI draws changed: the screen's picture taken anew,
+  // of one colour here, is the one drawn and cut from, the view chosen kept
+  NSBitmapImageRep *anew = [[NSBitmapImageRep alloc] initWithData:MVViewsPainted(@[views[0]], screen).TIFFRepresentation];
+  NSString *now = [file stringByAppendingString:@"-now.png"];
+  [[anew representationUsingType:NSBitmapImageFileTypePNG properties:@{}] writeToFile:now atomically:YES];
+  [pane show:@{@"op": @"answer",
+               @"name": @"views",
+               @"read": @(readAt.timeIntervalSince1970 * 1000),
+               @"picture": now}];
+  [MVPlaceBoard() clearContents];
+  [window pokeClick:@"viewsCopy"];
+  cut = [[NSBitmapImageRep alloc] initWithData:[[NSImage alloc] initWithPasteboard:MVPlaceBoard()].TIFFRepresentation];
+  middle = [[cut colorAtX:cut.pixelsWide / 2 y:cut.pixelsHigh / 2] colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
+  NSColor *painted = [[anew colorAtX:1 y:1] colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
+  MVCheck(@"views: a read by itself that found the same views shows the screen's picture taken anew, the view chosen kept", scene.chosen == label && scene.planes == drawn && cut && fabs(middle.redComponent - painted.redComponent) < 0.02 && fabs(middle.greenComponent - painted.greenComponent) < 0.02, [NSString stringWithFormat:@"%ld chosen; %@ for %@", (long)scene.chosen, middle, painted]);
+  [NSFileManager.defaultManager removeItemAtPath:now error:nil];
   [pane show:@{@"op": @"answer",
                @"name": @"views",
                @"picked": @(label),

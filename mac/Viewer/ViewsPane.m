@@ -186,8 +186,8 @@ static NSString *const kWidgetKey = @"w";
     return;
   }
   [self readAt:m[@"read"]];
-  // a read by itself that found the views shown: only when it read
-  if (!m[@"ok"] && !m[@"picked"]) return;
+  // a read by itself that found the views shown: when it read, and the screen as it is now, the view chosen kept
+  if (!m[@"ok"] && !m[@"picked"]) return [self showPicture:m[@"picture"]];
   if (m[@"picked"]) {
     if ([m[@"picked"] integerValue] != _scene.chosen) return;
     _placed = m;
@@ -234,6 +234,15 @@ static NSString *const kWidgetKey = @"w";
   _state.stringValue = ok ? drawn : MVCapitalized(MVSentence([m[@"text"] description] ?: @""));
   [self showParts];
   [self showDetail];
+}
+
+/// The views shown drawn from a picture taken anew, as words a view draws by itself changed: the view chosen stays.
+- (void)showPicture:(id)file {
+  if (![file isKindOfClass:NSString.class] || !_watching || !_views.count) return;
+  _file = file;
+  NSInteger chosen = _scene.chosen;
+  [_scene showViews:_views picture:MVPictureFitting(file, NSMakeSize(kPictureFits, kPictureFits), NULL)];
+  _scene.chosen = chosen;
 }
 
 /// When the views shown were read, on this Mac's clock: they are read again as the screen changes, with no button.

@@ -155,9 +155,11 @@ export function windowViews(
     }
     views = (data?.views as NativeView[] | undefined) ?? [];
     // the same views read again by itself are no news: the pane keeps the view chosen and its constraints, and is told
-    // only when they were read, that a person sees the pane follows the screen
+    // when they were read, that a person sees the pane follows the screen, with a picture taken anew: what changed is
+    // what a view draws by itself, as SwiftUI's text, which no view read carries, and the picture showed it as it was
     if (same(quiet, { views, widgets: data?.widgets })) {
-      tell({ read: Date.now() });
+      const file = await shot().catch(() => undefined);
+      tell({ read: Date.now(), ...(file && { picture: file }) });
       return;
     }
     const file = await shot().catch(() => undefined);
