@@ -35,6 +35,19 @@ appdyno 1.5.0 bir uygulamanın erişilebilirliğini WCAG'e göre değerlendirir.
 
 ### Değişenler
 
+- **Mac uygulamasının Denetçi'si, panel panel.** Her panel bir kişinin kullandığı gibi, simulator'larda, emulator'larda ve telefonlarda kullanıldı ve eksik kaldığı yerde yeniden yapıldı. On iki panelin hepsinden, 3.000 isteklik bir Ağ paneliyle geçen bir yürüyüş ana thread'i en çok 73 ms tuttu.
+- **Kendi penceresinde Ağ.** Ağ paneli kendi penceresini açar: istekler sütunlarda, seçilenin isteği ve yanıtı yanında. Denetçi yakalamanın bir özetini tutar.
+- **Bir Mac'in ayarları gibi Ayarlar.** Ayarlar penceresi, macOS'un kendi ayarlarını dizdiği gibi gruplar halinde dizilir.
+- **Gruplanmış ayarlar olarak Cihaz paneli.** Her satır ne ise o olarak durur, bir anahtar, bir menü ya da bir kaydırıcı, ve okundukça gelir; önceden panel her okumayı beklerdi. Bir değişiklik ne yaptığını ayarın adıyla söyler; bir değişiklik sürerken başlayan bir okuma artık ayarı değişiklikten önceki haliyle göstermez.
+- **Seçilecek uygulamalar.** Bildirim ve Bağlantılar panelleri, uygulama alanının okunun altında cihazın uygulamalarını sunar; Bildirim, kimlik yazılırken o uygulamanın neyi aldığını ve bir türün neden gidemediğini söyler.
+- **Yeniden okumak için basılacak bir şey yok.** Görünümler ve Veri panelleri ekran durdukça yeniden okur; Görünümler yalnızca sözcükler değiştiğinde de, ilerleyen bir sayaç gibi, ve ne zaman okuduğunu söyler. İkisinde de Yeniden Oku yok.
+- Flow'lar paneli her adımı bir kişinin söylediği gibi, zamanıyla söyler ve gösterdiği flow'u yeniden oynatır; bir oynatmanın durduğu adımı adıyla söyler.
+- Etkinlik paneli cihazın tuttuğu çağrıları bir kişinin sözleriyle listeler, bir uygulamayı cihazın listelediği adıyla anar ve binlerce çağrıya yetişir.
+- Loglar paneli bir log gibi okunur, her satırın zamanı ve düzeyi sözcüklerinden önce; yoğun bir uygulamaya yetişir ve önde kişinin bir uygulaması olmadığında nedenini söyler.
+- Erişilebilirlik paneli her bulgunun öğesini adıyla anar, seçileni cihazın görüntüsünde işaretler ve listenin altında bütünüyle söyler. Ayarlarla Denetle her ayarı adıyla söyler.
+- Performans paneli gösterdiği sayıların kimin olduğunu söyler, onları bir ölçekte çizer ve her birinin nasıl durduğunu söyler.
+- Uygulamalar paneli bir simulator'ın uygulamalarını kendi simgeleriyle, kişinin kendi uygulamaları önce gösterir. Bir test runner bir uygulama olarak listelenmez, sistemin bir uygulaması sürüm göstermez.
+- Hub'da cihazlar arasında hızlı seçimlerin yalnızca sonuncusu akışını açar; önceden her biri açardı ve pencere Connecting'de kalabilirdi.
 - Flow'lar paneli imlecin altındaki bir kontrast bulgusunu Erişilebilirlik panelinin dediği gibi söyler: karşılamadığı kriter WCAG'nin sözleriyle, ardından ölçülen, `1.4.3 Contrast (Minimum) · 1.673:1 #C8C8C8 on #FFFFFF` gibi; önceden yalnızca cihazın kendi sözlerini, iOS'ta `Contrast failed` diyordu. appdyno'nun kendi ölçüsünün vermediği bir iOS bulgusu, kriterden sonra sistemin sözlerini tutar.
 - Bir istemci artık 1.4.2'deki 33.580 yerine 34.233 karakter okur: hiçbir araç eklenmedi, yeri bu sürümün parametreleri ve eylemleri alır. `--toolsets` yalnızca bir istemcinin kullandığı grupları listeler.
 

@@ -35,6 +35,19 @@ appdyno 1.5.0 judges an app's accessibility by WCAG. Each finding says how sure 
 
 ### Changed
 
+- **The Mac app's Inspector, pane by pane.** Each pane was used as a person uses it, on simulators, emulators and phones, and made over where it fell short. A walk through all twelve panes, with a Network pane of 3,000 requests, held the main thread 73 ms at most.
+- **Network in a window of its own.** The Network pane opens a window of its own, its requests in columns and the one chosen with its request and response beside them. The Inspector keeps a summary of the capture.
+- **Settings as a Mac's settings are.** The Settings window is laid out in groups, as macOS lays out its own.
+- **The Device pane as grouped settings.** Each row stands as what it is, a switch, a menu or a slider, and comes as it is read, where the pane waited for every read. A change says what it did by the setting's name, and a read begun while a change goes on no longer shows the setting as it was before it.
+- **Apps to choose from.** The Push and Links panes offer the device's apps under the app field's chevron, and Push says as the id is typed what that app takes and why a type cannot go.
+- **Nothing to press to read again.** The Views and Data panes read again as the screen settles, Views also where only the words change, as a counter that ticks, and Views says when it read. Read Again is gone from both.
+- The Flow pane says each step as a person does, with its time, and replays the flow it shows, naming the step a replay stopped at.
+- The Activity pane lists the calls the device kept in a person's words, an app by the name the device lists it under, and keeps up with thousands of calls.
+- The Logs pane reads as a log does, each line's time and level before its words, keeps up with a busy app, and says why where no app of the person's is in front.
+- The Accessibility pane names each finding's element, marks the one chosen on the device's picture and says it whole under the list. Check With Settings says each setting by its name.
+- The Performance pane says whose numbers it shows, draws them on a scale and says how each stands.
+- The Apps pane shows a simulator's apps with their own icons, the person's own first. A test runner is not listed as an app, and an app of the system's shows no version.
+- In the hub, of quick choices of devices only the last opens its stream, where each one did, and the window could stand at Connecting.
 - The Flows pane says a contrast finding under the pointer as the Accessibility pane does: the criterion it fails in WCAG's words, then what was measured, as `1.4.3 Contrast (Minimum) · 1.673:1 #C8C8C8 on #FFFFFF`, where it said the device's own words alone, `Contrast failed` on iOS. An iOS finding that appdyno's own measure does not make keeps the system's words after the criterion.
 - The catalog a client reads is 34,233 characters, from 33,580 in 1.4.2: no tool was added, and the parameters and actions of this release take the room. `--toolsets` lists only the groups a client uses.
 
