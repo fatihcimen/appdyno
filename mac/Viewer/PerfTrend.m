@@ -107,8 +107,15 @@ void MVJudge(MVTrend *trend, double value, NSDictionary *sample) {
   if (symbol) [trend.mark paint:symbol color:MVLiveColor(state)];
   trend.state.stringValue = MVLiveWords(state);
   trend.state.textColor = MVLiveColor(state);
-  NSNumber *low = [trend.seen valueForKeyPath:@"@min.self"], *high = [trend.seen valueForKeyPath:@"@max.self"], *mean = [trend.seen valueForKeyPath:@"@avg.self"];
-  trend.minute.stringValue = trend.seen.count > 1 ? MVFormat(@"Last minute: %@–%@, average %@", @[figureOf(low.doubleValue), figureOf(high.doubleValue), MVReadingWords(round(mean.doubleValue * 10) / 10, trend.unit)]) : @"";
+  NSNumber *low = [trend.seen valueForKeyPath:@"@min.self"], *high = [trend.seen valueForKeyPath:@"@max.self"];
+  // frames are drawn only while something moves: a still second's 0 in the average read as a slow app
+  NSArray<NSNumber *> *moved = [trend.field isEqual:@"fps"] ? [trend.seen filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"self > 0"]] : trend.seen;
+  NSString *mean = moved.count ? MVReadingWords(round([[moved valueForKeyPath:@"@avg.self"] doubleValue] * 10) / 10, trend.unit) : @"";
+  NSArray *figures = @[figureOf(low.doubleValue), figureOf(high.doubleValue), mean];
+  trend.minute.stringValue = trend.seen.count < 2 ? @""
+                             : !moved.count              ? MVWord(@"Last minute: still")
+                             : moved.count < trend.seen.count ? MVFormat(@"Last minute: %@–%@, average %@ while something moved", figures)
+                                                              : MVFormat(@"Last minute: %@–%@, average %@", figures);
   trend.judged.hidden = !symbol && trend.seen.count < 2;
 }
 

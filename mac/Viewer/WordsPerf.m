@@ -8,6 +8,8 @@ const MVWordRow MVWordTablePerf[] = {
     {"How much of one core the app used in the last second. Under 60% is good; held over 90% it slows the app and drains the battery.", "Uygulamanın son saniyede bir çekirdeğin ne kadarını kullandığı. %60'ın altı iyidir; uzun süre %90'ın üstünde kalırsa uygulamayı yavaşlatır ve pili tüketir."},
     {"Memory the app holds now. A line that only climbs while the same steps are repeated is a leak.", "Uygulamanın şu an tuttuğu bellek. Aynı adımlar yinelenirken yalnızca yükselen bir çizgi bir sızıntıdır."},
     {"Last minute: %@–%@, average %@", "Son dakika: %1$@–%2$@, ortalama %3$@"},
+    {"Last minute: %@–%@, average %@ while something moved", "Son dakika: %1$@–%2$@, bir şey hareket ederken ortalama %3$@"},
+    {"Last minute: still", "Son dakika: hareketsiz"},
     // whose readings they are
     {"No app of yours is in front", "Önde sizin bir uygulamanız yok"},
     {"Open one of your apps on the device: its frame rate, CPU and memory show here.", "Cihazda uygulamalarınızdan birini açın: kare hızı, işlemci ve belleği burada görünür."},

@@ -89,6 +89,9 @@ static void checkJudged(void) {
   MVTrend *cpu = trendOf(pane, @"cpuPercent"), *frames = trendOf(pane, @"fps");
   NSString *said = [NSString stringWithFormat:@"%@ %@ / %@ %@", cpu.state.stringValue, cpu.minute.stringValue, frames.state.stringValue, frames.minute.stringValue];
   MVCheck(@"performance: a card says how its reading stands, and its minute's low, high and average", !cpu.judged.hidden && [cpu.state.stringValue isEqual:@"Watch"] && [cpu.minute.stringValue isEqual:[NSString stringWithFormat:@"Last minute: 85–95, average %@", MVReadingWords(90, @"%")]] && [frames.state.stringValue isEqual:@"Good"] && [frames.minute.stringValue isEqual:@"Last minute: 58–60, average 59 fps"], said);
+  // a still second draws no frame: the average is of the seconds that moved, and says so
+  for (NSNumber *fps in @[@0, @0, @20]) [pane show:sample(@"dev.app", @{@"fps": fps, @"framesDrawn": fps, @"jankyFrames": @0})];
+  MVCheck(@"performance: the frame rate's average leaves out the still seconds, and says so", [frames.minute.stringValue isEqual:@"Last minute: 0–60, average 46 fps while something moved"], frames.minute.stringValue);
   BOOL told = YES;
   for (MVTrend *trend in [pane valueForKey:@"_trends"]) told = told && trend.view.toolTip.length > 40;
   NSButton *dashboard = MVFindControl(pane, @"dashboard");
