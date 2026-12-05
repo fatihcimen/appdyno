@@ -59,6 +59,7 @@ const MVWordRow MVWordTablePanes[] = {
     {"Search the log", "Logda ara"},
     {"Pause", "Duraklat"},
     {"Resume", "Sürdür"},
+    {"Paused", "Duraklatıldı"},
     {"Copies the lines chosen, or all that show", "Seçilen satırları, seçim yoksa görünenlerin hepsini kopyalar"},
     {"Empties this view: the device keeps its log", "Yalnızca bu görünümü boşaltır: cihaz logunu saklar"},
     {"The app's log", "Uygulamanın logu"},

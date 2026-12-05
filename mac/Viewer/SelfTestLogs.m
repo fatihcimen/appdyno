@@ -86,6 +86,9 @@ void MVCheckBusyLog(MVWindow *window) {
     [NSApp sendAction:search.action to:search.target from:search];
   });
   MVCheck(@"logs: a search of 2,000 lines shows the one that holds it in a pass under 100 ms", found < 100 && pane.shownLines.count == 1, [NSString stringWithFormat:@"%.0f ms, %lu lines", found, (unsigned long)pane.shownLines.count]);
+  NSTextView *found2998 = [pane valueForKey:@"_text"];
+  NSUInteger hit = [found2998.string rangeOfString:@"line 2998 "].location;
+  MVCheck(@"logs: what a search finds is marked in its line", hit != NSNotFound && [found2998.textStorage attribute:NSBackgroundColorAttributeName atIndex:hit effectiveRange:NULL] != nil, found2998.string);
   search.stringValue = @"nothing like this";
   [NSApp sendAction:search.action to:search.target from:search];
   MVCheck(@"logs: a search that holds no line says so in the card", !empty.isHiddenOrHasHiddenAncestor && [empty.stringValue isEqual:MVFormat(@"No line holds “%@”", @[@"nothing like this"])], empty.stringValue);
@@ -117,4 +120,13 @@ void MVCheckBusyLog(MVWindow *window) {
   [pane show:@{@"op": @"logs",
                @"reset": @YES,
                @"app": @"Dev App"}];
+  // a pause says so over the log, and a resume shows what came while it held
+  NSTextField *about = [pane valueForKey:@"_about"];
+  [window pokeClick:@"logPause"];
+  [pane show:@{@"op": @"logs",
+               @"lines": @[@{@"text": @"held", @"level": @"info"}, @{@"text": @"held too", @"level": @"info"}]}];
+  NSString *paused = about.stringValue;
+  NSUInteger before = pane.shownLines.count;
+  [window pokeClick:@"logPause"];
+  MVCheck(@"logs: paused, the line over the log says so, and a resume shows what came", [paused isEqual:MVWord(@"Paused")] && before == 0 && pane.shownLines.count == 2 && [about.stringValue isEqual:MVFormat(@"The log of %@, as it comes", @[@"Dev App"])], [NSString stringWithFormat:@"%@ | %lu | %@", paused, (unsigned long)before, about.stringValue]);
 }

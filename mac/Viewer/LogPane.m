@@ -64,6 +64,13 @@ NSTextView *MVReadText(NSString *name, NSString *label, NSView *_Nullable *_Nonn
   return text;
 }
 
+/// Each place a line's words hold what is searched, marked as a Mac's Find marks it: dark letters on its yellow.
+static void markFound(NSMutableAttributedString *all, NSUInteger from, NSString *sought) {
+  NSString *s = all.string;
+  for (NSRange at = sought.length ? [s rangeOfString:sought options:NSCaseInsensitiveSearch range:NSMakeRange(from, s.length - from)] : NSMakeRange(NSNotFound, 0); at.location != NSNotFound; at = [s rangeOfString:sought options:NSCaseInsensitiveSearch range:NSMakeRange(NSMaxRange(at), s.length - NSMaxRange(at))])
+    [all addAttributes:@{NSBackgroundColorAttributeName: NSColor.findHighlightColor, NSForegroundColorAttributeName: NSColor.blackColor} range:at];
+}
+
 @implementation MVLogPane {
   NSArray<MVAccentButton *> *_sections;
   NSView *_logPart, *_crashPart, *_find, *_buttons, *_logCard, *_slack;
@@ -244,6 +251,7 @@ NSTextView *MVReadText(NSString *name, NSString *label, NSView *_Nullable *_Nonn
     [_held removeAllObjects];
     [self append:held];
   }
+  [self sayAbout];
   [self say];
 }
 
@@ -295,6 +303,7 @@ NSTextView *MVReadText(NSString *name, NSString *label, NSView *_Nullable *_Nonn
   if (first.location != NSNotFound) [all addAttribute:NSParagraphStyleAttributeName value:continued() range:NSMakeRange(head.length + NSMaxRange(first), all.length - head.length - NSMaxRange(first))];
   NSRange mark = NSMakeRange(head.length - 3, 1);
   [all addAttributes:@{NSForegroundColorAttributeName: loud ? ink : MVQuietColor(), NSFontAttributeName: loud ? bold : font} range:mark];
+  markFound(all, head.length, _search.stringValue);
   return all;
 }
 
@@ -361,13 +370,19 @@ NSTextView *MVReadText(NSString *name, NSString *label, NSView *_Nullable *_Nonn
     _find.hidden = _buttons.hidden = _logCard.hidden = none;
     _slack.hidden = !none;
   }
-  // the app's name, and what a device says of its log, keep its words as they are
-  NSString *about = _app.length ? MVFormat(@"The log of %@, as it comes", @[_app]) : @"";
-  _about.stringValue = _note.length ? MVSentence(_note) : about;
-  _about.hidden = !_about.stringValue.length;
   NSArray *lines = [m[@"lines"] isKindOfClass:NSArray.class] ? m[@"lines"] : @[];
   if (_paused) [_held addObjectsFromArray:lines];
   else [self append:lines];
+  [self sayAbout];
+}
+
+/// The line over the log: paused; else what a device says of its log; else whose log it is.
+- (void)sayAbout {
+  // the app's name, and what a device says of its log, keep its words as they are
+  NSString *about = _app.length ? MVFormat(@"The log of %@, as it comes", @[_app]) : @"";
+  _about.stringValue = _paused ? MVWord(@"Paused") : _note.length ? MVSentence(_note)
+                                                                  : about;
+  _about.hidden = !_about.stringValue.length;
 }
 
 - (void)showCrashes:(NSDictionary *)m {
