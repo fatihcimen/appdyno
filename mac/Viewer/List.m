@@ -8,6 +8,8 @@ static const double kLineHeight = 28;
 static const double kHeaderHeight = 30, kChangeSeconds = 0.2, kTileSide = 26;
 /// What an inset table's row keeps on each side, and the room a row's end keeps, all told.
 static const double kWrapMargins = 28;
+/// A tree's step in, and the deepest drawn: a big app's views go thirty deep, which would leave a row no room for words.
+static const double kIndent = 12, kDeepest = 8;
 
 @class MVRow;
 static NSString *identityOf(MVRow *row);
@@ -401,7 +403,7 @@ static NSDictionary *subLine(void) {
   [NSLayoutConstraint activateConstraints:@[
     [icon.widthAnchor constraintEqualToConstant:row.tile ? kTileSide : 18],
     [stack.leadingAnchor constraintEqualToAnchor:cell.leadingAnchor
-                                        constant:row.tile ? 8 : 6],
+                                        constant:(row.tile ? 8 : 6) + MIN(row.level, kDeepest) * kIndent],
     [stack.trailingAnchor constraintLessThanOrEqualToAnchor:dot ? dot.leadingAnchor : cell.trailingAnchor
                                                    constant:-4],
     [stack.centerYAnchor constraintEqualToAnchor:cell.centerYAnchor],

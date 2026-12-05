@@ -20,7 +20,8 @@ NSArray<MVRow *> *MVDataTreeRows(NSArray<NSDictionary *> *entries, NSSet<NSStrin
     if (!shown) continue;
     BOOL folder = [e[@"folder"] boolValue];
     MVRow *row = [MVRow new];
-    row.title = [[@"" stringByPaddingToLength:(parts.count - 1) * 2 withString:@" " startingAtIndex:0] stringByAppendingString:parts.lastObject];
+    row.title = parts.lastObject;
+    row.level = parts.count - 1;
     NSInteger files = [e[@"files"] integerValue];
     // a folder of nothing said 0 B, 0 files
     row.detail = !folder ? e[@"size"] : files == 0 ? MVWord(@"Empty")

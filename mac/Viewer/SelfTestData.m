@@ -86,7 +86,7 @@ static void checkFiles(MVDataPane *pane, NSMutableArray<NSDictionary *> *sent) {
   MVCheck(@"data: with nothing chosen the card says what to choose, and Show Real Values stands under what it reveals", !hint.hidden && [hint.stringValue isEqual:MVWord(@"Choose a file to see it here")] && real == card + 1, [NSString stringWithFormat:@"%@ %d; real at %lu, the picture at %lu", hint.stringValue, hint.hidden, (unsigned long)real, (unsigned long)card]);
   [pane choose:@"f:Library"];
   MVList *list = [pane valueForKey:@"_list"];
-  MVCheck(@"data: a folder chosen opens under itself, and stands chosen, as what Pull and Push act on", [titles(pane.rows) isEqual:(@[@"Documents", @"Library", @"  Caches", @"  Preferences"])] && [list.selected.key isEqual:@"f:Library"], [NSString stringWithFormat:@"%@, chosen %@", titles(pane.rows), list.selected.key]);
+  MVCheck(@"data: a folder chosen opens under itself, and stands chosen, as what Pull and Push act on", [titles(pane.rows) isEqual:(@[@"Documents", @"Library", @"Caches", @"Preferences"])] && [[pane.rows valueForKey:@"level"] isEqual:(@[@0, @0, @1, @1])] && [list.selected.key isEqual:@"f:Library"], [NSString stringWithFormat:@"%@, chosen %@", titles(pane.rows), list.selected.key]);
   [sent removeAllObjects];
   [pane choose:@"f:Documents/notes.json"];
   [pane show:@{@"op": @"answer", @"name": @"data", @"opened": @"Documents/notes.json", @"size": @"26 B", @"text": @"{\"notes\":[\"milk\"]}"}];

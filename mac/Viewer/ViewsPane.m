@@ -209,9 +209,11 @@ static NSString *const kWidgetKey = @"w";
   // a read that comes once the pane has gone keeps no picture: the next show reads again
   [_scene showViews:_views picture:file && _watching ? MVPictureFitting(file, NSMakeSize(kPictureFits, kPictureFits), NULL) : nil];
   NSMutableArray<MVRow *> *rows = [NSMutableArray array];
-  [MVViewsShown(_views) enumerateIndexesUsingBlock:^(NSUInteger at, __unused BOOL *stop) {
+  NSIndexSet *shown = MVViewsShown(_views);
+  [shown enumerateIndexesUsingBlock:^(NSUInteger at, __unused BOOL *stop) {
     NSDictionary *v = self->_views[at];
     MVRow *row = [MVRow new];
+    row.level = MVViewDepth(self->_views, at);
     row.title = shortClass([v[@"class"] description] ?: @"");
     row.detail = aboutView(v, NO);
     row.help = [v[@"class"] description];

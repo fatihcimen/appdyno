@@ -29,6 +29,16 @@ NSIndexSet *MVViewsShown(NSArray<NSDictionary *> *views) {
   return shown;
 }
 
+NSUInteger MVViewDepth(NSArray<NSDictionary *> *views, NSUInteger at) {
+  NSUInteger depth = 0;
+  // a parent comes before its children: one at or after is no parent, and a read that said so ends the count
+  for (NSNumber *parent = views[at][@"parent"]; [parent isKindOfClass:NSNumber.class] && parent.unsignedIntegerValue < at; parent = views[at][@"parent"]) {
+    at = parent.unsignedIntegerValue;
+    depth++;
+  }
+  return depth;
+}
+
 static NSRect rectOf(NSDictionary *view) {
   NSDictionary *r = view[@"rect"];
   return NSMakeRect([r[@"x"] doubleValue], [r[@"y"] doubleValue], [r[@"width"] doubleValue], [r[@"height"] doubleValue]);

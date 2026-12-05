@@ -8,6 +8,8 @@ NS_ASSUME_NONNULL_BEGIN
 /// The views of a read that are drawn: each not hidden, not clear, of some size, in a view that is drawn; a parent before
 /// its children, as `read_screen` lists them.
 NSIndexSet *MVViewsShown(NSArray<NSDictionary *> *views);
+/// How many views a view is inside: a drawn view's parents are all drawn, so its row stands that deep among the drawn.
+NSUInteger MVViewDepth(NSArray<NSDictionary *> *views, NSUInteger at);
 
 /// The views as planes, one a view at its frame, each lifted over the views drawn under it, cut from one picture of the
 /// screen. A drag turns them, a click chooses one.

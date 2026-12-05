@@ -253,8 +253,9 @@ NSColor *MVMarkRed(void);
 /// says it is under way, `bad` that it failed, and `says` is the whole of it for a screen reader, whose eyes its mark is not.
 @property(nonatomic, copy, nullable) NSString *code, *method, *line, *ends, *says;
 @property(nonatomic) BOOL strong, spins, bad;
-/// A heading of such a list: how many rows stand under it, how many of them failed, and whether it is closed over them.
-@property(nonatomic) NSUInteger count, failed;
+/// A heading of such a list: how many rows stand under it, how many of them failed, and whether it is closed over them;
+/// and of any row, how deep in a tree it stands, as a folder's file or a view's child, which a list draws as an indent.
+@property(nonatomic) NSUInteger count, failed, level;
 @property(nonatomic) BOOL closed;
 /// What a search finds it by beside what it shows: the words for how it stands, in both of the window's languages.
 @property(nonatomic, copy, nullable) NSString *finds;
