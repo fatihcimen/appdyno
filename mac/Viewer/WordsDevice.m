@@ -140,6 +140,7 @@ const MVWordRow MVWordTableDevice[] = {
     {"The message came in", "Mesaj geldi"},
     {"Setting the location", "Konum ayarlanıyor"},
     {"Putting back what changed", "Değişenler geri alınıyor"},
+    {"Putting back what changed, %@ of %@", "Değişenler geri alınıyor, %1$@ / %2$@"},
     {"Give a latitude and a longitude, such as 41.0082, 28.9784", "41.0082, 28.9784 gibi bir enlem ve boylam verin"},
     // why a device cannot change a condition, in a person's words: the hub's PERSON_REASONS, and its own for a phone
     {"On a phone, this could cut its connection to this Mac. Change it on the phone.", "Bir telefonda bu, telefonun bu Mac'e bağlantısını kesebilir. Telefonun kendisinde değiştirin."},

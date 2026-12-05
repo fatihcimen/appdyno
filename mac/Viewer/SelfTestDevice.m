@@ -1,5 +1,6 @@
 // The Device pane in a window kept behind: what it asks as it shows, each row as the parent reads it or why it cannot be,
 // what a change sends, one at a time, what an answer says, and Put Back All.
+#import "DeviceSaid.h"
 #import "Place.h"
 #import "SelfTest.h"
 #import "WindowParts.h"
@@ -382,6 +383,9 @@ void MVCheckDevice(void) {
   NSRegularExpression *snake = [NSRegularExpression regularExpressionWithPattern:@"[a-z]+_[a-z]+" options:NSRegularExpressionCaseInsensitive error:nil];
   BOOL plain = ![snake firstMatchInString:unasked options:0 range:NSMakeRange(0, unasked.length)] && ![snake firstMatchInString:restored options:0 range:NSMakeRange(0, restored.length)];
   MVCheck(@"device: an answer it did not ask for is said by the rows' titles, with no condition's id", plain && [unasked isEqual:MVFormat(@"%@ is now %@", @[MVWord(@"Dark Mode"), MVWord(@"Off")])] && [restored hasPrefix:MVFormat(@"Put back: %@", @[@""])], [NSString stringWithFormat:@"%@ | %@", unasked, restored]);
+  NSArray *ordered = [pane valueForKey:@"_ordered"];
+  NSString *typed = MVDeviceSpoken(@{@"line": @"Putting back autocorrect, 3 of 3"}, ordered)[@"line"], *darkLine = MVDeviceSpoken(@{@"line": @"Putting back dark_mode, 1 of 3"}, ordered)[@"line"];
+  MVCheck(@"device: a put back names as it goes only a condition the pane has a row for", [typed isEqual:@"Putting back what changed, 3 of 3"] && [darkLine hasSuffix:@", 1 of 3"] && ![darkLine containsString:@"dark_mode"] && ![darkLine containsString:@"what changed"], [NSString stringWithFormat:@"%@ | %@", typed, darkLine]);
   MVCheck(@"device: an iPhone's text size stands as read, not as the first size its name ends like", [[pane shown:@"text_size"] isEqual:@"extra-extra-large"] && [[pane shown:@"thermal"] isEqual:@"fair"], [pane shown:@"text_size"]);
   NSString *bold = [pane shown:@"bold_text"];
   MVCheck(@"device: and its Bold Text, which the phone has and appdyno cannot set, stands greyed with why", [bold isEqual:[@"disabled: " stringByAppendingString:MVWord(@"This can't be changed on an iPhone or iPad from here.")]] && !MVFindControl(window.nsWindow.contentView, @"condition:bold_text").enabled, bold);

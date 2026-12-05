@@ -64,6 +64,8 @@ NSString *MVLocaleShort(NSString *read) {
   return locale.countryCode.length ? [NSString stringWithFormat:@"%@ (%@)", language, locale.countryCode] : language;
 }
 
+static NSString *const kPuttingBack = @"Putting back ";
+
 static MVConditionRow *_Nullable rowNamed(NSArray<MVConditionRow *> *rows, id name) {
   for (MVConditionRow *row in rows)
     if ([row.name isEqual:name]) return row;
@@ -72,6 +74,12 @@ static MVConditionRow *_Nullable rowNamed(NSArray<MVConditionRow *> *rows, id na
 
 NSDictionary *MVDeviceSpoken(NSDictionary *m, NSArray<MVConditionRow *> *rows) {
   NSMutableDictionary *said = [m mutableCopy];
+  // a put back names a condition as it reaches it where the pane has its row: no person changed one it has none of, as
+  // the keyboard's corrections typing turns off
+  NSString *line = [m[@"line"] isKindOfClass:NSString.class] ? m[@"line"] : @"";
+  NSRange comma = [line hasPrefix:kPuttingBack] ? [line rangeOfString:@", "] : NSMakeRange(NSNotFound, 0);
+  if (comma.location != NSNotFound && !rowNamed(rows, [line substringWithRange:NSMakeRange(kPuttingBack.length, comma.location - kPuttingBack.length)]))
+    said[@"line"] = [@"Putting back what changed" stringByAppendingString:[line substringFromIndex:comma.location]];
   // what it answered, and the line it says as it goes: a put back names each condition as it reaches it
   for (NSString *key in @[@"text", @"hint", @"line"]) {
     if (![said[key] isKindOfClass:NSString.class]) continue;
