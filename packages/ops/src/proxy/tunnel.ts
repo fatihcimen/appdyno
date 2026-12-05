@@ -26,9 +26,10 @@ const addressOf = (url: URL) => `https://${url.host}`;
 
 /**
  * A `CONNECT`: where the host has not been refused, the TLS inside is ended here with a certificate the capture's CA
- * signs for it, and its requests are read whole, as the app's plain ones are; where the app does not take that
- * certificate, its handshake fails, and from then on the host's connections pass through untouched, with their host,
- * bytes and times alone. What is no TLS is read as plain HTTP. `fail=tls` is judged here, by the host alone.
+ * signs for it, and its requests are read whole, as the app's plain ones are, by HTTP/2 where the app asks for it
+ * there; where the app does not take that certificate, its handshake fails, and from then on the host's connections
+ * pass through untouched, with their host, bytes and times alone. What is no TLS is read as plain HTTP. `fail=tls` is
+ * judged here, by the host alone.
  */
 export async function tunnel(p: ProxyState, req: IncomingMessage, client: Socket, head: Buffer) {
   client.on('error', () => undefined);
@@ -66,7 +67,7 @@ export async function tunnel(p: ProxyState, req: IncomingMessage, client: Socket
   const secure = new TLSSocket(client, {
     isServer: true,
     secureContext: context,
-    ALPNProtocols: ['http/1.1'],
+    ALPNProtocols: ['h2', 'http/1.1'],
   });
   if (wrong) {
     // the rule's failure, whatever the app makes of a certificate for no host it asked for

@@ -16,9 +16,10 @@ import {
   type Socket,
 } from 'node:net';
 import { readFileSync } from 'node:fs';
-import { connect as tlsConnect } from 'node:tls';
+import { connect as tlsConnect, type TLSSocket } from 'node:tls';
 import { Folder, sleep, type NetworkControl } from '@appdyno/core';
 import { exchange } from './exchange.js';
+import { H2 } from './h2.js';
 import { HOLD_MS, streamOf } from './wire.js';
 import { Link } from './link.js';
 import { EMULATOR_HOST, guardedLookup, isLoopback, onlyFrom, serverName } from './reach.js';
@@ -69,6 +70,7 @@ export type RunningProxy = { port: number; ca: SessionCa; closed: Promise<void>;
 /** What the proxy's requests and connections share: its folder, its rules' uses, its link, and its sockets. */
 export class ProxyState {
   readonly link = new Link();
+  readonly h2 = new H2(this);
   /** Hosts whose app took no certificate of the capture's: their connections pass through. */
   readonly passing = new Set<string>();
   /** The plain socket under an ended TLS, which a reset is made on. */
@@ -123,11 +125,15 @@ export class ProxyState {
     else if (res.socket) this.reset(res.socket);
   }
 
-  /** A socket whose requests the HTTP server reads, as of `origin`: the tunnel's inside. */
+  /**
+   * A socket whose requests are read, as of `origin`: the tunnel's inside, by HTTP/2 where the app asked for that as
+   * its TLS opened, else by the HTTP server.
+   */
   serve(socket: Socket, origin: string) {
     this.origins.set(socket, origin);
     socket.on('error', () => undefined);
-    this.http.emit('connection', socket);
+    if ((socket as TLSSocket).alpnProtocol === 'h2') this.h2.serve(socket, origin);
+    else this.http.emit('connection', socket);
   }
 
   /**
@@ -171,8 +177,11 @@ export class ProxyState {
     });
   }
 
-  /** A connection to a host, as a tunnel or an upgrade passes one on; TLS where `tls` asks for it. */
-  dial(target: URL, tls = false): Socket {
+  /**
+   * A connection to a host, as a tunnel or an upgrade passes one on; TLS where `tls` asks for it, with `alpn` the
+   * protocols its server is offered.
+   */
+  dial(target: URL, tls = false, alpn?: string[]): Socket {
     const host = target.hostname.replace(/^\[(.*)\]$/, '$1');
     const port = Number(target.port || (target.protocol === 'https:' || tls ? 443 : 80));
     const s = tls
@@ -182,6 +191,7 @@ export class ProxyState {
           servername: serverName(host),
           lookup: this.lookup,
           ...(this.o.ca && { ca: this.o.ca }),
+          ...(alpn && { ALPNProtocols: alpn }),
         })
       : connect({ host, port, lookup: this.lookup });
     this.track(s);
@@ -336,6 +346,7 @@ export async function startProxy(o: ProxyOptions): Promise<RunningProxy> {
       ended();
     });
     http.closeIdleConnections();
+    p.h2.close();
   };
   return { port: p.port, ca, closed, close };
 }

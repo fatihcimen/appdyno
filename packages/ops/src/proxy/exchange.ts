@@ -1,13 +1,33 @@
 import { readFile } from 'node:fs/promises';
-import type { IncomingMessage, OutgoingHttpHeaders, ServerResponse } from 'node:http';
-import { BODY_CAP, sleep, type NetworkFail, type NetworkRule, type Side } from '@appdyno/core';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import type { Socket } from 'node:net';
+import type { Writable } from 'node:stream';
+import {
+  BODY_CAP,
+  sleep,
+  type NetworkEntry,
+  type NetworkFail,
+  type NetworkRule,
+  type Side,
+} from '@appdyno/core';
 import { answered, failBefore } from './answer.js';
 import { requestSet, setHeaders } from './change.js';
 import { holding, holds, wentWith } from './hold.js';
 import { DOWN, Link } from './link.js';
 import { EventReader } from './sse.js';
 import type { ProxyState } from './server.js';
-import { closeOn, FAILED, goneOn, headersOf, valueOf, wireOf } from './wire.js';
+import {
+  closeOn,
+  FAILED,
+  goneOn,
+  headersOf,
+  listed,
+  requestPairs,
+  streamOf,
+  valueOf,
+  wireOf,
+  type ServerAnswer,
+} from './wire.js';
 
 /** A request's body whole: one no longer than the cap, as its length said. */
 async function whole(req: IncomingMessage) {
@@ -16,9 +36,17 @@ async function whole(req: IncomingMessage) {
   return Buffer.concat(parts);
 }
 
-/** A request's first line; and where it asks for a stream of events, that it is one from its start, as its server may say so only later. */
-function begin(p: ProxyState, b: Begun, headers: Record<string, string>) {
-  p.folder.line({ begin: b.n, at: b.started, method: b.method, url: b.url });
+/**
+ * A request's first line, with what the app spoke to the proxy for it; and where it asks for a stream of events, that it
+ * is one from its start, as its server may say so only later.
+ */
+function begin(
+  p: ProxyState,
+  b: Begun,
+  headers: Record<string, string>,
+  proto: NonNullable<NetworkEntry['proto']>,
+) {
+  p.folder.line({ begin: b.n, at: b.started, method: b.method, url: b.url, proto });
   if (/text\/event-stream/i.test(valueOf(headers, 'accept') ?? ''))
     p.folder.line({ stream: b.n, at: b.started });
 }
@@ -34,6 +62,22 @@ async function readFirst(p: ProxyState, req: IncomingMessage, begun: Begun, read
     lastLine(begun, { status: 0, bytes: 0, error: 'the app closed the connection before the end' }),
   );
   return null;
+}
+
+/** A request's body as it goes to its server: what was read first whole, else in parts, kept to the cap as they pass. */
+function forward(req: IncomingMessage, out: Writable, request: Side, keep: boolean, length: number) {
+  if (request.body) return void out.end(request.body);
+  let size = 0;
+  req.on('data', (chunk: Buffer) => {
+    if (keep && size < BODY_CAP)
+      request.body = Buffer.concat([
+        request.body ?? Buffer.alloc(0),
+        chunk.subarray(0, BODY_CAP - size),
+      ]);
+    size += chunk.length;
+    request.size = Math.max(size, length);
+  });
+  req.pipe(out);
 }
 
 /** How a request ended, as its last line in the log has it. */
@@ -93,19 +137,28 @@ export const howOf = (lost: boolean, unruled: boolean, rule: NetworkRule | undef
  * One request of the app, as the probe takes one: a line as it starts; its body read first where it is kept or a rule
  * asks what it holds, within the cap; the first rule that takes it, the throttle's wait and the rule's; then a failure,
  * the rule's own answer, or the request sent on, to the host it names or the rule's; and a line as it ends, with its
- * headers and bodies kept where the capture keeps them. `url`: the request whole, as the app asked for it.
+ * headers and bodies kept where the capture keeps them. `url`: the request whole, as the app asked for it. `socket`: the
+ * connection it came on, which a stream of HTTP/2 does not name by itself. On HTTP/2 a failure ends the request's
+ * stream alone, the request goes on by HTTP/2 where its server speaks it, and the server's trailers reach the app.
  */
-export async function exchange(p: ProxyState, req: IncomingMessage, res: ServerResponse, url: URL) {
+export async function exchange(
+  p: ProxyState,
+  req: IncomingMessage,
+  res: ServerResponse,
+  url: URL,
+  socket: Socket = req.socket,
+) {
   const c = p.folder.control();
-  const socket = req.socket;
+  const h2 = !!streamOf(res);
+  const raw = requestPairs(req.rawHeaders);
   // its capture has stopped: the app finds no proxy here any more
   if (!c) return void closeOn(res);
   let method = req.method ?? 'GET';
   const started = Date.now();
   const n = p.next();
   const begun = { n, started, method, url: url.href };
-  const requestHeaders = headersOf(req.rawHeaders);
-  begin(p, begun, requestHeaders);
+  const requestHeaders = headersOf(raw);
+  begin(p, begun, requestHeaders, h2 ? 'h2' : 'h1');
   const length = Number(req.headers['content-length'] ?? 0);
   const book = p.book(c);
   const read = (c.bodies || book.readsBody) && length > 0 && length <= BODY_CAP;
@@ -130,9 +183,9 @@ export async function exchange(p: ProxyState, req: IncomingMessage, res: ServerR
   let response: Side & { encoding?: string | undefined } = { headers: {}, size: 0 };
   // what the request is sent with, which its kept detail says: an answer held is asked for plain, to be changed
   let sentHeaders = rule?.set
-    ? headersOf(requestSet(wireOf(req.rawHeaders), rule.set))
+    ? headersOf(requestSet(wireOf(raw), rule.set))
     : holds(rule, 'answer')
-      ? headersOf(setHeaders(wireOf(req.rawHeaders), { 'Accept-Encoding': 'identity' }))
+      ? headersOf(setHeaders(wireOf(raw), { 'Accept-Encoding': 'identity' }))
       : requestHeaders;
   const request: Side = {
     headers: sentHeaders,
@@ -170,7 +223,9 @@ export async function exchange(p: ProxyState, req: IncomingMessage, res: ServerR
       type: valueOf(headers, 'content-type'),
       encoding: valueOf(headers, 'content-encoding'),
     };
-    res.writeHead(code, wire ?? headers);
+    // HTTP/2 takes no header of one hop, and a name given twice as a list
+    if (h2) res.writeHead(code, listed(wireOf(wire ?? Object.entries(headers).flat())));
+    else res.writeHead(code, wire ?? headers);
     // a stream of events, read as it passes, each counted as the probe counts it; one compressed is passed unread
     const encoded = (response.encoding ?? 'identity').trim().toLowerCase() !== 'identity';
     if (/^text\/event-stream/i.test(response.type ?? '') && !encoded) {
@@ -252,12 +307,23 @@ export async function exchange(p: ProxyState, req: IncomingMessage, res: ServerR
     end(refused);
     return;
   }
-  const headers: OutgoingHttpHeaders = { ...sentHeaders };
+  const headers: Record<string, string> = { ...sentHeaders };
   if (rule?.to)
     headers[Object.keys(headers).find((k) => /^host$/i.test(k)) ?? 'Host'] = target.host;
-  const out = p.send(target, { method, path: `${target.pathname}${target.search}`, headers });
+  const answer = (up: ServerAnswer) => {
+    const hold = holds(rule, 'answer') ? { ...held, rule, headers: sentHeaders } : undefined;
+    const a = { res, fail, holdMs: p.holdMs, pass, answerWith, end, change: rule?.set, hold };
+    answered(up, a).catch(() => closeOn(res));
+  };
+  // by HTTP/2 as the app asked, where the server speaks it; its trailers are asked for as the app asked for them
+  const ask = h2 ? await p.h2.to(target) : undefined;
+  // the app gave up as the server's connection opened
+  if (goneOn(res)) return;
+  if (ask && req.headers.te === 'trailers') headers.te = 'trailers';
+  const asked = { method, path: `${target.pathname}${target.search}`, headers };
+  const out: Writable = ask ? ask(asked, answer) : p.send(target, asked).on('response', answer);
   res.once('close', () => out.destroy());
-  out.on('error', (e) => {
+  out.on('error', (e: Error) => {
     if (res.headersSent) closeOn(res);
     else {
       answerWith(502, { 'Content-Type': 'text/plain' });
@@ -265,33 +331,6 @@ export async function exchange(p: ProxyState, req: IncomingMessage, res: ServerR
     }
     end(e.message);
   });
-  out.on('response', (up: IncomingMessage) => {
-    const hold = holds(rule, 'answer') ? { ...held, rule, headers: sentHeaders } : undefined;
-    const answering = {
-      res,
-      fail,
-      holdMs: p.holdMs,
-      pass,
-      answerWith,
-      end,
-      change: rule?.set,
-      hold,
-    };
-    answered(up, answering).catch(() => closeOn(res));
-  });
-  if (sent) out.end(sent);
-  else {
-    // a body that was not read is kept as it goes, to the cap
-    let size = 0;
-    req.on('data', (chunk: Buffer) => {
-      if (c.bodies && size < BODY_CAP)
-        request.body = Buffer.concat([
-          request.body ?? Buffer.alloc(0),
-          chunk.subarray(0, BODY_CAP - size),
-        ]);
-      size += chunk.length;
-      request.size = Math.max(size, length);
-    });
-    req.pipe(out);
-  }
+  // a body that was not read first is kept as it goes, to the cap
+  forward(req, out, request, c.bodies, length);
 }

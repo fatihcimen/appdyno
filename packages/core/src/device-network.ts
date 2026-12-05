@@ -49,6 +49,8 @@ export type NetworkEntry = {
   held?: string;
   /** It was sent again from this Mac, `how` `resent`, of the request of this id. */
   again?: number;
+  /** What the app spoke to appdyno's proxy for it, HTTP/1.1 or HTTP/2: of a request the proxy read whole. */
+  proto?: 'h1' | 'h2';
 };
 
 /**

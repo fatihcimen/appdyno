@@ -93,6 +93,7 @@ const Entry = z.object({
     .optional(),
   held: z.string().optional(),
   again: z.number().int().optional(),
+  proto: z.enum(['h1', 'h2']).optional(),
   messages: z
     .object({ in: z.number().int(), out: z.number().int(), lastAt: z.string().optional() })
     .optional(),

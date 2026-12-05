@@ -44,6 +44,34 @@ export function wireOf(raw: string[]) {
   return out;
 }
 
+/**
+ * A request's headers in pairs as HTTP/1.1 has them: HTTP/2's `:authority` as its Host where it names none, and its
+ * other pseudo-headers left out, as a request's first line says them.
+ */
+export function requestPairs(raw: string[]) {
+  if (!raw.some((name, i) => i % 2 === 0 && name.startsWith(':'))) return raw;
+  const out: string[] = [];
+  let authority: string | undefined;
+  for (let i = 0; i + 1 < raw.length; i += 2) {
+    const [name, value] = [String(raw[i]), String(raw[i + 1])];
+    if (name === ':authority') authority = value;
+    else if (!name.startsWith(':')) out.push(name, value);
+  }
+  const named = out.some((name, i) => i % 2 === 0 && name.toLowerCase() === 'host');
+  return authority === undefined || named ? out : ['host', authority, ...out];
+}
+
+/** Header pairs as HTTP/2 takes them: by their names in small letters, a name given twice with its values in a list. */
+export function listed(pairs: string[]) {
+  const out: Record<string, string | string[]> = {};
+  for (let i = 0; i + 1 < pairs.length; i += 2) {
+    const [name, value] = [String(pairs[i]).toLowerCase(), String(pairs[i + 1])];
+    const had = out[name];
+    out[name] = had === undefined ? value : [had, value].flat();
+  }
+  return out;
+}
+
 export const valueOf = (h: Record<string, string>, name: string) =>
   Object.entries(h).find(([k]) => k.toLowerCase() === name.toLowerCase())?.[1];
 
@@ -72,6 +100,15 @@ export function closeOn(res: ServerResponse) {
   const stream = streamOf(res);
   if (stream) stream.close(constants.NGHTTP2_CANCEL);
   else res.socket?.destroy();
+}
+
+/**
+ * An answer's end to the app: on HTTP/2 the server's trailers first, where it sent some, as gRPC says its status in
+ * them; on HTTP/1.1 they are left, as they were.
+ */
+export function endWith(res: ServerResponse, up: ServerAnswer, end: () => void) {
+  if (streamOf(res) && up.rawTrailers.length > 0) res.addTrailers(headersOf(up.rawTrailers));
+  res.end(end);
 }
 
 /** Waits until `ms` from now, or until the app's side has closed. */

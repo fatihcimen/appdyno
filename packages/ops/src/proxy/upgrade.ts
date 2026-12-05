@@ -50,7 +50,7 @@ export async function upgrade(
   const started = Date.now();
   const n = p.next();
   const begun = { n, started, method, url: href };
-  p.folder.line({ begin: n, at: started, method, url: href, kind: 'ws' });
+  p.folder.line({ begin: n, at: started, method, url: href, kind: 'ws', proto: 'h1' });
   const rule = p.book(c).take({
     method,
     url,

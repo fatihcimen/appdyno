@@ -1,7 +1,7 @@
 import type { ServerResponse } from 'node:http';
 import type { NetworkRule } from '@appdyno/core';
 import { setIn } from '@appdyno/flows';
-import { closeOn, goneOn, type ServerAnswer } from './wire.js';
+import { closeOn, endWith, goneOn, type ServerAnswer } from './wire.js';
 
 /** The longest real answer whose body a rule changes: a longer one goes as it came. */
 export const CHANGE_CAP = 4 * 1024 * 1024;
@@ -97,5 +97,5 @@ export async function changedAnswer(up: ServerAnswer, change: Change, c: Changin
     head();
     if (body.length > 0) await c.pass(body);
   }
-  c.res.end(() => c.end(undefined, unset));
+  endWith(c.res, up, () => c.end(undefined, unset));
 }

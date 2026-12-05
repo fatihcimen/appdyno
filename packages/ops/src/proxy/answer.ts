@@ -5,6 +5,7 @@ import { holding, unheld, wentWith, type Hold } from './hold.js';
 import type { ProxyState } from './server.js';
 import {
   closeOn,
+  endWith,
   FAILED,
   goneOn,
   headersOf,
@@ -82,7 +83,7 @@ async function heldAnswer(up: ServerAnswer, h: Hold, a: Answering): Promise<void
     a.end(FAILED.cut);
     return;
   }
-  a.res.end(() => a.end());
+  endWith(a.res, up, () => a.end());
 }
 
 /** What a request's answer from its server is handed to the app with. */
@@ -143,5 +144,5 @@ export async function answered(up: ServerAnswer, a: Answering): Promise<void> {
     end(e instanceof Error ? e.message : String(e));
     return;
   }
-  res.end(() => end());
+  endWith(res, up, () => end());
 }
