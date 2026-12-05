@@ -245,6 +245,22 @@ static void checkValueSaid(void) {
   MVCheck(@"performance: a result's value is said in the Mac's language, a number of its own kept", [said isEqual:@"Kaydırma  %41 takılma | Cold launch  446 ms"], said);
 }
 
+/// A simulator's app without the frame probe, after a launch measure: a shot 0.2 s before its readings came again said the
+/// pane waited for the first readings. Readings with no rate of the app's own put the picture's in its place.
+static void checkReadingsAfterMeasure(void) {
+  NSWindow *window;
+  MVPerfPane *pane = tallPane(&window);
+  NSTextField *sentence = [pane valueForKey:@"_sentence"];
+  [pane setPictureRate:60];
+  [pane showMeasuring:@"launch 6 of 6"];
+  [pane showMeasured:@{@"ok": @YES,
+                       @"title": @"Cold launch",
+                       @"value": @"5249 ms"}];
+  NSString *between = sentence.stringValue;
+  [pane show:@{@"sample": @{@"at": @1, @"app": @"dev.app", @"memoryMb": @104, @"cpuPercent": @2, @"absent": @{@"fps": @"dev.app runs without the frame probe"}}}];
+  MVCheck(@"performance: after a measure, the first readings that come say the rate in place of waiting for them, though the app counts no frames of its own", [between isEqual:@"Waiting for the first readings"] && [sentence.stringValue isEqual:@"Moving at 60 fps"] && [[pane shownFor:@"memoryMb"] isEqual:@"104 MB"], [NSString stringWithFormat:@"%@ then %@, memory %@", between, sentence.stringValue, [pane shownFor:@"memoryMb"]]);
+}
+
 void MVCheckPerfPane(void) {
   checkJourneyVerdicts();
   checkSaidJoined();
@@ -257,5 +273,6 @@ void MVCheckPerfPane(void) {
   checkAgoMovesOn();
   checkCautionKept();
   checkValueSaid();
+  checkReadingsAfterMeasure();
   MVCheckReadings();
 }
