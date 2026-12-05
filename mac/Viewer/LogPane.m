@@ -35,6 +35,15 @@ static NSParagraphStyle *hanging(void) {
   return hang;
 }
 
+/// What a message's lines after its first stand under: as far in as its wrapped ones, not at the card's edge.
+static NSParagraphStyle *continued(void) {
+  static NSMutableParagraphStyle *under;
+  if (under) return under;
+  under = [hanging() mutableCopy];
+  under.firstLineHeadIndent = under.headIndent;
+  return under;
+}
+
 /// Text to read, select and copy, on a card that scrolls: a log's lines, or a crash report.
 NSTextView *MVReadText(NSString *name, NSString *label, NSView *_Nullable *_Nonnull card) {
   NSScrollView *scroll = [NSTextView scrollableTextView];
@@ -281,6 +290,9 @@ NSTextView *MVReadText(NSString *name, NSString *label, NSView *_Nullable *_Nonn
   NSMutableAttributedString *all = [[NSMutableAttributedString alloc] initWithString:[head stringByAppendingFormat:@"%@\n", text]
                                                                           attributes:@{NSFontAttributeName: font, NSForegroundColorAttributeName: ink, NSParagraphStyleAttributeName: hanging()}];
   [all addAttribute:NSForegroundColorAttributeName value:MVQuietColor() range:NSMakeRange(0, head.length)];
+  // logcat's lines of one time, process and tag come as one, a line each: they read as one message, as a wrapped one does
+  NSRange first = [text rangeOfString:@"\n"];
+  if (first.location != NSNotFound) [all addAttribute:NSParagraphStyleAttributeName value:continued() range:NSMakeRange(head.length + NSMaxRange(first), all.length - head.length - NSMaxRange(first))];
   NSRange mark = NSMakeRange(head.length - 3, 1);
   [all addAttributes:@{NSForegroundColorAttributeName: loud ? ink : MVQuietColor(), NSFontAttributeName: loud ? bold : font} range:mark];
   return all;

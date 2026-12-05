@@ -106,6 +106,14 @@ void MVCheckBusyLog(MVWindow *window) {
     [pane show:@{@"op": @"logs", @"lines": burst}];
   });
   MVCheck(@"logs: the whole log again after a search, and 2,000 lines in one message, each shown in a pass under 100 ms", whole < 100 && one < 100 && pane.shownLines.count == 2000, [NSString stringWithFormat:@"whole log %.0f ms, 2,000 at once %.0f ms, %lu shown", whole, one, (unsigned long)pane.shownLines.count]);
+  // logcat's lines of one time and tag, as the driver joins them: on a release build's busy app they stood at the card's edge
+  [pane show:@{@"op": @"logs",
+               @"lines": @[@{@"text": @"Fixture: first part\nsecond part",
+                             @"level": @"info",
+                             @"at": @(at)}]}];
+  NSUInteger second = [text.string rangeOfString:@"second part" options:NSBackwardsSearch].location;
+  NSParagraphStyle *under = second == NSNotFound ? nil : [text.textStorage attribute:NSParagraphStyleAttributeName atIndex:second effectiveRange:NULL];
+  MVCheck(@"logs: a message of several lines has those after its first in, under its words, and copies with its lines", under.firstLineHeadIndent > 5 && [text.string containsString:@"first part\nsecond part\n"], [NSString stringWithFormat:@"%.0f", under.firstLineHeadIndent]);
   [pane show:@{@"op": @"logs",
                @"reset": @YES,
                @"app": @"Dev App"}];
