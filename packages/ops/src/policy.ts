@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { delimiter, resolve } from 'node:path';
 import { must, SETTINGS_APP } from '@appdyno/core';
 import type { Platform } from '@appdyno/protocol';
+import { shapesHidden, type Hidden } from './hidden-values.js';
 import { ToolError } from './tool.js';
 
 /** What this server may do; set by its command line, never by a tool call. */
@@ -19,6 +20,11 @@ export type Policy = {
   allowHome: boolean;
   /** Texts never typed, set on the clipboard or shown back (a test account's secrets). */
   secrets: string[];
+  /**
+   * What hides the value of each header and field the project's `.appdyno/redact` lists, read once as the server
+   * starts: a file, as the allow lists are flags, that no call changes for the calls after it.
+   */
+  named?: Hidden;
   /** What loses data goes ahead with no question asked: on simulators and emulators, or on every device. */
   allowDataLoss?: 'virtual' | 'all';
   /** An input on the system's own power, emergency or erase controls goes ahead with no question asked, as above. */
@@ -246,7 +252,7 @@ const NO_CREDENTIAL =
  * only with a value long, mixed and undotted as a credential is: `statusCode: 200`, `"code": "E_NOT_FOUND"` and
  * `code: com.example.app2.Main` are ordinary.
  */
-const LOG_SECRETS: [RegExp, string][] = [
+const LOG_SECRETS: Hidden = [
   [
     /((?:authorization|cookie)["']?\s*[:=]\s*)(?:(["'])(?:(?!\2)[^\r\n])*\2?|[^\r\n]*)/gi,
     '$1$2•••$2',
@@ -270,9 +276,17 @@ const LOG_SECRETS: [RegExp, string][] = [
   [/(:\/\/[^\s/:@]+:)[^\s/@]+@/g, '$1•••@'],
 ];
 
-/** As `redact`, and hides what looks like a credential: for logs, which nobody wrote for an agent's eyes. */
+/** A text with each rule's matches hidden, one rule after another. */
+const hidden = (rules: Hidden, s: string) =>
+  rules.reduce((acc, [re, to]) => acc.replace(re, to), s);
+
+/**
+ * As `redact`, and hides what looks like a credential, what the project's own list names, and what is a secret by its
+ * shape, a card's number and an e-mail address: for logs, which nobody wrote for an agent's eyes, and for a request's
+ * address, headers and bodies, which are read by the same rules.
+ */
 export const redactLog = (policy: Policy, s: string) =>
-  LOG_SECRETS.reduce((acc, [re, to]) => acc.replace(re, to), redact(policy, s));
+  shapesHidden(hidden(policy.named ?? [], hidden(LOG_SECRETS, redact(policy, s))));
 
 /** Hides every secret in a text shown to the agent. */
 export const redact = (policy: Policy, s: string) =>
