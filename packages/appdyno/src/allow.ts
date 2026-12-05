@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import {
   DEFAULT_POLICY,
   OWN_WAIT_MS,
+  projectHidden,
   secretsOf,
   ServerContext,
   SHARE_BY_LIBRARY,
@@ -41,7 +42,8 @@ type Allowed = Pick<
 /**
  * A program's options as the policy the tools keep, for `connect` and for a device opened from code alike. A link's
  * list is `policy.urls`, else `allowUrls`; secrets and folders are those of both, and those the environment names for
- * a server: `APPDYNO_SECRETS`, `APPDYNO_SECRETS_FILE` and `APPDYNO_ALLOW_WRITE`.
+ * a server: `APPDYNO_SECRETS`, `APPDYNO_SECRETS_FILE` and `APPDYNO_ALLOW_WRITE`. The headers and fields the project's
+ * `.appdyno/redact` lists are hidden for a program as for a server, by the folder it runs in.
  */
 export function policyFor(given: Allowed): ToolPolicy {
   const { policy = {} } = given;
@@ -49,6 +51,7 @@ export function policyFor(given: Allowed): ToolPolicy {
   const urls =
     regularExpression(policy.urls, ['policy.urls', '/^myapp:/']) ??
     regularExpression(given.allowUrls, ['allowUrls', '/^myapp:/']);
+  const named = projectHidden();
   return {
     ...DEFAULT_POLICY,
     ...(devices && { devices }),
@@ -64,6 +67,7 @@ export function policyFor(given: Allowed): ToolPolicy {
       ...[given.secrets ?? []].flat(),
       ...texts(policy.secrets, 'policy.secrets'),
     ]),
+    ...(named.length > 0 && { named }),
     writeDirs: writeDirsOf([
       ...texts(given.allowWrite, 'allowWrite'),
       ...texts(policy.write, 'policy.write'),

@@ -125,6 +125,7 @@ export {
   UNLOCKED,
 } from './passcode.js';
 export * from './policy.js';
+export { projectHidden } from './redact-file.js';
 export { databasesOf, queryOf, systemStore, tablesOf, withCopy } from './data-sqlite.js';
 export { hiddenPref, prefWrite, prefWritten, redactData } from './data-prefs.js';
 export { sizeText, treeOf } from './data-tree.js';

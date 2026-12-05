@@ -12,6 +12,7 @@ import {
   DEFAULT_POLICY,
   inToolsets,
   opsFor,
+  projectHidden,
   toolsetsOf,
   TOOLSET_NAMES,
   secretsOf,
@@ -70,7 +71,8 @@ const FIELDS = {
 /**
  * What this server may do, by its flags, else the environment: no tool call sets any of it. A list given empty, as a
  * script's unset variable gives it, is refused, as it would let in every device, app or link, and so is a pattern that
- * matches the empty text, as `"$A|$B"` with one unset gives, which matches every serial and link.
+ * matches the empty text, as `"$A|$B"` with one unset gives, which matches every serial and link. The headers and
+ * fields its project's `.appdyno/redact` lists are read here too, once, from the folder it is started in.
  */
 export function policyOf(values: ServerFlags, env: NodeJS.ProcessEnv = process.env): Policy {
   const given = (flag: keyof typeof FIELDS, name: string) => {
@@ -121,6 +123,7 @@ export function policyOf(values: ServerFlags, env: NodeJS.ProcessEnv = process.e
   const power = values['allow-power'] ?? env.APPDYNO_ALLOW_POWER;
   if (power !== undefined && power !== 'virtual' && power !== 'all')
     throw new Error(`--allow-power takes virtual or all, not ${power}`);
+  const named = projectHidden();
   const policy: Policy = {
     ...DEFAULT_POLICY,
     ...(devices && { devices }),
@@ -128,6 +131,7 @@ export function policyOf(values: ServerFlags, env: NodeJS.ProcessEnv = process.e
     apps: listOf(given('allow-apps', 'APPDYNO_ALLOW_APPS')),
     allowHome: !values['no-home'],
     secrets: secretsOf(env),
+    ...(named.length > 0 && { named }),
     ...(loss && { allowDataLoss: loss }),
     ...(power && { allowPower: power }),
     ...((values['allow-build'] || env.APPDYNO_ALLOW_BUILD === '1') && { allowBuild: true }),
