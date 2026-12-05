@@ -320,7 +320,7 @@ static NSTextField *plated(NSTextField *field, double wide, NSMutableArray<NSVie
 }
 
 /// A long name, as English (United States), is cut in a narrow pane: whole under the pointer, and a language and region
-/// shut by the short name macOS's own Language & Region gives it, English (US), its menu whole.
+/// shut by the short name macOS's own Language & Region gives it, English (US), its menu whole: what is said of it says that.
 - (void)titleChoice {
   if (_kind != MVRowChoice) return;
   NSPopUpButton *choice = (NSPopUpButton *)_control;
@@ -387,7 +387,7 @@ static NSTextField *plated(NSTextField *field, double wide, NSMutableArray<NSVie
 - (NSString *)state {
   [self view];
   if (_kind == MVRowSwitch) return MVWord([(NSSwitch *)_control state] == NSControlStateValueOn ? @"On" : @"Off");
-  if (_kind == MVRowChoice) return [(NSPopUpButton *)_control titleOfSelectedItem] ?: @"";
+  if (_kind == MVRowChoice) return [self titleFor:[(NSPopUpButton *)_control selectedItem].representedObject ?: @""];
   if (_kind == MVRowSlider) return [self titleFor:[NSString stringWithFormat:@"%g", [(NSSlider *)_control doubleValue]]];
   return _field.stringValue;
 }
@@ -434,7 +434,7 @@ static NSTextField *plated(NSTextField *field, double wide, NSMutableArray<NSVie
   if (_kind == MVRowSlider) return MVPercent(round(value.doubleValue * 100));
   NSPopUpButton *choice = _kind == MVRowChoice ? (NSPopUpButton *)_control : nil;
   NSInteger at = [choice indexOfItemWithRepresentedObject:value];
-  return choice && at >= 0 ? [choice itemAtIndex:at].title : value;
+  return choice && at >= 0 ? ([_name isEqual:@"locale"] ? MVLocaleShort(value) : [choice itemAtIndex:at].title) : value;
 }
 
 - (NSString *)shown {

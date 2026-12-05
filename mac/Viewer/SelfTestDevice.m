@@ -357,7 +357,7 @@ void MVCheckDevice(void) {
                                   @"value": @"tr_TR",
                                   @"changed": @YES}]}];
   NSTextField *localeNote = [rows[@"locale"] valueForKey:@"note"];
-  MVCheck(@"device: a language chosen reads as taken, where the device writes it tr_TR", [sent.firstObject[@"args"][@"value"] isEqual:@"tr-TR"] && localeNote.hidden && [[pane shown:@"locale"] isEqual:@"tr-TR"], localeNote.stringValue);
+  MVCheck(@"device: a language chosen reads as taken, where the device writes it tr_TR, and the line under it names it as the menu shut does", [sent.firstObject[@"args"][@"value"] isEqual:@"tr-TR"] && localeNote.hidden && [[pane shown:@"locale"] isEqual:@"tr-TR"] && [pane.answer.said isEqual:MVFormat(@"%@ is now %@", @[MVWord(@"Language and Region"), shut()])] && [shut() hasSuffix:@" (TR)"], [NSString stringWithFormat:@"%@ | %@ | %@", localeNote.stringValue, pane.answer.said, shut()]);
   // an answer this pane did not ask for, a change asked before it was made or another pane's put back, in its words too
   [pane show:@{@"op": @"answer",
                @"name": @"device",
