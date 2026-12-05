@@ -123,7 +123,8 @@ export function windowInspector(o: InspectPort) {
         ...(types && { types: [...types] }),
         maxIssues: OBSERVED_MAX,
       });
-      // the read the checks ran on, where the device gives it, else the screen as it settled
+      // the screen the checks ran on: Apple's audit moves some apps' layout, a change it must not audit again
+      if (r.read) run.screen = { ...screen, hash: r.read.tree.hash };
       judge(run, r, r.read ? elementsOf(r.read.tree, r.read.traversal) : screen.elements, standard);
     } catch (e) {
       run.why = (e as Error).message;

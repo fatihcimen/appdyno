@@ -479,6 +479,18 @@ describe('the Accessibility pane', () => {
     }
   });
 
+  it("takes the screen an audit left as the one audited, where Apple's audit lays the app out anew as it goes", async () => {
+    const t = shown();
+    // the screen moves back and forth with each audit, and the findings are of the screen it leaves
+    t.audit.mockImplementation(async () => {
+      t.device.screen = t.device.screen === 'home' ? 'form' : 'home';
+      return { ...found, read: { tree: await t.device.tree(), traversal: [] } };
+    });
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(t.audit).toHaveBeenCalledTimes(1);
+    expect(t.audits().at(-1)?.state).toBe('done');
+  });
+
   it('audits a new screen, and the one shown again when a person asks', async () => {
     const t = shown();
     await vi.advanceTimersByTimeAsync(2_000);
