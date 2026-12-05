@@ -234,6 +234,7 @@ const MVWordRow MVWordTable[] = {
     {"Its numbers are in its own window.", "Sayıları kendi penceresinde."},
     {"Launched %@", "%@ başlatıldı"},
     {"Quit %@", "%@ kapatıldı"},
+    {"%@ closed as it started", "%@ başlarken kapandı"},
     {"An iPhone's installed app is not read from here: list the links of its build on a simulator", "Bir iPhone'a kurulu uygulama buradan okunmaz: derlemesinin bağlantılarını bir simulator'da listeleyin"},
     {"The display, not the app: a mirror alone keeps it near 20", "Uygulamanın değil ekranın hızı: tek başına bir yansıtma onu 20 dolayında tutar"},
     {"Push token", "Bildirim belirteci"},

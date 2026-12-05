@@ -75,6 +75,14 @@ describe("a window's Apps pane", () => {
     );
   });
 
+  it('says of a launch whose app ended as it started that it closed, not that it launched', async () => {
+    const ended = { apps, appRunning: () => Promise.resolve(false) };
+    const { controls, told } = fixture('ios', ended as unknown as Partial<Device>);
+    controls.onWindow({ op: 'app', action: 'launch', id: 'a.b' });
+    await vi.waitFor(() => expect(told.some((m) => m.op === 'apps')).toBe(true), WAIT);
+    expect(told.find((m) => m.op === 'apps')?.note).toBe('App closed as it started');
+  });
+
   it('removes an app and shows the list without it', async () => {
     apps.uninstall.mockClear();
     const { controls, told } = fixture('ios', { apps } as unknown as Partial<Device>);

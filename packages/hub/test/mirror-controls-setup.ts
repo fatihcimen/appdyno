@@ -43,6 +43,7 @@ export function fixture(
     }),
     screenshot: vi.fn(() => Promise.resolve({ meta: {}, data: Buffer.from('png') })),
     launch: vi.fn(() => Promise.resolve('')),
+    appRunning: vi.fn(() => Promise.resolve(true)),
     terminate: vi.fn(() => Promise.resolve(undefined)),
     ...device,
   } as unknown as Device;
