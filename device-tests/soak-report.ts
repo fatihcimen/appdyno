@@ -221,12 +221,30 @@ const placeDrift = (calls: Placed[]): Drift | undefined => {
   return { early: first, late: first * r, by: first * (r - 1), pct: (r - 1) * 100 };
 };
 
-/** A place's calls in its first and last thirds that stalled: over twice the first third's median, and 100 ms past it. */
+/** Fewer calls after one scenario than this before the last third, and they are judged by the place's median. */
+const STALL_BASE_MIN = 3;
+
+/**
+ * A place's calls in its first and last thirds that stalled: over twice the median of its calls before the last third
+ * after the same scenario, or of all of them where too few came after it, and 100 ms past it. Against one median for
+ * all, `read: read_screen` on an emulator on 2026-12-05 took 115 ms after `web` and 18 after the rest from the run's
+ * start to its end, the shuffle dealt `web` before it once in the first third and eight times in the last, and its 2
+ * stalls became 9 with none of its times slower. The last third is in no median it is judged by.
+ */
 const stalled = (calls: Placed[]) => {
   const n = Math.floor(calls.length / 3);
-  const base = median(calls.slice(0, n).map((c) => c.ms));
+  const kept = calls.slice(0, calls.length - n);
+  const all = median(kept.map((c) => c.ms));
+  const base = new Map(
+    [...groupBy(kept, (c) => c.before)]
+      .filter(([, cs]) => cs.length >= STALL_BASE_MIN)
+      .map(([k, cs]) => [k, median(cs.map((c) => c.ms))]),
+  );
   const count = (cs: Placed[]) =>
-    cs.filter((c) => c.ms > 2 * base && c.ms - base > BUDGETS.p95.by).length;
+    cs.filter((c) => {
+      const of = base.get(c.before) ?? all;
+      return c.ms > 2 * of && c.ms - of > BUDGETS.p95.by;
+    }).length;
   return n < DRIFT_MIN_THIRD
     ? undefined
     : { early: count(calls.slice(0, n)), late: count(calls.slice(-n)) };
