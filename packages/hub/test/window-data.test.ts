@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { onMac, pause, type AppData, type Pref, type PrefsFile, type Screen } from '@appdyno/core';
 import { DEFAULT_POLICY } from '@appdyno/ops';
+import { DeviceError } from '@appdyno/protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { DATA_SAY, windowData } from '../src/window-data.js';
@@ -21,7 +22,12 @@ class Data implements AppData {
   ];
   /** Files the app wrote since, listed with the rest. */
   written: string[] = [];
-  files(_app: string, path: string) {
+  files(app: string, path: string) {
+    // a build Android lets no shell into, as `run-as` refuses it
+    if (app === 'dev.release')
+      return Promise.reject(
+        new DeviceError('UNSUPPORTED', `${app}'s data opens only on a debuggable build`),
+      );
     const all = [
       // what the system keeps in a container, which the pane lists not: no file of the app's
       { path: '.com.apple.mobile_container_manager.metadata.plist', size: 579 },
@@ -97,7 +103,12 @@ describe("a window's Data pane", () => {
     });
     Object.assign(device.apps, {
       data,
-      listApps: () => Promise.resolve([{ id: 'dev.app', name: 'Dev App' }, { id: 'dev.other' }]),
+      listApps: () =>
+        Promise.resolve([
+          { id: 'dev.app', name: 'Dev App' },
+          { id: 'dev.other' },
+          { id: 'dev.release', name: 'Release App' },
+        ]),
       downloadData: (_app: string, to: string) => {
         writeFileSync(join(to, 'all'), 'everything');
         return Promise.resolve();
@@ -237,6 +248,31 @@ describe("a window's Data pane", () => {
     screen.hash = 'later';
     await pause(1_600);
     expect(told).toEqual([]);
+    pane.end();
+  });
+
+  it('is shut for an app whose data the device lets no one read, named as a person knows it, and opens again for one it may', async () => {
+    const { pane, said, told, front, screen } = paneOn();
+    front.app = 'dev.release';
+    screen.hash = 'release';
+    pane.onWindow({ op: 'paneWatch', pane: 'data', on: true });
+    // the window is told the app is shut, not the tool's refusal to show as an error
+    expect(await said('part')).toMatchObject({
+      part: 'closed',
+      app: 'dev.release',
+      appName: 'Release App',
+    });
+    expect(told.filter((m) => m.ok === false)).toEqual([]);
+    front.app = 'dev.app';
+    screen.hash = 'readable';
+    expect(await said('part')).toMatchObject({ part: 'files', app: 'dev.app' });
+    front.app = 'dev.release';
+    screen.hash = 'release again';
+    expect(await said('part')).toMatchObject({ part: 'closed', app: 'dev.release' });
+    // back to the one it read: its files are told again, though they are what it told before the pane was shut
+    front.app = 'dev.app';
+    screen.hash = 'readable again';
+    expect(await said('part')).toMatchObject({ part: 'files', app: 'dev.app' });
     pane.end();
   });
 });

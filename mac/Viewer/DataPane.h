@@ -38,7 +38,7 @@ NSArray<MVRow *> *MVDataTreeRows(NSArray<NSDictionary *> *entries, NSSet<NSStrin
   NSArray<MVAccentButton *> *_sections;
   MVList *_list;
   NSTextView *_text;
-  NSView *_card, *_fileButtons, *_editRow;
+  NSView *_card, *_fileButtons, *_editRow, *_sectionRow;
   NSImageView *_picture;
   NSTextField *_value, *_query;
   NSButton *_reveal, *_realBox;
@@ -49,6 +49,8 @@ NSArray<MVRow *> *MVDataTreeRows(NSArray<NSDictionary *> *entries, NSSet<NSStrin
   NSString *_chosen, *_app;
   /// The list is being drawn anew: the row it chooses again is no person's choice.
   BOOL _listing;
+  /// The app's data is one the device lets no one read: the pane says so, and shows nothing a person could not use.
+  BOOL _shut;
 }
 /// The part shown, asked of the parent again; and the text its card shows.
 - (void)ask;

@@ -93,7 +93,8 @@ static NSString *rowsOf(NSDictionary *table) {
     _picture.hidden = YES;
     _query = MVSendField(@"dataQuery", @"SELECT …", @"A query of the database chosen", self, @selector(queried:));
     // Show Real Values stands under what it reveals, the values the card and the list show
-    MVPaneFill(self, @[_state, MVPaneRow(_sections), _list, _query, _card, _picture, [self realBox], [self fileButtons], [self editRow]], 8);
+    _sectionRow = MVPaneRow(_sections);
+    MVPaneFill(self, @[_state, _sectionRow, _list, _query, _card, _picture, [self realBox], [self fileButtons], [self editRow]], 8);
     [self showPart:MVDataFiles];
   }
   return self;
@@ -168,6 +169,15 @@ static NSString *rowsOf(NSDictionary *table) {
 - (void)choosePart:(MVDataPart)part {
   [self showPart:part];
   if (!_told[part]) [self ask];
+}
+
+/// Shut: an app whose data the device lets no one read, as Android a build that is not debuggable. What the pane says
+/// is what a person can do; its parts, the card and the buttons go, and come back for an app it reads.
+- (void)shut:(BOOL)shut {
+  _shut = shut;
+  for (NSView *view in @[_sectionRow, _list, _card, _realBox]) view.hidden = shut;
+  if (!shut) return [self showPart:_part];
+  _query.hidden = _picture.hidden = _fileButtons.hidden = _editRow.hidden = YES;
 }
 
 - (void)showPart:(MVDataPart)part {
@@ -275,6 +285,18 @@ static NSString *rowsOf(NSDictionary *table) {
     _state.stringValue = MVSentence(m[@"line"]);
     return;
   }
+  // the app as a person knows it: its id where the device gives no name
+  NSString *app = [m[@"appName"] isKindOfClass:NSString.class] ? m[@"appName"] : m[@"app"] ?
+                                                                                           : @"";
+  if ([m[@"part"] isEqual:@"closed"]) {
+    for (NSInteger k = 0; k < 3; k++) _told[k] = nil;
+    [_open removeAllObjects];
+    _chosen = nil;
+    _app = m[@"app"];
+    // said whole in the window's own words: the parent's refusal, run through the table, came out half translated
+    _state.stringValue = MVFormat(@"%@'s data opens only from a debuggable build. Install a debuggable build of yours to see its files, preferences and databases here.", @[app]);
+    return [self shut:YES];
+  }
   for (NSInteger i = 0; i < 3; i++)
     if ([m[@"part"] isEqual:kParts[i]]) {
       // another app's data: what was told of the one before goes
@@ -286,15 +308,13 @@ static NSString *rowsOf(NSDictionary *table) {
         _app = m[@"app"];
       }
       _told[i] = m;
+      if (_shut) [self shut:NO];
       // the part shown was the app before's: drawn empty, and asked for again of this one
       if (moved && i != _part) {
         [self showPart:_part];
         [self ask];
       }
       NSInteger hidden = [m[@"hidden"] integerValue], more = [m[@"more"] integerValue];
-      // the app as a person knows it: its id where the device gives no name
-      NSString *app = [m[@"appName"] isKindOfClass:NSString.class] ? m[@"appName"] : m[@"app"] ?
-                                                                                               : @"";
       _state.stringValue = hidden > 0 ? MVFormat(hidden == 1 ? @"The data of %@: %@ value hidden as a secret" : @"The data of %@: %@ values hidden as secrets", @[app, @(hidden).stringValue])
                            : more > 0 ? MVFormat(more == 1 ? @"The data of %@: %@ more file not listed" : @"The data of %@: %@ more files not listed", @[app, @(more).stringValue])
                                       : MVFormat(@"The data of %@", @[app]);

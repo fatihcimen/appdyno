@@ -205,6 +205,39 @@ static void checkSheets(MVWindow *window, MVDataPane *pane, NSMutableArray<NSDic
   MVCheck(@"data: its Replace pushes the file", [sent.lastObject[@"name"] isEqual:@"dataPush"], sent.description);
 }
 
+/// The words a person sees in the pane: each label and button that shows, a list's rows with them.
+static void shownWords(NSView *view, NSMutableArray<NSString *> *words) {
+  if (view.isHiddenOrHasHiddenAncestor) return;
+  NSString *said = [view isKindOfClass:NSTextField.class] ? ((NSTextField *)view).stringValue : [view isKindOfClass:NSButton.class] ? ((NSButton *)view).title
+                                                                                                                                    : @"";
+  if (said.length) [words addObject:said];
+  for (NSView *sub in view.subviews) shownWords(sub, words);
+}
+
+/// An app whose data the device lets no one read: one line, whole in either language, and nothing a person could not use.
+static void checkShut(MVDataPane *pane) {
+  NSDictionary *shut = @{@"op": @"answer", @"name": @"data", @"part": @"closed", @"app": @"dev.release", @"appName": @"Release App"};
+  NSString *line = @"%@'s data opens only from a debuggable build. Install a debuggable build of yours to see its files, preferences and databases here.";
+  [pane show:shut];
+  MVPump(0.1);
+  NSMutableArray<NSString *> *shown = [NSMutableArray array];
+  shownWords(pane, shown);
+  MVCheck(@"data: an app no one may read says so by its name, with what to do, and shows no part, card or button", [shown isEqual:@[MVFormat(line, @[@"Release App"])]], [shown componentsJoinedByString:@" | "]);
+  MVTestTurkish(YES);
+  [pane show:shut];
+  NSString *turkish = pane.said, *table = MVSentence(MVFormat(line, @[@"Release App"]));
+  MVTestTurkish(NO);
+  NSString *whole = @"Release App uygulamasının verileri yalnızca debug derlemesinde açılır. Dosyalarını, tercihlerini ve veritabanlarını burada görmek için kendi debug derlemenizi kurun.";
+  MVCheck(@"data: in Turkish that line is whole, and no row of another sentence takes it", [turkish isEqual:whole] && ![table containsString:@"üzerinde"], [NSString stringWithFormat:@"%@ | %@", turkish, table]);
+  [pane show:filesSaid()];
+  // the part a person had chosen stands again; the files and their buttons are the first part's
+  [pane choosePart:MVDataFiles];
+  MVPump(0.1);
+  [shown removeAllObjects];
+  shownWords(pane, shown);
+  MVCheck(@"data: an app it reads brings its parts, card and buttons back", [shown containsObject:MVWord(@"Files")] && [shown containsObject:MVWord(@"Show Real Values")] && [shown containsObject:MVWord(@"Pull to Desktop")] && [shown containsObject:@"Documents"], [shown componentsJoinedByString:@" | "]);
+}
+
 void MVCheckData(void) {
   MVWindow *window = [MVWindow new];
   window.behind = YES;
@@ -241,5 +274,6 @@ void MVCheckData(void) {
   [sent removeAllObjects];
   [pane choosePart:MVDataPrefs];
   MVCheck(@"data: shown again, no real value it read before stands, and it asks anew", pane.rows.count == 0 && [sent.lastObject isEqual:(@{@"op": @"control", @"name": @"dataRead", @"part": @"prefs"})], titles(pane.rows).description);
+  checkShut(pane);
   [window.nsWindow orderOut:nil];
 }

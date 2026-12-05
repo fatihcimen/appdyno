@@ -27,6 +27,7 @@ import {
   withCopy,
   type Policy,
 } from '@appdyno/ops';
+import { DeviceError } from '@appdyno/protocol';
 import { frontApp, stamp, type WindowSession } from './controls.js';
 import { settledScreens } from './screen-settled.js';
 
@@ -163,15 +164,38 @@ function cellsOf(rows: Record<string, unknown>[], shown: (key: string, value: st
   return { columns, rows: cells };
 }
 
-/** Each part's teller, which tells a quiet read nothing where it found what that part last told. */
+/**
+ * Each part's teller, which tells a quiet read nothing where it found what that part last told; `forget`: the window was
+ * told something else since, which each part's next read draws over.
+ */
 function partTeller(tell: (m: Record<string, unknown>) => void, quiet: () => boolean) {
   const told = new Map<unknown, string>();
-  return (m: Record<string, unknown>) => {
+  const teller = (m: Record<string, unknown>) => {
     const said = JSON.stringify(m);
     const same = told.get(m.part) === said;
     told.set(m.part, said);
     if (!(quiet() && same)) tell(m);
   };
+  return Object.assign(teller, { forget: () => told.clear() });
+}
+
+/**
+ * A part read, or, where Android lets no shell into the app's data (a build not debuggable), the pane told it is shut:
+ * the window says so in a person's words and shows nothing it could not use. The tool's own answer says it as it was.
+ */
+async function readOrShut(
+  read: Promise<void>,
+  tellPart: ReturnType<typeof partTeller>,
+  owner: Record<string, unknown>,
+) {
+  try {
+    await read;
+  } catch (e) {
+    // of the reads this pane makes, only Android's refuses so: a build that is not debuggable lets no shell in
+    if (!(e instanceof DeviceError && e.code === 'UNSUPPORTED')) throw e;
+    tellPart.forget();
+    tellPart({ part: 'closed', ...owner });
+  }
 }
 
 /**
@@ -270,8 +294,8 @@ export function windowData(
     quietNow = quiet;
     try {
       const pkg = await choose();
-      if (!quiet) tell({ line: said(DATA_SAY.reading, pkg) });
-      await (PARTS[part] ?? files)(pkg);
+      if (!quiet) tell({ line: said(DATA_SAY.reading, appName ?? pkg) });
+      await readOrShut((PARTS[part] ?? files)(pkg), tellPart, owner(pkg));
     } finally {
       reading = false;
       quietNow = false;
