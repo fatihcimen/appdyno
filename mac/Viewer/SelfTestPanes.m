@@ -175,6 +175,7 @@ static void checkNetwork(MVWindow *window) {
   [pane show:@{@"op": @"network",
                @"capturing": @NO,
                @"ways": @[@"probe"]}];
+  MVCheckNetworkSaid(pane);
 }
 
 /// Every label's words under a view.

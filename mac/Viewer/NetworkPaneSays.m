@@ -106,14 +106,19 @@ NSString *MVNetworkWayTitle(NSString *via) {
 
 /// What the pane's foot says: a send under way, or the parent's answer. What went well goes by itself; what did not stays.
 - (void)foot:(NSDictionary *)m {
-  if (m[@"sending"]) [_answer sending:m[@"sending"]];
-  else [_answer show:m];
+  // and under Start in the Inspector, where Start is pressed with the window shut
+  NSArray<MVAnswerView *> *feet = _side ? @[_answer, _side.answer] : @[_answer];
+  for (MVAnswerView *foot in feet) {
+    if (m[@"sending"]) [foot sending:m[@"sending"]];
+    else [foot show:m];
+  }
   NSUInteger now = ++_answered;
   if (![m[@"ok"] boolValue]) return;
   __weak MVNetworkPane *weak = self;
   dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kGoneSeconds * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
     MVNetworkPane *pane = weak;
-    if (pane && pane->_answered == now) pane->_answer.hidden = YES;
+    if (pane && pane->_answered == now)
+      for (MVAnswerView *foot in feet) foot.hidden = YES;
   });
 }
 

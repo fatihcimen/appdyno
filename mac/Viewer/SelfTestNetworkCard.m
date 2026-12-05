@@ -130,3 +130,25 @@ void MVCheckNetworkKept(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sen
   [pane choose:@"networkSave"];
   MVCheck(@"kept: cleared, nothing is left to save", sent.count == 3 && ![(id<NSMenuItemValidation>)pane validateMenuItem:save] && pane.rows.count == 0, sent.description);
 }
+
+/// The words that show under a view.
+static void shownWords(NSView *view, NSMutableArray<NSString *> *words) {
+  if ([view isKindOfClass:NSTextField.class] && !view.isHiddenOrHasHiddenAncestor) [words addObject:((NSTextField *)view).stringValue];
+  for (NSView *sub in view.subviews) shownWords(sub, words);
+}
+
+void MVCheckNetworkSaid(MVNetworkPane *pane) {
+  // as a release build's app answered Start, pressed in the Inspector with the window shut: nothing there changed
+  NSString *why = @"The app is not a debuggable build: the probe goes into one alone";
+  [pane show:@{@"op": @"answer",
+               @"name": @"network",
+               @"ok": @NO,
+               @"text": why}];
+  NSMutableArray<NSString *> *shown = [NSMutableArray array];
+  shownWords(pane.side, shown);
+  MVCheck(@"network: a capture that could not start says why in its summary in the Inspector too", [shown containsObject:why], [shown componentsJoinedByString:@" | "]);
+  // gone again, from the window's foot and the summary's column, for the checks after
+  pane.answer.hidden = YES;
+  for (NSView *said in pane.side.subviews.firstObject.subviews)
+    if ([said isKindOfClass:MVAnswerView.class]) said.hidden = YES;
+}

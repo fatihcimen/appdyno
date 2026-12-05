@@ -59,6 +59,7 @@ static const double kLine = 28;
   NSLayoutConstraint *_latestTall;
   NSView *_latestCard;
   NSButton *_go, *_open;
+  MVAnswerView *_said;
 }
 
 - (instancetype)initWithFrame:(NSRect)frame {
@@ -95,9 +96,11 @@ static const double kLine = 28;
     _open.toolTip = MVWord(@"Requests in columns, and each one's headers, bodies and timing, in a window of its own");
     // by the name of the window's own: it does what that one does
     _go = MVPlaceButton(@"Start", @"networkGo", self, @selector(go:));
+    // what Start pressed here came to, as the window's foot says it: with the window shut, a refusal showed nowhere
+    _said = [MVAnswerView new];
     NSView *slack = [NSView new];
     [slack setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
-    MVPaneFill(self, @[stateRow, _title, _words, _heading, _latestCard, _open, _go, slack], 10);
+    MVPaneFill(self, @[stateRow, _title, _words, _heading, _latestCard, _open, _go, _said, slack], 10);
     [self showPane];
   }
   return self;
@@ -105,6 +108,10 @@ static const double kLine = 28;
 
 - (MVNetworkPane *)pane {
   return _pane;
+}
+
+- (MVAnswerView *)answer {
+  return _said;
 }
 
 - (void)dealloc {

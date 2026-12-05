@@ -199,6 +199,8 @@ NSSearchField *MVNetworkMessagesFind(id target, SEL action);
 /// The pane said something new: all of it, or how its capture stands alone, as its time ticks.
 - (void)showPane;
 - (void)showState;
+/// Where the parent's answer to what the pane sent is said in the Inspector, as the window's foot says it.
+@property(nonatomic, readonly) MVAnswerView *answer;
 /// The window it is in, or the Inspector's where it is not placed yet: a question as a window closes is asked there.
 @property(nonatomic, readonly, nullable) NSWindow *hostWindow;
 /// The device's name, for the window's title.
