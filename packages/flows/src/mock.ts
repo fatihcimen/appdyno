@@ -10,6 +10,8 @@ const MAX_DELAY_MS = 600_000;
 /** How long a hold waits for a person or an agent to let it go, where its rule does not say: then it goes on as it was. */
 const HELD_MS = 30_000;
 const HOLDS = ['request', 'answer'] as const;
+/** A GraphQL operation's name, as the language writes one. */
+export const GRAPHQL_NAME = /^[_A-Za-z][_0-9A-Za-z]*$/;
 
 /** A pattern over a whole text for a glob, where `*` is any run of it. */
 const globPattern = (glob: string) =>
@@ -21,7 +23,9 @@ const globPattern = (glob: string) =>
 /**
  * The rule a `mock` step makes, as the probe reads it: the first word is `host[:port][/path]` with `*` for any run, or
  * `*` alone for every request, and `regex` a pattern for the whole path in its place; `has` is what the request's body
- * holds and `when` a header it carries, as `Name: value` with `*` in the value. It answers by itself with
+ * holds and `when` a header it carries, as `Name: value` with `*` in the value; `op` is the GraphQL operation it
+ * asks for, read as `has` of `operationName` in its body, and as that pair of its query where `method` is GET, as a
+ * persisted query is sent. It answers by itself with
  * `status`, `type`, `header` and `body` (`@file`: that file's bytes, `bodyFile` here, for the caller to place), fails
  * with `fail`, sends the request elsewhere with `to` (a bare `localhost`: `http://127.0.0.1`), or with `set` lets it go
  * to its server and changes it and the real answer, `status` and `header` beside it the answer's; and waits `delayMs`
@@ -85,7 +89,16 @@ export function mockRule(st: FlowStep, line = st.line): NetworkRule {
     });
   const headers = Object.fromEntries(pairs('header'));
   const when = pairs('when').map(([name, value]) => ({ name, value: globPattern(value) }));
-  const has = ((a.has as string[] | undefined) ?? []).map(bodyMatch);
+  const op = a.op === undefined ? undefined : String(a.op);
+  if (op !== undefined && !GRAPHQL_NAME.test(op))
+    throw wrong(`op is a GraphQL operation's name, as GetCart: ${op}`);
+  // a persisted query sent by GET names its operation in its query, where any other request does in its body
+  const named: [string, string][] = op === undefined ? [] : [['operationName', op]];
+  const inQuery = String(a.method ?? '').toUpperCase() === 'GET';
+  const has = [
+    ...((a.has as string[] | undefined) ?? []),
+    ...(inQuery ? [] : named.map((pair) => pair.join('='))),
+  ].map(bodyMatch);
   const file = body?.startsWith('@') ? body.slice(1) : undefined;
   const json = file ? /\.json$/i.test(file) : /^\s*[{[]/.test(body ?? '');
   const type =
@@ -108,7 +121,8 @@ export function mockRule(st: FlowStep, line = st.line): NetworkRule {
     throw wrong(
       `query is name=value pairs joined by &, each as the request has it: ${bare} has no =`,
     );
-  const query = asked === undefined ? undefined : [...new URLSearchParams(asked)];
+  const pairsAsked = [...new URLSearchParams(asked ?? ''), ...(inQuery ? named : [])];
+  const query = asked === undefined && pairsAsked.length === 0 ? undefined : pairsAsked;
   return {
     // the same on and off, so that what it took stays counted
     id: createHash('sha1')

@@ -91,7 +91,19 @@ export const SPECS = {
    */
   mock: {
     words: ['request?'],
-    text: ['method', 'query', 'regex', 'type', 'body', 'fail', 'to', 'from', 'unmatched', 'hold'],
+    text: [
+      'method',
+      'query',
+      'regex',
+      'op',
+      'type',
+      'body',
+      'fail',
+      'to',
+      'from',
+      'unmatched',
+      'hold',
+    ],
     number: ['status', 'delayMs', 'times', 'holdMs'],
     list: ['header', 'has', 'when', 'set'],
     bool: ['off', 'hold'],

@@ -135,6 +135,45 @@ describe('a mock step', () => {
     expect(flowText(parseFlow(text))).toBe(text);
   });
 
+  it('takes a GraphQL operation by its name: in the body, and in the query of one sent by GET', () => {
+    const r = rule('api.test/graphql op=GetCart has=variables.id=7 body="{}"');
+    expect(r.has).toEqual([
+      { text: 'variables.id=7', path: ['variables', 'id'], equals: '7' },
+      { text: 'operationName=GetCart', path: ['operationName'], equals: 'GetCart' },
+    ]);
+    expect(r.query).toBeUndefined();
+    expect(rule('api.test/graphql method=post op=GetCart status=200').has).toEqual([
+      { text: 'operationName=GetCart', path: ['operationName'], equals: 'GetCart' },
+    ]);
+    // a persisted query sent by GET has no body: its name is a pair of its query, beside those asked for
+    const get = rule('api.test/graphql method=get query="v=2" op=GetCart status=200');
+    expect(get.has).toBeUndefined();
+    expect(get.query).toEqual([
+      ['v', '2'],
+      ['operationName', 'GetCart'],
+    ]);
+    expect(rule('api.test/graphql method=GET op=GetCart status=200').query).toEqual([
+      ['operationName', 'GetCart'],
+    ]);
+    // another operation is another rule, and so is the same written as has
+    const ids = [
+      'api.test/graphql op=GetCart body="{}"',
+      'api.test/graphql op=AddItem body="{}"',
+      'api.test/graphql has=operationName=GetCart body="{}"',
+    ].map((line) => rule(line).id);
+    expect(new Set(ids).size).toBe(3);
+    expect(() => rule('api.test/graphql op="a b" status=200')).toThrow(
+      /op is a GraphQL operation's name, as GetCart: a b/,
+    );
+    const text = 'mock "api.test/graphql" op=GetCart status=200\n';
+    expect(mockRule(must(parseFlow(text).steps[0], 'a step')).has).toHaveLength(1);
+    expect(parseFlow(flowText(parseFlow(text))).steps[0]?.args).toEqual({
+      request: 'api.test/graphql',
+      op: 'GetCart',
+      status: 200,
+    });
+  });
+
   it('lets a request go to its server and changes it and the real answer, by its set words', () => {
     const r = rule(
       'api.test/v1/me set="data.user.plan=premium" set=data.count=3 set="data.flags[0]=null" set="X-Plan: p" set="request Authorization: Bearer x" status=203 header="X-Changed: 1"',
