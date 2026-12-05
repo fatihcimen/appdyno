@@ -99,7 +99,8 @@ NSAttributedString *MVNetworkHeadersText(NSArray<NSArray *> *groups) {
   set.minimumLineHeight = kLine;
   set.tabStops = @[[[NSTextTab alloc] initWithTextAlignment:NSTextAlignmentLeft location:names options:@{}]];
   set.headIndent = names;
-  set.lineBreakMode = NSLineBreakByCharWrapping;
+  // a value wraps at its words and after its hyphens, as text does: by the letter a line ended inside a word
+  set.lineBreakMode = NSLineBreakByWordWrapping;
   set.paragraphSpacing = 4;
   for (NSArray *group in groups) {
     NSArray<NSDictionary *> *headers = [group[1] isKindOfClass:NSArray.class] ? group[1] : @[];

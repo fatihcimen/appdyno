@@ -138,6 +138,17 @@ static void shownWords(NSView *view, NSMutableArray<NSString *> *words) {
 }
 
 void MVCheckNetworkSaid(MVNetworkPane *pane) {
+  // the capture's line in the Inspector, a probe's with its count, wraps at the Inspector's width: it stood cut there
+  NSTextField *state = [pane.side valueForKey:@"_state"];
+  NSString *was = state.stringValue;
+  state.stringValue = @"02:18";
+  CGFloat one = state.intrinsicContentSize.height;
+  state.stringValue = @"Capturing by the probe since 10:19, 12,345 requests";
+  CGFloat whole = state.intrinsicContentSize.height;
+  state.stringValue = was;
+  NSAttributedString *headers = MVNetworkHeadersText(@[@[@"Response", @[@{@"name": @"Vary", @"value": @"Accept-Encoding, X-Forwarded-Proto"}]]]);
+  NSParagraphStyle *set = [headers attribute:NSParagraphStyleAttributeName atIndex:headers.length - 2 effectiveRange:NULL];
+  MVCheck(@"network: the capture's line in the Inspector wraps whole, and a header's value wraps at its words, not inside one", whole > one * 1.5 && state.preferredMaxLayoutWidth <= MVInspectorWidth && set.lineBreakMode == NSLineBreakByWordWrapping, [NSString stringWithFormat:@"%.0f of %.0f; %ld", whole, one, (long)set.lineBreakMode]);
   // as a release build's app answered Start, pressed in the Inspector with the window shut: nothing there changed
   NSString *why = @"The app is not a debuggable build: the probe goes into one alone";
   [pane show:@{@"op": @"answer",

@@ -41,12 +41,12 @@ static NSString *hostOf(MVRow *row) {
   return url.port ? [NSString stringWithFormat:@"%@:%@", url.host, url.port] : url.host;
 }
 
-/// Its path and what it asks, or a count's words where it went to no address.
+/// Its path, which ends in its file's name, as the pane's list has it, or a count's words where it went to no address.
+/// What it asks is in its address, under the pointer: after the path, a middle cut kept the query's end in sight.
 static NSString *pathOf(MVRow *row) {
   NSURL *url = urlOf(row);
   if (!url.host) return row.title ?: @"";
-  NSString *path = url.path.length ? url.path : @"/";
-  return url.query.length ? [NSString stringWithFormat:@"%@?%@", path, url.query] : path;
+  return url.path.length ? url.path : @"/";
 }
 
 /// The kind of what came back, in its usual short name: from its headers where they were read, else from its address.

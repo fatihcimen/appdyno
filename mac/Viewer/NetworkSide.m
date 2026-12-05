@@ -69,12 +69,15 @@ static const double kLine = 28;
     __weak MVNetworkSide *weak = self;
     _dot = [[MVInk alloc] initWithSymbol:@"circle.fill" color:MVGreen() size:8];
     [_dot.widthAnchor constraintEqualToConstant:10].active = YES;
-    _state = MVText(@"", MVStyleCallout);
+    // the dot on the first line of what the capture says, which wraps: a probe's, with its count, stood cut at this width
+    [_dot.heightAnchor constraintEqualToConstant:16].active = YES;
+    _state = MVWrappedText(@"", MVStyleCallout);
     _state.font = [NSFont monospacedDigitSystemFontOfSize:12 weight:NSFontWeightRegular];
     _state.textColor = MVQuietColor();
-    [_state setContentCompressionResistancePriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
+    _state.preferredMaxLayoutWidth = MVInspectorWidth - 48;
     NSStackView *stateRow = [NSStackView stackViewWithViews:@[_dot, _state]];
     stateRow.spacing = 6;
+    stateRow.alignment = NSLayoutAttributeTop;
     _title = MVText(@"", MVStyleStrong);
     MVHoldContent(_title);
     _words = MVWrappedText(@"", MVStyleCallout);

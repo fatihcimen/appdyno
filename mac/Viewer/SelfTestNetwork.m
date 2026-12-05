@@ -207,7 +207,7 @@ static void checkRows(MVWindow *window, MVNetworkPane *pane) {
   MVNetworkTable *list = [pane valueForKey:@"_list"];
   NSArray<NSDictionary *> *all = @[
     request(1, @"GET", @"https://api.test:8443/v1/items", 200, 23),
-    request(2, @"GET", @"https://api.test:8443/assets/hero.png", 304, 37296),
+    request(2, @"GET", @"https://api.test:8443/assets/hero.png?w=640&size=large", 304, 37296),
     request(3, @"DELETE", @"https://api.test:8443/v1/coupons/SPRING", 404, 12),
     request(4, @"POST", @"https://pay.test/v1/pay", 500, 8),
     @{@"id": @5,
@@ -261,7 +261,7 @@ static void checkRows(MVWindow *window, MVNetworkPane *pane) {
   NSArray<NSString *> *named = @[MVWord(@"Path"), MVWord(@"Method"), MVWord(@"Status"), MVWord(@"Host"), MVWord(@"Type"), MVWord(@"Size"), MVWord(@"Duration"), MVWord(@"Time")];
   NSString *hero = cells(1), *mocked = cells(5);
   NSImage *mark = ((MVNetworkCell *)[list.tableView viewAtColumn:0 row:3 makeIfNecessary:YES]).mark;
-  MVCheck(@"columns: a request's path with its mark, method, status, host with its port, type, size, duration and time each stand in a column of their own", [columns isEqual:named] && [hero hasPrefix:@"/assets/hero.png|GET|304|api.test:8443|png||37.3 s|"] && [mocked hasPrefix:@"/v1/profile|GET|200|pay.test||29 B|1 ms|"] && mark.size.width > 0, [NSString stringWithFormat:@"%@ ; %@", hero, mocked]);
+  MVCheck(@"columns: a request's path to its file's name, with its mark, method, status, host with its port, type, size, duration and time each stand in a column of their own", [columns isEqual:named] && [hero hasPrefix:@"/assets/hero.png|GET|304|api.test:8443|png||37.3 s|"] && [mocked hasPrefix:@"/v1/profile|GET|200|pay.test||29 B|1 ms|"] && mark.size.width > 0, [NSString stringWithFormat:@"%@ ; %@", hero, mocked]);
   list.tableView.sortDescriptors = @[[NSSortDescriptor sortDescriptorWithKey:@"status" ascending:NO]];
   NSString *byStatus = titles(pane);
   [pane choose:@"networkByHost"];
