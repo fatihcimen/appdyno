@@ -57,7 +57,7 @@ jobs:
       - run: pnpm test
       # before `pnpm build`, which packages it
       - name: Android agent and network probe
-        run: cd android && ./gradlew --console=plain :agent:testDebugUnitTest :agent:assembleDebug :netprobe:assembleRelease
+        run: scripts/gradle.sh "$RUNNER_TEMP/gradle.log" :agent:testDebugUnitTest :agent:assembleDebug :netprobe:assembleRelease
       - run: pnpm build
       - name: Runner core unit tests
         run: swift test --package-path ios/RunnerCore
@@ -217,18 +217,9 @@ jobs:
           fi
           echo "in $(($(date +%s) - start)) s"
       - run: pnpm install --frozen-lockfile
-      # once more where only the fetch of what it builds with failed, a dependency or Gradle itself, and never a build
-      # that failed: Gradle remembers what it did not find, so the retry asks again
+      # once more where only the fetch of what it builds with failed, and never a build that failed
       - name: Android agent, network probe and fixture
-        run: |
-          set -o pipefail
-          build() { (cd android && ./gradlew --console=plain "$@" :agent:assembleDebug :netprobe:assembleRelease :fixture:assembleDebug) 2>&1 | tee "$LOGS/gradle.log"; }
-          build && exit 0
-          why=$(grep -m 1 -E 'Could not (resolve|find|GET|HEAD|download) ([A-Za-z0-9._-]+:[A-Za-z0-9._-]+|.?https?://)|could not resolve plugin artifact .?[A-Za-z0-9._-]+:|Downloading from https://services\.gradle\.org' "$LOGS/gradle.log") || exit 1
-          echo "::warning::retrying in 30 s, as fetching what the build needs failed: $why"
-          sleep 30
-          # Gradle says only "not found" of a plugin it could not fetch; what each repository answered is in --info
-          build --refresh-dependencies --info || { grep -E 'Resource missing|status code|Could not (HEAD|GET)|timed out|Connection' "$LOGS/gradle.log" | head -20; exit 1; }
+        run: scripts/gradle.sh "$LOGS/gradle.log" :agent:assembleDebug :netprobe:assembleRelease :fixture:assembleDebug
       - run: pnpm build
       - name: Boot an API 34 emulator under KVM, timed from its start
         id: boot

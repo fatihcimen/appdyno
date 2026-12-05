@@ -348,11 +348,59 @@ describe('the workflows', () => {
     );
   });
 
-  it("try a fetch the Android job's build failed once more, saying why, and never a build that failed", () => {
+  it('builds once more by the script where the fetch failed, and once where the build did', () => {
+    const run = (first: string) => {
+      const dir = mkdtempSync(join(tmpdir(), 'appdyno-gradle-'));
+      mkdirSync(join(dir, 'android'));
+      // a Gradle that fails its first run as told, and builds the second, writing down each run's words
+      const gradlew = join(dir, 'android', 'gradlew');
+      writeFileSync(
+        gradlew,
+        `#!/bin/sh\necho "$*" >> ../runs\n[ -e ../once ] && exit 0\ntouch ../once\necho "${first}"\nexit 1\n`,
+      );
+      chmodSync(gradlew, 0o755);
+      const done = spawnSync(
+        join(root, 'scripts/gradle.sh'),
+        [join(dir, 'logs/gradle.log'), ':agent:assembleDebug'],
+        {
+          cwd: dir,
+          encoding: 'utf8',
+          env: { ...process.env, APPDYNO_GRADLE_AGAIN_S: '0' },
+        },
+      );
+      return {
+        code: done.status,
+        out: done.stdout,
+        runs: readFileSync(join(dir, 'runs'), 'utf8').trim().split('\n'),
+      };
+    };
+    const fetch = run('> Could not resolve com.android.tools:sdk-common:32.5.1.');
+    expect(fetch.code).toBe(0);
+    expect(fetch.out).toContain(
+      '::warning::retrying in 0 s, as fetching what the build needs failed: > Could not resolve',
+    );
+    expect(fetch.runs).toEqual([
+      '--console=plain :agent:assembleDebug',
+      '--console=plain --refresh-dependencies --info :agent:assembleDebug',
+    ]);
+    const build = run("Execution failed for task ':agent:compileDebugKotlin'.");
+    expect(build.code).toBe(1);
+    expect(build.runs).toEqual(['--console=plain :agent:assembleDebug']);
+  });
+
+  it('try a fetch a Gradle build failed once more, saying why, and never a build that failed', () => {
     const ci = text('ci.yml');
-    expect(ci.match(/::warning::retrying in 30 s, as /g)).toHaveLength(2);
+    // the SDK's fetch in the Android job; every Gradle build, of the unit job, the Android job and a release, by the script
+    expect(ci.match(/::warning::retrying in 30 s, as /g)).toHaveLength(1);
+    for (const workflow of [ci, text('release.yml')]) {
+      expect(workflow).not.toContain('gradlew');
+      expect(workflow).toMatch(/run: scripts\/gradle\.sh "\$(LOGS|RUNNER_TEMP)\/gradle\.log" :/);
+    }
+    expect(ci.match(/run: scripts\/gradle\.sh /g)).toHaveLength(2);
+    const script = readFileSync(join(root, 'scripts/gradle.sh'), 'utf8');
+    expect(script).toContain('again=${APPDYNO_GRADLE_AGAIN_S:-30}');
     const fetched = new RegExp(
-      must(/grep -m 1 -E '([^']+)' "\$LOGS\/gradle\.log"/.exec(ci)?.[1], 'its pattern'),
+      must(/grep -m 1 -E '([^']+)' "\$log"/.exec(script)?.[1], 'its pattern'),
     );
     // as a runner whose network failed said it, and Gradle's wrapper with no network
     for (const line of [

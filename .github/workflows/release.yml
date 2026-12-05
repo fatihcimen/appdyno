@@ -81,7 +81,7 @@ jobs:
           enable-cache: false
       - run: pnpm install --frozen-lockfile
       - name: Android agent and network probe
-        run: cd android && ./gradlew --console=plain :agent:assembleDebug :netprobe:assembleRelease
+        run: scripts/gradle.sh "$RUNNER_TEMP/gradle.log" :agent:assembleDebug :netprobe:assembleRelease
       - run: pnpm build
       # before anything packs the package, which names this runner by its sha256: a first use on a simulator fetches it
       # from the release and builds none
