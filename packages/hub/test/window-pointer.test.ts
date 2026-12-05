@@ -417,8 +417,15 @@ describe('the Accessibility pane', () => {
     await vi.advanceTimersByTimeAsync(2_500);
     t.flow.onWindow({ op: 'control', name: 'auditExport' });
     await vi.advanceTimersByTimeAsync(100);
-    expect(t.notes().at(-1)).toBe('Saved to the Desktop');
     const folder = readdirSync(join(home, 'Desktop')).find((f) => f.endsWith(' accessibility'));
+    // said in the pane with where it went, where a note goes in seconds
+    expect(t.told.filter((m) => m.op === 'answer').at(-1)).toEqual({
+      op: 'answer',
+      name: 'accessibility',
+      exported: join(home, 'Desktop', folder ?? ''),
+      ok: true,
+      text: 'Saved to the Desktop',
+    });
     const scan = JSON.parse(
       readFileSync(join(home, 'Desktop', folder ?? '', 'scan.json'), 'utf8'),
     ) as { statement: string; standard: string; issues: unknown[] };

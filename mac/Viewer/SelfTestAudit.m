@@ -354,6 +354,10 @@ void MVCheckAudit(MVWindow *window, NSMutableArray<NSDictionary *> *sent) {
   NSString *fixedTR = MVFindingWords(@"against /p/b.json: new 0; fixed a1b2, in it and gone now: Update Baseline takes them out");
   MVTestTurkish(NO);
   MVCheck(@"words: and the pane's own step that takes the fixed out, by its Turkish name", [fixedTR isEqual:@"/p/b.json dosyasına göre: yeni 0; düzelen a1b2: dosyada var, artık bulunmuyor; Baseline'ı Güncelle onları çıkarır"], fixedTR);
+  NSButton *reveal = [pane valueForKey:@"_reveal"];
+  MVCheck(@"audit: Show in Finder waits for an export", reveal.hidden, @"shown");
+  [answers show:@{@"op": @"answer", @"name": @"accessibility", @"exported": @"/p/Desktop/Phone 12.00 accessibility", @"ok": @YES, @"text": @"Saved to the Desktop"}];
+  MVCheck(@"audit: an export says the folder it wrote under the head, and offers it in Finder", [pane.said hasSuffix:MVFormat(@"Saved to the Desktop as %@", @[@"Phone 12.00 accessibility"])] && !reveal.hidden && [reveal.toolTip hasSuffix:@"\n/p/Desktop/Phone 12.00 accessibility"] && [reveal.accessibilityLabel isEqual:MVWord(@"Show in Finder")], pane.said);
   NSString *refused = @"/p/.appdyno/a11y-baseline.json is outside the folders this server reads and writes in";
   [answers show:@{@"op": @"answer",
                   @"name": @"accessibility",

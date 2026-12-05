@@ -151,7 +151,9 @@ static NSTextField *_Nullable wordsIn(NSView *view) {
     _export = MVPlaceButton(@"Export", @"auditExport", self, @selector(exportScan:));
     _export.toolTip = MVWord(@"Saves the check shown, whole, in a folder on the Desktop");
     _export.enabled = NO;
-    NSStackView *tools = MVPaneRow(@[_standard, _export]);
+    _reveal = [MVSymbolButton buttonNamed:@"auditReveal" symbol:@"folder" size:14 label:@"Show in Finder" target:self action:@selector(reveal:)];
+    _reveal.hidden = YES;
+    NSStackView *tools = MVPaneRow(@[_standard, _export, _reveal]);
     // a finding of two criteria names both, on two lines where one is too short
     _cardTitle = MVWrappedText(@"", MVStyleStrong);
     _cardTitle.preferredMaxLayoutWidth = 264;
@@ -211,6 +213,10 @@ static NSTextField *_Nullable wordsIn(NSView *view) {
 
 - (void)exportScan:(id)sender {
   MVPaneSend(self, @{@"op": @"control", @"name": @"auditExport"});
+}
+
+- (void)reveal:(id)sender {
+  if (_exported) [NSWorkspace.sharedWorkspace activateFileViewerSelectingURLs:@[[NSURL fileURLWithPath:_exported]]];
 }
 
 /// A finding listed, of the screen as it is or of a setting's.

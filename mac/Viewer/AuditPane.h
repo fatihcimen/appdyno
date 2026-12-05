@@ -27,7 +27,9 @@ NSString *MVSettingWords(NSString *setting);
 /// The pane's state, which its parts in two files share.
 @interface MVAuditPane () {
   NSTextField *_state;
-  NSButton *_again, *_export, *_restore, *_baseline, *_update;
+  NSButton *_again, *_export, *_reveal, *_restore, *_baseline, *_update;
+  /// The folder the last Export wrote, which Show in Finder opens: it stays past the next check, as the folder does.
+  NSString *_exported;
   NSPopUpButton *_standard;
   /// Check With Settings: a menu that pulls down, its title the first item.
   NSPopUpButton *_settings;

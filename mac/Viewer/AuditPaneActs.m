@@ -168,7 +168,13 @@ static NSString *saidOf(NSDictionary *m) {
 - (void)swept:(NSDictionary *)m {
   if (m[@"line"]) [_steps addObject:[m[@"line"] description]];
   else if (m[@"restore"]) _putBack = m;
-  else if (m[@"baselineWrite"]) {
+  else if (m[@"exported"]) {
+    _exported = [m[@"exported"] description];
+    _wrote = MVFormat(@"Saved to the Desktop as %@", @[_exported.lastPathComponent]);
+    _reveal.hidden = NO;
+    _reveal.toolTip = [NSString stringWithFormat:@"%@\n%@", MVWord(@"Show in Finder"), [_exported stringByAbbreviatingWithTildeInPath]];
+    [self sayState];
+  } else if (m[@"baselineWrite"]) {
     _wrote = [m[@"ok"] isEqual:@YES] ? MVFindingWords([m[@"text"] description] ?: @"") : saidOf(m);
     [self sayState];
   } else {

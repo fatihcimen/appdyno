@@ -190,6 +190,7 @@ const MVWordRow MVWordTablePanes[] = {
     {"That request is no longer in the capture", "O istek artık yakalamada değil"},
     {"Its answer is too long for a rule here. Save it to a file and use body=@file", "Yanıtı burada bir kural için fazla uzun. Onu bir dosyaya kaydedin ve body=@file kullanın"},
     {"Saved to the Desktop", "Masaüstüne kaydedildi"},
+    {"Saved to the Desktop as %@", "Masaüstüne %@ olarak kaydedildi"},
     {"Network speed", "Ağ hızı"},
     {"Slow", "Yavaş"},
     {"Mocked", "Sahte yanıt"},

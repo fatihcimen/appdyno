@@ -230,5 +230,6 @@ export async function saveScan(o: InspectPort, a: Audit | undefined) {
     shot?.meta.format === 'png' ? shot.data : undefined,
     o.sizeOf(a.screen)?.w,
   );
-  o.say('Saved to the Desktop');
+  // the pane keeps where it went, with a way to it: a note goes in seconds, and a person who looked away finds a folder
+  o.tell({ op: 'answer', name: 'accessibility', exported: folder, ok: true, text: 'Saved to the Desktop' });
 }
