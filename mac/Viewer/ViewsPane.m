@@ -13,7 +13,7 @@ static NSString *const kKinds[][2] = {
     {@"Window", @"macwindow"},
     {@"TextField", @"character.cursor.ibeam"},
     {@"EditText", @"character.cursor.ibeam"},
-    {@"Button", @"button.horizontal"},
+    {@"Button", @"capsule"},
     {@"Label", @"textformat"},
     {@"Text", @"textformat"},
     {@"Image", @"photo"},
