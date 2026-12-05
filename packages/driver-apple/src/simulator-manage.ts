@@ -114,8 +114,9 @@ export class SimulatorApps implements AppManager {
   }
 
   /**
-   * The largest icon a bundle holds as a file of its own, as Xcode leaves an app's AppIcon60x60@3x.png: an icon only in
-   * its asset catalog, as some of the system's are, has none here.
+   * The largest icon a bundle holds as a file of its own, as Xcode leaves an app's AppIcon60x60@3x.png, or its icon set's
+   * own name before the size where it is not AppIcon: an icon only in its asset catalog, as some of the system's are, has
+   * none here.
    */
   async icons() {
     const icons: Record<string, string> = {};
@@ -124,7 +125,7 @@ export class SimulatorApps implements AppManager {
       const files = (() => {
         try {
           return readdirSync(a.Path).filter(
-            (f) => /^AppIcon.*\.png$/.test(f) && !f.includes('~ipad'),
+            (f) => /icon/i.test(f) && /\d+x\d+(@\dx)?\.png$/.test(f),
           );
         } catch {
           return [];
