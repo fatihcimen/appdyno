@@ -77,7 +77,28 @@ static const double kBetween = 10;
 
 /// The recent links, the app in front, and the links the app named opens, asked again each time: the app may have changed.
 - (void)ask {
-  MVPaneSend(self, @{@"op": @"control", @"name": @"links", @"app": _app.stringValue});
+  MVPaneSend(self, @{@"op": @"control", @"name": @"links", @"app": self.appNamed});
+}
+
+/// The apps the device named, the person's own first.
+- (NSArray<NSDictionary *> *)knownApps {
+  return [_own ?: @[] arrayByAddingObjectsFromArray:_listed ?: @[]];
+}
+
+/// The app the field names, by its id: where it shows an app's name, that app's; else what was typed, an id.
+- (NSString *)appNamed {
+  NSString *typed = [_app.stringValue stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+  for (NSDictionary *app in self.knownApps)
+    if ([[app[@"name"] description] isEqual:typed]) return app[@"id"];
+  return typed;
+}
+
+/// An app in the field by its name, where the device gives one: its id is not what a person knows it by.
+- (void)showApp:(NSString *)app {
+  NSString *name = app;
+  for (NSDictionary *known in self.knownApps)
+    if ([known[@"id"] isEqual:app] && [known[@"name"] isKindOfClass:NSString.class]) name = known[@"name"];
+  _app.stringValue = name;
 }
 
 /// Another app named: the links it opens.
@@ -88,12 +109,13 @@ static const double kBetween = 10;
 /// All the device lists, as the Apps pane is told them: under the person's own in the chevron's menu.
 - (void)showApps:(NSDictionary *)message {
   _listed = MVOfferedApps(message[@"apps"]);
+  // the app in front, named by them where the person's own did not
+  if (_suggested && [self.appNamed isEqual:_suggested]) [self showApp:_suggested];
 }
 
 /// The device's apps under the chevron, the one in front first: one picked is where the link opens, and its links are asked.
 - (NSMenu *)appMenu {
-  NSString *named = [_app.stringValue stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
-  return MVAppsMenu(_suggested, _own, _listed, named, self, @selector(appPicked:));
+  return MVAppsMenu(_suggested, _own, _listed, self.appNamed, self, @selector(appPicked:));
 }
 
 - (void)listApps:(NSButton *)sender {
@@ -101,7 +123,7 @@ static const double kBetween = 10;
 }
 
 - (void)appPicked:(NSMenuItem *)item {
-  _app.stringValue = [item.representedObject description];
+  [self showApp:[item.representedObject description]];
   [self ask];
 }
 
@@ -111,7 +133,7 @@ static const double kBetween = 10;
 
 - (void)fill:(NSString *)url app:(nullable NSString *)app {
   _field.stringValue = url;
-  if (app) _app.stringValue = app;
+  if (app) [self showApp:app];
   [self focus];
 }
 
@@ -121,15 +143,18 @@ static const double kBetween = 10;
   if (!url.length || _answer.waiting) return;
   _open.enabled = NO;
   [_answer sending:MVFormat(@"Opening %@", @[url])];
-  NSString *app = [_app.stringValue stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
-  MVPaneSend(self, @{@"op": @"control", @"name": @"openLink", @"url": url, @"app": app, @"restart": @(_fresh.state == NSControlStateValueOn)});
+  MVPaneSend(self, @{@"op": @"control", @"name": @"openLink", @"url": url, @"app": self.appNamed, @"restart": @(_fresh.state == NSControlStateValueOn)});
 }
 
 - (void)show:(NSDictionary *)m {
-  // the app in front, unless a person has put another
-  if ([m[@"app"] isKindOfClass:NSString.class] && (!_app.stringValue.length || [_app.stringValue isEqual:_suggested])) _app.stringValue = _suggested = m[@"app"];
-  if ([m[@"recent"] isKindOfClass:NSArray.class]) _recentLinks = m[@"recent"];
+  // the apps first, which name the one in front
   if ([m[@"apps"] isKindOfClass:NSArray.class]) _own = MVOfferedApps(m[@"apps"]);
+  // the app in front, unless a person has put another
+  if ([m[@"app"] isKindOfClass:NSString.class] && (!_app.stringValue.length || [self.appNamed isEqual:_suggested])) {
+    _suggested = m[@"app"];
+    [self showApp:_suggested];
+  }
+  if ([m[@"recent"] isKindOfClass:NSArray.class]) _recentLinks = m[@"recent"];
   if ([m[@"suggested"] isKindOfClass:NSArray.class]) _appLinks = m[@"suggested"];
   if (m[@"suggested"]) _linksWhy = [m[@"linksWhy"] isKindOfClass:NSString.class] ? m[@"linksWhy"] : nil;
   if (m[@"recent"] || m[@"suggested"]) [self list];

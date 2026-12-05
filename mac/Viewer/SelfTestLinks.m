@@ -121,6 +121,8 @@ static void checkAppMenu(MVLinkPane *pane, NSMutableArray<NSDictionary *> *sent)
                @"app": @"dev.app",
                @"apps": @[@{@"id": @"dev.app", @"name": @"Fixture"}, @{@"id": @"dev.shop", @"name": @"Shop"}, @{@"id": @"dev.app.xctrunner", @"name": @"Runner"}]}];
   [pane showApps:@{@"apps": @[@{@"id": @"com.apple.Preferences", @"name": @"Settings"}, @{@"id": @"dev.shop", @"name": @"Shop"}]}];
+  NSString *front = ((NSTextField *)[pane valueForKey:@"_app"]).stringValue;
+  MVCheck(@"links: the app in front stands in the field by its name, as the device names it", [front isEqual:@"Fixture"], front);
   NSMenu *menu = [pane valueForKey:@"appMenu"];
   NSMutableArray *offered = [NSMutableArray array];
   for (NSMenuItem *item in menu.itemArray) [offered addObject:item.separatorItem ? @"-" : item.representedObject ?
@@ -131,7 +133,7 @@ static void checkAppMenu(MVLinkPane *pane, NSMutableArray<NSDictionary *> *sent)
   NSInteger shop = [menu indexOfItemWithRepresentedObject:@"dev.shop"];
   if (shop >= 0) [menu performActionForItemAtIndex:shop];
   NSTextField *app = [pane valueForKey:@"_app"];
-  MVCheck(@"links: an app picked from it stands in the field, and the links it opens are asked", [app.stringValue isEqual:@"dev.shop"] && sent.count == 1 && [sent[0][@"name"] isEqual:@"links"] && [sent[0][@"app"] isEqual:@"dev.shop"], sent.description);
+  MVCheck(@"links: an app picked from it stands in the field by its name, and the links its id opens are asked", [app.stringValue isEqual:@"Shop"] && sent.count == 1 && [sent[0][@"name"] isEqual:@"links"] && [sent[0][@"app"] isEqual:@"dev.shop"], [NSString stringWithFormat:@"%@ | %@", app.stringValue, sent]);
 }
 
 void MVCheckLinks(void) {
