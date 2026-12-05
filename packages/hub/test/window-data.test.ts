@@ -1,4 +1,12 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { onMac, pause, type AppData, type Pref, type PrefsFile, type Screen } from '@appdyno/core';
@@ -22,7 +30,13 @@ class Data implements AppData {
   ];
   /** Files the app wrote since, listed with the rest. */
   written: string[] = [];
+  /** The app or App Group each read of files was of. */
+  readOf: string[] = [];
+  groups(app: string) {
+    return Promise.resolve(app === 'dev.app' ? ['group.dev.app'] : []);
+  }
   files(app: string, path: string) {
+    this.readOf.push(app);
     // a build Android lets no shell into, as `run-as` refuses it
     if (app === 'dev.release')
       return Promise.reject(
@@ -46,7 +60,7 @@ class Data implements AppData {
   copyOut(_app: string, paths: string[], to: string) {
     for (const p of paths) {
       mkdirSync(dirname(join(to, p)), { recursive: true });
-      writeFileSync(join(to, p), readFileSync(join(this.top, p)));
+      cpSync(join(this.top, p), join(to, p), { recursive: true });
     }
     return Promise.resolve();
   }
@@ -220,6 +234,37 @@ describe("a window's Data pane", () => {
     expect(readFileSync(join(top, 'Documents', 'in.txt'), 'utf8')).toBe('pushed');
     control({ name: 'dataReveal' });
     expect((await said('reveal')).reveal).toBe(top);
+  });
+
+  it("offers the app's App Groups, and shows one the pane chooses in place of its own container", async () => {
+    const { data, said, control } = paneOn();
+    control({ name: 'dataRead', part: 'files' });
+    expect(await said('part')).toMatchObject({ app: 'dev.app', groups: ['group.dev.app'] });
+    control({ name: 'dataRead', part: 'files', group: 'group.dev.app' });
+    expect(await said('part')).toMatchObject({ app: 'group.dev.app', appName: 'Dev App' });
+    expect(data.readOf.at(-1)).toBe('group.dev.app');
+    // a whole pull of a group copies its top folders, as no app's download takes a group
+    control({ name: 'dataPull' });
+    const pulled = String((await said('pulled')).pulled);
+    expect(readFileSync(join(pulled, 'Documents', 'notes.json'), 'utf8')).toContain('"a": 1');
+    // a key set and a file pushed are the group's, as the pane names it
+    control({
+      name: 'dataSet',
+      app: 'group.dev.app',
+      file: 'dev.app',
+      key: 'greeting',
+      value: 'hi',
+    });
+    await said('ok');
+    expect(data.setTo.at(-1)).toBe('group.dev.app');
+    const file = join(base, 'in.txt');
+    writeFileSync(file, 'pushed');
+    control({ name: 'dataPush', app: 'group.dev.app', file, folder: 'Documents' });
+    await said('ok');
+    expect(data.readOf.at(-1)).toBe('group.dev.app');
+    // a group it is not in is its own container again
+    control({ name: 'dataRead', part: 'files', group: 'group.another' });
+    expect(await said('part')).toMatchObject({ app: 'dev.app' });
   });
 
   it('reads the part shown again by itself once the screen changes and stands still: another app in front, or a file it wrote', async () => {

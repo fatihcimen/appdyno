@@ -17,11 +17,12 @@ export type PaneControl =
   | { name: 'viewsRead' | 'viewsProbe' }
   | { name: 'viewsPick'; at: number }
   /**
-   * The Data pane's: a part of the app's data read, `files`, `prefs` or `sql`; a file opened; a table's first rows, or
+   * The Data pane's: a part of the app's data read, `files`, `prefs` or `sql`, of one of its App Groups by `group`, ""
+   * for its own container again; a file opened; a table's first rows, or
    * one query's; real values shown or not, the person's choice; a preference set, or with no value removed; what is
    * chosen pulled to the Desktop; a file of this Mac pushed into a folder; a simulator's container shown in Finder.
    */
-  | { name: 'dataRead'; part: string }
+  | { name: 'dataRead'; part: string; group?: string }
   | { name: 'dataOpen'; path: string }
   | { name: 'dataTable'; path: string; table: string }
   | { name: 'dataQuery'; path: string; query: string }

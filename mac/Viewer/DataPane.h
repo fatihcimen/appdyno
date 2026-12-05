@@ -47,6 +47,8 @@ NSArray<MVRow *> *MVDataTreeRows(NSArray<NSDictionary *> *entries, NSSet<NSStrin
   NSDictionary *_told[3];
   NSMutableSet<NSString *> *_open;
   NSString *_chosen, *_app;
+  /// The app's own container and each of its App Groups, shown where it has any.
+  NSPopUpButton *_containers;
   /// The list is being drawn anew: the row it chooses again is no person's choice.
   BOOL _listing;
   /// The app's data is one the device lets no one read: the pane says so, and shows nothing a person could not use.
@@ -61,6 +63,9 @@ NSArray<MVRow *> *MVDataTreeRows(NSArray<NSDictionary *> *entries, NSSet<NSStrin
 
 /// What a person does in it, by the buttons and fields that do it.
 @interface MVDataPane (Acts)
+/// The choice of the app's own container or one of its App Groups, and what a part's answer says of them.
+- (NSPopUpButton *)containerChoice;
+- (void)showContainers:(NSDictionary *)m;
 /// For a test, as a person: real values shown or hidden; the key chosen set to `value`, or removed with none, past the
 /// question a removal asks; a file of this Mac pushed into the folder chosen; a query run on the database chosen.
 - (void)showReal:(BOOL)on;

@@ -94,7 +94,7 @@ static NSString *rowsOf(NSDictionary *table) {
     _query = MVSendField(@"dataQuery", @"SELECT …", @"A query of the database chosen", self, @selector(queried:));
     // Show Real Values stands under what it reveals, the values the card and the list show
     _sectionRow = MVPaneRow(_sections);
-    MVPaneFill(self, @[_state, _sectionRow, _list, _query, _card, _picture, [self realBox], [self fileButtons], [self editRow]], 8);
+    MVPaneFill(self, @[_state, [self containerChoice], _sectionRow, _list, _query, _card, _picture, [self realBox], [self fileButtons], [self editRow]], 8);
     [self showPart:MVDataFiles];
   }
   return self;
@@ -177,7 +177,7 @@ static NSString *rowsOf(NSDictionary *table) {
   _shut = shut;
   for (NSView *view in @[_sectionRow, _list, _card, _realBox]) view.hidden = shut;
   if (!shut) return [self showPart:_part];
-  _query.hidden = _picture.hidden = _fileButtons.hidden = _editRow.hidden = YES;
+  _query.hidden = _picture.hidden = _fileButtons.hidden = _editRow.hidden = _containers.hidden = YES;
 }
 
 - (void)showPart:(MVDataPart)part {
@@ -309,6 +309,7 @@ static NSString *rowsOf(NSDictionary *table) {
       }
       _told[i] = m;
       if (_shut) [self shut:NO];
+      [self showContainers:m];
       // the part shown was the app before's: drawn empty, and asked for again of this one
       if (moved && i != _part) {
         [self showPart:_part];

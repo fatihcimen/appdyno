@@ -139,4 +139,32 @@
        }];
 }
 
+/// The app's own container and each of its App Groups, where it is in any: a group's data is the app's too.
+- (NSPopUpButton *)containerChoice {
+  _containers = [NSPopUpButton new];
+  _containers.identifier = @"dataContainer";
+  _containers.accessibilityLabel = MVWord(@"Container");
+  _containers.target = self;
+  _containers.action = @selector(containerChosen:);
+  _containers.hidden = YES;
+  return _containers;
+}
+
+- (void)showContainers:(NSDictionary *)m {
+  NSArray *groups = [m[@"groups"] isKindOfClass:NSArray.class] ? m[@"groups"] : @[];
+  _containers.hidden = !groups.count;
+  [_containers removeAllItems];
+  [_containers addItemWithTitle:MVWord(@"The app's own data")];
+  _containers.lastItem.representedObject = @"";
+  for (NSString *group in groups) {
+    [_containers addItemWithTitle:MVFormat(@"App Group %@", @[group])];
+    _containers.lastItem.representedObject = group;
+  }
+  [_containers selectItemAtIndex:MAX(0, [_containers indexOfItemWithRepresentedObject:m[@"app"]])];
+}
+
+- (void)containerChosen:(NSPopUpButton *)sender {
+  MVPaneSend(self, @{@"op": @"control", @"name": @"dataRead", @"part": @[@"files", @"prefs", @"sql"][self.part], @"group": sender.selectedItem.representedObject ?: @""});
+}
+
 @end

@@ -238,6 +238,19 @@ static void checkShut(MVDataPane *pane) {
   MVCheck(@"data: an app it reads brings its parts, card and buttons back", [shown containsObject:MVWord(@"Files")] && [shown containsObject:MVWord(@"Show Real Values")] && [shown containsObject:MVWord(@"Pull to Desktop")] && [shown containsObject:@"Documents"], [shown componentsJoinedByString:@" | "]);
 }
 
+static void checkGroups(MVDataPane *pane, NSMutableArray<NSDictionary *> *sent) {
+  NSPopUpButton *box = [pane valueForKey:@"_containers"];
+  BOOL none = box.hidden;
+  NSMutableDictionary *grouped = [filesSaid() mutableCopy];
+  grouped[@"groups"] = @[@"group.dev.app"];
+  [pane show:grouped];
+  [sent removeAllObjects];
+  [box selectItemAtIndex:1];
+  [box sendAction:box.action to:box.target];
+  MVCheck(@"data: an app in an App Group offers it beside its own data, and reads the one chosen", none && !box.hidden && box.numberOfItems == 2 && [sent.lastObject[@"name"] isEqual:@"dataRead"] && [sent.lastObject[@"group"] isEqual:@"group.dev.app"], sent.description);
+  [pane show:filesSaid()];
+}
+
 void MVCheckData(void) {
   MVWindow *window = [MVWindow new];
   window.behind = YES;
@@ -261,6 +274,7 @@ void MVCheckData(void) {
   checkPrefs(pane, sent);
   checkSheets(window, pane, sent);
   checkSql(pane, sent);
+  checkGroups(pane, sent);
   [pane showReal:YES];
   [pane choosePart:MVDataPrefs];
   [pane show:prefsSaid(YES)];

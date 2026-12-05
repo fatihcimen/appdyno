@@ -29,6 +29,7 @@ import {
 } from '@appdyno/ops';
 import { DeviceError } from '@appdyno/protocol';
 import { frontApp, stamp, type WindowSession } from './controls.js';
+import { appGroups, pullTo, SYSTEM_ENTRY } from './window-data-groups.js';
 import { settledScreens } from './screen-settled.js';
 
 /** What the pane is told in a person's words, which the window has in its own language too. */
@@ -57,9 +58,6 @@ const cut = (v: string) => (v.length > VALUE_CHARS ? `${v.slice(0, VALUE_CHARS)}
 const MOST_ENTRIES = 2_000;
 const PICTURE = /\.(png|jpe?g|gif|heic|webp|tiff?|bmp)$/i;
 const DATABASE = /\.(db|sqlite3?|store)$/i;
-/** What the system keeps in an app's folder, no file the app wrote: iOS's record of the container and SystemData, ART's compiled code. */
-const SYSTEM_ENTRY =
-  /^(\.com\.apple\.mobile_container_manager\.metadata\.plist|SystemData|code_cache)(\/|$)/;
 
 const said = (words: string, ...values: string[]) =>
   values.reduce((s, v) => s.replace('%@', v), words);
@@ -83,6 +81,9 @@ function treeRows(entries: DataEntry[]) {
   walk(treeOf(entries, ''), '');
   return rows;
 }
+
+/** The Data pane's read of a part, of the app's own container or of one of its App Groups. */
+type Read = ViewerControl<'dataRead'>;
 
 /** The name of the app in front, as the device gives it. */
 const nameOf = (front: { app?: string; apps: { id: string; name?: string }[] }) =>
@@ -219,7 +220,8 @@ export function windowData(
   let app: string | undefined;
   /** Its name, as a person knows it, where the device gives one. */
   let appName: string | undefined;
-  const owner = (pkg: string) => ({ app: pkg, ...(appName && { appName }) });
+  const groups = appGroups(() => data());
+  const owner = (pkg: string) => ({ app: pkg, ...(appName && { appName }), ...groups.told() });
   let real = false;
   const folder = mkdtempSync(join(tmpdir(), `appdyno-data-${safeName(device.serial)}-`));
   const tell = (m: Record<string, unknown>) => {
@@ -237,16 +239,16 @@ export function windowData(
     return own;
   };
 
-  /** The app in front where it is a person's own, else the one shown before: asked as the pane reads a part. */
-  const choose = async () => {
+  /** The app in front where it is a person's own, else the one shown before, and the App Group asked for. */
+  const choose = async (group?: string) => {
     const front = await frontApp(device).catch(() => undefined);
     if (front?.mine && front.app) [app, appName] = [checkApp(policy, front.app), nameOf(front)];
-    return held();
+    return app ? groups.follow(app, group).then(held) : held();
   };
-  /** The app the pane shows: what it opens, sets or pushes is that app's, whichever has come in front since. */
+  /** The app the pane shows, or its App Group: what it opens, sets or pushes is that one's, whatever is in front since. */
   const held = () => {
     if (!app) throw new Error(DATA_SAY.none);
-    return Promise.resolve(app);
+    return Promise.resolve(groups.shown() ?? app);
   };
   /** The app a change is for, as the pane named it: one it no longer shows is refused, as its rows were another's. */
   const heldFor = async (named: string) => {
@@ -287,13 +289,13 @@ export function windowData(
   let shownPart = 'files';
   let reading = false;
   /** `quiet`: a read the screen's change asked for, which leaves what the pane shows until it answers. */
-  const read = async (part: string, quiet = false) => {
+  const read = async (part: string, quiet = false, group?: string) => {
     shownPart = part;
     screens.reading();
     reading = true;
     quietNow = quiet;
     try {
-      const pkg = await choose();
+      const pkg = await choose(group);
       if (!quiet) tell({ line: said(DATA_SAY.reading, appName ?? pkg) });
       await readOrShut((PARTS[part] ?? files)(pkg), tellPart, owner(pkg));
     } finally {
@@ -349,8 +351,7 @@ export function windowData(
     const pkg = await held();
     const to = join(homedir(), 'Desktop', `${pkg} ${stamp()}`);
     mkdirSync(to, { recursive: true, mode: 0o700 });
-    if (path) await data().copyOut(pkg, [dataPath(path)], to);
-    else await device.apps.downloadData(pkg, to);
+    await pullTo(device, data(), pkg, to, path, groups.shown());
     tell({ ok: true, text: DATA_SAY.pulled, pulled: to });
   };
 
@@ -368,7 +369,7 @@ export function windowData(
   };
 
   const controls: Record<string, (m: WindowControl) => Promise<void>> = {
-    dataRead: (m) => read((m as ViewerControl<'dataRead'>).part),
+    dataRead: (m) => read((m as Read).part, false, (m as Read).group),
     dataOpen: (m) => open((m as ViewerControl<'dataOpen'>).path),
     dataTable: (m) => rows(m as ViewerControl<'dataTable'>),
     dataQuery: (m) => rows(m as ViewerControl<'dataQuery'>),
