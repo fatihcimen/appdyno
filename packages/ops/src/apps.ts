@@ -105,7 +105,8 @@ const linkSaid =
     const same = before && screen && !changedBeside(before.list, screen.list, s.lastSettle.band);
     // a device may give a link held to an app to another all the same, as a simulator a web link to a browser
     const other =
-      notIn ?? (before && !same && screen?.foreground && screen.foreground !== app ? app : undefined);
+      notIn ??
+      (before && !same && screen?.foreground && screen.foreground !== app ? app : undefined);
     return `${same ? 'sent' : 'opened'} ${href}${other ? ` in another app: ${other} does not open it` : ''}${said.answered ? `, answering the system's "Open in …?" for ${said.answered} on the way` : ''}${fresh}${same && said.toFront ? TO_FRONT : ''}`;
   };
 
