@@ -24,6 +24,8 @@ NS_ASSUME_NONNULL_BEGIN
   BOOL _raw, _typePicked;
   /// An app a person typed or chose, which the app in front no longer replaces: one who emptied the field types another.
   BOOL _appPicked;
+  /// The device is an Android one, where a Live Activity's type is a Live Update the app draws.
+  BOOL _android;
 }
 /// The app's id as typed, without the spaces around it.
 @property(nonatomic, readonly) NSString *appNamed;

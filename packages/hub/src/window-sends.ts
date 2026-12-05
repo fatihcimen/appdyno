@@ -220,6 +220,8 @@ export function windowSends(
       .map((t) => (t.why ? { ...t, why: personal(t.why) } : t));
     tell('push', {
       ...(types ? { types } : answer),
+      // a type is named by the platform's own word: Android has no Live Activity
+      platform: device.platform,
       ...(own && { app: own }),
       apps: front?.apps ?? [],
       asked: named,

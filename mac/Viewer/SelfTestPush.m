@@ -50,9 +50,11 @@ static NSDictionary *noFcmSaid(NSString *app) {
            @"app": @"dev.app",
            @"asked": app,
            @"apps": ownApps(),
+           @"platform": @"android",
            @"types": @[
              @{@"type": @"alert", @"why": kNoFcm},
              @{@"type": @"background", @"why": kNoFcm},
+             @{@"type": @"live_activity", @"why": kNoFcm},
              @{@"type": @"tapped",
                @"route": @"am start",
                @"fields": @[@"data"],
@@ -246,8 +248,9 @@ void MVCheckPush(void) {
   MVCheck(@"push: a late answer for the app before shows nothing, and asks nothing again", !go.enabled && sent.count == 1, sent.description);
   [pane show:noFcmSaid(@"dev.other")];
   [window.nsWindow layoutIfNeeded];
-  NSString *refused = [NSString stringWithFormat:@"%@, %@: %@", MVWord(@"Alert"), MVWord(@"Background"), MVWord(kNoFcm)];
-  MVCheck(@"push: that app's types come in its place: the one it takes is chosen, and why the rest cannot go is in sight", [type.titleOfSelectedItem isEqual:MVWord(@"Tapped")] && [cannot.stringValue isEqual:refused] && whole(cannot) && [pane.state[@"fields"] isEqual:@[@"data"]] && go.enabled, cannot.stringValue);
+  // Android names its own kinds alone: the push a Live Activity takes on an iPhone is a Live Update there
+  NSString *refused = [NSString stringWithFormat:@"%@, %@, %@: %@", MVWord(@"Alert"), MVWord(@"Background"), MVWord(@"Live Update"), MVWord(kNoFcm)];
+  MVCheck(@"push: that app's types come in its place: the one it takes is chosen, and why the rest cannot go is in sight, by Android's own names", [type.titleOfSelectedItem isEqual:MVWord(@"Tapped")] && [cannot.stringValue isEqual:refused] && whole(cannot) && [pane.state[@"fields"] isEqual:@[@"data"]] && go.enabled, cannot.stringValue);
   [sent removeAllObjects];
   [go performClick:nil];
   MVCheck(@"push: Send sends that app the type it takes", [sent.lastObject[@"args"] isEqual:(@{@"app": @"dev.other", @"type": @"tapped"})], sent.description);

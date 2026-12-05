@@ -222,6 +222,8 @@ const MVWordRow MVWordTable[] = {
     {"No notification: the data goes to the app's own code", "Bildirim yok: veri uygulamanın kendi koduna gider"},
     {"A notification with an image", "Görselli bir bildirim"},
     {"Starts, updates or ends a Live Activity", "Bir Canlı Etkinliği başlatır, günceller ya da bitirir"},
+    {"Live Update", "Canlı Güncelleme"},
+    {"A data message the app makes its own Live Update from", "Uygulamanın kendi Canlı Güncellemesini yaptığı bir veri mesajı"},
     {"As if a notification was tapped: the app opens with its data", "Bir bildirime dokunulmuş gibi: uygulama verisiyle açılır"},
     {"A call coming in, for an app that rings", "Gelen bir arama, çalan bir uygulama için"},
     {"Asks the app's widgets to load again", "Uygulamanın widget'larını yeniden yüklemeye çağırır"},

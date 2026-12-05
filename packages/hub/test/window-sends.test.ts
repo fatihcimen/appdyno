@@ -169,6 +169,8 @@ describe('what a window sends to its device', () => {
         op: 'answer',
         name: 'push',
         types: routes,
+        // the pane names a type as the platform does: Android has no Live Activity
+        platform: 'android',
         app: front,
         apps: own,
         asked: '',
@@ -222,7 +224,14 @@ describe('what a window sends to its device', () => {
     sends.onWindow({ op: 'control', name: 'pushes' });
     await expect
       .poll(() => told.find((m) => 'types' in m))
-      .toEqual({ op: 'answer', name: 'push', types: [], apps: [], asked: '' });
+      .toEqual({
+        op: 'answer',
+        name: 'push',
+        types: [],
+        platform: 'android',
+        apps: [],
+        asked: '',
+      });
     expect(listedFor).toEqual([undefined]);
   });
 

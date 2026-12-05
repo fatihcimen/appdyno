@@ -23,14 +23,17 @@ enum { kRowApp,
        kRowSend };
 
 /// A type as a person reads it: `live_activity` is Live Activity.
-static NSString *typeTitle(NSString *type) {
+static NSString *typeTitle(NSString *type, BOOL android) {
   // VoIP as it is written, not as a word is capitalized
   if ([type isEqual:@"voip"]) return @"VoIP";
+  // Android has no Live Activity: the same push is a data message the app makes its Live Update from
+  if (android && [type isEqual:@"live_activity"]) return MVWord(@"Live Update");
   return MVWord([type stringByReplacingOccurrencesOfString:@"_" withString:@" "].capitalizedString);
 }
 
 /// What a type does, as a person reads it: the op says how it goes on this device, in its own words, under the pointer.
-static NSString *typeWords(NSString *type) {
+static NSString *typeWords(NSString *type, BOOL android) {
+  if (android && [type isEqual:@"live_activity"]) return @"A data message the app makes its own Live Update from";
   NSDictionary<NSString *, NSString *> *words = @{
     @"alert": @"A notification a person sees, with a title and a body",
     @"background": @"No notification: the data goes to the app's own code",
@@ -249,6 +252,7 @@ static NSTextField *formNote(void) {
     return [self enableSend];
   }
   _shownFor = answered;
+  _android = [m[@"platform"] isEqual:@"android"];
   [self list:[m[@"types"] isKindOfClass:NSArray.class] ? m[@"types"] : @[]];
   // nothing could be read for it, as an id that is none: why, where the types stand
   if (![m[@"types"] isKindOfClass:NSArray.class] && [m[@"text"] isKindOfClass:NSString.class]) {
@@ -295,7 +299,7 @@ static NSTextField *formNote(void) {
   NSMutableDictionary<NSString *, NSMutableArray<NSString *> *> *refused = [NSMutableDictionary dictionary];
   for (NSDictionary *entry in types) {
     if (![entry isKindOfClass:NSDictionary.class] || ![entry[@"type"] isKindOfClass:NSString.class]) continue;
-    [_type addItemWithTitle:typeTitle(entry[@"type"])];
+    [_type addItemWithTitle:typeTitle(entry[@"type"], _android)];
     NSMenuItem *item = _type.lastItem;
     item.representedObject = entry;
     item.enabled = entry[@"route"] != nil;
@@ -305,7 +309,7 @@ static NSTextField *formNote(void) {
     if (!item.enabled && why) {
       if (!refused[why]) [whys addObject:why];
       refused[why] = refused[why] ?: [NSMutableArray array];
-      [refused[why] addObject:typeTitle(entry[@"type"])];
+      [refused[why] addObject:typeTitle(entry[@"type"], _android)];
     }
     for (id kind in [entry[@"tokens"] isKindOfClass:NSArray.class] ? entry[@"tokens"] : @[])
       if ([kind isKindOfClass:NSString.class]) [kinds addObject:kind];
@@ -332,7 +336,7 @@ static NSTextField *formNote(void) {
 - (void)typeChosen:(nullable id)sender {
   if (sender == _type) _typePicked = YES;
   NSDictionary *entry = self.chosen;
-  _how.stringValue = entry[@"route"] ? MVWord(typeWords(entry[@"type"])) : @"";
+  _how.stringValue = entry[@"route"] ? MVWord(typeWords(entry[@"type"], _android)) : @"";
   _how.toolTip = entry[@"route"];
   if ([entry[@"template"] isKindOfClass:NSString.class] && (!_payload.string.length || [_payload.string isEqual:_template])) _payload.string = _template = readable(entry[@"template"]);
   [self showRows];
