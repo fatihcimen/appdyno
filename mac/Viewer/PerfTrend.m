@@ -112,8 +112,8 @@ void MVJudge(MVTrend *trend, double value, NSDictionary *sample) {
   NSArray<NSNumber *> *moved = [trend.field isEqual:@"fps"] ? [trend.seen filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"self > 0"]] : trend.seen;
   NSString *mean = moved.count ? MVReadingWords(round([[moved valueForKeyPath:@"@avg.self"] doubleValue] * 10) / 10, trend.unit) : @"";
   NSArray *figures = @[figureOf(low.doubleValue), figureOf(high.doubleValue), mean];
-  trend.minute.stringValue = trend.seen.count < 2 ? @""
-                             : !moved.count              ? MVWord(@"Last minute: still")
+  trend.minute.stringValue = trend.seen.count < 2             ? @""
+                             : !moved.count                   ? MVWord(@"Last minute: still")
                              : moved.count < trend.seen.count ? MVFormat(@"Last minute: %@–%@, average %@ while something moved", figures)
                                                               : MVFormat(@"Last minute: %@–%@, average %@", figures);
   trend.judged.hidden = !symbol && trend.seen.count < 2;
