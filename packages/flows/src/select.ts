@@ -11,20 +11,37 @@ const POINT_AREA = 0.25;
 export type Chosen = { selector: FlowSelector; ambiguous?: number };
 
 /**
+ * An id another on the screen shares but for its number (`row0`, `row1`): a list's place for its rows, which a row
+ * moved up or down takes from another, and not the name of the thing in it.
+ */
+const numbered = (list: ScreenElement[], id: string) => {
+  const stem = /^(.*\D)\d+$/.exec(id)?.[1];
+  return (
+    !!stem &&
+    list.some((x) => x.id !== id && x.id?.startsWith(stem) && /^\d+$/.test(x.id.slice(stem.length)))
+  );
+};
+
+/**
  * The selector that names `e` on this screen, judged by the matching replay will use: its id, else its
- * role and text, else its text, whichever alone finds `e`. Else the first of them with `e`'s index, and
- * how many it had to choose from. A field's own text is never its name: it changes as it is typed in.
+ * role and text, else its text, whichever alone finds `e`; a list's numbered id after its words. Else the first of
+ * them with `e`'s index, and how many it had to choose from. A field's own text is never its name: it changes as it is typed in.
  */
 export function bestSelector(screen: Pick<Screen, 'list' | 'elements'>, e: ScreenElement): Chosen {
   const el = screen.elements.find((x) => x.ref === e.ref);
   const id = e.id && !(el?.identifier ?? '').startsWith(FRAMEWORK_ID) ? e.id : undefined;
   const volatile = e.role === 'textField' && !!el?.text;
   const text = e.label && !volatile ? e.label : undefined;
-  const candidates: FlowSelector[] = [
-    ...(id ? [{ id }] : []),
+  const named: FlowSelector[] = [
     ...(text && PORTABLE_ROLE.test(e.role) ? [{ role: e.role, text }] : []),
     ...(text ? [{ text }] : []),
   ];
+  // a row's place is its name only where its words are none, or on others too
+  const candidates: FlowSelector[] = !id
+    ? named
+    : numbered(screen.list, id)
+      ? [...named, { id }]
+      : [{ id }, ...named];
   const hits = (c: FlowSelector) => selectIn(screen.list, c);
   // alone as a replay finds it: a control and its own text inside it are one target there, and counted as two, a
   // text that named the control alone gave way to an id on several, picked by an index that another screen shifts.

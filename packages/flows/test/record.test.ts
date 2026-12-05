@@ -124,6 +124,24 @@ describe('the selector a target is recorded with', () => {
     expect(selectIn(list, c.selector)[c.selector.index]).toBe(third);
   });
 
+  it("takes a row's words over a list's numbered id, which a row moved up or down takes from another", () => {
+    const rows = [
+      el('@a', 'tappable', 'Red', 'result_row0'),
+      el('@b', 'tappable', 'Green', 'result_row1'),
+      el('@c', 'tappable', '', 'result_row2'),
+    ];
+    const [, green, blank] = rows;
+    assert(green && blank);
+    expect(bestSelector(on(rows), green)).toEqual({ selector: { text: 'Green' } });
+    // with no words of its own, its id is still what finds it
+    expect(bestSelector(on(rows), blank)).toEqual({ selector: { id: 'result_row2' } });
+    // an id alone of its kind with a number in it is the app's name for it
+    const one = el('@d', 'button', 'Go', 'step2');
+    expect(bestSelector(on([one, el('@e', 'text', 'Go')]), one)).toEqual({
+      selector: { id: 'step2' },
+    });
+  });
+
   it('judges a label as replay will: a part of a longer one does not count as another match', () => {
     const add = el('@a', 'button', 'Add');
     expect(bestSelector(on([add, el('@b', 'button', 'Add to basket')]), add)).toEqual({
