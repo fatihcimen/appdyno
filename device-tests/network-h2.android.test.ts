@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { mkdtempSync, readFileSync } from 'node:fs';
-import { createSecureServer } from 'node:http2';
+import { createSecureServer, type IncomingHttpHeaders } from 'node:http2';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -16,7 +16,8 @@ const run = promisify(execFile);
 
 /**
  * A server on this Mac that speaks HTTP/2 alone over TLS, with a certificate of its own for this Mac's loopback, which
- * the proxy in this process is told to trust: JSON that says what it was spoken to by, and 200 kB on `/big`.
+ * the proxy in this process is told to trust: JSON that says what it was spoken to by, 200 kB on `/big`, and to a gRPC
+ * call one message with its status in trailers after it.
  */
 async function h2Server() {
   const dir = mkdtempSync(join(tmpdir(), 'appdyno-h2-device-'));
@@ -24,10 +25,19 @@ async function h2Server() {
   // prettier-ignore
   await run('/usr/bin/openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', key, '-out', cert, '-subj', '/CN=127.0.0.1', '-addext', 'subjectAltName=IP:127.0.0.1', '-days', '1']);
   const seen: string[] = [];
+  /** The headers of each gRPC call it was asked. */
+  const grpc: IncomingHttpHeaders[] = [];
   const own = { key: readFileSync(key), cert: readFileSync(cert) };
   const web = createSecureServer(own, (req, res) => {
     seen.push(`${req.method} ${req.url}`);
     if (req.url.startsWith('/big')) return void res.end(Buffer.alloc(200_000, 7));
+    if (req.headers['content-type']?.startsWith('application/grpc')) {
+      grpc.push(req.headers);
+      res.writeHead(200, { 'content-type': 'application/grpc' });
+      res.addTrailers({ 'grpc-status': '0', 'grpc-message': 'fine' });
+      // one message as gRPC frames it: not compressed, its length, its bytes
+      return void res.end(Buffer.concat([Buffer.from([0, 0, 0, 0, 3]), Buffer.from('two')]));
+    }
     res.setHeader('Content-Type', 'application/json');
     res.end(JSON.stringify({ from: 'two', spoke: req.httpVersion }));
   });
@@ -37,6 +47,7 @@ async function h2Server() {
   return {
     port: (web.address() as AddressInfo).port,
     seen,
+    grpc,
     close: () => {
       setDefaultCACertificates(trusted);
       web.close();
@@ -50,7 +61,9 @@ async function h2Server() {
  * capture's log; a rule's answer, wait and failure, and the throttle, on its streams; and its stream of events and
  * its WebSocket, which it opens on a connection of HTTP/1.1. Those go on to servers on this Mac that speak HTTP/1.1.
  * On an emulator, whose 10.0.2.2 is this Mac, a server that speaks HTTP/2 is reached by it too, and a rule's hold,
- * change, stall and cut are tried on the way there and back.
+ * change, stall and cut are tried on the way there and back; and a gRPC call the fixture makes by OkHttp, where its
+ * build has a gRPC button (id `grpc`, which says `grpc <status> <message bytes>` from the answer's trailers and body),
+ * passes whole, its trailers among it.
  */
 describe.skipIf(!serial)('HTTP/2 through the probe on Android', () => {
   const s = probeSession();
@@ -176,6 +189,29 @@ describe.skipIf(!serial)('HTTP/2 through the probe on Android', () => {
       await s.rules();
     },
     360_000,
+  );
+
+  it.skipIf(!serial.startsWith('emulator-'))(
+    'passes a gRPC call of the app through whole: its message, and its status in the trailers',
+    async (ctx) => {
+      await s.ok('open_link', { url: 'appdyno-fixture://open/network' });
+      // a build of the fixture with no gRPC button has no such call to make
+      if (!/gRPC/.test((await s.ok('read_screen')).text)) ctx.skip();
+      const call = `https://10.0.2.2:${two.port}/echo.Echo/Say`;
+      const said = await screenSays(s.ok, call, 'grpc', /grpc -?\d+ \d+|failed: [^\n"]*/);
+      out(`gRPC through the proxy: ${said.said}`);
+      // status 0 from the trailers, and the message's 3 bytes
+      expect(said.said).toBe('grpc 0 3');
+      expect(spoke('/echo.Echo/Say')).toBe('h2');
+      expect(two.grpc.at(-1)).toMatchObject({
+        'content-type': expect.stringMatching(/^application\/grpc/) as string,
+        te: 'trailers',
+      });
+      const read = await s.ok('capture_network', { action: 'read', contains: '/echo.Echo/Say' });
+      out(read.text);
+      expect(read.text).toMatch(/POST .*\/echo\.Echo\/Say 200 /);
+    },
+    120_000,
   );
 
   it('slows its streams by the throttle, and loses them one by one', async () => {
