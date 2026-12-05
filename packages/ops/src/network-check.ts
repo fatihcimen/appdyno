@@ -1,4 +1,4 @@
-import { pause, type NetworkDetail, type NetworkEntry } from '@appdyno/core';
+import { pause, type NetworkAnswer, type NetworkDetail, type NetworkEntry } from '@appdyno/core';
 import { bodyHas, bodyMatch, jsonOf, valueAt, valueText } from '@appdyno/flows';
 import { fits, type Filter } from './network-answer.js';
 import { textsOf } from './network-messages.js';
@@ -30,6 +30,46 @@ export const keyed = (key: string | number | undefined, value: unknown) =>
 
 /** The request a check looks for: by a part of its address, its method, its status, and what a body of it holds. */
 export type Wanted = Filter & { has?: string | undefined; timeoutMs?: number | undefined };
+
+/** The requests a read with `has` looks in: the latest that fit what else it asks, as each is read from the capture. */
+const MAX_SEARCHED = 200;
+
+/**
+ * A read narrowed to the requests whose body or messages hold `has`, as a check reads it: the request's body, or the
+ * answer's after `response:`. A body is in no line of the list, so each request that fits what else is asked is read
+ * for it, the latest of them to a bound that the answer's note says where it cut.
+ */
+export async function searched<A extends Filter>(
+  read: NetworkAnswer,
+  detail: ((id: number) => Promise<NetworkDetail | undefined>) & {
+    many?: (ids: number[]) => Promise<Map<number, NetworkDetail>> | undefined;
+  },
+  asked: A,
+  has: string,
+): Promise<{ read: NetworkAnswer; asked: A & { among: ReadonlySet<number> } }> {
+  const { side, rest } = sideOf(has, 'request');
+  const match = bodyMatch(rest);
+  // a socket or a stream is looked in while it is open, as its messages come then
+  const fit = read.entries.filter(
+    (e) => e.url && e.id !== undefined && (!e.inFlight || e.kind) && fits(e, asked),
+  );
+  const looked = fit.slice(-MAX_SEARCHED);
+  const ids = looked.flatMap((e) => (e.id === undefined ? [] : [e.id]));
+  const got = await detail.many?.(ids);
+  const among = new Set<number>();
+  // one after another: a capture's folder reads its log for each
+  for (const e of looked) {
+    const id = e.id ?? 0;
+    const d = got ? got.get(id) : await detail(id);
+    if (textsOf(e, d, bodyOf(d, side)).some((t) => bodyHas(t, match))) among.add(id);
+  }
+  const cut =
+    fit.length > looked.length
+      ? `has looked in the latest ${looked.length} of ${fit.length} requests: contains, method, status or after narrows them`
+      : undefined;
+  const note = [read.note, cut].filter(Boolean).join('; ');
+  return { read: { ...read, ...(note && { note }) }, asked: { ...asked, among } };
+}
 
 /**
  * Waits until the capture has a finished request that fits, and gives it. When none came in time it refuses with the

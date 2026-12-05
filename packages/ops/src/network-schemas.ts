@@ -48,7 +48,7 @@ export const NetworkIn = z
       .string()
       .max(1_000)
       .optional()
-      .describe('path=value or text in a request body or message, or response: path=value'),
+      .describe('path=value or text in a request body or message; response: path=value'),
     edit: z
       .array(z.string())
       .optional()
@@ -56,7 +56,7 @@ export const NetworkIn = z
     timeoutMs: z.number().int().min(0).max(60_000).optional(),
     from: z.string().max(1_000).optional().describe('rules from a request id or a .har'),
     unmatched: z.enum(['pass', 'fail']).optional().describe('a request no rule takes'),
-    strict: z.boolean().optional().describe('a 5xx or a failed request fails the action'),
+    strict: z.boolean().optional().describe('a 5xx or failed request fails the action'),
     throttle: z
       .string()
       .max(100)

@@ -66,11 +66,14 @@ export type Filter = {
   contains?: string | undefined;
   method?: string | undefined;
   status?: string | undefined;
+  /** Only the requests of these ids: those a search of the bodies found, as a body is in no line of the list. */
+  among?: ReadonlySet<number> | undefined;
 };
 
 /** Whether a request is one asked for: by a part of its address, its method, and its status, a class of it or `failed`. */
-export function fits(e: NetworkEntry, { after, contains, method, status }: Filter) {
+export function fits(e: NetworkEntry, { after, contains, method, status, among }: Filter) {
   if (after !== undefined && (e.id ?? Infinity) <= after) return false;
+  if (among && (e.id === undefined || !among.has(e.id))) return false;
   if (contains && !`${e.url ?? ''} ${e.host ?? ''}`.includes(contains)) return false;
   if (method && (e.method ?? 'GET').toUpperCase() !== method.toUpperCase()) return false;
   if (!status) return true;
@@ -336,9 +339,9 @@ export function networkAnswers(ctx: ServerContext) {
     const flying = flightLine(under);
     // a Flutter app's list holds each request's headers, its bodies kept or not: read with id gives them
     const ids = c?.bodies === true || c?.via === 'dart';
-    // asked for by a part of an address, a method or a status, each request has its own line, whole; a read of all of
-    // them is as few lines as tell them apart, and counts what the lines it has room for stand for
-    const sifted = asked.contains ?? asked.method ?? asked.status;
+    // asked for by a part of an address, a method, a status or what a body holds, each request has its own line,
+    // whole; a read of all of them is as few lines as tell them apart, and counts what the lines it has room for stand for
+    const sifted = asked.contains ?? asked.method ?? asked.status ?? asked.among;
     const folded = sifted === undefined && hits.some((e) => e.url);
     const all = folded ? compactList(hits, (e) => line(e, true), howOf) : [];
     const { kept, dropped } = folded

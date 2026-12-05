@@ -33,7 +33,7 @@ import {
   type Capture,
 } from './network-capture.js';
 import { diffLines, shapeLines, valueLine } from './network-body.js';
-import { awaitRequest } from './network-check.js';
+import { awaitRequest, searched } from './network-check.js';
 import { notRead } from './network-watch.js';
 import { harEntries } from './network-har.js';
 import { hostPort, ownProxyStarted, SEES_OWN } from './network-own.js';
@@ -250,7 +250,7 @@ export function networkOps(ctx: ServerContext) {
       name: 'capture_network',
       title: 'Network traffic',
       description:
-        "Capture an app's network traffic, mock and throttle it. paths: what each way sees; start (via proxy: appdyno's own or proxy host:port; probe: restarts the app, strict; bodies); read (id: one request whole; contains, method, status; har: an export; save: a .har); check: waits for a request; mock (rules; add; from; unmatched); throttle; release (id, edit): a held one; send (id, edit): again from this Mac; stop. The whole device: set_device network. Returns requests, bounded; installs no certificate.",
+        "Capture an app's network traffic, mock and throttle it. paths: what each way sees; start (via proxy: appdyno's own or proxy host:port; probe: restarts the app, strict; bodies); read (id: one request whole; contains, method, status, has; har: an export; save: a .har); check: waits for a request; mock (rules; add; from; unmatched); throttle; release (id, edit): a held one; send (id, edit): again from this Mac; stop. The whole device: set_device network. Returns requests, bounded; installs no certificate.",
       input: NetworkIn,
       output: NetworkOut,
       // it stands between the app and the hosts it talks to
@@ -373,6 +373,8 @@ export function networkOps(ctx: ServerContext) {
         }
         // read
         if (har) {
+          if (has !== undefined)
+            throw new ToolError("has reads a capture's bodies, not a file's", 'INVALID_ARGUMENT');
           // a client names the file, and what it holds comes back in the answer
           const entries = await harEntries(readInside(ctx.policy, har), now?.since);
           return answer(s, undefined, { entries }, asked, har);
@@ -388,12 +390,12 @@ export function networkOps(ctx: ServerContext) {
             `the traffic went through ${String(now.proxy)}, whose list this tool cannot read: export the proxy's session as HAR and give har`,
             'UNSUPPORTED',
           );
+        if (has !== undefined && !now.bodies)
+          throw new ToolError(
+            'has reads a body, and this capture keeps none: start with bodies: true',
+            'INVALID_ARGUMENT',
+          );
         if (action === 'check') {
-          if (has !== undefined && !now.bodies)
-            throw new ToolError(
-              'has reads a body, and this capture keeps none: start with bodies: true',
-              'INVALID_ARGUMENT',
-            );
           const again = async () => ((await readCapture(s, now, true)) ?? read).entries;
           const found = shownOf(
             await awaitRequest(again, detailOf(s, now), { ...asked, has, timeoutMs }, clean),
@@ -401,8 +403,12 @@ export function networkOps(ctx: ServerContext) {
           const t = `found: ${line(found, true)}`;
           return reply(t, { done: t, entries: [found], source: now.via });
         }
-        if (id === undefined)
-          return answer(s, now, read, asked, now.via === 'proxy' ? 'the proxy' : now.via);
+        if (id === undefined) {
+          const found =
+            has === undefined ? { read, asked } : await searched(read, detailOf(s, now), asked, has);
+          const source = now.via === 'proxy' ? 'the proxy' : now.via;
+          return answer(s, now, found.read, found.asked, source);
+        }
         const one = read.entries.find((e) => e.id === id);
         if (!one)
           throw new ToolError(

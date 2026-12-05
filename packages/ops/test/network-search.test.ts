@@ -1,0 +1,174 @@
+import { must, type NetworkDetail, type NetworkEntry, type NetworkSource } from '@appdyno/core';
+import { describe, expect, it } from 'vitest';
+import { FakeDevice } from '@appdyno/testing/fake-device.js';
+import { checkedOps } from '@appdyno/testing/calls.js';
+import { fits } from '../src/network-answer.js';
+import { captures } from '../src/network-capture.js';
+import { searched } from '../src/network-check.js';
+import { DEFAULT_POLICY, ServerContext } from '../src/index.js';
+
+const post = (id: number, path: string, more: Partial<NetworkEntry> = {}): NetworkEntry => ({
+  id,
+  method: 'POST',
+  url: `https://api.test${path}`,
+  status: 200,
+  ms: 10,
+  bytes: 20,
+  ...more,
+});
+const kept = (requestBody: string, responseBody: string): NetworkDetail => ({
+  requestHeaders: {},
+  responseHeaders: {},
+  requestBody,
+  responseBody,
+});
+
+/** A capture by the probe with these requests and what was kept of each, `bodies` as it was started. */
+function capture(
+  serial: string,
+  entries: NetworkEntry[],
+  details: Record<number, NetworkDetail>,
+  bodies = true,
+) {
+  const device = new FakeDevice(serial);
+  const read: number[] = [];
+  const network: NetworkSource = {
+    paths: () => Promise.resolve([{ via: 'probe', sees: 'the requests' }]),
+    start: (via) => Promise.resolve({ via }),
+    read: () => Promise.resolve({ entries }),
+    stop: () => Promise.resolve({ entries }),
+    detail: (_, id) => {
+      read.push(id);
+      return Promise.resolve(details[id]);
+    },
+  };
+  Object.assign(device, { network });
+  const ctx = new ServerContext(
+    { ...DEFAULT_POLICY, secrets: ['s3cr3t'] },
+    [
+      {
+        list: () => Promise.resolve([{ serial: device.serial, state: 'device', ready: true }]),
+        handles: () => true,
+        open: () => device,
+      },
+    ],
+    { device: device.serial },
+  );
+  captures.write(device.serial, {
+    via: 'probe',
+    since: Date.now(),
+    handle: { via: 'probe' },
+    ...(bodies && { bodies: true }),
+  });
+  const op = must(checkedOps(ctx).capture_network, 'the op');
+  return { call: (args: Record<string, unknown>) => op.handler(args), read };
+}
+
+const textOf = (r: { blocks: { type: string; text?: string }[] }) =>
+  r.blocks.map((b) => b.text ?? '').join('\n');
+
+describe('a read with has', () => {
+  const entries = [
+    post(0, '/cart'),
+    post(1, '/cart'),
+    post(2, '/login'),
+    post(3, '/cart', { inFlight: true, status: 0 }),
+    {
+      id: 4,
+      method: 'GET',
+      url: 'wss://api.test/live',
+      kind: 'ws' as const,
+      inFlight: true,
+      ms: 5,
+      messages: { in: 1, out: 0 },
+    },
+  ];
+  const details: Record<number, NetworkDetail> = {
+    0: kept('{"item":{"id":7},"note":"tea"}', '{"ok":true}'),
+    1: kept('{"item":{"id":8}}', '{"ok":false,"error":"sold out"}'),
+    2: kept('user=grace&pass=s3cr3t', 'welcome'),
+    4: {
+      requestHeaders: {},
+      responseHeaders: {},
+      messages: [
+        { at: '2026-11-18T10:00:00.100Z', dir: 'in', type: 'text', bytes: 8, text: 'sold out' },
+      ],
+    },
+  };
+
+  it('lists the requests whose body holds it, each on its own line, by a path of JSON or a text', async () => {
+    const { call, read } = capture('emulator-5980', entries, details);
+    const byPath = await call({ action: 'read', has: 'item.id=7' });
+    expect(textOf(byPath)).toMatch(/^1 of 1 that match, of 4 from probe since .*; last id 0\n/);
+    expect(textOf(byPath)).toContain('\n0 POST https://api.test/cart 200 10 ms 20 B');
+    expect((byPath.data as { entries: NetworkEntry[] }).entries.map((e) => e.id)).toEqual([0]);
+    // one in flight has no body yet, and is not read for it; a socket is, while it is open
+    expect([...read].sort()).toEqual([0, 1, 2, 4]);
+    const text = await call({ action: 'read', has: 'user=grace' });
+    expect((text.data as { entries: NetworkEntry[] }).entries.map((e) => e.id)).toEqual([2]);
+    expect(textOf(text)).not.toContain('s3cr3t');
+  });
+
+  it("looks in the request's body unless response: stands before it, and in a socket's messages", async () => {
+    const { call } = capture('emulator-5981', entries, details);
+    const ids = async (args: Record<string, unknown>) =>
+      ((await call({ action: 'read', ...args })).data as { entries: NetworkEntry[] }).entries.map(
+        (e) => e.id,
+      );
+    expect(await ids({ has: 'sold out' })).toEqual([4]);
+    expect(await ids({ has: 'response: sold out' })).toEqual([1, 4]);
+    expect(await ids({ has: 'response: ok=false' })).toEqual([1]);
+    // with what else narrows a read, which is asked first: only those are read
+    expect(await ids({ has: 'response: sold out', method: 'POST' })).toEqual([1]);
+    expect(await ids({ has: 'item.id=8', after: 1 })).toEqual([]);
+    const none = await call({ action: 'read', has: 'no such words' });
+    expect(textOf(none)).toMatch(/^0 of 0 that match, of 4 from probe/);
+  });
+
+  it('reads only the requests that fit what else is asked', async () => {
+    const { call, read } = capture('emulator-5982', entries, details);
+    await call({ action: 'read', has: 'user=grace', contains: '/login' });
+    expect(read).toEqual([2]);
+  });
+
+  it('is refused where the capture keeps no bodies, and of a file', async () => {
+    const { call } = capture('emulator-5983', entries, details, false);
+    await expect(call({ action: 'read', has: 'item.id=7' })).rejects.toMatchObject({
+      code: 'INVALID_ARGUMENT',
+      message: 'has reads a body, and this capture keeps none: start with bodies: true',
+    });
+    await expect(call({ action: 'read', har: 'a.har', has: 'x' })).rejects.toMatchObject({
+      code: 'INVALID_ARGUMENT',
+      message: "has reads a capture's bodies, not a file's",
+    });
+  });
+});
+
+describe('a search of more requests than it reads', () => {
+  it('looks in the latest, many at once where the way reads many so, and says where it cut', async () => {
+    const entries = Array.from({ length: 205 }, (_, i) => post(i, `/n/${i}`));
+    const asked: number[][] = [];
+    const detail = Object.assign(() => Promise.reject(new Error('read one by one')), {
+      many: (ids: number[]) => {
+        asked.push(ids);
+        return Promise.resolve(new Map(ids.map((id) => [id, kept(`{"n":${id % 2}}`, '')])));
+      },
+    });
+    const found = await searched({ entries, note: 'a note' }, detail, { method: 'POST' }, 'n=1');
+    expect(asked).toHaveLength(1);
+    expect(asked[0]?.[0]).toBe(5);
+    expect(asked[0]).toHaveLength(200);
+    expect(found.asked.method).toBe('POST');
+    expect(found.asked.among.size).toBe(100);
+    expect(found.read.note).toBe(
+      'a note; has looked in the latest 200 of 205 requests: contains, method, status or after narrows them',
+    );
+    // the list is of those ids alone
+    expect(entries.filter((e) => fits(e, found.asked)).map((e) => e.id)).toEqual(
+      Array.from({ length: 100 }, (_, i) => 5 + 2 * i),
+    );
+    const all = await searched({ entries: entries.slice(0, 3) }, detail, {}, 'n=0');
+    expect(all.read).not.toHaveProperty('note');
+    expect([...all.asked.among]).toEqual([0, 2]);
+  });
+});

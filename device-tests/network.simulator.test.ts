@@ -213,8 +213,14 @@ describe.skipIf(!udid)('the network probe on a simulator', () => {
     expect(one.text).toMatch(/request body \(47 B\):\n\{"user":"fixture","password":"•••"\}/);
     expect(one.text).toMatch(/response headers:\n(.*\n)*? {2}Set-Cookie: •••/);
     expect(one.text).toMatch(/response body \(47 B\):\n\{"user":"fixture","password":"•••"\}/);
+    // found by what its body holds, with no address named
+    const held = await ok('capture_network', { action: 'read', has: 'user=fixture' });
+    expect(held.text).toMatch(/^1 of 1( that match, of \d+)? from probe/);
+    expect(held.text).toMatch(/^\d+ POST http:\/\/127\.0\.0\.1:\d+\/echo\?token=••• 200/m);
+    const none = await ok('capture_network', { action: 'read', has: 'user=someone' });
+    expect(none.text).toMatch(/^0 of 0 that match/);
     for (const hidden of ['fixture-bearer', 'fixture-pass-77', 'server-cookie-55', 'abc123'])
-      expect(list.text + one.text).not.toContain(hidden);
+      expect(list.text + one.text + held.text).not.toContain(hidden);
     // what the server said with the policy's own secret in it, and a key by its name
     await send(`http://${a.at}/json`);
     const json = await ok('capture_network', { action: 'read', contains: '/json' });
