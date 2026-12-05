@@ -55,6 +55,38 @@ static void checkKeptResult(void) {
           [NSString stringWithFormat:@"row %@ shown %@", NSStringFromRect(row.frame), NSStringFromRect(list.documentVisibleRect)]);
 }
 
+/// A measure the app was relaunched for said nothing was measured; the one after it, which the Mac kept, stood under it.
+static void checkNewestFirst(void) {
+  NSWindow *window;
+  MVPerfPane *pane = tallPane(&window);
+  [pane showHistory:@{@"results": @[@{@"ok": @YES,
+                                      @"title": @"Cold launch",
+                                      @"value": @"1754 ms",
+                                      @"why": @"2020-01-01T00:00:00.000Z"}],
+                      @"app": @"appdyno fixture"}];
+  [pane showMeasured:@{@"title": @"No measure", @"detail": @"relaunched with the frame probe", @"hint": @"open the screen to measure again"}];
+  [pane showMeasured:@{@"ok": @YES,
+                       @"title": @"Scroll",
+                       @"value": @"3% jank",
+                       @"kept": @YES}];
+  // as the hub writes a run's time, to the millisecond, and as it ends: after the refusal came
+  NSISO8601DateFormatter *clock = [NSISO8601DateFormatter new];
+  clock.formatOptions |= NSISO8601DateFormatWithFractionalSeconds;
+  NSString *now = [clock stringFromDate:[NSDate dateWithTimeIntervalSinceNow:1]];
+  [pane showHistory:@{@"results": @[@{@"ok": @YES,
+                                      @"title": @"Scroll",
+                                      @"value": @"3% jank",
+                                      @"why": now},
+                                    @{@"ok": @YES,
+                                      @"title": @"Cold launch",
+                                      @"value": @"1754 ms",
+                                      @"why": @"2020-01-01T00:00:00.000Z"}],
+                      @"app": @"appdyno fixture"}];
+  NSArray<MVRow *> *rows = ((MVList *)[pane valueForKey:@"_results"]).rows;
+  NSString *order = [[rows valueForKey:@"title"] componentsJoinedByString:@" | "];
+  MVCheck(@"performance: results stand newest first, a measure the Mac kept over a refusal before it", rows.count == 3 && [rows[0].title hasPrefix:@"Scroll"] && [rows[1].title isEqual:@"No measure"], order);
+}
+
 /// A Xiaomi with its screen off: the row's line read `Nothing that can be…not an app of yours`, cut in its middle.
 static void checkRefusedWhole(void) {
   NSWindow *window;
@@ -160,6 +192,7 @@ void MVCheckPerfPane(void) {
   checkDisplayRate();
   checkHeldByApp();
   checkKeptResult();
+  checkNewestFirst();
   checkLongIdWhole();
   checkRefusedWhole();
   MVCheckReadings();

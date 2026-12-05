@@ -261,9 +261,26 @@ static MVRow *rowOfResult(NSDictionary *result) {
   return row;
 }
 
+/// A kept run with when it was measured, read once from the time its run names: none stands before all.
+static NSDictionary *withTime(NSDictionary *result) {
+  static NSISO8601DateFormatter *clock;
+  if (!clock) {
+    clock = [NSISO8601DateFormatter new];
+    clock.formatOptions |= NSISO8601DateFormatWithFractionalSeconds;
+  }
+  NSMutableDictionary *line = [result mutableCopy];
+  line[@"at"] = ([result[@"why"] isKindOfClass:NSString.class] ? [clock dateFromString:result[@"why"]] : nil) ?: NSDate.distantPast;
+  return line;
+}
+
 - (void)listResults {
   NSMutableArray<MVRow *> *rows = [NSMutableArray array];
-  for (NSDictionary *result in [_kept arrayByAddingObjectsFromArray:_past]) [rows addObject:rowOfResult(result)];
+  // newest first, by when each was measured: a refusal of this session stood over a measure the Mac kept after it
+  NSArray<NSDictionary *> *all = [[_kept arrayByAddingObjectsFromArray:_past] sortedArrayWithOptions:NSSortStable
+                                                                                     usingComparator:^NSComparisonResult(NSDictionary *a, NSDictionary *b) {
+                                                                                       return [b[@"at"] compare:a[@"at"]];
+                                                                                     }];
+  for (NSDictionary *result in all) [rows addObject:rowOfResult(result)];
   BOOL first = _resultsCard.hidden;
   _results.rows = rows;
   _none.hidden = _results.rows.count > 0;
@@ -281,7 +298,9 @@ static MVRow *rowOfResult(NSDictionary *result) {
     measure.enabled = YES;
     measure.alphaValue = 1;
   }
-  [_kept insertObject:result atIndex:0];
+  NSMutableDictionary *line = [result mutableCopy];
+  line[@"at"] = NSDate.date;
+  [_kept insertObject:line atIndex:0];
   _againCard.hidden = ![result[@"again"] boolValue];
   _measured = YES;
   _measuring = NO;
@@ -298,7 +317,9 @@ static MVRow *rowOfResult(NSDictionary *result) {
 
 /// What was measured here before, newest first: what is kept on the Mac stands in for this session's own lines of the same.
 - (void)showHistory:(NSDictionary *)message {
-  _past = [message[@"results"] isKindOfClass:NSArray.class] ? message[@"results"] : @[];
+  NSMutableArray *past = [NSMutableArray array];
+  for (NSDictionary *result in [message[@"results"] isKindOfClass:NSArray.class] ? message[@"results"] : @[]) [past addObject:withTime(result)];
+  _past = past;
   NSString *app = [message[@"app"] length] ? message[@"app"] : nil;
   // the app in front, by its id, where it is none of the person's: its readings are not shown as theirs
   _notYours = [message[@"notYours"] isKindOfClass:NSString.class] ? message[@"notYours"] : nil;
