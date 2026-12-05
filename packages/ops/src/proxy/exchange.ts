@@ -7,7 +7,7 @@ import { holding, holds, wentWith } from './hold.js';
 import { DOWN, Link } from './link.js';
 import { EventReader } from './sse.js';
 import type { ProxyState } from './server.js';
-import { FAILED, headersOf, valueOf, wireOf } from './wire.js';
+import { closeOn, FAILED, goneOn, headersOf, valueOf, wireOf } from './wire.js';
 
 /** A request's body whole: one no longer than the cap, as its length said. */
 async function whole(req: IncomingMessage) {
@@ -99,7 +99,7 @@ export async function exchange(p: ProxyState, req: IncomingMessage, res: ServerR
   const c = p.folder.control();
   const socket = req.socket;
   // its capture has stopped: the app finds no proxy here any more
-  if (!c) return void socket.destroy();
+  if (!c) return void closeOn(res);
   let method = req.method ?? 'GET';
   const started = Date.now();
   const n = p.next();
@@ -209,9 +209,9 @@ export async function exchange(p: ProxyState, req: IncomingMessage, res: ServerR
 
   await sleep((rule?.delayMs ?? 0) + p.link.waitMs(c.throttle, request.size));
   // the app gave up while it waited
-  if (socket.destroyed) return;
+  if (goneOn(res)) return;
   const target = new URL(url);
-  const held = { p, n, method, url: url.href, gone: () => socket.destroyed };
+  const held = { p, n, method, url: url.href, gone: () => goneOn(res) };
   if (holds(rule, 'request')) {
     // it goes on as a person or an agent let it go, or fails as they said
     const go = await holding({ ...held, rule, headers: sentHeaders }, request);
@@ -231,7 +231,7 @@ export async function exchange(p: ProxyState, req: IncomingMessage, res: ServerR
       ? await readFile(rule.bodyFile).catch(() => undefined)
       : Buffer.from(rule.body ?? '');
     if (!text) {
-      p.reset(socket);
+      p.lose(res);
       end(`the rule's file is not there: ${String(rule.bodyFile)}`);
       return;
     }
@@ -258,7 +258,7 @@ export async function exchange(p: ProxyState, req: IncomingMessage, res: ServerR
   const out = p.send(target, { method, path: `${target.pathname}${target.search}`, headers });
   res.once('close', () => out.destroy());
   out.on('error', (e) => {
-    if (res.headersSent) socket.destroy();
+    if (res.headersSent) closeOn(res);
     else {
       answerWith(502, { 'Content-Type': 'text/plain' });
       res.end(e.message);
@@ -277,7 +277,7 @@ export async function exchange(p: ProxyState, req: IncomingMessage, res: ServerR
       change: rule?.set,
       hold,
     };
-    answered(up, answering).catch(() => socket.destroy());
+    answered(up, answering).catch(() => closeOn(res));
   });
   if (sent) out.end(sent);
   else {

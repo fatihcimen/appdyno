@@ -1,3 +1,5 @@
+import type { ServerResponse } from 'node:http';
+import { constants, type ServerHttp2Stream } from 'node:http2';
 import { sleep, type NetworkFail } from '@appdyno/core';
 
 /** What the app is told and the log says of each way a rule fails a request here, on the proxy's own connection. */
@@ -40,6 +42,23 @@ export function wireOf(raw: string[]) {
 
 export const valueOf = (h: Record<string, string>, name: string) =>
   Object.entries(h).find(([k]) => k.toLowerCase() === name.toLowerCase())?.[1];
+
+/** The HTTP/2 stream a request came on; none for one that came on a connection read as HTTP/1.1. */
+export const streamOf = (res: ServerResponse) =>
+  (res as unknown as { stream?: ServerHttp2Stream }).stream;
+
+/** Whether the app's side of a request has gone: its connection, or on HTTP/2 its stream alone. */
+export const goneOn = (res: ServerResponse) => streamOf(res)?.destroyed ?? res.destroyed;
+
+/**
+ * The app's side of a request closed with nothing more said: its connection, or on HTTP/2 its stream alone, cancelled,
+ * so that the connection's other requests go on.
+ */
+export function closeOn(res: ServerResponse) {
+  const stream = streamOf(res);
+  if (stream) stream.close(constants.NGHTTP2_CANCEL);
+  else res.socket?.destroy();
+}
 
 /** Waits until `ms` from now, or until the app's side has closed. */
 export const heldUntil = (gone: { once(e: 'close', f: () => void): unknown }, ms: number) =>

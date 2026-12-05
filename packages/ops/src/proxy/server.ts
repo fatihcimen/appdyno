@@ -4,7 +4,9 @@ import {
   request as httpRequest,
   type IncomingMessage,
   type RequestOptions,
+  type ServerResponse,
 } from 'node:http';
+import { constants } from 'node:http2';
 import { Agent as HttpsAgent, request as httpsRequest } from 'node:https';
 import {
   connect,
@@ -17,7 +19,7 @@ import { readFileSync } from 'node:fs';
 import { connect as tlsConnect } from 'node:tls';
 import { Folder, sleep, type NetworkControl } from '@appdyno/core';
 import { exchange } from './exchange.js';
-import { HOLD_MS } from './wire.js';
+import { HOLD_MS, streamOf } from './wire.js';
 import { Link } from './link.js';
 import { EMULATOR_HOST, guardedLookup, isLoopback, onlyFrom, serverName } from './reach.js';
 import { RuleBook } from './rules.js';
@@ -112,6 +114,13 @@ export class ProxyState {
     const plain = this.raw.get(socket) ?? socket;
     socket.destroy();
     plain.resetAndDestroy();
+  }
+
+  /** A request ended as a lost connection ends one: its connection reset, or on HTTP/2 its stream alone. */
+  lose(res: ServerResponse) {
+    const stream = streamOf(res);
+    if (stream) stream.close(constants.NGHTTP2_INTERNAL_ERROR);
+    else if (res.socket) this.reset(res.socket);
   }
 
   /** A socket whose requests the HTTP server reads, as of `origin`: the tunnel's inside. */

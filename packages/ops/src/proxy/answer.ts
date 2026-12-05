@@ -3,7 +3,7 @@ import type { NetworkFail, NetworkRule } from '@appdyno/core';
 import { changedAnswer } from './change.js';
 import { holding, unheld, wentWith, type Hold } from './hold.js';
 import type { ProxyState } from './server.js';
-import { FAILED, headersOf, heldUntil, wireOf } from './wire.js';
+import { closeOn, FAILED, goneOn, headersOf, heldUntil, wireOf } from './wire.js';
 
 /**
  * A rule's failure before any answer, on the proxy's connection to the app: a host with no address answered 502, no
@@ -18,13 +18,12 @@ export async function failBefore(o: {
   /** The request's last line, which says how it failed. */
   end: (error: string) => void;
 }) {
-  const socket = o.res.socket;
   if (o.fail === 'dns') {
     o.answerWith(502, { 'Content-Type': 'text/plain' });
     o.res.end(`no such host: ${o.host}`);
-  } else if (o.fail === 'offline') socket?.destroy();
-  else if (o.fail === 'timeout') await heldUntil(o.res, o.p.holdMs).then(() => socket?.destroy());
-  else if (socket) o.p.reset(socket);
+  } else if (o.fail === 'offline') closeOn(o.res);
+  else if (o.fail === 'timeout') await heldUntil(o.res, o.p.holdMs).then(() => closeOn(o.res));
+  else o.p.lose(o.res);
   o.end(FAILED[o.fail]);
 }
 
@@ -43,7 +42,7 @@ async function heldAnswer(up: IncomingMessage, h: Hold, a: Answering): Promise<v
   try {
     for await (const chunk of up as AsyncIterable<Buffer>) parts.push(chunk);
   } catch (e) {
-    a.res.socket?.destroy();
+    closeOn(a.res);
     a.end(e instanceof Error ? e.message : String(e));
     return;
   }
@@ -52,7 +51,7 @@ async function heldAnswer(up: IncomingMessage, h: Hold, a: Answering): Promise<v
   const headers = headersOf(up.rawHeaders);
   const go = await holding(h, { size: 0 }, { status, headers, body });
   // the app gave up while it was held: its line was written as it went
-  if (a.res.destroyed) return;
+  if (goneOn(a.res)) return;
   const fail = go?.fail;
   if (fail && fail !== 'stall' && fail !== 'cut') {
     const host = new URL(h.url).hostname;
@@ -64,14 +63,14 @@ async function heldAnswer(up: IncomingMessage, h: Hold, a: Answering): Promise<v
   if (fail === 'stall') {
     a.res.flushHeaders();
     await heldUntil(a.res, a.holdMs);
-    a.res.socket?.destroy();
+    closeOn(a.res);
     a.end(FAILED.stall);
     return;
   }
   const sent = fail === 'cut' ? given.subarray(0, Math.floor(given.length / 2)) : given;
   if (sent.length > 0) await a.pass(sent);
   if (fail === 'cut') {
-    a.res.socket?.destroy();
+    closeOn(a.res);
     a.end(FAILED.cut);
     return;
   }
@@ -107,13 +106,12 @@ export async function answered(up: IncomingMessage, a: Answering): Promise<void>
       pass,
       end,
     });
-  const socket = res.socket;
   answerWith(up.statusCode ?? 502, headersOf(up.rawHeaders), wireOf(up.rawHeaders));
   if (fail === 'stall') {
     res.flushHeaders();
     up.destroy();
     await heldUntil(res, holdMs);
-    socket?.destroy();
+    closeOn(res);
     end(FAILED.stall);
     return;
   }
@@ -122,18 +120,18 @@ export async function answered(up: IncomingMessage, a: Answering): Promise<void>
   try {
     for await (const chunk of up as AsyncIterable<Buffer>) {
       left ??= chunk.length;
-      if (res.destroyed) break;
+      if (goneOn(res)) break;
       await pass(chunk.subarray(0, left));
       left -= chunk.length;
       if (left <= 0) {
         up.destroy();
-        socket?.destroy();
+        closeOn(res);
         end(FAILED.cut);
         return;
       }
     }
   } catch (e) {
-    socket?.destroy();
+    closeOn(res);
     end(e instanceof Error ? e.message : String(e));
     return;
   }

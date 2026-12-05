@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { NetworkRule } from '@appdyno/core';
 import { setIn } from '@appdyno/flows';
+import { closeOn, goneOn } from './wire.js';
 
 /** The longest real answer whose body a rule changes: a longer one goes as it came. */
 export const CHANGE_CAP = 4 * 1024 * 1024;
@@ -67,7 +68,7 @@ export async function changedAnswer(up: IncomingMessage, change: Change, c: Chan
   let size = 0;
   try {
     for await (const chunk of up as AsyncIterable<Buffer>) {
-      if (c.res.destroyed) break;
+      if (goneOn(c.res)) break;
       if (holding && size + chunk.length <= CHANGE_CAP) {
         held.push(chunk);
         size += chunk.length;
@@ -83,7 +84,7 @@ export async function changedAnswer(up: IncomingMessage, change: Change, c: Chan
       await c.pass(chunk);
     }
   } catch (e) {
-    c.res.socket?.destroy();
+    closeOn(c.res);
     c.end(e instanceof Error ? e.message : String(e), unset);
     return;
   }
