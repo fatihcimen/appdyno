@@ -3,7 +3,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { NetworkDetail, NetworkEntry } from '@appdyno/core';
+import { namedHidden } from '../src/hidden-values.js';
 import { harEntries, harOf, harRequest } from '../src/network-har.js';
+import { DEFAULT_POLICY, redactLog } from '../src/policy.js';
 
 const file = (entries: object[]) => {
   const path = join(mkdtempSync(join(tmpdir(), 'appdyno-har-request-')), 'a.har');
@@ -114,5 +116,84 @@ describe('one request of a HAR file', () => {
     expect(zip?.detail).toEqual({ requestHeaders: {}, responseHeaders: {}, responseBodySize: 3 });
     expect(big?.detail).not.toHaveProperty('responseImage');
     expect(text?.timings).toBeUndefined();
+  });
+});
+
+describe('a capture saved as a HAR', () => {
+  const entries: NetworkEntry[] = [
+    {
+      id: 0,
+      method: 'POST',
+      url: 'https://a.test/orders/5500000000000004/pay?email=qa%40example.com&at=1765000000000',
+      status: 200,
+      ms: 40,
+    },
+  ];
+  const detail: NetworkDetail = {
+    requestHeaders: {
+      'Content-Type': 'application/json',
+      Authorization: 'Bearer abcdefgh12345678',
+      'X-User': 'Jane Doe',
+      From: 'Jane <jane@example.com>',
+    },
+    requestBody:
+      '{"card":"4111 1111 1111 1111","at":1765000000000,"mail":"ayse@example.com"}',
+    requestBodySize: 75,
+    responseHeaders: { 'Content-Type': 'application/json', 'X-Request-Id': '4111111111111112' },
+    responseBody:
+      '{"receipt":"sent to ayse@example.com","last":"5500000000000004","icon":"logo@2x.png","ref":"ORD5500000000000004"}',
+    responseBodySize: 113,
+  };
+  const saved = (clean: (text: string) => string) =>
+    harOf(entries, () => Promise.resolve(detail), clean);
+
+  it("hides a card's number and an address in its link, headers and bodies, and a listed header's value", async () => {
+    const policy = { ...DEFAULT_POLICY, named: namedHidden(['x-user']) };
+    const har = await saved((t) => redactLog(policy, t));
+    expect(har.log.entries).toMatchObject([
+      {
+        request: {
+          url: 'https://a.test/orders/5500000000000004/pay?email=•••&at=1765000000000',
+          queryString: [
+            { name: 'email', value: '•••' },
+            { name: 'at', value: '1765000000000' },
+          ],
+          headers: [
+            { name: 'Content-Type', value: 'application/json' },
+            { name: 'Authorization', value: '•••' },
+            { name: 'X-User', value: '•••' },
+            { name: 'From', value: 'Jane <•••>' },
+          ],
+          postData: { text: '{"card":"•••","at":1765000000000,"mail":"•••"}' },
+        },
+        response: {
+          headers: [
+            { name: 'Content-Type', value: 'application/json' },
+            { name: 'X-Request-Id', value: '4111111111111112' },
+          ],
+          content: {
+            text:
+              '{"receipt":"sent to •••","last":"•••","icon":"logo@2x.png","ref":"ORD5500000000000004"}',
+          },
+        },
+      },
+    ]);
+    const text = JSON.stringify(har);
+    for (const secret of ['4111 1111', 'ayse@', 'jane@', 'qa%40', 'Jane Doe', 'abcdefgh'])
+      expect(text, secret).not.toContain(secret);
+  });
+
+  it('holds what was sent where nothing cleans it, as a person who asks for real values is shown', async () => {
+    const har = await saved((t) => t);
+    expect(har.log.entries).toMatchObject([
+      {
+        request: {
+          url: entries[0]?.url,
+          headers: Object.entries(detail.requestHeaders).map(([name, value]) => ({ name, value })),
+          postData: { text: detail.requestBody },
+        },
+        response: { content: { text: detail.responseBody } },
+      },
+    ]);
   });
 });

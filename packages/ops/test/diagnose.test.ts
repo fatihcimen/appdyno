@@ -203,12 +203,13 @@ describe('logs', () => {
       'SECRET_KEY_BASE=9f8e7d6c5b4a3210 rails': 'SECRET_KEY_BASE=••• rails',
       '{"code": "4/0AeanS0SECRETVALUE99", "state": "ok"}': '{"code": "•••", "state": "ok"}',
       'sig: Zm9vYmFyYmF6cXV4MTIzNDU2 end': 'sig: ••• end',
+      // an address is hidden by its shape
+      'mailto:bob@example.com from host:8080': 'mailto:••• from host:8080',
     };
     for (const [line, shown] of Object.entries(hidden)) expect(clean(line)).toBe(shown);
     const ordinary = [
       '{"statusCode": 200, "errorCode": 5} encode=utf8',
       'GET https://example.com:8080/a@b 200',
-      'mailto:bob@example.com from host:8080',
       'GET https://api.example/items?zipcode=12345 200',
       '{"code": 404, "message": "not found"} code: "ERR_CONNECTION_REFUSED" exit code 1',
       'error_code: E1234567890123456789 secretary: Jane, 3 tokens: {"used": 2}',
