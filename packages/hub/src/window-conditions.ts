@@ -1,6 +1,7 @@
 import {
   APP_SETTINGS,
   heldElsewhere,
+  LANGUAGE_AT_START,
   SETTINGS,
   type Device,
   type DeviceEvent,
@@ -163,6 +164,13 @@ export const PERSON_REASONS: readonly (readonly [RegExp, string])[] = [
     'This build of the app is not debuggable, so no push can be handed to it here. Install a debug build, or set FCM up with appdyno push setup fcm in Terminal.',
   ],
 ];
+
+/** What a person does to see a simulator's new language in an app already open. */
+export const STARTS_AGAIN =
+  'An app already open shows it once it starts again: quit it, then launch it, in the Apps pane.';
+
+/** What a person does next once a change moved, where the device said an app takes it only as it starts. */
+const thenOf = (said: string) => (said.includes(LANGUAGE_AT_START) ? { then: STARTS_AGAIN } : {});
 
 /** A reason as a person reads it, where it is one of those; else as the op said it. */
 export const personal = (why: string) =>
@@ -390,6 +398,7 @@ export function conditionSends(
         ...answer,
         // a refusal the pane has words for is said in them
         text: personal(answer.text),
+        ...(moved && thenOf(answer.text)),
         ...(setting && {
           moved,
           conditions: await rows([setting, ...(READ_WITH[setting] ?? [])], readBack(data)),

@@ -214,6 +214,8 @@ export const PUSH_TYPES = [
   'widgets',
 ] as const;
 export type PushType = (typeof PUSH_TYPES)[number];
+/** Said of a whole device's language that an app takes only as it starts, as a simulator's does. */
+export const LANGUAGE_AT_START = 'an app already open takes it once it starts again';
 /** What to do for a simulator's app not allowed notifications, which no tool can allow there. */
 export const PUSH_NOT_ALLOWED_HINT = "allow them: the app's own prompt, answered as a system alert";
 /** What to do for an Android app that was force-stopped, which takes no FCM message until it runs. */

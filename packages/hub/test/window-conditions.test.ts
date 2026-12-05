@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   hostCan,
+  LANGUAGE_AT_START,
   must,
   reportProgress,
   startOf,
@@ -17,7 +18,7 @@ import { answerOf, followDevice } from '../src/follow.js';
 import { windowSends } from '../src/window-sends.js';
 import { Adb, AndroidDevice } from '@appdyno/driver-android';
 import { IosPhoneDevice, IosSimulatorDevice } from '@appdyno/driver-apple';
-import { CUTS_WHY, noneOfIt, personal, switchOf } from '../src/window-conditions.js';
+import { CUTS_WHY, noneOfIt, personal, STARTS_AGAIN, switchOf } from '../src/window-conditions.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 
 /** A device that reads back what was set, and refuses what its platform has not got. */
@@ -277,6 +278,21 @@ describe("a window's Device pane", () => {
     expect(await sends.end()).toEqual([]);
     expect(sets.at(-1)).toEqual(['dark_mode', 'off']);
     expect(conditions.read(device.serial)).toBeUndefined();
+  });
+
+  it("says after a simulator's language changed that an app open shows it once it starts again", async () => {
+    for (const atStart of [true, false]) {
+      const { device } = deviceWith({ locale: 'en-US' });
+      const set = device.settings.set.bind(device.settings);
+      device.settings.set = async (name, value) =>
+        (await set(name, value)) ??
+        (atStart ? `the whole simulator, and ${LANGUAGE_AT_START}` : undefined);
+      const done = await paneOn(device).said('deviceSet', {
+        args: { name: 'locale', value: 'tr-TR' },
+      });
+      expect(done).toMatchObject({ ok: true, moved: true });
+      expect(done.then).toBe(atStart ? STARTS_AGAIN : undefined);
+    }
   });
 
   it('puts back all it changed, and leaves what another process holds', async () => {

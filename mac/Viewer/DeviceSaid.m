@@ -137,6 +137,7 @@ NSDictionary *MVDeviceDone(NSDictionary *asked, NSDictionary *m, NSArray<MVCondi
   else
     words = MVFormat([m[@"moved"] boolValue] ? @"%@ is now %@" : @"%@ already reads %@", @[row.title, row.state]);
   said[@"text"] = words;
-  [said removeObjectForKey:@"hint"];
+  // the op's hint is an agent's: a person's next step comes as `then`, as an open app's for a language
+  said[@"hint"] = [m[@"then"] isKindOfClass:NSString.class] ? m[@"then"] : nil;
   return said;
 }

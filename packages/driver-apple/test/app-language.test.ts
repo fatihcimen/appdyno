@@ -112,7 +112,7 @@ describe("an app's language", () => {
   it('with no app is the whole simulator, which says so', async () => {
     const { settings, asked } = simulator();
     expect(await settings.set('locale', 'tr-TR')).toBe(
-      "the whole simulator: app for one app's launches",
+      "the whole simulator, and an app already open takes it once it starts again: app for one app's launches",
     );
     expect(asked.map((a) => a.slice(1).join(' '))).toEqual([
       `${SIM} defaults write -g AppleLocale tr_TR`,

@@ -1,6 +1,7 @@
 import {
   androidOnly,
   colorFilterOf,
+  LANGUAGE_AT_START,
   NO_SUSPEND,
   ORIENTATIONS,
   type DeviceSettings,
@@ -336,7 +337,7 @@ export class SimulatorSettings implements DeviceSettings {
           return `${held}: app "" for the whole simulator`;
         }
         await this.setWholeLocale(value);
-        return "the whole simulator: app for one app's launches";
+        return `the whole simulator, and ${LANGUAGE_AT_START}: app for one app's launches`;
       case 'proxy':
         throw new DeviceError('UNSUPPORTED', await this.followsMac());
       case 'voiceover':

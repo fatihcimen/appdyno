@@ -140,6 +140,7 @@ const MVWordRow MVWordTableDevice[] = {
     {"The message came in", "Mesaj geldi"},
     {"Setting the location", "Konum ayarlanıyor"},
     {"Nothing was changed: the question was denied, or not answered within 2 minutes.", "Hiçbir şey değiştirilmedi: soru reddedildi ya da 2 dakika içinde yanıtlanmadı."},
+    {"An app already open shows it once it starts again: quit it, then launch it, in the Apps pane.", "Açık bir uygulama bunu yeniden başladığında gösterir: Uygulamalar panelinde kapatıp yeniden açın."},
     {"Putting back what changed", "Değişenler geri alınıyor"},
     {"Putting back what changed, %@ of %@", "Değişenler geri alınıyor, %1$@ / %2$@"},
     {"Give a latitude and a longitude, such as 41.0082, 28.9784", "41.0082, 28.9784 gibi bir enlem ve boylam verin"},
