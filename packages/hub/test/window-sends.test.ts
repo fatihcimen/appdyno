@@ -208,6 +208,24 @@ describe('what a window sends to its device', () => {
     expect(pushed).toHaveLength(1);
   });
 
+  it('says of a push to an app not allowed notifications that none shows, as a caution', async () => {
+    const device = new FakeDevice();
+    device.events = {
+      pushRoutes: () => Promise.resolve([{ type: 'alert', route: 'by hand', fields: [] }]),
+      push: (app: string) =>
+        Promise.resolve(
+          `pushed to ${app} by simctl, which shows none, as it is not allowed notifications`,
+        ),
+    } as unknown as DeviceEvents;
+    const { sends, answer } = sendsOn(device);
+    sends.onWindow({ op: 'control', name: 'push', args: { app: 'dev.app', type: 'alert' } });
+    expect(await answer()).toMatchObject({
+      ok: true,
+      caution: true,
+      text: 'Sent, but no notification shows: the app has not allowed notifications',
+    });
+  });
+
   it("never offers the runner in front as the person's app, where it stands over the home screen", async () => {
     const device = new FakeDevice();
     const listedFor: (string | undefined)[] = [];

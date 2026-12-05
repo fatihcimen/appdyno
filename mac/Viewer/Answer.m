@@ -132,8 +132,10 @@ NSStackView *MVPaneFill(NSView *pane, NSArray<NSView *> *views, CGFloat spacing)
   if (!m[@"ok"]) return;
   _waiting = NO;
   BOOL ok = [m[@"ok"] boolValue];
-  // a state has its symbol and its words as well as its colour
-  [self say:MVSentence(m[@"text"] ?: @"") what:MVSentence(m[@"hint"] ?: @"") symbol:ok ? @"checkmark.circle.fill" : @"exclamationmark.triangle.fill" color:ok ? MVGreen() : MVRed()];
+  _caution = ok && [m[@"caution"] boolValue];
+  // a state has its symbol and its words as well as its colour: done with nothing to show for it is no success
+  NSColor *color = _caution ? MVOrange() : (ok ? MVGreen() : MVRed());
+  [self say:MVSentence(m[@"text"] ?: @"") what:MVSentence(m[@"hint"] ?: @"") symbol:ok && !_caution ? @"checkmark.circle.fill" : @"exclamationmark.triangle.fill" color:color];
   MVSlideIn(self, kSlide);
   MVAnnounce(_what.stringValue.length ? [NSString stringWithFormat:@"%@. %@", _words.stringValue, _what.stringValue] : _words.stringValue);
 }

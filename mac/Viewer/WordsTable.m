@@ -248,6 +248,8 @@ const MVWordRow MVWordTable[] = {
     {"Kept for this session only, for the app above", "Yalnızca bu oturum için, yukarıdaki uygulamaya saklanır"},
     {"Kept for this session only, as %@'s %@ token", "Yalnızca bu oturum için saklanır: %1$@ uygulamasının %2$@ belirteci"},
     {"Kept %@'s %@ token for this session only", "%1$@ uygulamasının %2$@ belirteci yalnızca bu oturum için saklandı"},
+    {"Sent, but no notification shows: the app has not allowed notifications", "Gönderildi, ama bildirim görünmüyor: uygulama bildirimlere izin vermedi"},
+    {"Its code still gets the push while it is in front. To see one, allow notifications when the app asks, then send again.", "Uygulama öndeyken kodu push'u yine de alır. Bildirimi görmek için uygulama sorduğunda bildirimlere izin verin, sonra yeniden gönderin."},
     {"Choose a running device to see its numbers.", "Sayılarını görmek için çalışan bir cihaz seçin."},
     {"Stream", "Yayın"},
     {"Source", "Kaynak"},

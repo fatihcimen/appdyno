@@ -137,6 +137,12 @@ static void checkToken(MVWindow *window, MVPushPane *pane, NSMutableArray<NSDict
                @"ok": @YES,
                @"text": @"Kept dev.app's start token for this session only"}];
   MVCheck(@"push: what became of the token is said, with no move for a person who asked for less, and none of the token", [pane.answer.said containsString:@"session only"] && ![pane.answer.layer animationForKey:@"slide"] && ![note.stringValue containsString:kToken], pane.answer.said);
+  [pane show:@{@"op": @"answer",
+               @"name": @"push",
+               @"ok": @YES,
+               @"caution": @YES,
+               @"text": @"Sent, but no notification shows: the app has not allowed notifications"}];
+  MVCheck(@"push: one sent that shows nothing is a caution, not a success", pane.answer.caution, pane.answer.said);
   MVHoldStill(NO);
   // a secure field with the keyboard keeps the Mac's other apps from what is typed: it lets go
   [window.nsWindow makeFirstResponder:nil];

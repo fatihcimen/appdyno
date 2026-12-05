@@ -61,8 +61,8 @@ NSTextField *MVPaneHeading(NSString *text);
 - (void)sending:(NSString *)words;
 /// The parent's `answer`: a `line` of progress, or `ok` with its `text` and `hint`.
 - (void)show:(NSDictionary *)message;
-/// A send has had no answer yet.
-@property(nonatomic, readonly) BOOL waiting;
+/// A send has had no answer yet; `caution`: its answer did it, with nothing to show for it.
+@property(nonatomic, readonly) BOOL waiting, caution;
 @property(nonatomic, readonly) NSString *said, *hint;
 @end
 

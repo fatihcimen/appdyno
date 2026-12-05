@@ -46,7 +46,16 @@ const ACTS: ReadonlySet<string> = new Set([
 export const NOT_ALLOWED = 'Nothing was done: its question in the window got no yes';
 
 /** What an op answered, as a pane shows it: what it did, or why not and what a person can do about it. */
-type Answer = { ok: boolean; text: string; hint?: string };
+type Answer = { ok: boolean; text: string; hint?: string; caution?: true };
+
+/** A push that went to an app not allowed notifications: none shows, which is no success to a person. */
+const NOT_ALLOWED_PUSH = 'not allowed notifications';
+const UNSHOWN: Answer = {
+  ok: true,
+  caution: true,
+  text: 'Sent, but no notification shows: the app has not allowed notifications',
+  hint: 'Its code still gets the push while it is in front. To see one, allow notifications when the app asks, then send again.',
+};
 
 /**
  * A window's context over its device and its ops, made as first used: the first call opens a session, which starts the
@@ -231,7 +240,8 @@ export function windowSends(
   /** What the pane filled in, as the op takes it: the op refuses what does not fit. */
   const push = async (args: unknown) => {
     const given = args && typeof args === 'object' ? (args as Record<string, unknown>) : {};
-    tell('push', (await call('push', 'send_push', given)).answer);
+    const { answer } = await call('push', 'send_push', given);
+    tell('push', answer.ok && answer.text.includes(NOT_ALLOWED_PUSH) ? UNSHOWN : answer);
   };
 
   const sends = {
