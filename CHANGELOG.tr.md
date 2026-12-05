@@ -2,7 +2,7 @@
 
 [English](CHANGELOG.md)
 
-## 1.5.0 - 2026-12-04
+## 1.5.0 - 2026-12-05
 
 appdyno 1.5.0 bir uygulamanın erişilebilirliğini WCAG'e göre değerlendirir. Her bulgu ne kadar emin olduğunu, neyin ölçüldüğünü, öğeyi hangi araç takımının çizdiğini ve orada neyin değiştirileceğini söyler; bir metnin kontrastı bir kişinin gördüğü gibi okunur, bir ekran daha büyük metin, karanlık mod, daha fazla kontrast, kalın metin ve yatay yönün her birinin altında yeniden denetlenir ve deponun tuttuğu bir baseline CI'ı yalnızca yeni bir bulguda başarısız kılar. `read_screen` `views`, her görünümün kimin API'siyle değiştirildiğini, bir release derlemesinin Compose düğümleri de dahil, söyler. Bir cihazın parolası yalnızca yazılarak kaydedilip kendi kilit ekranına yazılabilir, parolası olmayan bir iPhone kilitlendiğinde açılır ve runner bir iPhone'un dört ayarını Ayarlar uygulamasında ayarlayıp geri koyar. Bir iPhone, telefonda hiçbir şey sorulmadan Wi-Fi için eşleşir. Hiçbir araç eklenmeden, bir istemci artık 1.4.2'deki 33.580 yerine 34.233 karakter okur. Bir flow'un `audit` adımı ve bir sorunun `rule`'unu okuyan kod bir değişiklik isteyebilir, bir proxy uygulamasının oturumu da yalnızca dışa aktarımından okunur: Uyumluluğu bozan değişiklikler'e ve Kaldırılanlar'a bakın.
 
