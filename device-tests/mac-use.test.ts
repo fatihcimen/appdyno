@@ -46,6 +46,8 @@ const SAMPLES = process.env.APPDYNO_MAC_USE_SAMPLE ?? '';
 const OUT = process.env.APPDYNO_MAC_USE_OUT ?? '';
 const LOG = process.env.APPDYNO_MAC_USE_LOG ?? '';
 const MINUTES = Number(process.env.APPDYNO_MAC_USE_MINUTES ?? 0);
+/** Another app put in front where the fixture's screens would be: a big one of the person's, its own screens as they come. */
+const APP = process.env.APPDYNO_MAC_USE_APP ?? '';
 const logged = (line: string) => {
   if (LOG) appendFileSync(LOG, `${new Date().toISOString().slice(11, 23)} ${line}\n`);
 };
@@ -356,9 +358,34 @@ async function withHub(binary: string, drive: (hub: Hub) => Promise<void>) {
  * …?" and waits, and the walk went on under the question, through a form, a list and a log the fixture never showed.
  */
 const openUrl = async (url: string) => {
+  if (APP) {
+    await run('xcrun', ['simctl', 'launch', UDID, APP]);
+    await pause(3_000);
+    return;
+  }
   await run('xcrun', ['simctl', 'launch', UDID, 'dev.appdyno.fixture']);
   await pause(1_000);
   await run('xcrun', ['simctl', 'openurl', UDID, url]);
+  // the fixture writes down a link it took: one left under a question is never written, and the walk stops there; the
+  // fixture's own lines only, as the system writes the link down too, and `log` writes down what it was asked
+  const id = `walk${String(Date.now())}`;
+  await run('xcrun', ['simctl', 'openurl', UDID, `appdyno-fixture://log/${id}`]);
+  const said = `appdyno-fixture log ${id}`;
+  const where = `subsystem == "dev.appdyno.fixture" AND eventMessage CONTAINS "${said}"`;
+  await untilWithin(15_000)(`the fixture taking ${url}`, async () => {
+    const { stdout } = await run('xcrun', [
+      'simctl',
+      'spawn',
+      UDID,
+      'log',
+      'show',
+      '--last',
+      '1m',
+      '--predicate',
+      where,
+    ]);
+    return stdout.includes(said);
+  });
 };
 
 /** The hub as a person uses it: Settings, the fixture, every pane, a HAR of thousands, a condition, another device. */
