@@ -867,6 +867,29 @@ Türü protobuf olan bir gövde şema olmadan okunur ve bir soketin mesajları g
 
 `save`, isteneni aynı biçimde temizlenmiş olarak HAR 1.2 biçiminde yazar; klasörsüz bir ad `appdyno-network/` altına gider.
 
+### Neler gizlenir
+
+Bir isteğin adresi, başlıkları ve gövdeleri, bir yanıt, bir HAR ya da Mac uygulamasının Network panosu onları göstermeden önce, ada ve değere göre temizlenir.
+
+- **Ada göre**: `Authorization`, `Cookie` ve `Set-Cookie` bütünüyle; adı bir kimlik bilgisi sözcüğüyle biten bir başlığın ya da alanın değeri de, `access_token`, `X-Api-Key` ya da `client_secret` gibi.
+- **Değere göre**, adı ne olursa olsun: bir `Bearer` token'ı, bir JWT, bir ödeme kartının numarası ve bir e-posta adresi.
+- **Bir kart numarası**, tek başına duran 14 ila 19 rakamdır: bitişik ya da bir kartın üstünde yazdığı gibi gruplanmış (`4111 1111 1111 1111`, `3782 822463 10005`), o uzunluktaki bir kartın ilk rakamlarıyla ve tutan bir kontrol rakamıyla. Bu yüzden şunlar kalır: bir zaman damgası, kontrol rakamı tutmayan bir rakam dizisi, `+` işaretinden sonra gelen bir telefon numarası, `#` işaretinden sonra gelen bir sipariş numarası, bir yolda `/` işaretinden sonra gelen bir kimlik ve bir tanımlayıcının ya da daha uzun bir sayının içindeki rakamlar.
+- **Bir e-posta adresi**, `@` işaretiyle ya da bir sorgunun ve bir formun yazdığı gibi `%40` ile gizlenir. Bu yüzden şunlar kalır: `icon@2x.png`, `react@18.3.1`, `Main@7f3a2b1`, bir bağlantının `https://user@host` kısmı ve `git@host:path`.
+
+Aynı kurallar her logu da okur ve bu bilerek böyledir: tek bir temizleyici vardır; böylece bir istekte gizlenen, bir logun o istek için yazdığı satırda da gizlenir. `read_logs`, bir crash'in ayrıntısı, bir rapor, bir zaman çizelgesi ve bir ajanın okuduğu uygulama verisi de bir kart numarasını ve bir e-posta adresini gizler. `contains` gizlemeden sonra eşleşir; `mock` `from` ile yakalanmış bir yanıttan yapılan kural da, gövdesinde bunlardan biri olan yerde `•••` sunar.
+
+**Daha fazla ad.** Bir proje, `.appdyno/redact` içinde daha fazla başlık ve alan listeler: her satırda bir ad, `#` işaretinden sonra bir not:
+
+```
+# API'nin bir kişiye verdiği ad
+X-User
+device_id   # telefonun
+```
+
+Bir ad bütün olarak ve büyük küçük harf ayırmadan alınır; yani `x-user`, `x-user-agent` değildir. Harflerden, rakamlardan, `_`, `-` ve `.` işaretlerinden oluşur, en çok 64 karakterdir; başka türlü bir satır hiçbir şey adlandırmaz ve ilk 100 ad sayılır. Listelenen bir başlığın değeri satırının sonuna kadar gizlenir; bir alanınki ise bir kimlik bilgisininki gibi, JSON'da, bir formda ya da bir sorguda. Dosya, bir çalıştırmanın projenin `.appdyno/test.json` dosyasını bulduğu yerde aranır: sunucunun başlatıldığı klasörde ya da onun üstünde, `.appdyno` ya da `.git` tutan en yakın klasörde. Sunucu başlarken bir kez okunur. Orada olmayan, 64 kB'yi aşan ya da okunamayan bir dosya hiçbir şey adlandırmaz ve hiçbir çağrıyı başarısız kılmaz, çünkü yalnızca daha fazlasını gizleyebilir; Dock'tan açılan Mac uygulaması gibi proje klasörü olmayan bir sunucuda ise böyle bir dosya yoktur.
+
+**Gerçek değerler** bir kişinin seçimi olarak kalır, hiçbir zaman bir ajanın değil. Mac uygulamasında Gerçek Değerleri Göster ve Gerçek Değerlerle cURL Olarak Kopyala, bir isteği gönderildiği gibi, yalnızca o pencerede gösterir. `send`, bir isteği yakalamanın tuttuğu kimlik bilgileriyle yeniden gönderir ([aşağıda](#bir-isteği-yeniden-göndermek)); yanıtı da her yanıt gibi temizlenir.
+
 ### Mock kuralları
 
 `mock` kuralları koyar: `*` ile `host/path` ya da yol için `regex=`, `method=`, `query=`; ardından `status=`, `type=`, `header=`, `body=` (bir aracın okuduğu yerde, [yukarıda](#bir-araç-nereden-okur-nereye-yazar), `body=@file`) ya da `fail=offline|timeout|reset|dns|tls|stall|cut` (her biri [aşağıda](#appdynonun-ağ-proxysi)) ya da bu Mac'te veya onun kendi ağında bir host'a `to=` (başkası için `--allow-urls` gerekir; yalın bir `localhost`, `http://127.0.0.1` demektir) ya da `hold` ([aşağıda](#bir-isteği-tutmak)); `delayMs=`, `times=` ve `off` ile birlikte. Verilen kurallar listenin yerini alır, `add` listeye ekler, `[]` temizler, hiçbiri verilmezse her biri kendi kimliğiyle ve aldıklarıyla listelenir: `rule 2fe178: "api.example.com/pay" status=503 (2 taken)`.

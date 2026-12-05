@@ -867,6 +867,29 @@ A body whose type is protobuf is read with no schema and shown as rows, the way 
 
 `save` writes what was asked for as HAR 1.2, cleaned the same way; a name with no folder goes to `appdyno-network/`.
 
+### What is hidden
+
+A request's address, headers and bodies are cleaned before an answer, a HAR or the Mac app's Network pane shows them, by name and by value.
+
+- **By name**: `Authorization`, `Cookie` and `Set-Cookie` whole, and the value of a header or a field whose name ends in a word for a credential, as `access_token`, `X-Api-Key` or `client_secret`.
+- **By value**, whatever names it: a `Bearer` token, a JWT, a payment card's number and an e-mail address.
+- **A card's number** is 14 to 19 digits that stand alone, solid or grouped as a card prints them (`4111 1111 1111 1111`, `3782 822463 10005`), with the first digits a card of that length has and a check digit that holds. So these stay: a timestamp, a run of digits whose check digit fails, a phone number after its `+`, an order's number after `#`, an id in a path after `/`, and digits inside an identifier or a longer number.
+- **An e-mail address** is hidden with its `@` or, as a query and a form write it, `%40`. So these stay: `icon@2x.png`, `react@18.3.1`, `Main@7f3a2b1`, a link's `https://user@host`, and `git@host:path`.
+
+The same rules read every log, and that is by design: there is one cleaner, so that what is hidden in a request is hidden in the line a log prints of it. `read_logs`, a crash's detail, a report, a timeline and an app's data as an agent reads it hide a card's number and an e-mail address too. `contains` matches after hiding, and a rule `mock` `from` makes of a captured answer serves `•••` where its body held one.
+
+**More names.** A project lists more headers and fields in `.appdyno/redact`, one name to a line, with a note after `#`:
+
+```
+# what the API calls a person by
+X-User
+device_id   # the phone's
+```
+
+A name is taken whole and in any case, so `x-user` is not `x-user-agent`. It is letters, digits, `_`, `-` and `.`, 64 at the most; a line that is anything else names nothing, and the first 100 names count. A listed header's value is hidden to the end of its line, and a field's as a credential's is, in JSON, a form or a query. The file is looked for where a run finds a project's `.appdyno/test.json`: in the nearest folder, at or above the one the server is started in, that holds `.appdyno` or `.git`. It is read once, as the server starts. A file that is not there, is over 64 kB or cannot be read names nothing and fails no call, as it only ever hides more; a server with no project folder, as the Mac app opened from the Dock, has none.
+
+**Real values** stay a person's choice and never an agent's. In the Mac app, Show Real Values and Copy as cURL with Real Values show a request as it was sent, in that window alone. `send` sends a request again with the credentials the capture kept ([below](#sending-a-request-again)), and its answer is cleaned as any other.
+
 ### Mock rules
 
 `mock` sets rules: `host/path` with `*`, or `regex=` for the path, `method=`, `query=`; then `status=`, `type=`, `header=`, `body=` (`body=@file` where a tool reads, [above](#where-a-tool-reads-and-writes)), or `fail=offline|timeout|reset|dns|tls|stall|cut` (each [below](#appdynos-network-proxy)), or `to=` a host on this Mac or its own network (any other needs `--allow-urls`; a bare `localhost` is `http://127.0.0.1`), or `hold` ([below](#holding-a-request)), with `delayMs=`, `times=` and `off`. Rules given replace the list, `add` adds to it, `[]` clears, none lists them with what each took, each by its id: `rule 2fe178: "api.example.com/pay" status=503 (2 taken)`.
