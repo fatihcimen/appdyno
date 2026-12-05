@@ -46,6 +46,13 @@ appdyno 1.5.0 bir uygulamanın erişilebilirliğini WCAG'e göre değerlendirir.
 - Loglar paneli bir log gibi okunur, her satırın zamanı ve düzeyi sözcüklerinden önce; yoğun bir uygulamaya yetişir ve önde kişinin bir uygulaması olmadığında nedenini söyler.
 - Erişilebilirlik paneli her bulgunun öğesini adıyla anar, seçileni cihazın görüntüsünde işaretler ve listenin altında bütünüyle söyler. Ayarlarla Denetle her ayarı adıyla söyler.
 - Performans paneli gösterdiği sayıların kimin olduğunu söyler, onları bir ölçekte çizer ve her birinin nasıl durduğunu söyler.
+- Ağ'da Başlat, sondanın giremediği bir Android derlemesinde bunu uygulamanın adıyla söyler ve cihaz bir uygulamanın gönderip aldığını sayıyorsa Baytlar'ı önerir.
+- Erişilebilirlik paneli duran bir ekranı bir kez denetler; büyük bir uygulamanınki birkaç saniyede bir yeniden denetleniyordu. Dışa Aktar yazdığı klasörü adıyla söyler ve Finder'da gösterir.
+- Performans paneli kare hızının ortalamasını bir şeyin hareket ettiği saniyelerden alır: duran bir ekran kare çizmez ve o saniyeler yavaş bir uygulama gibi okunuyordu.
+- Veri paneli bir simulator uygulamasının App Group'larını kendi verisinin yanında sunar ve sistemin uygulama için tuttuğu veritabanlarını uygulamanınkilerden sonra listeler. Yolu verilmeyen `transfer_files` `sql` de onları bu sırayla, her birini tablolarından sonra sistemin tuttuğu diye söyleyerek listeler.
+- Bildirim gösteremeyen bir uygulamaya giden bir bildirim ve cihazın başka bir uygulamaya verdiği bir bağlantı onayla değil uyarıyla söylenir. Açılırken kapanan bir uygulama açıldı diye değil, kapandı diye söylenir.
+- Loglar paneli duraklatılmışken Duraklatıldı der ve bir aramanın eşleştiğini işaretler. Ağ penceresi uzun bir satırı kestiği yerde sarar.
+- Bir simulator'da `all` ile `app` `list`, sistemin simgesi olmayan ya da gizli simgeli, kimsenin açamadığı uygulamalarını listelemez.
 - Uygulamalar paneli bir simulator'ın uygulamalarını kendi simgeleriyle, kişinin kendi uygulamaları önce gösterir. Bir test runner bir uygulama olarak listelenmez, sistemin bir uygulaması sürüm göstermez.
 - Hub'da cihazlar arasında hızlı seçimlerin yalnızca sonuncusu akışını açar; önceden her biri açardı ve pencere Connecting'de kalabilirdi.
 - Flow'lar paneli imlecin altındaki bir kontrast bulgusunu Erişilebilirlik panelinin dediği gibi söyler: karşılamadığı kriter WCAG'nin sözleriyle, ardından ölçülen, `1.4.3 Contrast (Minimum) · 1.673:1 #C8C8C8 on #FFFFFF` gibi; önceden yalnızca cihazın kendi sözlerini, iOS'ta `Contrast failed` diyordu. appdyno'nun kendi ölçüsünün vermediği bir iOS bulgusu, kriterden sonra sistemin sözlerini tutar.

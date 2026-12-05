@@ -46,6 +46,13 @@ appdyno 1.5.0 judges an app's accessibility by WCAG. Each finding says how sure 
 - The Logs pane reads as a log does, each line's time and level before its words, keeps up with a busy app, and says why where no app of the person's is in front.
 - The Accessibility pane names each finding's element, marks the one chosen on the device's picture and says it whole under the list. Check With Settings says each setting by its name.
 - The Performance pane says whose numbers it shows, draws them on a scale and says how each stands.
+- Network's Start on an Android build its probe cannot go into says so by the app's name, and offers Bytes where the device counts what an app sends and receives.
+- The Accessibility pane checks a screen once while it stands still, where a big app's was checked again every few seconds, and Export names the folder it wrote and shows it in Finder.
+- The Performance pane averages the frame rate over the seconds something moved: a still screen draws no frame, and its seconds read as a slow app.
+- The Data pane offers a simulator app's App Groups beside its own data, and lists the databases the system keeps for an app after the app's own. `transfer_files` `sql` with no path lists them in that order, each said to be kept by the system after its tables.
+- A push to an app that may not show notifications, and a link the device gave to another app, are said with a caution, not a check. An app that closes as it starts is said so, not launched.
+- The Logs pane says Paused while it is paused and marks what a search matched. The Network window wraps a long line where it cut it.
+- `app` `list` with `all` on a simulator leaves out the system's apps that have no icon or a hidden one, which no person can open.
 - The Apps pane shows a simulator's apps with their own icons, the person's own first. A test runner is not listed as an app, and an app of the system's shows no version.
 - In the hub, of quick choices of devices only the last opens its stream, where each one did, and the window could stand at Connecting.
 - The Flows pane says a contrast finding under the pointer as the Accessibility pane does: the criterion it fails in WCAG's words, then what was measured, as `1.4.3 Contrast (Minimum) · 1.673:1 #C8C8C8 on #FFFFFF`, where it said the device's own words alone, `Contrast failed` on iOS. An iOS finding that appdyno's own measure does not make keeps the system's words after the criterion.
