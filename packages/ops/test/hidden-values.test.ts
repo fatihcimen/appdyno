@@ -15,7 +15,7 @@ describe("a payment card's number", () => {
       '{"card":"4111111111111111","cvv":"123"}': '{"card":"•••","cvv":"123"}',
       'pan=5500000000000004&exp=12/28': 'pan=•••&exp=12/28',
       '{"n": 30569309025904}': '{"n": •••}',
-      'amex 378282246310005 declined': 'amex ••• declined',
+      'fifteen 378282246310005 declined': 'fifteen ••• declined',
       'x: 6011111111111117, y: 2223003122003222': 'x: •••, y: •••',
       'local scheme 9792000000000003': 'local scheme •••',
       'long 4000000000000000006 end': 'long ••• end',
@@ -28,8 +28,8 @@ describe("a payment card's number", () => {
     const hidden = {
       'paid with 4111 1111 1111 1111 today': 'paid with ••• today',
       '{"card":"4111-1111-1111-1111"}': '{"card":"•••"}',
-      'amex 3782 822463 10005 ok': 'amex ••• ok',
-      'diners 3056 930902 5904': 'diners •••',
+      'fifteen 3782 822463 10005 ok': 'fifteen ••• ok',
+      'fourteen 3056 930902 5904': 'fourteen •••',
       'long 4000 0000 0000 0000 006': 'long •••',
     };
     for (const [line, shown] of Object.entries(hidden)) expect(clean(line), line).toBe(shown);
@@ -72,7 +72,7 @@ describe('an e-mail address', () => {
       'GET https://api.example/users/qa+2@example.com/orders 200':
         'GET https://api.example/users/•••/orders 200',
       'To: Ayse <ayse@example.com.tr>, b@x.io': 'To: Ayse <•••>, •••',
-      'signed in as me@163.com.': 'signed in as •••.',
+      'signed in as me@123.example.': 'signed in as •••.',
       'row_ayse@example.com tapped': '••• tapped',
       'mailto:bob@example.com from host:8080': 'mailto:••• from host:8080',
     };
