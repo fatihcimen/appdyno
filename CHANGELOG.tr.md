@@ -50,6 +50,7 @@ appdyno 1.5.0 bir uygulamanın erişilebilirliğini WCAG'e göre değerlendirir.
 - Erişilebilirlik paneli duran bir ekranı bir kez denetler; büyük bir uygulamanınki birkaç saniyede bir yeniden denetleniyordu. Dışa Aktar yazdığı klasörü adıyla söyler ve Finder'da gösterir.
 - Performans paneli kare hızının ortalamasını bir şeyin hareket ettiği saniyelerden alır: duran bir ekran kare çizmez ve o saniyeler yavaş bir uygulama gibi okunuyordu.
 - Veri paneli bir simulator uygulamasının App Group'larını kendi verisinin yanında sunar ve sistemin uygulama için tuttuğu veritabanlarını uygulamanınkilerden sonra listeler. Yolu verilmeyen `transfer_files` `sql` de onları bu sırayla, her birini tablolarından sonra sistemin tuttuğu diye söyleyerek listeler.
+- Görünümler panelinin listesi bir ağaç olarak durur: her görünüm derinliği kadar içeride ve türünün simgesiyle; önceden hepsi aynı derinlikteydi. Veri panelinin dosyaları klasörlerinin altında girintiyle durur; önceden adın önündeki boşluklar adın parçasıydı.
 - Bildirim gösteremeyen bir uygulamaya giden bir bildirim ve cihazın başka bir uygulamaya verdiği bir bağlantı onayla değil uyarıyla söylenir. Açılırken kapanan bir uygulama açıldı diye değil, kapandı diye söylenir.
 - Loglar paneli duraklatılmışken Duraklatıldı der ve bir aramanın eşleştiğini işaretler. Ağ penceresi uzun bir satırı kestiği yerde sarar.
 - Bir simulator'da `all` ile `app` `list`, sistemin simgesi olmayan ya da gizli simgeli, kimsenin açamadığı uygulamalarını listelemez.

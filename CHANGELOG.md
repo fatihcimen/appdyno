@@ -50,6 +50,7 @@ appdyno 1.5.0 judges an app's accessibility by WCAG. Each finding says how sure 
 - The Accessibility pane checks a screen once while it stands still, where a big app's was checked again every few seconds, and Export names the folder it wrote and shows it in Finder.
 - The Performance pane averages the frame rate over the seconds something moved: a still screen draws no frame, and its seconds read as a slow app.
 - The Data pane offers a simulator app's App Groups beside its own data, and lists the databases the system keeps for an app after the app's own. `transfer_files` `sql` with no path lists them in that order, each said to be kept by the system after its tables.
+- The Views pane's list stands as a tree, each view as deep as it is and with a symbol of its kind, where every view stood at one depth. The Data pane's files stand under their folder by an indent, where spaces before a name were part of it.
 - A push to an app that may not show notifications, and a link the device gave to another app, are said with a caution, not a check. An app that closes as it starts is said so, not launched.
 - The Logs pane says Paused while it is paused and marks what a search matched. The Network window wraps a long line where it cut it.
 - `app` `list` with `all` on a simulator leaves out the system's apps that have no icon or a hidden one, which no person can open.
