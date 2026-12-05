@@ -123,6 +123,7 @@ The Inspector (⌥⌘I) is the system's own, 320 points wide and edge to edge, a
 
 - It tells what an agent did as runs of work, such as "Worked for 40 s · 23 calls", each opening to its calls, such as "Tapped Sign in".
 - An app is named as the device lists it, not by its id, in the calls made before the list came as well.
+- A run is headed by the client that made it, as it names itself; one from the command line by Terminal.
 - A link or a push a person sends from the window is no agent's, and is not listed.
 
 #### Logs and Crashes

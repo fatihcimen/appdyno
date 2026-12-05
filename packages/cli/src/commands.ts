@@ -254,9 +254,10 @@ export function commandsFor(ops: Record<string, Op>): Record<string, Command> {
         }
         const ask = call.yes ? () => Promise.resolve(true) : io.ask;
         try {
-          const { blocks, data } = await inCall({ ...(ask && { ask }), yes: '--yes' }, () =>
-            op.handler(call.args),
-          );
+          // a call from a command line is headed Terminal where a person watches it, not taken for an AI client's;
+          // what it sets stays a command line's, as a capture names it
+          const scope = { ...(ask && { ask }), yes: '--yes', client: 'Terminal', by: 'cli' };
+          const { blocks, data } = await inCall(scope, () => op.handler(call.args));
           for (const b of blocks) {
             if (b.type === 'text') {
               io.out(b.text);

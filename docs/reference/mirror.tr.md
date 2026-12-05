@@ -123,6 +123,7 @@ Denetçi (⌥⌘I) sistemin kendi denetçisidir, 320 nokta genişliğinde ve ken
 
 - Bir ajanın yaptığını iş parçaları halinde anlatır, örneğin "40 saniye çalıştı · 23 çağrı"; her biri çağrılarına açılır, örneğin "Sign in öğesine dokunuldu".
 - Bir uygulama kimliğiyle değil, cihazın listelediği adıyla anılır; liste gelmeden önceki çağrılarda da.
+- Bir iş parçasının başında onu yapan istemcinin kendine verdiği ad durur; komut satırından gelen çağrılarınkinde Terminal.
 - Bir kişinin pencereden gönderdiği bir bağlantı ya da push hiçbir ajanın değildir ve listelenmez.
 
 #### Loglar ve Crash'ler

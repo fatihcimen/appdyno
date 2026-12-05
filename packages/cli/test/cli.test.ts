@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PassThrough } from 'node:stream';
 import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
-import { must, type DeviceProvider } from '@appdyno/core';
+import { callBy, callClient, must, type DeviceProvider } from '@appdyno/core';
 import { createServer } from '@appdyno/mcp';
 import { DEFAULT_POLICY, opsFor, ServerContext } from '@appdyno/ops';
 import { DeviceError } from '@appdyno/protocol';
@@ -390,6 +390,23 @@ describe('commands from the operations', () => {
     await inFolder('/work/two', 'use-device', '--device', other.serial);
     expect(await inFolder('/work/one', 'list-devices', '--selected')).toContain(device.serial);
     expect(await inFolder('/work/two', 'list-devices', '--selected')).toContain(other.serial);
+  });
+
+  it("heads a call from it Terminal, and leaves what it sets a command line's", async () => {
+    const read = must(ops.read_screen, 'read_screen');
+    let seen: unknown[] = [];
+    ops = {
+      ...ops,
+      read_screen: {
+        ...read,
+        handler: (args) => {
+          seen = [callClient(), callBy()];
+          return read.handler(args);
+        },
+      },
+    };
+    expect((await run('read-screen')).code).toBe(0);
+    expect(seen).toEqual(['Terminal', 'cli']);
   });
 
   it('prints a refusal and exits 1', async () => {
