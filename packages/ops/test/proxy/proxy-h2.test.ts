@@ -292,6 +292,42 @@ describe("appdyno's proxy, for an app that asks for HTTP/2", () => {
     expect(await ended(dir)).toMatchObject({ status: 200, bytes: 4 });
   });
 
+  it('offers no WebSocket over HTTP/2: a client is told so, and opens its socket by HTTP/1.1', async () => {
+    set([]);
+    const a = await app();
+    expect(await a.ask('/x')).toMatchObject({ status: 200 });
+    // the extended CONNECT of RFC 8441, which a client may use only where the proxy's settings turn it on
+    expect(a.settings().enableConnectProtocol ?? false).toBe(false);
+    a.close();
+  });
+
+  it('takes a request that says how it ranks, in its headers and after, and answers it as any other', async () => {
+    set([]);
+    const a = await app();
+    const [ranked, other] = await Promise.all([
+      a.ask('/ranked', { method: 'POST', body: 'first', weight: 200 }),
+      a.ask('/other'),
+    ]);
+    a.close();
+    expect(ranked).toMatchObject({ status: 200, ended: true });
+    expect(JSON.parse(ranked.body)).toMatchObject({ path: '/ranked', body: 'first' });
+    expect(other).toMatchObject({ status: 200, ended: true });
+    await ended(dir);
+    expect(entries(dir).at(-1)?.error).toBeUndefined();
+  });
+
+  it('takes a PRIORITY frame, of a stream not yet opened too, and the connection goes on', async () => {
+    set([]);
+    const a = await app();
+    expect(await a.ask('/before')).toMatchObject({ status: 200 });
+    // 5 bytes of type 2 on stream 99: it depends on stream 0, with weight 16
+    const priority = Buffer.from([0, 0, 5, 2, 0, 0, 0, 0, 99, 0, 0, 0, 0, 15]);
+    a.write(priority);
+    expect(await a.ask('/after')).toMatchObject({ status: 200, ended: true });
+    a.close();
+    expect(await ended(dir)).toMatchObject({ url: `${h2()}/after`, status: 200, proto: 'h2' });
+  });
+
   it('holds a request until it is let go, and reads a stream of events as it passes', async () => {
     set(['two.test/held hold']);
     const a = await app();

@@ -5,6 +5,7 @@ import {
   createSecureServer,
   type IncomingHttpHeaders,
   type ServerHttp2Session,
+  type Settings,
 } from 'node:http2';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -107,7 +108,8 @@ export type H2Answer = {
 
 /**
  * An app's connection to `origin` through the proxy's tunnel, by a client that trusts `ca` and offers `alpn` as its
- * TLS opens: what was taken of it, and with HTTP/2 each request as a stream of that one connection.
+ * TLS opens: what was taken of it, and with HTTP/2 each request as a stream of that one connection, with a `weight`
+ * where it says how it ranks; the settings the proxy told it; and bytes written to the connection as they are.
  */
 export function h2Through(port: number, origin: string, ca: string, alpn = ['h2', 'http/1.1']) {
   const u = new URL(origin);
@@ -115,8 +117,15 @@ export function h2Through(port: number, origin: string, ca: string, alpn = ['h2'
     proto: string | false | null;
     ask: (
       path: string,
-      o?: { method?: string; headers?: Record<string, string | string[]>; body?: string | Buffer },
+      o?: {
+        method?: string;
+        headers?: Record<string, string | string[]>;
+        body?: string | Buffer;
+        weight?: number;
+      },
     ) => Promise<H2Answer>;
+    settings: () => Settings;
+    write: (bytes: Buffer) => boolean;
     close: () => void;
   }>((resolve, reject) => {
     const c = request({
@@ -137,12 +146,20 @@ export function h2Through(port: number, origin: string, ca: string, alpn = ['h2'
         resolve({
           proto: secure.alpnProtocol,
           close: () => session.destroy(),
+          settings: () => session.remoteSettings,
+          write: (bytes) => secure.write(bytes),
           ask: (path, o = {}) =>
             new Promise<H2Answer>((done) => {
               const stream = session.request(
                 { ':method': o.method ?? 'GET', ':path': path, ...o.headers },
-                { endStream: false },
+                {
+                  endStream: false,
+                  ...(o.weight !== undefined && { weight: o.weight, exclusive: true }),
+                },
               );
+              // said again once it is open, as a client that ranks its requests anew does
+              if (o.weight !== undefined)
+                stream.once('ready', () => stream.priority({ weight: 1, silent: false }));
               let headers: IncomingHttpHeaders = {};
               let trailers: IncomingHttpHeaders | undefined;
               let ended = false;
