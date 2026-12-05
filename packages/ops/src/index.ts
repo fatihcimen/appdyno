@@ -123,7 +123,7 @@ export {
   UNLOCKED,
 } from './passcode.js';
 export * from './policy.js';
-export { databasesOf, queryOf, tablesOf, withCopy } from './data-sqlite.js';
+export { databasesOf, queryOf, systemStore, tablesOf, withCopy } from './data-sqlite.js';
 export { hiddenPref, prefWrite, prefWritten, redactData } from './data-prefs.js';
 export { sizeText, treeOf } from './data-tree.js';
 export { inToolsets, TOOLSET_NAMES, TOOLSETS, toolsetsOf, type Toolset } from './toolsets.js';

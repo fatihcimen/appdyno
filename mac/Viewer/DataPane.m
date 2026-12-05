@@ -232,7 +232,8 @@ static NSString *rowsOf(NSDictionary *table) {
   if (_part == MVDataSql) {
     for (NSDictionary *db in m[@"databases"] ?: @[]) {
       // its file's name: a simulator's path, Library/Caches/<the app's id>/Cache.db, was cut off at the Inspector's width
-      MVRow *named = [MVRow headerNamed:[db[@"path"] lastPathComponent]];
+      NSString *name = [db[@"path"] lastPathComponent];
+      MVRow *named = [MVRow headerNamed:[db[@"system"] boolValue] ? MVFormat(@"%@, kept by the system", @[name]) : name];
       named.help = db[@"path"];
       [rows addObject:named];
       for (NSDictionary *t in db[@"tables"]) [rows addObject:[self row:t[@"name"] detail:rowsOf(t) symbol:@"tablecells" key:[NSString stringWithFormat:@"t:%@\n%@", db[@"path"], t[@"name"]]]];

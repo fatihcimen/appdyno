@@ -2,7 +2,7 @@ import { dataPath, reportProgress, type AppData } from '@appdyno/core';
 import { z } from 'zod';
 import { approve } from './approval.js';
 import type { ServerContext } from './context.js';
-import { databasesOf, MOST_ROWS, queryOf, tablesOf, withCopy } from './data-sqlite.js';
+import { databasesOf, MOST_ROWS, queryOf, systemStore, tablesOf, withCopy } from './data-sqlite.js';
 import {
   hiddenPref,
   prefsText,
@@ -109,7 +109,7 @@ async function sqlOf(
     reportProgress(`copying ${db}`);
     const tables = await withCopy(data, app, db, (file) => tablesOf(file));
     lines.push(
-      `${db}: ${tables.map((t) => `${t.name} ${String(t.rows)} row${t.rows === 1 ? '' : 's'}`).join(', ') || 'no tables'}`,
+      `${db}${systemStore(db) ? ' (kept by the system)' : ''}: ${tables.map((t) => `${t.name} ${String(t.rows)} row${t.rows === 1 ? '' : 's'}`).join(', ') || 'no tables'}`,
     );
   }
   return lines.join('\n');

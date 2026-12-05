@@ -22,6 +22,7 @@ import {
   queryOf,
   redactData,
   sizeText,
+  systemStore,
   tablesOf,
   treeOf,
   withCopy,
@@ -94,7 +95,8 @@ async function databasesRead(own: AppData, pkg: string, copying?: (name: string)
   const databases = [];
   for (const path of databasesOf(await own.files(pkg, ''))) {
     copying?.(basename(path));
-    databases.push({ path, tables: await withCopy(own, pkg, path, (file) => tablesOf(file)) });
+    const tables = await withCopy(own, pkg, path, (file) => tablesOf(file));
+    databases.push({ path, ...(systemStore(path) && { system: true }), tables });
   }
   return databases;
 }

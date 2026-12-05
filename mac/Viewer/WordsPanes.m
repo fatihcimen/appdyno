@@ -393,6 +393,7 @@ const MVWordRow MVWordTablePanes[] = {
     {"Choose a table, or write a query, to see it here", "Burada görmek için bir tablo seçin ya da bir sorgu yazın"},
     {"%@ rows", "%@ satır"},
     {"Container", "Kapsayıcı"},
+    {"%@, kept by the system", "%@, sistemin tuttuğu"},
     {"The app's own data", "Uygulamanın kendi verileri"},
     {"App Group %@", "Uygulama Grubu %@"},
     {"%@ row", "%@ satır"},

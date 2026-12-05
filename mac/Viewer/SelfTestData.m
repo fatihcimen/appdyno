@@ -140,19 +140,34 @@ static void checkPrefs(MVDataPane *pane, NSMutableArray<NSDictionary *> *sent) {
   MVCheck(@"data: a preferences file of no keys says it is empty", [titles(pane.rows) isEqual:(@[@"dev.app", MVWord(@"Empty")])], titles(pane.rows).description);
 }
 
+/// One database's tables, as the parent tells them.
+static NSDictionary *fixtureSql(void) {
+  return @{@"op": @"answer",
+           @"name": @"data",
+           @"part": @"sql",
+           @"app": @"dev.app",
+           @"databases": @[@{@"path": @"databases/fixture.db",
+                             @"tables": @[@{@"name": @"notes",
+                                            @"rows": @3},
+                                          @{@"name": @"meta",
+                                            @"rows": @1}]}]};
+}
+
 static void checkSql(MVDataPane *pane, NSMutableArray<NSDictionary *> *sent) {
   [sent removeAllObjects];
   [pane choosePart:MVDataSql];
+  [pane show:fixtureSql()];
+  MVCheck(@"data: Databases lists each database by its file's name, its path in its help, and its tables with their rows, one a row", [sent.firstObject[@"part"] isEqual:@"sql"] && [titles(pane.rows) isEqual:(@[@"fixture.db", @"notes", @"meta"])] && [pane.rows[0].help isEqual:@"databases/fixture.db"] && [pane.rows[1].detail isEqual:@"3 rows"] && [pane.rows[2].detail isEqual:@"1 row"], [NSString stringWithFormat:@"%@ %@", titles(pane.rows), [pane.rows valueForKey:@"detail"]]);
+  NSDictionary *cache = @{@"path": @"Library/Caches/dev.app/Cache.db",
+                          @"system": @YES,
+                          @"tables": @[]};
   [pane show:@{@"op": @"answer",
                @"name": @"data",
                @"part": @"sql",
                @"app": @"dev.app",
-               @"databases": @[@{@"path": @"databases/fixture.db",
-                                 @"tables": @[@{@"name": @"notes",
-                                                @"rows": @3},
-                                              @{@"name": @"meta",
-                                                @"rows": @1}]}]}];
-  MVCheck(@"data: Databases lists each database by its file's name, its path in its help, and its tables with their rows, one a row", [sent.firstObject[@"part"] isEqual:@"sql"] && [titles(pane.rows) isEqual:(@[@"fixture.db", @"notes", @"meta"])] && [pane.rows[0].help isEqual:@"databases/fixture.db"] && [pane.rows[1].detail isEqual:@"3 rows"] && [pane.rows[2].detail isEqual:@"1 row"], [NSString stringWithFormat:@"%@ %@", titles(pane.rows), [pane.rows valueForKey:@"detail"]]);
+               @"databases": @[cache]}];
+  MVCheck(@"data: a database the system keeps for the app is named as the system's", [titles(pane.rows) isEqual:@[MVFormat(@"%@, kept by the system", @[@"Cache.db"])]], titles(pane.rows).description);
+  [pane show:fixtureSql()];
   [sent removeAllObjects];
   [pane query:@"SELECT count(*) AS n FROM notes"];
   MVCheck(@"data: a query goes to the only database there is", [sent.lastObject isEqual:(@{@"op": @"control", @"name": @"dataQuery", @"path": @"databases/fixture.db", @"query": @"SELECT count(*) AS n FROM notes"})], sent.description);

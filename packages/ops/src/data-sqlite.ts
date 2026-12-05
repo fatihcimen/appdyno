@@ -12,9 +12,16 @@ export const MOST_ROWS = 50;
 const COPIES = 3;
 const QUERY_MS = 30_000;
 
-/** The app's databases, among its files. */
-export const databasesOf = (entries: DataEntry[]) =>
-  entries.filter((e) => !e.folder && DATABASE.test(e.path)).map((e) => e.path);
+/** A database the system keeps in the app's folder for it, no store of the app's: the URL cache, cookies, TipKit, a web view's. */
+const SYSTEM_STORE =
+  /^Library\/Caches\/[^/]+\/Cache\.db$|^Library\/(HTTPStorages|WebKit)\/|(^|\/)\.tipkit\/|^app_webview\//;
+export const systemStore = (path: string) => SYSTEM_STORE.test(path);
+
+/** The app's databases, among its files: its own first, then the ones the system keeps for it. */
+export const databasesOf = (entries: DataEntry[]) => {
+  const all = entries.filter((e) => !e.folder && DATABASE.test(e.path)).map((e) => e.path);
+  return [...all.filter((p) => !systemStore(p)), ...all.filter(systemStore)];
+};
 
 /** The database with its write-ahead log and the log's index, where the app has them. */
 const withLog = (db: string, entries: DataEntry[]) =>

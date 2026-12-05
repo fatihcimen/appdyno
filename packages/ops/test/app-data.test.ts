@@ -14,7 +14,7 @@ import type { AppData, Pref, PrefsFile } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
-import { queryOf, tablesOf } from '../src/data-sqlite.js';
+import { databasesOf, queryOf, tablesOf } from '../src/data-sqlite.js';
 import { prefsFileFor, prefsText, redactData, typedValue } from '../src/data-prefs.js';
 import { treeLines, treeOf } from '../src/data-tree.js';
 import { DEFAULT_POLICY } from '../src/index.js';
@@ -128,6 +128,28 @@ describe("an app's files", () => {
       'Documents/ 2.0 KB',
       '  notes.json 2.0 KB',
       '2 more: a path narrows the list',
+    ]);
+  });
+});
+
+describe("an app's databases", () => {
+  it('lists its own first, then the ones the system keeps for it: the URL cache, cookies, TipKit', () => {
+    const paths = [
+      'Library/Caches/dev.app/Cache.db',
+      'Library/Application Support/.tipkit/tips-store.db',
+      'Documents/notes.sqlite',
+      'Library/HTTPStorages/dev.app/httpstorages.sqlite',
+      // a database of the app's own by the URL cache's name, where the app put it
+      'Documents/Cache.db',
+      'Library/Application Support/Model.store',
+    ];
+    expect(databasesOf(paths.map((path) => ({ path, size: 1 })))).toEqual([
+      'Documents/notes.sqlite',
+      'Documents/Cache.db',
+      'Library/Application Support/Model.store',
+      'Library/Caches/dev.app/Cache.db',
+      'Library/Application Support/.tipkit/tips-store.db',
+      'Library/HTTPStorages/dev.app/httpstorages.sqlite',
     ]);
   });
 });
