@@ -81,8 +81,31 @@ static void checkAuditFits(void) {
   MVCheck(@"audit: 200 findings are shown in under 100 ms", ms < 100 && pane.rows.count == 201, [NSString stringWithFormat:@"%.0f ms, %lu rows", ms, (unsigned long)pane.rows.count]);
 }
 
+/// A contrast read "6.3988:1 #54595D on #F3F3F2, 2.563 to 6.4457:1 over its background": four places, and a range with
+/// no word of what it needs.
+static void checkContrastFigures(void) {
+  NSMutableDictionary *f = [findingOn(@"", 1) mutableCopy];
+  [f removeObjectForKey:@"label"];
+  f[@"message"] = @"6.3988:1 #54595D on #F3F3F2, 2.563 to 6.4457:1 over its background";
+  f[@"shown"] = @"6.3:1 #54595D on #F3F3F2, needs 4.5:1; 2.5:1 to 6.4:1 over what is behind it";
+  NSMutableArray<NSString *> *said = [NSMutableArray array];
+  for (NSNumber *turkish in @[@NO, @YES]) {
+    MVTestTurkish(turkish.boolValue);
+    MVAuditPane *pane = [[MVAuditPane alloc] initWithFrame:NSMakeRect(0, 0, 288, 900)];
+    [pane show:@{@"op": @"audit",
+                 @"state": @"done",
+                 @"standard": @"wcag22-aa",
+                 @"summary": @"WCAG 2.2 AA",
+                 @"issues": @[f]}];
+    [said addObject:pane.rows.lastObject.title ?: @""];
+  }
+  MVTestTurkish(NO);
+  MVCheck(@"audit: a contrast is said in a person's figures, what it needs and its range in words, in either language", [said isEqual:(@[@"6.3:1 #54595D on #F3F3F2, needs 4.5:1; 2.5:1 to 6.4:1 over what is behind it", @"6.3:1, #F3F3F2 üzerinde #54595D, 4.5:1 gerekir; arkasındakine göre 2.5:1 ile 6.4:1 arası"])], [said componentsJoinedByString:@" | "]);
+}
+
 void MVCheckAudit(MVWindow *window, NSMutableArray<NSDictionary *> *sent) {
   checkAuditFits();
+  checkContrastFigures();
   MVAuditPane *pane = window.inspector.audit;
   void (^marks)(NSDictionary *) = pane.onMark;
   NSMutableArray *marked = [NSMutableArray array];

@@ -2,6 +2,7 @@ import type { AuditIssue, AuditResult, Observed } from '@appdyno/protocol';
 import { describe, expect, it } from 'vitest';
 import {
   boundText,
+  contrastShown,
   evaluate,
   judgeNonTextContrast,
   judgeTextContrast,
@@ -112,6 +113,50 @@ describe('a stroke drawn with antialiasing (F8, F9)', () => {
     const j = judgeTextContrast(m, 16);
     expect(outcome(j)).toBe('cantTell needs-human');
     expect(j !== 'passed' && j.message).toContain('at least');
+  });
+});
+
+describe("a contrast as the Mac app's person reads it", () => {
+  const seenAs = (over: object) =>
+    ({
+      kind: 'contrast',
+      ratio: 6.39885,
+      fg: '#54595D',
+      bg: '#F3F3F2',
+      colours: 'pixels',
+      ...over,
+    }) as Parameters<typeof judgeTextContrast>[0];
+  const shown = (j: ReturnType<typeof judgeTextContrast>) =>
+    j !== 'passed' && j.measured?.kind === 'contrast'
+      ? contrastShown(j.message, j.measured)
+      : undefined;
+
+  it('says each ratio to one place, never rounded up onto what it falls short of, what it needs, and a range in words', () => {
+    const range = judgeTextContrast(seenAs({ bgRange: [2.563, 6.4457] }), 16);
+    // the tool's own words keep their four places
+    expect(range !== 'passed' && range.message).toBe(
+      '6.3988:1 #54595D on #F3F3F2, 2.563 to 6.4457:1 over its background',
+    );
+    expect(shown(range)).toBe(
+      '6.4:1 #54595D on #F3F3F2, needs 4.5:1; 2.6:1 to 6.4:1 over what is behind it',
+    );
+    // 4.4999 is under 4.5, and reads so, as 2.96 is under 3; 5.46 rounds as a person rounds it
+    expect(shown(judgeTextContrast(seenAs({ ratio: 4.4999 }), 16))).toMatch(
+      /^4\.4:1 #54595D on #F3F3F2, needs 4\.5:1(;|$)/,
+    );
+    expect(shown(judgeTextContrast(seenAs({ ratio: 5.46, bgRange: [2.04, 5.46] }), 16))).toBe(
+      '5.5:1 #54595D on #F3F3F2, needs 4.5:1; 2:1 to 5.5:1 over what is behind it',
+    );
+    expect(shown(judgeNonTextContrast(seenAs({ ratio: 2.96 })))).toBe(
+      'icon 2.9:1 #54595D on #F3F3F2, needs 3:1',
+    );
+    // what follows the measure stays as it was
+    expect(shown(judgeTextContrast(seenAs({ ratio: 4.2, profile: 'unknown' }), 16))).toBe(
+      "4.2:1 #54595D on #F3F3F2, needs 4.5:1, the picture's colour profile is not one appdyno reads",
+    );
+    expect(shown(judgeNonTextContrast(seenAs({ ratio: 2.1 })))).toBe(
+      'icon 2.1:1 #54595D on #F3F3F2, needs 3:1',
+    );
   });
 });
 

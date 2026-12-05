@@ -95,6 +95,8 @@ const MVWordRow MVWordTableAccessibility[] = {
     {"icon %@:1 %@ on %@", "simge %1$@:1, %3$@ üzerinde %2$@"},
     {"%@:1 %@ on %@", "%1$@:1, %3$@ üzerinde %2$@"},
     {"%@ to %@:1 over its background", "arka planına göre %1$@ ile %2$@:1 arası"},
+    {"needs %@:1", "%@:1 gerekir"},
+    {"%@ to %@ over what is behind it", "arkasındakine göre %1$@ ile %2$@ arası"},
     {"its strokes thinner than their colour", "çizgileri renklerinden ince"},
     {"beside its main ink at %@:1 %@", "%2$@ ana renginin (%1$@:1) yanında"},
     {"the picture's colour profile is not one appdyno reads", "resmin renk profili appdyno'nun okuduğu bir profil değil"},

@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import {
   anchorsOf,
   baselineLine,
+  contrastShown,
   criterionRow,
   evaluate,
   keyWords,
@@ -51,6 +52,8 @@ export function findingShown(f: A11yFinding, unit: SizeUnit, size: Size | undefi
     type: f.type,
     rule: f.rule,
     message: f.message,
+    // a contrast's figures as a person reads them: the tool's own four places and its words stay in `message`
+    ...(f.measured?.kind === 'contrast' && { shown: contrastShown(f.message, f.measured) }),
     ...(f.label && { label: f.label }),
     ...(f.rect &&
       size && {

@@ -32,6 +32,30 @@ const words = (m: Seen) =>
         : said(m);
 
 /**
+ * A contrast finding's words as a person reads them in the Mac app: each ratio to one place, rounded as a person
+ * rounds 6.3988 to 6.4 but never up onto a threshold it falls short of, as WCAG asks of 4.499; what it needs, and a
+ * background's range said in words; what follows the measure in `message` as it was. None where `message` does not
+ * hold the measure's words. The tool's own answer keeps its four places.
+ */
+export function contrastShown(message: string, m: Measure) {
+  const thresholds = [LARGE_NEED, SMALL_NEED, ENHANCED.small];
+  const place = (n: number) => {
+    const near = Math.round(n * 10) / 10;
+    return thresholds.some((t) => n < t && near >= t) ? cutDown(n, 1) : near;
+  };
+  const ratio = (n: number) => `${place(n)}:1`;
+  const head = `${ratio(m.ratio)} ${m.fg} on ${m.bg}, needs ${m.need}:1`;
+  const shown = m.bgRange
+    ? `${head}; ${ratio(m.bgRange[0])} to ${ratio(m.bgRange[1])} over what is behind it`
+    : m.lowerBound
+      ? `at least ${head}, its strokes thinner than their colour`
+      : m.other
+        ? `${head}, beside its main ink at ${ratio(m.other.ratio)} ${m.other.fg}`
+        : head;
+  return message.includes(words(m)) ? message.replace(words(m), shown) : undefined;
+}
+
+/**
  * The ratios the truth lies between: against the worst and best background seen, up from a thin stroke's, and from a
  * second ink's to the main one's (a caret, an emoji or a link may be no part of the text).
  */

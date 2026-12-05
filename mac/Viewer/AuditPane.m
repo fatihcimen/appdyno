@@ -73,6 +73,12 @@ static NSString *quoted(NSDictionary *f) {
   return [f[@"label"] length] ? [NSString stringWithFormat:@"“%@”", f[@"label"]] : nil;
 }
 
+/// A finding's words as a person reads them: a contrast's figures where the parent gave them, else the tool's own.
+static NSString *findingSaid(NSDictionary *f) {
+  id said = [f[@"shown"] isKindOfClass:NSString.class] ? f[@"shown"] : f[@"message"];
+  return MVCapitalized(MVFindingWords([said description] ?: @""));
+}
+
 /// A finding whole, as the card under the list says it: how bad and how sure, what is wrong, where, and how to fix it.
 static NSString *wholeOf(NSDictionary *f, NSDictionary *names) {
   // a failure says so, and how sure it is; what a person must check says only that
@@ -81,7 +87,7 @@ static NSString *wholeOf(NSDictionary *f, NSDictionary *names) {
   for (NSInteger i = 0; i < kBaselineCount; i++)
     if ([f[@"baseline"] isEqual:kBaseline[i][0]]) [head addObject:MVWord(kBaseline[i][1])];
   if (f[@"variant"]) [head addObject:MVSettingWords([f[@"variant"] description])];
-  NSMutableArray<NSString *> *lines = [NSMutableArray arrayWithObjects:[head componentsJoinedByString:@" · "], MVCapitalized(MVFindingWords([f[@"message"] description] ?: @"")), nil];
+  NSMutableArray<NSString *> *lines = [NSMutableArray arrayWithObjects:[head componentsJoinedByString:@" · "], findingSaid(f), nil];
   if (quoted(f)) [lines addObject:MVFormat(@"On the element %@", @[quoted(f)])];
   if ([f[@"count"] integerValue] > 1) [lines addObject:MVFormat(@"%@ the same at this place", @[[f[@"count"] description]])];
   if (f[@"key"]) [lines addObject:MVFormat(@"Search the source for %@", @[[f[@"key"] description]])];
@@ -252,7 +258,7 @@ static NSTextField *_Nullable wordsIn(NSView *view) {
 - (MVRow *)rowOf:(NSDictionary *)f names:(NSDictionary *)names {
   MVRow *row = [MVRow new];
   NSInteger sure = sureOf(f);
-  row.title = quoted(f) ?: MVCapitalized(MVFindingWords([f[@"message"] description] ?: @""));
+  row.title = quoted(f) ?: findingSaid(f);
   NSMutableArray<NSString *> *parts = [NSMutableArray arrayWithObjects:namesOf(f, names), MVWord(kSure[sure][1]), nil];
   for (NSInteger i = 0; i < kBaselineCount; i++)
     if ([f[@"baseline"] isEqual:kBaseline[i][0]]) [parts addObject:MVWord(kBaseline[i][1])];
