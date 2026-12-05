@@ -122,6 +122,7 @@ Denetçi (⌥⌘I) sistemin kendi denetçisidir, 320 nokta genişliğinde ve ken
 #### Etkinlik
 
 - Bir ajanın yaptığını iş parçaları halinde anlatır, örneğin "40 saniye çalıştı · 23 çağrı"; her biri çağrılarına açılır, örneğin "Sign in öğesine dokunuldu".
+- Bir uygulama kimliğiyle değil, cihazın listelediği adıyla anılır; liste gelmeden önceki çağrılarda da.
 - Bir kişinin pencereden gönderdiği bir bağlantı ya da push hiçbir ajanın değildir ve listelenmez.
 
 #### Loglar ve Crash'ler
@@ -205,7 +206,7 @@ Denetçi (⌥⌘I) sistemin kendi denetçisidir, 320 nokta genişliğinde ve ken
 - Bir SwiftUI ekranında barındıran görünümleri ve SwiftUI'nin üzerine kurulduğu UIKit görünümlerini gösterir; iOS 27.2'de SwiftUI'nin kendi metinlerini ve şekillerini, `read_screen` `views`'in bir agent'a verdiği gibi, göstermez: sözcüklerini `read_screen` verir.
 - Android'de bir Compose ekranı, her derlemede, Compose'un düğümlerini ekranın öğelerinden, her birini onu tutan görünümün altında, rolüyle ve öğenin yerinde gösterir, `read_screen` `views`'in bir agent'a verdiği gibi; o görünüm bulunamazsa bir notla ayrı dururlar.
 - **Görüntüyü Kopyala**, seçilen görünümü, görünümlerin birlikte okunduğu ekran görüntüsünden frame'inden keserek panoya koyar: `take_screenshot` `ref`'in bir ajana ekrandaki bir öğe için verdiği şey.
-- Görünümler panel görününce ve **Yeniden Oku** ile okunur; panel gizliyken ya da bir ölçüm sürerken hiçbir şey okunmaz. **Görünüm Probe'uyla Başlat** bir kayıt ya da bir ölçüm sürerken reddedilir, çünkü uygulamanın yeniden başlaması kayıtta olmazdı. Bir ekran okuyucu için 3B görünüm bir resimdir, liste de her görünümü sözcüklerle söyler.
+- Görünümler panel görününce, sonra ekran her değişip bir saniye durduğunda yeniden okunur; değişen yerleşimi ya da yalnızca sözcükleri olabilir, ilerleyen bir sayaç gibi. Basılacak bir şey yoktur. Panel gizliyken ya da bir ölçüm sürerken hiçbir şey okunmaz. **Görünüm Probe'uyla Başlat** bir kayıt ya da bir ölçüm sürerken reddedilir, çünkü uygulamanın yeniden başlaması kayıtta olmazdı. Bir ekran okuyucu için 3B görünüm bir resimdir, liste de her görünümü sözcüklerle söyler.
 
 #### Veri
 

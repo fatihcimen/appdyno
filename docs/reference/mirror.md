@@ -122,6 +122,7 @@ The Inspector (⌥⌘I) is the system's own, 320 points wide and edge to edge, a
 #### Activity
 
 - It tells what an agent did as runs of work, such as "Worked for 40 s · 23 calls", each opening to its calls, such as "Tapped Sign in".
+- An app is named as the device lists it, not by its id, in the calls made before the list came as well.
 - A link or a push a person sends from the window is no agent's, and is not listed.
 
 #### Logs and Crashes
@@ -205,7 +206,7 @@ The Inspector (⌥⌘I) is the system's own, 320 points wide and edge to edge, a
 - On a SwiftUI screen it shows the hosting views and the UIKit views SwiftUI is built on, and on iOS 27.2 none of SwiftUI's own text and shapes, as `read_screen` `views` gives an agent: `read_screen` has their words.
 - On Android, a Compose screen of any build shows Compose's nodes from the screen's elements, each under the view that holds it, by its role and at the element's place, as `read_screen` `views` gives an agent; where that view is not found they stand apart, with a note.
 - **Copy Picture** puts the view chosen on the board, cut at its frame from the screenshot the views were read with: what `take_screenshot` `ref` gives an agent of an element of the screen.
-- The views are read as the pane shows, and again each time the screen changes and then stands still for a second: there is nothing to press. Nothing is read while the pane is hidden or a measure runs. **Start With the View Probe** is refused while a recording or a measure runs, as a restart of the app would not be in it. To a screen reader the 3D is a picture, and the list says each view in words.
+- The views are read as the pane shows, and again each time the screen changes, its layout or only its words, as a counter that ticks, and then stands still for a second: there is nothing to press. Nothing is read while the pane is hidden or a measure runs. **Start With the View Probe** is refused while a recording or a measure runs, as a restart of the app would not be in it. To a screen reader the 3D is a picture, and the list says each view in words.
 
 #### Data
 
