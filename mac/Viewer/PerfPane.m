@@ -76,6 +76,8 @@ static NSView *grouped(NSArray<NSView *> *rows) {
   NSNumber *_pictureRate;
   double _held, _heldSince;
   NSString *_heldApp;
+  /// Says each row's "… ago" again while the pane shows: said once, it stood at "1 second ago" for minutes.
+  NSTimer *_ago;
 }
 
 - (instancetype)initWithFrame:(NSRect)frame target:(id)target {
@@ -233,6 +235,18 @@ static NSView *grouped(NSArray<NSView *> *rows) {
   }
 }
 
+/// How long ago, as a person says it, of a time in ms since 1970: said as the row draws, so that it moves on.
+static NSString *agoOf(double at) {
+  double gone = NSDate.date.timeIntervalSince1970 * 1000 - at;
+  NSString *const ones[] = {@"1 second ago", @"1 minute ago", @"1 hour ago", @"1 day ago"};
+  NSString *const manies[] = {@"%@ seconds ago", @"%@ minutes ago", @"%@ hours ago", @"%@ days ago"};
+  const double units[] = {1e3, 60e3, 3600e3, 86400e3};
+  int unit = 0;
+  while (unit < 3 && gone >= units[unit + 1]) unit++;
+  long n = MAX(1, lround(gone / units[unit]));
+  return n == 1 ? MVWord(ones[unit]) : MVFormat(manies[unit], @[@(n).stringValue]);
+}
+
 static MVRow *rowOfResult(NSDictionary *result) {
   MVRow *row = [MVRow new];
   // that it ran is no verdict: only what its tool found in it, or that it did not run, gets a mark of its own. A journey
@@ -246,7 +260,13 @@ static MVRow *rowOfResult(NSDictionary *result) {
   // a refusal names the app in front as it is, and whole: a launcher's id was cut in its middle. What was measured says
   // the hub's own words, its runs and what stands behind the number, joined: no name is in it
   NSString *detail = result[@"detail"] ?: @"";
-  row.detail = [result[@"ok"] boolValue] ? MVWord(detail) : MVSentence(detail);
+  detail = [result[@"ok"] boolValue] ? MVWord(detail) : MVSentence(detail);
+  // a kept run's when, said as it draws
+  if ([result[@"at"] isKindOfClass:NSNumber.class]) {
+    NSString *when = agoOf([result[@"at"] doubleValue]);
+    detail = detail.length ? [NSString stringWithFormat:@"%@ · %@", detail, when] : when;
+  }
+  row.detail = detail;
   // a refusal, and what the gate made of a journey and why, are read whole: a cut would leave the reason unread
   row.wraps = !result[@"ok"] || verdict != nil;
   row.help = result[@"why"];
@@ -261,26 +281,44 @@ static MVRow *rowOfResult(NSDictionary *result) {
   return row;
 }
 
-/// A kept run with when it was measured, read once from the time its run names: none stands before all.
-static NSDictionary *withTime(NSDictionary *result) {
-  static NSISO8601DateFormatter *clock;
-  if (!clock) {
-    clock = [NSISO8601DateFormatter new];
-    clock.formatOptions |= NSISO8601DateFormatWithFractionalSeconds;
-  }
-  NSMutableDictionary *line = [result mutableCopy];
-  line[@"at"] = ([result[@"why"] isKindOfClass:NSString.class] ? [clock dateFromString:result[@"why"]] : nil) ?: NSDate.distantPast;
-  return line;
+/// When a line was measured, in ms since 1970: a kept run's as the hub says it, one of this session's as it came.
+static double measuredAt(NSDictionary *result) {
+  id at = result[@"at"] ?: result[@"came"];
+  return [at isKindOfClass:NSNumber.class] ? [at doubleValue] : 0;
+}
+
+/// Newest first, by when each was measured: a refusal of this session stood over a measure the Mac kept after it.
+- (NSArray<NSDictionary *> *)allResults {
+  return [[_kept arrayByAddingObjectsFromArray:_past] sortedArrayWithOptions:NSSortStable
+                                                             usingComparator:^NSComparisonResult(NSDictionary *a, NSDictionary *b) {
+                                                               return [@(measuredAt(b)) compare:@(measuredAt(a))];
+                                                             }];
+}
+
+- (void)viewDidMoveToWindow {
+  [super viewDidMoveToWindow];
+  [_ago invalidate];
+  _ago = nil;
+  if (!self.window) return;
+  __weak MVPerfPane *weak = self;
+  _ago = [NSTimer scheduledTimerWithTimeInterval:10
+                                         repeats:YES
+                                           block:^(__unused NSTimer *timer) {
+                                             [weak sayAgo];
+                                           }];
+}
+
+/// The rows again, where what one says of when has moved on since it was drawn.
+- (void)sayAgo {
+  NSArray<NSDictionary *> *all = self.allResults;
+  NSArray<MVRow *> *drawn = _results.rows;
+  for (NSUInteger i = 0; i < all.count && i < drawn.count; i++)
+    if (![rowOfResult(all[i]).detail isEqual:drawn[i].detail]) return [self listResults];
 }
 
 - (void)listResults {
   NSMutableArray<MVRow *> *rows = [NSMutableArray array];
-  // newest first, by when each was measured: a refusal of this session stood over a measure the Mac kept after it
-  NSArray<NSDictionary *> *all = [[_kept arrayByAddingObjectsFromArray:_past] sortedArrayWithOptions:NSSortStable
-                                                                                     usingComparator:^NSComparisonResult(NSDictionary *a, NSDictionary *b) {
-                                                                                       return [b[@"at"] compare:a[@"at"]];
-                                                                                     }];
-  for (NSDictionary *result in all) [rows addObject:rowOfResult(result)];
+  for (NSDictionary *result in self.allResults) [rows addObject:rowOfResult(result)];
   BOOL first = _resultsCard.hidden;
   _results.rows = rows;
   _none.hidden = _results.rows.count > 0;
@@ -299,7 +337,7 @@ static NSDictionary *withTime(NSDictionary *result) {
     measure.alphaValue = 1;
   }
   NSMutableDictionary *line = [result mutableCopy];
-  line[@"at"] = NSDate.date;
+  line[@"came"] = @(NSDate.date.timeIntervalSince1970 * 1000);
   [_kept insertObject:line atIndex:0];
   _againCard.hidden = ![result[@"again"] boolValue];
   _measured = YES;
@@ -317,9 +355,7 @@ static NSDictionary *withTime(NSDictionary *result) {
 
 /// What was measured here before, newest first: what is kept on the Mac stands in for this session's own lines of the same.
 - (void)showHistory:(NSDictionary *)message {
-  NSMutableArray *past = [NSMutableArray array];
-  for (NSDictionary *result in [message[@"results"] isKindOfClass:NSArray.class] ? message[@"results"] : @[]) [past addObject:withTime(result)];
-  _past = past;
+  _past = [message[@"results"] isKindOfClass:NSArray.class] ? message[@"results"] : @[];
   NSString *app = [message[@"app"] length] ? message[@"app"] : nil;
   // the app in front, by its id, where it is none of the person's: its readings are not shown as theirs
   _notYours = [message[@"notYours"] isKindOfClass:NSString.class] ? message[@"notYours"] : nil;

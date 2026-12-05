@@ -1,4 +1,3 @@
-import { ago } from '@appdyno/core';
 import {
   compareMetric,
   latestRuns,
@@ -17,6 +16,8 @@ export type PastMeasure = {
   title: string;
   value: string;
   detail: string;
+  /** When it was measured, in ms: the window says how long ago as it draws, so that it moves on while the pane stays. */
+  at: number;
   why: string;
   /** A person should look: what was found, or that it could not be judged. */
   flagged: boolean;
@@ -78,19 +79,14 @@ function judged(
   }
 }
 
-const lineOf = (
-  main: PerfRecord,
-  title: string,
-  value: string,
-  c: Comparison,
-  now: number,
-): PastMeasure => {
+const lineOf = (main: PerfRecord, title: string, value: string, c: Comparison): PastMeasure => {
   const { words, ...verdict } = judged(c, main.noise);
   return {
     ok: true,
     title: words ?? title,
     value: words ? '' : value,
-    detail: words ? `${title} ${value} · ${ago(main.at, now)}` : ago(main.at, now),
+    detail: words ? `${title} ${value}` : '',
+    at: Date.parse(main.at),
     why: main.at,
     ...verdict,
   };
@@ -101,7 +97,7 @@ const lineOf = (
  * would hold as a reference for it: the clean runs before it, of its own kind of build. It reads files only: nothing is
  * asked of a device, so a phone is not touched for it.
  */
-export async function measureHistory(dir: string, app: string, serial: string, now = Date.now()) {
+export async function measureHistory(dir: string, app: string, serial: string) {
   const lines: { at: string; line: PastMeasure }[] = [];
   for (const key of await runKeys(dir, { app })) {
     const shape = MAINS.find((m) => m.scenario.test(key.scenario));
@@ -116,7 +112,7 @@ export async function measureHistory(dir: string, app: string, serial: string, n
       const base = alike.length ? { unit, better, runs: alike } : undefined;
       const compared = compareMetric(kind, { samples, build, compile, noise }, base, unit, better);
       if (main.device.serial === serial)
-        lines.push({ at, line: lineOf(main, shape.title, shape.value(value), compared, now) });
+        lines.push({ at, line: lineOf(main, shape.title, shape.value(value), compared) });
       if (loud(noise).length === 0)
         before.push({ at, samples, build, ...(compile && { compile }), noise });
     }

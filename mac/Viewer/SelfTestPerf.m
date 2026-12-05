@@ -2,6 +2,7 @@
 #import "SelfTest.h"
 #import "Window.h"
 #import "Words.h"
+#import <objc/runtime.h>
 
 static MVPerfPane *tallPane(NSWindow **window) {
   MVPerfPane *pane = [[MVPerfPane alloc] initWithFrame:NSMakeRect(0, 0, 276, 1000) target:NSNull.null];
@@ -62,25 +63,23 @@ static void checkNewestFirst(void) {
   [pane showHistory:@{@"results": @[@{@"ok": @YES,
                                       @"title": @"Cold launch",
                                       @"value": @"1754 ms",
-                                      @"why": @"2020-01-01T00:00:00.000Z"}],
+                                      @"at": @1577836800000}],
                       @"app": @"appdyno fixture"}];
   [pane showMeasured:@{@"title": @"No measure", @"detail": @"relaunched with the frame probe", @"hint": @"open the screen to measure again"}];
   [pane showMeasured:@{@"ok": @YES,
                        @"title": @"Scroll",
                        @"value": @"3% jank",
                        @"kept": @YES}];
-  // as the hub writes a run's time, to the millisecond, and as it ends: after the refusal came
-  NSISO8601DateFormatter *clock = [NSISO8601DateFormatter new];
-  clock.formatOptions |= NSISO8601DateFormatWithFractionalSeconds;
-  NSString *now = [clock stringFromDate:[NSDate dateWithTimeIntervalSinceNow:1]];
+  // as the hub says a run's time, in ms since 1970, and as it ends: after the refusal came
+  NSNumber *now = @((NSDate.date.timeIntervalSince1970 + 1) * 1000);
   [pane showHistory:@{@"results": @[@{@"ok": @YES,
                                       @"title": @"Scroll",
                                       @"value": @"3% jank",
-                                      @"why": now},
+                                      @"at": now},
                                     @{@"ok": @YES,
                                       @"title": @"Cold launch",
                                       @"value": @"1754 ms",
-                                      @"why": @"2020-01-01T00:00:00.000Z"}],
+                                      @"at": @1577836800000}],
                       @"app": @"appdyno fixture"}];
   NSArray<MVRow *> *rows = ((MVList *)[pane valueForKey:@"_results"]).rows;
   NSString *order = [[rows valueForKey:@"title"] componentsJoinedByString:@" | "];
@@ -186,6 +185,29 @@ static void checkJourneyVerdicts(void) {
   MVCheck(@"performance: and one with no regression is green", [shown().symbol isEqual:@"checkmark.circle.fill"] && [partsOf(shown().tint) isEqual:partsOf(MVGreen())], partsOf(shown().tint));
 }
 
+/// A kept run's row said "1 second ago" for as long as the pane stayed open.
+static void checkAgoMovesOn(void) {
+  NSWindow *window;
+  MVPerfPane *pane = tallPane(&window);
+  double now = NSDate.date.timeIntervalSince1970 * 1000;
+  [pane showHistory:@{@"results": @[@{@"ok": @YES,
+                                      @"title": @"Scroll",
+                                      @"value": @"12% jank",
+                                      @"detail": @"",
+                                      @"at": @(now - 1000)}],
+                      @"app": @"appdyno fixture"}];
+  MVRow * (^first)(void) = ^{
+    return ((MVList *)[pane valueForKey:@"_results"]).rows.firstObject;
+  };
+  NSString *then = first().detail ?: @"";
+  MVPump(2.2);
+  // the pane's own clock, as it fires while it shows; none is no row said again
+  Ivar ago = class_getInstanceVariable(MVPerfPane.class, "_ago");
+  [(NSTimer *)(ago ? object_getIvar(pane, ago) : nil) fire];
+  NSString *later = first().detail ?: @"";
+  MVCheck(@"performance: a kept run's \"ago\" moves on while the pane shows, with nothing sent again", [then isEqual:MVWord(@"1 second ago")] && [later hasSuffix:@"seconds ago"] && ![later isEqual:then], [NSString stringWithFormat:@"%@ → %@", then, later]);
+}
+
 void MVCheckPerfPane(void) {
   checkJourneyVerdicts();
   checkSaidJoined();
@@ -195,5 +217,6 @@ void MVCheckPerfPane(void) {
   checkNewestFirst();
   checkLongIdWhole();
   checkRefusedWhole();
+  checkAgoMovesOn();
   MVCheckReadings();
 }

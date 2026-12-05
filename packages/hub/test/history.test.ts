@@ -13,7 +13,6 @@ const phone = {
   os: '16',
   virtual: false,
 };
-const NOW = Date.parse('2026-11-05T12:00:00Z');
 const dirs: string[] = [];
 
 const dir = () => {
@@ -60,15 +59,21 @@ afterEach(() => {
 
 describe('what a window says of past measures', () => {
   it('has nothing to say of an app never measured', async () => {
-    expect(await measureHistory(dir(), 'dev.app', phone.serial, NOW)).toEqual([]);
+    expect(await measureHistory(dir(), 'dev.app', phone.serial)).toEqual([]);
   });
 
   it('says a first number as a number, with when', async () => {
     const d = dir();
     await saveRun(d, run('a', '2026-11-05T10:00:00Z', steady));
-    const [line] = await measureHistory(d, 'dev.app', phone.serial, NOW);
-    expect(line).toMatchObject({ title: 'Cold launch', value: '400 ms', flagged: false });
-    expect(line?.detail).toBe('2 hours ago');
+    const [line] = await measureHistory(d, 'dev.app', phone.serial);
+    // when, as the window says it while it draws: a line said once stood at "1 second ago" for minutes
+    expect(line).toMatchObject({
+      title: 'Cold launch',
+      value: '400 ms',
+      flagged: false,
+      detail: '',
+    });
+    expect(line?.at).toBe(Date.parse('2026-11-05T10:00:00Z'));
   });
 
   it('calls a regression what the gate would, newest first, in words', async () => {
@@ -76,10 +81,10 @@ describe('what a window says of past measures', () => {
     for (const [i, day] of ['01', '02', '03', '04'].entries())
       await saveRun(d, run(`r${i}`, `2026-11-${day}T10:00:00Z`, steady));
     await saveRun(d, run('late', '2026-11-05T11:00:00Z', [950, 955, 948, 952, 951]));
-    const lines = await measureHistory(d, 'dev.app', phone.serial, NOW);
+    const lines = await measureHistory(d, 'dev.app', phone.serial);
     expect(lines[0]).toMatchObject({ verdict: 'regression', flagged: true });
     expect(lines[0]?.title).toMatch(/^Regression \+55\d ms$/);
-    expect(lines[0]?.detail).toBe('Cold launch 951 ms · 1 hour ago');
+    expect(lines[0]?.detail).toBe('Cold launch 951 ms');
     expect(lines[1]?.title).toBe('Cold launch');
   });
 
@@ -88,7 +93,7 @@ describe('what a window says of past measures', () => {
     for (const [i, day] of ['01', '02', '03', '04'].entries())
       await saveRun(d, run(`r${i}`, `2026-11-${day}T10:00:00Z`, steady));
     await saveRun(d, run('few', '2026-11-05T11:00:00Z', [950, 955, 948]));
-    const [line] = await measureHistory(d, 'dev.app', phone.serial, NOW);
+    const [line] = await measureHistory(d, 'dev.app', phone.serial);
     expect(line).toMatchObject({ title: 'Could not judge: 3 of 5 samples', flagged: true });
     expect(line?.verdict).toBeUndefined();
   });
@@ -104,7 +109,7 @@ describe('what a window says of past measures', () => {
     );
     await fourDays(d);
     await saveRun(d, run('late', late, slow));
-    const [line] = await measureHistory(d, 'dev.app', phone.serial, NOW);
+    const [line] = await measureHistory(d, 'dev.app', phone.serial);
     expect(line).toMatchObject({ verdict: 'regression', flagged: true });
     expect(line?.title).toMatch(/^Regression \+55\d ms$/);
   });
@@ -114,7 +119,7 @@ describe('what a window says of past measures', () => {
     await saveRun(d, run('debug', '2026-10-31T10:00:00Z', steady, phone, { build: 'debug' }));
     await fourDays(d);
     await saveRun(d, run('late', late, slow));
-    const [line] = await measureHistory(d, 'dev.app', phone.serial, NOW);
+    const [line] = await measureHistory(d, 'dev.app', phone.serial);
     expect(line).toMatchObject({ verdict: 'regression', flagged: true });
   });
 
@@ -122,7 +127,7 @@ describe('what a window says of past measures', () => {
     const d = dir();
     await fourDays(d);
     await saveRun(d, run('late', late, slow, phone, { compile: 'speed' }));
-    const [line] = await measureHistory(d, 'dev.app', phone.serial, NOW);
+    const [line] = await measureHistory(d, 'dev.app', phone.serial);
     expect(line).toMatchObject({ title: 'Cold launch', value: '951 ms', flagged: false });
   });
 
@@ -130,7 +135,7 @@ describe('what a window says of past measures', () => {
     const d = dir();
     await fourDays(d);
     await saveRun(d, run('late', late, slow, phone, { build: 'debug' }));
-    const [line] = await measureHistory(d, 'dev.app', phone.serial, NOW);
+    const [line] = await measureHistory(d, 'dev.app', phone.serial);
     expect(line).toMatchObject({ title: 'Cold launch', value: '951 ms', flagged: false });
   });
 
@@ -138,7 +143,7 @@ describe('what a window says of past measures', () => {
     const d = dir();
     await fourDays(d);
     await saveRun(d, run('late', late, slow, phone, { thermal: 3 }));
-    const [line] = await measureHistory(d, 'dev.app', phone.serial, NOW);
+    const [line] = await measureHistory(d, 'dev.app', phone.serial);
     expect(line).toMatchObject({ title: 'Could not judge: measured under load', flagged: true });
     expect(line?.verdict).toBeUndefined();
   });
@@ -152,7 +157,7 @@ describe('what a window says of past measures', () => {
         load: { host: [1, 1, 1], hostCpus: 10, mirrored: true },
       }),
     );
-    const [line] = await measureHistory(d, 'dev.app', phone.serial, NOW);
+    const [line] = await measureHistory(d, 'dev.app', phone.serial);
     expect(line).toMatchObject({
       title: 'Could not judge: measured with a mirror running',
       flagged: true,
@@ -169,7 +174,7 @@ describe('what a window says of past measures', () => {
       }),
     );
     await saveRun(d, run('late', late, slow));
-    const [line] = await measureHistory(d, 'dev.app', phone.serial, NOW);
+    const [line] = await measureHistory(d, 'dev.app', phone.serial);
     expect(line).toMatchObject({ verdict: 'regression' });
   });
 
@@ -178,14 +183,14 @@ describe('what a window says of past measures', () => {
     await saveRun(d, run('a', '2026-11-01T10:00:00Z', steady));
     await saveRun(d, run('b', '2026-11-02T10:00:00Z', steady));
     await saveRun(d, run('late', late, slow));
-    const [line] = await measureHistory(d, 'dev.app', phone.serial, NOW);
+    const [line] = await measureHistory(d, 'dev.app', phone.serial);
     expect(line).toMatchObject({ title: 'Could not judge: too few runs before it', flagged: true });
   });
 
   it('shows only this device, while judging by its class', async () => {
     const d = dir();
     await saveRun(d, run('other', '2026-11-05T10:00:00Z', steady, { ...phone, serial: 'OTHER' }));
-    expect(await measureHistory(d, 'dev.app', phone.serial, NOW)).toEqual([]);
+    expect(await measureHistory(d, 'dev.app', phone.serial)).toEqual([]);
   });
 });
 
