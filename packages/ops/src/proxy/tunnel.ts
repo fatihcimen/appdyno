@@ -77,7 +77,17 @@ export async function tunnel(p: ProxyState, req: IncomingMessage, client: Socket
     return;
   }
   let secured = false;
-  secure.once('secure', () => (secured = true));
+  // its requests are read from the handshake's end on, as Node's own TLS server hands a connection on: what the app
+  // asked to speak is known only then
+  secure.once('secure', () => {
+    secured = true;
+    try {
+      p.serve(secure, `https://${url.host}`);
+    } catch {
+      // thrown inside the handshake's own callback, where no promise of this tunnel's would take it
+      secure.destroy();
+    }
+  });
   secure.once('close', () => {
     if (secured && !p.asked.has(secure)) unopened(p, url, PINNED);
   });
@@ -88,7 +98,6 @@ export async function tunnel(p: ProxyState, req: IncomingMessage, client: Socket
     unopened(p, url, refused ? NOT_TRUSTED : `TLS: ${e.message}`);
   });
   p.raw.set(secure, client);
-  p.serve(secure, `https://${url.host}`);
 }
 
 /** A tunnel whose TLS never opened, as its one line. */
