@@ -78,6 +78,11 @@ const Case = z.object({
   /** The last attempt's accessibility audits, at its audit steps and under an `audit each` line: `a11y.json`'s. */
   a11y: z.array(RunAudit).optional(),
   /**
+   * The last attempt's JSON answers where they changed shape from the project's network baseline, a line each, as
+   * `GET host/path: response.total was number, now string`: a warning, which fails nothing.
+   */
+  drift: z.array(z.string()).optional(),
+  /**
    * A measured file's scenario, and what the gate said of the run it kept: `pass`, `regression` or `inconclusive`; where
    * it was measured again, how many goes were judged pooled, and what measuring again did or why it was not done.
    */
@@ -394,6 +399,9 @@ function deviceSuites(r: RunRecord, pathOf: (under: string) => string): TestSuit
         const failure = last
           ? plain(last.failure)
           : c.why && { message: `not run: ${c.why}`, detail: c.why };
+        // a change of shape fails nothing and skips nothing: it is said where the case's output is read
+        const drift = (c.drift ?? []).map((d) => `drift: ${d}`);
+        const out = [c.out, ...drift].filter(Boolean).join('\n');
         return [
           {
             name: c.label,
@@ -401,7 +409,7 @@ function deviceSuites(r: RunRecord, pathOf: (under: string) => string): TestSuit
             ...(failure && { failure }),
             ...(busy && c.measured && { skipped: `inconclusive: ${gateSaid(c.measured)}` }),
             ...(retried.length > 0 && { retried }),
-            ...(c.out && { out: c.out }),
+            ...(out && { out }),
             properties: {
               'appdyno.device': c.device,
               ...(r.repo && { 'appdyno.commit': r.repo.commit }),

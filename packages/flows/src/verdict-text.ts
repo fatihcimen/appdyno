@@ -32,6 +32,13 @@ export const gateLines = (r: RunRecord) =>
       : [`${m.outcome.toUpperCase()} ${c.device} ${c.label}: ${gateSaid(m)}`];
   });
 
+/**
+ * Where each file's JSON answers changed shape from the project's network baseline, a line each with its device and
+ * file: a warning beside the verdict, which it leaves as it was.
+ */
+export const driftLines = (r: RunRecord) =>
+  r.cases.flatMap((c) => (c.drift ?? []).map((d) => `DRIFT ${c.device} ${c.label}: ${d}`));
+
 /** The run in one line, the verdict first: what a job's log, a pull request and the page all open with. */
 export function verdictLine(r: RunRecord) {
   const t = tally(r.cases);
@@ -106,6 +113,7 @@ export function verdictText(r: RunRecord, pathOf: (under: string) => string) {
     verdictLine(r),
     ...(r.why.length > 0 ? [`because: ${r.why.join('; ')}`] : []),
     ...gateLines(r),
+    ...driftLines(r),
     ...lines,
     ...(cases.length > lines.length
       ? [`and ${cases.length - lines.length} more: see ${pathOf('index.html')}`]
@@ -181,12 +189,13 @@ export function prBody(r: RunRecord) {
   const cases = notable(r);
   const shown = cases.slice(0, MAX_CASE_LINES);
   const needs = needsLine([...new Set(shown.flatMap((c) => c.needs ?? []))]);
+  const said = [...gateLines(r), ...driftLines(r)];
   return [
     `## appdyno test: ${verdictWord(r)}`,
     '',
     verdictLine(r),
     ...(r.why.length > 0 ? ['', `Because: ${r.why.join('; ')}.`] : []),
-    ...gateLines(r).flatMap((l, i) => [...(i === 0 ? [''] : []), `- ${l}`]),
+    ...said.flatMap((l, i) => [...(i === 0 ? [''] : []), `- ${l}`]),
     ...(shown.length > 0
       ? [
           '',

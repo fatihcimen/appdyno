@@ -8,6 +8,7 @@ import {
   type RunRecord,
   type TestSuite,
   type Timings,
+  driftLines,
   gateLines,
   isFlaky,
   stepsInOrder,
@@ -243,7 +244,7 @@ export function endOf(
     log(
       `${o.failOnFlaky ? 'failed by --fail-on-flaky: ' : ''}flaky, passed only on a retry: ${flaky.join(', ')}`,
     );
-  for (const line of gateLines(r)) log(line);
+  for (const line of [...gateLines(r), ...driftLines(r)]) log(line);
   return { passed: r.verdict === 'PASS', flaky, suites, record: r, ...(page && { page }) };
 }
 

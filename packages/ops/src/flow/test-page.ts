@@ -1,5 +1,6 @@
 import { esc, PAGE_MARK } from '@appdyno/core';
 import {
+  driftLines,
   factsOf,
   failureOf,
   gateLines,
@@ -119,7 +120,7 @@ function gridHtml(r: RunRecord) {
     const failed = c.outcome !== 'passed' && c.outcome !== 'flaky' && !busy;
     const word = c.outcome === 'not_run' ? 'not run' : c.outcome;
     const gate = busy ? undefined : c.measured?.outcome;
-    return `<td class="${failed ? 'bad' : c.outcome === 'flaky' || busy ? 'flaky' : 'ok'}"><a href="#${anchorOf(r, c)}">${word}</a>${c.teardown && !c.teardown.ok ? ' <span class="bad">teardown failed</span>' : ''}${c.cleanup && !c.cleanup.ok ? ' <span class="bad">cleanup failed</span>' : ''}${gate === 'regression' || gate === 'inconclusive' ? ` <span class="${gate === 'regression' ? 'bad' : 'flaky'}">measured: ${gate}</span>` : ''}</td>`;
+    return `<td class="${failed ? 'bad' : c.outcome === 'flaky' || busy ? 'flaky' : 'ok'}"><a href="#${anchorOf(r, c)}">${word}</a>${c.teardown && !c.teardown.ok ? ' <span class="bad">teardown failed</span>' : ''}${c.cleanup && !c.cleanup.ok ? ' <span class="bad">cleanup failed</span>' : ''}${gate === 'regression' || gate === 'inconclusive' ? ` <span class="${gate === 'regression' ? 'bad' : 'flaky'}">measured: ${gate}</span>` : ''}${c.drift ? ' <span class="flaky">drift</span>' : ''}</td>`;
   };
   return [
     '<table>',
@@ -142,7 +143,7 @@ export function testPage(r: RunRecord) {
     `<p class="verdict${{ FAIL: ' fail', INCONCLUSIVE: ' undecided', PASS: '' }[verdictWord(r)]}">${verdictWord(r)}</p>`,
     `<p class="facts">${esc(verdictLine(r))}</p>`,
     ...(r.why.length > 0 ? [`<p class="bad">${esc(r.why.join('; '))}</p>`] : []),
-    ...gateLines(r).map((l) => `<p class="facts">${esc(l)}</p>`),
+    ...[...gateLines(r), ...driftLines(r)].map((l) => `<p class="facts">${esc(l)}</p>`),
     `<ul class="note">${factsOf(r)
       .map((f) => `<li>${esc(f)}</li>`)
       .join(
