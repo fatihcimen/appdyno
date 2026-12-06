@@ -32,7 +32,7 @@ import { fileURLToPath } from 'node:url';
 import { buildDmgBackground, buildGlassIcon, buildIcns, buildMenuGlyph } from './build-icons.mjs';
 import { download } from './download.mjs';
 import { wholeMain } from '../packages/appdyno/scripts/bundling.mjs';
-import { DMG } from './icon-art.mjs';
+import { dmgSettings } from './dmg-art.mjs';
 
 /** The runtime, as nodejs.org publishes its digest: the long-term release in active support, which asks no newer macOS. */
 const NODE = {
@@ -366,8 +366,22 @@ async function dmgbuild() {
 }
 
 /**
- * The image as a person and an update meet it, as dmgbuild leaves a failed copy or icon flag unsaid: the app whole at
- * its root, where `update` takes it from, and the window's parts, with the volume's own icon turned on.
+ * A file's or folder's Finder flags, two bytes into what Finder keeps of it; none kept is none set.
+ * @param {string} path
+ */
+function finderFlags(path) {
+  try {
+    const info = sh('xattr', '-px', 'com.apple.FinderInfo', path).replace(/\s/g, '');
+    return parseInt(info.slice(16, 20), 16);
+  } catch {
+    return 0;
+  }
+}
+
+/**
+ * The image as a person and an update meet it, as dmgbuild leaves a failed copy or Finder flag unsaid: the app whole at
+ * its root, where `update` takes it from, and the window's parts, with the volume's own icon turned on and the app's
+ * extension hidden. The flag is set on the app after it was signed, so its signature is verified with the flag on it.
  * @param {string} dmg
  */
 function checkImage(dmg) {
@@ -387,11 +401,11 @@ function checkImage(dmg) {
     sh('codesign', '--verify', '--deep', '--strict', join(mount, `${NAME}.app`));
     for (const part of ['.VolumeIcon.icns', '.background.tiff', '.DS_Store', 'Applications'])
       if (!existsSync(join(mount, part))) throw new Error(`${image} has no ${part}`);
-    // the folder's Finder flags, two bytes in: kHasCustomIcon, without which Finder shows a plain disk
-    const flags = sh('xattr', '-px', 'com.apple.FinderInfo', mount)
-      .replace(/\s/g, '')
-      .slice(16, 20);
-    if ((parseInt(flags, 16) & 0x400) === 0) throw new Error(`${image} has no icon of its own`);
+    // kHasCustomIcon, without which Finder shows a plain disk
+    if ((finderFlags(mount) & 0x400) === 0) throw new Error(`${image} has no icon of its own`);
+    // kExtensionIsHidden, without which the app's name reads as a file's, `.app` and all
+    if ((finderFlags(join(mount, `${NAME}.app`)) & 0x10) === 0)
+      throw new Error(`${image} shows the extension of ${NAME}.app`);
   } finally {
     sh('hdiutil', 'detach', '-quiet', '-force', mount);
     rmSync(mount, { recursive: true, force: true });
@@ -402,27 +416,11 @@ function checkImage(dmg) {
 async function diskImage() {
   const art = mkdtempSync(join(tmpdir(), 'appdyno-dmg-'));
   buildDmgBackground(art);
-  const settings = {
-    format: 'ULMO',
-    // what dmgbuild's alias to the background says the volume is, whatever it is
-    filesystem: 'HFS+',
-    files: [app],
-    symlinks: { Applications: '/Applications' },
+  const settings = dmgSettings({
+    app,
     icon: join(resources, `${ICON}.icns`),
     background: join(art, 'background.png'),
-    icon_size: DMG.icon,
-    text_size: DMG.text,
-    window_rect: [
-      [200, 120],
-      [DMG.size[0], DMG.size[1] + DMG.title],
-    ],
-    icon_locations: {
-      [`${NAME}.app`]: DMG.app,
-      Applications: DMG.applications,
-      '.background.tiff': DMG.hidden,
-      '.VolumeIcon.icns': DMG.hidden,
-    },
-  };
+  });
   // its settings are Python, and these values read the same in JSON
   const file = join(art, 'settings.py');
   writeFileSync(

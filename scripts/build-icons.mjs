@@ -10,7 +10,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { dmgBackground, GENERATED, iosIcon, macIcon, menuGlyph, social } from './icon-art.mjs';
+import { dmgBackground } from './dmg-art.mjs';
+import { GENERATED, iosIcon, macIcon, menuGlyph, social } from './icon-art.mjs';
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..');
 
