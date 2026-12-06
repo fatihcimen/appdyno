@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Loader } from 'astro/loaders';
 import { REPO } from '../site.ts';
+import { SAID } from './said.ts';
 import { pageOf, routeOf, sourceOf } from './transform.ts';
 
 /** The pages of docs/ that git has or would take: what a local build of an example leaves is not one. */
@@ -42,7 +43,7 @@ export const repoDocs = (): Loader => ({
           id,
           data: {
             title,
-            description,
+            description: SAID[file] ?? description,
             editUrl: `${REPO}/edit/main/docs/${file}`,
             sidebar: { order: order[source.lang].get(file) },
           },
