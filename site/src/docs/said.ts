@@ -28,9 +28,9 @@ export const SAID: Readonly<Record<string, string>> = {
   'reference/perf.tr.md':
     'appdyno iOS ve Android’de açılış süresini, kareleri, belleği, CPU’yu, ağ verisini ve enerjiyi nasıl ölçer, kapı nasıl karar verir, her çağrı ne kadar sürer.',
   'reference/mirror.md':
-    'The live window and the hub of appdyno’s Mac app: every device on your Mac in one window, driven by mouse and keyboard while an agent drives it too.',
+    'The live window and the hub of appdyno: every device on your Mac in one window, driven by mouse and keyboard while an agent drives it too.',
   'reference/mirror.tr.md':
-    'appdyno Mac uygulamasının canlı penceresi ve hub’ı: Mac’inizdeki her cihaz tek pencerede; ajan kullanırken siz de fare ve klavyeyle kullanırsınız.',
+    'appdyno’nun canlı penceresi ve hub’ı: Mac’inizdeki her cihaz tek pencerede; ajan kullanırken siz de fare ve klavyeyle kullanırsınız.',
   'reference/protocol.md':
     'The bytes between appdyno’s host library and the agent on an Android or iOS device: one byte stream, and what travels on it.',
   'reference/protocol.tr.md':

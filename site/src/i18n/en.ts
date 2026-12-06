@@ -1,7 +1,7 @@
 /** Every word of the site in English. `tr.ts` has the same keys, held to them by `Words`. */
 export const en = {
   meta: {
-    title: 'appdyno: an open-source MCP server that drives iOS and Android apps',
+    title: 'appdyno: MCP server for iOS simulators, Android emulators and phones',
     description:
       'An open-source MCP server, command line and Mac app that lets an AI agent drive, test and measure your app on iOS simulators, Android emulators and real phones.',
     locale: 'en_US',
@@ -149,6 +149,27 @@ export const en = {
     },
     cli: 'The command line',
     library: 'The TypeScript library',
+  },
+  devices: {
+    title: 'On iOS simulators, Android emulators and real phones',
+    sub: 'The same tools on all four. What each one needs:',
+    items: [
+      { name: 'iOS simulator', needs: 'Xcode. No account and no signing.' },
+      {
+        name: 'iPhone',
+        needs:
+          'Xcode and Developer Mode. To measure, and on iOS 26 and earlier, a development signing identity with a profile for it.',
+      },
+      { name: 'Android emulator', needs: 'adb, from Android Studio or Google’s platform tools.' },
+      { name: 'Android phone', needs: 'adb, and USB debugging. Wi-Fi once paired.' },
+    ],
+    versions: 'iOS 17 or newer, and Android 8.0 or newer.',
+    stepsTitle: 'Start in three steps',
+    steps: [
+      'On a Mac with Node 22 or newer, run <code>npx -y appdyno install</code> and restart your MCP client.',
+      'Start a simulator or an emulator, or connect a phone.',
+      'Ask your agent: “Open my app, go through checkout, and tell me what breaks.”',
+    ],
   },
   cases: {
     title: 'Three bugs, from report to regression test',
