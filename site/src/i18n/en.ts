@@ -1,26 +1,32 @@
 /** Every word of the site in English. `tr.ts` has the same keys, held to them by `Words`. */
 export const en = {
   meta: {
-    title: 'appdyno: let an AI agent drive, test and measure your mobile app',
+    title: 'appdyno: an open-source MCP server that drives iOS and Android apps',
     description:
-      'Let an AI agent drive, test and measure your mobile app: iOS simulators, Android emulators and real phones, from one open-source MCP server, command line and Mac app.',
+      'An open-source MCP server, command line and Mac app that lets an AI agent drive, test and measure your app on iOS simulators, Android emulators and real phones.',
     locale: 'en_US',
     other: 'Türkçe',
   },
   nav: {
     label: 'Site',
+    skip: 'Skip to content',
+    agent: 'What it does',
     console: 'Try it',
     mac: 'Mac app',
     docs: 'Docs',
     github: 'GitHub',
   },
   hero: {
-    title:
-      'Reproduce a mobile bug, find its cause with measurements, and turn the same flow into a test that runs again.',
-    sub: 'appdyno lets an AI agent drive, test and measure your iOS and Android app.',
+    kicker: 'Open-source MCP server, command line and Mac app',
+    title: 'Let an AI agent drive, test and measure your iOS and Android app.',
+    sub: 'Reproduce a mobile bug, find its cause with measurements, and turn the same flow into a test that runs again. On simulators, emulators and real phones, from your Mac.',
     copy: 'Copy',
     copied: 'Copied',
-    clients: 'Works with any MCP client.',
+    needs:
+      'On a Mac with Node 22 or newer. It adds appdyno to the MCP clients on this Mac, asking which.',
+    start: 'Get started',
+    clients:
+      'Works with any MCP client that starts a local server. Tested with Claude Code, Gemini CLI and opencode.',
     shot: 'A real run: a terminal of MCP tool calls goes through the checkout of the shop example on an iPhone simulator in the appdyno hub, three bags of coffee beans into the cart and on to Place order, which takes the app down, and the answer says it died, with its last log line: Fatal error: Index out of range',
   },
   mascot: {
