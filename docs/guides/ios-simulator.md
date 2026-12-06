@@ -45,7 +45,7 @@ appdyno read-screen  # what is on the screen
 
 ## What a simulator cannot do
 
-A simulator has the Mac's network, so airplane mode, Wi-Fi and mobile data are refused, as are a slow network, an incoming call and a battery level. Each is refused with the reason, and [What each platform can do](../reference/tools.md#what-each-platform-can-do) has the whole table.
+A simulator has the Mac's network, so airplane mode, Wi-Fi and mobile data are refused, as are an incoming call and a battery level. Each is refused with the reason, and [What each platform can do](../reference/tools.md#what-each-platform-can-do) has the whole table.
 
 ## Next
 
