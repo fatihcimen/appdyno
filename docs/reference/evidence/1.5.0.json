@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "version": "1.5.0",
-  "commit": "ca1a8e9124ecb208b311ae9575572d66500aa4f4",
+  "commit": "52d9877f9c8482585bfc8f6a46681e608e57f4d5",
   "runs": [
     {
       "kind": "simulator",
@@ -12,12 +12,12 @@
         "xcode": "27.2 (27B52)",
         "node": "v26.13.1"
       },
-      "at": "2026-12-03T16:47:44Z",
+      "at": "2026-12-06T15:57:05Z",
       "steps": [
         {
           "step": "ios-build",
           "exit": 0,
-          "seconds": 29
+          "seconds": 28
         },
         {
           "step": "fixture-release",
@@ -27,12 +27,12 @@
         {
           "step": "soak-fixture",
           "exit": 0,
-          "seconds": 0
+          "seconds": 1
         },
         {
           "step": "soak",
           "exit": 0,
-          "seconds": 3044
+          "seconds": 3035
         }
       ],
       "suites": [
@@ -42,7 +42,7 @@
           "passed": 4,
           "failed": 0,
           "skipped": 8,
-          "seconds": 964,
+          "seconds": 1105,
           "failures": []
         },
         {
@@ -51,7 +51,7 @@
           "passed": 17,
           "failed": 0,
           "skipped": 0,
-          "seconds": 351,
+          "seconds": 361,
           "failures": []
         },
         {
@@ -60,7 +60,7 @@
           "passed": 1,
           "failed": 0,
           "skipped": 1,
-          "seconds": 271,
+          "seconds": 273,
           "failures": []
         },
         {
@@ -69,7 +69,7 @@
           "passed": 4,
           "failed": 0,
           "skipped": 1,
-          "seconds": 110,
+          "seconds": 109,
           "failures": []
         },
         {
@@ -78,7 +78,7 @@
           "passed": 1,
           "failed": 0,
           "skipped": 0,
-          "seconds": 180,
+          "seconds": 186,
           "failures": []
         },
         {
@@ -87,7 +87,7 @@
           "passed": 5,
           "failed": 0,
           "skipped": 7,
-          "seconds": 102,
+          "seconds": 126,
           "failures": []
         },
         {
@@ -96,7 +96,7 @@
           "passed": 7,
           "failed": 0,
           "skipped": 0,
-          "seconds": 195,
+          "seconds": 201,
           "failures": []
         },
         {
@@ -105,7 +105,7 @@
           "passed": 5,
           "failed": 0,
           "skipped": 16,
-          "seconds": 229,
+          "seconds": 234,
           "failures": []
         },
         {
@@ -114,7 +114,7 @@
           "passed": 1,
           "failed": 0,
           "skipped": 2,
-          "seconds": 288,
+          "seconds": 302,
           "failures": []
         },
         {
@@ -123,7 +123,7 @@
           "passed": 2,
           "failed": 0,
           "skipped": 6,
-          "seconds": 56,
+          "seconds": 57,
           "failures": []
         },
         {
@@ -132,7 +132,7 @@
           "passed": 2,
           "failed": 0,
           "skipped": 1,
-          "seconds": 62,
+          "seconds": 63,
           "failures": []
         },
         {
@@ -141,7 +141,7 @@
           "passed": 9,
           "failed": 0,
           "skipped": 0,
-          "seconds": 224,
+          "seconds": 227,
           "failures": []
         },
         {
@@ -150,7 +150,7 @@
           "passed": 4,
           "failed": 0,
           "skipped": 5,
-          "seconds": 21,
+          "seconds": 19,
           "failures": []
         },
         {
@@ -159,7 +159,7 @@
           "passed": 4,
           "failed": 0,
           "skipped": 11,
-          "seconds": 33,
+          "seconds": 32,
           "failures": []
         },
         {
@@ -177,7 +177,7 @@
           "passed": 8,
           "failed": 0,
           "skipped": 6,
-          "seconds": 26,
+          "seconds": 28,
           "failures": []
         },
         {
@@ -186,7 +186,7 @@
           "passed": 2,
           "failed": 0,
           "skipped": 0,
-          "seconds": 47,
+          "seconds": 46,
           "failures": []
         },
         {
@@ -195,7 +195,7 @@
           "passed": 2,
           "failed": 0,
           "skipped": 0,
-          "seconds": 13,
+          "seconds": 18,
           "failures": []
         },
         {
@@ -204,7 +204,7 @@
           "passed": 2,
           "failed": 0,
           "skipped": 2,
-          "seconds": 14,
+          "seconds": 19,
           "failures": []
         },
         {
@@ -213,7 +213,7 @@
           "passed": 0,
           "failed": 0,
           "skipped": 1,
-          "seconds": 2,
+          "seconds": 1,
           "failures": []
         },
         {
@@ -231,7 +231,7 @@
           "passed": 2,
           "failed": 0,
           "skipped": 2,
-          "seconds": 14,
+          "seconds": 15,
           "failures": []
         },
         {
@@ -249,7 +249,7 @@
           "passed": 24,
           "failed": 0,
           "skipped": 45,
-          "seconds": 134,
+          "seconds": 136,
           "failures": []
         },
         {
@@ -258,7 +258,7 @@
           "passed": 3,
           "failed": 0,
           "skipped": 3,
-          "seconds": 105,
+          "seconds": 107,
           "failures": []
         },
         {
@@ -267,7 +267,7 @@
           "passed": 8,
           "failed": 0,
           "skipped": 8,
-          "seconds": 261,
+          "seconds": 265,
           "failures": []
         },
         {
@@ -303,7 +303,7 @@
           "passed": 1,
           "failed": 0,
           "skipped": 9,
-          "seconds": 22,
+          "seconds": 26,
           "failures": []
         },
         {
@@ -316,7 +316,7 @@
           "failures": []
         },
         {
-          "file": "hub.panes",
+          "file": "hub.network-window",
           "exit": 0,
           "passed": 1,
           "failed": 0,
@@ -325,12 +325,21 @@
           "failures": []
         },
         {
+          "file": "hub.panes",
+          "exit": 0,
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 27,
+          "failures": []
+        },
+        {
           "file": "hub.run-page",
           "exit": 0,
           "passed": 3,
           "failed": 0,
           "skipped": 0,
-          "seconds": 43,
+          "seconds": 46,
           "failures": []
         },
         {
@@ -339,7 +348,7 @@
           "passed": 2,
           "failed": 0,
           "skipped": 1,
-          "seconds": 3,
+          "seconds": 4,
           "failures": []
         },
         {
@@ -357,7 +366,7 @@
           "passed": 43,
           "failed": 0,
           "skipped": 0,
-          "seconds": 381,
+          "seconds": 384,
           "failures": []
         },
         {
@@ -366,7 +375,7 @@
           "passed": 10,
           "failed": 0,
           "skipped": 17,
-          "seconds": 101,
+          "seconds": 105,
           "failures": []
         },
         {
@@ -384,7 +393,7 @@
           "passed": 3,
           "failed": 0,
           "skipped": 2,
-          "seconds": 75,
+          "seconds": 76,
           "failures": []
         },
         {
@@ -393,7 +402,7 @@
           "passed": 8,
           "failed": 0,
           "skipped": 8,
-          "seconds": 47,
+          "seconds": 48,
           "failures": []
         },
         {
@@ -402,7 +411,7 @@
           "passed": 2,
           "failed": 0,
           "skipped": 1,
-          "seconds": 81,
+          "seconds": 80,
           "failures": []
         },
         {
@@ -411,7 +420,7 @@
           "passed": 10,
           "failed": 0,
           "skipped": 0,
-          "seconds": 49,
+          "seconds": 50,
           "failures": []
         },
         {
@@ -474,7 +483,7 @@
           "passed": 23,
           "failed": 0,
           "skipped": 30,
-          "seconds": 64,
+          "seconds": 66,
           "failures": []
         },
         {
@@ -483,7 +492,7 @@
           "passed": 3,
           "failed": 0,
           "skipped": 6,
-          "seconds": 39,
+          "seconds": 42,
           "failures": []
         },
         {
@@ -501,7 +510,7 @@
           "passed": 8,
           "failed": 0,
           "skipped": 10,
-          "seconds": 43,
+          "seconds": 44,
           "failures": []
         },
         {
@@ -528,7 +537,7 @@
           "passed": 3,
           "failed": 0,
           "skipped": 0,
-          "seconds": 238,
+          "seconds": 233,
           "failures": []
         },
         {
@@ -536,8 +545,8 @@
           "exit": 0,
           "passed": 4,
           "failed": 0,
-          "skipped": 17,
-          "seconds": 50,
+          "skipped": 18,
+          "seconds": 47,
           "failures": []
         },
         {
@@ -546,7 +555,7 @@
           "passed": 11,
           "failed": 0,
           "skipped": 20,
-          "seconds": 56,
+          "seconds": 57,
           "failures": []
         },
         {
@@ -555,7 +564,7 @@
           "passed": 6,
           "failed": 0,
           "skipped": 12,
-          "seconds": 86,
+          "seconds": 85,
           "failures": []
         },
         {
@@ -564,7 +573,7 @@
           "passed": 2,
           "failed": 0,
           "skipped": 0,
-          "seconds": 144,
+          "seconds": 143,
           "failures": []
         },
         {
@@ -622,12 +631,21 @@
           "failures": []
         },
         {
+          "file": "hub-switch",
+          "exit": 0,
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 66,
+          "failures": []
+        },
+        {
           "file": "hub",
           "exit": 0,
           "passed": 2,
           "failed": 0,
           "skipped": 0,
-          "seconds": 309,
+          "seconds": 329,
           "failures": []
         },
         {
@@ -636,7 +654,7 @@
           "passed": 6,
           "failed": 0,
           "skipped": 8,
-          "seconds": 326,
+          "seconds": 265,
           "failures": []
         },
         {
@@ -654,14 +672,14 @@
           "passed": 1,
           "failed": 0,
           "skipped": 0,
-          "seconds": 46,
+          "seconds": 44,
           "failures": []
         }
       ],
       "soak": {
-        "minutes": 30.6,
+        "minutes": 30.4,
         "asked": 30,
-        "seed": 1937167790,
+        "seed": 1450228159,
         "threshold": 99,
         "ratePct": 100,
         "calls": 1382,
@@ -670,7 +688,7 @@
         "passed": true
       },
       "mcp": {
-        "minutes": 20,
+        "minutes": 20.1,
         "asked": 20,
         "seed": 0,
         "threshold": 99,
@@ -682,29 +700,29 @@
         "judged": 20,
         "over": 0,
         "serverMb": [
-          210,
-          216.3
+          212.4,
+          215.4
         ],
         "agentMb": [
-          351.9,
-          352
+          352.1,
+          352.1
         ],
         "leftBehind": 0
       },
       "gate": {
-        "at": "2026-12-03T16:25:56Z",
-        "commit": "ca1a8e9124ecb208b311ae9575572d66500aa4f4",
+        "at": "2026-12-06T15:33:33Z",
+        "commit": "52d9877f9c8482585bfc8f6a46681e608e57f4d5",
         "clean": true,
         "steps": [
           {
             "step": "install",
             "exit": 0,
-            "seconds": 1
+            "seconds": 0
           },
           {
             "step": "format",
             "exit": 0,
-            "seconds": 16
+            "seconds": 17
           },
           {
             "step": "lint",
@@ -714,7 +732,7 @@
           {
             "step": "lint-native",
             "exit": 0,
-            "seconds": 494
+            "seconds": 580
           },
           {
             "step": "typecheck",
@@ -724,7 +742,7 @@
           {
             "step": "unit",
             "exit": 0,
-            "seconds": 603
+            "seconds": 637
           },
           {
             "step": "agent",
@@ -739,7 +757,7 @@
           {
             "step": "runner-core",
             "exit": 0,
-            "seconds": 19
+            "seconds": 18
           }
         ]
       }
@@ -753,12 +771,12 @@
         "xcode": "27.2 (27B52)",
         "node": "v26.13.1"
       },
-      "at": "2026-12-03T19:49:06Z",
+      "at": "2026-12-06T19:03:25Z",
       "steps": [
         {
           "step": "fixture-install",
           "exit": 0,
-          "seconds": 2
+          "seconds": 1
         },
         {
           "step": "soak-fixture",
@@ -768,7 +786,7 @@
         {
           "step": "soak",
           "exit": 0,
-          "seconds": 3016
+          "seconds": 3020
         }
       ],
       "suites": [
@@ -778,7 +796,7 @@
           "passed": 5,
           "failed": 0,
           "skipped": 0,
-          "seconds": 236,
+          "seconds": 225,
           "failures": []
         },
         {
@@ -787,7 +805,7 @@
           "passed": 6,
           "failed": 0,
           "skipped": 0,
-          "seconds": 79,
+          "seconds": 78,
           "failures": []
         },
         {
@@ -805,7 +823,7 @@
           "passed": 4,
           "failed": 0,
           "skipped": 8,
-          "seconds": 733,
+          "seconds": 689,
           "failures": []
         },
         {
@@ -814,19 +832,17 @@
           "passed": 1,
           "failed": 0,
           "skipped": 1,
-          "seconds": 222,
+          "seconds": 186,
           "failures": []
         },
         {
           "file": "journey-remeasure",
-          "exit": 1,
-          "passed": 0,
-          "failed": 1,
+          "exit": 0,
+          "passed": 1,
+          "failed": 0,
           "skipped": 0,
-          "seconds": 188,
-          "failures": [
-            "a journey measured again on android measures a slower run short of samples again once, and calls it on both goes pooled"
-          ]
+          "seconds": 161,
+          "failures": []
         },
         {
           "file": "journey",
@@ -834,7 +850,7 @@
           "passed": 2,
           "failed": 0,
           "skipped": 2,
-          "seconds": 224,
+          "seconds": 196,
           "failures": []
         },
         {
@@ -843,7 +859,7 @@
           "passed": 4,
           "failed": 0,
           "skipped": 1,
-          "seconds": 118,
+          "seconds": 119,
           "failures": []
         },
         {
@@ -852,7 +868,7 @@
           "passed": 6,
           "failed": 0,
           "skipped": 6,
-          "seconds": 46,
+          "seconds": 44,
           "failures": []
         },
         {
@@ -861,7 +877,7 @@
           "passed": 4,
           "failed": 0,
           "skipped": 0,
-          "seconds": 106,
+          "seconds": 105,
           "failures": []
         },
         {
@@ -870,7 +886,7 @@
           "passed": 5,
           "failed": 0,
           "skipped": 16,
-          "seconds": 232,
+          "seconds": 231,
           "failures": []
         },
         {
@@ -879,7 +895,7 @@
           "passed": 1,
           "failed": 0,
           "skipped": 2,
-          "seconds": 158,
+          "seconds": 156,
           "failures": []
         },
         {
@@ -888,7 +904,7 @@
           "passed": 21,
           "failed": 0,
           "skipped": 0,
-          "seconds": 295,
+          "seconds": 281,
           "failures": []
         },
         {
@@ -897,7 +913,7 @@
           "passed": 4,
           "failed": 0,
           "skipped": 1,
-          "seconds": 102,
+          "seconds": 103,
           "failures": []
         },
         {
@@ -906,7 +922,7 @@
           "passed": 6,
           "failed": 0,
           "skipped": 2,
-          "seconds": 157,
+          "seconds": 158,
           "failures": []
         },
         {
@@ -915,7 +931,7 @@
           "passed": 7,
           "failed": 0,
           "skipped": 0,
-          "seconds": 254,
+          "seconds": 253,
           "failures": []
         },
         {
@@ -933,7 +949,7 @@
           "passed": 5,
           "failed": 0,
           "skipped": 4,
-          "seconds": 10,
+          "seconds": 7,
           "failures": []
         },
         {
@@ -942,7 +958,7 @@
           "passed": 48,
           "failed": 0,
           "skipped": 0,
-          "seconds": 281,
+          "seconds": 276,
           "failures": []
         },
         {
@@ -951,7 +967,7 @@
           "passed": 3,
           "failed": 0,
           "skipped": 12,
-          "seconds": 10,
+          "seconds": 11,
           "failures": []
         },
         {
@@ -978,7 +994,7 @@
           "passed": 3,
           "failed": 0,
           "skipped": 0,
-          "seconds": 109,
+          "seconds": 110,
           "failures": []
         },
         {
@@ -987,7 +1003,7 @@
           "passed": 1,
           "failed": 0,
           "skipped": 3,
-          "seconds": 10,
+          "seconds": 9,
           "failures": []
         },
         {
@@ -996,7 +1012,7 @@
           "passed": 11,
           "failed": 0,
           "skipped": 0,
-          "seconds": 44,
+          "seconds": 46,
           "failures": []
         },
         {
@@ -1014,7 +1030,7 @@
           "passed": 2,
           "failed": 0,
           "skipped": 2,
-          "seconds": 9,
+          "seconds": 11,
           "failures": []
         },
         {
@@ -1023,7 +1039,7 @@
           "passed": 8,
           "failed": 0,
           "skipped": 5,
-          "seconds": 42,
+          "seconds": 41,
           "failures": []
         },
         {
@@ -1032,7 +1048,7 @@
           "passed": 5,
           "failed": 0,
           "skipped": 0,
-          "seconds": 20,
+          "seconds": 25,
           "failures": []
         },
         {
@@ -1041,7 +1057,7 @@
           "passed": 34,
           "failed": 0,
           "skipped": 35,
-          "seconds": 108,
+          "seconds": 110,
           "failures": []
         },
         {
@@ -1050,7 +1066,7 @@
           "passed": 5,
           "failed": 0,
           "skipped": 0,
-          "seconds": 32,
+          "seconds": 33,
           "failures": []
         },
         {
@@ -1059,7 +1075,7 @@
           "passed": 3,
           "failed": 0,
           "skipped": 3,
-          "seconds": 44,
+          "seconds": 46,
           "failures": []
         },
         {
@@ -1068,7 +1084,7 @@
           "passed": 8,
           "failed": 0,
           "skipped": 8,
-          "seconds": 97,
+          "seconds": 99,
           "failures": []
         },
         {
@@ -1077,7 +1093,7 @@
           "passed": 9,
           "failed": 0,
           "skipped": 21,
-          "seconds": 87,
+          "seconds": 98,
           "failures": []
         },
         {
@@ -1104,7 +1120,7 @@
           "passed": 4,
           "failed": 0,
           "skipped": 6,
-          "seconds": 42,
+          "seconds": 41,
           "failures": []
         },
         {
@@ -1126,12 +1142,21 @@
           "failures": []
         },
         {
-          "file": "hub.panes",
+          "file": "hub.network-window",
           "exit": 0,
           "passed": 1,
           "failed": 0,
           "skipped": 0,
           "seconds": 19,
+          "failures": []
+        },
+        {
+          "file": "hub.panes",
+          "exit": 0,
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 18,
           "failures": []
         },
         {
@@ -1167,7 +1192,7 @@
           "passed": 3,
           "failed": 0,
           "skipped": 2,
-          "seconds": 15,
+          "seconds": 20,
           "failures": []
         },
         {
@@ -1176,7 +1201,7 @@
           "passed": 1,
           "failed": 0,
           "skipped": 1,
-          "seconds": 3,
+          "seconds": 2,
           "failures": []
         },
         {
@@ -1185,7 +1210,7 @@
           "passed": 8,
           "failed": 0,
           "skipped": 8,
-          "seconds": 25,
+          "seconds": 26,
           "failures": []
         },
         {
@@ -1194,7 +1219,7 @@
           "passed": 3,
           "failed": 0,
           "skipped": 0,
-          "seconds": 56,
+          "seconds": 55,
           "failures": []
         },
         {
@@ -1275,7 +1300,7 @@
           "passed": 3,
           "failed": 0,
           "skipped": 0,
-          "seconds": 19,
+          "seconds": 18,
           "failures": []
         },
         {
@@ -1284,7 +1309,7 @@
           "passed": 3,
           "failed": 0,
           "skipped": 0,
-          "seconds": 43,
+          "seconds": 44,
           "failures": []
         },
         {
@@ -1293,7 +1318,7 @@
           "passed": 5,
           "failed": 0,
           "skipped": 4,
-          "seconds": 40,
+          "seconds": 39,
           "failures": []
         },
         {
@@ -1347,16 +1372,16 @@
           "passed": 3,
           "failed": 0,
           "skipped": 6,
-          "seconds": 33,
+          "seconds": 34,
           "failures": []
         },
         {
           "file": "settings",
           "exit": 0,
-          "passed": 15,
+          "passed": 16,
           "failed": 0,
           "skipped": 6,
-          "seconds": 63,
+          "seconds": 67,
           "failures": []
         },
         {
@@ -1383,7 +1408,7 @@
           "passed": 6,
           "failed": 0,
           "skipped": 12,
-          "seconds": 35,
+          "seconds": 36,
           "failures": []
         },
         {
@@ -1401,7 +1426,7 @@
           "passed": 9,
           "failed": 0,
           "skipped": 0,
-          "seconds": 29,
+          "seconds": 28,
           "failures": []
         },
         {
@@ -1410,7 +1435,7 @@
           "passed": 7,
           "failed": 0,
           "skipped": 14,
-          "seconds": 50,
+          "seconds": 51,
           "failures": []
         },
         {
@@ -1428,7 +1453,7 @@
           "passed": 23,
           "failed": 0,
           "skipped": 40,
-          "seconds": 84,
+          "seconds": 88,
           "failures": []
         },
         {
@@ -1446,57 +1471,57 @@
           "passed": 17,
           "failed": 0,
           "skipped": 3,
-          "seconds": 80,
+          "seconds": 79,
           "failures": []
         }
       ],
       "soak": {
         "minutes": 30.2,
         "asked": 30,
-        "seed": 1993123422,
+        "seed": 889770202,
         "threshold": 99,
         "ratePct": 100,
-        "calls": 2813,
+        "calls": 2784,
         "failedCalls": 0,
         "mismatches": 0,
         "passed": true
       },
       "mcp": {
-        "minutes": 20,
+        "minutes": 20.1,
         "asked": 20,
         "seed": 0,
         "threshold": 99,
         "ratePct": 100,
-        "calls": 2133,
+        "calls": 2142,
         "failedCalls": 0,
         "mismatches": 0,
         "passed": true,
         "judged": 22,
         "over": 0,
         "serverMb": [
-          150.9,
-          195.9
+          152.9,
+          196.1
         ],
         "agentMb": [
-          54.2,
-          54.5
+          55.2,
+          55.4
         ],
         "leftBehind": 0
       },
       "gate": {
-        "at": "2026-12-03T16:25:56Z",
-        "commit": "ca1a8e9124ecb208b311ae9575572d66500aa4f4",
+        "at": "2026-12-06T15:33:33Z",
+        "commit": "52d9877f9c8482585bfc8f6a46681e608e57f4d5",
         "clean": true,
         "steps": [
           {
             "step": "install",
             "exit": 0,
-            "seconds": 1
+            "seconds": 0
           },
           {
             "step": "format",
             "exit": 0,
-            "seconds": 16
+            "seconds": 17
           },
           {
             "step": "lint",
@@ -1506,7 +1531,7 @@
           {
             "step": "lint-native",
             "exit": 0,
-            "seconds": 494
+            "seconds": 580
           },
           {
             "step": "typecheck",
@@ -1516,7 +1541,7 @@
           {
             "step": "unit",
             "exit": 0,
-            "seconds": 603
+            "seconds": 637
           },
           {
             "step": "agent",
@@ -1531,32 +1556,10 @@
           {
             "step": "runner-core",
             "exit": 0,
-            "seconds": 19
+            "seconds": 18
           }
         ]
-      },
-      "reruns": [
-        {
-          "of": "journey-remeasure",
-          "at": "2026-12-03T22:11:52Z",
-          "steps": [
-            {
-              "step": "fixture-install",
-              "exit": 0,
-              "seconds": 2
-            }
-          ],
-          "suite": {
-            "file": "journey-remeasure",
-            "exit": 0,
-            "passed": 1,
-            "failed": 0,
-            "skipped": 0,
-            "seconds": 178,
-            "failures": []
-          }
-        }
-      ]
+      }
     }
   ]
 }
