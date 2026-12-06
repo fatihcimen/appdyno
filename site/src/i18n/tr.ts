@@ -20,7 +20,8 @@ export const tr: Words = {
   },
   hero: {
     kicker: 'Açık kaynak MCP sunucusu, CLI ve Mac uygulaması',
-    title: 'Bir yapay zekâ ajanı iOS ve Android uygulamanızı kullansın, test etsin, ölçsün.',
+    title:
+      'Bir yapay zekâ ajanı iOS ve Android uygulamanızı kullansın, test etsin, ölçsün.',
     sub: 'Bir mobil hatayı yeniden üretin, nedenini ölçümlerle bulun ve aynı flow’u yeniden çalışan bir teste dönüştürün. Simulator’da, emulator’da ve gerçek telefonda; Mac’inizden.',
     copy: 'Kopyala',
     copied: 'Kopyalandı',
@@ -100,53 +101,53 @@ export const tr: Words = {
   agent: {
     title: 'Bir ajan neler yapabilir',
     sub: 'Her işlem, ekran durulduktan sonraki haliyle yanıt verir: ajan yaptığı işin sonucunu aynı çağrıda görür.',
-    items: [
-      {
+    items: {
+      act: {
         name: 'Görmek ve dokunmak',
         text: 'Ekranı öğeler halinde okur; bir öğeyi metniyle, id’siyle ya da ref’iyle bulur: dokunur, yazar, kaydırır, öğeyi bulana kadar kaydırır, uzun basar, sürükler, pinch yapar. Tek çağrıda 30 adıma kadar.',
         tools: ['read_screen', 'tap_screen', 'type_text', 'swipe_screen', 'run_steps'],
       },
-      {
+      inside: {
         name: 'Uygulamanın içi',
-        text: 'Görünüm ağacı, başında onu çizen framework’ün adıyla: SwiftUI, UIKit, Compose, Flutter, React Native ya da bir web view. Bir web view’ın sayfaları ve öğeleri; bir uygulamanın dosyaları, tercihleri ve veritabanları.',
+        text: 'Simulator’da ve Android’de görünüm ağacı, başında onu çizen framework’ün adıyla: SwiftUI, UIKit, Compose, Flutter, React Native ya da bir web view. Bir web view’ın sayfaları ve öğeleri; bir uygulamanın dosyaları, tercihleri ve veritabanları.',
         tools: ['read_screen', 'inspect_app', 'transfer_files'],
       },
-      {
+      push: {
         name: 'Push ve bağlantılar',
         text: 'Cihazın kabul ettiği her türde push gönderir; deep link, universal link ya da App Link açar.',
         tools: ['send_push', 'open_link'],
       },
-      {
+      conditions: {
         name: 'Cihaz koşulları',
         text: 'Karanlık mod, yazı boyutu, dil, yavaş ağ, uçak modu ve biyometri; her biri oturum bitince eski haline döner. Konum ya da bir GPX rotası da.',
         tools: ['set_device'],
       },
-      {
+      perf: {
         name: 'Performans',
         text: 'Açılış süresi, kareler, bellek, CPU, ağ verisi ve enerji; platformun kendi araçlarından okunur. Performans kapısı, uygulamayı yavaşlatan bir değişikliği başarısız kılar.',
         tools: ['measure_performance', 'compare_performance'],
       },
-      {
+      network: {
         name: 'Ağ',
         text: 'Bir uygulamanın HTTP trafiği; simulator’da, Android’de ve iPhone’da. İstekler sahte yanıtlanır, tutulur, yeniden gönderilir ya da başarısız kılınır.',
         tools: ['capture_network'],
       },
-      {
+      a11y: {
         name: 'Erişilebilirlik',
         text: 'Bir ekran WCAG 2.2’ye göre değerlendirilir. Her bulgu karşılamadığı ölçütü, ne kadar emin olduğunu ve neyin ölçüldüğünü söyler; hiçbir yanıt uygunluk iddia etmez.',
         tools: ['check_screen'],
       },
-      {
+      evidence: {
         name: 'Kanıt',
         text: 'Video, her adımın raporu, uygulamanın logları ve crash kayıtları, kayıtlı bir görüntüyle görsel karşılaştırma.',
         tools: ['record_session', 'read_logs', 'check_screen'],
       },
-      {
+      flows: {
         name: 'Flow’lar',
         text: 'Ajanın bir kez yaptığı iş, model olmadan, başka bir cihazda, aynı anda birkaç cihazda ve CI’da yeniden çalışır.',
         tools: ['run_flow'],
       },
-    ],
+    },
     cli: 'Komut satırı',
     library: 'TypeScript kütüphanesi',
   },

@@ -1,6 +1,7 @@
 ---
 import type { Words } from '../../i18n/index.ts';
 import { pathIn, type Lang } from '../../site.ts';
+import { WORK, kindsOf } from './agent.ts';
 
 interface Props {
   lang: Lang;
@@ -8,18 +9,6 @@ interface Props {
 }
 const { lang, t } = Astro.props;
 const { agent } = t;
-// the page of the docs that goes on from each thing an agent can do, in the order the words list them
-const MORE = [
-  '/docs/reference/tools/',
-  '/docs/guides/evidence/',
-  '/docs/reference/tools/',
-  '/docs/reference/tools/',
-  '/docs/guides/performance/',
-  '/docs/guides/evidence/',
-  '/docs/guides/accessibility-baseline/',
-  '/docs/guides/evidence/',
-  '/docs/guides/flows/',
-];
 const rest = [
   ['/docs/reference/tools/', t.console.tools],
   ['/docs/reference/cli/', agent.cli],
@@ -34,10 +23,10 @@ const rest = [
     <p class="sub">{agent.sub}</p>
     <ul class="cards">
       {
-        agent.items.map((item, i) => (
+        kindsOf(agent.items).map(([kind, item]) => (
           <li>
             <h3>
-              <a href={pathIn(lang, MORE[i] ?? '/docs/')}>{item.name}</a>
+              <a href={pathIn(lang, WORK[kind])}>{item.name}</a>
             </h3>
             <p>{item.text}</p>
             <p class="tools">

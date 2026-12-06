@@ -43,11 +43,16 @@ for (const chip of chips)
   });
 
 const copy = document.querySelector<HTMLButtonElement>('[data-copy]');
+const said = document.querySelector<HTMLElement>('[data-said]');
 const words = copy?.textContent ?? '';
 copy?.addEventListener('click', () => {
   const copied = () => {
     copy.textContent = copy.dataset.copied ?? words;
-    setTimeout(() => (copy.textContent = words), 1400);
+    if (said) said.textContent = copy.dataset.copied ?? '';
+    setTimeout(() => {
+      copy.textContent = words;
+      if (said) said.textContent = '';
+    }, 1400);
   };
   // with no clipboard to write to, the command is selected for the person to copy
   const select = () => {
