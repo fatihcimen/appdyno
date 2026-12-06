@@ -77,6 +77,8 @@ void MVSlideIn(NSView *view, double from);
 /// While it stands, for a test.
 @property(nonatomic, readonly, nullable) NSWindow *welcomeWindow;
 @end
+/// The welcome's movie for a test, which no parent names one to; nil, and it is the parent's again.
+void MVWelcomeMovie(NSURL *_Nullable movie);
 
 /// Opens a page or a file outside this window, as a person's click asks; a window kept behind only notes it.
 void MVOpenOutside(NSString *where);
