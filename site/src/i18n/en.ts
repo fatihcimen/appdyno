@@ -5,6 +5,8 @@ export const en = {
     description:
       'An open-source MCP server, command line and Mac app that lets an AI agent drive, test and measure your app on iOS simulators, Android emulators and real phones.',
     locale: 'en_US',
+    shareAlt:
+      'The appdyno dragon and name beside the hub: an iPhone simulator live in Settings, with the Performance pane reading frames, CPU and memory',
     other: 'Türkçe',
   },
   nav: {

@@ -23,13 +23,21 @@ const t = words[lang];
 const jsonLd = [
   {
     '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: 'appdyno',
+    url: SITE + pathIn(lang, '/'),
+    inLanguage: lang,
+  },
+  {
+    '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
     name: 'appdyno',
     description: t.meta.description,
     url: SITE + pathIn(lang, '/'),
     image: SITE + SHARE_IMAGE.path,
     applicationCategory: 'DeveloperApplication',
-    operatingSystem: 'macOS',
+    // the server, the command line and the library also run on Linux, for Android
+    operatingSystem: 'macOS, Linux',
     softwareVersion: pkg.version,
     license: 'https://opensource.org/license/mit',
     isAccessibleForFree: true,

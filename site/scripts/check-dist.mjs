@@ -64,6 +64,7 @@ const titles = new Map();
 let checked = 0;
 
 for (const [path, html] of pages) {
+  const inTurkish = path.startsWith('/tr/');
   // what leads somewhere inside the site
   const links = [
     ...valuesOf(html, 'a', 'href'),
@@ -101,9 +102,33 @@ for (const [path, html] of pages) {
     problems.push(`${path}: not exactly one description`);
   if (!one(html, /<meta property="og:image" content="(https:[^"]+)"/g))
     problems.push(`${path}: no image for a share`);
+  for (const share of [
+    'property="og:image:alt"',
+    'name="twitter:title"',
+    'name="twitter:description"',
+  ])
+    if (!one(html, new RegExp(`<meta ${share} content="([^"]+)"`, 'g')))
+      problems.push(`${path}: not exactly one ${share}`);
+  const locale = one(html, /<meta property="og:locale" content="([^"]+)"/g);
+  if (locale !== (inTurkish ? 'tr_TR' : 'en_US'))
+    problems.push(`${path}: its og:locale is not its language's`);
+  // what a search engine reads as data: the type of each block, once it parses
+  /** @type {unknown[]} */
+  const data = [];
+  for (const block of html.matchAll(/<script type="application\/ld\+json">([^]*?)<\/script>/g))
+    try {
+      data.push(JSON.parse(block[1] ?? '')['@type']);
+    } catch {
+      problems.push(`${path}: a block of JSON-LD does not parse`);
+    }
 
   // the page GitHub Pages serves for a missing one stands at no address of its own
   if (path === '/404.html') continue;
+  const wanted = path.includes('/docs/')
+    ? ['BreadcrumbList']
+    : ['WebSite', 'SoftwareApplication', 'FAQPage'];
+  for (const type of wanted)
+    if (!data.includes(type)) problems.push(`${path}: has no ${type} in its JSON-LD`);
   // a name, as an example's, is the same in both languages: a title is a page's own in its language
   const titled = `${path.startsWith('/tr/')} ${title}`;
   if (titles.has(titled)) problems.push(`${path}: its title is also ${titles.get(titled)}'s`);

@@ -37,6 +37,8 @@ export default defineConfig({
       },
       social: [{ icon: 'github', label: 'GitHub', href: REPO }],
       head: SITE_HEAD,
+      // what a page of the docs adds to its own head: src/docs/route.ts
+      routeMiddleware: './src/docs/route.ts',
       // the pages are read from the repository's docs/, where Starlight's own Markdown steps are to run too
       markdown: { processedDirs: ['../docs'] },
       // one 404.html is all GitHub Pages serves: src/pages/404.astro says it in both languages
