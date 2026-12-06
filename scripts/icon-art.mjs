@@ -228,12 +228,18 @@ export function logo(letters = INK) {
 /** The hub's picture on the social card: its stage and Inspector, left of the sidebar, in pixels of docs/images/hub.webp. */
 const SHOT = { from: 244, width: 1240, height: 820, x: 628, y: 64, shown: 612 };
 
+/** The README's first line, as the card breaks it. */
+const FIRST_LINE = ['Let an AI agent drive, test and', 'measure your iOS and Android app.'];
+
 /**
  * GitHub's card for a link to the repository: the mark, the name and the README's first line, beside the hub at work.
+ * The site's cards are the same with their own lines, under the part of the site each is of.
  * @param {string} hub docs/images/hub.webp as a PNG, base64
  * @param {{ face: string, tight: string }} faces the app icon's two renders, PNGs as base64
+ * @param {readonly string[]} [said] the lines under the name
+ * @param {string} [kind] the part of the site, said over the lines
  */
-export function social(hub, faces) {
+export function social(hub, faces, said = FIRST_LINE, kind = '') {
   const [w, h] = [1280, 640];
   const blooms = BLOOMS.map(
     ([x, y, reach, strength, color], i) =>
@@ -244,8 +250,16 @@ export function social(hub, faces) {
   );
   const word = wordmark(72, 336, 58, PALE);
   // a text each, as sips draws no tspan where it is placed
-  const line = (/** @type {number} */ y, /** @type {string} */ text) =>
-    `<text x="72" y="${y}" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="30" fill="${QUIET}">${text}</text>`;
+  const line = (
+    /** @type {number} */ y,
+    /** @type {string} */ text,
+    look = `fill="${QUIET}"`,
+  ) =>
+    `<text x="72" y="${y}" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="30" ${look}>${text}</text>`;
+  const lines = [
+    ...(kind ? [line(430, kind, `font-weight="700" fill="${PALE}"`)] : []),
+    ...said.map((text, i) => line(430 + 42 * (i + (kind ? 1 : 0)), text)),
+  ];
   const scale = SHOT.shown / (SHOT.width - SHOT.from);
   const shown = { w: SHOT.shown, h: n(SHOT.height * scale) };
   const frame = `x="${SHOT.x}" y="${SHOT.y}" width="${shown.w}" height="${shown.h}" rx="18"`;
@@ -256,7 +270,7 @@ export function social(hub, faces) {
     `<rect width="${w}" height="${h}" fill="${NIGHT}"/>` +
     blooms.map((_, i) => `<rect width="${w}" height="${h}" fill="url(#s${String(i)})"/>`).join('') +
     `<g transform="translate(72 96) scale(.1171875)">${macIcon(1024, faces).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g>` +
-    `${word.svg}${line(430, 'Let an AI agent drive, test and')}${line(472, 'measure your iOS and Android app.')}` +
+    `${word.svg}${lines.join('')}` +
     `<rect ${frame} fill="${NIGHT}" opacity=".7" filter="url(#lift)" transform="translate(0 14)"/>` +
     `<image x="${n(SHOT.x - SHOT.from * scale)}" y="${SHOT.y}" width="${n(SHOT.width * scale)}" height="${shown.h}" ` +
     `clip-path="url(#shot)" href="data:image/png;base64,${hub}"/>` +
