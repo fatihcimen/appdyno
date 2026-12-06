@@ -10,6 +10,8 @@ const W = 402;
 const H = 874;
 const TOP = 116;
 const ROW = 52;
+/** The height of a section's letter pinned under the bar, as Select Region's on iOS 27. */
+const PINNED = 28;
 export type Rect = [number, number, number, number];
 
 /** What an iPhone holds that Settings shows. */
@@ -333,6 +335,14 @@ export class FakeSettings implements SettingsHands {
       add('Button', [339, y, 366, y + ROW], { d: `${row.words} yeniden sırala` });
       drags.push({ b: [339, y, 366, y + ROW], id });
     });
+    // Select Region's section letter, pinned under the bar once the list scrolls: a touch there chooses nothing
+    if (this.page === 'region' && this.offset > 0)
+      add(
+        'Other',
+        [0, TOP, W, TOP + PINNED],
+        { d: 'T', f: F.visible | F.enabled },
+        () => undefined,
+      );
     if (this.alert) {
       nodes.push({
         p: 0,

@@ -165,11 +165,35 @@ export function scroll(t: Tree, upward = true, span = 0.5): Path {
   ];
 }
 
-/** Whether a row stands clear of the bars over a page. */
+/**
+ * Where a navigation bar ends, or what is pinned under it: a node from the page's left edge at the bar's foot, shorter
+ * than `row`, as the section's letter Select Region pins there once its list scrolls.
+ */
+const barEnd = (t: Tree, bar: WireNode, row: WireNode) =>
+  Math.max(
+    bar.b[3],
+    ...t.nodes
+      .filter(
+        (n) =>
+          Math.abs(n.b[1] - bar.b[3]) <= 1 &&
+          n.b[0] <= bar.b[0] + 1 &&
+          n.b[3] - n.b[1] < row.b[3] - row.b[1],
+      )
+      .map((n) => n.b[3]),
+  );
+
+/**
+ * Whether a row stands clear of the bars over a page: its centre below what is pinned under the navigation bar too,
+ * where a simulator's fling left United States with a touch at its centre choosing nothing.
+ */
 const clear = (t: Tree, n: WireNode) => {
   const [, top, , bottom] = screenOf(t);
   const y = centre(n).y;
-  return y > top + (bottom - top) * CLEAR_TOP && y < top + (bottom - top) * CLEAR_BOTTOM;
+  const bars = t.nodes.filter((b) => b.c === 'NavigationBar').map((b) => barEnd(t, b, n));
+  return (
+    y > Math.max(top + (bottom - top) * CLEAR_TOP, ...bars) &&
+    y < top + (bottom - top) * CLEAR_BOTTOM
+  );
 };
 
 /** More nodes of one kind than this at one place are a pile of rows off the screen. */

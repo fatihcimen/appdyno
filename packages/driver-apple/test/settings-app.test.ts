@@ -154,6 +154,21 @@ describe("the Settings app driven as a person's hands", () => {
     },
   );
 
+  // a simulator's fling took United States to just under Select Region's bar, its centre under the letter U pinned there
+  it.each([
+    [1.45, 'GB'],
+    [2.05, 'FR'],
+  ])(
+    'with a list carrying a drag %s times as far, touches region %s clear of the letter pinned under the bar',
+    async (fling, region) => {
+      const p = phone();
+      const h = new FakeSettings(p);
+      h.fling = fling;
+      await setWhole(h, `tr_${region} (languages tr-${region}, en-${region})`);
+      expect(p.region).toBe(region);
+    },
+  );
+
   it('touches a row once the list holds still, as one still gliding takes a touch as a stop', async () => {
     const p = phone();
     const h = new FakeSettings(p);
