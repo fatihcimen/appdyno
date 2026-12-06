@@ -3,8 +3,7 @@ import type { Words } from './en.ts';
 /** Every word of the site in Turkish, key for key with `en.ts`. */
 export const tr: Words = {
   meta: {
-    title:
-      'appdyno: iOS simulator’ı, Android emulator’ı ve telefonlar için MCP sunucusu',
+    title: 'appdyno: iOS simulator’ı, Android emulator’ı ve telefonlar için MCP sunucusu',
     description:
       'Bir yapay zekâ ajanı uygulamanızı iOS simulator’ında, Android emulator’ında ve gerçek telefonda kullansın, test etsin, ölçsün: açık kaynak MCP sunucusu, CLI ve Mac uygulaması.',
     locale: 'tr_TR',
@@ -23,8 +22,7 @@ export const tr: Words = {
   },
   hero: {
     kicker: 'Açık kaynak MCP sunucusu, CLI ve Mac uygulaması',
-    title:
-      'Bir yapay zekâ ajanı iOS ve Android uygulamanızı kullansın, test etsin, ölçsün.',
+    title: 'Bir yapay zekâ ajanı iOS ve Android uygulamanızı kullansın, test etsin, ölçsün.',
     sub: 'Bir mobil hatayı yeniden üretin, nedenini ölçümlerle bulun ve aynı flow’u yeniden çalışan bir teste dönüştürün. Simulator’da, emulator’da ve gerçek telefonda; Mac’inizden.',
     copy: 'Kopyala',
     copied: 'Kopyalandı',
