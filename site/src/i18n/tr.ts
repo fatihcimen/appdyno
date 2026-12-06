@@ -3,7 +3,8 @@ import type { Words } from './en.ts';
 /** Every word of the site in Turkish, key for key with `en.ts`. */
 export const tr: Words = {
   meta: {
-    title: 'appdyno: iOS ve Android uygulamalarını kullanan açık kaynak MCP sunucusu',
+    title:
+      'appdyno: iOS simulator’ı, Android emulator’ı ve telefonlar için MCP sunucusu',
     description:
       'Bir yapay zekâ ajanı uygulamanızı iOS simulator’ında, Android emulator’ında ve gerçek telefonda kullansın, test etsin, ölçsün: açık kaynak MCP sunucusu, CLI ve Mac uygulaması.',
     locale: 'tr_TR',
@@ -152,6 +153,33 @@ export const tr: Words = {
     },
     cli: 'Komut satırı',
     library: 'TypeScript kütüphanesi',
+  },
+  devices: {
+    title: 'iOS simulator’ında, Android emulator’ında ve gerçek telefonda',
+    sub: 'Dördünde de aynı araçlar. Her birinin gerektirdikleri:',
+    items: [
+      { name: 'iOS simulator’ı', needs: 'Xcode. Hesap da imzalama da gerekmez.' },
+      {
+        name: 'iPhone',
+        needs:
+          'Xcode ve Geliştirici Modu. Ölçmek için ve iOS 26 ile öncesinde bir geliştirme imzası ve ona ait bir profil.',
+      },
+      {
+        name: 'Android emulator’ı',
+        needs: 'Android Studio’dan ya da Google’ın platform-tools paketinden gelen adb.',
+      },
+      {
+        name: 'Android telefon',
+        needs: 'adb ve USB hata ayıklama. Bir kez eşleştirildikten sonra Wi-Fi.',
+      },
+    ],
+    versions: 'iOS 17 ya da daha yenisi ve Android 8.0 ya da daha yenisi.',
+    stepsTitle: 'Üç adımda başlayın',
+    steps: [
+      'Node 22 ya da daha yenisi kurulu bir Mac’te <code>npx -y appdyno install</code> çalıştırın ve MCP istemcinizi yeniden başlatın.',
+      'Bir simulator ya da emulator açın veya bir telefon bağlayın.',
+      'Ajanınıza sorun: “Uygulamamı aç, ödeme adımlarından geç ve neyin bozulduğunu söyle.”',
+    ],
   },
   cases: {
     title: 'Üç hata: hata raporundan regression test’e',
