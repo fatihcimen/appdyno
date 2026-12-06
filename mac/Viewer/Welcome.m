@@ -1,7 +1,9 @@
 // The first time the hub opens, a moment of welcome: the site's dragon flies in, lands and breathes the word alight, and
 // under it the three things a person does first, each a button that does it. Help → Welcome opens it again.
 // The dragon is welcome.mov beside these sources, which scripts/render-dragon.py draws from the dragon's model; the fire
-// and the word are drawn here, so the word is in the Mac's language. A person who asked for less motion gets the end.
+// and the word are drawn here, so the word is in the Mac's language. The three things stand from the start, for a
+// pointer, a keyboard or VoiceOver to take: the dragon has its moment over them, and holds no one up. The movie is read
+// off the main thread and starts as it is ready. A person who asked for less motion gets the end, still.
 #import "Defaults.h"
 #import "HubParts.h"
 #import "Words.h"
@@ -15,6 +17,8 @@ static const NSPoint kMouth = {190, 167};
 static const double kWordLeft = 214, kWordMiddle = 140, kWordSize = 50;
 /// When in the movie the fire burns, and when the movie ends: the clip's own times, from where it starts in the movie.
 static const double kFireFrom = 2.05, kFireUntil = 2.38, kEnds = 3.6;
+/// How far the three things slide as they arrive.
+static const double kStepsFrom = 24;
 
 @interface MVWelcome : NSObject <NSWindowDelegate>
 @property(nonatomic, readonly) MVOffscreenWindow *window;
@@ -22,6 +26,8 @@ static const double kFireFrom = 2.05, kFireUntil = 2.38, kEnds = 3.6;
 
 /// The window's ground, the hub's own, painted again as the look changes.
 @interface MVWelcomeGround : NSView
+/// The look changed: what stands on this ground in the look's colours takes them again.
+@property(nonatomic, copy, nullable) dispatch_block_t onLook;
 @end
 
 @implementation MVWelcomeGround
@@ -40,13 +46,20 @@ static const double kFireFrom = 2.05, kFireUntil = 2.38, kEnds = 3.6;
 - (void)viewDidChangeEffectiveAppearance {
   [super viewDidChangeEffectiveAppearance];
   self.needsDisplay = YES;
+  if (self.onLook) self.onLook();
 }
 @end
 
 static MVWelcome *gWelcome;
+static NSURL *gMovie;
+
+void MVWelcomeMovie(NSURL *movie) {
+  gMovie = movie;
+}
 
 /// The movie, where the parent named it and it is there.
 static NSURL *_Nullable movieURL(void) {
+  if (gMovie) return gMovie;
   NSArray<NSString *> *args = NSProcessInfo.processInfo.arguments;
   NSUInteger at = [args indexOfObject:@"--welcome"];
   if (at == NSNotFound || args.count <= at + 1 || ![NSFileManager.defaultManager fileExistsAtPath:args[at + 1]]) return nil;
@@ -72,14 +85,22 @@ static CGImageRef spark(void) {
   return image;
 }
 
+/// A colour as it is in the look being drawn in: a layer keeps the one it is given.
+static NSColor *here(NSColor *color) {
+  return [NSColor colorWithCGColor:color.CGColor] ?: color;
+}
+
 @implementation MVWelcome {
   __weak MVHub *_hub;
   AVPlayer *_player;
-  id _fire, _end;
-  CALayer *_dragon, *_glow;
-  CAGradientLayer *_sweep;
+  id _fire;
+  CALayer *_dragon;
+  NSFont *_font;
+  CATextLayer *_dim, *_glow;
+  CAGradientLayer *_lit, *_sweep;
   CAEmitterLayer *_flame;
   NSView *_steps;
+  BOOL _closed;
 }
 
 - (instancetype)initWithHub:(MVHub *)hub over:(NSWindow *)under behind:(BOOL)behind {
@@ -93,15 +114,13 @@ static CGImageRef spark(void) {
     _window.releasedWhenClosed = NO;
     _window.movableByWindowBackground = YES;
     _window.delegate = self;
-    NSView *ground = [MVWelcomeGround new];
+    MVWelcomeGround *ground = [MVWelcomeGround new];
     ground.wantsLayer = YES;
     _window.contentView = ground;
     NSURL *movie = movieURL();
     BOOL moves = movie && MVMoves();
-    NSView *stage = [self stage:movie moving:moves];
+    NSView *stage = [self stage:moves];
     _steps = [self steps];
-    // the steps come as the dragon has had its moment
-    _steps.hidden = moves;
     for (NSView *part in @[stage, _steps]) {
       part.translatesAutoresizingMaskIntoConstraints = NO;
       [ground addSubview:part];
@@ -117,20 +136,29 @@ static CGImageRef spark(void) {
       [_steps.trailingAnchor constraintEqualToAnchor:ground.trailingAnchor
                                             constant:-kSide],
     ]];
+    [self colour];
+    __weak MVWelcome *weak = self;
+    ground.onLook = ^{
+      [weak colour];
+    };
     // as tall as its words take, in either language: wrapped words know their height once they have their width
     for (int pass = 0; pass < 2; pass++) [ground layoutSubtreeIfNeeded];
     [_window setContentSize:NSMakeSize(kWide, kStageTall + NSHeight(_steps.frame) + kSide)];
+    // over the hub's middle, at the height it came to
     NSRect over = under.frame;
-    [_window setFrameOrigin:NSMakePoint(NSMidX(over) - kWide / 2, NSMidY(over) - kTall / 2)];
+    [_window setFrameOrigin:NSMakePoint(NSMidX(over) - kWide / 2, NSMidY(over) - NSHeight(_window.frame) / 2)];
     MVPresent(_window, behind ? MVShowBehind : under.isKeyWindow ? MVShowFocused
                                                                  : MVShowFront);
-    if (moves) [self play];
+    MVSlideIn(_steps, kStepsFrom);
+    if (moves) [self play:movie];
+    else if (movie) [self stillOf:movie];
   }
   return self;
 }
 
 /// The dragon, the word unlit over its ground, the word in the accent's colours that the fire uncovers, and the fire.
-- (NSView *)stage:(nullable NSURL *)movie moving:(BOOL)moves {
+/// Each is made here with no colour of its own: `colour` gives them this look's.
+- (NSView *)stage:(BOOL)moves {
   NSView *stage = [NSView new];
   stage.wantsLayer = YES;
   stage.accessibilityElement = YES;
@@ -139,39 +167,34 @@ static CGImageRef spark(void) {
   CALayer *root = stage.layer;
   CGRect all = CGRectMake(0, 0, kWide, kStageTall);
   if (moves) {
-    _player = [AVPlayer playerWithURL:movie];
-    _player.muted = YES;
-    AVPlayerLayer *shown = [AVPlayerLayer playerLayerWithPlayer:_player];
+    // its player comes as the movie is read
+    AVPlayerLayer *shown = [AVPlayerLayer layer];
     shown.pixelBufferAttributes = @{(id)kCVPixelBufferPixelFormatTypeKey: @(kCVPixelFormatType_32BGRA)};
     _dragon = shown;
   } else {
     _dragon = [CALayer layer];
-    if (movie) [self stillOf:movie];
   }
   _dragon.frame = all;
   [root addSublayer:_dragon];
-  NSFont *font = [self wordFont];
-  CALayer *dim = [self word:font color:MVQuietColor()];
-  dim.opacity = 0.3;
-  [root addSublayer:dim];
-  _glow = [self word:font color:MVHeroMark()];
+  _font = [self wordFont];
+  _dim = [self word];
+  _dim.opacity = 0.3;
+  [root addSublayer:_dim];
+  _glow = [self word];
   _glow.shadowColor = [NSColor colorWithSRGBRed:1 green:0.55 blue:0.15 alpha:1].CGColor;
   _glow.shadowOpacity = 1;
   _glow.shadowRadius = 16;
   _glow.shadowOffset = CGSizeZero;
   _glow.opacity = 0;
   [root addSublayer:_glow];
-  CAGradientLayer *lit = [CAGradientLayer layer];
-  lit.frame = all;
-  lit.startPoint = CGPointMake(0, 0.5);
-  lit.endPoint = CGPointMake(1, 0.5);
-  [stage.effectiveAppearance performAsCurrentDrawingAppearance:^{
-    lit.colors = @[(id)MVFillFrom().CGColor, (id)MVFillTo().CGColor, (id)MVHeroMark().CGColor];
-  }];
-  lit.mask = [self word:font color:NSColor.blackColor];
+  _lit = [CAGradientLayer layer];
+  _lit.frame = all;
+  _lit.startPoint = CGPointMake(0, 0.5);
+  _lit.endPoint = CGPointMake(1, 0.5);
+  _lit.mask = [self word];
   CALayer *uncovered = [CALayer layer];
   uncovered.frame = all;
-  [uncovered addSublayer:lit];
+  [uncovered addSublayer:_lit];
   _sweep = [CAGradientLayer layer];
   _sweep.frame = all;
   _sweep.startPoint = CGPointMake(0, 0.5);
@@ -185,6 +208,19 @@ static CGImageRef spark(void) {
   return stage;
 }
 
+/// The word in this look's colours. A layer draws with no look of its own, so each colour is the one it is here, and a
+/// change of look is no animation: the window's ground turns in the same pass.
+- (void)colour {
+  [CATransaction begin];
+  [CATransaction setDisableActions:YES];
+  [_window.effectiveAppearance performAsCurrentDrawingAppearance:^{
+    self->_dim.string = [self said:here(MVQuietColor())];
+    self->_glow.string = [self said:here(MVHeroMark())];
+    self->_lit.colors = @[(id)MVFillFrom().CGColor, (id)MVFillTo().CGColor, (id)MVHeroMark().CGColor];
+  }];
+  [CATransaction commit];
+}
+
 - (NSFont *)wordFont {
   NSFont *font = [NSFont systemFontOfSize:kWordSize weight:NSFontWeightHeavy];
   NSFontDescriptor *round = [font.fontDescriptor fontDescriptorWithDesign:NSFontDescriptorSystemDesignRounded];
@@ -194,10 +230,14 @@ static CGImageRef spark(void) {
   return wide > room ? [NSFont fontWithDescriptor:font.fontDescriptor size:kWordSize * room / wide] : font;
 }
 
-/// The word, as a layer the size of the stage, at its place there.
-- (CATextLayer *)word:(NSFont *)font color:(NSColor *)color {
+- (NSAttributedString *)said:(NSColor *)color {
+  return [[NSAttributedString alloc] initWithString:MVWord(@"Welcome") attributes:@{NSFontAttributeName: _font, NSForegroundColorAttributeName: color}];
+}
+
+/// The word, as a layer the size it is written, at its place on the stage: in black, as a mask wants it.
+- (CATextLayer *)word {
   CATextLayer *text = [CATextLayer layer];
-  NSAttributedString *said = [[NSAttributedString alloc] initWithString:MVWord(@"Welcome") attributes:@{NSFontAttributeName: font, NSForegroundColorAttributeName: color}];
+  NSAttributedString *said = [self said:NSColor.blackColor];
   NSSize size = said.size;
   text.string = said;
   text.contentsScale = NSScreen.mainScreen.backingScaleFactor ?: 2;
@@ -262,20 +302,43 @@ static CGImageRef spark(void) {
                              }];
 }
 
+/// The movie's tracks are read off the main thread, which opening it here would hold; the stage stands, the word unlit,
+/// until they are in.
+- (void)play:(NSURL *)movie {
+  AVURLAsset *asset = [AVURLAsset assetWithURL:movie];
+  __weak MVWelcome *weak = self;
+  [asset loadTracksWithMediaType:AVMediaTypeVideo
+               completionHandler:^(NSArray<AVAssetTrack *> *tracks, __unused NSError *error) {
+                 BOOL plays = tracks.count > 0;
+                 dispatch_async(dispatch_get_main_queue(), ^{
+                   [weak start:asset plays:plays];
+                 });
+               }];
+}
+
 /// The movie runs once; the fire and the word go by its clock, so neither runs ahead of the dragon on a slow start.
-- (void)play {
+- (void)start:(AVAsset *)asset plays:(BOOL)plays {
+  if (_closed) return;
+  // a movie that is none: the word as it ends, with no dragon
+  if (!plays) return [self light];
+  _player = [AVPlayer playerWithPlayerItem:[AVPlayerItem playerItemWithAsset:asset]];
+  _player.muted = YES;
+  ((AVPlayerLayer *)_dragon).player = _player;
   __weak MVWelcome *weak = self;
   _fire = [_player addBoundaryTimeObserverForTimes:@[[NSValue valueWithCMTime:CMTimeMakeWithSeconds(kFireFrom, 600)]]
                                              queue:dispatch_get_main_queue()
                                         usingBlock:^{
                                           [weak breathe];
                                         }];
-  _end = [_player addBoundaryTimeObserverForTimes:@[[NSValue valueWithCMTime:CMTimeMakeWithSeconds(kEnds - 0.7, 600)]]
-                                            queue:dispatch_get_main_queue()
-                                       usingBlock:^{
-                                         [weak showSteps];
-                                       }];
   [_player play];
+}
+
+/// The word lit whole, with no sweep.
+- (void)light {
+  [CATransaction begin];
+  [CATransaction setDisableActions:YES];
+  _sweep.locations = @[@0, @1, @1];
+  [CATransaction commit];
 }
 
 - (void)breathe {
@@ -302,11 +365,6 @@ static CGImageRef spark(void) {
   [_glow addAnimation:glow forKey:@"glow"];
 }
 
-- (void)showSteps {
-  _steps.hidden = NO;
-  MVSlideIn(_steps, 24);
-}
-
 - (NSView *)steps {
   NSArray<NSArray<NSString *> *> *all = @[
     @[@"sparkles", @"Connect your AI client", @"So it can see and drive your devices.", @"AI Clients", @"welcomeClients"],
@@ -321,6 +379,8 @@ static CGImageRef spark(void) {
     lead.distribution = NSStackViewDistributionFill;
     lead.spacing = 12;
     NSButton *button = at == 0 ? MVPlacePrimary(step[3], step[4], self, @selector(chose:)) : MVPlaceButton(step[3], step[4], self, @selector(chose:));
+    // out of its row, a button says what it is for
+    button.accessibilityHelp = MVWord(step[2]);
     if (rows.count) [rows addObject:MVSeparator()];
     [rows addObject:MVPlaceRow(lead, @[button])];
   }];
@@ -337,9 +397,9 @@ static CGImageRef spark(void) {
 
 - (void)windowWillClose:(NSNotification *)notification {
   [_player pause];
-  for (id observer in @[_fire ?: NSNull.null, _end ?: NSNull.null])
-    if (observer != NSNull.null) [_player removeTimeObserver:observer];
-  _fire = _end = nil;
+  _closed = YES;
+  if (_fire) [_player removeTimeObserver:_fire];
+  _fire = nil;
   if (gWelcome != self) return;
   // the hub's welcome is none from now: one asked for before the next pass is a new one, where the closing one was
   // shown and then dropped. This one, the window's delegate, is kept to the end of its close
