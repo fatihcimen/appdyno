@@ -173,7 +173,7 @@ export const tr: Words = {
   },
   devices: {
     title: 'iOS simulator’ında, Android emulator’ında ve gerçek telefonda',
-    sub: 'Dördünde de aynı araçlar. Her birinin gerektirdikleri:',
+    sub: 'Her birinin gerektirdikleri ve onu hazırlayan bir rehber:',
     items: {
       simulator: { name: 'iOS simulator’ı', needs: 'Xcode. Hesap da imzalama da gerekmez.' },
       iphone: {
