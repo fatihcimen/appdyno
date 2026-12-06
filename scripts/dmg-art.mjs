@@ -2,7 +2,7 @@
  * The window a disk image opens: where its items stand, the picture behind them, and what dmgbuild is told of both.
  * One composition about the window's middle: the app on the left, Applications on the right, the site's dragon between
  * them looking where the app goes, and the way there in one stroke over its head. Finder moves nothing in such a
- * window, so the picture is still. scripts/build-icons.mjs draws it, and scripts/build-app.mjs builds the image.
+ * window, so the picture is still. scripts/build-icons.mjs draws it, and scripts/build-dmg.mjs builds the image.
  */
 import { basename } from 'node:path';
 import {
@@ -165,8 +165,8 @@ export function dmgBackground(scale, dragon) {
 
 /**
  * What dmgbuild is told: the app and the way to Applications, each at its place over the picture, in a window as large
- * as the picture. The app's extension is hidden by its own Finder flag, so its name reads as the app's and not as a
- * file's; a person whose Finder shows every extension still reads it whole.
+ * as the picture. Finder leaves `.app` off an app's name by itself, and shows it to a person who asked for every
+ * extension, whatever an image says: no flag is set for it, and the name's plate is as wide as the name whole.
  * @param {{ app: string; icon: string; background: string }} files the built app, the volume's icon, the picture
  */
 export function dmgSettings({ app, icon, background }) {
@@ -177,7 +177,6 @@ export function dmgSettings({ app, icon, background }) {
     filesystem: 'HFS+',
     files: [app],
     symlinks: { Applications: '/Applications' },
-    hide_extensions: [name],
     icon,
     background,
     icon_size: DMG.icon,

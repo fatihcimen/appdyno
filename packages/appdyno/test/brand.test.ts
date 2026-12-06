@@ -87,7 +87,7 @@ describe("the disk image's window", () => {
     expect(applications[0] - app[0]).toBeGreaterThanOrEqual(icon * 2);
   });
 
-  it('tells dmgbuild to hide the extension of the app, and where each item stands', () => {
+  it('tells dmgbuild where each item stands, and sets no flag on the signed app', () => {
     const settings = dmg.dmgSettings({
       app: '/built/Appdyno.app',
       icon: '/built/appdyno.icns',
@@ -96,8 +96,6 @@ describe("the disk image's window", () => {
     expect(settings).toMatchObject({
       files: ['/built/Appdyno.app'],
       symlinks: { Applications: '/Applications' },
-      // the name under the icon reads Appdyno; scripts/build-app.mjs holds the flag on the image it built
-      hide_extensions: ['Appdyno.app'],
       icon: '/built/appdyno.icns',
       background: '/art/background.png',
       icon_size: icon,
@@ -113,8 +111,8 @@ describe("the disk image's window", () => {
         '.VolumeIcon.icns': hidden,
       },
     });
-    const build = readFileSync(join(root, 'scripts/build-app.mjs'), 'utf8');
-    expect(build).toContain('shows the extension of');
+    // Finder hides `.app` by itself; the flag for it would be written onto the app after it was signed
+    expect(settings).not.toHaveProperty('hide_extensions');
   });
 
   it('draws its picture for the window at either scale, the same picture', () => {
