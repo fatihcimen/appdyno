@@ -168,7 +168,7 @@ export const en = {
   },
   devices: {
     title: 'On iOS simulators, Android emulators and real phones',
-    sub: 'The same tools on all four. What each one needs:',
+    sub: 'What each one needs, with a guide that gets it ready:',
     items: {
       simulator: { name: 'iOS simulator', needs: 'Xcode. No account and no signing.' },
       iphone: {

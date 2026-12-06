@@ -28,6 +28,17 @@ export const linkOf = (link: string, file: string, pages: ReadonlySet<string>): 
   return `${REPO}/blob/main/${target}${hash}`;
 };
 
+/**
+ * Where each page stands in its language's index, the order a reader meets them in, and the name
+ * the index gives it. A page is listed by the last link to the whole of it, which is its table's.
+ */
+export const listedIn = (index: string) =>
+  new Map(
+    [...index.matchAll(/\[([^\]]+)\]\(([^)#\s]+\.md)\)/g)].map(
+      ([, label = '', file = ''], order) => [file, { order, label }] as const,
+    ),
+  );
+
 /** Markdown outside its code, changed by `change`: a fence and a code span stay as written. */
 const outsideCode = (text: string, change: (prose: string) => string) =>
   text

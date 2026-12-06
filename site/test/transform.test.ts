@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { SAID } from '../src/docs/said.ts';
-import { linkOf, pageOf, routeOf, sourceOf } from '../src/docs/transform.ts';
+import { linkOf, listedIn, pageOf, routeOf, sourceOf } from '../src/docs/transform.ts';
 
 const pages = new Set([
   'README.md',
@@ -94,5 +94,30 @@ test('what a search result says of a page is of a page docs/ has, in both langua
       : file.replace(/\.md$/, '.tr.md');
     assert.ok(other in SAID, `${file} is said in one language only`);
     assert.ok(said.length <= 160, `${file}: ${said.length} characters`);
+  }
+});
+
+test('a page stands in the sidebar where its index lists it, under the name given there', () => {
+  const listed = listedIn(
+    [
+      '1. [Simulators first](guides/ios-simulator.md), then [Tools, at a glance](reference/tools.md#at-a-glance).',
+      '| [An iOS simulator](guides/ios-simulator.md) | drive one |',
+      '| [Tools](reference/tools.md) | every tool |',
+    ].join('\n'),
+  );
+  assert.deepEqual([...listed], [
+    ['guides/ios-simulator.md', { order: 1, label: 'An iOS simulator' }],
+    ['reference/tools.md', { order: 2, label: 'Tools' }],
+  ]);
+});
+
+test('the index of each language names every guide of a device in a few words', () => {
+  for (const end of ['.md', '.tr.md']) {
+    const index = readFileSync(new URL(`../../docs/README${end}`, import.meta.url), 'utf8');
+    const listed = listedIn(index);
+    for (const guide of ['ios-simulator', 'android-emulator', 'iphone', 'android-phone']) {
+      const label = listed.get(`guides/${guide}${end}`)?.label ?? '';
+      assert.ok(label && label.length <= 30, `guides/${guide}${end}: "${label}"`);
+    }
   }
 });

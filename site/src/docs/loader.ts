@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import type { Loader } from 'astro/loaders';
 import { REPO } from '../site.ts';
 import { SAID } from './said.ts';
-import { pageOf, routeOf, sourceOf } from './transform.ts';
+import { listedIn, pageOf, routeOf, sourceOf } from './transform.ts';
 
 /** The pages of docs/ that git has or would take: what a local build of an example leaves is not one. */
 const pagesIn = (docs: string) =>
@@ -15,10 +15,6 @@ const pagesIn = (docs: string) =>
     .split('\0')
     .filter(Boolean)
     .sort();
-
-/** Where each page stands in its language's index, which is the order a reader meets them in. */
-const orderIn = (index: string) =>
-  new Map([...index.matchAll(/\]\(([^)#\s]+\.md)\)/g)].map((m, i) => [m[1], i]));
 
 /**
  * The docs collection, read from the repository's docs/ as it stands: `X.md` is the English page
@@ -32,7 +28,7 @@ export const repoDocs = (): Loader => ({
     const sync = async () => {
       const files = pagesIn(fileURLToPath(docs));
       const pages = new Set(files);
-      const order = { en: orderIn(read('README.md')), tr: orderIn(read('README.tr.md')) };
+      const listed = { en: listedIn(read('README.md')), tr: listedIn(read('README.tr.md')) };
       store.clear();
       for (const file of files) {
         const text = read(file);
@@ -45,7 +41,8 @@ export const repoDocs = (): Loader => ({
             title,
             description: SAID[file] ?? description,
             editUrl: `${REPO}/edit/main/docs/${file}`,
-            sidebar: { order: order[source.lang].get(file) },
+            // the sidebar names a page as its index does, which is shorter than a heading may be
+            sidebar: listed[source.lang].get(file) ?? {},
           },
         });
         store.set({
