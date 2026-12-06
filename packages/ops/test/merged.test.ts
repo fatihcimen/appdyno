@@ -90,11 +90,17 @@ describe('a tool of several parts', () => {
     expect(whole.text).toMatch(/\n.*button "Row"/);
   });
 
-  it('takes no device on manage_simulator, whose name says which one', async () => {
+  it("takes manage_simulator's device, as 1.4 did, as its name, and refuses one other than the name", async () => {
     const { call } = await connect(new FakeDevice());
     const r = await call('manage_simulator', { action: 'list', device: 'emulator-5554' });
-    expect(r.data.code, r.text).toBe('INVALID_ARGUMENT');
-    expect(r.text).toContain('Unrecognized key: "device"');
+    expect(r.data.code, r.text).toBeUndefined();
+    const two = await call('manage_simulator', {
+      action: 'shutdown',
+      name: 'emulator-5554',
+      device: 'emulator-5556',
+    });
+    expect(two.data.code, two.text).toBe('INVALID_ARGUMENT');
+    expect(two.text).toContain('name emulator-5554 and device emulator-5556 are two devices');
   });
   it.each(ANOTHER_PARTS)(
     "%s %j refuses %s, an argument of another of its parts, as that part's own schema does",

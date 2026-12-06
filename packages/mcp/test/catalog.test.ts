@@ -156,7 +156,7 @@ it('keeps the tool catalog within its budget', async () => {
   await client.connect(b);
   const { tools } = await client.listTools();
   expect(tools).toHaveLength(Object.keys(opsFor(ctx)).length);
-  expect(JSON.stringify({ tools }).length).toBeLessThanOrEqual(34_233);
+  expect(JSON.stringify({ tools }).length).toBeLessThanOrEqual(34_232);
   expect(JSON.stringify(tools)).not.toMatch(
     /\$schema|taskSupport|"additionalProperties":false|"(minimum|maximum)":|propertyNames/,
   );
@@ -202,12 +202,12 @@ it('keeps the tool catalog within its budget', async () => {
   assert(typeText);
   expect(typeText.description).toContain('up to 500 characters');
   for (const t of tools) expect(t.inputSchema.type).toBe('object');
-  // every tool that acts on a device takes one the session holds, and says so; manage_simulator names its own, which
-  // may be one that does not run
+  // every tool that acts on a device takes one the session holds, and says so; manage_simulator takes its device as
+  // its name, which may be one that does not run, as 1.4's callers sent it
   expect(
     tools.filter((t) => !('device' in (t.inputSchema.properties ?? {}))).map((t) => t.name),
-  ).toEqual(['list_devices', 'manage_simulator']);
-  expect(sharedBy('device', ['use_device'])).toEqual([
+  ).toEqual(['list_devices']);
+  expect(sharedBy('device', ['use_device', 'manage_simulator'])).toEqual([
     { type: 'string', description: 'serial, else the selected one' },
   ]);
 });
@@ -326,7 +326,7 @@ it('has every tool in one group, and lists a group at the size it was measured',
   // tools, then characters as the budget above counts them; each list is 12 characters of its own
   expect(sizes).toEqual({
     core: [13, 12_262],
-    device: [4, 4_787],
+    device: [4, 4_786],
     apps: [4, 4_761],
     evidence: [4, 5_538],
     network: [1, 2_676],

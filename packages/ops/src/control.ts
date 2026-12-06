@@ -390,16 +390,25 @@ function simulatorOp(ctx: ServerContext) {
     name: 'manage_simulator',
     title: 'Simulators and emulators',
     description:
-      'Start or stop an iOS simulator or Android emulator, only on request. list: what can be started; boot (name: id or name); create (name: an iOS model, android or a system; boots and selects it); shutdown (name; none: all this tool started that still run); systems: iOS runtimes and Android images here and to download, sizes; download (name: a system; again: progress). Connected devices: list_devices. Returns the device or list.',
+      'Start or stop a simulator or emulator, only on request. list: what can be started; boot (name: id or name); create (name: an iOS model, android or a system; boots and selects it); shutdown (name; none: all it started that still run); systems: iOS runtimes and Android images here and to download, sizes; download (name: a system; again: progress). Connected devices: list_devices. Returns the device.',
     input: z
       .object({
         action: z.enum(['list', 'boot', 'create', 'shutdown', 'systems', 'download']),
         name: z.string().max(100).optional(),
+        // what 1.4 took beside name and never acted on: taken as name, so a shutdown with it stops that one alone
+        device: z.string().max(64).optional(),
       })
       .strict(),
     output: VirtualOut,
     annotations: DESTRUCTIVE,
-    run: async ({ action, name: device }) => {
+    run: async ({ action, name, device: given }) => {
+      if (name !== undefined && given !== undefined && name !== given)
+        throw new ToolError(
+          `name ${name} and device ${given} are two devices`,
+          'INVALID_ARGUMENT',
+          'give name alone',
+        );
+      const device = name ?? given;
       const mine = readState(startedFile(), Started) ?? [];
       if (action === 'list') return listVirtual(ctx, mine);
       if (action === 'create') return createVirtual(ctx, device);
