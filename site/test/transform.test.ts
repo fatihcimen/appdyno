@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { test } from 'node:test';
+import { SAID } from '../src/docs/said.ts';
 import { linkOf, pageOf, routeOf, sourceOf } from '../src/docs/transform.ts';
 
 const pages = new Set([
@@ -82,4 +84,15 @@ test('a long first paragraph is cut at a word', () => {
 
 test('a page with no heading is refused', () => {
   assert.throws(() => pageOf('no heading', 'a.md', pages), /no heading/);
+});
+
+test('what a search result says of a page is of a page docs/ has, in both languages', () => {
+  for (const [file, said] of Object.entries(SAID)) {
+    assert.ok(existsSync(new URL(`../../docs/${file}`, import.meta.url)), file);
+    const other = file.endsWith('.tr.md')
+      ? file.replace(/\.tr\.md$/, '.md')
+      : file.replace(/\.md$/, '.tr.md');
+    assert.ok(other in SAID, `${file} is said in one language only`);
+    assert.ok(said.length <= 160, `${file}: ${said.length} characters`);
+  }
 });
