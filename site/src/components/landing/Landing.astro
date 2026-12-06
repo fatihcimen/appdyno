@@ -50,13 +50,18 @@ const jsonLd = [
 ---
 
 <Base lang={lang} title={t.meta.title} description={t.meta.description} path="/" jsonLd={jsonLd}>
-  <div class="band">
+  <a class="skip" href="#main">{t.nav.skip}</a>
+  <header class="band">
     <div class="inner">
       <Nav lang={lang} t={t} />
-      <Hero lang={lang} t={t} />
     </div>
-  </div>
-  <main>
+  </header>
+  <main id="main">
+    <div class="band">
+      <div class="inner">
+        <Hero lang={lang} t={t} />
+      </div>
+    </div>
     <Console lang={lang} t={t} />
     <Cases t={t} />
     <MacApp lang={lang} t={t} />

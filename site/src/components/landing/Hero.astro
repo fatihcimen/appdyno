@@ -2,27 +2,36 @@
 import { getImage } from 'astro:assets';
 import dyno from '../../assets/dyno.webp';
 import type { Words } from '../../i18n/index.ts';
-import { INSTALL, RELEASES, type Lang } from '../../site.ts';
+import { INSTALL, RELEASES, pathIn, type Lang } from '../../site.ts';
 
 interface Props {
   lang: Lang;
   t: Words;
 }
-const { t } = Astro.props;
+const { lang, t } = Astro.props;
 const { hero } = t;
 const still = await getImage({ src: dyno, format: 'webp', width: 240 });
 ---
 
-{/* What appdyno is for and how to get it, beside a real run of it. The dragon's picture stands on the run's top edge: where it may move, the dragon itself starts there. */}
-<header class="hero">
+{/* What appdyno is, what it is for and how to get it, beside a real run of it. The dragon's picture stands on the run's top edge: where it may move, the dragon itself starts there. */}
+<div class="hero">
   <div>
+    <p class="kicker">{hero.kicker}</p>
     <h1>{hero.title}</h1>
     <p class="lede">{hero.sub}</p>
     <div class="install">
       <code>{INSTALL}</code>
-      <button type="button" data-copy={INSTALL} data-copied={hero.copied}>{hero.copy}</button>
+      {/* its word changes once the command is copied, which is said to one who cannot see it */}
+      <button type="button" aria-live="polite" data-copy={INSTALL} data-copied={hero.copied}
+        >{hero.copy}</button
+      >
     </div>
-    <p class="also"><a href={`${RELEASES}/latest`}>{t.mac.download}</a> · {hero.clients}</p>
+    <p class="needs">{hero.needs}</p>
+    <p class="go">
+      <a class="btn" href={pathIn(lang, '/docs/guides/clients/')}>{hero.start}</a>
+      <a class="btn quiet" href={`${RELEASES}/latest`}>{t.mac.download}</a>
+    </p>
+    <p class="also">{hero.clients}</p>
   </div>
   <figure data-perch>
     <img
@@ -43,7 +52,7 @@ const still = await getImage({ src: dyno, format: 'webp', width: 240 });
       decoding="async"
     />
   </figure>
-</header>
+</div>
 
 <style>
   .hero {
@@ -82,8 +91,21 @@ const still = await getImage({ src: dyno, format: 'webp', width: 240 });
     padding: 5px 10px;
     cursor: pointer;
   }
+  .needs {
+    margin: 10px 0 0;
+    max-width: 52ch;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .go {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 24px 0 0;
+  }
   .also {
     margin: 18px 0 0;
+    max-width: 52ch;
     color: var(--muted);
     font-size: 14px;
   }

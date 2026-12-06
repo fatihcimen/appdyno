@@ -3,26 +3,32 @@ import type { Words } from './en.ts';
 /** Every word of the site in Turkish, key for key with `en.ts`. */
 export const tr: Words = {
   meta: {
-    title: 'appdyno: mobil uygulamanızı bir yapay zekâ ajanı kullansın, test etsin, ölçsün',
+    title: 'appdyno: iOS ve Android uygulamalarını kullanan açık kaynak MCP sunucusu',
     description:
-      'Mobil uygulamanızı bir yapay zekâ ajanı kullansın, test etsin, ölçsün: iOS simulator’ları, Android emulator’ları ve gerçek telefonlar; açık kaynak tek bir MCP sunucusu, CLI ve Mac uygulamasıyla.',
+      'Bir yapay zekâ ajanı uygulamanızı iOS simulator’ında, Android emulator’ında ve gerçek telefonda kullansın, test etsin, ölçsün: açık kaynak MCP sunucusu, CLI ve Mac uygulaması.',
     locale: 'tr_TR',
     other: 'English',
   },
   nav: {
     label: 'Site',
+    skip: 'İçeriğe geç',
+    agent: 'Neler yapar',
     console: 'Deneyin',
     mac: 'Mac uygulaması',
     docs: 'Belgeler',
     github: 'GitHub',
   },
   hero: {
-    title:
-      'Bir mobil hatayı yeniden üretin, nedenini ölçümlerle bulun ve aynı flow’u yeniden çalışan bir teste dönüştürün.',
-    sub: 'appdyno ile bir yapay zekâ ajanı iOS ve Android uygulamanızı kullanır, test eder ve ölçer.',
+    kicker: 'Açık kaynak MCP sunucusu, CLI ve Mac uygulaması',
+    title: 'Bir yapay zekâ ajanı iOS ve Android uygulamanızı kullansın, test etsin, ölçsün.',
+    sub: 'Bir mobil hatayı yeniden üretin, nedenini ölçümlerle bulun ve aynı flow’u yeniden çalışan bir teste dönüştürün. Simulator’da, emulator’da ve gerçek telefonda; Mac’inizden.',
     copy: 'Kopyala',
     copied: 'Kopyalandı',
-    clients: 'Her MCP istemcisiyle çalışır.',
+    needs:
+      'Node 22 ya da daha yenisi kurulu bir Mac’te. appdyno’yu bu Mac’teki MCP istemcilerine ekler, hangilerine olduğunu sorar.',
+    start: 'Başlayın',
+    clients:
+      'Yerel bir sunucu başlatabilen her MCP istemcisiyle çalışır. Claude Code, Gemini CLI ve opencode ile test edildi.',
     shot: 'Gerçek bir çalıştırma: bir terminaldeki MCP araç çağrıları, appdyno hub’ındaki bir iPhone simulator’ında Shop örneğinin ödemesinden geçiyor; sepete üç paket kahve çekirdeği koyup Place order’a geliyor, bu da uygulamayı çökertiyor ve yanıt öldüğünü son log satırıyla söylüyor: Fatal error: Index out of range',
   },
   mascot: {
