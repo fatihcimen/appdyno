@@ -53,6 +53,7 @@ const urlIn = (l: Lang) => SITE + pathIn(l, path ?? '/');
     }
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
+    <meta property="og:image:alt" content={words[lang].meta.shareAlt} />
     {SITE_HEAD.map(({ tag: Tag, attrs }) => <Tag {...attrs} />)}
     <Font cssVariable="--f-display" preload />
     <Font cssVariable="--f-mono" />

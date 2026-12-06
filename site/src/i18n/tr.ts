@@ -7,6 +7,8 @@ export const tr: Words = {
     description:
       'Bir yapay zekâ ajanı uygulamanızı iOS simulator’ında, Android emulator’ında ve gerçek telefonda kullansın, test etsin, ölçsün: açık kaynak MCP sunucusu, CLI ve Mac uygulaması.',
     locale: 'tr_TR',
+    shareAlt:
+      'appdyno ejderhası ve adı, yanında hub: Ayarlar’da canlı bir iPhone simulator’ı; Performans paneli kareleri, CPU’yu ve belleği okuyor',
     other: 'English',
   },
   nav: {
