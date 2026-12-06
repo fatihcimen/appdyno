@@ -422,7 +422,7 @@ footer p {
   margin: 0 0 6px;
 }
 footer {
-  padding-block: 26px 40px;
+  padding-block: 40px 40px;
   color: var(--muted);
   font-size: 13px;
   border-top: 1px solid var(--line);

@@ -1,6 +1,6 @@
 /**
  * What a search result and a share say of a page of the docs whose own first paragraph, written for
- * a reader already on the page, says too little alone. By the page's path under docs/, in each language.
+ * a reader already on the page, says too little alone. By the page's path under docs/.
  */
 export const SAID: Readonly<Record<string, string>> = {
   'README.md':
