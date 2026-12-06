@@ -21,10 +21,9 @@ const still = await getImage({ src: dyno, format: 'webp', width: 240 });
     <p class="lede">{hero.sub}</p>
     <div class="install">
       <code>{INSTALL}</code>
-      {/* its word changes once the command is copied, which is said to one who cannot see it */}
-      <button type="button" aria-live="polite" data-copy={INSTALL} data-copied={hero.copied}
-        >{hero.copy}</button
-      >
+      <button type="button" data-copy={INSTALL} data-copied={hero.copied}>{hero.copy}</button>
+      {/* the script says here that the command was copied, to one who cannot see the button's word change */}
+      <span class="said" role="status" data-said></span>
     </div>
     <p class="needs">{hero.needs}</p>
     <p class="go">
@@ -73,6 +72,7 @@ const still = await getImage({ src: dyno, format: 'webp', width: 240 });
     padding: 12px 14px;
     font: 500 15px var(--f-mono);
     max-width: 100%;
+    position: relative;
   }
   .install::before {
     content: '$';
@@ -90,6 +90,15 @@ const still = await getImage({ src: dyno, format: 'webp', width: 240 });
     border-radius: 8px;
     padding: 5px 10px;
     cursor: pointer;
+  }
+  /* heard, not seen */
+  .said {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
   .needs {
     margin: 10px 0 0;
