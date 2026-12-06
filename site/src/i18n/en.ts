@@ -176,7 +176,10 @@ export const en = {
         needs:
           'Xcode and Developer Mode. To measure, and on iOS 26 and earlier, a development signing identity with a profile for it.',
       },
-      emulator: { name: 'Android emulator', needs: 'adb, from Android Studio or Google’s platform tools.' },
+      emulator: {
+        name: 'Android emulator',
+        needs: 'adb, from Android Studio or Google’s platform tools.',
+      },
       phone: { name: 'Android phone', needs: 'adb, and USB debugging. Wi-Fi once paired.' },
     },
     versions: 'iOS 17 or newer, and Android 8.0 or newer.',
