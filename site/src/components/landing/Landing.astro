@@ -2,7 +2,7 @@
 import pkg from '../../../../packages/appdyno/package.json';
 import { words } from '../../i18n/index.ts';
 import Base from '../../layouts/Base.astro';
-import { NPM, REPO, SITE, SHARE_IMAGE, pathIn, type Lang } from '../../site.ts';
+import { NPM, REPO, SITE, pathIn, shareImageOf, type Lang } from '../../site.ts';
 import Mascot from '../mascot/Mascot.astro';
 import Agent from './Agent.astro';
 import Cases from './Cases.astro';
@@ -35,7 +35,7 @@ const jsonLd = [
     name: 'appdyno',
     description: t.meta.description,
     url: SITE + pathIn(lang, '/'),
-    image: SITE + SHARE_IMAGE.path,
+    image: SITE + shareImageOf(lang, 'landing'),
     applicationCategory: 'DeveloperApplication',
     // the server, the command line and the library also run on Linux, for Android
     operatingSystem: 'macOS, Linux',

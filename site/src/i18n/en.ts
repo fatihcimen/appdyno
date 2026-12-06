@@ -5,9 +5,25 @@ export const en = {
     description:
       'An open-source MCP server, command line and Mac app that lets an AI agent drive, test and measure your app on iOS simulators, Android emulators and real phones.',
     locale: 'en_US',
-    shareAlt:
-      'The appdyno dragon and name beside the hub: an iPhone simulator live in Settings, with the Performance pane reading frames, CPU and memory',
     other: 'Türkçe',
+  },
+  // a share's image for each part of the site: the lines on it, and what it shows
+  share: {
+    landing: {
+      kind: '',
+      lines: ['Let an AI agent drive, test and', 'measure your iOS and Android app.'],
+      alt: 'The appdyno dragon and name beside the hub: an iPhone simulator live in Settings, with the Performance pane reading frames, CPU and memory',
+    },
+    guides: {
+      kind: 'Guides',
+      lines: ['Connect a client, drive a device,', 'replay flows and gate in CI.'],
+      alt: 'The appdyno dragon and name over the word Guides, beside the hub: an iPhone simulator live in Settings, with the Performance pane reading frames, CPU and memory',
+    },
+    reference: {
+      kind: 'Reference',
+      lines: ['Every tool, command and call,', 'and what each device can do.'],
+      alt: 'The appdyno dragon and name over the word Reference, beside the hub: an iPhone simulator live in Settings, with the Performance pane reading frames, CPU and memory',
+    },
   },
   nav: {
     label: 'Site',
