@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { NetworkDetail, NetworkEntry } from '@appdyno/core';
 import { namedHidden } from '../src/hidden-values.js';
 import { harEntries, harOf, harRequest } from '../src/network-har.js';
-import { DEFAULT_POLICY, redactLog } from '../src/policy.js';
+import { DEFAULT_POLICY, redactNetwork } from '../src/policy.js';
 
 const file = (entries: object[]) => {
   const path = join(mkdtempSync(join(tmpdir(), 'appdyno-har-request-')), 'a.har');
@@ -149,7 +149,7 @@ describe('a capture saved as a HAR', () => {
 
   it("hides a card's number and an address in its link, headers and bodies, and a listed header's value", async () => {
     const policy = { ...DEFAULT_POLICY, named: namedHidden(['x-user']) };
-    const har = await saved((t) => redactLog(policy, t));
+    const har = await saved((t) => redactNetwork(policy, t));
     expect(har.log.entries).toMatchObject([
       {
         request: {

@@ -4,10 +4,10 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { namedHidden } from '../src/hidden-values.js';
 import { cleanHeaders } from '../src/network-har.js';
-import { DEFAULT_POLICY, redactLog } from '../src/policy.js';
+import { DEFAULT_POLICY, redactLog, redactNetwork } from '../src/policy.js';
 import { projectHidden } from '../src/redact-file.js';
 
-const clean = (s: string) => redactLog(DEFAULT_POLICY, s);
+const clean = (s: string) => redactNetwork(DEFAULT_POLICY, s);
 
 describe("a payment card's number", () => {
   it('is hidden as a body, a form and a log hold it, at each length a card has', () => {
@@ -106,9 +106,10 @@ describe('an e-mail address', () => {
   });
 });
 
+const named = namedHidden(['X-User', 'device_id', 'a.b', 'not a name', 'x*', '']);
+
 describe("a project's list of names", () => {
-  const named = namedHidden(['X-User', 'device_id', 'a.b', 'not a name', 'x*', '']);
-  const listed = (s: string) => redactLog({ ...DEFAULT_POLICY, named }, s);
+  const listed = (s: string) => redactNetwork({ ...DEFAULT_POLICY, named }, s);
 
   it("hides a listed header's value to the end of its line, spaces and all", () => {
     expect(listed('  X-User: Jane Doe\n  Accept: */*')).toBe('  X-User: •••\n  Accept: */*');
@@ -141,6 +142,28 @@ describe("a project's list of names", () => {
   });
 });
 
+describe('what a log, a screen and a web page say', () => {
+  it('keeps a card and an address the network cleaner hides, a listed name too', () => {
+    const policy = { ...DEFAULT_POLICY, named };
+    const lines = [
+      'web textbox "ayse.yilmaz@example.com" 40,212',
+      'I/Signup: sent a code to ayse.yilmaz@example.com',
+      'mailto:bob@example.com from host:8080',
+      'paid with 4111 1111 1111 1111 today {"card":"4111111111111111"}',
+      'X-User: Jane Doe device_id=abc123',
+    ];
+    for (const line of lines) {
+      expect(redactLog(policy, line), line).toBe(line);
+      expect(redactNetwork(policy, line), line).not.toBe(line);
+      expect(redactNetwork(policy, line), line).not.toMatch(/@example|4111|Jane|abc123/);
+    }
+    // what a log hid before, both hide
+    const token = 'Authorization: Bearer abcdefgh12345678';
+    expect(redactLog(policy, token)).toBe('Authorization: •••');
+    expect(redactNetwork(policy, token)).toBe('Authorization: •••');
+  });
+});
+
 describe("a project's .appdyno/redact", () => {
   const project = (text?: string) => {
     const root = mkdtempSync(join(tmpdir(), 'appdyno-redact-'));
@@ -150,7 +173,7 @@ describe("a project's .appdyno/redact", () => {
     return root;
   };
   const shown = (dir: string, s: string) =>
-    redactLog({ ...DEFAULT_POLICY, named: projectHidden(dir) }, s);
+    redactNetwork({ ...DEFAULT_POLICY, named: projectHidden(dir) }, s);
 
   it('is a name to a line, with notes after #, found from any folder of the project', () => {
     const root = project(
