@@ -12,8 +12,9 @@ const other: Lang = lang === 'en' ? 'tr' : 'en';
 
 <nav class="top" aria-label={t.nav.label}>
   <a class="brand" href={pathIn(lang, '/')}>appdyno</a>
-  <a href="#console">{t.nav.console}</a>
-  <a href="#mac">{t.nav.mac}</a>
+  <a class="in" href="#console">{t.nav.console}</a>
+  <a class="in" href="#agent">{t.nav.agent}</a>
+  <a class="in" href="#mac">{t.nav.mac}</a>
   <a href={pathIn(lang, '/docs/')}>{t.nav.docs}</a>
   <a href={pathIn(other, '/')} hreflang={other} lang={other}>{t.meta.other}</a>
   <a class="gh" href={REPO}>{t.nav.github}</a>

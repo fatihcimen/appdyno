@@ -97,6 +97,59 @@ export const tr: Words = {
       replayed: '4 adım, model yok · yine Siparişi ver’de başarısız',
     },
   },
+  agent: {
+    title: 'Bir ajan neler yapabilir',
+    sub: 'Her işlem, ekran durulduktan sonraki haliyle yanıt verir: ajan yaptığı işin sonucunu aynı çağrıda görür.',
+    items: [
+      {
+        name: 'Görmek ve dokunmak',
+        text: 'Ekranı öğeler halinde okur; bir öğeyi metniyle, id’siyle ya da ref’iyle bulur: dokunur, yazar, kaydırır, öğeyi bulana kadar kaydırır, uzun basar, sürükler, pinch yapar. Tek çağrıda 30 adıma kadar.',
+        tools: ['read_screen', 'tap_screen', 'type_text', 'swipe_screen', 'run_steps'],
+      },
+      {
+        name: 'Uygulamanın içi',
+        text: 'Görünüm ağacı, başında onu çizen framework’ün adıyla: SwiftUI, UIKit, Compose, Flutter, React Native ya da bir web view. Bir web view’ın sayfaları ve öğeleri; bir uygulamanın dosyaları, tercihleri ve veritabanları.',
+        tools: ['read_screen', 'inspect_app', 'transfer_files'],
+      },
+      {
+        name: 'Push ve bağlantılar',
+        text: 'Cihazın kabul ettiği her türde push gönderir; deep link, universal link ya da App Link açar.',
+        tools: ['send_push', 'open_link'],
+      },
+      {
+        name: 'Cihaz koşulları',
+        text: 'Karanlık mod, yazı boyutu, dil, yavaş ağ, uçak modu ve biyometri; her biri oturum bitince eski haline döner. Konum ya da bir GPX rotası da.',
+        tools: ['set_device'],
+      },
+      {
+        name: 'Performans',
+        text: 'Açılış süresi, kareler, bellek, CPU, ağ verisi ve enerji; platformun kendi araçlarından okunur. Performans kapısı, uygulamayı yavaşlatan bir değişikliği başarısız kılar.',
+        tools: ['measure_performance', 'compare_performance'],
+      },
+      {
+        name: 'Ağ',
+        text: 'Bir uygulamanın HTTP trafiği; simulator’da, Android’de ve iPhone’da. İstekler sahte yanıtlanır, tutulur, yeniden gönderilir ya da başarısız kılınır.',
+        tools: ['capture_network'],
+      },
+      {
+        name: 'Erişilebilirlik',
+        text: 'Bir ekran WCAG 2.2’ye göre değerlendirilir. Her bulgu karşılamadığı ölçütü, ne kadar emin olduğunu ve neyin ölçüldüğünü söyler; hiçbir yanıt uygunluk iddia etmez.',
+        tools: ['check_screen'],
+      },
+      {
+        name: 'Kanıt',
+        text: 'Video, her adımın raporu, uygulamanın logları ve crash kayıtları, kayıtlı bir görüntüyle görsel karşılaştırma.',
+        tools: ['record_session', 'read_logs', 'check_screen'],
+      },
+      {
+        name: 'Flow’lar',
+        text: 'Ajanın bir kez yaptığı iş, model olmadan, başka bir cihazda, aynı anda birkaç cihazda ve CI’da yeniden çalışır.',
+        tools: ['run_flow'],
+      },
+    ],
+    cli: 'Komut satırı',
+    library: 'TypeScript kütüphanesi',
+  },
   cases: {
     title: 'Üç hata: hata raporundan regression test’e',
     problem: 'Sorun',
