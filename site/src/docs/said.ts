@@ -11,6 +11,22 @@ export const SAID: Readonly<Record<string, string>> = {
     'Install appdyno and add its MCP server to Claude Code, Cursor, VS Code, Gemini CLI and other clients, then get a simulator, an emulator or a phone ready.',
   'guides/clients.tr.md':
     'appdyno’yu kurun, MCP sunucusunu Claude Code, Cursor, VS Code, Gemini CLI ve başka istemcilere ekleyin; bir simulator, emulator ya da telefon hazırlayın.',
+  'guides/ios-simulator.md':
+    'Let an AI agent drive an iOS simulator through MCP: set up appdyno with Xcode, then read the screen, tap, type, send a push and measure the app.',
+  'guides/ios-simulator.tr.md':
+    'Bir yapay zekâ ajanı iOS simulator’ını MCP ile kullansın: appdyno’yu Xcode ile kurun; ekranı okuyun, dokunun, yazın, push gönderin, uygulamayı ölçün.',
+  'guides/android-emulator.md':
+    'Let an AI agent drive an Android emulator through MCP: set up appdyno with adb on a Mac or Linux, then read the screen, tap, type and measure the app.',
+  'guides/android-emulator.tr.md':
+    'Bir yapay zekâ ajanı Android emulator’ını MCP ile kullansın: appdyno’yu Mac’te ya da Linux’ta adb ile kurun; ekranı okuyun, dokunun, yazın, ölçün.',
+  'guides/iphone.md':
+    'Let an AI agent drive a real iPhone through MCP: Trust, Developer Mode and, where it is needed, the signed runner, then what differs on a phone.',
+  'guides/iphone.tr.md':
+    'Bir yapay zekâ ajanı gerçek bir iPhone’u MCP ile kullansın: Güven, Geliştirici Modu ve gerektiğinde imzalı runner; sonra telefonda farklı olanlar.',
+  'guides/android-phone.md':
+    'Let an AI agent drive a real Android phone through MCP: USB debugging, a cable or Wi-Fi pairing, then what differs from an emulator.',
+  'guides/android-phone.tr.md':
+    'Bir yapay zekâ ajanı gerçek bir Android telefonu MCP ile kullansın: USB hata ayıklama, kablo ya da Wi-Fi eşleştirme; sonra emulator’dan farkları.',
   'reference/tools.md':
     'The 28 MCP tools of appdyno: read the screen, tap, type, send a push, capture the network, measure performance and check accessibility on iOS and Android.',
   'reference/tools.tr.md':

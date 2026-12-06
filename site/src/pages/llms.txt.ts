@@ -20,7 +20,7 @@ export const GET = async () =>
       '',
       '## Devices',
       '',
-      ...en.devices.items.map((item) => `- ${item.name}: ${item.needs}`),
+      ...Object.values(en.devices.items).map((item) => `- ${item.name}: ${item.needs}`),
       '',
       en.devices.versions,
       '',
