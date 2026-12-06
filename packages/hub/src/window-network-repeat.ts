@@ -1,5 +1,5 @@
 import type { CallScope, Device, NetworkEntry, ViewerControl } from '@appdyno/core';
-import { captures, cleanHeaders, redactLog, wayOf, type Policy } from '@appdyno/ops';
+import { captures, cleanHeaders, redactNetwork, wayOf, type Policy } from '@appdyno/ops';
 import { editWords, type HeldForm } from './window-network-hold.js';
 import { NO_REQUEST } from './window-network-tools.js';
 
@@ -21,7 +21,7 @@ export function repeatControls(
   /** How the window asks its person what the op would ask them: its own question, as a goal's step asks. */
   ask: CallScope['ask'],
 ) {
-  const clean = (text: string) => redactLog(policy, text);
+  const clean = (text: string) => redactNetwork(policy, text);
 
   /** The request of that id as the editor shows it: cleaned, unless a person asked for what was sent. */
   const formOf = async (id: number, real: boolean): Promise<HeldForm | undefined> => {

@@ -75,7 +75,7 @@ export function shapesHidden(text: string) {
 /** A header's or a field's name as a project may list one: no space, no quote, of a pattern's own marks `.` alone. */
 const NAME = /^[\w.-]{1,64}$/;
 
-/** The most names a project's list counts: every line of every log is read against all of them. */
+/** The most names a project's list counts: every address, header and body a capture shows is read against them all. */
 const MAX_NAMES = 100;
 
 /**

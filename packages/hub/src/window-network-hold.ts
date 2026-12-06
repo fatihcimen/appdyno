@@ -1,5 +1,5 @@
 import { heldOf, must, type Device, type NetworkEntry, type ViewerControl } from '@appdyno/core';
-import { captures, cleanHeaders, redactLog, ruleLine, wayOf, type Policy } from '@appdyno/ops';
+import { captures, cleanHeaders, redactNetwork, ruleLine, wayOf, type Policy } from '@appdyno/ops';
 import { NO_REQUEST } from './window-network-tools.js';
 
 export const NOT_HELD = 'That request is no longer paused';
@@ -94,7 +94,7 @@ export function heldControls(
     rule: (args: Record<string, unknown>, done: string) => Promise<void>;
   },
 ) {
-  const clean = (text: string) => redactLog(policy, text);
+  const clean = (text: string) => redactNetwork(policy, text);
 
   /** The request of that id with what its holder keeps of it, while it is held. */
   const heldNow = async (id: number) => {

@@ -9,7 +9,7 @@ import {
   detailLines,
   harIds,
   harRequest,
-  redactLog,
+  redactNetwork,
   ruleFromRequest,
   ruleLine,
   type Policy,
@@ -132,7 +132,7 @@ export function networkTools(
   answer: (m: Record<string, unknown>) => void,
   op: (args: Record<string, unknown>) => Promise<Called>,
 ) {
-  const clean = (text: string) => redactLog(policy, text);
+  const clean = (text: string) => redactNetwork(policy, text);
   const as = (real: boolean) => (real ? (text: string) => text : clean);
   const stopped = keptCapture(device.serial);
 

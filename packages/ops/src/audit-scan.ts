@@ -139,13 +139,13 @@ export function baselineOf(policy: Pick<Policy, 'writeDirs'>, file: string, writ
   }
 }
 
-/** A JWT with no word's edge: an identifier joins its parts with `_`, as `session_<token>`. */
-const IDENTIFIER_JWT = /eyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]+/g;
+/** An e-mail address and a JWT, with no word's edge: an identifier joins its parts with `_`, as `row_<id>`. */
+const IDENTIFIER_SECRETS = [/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, /eyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]+/g];
 
 /**
  * The scan against its baseline, and with `write` the file as the scan leaves it, written in its place. An anchor is
  * hidden more than an answer's words, as git keeps the file for ever: the run's secrets, what a log's line hides by
- * its shape, an e-mail address among it, and a JWT an identifier holds; it is matched so hidden.
+ * its shape, an e-mail address and a JWT; it is matched so hidden.
  */
 export function againstBaseline(
   { scan, record }: Evaluated,
@@ -155,7 +155,8 @@ export function againstBaseline(
 ) {
   const near = relative(process.cwd(), path);
   const file = near && !near.startsWith('..') && !isAbsolute(near) ? near : path;
-  const clean = (s: string) => redactLog(policy, s).replace(IDENTIFIER_JWT, '•••');
+  const clean = (s: string) =>
+    IDENTIFIER_SECRETS.reduce((t, re) => t.replace(re, '•••'), redactLog(policy, s));
   const judged = withBaseline(scan, record, base, { file, today: utcDay(), write, clean });
   if (judged.written) {
     mkdirSync(dirname(path), { recursive: true });

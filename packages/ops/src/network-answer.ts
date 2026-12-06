@@ -17,7 +17,7 @@ import { compactList } from './network-list.js';
 import { messageLines, streamPart, streams, windowMessages } from './network-messages.js';
 import { heldData, heldLines } from './network-hold.js';
 import { ruleHits, unreadRules } from './network-rules.js';
-import { redact, redactLog } from './policy.js';
+import { redact, redactNetwork } from './policy.js';
 import type { Session } from './session.js';
 import { writeInside } from './writes.js';
 import { reply, ToolError } from './tool.js';
@@ -255,7 +255,7 @@ const saving = new Map<string, { since: number; work: Promise<Map<number, Networ
 
 /** What `capture_network` answers with, cleaned as this server's policy has it. */
 export function networkAnswers(ctx: ServerContext) {
-  const clean = (t: string) => redactLog(ctx.policy, t);
+  const clean = (t: string) => redactNetwork(ctx.policy, t);
 
   /** Many requests' headers and bodies at once, where the capture's way reads many so: none where it reads each. */
   const manyOf = (s: Session, c: Capture | undefined) => (ids: number[]) => {

@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { projectRoot } from './flow/prepare.js';
 import { namedHidden, type Hidden } from './hidden-values.js';
 
-/** The project's own list of headers and fields whose values are hidden: a name to a line, a note after a `#`. */
+/** The project's list of headers and fields whose values a network capture hides: a name a line, a note after `#`. */
 const REDACT_FILE = join('.appdyno', 'redact');
 
 /** A list of names is small: a larger file, or what is no file, is not one and is not read. */

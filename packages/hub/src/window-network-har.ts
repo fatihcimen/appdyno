@@ -1,7 +1,7 @@
 import { statSync } from 'node:fs';
 import { basename } from 'node:path';
 import type { ViewerTold } from '@appdyno/core';
-import { harEntries, harRequest, redactLog, type Policy } from '@appdyno/ops';
+import { harEntries, harRequest, redactNetwork, type Policy } from '@appdyno/ops';
 import { NO_REQUEST, type networkTools } from './window-network-tools.js';
 
 export const HAR_OPENED = 'The HAR file is open';
@@ -28,7 +28,7 @@ export function paneHar(
     const s = statSync(file, { throwIfNoEntry: false });
     return s ? `${s.size} ${s.mtimeMs}` : undefined;
   };
-  const clean = (text: string) => redactLog(policy, text);
+  const clean = (text: string) => redactNetwork(policy, text);
 
   return {
     isOpen: () => open !== undefined,

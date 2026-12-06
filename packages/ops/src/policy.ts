@@ -21,8 +21,8 @@ export type Policy = {
   /** Texts never typed, set on the clipboard or shown back (a test account's secrets). */
   secrets: string[];
   /**
-   * What hides the value of each header and field the project's `.appdyno/redact` lists, read once as the server
-   * starts: a file, as the allow lists are flags, that no call changes for the calls after it.
+   * What hides, in what a network capture shows, the value of each header and field the project's `.appdyno/redact`
+   * lists, read once as the server starts: a file, as the allow lists are flags, that no call changes.
    */
   named?: Hidden;
   /** What loses data goes ahead with no question asked: on simulators and emulators, or on every device. */
@@ -280,13 +280,17 @@ const LOG_SECRETS: Hidden = [
 const hidden = (rules: Hidden, s: string) =>
   rules.reduce((acc, [re, to]) => acc.replace(re, to), s);
 
+/** As `redact`, and hides what looks like a credential: for logs, which nobody wrote for an agent's eyes. */
+export const redactLog = (policy: Policy, s: string) => hidden(LOG_SECRETS, redact(policy, s));
+
 /**
- * As `redact`, and hides what looks like a credential, what the project's own list names, and what is a secret by its
- * shape, a card's number and an e-mail address: for logs, which nobody wrote for an agent's eyes, and for a request's
- * address, headers and bodies, which are read by the same rules.
+ * As `redactLog`, and hides what the project's own list names and what is a secret by its shape, a card's number and
+ * an e-mail address: for a captured request's address, headers and bodies alone, which hold what a person sent to a
+ * server. A log, a screen, a web page's text and an app's data keep `redactLog`'s rules: an agent that typed an
+ * address in a form must read it back there.
  */
-export const redactLog = (policy: Policy, s: string) =>
-  shapesHidden(hidden(policy.named ?? [], hidden(LOG_SECRETS, redact(policy, s))));
+export const redactNetwork = (policy: Policy, s: string) =>
+  shapesHidden(hidden(policy.named ?? [], redactLog(policy, s)));
 
 /** Hides every secret in a text shown to the agent. */
 export const redact = (policy: Policy, s: string) =>
