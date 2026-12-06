@@ -560,6 +560,27 @@ describe("a window's measures", () => {
     expect(start.mock.calls.length).toBe(stop.mock.calls.length);
   });
 
+  // a simulator's app in front took 2 to 7 s to say: its device chosen again in the hub waited for its window's end, at
+  // Connecting
+  const endedSoon = (controls: { end(): Promise<unknown> }) =>
+    Promise.race([
+      controls.end().then(() => 'ended'),
+      new Promise((r) => setTimeout(() => r('held'), 1_000)),
+    ]);
+
+  it('close at once while the app in front is still being asked, and start no reading once it answers', async () => {
+    let answer: (app: string) => void = () => undefined;
+    const foreground = vi.fn(() => new Promise<string>((r) => (answer = r)));
+    const start = vi.fn(() => Promise.resolve(vi.fn()));
+    const { controls } = fixture('ios', { foreground, liveMetrics: { start } });
+    controls.onWindow({ op: 'perfWatch', on: true });
+    await vi.waitFor(() => expect(foreground).toHaveBeenCalledOnce(), WAIT);
+    expect(await endedSoon(controls)).toBe('ended');
+    answer('dev.app');
+    await nothingFor();
+    expect(start).not.toHaveBeenCalled();
+  });
+
   it('ask a device that can tell of all its apps, and give its own source the app', async () => {
     const start = vi.fn(() => Promise.resolve(vi.fn()));
     const { controls, measures } = fixture('ios', {

@@ -25,8 +25,16 @@ export function windowPerf(parts: WindowParts, measures: WindowMeasures) {
   let readingsTurn: Promise<void> = Promise.resolve();
   /** The journey measured last, for Measure Again. */
   let kept: JourneyKept | undefined;
+  /**
+   * The window closed: the app in front it still asks is waited for no more, as its device chosen again in the hub waited
+   * at Connecting for a simulator's to be said, 2 to 7 s. A reading under way is, as its device closes next.
+   */
+  let close: () => void = () => undefined;
+  const closing = new Promise<undefined>((r) => (close = () => r(undefined)));
 
   const inFront = () => device.frontApp?.() ?? device.foreground();
+  /** Whether the numbers are to be read now: asked again after a wait, through which a window closes or a measure begins. */
+  const wanted = () => readingsWanted && !measuring;
 
   /**
    * A device's own source where it has one, or its measures: nothing is read while nothing shows it, nor while a measure
@@ -38,10 +46,15 @@ export function windowPerf(parts: WindowParts, measures: WindowMeasures) {
     if (!readingsWanted || measuring) return;
     // only a device that has no way to say what is in front but its agent starts it: a late answer is no refusal
     let front: string | undefined;
-    const refused = await inFront().then(
-      (app) => void (front = app),
-      () => true,
-    );
+    const refused = await Promise.race([
+      inFront().then(
+        (app) => void (front = app),
+        () => true,
+      ),
+      closing,
+    ]);
+    // the window closed, or a measure began, while it asked
+    if (!wanted()) return;
     if (refused) void ready().catch(() => undefined);
     // its measures ask each turn what is in front; a device's own source reads the app it is given, and is told again
     const own = device.liveMetrics;
@@ -187,6 +200,7 @@ export function windowPerf(parts: WindowParts, measures: WindowMeasures) {
     /** The numbers stop with the window. */
     async end() {
       readingsWanted = false;
+      close();
       await turnReadings();
     },
   };

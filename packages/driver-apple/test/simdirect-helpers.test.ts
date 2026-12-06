@@ -270,6 +270,30 @@ describe('the helpers prove themselves', () => {
     expect(asked).toEqual(['hello']);
   });
 
+  // a hub's window closes its device while the app in front is still being asked, and waits for that answer no more
+  it('lets go a read helper still starting as it closes, and starts none for the read that waited', async () => {
+    const asked: unknown[] = [];
+    const close = vi.fn();
+    const call = vi.fn((q: Record<string, unknown>) =>
+      Promise.resolve((asked.push(q.op), { ok: true, bundle: 'dev.app' })),
+    );
+    const reader = { closed: false, call, close } as unknown as HelperProcess;
+    let starts = 0;
+    let started: (h: HelperProcess) => void = () => undefined;
+    const d = new DirectSim('u', {
+      ax: () => (starts++, new Promise<HelperProcess>((r) => (started = r))),
+      hid: () => Promise.resolve(ax()),
+    });
+    const front = d.front().catch(() => undefined);
+    await vi.waitFor(() => expect(starts).toBe(1));
+    d.close();
+    started(reader);
+    await front;
+    await vi.waitFor(() => expect(close).toHaveBeenCalledOnce());
+    expect(asked).toContain('leave');
+    expect(starts).toBe(1);
+  });
+
   it('believes a read that says what the runner says, and not one that does not', async () => {
     const d = new DirectSim(
       'u',
