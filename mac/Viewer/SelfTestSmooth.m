@@ -19,6 +19,8 @@ static const double kHitch = 50;
 static const double kLetterHeldMs = 22;
 /// A trackpad's step, in points, and a window edge's step as a person drags it.
 static const double kScrollPoints = 12, kResizePoints = 24;
+/// The longest a pass may hold the main thread as a window opens, and the welcome's movie with what comes before it.
+static const double kHeld = 100, kWelcomeSeconds = 4;
 
 /// Passes of the main thread, each by the main thread's CPU time in it, which is judged, and by its length.
 typedef struct {
@@ -275,7 +277,25 @@ static void checkMotion(MVHub *hub, MVWindow *room) {
   MVJudgeTime(@"smooth: a place comes in within a hitch the first time", at(all.cpu, 1) < kHitch, [NSString stringWithFormat:@"%@; budget %.0f ms", [said componentsJoinedByString:@"; "], kHitch]);
 }
 
-void MVCheckSmooth(void) {
+/// The welcome with its movie, as a first launch opens it: its window made, laid out and shown in the pass that asks for
+/// it, then the dragon's moment, which the main thread only starts. `kHeld` is the tenth of a second past which a person
+/// feels a window held; the passes after the first are said beside it.
+static void checkWelcome(MVHub *hub, NSString *_Nullable fixtures) {
+  NSString *name = @"smooth: the welcome opens with its movie and holds no pass a tenth of a second";
+  NSURL *movie = MVTestWelcomeMovie(fixtures);
+  if (!movie) return MVSkip(name, @"no movie beside the fixtures");
+  MVWelcomeMovie(movie);
+  Times all = noTimes();
+  NSString *said = animated(@"the welcome opens, and its movie runs to its end", kWelcomeSeconds, all, ^{
+    [hub openWelcome:nil];
+  });
+  [hub.welcomeWindow close];
+  MVPump(0.2);
+  MVWelcomeMovie(nil);
+  MVJudgeTime(name, at(all.cpu, 1) < kHeld, [NSString stringWithFormat:@"%@; all %@; budget %.0f ms", said, spread(all), kHeld]);
+}
+
+void MVCheckSmooth(NSString *fixtures) {
   [NSApplication sharedApplication];
   MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
   [hub.room.window displayIfNeeded];
@@ -289,6 +309,7 @@ void MVCheckSmooth(void) {
   MVPump(0.5);
   checkResize(hub);
   checkMotion(hub, room);
+  checkWelcome(hub, fixtures);
   [room leave];
   [hub.room.window orderOut:nil];
 }
