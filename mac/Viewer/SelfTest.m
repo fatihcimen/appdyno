@@ -389,7 +389,7 @@ int MVSelfTest(NSString *fixtures) {
       group(^{ MVCheckFrame(); });
       group(^{ MVCheckPaths(); });
     } else if (getenv("APPDYNO_SWEEP_LOOK")) MVCheckSweep();
-    else if (budgets && !strcmp(budgets, "smooth")) MVCheckSmooth();
+    else if (budgets && !strcmp(budgets, "smooth")) MVCheckSmooth(fixtures);
     else MVCheckSpeed();
     MVEmit(@{@"selftest": @"done",
              @"ok": @(gFailed == 0),
@@ -423,11 +423,11 @@ int MVSelfTest(NSString *fixtures) {
   group(^{ MVCheckViews(fixtures); });
   group(^{ MVCheckData(); });
   group(^{ MVCheckAsk(); });
-  group(^{ MVCheckWelcome(); });
+  group(^{ MVCheckWelcome(fixtures); });
   group(^{ MVCheckRunPage(); });
   group(^{ MVCheckPool(); });
   group(^{ MVCheckSpeed(); });
-  group(^{ MVCheckSmooth(); });
+  group(^{ MVCheckSmooth(fixtures); });
   group(^{ MVCheckSweep(); });
   group(^{ checkBroken(); });
   group(^{ checkCodec(NO); });

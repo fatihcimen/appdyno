@@ -85,7 +85,9 @@ NSArray<NSString *> *MVSheetSays(MVWindow *window, NSModalResponse answer, NSStr
 void MVCheckPanes(void);
 /// The app's own question, a device that waits for a person, and the hub's switch for telling one.
 void MVCheckAsk(void);
-void MVCheckWelcome(void);
+void MVCheckWelcome(NSString *_Nullable fixtures);
+/// The welcome's movie, beside the fixtures as a hub's parent names it; nil with no fixtures, or where it is not there.
+NSURL *_Nullable MVTestWelcomeMovie(NSString *_Nullable fixtures);
 /// The run page: a run's page behind, Share and Run Again by real clicks, what each asks of the hub.
 void MVCheckRunPage(void);
 /// The pool in Tools: what `pool status` says, Boot, Shut Down and Remove by real clicks, the run sheet, lanes as they go.
@@ -95,7 +97,7 @@ void MVCheckSpeed(void);
 /// A time of this Mac's, judged where APPDYNO_SPEED_BUDGETS asks and the Mac is not busy, and said everywhere else.
 void MVJudgeTime(NSString *name, BOOL ok, NSString *detail);
 /// How smoothly the hub moves as a person moves it, a pass of the main thread at a time.
-void MVCheckSmooth(void);
+void MVCheckSmooth(NSString *_Nullable fixtures);
 /// Every surface in both languages and looks, small and large: words whole, controls named, and pictures where asked.
 void MVCheckSweep(void);
 void MVCheckHevc444(NSString *_Nullable fixtures);
