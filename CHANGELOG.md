@@ -2,7 +2,7 @@
 
 [Türkçe](CHANGELOG.tr.md)
 
-## 1.5.0 - 2026-12-05
+## 1.5.0 - 2026-12-06
 
 appdyno 1.5.0 judges an app's accessibility by WCAG. Each finding says how sure it is, what was measured, which toolkit drew the element and what to change there; a text's contrast is read as a person sees it, a screen is checked again under each of larger text, dark mode, more contrast, bold text and landscape, and a baseline the repository keeps fails CI on a new finding alone. `read_screen` `views` says whose API each view is changed through, a release build's Compose nodes among them. A device's passcode can be saved write-only and typed on its own lock screen, an iPhone with no passcode is opened when it locks, and the runner sets four of an iPhone's settings in its Settings app and puts them back. An iPhone pairs for Wi-Fi with nothing asked on the phone. The catalog a client reads is 34,233 characters, from 33,580 in 1.4.2, with no tool added. A flow's `audit` step and code that reads an issue's `rule` may need a change, and a proxy app's session is read from its export alone: see Breaking and Removed.
 
