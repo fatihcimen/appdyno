@@ -10,8 +10,20 @@ const root = join(import.meta.dirname, '../../..');
 const art = (await import(join(root, 'scripts/icon-art.mjs'))) as {
   GENERATED: Record<string, string>;
   macIcon(px: number, faces: { face: string; tight: string }): string;
+};
+const dmg = (await import(join(root, 'scripts/dmg-art.mjs'))) as {
   luminance(color: string): number;
-  DMG: { size: Point; icon: number; app: Point; applications: Point; hidden: Point };
+  dmgBackground(scale: number, dragon: string): string;
+  dmgSettings(files: { app: string; icon: string; background: string }): Record<string, unknown>;
+  DMG: {
+    size: Point;
+    title: number;
+    icon: number;
+    text: number;
+    app: Point;
+    applications: Point;
+    hidden: Point;
+  };
 };
 
 describe('the icon', () => {
@@ -55,7 +67,7 @@ describe('the icon', () => {
 });
 
 describe("the disk image's window", () => {
-  const { size, icon, app, applications, hidden } = art.DMG;
+  const { size, title, icon, text, app, applications, hidden } = dmg.DMG;
 
   it('holds every item, the hidden two too: Finder lays one out below as room to scroll to', () => {
     // an item's box as Finder said it through Accessibility, its name under it, and the 10 points it keeps below the last
@@ -65,6 +77,54 @@ describe("the disk image's window", () => {
       expect(y - 72).toBeGreaterThanOrEqual(0);
       expect(y + 114 + 10).toBeLessThanOrEqual(size[1]);
     }
+  });
+
+  it('is one composition about its middle: the app as far left of it as Applications is right', () => {
+    expect(app[0] + applications[0]).toBe(size[0]);
+    expect(app[1]).toBe(applications[1]);
+    expect(hidden[0]).toBe(size[0] / 2);
+    // and room between the two for the dragon that stands there
+    expect(applications[0] - app[0]).toBeGreaterThanOrEqual(icon * 2);
+  });
+
+  it('tells dmgbuild to hide the extension of the app, and where each item stands', () => {
+    const settings = dmg.dmgSettings({
+      app: '/built/Appdyno.app',
+      icon: '/built/appdyno.icns',
+      background: '/art/background.png',
+    });
+    expect(settings).toMatchObject({
+      files: ['/built/Appdyno.app'],
+      symlinks: { Applications: '/Applications' },
+      // the name under the icon reads Appdyno; scripts/build-app.mjs holds the flag on the image it built
+      hide_extensions: ['Appdyno.app'],
+      icon: '/built/appdyno.icns',
+      background: '/art/background.png',
+      icon_size: icon,
+      text_size: text,
+      window_rect: [
+        [200, 120],
+        [size[0], size[1] + title],
+      ],
+      icon_locations: {
+        'Appdyno.app': app,
+        Applications: applications,
+        '.background.tiff': hidden,
+        '.VolumeIcon.icns': hidden,
+      },
+    });
+    const build = readFileSync(join(root, 'scripts/build-app.mjs'), 'utf8');
+    expect(build).toContain('shows the extension of');
+  });
+
+  it('draws its picture for the window at either scale, the same picture', () => {
+    const [once, twice] = [dmg.dmgBackground(1, 'DRAGON'), dmg.dmgBackground(2, 'DRAGON')];
+    expect(once).toContain(`width="${String(size[0])}"`);
+    expect(twice).toContain(`width="${String(size[0] * 2)}"`);
+    expect(twice.replace(/^<svg[^>]*>/, '')).toBe(once.replace(/^<svg[^>]*>/, ''));
+    expect(once).toContain(`viewBox="0 0 ${String(size[0])} `);
+    expect(once).toContain('>Drag Appdyno to Applications<');
+    expect(once).toContain('base64,DRAGON"');
   });
 
   it.runIf(onMac())(
@@ -86,7 +146,7 @@ describe("the disk image's window", () => {
           const hex = [...image.data.subarray(at, at + 3)].map((v) =>
             v.toString(16).padStart(2, '0'),
           );
-          const l = art.luminance(`#${hex.join('')}`);
+          const l = dmg.luminance(`#${hex.join('')}`);
           expect((l + 0.05) / 0.05, `black on ${file}`).toBeGreaterThanOrEqual(4.5);
           expect(1.05 / (l + 0.05), `white on ${file}`).toBeGreaterThanOrEqual(4.5);
         }
