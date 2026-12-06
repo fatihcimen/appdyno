@@ -83,7 +83,13 @@ export function refused(version, previous, c) {
 }
 
 /**
- * The newest release below `version` among `tags` (`v1.2.3`), a release candidate's none.
+ * Tags whose release never published: what a client upgrades from is the release before them. A tag never moves, so
+ * one whose run stopped stays, and its version with it.
+ */
+export const NEVER_PUBLISHED = new Set(['1.5.0']);
+
+/**
+ * The newest release below `version` among `tags` (`v1.2.3`), a release candidate's none, nor a tag never published.
  * @param {string} version
  * @param {string[]} tags
  */
@@ -91,7 +97,7 @@ export function previousOf(version, tags) {
   const key = (/** @type {string} */ v) => partsOf(v).reduce((n, p) => n * 10_000 + p, 0);
   return tags
     .map((t) => t.slice(1))
-    .filter((v) => partsOf(v).length === 3 && key(v) < key(version))
+    .filter((v) => partsOf(v).length === 3 && key(v) < key(version) && !NEVER_PUBLISHED.has(v))
     .sort((a, b) => key(b) - key(a))[0];
 }
 

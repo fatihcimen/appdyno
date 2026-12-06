@@ -115,4 +115,8 @@ describe('what a release may change of it', () => {
     expect(previousOf('1.11.0', tags)).toBe('1.10.0');
     expect(previousOf('1.2.0', tags)).toBeUndefined();
   });
+  it('is held against the release a client has, past a tag whose release never published', () => {
+    expect(previousOf('1.5.1', ['v1.4.2', 'v1.5.0'])).toBe('1.4.2');
+    expect(previousOf('1.5.2', ['v1.4.2', 'v1.5.0', 'v1.5.1'])).toBe('1.5.1');
+  });
 });
