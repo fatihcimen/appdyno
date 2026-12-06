@@ -45,7 +45,7 @@ appdyno read-screen  # ekranda ne var
 
 ## Bir simulator neleri yapamaz
 
-Bir simulator Mac'in ağını kullanır; bu yüzden uçak modu, Wi-Fi ve mobil veri reddedilir, yavaş ağ, gelen arama ve pil düzeyi de. Her biri nedeniyle birlikte reddedilir; tablonun tamamı [Her platform neyi yapabilir](../reference/tools.tr.md#her-platform-neyi-yapabilir) bölümündedir.
+Bir simulator Mac'in ağını kullanır; bu yüzden uçak modu, Wi-Fi ve mobil veri reddedilir, gelen arama ve pil düzeyi de. Her biri nedeniyle birlikte reddedilir; tablonun tamamı [Her platform neyi yapabilir](../reference/tools.tr.md#her-platform-neyi-yapabilir) bölümündedir.
 
 ## Sırada
 
