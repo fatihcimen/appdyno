@@ -8,6 +8,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, posix, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { shareImageOf, shareKindOf } from '../src/site.ts';
 
 const SITE = 'https://appdyno.dev';
 const BEACON = 'https://static.cloudflareinsights.com/beacon.min.js';
@@ -100,8 +101,11 @@ for (const [path, html] of pages) {
   if (!title) problems.push(`${path}: not exactly one title`);
   if (!one(html, /<meta name="description" content="([^"]+)"/g))
     problems.push(`${path}: not exactly one description`);
-  if (!one(html, /<meta property="og:image" content="(https:[^"]+)"/g))
-    problems.push(`${path}: no image for a share`);
+  // a share shows the image of the page's part of the site, in the page's language
+  const image = SITE + shareImageOf(inTurkish ? 'tr' : 'en', shareKindOf(path));
+  for (const share of ['property="og:image"', 'name="twitter:image"'])
+    if (one(html, new RegExp(`<meta ${share} content="([^"]+)"`, 'g')) !== image)
+      problems.push(`${path}: its ${share} is not ${image}`);
   for (const share of [
     'property="og:image:alt"',
     'name="twitter:title"',

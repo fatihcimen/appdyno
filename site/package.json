@@ -14,7 +14,8 @@
     "preview": "ASTRO_TELEMETRY_DISABLED=1 astro preview",
     "check": "ASTRO_TELEMETRY_DISABLED=1 astro sync && pnpm -w exec tsc -p site/tsconfig.json --noEmit && node --test",
     "check:dist": "node scripts/check-dist.mjs",
-    "models": "node scripts/compress-models.mjs"
+    "models": "node scripts/compress-models.mjs",
+    "share": "node scripts/share-cards.mjs"
   },
   "devDependencies": {
     "@astrojs/starlight": "^0.43.2",

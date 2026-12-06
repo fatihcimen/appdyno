@@ -1,6 +1,6 @@
 ---
 import { Font } from 'astro:assets';
-import { SITE_HEAD } from '../head.ts';
+import { SITE_HEAD, shareHead } from '../head.ts';
 import { words } from '../i18n/index.ts';
 import { LANGS, SITE, pathIn, type Lang } from '../site.ts';
 import '../styles/tokens.css';
@@ -53,8 +53,7 @@ const urlIn = (l: Lang) => SITE + pathIn(l, path ?? '/');
     }
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
-    <meta property="og:image:alt" content={words[lang].meta.shareAlt} />
-    {SITE_HEAD.map(({ tag: Tag, attrs }) => <Tag {...attrs} />)}
+    {[...shareHead(lang, 'landing'), ...SITE_HEAD].map(({ tag: Tag, attrs }) => <Tag {...attrs} />)}
     <Font cssVariable="--f-display" preload />
     <Font cssVariable="--f-mono" />
     {
