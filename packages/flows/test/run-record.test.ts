@@ -63,6 +63,12 @@ describe("a run's verdict", () => {
     });
     expect(verdictOf([left])).toEqual({ verdict: 'FAIL', why: ['1 cleanup failed'] });
   });
+
+  it('passes where answers changed shape, as that warns and fails nothing', () => {
+    const drift = ['GET api.example.com/v1/cart: response.total was number, now string'];
+    expect(verdictOf([aCase('a.flow', { drift })])).toEqual({ verdict: 'PASS', why: [] });
+    expect(verdictOf([failed('b.flow', { drift })]).why).toEqual(['1 failed']);
+  });
 });
 
 describe('records merged', () => {
@@ -240,6 +246,19 @@ describe('a record as JUnit', () => {
 
   it('fails a file that did not run, with why', () => {
     expect(xml).toContain('<failure message="not run: d.flow was not cleaned up after">');
+  });
+
+  it("says where answers changed shape in the case's output, and fails or skips nothing for it", () => {
+    const line = 'GET api.example.com/v1/cart: response.total was number, now string';
+    const shaped = aRecord([
+      aCase('a.flow', { out: '1. launch: 5 ms', drift: [line] }),
+      aCase('b.flow', { drift: [line] }),
+    ]);
+    const out = junitXml(suitesOf(shaped, (under) => under));
+    expect(out).toContain('<testsuite name="emulator-5554" tests="2" failures="0"');
+    expect(out).toContain(`<system-out>1. launch: 5 ms\ndrift: ${line}</system-out>`);
+    expect(out).toContain(`<system-out>drift: ${line}</system-out>`);
+    expect(out).not.toContain('skipped');
   });
 });
 

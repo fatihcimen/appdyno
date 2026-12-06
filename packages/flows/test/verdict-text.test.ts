@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  driftLines,
   factsOf,
   holdsLines,
   prBody,
@@ -149,6 +150,34 @@ describe('a measured run', () => {
       '',
     ]);
     expect(prBody(r)).toContain(`\n- ${line}\n`);
+  });
+});
+
+describe('answers that changed shape', () => {
+  const total = 'GET api.example.com/v1/cart: response.total was number, now string';
+  const coupon = 'GET api.example.com/v1/cart: response.coupon was string, now absent';
+  const r = aRecord([aCase('a.flow'), aCase('cart.flow', { drift: [total, coupon] })]);
+
+  it('are a line each beside the verdict, which they leave a pass', () => {
+    expect(verdictWord(r)).toBe('PASS');
+    expect(driftLines(r)).toEqual([
+      `DRIFT emulator-5554 cart.flow: ${total}`,
+      `DRIFT emulator-5554 cart.flow: ${coupon}`,
+    ]);
+    expect(verdictText(r, under).split('\n')).toEqual([
+      'PASS: 2 passed, 0 flaky, 0 failed on 1 device in 6m12s',
+      `DRIFT emulator-5554 cart.flow: ${total}`,
+      `DRIFT emulator-5554 cart.flow: ${coupon}`,
+      '',
+    ]);
+  });
+
+  it("are a pull request's list under its verdict line, and name no case to look at", () => {
+    const body = prBody(r);
+    expect(body).toContain(
+      `in 6m12s\n\n- DRIFT emulator-5554 cart.flow: ${total}\n- DRIFT emulator-5554 cart.flow: ${coupon}\n`,
+    );
+    expect(body).not.toContain('To run each again');
   });
 });
 
