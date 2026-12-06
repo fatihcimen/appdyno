@@ -65,6 +65,12 @@ nav.top a {
 nav.top a:hover {
   color: var(--fg);
 }
+/* on a phone the nav is one line: the page's own sections are a scroll away */
+@media (max-width: 640px) {
+  nav.top .in {
+    display: none;
+  }
+}
 nav.top .gh {
   color: var(--fg);
   border: 1px solid var(--line);
@@ -146,9 +152,6 @@ section .sub {
 }
 .rig .phone {
   grid-area: 1 / 1 / span 2;
-}
-.more {
-  margin: 28px 0 0;
 }
 @media (max-width: 760px) {
   .rig {

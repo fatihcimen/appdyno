@@ -95,6 +95,59 @@ export const en = {
       replayed: '4 steps, no model · fails at Place order, as before',
     },
   },
+  agent: {
+    title: 'What an agent can do',
+    sub: 'Every action answers with the screen once it has settled, so the agent sees what it did in the same call.',
+    items: [
+      {
+        name: 'See and act',
+        text: 'Reads the screen as elements and acts on one by text, id or ref: tap, type, swipe, scroll to it, long press, drag, pinch. Up to 30 steps in one call.',
+        tools: ['read_screen', 'tap_screen', 'type_text', 'swipe_screen', 'run_steps'],
+      },
+      {
+        name: 'Inside the app',
+        text: 'The view tree, headed by the framework that draws it: SwiftUI, UIKit, Compose, Flutter, React Native or a web view. A web view’s pages and elements, and an app’s files, preferences and databases.',
+        tools: ['read_screen', 'inspect_app', 'transfer_files'],
+      },
+      {
+        name: 'Push and links',
+        text: 'Sends a push of each type the device takes, and opens a deep link, a universal link or an App Link.',
+        tools: ['send_push', 'open_link'],
+      },
+      {
+        name: 'Device conditions',
+        text: 'Dark mode, text size, language, a slow network, airplane mode and biometrics, each put back when the session ends. A location or a GPX route, too.',
+        tools: ['set_device'],
+      },
+      {
+        name: 'Performance',
+        text: 'Launch time, frames, memory, CPU, network bytes and energy, read from the platform’s own tools. A gate fails a change that made the app slower.',
+        tools: ['measure_performance', 'compare_performance'],
+      },
+      {
+        name: 'Network',
+        text: 'An app’s HTTP traffic on a simulator, Android and an iPhone, with requests mocked, held, sent again or made to fail.',
+        tools: ['capture_network'],
+      },
+      {
+        name: 'Accessibility',
+        text: 'A screen judged by WCAG 2.2. Each finding names the criterion it fails, how sure it is and what was measured, and no answer claims conformance.',
+        tools: ['check_screen'],
+      },
+      {
+        name: 'Evidence',
+        text: 'A video, a report of each step, the app’s logs and crashes, and a visual diff against a saved image.',
+        tools: ['record_session', 'read_logs', 'check_screen'],
+      },
+      {
+        name: 'Flows',
+        text: 'What an agent did once runs again with no model, on another device, on several at once, and in CI.',
+        tools: ['run_flow'],
+      },
+    ],
+    cli: 'The command line',
+    library: 'The TypeScript library',
+  },
   cases: {
     title: 'Three bugs, from report to regression test',
     problem: 'Problem',

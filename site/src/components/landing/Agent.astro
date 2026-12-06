@@ -1,0 +1,110 @@
+---
+import type { Words } from '../../i18n/index.ts';
+import { pathIn, type Lang } from '../../site.ts';
+
+interface Props {
+  lang: Lang;
+  t: Words;
+}
+const { lang, t } = Astro.props;
+const { agent } = t;
+// the page of the docs that goes on from each thing an agent can do, in the order the words list them
+const MORE = [
+  '/docs/reference/tools/',
+  '/docs/guides/evidence/',
+  '/docs/reference/tools/',
+  '/docs/reference/tools/',
+  '/docs/guides/performance/',
+  '/docs/guides/evidence/',
+  '/docs/guides/accessibility-baseline/',
+  '/docs/guides/evidence/',
+  '/docs/guides/flows/',
+];
+const rest = [
+  ['/docs/reference/tools/', t.console.tools],
+  ['/docs/reference/cli/', agent.cli],
+  ['/docs/reference/library/', agent.library],
+] as const;
+---
+
+{/* What an agent can do, one card a kind of work, each with the tools that do it and a way on to its page of the docs. */}
+<section class="band agent" id="agent">
+  <div class="inner">
+    <h2 data-perch>{agent.title}</h2>
+    <p class="sub">{agent.sub}</p>
+    <ul class="cards">
+      {
+        agent.items.map((item, i) => (
+          <li>
+            <h3>
+              <a href={pathIn(lang, MORE[i] ?? '/docs/')}>{item.name}</a>
+            </h3>
+            <p>{item.text}</p>
+            <p class="tools">
+              {item.tools.map((tool) => (
+                <code>{tool}</code>
+              ))}
+            </p>
+          </li>
+        ))
+      }
+    </ul>
+    <p class="more">
+      {rest.map(([path, name]) => <a href={pathIn(lang, path)}>{name}</a>)}
+    </p>
+  </div>
+</section>
+
+<style>
+  .cards {
+    list-style: none;
+    margin: 32px 0 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px;
+  }
+  li {
+    display: flex;
+    flex-direction: column;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 22px;
+  }
+  h3 {
+    font: 700 18px / 1.25 var(--f-display);
+    margin: 0 0 8px;
+  }
+  h3 a {
+    color: var(--fg);
+    text-decoration: none;
+  }
+  h3 a:hover {
+    text-decoration: underline;
+  }
+  p {
+    margin: 0;
+    color: var(--soft);
+    font-size: 15px;
+  }
+  /* the tools stand at the card's foot, whatever the length of its text */
+  .tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    margin-top: auto;
+    padding-top: 16px;
+  }
+  code {
+    font: 400 12.5px var(--f-mono);
+    color: var(--blue-lt);
+  }
+  .more {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+    margin-top: 28px;
+    font-size: 16px;
+  }
+</style>
