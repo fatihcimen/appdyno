@@ -21,6 +21,10 @@ Her biri sizi bir işin baştan sonuna götürür.
 | rehber                                                            | ne için okunur                                                                                      |
 | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | [İstemci bağlamak](guides/clients.tr.md)                          | appdyno'yu MCP istemcinize bağlamak ve imzalama dahil bir telefonu hazırlamak                       |
+| [iOS simulator'ı](guides/ios-simulator.tr.md)                     | bir yapay zekâ ajanıyla bir iOS simulator'ını kullanmak, sıfırdan ilk yanıta                        |
+| [Android emulator'ı](guides/android-emulator.tr.md)               | bir yapay zekâ ajanıyla bir Android emulator'ını kullanmak, Mac'te ya da Linux'ta                   |
+| [Gerçek bir iPhone](guides/iphone.tr.md)                          | bir iPhone'u hazırlamak: üzerine hiçbir şey kurmadan ya da imzalı runner ile                        |
+| [Gerçek bir Android telefon](guides/android-phone.tr.md)          | bir Android telefonu hazırlamak: kabloyla ya da Wi-Fi üzerinden                                     |
 | [Flow'lar](guides/flows.tr.md)                                    | ajanın yaptığını kaydetmek, model olmadan yeniden oynatmak, CI'da çalıştırmak                       |
 | [Kanıt](guides/evidence.tr.md)                                    | geride bir video, rapor, ağ kaydı ya da görsel fark bırakmak                                        |
 | [Performansı ölçmek](guides/performance.tr.md)                    | bir uygulamayı ölçmek, baseline tutmak ve uygulamayı yavaşlatan bir pull request'i başarısız saymak |

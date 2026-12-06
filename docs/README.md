@@ -21,6 +21,10 @@ Each one takes you through a task.
 | guide                                                      | read it to                                                                               |
 | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | [Connecting a client](guides/clients.md)                   | join appdyno to your MCP client and get a phone ready, signing included                  |
+| [An iOS simulator](guides/ios-simulator.md)                | drive an iOS simulator from an AI agent, from nothing to a first answer                  |
+| [An Android emulator](guides/android-emulator.md)          | drive an Android emulator from an AI agent, on a Mac or on Linux                         |
+| [A real iPhone](guides/iphone.md)                          | get an iPhone ready, with nothing installed on it or with the signed runner              |
+| [A real Android phone](guides/android-phone.md)            | get an Android phone ready, on a cable or over Wi-Fi                                     |
 | [Flows](guides/flows.md)                                   | record what an agent did, replay it with no model, run it in CI                          |
 | [Evidence](guides/evidence.md)                             | leave a video, a report, a network log or a visual diff behind                           |
 | [Measuring performance](guides/performance.md)             | measure an app, keep a baseline, and fail a pull request that makes it slower            |
