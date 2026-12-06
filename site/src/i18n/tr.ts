@@ -174,22 +174,22 @@ export const tr: Words = {
   devices: {
     title: 'iOS simulator’ında, Android emulator’ında ve gerçek telefonda',
     sub: 'Dördünde de aynı araçlar. Her birinin gerektirdikleri:',
-    items: [
-      { name: 'iOS simulator’ı', needs: 'Xcode. Hesap da imzalama da gerekmez.' },
-      {
+    items: {
+      simulator: { name: 'iOS simulator’ı', needs: 'Xcode. Hesap da imzalama da gerekmez.' },
+      iphone: {
         name: 'iPhone',
         needs:
           'Xcode ve Geliştirici Modu. Ölçmek için ve iOS 26 ile öncesinde bir geliştirme imzası ve ona ait bir profil.',
       },
-      {
+      emulator: {
         name: 'Android emulator’ı',
         needs: 'Android Studio’dan ya da Google’ın platform-tools paketinden gelen adb.',
       },
-      {
+      phone: {
         name: 'Android telefon',
         needs: 'adb ve USB hata ayıklama. Bir kez eşleştirildikten sonra Wi-Fi.',
       },
-    ],
+    },
     versions: 'iOS 17 ya da daha yenisi ve Android 8.0 ya da daha yenisi.',
     stepsTitle: 'Üç adımda başlayın',
     steps: [

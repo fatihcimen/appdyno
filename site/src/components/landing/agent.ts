@@ -15,6 +15,14 @@ export const WORK: Record<keyof Kinds, string> = {
   flows: '/docs/guides/flows/',
 };
 
-/** Each kind of work with its words, in the order the words list them. */
-export const kindsOf = (items: Kinds) =>
-  Object.entries(items) as [keyof Kinds, Kinds[keyof Kinds]][];
+/** The guide that gets each kind of device ready, with no language. */
+export const DEVICES: Record<keyof Words['devices']['items'], string> = {
+  simulator: '/docs/guides/ios-simulator/',
+  iphone: '/docs/guides/iphone/',
+  emulator: '/docs/guides/android-emulator/',
+  phone: '/docs/guides/android-phone/',
+};
+
+/** Each kind of work, or of device, with its words, in the order the words list them. */
+export const kindsOf = <Items extends object>(items: Items) =>
+  Object.entries(items) as [keyof Items, Items[keyof Items]][];

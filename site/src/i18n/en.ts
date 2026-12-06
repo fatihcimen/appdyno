@@ -169,16 +169,16 @@ export const en = {
   devices: {
     title: 'On iOS simulators, Android emulators and real phones',
     sub: 'The same tools on all four. What each one needs:',
-    items: [
-      { name: 'iOS simulator', needs: 'Xcode. No account and no signing.' },
-      {
+    items: {
+      simulator: { name: 'iOS simulator', needs: 'Xcode. No account and no signing.' },
+      iphone: {
         name: 'iPhone',
         needs:
           'Xcode and Developer Mode. To measure, and on iOS 26 and earlier, a development signing identity with a profile for it.',
       },
-      { name: 'Android emulator', needs: 'adb, from Android Studio or Google’s platform tools.' },
-      { name: 'Android phone', needs: 'adb, and USB debugging. Wi-Fi once paired.' },
-    ],
+      emulator: { name: 'Android emulator', needs: 'adb, from Android Studio or Google’s platform tools.' },
+      phone: { name: 'Android phone', needs: 'adb, and USB debugging. Wi-Fi once paired.' },
+    },
     versions: 'iOS 17 or newer, and Android 8.0 or newer.',
     stepsTitle: 'Start in three steps',
     steps: [

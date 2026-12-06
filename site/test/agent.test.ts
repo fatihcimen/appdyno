@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { test } from 'node:test';
-import { WORK } from '../src/components/landing/agent.ts';
+import { DEVICES, WORK } from '../src/components/landing/agent.ts';
 import { words } from '../src/i18n/index.ts';
 
-test('each kind of work an agent can do leads to a page the docs have in both languages', () => {
-  for (const [kind, path] of Object.entries(WORK)) {
+test('each kind of work, and of device, leads to a page the docs have in both languages', () => {
+  for (const [kind, path] of [...Object.entries(WORK), ...Object.entries(DEVICES)]) {
     const page = /^\/docs\/(.+)\/$/.exec(path)?.[1];
     assert.ok(page, `${kind} leads to ${path}, which is no page of the docs`);
     for (const end of ['.md', '.tr.md'])

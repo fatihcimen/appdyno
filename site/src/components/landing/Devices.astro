@@ -1,6 +1,7 @@
 ---
 import type { Words } from '../../i18n/index.ts';
 import { pathIn, type Lang } from '../../site.ts';
+import { DEVICES, kindsOf } from './agent.ts';
 
 interface Props {
   lang: Lang;
@@ -19,9 +20,11 @@ const { devices } = t;
       <div>
         <dl>
           {
-            devices.items.map((item) => (
+            kindsOf(devices.items).map(([kind, item]) => (
               <div>
-                <dt>{item.name}</dt>
+                <dt>
+                  <a href={pathIn(lang, DEVICES[kind])}>{item.name}</a>
+                </dt>
                 <dd>{item.needs}</dd>
               </div>
             ))
@@ -73,6 +76,9 @@ const { devices } = t;
   }
   dt {
     font: 700 16px var(--f-display);
+  }
+  dt a {
+    color: var(--fg);
   }
   dd {
     margin: 0;
