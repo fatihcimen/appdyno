@@ -76,6 +76,8 @@ export type ReplayOptions = Pick<RunOptions, 'from' | 'onStep' | 'progress'> & {
    * as does a `fresh clear` the project or the file says.
    */
   prepares?: boolean;
+  /** A test run reads the answers' shapes: the capture its `mock` and `network` steps start or find keeps bodies. */
+  bodies?: boolean;
 };
 
 /** The values a run took from an env file or the environment, the empty ones aside: what a param gave is the caller's. */
@@ -381,7 +383,7 @@ export function flowRunner(
     await readerAsTheFlowSays(s, flow, at.platform);
     const asked = stepsInOrder(flow, 1, at.platform).filter((st) => st.action === 'request');
     if (asked.length > 0) at.after = await requestsFrom(s);
-    at.bodies = asked.some((st) => st.args.has !== undefined);
+    at.bodies = o.bodies === true || asked.some((st) => st.args.has !== undefined);
     let values: Record<string, string>;
     try {
       const env = { ...ctx.options.env, ...o.fromFile };

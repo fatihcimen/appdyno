@@ -21,6 +21,8 @@ export type Attempt = {
   unrestored?: string[];
   /** Its video, where the run kept one: see `videosOf`. */
   video?: string;
+  /** Where its JSON answers changed shape from the project's network baseline, a line each: see `withShapes`. */
+  drift?: string[];
 };
 
 /** What a report line shows of a message, whose next lines are for a person reading the one failure. */

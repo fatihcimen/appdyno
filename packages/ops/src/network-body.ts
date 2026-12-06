@@ -15,7 +15,7 @@ type Clean = (text: string) => string;
 type Side = 'request' | 'response';
 const SIDES: readonly Side[] = ['request', 'response'];
 
-const isObject = (v: unknown): v is Record<string, unknown> =>
+export const isObject = (v: unknown): v is Record<string, unknown> =>
   v !== null && typeof v === 'object' && !Array.isArray(v);
 
 /** What several values are, as one: objects by all their keys, one in not all of them marked `?`. */
@@ -42,6 +42,51 @@ export function shapeOf(v: unknown): string {
   if (v === null) return 'null';
   if (Array.isArray(v)) return v.length === 0 ? '[]' : `[${v.length} × ${shapeOfAll(v)}]`;
   return isObject(v) ? shapeOfAll([v]) : typeof v;
+}
+
+/** A name for one thing and not a kind of thing: a number, a UUID or a long hex, as ids are written. */
+export const ONE = /^(?:\d+|[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}|[\da-f]{16,})$/i;
+
+/** Where a key that names one thing, an id a map is keyed by, is written: every such key is one place. */
+const ANY_ONE = '.{id}';
+
+/** A key as a path writes it: `.name`, quoted in brackets where it is no plain word, and an id as `{id}`. */
+const keyIn = (key: string) =>
+  ONE.test(key) ? ANY_ONE : /^[\w$-]+$/.test(key) ? `.${key}` : `[${JSON.stringify(key)}]`;
+
+/**
+ * Each place in some JSON values by its path from `at`, with every kind of value found there, as `null | string`: the
+ * elements of a list as one under `[]`, the values of a map keyed by ids as one under `{id}`, and `absent` beside a key
+ * that some of its objects lack. Types alone, as `shapeOf` gives them, and no count and no id: what tells two runs'
+ * answers apart is a field gone or a type changed, never how many came or which.
+ */
+export function shapePaths(values: unknown[], at: string): Record<string, string> {
+  const kinds = new Map<string, Set<string>>();
+  const walk = (held: unknown[], path: string, absent: boolean) => {
+    const here = kinds.get(path) ?? new Set<string>();
+    kinds.set(path, here);
+    if (absent) here.add('absent');
+    for (const v of held) here.add(v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v);
+    const objects = held.filter(isObject);
+    const keys = new Map<string, { having: Set<object>; values: unknown[] }>();
+    for (const o of objects)
+      for (const [key, v] of Object.entries(o)) {
+        const name = keyIn(key);
+        const place = keys.get(name) ?? { having: new Set<object>(), values: [] };
+        keys.set(name, place);
+        place.having.add(o);
+        place.values.push(v);
+      }
+    // a map that came empty lacks no field, as a list that came empty lacks no element
+    for (const [name, place] of keys)
+      walk(place.values, `${path}${name}`, name !== ANY_ONE && place.having.size < objects.length);
+    const items = held.filter((v): v is unknown[] => Array.isArray(v)).flat();
+    if (items.length > 0) walk(items, `${path}[]`, false);
+  };
+  walk(values, at, false);
+  const shape: Record<string, string> = {};
+  for (const [path, k] of kinds) shape[path] = [...k].sort().join(' | ');
+  return shape;
 }
 
 const cut = (text: string, most = VALUE_CHARS) =>

@@ -12,7 +12,7 @@ export function shardOf(words: string): Shard | undefined {
 }
 
 /** By the order of their characters' codes, which no locale changes. */
-const byCodes = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+export const byCodes = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 /**
  * The part each name falls to, from 0. With no timings, the names in order dealt in turn. With them, the longest

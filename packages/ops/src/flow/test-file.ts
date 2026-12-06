@@ -11,6 +11,7 @@ import { cleanedUp } from './prepare.js';
 import type { FlowRunner } from './runner.js';
 import { cleanupLine, readFlow, readsOf, stepsOf } from './shared.js';
 import { attemptOf, failureOf, leftBy, type Attempt } from './test-attempt.js';
+import { withShapes } from './test-shapes.js';
 import { videosOf, type VideoMode } from './test-video.js';
 
 /** What a test run takes of its options to run one file. */
@@ -73,7 +74,16 @@ const freshOf = (file: string, o: Pick<FileOptions, 'noSetup'>, policy: Policy) 
  */
 export type FileRun = Pick<
   RunCase,
-  'outcome' | 'ms' | 'attempts' | 'steps' | 'out' | 'teardown' | 'cleanup' | 'measured' | 'a11y'
+  | 'outcome'
+  | 'ms'
+  | 'attempts'
+  | 'steps'
+  | 'out'
+  | 'teardown'
+  | 'cleanup'
+  | 'measured'
+  | 'a11y'
+  | 'drift'
 > & { stops?: string };
 
 /** A file of a test run, with its retries: what it logs as it goes, and how it ended. */
@@ -126,7 +136,9 @@ export function fileRunner(
             iterations: o.iterations,
             ...(o.remeasure !== undefined && { remeasure: o.remeasure }),
           })
-        : { result: await runner.run(s, flowFor(file, o, readsOf(ctx, o)), file, replay) };
+        : await withShapes(ctx, s, file, replay, log, (shaped) =>
+            runner.run(s, flowFor(file, o, readsOf(ctx, o)), file, shaped),
+          );
     } catch (e) {
       // a file that does not parse, a value missing: this file's failure, not the run's
       go = { error: e as Error };
@@ -254,6 +266,7 @@ export function fileRunner(
       }),
       ...(out && { out }),
       ...(result?.a11y?.length && { a11y: result.a11y }),
+      ...(go.drift && { drift: go.drift }),
       ...(result?.teardown && { teardown: { ok: left.length === 0, failed: left } }),
       ...cleanup,
       ...(busy && {

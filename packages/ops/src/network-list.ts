@@ -6,7 +6,7 @@ const IMAGE = /\.(png|jpe?g|gif|webp|heic|heif|avif|svg|ico|bmp)$/i;
 const MAX_FAILED = 20;
 
 /** Where a request went: its host, and its path with the names of its query and none of their values. */
-function placeOf(url: string) {
+export function placeOf(url: string) {
   try {
     const u = new URL(url);
     const names = [...new Set(u.searchParams.keys())];
