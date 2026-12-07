@@ -52,6 +52,8 @@ const until = untilWithin(30_000);
 describe.runIf(udid)("a window's controls on a simulator", () => {
   const device = new IosSimulatorDevice(udid);
   const inputs: InputEvent[] = [];
+  /** When each input reached the device's end: as it came, not as a look 100 ms later saw it. */
+  const came = new WeakMap<InputEvent, number>();
   const told: Record<string, unknown>[] = [];
   let session: MirrorSession;
   const control = (name: string) => session.tell({ op: 'poke', control: name });
@@ -87,6 +89,7 @@ describe.runIf(udid)("a window's controls on a simulator", () => {
     const controls = windowControls(device, hardware, () => session, measures, DEFAULT_POLICY);
     const input = device.mirror.input.bind(device.mirror);
     device.mirror.input = async (e) => {
+      came.set(e, Date.now());
       inputs.push(e);
       await input(e);
     };
@@ -179,9 +182,13 @@ describe.runIf(udid)("a window's controls on a simulator", () => {
       // on an icon, whose menu comes at once: bare wallpaper waits longer than a press does
       session.tell({ op: 'poke', x: SETTINGS.x, y: SETTINGS.y, right: true });
       await until('finger down', () => inputs.some((e) => e.kind === 'touch' && e.p === 0));
-      const down = Date.now();
       await until('finger up', () => inputs.some((e) => e.kind === 'touch' && e.p === 2));
-      expect(Date.now() - down).toBeGreaterThan(500);
+      const at = (p: number) => {
+        const e = inputs.find((x) => x.kind === 'touch' && x.p === p);
+        return (e && came.get(e)) ?? NaN;
+      };
+      // the press as the device's end took it: a look that saw the finger down late took that much off the hold
+      expect(at(2) - at(0)).toBeGreaterThan(500);
       await screenBecomes((now) => changedShare(before, now) > 0.02);
       control('home');
       await settled();
