@@ -25,9 +25,9 @@ export const PINNED =
 const addressOf = (url: URL) => `https://${url.host}`;
 
 /**
- * A `CONNECT`: where the host has not been refused, the TLS inside is ended here with a certificate the capture's CA
- * signs for it, and its requests are read whole, as the app's plain ones are, by HTTP/2 where the app asks for it
- * there; where the app does not take that certificate, its handshake fails, and from then on the host's connections
+ * A `CONNECT`: where the host has not been refused, the TLS inside is ended here, by a TLS server of Node's own, with a
+ * certificate the capture's CA signs for it, and its requests are read whole, as the app's plain ones are, by HTTP/2
+ * where the app asks for it there; where the app does not take that certificate, its handshake fails, and from then on the host's connections
  * pass through untouched, with their host, bytes and times alone. What is no TLS is read as plain HTTP. `fail=tls` is
  * judged here, by the host alone.
  */
@@ -60,45 +60,34 @@ export async function tunnel(p: ProxyState, req: IncomingMessage, client: Socket
     client.resume();
     return;
   }
-  const context = await p.ca
-    .leaf(wrong ? WRONG_HOST : url.hostname.replace(/^\[(.*)\]$/, '$1'))
-    .catch(() => undefined);
-  if (!context) return void client.destroy();
-  const secure = new TLSSocket(client, {
-    isServer: true,
-    secureContext: context,
-    ALPNProtocols: ['h2', 'http/1.1'],
-  });
   if (wrong) {
+    const context = await p.ca.leaf(WRONG_HOST).catch(() => undefined);
+    if (!context) return void client.destroy();
     // the rule's failure, whatever the app makes of a certificate for no host it asked for
+    const secure = new TLSSocket(client, {
+      isServer: true,
+      secureContext: context,
+      ALPNProtocols: ['http/1.1'],
+    });
     unopened(p, url, FAILED.tls, wrong.id);
     secure.on('error', () => undefined);
     secure.once('secure', () => p.reset(secure));
     p.raw.set(secure, client);
     return;
   }
-  let secured = false;
-  // its requests are read from the handshake's end on, as Node's own TLS server hands a connection on: what the app
-  // asked to speak is known only then
-  secure.once('secure', () => {
-    secured = true;
-    try {
-      p.serve(secure, `https://${url.host}`);
-    } catch {
-      // thrown inside the handshake's own callback, where no promise of this tunnel's would take it
-      secure.destroy();
-    }
+  const leaf = await p.ca.pem(url.hostname.replace(/^\[(.*)\]$/, '$1')).catch(() => undefined);
+  if (!leaf) return void client.destroy();
+  p.h2.serve(client, `https://${url.host}`, leaf, {
+    opened: (secure) =>
+      secure.once('close', () => {
+        if (!p.asked.has(secure)) unopened(p, url, PINNED);
+      }),
+    failed: (e) => {
+      const refused = REFUSED_CERT.test(String(e.code));
+      if (refused) p.passing.add(url.host);
+      unopened(p, url, refused ? NOT_TRUSTED : `TLS: ${e.message}`);
+    },
   });
-  secure.once('close', () => {
-    if (secured && !p.asked.has(secure)) unopened(p, url, PINNED);
-  });
-  secure.on('error', (e: NodeJS.ErrnoException) => {
-    if (secured) return;
-    const refused = REFUSED_CERT.test(String(e.code));
-    if (refused) p.passing.add(url.host);
-    unopened(p, url, refused ? NOT_TRUSTED : `TLS: ${e.message}`);
-  });
-  p.raw.set(secure, client);
 }
 
 /** A tunnel whose TLS never opened, as its one line. */

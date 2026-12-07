@@ -16,7 +16,7 @@ import {
   type Socket,
 } from 'node:net';
 import { readFileSync } from 'node:fs';
-import { connect as tlsConnect, TLSSocket } from 'node:tls';
+import { connect as tlsConnect } from 'node:tls';
 import { Folder, sleep, type NetworkControl } from '@appdyno/core';
 import { exchange } from './exchange.js';
 import { H2 } from './h2.js';
@@ -125,15 +125,11 @@ export class ProxyState {
     else if (res.socket) this.reset(res.socket);
   }
 
-  /**
-   * A socket whose requests are read, as of `origin`: the tunnel's inside, by HTTP/2 where the app asked for that as
-   * its TLS opened, else by the HTTP server.
-   */
+  /** A socket whose requests the HTTP server reads, as of `origin`: the tunnel's inside. */
   serve(socket: Socket, origin: string) {
     this.origins.set(socket, origin);
     socket.on('error', () => undefined);
-    if (socket instanceof TLSSocket && socket.alpnProtocol === 'h2') this.h2.serve(socket, origin);
-    else this.http.emit('connection', socket);
+    this.http.emit('connection', socket);
   }
 
   /**

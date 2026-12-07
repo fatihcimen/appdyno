@@ -2,9 +2,8 @@ import type { IncomingHttpHeaders, IncomingMessage, ServerResponse } from 'node:
 import {
   connect,
   constants,
-  createServer,
+  createSecureServer,
   type ClientHttp2Session,
-  type Http2Session,
   type ServerHttp2Session,
 } from 'node:http2';
 import type { Socket } from 'node:net';
@@ -12,14 +11,8 @@ import type { Writable } from 'node:stream';
 import { TLSSocket } from 'node:tls';
 import { exchange } from './exchange.js';
 import type { ProxyState } from './server.js';
+import type { Leaf } from './tls.js';
 import { listed, valueOf, type ServerAnswer } from './wire.js';
-
-/**
- * A connection's own window, on either side: HTTP/2 counts what a connection holds unread over all its streams, 64 kB
- * unless told, so one answer the throttle paces, or one upload a rule holds, would stop every other request of its
- * connection. With this much, each stream holds its own 64 kB and stops none.
- */
-const WINDOW = 16 * 1024 * 1024;
 
 /** What a request to a server is asked with. */
 type Asked = { method: string; path: string; headers: Record<string, string> };
@@ -75,66 +68,95 @@ const askOn =
     return stream;
   };
 
+/** What a tunnel is told of the TLS the proxy ends for it. */
+export type Secured = {
+  /** Its handshake has ended: its requests are read from now on. */
+  opened(secure: TLSSocket): void;
+  /** Its handshake failed, and how. */
+  failed(e: NodeJS.ErrnoException): void;
+};
+
 /**
- * HTTP/2 through the proxy, for an app that asks for it as its TLS opens: its connection's requests are read as
- * HTTP/1.1's are, each stream one request, and go on by HTTP/2 to a server that speaks it, over one connection for each
- * host, else as HTTP/1.1's do.
+ * The TLS a tunnel carries, ended here, and HTTP/2 through the proxy for an app that asks for it there: its connection's
+ * requests are read as HTTP/1.1's are, each stream one request, and go on by HTTP/2 to a server that speaks it, over one
+ * connection for each host, else as HTTP/1.1's do.
  */
 export class H2 {
-  /**
-   * Node's own HTTP/2 server, which never listens: it is handed each connection once its TLS has ended here. Its
-   * settings are Node's, which leave the extended CONNECT of RFC 8441 off: a client that would open a WebSocket over
-   * HTTP/2 where it is on opens it by HTTP/1.1, where the proxy reads one.
-   */
-  private readonly server = createServer();
-  /** Where a connection's requests go, and the socket under it, by its session: a request's own socket is no key. */
-  private readonly served = new WeakMap<Http2Session, { socket: Socket; origin: string }>();
-  private serving: { socket: Socket; origin: string } | undefined;
-  private readonly open = new Set<ServerHttp2Session>();
+  /** What ends each connection read here as the proxy closes: at once where nothing is under way on it, else after. */
+  private readonly open = new Set<() => void>();
   /** The connection to each host that speaks HTTP/2, and the hosts that do not. */
   private readonly sessions = new Map<string, Promise<ClientHttp2Session | undefined>>();
   private readonly plain = new Set<string>();
 
-  constructor(private readonly p: ProxyState) {
-    this.server.on('sessionError', () => undefined);
-    // made as the connection is handed over, in that same call
-    this.server.on('session', (session) => {
-      if (this.serving) this.served.set(session, this.serving);
-      session.setLocalWindowSize(WINDOW);
-      this.open.add(session);
-      session.once('close', () => this.open.delete(session));
+  constructor(private readonly p: ProxyState) {}
+
+  /**
+   * A tunnel's TLS ended by a server of Node's own, made for this one connection with its host's certificate and never
+   * listening: it is given the tunnel's socket as it came, so Node alone does the handshake and writes to it after, and
+   * reads what the app asked to speak there. HTTP/2's requests are read here; HTTP/1.1's, a WebSocket's upgrade among
+   * them, are handed to the proxy's HTTP server, as a plain connection's are. Its settings are Node's, which leave the
+   * extended CONNECT of RFC 8441 off: a client that would open a WebSocket over HTTP/2 opens it by HTTP/1.1.
+   */
+  serve(client: Socket, origin: string, leaf: Leaf, said: Secured) {
+    const { p } = this;
+    const server = createSecureServer({ ...leaf, allowHTTP1: true });
+    let secure: TLSSocket | undefined;
+    let session: ServerHttp2Session | undefined;
+    // what is under way on it by HTTP/1.1, a socket it became for good among it
+    let busy = 0;
+    let ending = false;
+    const end = () => {
+      ending = true;
+      if (session) session.close();
+      else if (busy === 0) (secure ?? client).destroy();
+    };
+    this.open.add(end);
+    client.once('close', () => this.open.delete(end));
+    server.on('tlsClientError', (e: NodeJS.ErrnoException) => said.failed(e));
+    server.on('sessionError', () => undefined);
+    server.on('clientError', (_: Error, s: Socket) => s.destroy());
+    // before Node's own listener, which makes an HTTP/2 session of the connection in the same turn
+    server.prependListener('secureConnection', (s: TLSSocket) => {
+      secure = s;
+      s.on('error', () => undefined);
+      p.raw.set(s, client);
+      p.origins.set(s, origin);
+      said.opened(s);
     });
-    this.server.on('request', (req, res) => {
+    server.on('session', (s) => (session = s));
+    for (const event of ['upgrade', 'connect'])
+      server.on(event, (req: IncomingMessage, s: Socket, head: Buffer) => {
+        busy++;
+        p.http.emit(event, req, s, head);
+      });
+    server.on('request', (req, res) => {
+      if (!secure) return;
+      if (req.httpVersionMajor < 2) {
+        busy++;
+        res.once('close', () => {
+          if (--busy === 0 && ending) secure?.destroy();
+        });
+        p.http.emit('request', req, res);
+        return;
+      }
       const stream = req.stream;
       stream.on('error', () => undefined);
-      const from = stream.session && this.served.get(stream.session);
-      let url: URL | undefined;
+      let url: URL;
       try {
-        url = from && new URL(req.url, from.origin);
+        url = new URL(req.url, origin);
       } catch {
         // no path of its origin
-      }
-      if (!from || !url) {
         stream.close(constants.NGHTTP2_REFUSED_STREAM);
         return;
       }
-      p.asked.add(from.socket);
+      p.asked.add(secure);
       // Node's compatibility API gives an HTTP/2 stream as the request and the answer HTTP/1.1 has
       const asked = req as unknown as IncomingMessage;
-      exchange(p, asked, res as unknown as ServerResponse, url, from.socket).catch(() =>
+      exchange(p, asked, res as unknown as ServerResponse, url, secure).catch(() =>
         stream.close(constants.NGHTTP2_INTERNAL_ERROR),
       );
     });
-  }
-
-  /** A connection whose TLS ended here with HTTP/2 asked for: its requests are read from now on, as of `origin`. */
-  serve(socket: Socket, origin: string) {
-    this.serving = { socket, origin };
-    try {
-      this.server.emit('connection', socket);
-    } finally {
-      this.serving = undefined;
-    }
+    server.emit('connection', client);
   }
 
   /**
@@ -181,7 +203,6 @@ export class H2 {
         try {
           const session = connect(`https://${target.host}`, { createConnection: () => socket });
           session.on('error', () => undefined);
-          session.setLocalWindowSize(WINDOW);
           resolve(session);
         } catch {
           socket.destroy();
@@ -192,6 +213,6 @@ export class H2 {
 
   /** Nothing new comes on the apps' connections: what is under way on each ends first, and the connection with it. */
   close() {
-    for (const session of this.open) session.close();
+    for (const end of this.open) end();
   }
 }
