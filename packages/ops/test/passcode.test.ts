@@ -109,6 +109,13 @@ const everythingIn = (dir: string): string =>
         .join('\n')
     : '';
 
+/**
+ * The value as itself, not as a part of a longer number: the time in milliseconds kept on every Activity line holds a
+ * PIN's four digits about once in a thousand runs.
+ */
+const itself = (value: string) =>
+  new RegExp(`(?<![0-9])${value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![0-9])`);
+
 let state: string;
 beforeEach(() => {
   state = mkdtempSync(join(tmpdir(), 'appdyno-passcode-'));
@@ -505,7 +512,7 @@ describe('the value stays out of everything', () => {
       expect(refused).toMatchObject({ error: true, data: { code: 'INVALID_ARGUMENT' } });
       const kept = everythingIn(join(own, 'activity'));
       expect(kept).toContain('"args":{"name":"preset","value":"passcode=•••"');
-      expect(kept).not.toContain(value);
+      expect(kept).not.toMatch(itself(value));
       expect(kept).not.toMatch(/\(\d+ characters\)/);
       // the line as kept, but for its time and how long it took
       lines.push(kept.replace(/^.*\n/, '').replace(/"(at|ms)":\d+/g, '"$1":0'));
@@ -744,7 +751,7 @@ describe('nothing answers a passcode', () => {
       Buffer.from(right).toString('hex'),
       Buffer.from(right).toString('base64'),
     ])
-      expect(all).not.toContain(form);
+      expect(all).not.toMatch(itself(form));
   }, 60_000);
 
   it('has no field in any output schema that could hold one', () => {
