@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, realpathSync, statSync } from 'node:fs';
 import { arch, loadavg, release } from 'node:os';
-import { basename, dirname, extname, join, relative, resolve } from 'node:path';
+import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import {
   a11yOfRun,
   hostOs,
@@ -14,6 +14,7 @@ import {
 import {
   junitXml,
   prBody,
+  sarifOf,
   suitesOf,
   verdictText,
   type Contents,
@@ -135,6 +136,47 @@ export const fromHere = (path: string) => {
   const near = relative(process.cwd(), path);
   return near.startsWith('..') ? resolve(path) : near;
 };
+
+/** A path with its links followed, as far as it is there: a file that is gone keeps its name under the folder that is. */
+const real = (path: string): string => {
+  try {
+    return realpathSync(path);
+  } catch {
+    const up = dirname(path);
+    return up === path ? path : join(real(up), basename(path));
+  }
+};
+
+/**
+ * How a report names a file where code is reviewed: by the root of the repository `cwd` is in, with `/` between its
+ * parts, as GitHub places a result and an annotation; by `cwd` where git knows none; whole where the file is outside.
+ */
+export function repoPaths(cwd = process.cwd()) {
+  let root = cwd;
+  try {
+    root = execFileSync('git', ['rev-parse', '--show-toplevel'], {
+      cwd,
+      timeout: GIT_MS,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+  } catch {
+    // no repository: the folder the run was started in is what its files are named by
+  }
+  const base = real(root);
+  // a report asks for a file many times, and each answer follows its links on the disk
+  const named = new Map<string, string>();
+  return (file: string) => {
+    const known = named.get(file);
+    if (known !== undefined) return known;
+    const whole = real(resolve(cwd, file));
+    const near = relative(base, whole);
+    const name =
+      near === '' || near.startsWith('..') || isAbsolute(near) ? whole : near.split(sep).join('/');
+    named.set(file, name);
+    return name;
+  };
+}
 
 /** The files a file's setup is made of, in the order they run: none where it has none, or cannot be read where `policy` reads. */
 export function setupOf(policy: Policy, file: string) {
@@ -297,6 +339,8 @@ export const put = (file: string, text: string) => {
 export type RunFiles = {
   /** Where JUnit goes: `junit.xml` in the folder unless given. */
   junit?: string;
+  /** Where a SARIF 2.1.0 log of the failed steps and the audits' findings goes: none is written unless given. */
+  sarif?: string;
   /** Where the pull request's text goes: `pr.md` in the folder unless given. */
   prBody?: string;
   /** False: the record and JUnit alone, as a part of a run that another merges. */
@@ -310,13 +354,18 @@ export function saveRecord(dir: string, r: RunRecord) {
   put(join(dir, 'run.json'), `${JSON.stringify(r, null, 1)}\n`);
 }
 
-/** All a run leaves in its folder, from its record: the record, JUnit, the verdict, the page and the pull request's text. */
+/**
+ * All a run leaves in its folder, from its record: the record, JUnit, the verdict, the page and the pull request's text;
+ * and its SARIF log where one is asked for.
+ */
 export function writeRun(dir: string, r: RunRecord, o: RunFiles = {}) {
   saveRecord(dir, r);
   // by the working folder, where a CI system looks for a file a report names
   const named = o.named ?? ((under: string) => fromHere(join(dir, under)));
   const junit = o.junit ?? join(dir, 'junit.xml');
   put(junit, junitXml(suitesOf(r, named), r.shard && `shard ${r.shard.i}/${r.shard.n}`));
+  // asked for by name, so written beside the record and JUnit of a run that leaves no report too
+  if (o.sarif) put(o.sarif, `${JSON.stringify(sarifOf(r, repoPaths()), null, 1)}\n`);
   if (o.report === false) return { junit };
   put(join(dir, 'verdict.txt'), verdictText(r, named));
   // every file's audits in one, each finding once with the screens it was seen on: none where no file audited

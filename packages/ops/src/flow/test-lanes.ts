@@ -267,7 +267,8 @@ export async function runLanes(ctx: ServerContext, runner: FlowRunner, o: LaneRu
   let measured: RunRecord | undefined;
   if (tag && measuring.length > 0) {
     log(`measuring the ${files(measuring.length)} tagged ${tag}, one device at a time:`);
-    const { parallel: _lanes, prBody: _pr, ...apart } = o;
+    // the run's own files are written once, of every lane and the measured files together
+    const { parallel: _lanes, prBody: _pr, sarif: _sarif, ...apart } = o;
     measured = (
       await runTests(ctx, runner, {
         ...apart,

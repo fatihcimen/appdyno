@@ -1,7 +1,15 @@
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import type { LaunchOptions, SettingName } from '@appdyno/core';
+import { pathToFileURL } from 'node:url';
+import { must, type LaunchOptions, type SettingName } from '@appdyno/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flowFiles } from '../../src/index.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
@@ -141,6 +149,86 @@ describe("a flow's accessibility audits", () => {
     ]);
     expect(kept.audits[0]?.file).toContain('a.flow');
     expect(kept.verdict).toMatch(/^accessibility: 1 failed \(1 certain\)/);
+  });
+
+  it("writes a test run's SARIF log where one is asked for: the step that failed and the finding its gate counted, at the audit step's line", async () => {
+    const file = write('launch', 'tap text="Form"', 'audit');
+    const artifacts = join(dir, 'artifacts');
+    const sarif = join(dir, 'out', 'appdyno.sarif');
+    const r = await flowsFor(context()).test({
+      files: flowFiles(ANYWHERE, [join(dir, 'flows')]),
+      devices: [],
+      artifacts,
+      junit: join(artifacts, 'j.xml'),
+      sarif,
+      // asked for by name: written where a part of a run leaves no report
+      report: false,
+      log: () => undefined,
+    });
+    expect(r.passed).toBe(false);
+    expect(existsSync(join(artifacts, 'a11y.json'))).toBe(false);
+    const log = JSON.parse(readFileSync(sarif, 'utf8')) as {
+      version: string;
+      runs: {
+        tool: { driver: { name: string; rules: { id: string }[] } };
+        results: {
+          ruleId: string;
+          level: string;
+          message: { text: string };
+          locations: {
+            physicalLocation: {
+              artifactLocation: { uri: string; uriBaseId?: string };
+              region: { startLine: number };
+            };
+          }[];
+        }[];
+      }[];
+    };
+    expect(log.version).toBe('2.1.0');
+    const run = must(log.runs[0], 'the run');
+    expect(run.tool.driver.rules.map((x) => x.id)).toEqual(['flow-failed', 'text-contrast']);
+    expect(run.results.map((x) => [x.ruleId, x.level])).toEqual([
+      ['flow-failed', 'error'],
+      ['text-contrast', 'error'],
+    ]);
+    expect(run.results[0]?.message.text).toMatch(
+      /^a\.flow on .+: line 4, step 3: 1 failed certain findings, and this step allows 0/,
+    );
+    // the flow is in no repository, nor under the folder the run was started in: by its whole path
+    for (const x of run.results)
+      expect(x.locations[0]?.physicalLocation).toEqual({
+        artifactLocation: { uri: pathToFileURL(realpathSync(file)).href },
+        region: { startLine: 4 },
+      });
+  });
+
+  it('keeps the gate each audit step held its audit to, and none for an audit that fails no step', async () => {
+    Object.assign(device.apps, {
+      languageStays: false,
+      launchWith: () => {
+        device.screen = 'home';
+        return Promise.resolve();
+      },
+    });
+    write('launch', 'audit gate=likely settings=rtl', 'audit max=3');
+    const artifacts = join(dir, 'artifacts');
+    await flowsFor(context()).test({
+      files: flowFiles(ANYWHERE, [join(dir, 'flows')]),
+      devices: [],
+      artifacts,
+      junit: join(artifacts, 'j.xml'),
+      log: () => undefined,
+    });
+    const kept = JSON.parse(readFileSync(join(artifacts, 'a11y.json'), 'utf8')) as {
+      audits: { line: number; gate?: string; sweep?: { ran: { setting: string }[] } }[];
+    };
+    expect(kept.audits.map((a) => [a.line, a.gate, a.sweep?.ran[0]?.setting])).toEqual([
+      [3, 'likely', undefined],
+      [4, 'certain', undefined],
+      // the run again right to left: compared after, and held to no gate
+      [3, undefined, 'rtl'],
+      [4, undefined, 'rtl'],
+    ]);
   });
 
   it("matches a setting's finding with a baseline by its setting: new where the file knows it at the default alone", async () => {

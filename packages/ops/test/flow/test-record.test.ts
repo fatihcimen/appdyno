@@ -1,11 +1,11 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { DeviceProvider } from '@appdyno/core';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_POLICY, ServerContext } from '../../src/index.js';
-import { rerunOf, rerunWords, runFacts, toolsOf } from '../../src/flow/test-record.js';
+import { repoPaths, rerunOf, rerunWords, runFacts, toolsOf } from '../../src/flow/test-record.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 
 /** No CI's variables: the facts of a run on a person's Mac. */
@@ -73,6 +73,43 @@ describe("what a run's record says of where it ran", () => {
     ]);
     expect(asked).toBe(1);
     expect([await of('b'), await of('c')]).toEqual([{}, {}]);
+  });
+});
+
+describe('how a report names a file where code is reviewed', () => {
+  it("names it by the repository's root, from whatever folder under it the run was started in", () => {
+    const repo = repoAt();
+    mkdirSync(join(repo, 'e2e', 'flows'), { recursive: true });
+    writeFileSync(join(repo, 'e2e', 'flows', 'a.flow'), 'app dev.app\n');
+    const pathOf = repoPaths(join(repo, 'e2e'));
+    expect(pathOf('flows/a.flow')).toBe('e2e/flows/a.flow');
+    expect(pathOf(join(repo, 'e2e', 'flows', 'a.flow'))).toBe('e2e/flows/a.flow');
+    // a file that is not there, as a merge of other machines' runs may name one: by its name all the same
+    expect(pathOf('flows/gone.flow')).toBe('e2e/flows/gone.flow');
+    expect(repoPaths(repo)('e2e/flows/a.flow')).toBe('e2e/flows/a.flow');
+  });
+
+  it('follows a link to the folder, as git names its root by where it is', () => {
+    const repo = repoAt();
+    mkdirSync(join(repo, 'flows'));
+    writeFileSync(join(repo, 'flows', 'a.flow'), 'app dev.app\n');
+    const link = join(mkdtempSync(join(tmpdir(), 'appdyno-link-')), 'project');
+    symlinkSync(repo, link);
+    expect(repoPaths(link)('flows/a.flow')).toBe('flows/a.flow');
+  });
+
+  it('names a file outside the repository whole, and one in no repository by the folder the run was started in', () => {
+    const repo = repoAt();
+    const bare = mkdtempSync(join(tmpdir(), 'appdyno-bare-'));
+    mkdirSync(join(bare, 'flows'));
+    writeFileSync(join(bare, 'flows', 'a.flow'), 'app dev.app\n');
+    const whole = join(realpathSync(bare), 'flows', 'a.flow');
+    expect(repoPaths(repo)(join(bare, 'flows', 'a.flow'))).toBe(whole);
+    expect(repoPaths(bare)('flows/a.flow')).toBe('flows/a.flow');
+    expect(repoPaths(join(bare, 'flows'))('../flows/a.flow')).toBe('a.flow');
+    expect(repoPaths(join(bare, 'flows'))('../other.flow')).toBe(
+      join(realpathSync(bare), 'other.flow'),
+    );
   });
 });
 

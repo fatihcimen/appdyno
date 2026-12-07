@@ -1,9 +1,18 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import type { DeviceProvider } from '@appdyno/core';
 import { DEFAULT_POLICY, ServerContext } from '@appdyno/ops';
+import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { testCommand } from '../src/test-command.js';
+import { annotates, testCommand } from '../src/test-command.js';
 
 /** A run's folder as a part of a split left it: one file that passed, and `videos` it holds. */
 function partIn(dir: string, i: number, n: number, videos = 0) {
@@ -95,6 +104,22 @@ describe('appdyno test, of runs that are already there', () => {
     expect(out[0]).toBe('PASS: 2 passed, 0 flaky, 0 failed on 1 device in 42s');
     expect(out.at(-1)).toBe(`report: ${join(whole, 'index.html')}`);
     expect(existsSync(join(whole, 'junit.xml'))).toBe(true);
+  });
+
+  it("writes the merged run's SARIF log where --sarif names a file, and none unasked", async () => {
+    const [whole, sarif] = [join(dir, 'whole'), join(dir, 'scan', 'appdyno.sarif')];
+    const parts = [partIn(dir, 1, 2), partIn(dir, 2, 2)];
+    expect(await run('merge', ...parts, '--out', whole)).toBe(0);
+    expect(existsSync(sarif)).toBe(false);
+    expect(await run('merge', ...parts, '--out', whole, '--sarif', sarif)).toBe(0);
+    const log = JSON.parse(readFileSync(sarif, 'utf8')) as {
+      version: string;
+      runs: { tool: { driver: { name: string; version: string } }; results: unknown[] }[];
+    };
+    expect(log.version).toBe('2.1.0');
+    expect(log.runs).toHaveLength(1);
+    expect(log.runs[0]?.tool.driver).toMatchObject({ name: 'appdyno', version: '1.3.0' });
+    expect(log.runs[0]?.results).toEqual([]);
   });
 
   it('exits 1 where a part is missing, and 2 where the folders cannot be one run, one is no run or none is named', async () => {
@@ -251,5 +276,72 @@ describe('appdyno test, stopped', () => {
     await running;
     await vi.waitFor(() => expect(exit).toHaveBeenCalledWith(130));
     expect(exit).toHaveBeenCalledOnce();
+  });
+});
+
+describe('appdyno test, in a GitHub Actions job', () => {
+  let dir: string;
+  let out: string[];
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), 'appdyno-test-annotations-'));
+    out = [];
+    vi.stubEnv('APPDYNO_STATE_DIR', join(dir, 'state'));
+    vi.stubEnv('GITHUB_ACTIONS', '');
+    vi.stubEnv('APPDYNO_NO_ANNOTATIONS', '');
+    vi.spyOn(console, 'log').mockImplementation((line: string) => out.push(line));
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+  });
+
+  /** A file whose one step fails, run on a device that is there: the lines the run printed that GitHub reads. */
+  const failing = async (...flags: string[]) => {
+    const file = join(dir, 'a.flow');
+    writeFileSync(file, 'app dev.app\nassert text="Nowhere" timeoutMs=100\n');
+    const device = new FakeDevice();
+    const provider: DeviceProvider = {
+      list: () => Promise.resolve([{ serial: device.serial, state: 'device', ready: true }]),
+      handles: () => true,
+      open: () => device,
+    };
+    const ctx = new ServerContext(DEFAULT_POLICY, [provider], {
+      tool: 'appdyno test',
+      app: 'dev.app',
+    });
+    const code = await testCommand(
+      [file, '--artifacts', join(dir, 'out'), ...flags],
+      () => ctx,
+      () => undefined,
+      [],
+    );
+    expect(code).toBe(1);
+    return { file: realpathSync(file), commands: out.filter((line) => line.startsWith('::')) };
+  };
+
+  it('prints an error for the step that failed, at its file and line, after the run has said its counts', async () => {
+    vi.stubEnv('GITHUB_ACTIONS', 'true');
+    const { file, commands } = await failing();
+    expect(commands).toHaveLength(1);
+    // the flow is outside this repository: by its whole path, which holds no comma or colon here
+    expect(commands[0]).toMatch(
+      /^::error file=[^,]+,line=2,title=appdyno%3A a\.flow failed on [^:]+::line 2, step 1: /,
+    );
+    expect(commands[0]).toContain(`file=${file},`);
+    expect(out.at(-1)).toBe(commands[0]);
+    expect(out.at(-2)).toBe('0 passed, 0 flaky, 1 failed');
+  });
+
+  it('prints none outside such a job, nor with --no-annotations or APPDYNO_NO_ANNOTATIONS=1', async () => {
+    expect((await failing()).commands).toEqual([]);
+    vi.stubEnv('GITHUB_ACTIONS', 'true');
+    expect((await failing('--no-annotations')).commands).toEqual([]);
+    vi.stubEnv('APPDYNO_NO_ANNOTATIONS', '1');
+    expect((await failing()).commands).toEqual([]);
+    expect(annotates({ GITHUB_ACTIONS: 'true' })).toBe(true);
+    expect(annotates({ GITHUB_ACTIONS: 'true' }, true)).toBe(false);
+    expect(annotates({ GITHUB_ACTIONS: 'true', APPDYNO_NO_ANNOTATIONS: '1' })).toBe(false);
+    expect(annotates({ GITHUB_ACTIONS: '1' })).toBe(false);
+    expect(annotates({})).toBe(false);
   });
 });

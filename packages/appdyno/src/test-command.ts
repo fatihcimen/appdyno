@@ -9,6 +9,7 @@ import {
   flowFiles,
   flowsFor,
   flowsTagged,
+  githubAnnotations,
   isVideoMode,
   JOURNEY_ITERATIONS,
   linksLine,
@@ -17,6 +18,7 @@ import {
   paramsOf,
   readRun,
   readTimings,
+  repoPaths,
   shardOf,
   shareLines,
   ToolError,
@@ -92,6 +94,7 @@ const OF_RUNS: Record<string, (rest: string[], err: (line: string) => void) => n
     const { record, page, links } = mergeRuns(positionals, values.out, {
       ...(values['allow-mixed'] && { allowMixed: true }),
       ...(values.junit && { junit: values.junit }),
+      ...(values.sarif && { sarif: values.sarif }),
       ...(values['pr-body'] && { prBody: values['pr-body'] }),
     });
     console.log(readFileSync(join(values.out, 'verdict.txt'), 'utf8').trimEnd());
@@ -147,6 +150,13 @@ const OF_RUNS: Record<string, (rest: string[], err: (line: string) => void) => n
   },
 };
 
+/**
+ * Whether a run prints GitHub's workflow commands: in a GitHub Actions job, where a line `::error` of the log is an
+ * annotation on the pull request, unless the flag or `APPDYNO_NO_ANNOTATIONS=1` says not to.
+ */
+export const annotates = (env: NodeJS.ProcessEnv, off?: boolean) =>
+  env.GITHUB_ACTIONS === 'true' && !off && env.APPDYNO_NO_ANNOTATIONS !== '1';
+
 /** What a command was given wrong is a usage error, exit 2, as a wrong flag is. */
 function usageError(e: unknown, err: (line: string) => void) {
   if (!(e instanceof ToolError) || e.code !== 'INVALID_ARGUMENT') throw e;
@@ -170,8 +180,10 @@ const RUN_OWN = new Set([
   'each-device',
   'artifacts',
   'junit',
+  'sarif',
   'pr-body',
   'no-report',
+  'no-annotations',
   'measure',
   'iterations',
   'measurements',
@@ -296,6 +308,7 @@ export async function testCommand(
       devices: values.device ?? [],
       artifacts,
       junit: values.junit ?? join(artifacts, 'junit.xml'),
+      ...(values.sarif && { sarif: values.sarif }),
       params: paramsOf(values.param),
       ...(values['env-file'] && {
         fromFile: envValues(reads, values['env-file']),
@@ -325,6 +338,9 @@ export async function testCommand(
         values['measure-tag'] !== undefined && { measureTag: values['measure-tag'] }),
       log: (line) => console.log(line),
     });
+    // a lane's are the run's to print, once, from every lane's record
+    if (!lane && annotates(process.env, values['no-annotations']))
+      for (const line of githubAnnotations(record, repoPaths())) console.log(line);
     return testExit(record, values.inconclusive);
   } finally {
     process.off('SIGINT', stop);

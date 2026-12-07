@@ -3,7 +3,7 @@ export { paramsOf } from './flow/ops.js';
 export type { ReplayOptions } from './flow/runner.js';
 export { envValues } from './flow/shared.js';
 export { flowFiles, flowsTagged, testExit, type TestOptions } from './flow/test-run.js';
-export { RunRecord } from '@appdyno/flows';
+export { githubAnnotations, RunRecord } from '@appdyno/flows';
 export { shardOf } from './flow/shard.js';
 export { heldDevices } from './flow/test-held.js';
 export { endVideos, isVideoMode } from './flow/test-video.js';
@@ -17,7 +17,7 @@ export {
   shareLines,
   zipRun,
 } from './flow/share.js';
-export { rerunWords } from './flow/test-record.js';
+export { repoPaths, rerunWords } from './flow/test-record.js';
 export { JOURNEY_ITERATIONS } from './flow/journey.js';
 export { keepRun } from './perf/keep-run.js';
 export { measuredAgain } from './perf/again.js';
