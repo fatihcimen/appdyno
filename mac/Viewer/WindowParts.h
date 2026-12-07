@@ -59,6 +59,13 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)takeDrops;
 @end
 
+/// A window of a device the hub keeps ready, out of its room.
+@interface MVWindow (Kept)
+/// It stands in no room now, though it has one: what the room holds, its bar and its Inspector, are another's.
+@property(nonatomic, readonly) BOOL outOfRoom;
+- (void)comeBack;
+@end
+
 @interface MVWindow (Inspector)
 - (void)splitAround:(NSView *)root;
 - (void)holdInspector;

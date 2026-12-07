@@ -177,6 +177,10 @@ static void checkLetGoLater(NSDictionary *attach) {
   __weak MVWindow *gone;
   __weak NSView *pane;
   MVStage *held;
+  // the device chosen in the hub: one the window did not choose comes kept, out of the room
+  [app receive:@{@"op": @"hub",
+                 @"devices": @[@{@"id": @"let-go", @"serial": @"let-go", @"name": @"Pixel 9", @"kind": @"emulator", @"state": @"running"}]}];
+  MVPump(0.1);
   @autoreleasepool {
     NSMutableDictionary *told = [attach mutableCopy];
     told[@"op"] = @"attach";
