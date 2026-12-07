@@ -1,5 +1,7 @@
 import { execFileSync } from 'node:child_process';
-import { cpus, loadavg } from 'node:os';
+import { readFileSync, rmSync } from 'node:fs';
+import { cpus, loadavg, tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { viewerBinary, ViewerProcess, type ViewerMessage } from '../packages/core/src/index.js';
 import { simulatorProvider } from '../packages/driver-apple/src/index.js';
@@ -11,9 +13,10 @@ import { untilWithin } from './until.js';
 
 /**
  * The hub's room between two simulators we hold (APPDYNO_IOS_UDID and APPDYNO_IOS_UDID_2; never a default), as a person
- * goes from one to the other: each choice's picture within its time, and after a run of quick choices the device chosen
- * last stands, live, past the time a stream left before its picture took to send its quit. Its real window, kept off
- * every screen. Each booted here is shut down again.
+ * goes from one to the other: a device's first choice shows its picture within its time; one chosen again stands at
+ * once, live, as its screen is now, and nothing is opened anew; after a run of quick choices the device chosen last
+ * stands, live, and no stage is told to quit. Its real window, kept off every screen. Each booted here is shut down
+ * again, and each screen put back as it was.
  */
 const ids = [process.env.APPDYNO_IOS_UDID ?? '', process.env.APPDYNO_IOS_UDID_2 ?? ''];
 const BOOT_MS = 180_000;
@@ -21,6 +24,10 @@ const BOOT_MS = 180_000;
 const READY_MS = 2 * BOOT_MS + 390_000;
 /** A choice's picture: the simulator's own surface, from CoreSimulator; 0.1 to 3.7 s in 1.5.1's sweep. */
 const PICTURE_MS = 5_000;
+/** A device chosen again: from the window's word of the choice to its word that the device stands, in one pass. */
+const AGAIN_MS = 100;
+/** The same from the test's poke, which waits for the window's main thread as a click would not: a sanity bound. */
+const POKE_MS = 1_000;
 /** Past the 5 s a stream left before its picture waits for its stage's goodbye. */
 const STANDS_MS = 12_000;
 const until = untilWithin(30_000);
@@ -28,6 +35,27 @@ const booted = (id: string) =>
   execFileSync('xcrun', ['simctl', 'list', 'devices', 'booted'], { encoding: 'utf8' }).includes(id);
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const load = () => `host load ${(loadavg()[0] ?? 0).toFixed(1)} on ${String(cpus().length)} cores`;
+const simctl = (...args: string[]) =>
+  execFileSync('xcrun', ['simctl', ...args], { encoding: 'utf8' }).trim();
+/** How bright a picture is, 0 to 255: sips makes it 8 by 8 pixels of BMP, which holds its bytes as they are. */
+const brightness = (png: string) => {
+  const bmp = `${png}.bmp`;
+  execFileSync('sips', ['-s', 'format', 'bmp', '-z', '8', '8', png, '--out', bmp], {
+    stdio: 'ignore',
+  });
+  const b = readFileSync(bmp);
+  rmSync(bmp, { force: true });
+  const step = b.readUInt16LE(28) / 8;
+  let sum = 0;
+  let n = 0;
+  for (let i = b.readUInt32LE(10); i + 2 < b.length; i += step, n++)
+    sum += (b.readUInt8(i) + b.readUInt8(i + 1) + b.readUInt8(i + 2)) / 3;
+  return sum / Math.max(n, 1);
+};
+const sorted = (ms: number[]) => {
+  const all = [...ms].sort((a, b) => a - b);
+  return `${ms.join(' ')}; p50 ${String(all[Math.floor(all.length / 2)])}, most ${String(all.at(-1))}`;
+};
 
 describe.runIf(ids.every(Boolean) && ids[0] !== ids[1])(
   "the hub's room between two simulators",
@@ -48,8 +76,11 @@ describe.runIf(ids.every(Boolean) && ids[0] !== ids[1])(
     /** A choice's time, step by step: what the window told the hub, then what the hub told the window, then its picture. */
     const stepsOf = (id: string, from: number) => {
       const at = [
-        told.find((m) => m.op === 'hub' && m.action === 'select' && m.serial === id && m.at >= from)?.at,
-        sent.find((m) => m.op === 'status' && m.state === 'connecting' && m.stage === id && m.at >= from)?.at,
+        told.find((m) => m.op === 'hub' && m.action === 'select' && m.serial === id && m.at >= from)
+          ?.at,
+        sent.find(
+          (m) => m.op === 'status' && m.state === 'connecting' && m.stage === id && m.at >= from,
+        )?.at,
         sent.find((m) => m.op === 'attach' && m.stage === id && m.at >= from)?.at,
         pictureAfter(id, from)?.at,
       ];
@@ -122,39 +153,82 @@ describe.runIf(ids.every(Boolean) && ids[0] !== ids[1])(
       for (const id of bootedHere) execFileSync('xcrun', ['simctl', 'shutdown', id]);
     }, BOOT_MS);
 
-    it('shows each device chosen within its time, one after the other', async () => {
-      const took: number[] = [];
-      const steps: string[] = [];
-      // each choice opens a device not standing already: a choice of the one the window chose by itself asks the hub
-      // nothing, and its picture came before the clock started, once the quiet was waited for
-      const order = ownChoice() === ids[0] ? [ids[1], ids[0]] : ids;
+    it("shows a device's first choice within its time", async () => {
+      // the one the window did not choose by itself: its stream opens now; the other's picture came before the clock
+      const id = (ownChoice() === ids[0] ? ids[1] : ids[0]) ?? '';
+      const from = Date.now();
+      choose(id);
+      await pictureWithin(id, from, from - 500);
+      // where its time went: the window's word to the hub, the session's Connecting, its stream's attach, the first
+      // picture, each from the one before it
+      console.log(`a first choice, ms: ${stepsOf(id, from)}; ${load()}`);
+    }, 60_000);
+
+    it('stands a device chosen again at once, live, and opens nothing anew', async () => {
+      await pause(1_000);
+      const begun = Date.now();
+      const again: number[] = [];
+      const poked: number[] = [];
+      // the first choice's device stands: each choice is of the one left at the choice before, kept ready since
+      const order = ownChoice() === ids[0] ? ids : [ids[1], ids[0]];
       for (let k = 0; k < 10; k++) {
         const id = order[k % 2] ?? '';
         const from = Date.now();
         choose(id);
         await pictureWithin(id, from, from - 500);
-        took.push((pictureAfter(id, from)?.at ?? 0) - from);
-        steps.push(stepsOf(id, from));
+        const select = told.find(
+          (m) => m.op === 'hub' && m.action === 'select' && m.serial === id && m.at >= from,
+        );
+        const stood = pictureAfter(id, from)?.at ?? 0;
+        again.push(stood - (select?.at ?? from));
+        poked.push(stood - from);
         await pause(1_000);
       }
-      // where each choice's time went: the window's word to the hub, the session's Connecting, its stream's attach, the
-      // first picture, each from the one before it
-      console.log(`each choice, ms: ${steps.join('; ')}`);
-      const sorted = [...took].sort((a, b) => a - b);
       console.log(
-        `a choice to its picture, ms: ${took.join(' ')}; p50 ${String(sorted[5])}, most ${String(sorted.at(-1))}; ${load()}`,
+        `a choice again, select to standing, ms: ${sorted(again)}; poke to standing, ms: ${sorted(poked)}; ${load()}`,
       );
-      // how long the window said Connecting for each: the word a person sees while they switch
-      const said = sent.filter((m) => m.op === 'status');
-      const connecting = said.flatMap((m, i) => {
-        if (m.state !== 'connecting') return [];
-        const next = said.slice(i + 1).find((x) => x.stage === m.stage);
-        return next
-          ? [`${String(next.at - m.at)}${next.state === 'live' ? '' : `→${String(next.state)}`}`]
-          : [];
-      });
-      console.log(`Connecting shown, ms: ${connecting.join(' ')}`);
+      // a choice again asks the hub for nothing: no stream opened, no Connecting, no goodbye
+      const asked = sent.filter(
+        (m) => m.at >= begun && ['attach', 'quit', 'detach'].includes(String(m.op)),
+      );
+      const connecting = sent.filter(
+        (m) => m.at >= begun && m.op === 'status' && m.state !== 'live',
+      );
+      expect({ asked, connecting }).toEqual({ asked: [], connecting: [] });
+      expect(Math.max(...again)).toBeLessThanOrEqual(AGAIN_MS);
+      expect(Math.max(...poked)).toBeLessThanOrEqual(POKE_MS);
+      for (const id of ids) expect(liveMirror(id)?.status.state).toBe('live');
     }, 120_000);
+
+    it('stands a device chosen again with its screen as it is now, changed while it was kept', async () => {
+      // Settings is white in light and black in dark; the device left takes the other look while it is out of sight
+      const [shown, kept] = ids as [string, string];
+      for (const id of ids) simctl('launch', id, 'com.apple.Preferences');
+      const was = simctl('ui', kept, 'appearance');
+      choose(shown);
+      await pause(2_000);
+      const now = was === 'dark' ? 'light' : 'dark';
+      try {
+        simctl('ui', kept, 'appearance', now);
+        await pause(2_000);
+        const from = Date.now();
+        choose(kept);
+        await pictureWithin(kept, from, from - 500);
+        const file = join(tmpdir(), `appdyno-switch-${String(process.pid)}.png`);
+        const ask = { op: 'snapshot' as const, stage: kept, file, screen: true };
+        link.send(ask);
+        await until('its screen written', () =>
+          told.some((m) => m.op === 'snapped' && m.file === file && m.ok),
+        );
+        const seen = brightness(file);
+        rmSync(file, { force: true });
+        console.log(`a device chosen again, ${now}: brightness ${seen.toFixed(0)}`);
+        expect(now === 'dark' ? seen < 100 : seen > 150).toBe(true);
+      } finally {
+        simctl('ui', kept, 'appearance', was);
+        for (const id of ids) simctl('terminate', id, 'com.apple.Preferences');
+      }
+    }, 60_000);
 
     it('keeps the device chosen last live after quick choices, with no quit of its stage', async () => {
       // a choice each 150 ms: each device is left before its picture, and chosen again inside 5 s
