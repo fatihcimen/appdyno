@@ -15,7 +15,7 @@ import { DeviceError } from '@appdyno/protocol';
 import { Simctl, xcodeEnv } from './simctl.js';
 import { installedXcodes, olderXcodeHint, xcodeInUse } from './xcode-env.js';
 import { heldTable, hitchSummary, stallSpans } from './trace-parse.js';
-import { stoppedLate, traceTable } from './trace-read.js';
+import { openedOrAgain, stoppedLate, traceTable } from './trace-read.js';
 import { traceStart } from './trace-kept.js';
 import { childrenNamed, endLeftBehind, HUB } from './left-behind.js';
 import { startWord } from './trace-processes.js';
@@ -58,6 +58,11 @@ export type TraceRecording = {
   pairable?: () => Promise<boolean>;
   /** Recorded beside this template, the instrument `template` names added to it. */
   beside?: string;
+  /**
+   * Recorded once more where the tool was stopped late and cannot open what it left: for a recording whose `during`
+   * bears a second run, and that is no launch, which a second recording would find started already.
+   */
+  again?: boolean;
   /** Started by the tool itself, with this environment, in place of an attach. */
   launch?: { app: string; env?: Record<string, string> };
   seconds: number;
@@ -83,7 +88,11 @@ export async function recordTrace(r: TraceRecording): Promise<string> {
         `a recording is running on ${r.device} (${o.tool}, pid ${o.pid}, since ${o.since}): a second would come back empty`,
         'wait for it to end',
       ),
-    () => recordInTurn(r),
+    // the device still held for the second
+    async () => {
+      const first = await recordInTurn(r);
+      return r.again ? openedOrAgain(first, () => recordInTurn(r)) : first;
+    },
   );
   newest.set(r.device, { tracePath, at: Date.now() });
   return tracePath;

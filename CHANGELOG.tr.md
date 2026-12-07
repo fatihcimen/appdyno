@@ -7,6 +7,7 @@
 ### Düzeltilenler
 
 - `inspect_app` `rn_logs` ve `rn_reload`, uygulamanın runtime'ını Metro'nun listesinin okunduğu host üzerinde açar; Android'de bir web view'in eylemleri de sayfasını ona yönlendirilen port üzerinde, 127.0.0.1'de açar. Her biri soketi listenin verdiği adla açıyordu ve oradaki bir `localhost`, bir Mac'in önce ::1'de denediği, aynı portu yalnızca ::1'de tutan başka bir sürece ulaşabiliyordu; bir Android emulator'ının süreci bunu yapar.
+- Simülatörde Xcode'un trace aracının kendiliğinden bitirmediği ve sonra açamadığı bir CPU profili bir kez daha kaydedilir ve yanıt ikincisinden okunur. 127. saniyede durdurulan 4 sn'lik bir Time Profiler kaydı `Document Missing Template Error` diye okunan bir trace bırakmıştı ve gate adımın neden yavaş olduğunu söyleyemedi.
 
 ## 1.5.2 - 2026-12-07
 
