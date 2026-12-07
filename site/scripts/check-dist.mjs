@@ -70,7 +70,11 @@ for (const [path, html] of pages) {
   const links = [
     ...valuesOf(html, 'a', 'href'),
     ...valuesOf(html, 'link', 'href'),
-    ...valuesOf(html, '(?:img|script|source)', '(?:src|srcset)'),
+    ...valuesOf(html, '(?:img|script|source)', 'src'),
+    // each picture a srcset offers, without the width it is offered at
+    ...valuesOf(html, '(?:img|source)', 'srcset').flatMap((set) =>
+      set.split(/,\s+/).map((offer) => offer.trim().split(/\s+/)[0] ?? ''),
+    ),
     // the model the dragon's scene fetches
     ...valuesOf(html, 'canvas', 'data-[a-z]+'),
     ...valuesOf(html, 'meta', 'content').filter((value) => value.startsWith(SITE)),
