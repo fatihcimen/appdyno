@@ -365,6 +365,82 @@ describe("a simulator's picture", () => {
   });
 });
 
+describe("a foldable simulator's window", () => {
+  const DUO = '99999999-2222-3333-4444-555555555555';
+  /** A Duo as its read helper and devicectl tell it, open or closed as a case sets it, and a mirror of it. */
+  const duo = () => {
+    const now = { open: false };
+    const reader = {
+      closed: false,
+      call: () =>
+        Promise.resolve(
+          now.open
+            ? { ok: true, orientation: 4, screen: [951, 669], main: [466, 678] }
+            : { ok: true, orientation: 1, screen: [466, 678], main: [466, 678] },
+        ),
+      close: vi.fn(),
+    };
+    const hid = { closed: false, call: () => Promise.resolve({ ok: true }), close: vi.fn() };
+    const display = (id: number) => ({
+      id,
+      active: (id === 3) === now.open,
+      main: id === 1,
+      w: id === 1 ? 466 : 669,
+      h: id === 1 ? 678 : 951,
+      px: id === 1 ? '1398x2034' : '2007x2853',
+      scale: 3,
+    });
+    const mirror = () =>
+      new SimulatorMirror(
+        DUO,
+        {} as unknown as Simctl,
+        () => Promise.resolve(hid as unknown as HelperProcess),
+        vi.fn(),
+        () => Promise.resolve(reader as unknown as HelperProcess),
+        () => Promise.resolve([display(1), display(3)]),
+      );
+    return { now, mirror };
+  };
+  const COVER = { op: 'turns', turns: 0, w: 1398, h: 2034 };
+  const INNER = { op: 'turns', turns: 3, w: 2007, h: 2853 };
+
+  it('names the display shown and its turns in one word, the cover as well as the inner one', async () => {
+    const { now, mirror } = duo();
+    const m = mirror();
+    const told: unknown[] = [];
+    await m.open(undefined, undefined, (x) => told.push(x));
+    await vi.waitFor(() => expect(told).toEqual([COVER]));
+    now.open = true;
+    await vi.waitFor(() => expect(told).toEqual([COVER, INNER]));
+    // closed again: the cover by its size, or a present of the inner display going dark would take the window
+    now.open = false;
+    await vi.waitFor(() => expect(told).toEqual([COVER, INNER, COVER]));
+    await m.close();
+  });
+
+  it('opens a window again on the display last shown, by its size, and tells it again at its first look', async () => {
+    const { now, mirror } = duo();
+    now.open = true;
+    const m = mirror();
+    const told: unknown[] = [];
+    await m.open(undefined, undefined, (x) => told.push(x));
+    await vi.waitFor(() => expect(told).toEqual([INNER]));
+    await m.close();
+    // Try Again and Reconnect: the same mirror, with its screen still, which presents nothing to find it by
+    await expect(m.open(undefined, undefined, (x) => told.push(x))).resolves.toMatchObject({
+      turns: 3,
+      w: 2007,
+      h: 2853,
+    });
+    await vi.waitFor(() => expect(told).toEqual([INNER, INNER]));
+    await m.close();
+    // another session's, as a device chosen again in the hub
+    const other = mirror();
+    await expect(other.open()).resolves.toMatchObject({ turns: 3, w: 2007, h: 2853 });
+    await other.close();
+  });
+});
+
 describe('a US keyboard', () => {
   it('knows its characters, and only those', () => {
     expect(usageOf('z')).toEqual({ usage: 0x1d, shift: false });

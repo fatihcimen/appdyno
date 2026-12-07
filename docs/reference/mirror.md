@@ -51,6 +51,7 @@ and `record_session`. Over MCP `open` answers within 45 s of its call: a window 
 | Mac sleeps, wakes              | the stream ends, and comes back on wake                                                                                  |
 | window covered                 | frames are read and not decoded or drawn; back with a keyframe                                                           |
 | rotation, fold                 | a new size with no new session: the agent's encoder restarts, an emulator's picture is stood up, and so is a simulator's |
+| a foldable's display changes   | the window takes the one shown in one change of shape; an iPhone's stream is a new one, of that display                  |
 | second window on a device      | the first comes forward, and the refusal says who has it                                                                 |
 | before the first picture       | a window of its own stands at once, with `connecting` or what it waits for                                               |
 | from the menu bar, fails       | the menu bar says why, where nothing else would                                                                          |

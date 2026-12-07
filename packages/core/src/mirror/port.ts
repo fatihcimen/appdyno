@@ -23,6 +23,9 @@ export type MirrorSource = (
       developerDir?: string;
       /** Quarter turns, counterclockwise, that stand its picture up. */
       turns?: number;
+      /** A foldable's display shown, by its size in pixels: the screen whose surface has it. */
+      w?: number;
+      h?: number;
     }
   | {
       kind: 'adb';

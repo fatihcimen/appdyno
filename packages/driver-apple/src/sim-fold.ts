@@ -69,11 +69,15 @@ export async function simDisplays(udid: string): Promise<SimDisplay[]> {
 /** How long a devicectl that could not say is left alone: each ask is a process, and a touch waits for it. */
 const QUIET_MS = 60_000;
 
+/** What devicectl listed of each foldable simulator, by its udid: its displays' ids and sizes stay as long as it does. */
+const KNOWN = new Map<string, SimDisplay[]>();
+
 /**
  * Which display a foldable simulator shows, told from what the read helper says with each look: the system's frame,
  * `screen`, the main display's size, `main`, and how the app in front lies. Open, the frame's short side is not the main
  * display's. The frame follows the display 0.6 to 0.8 s late, and the app lies on its side at once: an upright frame of
- * the main display under an app on its side is the moment between, and the display is asked of devicectl. A person or
+ * the main display under an app on its side is the moment between, taken as opened and asked of devicectl after. Its
+ * displays are asked as a window first looks, once: a fold is then named in the look after it, with no ask. A person or
  * another process may fold the device at any time, so nothing here goes by what this process set.
  */
 export class ShownDisplay {
@@ -83,27 +87,60 @@ export class ShownDisplay {
   private single = false;
   /** When devicectl, which had nothing to say, may be asked again: an older Xcode's says nothing of a simulator. */
   private askAfter = 0;
+  /** The first ask, made as a window first looks. */
+  private learnt: Promise<unknown> | undefined;
+  /** The moment between as devicectl was asked of it: a look that lasts, as an app on the cover that reads so, stays. */
+  private between: { look: string; inner: SimDisplay | undefined } | undefined;
 
   constructor(
     private readonly udid: string,
     private readonly displays: (udid: string) => Promise<SimDisplay[]> = simDisplays,
   ) {}
 
+  /** The display shown, of a simulator with two: the other one, or the main one; none of one with a display alone. */
+  get display(): SimDisplay | undefined {
+    return this.inner ?? (this.single ? undefined : KNOWN.get(this.udid)?.find((d) => d.main));
+  }
+
+  private async ask() {
+    const all = await this.displays(this.udid);
+    this.single = all.length === 1;
+    if (all.length === 0) this.askAfter = Date.now() + QUIET_MS;
+    if (all.length > 1) KNOWN.set(this.udid, all);
+    return all;
+  }
+
   /** Whether the other display is shown, as this look has it; a look that says no sizes leaves it as it was. */
   async seen(screen: unknown, main: unknown, orientation?: unknown) {
+    this.learnt ??= KNOWN.has(this.udid) ? Promise.resolve() : this.ask().catch(() => undefined);
     const [a, b] = Array.isArray(screen) ? (screen as number[]) : [];
     const [c, d] = Array.isArray(main) ? (main as number[]) : [];
     if (!a || !b || !c || !d) return !!this.inner;
     const other = Math.abs(Math.min(a, b) - Math.min(c, d)) >= 1;
     const between = !other && a < b && (orientation === 3 || orientation === 4);
+    if (other || between) await this.learnt;
+    const known = KNOWN.get(this.udid);
     if (this.single || !(other || between)) this.inner = undefined;
-    else if ((between || !this.inner) && Date.now() >= this.askAfter) {
-      const all = await this.displays(this.udid);
-      this.single = all.length === 1;
-      if (all.length === 0) this.askAfter = Date.now() + QUIET_MS;
-      this.inner = all.find((x) => x.active && !x.main);
-    }
+    else if (known && other) this.inner = known.find((x) => !x.main);
+    else if (known) this.inner = this.opening(JSON.stringify([a, b, c, d, orientation]), known);
+    else if ((between || !this.inner) && Date.now() >= this.askAfter)
+      this.inner = (await this.ask()).find((x) => x.active && !x.main);
     return !!this.inner;
+  }
+
+  /** The moment between, as opened at once; devicectl's word after it holds for as long as this look lasts. */
+  private opening(look: string, known: SimDisplay[]) {
+    if (this.between?.look !== look) {
+      const asked = { look, inner: known.find((x) => !x.main) };
+      this.between = asked;
+      this.ask().then(
+        (all) => {
+          if (all.length > 1) asked.inner = all.find((x) => x.active && !x.main);
+        },
+        () => undefined,
+      );
+    }
+    return this.between.inner;
   }
 }
 

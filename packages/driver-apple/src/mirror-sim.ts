@@ -33,6 +33,9 @@ const TURNS_RETRY_MS = 5_000;
 
 const run = promisify(execFile);
 
+/** What a window was last told of each foldable, by its udid: one opened again on it starts there, not on its cover. */
+const LAST_SHOWN = new Map<string, { turns: number; w: number; h: number }>();
+
 /**
  * The quarter turns, counterclockwise, that stand up the surface of a simulator whose app in front has this
  * interface orientation; undefined for what says nothing of it.
@@ -125,13 +128,14 @@ export class SimulatorMirror implements Mirror {
     const a = await (await must(this.reader, 'the reader')).call({ op: 'orientation' }, INPUT_MS);
     if (a.ok) await this.shown.seen(a.screen, a.main, a.orientation);
     const turns = turnsOf(a.orientation as number);
-    // a foldable's other display by its size too: a still screen presents nothing, and a window opened on a device
-    // already open would stay on the dark surface of the display it found first
-    const px = this.shown.inner?.px;
+    // a foldable's display by its size, the cover's too, in the word that turns it: a still screen presents nothing, and
+    // a display going dark presents once more after the other took over
+    const px = this.shown.display?.px;
     if (turns !== undefined && (turns !== this.turns || px !== this.shownPx)) {
       this.turns = turns;
       this.shownPx = px;
       const [w, h] = (px ?? '').split('x').map(Number);
+      if (w && h) LAST_SHOWN.set(this.udid, { turns, w, h });
       tell({ op: 'turns', turns, ...(w && h && { w, h }) });
     }
     return a.ok;
@@ -148,10 +152,15 @@ export class SimulatorMirror implements Mirror {
       this.followTurns(tell);
       this.say = (text) => tell({ op: 'note', text });
       const developerDir = xcodeEnv().DEVELOPER_DIR;
+      // a foldable as a window last saw it, which its first look tells again
+      const last = LAST_SHOWN.get(this.udid);
+      if (last) this.turns = last.turns;
+      this.shownPx = undefined;
       resolve({
         kind: 'surface',
         udid: this.udid,
         turns: this.turns,
+        ...(last && { w: last.w, h: last.h }),
         ...(developerDir && { developerDir }),
       });
     });

@@ -2,6 +2,12 @@
 
 [English](CHANGELOG.md)
 
+## Unreleased
+
+### Düzeltilenler
+
+- Katlanan bir simulator'ın, bir iPhone Duo'nun penceresi kapandıktan sonra kara kalabiliyordu: iç ekran, dış ekran devraldıktan saniyeler sonra kararırken bir kez daha çizer ve pencere onu alıyordu. Katlanırken iki ekran sırayla çizer ve görüntü on ile on beş kez biçim değiştiriyordu, her değişiklik Cihaz panelini yeniden okutuyordu; açıkken Yeniden Dene, Yeniden Bağlan ya da hub'da yeniden seçmeyle yeniden açılan bir pencere, iç ekran çizene dek yan yatmış, kararmış dış ekranı gösteriyordu. Gösterilen ekran artık dönüşüyle tek bir sözle, dış ekran da, adlandırılır; yeniden açılan pencere en son gösterilende başlar ve bir katlanma tek bir biçim değişikliğidir.
+
 ## 1.5.2 - 2026-12-07
 
 appdyno 1.5.2'de bir flow'un `audit` adımı, `gate=` verilmediğinde, 1.4'ün yaptığı gibi yeniden her bulguyu sayar. 1.5.1 orada yalnızca kesin başarısızlıkları sayıyordu ve 1.4'te başarısız olan bir adım 1.5.1'de hiçbir şey söylemeden geçebiliyordu. 1.5.1'de geçen bir adım 1.5.2'de başarısız olabilir: Uyumluluğu bozan değişiklikler'e bakın.

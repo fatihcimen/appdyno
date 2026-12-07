@@ -34,8 +34,19 @@ enum { kBooted = 3 };
   id _chosen;
   id _surface;
   dispatch_source_t _watch;
-  BOOL _stopped, _hidden, _stale;
+  BOOL _stopped, _hidden, _stale, _waiting;
   int _turns;
+  /// The size of the display the parent says is shown, of a device that folds; zero where it named none.
+  CGSize _named;
+  /// The shape last said, which a change of turns and display together says once.
+  CGSize _saidSize;
+  int _saidTurns;
+}
+
+/// Whether this is the surface of the display of that size.
+static BOOL sized(id surface, CGSize size) {
+  IOSurfaceRef s = (__bridge IOSurfaceRef)surface;
+  return s && size.width > 0 && IOSurfaceGetWidth(s) == (size_t)size.width && IOSurfaceGetHeight(s) == (size_t)size.height;
 }
 
 - (instancetype)initWithOptions:(NSDictionary *)options sink:(id<MVSink>)sink {
@@ -45,6 +56,8 @@ enum { kBooted = 3 };
     _queue = dispatch_queue_create("appdyno.surface", dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_USER_INTERACTIVE, 0));
     _uuid = NSUUID.UUID;
     _turns = [options[@"turns"] intValue] & 3;
+    // a device that folds, as a window last saw it: one opened on it open starts on the inner display, not the cover
+    _named = CGSizeMake([options[@"w"] doubleValue], [options[@"h"] doubleValue]);
     _screens = [NSMutableArray array];
     _surfaces = [NSMapTable strongToStrongObjectsMapTable];
   }
@@ -139,12 +152,35 @@ enum { kBooted = 3 };
 - (void)screen:(id)screen surface:(id)surface {
   if (_stopped || !surface) return;
   [_surfaces setObject:surface forKey:screen];
-  _chosen = _chosen ?: screen;
+  BOOL named = sized(surface, _named);
+  // the screens' surfaces come a few milliseconds apart, the cover's first: the one named is waited for a moment
+  if (!_chosen && !named && _named.width > 0) return [self chooseAnyLater];
+  _chosen = _chosen && !named ? _chosen : screen;
   if (screen != _chosen) return;
   // a fold: a new surface, with no reconnect
   _surface = surface;
   [self sayShape];
   [self show];
+}
+
+/// The parent named a display whose surface has not come: the first that has one is shown, rather than none.
+- (void)chooseAnyLater {
+  if (_waiting) return;
+  _waiting = YES;
+  __weak MVSourceSurface *weak = self;
+  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC / 4), _queue, ^{
+    MVSourceSurface *strong = weak;
+    if (!strong || strong->_stopped || strong->_chosen) return;
+    for (id screen in strong->_screens) {
+      id surface = [strong->_surfaces objectForKey:screen];
+      if (!surface) continue;
+      strong->_chosen = screen;
+      strong->_surface = surface;
+      [strong sayShape];
+      [strong show];
+      return;
+    }
+  });
 }
 
 /// A still screen presents nothing: a window opened on a foldable already open stays on the screen it found first, the
@@ -156,10 +192,10 @@ enum { kBooted = 3 };
 }
 
 - (void)chooseSized:(CGSize)size {
+  _named = size;
   for (id screen in _screens) {
     id surface = [_surfaces objectForKey:screen];
-    IOSurfaceRef s = (__bridge IOSurfaceRef)surface;
-    if (!s || screen == _chosen || IOSurfaceGetWidth(s) != (size_t)size.width || IOSurfaceGetHeight(s) != (size_t)size.height) continue;
+    if (screen == _chosen || !sized(surface, size)) continue;
     _chosen = screen;
     _surface = surface;
     [self sayShape];
@@ -169,21 +205,27 @@ enum { kBooted = 3 };
 }
 
 /** A guest that turns draws sideways in the same surface and no callback says so: its turns come from the parent. */
-- (void)sayShape {
+- (BOOL)sayShape {
   IOSurfaceRef s = (__bridge IOSurfaceRef)_surface;
-  size_t w = IOSurfaceGetWidth(s), h = IOSurfaceGetHeight(s);
+  CGSize size = CGSizeMake(IOSurfaceGetWidth(s), IOSurfaceGetHeight(s));
+  if (CGSizeEqualToSize(size, _saidSize) && _turns == _saidTurns) return NO;
+  _saidSize = size;
+  _saidTurns = _turns;
   id<MVSink> sink = _sink;
   [sink source:self turns:_turns];
-  [sink source:self size:CGSizeMake(w, h) codec:@"surface"];
+  [sink source:self size:size codec:@"surface"];
+  return YES;
 }
 
 - (void)setTurns:(int)turns {
   dispatch_async(_queue, ^{
-    if (turns == self->_turns) return;
     self->_turns = turns;
-    if (!self->_surface) return;
-    [self sayShape];
-    [self show];
+  });
+  // said once the parent's word is done with: a fold's display comes with its turns, and the two are one change of shape
+  dispatch_async(dispatch_get_main_queue(), ^{
+    dispatch_async(self->_queue, ^{
+      if (!self->_stopped && self->_surface && [self sayShape]) [self show];
+    });
   });
 }
 
@@ -191,6 +233,9 @@ enum { kBooted = 3 };
   id surface = [_surfaces objectForKey:screen];
   if (_stopped || !surface) return;
   if (screen != _chosen) {
+    // the two displays present by turns as a fold goes, and the one going dark once more after: with the display the
+    // parent named shown, another's present is no word of a fold
+    if (sized(_surface, _named)) return;
     _chosen = screen;
     _surface = surface;
     [self sayShape];

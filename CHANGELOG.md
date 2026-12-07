@@ -2,6 +2,12 @@
 
 [Türkçe](CHANGELOG.tr.md)
 
+## Unreleased
+
+### Fixed
+
+- A foldable simulator's window, an iPhone Duo's, could stay black after it closed: the inner display presents once more as it goes dark, seconds after the cover took over, and the window took that. As a fold went, the two displays present by turns and the picture changed shape ten to fifteen times, each change reading the Device pane again; and a window opened again on one that was open, by Try Again, Reconnect or choosing it in the hub, showed the dark cover turned on its side until the inner display drew. The display shown is now named with its turns in one word, the cover's too, a window opened again starts on the one last shown, and a fold is one change of shape.
+
 ## 1.5.2 - 2026-12-07
 
 appdyno 1.5.2 has a flow's `audit` step count every finding again where no `gate=` is given, as 1.4 did. 1.5.1 counted only the certain failures there, and a step that failed on 1.4 could pass on 1.5.1 with no word of it. A step that passed on 1.5.1 can fail on 1.5.2: see Breaking.
