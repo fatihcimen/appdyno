@@ -6,9 +6,9 @@
 </h1>
 
 <p align="center">
-  <b>Bir mobil hatayı yeniden üretin, nedenini ölçümlerle bulun ve aynı flow'u yeniden çalışan bir teste dönüştürün.</b><br>
-  appdyno ile bir yapay zekâ ajanı iOS ve Android uygulamanızı kullanır, test eder ve ölçer.<br>
-  Bir MCP sunucusu, bir komut satırı aracı, bir TypeScript kütüphanesi ve bir Mac uygulaması: simulator'da, emulator'da ve gerçek telefonda.
+  <b>Bir yapay zekâ ajanı iOS ve Android uygulamanızı kullansın, test etsin ve ölçsün.</b><br>
+  Bir mobil hatayı yeniden üretin, nedenini ölçümlerle bulun ve aynı flow'u yeniden çalışan bir teste dönüştürün.<br>
+  Açık kaynak bir MCP sunucusu, komut satırı aracı, TypeScript kütüphanesi ve Mac uygulaması: simulator'da, emulator'da ve gerçek telefonda.
 </p>
 
 <div align="center">
@@ -20,25 +20,19 @@
 [![Lisans: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![fatihcimen/appdyno MCP server](https://glama.ai/mcp/servers/fatihcimen/appdyno/badges/score.svg)](https://glama.ai/mcp/servers/fatihcimen/appdyno)
 
-**Geçiş mi yapıyorsunuz?** 1.4'ten geçerken bir flow'un `audit` adımı yalnızca kesin olan erişilebilirlik başarısızlıklarını sayar: neyin değişeceği [1.4'ten 1.5'e geçiş](docs/guides/upgrade-1.5.tr.md) sayfasında. 1.3'ten geçerken kapı, karar veremediği bir değişiklikte 3 ile çıkar: neyin değişeceği [1.3'ten 1.4'e geçiş](docs/guides/upgrade-1.4.tr.md) sayfasında. 1.2'den geçerken 1.3 araçların adlarını değiştirdi: [1.2'den 1.3'e geçiş](docs/guides/upgrade-1.3.tr.md).
-
 </div>
+
+```sh
+npx -y appdyno install     # appdyno'yu bu Mac'teki MCP istemcilerine ekler, hangilerine olduğunu sorar
+```
+
+Node 22 ya da daha yenisi kurulu bir Mac'te. İlk çalıştırma [Hızlı başlangıç](#hızlı-başlangıç) bölümünde; [Mac uygulaması](#kurulum) terminal gerektirmez.
 
 ![Gerçek bir çalıştırma: bir terminaldeki MCP araç çağrıları, appdyno hub'ındaki bir iPhone simulator'ında alışveriş örneğinin ödemesinden geçiyor; sepete üç paket kahve çekirdeği koyup Place order'a geliyor, bu da uygulamayı çökertiyor ve yanıt öldüğünü son log satırıyla söylüyor: Fatal error: Index out of range](docs/images/checkout.webp)
 
 <p align="center"><sub>Kurgu değil, gerçek bir çalıştırma: çağrıları terminalde bir MCP istemcisi gerçek süreleriyle yapıyor, hub ise telefonu gösteriyor ve okuyor.</sub></p>
 
 Ajan ekranı öğeler halinde okur; dokunur, yazar, kaydırır. Push bildirimi gönderir, deep link açar, uygulamanın nasıl açıldığını, nasıl kaydığını ve ne kadar bellek tuttuğunu ölçer. Her işlem, ekran durulduktan sonraki haliyle yanıt verir: ajan yaptığı işin sonucunu aynı çağrıda görür. Siz de aynı cihazı canlı bir pencerede izleyip elle kullanabilirsiniz. Hepsi Mac'inizde çalışır; bulut yok, telemetri yok.
-
-Yerel bir sunucu başlatabilen her MCP istemcisiyle çalışır. Her birinin durumu:
-
-|                               | istemciler                                                                                       | ne yapıldı                                                                                                                                                                                                                                                                                |
-| ----------------------------- | ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Test edildi**               | Claude Code, Gemini CLI, opencode                                                                | her biri 2026-11-04'te bağlandı ve araçları listeledi: Claude Code 2.1.318 stdio ve HTTP üzerinden, Gemini CLI 0.66.0, opencode 1.19.5. Claude Code 2.1.319 ardından 2026-11-08 ve 2026-11-09'da bir iPhone 17 Pro simulator'ına (iOS 27.2) ve bir API 34 emulator'ına karşı çalıştırıldı |
-| **Kuruldu, henüz bağlanmadı** | Codex, Cline                                                                                     | `appdyno install` her birinin dosyasını yazdı; Codex CLI 0.166.0 ve Cline CLI 3.0.74 dosyayı okudu ve appdyno'yu listeledi, ama 2026-11-04'te ikisi de bağlanmadı                                                                                                                         |
-| **Çalışması beklenir**        | Claude Desktop, ChatGPT, Cursor, VS Code, Devin Desktop (eski adıyla Windsurf), Antigravity, Zed | denenmedi: her biri bir hesap, bir lisans ya da bir pencere ister. `appdyno install` her birinin dosyasını kendi belgelerinin dediği gibi yazar                                                                                                                                           |
-
-Her çalıştırma [Neyle denendi](docs/guides/clients.tr.md#neyle-denendi) bölümündedir.
 
 ## Hızlı başlangıç
 
@@ -76,7 +70,7 @@ Ajandan uygulamanıza bir push göndermesini, uygulamanızın açtığı her ba�
 - **Bir web görünümünün ve bir React Native uygulamasının içi.** `inspect_app` `web_measure` bir öğenin kutularını ve hesaplanmış stilini verir, `rn_dev_menu` de geliştirici menüsünü bir simulator'da, bir Android cihazda ve bir iPhone'da açar: [Web görünümleri](docs/guides/evidence.tr.md#web-görünümleri).
 - **Anında geçiş yapan ve boyutunu koruyan bir Mac uygulaması.** Hub'da bir simulator'a geri dönüş ilk karesini 112 ms'de gösterir, önceden 506 ms sürüyordu; bir simulator'dan bir emulator'a geçiş de 154 ms'de, önceden 284 ms sürüyordu. İki cihaz arasında gidip gelirken belleği bir çalıştırmada 2 MB içinde, çalıştırmalar boyunca 202 ile 221 MB arasında kalır; önceden 15 turda 403 MB'tan 802 MB'a büyüyordu. Başka bir pencerenin arkasında Cihaz paneli ana iş parçacığını en çok 25 ms tutar, önceden 116 ile 165 ms tutuyordu: [Pencere ve hub](docs/reference/mirror.tr.md).
 
-İki değişiklik 1.4 ile kurulmuş bir düzeni bozabilir; ikisi de bir flow'un `audit` adımında ve bir erişilebilirlik sorununun `rule` alanındadır: [1.4'ten 1.5'e geçiş](docs/guides/upgrade-1.5.tr.md) ikisini de anlatır. Her değişiklik [değişiklik günlüğünde](CHANGELOG.tr.md).
+İki değişiklik 1.4 ile kurulmuş bir düzeni bozabilir; ikisi de bir flow'un `audit` adımında ve bir erişilebilirlik sorununun `rule` alanındadır: [1.4'ten 1.5'e geçiş](docs/guides/upgrade-1.5.tr.md) ikisini de anlatır. Her değişiklik [değişiklik günlüğünde](CHANGELOG.tr.md). 1.3'ten geçerken kapı, karar veremediği bir değişiklikte 3 ile çıkar: [1.3'ten 1.4'e geçiş](docs/guides/upgrade-1.4.tr.md). 1.2'den geçerken 1.3 araçların adlarını değiştirdi: [1.2'den 1.3'e geçiş](docs/guides/upgrade-1.3.tr.md).
 
 ## Tek çağrı, tek yanıt
 
@@ -160,6 +154,18 @@ Ajanın gönderdiği hiçbir şey evet sayılmaz; hiçbir araç bir cihazı silm
 | Android telefon    | adb ve USB hata ayıklama. Bir kez eşleştirildikten sonra Wi-Fi                                                                                                           |
 
 Her ölçümün her cihazdaki durumu ve nasıl kanıtlandığı: [Ne nerede çalışır](docs/reference/perf.tr.md#ne-nerede-çalışır). iPhone'un canlı görüntüsü deneyseldir; Apple'ın belgelenmemiş, değişebilecek servislerine dayanır.
+
+## MCP istemcileri
+
+Yerel bir sunucu başlatabilen her MCP istemcisiyle çalışır. Her birinin durumu:
+
+|                               | istemciler                                                                                       | ne yapıldı                                                                                                                                                                                                                                                                                |
+| ----------------------------- | ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Test edildi**               | Claude Code, Gemini CLI, opencode                                                                | her biri 2026-11-04'te bağlandı ve araçları listeledi: Claude Code 2.1.318 stdio ve HTTP üzerinden, Gemini CLI 0.66.0, opencode 1.19.5. Claude Code 2.1.319 ardından 2026-11-08 ve 2026-11-09'da bir iPhone 17 Pro simulator'ına (iOS 27.2) ve bir API 34 emulator'ına karşı çalıştırıldı |
+| **Kuruldu, henüz bağlanmadı** | Codex, Cline                                                                                     | `appdyno install` her birinin dosyasını yazdı; Codex CLI 0.166.0 ve Cline CLI 3.0.74 dosyayı okudu ve appdyno'yu listeledi, ama 2026-11-04'te ikisi de bağlanmadı                                                                                                                         |
+| **Çalışması beklenir**        | Claude Desktop, ChatGPT, Cursor, VS Code, Devin Desktop (eski adıyla Windsurf), Antigravity, Zed | denenmedi: her biri bir hesap, bir lisans ya da bir pencere ister. `appdyno install` her birinin dosyasını kendi belgelerinin dediği gibi yazar                                                                                                                                           |
+
+Her çalıştırma [Neyle denendi](docs/guides/clients.tr.md#neyle-denendi) bölümündedir.
 
 ## Kurulum
 

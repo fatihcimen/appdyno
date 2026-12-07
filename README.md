@@ -6,9 +6,9 @@
 </h1>
 
 <p align="center">
-  <b>Reproduce a mobile bug, find its cause with measurements, and turn the same flow into a test that runs again.</b><br>
-  appdyno lets an AI agent drive, test and measure your iOS and Android app.<br>
-  An MCP server, a command line, a TypeScript library and a Mac app, on simulators, emulators and real phones.
+  <b>Let an AI agent drive, test and measure your iOS and Android app.</b><br>
+  Reproduce a mobile bug, find its cause with measurements, and turn the same flow into a test that runs again.<br>
+  An open-source MCP server, command line, TypeScript library and Mac app, on simulators, emulators and real phones.
 </p>
 
 <div align="center">
@@ -20,25 +20,19 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![fatihcimen/appdyno MCP server](https://glama.ai/mcp/servers/fatihcimen/appdyno/badges/score.svg)](https://glama.ai/mcp/servers/fatihcimen/appdyno)
 
-**Upgrading?** From 1.4, a flow's `audit` step counts only the accessibility failures that are certain: [Upgrading from 1.4 to 1.5](docs/guides/upgrade-1.5.md) has what to change. From 1.3, the gate exits 3 on a change it could not decide: [Upgrading from 1.3 to 1.4](docs/guides/upgrade-1.4.md) has what to change. From 1.2, 1.3 renamed the tools: [Upgrading from 1.2 to 1.3](docs/guides/upgrade-1.3.md).
-
 </div>
+
+```sh
+npx -y appdyno install     # adds appdyno to the MCP clients on this Mac, asking which
+```
+
+On a Mac with Node 22 or newer. [Quick start](#quick-start) has the first run, and the [Mac app](#install) needs no terminal.
 
 ![A real run: a terminal of MCP tool calls goes through the checkout of the shop example on an iPhone simulator in the appdyno hub, three bags of coffee beans into the cart and on to Place order, which takes the app down, and the answer says it died, with its last log line: Fatal error: Index out of range](docs/images/checkout.webp)
 
 <p align="center"><sub>A real run, not a mock-up: an MCP client makes the calls in the terminal, with their real times, while the hub shows the phone and reads it.</sub></p>
 
 An agent reads the screen as elements, taps, types and swipes. It sends a push, opens a deep link, and measures how the app starts, scrolls and holds its memory. Every action answers with the screen once it has settled, so the agent sees what it did in the same call. You can watch and touch the same device in a live window. It all runs on your Mac, with no cloud and no telemetry.
-
-Works with any MCP client that starts a local server. How each one stands:
-
-|                               | clients                                                                                       | what was done                                                                                                                                                                                                                                                       |
-| ----------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Tested**                    | Claude Code, Gemini CLI, opencode                                                             | each connected and listed the tools on 2026-11-04: Claude Code 2.1.318 over stdio and HTTP, Gemini CLI 0.66.0, opencode 1.19.5. Claude Code 2.1.319 was then run against an iPhone 17 Pro simulator (iOS 27.2) and an API 34 emulator, on 2026-11-08 and 2026-11-09 |
-| **Set up, not yet connected** | Codex, Cline                                                                                  | `appdyno install` wrote each one's file, and Codex CLI 0.166.0 and Cline CLI 3.0.74 read it and listed appdyno; neither connected, on 2026-11-04                                                                                                                    |
-| **Should work**               | Claude Desktop, ChatGPT, Cursor, VS Code, Devin Desktop (formerly Windsurf), Antigravity, Zed | not tried: each needs an account, a licence or a window. `appdyno install` writes each one's file as its own documentation says                                                                                                                                     |
-
-[What this was tried on](docs/guides/clients.md#what-this-was-tried-on) has every run.
 
 ## Quick start
 
@@ -76,7 +70,7 @@ Ask it as well to send your app a push, to open each link your app opens, or to 
 - **Inside a web view and a React Native app.** `inspect_app` `web_measure` gives an element's boxes and its computed style, and `rn_dev_menu` opens the dev menu on a simulator, an Android device and an iPhone: [Web views](docs/guides/evidence.md#web-views).
 - **A Mac app that switches at once and keeps its size.** In the hub, a return to a simulator shows its first frame in 112 ms, where it took 506 ms, and a switch from a simulator to an emulator in 154 ms, where it took 284 ms. Going between two devices, its memory stays within 2 MB in a run, between 202 and 221 MB across runs, where it grew from 403 to 802 MB in 15 rounds. Behind another window, the Device pane holds the main thread 25 ms at most, where it held it 116 to 165 ms: [The window and the hub](docs/reference/mirror.md).
 
-Two changes can break a 1.4 setup, both in a flow's `audit` step and an accessibility issue's `rule`: [Upgrading from 1.4 to 1.5](docs/guides/upgrade-1.5.md) has them. The [changelog](CHANGELOG.md) has every change.
+Two changes can break a 1.4 setup, both in a flow's `audit` step and an accessibility issue's `rule`: [Upgrading from 1.4 to 1.5](docs/guides/upgrade-1.5.md) has them. The [changelog](CHANGELOG.md) has every change. From 1.3, the gate exits 3 on a change it could not decide: [Upgrading from 1.3 to 1.4](docs/guides/upgrade-1.4.md). From 1.2, 1.3 renamed the tools: [Upgrading from 1.2 to 1.3](docs/guides/upgrade-1.3.md).
 
 ## One call, one answer
 
@@ -160,6 +154,18 @@ Nothing the agent sends counts as a yes, and no tool erases or resets a device. 
 | Android phone    | adb, and USB debugging. Wi-Fi once paired                                                                                                                                             |
 
 [What works where](docs/reference/perf.md#what-works-where) has every measure on every device, and how each was proved. An iPhone's live picture is experimental, and rests on undocumented Apple services that may change.
+
+## MCP clients
+
+Works with any MCP client that starts a local server. How each one stands:
+
+|                               | clients                                                                                       | what was done                                                                                                                                                                                                                                                       |
+| ----------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Tested**                    | Claude Code, Gemini CLI, opencode                                                             | each connected and listed the tools on 2026-11-04: Claude Code 2.1.318 over stdio and HTTP, Gemini CLI 0.66.0, opencode 1.19.5. Claude Code 2.1.319 was then run against an iPhone 17 Pro simulator (iOS 27.2) and an API 34 emulator, on 2026-11-08 and 2026-11-09 |
+| **Set up, not yet connected** | Codex, Cline                                                                                  | `appdyno install` wrote each one's file, and Codex CLI 0.166.0 and Cline CLI 3.0.74 read it and listed appdyno; neither connected, on 2026-11-04                                                                                                                    |
+| **Should work**               | Claude Desktop, ChatGPT, Cursor, VS Code, Devin Desktop (formerly Windsurf), Antigravity, Zed | not tried: each needs an account, a licence or a window. `appdyno install` writes each one's file as its own documentation says                                                                                                                                     |
+
+[What this was tried on](docs/guides/clients.md#what-this-was-tried-on) has every run.
 
 ## Install
 
