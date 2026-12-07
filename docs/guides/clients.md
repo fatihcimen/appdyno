@@ -538,18 +538,21 @@ Add and Update in AI Clients do this for a client opened from the Dock, from the
 
 ## What this was tried on
 
-On macOS with a temporary home folder, from the package built and installed from its tarball, with every device shut out by `--allow-devices`, on 2026-11-04:
+On macOS with a temporary home folder, with appdyno 1.5.1 installed from npm, the clients installed from npm beside it and signed in to nothing, and every device shut out by `--allow-devices`, on 2026-12-07:
 
-| tried                                                  | result                                                   |
-| ------------------------------------------------------ | -------------------------------------------------------- |
-| `appdyno install` for every client in the list         | each file written, and again: all "already right"        |
-| Claude Code 2.1.318, stdio and HTTP                    | connected; a wrong token and a second client refused     |
-| Gemini CLI 0.66.0, opencode 1.19.5                     | connected, by their own `mcp list`                       |
-| Codex CLI 0.166.0, Cline CLI 3.0.74                    | each read its file and listed appdyno; neither connected |
-| MCP Inspector's command line, the token in the address | listed the tools, called one                             |
+| tried                                                                             | result                                                                                                      |
+| --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `appdyno install` for every client in the list                                    | each file written, and again: all "already right"                                                           |
+| Claude Code 2.1.333, stdio and HTTP, by `claude mcp list`                         | connected both ways; a wrong token refused with 401, and a second client with 409                           |
+| Gemini CLI 0.72.0, opencode 1.19.6, by their own `mcp list`                       | connected, Gemini CLI once its folder was trusted                                                           |
+| Codex CLI 0.174.0, by `codex mcp list` and its app server                         | read its file and listed appdyno; the app server's `mcpServerStatus/list` connected and listed the 28 tools |
+| Cline CLI 3.0.76, by `cline config --json`                                        | read its file and listed appdyno; not connected, as it starts no session before a sign-in                   |
+| MCP Inspector 2.18.0's command line, stdio and HTTP with the token in the address | listed the 28 tools both ways, and called `list_devices` over HTTP                                          |
 
-What each client calls itself in `clientInfo`, which is how AI Clients knows it has called, was read from the client's own call for Claude Code 2.1.318: `claude-code`. For every other client the pattern in `packages/cli/src/clients.ts` comes from what it is known to send, and has not been seen here. If one is wrong, that client shows as a row of its own under the name it gave, and is never called Connected in another's place.
+No model was called in any of these. Claude Code, Gemini CLI and opencode were asked by their own `mcp list`, which says Connected and gives no count of tools. Codex CLI's app server, which its help calls experimental, was asked over its own JSON-RPC by a script, with no account; this was not tried on 2026-11-04, when Codex CLI 0.166.0 read its file and was taken no further. A session of Codex or of Cline needs a sign-in, and none was started.
+
+What each client calls itself in `clientInfo`, which is how AI Clients knows it has called, was read from the HTTP server's own log of each client's request on 2026-12-07: Claude Code 2.1.333 says `claude-code`, opencode 1.19.6 `opencode`, Codex CLI 0.174.0 `codex-mcp-client` and MCP Inspector 2.18.0's command line `inspector-cli`. Gemini CLI 0.72.0's `mcp list` says `mcp-test-client`, the name of that check, and what a session of it says has not been seen here. For every other client the pattern in `packages/cli/src/clients.ts` comes from what it is known to send, and has not been seen here. If one is wrong, that client shows as a row of its own under the name it gave, and is never called Connected in another's place.
 
 Claude Code 2.1.319 shows a tool's structured answer whole, with its images, and a refusal's code and hint. This was read from its headless stream (`claude -p`) on 2026-11-08 and 2026-11-09, on an iPhone 17 Pro simulator with iOS 27.2 and an API 34 emulator.
 
-Not tried, as each needs an account, a licence or a window: the ChatGPT app and web, Claude Desktop and Claude on the web, Secure MCP Tunnel, any public tunnel, a connection from Codex, Cursor, VS Code, Devin Desktop, Antigravity and Zed. Their steps here are from their own documentation. `scripts/check-mcpb.mjs` unpacks the desktop extension and runs its server over stdio as its manifest says, with the form empty and filled in; opening the file in the app, its form and a first call from it were not tried. A free Apple ID's signing has not been tried either.
+Not tried, as each needs an account, a licence or a window: the ChatGPT app and web, Claude Desktop and Claude on the web, Secure MCP Tunnel, any public tunnel, a session of Codex or Cline, a connection from Cursor, VS Code, Devin Desktop, Antigravity and Zed. Their steps here are from their own documentation. `scripts/check-mcpb.mjs` unpacks the desktop extension and runs its server over stdio as its manifest says, with the form empty and filled in; opening the file in the app, its form and a first call from it were not tried. A free Apple ID's signing has not been tried either.

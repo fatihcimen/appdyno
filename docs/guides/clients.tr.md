@@ -538,18 +538,21 @@ Yapay Zekâ İstemcileri'ndeki Ekle ve Güncelle bunu Dock'tan açılan bir iste
 
 ## Neyle denendi
 
-macOS'ta, geçici bir ev klasörüyle, derlenip tarball'ından kurulan paketle, bütün cihazlar `--allow-devices` ile dışarıda bırakılarak, 2026-11-04'te:
+macOS'ta, geçici bir ev klasörüyle, npm'den kurulan appdyno 1.5.1 ile, istemciler de npm'den onun yanına kurulup hiçbir hesaba giriş yapılmadan, bütün cihazlar `--allow-devices` ile dışarıda bırakılarak, 2026-12-07'de:
 
-| denenen                                      | sonuç                                                     |
-| -------------------------------------------- | --------------------------------------------------------- |
-| listedeki her istemci için `appdyno install` | her dosya yazıldı; ikinci kez: hepsi "already right"      |
-| Claude Code 2.1.318, stdio ve HTTP           | bağlandı; yanlış token ve ikinci istemci reddedildi       |
-| Gemini CLI 0.66.0, opencode 1.19.5           | bağlandı, kendi `mcp list` çıktılarına göre               |
-| Codex CLI 0.166.0, Cline CLI 3.0.74          | dosyasını okuyup appdyno'yu listeledi; bağlantı kurulmadı |
-| MCP Inspector komut satırı, token adreste    | araçları listeledi, birini çağırdı                        |
+| denenen                                                                    | sonuç                                                                                                                     |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| listedeki her istemci için `appdyno install`                               | her dosya yazıldı; ikinci kez: hepsi "already right"                                                                      |
+| Claude Code 2.1.333, stdio ve HTTP, `claude mcp list` ile                  | iki yoldan da bağlandı; yanlış token 401 ile, ikinci istemci 409 ile reddedildi                                           |
+| Gemini CLI 0.72.0, opencode 1.19.6, kendi `mcp list` komutlarıyla          | bağlandı; Gemini CLI, klasörüne güvenildikten sonra                                                                       |
+| Codex CLI 0.174.0, `codex mcp list` ve uygulama sunucusuyla                | dosyasını okuyup appdyno'yu listeledi; uygulama sunucusunun `mcpServerStatus/list` çağrısı bağlandı ve 28 aracı listeledi |
+| Cline CLI 3.0.76, `cline config --json` ile                                | dosyasını okuyup appdyno'yu listeledi; bağlanmadı, çünkü giriş yapılmadan oturum başlatmıyor                              |
+| MCP Inspector 2.18.0 komut satırı, stdio ve token adreste olmak üzere HTTP | iki yoldan da 28 aracı listeledi, HTTP üzerinden `list_devices` çağırdı                                                   |
 
-Yapay Zekâ İstemcileri'nin bir istemcinin çağırdığını bilmesini sağlayan `clientInfo` adı, Claude Code 2.1.318 için istemcinin kendi çağrısından okundu: `claude-code`. Diğer istemciler için `packages/cli/src/clients.ts` içindeki kalıp, gönderdiği bilinen addan gelir ve burada görülmedi. Biri yanlışsa o istemci verdiği adla kendi satırında görünür, başkasının yerine asla Bağlı denmez.
+Bunların hiçbirinde bir model çağrılmadı. Claude Code, Gemini CLI ve opencode kendi `mcp list` komutlarıyla soruldu; bu komut Connected der, araç sayısı vermez. Codex CLI'ın, yardım metninde deneysel denen uygulama sunucusuna ise bir betik, hesap olmadan, sunucunun kendi JSON-RPC'siyle sordu; bu, Codex CLI 0.166.0'ın dosyasını okuduğu ve daha ileri gidilmediği 2026-11-04'te denenmemişti. Bir Codex ya da Cline oturumu giriş ister; hiçbiri başlatılmadı.
+
+Yapay Zekâ İstemcileri'nin bir istemcinin çağırdığını bilmesini sağlayan `clientInfo` adı, 2026-12-07'de HTTP sunucusunun her istemcinin isteği için tuttuğu kendi kaydından okundu: Claude Code 2.1.333 `claude-code`, opencode 1.19.6 `opencode`, Codex CLI 0.174.0 `codex-mcp-client`, MCP Inspector 2.18.0 komut satırı da `inspector-cli` diyor. Gemini CLI 0.72.0'ın `mcp list` komutu, o denetimin adı olan `mcp-test-client` diyor; bir oturumunun ne dediği burada görülmedi. Diğer istemciler için `packages/cli/src/clients.ts` içindeki kalıp, gönderdiği bilinen addan gelir ve burada görülmedi. Biri yanlışsa o istemci verdiği adla kendi satırında görünür, başkasının yerine asla Bağlı denmez.
 
 Claude Code 2.1.319 bir aracın yapılandırılmış yanıtını görselleriyle birlikte bütünüyle, bir reddi de kodu ve ipucuyla gösterir. Bu, 2026-11-08 ve 2026-11-09'da arayüzsüz akışından (`claude -p`), iOS 27.2'li bir iPhone 17 Pro simulator'ında ve bir API 34 emulator'ında okundu.
 
-Hesap, lisans ya da pencere gerektirdiği için denenmeyenler: ChatGPT uygulaması ve web sürümü, Claude Desktop ve web'deki Claude, Secure MCP Tunnel, herkese açık herhangi bir tünel, Codex, Cursor, VS Code, Devin Desktop, Antigravity ve Zed'den bağlantı. Buradaki adımlar kendi belgelerinden alındı. `scripts/check-mcpb.mjs` masaüstü eklentisini açar ve sunucusunu manifest dosyasının dediği gibi stdio üzerinden, form boşken ve doluyken çalıştırır; dosyayı uygulamada açmak, formu ve uygulamadan ilk çağrı denenmedi. Ücretsiz Apple kimliğiyle imzalama da denenmedi.
+Hesap, lisans ya da pencere gerektirdiği için denenmeyenler: ChatGPT uygulaması ve web sürümü, Claude Desktop ve web'deki Claude, Secure MCP Tunnel, herkese açık herhangi bir tünel, bir Codex ya da Cline oturumu, Cursor, VS Code, Devin Desktop, Antigravity ve Zed'den bağlantı. Buradaki adımlar kendi belgelerinden alındı. `scripts/check-mcpb.mjs` masaüstü eklentisini açar ve sunucusunu manifest dosyasının dediği gibi stdio üzerinden, form boşken ve doluyken çalıştırır; dosyayı uygulamada açmak, formu ve uygulamadan ilk çağrı denenmedi. Ücretsiz Apple kimliğiyle imzalama da denenmedi.
