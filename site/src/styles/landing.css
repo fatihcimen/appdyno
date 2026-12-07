@@ -67,6 +67,9 @@ nav.top a:hover {
 }
 /* on a phone the nav is one line: the page's own sections are a scroll away */
 @media (max-width: 640px) {
+  nav.top {
+    gap: 14px;
+  }
   nav.top .in {
     display: none;
   }
