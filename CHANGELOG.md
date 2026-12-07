@@ -6,6 +6,7 @@
 
 ### Fixed
 
+- An iPhone Duo opened under its window showed no picture, and the card saying its screen was off stayed, Try Again and all: the stream always asked for display 1, the cover, which goes dark as the phone opens, and Try Again pressed Home on it. The stream is now of the display devicectl lists as active, read as it starts, when its picture goes dark, every 5 s while it stays dark, and on Try Again; another display shown is a new stream of it, with no wait for a person. It has been run on a Duo simulator's list of displays, not yet on an iPhone Duo.
 - A foldable simulator's window, an iPhone Duo's, could stay black after it closed: the inner display presents once more as it goes dark, seconds after the cover took over, and the window took that. As a fold went, the two displays present by turns and the picture changed shape ten to fifteen times, each change reading the Device pane again; and a window opened again on one that was open, by Try Again, Reconnect or choosing it in the hub, showed the dark cover turned on its side until the inner display drew. The display shown is now named with its turns in one word, the cover's too, a window opened again starts on the one last shown, and a fold is one change of shape.
 
 ## 1.5.2 - 2026-12-07
