@@ -1,0 +1,236 @@
+name: speed
+
+# The speed table of docs/reference/perf.md, by scripts/speed.mjs, on GitHub's own machines: for anyone to run from the
+# Actions tab and read against the table, which is of one Mac. By hand alone: a hosted runner is shared and slower, so
+# its numbers hold nothing to a budget and gate nothing. Each job leaves the table in the run's summary, and every
+# run's times, call by call, in its artifact
+on:
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: Measured runs on each device, after one that is not measured
+        type: number
+        default: 5
+
+permissions:
+  contents: read
+
+jobs:
+  # the simulator job of ci.yml as far as its build, then a simulator of the image's own Xcode as scripts/sim-smoke.mjs
+  # picks one, the runner and the fixture built by its line, and the script
+  ios-simulator:
+    runs-on: macos-latest
+    # the build and six runs; a hang ends here, not at GitHub's six hours
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      RUNS: ${{ inputs.runs }}
+      OUT: ${{ github.workspace }}/.ci/speed
+      # a hosted runner has no HID service for a simulator, so its helpers do not answer, as the simulator smoke finds
+      # there: the input and the reads are the runner's alone, where the table's Mac has the helpers before it
+      APPDYNO_SIM_DIRECT: 'off'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: A count of runs
+        run: |
+          [[ $RUNS =~ ^[1-9][0-9]?$ ]] || { echo "::error::runs is a number from 1 to 99, not '$RUNS'"; exit 2; }
+          mkdir -p "$OUT"
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      # the iOS runtime of the Xcode in use, by its SDK's version, else the newest there is, and on it the newest iPhone
+      # with a plain name: the pair scripts/sim-smoke.mjs picks
+      - name: Boot a simulator
+        timeout-minutes: 10
+        run: |
+          sdk=$(xcrun --sdk iphonesimulator --show-sdk-version)
+          read -r type runtime < <(xcrun simctl list runtimes -j | jq -r --arg sdk "$sdk" '
+            [.runtimes[] | select(.isAvailable and (.name | startswith("iOS ")))
+              | {identifier, version, type: ([.supportedDeviceTypes[] | select(.name | test("^iPhone [0-9]+$"))]
+                  | sort_by(.name | ltrimstr("iPhone ") | tonumber) | last | .identifier)}
+              | select(.type)]
+            | (map(select(.version == $sdk))[0] // (sort_by(.version | split(".") | map(tonumber)) | last))
+            | "\(.type) \(.identifier)"')
+          echo "$type on $runtime, with the SDK of iOS $sdk"
+          udid=$(xcrun simctl create appdyno-speed "$type" "$runtime")
+          echo "UDID=$udid" >>"$GITHUB_ENV"
+          xcrun simctl bootstatus "$udid" -b
+      # the line of scripts/ci.sh and of the simulator smoke: a server started in this checkout finds what it builds
+      - name: iOS runner and fixture
+        run: |
+          xcodebuild build-for-testing -project ios/Appdyno.xcodeproj -scheme Runner -quiet \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/.derived
+          xcrun simctl install "$UDID" ios/.derived/Build/Products/Debug-iphonesimulator/Fixture.app
+      # the table is what the script prints, and what it says as it stops is beside it
+      - name: The speed table
+        id: speed
+        timeout-minutes: 25
+        run: |
+          code=0
+          node scripts/speed.mjs "$UDID" "$RUNS" --json "$OUT/speed-ios-simulator.json" \
+            >"$OUT/speed-ios-simulator.md" 2>"$OUT/speed-ios-simulator.log" || code=$?
+          cat "$OUT/speed-ios-simulator.md" "$OUT/speed-ios-simulator.log"
+          exit "$code"
+      - name: Summary
+        if: ${{ !cancelled() && steps.speed.outcome != 'skipped' }}
+        env:
+          NAME: ios-simulator
+          TITLE: iOS simulator
+          NOTE: Input and reads by the runner alone (`APPDYNO_SIM_DIRECT=off`), as a hosted runner's simulator helpers do not answer.
+        run: |
+          {
+            echo "### appdyno speed: $TITLE"
+            echo
+            jq -r '"\(.device.listed)\n\n\(.device.os // "OS not read"), appdyno \(.appdyno) at `\(.commit)`. Host: \(.host.os), \(.host.cpu), \(.host.cores) cores, image \(.host.runner.image) \(.host.runner.imageVersion).\(if .stopped then "\n\n**Stopped:** \(.stopped)" else "" end)"' \
+              "$OUT/speed-$NAME.json" || echo "The script wrote no results."
+            echo
+            echo "$NOTE A hosted runner is shared and slower than the Mac of the table in docs/reference/perf.md. Every run's times, call by call, are in the run's artifact."
+            echo
+            cat "$OUT/speed-$NAME.md"
+          } >>"$GITHUB_STEP_SUMMARY"
+      # the raw times, the table and what the script said, of a run that stopped too. One for each attempt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: speed-ios-simulator-attempt-${{ github.run_attempt }}
+          path: .ci/speed
+          if-no-files-found: error
+          # .ci is a hidden folder, which the upload leaves out unless told
+          include-hidden-files: true
+          retention-days: 90
+
+  # the Android smoke's job of ci.yml as far as its boot, step for step: the same image, the same emulator under KVM.
+  # Then the fixture and the script
+  android-emulator:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    env:
+      RUNS: ${{ inputs.runs }}
+      OUT: ${{ github.workspace }}/.ci/speed
+      # Android 14 with none of Google's apps, as the smoke has it
+      IMAGE: system-images;android-34;default;x86_64
+      # what the agent, the probe and the fixture are built with, beside the emulator and its image
+      SDK_PACKAGES: platforms;android-37.2 build-tools;37.0.0 ndk;30.0.16248370 cmake;4.1.2 emulator
+      SERIAL: emulator-5554
+      # the job's own files, which go up with the results
+      LOGS: ${{ github.workspace }}/.ci/speed
+      APPDYNO_SILENT: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: A count of runs
+        run: |
+          [[ $RUNS =~ ^[1-9][0-9]?$ ]] || { echo "::error::runs is a number from 1 to 99, not '$RUNS'"; exit 2; }
+          mkdir -p "$OUT"
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 25
+      - name: KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      # as the smoke's job has it: the emulator's QEMU is linked to PulseAudio's library, -no-audio or not, and the
+      # image has neither
+      - name: zsh and PulseAudio's library
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq zsh libpulse0
+      # a fetch that failed is tried once more and says so. The steps after it find the SDK's tools on the path
+      - name: SDK packages
+        run: |
+          mkdir -p "$LOGS"
+          for d in cmdline-tools/latest/bin platform-tools emulator; do echo "$ANDROID_HOME/$d" >>"$GITHUB_PATH"; done
+          read -ra packages <<<"$SDK_PACKAGES $IMAGE"
+          fetch() { yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "${packages[@]}" >"$LOGS/sdkmanager.log" 2>&1; }
+          start=$(date +%s)
+          if ! fetch; then
+            echo "::warning::retrying in 30 s, as sdkmanager's fetch failed: $(grep -v '^\[' "$LOGS/sdkmanager.log" | tail -1)"
+            sleep 30
+            fetch || { tail -40 "$LOGS/sdkmanager.log"; exit 1; }
+          fi
+          echo "in $(($(date +%s) - start)) s"
+      - run: pnpm install --frozen-lockfile
+      - name: Android agent, network probe and fixture
+        run: scripts/gradle.sh "$LOGS/gradle.log" :agent:assembleDebug :netprobe:assembleRelease :fixture:assembleDebug
+      - run: pnpm build
+      - name: Boot an API 34 emulator under KVM, timed from its start
+        id: boot
+        timeout-minutes: 15
+        run: |
+          # one folder for the AVD, which avdmanager and the emulator look for in different places
+          export ANDROID_AVD_HOME=$RUNNER_TEMP/avd
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >>"$GITHUB_ENV"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd --name appdyno-speed --package "$IMAGE" --device pixel_6
+          emulator -version | head -1
+          start=$(date +%s)
+          nohup emulator -avd appdyno-speed -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot \
+            -gpu swiftshader_indirect >"$LOGS/emulator.log" 2>&1 &
+          pid=$!
+          # ten minutes, or the emulator's end, and then what it said: a step's own limit leaves nothing to read
+          until [ "$(timeout 10 adb -s "$SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do
+            if ! kill -0 $pid 2>/dev/null || (($(date +%s) - start > 600)); then
+              echo "no boot after $(($(date +%s) - start)) s; the emulator $(kill -0 $pid 2>/dev/null && echo runs || echo ended)"
+              timeout 10 adb devices
+              tail -80 "$LOGS/emulator.log"
+              exit 1
+            fi
+            sleep 5
+          done
+          echo "booted in $(($(date +%s) - start)) s"
+      # as scripts/ci.sh installs it
+      - name: The fixture
+        run: adb -s "$SERIAL" install -r -g android/fixture/build/outputs/apk/debug/fixture-debug.apk
+      # the table is what the script prints, and what it says as it stops is beside it
+      - name: The speed table
+        id: speed
+        timeout-minutes: 25
+        run: |
+          code=0
+          node scripts/speed.mjs "$SERIAL" "$RUNS" --json "$OUT/speed-android-emulator.json" \
+            >"$OUT/speed-android-emulator.md" 2>"$OUT/speed-android-emulator.log" || code=$?
+          cat "$OUT/speed-android-emulator.md" "$OUT/speed-android-emulator.log"
+          exit "$code"
+      - name: Summary
+        if: ${{ !cancelled() && steps.speed.outcome != 'skipped' }}
+        env:
+          NAME: android-emulator
+          TITLE: Android emulator
+          NOTE: An x86_64 emulator under KVM, drawn in software (`-gpu swiftshader_indirect`).
+        run: |
+          {
+            echo "### appdyno speed: $TITLE"
+            echo
+            jq -r '"\(.device.listed)\n\n\(.device.os // "OS not read"), appdyno \(.appdyno) at `\(.commit)`. Host: \(.host.os), \(.host.cpu), \(.host.cores) cores, image \(.host.runner.image) \(.host.runner.imageVersion).\(if .stopped then "\n\n**Stopped:** \(.stopped)" else "" end)"' \
+              "$OUT/speed-$NAME.json" || echo "The script wrote no results."
+            echo
+            echo "$NOTE A hosted runner is shared and slower than the Mac of the table in docs/reference/perf.md. Every run's times, call by call, are in the run's artifact."
+            echo
+            cat "$OUT/speed-$NAME.md"
+          } >>"$GITHUB_STEP_SUMMARY"
+      # the raw times, the table and what the script said, of a run that stopped too, with the logs of the SDK, the
+      # build and the emulator. One for each attempt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: speed-android-emulator-attempt-${{ github.run_attempt }}
+          path: .ci/speed
+          if-no-files-found: error
+          # .ci is a hidden folder, which the upload leaves out unless told
+          include-hidden-files: true
+          retention-days: 90
