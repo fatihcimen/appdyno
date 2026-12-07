@@ -13,6 +13,20 @@ appdyno 1.5.2 has a flow's `audit` step count every finding again where no `gate
 - A flow's `audit` step with no `gate=` counts every finding, those for a person and the platform's own guidance among them, as `gate=all` does and as 1.4 counted every issue. 1.5.1 counted only the failed WCAG findings that are `certain`: on an iOS simulator a control with no description and a text at 1.41:1 are only `likely`, and failed no such step. A step that passed on 1.5.1 can fail now. A team keeps the findings it accepted in `.appdyno/a11y-baseline.json`, which `appdyno test --update-baselines` writes, so that the step fails on a new one alone; `gate=likely` and `gate=certain` narrow a step as before.
 - A recorded `audit` writes the gate it counted by, as `audit gate=all max=2`, and its `max=` is that gate's count. A recording made with 1.5.1 wrote none and kept the `certain` gate's count: add `gate=certain` to its `audit` steps, or set `max=` again.
 
+### Added
+
+- `node scripts/speed.mjs --json <file>` writes every run's calls with their times, with the device, its OS, the host, the version and the commit, and does so for a run that stopped too. The `speed` workflow runs the table by hand on GitHub's hosted machines, an iOS simulator and an Android emulator, with the table in the run's summary and the raw times kept as its artifact; [Performance](docs/reference/perf.md) says how its numbers differ from a Mac's.
+
+### Changed
+
+- The Mac app's disk image opens on one picture: the app, the dragon looking where it goes, and Applications, the way to drag drawn between them.
+
+### Fixed
+
+- The Mac app's welcome showed its three steps only once the dragon's movie was read, 2.9 s on a cold start. They now stand from the start, the movie is read off the main thread, its word keeps the look's colours as the look changes, and its button says what it is for to VoiceOver.
+- The disk image set the flag that hides an app's extension, which was written onto the signed app. Finder leaves `.app` off by itself, and the flag is no longer set.
+- In the Mac app's Network pane, a read under way as a capture stopped or started could tell the new capture what it found of the one before, with the matches of a find made there. A read that ends after a start or a stop now says nothing, and the capture is read again.
+
 ## 1.5.1 - 2026-12-07
 
 appdyno 1.5.1 judges an app's accessibility by WCAG. Each finding says how sure it is, what was measured, which toolkit drew the element and what to change there; a text's contrast is read as a person sees it, a screen is checked again under each of larger text, dark mode, more contrast, bold text and landscape, and a baseline the repository keeps fails CI on a new finding alone. `read_screen` `views` says whose API each view is changed through, a release build's Compose nodes among them. A device's passcode can be saved write-only and typed on its own lock screen, an iPhone with no passcode is opened when it locks, and the runner sets four of an iPhone's settings in its Settings app and puts them back. An iPhone pairs for Wi-Fi with nothing asked on the phone. The catalog a client reads is 34,232 characters, from 33,580 in 1.4.2, with no tool added. A flow's `audit` step and code that reads an issue's `rule` may need a change, and a proxy app's session is read from its export alone: see Breaking and Removed. 1.5.0 was tagged and never published: its release stopped where `manage_simulator` took no `device`, an input 1.4 took, which a 1.5 may not take away. 1.5.1 takes it again.

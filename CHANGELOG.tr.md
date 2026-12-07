@@ -13,6 +13,20 @@ appdyno 1.5.2'de bir flow'un `audit` adımı, `gate=` verilmediğinde, 1.4'ün y
 - `gate=` verilmemiş bir flow `audit` adımı, bir kişiye kalanlar ve platformun kendi yönergeleri dahil, her bulguyu sayar; `gate=all`'ın yaptığı ve 1.4'ün her sorunu saydığı gibi. 1.5.1 yalnızca `certain` olan başarısız WCAG bulgularını sayıyordu: bir iOS simulator'da açıklaması olmayan bir kontrol ve 1.41:1'lik bir metin yalnızca `likely`'dir ve böyle hiçbir adımı başarısız kılmıyordu. 1.5.1'de geçen bir adım artık başarısız olabilir. Bir ekip kabul ettiği bulguları, `appdyno test --update-baselines`'ın yazdığı `.appdyno/a11y-baseline.json` dosyasında tutar; böylece adım yalnızca yeni bir bulguda başarısız olur. `gate=likely` ve `gate=certain` bir adımı önceki gibi daraltır.
 - Kaydedilmiş bir `audit`, saydığı eşiği `audit gate=all max=2` gibi yazar ve `max=` değeri o eşiğin sayısıdır. 1.5.1 ile yapılmış bir kayıt hiçbirini yazmadı ve `certain` eşiğinin sayısını tuttu: `audit` adımlarına `gate=certain` ekleyin ya da `max=` değerini yeniden belirleyin.
 
+### Eklenenler
+
+- `node scripts/speed.mjs --json <file>` her koşunun çağrılarını süreleriyle, cihazı, işletim sistemini, ana makineyi, sürümü ve commit'i ile birlikte yazar; yarıda kalan bir koşu için de. `speed` iş akışı tabloyu GitHub'ın barındırılan makinelerinde, bir iOS simulator ve bir Android emulator üzerinde elle koşturur; tablo koşunun özetinde, ham süreler artifact'inde kalır. Sayılarının bir Mac'inkinden nasıl ayrıldığını [Performans](docs/reference/perf.tr.md) anlatır.
+
+### Değişenler
+
+- Mac uygulamasının disk görüntüsü tek bir resimle açılır: uygulama, gideceği yere bakan ejderha ve Applications, sürükleme yolu aralarına çizili.
+
+### Düzeltilenler
+
+- Mac uygulamasının karşılama ekranı üç adımını ancak ejderhanın filmi okunduktan sonra, soğuk açılışta 2,9 sn sonra gösteriyordu. Adımlar artık baştan yerinde; film ana iş parçacığının dışında okunur, yazısı görünüm değiştikçe onun renklerini alır ve düğmesi VoiceOver'a ne işe yaradığını söyler.
+- Disk görüntüsü bir uygulamanın uzantısını gizleyen bayrağı koyuyordu ve bayrak imzalı uygulamanın üzerine yazılıyordu. Finder `.app` uzantısını zaten kendisi göstermez; bayrak artık konmuyor.
+- Mac uygulamasının Network panelinde, bir kayıt durur ya da başlarken süren bir okuma, bittiğinde yeni kayda bir öncekinde bulduklarını, orada yapılmış bir aramanın eşleşmeleriyle birlikte söyleyebiliyordu. Bir başlatma ya da durdurmadan sonra biten okuma artık hiçbir şey söylemez ve kayıt yeniden okunur.
+
 ## 1.5.1 - 2026-12-07
 
 appdyno 1.5.1 bir uygulamanın erişilebilirliğini WCAG'e göre değerlendirir. Her bulgu ne kadar emin olduğunu, neyin ölçüldüğünü, öğeyi hangi araç takımının çizdiğini ve orada neyin değiştirileceğini söyler; bir metnin kontrastı bir kişinin gördüğü gibi okunur, bir ekran daha büyük metin, karanlık mod, daha fazla kontrast, kalın metin ve yatay yönün her birinin altında yeniden denetlenir ve deponun tuttuğu bir baseline CI'ı yalnızca yeni bir bulguda başarısız kılar. `read_screen` `views`, her görünümün kimin API'siyle değiştirildiğini, bir release derlemesinin Compose düğümleri de dahil, söyler. Bir cihazın parolası yalnızca yazılarak kaydedilip kendi kilit ekranına yazılabilir, parolası olmayan bir iPhone kilitlendiğinde açılır ve runner bir iPhone'un dört ayarını Ayarlar uygulamasında ayarlayıp geri koyar. Bir iPhone, telefonda hiçbir şey sorulmadan Wi-Fi için eşleşir. Hiçbir araç eklenmeden, bir istemci artık 1.4.2'deki 33.580 yerine 34.232 karakter okur. Bir flow'un `audit` adımı ve bir sorunun `rule`'unu okuyan kod bir değişiklik isteyebilir, bir proxy uygulamasının oturumu da yalnızca dışa aktarımından okunur: Uyumluluğu bozan değişiklikler'e ve Kaldırılanlar'a bakın. 1.5.0 etiketlendi ama hiç yayınlanmadı: yayını, `manage_simulator`'ın `device` almadığı yerde durdu; 1.4'ün aldığı bu girdiyi bir 1.5 kaldıramaz. 1.5.1 onu yeniden alır.
