@@ -102,6 +102,9 @@ const listens = (port: number) =>
     s.once('error', () => resolve(false));
   });
 
+/** A first turn on makes the device's CA in a new folder by two openssl runs: over a second on a busy runner. */
+const MADE_MS = 15_000;
+
 describe("the Network pane's iPhone over Wi-Fi card", () => {
   it('stays off until a person turns it on, pairs the phone that opens its QR, and offers its proxy then', async () => {
     const p = pane();
@@ -111,7 +114,7 @@ describe("the Network pane's iPhone over Wi-Fi card", () => {
     expect(p.told('ways').needs).toContain('iPhone over Wi-Fi');
     expect(pairedNow(p.device.serial)).toBeUndefined();
     p.control({ name: 'networkPhone', act: 'on' });
-    await expect.poll(() => p.card()?.on).toBe(true);
+    await expect.poll(() => p.card()?.on, { timeout: MADE_MS }).toBe(true);
     const on = p.card() as Card & { profile: string; ca: string };
     expect(on.address).toBe('127.0.0.1');
     expect(on.profile).toMatch(/^appdyno – /);
@@ -161,7 +164,7 @@ describe("the Network pane's iPhone over Wi-Fi card", () => {
   it('pairs for as long as it is on: turned on again, the port is the same and the phone scans anew', async () => {
     const first = pane();
     first.control({ name: 'networkPhone', act: 'on' });
-    await expect.poll(() => first.card()?.url).toBeDefined();
+    await expect.poll(() => first.card()?.url, { timeout: MADE_MS }).toBeDefined();
     const { port, url } = first.card() ?? {};
     expect(await fetched(String(url))).toBe(200);
     await expect.poll(() => first.card()?.paired).toBe('127.0.0.1');
