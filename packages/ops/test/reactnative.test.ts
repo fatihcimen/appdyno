@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { mkdtempSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
-import type { AddressInfo, Socket } from 'node:net';
+import { createServer as tcpServer, type AddressInfo, type Socket } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { must, type DeviceProvider } from '@appdyno/core';
@@ -33,7 +33,10 @@ const unmask = (b: Buffer) => {
   ).toString();
 };
 
-/** A Metro as much as the op needs: its list, its reload route and a Hermes that logs on enable. */
+/**
+ * A Metro as much as the op needs: its list, its reload route and a Hermes that logs on enable. It listens on 127.0.0.1
+ * alone and names its sockets on `localhost`, where React Native 0.88's names the host it was asked on.
+ */
 async function fakeMetro(opts: {
   reloadRoute: boolean;
   targets?: number;
@@ -143,6 +146,29 @@ describe('react_native', () => {
     await expect(call({ action: 'targets', metro: '127.0.0.1:1' })).rejects.toBeInstanceOf(
       ToolError,
     );
+  });
+
+  it('opens the runtime on the host its list came from, where the name Metro gives leads elsewhere on this Mac', async (ctx) => {
+    metro = await fakeMetro({ reloadRoute: true });
+    // another process on the same port on ::1 alone, which `localhost` tries first on a Mac
+    const reached: string[] = [];
+    const other = tcpServer((s) => {
+      reached.push('a socket');
+      s.destroy();
+    });
+    const port = Number(metro.metro.split(':').at(-1));
+    const bound = await new Promise<boolean>((r) => {
+      other.once('error', () => r(false));
+      other.listen(port, '::1', () => r(true));
+    });
+    if (!bound) return ctx.skip();
+    try {
+      const t = await call({ action: 'logs', metro: metro.metro, ms: 200 });
+      expect(t).toContain('warn: token=••• is here 3');
+      expect(reached).toEqual([]);
+    } finally {
+      other.close();
+    }
   });
 
   it('lists targets', async () => {
