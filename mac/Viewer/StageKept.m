@@ -24,6 +24,19 @@
   [_window makeFirstResponder:_view];
 }
 
+- (void)dimUntilPicture:(dispatch_block_t)then {
+  _onPicture = then;
+  atomic_store(&_stale, true);
+  [_layers setDimmed:YES];
+}
+
+- (void)pictureCame {
+  [_layers setDimmed:!_line.live];
+  dispatch_block_t then = _onPicture;
+  _onPicture = nil;
+  if (then) then();
+}
+
 @end
 
 @implementation MVStage (Kept)
@@ -42,17 +55,27 @@
   _kept = YES;
 }
 
-/// Chosen again: in the room in this pass, as it was, and its picture is the source's latest. A simulator's surface and
-/// an emulator's file hold the screen as it is now; a phone's stream moves again from its next keyframe, which leaving
-/// the picture hidden asks for. The parent hears a first picture of a live stream, as a stream that came would say it;
-/// one paused for a measure, or waiting, says nothing it is not.
+/// Chosen again: in the room in this pass, as it was. A simulator's surface and an emulator's file hold the screen as it
+/// is now, and its picture is that at once. A phone's stream moves again from its next keyframe, which showing it asks
+/// for: until that picture comes, the one it has is from before it was left, and stands dimmed, never as live.
 - (void)stand {
   if (!_kept) return;
   MV_PROBE(MVProbeAction(@"stand", MVNowMs()));
   _kept = NO;
   [_window comeBack];
+  __weak MVStage *weak = self;
+  BOOL keyed = [(id)_source respondsToSelector:@selector(startRecording:)];
+  if (keyed) [_window dimUntilPicture:^{
+    [weak sayStood];
+  }];
   [self setHidden:_hidden];
-  if (_window.line.live && _stats.size.width > 0 && _codec) [self say:@{@"op": @"first", @"w": @(_stats.size.width), @"h": @(_stats.size.height), @"codec": _codec}];
+  if (!keyed) [self sayStood];
+}
+
+/// The parent hears a first picture of a live stream, as a stream that came would say it; one paused for a measure, or
+/// waiting, says nothing it is not, and one left again meanwhile says nothing.
+- (void)sayStood {
+  if (!_kept && _window.line.live && _stats.size.width > 0 && _codec) [self say:@{@"op": @"first", @"w": @(_stats.size.width), @"h": @(_stats.size.height), @"codec": _codec}];
 }
 
 - (BOOL)isKept {
