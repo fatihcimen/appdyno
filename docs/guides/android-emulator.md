@@ -8,7 +8,7 @@ appdyno is an MCP server that lets an AI agent drive an Android emulator: it rea
 
 - A Mac or Linux, with Node 22 or newer.
 - `adb`, from Android Studio or Google's platform tools, and an emulator of Android 8.0 (API 26) or newer.
-- An MCP client, such as Claude Code or Cursor: [Connecting a client](clients.md) has each one.
+- An MCP client: [Connecting a client](clients.md) has each one.
 
 ## Set it up
 

@@ -8,7 +8,7 @@ appdyno, bir yapay zekâ ajanının kabloyla bağlı gerçek bir iPhone'u kullan
 
 - Node 22 ya da daha yenisi ve Xcode kurulu bir Mac.
 - iOS 17 ya da daha yenisini çalıştıran bir iPhone ve kablosu.
-- Claude Code ya da Cursor gibi bir MCP istemcisi: her biri [İstemci bağlamak](clients.tr.md) sayfasındadır.
+- Bir MCP istemcisi: her biri [İstemci bağlamak](clients.tr.md) sayfasındadır.
 
 ## Kurmak
 

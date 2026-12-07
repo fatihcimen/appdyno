@@ -48,8 +48,7 @@ export const tr: Words = {
     needs:
       'Node 22 ya da daha yenisi kurulu bir Mac’te. appdyno’yu bu Mac’teki MCP istemcilerine ekler, hangilerine olduğunu sorar.',
     start: 'Başlayın',
-    clients:
-      'Yerel bir sunucu başlatabilen her MCP istemcisiyle çalışır. Claude Code, Gemini CLI ve opencode ile test edildi.',
+    clients: 'Yerel bir sunucu başlatabilen her MCP istemcisiyle çalışır.',
     shot: 'Gerçek bir çalıştırma: bir terminaldeki MCP araç çağrıları, appdyno hub’ındaki bir iPhone simulator’ında Shop örneğinin ödemesinden geçiyor; sepete üç paket kahve çekirdeği koyup Place order’a geliyor, bu da uygulamayı çökertiyor ve yanıt öldüğünü son log satırıyla söylüyor: Fatal error: Index out of range',
   },
   mascot: {

@@ -43,8 +43,7 @@ export const en = {
     needs:
       'On a Mac with Node 22 or newer. It adds appdyno to the MCP clients on this Mac, asking which.',
     start: 'Get started',
-    clients:
-      'Works with any MCP client that starts a local server. Tested with Claude Code, Gemini CLI and opencode.',
+    clients: 'Works with any MCP client that starts a local server.',
     shot: 'A real run: a terminal of MCP tool calls goes through the checkout of the shop example on an iPhone simulator in the appdyno hub, three bags of coffee beans into the cart and on to Place order, which takes the app down, and the answer says it died, with its last log line: Fatal error: Index out of range',
   },
   mascot: {

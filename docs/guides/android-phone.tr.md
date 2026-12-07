@@ -9,7 +9,7 @@ appdyno, bir yapay zekâ ajanının gerçek bir Android telefonu kabloyla ya da 
 - Node 22 ya da daha yenisi kurulu bir Mac. Linux da Android'i kullanır, ama orada USB'deki bir telefon denenmedi.
 - Android Studio'dan ya da Google'ın platform-tools paketinden gelen `adb`.
 - Android 8.0 (API 26) ya da daha yenisini çalıştıran bir telefon ve veri taşıyan bir kablo.
-- Claude Code ya da Cursor gibi bir MCP istemcisi: her biri [İstemci bağlamak](clients.tr.md) sayfasındadır.
+- Bir MCP istemcisi: her biri [İstemci bağlamak](clients.tr.md) sayfasındadır.
 
 ## Kurmak
 

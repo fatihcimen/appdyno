@@ -8,9 +8,9 @@ export const SAID: Readonly<Record<string, string>> = {
   'README.tr.md':
     'appdyno belgeleri: bir MCP istemcisi bağlayın, iOS simulator’ını, Android emulator’ını ya da telefonu kullanın, flow’ları CI’da çalıştırın, her araca bakın.',
   'guides/clients.md':
-    'Install appdyno and add its MCP server to Claude Code, Cursor, VS Code, Gemini CLI and other clients, then get a simulator, an emulator or a phone ready.',
+    'Install appdyno and add its MCP server to the MCP clients on your Mac, then get a simulator, an emulator or a phone ready, signing included.',
   'guides/clients.tr.md':
-    'appdyno’yu kurun, MCP sunucusunu Claude Code, Cursor, VS Code, Gemini CLI ve başka istemcilere ekleyin; bir simulator, emulator ya da telefon hazırlayın.',
+    'appdyno’yu kurun, MCP sunucusunu Mac’inizdeki MCP istemcilerine ekleyin; imzalama dahil bir simulator, emulator ya da telefon hazırlayın.',
   'guides/ios-simulator.md':
     'Let an AI agent drive an iOS simulator through MCP: set up appdyno with Xcode, then read the screen, tap, type, send a push and measure the app.',
   'guides/ios-simulator.tr.md':
