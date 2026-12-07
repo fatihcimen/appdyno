@@ -2,6 +2,17 @@
 
 [Türkçe](CHANGELOG.tr.md)
 
+## 1.5.2 - 2026-12-07
+
+appdyno 1.5.2 has a flow's `audit` step count every finding again where no `gate=` is given, as 1.4 did. 1.5.1 counted only the certain failures there, and a step that failed on 1.4 could pass on 1.5.1 with no word of it. A step that passed on 1.5.1 can fail on 1.5.2: see Breaking.
+
+### Breaking
+
+[Upgrading from 1.4 to 1.5](docs/guides/upgrade-1.5.md#a-flows-audit-counts-every-finding) shows what to change.
+
+- A flow's `audit` step with no `gate=` counts every finding, those for a person and the platform's own guidance among them, as `gate=all` does and as 1.4 counted every issue. 1.5.1 counted only the failed WCAG findings that are `certain`: on an iOS simulator a control with no description and a text at 1.41:1 are only `likely`, and failed no such step. A step that passed on 1.5.1 can fail now. A team keeps the findings it accepted in `.appdyno/a11y-baseline.json`, which `appdyno test --update-baselines` writes, so that the step fails on a new one alone; `gate=likely` and `gate=certain` narrow a step as before.
+- A recorded `audit` writes the gate it counted by, as `audit gate=all max=2`, and its `max=` is that gate's count. A recording made with 1.5.1 wrote none and kept the `certain` gate's count: add `gate=certain` to its `audit` steps, or set `max=` again.
+
 ## 1.5.1 - 2026-12-07
 
 appdyno 1.5.1 judges an app's accessibility by WCAG. Each finding says how sure it is, what was measured, which toolkit drew the element and what to change there; a text's contrast is read as a person sees it, a screen is checked again under each of larger text, dark mode, more contrast, bold text and landscape, and a baseline the repository keeps fails CI on a new finding alone. `read_screen` `views` says whose API each view is changed through, a release build's Compose nodes among them. A device's passcode can be saved write-only and typed on its own lock screen, an iPhone with no passcode is opened when it locks, and the runner sets four of an iPhone's settings in its Settings app and puts them back. An iPhone pairs for Wi-Fi with nothing asked on the phone. The catalog a client reads is 34,232 characters, from 33,580 in 1.4.2, with no tool added. A flow's `audit` step and code that reads an issue's `rule` may need a change, and a proxy app's session is read from its export alone: see Breaking and Removed. 1.5.0 was tagged and never published: its release stopped where `manage_simulator` took no `device`, an input 1.4 took, which a 1.5 may not take away. 1.5.1 takes it again.
