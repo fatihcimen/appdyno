@@ -250,7 +250,7 @@ static MVApp *gApp;
     if ([name isEqual:_hub.chosenSerial]) [_hub showStatus:m];
     return;
   }
-  if (stage.isKept && [self asksPerson:op message:m]) {
+  if (stage.isKept && [self wantsPerson:op message:m]) {
     // with a goal standing in the room, which a choice would end, the parent lets the device go with its question
     if (((MVRoomView *)_hub.room).path) return;
     [_hub bringForward:name];
@@ -258,9 +258,10 @@ static MVApp *gApp;
   [stage handle:op message:m];
 }
 
-/// A request or a question for a person: on a device kept out of sight, it brings it forward, as a click on its row would.
-- (BOOL)asksPerson:(NSString *)op message:(NSDictionary *)m {
-  return ([op isEqual:@"banner"] || [op isEqual:@"approval"]) && [m[@"id"] isKindOfClass:NSString.class];
+/// A request or a question for a person, or a window asked for by another process: on a device kept out of sight, it
+/// brings it forward, as a click on its row would.
+- (BOOL)wantsPerson:(NSString *)op message:(NSDictionary *)m {
+  return [op isEqual:@"raise"] || (([op isEqual:@"banner"] || [op isEqual:@"approval"]) && [m[@"id"] isKindOfClass:NSString.class]);
 }
 
 - (void)setBehind:(BOOL)behind {

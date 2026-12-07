@@ -26,8 +26,10 @@ import { windowSweep } from './window-sweep.js';
 import {
   answerWatches,
   askInApp,
+  bringForward,
   deviceNamed,
   FOCUS_SIGNAL,
+  focusAsked,
   liveMirror,
   removeMirrorFile,
   type ServerContext,
@@ -100,7 +102,7 @@ export class Parent {
   pairing = false;
   /** What each session says of itself, as it changes: the room's, which keeps ready what it left. */
   onStatus: ((serial: string, status: MirrorStatus) => void) | undefined;
-  /** A question for a person came on a device no window shows: the room's to bring forward, or let go. */
+  /** A device no window shows is wanted: a question for a person, or a window another process asked for. */
   onAsk: ((serial: string) => void) | undefined;
   /** The devices no window shows, as the room keeps them ready: a session of one reads only its stream, from its open. */
   private readonly unseen = new Set<string>();
@@ -116,7 +118,7 @@ export class Parent {
     const running = liveMirror(serial);
     if (running) {
       // the second window of a device is its first one, brought forward
-      if (running.pid !== process.pid) process.kill(running.pid, FOCUS_SIGNAL);
+      if (running.pid !== process.pid) bringForward(running);
       throw new ToolError(
         `${serial} already has a window: pid ${running.pid}, which was brought forward`,
         'DEVICE_CLAIMED',
@@ -346,9 +348,16 @@ export class Parent {
     await this.done.get(serial);
   }
 
-  /** Another process asked for a window that stands here. */
+  /**
+   * Another process asked for a window that stands here: one kept out of sight is raised only where it was the device
+   * asked for, and the hub's window brings it forward.
+   */
   raise = () => {
-    for (const s of this.sessions.values()) s.raise();
+    for (const [serial, s] of this.sessions) {
+      const asked = focusAsked(serial);
+      if (asked && this.unseen.has(serial)) this.onAsk?.(serial);
+      if (asked || !this.unseen.has(serial)) s.raise();
+    }
   };
 
   async stopAll(why: string) {

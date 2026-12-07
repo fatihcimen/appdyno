@@ -102,6 +102,13 @@ static void checkTold(MVApp *app, MVHub *hub, NSMutableArray<NSDictionary *> *sa
   MVCheck(@"kept: a request for a person on a kept device brings it forward, with its bar, and keeps the one it leaves", !second.isKept && rootOf(bWindow).superview == room && room.window.toolbar == [bWindow valueForKey:@"_toolbar"] && [app stageNamed:@"kept-a"].isKept && chose(said, @"kept-b"),
           [[said valueForKey:@"op"] componentsJoinedByString:@"|"]);
   [app receive:@{@"op": @"banner", @"stage": @"kept-b"}];
+  // a window another process asked for on a kept device, as `mirror open` asks: the hub's brings it forward
+  [app receive:@{@"op": @"raise", @"stage": @"kept-a"}];
+  MVPump(0.1);
+  BOOL raised = rootOf(a).superview == room && second.isKept;
+  [app receive:@{@"op": @"raise", @"stage": @"kept-b"}];
+  MVPump(0.1);
+  MVCheck(@"kept: a window asked for on a kept device brings it forward", raised && rootOf(bWindow).superview == room && [app stageNamed:@"kept-a"].isKept, nil);
 }
 
 /// A device left while its stream opened: it comes kept, and chosen it stands as one kept after it was shown.
