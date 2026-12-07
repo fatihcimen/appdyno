@@ -105,10 +105,13 @@ test('a page stands in the sidebar where its index lists it, under the name give
       '| [Tools](reference/tools.md) | every tool |',
     ].join('\n'),
   );
-  assert.deepEqual([...listed], [
-    ['guides/ios-simulator.md', { order: 1, label: 'An iOS simulator' }],
-    ['reference/tools.md', { order: 2, label: 'Tools' }],
-  ]);
+  assert.deepEqual(
+    [...listed],
+    [
+      ['guides/ios-simulator.md', { order: 1, label: 'An iOS simulator' }],
+      ['reference/tools.md', { order: 2, label: 'Tools' }],
+    ],
+  );
 });
 
 test('the index of each language names every guide of a device in a few words', () => {
