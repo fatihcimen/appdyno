@@ -1,22 +1,29 @@
 #!/usr/bin/env node
 // How fast this tool answers an MCP client: the table in docs/reference/perf.md, on the fixture app, on any device.
-//   pnpm build && node scripts/speed.mjs <device id> [runs]
+//   pnpm build && node scripts/speed.mjs <device id> [runs] [--json <file>]
 //
 // Each run starts the server as a client does, then makes the common calls on the fixture, each proved by its
 // answer: a tap that landed nowhere, or anything refused, stops the run. The device is always named, and it needs
 // the fixture (dev.appdyno.fixture) installed. The fixture is stopped before each launch, so each is a cold one.
 // A run before the measured ones starts what the device needs, and only its first read is kept, apart.
+// --json <file> also writes what the table is made of: every run's calls with their times, one by one, and the device,
+// its OS, the host, the version and the commit. A run that stopped writes it too, with why. .github/workflows/speed.yml
+// keeps that file with each of its runs.
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { loadavg, tmpdir } from 'node:os';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { arch, cpus, loadavg, release, tmpdir, type } from 'node:os';
 import { join } from 'node:path';
 import { must } from '@appdyno/core';
 import { endWhatOutlives, server } from './mcp-stdio.mjs';
 
 const APP = 'dev.appdyno.fixture';
-const [serial = '', runs = '5'] = process.argv.slice(2);
-if (!serial) {
-  console.error('usage: speed.mjs <device id> [runs]');
+const args = process.argv.slice(2);
+const flag = args.indexOf('--json');
+/** Where the raw times go, where they are asked for. */
+const raw = flag < 0 ? undefined : args.splice(flag, 2)[1];
+const [serial = '', runs = '5'] = args;
+if (!serial || (flag >= 0 && !raw)) {
+  console.error('usage: speed.mjs <device id> [runs] [--json <file>]');
   process.exit(2);
 }
 /** A simulator's or an iPhone's id, against an Android serial. */
@@ -34,6 +41,7 @@ const times = new Map();
  * @param {number} [settle]
  */
 const timed = (what, ms, served, settle) => {
+  each.at(-1)?.calls.push({ call: what, ms, served, settle });
   const t = times.get(what) ?? { ms: [], served: [], settle: [] };
   t.ms.push(ms);
   if (served !== undefined) t.served.push(served);
@@ -42,6 +50,13 @@ const timed = (what, ms, served, settle) => {
 };
 /** @type {number[]} */
 const loads = [];
+/**
+ * Each run's calls in the order they were made, the warm-up's one read among them: what --json writes.
+ * @type {{ run: number; warmUp: boolean; calls: { call: string; ms: number; served?: number; settle?: number }[] }[]}
+ */
+const each = [];
+/** The device's own line of `list_devices`: its state, its model and its kind. */
+let listed = '';
 
 /**
  * One run: a new server, `initialize`, `tools/list`, then each call, proved by what it answers.
@@ -81,7 +96,8 @@ async function run(s, warmUp) {
   };
 
   const devices = await call('`list_devices`', 'list_devices', {}, serial);
-  if ((devices.text.split('\n').find((l) => l.startsWith(serial)) ?? '').includes('held by pid'))
+  listed = devices.text.split('\n').find((l) => l.startsWith(serial)) ?? '';
+  if (listed.includes('held by pid'))
     throw new Error(`another process holds ${serial}: ${devices.text}`);
   const first = await s.request('tools/call', { name: 'read_screen', arguments: {} });
   const read = must(first.message.result, 'the answer of the first read');
@@ -213,6 +229,7 @@ let failed;
 try {
   for (let i = 0; i <= Number(runs); i++) {
     loads.push(must(loadavg()[0], "the host's load"));
+    each.push({ run: i, warmUp: i === 0, calls: [] });
     const s = server({ serial, app: APP, state });
     try {
       await run(s, i === 0);
@@ -227,6 +244,85 @@ try {
 loads.push(must(loadavg()[0], "the host's load"));
 await endWhatOutlives(state);
 rmSync(state, { recursive: true, force: true });
+
+/**
+ * A command's answer, or nothing where it failed or is not there.
+ * @param {string} command
+ * @param {...string} of
+ */
+const said = (command, ...of) => {
+  const r = spawnSync(command, of, { encoding: 'utf8', timeout: 20_000 });
+  return r.status === 0 ? r.stdout.trim() : undefined;
+};
+/**
+ * @param {string} text
+ * @returns {unknown}
+ */
+const parsed = (text) => JSON.parse(text);
+/** The device's OS as the platform's own tool says it: a simulator's runtime, an Android's release and API level. */
+const osOf = () => {
+  if (!IOS) {
+    const home = process.env.ANDROID_HOME;
+    const adb = home ? join(home, 'platform-tools/adb') : 'adb';
+    /** @param {string} name */
+    const prop = (name) => said(adb, '-s', serial, 'shell', 'getprop', name);
+    const [version, api] = [prop('ro.build.version.release'), prop('ro.build.version.sdk')];
+    return version && `Android ${version} (API ${String(api)})`;
+  }
+  const list = said('xcrun', 'simctl', 'list', 'devices', '-j');
+  const { devices = {} } = /** @type {{ devices?: Record<string, { udid: string }[]> }} */ (
+    parsed(list ?? '{}')
+  );
+  const runtime = Object.keys(devices).find((r) => devices[r]?.some((d) => d.udid === serial));
+  // com.apple.CoreSimulator.SimRuntime.iOS-27-2; a phone is in no runtime's list
+  return runtime
+    ?.replace(/^.*SimRuntime\./, '')
+    .replace(/-/g, '.')
+    .replace('.', ' ');
+};
+if (raw) {
+  const root = join(import.meta.dirname, '..');
+  const { version } = /** @type {{ version: string }} */ (
+    parsed(readFileSync(join(root, 'packages/appdyno/package.json'), 'utf8'))
+  );
+  const env = process.env;
+  writeFileSync(
+    raw,
+    `${JSON.stringify(
+      {
+        appdyno: version,
+        commit: env.GITHUB_SHA ?? said('git', '-C', root, 'rev-parse', 'HEAD'),
+        date: new Date().toISOString(),
+        device: { id: serial, listed, os: osOf(), simDirect: env.APPDYNO_SIM_DIRECT },
+        host: {
+          os: `${type()} ${release()}`,
+          arch: arch(),
+          cpu: cpus()[0]?.model,
+          cores: cpus().length,
+          node: process.version,
+          load: loads,
+          // a hosted runner says its image; a person's machine has none of these
+          runner: env.GITHUB_ACTIONS && {
+            name: env.RUNNER_NAME,
+            os: env.RUNNER_OS,
+            arch: env.RUNNER_ARCH,
+            image: env.ImageOS,
+            imageVersion: env.ImageVersion,
+            run: env.GITHUB_RUN_ID,
+            attempt: env.GITHUB_RUN_ATTEMPT,
+          },
+        },
+        unit: 'ms',
+        asked: Number(runs),
+        ...(failed !== undefined && { stopped: failed }),
+        // ms is the client's round trip, served the server's own time, settle what an action's answer says it waited
+        runs: each,
+      },
+      null,
+      2,
+    )}\n`,
+  );
+}
 if (failed !== undefined) {
   console.error(`stopped: ${failed}`);
   process.exit(1);
