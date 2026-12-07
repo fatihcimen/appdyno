@@ -7,6 +7,7 @@
 ### Fixed
 
 - `inspect_app` `rn_logs` and `rn_reload` open the app's runtime on the host Metro's list was read from, and a web view's actions on Android open its page on the port forwarded to it, at 127.0.0.1. Each opened the socket at the name the list gave, and a `localhost` there, which a Mac tries first on ::1, could reach another process holding the same port on ::1 alone, as an Android emulator's does.
+- A CPU profile on a simulator that Xcode's trace tool did not end by itself, and whose trace it then cannot open, is recorded once more, and the answer is read from the second. A 4 s Time Profiler stopped 127 s in left a trace that read `Document Missing Template Error`, and the gate could not say why the step was slow.
 
 ## 1.5.2 - 2026-12-07
 

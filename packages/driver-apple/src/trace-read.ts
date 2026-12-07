@@ -1,3 +1,4 @@
+import { rm } from 'node:fs/promises';
 import { cpus, loadavg } from 'node:os';
 import { run } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
@@ -36,6 +37,26 @@ export function againHint(load = loadavg()[0] ?? 0, cores = cpus().length) {
 const late = new Map<string, string>();
 
 export const stoppedLate = (tracePath: string, said: string) => late.set(tracePath, said);
+
+/**
+ * A recording the tool did not end by itself whose trace it cannot open, recorded once more by `again`: a 4 s Time
+ * Profiler on a simulator, stopped 127 s in, left one that read "Document Missing Template Error". One that opens, or
+ * one the tool ended by itself, is kept unread here; what `again` records is the answer, as it reads.
+ */
+export async function openedOrAgain(tracePath: string, again: () => Promise<string>) {
+  if (!late.has(tracePath)) return tracePath;
+  const opens = await exporting(['--input', tracePath, '--toc'], {
+    maxBuffer: 64 * 1024 * 1024,
+    timeout: 120_000,
+  }).then(
+    () => true,
+    () => false,
+  );
+  if (opens) return tracePath;
+  late.delete(tracePath);
+  await rm(tracePath, { recursive: true, force: true });
+  return again();
+}
 
 const exported = async (tracePath: string, xpath: string) =>
   (
