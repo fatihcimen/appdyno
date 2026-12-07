@@ -7,7 +7,7 @@ import { captureFolder, folderDetail } from '../src/network-folder.js';
 import { Folder } from '../src/network-folder-write.js';
 import { grpcFrames, isProto, protoDetail, protoRows } from '../src/proto-body.js';
 
-const ascii = (text: string) => [...text].map((c) => c.charCodeAt(0));
+const ascii = (text: string) => [...Buffer.from(text, 'latin1')];
 /** Field 1 the text `abc`, field 2 a message whose field 1 is 5; and field 1 the number 7. */
 const SMALL = [0x0a, 0x03, ...ascii('abc'), 0x12, 0x02, 0x08, 0x05];
 const SEVEN = [0x08, 0x07];
@@ -57,7 +57,10 @@ describe('a body whose type is protobuf', () => {
       { flags: 0, size: 9, data: SMALL },
       { flags: 0x80, size: TRAILERS.length, data: TRAILERS },
     ]);
-    const long = frame(0, Array.from({ length: 300 }, () => 0x08));
+    const long = frame(
+      0,
+      Array.from({ length: 300 }, () => 0x08),
+    );
     expect(grpcFrames(Uint8Array.from(long))[0]?.size).toBe(300);
     const cut = grpcFrames(body.subarray(0, 9 + 5 + 5 + 4));
     expect(cut.map((f) => [f.size, f.data.length])).toEqual([

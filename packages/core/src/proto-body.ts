@@ -27,7 +27,7 @@ export type GrpcFrame = { flags: number; size: number; data: Uint8Array };
 export function grpcFrames(bytes: Uint8Array): GrpcFrame[] {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const frames: GrpcFrame[] = [];
-  for (let at = 0; at + 5 <= bytes.length; ) {
+  for (let at = 0; at + 5 <= bytes.length;) {
     const size = view.getUint32(at + 1);
     frames.push({ flags: view.getUint8(at), size, data: bytes.subarray(at + 5, at + 5 + size) });
     at += 5 + size;

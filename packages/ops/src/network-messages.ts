@@ -111,7 +111,11 @@ export function windowMessages(
  * The texts a check looks in for `has`: a socket's or a stream's messages, else the one body, and with it the rows a
  * protobuf body was read as.
  */
-export const textsOf = (e: NetworkEntry, d: NetworkDetail | undefined, body: string | undefined) => [
+export const textsOf = (
+  e: NetworkEntry,
+  d: NetworkDetail | undefined,
+  body: string | undefined,
+) => [
   ...(d?.messages ?? []).flatMap((m) => (m.text === undefined ? [] : [m.text])),
   ...(e.kind || body === undefined ? [] : [body]),
 ];

@@ -146,7 +146,9 @@ export function endedLines(c: Capture) {
 const body = (what: string, text: string | undefined, size: number | undefined, rows = false) =>
   text === undefined
     ? size
-      ? [`${what} body: ${size} B, ${rows ? 'protobuf, read as the messages below' : 'not text or not kept'}`]
+      ? [
+          `${what} body: ${size} B, ${rows ? 'protobuf, read as the messages below' : 'not text or not kept'}`,
+        ]
       : []
     : [
         `${what} body (${size ?? text.length} B${text.length > BODY_CHARS ? `, its first ${BODY_CHARS} characters` : ''}):`,

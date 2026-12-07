@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { protoFields, protoText } from '../src/protobuf.js';
 
 const bytes = (...parts: (number | number[])[]) => Uint8Array.from(parts.flat());
-const ascii = (text: string) => [...text].map((c) => c.charCodeAt(0));
+const ascii = (text: string) => [...Buffer.from(text, 'latin1')];
 
 /** Field 1 the text `abc`, field 2 a message whose field 1 is 5. */
 const SMALL = [0x0a, 0x03, ...ascii('abc'), 0x12, 0x02, 0x08, 0x05];
@@ -26,7 +26,14 @@ describe('a protobuf message read with no schema', () => {
     // a field's number past one byte: 1000 is the tag 8000, c0 3e
     expect(protoText(bytes(0xc0, 0x3e, 0x01))).toBe('1000:1');
     // an eleventh byte is no varint
-    expect(protoText(bytes(0x08, Array.from({ length: 11 }, () => 0xff)))).toBeUndefined();
+    expect(
+      protoText(
+        bytes(
+          0x08,
+          Array.from({ length: 11 }, () => 0xff),
+        ),
+      ),
+    ).toBeUndefined();
   });
 
   it('reads a fixed number as the float it looks like, else as the integer its bytes are', () => {
@@ -46,9 +53,15 @@ describe('a protobuf message read with no schema', () => {
     expect(protoText(bytes(0x0a, 0x04, 0xc3, 0xa7, ascii('ay')))).toBe('1:"çay"');
     expect(protoText(bytes(0x0a, 0x03, ascii('a\nb')))).toBe('1:"a\\nb"');
     expect(protoText(bytes(0x3a, 0x03, 0x00, 0xff, 0x01))).toBe('7:<00ff01>');
-    expect(protoText(bytes(0x3a, 30, Array.from({ length: 30 }, () => 0xff)))).toBe(
-      `7:<${'ff'.repeat(24)}… 30 B>`,
-    );
+    expect(
+      protoText(
+        bytes(
+          0x3a,
+          30,
+          Array.from({ length: 30 }, () => 0xff),
+        ),
+      ),
+    ).toBe(`7:<${'ff'.repeat(24)}… 30 B>`);
     // a message whose first field is a text of 32 letters begins with the byte that ends a line and a space: all
     // printable, and a message all the same
     const inner = [0x0a, 32, ...ascii('x'.repeat(32))];

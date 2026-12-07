@@ -89,7 +89,11 @@ describe('the operations of a capture', () => {
       'Me',
     ]);
     // asked for again, nothing is read again; one that has ended since is, and another capture's are its own
-    const later = [...entries.slice(0, 6), post(6, 'https://other.test/graphql'), ...entries.slice(7)];
+    const later = [
+      ...entries.slice(0, 6),
+      post(6, 'https://other.test/graphql'),
+      ...entries.slice(7),
+    ];
     await operations('graphql-a', capture, later, detail);
     expect(read).toEqual([0, 1, 2, 3, 5, 8, 6]);
     await operations('graphql-a', { since: 2_000, bodies: true }, entries.slice(0, 2), detail);

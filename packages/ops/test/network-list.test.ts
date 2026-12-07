@@ -44,7 +44,12 @@ describe('a list of requests as few lines as tell them apart', () => {
   it('gives each GraphQL operation at one address its own line, where the address alone would fold them', () => {
     const ops = ['GetCart', 'AddItem', 'GetCart', undefined];
     const entries = ops.map((_, id) => get(id, 'https://api.test/graphql', { method: 'POST' }));
-    const lines = compactList(entries, (e) => String(e.id), undefined, (e) => ops[e.id ?? -1]);
+    const lines = compactList(
+      entries,
+      (e) => String(e.id),
+      undefined,
+      (e) => ops[e.id ?? -1],
+    );
     expect(lines.map((l) => l.text)).toEqual([
       'api.test:',
       '  POST /graphql · GetCart ×2 200 median 102 ms (ids 0 to 2)',
