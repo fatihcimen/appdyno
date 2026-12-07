@@ -2,6 +2,12 @@
 
 [Türkçe](CHANGELOG.tr.md)
 
+## Unreleased
+
+### Fixed
+
+- In the hub, going back to a device stood dimmed under Connecting while its stream opened anew, 0.1 to 3.7 s on a simulator in 1.5.1's sweep: the room ended the stream of each device left, and opened it again from the start. A device left is now kept ready out of sight, its stream read and not drawn as a covered window's is. Chosen again, it stands live in the pass of the click, with its screen as it is now, and nothing opens anew; a phone's picture moves again from its next keyframe. The ones left last are kept: up to six simulators, three emulators for 10 minutes each and two phones for 2 minutes each. A request or a question for a person on a kept device brings it forward. See [The hub](docs/reference/mirror.md#the-hub).
+
 ## 1.5.2 - 2026-12-07
 
 appdyno 1.5.2 has a flow's `audit` step count every finding again where no `gate=` is given, as 1.4 did. 1.5.1 counted only the certain failures there, and a step that failed on 1.4 could pass on 1.5.1 with no word of it. A step that passed on 1.5.1 can fail on 1.5.2: see Breaking.

@@ -2,6 +2,12 @@
 
 [English](CHANGELOG.md)
 
+## Unreleased
+
+### Düzeltilenler
+
+- Hub'da bir cihaza geri dönüldüğünde, yayını baştan açılırken cihaz Bağlanıyor yazısının altında soluk duruyordu; 1.5.1'in taramasında bir simulator'da 0,1 ile 3,7 sn arası. Oda bırakılan her cihazın yayınını bitiriyor ve yeniden seçildiğinde baştan açıyordu. Bırakılan cihaz artık görünmeden hazır tutulur; yayını, örtülü bir pencereninki gibi okunur ama çizilmez. Yeniden seçildiğinde tıklamanın geçişinde canlı ve ekranı şu anki haliyle durur, hiçbir şey yeniden açılmaz; bir telefonun resmi bir sonraki keyframe'inden itibaren yeniden akar. En son bırakılanlar tutulur: en çok altı simulator, her biri 10 dakika üç emulator ve her biri 2 dakika iki telefon. Tutulan bir cihazda bir kişiden istenen bir şey ya da sorulan bir soru onu öne getirir. [Hub](docs/reference/mirror.tr.md#hub)'a bakın.
+
 ## 1.5.2 - 2026-12-07
 
 appdyno 1.5.2'de bir flow'un `audit` adımı, `gate=` verilmediğinde, 1.4'ün yaptığı gibi yeniden her bulguyu sayar. 1.5.1 orada yalnızca kesin başarısızlıkları sayıyordu ve 1.4'te başarısız olan bir adım 1.5.1'de hiçbir şey söylemeden geçebiliyordu. 1.5.1'de geçen bir adım 1.5.2'de başarısız olabilir: Uyumluluğu bozan değişiklikler'e bakın.
