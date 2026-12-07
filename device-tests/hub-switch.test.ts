@@ -5,6 +5,7 @@ import { simulatorProvider } from '../packages/driver-apple/src/index.js';
 import { DEFAULT_POLICY, ServerContext } from '../packages/ops/src/index.js';
 import { runHub } from '../packages/hub/src/index.js';
 import { liveMirror } from '../packages/ops/src/mirror-state.js';
+import { quietHost } from './helpers.js';
 import { untilWithin } from './until.js';
 
 /**
@@ -15,6 +16,8 @@ import { untilWithin } from './until.js';
  */
 const ids = [process.env.APPDYNO_IOS_UDID ?? '', process.env.APPDYNO_IOS_UDID_2 ?? ''];
 const BOOT_MS = 180_000;
+/** Both booted, then a quiet Mac: quietHost waits up to 5 min. */
+const READY_MS = 2 * BOOT_MS + 330_000;
 /** A choice's picture: a simulator's stream is a helper's to start, under a second on this Mac. */
 const PICTURE_MS = 5_000;
 /** Past the 5 s a stream left before its picture waits for its stage's goodbye. */
@@ -58,7 +61,10 @@ describe.runIf(ids.every(Boolean) && ids[0] !== ids[1])(
           { id: string; state: string }[] | undefined;
         return ids.every((id) => list?.find((d) => d.id === id)?.state === 'running');
       });
-    }, 2 * BOOT_MS);
+      // a simulator booted here starts its services for a minute or more after bootstatus, and a choice timed in that
+      // took over 5 s on a Mac at a load of 300
+      await quietHost();
+    }, READY_MS);
 
     afterAll(async () => {
       // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- unset where beforeAll failed
