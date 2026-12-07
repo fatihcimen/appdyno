@@ -90,8 +90,15 @@ for (const [platform, serial] of targets)
             `app ${APP}`,
             'open_link "appdyno-fixture://open/a11y"',
             'wait_for id=a11y_ok',
-            // a contrast read from the screen's pixels is likely, which the default gate leaves out; Apple's is a person's
+            // a contrast read from the screen's pixels is likely, which gate=certain leaves out; Apple's is a person's
             `audit types=contrast gate=${platform === 'ios' ? 'all' : 'likely'}`,
+          ],
+          // with no gate every finding counts, the likely and a person's among them
+          'd-audit.flow': [
+            `app ${APP}`,
+            'open_link "appdyno-fixture://open/a11y"',
+            'wait_for id=a11y_ok',
+            'audit types=contrast',
           ],
         });
         const r = await test('checks', dir);
@@ -104,7 +111,10 @@ for (const [platform, serial] of targets)
         expect(r.out).toMatch(
           /FAIL c-audit\.flow: line 4, step 3: \d+ (failed certain or likely )?findings, and this step allows 0: [^\n]*1\.4\.3 [^\n]*"Faint text"/,
         );
-        expect(r.out).toContain('1 passed, 0 flaky, 2 failed');
+        expect(r.out).toMatch(
+          /FAIL d-audit\.flow: line 4, step 3: \d+ findings, and this step allows 0: [^\n]*1\.4\.3 [^\n]*"Faint text"/,
+        );
+        expect(r.out).toContain('1 passed, 0 flaky, 3 failed');
       },
       LONG_MS,
     );
