@@ -1,22 +1,22 @@
-/* The landing page's colours: a bright ground first, the dark set under the system's setting. Every text colour here is held to 4.5:1 on each ground it is written on by test/contrast.test.ts. */
+/* The landing page's colours, each a bright one and a dark one: the system's setting picks, and the switch's choice, the docs' own, is over it. Every text colour here is held to 4.5:1 on each ground it is written on by test/contrast.test.ts. */
 :root {
-  color-scheme: light;
-  --floor: #f4f6fe;
-  --panel: #ffffff;
-  --line: #d5daf3;
-  --fg: #14163a;
-  --soft: #30345e;
-  --muted: #555a86;
+  color-scheme: light dark;
+  --floor: light-dark(#f4f6fe, #090a14);
+  --panel: light-dark(#ffffff, #11132a);
+  --line: light-dark(#d5daf3, #272b52);
+  --fg: light-dark(#14163a, #eceefb);
+  --soft: light-dark(#30345e, #c6cbea);
+  --muted: light-dark(#555a86, #9aa0c6);
   --blue: #3358f0;
-  --blue-lt: #2745d2;
-  --violet: #6a3de0;
-  --magenta: #b3208d;
-  --magenta-lt: #a3177f;
-  --amber: #855600;
-  --green: #0c7450;
+  --blue-lt: light-dark(#2745d2, #7ea2ff);
+  --violet: light-dark(#6a3de0, #a78bfa);
+  --magenta: light-dark(#b3208d, #c92aa0);
+  --magenta-lt: light-dark(#a3177f, #f06ccb);
+  --amber: light-dark(#855600, #ffbe3d);
+  --green: light-dark(#0c7450, #5fd3a6);
   --on-accent: #ffffff;
-  --term: #eef1fc;
-  --term-fg: #2a2e58;
+  --term: light-dark(#eef1fc, #070814);
+  --term-fg: light-dark(#2a2e58, #cfd3f0);
 
   /* the phone on the page is light under either set */
   --app: #f7f5f2;
@@ -28,22 +28,10 @@
 
   --f-ui: system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --floor: #090a14;
-    --panel: #11132a;
-    --line: #272b52;
-    --fg: #eceefb;
-    --soft: #c6cbea;
-    --muted: #9aa0c6;
-    --blue-lt: #7ea2ff;
-    --violet: #a78bfa;
-    --magenta: #c92aa0;
-    --magenta-lt: #f06ccb;
-    --amber: #ffbe3d;
-    --green: #5fd3a6;
-    --term: #070814;
-    --term-fg: #cfd3f0;
-  }
+/* what the switch chose, here or in the docs */
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
 }

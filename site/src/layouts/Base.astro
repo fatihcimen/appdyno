@@ -23,6 +23,15 @@ const urlIn = (l: Lang) => SITE + pathIn(l, path ?? '/');
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {/* the theme chosen with the switch, here or in the docs, before the first paint: Starlight keeps it under this name */}
+    <script is:inline>
+      try {
+        const theme = localStorage.getItem('starlight-theme');
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+      } catch {
+        // no storage to read: the system's setting stands
+      }
+    </script>
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -54,7 +63,14 @@ const urlIn = (l: Lang) => SITE + pathIn(l, path ?? '/');
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     {[...shareHead(lang, 'landing'), ...SITE_HEAD].map(({ tag: Tag, attrs }) => <Tag {...attrs} />)}
-    <Font cssVariable="--f-display" preload />
+    {/* the heading's weight alone is fetched ahead, and the letters Turkish adds only where Turkish is read */}
+    <Font
+      cssVariable="--f-display"
+      preload={[
+        { weight: 800, subset: 'latin' },
+        ...(lang === 'tr' ? [{ weight: 800, subset: 'latin-ext' }] : []),
+      ]}
+    />
     <Font cssVariable="--f-mono" />
     {
       jsonLd.map((thing) => (

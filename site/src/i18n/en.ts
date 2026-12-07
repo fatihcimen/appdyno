@@ -28,6 +28,7 @@ export const en = {
   nav: {
     label: 'Site',
     skip: 'Skip to content',
+    theme: 'Switch between light and dark',
     agent: 'What it does',
     console: 'Try it',
     mac: 'Mac app',
