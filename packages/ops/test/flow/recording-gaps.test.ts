@@ -136,7 +136,8 @@ describe('flows', () => {
           'web_click "a[href]"',
           'web_click "#pay" page=Pay',
           'clipboard "Merhaba dünya"',
-          'audit types="contrast,hitRegion" max=2 !review',
+          // the gate it counted by is written, so the count stays that gate's whatever a step with none takes later
+          'audit types="contrast,hitRegion" gate=all max=2 !review',
         ]);
         const sent = [...pushed];
         const [turned] = did('setOrientation');
@@ -162,10 +163,33 @@ describe('flows', () => {
         await call('run_flow', { action: 'record' });
         await call('check_screen', { check: 'accessibility' });
         const stop = await call('run_flow', { action: 'stop' });
-        expect(stop.text).toContain('audit max=0 !review');
+        expect(stop.text).toContain('audit gate=all max=0 !review');
         expect(stop.text).toContain(
           'look at step 1: review: the number is what the recording found',
         );
+      });
+
+      it('writes the gate an audit counted by, and counts by it: a finding only likely is in the number', async () => {
+        device.audit = () =>
+          Promise.resolve({
+            engine: 'rules',
+            issues: [
+              CERTAIN_CONTRAST,
+              // read from the picture alone: likely, which the certain gate would leave out
+              {
+                ...CERTAIN_CONTRAST,
+                measured: { ...CERTAIN_CONTRAST.measured, colours: 'pixels' },
+              } as AuditIssue,
+            ],
+            truncated: false,
+            elapsedMs: 1,
+          });
+        const call = callerOf(context());
+        const { text, file } = await recorded(call, () =>
+          call('check_screen', { check: 'accessibility' }),
+        );
+        expect(text).toContain('audit gate=all max=2 !review');
+        expect((await call('run_flow', { action: 'run', file })).text).toContain('passed: 1 step');
       });
 
       it('keeps the baseline an audit wrote, and no count of what it holds', async () => {
@@ -183,7 +207,7 @@ describe('flows', () => {
         await call('check_screen', { check: 'accessibility', baseline: file });
         const stop = await call('run_flow', { action: 'stop' });
         expect(stop.text).toContain(
-          `audit baseline=${file} max=0 !review\naudit baseline=${file} max=0 !review`,
+          `audit baseline=${file} gate=all max=0 !review\naudit baseline=${file} gate=all max=0 !review`,
         );
       });
 

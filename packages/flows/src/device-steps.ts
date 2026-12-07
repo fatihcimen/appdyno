@@ -89,6 +89,13 @@ const MAX_WAIT_MS = 15_000;
 /** What an audit step counts against its `max=`: the failed WCAG findings that are certain, those likely too, or all. */
 export const AUDIT_GATES = ['certain', 'likely', 'all'];
 
+/**
+ * The gate of an audit step that names none: every finding, as 1.4 counted and as the platform's own test audit does.
+ * What a team accepted is kept in its baseline file, and `gate=` narrows a step. A recording writes it, so that its
+ * count stays the count of the gate it was made with.
+ */
+export const AUDIT_GATE = 'all';
+
 const whole = (v: unknown) => typeof v === 'number' && Number.isInteger(v) && v >= 0;
 
 /** What the checks a run makes itself need: a count, what the clipboard holds, a notification's words, an audit's threshold. */

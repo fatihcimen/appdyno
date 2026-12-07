@@ -6,7 +6,7 @@ import {
   type ScreenElement,
 } from '@appdyno/core';
 import type { BaselineSummary } from '@appdyno/protocol';
-import { selectorLine, type FlowStep } from '@appdyno/flows';
+import { AUDIT_GATE, selectorLine, type FlowStep } from '@appdyno/flows';
 import { notificationsOf } from '../notifications.js';
 import { noApp } from '../policy.js';
 import type { Session } from '../session.js';
@@ -125,8 +125,8 @@ type Found = {
 };
 
 /**
- * Whether a finding counts against an audit step's `max=`: `certain` the failed WCAG ones that are, `likely` those too;
- * against a baseline, only one neither in it nor waived.
+ * Whether a finding counts against an audit step's `max=`: `all` every one, `certain` the failed WCAG ones that are,
+ * `likely` those too; against a baseline, only one neither in it nor waived.
  */
 export const passesGate = (gate: string, f: Found) =>
   (f.baseline ?? 'new') === 'new' &&
@@ -136,9 +136,9 @@ export const passesGate = (gate: string, f: Found) =>
       (f.confidence === 'certain' || (gate === 'likely' && f.confidence === 'likely'))));
 
 /**
- * An `audit` step's verdict on what the audit found: more findings past its gate than `max=` allows, 0 unless given,
- * fail it, and so does an audit the device stopped at its limit, whose count is not known. Against a baseline it says
- * what the file said: the step's line has it where it passed.
+ * An `audit` step's verdict on what the audit found: more findings past its gate, every finding unless given, than
+ * `max=` allows, 0 unless given, fail it, and so does an audit the device stopped at its limit, whose count is not
+ * known. Against a baseline it says what the file said: the step's line has it where it passed.
  */
 export function auditWithin(st: FlowStep, answered: ToolResult) {
   const { issues, truncated, observedAll, baseline } = answered.data as {
@@ -148,7 +148,7 @@ export function auditWithin(st: FlowStep, answered: ToolResult) {
     baseline?: BaselineSummary;
   };
   const max = (st.args.max as number | undefined) ?? 0;
-  const gate = (st.args.gate as string | undefined) ?? 'certain';
+  const gate = (st.args.gate as string | undefined) ?? AUDIT_GATE;
   const counted = issues.filter((f) => passesGate(gate, f));
   // the list holds the gate's findings first, the new ones first against a baseline, so one cut while they still came
   // has more; a device cut, any number more

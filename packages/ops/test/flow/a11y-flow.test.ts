@@ -158,7 +158,7 @@ describe("a flow's accessibility audits", () => {
     const flow = ['launch', `audit settings=dark ${BASELINE}`];
     const failed = await refusal(run(...flow));
     expect(failed.code).toBe('CHECK_FAILED');
-    expect(failed.message).toContain('1 new failed certain findings, and this step allows 0');
+    expect(failed.message).toContain('1 new findings, and this step allows 0');
     expect(failed.message).toMatch(/; against \S+a11y\.json: new 1; known 0; waived 0/);
     expect(now.dark_mode).toBe('no');
     // written under the setting, the file holds it with the setting, and the step passes on it
@@ -175,7 +175,7 @@ describe("a flow's accessibility audits", () => {
   it('under audit each, counts only the findings new against its baseline, says at each step what the file held, and a11y.json keeps each state', async () => {
     const flow = ['launch', `audit each ${BASELINE}`, 'tap text="Form"'];
     await runWith(writing(), ...flow);
-    // the form's certain finding is known: the default max=0 lets it through
+    // the form's finding is known: the default max=0 lets it through
     expect((await run(...flow)).text).toMatch(
       /3\. tap text="Form": [^\n]*; audit each \(line 3\): against \S+a11y\.json: new 0; known 1; waived 0\n/,
     );

@@ -1,6 +1,12 @@
 import { relative, resolve } from 'node:path';
 import { BASELINE_FILE } from '@appdyno/core';
-import { type Flag, type FlowSelector, type FlowStep, selectorLine } from '@appdyno/flows';
+import {
+  AUDIT_GATE,
+  type Flag,
+  type FlowSelector,
+  type FlowStep,
+  selectorLine,
+} from '@appdyno/flows';
 import type { Point } from '@appdyno/protocol';
 import type { Session } from '../session.js';
 import type { Step } from '../step-schemas.js';
@@ -60,6 +66,8 @@ function baselineWords(given: unknown) {
 /**
  * An audit: what it found then is no standard, so the step keeps the count its gate would fail on, flagged for a person
  * to set; the same count a replay's verdict takes, of the new findings alone against a baseline, none once it wrote one.
+ * The gate is written with the count, the one a step that names none has, so that the count stays that gate's whatever
+ * a later version takes for a step with none.
  */
 export const auditStep = (a: Args, data: Args) =>
   stepOf(
@@ -70,8 +78,9 @@ export const auditStep = (a: Args, data: Args) =>
       standard: a.standard as string | undefined,
       settings: (a.settings as string[] | undefined)?.join(','),
       baseline: baselineWords(a.baseline),
+      gate: AUDIT_GATE,
       max: (data.issues as Parameters<typeof passesGate>[1][]).filter((f) =>
-        passesGate('certain', f),
+        passesGate(AUDIT_GATE, f),
       ).length,
     },
   );

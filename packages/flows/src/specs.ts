@@ -63,8 +63,8 @@ export const SPECS = {
   notification: { text: ['contains'], number: ['timeoutMs'] },
   /**
    * The screen's accessibility audit, failed by more findings than `max=` that pass `gate=`: 0 unless given. `gate=`:
-   * `certain` (unless given) counts the failed WCAG findings that are certain, `likely` those that are likely too, `all`
-   * every finding. `types=` names the kinds, by commas; `standard=` what they are counted against; `settings=` checks
+   * `all` (unless given) counts every finding, `certain` the failed WCAG findings that are certain, `likely` those that
+   * are likely too. `types=` names the kinds, by commas; `standard=` what they are counted against; `settings=` checks
    * again under each, by commas, as `check_screen` does, and `rtl` and `long` start the flow again in a pseudo-language.
    * `each`: from here to the end of the file, every new screen is audited once, as if this line stood there. Against a
    * baseline, `baseline=` from the project's root or the project's own where it has one, only the new findings count.

@@ -161,7 +161,7 @@ describe('the steps a replay judges', () => {
 
   it('fails an audit over its threshold of the findings its gate counts, 0 unless given, and one cut short', async () => {
     const issue = CERTAIN_CONTRAST;
-    // a contrast read from pixels is likely, which only gate=likely counts
+    // a contrast read from pixels is likely, which gate=certain leaves out
     const likely = { ...issue, measured: { ...issue.measured, colours: 'pixels' } };
     const audit = (issues: number, truncated = false, which: object = issue) => {
       device.audit = ((o) => {
@@ -183,12 +183,19 @@ describe('the steps a replay judges', () => {
     expect(e.code).toBe('CHECK_FAILED');
     // its line, which a run's verdict, JUnit and pull request text keep alone, says what it found and the threshold
     expect(e.message).toMatch(
+      /\n2 findings, and this step allows 1: [0-9a-z]{4} 1\.4\.3 2:1 #999999 on #FFFFFF, no element; [0-9a-z]{4} 1\.4\.3 2:1 #999999 on #FFFFFF, no element\n/,
+    );
+    expect((await refusal(run(context(), 'audit gate=certain max=1'))).message).toMatch(
       /\n2 failed certain findings, and this step allows 1: [0-9a-z]{4} 1\.4\.3 2:1 #999999 on #FFFFFF, no element; [0-9a-z]{4} 1\.4\.3 2:1 #999999 on #FFFFFF, no element\n/,
     );
     audit(1, true);
     expect((await refusal(run(context(), 'audit max=5'))).message).toContain('more not shown');
     audit(2, false, likely);
-    await run(context(), 'audit');
+    await run(context(), 'audit gate=certain');
+    // with no gate the likely ones count, as every finding does
+    expect((await refusal(run(context(), 'audit'))).message).toContain(
+      '2 findings, and this step allows 0',
+    );
     expect((await refusal(run(context(), 'audit gate=likely max=1'))).message).toContain(
       '2 failed certain or likely findings, and this step allows 1',
     );
@@ -199,6 +206,39 @@ describe('the steps a replay judges', () => {
     const bad = await refusal(run(context(), 'launch', 'audit types=colour'));
     expect(bad.code).toBe('INVALID_ARGUMENT');
     expect(device.calls.filter((c) => c.name === 'launch')).toEqual([]);
+  });
+
+  it('counts every finding where no gate is given, one only likely and one for a person among them', async () => {
+    const likely = {
+      ...CERTAIN_CONTRAST,
+      measured: { ...CERTAIN_CONTRAST.measured, colours: 'pixels' },
+    };
+    // two controls of one name: whether that fails 2.4.6 is a person's to say
+    const person = {
+      type: 'duplicateLabel',
+      rule: 'duplicate-name',
+      message: 'the same name twice',
+      source: 'appdyno',
+    };
+    device.audit = () =>
+      Promise.resolve({
+        engine: 'rules',
+        issues: [likely, person],
+        truncated: false,
+        elapsedMs: 1,
+      }) as ReturnType<Device['audit']>;
+    const bare = await refusal(run(context(), 'audit'));
+    expect(bare.code).toBe('CHECK_FAILED');
+    expect(bare.message).toContain('2 findings, and this step allows 0');
+    expect(bare.message).toContain('the same name twice');
+    expect((await refusal(run(context(), 'audit gate=all'))).message).toContain(
+      '2 findings, and this step allows 0',
+    );
+    await run(context(), 'audit max=2');
+    expect((await refusal(run(context(), 'audit gate=likely'))).message).toContain(
+      '1 failed certain or likely findings, and this step allows 0',
+    );
+    await run(context(), 'audit gate=certain');
   });
 
   it('counts only the findings new against a baseline, says what it holds, and writes it with --update-baselines alone', async () => {
@@ -221,7 +261,7 @@ describe('the steps a replay judges', () => {
     expect(device.calls.filter((c) => c.name === 'launch')).toEqual([]);
     // the project's own is written only where it is there or named
     await expect(run(context([], { updateBaselines: true }), 'audit')).rejects.toThrow(
-      '2 failed certain findings, and this step allows 0',
+      '2 findings, and this step allows 0',
     );
     expect(existsSync(join(own, 'a11y-baseline.json'))).toBe(false);
 
@@ -240,8 +280,11 @@ describe('the steps a replay judges', () => {
     const failed = await refusal(run(context(), 'audit baseline=.appdyno/a11y.json max=0'));
     expect(failed.code).toBe('CHECK_FAILED');
     expect(failed.message).toMatch(
-      /\n1 new failed certain findings, and this step allows 0: [0-9a-z]{4,6} 1\.4\.3 2:1 #999999 on #FFFFFF, no element; against \S+: new 1; known 2; waived 0\n/,
+      /\n1 new findings, and this step allows 0: [0-9a-z]{4,6} 1\.4\.3 2:1 #999999 on #FFFFFF, no element; against \S+: new 1; known 2; waived 0\n/,
     );
+    expect(
+      (await refusal(run(context(), 'audit baseline=.appdyno/a11y.json gate=certain'))).message,
+    ).toContain('\n1 new failed certain findings, and this step allows 0: ');
     expect(readFileSync(named, 'utf8')).toBe(kept);
     // a waiver lets the new one through until its day, and names itself once it has run out
     const id = String(/allows 0: ([0-9a-z]{4,6}) /.exec(failed.message)?.[1]);
