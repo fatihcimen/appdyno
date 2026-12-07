@@ -193,7 +193,8 @@ do it again. Spotlight is Command-Space from the home screen; on a simulator, wh
 ### Tree
 
 `windows[]`: `type` (accessibility window type: 1 application, 2 input method, 3 system, 4 overlay),
-`pkg`, `layer`, `b` (`[left, top, right, bottom]`), `active`, `focused`.
+`pkg`, `layer`, `b` (`[left, top, right, bottom]`), `active`, `focused`. No agent sends `overlay`: the host sets it
+on a system window that comes and goes over the apps, a banner, a panel or a system dialog, as the device's platform tells it.
 
 `nodes[]` in breadth-first order: `p` (parent index, −1 for a window root), `w` (window index), `c`
 (class), `id` (resource id; on Android a Compose `testTag` from the node's extras when it has none, no app

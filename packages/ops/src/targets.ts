@@ -27,6 +27,7 @@ import { alertOver, alertRefusal } from './apps-guard.js';
 import { overApp } from './between.js';
 import { UNREAD } from './checks.js';
 import { ALERT_OPEN, alertInFront } from './noticed.js';
+import { windowAt } from './power.js';
 import type { Session } from './session.js';
 import { NAME_AN_ELEMENT, PICK_ONE, showSelector } from './step-schemas.js';
 import { STALE_HINT, ToolError } from './tool.js';
@@ -191,13 +192,66 @@ function aimedAt(e: ScreenElement, clean: Words['clean'], screen: Screen) {
   const family = withFamily(screen.list, screen.elements);
   const twin = family[listed];
   const { point, why, other } = twin ? touchPoint(twin, family) : touchPoint(e, screen.list);
-  if (!why || !other) return { point, name: named(e) };
+  // the app of its window, which the list leaves to its family
+  const { pkg } = twin ?? e;
+  if (!why || !other) return { point, name: named(e), pkg };
   const note = {
     own: ` by its own ${other.role} ${named(other)}`,
     clear: ` at ${point.x},${point.y}, clear of ${named(other)} at its middle`,
     covered: `, whose middle is ${named(other)}'s, which may take the touch`,
   }[why];
-  return { point, name: `${named(e)}${note}` };
+  return { point, name: `${named(e)}${note}`, pkg };
+}
+
+/**
+ * How long a touch waits for a system window over its element to go, as a heads-up banner goes by itself: one of
+ * Messages stood about 5.6 s in the reads of an Android 37 emulator, and one that has just come is waited out.
+ */
+const SYSTEM_OVER_MS = 8_000;
+
+/**
+ * The system overlay of another app than `pkg`, the element's, that a touch at `p` lands on in the element's stead, as
+ * the read tells it: a bar, a keyboard or anything always there is none.
+ */
+const systemOver = (screen: Screen, pkg: string | undefined, p: Point) => {
+  const w = screen.tree.windows[windowAt(screen.tree, p) ?? -1];
+  return pkg !== undefined && w?.overlay === true && w.pkg !== pkg ? w : undefined;
+};
+
+/**
+ * The element a target names and the touch aimed at it, once no system window stands over that point: a heads-up
+ * banner of Messages over the fixture's field took a typing's touch and opened Messages. One still there after
+ * SYSTEM_OVER_MS is refused with nothing sent; with none, the read the element was found on is all the look costs.
+ */
+async function clearAim(
+  s: Session,
+  target: { ref: string } | SelectorOf,
+  words: Words,
+  typing: boolean,
+) {
+  const how = typing ? 'typing' : 'a touch';
+  const look = async () => {
+    const got = await found(s, target, words, typing);
+    const asks = alertOver(s.device.platformScreen, got.screen, got.element.ref);
+    if (asks) throw alertRefusal(asks, how);
+    const aimed = aimedAt(got.element, words.clean, got.screen);
+    return { got, aimed, over: systemOver(got.screen, aimed.pkg, aimed.point) };
+  };
+  const first = await look();
+  if (!first.over) return first;
+  const { pkg: own, point } = first.aimed;
+  await s.until((now) => !systemOver(now, own, point), SYSTEM_OVER_MS);
+  const then = await look();
+  if (!then.over) return then;
+  const { pkg, b } = then.over;
+  const { x, y } = then.aimed.point;
+  throw new ToolError(
+    `${how} at ${x},${y} would land on a system window of ${pkg ?? 'no app'} (a banner, a panel or a dialog) at ${b[0]},${b[1]} to ${b[2]},${b[3]}, over ${then.aimed.name}, which stood there for ${SYSTEM_OVER_MS / 1000} s: no touch was sent`,
+    // not NOT_FOUND, by which a selector's touch closes the keyboard and aims again: a key sent, and a second wait
+    'STALE',
+    'read the screen and try again',
+    false,
+  );
 }
 
 /** Where a touch goes and what its answer calls it; `on`: the read a selector found it on, which the touch is compared with. */
@@ -209,7 +263,6 @@ export type Aimed = { point: Point; name: string; on?: string };
  * `typing`: of several matches the only field is the one meant.
  */
 export async function aim(s: Session, a: Aim, words: Words, typing = false): Promise<Aimed> {
-  const { clean } = words;
   const target = a.ref ? { ref: a.ref } : a.selector;
   if (!target) {
     if (a.x === undefined || a.y === undefined)
@@ -220,10 +273,7 @@ export async function aim(s: Session, a: Aim, words: Words, typing = false): Pro
       );
     return { point: { x: a.x, y: a.y }, name: `${a.x},${a.y}` };
   }
-  const got = await found(s, target, words, typing);
-  const asks = alertOver(s.device.platformScreen, got.screen, got.element.ref);
-  if (asks) throw alertRefusal(asks, typing ? 'typing' : 'a touch');
-  const aimed = aimedAt(got.element, clean, got.screen);
+  const { got, aimed } = await clearAim(s, target, words, typing);
   if (!a.selector || a.ref) return aimed;
   return {
     ...aimed,

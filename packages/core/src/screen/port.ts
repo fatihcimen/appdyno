@@ -17,6 +17,11 @@ export type PlatformScreen = {
   systemAlert(tree: Tree, elements: UiElement[]): SystemAlert | undefined;
   /** The window `w` of the tree is one a person uses over the app in front, and no app of its own: a keyboard, a system alert, a chooser. */
   overApp(tree: Tree, w: number): boolean;
+  /**
+   * The window `w` of the tree is a system window that comes and goes over the apps, as a banner or the notification
+   * shade, and no bar, keyboard or anything always there: what a read says as a window's `overlay`.
+   */
+  systemOverlay?(tree: Tree, w: number): boolean;
   /** What this screen wants of a person, as `personNeeded` names it: a prompt that is no alert as well. */
   personPrompt(tree: Tree, elements: UiElement[]): string | undefined;
   /** The button of a system permission prompt for `action`; undefined when no such prompt is up. */

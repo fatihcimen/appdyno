@@ -193,7 +193,8 @@ yeniden yapardı. Spotlight, ana ekrandan Command-Space'tir; simulator'da bu 3 s
 ### Ağaç
 
 `windows[]`: `type` (erişilebilirlik pencere türü: 1 uygulama, 2 giriş yöntemi, 3 sistem, 4 overlay),
-`pkg`, `layer`, `b` (`[left, top, right, bottom]`), `active`, `focused`.
+`pkg`, `layer`, `b` (`[left, top, right, bottom]`), `active`, `focused`. `overlay` hiçbir ajan göndermez: host'un kendisi onu
+uygulamaların üstüne gelip giden bir sistem penceresinde, bir bildirimde, bir panelde ya da bir sistem iletişim kutusunda, cihazın platformunun söylediği gibi koyar.
 
 `nodes[]` genişlik öncelikli sırayla: `p` (ebeveyn indeksi, bir pencere kökü için −1), `w` (pencere indeksi), `c`
 (sınıf), `id` (kaynak id'si; Android'de, düğümün id'si yoksa extra'larından bir Compose `testTag`, uygulamada

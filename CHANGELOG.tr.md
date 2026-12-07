@@ -8,6 +8,7 @@
 
 - `inspect_app` `rn_logs` ve `rn_reload`, uygulamanın runtime'ını Metro'nun listesinin okunduğu host üzerinde açar; Android'de bir web view'in eylemleri de sayfasını ona yönlendirilen port üzerinde, 127.0.0.1'de açar. Her biri soketi listenin verdiği adla açıyordu ve oradaki bir `localhost`, bir Mac'in önce ::1'de denediği, aynı portu yalnızca ::1'de tutan başka bir sürece ulaşabiliyordu; bir Android emulator'ının süreci bunu yapar.
 - Simülatörde Xcode'un trace aracının kendiliğinden bitirmediği ve sonra açamadığı bir CPU profili bir kez daha kaydedilir ve yanıt ikincisinden okunur. 127. saniyede durdurulan 4 sn'lik bir Time Profiler kaydı `Document Missing Template Error` diye okunan bir trace bırakmıştı ve gate adımın neden yavaş olduğunu söyleyemedi.
+- `tap_screen`, `type_text` ya da bir flow adımıyla bir öğeye yöneltilen dokunuş artık öğenin üstüne gelip giden bir sistem penceresine, örneğin bir alanın üstündeki heads-up bildirimine, bildirim paneline ya da hızlı ayarlara gönderilmez: pencerenin kalkmasını 8 sn'ye kadar bekler, çünkü Messages'ın bir bildirimi bir emülatörde yaklaşık 5,6 sn kaldı; kalkmazsa dokunuş hiçbir şey gönderilmeden ve pencere adıyla reddedilir. Messages'ın bir bildiriminin altındaki bir alana yazmak Messages'ı açmıştı. Durum çubuğu, gezinme çubuğu ve klavye hiçbir dokunuşu tutmaz: altlarına çizilen bir uygulamaya beklemeden dokunulur. Öğenin üstünde bir şey yokken bu bakış kendi okumasını yapmaz ve yaklaşık 50 ns sürer.
 
 ## 1.5.2 - 2026-12-07
 

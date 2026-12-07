@@ -8,6 +8,7 @@
 
 - `inspect_app` `rn_logs` and `rn_reload` open the app's runtime on the host Metro's list was read from, and a web view's actions on Android open its page on the port forwarded to it, at 127.0.0.1. Each opened the socket at the name the list gave, and a `localhost` there, which a Mac tries first on ::1, could reach another process holding the same port on ::1 alone, as an Android emulator's does.
 - A CPU profile on a simulator that Xcode's trace tool did not end by itself, and whose trace it then cannot open, is recorded once more, and the answer is read from the second. A 4 s Time Profiler stopped 127 s in left a trace that read `Document Missing Template Error`, and the gate could not say why the step was slow.
+- A touch aimed at an element, by `tap_screen`, `type_text` or a flow's step, is no longer sent onto a system window that comes and goes over it, as a heads-up banner over a field, the notification shade or quick settings: it waits up to 8 s for the window to go, as a banner of Messages stood about 5.6 s on an emulator, and where it stays the touch is refused with nothing sent and the window named. A typing into a field under a banner of Messages opened Messages. The status bar, the navigation bar and the keyboard hold no touch: an app drawn under them is touched with no wait. With nothing over the element the look takes no read of its own and about 50 ns.
 
 ## 1.5.2 - 2026-12-07
 

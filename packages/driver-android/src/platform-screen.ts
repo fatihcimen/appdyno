@@ -22,6 +22,17 @@ const ALLOWS = ['_one_time', '_foreground_only', '', '_all'].map(
 );
 const DENY = /:id\/permission_deny(_and_dont_ask_again)?_button$/;
 const STATUS_BAND_DP = 56;
+/**
+ * The notification shade's views. Its window shows quick settings, the shade pulled down, and a heads-up banner, where
+ * an Android 37 emulator read it at the banner's place alone with all its views; the status bar's window has none.
+ */
+const SHADE_VIEWS =
+  /^com\.android\.systemui:id\/(notification_panel|notification_stack_scroller|qs_frame)$/;
+/**
+ * The status bar's own views. Up to Android 10 the shade was a view of the status bar's window, so that window may hold
+ * the shade's views as well; it is the bar, always there, until it takes the focus as the shade is pulled down.
+ */
+const STATUS_BAR_VIEWS = /^com\.android\.systemui:id\/status_bar(_container)?$/;
 const APP_WINDOW = 1;
 /** Material's modal bottom sheet, in the app's own package: the scrim a touch outside closes it by, and the sheet. */
 const SHEET_SCRIM = ':id/touch_outside';
@@ -73,6 +84,25 @@ export const androidScreen: PlatformScreen = {
         w.pkg === SHARE_SHEET ||
         SYSTEM_DIALOGS.test(w.pkg ?? '') ||
         (w.type === SYSTEM_WINDOW && w.focused && !!w.pkg && w.pkg !== SYSTEM_UI))
+    );
+  },
+
+  /**
+   * What comes and goes over the app: the notification shade's window, which shows a heads-up banner, the shade and quick
+   * settings, by its views; a panel of the system UI's that takes the focus, as a dialog of its; and a system dialog. The
+   * bars, the keyboard and a maker's handle at the screen's side, always there, take none.
+   */
+  systemOverlay(tree, i) {
+    const w = tree.windows[i];
+    if (!w) return false;
+    if (w.pkg === SYSTEM_UI) {
+      const holds = (views: RegExp) => tree.nodes.some((n) => n.w === i && views.test(n.id ?? ''));
+      return (
+        w.type === SYSTEM_WINDOW && (w.focused || (holds(SHADE_VIEWS) && !holds(STATUS_BAR_VIEWS)))
+      );
+    }
+    return (
+      w.type !== INPUT_METHOD_WINDOW && w.pkg !== SHARE_SHEET && androidScreen.overApp(tree, i)
     );
   },
 

@@ -330,6 +330,54 @@ describe('what covers the app', () => {
   });
 });
 
+describe('what comes and goes over the app', () => {
+  /** The fixture under one window of the home screen app, which holds a view of class `c` and of id `id`. */
+  const over = (
+    c: string,
+    id?: string,
+    b: Tree['windows'][number]['b'] = [0, 0, 402, 874],
+  ): Tree => ({
+    windows: [
+      {
+        type: 1,
+        pkg: 'dev.appdyno.fixture',
+        layer: 0,
+        b: [0, 0, 402, 874],
+        active: true,
+        focused: true,
+      },
+      { type: 3, pkg: 'com.apple.springboard', layer: 1, b, active: false, focused: false },
+    ],
+    nodes: [
+      { p: -1, w: 0, c: 'Application', b: [0, 0, 402, 874], f: 1 },
+      { p: -1, w: 1, c, ...(id && { id }), b, f: 1 },
+    ],
+    truncated: false,
+    elapsedMs: 1,
+    hash: 'h',
+  });
+
+  it("is the home screen app's alert over the app, as a notification prompt came, and never the app", () => {
+    const t = JSON.parse(
+      readFileSync(join(import.meta.dirname, 'fixtures/ios-notification-prompt.json'), 'utf8'),
+    ) as Tree;
+    expect(t.windows.map((_, i) => iosScreen.systemOverlay?.(t, i))).toEqual([false, true]);
+    expect(iosScreen.systemOverlay?.(over('Sheet'), 1)).toBe(true);
+  });
+
+  it('is Control Center and the power-off slider, by the ids the runner finds them by', () => {
+    expect(iosScreen.systemOverlay?.(over('Other', 'cc-root-folder-view'), 1)).toBe(true);
+    expect(iosScreen.systemOverlay?.(over('Other', 'actionSlider'), 1)).toBe(true);
+  });
+
+  it('is no status bar of the home screen app over the app, nor an alert of the app', () => {
+    expect(iosScreen.systemOverlay?.(over('StatusBar', undefined, [0, 0, 402, 54]), 1)).toBe(false);
+    const own = over('Alert');
+    own.windows[1] = { ...own.windows[1], pkg: 'dev.appdyno.fixture' } as Tree['windows'][number];
+    expect(own.windows.map((_, i) => iosScreen.systemOverlay?.(own, i))).toEqual([false, false]);
+  });
+});
+
 describe('closing the keyboard', () => {
   /**
    * A web form's field in focus with the keyboard up, and the bar over it, as a simulator in Turkish read it: Önceki,
