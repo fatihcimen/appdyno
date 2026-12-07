@@ -211,6 +211,7 @@ export class HubList {
   private readonly known = new Map<string, DeviceHardware | undefined>();
   private told = '';
   private readonly names = new Map<string, string>();
+  private readonly kinds = new Map<string, HubDevice['kind']>();
   private readonly asking = new Map<VirtualDevices, Promise<Listed>>();
   private readonly answered = new Map<VirtualDevices, Listed>();
   private readonly whyEmpty = new Map<
@@ -275,6 +276,11 @@ export class HubList {
     return this.names.get(serial);
   }
 
+  /** What the sidebar lists a device as, by its serial. */
+  kindOf(serial: string) {
+    return this.kinds.get(serial);
+  }
+
   /** A new window has been told nothing. */
   forgetTold() {
     this.told = '';
@@ -291,6 +297,7 @@ export class HubList {
       ...(waiting && { waiting }),
     }));
     for (const d of devices) this.names.set(d.serial ?? d.id, d.name);
+    for (const d of devices) this.kinds.set(d.serial ?? d.id, d.kind);
     for (const d of devices) if (d.mirrored) this.hooks.windowUp(d.serial ?? d.id);
     const text = JSON.stringify({ devices, kinds });
     if (text === this.told) return;

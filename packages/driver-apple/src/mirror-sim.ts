@@ -82,8 +82,8 @@ export class SimulatorMirror implements Mirror {
   /** A foldable's other display, while it is the one shown: a person's touches go to it. */
   private readonly shown: ShownDisplay;
   private say: (text: string) => void = () => undefined;
-  /** Ends the window's word of each fold sent here, which it holds its picture through. */
-  private unfold: () => void = () => undefined;
+  /** No window shows it: its turns are not asked 4 times a second, and are again within a quarter second of showing. */
+  private hidden = false;
 
   constructor(
     private readonly udid: string,
@@ -109,7 +109,7 @@ export class SimulatorMirror implements Mirror {
     clearInterval(this.turnsTimer);
     let notBefore = 0;
     this.turnsTimer = setInterval(() => {
-      if (Date.now() < notBefore) return;
+      if (this.hidden || Date.now() < notBefore) return;
       notBefore = Infinity;
       void this.readTurns(tell).then(
         (ok) => (notBefore = ok ? 0 : Date.now() + TURNS_RETRY_MS),
@@ -181,6 +181,10 @@ export class SimulatorMirror implements Mirror {
   keyframe() {
     // nothing is encoded: each frame is the whole screen
     return Promise.resolve();
+  }
+
+  inSight(on: boolean) {
+    this.hidden = !on;
   }
 
   private async helper() {

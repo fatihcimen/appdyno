@@ -121,6 +121,11 @@ export class MirrorSession {
     this.viewer?.send({ op: 'raise' });
   }
 
+  /** Whether a window shows it: a device kept ready out of sight is asked only for its stream. */
+  shown(on: boolean) {
+    this.o.mirror.inSight?.(on);
+  }
+
   /** A word for the window itself: the mark of an agent, a banner, a line of activity. */
   tell(message: ViewerOrder) {
     this.viewer?.send(message);

@@ -1,7 +1,8 @@
 import { spawn } from 'node:child_process';
 import { closeSync, mkdirSync, openSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { isAlive, must, pause, type ViewerHubAsk } from '@appdyno/core';
+import { isAlive, must, pause, type MirrorStatus, type ViewerHubAsk } from '@appdyno/core';
+import type { HubDevice } from './hub-list.js';
 import type { Parent } from './parent.js';
 import { pathOn } from './path-state.js';
 import { FOCUS_SIGNAL, liveMirror, mirrorLog, type ServerContext, ToolError } from '@appdyno/ops';
@@ -10,6 +11,28 @@ const CLOSE_MS = 30_000;
 const OWN_WINDOW_MS = 20_000;
 /** As many windows as a session holds devices stand in a row. */
 const MOST_IN_ROW = 4;
+
+/** How many devices of a kind are kept ready once left, the ones left last, and for how long each. */
+export type Kept = { most: number; ms: number };
+
+/**
+ * A device left in the room is kept ready, so that chosen again it stands at once, live, with nothing to open: its
+ * stream goes on, read and not drawn. What that costs decides how many of a kind are kept, and for how long.
+ */
+export const KEPT: Record<HubDevice['kind'], Kept> = {
+  // a still screen sends nothing, and what changes is read and not drawn: its window, and two helpers that wait
+  simulator: { most: 6, ms: Infinity },
+  // the emulator writes each frame into a file and says so, drawn or not
+  emulator: { most: 3, ms: 10 * 60_000 },
+  // its encoder runs, and its screen stays lit while it streams
+  phone: { most: 2, ms: 2 * 60_000 },
+};
+
+/**
+ * What a kept device's session may say and stay kept, a stream it comes back from among them: else it is shut down,
+ * asleep or gone, and kept for nothing.
+ */
+const STAYS_KEPT = new Set<MirrorStatus['state']>(['live', 'connecting', 'reconnecting', 'paused']);
 
 /**
  * A window of its own for a device: a process of its own, which outlives the hub. `row`: its place in a row of windows,
@@ -57,13 +80,96 @@ export class HubRoom {
   private readonly ending = new Map<string, Promise<unknown>>();
   /** Each device's open under way: one left before it was open ends once it is, as an end before finds nothing to end. */
   private readonly opening = new Map<string, Promise<unknown>>();
+  /** The devices left and kept ready, the one left last at the end, each with its time running out where it has one. */
+  private readonly kept = new Map<string, NodeJS.Timeout | undefined>();
+  /** What stands was opened side by side, each with the look of its side: none of a pair is kept. */
+  private paired = false;
 
+  /** `kindOf`: what the sidebar lists a device as; one it does not know is kept as a phone is, the least. */
   constructor(
     private readonly ctx: ServerContext,
     private readonly parent: Parent,
     private readonly behind: boolean,
     private readonly note: (e: Error) => void,
-  ) {}
+    private readonly kindOf: (serial: string) => HubDevice['kind'] | undefined = () => undefined,
+    private readonly keeps: Record<HubDevice['kind'], Kept> = KEPT,
+  ) {
+    parent.onStatus = (serial, status) => {
+      if (!STAYS_KEPT.has(status.state)) void this.letGo(serial, `it went ${status.state}`);
+    };
+    // the window brings a kept device a question comes on forward, as a person would; a goal open where the room
+    // stands could not be left for it, and the question goes as a closed window's does
+    parent.onAsk = (serial) => {
+      if (this.showing.some((s) => pathOn(s)))
+        void this.letGo(serial, 'a question came on it while a goal stands');
+    };
+  }
+
+  private costOf(serial: string) {
+    return this.keeps[this.kindOf(serial) ?? 'phone'];
+  }
+
+  /** A stream ends once its open is done, as an end before it finds nothing to end; chosen again, it opens after this. */
+  private end(serial: string, why: string) {
+    const end = Promise.resolve(this.opening.get(serial))
+      .then(() => this.parent.close(serial, why))
+      .catch(this.note);
+    this.ending.set(serial, end);
+    void end.then(() => {
+      if (this.ending.get(serial) === end) this.ending.delete(serial);
+    });
+    return end;
+  }
+
+  /**
+   * A device left, kept ready once its open is done where it opened and is still left: one skipped in a run of quick
+   * choices, or whose open failed, has nothing to keep, and would count against the device the run started from.
+   */
+  private leave(serial: string) {
+    const kept = () => {
+      if (this.showing.includes(serial) || this.kept.has(serial)) return;
+      if (!this.parent.sessions.has(serial)) return;
+      // a pair stood up meanwhile, and keeps nothing
+      if (this.paired) void this.end(serial, 'two devices stand side by side');
+      else this.keep(serial);
+    };
+    const open = this.opening.get(serial);
+    if (open) void open.then(kept);
+    else kept();
+  }
+
+  /** Left, and kept ready: out of sight it reads only its stream, and past what its kind may keep the oldest ends. */
+  private keep(serial: string) {
+    const { most, ms } = this.costOf(serial);
+    this.parent.shown(serial, false);
+    clearTimeout(this.kept.get(serial));
+    this.kept.delete(serial);
+    const timer = Number.isFinite(ms)
+      ? setTimeout(() => void this.letGo(serial, 'it was kept ready long enough'), ms)
+      : undefined;
+    timer?.unref();
+    this.kept.set(serial, timer);
+    const kind = this.kindOf(serial);
+    const alike = [...this.kept.keys()].filter((s) => this.kindOf(s) === kind);
+    for (const s of alike.slice(0, Math.max(0, alike.length - most)))
+      void this.letGo(s, 'devices left since are kept ready');
+  }
+
+  /** A kept device chosen again: its stream is the one it had, where it has one; one still opening opens as it would. */
+  private takeBack(serial: string) {
+    if (!this.kept.has(serial)) return false;
+    clearTimeout(this.kept.get(serial));
+    this.kept.delete(serial);
+    return this.parent.sessions.has(serial);
+  }
+
+  /** A kept device's stream ends: past its time, past its kind's count, or no longer live. */
+  private letGo(serial: string, why: string) {
+    if (!this.kept.has(serial)) return Promise.resolve();
+    clearTimeout(this.kept.get(serial));
+    this.kept.delete(serial);
+    return this.end(serial, `kept ready, ${why}`);
+  }
 
   get first() {
     return this.showing[0];
@@ -75,41 +181,53 @@ export class HubRoom {
   }
 
   /**
-   * Choosing ends the streams of what no longer stands here. A choice in the room waits for nothing of another device's
-   * (`waits` false): not for a goodbye but that of the device it opens again, where each waited half a second to a second
-   * for the one before it to end, and not for the open of one chosen before it, where a phone slow to answer or an
-   * emulator still booting held the next choice's picture back until it had opened.
+   * Choosing keeps ready what no longer stands here, or ends its stream. A choice in the room waits for nothing of another
+   * device's (`waits` false): not for a goodbye but that of the device it opens again, where each waited half a second
+   * to a second for the one before it to end, and not for the open of one chosen before it, where a phone slow to
+   * answer or an emulator still booting held the next choice's picture back until it had opened. A device left is kept
+   * where `keeps` says so, unless it was a pair's side, which has the look of its side, or its goal is open, which ends
+   * with its window; a pair ends every device kept first.
    */
-  private choose(serials: string[], paired = false, waits = true) {
+  private choose(serials: string[], { paired = false, waits = true, keeps = true } = {}) {
     const choice = ++this.choices;
     // a pair's sides open in their order, and the choice is answered once its own are open
     let opened: Promise<unknown> = Promise.resolve();
     this.choosing = this.choosing
       .then(async () => {
         const stays = paired ? [] : serials;
-        const leaving = this.showing
-          .filter((serial) => !stays.includes(serial))
-          .map((serial) => {
-            const end = Promise.resolve(this.opening.get(serial))
-              .then(() => this.parent.close(serial, 'another device was chosen'))
-              .catch(this.note);
-            this.ending.set(serial, end);
-            void end.then(() => {
-              if (this.ending.get(serial) === end) this.ending.delete(serial);
-            });
-            return end;
-          });
+        const left = this.showing.filter((serial) => !stays.includes(serial));
+        const kept = (serial: string) =>
+          keeps && !paired && !this.paired && !pathOn(serial) && this.costOf(serial).most > 0;
+        // one kept and chosen again is taken back first: what it leaves is kept after it, and may end the oldest kept
+        const fresh = paired
+          ? serials
+          : serials.filter((s) => !this.showing.includes(s) && !this.takeBack(s));
+        const keeping = left.filter(kept);
+        const leaving = [
+          ...left.filter((s) => !kept(s)).map((s) => this.end(s, 'another device was chosen')),
+          ...(paired
+            ? [...this.kept.keys()].map((s) => this.letGo(s, 'two devices stand side by side'))
+            : []),
+        ];
         // a pair opens what was just closed; else a phone's slow goodbye holds nothing up
         if (paired) await Promise.all(leaving);
-        const fresh = paired ? serials : serials.filter((s) => !this.showing.includes(s));
         this.showing = serials;
+        this.paired = paired;
         this.parent.pairing = paired;
+        // once the room stands on the choice: what it left is no longer what it shows
+        for (const serial of keeping) this.leave(serial);
+        for (const serial of serials) this.parent.shown(serial, true);
         for (const serial of fresh) {
+          const before = this.opening.get(serial);
           const open = (opened = opened
-            .then(() => this.ending.get(serial))
+            .then(() => Promise.all([this.ending.get(serial), before]))
             // a run of quick choices opens the last alone: each opened and closed in turn held its picture back by
-            // seconds, at Connecting
-            .then(() => (choice === this.choices ? this.parent.open(serial) : undefined))
+            // seconds, at Connecting. One kept while it opened has its stream by now
+            .then(() =>
+              choice === this.choices && !this.parent.sessions.has(serial)
+                ? this.parent.open(serial)
+                : undefined,
+            )
             .catch(this.note));
           this.opening.set(serial, open);
           void open.then(() => {
@@ -133,7 +251,7 @@ export class HubRoom {
     }
     // a place over a device whose goal is open leaves its stream behind it: the goal's flight recorder and recording go
     // on in its session, and the device comes back as it was
-    return this.choose(serial ? [serial] : this.showing.filter((s) => pathOn(s)), false, false);
+    return this.choose(serial ? [serial] : this.showing.filter((s) => pathOn(s)), { waits: false });
   }
 
   async open(m: ViewerHubAsk<'open'>) {
@@ -144,7 +262,9 @@ export class HubRoom {
       return;
     }
     this.ownWindows.set(m.serial, Date.now() + OWN_WINDOW_MS);
-    await this.choose([]);
+    // kept here, its stream would be this process's, and the window would refuse it
+    await this.letGo(m.serial, 'it opens in a window of its own');
+    await this.choose([], { keeps: false });
     openWindow(this.ctx, m.serial, this.behind);
   }
 
@@ -152,7 +272,7 @@ export class HubRoom {
   async pair(m: ViewerHubAsk<'pair'>) {
     const serials = [m.serial, m.with];
     await Promise.all(serials.map(closeWindow));
-    return this.choose(serials, true);
+    return this.choose(serials, { paired: true });
   }
 
   /**
@@ -163,7 +283,8 @@ export class HubRoom {
     const serials = m.serials
       .filter((s) => typeof s === 'string' && s !== '' && !s.startsWith('-'))
       .slice(0, MOST_IN_ROW);
-    await this.choose([]);
+    await this.choose([], { keeps: false });
+    await Promise.all(serials.map((s) => this.letGo(s, 'it opens in a window of its own')));
     await Promise.all(serials.map(closeWindow));
     for (const [k, serial] of serials.entries()) {
       this.ownWindows.set(serial, Date.now() + OWN_WINDOW_MS);
