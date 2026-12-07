@@ -164,6 +164,24 @@ async function finding(
   return { found, ...(exact && !failed && { matched: all }) };
 }
 
+/** What the pane is told of a capture it read: its list, what is still under way among it, each by its own id. */
+function listOf(c: Capture, data: Record<string, unknown>, by: string | undefined) {
+  const entries = [...numbered(data), ...((data.inFlight as unknown[] | undefined) ?? [])];
+  const note = c.via === 'packets' && !entries.length ? PACKETS_LATER : data.note;
+  return {
+    capturing: c.via,
+    ...owned(c),
+    since: c.since,
+    bodies: c.bodies === true,
+    entries,
+    total: totalOf(data),
+    ...(note ? { note } : {}),
+    ...(data.unseen ? { unseen: data.unseen } : {}),
+    ...(data.counts ? { counts: data.counts } : {}),
+    ...(by && { by }),
+  };
+}
+
 /** What the stop wrote and listed, told before the pane is. */
 type Saved = (data: Record<string, unknown>, entries: NetworkEntry[]) => Promise<void>;
 
@@ -229,29 +247,13 @@ export function paneCapture(
         answer(said);
         return;
       }
-      // what is still under way stands with the rest, each by its own id
-      const entries = [...numbered(data), ...((data.inFlight as unknown[] | undefined) ?? [])];
-      const note = c.via === 'packets' && !entries.length ? PACKETS_LATER : data.note;
-      const by = madeBy(c.by, o.named);
+      const list = listOf(c, data, madeBy(c.by, o.named));
       const found = await finding(op, sought, cleared, data);
-      const holds = takesRules(c) ? await held.now(entries as NetworkEntry[]) : {};
+      const holds = takesRules(c) ? await held.now(list.entries as NetworkEntry[]) : {};
       // a start or a stop came while this was read: it read a capture the pane no longer shows, so it is read again
       if (at !== turn) again = true;
       else {
-        tell({
-          capturing: c.via,
-          ...owned(c),
-          since: c.since,
-          bodies: c.bodies === true,
-          entries,
-          total: totalOf(data),
-          ...(note ? { note } : {}),
-          ...(data.unseen ? { unseen: data.unseen } : {}),
-          ...(data.counts ? { counts: data.counts } : {}),
-          ...(by && { by }),
-          ...found,
-          ...holds,
-        });
+        tell({ ...list, ...found, ...holds });
         shown = c;
         // a hold rule set or taken out since the pane began to look changes how often it is read
         const want = holding(c) ? HOLD_LOOK_MS : PROBE_LOOK_MS;
