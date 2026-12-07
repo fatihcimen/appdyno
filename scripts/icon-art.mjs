@@ -257,7 +257,8 @@ export function social(hub, faces, said = FIRST_LINE, kind = '') {
   ) =>
     `<text x="72" y="${y}" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="30" ${look}>${text}</text>`;
   const lines = [
-    ...(kind ? [line(430, kind, `font-weight="700" fill="${PALE}"`)] : []),
+    // sips draws a bold weight as the condensed black face: the name is told apart by its colour
+    ...(kind ? [line(430, kind, `fill="${PALE}"`)] : []),
     ...said.map((text, i) => line(430 + 42 * (i + (kind ? 1 : 0)), text)),
   ];
   const scale = SHOT.shown / (SHOT.width - SHOT.from);
