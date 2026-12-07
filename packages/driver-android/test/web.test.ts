@@ -1,5 +1,5 @@
 import { createServer, type ServerResponse } from 'node:http';
-import type { AddressInfo } from 'node:net';
+import { createServer as tcpServer, type AddressInfo } from 'node:net';
 import { expect, it, vi } from 'vitest';
 import type { Adb } from '../src/adb.js';
 import { AndroidWeb } from '../src/web.js';
@@ -42,6 +42,54 @@ it("opens no page socket the app's DevTools names off the port forwarded to it",
     expect(upgrades).toEqual([]);
   } finally {
     elsewhere.close();
+    devtools.close();
+  }
+});
+
+it('opens a page socket on the forward its list came from, where the name the app gives leads elsewhere on this Mac', async (ctx) => {
+  // the app's DevTools names its socket on `localhost`, which a Mac tries first on ::1, where another process holds the
+  // same port alone
+  let forwarded = 0;
+  const upgrades: string[] = [];
+  const devtools = createServer((_req, res) => {
+    res.setHeader('content-type', 'application/json');
+    res.end(
+      JSON.stringify([
+        {
+          id: 'p1',
+          type: 'page',
+          webSocketDebuggerUrl: `ws://localhost:${forwarded}/devtools/page/p1`,
+        },
+      ]),
+    );
+  });
+  // the socket ends at its upgrade: where it was asked is what counts
+  devtools.on('upgrade', (req, socket) => {
+    upgrades.push(String(req.url));
+    socket.destroy();
+  });
+  forwarded = await listening(devtools);
+  const reached: string[] = [];
+  const other = tcpServer((s) => {
+    reached.push('a socket');
+    s.destroy();
+  });
+  try {
+    const bound = await new Promise<boolean>((r) => {
+      other.once('error', () => r(false));
+      other.listen(forwarded, '::1', () => r(true));
+    });
+    if (!bound) return ctx.skip();
+    const adb = {
+      run: (args: string[]) => Promise.resolve(args.includes('--remove') ? '' : String(forwarded)),
+    } as unknown as Adb;
+    const page = { id: 'webview_devtools_remote_1/p1', title: 'a', url: '', app: 'dev.app' };
+    await expect(new AndroidWeb(adb, 'emulator-5554').evaluate(page, '1')).rejects.toMatchObject({
+      code: 'AGENT_UNAVAILABLE',
+    });
+    expect({ upgrades, reached }).toEqual({ upgrades: ['/devtools/page/p1'], reached: [] });
+  } finally {
+    other.close();
     devtools.close();
   }
 });

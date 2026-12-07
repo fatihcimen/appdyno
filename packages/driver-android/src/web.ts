@@ -74,7 +74,11 @@ export class AndroidWeb implements WebInspector {
           'POLICY_DENIED',
           `the app's DevTools named ${target.webSocketDebuggerUrl} for ${page.title || page.id}, off the port forwarded to it: it was not opened`,
         );
-      const session = await CdpSession.open(target.webSocketDebuggerUrl);
+      // on the forward the list was read from: a name the app gives, `localhost` or `[::1]`, may reach another process
+      // that holds the same port on this Mac's other loopback, where the forward is asked on 127.0.0.1
+      const socket = new URL(target.webSocketDebuggerUrl);
+      socket.host = new URL(base).host;
+      const session = await CdpSession.open(socket.href);
       try {
         return await session.evaluate(script);
       } finally {
