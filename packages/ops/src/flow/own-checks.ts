@@ -1,5 +1,6 @@
 import {
   baselineLine,
+  passesGate,
   pause,
   selectIn,
   type AppNotification,
@@ -12,6 +13,8 @@ import { noApp } from '../policy.js';
 import type { Session } from '../session.js';
 import { ToolError, type ToolResult } from '../tool.js';
 import { REPLAY_WAIT_MS } from './op-call.js';
+
+export { passesGate };
 
 /** Between two reads of a clipboard, or of the notifications, that do not hold what a step waits for. */
 const CLIPBOARD_GAP_MS = 250;
@@ -123,17 +126,6 @@ type Found = {
   label?: string;
   baseline?: string;
 };
-
-/**
- * Whether a finding counts against an audit step's `max=`: `all` every one, `certain` the failed WCAG ones that are,
- * `likely` those too; against a baseline, only one neither in it nor waived.
- */
-export const passesGate = (gate: string, f: Found) =>
-  (f.baseline ?? 'new') === 'new' &&
-  (gate === 'all' ||
-    (f.class === 'wcag' &&
-      f.outcome === 'failed' &&
-      (f.confidence === 'certain' || (gate === 'likely' && f.confidence === 'likely'))));
 
 /**
  * An `audit` step's verdict on what the audit found: more findings past its gate, every finding unless given, than

@@ -23,6 +23,24 @@ export const RunFinding = A11yFinding.pick({
 });
 export type RunFinding = z.infer<typeof RunFinding>;
 
+/** What an `audit` step's `gate=` counts: the failed WCAG findings that are certain, the likely ones too, or every finding. */
+export const AuditGate = z.enum(['certain', 'likely', 'all']);
+export type AuditGate = z.infer<typeof AuditGate>;
+
+/**
+ * Whether a finding counts against an audit step's `max=`: `all` every one, `certain` the failed WCAG ones that are,
+ * `likely` those too; against a baseline, only one neither in it nor waived.
+ */
+export const passesGate = (
+  gate: string,
+  f: { outcome?: string; confidence?: string; class?: string; baseline?: string },
+) =>
+  (f.baseline ?? 'new') === 'new' &&
+  (gate === 'all' ||
+    (f.class === 'wcag' &&
+      f.outcome === 'failed' &&
+      (f.confidence === 'certain' || (gate === 'likely' && f.confidence === 'likely'))));
+
 /** One audit of a flow's run: the step it was of, the screen, and what it found, as `check_screen`'s data has it. */
 export const RunAudit = z.object({
   /** The audit step's line, and its file where a flow it runs holds it. */
@@ -33,6 +51,8 @@ export const RunAudit = z.object({
   /** The screen's layout digest: one screen audited at two steps is one screen. */
   screen: z.string(),
   ms: z.number(),
+  /** The gate its step held it to, `certain` where the step names none: none for an audit that fails no step. */
+  gate: AuditGate.optional(),
   standard: Standard,
   issues: z.array(RunFinding),
   sweep: A11yScan.shape.sweep,

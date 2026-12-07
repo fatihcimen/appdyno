@@ -1,5 +1,6 @@
 import {
   anchorsOf,
+  AuditGate,
   LOCALE_LANGUAGE,
   must,
   reportProgress,
@@ -47,8 +48,8 @@ type Go = (
   audits: Audits,
 ) => Promise<RunResult>;
 
-/** An audit of a run in another language: no baseline file was matched with its findings, which fail no step. */
-const unmatched = ({ baseline: _, ...a }: RunAudit): RunAudit => a;
+/** An audit of a run in another language: no baseline file was matched with its findings, and no gate counted them. */
+const unmatched = ({ baseline: _, gate: _gate, ...a }: RunAudit): RunAudit => a;
 
 /** An audit the tool answered, kept with the screen it was of: `after`, the step whose new screen `audit each` took. */
 function keep(s: Session, st: FlowStep, at: Place, t0: number, after?: number) {
@@ -65,6 +66,7 @@ function keep(s: Session, st: FlowStep, at: Place, t0: number, after?: number) {
       ...(after !== undefined && { after }),
       screen,
       ms: Date.now() - t0,
+      gate: AuditGate.catch('certain').parse(st.args.gate),
     }),
   );
 }
