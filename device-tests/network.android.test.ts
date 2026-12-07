@@ -65,6 +65,10 @@ describe.skipIf(!serial)('the network probe on Android', () => {
       expect(read.text + tls).not.toContain(hidden);
     expect((await s.send('http://a.test/big')).said).toBe('fetched 200 200000');
     expect(await s.one('/big')).toContain('response body: 200000 B, not text or not kept');
+    // an address and a card's number in a link are hidden by their shape
+    const who = 'http://a.test/big?mail=qa%40example.com&card=4111111111111111';
+    expect((await s.send(who)).said).toBe('fetched 200 200000');
+    expect(await s.listed('mail=')).toMatch(/\/big\?mail=•••&card=••• 200 /);
   }, 240_000);
 
   it('shows a request that has not ended, and then its end', async () => {

@@ -237,6 +237,10 @@ describe.skipIf(!udid)('the network probe on a simulator', () => {
       id: Number(/^(\d+) GET/m.exec(big.text)?.[1]),
     });
     expect(bytes.text).toContain('response body: 200000 B, not text or not kept');
+    // an address and a card's number in a link are hidden by their shape, and a time is neither
+    await send(`http://${a.at}/who?mail=qa%40example.com&card=4111111111111111&at=1765000000000`);
+    const who = await ok('capture_network', { action: 'read', contains: '/who' });
+    expect(who.text).toMatch(/\/who\?mail=•••&card=•••&at=1765000000000 200 /);
   }, 180_000);
 
   it("says what of an app's own session holds under the probe, and what does not", async () => {
