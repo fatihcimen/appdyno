@@ -19,6 +19,8 @@ const IPHONE = /^[0-9A-F]{8}-[0-9A-F]{16}$|^[0-9a-f]{40}$/i;
 const NAMED = [
   'APPDYNO_ANDROID_SERIAL',
   'APPDYNO_IOS_UDID',
+  // the hub's room between two simulators: a wait that ran out names both, not only the first
+  'APPDYNO_IOS_UDID_2',
   'APPDYNO_IPHONE_UDID',
   'APPDYNO_HUB_SIM',
   'APPDYNO_HUB_SIMULATOR',

@@ -45,6 +45,23 @@ describe.runIf(ids.every(Boolean) && ids[0] !== ids[1])(
       for (const m of told) if (m.op === 'hub' && m.action === 'select') return m.serial ?? '';
       return undefined;
     };
+    /** A choice's time, step by step: what the window told the hub, then what the hub told the window, then its picture. */
+    const stepsOf = (id: string, from: number) => {
+      const at = [
+        told.find((m) => m.op === 'hub' && m.action === 'select' && m.serial === id && m.at >= from)?.at,
+        sent.find((m) => m.op === 'status' && m.state === 'connecting' && m.stage === id && m.at >= from)?.at,
+        sent.find((m) => m.op === 'attach' && m.stage === id && m.at >= from)?.at,
+        pictureAfter(id, from)?.at,
+      ];
+      let before = from;
+      const [select = '', connecting = '', attach = '', first = ''] = at.map((t) => {
+        if (t === undefined) return '-';
+        const gap = String(t - before);
+        before = t;
+        return gap;
+      });
+      return `${id.slice(0, 4)} select ${select} connecting ${connecting} attach ${attach} first ${first}`;
+    };
     /** What went between the window and the hub from `begun` on, to see where a choice stood. */
     const timeline = (begun: number) => {
       const word = (v: unknown) => (typeof v === 'string' ? v : '');
@@ -91,7 +108,8 @@ describe.runIf(ids.every(Boolean) && ids[0] !== ids[1])(
       // a simulator booted here starts its services for a minute or more after bootstatus, and a choice timed in that
       // took over 5 s on a Mac at a load of 300
       await quietHost();
-      // the window opens by itself on the first running device it lists, and stands still before anything is timed
+      // the window opens by itself on the first running device it lists, and stands still before anything is timed: by
+      // now its picture has come, however long the quiet took
       await until("the window's own choice", () => ownChoice() !== undefined);
       const own = ownChoice() ?? '';
       if (ids.includes(own)) await until(`${own}'s picture`, () => !!pictureAfter(own, 0));
@@ -106,6 +124,7 @@ describe.runIf(ids.every(Boolean) && ids[0] !== ids[1])(
 
     it('shows each device chosen within its time, one after the other', async () => {
       const took: number[] = [];
+      const steps: string[] = [];
       // each choice opens a device not standing already: a choice of the one the window chose by itself asks the hub
       // nothing, and its picture came before the clock started, once the quiet was waited for
       const order = ownChoice() === ids[0] ? [ids[1], ids[0]] : ids;
@@ -115,8 +134,12 @@ describe.runIf(ids.every(Boolean) && ids[0] !== ids[1])(
         choose(id);
         await pictureWithin(id, from, from - 500);
         took.push((pictureAfter(id, from)?.at ?? 0) - from);
+        steps.push(stepsOf(id, from));
         await pause(1_000);
       }
+      // where each choice's time went: the window's word to the hub, the session's Connecting, its stream's attach, the
+      // first picture, each from the one before it
+      console.log(`each choice, ms: ${steps.join('; ')}`);
       const sorted = [...took].sort((a, b) => a - b);
       console.log(
         `a choice to its picture, ms: ${took.join(' ')}; p50 ${String(sorted[5])}, most ${String(sorted.at(-1))}; ${load()}`,
