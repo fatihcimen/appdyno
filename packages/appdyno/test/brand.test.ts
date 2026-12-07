@@ -10,6 +10,12 @@ const root = join(import.meta.dirname, '../../..');
 const art = (await import(join(root, 'scripts/icon-art.mjs'))) as {
   GENERATED: Record<string, string>;
   macIcon(px: number, faces: { face: string; tight: string }): string;
+  social(
+    hub: string,
+    faces: { face: string; tight: string },
+    said?: string[],
+    kind?: string,
+  ): string;
 };
 const dmg = (await import(join(root, 'scripts/dmg-art.mjs'))) as {
   luminance(color: string): number;
@@ -37,8 +43,32 @@ describe('the icon', () => {
       'ios/Branding/AppIcon60x60@3x.png',
       'mac/Viewer/tile.png',
       'docs/images/social.png',
+      // the site's cards, which site/scripts/share-cards.mjs draws from the same source
+      'site/public/share/landing.tr.png',
+      'site/public/share/guides.png',
+      'site/public/share/guides.tr.png',
+      'site/public/share/reference.png',
+      'site/public/share/reference.tr.png',
     ])
       expect(existsSync(join(root, path))).toBe(true);
+  });
+
+  it("draws the README's line on the social card, and a card of the site with its name and lines", () => {
+    const faces = { face: 'LARGE', tight: 'TIGHT' };
+    const texts = (svg: string) =>
+      [...svg.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]);
+    expect(texts(art.social('HUB', faces))).toEqual([
+      'Let an AI agent drive, test and',
+      'measure your iOS and Android app.',
+    ]);
+    const card = art.social('HUB', faces, ['One line,', 'and another.'], 'Guides');
+    expect(texts(card)).toEqual(['Guides', 'One line,', 'and another.']);
+    // each line under the one before, by the same step
+    expect([...card.matchAll(/<text x="72" y="(\d+)"/g)].map((m) => m[1])).toEqual([
+      '430',
+      '472',
+      '514',
+    ]);
   });
 
   it('wears the colours of the hub', () => {
