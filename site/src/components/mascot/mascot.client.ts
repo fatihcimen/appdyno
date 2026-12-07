@@ -86,6 +86,13 @@ if (mayMove()) {
     if ('requestIdleCallback' in window) requestIdleCallback(wake, { timeout: 2000 });
     else setTimeout(wake, 200);
   };
-  if (document.readyState === 'complete') start();
-  else addEventListener('load', start, { once: true });
+  // the scene waits for the visitor's first move: until then the page is read, and its large script would only be
+  // in the way of the first touch, most of all on a phone
+  const FIRST = ['pointermove', 'pointerdown', 'keydown', 'scroll', 'touchstart'] as const;
+  const moved = () => {
+    for (const name of FIRST) removeEventListener(name, moved);
+    if (document.readyState === 'complete') start();
+    else addEventListener('load', start, { once: true });
+  };
+  for (const name of FIRST) addEventListener(name, moved, { passive: true });
 }
