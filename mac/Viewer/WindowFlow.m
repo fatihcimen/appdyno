@@ -29,10 +29,14 @@
   // a recording is for watching: its steps come up beside the device
   if (on && !pane.recording) [self showPane:MVPaneFlow];
   pane.recording = on;
+  [self paintFlow:on];
+  [pane show:message];
+}
+
+- (void)paintFlow:(BOOL)on {
   NSButton *button = [self.bar buttonNamed:@"recordFlow"];
   button.image = [NSImage imageWithSystemSymbolName:on ? @"hand.tap.fill" : @"hand.tap" accessibilityDescription:on ? @"Stop Recording Flow" : MVControlTitle(@"recordFlow")];
   button.contentTintColor = on ? MVRed() : MVInkColor();
-  [pane show:message];
 }
 
 - (void)showElement:(NSDictionary *)message {

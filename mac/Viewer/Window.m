@@ -127,6 +127,7 @@ MVShow MVShowOf(BOOL focus, BOOL behind) {
 /// Off its room, which stays for the next device.
 - (void)leave {
   [_root removeFromSuperview];
+  if (_room.holder == self) _room.holder = nil;
   [self letGoOfInspector];
   if (_window.toolbar == _toolbar) {
     _window.toolbar = _room.bare;

@@ -135,7 +135,8 @@ void MVGiveWay(NSSplitViewItem *item, BOOL narrow, BOOL *gaveWay) {
 
 /// What is read for the Inspector runs while it shows: the slot says when that changed, for this device or by the window's size.
 - (void)holdInspector {
-  if (_slot.pane == _inspector) return;
+  // one kept out of its room has another device's Inspector in the slot
+  if (_slot.pane == _inspector || self.outOfRoom) return;
   __weak MVWindow *weak = self;
   [_slot hold:_inspector
        onMove:^{
@@ -157,6 +158,7 @@ void MVGiveWay(NSSplitViewItem *item, BOOL narrow, BOOL *gaveWay) {
 }
 
 - (void)openInspector:(BOOL)open {
+  if (self.outOfRoom) return;
   [self holdInspector];
   BOOL animated = _hosted && MVMoves();
   (animated ? _slot.item.animator : _slot.item).collapsed = !open;
