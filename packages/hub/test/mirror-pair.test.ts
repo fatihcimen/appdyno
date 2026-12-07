@@ -88,18 +88,26 @@ describe('two windows as one hand', () => {
   });
 
   it('holds the touch of the window it fell on until the screens are read, and keeps it a tap', async () => {
-    const [a, b] = [side('a', IPHONE), side('b', ANDROID)];
-    let answer: (t: Tree) => void = () => undefined;
-    a.it.read = () => new Promise((done) => (answer = done));
-    const pair = pairWindows([a.it, b.it]);
-    pair.input('a', touch(0, 0.25, 0.125));
-    pair.input('a', touch(2, 0.25, 0.125));
-    await new Promise((r) => setTimeout(r, 20));
-    expect(a.sent).toEqual([]);
-    const at = Date.now();
-    answer(IPHONE);
-    await landed(() => expect(a.sent.map((e) => (e as { p: number }).p)).toEqual([0, 2]));
-    expect(Date.now() - at).toBeGreaterThanOrEqual(80);
+    // the tap's 80 ms on a fake clock: a real timer keeps its own millisecond, not Date's, and may end one short of 80
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    try {
+      const [a, b] = [side('a', IPHONE), side('b', ANDROID)];
+      let answer: (t: Tree) => void = () => undefined;
+      a.it.read = () => new Promise((done) => (answer = done));
+      const pair = pairWindows([a.it, b.it]);
+      pair.input('a', touch(0, 0.25, 0.125));
+      pair.input('a', touch(2, 0.25, 0.125));
+      await vi.advanceTimersByTimeAsync(20);
+      expect(a.sent).toEqual([]);
+      answer(IPHONE);
+      const sent = () => a.sent.map((e) => (e as { p: number }).p);
+      await vi.advanceTimersByTimeAsync(79);
+      expect(sent()).toEqual([0]);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(sent()).toEqual([0, 2]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('touches nothing where the other device has no such thing, and says so on its window', async () => {
