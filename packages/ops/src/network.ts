@@ -32,7 +32,7 @@ import {
   VIA,
   type Capture,
 } from './network-capture.js';
-import { diffLines, shapeLines, valueLine } from './network-body.js';
+import { partLines } from './network-body.js';
 import { awaitRequest, searched } from './network-check.js';
 import { notRead } from './network-watch.js';
 import { harEntries } from './network-har.js';
@@ -405,7 +405,9 @@ export function networkOps(ctx: ServerContext) {
         }
         if (id === undefined) {
           const found =
-            has === undefined ? { read, asked } : await searched(read, detailOf(s, now), asked, has);
+            has === undefined
+              ? { read, asked }
+              : await searched(read, detailOf(s, now), asked, has);
           const source = now.via === 'proxy' ? 'the proxy' : now.via;
           return answer(s, now, found.read, found.asked, source);
         }
@@ -426,18 +428,12 @@ export function networkOps(ctx: ServerContext) {
           );
         const other = diff === undefined ? undefined : read.entries.find((e) => e.id === diff);
         if (diff !== undefined && !other) throw new ToolError(`no request ${diff}`, 'NOT_FOUND');
-        const lines = [
-          line(shown, true),
-          ...(path === undefined ? [] : [valueLine(detail, path, clean)]),
-          ...(shape ? shapeLines(detail) : []),
-          ...(other && diff !== undefined
-            ? diffLines(
-                { e: shownOf(other), d: await detailOf(s, now)(diff) },
-                { e: shown, d: detail },
-                clean,
-              )
-            : []),
-        ];
+        const was =
+          other && diff !== undefined
+            ? { e: shownOf(other), d: await detailOf(s, now)(diff) }
+            : undefined;
+        const parts = partLines({ e: shown, d: detail }, { path, shape }, was, clean);
+        const lines = [line(shown, true), ...parts];
         return reply(lines.join('\n'), { entries: [shown], source: now.via, detail: lines });
       },
     }),

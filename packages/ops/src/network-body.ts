@@ -136,6 +136,20 @@ export const shapeLines = (d: NetworkDetail | undefined) =>
     return side === 'request' && d?.requestBody === undefined ? [] : [unread(d, side)];
   });
 
+type Whole = { e: NetworkEntry; d: NetworkDetail | undefined };
+
+/** The parts of one request a read asks for: a value by its path, its bodies' shapes, what differs from `was`. */
+export const partLines = (
+  now: Whole,
+  asked: { path?: string | undefined; shape?: boolean | undefined },
+  was: Whole | undefined,
+  clean: Clean,
+) => [
+  ...(asked.path === undefined ? [] : [valueLine(now.d, asked.path, clean)]),
+  ...(asked.shape ? shapeLines(now.d) : []),
+  ...(was ? diffLines(was, now, clean) : []),
+];
+
 /** Each place two JSON values differ, by its path, an element of a list against the one of its index. */
 function differences(was: unknown, now: unknown, at: string, key: PathKey | undefined): Differs[] {
   if (Array.isArray(was) && Array.isArray(now))
@@ -163,11 +177,7 @@ const placeOf = (e: NetworkEntry) => `${e.method ?? 'GET'} ${(e.url ?? '').repla
  * What differs between two requests, the earlier first: their address and status, their queries, and their bodies by
  * path where both are JSON. A few lines stand for two bodies that need not be read.
  */
-export function diffLines(
-  was: { e: NetworkEntry; d: NetworkDetail | undefined },
-  now: { e: NetworkEntry; d: NetworkDetail | undefined },
-  clean: Clean,
-) {
+export function diffLines(was: Whole, now: Whole, clean: Clean) {
   const all: Differs[] = [
     ...differences(placeOf(was.e), placeOf(now.e), 'address', undefined),
     ...differences(was.e.status, now.e.status, 'status', undefined),
