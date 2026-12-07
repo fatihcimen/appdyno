@@ -8,7 +8,7 @@ appdyno, bir yapay zekâ ajanının Android emulator'ını kullanmasını sağla
 
 - Node 22 ya da daha yenisi kurulu bir Mac ya da Linux.
 - Android Studio'dan ya da Google'ın platform-tools paketinden gelen `adb` ve Android 8.0 (API 26) ya da daha yenisini çalıştıran bir emulator.
-- Claude Code ya da Cursor gibi bir MCP istemcisi: her biri [İstemci bağlamak](clients.tr.md) sayfasındadır.
+- Bir MCP istemcisi: her biri [İstemci bağlamak](clients.tr.md) sayfasındadır.
 
 ## Kurmak
 

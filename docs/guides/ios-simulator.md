@@ -8,7 +8,7 @@ appdyno is an MCP server that lets an AI agent drive an iOS simulator: it reads 
 
 - A Mac with Node 22 or newer.
 - Xcode, with a simulator of iOS 17 or newer. No account and no signing.
-- An MCP client, such as Claude Code or Cursor: [Connecting a client](clients.md) has each one.
+- An MCP client: [Connecting a client](clients.md) has each one.
 
 ## Set it up
 

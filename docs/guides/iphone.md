@@ -8,7 +8,7 @@ appdyno is an MCP server that lets an AI agent drive a real iPhone on a cable: i
 
 - A Mac with Node 22 or newer, and Xcode.
 - An iPhone with iOS 17 or newer, and its cable.
-- An MCP client, such as Claude Code or Cursor: [Connecting a client](clients.md) has each one.
+- An MCP client: [Connecting a client](clients.md) has each one.
 
 ## Set it up
 

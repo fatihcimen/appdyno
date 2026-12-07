@@ -9,7 +9,7 @@ appdyno is an MCP server that lets an AI agent drive a real Android phone, on a 
 - A Mac with Node 22 or newer. Linux drives Android too, though a phone on USB was not tried there.
 - `adb`, from Android Studio or Google's platform tools.
 - A phone with Android 8.0 (API 26) or newer, and a cable that carries data.
-- An MCP client, such as Claude Code or Cursor: [Connecting a client](clients.md) has each one.
+- An MCP client: [Connecting a client](clients.md) has each one.
 
 ## Set it up
 

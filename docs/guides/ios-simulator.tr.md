@@ -8,7 +8,7 @@ appdyno, bir yapay zekâ ajanının iOS simulator'ını kullanmasını sağlayan
 
 - Node 22 ya da daha yenisi kurulu bir Mac.
 - Xcode ve iOS 17 ya da daha yenisini çalıştıran bir simulator. Hesap da imzalama da gerekmez.
-- Claude Code ya da Cursor gibi bir MCP istemcisi: her biri [İstemci bağlamak](clients.tr.md) sayfasındadır.
+- Bir MCP istemcisi: her biri [İstemci bağlamak](clients.tr.md) sayfasındadır.
 
 ## Kurmak
 
