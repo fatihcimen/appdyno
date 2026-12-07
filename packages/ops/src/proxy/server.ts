@@ -16,7 +16,7 @@ import {
   type Socket,
 } from 'node:net';
 import { readFileSync } from 'node:fs';
-import { connect as tlsConnect, type TLSSocket } from 'node:tls';
+import { connect as tlsConnect, TLSSocket } from 'node:tls';
 import { Folder, sleep, type NetworkControl } from '@appdyno/core';
 import { exchange } from './exchange.js';
 import { H2 } from './h2.js';
@@ -132,7 +132,7 @@ export class ProxyState {
   serve(socket: Socket, origin: string) {
     this.origins.set(socket, origin);
     socket.on('error', () => undefined);
-    if ((socket as TLSSocket).alpnProtocol === 'h2') this.h2.serve(socket, origin);
+    if (socket instanceof TLSSocket && socket.alpnProtocol === 'h2') this.h2.serve(socket, origin);
     else this.http.emit('connection', socket);
   }
 

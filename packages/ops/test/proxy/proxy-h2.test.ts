@@ -127,7 +127,10 @@ describe("appdyno's proxy, for an app that asks for HTTP/2", () => {
     });
     expect(get).toMatchObject({ status: 200, ended: true });
     await ended(dir);
-    const read = must(entries(dir).find((e) => e.method === 'POST'), 'the POST');
+    const read = must(
+      entries(dir).find((e) => e.method === 'POST'),
+      'the POST',
+    );
     expect(read).toMatchObject({ url: `${h2()}/v1/items?page=2`, status: 200, proto: 'h2' });
     // the server was asked with what the app sent, its host as HTTP/2 names one
     expect(two.asked.find((h) => h[':method'] === 'POST')).toMatchObject({
@@ -356,7 +359,11 @@ describe("appdyno's proxy, for an app that asks for HTTP/2", () => {
     a.close();
     await sleep(200);
     await ended(dir);
-    expect(entries(dir).slice(before).map((e) => e.method)).toEqual(['GET']);
+    expect(
+      entries(dir)
+        .slice(before)
+        .map((e) => e.method),
+    ).toEqual(['GET']);
   });
 
   it('ends as it is closed while an app keeps its connection open, with no wait to cut it', async () => {

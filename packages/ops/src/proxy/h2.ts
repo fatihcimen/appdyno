@@ -9,7 +9,7 @@ import {
 } from 'node:http2';
 import type { Socket } from 'node:net';
 import type { Writable } from 'node:stream';
-import type { TLSSocket } from 'node:tls';
+import { TLSSocket } from 'node:tls';
 import { exchange } from './exchange.js';
 import type { ProxyState } from './server.js';
 import { listed, valueOf, type ServerAnswer } from './wire.js';
@@ -62,7 +62,10 @@ const askOn =
         [Symbol.asyncIterator]: () => (stream as AsyncIterable<Buffer>)[Symbol.asyncIterator](),
       };
       // they come before the body's end, so they are there as it ends
-      stream.once('trailers', (trailers) => (up.rawTrailers = pairsOf(trailers)));
+      stream.once(
+        'trailers',
+        (trailers: IncomingHttpHeaders) => (up.rawTrailers = pairsOf(trailers)),
+      );
       answer(up);
     });
     // a stream its server or its connection ended says nothing by itself, where a request of HTTP/1.1 fails
@@ -111,11 +114,14 @@ export class H2 {
       } catch {
         // no path of its origin
       }
-      if (!from || !url) return void stream.close(constants.NGHTTP2_REFUSED_STREAM);
+      if (!from || !url) {
+        stream.close(constants.NGHTTP2_REFUSED_STREAM);
+        return;
+      }
       p.asked.add(from.socket);
       // Node's compatibility API gives an HTTP/2 stream as the request and the answer HTTP/1.1 has
-      const [asked, answer] = [req as unknown as IncomingMessage, res as unknown as ServerResponse];
-      exchange(p, asked, answer, url, from.socket).catch(() =>
+      const asked = req as unknown as IncomingMessage;
+      exchange(p, asked, res as unknown as ServerResponse, url, from.socket).catch(() =>
         stream.close(constants.NGHTTP2_INTERNAL_ERROR),
       );
     });
@@ -147,7 +153,10 @@ export class H2 {
         if (this.sessions.get(host) === mine) this.sessions.delete(host);
       };
       void mine.then((session) => {
-        if (!session) return forget();
+        if (!session) {
+          forget();
+          return;
+        }
         // one that is told to end takes no new request
         session.once('goaway', forget);
         session.once('close', forget);
@@ -160,11 +169,11 @@ export class H2 {
   /** A connection to a host, by HTTP/2 where its server takes that of the two its TLS is offered. */
   private connected(target: URL) {
     return new Promise<ClientHttp2Session | undefined>((resolve) => {
-      const socket = this.p.dial(target, true, ['h2', 'http/1.1']) as TLSSocket;
+      const socket = this.p.dial(target, true, ['h2', 'http/1.1']);
       socket.once('error', () => resolve(undefined));
       socket.once('close', () => resolve(undefined));
       socket.once('secureConnect', () => {
-        if (socket.alpnProtocol !== 'h2') {
+        if (!(socket instanceof TLSSocket) || socket.alpnProtocol !== 'h2') {
           this.plain.add(target.host);
           socket.destroy();
           return;

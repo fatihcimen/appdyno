@@ -196,7 +196,7 @@ describe.skipIf(!serial)('HTTP/2 through the probe on Android', () => {
     async (ctx) => {
       await s.ok('open_link', { url: 'appdyno-fixture://open/network' });
       // a build of the fixture with no gRPC button has no such call to make
-      if (!/gRPC/.test((await s.ok('read_screen')).text)) ctx.skip();
+      if (!(await s.ok('read_screen')).text.includes('gRPC')) ctx.skip();
       const call = `https://10.0.2.2:${two.port}/echo.Echo/Say`;
       const said = await screenSays(s.ok, call, 'grpc', /grpc -?\d+ \d+|failed: [^\n"]*/);
       out(`gRPC through the proxy: ${said.said}`);

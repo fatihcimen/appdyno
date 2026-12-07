@@ -158,7 +158,10 @@ export async function exchange(
   const h2 = !!streamOf(res);
   const raw = requestPairs(req.rawHeaders);
   // its capture has stopped: the app finds no proxy here any more
-  if (!c) return void closeOn(res);
+  if (!c) {
+    closeOn(res);
+    return;
+  }
   let method = req.method ?? 'GET';
   const started = Date.now();
   const n = p.next();

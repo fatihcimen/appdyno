@@ -137,7 +137,10 @@ export function h2Through(port: number, origin: string, ca: string, alpn = ['h2'
     });
     c.on('error', reject);
     c.on('connect', (res, socket) => {
-      if (res.statusCode !== 200) return void reject(new Error(`CONNECT ${res.statusCode ?? 0}`));
+      if (res.statusCode !== 200) {
+        reject(new Error(`CONNECT ${res.statusCode ?? 0}`));
+        return;
+      }
       const secure = tlsConnect({ socket, servername: u.hostname, ca, ALPNProtocols: alpn });
       secure.on('error', reject);
       secure.once('secureConnect', () => {
@@ -164,8 +167,8 @@ export function h2Through(port: number, origin: string, ca: string, alpn = ['h2'
               let trailers: IncomingHttpHeaders | undefined;
               let ended = false;
               const parts: Buffer[] = [];
-              stream.on('response', (h) => (headers = h));
-              stream.on('trailers', (t) => (trailers = t));
+              stream.on('response', (h: IncomingHttpHeaders) => (headers = h));
+              stream.on('trailers', (t: IncomingHttpHeaders) => (trailers = t));
               stream.on('data', (d: Buffer) => parts.push(d));
               stream.on('end', () => (ended = true));
               stream.on('error', () => undefined);
