@@ -109,10 +109,7 @@ const everythingIn = (dir: string): string =>
         .join('\n')
     : '';
 
-/**
- * The value as itself, not as a part of a longer number: the time in milliseconds kept on every Activity line holds a
- * PIN's four digits about once in a thousand runs.
- */
+/** The value as itself, not inside a longer number: an Activity line's millisecond time may hold a PIN's digits. */
 const itself = (value: string) =>
   new RegExp(`(?<![0-9])${value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![0-9])`);
 
