@@ -109,10 +109,20 @@ export async function talkServer() {
   };
 }
 
+/**
+ * The fixture's Network screen by its link, and `url` typed into its field once the field stands on the screen: a touch
+ * made before it is there finds no field.
+ */
+export async function urlTyped(ok: Call, url: string) {
+  await ok('open_link', { url: 'appdyno-fixture://open/network' });
+  const field = await ok('check_element', { selector: { id: 'url_input' }, timeoutMs: 5_000 });
+  expect(field.data.met, field.text).toBe(true);
+  await ok('type_text', { selector: { id: 'url_input' }, text: url, replace: true });
+}
+
 /** What the fixture's Network screen says once a tap of `button` has an answer to `url`: its result line and its code. */
 export async function screenSays(ok: Call, url: string, button: string, until: RegExp) {
-  await ok('open_link', { url: 'appdyno-fixture://open/network' });
-  await ok('type_text', { selector: { id: 'url_input' }, text: url, replace: true });
+  await urlTyped(ok, url);
   await ok('tap_screen', { selector: { id: button } });
   for (let i = 0; i < 60; i++) {
     const text = (await ok('read_screen')).text.replaceAll('\\"', '"');
