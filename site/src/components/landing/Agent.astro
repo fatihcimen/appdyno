@@ -50,7 +50,8 @@ const rest = [
     margin: 32px 0 0;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    /* three to a row on a desktop, so that nine fill three rows */
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
     gap: 16px;
   }
   li {
