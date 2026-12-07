@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { cpus, loadavg } from 'node:os';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { viewerBinary, ViewerProcess, type ViewerMessage } from '../packages/core/src/index.js';
 import { simulatorProvider } from '../packages/driver-apple/src/index.js';
@@ -16,9 +17,9 @@ import { untilWithin } from './until.js';
  */
 const ids = [process.env.APPDYNO_IOS_UDID ?? '', process.env.APPDYNO_IOS_UDID_2 ?? ''];
 const BOOT_MS = 180_000;
-/** Both booted, then a quiet Mac: quietHost waits up to 5 min. */
-const READY_MS = 2 * BOOT_MS + 330_000;
-/** A choice's picture: a simulator's stream is a helper's to start, under a second on this Mac. */
+/** Both booted and listed, a quiet Mac (quietHost waits up to 5 min), then the window's own choice and its picture. */
+const READY_MS = 2 * BOOT_MS + 390_000;
+/** A choice's picture: the simulator's own surface, from CoreSimulator; 0.1 to 3.7 s in 1.5.1's sweep. */
 const PICTURE_MS = 5_000;
 /** Past the 5 s a stream left before its picture waits for its stage's goodbye. */
 const STANDS_MS = 12_000;
@@ -26,6 +27,7 @@ const until = untilWithin(30_000);
 const booted = (id: string) =>
   execFileSync('xcrun', ['simctl', 'list', 'devices', 'booted'], { encoding: 'utf8' }).includes(id);
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const load = () => `host load ${(loadavg()[0] ?? 0).toFixed(1)} on ${String(cpus().length)} cores`;
 
 describe.runIf(ids.every(Boolean) && ids[0] !== ids[1])(
   "the hub's room between two simulators",
@@ -38,6 +40,31 @@ describe.runIf(ids.every(Boolean) && ids[0] !== ids[1])(
     const choose = (id: string) => link.send({ op: 'poke', id });
     const pictureAfter = (id: string, from: number) =>
       told.find((m) => m.op === 'first' && m.stage === id && m.at >= from);
+    /** The device the window chose by itself, the first running one it listed: one chosen again opens nothing anew. */
+    const ownChoice = () => {
+      for (const m of told) if (m.op === 'hub' && m.action === 'select') return m.serial ?? '';
+      return undefined;
+    };
+    /** What went between the window and the hub from `begun` on, to see where a choice stood. */
+    const timeline = (begun: number) => {
+      const word = (v: unknown) => (typeof v === 'string' ? v : '');
+      const line = (who: string, m: Record<string, unknown> & { at: number }) =>
+        `${String(m.at - begun)} ${who} ${word(m.op)} ${(word(m.stage) || word(m.id) || word(m.serial)).slice(0, 4)} ${word(m.state)}`;
+      return [
+        ...sent.filter((m) => m.at >= begun && m.op !== 'hub').map((m) => line('hub→', m)),
+        ...told
+          .filter((m) => m.at >= begun && m.op !== 'stats')
+          .map((m) => line('←win', m as unknown as Record<string, unknown> & { at: number })),
+      ]
+        .sort((a, b) => Number(a.split(' ')[0]) - Number(b.split(' ')[0]))
+        .join('\n');
+    };
+    /** A choice's picture in its time, else what went between window and hub from `begun` on, and the load. */
+    const pictureWithin = (id: string, from: number, begun: number) =>
+      until(`${id}'s picture`, () => !!pictureAfter(id, from), PICTURE_MS).catch((e: unknown) => {
+        console.log(`${timeline(begun)}\n${load()}`);
+        throw e;
+      });
 
     beforeAll(async () => {
       for (const id of ids)
@@ -64,6 +91,10 @@ describe.runIf(ids.every(Boolean) && ids[0] !== ids[1])(
       // a simulator booted here starts its services for a minute or more after bootstatus, and a choice timed in that
       // took over 5 s on a Mac at a load of 300
       await quietHost();
+      // the window opens by itself on the first running device it lists, and stands still before anything is timed
+      await until("the window's own choice", () => ownChoice() !== undefined);
+      const own = ownChoice() ?? '';
+      if (ids.includes(own)) await until(`${own}'s picture`, () => !!pictureAfter(own, 0));
     }, READY_MS);
 
     afterAll(async () => {
@@ -75,17 +106,20 @@ describe.runIf(ids.every(Boolean) && ids[0] !== ids[1])(
 
     it('shows each device chosen within its time, one after the other', async () => {
       const took: number[] = [];
+      // each choice opens a device not standing already: a choice of the one the window chose by itself asks the hub
+      // nothing, and its picture came before the clock started, once the quiet was waited for
+      const order = ownChoice() === ids[0] ? [ids[1], ids[0]] : ids;
       for (let k = 0; k < 10; k++) {
-        const id = ids[k % 2] ?? '';
+        const id = order[k % 2] ?? '';
         const from = Date.now();
         choose(id);
-        await until(`${id}'s picture`, () => pictureAfter(id, from) !== undefined, PICTURE_MS);
+        await pictureWithin(id, from, from - 500);
         took.push((pictureAfter(id, from)?.at ?? 0) - from);
         await pause(1_000);
       }
       const sorted = [...took].sort((a, b) => a - b);
       console.log(
-        `a choice to its picture, ms: ${took.join(' ')}; p50 ${String(sorted[5])}, most ${String(sorted.at(-1))}`,
+        `a choice to its picture, ms: ${took.join(' ')}; p50 ${String(sorted[5])}, most ${String(sorted.at(-1))}; ${load()}`,
       );
       // how long the window said Connecting for each: the word a person sees while they switch
       const said = sent.filter((m) => m.op === 'status');
@@ -108,28 +142,8 @@ describe.runIf(ids.every(Boolean) && ids[0] !== ids[1])(
       const last = ids[0] ?? '';
       const from = Date.now();
       choose(last);
-      await until(
-        `${last}'s picture`,
-        () => pictureAfter(last, from) !== undefined,
-        PICTURE_MS,
-      ).catch((e: unknown) => {
-        // what went between the window and the hub from the quick choices on, to see where it stood
-        const begun = from - 3_500;
-        const word = (v: unknown) => (typeof v === 'string' ? v : '');
-        const line = (who: string, m: Record<string, unknown> & { at: number }) =>
-          `${String(m.at - begun)} ${who} ${word(m.op)} ${(word(m.stage) || word(m.id)).slice(0, 4)} ${word(m.state)}`;
-        console.log(
-          [
-            ...sent.filter((m) => m.at >= begun && m.op !== 'hub').map((m) => line('hub→', m)),
-            ...told
-              .filter((m) => m.at >= begun && m.op !== 'stats')
-              .map((m) => line('←win', m as unknown as Record<string, unknown> & { at: number })),
-          ]
-            .sort((a, b) => Number(a.split(' ')[0]) - Number(b.split(' ')[0]))
-            .join('\n'),
-        );
-        throw e;
-      });
+      // what went between the window and the hub from the quick choices on, where it does not come
+      await pictureWithin(last, from, from - 3_500);
       const shown = pictureAfter(last, from)?.at ?? 0;
       await pause(STANDS_MS);
       const quits = sent.filter((m) => m.op === 'quit' && m.stage === last && m.at > shown);
