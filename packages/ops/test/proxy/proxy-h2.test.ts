@@ -1,16 +1,17 @@
 import { mkdtempSync, readFileSync } from 'node:fs';
-import { connect, constants, createServer } from 'node:http2';
+import { request } from 'node:http';
+import { connect, constants, createSecureServer } from 'node:http2';
 import { createServer as createNetServer, type AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { connect as tlsConnect, TLSSocket } from 'node:tls';
+import { connect as tlsConnect } from 'node:tls';
 import { letGo, listHeld, must, probeEntries, sleep, type NetworkControl } from '@appdyno/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ruleLine, rulesOf } from '../../src/network-rules.js';
 import type { RunningProxy } from '../../src/proxy/server.js';
 import { sessionCa } from '../../src/proxy/tls.js';
 import { FAILED } from '../../src/proxy/wire.js';
-import { h2Origin, h2Through } from './proxy-h2-net.js';
+import { frameOf, h2ByHand, h2Origin, h2Through } from './proxy-h2-net.js';
 import { folder, log, origin, proxyFor, tell, viaTunnel } from './proxy-net.js';
 
 const entries = (dir: string) => probeEntries(log(dir));
@@ -32,36 +33,29 @@ const control = (rules: string[], more: Partial<NetworkControl> = {}): NetworkCo
   ...more,
 });
 
-describe('a connection whose TLS was ended by hand, given to an HTTP/2 server that never listens', () => {
-  it("is read from its handshake's end on, its session made in the call that gives it", async () => {
+describe("a secure HTTP/2 server of Node's that never listens, given a connection as it came", () => {
+  it('ends its TLS, and answers by HTTP/2 or HTTP/1.1 as the client asked there', async () => {
     const ca = await sessionCa(mkdtempSync(join(tmpdir(), 'appdyno-h2-bare-')));
-    const context = await ca.leaf('bare.test');
-    const h2 = createServer((req, res) => res.end(`${req.method} ${req.url} ${req.httpVersion}`));
-    let made = 0;
-    h2.on('session', () => made++);
-    let madeInCall: number | undefined;
+    const leaf = await ca.pem('bare.test');
     const tcp = createNetServer((raw) => {
-      const secure = new TLSSocket(raw, {
-        isServer: true,
-        secureContext: context,
-        ALPNProtocols: ['h2', 'http/1.1'],
-      });
-      secure.on('error', () => undefined);
-      secure.once('secure', () => {
-        h2.emit('connection', secure);
-        madeInCall = made;
-      });
+      raw.on('error', () => undefined);
+      const h2 = createSecureServer({ ...leaf, allowHTTP1: true }, (req, res) =>
+        res.end(`${req.method} ${req.url} ${req.httpVersion}`),
+      );
+      h2.emit('connection', raw);
     });
     const port = await new Promise<number>((r) =>
       tcp.listen(0, '127.0.0.1', () => r((tcp.address() as AddressInfo).port)),
     );
-    const secure = tlsConnect({
-      port,
-      host: '127.0.0.1',
-      servername: 'bare.test',
-      ca: readFileSync(ca.certFile),
-      ALPNProtocols: ['h2'],
-    });
+    const opened = (alpn: string[]) =>
+      tlsConnect({
+        port,
+        host: '127.0.0.1',
+        servername: 'bare.test',
+        ca: readFileSync(ca.certFile),
+        ALPNProtocols: alpn,
+      });
+    const secure = opened(['h2', 'http/1.1']);
     const session = connect('https://bare.test', { createConnection: () => secure });
     try {
       const body = await new Promise<string>((resolve, reject) => {
@@ -74,7 +68,24 @@ describe('a connection whose TLS was ended by hand, given to an HTTP/2 server th
       });
       expect(secure.alpnProtocol).toBe('h2');
       expect(body).toBe('GET /x 2.0');
-      expect(madeInCall).toBe(1);
+      const plain = opened(['http/1.1']);
+      const said = await new Promise<string>((resolve, reject) => {
+        const r = request({
+          createConnection: () => plain,
+          path: '/y',
+          headers: { host: 'bare.test' },
+        });
+        r.on('error', reject);
+        r.on('response', (res) => {
+          let got = '';
+          res.setEncoding('utf8');
+          res.on('data', (d: string) => (got += d));
+          res.on('end', () => resolve(got));
+        });
+        r.end();
+      });
+      plain.destroy();
+      expect(said).toBe('GET /y 1.1');
     } finally {
       session.destroy();
       tcp.close();
@@ -225,14 +236,14 @@ describe("appdyno's proxy, for an app that asks for HTTP/2", () => {
       // held until the app gives up, here the test's hold
       ['timeout', constants.NGHTTP2_CANCEL],
     ] as const) {
-      expect(await a.ask(`/${fail}`), fail).toMatchObject({ ended: false, rst: code });
+      expect(await a.ask(`/${fail}`), fail).toMatchObject({ status: undefined, rst: code });
       expect(await ended(dir)).toMatchObject({ how: 'failed', error: FAILED[fail] });
       // the same connection takes the next
       expect(await a.ask('/fine'), fail).toMatchObject({ status: 200, ended: true });
     }
     // the server's headers come, then nothing
     const stalled = await a.ask('/stall');
-    expect(stalled).toMatchObject({ status: 200, body: '', ended: false });
+    expect(stalled).toMatchObject({ status: 200, body: '', rst: constants.NGHTTP2_CANCEL });
     expect(await ended(dir)).toMatchObject({ status: 200, error: FAILED.stall });
     expect(await a.ask('/fine')).toMatchObject({ status: 200, ended: true });
     a.close();
@@ -242,7 +253,7 @@ describe("appdyno's proxy, for an app that asks for HTTP/2", () => {
     set(['*/big fail=cut']);
     const a = await app();
     const cut = await a.ask('/big');
-    expect(cut).toMatchObject({ status: 200, ended: false, rst: constants.NGHTTP2_CANCEL });
+    expect(cut).toMatchObject({ status: 200, rst: constants.NGHTTP2_CANCEL });
     expect(cut.body).toHaveLength(50_000);
     expect(await ended(dir)).toMatchObject({ error: FAILED.cut, bytes: 50_000 });
     expect(await a.ask('/fine')).toMatchObject({ status: 200, ended: true });
@@ -260,7 +271,7 @@ describe("appdyno's proxy, for an app that asks for HTTP/2", () => {
     expect(Date.now() - before).toBeGreaterThanOrEqual(1_100);
     set([], { throttle: { delayMs: [0, 0], down: 0, up: 0, loss: 100 } });
     const lost = await a.ask('/x');
-    expect(lost).toMatchObject({ ended: false, rst: constants.NGHTTP2_INTERNAL_ERROR });
+    expect(lost).toMatchObject({ status: undefined, rst: constants.NGHTTP2_INTERNAL_ERROR });
     expect(await ended(dir)).toMatchObject({ how: 'lost', error: FAILED.reset });
     set([]);
     expect(await a.ask('/fine')).toMatchObject({ status: 200, ended: true });
@@ -270,7 +281,8 @@ describe("appdyno's proxy, for an app that asks for HTTP/2", () => {
   it('lets a small request through while a long upload of the same connection waits unread', async () => {
     set(['two.test/up delayMs=1500']);
     const a = await app();
-    // more than a stream's own 64 kB, and than a connection's where it is left as it starts
+    // more than a stream's own 64 kB may hold unread: Node gives a connection's window back as bytes come, so one
+    // stream that waits holds its own alone
     const up = a.ask('/up', { method: 'POST', body: Buffer.alloc(200_000, 7) });
     await sleep(200);
     const before = Date.now();
@@ -281,6 +293,28 @@ describe("appdyno's proxy, for an app that asks for HTTP/2", () => {
     expect(JSON.parse(sent.body)).toMatchObject({ body: '200000 bytes' });
     a.close();
   });
+
+  it('carries many requests at once with long bodies each way, on one connection, and goes on', async () => {
+    set([]);
+    const a = await app();
+    const body = Buffer.alloc(1024 * 1024, 7);
+    for (let round = 0; round < 3; round++) {
+      const got = await Promise.all(
+        Array.from({ length: 24 }, () => a.ask('/echo', { method: 'POST', body })),
+      );
+      expect(got.map((g) => [g.status, g.bytes])).toEqual(got.map(() => [200, body.length]));
+    }
+    // and with its answers kept to the throttle's pace, each stream waiting on the link
+    set([], { throttle: { delayMs: [0, 0], down: 20_000_000, up: 0, loss: 0 } });
+    const paced = await Promise.all(
+      Array.from({ length: 12 }, () => a.ask('/echo', { method: 'POST', body })),
+    );
+    expect(paced.map((g) => g.bytes)).toEqual(paced.map(() => body.length));
+    set([]);
+    expect(await a.ask('/fine')).toMatchObject({ status: 200, ended: true });
+    a.close();
+    await ended(dir);
+  }, 60_000);
 
   it("hands the app the server's trailers after its body, as gRPC says its status", async () => {
     set([]);
@@ -319,14 +353,33 @@ describe("appdyno's proxy, for an app that asks for HTTP/2", () => {
     expect(entries(dir).at(-1)?.error).toBeUndefined();
   });
 
-  it('takes a PRIORITY frame, of a stream not yet opened too, and the connection goes on', async () => {
+  it('takes PRIORITY frames and headers that say how a request ranks, written by hand, and the connection goes on', async () => {
     set([]);
-    const a = await app();
-    expect(await a.ask('/before')).toMatchObject({ status: 200 });
-    // 5 bytes of type 2 on stream 99: it depends on stream 0, with weight 16
-    const priority = Buffer.from([0, 0, 5, 2, 0, 0, 0, 0, 99, 0, 0, 0, 0, 15]);
-    a.write(priority);
-    expect(await a.ask('/after')).toMatchObject({ status: 200, ended: true });
+    const a = await h2ByHand(proxy.port, h2(), ca);
+    const authority = `two.test:${two.port}`;
+    // GET, https, then the path and the authority as they are, by their names' places in HPACK's table
+    const asks = (path: string) =>
+      Buffer.concat([
+        Buffer.from([0x82, 0x87, 0x04, path.length]),
+        Buffer.from(path),
+        Buffer.from([0x01, authority.length]),
+        Buffer.from(authority),
+      ]);
+    // it depends on stream 0, with weight 16
+    const rank = Buffer.from([0, 0, 0, 0, 15]);
+    a.write(
+      // HEADERS that end the stream and the headers, with a priority before them
+      frameOf(1, 0x25, 1, Buffer.concat([rank, asks('/ranked')])),
+      // PRIORITY of that stream, and of one not yet opened
+      frameOf(2, 0, 1, rank),
+      frameOf(2, 0, 99, rank),
+    );
+    // its answer's headers start with status 200, as HPACK's table has it
+    expect((await a.until(1, 1)).payload[0]).toBe(0x88);
+    a.write(frameOf(1, 0x05, 3, asks('/after')));
+    expect((await a.until(1, 3)).payload[0]).toBe(0x88);
+    // no stream reset, and the connection not told to go away
+    expect(a.got.filter((f) => f.type === 3 || f.type === 7)).toEqual([]);
     a.close();
     expect(await ended(dir)).toMatchObject({ url: `${h2()}/after`, status: 200, proto: 'h2' });
   });
