@@ -65,3 +65,17 @@ copy?.addEventListener('click', () => {
     navigator.clipboard.writeText(copy.dataset.copy ?? '').then(copied, select);
   else select();
 });
+
+// the switch turns the page to the other look and keeps the choice where the docs keep theirs
+document.querySelector('[data-theme-switch]')?.addEventListener('click', () => {
+  const root = document.documentElement;
+  const dark = root.dataset.theme
+    ? root.dataset.theme === 'dark'
+    : matchMedia('(prefers-color-scheme: dark)').matches;
+  root.dataset.theme = dark ? 'light' : 'dark';
+  try {
+    localStorage.setItem('starlight-theme', root.dataset.theme);
+  } catch {
+    // nothing to keep it in: the page still turns
+  }
+});

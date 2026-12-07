@@ -33,6 +33,7 @@ export const tr: Words = {
   nav: {
     label: 'Site',
     skip: 'İçeriğe geç',
+    theme: 'Aydınlık ve karanlık arasında geçiş yap',
     agent: 'Neler yapar',
     console: 'Deneyin',
     mac: 'Mac uygulaması',

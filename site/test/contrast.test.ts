@@ -28,9 +28,26 @@ const ratio = (a: string, b: string) => {
   return (light + 0.05) / (dark + 0.05);
 };
 
+/** A sheet's two sets where each colour that differs is `light-dark(bright, dark)`. */
+const schemesOf = (file: string) => {
+  const props = propsOf(readFileSync(new URL(`../src/styles/${file}`, import.meta.url), 'utf8'));
+  const pick = (which: 1 | 2): Record<string, string> =>
+    Object.fromEntries(
+      Object.entries(props).map(([name, said]) => {
+        const value = String(said);
+        return [
+          name,
+          /^light-dark\((#[0-9a-f]{6}), (#[0-9a-f]{6})\)$/.exec(value)?.[which] ?? value,
+        ];
+      }),
+    );
+  assert.notDeepEqual(pick(1), pick(2), `${file} has one set only`);
+  return [pick(1), pick(2)] as const;
+};
+
 /** Holds each text colour to AA's 4.5:1 on each ground it is written on, in both sets of a sheet. */
-const holds = (file: string, at: string, written: Record<string, string[]>) => {
-  const [light, dark] = setsOf(file, at);
+const holds = (file: string, written: Record<string, string[]>) => {
+  const [light, dark] = schemesOf(file);
   const failed = [light, dark].flatMap((set, i) =>
     Object.entries(written).flatMap(([text, grounds]) =>
       grounds.flatMap((ground) => {
@@ -50,7 +67,7 @@ test('the ratio is the one WCAG gives', () => {
 });
 
 test('every text of the landing page has 4.5:1 on its ground, light and dark', () => {
-  holds('tokens.css', '@media (prefers-color-scheme: dark)', {
+  holds('tokens.css', {
     // headings, body text, the install line, a dial's number, the cards
     '--fg': ['--floor', '--panel', '--term'],
     '--soft': ['--floor', '--panel'],
