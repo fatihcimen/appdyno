@@ -66,12 +66,19 @@ authorityKeyIdentifier = keyid
 /** A time as `openssl ca` takes it: 20261118163435Z. */
 const stamp = (ms: number) => `${new Date(ms).toISOString().replace(/[-:T]|\.\d+Z$/g, '')}Z`;
 
-/** The capture's own CA: its name, its certificate's file and its SHA-256, and a certificate it signs for a host. */
+/** A host's certificate with its CA's after it, and its key, as a TLS server takes them. */
+export type Leaf = { key: Buffer; cert: string };
+
+/**
+ * The capture's own CA: its name, its certificate's file and its SHA-256, and a certificate it signs for a host, as a
+ * context for one connection's TLS or, by `pem`, as a TLS server of Node's takes it.
+ */
 export type SessionCa = {
   name: string;
   certFile: string;
   sha256: string;
   leaf(host: string): Promise<SecureContext>;
+  pem(host: string): Promise<Leaf>;
 };
 
 /**
@@ -118,7 +125,7 @@ async function caIn(home: string, name: string, days: string, made = false): Pro
   if (!made) await makeCa(at, name, days);
   const key = readFileSync(at('leaf.key'));
   const pem = readFileSync(at('ca.pem'), 'utf8');
-  const leaves = new Map<string, Promise<SecureContext>>();
+  const leaves = new Map<string, { pem: Promise<Leaf>; context: Promise<SecureContext> }>();
   const sign = async (host: string) => {
     // it goes into openssl's configuration: a name or an address, and nothing that could be more
     if (!isIP(host) && !/^[a-z0-9_-]+(\.[a-z0-9_-]+)*$/.test(host))
@@ -137,22 +144,25 @@ async function caIn(home: string, name: string, days: string, made = false): Pro
       rmSync(db, { recursive: true, force: true });
     }
     chmodSync(at(`${file}.pem`), 0o600);
-    return createSecureContext({ key, cert: `${readFileSync(at(`${file}.pem`), 'utf8')}${pem}` });
+    return { key, cert: `${readFileSync(at(`${file}.pem`), 'utf8')}${pem}` };
+  };
+  // each host's once, however many connections ask for it at the same moment
+  const signed = (host: string) => {
+    const h = host.toLowerCase();
+    let made = leaves.get(h);
+    if (!made) {
+      const pem = sign(h);
+      made = { pem, context: pem.then(createSecureContext) };
+      leaves.set(h, made);
+      made.context.catch(() => leaves.delete(h));
+    }
+    return made;
   };
   return {
     name,
     certFile: at('ca.pem'),
     sha256: new X509Certificate(pem).fingerprint256,
-    // each host's once, however many connections ask for it at the same moment
-    leaf: (host) => {
-      const h = host.toLowerCase();
-      let made = leaves.get(h);
-      if (!made) {
-        made = sign(h);
-        leaves.set(h, made);
-        made.catch(() => leaves.delete(h));
-      }
-      return made;
-    },
+    leaf: (host) => signed(host).context,
+    pem: (host) => signed(host).pem,
   };
 }
