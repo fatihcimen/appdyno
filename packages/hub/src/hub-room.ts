@@ -101,7 +101,7 @@ export class HubRoom {
     // stands could not be left for it, and the question goes as a closed window's does
     parent.onAsk = (serial) => {
       if (this.showing.some((s) => pathOn(s)))
-        void this.letGo(serial, 'a question came on it while a goal stands');
+        void this.letGo(serial, 'it was wanted while a goal stands');
     };
   }
 
