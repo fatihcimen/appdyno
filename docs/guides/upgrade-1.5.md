@@ -2,40 +2,40 @@
 
 [Türkçe](upgrade-1.5.tr.md)
 
-1.5 renames nothing. The 28 tools keep their names, their commands and their arguments, and each parameter or action it adds may be left out. What a 1.4 setup may meet is in how accessibility is judged: a flow's `audit` step counts fewer findings unless it is told otherwise, and an accessibility issue's `rule` has a new id. One more is a capture through a proxy app you run, which is read from its export. This page is each of them.
+1.5 renames nothing. The 28 tools keep their names, their commands and their arguments, and each parameter or action it adds may be left out. What a 1.4 setup may meet is in how accessibility is judged: a flow's `audit` step counts findings judged by WCAG, every one of them from 1.5.2 where 1.5.1 counted only the certain failures, and an accessibility issue's `rule` has a new id. One more is a capture through a proxy app you run, which is read from its export. This page is each of them.
 
 ## In short
 
-| what you have                                         | what to do                                                   |
-| ----------------------------------------------------- | ------------------------------------------------------------ |
-| a flow whose `audit` step must count every issue      | [add `gate=all`](#a-flows-audit-counts-certain-failures)     |
-| a flow whose `audit` step passes where it failed      | [see what it counts](#a-flows-audit-counts-certain-failures) |
-| a recording that kept an `audit` step's `max=` in 1.4 | [give it a gate](#a-flows-audit-counts-certain-failures)     |
-| code or a filter that reads an issue's `rule`         | [match the new ids](#an-issues-rule-is-appdynos-own)         |
-| a capture through a proxy app you run                 | [export it as HAR](#a-capture-through-a-proxy-app-you-run)   |
-| the tools' names, a flow with no `audit`, the devices | [nothing](#what-stays-the-same)                              |
+| what you have                                                  | what to do                                                                |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| a flow whose `audit` step has no `gate=`                       | [it counts every finding, as in 1.4](#a-flows-audit-counts-every-finding) |
+| a flow whose `audit` step passed on 1.5.1 and fails on 1.5.2   | [keep a baseline, or give it a gate](#a-flows-audit-counts-every-finding) |
+| a recording made with 1.5.1 that kept an `audit` step's `max=` | [add `gate=certain`](#a-flows-audit-counts-every-finding)                 |
+| code or a filter that reads an issue's `rule`                  | [match the new ids](#an-issues-rule-is-appdynos-own)                      |
+| a capture through a proxy app you run                          | [export it as HAR](#a-capture-through-a-proxy-app-you-run)                |
+| the tools' names, a flow with no `audit`, the devices          | [nothing](#what-stays-the-same)                                           |
 
-## A flow's audit counts certain failures
+## A flow's audit counts every finding
 
-In 1.4 a flow's `audit` step counted every issue the device's audit gave, and failed where there were more than `max=` allows. In 1.5 the findings are judged by WCAG, each with how sure it is, and the step counts only the failed WCAG findings that are `certain`, unless `gate=` says otherwise.
+In 1.4 a flow's `audit` step counted every issue the device's audit gave, and failed where there were more than `max=` allows. In 1.5 the findings are judged by WCAG, each with how sure it is, and `gate=` says which of them a step counts. A step with no `gate=` counts every finding, as 1.4 did.
 
-So a step that failed in 1.4 can pass in 1.5. On Android a contrast read from pixels and a target are `likely`, and on iOS the system's audit gives nothing `certain`: none of them is counted by a step with no `gate=`.
+1.5.1 counted only the failed WCAG findings that are `certain` there, and 1.5.2 counts every finding again. On 1.5.1 a step that failed in 1.4 could pass with no word of it: on Android a contrast read from pixels and a target are `likely`, and on iOS the system's audit gives nothing `certain`, so on an iOS simulator a control with no description and a text at 1.41:1 failed no step that had no `gate=`. So a step with no `gate=` that passed on 1.5.1 can fail on 1.5.2.
 
 ```
-# 1.4: every issue counts
+# 1.4 and 1.5.2: every finding counts
 audit max=2
 
-# 1.5: every finding counts
-audit gate=all max=2
+# what 1.5.1 counted
+audit gate=certain max=2
 ```
 
-- `gate=certain`, the gate of a step that names none, counts the failed WCAG findings that are certain.
-- `gate=likely` counts those that are likely too.
-- `gate=all` counts every finding, those for a person and the platform's own guidance among them.
+- `gate=all`, the gate of a step that names none, counts every finding, those for a person and the platform's own guidance among them.
+- `gate=likely` counts the failed WCAG findings that are certain or likely.
+- `gate=certain` counts the failed WCAG findings that are certain.
 
-A `max=` that a 1.4 recording kept was a count of every issue: `gate=all` keeps it a count of every finding. A recording made with 1.5 keeps as `max=` what the `certain` gate counted.
+A recording writes the gate it counted by, as `audit gate=all max=2`, so that its `max=` stays that gate's count. A recording made with 1.5.1 wrote no gate and kept as `max=` what the `certain` gate counted: add `gate=certain` to its `audit` steps, or set `max=` again. A `max=` that a 1.4 recording kept was a count of every issue, and is a count of every finding again.
 
-A team that would fail CI only on a new finding keeps a baseline in place of a `max=`: [Accessibility baseline](accessibility-baseline.md) has the steps. [Flows](flows.md#counts-the-clipboard-a-notification-and-an-audit) has every option of the step.
+A team that would fail CI only on a new finding keeps a baseline in place of a `max=`: the findings it accepted go into `.appdyno/a11y-baseline.json` with `--update-baselines`, and the step fails on a new one alone. [Accessibility baseline](accessibility-baseline.md) has the steps. [Flows](flows.md#counts-the-clipboard-a-notification-and-an-audit) has every option of the step.
 
 ## An issue's rule is appdyno's own
 

@@ -34,7 +34,7 @@ audit gate=likely max=0
 audit baseline=.appdyno/checkout-a11y.json
 ```
 
-now counts only the findings that are new against the file, and of those only the ones its `gate=` counts (`certain` unless given), against its `max=` (0 unless given). `baseline=` names another file, from the project's root; a file it names must exist, or the flow is refused before its first step.
+now counts only the findings that are new against the file, and of those only the ones its `gate=` counts (`all`, every finding, unless given), against its `max=` (0 unless given). `baseline=` names another file, from the project's root; a file it names must exist, or the flow is refused before its first step.
 
 A step that passes says what the file said, after its line:
 
@@ -46,7 +46,7 @@ A step that fails names the new findings first, by id, criteria and value, then 
 
 ```
 flows/checkout.flow:7: step 3 failed: audit
-1 new failed certain findings, and this step allows 0: p2x4 1.1.1,4.1.2 image control, no name; against .appdyno/a11y-baseline.json: new 1; known 5; waived 2
+1 new findings, and this step allows 0: p2x4 1.1.1,4.1.2 image control, no name; against .appdyno/a11y-baseline.json: new 1; known 5; waived 2
 ```
 
 `check_screen` with `baseline` lists only the new findings, each a line, and counts the rest on one line. Each finding of its structured answer has `baseline`: `new`, `known` or `waived`, the new ones first. The first line still counts every finding of the screen, and `dir` keeps every finding in `scan.json`: a baseline or a waiver hides nothing from the record.

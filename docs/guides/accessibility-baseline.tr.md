@@ -34,7 +34,7 @@ audit gate=likely max=0
 audit baseline=.appdyno/checkout-a11y.json
 ```
 
-artık yalnızca dosyaya göre yeni olan bulguları sayar, onlardan da yalnızca `gate=`'inin saydıklarını (verilmezse `certain`), `max=`'ine karşı (verilmezse 0). `baseline=` projenin kökünden başka bir dosyayı adlandırır; adlandırdığı dosya bulunmalıdır, yoksa flow ilk adımından önce reddedilir.
+artık yalnızca dosyaya göre yeni olan bulguları sayar, onlardan da yalnızca `gate=`'inin saydıklarını (verilmezse `all`, yani her bulgu), `max=`'ine karşı (verilmezse 0). `baseline=` projenin kökünden başka bir dosyayı adlandırır; adlandırdığı dosya bulunmalıdır, yoksa flow ilk adımından önce reddedilir.
 
 Geçen bir adım, satırından sonra dosyanın ne dediğini söyler:
 
@@ -46,7 +46,7 @@ Başarısız olan bir adım önce yeni bulguları kimlik, ölçüt ve değerle a
 
 ```
 flows/checkout.flow:7: step 3 failed: audit
-1 new failed certain findings, and this step allows 0: p2x4 1.1.1,4.1.2 image control, no name; against .appdyno/a11y-baseline.json: new 1; known 5; waived 2
+1 new findings, and this step allows 0: p2x4 1.1.1,4.1.2 image control, no name; against .appdyno/a11y-baseline.json: new 1; known 5; waived 2
 ```
 
 `baseline` ile `check_screen` yalnızca yeni bulguları listeler, her birini bir satırda, gerisini tek bir satırda sayar. Yapılandırılmış yanıtındaki her bulgunun bir `baseline`'ı vardır: `new`, `known` ya da `waived`; yeniler önce gelir. İlk satır ekranın her bulgusunu yine sayar, `dir` her bulguyu `scan.json`'da tutar: bir baseline ya da muafiyet kayıttan hiçbir şey gizlemez.

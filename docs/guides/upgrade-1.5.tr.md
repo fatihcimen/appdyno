@@ -2,40 +2,40 @@
 
 [English](upgrade-1.5.md)
 
-1.5 hiçbir şeyin adını değiştirmez. 28 araç adlarını, komutlarını ve argümanlarını korur; eklediği her parametre ya da eylem verilmeyebilir. 1.4 ile kurulmuş bir düzenin karşılaşabilecekleri, erişilebilirliğin nasıl değerlendirildiğindedir: bir flow'un `audit` adımı, başka türlüsü söylenmedikçe daha az bulgu sayar ve bir erişilebilirlik sorununun `rule` alanının yeni bir kimliği vardır. Bir tane daha var: sizin çalıştırdığınız bir proxy uygulaması üzerinden bir yakalama, dışa aktarılan dosyasından okunur. Bu sayfa her birini anlatır.
+1.5 hiçbir şeyin adını değiştirmez. 28 araç adlarını, komutlarını ve argümanlarını korur; eklediği her parametre ya da eylem verilmeyebilir. 1.4 ile kurulmuş bir düzenin karşılaşabilecekleri, erişilebilirliğin nasıl değerlendirildiğindedir: bir flow'un `audit` adımı WCAG'e göre değerlendirilen bulguları sayar, 1.5.1'in yalnızca kesin başarısızlıkları saydığı yerde 1.5.2'den başlayarak her birini, ve bir erişilebilirlik sorununun `rule` alanının yeni bir kimliği vardır. Bir tane daha var: sizin çalıştırdığınız bir proxy uygulaması üzerinden bir yakalama, dışa aktarılan dosyasından okunur. Bu sayfa her birini anlatır.
 
 ## Kısaca
 
-| elinizde olan                                                     | yapılacak                                                                                         |
-| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `audit` adımı her sorunu sayması gereken bir flow                 | [`gate=all` ekleyin](#bir-flowun-denetimi-kesin-başarısızlıkları-sayar)                           |
-| `audit` adımı önceden başarısız olduğu yerde geçen bir flow       | [neyi saydığına bakın](#bir-flowun-denetimi-kesin-başarısızlıkları-sayar)                         |
-| 1.4'te bir `audit` adımının `max=` değerini tutmuş bir kayıt      | [ona bir eşik verin](#bir-flowun-denetimi-kesin-başarısızlıkları-sayar)                           |
-| bir sorunun `rule` alanını okuyan kod ya da filtre                | [yeni kimliklerle eşleştirin](#bir-sorunun-kuralı-appdynonun-kendi-kimliğidir)                    |
-| sizin çalıştırdığınız bir proxy uygulaması üzerinden bir yakalama | [onu HAR olarak dışa aktarın](#sizin-çalıştırdığınız-bir-proxy-uygulaması-üzerinden-bir-yakalama) |
-| araçların adları, `audit` adımı olmayan bir flow, cihazlar        | [hiçbir şey](#aynı-kalanlar)                                                                      |
+| elinizde olan                                                             | yapılacak                                                                                         |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `gate=` verilmemiş bir `audit` adımı olan bir flow                        | [1.4'teki gibi her bulguyu sayar](#bir-flowun-denetimi-her-bulguyu-sayar)                         |
+| `audit` adımı 1.5.1'de geçip 1.5.2'de başarısız olan bir flow             | [bir baseline tutun ya da ona bir eşik verin](#bir-flowun-denetimi-her-bulguyu-sayar)             |
+| 1.5.1 ile yapılmış, bir `audit` adımının `max=` değerini tutmuş bir kayıt | [`gate=certain` ekleyin](#bir-flowun-denetimi-her-bulguyu-sayar)                                  |
+| bir sorunun `rule` alanını okuyan kod ya da filtre                        | [yeni kimliklerle eşleştirin](#bir-sorunun-kuralı-appdynonun-kendi-kimliğidir)                    |
+| sizin çalıştırdığınız bir proxy uygulaması üzerinden bir yakalama         | [onu HAR olarak dışa aktarın](#sizin-çalıştırdığınız-bir-proxy-uygulaması-üzerinden-bir-yakalama) |
+| araçların adları, `audit` adımı olmayan bir flow, cihazlar                | [hiçbir şey](#aynı-kalanlar)                                                                      |
 
-## Bir flow'un denetimi kesin başarısızlıkları sayar
+## Bir flow'un denetimi her bulguyu sayar
 
-1.4'te bir flow'un `audit` adımı, cihazın denetiminin verdiği her sorunu sayar ve sayı `max=` değerinin izin verdiğinden fazla olduğunda başarısız olurdu. 1.5'te bulgular WCAG'e göre değerlendirilir, her biri ne kadar emin olduğuyla birlikte; adım da, `gate=` başka bir şey demedikçe, yalnızca `certain` olan başarısız WCAG bulgularını sayar.
+1.4'te bir flow'un `audit` adımı, cihazın denetiminin verdiği her sorunu sayar ve sayı `max=` değerinin izin verdiğinden fazla olduğunda başarısız olurdu. 1.5'te bulgular WCAG'e göre değerlendirilir, her biri ne kadar emin olduğuyla birlikte; bir adımın bunlardan hangilerini saydığını `gate=` söyler. `gate=` verilmemiş bir adım, 1.4'ün yaptığı gibi, her bulguyu sayar.
 
-Bu yüzden 1.4'te başarısız olan bir adım 1.5'te geçebilir. Android'de piksellerden okunan bir kontrast ve bir hedef `likely`'dir, iOS'ta ise sistemin denetimi `certain` hiçbir şey vermez: `gate=` verilmemiş bir adım bunların hiçbirini saymaz.
+1.5.1 orada yalnızca `certain` olan başarısız WCAG bulgularını sayıyordu; 1.5.2 yeniden her bulguyu sayar. 1.5.1'de, 1.4'te başarısız olan bir adım hiçbir şey söylemeden geçebiliyordu: Android'de piksellerden okunan bir kontrast ve bir hedef `likely`'dir, iOS'ta ise sistemin denetimi `certain` hiçbir şey vermez; böylece bir iOS simulator'da açıklaması olmayan bir kontrol ve 1.41:1'lik bir metin, `gate=` verilmemiş hiçbir adımı başarısız kılmıyordu. Bu yüzden 1.5.1'de geçen, `gate=` verilmemiş bir adım 1.5.2'de başarısız olabilir.
 
 ```
-# 1.4: her sorun sayılır
+# 1.4 ve 1.5.2: her bulgu sayılır
 audit max=2
 
-# 1.5: her bulgu sayılır
-audit gate=all max=2
+# 1.5.1'in saydığı
+audit gate=certain max=2
 ```
 
-- `gate=certain`, hiçbirini adlandırmayan bir adımın eşiği, kesin olan başarısız WCAG bulgularını sayar.
-- `gate=likely` olası olanları da sayar.
-- `gate=all`, bir kişiye kalanlar ve platformun kendi yönergeleri dahil, her bulguyu sayar.
+- `gate=all`, hiçbirini adlandırmayan bir adımın eşiği, bir kişiye kalanlar ve platformun kendi yönergeleri dahil, her bulguyu sayar.
+- `gate=likely`, kesin ya da olası olan başarısız WCAG bulgularını sayar.
+- `gate=certain`, kesin olan başarısız WCAG bulgularını sayar.
 
-1.4 ile yapılmış bir kaydın tuttuğu `max=`, her sorunun sayısıydı: `gate=all` onu her bulgunun sayısı olarak tutar. 1.5 ile yapılan bir kayıt, `certain` eşiğinin saydığını `max=` olarak tutar.
+Bir kayıt, saydığı eşiği `audit gate=all max=2` gibi yazar; böylece `max=` değeri o eşiğin sayısı olarak kalır. 1.5.1 ile yapılmış bir kayıt hiçbir eşik yazmadı ve `certain` eşiğinin saydığını `max=` olarak tuttu: `audit` adımlarına `gate=certain` ekleyin ya da `max=` değerini yeniden belirleyin. 1.4 ile yapılmış bir kaydın tuttuğu `max=`, her sorunun sayısıydı ve yeniden her bulgunun sayısıdır.
 
-CI'ı yalnızca yeni bir bulguda başarısız kılmak isteyen bir ekip, bir `max=` yerine bir baseline tutar: adımları [Erişilebilirlik baseline'ı](accessibility-baseline.tr.md) sayfasında. Adımın her seçeneği [Flow'lar](flows.tr.md#sayılar-pano-bir-bildirim-ve-bir-denetim) sayfasında.
+CI'ı yalnızca yeni bir bulguda başarısız kılmak isteyen bir ekip, bir `max=` yerine bir baseline tutar: kabul ettiği bulgular `--update-baselines` ile `.appdyno/a11y-baseline.json` dosyasına girer ve adım yalnızca yeni bir bulguda başarısız olur. Adımları [Erişilebilirlik baseline'ı](accessibility-baseline.tr.md) sayfasında. Adımın her seçeneği [Flow'lar](flows.tr.md#sayılar-pano-bir-bildirim-ve-bir-denetim) sayfasında.
 
 ## Bir sorunun kuralı appdyno'nun kendi kimliğidir
 
