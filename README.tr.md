@@ -279,15 +279,15 @@ Onları denemek appdyno'da neyin düzeltilmesi gerektiğini gösterdi. LeakCanar
 
 ## Hız
 
-5 çalıştırmanın medyanı; MCP üzerinden stdio ile, fixture uygulamasında, 1.5.0'da, bir M1 Pro'da, 2026-12-03'te. iPhone bir 13 Pro Max, Android telefon Android 16'lı bir Xiaomi 25078RA3EY:
+5 çalıştırmanın medyanı; MCP üzerinden stdio ile, fixture uygulamasında, 1.5.1'de, bir M1 Pro'da, 2026-12-07'de. iPhone bir 13 Pro Max, Android telefon Android 16'lı bir Xiaomi 25078RA3EY:
 
 | çağrı                | iOS simulator'ı | Android emulator'ı | iPhone   | Android telefon |
 | -------------------- | --------------- | ------------------ | -------- | --------------- |
-| ekranı okumak        | 24 ms           | 23 ms              | 215 ms   | 75 ms           |
-| koordinatla dokunmak | 1.053 ms        | 472 ms             | 1.033 ms | 884 ms          |
-| seçiciyle dokunmak   | 1.061 ms        | 674 ms             | 1.192 ms | 923 ms          |
-| bir alana yazmak     | 1.554 ms        | 715 ms             | 2.344 ms | 1.211 ms        |
-| ekran görüntüsü      | 132 ms          | 40 ms              | 193 ms   | 310 ms          |
+| ekranı okumak        | 21 ms           | 12 ms              | 208 ms   | 76 ms           |
+| koordinatla dokunmak | 1.062 ms        | 487 ms             | 1.082 ms | 845 ms          |
+| seçiciyle dokunmak   | 1.028 ms        | 668 ms             | 1.213 ms | 890 ms          |
+| bir alana yazmak     | 1.518 ms        | 715 ms             | 2.565 ms | 1.185 ms        |
+| ekran görüntüsü      | 138 ms          | 45 ms              | 203 ms   | 303 ms          |
 
 Dokunuş, ekran 200 ms boyunca durgun kalana kadar bekler ve neyin değiştiğini söyler; bu yüzden süresinin çoğu uygulamanın kendisine aittir. Bir kaynak kopyasında, `pnpm build` sonrasında ve fixture uygulaması cihazda kuruluyken `node scripts/speed.mjs <device id>` aynı çağrıları sizin Mac'inizde çalıştırır. Her çağrı, sürenin nereye gittiği ve her birinin neyi kanıtladığı: [Hız](docs/reference/perf.tr.md#hız).
 

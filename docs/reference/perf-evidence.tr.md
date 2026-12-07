@@ -458,6 +458,30 @@ Hiçbir çalıştırmada hiçbir şey kıpırdamadı ve hiçbir yanıt eski değ
 uygulamayı ajanla yan yana başlatarak azaldı. Başka bir aracın UI otomasyonu üzerinde bunu yapmaz; orada oturum reddedilebilir
 ve cihaza dokunmamış olmalıdır.
 
+### Fixture'ın çağrıları, 2026-12-03
+
+[Hız](perf.tr.md#hız) tablosunun 2026-12-07'den önceki simulator, emulator, iPhone ve Xiaomi sütunları: 1.5.0, 2026-12-03'te, 10 çekirdekli ve macOS 26.7.3'lü bir M1 Pro'da; simulator iOS 27.2'li bir iPhone 17 Pro, emulator API 37'li bir Pixel 6, iPhone iOS 27.2.1'li bir 13 Pro Max ve Xiaomi Android 16'lı bir 25078RA3EY. Medyanlar ve en kötüleri, ms olarak:
+
+| çağrı                                                     | iOS simulator'ı | Android emulator'ı | iPhone        | Xiaomi        |
+| --------------------------------------------------------- | --------------- | ------------------ | ------------- | ------------- |
+| `initialize`                                              | 197 / 212       | 178 / 185          | 174 / 176     | 181 / 187     |
+| `tools/list`                                              | 12 / 12         | 9 / 10             | 9 / 9         | 9 / 10        |
+| `list_devices`                                            | 189 / 198       | 161 / 167          | 372 / 395     | 161 / 178     |
+| `read_screen`, bir sunucunun ilki                         | 686 / 809       | 58 / 250           | 386 / 436     | 1.804 / 2.428 |
+| fixture'ın `launch_app`'i, soğuk                          | 4.326 / 4.371   | 1.045 / 1.080      | 3.414 / 3.634 | 2.386 / 2.436 |
+| `read_screen`                                             | 24 / 35         | 23 / 27            | 215 / 223     | 75 / 83       |
+| `swipe_screen`, yalnızca dokunuş (`read: none`)           | 317 / 319       | 698 / 713          | 947 / 954     | 671 / 717     |
+| `swipe_screen`, durulmuş ekranla                          | 3.224 / 3.309   | 1.318 / 1.336      | 4.076 / 4.087 | 2.412 / 2.493 |
+| `selector` ile `read_screen`                              | 18 / 125        | 15 / 18            | 131 / 134     | 55 / 67       |
+| koordinatla `tap_screen`, yalnızca dokunuş (`read: none`) | 153 / 279       | 293 / 297          | 371 / 381     | 256 / 359     |
+| koordinatla `tap_screen`, durulmuş ekranla                | 1.053 / 1.196   | 472 / 485          | 1.033 / 1.076 | 884 / 967     |
+| geri                                                      | 435 / 486       | 491 / 493          | 1.227 / 1.244 | 622 / 682     |
+| seçiciyle `tap_screen`, durulmuş ekranla                  | 1.061 / 1.140   | 674 / 685          | 1.192 / 1.296 | 923 / 960     |
+| seçiciyle bir alana `type_text`                           | 1.554 / 1.589   | 715 / 743          | 2.344 / 2.597 | 1.211 / 1.401 |
+| ekrandaki bir öğe için `timeoutMs` ile `check_element`    | 466 / 481       | 267 / 460          | 465 / 601     | 519 / 573     |
+| `take_screenshot`                                         | 132 / 200       | 40 / 50            | 193 / 310     | 310 / 337     |
+| `read_logs`, 20 satır                                     | 1.105 / 1.626   | 51 / 53            | 173 / 189     | 308 / 335     |
+
 ### Fixture'ın çağrıları, 2026-11-10
 
 [Hız](perf.tr.md#hız) tablosunun 2026-12-03'ten önceki simulator, emulator ve iPhone sütunları: 15 çekirdekli ve macOS 27.0.1'li bir M5 Pro'da; simulator iOS 27.2'li bir iPhone 17 Pro ve emulator API 34'lü bir Pixel 6, 2026-11-10'da; iPhone iOS 27.2'li bir 13 Pro Max, 2026-11-09'da. Medyanlar ve en kötüleri, ms olarak:
