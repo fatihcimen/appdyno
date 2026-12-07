@@ -250,11 +250,7 @@ export function social(hub, faces, said = FIRST_LINE, kind = '') {
   );
   const word = wordmark(72, 336, 58, PALE);
   // a text each, as sips draws no tspan where it is placed
-  const line = (
-    /** @type {number} */ y,
-    /** @type {string} */ text,
-    look = `fill="${QUIET}"`,
-  ) =>
+  const line = (/** @type {number} */ y, /** @type {string} */ text, look = `fill="${QUIET}"`) =>
     `<text x="72" y="${y}" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="30" ${look}>${text}</text>`;
   const lines = [
     // sips draws a bold weight as the condensed black face: the name is told apart by its colour
