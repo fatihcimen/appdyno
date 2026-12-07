@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { DEFAULT_POLICY, ServerContext } from '@appdyno/ops';
 import { checkedOps } from '@appdyno/testing/calls.js';
 import { opCaller, type Call } from './helpers.js';
-import { screenNow, screenSays, talkServer } from './net-servers.js';
+import { screenNow, screenSays, talkServer, urlTyped } from './net-servers.js';
 import { Adb, androidProvider, sleep } from './workspace.js';
 
 /**
@@ -41,8 +41,7 @@ describe.skipIf(!serial.startsWith('emulator-'))("appdyno's proxy on an emulator
     (await adb.exec(serial, 'settings get global http_proxy')).trim().replace(/^:0$/, 'null');
   /** The fixture's one request, through the platform's own client, and what its screen says of it. */
   const fetched = async (url: string) => {
-    await ok('open_link', { url: 'appdyno-fixture://open/network' });
-    await ok('type_text', { selector: { id: 'url_input' }, text: url, replace: true });
+    await urlTyped(ok, url);
     await ok('tap_screen', { selector: { id: 'fetch' } });
     const end = Date.now() + 30_000;
     while (Date.now() < end) {
@@ -76,36 +75,41 @@ describe.skipIf(!serial.startsWith('emulator-'))("appdyno's proxy on an emulator
   });
 
   it('reads the app’s HTTP whole, rules it, takes HTTPS by its host where the app does not trust its CA, and puts the proxy back', async () => {
-    const started = await ok('capture_network', { action: 'start', via: 'proxy', bodies: true });
-    expect(started.text).toMatch(/^traffic goes through appdyno's proxy at 127\.0\.0\.1:\d+/);
-    expect(await proxySetting()).toMatch(/^127\.0\.0\.1:\d+$/);
-    await ok('capture_network', {
-      action: 'mock',
-      rules: ['mocked.test/hello status=201 body=hi', 'gone.test fail=dns'],
-    });
-    // a made-up host, answered by a rule: nothing leaves the Mac
-    expect(await fetched(`http://mocked.test/hello?token=${SECRET}`)).toBe('fetched 201 2');
-    // the emulator's name for this Mac reaches its loopback, as with no proxy
-    expect(await fetched(`http://10.0.2.2:${webPort}/plain`)).toMatch(/fetched 200 \d+/);
-    // Android sends the device's own loopback through the proxy as well: from an emulator, the Mac's, as by adb reverse
-    expect(await fetched(`http://localhost:${webPort}/local`)).toMatch(/fetched 200 \d+/);
-    expect(await fetched('http://gone.test/x')).toMatch(/^failed: /);
-    // the app trusts no certificate of the capture: its first connection fails, the next passes through
-    await fetched(`https://10.0.2.2:${tlsPort}/first`);
-    await fetched(`https://10.0.2.2:${tlsPort}/second`);
-    const read = await ok('capture_network', { action: 'read' });
-    expect(read.text).toContain('[mocked]');
-    expect(read.text).not.toContain(SECRET);
-    expect(read.text).toContain('no such host [failed by a rule]');
-    expect(read.text).toMatch(/GET \/plain 200 /);
-    expect(read.text).toMatch(/GET \/local 200 /);
-    expect(read.text).toContain("the app did not accept appdyno's certificate for it");
-    expect(read.text).toContain('[host only: the app takes no certificate of the capture]');
-    const one = await ok('capture_network', { action: 'read', contains: 'mocked.test' });
-    expect(one.text).toMatch(/GET http:\/\/mocked\.test\/hello\?token=••• 201/);
-    await ok('capture_network', { action: 'stop' });
-    expect(await proxySetting()).toBe('null');
-    expect(await adb.run(['-s', serial, 'reverse', '--list'])).not.toMatch(/tcp:\d+ tcp:\d+/);
+    try {
+      const started = await ok('capture_network', { action: 'start', via: 'proxy', bodies: true });
+      expect(started.text).toMatch(/^traffic goes through appdyno's proxy at 127\.0\.0\.1:\d+/);
+      expect(await proxySetting()).toMatch(/^127\.0\.0\.1:\d+$/);
+      await ok('capture_network', {
+        action: 'mock',
+        rules: ['mocked.test/hello status=201 body=hi', 'gone.test fail=dns'],
+      });
+      // a made-up host, answered by a rule: nothing leaves the Mac
+      expect(await fetched(`http://mocked.test/hello?token=${SECRET}`)).toBe('fetched 201 2');
+      // the emulator's name for this Mac reaches its loopback, as with no proxy
+      expect(await fetched(`http://10.0.2.2:${webPort}/plain`)).toMatch(/fetched 200 \d+/);
+      // Android sends the device's own loopback through the proxy as well: from an emulator, the Mac's, as by adb reverse
+      expect(await fetched(`http://localhost:${webPort}/local`)).toMatch(/fetched 200 \d+/);
+      expect(await fetched('http://gone.test/x')).toMatch(/^failed: /);
+      // the app trusts no certificate of the capture: its first connection fails, the next passes through
+      await fetched(`https://10.0.2.2:${tlsPort}/first`);
+      await fetched(`https://10.0.2.2:${tlsPort}/second`);
+      const read = await ok('capture_network', { action: 'read' });
+      expect(read.text).toContain('[mocked]');
+      expect(read.text).not.toContain(SECRET);
+      expect(read.text).toContain('no such host [failed by a rule]');
+      expect(read.text).toMatch(/GET \/plain 200 /);
+      expect(read.text).toMatch(/GET \/local 200 /);
+      expect(read.text).toContain("the app did not accept appdyno's certificate for it");
+      expect(read.text).toContain('[host only: the app takes no certificate of the capture]');
+      const one = await ok('capture_network', { action: 'read', contains: 'mocked.test' });
+      expect(one.text).toMatch(/GET http:\/\/mocked\.test\/hello\?token=••• 201/);
+      await ok('capture_network', { action: 'stop' });
+      expect(await proxySetting()).toBe('null');
+      expect(await adb.run(['-s', serial, 'reverse', '--list'])).not.toMatch(/tcp:\d+ tcp:\d+/);
+    } finally {
+      // a failure above leaves no capture behind: the next case would find the proxy claimed
+      await call('capture_network', { action: 'stop' });
+    }
   }, 240_000);
 
   it("reads OkHttp's WebSocket and its stream of events through it, their messages each way, open and ended", async () => {
