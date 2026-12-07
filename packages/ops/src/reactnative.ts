@@ -83,17 +83,20 @@ export function reactNativeOps(ctx: ServerContext) {
     return hit;
   };
 
-  // Metro opens a debugger's socket to a page of this Mac's alone, by its Origin: `localhost` whatever `metro` spells
-  const runtime = (base: string, t: DevToolsTarget & { webSocketDebuggerUrl: string }) =>
-    CdpSession.open(t.webSocketDebuggerUrl, `http://localhost:${new URL(base).port}`).catch(
-      (e: unknown) => {
-        throw new ToolError(
-          `the Metro at ${base} did not open the runtime of ${t.id}: ${e instanceof Error ? e.message : String(e)}`,
-          'AGENT_UNAVAILABLE',
-          "Metro's own terminal says why; inspect_app rn_targets lists the apps connected to it now",
-        );
-      },
-    );
+  // the socket is opened where the list was read, as the dev menu's is: a name Metro gives, as `localhost`, may lead to
+  // another process that holds the same port on ::1 alone. Metro opens a debugger's socket to a page of this Mac's
+  // alone, by its Origin: `localhost` whatever `metro` spells
+  const runtime = (base: string, t: DevToolsTarget & { webSocketDebuggerUrl: string }) => {
+    const at = new URL(t.webSocketDebuggerUrl);
+    at.host = new URL(base).host;
+    return CdpSession.open(at.href, `http://localhost:${at.port}`).catch((e: unknown) => {
+      throw new ToolError(
+        `the Metro at ${base} did not open the runtime of ${t.id}: ${e instanceof Error ? e.message : String(e)}`,
+        'AGENT_UNAVAILABLE',
+        "Metro's own terminal says why; inspect_app rn_targets lists the apps connected to it now",
+      );
+    });
+  };
 
   return [
     definePart({
