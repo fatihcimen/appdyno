@@ -813,6 +813,10 @@ describe.skipIf(!android)('visual comparison leaves the status bar out', () => {
   }, 120_000);
 });
 
+/** Who the emulator's call and SMS come from: the call log's and the SMS store's rows of them are the cases' own. */
+const CALLER = '5551212';
+const SMS_FROM = '5553434';
+
 describe.skipIf(!android.startsWith('emulator-'))('emulator events on Android', () => {
   let h: ReturnType<typeof harness>;
   const adb = new Adb();
@@ -824,6 +828,24 @@ describe.skipIf(!android.startsWith('emulator-'))('emulator events on Android', 
     await h.ok('launch_app');
     return () => h.ctx.close();
   }, 240_000);
+  // what the cases bring in goes, with the notifications of it, failed or not: a run's SMS and missed call each, piled up
+  // on a long-lived emulator, starved its System UI, and the heads-up banner it showed on restart took another suite's touch
+  afterAll(async () => {
+    const sh = (command: string) => adb.exec(android, command).catch((e: unknown) => String(e));
+    // the shell writes the SMS store only where its app op says so, which is put back: "No operations." where none was
+    // set, which `default` puts back, and not the default mode it names
+    const was = /WRITE_SMS: (\w+)/.exec(await sh('appops get com.android.shell WRITE_SMS'))?.[1];
+    await sh('appops set com.android.shell WRITE_SMS allow');
+    await sh(`content delete --uri content://sms --where "address='${SMS_FROM}'"`);
+    await sh(`appops set com.android.shell WRITE_SMS ${was ?? 'default'}`);
+    await sh(`content delete --uri content://call_log/calls --where "number='${CALLER}'"`);
+    // a stopped app's notifications go with it
+    await sh(
+      'am force-stop com.google.android.apps.messaging; am force-stop com.google.android.dialer',
+    );
+    const left = await sh('content query --uri content://sms --projection address');
+    expect(left).not.toContain(`address=${SMS_FROM}`);
+  }, 60_000);
 
   it('sets the battery and puts it back', async () => {
     const level = async () => /level: (\d+)/.exec(await adb.exec(android, 'dumpsys battery'))?.[1];
@@ -840,16 +862,16 @@ describe.skipIf(!android.startsWith('emulator-'))('emulator events on Android', 
   }, 60_000);
 
   it('brings a call in and ends it', async () => {
-    await h.ok('set_device', { name: 'call', value: '5551212' });
+    await h.ok('set_device', { name: 'call', value: CALLER });
     await until('a call ringing', async () => (await callState()) === '1');
-    await h.ok('set_device', { name: 'call', value: 'end 5551212' });
+    await h.ok('set_device', { name: 'call', value: `end ${CALLER}` });
     await until('the call gone', async () => (await callState()) === '0');
     await h.ok('launch_app');
   }, 60_000);
 
   it('brings an SMS in', async () => {
     const text = `Merhaba ${Date.now()}`;
-    await h.ok('set_device', { name: 'sms', title: '5553434', value: text });
+    await h.ok('set_device', { name: 'sms', title: SMS_FROM, value: text });
     await until('the SMS in the inbox', async () =>
       (
         await adb.exec(android, 'content query --uri content://sms/inbox --projection body')
