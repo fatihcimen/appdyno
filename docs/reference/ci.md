@@ -131,7 +131,7 @@ appdyno test merge part-1 part-2 part-3 part-4 --out report    # in a last job, 
 
 The merge leaves `report/timings.json`. Keep the one from the main branch's last run where the jobs can fetch it, and give it to each as `--timings timings.json`: the parts are then dealt by time, and each takes about as long as the others.
 
-Have each job upload its folder whether it passed or not, since a failed part's folder is what the last job needs. The last job fails when a part failed or is missing. `report/pr.md` is the text to post on the pull request, and `report/junit.xml` names each failure's picture by its path under the folder the command ran in. appdyno posts and uploads nothing. [Flows](../guides/flows.md#a-runs-report) says what each file holds.
+Have each job upload its folder whether it passed or not, since a failed part's folder is what the last job needs. The last job fails when a part failed or is missing. `report/pr.md` is the text to post on the pull request, and `report/junit.xml` names each failure's picture by its path under the folder the command ran in. appdyno posts and uploads nothing. In a GitHub Actions job `test` prints an annotation for each step that failed, and `--sarif file`, on `test` and on `test merge`, writes a SARIF 2.1.0 log for your own step to upload to code scanning: [Running flows in CI](../guides/flows.md#running-flows-in-ci) has the step and what GitHub does with the log. [Flows](../guides/flows.md#a-runs-report) says what each file holds.
 
 ### An Android emulator on GitHub's Linux runner
 

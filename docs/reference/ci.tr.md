@@ -131,7 +131,7 @@ appdyno test merge part-1 part-2 part-3 part-4 --out report    # son bir işte, 
 
 Birleştirme `report/timings.json` dosyasını bırakır. Ana dalın son çalıştırmasınınkini işlerin alabileceği bir yerde tutun ve her birine `--timings timings.json` olarak verin: parçalar o zaman süreye göre dağıtılır ve her biri ötekiler kadar sürer.
 
-Her iş, geçse de geçmese de klasörünü yüklesin, çünkü son işin gereksindiği şey başarısız bir parçanın klasörüdür. Bir parça başarısız olduysa ya da eksikse son iş başarısız olur. `report/pr.md`, pull request'e yazılacak metindir; `report/junit.xml` ise her hatanın görüntüsünü, komutun çalıştığı klasörün altındaki yoluyla adlandırır. appdyno hiçbir yere bir şey göndermez ve yüklemez. Her dosyanın ne tuttuğunu [Flow'lar](../guides/flows.tr.md#bir-çalıştırmanın-raporu) söyler.
+Her iş, geçse de geçmese de klasörünü yüklesin, çünkü son işin gereksindiği şey başarısız bir parçanın klasörüdür. Bir parça başarısız olduysa ya da eksikse son iş başarısız olur. `report/pr.md`, pull request'e yazılacak metindir; `report/junit.xml` ise her hatanın görüntüsünü, komutun çalıştığı klasörün altındaki yoluyla adlandırır. appdyno hiçbir yere bir şey göndermez ve yüklemez. Bir GitHub Actions işinde `test`, başarısız olan her adım için bir annotation yazdırır; `test` ile `test merge` üzerindeki `--sarif file` ise kendi adımınızın code scanning'e yükleyeceği bir SARIF 2.1.0 günlüğü yazar: adımı ve GitHub'ın günlükle ne yaptığını [Flow'ları CI'da çalıştırmak](../guides/flows.tr.md#flowları-cida-çalıştırmak) anlatır. Her dosyanın ne tuttuğunu [Flow'lar](../guides/flows.tr.md#bir-çalıştırmanın-raporu) söyler.
 
 ### GitHub'ın Linux runner'ında bir Android emulator'ı
 
