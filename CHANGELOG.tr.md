@@ -6,6 +6,7 @@
 
 ### Düzeltilenler
 
+- Penceresi açıkken açılan bir iPhone Duo görüntü göstermiyordu ve ekranın kapalı olduğunu söyleyen kart Yeniden Dene'siyle birlikte kalıyordu: yayın hep 1 numaralı ekranı, telefon açılınca kararan dış ekranı istiyordu ve Yeniden Dene onda Ana Ekran'a basıyordu. Yayın artık devicectl'in etkin dediği ekranındır; başlarken, görüntüsü karardığında, karanlık kaldıkça 5 sn'de bir ve Yeniden Dene'de okunur; gösterilen başka bir ekran, bir kişiyi beklemeden onun yeni bir yayını olur. Bir Duo simulator'ının ekran listesiyle çalıştırıldı, henüz bir iPhone Duo'da değil.
 - Katlanan bir simulator'ın, bir iPhone Duo'nun penceresi kapandıktan sonra kara kalabiliyordu: iç ekran, dış ekran devraldıktan saniyeler sonra kararırken bir kez daha çizer ve pencere onu alıyordu. Katlanırken iki ekran sırayla çizer ve görüntü on ile on beş kez biçim değiştiriyordu, her değişiklik Cihaz panelini yeniden okutuyordu; açıkken Yeniden Dene, Yeniden Bağlan ya da hub'da yeniden seçmeyle yeniden açılan bir pencere, iç ekran çizene dek yan yatmış, kararmış dış ekranı gösteriyordu. Gösterilen ekran artık dönüşüyle tek bir sözle, dış ekran da, adlandırılır; yeniden açılan pencere en son gösterilende başlar ve bir katlanma tek bir biçim değişikliğidir.
 
 ## 1.5.2 - 2026-12-07
