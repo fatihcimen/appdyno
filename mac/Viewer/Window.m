@@ -290,7 +290,9 @@ MVShow MVShowOf(BOOL focus, BOOL behind) {
 }
 
 - (BOOL)takeImage:(CVImageBufferRef)image {
-  return [_layers showImage:image];
+  BOOL shown = [_layers showImage:image];
+  if (atomic_exchange(&_stale, false)) dispatch_async(dispatch_get_main_queue(), ^{ [self pictureCame]; });
+  return shown;
 }
 
 - (void)followImage:(CVImageBufferRef)image {
@@ -305,7 +307,7 @@ MVShow MVShowOf(BOOL focus, BOOL behind) {
   _line.live = live;
   _line.stuck = [state isEqual:@"waiting"] || [state isEqual:@"stopped"];
   [self showState];
-  [_layers setDimmed:!live];
+  [_layers setDimmed:!live || atomic_load(&_stale)];
   [_overlay showState:live ? nil : state title:message[@"title"] fix:message[@"fix"]];
 }
 

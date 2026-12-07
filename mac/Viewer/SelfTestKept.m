@@ -23,6 +23,15 @@
 }
 @end
 
+/// A phone's stream, as its stage knows one: it records, and moves again from a keyframe once it is shown.
+@interface MVKeptStream : MVKeptSource
+@end
+
+@implementation MVKeptStream
+- (void)startRecording:(NSString *)file {
+}
+@end
+
 static NSDictionary *device(NSString *serial) {
   return @{@"id": serial, @"serial": serial, @"name": serial, @"kind": @"emulator", @"state": @"running", @"platform": @"android"};
 }
@@ -43,8 +52,17 @@ static BOOL hidden(MVKeptSource *source) {
   return source.hides.lastObject.boolValue;
 }
 
+/// A picture from the source, as its decoder or its surface gives one.
+static void pictureFrom(MVStage *stage, MVKeptSource *source) {
+  CVPixelBufferRef picture = NULL;
+  CVPixelBufferCreate(NULL, 108, 240, kCVPixelFormatType_32BGRA, (__bridge CFDictionaryRef) @{(id)kCVPixelBufferIOSurfacePropertiesKey: @{}}, &picture);
+  [stage source:source image:picture];
+  CVBufferRelease(picture);
+  MVPump(0.2);
+}
+
 /// The parent's stream of `serial` as it attaches, its first picture, and its word that it is live.
-static MVKeptSource *streamed(MVApp *app, NSString *serial) {
+static MVKeptSource *streamedAs(MVApp *app, NSString *serial, Class kind) {
   [app receive:@{@"op": @"attach",
                  @"stage": serial,
                  @"title": serial,
@@ -53,17 +71,17 @@ static MVKeptSource *streamed(MVApp *app, NSString *serial) {
   MVPump(0.2);
   MVStage *stage = [app stageNamed:serial];
   // the missing file's source has gone: one that only hears what it is told stands in its place
-  MVKeptSource *source = [[MVKeptSource alloc] initWithOptions:@{} sink:stage];
+  MVKeptSource *source = [[kind alloc] initWithOptions:@{} sink:stage];
   [stage setValue:source forKey:@"_source"];
   [stage source:source size:CGSizeMake(108, 240) codec:@"h264"];
-  CVPixelBufferRef picture = NULL;
-  CVPixelBufferCreate(NULL, 108, 240, kCVPixelFormatType_32BGRA, (__bridge CFDictionaryRef) @{(id)kCVPixelBufferIOSurfacePropertiesKey: @{}}, &picture);
-  [stage source:source image:picture];
-  CVBufferRelease(picture);
-  MVPump(0.2);
+  pictureFrom(stage, source);
   [app receive:@{@"op": @"status", @"stage": serial, @"state": @"live"}];
   MVPump(0.05);
   return source;
+}
+
+static MVKeptSource *streamed(MVApp *app, NSString *serial) {
+  return streamedAs(app, serial, MVKeptSource.class);
 }
 
 /// What the window said of `serial`, op by op.
@@ -127,6 +145,25 @@ static void checkFromStart(MVApp *app, MVHub *hub) {
   MVCheck(@"kept: one the parent ends goes, and leaves the device that stands as it was", ![app stageNamed:@"kept-a"] && rootOf(cWindow).superview == room && room.window.toolbar == [cWindow valueForKey:@"_toolbar"], nil);
 }
 
+/// A phone chosen again: its picture is from before it was left until the keyframe its showing asks for, so it stands
+/// dimmed, and the parent hears it stands once the next picture came.
+static void checkPhone(MVApp *app, MVHub *hub, NSMutableArray<NSDictionary *> *said) {
+  MVKeptSource *d = streamedAs(app, @"kept-d", MVKeptStream.class);
+  MVStage *stage = [app stageNamed:@"kept-d"];
+  MVWindow *window = windowOf(app, @"kept-d");
+  [said removeAllObjects];
+  [hub choose:@"kept-d"];
+  MVPump(0.1);
+  BOOL waited = dimmed(window) && !hidden(d) && ![saidOf(said, @"kept-d") containsObject:@"first"];
+  // a status said again meanwhile leaves the stale picture dimmed
+  [app receive:@{@"op": @"status", @"stage": @"kept-d", @"state": @"live"}];
+  MVPump(0.05);
+  waited = waited && dimmed(window);
+  pictureFrom(stage, d);
+  MVCheck(@"kept: a phone chosen again stands dimmed until its next picture, and says it stands once that came", waited && !dimmed(window) && [saidOf(said, @"kept-d") containsObject:@"first"],
+          [NSString stringWithFormat:@"waited dimmed %d, dimmed after %d: %@", waited, dimmed(window), [saidOf(said, @"kept-d") componentsJoinedByString:@"|"]]);
+}
+
 void MVCheckKept(void) {
   NSMenu *menu = NSApp.mainMenu;
   MVApp *app = [[MVApp alloc] initWithWindow:YES];
@@ -139,7 +176,7 @@ void MVCheckKept(void) {
     [said addObject:message];
   });
   [app receive:@{@"op": @"hub",
-                 @"devices": @[device(@"kept-a"), device(@"kept-b"), device(@"kept-c")],
+                 @"devices": @[device(@"kept-a"), device(@"kept-b"), device(@"kept-c"), device(@"kept-d")],
                  @"kinds": @[@{@"kind": @"emulator"}]}];
   MVPump(0.2);
   // the window chose the first by itself; its stream comes, then the second is chosen and its stream comes
@@ -163,7 +200,8 @@ void MVCheckKept(void) {
           chose(said, @"kept-a") && [ofIt containsObject:@"first"] && ![ofIt containsObject:@"closed"] && ![ofIt containsObject:@"lost"], [ofIt componentsJoinedByString:@"|"]);
   checkTold(app, hub, said, b);
   checkFromStart(app, hub);
-  for (NSString *serial in @[@"kept-b", @"kept-c"]) [app receive:@{@"op": @"quit", @"stage": serial}];
+  checkPhone(app, hub, said);
+  for (NSString *serial in @[@"kept-b", @"kept-c", @"kept-d"]) [app receive:@{@"op": @"quit", @"stage": serial}];
   MVPump(0.2);
   MVTapEmits(nil);
   [MVStage keepStillsOf:@[]];

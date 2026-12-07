@@ -1,6 +1,7 @@
 // A window's parts, for the files it is split across.
 #import "Viewer.h"
 #import "Window.h"
+#import <stdatomic.h>
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -31,6 +32,9 @@ NS_ASSUME_NONNULL_BEGIN
   NSString *_name, *_kind;
   NSDictionary *_look;
   NSPopover *_numbers;
+  /// Its picture is one from before it was kept, until the next is taken, on any thread: it stands dimmed until then.
+  atomic_bool _stale;
+  dispatch_block_t _onPicture;
 }
 - (double)fitZoom;
 - (void)setZoom:(double)zoom;
@@ -64,6 +68,9 @@ NS_ASSUME_NONNULL_BEGIN
 /// It stands in no room now, though it has one: what the room holds, its bar and its Inspector, are another's.
 @property(nonatomic, readonly) BOOL outOfRoom;
 - (void)comeBack;
+/// Dimmed until its next picture, which `then` hears of, on the main thread.
+- (void)dimUntilPicture:(dispatch_block_t)then;
+- (void)pictureCame;
 @end
 
 @interface MVWindow (Inspector)
