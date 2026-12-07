@@ -1,5 +1,6 @@
 ---
 import { getImage } from 'astro:assets';
+import checkout from '../../../../docs/images/checkout.webp';
 import dyno from '../../assets/dyno.webp';
 import type { Words } from '../../i18n/index.ts';
 import { INSTALL, RELEASES, pathIn, type Lang } from '../../site.ts';
@@ -11,6 +12,10 @@ interface Props {
 const { lang, t } = Astro.props;
 const { hero } = t;
 const still = await getImage({ src: dyno, format: 'webp', width: 240 });
+// the run at half its width, for a screen that draws it no larger: the whole one is the repository's own file, which
+// is smaller than the same width made again here
+const half = await getImage({ src: checkout, format: 'webp', width: 620 });
+const whole = '/docs/images/checkout.webp';
 ---
 
 {/* What appdyno is, what it is for and how to get it, beside a real run of it. The dragon's picture stands on the run's top edge: where it may move, the dragon itself starts there. */}
@@ -43,7 +48,9 @@ const still = await getImage({ src: dyno, format: 'webp', width: 240 });
     />
     <img
       class="run"
-      src="/docs/images/checkout.webp"
+      src={whole}
+      srcset={`${half.src} 620w, ${whole} 1240w`}
+      sizes="(max-width: 860px) calc(100vw - 32px), 580px"
       width="1240"
       height="970"
       alt={hero.shot}
