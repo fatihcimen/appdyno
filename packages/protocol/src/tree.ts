@@ -60,6 +60,12 @@ export const WireWindow = z.object({
   b: Rect,
   active: z.boolean(),
   focused: z.boolean(),
+  /**
+   * A system window that comes and goes over the apps, which a touch meant for one must not land on: a banner, the
+   * notification shade, a system dialog, Control Center. Never a bar or anything always there. No agent sends it: the
+   * device's platform tells it as a read becomes a screen.
+   */
+  overlay: z.boolean().optional(),
 });
 export type WireWindow = z.infer<typeof WireWindow>;
 
