@@ -41,7 +41,7 @@ const BLEED = 40;
 const FONT = 'font-family="Helvetica Neue, Helvetica, Arial, sans-serif" text-anchor="middle"';
 /** A name's plate: as wide as the longer of the two names, the app's with its `.app` where a person shows every extension. */
 const PLATE_WIDE = 104;
-/** The dragon on the floor, in points: mac/App/dragon.png is 378 by 440, drawn here at under a third, so sharp at @2x. */
+/** The dragon on the floor, in points: mac/App/dragon.png is 378 by 440, drawn here at under a third, so sharp at twice the scale. */
 const DRAGON = { wide: n((112 * 378) / 440), tall: 112 };
 /** How far over its ends the way's stroke is pulled: it clears the dragon's head at half of this. */
 const LIFT = 110;
