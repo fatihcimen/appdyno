@@ -234,7 +234,8 @@ export class Parent {
           );
         }
         // a stop is the end of its file; a status written after would look like a mirror
-        if (status.state !== 'stopped') writeMirrorFile({ ...file, status });
+        if (status.state !== 'stopped')
+          writeMirrorFile({ ...file, status, ...(this.unseen.has(serial) && { kept: true }) });
         // what a window was told is gone with a viewer that came up again
         if (status.state === 'live' && !live) this.pair?.again(serial);
         live = status.state === 'live';
@@ -340,6 +341,9 @@ export class Parent {
     if (on) this.unseen.delete(serial);
     else this.unseen.add(serial);
     this.sessions.get(serial)?.shown(on);
+    // its file says so at once: a list of windows leaves out what is kept, and shows it again as it stands
+    const f = liveMirror(serial);
+    if (f?.pid === process.pid && !f.kept !== on) writeMirrorFile({ ...f, kept: !on || undefined });
   }
 
   /** One device's window, and all it holds, while the rest go on. */

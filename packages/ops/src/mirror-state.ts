@@ -19,6 +19,8 @@ export type MirrorFile = {
   session: string;
   serial: string;
   status: MirrorStatus;
+  /** A hub keeps it ready out of sight: what asks for the device finds it, and a list of windows leaves it out. */
+  kept?: boolean;
 };
 
 const fileOf = (serial: string) => deviceStateFile('mirror', serial);
@@ -124,7 +126,7 @@ export async function windowPaused<T>(
   }
 }
 
-/** Every live mirror on this Mac. */
+/** Every live mirror on this Mac that a person sees: a hub's devices kept ready out of sight are not listed. */
 export function liveMirrors(): MirrorFile[] {
   const dir = join(stateDir(), 'mirror');
   let names: string[];
@@ -137,6 +139,6 @@ export function liveMirrors(): MirrorFile[] {
     .filter((n) => n.endsWith('.json'))
     .flatMap((n) => {
       const f = read(join(dir, n));
-      return f && liveMirror(f.serial) ? [f] : [];
+      return f && !f.kept && liveMirror(f.serial) ? [f] : [];
     });
 }
