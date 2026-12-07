@@ -98,6 +98,12 @@ export class Parent {
   private pair: WindowPair | undefined;
   /** What opens next stands beside what opened last. */
   pairing = false;
+  /** What each session says of itself, as it changes: the room's, which keeps ready what it left. */
+  onStatus: ((serial: string, status: MirrorStatus) => void) | undefined;
+  /** A question for a person came on a device no window shows: the room's to bring forward, or let go. */
+  onAsk: ((serial: string) => void) | undefined;
+  /** The devices no window shows, as the room keeps them ready: a session of one reads only its stream, from its open. */
+  private readonly unseen = new Set<string>();
   stopping = false;
   failed = false;
 
@@ -233,14 +239,16 @@ export class Parent {
         const line = describe(serial, status);
         if (line !== said) this.o.log(line);
         said = line;
+        this.onStatus?.(serial, status);
       },
     });
+    if (this.unseen.has(serial)) session.shown(false);
     this.sessions.set(serial, session);
     const watches = answerWatches(serial, session);
     const asked = pausedWhenAsked(serial, session);
     const unfollow = followDevice(
       serial,
-      session,
+      this.asksOf(serial, session),
       () => {
         flow.follow();
         watches();
@@ -312,6 +320,24 @@ export class Parent {
     const own = await known;
     if (!own && this.hardwareOf.get(serial) === known) this.hardwareOf.delete(serial);
     return own;
+  }
+
+  /** What a device's window is told of other processes: a question for a person on one out of sight is the room's too. */
+  private asksOf(serial: string, session: MirrorSession): Pick<MirrorSession, 'tell'> {
+    return {
+      tell: (m) => {
+        if ((m.op === 'banner' || m.op === 'approval') && m.id && this.unseen.has(serial))
+          this.onAsk?.(serial);
+        session.tell(m);
+      },
+    };
+  }
+
+  /** Whether a window shows the device: out of sight, its session reads only its stream. */
+  shown(serial: string, on: boolean) {
+    if (on) this.unseen.delete(serial);
+    else this.unseen.add(serial);
+    this.sessions.get(serial)?.shown(on);
   }
 
   /** One device's window, and all it holds, while the rest go on. */
