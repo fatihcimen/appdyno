@@ -99,7 +99,8 @@ describe.skipIf(!udid)('a JSON answer that changed shape, by the probe on a simu
       expect(warned.out).toContain(owner);
       const verdict = readFileSync(join(warned.artifacts, 'verdict.txt'), 'utf8');
       expect(verdict.split('\n')[0]).toMatch(/^PASS: 1 passed, 0 flaky, 0 failed/);
-      expect(verdict).toContain(`${total}\n${owner}\n`);
+      // by the place's name
+      expect(verdict).toContain(`${owner}\n${total}\n`);
       expect(readFileSync(join(warned.artifacts, 'junit.xml'), 'utf8')).toContain(
         `drift: ${endpoint}: response.total was number, now string`,
       );
