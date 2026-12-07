@@ -158,6 +158,29 @@ describe('the Network pane and an agent on one capture', () => {
     await p.network.end();
   });
 
+  it('tells a new capture nothing of a find whose read ended after it began', async () => {
+    const p = pane([{ method: 'GET', url: 'https://a.test/x', status: 500, ms: 1 }]);
+    const read = p.source.read.bind(p.source);
+    let reads = 0;
+    let held: (() => void) | undefined;
+    // the find's own read, after the list's, ends only once a stop and a start have come
+    p.source.read = (...args) =>
+      (reads += 1) === 2
+        ? new Promise((done) => (held = () => done(read(...args))))
+        : read(...args);
+    p.control({ name: 'networkFind', words: 'a.test' });
+    await expect.poll(() => held).toBeDefined();
+    p.control({ name: 'networkStop' });
+    await expect.poll(() => captures.read(p.t.device.serial)).toBeUndefined();
+    const since = p.said.length;
+    p.control({ name: 'networkStart', via: 'probe' });
+    await expect.poll(() => p.last().capturing).toBe('probe');
+    must(held, 'the held read')();
+    await expect.poll(() => p.last().entries).toHaveLength(1);
+    expect(p.said.slice(since).filter((m) => m.op === 'network' && 'found' in m)).toEqual([]);
+    await p.network.end();
+  });
+
   it('ends the capture it started as its window closes, though its pane never watched', async () => {
     const p = pane([{ method: 'GET', url: 'https://a.test/x', status: 200, ms: 1 }]);
     p.control({ name: 'networkStop' });

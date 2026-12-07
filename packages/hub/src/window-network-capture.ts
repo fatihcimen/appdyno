@@ -191,6 +191,8 @@ export function paneCapture(
   /** The last request a person cleared the list to: a read gives what came after it. */
   let cleared: number | undefined;
   let looking: NodeJS.Timeout | undefined;
+  /** Counts the starts and stops: a read begun before one says nothing once it ends, of a capture it did not read. */
+  let turn = 0;
   /** How often it is read while the pane shows: faster while a rule holds requests. */
   let every = PROBE_LOOK_MS;
 
@@ -217,6 +219,7 @@ export function paneCapture(
       return;
     }
     reading = true;
+    const at = turn;
     try {
       const { answer: said, data } = await op({
         action: 'read',
@@ -230,27 +233,33 @@ export function paneCapture(
       const entries = [...numbered(data), ...((data.inFlight as unknown[] | undefined) ?? [])];
       const note = c.via === 'packets' && !entries.length ? PACKETS_LATER : data.note;
       const by = madeBy(c.by, o.named);
-      tell({
-        capturing: c.via,
-        ...owned(c),
-        since: c.since,
-        bodies: c.bodies === true,
-        entries,
-        total: totalOf(data),
-        ...(note ? { note } : {}),
-        ...(data.unseen ? { unseen: data.unseen } : {}),
-        ...(data.counts ? { counts: data.counts } : {}),
-        ...(by && { by }),
-        ...(await finding(op, sought, cleared, data)),
-        ...(takesRules(c) ? await held.now(entries as NetworkEntry[]) : {}),
-      });
-      shown = c;
-      // a hold rule set or taken out since the pane began to look changes how often it is read
-      const want = holding(c) ? HOLD_LOOK_MS : PROBE_LOOK_MS;
-      if (looking && want !== every) {
-        clearInterval(looking);
-        every = want;
-        looking = setInterval(() => void read(), every);
+      const found = await finding(op, sought, cleared, data);
+      const holds = takesRules(c) ? await held.now(entries as NetworkEntry[]) : {};
+      // a start or a stop came while this was read: it read a capture the pane no longer shows, so it is read again
+      if (at !== turn) again = true;
+      else {
+        tell({
+          capturing: c.via,
+          ...owned(c),
+          since: c.since,
+          bodies: c.bodies === true,
+          entries,
+          total: totalOf(data),
+          ...(note ? { note } : {}),
+          ...(data.unseen ? { unseen: data.unseen } : {}),
+          ...(data.counts ? { counts: data.counts } : {}),
+          ...(by && { by }),
+          ...found,
+          ...holds,
+        });
+        shown = c;
+        // a hold rule set or taken out since the pane began to look changes how often it is read
+        const want = holding(c) ? HOLD_LOOK_MS : PROBE_LOOK_MS;
+        if (looking && want !== every) {
+          clearInterval(looking);
+          every = want;
+          looking = setInterval(() => void read(), every);
+        }
       }
     } finally {
       reading = false;
@@ -303,6 +312,7 @@ export function paneCapture(
     cleared = undefined;
     sought = {};
     held.forget();
+    turn += 1;
     await look();
   };
 
@@ -315,6 +325,7 @@ export function paneCapture(
     });
     ours = false;
     shown = undefined;
+    turn += 1;
     // a stop refused once it took all back, or one that could not read the log: the capture has ended, and the list
     // the pane holds stays as it was read, with why there is no more of it
     const unread = typeof data?.unread === 'string' ? data.unread : undefined;
