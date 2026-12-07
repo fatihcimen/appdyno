@@ -101,15 +101,17 @@ export class PhoneStream {
     private readonly wifi: boolean,
     private readonly sink: StreamSink,
     private readonly parts: StreamWire,
+    /** The built-in display streamed: a foldable shows one at a time, and a stream of the other is dark. */
+    private readonly shown: number,
   ) {}
 
   static async open(
     udid: string,
-    { quality, wifi }: { quality: MirrorQuality; wifi: boolean },
+    { quality, wifi, display = 1 }: { quality: MirrorQuality; wifi: boolean; display?: number },
     sink: StreamSink,
     parts: StreamWire = WIRE,
   ): Promise<PhoneStream> {
-    const stream = new PhoneStream(udid, wifi, sink, parts);
+    const stream = new PhoneStream(udid, wifi, sink, parts, display);
     try {
       await stream.start(quality);
       return stream;
@@ -193,7 +195,7 @@ export class PhoneStream {
         avcMediaStreamOptionClientSessionID: { uuid: new XpcUuid(session) },
         ...(video && {
           CoreDeviceVideoDisplayMode: { string: 'DisplayByID' },
-          VideoStreamForDisplayID: { int: new XpcInt64(1) },
+          VideoStreamForDisplayID: { int: new XpcInt64(this.shown) },
         }),
       },
     });

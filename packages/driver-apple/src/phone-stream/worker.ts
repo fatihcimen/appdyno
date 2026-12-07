@@ -10,10 +10,11 @@ import { runStream } from './stream-thread.js';
  */
 const START_CAPTURE_WAIT_MS = 5_000;
 
-const { udid, quality, wifi, word } = workerData as {
+const { udid, quality, wifi, display, word } = workerData as {
   udid: string;
   quality: MirrorQuality;
   wifi: boolean;
+  display?: number;
   word: Int32Array;
 };
 
@@ -25,4 +26,6 @@ const parts = {
   takeScreenshot: (...a: Parameters<typeof WIRE.takeScreenshot>) =>
     oneCapture(udid, () => WIRE.takeScreenshot(...a), START_CAPTURE_WAIT_MS),
 };
-await runStream(parentPort, (sink) => PhoneStream.open(udid, { quality, wifi }, sink, parts));
+await runStream(parentPort, (sink) =>
+  PhoneStream.open(udid, { quality, wifi, ...(display && { display }) }, sink, parts),
+);

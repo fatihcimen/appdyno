@@ -25,6 +25,7 @@ import {
 import { keyOfUsage } from '@appdyno/protocol';
 import { Devicectl } from './devicectl.js';
 import { applePress, pasteKeys } from './mirror-press.js';
+import { PhoneDisplay } from './phone-display.js';
 import { usageOf } from './simtouch.js';
 import type { PhoneStreamHandle, PhoneStreamModule } from './phone-stream-port.js';
 
@@ -156,6 +157,8 @@ export class PhoneMirror implements Mirror {
     private readonly now: () => number = Date.now,
     private readonly wait: (ms: number) => Promise<void> = pause,
     private readonly runner?: PhoneRunner,
+    /** Which of a foldable's displays is shown, and so streamed. */
+    private readonly display = new PhoneDisplay(udid),
   ) {}
 
   private async stream() {
@@ -198,15 +201,23 @@ export class PhoneMirror implements Mirror {
     for (const w of this.watchers) w(s);
   }
 
-  private begin(stream: PhoneStreamModule, options: MirrorOptions) {
-    const { quality, wifi } = options;
-    const handle = stream.start(this.udid, { quality, ...(wifi && { wifi }) }, (e) => {
+  private begin(stream: PhoneStreamModule, options: MirrorOptions & { display: number }) {
+    const { quality, wifi, display } = options;
+    const handle = stream.start(this.udid, { quality, display, ...(wifi && { wifi }) }, (e) => {
       // a stream being stopped still speaks, and it is no longer the one this mirror is about
       if (handle !== this.handle) return;
       if (e.kind === 'live') this.live = { w: e.w, h: e.h, mode: e.mode };
       if (e.kind === 'state') {
         this.dark = e.state === 'asleep';
-        this.tell(e.state);
+        // a foldable opened or closed streams a display gone dark: a new stream, of the one now shown, and no wait
+        if (this.dark) {
+          const dark = () => handle === this.handle && this.dark;
+          this.display.whileDark(
+            dark,
+            () => this.refolded(),
+            () => this.tell('asleep'),
+          );
+        } else this.tell(e.state);
       }
       if (e.kind === 'lost' || e.kind === 'ended') {
         this.handle = undefined;
@@ -232,15 +243,19 @@ export class PhoneMirror implements Mirror {
     const stream = await this.stream();
     if (!stream) throw new NeedError('no-phone-stream');
     signal?.throwIfAborted();
+    // read beside the pipe and the route, as the stream needs it only to start
+    const shown = this.display.shown();
     const file = join(framesDir(), `${safeName(this.udid)}-${process.pid}-${this.attaches++}`);
     this.dropPipe();
     await this.makePipe(file);
     this.pipe = file;
     const wifi = await stream.onWifi(this.udid, options.wifi === true);
+    const display = await shown;
     // a session that stopped while this waited has closed already: no stream begins for it, and its pipe goes
     if (signal?.aborted) this.dropPipe();
     signal?.throwIfAborted();
-    this.handle ??= this.begin(stream, { ...options, wifi });
+    if (!this.handle) this.display.streamed = display;
+    this.handle ??= this.begin(stream, { ...options, wifi, display });
     this.handle.attach(file);
     return {
       kind: 'pipe',
@@ -251,10 +266,16 @@ export class PhoneMirror implements Mirror {
     };
   }
 
-  /** Only on a dark screen: the same press on a lit one goes to the home screen. */
-  wake() {
-    if (this.dark) this.handle?.input({ kind: 'button', name: 'home' });
-    return Promise.resolve();
+  /** Only on a dark screen: the same press on a lit one goes to the home screen. A foldable's is read first. */
+  async wake() {
+    if (this.dark && (await this.display.moved())) this.refolded();
+    else if (this.dark) this.handle?.input({ kind: 'button', name: 'home' });
+  }
+
+  /** Opened or closed: the stream's display went dark, and a new stream of the one shown is asked for. */
+  private refolded() {
+    this.dark = false;
+    this.tell('reopen');
   }
 
   keyframe() {

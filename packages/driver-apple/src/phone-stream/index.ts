@@ -190,12 +190,13 @@ export function streamThread(
 
 function start(
   udid: string,
-  options: { quality: MirrorQuality; wifi?: boolean },
+  options: { quality: MirrorQuality; wifi?: boolean; display?: number },
   onEvent: (e: PhoneStreamEvent) => void,
 ): PhoneStreamHandle {
   const word = captureWord(udid);
+  const { quality, display } = options;
   const worker = new Worker(streamThread(), {
-    workerData: { udid, quality: options.quality, wifi: options.wifi === true, word },
+    workerData: { udid, quality, wifi: options.wifi === true, display, word },
     // the pipe's descriptor is the socket's to close: a thread that also closed it as it ended took the same number
     // from whatever had it by then, a new viewer's output as seen
     trackUnmanagedFds: false,

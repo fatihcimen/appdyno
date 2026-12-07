@@ -25,6 +25,8 @@ const STARTED = () => ({
 /** A phone that answers as it is told, and keeps what it was asked. */
 function phone(answers: Partial<Record<string, () => DecodedDict>> = {}) {
   const asked: string[] = [];
+  /** The display each video stream was asked for. */
+  const displays: number[] = [];
   const closed: string[] = [];
   const closes = (name: string) => () => void closed.push(name);
   const sent = { video: 0, audio: 0 };
@@ -61,9 +63,11 @@ function phone(answers: Partial<Record<string, () => DecodedDict>> = {}) {
         properties: {},
         close: closes('services'),
       }),
-    invoke: (_x: unknown, feature: string) => {
+    invoke: (_x: unknown, feature: string, input?: { options?: DecodedDict }) => {
       const name = short(feature);
       asked.push(name);
+      const shown = input?.options?.VideoStreamForDisplayID;
+      if (shown) displays.push((shown as { int: { value: number } }).int.value);
       return Promise.resolve((answers[name] ?? must(defaults[name], `an answer to ${name}`))());
     },
     takeScreenshot: () => {
@@ -82,7 +86,7 @@ function phone(answers: Partial<Record<string, () => DecodedDict>> = {}) {
     thisMac: () => ({ model: 'Mac17,1', avc: '1', build: '26A' }),
     xpc: () => ({ close: closes('xpc') }),
   } as unknown as StreamWire;
-  return { wire, asked, closed, sent, end: (why: string) => ended?.(why) };
+  return { wire, asked, displays, closed, sent, end: (why: string) => ended?.(why) };
 }
 
 function sink() {
@@ -120,6 +124,20 @@ describe('a stream starting', () => {
     expect(p.asked.filter((a) => a === 'startmediastream')).toHaveLength(2);
     expect(ownSessions(udid)).toHaveLength(1);
     await stream.stop();
+  });
+
+  it("streams the display it is given, a foldable's inner one, and the main one where none is", async () => {
+    const p = phone();
+    const inner = await PhoneStream.open(
+      udid,
+      { quality: 'auto', wifi: false, display: 3 },
+      sink().out,
+      p.wire,
+    );
+    await inner.stop();
+    const main = await PhoneStream.open(udid, { quality: 'auto', wifi: false }, sink().out, p.wire);
+    await main.stop();
+    expect(p.displays).toEqual([3, 1]);
   });
 
   it('asks standard for the lower mode alone, with the screen at the top left of its picture', async () => {
