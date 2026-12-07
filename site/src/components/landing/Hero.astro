@@ -12,8 +12,9 @@ interface Props {
 const { lang, t } = Astro.props;
 const { hero } = t;
 const still = await getImage({ src: dyno, format: 'webp', width: 240 });
-// the run at half its width, for a screen that draws it no larger: the whole one is the repository's own file, which
-// is smaller than the same width made again here
+// the run at half its width, for a desktop that draws it no larger and for a phone, which is told the picture is half
+// its screen so that it takes this one: the whole one is the repository's own file, which is smaller than the same
+// width made again here
 const half = await getImage({ src: checkout, format: 'webp', width: 620 });
 const whole = '/docs/images/checkout.webp';
 ---
@@ -50,7 +51,7 @@ const whole = '/docs/images/checkout.webp';
       class="run"
       src={whole}
       srcset={`${half.src} 620w, ${whole} 1240w`}
-      sizes="(max-width: 860px) calc(100vw - 32px), 580px"
+      sizes="(max-width: 860px) 50vw, 580px"
       width="1240"
       height="970"
       alt={hero.shot}
