@@ -2,18 +2,11 @@
 
 [English](CHANGELOG.md)
 
-## Yayımlanmamış
-
-### Güvenlik
-
-- Bir iPhone'a USB üzerinden açılan TLS, önceden her sertifikayı kabul ederken artık yalnızca eşleştirme kaydının telefon için tuttuğu sertifikayı kabul eder. Bir cihazın, bir uygulamanın ya da bir flow'un verdiği metin tek geçişte okunur; bir kalıbı takılmaya zorlamak için yazılmış uzun bir satır artık sunucuyu bekletmez.
+## Unreleased
 
 ### Düzeltilenler
 
-- `inspect_app` `rn_logs` ve `rn_reload`, uygulamanın runtime'ını Metro'nun listesinin okunduğu host üzerinde açar; Android'de bir web view'in eylemleri de sayfasını ona yönlendirilen port üzerinde, 127.0.0.1'de açar. Her biri soketi listenin verdiği adla açıyordu ve oradaki bir `localhost`, bir Mac'in önce ::1'de denediği, aynı portu yalnızca ::1'de tutan başka bir sürece ulaşabiliyordu; bir Android emulator'ının süreci bunu yapar.
-- Simülatörde Xcode'un trace aracının kendiliğinden bitirmediği ve sonra açamadığı bir CPU profili bir kez daha kaydedilir ve yanıt ikincisinden okunur. 127. saniyede durdurulan 4 sn'lik bir Time Profiler kaydı `Document Missing Template Error` diye okunan bir trace bırakmıştı ve gate adımın neden yavaş olduğunu söyleyemedi.
-- `tap_screen`, `type_text` ya da bir flow adımıyla bir öğeye yöneltilen dokunuş artık öğenin üstüne gelip giden bir sistem penceresine, örneğin bir alanın üstündeki heads-up bildirimine, bildirim paneline ya da hızlı ayarlara gönderilmez: pencerenin kalkmasını 8 sn'ye kadar bekler, çünkü Messages'ın bir bildirimi bir emülatörde yaklaşık 5,6 sn kaldı; kalkmazsa dokunuş hiçbir şey gönderilmeden ve pencere adıyla reddedilir. Messages'ın bir bildiriminin altındaki bir alana yazmak Messages'ı açmıştı. Durum çubuğu, gezinme çubuğu ve klavye hiçbir dokunuşu tutmaz: altlarına çizilen bir uygulamaya beklemeden dokunulur. Öğenin üstünde bir şey yokken bu bakış kendi okumasını yapmaz ve yaklaşık 50 ns sürer.
-- Mac uygulamasının daha önce gösterilmiş Erişilebilirlik paneli 200 bulguyu göstermek için ana iş parçacığını burada 27 ms, yalnızca bu Mac'in verimlilik çekirdeklerinde 175 ms tutuyordu. Her satırın alt satırı, bir listenin yerleşmeden önceki genişliğinde ölçülüyor ve satırlar yedi satıra kadar fazla uzun kalıyordu; yalnızca on beş kadarı görünse de her satır ölçülüyordu; görünen her satır da kısıtlarla yerleştiriliyordu. Artık bir satır kaydığı genişlikte ölçülür, görünenin altındaki bir satır bir geçiş sonra ölçülür ve kendi ölçüsüyle yerleştirilir; panelin iki menüsünün boyutu da bir kez ölçülür: 12 ms, verimlilik çekirdeklerinde 72 ms. Kendi etiketi olmayan bulgular Türkçede 383 ms sürüyordu, her cümle uygulamanın sözlerinin her kalıbıyla deneniyordu: 39 ms.
+- Katlanan bir simulator'ın, bir iPhone Duo'nun penceresi kapandıktan sonra kara kalabiliyordu: iç ekran, dış ekran devraldıktan saniyeler sonra kararırken bir kez daha çizer ve pencere onu alıyordu. Katlanırken iki ekran sırayla çizer ve görüntü on ile on beş kez biçim değiştiriyordu, her değişiklik Cihaz panelini yeniden okutuyordu; açıkken Yeniden Dene, Yeniden Bağlan ya da hub'da yeniden seçmeyle yeniden açılan bir pencere, iç ekran çizene dek yan yatmış, kararmış dış ekranı gösteriyordu. Gösterilen ekran artık dönüşüyle tek bir sözle, dış ekran da, adlandırılır; yeniden açılan pencere en son gösterilende başlar ve bir katlanma tek bir biçim değişikliğidir.
 
 ## 1.5.2 - 2026-12-07
 

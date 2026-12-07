@@ -51,6 +51,7 @@ açılan bir pencere bunu söyleyen `TIMEOUT` ile reddedilir ve yeniden yapılan
 | Mac uyur, uyanır                    | yayın biter ve uyanınca geri gelir                                                                                                   |
 | pencere örtülür                     | kareler okunur, çözülmez ve çizilmez; bir anahtar kareyle geri gelir                                                                 |
 | döndürme, katlama                   | yeni oturum olmadan yeni bir boyut: ajanın kodlayıcısı yeniden başlar, bir emulator'ın görüntüsü dik çevrilir, bir simulator'ınki de |
+| katlanan cihazın ekranı değişir     | pencere gösterileni tek bir biçim değişikliğiyle alır; bir iPhone'un yayını o ekranın yeni bir yayını olur                           |
 | bir cihazda ikinci pencere          | ilki öne gelir ve ret onu kimin tuttuğunu söyler                                                                                     |
 | ilk görüntüden önce                 | kendi penceresi hemen açılır, `connecting` ya da neyi beklediğiyle                                                                   |
 | menü çubuğundan açılamaz            | menü çubuğu nedenini söyler; başka hiçbir yer söylemezdi                                                                             |
