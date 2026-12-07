@@ -136,8 +136,7 @@ describe('a capture saved as a HAR', () => {
       'X-User': 'Jane Doe',
       From: 'Jane <jane@example.com>',
     },
-    requestBody:
-      '{"card":"4111 1111 1111 1111","at":1765000000000,"mail":"ayse@example.com"}',
+    requestBody: '{"card":"4111 1111 1111 1111","at":1765000000000,"mail":"ayse@example.com"}',
     requestBodySize: 75,
     responseHeaders: { 'Content-Type': 'application/json', 'X-Request-Id': '4111111111111112' },
     responseBody:
@@ -172,8 +171,7 @@ describe('a capture saved as a HAR', () => {
             { name: 'X-Request-Id', value: '4111111111111112' },
           ],
           content: {
-            text:
-              '{"receipt":"sent to •••","last":"•••","icon":"logo@2x.png","ref":"ORD5500000000000004"}',
+            text: '{"receipt":"sent to •••","last":"•••","icon":"logo@2x.png","ref":"ORD5500000000000004"}',
           },
         },
       },
