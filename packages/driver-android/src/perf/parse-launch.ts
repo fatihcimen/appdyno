@@ -23,11 +23,15 @@ export function parseAmStart(text: string): LaunchSample {
   return out;
 }
 
+/**
+ * A "Fully drawn" line: its package, all up to the first `/` past its first character, as `(\S+?)\/` took it, and its
+ * minutes, seconds and milliseconds.
+ */
+export const FULLY_DRAWN = /Fully drawn (\S[^\s/]*)\/\S+: \+(?:(\d+)m)?(?:(\d+)s)?(\d+)ms/g;
+
 /** The app's last "Fully drawn" line of an `ActivityTaskManager` log: `... .MainActivity: +1s13ms`. */
 export function parseFullyDrawn(log: string, pkg: string): number | undefined {
-  const line = [...log.matchAll(/Fully drawn (\S+?)\/\S+: \+(?:(\d+)m)?(?:(\d+)s)?(\d+)ms/g)]
-    .filter((m) => m[1] === pkg)
-    .at(-1);
+  const line = [...log.matchAll(FULLY_DRAWN)].filter((m) => m[1] === pkg).at(-1);
   if (!line) return undefined;
   return Number(line[2] ?? 0) * 60_000 + Number(line[3] ?? 0) * 1000 + Number(line[4]);
 }

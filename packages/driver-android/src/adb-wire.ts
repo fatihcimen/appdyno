@@ -1,4 +1,5 @@
 import type { Socket } from 'node:net';
+import { LINE_END } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { endedEmulator } from './emulator-runs.js';
 
@@ -108,8 +109,10 @@ export function parseDevices(text: string): AdbDevice[] {
     .map((l) => l.trim())
     .filter(Boolean)
     .map((line) => {
-      // a second phone of one name gets " (2)" in the middle of its serial
-      const [, serial = '', words = ''] = /^(\S+(?: \(\d+\)\S*)?)\s*(.*)$/.exec(line) ?? [];
+      // a second phone of one name gets " (2)" in the middle of its serial; a line's end left after it makes it none
+      const named = /^\S+(?: \(\d+\)\S*)?/.exec(line)?.[0] ?? '';
+      const after = line.slice(named.length).trimStart();
+      const [serial, words] = LINE_END.test(after) ? ['', ''] : [named, after];
       const [state = '', ...rest] = words.split(/\s+/);
       const props: Record<string, string> = {};
       for (const kv of rest) {

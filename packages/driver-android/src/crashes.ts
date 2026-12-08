@@ -1,6 +1,7 @@
 import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
+  LINE_END,
   must,
   stateDir,
   type CrashesAnswer,
@@ -46,6 +47,19 @@ export const plainDigits = (text: string) =>
   });
 
 /**
+ * What follows the first `description=` up to ` state=`, ` trace=` or its line's end, as the pattern
+ * `description=(.*?)(?: state=| trace=|$)` with the `m` flag takes it: in one pass, as that pattern is not where many
+ * descriptions share a line.
+ */
+export function descriptionIn(block: string) {
+  const at = block.indexOf('description=');
+  if (at < 0) return undefined;
+  const line = block.slice(at + 'description='.length).split(LINE_END)[0] ?? '';
+  const ends = [line.indexOf(' state='), line.indexOf(' trace=')].filter((i) => i >= 0);
+  return line.slice(0, Math.min(line.length, ...ends));
+}
+
+/**
  * Every exit in `dumpsys activity exit-info <pkg>`, newest first as printed. Shortcut: its times are the
  * device's local time read in the host's zone; a phone in another zone needs its offset. Most exits read
  * `pss=0.00`, so what memory it died with is given only where the system kept it.
@@ -58,7 +72,7 @@ export function allExits(text: string): Exit[] {
       const at = /timestamp=(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d(?:\.\d+)?)/.exec(block)?.[1];
       const reason = /\breason=\d+ \((.*?)\) subreason=/.exec(block)?.[1];
       if (!at || !reason) return [];
-      const description = /description=(.*?)(?: state=| trace=|$)/m.exec(block)?.[1]?.trim();
+      const description = descriptionIn(block)?.trim();
       const subreason = /\bsubreason=\d+ \((.*?)\)/.exec(block)?.[1];
       const status = /\bstatus=(\d+)/.exec(block)?.[1];
       const pid = /\bpid=(\d+)/.exec(block)?.[1];
