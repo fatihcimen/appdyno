@@ -6,7 +6,7 @@
 
 ### Fixed
 
-- The Mac app's Accessibility pane held the main thread 27 ms here to show 200 findings, and 175 ms on this Mac's efficiency cores, about what a loaded hosted Mac took. Each row's line beneath was measured at the width a list has before it is laid out, which left the rows up to seven lines too tall; every row was measured, though about fifteen show; and each row in sight was laid out by constraints. A row is now measured at the width it wraps at, one below what shows a pass later, and placed by its own measure, and the pane's two menus are sized once: 12 ms, and 72 ms on the efficiency cores. Findings with no label of their own, in Turkish, took 383 ms, each sentence tried against every pattern of the app's words: 39 ms.
+- The Mac app's Accessibility pane, shown before, held the main thread 27 ms here to show 200 findings, and 175 ms on this Mac's efficiency cores, about what a loaded hosted Mac took. Each row's line beneath was measured at the width a list has before it is laid out, which left the rows up to seven lines too tall; every row was measured, though about fifteen show; and each row in sight was laid out by constraints. A row is now measured at the width it wraps at, one below what shows a pass later, and placed by its own measure, and the pane's two menus are sized once: 12 ms, and 72 ms on the efficiency cores. Findings with no label of their own, in Turkish, took 383 ms, each sentence tried against every pattern of the app's words: 39 ms.
 
 ## 1.5.2 - 2026-12-07
 
