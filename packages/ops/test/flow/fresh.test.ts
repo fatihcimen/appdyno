@@ -142,7 +142,7 @@ describe('what stands around each go at a file: its fresh, a retry, --no-setup a
     const go = (app: string[], n: number, own: string[] = []) => [
       ...app,
       'launch dev.app',
-      ...own.map((x) => x.replace('%', String(n))),
+      ...own.map((x) => x.replaceAll('%', String(n))),
       'app://clean',
     ];
     // every start, stop and clear of the run, by app: no other app, and nothing installed or removed

@@ -282,7 +282,7 @@ export function placementLines(p: Placement, name: (id: number) => string) {
     own.push(`layout_gravity = ${gravityOf(v.gravity)}`);
   const unread =
     p.params[0] && !KNOWN_PARAMS.has(p.params[0])
-      ? [`${short(p.params[0]).replace('$', '.')}: its own fields are not read`]
+      ? [`${short(p.params[0]).replaceAll('$', '.')}: its own fields are not read`]
       : [];
   return [
     parentLine(p, kind),
