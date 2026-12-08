@@ -205,30 +205,69 @@ describe.runIf(ids.every(Boolean) && ids[0] !== ids[1])(
       const [shown, kept] = ids as [string, string];
       for (const id of ids) simctl('launch', id, 'com.apple.Preferences');
       const was = simctl('ui', kept, 'appearance');
-      choose(shown);
-      await pause(2_000);
       const now = was === 'dark' ? 'light' : 'dark';
-      try {
-        simctl('ui', kept, 'appearance', now);
-        await pause(2_000);
+      const looks = (look: string, b: number) => (look === 'dark' ? b < 100 : b > 150);
+      let n = 0;
+      const file = () => join(tmpdir(), `appdyno-switch-${String(process.pid)}-${String(++n)}.png`);
+      /** The device's own screen, as simctl reads it. */
+      const ownScreen = () => {
+        const f = file();
+        simctl('io', kept, 'screenshot', f);
+        const b = brightness(f);
+        rmSync(f, { force: true });
+        return b;
+      };
+      /** The kept device chosen again, and its screen as the window shows it `at` ms after it stands, each read once. */
+      const chosenAgain = async (at: number[]) => {
         const from = Date.now();
         choose(kept);
         await pictureWithin(kept, from, from - 500);
-        const file = join(tmpdir(), `appdyno-switch-${String(process.pid)}.png`);
-        const ask = { op: 'snapshot' as const, stage: kept, file, screen: true };
-        link.send(ask);
-        await until('its screen written', () =>
-          told.some((m) => m.op === 'snapped' && m.file === file && m.ok),
-        );
-        const seen = brightness(file);
-        rmSync(file, { force: true });
+        const stood = Date.now();
+        const asked: string[] = [];
+        for (const ms of at) {
+          await pause(Math.max(0, stood + ms - Date.now()));
+          const ask = { op: 'snapshot' as const, stage: kept, file: file(), screen: true };
+          link.send(ask);
+          asked.push(ask.file);
+        }
+        const seen: number[] = [];
+        for (const f of asked) {
+          await until('its screen written', () =>
+            told.some((m) => m.op === 'snapped' && m.file === f && m.ok),
+          );
+          seen.push(Math.round(brightness(f)));
+          rmSync(f, { force: true });
+        }
+        return seen;
+      };
+      try {
+        choose(shown);
+        await pause(2_000);
+        simctl('ui', kept, 'appearance', now);
+        // a simulator can take seconds to draw a new look: the choice waits until the device's own screen has it
+        await until(`${kept} drawn ${now}`, () => looks(now, ownScreen()), 20_000);
+        const [seen = -1] = await chosenAgain([0]);
         console.log(`a device chosen again, ${now}: brightness ${seen.toFixed(0)}`);
         expect(now === 'dark' ? seen < 100 : seen > 150).toBe(true);
+        // chosen before the device draws its look back, the window shows each picture it draws: never one older
+        choose(shown);
+        await pause(2_000);
+        simctl('ui', kept, 'appearance', was);
+        await pause(2_000);
+        const reads = await chosenAgain([0, 30, 100, 500, 2_000]);
+        const back = reads.filter(
+          (b, i) =>
+            i > 0 && (was === 'dark' ? b - (reads[i - 1] ?? b) : (reads[i - 1] ?? b) - b) > 5,
+        );
+        console.log(
+          `a device chosen again as it draws ${was}, brightness at +0, 30, 100, 500, 2000 ms: ${reads.join(' ')}`,
+        );
+        expect({ reads, back }).toEqual({ reads, back: [] });
       } finally {
         simctl('ui', kept, 'appearance', was);
         for (const id of ids) simctl('terminate', id, 'com.apple.Preferences');
       }
-    }, 60_000);
+    }, 90_000);
 
     it('keeps the device chosen last live after quick choices, with no quit of its stage', async () => {
       // a choice each 150 ms: each device is left before its picture, and chosen again inside 5 s
