@@ -179,6 +179,12 @@ export class HelperProcess {
   }
 }
 
+/**
+ * What the input helper waits for a new connection's first answer, its kFirstAnswerMs: the daemon opens its services
+ * only after that message, and took longer while another helper of the simulator ended. A first ask waits longer still.
+ */
+export const HID_FIRST_ANSWER_MS = 10_000;
+
 /** The helper that sends a simulator's touches and keys from the Mac. */
 export const startSimHid = async (udid: string) =>
   new HelperProcess(await helperBinary('SimHID'), [assertUdid(udid)]);

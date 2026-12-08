@@ -18,7 +18,7 @@ import { DeviceError, type Key, KEY_USAGES, keyOfUsage } from '@appdyno/protocol
 import { applePress } from './mirror-press.js';
 import { ShownDisplay, simDisplays } from './sim-fold.js';
 import { Simctl, xcodeEnv } from './simctl.js';
-import { startSimAx, startSimHid, type HelperProcess } from './simhelper.js';
+import { HID_FIRST_ANSWER_MS, startSimAx, startSimHid, type HelperProcess } from './simhelper.js';
 import { crownRequest, usageOf } from './simtouch.js';
 
 const KEYBOARD = 7;
@@ -183,7 +183,7 @@ export class SimulatorMirror implements Mirror {
     if (running && !running.closed) return running;
     this.hid = this.startHid(this.udid).then(async (h) => {
       // a touch sent first on a new connection was lost, where one after an answer was not
-      await h.call({ op: 'ping' }, INPUT_MS);
+      await h.call({ op: 'ping' }, HID_FIRST_ANSWER_MS + 2_000);
       return h;
     });
     return this.hid;

@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { run, sleep } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { SIM_CANNOT } from './sim-events.js';
-import { startSimHid } from './simhelper.js';
+import { HID_FIRST_ANSWER_MS, startSimHid } from './simhelper.js';
 import { assertUdid, xcodeEnv, xcodeTool } from './simctl.js';
 
 /** One built-in display of a simulator: its screen id, and its size in points and in pixels as its panel stands. */
@@ -159,7 +159,8 @@ const AGAIN_AFTER_MS = 4_000;
 async function hingeBy(udid: string, degrees: number, done: () => Promise<unknown>) {
   const helper = await startSimHid(udid);
   try {
-    const sent = await helper.call({ op: 'hinge', degrees }, 10_000);
+    // the daemon's first answer, and 2 s for the one after the event
+    const sent = await helper.call({ op: 'hinge', degrees }, HID_FIRST_ANSWER_MS + 4_000);
     if (!sent.ok)
       throw new DeviceError(
         'UNSUPPORTED',
