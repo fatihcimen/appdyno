@@ -105,6 +105,8 @@ BOOL MVMoves(void);
 void MVHoldStill(BOOL held);
 /// Opacity to `to`; at once for a person who asked for less motion.
 void MVFade(CALayer *layer, double from, double to, double seconds);
+/// What is drawn next comes in over what was, under `key`; at once for a person who asked for less motion.
+void MVCrossfade(CALayer *layer, NSString *key, double seconds);
 
 /// A click on a window not in use is the click a person meant: without this its first click on any control only made the
 /// window the one in use, with nothing to show for it, and this window is usually not the one in use.
