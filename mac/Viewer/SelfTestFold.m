@@ -160,14 +160,14 @@ void MVCheckFold(void) {
   [window configure:@{@"title": @"fold"}];
   NSView *stage = [window valueForKey:@"_stage"];
   [window setPicture:CGSizeMake(1398, 2034)];
-  BOOL first = [stage.layer animationForKey:@"shape"] != nil;
+  BOOL first = [stage.layer animationForKey:kCATransition] != nil;
   [window setPicture:CGSizeMake(2853, 2007)];
-  BOOL folded = [stage.layer animationForKey:@"shape"] != nil;
+  BOOL folded = [stage.layer animationForKey:kCATransition] != nil;
   NSString *seen = [NSString stringWithFormat:@"%@ layer %p moves %d keys %@", stage.class, stage.layer, MVMoves(), stage.layer.animationKeys];
   [stage.layer removeAllAnimations];
   MVHoldStill(YES);
   [window setPicture:CGSizeMake(1398, 2034)];
-  BOOL still = [stage.layer animationForKey:@"shape"] != nil;
+  BOOL still = [stage.layer animationForKey:kCATransition] != nil;
   MVHoldStill(NO);
   MVCheck(@"fold: the window's new shape fades in over the old, not the first picture, and at once with less motion", !first && folded && !still, [NSString stringWithFormat:@"first %d folded %d still %d; %@", first, folded, still, seen]);
   [window.nsWindow close];

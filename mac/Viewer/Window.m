@@ -208,7 +208,7 @@ MVShow MVShowOf(BOOL focus, BOOL behind) {
       CATransition *fade = [CATransition animation];
       fade.type = kCATransitionFade;
       fade.duration = kShapeSeconds;
-      [_stage.layer addAnimation:fade forKey:@"shape"];
+      [_stage.layer addAnimation:fade forKey:kCATransition];
     }
     if (_inspector.open && _inspector.chosen == MVPaneDevice) [_inspector.device ask];
   }
