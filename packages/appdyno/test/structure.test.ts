@@ -48,7 +48,6 @@ const LARGER_TESTS: Record<string, string> = {
   'device-tests/android.test.ts':
     'a device suite: no run here checks one split, so it waits for a run on its device',
   'device-tests/evidence.test.ts': 'a device suite, as above',
-  'device-tests/driving.test.ts': 'a device suite, as above',
   'device-tests/ios.test.ts': 'a device suite, as above',
 };
 

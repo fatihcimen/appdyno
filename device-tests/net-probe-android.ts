@@ -16,10 +16,9 @@ export const SECRET = 'gizli-kod-9911';
 const OUT = process.env.APPDYNO_NETWORK_OUT;
 export const out = (line: string) => OUT && appendFileSync(OUT, `${line}\n`);
 
-/** A server on this Mac that counts what reaches it: JSON with a cookie, 200 kB on /big, a 500, an answer held on /hang. */
+/** A server on this Mac that counts what reaches it: JSON with a cookie, 200 kB on /big, a 500. */
 export async function server(name: string) {
   const seen: string[] = [];
-  const held: (() => void)[] = [];
   const web = createServer((req, res) => {
     seen.push(`${req.method ?? ''} ${req.url ?? ''}`);
     if (req.url?.startsWith('/big')) return void res.end(Buffer.alloc(200_000, 7));
@@ -27,13 +26,12 @@ export async function server(name: string) {
       res.statusCode = 500;
       return void res.end('{"error":"boom"}');
     }
-    if (req.url?.startsWith('/hang')) return void held.push(() => res.end('late'));
     res.setHeader('Content-Type', 'application/json');
     res.setHeader('Set-Cookie', 'session=server-cookie-55; Path=/');
     res.end(JSON.stringify({ from: name, note: SECRET, api_key: 'server-key-0042' }));
   });
   await new Promise<void>((r) => web.listen(0, '127.0.0.1', r));
-  return { port: (web.address() as AddressInfo).port, seen, held, close: () => web.close() };
+  return { port: (web.address() as AddressInfo).port, seen, close: () => web.close() };
 }
 
 /**

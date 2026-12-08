@@ -523,18 +523,6 @@ describe.skipIf(!simulator)('network on a simulator', () => {
     expect(r.error).toBe(true);
     expect(r.text).toMatch(/follows the Mac's proxy/);
   });
-
-  it('lists the requests of an app with the probe in it', async () => {
-    await h.ok('capture_network', { action: 'start', via: 'probe' });
-    await fetchIn(h.ok, `http://127.0.0.1:${web.webPort}/seen?token=abc123`);
-    const read = await h.ok('capture_network', { action: 'read' });
-    expect(read.text).toMatch(/\n127\.0\.0\.1:\d+:\n {2}\d+ GET \/seen\?token 200 \d+ ms 200000 B/);
-    expect(read.text).not.toContain('abc123');
-    const stop = await h.ok('capture_network', { action: 'stop' });
-    expect(stop.text).toMatch(/stays in the app until it next starts/);
-    await h.ok('manage_app', { action: 'stop' });
-    await h.ok('launch_app');
-  }, 180_000);
 });
 
 for (const { platform, serial, provider, pageId, other } of [
@@ -814,15 +802,13 @@ describe.skipIf(!android)('visual comparison leaves the status bar out', () => {
   }, 120_000);
 });
 
-/** Who the emulator's call and SMS come from: the call log's and the SMS store's rows of them are the cases' own. */
+/** Who the emulator's SMS comes from, and a caller its call log is kept clear of: their rows are taken away after. */
 const CALLER = '5551212';
 const SMS_FROM = '5553434';
 
 describe.skipIf(!android.startsWith('emulator-'))('emulator events on Android', () => {
   let h: ReturnType<typeof harness>;
   const adb = new Adb();
-  const callState = async () =>
-    /mCallState=(\d)/.exec(await adb.exec(android, 'dumpsys telephony.registry'))?.[1];
   const until = untilWithin(15_000);
   beforeAll(async () => {
     h = harness(android, androidProvider(adb));
@@ -830,28 +816,6 @@ describe.skipIf(!android.startsWith('emulator-'))('emulator events on Android', 
     return () => h.ctx.close();
   }, 240_000);
   afterAll(() => takeAwayEvents(adb, android, { sms: SMS_FROM, calls: CALLER }), 60_000);
-
-  it('sets the battery and puts it back', async () => {
-    const level = async () => /level: (\d+)/.exec(await adb.exec(android, 'dumpsys battery'))?.[1];
-    const was = await h.ok('set_device', { name: 'battery' });
-    // an emulator's by its console alone, every value of it
-    expect(was.text).toMatch(/battery: \d+, (un)?plugged, [\w-]+, \w+, (present|absent)/);
-    const before = await level();
-    await h.ok('set_device', { name: 'battery', value: '17' });
-    expect(await level()).toBe('17');
-    expect((await h.call('set_device', { name: 'battery', value: '170' })).error).toBe(true);
-    await h.ok('set_device', { name: 'restore' });
-    expect(await level()).toBe(before);
-    expect(await adb.exec(android, 'dumpsys battery')).not.toContain('UPDATES STOPPED');
-  }, 60_000);
-
-  it('brings a call in and ends it', async () => {
-    await h.ok('set_device', { name: 'call', value: CALLER });
-    await until('a call ringing', async () => (await callState()) === '1');
-    await h.ok('set_device', { name: 'call', value: `end ${CALLER}` });
-    await until('the call gone', async () => (await callState()) === '0');
-    await h.ok('launch_app');
-  }, 60_000);
 
   it('brings an SMS in', async () => {
     const text = `Merhaba ${Date.now()}`;

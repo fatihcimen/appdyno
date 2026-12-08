@@ -13,7 +13,8 @@ import { opsOn, SIM_FIXTURE } from './helpers.js';
 
 /**
  * Every measure a simulator has, with no argument, against a known cost (APPDYNO_IOS_UDID): a slow start named in its
- * phase, the frames of a 40 ms draw, a stall read to 10 %, one frozen frame, energy of a busy core against an idle app.
+ * phase, the frames of a 40 ms draw, one frozen frame, energy of a busy core against an idle app. A 500 ms stall read
+ * to 10 % is ios-perf.test.ts's, by the same probe.
  */
 const udid = process.env.APPDYNO_IOS_UDID ?? '';
 const APP = 'dev.appdyno.fixture';
@@ -91,20 +92,6 @@ describe.skipIf(!udid)('measures on a simulator, with no argument', () => {
     expect(off.data.code).toBe('UNSUPPORTED');
     expect((await loadRefusals(t.measurements)).map((r) => r.measure)).not.toContain('frames');
   }, 240_000);
-
-  it('stalls: a 500 ms stall reads within 10 %', async () => {
-    await t.call('measure_performance', { metric: 'frames', seconds: 1 });
-    const s = await open('stall');
-    const [r] = await Promise.all([
-      // the window has room for its start and for a tap slowed by a loaded Mac
-      t.call('measure_performance', { metric: 'frames', seconds: 8 }),
-      pause(3_000).then(() => d.tap(byId(s, 'stall_500'), { settle: false })),
-    ]);
-    console.log(r.text);
-    assert(r.data.worstMs !== undefined);
-    within(r.data.worstMs, 500, 0.1);
-    expect(r.data.stalls).toBe(1);
-  }, 120_000);
 
   it('frozen: a 1 s stall during a scroll reads as one, a plain list as none', async () => {
     await t.call('measure_performance', { metric: 'frames', seconds: 1 });

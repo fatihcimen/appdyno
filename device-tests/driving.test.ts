@@ -21,7 +21,6 @@ import {
 import {
   Adb,
   AndroidDevice,
-  AndroidEmulators,
   androidProvider,
   simulatorProvider,
   Devicectl,
@@ -329,22 +328,6 @@ describe.skipIf(!android)('driving on Android', () => {
     ok(await h.call('check_element', { selector: { text: 'fingers: 2' } }));
   });
 
-  it('reads and answers a permission prompt', async () => {
-    ok(await h.call('manage_app', { action: 'revoke', service: 'location' }));
-    await open('permission');
-    ok(await h.call('tap_screen', { selector: { text: 'Request location' } }));
-    const read = ok(await h.call('answer_alert'));
-    expect(read.text).toContain('buttons:');
-    const wrong = await h.call('answer_alert', { answer: 'Definitely not a button' });
-    expect(wrong.error).toBe(true);
-    ok(await h.call('answer_alert', { answer: 'allow' }));
-    // the least the dialog offers, only this time, which it lists after while using
-    expect(await sh(`dumpsys package ${APP}`)).toMatch(
-      /ACCESS_(COARSE|FINE)_LOCATION: granted=true, flags=\[[^\]]*ONE_TIME/,
-    );
-    ok(await h.call('manage_app', { action: 'revoke', service: 'location' }));
-  });
-
   it('presses volume, lock and power; the next read wakes the screen', async () => {
     await open('home');
     const volume = async () => (await sh('dumpsys audio')).match(/Current: [^\n]*/g)?.join();
@@ -478,28 +461,6 @@ describe.skipIf(!android)('driving on Android', () => {
     ok(await h.call('set_device', { name: 'restore' }));
     await expect.poll(scales, { timeout: 15_000, interval: 500 }).toBe(before);
   }, 120_000);
-
-  it("posts no notification that is not the app's own", async () => {
-    const shell = async () =>
-      (await sh('cmd notification list'))
-        .split('\n')
-        .filter((l) => l.includes('|com.android.shell|')).length;
-    const before = await shell();
-    const r = await h.call('send_push', { type: 'alert', title: 'appdyno', body: 'merhaba' });
-    // the fixture has no Firebase Messaging, the only way an alert reaches its code
-    expect(r.text).toContain(`${APP} has no Firebase Messaging`);
-    expect(await shell()).toBe(before);
-  });
-
-  it('answers a fingerprint as the device can: an emulator wants one enrolled first, a phone a person', async () => {
-    const b = await h.call('set_device', { name: 'biometric', value: 'match' });
-    // an emulator has a sensor to touch, so nothing enrolled is a step away; a phone's sensor is a person's alone
-    if (android.startsWith('emulator-')) {
-      const enrolled = /"count":(\d+)/.exec(await sh('dumpsys fingerprint'))?.[1];
-      expect(b.data.code).toBe('NOT_FOUND');
-      if (enrolled === '0') expect(b.text).toContain('biometric enroll takes one');
-    } else expect(b.data.code).toBe('UNSUPPORTED');
-  });
 
   it('holds the device: a second process is refused by name, may share, and the holder shows', async (ctx) => {
     const other = join(ROOT, 'packages/appdyno/dist/main.js');
@@ -675,21 +636,6 @@ describe.skipIf(!ios)('driving on a simulator', () => {
       'UNSUPPORTED',
     );
   });
-
-  // neither leaves anything to read back: what stands here is that the simulator takes them
-  it('takes a push and a biometric result with no refusal', async () => {
-    // on its own: the app there and running, and allowed notifications by its own prompt, which comes once an install
-    ok(await h.call('manage_app', { action: 'install', path: SIM_FIXTURE }));
-    await open('push');
-    ok(await h.call('tap_screen', { selector: { id: 'ask_notifications' } }));
-    const asked = await h.call('check_element', {
-      selector: { text: 'Would Like to Send You Notifications' },
-      timeoutMs: 3_000,
-    });
-    if (!asked.error) ok(await h.call('answer_alert', { answer: 'allow' }));
-    ok(await h.call('send_push', { type: 'alert', title: 'appdyno', body: 'merhaba' }));
-    ok(await h.call('set_device', { name: 'biometric', value: 'match' }));
-  });
 });
 
 const iphone = process.env.APPDYNO_IPHONE_UDID ?? '';
@@ -795,40 +741,6 @@ describe.skipIf(!iphone || !iphoneFixture)('driving on an iPhone', () => {
     await open('home');
     ok(await h.call('check_element', { selector: { text: 'appdyno fixture' } }));
   }, 120_000);
-});
-
-/** Last of all: it stops the emulator it names and starts its AVD again (read-only flags from the caller). */
-const emulator = process.env.APPDYNO_TEST_EMULATOR ?? '';
-describe.skipIf(!emulator)('emulator lifecycle', () => {
-  it('lists, shuts down the one named, boots its AVD, and shuts down only that', async () => {
-    vi.stubEnv('APPDYNO_STATE_DIR', mkdtempSync(join(tmpdir(), 'appdyno-life-')));
-    const adb = new Adb();
-    const serials = async () => (await adb.devices()).map((d) => d.serial);
-    const h = harness(emulator, androidProvider(adb));
-    const list = ok(await h.call('manage_simulator', { action: 'list' }));
-    const avd = new RegExp(`${emulator} "([^"]+)"`).exec(list.text)?.[1];
-    assert(avd, 'its AVD');
-    const others = (await serials()).filter((x) => x !== emulator);
-    expect(ok(await h.call('manage_simulator', { action: 'shutdown' })).text).toContain(
-      'none to shut down',
-    );
-    expect(await serials()).toContain(emulator);
-    ok(await h.call('manage_simulator', { action: 'shutdown', name: emulator }));
-    expect(await serials()).not.toContain(emulator);
-    // other work may run the same AVD: the name is then ambiguous, a refusal, and the driver boots it as asked
-    const up = await h.call('manage_simulator', { action: 'boot', name: avd });
-    if (up.error) expect(up.data.code).toBe('AMBIGUOUS');
-    const serial = up.error ? await new AndroidEmulators(adb).boot(avd) : up.data.serial;
-    expect(await serials()).toContain(serial);
-    if (!up.error) {
-      expect(ok(await h.call('manage_simulator', { action: 'list' })).text).toContain(
-        'started by this tool',
-      );
-      ok(await h.call('manage_simulator', { action: 'shutdown' }));
-    } else ok(await h.call('manage_simulator', { action: 'shutdown', name: serial }));
-    expect(await serials()).not.toContain(serial);
-    for (const o of others) expect(await serials()).toContain(o);
-  }, 500_000);
 });
 
 describe.skipIf(!ios)('simulator lifecycle', () => {

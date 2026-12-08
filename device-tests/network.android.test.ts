@@ -7,8 +7,10 @@ import { sleep } from './workspace.js';
 /**
  * The network probe in a debuggable app on Android (APPDYNO_ANDROID_SERIAL: an emulator or a phone), through the
  * `capture_network` tool, as the simulator's suite runs it: the fixture's HttpURLConnection and OkHttp, plain and over
- * TLS, read whole, kept and hidden, written as a HAR, ruled and slowed, kept in the app started again, strict, and
- * nothing left on the device once a capture or a session ends.
+ * TLS, read whole, kept and hidden, written as a HAR, ruled, kept in the app started again, a failed request said with
+ * the tap that made it, and nothing left on the device once a capture or a session ends. The probe only sends the
+ * app's requests to appdyno's proxy on the Mac, so a request under way, the throttle and strict are the proxy's and
+ * the server's, held by their unit tests.
  */
 describe.skipIf(!serial)('the network probe on Android', () => {
   const s = probeSession();
@@ -70,24 +72,6 @@ describe.skipIf(!serial)('the network probe on Android', () => {
     expect((await s.send(who)).said).toBe('fetched 200 200000');
     expect(await s.listed('mail=')).toMatch(/\/big\?mail=•••&card=••• 200 /);
   }, 240_000);
-
-  it('shows a request that has not ended, and then its end', async () => {
-    await s.ok('open_link', { url: 'appdyno-fixture://open/network' });
-    await s.ok('type_text', {
-      selector: { id: 'url_input' },
-      text: 'http://a.test/hang',
-      replace: true,
-    });
-    await s.ok('tap_screen', { selector: { id: 'fetch' } });
-    await sleep(1500);
-    const during = await s.ok('capture_network', { action: 'read' });
-    expect(during.text).toMatch(/\nin flight: 1 \(GET http:\/\/a\.test\/hang \d+ ms\)/);
-    a.held.splice(0).forEach((end) => end());
-    await sleep(1000);
-    const after = await s.listed('/hang');
-    expect(after).not.toContain('in flight');
-    expect(after).toMatch(/GET http:\/\/a\.test\/hang 200 \d+ ms 4 B/);
-  }, 120_000);
 
   it('writes the capture as a HAR that reads back, as clean as an answer', async () => {
     const cwd = process.cwd();
@@ -155,25 +139,7 @@ describe.skipIf(!serial)('the network probe on Android', () => {
     expect((await s.send('http://a.test/json')).status).toBe(200);
   }, 240_000);
 
-  it('slows the app: a wait before each request, a speed down, and requests lost', async () => {
-    await s.ok('capture_network', { action: 'throttle', throttle: 'delayMs=800' });
-    expect((await s.send('http://a.test/json')).ms).toBeGreaterThanOrEqual(800);
-    // 200 kB at 100 kB a second
-    await s.ok('capture_network', { action: 'throttle', throttle: 'down=100000' });
-    const paced = await s.send('http://a.test/big');
-    out(`100 kB/s: ${paced.ms} ms`);
-    expect(paced.ms).toBeGreaterThanOrEqual(1800);
-    await s.ok('capture_network', { action: 'throttle', throttle: 'loss=100' });
-    expect((await s.send('http://a.test/json')).said).toMatch(/^failed: /);
-    const read = await s.ok('capture_network', { action: 'read', status: 'failed', limit: 1 });
-    out(read.text);
-    expect(read.text).toMatch(/ failed: .* \[lost by the throttle\]$/m);
-    expect(read.text).toMatch(/^throttle: loss=100$/m);
-    await s.ok('capture_network', { action: 'throttle', throttle: 'full' });
-    expect((await s.send('http://a.test/json')).status).toBe(200);
-  }, 240_000);
-
-  it('says a request that failed with the tap that made it, and under strict refuses the tap', async () => {
+  it('says a request that failed with the tap that made it', async () => {
     const fetched = async (path: string) => {
       await s.ok('open_link', { url: 'appdyno-fixture://open/network' });
       await s.ok('type_text', {
@@ -188,12 +154,6 @@ describe.skipIf(!serial)('the network probe on Android', () => {
     const [tap, next] = await fetched('/fail');
     expect(`${tap.text}\n${next.text}`).toMatch(/^network: GET a\.test\/fail 500 .*\(id \d+/m);
     expect(tap.error).toBe(false);
-    await s.ok('capture_network', { action: 'mock', strict: true });
-    const [refused, late] = await fetched('/fail?n=2');
-    const strict = refused.error ? refused : late;
-    expect(strict.data.code).toBe('CHECK_FAILED');
-    expect(strict.text).toMatch(/network strict: GET a\.test\/fail 500 .*\(id \d+/);
-    await s.ok('capture_network', { action: 'mock', strict: false });
   }, 180_000);
 
   it('leaves no file, port or setting once the capture stops, and the probe left in the app does nothing more', async () => {

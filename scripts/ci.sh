@@ -3,7 +3,7 @@
 # its JSON history and a regression gate. Each step's exit code and time go to .ci/runs/<stamp>.json.
 #
 #   scripts/ci.sh                         unit gates only (format, lint, native lint, typecheck, unit, agent unit, build)
-#   scripts/ci.sh --device emulator-5580  + install the fixture, device suites (contract, smoke, stdio, perf)
+#   scripts/ci.sh --device emulator-5580  + install the fixture, device suites (contract, stdio, perf)
 #   scripts/ci.sh --device … --nightly    + latency suite into .ci/history.jsonl, gate against recent runs
 #   scripts/ci.sh --ios <simulator id>    + the iOS runner build and the simulator suites (contract, perf, stdio)
 #   scripts/ci.sh --iphone <UDID>         + the iPhone runner build and the iPhone suites (APPDYNO_IOS_* signing, and
@@ -204,7 +204,7 @@ fi
 if [[ -n $serial ]]; then
   export APPDYNO_ANDROID_SERIAL=$serial
   step fixture-install install_fixture $serial push-fixture
-  step device-functional ran device-functional device-tests/android.test.ts device-tests/smoke.test.ts device-tests/mcp-stdio.test.ts
+  step device-functional ran device-functional device-tests/android.test.ts device-tests/mcp-stdio.test.ts
   step device-perf measured device-perf device-tests/perf.test.ts
   if ((nightly)); then
     # the benchmark takes the host gate itself

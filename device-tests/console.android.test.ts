@@ -165,11 +165,16 @@ describe.skipIf(!EMULATOR)("an emulator's conditions, as the app reads them", ()
     // the first through netsim after a boot is its own: 200 kB took 36 s on a fresh emulator, then 0.5 s
     await download(150);
     const full = [await download(), await download(), await download()];
+    // the cap is a setting the device keeps: none, or the -1 or 0 a device may hold for none
+    const cap = () =>
+      adb('shell', 'settings get global ingress_rate_limit_bytes_per_second').trim();
+    const held = cap();
     expect(ok(await call('set_device', { name: 'network', value: 'slow' })).text).toContain(
       'a download cap alone',
     );
     const slow = [await download(), await download(), await download()];
-    expect(ok(await call('set_device', { name: 'restore' })).text).toContain('network');
+    expect(ok(await call('set_device', { name: 'restore' })).text).toContain('network: full');
+    expect(cap()).toBe(held);
     const back = await download();
     console.log(`full ${full.join(', ')} ms; slow ${slow.join(', ')} ms; back ${back} ms`);
     expect(Math.max(...full, back)).toBeLessThan(2_000);

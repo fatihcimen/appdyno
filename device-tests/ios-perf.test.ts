@@ -100,18 +100,6 @@ describe.skipIf(!udid)('ios simulator perf accuracy', () => {
     // the trace tool's start took over a minute on a busy Mac, and a test cut short holds the device's recording
   }, 240_000);
 
-  it('heap: a memory graph with the leaks summary', async () => {
-    const s = await open('memory');
-    await d.tap(byId(s, 'memory_alloc'), { settle: false });
-    await pause(1_000);
-    const file = join(mkdtempSync(join(tmpdir(), 'appdyno-heap-')), 'heap.memgraph');
-    const g = (await d.measure.heapGraph(APP, file)).value;
-    await d.tap(byId(s, 'memory_free'), { settle: false });
-    expect(statSync(file).size).toBe(g.bytes);
-    expect(g.bytes).toBeGreaterThan(100 * 1024);
-    expect(g.leaks).toBeGreaterThanOrEqual(0);
-  }, 180_000);
-
   it('launch: a cold start takes longer than a warm one', async () => {
     const cold = (await d.measure.launch(APP, { mode: 'cold', repeats: 3 })).value;
     const warm = (await d.measure.launch(APP, { mode: 'warm', repeats: 3 })).value;
@@ -120,14 +108,20 @@ describe.skipIf(!udid)('ios simulator perf accuracy', () => {
     expect(warm.medianMs).toBeLessThan(cold.medianMs);
   }, 180_000);
 
-  it('leaks: each retain cycle made counts', async () => {
+  it('leaks: a memory graph written whole, and each retain cycle made counts', async () => {
     const s = await open('leak');
     const dir = mkdtempSync(join(tmpdir(), 'appdyno-leak-'));
-    const before = (await d.measure.heapGraph(APP, join(dir, 'before.memgraph'))).value.leaks;
+    const first = join(dir, 'before.memgraph');
+    const graph = (await d.measure.heapGraph(APP, first)).value;
+    // the memory graph is written whole where it was asked for, as big as the answer says
+    expect(statSync(first).size).toBe(graph.bytes);
+    expect(graph.bytes).toBeGreaterThan(100 * 1024);
+    const before = graph.leaks;
     for (let i = 0; i < 5; i++) await d.tap(byId(s, 'leak_make'), { settle: false });
     const after = (await d.measure.heapGraph(APP, join(dir, 'after.memgraph'))).value.leaks;
     console.log(`leaks ${String(before)} -> ${String(after)} after 5 cycles of 2 objects`);
     assert(before !== undefined && after !== undefined, 'a leaks count');
+    expect(before).toBeGreaterThanOrEqual(0);
     expect(after - before).toBeGreaterThanOrEqual(5);
   }, 240_000);
 

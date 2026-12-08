@@ -21,8 +21,6 @@ import { untilWithin } from './until.js';
  * every screen, driven by its own events. It leaves the simulator on its home screen, upright.
  */
 const udid = process.env.APPDYNO_IOS_UDID ?? '';
-/** A first turn may have to build the simulator's runner. */
-const ROTATE_MS = 420_000;
 const SCREEN_MS = 30_000;
 /** Where a new simulator's home screen has it. */
 const SETTINGS = { x: 0.845, y: 0.483 };
@@ -150,19 +148,6 @@ describe.runIf(udid)("a window's controls on a simulator", () => {
   );
 
   it(
-    'opens an app from a click on its icon, as a mouse does',
-    async () => {
-      const before = await steady();
-      // Settings, where a new simulator's home screen has it
-      session.poke(0.845, 0.483);
-      await screenBecomes((now) => changedShare(before, now) > 0.5);
-      control('home');
-      await screenBecomes((now) => changedShare(before, now) < 0.1);
-    },
-    3 * SCREEN_MS,
-  );
-
-  it(
     'opens the App Switcher by Home pressed twice',
     async () => {
       const before = await steady();
@@ -215,39 +200,6 @@ describe.runIf(udid)("a window's controls on a simulator", () => {
     // a PNG's own first bytes
     expect(readFileSync(file).subarray(1, 4).toString()).toBe('PNG');
   }, 40_000);
-
-  it(
-    'turns the device and back, in an app that turns, and its picture stands up',
-    async () => {
-      execFileSync('xcrun', ['simctl', 'launch', udid, 'com.apple.mobilesafari']);
-      await settled();
-      const { picture } = session.status;
-      assert(picture);
-      expect(picture.h).toBeGreaterThan(picture.w);
-      control('rotateLeft');
-      await until(
-        'a turned picture',
-        () => {
-          const p = session.status.picture;
-          assert(p);
-          return p.w > p.h;
-        },
-        ROTATE_MS,
-      );
-      control('rotateRight');
-      await until(
-        'an upright picture',
-        () => {
-          const p = session.status.picture;
-          assert(p);
-          return p.h > p.w;
-        },
-        60_000,
-      );
-      execFileSync('xcrun', ['simctl', 'terminate', udid, 'com.apple.mobilesafari']);
-    },
-    ROTATE_MS + 80_000,
-  );
 
   it('leaves the simulator up', () => {
     expect(

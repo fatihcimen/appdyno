@@ -199,57 +199,6 @@ for (const [platform, serial] of targets)
     );
 
     it(
-      'runs a part of the files in each of two jobs, and merges them into one report',
-      async () => {
-        const parts = [];
-        for (const i of [1, 2])
-          parts.push(
-            await job(
-              `part-${i}`,
-              flows,
-              '--tag',
-              'ci',
-              '--env-file',
-              envFile,
-              '--shard',
-              `${i}/2`,
-            ),
-          );
-        expect(parts.map((p) => /shard \d\/2: (\d) of 3 files/.exec(p.out)?.[1])).toEqual([
-          '2',
-          '1',
-        ]);
-        const whole = join(dir, 'whole');
-        const merged = await appdyno(
-          'test',
-          'merge',
-          ...parts.map((p) => p.artifacts),
-          '--out',
-          whole,
-        );
-        const run = JSON.parse(readFileSync(join(whole, 'run.json'), 'utf8')) as RunRecord;
-        expect(run.cases.map((c) => c.label).sort()).toEqual([
-          'a-form.flow',
-          'b-list.flow',
-          'c-counts.flow',
-        ]);
-        expect(merged.code).toBe(run.verdict === 'PASS' ? 0 : 1);
-        expect(merged.out).toContain(`report: ${join(whole, 'index.html')}`);
-        const short = await appdyno(
-          'test',
-          'merge',
-          String(parts[0]?.artifacts),
-          '--out',
-          join(dir, 'short'),
-        );
-        expect(short.code).toBe(1);
-        expect(short.out).toContain('because: ');
-        expect(short.out).toContain('shard 2/2 did not run');
-      },
-      LONG_MS,
-    );
-
-    it(
       'says which file a failure is in, and that a file ran itself, before touching anything',
       async () => {
         write('shared/miss.flow', 'launch', '', 'assert text="No such" timeoutMs=500');

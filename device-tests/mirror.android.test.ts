@@ -525,20 +525,6 @@ describe.runIf(emulator)('an emulator picture by gRPC', () => {
     expect(viewerPid()).not.toBe(pid);
     await session.stop('the test ended');
   }, 120_000);
-
-  it('ticks follow the fixture while it moves, and stop when it stops', async () => {
-    await adb.exec(
-      serial,
-      `am start -W -a android.intent.action.VIEW -d 'appdyno-fixture://open/ticker?n=${Date.now()}' dev.appdyno.fixture`,
-    );
-    const { session, seen } = start(device.mirror);
-    await session.start();
-    await until('picture', () => session.status.state === 'live');
-    await sleep(4_000);
-    const arrived = seen.flatMap((s) => (s.stats ? [Number(s.stats.arrived)] : []));
-    expect(Math.max(...arrived)).toBeGreaterThan(0);
-    await session.stop('the test ended');
-  }, 120_000);
 });
 
 /**

@@ -327,8 +327,8 @@ for (const { platform, serial, form } of targets)
     it(
       'runs as a test: non-zero exit, parsed JUnit, a failure’s screenshot and tree',
       async () => {
+        // the recording itself is replayed above, by the same step runner
         const tests = mkdtempSync(join(dir, `${platform}-tests-`));
-        writeFileSync(join(tests, 'a-recorded.flow'), readFileSync(file));
         writeFileSync(
           join(tests, 'b-fails.flow'),
           `app ${APP}\nsecret CODE\nstop\nlaunch\nassert id=none check=text equals="\${CODE}" timeoutMs=500\n`,
@@ -355,7 +355,6 @@ for (const { platform, serial, form } of targets)
         );
         process.stderr.write(`--- ${platform} test\n${r.out}${r.err}\n---\n`);
         expect(r.code).toBe(1);
-        expect(r.out).toContain('ok   a-recorded.flow');
         expect(r.out).toContain('FAIL b-fails.flow');
         expect(r.out).toContain('ok   c-after.flow');
 
@@ -363,12 +362,11 @@ for (const { platform, serial, form } of targets)
         execFileSync('xmllint', ['--noout', junit]);
         const xml = readFileSync(junit, 'utf8');
         expect(/<testsuites tests="(\d+)" failures="(\d+)"/.exec(xml)?.slice(1)).toEqual([
-          '3',
+          '2',
           '1',
         ]);
         const cases = [...xml.matchAll(/<testcase name="([^"]+)"[^>]*>([\s\S]*?)<\/testcase>/g)];
         expect(cases.map(([, name, body]) => [name, body?.includes('<failure')])).toEqual([
-          ['a-recorded.flow', false],
           ['b-fails.flow', true],
           ['c-after.flow', false],
         ]);
@@ -384,7 +382,8 @@ for (const { platform, serial, form } of targets)
           nodes: unknown[];
         };
         expect(tree.nodes.length).toBeGreaterThan(0);
-        expect(existsSync(join(artifacts, serial, 'a-recorded.flow'))).toBe(false);
+        // a file that passed keeps nothing
+        expect(existsSync(join(artifacts, serial, 'c-after.flow'))).toBe(false);
       },
       LONG_MS,
     );
