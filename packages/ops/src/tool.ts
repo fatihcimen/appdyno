@@ -250,11 +250,13 @@ export function inSelector(schema: z.ZodObject, args: unknown, issues: z.core.$Z
     let here: unknown = call;
     for (const p of x.path) {
       at = objectOf(at?.shape[String(p)]);
-      here = isRecord(here) ? here[String(p)] : undefined;
+      here = isRecord(here) && Object.hasOwn(here, p) ? here[String(p)] : undefined;
     }
     const selector = objectOf(at?.shape.selector);
     if (!at || !selector || !isRecord(here)) continue;
     for (const k of x.keys) {
+      // a name every object has from its prototype moves nowhere: written, it would change what objects are
+      if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
       const value = here[k];
       const words =
         k === 'from' && 'to' in at.shape && isRecord(value)
@@ -265,10 +267,12 @@ export function inSelector(schema: z.ZodObject, args: unknown, issues: z.core.$Z
       if (!words) continue;
       Reflect.deleteProperty(here, k);
       moved = true;
-      for (const [w, v] of Object.entries(words))
+      for (const [w, v] of Object.entries(words)) {
+        if (w === '__proto__' || w === 'constructor' || w === 'prototype') continue;
         if (w in selector.shape)
           here.selector = { ...(isRecord(here.selector) && here.selector), [w]: v };
         else here[w] = v;
+      }
     }
   }
   return moved ? `a target goes in selector: ${JSON.stringify(call)}` : undefined;

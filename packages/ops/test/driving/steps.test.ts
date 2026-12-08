@@ -277,6 +277,15 @@ describe('steps across screens', () => {
     expect(act(d)).toEqual([]);
   });
 
+  it('moves no name every object has into a selector, written as a key of its own', async () => {
+    const { call } = await connect(new FakeDevice());
+    const from: unknown = JSON.parse('{"__proto__":{"id":"x"},"constructor":"y","text":"A"}');
+    expect((await call('swipe_screen', { from, to: { id: 'b' } })).text).toMatch(
+      /hint: a target goes in selector: \{"to":\{"selector":\{"id":"b"\}\},"selector":\{"text":"A"\}\}$/,
+    );
+    expect(Object.hasOwn(Object.prototype, 'id')).toBe(false);
+  });
+
   it('reads a touch at its own step when the step says so, and refuses what is no step', async () => {
     const d = new FakeDevice();
     const { call } = await connect(d);
