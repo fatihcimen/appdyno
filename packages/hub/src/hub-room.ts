@@ -20,8 +20,9 @@ export type Kept = { most: number; ms: number };
  * stream goes on, read and not drawn. What that costs decides how many of a kind are kept, and for how long.
  */
 export const KEPT: Record<HubDevice['kind'], Kept> = {
-  // a still screen sends nothing, and what changes is read and not drawn: its window, and two helpers that wait
-  simulator: { most: 6, ms: Infinity },
+  // a still screen sends nothing, and what changes is read and not drawn; its input helper and its log's two processes
+  // wait, about 40 MB a device, measured with three and six kept: one a person no longer comes back to gives them back
+  simulator: { most: 6, ms: 30 * 60_000 },
   // the emulator writes each frame into a file and says so, drawn or not
   emulator: { most: 3, ms: 10 * 60_000 },
   // its encoder runs, and its screen stays lit while it streams
