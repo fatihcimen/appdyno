@@ -311,18 +311,21 @@ describe.skipIf(!DUO)('a fold on a foldable simulator', () => {
     /** Each shape the window's picture took while live: a fold is one change, with no other display's shape between. */
     const shapes: string[] = [];
     let live = '';
-    const session = new MirrorSession({
-      mirror: device.mirror,
-      viewer: async () => new ViewerProcess(await viewerBinary(), ['--headless']),
-      options: { quality: 'auto' },
-      title: 'a fold',
-      onChange: (s) => {
-        const shape =
-          s.state === 'live' && s.picture ? `${String(s.picture.w)}x${String(s.picture.h)}` : '';
-        if (shape && shape !== live) shapes.push(shape);
-        live = shape;
-      },
-    });
+    /** A person's window on the device: a session once stopped is done, so another window is a new one. */
+    const windowOn = () =>
+      new MirrorSession({
+        mirror: device.mirror,
+        viewer: async () => new ViewerProcess(await viewerBinary(), ['--headless']),
+        options: { quality: 'auto' },
+        title: 'a fold',
+        onChange: (s) => {
+          const shape =
+            s.state === 'live' && s.picture ? `${String(s.picture.w)}x${String(s.picture.h)}` : '';
+          if (shape && shape !== live) shapes.push(shape);
+          live = shape;
+        },
+      });
+    let session = windowOn();
     /** The shapes since `from`, once the window has had time to take one it should not: a display going dark presents
      * once more, seconds after the other took over. */
     const shapesSince = async (from: number) => {
@@ -373,8 +376,12 @@ describe.skipIf(!DUO)('a fold on a foldable simulator', () => {
       await session.stop('to open another');
       await new Promise((r) => setTimeout(r, 3_000));
       const reopened = shapes.length;
+      session = windowOn();
       await session.start();
-      await until('the inner display from the start', () => picture() === '2853x2007');
+      await until(
+        'the inner display from the start',
+        () => session.status.state === 'live' && picture() === '2853x2007',
+      );
       expect(await shapesSince(reopened)).toEqual(['2853x2007']);
     } finally {
       await session.stop('the test ended');
