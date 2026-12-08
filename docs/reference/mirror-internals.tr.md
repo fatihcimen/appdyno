@@ -44,8 +44,9 @@ klasör silinse de geri kalanı derlenir ve testlerini geçer, bir iPhone runner
 
 Kendi tünelini kurar: `usbmuxd`, bu Mac'in eşleştirme kaydıyla lockdown, `CoreDeviceProxy`, ardından IPv6, TCP ve UDP, bu
 sürecin bir thread'inde. Apple'ın kendi tünelinin keşif portuna asla bağlanmaz; o port tek bir istemci kabul eder ve
-`remoted`'u ondan düşürürdü; bunu da bir test doğrular. Eşleştirme kaydı okunur ve hiç yazılmaz; kabloyla eşleştirme
-hiç istenmez ve her ret, bir kişinin yapması gerekeni söyleyerek durur. Bunların hiçbiri için bu Mac'te soket açılmaz; böylece
+`remoted`'u ondan düşürürdü; bunu da bir test doğrular. Eşleştirme kaydı okunur ve hiç yazılmaz; lockdown'ın TLS'i
+telefondan yalnızca kaydın onun için tuttuğu sertifikayı kabul eder; kabloyla eşleştirme hiç istenmez ve her ret, bir
+kişinin yapması gerekeni söyleyerek durur. Bunların hiçbiri için bu Mac'te soket açılmaz; böylece
 appdyno yine hiçbir dinleyici açmaz.
 
 `--wifi` ile aynı tünel ağda TCP ve TLS üzerinden çalışır. Oraya ulaştıran `wifi.ts`'dir: burada soket açan tek dosya odur,

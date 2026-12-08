@@ -1,8 +1,20 @@
 import { EventEmitter } from 'node:events';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer, Socket } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { PassThrough } from 'node:stream';
-import { describe, expect, it, vi } from 'vitest';
-import { closingOnFailure, Lockdown, tunnelAnswer, tunnelOver } from '../tunnel.js';
+import { createServer as tlsServer } from 'node:tls';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { openssl } from '@appdyno/core';
+import {
+  closingOnFailure,
+  Lockdown,
+  tunnelAnswer,
+  tunnelOver,
+  withTls,
+  type PairRecord,
+} from '../tunnel.js';
 
 const answer = (more = '') => {
   const body = Buffer.from(
@@ -99,5 +111,114 @@ describe('what is done on a new connection', () => {
     const socket = { destroy: vi.fn() };
     await expect(closingOnFailure(socket, () => Promise.resolve(7))).resolves.toBe(7);
     expect(socket.destroy).not.toHaveBeenCalled();
+  });
+});
+
+const EXTENSIONS = `[root]
+basicConstraints=critical,CA:TRUE
+subjectKeyIdentifier=hash
+[leaf]
+basicConstraints=critical,CA:FALSE
+keyUsage=critical,digitalSignature,keyEncipherment
+subjectKeyIdentifier=hash
+`;
+
+/**
+ * A pairing's certificates as a Mac makes them, its own root signing the phone's and its own, with no names, or with
+ * names; and another's, made by that root or by itself, with the phone's name.
+ */
+async function pairing(named: boolean) {
+  const dir = mkdtempSync(join(tmpdir(), 'pair-'));
+  const at = (f: string) => join(dir, f);
+  const subject = (n: string) => (named ? `/CN=${n}` : '/');
+  writeFileSync(at('ext'), EXTENSIONS);
+  const make = async (n: string, by: string, as = n) => {
+    await openssl(['genrsa', '-out', at(`${n}.key`), '2048']);
+    await openssl([
+      'req',
+      '-new',
+      '-key',
+      at(`${n}.key`),
+      '-subj',
+      subject(as),
+      '-out',
+      at(`${n}.csr`),
+    ]);
+    const signer =
+      by === n
+        ? ['-signkey', at(`${n}.key`)]
+        : ['-CA', at(`${by}.pem`), '-CAkey', at(`${by}.key`), '-set_serial', '2'];
+    const kind = by === n && n === 'root' ? 'root' : 'leaf';
+    await openssl([
+      'x509',
+      '-req',
+      '-in',
+      at(`${n}.csr`),
+      ...signer,
+      '-days',
+      '3650',
+      '-extfile',
+      at('ext'),
+      '-extensions',
+      kind,
+      '-out',
+      at(`${n}.pem`),
+    ]);
+    return { key: readFileSync(at(`${n}.key`)), cert: readFileSync(at(`${n}.pem`)) };
+  };
+  await make('root', 'root');
+  const [phone, mac, signed, own] = [
+    await make('phone', 'root'),
+    await make('mac', 'root'),
+    await make('signed', 'root', 'phone'),
+    await make('own', 'own', 'phone'),
+  ];
+  const record: PairRecord = {
+    hostId: 'H',
+    buid: 'B',
+    cert: mac.cert,
+    key: mac.key,
+    device: phone.cert,
+  };
+  return { record, phone, signed, own };
+}
+
+/** A TLS connection to a phone that answers with this key and certificate. */
+async function to(answering: { key: Buffer; cert: Buffer }, record: PairRecord) {
+  const server = tlsServer({ ...answering, ciphers: 'DEFAULT:@SECLEVEL=0' }, (s) =>
+    s.on('error', () => undefined),
+  );
+  await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+  const socket = new Socket();
+  await new Promise<void>((r) =>
+    socket.connect((server.address() as { port: number }).port, '127.0.0.1', r),
+  );
+  try {
+    const secure = await withTls(socket, record);
+    secure.destroy();
+    return secure.authorized;
+  } finally {
+    socket.destroy();
+    server.close();
+  }
+}
+
+describe("the phone's TLS", () => {
+  let pairings: Awaited<ReturnType<typeof pairing>>[] = [];
+  beforeAll(async () => {
+    pairings = [await pairing(false), await pairing(true)];
+  }, 60_000);
+
+  it('takes the phone that answers with the certificate of its pair record, with names or none', async () => {
+    for (const { record, phone } of pairings) await expect(to(phone, record)).resolves.toBe(true);
+  });
+
+  it('refuses one that answers with another, made by the same root or by itself', async () => {
+    for (const { record, phone, signed, own } of pairings) {
+      await expect(to(signed, record)).rejects.toThrow();
+      await expect(to(own, record)).rejects.toThrow();
+      // and a record that holds no certificate of the phone's takes no one
+      await expect(to(phone, { ...record, device: Buffer.alloc(0) })).rejects.toThrow();
+    }
   });
 });

@@ -44,8 +44,9 @@ that folder and the rest builds and passes its tests, an iPhone keeps its runner
 
 It makes its own tunnel: `usbmuxd`, lockdown with this Mac's pair record, `CoreDeviceProxy`, then IPv6, TCP and UDP in a
 thread of this process. It never connects to the discovery port of Apple's own tunnel, which takes one client and
-would throw `remoted` off it; a test holds that too. The pair record is read and never written; by cable pairing is
-never asked for, and any refusal stops with what a person must do. No socket opens on this Mac for any of it, so appdyno
+would throw `remoted` off it; a test holds that too. The pair record is read and never written, and lockdown's TLS
+takes from the phone only the certificate the record keeps for it; by cable pairing is never asked for, and any refusal
+stops with what a person must do. No socket opens on this Mac for any of it, so appdyno
 still opens no listener.
 
 With `--wifi` the same tunnel runs over TCP and TLS on the network. What gets there is `wifi.ts`, the one file here

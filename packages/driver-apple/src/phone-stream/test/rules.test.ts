@@ -142,6 +142,7 @@ describe('the pair record', () => {
       SystemBUID: 'B',
       HostCertificate: Buffer.from('cert'),
       HostPrivateKey: Buffer.from('key'),
+      DeviceCertificate: Buffer.from('phone'),
     });
     const mux = await usbmuxd(
       plist(`<key>PairRecordData</key><data>${record.toString('base64')}</data>`),
@@ -151,6 +152,7 @@ describe('the pair record', () => {
       buid: 'B',
       cert: Buffer.from('cert'),
       key: Buffer.from('key'),
+      device: Buffer.from('phone'),
     });
     mux.close();
   });
