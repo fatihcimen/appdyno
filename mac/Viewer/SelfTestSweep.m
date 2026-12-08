@@ -200,7 +200,7 @@ static void fill(MVWindow *window, NSInteger pane) {
                                                                         @"folder": @YES,
                                                                         @"files": @3},
                                                                       @{@"path": @"Documents/notes.json", @"size": @"26 B"}]}];
-  if (pane == MVPaneActivity)
+  if (pane == MVPaneActivity) {
     [window addActivity:@{@"calls": @[@{@"at": @0,
                                         @"ok": @YES,
                                         @"ms": @3,
@@ -216,6 +216,9 @@ static void fill(MVWindow *window, NSInteger pane) {
                                         @"said": @"Tap",
                                         @"on": @"Continue",
                                         @"failure": @"Not found on the screen"}]}];
+    // listed on a later pass: an empty pane looked at has no words to cut
+    MVPumpUntilLines(window.inspector.activity, 1);
+  }
   if (pane == MVPaneLogs) {
     [window.inspector.logs show:@{@"op": @"logs",
                                   @"reset": @YES,

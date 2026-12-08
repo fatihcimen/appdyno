@@ -117,6 +117,9 @@ void MVTapEmits(void (^_Nullable tap)(NSDictionary *message));
 void MVPump(double seconds);
 /// The same until `done` says, for `seconds` at most: a timer on a host under load fires late. Whether it said.
 BOOL MVPumpUntil(double seconds, BOOL (^done)(void));
+@class MVActivityPane;
+/// The same until the Activity pane lists `lines` rows, for 5 s at most: what it is told is listed on a later pass.
+BOOL MVPumpUntilLines(MVActivityPane *pane, NSUInteger lines);
 /// Return, as the keyboard sends it, to whatever has the window's keyboard.
 void MVPressReturn(NSWindow *window);
 @class MVHub, MVList;

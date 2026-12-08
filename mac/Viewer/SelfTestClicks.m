@@ -49,6 +49,15 @@ BOOL MVPumpUntil(double seconds, BOOL (^done)(void)) {
   return done();
 }
 
+/// What the Activity pane is told is listed on a later turn of the main queue: 9 ms later on an idle Mac, 33 ms and up to
+/// 121 ms on its slow cores alone. A hosted runner, its cores taken by the tests run beside it, came to that turn after a
+/// fixed 50 ms pump had ended, and the rows read as none.
+BOOL MVPumpUntilLines(MVActivityPane *pane, NSUInteger lines) {
+  return MVPumpUntil(5, ^BOOL {
+    return pane.lines >= lines;
+  });
+}
+
 /// Two rows of a plain table, for the trial below: AppKit's own, so the trial asks the system and not the list under test.
 @interface MVClickTrial : NSObject <NSTableViewDataSource>
 @end

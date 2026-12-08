@@ -132,8 +132,9 @@ static void checkWords(void) {
     return [pane.rowsSeen componentsJoinedByString:@"|"].length && [[pane.rowsSeen componentsJoinedByString:@"|"] containsString:@"Launched"];
   });
   [pane showApps:@{@"apps": @[@{@"id": @"dev.appdyno.fixture", @"name": @"appdyno fixture"}, @{@"id": @"com.apple.Preferences"}]}];
+  NSUInteger listed = pane.lines;
   [pane add:@{@"calls": @[call(at + 121000, 900, YES, @"Launch an app", @{@"on": @"dev.appdyno.fixture"})]}];
-  MVPump(0.05);
+  MVPumpUntilLines(pane, listed + 1);
   all = [pane.rowsSeen componentsJoinedByString:@" | "];
   MVCheck(@"activity: an app is named by the name the device lists it under, in the calls before the list came and after", [all containsString:@"Launched appdyno fixture\n"] && [all containsString:@"Launch an app “appdyno fixture”\n"] && ![all containsString:@"dev.appdyno.fixture"], all);
   [window close];

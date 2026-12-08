@@ -78,7 +78,10 @@ void MVCheckNewSystems(void) {
   system = (NSPopUpButton *)named(sheet, @"system");
   NSInteger atOnce = system.numberOfItems;
   double wide = NSWidth(system.frame);
-  MVPump(0.3);
+  // those before come a few a pass, each on a turn of the main queue: waited for, where 0.3 s was a fixed moment
+  MVPumpUntil(5, ^BOOL {
+    return system.numberOfItems == (NSInteger)many.count;
+  });
   BOOL chosenStays = [system.titleOfSelectedItem isEqual:@"iOS 26.0"];
   [system selectItemAtIndex:0];
   [system sendAction:system.action to:system.target];
