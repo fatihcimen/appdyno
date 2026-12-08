@@ -81,6 +81,8 @@ export class SimulatorMirror implements Mirror {
   private reader: Promise<HelperProcess> | undefined;
   private turns = 0;
   private shownPx: string | undefined;
+  /** Turns of the inner display read once, and not yet taken. */
+  private unsure: number | undefined;
   private turnsTimer: NodeJS.Timeout | undefined;
   /** A foldable's other display, while it is the one shown: a person's touches go to it. */
   private readonly shown: ShownDisplay;
@@ -131,7 +133,12 @@ export class SimulatorMirror implements Mirror {
     // a foldable's display by its size, the cover's too, in the word that turns it: a still screen presents nothing, and
     // a display going dark presents once more after the other took over
     const px = this.shown.display?.px;
-    if (turns !== undefined && (turns !== this.turns || px !== this.shownPx)) {
+    const changed = turns !== undefined && (turns !== this.turns || px !== this.shownPx);
+    // the inner display's turns alone are taken at a second read that agrees: as it closes, the app stands up on it for
+    // one read before the cover takes over, and that is no turn to show
+    const once = changed && !!this.shown.inner && px === this.shownPx && this.unsure !== turns;
+    this.unsure = once ? turns : undefined;
+    if (changed && !once) {
       this.turns = turns;
       this.shownPx = px;
       const [w, h] = (px ?? '').split('x').map(Number);

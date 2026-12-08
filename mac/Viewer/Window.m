@@ -66,6 +66,8 @@ MVShow MVShowOf(BOOL focus, BOOL behind) {
       [self splitAround:root];
     }
     _stage = [[NSView alloc] initWithFrame:root.bounds];
+    // a layer from the start, which a change of shape fades in on
+    _stage.wantsLayer = YES;
     [root addSubview:_stage];
     _frame = [[MVFrameView alloc] initWithFrame:NSZeroRect];
     _view = [[MVView alloc] initWithFrame:NSZeroRect];

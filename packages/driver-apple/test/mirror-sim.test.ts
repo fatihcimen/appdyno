@@ -369,14 +369,15 @@ describe("a foldable simulator's window", () => {
   const DUO = '99999999-2222-3333-4444-555555555555';
   /** A Duo as its read helper and devicectl tell it, open or closed as a case sets it, and a mirror of it. */
   const duo = () => {
-    const now = { open: false };
+    const now = { open: false, reads: [] as Record<string, unknown>[] };
     const reader = {
       closed: false,
       call: () =>
         Promise.resolve(
-          now.open
-            ? { ok: true, orientation: 4, screen: [951, 669], main: [466, 678] }
-            : { ok: true, orientation: 1, screen: [466, 678], main: [466, 678] },
+          now.reads.shift() ??
+            (now.open
+              ? { ok: true, orientation: 4, screen: [951, 669], main: [466, 678] }
+              : { ok: true, orientation: 1, screen: [466, 678], main: [466, 678] }),
         ),
       close: vi.fn(),
     };
@@ -415,6 +416,29 @@ describe("a foldable simulator's window", () => {
     // closed again: the cover by its size, or a present of the inner display going dark would take the window
     now.open = false;
     await vi.waitFor(() => expect(told).toEqual([COVER, INNER, COVER]));
+    await m.close();
+  });
+
+  it('takes the inner display standing up as it closes as no turn, and one held so as one', async () => {
+    const { now, mirror } = duo();
+    now.open = true;
+    const m = mirror();
+    const told: unknown[] = [];
+    await m.open(undefined, undefined, (x) => told.push(x));
+    await vi.waitFor(() => expect(told).toEqual([INNER]));
+    // closing: the app stands up on the inner display for one read, and the cover takes over at the next
+    now.reads.push({ ok: true, orientation: 1, screen: [669, 951], main: [466, 678] });
+    now.open = false;
+    await vi.waitFor(() => expect(told).toEqual([INNER, COVER]));
+    await new Promise((r) => setTimeout(r, 600));
+    expect(told).toEqual([INNER, COVER]);
+    // opened again and held upright: a turn of the inner display all the same, taken at the read after
+    now.open = true;
+    await vi.waitFor(() => expect(told).toEqual([INNER, COVER, INNER]));
+    const upright = { ok: true, orientation: 1, screen: [669, 951], main: [466, 678] };
+    now.reads.push(upright, upright, upright, upright);
+    const held = { op: 'turns', turns: 0, w: 2007, h: 2853 };
+    await vi.waitFor(() => expect(told).toEqual([INNER, COVER, INNER, held]));
     await m.close();
   });
 
