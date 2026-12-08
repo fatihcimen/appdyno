@@ -164,6 +164,30 @@ static void checkPhone(MVApp *app, MVHub *hub, NSMutableArray<NSDictionary *> *s
           [NSString stringWithFormat:@"waited dimmed %d, dimmed after %d: %@", waited, dimmed(window), [saidOf(said, @"kept-d") componentsJoinedByString:@"|"]]);
 }
 
+/// A stream that stopped of itself goes with its stage, and the room says why where the device stood, with a Try Again
+/// that asks for it anew; one kept that stops leaves the room as it was.
+static void checkStopped(MVApp *app, MVHub *hub, NSMutableArray<NSDictionary *> *said) {
+  NSTextField *about = [hub valueForKey:@"_about"];
+  NSButton *again = [hub valueForKey:@"_again"];
+  NSString *before = about.stringValue;
+  NSDictionary *stopped = @{@"op": @"status", @"state": @"stopped", @"title": @"Stopped", @"fix": @"another tool holds UI automation"};
+  NSMutableDictionary *kept = [stopped mutableCopy], *standing = [stopped mutableCopy];
+  kept[@"stage"] = @"kept-b";
+  standing[@"stage"] = @"kept-d";
+  [app receive:kept];
+  [app receive:@{@"op": @"quit", @"stage": @"kept-b"}];
+  MVPump(0.1);
+  MVCheck(@"stopped: a kept device that stops goes, and the room says nothing of it", ![app stageNamed:@"kept-b"] && again.hidden && [about.stringValue isEqual:before], about.stringValue);
+  [app receive:standing];
+  [app receive:@{@"op": @"quit", @"stage": @"kept-d"}];
+  MVPump(0.1);
+  [said removeAllObjects];
+  [again performClick:nil];
+  MVCheck(@"stopped: the device that stands stops by itself, and the room says why with a Try Again that asks for it anew",
+          ![app stageNamed:@"kept-d"] && !again.hidden && [about.stringValue containsString:@"another tool holds UI automation"] && [said containsObject:@{@"op": @"control", @"name": @"reconnect", @"stage": @"kept-d"}],
+          [NSString stringWithFormat:@"%@, Try Again shown %d: %@", about.stringValue, !again.hidden, said]);
+}
+
 void MVCheckKept(void) {
   NSMenu *menu = NSApp.mainMenu;
   MVApp *app = [[MVApp alloc] initWithWindow:YES];
@@ -201,6 +225,7 @@ void MVCheckKept(void) {
   checkTold(app, hub, said, b);
   checkFromStart(app, hub);
   checkPhone(app, hub, said);
+  checkStopped(app, hub, said);
   for (NSString *serial in @[@"kept-b", @"kept-c", @"kept-d"]) [app receive:@{@"op": @"quit", @"stage": serial}];
   MVPump(0.2);
   MVTapEmits(nil);
