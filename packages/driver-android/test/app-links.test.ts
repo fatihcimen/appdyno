@@ -87,9 +87,9 @@ describe("an Android app's App Links", () => {
     const { links, s, sent } = device();
     s.state = 'verified';
     await links.set('allowed true; off example.com; example.com refused', APP);
-    expect(
-      sent.filter((c) => c.includes('example.com') && c.startsWith('pm set-app-links ')).at(-1),
-    ).toBe(`pm set-app-links --package ${APP} 0 example.com`);
+    expect(sent.filter((c) => /^pm set-app-links [^]*example\.com/.test(c)).at(-1)).toBe(
+      `pm set-app-links --package ${APP} 0 example.com`,
+    );
     expect(s.state).toBe('1024');
   });
 });

@@ -149,7 +149,13 @@ describe("appdyno's proxy", () => {
         'error',
       );
     expect(
-      entries(dir).some((e) => e.url?.startsWith('https://silent.test') && e.how === 'passed'),
+      entries(dir).some(
+        (e) =>
+          !!e.url &&
+          URL.canParse(e.url) &&
+          new URL(e.url).hostname === 'silent.test' &&
+          e.how === 'passed',
+      ),
     ).toBe(false);
   });
 

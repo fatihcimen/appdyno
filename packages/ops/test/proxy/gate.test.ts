@@ -116,7 +116,9 @@ describe("the gate a paired iPhone reaches appdyno's proxy by", () => {
   });
 
   it('passes the paired phone on to the capture that runs, and ends its connections as it is unpaired', async () => {
-    const capture = createServer((req, res) => res.end(`capture saw ${String(req.url)}`));
+    const capture = createServer((req, res) =>
+      res.writeHead(200, { 'content-type': 'text/plain' }).end(`capture saw ${String(req.url)}`),
+    );
     servers.push(capture);
     await new Promise<void>((r) => capture.listen(0, HERE, r));
     const inside = (capture.address() as AddressInfo).port;
