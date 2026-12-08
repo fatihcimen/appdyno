@@ -70,22 +70,40 @@ static NSDictionary<NSString *, NSString *> *forms(void) {
   return words;
 }
 
+/// The letter a pattern's sentence begins with and the one it ends with, 0 where a `%@` stands there: a sentence is tried
+/// only against the patterns it could fit. Each tried against all 377 held the main thread 1.8 ms for a contrast finding.
+typedef struct {
+  unichar first, last;
+} MVPatternEnds;
+
+static const MVPatternEnds *gEnds;
+
 static NSArray<NSArray *> *patterns(void) {
   static NSArray *rows;
   static dispatch_once_t once;
   dispatch_once(&once, ^{
     NSMutableArray *all = [NSMutableArray array];
+    NSMutableData *ends = [NSMutableData data];
     void (^take)(const MVWordRow *, size_t) = ^(const MVWordRow *table, size_t count) {
       for (size_t i = 0; i < count; i++) {
         if (!strstr(table[i].en, "%@")) continue;
         NSString *escaped = [NSRegularExpression escapedPatternForString:@(table[i].en)];
         NSString *shape = [NSString stringWithFormat:@"^%@$", [escaped stringByReplacingOccurrencesOfString:@"%@" withString:@"([^,·]+?)"]];
         NSRegularExpression *english = [NSRegularExpression regularExpressionWithPattern:shape options:0 error:NULL];
-        if (english) [all addObject:@[english, @(table[i].tr)]];
+        if (!english) continue;
+        [all addObject:@[english, @(table[i].tr)]];
+        NSArray<NSString *> *words = [@(table[i].en) componentsSeparatedByString:@"%@"];
+        NSString *head = words.firstObject, *tail = words.lastObject;
+        MVPatternEnds end = {head.length ? [head characterAtIndex:0] : 0, tail.length ? [tail characterAtIndex:tail.length - 1] : 0};
+        [ends appendBytes:&end length:sizeof end];
       }
     };
     eachTable(take);
     rows = all;
+    // kept as long as the process: the patterns are
+    MVPatternEnds *kept = malloc(ends.length);
+    memcpy(kept, ends.bytes, ends.length);
+    gEnds = kept;
   });
   return rows;
 }
@@ -119,17 +137,25 @@ static NSString *filled(NSString *turkishWords, NSTextCheckingResult *found, NSS
     NSString *part = keep ? patternFor(given, YES) : MVInTurkish(given);
     if (!part) part = given;
     NSString *named = [NSString stringWithFormat:@"%%%lu$@", (unsigned long)i];
-    if ([out containsString:named]) [out replaceOccurrencesOfString:named withString:part options:0 range:NSMakeRange(0, out.length)];
-    else [out replaceOccurrencesOfString:@"%@" withString:part options:0 range:NSMakeRange(0, out.length)];
+    // sought letter for letter: a search that weighs Turkish letters as a person reads them made a search of its own for
+    // each, and was most of what was left
+    if ([out rangeOfString:named options:NSLiteralSearch].location != NSNotFound) [out replaceOccurrencesOfString:named withString:part options:NSLiteralSearch range:NSMakeRange(0, out.length)];
+    else [out replaceOccurrencesOfString:@"%@" withString:part options:NSLiteralSearch range:NSMakeRange(0, out.length)];
   }
   return out;
 }
 
 static NSString *_Nullable patternFor(NSString *english, BOOL keep) {
+  NSArray<NSArray *> *rows = patterns();
+  if (!english.length) return nil;
   NSRange all = NSMakeRange(0, english.length);
-  for (NSArray *row in patterns()) {
-    NSTextCheckingResult *found = [row[0] firstMatchInString:english options:0 range:all];
-    if (found) return filled(row[1], found, english, keep);
+  unichar first = [english characterAtIndex:0], last = [english characterAtIndex:english.length - 1];
+  // `$` stands before a line break that ends a sentence too: one that ends so is tried whatever its last letter
+  BOOL broken = [NSCharacterSet.newlineCharacterSet characterIsMember:last];
+  for (NSUInteger i = 0; i < rows.count; i++) {
+    if ((gEnds[i].first && gEnds[i].first != first) || (gEnds[i].last && !broken && gEnds[i].last != last)) continue;
+    NSTextCheckingResult *found = [rows[i][0] firstMatchInString:english options:0 range:all];
+    if (found) return filled(rows[i][1], found, english, keep);
   }
   return nil;
 }
