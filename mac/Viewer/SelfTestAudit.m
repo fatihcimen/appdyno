@@ -73,12 +73,19 @@ static void checkAuditFits(void) {
   MVTestTurkish(NO);
   MVAuditPane *pane = [[MVAuditPane alloc] initWithFrame:NSMakeRect(0, 0, 288, 900)];
   NSMutableArray *many = [NSMutableArray array];
-  for (NSUInteger i = 0; i < 200; i++) [many addObject:findingOn([NSString stringWithFormat:@"Row %lu", (unsigned long)i], i)];
+  for (NSUInteger i = 0; i < 200; i++) {
+    NSMutableDictionary *f = [findingOn([NSString stringWithFormat:@"Row %lu", (unsigned long)i], i) mutableCopy];
+    // each a line beneath of its own, as many at one place say: no row's height is another's, kept from before
+    f[@"count"] = @(i + 2);
+    [many addObject:f];
+  }
   CFTimeInterval began = CACurrentMediaTime();
   [pane show:@{@"op": @"audit", @"state": @"done", @"standard": @"wcag22-aa", @"summary": @"WCAG 2.2 AA", @"issues": many, @"names": names}];
+  double listed = (CACurrentMediaTime() - began) * 1000;
   [pane layoutSubtreeIfNeeded];
   double ms = (CACurrentMediaTime() - began) * 1000;
-  MVCheck(@"audit: 200 findings are shown in under 100 ms", ms < 100 && pane.rows.count == 201, [NSString stringWithFormat:@"%.0f ms, %lu rows", ms, (unsigned long)pane.rows.count]);
+  // where a slow show's time went: its rows made and given to the list, and then the pane laid out
+  MVCheck(@"audit: 200 findings are shown in under 100 ms", ms < 100 && pane.rows.count == 201, [NSString stringWithFormat:@"%.0f ms (%.0f to list, %.0f to lay out), %lu rows", ms, listed, ms - listed, (unsigned long)pane.rows.count]);
 }
 
 /// A contrast read "6.3988:1 #54595D on #F3F3F2, 2.563 to 6.4457:1 over its background": four places, and a range with
