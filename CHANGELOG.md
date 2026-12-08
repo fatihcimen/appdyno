@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### Security
+
+- An iPhone's TLS over USB takes only the certificate its pair record keeps for the phone, where it took any. What a device, an app or a flow gives is read in one pass, so that a long line made to stall a pattern no longer holds the server up.
+
 ### Fixed
 
 - `inspect_app` `rn_logs` and `rn_reload` open the app's runtime on the host Metro's list was read from, and a web view's actions on Android open its page on the port forwarded to it, at 127.0.0.1. Each opened the socket at the name the list gave, and a `localhost` there, which a Mac tries first on ::1, could reach another process holding the same port on ::1 alone, as an Android emulator's does.

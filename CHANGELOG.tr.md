@@ -4,6 +4,10 @@
 
 ## Yayımlanmamış
 
+### Güvenlik
+
+- Bir iPhone'a USB üzerinden açılan TLS, önceden her sertifikayı kabul ederken artık yalnızca eşleştirme kaydının telefon için tuttuğu sertifikayı kabul eder. Bir cihazın, bir uygulamanın ya da bir flow'un verdiği metin tek geçişte okunur; bir kalıbı takılmaya zorlamak için yazılmış uzun bir satır artık sunucuyu bekletmez.
+
 ### Düzeltilenler
 
 - `inspect_app` `rn_logs` ve `rn_reload`, uygulamanın runtime'ını Metro'nun listesinin okunduğu host üzerinde açar; Android'de bir web view'in eylemleri de sayfasını ona yönlendirilen port üzerinde, 127.0.0.1'de açar. Her biri soketi listenin verdiği adla açıyordu ve oradaki bir `localhost`, bir Mac'in önce ::1'de denediği, aynı portu yalnızca ::1'de tutan başka bir sürece ulaşabiliyordu; bir Android emulator'ının süreci bunu yapar.
