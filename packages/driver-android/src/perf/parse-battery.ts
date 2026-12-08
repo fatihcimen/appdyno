@@ -1,4 +1,5 @@
 import { must } from '@appdyno/core';
+import { literal } from '../adb.js';
 import { num } from './parse-common.js';
 
 /** The platform's way of writing a time (`-1h2m3s4ms`, `+25ms`), in milliseconds and without its sign. */
@@ -58,9 +59,7 @@ export type AlarmStats = {
 export function parseAlarmStats(text: string, pkg: string): AlarmStats {
   const out: AlarmStats = { wakeups: 0, alarms: 0, tags: {} };
   const lines = text.split('\n');
-  const at = lines.findIndex((l) =>
-    new RegExp(`^\\s*\\S*:${pkg.replace(/\./g, '\\.')} \\+`).test(l),
-  );
+  const at = lines.findIndex((l) => new RegExp(`^\\s*\\S*:${literal(pkg)} \\+`).test(l));
   if (at < 0) return out;
   for (let i = at + 1; i < lines.length; i++) {
     const line = must(lines[i], 'a line');

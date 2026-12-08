@@ -11,7 +11,7 @@ import {
   type PassiveSource,
 } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
-import { type Adb, assertPkg } from './adb.js';
+import { type Adb, assertPkg, literal } from './adb.js';
 import { messagesOf, placedLines } from './logs.js';
 import { frameSources, marksIn } from './perf/frame-marks.js';
 import { REMOTE_TRACES } from './perf/perfetto.js';
@@ -88,7 +88,7 @@ async function followFrames(
 
 /** The app's own: pm lists every package whose name holds `pkg`, as its `.debug` twin. */
 const uidOf = async (adb: Adb, serial: string, pkg: string) =>
-  new RegExp(`^package:${pkg.replace(/\./g, '\\.')} uid:(\\d+)`, 'm').exec(
+  new RegExp(`^package:${literal(pkg)} uid:(\\d+)`, 'm').exec(
     await adb.exec(serial, `pm list packages -U ${pkg}`),
   )?.[1];
 

@@ -6,7 +6,15 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { inCall } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
-import { Adb, amStartError, assertSerial, cableSerial, overNetwork, shq } from '../src/adb.js';
+import {
+  Adb,
+  amStartError,
+  assertSerial,
+  cableSerial,
+  literal,
+  overNetwork,
+  shq,
+} from '../src/adb.js';
 import { parseDevices } from '../src/adb-wire.js';
 import { heldForDialog } from '../src/crashes.js';
 import { AndroidDevice } from '../src/device.js';
@@ -392,6 +400,14 @@ describe('adb helpers', () => {
   it('quotes shell arguments so nothing in them runs', () => {
     expect(shq("a'b; rm -rf /")).toBe(`'a'\\''b; rm -rf /'`);
     expect(shq('demo://x?a=1&b=2')).toBe(`'demo://x?a=1&b=2'`);
+  });
+
+  it('puts a text in a pattern as itself, a backslash in it too', () => {
+    const odd = 'a\\.b*c+d?e^f$g(h)i[j]k{l}m|n\\';
+    expect(new RegExp(`^${literal(odd)}$`).test(odd)).toBe(true);
+    expect(literal('com.example.app')).toBe(String.raw`com\.example\.app`);
+    expect(new RegExp(`^${literal('com.example.app')}$`).test('comXexample.app')).toBe(false);
+    expect(literal(String.raw`\d`)).toBe(String.raw`\\d`);
   });
 
   it('reads a phone found by name on the network, a second one of that name too', () => {

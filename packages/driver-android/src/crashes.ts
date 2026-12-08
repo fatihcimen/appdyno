@@ -9,7 +9,7 @@ import {
   type CrashReport,
   type ExitCount,
 } from '@appdyno/core';
-import { type Adb, assertPkg, shq, wholeAnswer } from './adb.js';
+import { type Adb, assertPkg, literal, shq, wholeAnswer } from './adb.js';
 import { namedTombstone, shortFrame } from './tombstone.js';
 
 /** Reasons that are the app's end as nobody asked for it; the rest (a user's stop, a new install) are left out. */
@@ -117,7 +117,7 @@ export function parseDropbox(text: string, app: string): Drop[] {
   return text.split(/^={10,}\s*$/m).flatMap((block) => {
     // its time alone in plain digits: the entry stays as the system printed it
     const h = /^\s*(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d) (\w+) \(/.exec(plainDigits(block));
-    const about = new RegExp(`^(Process|Package): ${app.replace(/\./g, '\\.')}(?=[:\\s]|$)`, 'm');
+    const about = new RegExp(`^(Process|Package): ${literal(app)}(?=[:\\s]|$)`, 'm');
     if (!h || !about.test(block)) return [];
     const at = must(h[1], 'a time');
     return [{ at, time: stampTime(at), tag: must(h[2], 'a tag'), text: block.trim() }];
@@ -202,7 +202,7 @@ export const COPIES_KEPT = 20;
 
 /** Past the newest `COPIES_KEPT` reads of `app` in `dir`, their copies go, symbolicated ones with them. */
 export async function keepNewestCopies(dir: string, app: string) {
-  const of = new RegExp(`^${app.replace(/\./g, '\\.')}-(\\d+)(?:-\\d+\\.symbolicated)?\\.txt$`);
+  const of = new RegExp(`^${literal(app)}-(\\d+)(?:-\\d+\\.symbolicated)?\\.txt$`);
   const copies = (await readdir(dir)).flatMap((name) => {
     const m = of.exec(name);
     return m ? [{ name, ms: Number(m[1]) }] : [];
@@ -275,7 +275,8 @@ export async function androidCrashes(
  * next: another of its processes (`pkg:push`) crashing leaves the app running.
  */
 export const heldForDialog = (app: string) => {
-  const own = `[^ :]*:${assertPkg(app).replace(/\./g, '\\.')}\\/`;
+  // as sed reads a pattern: what it takes for more than itself escaped, and the slash that ends the pattern
+  const own = `[^ :]*:${assertPkg(app).replace(/[\\/.[*^$]/g, '\\$&')}\\/`;
   // what is written to a pipe grep has closed is said on stderr, which `exec:` gives with the answer
   return `{ dumpsys activity processes ${shq(app)} | sed -n '/ProcessRecord{[^ ]* ${own}/,/ProcessRecord{/p' | grep -qE '(mC|c)rashing=true'; } 2>/dev/null`;
 };

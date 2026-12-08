@@ -66,6 +66,9 @@ export const amStartError = (out: string) =>
 
 export const shq = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;
 
+/** A text as a regular expression's source that matches it alone: each character a pattern reads as more, escaped. */
+export const literal = (s: string) => s.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&');
+
 /**
  * When something ended, on this Mac's clock, by how many seconds ago the device's shell said it did, by its own clock:
  * `gone`, at no time it can say; nothing or anything else, it has not ended as far as can be told.
