@@ -170,8 +170,14 @@ static const struct {
 }
 
 - (void)placeChosen {
-  NSView *shown = _panes[_chosen];
-  if (shown && !shown.superview && shown != _unplaced) [self place:shown];
+  // in the pass after its Inspector, which a device chosen again brings back in the click's own: its Views pane, joining
+  // the window's layout there, held that pass 21 ms more
+  __weak MVInspector *weak = self;
+  MVInPasses(@[^{
+    MVInspector *me = weak;
+    NSView *shown = me ? me->_panes[me->_chosen] : nil;
+    if (me.superview && !me.hidden && shown && !shown.superview && shown != me->_unplaced) [me place:shown];
+  }]);
 }
 
 - (void)letGoOfPane:(NSInteger)pane {

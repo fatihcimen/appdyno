@@ -301,7 +301,7 @@ enum { MVPanePerf,
 - (nullable NSView *)madePane:(NSInteger)pane;
 /// A pane taken out and let go of, as its window goes: each in a pass of its own.
 - (void)letGoOfPane:(NSInteger)pane;
-/// The pane chosen put back, where the slot took it out: one made a moment ago stands in the pass after, as it would.
+/// The pane chosen put back, where the slot took it out, in the pass after: one made a moment ago stands then too, as it would.
 - (void)placeChosen;
 /// The pane an `answer` is for, by its name.
 - (id<MVAsks>)answering:(NSString *)name;

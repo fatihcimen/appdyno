@@ -218,7 +218,9 @@ static void checkHeldAgain(void) {
   BOOL out = first.superview == nil && [first madePane:MVPaneActivity].superview == nil;
   [slot hold:first onMove:nil];
   NSView *shows = [first madePane:MVPaneLogs];
-  MVCheck(@"inspector: held again a while after another took its place, it shows its pane as it was", out && shows.superview == first && !shows.hidden, [NSString stringWithFormat:@"taken out %d, its pane in it %d", out, shows.superview == first]);
+  // its pane comes in the pass after it, later on a busy Mac
+  for (int tries = 0; tries < 40 && shows.superview != first; tries++) MVPump(0.05);
+  MVCheck(@"inspector: held again a while after another took its place, it shows its pane as it was in the pass after", out && shows.superview == first && !shows.hidden, [NSString stringWithFormat:@"taken out %d, its pane in it %d", out, shows.superview == first]);
 }
 
 /// A picture of the window: only its taking is the main thread's, and it is said once its file is written.

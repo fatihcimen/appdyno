@@ -20,6 +20,11 @@ NSArray<NSString *> *MVNamedParts(NSString *name);
 @property(nonatomic, readonly) NSArray<NSView *> *stages;
 @end
 
+@interface MVRoomView ()
+/// A page just left: hidden, however the room lays out, until it is taken out a pass or two later.
+@property(nonatomic, weak, nullable) NSView *gone;
+@end
+
 /// A device chosen again in the hub stands at once as it was last seen, until the parent attaches its stream.
 @interface MVWindow (Still)
 /// What the parent attached it with last, of the device's look alone: its bar, its Inspector and its input wait for a stream.
