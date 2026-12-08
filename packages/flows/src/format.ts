@@ -91,8 +91,31 @@ const NUMERIC_WORDS = new Set(['lat', 'lon', 'ms']);
 const SELECTOR_KEYS = ['id', 'role', 'text'] as const;
 const FLAGS: readonly string[] = ['ambiguous', 'coordinates', 'running', 'review'] satisfies Flag[];
 const NAME = /^[A-Z_][A-Z0-9_]*$/;
-/** A placeholder, or the escape of one. */
-const PLACEHOLDER = /\$\$\{|\$\{([^}]*)\}/g;
+
+/**
+ * Each placeholder of a string, `${NAME}`, and each escape of one, `$${`, which has no name: where it is, all of it, and
+ * its name, as the pattern `\$\$\{|\$\{([^}]*)\}` finds them. In one pass, as that pattern is not where many `${` open
+ * with no `}` after them.
+ */
+export function* placeholdersIn(value: string) {
+  let closes = true;
+  for (let at = value.indexOf('$'); at >= 0;) {
+    let whole: string | undefined;
+    let name: string | undefined;
+    if (value.startsWith('$${', at)) whole = '$${';
+    else if (closes && value.startsWith('${', at)) {
+      const end = value.indexOf('}', at + 2);
+      // no `}` after this one, and so after none further on
+      if (end < 0) closes = false;
+      else [whole, name] = [value.slice(at, end + 1), value.slice(at + 2, end)];
+    }
+    if (whole === undefined) at = value.indexOf('$', at + 1);
+    else {
+      yield { at, whole, name };
+      at = value.indexOf('$', at + whole.length);
+    }
+  }
+}
 
 const isPhase = (word: string) => word === 'setup' || word === 'teardown';
 
@@ -185,7 +208,7 @@ function parseStep(action: string, rest: Token[], line: number): FlowStep {
 
 /** The names a string's placeholders use. */
 const namesIn = (value: string, line: number) =>
-  [...value.matchAll(PLACEHOLDER)].flatMap(([whole, name]) => {
+  [...placeholdersIn(value)].flatMap(({ whole, name }) => {
     // `$${` is the one match without a name
     if (name === undefined) return [];
     if (!NAME.test(name)) throw new FlowError(`no such placeholder: ${whole}`, line);
@@ -297,10 +320,15 @@ export function parseFlow(text: string): Flow {
 /** A literal as a flow's string: only what would read as a placeholder changes. */
 export const escapeLiteral = (s: string) => s.replace(/\$\{/g, '$$$${');
 
-const fill = (value: string, values: Record<string, string>) =>
-  value.replace(PLACEHOLDER, (m, name: string | undefined) =>
-    name === undefined ? '${' : (values[name] ?? m),
-  );
+const fill = (value: string, values: Record<string, string>) => {
+  let out = '';
+  let done = 0;
+  for (const { at, whole, name } of placeholdersIn(value)) {
+    out += `${value.slice(done, at)}${name === undefined ? '${' : (values[name] ?? whole)}`;
+    done = at + whole.length;
+  }
+  return out + value.slice(done);
+};
 
 /** A step with each string of its arguments and its selector through `f`. */
 export function mapStrings(st: FlowStep, f: (value: string) => string): FlowStep {

@@ -1,3 +1,4 @@
+import { LINE_END } from '@appdyno/core';
 import { jsonOf, pathKeys, type PathKey } from './body-match.js';
 
 /** A value a rule puts at a path of a JSON body. */
@@ -13,8 +14,17 @@ export type Change = {
   fields?: BodySet[];
 };
 
-/** A header as a rule writes one, `Name: value`. */
-const HEADER = /^([!#$%&'*+.^_`|~\w-]+):\s*(.*)$/;
+/**
+ * A header as a rule writes one, `Name: value`: its name and its value, the spaces before that left out, as
+ * `^([!#$%&'*+.^_`|~\w-]+):\s*(.*)$` takes them. In one pass, as that pattern is not on many spaces that a line's end
+ * follows.
+ */
+export function headerOf(word: string): [name: string, value: string] | undefined {
+  const name = /^[!#$%&'*+.^_`|~\w-]+(?=:)/.exec(word)?.[0];
+  if (name === undefined) return undefined;
+  const value = word.slice(name.length + 1).trimStart();
+  return LINE_END.test(value) ? undefined : [name, value];
+}
 
 /**
  * The words of each `set=` as what they change: `path=value`, a value of the answer's JSON body, by a path as `has=`
@@ -27,13 +37,13 @@ export function changeOf(words: string[]): Change | { wrong: string } {
     const at = word.indexOf('=');
     const path = at > 0 ? pathKeys(word.slice(0, at)) : undefined;
     const request = /^request\s+/.exec(word);
-    const header = HEADER.exec(request ? word.slice(request[0].length) : word);
+    const header = headerOf(request ? word.slice(request[0].length) : word);
     if (path) {
       const parsed = jsonOf(word.slice(at + 1));
       (change.fields ??= []).push({ path, value: parsed ? parsed.value : word.slice(at + 1) });
     } else if (header) {
       const side = request ? (change.request ??= {}) : (change.headers ??= {});
-      side[String(header[1])] = String(header[2]);
+      side[header[0]] = header[1];
     } else return { wrong: word };
   }
   return change;
