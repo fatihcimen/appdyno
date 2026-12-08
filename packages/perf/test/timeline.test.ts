@@ -59,7 +59,12 @@ const timeline = (over: Partial<Timeline> = {}): Timeline => ({
   ...over,
 });
 
-const script = (html: string) => must(/<script>([\s\S]*?)<\/script>/.exec(html)?.[1], 'a script');
+/** The page's one script, between its tags as the page writes them. */
+const script = (html: string) => {
+  const from = html.indexOf('<script>') + '<script>'.length;
+  const to = html.indexOf('</script>', from);
+  return must(from >= '<script>'.length && to >= 0 ? html.slice(from, to) : undefined, 'a script');
+};
 
 describe('the page', () => {
   it('loads nothing, and asks nothing of a network', () => {
