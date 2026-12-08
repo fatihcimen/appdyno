@@ -73,6 +73,12 @@ const QUIET_MS = 60_000;
 const KNOWN = new Map<string, SimDisplay[]>();
 
 /**
+ * The display each foldable was last shown on, by its udid, and its turns: what a window was told, or what a fold set
+ * here left, as a session's end puts one back. A window opened again starts there, not on a dark display.
+ */
+export const LAST_SHOWN = new Map<string, { turns: number; w: number; h: number }>();
+
+/**
  * Which display a foldable simulator shows, told from what the read helper says with each look: the system's frame,
  * `screen`, the main display's size, `main`, and how the app in front lies. Open, the frame's short side is not the main
  * display's. The frame follows the display 0.6 to 0.8 s late, and the app lies on its side at once: an upright frame of
@@ -100,6 +106,15 @@ export class ShownDisplay {
   /** The display shown, of a simulator with two: the other one, or the main one; none of one with a display alone. */
   get display(): SimDisplay | undefined {
     return this.inner ?? (this.single ? undefined : KNOWN.get(this.udid)?.find((d) => d.main));
+  }
+
+  /**
+   * Is the inner display still the active one? As a Duo closes, the app in front stands up on it for a few reads before
+   * the cover takes over, which is no turn of it; devicectl has the cover by then. One that cannot say does not hold.
+   */
+  async innerActive() {
+    const all = await this.ask().catch(() => []);
+    return all.length < 2 || all.some((d) => d.active && !d.main);
   }
 
   private async ask() {
@@ -237,6 +252,12 @@ export class SimulatorFold {
         'boot the simulator again: one made a moment ago stayed so until it was',
       );
     this.half = pose === 'half';
+    const [w, h] = now.px.split('x').map(Number);
+    const was = LAST_SHOWN.get(this.udid);
+    // the cover upright, the inner display stood up as an app lies on it, or as it was last shown
+    const turns =
+      was && `${String(was.w)}x${String(was.h)}` === now.px ? was.turns : now.main ? 0 : 3;
+    if (w && h) LAST_SHOWN.set(this.udid, { turns, w, h });
     await sleep(TOLD_MS);
     return `display ${now.px} at ${String(now.scale)}x; an app keeps its process, and its scene moves to this display`;
   }

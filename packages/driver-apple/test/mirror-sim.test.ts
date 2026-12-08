@@ -5,6 +5,7 @@ import { DeviceError } from '@appdyno/protocol';
 import { Simctl } from '../src/simctl.js';
 import { HelperProcess, HID_FIRST_ANSWER_MS } from '../src/simhelper.js';
 import { onSurface, SimulatorMirror, turnsOf } from '../src/mirror-sim.js';
+import { SimulatorFold } from '../src/sim-fold.js';
 import { hidKey, HID_MODIFIERS, usageOf } from '../src/simtouch.js';
 
 const UDID = '11111111-2222-3333-4444-555555555555';
@@ -409,7 +410,7 @@ describe("a foldable simulator's window", () => {
         () => Promise.resolve(reader as unknown as HelperProcess),
         () => Promise.resolve([display(1), display(3)]),
       );
-    return { now, mirror };
+    return { now, mirror, displays: () => Promise.resolve([display(1), display(3)]) };
   };
   const COVER = { op: 'turns', turns: 0, w: 1398, h: 2034 };
   const INNER = { op: 'turns', turns: 3, w: 2007, h: 2853 };
@@ -435,19 +436,36 @@ describe("a foldable simulator's window", () => {
     const told: unknown[] = [];
     await m.open(undefined, undefined, (x) => told.push(x));
     await vi.waitFor(() => expect(told).toEqual([INNER]));
-    // closing: the app stands up on the inner display for one read, and the cover takes over at the next
-    now.reads.push({ ok: true, orientation: 1, screen: [669, 951], main: [466, 678] });
+    // closing: the app stands up on the inner display for two reads, the fixture's for longer, before the cover takes over
+    const standing = { ok: true, orientation: 1, screen: [669, 951], main: [466, 678] };
+    now.reads.push(standing, standing);
     now.open = false;
     await vi.waitFor(() => expect(told).toEqual([INNER, COVER]));
     await new Promise((r) => setTimeout(r, 600));
     expect(told).toEqual([INNER, COVER]);
-    // opened again and held upright: a turn of the inner display all the same, taken at the read after
+    // opened again and held upright: devicectl still lists the inner display, and the turn is taken
     now.open = true;
     await vi.waitFor(() => expect(told).toEqual([INNER, COVER, INNER]));
-    const upright = { ok: true, orientation: 1, screen: [669, 951], main: [466, 678] };
-    now.reads.push(upright, upright, upright, upright);
+    now.reads.push(standing, standing, standing, standing);
     const held = { op: 'turns', turns: 0, w: 2007, h: 2853 };
     await vi.waitFor(() => expect(told).toEqual([INNER, COVER, INNER, held]));
+    await m.close();
+  });
+
+  it('starts a window opened after a fold set with none open on the display the fold left shown', async () => {
+    const { now, mirror, displays } = duo();
+    now.open = true;
+    const m = mirror();
+    const told: unknown[] = [];
+    await m.open(undefined, undefined, (x) => told.push(x));
+    await vi.waitFor(() => expect(told).toEqual([INNER]));
+    await m.close();
+    // the session ends, and puts the fold back as it found it: chosen again, the window starts on the cover
+    now.open = false;
+    await new SimulatorFold(DUO, displays, (_degrees, done) => done().then(() => undefined)).set(
+      'closed',
+    );
+    await expect(m.open()).resolves.toMatchObject({ turns: 0, w: 1398, h: 2034 });
     await m.close();
   });
 

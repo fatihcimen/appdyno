@@ -16,7 +16,7 @@ import {
 } from '@appdyno/core';
 import { DeviceError, type Key, KEY_USAGES, keyOfUsage } from '@appdyno/protocol';
 import { applePress } from './mirror-press.js';
-import { ShownDisplay, simDisplays } from './sim-fold.js';
+import { LAST_SHOWN, ShownDisplay, simDisplays } from './sim-fold.js';
 import { Simctl, xcodeEnv } from './simctl.js';
 import { HID_FIRST_ANSWER_MS, startSimAx, startSimHid, type HelperProcess } from './simhelper.js';
 import { crownRequest, usageOf } from './simtouch.js';
@@ -32,9 +32,6 @@ const TURNS_CHECK_MS = 250;
 const TURNS_RETRY_MS = 5_000;
 
 const run = promisify(execFile);
-
-/** What a window was last told of each foldable, by its udid: one opened again on it starts there, not on its cover. */
-const LAST_SHOWN = new Map<string, { turns: number; w: number; h: number }>();
 
 /**
  * The quarter turns, counterclockwise, that stand up the surface of a simulator whose app in front has this
@@ -81,8 +78,6 @@ export class SimulatorMirror implements Mirror {
   private reader: Promise<HelperProcess> | undefined;
   private turns = 0;
   private shownPx: string | undefined;
-  /** Turns of the inner display read once, and not yet taken. */
-  private unsure: number | undefined;
   private turnsTimer: NodeJS.Timeout | undefined;
   /** A foldable's other display, while it is the one shown: a person's touches go to it. */
   private readonly shown: ShownDisplay;
@@ -134,11 +129,11 @@ export class SimulatorMirror implements Mirror {
     // a display going dark presents once more after the other took over
     const px = this.shown.display?.px;
     const changed = turns !== undefined && (turns !== this.turns || px !== this.shownPx);
-    // the inner display's turns alone are taken at a second read that agrees: as it closes, the app stands up on it for
-    // one read before the cover takes over, and that is no turn to show
-    const once = changed && !!this.shown.inner && px === this.shownPx && this.unsure !== turns;
-    this.unsure = once ? turns : undefined;
-    if (changed && !once) {
+    // the inner display's turns alone are taken while devicectl still has it: as it closes, the app stands up on it
+    // before the cover takes over, and that is no turn to show
+    const closing =
+      changed && !!this.shown.inner && px === this.shownPx && !(await this.shown.innerActive());
+    if (changed && !closing) {
       this.turns = turns;
       this.shownPx = px;
       const [w, h] = (px ?? '').split('x').map(Number);
