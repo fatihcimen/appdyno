@@ -239,7 +239,7 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
 }
 
 - (void)viewDidMoveToWindow {
-  if (!self.window) return;
+  if (!self.window || self.hidden) return;
   MVInPasses(_later);
   _later = nil;
   MVAskClients(@"apps", @{});
@@ -247,9 +247,19 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
   MVAskClients(@"pool", @{@"watch": @YES});
 }
 
-/// And not once it has left for another place: a window that closes ends the hub, and what it asked with it.
+/// Chosen again while it still stands in the window, hidden, as a page left a moment ago does (`MVRoomView.gone`).
+- (void)viewDidUnhide {
+  [self viewDidMoveToWindow];
+}
+
+/// And not once it has left for another place, which hides it at once and takes it out a pass or two later: a window
+/// that closes ends the hub, and what it asked with it.
+- (void)viewDidHide {
+  if (self.window.visible) MVAskClients(@"pool", @{@"watch": @NO});
+}
+
 - (void)viewWillMoveToWindow:(nullable NSWindow *)window {
-  if (!window && self.window.visible) MVAskClients(@"pool", @{@"watch": @NO});
+  if (!window && self.window.visible && !self.hidden) MVAskClients(@"pool", @{@"watch": @NO});
 }
 
 - (MVPoolPane *)poolPane {
