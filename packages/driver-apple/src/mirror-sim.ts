@@ -82,6 +82,8 @@ export class SimulatorMirror implements Mirror {
   /** A foldable's other display, while it is the one shown: a person's touches go to it. */
   private readonly shown: ShownDisplay;
   private say: (text: string) => void = () => undefined;
+  /** Ends the window's word of each fold sent here, which it holds its picture through. */
+  private unfold: () => void = () => undefined;
   /** No window shows it: its turns are not asked 4 times a second, and are again within a quarter second of showing. */
   private hidden = false;
 
