@@ -13,6 +13,7 @@ import type { Person } from '../src/context-options.js';
 import { ONCE_MS } from '../src/mirror/notice.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { linkedClient } from '@appdyno/testing/calls.js';
+import { fakeTimed } from '@appdyno/testing/fake-time.js';
 
 type Result = { content: { text?: string }[] };
 
@@ -111,17 +112,19 @@ describe('a device that waits for a person', () => {
     expect(await said()).toEqual(['Fake Phone waits for a passcode']);
   });
 
-  it('is told within 2 s of the answer where the device cannot say its name soon', async () => {
-    const { read, alert, device } = await connect('slow', ['Face ID']);
-    device.hardware = () => new Promise(() => undefined);
-    const from = Date.now();
-    await read();
-    await vi.waitFor(() => expect(alert).toHaveBeenCalledWith('Fake Phone waits for Face ID'), {
-      timeout: 2_000,
-      interval: 50,
-    });
-    expect(Date.now() - from).toBeLessThan(2_000);
-  });
+  it(
+    'is told within 2 s of the answer where the device cannot say its name soon',
+    // on a fake clock, the name's wait among them: a slow host adds nothing to the time it takes
+    fakeTimed(async () => {
+      const { read, alert, device } = await connect('slow', ['Face ID']);
+      device.hardware = () => new Promise(() => undefined);
+      const told = new Promise<number>((r) => alert.mockImplementation(() => r(Date.now())));
+      await read();
+      const answered = Date.now();
+      expect((await told) - answered).toBeLessThan(2_000);
+      expect(alert).toHaveBeenCalledWith('Fake Phone waits for Face ID');
+    }),
+  );
 
   it('says nothing of ordinary words', async () => {
     const { read, said } = await connect('plain', ['9:41', 'Wi-Fi']);
