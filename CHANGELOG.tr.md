@@ -6,7 +6,7 @@
 
 ### Düzeltilenler
 
-- Mac uygulamasının daha önce gösterilmiş Erişilebilirlik paneli 200 bulguyu göstermek için ana iş parçacığını burada 27 ms, bu Mac'in verimlilik çekirdeklerinde 175 ms tutuyordu; yüklü bir barındırılan Mac'in tuttuğu kadar. Her satırın alt satırı, bir listenin yerleşmeden önceki genişliğinde ölçülüyor ve satırlar yedi satıra kadar fazla uzun kalıyordu; yalnızca on beş kadarı görünse de her satır ölçülüyordu; görünen her satır da kısıtlarla yerleştiriliyordu. Artık bir satır kaydığı genişlikte ölçülür, görünenin altındaki bir satır bir geçiş sonra ölçülür ve kendi ölçüsüyle yerleştirilir; panelin iki menüsünün boyutu da bir kez ölçülür: 12 ms, verimlilik çekirdeklerinde 72 ms. Kendi etiketi olmayan bulgular Türkçede 383 ms sürüyordu, her cümle uygulamanın sözlerinin her kalıbıyla deneniyordu: 39 ms.
+- Mac uygulamasının daha önce gösterilmiş Erişilebilirlik paneli 200 bulguyu göstermek için ana iş parçacığını burada 27 ms, yalnızca bu Mac'in verimlilik çekirdeklerinde 175 ms tutuyordu. Her satırın alt satırı, bir listenin yerleşmeden önceki genişliğinde ölçülüyor ve satırlar yedi satıra kadar fazla uzun kalıyordu; yalnızca on beş kadarı görünse de her satır ölçülüyordu; görünen her satır da kısıtlarla yerleştiriliyordu. Artık bir satır kaydığı genişlikte ölçülür, görünenin altındaki bir satır bir geçiş sonra ölçülür ve kendi ölçüsüyle yerleştirilir; panelin iki menüsünün boyutu da bir kez ölçülür: 12 ms, verimlilik çekirdeklerinde 72 ms. Kendi etiketi olmayan bulgular Türkçede 383 ms sürüyordu, her cümle uygulamanın sözlerinin her kalıbıyla deneniyordu: 39 ms.
 
 ## 1.5.2 - 2026-12-07
 
