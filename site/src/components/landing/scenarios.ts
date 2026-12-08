@@ -3,7 +3,7 @@ import type { Gauge } from './dials.ts';
 
 /** One thing the demo's phone does: `player.ts` plays a job's steps in order. */
 export type Step =
-  | { say: string }
+  | { say: Piece[] }
   | { call: string; args?: string; took: string }
   | { tap: string }
   | { text: [part: string, text: string] }
@@ -14,10 +14,27 @@ export type Step =
   | { wait: number }
   | { hop: true };
 
-const span = (kind: string) => (text: string) => `<span class="${kind}">${text}</span>`;
+/** The kinds of words a log colors: a ref, what went well, a time or a warning, a call, and what the person asked. */
+type Kind = 'r' | 'ok' | 't' | 'k' | 'ask';
+
+/** A run of a log's line: words, plain or of a kind. The page writes them as text, never as markup. */
+export type Piece = string | { kind: Kind; text: string };
+
+const span =
+  (kind: Kind) =>
+  (text: string): Piece => ({ kind, text });
 const ref = span('r');
 const ok = span('ok');
 const warn = span('t');
+
+/** A line as a template writes it, each value in it a piece of its own. */
+const line = (parts: TemplateStringsArray, ...values: (Piece | Piece[] | number)[]): Piece[] =>
+  parts
+    .flatMap((part, i) => {
+      const value = values[i] ?? [];
+      return [part, ...(typeof value === 'number' ? [String(value)] : [value].flat())];
+    })
+    .filter((p) => p !== '');
 
 /** What the dials read at rest and at the end of the launch job. */
 // shortcut: these are the example session's numbers, swap in a real run of the shop example before the launch
@@ -30,11 +47,11 @@ const PRODUCTS = ['guji', 'huila', 'kenya'] as const;
 export const refOf = (i: number) => `@${PRODUCTS[i] ?? ''}`;
 
 /** The line a step writes in a log: what it says, or its call with the time the call took. */
-export const lineOf = (step: Step) =>
+export const lineOf = (step: Step): Piece[] | undefined =>
   'say' in step
     ? step.say
     : 'call' in step
-      ? `<span class="k">→ ${step.call}</span>${step.args ? ` ${step.args}` : ''}  <span class="t">${step.took}</span>`
+      ? line`${span('k')(`→ ${step.call}`)}${step.args ? ` ${step.args}` : ''}  ${warn(step.took)}`
       : undefined;
 
 const FATAL = ref('Fatal error: Index out of range');
@@ -51,7 +68,7 @@ const movesOf = ({ console: c }: Words) => {
       { call: 'read_screen', took: '84 ms' },
       { reading: true },
       {
-        say: `  ${ref('@cart')} "${c.app.cart} 0"  ${names.map((n, i) => `${ref(refOf(i))} "${n}"`).join('  ')}  ${ref('@place')} "${c.app.place}"`,
+        say: line`  ${ref('@cart')} "${c.app.cart} 0"  ${names.flatMap((n, i) => [...(i ? ['  '] : []), ref(refOf(i)), ` "${n}"`])}  ${ref('@place')} "${c.app.place}"`,
       },
     ],
     add: PRODUCTS.flatMap((_, i): Step[] => [
@@ -59,7 +76,7 @@ const movesOf = ({ console: c }: Words) => {
       { tap: refOf(i) },
       cart(i + 1),
       { hop: true },
-      { say: `  ${c.checkout.tapped} · ${ok('+')} ${ref('@cart')} "${c.app.cart} ${i + 1}"` },
+      { say: line`  ${c.checkout.tapped} · ${ok('+')} ${ref('@cart')} "${c.app.cart} ${i + 1}"` },
     ]),
     place: [
       { call: 'tap_screen', args: '{"ref":"@place"}', took: '205 ms' },
@@ -74,7 +91,7 @@ const movesOf = ({ console: c }: Words) => {
       },
       { show: 'banner' },
       { hop: true },
-      { say: `  ${c.push.sent}` },
+      { say: line`  ${c.push.sent}` },
       { wait: 2200 },
       { hide: 'banner' },
     ],
@@ -82,7 +99,7 @@ const movesOf = ({ console: c }: Words) => {
       { call: 'open_link', args: '{"url":"beans://product/kenya-nyeri"}', took: '1.1 s' },
       { text: ['title', names[2] ?? ''] },
       { hop: true },
-      { say: `  ${c.link.opened} · ${ok('+')} ${c.link.header} "${names[2] ?? ''}"` },
+      { say: line`  ${c.link.opened} · ${ok('+')} ${c.link.header} "${names[2] ?? ''}"` },
     ],
     /** Five cold launches, read on their dial. */
     launches: [
@@ -97,7 +114,7 @@ const movesOf = ({ console: c }: Words) => {
       ]),
       { gauge: ['launch', READINGS.launch] },
       { hop: true },
-      { say: `  ${c.perf.launch} ${ok(`${READINGS.launch} ms`)}, p95 455 ms` },
+      { say: line`  ${c.perf.launch} ${ok(`${READINGS.launch} ms`)}, p95 455 ms` },
     ],
     crashes: { call: 'read_logs', args: '{"source":"crashes","limit":1}', took: '1.2 s' },
   } satisfies Record<string, Step | Step[] | ((of: never) => Step)>;
@@ -110,7 +127,7 @@ export const JOBS = ['checkout', 'push', 'link', 'perf', 'views', 'flow'] as con
 export const jobsOf = (t: Words): Record<(typeof JOBS)[number], Step[]> => {
   const c = t.console;
   const moves = movesOf(t);
-  const ask = (line: string): Step => ({ say: `<span class="ask">${c.you}: ${line}</span>` });
+  const ask = (words: string): Step => ({ say: [{ kind: 'ask', text: `${c.you}: ${words}` }] });
   const flow = (action: string, took: string): Step => ({
     call: 'run_flow',
     args: JSON.stringify({ action, file: FLOW }),
@@ -124,9 +141,9 @@ export const jobsOf = (t: Words): Record<(typeof JOBS)[number], Step[]> => {
       { reading: false },
       ...moves.add,
       ...moves.place,
-      { say: `  ${warn(c.checkout.ended)}` },
+      { say: line`  ${warn(c.checkout.ended)}` },
       moves.crashes,
-      { say: `  ${c.checkout.crashed} ${FATAL}\n  ${STACK}` },
+      { say: line`  ${c.checkout.crashed} ${FATAL}\n  ${STACK}` },
     ],
     push: [ask(c.push.ask), ...moves.push],
     link: [ask(c.link.ask), ...moves.link],
@@ -136,24 +153,24 @@ export const jobsOf = (t: Words): Record<(typeof JOBS)[number], Step[]> => {
       { call: 'measure_performance', args: '{"metric":"scroll","swipes":5}', took: '9.4 s' },
       { gauge: ['frames', READINGS.frames] },
       { gauge: ['memory', READINGS.memory] },
-      { say: `  ${c.perf.scroll}` },
+      { say: line`  ${c.perf.scroll}` },
     ],
     views: [
       ask(c.views.ask),
       { call: 'read_screen', args: '{"views":true}', took: '12 ms' },
       {
-        say: `  ${c.views.framework} ${ok('SwiftUI')}\n  UIWindow > UIHostingController 0,0 402x874\n   UIKitNavigationBar 0,62 402x54\n   UICollectionView #products 0,116 402x620`,
+        say: line`  ${c.views.framework} ${ok('SwiftUI')}\n  UIWindow > UIHostingController 0,0 402x874\n   UIKitNavigationBar 0,62 402x54\n   UICollectionView #products 0,116 402x620`,
       },
     ],
     // what the agent did once runs again with no model: the same taps, to the same crash
     flow: [
       ask(c.flow.ask),
       flow('save', '20 ms'),
-      { say: `  ${c.flow.saved}` },
+      { say: line`  ${c.flow.saved}` },
       flow('run', '4.1 s'),
       ...PRODUCTS.flatMap((_, i): Step[] => [{ tap: refOf(i) }, moves.cart(i + 1), { wait: 250 }]),
       ...moves.place.slice(1),
-      { say: `  ${warn(c.flow.replayed)}` },
+      { say: line`  ${warn(c.flow.replayed)}` },
     ],
   };
 };

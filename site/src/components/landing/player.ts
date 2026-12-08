@@ -1,8 +1,17 @@
 import { shareOf } from './dials.ts';
-import { lineOf, type Step } from './scenarios.ts';
+import { lineOf, type Piece, type Step } from './scenarios.ts';
 
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const wait = (ms: number) => new Promise((done) => setTimeout(done, still.matches ? 0 : ms));
+
+/** A piece of a log's line as the page has it: its words as text, in a span of their kind where they have one. */
+const written = (piece: Piece) => {
+  if (typeof piece === 'string') return piece;
+  const span = document.createElement('span');
+  span.className = piece.kind;
+  span.textContent = piece.text;
+  return span;
+};
 
 /**
  * Plays steps on the demo's phone and writes their lines to its log. `hop` is what the page does
@@ -22,7 +31,7 @@ export const playerOf = (phone: HTMLElement, out: HTMLElement, hop = () => {}) =
 
   const play = async (step: Step) => {
     const line = lineOf(step);
-    if (line !== undefined) out.innerHTML += `${line}\n`;
+    if (line !== undefined) out.append(...line.map(written), '\n');
     if ('call' in step) await wait(500);
     else if ('tap' in step) {
       tapOn(step.tap);
@@ -45,7 +54,7 @@ export const playerOf = (phone: HTMLElement, out: HTMLElement, hop = () => {}) =
       kept.textContent = kept.dataset.rest ?? '';
     for (const shown of phone.querySelectorAll('.show')) shown.classList.remove('show');
     phone.classList.remove('reading');
-    out.innerHTML = '';
+    out.replaceChildren();
   };
 
   return { play, reset };
