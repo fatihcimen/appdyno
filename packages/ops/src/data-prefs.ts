@@ -20,7 +20,7 @@ export type Given = string | number | boolean;
 /** A value as a read gives it: past this it is cut. */
 const VALUE_CHARS = 200;
 const WHOLE = /^-?\d+$/;
-const NUMBER = /^-?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i;
+const NUMBER = /^-?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
 /** Android's `int` is 32 bits; iOS's integer is 64, as Android's `long` is. */
 const INT_MOST = 2 ** 31 - 1;
 

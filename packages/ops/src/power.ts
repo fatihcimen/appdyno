@@ -18,6 +18,7 @@ import { LEAVES, SIDE_KEYS } from './keys.js';
 import type { Policy } from './policy.js';
 import type { Session } from './session.js';
 import { ToolError } from './tool.js';
+import { controlId, screenId } from './power-ids.js';
 
 /**
  * What an input would reach: the points a finger comes down on, a key, or text typed (at a point, if given); `named`: an
@@ -109,13 +110,6 @@ const SYSTEM =
 const PHONE =
   /^(com\.(google\.)?android\.(dialer|incallui|server\.telecom|contacts)|com\.android\.mms|com\.google\.android\.apps\.messaging|com\.samsung\.android\.(dialer|incallui|app\.contacts|messaging)|com\.apple\.(mobilephone|facetime|InCallService|MobileAddressBook|MobileSMS))$/;
 
-/** A screen that is all such controls, by an id in any language: the power menu, and Settings' erase-all-data screen. */
-const SCREEN_IDS = /:id\/\w*(global_?actions|main_?clear|master_?clear)\w*$/;
-
-/** A control by its id: the power menu's button in quick settings, and what powers off, restarts or calls for help. */
-const CONTROL_IDS =
-  /:id\/(pm_lite|(\w+_)?(power_?(off|menu|button)|shut_?down|reboot|restart|emergency|sos)(_\w+)?)$/;
-
 /** iOS's slide to power off, as the runner's read names it (ios/Runner/DeviceTree.swift), and the Cancel beside it. */
 const IOS_SLIDER = 'actionSlider';
 const IOS_CANCEL = 'cancelButton';
@@ -191,7 +185,7 @@ const words = (n: Node) => {
 };
 
 /** A control known by its id alone, in a language of no words here. */
-const byId = (n: Node) => (n.id && CONTROL_IDS.test(n.id) ? `the control ${n.id}` : undefined);
+const byId = (n: Node) => (n.id && controlId(n.id) ? `the control ${n.id}` : undefined);
 
 const ownControl = (n: Node) => words(n) ?? byId(n);
 
@@ -215,7 +209,7 @@ function controls(tree: Tree) {
     tree.nodes.some((n) => n.w === w && n.id === id && (n.f & NODE_FLAGS.visible) !== 0);
   /** A window that is all such controls, by what it is. */
   const wholeWindow = (w: number) => {
-    const id = tree.nodes.find((n) => n.w === w && n.id && SCREEN_IDS.test(n.id))?.id;
+    const id = tree.nodes.find((n) => n.w === w && n.id && screenId(n.id))?.id;
     if (id)
       return /global_?actions/.test(id) ? 'the power menu' : "Settings' erase-all-data screen";
     // iOS's power-off screen by its slider's id in any language: its Emergency SOS has none known here
