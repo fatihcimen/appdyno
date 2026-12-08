@@ -11,15 +11,14 @@ import {
   type MirrorStats,
   type MirrorStatus,
 } from './state.js';
-import type { ViewerLink } from './viewer.js';
 import type { ViewerOrder, ViewerSaid } from './viewer-wire.js';
 import { attachOrder, statusOrder } from './viewer-orders.js';
 import { ViewerRequests } from './viewer-requests.js';
 import { handleViewerMessage, type ViewerHandlers } from './viewer-handlers.js';
+import { quit, ViewerSlot } from './viewer-slot.js';
 
 const WAITING_POLL_MS = 1_000;
 const NO_FIRST_FRAME_MS = 15_000;
-const QUIT_MS = 5_000;
 
 /**
  * One device's mirror: its states, retries, stats and input, written once. What a kind of device does is
@@ -29,7 +28,6 @@ export class MirrorSession {
   private readonly clock: MirrorClock;
   private current: MirrorState = { state: 'connecting' };
   private since: number;
-  private viewer: ViewerLink | undefined;
   /** Stands for what is being connected: a later one makes what an earlier one awaits worthless. */
   private run = 0;
   /** Counts the opens asked of the device: the last of them is the one whose stream it holds. */
@@ -47,17 +45,21 @@ export class MirrorSession {
   private held = false;
   private focused = false;
   /** A movie of the stream's own frames, where its source has them. */
-  readonly recording = new MirrorRecording(() => this.viewer);
+  readonly recording = new MirrorRecording(() => this.window.link);
   private closedByPerson = false;
-  /** The window a stop of the session's own was said in: its Try Again still reaches the session that stopped. */
-  private toldStopped: ViewerLink | undefined;
   private encoded = false;
   private refusedNeed: Need | undefined;
   /** Why the stream is ended by choice, and not by a fault: while any is, nothing connects. */
   private readonly holds = new Set<'asleep' | 'measuring'>();
   private readonly requests = new ViewerRequests(
-    () => this.viewer,
+    () => this.window.link,
     () => this.o.mirror.sendsWhenStill === true,
+  );
+  private readonly window: ViewerSlot = new ViewerSlot(
+    () => this.o.viewer(),
+    (m) => handleViewerMessage(m, this.handlers),
+    (tail) => void this.onViewerExit(tail),
+    [this.requests, this.recording],
   );
   private finish!: (s: MirrorStatus) => void;
   /** Resolved when the session has stopped, with why. */
@@ -91,7 +93,7 @@ export class MirrorSession {
   }
 
   private tellViewerState() {
-    this.viewer?.send(statusOrder(this.current));
+    this.window.send(statusOrder(this.current));
   }
 
   async start() {
@@ -107,32 +109,22 @@ export class MirrorSession {
     this.letGo();
     this.abort.abort();
     this.unwatch?.();
-    const v = this.viewer;
-    this.viewer = undefined;
-    this.requests.gone();
-    this.recording.gone();
+    const v = this.window.take();
     this.set({ state: 'stopped', why, ...(need && { need }) });
-    v?.send({ op: 'quit' });
-    // a viewer wedged in a framework hears no quit; one that heard it holds nothing up
-    if (v) v.onExit(this.clock.after(QUIT_MS, () => v.kill()));
+    quit(v, this.clock);
     await this.o.mirror.close().catch(() => undefined);
     this.finish(this.status);
   }
 
-  /**
-   * A stop no wait clears, come to by the session itself: its window hears why, and what would help, before its goodbye.
-   * A hub's room says so where the device stood, with a Try Again that opens it anew. A stop a person or the room asked
-   * for (`stop`) says nothing: switching away, closing, quitting.
-   */
+  /** A stop of the session's own, said in its window; one a person or the room asked for (`stop`) says nothing. */
   private async giveUp(why: string, need?: Need) {
     if (this.current.state === 'stopped') return;
-    this.viewer?.send(statusOrder({ state: 'stopped', why, ...(need && { need }) }));
-    this.toldStopped = this.viewer;
+    this.window.tellStopped({ state: 'stopped', why, ...(need && { need }) });
     await this.stop(why, need);
   }
 
   raise() {
-    this.viewer?.send({ op: 'raise' });
+    this.window.send({ op: 'raise' });
   }
 
   /** Whether a window shows it: a device kept ready out of sight is asked only for its stream. */
@@ -142,7 +134,7 @@ export class MirrorSession {
 
   /** A word for the window itself: the mark of an agent, a banner, a line of activity. */
   tell(message: ViewerOrder) {
-    this.viewer?.send(message);
+    this.window.send(message);
   }
 
   /** Its frames are the stream's own, so a movie needs no second encoder. */
@@ -177,7 +169,7 @@ export class MirrorSession {
 
   /** The stream ends on both sides: the window lets go of its source, and the device of its encoder. */
   private endStream() {
-    this.viewer?.send({ op: 'detach' });
+    this.window.send({ op: 'detach' });
     return this.o.mirror.close().catch(() => undefined);
   }
 
@@ -202,21 +194,12 @@ export class MirrorSession {
 
   /** A click posted to the window itself, by its own event queue: what a mouse does, for an acceptance run. */
   poke(x: number, y: number) {
-    this.viewer?.send({ op: 'poke', x, y });
+    this.window.send({ op: 'poke', x, y });
   }
 
   private async openViewer() {
     try {
-      const v = await this.o.viewer();
-      this.viewer = v;
-      v.onMessage((m) => {
-        if (v === this.viewer || (v === this.toldStopped && m.op === 'control'))
-          handleViewerMessage(m, this.handlers);
-      });
-      v.onExit((tail) => {
-        if (v === this.viewer) void this.onViewerExit(tail);
-      });
-      return v;
+      return await this.window.open();
     } catch (e) {
       await this.giveUp((e as Error).message, e instanceof NeedError ? e.need : undefined);
     }
@@ -259,7 +242,7 @@ export class MirrorSession {
     const opened = ++this.opens;
     try {
       const source = await this.o.mirror.open(this.o.options, this.abort.signal, (m) =>
-        this.viewer?.send(m),
+        this.window.send(m),
       );
       if (stale()) {
         // what it opened is no one's: closed, unless a later open has the device's end by now, which a stop leaves none to
@@ -269,8 +252,8 @@ export class MirrorSession {
       }
       this.note = source.note;
       this.encoded = source.encoded === true;
-      this.viewer?.send(attachOrder(this.o, source, check.routes, !this.focused, this.zoom));
-      if (this.note) this.viewer?.send({ op: 'note', text: this.note });
+      this.window.send(attachOrder(this.o, source, check.routes, !this.focused, this.zoom));
+      if (this.note) this.window.send({ op: 'note', text: this.note });
       this.focused = true;
       this.armFirstFrame(run);
     } catch (e) {
@@ -370,13 +353,7 @@ export class MirrorSession {
     this.touchedAt = this.clock.now();
     // a click on a dark window, or a button of its bar pressed, is a person who wants the screen back
     if (e.kind === 'touch' || e.kind === 'button') this.wakeIfDark();
-    if (this.o.noInput || this.current.state !== 'live') {
-      this.input.dropped++;
-      return;
-    }
-    if (!this.o.takeInput?.(e) && (e.kind !== 'button' || !this.o.press?.(e.name)))
-      this.input.add(e);
-    this.o.onInput?.(e);
+    this.input.fromPerson(e, this.current.state === 'live', this.o);
   }
 
   private onLost(why: string, fatal: boolean) {
@@ -416,11 +393,7 @@ export class MirrorSession {
   }
 
   private async onViewerExit(tail: string) {
-    const v = this.viewer;
-    this.viewer = undefined;
-    this.requests.gone();
-    this.recording.gone();
-    v?.kill();
+    this.window.take()?.kill();
     if (this.current.state === 'stopped') return;
     const end = this.retries.ended(this.closedByPerson, this.refusedNeed, this.clock.now(), tail);
     if (end) {
@@ -454,7 +427,7 @@ export class MirrorSession {
     if (state === 'waiting' && this.current.need === s) return;
     // a picture that stops with no reason is no person's to wait for: said, tried again slower each time, not for ever
     if (s === 'picture-stopped') {
-      this.viewer?.send({ op: 'note', text: `${NEEDS[s].title}. ${NEEDS[s].fix}` });
+      this.window.send({ op: 'note', text: `${NEEDS[s].title}. ${NEEDS[s].fix}` });
       this.renew(`${NEEDS[s].title}. ${NEEDS[s].fix}`, s);
       return;
     }
