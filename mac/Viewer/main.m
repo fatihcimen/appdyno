@@ -239,10 +239,31 @@ static MVApp *gApp;
   NSString *name = m[@"stage"];
   if (_hub && !name) return [self handleHub:op message:m];
   MVStage *stage = [self stageNamed:name];
-  if (!stage && name && [op isEqual:@"attach"]) stage = [self newStageNamed:name];
-  // a device held up before its first picture has no stage to say so on
-  if (!stage && name && [op isEqual:@"status"]) return [_hub showStatus:m];
+  if (!stage && name && [op isEqual:@"attach"]) {
+    stage = [self newStageNamed:name];
+    // a device left while its stream opened comes kept ready, out of the room the device chosen stands in
+    NSDictionary *look = [m[@"look"] isKindOfClass:NSDictionary.class] ? m[@"look"] : @{};
+    if (_hub && ![name isEqual:_hub.chosenSerial] && !look[@"pair"]) [stage keepFromStart];
+  }
+  // a device held up before its first picture has no stage to say so on; one left meanwhile has nothing to say here
+  if (!stage && name && [op isEqual:@"status"]) {
+    if ([name isEqual:_hub.chosenSerial]) [_hub showStatus:m];
+    return;
+  }
+  // a stream that stopped of itself goes with its stage: the room says why where the device stood, with its Try Again
+  if (_hub && [op isEqual:@"status"] && [m[@"state"] isEqual:@"stopped"] && [name isEqual:_hub.chosenSerial]) [_hub showStatus:m];
+  if (stage.isKept && [self wantsPerson:op message:m]) {
+    // with a goal standing in the room, which a choice would end, the parent lets the device go with its question
+    if (((MVRoomView *)_hub.room).path) return;
+    [_hub bringForward:name];
+  }
   [stage handle:op message:m];
+}
+
+/// A request or a question for a person, or a window asked for by another process: on a device kept out of sight, it
+/// brings it forward, as a click on its row would.
+- (BOOL)wantsPerson:(NSString *)op message:(NSDictionary *)m {
+  return [op isEqual:@"raise"] || (([op isEqual:@"banner"] || [op isEqual:@"approval"]) && [m[@"id"] isKindOfClass:NSString.class]);
 }
 
 - (void)setBehind:(BOOL)behind {
@@ -267,8 +288,8 @@ static MVApp *gApp;
   };
 }
 
-/// A device chosen in the hub stands at once as its stream last left it, until the parent attaches its stream; one chosen
-/// away from before that goes.
+/// A device chosen in the hub stands at once: kept ready, live; else as its stream last left it, until the parent attaches
+/// its stream. One chosen away from with its stream is kept out of the room, and before that it goes.
 - (void)chose:(nullable NSString *)serial {
   MVStage *was = _still ? [self stageNamed:_still] : nil;
   if (was.isStill && ![_still isEqual:serial]) {
@@ -276,7 +297,17 @@ static MVApp *gApp;
     [self forget:_still];
   }
   _still = nil;
-  if (!serial || [self stageNamed:serial] || ![MVStage hasStill:serial]) return;
+  NSDictionary<NSString *, MVStage *> *stages;
+  @synchronized(self) {
+    stages = [_stages copy];
+  }
+  // what the parent does not keep ready it ends, as it ended every device left before
+  [stages enumerateKeysAndObjectsUsingBlock:^(NSString *name, MVStage *stage, __unused BOOL *stop) {
+    if (stage.stands && ![name isEqual:serial]) [stage keep];
+  }];
+  MVStage *chosen = serial ? stages[serial] : nil;
+  if (chosen.isKept) return [chosen stand];
+  if (!serial || chosen || ![MVStage hasStill:serial]) return;
   [[self newStageNamed:serial] showStill];
   _still = serial;
 }

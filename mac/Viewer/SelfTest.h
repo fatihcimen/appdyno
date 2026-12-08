@@ -61,6 +61,8 @@ void MVCheckActivity(void);
 void MVCheckStill(void);
 /// A device that folds: the display the parent names is the one shown, whatever the other presents.
 void MVCheckFold(void);
+/// Devices kept ready in the hub's room: one chosen again stands in the pass of the choice.
+void MVCheckKept(void);
 void MVCheckPlaces(void);
 /// Goals, a goal's steps beside its device, and Help's way to them.
 void MVCheckPaths(void);

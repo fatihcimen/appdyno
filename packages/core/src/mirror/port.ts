@@ -93,6 +93,8 @@ export type Mirror = {
   screenshot?(format: 'png' | 'jpeg'): Promise<{ data: Buffer } | undefined>;
   /** Turns a dark screen on, where this kind of device can be asked to: at a start, and at a person's click. */
   wake?(): Promise<void>;
+  /** Whether a window shows the stream: out of sight, what only its picture needs is not asked for. */
+  inSight?(on: boolean): void;
   /** It takes `MirrorOptions.wifi`: the network is a choice here, where an Android phone's address already is one. */
   readonly wifi?: boolean;
   /** A still screen keeps sending frames, so that only a larger one tells that something changed. */

@@ -272,6 +272,7 @@ static const double kFollowSeconds = 0.5;
 
 - (void)makeWindow {
   _window = [[MVWindow alloc] initInRoom:_room];
+  if (_kept) [_window leave];
   _window.behind = self.behind;
   _window.poses = self.poses;
   __weak MVStage *weak = self;
@@ -304,7 +305,7 @@ static const double kFollowSeconds = 0.5;
 - (void)setHidden:(BOOL)hidden {
   _hidden = hidden;
   id<MVSource> source = _source;
-  if ([(id)source respondsToSelector:@selector(setHidden:)]) [source setHidden:hidden];
+  if ([(id)source respondsToSelector:@selector(setHidden:)]) [source setHidden:hidden || _kept];
 }
 
 - (BOOL)isCurrent:(id)from {
@@ -334,8 +335,9 @@ static const double kFollowSeconds = 0.5;
   [_window setTurns:_turns];
   [_window setPicture:size];
   [self say:@{@"op": @"first", @"w": @(size.width), @"h": @(size.height), @"codec": _codec}];
-  // a source made under a covered window hears of it only now: one that drew nothing had no first picture to tell of
-  if (_hidden) [self setHidden:YES];
+  // a source made under a covered window, or kept out of the room, hears of it only now: one that drew nothing had no
+  // first picture to tell of
+  if (_hidden || _kept) [self setHidden:_hidden];
 }
 
 /// A simulator's or an emulator's surface goes as a stream's picture does, wrapped with no copy: from the source's own thread

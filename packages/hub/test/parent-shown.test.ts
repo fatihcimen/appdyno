@@ -1,0 +1,96 @@
+import { spawn } from 'node:child_process';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { must, type Device, type Mirror, type ViewerLink } from '@appdyno/core';
+import { bringForward, DEFAULT_POLICY, type MirrorFile, ServerContext } from '@appdyno/ops';
+import { afterEach, beforeEach, expect, it, type Mock, vi } from 'vitest';
+import { Parent } from '../src/parent.js';
+
+beforeEach(() => {
+  vi.stubEnv('APPDYNO_STATE_DIR', mkdtempSync(join(tmpdir(), 'appdyno-state-')));
+});
+afterEach(() => vi.unstubAllEnvs());
+
+/** A parent over devices whose streams never come, each with a window of its own that hears what it is told. */
+function parentOf(shown = vi.fn()) {
+  const mirror: Mirror = {
+    check: () => Promise.resolve({ ok: true, routes: ['test'] }),
+    // no stream comes: what counts is what the session was told before it asked for one
+    open: () => new Promise(() => undefined),
+    keyframe: () => Promise.resolve(),
+    input: () => Promise.resolve(),
+    keyOf: () => undefined,
+    close: () => Promise.resolve(),
+    watch: () => () => undefined,
+    inSight: shown,
+  };
+  const hardware = { platform: 'ios', controls: [], model: 'iPhone 17', name: 'iPhone 17' };
+  const ctx = new ServerContext(DEFAULT_POLICY, []);
+  vi.spyOn(ctx, 'deviceFor').mockImplementation(
+    (serial) =>
+      ({
+        serial,
+        mirror,
+        hardware: () => Promise.resolve(hardware),
+        close: vi.fn(),
+      }) as unknown as Device,
+  );
+  /** What each window was told, by device. */
+  const sent = new Map<string, Mock<ViewerLink['send']>>();
+  const linkOf = (serial: string): ViewerLink => {
+    const send = vi.fn<ViewerLink['send']>();
+    sent.set(serial, send);
+    return { send, onMessage: vi.fn(), onExit: vi.fn(), kill: vi.fn() };
+  };
+  const parent = new Parent(ctx, {
+    serials: [],
+    max: 2,
+    options: { quality: 'auto' },
+    headless: true,
+    viewer: (serial) => () => Promise.resolve(linkOf(serial)),
+    noInput: false,
+    focus: false,
+    inputOnClick: false,
+    log: () => undefined,
+  });
+  /** Each device whose window was told to raise. */
+  const raised = () =>
+    [...sent]
+      .filter(([, send]) => send.mock.calls.some(([m]) => m.op === 'raise'))
+      .map(([serial]) => serial);
+  return { parent, raised };
+}
+
+it('opens a device the room keeps out of sight with its stream told so, and tells it again as it shows', async () => {
+  const shown = vi.fn();
+  const { parent } = parentOf(shown);
+  // left while it opened: kept ready, out of sight
+  parent.shown('S', false);
+  await parent.open('S');
+  expect(shown.mock.calls).toEqual([[false]]);
+  parent.shown('S', true);
+  expect(shown.mock.calls).toEqual([[false], [true]]);
+  await parent.stopAll('done');
+});
+
+it('raises a device kept out of sight only where another process asked for that device, and tells the room', async () => {
+  const { parent, raised } = parentOf();
+  const asked = vi.fn();
+  parent.onAsk = asked;
+  await parent.open('S');
+  await parent.open('T');
+  parent.shown('S', false);
+  parent.raise();
+  expect(raised()).toEqual(['T']);
+  expect(asked).not.toHaveBeenCalled();
+  // `mirror open` on S finds the hub's file in its name: S's ask, and the signal, which a child takes here
+  const child = spawn('/bin/sleep', ['30']);
+  const ended = new Promise((done) => child.on('exit', done));
+  bringForward({ pid: must(child.pid, 'pid'), serial: 'S' } as MirrorFile);
+  await ended;
+  parent.raise();
+  expect(raised()).toEqual(['S', 'T']);
+  expect(asked).toHaveBeenCalledWith('S');
+  await parent.stopAll('done');
+});

@@ -1,4 +1,5 @@
 import type { InputEvent } from './port.js';
+import type { MirrorSessionOptions } from './session-options.js';
 import type { ViewerSaid } from './viewer-wire.js';
 
 /** A device that falls behind this much gets the newest of a drag, and every finger down and up. */
@@ -38,6 +39,23 @@ export class InputQueue {
   failed = 0;
 
   constructor(private readonly send: (e: InputEvent) => Promise<void>) {}
+
+  /**
+   * A person's input, dropped unless the stream is live: what a pair of windows sends on itself, or a press of what is
+   * more than one key, is theirs, and the rest is the device's.
+   */
+  fromPerson(
+    e: InputEvent,
+    live: boolean,
+    o: Pick<MirrorSessionOptions, 'noInput' | 'takeInput' | 'press' | 'onInput'>,
+  ) {
+    if (o.noInput || !live) {
+      this.dropped++;
+      return;
+    }
+    if (!o.takeInput?.(e) && (e.kind !== 'button' || !o.press?.(e.name))) this.add(e);
+    o.onInput?.(e);
+  }
 
   add(e: InputEvent) {
     if (isMove(e) && isMove(this.queue[this.queue.length - 1])) {

@@ -74,9 +74,10 @@ describe('how a device is asked how it stands', () => {
         APPDYNO_ANDROID_SERIAL: 'a',
         APPDYNO_PAIR: 'a,b',
         APPDYNO_HUB_DEVICES: 'c',
+        APPDYNO_IOS_UDID_2: 'e',
         OTHER: 'd',
       }),
-    ).toEqual(['a', 'c', 'b']);
+    ).toEqual(['a', 'e', 'c', 'b']);
     expect(devicesOfRun({})).toEqual([]);
   });
 });

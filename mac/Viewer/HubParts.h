@@ -37,6 +37,15 @@ NSArray<NSString *> *MVNamedParts(NSString *name);
 - (NSArray<dispatch_block_t> *)lettingGo;
 @end
 
+/// A device left in the hub's room, its stream kept going out of sight until it is chosen again or the parent ends it.
+@interface MVStage (Kept)
+- (void)keep;
+- (void)keepFromStart;
+- (void)stand;
+- (BOOL)isKept;
+- (BOOL)stands;
+@end
+
 /// The process's own: a stage for each device it shows, in the hub's room where there is one.
 @interface MVApp : NSObject <NSApplicationDelegate>
 - (void)setBehind:(BOOL)behind;
@@ -120,6 +129,10 @@ NSArray<NSString *> *MVNamedParts(NSString *name);
 
 /// What a person asks of a device from the hub, in a file of its own.
 @interface MVHub (Acts) <NSMenuItemValidation>
+/// The device the parent was told last to stream, by its serial; nil with none, or a place.
+- (nullable NSString *)chosenSerial;
+/// A device kept ready stands, as a click on its row stands it.
+- (void)bringForward:(NSString *)serial;
 - (void)askNew:(NSButton *)sender;
 - (void)startClicked:(nullable id)sender;
 - (void)besideClicked:(nullable id)sender;

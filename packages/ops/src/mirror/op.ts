@@ -16,7 +16,7 @@ import type { ServerContext } from '../context.js';
 import { MirrorOut } from '../schemas.js';
 import { ACT, defineOp, reply, ToolError } from '../tool.js';
 import {
-  FOCUS_SIGNAL,
+  bringForward,
   liveMirror,
   liveMirrors,
   mirrorLog,
@@ -153,7 +153,7 @@ export function mirrorOps(ctx: ServerContext) {
     ctx.checkDevice(serial);
     const running = liveMirror(serial);
     if (running) {
-      process.kill(running.pid, FOCUS_SIGNAL);
+      bringForward(running);
       return reply(`${line(running)}; brought forward`, {
         done: 'already open',
         mirrors: [asData(running)],

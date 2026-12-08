@@ -19,6 +19,8 @@ export type MirrorFile = {
   session: string;
   serial: string;
   status: MirrorStatus;
+  /** A hub keeps it ready out of sight: what asks for the device finds it, and a list of windows leaves it out. */
+  kept?: boolean;
 };
 
 const fileOf = (serial: string) => deviceStateFile('mirror', serial);
@@ -31,6 +33,30 @@ export const mirrorLog = logOf;
  * debugger's port; a parent has its handler before its file exists, so this signal never finds it without one.
  */
 export const FOCUS_SIGNAL = 'SIGUSR2';
+
+/** Where a process that asks a window forward names the device: a hub's window holds several, kept out of sight. */
+const focusFileOf = (serial: string) => deviceStateFile('mirror-focus', serial);
+/** An ask that old was another's, whose window never took it. */
+const FOCUS_MS = 5_000;
+
+/** The live window of a device asked to come forward, by its device's name and the signal its parent hears. */
+export function bringForward(window: MirrorFile) {
+  writeWhole(focusFileOf(window.serial), { at: Date.now() });
+  process.kill(window.pid, FOCUS_SIGNAL);
+}
+
+/** Whether a window was asked forward for this device lately: once, as the ask is taken. */
+export function focusAsked(serial: string) {
+  const file = focusFileOf(serial);
+  let asked: { at: number };
+  try {
+    asked = JSON.parse(readFileSync(file, 'utf8')) as { at: number };
+  } catch {
+    return false;
+  }
+  rmSync(file, { force: true });
+  return Date.now() - asked.at < FOCUS_MS;
+}
 
 /** Whole or not at all: a reader never sees half. */
 function writeWhole(to: string, data: unknown) {
@@ -100,7 +126,7 @@ export async function windowPaused<T>(
   }
 }
 
-/** Every live mirror on this Mac. */
+/** Every live mirror on this Mac that a person sees: a hub's devices kept ready out of sight are not listed. */
 export function liveMirrors(): MirrorFile[] {
   const dir = join(stateDir(), 'mirror');
   let names: string[];
@@ -113,6 +139,6 @@ export function liveMirrors(): MirrorFile[] {
     .filter((n) => n.endsWith('.json'))
     .flatMap((n) => {
       const f = read(join(dir, n));
-      return f && liveMirror(f.serial) ? [f] : [];
+      return f && !f.kept && liveMirror(f.serial) ? [f] : [];
     });
 }

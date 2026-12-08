@@ -56,6 +56,21 @@
   if ([_shown[@"id"] isEqual:device[@"id"]]) [self showDevice:_shown];
 }
 
+- (nullable NSString *)chosenSerial {
+  return _chosen;
+}
+
+/// As a click on its row: what was said over the device before goes, and a place makes way.
+- (void)bringForward:(NSString *)serial {
+  for (NSDictionary *device in _devices) {
+    if (![(device[@"serial"] ?: device[@"id"]) isEqual:serial]) continue;
+    _opening = nil;
+    _placeByItself = NO;
+    [self leaveNote];
+    return [self choose:device[@"id"]];
+  }
+}
+
 /// A row's own button: Start where it is shut down, New where its kind has none yet.
 - (void)rowPressed:(MVRow *)row {
   if ([row.key hasPrefix:MVKindKey]) return [self ask:[row.key substringFromIndex:MVKindKey.length]];

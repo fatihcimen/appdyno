@@ -211,6 +211,24 @@ describe('a simulator that turns', () => {
     await mirror.close();
   });
 
+  it('asks nothing of its turns while no window shows it, and asks again once one does', async () => {
+    const { mirror, reader, startReader } = setup();
+    const told: Record<string, unknown>[] = [];
+    // kept ready in the hub, out of sight: its stream goes on, and its turns were asked 4 times a second
+    mirror.inSight(false);
+    await mirror.open(undefined, undefined, (m) => told.push(m));
+    reader.orientation = 3;
+    await check();
+    await check();
+    expect(startReader).not.toHaveBeenCalled();
+    expect(told).toEqual([]);
+    mirror.inSight(true);
+    await check();
+    await check();
+    expect(told).toEqual([{ op: 'turns', turns: 1 }]);
+    await mirror.close();
+  });
+
   it('a touch on the stood-up picture lands where the surface has that point', async () => {
     const { mirror, calls, reader } = setup();
     await mirror.open();

@@ -26,8 +26,10 @@ import { windowSweep } from './window-sweep.js';
 import {
   answerWatches,
   askInApp,
+  bringForward,
   deviceNamed,
   FOCUS_SIGNAL,
+  focusAsked,
   liveMirror,
   removeMirrorFile,
   type ServerContext,
@@ -98,6 +100,12 @@ export class Parent {
   private pair: WindowPair | undefined;
   /** What opens next stands beside what opened last. */
   pairing = false;
+  /** What each session says of itself, as it changes: the room's, which keeps ready what it left. */
+  onStatus: ((serial: string, status: MirrorStatus) => void) | undefined;
+  /** A device no window shows is wanted: a question for a person, or a window another process asked for. */
+  onAsk: ((serial: string) => void) | undefined;
+  /** The devices no window shows, as the room keeps them ready: a session of one reads only its stream, from its open. */
+  private readonly unseen = new Set<string>();
   stopping = false;
   failed = false;
 
@@ -110,7 +118,7 @@ export class Parent {
     const running = liveMirror(serial);
     if (running) {
       // the second window of a device is its first one, brought forward
-      if (running.pid !== process.pid) process.kill(running.pid, FOCUS_SIGNAL);
+      if (running.pid !== process.pid) bringForward(running);
       throw new ToolError(
         `${serial} already has a window: pid ${running.pid}, which was brought forward`,
         'DEVICE_CLAIMED',
@@ -226,21 +234,24 @@ export class Parent {
           );
         }
         // a stop is the end of its file; a status written after would look like a mirror
-        if (status.state !== 'stopped') writeMirrorFile({ ...file, status });
+        if (status.state !== 'stopped')
+          writeMirrorFile({ ...file, status, ...(this.unseen.has(serial) && { kept: true }) });
         // what a window was told is gone with a viewer that came up again
         if (status.state === 'live' && !live) this.pair?.again(serial);
         live = status.state === 'live';
         const line = describe(serial, status);
         if (line !== said) this.o.log(line);
         said = line;
+        this.onStatus?.(serial, status);
       },
     });
+    if (this.unseen.has(serial)) session.shown(false);
     this.sessions.set(serial, session);
     const watches = answerWatches(serial, session);
     const asked = pausedWhenAsked(serial, session);
     const unfollow = followDevice(
       serial,
-      session,
+      this.asksOf(serial, session),
       () => {
         flow.follow();
         watches();
@@ -314,15 +325,43 @@ export class Parent {
     return own;
   }
 
+  /** What a device's window is told of other processes: a question for a person on one out of sight is the room's too. */
+  private asksOf(serial: string, session: MirrorSession): Pick<MirrorSession, 'tell'> {
+    return {
+      tell: (m) => {
+        if ((m.op === 'banner' || m.op === 'approval') && m.id && this.unseen.has(serial))
+          this.onAsk?.(serial);
+        session.tell(m);
+      },
+    };
+  }
+
+  /** Whether a window shows the device: out of sight, its session reads only its stream. */
+  shown(serial: string, on: boolean) {
+    if (on) this.unseen.delete(serial);
+    else this.unseen.add(serial);
+    this.sessions.get(serial)?.shown(on);
+    // its file says so at once: a list of windows leaves out what is kept, and shows it again as it stands
+    const f = liveMirror(serial);
+    if (f?.pid === process.pid && !f.kept !== on) writeMirrorFile({ ...f, kept: !on || undefined });
+  }
+
   /** One device's window, and all it holds, while the rest go on. */
   async close(serial: string, why: string) {
     await this.sessions.get(serial)?.stop(why);
     await this.done.get(serial);
   }
 
-  /** Another process asked for a window that stands here. */
+  /**
+   * Another process asked for a window that stands here: one kept out of sight is raised only where it was the device
+   * asked for, and the hub's window brings it forward.
+   */
   raise = () => {
-    for (const s of this.sessions.values()) s.raise();
+    for (const [serial, s] of this.sessions) {
+      const asked = focusAsked(serial);
+      if (asked && this.unseen.has(serial)) this.onAsk?.(serial);
+      if (asked || !this.unseen.has(serial)) s.raise();
+    }
   };
 
   async stopAll(why: string) {

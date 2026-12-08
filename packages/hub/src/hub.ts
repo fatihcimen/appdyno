@@ -175,7 +175,10 @@ export async function runHub(ctx: ServerContext, o: HubRun): Promise<number> {
     nameOf: (serial): string | undefined => list.nameOf(serial),
   });
   const note = (e: Error) => link.send({ op: 'note', text: e.message });
-  const room = new HubRoom(ctx, parent, o.behind === true, note);
+  // the sidebar's list is made next, and asked once a device is left
+  const room: HubRoom = new HubRoom(ctx, parent, o.behind === true, note, (serial) =>
+    list.kindOf(serial),
+  );
   const list = new HubList(ctx, {
     showing: () => room.first,
     windowUp: (serial) => room.windowUp(serial),

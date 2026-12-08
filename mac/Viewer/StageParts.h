@@ -28,6 +28,8 @@
   BOOL _still;
   /// The window is covered, as it last said: a source made since has yet to hear it.
   BOOL _hidden;
+  /// Kept ready out of the room: its source is hidden, whatever its window says.
+  BOOL _kept;
   /// New sizes and turns told, and laid out: a size is laid out on the main thread with the first picture of it, so the
   /// window shows the last picture of the shape before until then, and each picture between waits there too.
   _Atomic(uint64_t) _shapes, _laidOut;
@@ -45,6 +47,10 @@
   BOOL _looksAgain;
 }
 - (void)makeWindow;
+/// To the parent, as this stage's.
+- (void)say:(nonnull NSDictionary *)message;
+/// Its window is covered, or seen again: a kept stage's picture stays hidden.
+- (void)setHidden:(BOOL)hidden;
 /// The picture on the layer now, from any thread.
 - (nullable id)latest;
 @end

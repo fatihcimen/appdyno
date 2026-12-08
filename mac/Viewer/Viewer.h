@@ -248,6 +248,8 @@ void MVLayoutTurned(CALayer *layer, CGSize parent, int turns);
 /// The pane or the Inspector changed: what the pointer and a click do follow.
 - (void)watchElements;
 - (void)showFlow:(NSDictionary *)message;
+/// The bar's Record Flow says whether a recording runs.
+- (void)paintFlow:(BOOL)on;
 - (void)showElement:(NSDictionary *)message;
 /// What a click on the device does instead of touching it, as a person chooses in the Flow pane.
 - (void)chooseClick:(NSString *)does;
