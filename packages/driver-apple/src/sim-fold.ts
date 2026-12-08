@@ -109,12 +109,12 @@ export class ShownDisplay {
   }
 
   /**
-   * Is the inner display still the active one? As a Duo closes, the app in front stands up on it for a few reads before
-   * the cover takes over, which is no turn of it; devicectl has the cover by then. One that cannot say does not hold.
+   * The inner display, as devicectl has it: one it says is no longer active leaves the cover shown, and its touches go
+   * there. The look follows the display seconds late as a Duo closes; one that cannot say leaves it as the look has it.
    */
-  async innerActive() {
+  async confirm() {
     const all = await this.ask().catch(() => []);
-    return all.length < 2 || all.some((d) => d.active && !d.main);
+    if (all.length > 1 && !all.some((d) => d.active && !d.main)) this.inner = undefined;
   }
 
   private async ask() {

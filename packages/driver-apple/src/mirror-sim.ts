@@ -125,15 +125,21 @@ export class SimulatorMirror implements Mirror {
     const a = await (await must(this.reader, 'the reader')).call({ op: 'orientation' }, INPUT_MS);
     if (a.ok) await this.shown.seen(a.screen, a.main, a.orientation);
     const turns = turnsOf(a.orientation as number);
+    // the inner display's turns alone, and the inner display upright, are asked of devicectl, which has the cover by
+    // then: as a Duo closes, the app stands up on the inner display for 3 to 4 s after the cover took over, and an app on
+    // the cover that starts again reads as on the inner display, upright, for a moment
+    const inner = this.shown.inner?.px;
+    if (
+      turns !== undefined &&
+      inner &&
+      (turns !== this.turns || inner !== this.shownPx) &&
+      (inner === this.shownPx || turns % 2 === 0)
+    )
+      await this.shown.confirm();
     // a foldable's display by its size, the cover's too, in the word that turns it: a still screen presents nothing, and
     // a display going dark presents once more after the other took over
     const px = this.shown.display?.px;
-    const changed = turns !== undefined && (turns !== this.turns || px !== this.shownPx);
-    // the inner display's turns alone are taken while devicectl still has it: as it closes, the app stands up on it
-    // before the cover takes over, and that is no turn to show
-    const closing =
-      changed && !!this.shown.inner && px === this.shownPx && !(await this.shown.innerActive());
-    if (changed && !closing) {
+    if (turns !== undefined && (turns !== this.turns || px !== this.shownPx)) {
       this.turns = turns;
       this.shownPx = px;
       const [w, h] = (px ?? '').split('x').map(Number);
