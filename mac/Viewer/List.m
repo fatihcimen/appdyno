@@ -222,6 +222,7 @@ static NSString *looksOf(MVRow *row) {
 }
 
 - (NSPoint)pointOfRow:(NSUInteger)at {
+  [self measureGuessedTo:at];
   NSRect row = [_table rectOfRow:at];
   return [_table convertPoint:NSMakePoint(NSMidX(row), NSMidY(row)) toView:nil];
 }
@@ -247,13 +248,8 @@ static NSString *looksOf(MVRow *row) {
   return !self.onClick && (!_rows[at].header || _rows[at].key);
 }
 
-/// How wide a row's line beneath may wrap: the column's width, less the inset style's margins and what stands before it.
-static CGFloat wrapWidth(NSTableView *table, MVRow *row) {
+CGFloat MVWrapWidth(NSTableView *table, MVRow *row) {
   return NSWidth([table rectOfColumn:0]) - kWrapMargins - (row.tile ? 8 + kTileSide + 10 : 6 + 18 + 8);
-}
-
-static NSDictionary *subLine(void) {
-  return @{NSFontAttributeName: [NSFont systemFontOfSize:11]};
 }
 
 - (CGFloat)tableView:(NSTableView *)table heightOfRow:(NSInteger)at {
@@ -261,11 +257,7 @@ static NSDictionary *subLine(void) {
   if (_lines) return kLineHeight;
   if (row.header) return kHeaderHeight;
   if (!row.wraps || !row.detail.length) return table.rowHeight;
-  // as many lines more as its line beneath takes past the first
-  NSDictionary *font = subLine();
-  CGFloat one = NSHeight([@"X" boundingRectWithSize:NSMakeSize(CGFLOAT_MAX, CGFLOAT_MAX) options:NSStringDrawingUsesLineFragmentOrigin attributes:font]);
-  CGFloat all = NSHeight([row.detail boundingRectWithSize:NSMakeSize(wrapWidth(table, row), CGFLOAT_MAX) options:NSStringDrawingUsesLineFragmentOrigin attributes:font]);
-  return table.rowHeight + MAX(0, ceil(all - one));
+  return [self wrappedHeight:at lowest:MIN(table.rowHeight, kHeaderHeight)];
 }
 
 - (void)useSidebarStyle {
@@ -333,12 +325,14 @@ static NSDictionary *subLine(void) {
 
 /// A row's cell, as it shows its row now.
 - (NSView *)cellFor:(MVRow *)row in:(NSTableView *)table {
-  MVRowCell *cell = [MVRowCell new];
+  MVRowCell *wraps = [self wrapCell:row in:table indent:6 + MIN(row.level, kDeepest) * kIndent];
+  MVRowCell *cell = wraps ?: [MVRowCell new];
   cell.toolTip = row.help;
   BOOL sidebar = table.style == NSTableViewStyleSourceList;
   // in a sidebar the whole name, as a long one is cut where the row ends
   if (sidebar && !row.help) cell.toolTip = row.title;
   if (row.header) return [self headerCell:row.title in:cell];
+  if (wraps) return wraps;
   NSView *icon = row.tile && row.picture ? MVPictureTile(row.picture, row.tile, kTileSide) : row.tile ? MVTile(row.symbol, row.tile, kTileSide)
                                                                                          : row.symbol ? [[MVInk alloc] initWithSymbol:row.symbol color:row.tint ?: MVInkColor() size:15]
                                                                                                       : [NSView new];
@@ -351,7 +345,7 @@ static NSDictionary *subLine(void) {
   if (row.wraps) {
     detail.lineBreakMode = NSLineBreakByWordWrapping;
     detail.maximumNumberOfLines = 0;
-    detail.preferredMaxLayoutWidth = wrapWidth(table, row);
+    detail.preferredMaxLayoutWidth = MVWrapWidth(table, row);
   }
   detail.hidden = !row.detail.length;
   NSStackView *lines = [NSStackView stackViewWithViews:@[title, detail]];
