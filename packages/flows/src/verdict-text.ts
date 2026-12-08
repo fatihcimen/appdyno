@@ -132,7 +132,7 @@ export function holdsLines(c: Contents) {
   ];
 }
 
-const cell = (s: string) => s.replace(/\|/g, '\\|').replace(/\s*\n\s*/g, ' ');
+const cell = (s: string) => s.replace(/[\\|]/g, '\\$&').replace(/\s*\n\s*/g, ' ');
 
 /** The app, the commit and the devices of a run, a line each: what was tested, on what. */
 export function factsOf(r: RunRecord) {
