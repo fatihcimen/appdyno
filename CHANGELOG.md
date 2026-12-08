@@ -7,6 +7,7 @@
 ### Fixed
 
 - In the hub, going back to a device stood dimmed under Connecting while its stream opened anew, 0.1 to 3.7 s on a simulator in 1.5.1's sweep: the room ended the stream of each device left, and opened it again from the start. A device left is now kept ready out of sight, its stream read and not drawn as a covered window's is. Chosen again, it stands live in the pass of the click, with its screen as it is now, and nothing opens anew; a phone's stream moves again from the keyframe its showing asks for, and its old picture is dimmed until then. The ones left last are kept: up to six simulators for 30 minutes each, three emulators for 10 minutes each and two phones for 2 minutes each. A request or a question for a person on a kept device brings it forward, and so does a window asked for on it, by `show_mirror open` or `appdyno mirror`. See [The hub](docs/reference/mirror.md#the-hub).
+- In the hub, a device whose stream stopped by itself, which no wait would clear, as when another tool held it, went back to the empty room with no word of why: the reason reached only the hub's log. It now says why and what to do where the device stood, with **Try Again**, which opens it anew. One a person turned off, closed or left says nothing of a stop. See [The hub](docs/reference/mirror.md#the-hub).
 
 ## 1.5.2 - 2026-12-07
 

@@ -49,6 +49,8 @@ export class MirrorSession {
   /** A movie of the stream's own frames, where its source has them. */
   readonly recording = new MirrorRecording(() => this.viewer);
   private closedByPerson = false;
+  /** The window a stop of the session's own was said in: its Try Again still reaches the session that stopped. */
+  private toldStopped: ViewerLink | undefined;
   private encoded = false;
   private refusedNeed: Need | undefined;
   /** Why the stream is ended by choice, and not by a fault: while any is, nothing connects. */
@@ -115,6 +117,18 @@ export class MirrorSession {
     if (v) v.onExit(this.clock.after(QUIT_MS, () => v.kill()));
     await this.o.mirror.close().catch(() => undefined);
     this.finish(this.status);
+  }
+
+  /**
+   * A stop no wait clears, come to by the session itself: its window hears why, and what would help, before its goodbye.
+   * A hub's room says so where the device stood, with a Try Again that opens it anew. A stop a person or the room asked
+   * for (`stop`) says nothing: switching away, closing, quitting.
+   */
+  private async giveUp(why: string, need?: Need) {
+    if (this.current.state === 'stopped') return;
+    this.viewer?.send(statusOrder({ state: 'stopped', why, ...(need && { need }) }));
+    this.toldStopped = this.viewer;
+    await this.stop(why, need);
   }
 
   raise() {
@@ -196,14 +210,15 @@ export class MirrorSession {
       const v = await this.o.viewer();
       this.viewer = v;
       v.onMessage((m) => {
-        if (v === this.viewer) handleViewerMessage(m, this.handlers);
+        if (v === this.viewer || (v === this.toldStopped && m.op === 'control'))
+          handleViewerMessage(m, this.handlers);
       });
       v.onExit((tail) => {
         if (v === this.viewer) void this.onViewerExit(tail);
       });
       return v;
     } catch (e) {
-      await this.stop((e as Error).message, e instanceof NeedError ? e.need : undefined);
+      await this.giveUp((e as Error).message, e instanceof NeedError ? e.need : undefined);
     }
   }
 
@@ -267,7 +282,7 @@ export class MirrorSession {
   private onCheckFailed(e: unknown) {
     const why = (e as Error).message;
     if (e instanceof NeedError) this.waitFor(e.need);
-    else if ((e as { fatal?: boolean }).fatal) void this.stop(why);
+    else if ((e as { fatal?: boolean }).fatal) void this.giveUp(why);
     else this.reconnect(why);
   }
 
@@ -296,7 +311,7 @@ export class MirrorSession {
         },
         (e: unknown) => {
           if (run !== this.run) return;
-          if ((e as { fatal?: boolean }).fatal) void this.stop((e as Error).message);
+          if ((e as { fatal?: boolean }).fatal) void this.giveUp((e as Error).message);
           else this.waitFor(need);
         },
       );
@@ -308,7 +323,7 @@ export class MirrorSession {
     this.run++;
     const next = this.retries.next(why);
     if ('gaveUp' in next) {
-      void this.stop(next.gaveUp, need);
+      void this.giveUp(next.gaveUp, need);
       return;
     }
     this.set({ state: 'reconnecting', attempt: this.retries.attempt });
@@ -373,7 +388,7 @@ export class MirrorSession {
       .close()
       .catch(() => undefined)
       .then(() => {
-        if (fatal) void this.stop(why);
+        if (fatal) void this.giveUp(why);
         else if (this.current.state !== 'stopped') this.afterLoss(why);
       });
   }
@@ -397,7 +412,7 @@ export class MirrorSession {
     void this.o.mirror.keyframe().catch(() => undefined);
     const next = this.retries.decoderFailed(consecutive);
     if (next === 'renew') this.renew('the decoder failed');
-    else if (next) void this.stop(next.gaveUp);
+    else if (next) void this.giveUp(next.gaveUp);
   }
 
   private async onViewerExit(tail: string) {
