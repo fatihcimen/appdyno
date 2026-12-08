@@ -1,4 +1,5 @@
-// A list's own parts, for the two files it is written in: its table, its rows' cells, and what one file asks of the other.
+// A list's own parts, for the files it is written in and a pane that asks more of it: its table, its rows' cells, and what
+// one file asks of another.
 #import "Window.h"
 
 NS_ASSUME_NONNULL_BEGIN
@@ -43,6 +44,9 @@ NS_ASSUME_NONNULL_BEGIN
   CGFloat _guess;
   BOOL _measuring;
 }
+/// Told as rows' heights change after they were given: a guess measured, or their words wrapped anew at a new width. A
+/// card as tall as its rows follows by it.
+@property(nonatomic, copy, nullable) void (^onHeights)(void);
 @end
 
 /// How wide a row's line beneath may wrap: the column's width, less the inset style's margins and what stands before it.

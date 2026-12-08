@@ -132,6 +132,7 @@ static CGFloat lineHigh(NSString *words, CGFloat wide) {
   NSAnimationContext.currentContext.duration = 0;
   [_table noteHeightOfRowsWithIndexesChanged:here];
   [NSAnimationContext endGrouping];
+  if (self.onHeights) self.onHeights();
 }
 
 /// A line beneath that wraps takes the lines its column's width gives it: a list told its rows before it stood, as a pane
@@ -152,6 +153,7 @@ static CGFloat lineHigh(NSString *words, CGFloat wide) {
   if (made.count) [table reloadDataForRowIndexes:made columnIndexes:[NSIndexSet indexSetWithIndex:0]];
   [table noteHeightOfRowsWithIndexesChanged:wrapping];
   [NSAnimationContext endGrouping];
+  if (self.onHeights) self.onHeights();
 }
 
 - (nullable MVRowCell *)wrapCell:(MVRow *)row in:(NSTableView *)table indent:(CGFloat)indent {
