@@ -63,6 +63,7 @@ export class EmulatorMirror implements Mirror {
   wake = () => this.phone.wake();
   input = (e: InputEvent) => this.phone.input(e);
   keyOf = (usage: number) => this.phone.keyOf(usage);
+  inSight = (on: boolean) => this.phone.inSight(on);
 
   async open(
     opts: MirrorOptions,

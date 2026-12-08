@@ -360,6 +360,18 @@ export abstract class RpcDevice extends DeviceActions {
     this.rpc?.close();
     this.rpc = undefined;
   }
+
+  /**
+   * The connection goes once what was asked of it is done, and the next ask connects again: an agent that no host
+   * drives lets go of what it holds, as Android's one UI automation.
+   */
+  rest() {
+    return this.queue.run(() => {
+      this.rpc?.close();
+      this.rpc = undefined;
+      return Promise.resolve();
+    });
+  }
 }
 
 /** A position a device can be told it is at, or a refusal. */
