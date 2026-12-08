@@ -20,9 +20,12 @@ const ACCURATE_POLL_MS = 100;
 const ACCURATE_LIVES_S = 600;
 /** How long an accurate scan's words may stay on disk unread: they are a person's screen. */
 const KEPT_S = 300;
-/** Run in the folder: however the scan ends, by itself, by its limit or by a crash, its marks go, and then its words. */
-const afterScan = (keptS: number) =>
-  `umask 077; "$@"; rm -f running picture; sleep ${keptS}; rm -f accurate.json`;
+/**
+ * Run in the folder, with how long the words stay as its first argument and the scan after it: however the scan ends, by
+ * itself, by its limit or by a crash, its marks go, and then its words. Nothing is put in the script's own text.
+ */
+const AFTER_SCAN =
+  'umask 077; kept=$1; shift; "$@"; rm -f running picture; sleep "$kept"; rm -f accurate.json';
 
 /** A run of words on a picture, in fractions of it from its top left corner. */
 export type PictureText = {
@@ -103,7 +106,7 @@ async function startAccurate(
   await writeFile(join(folder, 'picture'), image, { mode: 0o600 });
   // in a process of its own, as this one may end first
   const args = [binary, 'picture', '.', key, String(ACCURATE_LIVES_S)];
-  const scan = spawn('/bin/sh', ['-c', afterScan(keptS), 'scan', ...args], {
+  const scan = spawn('/bin/sh', ['-c', AFTER_SCAN, 'scan', String(keptS), ...args], {
     cwd: folder,
     detached: true,
     stdio: 'ignore',
