@@ -37,26 +37,26 @@ açılan bir pencere bunu söyleyen `TIMEOUT` ile reddedilir ve yeniden yapılan
 
 `connecting`, `live`, `waiting {need}`, `reconnecting {attempt}`, `stopped {why}`. Bir pencerenin neyi beklediği uyarı bandında, `show_mirror status`'ta ve bir retta aynı biçimde, her seferinde kendi sözleri ve çözümüyle söylenir. Bir bekleme her saniye yeniden sorar ve engel kalkınca kendiliğinden sürer.
 
-| ne olur                             | ne yapar                                                                                                                             |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| yayın sırasında cihaz gider         | son görüntü soluklaşır, uyarı bandı, `waiting not-connected`; geri gelince: yeniden canlı                                            |
-| emulator başlıyor ya da kapatılmış  | `waiting emulator-off`; yanıt verince: yeniden canlı                                                                                 |
-| simulator kapatılır                 | `waiting simulator-off`; başlatılınca: yeniden canlı                                                                                 |
-| ekran kapalı                        | `waiting asleep`; bir kişi uyandırınca yeniden açık                                                                                  |
-| kodlayıcı başarısız olur            | 500 ms arayla 3 kez yeniden başlatma; daha küçük boyut; diğer codec; yazılım; ardından nedeniyle birlikte `stopped`                  |
-| çözücü başarısız olur               | bir anahtar kare istenir ve görüntü tutulur; art arda üç kez olursa yeni bir yayın; ardından `stopped`                               |
-| görüntüleyici ölür                  | hemen, aynı yakınlaştırmayla yeniden başlatılır; bir dakikada iki kez olursa, söylediğiyle birlikte `stopped`                        |
-| üst süreç ölür                      | görüntüleyicinin stdin'i biter, böylece görüntüleyici de biter; ajan bunu görür ve ekranı ve codec'i bırakır                         |
-| ajan durur                          | `reconnecting` ve ajan, her sürücünün kullandığı yoldan başlar                                                                       |
-| Mac uyur, uyanır                    | yayın biter ve uyanınca geri gelir                                                                                                   |
-| pencere örtülür                     | kareler okunur, çözülmez ve çizilmez; bir anahtar kareyle geri gelir                                                                 |
-| döndürme, katlama                   | yeni oturum olmadan yeni bir boyut: ajanın kodlayıcısı yeniden başlar, bir emulator'ın görüntüsü dik çevrilir, bir simulator'ınki de |
-| katlanan cihazın ekranı değişir     | pencere gösterileni tek bir biçim değişikliğiyle alır; bir iPhone'un yayını o ekranın yeni bir yayını olur                           |
-| bir cihazda ikinci pencere          | ilki öne gelir ve ret onu kimin tuttuğunu söyler                                                                                     |
-| ilk görüntüden önce                 | kendi penceresi hemen açılır, `connecting` ya da neyi beklediğiyle                                                                   |
-| menü çubuğundan açılamaz            | menü çubuğu nedenini söyler; başka hiçbir yer söylemezdi                                                                             |
-| birkaç cihaz                        | her birine bir görüntüleyici, `--max`; biri başarısız olunca diğerleri sürer                                                         |
-| derleyici yok, pencere sunucusu yok | hiçbir şey açılmadan, ihtiyacıyla birlikte `stopped`                                                                                 |
+| ne olur                             | ne yapar                                                                                                                                                                                                       |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| yayın sırasında cihaz gider         | son görüntü soluklaşır, uyarı bandı, `waiting not-connected`; geri gelince: yeniden canlı                                                                                                                      |
+| emulator başlıyor ya da kapatılmış  | `waiting emulator-off`; yanıt verince: yeniden canlı                                                                                                                                                           |
+| simulator kapatılır                 | `waiting simulator-off`; başlatılınca: yeniden canlı                                                                                                                                                           |
+| ekran kapalı                        | `waiting asleep`; bir kişi uyandırınca yeniden açık                                                                                                                                                            |
+| kodlayıcı başarısız olur            | 500 ms arayla 3 kez yeniden başlatma; daha küçük boyut; diğer codec; yazılım; ardından nedeniyle birlikte `stopped`                                                                                            |
+| çözücü başarısız olur               | bir anahtar kare istenir ve görüntü tutulur; art arda üç kez olursa yeni bir yayın; ardından `stopped`                                                                                                         |
+| görüntüleyici ölür                  | hemen, aynı yakınlaştırmayla yeniden başlatılır; bir dakikada iki kez olursa, söylediğiyle birlikte `stopped`                                                                                                  |
+| üst süreç ölür                      | görüntüleyicinin stdin'i biter, böylece görüntüleyici de biter; ajan bunu görür ve ekranı ve codec'i bırakır                                                                                                   |
+| ajan durur                          | `reconnecting` ve ajan, her sürücünün kullandığı yoldan başlar                                                                                                                                                 |
+| Mac uyur, uyanır                    | yayın biter ve uyanınca geri gelir                                                                                                                                                                             |
+| pencere örtülür                     | kareler okunur, çözülmez ve çizilmez; bir anahtar kareyle geri gelir                                                                                                                                           |
+| döndürme, katlama                   | yeni oturum olmadan yeni bir boyut: ajanın kodlayıcısı yeniden başlar, bir emulator'ın görüntüsü dik çevrilir, bir simulator'ınki de                                                                           |
+| katlanan cihazın ekranı değişir     | pencere gösterileni tek bir biçim değişikliğiyle alır; bir simulator'ın Cihaz panelinden gönderilen katlanma, öteki ekran aydınlanana dek son resmi tutar; bir iPhone'un yayını o ekranın yeni bir yayını olur |
+| bir cihazda ikinci pencere          | ilki öne gelir ve ret onu kimin tuttuğunu söyler                                                                                                                                                               |
+| ilk görüntüden önce                 | kendi penceresi hemen açılır, `connecting` ya da neyi beklediğiyle                                                                                                                                             |
+| menü çubuğundan açılamaz            | menü çubuğu nedenini söyler; başka hiçbir yer söylemezdi                                                                                                                                                       |
+| birkaç cihaz                        | her birine bir görüntüleyici, `--max`; biri başarısız olunca diğerleri sürer                                                                                                                                   |
+| derleyici yok, pencere sunucusu yok | hiçbir şey açılmadan, ihtiyacıyla birlikte `stopped`                                                                                                                                                           |
 
 ## Pencere
 

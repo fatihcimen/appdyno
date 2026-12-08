@@ -334,6 +334,8 @@ describe.skipIf(!DUO)('a fold on a foldable simulator', () => {
     };
     const picture = () =>
       `${String(session.status.picture?.w)}x${String(session.status.picture?.h)}`;
+    /** The folds sent here the window held its picture through: each let go as the other display lit, none cut short. */
+    const held = () => session.status.stats ?? {};
     /** A person's tap on the fixture's home, at the Dialog row, as a fraction of the picture. */
     const tapDialog = async () => {
       ok(await call('manage_app', { action: 'stop' }));
@@ -361,6 +363,7 @@ describe.skipIf(!DUO)('a fold on a foldable simulator', () => {
       ok(await fold(call, 'open'));
       await until('the inner display, stood up', () => picture() === '2853x2007');
       expect(await shapesSince(opening)).toEqual(['2853x2007']);
+      expect(held()).toMatchObject({ foldCopies: 1, foldHolds: 1, foldHoldsCut: 0 });
       expect(session.status.state).toBe('live');
       expect(await tapDialog()).toBe(true);
       // closed: the cover, and the window stays on it when the inner display presents as it goes dark
@@ -368,6 +371,9 @@ describe.skipIf(!DUO)('a fold on a foldable simulator', () => {
       ok(await fold(call, 'closed'));
       await until('the cover again', () => picture() === '1398x2034');
       expect(await shapesSince(closing)).toEqual(['1398x2034']);
+      expect(held()).toMatchObject({ foldCopies: 2, foldHolds: 2, foldHoldsCut: 0 });
+      // the copy, made as the fold goes out, is done before the event: the parent waits 50 ms for it
+      expect(Number(held().foldCopyMs)).toBeLessThan(50);
       expect(await tapDialog()).toBe(true);
       expect(session.status.inputFailed).toBe(0);
       // a window opened on the device already open, its screen still: no frame comes to find the display by, and it

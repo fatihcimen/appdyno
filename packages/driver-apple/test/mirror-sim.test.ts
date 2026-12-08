@@ -5,7 +5,7 @@ import { DeviceError } from '@appdyno/protocol';
 import { Simctl } from '../src/simctl.js';
 import { HelperProcess, HID_FIRST_ANSWER_MS } from '../src/simhelper.js';
 import { onSurface, SimulatorMirror, turnsOf } from '../src/mirror-sim.js';
-import { SimulatorFold } from '../src/sim-fold.js';
+import { foldSent, SimulatorFold } from '../src/sim-fold.js';
 import { hidKey, HID_MODIFIERS, usageOf } from '../src/simtouch.js';
 
 const UDID = '11111111-2222-3333-4444-555555555555';
@@ -453,6 +453,18 @@ describe("a foldable simulator's window", () => {
     const held = { op: 'turns', turns: 0, w: 2007, h: 2853 };
     await vi.waitFor(() => expect(told).toEqual([INNER, COVER, INNER, held]));
     await m.close();
+  });
+
+  it('tells its window of each fold sent here as it goes out, and of none once closed', async () => {
+    const m = duo().mirror();
+    const told: unknown[] = [];
+    await m.open(undefined, undefined, (x) => told.push(x));
+    await foldSent(DUO);
+    await m.close();
+    await foldSent(DUO);
+    expect(told.filter((x) => (x as { op: string }).op === 'tick')).toEqual([
+      { op: 'tick', fold: true },
+    ]);
   });
 
   it('takes the inner display upright, read as an app on the cover starts again, as no change while devicectl has the cover', async () => {

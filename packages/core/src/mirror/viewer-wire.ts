@@ -426,7 +426,8 @@ export type ViewerOrder = Staged &
     /** A window of the viewer's by its identifier, `appdynoNetwork:<serial>` a device's Network window; the main one where none. */
     | { op: 'snapshot'; file: string; window?: string }
     | { op: 'status'; state: string; title?: string; fix?: string; need?: Need }
-    | { op: 'tick'; w?: number; h?: number; seq?: number; turns?: number }
+    /** `fold`: one appdyno sends goes out now, and a foldable simulator's window holds its picture through the wipe. */
+    | { op: 'tick'; w?: number; h?: number; seq?: number; turns?: number; fold?: boolean }
     | { op: 'touchAt'; x: number; y: number; agent?: boolean }
     | { op: 'turns'; turns: number; w?: number; h?: number }
     | { op: 'watch'; id: string; ms: number; strip: boolean }
