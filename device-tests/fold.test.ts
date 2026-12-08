@@ -305,17 +305,37 @@ describe.skipIf(!DUO)('a fold on a foldable simulator', () => {
     expect(await shows(call, 'fold_window', 'Window 466x678 points')).toBe(true);
   });
 
-  it("shows a person's window the display that is shown, stood up, and takes their touch on it", async () => {
+  it("shows a person's window the display that is shown, stood up, in one change, and takes their touch on it", async () => {
     const until = untilWithin(30_000);
     const device = new IosSimulatorDevice(DUO);
-    const session = new MirrorSession({
-      mirror: device.mirror,
-      viewer: async () => new ViewerProcess(await viewerBinary(), ['--headless']),
-      options: { quality: 'auto' },
-      title: 'a fold',
-    });
+    /** Each shape the window's picture took while live: a fold is one change, with no other display's shape between. */
+    const shapes: string[] = [];
+    let live = '';
+    /** A person's window on the device: a session once stopped is done, so another window is a new one. */
+    const windowOn = () =>
+      new MirrorSession({
+        mirror: device.mirror,
+        viewer: async () => new ViewerProcess(await viewerBinary(), ['--headless']),
+        options: { quality: 'auto' },
+        title: 'a fold',
+        onChange: (s) => {
+          const shape =
+            s.state === 'live' && s.picture ? `${String(s.picture.w)}x${String(s.picture.h)}` : '';
+          if (shape && shape !== live) shapes.push(shape);
+          live = shape;
+        },
+      });
+    let session = windowOn();
+    /** The shapes since `from`, once the window has had time to take one it should not: a display going dark presents
+     * once more, seconds after the other took over. */
+    const shapesSince = async (from: number) => {
+      await new Promise((r) => setTimeout(r, 5_000));
+      return shapes.slice(from);
+    };
     const picture = () =>
       `${String(session.status.picture?.w)}x${String(session.status.picture?.h)}`;
+    /** The folds sent here the window held its picture through: each let go as the other display lit, none cut short. */
+    const held = () => session.status.stats ?? {};
     /** A person's tap on the fixture's home, at the Dialog row, as a fraction of the picture. */
     const tapDialog = async () => {
       ok(await call('manage_app', { action: 'stop' }));
@@ -337,21 +357,38 @@ describe.skipIf(!DUO)('a fold on a foldable simulator', () => {
     try {
       await until('the cover', () => session.status.state === 'live' && picture() === '1398x2034');
       expect(await tapDialog()).toBe(true);
-      // opened by the agent's call while the person's window is up: the window follows, with no reconnect
+      // opened by the agent's call while the person's window is up: the window follows, with no reconnect, in one change:
+      // no frame of the cover turned, nor of the inner display not yet turned, as the two displays present by turns
+      const opening = shapes.length;
       ok(await fold(call, 'open'));
       await until('the inner display, stood up', () => picture() === '2853x2007');
+      expect(await shapesSince(opening)).toEqual(['2853x2007']);
+      expect(held()).toMatchObject({ foldCopies: 1, foldHolds: 1, foldHoldsCut: 0 });
       expect(session.status.state).toBe('live');
       expect(await tapDialog()).toBe(true);
+      // closed: the cover, and the window stays on it when the inner display presents as it goes dark
+      const closing = shapes.length;
       ok(await fold(call, 'closed'));
       await until('the cover again', () => picture() === '1398x2034');
+      expect(await shapesSince(closing)).toEqual(['1398x2034']);
+      expect(held()).toMatchObject({ foldCopies: 2, foldHolds: 2, foldHoldsCut: 0 });
+      // the copy, made as the fold goes out, is done before the event: the parent waits 50 ms for it
+      expect(Number(held().foldCopyMs)).toBeLessThan(50);
       expect(await tapDialog()).toBe(true);
       expect(session.status.inputFailed).toBe(0);
-      // a window opened on the device already open, its screen still: no frame comes to find the display by
+      // a window opened on the device already open, its screen still: no frame comes to find the display by, and it
+      // starts on the inner display, not on the dark cover
       ok(await fold(call, 'open'));
       await session.stop('to open another');
       await new Promise((r) => setTimeout(r, 3_000));
+      const reopened = shapes.length;
+      session = windowOn();
       await session.start();
-      await until('the inner display from the start', () => picture() === '2853x2007');
+      await until(
+        'the inner display from the start',
+        () => session.status.state === 'live' && picture() === '2853x2007',
+      );
+      expect(await shapesSince(reopened)).toEqual(['2853x2007']);
     } finally {
       await session.stop('the test ended');
       device.close();

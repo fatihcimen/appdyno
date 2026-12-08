@@ -16,9 +16,9 @@ import {
 } from '@appdyno/core';
 import { DeviceError, type Key, KEY_USAGES, keyOfUsage } from '@appdyno/protocol';
 import { applePress } from './mirror-press.js';
-import { ShownDisplay, simDisplays } from './sim-fold.js';
+import { LAST_SHOWN, onFoldSent, ShownDisplay, simDisplays } from './sim-fold.js';
 import { Simctl, xcodeEnv } from './simctl.js';
-import { startSimAx, startSimHid, type HelperProcess } from './simhelper.js';
+import { HID_FIRST_ANSWER_MS, startSimAx, startSimHid, type HelperProcess } from './simhelper.js';
 import { crownRequest, usageOf } from './simtouch.js';
 
 const KEYBOARD = 7;
@@ -82,6 +82,8 @@ export class SimulatorMirror implements Mirror {
   /** A foldable's other display, while it is the one shown: a person's touches go to it. */
   private readonly shown: ShownDisplay;
   private say: (text: string) => void = () => undefined;
+  /** Ends the window's word of each fold sent here, which it holds its picture through. */
+  private unfold: () => void = () => undefined;
 
   constructor(
     private readonly udid: string,
@@ -125,13 +127,25 @@ export class SimulatorMirror implements Mirror {
     const a = await (await must(this.reader, 'the reader')).call({ op: 'orientation' }, INPUT_MS);
     if (a.ok) await this.shown.seen(a.screen, a.main, a.orientation);
     const turns = turnsOf(a.orientation as number);
-    // a foldable's other display by its size too: a still screen presents nothing, and a window opened on a device
-    // already open would stay on the dark surface of the display it found first
-    const px = this.shown.inner?.px;
+    // the inner display's turns alone, and the inner display upright, are asked of devicectl, which has the cover by
+    // then: as a Duo closes, the app stands up on the inner display for 3 to 4 s after the cover took over, and an app on
+    // the cover that starts again reads as on the inner display, upright, for a moment
+    const inner = this.shown.inner?.px;
+    if (
+      turns !== undefined &&
+      inner &&
+      (turns !== this.turns || inner !== this.shownPx) &&
+      (inner === this.shownPx || turns % 2 === 0)
+    )
+      await this.shown.confirm();
+    // a foldable's display by its size, the cover's too, in the word that turns it: a still screen presents nothing, and
+    // a display going dark presents once more after the other took over
+    const px = this.shown.display?.px;
     if (turns !== undefined && (turns !== this.turns || px !== this.shownPx)) {
       this.turns = turns;
       this.shownPx = px;
       const [w, h] = (px ?? '').split('x').map(Number);
+      if (w && h) LAST_SHOWN.set(this.udid, { turns, w, h });
       tell({ op: 'turns', turns, ...(w && h && { w, h }) });
     }
     return a.ok;
@@ -147,11 +161,18 @@ export class SimulatorMirror implements Mirror {
       void this.helper().catch(() => undefined);
       this.followTurns(tell);
       this.say = (text) => tell({ op: 'note', text });
+      this.unfold();
+      this.unfold = onFoldSent(this.udid, () => tell({ op: 'tick', fold: true }));
       const developerDir = xcodeEnv().DEVELOPER_DIR;
+      // a foldable as a window last saw it, which its first look tells again
+      const last = LAST_SHOWN.get(this.udid);
+      if (last) this.turns = last.turns;
+      this.shownPx = undefined;
       resolve({
         kind: 'surface',
         udid: this.udid,
         turns: this.turns,
+        ...(last && { w: last.w, h: last.h }),
         ...(developerDir && { developerDir }),
       });
     });
@@ -167,7 +188,7 @@ export class SimulatorMirror implements Mirror {
     if (running && !running.closed) return running;
     this.hid = this.startHid(this.udid).then(async (h) => {
       // a touch sent first on a new connection was lost, where one after an answer was not
-      await h.call({ op: 'ping' }, INPUT_MS);
+      await h.call({ op: 'ping' }, HID_FIRST_ANSWER_MS + 2_000);
       return h;
     });
     return this.hid;
@@ -281,6 +302,7 @@ export class SimulatorMirror implements Mirror {
   }
 
   async close() {
+    this.unfold();
     clearInterval(this.turnsTimer);
     this.turnsTimer = undefined;
     const helpers = [this.hid, this.reader];

@@ -95,20 +95,38 @@ static BOOL barrierOn(xpc_connection_t connection, const char *service, int64_t 
   return ok;
 }
 
+// A connection's first answer comes once the daemon has opened its services, after that message. A touch's took 1.6 to
+// 2.3 s alone, 3.2 to 3.5 s while another input helper of the simulator ended alongside, and up to 6.4 s while two did,
+// as a session's do as it ends and a window opened again starts its own; the hinge's took up to 5.8 s. With 4 s, one
+// went unanswered at such an end, and a touch after it could be lost. Its first wait is this long.
+static const int64_t kFirstAnswerMs = 10000;
+static BOOL gAnswered;
+
 static BOOL barrier(int64_t timeoutMs) {
-  return barrierOn(gConnection, kService, timeoutMs);
+  BOOL answered = barrierOn(gConnection, kService, gAnswered ? timeoutMs : MAX(timeoutMs, kFirstAnswerMs));
+  gAnswered = gAnswered || answered;
+  return answered;
+}
+
+static xpc_connection_t gVendor;
+
+// The hinge's service, answered: the daemon answers and drops one message sent as a barrier, and opens its services a
+// moment after a connection's first, so the first answer's wait comes before the event, alone, as `hingeReady` asks.
+static NSString *vendorReady(NSString *udid) {
+  if (gVendor) return nil;
+  gVendor = connectTo(udid, kVendorService);
+  if (!barrierOn(gVendor, kVendorService, kFirstAnswerMs))
+    return [NSString stringWithFormat:@"dtuhidd did not answer on the hinge's service in %lld s", kFirstAnswerMs / 1000];
+  usleep(100000);
+  return nil;
 }
 
 // A foldable's hinge at `degrees`, 0 closed to 180 flat, as Device Hub's slider sets it: a vendor-defined event with a
-// dictionary the simulator's motion service reads. The daemon answers and drops one sent as a barrier, and opens its
-// services a moment after a connection's first message: an answered ping before, the event plain, a ping after.
+// dictionary the simulator's motion service reads, sent plain on the service answered, and a ping after.
 static NSString *sendHinge(NSString *udid, double degrees) {
-  static xpc_connection_t vendor;
-  if (!vendor) {
-    vendor = connectTo(udid, kVendorService);
-    if (!barrierOn(vendor, kVendorService, 4000)) return @"dtuhidd did not answer on the hinge's service";
-    usleep(100000);
-  }
+  NSString *error = vendorReady(udid);
+  if (error) return error;
+  xpc_connection_t vendor = gVendor;
   CFDataRef data = IOCFSerialize((__bridge CFTypeRef) @{@"source": @"hinge-slider-control",
                                                         @"type": @"range",
                                                         @"value": @(degrees)},
@@ -238,8 +256,8 @@ static void letGo(void) {
     if (gFinger) postTouch(gFinger, 2);
     if (gHeldKeys.count || gFinger) {
       fprintf(stderr, "let go of %lu keys and %d fingers it held\n", (unsigned long)gHeldKeys.count, gFinger ? 1 : 0);
-      // the sends go out in order: an answer after them is their delivery
-      barrier(500);
+      // the sends go out in order: an answer after them is their delivery, and an end waits no first answer's while
+      barrierOn(gConnection, kService, 500);
     }
   }
   os_unfair_lock_unlock(&gHeldLock);
@@ -280,6 +298,7 @@ int main(int argc, char **argv) {
         uint64_t t0 = clock_gettime_nsec_np(CLOCK_UPTIME_RAW);
         if ([op isEqual:@"ping"]) error = barrier([q[@"timeoutMs"] longLongValue] ?: 4000) ? nil : @"dtuhidd did not answer";
         else if ([op isEqual:@"touch"]) error = sendTouches(q[@"events"], [q[@"target"] unsignedLongLongValue], [q[@"quick"] boolValue]);
+        else if ([op isEqual:@"hingeReady"]) error = vendorReady(udid);
         else if ([op isEqual:@"hinge"]) error = sendHinge(udid, [q[@"degrees"] doubleValue]);
         else if ([op isEqual:@"crown"]) error = sendCrown(udid, [q[@"delta"] doubleValue], [q[@"count"] longValue] ?: 1);
         else if ([op isEqual:@"keyState"]) sendKeyState([q[@"page"] unsignedLongLongValue], [q[@"usage"] unsignedLongLongValue], [q[@"state"] unsignedLongLongValue]);

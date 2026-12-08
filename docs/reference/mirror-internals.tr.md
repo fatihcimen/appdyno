@@ -326,7 +326,7 @@ Söyledikleri:
 - En ağır görüntüde, 167 Mbit/s, yük altındaki bir iPhone: 361 yükünde başlayan 30 dakika boyunca paketlerinin %0,25'i kayboldu, her kayıp görüntüyü bir anahtar kareye kadar dondurdu. 8 yükünde 15 dakika boyunca, görüntü ağırlaşırken bir kez %0,01 kaybetti ve 1,1 s donma oldu.
 - Performans panelindeki **Gösterge Panelini Aç** sayfasını yazar ve `open` ile açar: sayfanın ardından bir tarayıcıda göründüğünü elle denemek gerekir, çünkü bir test hiçbir şeyi öne getirmemelidir.
 - Bir kişinin tıklamadığı bir pencerede tuşlar hiçbir yere gitmez: bir pencereye yazmayı elle denemek gerekir, çünkü bir testin penceresi klavyeyi hiç tutmaz.
-- Bir simulator'ın katlanması: bir simulator'ı katlayan bir denetim bulunamadı, bu yüzden bir katlanmada yeni bir yüzey test edilmedi.
+- Katlanan bir iPhone: yayını, devicectl'in etkin dediği ekranı, bir Duo simulator'ının verdiği biçimde izler. Hiçbir iPhone Duo'da çalıştırılmadı; bu yüzden görüntünün dönüşü ve iç ekrandaki dokunuşlar doğrulanmadı.
 - Canlı sayılar bir simulator'da, bir Android emulator'ında, bir Samsung'da, bir Xiaomi'de ve bir iPhone'da çalıştırıldı. Bir iPhone'da bir kişiyi bir uygulamadan diğerine izleyen bir pencere telefonsuz test edildi.
 - Bir pencerenin ölçümleri bir simulator'da ve bir Android emulator'ında çalıştırıldı. Bir iPhone'da bir açılış çalıştırıldı; bir kaydırma turlarını çalıştırır, sonra trace aracı kendi trace'inde başarısız olur ve pencere bunu söyler.
 - Okumaların bir cihaza bedeli tek bir Android 14 emulator'ında, saniyede on kez değişen bir ekranda dururken ölçüldü: pencere açık ve sayılar kapalıyken bütün CPU'sunun %6,0'ı, sayılar gösterilirken %10,8'i, 30 s'lik sekiz dönem boyunca. Hiçbir telefon ölçülmedi.

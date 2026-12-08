@@ -5,6 +5,7 @@ import { HOME_SCREEN_APP } from './platform-screen.js';
 import { ShownDisplay, type SimDisplay } from './sim-fold.js';
 import {
   FIRST_ANSWER_MS,
+  HID_FIRST_ANSWER_MS,
   type HelperProcess,
   startSimAx,
   startSimHid,
@@ -165,7 +166,7 @@ export class DirectSim {
    * takes no touch either, and the first goes to the runner, not answered TIMEOUT as maybe sent.
    */
   private asked(h: HelperProcess) {
-    return (this.hidAsked ??= h.call({ op: 'ping' }, 8_000).then(
+    return (this.hidAsked ??= h.call({ op: 'ping' }, HID_FIRST_ANSWER_MS + 2_000).then(
       (a) => {
         if (!a.ok)
           this.inputOff ??= `the input helper's first ask: ${a.error ?? a.refused ?? 'failed'}`;
@@ -389,7 +390,7 @@ export class DirectSim {
   /** Are both helpers there, and does a read answer? For the doctor. */
   async probe(): Promise<{ input: string; read: string }> {
     const hid = await this.start.hid(this.udid);
-    const h = await hid.call({ op: 'ping' }, 8_000);
+    const h = await hid.call({ op: 'ping' }, HID_FIRST_ANSWER_MS + 2_000);
     hid.close();
     const ax = await this.start.ax(this.udid);
     const a = await ax.call({ op: 'read' }, 10_000);

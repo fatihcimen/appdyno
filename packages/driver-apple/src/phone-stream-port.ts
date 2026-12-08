@@ -126,9 +126,10 @@ export type PhoneStreamModule = {
   portOnWifi(udid: string, port: number): Promise<{ socket: Socket }>;
   /** What can be known with no stream started. */
   check(udid: string, options?: { wifi?: boolean }): Promise<PhoneStreamCheck>;
+  /** `display`: the built-in display to stream, the active one of a foldable's two; the main one where none is given. */
   start(
     udid: string,
-    options: { quality: MirrorQuality; wifi?: boolean },
+    options: { quality: MirrorQuality; wifi?: boolean; display?: number },
     onEvent: (e: PhoneStreamEvent) => void,
   ): PhoneStreamHandle;
   /** Makes this Mac's own pairing for Wi-Fi, by the cable, with nothing asked on a phone that trusts it. */

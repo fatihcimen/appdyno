@@ -3,8 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { hostCan, decodePng, encodePng, must } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { Simctl } from '../src/simctl.js';
-import { HelperProcess } from '../src/simhelper.js';
+import { HelperProcess, HID_FIRST_ANSWER_MS } from '../src/simhelper.js';
 import { onSurface, SimulatorMirror, turnsOf } from '../src/mirror-sim.js';
+import { foldSent, SimulatorFold } from '../src/sim-fold.js';
 import { hidKey, HID_MODIFIERS, usageOf } from '../src/simtouch.js';
 
 const UDID = '11111111-2222-3333-4444-555555555555';
@@ -65,6 +66,15 @@ describe('a simulator mirror', () => {
         code: 'UNSUPPORTED',
         message: `the simulator's input helper ended: ${why}`,
       });
+  });
+
+  it("waits for the input helper's first answer longer than the helper waits for it", async () => {
+    const { mirror, helper } = setup();
+    await mirror.open();
+    await vi.waitFor(() => expect(helper.call).toHaveBeenCalled());
+    // a window opened again, as another helper of the simulator ends: the daemon's first answer came after 4 s
+    expect(helper.call.mock.calls[0]).toEqual([{ op: 'ping' }, HID_FIRST_ANSWER_MS + 2_000]);
+    await mirror.close();
   });
 
   it('readies the helper with the stream, and sends a touch with no wait for proof', async () => {
@@ -362,6 +372,158 @@ describe("a simulator's picture", () => {
     expect(touch.events[0]?.x).toBeCloseTo(0.193, 3);
     expect(touch.events[0]?.y).toBeCloseTo(0.958, 3);
     await mirror.close();
+  });
+});
+
+describe("a foldable simulator's window", () => {
+  const DUO = '99999999-2222-3333-4444-555555555555';
+  /** A Duo as its read helper and devicectl tell it, open or closed as a case sets it, and a mirror of it. */
+  const duo = () => {
+    const now = { open: false, reads: [] as Record<string, unknown>[] };
+    const reader = {
+      closed: false,
+      call: () =>
+        Promise.resolve(
+          now.reads.shift() ??
+            (now.open
+              ? { ok: true, orientation: 4, screen: [951, 669], main: [466, 678] }
+              : { ok: true, orientation: 1, screen: [466, 678], main: [466, 678] }),
+        ),
+      close: vi.fn(),
+    };
+    const hid = { closed: false, call: () => Promise.resolve({ ok: true }), close: vi.fn() };
+    const display = (id: number) => ({
+      id,
+      active: (id === 3) === now.open,
+      main: id === 1,
+      w: id === 1 ? 466 : 669,
+      h: id === 1 ? 678 : 951,
+      px: id === 1 ? '1398x2034' : '2007x2853',
+      scale: 3,
+    });
+    const mirror = () =>
+      new SimulatorMirror(
+        DUO,
+        {} as unknown as Simctl,
+        () => Promise.resolve(hid as unknown as HelperProcess),
+        vi.fn(),
+        () => Promise.resolve(reader as unknown as HelperProcess),
+        () => Promise.resolve([display(1), display(3)]),
+      );
+    return { now, mirror, displays: () => Promise.resolve([display(1), display(3)]) };
+  };
+  const COVER = { op: 'turns', turns: 0, w: 1398, h: 2034 };
+  const INNER = { op: 'turns', turns: 3, w: 2007, h: 2853 };
+
+  it('names the display shown and its turns in one word, the cover as well as the inner one', async () => {
+    const { now, mirror } = duo();
+    const m = mirror();
+    const told: unknown[] = [];
+    await m.open(undefined, undefined, (x) => told.push(x));
+    await vi.waitFor(() => expect(told).toEqual([COVER]));
+    now.open = true;
+    await vi.waitFor(() => expect(told).toEqual([COVER, INNER]));
+    // closed again: the cover by its size, or a present of the inner display going dark would take the window
+    now.open = false;
+    await vi.waitFor(() => expect(told).toEqual([COVER, INNER, COVER]));
+    await m.close();
+  });
+
+  it('names the cover as the inner display stands up while it closes, as devicectl has it, and an inner display held so as one', async () => {
+    const { now, mirror } = duo();
+    now.open = true;
+    const m = mirror();
+    const told: unknown[] = [];
+    await m.open(undefined, undefined, (x) => told.push(x));
+    await vi.waitFor(() => expect(told).toEqual([INNER]));
+    // closing: the app stands up on the inner display, under the fixture's Dialog for 3.9 to 4.1 s after the cover took
+    // over; devicectl has the cover from the first such read, and the cover is named then
+    const standing = { ok: true, orientation: 1, screen: [669, 951], main: [466, 678] };
+    now.reads.push(...Array<typeof standing>(16).fill(standing));
+    now.open = false;
+    await new Promise((r) => setTimeout(r, 800));
+    expect(told).toEqual([INNER, COVER]);
+    await new Promise((r) => setTimeout(r, 600));
+    expect(told).toEqual([INNER, COVER]);
+    now.reads.splice(0);
+    // opened again and held upright: devicectl still lists the inner display, and the turn is taken
+    now.open = true;
+    await vi.waitFor(() => expect(told).toEqual([INNER, COVER, INNER]));
+    now.reads.push(standing, standing, standing, standing);
+    const held = { op: 'turns', turns: 0, w: 2007, h: 2853 };
+    await vi.waitFor(() => expect(told).toEqual([INNER, COVER, INNER, held]));
+    await m.close();
+  });
+
+  it('tells its window of each fold sent here as it goes out, and of none once closed', async () => {
+    const m = duo().mirror();
+    const told: unknown[] = [];
+    await m.open(undefined, undefined, (x) => told.push(x));
+    await foldSent(DUO);
+    await m.close();
+    await foldSent(DUO);
+    expect(told.filter((x) => (x as { op: string }).op === 'tick')).toEqual([
+      { op: 'tick', fold: true },
+    ]);
+  });
+
+  it('takes the inner display upright, read as an app on the cover starts again, as no change while devicectl has the cover', async () => {
+    const { now, mirror } = duo();
+    const m = mirror();
+    const told: unknown[] = [];
+    await m.open(undefined, undefined, (x) => told.push(x));
+    await vi.waitFor(() => expect(told).toEqual([COVER]));
+    // the app stopped on the closed device: a read says the inner display, upright, which the window showed for 0.2 s
+    const standing = { ok: true, orientation: 1, screen: [669, 951], main: [466, 678] };
+    now.reads.push(standing, standing);
+    await new Promise((r) => setTimeout(r, 800));
+    expect(told).toEqual([COVER]);
+    // opened and held upright: devicectl lists the inner display, and it is taken with its turn
+    now.open = true;
+    now.reads.push(standing, standing, standing, standing);
+    await vi.waitFor(() =>
+      expect(told.slice(0, 2)).toEqual([COVER, { op: 'turns', turns: 0, w: 2007, h: 2853 }]),
+    );
+    await m.close();
+  });
+
+  it('starts a window opened after a fold set with none open on the display the fold left shown', async () => {
+    const { now, mirror, displays } = duo();
+    now.open = true;
+    const m = mirror();
+    const told: unknown[] = [];
+    await m.open(undefined, undefined, (x) => told.push(x));
+    await vi.waitFor(() => expect(told).toEqual([INNER]));
+    await m.close();
+    // the session ends, and puts the fold back as it found it: chosen again, the window starts on the cover
+    now.open = false;
+    await new SimulatorFold(DUO, displays, (_degrees, done) => done().then(() => undefined)).set(
+      'closed',
+    );
+    await expect(m.open()).resolves.toMatchObject({ turns: 0, w: 1398, h: 2034 });
+    await m.close();
+  });
+
+  it('opens a window again on the display last shown, by its size, and tells it again at its first look', async () => {
+    const { now, mirror } = duo();
+    now.open = true;
+    const m = mirror();
+    const told: unknown[] = [];
+    await m.open(undefined, undefined, (x) => told.push(x));
+    await vi.waitFor(() => expect(told).toEqual([INNER]));
+    await m.close();
+    // Try Again and Reconnect: the same mirror, with its screen still, which presents nothing to find it by
+    await expect(m.open(undefined, undefined, (x) => told.push(x))).resolves.toMatchObject({
+      turns: 3,
+      w: 2007,
+      h: 2853,
+    });
+    await vi.waitFor(() => expect(told).toEqual([INNER, INNER]));
+    await m.close();
+    // another session's, as a device chosen again in the hub
+    const other = mirror();
+    await expect(other.open()).resolves.toMatchObject({ turns: 3, w: 2007, h: 2853 });
+    await other.close();
   });
 });
 

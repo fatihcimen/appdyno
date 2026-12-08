@@ -11,6 +11,8 @@ static const double kFitScreen = 0.85;
 static const double kOffscreenAt = -30000;
 static const double kMargin = 24, kTop = 68, kBottom = 24, kInset = 10;
 static const double kFirstFrameSeconds = 0.2;
+/// A device folded or turned: its new shape fades in over the old, as a view's content changes.
+static const double kShapeSeconds = 0.25;
 static const CGSize kSmallest = {380, 420};
 // wide enough that a toolbar shows all it has; a person can go narrower, and it folds into its own menu
 static const double kOpensWide = 780;
@@ -64,6 +66,8 @@ MVShow MVShowOf(BOOL focus, BOOL behind) {
       [self splitAround:root];
     }
     _stage = [[NSView alloc] initWithFrame:root.bounds];
+    // a layer from the start, which a change of shape fades in on
+    _stage.wantsLayer = YES;
     [root addSubview:_stage];
     _frame = [[MVFrameView alloc] initWithFrame:NSZeroRect];
     _view = [[MVView alloc] initWithFrame:NSZeroRect];
@@ -197,9 +201,17 @@ MVShow MVShowOf(BOOL focus, BOOL behind) {
   if (size.width <= 0 || size.height <= 0 || CGSizeEqualToSize(size, _picture)) return;
   // the bezel stands at once, and the first frame comes up in it
   if (_picture.width <= 0) MVFade(_view.layer, 0, 1, kFirstFrameSeconds);
-  // a picture of another shape is a device folded or turned, by an agent as well: the Device pane's rows, shown, are
-  // read again, so that its fold row says the pose the window now shows
-  else if (_inspector.open && _inspector.chosen == MVPaneDevice) [_inspector.device ask];
+  else {
+    // a picture of another shape is a device folded or turned, by an agent as well: the new one fades in over the old,
+    // with no jump, and the Device pane's rows, shown, are read again, so that its fold row says the pose it now shows
+    if (MVMoves()) {
+      CATransition *fade = [CATransition animation];
+      fade.type = kCATransitionFade;
+      fade.duration = kShapeSeconds;
+      [_stage.layer addAnimation:fade forKey:kCATransition];
+    }
+    if (_inspector.open && _inspector.chosen == MVPaneDevice) [_inspector.device ask];
+  }
   _picture = size;
   _view.picture = size;
   [self applySpec];

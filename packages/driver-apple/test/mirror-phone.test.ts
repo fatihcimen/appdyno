@@ -11,10 +11,13 @@ import {
 } from '@appdyno/core';
 import { encodePng, imageSize, noting } from '@appdyno/core';
 import { loadPhoneStream, PhoneMirror, type PhoneRunner } from '../src/mirror-phone.js';
+import { PhoneDisplay } from '../src/phone-display.js';
 import type { PhoneStreamEvent, PhoneStreamModule } from '../src/phone-stream-port.js';
 
 const UDID = '00001234-0123456789ABCDEF';
 const OPTIONS = { quality: 'auto' as const };
+/** A phone that says nothing of its displays, as one before Xcode 27: its main one is streamed. */
+const NO_DISPLAYS = () => new PhoneDisplay(UDID, () => Promise.resolve([]));
 
 function fake(
   check: Awaited<ReturnType<PhoneStreamModule['check']>> = { ok: true },
@@ -75,6 +78,7 @@ function fake(
       return new Promise((r) => setTimeout(r, 0));
     },
     withRunner ? runner : undefined,
+    NO_DISPLAYS(),
   );
   return {
     mirror,
@@ -383,7 +387,15 @@ describe('the pipe to a viewer', () => {
     writeFileSync(mine, '');
     const start = fake().module.start;
     const module = { ...fake().module, start };
-    const mirror = new PhoneMirror(UDID, () => Promise.resolve(module));
+    const mirror = new PhoneMirror(
+      UDID,
+      () => Promise.resolve(module),
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      NO_DISPLAYS(),
+    );
     const source = await mirror.open(OPTIONS);
     expect(source).toMatchObject({ kind: 'pipe' });
     const { file } = source as { file: string };
@@ -464,7 +476,7 @@ describe('a phone mirror', () => {
     const source = await mirror.open(OPTIONS);
     expect(module.start).toHaveBeenCalledWith(
       UDID,
-      { ...OPTIONS, wifi: true },
+      { ...OPTIONS, display: 1, wifi: true },
       expect.any(Function),
     );
     expect(source).toMatchObject({ note: expect.stringContaining('On Wi-Fi') as unknown });
@@ -484,7 +496,7 @@ describe('a phone mirror', () => {
     const source = await mirror.open({ ...OPTIONS, wifi: true });
     expect(module.start).toHaveBeenCalledWith(
       UDID,
-      { ...OPTIONS, wifi: true },
+      { ...OPTIONS, display: 1, wifi: true },
       expect.any(Function),
     );
     expect(source).toMatchObject({ note: expect.stringContaining('On Wi-Fi') as unknown });
@@ -503,7 +515,11 @@ describe('a phone mirror', () => {
     expect(second).toMatchObject({ file: pipes[1] });
     expect(module.start).toHaveBeenCalledTimes(1);
     expect(handle.attach.mock.calls.map((c) => c[0])).toEqual(pipes);
-    expect(module.start).toHaveBeenCalledWith(UDID, OPTIONS, expect.any(Function));
+    expect(module.start).toHaveBeenCalledWith(
+      UDID,
+      { ...OPTIONS, display: 1 },
+      expect.any(Function),
+    );
   });
 
   it('begins no stream for a session that stopped while it opened', async () => {
