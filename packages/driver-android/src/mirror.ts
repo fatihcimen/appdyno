@@ -51,6 +51,8 @@ export class AndroidMirror implements Mirror {
     private readonly adb: Adb,
     private readonly serial: string,
     private readonly launcher: AndroidAgentLauncher,
+    /** Its device's own connection let go of (`RpcDevice.rest`). */
+    private readonly restDevice: () => Promise<void> = () => Promise.resolve(),
   ) {}
 
   /** This mirror's own connection: a person's input does not queue behind what a driver is doing. */
@@ -120,6 +122,19 @@ export class AndroidMirror implements Mirror {
 
   async wake() {
     await this.adb.exec(this.serial, 'input keyevent KEYCODE_WAKEUP');
+  }
+
+  /**
+   * Kept ready out of sight: its own connection and its device's go, as a key or a read sent on either made it a
+   * driver's, and the agent that no host drives frees the device's one UI automation for a person's own tests. Its
+   * stream is the window's own connection, and goes on; the next ask connects again.
+   */
+  inSight(on: boolean) {
+    if (on) return;
+    const rpc = this.rpc;
+    this.rpc = undefined;
+    rpc?.close();
+    void this.restDevice().catch(() => undefined);
   }
 
   async keyframe() {

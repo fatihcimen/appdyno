@@ -138,7 +138,7 @@ export class AndroidDevice extends RpcDevice implements Device {
     this.network = new AndroidNetwork(adb, serial);
     this.passive = androidPassive(adb, serial);
     this.web = new AndroidWeb(adb, serial);
-    const mirror = new AndroidMirror(adb, serial, this.launcher);
+    const mirror = new AndroidMirror(adb, serial, this.launcher, () => this.rest());
     this.mirror = this.virtual ? new EmulatorMirror(serial, mirror) : mirror;
   }
 

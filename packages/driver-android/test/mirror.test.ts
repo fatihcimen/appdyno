@@ -275,6 +275,20 @@ describe('an Android mirror', () => {
     expect(rpc.close).toHaveBeenCalledTimes(1);
   });
 
+  it('out of sight lets go of its own connection and of the one its device holds, and connects again when next asked', async () => {
+    const { rpc, launcher, connect } = setup();
+    const rest = vi.fn(() => Promise.resolve());
+    const mirror = new AndroidMirror({} as Adb, SERIAL, launcher, rest);
+    await mirror.keyframe();
+    mirror.inSight(true);
+    expect([rpc.close.mock.calls.length, rest.mock.calls.length]).toEqual([0, 0]);
+    mirror.inSight(false);
+    expect([rpc.close.mock.calls.length, rest.mock.calls.length]).toEqual([1, 1]);
+    rpc.closed = false;
+    await mirror.keyframe();
+    expect(connect).toHaveBeenCalledTimes(2);
+  });
+
   it('an agent gone at close is no failure', async () => {
     const { mirror, rpc } = setup();
     await mirror.keyframe();
