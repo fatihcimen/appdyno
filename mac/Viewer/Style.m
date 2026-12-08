@@ -113,10 +113,21 @@ NSTextField *MVWrappedText(NSString *text, MVStyle style) {
 }
 
 NSImage *_Nullable MVSymbol(NSString *name, NSColor *color, CGFloat size, NSFontWeight weight) {
-  NSImage *found = [NSImage imageWithSystemSymbolName:name accessibilityDescription:nil];
-  // what a Mac below 14 has in its place: a tile or a state with nothing on it says nothing
-  if (!found) found = [NSImage imageWithSystemSymbolName:@{@"cable.connector.slash": @"cable.connector", @"gauge.with.dots.needle.33percent": @"gauge.medium"}[name] ?: name accessibilityDescription:nil];
-  NSImage *shape = [found imageWithSymbolConfiguration:[NSImageSymbolConfiguration configurationWithPointSize:size weight:weight]];
+  // the system's shape at a size is the same each time: a list's first show asked it once a row, 0.5 ms of 17
+  static NSCache<NSString *, NSImage *> *shapes;
+  static dispatch_once_t once;
+  dispatch_once(&once, ^{
+    shapes = [NSCache new];
+  });
+  NSString *key = [NSString stringWithFormat:@"%@ %.2f %.2f", name, size, weight];
+  NSImage *shape = [shapes objectForKey:key];
+  if (!shape) {
+    NSImage *found = [NSImage imageWithSystemSymbolName:name accessibilityDescription:nil];
+    // what a Mac below 14 has in its place: a tile or a state with nothing on it says nothing
+    if (!found) found = [NSImage imageWithSystemSymbolName:@{@"cable.connector.slash": @"cable.connector", @"gauge.with.dots.needle.33percent": @"gauge.medium"}[name] ?: name accessibilityDescription:nil];
+    shape = [found imageWithSymbolConfiguration:[NSImageSymbolConfiguration configurationWithPointSize:size weight:weight]];
+    if (shape) [shapes setObject:shape forKey:key];
+  }
   if (!shape) return nil;
   NSColor *ink = MVSolid(color);
   return [NSImage imageWithSize:shape.size

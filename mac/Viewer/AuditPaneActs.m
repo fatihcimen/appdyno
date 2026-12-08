@@ -25,6 +25,17 @@ static NSString *const kSwept[][2] = {
 };
 enum { kSweptCount = sizeof kSwept / sizeof kSwept[0] };
 
+@implementation MVKeptSizeChoice
+- (NSSize)intrinsicContentSize {
+  static NSMutableDictionary<NSString *, NSValue *> *sizes;
+  if (!sizes) sizes = [NSMutableDictionary dictionary];
+  NSString *key = [NSString stringWithFormat:@"%d %lu %.1f %@\x1e%@", self.pullsDown, (unsigned long)self.controlSize, self.font.pointSize, self.title, [self.itemTitles componentsJoinedByString:@"\x1f"]];
+  NSValue *kept = sizes[key];
+  if (!kept) sizes[key] = kept = [NSValue valueWithSize:super.intrinsicContentSize];
+  return kept.sizeValue;
+}
+@end
+
 NSString *MVSettingWords(NSString *setting) {
   NSString *name = [setting componentsSeparatedByString:@" "].firstObject;
   for (NSInteger i = 1; i < kSettingCount; i++)
@@ -81,7 +92,7 @@ static NSString *saidOf(NSDictionary *m) {
 @implementation MVAuditPane (Acts)
 
 - (NSArray<NSView *> *)acts {
-  _settings = [[NSPopUpButton alloc] initWithFrame:NSZeroRect pullsDown:YES];
+  _settings = [[MVKeptSizeChoice alloc] initWithFrame:NSZeroRect pullsDown:YES];
   [_settings addItemWithTitle:MVWord(@"Check With Settings")];
   for (NSInteger i = 0; i < kSettingCount; i++) {
     [_settings addItemWithTitle:MVWord(kSettings[i][1])];
