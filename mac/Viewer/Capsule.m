@@ -187,12 +187,7 @@ NSColor *MVToneColor(MVTone tone) {
   if (turned) MVPulse(_mark, kTurnGrows);
   if ([words isEqual:_words.stringValue]) return [self setProgress:line.progress];
   // a state that changed crosses over, and a reading that changed is a number, once a second, and only changes
-  if (MVMoves() && turned) {
-    CATransition *fade = [CATransition animation];
-    fade.type = kCATransitionFade;
-    fade.duration = kWordsSeconds;
-    [_words.layer addAnimation:fade forKey:@"words"];
-  }
+  if (turned) MVCrossfade(_words.layer, @"words", kWordsSeconds);
   _words.stringValue = words;
   [self invalidateIntrinsicContentSize];
   _shown = YES;

@@ -205,12 +205,7 @@ MVShow MVShowOf(BOOL focus, BOOL behind) {
   else {
     // a picture of another shape is a device folded or turned, by an agent as well: the new one fades in over the old,
     // with no jump, and the Device pane's rows, shown, are read again, so that its fold row says the pose it now shows
-    if (MVMoves()) {
-      CATransition *fade = [CATransition animation];
-      fade.type = kCATransitionFade;
-      fade.duration = kShapeSeconds;
-      [_stage.layer addAnimation:fade forKey:kCATransition];
-    }
+    MVCrossfade(_stage.layer, kCATransition, kShapeSeconds);
     if (_inspector.open && _inspector.chosen == MVPaneDevice) [_inspector.device ask];
   }
   _picture = size;

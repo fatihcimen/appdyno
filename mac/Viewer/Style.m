@@ -236,3 +236,11 @@ void MVFade(CALayer *layer, double from, double to, double seconds) {
   layer.opacity = to;
   [CATransaction commit];
 }
+
+void MVCrossfade(CALayer *layer, NSString *key, double seconds) {
+  if (!MVMoves()) return;
+  CATransition *fade = [CATransition animation];
+  fade.type = kCATransitionFade;
+  fade.duration = seconds;
+  [layer addAnimation:fade forKey:key];
+}
