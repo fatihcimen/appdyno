@@ -169,6 +169,11 @@ const READ_AGAIN_MS = 300;
 const TOLD_MS = 1_000;
 /** An event the simulator took and did not follow is sent once more: the first after a boot was lost twice. */
 const AGAIN_AFTER_MS = 4_000;
+/**
+ * A pose that leaves the display shown, half from open and back, has nothing to follow: its event was lost 12 times of 12
+ * from a helper ended as the event was answered, and taken 24 of 24 from one kept this long after.
+ */
+const KEPT_MS = 1_500;
 
 /** The hinge set to an angle through the input helper, which stays until `done`: an event of a helper gone at once is lost. */
 async function hingeBy(udid: string, degrees: number, done: () => Promise<unknown>) {
@@ -243,7 +248,8 @@ export class SimulatorFold {
         now = await this.active();
       }
     };
-    await this.hinge(degrees, () => follow(AGAIN_AFTER_MS));
+    const kept = followed();
+    await this.hinge(degrees, () => (kept ? sleep(KEPT_MS) : follow(AGAIN_AFTER_MS)));
     if (!followed()) await this.hinge(degrees, () => follow(FOLLOWS_MS - AGAIN_AFTER_MS));
     if (!followed())
       throw new DeviceError(

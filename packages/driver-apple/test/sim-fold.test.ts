@@ -103,6 +103,23 @@ describe("a foldable simulator's fold", () => {
     expect(angles).toEqual([180, 180]);
   }, 20_000);
 
+  it("keeps the hinge's helper 1.5 s after an angle that leaves the display shown, as one ended at once lost its event", async () => {
+    const kept: number[] = [];
+    const fold = new SimulatorFold(
+      'DUO',
+      () => Promise.resolve(displaysOf(answer(true))),
+      async (_degrees, done) => {
+        const t = Date.now();
+        await done();
+        kept.push(Date.now() - t);
+      },
+    );
+    // open, then half and open again: the inner display shown throughout, so nothing to follow
+    await fold.set('half');
+    await fold.set('open');
+    expect(kept.map((ms) => ms >= 1_450)).toEqual([true, true]);
+  }, 20_000);
+
   it('refuses a simulator with one display in the words every simulator did', async () => {
     let asked = 0;
     const phone = new SimulatorFold(
