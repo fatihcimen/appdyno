@@ -48,14 +48,15 @@
 }
 @end
 
-/// A sink that writes down each shape it is told: the size, and the turns that stand it up.
+/// A sink that writes down each shape the window would be told, as the stage tells it: when turns come, with the size
+/// given last, and once for each shape.
 @interface MVShapeSink : MVTestSink
-@property(atomic) int turns;
 - (NSArray<NSString *> *)shapes;
 @end
 
 @implementation MVShapeSink {
   NSMutableArray<NSString *> *_shapes;
+  CGSize _size;
 }
 - (instancetype)init {
   if ((self = [super init])) _shapes = [NSMutableArray array];
@@ -67,11 +68,14 @@
   }
 }
 - (void)source:(id)from turns:(int)turns {
-  self.turns = turns;
+  @synchronized(self) {
+    NSString *shape = [NSString stringWithFormat:@"%.0fx%.0f/%d", _size.width, _size.height, turns];
+    if (_size.width > 0 && ![shape isEqual:_shapes.lastObject]) [_shapes addObject:shape];
+  }
 }
 - (void)source:(id)from size:(CGSize)size codec:(NSString *)codec {
   @synchronized(self) {
-    [_shapes addObject:[NSString stringWithFormat:@"%.0fx%.0f/%d", size.width, size.height, self.turns]];
+    _size = size;
   }
   [super source:from size:size codec:codec];
 }
@@ -110,6 +114,22 @@ void MVCheckFold(void) {
   MVCheck(@"fold: turns alone are said once", [sink.shapes.lastObject isEqual:@"1398x2034/1"] && sink.shapes.count == 3, sink.shapes.description);
   [open stop];
 
+  // opened while the inner display's surface is still to come: its turns wait for it, and the cover is never turned
+  MVFoldScreen *later = [[MVFoldScreen alloc] initWide:2007 high:2853];
+  MVShapeSink *opening = [MVShapeSink new];
+  MVSourceSurface *fold = [[MVSourceSurface alloc] initWithOptions:@{@"w": @1398,
+                                                                     @"h": @2034}
+                                                              sink:opening];
+  [fold registerScreens:@[cover, later]];
+  [cover give];
+  [fold setTurns:3];
+  [fold showSized:CGSizeMake(2007, 2853)];
+  MVPump(0.2);
+  NSArray *waited = opening.shapes;
+  [later give];
+  MVCheck(@"fold: turns that come before the named display's surface are said with it, as it comes", [waited isEqual:@[@"1398x2034/0"]] && [opening.shapes isEqual:@[@"1398x2034/0", @"2007x2853/3"]], opening.shapes.description);
+  [fold stop];
+
   // a parent that names none, as one of a device with one display: the screen that presents is shown, as before
   MVShapeSink *plain = [MVShapeSink new];
   MVSourceSurface *any = [[MVSourceSurface alloc] initWithOptions:@{} sink:plain];
@@ -129,22 +149,26 @@ void MVCheckFold(void) {
   [cover give];
   MVPump(0.4);
   MVCheck(@"fold: a display named that never comes leaves the window on the one there", [stale.shapes isEqual:@[@"1398x2034/0"]], stale.shapes.description);
+  [gone setTurns:1];
+  MVPump(0.7);
+  MVCheck(@"fold: turns for a display named that never comes turn the one shown, a moment later", [stale.shapes isEqual:@[@"1398x2034/0", @"1398x2034/1"]], stale.shapes.description);
   [gone stop];
 
   // the window: a fold's one change of shape fades in over the old, and only for a person who left motion on
   MVWindow *window = [MVWindow new];
   window.behind = YES;
   [window configure:@{@"title": @"fold"}];
-  CALayer *stage = ((NSView *)[window valueForKey:@"_stage"]).layer;
+  NSView *stage = [window valueForKey:@"_stage"];
   [window setPicture:CGSizeMake(1398, 2034)];
-  BOOL first = [stage animationForKey:@"shape"] != nil;
+  BOOL first = [stage.layer animationForKey:@"shape"] != nil;
   [window setPicture:CGSizeMake(2853, 2007)];
-  BOOL folded = [stage animationForKey:@"shape"] != nil;
-  [stage removeAllAnimations];
+  BOOL folded = [stage.layer animationForKey:@"shape"] != nil;
+  NSString *seen = [NSString stringWithFormat:@"%@ layer %p moves %d keys %@", stage.class, stage.layer, MVMoves(), stage.layer.animationKeys];
+  [stage.layer removeAllAnimations];
   MVHoldStill(YES);
   [window setPicture:CGSizeMake(1398, 2034)];
-  BOOL still = [stage animationForKey:@"shape"] != nil;
+  BOOL still = [stage.layer animationForKey:@"shape"] != nil;
   MVHoldStill(NO);
-  MVCheck(@"fold: the window's new shape fades in over the old, not the first picture, and at once with less motion", !first && folded && !still, [NSString stringWithFormat:@"first %d folded %d still %d", first, folded, still]);
+  MVCheck(@"fold: the window's new shape fades in over the old, not the first picture, and at once with less motion", !first && folded && !still, [NSString stringWithFormat:@"first %d folded %d still %d; %@", first, folded, still, seen]);
   [window.nsWindow close];
 }

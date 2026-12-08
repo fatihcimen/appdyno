@@ -212,8 +212,10 @@ static BOOL sized(id surface, CGSize size) {
   _saidSize = size;
   _saidTurns = _turns;
   id<MVSink> sink = _sink;
-  [sink source:self turns:_turns];
+  // the size first: the stage tells the window a shape as the turns come, and a fold's turns with the old size were a
+  // shape the device never had
   [sink source:self size:size codec:@"surface"];
+  [sink source:self turns:_turns];
   return YES;
 }
 
@@ -224,8 +226,20 @@ static BOOL sized(id surface, CGSize size) {
   // said once the parent's word is done with: a fold's display comes with its turns, and the two are one change of shape
   dispatch_async(dispatch_get_main_queue(), ^{
     dispatch_async(self->_queue, ^{
-      if (!self->_stopped && self->_surface && [self sayShape]) [self show];
+      if (self->_stopped || !self->_surface) return;
+      // a display named whose surface is still to come, as the inner one's as it opens: they are said as it comes
+      if (self->_named.width > 0 && !sized(self->_surface, self->_named)) return [self sayTurnsLater];
+      if ([self sayShape]) [self show];
     });
+  });
+}
+
+/// Turns held for a display named that never comes are said on the one shown, a moment later.
+- (void)sayTurnsLater {
+  __weak MVSourceSurface *weak = self;
+  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC / 2), _queue, ^{
+    MVSourceSurface *strong = weak;
+    if (strong && !strong->_stopped && strong->_surface && [strong sayShape]) [strong show];
   });
 }
 
