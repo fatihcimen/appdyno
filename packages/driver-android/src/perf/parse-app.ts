@@ -7,7 +7,7 @@ import type {
   EnergyReading,
   BuildType,
 } from '@appdyno/core';
-import { must, PROFILE_FUNCTIONS } from '@appdyno/core';
+import { must, PROFILE_FUNCTIONS, restOfLine } from '@appdyno/core';
 import { num } from './parse-common.js';
 
 export type MemoryStats = {
@@ -139,13 +139,20 @@ export function parseVitals(text: string): DeviceVitals {
  * like `12.34%  1234  java.lang.String.indexOf`.
  */
 export function parseSimpleperfReport(text: string, limit = PROFILE_FUNCTIONS): ProfileEntry[] {
-  const out: ProfileEntry[] = [];
-  for (const line of text.split('\n')) {
-    const m = /^\s*([\d.]+)%\s+(\d+)\s+(.+?)\s*$/.exec(line);
-    if (m)
-      out.push({ percent: Number(m[1]), samples: Number(m[2]), symbol: must(m[3], 'a symbol') });
-  }
-  return out.sort((a, b) => b.percent - a.percent).slice(0, limit);
+  return text
+    .split('\n')
+    .flatMap((line) => simpleperfRow(line) ?? [])
+    .sort((a, b) => b.percent - a.percent)
+    .slice(0, limit);
+}
+
+/** A row of that report, `12.34%  1234  symbol`, the spaces around its symbol left out. */
+export function simpleperfRow(line: string): ProfileEntry | undefined {
+  const m = /^\s*([\d.]+)%\s+(\d+)/.exec(line);
+  const symbol = m ? restOfLine(line, m[0].length) : undefined;
+  return m && symbol !== undefined
+    ? { percent: Number(m[1]), samples: Number(m[2]), symbol }
+    : undefined;
 }
 
 const THREAD_LIMIT_PERCENT = 90;

@@ -1,4 +1,4 @@
-import { must } from '@appdyno/core';
+import { must, restOfLine } from '@appdyno/core';
 
 /** Who may hold Android's one UI automation connection, as the device's `ps` shows it. */
 export type Holder = {
@@ -51,14 +51,22 @@ function holderOf(
   return undefined;
 }
 
+/** A line of `PROCESS_LIST`, `pid user command…`: the three, the spaces around the command left out. */
+export function processLine(line: string) {
+  const m = /^\s*(\d+)\s+(\S+)/.exec(line);
+  const command = m ? restOfLine(line, m[0].length) : undefined;
+  return m && command !== undefined
+    ? ([must(m[1], 'a pid'), must(m[2], 'a user'), command] as const)
+    : undefined;
+}
+
 /** The processes in `PROCESS_LIST` that may hold it, other than ours, one per way to stop them. */
 export function holdersIn(ps: string): Holder[] {
   const seen = new Map<string, Holder>();
   for (const line of ps.split('\n')) {
-    const m = /^\s*(\d+)\s+(\S+)\s+(.+?)\s*$/.exec(line);
-    if (!m) continue;
-    const pid = Number(m[1]);
-    const command = must(m[3], 'a command');
+    const p = processLine(line);
+    if (!p) continue;
+    const [pid, user, command] = [Number(p[0]), p[1], p[2]];
     if (
       /^(ps|grep)\b/.test(command) ||
       command.includes(OUR_AGENT) ||
@@ -67,7 +75,7 @@ export function holdersIn(ps: string): Holder[] {
       continue;
     // the shell that started a holder holds nothing; killing it would not free the device
     if (/^(\S*\/)?sh -c (?!.*\bam instrument\b)/.test(command)) continue;
-    const found = holderOf(command, pid, must(m[2], 'a user'));
+    const found = holderOf(command, pid, user);
     if (found && !seen.has(found.shell)) seen.set(found.shell, { ...found, pid, command });
   }
   return [...seen.values()];
