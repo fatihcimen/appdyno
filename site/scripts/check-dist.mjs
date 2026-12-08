@@ -60,6 +60,17 @@ const one = (html, tag) => {
   return found.length === 1 ? (found[0]?.[1] ?? '') : undefined;
 };
 
+/**
+ * The path on the site of an address of it said whole, as a canonical one or a share's image is: by its host, so that
+ * an address that only begins the same way is another site's. Undefined for an address of anywhere else.
+ * @param {string} link
+ */
+const onSite = (link) => {
+  if (!URL.canParse(link)) return undefined;
+  const at = new URL(link);
+  return at.origin === SITE ? `${at.pathname}${at.search}${at.hash}` : undefined;
+};
+
 /** @type {Map<string, string>} */
 const titles = new Map();
 let checked = 0;
@@ -77,10 +88,10 @@ for (const [path, html] of pages) {
     ),
     // the model the dragon's scene fetches
     ...valuesOf(html, 'canvas', 'data-[a-z]+'),
-    ...valuesOf(html, 'meta', 'content').filter((value) => value.startsWith(SITE)),
+    ...valuesOf(html, 'meta', 'content').filter((value) => onSite(value) !== undefined),
   ]
     // an address of the site said whole, as a canonical one or a share's image, is inside it too
-    .map((link) => (link.startsWith(SITE) ? link.slice(SITE.length) || '/' : link))
+    .map((link) => onSite(link) ?? link)
     .filter((link) => !/^([a-z]+:|\/\/)/.test(link));
   for (const link of new Set(links)) {
     const [to = '', anchor] = decodeURIComponent(link.replaceAll('&amp;', '&')).split('#');
