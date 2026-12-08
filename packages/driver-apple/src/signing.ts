@@ -168,6 +168,7 @@ export function parseProfile(xml: string): Profile {
   return {
     team,
     appId: full.startsWith(`${team}.`) ? full.slice(team.length + 1) : full,
+    // SHA-1 is how Apple names a signing identity (`security find-identity`, `codesign -s`): a name to match, no check
     certSha1: ((p.DeveloperCertificates as string[] | undefined) ?? []).map((b64) =>
       createHash('sha1').update(Buffer.from(b64, 'base64')).digest('hex').toUpperCase(),
     ),
