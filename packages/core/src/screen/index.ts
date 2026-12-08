@@ -70,17 +70,28 @@ function keyboardOf(tree: Tree, { port }: ScreenOptions, win?: Rect): ScreenElem
   ];
 }
 
+/** `tree` with each window its platform tells as a system overlay said so: none, and it is `tree` itself. */
+function overlaysTold(tree: Tree, port: ScreenOptions['port']): Tree {
+  const over = (i: number) => port.systemOverlay?.(tree, i) === true;
+  if (!tree.windows.some((w, i) => !w.overlay && over(i))) return tree;
+  return {
+    ...tree,
+    windows: tree.windows.map((w, i) => (w.overlay || !over(i) ? w : { ...w, overlay: true })),
+  };
+}
+
 /**
  * `traversal`: what an audit's read tells of the order a screen reader takes, kept on the elements. `blank`: whether a
  * picture showed nothing of an element that only a view as wide as the screen may hide, by its `unsure` key: one it did
  * is left out as covered.
  */
 export function buildScreen(
-  tree: Tree,
+  given: Tree,
   opts: ScreenOptions,
   traversal?: Traversal[],
   blank?: (key: string) => boolean,
 ): Screen {
+  const tree = overlaysTold(given, opts.port);
   const read = elementsOf(tree, traversal);
   // a page under the app's own sheet or dialog takes no touch: not shown, as once the sheet has come in; by the refs
   // `elementsOf` gives, its nodes' places

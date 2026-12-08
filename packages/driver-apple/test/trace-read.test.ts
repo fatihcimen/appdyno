@@ -1,12 +1,19 @@
 import { randomUUID } from 'node:crypto';
-import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { exclusively, hostCan, sleep } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { queryTraceFile, recordTrace, traceTable } from '../src/trace.js';
-import { againHint, stoppedLate } from '../src/trace-read.js';
+import { againHint, openedOrAgain, stoppedLate } from '../src/trace-read.js';
 import { startFile } from '../src/runner-start.js';
 
 const TABLE =
@@ -62,6 +69,34 @@ describe('reading a trace', () => {
     await expect(traceTable('hung.trace', 't')).rejects.toThrow(
       'the trace tool did not finish a 3 s recording by itself: it was stopped 213 s in, and cannot read what it left: Export failed: Document Missing Template Error',
     );
+  });
+
+  it('records once more a recording stopped late whose trace the tool cannot open, and nothing it can', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'appdyno-late-'));
+    const lateTrace = (name: string) => {
+      const at = join(dir, name);
+      mkdirSync(at);
+      stoppedLate(at, 'did not finish a 4 s recording by itself: it was stopped 127 s in');
+      return at;
+    };
+    let again = 0;
+    const record = () => (again++, Promise.resolve(join(dir, 'again.trace')));
+    // the gate's Time Profiler on a simulator: stopped 127 s in, and what it left read so
+    let reads = fakeTool(`echo 'Export failed: Document Missing Template Error' >&2\nexit 1`);
+    const unread = lateTrace('cut.trace');
+    await expect(openedOrAgain(unread, record)).resolves.toBe(join(dir, 'again.trace'));
+    expect([reads(), again, existsSync(unread)]).toEqual([1, 1, false]);
+    // stopped late and read all the same: kept
+    reads = fakeTool(`echo '<trace-toc/>'`);
+    const opened = lateTrace('slow.trace');
+    await expect(openedOrAgain(opened, record)).resolves.toBe(opened);
+    expect([reads(), again, existsSync(opened)]).toEqual([1, 1, true]);
+    // ended by the tool itself: not even looked at
+    reads = fakeTool('exit 1');
+    await expect(openedOrAgain(join(dir, 'timely.trace'), record)).resolves.toBe(
+      join(dir, 'timely.trace'),
+    );
+    expect([reads(), again]).toEqual([0, 1]);
   });
 
   it('asks for a quieter Mac only where its load is high', () => {
@@ -195,6 +230,36 @@ describe('reading a trace', () => {
       expect(readFileSync(asked, 'utf8').split('\n')[2]).toMatch(
         /--template Leaks --instrument Power Profiler --device phone .*--attach 42$/,
       );
+    },
+  );
+
+  it.runIf(hostCan('iOS'))(
+    'records a CPU profile once more where the tool was stopped late and cannot open what it left, and nothing else so',
+    async () => {
+      const dir = mkdtempSync(join(tmpdir(), 'appdyno-record-'));
+      const asked = join(dir, 'asked');
+      const tries = fakeTool(
+        `echo "$1 $2" >> '${asked}'\ncase "$*" in *export*) echo 'Export failed: Document Missing Template Error' >&2; exit 1;; esac`,
+      );
+      // the name of the trace each recording leaves, by the time: what the cut marks before its read
+      vi.useFakeTimers({ toFake: ['Date'], now: 1_796_650_000_000 });
+      onTestFinished(() => {
+        vi.useRealTimers();
+      });
+      const cut = join(dir, 'time-profiler-1796650000000.trace');
+      const said = 'did not finish a 4 s recording by itself: it was stopped 127 s in';
+      const r = { template: 'Time Profiler', device: randomUUID(), seconds: 4, dir };
+      stoppedLate(cut, said);
+      await expect(recordTrace({ ...r, again: true })).resolves.toBe(cut);
+      expect(readFileSync(asked, 'utf8').trim().split('\n')).toEqual([
+        'xctrace record',
+        'xctrace export',
+        'xctrace record',
+      ]);
+      // a recording asked for once is read as it was left, and says so
+      stoppedLate(cut, said);
+      await expect(recordTrace(r)).resolves.toBe(cut);
+      expect(tries()).toBe(4);
     },
   );
 

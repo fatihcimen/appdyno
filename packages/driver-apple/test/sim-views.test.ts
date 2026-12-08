@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { frameworkOfViews, NoViewProbe, stateDir, type Device } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
+import { onFakeTime } from '@appdyno/testing/fake-time.js';
 import { afterEach, assert, beforeEach, describe, expect, it, vi } from 'vitest';
 import { IosPhoneDevice } from '../src/phone.js';
 import { HeldLaunches } from '../src/sim-held.js';
@@ -284,14 +285,20 @@ describe('a read of the views on a simulator', () => {
   it('tells within 2 s an app iOS has suspended, whose probe says nothing, and reads the one in front', async () => {
     const views = new SimulatorViews(simulator().simctl, SIM);
     await listen(undefined);
-    const from = Date.now();
-    expect(await refusal(views.read(APP, none))).toEqual({
-      code: 'APP_NOT_RUNNING',
-      message: `${APP} does not run: iOS suspends an app behind another, and its view probe with it`,
-      hint: 'bring it to the front, then ask again',
-      unprobed: false,
-    });
-    expect(Date.now() - from).toBeLessThan(3_000);
+    // the probe's 2 s on a fake clock, which a loaded runner does not stretch: the socket stays a real one, silent
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    try {
+      const from = Date.now();
+      expect(await refusal(onFakeTime(views.read(APP, none)))).toEqual({
+        code: 'APP_NOT_RUNNING',
+        message: `${APP} does not run: iOS suspends an app behind another, and its view probe with it`,
+        hint: 'bring it to the front, then ask again',
+        unprobed: false,
+      });
+      expect(Date.now() - from).toBe(2_000);
+    } finally {
+      vi.useRealTimers();
+    }
     // the look at the screen tells the app in front first, with no wait for the silence
     await listen(web(OTHER), OTHER);
     const at = Date.now();

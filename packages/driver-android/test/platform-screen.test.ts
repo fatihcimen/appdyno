@@ -154,6 +154,103 @@ describe('system alerts', () => {
   });
 });
 
+describe('what comes and goes over the app', () => {
+  /** A read as recorded, alone or under `tree` beside what came with it. */
+  const recorded = (name: string): Tree => {
+    const d = JSON.parse(readFileSync(join(import.meta.dirname, 'fixtures', name), 'utf8')) as
+      Tree | { tree: Tree };
+    return 'tree' in d ? d.tree : d;
+  };
+  const overlays = (t: Tree) =>
+    t.windows.flatMap((_, i) => (androidScreen.systemOverlay?.(t, i) ? [i] : []));
+  /** A window of the System UI's over the app, holding views of `ids`. */
+  const systemUi = (
+    ids: string[],
+    focused: boolean,
+    b: Tree['windows'][number]['b'] = [0, 0, 1080, 2400],
+  ) => {
+    const t = wireTree([]);
+    t.windows.push({ ...window(3, b, 'com.android.systemui'), active: false, focused });
+    for (const id of ids)
+      t.nodes.push({
+        p: -1,
+        w: 1,
+        c: 'android.widget.FrameLayout',
+        id: `com.android.systemui:id/${id}`,
+        b,
+        f: 1,
+      });
+    return t;
+  };
+
+  it("is no bar, keyboard or maker's handle, which are always there", () => {
+    // the status bar of an emulator; a Samsung's status bar, edge panel handle and navigation bar
+    expect(overlays(recorded('android-a11y/read.json'))).toEqual([]);
+    expect(overlays(recorded('install/samsung-warning.json'))).toEqual([]);
+    const keys = treeOf([
+      window(1, [0, 0, 1080, 2400]),
+      {
+        ...window(2, [0, 1517, 1080, 2400], 'com.google.android.inputmethod.latin'),
+        focused: false,
+      },
+    ]);
+    expect(overlays(keys)).toEqual([]);
+    expect(
+      overlays(systemUi(['status_bar_container', 'status_bar', 'clock'], false, [0, 0, 1080, 128])),
+    ).toEqual([]);
+  });
+
+  it("is the notification shade's window, by its views: a heads-up banner, the shade, quick settings", () => {
+    // an Android 37 emulator's: a banner of Messages over the fixture, the shade's window at the banner's place alone,
+    // beside the status bar; then the shade pulled down
+    const banner = recorded('notifications/heads-up.json');
+    expect(banner.windows[2]?.b).toEqual([42, 0, 1038, 443]);
+    expect(overlays(banner)).toEqual([2]);
+    expect(overlays(recorded('notifications/shade.json'))).toEqual([0]);
+    expect(overlays(systemUi(['qs_frame'], true))).toEqual([1]);
+    // its views alone tell it: unfocused, at a banner's place
+    expect(overlays(systemUi(['notification_panel'], false, [42, 0, 1038, 443]))).toEqual([1]);
+  });
+
+  it("is no status bar that holds the shade's views, as up to Android 10, until it takes the focus", () => {
+    const bar = [
+      'status_bar_container',
+      'status_bar',
+      'notification_panel',
+      'notification_stack_scroller',
+    ];
+    expect(overlays(systemUi(bar, false, [0, 0, 1080, 128]))).toEqual([]);
+    expect(overlays(systemUi(bar, true))).toEqual([1]);
+  });
+
+  it('is a System UI panel that takes the focus, as the power menu, and a system dialog over the app', () => {
+    expect(overlays(systemUi(['global_actions_container', 'global_actions_view'], true))).toEqual([
+      1,
+    ]);
+    for (const pkg of ['com.google.android.permissioncontroller', 'android'])
+      expect(
+        overlays(treeOf([window(1, [0, 0, 1080, 2400]), window(1, [28, 995, 1052, 1508], pkg)])),
+        pkg,
+      ).toEqual([1]);
+    const maker = treeOf([
+      window(1, [0, 0, 1080, 2400]),
+      window(3, [100, 800, 980, 1400], 'com.example.maker.dialog'),
+    ]);
+    expect(overlays(maker)).toEqual([1]);
+  });
+
+  it('is not the share sheet the app opened, nor the app', () => {
+    expect(
+      overlays(
+        treeOf([
+          window(1, [0, 0, 1080, 2400]),
+          window(1, [0, 900, 1080, 2400], 'com.android.intentresolver'),
+        ]),
+      ),
+    ).toEqual([]);
+  });
+});
+
 describe('what wants a person', () => {
   /** Nodes of a focused window of `pkg`, by their ids, as an emulator's prompts had them. */
   const prompt = (pkg: string, ids: string[], texts: string[] = []) => {

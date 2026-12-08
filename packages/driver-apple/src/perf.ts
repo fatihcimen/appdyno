@@ -311,6 +311,8 @@ export class IosSimulatorPerf extends IosPerf implements MeasureSource {
       seconds: s,
       dir: tracesDir(),
       ...(once && { during: once }),
+      // a step measured twice: a 4 s recording stopped 127 s in left a trace that would not open
+      again: true,
     }).then(
       async (trace) => {
         const xml = await traceTable(trace, 'time-profile');

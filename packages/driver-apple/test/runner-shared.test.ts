@@ -220,13 +220,15 @@ describe('a start that cannot come', () => {
 
   it('ends when the runner it started speaks another protocol, which it will say until the time is up', async () => {
     const stopped = vi.spyOn(process, 'kill');
-    const started = Date.now();
-    await expect(new IosRunnerLauncher(UDID, through(1)).connect()).rejects.toMatchObject({
+    const transport = through(1);
+    const asked = vi.spyOn(transport, 'open');
+    await expect(new IosRunnerLauncher(UDID, transport).connect()).rejects.toMatchObject({
       code: 'AGENT_VERSION_MISMATCH',
       message: expect.stringContaining('runner protocol 1') as unknown,
       hint: REBUILD,
     });
-    expect(Date.now() - started).toBeLessThan(4_000);
+    // at its first answer, counted and not timed: the ps and the kill around it are slow on a loaded Mac
+    expect(asked).toHaveBeenCalledOnce();
     expect(stopped).toHaveBeenCalledWith(expect.any(Number), 'SIGTERM');
   });
 

@@ -10,7 +10,7 @@ import { grpcArgs } from '../src/emulators.js';
 import { EmulatorMirror, findGrpc } from '../src/mirror-emulator.js';
 import type { AndroidMirror } from '../src/mirror.js';
 import { MirrorSession, type MirrorState } from '@appdyno/core';
-import { FakeViewer } from '@appdyno/testing/mirror-fakes.js';
+import { FakeClock, FakeViewer } from '@appdyno/testing/mirror-fakes.js';
 
 const dir = mkdtempSync(join(tmpdir(), 'appdyno-grpc-'));
 const stateBefore = process.env.APPDYNO_STATE_DIR;
@@ -444,18 +444,18 @@ describe('an emulator mirror', () => {
     close = emulator.close;
     const viewer = new FakeViewer();
     const states: MirrorState[] = [];
+    // the session's waits on a clock that never moves: it waited a second for the device's check, where it said the
+    // emulator did not answer, and such a wait now holds the guest's picture back for good, however loaded the Mac
     const session = new MirrorSession({
       mirror: new EmulatorMirror('emulator-5720', phone(), () => ({ port: emulator.port })),
       viewer: () => Promise.resolve(viewer),
       options: { quality: 'auto' },
       title: 'an emulator',
       onChange: (s) => states.push(s),
+      clock: new FakeClock(),
     });
-    const began = Date.now();
     await session.start();
     await until(() => viewer.of('attach').length === 2);
-    // it waited a second for the device's check, where it said the emulator did not answer
-    expect(Date.now() - began).toBeLessThan(200);
     const sources = viewer.of('attach').map((m) => (m as { source: { kind: string } }).source.kind);
     expect(sources).toEqual(['pixels', 'adb']);
     expect((viewer.of('note').at(-1) as { text: string }).text).toContain('no token');

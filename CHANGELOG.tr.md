@@ -8,6 +8,12 @@
 
 - Bir iPhone'a USB üzerinden açılan TLS, önceden her sertifikayı kabul ederken artık yalnızca eşleştirme kaydının telefon için tuttuğu sertifikayı kabul eder. Bir cihazın, bir uygulamanın ya da bir flow'un verdiği metin tek geçişte okunur; bir kalıbı takılmaya zorlamak için yazılmış uzun bir satır artık sunucuyu bekletmez.
 
+### Düzeltilenler
+
+- `inspect_app` `rn_logs` ve `rn_reload`, uygulamanın runtime'ını Metro'nun listesinin okunduğu host üzerinde açar; Android'de bir web view'in eylemleri de sayfasını ona yönlendirilen port üzerinde, 127.0.0.1'de açar. Her biri soketi listenin verdiği adla açıyordu ve oradaki bir `localhost`, bir Mac'in önce ::1'de denediği, aynı portu yalnızca ::1'de tutan başka bir sürece ulaşabiliyordu; bir Android emulator'ının süreci bunu yapar.
+- Simülatörde Xcode'un trace aracının kendiliğinden bitirmediği ve sonra açamadığı bir CPU profili bir kez daha kaydedilir ve yanıt ikincisinden okunur. 127. saniyede durdurulan 4 sn'lik bir Time Profiler kaydı `Document Missing Template Error` diye okunan bir trace bırakmıştı ve gate adımın neden yavaş olduğunu söyleyemedi.
+- `tap_screen`, `type_text` ya da bir flow adımıyla bir öğeye yöneltilen dokunuş artık öğenin üstüne gelip giden bir sistem penceresine, örneğin bir alanın üstündeki heads-up bildirimine, bildirim paneline ya da hızlı ayarlara gönderilmez: pencerenin kalkmasını 8 sn'ye kadar bekler, çünkü Messages'ın bir bildirimi bir emülatörde yaklaşık 5,6 sn kaldı; kalkmazsa dokunuş hiçbir şey gönderilmeden ve pencere adıyla reddedilir. Messages'ın bir bildiriminin altındaki bir alana yazmak Messages'ı açmıştı. Durum çubuğu, gezinme çubuğu ve klavye hiçbir dokunuşu tutmaz: altlarına çizilen bir uygulamaya beklemeden dokunulur. Öğenin üstünde bir şey yokken bu bakış kendi okumasını yapmaz ve yaklaşık 50 ns sürer.
+
 ## 1.5.2 - 2026-12-07
 
 appdyno 1.5.2'de bir flow'un `audit` adımı, `gate=` verilmediğinde, 1.4'ün yaptığı gibi yeniden her bulguyu sayar. 1.5.1 orada yalnızca kesin başarısızlıkları sayıyordu ve 1.4'te başarısız olan bir adım 1.5.1'de hiçbir şey söylemeden geçebiliyordu. 1.5.1'de geçen bir adım 1.5.2'de başarısız olabilir: Uyumluluğu bozan değişiklikler'e bakın.

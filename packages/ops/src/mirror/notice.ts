@@ -1,6 +1,5 @@
 import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
-import { setTimeout as sleep } from 'node:timers/promises';
 import { deviceStateFile, readState, stateDir, writeState, type Device } from '@appdyno/core';
 import { z } from 'zod';
 import type { ServerContext } from '../context.js';
@@ -58,7 +57,8 @@ export function noticePerson(ctx: ServerContext, device: Device, what: string) {
   // as a person names it, iPhone 17 Pro and not its id, where the device says so in time; else by what its agent said
   void Promise.race([
     device.hardware().catch(() => undefined),
-    sleep(NAME_MS, undefined, { ref: false }),
+    // the global timer, which keeps no process alive and which a test's fake clock runs
+    new Promise<undefined>((r) => setTimeout(() => r(undefined), NAME_MS).unref()),
   ]).then((hw) =>
     alert(`${hw?.name ?? hw?.model ?? device.hello?.model ?? device.serial} waits for ${what}`),
   );

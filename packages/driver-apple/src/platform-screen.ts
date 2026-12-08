@@ -200,6 +200,8 @@ export const ALERT_WORDS: AlertWords = {
 const ALERTS_OF = new Set([HOME_SCREEN_APP, 'com.apple.Carousel']);
 /** What may draw over the app: those, and a watch's keyboard. */
 const OVER_APPS = new Set([...ALERTS_OF, 'com.apple.QuickboardViewService']);
+/** Control Center's module grid and the power-off slider, by the ids the runner finds them over the app by. */
+const COMES_AND_GOES = new Set(['cc-root-folder-view', 'actionSlider']);
 
 const alertRoot = (elements: UiElement[]) =>
   elements.findIndex((e) => /alert$/i.test(e.type) && ALERTS_OF.has(e.pkg ?? ''));
@@ -241,6 +243,16 @@ export const iosScreen: PlatformScreen = {
   overApp: (tree, i) =>
     OVER_APPS.has(tree.windows[i]?.pkg ?? '') &&
     tree.nodes.some((n) => n.w === i && n.p < 0 && /(alert|sheet|keyboard)$/i.test(n.c)),
+
+  /**
+   * A window of the home screen app over the app that holds what the runner looks for there, all of which comes and
+   * goes: an alert or a sheet, Control Center's grid, the power-off slider. Its status bar is none.
+   */
+  systemOverlay: (tree, i) =>
+    tree.windows[i]?.pkg === HOME_SCREEN_APP &&
+    tree.nodes.some(
+      (n) => n.w === i && (/^(Alert|Sheet)$/.test(n.c) || COMES_AND_GOES.has(n.id ?? '')),
+    ),
 
   /**
    * A button of an Alert of the home screen app, by `words`, else by its place: of two buttons deny is the first and

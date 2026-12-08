@@ -7,10 +7,11 @@ import {
   type Device,
   type ViewerMessage,
 } from '../packages/core/src/index.js';
-import { androidProvider } from '../packages/driver-android/src/index.js';
+import { Adb, androidProvider } from '../packages/driver-android/src/index.js';
 import { simulatorProvider } from '../packages/driver-apple/src/index.js';
 import { conditions, DEFAULT_POLICY, ServerContext } from '../packages/ops/src/index.js';
 import { runHub } from '../packages/hub/src/index.js';
+import { takeAwayEvents } from './emulator-events.js';
 import { untilWithin } from './until.js';
 
 /**
@@ -38,7 +39,7 @@ const PANES = [
 ];
 
 const until = untilWithin(30_000);
-/** Who rings the emulator, by the pane's own control. */
+/** Who rings the emulator by the pane's own control, and who its SMS come from: set_device's sender where none is named. */
 const CALLER = '5551234';
 
 describe.runIf(serial)("the hub's Device pane", () => {
@@ -106,13 +107,19 @@ describe.runIf(serial)("the hub's Device pane", () => {
   }, LIVE_MS + 60_000);
 
   afterAll(async () => {
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- unset where beforeAll failed
-    link?.send({ op: 'quit' });
-    // a call the test rang and did not end rings on over the next suite's screen, whatever the hub does as it closes:
-    // none rings where it was ended
-    if (android) await device.events.call(CALLER, 'end').catch(() => undefined);
-    await done;
-    device.close();
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- unset where beforeAll failed
+      link?.send({ op: 'quit' });
+      // a call the test rang and did not end rings on over the next suite's screen, whatever the hub does as it closes:
+      // none rings where it was ended
+      if (android) await device.events.call(CALLER, 'end').catch(() => undefined);
+      await done;
+      device.close();
+    } finally {
+      // the call and the two SMS the pane's controls brought in, from the sender its SMS has when none is named
+      if (serial.startsWith('emulator-'))
+        await takeAwayEvents(new Adb(), serial, { sms: CALLER, calls: CALLER });
+    }
   }, 60_000);
 
   it(

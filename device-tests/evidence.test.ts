@@ -10,6 +10,7 @@ import { DEFAULT_POLICY, ServerContext } from '@appdyno/ops';
 import { checkedOps } from '@appdyno/testing/calls.js';
 import { opCaller, type Call, runnerPhones } from './helpers.js';
 import { Adb, androidProvider, simulatorProvider, decodePng, Devicectl } from './workspace.js';
+import { takeAwayEvents } from './emulator-events.js';
 import { untilWithin } from './until.js';
 
 /**
@@ -813,6 +814,10 @@ describe.skipIf(!android)('visual comparison leaves the status bar out', () => {
   }, 120_000);
 });
 
+/** Who the emulator's call and SMS come from: the call log's and the SMS store's rows of them are the cases' own. */
+const CALLER = '5551212';
+const SMS_FROM = '5553434';
+
 describe.skipIf(!android.startsWith('emulator-'))('emulator events on Android', () => {
   let h: ReturnType<typeof harness>;
   const adb = new Adb();
@@ -824,6 +829,7 @@ describe.skipIf(!android.startsWith('emulator-'))('emulator events on Android', 
     await h.ok('launch_app');
     return () => h.ctx.close();
   }, 240_000);
+  afterAll(() => takeAwayEvents(adb, android, { sms: SMS_FROM, calls: CALLER }), 60_000);
 
   it('sets the battery and puts it back', async () => {
     const level = async () => /level: (\d+)/.exec(await adb.exec(android, 'dumpsys battery'))?.[1];
@@ -840,16 +846,16 @@ describe.skipIf(!android.startsWith('emulator-'))('emulator events on Android', 
   }, 60_000);
 
   it('brings a call in and ends it', async () => {
-    await h.ok('set_device', { name: 'call', value: '5551212' });
+    await h.ok('set_device', { name: 'call', value: CALLER });
     await until('a call ringing', async () => (await callState()) === '1');
-    await h.ok('set_device', { name: 'call', value: 'end 5551212' });
+    await h.ok('set_device', { name: 'call', value: `end ${CALLER}` });
     await until('the call gone', async () => (await callState()) === '0');
     await h.ok('launch_app');
   }, 60_000);
 
   it('brings an SMS in', async () => {
     const text = `Merhaba ${Date.now()}`;
-    await h.ok('set_device', { name: 'sms', title: '5553434', value: text });
+    await h.ok('set_device', { name: 'sms', title: SMS_FROM, value: text });
     await until('the SMS in the inbox', async () =>
       (
         await adb.exec(android, 'content query --uri content://sms/inbox --projection body')
