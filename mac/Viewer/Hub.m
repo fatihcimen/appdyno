@@ -62,8 +62,8 @@ static NSString *stateWords(NSDictionary *device) {
   BOOL steps = self.path && !self.place && stages.count > 0;
   // what the room says of itself stands only while nothing else does
   for (NSView *view in self.subviews)
-    view.hidden = self.place ? view != self.place : view == self.path ? !steps
-                                                                      : view != self.note && ![stages containsObject:view] && stages.count > 0;
+    view.hidden = view == self.gone || (self.place ? view != self.place : view == self.path ? !steps
+                                                                                            : view != self.note && ![stages containsObject:view] && stages.count > 0);
   // the room runs on under the sidebar and the Inspector, and the end stages take that too, for their backdrops
   NSEdgeInsets under = self.safeAreaInsets;
   double all = self.bounds.size.width, from = under.left + (steps ? kPathWide : 0), wide = (all - from - under.right) / MAX(stages.count, 1);

@@ -230,6 +230,7 @@ static MVRow *sayRow(NSString *kind, NSString *title, NSString *detail, NSString
   [self showDevice:nil];
   inspector.collapsed = YES;
   [_bare hideInspectorSwitch:YES];
+  if (((MVRoomView *)_room).gone == place.view) ((MVRoomView *)_room).gone = nil;
   _placeShown = place.view;
   _placeKey = [NSString stringWithFormat:@"%@%lu", MVPlaceKey, (unsigned long)[_places indexOfObject:place]];
   ((MVRoomView *)_room).place = _placeShown;
@@ -237,8 +238,10 @@ static MVRow *sayRow(NSString *kind, NSString *title, NSString *detail, NSString
   // first pass at 100 M cycles, past a hitch on a core at 1.7 GHz
   NSView *page = _placeShown;
   MVInPasses(@[^{
-    if (self->_placeShown != page || page.superview == self->_room) return;
-    [self->_room addSubview:page];
+    if (self->_placeShown != page) return;
+    // one left a moment ago may still stand, hidden
+    page.hidden = NO;
+    if (page.superview != self->_room) [self->_room addSubview:page];
     // a backdrop fades as a device's would; a person who asked for less motion has a cut
     page.wantsLayer = YES;
     MVFade(page.layer, 0, 1, kPlaceSeconds);
@@ -254,7 +257,18 @@ static MVRow *sayRow(NSString *kind, NSString *title, NSString *detail, NSString
 
 - (void)leavePlaceFor:(nullable NSDictionary *)device {
   if (!_placeShown) return;
-  [_placeShown removeFromSuperview];
+  // hidden in this pass and taken out in one of its own, after the pass a device chosen puts back its Inspector's pane in:
+  // taken out at once, Tools' page held the pass that brings a device back 30 ms more
+  NSView *page = _placeShown;
+  MVRoomView *room = (MVRoomView *)_room;
+  room.gone = page;
+  page.hidden = YES;
+  __weak MVHub *weak = self;
+  MVInPasses(@[^{},
+               ^{
+                 if (room.gone == page) room.gone = nil;
+                 if (weak.placeShown != page) [page removeFromSuperview];
+               }]);
   _placeShown = nil;
   _placeKey = nil;
   ((MVRoomView *)_room).place = nil;
