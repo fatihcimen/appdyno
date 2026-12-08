@@ -137,6 +137,9 @@ export function insideRows(list: ScreenElement[]): Set<ScreenElement> {
 
 const TOGGLES = new Set(['switch', 'checkbox']);
 
+/** What a toggle's cell says besides its words: its state as a number, or nothing. */
+export const STATE_ONLY = /^\s*(?:\d+\s*)?$/;
+
 /**
  * What a named toggle says of its row, as SwiftUI gives one Toggle as four: the switch inside it that a touch on it goes
  * to (an iOS 26 switch stands 2 past the row), a control of its words inside it, and the cell around it named by its
@@ -159,7 +162,7 @@ function toggleParts(list: ScreenElement[]): Set<ScreenElement> {
     // the cell around it, or on its very box as a SwiftUI Form's row is, named by its words and its state
     for (const c of list)
       if (c.role === 'cell' && area(t) <= area(c) && within(t.rect, c.rect))
-        if (holds(c.label, t.label) && /^\s*\d*\s*$/.test(uncut(c.label).replace(t.label, '')))
+        if (holds(c.label, t.label) && STATE_ONLY.test(uncut(c.label).replace(t.label, '')))
           out.add(c);
   }
   return out;
