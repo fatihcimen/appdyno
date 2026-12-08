@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { hostCan, decodePng, encodePng, must } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { Simctl } from '../src/simctl.js';
-import { HelperProcess } from '../src/simhelper.js';
+import { HelperProcess, HID_FIRST_ANSWER_MS } from '../src/simhelper.js';
 import { onSurface, SimulatorMirror, turnsOf } from '../src/mirror-sim.js';
 import { hidKey, HID_MODIFIERS, usageOf } from '../src/simtouch.js';
 
@@ -65,6 +65,15 @@ describe('a simulator mirror', () => {
         code: 'UNSUPPORTED',
         message: `the simulator's input helper ended: ${why}`,
       });
+  });
+
+  it("waits for the input helper's first answer longer than the helper waits for it", async () => {
+    const { mirror, helper } = setup();
+    await mirror.open();
+    await vi.waitFor(() => expect(helper.call).toHaveBeenCalled());
+    // a window opened again, as another helper of the simulator ends: the daemon's first answer came after 4 s
+    expect(helper.call.mock.calls[0]).toEqual([{ op: 'ping' }, HID_FIRST_ANSWER_MS + 2_000]);
+    await mirror.close();
   });
 
   it('readies the helper with the stream, and sends a touch with no wait for proof', async () => {

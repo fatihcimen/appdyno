@@ -3,7 +3,7 @@ import { must, stoppable } from '@appdyno/core';
 import { directChecks } from '../src/provider.js';
 import { DirectSim } from '../src/simdirect.js';
 import { onKeyboard, sameTree } from '../src/simtree.js';
-import type { HelperProcess } from '../src/simhelper.js';
+import { HID_FIRST_ANSWER_MS, type HelperProcess } from '../src/simhelper.js';
 import { cell, app, tree } from './sim-trees.js';
 
 describe('the helpers prove themselves', () => {
@@ -416,6 +416,18 @@ describe('the helpers prove themselves', () => {
     const n = tree(app({ a: 19, f: [0, 500, 402, 374] }, cell('Row', 0))).tree.nodes;
     expect(onKeyboard(n, 10, 600)).toBe(true);
     expect(onKeyboard(n, 10, 10)).toBe(false);
+  });
+
+  it("waits for the input helper's first answer longer than the helper waits for it", async () => {
+    const { call, helper: hid } = helping(() => ({ ok: true }));
+    const d = new DirectSim('u', {
+      ax: () => Promise.resolve(ax()),
+      hid: () => Promise.resolve(hid),
+    });
+    d.warm();
+    await vi.waitFor(() => expect(call).toHaveBeenCalledOnce());
+    expect(call.mock.calls[0]).toEqual([{ op: 'ping' }, HID_FIRST_ANSWER_MS + 2_000]);
+    expect(d.status().input).not.toMatch(/^runner/);
   });
 
   it('leaves the first touch to the runner, unsent, where the daemon left the warm-up unanswered', async () => {
