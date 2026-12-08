@@ -2,6 +2,12 @@
 
 [English](CHANGELOG.md)
 
+## Yayımlanmamış
+
+### Güvenlik
+
+- Bir iPhone'a USB üzerinden açılan TLS, önceden her sertifikayı kabul ederken artık yalnızca eşleştirme kaydının telefon için tuttuğu sertifikayı kabul eder. Bir cihazın, bir uygulamanın ya da bir flow'un verdiği metin tek geçişte okunur; bir kalıbı takılmaya zorlamak için yazılmış uzun bir satır artık sunucuyu bekletmez.
+
 ## 1.5.2 - 2026-12-07
 
 appdyno 1.5.2'de bir flow'un `audit` adımı, `gate=` verilmediğinde, 1.4'ün yaptığı gibi yeniden her bulguyu sayar. 1.5.1 orada yalnızca kesin başarısızlıkları sayıyordu ve 1.4'te başarısız olan bir adım 1.5.1'de hiçbir şey söylemeden geçebiliyordu. 1.5.1'de geçen bir adım 1.5.2'de başarısız olabilir: Uyumluluğu bozan değişiklikler'e bakın.

@@ -2,6 +2,12 @@
 
 [Türkçe](CHANGELOG.tr.md)
 
+## Unreleased
+
+### Security
+
+- An iPhone's TLS over USB takes only the certificate its pair record keeps for the phone, where it took any. What a device, an app or a flow gives is read in one pass, so that a long line made to stall a pattern no longer holds the server up.
+
 ## 1.5.2 - 2026-12-07
 
 appdyno 1.5.2 has a flow's `audit` step count every finding again where no `gate=` is given, as 1.4 did. 1.5.1 counted only the certain failures there, and a step that failed on 1.4 could pass on 1.5.1 with no word of it. A step that passed on 1.5.1 can fail on 1.5.2: see Breaking.
