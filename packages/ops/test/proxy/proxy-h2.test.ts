@@ -316,6 +316,24 @@ describe("appdyno's proxy, for an app that asks for HTTP/2", () => {
     await ended(dir);
   }, 60_000);
 
+  it("gives a rule's long answers, several at once on one connection, whole", async () => {
+    // 36 MB in all, each written to its stream whole: more than Node lets a connection hold unsent by default
+    const body = 'x'.repeat(6 * 1024 * 1024);
+    const rules = rulesOf([ruleLine('two.test/long status=200 body=x')]).map((r) => ({
+      ...r,
+      body,
+    }));
+    tell(dir, { bodies: false, rules });
+    const a = await app();
+    const got = await Promise.all(Array.from({ length: 6 }, () => a.ask('/long')));
+    expect(got.map((g) => [g.status, g.bytes, g.rst])).toEqual(
+      got.map(() => [200, body.length, 0]),
+    );
+    expect(await a.ask('/long')).toMatchObject({ status: 200, bytes: body.length });
+    a.close();
+    await ended(dir);
+  }, 60_000);
+
   it("hands the app the server's trailers after its body, as gRPC says its status", async () => {
     set([]);
     const a = await app();
