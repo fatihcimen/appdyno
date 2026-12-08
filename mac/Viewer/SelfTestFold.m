@@ -170,5 +170,5 @@ void MVCheckFold(void) {
   BOOL still = [stage.layer animationForKey:kCATransition] != nil;
   MVHoldStill(NO);
   MVCheck(@"fold: the window's new shape fades in over the old, not the first picture, and at once with less motion", !first && folded && !still, [NSString stringWithFormat:@"first %d folded %d still %d; %@", first, folded, still, seen]);
-  [window.nsWindow close];
+  [window.nsWindow orderOut:nil];
 }
