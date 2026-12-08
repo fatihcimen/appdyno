@@ -14,9 +14,30 @@ const MAX_WORDS = 80;
  */
 const shortClass = (cls: string) => {
   const at = cls.indexOf('<');
-  const name = (at > 0 ? cls.slice(0, at) : cls).replace(/\((\S+) in _[0-9A-F]{32}\)/g, '$1');
+  const name = unhashed(at > 0 ? cls.slice(0, at) : cls);
   return onLine(at > 0 ? `${name}<…>` : name);
 };
+
+const HASHED = / in _[0-9A-F]{32}\)/g;
+const SPACE = /\s/;
+
+/**
+ * Each `(Name in _A98CD29F…)` as `Name`, as replacing `\((\S+) in _[0-9A-F]{32}\)` everywhere would: from the first `(`
+ * of the run of non-spaces that the hash ends. In one pass, as that pattern is not on a long run with no hash after it.
+ */
+export function unhashed(name: string) {
+  let out = '';
+  let done = 0;
+  for (const m of name.matchAll(HASHED)) {
+    let start = m.index;
+    while (start > done && !SPACE.test(name.charAt(start - 1))) start--;
+    const open = m.index > start ? name.slice(start, m.index - 1).indexOf('(') : -1;
+    if (open < 0) continue;
+    out += name.slice(done, start + open) + name.slice(start + open + 1, m.index);
+    done = m.index + m[0].length;
+  }
+  return out + name.slice(done);
+}
 
 const drawn = (v: NativeView) =>
   !v.hidden && (v.alpha ?? 1) > 0 && v.rect.width > 0 && v.rect.height > 0;

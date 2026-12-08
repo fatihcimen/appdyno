@@ -26,6 +26,7 @@ export * from './passcode-span.js';
 export { agentLeft, olderThan, otherHosts, sharedAgent } from './agent-hosts.js';
 export * from './stats.js';
 export * from './must.js';
+export * from './line-parts.js';
 export * from './call.js';
 export * from './client-calls.js';
 export * from './clock.js';

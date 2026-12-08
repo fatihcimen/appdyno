@@ -13,7 +13,10 @@ export class CdpSession {
     ws.addEventListener('message', (e) => {
       const m = JSON.parse(String(e.data)) as Message;
       if (m.id !== undefined) {
-        this.waiting.get(m.id)?.(m);
+        // the answer to a call of ours, by the number it went with: an id of another kind is no one's
+        if (typeof m.id !== 'number') return;
+        const waiter = this.waiting.get(m.id);
+        if (typeof waiter === 'function') waiter(m);
         this.waiting.delete(m.id);
       } else if (m.method) for (const f of this.listeners.get(m.method) ?? []) f(m.params ?? {});
     });
@@ -89,7 +92,8 @@ export class CdpSession {
 }
 
 type Message = {
-  id?: number;
+  /** Ours where it answers a call; the wire's, so of any kind. */
+  id?: unknown;
   method?: string;
   params?: Record<string, unknown>;
   result?: Record<string, unknown>;

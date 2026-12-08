@@ -13,7 +13,8 @@ import { promisify } from 'node:util';
 import { update, verifyRelease } from '@appdyno/cli';
 import { must } from '@appdyno/core';
 
-const UPSTREAM = 'https://registry.npmjs.org';
+/** The registry, with the slash its paths begin after: what follows it can name no other host. */
+const UPSTREAM = 'https://registry.npmjs.org/';
 const SEMVER_REPOSITORY = 'https://github.com/npm/node-semver';
 
 const temp = realpathSync(mkdtempSync(join(tmpdir(), 'appdyno-check-update-')));
@@ -134,11 +135,15 @@ async function registryWith(change) {
   const answer = async (req, res) => {
     const headers = { accept: req.headers.accept ?? '*/*' };
     const url = String(req.url);
-    const upstream = await fetch(`${UPSTREAM}${url}`, { headers });
+    // a path of the registry's and nothing else: this asks the registry alone
+    if (!url.startsWith('/')) {
+      res.writeHead(400).end();
+      return;
+    }
+    const upstream = await fetch(`${UPSTREAM}${url.slice(1)}`, { headers });
     let body = Buffer.from(await upstream.arrayBuffer());
     // pnpm follows a packument's tarball address, so it has to lead back here
-    if (!url.endsWith('.tgz'))
-      body = Buffer.from(body.toString().replaceAll(`${UPSTREAM}/`, registry));
+    if (!url.endsWith('.tgz')) body = Buffer.from(body.toString().replaceAll(UPSTREAM, registry));
     const changed = upstream.ok ? change(url, body) : undefined;
     if (changed) body = Buffer.from(changed);
     const type = upstream.headers.get('content-type') ?? 'application/json';

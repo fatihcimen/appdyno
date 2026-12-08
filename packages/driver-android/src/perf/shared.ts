@@ -1,5 +1,5 @@
 import { DeviceError } from '@appdyno/protocol';
-import { assertPkg } from '../adb.js';
+import { assertPkg, literal } from '../adb.js';
 import type { AndroidDevice } from '../device.js';
 
 export const at = () => new Date().toISOString();
@@ -32,7 +32,7 @@ export async function pidOf(d: PerfDevice, pkg: string): Promise<number> {
 export async function uidOf(d: PerfDevice, pkg: string): Promise<number> {
   assertPkg(pkg);
   const out = await sh(d, `pm list packages -U ${pkg}`);
-  const uid = new RegExp(`^package:${pkg.replace(/\./g, '\\.')} uid:(\\d+)`, 'm').exec(out)?.[1];
+  const uid = new RegExp(`^package:${literal(pkg)} uid:(\\d+)`, 'm').exec(out)?.[1];
   if (!uid) throw new DeviceError('APP_NOT_RUNNING', `${pkg} is not installed`);
   return Number(uid);
 }

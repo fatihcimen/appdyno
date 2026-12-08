@@ -5,6 +5,9 @@ import { callSignal, cancelled, reportProgress } from './call.js';
 const BUILD_MS = 30 * 60_000;
 const ERRORS_KEPT = 8;
 
+/** What builds a project: Gradle's wrapper in the project's folder, or Xcode's. Never a shell. */
+export type BuildTool = './gradlew' | 'xcodebuild';
+
 export type BuildWords = {
   /** A line that says what the build is at; what it matches goes out as progress. */
   step: RegExp;
@@ -14,7 +17,7 @@ export type BuildWords = {
 
 /** Runs a project's own build tool, which takes minutes: progress as it goes, and on failure what it said was wrong. */
 export function runBuild(
-  tool: string,
+  tool: BuildTool,
   args: string[],
   words: BuildWords,
   cwd?: string,

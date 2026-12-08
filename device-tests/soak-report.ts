@@ -407,7 +407,7 @@ export function summarize(run: SoakRun): SoakSummary {
   };
 }
 
-const cell = (s: string | undefined) => (s ?? '').replace(/\|/g, '\\|').replace(/\s+/g, ' ');
+const cell = (s: string | undefined) => (s ?? '').replace(/[\\|]/g, '\\$&').replace(/\s+/g, ' ');
 const table = (head: string[], rows: (string | number)[][]) =>
   [
     `| ${head.join(' | ')} |`,

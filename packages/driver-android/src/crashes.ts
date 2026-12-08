@@ -1,6 +1,7 @@
 import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
+  LINE_END,
   must,
   stateDir,
   type CrashesAnswer,
@@ -8,7 +9,7 @@ import {
   type CrashReport,
   type ExitCount,
 } from '@appdyno/core';
-import { type Adb, assertPkg, shq, wholeAnswer } from './adb.js';
+import { type Adb, assertPkg, literal, shq, wholeAnswer } from './adb.js';
 import { namedTombstone, shortFrame } from './tombstone.js';
 
 /** Reasons that are the app's end as nobody asked for it; the rest (a user's stop, a new install) are left out. */
@@ -46,6 +47,19 @@ export const plainDigits = (text: string) =>
   });
 
 /**
+ * What follows the first `description=` up to ` state=`, ` trace=` or its line's end, as the pattern
+ * `description=(.*?)(?: state=| trace=|$)` with the `m` flag takes it: in one pass, as that pattern is not where many
+ * descriptions share a line.
+ */
+export function descriptionIn(block: string) {
+  const at = block.indexOf('description=');
+  if (at < 0) return undefined;
+  const line = block.slice(at + 'description='.length).split(LINE_END)[0] ?? '';
+  const ends = [line.indexOf(' state='), line.indexOf(' trace=')].filter((i) => i >= 0);
+  return line.slice(0, Math.min(line.length, ...ends));
+}
+
+/**
  * Every exit in `dumpsys activity exit-info <pkg>`, newest first as printed. Shortcut: its times are the
  * device's local time read in the host's zone; a phone in another zone needs its offset. Most exits read
  * `pss=0.00`, so what memory it died with is given only where the system kept it.
@@ -58,7 +72,7 @@ export function allExits(text: string): Exit[] {
       const at = /timestamp=(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d(?:\.\d+)?)/.exec(block)?.[1];
       const reason = /\breason=\d+ \((.*?)\) subreason=/.exec(block)?.[1];
       if (!at || !reason) return [];
-      const description = /description=(.*?)(?: state=| trace=|$)/m.exec(block)?.[1]?.trim();
+      const description = descriptionIn(block)?.trim();
       const subreason = /\bsubreason=\d+ \((.*?)\)/.exec(block)?.[1];
       const status = /\bstatus=(\d+)/.exec(block)?.[1];
       const pid = /\bpid=(\d+)/.exec(block)?.[1];
@@ -103,7 +117,7 @@ export function parseDropbox(text: string, app: string): Drop[] {
   return text.split(/^={10,}\s*$/m).flatMap((block) => {
     // its time alone in plain digits: the entry stays as the system printed it
     const h = /^\s*(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d) (\w+) \(/.exec(plainDigits(block));
-    const about = new RegExp(`^(Process|Package): ${app.replace(/\./g, '\\.')}(?=[:\\s]|$)`, 'm');
+    const about = new RegExp(`^(Process|Package): ${literal(app)}(?=[:\\s]|$)`, 'm');
     if (!h || !about.test(block)) return [];
     const at = must(h[1], 'a time');
     return [{ at, time: stampTime(at), tag: must(h[2], 'a tag'), text: block.trim() }];
@@ -188,7 +202,7 @@ export const COPIES_KEPT = 20;
 
 /** Past the newest `COPIES_KEPT` reads of `app` in `dir`, their copies go, symbolicated ones with them. */
 export async function keepNewestCopies(dir: string, app: string) {
-  const of = new RegExp(`^${app.replace(/\./g, '\\.')}-(\\d+)(?:-\\d+\\.symbolicated)?\\.txt$`);
+  const of = new RegExp(`^${literal(app)}-(\\d+)(?:-\\d+\\.symbolicated)?\\.txt$`);
   const copies = (await readdir(dir)).flatMap((name) => {
     const m = of.exec(name);
     return m ? [{ name, ms: Number(m[1]) }] : [];
@@ -261,7 +275,8 @@ export async function androidCrashes(
  * next: another of its processes (`pkg:push`) crashing leaves the app running.
  */
 export const heldForDialog = (app: string) => {
-  const own = `[^ :]*:${assertPkg(app).replace(/\./g, '\\.')}\\/`;
+  // as sed reads a pattern: what it takes for more than itself escaped, and the slash that ends the pattern
+  const own = `[^ :]*:${assertPkg(app).replace(/[\\/.[*^$]/g, '\\$&')}\\/`;
   // what is written to a pipe grep has closed is said on stderr, which `exec:` gives with the answer
   return `{ dumpsys activity processes ${shq(app)} | sed -n '/ProcessRecord{[^ ]* ${own}/,/ProcessRecord{/p' | grep -qE '(mC|c)rashing=true'; } 2>/dev/null`;
 };

@@ -245,7 +245,7 @@ try {
       names !== 'appdyno connect poolStatus runTests\nappdyno/device aim nameOf openDevice select'
     )
       throw new Error(`the entry points export: ${names}`);
-    return names.replace('\n', '; ');
+    return names.replaceAll('\n', '; ');
   });
   await step('appdyno --help', () => {
     const r = spawnSync('npx', ['appdyno', '--help'], { cwd: project, env, encoding: 'utf8' });

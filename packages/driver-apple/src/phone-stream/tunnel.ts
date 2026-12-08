@@ -1,6 +1,7 @@
+import { X509Certificate } from 'node:crypto';
 import { type Socket } from 'node:net';
 import type { Duplex } from 'node:stream';
-import { connect as tlsConnect, type TLSSocket } from 'node:tls';
+import { connect as tlsConnect, type PeerCertificate, type TLSSocket } from 'node:tls';
 import {
   connectPort,
   lockdownFrame,
@@ -49,7 +50,14 @@ const NEEDS_OF: Record<string, RefusalNeed> = {
   InvalidPairRecord: 'not-trusted',
 };
 
-export type PairRecord = { hostId: string; buid: string; cert: Buffer; key: Buffer };
+export type PairRecord = {
+  hostId: string;
+  buid: string;
+  cert: Buffer;
+  key: Buffer;
+  /** The certificate this Mac made the phone when they paired, which the phone answers TLS with. */
+  device: Buffer;
+};
 
 const bytes = (v: unknown) =>
   Buffer.isBuffer(v) ? v : Buffer.from(typeof v === 'string' ? v : '', 'base64');
@@ -70,17 +78,41 @@ export async function readPairRecord(udid: string, path = USBMUXD): Promise<Pair
     buid: String(record.SystemBUID),
     cert: bytes(record.HostCertificate),
     key: bytes(record.HostPrivateKey),
+    device: bytes(record.DeviceCertificate),
   };
 }
 
-const withTls = (socket: Socket, record: PairRecord) =>
+const keyOf = (cert: Buffer | undefined) => {
+  try {
+    return cert && new X509Certificate(cert).publicKey;
+  } catch {
+    return undefined;
+  }
+};
+
+/** Whether the phone answered with its own key, the one its certificate in the pair record holds. */
+const pinned = (peer: PeerCertificate, device: Buffer) => {
+  const own = keyOf(device);
+  return own && keyOf(peer.raw)?.equals(own)
+    ? undefined
+    : new Error('the phone answered with another certificate than the one of its pair record');
+};
+
+/**
+ * TLS to the phone, reached through usbmuxd by the cable alone. Its certificate is the one of the pair record, trusted as
+ * itself: this Mac signed it when they paired, with a root of its own that names no one, so the certificate looks signed
+ * by itself and a chain to that root does not hold. It names no host, so its key is what is checked, and it needs these
+ * old ciphers.
+ */
+export const withTls = (socket: Socket, record: PairRecord) =>
   new Promise<TLSSocket>((resolve, reject) => {
     const t = tlsConnect({
       socket,
       cert: record.cert,
       key: record.key,
-      // the phone is known by the cable and the pair record: its certificate names no host, and it needs these old ciphers
-      rejectUnauthorized: false,
+      ca: record.device,
+      allowPartialTrustChain: true,
+      checkServerIdentity: (_host, peer) => pinned(peer, record.device),
       ciphers: 'DEFAULT:@SECLEVEL=0',
       minVersion: 'TLSv1',
     });

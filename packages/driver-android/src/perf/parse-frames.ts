@@ -22,7 +22,8 @@ export function parseGfxSummary(text: string): FrameSummary {
   if (total === undefined || !janky) throw new Error('no frame summary in gfxinfo output');
   const hist = /^HISTOGRAM:(.*)$/m.exec(text)?.[1] ?? '';
   const histogram = { frames: 0, over16: 0, over700: 0 };
-  for (const [, ms, n] of hist.matchAll(/(\d+)ms=(\d+)/g)) {
+  // each bucket from the first digit of its number, after what is no digit, so that a long run of digits is read once
+  for (const [, ms, n] of ` ${hist}`.matchAll(/\D(\d+)ms=(\d+)/g)) {
     histogram.frames += Number(n);
     if (Number(ms) > 16) histogram.over16 += Number(n);
     if (Number(ms) >= FROZEN_FRAME_MS) histogram.over700 += Number(n);

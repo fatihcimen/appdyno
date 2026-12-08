@@ -23,12 +23,18 @@ export type RunSpan = {
 export const SPAN_ID = /^[a-z0-9_]+(\.[a-z0-9_]+)*$/;
 
 /** Any name in that form: `MarkedTests.ListTests.test_Open_2Times` is `markedtests.listtests.test_open_2times`. */
-export const spanId = (name: string) =>
-  name
+export const spanId = (name: string) => {
+  const id = name
     .toLowerCase()
     .replace(/[^a-z0-9_.]+/g, '_')
-    .replace(/_*\.[._]*/g, '.')
-    .replace(/^[._]+|[._]+$/g, '');
+    // a run of dots and underscores with a dot in it is one dot
+    .replace(/[._]+/g, (run) => (run.includes('.') ? '.' : run));
+  // and none at either end, found from each end: a pattern for the last would try each of a long run in the middle
+  let [from, to] = [0, id.length];
+  while (from < to && '._'.includes(id.charAt(from))) from++;
+  while (to > from && '._'.includes(id.charAt(to - 1))) to--;
+  return id.slice(from, to);
+};
 
 /** What a test or the app writes, to its log or its output: `APPDYNO_MARK checkout.pay begin`. */
 const MARK = /\bAPPDYNO_MARK (\S+) (begin|end)\b/;

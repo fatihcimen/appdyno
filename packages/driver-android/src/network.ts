@@ -18,7 +18,7 @@ import {
   type NetworkVia,
 } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
-import { assertPkg, endedAgo, shq, type Adb } from './adb.js';
+import { assertPkg, endedAgo, literal, shq, type Adb } from './adb.js';
 import { androidDartVm } from './dart-vm.js';
 import { PROBE_SEES, ProbeCapture, probeRefusal } from './probe-capture.js';
 import { traceProcessor } from './tools.js';
@@ -149,7 +149,7 @@ export class AndroidNetwork implements NetworkSource {
 
   private async uid(app: string) {
     const out = await this.sh(`cmd package list packages -U ${shq(assertPkg(app))}`);
-    const uid = new RegExp(`package:${app.replace(/\./g, '\\.')} uid:(\\d+)`).exec(out)?.[1];
+    const uid = new RegExp(`package:${literal(app)} uid:(\\d+)`).exec(out)?.[1];
     if (!uid) throw new DeviceError('APP_NOT_RUNNING', `${app} is not installed`);
     return uid;
   }

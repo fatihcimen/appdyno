@@ -125,6 +125,14 @@ describe('the lines that place a view', () => {
       'padding = 2dp',
       'CoordinatorLayout.LayoutParams: its own fields are not read',
     ]);
+    // a class nested twice, named as its source writes it
+    const nested = placement({
+      parent: ['com.example.Outer$Inner', 'android.view.ViewGroup'],
+      params: ['com.example.Outer$Inner$LayoutParams'],
+    });
+    expect(placementLines(nested, names).at(-1)).toBe(
+      'Outer.Inner.LayoutParams: its own fields are not read',
+    );
   });
 
   it('gives back the dp a value was written in, through the pixels it was rounded to', () => {

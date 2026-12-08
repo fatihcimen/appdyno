@@ -1,6 +1,6 @@
 import { must } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
-import { assertPkg } from './adb.js';
+import { assertPkg, literal } from './adb.js';
 
 type Shell = (command: string) => Promise<string>;
 
@@ -32,7 +32,7 @@ export function overridesOf(dump: string, pkg: string) {
     const name = /name=(\w+)/.exec(line)?.[1];
     if (!name || !(COMPAT_CHANGES as readonly string[]).includes(name)) continue;
     // an override is listed by its package, in the change's own braces
-    const on = new RegExp(`[{ ,]${pkg.replace(/\./g, '\\.')}=(true|false)[,}]`).exec(line)?.[1];
+    const on = new RegExp(`[{ ,]${literal(pkg)}=(true|false)[,}]`).exec(line)?.[1];
     if (on) held.set(name, on === 'true' ? 'on' : 'off');
   }
   return held;

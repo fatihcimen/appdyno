@@ -172,20 +172,35 @@ export function appFacts() {
 const quoted = (word: string) =>
   /^[\w@%+=:,./-]+$/.test(word) ? word : `'${word.replace(/'/g, `'\\''`)}'`;
 
-/** A word as `quoted` wrote it, plain or in single quotes, and the space or end after it. */
-const QUOTED = /(?:([\w@%+=:,./-]+)|'((?:[^']|'\\'')*)')(?: |$)/y;
+/** A word `quoted` left as it was. */
+const PLAIN = /[\w@%+=:,./-]+/y;
+/** A quote inside a quoted word, as `quoted` wrote it. */
+const INNER = `'\\''`;
 
 /**
  * The words of a line `rerunOf` wrote, as its quoting gives them back: undefined for a line it could not have written,
- * as one edited by hand. No shell reads it.
+ * as one edited by hand. No shell reads it. Each word is plain or in single quotes, with a space or the end after it.
  */
 export function rerunWords(line: string): string[] | undefined {
   const words: string[] = [];
-  QUOTED.lastIndex = 0;
-  while (QUOTED.lastIndex < line.length) {
-    const word = QUOTED.exec(line);
-    if (!word) return undefined;
-    words.push(word[1] ?? (word[2] ?? '').replaceAll(`'\\''`, `'`));
+  for (let at = 0; at < line.length;) {
+    let end: number;
+    if (line.startsWith("'", at)) {
+      // to the quote that closes it: a quote inside is written as INNER
+      end = at + 1;
+      while (end < line.length && (line[end] !== "'" || line.startsWith(INNER, end)))
+        end += line[end] === "'" ? INNER.length : 1;
+      if (end >= line.length) return undefined;
+      words.push(line.slice(at + 1, end).replaceAll(INNER, `'`));
+      end += 1;
+    } else {
+      PLAIN.lastIndex = at;
+      if (!PLAIN.test(line)) return undefined;
+      end = PLAIN.lastIndex;
+      words.push(line.slice(at, end));
+    }
+    if (end < line.length && line[end] !== ' ') return undefined;
+    at = end + 1;
   }
   return words;
 }
