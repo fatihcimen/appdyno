@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { run, sleep } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { SIM_CANNOT } from './sim-events.js';
-import { HID_FIRST_ANSWER_MS, startSimHid } from './simhelper.js';
+import { HID_FIRST_ANSWER_MS, startSimHid, type HelperProcess } from './simhelper.js';
 import { assertUdid, xcodeEnv, xcodeTool } from './simctl.js';
 
 /** One built-in display of a simulator: its screen id, and its size in points and in pixels as its panel stands. */
@@ -175,12 +175,51 @@ const AGAIN_AFTER_MS = 4_000;
  */
 const KEPT_MS = 1_500;
 
-/** The hinge set to an angle through the input helper, which stays until `done`: an event of a helper gone at once is lost. */
-async function hingeBy(udid: string, degrees: number, done: () => Promise<unknown>) {
-  const helper = await startSimHid(udid);
+/** The windows on each foldable simulator, by its udid, each told as a fold sent here goes out. */
+const WINDOWS = new Map<string, Set<() => void>>();
+
+/**
+ * A window's word as a fold sent here goes out, said just before the event: the display going dark draws its wipe into
+ * the surface the window shows, so the window holds what it showed until the other display has lit. What it gives back
+ * ends it.
+ */
+export function onFoldSent(udid: string, told: () => void) {
+  const windows = WINDOWS.get(udid) ?? new Set();
+  WINDOWS.set(udid, windows.add(told));
+  return () => {
+    windows.delete(told);
+  };
+}
+
+/** A window's copy of the picture it shows took 1 to 4 ms on a Duo simulator: the event waits for it, as the copy is of no wipe. */
+const COPIED_MS = 50;
+
+/** Each window on the simulator told of the fold that goes out now. */
+export async function foldSent(udid: string) {
+  const windows = [...(WINDOWS.get(udid) ?? [])];
+  for (const told of windows) told();
+  if (windows.length > 0) await sleep(COPIED_MS);
+}
+
+/**
+ * The hinge set to an angle through the input helper, which stays until `done`: an event of a helper gone at once is
+ * lost. One that changes the display shown, `moves`, is said to the windows on the simulator just before it goes.
+ */
+export async function hingeBy(
+  udid: string,
+  degrees: number,
+  done: () => Promise<unknown>,
+  moves: boolean,
+  start: (udid: string) => Promise<HelperProcess> = startSimHid,
+) {
+  const helper = await start(udid);
   try {
-    // the daemon's first answer, and 2 s for the one after the event
-    const sent = await helper.call({ op: 'hinge', degrees }, HID_FIRST_ANSWER_MS + 4_000);
+    // the daemon's first answer on the hinge's service, a second or more, comes first: a window holds its picture from
+    // just before the event, not through that wait
+    const ready = await helper.call({ op: 'hingeReady' }, HID_FIRST_ANSWER_MS + 2_000);
+    if (ready.ok && moves) await foldSent(udid);
+    // 2 s for the answer after the event
+    const sent = ready.ok ? await helper.call({ op: 'hinge', degrees }, 4_000) : ready;
     if (!sent.ok)
       throw new DeviceError(
         'UNSUPPORTED',
@@ -204,10 +243,11 @@ export class SimulatorFold {
   constructor(
     private readonly udid: string,
     private readonly displays: () => Promise<SimDisplay[]> = () => simDisplays(udid),
-    private readonly hinge: (degrees: number, done: () => Promise<unknown>) => Promise<void> = (
-      degrees,
-      done,
-    ) => hingeBy(udid, degrees, done),
+    private readonly hinge: (
+      degrees: number,
+      done: () => Promise<unknown>,
+      moves: boolean,
+    ) => Promise<void> = (degrees, done, moves) => hingeBy(udid, degrees, done, moves),
   ) {}
 
   /** A simulator found with one built-in display, which has no more the next time a window reads its fold row. */
@@ -249,8 +289,8 @@ export class SimulatorFold {
       }
     };
     const kept = followed();
-    await this.hinge(degrees, () => (kept ? sleep(KEPT_MS) : follow(AGAIN_AFTER_MS)));
-    if (!followed()) await this.hinge(degrees, () => follow(FOLLOWS_MS - AGAIN_AFTER_MS));
+    await this.hinge(degrees, () => (kept ? sleep(KEPT_MS) : follow(AGAIN_AFTER_MS)), !kept);
+    if (!followed()) await this.hinge(degrees, () => follow(FOLLOWS_MS - AGAIN_AFTER_MS), true);
     if (!followed())
       throw new DeviceError(
         'UNSUPPORTED',

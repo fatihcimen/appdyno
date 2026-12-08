@@ -1,6 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
-import { displaysOf, ShownDisplay, SimulatorFold, type SimDisplay } from '../src/sim-fold.js';
+import {
+  displaysOf,
+  hingeBy,
+  onFoldSent,
+  ShownDisplay,
+  SimulatorFold,
+  type SimDisplay,
+} from '../src/sim-fold.js';
 import { onSurface, turnsOf } from '../src/mirror-sim.js';
+import type { HelperProcess } from '../src/simhelper.js';
 
 /** What `devicectl device info displays` answered for an iPhone Duo simulator, iOS 27.2, closed: what is read of it. */
 const answer = (open: boolean) => ({
@@ -52,20 +60,25 @@ const INNER: SimDisplay = {
   scale: 3,
 };
 
-/** A Duo whose display follows the hinge past half way; `stuck`: one that takes the angle and stays as it is. */
+/**
+ * A Duo whose display follows the hinge past half way; `stuck`: one that takes the angle and stays as it is. `moved`:
+ * whether each angle was sent as one that changes the display shown.
+ */
 const duo = (stuck = false) => {
   let open = false;
   const angles: number[] = [];
+  const moved: boolean[] = [];
   const fold = new SimulatorFold(
     'DUO',
     () => Promise.resolve(displaysOf(answer(open))),
-    async (degrees, done) => {
+    async (degrees, done, moves) => {
       angles.push(degrees);
+      moved.push(moves);
       if (!stuck) open = degrees >= 90;
       await done();
     },
   );
-  return { fold, angles };
+  return { fold, angles, moved };
 };
 
 describe("a foldable simulator's fold", () => {
@@ -79,7 +92,7 @@ describe("a foldable simulator's fold", () => {
   });
 
   it('is closed, open or half by the angle sent, read by the active display, and half only as set here', async () => {
-    const { fold, angles } = duo();
+    const { fold, angles, moved } = duo();
     expect(await fold.poses()).toEqual(['closed', 'half', 'open']);
     expect(await fold.get()).toBe('closed');
     expect(await fold.set('open')).toBe(
@@ -92,15 +105,18 @@ describe("a foldable simulator's fold", () => {
     expect(await fold.set('closed')).toContain('display 1398x2034 at 3x');
     expect(await fold.get()).toBe('closed');
     expect(angles).toEqual([180, 90, 0]);
+    // half from open leaves the inner display shown, and a window has nothing to hold through
+    expect(moved).toEqual([true, false, true]);
     await expect(fold.set('flat')).rejects.toThrow('fold: closed, half, open, not flat');
   });
 
   it('sends an angle the display did not follow once more, then says the simulator stayed', async () => {
-    const { fold, angles } = duo(true);
+    const { fold, angles, moved } = duo(true);
     await expect(fold.set('open')).rejects.toThrow(
       'asked for fold open and the simulator stays closed',
     );
     expect(angles).toEqual([180, 180]);
+    expect(moved).toEqual([true, true]);
   }, 20_000);
 
   it("keeps the hinge's helper 1.5 s after an angle that leaves the display shown, as one ended at once lost its event", async () => {
@@ -119,6 +135,25 @@ describe("a foldable simulator's fold", () => {
     await fold.set('open');
     expect(kept.map((ms) => ms >= 1_450)).toEqual([true, true]);
   }, 20_000);
+
+  it("tells the simulator's windows of an angle that changes the display just before it goes, after the helper's first answer", async () => {
+    const steps: string[] = [];
+    const helper = {
+      call: (q: { op: string }) => Promise.resolve({ ok: steps.push(q.op) > 0 }),
+      close: () => steps.push('close'),
+    } as unknown as HelperProcess;
+    const ended = onFoldSent('DUO', () => steps.push('told'));
+    const done = () => Promise.resolve(steps.push('done'));
+    await hingeBy('DUO', 0, done, true, () => Promise.resolve(helper));
+    await hingeBy('DUO', 90, done, false, () => Promise.resolve(helper));
+    ended();
+    await hingeBy('DUO', 180, done, true, () => Promise.resolve(helper));
+    expect(steps).toEqual([
+      ...['hingeReady', 'told', 'hinge', 'done', 'close'],
+      ...['hingeReady', 'hinge', 'done', 'close'],
+      ...['hingeReady', 'hinge', 'done', 'close'],
+    ]);
+  });
 
   it('refuses a simulator with one display in the words every simulator did', async () => {
     let asked = 0;

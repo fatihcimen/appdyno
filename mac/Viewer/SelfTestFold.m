@@ -1,5 +1,7 @@
 // A device that folds, as CoreSimulator gives one: two screens, the cover's and the inner display's, which present by
-// turns while a fold goes and once more as one goes dark; the display the parent names is the one the window shows.
+// turns while a fold goes and once more as one goes dark; the display the parent names is the one the window shows, and
+// the wipe of the one going dark, as a fold appdyno sends goes, is never shown.
+#import "FoldHold.h"
 #import "SelfTest.h"
 
 @interface MVSourceSurface (Folds)
@@ -14,6 +16,8 @@
 - (void)give;
 /// A frame drawn into it.
 - (void)present;
+/// Its picture, all of one level, drawn in place as the simulator draws.
+- (void)paint:(uint8_t)level;
 @end
 
 @implementation MVFoldScreen {
@@ -45,6 +49,12 @@
   dispatch_sync(_queue, ^{
     self->_frame();
   });
+}
+- (void)paint:(uint8_t)level {
+  IOSurfaceRef s = (__bridge IOSurfaceRef)_surface;
+  IOSurfaceLock(s, 0, NULL);
+  memset(IOSurfaceGetBaseAddress(s), level, IOSurfaceGetAllocSize(s));
+  IOSurfaceUnlock(s, 0, NULL);
 }
 @end
 
@@ -81,9 +91,15 @@
 }
 @end
 
+/// A tick, as Stage passes one on to a source that takes them.
+static void tick(id<MVSource> source, NSDictionary *message) {
+  if ([source respondsToSelector:@selector(tick:)]) [source tick:message];
+}
+
 void MVCheckFold(void) {
   MVFoldScreen *cover = [[MVFoldScreen alloc] initWide:1398 high:2034];
   MVFoldScreen *inner = [[MVFoldScreen alloc] initWide:2007 high:2853];
+  [cover paint:200];
   // a window opened on a device open: the parent names the inner display, whose surface comes after the cover's
   MVShapeSink *sink = [MVShapeSink new];
   MVSourceSurface *open = [[MVSourceSurface alloc] initWithOptions:@{@"turns": @3,
@@ -95,20 +111,53 @@ void MVCheckFold(void) {
   [inner give];
   MVPump(0.4);
   MVCheck(@"fold: a window opened on a device open starts on the display named, stood up, though its surface came second", [sink.shapes isEqual:@[@"2007x2853/3"]] && sink.lastSurface == inner.surface, sink.shapes.description);
+  // a picture that moves, and both displays' presents, as a fold no one sent here gives them: the display named is shown
+  // as it draws, and a tick that names no fold copies nothing
   for (int i = 0; i < 3; i++) {
+    [inner paint:(uint8_t)(150 + 20 * i)];
     [cover present];
     [inner present];
   }
-  MVCheck(@"fold: the other display's presents, as both give them while a fold goes, move nothing from the one named", [sink.shapes isEqual:@[@"2007x2853/3"]] && sink.lastSurface == inner.surface, sink.shapes.description);
-  // closed: the parent's word, as Stage passes it on, turns and the display together
+  tick(open, @{@"op": @"tick",
+               @"w": @2007,
+               @"h": @2853});
+  MVPump(0.05);
+  MVCheck(@"fold: the other display's presents, as both give them while a fold goes, move nothing from the one named, shown live", [sink.shapes isEqual:@[@"2007x2853/3"]] && sink.lastSurface == inner.surface, sink.shapes.description);
+  // closing, sent here: the picture shown as the fold goes out is copied, once, and held through the wipe the display
+  // shown then draws in place, and through the other's presents
+  tick(open, @{@"op": @"tick",
+               @"fold": @YES});
+  MVPump(0.05);
+  id held = sink.lastSurface;
+  [inner paint:20];
+  [inner present];
+  for (int i = 0; i < 3; i++) {
+    [inner paint:0];
+    [inner present];
+    [cover present];
+  }
+  int heldLit = held ? MVLitOf((__bridge IOSurfaceRef)held) : -1;
+  MVCheck(@"fold: a fold sent holds the picture shown as it went out, a copy, through the wipe and the other display's presents", held && held != inner.surface && heldLit == 190 && sink.lastSurface == held && [sink.shapes isEqual:@[@"2007x2853/3"]], [NSString stringWithFormat:@"%@, held %d", sink.shapes, heldLit]);
+  // the parent's word, as Stage passes it on, turns and the display together, as the cover begins to light: the picture
+  // held stays until it has, and the cover comes with its shape, one change
+  [cover paint:0];
   [open setTurns:0];
   [open showSized:CGSizeMake(1398, 2034)];
-  MVPump(0.2);
-  MVCheck(@"fold: the turns and the display named with them are one change of shape, never the old display turned", [sink.shapes isEqual:@[@"2007x2853/3", @"1398x2034/0"]], sink.shapes.description);
+  MVPump(0.1);
+  BOOL named = sink.lastSurface == held && sink.shapes.count == 1;
+  for (int level = 60; level <= 200; level += 70) {
+    [cover paint:(uint8_t)level];
+    [cover present];
+  }
+  BOOL lighting = sink.lastSurface == held && sink.shapes.count == 1;
+  MVPump(0.35);
+  NSDictionary *counted = sink.stats.counters;
+  NSString *released = [NSString stringWithFormat:@"named %d lighting %d %@ %@", named, lighting, sink.shapes, counted];
+  MVCheck(@"fold: the display named is shown once it has lit, with its turns, one change of shape from the picture held, one copy", named && lighting && [sink.shapes isEqual:@[@"2007x2853/3", @"1398x2034/0"]] && sink.lastSurface == cover.surface && [counted[@"foldCopies"] intValue] == 1 && [counted[@"foldHolds"] intValue] == 1, released);
   [inner present];
   [cover present];
   [inner present];
-  MVCheck(@"fold: the inner display's present as it goes dark, after the cover took over, takes nothing", sink.lastSurface == cover.surface && sink.shapes.count == 2, sink.shapes.description);
+  MVCheck(@"fold: the inner display's presents as it goes dark, after the cover took over, take nothing", sink.lastSurface == cover.surface && sink.shapes.count == 2, sink.shapes.description);
   [open setTurns:1];
   MVPump(0.2);
   MVCheck(@"fold: turns alone are said once", [sink.shapes.lastObject isEqual:@"1398x2034/1"] && sink.shapes.count == 3, sink.shapes.description);
@@ -139,6 +188,23 @@ void MVCheckFold(void) {
   [inner present];
   MVCheck(@"fold: with no display named, the one that presents is shown", [plain.shapes isEqual:@[@"1398x2034/0", @"2007x2853/0"]] && plain.lastSurface == inner.surface, plain.shapes.description);
   [any stop];
+
+  // a fold sent that nothing follows: the picture held goes after the ceiling, for the display as it is, counted
+  MVShapeSink *stuck = [MVShapeSink new];
+  MVSourceSurface *closed = [[MVSourceSurface alloc] initWithOptions:@{@"w": @1398,
+                                                                       @"h": @2034}
+                                                                sink:stuck];
+  [closed registerScreens:@[cover, inner]];
+  [cover give];
+  [inner give];
+  tick(closed, @{@"op": @"tick",
+                 @"fold": @YES});
+  MVPump(0.1);
+  id stuckHeld = stuck.lastSurface;
+  MVPump(MVFoldCeilingMs / 1000 + 0.1);
+  NSString *cut = [NSString stringWithFormat:@"held %d %@", stuckHeld && stuckHeld != cover.surface, stuck.stats.counters];
+  MVCheck(@"fold: a fold sent that nothing follows lets the picture held go after the ceiling, for the display as it is, counted", stuckHeld && stuckHeld != cover.surface && stuck.lastSurface == cover.surface && [stuck.stats.counters[@"foldHoldsCut"] intValue] == 1, cut);
+  [closed stop];
 
   // a display named whose surface never comes: the first there is shown, rather than none
   MVShapeSink *stale = [MVShapeSink new];

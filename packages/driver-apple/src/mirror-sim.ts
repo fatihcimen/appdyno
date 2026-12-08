@@ -16,7 +16,7 @@ import {
 } from '@appdyno/core';
 import { DeviceError, type Key, KEY_USAGES, keyOfUsage } from '@appdyno/protocol';
 import { applePress } from './mirror-press.js';
-import { LAST_SHOWN, ShownDisplay, simDisplays } from './sim-fold.js';
+import { LAST_SHOWN, onFoldSent, ShownDisplay, simDisplays } from './sim-fold.js';
 import { Simctl, xcodeEnv } from './simctl.js';
 import { HID_FIRST_ANSWER_MS, startSimAx, startSimHid, type HelperProcess } from './simhelper.js';
 import { crownRequest, usageOf } from './simtouch.js';
@@ -82,6 +82,8 @@ export class SimulatorMirror implements Mirror {
   /** A foldable's other display, while it is the one shown: a person's touches go to it. */
   private readonly shown: ShownDisplay;
   private say: (text: string) => void = () => undefined;
+  /** Ends the window's word of each fold sent here, which it holds its picture through. */
+  private unfold: () => void = () => undefined;
 
   constructor(
     private readonly udid: string,
@@ -159,6 +161,8 @@ export class SimulatorMirror implements Mirror {
       void this.helper().catch(() => undefined);
       this.followTurns(tell);
       this.say = (text) => tell({ op: 'note', text });
+      this.unfold();
+      this.unfold = onFoldSent(this.udid, () => tell({ op: 'tick', fold: true }));
       const developerDir = xcodeEnv().DEVELOPER_DIR;
       // a foldable as a window last saw it, which its first look tells again
       const last = LAST_SHOWN.get(this.udid);
@@ -298,6 +302,7 @@ export class SimulatorMirror implements Mirror {
   }
 
   async close() {
+    this.unfold();
     clearInterval(this.turnsTimer);
     this.turnsTimer = undefined;
     const helpers = [this.hid, this.reader];

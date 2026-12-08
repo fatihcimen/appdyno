@@ -2,6 +2,7 @@
 // on each present, so the window shows the framebuffer itself. Private API, loaded at run time; selector
 // names follow idb's public headers (see THIRD_PARTY_NOTICES). What fails says so, with no crash. Every call of it is
 // on a queue of its own, so that a main thread at work holds back no present.
+#import "FoldHold.h"
 #import "Viewer.h"
 #import <dlfcn.h>
 #import <objc/runtime.h>
@@ -41,6 +42,8 @@ enum { kBooted = 3 };
   /// The shape last said, which a change of turns and display together says once.
   CGSize _saidSize;
   int _saidTurns;
+  /// A fold appdyno sends: the picture shown as it goes, held through the wipe the device draws over it.
+  MVFoldHold *_hold;
 }
 
 /// Whether this is the surface of the display of that size.
@@ -60,8 +63,45 @@ static BOOL sized(id surface, CGSize size) {
     _named = CGSizeMake([options[@"w"] doubleValue], [options[@"h"] doubleValue]);
     _screens = [NSMutableArray array];
     _surfaces = [NSMapTable strongToStrongObjectsMapTable];
+    __weak MVSourceSurface *weak = self;
+    _hold = [[MVFoldHold alloc] initOnQueue:_queue
+        show:^(IOSurfaceRef held) {
+          [weak showHeld:held];
+        }
+        letGo:^{
+          [weak letGo];
+        }];
   }
   return self;
+}
+
+/// The parent's word that a fold it sends goes out now: what the display shown has drawn is held, copied once.
+- (void)tick:(NSDictionary *)message {
+  if (![message[@"fold"] boolValue]) return;
+  dispatch_async(_queue, ^{
+    if (!self->_stopped && self->_surface && self->_screens.count > 1) [self->_hold sent:self->_surface];
+  });
+}
+
+- (void)showHeld:(IOSurfaceRef)held {
+  id<MVSink> sink = _sink;
+  if (!_hidden) [sink source:self surface:held];
+}
+
+/// A hold ends: the display shown says its shape, which the fold changed, and shows its picture, one change.
+- (void)letGo {
+  if (_stopped || !_surface) return;
+  id<MVSink> sink = _sink;
+  sink.stats.counters = _hold.counters;
+  [self sayShape];
+  [self show];
+}
+
+/// The display shown, and its surface: a new one, while a fold is held, is watched as it lights.
+- (void)choose:(id)screen surface:(id)surface {
+  if (screen != _chosen) [_hold chose:surface];
+  _chosen = screen;
+  _surface = surface;
 }
 
 - (void)lost:(NSString *)why {
@@ -155,10 +195,9 @@ static BOOL sized(id surface, CGSize size) {
   BOOL named = sized(surface, _named);
   // the screens' surfaces come a few milliseconds apart, the cover's first: the one named is waited for a moment
   if (!_chosen && !named && _named.width > 0) return [self chooseAnyLater];
-  _chosen = _chosen && !named ? _chosen : screen;
-  if (screen != _chosen) return;
+  if (_chosen && !named && screen != _chosen) return;
   // a fold: a new surface, with no reconnect
-  _surface = surface;
+  [self choose:screen surface:surface];
   [self sayShape];
   [self show];
 }
@@ -174,8 +213,7 @@ static BOOL sized(id surface, CGSize size) {
     for (id screen in strong->_screens) {
       id surface = [strong->_surfaces objectForKey:screen];
       if (!surface) continue;
-      strong->_chosen = screen;
-      strong->_surface = surface;
+      [strong choose:screen surface:surface];
       [strong sayShape];
       [strong show];
       return;
@@ -196,8 +234,7 @@ static BOOL sized(id surface, CGSize size) {
   for (id screen in _screens) {
     id surface = [_surfaces objectForKey:screen];
     if (screen == _chosen || !sized(surface, size)) continue;
-    _chosen = screen;
-    _surface = surface;
+    [self choose:screen surface:surface];
     [self sayShape];
     [self show];
     return;
@@ -206,6 +243,8 @@ static BOOL sized(id surface, CGSize size) {
 
 /** A guest that turns draws sideways in the same surface and no callback says so: its turns come from the parent. */
 - (BOOL)sayShape {
+  // a fold held: its shape is said as the hold ends, with the picture that has it
+  if (_hold.holding) return NO;
   IOSurfaceRef s = (__bridge IOSurfaceRef)_surface;
   CGSize size = CGSizeMake(IOSurfaceGetWidth(s), IOSurfaceGetHeight(s));
   if (CGSizeEqualToSize(size, _saidSize) && _turns == _saidTurns) return NO;
@@ -250,18 +289,18 @@ static BOOL sized(id surface, CGSize size) {
     // the two displays present by turns as a fold goes, and the one going dark once more after: with the display the
     // parent named shown, another's present is no word of a fold
     if (sized(_surface, _named)) return;
-    _chosen = screen;
-    _surface = surface;
+    [self choose:screen surface:surface];
     [self sayShape];
   }
+  if (_hold.holding) return [_hold presented:_surface];
   [self show];
 }
 
 - (void)show {
   id<MVSink> sink = _sink;
   [sink.stats arrived:0 captureMs:-1];
-  if (_hidden) {
-    _stale = YES;
+  if (_hidden || _hold.holding) {
+    _stale = _stale || _hidden;
     [sink.stats dropped:1];
     return;
   }
@@ -271,7 +310,7 @@ static BOOL sized(id surface, CGSize size) {
 - (void)setHidden:(BOOL)hidden {
   dispatch_async(_queue, ^{
     self->_hidden = hidden;
-    if (!hidden && self->_stale && self->_surface) {
+    if (!hidden && self->_stale && self->_surface && !self->_hold.holding) {
       self->_stale = NO;
       [self show];
     }
