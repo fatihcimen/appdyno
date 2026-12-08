@@ -429,26 +429,49 @@ describe("a foldable simulator's window", () => {
     await m.close();
   });
 
-  it('takes the inner display standing up as it closes as no turn, and one held so as one', async () => {
+  it('names the cover as the inner display stands up while it closes, as devicectl has it, and an inner display held so as one', async () => {
     const { now, mirror } = duo();
     now.open = true;
     const m = mirror();
     const told: unknown[] = [];
     await m.open(undefined, undefined, (x) => told.push(x));
     await vi.waitFor(() => expect(told).toEqual([INNER]));
-    // closing: the app stands up on the inner display for two reads, the fixture's for longer, before the cover takes over
+    // closing: the app stands up on the inner display, under the fixture's Dialog for 3.9 to 4.1 s after the cover took
+    // over; devicectl has the cover from the first such read, and the cover is named then
     const standing = { ok: true, orientation: 1, screen: [669, 951], main: [466, 678] };
-    now.reads.push(standing, standing);
+    now.reads.push(...Array<typeof standing>(16).fill(standing));
     now.open = false;
-    await vi.waitFor(() => expect(told).toEqual([INNER, COVER]));
+    await new Promise((r) => setTimeout(r, 800));
+    expect(told).toEqual([INNER, COVER]);
     await new Promise((r) => setTimeout(r, 600));
     expect(told).toEqual([INNER, COVER]);
+    now.reads.splice(0);
     // opened again and held upright: devicectl still lists the inner display, and the turn is taken
     now.open = true;
     await vi.waitFor(() => expect(told).toEqual([INNER, COVER, INNER]));
     now.reads.push(standing, standing, standing, standing);
     const held = { op: 'turns', turns: 0, w: 2007, h: 2853 };
     await vi.waitFor(() => expect(told).toEqual([INNER, COVER, INNER, held]));
+    await m.close();
+  });
+
+  it('takes the inner display upright, read as an app on the cover starts again, as no change while devicectl has the cover', async () => {
+    const { now, mirror } = duo();
+    const m = mirror();
+    const told: unknown[] = [];
+    await m.open(undefined, undefined, (x) => told.push(x));
+    await vi.waitFor(() => expect(told).toEqual([COVER]));
+    // the app stopped on the closed device: a read says the inner display, upright, which the window showed for 0.2 s
+    const standing = { ok: true, orientation: 1, screen: [669, 951], main: [466, 678] };
+    now.reads.push(standing, standing);
+    await new Promise((r) => setTimeout(r, 800));
+    expect(told).toEqual([COVER]);
+    // opened and held upright: devicectl lists the inner display, and it is taken with its turn
+    now.open = true;
+    now.reads.push(standing, standing, standing, standing);
+    await vi.waitFor(() =>
+      expect(told.slice(0, 2)).toEqual([COVER, { op: 'turns', turns: 0, w: 2007, h: 2853 }]),
+    );
     await m.close();
   });
 
