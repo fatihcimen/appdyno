@@ -26,5 +26,5 @@ android {
 }
 
 dependencies {
-    implementation("com.google.firebase:firebase-messaging:26.0.1")
+    implementation("com.google.firebase:firebase-messaging:26.0.2")
 }

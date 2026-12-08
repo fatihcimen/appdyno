@@ -61,9 +61,9 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.foundation:foundation")
     // the client most apps make requests with, WebSockets and streams included: in this test app alone
-    implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation("com.squareup.okhttp3:okhttp:5.5.1")
     // a bottom sheet as Material's views build it: the window and the ids an app's sheet has
     implementation("com.google.android.material:material:1.14.0")
     // a screen laid out as most apps' are, in a ConstraintLayout; the version Material brings already
-    implementation("androidx.constraintlayout:constraintlayout:2.2.1")
+    implementation("androidx.constraintlayout:constraintlayout:2.2.2")
 }
