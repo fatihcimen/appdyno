@@ -10,6 +10,7 @@ import { DEFAULT_POLICY, ServerContext } from '@appdyno/ops';
 import { checkedOps } from '@appdyno/testing/calls.js';
 import { opCaller, type Call, runnerPhones } from './helpers.js';
 import { Adb, androidProvider, simulatorProvider, decodePng, Devicectl } from './workspace.js';
+import { takeAwayEvents } from './emulator-events.js';
 import { untilWithin } from './until.js';
 
 /**
@@ -828,24 +829,7 @@ describe.skipIf(!android.startsWith('emulator-'))('emulator events on Android', 
     await h.ok('launch_app');
     return () => h.ctx.close();
   }, 240_000);
-  // what the cases bring in goes, with the notifications of it, failed or not: a run's SMS and missed call each, piled up
-  // on a long-lived emulator, starved its System UI, and the heads-up banner it showed on restart took another suite's touch
-  afterAll(async () => {
-    const sh = (command: string) => adb.exec(android, command).catch((e: unknown) => String(e));
-    // the shell writes the SMS store only where its app op says so, which is put back: "No operations." where none was
-    // set, which `default` puts back, and not the default mode it names
-    const was = /WRITE_SMS: (\w+)/.exec(await sh('appops get com.android.shell WRITE_SMS'))?.[1];
-    await sh('appops set com.android.shell WRITE_SMS allow');
-    await sh(`content delete --uri content://sms --where "address='${SMS_FROM}'"`);
-    await sh(`appops set com.android.shell WRITE_SMS ${was ?? 'default'}`);
-    await sh(`content delete --uri content://call_log/calls --where "number='${CALLER}'"`);
-    // a stopped app's notifications go with it
-    await sh(
-      'am force-stop com.google.android.apps.messaging; am force-stop com.google.android.dialer',
-    );
-    const left = await sh('content query --uri content://sms --projection address');
-    expect(left).not.toContain(`address=${SMS_FROM}`);
-  }, 60_000);
+  afterAll(() => takeAwayEvents(adb, android, { sms: SMS_FROM, calls: CALLER }), 60_000);
 
   it('sets the battery and puts it back', async () => {
     const level = async () => /level: (\d+)/.exec(await adb.exec(android, 'dumpsys battery'))?.[1];
