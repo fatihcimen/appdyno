@@ -1,6 +1,7 @@
 // The Performance pane, top down: one sentence, three figures, a minute of readings, the measures, and what they came to,
 // now and before. The measures are the ones an agent calls, run by the parent and kept with every other run: this draws what
 // it is told.
+#import "List.h"
 #import "Place.h"
 #import "Readings.h"
 #import "Words.h"
@@ -102,6 +103,10 @@ static NSView *grouped(NSArray<NSView *> *rows) {
     _none = MVEmptyCard(@"chart.bar.xaxis", @"No results yet. A measure gives you a number to compare against.");
     _results = [MVList new];
     [_results letRowsArrive];
+    __weak MVPerfPane *weak = self;
+    _results.onHeights = ^{
+      [weak fitResults];
+    };
     _resultsCard = MVCardInset(_results, 2, 0);
     _slack = [NSView new];
     [_slack setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
@@ -317,6 +322,21 @@ static double measuredAt(NSDictionary *result) {
     if (![rowOfResult(all[i]).detail isEqual:drawn[i].detail]) return [self listResults];
 }
 
+/// The card as tall as its rows and no taller: what is left stands under it, not empty inside it. Its style keeps a margin
+/// over the first row, and as much under the last. Each row is measured first, where one below what showed was guessed,
+/// and the card is made again as their words wrap anew at a new width: rows listed before the pane stood were measured
+/// as one line each, and a judged journey's second line was cut.
+- (void)fitResults {
+  NSTableView *table = (NSTableView *)_results.documentView;
+  NSInteger last = table.numberOfRows - 1;
+  if (last >= 0) {
+    // the rows' heights asked, as the list asks them, and then any guessed measured
+    [table rectOfRow:last];
+    [_results measureGuessedTo:(NSUInteger)last];
+  }
+  _fit.constant = (last >= 0 ? NSMaxY([table rectOfRow:last]) + NSMinY([table rectOfRow:0]) : 0) + 4;
+}
+
 - (void)listResults {
   NSMutableArray<MVRow *> *rows = [NSMutableArray array];
   for (NSDictionary *result in self.allResults) [rows addObject:rowOfResult(result)];
@@ -324,10 +344,7 @@ static double measuredAt(NSDictionary *result) {
   _results.rows = rows;
   _none.hidden = _results.rows.count > 0;
   _resultsCard.hidden = !_none.hidden;
-  // the card as tall as its rows and no taller: what is left stands under it, not empty inside it. Its style keeps a margin
-  // over the first row, and as much under the last
-  NSTableView *table = (NSTableView *)_results.documentView;
-  _fit.constant = (table.numberOfRows ? NSMaxY([table rectOfRow:table.numberOfRows - 1]) + NSMinY([table rectOfRow:0]) : 0) + 4;
+  [self fitResults];
   // only what was just measured is news: a window opening on old results shows them
   if (first && _none.hidden && _measured) MVSlideIn(_resultsCard, kFirstFrom);
 }

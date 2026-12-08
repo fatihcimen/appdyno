@@ -24,6 +24,11 @@ NSString *MVSettingWords(NSString *setting);
 @property(nonatomic, readonly) NSString *said;
 @end
 
+/// A pop-up whose size is asked of the system once for what it shows and holds: on macOS 26 each ask is a layout of
+/// SwiftUI's, and the pane's two held its first show with nothing found 9 ms of 11.
+@interface MVKeptSizeChoice : NSPopUpButton
+@end
+
 /// The pane's state, which its parts in two files share.
 @interface MVAuditPane () {
   NSTextField *_state;

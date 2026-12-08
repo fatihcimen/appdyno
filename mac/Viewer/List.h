@@ -1,4 +1,5 @@
-// A list's own parts, for the two files it is written in: its table, its rows' cells, and what one file asks of the other.
+// A list's own parts, for the files it is written in and a pane that asks more of it: its table, its rows' cells, and what
+// one file asks of another.
 #import "Window.h"
 
 NS_ASSUME_NONNULL_BEGIN
@@ -35,7 +36,30 @@ NS_ASSUME_NONNULL_BEGIN
   NSArray<MVRow *> *_rows;
   MVKeyTable *_table;
   BOOL _arrives, _lines, _still;
+  /// A wrapping row's height by the width it wraps at and its line beneath, measured once.
+  NSCache<NSString *, NSNumber *> *_heights;
+  /// Wrapping rows below what shows whose heights were guessed, to be measured a pass later; the guess, the last height
+  /// measured; and whether a pass is on its way.
+  NSMutableIndexSet *_guessed;
+  CGFloat _guess;
+  BOOL _measuring;
 }
+/// Told as rows' heights change after they were given: a guess measured, or their words wrapped anew at a new width. A
+/// card as tall as its rows follows by it.
+@property(nonatomic, copy, nullable) void (^onHeights)(void);
+@end
+
+/// How wide a row's line beneath may wrap: the column's width, less the inset style's margins and what stands before it.
+CGFloat MVWrapWidth(NSTableView *table, MVRow *row);
+
+/// Rows whose line beneath wraps: their heights, and their cells.
+@interface MVList (Wraps)
+/// A wrapping row's height, `lowest` the least a row of the list may have.
+- (CGFloat)wrappedHeight:(NSInteger)at lowest:(CGFloat)lowest;
+/// The rows up to `last` measured, where their heights were guessed: a row brought into view stands where it will stay.
+- (void)measureGuessedTo:(NSUInteger)last;
+/// A cell for a wrapping row with no button, dot or tile, `indent` points in; nil for any other row.
+- (nullable MVRowCell *)wrapCell:(MVRow *)row in:(NSTableView *)table indent:(CGFloat)indent;
 @end
 
 /// A list of one-line rows under headings that stay in sight.

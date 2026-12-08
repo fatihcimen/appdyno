@@ -125,6 +125,42 @@ static void checkLongIdWhole(void) {
   MVCheck(@"performance: a refused measure's row reads its whole app id", line && NSHeight(line.frame) >= NSHeight(needed) - 1 && NSContainsRect(list.documentVisibleRect, [list.documentView convertRect:line.bounds fromView:line]), [NSString stringWithFormat:@"%.0f for %.0f", NSHeight(line.frame), NSHeight(needed)]);
 }
 
+/// Journeys the gate judged, kept, each saying why: their card was made as tall as their rows when they were listed, those
+/// below the one row it showed guessed, or all of them measured as one line where the pane had no width yet.
+static void checkCardFitsRows(void) {
+  NSArray<NSString *> *why = @[@"Regression found, measured again, median of 5",
+                               @"Could not judge: the flow's steps changed since its baseline, too few samples, median of 5, loaded Mac",
+                               @"Passed, median of 5"];
+  NSMutableArray<NSDictionary *> *kept = [NSMutableArray array];
+  for (NSUInteger i = 0; i < 6; i++)
+    [kept addObject:@{@"ok": @YES,
+                      @"title": @"Journey",
+                      @"value": @"1840 ms",
+                      @"verdict": @[@"regression", @"inconclusive", @"pass"][i % 3],
+                      @"detail": why[i % 3],
+                      @"at": @(1577836800000 - i * 60000.0)}];
+  NSMutableArray<NSString *> *off = [NSMutableArray array];
+  for (NSNumber *stood in @[@YES, @NO]) {
+    MVPerfPane *pane = [[MVPerfPane alloc] initWithFrame:NSMakeRect(0, 0, 276, 1000) target:NSNull.null];
+    NSWindow *window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 320, 1100) styleMask:NSWindowStyleMaskBorderless backing:NSBackingStoreBuffered defer:NO];
+    if (stood.boolValue) {
+      [window.contentView addSubview:pane];
+      [pane showHistory:@{@"results": @[kept.lastObject],
+                          @"app": @"appdyno fixture"}];
+      [window display];
+    }
+    [pane showHistory:@{@"results": kept, @"app": @"appdyno fixture"}];
+    if (!stood.boolValue) [window.contentView addSubview:pane];
+    [window display];
+    MVPump(0.2);
+    [window layoutIfNeeded];
+    NSTableView *table = ((MVList *)[pane valueForKey:@"_results"]).documentView;
+    CGFloat rows = NSMaxY([table rectOfRow:table.numberOfRows - 1]) + NSMinY([table rectOfRow:0]) + 4, card = NSHeight(((NSView *)[pane valueForKey:@"_resultsCard"]).frame);
+    if (table.numberOfRows != 6 || fabs(card - rows) > 1) [off addObject:[NSString stringWithFormat:@"%@: %ld rows, %.0f tall, in a card %.0f tall", stood.boolValue ? @"listed in a pane laid out" : @"listed before", (long)table.numberOfRows, rows, card]];
+  }
+  MVCheck(@"performance: the results' card is as tall as its rows, whose lines wrap, listed before the pane stood and after", !off.count, [off componentsJoinedByString:@"; "]);
+}
+
 /// What was measured is the hub's own words, joined, and said in Turkish each of them.
 static void checkSaidJoined(void) {
   NSWindow *window;
@@ -270,6 +306,7 @@ void MVCheckPerfPane(void) {
   checkNewestFirst();
   checkLongIdWhole();
   checkRefusedWhole();
+  checkCardFitsRows();
   checkAgoMovesOn();
   checkCautionKept();
   checkValueSaid();

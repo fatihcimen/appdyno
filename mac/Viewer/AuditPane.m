@@ -138,7 +138,7 @@ static NSTextField *_Nullable wordsIn(NSView *view) {
     MVHoldContent(_state);
     // on the line of the pane's name, as a list's reload stands in a Mac app's title: the head has the column
     _again = [MVSymbolButton buttonNamed:@"auditAgain" symbol:@"arrow.clockwise" size:14 label:@"Check Again" target:self action:@selector(again:)];
-    _standard = [NSPopUpButton new];
+    _standard = [MVKeptSizeChoice new];
     for (NSInteger i = 0; i < kStandardCount; i++) {
       [_standard addItemWithTitle:kStandards[i][1]];
       _standard.lastItem.representedObject = kStandards[i][0];

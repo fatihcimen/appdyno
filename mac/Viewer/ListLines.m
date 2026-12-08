@@ -107,6 +107,13 @@ static const double kFloatAlpha = 0.9, kChosenAlpha = 0.2, kChosenRound = 10, kC
 
 @implementation MVKeyTable
 
+/// A row brought into view, by a key, a click or a message, is brought to where it stays: the rows above it whose
+/// heights were guessed are measured first.
+- (void)scrollRowToVisible:(NSInteger)row {
+  if (row >= 0 && [self.delegate isKindOfClass:MVList.class]) [(MVList *)self.delegate measureGuessedTo:(NSUInteger)row];
+  [super scrollRowToVisible:row];
+}
+
 - (void)keyDown:(NSEvent *)event {
   NSString *typed = event.charactersIgnoringModifiers;
   unichar c = typed.length ? [typed characterAtIndex:0] : 0;

@@ -86,7 +86,7 @@ static void checkTabs(void) {
                                       @"ok": @YES,
                                       @"ms": @3,
                                       @"said": @"Tap"}]}];
-  MVPump(0.1);
+  MVPumpUntilLines(window.inspector.activity, 4);
   [window.nsWindow displayIfNeeded];
   // in a stack, a scroll view has no height of its own: the list took none where the pane's slack took the room
   NSView *card = [window.inspector.activity valueForKey:@"_card"];

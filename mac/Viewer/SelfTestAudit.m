@@ -73,12 +73,19 @@ static void checkAuditFits(void) {
   MVTestTurkish(NO);
   MVAuditPane *pane = [[MVAuditPane alloc] initWithFrame:NSMakeRect(0, 0, 288, 900)];
   NSMutableArray *many = [NSMutableArray array];
-  for (NSUInteger i = 0; i < 200; i++) [many addObject:findingOn([NSString stringWithFormat:@"Row %lu", (unsigned long)i], i)];
+  for (NSUInteger i = 0; i < 200; i++) {
+    NSMutableDictionary *f = [findingOn([NSString stringWithFormat:@"Row %lu", (unsigned long)i], i) mutableCopy];
+    // each a line beneath of its own, as many at one place say: no row's height is another's, kept from before
+    f[@"count"] = @(i + 2);
+    [many addObject:f];
+  }
   CFTimeInterval began = CACurrentMediaTime();
   [pane show:@{@"op": @"audit", @"state": @"done", @"standard": @"wcag22-aa", @"summary": @"WCAG 2.2 AA", @"issues": many, @"names": names}];
+  double listed = (CACurrentMediaTime() - began) * 1000;
   [pane layoutSubtreeIfNeeded];
   double ms = (CACurrentMediaTime() - began) * 1000;
-  MVCheck(@"audit: 200 findings are shown in under 100 ms", ms < 100 && pane.rows.count == 201, [NSString stringWithFormat:@"%.0f ms, %lu rows", ms, (unsigned long)pane.rows.count]);
+  // where a slow show's time went: its rows made and given to the list, and then the pane laid out
+  MVCheck(@"audit: 200 findings are shown in under 100 ms", ms < 100 && pane.rows.count == 201, [NSString stringWithFormat:@"%.0f ms (%.0f to list, %.0f to lay out), %lu rows", ms, listed, ms - listed, (unsigned long)pane.rows.count]);
 }
 
 /// A contrast read "6.3988:1 #54595D on #F3F3F2, 2.563 to 6.4457:1 over its background": four places, and a range with
@@ -101,6 +108,16 @@ static void checkContrastFigures(void) {
   }
   MVTestTurkish(NO);
   MVCheck(@"audit: a contrast is said in a person's figures, what it needs and its range in words, in either language", [said isEqual:(@[@"6.3:1 #54595D on #F3F3F2, needs 4.5:1; 2.5:1 to 6.4:1 over what is behind it", @"6.3:1, #F3F3F2 üzerinde #54595D, 4.5:1 gerekir; arkasındakine göre 2.5:1 ile 6.4:1 arası"])], [said componentsJoinedByString:@" | "]);
+}
+
+/// A group chosen opens or closes on a later pass of the main thread, after the choice: waited for, as a busy Mac comes
+/// to that pass when it can.
+static void toggled(MVAuditPane *pane, NSString *group) {
+  NSUInteger before = pane.rows.count;
+  [pane choose:group];
+  MVPumpUntil(5, ^BOOL {
+    return pane.rows.count != before;
+  });
 }
 
 void MVCheckAudit(MVWindow *window, NSMutableArray<NSDictionary *> *sent) {
@@ -204,10 +221,8 @@ void MVCheckAudit(MVWindow *window, NSMutableArray<NSDictionary *> *sent) {
                @"standard": @"wcag22-aa",
                @"issues": @[]}];
   MVCheck(@"audit: a re-check keeps the findings shown, dimmed, until its result comes, and holds Export meanwhile", [[pane.rows valueForKey:@"title"] isEqual:want] && [[pane valueForKey:@"_list"] alphaValue] < 1 && !export.enabled, [[pane.rows valueForKey:@"title"] componentsJoinedByString:@"|"]);
-  [pane choose:@"group:Platform guidance"];
-  MVPump(0.1);
-  [pane choose:@"group:Not tested here"];
-  MVPump(0.1);
+  toggled(pane, @"group:Platform guidance");
+  toggled(pane, @"group:Not tested here");
   titles = [pane.rows valueForKey:@"title"];
   MVCheck(@"audit: the platform's guidance and what was not tested open as they are chosen, each criterion by its name", [titles containsObject:MVCapitalized(MVFindingWords(@"30×30 dp"))] && [pane.rows[[titles indexOfObject:MVCapitalized(MVFindingWords(@"30×30 dp"))]].detail hasPrefix:MVCapitalized(MVSentence(@"under 48 dp"))] && [titles containsObject:@"1.2.1 Audio-only and Video-only (Prerecorded)"] && [titles containsObject:@"2.4.2 Page Titled"], [titles componentsJoinedByString:@"|"]);
   NSView *wholeCard = [pane valueForKey:@"_card"];
@@ -234,8 +249,7 @@ void MVCheckAudit(MVWindow *window, NSMutableArray<NSDictionary *> *sent) {
   MVPump(0.1);
   MVCheck(@"audit: Check Again asks for it", [sent.lastObject isEqual:@{@"op": @"control", @"name": @"auditAgain"}], sent.description);
   // the group opened above closes as it opened
-  [pane choose:@"group:Not tested here"];
-  MVPump(0.1);
+  toggled(pane, @"group:Not tested here");
   NSMutableArray<NSString *> *untested = [NSMutableArray array];
   for (int i = 0; i < 47; i++) [untested addObject:[NSString stringWithFormat:@"9.%d", i]];
   [pane show:@{@"op": @"audit",
