@@ -1,4 +1,4 @@
-import { type LaunchReading, type ProfileEntry, must } from '@appdyno/core';
+import { LINE_END, type LaunchReading, must, type ProfileEntry } from '@appdyno/core';
 
 /** The app's first and last counts of `nettop -L`: what it has before the first are not the window's. */
 export function parseNettop(csv: string): { rxBytes: number; txBytes: number } {
@@ -65,6 +65,54 @@ export function parseCpuTime(s: string): number {
 const IDLE =
   /^(mach_msg2?_trap|mach_msg_overwrite|__workq_kernreturn|__psynch_cvwait|__semwait_signal|kevent\w*|__ulock_wait2?|__sigsuspend|__select|poll|__psynch_mutexwait|semaphore_wait_trap|__wait4|read|__recvfrom)$/;
 
+const SPACE = /\s/;
+const DIGIT = /\d/;
+
+/**
+ * A row of the top of stack, `  symbol  (in Image)  12` or `  symbol  12`: its symbol, the spaces around it kept, and
+ * its count. As `^\s+(.+?)\s+\(in [^)]+\)\s+(\d+)\s*$`, then `^\s+(\S.*?)\s+(\d+)\s*$`, take it, in one pass of the
+ * line, as those patterns are not on a long line of spaces.
+ */
+export function topRow(line: string): { symbol: string; count: string } | undefined {
+  const g = line.length - line.trimStart().length;
+  const t = line.trimEnd().length;
+  let r = t;
+  while (r > g && DIGIT.test(line.charAt(r - 1))) r--;
+  let q = r;
+  while (q > 0 && SPACE.test(line.charAt(q - 1))) q--;
+  // spaces first, and last a word of digits alone, after spaces, with words before it
+  if (g === 0 || r === t || q === r || q <= g) return undefined;
+  const count = line.slice(r, t);
+  const symbol = inImage(line, g, q) ?? line.slice(g, q);
+  return LINE_END.test(symbol) ? undefined : { symbol, count };
+}
+
+/**
+ * The symbol of a row whose count follows `(in Image)`: up to the spaces before the first `(in ` from which no `)`
+ * comes before the one that closes it. Where none past the row's first word is, and the image opens the row, the first
+ * pattern took one of the row's spaces for its symbol, the last that ends no line and is not the first or the last.
+ */
+function inImage(line: string, g: number, q: number) {
+  const close = q - 1;
+  if (line.charAt(close) !== ')') return undefined;
+  const from = line.lastIndexOf(')', close - 1) - 3;
+  for (
+    let a = line.indexOf('(in ', Math.max(g + 1, from));
+    a >= 0 && a <= close - 5;
+    a = line.indexOf('(in ', a + 1)
+  ) {
+    if (!SPACE.test(line.charAt(a - 1))) continue;
+    let w = a - 1;
+    while (SPACE.test(line.charAt(w - 1))) w--;
+    const symbol = line.slice(g, w);
+    if (!LINE_END.test(symbol)) return symbol;
+    break;
+  }
+  if (g < from || g > close - 5 || !line.startsWith('(in ', g)) return undefined;
+  for (let s = g - 2; s >= 1; s--) if (!LINE_END.test(line.charAt(s))) return line.charAt(s);
+  return undefined;
+}
+
 /** The "Sort by top of stack" section of a sample report: the busiest functions, idle waits left out. */
 export function parseSampleTop(
   report: string,
@@ -74,13 +122,12 @@ export function parseSampleTop(
   if (start < 0) return { samples: 0, top: [] };
   const rows: { symbol: string; samples: number }[] = [];
   for (const line of report.slice(start).split('\n').slice(1)) {
-    const m =
-      /^\s+(.+?)\s+\(in [^)]+\)\s+(\d+)\s*$/.exec(line) ?? /^\s+(\S.*?)\s+(\d+)\s*$/.exec(line);
+    const m = topRow(line);
     if (!m) {
       if (rows.length > 0 && line.trim() === '') break;
       continue;
     }
-    rows.push({ symbol: must(m[1], 'a symbol').trim(), samples: Number(m[2]) });
+    rows.push({ symbol: m.symbol.trim(), samples: Number(m.count) });
   }
   const busy = rows.filter((r) => !IDLE.test(r.symbol));
   const total = busy.reduce((a, r) => a + r.samples, 0);
@@ -104,12 +151,19 @@ export function parseSampleTop(
 export const compilerThunk = (symbol: string) => symbol.startsWith('thunk for @');
 
 /**
+ * The file name of the program a sample report is of, from its `Path:` line; undefined or empty where it names none.
+ * From the line's first word: a pattern that let the spaces before it be taken either way is slow on many of them.
+ */
+export const exeOf = (report: string) =>
+  /^Path:\s+(\S.*)$/m.exec(report)?.[1]?.trim().split('/').pop();
+
+/**
  * The app's own functions by busy inclusive samples: the call graph's count at the function minus what
  * its callees spent waiting idle. Where the app's time goes even when a debug build spends it in
  * runtime helpers; idle threads (a main thread waiting for events) do not count.
  */
 export function parseSampleApp(report: string, limit = 10): ProfileEntry[] {
-  const exe = /^Path:\s+(.+)$/m.exec(report)?.[1]?.trim().split('/').pop();
+  const exe = exeOf(report);
   const start = report.indexOf('Call graph:');
   if (!exe || start < 0) return [];
   const own = new Set([exe, `${exe}.debug.dylib`]);

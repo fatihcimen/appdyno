@@ -14,6 +14,7 @@ import {
 } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { compilerThunk } from './perf-parse.js';
+import { tagIn } from './trace-tags.js';
 
 /** One cell of an exported trace table: its value and the tool's formatted text. */
 export type Cell = { value: string; fmt?: string };
@@ -269,14 +270,14 @@ export function* samplesOf(xml: string): Generator<Sample> {
   const threads = new Map<string, number>();
   const times = new Map<string, number>();
   for (const row of xml.split('<row>').slice(1)) {
-    const t = /<sample-time (?:id="(\d+)"[^>]*>(\d+)|ref="(\d+)")/.exec(row);
+    const t = tagIn(row, 'sample-time');
     if (t?.[1]) times.set(t[1], Number(t[2]));
-    const w = /<weight (?:id="(\d+)"[^>]*>(\d+)|ref="(\d+)")/.exec(row);
+    const w = tagIn(row, 'weight');
     if (w?.[1]) weights.set(w[1], Number(w[2]));
     const weight = w ? (w[3] ? (weights.get(w[3]) ?? 0) : Number(w[2])) : 0;
     const proc = /<process (?:id="(\d+)" fmt="[^"]*\((\d+)\)"|ref="(\d+)")/.exec(row);
     if (proc?.[1]) processes.set(proc[1], Number(proc[2]));
-    const thread = /<thread (?:id="(\d+)"[^>]*><tid [^>]*>(\d+)|ref="(\d+)")/.exec(row);
+    const thread = tagIn(row, 'thread', 'tid');
     if (thread?.[1]) threads.set(thread[1], Number(thread[2]));
     const known = /<(?:tagged-)?backtrace ref="(\d+)"/.exec(row)?.[1];
     let stack = known ? stacks.get(known) : undefined;
