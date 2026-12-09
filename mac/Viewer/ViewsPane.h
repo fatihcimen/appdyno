@@ -1,6 +1,7 @@
 // The Inspector's Views pane: the app's native views in 3D, as `read_screen` `views` reads them, and the constraints of
 // one as the same call with a selector reads them, the lines an agent is given.
 #import "Inspector.h"
+#import "PaneHead.h"
 #import <SceneKit/SceneKit.h>
 
 NS_ASSUME_NONNULL_BEGIN
@@ -39,8 +40,9 @@ NSUInteger MVViewDepth(NSArray<NSDictionary *> *views, NSUInteger at);
 @end
 
 /// The pane: the views in 3D with how far apart their layers stand, each as a row of a list a screen reader reads, and
-/// the one chosen whole, its constraints among it. A view chosen is marked on the device's picture too.
-@interface MVViewsPane : NSView <MVWatches>
+/// the one chosen whole, its constraints among it. A view chosen is marked on the device's picture too. Its head says what
+/// was read, with Refresh to read it again, and why none were, whole, in the band under it.
+@interface MVViewsPane : NSView <MVWatches, MVHeaded>
 /// A view was chosen, with where it stands on the picture; nil: none.
 @property(nonatomic, copy, nullable) void (^onMark)(NSDictionary *_Nullable rect);
 @property(nonatomic, readonly) MVViewsScene *scene;

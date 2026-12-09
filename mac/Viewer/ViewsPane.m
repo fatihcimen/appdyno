@@ -1,5 +1,5 @@
 // The Views pane: the app's native views as `read_screen` `views` reads them, the call an agent makes, read by the parent
-// as the pane shows and again each time the screen changes and stands still, with nothing to press; drawn in 3D from a picture of the screen; each as a row, and the one chosen
+// as the pane shows and again each time the screen changes and stands still, and on Refresh; drawn in 3D from a picture of the screen; each as a row, and the one chosen
 // whole with the constraints that place it, as the same call with a selector gives them. A Flutter app's own widgets,
 // which the same call reads from its Dart VM service, follow as rows, each marked where the screen shows its words.
 #import "ViewsPane.h"
@@ -90,7 +90,8 @@ static NSString *const kWidgetKey = @"w";
 
 @implementation MVViewsPane {
   /// What it read, and when: it reads again by itself as the screen changes, and a person sees it did.
-  NSTextField *_state, *_when;
+  MVPaneHead *_head;
+  NSTextField *_when;
   /// What the card says with no view chosen, in words, not the card's code.
   NSTextField *_hint;
   NSButton *_probe, *_copy;
@@ -113,16 +114,14 @@ static NSString *const kWidgetKey = @"w";
   BOOL _android;
 }
 
-@synthesize onSend = _onSend, watching = _watching;
+@synthesize onSend = _onSend, watching = _watching, head = _head;
 
 - (instancetype)initWithFrame:(NSRect)frame {
   if ((self = [super initWithFrame:frame])) {
     _views = @[];
     _widgets = @[];
-    _state = MVPaneNote(@"Shows the app's views once they are read");
-    // a refusal may say why and what to do: it is read whole, at the pane's width
-    _state.maximumNumberOfLines = 0;
-    MVHoldContent(_state);
+    // a refusal may say why and what to do: it is read whole, at the pane's width, in the band under the line
+    _head = [[MVPaneHead alloc] initSaying:@"Shows the app's views once they are read" refresh:@"viewsRead" target:self action:@selector(readAgain:)];
     _when = MVPaneNote(@"");
     _when.hidden = YES;
     _probe = MVPlaceButton(@"Start With the View Probe", @"viewsProbe", self, @selector(probe:));
@@ -168,7 +167,7 @@ static NSString *const kWidgetKey = @"w";
                                                   constant:-24],
     ]];
     _shown = @[MVCardInset(_scene, 2, 2), spreadRow, _list, card];
-    MVPaneFill(self, [@[_state, _when, _probe] arrayByAddingObjectsFromArray:_shown], 10);
+    MVPaneFill(self, [@[_head, _when, _probe] arrayByAddingObjectsFromArray:_shown], 10);
     [self showParts];
     [self showDetail];
   }
@@ -195,6 +194,11 @@ static NSString *const kWidgetKey = @"w";
   [self showDetail];
 }
 
+/// The views read again, with a picture of the screen, as the screen changing reads them: for a change no picture shows.
+- (void)readAgain:(id)sender {
+  MVPaneSend(self, @{@"op": @"control", @"name": @"viewsRead"});
+}
+
 - (void)probe:(id)sender {
   _probe.hidden = YES;
   MVPaneSend(self, @{@"op": @"control", @"name": @"viewsProbe"});
@@ -206,10 +210,7 @@ static NSString *const kWidgetKey = @"w";
 
 /// The parent's `answer`: a line of progress, the views read or why not, or the constraints of the view chosen.
 - (void)show:(NSDictionary *)m {
-  if ([m[@"line"] isKindOfClass:NSString.class]) {
-    _state.stringValue = MVSentence(m[@"line"]);
-    return;
-  }
+  if ([m[@"line"] isKindOfClass:NSString.class]) return [_head say:MVSentence(m[@"line"])];
   [self readAt:m[@"read"]];
   // a read by itself that found the views shown: when it read, and the screen as it is now, the view chosen kept
   if (!m[@"ok"] && !m[@"picked"]) return [self showPicture:m[@"picture"]];
@@ -259,7 +260,10 @@ static NSString *const kWidgetKey = @"w";
   NSString *framework = [m[@"framework"] isKindOfClass:NSString.class] ? m[@"framework"] : nil;
   NSString *drawn = framework ? MVFormat(@"%@ views drawn, most by %@", @[count, framework]) : MVFormat(@"%@ views drawn", @[count]);
   if (_widgets.count) drawn = MVFormat(@"%@; %@ Flutter widgets of the app's own", @[drawn, @(_widgets.count).stringValue]);
-  _state.stringValue = ok ? drawn : MVCapitalized(MVSentence([m[@"text"] description] ?: @""));
+  // why none were read, whole, under a line that says what the pane shows once they are
+  [_head say:ok ? drawn : MVWord(@"Shows the app's views once they are read")];
+  if (ok) [_head clear];
+  else [_head tell:MVCapitalized(MVSentence([m[@"text"] description] ?: @"")) what:@"" tone:MVAnswerFailed];
   [self showParts];
   [self showDetail];
 }
@@ -392,7 +396,7 @@ static NSString *const kWidgetKey = @"w";
 }
 
 - (NSString *)said {
-  return _state.stringValue;
+  return _head.said;
 }
 
 - (NSString *)detail {

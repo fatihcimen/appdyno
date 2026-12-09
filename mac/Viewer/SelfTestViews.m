@@ -320,7 +320,7 @@ void MVCheckViews(NSString *fixtures) {
                @"ok": @NO,
                @"text": @"no activity has the focus to read its views",
                @"views": @[]}];
-  MVCheck(@"views: why none were read begins as a sentence does, an app's id as it is", [pane.said isEqual:@"No activity has the focus to read its views"], pane.said);
+  MVCheck(@"views: why none were read begins as a sentence does, whole in the band under the head, which says what it shows once read", [pane.head.band.said isEqual:@"No activity has the focus to read its views"] && pane.head.band.tone == MVAnswerFailed && [pane.said isEqual:MVWord(@"Shows the app's views once they are read")], pane.head.band.said);
   [pane show:@{@"op": @"answer",
                @"name": @"views",
                @"ok": @NO,
@@ -330,7 +330,7 @@ void MVCheckViews(NSString *fixtures) {
   [sent removeAllObjects];
   [window pokeClick:@"viewsProbe"];
   MVPump(0.1);
-  MVCheck(@"views: where the app has no probe, it offers to start it with one", scene.planes == 0 && [pane.said isEqual:@"dev.app runs without the view probe"] && [sent.lastObject isEqual:@{@"op": @"control", @"name": @"viewsProbe"}], sent.description);
+  MVCheck(@"views: where the app has no probe, it says so in the band, an app's id as it is, and offers to start it with one", scene.planes == 0 && [pane.head.band.said isEqual:@"dev.app runs without the view probe"] && [sent.lastObject isEqual:@{@"op": @"control", @"name": @"viewsProbe"}], sent.description);
   // a Flutter app's own widgets after its views, as read_screen views raw gives them
   NSArray *widgets = @[@{@"type": @"HomePage", @"source": @"main.dart:20"},
                        @{@"type": @"ElevatedButton",
