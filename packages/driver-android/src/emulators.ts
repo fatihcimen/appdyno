@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process';
+import { type ChildProcess, spawn } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { homedir } from 'node:os';
@@ -8,6 +8,7 @@ import {
   type VirtualDevices,
   type Startable,
   type VirtualCatalog,
+  endChild,
   freeAt,
   onMac,
   pause,
@@ -37,6 +38,8 @@ export const sdkDir = () => process.env.ANDROID_HOME ?? process.env.ANDROID_SDK_
 export const avdDir = () => process.env.ANDROID_AVD_HOME ?? join(homedir(), '.android/avd');
 
 const BOOT_MS = 300_000;
+/** What a start ended before it could be driven has to go on its own, before it is killed. */
+const END_MS = 5_000;
 
 const AVD_NAME = /^[\w.-]+$/;
 export const avdmanager = () => join(sdkDir(), 'cmdline-tools/latest/bin/avdmanager');
@@ -198,6 +201,12 @@ export class AndroidEmulators implements VirtualDevices {
   private readonly lastSerial = new Map<string, string>();
 
   /**
+   * The process of each AVD started here that cannot be driven yet, until it can or it ends: one shut down meanwhile,
+   * as the hub's Stop shuts down a start, has no serial yet to be killed by.
+   */
+  private readonly starting = new Map<string, ChildProcess>();
+
+  /**
    * By avdmanager's own lists; where it is missing or has no image, what an AVD written here is made of. `downloads`:
    * the images Google lists that are not here first, each with its size, then those here with theirs.
    */
@@ -327,8 +336,18 @@ export class AndroidEmulators implements VirtualDevices {
       ...(bin === fetchedEmulator() && { env: { ...process.env, ANDROID_HOME: fetchedSdk() } }),
     });
     let exited: number | null | undefined;
-    child.on('exit', (code) => (exited = code));
-    child.on('error', () => (exited = -1));
+    this.starting.set(id, child);
+    const started = () => {
+      if (this.starting.get(id) === child) this.starting.delete(id);
+    };
+    child.on('exit', (code) => {
+      exited = code;
+      started();
+    });
+    child.on('error', () => {
+      exited = -1;
+      started();
+    });
     child.unref();
     const end = Date.now() + BOOT_MS;
     while (Date.now() < end) {
@@ -340,15 +359,23 @@ export class AndroidEmulators implements VirtualDevices {
       const on = (await this.adb.devices()).find((d) => d.serial === serial);
       if (on?.state === 'device') {
         const done = await this.adb.exec(serial, 'getprop sys.boot_completed').catch(() => '');
-        if (done.trim() === '1') return serial;
+        if (done.trim() === '1') {
+          started();
+          return serial;
+        }
       }
       await pause(1_000);
     }
     throw new DeviceError('TIMEOUT', `the emulator ${id} did not finish booting in ${BOOT_MS} ms`);
   }
 
-  /** The system's settings reach its disk first (`ON_DISK`): a kill loses what they took last. */
+  /**
+   * The system's settings reach its disk first (`ON_DISK`): a kill loses what they took last. An AVD still starting has
+   * no system to ask yet: its process ends, with all it began.
+   */
   async shutdown(id: string) {
+    const starting = this.starting.get(id);
+    if (starting) return endChild(starting, { graceMs: END_MS, group: true });
     if (!id.startsWith('emulator-')) return;
     await this.adb.exec(id, ON_DISK).catch(() => undefined);
     await this.adb.run(['-s', id, 'emu', 'kill'], 30_000);

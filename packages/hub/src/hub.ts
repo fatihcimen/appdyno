@@ -1,6 +1,7 @@
 import {
   inCall,
   nativeFile,
+  stoppable,
   viewerBinary,
   ViewerProcess,
   type ViewerLink,
@@ -8,6 +9,7 @@ import {
   type ViewerMessage,
   type ViewerOrder,
   type ViewerSaid,
+  type VirtualDevices,
 } from '@appdyno/core';
 import { hubChoices, HubList, NOTHING_MADE, problemOf } from './hub-list.js';
 import { hubPaths } from './hub-paths.js';
@@ -62,6 +64,48 @@ async function ownerOf(ctx: ServerContext, id: string) {
     if (found.some((d) => d.id === id)) return virtual;
   }
   throw new ToolError(`no such device: ${id}`, 'NOT_FOUND');
+}
+
+type Start = { stop: AbortController; ended: Promise<void>; by?: VirtualDevices };
+
+/**
+ * The starts of virtual devices under way, by each device's id, which the window's Stop ends: the device is then shut
+ * down by the driver that started it, whatever its start left of it, and is no device half started.
+ */
+export function deviceStarts() {
+  const under = new Map<string, Start>();
+  return {
+    /** `id` started by the driver `owner` finds: one stopped answers as one done, as its stop is no failure. */
+    start(id: string, owner: () => Promise<VirtualDevices>) {
+      const stop = new AbortController();
+      const start: Start = { stop, ended: Promise.resolve() };
+      under.set(id, start);
+      start.ended = (async () => {
+        try {
+          await stoppable(stop.signal, async () => {
+            start.by = await owner();
+            await start.by.boot(id);
+          });
+        } catch (e) {
+          if (!stop.signal.aborted) throw e;
+        } finally {
+          if (under.get(id) === start) under.delete(id);
+        }
+      })();
+      return start.ended;
+    },
+
+    /**
+     * `id` shut down, its start ended first where one is under way: a simulator's boot cut short may still be on its
+     * way, and an emulator still starting is no serial yet, which only its driver can end.
+     */
+    async stop(id: string, owner: () => Promise<VirtualDevices>) {
+      const start = under.get(id);
+      start?.stop.abort();
+      await start?.ended.catch(() => undefined);
+      await (start?.by ?? (await owner())).shutdown(id);
+    },
+  };
 }
 
 /** The stage of one device in the hub's window, as a session sees a viewer. */
@@ -191,6 +235,7 @@ export async function runHub(ctx: ServerContext, o: HubRun): Promise<number> {
   );
   /** What each kind's sheet is making now, to stop. */
   const makings = new Map<string, AbortController>();
+  const starts = deviceStarts();
   const acts: { [A in HubAsk['action']]: (m: ViewerHubAsk<A>) => unknown } = {
     // the device chosen is the one whose goal the window shows
     select: (m) => Promise.all([room.select(m), paths.watch(m.serial)]),
@@ -198,8 +243,9 @@ export async function runHub(ctx: ServerContext, o: HubRun): Promise<number> {
     pair: (m) => room.pair(m),
     side: (m) => room.side(m),
     close: (m) => room.close(m),
-    start: async (m) => (await ownerOf(ctx, m.id)).boot(m.id),
-    stop: async (m) => (await ownerOf(ctx, m.id)).shutdown(m.id),
+    start: (m) => starts.start(m.id, () => ownerOf(ctx, m.id)),
+    // a device still starting stops starting: the window's Stop beside its wait sends this
+    stop: (m) => starts.stop(m.id, () => ownerOf(ctx, m.id)),
     choices: async (m) =>
       link.send({ op: 'hub', choices: { [m.kind]: await hubChoices(ctx, m.kind) } }),
     // the sheet stays until it hears: its own words say what failed, and one made is chosen and started
@@ -236,7 +282,7 @@ export async function runHub(ctx: ServerContext, o: HubRun): Promise<number> {
       }
       made({ id });
       await list.refresh();
-      return driver.boot(id);
+      return starts.start(id, () => Promise.resolve(driver));
     },
     cancel: (m) => makings.get(m.kind)?.abort(),
     clients: (m) => o.services?.act(m, (said) => link.send({ op: 'clients', ...said })),

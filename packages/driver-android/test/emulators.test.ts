@@ -1,6 +1,7 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { processAlive, stoppable } from '@appdyno/core';
 import { onHost } from '@appdyno/testing/fake-host.js';
 import { describe, expect, it, vi } from 'vitest';
 import type { Adb } from '../src/adb.js';
@@ -127,5 +128,39 @@ describe('an emulator shut down', () => {
     };
     await new AndroidEmulators(adb as unknown as Adb).shutdown('emulator-5730');
     expect(calls).toEqual(['emulator-5730: sleep 3; sync', '-s emulator-5730 emu kill']);
+  });
+});
+
+describe('an emulator stopped while it starts', () => {
+  it('ends with all it began, though it has no serial yet to be killed by', async () => {
+    const sdk = mkdtempSync(join(tmpdir(), 'appdyno-sdk-'));
+    mkdirSync(join(sdk, 'emulator'));
+    const began = join(sdk, 'began.pid');
+    // what it begins goes on beside it, as its qemu does
+    writeFileSync(
+      join(sdk, 'emulator/emulator'),
+      `#!/bin/sh\nsleep 30 &\necho $! > '${began}'\nwait\n`,
+      { mode: 0o755 },
+    );
+    vi.stubEnv('ANDROID_HOME', sdk);
+    vi.stubEnv('APPDYNO_EMULATOR_ARGS', '-no-window');
+    const adb = { devices: () => Promise.resolve([]) };
+    const emulators = new AndroidEmulators(adb as unknown as Adb);
+    const stop = new AbortController();
+    const starting = stoppable(stop.signal, () => emulators.boot('Pixel_34'));
+    const pid = await vi.waitFor(() => {
+      const read = Number(readFileSync(began, 'utf8'));
+      expect(read).toBeGreaterThan(0);
+      return read;
+    });
+    stop.abort();
+    await expect(starting).rejects.toMatchObject({ code: 'CANCELLED' });
+    // a cancel alone leaves it starting, as an agent's always has: the shutdown after is what ends it
+    expect(processAlive(pid)).toBe(true);
+    await emulators.shutdown('Pixel_34');
+    await vi.waitFor(() => expect(processAlive(pid)).toBe(false));
+    // and one not starting here is still no serial, to which nothing is done
+    await emulators.shutdown('Pixel_34');
+    vi.unstubAllEnvs();
   });
 });
