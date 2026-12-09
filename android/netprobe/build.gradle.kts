@@ -14,7 +14,7 @@ android {
         minSdk = 34
         targetSdk = 37
         versionCode = 1
-        versionName = "1.5.3"
+        versionName = "1.5.4"
     }
     buildTypes {
         // one classes.dex of its own classes, by their names: the Kotlin the plugin adds is not reached, and goes
