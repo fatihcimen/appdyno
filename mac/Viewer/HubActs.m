@@ -59,6 +59,23 @@
   if ([_shown[@"id"] isEqual:device[@"id"]]) [self showDevice:_shown];
 }
 
+/// The wait of a device starting, hidden until one starts, with its Stop: the hub can end any start it began.
+- (MVWaitView *)startWait:(MVWaitView *)wait {
+  wait.hidden = YES;
+  [wait stopWith:@"Stop" name:@"startStop" target:self action:@selector(stopStarting:)];
+  return wait;
+}
+
+/// The hub ends the start and shuts the device down, whatever it had started of it: its Start is back at once.
+- (void)stopStarting:(id)sender {
+  NSString *starting = _starting;
+  if (!starting) return;
+  _starting = nil;
+  MVEmit(@{@"op": @"hub", @"action": @"stop", @"id": starting});
+  [self listDevices];
+  if (_shown) [self showDevice:_shown];
+}
+
 - (nullable NSString *)chosenSerial {
   return _chosen;
 }

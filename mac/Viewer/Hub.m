@@ -159,8 +159,7 @@ static NSString *stateWords(NSDictionary *device) {
   MVHoldContent(_about);
   _about.alignment = NSTextAlignmentCenter;
   _about.preferredMaxLayoutWidth = kWordsWide;
-  _starts = MVNewWait(MVStyleBody, kWordsWide);
-  _starts.hidden = YES;
+  _starts = [self startWait:MVNewWait(MVStyleBody, kWordsWide)];
   _start = MVPlacePrimary(@"Start", @"start", self, @selector(togglePower:));
   _start.keyEquivalent = @"\r";
   _again = MVPlacePrimary(@"Try Again", @"tryAgain", self, @selector(tryAgain:));

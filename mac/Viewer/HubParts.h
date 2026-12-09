@@ -158,6 +158,8 @@ NSArray<NSString *> *MVNamedParts(NSString *name);
 - (void)control:(nullable id)sender;
 - (void)heardMade:(NSDictionary *)made;
 - (void)chooseMade;
+- (MVWaitView *)startWait:(MVWaitView *)wait;
+- (void)stopStarting:(nullable id)sender;
 - (void)rowPressed:(MVRow *)row;
 - (void)togglePower:(nullable id)sender;
 - (void)openWindow:(nullable id)sender;

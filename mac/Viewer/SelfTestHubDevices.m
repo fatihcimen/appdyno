@@ -222,7 +222,7 @@ static void checkStarting(void) {
   listed = waitIn(list);
   NSString *twelve = MVFormat(@"%@ s", @[@"12"]);
   MVCheck(@"devices: past 3 s the room and its row say how long it has taken", [room.elapsed isEqual:twelve] && [listed.elapsed isEqual:twelve], [NSString stringWithFormat:@"%@ | %@", room.elapsed, listed.elapsed]);
-  MVCheck(@"devices: and neither has a Stop, as the hub takes nothing that stops a start", !room.stop && !listed.stop, nil);
+  MVCheck(@"devices: the room has a Stop, as the hub ends a start it began, and its row has none", room.stop && !room.stop.hiddenOrHasHiddenAncestor && !listed.stop, nil);
   [hub show:@{@"devices": @[up, device(@"iPhone 17 Pro", @"simulator", @"running")]}];
   MVPump(0.2);
   NSTextField *about = [hub valueForKey:@"_about"];
