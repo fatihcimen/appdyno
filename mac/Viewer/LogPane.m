@@ -1,5 +1,6 @@
 // The Logs pane: the log of the app in front as `logs` reads it, as it comes, and the app's crash reports as `crashes`
 // gives them. The parent reads only while the pane shows and is not paused; Clear empties this view, never the device's log.
+#import "PaneHead.h"
 #import "Place.h"
 #import "Window.h"
 #import "Words.h"
@@ -77,8 +78,10 @@ static void markFound(NSMutableAttributedString *all, NSUInteger from, NSString 
   NSPopUpButton *_level;
   NSSearchField *_search;
   MVSymbolButton *_pause, *_copy;
+  /// Whose log it follows, or that it is paused; and what a device says of its log, in the band under.
+  MVPaneHead *_head;
   /// What an empty card says: that the log is awaited, or that the search holds no line.
-  NSTextField *_about, *_crashNote, *_empty;
+  NSTextField *_crashNote, *_empty;
   NSTextView *_text, *_report;
   MVList *_crashes;
   NSMutableArray<NSDictionary *> *_lines, *_held;
@@ -92,7 +95,7 @@ static void markFound(NSMutableAttributedString *all, NSUInteger from, NSString 
   BOOL _paused;
 }
 
-@synthesize onSend = _onSend, watching = _watching;
+@synthesize onSend = _onSend, watching = _watching, head = _head;
 
 - (instancetype)initWithFrame:(NSRect)frame {
   if ((self = [super initWithFrame:frame])) {
@@ -106,7 +109,9 @@ static void markFound(NSMutableAttributedString *all, NSUInteger from, NSString 
     NSStackView *sections = MVPaneRow(_sections);
     _logPart = [self logPart];
     _crashPart = [self crashPart];
-    MVPaneFill(self, @[sections, _logPart, _crashPart], 10);
+    // no Refresh: the log comes as it is written, and a pause holds it
+    _head = [[MVPaneHead alloc] initSaying:@"The app's log" refresh:nil target:nil action:nil];
+    MVPaneFill(self, @[_head, sections, _logPart, _crashPart], 10);
     [self showSection:NO];
     // the card says what it waits for before the parent's first word, which a slow device keeps for seconds
     [self showEmpty];
@@ -160,10 +165,6 @@ static void markFound(NSMutableAttributedString *all, NSUInteger from, NSString 
                                                        constant:8],
   ]];
   _find = find;
-  _about = MVPaneNote(@"");
-  _about.maximumNumberOfLines = 0;
-  _about.hidden = YES;
-  MVHoldContent(_about);
   NSView *card;
   _text = MVReadText(@"logText", @"The app's log", &card);
   _logCard = card;
@@ -181,7 +182,7 @@ static void markFound(NSMutableAttributedString *all, NSUInteger from, NSString 
   _slack = [NSView new];
   _slack.hidden = YES;
   [_slack setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
-  NSStackView *part = MVPaneStack(@[find, _about, card, _slack], 8);
+  NSStackView *part = MVPaneStack(@[find, card, _slack], 8);
   [card setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
   return part;
 }
@@ -390,13 +391,15 @@ static void markFound(NSMutableAttributedString *all, NSUInteger from, NSString 
   [self sayAbout];
 }
 
-/// The line over the log: paused; else what a device says of its log; else whose log it is.
+/// The head: paused; else whose log it is, as it comes, where a device says nothing of it; and what a device says of its
+/// log, whole, in the band under.
 - (void)sayAbout {
   // the app's name, and what a device says of its log, keep its words as they are
-  NSString *about = _app.length ? MVFormat(@"The log of %@, as it comes", @[_app]) : @"";
-  _about.stringValue = _paused ? MVWord(@"Paused") : _note.length ? MVSentence(_note)
-                                                                  : about;
-  _about.hidden = !_about.stringValue.length;
+  BOOL follows = _app.length && !_note.length;
+  [_head say:_paused ? MVWord(@"Paused") : follows ? MVFormat(@"The log of %@, as it comes", @[_app])
+                                                   : MVWord(@"The app's log")];
+  if (_note.length) [_head tell:MVSentence(_note) what:@"" tone:MVAnswerCaution];
+  else [_head clear];
 }
 
 - (void)showCrashes:(NSDictionary *)m {

@@ -1,5 +1,6 @@
 // The Logs pane as a busy app fills it: lines that come by the hundred, each with its time and level, read as a person
 // reads them and kept up with in a pass of the main thread each, at the most the pane keeps.
+#import "PaneHead.h"
 #import "SelfTest.h"
 #import "WindowParts.h"
 #import "Words.h"
@@ -124,12 +125,12 @@ void MVCheckBusyLog(MVWindow *window) {
                @"reset": @YES,
                @"app": @"Dev App"}];
   // a pause says so over the log, and a resume shows what came while it held
-  NSTextField *about = [pane valueForKey:@"_about"];
+  NSTextField *about = pane.head.line;
   [window pokeClick:@"logPause"];
   [pane show:@{@"op": @"logs",
                @"lines": @[@{@"text": @"held", @"level": @"info"}, @{@"text": @"held too", @"level": @"info"}]}];
   NSString *paused = about.stringValue;
   NSUInteger before = pane.shownLines.count;
   [window pokeClick:@"logPause"];
-  MVCheck(@"logs: paused, the line over the log says so, and a resume shows what came", [paused isEqual:MVWord(@"Paused")] && before == 0 && pane.shownLines.count == 2 && [about.stringValue isEqual:MVFormat(@"The log of %@, as it comes", @[@"Dev App"])], [NSString stringWithFormat:@"%@ | %lu | %@", paused, (unsigned long)before, about.stringValue]);
+  MVCheck(@"logs: paused, the head's line says so, and a resume shows what came", about.superview == pane.head && [paused isEqual:MVWord(@"Paused")] && before == 0 && pane.shownLines.count == 2 && [about.stringValue isEqual:MVFormat(@"The log of %@, as it comes", @[@"Dev App"])], [NSString stringWithFormat:@"%@ | %lu | %@", paused, (unsigned long)before, about.stringValue]);
 }

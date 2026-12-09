@@ -50,8 +50,8 @@ static void checkLogs(MVWindow *window) {
   [pane show:@{@"op": @"logs",
                @"lines": @[@{@"text": @"I Dev: third"}]}];
   MVCheck(@"logs: lines come in as they are told, each once", [pane.shownLines isEqual:@[@"I Dev: first", @"E Dev: it broke", @"I Dev: third"]], [pane.shownLines componentsJoinedByString:@"|"]);
-  NSTextField *about = [pane valueForKey:@"_about"];
-  MVCheck(@"logs: it names the app it follows", [about.stringValue isEqual:MVWord(@"The log of Dev App, as it comes")], about.stringValue);
+  NSTextField *about = pane.head.line;
+  MVCheck(@"logs: its head names the app it follows", [about.stringValue isEqual:MVWord(@"The log of Dev App, as it comes")] && about.superview == pane.head, about.stringValue);
   NSSearchField *search = [pane valueForKey:@"_search"];
   search.stringValue = @"broke";
   [NSApp sendAction:search.action to:search.target from:search];
@@ -95,11 +95,11 @@ static void checkLogs(MVWindow *window) {
                @"note": noLog,
                @"none": @YES}];
   [window.nsWindow layoutIfNeeded];
-  MVCheck(@"logs: where no log comes, only its note stands, and Crashes", level.isHiddenOrHasHiddenAncestor && pause.isHiddenOrHasHiddenAncestor && logCard.isHiddenOrHasHiddenAncestor && !about.hidden && [about.stringValue isEqual:MVWord(noLog)] && !MVFindControl(pane, @"logShowCrashes").isHiddenOrHasHiddenAncestor, about.stringValue);
+  MVCheck(@"logs: where no log comes, only its note stands, whole in the band under the head, and Crashes", level.isHiddenOrHasHiddenAncestor && pause.isHiddenOrHasHiddenAncestor && logCard.isHiddenOrHasHiddenAncestor && !pane.head.band.hidden && [pane.head.band.said isEqual:MVWord(noLog)] && [about.stringValue isEqual:MVWord(@"The app's log")] && !MVFindControl(pane, @"logShowCrashes").isHiddenOrHasHiddenAncestor, pane.head.band.said);
   [pane show:@{@"op": @"logs",
                @"lines": @[],
                @"note": @""}];
-  MVCheck(@"logs: and they come back with a log to read", !level.isHiddenOrHasHiddenAncestor && !logCard.isHiddenOrHasHiddenAncestor, nil);
+  MVCheck(@"logs: and they come back with a log to read, the band saying no more", !level.isHiddenOrHasHiddenAncestor && !logCard.isHiddenOrHasHiddenAncestor && pane.head.band.hidden, nil);
   [pane showCrashes:@{@"op": @"crashes",
                       @"reports": @[@{@"at": @"2026-11-09 12:00", @"reason": @"SIGABRT", @"detail": @"0 libsystem abort\n1 Dev main", @"file": @"/tmp/dev.ips"}]}];
   NSButton *crashes = [pane valueForKey:@"_sections"][1];

@@ -221,7 +221,7 @@ NSStackView *MVPaneRow(NSArray<NSView *> *views);
 void MVPaneWatch(NSView<MVAsks> *pane, NSString *name, BOOL on, NSString *_Nullable level);
 
 /// The log of the app in front as `logs` reads it, as it comes, and the app's crash reports as `crashes` gives them.
-@interface MVLogPane : NSView <MVWatches>
+@interface MVLogPane : NSView <MVWatches, MVHeaded>
 /// The parent's `crashes`.
 - (void)showCrashes:(NSDictionary *)message;
 /// What it shows now: its lines as a person reads them, and its crash reports.
