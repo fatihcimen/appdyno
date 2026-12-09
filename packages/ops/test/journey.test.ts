@@ -1,7 +1,7 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { must } from '@appdyno/core';
-import { latestRuns, runKeys, type PerfRecord } from '@appdyno/perf';
+import { latestRuns, runKeys, type Comparison, type PerfRecord } from '@appdyno/perf';
 import { RunRecord } from '@appdyno/flows';
 import { DeviceError } from '@appdyno/protocol';
 import { afterEach, assert, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -35,6 +35,10 @@ const newestRun = async (measurements: string) => {
 };
 
 const named = (run: PerfRecord[], part: string) => run.find((r) => r.kind.includes(part));
+/** How many readings of a step a compare's first report held its baseline from. */
+const baselineOf = (r: { data: Record<string, unknown> }, kind: string) =>
+  (r.data.reports as { comparisons: Comparison[] }[])[0]?.comparisons.find((c) => c.kind === kind)
+    ?.n.baseline;
 
 describe('a journey as a performance scenario', () => {
   it('keeps a time and what the device reads for each step, the first iteration left out', async () => {
@@ -299,6 +303,8 @@ describe('a journey as a performance scenario', () => {
     const kept = await call('compare_performance', { action: 'compare' });
     expect(kept.data.exitCode).toBe(0);
     expect(kept.text).toMatch(/ok\s+journey\.form\.open\.ms: 40\d ms against 40/);
+    // three runs of five, each kept: the step put in before it took none of its history
+    expect(baselineOf(kept, 'journey.form.open.ms')).toBe(15);
     expect(kept.text).toMatch(/new\s+journey\.form\.ready\.ms/);
     expect(kept.text).toMatch(/new\s+journey\.total_ms: .*the flow's steps changed/);
     // the dashboard shows a step's name as it was given
@@ -315,6 +321,7 @@ describe('a journey as a performance scenario', () => {
       "steps-changed in dev.app journey-checkout: the flow's steps changed since its baseline (step 02 wait for text Form inserted); unnamed steps are compared by position. Name the steps you gate on with as=, then compare_performance baseline with replace, or appdyno perf baseline --replace",
     );
     expect(moved.text).toMatch(/ok\s+journey\.form\.open\.ms/);
+    expect(baselineOf(moved, 'journey.form.open.ms')).toBe(15);
     const again = await call('compare_performance', {
       action: 'baseline',
       scenario: 'journey-checkout',

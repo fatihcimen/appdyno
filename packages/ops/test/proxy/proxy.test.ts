@@ -195,6 +195,7 @@ describe("appdyno's proxy", () => {
       'api.test/x query="a=1" when="X-Key: k*" status=204',
       `elsewhere.test to=127.0.0.1:${web.http}`,
       'api.test/dns fail=dns',
+      'api.test/plain status=500 off',
     ]);
     const answered = await viaProxy(proxy.port, http('/answer'));
     expect(answered).toMatchObject({ status: 201, body: '{"ok":true}' });
@@ -231,6 +232,8 @@ describe("appdyno's proxy", () => {
     expect(await ended(dir)).toMatchObject({ how: 'sent', to: `127.0.0.1:${web.http}` });
     expect(await viaProxy(proxy.port, http('/dns'))).toMatchObject({ status: 502 });
     expect(await ended(dir)).toMatchObject({ how: 'failed', error: FAILED.dns });
+    // a rule turned off takes nothing: the server answers
+    expect(await viaProxy(proxy.port, http('/plain'))).toMatchObject({ status: 200 });
   });
 
   it('fails a request each way a rule names, on its own connection', async () => {

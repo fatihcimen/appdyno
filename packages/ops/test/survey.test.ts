@@ -218,9 +218,12 @@ describe('the page and the measures', () => {
   });
 
   it('keeps a start why by its phases, and a measure in the unit it has', async () => {
+    // what the device was asked for: a start's trace is only taken where the call hands it on
+    const asked: unknown[] = [];
     const { ctx, measurements } = context({
-      launch: () =>
-        Promise.resolve({
+      launch: (_app: string, options: unknown) => {
+        asked.push(options);
+        return Promise.resolve({
           value: {
             mode: 'cold',
             samples: [{ totalMs: 300 }],
@@ -238,7 +241,8 @@ describe('the page and the measures', () => {
           },
           raw: '',
           at: new Date().toISOString(),
-        }),
+        });
+      },
       energy: () =>
         Promise.resolve({
           value: { mj: 12, modelled: true, note: 'A model, not a reading' },
@@ -246,7 +250,14 @@ describe('the page and the measures', () => {
           at: new Date().toISOString(),
         }),
     });
-    await op(ctx, 'measure_performance', { metric: 'launch', trace: true });
+    const launched = await op(ctx, 'measure_performance', { metric: 'launch', trace: true });
+    expect(asked).toEqual([expect.objectContaining({ trace: true })]);
+    // what the start's trace says took its time, in the answer as a device's run says it
+    expect(launched.blocks[0]).toMatchObject({
+      text: expect.stringContaining(
+        'where the time went: main 500 ms, first frame 20 ms',
+      ) as unknown,
+    });
     const { data, blocks } = await op(ctx, 'measure_performance', {
       metric: 'snapshot',
       also: ['energy'],
