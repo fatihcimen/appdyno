@@ -116,6 +116,10 @@ describe.runIf(hostCan('window'))('the viewer, compiled by its first-use path', 
     expect(named).toContain(REFUSED_ANSWER);
     expect(named).toContain('pixels: a size past the file is refused, unread');
     expect(named).toContain('stream: a frame over the limit ends it');
+    // lists timed in a process that made and freed many views before, against a new one's: the figures said each run
+    expect(named).toContain(
+      'aged: a list shows in an aged process within a third of its time in a new one',
+    );
     expect(named).toContain('pasteboard: a viewer kept behind copies to a board of its own');
     expect(named).toContain('flow: once saved, a name goes to the file the pane shows');
     expect(named).toContain('steps: a state told ticks a step, and the next is now');

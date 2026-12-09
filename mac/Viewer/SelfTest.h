@@ -109,6 +109,12 @@ void MVCheckRunPage(void);
 void MVCheckPool(void);
 /// What a person does to the hub, timed from the act to the window drawn.
 void MVCheckSpeed(void);
+/// From an act to the window drawn and its layers committed, the main thread's whole part, in ms.
+double MVShownMs(NSWindow *_Nullable window, void (^act)(void));
+/// Lists shown in a process that made and freed many views before, against a new one's (`SelfTestAged.m`).
+void MVCheckAged(void);
+/// The parent's `audit` answer with `count` findings, each a line beneath of its own.
+NSDictionary *MVAuditOf(NSUInteger count);
 /// A time of this Mac's, judged where APPDYNO_SPEED_BUDGETS asks and the Mac is not busy, and said everywhere else.
 void MVJudgeTime(NSString *name, BOOL ok, NSString *detail);
 /// How smoothly the hub moves as a person moves it, a pass of the main thread at a time.

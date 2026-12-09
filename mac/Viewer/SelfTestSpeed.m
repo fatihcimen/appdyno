@@ -42,6 +42,10 @@ static double timed(NSWindow *_Nullable window, void (^act)(void)) {
   return MVNowMs() - start;
 }
 
+double MVShownMs(NSWindow *window, void (^act)(void)) {
+  return timed(window, act);
+}
+
 static double percentileOf(NSArray<NSNumber *> *values, double p) {
   NSArray<NSNumber *> *sorted = [values sortedArrayUsingSelector:@selector(compare:)];
   return sorted.count ? sorted[MIN(sorted.count - 1, (NSUInteger)(sorted.count * p))].doubleValue : -1;

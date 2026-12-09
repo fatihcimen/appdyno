@@ -60,12 +60,28 @@ static void auditFitsAt(double wide, NSDictionary *names, NSMutableArray<NSStrin
   if (here.count) [found addObject:[NSString stringWithFormat:@"%.0f: %@", wide, [here componentsJoinedByString:@", "]]];
 }
 
+NSDictionary *MVAuditOf(NSUInteger count) {
+  NSMutableArray *many = [NSMutableArray array];
+  for (NSUInteger i = 0; i < count; i++) {
+    NSMutableDictionary *f = [findingOn([NSString stringWithFormat:@"Row %lu", (unsigned long)i], i) mutableCopy];
+    // each a line beneath of its own, as many at one place say: no row's height is another's, kept from before
+    f[@"count"] = @(i + 2);
+    [many addObject:f];
+  }
+  return @{@"op": @"audit",
+           @"state": @"done",
+           @"standard": @"wcag22-aa",
+           @"summary": @"WCAG 2.2 AA",
+           @"issues": many,
+           @"names": @{@"1.4.3": @"Contrast (Minimum)", @"1.4.6": @"Contrast (Enhanced)", @"4.1.2": @"Name, Role, Value"}};
+}
+
 /// At the Inspector's width, and at what it leaves beside scroll bars that always show, in both of the window's
 /// languages: no word of its own is cut, its head and the finding chosen said whole; and a long list of
 /// findings is shown in less than a frame's budget of the main thread. The head once stood beside its reload, cut after
 /// its second line, a row of two criteria was cut in the middle of its line under, and its card's title at its end.
 static void checkAuditFits(void) {
-  NSDictionary *names = @{@"1.4.3": @"Contrast (Minimum)", @"1.4.6": @"Contrast (Enhanced)", @"4.1.2": @"Name, Role, Value"};
+  NSDictionary *names = MVAuditOf(0)[@"names"];
   for (NSNumber *turkish in @[@NO, @YES]) {
     MVTestTurkish(turkish.boolValue);
     NSMutableArray<NSString *> *found = [NSMutableArray array];
@@ -74,15 +90,9 @@ static void checkAuditFits(void) {
   }
   MVTestTurkish(NO);
   MVAuditPane *pane = [[MVAuditPane alloc] initWithFrame:NSMakeRect(0, 0, 288, 900)];
-  NSMutableArray *many = [NSMutableArray array];
-  for (NSUInteger i = 0; i < 200; i++) {
-    NSMutableDictionary *f = [findingOn([NSString stringWithFormat:@"Row %lu", (unsigned long)i], i) mutableCopy];
-    // each a line beneath of its own, as many at one place say: no row's height is another's, kept from before
-    f[@"count"] = @(i + 2);
-    [many addObject:f];
-  }
+  NSDictionary *many = MVAuditOf(200);
   CFTimeInterval began = CACurrentMediaTime();
-  [pane show:@{@"op": @"audit", @"state": @"done", @"standard": @"wcag22-aa", @"summary": @"WCAG 2.2 AA", @"issues": many, @"names": names}];
+  [pane show:many];
   double listed = (CACurrentMediaTime() - began) * 1000;
   [pane layoutSubtreeIfNeeded];
   double ms = (CACurrentMediaTime() - began) * 1000;

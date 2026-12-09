@@ -404,6 +404,8 @@ int MVSelfTest(NSString *fixtures) {
   group(^{ MVCheckPipe(); });
   group(^{ MVCheckRecorder(); });
   group(^{ MVCheckKeyboard(); });
+  // while the process is young: what it measures is what a long life adds
+  group(^{ MVCheckAged(); });
   group(^{ MVCheckFrame(); });
   group(^{ MVCheckWaits(); });
   group(^{ MVCheckToast(); });
