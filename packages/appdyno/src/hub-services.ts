@@ -3,7 +3,7 @@ import {
   ago,
   clientCalls,
   forgetClientCall,
-  NEEDS,
+  needShown,
   usbPhones,
   type Check,
   type DeviceProvider,
@@ -31,6 +31,15 @@ import { guideFor, listedPhones, runnerChecks } from './hub-connect.js';
 import { HubHttp, httpToken, renewHttpToken } from './hub-http.js';
 import { HubRuns } from './hub-run.js';
 import { allowFlags } from './serve.js';
+
+/** Doctor's command for adb, which Help says as the place in the app that gets it, its terms shown first. */
+const ADB_COMMAND = /^appdyno tools install adb --accept-license, or /;
+
+/** A doctor's finding as Help says it: what it says to do names no command's flag where the app does it. */
+export const doctorSaid = (c: Check): Check =>
+  c.fix && ADB_COMMAND.test(c.fix)
+    ? { ...c, fix: c.fix.replace(ADB_COMMAND, 'Get adb in Connect a Phone, or ') }
+    : c;
 
 /** The end of what a server said, which is where the reason is: all of it is for the client's own log. */
 const TAIL_SHOWN = 300;
@@ -205,7 +214,7 @@ async function connectPlace(
   return {
     ...guide,
     ...signing,
-    ...(guide.need && { needWords: NEEDS[guide.need] }),
+    ...(guide.need && { needWords: needShown(guide.need) }),
     fromApp,
     terms: PLATFORM_TOOLS.terms,
     runner: runnerChecks(known),
@@ -387,7 +396,7 @@ export function hubServices(o: ServicesOptions): HubServices {
           .catch((e: unknown) => say({ serverFailed: e instanceof Error ? e.message : String(e) }));
       say(status());
     },
-    doctor: async (_, say) => say({ doctor: await o.doctor() }),
+    doctor: async (_, say) => say({ doctor: (await o.doctor()).map(doctorSaid) }),
     update: async (_, say) => say({ update: (await o.lookForUpdate?.()) ?? '' }),
   };
 

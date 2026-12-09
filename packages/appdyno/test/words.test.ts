@@ -1,13 +1,14 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { must, NEEDS, notRunningLog, wordsOf } from '@appdyno/core';
+import { must, NEEDS, needShown, notRunningLog, wordsOf, type Need } from '@appdyno/core';
 import { HOLDS_COMPOSE, NOT_DEBUGGABLE, PLACED_BY_COMPOSE } from '@appdyno/driver-android';
 import { NO_RUNTIME, NOT_READY, PHONE_PREFS } from '@appdyno/driver-apple';
 import { ASKED, DATA_LOSS, shareLines, type RunRecord } from '@appdyno/ops';
 import {
   CALL_WORDS,
   CAPABILITY_WORDS,
+  capturedNote,
   CREATE_REFUSED,
   DATA_SAY,
   NO_TOOLS,
@@ -21,6 +22,7 @@ import {
   STOPPED,
   INSTALL_SAYS,
   INSTALL_WORDS,
+  logNoteSaid,
   PERSON_HINTS,
   PERSON_REASONS,
   REFUSAL_WORDS,
@@ -33,7 +35,7 @@ import {
   everyFailureSaid,
   everyStepSaid,
 } from '@appdyno/hub';
-import { TRIED } from '../src/hub-services.js';
+import { doctorSaid, TRIED } from '../src/hub-services.js';
 import { KEPT_IN_ENGLISH, REPLACED_IN_TURKISH } from './turkish-terms.js';
 
 const viewer = join(import.meta.dirname, '../../../mac/Viewer');
@@ -106,9 +108,10 @@ describe('the table of words', () => {
     expect(rows.filter((r) => plain.test(r.tr))).toEqual([]);
   });
 
-  it('has every line that says what stands between a device and its picture', () => {
+  it('has every line that says what stands between a device and its picture, as a window says it', () => {
     // and a window paused while it measures
-    const said = [...Object.values(NEEDS), wordsOf({ state: 'paused' })].flatMap((n) =>
+    const shown = (Object.keys(NEEDS) as Need[]).map(needShown);
+    const said = [...shown, wordsOf({ state: 'paused' })].flatMap((n) =>
       n ? [n.title, n.fix] : [],
     );
     // commands stay as they are typed
@@ -129,14 +132,14 @@ describe('the table of words', () => {
     expect(said.filter((w) => w && !known(w))).toEqual([]);
   });
 
-  it('has what doctor can say to do', () => {
+  it('has what doctor can say to do, as Help says it', () => {
     const fixes = [
       'set ANDROID_HOME to the Android SDK (Android only)',
       'appdyno tools install adb --accept-license, or install the Android SDK platform-tools and set ANDROID_HOME (Android only)',
       'install what a warning above names, for the platform you test',
       'accept the USB debugging prompt on the phone',
       'reconnect the cable, or restart the emulator',
-    ];
+    ].map((fix) => doctorSaid({ name: 'doctor', ok: false, detail: '', fix }).fix ?? fix);
     expect(fixes.filter((w) => !known(w))).toEqual([]);
   });
 
@@ -334,8 +337,11 @@ describe('the table of words', () => {
       ...quoted('hub/src/window-network-har.ts', sentence),
       ...quoted('hub/src/window-certificate.ts', sentence),
       ...quoted('ops/src/network-pair.ts', sentence),
-      ...quoted('driver-apple/src/network.ts', /note: '([^']+)'/g),
-      ...quoted('driver-apple/src/logs.ts', /PHONE_LOGS_NOTE =\s*"([^"]+)"/g),
+      // a driver's notes, and an iPhone's log note, as the panes are told them
+      ...quoted('driver-apple/src/network.ts', /note: '([^']+)'|\['(no request [^']+)'\]/g).map(
+        (n) => capturedNote(n) as string,
+      ),
+      ...quoted('driver-apple/src/logs.ts', /PHONE_LOGS_NOTE =\s*"([^"]+)"/g).map(logNoteSaid),
       // what an iPhone's log is said to hold, its values as an answer fills them, begun as the pane begins a sentence
       ...quoted('driver-apple/src/phone-logs.ts', /`(the log is [^`]+)`/g).map(
         (n) => `T${n.slice(1).replace(/\$\{[^}]+\}/g, '10:42:07')}`,

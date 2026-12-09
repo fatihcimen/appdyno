@@ -104,6 +104,28 @@ export const NEEDS = {
 
 export type Need = keyof typeof NEEDS;
 
+const HELPER_DRIVES =
+  "appdyno's helper app still drives the phone, by screenshots and its own input.";
+
+/**
+ * A fix as a window says it, where the table's names a tool, a flag or the runner: a person reads the Mac app, and
+ * what to do there is theirs. An agent, a command line and doctor are told the table's.
+ */
+const SHOWN: Partial<Record<Need, string>> = {
+  'not-supported': HELPER_DRIVES,
+  'no-hardware-decoder': 'Open it again at standard quality.',
+  'no-phone-stream': HELPER_DRIVES,
+  'simulator-off': 'Start it from the hub, or run appdyno manage-simulator boot in Terminal.',
+  'no-grpc': 'Shut it down and start it again from the hub, for a picture with no lag.',
+  'no-display': 'Run appdyno from a logged-in desktop.',
+};
+
+/** What a window says of a need: its title, and its fix in a person's words. */
+export const needShown = (need: Need) => ({
+  title: NEEDS[need].title,
+  fix: SHOWN[need] ?? NEEDS[need].fix,
+});
+
 /** A refusal that a person's step can clear: the session waits for it, and a command line names it. */
 export class NeedError extends Error {
   constructor(

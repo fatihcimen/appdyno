@@ -27,6 +27,8 @@ export const VIEWS_SAY = {
   changed: 'The screen changed: read the views again',
   probe:
     'The app runs without in-app capture, which reads its views. Restart it with in-app capture to read them',
+  earlier:
+    "This app's in-app capture is an earlier version's, which reads no constraints. Restart it with in-app capture to read them",
 };
 
 /** A screen that never stands still, as a clock or a feed, is read again this often all the same. */
@@ -63,7 +65,9 @@ async function pick(
   }
   const { answer, data } = await call('views', 'read_screen', { views: true, selector });
   if (!answer.ok) {
-    tell({ picked: at, ...answer });
+    // an earlier version's capture is named by the op an agent restarts it with: a person restarts it from the pane
+    const earlier = NO_PROBE.test(answer.text);
+    tell({ picked: at, ...(earlier ? { ok: false, text: VIEWS_SAY.earlier } : answer) });
     return;
   }
   const view = (data?.views as NativeView[] | undefined)?.[0];

@@ -1,18 +1,5 @@
 {
-  "snake": [
-    "Boot it with the manage_simulator tool, for a picture with no lag.",
-    "Boot it: appdyno manage-simulator boot, or the manage_simulator tool."
-  ],
-  "flag": [
-    "Run from a logged-in desktop, or use --headless.",
-    "Use --quality standard.",
-    "appdyno tools install adb --accept-license, or install the Android SDK platform-tools and set ANDROID_HOME (Android only)",
-    "devicectl cannot read a running app's log on an iPhone. It can restart the app and follow what it prints: `xcrun devicectl device process launch --console --terminate-existing --device <udid> <bundle>`. The system log is in Console.app; the app's crash reports can be read from here. A person can collect the phone's log with `sudo log collect --device-udid <udid> --last 5m --output x.logarchive`: it needs root, so this tool does not."
-  ],
-  "banned": [
-    "The runner still drives the phone, by screenshots and its own input.",
-    "The view probe in this app is an earlier version's, which reads no constraints",
-    "no request has finished in the app since the probe went in",
-    "the probe stays in the app until it next starts, and does nothing more there"
-  ]
+  "snake": [],
+  "flag": [],
+  "banned": []
 }

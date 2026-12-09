@@ -1,4 +1,4 @@
-import { NEEDS, type Need } from './need.js';
+import { needShown, type Need } from './need.js';
 
 export type MirrorState =
   | { state: 'connecting' }
@@ -46,7 +46,7 @@ export const realClock: MirrorClock = {
 export function wordsOf(s: MirrorState): { title: string; fix: string } | undefined {
   switch (s.state) {
     case 'waiting':
-      return NEEDS[s.need];
+      return needShown(s.need);
     case 'reconnecting':
       return { title: 'Reconnecting', fix: `try ${s.attempt}` };
     case 'connecting':
@@ -58,9 +58,9 @@ export function wordsOf(s: MirrorState): { title: string; fix: string } | undefi
       if (s.need && s.why.startsWith('no picture after'))
         return {
           title: 'No picture after 10 tries',
-          fix: `${NEEDS[s.need].title}. ${NEEDS[s.need].fix}`,
+          fix: `${needShown(s.need).title}. ${needShown(s.need).fix}`,
         };
-      return s.need ? NEEDS[s.need] : { title: 'Stopped', fix: s.why };
+      return s.need ? needShown(s.need) : { title: 'Stopped', fix: s.why };
     default:
       return undefined;
   }

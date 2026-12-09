@@ -3,6 +3,8 @@ export { runHub, type HubServices, type HubRun } from './hub.js';
 export { MEASURE_YOURS, NOT_AGAIN, PERSON_HINTS, UNDECIDED, WAKE_AND_OPEN } from './measures.js';
 export { PERSON_REASONS } from './window-conditions.js';
 export { VIEWS_SAY } from './window-views.js';
+export { logNoteSaid } from './window-logs.js';
+export { capturedNote } from './window-network-capture.js';
 export { DATA_SAY } from './window-data.js';
 export { SWEEP_SAY } from './window-sweep.js';
 export { everyFailureSaid, everyStepSaid, FLOW_NOTES } from './flow-words.js';

@@ -51,7 +51,7 @@ export const OPEN_AN_APP = 'Open an app of yours to read its log';
 /** What an iPhone's driver tells an agent where it cannot follow an app's log, its commands and tool names left out. */
 export const NO_PHONE_LOG =
   "An iPhone gives this Mac no log of an app while it runs. Its crash reports are under Crashes, and Console on this Mac shows the phone's own log.";
-const personal = (said: string) =>
+export const logNoteSaid = (said: string) =>
   said.startsWith("devicectl cannot read a running app's log") ? NO_PHONE_LOG : said;
 
 type Front = { id?: string; name?: string; why?: string };
@@ -189,7 +189,7 @@ export function windowLogs(
         ...(mark && { at: mark.at }),
       };
     });
-    const why = personal(r.note ?? '');
+    const why = logNoteSaid(r.note ?? '');
     // an iPhone's log relay that could not be followed once may be at the next read
     noLog = why === NO_PHONE_LOG;
     const noted = note(why);

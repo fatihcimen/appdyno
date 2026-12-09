@@ -31,6 +31,14 @@ export const ANDROID_NEEDS =
 export const PROBE_WHILE =
   'In-app capture restarts the app: stop the recording first, or wait for the measure to end';
 const NO_APP = 'Open an app of yours to capture its requests';
+/** A driver's note on a capture as the pane says it: the probe it names is a person's in-app capture. */
+export const capturedNote = (note: unknown) =>
+  typeof note === 'string'
+    ? note
+        .replace('since the probe went in', 'since in-app capture began')
+        .replace('the probe stays in the app', 'in-app capture stays in the app')
+        .replace('a process the probe is not in', 'a process in-app capture is not in')
+    : note;
 /**
  * A build the probe cannot go into, said to a person by the app's name with what they can do: the driver's words name it
  * by its id and point an agent at another way by its op's name.
@@ -167,7 +175,7 @@ async function finding(
 /** What the pane is told of a capture it read: its list, what is still under way among it, each by its own id. */
 function listOf(c: Capture, data: Record<string, unknown>, by: string | undefined) {
   const entries = [...numbered(data), ...((data.inFlight as unknown[] | undefined) ?? [])];
-  const note = c.via === 'packets' && !entries.length ? PACKETS_LATER : data.note;
+  const note = c.via === 'packets' && !entries.length ? PACKETS_LATER : capturedNote(data.note);
   return {
     capturing: c.via,
     ...owned(c),
@@ -346,7 +354,7 @@ export function paneCapture(
       entries,
       total: totalOf(data),
       ...(data.counts ? { counts: data.counts } : {}),
-      ...(data.note ? { note: data.note } : {}),
+      ...(data.note ? { note: capturedNote(data.note) } : {}),
       ...(await ways()),
     });
     return data;
