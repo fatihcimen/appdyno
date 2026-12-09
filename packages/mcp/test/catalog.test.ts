@@ -208,7 +208,7 @@ it('keeps the tool catalog within its budget', async () => {
     tools.filter((t) => !('device' in (t.inputSchema.properties ?? {}))).map((t) => t.name),
   ).toEqual(['list_devices']);
   expect(sharedBy('device', ['use_device', 'manage_simulator'])).toEqual([
-    { type: 'string', description: 'serial, else the selected one' },
+    { type: 'string', description: 'serial, else selected' },
   ]);
 });
 
@@ -325,14 +325,14 @@ it('has every tool in one group, and lists a group at the size it was measured',
   for (const set of TOOLSET_NAMES) sizes[set] = await sizeOf([set]);
   // tools, then characters as the budget above counts them; each list is 12 characters of its own
   expect(sizes).toEqual({
-    core: [13, 12_262],
-    device: [4, 4_786],
-    apps: [4, 4_761],
-    evidence: [4, 5_538],
-    network: [1, 2_676],
-    perf: [2, 4_264],
+    core: [13, 12_174],
+    device: [4, 4_762],
+    apps: [4, 4_729],
+    evidence: [4, 5_650],
+    network: [1, 2_668],
+    perf: [2, 4_248],
   });
-  expect(await sizeOf(['core', 'network', 'perf'])).toEqual([16, 19_180]);
+  expect(await sizeOf(['core', 'network', 'perf'])).toEqual([16, 19_068]);
 });
 
 /** A page of the repository, as a reader is given it. */

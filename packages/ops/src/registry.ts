@@ -61,7 +61,7 @@ const onDevice = (ctx: ServerContext, op: Op): Op =>
     : {
         ...op,
         input: op.input.extend({
-          device: z.string().max(64).optional().describe('serial, else the selected one'),
+          device: z.string().max(64).optional().describe('serial, else selected'),
         }),
         handler: ({ device, ...args }) =>
           typeof device === 'string'
