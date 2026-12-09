@@ -458,6 +458,30 @@ Nothing moved and no answer was stale in any run, and a first open's answer hold
 went down by starting the app alongside the agent. It does not do so over another tool's UI automation, where the session may be
 refused and must have left the device alone.
 
+### The fixture's calls, 2026-12-09
+
+The [Speed](perf.md#speed) table's simulator, emulator, iPhone and Xiaomi before 2026-12-10: 1.5.3 on 2026-12-09, on an M1 Pro with 10 cores and macOS 26.7.3; the simulator an iPhone 17 Pro with iOS 27.2, host load 2.3-3.6, the emulator a Pixel 6 with API 37, host load 2.0-2.9, the iPhone a 13 Pro Max with iOS 27.2.1, host load 1.5-2.2, and the Xiaomi a 25078RA3EY with Android 16, host load 1.6-2.3. Medians and the worst, in ms:
+
+| call                                                       | iOS simulator | Android emulator | iPhone        | Xiaomi        |
+| ---------------------------------------------------------- | ------------- | ---------------- | ------------- | ------------- |
+| `initialize`                                               | 190 / 194     | 172 / 179        | 174 / 178     | 176 / 182     |
+| `tools/list`                                               | 11 / 11       | 9 / 10           | 9 / 10        | 9 / 9         |
+| `list_devices`                                             | 178 / 190     | 156 / 164        | 362 / 366     | 153 / 157     |
+| `read_screen`, first of a server                           | 586 / 667     | 54 / 235         | 511 / 1,013   | 1,766 / 1,912 |
+| `launch_app` of the fixture, cold                          | 4,241 / 4,718 | 1,050 / 1,085    | 3,400 / 3,460 | 2,463 / 2,594 |
+| `read_screen`                                              | 24 / 52       | 23 / 25          | 200 / 219     | 81 / 120      |
+| `swipe_screen`, the touch alone (`read: none`)             | 319 / 323     | 663 / 719        | 963 / 1,083   | 768 / 815     |
+| `swipe_screen`, with the settled screen                    | 3,259 / 3,315 | 1,325 / 1,344    | 4,037 / 4,078 | 2,485 / 2,558 |
+| `read_screen` with `selector`                              | 24 / 94       | 15 / 16          | 125 / 133     | 55 / 79       |
+| `tap_screen` by coordinate, the touch alone (`read: none`) | 158 / 176     | 294 / 298        | 368 / 376     | 249 / 369     |
+| `tap_screen` by coordinate, with the settled screen        | 1,068 / 1,118 | 479 / 493        | 1,060 / 1,067 | 900 / 993     |
+| back                                                       | 456 / 474     | 490 / 496        | 1,188 / 1,223 | 603 / 838     |
+| `tap_screen` by selector, with the settled screen          | 1,027 / 1,111 | 688 / 698        | 1,186 / 1,191 | 865 / 901     |
+| `type_text` into a field by selector                       | 1,463 / 1,561 | 697 / 731        | 2,344 / 2,629 | 1,139 / 1,242 |
+| `check_element` with `timeoutMs`, an element on the screen | 460 / 472     | 270 / 385        | 603 / 781     | 511 / 559     |
+| `take_screenshot`                                          | 140 / 234     | 45 / 47          | 198 / 316     | 310 / 632     |
+| `read_logs`, 20 lines                                      | 1,164 / 1,791 | 43 / 48          | 172 / 180     | 327 / 347     |
+
 ### The fixture's calls, 2026-12-07
 
 The [Speed](perf.md#speed) table's simulator, emulator, iPhone and Xiaomi before 2026-12-09: 1.5.1 on 2026-12-07, on an M1 Pro with 10 cores and macOS 26.7.3; the simulator an iPhone 17 Pro with iOS 27.2, the emulator a Pixel 6 with API 37, the iPhone a 13 Pro Max with iOS 27.2.1 and the Xiaomi a 25078RA3EY with Android 16. Medians and the worst, in ms:
