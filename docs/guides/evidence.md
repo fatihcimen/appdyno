@@ -154,7 +154,11 @@ A baseline holds for one size of screen, and the refusal says so.
 
 ## Against a design
 
-`check_screen` `design` compares the screen with a design's frame given as a file in `design`: Figma's nodes JSON (`GET /v1/files/:key/nodes?ids=`), the XML of Figma's `get_metadata`, or appdyno's own frame JSON. Where the file holds several frames, `node` picks one by its id, as `1:2`. A Figma link is refused for now: save the frame to a file first.
+`check_screen` `design` compares the screen with a design's frame given as a file in `design`: Figma's nodes JSON (`GET /v1/files/:key/nodes?ids=`), the XML of Figma's `get_metadata`, or appdyno's own frame JSON. Where the file holds several frames, `node` picks one by its id, as `1:2`. `design` may also be a Figma frame's link, as `https://www.figma.com/design/KEY/App?node-id=1-2`, once a token is saved.
+
+`appdyno figma token` reads a personal access token from standard input, or asks for it unseen at a terminal, and keeps it in the login Keychain alone: make one in Figma › Settings › Security, with `file_content:read` and `file_metadata:read`; tokens last at most 90 days. The server reads it only to call `https://api.figma.com`: first the file's meta, for its version, then, where nothing is kept for that file, frame and version, the frame's nodes and its picture, at the device's scale and 4 at most, kept in the state folder. A frame read before is read again by the meta alone. The token is in no answer, log, report, recording or file, and a log hides anything shaped as one, `figd_…`.
+
+A token Figma refuses is said as refused, with how to make a new one, and nothing is tried again. A rate limit is said with its wait in words, and on a seat that allows only a few file reads a month, that a file has no such limit, an export or an agent's own Figma tool; a wait under 10 s is waited once. With no token saved a link is refused, saying how to save one, and any other link is refused. `appdyno figma status` says whether a token is saved, Figma's last answer and the cache's size, and `appdyno figma forget --cache` empties the cache.
 
 The frame is scaled to the screen's width and moved onto it by the median offset of the texts both show. Each element is paired with a node by its words, then by its layer name, then by where it stands, as a price whose digits changed. Each line says one difference, in pt on iOS and dp on Android:
 

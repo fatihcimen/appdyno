@@ -1,9 +1,10 @@
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { encodePng } from '@appdyno/core';
-import { describe, expect, it } from 'vitest';
+import { encodePng, figmaWays, type SecretTool } from '@appdyno/core';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
+import { onHost } from '@appdyno/testing/fake-host.js';
 import { toolStep } from '../src/flow/tool-steps.js';
 import { connect, withScreen } from './driving/shared.js';
 
@@ -36,6 +37,46 @@ function phone() {
   return d;
 }
 
+const KEY = 'AbCdEf1234567890';
+const LINK = `https://www.figma.com/design/${KEY}/App?node-id=1-1`;
+const TOKEN = 'figd_test-token-of-this-file-0123456789';
+
+/** The frame as Figma's nodes answer gives it. */
+const REST = {
+  nodes: {
+    '1:1': {
+      document: {
+        id: '1:1',
+        name: 'Login',
+        type: 'FRAME',
+        absoluteBoundingBox: { x: 0, y: 0, width: 360, height: 800 },
+        children: FRAME.nodes.map(({ x, y, w, h, text, ...n }) => ({
+          ...n,
+          ...(text && { characters: text }),
+          absoluteBoundingBox: { x, y, width: w, height: h },
+        })),
+      },
+    },
+  },
+};
+
+/** The Mac's keychain tool, in memory, with `saved` as Figma's token where given. */
+const keychain =
+  (saved?: string): SecretTool =>
+  (_file, args) =>
+    saved === undefined
+      ? Promise.reject(Object.assign(new Error('not found'), { code: 44 }))
+      : Promise.resolve(args.includes('-w') ? `${saved}\n` : 'attributes');
+
+const noNetwork = () => Promise.reject(new Error('a test reaches no network'));
+
+/** The run's own ways, which refuse the Keychain and the network: put back after each test. */
+const refusing = figmaWays({});
+figmaWays(refusing);
+afterEach(() => {
+  figmaWays(refusing);
+});
+
 const designFile = (value: unknown) => {
   const file = join(mkdtempSync(join(tmpdir(), 'appdyno-design-')), 'login.json');
   writeFileSync(file, JSON.stringify(value));
@@ -66,16 +107,58 @@ describe('check_screen design', () => {
     expect(r.data).toMatchObject({ same: true, differences: [] });
   });
 
-  it('refuses a link, and a design check with no design', async () => {
+  it('refuses a Figma link where no token is saved, saying how to save one, and a design check with no design', () =>
+    onHost('darwin', async () => {
+      figmaWays({ tool: keychain(), fetch: noNetwork });
+      const { call } = await connect(phone());
+      const link = await call('check_screen', { check: 'design', design: LINK });
+      expect(link.text).toMatch(/^INVALID_ARGUMENT: a link is not read: no Figma token is saved/);
+      expect(link.data.hint).toMatch(
+        /^save one with appdyno figma token, which reads it from standard input/,
+      );
+      const none = await call('check_screen', { check: 'design' });
+      expect(none.data.code, none.text).toBe('INVALID_ARGUMENT');
+    }));
+
+  it('refuses any link but a Figma one, and reads nothing', async () => {
+    const fetch = vi.fn(noNetwork);
+    figmaWays({ tool: keychain(TOKEN), fetch });
     const { call } = await connect(phone());
-    const link = await call('check_screen', {
-      check: 'design',
-      design: 'https://www.figma.com/design/AbCdEf1234567890/App?node-id=1-2',
-    });
-    expect(link.text).toMatch(/^INVALID_ARGUMENT: a link is not read/);
-    const none = await call('check_screen', { check: 'design' });
-    expect(none.data.code, none.text).toBe('INVALID_ARGUMENT');
+    for (const design of [
+      'https://example.com/login.json',
+      'http://www.figma.com/design/AbCdEf1234567890/App',
+    ])
+      expect((await call('check_screen', { check: 'design', design })).text).toMatch(
+        /^INVALID_ARGUMENT: a link is not read, but a Figma frame's/,
+      );
+    expect(fetch).not.toHaveBeenCalled();
   });
+
+  it("reads a Figma link with the saved token, at the device's scale, and compares as with a file", () =>
+    onHost('darwin', async () => {
+      const asked: URL[] = [];
+      const fetch = (link: string) => {
+        const url = new URL(link);
+        asked.push(url);
+        const answer = url.pathname.endsWith('/meta')
+          ? { file: { version: '9' } }
+          : url.pathname.endsWith('/nodes')
+            ? REST
+            : { images: { '1:1': null } };
+        return Promise.resolve(new Response(JSON.stringify(answer)));
+      };
+      figmaWays({ tool: keychain(TOKEN), fetch });
+      const { call } = await connect(phone());
+      const r = await call('check_screen', { check: 'design', design: LINK });
+      expect(r.error, r.text).toBe(false);
+      expect(r.text).not.toContain(TOKEN);
+      expect(r.text.split('\n')[1]).toMatch(
+        /^≠ "Sign in" button: 8 dp lower\. Certain\. node 1:4, /,
+      );
+      expect(asked.map((u) => u.pathname.split('/').at(-1))).toEqual(['meta', 'nodes', KEY]);
+      // three pixels a dp, as density 480 has it
+      expect(asked[2]?.searchParams.get('scale')).toBe('3');
+    }));
 
   it('is no step of a recorded flow: it only looks', () => {
     expect(toolStep('check_screen')({ check: 'design', design: '/tmp/login.json' }, {})).toBe(

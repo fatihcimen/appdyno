@@ -4,11 +4,15 @@ import {
   designHeadline,
   differenceLine,
   figmaLink,
+  figmaToken,
   frameOfText,
   KEYBOARD_REF,
   pictureOf,
   readContrast,
+  readFigmaFrame,
+  SAVE_FIGMA_TOKEN,
   sizeUnitOf,
+  type DesignFrame,
   type DesignScreen,
   type ScreenElement,
 } from '@appdyno/core';
@@ -25,20 +29,57 @@ const MOST_BYTES = 20_000_000;
 /** Differences said in the answer, its text and its data alike: past them it says how many more. */
 const MOST_LINES = 30;
 
-/** The design's file, read where a tool reads: a Figma link is refused, as reading one needs Figma's own token. */
-function designOf(ctx: ServerContext, design: string, node?: string) {
-  if (figmaLink(design) || /^https?:/i.test(design))
+/** How a frame is given as a file, said where a link is not read. */
+const AS_FILE =
+  "save the frame's nodes JSON (GET /v1/files/:key/nodes?ids=), get_metadata's XML or appdyno's frame JSON to a file";
+
+/** A Figma link's file and frame, to read once the device's scale is known. */
+type Linked = { fileKey: string; nodeId: string; url: string };
+
+/**
+ * The design, from where a tool reads: a file's frame now, or a Figma link's file and frame where a token is saved,
+ * read after. Any other link is refused, as is a Figma one with no token.
+ */
+async function designOf(
+  ctx: ServerContext,
+  design: string,
+  node?: string,
+): Promise<{ frame: DesignFrame } | { link: Linked }> {
+  const link = figmaLink(design);
+  if (link) {
+    const nodeId = node?.replace(/-/g, ':') ?? link.nodeId;
+    if (!nodeId)
+      throw new ToolError(
+        'the link names no frame',
+        'INVALID_ARGUMENT',
+        "copy the frame's own link, whose node-id says which, or give node",
+      );
+    if (!(await figmaToken().has()))
+      throw new ToolError(
+        'a link is not read: no Figma token is saved',
+        'INVALID_ARGUMENT',
+        SAVE_FIGMA_TOKEN,
+      );
+    return { link: { fileKey: link.fileKey, nodeId, url: design } };
+  }
+  if (/^https?:/i.test(design))
     throw new ToolError(
-      'a link is not read: give the path of a file that holds the frame',
+      "a link is not read, but a Figma frame's: give the path of a file that holds the frame",
       'INVALID_ARGUMENT',
-      "save the frame's nodes JSON (GET /v1/files/:key/nodes?ids=), get_metadata's XML or appdyno's frame JSON to a file",
+      AS_FILE,
     );
   if (statSync(readInside(ctx.policy, design)).size > MOST_BYTES)
     throw new ToolError(
       `${design} is over ${MOST_BYTES / 1e6} MB: give one frame`,
       'INVALID_ARGUMENT',
     );
-  return frameOfText(textInside(ctx.policy, design), node);
+  return { frame: frameOfText(textInside(ctx.policy, design), node) };
+}
+
+/** Pixels of the device's screen to a unit of its design, as Figma draws a picture: Android's density, iOS's scale. */
+function pixelsPerUnit(device: Parameters<typeof sizeUnitOf>[0]) {
+  const { unit, scale } = sizeUnitOf(device);
+  return unit === 'dp' ? scale : (device.hello?.screen.density ?? 3);
 }
 
 /** A design's frame against the screen: what stands apart, what is missing and what the screen adds. */
@@ -56,8 +97,12 @@ export function designOps(ctx: ServerContext) {
       output: DesignOut,
       annotations: READ,
       run: async ({ design, node, masks }) => {
-        const frame = designOf(ctx, design, node);
+        const given = await designOf(ctx, design, node);
         const s = await ctx.session();
+        const frame =
+          'frame' in given
+            ? given.frame
+            : (await readFigmaFrame(given.link, pixelsPerUnit(s.device))).frame;
         await looksStill(s);
         const screen = await s.read();
         const { png, image } = await shot(s);
