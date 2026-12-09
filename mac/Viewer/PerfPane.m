@@ -388,8 +388,8 @@ static double measuredAt(NSDictionary *result) {
   _measuring = NO;
   _heldSince = 0;
   _sentence.stringValue = @"Waiting for the first readings";
-  NSString *hint = stopped ? @"Measure stopped" : [result[@"hint"] isKindOfClass:NSString.class] ? result[@"hint"]
-                                                                                                 : @"";
+  NSString *hint = [result[@"hint"] isKindOfClass:NSString.class] ? result[@"hint"] : @"";
+  if (stopped) hint = @"Measure stopped";
   _hint.textColor = stopped ? MVQuietColor() : MVOrange();
   _hint.stringValue = hint.length ? [[hint substringToIndex:1].uppercaseString stringByAppendingString:[hint substringFromIndex:1]] : @"";
   _hint.hidden = !hint.length;
