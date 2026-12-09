@@ -279,6 +279,12 @@ const MVWordRow MVWordTableDevice[] = {
     {"Making it downloads %@ GB from Apple first, as Xcode does in Settings, Components.", "Oluşturmak için önce Apple'dan %@ GB indirilir, Xcode'un Settings, Components bölümünde yaptığı gibi."},
     {"%@, %@ GB to download", "%1$@, indirilecek %2$@ GB"},
     {"On this Mac, %@ GB free:", "Bu Mac'te %@ GB boş yer var:"},
+    // a device whose system downloads, made on its own row in the sidebar with its bar and its Stop
+    {"%@ of %@ GB", "%1$@ / %2$@ GB"},
+    {"Stopping…", "Durduruluyor…"},
+    {"Download stopped", "İndirme durduruldu"},
+    {"%@: the download goes on in the sidebar", "%@: indirme kenar çubuğunda sürüyor"},
+    {"%@ is made, and starts", "%@ oluşturuldu ve başlıyor"},
 };
 
 const size_t MVWordCountDevice = sizeof MVWordTableDevice / sizeof MVWordTableDevice[0];

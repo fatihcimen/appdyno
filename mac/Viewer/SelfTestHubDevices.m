@@ -184,10 +184,10 @@ static void checkStartAtRest(void) {
 }
 
 /// The wait that shows under `view`, the first that is not hidden.
-static MVWaitView *_Nullable waitIn(NSView *view) {
+MVWaitView *_Nullable MVHubWaitIn(NSView *view) {
   if ([view isKindOfClass:MVWaitView.class] && !view.hiddenOrHasHiddenAncestor) return (MVWaitView *)view;
   for (NSView *sub in view.subviews) {
-    MVWaitView *found = waitIn(sub);
+    MVWaitView *found = MVHubWaitIn(sub);
     if (found) return found;
   }
   return nil;
@@ -213,13 +213,13 @@ static void checkStarting(void) {
   NSString *words = MVFormat(@"Starting %@…", @[@"iPhone 17 Pro"]);
   BOOL spins = room.indicator.style == NSProgressIndicatorStyleSpinning && !room.indicator.hidden;
   MVCheck(@"devices: one starting shows a spinner where it stands, and says it starts by its name", [[hubAsked(@"start").lastObject objectForKey:@"id"] isEqual:@"iPhone 17 Pro"] && !room.hiddenOrHasHiddenAncestor && [room.words isEqual:words] && spins && [[hub valueForKey:@"_about"] isHidden], room.words);
-  MVWaitView *listed = waitIn(list);
+  MVWaitView *listed = MVHubWaitIn(list);
   MVCheck(@"devices: and its row says Starting… beside a spinner of its own", rowTitled(hub, @"iPhone 17 Pro").waitsSince && [listed.words isEqual:MVWord(@"Starting…")] && !listed.indicator.hidden, listed.words);
   // the hub lists its devices every few seconds, a start under way among them
   [hub setValue:[NSDate dateWithTimeIntervalSinceNow:-12] forKey:@"_startingSince"];
   [hub show:@{@"devices": devices}];
   MVPump(0.2);
-  listed = waitIn(list);
+  listed = MVHubWaitIn(list);
   NSString *twelve = MVFormat(@"%@ s", @[@"12"]);
   MVCheck(@"devices: past 3 s the room and its row say how long it has taken", [room.elapsed isEqual:twelve] && [listed.elapsed isEqual:twelve], [NSString stringWithFormat:@"%@ | %@", room.elapsed, listed.elapsed]);
   MVCheck(@"devices: the room has a Stop, as the hub ends a start it began, and its row has none", room.stop && !room.stop.hiddenOrHasHiddenAncestor && !listed.stop, nil);

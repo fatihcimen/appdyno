@@ -295,8 +295,7 @@ static NSString *hereWords(NSDictionary *choices, NSArray<NSDictionary *> *syste
   [self fit];
 }
 
-/// A failure in a person's words: what went wrong, then what to do.
-static NSString *problemWords(NSDictionary *problem) {
+NSString *MVProblemWords(NSDictionary *problem) {
   NSString *said = MVSentence(problem[@"said"] ?: @""), *fix = MVCapitalized(MVSentence(problem[@"fix"] ?: @""));
   return fix.length ? [NSString stringWithFormat:@"%@.\n%@.", said, fix] : said;
 }
@@ -331,7 +330,7 @@ static NSString *problemWords(NSDictionary *problem) {
   if (_systems.count) [_os selectItemAtIndex:_os.numberOfItems - 1];
   [self systemChosen:nil];
   NSDictionary *problem = [mine[@"problem"] isKindOfClass:NSDictionary.class] ? mine[@"problem"] : nil;
-  [self say:problem ? problemWords(problem) : @"" waiting:NO];
+  [self say:problem ? MVProblemWords(problem) : @"" waiting:NO];
   _fitLater = NO;
   [self fit];
   [self addEarlierSystems:++_filling];
@@ -362,7 +361,7 @@ static NSString *problemWords(NSDictionary *problem) {
 
 - (void)failed:(nullable NSDictionary *)problem {
   _making = NO;
-  [self say:problemWords(problem ?: @{}) waiting:NO];
+  [self say:MVProblemWords(problem ?: @{}) waiting:NO];
 }
 
 - (void)done {
@@ -376,17 +375,28 @@ static NSString *problemWords(NSDictionary *problem) {
 
 /// What it was making stops with it: a download left to go on made and started one after the sheet had gone.
 - (void)cancel:(id)sender {
-  if (_making) MVEmit(@{@"op": @"hub", @"action": @"cancel", @"kind": _kind});
+  if (_making) MVEmit(@{@"op": @"hub", @"action": @"cancel", @"kind": _kind, @"ask": _ask ?: @""});
   _making = _opening = NO;
   [_owner endSheet:_sheet];
 }
 
-/// The sheet stays until the hub says it made one, or why not.
+/// The sheet stays until the hub says it made one, or why not; one whose system downloads goes on on a row of its own.
 - (void)create:(id)sender {
   if (_model.indexOfSelectedItem < 0 || _os.indexOfSelectedItem < 0 || !_create.enabled) return;
+  // its own name, which what the hub says of this making carries: two may be made at once, each with its Stop
+  _ask = NSUUID.UUID.UUIDString;
   NSMutableDictionary *ask = [@{@"op": @"hub", @"action": @"new", @"kind": _kind, @"name": _name.stringValue, @"model": _model.selectedItem.representedObject ?: @"", @"system": [self systemOfMenu][@"id"] ?: @""} mutableCopy];
+  ask[@"ask"] = _ask;
   // the person read what it downloads and whose terms, and pressed the button that says so
-  if ([self fetchChosen]) ask[@"fetch"] = @YES;
+  NSDictionary *fetch = [self fetchChosen];
+  if (fetch) ask[@"fetch"] = @YES;
+  // a download takes minutes, which a sheet held the hub's window for: its row stands first, and the sheet goes
+  if (fetch && _onDownload) {
+    NSString *title = _name.stringValue.length ? _name.stringValue : _model.selectedItem.title;
+    _onDownload(_ask, _kind, title ?: @"", [fetch[@"bytes"] doubleValue]);
+    MVEmit(ask);
+    return [self done];
+  }
   MVEmit(ask);
   _making = YES;
   [self say:MVWord(@"Making it…") waiting:YES];

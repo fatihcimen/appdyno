@@ -12,6 +12,8 @@ NSArray<NSDictionary *> *MVHubAsked(NSString *action);
 MVRow *_Nullable MVHubRowTitled(MVHub *hub, NSString *title);
 /// A device as the parent says one.
 NSDictionary *MVHubDevice(NSString *id, NSString *kind, NSString *state);
+/// The first wait that shows under a view, as a row's.
+MVWaitView *_Nullable MVHubWaitIn(NSView *view);
 /// The sheet that makes a device, and a system it downloads.
 void MVCheckHubSheet(void);
 void MVCheckHubDownload(void);

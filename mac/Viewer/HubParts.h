@@ -8,6 +8,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 extern NSString *const MVFoldKey;
 extern NSString *const MVKindKey;
+extern NSString *const MVMakingKey;
 extern NSString *const MVPlaceKey;
 
 /// What a device is: the name it was given, and beneath it its system and model, as the bar over it says.
@@ -66,6 +67,9 @@ NSArray<NSString *> *MVNamedParts(NSString *name);
 - (nullable MVStage *)stageNamed:(nullable NSString *)name;
 @end
 
+/// A failure in a person's words: what went wrong, then what to do.
+NSString *MVProblemWords(NSDictionary *problem);
+
 /// The sheet that makes a simulator or an emulator: it stands at once, and asks the hub what can be made.
 @interface MVNewDevice : NSObject
 - (void)askIn:(NSWindow *)window kind:(NSString *)kind;
@@ -80,6 +84,26 @@ NSArray<NSString *> *MVNamedParts(NSString *name);
 - (void)done;
 - (void)create:(nullable id)sender;
 - (void)setName:(NSString *)name;
+/// Its name for what it asked the hub to make last, which what the hub says of that making carries.
+@property(nonatomic, readonly, copy, nullable) NSString *ask;
+/// Told as Download and Create is pressed, which closes the sheet: what downloads goes on on a row of its own, by the
+/// name it was asked by, with what the person reads it as and its size.
+@property(nonatomic, copy, nullable) void (^onDownload)(NSString *ask, NSString *kind, NSString *title, double bytes);
+@end
+
+/// A device being made whose system downloads first, as its row in the sidebar shows it.
+@interface MVMaking : NSObject
+@property(nonatomic, copy) NSString *ask, *kind, *title;
+/// What it downloads in all, in bytes, as the sheet said it; and since when.
+@property(nonatomic) double bytes;
+@property(nonatomic, copy) NSDate *since;
+/// How far along, from 0 to 1; nil while that is not known, as it unpacks.
+@property(nonatomic, copy, nullable) NSNumber *part;
+/// How it ended, in words, and whether that was a failure; and the device made, until the list has it.
+@property(nonatomic, copy, nullable) NSString *ended, *madeAs;
+@property(nonatomic) BOOL failed, stopping;
+/// When its row goes once it ended: a test sets it back rather than wait.
+@property(nonatomic, copy, nullable) NSDate *ends;
 @end
 
 @interface MVHub () {
@@ -104,6 +128,8 @@ NSArray<NSString *> *MVNamedParts(NSString *name);
   NSStackView *_column;
   NSString *_chosen;
   MVNewDevice *_asking;
+  /// The devices being made whose systems download, each on its row, by the name the sheet asked for it by.
+  NSMutableDictionary<NSString *, MVMaking *> *_makings;
   MVToolbar *_bare;
   NSDictionary *_left;
   NSMutableArray<MVPlace *> *_places;
@@ -166,6 +192,20 @@ NSArray<NSString *> *MVNamedParts(NSString *name);
 - (NSArray<NSDictionary *> *)others;
 - (void)pairWith:(nullable NSDictionary *)device;
 - (void)sideBySide:(nullable id)sender;
+@end
+
+/// A device whose system downloads goes on on its own row from the press of Download and Create, while the hub answers.
+@interface MVHub (Making)
+- (void)beginMaking:(NSString *)ask kind:(NSString *)kind title:(NSString *)title bytes:(double)bytes;
+/// How far along one is: its row's, where it has one; the sheet's, where it is the sheet's own.
+- (void)heardMaking:(NSDictionary *)making;
+/// What one came to, said on its row: NO where it has none.
+- (BOOL)madeOnRow:(NSDictionary *)made;
+- (void)stopMaking:(NSString *)ask;
+/// A kind's rows of what is being made, that a search finds; one whose device the list has gives way to it.
+- (NSArray<MVRow *> *)makingRowsOf:(NSString *)kind words:(NSString *)words;
+/// The rows whose end is past go.
+- (void)forgetEnded;
 @end
 
 NS_ASSUME_NONNULL_END

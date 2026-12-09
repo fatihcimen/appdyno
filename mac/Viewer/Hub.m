@@ -187,7 +187,7 @@ static NSString *stateWords(NSDictionary *device) {
 - (void)show:(NSDictionary *)message {
   if ([message[@"choices"] isKindOfClass:NSDictionary.class]) return [_asking heard:message[@"choices"]];
   if ([message[@"made"] isKindOfClass:NSDictionary.class]) return [self heardMade:message[@"made"]];
-  if ([message[@"making"] isKindOfClass:NSDictionary.class]) return [_asking making:message[@"making"]];
+  if ([message[@"making"] isKindOfClass:NSDictionary.class]) return [self heardMaking:message[@"making"]];
   _devices = [message[@"devices"] isKindOfClass:NSArray.class] ? message[@"devices"] : @[];
   _kinds = [message[@"kinds"] isKindOfClass:NSArray.class] ? message[@"kinds"] : nil;
   // a device stops starting once it runs, or once its row of a shut-down one is gone: an emulator runs under another
@@ -222,8 +222,8 @@ static NSString *stateWords(NSDictionary *device) {
   [self leaveNote];
   if ([row.key hasPrefix:MVPlaceKey]) return [self choosePlace:_places[[row.key substringFromIndex:MVPlaceKey.length].integerValue]];
   if ([row.key hasPrefix:MVFoldKey]) return [self fold:[row.key substringFromIndex:MVFoldKey.length]];
-  // a line that says why a kind has nothing is no device: what is chosen stays
-  if ([row.key hasPrefix:MVKindKey]) return [_list selectKey:_placeKey ?: _shown[@"id"]];
+  // a line that says why a kind has nothing, or one being made, is no device: what is chosen stays
+  if ([row.key hasPrefix:MVKindKey] || [row.key hasPrefix:MVMakingKey]) return [_list selectKey:_placeKey ?: _shown[@"id"]];
   if ([self deviceKeyed:row.key][@"need"] && [[self deviceKeyed:row.key][@"kind"] isEqual:@"phone"]) return [self choosePlace:_connectPlace];
   [self choose:row.key];
 }

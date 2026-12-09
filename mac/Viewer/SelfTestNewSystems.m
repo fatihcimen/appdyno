@@ -2,6 +2,7 @@
 // here are listed with the disk each takes under the disk free, and an iOS runtime is said and fetched in Apple's name.
 #import "HubParts.h"
 #import "SelfTest.h"
+#import "SelfTestHub.h"
 #import "Words.h"
 
 /// The view under `view` this test knows by its name.
@@ -55,11 +56,17 @@ void MVCheckNewSystems(void) {
   [hub poke:@{@"press": @"create", @"name": @""}];
   NSDictionary *asked = [said filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"op == 'hub' AND action == 'new'"]].lastObject;
   MVCheck(@"systems: Download and Create asks the hub for the runtime by its build, downloaded first", [asked[@"system"] isEqual:@"23E244"] && [asked[@"fetch"] isEqual:@YES], [said description]);
-  [hub show:@{@"making": @{@"kind": @"simulator", @"said": @"downloading", @"done": @0.5}}];
+  // the sheet goes, and the new simulator's row fills its bar as Apple's download comes
+  NSString *ask = asked[@"ask"] ?: @"";
+  [hub show:@{@"making": @{@"kind": @"simulator", @"ask": ask, @"said": @"downloading", @"done": @0.5}}];
   MVPump(0.1);
-  NSString *status = ((NSTextField *)named(sheet, @"newStatus")).stringValue;
-  NSProgressIndicator *bar = (NSProgressIndicator *)named(sheet, @"newProgress");
-  MVCheck(@"systems: its bar fills as Apple's download comes, said in Apple's name", !bar.hidden && bar.doubleValue == 0.5 && [status isEqual:MVFormat(@"Downloading from Apple, %@", @[MVPercent(50)])], status);
+  [window layoutIfNeeded];
+  MVRow *row = MVHubRowTitled(hub, @"iPhone 17");
+  NSProgressIndicator *bar = MVHubWaitIn([hub valueForKey:@"_list"]).indicator;
+  NSString *words = MVFormat(@"%@ of %@ GB", @[MVDecimal(0.5 * 8.455792717), MVDecimal(8.455792717)]);
+  MVCheck(@"systems: its row's bar fills as Apple's download comes, said in Apple's name", !window.attachedSheet && bar.style == NSProgressIndicatorStyleBar && !bar.hiddenOrHasHiddenAncestor && bar.doubleValue == 0.5 && [row.detail isEqual:words] && [row.help hasSuffix:MVFormat(@"Downloading from Apple, %@", @[MVPercent(50)])], row.help);
+  // stopped, for the sheet that comes next
+  [hub show:@{@"made": @{@"kind": @"simulator", @"ask": ask, @"stopped": @YES}}];
   if (window.attachedSheet) [window endSheet:window.attachedSheet];
   MVPump(0.2);
 

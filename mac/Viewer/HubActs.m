@@ -17,6 +17,10 @@
 - (void)ask:(NSString *)kind {
   if (_window.attachedSheet || _asking.opening) return;
   _asking = [MVNewDevice new];
+  __weak MVHub *weak = self;
+  _asking.onDownload = ^(NSString *ask, NSString *made, NSString *title, double bytes) {
+    [weak beginMaking:ask kind:made title:title bytes:bytes];
+  };
   [_asking askIn:_window kind:kind];
 }
 
@@ -28,8 +32,11 @@
   [self ask:@"emulator"];
 }
 
-/// One made is chosen as soon as it is listed, and started by the hub; a failure stays in the sheet.
+/// One made is chosen as soon as it is listed, and started by the hub; a failure stays in the sheet. What a download on a
+/// row came to is that row's, and what another sheet asked for is no business of this one.
 - (void)heardMade:(NSDictionary *)made {
+  if ([self madeOnRow:made]) return;
+  if (made[@"ask"] && ![made[@"ask"] isEqual:_asking.ask]) return;
   if (!made[@"id"]) return [_asking failed:made[@"problem"]];
   [_asking done];
   // the hub starts what it made as soon as it is made
@@ -91,9 +98,10 @@
   }
 }
 
-/// A row's own button: Start where it is shut down, New where its kind has none yet.
+/// A row's own button: Start where it is shut down, New where its kind has none yet, Stop where one downloads.
 - (void)rowPressed:(MVRow *)row {
   if ([row.key hasPrefix:MVKindKey]) return [self ask:[row.key substringFromIndex:MVKindKey.length]];
+  if ([row.key hasPrefix:MVMakingKey]) return [self stopMaking:[row.key substringFromIndex:MVMakingKey.length]];
   NSDictionary *device = [self deviceKeyed:row.key];
   [self showDevice:device];
   [self start:device];

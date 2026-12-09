@@ -160,6 +160,10 @@ static MVRow *sayRow(NSString *kind, NSString *title, NSString *detail, NSString
   // another in, each a row made and laid out, were half that letter's pass
   header.identity = [@"kind heading:" stringByAppendingString:kind];
   [rows addObject:header];
+  // what is being made first, under the heading, folded or not: a kind with one under way has one coming
+  NSArray<MVRow *> *making = [self makingRowsOf:kind words:words];
+  [rows addObjectsFromArray:making];
+  BOOL empty = !count && !making.count;
   NSDictionary *problem = [about[@"problem"] isKindOfClass:NSDictionary.class] ? about[@"problem"] : nil;
   if (problem) {
     // its head on the line, as a line is cut where the sidebar ends; the rest and what to do wrap beneath
@@ -170,8 +174,8 @@ static MVRow *sayRow(NSString *kind, NSString *title, NSString *detail, NSString
     MVRow *why = sayRow(kind, head, [rest stringByAppendingString:fix], @"exclamationmark.triangle");
     why.help = [NSString stringWithFormat:@"%@\n%@", said, fix];
     [rows addObject:why];
-  } else if (!count && [about[@"waiting"] boolValue]) [rows addObject:sayRow(kind, MVWord(@"Asking for them…"), MVWord(@"The first answer after a Mac starts can take a minute."), @"hourglass")];
-  else if (!count && !words.length) {
+  } else if (empty && [about[@"waiting"] boolValue]) [rows addObject:sayRow(kind, MVWord(@"Asking for them…"), MVWord(@"The first answer after a Mac starts can take a minute."), @"hourglass")];
+  else if (empty && !words.length) {
     MVRow *none = sayRow(kind, MVWord([kind isEqual:@"emulator"] ? @"No emulator yet" : @"No simulator yet"), @"", [kind isEqual:@"emulator"] ? @"candybarphone" : @"iphone");
     none.button = @"New…";
     [rows addObject:none];
