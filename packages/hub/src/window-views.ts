@@ -37,6 +37,9 @@ const MOVING_MS = 5_000;
 /** A refusal that a restart with the view probe answers: none in the app, or an earlier version's. */
 const NO_PROBE = /runs without the view probe|view probe in this app is an earlier version's/;
 
+/** Of those, the one an earlier version's probe gives, which reads no constraints. */
+const EARLIER = /view probe in this app is an earlier version's/;
+
 /**
  * The screen as the Views pane compares it: its layout and its words. A layout's digest leaves words out, and a label
  * that ticks, as a counter or a clock, left the rows saying what it said at the read.
@@ -65,9 +68,14 @@ async function pick(
   }
   const { answer, data } = await call('views', 'read_screen', { views: true, selector });
   if (!answer.ok) {
-    // an earlier version's capture is named by the op an agent restarts it with: a person restarts it from the pane
-    const earlier = NO_PROBE.test(answer.text);
-    tell({ picked: at, ...(earlier ? { ok: false, text: VIEWS_SAY.earlier } : answer) });
+    // a capture missing or an earlier version's is named by the op an agent restarts it with: a person restarts it
+    // from the pane
+    const said = EARLIER.test(answer.text)
+      ? VIEWS_SAY.earlier
+      : NO_PROBE.test(answer.text)
+        ? VIEWS_SAY.probe
+        : undefined;
+    tell({ picked: at, ...(said ? { ok: false, text: said } : answer) });
     return;
   }
   const view = (data?.views as NativeView[] | undefined)?.[0];
