@@ -2,7 +2,9 @@
 
 [English](CHANGELOG.md)
 
-## Yayımlanmamış
+## 1.5.4 - 2026-12-09
+
+appdyno 1.5.4, Renk Olmadan Ayırt Et açılır açılmaz liste noktalarına her durumun kendi işaretini verir ve Loglar panelinde bir arama temizlendiğinde log'un tamamını daha çabuk geri getirir.
 
 ### Düzeltilenler
 
