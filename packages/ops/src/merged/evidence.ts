@@ -47,7 +47,7 @@ export const checkScreen = ({
     name: 'check_screen',
     title: 'Check the whole screen',
     description:
-      'Check the whole screen: an accessibility audit (WCAG 2.2), a visual regression test, or a Figma frame. accessibility: findings failed or for a person, ids, exact values, what was not tested; settings: again under each (text near 200 %), put back; dir keeps all. visual: against the image name in dir, CHECK_FAILED and a diff past tolerance (% of pixels); visual_baseline saves it. design: against the frame in the file design. One element: check_element. Returns findings, a diff or what differs.',
+      'Check the whole screen: an accessibility audit (WCAG 2.2), a visual regression test, or a Figma frame. accessibility: findings failed or for a person, ids, exact values, what was not tested; settings: again under each (text near 200 %), put back; dir keeps all. visual: against the image name in dir, CHECK_FAILED and a diff past tolerance (% of pixels); visual_baseline saves it. design: against the frame in design. One element: check_element. Returns findings, a diff or what differs.',
     input: z
       .object({
         check: z.enum([
@@ -62,7 +62,7 @@ export const checkScreen = ({
         ...audit.input.omit({ update: true }).shape,
         design: design.input.shape.design
           .optional()
-          .describe('a frame saved as nodes JSON or get_metadata XML'),
+          .describe('a Figma link, or a frame saved as nodes JSON or get_metadata XML'),
         node: design.input.shape.node,
       })
       .strict(),

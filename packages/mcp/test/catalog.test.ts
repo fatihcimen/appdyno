@@ -328,7 +328,7 @@ it('has every tool in one group, and lists a group at the size it was measured',
     core: [13, 12_174],
     device: [4, 4_762],
     apps: [4, 4_729],
-    evidence: [4, 5_650],
+    evidence: [4, 5_658],
     network: [1, 2_668],
     perf: [2, 4_248],
   });
