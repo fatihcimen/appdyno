@@ -2,6 +2,7 @@
 // its controls and the Inspector. The picture's view is exactly the device's screen, so its maths never hear of a frame.
 #import "Defaults.h"
 #import "Network.h"
+#import "Toast.h"
 #import "WindowParts.h"
 #import "Words.h"
 
@@ -300,6 +301,15 @@ MVShow MVShowOf(BOOL focus, BOOL behind) {
 
 - (void)sayNote:(NSString *)note {
   [_line say:note];
+}
+
+- (void)sayResult:(NSDictionary *)message {
+  // a device kept out of sight shares the hub's window with the one that stands: its result is no toast over that one
+  if (self.outOfRoom) return [self sayNote:[message[@"text"] description] ?: @""];
+  // said whole and in the Mac's language: in the capsule it was cut at its first colon, and gone in 4 s
+  NSString *words = MVCapitalized(MVSentence([message[@"text"] description] ?: @"")), *file = message[@"file"];
+  if ([file isKindOfClass:NSString.class] && file.length) MVToastSaved(_window, words, file);
+  else MVToast(_window, words, nil, nil);
 }
 
 void MVPresent(MVOffscreenWindow *window, MVShow how) {

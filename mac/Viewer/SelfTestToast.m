@@ -1,6 +1,6 @@
 // The toast by itself, in a device's own window and in the hub: where it stands, that it is spoken and takes no focus,
 // what its action does, its time and the pointer that holds it, and less motion. Each result it says is checked with
-// its own pane.
+// its own pane, and what the parent says a press came to with the stage that hears it.
 #import "HubParts.h"
 #import "SelfTest.h"
 #import "Toast.h"
@@ -117,6 +117,28 @@ static void checkBanner(MVWindow *window) {
   [toast leave];
 }
 
+/// What the parent says a press came to reaches the window as the parent sends it, through the stage: said whole in the
+/// toast, its file a click away; a note on how the device stands stays in the capsule, and makes none.
+static void checkFromParent(MVWindow *window) {
+  NSWindow *nsWindow = window.nsWindow;
+  MVStage *stage = [[MVStage alloc] initNamed:nil room:nil windowless:NO];
+  [stage setValue:window forKey:@"_window"];
+  NSString *file = @"/p/Desktop/Phone 2026-12-09 07.12.03.png";
+  [stage handle:@"toast" message:@{@"op": @"toast", @"text": @"Saved to the Desktop and copied", @"file": file}];
+  MVToastView *toast = MVToastOf(nsWindow);
+  NSString *said = MVWord(@"Saved to the Desktop and copied");
+  MVCheck(@"toast: a screenshot the parent saved is said whole in the toast, spoken, with Show in Finder", [toast.words isEqual:said] && [MVLastAnnounced() isEqual:said] && [toast.action.title isEqual:MVWord(@"Show in Finder")], toast.words);
+  [toast.action performClick:nil];
+  MVCheck(@"toast: its Show in Finder shows the file the parent named", [MVLastOpened() isEqual:file] && toast.gone, MVLastOpened());
+  [stage handle:@"toast" message:@{@"op": @"toast", @"text": @"Saved to Movies: 90 frames in 3.0 s"}];
+  toast = MVToastOf(nsWindow);
+  NSString *movie = MVCapitalized(MVSentence(@"Saved to Movies: 90 frames in 3.0 s"));
+  MVCheck(@"toast: a result past a colon is said whole, as the capsule cut it there, and with no file it offers no action", [toast.words isEqual:movie] && !toast.action, toast.words);
+  [toast leave];
+  [stage handle:@"note" message:@{@"op": @"note", @"text": @"Rotating"}];
+  MVCheck(@"toast: a note on how the device stands stays in the capsule, and makes no toast", !MVToastOf(nsWindow) && [window.line.stringValue isEqual:MVWord(@"Rotating")], window.line.stringValue);
+}
+
 /// In the hub it stands in the room, over a place and over a device's stage that comes after it.
 static void checkHub(void) {
   MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
@@ -127,6 +149,8 @@ static void checkHub(void) {
   MVCheck(@"toast: in the hub it stands in the room, shown over a device's stage that came after it", toast.superview == hub.room && hub.room.subviews.lastObject == toast && !toast.hiddenOrHasHiddenAncestor, [[hub.room.subviews valueForKey:@"className"] componentsJoinedByString:@"|"]);
   [device leave];
   [toast leave];
+  [device sayResult:@{@"op": @"toast", @"text": @"Copied"}];
+  MVCheck(@"toast: a device kept out of sight says its result in its own capsule, never over the one that stands", !MVToastOf(window) && [device.line.stringValue isEqual:MVWord(@"Copied")], device.line.stringValue);
   MVCheck(@"toast: a window that shows nothing has none", !MVToast(nil, MVWord(@"Copied"), nil, nil), nil);
 }
 
@@ -136,6 +160,7 @@ void MVCheckToast(void) {
   checkTime(window);
   checkMotion(window);
   checkBanner(window);
+  checkFromParent(window);
   checkHub();
   [window.nsWindow close];
 }

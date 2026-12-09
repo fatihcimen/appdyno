@@ -163,6 +163,7 @@ static const double kFollowSeconds = 0.5;
   if ([op isEqual:@"audit"]) return [_window.inspector.audit show:m];
   if ([op isEqual:@"answer"]) return [[_window.inspector answering:m[@"name"] ?: @""] show:m];
   if ([op isEqual:@"note"]) return [_window sayNote:m[@"text"] ?: @""];
+  if ([op isEqual:@"toast"]) return [_window sayResult:m];
   if ([op isEqual:@"recording"]) return [_window setRecording:[m[@"on"] boolValue]];
   if ([op isEqual:@"pair"]) return [_window setPair:m];
   if ([op isEqual:@"touchAt"]) return [_window.overlay showTouchAtX:[m[@"x"] doubleValue] y:[m[@"y"] doubleValue] agent:[m[@"agent"] boolValue]];

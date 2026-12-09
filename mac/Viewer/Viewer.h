@@ -215,8 +215,10 @@ void MVLayoutTurned(CALayer *layer, CGSize parent, int turns);
 - (void)setStatus:(NSDictionary *)message;
 - (void)setDriving:(BOOL)driving tool:(NSString *)tool client:(nullable NSString *)client;
 - (void)askPerson:(NSDictionary *)message;
-/// Words beneath the device for a few seconds: what became of something a person asked for.
+/// Words in the capsule for a few seconds: how the device stands, as a picture that lags.
 - (void)sayNote:(NSString *)note;
+/// What a press came to, as the parent says it: under the toolbar, with Show in Finder where it wrote a file.
+- (void)sayResult:(NSDictionary *)message;
 - (void)setRecording:(BOOL)on;
 - (void)showPane:(NSInteger)pane;
 - (void)addActivity:(NSDictionary *)call;

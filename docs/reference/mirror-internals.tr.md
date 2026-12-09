@@ -265,7 +265,7 @@ Aldıkları:
 | `measured`   | Bir ölçümün sonucu.                                                                                          |
 | `measuring`  | Süren bir ölçüm hakkında bir satır.                                                                          |
 | `network`    | Yakalama, gördükleri ve cihazın sahip olduğu yollar.                                                         |
-| `note`       | Bir kişi için bir satır.                                                                                     |
+| `note`       | Cihazın nasıl durduğu, birkaç saniye kapsülünde.                                                             |
 | `pair`       | Bir çiftin diğer cihazı.                                                                                     |
 | `path`       | Bir cihazın hedefinin nerede durduğu ya da orada hangi hedefin açık olduğu.                                  |
 | `perf`       | Canlı sayılar.                                                                                               |
@@ -279,6 +279,7 @@ Aldıkları:
 | `snapshot`   | Pencereyi bu dosyaya yaz; dosya yoksa yalnızca sözlerini söyle.                                              |
 | `status`     | Gösterilecek durum.                                                                                          |
 | `tick`       | Paylaşılan dosyada yeni bir kare.                                                                            |
+| `toast`      | Bir basışın sonucu, araç çubuğunun altında, yazdığı dosyayla birlikte, yazdıysa.                             |
 | `touchAt`    | Bir dokunuşun nereye indiğini göster.                                                                        |
 | `turns`      | Görüntüyü dik çeviren çeyrek dönüşler.                                                                       |
 | `watch`      | Sonraki karelerin hareketini oku.                                                                            |

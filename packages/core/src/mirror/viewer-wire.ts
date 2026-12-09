@@ -47,6 +47,7 @@ export const VIEWER_OPS = {
     'snapshot',
     'status',
     'tick',
+    'toast',
     'touchAt',
     'turns',
     'watch',
@@ -399,6 +400,7 @@ export type ViewerOrder = Staged &
         /** That rule's parts, for a window's fields. */
         fields?: Record<string, string>;
       } & NetworkToldMore)
+    /** How the device stands, said for a few seconds in its capsule: a press's result is a `toast`. */
     | { op: 'note'; text: string }
     | { op: 'pair'; both?: boolean; with?: string; failing?: string; ended?: boolean }
     | PathTold
@@ -415,6 +417,8 @@ export type ViewerOrder = Staged &
     | { op: 'status'; state: string; title?: string; fix?: string; need?: Need }
     /** `fold`: one appdyno sends goes out now, and a foldable simulator's window holds its picture through the wipe. */
     | { op: 'tick'; w?: number; h?: number; seq?: number; turns?: number; fold?: boolean }
+    /** What a press came to, said once under the toolbar: `file`, what it wrote, which Show in Finder shows. */
+    | { op: 'toast'; text: string; file?: string }
     | { op: 'touchAt'; x: number; y: number; agent?: boolean }
     | { op: 'turns'; turns: number; w?: number; h?: number }
     | { op: 'watch'; id: string; ms: number; strip: boolean }
