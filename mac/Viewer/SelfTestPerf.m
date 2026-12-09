@@ -102,9 +102,9 @@ static void checkRefusedWhole(void) {
   MVCheck(@"performance: what to do when no app of yours is in front is said whole, in the band under the head", !pane.head.band.hiddenOrHasHiddenAncestor && [pane.head.band.said isEqual:what] && pane.head.band.tone == MVAnswerCaution && NSHeight(hint.frame) >= NSHeight(needed) - 1, [NSString stringWithFormat:@"%.0f for %.0f", NSHeight(hint.frame), NSHeight(needed)]);
 }
 
-/// A label of `view` that says `words`, wherever it stands in it.
-static NSTextField *saying(NSView *view, NSString *words) {
-  if ([view isKindOfClass:NSTextField.class] && [((NSTextField *)view).stringValue isEqual:words]) return (NSTextField *)view;
+/// A view of `view` that says `words`, wherever it stands in it: a label, or a row that draws its line beneath itself.
+static NSView *saying(NSView *view, NSString *words) {
+  if ([view isKindOfClass:NSTextField.class] ? [((NSTextField *)view).stringValue isEqual:words] : [view.accessibilityValue isEqual:words]) return view;
   for (NSView *sub in view.subviews)
     if (saying(sub, words)) return saying(sub, words);
   return nil;
@@ -121,10 +121,13 @@ static void checkLongIdWhole(void) {
   [window layoutIfNeeded];
   [window display];
   MVList *list = [pane valueForKey:@"_results"];
-  NSTextField *line = saying(list, front);
-  // the words themselves, at the label's width: its own string keeps a middle cut that measures as one line
-  NSRect needed = [front boundingRectWithSize:NSMakeSize(NSWidth(line.frame), CGFLOAT_MAX) options:NSStringDrawingUsesLineFragmentOrigin attributes:@{NSFontAttributeName: line.font ?: [NSFont systemFontOfSize:11]}];
-  MVCheck(@"performance: a refused measure's row reads its whole app id", line && NSHeight(line.frame) >= NSHeight(needed) - 1 && NSContainsRect(list.documentVisibleRect, [list.documentView convertRect:line.bounds fromView:line]), [NSString stringWithFormat:@"%.0f for %.0f", NSHeight(line.frame), NSHeight(needed)]);
+  NSView *line = saying(list, front);
+  // where its words stand: a label's frame, or the place a row that draws them itself gives them, which must lie in it
+  BOOL label = [line isKindOfClass:NSTextField.class];
+  NSRect at = label || ![line respondsToSelector:NSSelectorFromString(@"beneathRect")] ? line.bounds : [[line valueForKey:@"beneathRect"] rectValue];
+  // the words themselves, at that width: a label's own string keeps a middle cut that measures as one line
+  NSRect needed = [front boundingRectWithSize:NSMakeSize(NSWidth(at), CGFLOAT_MAX) options:NSStringDrawingUsesLineFragmentOrigin attributes:@{NSFontAttributeName: (label ? ((NSTextField *)line).font : nil) ?: [NSFont systemFontOfSize:11]}];
+  MVCheck(@"performance: a refused measure's row reads its whole app id", line && NSHeight(at) >= NSHeight(needed) - 1 && NSContainsRect(NSInsetRect(line.bounds, -0.5, -0.5), at) && NSContainsRect(list.documentVisibleRect, [list.documentView convertRect:at fromView:line]), [NSString stringWithFormat:@"%.0f for %.0f", NSHeight(at), NSHeight(needed)]);
 }
 
 /// Journeys the gate judged, kept, each saying why: their card was made as tall as their rows when they were listed, those

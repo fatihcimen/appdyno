@@ -14,39 +14,108 @@ static CGFloat lineHigh(NSString *words, CGFloat wide) {
   return NSHeight([words boundingRectWithSize:NSMakeSize(wide, CGFLOAT_MAX) options:NSStringDrawingUsesLineFragmentOrigin attributes:@{NSFontAttributeName: [NSFont systemFontOfSize:11]}]);
 }
 
-/// A wrapping row of a title and a line beneath, with a mark before them: its parts placed by its own measure, each
-/// across from the row's middle, where two stacks and their constraints placed them in 2 ms more of the 13 a list of 200
-/// findings took to first show.
-@interface MVWrapCell : MVRowCell
-@property(nonatomic) NSTextField *detail;
+/// A wrapping row of a title and a line beneath, with a mark before them, as one view that draws them: three views and
+/// their text fields' own made for each row cost the most of a list's show in a process that had made many views, as
+/// each new view is registered in a table such a process has grown. The view is taken again by the next row of its kind.
+@interface MVWrapCell : MVRowCell <MVShowsWords>
 @property(nonatomic) CGFloat indent;
+/// The width its line beneath wraps at, as its row's height was measured.
+@property(nonatomic) CGFloat wrapWide;
+@property(nonatomic, copy, nullable) NSString *symbol, *said, *beneath;
+@property(nonatomic, nullable) NSColor *tint;
 @end
 
-@implementation MVWrapCell
-/// Placed anew as its row's height is measured, where a guess stood.
-- (void)setFrameSize:(NSSize)size {
-  [super setFrameSize:size];
-  self.needsLayout = YES;
+static NSDictionary *saidAttributes(BOOL chosen) {
+  NSMutableParagraphStyle *cut = [NSMutableParagraphStyle new];
+  cut.lineBreakMode = NSLineBreakByTruncatingTail;
+  return @{NSFontAttributeName: [NSFont systemFontOfSize:NSFont.systemFontSize weight:chosen ? NSFontWeightSemibold : NSFontWeightRegular],
+           NSForegroundColorAttributeName: MVInkColor(),
+           NSParagraphStyleAttributeName: cut};
 }
 
-- (void)layout {
-  [super layout];
+static NSDictionary *beneathAttributes(void) {
+  return @{NSFontAttributeName: [NSFont systemFontOfSize:11], NSForegroundColorAttributeName: MVQuietColor()};
+}
+
+@implementation MVWrapCell {
+  BOOL _drawnChosen;
+}
+
+- (BOOL)isFlipped {
+  return YES;
+}
+
+- (void)choose:(BOOL)chosen {
+  [super choose:chosen];
+  if (chosen == _drawnChosen) return;
+  _drawnChosen = chosen;
+  self.needsDisplay = YES;
+}
+
+- (void)prepareForReuse {
+  [super prepareForReuse];
+  _drawnChosen = NO;
+  self.toolTip = nil;
+}
+
+/// Where its words are drawn, across from the row's middle: its title the whole width, and its line beneath at the width
+/// its row's height was measured at, none where it has none.
+- (void)placeSaid:(NSRect *)said beneath:(NSRect *)beneath {
   NSRect bounds = self.bounds;
   CGFloat words = self.indent + kMarkWide + kMarkGap, wide = MAX(0, NSWidth(bounds) - words - kEndGap);
-  NSSize title = self.title.intrinsicContentSize, detail = self.detail.hidden ? NSZeroSize : self.detail.intrinsicContentSize;
-  CGFloat mark = MAX(0, self.mark.intrinsicContentSize.height);
-  CGFloat block = title.height + (self.detail.hidden ? 0 : kLineGap + detail.height), top = (NSHeight(bounds) - block) / 2;
-  // from the top as a person reads it, whichever way the cell counts; on whole pixels, never less than its words measured,
-  // as a line beneath a fraction of a point narrower wraps once more and its last line is cut
-  void (^place)(NSView *, CGFloat, CGFloat, CGFloat, CGFloat) = ^(NSView *view, CGFloat x, CGFloat y, CGFloat w, CGFloat h) {
-    view.frame = [self backingAlignedRect:NSMakeRect(x, self.isFlipped ? y : NSHeight(bounds) - y - h, w, h) options:NSAlignMinXNearest | NSAlignMinYNearest | NSAlignWidthOutward | NSAlignHeightOutward];
-  };
-  place(self.mark, self.indent, (NSHeight(bounds) - mark) / 2, kMarkWide, mark);
-  // the title the whole width, as a chosen row's grows bolder after it is placed
-  place(self.title, words, top, wide, title.height);
-  // the line beneath as wide as its lines were measured at: its own width, its widest line's to a whole point, may be a
-  // fraction too narrow for that line, which then wraps once more under the row's end
-  if (!self.detail.hidden) place(self.detail, words, top + title.height + kLineGap, MIN(self.detail.preferredMaxLayoutWidth, wide), detail.height);
+  CGFloat title = ceil([@"X" sizeWithAttributes:saidAttributes(_drawnChosen)].height);
+  CGFloat under = MIN(self.wrapWide, wide), detail = self.beneath.length ? ceil(lineHigh(self.beneath, under)) : 0;
+  CGFloat top = round((NSHeight(bounds) - title - (detail ? kLineGap + detail : 0)) / 2);
+  *said = NSMakeRect(words, top, wide, title);
+  *beneath = detail ? NSMakeRect(words, top + title + kLineGap, under, detail) : NSZeroRect;
+}
+
+/// Where its line beneath is drawn, for a test that it stands whole.
+- (NSRect)beneathRect {
+  NSRect said, beneath;
+  [self placeSaid:&said beneath:&beneath];
+  return beneath;
+}
+
+- (void)drawRect:(NSRect)dirty {
+  NSRect bounds = self.bounds, said, beneath;
+  [self placeSaid:&said beneath:&beneath];
+  if (self.symbol) {
+    NSImage *mark = MVSymbol(self.symbol, self.tint ?: MVInkColor(), 15, NSFontWeightRegular);
+    NSSize size = mark.size;
+    [mark drawInRect:[self backingAlignedRect:NSMakeRect(self.indent + (kMarkWide - size.width) / 2, (NSHeight(bounds) - size.height) / 2, size.width, size.height) options:NSAlignAllEdgesNearest]
+              fromRect:NSZeroRect
+             operation:NSCompositingOperationSourceOver
+              fraction:1
+        respectFlipped:YES
+                 hints:nil];
+  }
+  [self.said ?: @"" drawWithRect:said options:NSStringDrawingUsesLineFragmentOrigin | NSStringDrawingTruncatesLastVisibleLine attributes:saidAttributes(_drawnChosen)];
+  // at the width it was measured at, so that it wraps where the row's height counted its lines
+  if (!NSIsEmptyRect(beneath)) [self.beneath drawWithRect:beneath options:NSStringDrawingUsesLineFragmentOrigin attributes:beneathAttributes()];
+}
+
+/// Its words as a window's parts read them, for its pictures and the sweep of its words: they are drawn, not held by
+/// fields of their own.
+- (NSString *)shownWords {
+  return self.beneath.length ? [NSString stringWithFormat:@"%@\n%@", self.said ?: @"", self.beneath] : self.said ?
+                                                                                                                 : @"";
+}
+
+- (BOOL)isAccessibilityElement {
+  return YES;
+}
+
+- (NSAccessibilityRole)accessibilityRole {
+  return NSAccessibilityStaticTextRole;
+}
+
+- (nullable NSString *)accessibilityLabel {
+  return self.said;
+}
+
+- (nullable id)accessibilityValue {
+  return self.beneath;
 }
 @end
 
@@ -158,17 +227,20 @@ static CGFloat lineHigh(NSString *words, CGFloat wide) {
 
 - (nullable MVRowCell *)wrapCell:(MVRow *)row in:(NSTableView *)table indent:(CGFloat)indent {
   if (!row.wraps || row.header || row.button || row.dot || row.tile) return nil;
-  MVWrapCell *cell = [MVWrapCell new];
+  // one a row of its kind left, else made
+  MVWrapCell *cell = [table makeViewWithIdentifier:@"mvWrap" owner:nil];
+  if (!cell) {
+    cell = [MVWrapCell new];
+    cell.identifier = @"mvWrap";
+  }
   cell.indent = indent;
-  cell.mark = row.symbol ? [[MVInk alloc] initWithSymbol:row.symbol color:row.tint ?: MVInkColor() size:15] : [NSView new];
-  cell.title = MVContentText(row.title ?: @"", MVStyleBody);
+  cell.symbol = row.symbol;
+  cell.tint = row.tint;
+  cell.said = row.title ?: @"";
   // its line beneath as one paragraph, wrapped where the row's height measured it
-  cell.detail = MVContentText([row.detail ?: @"" stringByReplacingOccurrencesOfString:@"\n" withString:@" "], MVStyleSub);
-  cell.detail.lineBreakMode = NSLineBreakByWordWrapping;
-  cell.detail.maximumNumberOfLines = 0;
-  cell.detail.preferredMaxLayoutWidth = MVWrapWidth(table, row);
-  cell.detail.hidden = !row.detail.length;
-  for (NSView *view in @[cell.mark, cell.title, cell.detail]) [cell addSubview:view];
+  cell.beneath = [row.detail ?: @"" stringByReplacingOccurrencesOfString:@"\n" withString:@" "];
+  cell.wrapWide = MVWrapWidth(table, row);
+  cell.needsDisplay = YES;
   return cell;
 }
 

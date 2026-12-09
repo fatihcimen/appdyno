@@ -265,6 +265,10 @@ static NSArray<NSString *> *drawn(MVList *list) {
       NSView *view = views.lastObject;
       [views removeLastObject];
       if ([view isKindOfClass:NSTextField.class] && ((NSTextField *)view).stringValue.length) [words addObject:((NSTextField *)view).stringValue];
+      // a row that draws its words itself says them as a text: its line beneath, then its title, as its fields came
+      else if (view.isAccessibilityElement && [view.accessibilityRole isEqual:NSAccessibilityStaticTextRole])
+        for (id said in @[view.accessibilityValue ?: @"", view.accessibilityLabel ?: @""])
+          if ([said isKindOfClass:NSString.class] && [said length]) [words addObject:said];
       [views addObjectsFromArray:view.subviews];
     }
   }
