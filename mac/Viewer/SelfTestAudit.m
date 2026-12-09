@@ -221,8 +221,8 @@ void MVCheckAudit(MVWindow *window, NSMutableArray<NSDictionary *> *sent) {
                @"standard": @"wcag22-aa",
                @"issues": @[]}];
   MVCheck(@"audit: a re-check keeps the findings shown, dimmed, until its result comes, and holds Export meanwhile", [[pane.rows valueForKey:@"title"] isEqual:want] && [[pane valueForKey:@"_list"] alphaValue] < 1 && !export.enabled, [[pane.rows valueForKey:@"title"] componentsJoinedByString:@"|"]);
-  NSButton *baseline = [pane valueForKey:@"_baseline"];
-  MVCheck(@"audit: Export and Baseline… held by a re-check say what they wait for", [export.toolTip isEqual:MVWord(@"Waits for the check under way, then saves it")] && [baseline.toolTip isEqual:MVWord(@"Waits for the check under way")], [NSString stringWithFormat:@"%@ | %@", export.toolTip, baseline.toolTip]);
+  NSButton *choosing = [pane valueForKey:@"_baseline"];
+  MVCheck(@"audit: Export and Baseline… held by a re-check say what they wait for", [export.toolTip isEqual:MVWord(@"Waits for the check under way, then saves it")] && [choosing.toolTip isEqual:MVWord(@"Waits for the check under way")], [NSString stringWithFormat:@"%@ | %@", export.toolTip, choosing.toolTip]);
   toggled(pane, @"group:Platform guidance");
   toggled(pane, @"group:Not tested here");
   titles = [pane.rows valueForKey:@"title"];
