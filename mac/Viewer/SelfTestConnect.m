@@ -322,12 +322,24 @@ static void checkWays(MVHub *hub) {
   MVPump(0.3);
 }
 
-/// A phone's row said its model's code and the name it is sold as beneath: 25078RA3EY over REDMI 15C.
+/// A phone's row said its model's code and the name it is sold as beneath: 25078RA3EY over REDMI 15C. A simulator's said
+/// its model over the name it was given, and its state by a dot alone.
 static void checkPhoneName(void) {
-  MVRow *phone = MVDeviceRow(@{@"id": @"X", @"kind": @"phone", @"state": @"running", @"name": @"REDMI 15C", @"model": @"25078RA3EY"});
-  MVRow *sim = MVDeviceRow(@{@"id": @"Y", @"kind": @"simulator", @"state": @"running", @"name": @"Test Sim", @"model": @"iPhone 17 Pro"});
+  MVRow *phone = MVListedRow(@{@"id": @"X", @"kind": @"phone", @"state": @"running", @"name": @"REDMI 15C", @"model": @"25078RA3EY"});
+  NSDictionary *simulator = @{@"id": @"Y", @"kind": @"simulator", @"state": @"running", @"name": @"Test Sim", @"model": @"iPhone 17 Pro"};
+  MVRow *sim = MVListedRow(simulator);
+  MVRow *off = MVListedRow(@{@"id": @"Z", @"kind": @"emulator", @"state": @"stopped", @"name": @"Lane B", @"model": @"Pixel 9"});
+  MVRow *own = MVListedRow(@{@"id": @"W",
+                             @"kind": @"simulator",
+                             @"state": @"running",
+                             @"mirrored": @YES,
+                             @"name": @"iPhone 17 (iOS 27.0)",
+                             @"model": @"iPhone 17"});
+  MVRow *needs = MVListedRow(@{@"id": @"V", @"kind": @"phone", @"state": @"running", @"name": @"Pixel", @"need": @"not-trusted", @"needSaid": @"The device does not trust this Mac"});
   MVCheck(@"rows: a phone goes by what it is sold as, its model's code beneath", [phone.title isEqual:@"REDMI 15C"] && [phone.detail containsString:@"25078RA3EY"], phone.title);
-  MVCheck(@"rows: a simulator by its model, what this Mac calls it beneath", [sim.title isEqual:@"iPhone 17 Pro"] && [sim.detail containsString:@"Test Sim"], sim.title);
+  MVCheck(@"rows: a simulator goes by the name it was given, how it stands and its model beneath", [sim.title isEqual:@"Test Sim"] && [sim.detail isEqual:@"Running · iPhone 17 Pro"], [NSString stringWithFormat:@"%@ | %@", sim.title, sim.detail]);
+  MVCheck(@"rows: the bar over a device says its name and model, and leaves how it stands to its capsule", [MVDeviceRow(simulator).title isEqual:@"Test Sim"] && [MVDeviceRow(simulator).detail isEqual:@"iPhone 17 Pro"], MVDeviceRow(simulator).detail);
+  MVCheck(@"rows: each says how it stands in words, first on its line: shut down, in its own window, or what it needs", [off.detail isEqual:@"Shut down · Pixel 9"] && [own.title isEqual:@"iPhone 17"] && [own.detail isEqual:@"In a window of its own · iOS 27.0"] && [needs.detail hasPrefix:@"The device does not trust this Mac"] && ![phone.detail containsString:@"Running"], [@[off.detail, own.detail, needs.detail, phone.detail] componentsJoinedByString:@" | "]);
 }
 
 static void checkNeedsYou(MVHub *hub) {

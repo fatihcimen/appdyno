@@ -45,18 +45,25 @@ static NSString *_Nullable heldWords(NSDictionary *device) {
   return MVFormat(@"Held by %@", @[[held[@"by"] isKindOfClass:NSString.class] ? held[@"by"] : @""]);
 }
 
+/// How a device stands, in words, first on its line in the sidebar: a dot's colour alone said nothing to VoiceOver, nor to
+/// a person who tells no green from grey. A phone listed is joined, and says only a need or its own window.
+static NSString *_Nullable stateWords(NSDictionary *device) {
+  if (device[@"need"]) return MVSentence(device[@"needSaid"] ?: @"Needs you");
+  if ([device[@"mirrored"] boolValue]) return MVWord(@"In a window of its own");
+  if ([device[@"kind"] isEqual:@"phone"]) return nil;
+  return MVWord([device[@"state"] isEqual:@"running"] ? @"Running" : @"Shut down");
+}
+
 MVRow *MVDeviceRow(NSDictionary *device) {
   MVRow *row = [MVRow new];
-  // one name everywhere: what it is, then its system and what this Mac calls it
+  // one name everywhere: what it was named, then its system and its model. A simulator went by its model, so two iPhone
+  // 17 Pro read alike and the name typed in New Simulator seemed lost
   NSArray<NSString *> *parts = MVNamedParts(device[@"name"] ?: @"");
   NSString *model = device[@"model"], *own = parts[0];
-  BOOL named = model.length && ![model isEqual:own];
-  // a phone goes by what it is sold as, its model's code beneath; a simulator by its model, what this Mac calls it beneath
-  BOOL phone = [device[@"kind"] isEqual:@"phone"];
-  row.title = named && !phone ? model : own;
+  row.title = own;
   NSMutableArray<NSString *> *about = [NSMutableArray array];
   if ([parts[1] length]) [about addObject:parts[1]];
-  if (named) [about addObject:phone ? model : own];
+  if (model.length && ![model isEqual:own]) [about addObject:model];
   if ([device[@"detail"] length] && ![device[@"detail"] isEqual:model]) [about addObject:device[@"detail"]];
   NSString *drive = @{@"bare": @"Driven with nothing installed", @"runner": @"Driven by the runner"}[device[@"drive"] ?: @""];
   if (drive) [about addObject:MVWord(drive)];
@@ -70,6 +77,15 @@ MVRow *MVDeviceRow(NSDictionary *device) {
   row.dot = stateColor(device);
   row.dotShape = [device[@"mirrored"] boolValue] ? @"macwindow" : @"play.circle.fill";
   row.key = device[@"id"];
+  return row;
+}
+
+MVRow *MVListedRow(NSDictionary *device) {
+  MVRow *row = MVDeviceRow(device);
+  NSString *state = stateWords(device);
+  if (!state) return row;
+  row.detail = row.detail.length ? [NSString stringWithFormat:@"%@ · %@", state, row.detail] : state;
+  row.help = [NSString stringWithFormat:@"%@\n%@", row.title, row.detail];
   return row;
 }
 
@@ -124,7 +140,7 @@ static MVRow *sayRow(NSString *kind, NSString *title, NSString *detail, NSString
   NSMutableArray<MVRow *> *running = [NSMutableArray array], *off = [NSMutableArray array];
   for (NSDictionary *device in _devices) {
     if (![device[@"kind"] isEqual:kind] || device[@"need"] || !matches(device, words)) continue;
-    MVRow *row = MVDeviceRow(device);
+    MVRow *row = MVListedRow(device);
     BOOL up = [device[@"state"] isEqual:@"running"];
     if (!up && [_starting isEqual:device[@"id"]]) row.detail = MVWord(@"Starting…");
     else if (!up) {
@@ -200,8 +216,8 @@ static MVRow *sayRow(NSString *kind, NSString *title, NSString *detail, NSString
   NSMutableArray<MVRow *> *phones = [NSMutableArray array], *needs = [NSMutableArray array];
   for (NSDictionary *device in _devices) {
     if (!matches(device, words)) continue;
-    if (device[@"need"]) [needs addObject:MVDeviceRow(device)];
-    else if ([device[@"kind"] isEqual:@"phone"]) [phones addObject:MVDeviceRow(device)];
+    if (device[@"need"]) [needs addObject:MVListedRow(device)];
+    else if ([device[@"kind"] isEqual:@"phone"]) [phones addObject:MVListedRow(device)];
   }
   BOOL gone = _left && !hereAnotherWay(_left, _devices);
   if (needs.count || gone) [rows addObject:[MVRow headerNamed:MVWord(@"Needs You")]];

@@ -9,8 +9,11 @@ extern NSString *const MVFoldKey;
 extern NSString *const MVKindKey;
 extern NSString *const MVPlaceKey;
 
-/// What a device is, as the sidebar says it, and the bar over it.
+/// What a device is: the name it was given, and beneath it its system and model, as the bar over it says.
 MVRow *MVDeviceRow(NSDictionary *device);
+/// The same as the sidebar lists it, how it stands said first beneath its name. The bar over a device has its row without
+/// that, as its capsule says how it stands.
+MVRow *MVListedRow(NSDictionary *device);
 NSString *MVDeviceSymbol(NSDictionary *device);
 /// A simulator's name, and the system it holds, which it carries in brackets.
 NSArray<NSString *> *MVNamedParts(NSString *name);

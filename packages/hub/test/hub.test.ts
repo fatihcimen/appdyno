@@ -13,7 +13,7 @@ import type {
   VirtualDevices,
 } from '@appdyno/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { callSignal, MirrorSession, must, reportProgress, startOf } from '@appdyno/core';
+import { callSignal, MirrorSession, must, NEEDS, reportProgress, startOf } from '@appdyno/core';
 import { FakeClock, FakeMirror, flush } from '@appdyno/testing/mirror-fakes.js';
 import { hubArgs, runHub, type Stage, stageHeard, stageLink } from '../src/hub.js';
 import { CREATE_REFUSED, hubDevices, type HubDevice } from '../src/hub-list.js';
@@ -186,6 +186,20 @@ describe('the hub', () => {
     expect(await rows([again, onWifi], onlyItsName)).toEqual([
       [onWifi.serial, 'Wi-Fi', 'Wi-Fi', 'R58M'],
     ]);
+  });
+
+  it("says a phone's need in core's words, as its card does, for its row", async () => {
+    const waiting = { serial: 'R58M', state: 'unauthorized', ready: false, link: 'USB' as const };
+    const ctx = new ServerContext(DEFAULT_POLICY, [
+      {
+        list: () => Promise.resolve([waiting]),
+        handles: () => true,
+        need: () => Promise.resolve('not-trusted' as const),
+        open: () => ({ hardware: () => Promise.resolve(undefined) }) as unknown as Device,
+      },
+    ]);
+    const [row] = await hubDevices(ctx, () => Promise.resolve(undefined));
+    expect([row?.need, row?.needSaid]).toEqual(['not-trusted', NEEDS['not-trusted'].title]);
   });
 
   it('leaves out what this server may not drive', async () => {

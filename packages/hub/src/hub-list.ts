@@ -6,7 +6,7 @@ import type {
   VirtualCatalog,
   VirtualDevices,
 } from '@appdyno/core';
-import { sleep } from '@appdyno/core';
+import { NEEDS, sleep } from '@appdyno/core';
 import type { Platform } from '@appdyno/protocol';
 import { checkCreate, holder, liveMirrors, type ServerContext } from '@appdyno/ops';
 
@@ -29,6 +29,8 @@ export type HubDevice = {
   sameAs?: string;
   /** What a person has to do before it can show. */
   need?: Need;
+  /** That need in core's words, as the device's card and `doctor` say it: its row says it too. */
+  needSaid?: string;
   /**
    * Who holds it beside the hub: the command, the name its client gave it, and where that holder holds more than one,
    * that this is the one its calls act on by default.
@@ -171,7 +173,7 @@ export async function hubDevices(
       link: d.link ?? 'USB',
       ...(d.drive && { drive: d.drive }),
       ...(d.sameAs && { sameAs: d.sameAs }),
-      ...(need && { need }),
+      ...(need && { need, needSaid: NEEDS[need].title }),
     });
   }
   const rows = [...phones, ...virtual].filter((d) => ctx.allowed(d.serial ?? d.id));
