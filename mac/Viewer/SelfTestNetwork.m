@@ -61,11 +61,11 @@ static void checkStart(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSD
                @"capturing": @NO,
                @"ways": @[@"probe", @"proxy"],
                @"proxy": @"127.0.0.1:9090"}];
-  MVCheck(@"network: the ways the device has, a proxy by where it is, to choose from where it has more than one", [way.itemTitles isEqual:@[MVWord(@"Probe"), [MVWord(@"Proxy") stringByAppendingString:@" 127.0.0.1:9090"]]] && MVStands(way, card), [way.itemTitles componentsJoinedByString:@"|"]);
+  MVCheck(@"network: the ways the device has, a proxy by where it is, to choose from where it has more than one", [way.itemTitles isEqual:@[MVWord(@"In-App Capture (Restarts the App)"), [MVWord(@"Proxy") stringByAppendingString:@" 127.0.0.1:9090"]]] && MVStands(way, card), [way.itemTitles componentsJoinedByString:@"|"]);
   [pane show:@{@"op": @"network",
                @"capturing": @NO,
                @"ways": @[@"probe"]}];
-  MVCheck(@"empty: the card says what the probe does, that the app restarts, and holds Start", [pane.said containsString:MVWord(@"See this app's requests")] && [pane.said containsString:@"Restarts the app"] && MVStands(go, card) && [go.title isEqual:MVWord(@"Start")] && row.hidden && way.isHiddenOrHasHiddenAncestor, pane.said);
+  MVCheck(@"empty: the card says what in-app capture does, that the app restarts, and holds Start", [pane.said containsString:MVWord(@"See this app's requests")] && [pane.said containsString:@"Restarts the app"] && MVStands(go, card) && [go.title isEqual:MVWord(@"Start")] && row.hidden && way.isHiddenOrHasHiddenAncestor, pane.said);
   MVLook(window, @"empty");
   MVCheck(@"empty: headers and bodies are kept unless a person says not", MVStands(bodies, card) && bodies.state == NSControlStateValueOn, nil);
   [sent removeAllObjects];
@@ -121,7 +121,7 @@ static void checkCapture(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
                             @"unseen": @{@"webview": @2, @"background": @1}})];
   MVCheck(@"listening: with no request yet the card says it listens, and what the app made that it cannot see", [pane.said containsString:MVWord(@"Listening")] && [pane.said hasSuffix:@"Not seen here: web views: 2, background sessions: 1"] && MVStands(card, pane), pane.said);
   MVLook(window, @"listening");
-  MVCheck(@"capture: its row holds Stop and the time gone, and says since when and how many requests to a screen reader", MVStands(go, row) && [go.title isEqual:MVWord(@"Stop")] && ![state.stringValue containsString:@"·"] && [state.stringValue containsString:@":"] && [state.accessibilityLabel hasPrefix:@"Capturing by the probe since "] && [state.accessibilityLabel hasSuffix:@", 0 requests"], [NSString stringWithFormat:@"%@ | %@", state.stringValue, state.accessibilityLabel]);
+  MVCheck(@"capture: its row holds Stop and the time gone, and says since when and how many requests to a screen reader", MVStands(go, row) && [go.title isEqual:MVWord(@"Stop")] && ![state.stringValue containsString:@"·"] && [state.stringValue containsString:@":"] && [state.accessibilityLabel hasPrefix:@"Capturing in the app since "] && [state.accessibilityLabel hasSuffix:@", 0 requests"], [NSString stringWithFormat:@"%@ | %@", state.stringValue, state.accessibilityLabel]);
   MVCheck(@"capture: the speed stands in its row, named, with no mark while the network is as it is", MVStands(speed, row) && [speed.titleOfSelectedItem isEqual:MVWord(@"Full Speed")] && tortoise.hidden && [speed.accessibilityLabel isEqual:MVWord(@"Network speed")], speed.titleOfSelectedItem);
   [pane show:probing(@[], @{@"throttle": @"edge"})];
   MVCheck(@"capture: a speed set stands chosen, with the mark of a slowed network beside it", [speed.titleOfSelectedItem isEqual:@"EDGE"] && MVStands(tortoise, row), speed.titleOfSelectedItem);
@@ -272,7 +272,7 @@ static void checkRows(MVWindow *window, MVNetworkPane *pane) {
   MVCheck(@"rows: a request is found by the number an agent names it by", [titles(pane) isEqual:@"POST /v1/pay"], titles(pane));
   pane.filter.words = @"";
   NSArray<NSString *> *offered = [list.rowActions(rows[3]) valueForKey:@"name"];
-  NSArray<NSString *> *deeds = @[MVWord(@"Copy as cURL"), MVWord(@"Mock This Answer"), MVWord(@"Hold Requests Like This"), MVWord(@"Hold Answers Like This"), MVWord(@"Copy Address"), MVWord(@"Show Only This Host")];
+  NSArray<NSString *> *deeds = @[MVWord(@"Copy as cURL"), MVWord(@"Mock This Answer"), MVWord(@"Pause Requests Like This"), MVWord(@"Pause Answers Like This"), MVWord(@"Copy Address"), MVWord(@"Show Only This Host")];
   MVCheck(@"rows: what is done to a request is offered on its row, to a screen reader as in its menu", [offered isEqual:deeds] && list.rowMenu.delegate == (id)pane, [offered componentsJoinedByString:@"|"]);
   [list.rowActions(rows[3])[4] handler]();
   MVCheck(@"rows: Copy Address copies the request's address", [[MVPlaceBoard() stringForType:NSPasteboardTypeString] isEqual:@"https://pay.test/v1/pay"], [MVPlaceBoard() stringForType:NSPasteboardTypeString]);
@@ -425,7 +425,7 @@ static void checkStopped(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
                @"entries": @[@{@"direction": @"Received",
                                @"host": @"uid 10123",
                                @"bytes": @2048}]}];
-  MVCheck(@"network: a count stands as a row too, with Read Again where nothing reads it by itself, and no speed or sections", [pane.rows[0].title isEqual:@"Received · uid 10123"] && MVStands([pane valueForKey:@"_again"], MVNetworkTop(pane)) && [[pane valueForKey:@"_throttle"] isHidden] && [[pane valueForKey:@"_sections"] isHidden], pane.rows[0].title);
+  MVCheck(@"network: a count stands as a row too, with Refresh where nothing reads it by itself, and no speed or sections", [pane.rows[0].title isEqual:@"Received · uid 10123"] && MVStands([pane valueForKey:@"_again"], MVNetworkTop(pane)) && [[pane valueForKey:@"_throttle"] isHidden] && [[pane valueForKey:@"_sections"] isHidden], pane.rows[0].title);
 }
 
 void MVCheckNetwork(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {

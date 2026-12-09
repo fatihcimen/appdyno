@@ -138,12 +138,12 @@ static void shownWords(NSView *view, NSMutableArray<NSString *> *words) {
 }
 
 void MVCheckNetworkSaid(MVNetworkPane *pane) {
-  // the capture's line in the Inspector, a probe's with its count, wraps at the Inspector's width: it stood cut there
+  // the capture's line in the Inspector, with its count, wraps at the Inspector's width: it stood cut there
   NSTextField *state = [pane.side valueForKey:@"_state"];
   NSString *was = state.stringValue;
   state.stringValue = @"02:18";
   CGFloat one = state.intrinsicContentSize.height;
-  state.stringValue = @"Capturing by the probe since 10:19, 12,345 requests";
+  state.stringValue = @"Capturing from the Dart VM service since 10:19, 12,345 requests";
   CGFloat whole = state.intrinsicContentSize.height;
   state.stringValue = was;
   NSAttributedString *headers = MVNetworkHeadersText(@[@[@"Response", @[@{@"name": @"Vary", @"value": @"Accept-Encoding, X-Forwarded-Proto"}]]]);

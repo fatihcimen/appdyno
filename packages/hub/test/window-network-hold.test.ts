@@ -163,7 +163,7 @@ describe('the Network pane on a request a rule holds', () => {
       headers: { Authorization: 'Bearer real-77', 'X-Try': '2' },
       body: '{"amount":9}',
     });
-    await expect.poll(() => p.answered()).toMatchObject({ ok: true, text: 'Let go, edited' });
+    await expect.poll(() => p.answered()).toMatchObject({ ok: true, text: 'Continued, edited' });
     p.control({ name: 'networkHeld', id: 0 });
     await expect.poll(() => p.answered()).toMatchObject({ ok: false, text: NOT_HELD });
   });

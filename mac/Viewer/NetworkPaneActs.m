@@ -168,7 +168,7 @@ static NSString *const kBodiesKept = @"networkBodies";
 /// row and for a screen reader. What reads the capture is offered only while one runs.
 - (NSArray<NSArray<NSString *> *> *)deeds {
   NSMutableArray<NSArray<NSString *> *> *deeds = [NSMutableArray array];
-  if (self.probing) [deeds addObjectsFromArray:@[@[@"networkCurl", _real ? @"Copy as cURL with Real Values" : @"Copy as cURL"], @[@"networkMockFrom", @"Mock This Answer"], @[@"networkHoldFrom", @"Hold Requests Like This"], @[@"networkHoldAnswers", @"Hold Answers Like This"]]];
+  if (self.probing) [deeds addObjectsFromArray:@[@[@"networkCurl", _real ? @"Copy as cURL with Real Values" : @"Copy as cURL"], @[@"networkMockFrom", @"Mock This Answer"], @[@"networkHoldFrom", @"Pause Requests Like This"], @[@"networkHoldAnswers", @"Pause Answers Like This"]]];
   [deeds addObjectsFromArray:@[@[@"networkCopyUrl", @"Copy Address"], @[@"networkOnlyHost", @"Show Only This Host"]]];
   return deeds;
 }

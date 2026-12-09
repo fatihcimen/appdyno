@@ -120,7 +120,7 @@ void MVCheckNetworkFits(MVWindow *window, MVNetworkPane *pane) {
     state(@"request");
     [fresh show:@{@"op": @"answer",
                   @"ok": @NO,
-                  @"text": @"The probe restarts the app: stop the recording first, or wait for the measure to end",
+                  @"text": @"In-app capture restarts the app: stop the recording first, or wait for the measure to end",
                   @"hint": @"allow it by --allow-urls with pay.example.test in it"}];
     state(@"refused");
     MVSegments *sections = [fresh valueForKey:@"_sections"];

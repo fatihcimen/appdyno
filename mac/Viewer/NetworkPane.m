@@ -36,7 +36,7 @@ static NSString *const kBodiesKept = @"networkBodies";
     _entries = _told = _found = @[];
     __weak MVNetworkPane *weak = self;
     _go = MVPlacePrimary(@"Start", @"networkGo", self, @selector(go:));
-    _again = MVPlaceButton(@"Read Again", @"networkRead", self, @selector(readAgain:));
+    _again = MVPlaceButton(@"Refresh", @"networkRead", self, @selector(readAgain:));
     _dot = [[MVInk alloc] initWithSymbol:@"circle.fill" color:MVGreen() size:8];
     _state = MVText(@"", MVStyleCallout);
     _state.font = [NSFont monospacedDigitSystemFontOfSize:12 weight:NSFontWeightRegular];
@@ -124,7 +124,7 @@ static NSString *const kBodiesKept = @"networkBodies";
   MVHoldContent(_cardWords);
   _bodies = MVCheckbox(MVWord(@"Keep headers and bodies"), self, @selector(bodiesChosen:));
   _bodies.identifier = @"networkBodies";
-  _bodies.toolTip = MVWord(@"Keeps each request's headers and text bodies for its detail. A capture by the probe, appdyno's proxy or a Flutter app's own profile that this window stops keeps them until another starts or the list is cleared.");
+  _bodies.toolTip = MVWord(@"Keeps each request's headers and text bodies for its detail. An in-app capture, appdyno's proxy or a Flutter app's own profile that this window stops keeps them until another starts or the list is cleared.");
   // on unless a person turned it off: a request's detail is what one opens it for
   _bodies.state = [MVDefaults() objectForKey:kBodiesKept] && ![MVDefaults() boolForKey:kBodiesKept] ? NSControlStateValueOff : NSControlStateValueOn;
   _cardRows = MVPaneStack(@[_cardTitle, _cardWords], 8);

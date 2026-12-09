@@ -1,6 +1,6 @@
 // A request a rule holds, on the Network pane's card: what of it is held and the seconds left before it goes on as it
 // was, its parts to edit (the request's method and address, or the answer's status; its headers, one a line, and its
-// body), and Let Go and Fail. What is sent is what the editor holds: the parent tells what changed from what it showed.
+// body), and Continue and Fail. What is sent is what the editor holds: the parent tells what changed from what it showed.
 #import "NetworkHeld.h"
 #import "Network.h"
 #import "Place.h"
@@ -145,7 +145,7 @@ static NSView *named(NSString *label, NSView *control) {
     _headers.identifier = @"networkHeldHeaders";
     _body = editable(@"Body", 64, &body);
     _body.identifier = @"networkHeldBody";
-    _go = MVPlacePrimary(@"Let Go", @"networkRelease", self, @selector(letGo:));
+    _go = MVPlacePrimary(@"Continue", @"networkRelease", self, @selector(letGo:));
     _fail = [NSPopUpButton new];
     _fail.pullsDown = YES;
     _fail.identifier = @"networkHeldFail";
@@ -268,7 +268,7 @@ static NSView *named(NSString *label, NSView *control) {
   NSString *at = [_entry[@"holding"][@"until"] isKindOfClass:NSString.class] ? _entry[@"holding"][@"until"] : @"";
   NSDate *until = [iso dateFromString:at] ?: [whole dateFromString:at];
   NSString *left = @(MAX(0, (NSInteger)ceil(until.timeIntervalSinceNow))).stringValue;
-  NSString *said = _repeating ? MVWord(@"Edit it, then send it again from this Mac.") : MVFormat(self.answer ? @"Its answer is held. It goes on as it was in %@ s." : @"Its request is held. It goes on as it was in %@ s.", @[left]);
+  NSString *said = _repeating ? MVWord(@"Edit it, then send it again from this Mac.") : MVFormat(self.answer ? @"Its answer is paused. It continues as it was in %@ s." : @"Its request is paused. It continues as it was in %@ s.", @[left]);
   if (!_held) said = [said stringByAppendingFormat:@" %@", MVWord(@"Reading what it holds")];
   if (![_say.stringValue isEqual:said]) _say.stringValue = said;
 }

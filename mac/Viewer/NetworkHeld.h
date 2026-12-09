@@ -11,7 +11,7 @@ NS_ASSUME_NONNULL_BEGIN
 /// and its body.
 - (void)showHeld:(NSDictionary *)held;
 /// A request's parts to edit and send again from this Mac, as the parent gives them: Send Again and Cancel in place of
-/// Let Go and Fail. An empty control sent says Cancel.
+/// Continue and Fail. An empty control sent says Cancel.
 - (void)showRepeat:(NSDictionary *)form;
 /// Let it go, or fail it: the control the parent takes, with what the editor holds, each field as its text.
 @property(nonatomic, copy, nullable) void (^onSend)(NSDictionary *control);

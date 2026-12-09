@@ -2,9 +2,9 @@ import { heldOf, must, type Device, type NetworkEntry, type ViewerControl } from
 import { captures, cleanHeaders, redactLog, ruleLine, wayOf, type Policy } from '@appdyno/ops';
 import { NO_REQUEST } from './window-network-tools.js';
 
-export const NOT_HELD = 'That request is no longer held';
+export const NOT_HELD = 'That request is no longer paused';
 export const OWN_HOST =
-  'A held request goes only to its own host. A rule with to= sends requests elsewhere.';
+  'A paused request goes only to its own host. A rule with to= sends requests elsewhere.';
 export const HIDDEN_SENT = 'Hidden values cannot be sent. Turn on Show Real Values to edit them.';
 export const NOT_URL = 'That address is not a URL';
 
@@ -149,7 +149,10 @@ export function heldControls(
       const { answer: told } = await op({ action: 'release', id: m.id, edit });
       answer(
         told.ok
-          ? { ok: true, text: m.fail ? 'Failed it' : edit.length > 0 ? 'Let go, edited' : 'Let go' }
+          ? {
+              ok: true,
+              text: m.fail ? 'Failed it' : edit.length > 0 ? 'Continued, edited' : 'Continued',
+            }
           : told,
       );
       await o.refresh();
@@ -174,7 +177,7 @@ export function heldControls(
       );
       await o.rule(
         { action: 'mock', add: true, rules: [line] },
-        atAnswer ? 'Holding answers like this' : 'Holding requests like this',
+        atAnswer ? 'Pausing answers like this' : 'Pausing requests like this',
       );
     },
   };

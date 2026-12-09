@@ -9,7 +9,7 @@
 /// What a rule or the throttle did to a request, by the op's word for it; nil where neither did anything.
 static NSString *howEnglish(NSDictionary *e) {
   NSString *how = [e[@"how"] isKindOfClass:NSString.class] ? e[@"how"] : nil;
-  return @{@"mocked": @"Mocked", @"failed": @"Failed by a rule", @"delayed": @"Delayed by a rule", @"unmatched": @"Failed: no rule took it", @"sent": @"Sent to %@", @"lost": @"Lost by the throttle", @"passed": @"Host only", @"held": @"Held by a rule", @"resent": @"Sent again from this Mac", @"changed": @"Changed by a rule"}[how ?: @""];
+  return @{@"mocked": @"Mocked", @"failed": @"Failed by a rule", @"delayed": @"Delayed by a rule", @"unmatched": @"Failed: no rule took it", @"sent": @"Sent to %@", @"lost": @"Lost by the throttle", @"passed": @"Host only", @"held": @"Paused by a rule", @"resent": @"Sent again from this Mac", @"changed": @"Changed by a rule"}[how ?: @""];
 }
 
 /// The same in a person's words.
@@ -37,7 +37,7 @@ static NSString *took(NSDictionary *e) {
 }
 
 NSString *MVNetworkFigures(NSDictionary *e) {
-  if ([e[@"holding"] isKindOfClass:NSDictionary.class]) return MVWord([e[@"holding"][@"at"] isEqual:@"answer"] ? @"Its answer is held" : @"Held before it goes");
+  if ([e[@"holding"] isKindOfClass:NSDictionary.class]) return MVWord([e[@"holding"][@"at"] isEqual:@"answer"] ? @"Its answer is paused" : @"Paused before it goes");
   if ([e[@"inFlight"] boolValue]) return MVFormat(@"In flight for %@", @[took(e) ?: @""]);
   NSMutableArray<NSString *> *parts = [NSMutableArray array];
   BOOL here = endedHere(e);

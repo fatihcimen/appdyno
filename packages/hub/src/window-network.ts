@@ -20,7 +20,7 @@ import type { windowSends } from './window-sends.js';
 type Call = ReturnType<typeof windowSends>['call'];
 
 const MOST = 200;
-export const NO_PROBE = 'Start a capture by the probe first';
+export const NO_PROBE = 'Start an in-app capture first';
 
 /**
  * A window's Network pane: the capture `capture_network` keeps for the device, read by that op so an agent's and the pane's are

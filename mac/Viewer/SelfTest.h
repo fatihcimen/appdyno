@@ -211,7 +211,7 @@ void MVCheckNetworkRules(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
 void MVCheckNetworkShared(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent);
 /// A socket's messages, a capture by appdyno's own proxy, and a HAR file opened over a capture.
 void MVCheckNetworkMessages(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent);
-/// A request a rule holds: its row, its editor, and what Let Go and Fail send.
+/// A request a rule holds: its row, its editor, and what Continue and Fail send.
 void MVCheckNetworkHeld(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent);
 /// The iPhone over Wi-Fi card: its switch, where it listens, the QR made off the main thread once a code, whom it paired.
 void MVCheckNetworkPhone(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent);

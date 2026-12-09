@@ -7,7 +7,7 @@
 
 static const double kGoneSeconds = 4;
 
-/// How slow the probe makes the app's network: the op's word, and its name here.
+/// How slow in-app capture makes the app's network: the op's word, and its name here.
 static NSString *const kSpeeds[][2] = {
     {@"full", @"Full Speed"},
     {@"slow", @"Slow"},
@@ -25,10 +25,10 @@ enum { kSpeedCount = sizeof kSpeeds / sizeof kSpeeds[0] };
 
 /// Each way by its name, as a person reads it, what a capture by it is called, and what it shows.
 static NSString *const kWays[][4] = {
-    {@"probe", @"Probe", @"See this app's requests", @"Restarts the app with a probe in it, then lists each request it makes through URLSession: method, address, status, time and size. While it is in, the app's own certificate check (pinning) is not asked."},
+    {@"probe", @"In-App Capture (Restarts the App)", @"See this app's requests", @"Restarts the app with in-app capture, then lists each request it makes through URLSession: method, address, status, time and size. While it is in, the app's own certificate check (pinning) is not asked."},
     {@"proxy", @"Proxy", @"See what goes through the proxy", @"Lists what goes through the proxy this device already uses, where this tool can read the proxy's list. HTTPS shows only its host unless the proxy decrypts it."},
-    {@"bytes", @"Bytes", @"Count what this app sends and receives", @"Counts what the app sends and receives, with no addresses."},
-    {@"packets", @"Packets", @"Count this app's packets", @"Counts the app's packets by port when the capture stops, with no addresses."},
+    {@"bytes", @"Data Totals", @"Count what this app sends and receives", @"Counts what the app sends and receives, with no addresses."},
+    {@"packets", @"Packets by Port", @"Count this app's packets", @"Counts the app's packets by port when the capture stops, with no addresses."},
     {@"trace", @"Trace", @"See this app's requests by a trace", @"Launches the app again under Instruments' HTTP Traffic, for an app signed for development, and lists each request when the capture stops: method, address, status, time and size. Stopping takes about a minute, and ends the app."},
     {@"dart", @"Dart VM", @"See this Flutter app's requests", @"Lists each request a Flutter debug or profile build makes through dart:io, from its own Dart VM service: method, address, status, time and headers, and bodies where they are kept. Nothing is restarted, and no proxy or certificate is needed."},
 };
@@ -38,10 +38,10 @@ enum { kWayCount = sizeof kWays / sizeof kWays[0] };
 /// appdyno's own proxy, offered for an iPhone its card paired: the proxy a person set on the phone, which this tool runs.
 static NSString *const kOwnProxy = @"Lists each request of the apps on this iPhone that go through appdyno's proxy on this Mac: method, address, status, time and size. HTTPS is read whole once the iPhone trusts the CA its QR installed, else by its host.";
 
-static NSString *const kAndroidProbe = @"Restarts a debug build of the app with a probe in it, then lists each request it makes through the system's proxy, as HttpURLConnection and OkHttp do: method, address, status, time and size. A request to a host the app pins a certificate for fails while it is in.";
+static NSString *const kAndroidProbe = @"Restarts a debug build of the app with in-app capture, then lists each request it makes through the system's proxy, as HttpURLConnection and OkHttp do: method, address, status, time and size. A request to a host the app pins a certificate for fails while it is in.";
 
 /// What a capture by this way is doing, from a time: what a screen reader is told of the line that shows the time gone.
-static NSString *const kCapturing[kWayCount] = {@"Capturing by the probe since %@", @"Capturing through the proxy since %@", @"Counting bytes since %@", @"Counting packets since %@", @"Recording a trace since %@", @"Capturing from the Dart VM service since %@"};
+static NSString *const kCapturing[kWayCount] = {@"Capturing in the app since %@", @"Capturing through the proxy since %@", @"Counting bytes since %@", @"Counting packets since %@", @"Recording a trace since %@", @"Capturing from the Dart VM service since %@"};
 
 BOOL MVNetworkLists(NSString *_Nullable via) {
   return [@[@"probe", @"proxy", @"dart"] containsObject:via ?: @""];
@@ -176,7 +176,7 @@ NSString *MVNetworkWayTitle(NSString *via) {
 - (void)sayCard:(NSString *)via {
   NSInteger chosen = wayAt(via ?: @"");
   NSString *title = chosen >= 0 ? MVWord(kWays[chosen][2]) : MVWord(@"No requests to show on this device"), *words = chosen >= 0 ? MVWord(kWays[chosen][3]) : @"";
-  // Android's probe goes in another way, and a pin of the app's own is asked there
+  // Android's in-app capture goes in another way, and a pin of the app's own is asked there
   if (_android && [via isEqual:@"probe"]) words = MVWord(kAndroidProbe);
   if ([via isEqual:@"proxy"] && !_proxy) {
     title = MVWord(@"See what goes through appdyno's proxy");

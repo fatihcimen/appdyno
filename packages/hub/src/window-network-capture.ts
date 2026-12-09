@@ -29,7 +29,7 @@ export const IPHONE_NEEDS =
 export const ANDROID_NEEDS =
   'Requests show only through an HTTP proxy you run, set on this device. This window changes no proxy: without one it counts what the app sends and receives.';
 export const PROBE_WHILE =
-  'The probe restarts the app: stop the recording first, or wait for the measure to end';
+  'In-app capture restarts the app: stop the recording first, or wait for the measure to end';
 const NO_APP = 'Open an app of yours to capture its requests';
 /**
  * A build the probe cannot go into, said to a person by the app's name with what they can do: the driver's words name it
@@ -39,7 +39,7 @@ export const NOT_DEBUGGABLE = {
   said: ' is not a debuggable build: the probe goes into one alone',
   only: "%@'s requests show only from a debuggable build: install one of yours to see them here.",
   bytes:
-    "%@'s requests show only from a debuggable build: install one of yours to see them here, or choose Bytes to count what this one sends and receives.",
+    "%@'s requests show only from a debuggable build: install one of yours to see them here, or choose Data Totals to count what this one sends and receives.",
 };
 const PACKETS_LATER = 'Packets are counted when the capture stops';
 const TRACE_LATER = 'Requests are listed when the capture stops: the trace is read then';
@@ -299,7 +299,7 @@ export function paneCapture(
       answer({ ok: false, text: NO_APP });
       return;
     }
-    answer({ line: via === 'probe' ? 'Restarting the app with the probe' : 'Starting' });
+    answer({ line: via === 'probe' ? 'Restarting the app for in-app capture' : 'Starting' });
     const { answer: said } = await op({
       action: 'start',
       via,

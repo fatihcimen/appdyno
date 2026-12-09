@@ -43,9 +43,9 @@ NSString *MVNetworkConnection(NSDictionary *timings) {
   return [parts componentsJoinedByString:@" · "];
 }
 
-/// Where the phases were measured: on the probe's own connection, or as a HAR file has them.
+/// Where the phases were measured: on in-app capture's own connection, or as a HAR file has them.
 NSString *MVNetworkMeasured(NSDictionary *timings) {
-  return MVWord([timings[@"har"] boolValue] ? @"As the HAR file has them" : @"Measured on the probe's own connection, not the app's");
+  return MVWord([timings[@"har"] boolValue] ? @"As the HAR file has them" : @"Measured on in-app capture's own connection, not the app's");
 }
 
 /// Why a request has no headers and bodies to show, where it has none.

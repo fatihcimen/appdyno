@@ -1,5 +1,5 @@
 // A request a rule holds, in the Network pane of a window kept behind: its row, its parts asked for once, its editor on
-// the card, and what Let Go and Fail send.
+// the card, and what Continue and Fail send.
 #import "NetworkHeld.h"
 #import "Place.h"
 #import "SelfTest.h"
@@ -45,15 +45,15 @@ void MVCheckNetworkHeld(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
   MVRow *row = pane.rows.firstObject;
   // the capture's total is what ended, as the parent counts it: a held request is under way, in the list and its count
   MVCheck(@"held: a held request is counted with the requests it stands among", [[pane valueForKey:@"_total"] integerValue] == 1, [[pane valueForKey:@"_total"] description]);
-  MVCheck(@"held: its row stands still with a pause mark, and says it is held", [row.symbol isEqual:@"pause.circle.fill"] && !row.spins && [row.detail isEqual:MVWord(@"Held before it goes")], row.detail);
+  MVCheck(@"held: its row stands still with a pause mark, and says it is paused", [row.symbol isEqual:@"pause.circle.fill"] && !row.spins && [row.detail isEqual:MVWord(@"Paused before it goes")], row.detail);
   MVNetworkTable *list = [pane valueForKey:@"_list"];
   [sent removeAllObjects];
   for (NSAccessibilityCustomAction *act in list.rowActions(row))
-    if ([act.name isEqual:MVWord(@"Hold Answers Like This")]) act.handler();
-  MVCheck(@"held: a row's Hold Answers Like This asks for a rule that holds the answers of what is like it", [sent isEqual:@[@{@"op": @"control",
-                                                                                                                               @"name": @"networkHoldFrom",
-                                                                                                                               @"id": @12,
-                                                                                                                               @"answer": @YES}]],
+    if ([act.name isEqual:MVWord(@"Pause Answers Like This")]) act.handler();
+  MVCheck(@"held: a row's Pause Answers Like This asks for a rule that holds the answers of what is like it", [sent isEqual:@[@{@"op": @"control",
+                                                                                                                                @"name": @"networkHoldFrom",
+                                                                                                                                @"id": @12,
+                                                                                                                                @"answer": @YES}]],
           sent.description);
   [sent removeAllObjects];
   MVPokeListRow(list, @"POST /v1/charge");
@@ -68,7 +68,7 @@ void MVCheckNetworkHeld(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
     MVCheck(@"held: its card has the editor of a held request", NO, nil);
     return;
   }
-  MVCheck(@"held: its card says its time left, and lets nothing go before its parts are read", MVStands(editor, pane) && [editor.said hasPrefix:MVFormat(@"Its request is held. It goes on as it was in %@ s.", @[@"25"])] && !go.enabled, editor.said);
+  MVCheck(@"held: its card says its time left, and lets nothing go before its parts are read", MVStands(editor, pane) && [editor.said hasPrefix:MVFormat(@"Its request is paused. It continues as it was in %@ s.", @[@"25"])] && !go.enabled, editor.said);
   NSDictionary *hidden = @{@"id": @12,
                            @"at": @"request",
                            @"method": @"POST",
@@ -118,7 +118,7 @@ void MVCheckNetworkHeld(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
                         @"headers": @"Authorization: Bearer t0k\nContent-Type: text/plain",
                         @"body": @"{\"amount\":9}",
                         @"real": @YES};
-  MVCheck(@"held: Let Go sends what the editor holds, once", [sent isEqual:@[let]] && !go.enabled, sent.description);
+  MVCheck(@"held: Continue sends what the editor holds, once", [sent isEqual:@[let]] && !go.enabled, sent.description);
   [pane choose:@"networkReal"];
   [pane show:@{@"op": @"network", @"held": hidden}];
   MVCheck(@"held: real values turned off are hidden again in what was typed, which stays", [headers.string isEqual:@"Authorization: •••\nContent-Type: text/plain"] && [body.string isEqual:@"{\"amount\":9}"], headers.string);
@@ -146,7 +146,7 @@ void MVCheckNetworkHeld(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
                                @"ms": @900,
                                @"how": @"held",
                                @"held": @"let go with body changed"}]}];
-  MVCheck(@"held: let go, its row says a rule held it, and its card is a request's again", [pane.rows.firstObject.detail containsString:MVWord(@"Held by a rule")] && editor.hidden, pane.rows.firstObject.detail);
+  MVCheck(@"held: continued, its row says a rule paused it, and its card is a request's again", [pane.rows.firstObject.detail containsString:MVWord(@"Paused by a rule")] && editor.hidden, pane.rows.firstObject.detail);
   // a request sent again from this Mac: Repeat as it was, and Edit and Repeat through the card's editor
   [pane show:@{@"op": @"network",
                @"capturing": @"probe",
