@@ -31,7 +31,7 @@ static NSString *stateWords(NSDictionary *device) {
   if ((self = [super init])) {
     NSWindowStyleMask style = NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable | NSWindowStyleMaskResizable | NSWindowStyleMaskFullSizeContentView;
     _window = [[MVOffscreenWindow alloc] initWithContentRect:NSMakeRect(120, 120, kOpens.width, kOpens.height) styleMask:style backing:NSBackingStoreBuffered defer:NO];
-    _window.title = @"Devices";
+    _window.title = MVWord(@"Devices");
     _window.releasedWhenClosed = NO;
     _window.delegate = self;
     _window.poses = poses;

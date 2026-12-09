@@ -2,6 +2,7 @@
 // is told, and this keeps the two and the picture in step.
 #import "Viewer.h"
 #import "Window.h"
+#import "Words.h"
 
 @implementation MVWindow (Flow)
 
@@ -37,7 +38,7 @@
 
 - (void)paintFlow:(BOOL)on {
   NSButton *button = [self.bar buttonNamed:@"recordFlow"];
-  button.image = [NSImage imageWithSystemSymbolName:on ? @"hand.tap.fill" : @"hand.tap" accessibilityDescription:on ? @"Stop Recording Flow" : MVControlTitle(@"recordFlow")];
+  button.image = [NSImage imageWithSystemSymbolName:on ? @"hand.tap.fill" : @"hand.tap" accessibilityDescription:on ? MVWord(@"Stop Recording Flow") : MVControlTitle(@"recordFlow")];
   button.contentTintColor = on ? MVRed() : MVInkColor();
 }
 

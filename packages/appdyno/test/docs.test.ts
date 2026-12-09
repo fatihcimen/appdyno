@@ -180,7 +180,7 @@ describe('a page', () => {
     const english = [...read('mac/Viewer/WordsMenus.m').matchAll(/\{"([^"]+)…", "[^"]+…"\}/g)]
       .map((m) => must(m[1], 'a menu item'))
       .filter((title) => title.split(' ').length >= 3);
-    expect(english).toContain('Add to MCP Clients');
+    expect(english).toContain('Add to All AI Clients');
     expect(
       pages
         .filter((p) => p.endsWith('.tr.md') && !p.endsWith('tools-tested.tr.md'))

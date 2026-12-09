@@ -320,8 +320,8 @@ static void Ask(NSArray<NSString *> *words, void (^done)(int code, NSString *sai
   // the hub's sheet says what it downloads, whose terms, and how far along it is
   if (_noEmulator) [self add:@"Create an Android Emulator…" to:menu action:@selector(openHub)];
   [menu addItem:NSMenuItem.separatorItem];
-  [self add:@"Put appdyno on the PATH…" to:menu action:@selector(putOnPath)];
-  [self add:@"Add to MCP Clients…" to:menu action:@selector(addToClients)];
+  [self add:@"Add to PATH…" to:menu action:@selector(putOnPath)];
+  [self add:@"Add to All AI Clients…" to:menu action:@selector(addToClients)];
   [self add:_update ? @"Update Available…" : @"Check for Updates…" to:menu action:@selector(checkForUpdates)];
   NSMenuItem *byItself = [menu addItemWithTitle:MVWord(@"Check for Updates Automatically") action:@selector(lookByItself:) keyEquivalent:@""];
   byItself.target = self;
@@ -373,16 +373,16 @@ static void Ask(NSArray<NSString *> *words, void (^done)(int code, NSString *sai
 }
 
 - (void)putOnPath {
-  if ([self confirm:MVWord(@"Put appdyno on the PATH?")
+  if ([self confirm:MVWord(@"Add appdyno to the PATH?")
              saying:MVWord(@"Every terminal will find appdyno. This adds a link at /usr/local/bin/appdyno, and macOS may ask for your password.")
-               with:MVWord(@"Put on PATH")])
+               with:MVWord(@"Add to PATH")])
     [self doing:@[@"path"] title:MVWord(@"appdyno on the PATH")];
 }
 
 - (void)addToClients {
   Ask(@[@"install", @"--dry-run"], ^(__unused int code, NSString *said) {
-    if ([self confirm:MVWord(@"Add Appdyno to these MCP clients?") saying:said with:MVWord(@"Add")])
-      [self doing:@[@"install", @"--yes"] title:MVWord(@"MCP clients")];
+    if ([self confirm:MVWord(@"Add Appdyno to these AI clients?") saying:said with:MVWord(@"Add")])
+      [self doing:@[@"install", @"--yes"] title:MVWord(@"AI clients")];
   });
 }
 

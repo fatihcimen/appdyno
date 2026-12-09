@@ -199,9 +199,9 @@ describe('the table of words', () => {
     expect(said.filter((w) => !known(w))).toEqual([]);
   });
 
-  it("has what Tools' Measure Around says", () => {
+  it("has what Tools' Measure While I Test says", () => {
     const said = [
-      'Measure Around',
+      'Measure While I Test',
       'Watch the app while you run your own tests elsewhere, until you stop it.',
       'Measured. Open shows what the app did.',
     ];

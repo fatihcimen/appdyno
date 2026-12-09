@@ -11,7 +11,7 @@ import { runHub } from '../packages/hub/src/index.js';
 import { untilWithin } from './until.js';
 
 /**
- * Tools' Measure Around in the hub's real window, kept off every screen, on the emulator APPDYNO_ANDROID_SERIAL names
+ * Tools' Measure While I Test in the hub's real window, kept off every screen, on the emulator APPDYNO_ANDROID_SERIAL names
  * with the fixture installed and its test APK built: the device chosen in the sidebar, Start pressed by a real click,
  * the fixture's own cases run by `am instrument` as a person runs their tests elsewhere, then Stop. The run's page is
  * Open's, the app's log marks a span, and the cases had the device's UI automation: the one that takes it passed, and the
@@ -31,7 +31,7 @@ const until = untilWithin(60_000);
 
 type Run = { name?: string; code?: number; text?: string; stopped?: boolean; file?: string };
 
-describe.runIf(serial)("the hub's Measure Around", () => {
+describe.runIf(serial)("the hub's Measure While I Test", () => {
   const told: ViewerMessage[] = [];
   const sent: Record<string, unknown>[] = [];
   let link: ViewerProcess;

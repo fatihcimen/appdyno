@@ -112,7 +112,7 @@ const MVWordRow MVWordTableConnect[] = {
     {"Keep video, touches, frames and requests on one clock for 30 s.", "Video, dokunuş, kare ve istekleri 30 sn boyunca tek saatte tutar."},
     {"Flight Recorder", "Uçuş Kaydedici"},
     {"Keep the last seconds of the app, saved on a crash or a stall, until you stop it.", "Uygulamanın son saniyelerini siz durdurana dek tutar; crash ya da takılmada kaydeder."},
-    {"Measure Around", "Etrafında Ölç"},
+    {"Measure While I Test", "Ben Test Ederken Ölç"},
     {"Watch the app while you run your own tests elsewhere, until you stop it.", "Siz kendi testlerinizi başka yerde çalıştırırken uygulamayı, siz durdurana dek izler."},
     {"Reports", "Raporlar"},
     {"Dashboard", "Gösterge Paneli"},

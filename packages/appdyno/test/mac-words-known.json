@@ -10,7 +10,6 @@
     "devicectl cannot read a running app's log on an iPhone. It can restart the app and follow what it prints: `xcrun devicectl device process launch --console --terminate-existing --device <udid> <bundle>`. The system log is in Console.app; the app's crash reports can be read from here. A person can collect the phone's log with `sudo log collect --device-udid <udid> --last 5m --output x.logarchive`: it needs root, so this tool does not."
   ],
   "banned": [
-    "Measure Around",
     "The runner still drives the phone, by screenshots and its own input.",
     "The view probe in this app is an earlier version's, which reads no constraints",
     "no request has finished in the app since the probe went in",

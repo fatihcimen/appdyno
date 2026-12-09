@@ -32,7 +32,7 @@ brew install --cask fatihcimen/appdyno/appdyno
 Or, with no terminal, download `Appdyno-<version>-arm64.dmg` from the [releases](https://github.com/fatihcimen/appdyno/releases), open it, and drag Appdyno to Applications. Then:
 
 1. Open Appdyno. The hub opens, and an icon stays in the menu bar with your devices. The Dock shows Appdyno only while a window is open. The first time, a welcome window shows the three first steps, each a button that does it: connect your AI client, start a simulator, connect a phone. Help → Welcome opens it again.
-2. In the menu bar, choose Add to MCP Clients. Restart your client, and ask it to list the devices.
+2. In the menu bar, choose Add to All AI Clients. Restart your client, and ask it to list the devices.
 
 **The first open.** A release is signed with a Developer ID and notarized by Apple, so a double click opens it. macOS asks once whether to open an app from the internet: click Open.
 
@@ -40,7 +40,7 @@ Or, with no terminal, download `Appdyno-<version>-arm64.dmg` from the [releases]
 
 **Android** needs adb, which the app does not carry: Google's terms keep it out, and it holds LGPL code. In the menu bar, Get adb for Android downloads Google's own platform-tools, 16 MB, and checks them against a pinned hash, once you accept Google's terms. If Android Studio or `ANDROID_HOME` already gives you adb, the app uses that, and the item does not appear.
 
-**In the menu bar**, Put appdyno on the PATH makes `appdyno` work in every terminal, with a link at `/usr/local/bin/appdyno`, and macOS may ask for your password. Add to MCP Clients shows what it would change and does what `appdyno install` does. If you move the app, your clients and the link follow it the next time you open it.
+**In the menu bar**, Add to PATH makes `appdyno` work in every terminal, with a link at `/usr/local/bin/appdyno`, and macOS may ask for your password. Add to All AI Clients shows what it would change and does what `appdyno install` does. If you move the app, your clients and the link follow it the next time you open it.
 
 ### The npm package
 

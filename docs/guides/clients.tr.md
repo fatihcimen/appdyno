@@ -32,7 +32,7 @@ brew install --cask fatihcimen/appdyno/appdyno
 Ya da terminal olmadan, `Appdyno-<version>-arm64.dmg` dosyasını [sürümler](https://github.com/fatihcimen/appdyno/releases) sayfasından indirip açın ve Appdyno'yu Applications klasörüne sürükleyin. Ardından:
 
 1. Appdyno'yu açın. Hub açılır, menü çubuğunda cihazlarınızla birlikte bir simge kalır. Dock'ta Appdyno yalnızca bir pencere açıkken görünür. İlk açılışta bir karşılama penceresi ilk üç adımı gösterir, her biri onu yapan bir düğmeyle: yapay zekâ istemcinizi bağlayın, bir simulator başlatın, bir telefon bağlayın. Yardım → Hoş geldiniz onu yeniden açar.
-2. Menü çubuğunda MCP İstemcilerine Ekle'yi seçin. İstemcinizi yeniden başlatın ve ondan cihazları listelemesini isteyin.
+2. Menü çubuğunda Tüm Yapay Zekâ İstemcilerine Ekle'yi seçin. İstemcinizi yeniden başlatın ve ondan cihazları listelemesini isteyin.
 
 **İlk açılış.** Bir sürüm Developer ID ile imzalıdır ve Apple'ın noter onayından geçmiştir, bu yüzden çift tıklamayla açılır. macOS internetten gelen bir uygulamayı açmak isteyip istemediğinizi bir kez sorar: Open'a tıklayın.
 
@@ -40,7 +40,7 @@ Ya da terminal olmadan, `Appdyno-<version>-arm64.dmg` dosyasını [sürümler](h
 
 **Android** için adb gerekir ve uygulama onu içinde taşımaz: Google'ın koşulları buna izin vermez ve içinde LGPL kod vardır. Menü çubuğundaki Android için adb'yi Edinin, Google'ın koşullarını kabul ettiğinizde Google'ın kendi platform-tools paketini (16 MB) indirir ve sabit bir hash ile doğrular. Android Studio ya da `ANDROID_HOME` size zaten adb sağlıyorsa uygulama onu kullanır ve bu öğe görünmez.
 
-**Menü çubuğunda**, appdyno'yu PATH'e Ekle `/usr/local/bin/appdyno` konumuna bir bağlantı koyarak `appdyno` komutunun her terminalde çalışmasını sağlar, macOS parolanızı sorabilir. MCP İstemcilerine Ekle neyi değiştireceğini gösterir ve `appdyno install` ile aynı işi yapar. Uygulamayı taşırsanız istemcileriniz ve bağlantı bir sonraki açılışta onu izler.
+**Menü çubuğunda**, PATH'e Ekle `/usr/local/bin/appdyno` konumuna bir bağlantı koyarak `appdyno` komutunun her terminalde çalışmasını sağlar, macOS parolanızı sorabilir. Tüm Yapay Zekâ İstemcilerine Ekle neyi değiştireceğini gösterir ve `appdyno install` ile aynı işi yapar. Uygulamayı taşırsanız istemcileriniz ve bağlantı bir sonraki açılışta onu izler.
 
 ### npm paketi
 
