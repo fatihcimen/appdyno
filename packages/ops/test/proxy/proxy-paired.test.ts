@@ -146,8 +146,11 @@ describe('capture_network on an iPhone the Mac app paired over Wi-Fi', () => {
     );
     // held, and let go by its id, as on Android
     const held = viaProxy(gate.port, 'http://api.test/held');
-    await vi.waitFor(async () =>
-      expect((await call('capture_network', { action: 'read' })).text).toMatch(/^held: 1 /m),
+    // the request reaches the proxy in a few ms here, and took ~950 ms on a hosted runner, past waitFor's default 1 s
+    await vi.waitFor(
+      async () =>
+        expect((await call('capture_network', { action: 'read' })).text).toMatch(/^held: 1 /m),
+      { timeout: 10_000, interval: 50 },
     );
     const id = (await call('capture_network', { action: 'read' })).data.held as { id: number }[];
     const letGo = await call('capture_network', { action: 'release', id: id[0]?.id });
