@@ -98,6 +98,22 @@ describe('a check of a request', () => {
     expect(reads).toBeGreaterThan(6);
   });
 
+  it('keeps a credential it found hidden by its name, where no secret names its value', async () => {
+    const call = await start();
+    at.probe.entries = [PUT];
+    at.probe.details = { 0: SENT };
+    const hidden = await refusal(
+      call('capture_network', {
+        action: 'check',
+        contains: '/v1/profile',
+        has: 'password=other',
+        timeoutMs: 500,
+      }),
+    );
+    expect(hidden.message).toMatch(/its request body has \{"password":"•••"\}$/);
+    expect(hidden.message).not.toContain('hunter2');
+  });
+
   it('refuses a miss with the nearest request and what of it differed', async () => {
     const call = await start(['hunter2']);
     at.probe.entries = [{ ...PUT, method: 'GET', url: 'https://api.test/other', status: 200 }, PUT];
