@@ -185,6 +185,8 @@ void MVWordsCut(NSView *view, NSView *pane, NSMutableArray<NSString *> *found);
 void MVCheckBusyLog(MVWindow *window);
 /// The Apps pane's rows and controls as a person reads them: what each row says, and Install's checkbox under it.
 void MVCheckAppsRead(MVWindow *window);
+/// An app dropped on a window is installed on its device.
+void MVCheckInstall(MVWindow *window);
 /// Whether words say an app conforms, complies or passes, in English or Turkish: no check's words may.
 BOOL MVClaimsConformance(NSString *words);
 /// The Network pane, shown: its states, a capture, the list and what narrows it; `sent` is what the pane has asked of its parent.
