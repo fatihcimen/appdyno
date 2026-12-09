@@ -529,33 +529,33 @@ Run it yourself: `node scripts/speed.mjs <device id> [runs]` times the calls an 
 
 On GitHub's machines: the `speed` workflow (`.github/workflows/speed.yml`) runs the same script on an iOS simulator on a hosted macOS runner and on an Android emulator on a hosted Linux runner. It is started by hand, from the Actions tab of the repository or of a fork, with the number of runs as its input. Those machines are shared and slower than the Mac of the table below, the simulator there is driven by the runner alone (`APPDYNO_SIM_DIRECT=off`), as its helpers do not answer on a hosted runner, and the emulator is an `x86_64` one drawn in software, so their numbers differ from the table's and are no part of it. Each job writes its table to the run's summary and keeps the raw results as an artifact of the run: with `--json <file>` the script writes every run's calls with their times, one by one, the device, its OS, the host, the appdyno version and the commit, and a run that stopped writes why.
 
-Medians and the worst of 5 runs, in ms, each through the MCP server over stdio: the simulator, the emulator, the iPhone and the Xiaomi on 1.5.1, on 2026-12-07, on an M1 Pro with 10 cores and macOS 26.7.3; the Samsung on 2026-11-09, on an M5 Pro with 15 cores and macOS 27.0.1. The host's load is beside each device. A tap or a swipe is timed two ways. The touch alone, with `read: none`, answers once the touch has gone, with no settle and no read, and proves nothing by itself: the script proves it by a wait after it, not timed. With the settled screen, the default, the call also waits until the screen has been still for 200 ms and answers with what changed, which is its proof. A tap elsewhere is often the touch alone, so compare it with that row:
+Medians and the worst of 5 runs, in ms, each through the MCP server over stdio: the simulator, the emulator, the iPhone and the Xiaomi on 1.5.3, on 2026-12-09, on an M1 Pro with 10 cores and macOS 26.7.3; the Samsung on 2026-11-09, on an M5 Pro with 15 cores and macOS 27.0.1. The host's load is beside each device. A tap or a swipe is timed two ways. The touch alone, with `read: none`, answers once the touch has gone, with no settle and no read, and proves nothing by itself: the script proves it by a wait after it, not timed. With the settled screen, the default, the call also waits until the screen has been still for 200 ms and answers with what changed, which is its proof. A tap elsewhere is often the touch alone, so compare it with that row:
 
 | call                                                       | iOS simulator | Android emulator | iPhone        | Samsung       | Xiaomi        |
 | ---------------------------------------------------------- | ------------- | ---------------- | ------------- | ------------- | ------------- |
-| `initialize`                                               | 195 / 201     | 174 / 179        | 172 / 177     | 120 / 131     | 173 / 174     |
-| `tools/list`                                               | 11 / 14       | 9 / 9            | 9 / 9         | 6 / 6         | 9 / 9         |
-| `list_devices`                                             | 191 / 198     | 157 / 159        | 367 / 382     | 118 / 148     | 153 / 155     |
-| `read_screen`, first of a server                           | 555 / 661     | 55 / 58          | 835 / 861     | 147 / 181     | 1,820 / 2,494 |
-| `launch_app` of the fixture, cold                          | 4,301 / 4,352 | 1,030 / 1,056    | 3,483 / 3,768 | 1,548 / 1,615 | 2,330 / 2,410 |
-| `read_screen`                                              | 21 / 27       | 12 / 13          | 208 / 212     | 49 / 59       | 76 / 86       |
-| `swipe_screen`, the touch alone (`read: none`)             | 318 / 322     | 693 / 721        | 960 / 976     | 380 / 432     | 684 / 696     |
-| `swipe_screen`, with the settled screen                    | 3,220 / 3,519 | 1,323 / 1,385    | 3,960 / 4,190 | 2,344 / 2,350 | 2,495 / 2,510 |
-| `read_screen` with `selector`                              | 19 / 91       | 15 / 15          | 130 / 133     | 123 / 151     | 55 / 79       |
-| `tap_screen` by coordinate, the touch alone (`read: none`) | 159 / 274     | 285 / 303        | 378 / 379     | 80 / 108      | 222 / 358     |
-| `tap_screen` by coordinate, with the settled screen        | 1,062 / 1,121 | 487 / 491        | 1,082 / 1,104 | 711 / 1,517   | 845 / 950     |
-| back                                                       | 474 / 478     | 496 / 498        | 1,245 / 1,267 | 768 / 803     | 672 / 673     |
-| `tap_screen` by selector, with the settled screen          | 1,028 / 1,092 | 668 / 720        | 1,213 / 1,227 | 989 / 1,075   | 890 / 1,109   |
-| `type_text` into a field by selector                       | 1,518 / 1,615 | 715 / 720        | 2,565 / 2,575 | 930 / 949     | 1,185 / 1,360 |
-| `check_element` with `timeoutMs`, an element on the screen | 476 / 482     | 256 / 257        | 508 / 606     | 160 / 162     | 499 / 556     |
-| `take_screenshot`                                          | 138 / 215     | 45 / 90          | 203 / 327     | 166 / 284     | 303 / 321     |
-| `read_logs`, 20 lines                                      | 1,167 / 1,763 | 72 / 75          | 170 / 175     | 717 / 747     | 339 / 344     |
+| `initialize`                                               | 190 / 194     | 172 / 179        | 174 / 178     | 120 / 131     | 176 / 182     |
+| `tools/list`                                               | 11 / 11       | 9 / 10           | 9 / 10        | 6 / 6         | 9 / 9         |
+| `list_devices`                                             | 178 / 190     | 156 / 164        | 362 / 366     | 118 / 148     | 153 / 157     |
+| `read_screen`, first of a server                           | 586 / 667     | 54 / 235         | 511 / 1,013   | 147 / 181     | 1,766 / 1,912 |
+| `launch_app` of the fixture, cold                          | 4,241 / 4,718 | 1,050 / 1,085    | 3,400 / 3,460 | 1,548 / 1,615 | 2,463 / 2,594 |
+| `read_screen`                                              | 24 / 52       | 23 / 25          | 200 / 219     | 49 / 59       | 81 / 120      |
+| `swipe_screen`, the touch alone (`read: none`)             | 319 / 323     | 663 / 719        | 963 / 1,083   | 380 / 432     | 768 / 815     |
+| `swipe_screen`, with the settled screen                    | 3,259 / 3,315 | 1,325 / 1,344    | 4,037 / 4,078 | 2,344 / 2,350 | 2,485 / 2,558 |
+| `read_screen` with `selector`                              | 24 / 94       | 15 / 16          | 125 / 133     | 123 / 151     | 55 / 79       |
+| `tap_screen` by coordinate, the touch alone (`read: none`) | 158 / 176     | 294 / 298        | 368 / 376     | 80 / 108      | 249 / 369     |
+| `tap_screen` by coordinate, with the settled screen        | 1,068 / 1,118 | 479 / 493        | 1,060 / 1,067 | 711 / 1,517   | 900 / 993     |
+| back                                                       | 456 / 474     | 490 / 496        | 1,188 / 1,223 | 768 / 803     | 603 / 838     |
+| `tap_screen` by selector, with the settled screen          | 1,027 / 1,111 | 688 / 698        | 1,186 / 1,191 | 989 / 1,075   | 865 / 901     |
+| `type_text` into a field by selector                       | 1,463 / 1,561 | 697 / 731        | 2,344 / 2,629 | 930 / 949     | 1,139 / 1,242 |
+| `check_element` with `timeoutMs`, an element on the screen | 460 / 472     | 270 / 385        | 603 / 781     | 160 / 162     | 511 / 559     |
+| `take_screenshot`                                          | 140 / 234     | 45 / 47          | 198 / 316     | 166 / 284     | 310 / 632     |
+| `read_logs`, 20 lines                                      | 1,164 / 1,791 | 43 / 48          | 172 / 180     | 717 / 747     | 327 / 347     |
 
-- iOS simulator: an iPhone 17 Pro with iOS 27.2, host load 2.8-3.9.
-- Android emulator: a Pixel 6 AVD with API 37 (`google_apis`, arm64), `-gpu host`, host load 2.2-3.6. The table before this one had API 34.
-- iPhone: an iPhone 13 Pro Max with iOS 27.2.1, by USB, restarted before the runs, host load 1.6-2.5. Its `read_logs` reads the lines the app's log relay sent since its launch. The same phone, driven for hours before, had grown slow: `type_text` took 7 to 14 s until a restart.
+- iOS simulator: an iPhone 17 Pro with iOS 27.2, host load 2.3-3.6.
+- Android emulator: a Pixel 6 AVD with API 37 (`google_apis`, arm64), `-gpu host`, host load 2.0-2.9.
+- iPhone: an iPhone 13 Pro Max with iOS 27.2.1, by USB, restarted before the runs, host load 1.5-2.2. Its `read_logs` reads the lines the app's log relay sent since its launch. The same phone, driven for hours before, had grown slow: `type_text` took 7 to 14 s until a restart.
 - Samsung: an SM-A525F with Android 14, by USB, at `97aa4b06`, host load 4.8-5.1. Its `read_logs` took 717-764 ms on this commit and on the build the table had before alike, where it took 446 then: what the phone's log holds, not the code.
-- Xiaomi: a 25078RA3EY with Android 16 in Turkish, by USB, host load 2.3-5.2, the fixture put on it by `manage_app install`, which answered the phone's USB install prompt. Each server's first read starts the agent anew, as a phone keeps nothing of appdyno after a session: `APPDYNO_KEEP_AGENT=1` keeps it.
+- Xiaomi: a 25078RA3EY with Android 16 in Turkish, by USB, host load 1.6-2.3, the fixture put on it by `manage_app install`, which answered the phone's USB install prompt. Each server's first read starts the agent anew, as a phone keeps nothing of appdyno after a session: `APPDYNO_KEEP_AGENT=1` keeps it.
 
 With the settled screen, a call's time is mostly the app's own: the script's settle column says how much. `back` is the key on Android and the screen's own control on iOS. `read_screen` with `selector` and `check_element` with `timeoutMs` come after a screen changed, so each reads it afresh. A wait passes once its element is still there after the 200 ms quiet window, so on a still screen `check_element` costs that window. A `launch_app` that starts an iOS app watches its screen 1 s more, for a sheet that comes late. On 2026-12-02, on this Mac, 1.4.2 and the 1.5 code of that day took the same on every call, within 90 ms, on the simulator and on the iPhone. On 2026-12-03, 1.5.0 typed into a field on the simulator in 1,560 ms, where the code before its change to typing took 2,024. A number is relative to this Mac at this load.
 

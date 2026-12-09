@@ -285,15 +285,15 @@ Trying them showed what to fix in appdyno. An app with two launcher activities, 
 
 ## Speed
 
-Medians of 5 runs, through MCP over stdio, on the fixture app, on 1.5.1, on an M1 Pro, on 2026-12-07. The iPhone is a 13 Pro Max, the Android phone a Xiaomi 25078RA3EY with Android 16:
+Medians of 5 runs, through MCP over stdio, on the fixture app, on 1.5.3, on an M1 Pro, on 2026-12-09. The iPhone is a 13 Pro Max, the Android phone a Xiaomi 25078RA3EY with Android 16:
 
 | call              | iOS simulator | Android emulator | iPhone   | Android phone |
 | ----------------- | ------------- | ---------------- | -------- | ------------- |
-| read the screen   | 21 ms         | 12 ms            | 208 ms   | 76 ms         |
-| tap by coordinate | 1,062 ms      | 487 ms           | 1,082 ms | 845 ms        |
-| tap by selector   | 1,028 ms      | 668 ms           | 1,213 ms | 890 ms        |
-| type into a field | 1,518 ms      | 715 ms           | 2,565 ms | 1,185 ms      |
-| screenshot        | 138 ms        | 45 ms            | 203 ms   | 303 ms        |
+| read the screen   | 24 ms         | 23 ms            | 200 ms   | 81 ms         |
+| tap by coordinate | 1,068 ms      | 479 ms           | 1,060 ms | 900 ms        |
+| tap by selector   | 1,027 ms      | 688 ms           | 1,186 ms | 865 ms        |
+| type into a field | 1,463 ms      | 697 ms           | 2,344 ms | 1,139 ms      |
+| screenshot        | 140 ms        | 45 ms            | 198 ms   | 310 ms        |
 
 A tap waits until the screen has been still for 200 ms and answers with what changed, so most of its time is the app's own. In a checkout, after `pnpm build` and with the fixture app installed on the device, `node scripts/speed.mjs <device id>` runs the same calls on your Mac. [Speed](docs/reference/perf.md#speed) has every call, where the time goes, and what each one proves.
 
