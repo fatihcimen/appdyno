@@ -1,7 +1,7 @@
 import type { NetworkVia } from '../device-network.js';
 import type { Control } from './control-wire.js';
 import type { Need } from './need.js';
-import type { NetworkToldMore, PushState } from './pane-wire.js';
+import type { MeasuredTold, NetworkToldMore, PushState } from './pane-wire.js';
 import type { PathAsk, PathTold } from './path-wire.js';
 import type { PoolAsk } from './pool-wire.js';
 import type { MotionWatch } from './port.js';
@@ -336,20 +336,7 @@ export type ViewerOrder = Staged &
         none?: boolean;
       }
     | { op: 'mark'; bigger: boolean }
-    | {
-        op: 'measured';
-        title: string;
-        detail: string;
-        ok?: boolean;
-        hint?: string;
-        value?: string;
-        why?: string;
-        flagged?: boolean;
-        kept?: boolean;
-        /** What the gate made of a journey kept, and whether one more go could decide what it could not. */
-        verdict?: 'pass' | 'regression' | 'inconclusive';
-        again?: boolean;
-      }
+    | MeasuredTold
     | { op: 'measuring'; line: string }
     | ({
         op: 'network';

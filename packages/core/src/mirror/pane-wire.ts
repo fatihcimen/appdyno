@@ -1,6 +1,6 @@
 /**
- * What the Network pane's messages and the Device pane's certificate say over the viewer's wire, beside the rest of
- * `viewer-wire.ts`, which holds them as members of its own.
+ * What the Network pane's messages, the Device pane's certificate and the Performance pane's measures say over the
+ * viewer's wire, beside the rest of `viewer-wire.ts`, which holds them as members of its own.
  */
 export type PaneControl =
   /** A socket's or a stream's messages, by its id, those with the words in their text, as `capture_network` reads them. */
@@ -86,6 +86,24 @@ export type NetworkToldMore = {
   har?: string;
   /** An iPhone's card for appdyno's proxy over Wi-Fi: off, or where it listens, the QR's address, and whom it paired. */
   phone?: unknown;
+};
+
+/** A measure that ended, as the Performance pane lists it. */
+export type MeasuredTold = {
+  op: 'measured';
+  title: string;
+  detail: string;
+  ok?: boolean;
+  hint?: string;
+  value?: string;
+  why?: string;
+  flagged?: boolean;
+  kept?: boolean;
+  /** What the gate made of a journey kept, and whether one more go could decide what it could not. */
+  verdict?: 'pass' | 'regression' | 'inconclusive';
+  again?: boolean;
+  /** The pane's Stop ended it: it measured nothing, and its list stays as it was. */
+  stopped?: boolean;
 };
 
 /** What a test reads of the Push pane: what it offers and shows, and where each of its rows stands. */

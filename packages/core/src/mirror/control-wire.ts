@@ -18,6 +18,8 @@ export type Control =
         | 'measureScroll'
         /** The journey the Perf pane measured last, measured once more and judged on both goes pooled. */
         | 'measureAgain'
+        /** The Perf pane's measure under way, stopped at its next device call, or its next run at the latest. */
+        | 'measureStop'
         | 'networkClear'
         | 'networkRead'
         | 'networkSave'
