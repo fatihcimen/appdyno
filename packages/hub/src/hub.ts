@@ -75,7 +75,7 @@ type Start = { stop: AbortController; ended: Promise<void>; by?: VirtualDevices 
 export function deviceStarts() {
   const under = new Map<string, Start>();
   return {
-    /** `id` started by the driver `owner` finds: one stopped answers as one done, as its stop is no failure. */
+    /** `id` started by the driver `owner` finds, after all it does first: a stop of it is no failure. */
     start(id: string, owner: () => Promise<VirtualDevices>) {
       const stop = new AbortController();
       const start: Start = { stop, ended: Promise.resolve() };
@@ -281,8 +281,11 @@ export async function runHub(ctx: ServerContext, o: HubRun): Promise<number> {
         return;
       }
       made({ id });
-      await list.refresh();
-      return starts.start(id, () => Promise.resolve(driver));
+      // listed first, as the window chooses what was made by its row: a Stop meanwhile is its start's
+      return starts.start(id, async () => {
+        await list.refresh();
+        return driver;
+      });
     },
     cancel: (m) => makings.get(m.kind)?.abort(),
     clients: (m) => o.services?.act(m, (said) => link.send({ op: 'clients', ...said })),
