@@ -16,6 +16,23 @@ static const double kCardWidth = 264, kInset = 16, kDot = 24, kDotSeconds = 0.3;
   NSView *hit = [super hitTest:point];
   return [hit isKindOfClass:NSButton.class] ? hit : nil;
 }
+
+/// Its lines wrap at the width the card has: measured at the card's own width, a narrow window's card was as tall as
+/// that width needs and cut them.
+- (void)layout {
+  [super layout];
+  BOOL again = NO;
+  for (NSView *part in ((NSStackView *)self.subviews.firstObject).arrangedSubviews) {
+    if (![part isKindOfClass:NSTextField.class]) continue;
+    NSTextField *field = (NSTextField *)part;
+    CGFloat wide = NSWidth(field.frame);
+    if (wide > 0 && fabs(field.preferredMaxLayoutWidth - wide) > 0.5) {
+      field.preferredMaxLayoutWidth = wide;
+      again = YES;
+    }
+  }
+  if (again) [super layout];
+}
 @end
 
 static NSImageView *symbol(NSString *name, NSColor *tint) {
@@ -51,6 +68,9 @@ static MVOverlayCard *card(NSArray<NSView *> *parts) {
   stack.spacing = 8;
   stack.translatesAutoresizingMaskIntoConstraints = NO;
   [box addSubview:stack];
+  // words as wide as the card, centred in it, so that they wrap at its width whatever it is
+  for (NSView *part in parts)
+    if ([part isKindOfClass:NSTextField.class]) [part.widthAnchor constraintEqualToAnchor:stack.widthAnchor].active = YES;
   [NSLayoutConstraint activateConstraints:@[
     [stack.leadingAnchor constraintEqualToAnchor:box.leadingAnchor
                                         constant:kInset],
