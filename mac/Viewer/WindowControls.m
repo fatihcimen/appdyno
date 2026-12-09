@@ -27,11 +27,12 @@ static NSMutableArray<MVToolbar *> *keptIn(NSView *room) {
                                       : _view.armed      ? nil
                                                          : @"Click to control";
   [_window invalidateCursorRectsForView:_view];
-  NSColor *edge = _line.failing ? MVToneColor(MVToneFailed) : _recording      ? MVRed()
-                                                          : _waitingForPerson ? MVOrange()
-                                                          : _line.tool        ? MVAgent()
-                                                          : _line.both        ? MVAccent()
-                                                                              : nil;
+  // a person asked for comes before a recording: the ring says what the device waits on
+  NSColor *edge = _line.failing ? MVToneColor(MVToneFailed) : _waitingForPerson ? MVOrange()
+                                                          : _recording          ? MVRed()
+                                                          : _line.tool          ? MVAgent()
+                                                          : _line.both          ? MVAccent()
+                                                                                : nil;
   [_frame setEdge:edge];
   [self showSide];
   _inspector.deviceName = _line.name;

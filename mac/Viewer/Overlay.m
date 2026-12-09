@@ -169,6 +169,7 @@ static NSString *symbolOf(NSString *state) {
 }
 
 - (void)showBanner:(NSDictionary *)m {
+  NSString *was = _bannerId;
   [self hideBanner];
   NSView *view = self.host;
   if (!view) return;
@@ -186,7 +187,12 @@ static NSString *symbolOf(NSString *state) {
     [parts addObject:done];
   }
   _banner = card(parts);
-  place(_banner, view, [_banner.bottomAnchor constraintEqualToAnchor:view.bottomAnchor constant:-20]);
+  // under the toolbar, over the stage, which may run under a toolbar of glass: over the device's foot it hid what a
+  // person was asked to tap
+  NSView *stage = _stage ?: view;
+  place(_banner, stage, [_banner.topAnchor constraintEqualToAnchor:stage.safeAreaLayoutGuide.topAnchor constant:12]);
+  // said once a request: the same one asked again, as an agent's call that ran out asks, is not said again
+  if (![m[@"id"] isEqual:was]) MVAnnounce(MVFormat(@"Waits for you: %@", @[m[@"text"] ? MVSentence(m[@"text"]) : MVWord(@"A person is needed")]));
   if ([m[@"sound"] boolValue]) {
     [[NSSound soundNamed:@"Glass"] play];
     [NSApp requestUserAttention:NSCriticalRequest];

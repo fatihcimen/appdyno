@@ -128,10 +128,14 @@ static void checkNotice(MVWindow *window) {
                       @"text": @"Waits for Face ID",
                       @"sound": @NO}];
   MVPump(0.2);
-  NSString *words = shown(window.nsWindow.contentView);
+  NSString *words = shown(window.nsWindow.contentView), *capsule = window.line.stringValue;
+  // under the toolbar, at the top of the stage: at the device's foot it hid what a person was asked to tap
+  NSView *banner = [window.overlay valueForKey:@"_banner"];
+  NSRect at = [banner convertRect:banner.bounds toView:nil], room = window.nsWindow.contentLayoutRect;
   [window askPerson:@{}];
   MVTestTurkish(NO);
   MVCheck(@"notice: a device that waits for a person says so in the window's language", [words containsString:@"Face ID bekliyor"], words);
+  MVCheck(@"notice: its banner stands under the toolbar at the top of the stage, and the capsule says the device waits for you", banner && NSMaxY(at) <= NSMaxY(room) + 0.5 && NSMaxY(room) - NSMaxY(at) < 60 && [capsule isEqual:@"Waits for you"], [NSString stringWithFormat:@"%@ in %@, %@", NSStringFromRect(at), NSStringFromRect(room), capsule]);
 }
 
 static void checkSwitch(NSMutableArray<NSDictionary *> *said) {

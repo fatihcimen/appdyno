@@ -365,6 +365,9 @@ void MVPresent(MVOffscreenWindow *window, MVShow how) {
   _waitingForPerson = message[@"id"] != nil;
   if (_waitingForPerson) [_overlay showBanner:message];
   else [_overlay hideBanner];
+  // an agent's own reason as it came; what a device waits for in the window's language
+  _line.waitsFor = !_waitingForPerson ? nil : message[@"text"] ? MVSentence(message[@"text"])
+                                                               : MVWord(@"A person is needed");
   [self showState];
 }
 

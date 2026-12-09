@@ -9,6 +9,8 @@ static const double kHigh = 28, kMark = 12, kDotMark = 8, kBar = 2, kStepSeconds
 @interface MVStatusLine ()
 /// The note it says now, whole, capitalised; nil where it says none.
 - (nullable NSString *)wholeNote;
+/// Where the pointer rests: the note whole, and of a wait what it waits for alone, as the capsule says it waits.
+- (nullable NSString *)tipNote;
 @end
 
 @implementation MVStatusLine {
@@ -40,6 +42,9 @@ static const double kHigh = 28, kMark = 12, kDotMark = 8, kBar = 2, kStepSeconds
 
 - (NSString *)mainWords {
   if (self.failing) return self.failing;
+  // a person asked for, above a recording or an agent at work: what holds the device up. What for is the banner's, and
+  // whole where the pointer rests, as a reason of any length ran past the capsule
+  if (self.waitsFor) return @"Waits for you";
   if (!self.live) return self.state ?: @"Connecting";
   if (self.measuring) return self.measuring;
   if (self.recording) return @"Recording";
@@ -56,7 +61,13 @@ static NSString *shortNote(NSString *note) {
 }
 
 - (nullable NSString *)wholeNote {
-  return _note ? MVCapitalized(_note) : nil;
+  if (_note) return MVCapitalized(_note);
+  return self.waitsFor && !self.failing ? MVFormat(@"Waits for you: %@", @[self.waitsFor]) : nil;
+}
+
+- (nullable NSString *)tipNote {
+  if (_note || !self.waitsFor || self.failing) return self.wholeNote;
+  return MVCapitalized(self.waitsFor);
 }
 
 - (NSString *)stringValue {
@@ -69,6 +80,7 @@ static NSString *shortNote(NSString *note) {
 
 - (MVTone)tone {
   if (self.failing) return MVToneFailed;
+  if (self.waitsFor) return MVToneYou;
   if (self.recording) return MVToneBad;
   if (self.stuck) return MVToneNeedsYou;
   if (!self.live || self.measuring) return MVToneBusy;
@@ -92,6 +104,8 @@ NSString *MVToneSymbol(MVTone tone) {
       return @"record.circle";
     case MVToneFailed:
       return @"exclamationmark.octagon.fill";
+    case MVToneYou:
+      return @"hand.raised.fill";
   }
 }
 
@@ -110,6 +124,7 @@ NSColor *MVToneColor(MVTone tone) {
     // apart from a recording's red: no hue of the palette stands clear of the ring's red, orange, purple and accent at
     // once, and orange is the hub's own for a device that stopped
     case MVToneFailed:
+    case MVToneYou:
       return MVOrange();
   }
 }
@@ -194,7 +209,7 @@ NSColor *MVToneColor(MVTone tone) {
   [self invalidateIntrinsicContentSize];
   _shown = YES;
   // a note is said short, and whole where the pointer rests and to VoiceOver
-  self.toolTip = line.wholeNote ?: words;
+  self.toolTip = line.tipNote ?: words;
   self.accessibilityLabel = line.wholeNote ?: words;
   [self setProgress:line.progress];
 }

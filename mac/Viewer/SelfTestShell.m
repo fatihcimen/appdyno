@@ -135,6 +135,19 @@ static void checkLine(void) {
   line.stuck = YES;
   line.state = @"The screen is off";
   MVCheck(@"capsule: what holds a device up comes before all but a failure", [line.stringValue isEqual:@"The screen is off"] && line.tone == MVToneNeedsYou, line.stringValue);
+  // a person asked for, by an agent or the device, comes before a recording, with a hand; what for is the banner's, and
+  // whole where the pointer rests
+  line.live = YES;
+  line.stuck = NO;
+  line.recording = YES;
+  line.waitsFor = @"Sign in with the test account";
+  MVCapsule *asked = [[MVCapsule alloc] initWithFrame:NSMakeRect(0, 0, 200, 28)];
+  MVTestTurkish(YES);
+  [asked show:line];
+  MVTestTurkish(NO);
+  MVCheck(@"capsule: a person asked for is said before a recording, with a hand, short and in the window's language, what for where the pointer rests, and whole to VoiceOver", [line.stringValue isEqual:@"Waits for you"] && line.tone == MVToneYou && [MVToneSymbol(line.tone) isEqual:@"hand.raised.fill"] && [asked.words isEqual:@"Sizi bekliyor"] && [asked.toolTip isEqual:@"Sign in with the test account"] && [asked.accessibilityLabel isEqual:@"Sizi bekliyor: Sign in with the test account"], [NSString stringWithFormat:@"%@ | %@ | %@ | %@", line.stringValue, asked.words, asked.toolTip, asked.accessibilityLabel]);
+  line.waitsFor = nil;
+  line.recording = NO;
   // the line joins its own words, and the capsule says each of them: a sentence keeps what is joined to it as it came
   MVStatusLine *live = [MVStatusLine new];
   live.state = @"Live";

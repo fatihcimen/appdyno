@@ -70,7 +70,8 @@ typedef NS_ENUM(NSInteger, MVTone) { MVToneLive,
                                      MVToneNeedsYou,
                                      MVToneAgent,
                                      MVToneBad,
-                                     MVToneFailed };
+                                     MVToneFailed,
+                                     MVToneYou };
 /// A state's symbol and colour, as the capsule shows it; the ring around a device takes the same colour.
 NSString *MVToneSymbol(MVTone tone);
 NSColor *MVToneColor(MVTone tone);
@@ -106,6 +107,9 @@ NSColor *MVToneColor(MVTone tone);
 @property(nonatomic, copy, nullable) NSString *pairing;
 /// How a click reaches the device, where it does not yet: "View only", "Click to control".
 @property(nonatomic, copy, nullable) NSString *input;
+/// What a person is asked for, by an agent or by the device, in the window's language: that it waits is said before all
+/// but a failure, and what for where the pointer rests.
+@property(nonatomic, copy, nullable) NSString *waitsFor;
 /// A touch goes to both.
 @property(nonatomic) BOOL both;
 /// What went wrong on this device, until a touch lands.
