@@ -1,6 +1,7 @@
 // The hub's parts, for the files it is split across.
 #import "Paths.h"
 #import "Place.h"
+#import "Wait.h"
 #import "Window.h"
 
 NS_ASSUME_NONNULL_BEGIN
@@ -91,8 +92,12 @@ NSArray<NSString *> *MVNamedParts(NSString *name);
   NSMutableSet<NSString *> *_folds;
   /// A device asked to start, said so until it runs, and one just made, chosen once it is listed.
   NSString *_starting, *_made;
+  /// When it was asked to start: the room and its row count how long it has taken from here.
+  NSDate *_startingSince;
   NSView *_room;
   NSTextField *_name, *_about;
+  /// What the room says while the device chosen starts, in the place of its words.
+  MVWaitView *_starts;
   NSButton *_start, *_new, *_again;
   MVInk *_mark;
   NSString *_held;

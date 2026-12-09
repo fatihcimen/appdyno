@@ -2,6 +2,7 @@
 // app's, a device's or an element's name is never put in another language, and a row's builder says the window's own.
 #import "List.h"
 #import "Place.h"
+#import "Wait.h"
 #import "Words.h"
 
 static const double kLineHeight = 28;
@@ -10,6 +11,8 @@ static const double kHeaderHeight = 30, kChangeSeconds = 0.2, kTileSide = 26;
 static const double kWrapMargins = 28;
 /// A tree's step in, and the deepest drawn: a big app's views go thirty deep, which would leave a row no room for words.
 static const double kIndent = 12, kDeepest = 8;
+/// The most a row's wait says on a line, a sidebar's width less its row's own margins and mark.
+static const double kWaitWide = 240;
 
 @class MVRow;
 static NSString *identityOf(MVRow *row);
@@ -155,7 +158,7 @@ static NSString *drawnColor(NSColor *_Nullable color) {
 /// All a row of a title and a line beneath shows: two that are alike here are drawn alike. A dot is drawn by its own mark
 /// for a person who asked for more than colour, so a row kept from before that is no longer the row they see.
 static NSString *looksOf(MVRow *row) {
-  return [@[row.title ?: @"", row.detail ?: @"", row.help ?: @"", row.symbol ?: @"", row.picture ?: @"", drawnColor(row.tint), drawnColor(row.tile), drawnColor(row.dot), row.dotShape ?: @"", row.button ?: @"", @(row.wraps), @(row.header), @(MVWithoutColor())] componentsJoinedByString:@"\x1f"];
+  return [@[row.title ?: @"", row.detail ?: @"", row.help ?: @"", row.symbol ?: @"", row.picture ?: @"", drawnColor(row.tint), drawnColor(row.tile), drawnColor(row.dot), row.dotShape ?: @"", row.button ?: @"", @(row.wraps), @(row.header), @(row.waitsSince.timeIntervalSinceReferenceDate), @(MVWithoutColor())] componentsJoinedByString:@"\x1f"];
 }
 
 /// Each row whose looks differ from the row it was is drawn anew, and its height asked again: a line beneath that wraps
@@ -359,7 +362,15 @@ CGFloat MVWrapWidth(NSTableView *table, MVRow *row) {
     detail.preferredMaxLayoutWidth = MVWrapWidth(table, row);
   }
   detail.hidden = !row.detail.length;
-  NSStackView *lines = [NSStackView stackViewWithViews:@[title, detail]];
+  NSView *beneath = detail;
+  // a row that waits says so as every wait does, its time counted from when it began, whatever cell it is drawn in
+  if (row.waitsSince && row.detail.length) {
+    MVWaitView *wait = MVNewWait(MVStyleSub, kWaitWide);
+    wait.words = row.detail;
+    wait.since = row.waitsSince;
+    beneath = wait;
+  }
+  NSStackView *lines = [NSStackView stackViewWithViews:@[title, beneath]];
   lines.orientation = NSUserInterfaceLayoutOrientationVertical;
   lines.alignment = NSLayoutAttributeLeading;
   lines.spacing = 1;

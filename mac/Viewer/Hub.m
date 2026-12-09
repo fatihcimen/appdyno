@@ -214,16 +214,19 @@ static NSString *stateWords(NSDictionary *device) {
   MVHoldContent(_about);
   _about.alignment = NSTextAlignmentCenter;
   _about.preferredMaxLayoutWidth = kWordsWide;
+  _starts = MVNewWait(MVStyleBody, kWordsWide);
+  _starts.hidden = YES;
   _start = MVPlacePrimary(@"Start", @"start", self, @selector(togglePower:));
   _start.keyEquivalent = @"\r";
   _again = MVPlacePrimary(@"Try Again", @"tryAgain", self, @selector(tryAgain:));
   _again.hidden = YES;
   _mark = [[MVInk alloc] initWithSymbol:@"iphone" color:MVQuietColor() size:32];
-  _column = [NSStackView stackViewWithViews:@[_mark, _name, _about, _start, _again]];
+  _column = [NSStackView stackViewWithViews:@[_mark, _name, _about, _starts, _start, _again]];
   _column.orientation = NSUserInterfaceLayoutOrientationVertical;
   _column.spacing = 6;
   [_column setCustomSpacing:12 afterView:_mark];
   [_column setCustomSpacing:16 afterView:_about];
+  [_column setCustomSpacing:16 afterView:_starts];
   _column.translatesAutoresizingMaskIntoConstraints = NO;
   [_room addSubview:_column];
   [NSLayoutConstraint activateConstraints:@[
@@ -307,8 +310,15 @@ static NSString *stateWords(NSDictionary *device) {
   [_mark paint:device ? MVDeviceSymbol(device) : @"iphone.gen3" color:MVQuietColor()];
   // with nothing chosen the room says what to do, and its button is the way to a phone
   _name.stringValue = device ? MVNamedParts(device[@"name"] ?: @"")[0] : MVWord(@"Choose a Device");
-  _about.stringValue = !device ? MVWord(@"Start a simulator or an emulator in the list, or connect a phone.") : MVWord(elsewhere ? @"In a window of its own" : starting ? @"Starting…"
-                                                                                                                                                                        : stateWords(device));
+  _about.stringValue = !device ? MVWord(@"Start a simulator or an emulator in the list, or connect a phone.") : MVWord(elsewhere ? @"In a window of its own" : stateWords(device));
+  // one starting says so in the place of its words, as every wait does: its name, and how long once past 3 s
+  BOOL waits = starting && !elsewhere;
+  if (waits) {
+    _starts.words = MVFormat(@"Starting %@…", @[_name.stringValue]);
+    _starts.since = _startingSince;
+  }
+  _starts.hidden = !waits;
+  _about.hidden = waits;
   _start.title = MVWord(!device ? @"Connect a Phone" : elsewhere ? @"Close That Window"
                                                                  : @"Start");
   [((MVRoomView *)_room).slot sayEmpty:elsewhere ? @"Its numbers are in its own window." : @"Choose a running device to see its numbers."];
@@ -393,6 +403,9 @@ static NSString *stateWords(NSDictionary *device) {
 - (void)showStatus:(NSDictionary *)message {
   BOOL stuck = [message[@"state"] isEqual:@"waiting"] || [message[@"state"] isEqual:@"stopped"];
   if ([message[@"title"] length]) _name.stringValue = MVWord(message[@"title"]);
+  // how its stream stands is newer than its start
+  _starts.hidden = YES;
+  _about.hidden = NO;
   _about.stringValue = MVWord(message[@"fix"] ?: @"");
   [_mark paint:MVNeedSymbol(message[@"need"]) color:stuck ? MVOrange() : MVQuietColor()];
   _held = message[@"stage"];

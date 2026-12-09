@@ -250,6 +250,8 @@ NSColor *MVMarkRed(void);
 @property(nonatomic, copy, nullable) NSString *finds;
 /// Its line beneath wraps whole, the row as tall as it needs, where one cut in the middle would leave a name unread.
 @property(nonatomic) BOOL wraps;
+/// It waits, since then: its line beneath stands as every wait does, with a spinner, and says how long once past 3 s.
+@property(nonatomic, copy, nullable) NSDate *waitsSince;
 /// What a button at its end says, in English: pressed, it is the list's `onButton`, and chooses nothing.
 @property(nonatomic, copy, nullable) NSString *button;
 /// In a sidebar its button stands only where the pointer is or the row is chosen, so that its title has the room.

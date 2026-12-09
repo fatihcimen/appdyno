@@ -249,6 +249,7 @@ const MVWordRow MVWordTableDevice[] = {
     {"No emulator yet", "Emulator yok"},
     {"New…", "Yeni…"},
     {"Asking for them…", "Liste isteniyor…"},
+    {"Starting %@…", "%@ başlıyor…"},
     {"The first answer after a Mac starts can take a minute.", "Mac açıldıktan sonraki ilk yanıt bir dakika sürebilir."},
     {"Reading what this Mac can make…", "Bu Mac'in neler oluşturabileceği okunuyor…"},
     {"Making it…", "Oluşturuluyor…"},

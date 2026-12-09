@@ -209,6 +209,54 @@ static void checkStartAtRest(void) {
   MVTapEmits(nil);
 }
 
+/// The wait that shows under `view`, the first that is not hidden.
+static MVWaitView *_Nullable waitIn(NSView *view) {
+  if ([view isKindOfClass:MVWaitView.class] && !view.hiddenOrHasHiddenAncestor) return (MVWaitView *)view;
+  for (NSView *sub in view.subviews) {
+    MVWaitView *found = waitIn(sub);
+    if (found) return found;
+  }
+  return nil;
+}
+
+/// A device asked to start said Starting… with nothing turning and no time, for as long as its boot took: the room and
+/// its row show it as every wait does, counted from when it was asked.
+static void checkStarting(void) {
+  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  NSDictionary *up = device(@"up", @"simulator", @"running");
+  NSArray *devices = @[up, device(@"iPhone 17 Pro", @"simulator", @"stopped")];
+  [hub show:@{@"devices": devices}];
+  gSaid = [NSMutableArray array];
+  MVTapEmits(^(NSDictionary *message) {
+    [gSaid addObject:message];
+  });
+  [hub poke:@{@"id": @"iPhone 17 Pro", @"press": @"power"}];
+  NSWindow *window = hub.room.window;
+  [window layoutIfNeeded];
+  MVPump(0.2);
+  MVWaitView *room = [hub valueForKey:@"_starts"];
+  NSView *list = [hub valueForKey:@"_list"];
+  NSString *words = MVFormat(@"Starting %@…", @[@"iPhone 17 Pro"]);
+  BOOL spins = room.indicator.style == NSProgressIndicatorStyleSpinning && !room.indicator.hidden;
+  MVCheck(@"devices: one starting shows a spinner where it stands, and says it starts by its name", [[hubAsked(@"start").lastObject objectForKey:@"id"] isEqual:@"iPhone 17 Pro"] && !room.hiddenOrHasHiddenAncestor && [room.words isEqual:words] && spins && [[hub valueForKey:@"_about"] isHidden], room.words);
+  MVWaitView *listed = waitIn(list);
+  MVCheck(@"devices: and its row says Starting… beside a spinner of its own", rowTitled(hub, @"iPhone 17 Pro").waitsSince && [listed.words isEqual:MVWord(@"Starting…")] && !listed.indicator.hidden, listed.words);
+  // the hub lists its devices every few seconds, a start under way among them
+  [hub setValue:[NSDate dateWithTimeIntervalSinceNow:-12] forKey:@"_startingSince"];
+  [hub show:@{@"devices": devices}];
+  MVPump(0.2);
+  listed = waitIn(list);
+  NSString *twelve = MVFormat(@"%@ s", @[@"12"]);
+  MVCheck(@"devices: past 3 s the room and its row say how long it has taken", [room.elapsed isEqual:twelve] && [listed.elapsed isEqual:twelve], [NSString stringWithFormat:@"%@ | %@", room.elapsed, listed.elapsed]);
+  MVCheck(@"devices: and neither has a Stop, as the hub takes nothing that stops a start", !room.stop && !listed.stop, nil);
+  [hub show:@{@"devices": @[up, device(@"iPhone 17 Pro", @"simulator", @"running")]}];
+  MVPump(0.2);
+  NSTextField *about = [hub valueForKey:@"_about"];
+  MVCheck(@"devices: once it runs its wait goes, and the room says it runs", room.hiddenOrHasHiddenAncestor && !room.ticking && !about.hidden && [about.stringValue isEqual:MVWord(@"Running")] && !rowTitled(hub, @"iPhone 17 Pro").waitsSince, about.stringValue);
+  MVTapEmits(nil);
+  [window orderOut:nil];
+}
+
 /// What a title field shows, cut at its end where its room ends, as AppKit cuts it.
 static NSString *shownOf(NSTextField *field) {
   NSDictionary *font = @{NSFontAttributeName: field.font};
@@ -438,6 +486,7 @@ void MVCheckHubDevices(void) {
   checkDownload();
   checkHeld();
   checkStartAtRest();
+  checkStarting();
   checkNamesApart();
   checkNoneWhole();
   checkSheet();

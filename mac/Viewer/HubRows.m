@@ -142,8 +142,10 @@ static MVRow *sayRow(NSString *kind, NSString *title, NSString *detail, NSString
     if (![device[@"kind"] isEqual:kind] || device[@"need"] || !matches(device, words)) continue;
     MVRow *row = MVListedRow(device);
     BOOL up = [device[@"state"] isEqual:@"running"];
-    if (!up && [_starting isEqual:device[@"id"]]) row.detail = MVWord(@"Starting…");
-    else if (!up) {
+    if (!up && [_starting isEqual:device[@"id"]]) {
+      row.detail = MVWord(@"Starting…");
+      row.waitsSince = _startingSince;
+    } else if (!up) {
       row.button = @"Start";
       // a Start on every row cut iPhone 18 Pro Max to iPhone 18 Pro…, which read as the row above
       row.buttonWhenPointed = YES;

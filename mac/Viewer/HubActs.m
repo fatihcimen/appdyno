@@ -32,7 +32,9 @@
 - (void)heardMade:(NSDictionary *)made {
   if (!made[@"id"]) return [_asking failed:made[@"problem"]];
   [_asking done];
+  // the hub starts what it made as soon as it is made
   _starting = made[@"id"];
+  _startingSince = [NSDate date];
   _made = made[@"id"];
   [self chooseMade];
 }
@@ -51,6 +53,7 @@
 - (void)start:(NSDictionary *)device {
   if ([device[@"kind"] isEqual:@"phone"] || [device[@"state"] isEqual:@"running"]) return;
   _starting = device[@"id"];
+  _startingSince = [NSDate date];
   MVEmit(@{@"op": @"hub", @"action": @"start", @"id": device[@"id"]});
   [self listDevices];
   if ([_shown[@"id"] isEqual:device[@"id"]]) [self showDevice:_shown];
