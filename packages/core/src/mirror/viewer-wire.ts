@@ -91,6 +91,9 @@ export const VIEWER_OPS = {
 /** What a window of the hub says or is told carries its name, where the hub has more than one. */
 type Staged = { stage?: string };
 
+/** A device being made: its kind, and `ask`, the window's name for it, which what is told of it carries. */
+type Making = { kind: string; ask?: string };
+
 /** What the hub's window asks of the hub, by its action. */
 type HubAction =
   | { action: 'select'; serial?: string }
@@ -101,9 +104,9 @@ type HubAction =
   /** Each of these devices' own windows, in a row across the screen in this order. */
   | { action: 'side'; serials: string[] }
   /** `fetch`: the person pressed Create where it said what it downloads, and under which terms. */
-  | { action: 'new'; kind: string; name: string; model: string; system: string; fetch?: boolean }
-  /** The sheet's Cancel while it makes one: what it downloads stops, and none is made. */
-  | { action: 'cancel'; kind: string }
+  | ({ action: 'new'; name: string; model: string; system: string; fetch?: boolean } & Making)
+  /** The sheet's Cancel, or the Stop on the row of one that downloads: what it downloads stops, and none is made. */
+  | ({ action: 'cancel' } & Making)
   /** The app's switch for the notices of a device that waits for a person. */
   | { action: 'notices'; on: boolean }
   | { action: 'choices'; kind: string }
@@ -325,9 +328,10 @@ export type ViewerOrder = Staged &
       }
     | { op: 'hub'; devices: unknown[]; kinds: unknown[]; showing?: string }
     | { op: 'hub'; choices: Record<string, unknown> }
+    /** One made, by its `id`; or its `problem`; or `stopped` at the window's word. Each with the `ask` it came by. */
     | { op: 'hub'; made: Record<string, unknown> }
     /** How far along making one is, as its download goes: `done` from 0 to 1, where that is known. */
-    | { op: 'hub'; making: { kind: string; said: string; done?: number } }
+    | { op: 'hub'; making: { kind: string; said: string; done?: number; ask?: string } }
     | {
         op: 'logs';
         reset?: boolean;

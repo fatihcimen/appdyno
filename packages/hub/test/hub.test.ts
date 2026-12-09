@@ -722,7 +722,7 @@ describe('the hub', () => {
     await hub.done;
   });
 
-  it('stops what the sheet makes at its Cancel, download and all, and makes and starts none', async () => {
+  it('stops what the sheet makes at its Cancel, download and all, says it stopped, and makes and starts none', async () => {
     const virtual = new Simulated();
     virtual.create.mockImplementationOnce(
       () =>
@@ -747,7 +747,7 @@ describe('the hub', () => {
     await vi.waitFor(() =>
       expect(hub.told).toContainEqual({
         op: 'hub',
-        made: { kind: 'simulator', problem: { said: 'cancelled by the client' } },
+        made: { kind: 'simulator', stopped: true },
       }),
     );
     expect(virtual.boot).not.toHaveBeenCalled();
