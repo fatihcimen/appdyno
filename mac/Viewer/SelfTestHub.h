@@ -1,0 +1,19 @@
+// What the hub's self-test checks share: what the hub sent its parent, and the devices and rows it is shown.
+#import "HubParts.h"
+#import "List.h"
+
+NS_ASSUME_NONNULL_BEGIN
+
+/// Keeps what the hub sends its parent from now on, and is that list.
+NSArray<NSDictionary *> *MVHubKeepSaid(void);
+/// What the hub asked of the parent by an action, of what was kept.
+NSArray<NSDictionary *> *MVHubAsked(NSString *action);
+/// The hub's row titled so, if it lists one.
+MVRow *_Nullable MVHubRowTitled(MVHub *hub, NSString *title);
+/// A device as the parent says one.
+NSDictionary *MVHubDevice(NSString *id, NSString *kind, NSString *state);
+/// The sheet that makes a device, and a system it downloads.
+void MVCheckHubSheet(void);
+void MVCheckHubDownload(void);
+
+NS_ASSUME_NONNULL_END
