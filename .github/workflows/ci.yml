@@ -1,8 +1,8 @@
 name: ci
 
 on:
-  # main as it moves; any other branch runs once, by its pull request. A ci-trial branch runs the two device jobs and
-  # the Linux one, and not the Mac's check
+  # main as it moves; any other branch runs once, by its pull request. A ci-trial branch runs the two device jobs, the
+  # viewer's self test and the Linux one, and not the Mac's check
   push:
     branches: [main, 'ci-trial/**']
   pull_request:
@@ -54,13 +54,32 @@ jobs:
       # on both: eslint and its typescript-eslint run on the Node a contributor has
       - run: pnpm lint
       - run: pnpm typecheck
-      - run: pnpm test
+      # but the viewer's self test, which has a runner of its own, below
+      - run: pnpm test --exclude packages/core/test/viewer-self-test.test.ts
       # before `pnpm build`, which packages it
       - name: Android agent and network probe
         run: scripts/gradle.sh "$RUNNER_TEMP/gradle.log" :agent:testDebugUnitTest :agent:assembleDebug :netprobe:assembleRelease
       - run: pnpm build
       - name: Runner core unit tests
         run: swift test --package-path ios/RunnerCore
+
+  # the viewer's self test, alone on its runner: beside the other tests its passes timed on the main thread took 4 to 5
+  # times this Mac's, past their budgets, as the runner's three cores went to them as well
+  viewer-self-test:
+    runs-on: macos-latest
+    # 7 to 10 minutes beside the others: a hang ends here
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm vitest run packages/core/test/viewer-self-test.test.ts
 
   # the linters of all that is not TypeScript, beside the check and not in it: on a hosted Mac they take 17 to 22
   # minutes, Android Lint, the viewer's compiles and the analyzer most of it, and with the tests ran past its limit
