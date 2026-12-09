@@ -184,14 +184,15 @@ static MVRow *sayRow(NSString *kind, NSString *title, NSString *detail, NSString
   if (!folded) [rows addObjectsFromArray:off];
 }
 
-/// The kinds the hub said it has, simulators first; a list that named none has those its devices are of.
+/// The kinds the hub said it has, simulators first; a list that named none has those its devices are of, and those being
+/// made, whose rows stand at once.
 - (NSArray<NSDictionary *> *)kindsListed {
   NSMutableArray<NSDictionary *> *kinds = [NSMutableArray array];
   for (NSString *kind in @[@"simulator", @"emulator"]) {
     NSDictionary *said = nil;
     for (NSDictionary *one in _kinds)
       if ([one isKindOfClass:NSDictionary.class] && [one[@"kind"] isEqual:kind]) said = one;
-    if (said || [[_devices valueForKey:@"kind"] containsObject:kind]) [kinds addObject:said ?: @{@"kind": kind}];
+    if (said || [[_devices valueForKey:@"kind"] containsObject:kind] || [[_makings.allValues valueForKey:@"kind"] containsObject:kind]) [kinds addObject:said ?: @{@"kind": kind}];
   }
   return kinds;
 }
