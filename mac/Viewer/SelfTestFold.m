@@ -127,7 +127,10 @@ void MVCheckFold(void) {
   // shown then draws in place, and through the other's presents
   tick(open, @{@"op": @"tick",
                @"fold": @YES});
-  MVPump(0.05);
+  // until the copy is made, not a fixed 50 ms: a busy Mac takes longer, and a copy never made still fails below
+  MVPumpUntil(2, ^BOOL {
+    return sink.lastSurface && sink.lastSurface != inner.surface;
+  });
   id held = sink.lastSurface;
   [inner paint:20];
   [inner present];
