@@ -348,9 +348,8 @@ static NSString *const kWidgetKey = @"w";
   CGImageRelease(part);
   NSPasteboard *board = MVPlaceBoard();
   [board clearContents];
-  [board writeObjects:@[image]];
   // its button is a picture alone, with no words to turn to Copied: said under the toolbar
-  MVToast(self.window, MVWord(@"Copied"), nil, nil);
+  if ([board writeObjects:@[image]]) MVToast(self.window, MVWord(@"Copied"), nil, nil);
 }
 
 /// The view chosen whole: its class, what it shows, its frame, and the constraints or layout parameters that place it
