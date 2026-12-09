@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { must, startOf } from '@appdyno/core';
+import { callSignal, must, startOf, stoppable } from '@appdyno/core';
 import { latestRuns, NO_BASELINE, runKeys, type Outcome } from '@appdyno/perf';
 import { afterEach, assert, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ActOptions } from '@appdyno/core';
@@ -107,6 +107,37 @@ describe('what a window measures', () => {
     );
     expect(stream).toMatchObject({ paused: 2, resumed: 2 });
     expect(liveMirror(device.serial)?.status.state).toBe('live');
+  });
+
+  it("carries the pane's Stop to each call its measure makes, as an agent's cancel is carried", async () => {
+    const device = new FakeDevice();
+    let signal: AbortSignal | undefined;
+    const open = device.open.bind(device);
+    device.open = async () => {
+      signal = callSignal();
+      return open();
+    };
+    const stop = new AbortController();
+    await stoppable(stop.signal, () => measuresOn(device).launch('dev.app', () => undefined));
+    expect(signal?.aborted).toBe(false);
+    stop.abort();
+    expect(signal?.aborted).toBe(true);
+  });
+
+  it("ends a scroll at the pane's Stop between two rounds at the latest", async () => {
+    const device = new FakeDevice();
+    const said: string[] = [];
+    const stop = new AbortController();
+    const act = device.act.bind(device);
+    // the Stop comes as the second round swipes
+    device.act = (action: ActParams, opts?: ActOptions) => {
+      if (said.includes('scroll round 2 of 3')) stop.abort();
+      return act(action, opts);
+    };
+    const scroll = () => measuresOn(device).scroll('dev.app', (line) => said.push(line));
+    await expect(stoppable(stop.signal, scroll)).rejects.toMatchObject({ code: 'CANCELLED' });
+    expect(said).toContain('scroll round 2 of 3');
+    expect(said).not.toContain('scroll round 3 of 3');
   });
 
   it(

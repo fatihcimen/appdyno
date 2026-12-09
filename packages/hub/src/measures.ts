@@ -1,4 +1,5 @@
 import {
+  callSignal,
   inCall,
   must,
   openPath,
@@ -73,6 +74,9 @@ export const MEASURE_YOURS =
   'A measure restarts the app it measures, so it measures only an app of yours: open one, then measure it.';
 export const WAKE_AND_OPEN =
   'Wake the device if its screen is off, open one of your apps, then measure it.';
+
+/** What a pane is told of a measure its Stop ended: it measured nothing, and nothing failed. */
+export const MEASURE_STOPPED = { title: 'Measure stopped', detail: '', stopped: true };
 
 /**
  * What a refusal of a measure, a link, a push or a condition says to do, in a person's words: a tool's hint is said to
@@ -214,7 +218,9 @@ export function windowMeasures(
     await claim(serial, WINDOW, '');
     try {
       await stream?.().pause();
-      return await inCall({ progress: say }, work);
+      // the pane's Stop reaches each call the measure makes, as an agent's cancel does
+      const signal = callSignal();
+      return await inCall({ progress: say, ...(signal && { signal }) }, work);
     } finally {
       stream?.().resume();
       release(serial);

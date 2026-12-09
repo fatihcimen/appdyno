@@ -35,6 +35,7 @@ function side(serial: string, read: Tree, ran?: JourneyAnswer) {
     status: { state: 'live', inputFailed: 0 },
   };
   const press = vi.fn(() => false);
+  const stopMeasure = vi.fn();
   const it: PairSide = {
     serial,
     name: `the ${serial}`,
@@ -42,8 +43,9 @@ function side(serial: string, read: Tree, ran?: JourneyAnswer) {
     session: session as unknown as PairSide['session'],
     press,
     journey: () => Promise.resolve(ran),
+    stopMeasure,
   };
-  return { it, sent, told, session, press };
+  return { it, sent, told, session, press, stopMeasure };
 }
 
 const IPHONE = tree(400, 800, [
@@ -394,6 +396,30 @@ describe('two windows as one hand', () => {
     const pair = pairWindows([a.it, b.it]);
     pair.control({ op: 'control', name: 'journey', file: 'x.flow' });
     expect(pair.input('a', touch(0, 0.5, 0.5))).toBe(false);
+  });
+
+  it('stops the journey on both at either Stop: the one waiting its turn never runs, and each says it stopped', async () => {
+    const [a, b] = [side('a', IPHONE), side('b', ANDROID, run(1000, [1000], [['launch', 1000]]))];
+    let ended: (ran: undefined) => void = () => undefined;
+    a.it.journey = () => new Promise((done) => (ended = done));
+    const pair = pairWindows([a.it, b.it]);
+    pair.control({ op: 'control', name: 'journey', file: 'x.flow' });
+    // the Stop of the window that waits: its own measure is none yet
+    expect(pair.control({ op: 'control', name: 'measureStop' })).toBe(true);
+    expect(a.stopMeasure).toHaveBeenCalledOnce();
+    expect(b.stopMeasure).toHaveBeenCalledOnce();
+    ended(undefined);
+    const stopped = { op: 'measured', title: 'Measure stopped', detail: '', stopped: true };
+    await landed(() => {
+      expect(a.told.at(-1)).toEqual(stopped);
+      expect(b.told.at(-1)).toEqual(stopped);
+    });
+    expect(a.told).not.toContainEqual({ op: 'measuring', line: 'Waiting for the b' });
+    expect(a.told).not.toContainEqual(
+      expect.objectContaining({ failing: 'The journey failed here' }),
+    );
+    // a Stop with no journey under way is each window's own
+    expect(pair.control({ op: 'control', name: 'measureStop' })).toBe(false);
   });
 
   it('tells the window left that it stands alone', () => {

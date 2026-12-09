@@ -1,7 +1,7 @@
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { must, type Device } from '@appdyno/core';
+import { callSignal, cancelled, must, type Device } from '@appdyno/core';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import { NOT_SHAKEN, stamp, windowControls, windowLook } from '../src/controls.js';
 import { MEASURE_YOURS, WAKE_AND_OPEN, type MeasureWords } from '../src/measures.js';
@@ -363,6 +363,27 @@ describe("a window's measures", () => {
     await vi.waitFor(() => expect(answer(told)).toBeDefined(), WAIT);
     expect(answer(told)).toMatchObject({ title: 'No measure' });
     expect(String(answer(told)?.detail)).toContain('held by pid 7');
+    told.length = 0;
+    controls.onWindow({ op: 'control', name: 'measureScroll' });
+    await vi.waitFor(() => expect(answer(told)).toBeDefined(), WAIT);
+    expect(answer(told)).toMatchObject({ ok: true });
+  });
+
+  it("stop at the window's Stop, say it stopped and nothing else, and let the next one run", async () => {
+    const { controls, told, measures } = fixture('ios', yours as unknown as Partial<Device>);
+    measures.scroll.mockImplementationOnce(() => {
+      const signal = callSignal();
+      return new Promise<never>((_, refused) => {
+        signal?.addEventListener('abort', () => refused(cancelled('the scroll')));
+      });
+    });
+    controls.onWindow({ op: 'control', name: 'measureScroll' });
+    await vi.waitFor(() => expect(measures.scroll).toHaveBeenCalled(), WAIT);
+    controls.onWindow({ op: 'control', name: 'measureStop' });
+    await vi.waitFor(() => expect(answer(told)).toBeDefined(), WAIT);
+    expect(told.filter((m) => m.op === 'measured')).toEqual([
+      { op: 'measured', title: 'Measure stopped', detail: '', stopped: true },
+    ]);
     told.length = 0;
     controls.onWindow({ op: 'control', name: 'measureScroll' });
     await vi.waitFor(() => expect(answer(told)).toBeDefined(), WAIT);

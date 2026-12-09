@@ -8,6 +8,7 @@ import {
 import { MIN_SAMPLES, pairedChange } from '@appdyno/perf';
 import { NODE_FLAGS, type Tree, type WireNode } from '@appdyno/protocol';
 import { type JourneyAnswer } from '@appdyno/ops';
+import { MEASURE_STOPPED } from './measures.js';
 
 /** One of two windows side by side. */
 export type PairSide = {
@@ -20,6 +21,8 @@ export type PairSide = {
   press(name: string): boolean;
   /** A journey through the window's own measures; nothing, and a reason on its window, when it fails. */
   journey(file: string): Promise<JourneyAnswer | undefined>;
+  /** The measure under way on it ended, as its window's Stop ends it. */
+  stopMeasure(): void;
 };
 
 type Touch = Extract<InputEvent, { kind: 'touch' }>;
@@ -153,6 +156,8 @@ function against(name: string, mine: JourneyAnswer, theirs: JourneyAnswer) {
 export function pairWindows(sides: [PairSide, PairSide]) {
   let both = true;
   let journeying = false;
+  /** The journey under way, which a Stop on either window ends on both. */
+  let journeyStop: AbortController | undefined;
   let turn: Promise<unknown> = Promise.resolve();
   let gesture: Gesture | undefined;
   let look: NodeJS.Timeout | undefined;
@@ -232,12 +237,19 @@ export function pairWindows(sides: [PairSide, PairSide]) {
   /** One journey on each in turn, as two at once would load each other, and each told how it stands to the other. */
   const journey = async (file: string) => {
     journeying = true;
+    const stop = (journeyStop = new AbortController());
     const runs: (JourneyAnswer | undefined)[] = [];
     for (const side of sides) {
+      if (stop.signal.aborted) break;
       otherOf(side).session.tell({ op: 'measuring', line: `Waiting for ${side.name}` });
       runs.push(await side.journey(file));
     }
     journeying = false;
+    // nothing is compared: each window says it stopped, the one waiting its turn too
+    if (stop.signal.aborted) {
+      for (const side of sides) side.session.tell({ op: 'measured', ...MEASURE_STOPPED });
+      return;
+    }
     sides.forEach((side, i) => {
       const [mine, theirs] = [runs[i], runs[1 - i]];
       const other = otherOf(side).name;
@@ -286,6 +298,9 @@ export function pairWindows(sides: [PairSide, PairSide]) {
         sides.forEach((side) => say(side));
       } else if (m.name === 'journey') {
         if (!journeying) void journey(m.file);
+      } else if (m.name === 'measureStop' && journeying) {
+        journeyStop?.abort();
+        for (const side of sides) side.stopMeasure();
       } else return false;
       return true;
     },

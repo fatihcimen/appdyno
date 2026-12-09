@@ -1,6 +1,16 @@
-import { measuredLive, perfMessage, type ViewerTold } from '@appdyno/core';
+import {
+  callSignal,
+  inCall,
+  measuredLive,
+  perfMessage,
+  stoppable,
+  throwIfCancelled,
+  type Device,
+  type ViewerTold,
+} from '@appdyno/core';
 import type { WindowParts } from './controls.js';
 import {
+  MEASURE_STOPPED,
   MEASURE_YOURS,
   PERSON_HINTS,
   WAKE_AND_OPEN,
@@ -10,6 +20,51 @@ import {
 
 /** How often a device's own source is told what is in front: one call to its agent while that stays the same. */
 const APP_LOOK_MS = 5_000;
+
+/**
+ * The pane's Stop of the measure under way: what a measure runs, from its device agent's start, runs under a signal
+ * that each call to the device looks at, and each run of a measure. One it ended is said as stopped, and no failure.
+ */
+function measureStops(tell: (m: ViewerTold<'measured'>) => void) {
+  let under: AbortController | undefined;
+  return {
+    stop: () => under?.abort(),
+    /** A measure begins, and its Stop ends it from now: what it is given to run runs under it. */
+    begin() {
+      const stop = (under = new AbortController());
+      return async <T>(work: () => Promise<T>): Promise<T | undefined> => {
+        try {
+          return await stoppable(stop.signal, work);
+        } catch (e) {
+          if (!stop.signal.aborted) throw e;
+          tell(MEASURE_STOPPED);
+          return undefined;
+        } finally {
+          if (under === stop) under = undefined;
+        }
+      };
+    },
+  };
+}
+
+/**
+ * What a measure answered, where its Stop did not come first: one that came says nothing of it, though the measure went
+ * on to its end, and puts the person's app in front again, as they left it, where a launch stopped between its runs
+ * left it closed. That is done outside the stopped call, whose every call to the device is refused.
+ */
+async function unlessStopped<T>(device: Device, app: string | undefined, measured: Promise<T>) {
+  try {
+    const said = await measured;
+    throwIfCancelled('the measure');
+    return said;
+  } catch (e) {
+    if (app && callSignal()?.aborted)
+      await inCall({}, async () => {
+        if ((await (device.frontApp?.() ?? device.foreground())) !== app) await device.launch(app);
+      }).catch(() => undefined);
+    throw e;
+  }
+}
 
 /**
  * A window's Perf pane: live numbers while it shows, what was measured here before, and a measure at a time, which has
@@ -94,6 +149,7 @@ export function windowPerf(parts: WindowParts, measures: WindowMeasures) {
   const turnReadings = () => (readingsTurn = readingsTurn.then(followReadings, followReadings));
 
   const tellMeasured = (m: ViewerTold<'measured'>) => session().tell({ op: 'measured', ...m });
+  const stops = measureStops(tellMeasured);
 
   /**
    * What was measured here before, with the app's own name: a person never reads its id. What is not an app of theirs
@@ -126,11 +182,16 @@ export function windowPerf(parts: WindowParts, measures: WindowMeasures) {
       return undefined;
     }
     measuring = true;
+    const stoppably = stops.begin();
     try {
       saying('Starting the device agent');
       await turnReadings();
-      await ready();
-      return await work();
+      return await stoppably(async () => {
+        // a device agent's start takes no Stop: one that came meanwhile measures nothing
+        await ready();
+        throwIfCancelled('the measure');
+        return await work();
+      });
     } catch (e) {
       // a refusal says what to do next, which is the person's to do here, in their words
       const { message, hint } = e as Error & { hint?: string };
@@ -148,6 +209,9 @@ export function windowPerf(parts: WindowParts, measures: WindowMeasures) {
   return {
     /** A measure runs: what reads the screen stays out of its numbers. */
     measuring: () => measuring,
+
+    /** The measure under way ends at its next call to the device, or its next run at the latest. */
+    stop: stops.stop,
 
     /** The numbers are wanted while the pane shows, and no longer once it does not; the network's while its figure shows. */
     want(on: boolean, network = false) {
@@ -172,7 +236,7 @@ export function windowPerf(parts: WindowParts, measures: WindowMeasures) {
         // by when the newest kept run was measured: an emulator gives each of its runs the same caution
         const newest = async () => (await measures.history(app).catch(() => []))[0]?.at;
         const was = await newest();
-        const said = await work(app, saying);
+        const said = await unlessStopped(device, app, work(app, saying));
         // a line the Mac keeps stands in for this one in the pane, and one with no number to keep stays as it is
         tellMeasured({ ok: true, ...said, kept: (await newest()) !== was });
         await tellHistory(app);
@@ -183,7 +247,7 @@ export function windowPerf(parts: WindowParts, measures: WindowMeasures) {
       alone(async () => {
         const front = await parts.frontApp().catch(() => undefined);
         const app = front?.mine ? front.app : undefined;
-        const { said, ran } = await measures.journey(file, app, saying);
+        const { said, ran } = await unlessStopped(device, app, measures.journey(file, app, saying));
         kept = { file, app, scenario: ran.scenario };
         tellMeasured({ ok: true, ...said });
         return ran;

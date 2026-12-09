@@ -253,6 +253,7 @@ export function windowControls(
     },
 
     journey: perf.journey,
+    stopMeasure: perf.stop,
 
     /** What is on the screen, by the device agent, which starts for it. */
     read: async () => {
@@ -289,6 +290,7 @@ export function windowControls(
       else if (m.name === 'measureScroll') trying(() => perf.measure(measures.scroll));
       else if (m.name === 'journey') trying(() => perf.journey(m.file));
       else if (m.name === 'measureAgain') trying(perf.again);
+      else if (m.name === 'measureStop') perf.stop();
       else if (m.name === 'dashboard') trying(measures.dashboard);
       else if (m.name === 'screenshot' || m.name === 'copy')
         trying(() => screenshotOf(parts, m.name === 'copy'));

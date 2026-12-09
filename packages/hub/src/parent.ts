@@ -291,6 +291,7 @@ export class Parent {
       session,
       press: controls.press,
       journey: controls.journey,
+      stopMeasure: controls.stopMeasure,
     });
     const [one, other] = this.sides;
     if (one && other) {
