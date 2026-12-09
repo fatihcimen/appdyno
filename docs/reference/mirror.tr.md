@@ -506,6 +506,24 @@ Wi-Fi'daki bir pencere bunları yapmaz:
 - Bir telefon bu Mac'in ağını paylaşmalıdır: bir iPhone orada duyurduğu şeyle bulunur, bir Android telefon ise Kablosuz hata ayıklamanın açık kalmasını ister; Wi-Fi'ının gitmesi onu kapatır.
 - Wi-Fi ile bir iPhone, istenmedikçe düşük kipi alır.
 
+## Uygulamadaki sözcükler
+
+Uygulama bir kişinin sözcükleriyle konuşur; bir ajanın araçları ve komut satırı kendi sözcüklerini korur: ekranda süreç kimliği, araç adı ya da komut satırı seçeneği durmaz, ama imlecin altında ya da Ayrıntıları Göster'de durabilir. Buradaki bir sözcük önceki bir sürümün gösterdiğinden farklıysa, şimdi şunu söyler:
+
+| Ekranda                                                                               | Bunun yerine                                     | Ne olduğu                                                                                                                                                                         |
+| ------------------------------------------------------------------------------------- | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Uygulama içi yakalama, sunulurken Uygulama İçi Yakalama (Uygulamayı Yeniden Başlatır) | Sonda, görünüm probe'u, kare probe'u             | appdyno'nun yeniden başlattığı bir uygulamaya, isteklerini listelemek, görünümlerini okumak ya da karelerini saymak için koyduğu şey: bir ajanın `probe` ile `launch_app` çağrısı |
+| appdyno'nun yardımcı uygulaması, Yardımcı Uygulamayı Derle ile derlenir               | runner, Runner'ı Derle                           | appdyno'nun bir iPhone'u ekranından yönetmek için derleyip imzaladığı uygulama; `appdyno ios build` de bunu yapar                                                                 |
+| Duraklatıldı, Bunun Gibi İstekleri Duraklat                                           | Tutuldu, Bunun Gibi İstekleri Tut                | Bir kuralın yolunda durdurduğu bir istek ya da yanıt                                                                                                                              |
+| Devam Et                                                                              | Bırak                                            | Duraklatılan bir isteği ya da yanıtı, olduğu gibi ya da düzenlenmiş olarak gönderir                                                                                               |
+| kullanıyor                                                                            | tutuyor                                          | Bir ajanın ya da başka bir komutun yönettiği bir cihaz                                                                                                                            |
+| Tümünü Geri Yükle, Ayarları Geri Yükle, geri yüklendi                                 | Tümünü Geri Al, Ayarları Geri Al, geri alındı    | Cihazda değiştirilenin, `set_device` `restore` gibi geri getirilmesi                                                                                                              |
+| Yenile                                                                                | Yeniden Oku, Yeniden Denetle                     | Şimdi yeniden okur                                                                                                                                                                |
+| Ben Test Ederken Ölç                                                                  | Etrafında Ölç                                    | Siz kendi testlerinizi çalıştırırken uygulamayı Durdur'a dek ölçer                                                                                                                |
+| Veri Toplamları, Porta Göre Paketler                                                  | Baytlar, Paketler                                | Bir uygulamanın gönderdiği ve aldığı, adres olmadan sayılır                                                                                                                       |
+| PATH'e Ekle…, Tüm Yapay Zekâ İstemcilerine Ekle…                                      | appdyno'yu PATH'e Ekle…, MCP İstemcilerine Ekle… | Menü çubuğunun öğeleri, hub'ın adlandırdığı gibi                                                                                                                                  |
+| Süreç kimliği, imlecin altında                                                        | pid                                              | Pool'daki bir cihazı hangi programın tuttuğu                                                                                                                                      |
+
 ## Şimdilik dışarıda bırakılanlar
 
 Ses.

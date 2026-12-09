@@ -506,6 +506,24 @@ A window on Wi-Fi does not do these:
 - A phone must share this Mac's network: an iPhone is found by what it advertises there, and an Android phone needs Wireless debugging left on, which its Wi-Fi going turns off.
 - An iPhone by Wi-Fi takes the lower mode unless asked.
 
+## Words in the app
+
+The app says a person's words, and an agent's tools and the command line keep theirs: no process id, tool name or command-line flag stands on the screen, though one may stand under the pointer or in Show Details. Where a word here differs from one an earlier version showed, this is what it says now:
+
+| On screen                                                    | Instead of                                    | What it is                                                                                                                              |
+| ------------------------------------------------------------ | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| In-app capture, offered as In-App Capture (Restarts the App) | probe, view probe, frame probe                | What appdyno puts in an app it restarts, to list its requests, read its views or count its frames: an agent's `launch_app` with `probe` |
+| appdyno's helper app, built by Build Helper App              | runner, Build Runner                          | The app appdyno builds and signs to drive an iPhone by its screen, as `appdyno ios build` does                                          |
+| Paused, Pause Requests Like This                             | Held, Hold Requests Like This                 | A request or an answer a rule stops on its way                                                                                          |
+| Continue                                                     | Let Go                                        | Sends a paused request or answer on, as it was or as edited                                                                             |
+| In use by                                                    | Held by                                       | A device an agent or another command drives                                                                                             |
+| Restore All, Restore Settings, restored                      | Put Back All, Put Back Settings, put back     | What was changed on the device set back, as `set_device` `restore` does                                                                 |
+| Refresh                                                      | Read Again, Check Again                       | Reads it again now                                                                                                                      |
+| Measure While I Test                                         | Measure Around                                | Measures the app while you run your own tests, until Stop                                                                               |
+| Data Totals, Packets by Port                                 | Bytes, Packets                                | What an app sends and receives, counted with no addresses                                                                               |
+| Add to PATH…, Add to All AI Clients…                         | Put appdyno on the PATH…, Add to MCP Clients… | The menu bar's items, named as the hub names them                                                                                       |
+| Process ID, under the pointer                                | pid                                           | Which program holds a device of the pool                                                                                                |
+
 ## Left out, for now
 
 Audio.
