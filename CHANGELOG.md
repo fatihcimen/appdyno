@@ -2,7 +2,7 @@
 
 [Türkçe](CHANGELOG.tr.md)
 
-## 1.5.4 - 2026-12-09
+## 1.5.4 - 2026-12-10
 
 appdyno 1.5.4 gives list dots each state's own mark as soon as Differentiate Without Color is turned on, and brings the whole log back sooner when a search is cleared in the Logs pane.
 
