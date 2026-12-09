@@ -138,9 +138,9 @@ static void checkSections(void) {
   [other poke:@{@"id": @"own", @"press": @"window"}];
   MVTapEmits(nil);
   MVCheck(@"devices: Open in New Window on one with a window of its own brings that one forward, and closes nothing", hubAsked(@"open").count == 1 && !hubAsked(@"close").count, gSaid.description);
-  NSMenuItem *open = [[NSMenuItem alloc] initWithTitle:MVWord(@"Open in New Window") action:NSSelectorFromString(@"openWindow:") keyEquivalent:@""];
-  [(id<NSMenuItemValidation>)other validateMenuItem:open];
-  MVCheck(@"devices: the menu names the window a device has as its own, not a new one", [open.title isEqual:MVWord(@"Show Its Window")], open.title);
+  NSMenuItem *opening = [[NSMenuItem alloc] initWithTitle:MVWord(@"Open in New Window") action:NSSelectorFromString(@"openWindow:") keyEquivalent:@""];
+  [(id<NSMenuItemValidation>)other validateMenuItem:opening];
+  MVCheck(@"devices: the menu names the window a device has as its own, not a new one", [opening.title isEqual:MVWord(@"Show Its Window")], opening.title);
   // one chosen by a message, under the fold of a long list, is brought into view
   NSMutableArray *many = [NSMutableArray array];
   for (int i = 0; i < 26; i++) [many addObject:device([NSString stringWithFormat:@"sim%d", i], @"simulator", @"stopped")];
