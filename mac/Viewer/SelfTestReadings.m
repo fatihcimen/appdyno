@@ -139,7 +139,26 @@ static void checkShortPane(void) {
   [window close];
 }
 
+/// A window's own Performance cards in a short window: half fell off its foot, and stood on glass over the picture.
+static void checkShortHud(void) {
+  NSWindow *window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, MVHudWidth, 300) styleMask:NSWindowStyleMaskBorderless backing:NSBackingStoreBuffered defer:NO];
+  window.releasedWhenClosed = NO;
+  MVHud *hud = [[MVHud alloc] initWithFrame:NSMakeRect(0, 0, MVHudWidth, 300)];
+  window.contentView = hud;
+  hud.hidden = NO;
+  [window layoutIfNeeded];
+  [window display];
+  NSScrollView *scroll = nil;
+  for (NSView *part in hud.subviews)
+    if ([part isKindOfClass:NSScrollView.class]) scroll = (NSScrollView *)part;
+  NSView *card = [[[hud valueForKey:@"_cards"] firstObject] valueForKey:@"pane"];
+  BOOL scrolls = scroll && NSHeight(scroll.documentView.frame) > NSHeight(scroll.frame) && NSContainsRect(hud.bounds, scroll.frame);
+  MVCheck(@"hud: in a short window its cards scroll inside it, and each stands on a solid ground", scrolls && card.layer.backgroundColor && CGColorGetAlpha(card.layer.backgroundColor) == 1, [NSString stringWithFormat:@"%@ of %@", NSStringFromRect(scroll.documentView.frame), NSStringFromRect(scroll.frame)]);
+  [window close];
+}
+
 void MVCheckReadings(void) {
+  checkShortHud();
   checkScale();
   checkWhose();
   checkJudged();

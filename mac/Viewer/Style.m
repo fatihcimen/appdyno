@@ -50,6 +50,17 @@ static const double kPulseSeconds = 0.16, kPulseBounce = 0.2;
 }
 @end
 
+void MVPinEdges(NSView *inner, NSView *outer) {
+  inner.translatesAutoresizingMaskIntoConstraints = NO;
+  [outer addSubview:inner];
+  [NSLayoutConstraint activateConstraints:@[
+    [inner.topAnchor constraintEqualToAnchor:outer.topAnchor],
+    [inner.bottomAnchor constraintEqualToAnchor:outer.bottomAnchor],
+    [inner.leadingAnchor constraintEqualToAnchor:outer.leadingAnchor],
+    [inner.trailingAnchor constraintEqualToAnchor:outer.trailingAnchor],
+  ]];
+}
+
 NSColor *MVSolid(NSColor *color) {
   return [NSColor colorWithName:nil
                 dynamicProvider:^NSColor *(NSAppearance *look) {

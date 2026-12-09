@@ -194,6 +194,32 @@ static NSTextField *small(NSString *text) {
   return field;
 }
 
+/// A card's ground: solid, as its numbers and lines stand over a moving picture, and glass is for controls. They read
+/// on glass as the picture under them let them.
+@interface MVHudCard : NSView
+@end
+
+@implementation MVHudCard
+- (BOOL)wantsUpdateLayer {
+  return YES;
+}
+
+- (void)updateLayer {
+  self.layer.backgroundColor = MVSurfaceFill().CGColor;
+  self.layer.borderColor = MVCardEdge().CGColor;
+}
+@end
+
+/// A page whose top is its first card's.
+@interface MVHudPage : NSView
+@end
+
+@implementation MVHudPage
+- (BOOL)isFlipped {
+  return YES;
+}
+@end
+
 static MVMeasureCard *cardOf(const MVMeasureRow *row) {
   MVMeasureCard *card = [MVMeasureCard new];
   card.field = @(row->field);
@@ -225,7 +251,13 @@ static MVMeasureCard *cardOf(const MVMeasureRow *row) {
   [head.widthAnchor constraintEqualToAnchor:stack.widthAnchor constant:-24].active = YES;
   [card.spark.widthAnchor constraintEqualToAnchor:stack.widthAnchor constant:-24].active = YES;
   [card.why.widthAnchor constraintEqualToAnchor:stack.widthAnchor constant:-24].active = YES;
-  card.pane = MVGlass(stack, 18, NO);
+  MVHudCard *pane = [MVHudCard new];
+  pane.wantsLayer = YES;
+  pane.layer.cornerRadius = 18;
+  pane.layer.cornerCurve = kCACornerCurveContinuous;
+  pane.layer.borderWidth = 1;
+  MVPinEdges(stack, pane);
+  card.pane = pane;
   [card.pane.heightAnchor constraintGreaterThanOrEqualToConstant:kCardHeight].active = YES;
   return card;
 }
@@ -258,18 +290,39 @@ static MVMeasureCard *cardOf(const MVMeasureRow *row) {
   stack.orientation = NSUserInterfaceLayoutOrientationVertical;
   stack.alignment = NSLayoutAttributeLeading;
   stack.spacing = 8;
-  [stack.widthAnchor constraintEqualToConstant:MVHudWidth].active = YES;
-  for (NSView *pane in panes) [pane.widthAnchor constraintEqualToConstant:MVHudWidth].active = YES;
-  NSView *group = MVGlassGroup(stack);
-  group.translatesAutoresizingMaskIntoConstraints = NO;
+  stack.translatesAutoresizingMaskIntoConstraints = NO;
+  for (NSView *pane in panes) [pane.widthAnchor constraintEqualToAnchor:stack.widthAnchor].active = YES;
+  // the cards scroll in a window too short for all of them, where half fell off its foot; and are no taller than they
+  // are where it has the room, so the note stands under the last
+  NSScrollView *scroll = [NSScrollView new];
+  scroll.drawsBackground = NO;
+  scroll.hasVerticalScroller = YES;
+  scroll.autohidesScrollers = YES;
+  scroll.translatesAutoresizingMaskIntoConstraints = NO;
+  MVHudPage *page = [MVHudPage new];
+  page.translatesAutoresizingMaskIntoConstraints = NO;
+  [page addSubview:stack];
+  scroll.documentView = page;
+  NSLayoutConstraint *fits = [scroll.heightAnchor constraintEqualToAnchor:page.heightAnchor];
+  // under the window's own size, which holds at 500: above it, a short window was made as tall as all its cards
+  fits.priority = NSLayoutPriorityWindowSizeStayPut - 10;
   _noise.translatesAutoresizingMaskIntoConstraints = NO;
-  [self addSubview:group];
+  [self addSubview:scroll];
   [self addSubview:_noise];
   [NSLayoutConstraint activateConstraints:@[
-    [group.topAnchor constraintEqualToAnchor:self.topAnchor],
-    [group.leadingAnchor constraintEqualToAnchor:self.leadingAnchor],
-    [group.trailingAnchor constraintEqualToAnchor:self.trailingAnchor],
-    [_noise.topAnchor constraintEqualToAnchor:group.bottomAnchor
+    [page.topAnchor constraintEqualToAnchor:scroll.contentView.topAnchor],
+    [page.leadingAnchor constraintEqualToAnchor:scroll.contentView.leadingAnchor],
+    [page.widthAnchor constraintEqualToAnchor:scroll.contentView.widthAnchor],
+    [stack.topAnchor constraintEqualToAnchor:page.topAnchor],
+    [stack.bottomAnchor constraintEqualToAnchor:page.bottomAnchor],
+    [stack.leadingAnchor constraintEqualToAnchor:page.leadingAnchor],
+    [stack.trailingAnchor constraintEqualToAnchor:page.trailingAnchor],
+    [scroll.topAnchor constraintEqualToAnchor:self.topAnchor],
+    [scroll.leadingAnchor constraintEqualToAnchor:self.leadingAnchor],
+    [scroll.trailingAnchor constraintEqualToAnchor:self.trailingAnchor],
+    fits,
+    [_noise.bottomAnchor constraintLessThanOrEqualToAnchor:self.bottomAnchor],
+    [_noise.topAnchor constraintEqualToAnchor:scroll.bottomAnchor
                                      constant:6],
     [_noise.leadingAnchor constraintEqualToAnchor:self.leadingAnchor
                                          constant:6],

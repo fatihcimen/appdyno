@@ -29,6 +29,8 @@ NSTextField *MVContentText(NSString *text, MVStyle style);
 void MVHoldContent(NSTextField *field);
 /// A label whose lines wrap, as high as they are at the width the layout gives it, up to `widest`.
 void MVWrapsAtItsWidth(NSTextField *field, CGFloat widest);
+/// `inner` added to `outer`, edge to edge.
+void MVPinEdges(NSView *inner, NSView *outer);
 /// A colour as it is, by its look: the system's own fade to 2:1 in the bar of a window behind others, and this does not.
 NSColor *MVSolid(NSColor *color);
 /// Main words.
@@ -62,6 +64,8 @@ NSColor *MVHueTile(NSInteger at);
 /// A card's ground, the light on its rim and its shadow: a fill, as glass is for controls.
 NSColor *MVCardFill(void);
 NSColor *MVCardEdge(void);
+/// The same fill, solid whatever a person asked for: for a card over a picture that moves.
+NSColor *MVSurfaceFill(void);
 /// A line, at a strength.
 NSColor *MVRule(double alpha);
 BOOL MVIsDark(NSAppearance *look);

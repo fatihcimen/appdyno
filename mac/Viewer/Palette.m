@@ -146,6 +146,12 @@ NSColor *MVCardFill(void) {
   });
 }
 
+NSColor *MVSurfaceFill(void) {
+  return byLook(^NSColor *(const MVSide *side) {
+    return hex(side->surface, 1);
+  });
+}
+
 NSColor *MVCardEdge(void) {
   return byLook(^NSColor *(const MVSide *side) {
     return MVStrongContrast() ? hex(side->ink, kStrongEdge) : hex(side->edge, side->edgeAlpha);
