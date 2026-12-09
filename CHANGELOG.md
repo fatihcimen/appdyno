@@ -2,7 +2,7 @@
 
 [Türkçe](CHANGELOG.tr.md)
 
-## 1.5.3 - 2026-12-08
+## 1.5.3 - 2026-12-09
 
 appdyno 1.5.3 goes back to a device in the hub at once, with no Connecting, says why when a device's stream stops by itself, and keeps an iPhone Duo simulator's picture through a fold. An iPhone's TLS over USB now takes only the phone's own certificate, and a touch is no longer sent onto a banner that covers its target.
 
