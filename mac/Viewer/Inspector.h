@@ -5,7 +5,13 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-@class MVAuditPane, MVDataPane, MVNetworkPane, MVRow, MVViewsPane;
+@class MVAuditPane, MVDataPane, MVNetworkPane, MVPaneHead, MVRow, MVViewsPane;
+
+/// A pane that wears the one head the Inspector's panes share: a line of what it shows and how it stands, Refresh where
+/// reading again means something, which the Inspector stands on the line of the pane's name, and a band for answers.
+@protocol MVHeaded <NSObject>
+@property(nonatomic, readonly) MVPaneHead *head;
+@end
 
 /// A longer look at the readings, and the real measures of the app in front, which the parent runs.
 @interface MVPerfPane : NSView
@@ -56,6 +62,13 @@ NSTextField *MVPaneHeading(NSString *text);
 - (NSArray<MVRow *> *)rows;
 @end
 
+/// How an answer stands, each with a symbol and a colour of its own: done; done with nothing to show for it, or what the
+/// device or the app does not allow, with what to do; failed or refused; or a person's own doing, which is no alarm.
+typedef NS_ENUM(NSInteger, MVAnswerTone) { MVAnswerDone,
+                                           MVAnswerCaution,
+                                           MVAnswerFailed,
+                                           MVAnswerNote };
+
 /// What an op answered a pane: a line of progress while it runs, then what it did, or why not and what to do.
 @interface MVAnswerView : NSStackView
 - (void)sending:(NSString *)words;
@@ -63,10 +76,14 @@ NSTextField *MVPaneHeading(NSString *text);
 - (void)sending:(NSString *)words since:(nullable NSDate *)since;
 /// The parent's `answer`: a `line` of progress, or `ok` with its `text` and `hint`.
 - (void)show:(NSDictionary *)message;
+/// What came of an act, or why not, in words already in the Mac's language, said whole with `what` to do under them. The
+/// same again, as a read by itself finds the same refusal, moves nothing and is not heard twice.
+- (void)tell:(NSString *)words what:(NSString *)what tone:(MVAnswerTone)tone;
 /// A send answered where something else says what came of it: it waits no more, and says nothing.
 - (void)clear;
 /// A send has had no answer yet; `caution`: its answer did it, with nothing to show for it.
 @property(nonatomic, readonly) BOOL waiting, caution;
+@property(nonatomic, readonly) MVAnswerTone tone;
 @property(nonatomic, readonly) NSString *said, *hint;
 @end
 
@@ -243,11 +260,6 @@ void MVPaneWatch(NSView<MVAsks> *pane, NSString *name, BOOL on, NSString *_Nulla
 @property(nonatomic) BOOL enabled;
 @end
 
-/// A pane with a control of its own on the line of its name, which the Inspector places there while the pane shows.
-@protocol MVTitled <NSObject>
-@property(nonatomic, readonly) NSView *titleTool;
-@end
-
 /// Whether every Network pane in a window may close, as it closes or the app quits: no, while one asks first.
 BOOL MVCapturesClose(NSWindow *window);
 
@@ -320,6 +332,9 @@ enum { MVPanePerf,
 /// A pane was chosen.
 @property(nonatomic, copy, nullable) void (^onPane)(void);
 - (void)showPane:(NSInteger)pane;
+/// The pane chosen read again as its own Refresh reads it, as ⌘R asks; it can where it has one that may be pressed now.
+@property(nonatomic, readonly) BOOL canRefresh;
+- (void)refreshPane;
 - (void)showStats:(NSDictionary *)stats;
 - (void)addActivity:(NSDictionary *)call;
 - (void)showApps:(NSDictionary *)message;

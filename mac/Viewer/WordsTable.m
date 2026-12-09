@@ -147,6 +147,7 @@ const MVWordRow MVWordTable[] = {
     {"Show Device Frame", "Cihaz Çerçevesini Göster"},
     {"Show Inspector", "Denetçiyi Göster"},
     {"Show Performance", "Performansı Göster"},
+    {"Refresh", "Yenile"},
     {"Measure Launch", "Açılışı Ölç"},
     {"Measure Scroll", "Kaydırmayı Ölç"},
     {"Measure Journey…", "Yolculuğu Ölç…"},

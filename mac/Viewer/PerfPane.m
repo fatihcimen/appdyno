@@ -13,14 +13,6 @@ static const double kRowHeight = 36, kRowInset = 10, kTile = 24, kBetween = 14, 
 /// The Inspector's width, less what it leaves at its sides.
 static const double kWordsWide = 288;
 
-NSTextField *MVPaneNote(NSString *text) {
-  return MVWrappedText(text, MVStyleSub);
-}
-
-NSTextField *MVPaneHeading(NSString *text) {
-  return MVText(text, MVStyleHeading);
-}
-
 /// A row of a pane, the whole width of it: one of the measures, or the dashboard.
 static NSButton *rowButton(NSString *name, NSInteger hue, id target) {
   // its size is its row's: `buttonWithTitle:` would size it by the system's cell first

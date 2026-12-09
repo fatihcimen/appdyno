@@ -177,6 +177,8 @@ static NSString *saidOf(NSDictionary *m) {
   if (!file.length) return;
   MVPaneSend(self, @{@"op": @"control", @"name": @"auditBaselineUpdate", @"file": file, @"standard": _standard.selectedItem.representedObject ?: @""});
   _update.enabled = NO;
+  // its answer comes into the band anew, though it say what the last one said
+  [_head clear];
 }
 
 - (void)swept:(NSDictionary *)m {
@@ -190,8 +192,10 @@ static NSString *saidOf(NSDictionary *m) {
     // seconds. The folder button beside Export stays, as the folder does
     MVToastSaved(self.window, MVFormat(@"Saved to the Desktop as %@", @[_exported.lastPathComponent]), _exported);
   } else if (m[@"baselineWrite"]) {
-    _wrote = [m[@"ok"] isEqual:@YES] ? MVFindingWords([m[@"text"] description] ?: @"") : saidOf(m);
-    [self sayState];
+    // what the write put in and took out, or the refusal whole with what to do, in the band under the head
+    BOOL wrote = [m[@"ok"] isEqual:@YES];
+    NSString *text = [m[@"text"] description] ?: @"";
+    [_head tell:wrote ? MVFindingWords(text) : MVCapitalized(MVSentence(text)) what:wrote || !m[@"hint"] ? @"" : MVSentence([m[@"hint"] description]) tone:wrote ? MVAnswerDone : MVAnswerFailed];
   } else {
     if ([m[@"sweep"] isEqual:@"running"]) [_steps removeAllObjects];
     _swept = m;

@@ -18,7 +18,7 @@ BOOL MVClaimsConformance(NSString *words) {
 
 /// What a pane's rows and its head say, all of it, the words under the pointer too.
 static NSString *paneWords(MVAuditPane *pane) {
-  NSMutableArray<NSString *> *all = [NSMutableArray arrayWithObject:pane.said];
+  NSMutableArray<NSString *> *all = [NSMutableArray arrayWithObjects:pane.said, pane.head.band.said, nil];
   for (MVRow *row in pane.rows) [all addObjectsFromArray:@[row.title ?: @"", row.detail ?: @"", row.help ?: @""]];
   return [all componentsJoinedByString:@"\n"];
 }
@@ -62,7 +62,7 @@ static void auditFitsAt(double wide, NSDictionary *names, NSMutableArray<NSStrin
 
 /// At the Inspector's width, and at what it leaves beside scroll bars that always show, in both of the window's
 /// languages: no word of its own is cut, its head and the finding chosen said whole; and a long list of
-/// findings is shown in less than a frame's budget of the main thread. The head once stood beside Check Again, cut after
+/// findings is shown in less than a frame's budget of the main thread. The head once stood beside its reload, cut after
 /// its second line, a row of two criteria was cut in the middle of its line under, and its card's title at its end.
 static void checkAuditFits(void) {
   NSDictionary *names = @{@"1.4.3": @"Contrast (Minimum)", @"1.4.6": @"Contrast (Enhanced)", @"4.1.2": @"Name, Role, Value"};
@@ -143,7 +143,7 @@ void MVCheckAudit(MVWindow *window, NSMutableArray<NSDictionary *> *sent) {
                @"standard": @"wcag22-aa",
                @"issues": @[]}];
   NSButton *export = [pane valueForKey:@"_export"];
-  MVCheck(@"audit: it says it is reading, and holds Check Again and Export", [pane.said isEqual:MVWord(@"Auditing the screen shown")] && ![[pane valueForKey:@"_again"] isEnabled] && !export.enabled, pane.said);
+  MVCheck(@"audit: it says it is reading, and holds Refresh and Export", [pane.said isEqual:MVWord(@"Auditing the screen shown")] && pane.head.refresh && !pane.head.refresh.enabled && !pane.head.canRefresh && !export.enabled, pane.said);
   NSDictionary *rect = @{@"x": @0,
                          @"y": @0.1,
                          @"w": @1,
@@ -251,7 +251,7 @@ void MVCheckAudit(MVWindow *window, NSMutableArray<NSDictionary *> *sent) {
   MVCheck(@"audit: Export asks for the check shown", [sent.lastObject isEqual:@{@"op": @"control", @"name": @"auditExport"}], sent.description);
   [window pokeClick:@"auditAgain"];
   MVPump(0.1);
-  MVCheck(@"audit: Check Again asks for it", [sent.lastObject isEqual:@{@"op": @"control", @"name": @"auditAgain"}], sent.description);
+  MVCheck(@"audit: Refresh asks for it", [sent.lastObject isEqual:@{@"op": @"control", @"name": @"auditAgain"}], sent.description);
   // the group opened above closes as it opened
   toggled(pane, @"group:Not tested here");
   NSMutableArray<NSString *> *untested = [NSMutableArray array];
@@ -364,7 +364,7 @@ void MVCheckAudit(MVWindow *window, NSMutableArray<NSDictionary *> *sent) {
                   @"baselineWrite": @"done",
                   @"ok": @YES,
                   @"text": written}];
-  MVCheck(@"audit: what the write put in and took out is said under the head", [pane.said hasSuffix:MVFindingWords(written)] && update.enabled, pane.said);
+  MVCheck(@"audit: what the write put in and took out is said in the band under the head", [pane.head.band.said isEqual:MVFindingWords(written)] && pane.head.band.tone == MVAnswerDone && ![pane.said containsString:MVFindingWords(written)] && update.enabled, pane.head.band.said);
   NSString *writtenTR = MVInTurkish(@"/p/b.json written: 1 put in, 0 taken out");
   MVCheck(@"words: what a baseline's write put in and took out is said in Turkish", [writtenTR isEqual:@"/p/b.json yazıldı: 1 eklendi, 0 çıkarıldı"], writtenTR);
   // as the head says a line of the tool's: its values kept, the pane's own step by its Turkish name
@@ -390,7 +390,7 @@ void MVCheckAudit(MVWindow *window, NSMutableArray<NSDictionary *> *sent) {
                   @"baselineWrite": @"failed",
                   @"ok": @NO,
                   @"text": refused}];
-  MVCheck(@"audit: the policy's refusal of the folder is said plainly", [pane.said hasSuffix:MVCapitalized(MVSentence(refused))], pane.said);
+  MVCheck(@"audit: the policy's refusal of the folder is said plainly, whole, in the band under the head", [pane.head.band.said isEqual:MVCapitalized(MVSentence(refused))] && pane.head.band.tone == MVAnswerFailed && ![pane.said containsString:pane.head.band.said], pane.head.band.said);
   [pane show:@{@"op": @"audit",
                @"state": @"reading",
                @"standard": @"wcag22-aa",
@@ -402,7 +402,7 @@ void MVCheckAudit(MVWindow *window, NSMutableArray<NSDictionary *> *sent) {
                @"issues": @[],
                @"baselineFile": @"/p/gone.json",
                @"baselineWhy": @"no accessibility baseline /p/gone.json"}];
-  MVCheck(@"audit: a file that cannot be read says why under the head, and a new check says nothing of the last write", [pane.said hasSuffix:MVCapitalized(MVSentence(@"no accessibility baseline /p/gone.json"))], pane.said);
+  MVCheck(@"audit: a file that cannot be read says why under the head, and a new check says nothing of the last write", [pane.said hasSuffix:MVCapitalized(MVSentence(@"no accessibility baseline /p/gone.json"))] && !pane.head.band.said.length, pane.said);
   [pane show:@{@"op": @"audit",
                @"state": @"recording",
                @"standard": @"wcag22-aa",
@@ -413,7 +413,7 @@ void MVCheckAudit(MVWindow *window, NSMutableArray<NSDictionary *> *sent) {
                @"standard": @"wcag22-aa",
                @"why": @"the target app is not in front",
                @"issues": @[]}];
-  MVCheck(@"audit: why it failed begins as a sentence does", [pane.said isEqual:MVCapitalized(MVSentence(@"the target app is not in front"))] && none.hidden, pane.said);
+  MVCheck(@"audit: why it failed begins as a sentence does, in the band under a head that says the screen was not checked", [pane.head.band.said isEqual:MVCapitalized(MVSentence(@"the target app is not in front"))] && pane.head.band.tone == MVAnswerFailed && [pane.said isEqual:MVWord(@"The screen was not checked")] && none.hidden, pane.head.band.said);
   [pane show:@{@"op": @"audit",
                @"state": @"done",
                @"standard": @"wcag22-aa",

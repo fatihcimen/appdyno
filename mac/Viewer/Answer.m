@@ -148,12 +148,25 @@ NSStackView *MVPaneFill(NSView *pane, NSArray<NSView *> *views, CGFloat spacing)
 - (void)show:(NSDictionary *)m {
   if (m[@"line"] && _waiting) [self say:MVSentence(m[@"line"]) what:@"" symbol:kSending color:MVQuietColor()];
   if (!m[@"ok"]) return;
-  _waiting = NO;
   BOOL ok = [m[@"ok"] boolValue];
-  _caution = ok && [m[@"caution"] boolValue];
-  // a state has its symbol and its words as well as its colour: done with nothing to show for it is no success
-  NSColor *color = _caution ? MVOrange() : (ok ? MVGreen() : MVRed());
-  [self say:MVSentence(m[@"text"] ?: @"") what:MVSentence(m[@"hint"] ?: @"") symbol:ok && !_caution ? @"checkmark.circle.fill" : @"exclamationmark.triangle.fill" color:color];
+  MVAnswerTone tone = !ok ? MVAnswerFailed : [m[@"caution"] boolValue] ? MVAnswerCaution
+                                                                       : MVAnswerDone;
+  [self tell:MVSentence(m[@"text"] ?: @"") what:MVSentence(m[@"hint"] ?: @"") tone:tone];
+}
+
+- (void)tell:(NSString *)words what:(NSString *)what tone:(MVAnswerTone)tone {
+  BOOL same = !self.hidden && !_waiting && tone == _tone && [words isEqual:_words.stringValue] && [what isEqual:_what.stringValue];
+  _waiting = NO;
+  _tone = tone;
+  _caution = tone == MVAnswerCaution;
+  if (same) return;
+  // a state has its symbol and its words as well as its colour: done with nothing to show for it is no success, and a
+  // person's own doing is no alarm
+  NSString *const symbols[] = {@"checkmark.circle.fill", @"exclamationmark.triangle.fill", @"exclamationmark.triangle.fill", @"info.circle"};
+  NSColor *color = tone == MVAnswerDone ? MVGreen() : tone == MVAnswerCaution ? MVOrange()
+                                                  : tone == MVAnswerFailed    ? MVRed()
+                                                                              : MVQuietColor();
+  [self say:words what:what symbol:symbols[tone] color:color];
   MVSlideIn(self, kSlide);
   MVAnnounce(_what.stringValue.length ? [NSString stringWithFormat:@"%@. %@", _words.stringValue, _what.stringValue] : _words.stringValue);
 }

@@ -9,7 +9,7 @@ const MVWordRow MVWordTableAccessibility[] = {
     {"Not read while recording", "Kayıt sürerken okunmaz"},
     {"Reading contrast", "Kontrast okunuyor"},
     {"Waits for the picture, and for a measure to end", "Görüntüyü ve ölçümün bitmesini bekler"},
-    {"Check Again", "Yeniden Denetle"},
+    {"The screen was not checked", "Ekran denetlenmedi"},
     {"Audits the screen shown once more", "Gösterilen ekranı bir kez daha denetler"},
     {"Standard", "Standart"},
     {"What the findings are counted against", "Bulguların neye göre sayıldığı"},

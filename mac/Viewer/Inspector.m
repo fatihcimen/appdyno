@@ -5,6 +5,7 @@
 #import "AuditPane.h"
 #import "DataPane.h"
 #import "Network.h"
+#import "PaneHead.h"
 #import "Place.h"
 #import "ViewsPane.h"
 #import "Window.h"
@@ -315,7 +316,7 @@ static const struct {
   [_paneTool removeFromSuperview];
   BOOL made = _panes[pane] != nil;
   NSView *shown = [self paneAt:pane];
-  _paneTool = [shown conformsToProtocol:@protocol(MVTitled)] ? ((id<MVTitled>)shown).titleTool : nil;
+  _paneTool = [self headOf:shown].refresh;
   if (_paneTool) {
     _paneTool.translatesAutoresizingMaskIntoConstraints = NO;
     [self addSubview:_paneTool];
@@ -338,6 +339,19 @@ static const struct {
   [self watchPanes];
   if (self.onPane) self.onPane();
   if (pane == MVPaneLinks || pane == MVPanePush || pane == MVPaneDevice) [(id<MVSendPane>)shown ask];
+}
+
+/// The head a pane wears, where it wears one.
+- (nullable MVPaneHead *)headOf:(nullable NSView *)pane {
+  return [pane conformsToProtocol:@protocol(MVHeaded)] ? ((id<MVHeaded>)pane).head : nil;
+}
+
+- (BOOL)canRefresh {
+  return [self headOf:_panes[_chosen]].canRefresh;
+}
+
+- (void)refreshPane {
+  [[self headOf:_panes[_chosen]] refreshNow];
 }
 
 - (void)placeUnplaced {

@@ -100,8 +100,8 @@ static NSString *wholeOf(NSDictionary *f, NSDictionary *names) {
 /// What the pane says of where an audit stands, by the parent's word for it, and once done the head of the tool's answer.
 static NSString *stateWords(NSDictionary *m) {
   NSString *state = [m[@"state"] description] ?: @"";
-  // why it failed names what the device named as it did
-  if ([state isEqual:@"failed"]) return MVCapitalized(MVSentence([m[@"why"] description] ?: @""));
+  // why it failed is the band's, whole, as the device named it
+  if ([state isEqual:@"failed"]) return MVWord(@"The screen was not checked");
   if (![state isEqual:@"done"]) {
     NSDictionary *said = @{@"waiting": @"Waiting for the screen to settle", @"reading": @"Auditing the screen shown", @"recording": @"Not read while recording", @"held": @"Waits for the picture, and for a measure to end"};
     return MVWord(said[state] ?: @"");
@@ -125,19 +125,14 @@ static NSTextField *_Nullable wordsIn(NSView *view) {
 
 @implementation MVAuditPane
 
-@synthesize onSend = _onSend, watching = _watching;
+@synthesize onSend = _onSend, watching = _watching, head = _head;
 
 - (instancetype)initWithFrame:(NSRect)frame {
   if ((self = [super initWithFrame:frame])) {
     _issues = @[];
     _open = [NSMutableSet set];
-    _state = MVPaneNote(@"Waiting for the screen to settle");
-    _state.maximumNumberOfLines = 0;
-    // the Inspector's width, less what its pane leaves at the sides: the head is said whole, on as many lines as it takes
-    _state.preferredMaxLayoutWidth = 288;
-    MVHoldContent(_state);
-    // on the line of the pane's name, as a list's reload stands in a Mac app's title: the head has the column
-    _again = [MVSymbolButton buttonNamed:@"auditAgain" symbol:@"arrow.clockwise" size:14 label:@"Check Again" target:self action:@selector(again:)];
+    // the head is said whole, on as many lines as it takes; its Refresh checks the screen shown again
+    _head = [[MVPaneHead alloc] initSaying:@"Waiting for the screen to settle" refresh:@"auditAgain" target:self action:@selector(again:)];
     _standard = [MVKeptSizeChoice new];
     for (NSInteger i = 0; i < kStandardCount; i++) {
       [_standard addItemWithTitle:kStandards[i][1]];
@@ -153,7 +148,9 @@ static NSTextField *_Nullable wordsIn(NSView *view) {
     _export.enabled = NO;
     _reveal = [MVSymbolButton buttonNamed:@"auditReveal" symbol:@"folder" size:14 label:@"Show in Finder" target:self action:@selector(reveal:)];
     _reveal.hidden = YES;
-    NSStackView *tools = MVPaneRow(@[_standard, _export, _reveal]);
+    // the standard at its own width, over what it judges; Export, the pane's primary action, at its foot and trailing,
+    // with the folder it last wrote beside it
+    NSStackView *standard = MVPaneFoot(@[_standard], @[]), *foot = MVPaneFoot(@[], @[_reveal, _export]);
     // a finding of two criteria names both, on two lines where one is too short
     _cardTitle = MVWrappedText(@"", MVStyleStrong);
     _cardTitle.preferredMaxLayoutWidth = 264;
@@ -181,7 +178,7 @@ static NSTextField *_Nullable wordsIn(NSView *view) {
       });
       [pane mark:row.key];
     };
-    NSStackView *stack = MVPaneFill(self, [[@[_state, tools] arrayByAddingObjectsFromArray:[self acts]] arrayByAddingObjectsFromArray:@[_none, _list, _card]], 10);
+    NSStackView *stack = MVPaneFill(self, [[@[_head, standard] arrayByAddingObjectsFromArray:[self acts]] arrayByAddingObjectsFromArray:@[_none, _list, _card, MVPaneGap(), foot]], 10);
     [_card.widthAnchor constraintEqualToAnchor:stack.widthAnchor].active = YES;
   }
   return self;
@@ -197,10 +194,6 @@ static NSTextField *_Nullable wordsIn(NSView *view) {
 
 - (void)choose:(nullable NSString *)key {
   [_list selectKey:key];
-}
-
-- (NSView *)titleTool {
-  return _again;
 }
 
 - (void)again:(id)sender {
@@ -361,10 +354,12 @@ static NSTextField *_Nullable wordsIn(NSView *view) {
   // what was found stands, dimmed, until the next audit's result takes its place: a re-check of the screen a person is
   // fixing empties nothing they read. Export saves the check under way, so it waits for it
   BOOL reading = [state isEqual:@"reading"];
+  // what a write came to stands until the check after it begins; why a check failed, until the next is under way
+  if (![state isEqual:@"done"]) [_head clear];
+  if ([state isEqual:@"failed"]) [_head tell:MVCapitalized(MVSentence([m[@"why"] description] ?: @"")) what:@"" tone:MVAnswerFailed];
   if ([@[@"done", @"failed", @"reading"] containsObject:state]) {
     [self mark:nil];
-    if (reading) _wrote = nil;
-    else {
+    if (!reading) {
       _told = m;
       _issues = MVAuditList(m[@"issues"]);
       [self list];
@@ -373,7 +368,7 @@ static NSTextField *_Nullable wordsIn(NSView *view) {
   _list.alphaValue = reading ? 0.5 : 1;
   [self sayState];
   [self enableActs];
-  _again.enabled = !reading;
+  _head.refresh.enabled = !reading;
   _export.enabled = !reading && [[_told[@"summary"] description] length] > 0;
   // a button held while the check runs says what it waits for
   _export.toolTip = MVWord(reading ? @"Waits for the check under way, then saves it" : @"Saves the check shown, whole, in a folder on the Desktop");
@@ -383,7 +378,7 @@ static NSTextField *_Nullable wordsIn(NSView *view) {
 }
 
 - (void)sayState {
-  _state.stringValue = _wrote ? [NSString stringWithFormat:@"%@\n%@", stateWords(_audit), _wrote] : stateWords(_audit);
+  [_head say:stateWords(_audit)];
 }
 
 - (NSArray<MVRow *> *)rows {
@@ -391,17 +386,15 @@ static NSTextField *_Nullable wordsIn(NSView *view) {
 }
 
 - (NSString *)said {
-  return _state.stringValue;
+  return _head.said;
 }
 
-/// Its words wrap at the width the pane has: an Inspector beside scroll bars that always show, as a mouse's Mac has
-/// them, is narrower than 288 points, and words wrapped at 288 there were cut.
+/// The card's words wrap at the width the pane has: an Inspector beside scroll bars that always show, as a mouse's Mac
+/// has them, is narrower than 288 points, and words wrapped at 288 there were cut. The head's wrap at theirs by themselves.
 - (void)layout {
-  CGFloat wide = NSWidth(self.bounds);
-  for (NSTextField *said in @[_state, _cardTitle, _cardWords]) {
-    CGFloat at = said == _state ? wide : wide - 24;
-    if (wide > 24 && said.preferredMaxLayoutWidth != at) said.preferredMaxLayoutWidth = at;
-  }
+  CGFloat at = NSWidth(self.bounds) - 24;
+  for (NSTextField *said in @[_cardTitle, _cardWords])
+    if (at > 0 && said.preferredMaxLayoutWidth != at) said.preferredMaxLayoutWidth = at;
   [super layout];
 }
 

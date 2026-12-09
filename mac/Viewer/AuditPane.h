@@ -1,6 +1,7 @@
 // The Inspector's Accessibility pane: what `check_screen` finds on the screen shown, by outcome, judged against the
 // baseline file chosen for the app; and the screen checked again under each setting, with what was not put back.
 #import "Inspector.h"
+#import "PaneHead.h"
 #import "Place.h"
 #import "Window.h"
 
@@ -13,8 +14,9 @@ NSString *MVSettingWords(NSString *setting);
 
 /// What `check_screen` finds on the screen shown, by outcome; one chosen is marked on the device's picture and said whole
 /// under the list. Check With Settings checks it again under each setting, as `check_screen` with `settings` does, and
-/// says what was not put back. Check Again stands on the line of the pane's name.
-@interface MVAuditPane : NSView <MVWatches, MVTitled>
+/// says what was not put back. Its head says where the check stands, with Refresh to check the screen shown again, and
+/// what writing the baseline file came to, or why a check failed, in the band under it; Export stands at its foot.
+@interface MVAuditPane : NSView <MVWatches, MVHeaded>
 /// A finding was chosen, with where it stands on the picture; nil: none.
 @property(nonatomic, copy, nullable) void (^onMark)(NSDictionary *_Nullable rect);
 /// A finding chosen, by its id (and the setting it was found under, after a space), as a person's click chooses it; nil:
@@ -31,8 +33,8 @@ NSString *MVSettingWords(NSString *setting);
 
 /// The pane's state, which its parts in two files share.
 @interface MVAuditPane () {
-  NSTextField *_state;
-  NSButton *_again, *_export, *_reveal, *_restore, *_baseline, *_update;
+  MVPaneHead *_head;
+  NSButton *_export, *_reveal, *_restore, *_baseline, *_update;
   /// The folder the last Export wrote, which Show in Finder opens: it stays past the next check, as the folder does.
   NSString *_exported;
   NSPopUpButton *_standard;
@@ -45,8 +47,6 @@ NSString *MVSettingWords(NSString *setting);
   /// The last audit message, of any state, and the last that listed findings, whole: what was found stands until the
   /// next audit begins.
   NSDictionary *_audit, *_told;
-  /// What writing the baseline file came to, said under the head until the next audit begins.
-  NSString *_wrote;
   MVList *_list;
   /// The finding chosen, whole: what it fails, how sure, what is wrong, where and how to fix it.
   NSView *_card;
@@ -58,7 +58,7 @@ NSString *MVSettingWords(NSString *setting);
   NSMutableSet<NSString *> *_open;
   BOOL _marked;
 }
-/// The head: where the audit stands, and what writing the baseline file came to.
+/// The head's line: where the audit stands.
 - (void)sayState;
 - (MVRow *)rowOf:(NSDictionary *)finding names:(NSDictionary *)names;
 - (void)add:(NSArray<MVRow *> *)found counted:(NSUInteger)count named:(NSString *)name closed:(BOOL)closed to:(NSMutableArray<MVRow *> *)rows;

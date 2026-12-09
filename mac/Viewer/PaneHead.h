@@ -1,0 +1,38 @@
+// The head each Inspector pane wears, made once as the wait and the toast are: a line of what the pane shows and how it
+// stands, Refresh where reading again means something, and one band under the line for what came of an act, or why not.
+// And the row a pane's primary action stands in, at the foot of the pane.
+#import "Inspector.h"
+
+NS_ASSUME_NONNULL_BEGIN
+
+@interface MVPaneHead : NSStackView
+/// A head whose line says `words`, in the window's own words, until the pane says more; with Refresh, by the name a click
+/// finds it by, sending `action` to `target`, where the pane has one. A pane with none has no button rather than a dead one.
+- (instancetype)initSaying:(NSString *)words refresh:(nullable NSString *)name target:(nullable id)target action:(nullable SEL)action;
+/// The same around a line the pane made in a style of its own, as Performance's sentence is.
+- (instancetype)initWithLine:(NSTextField *)line refresh:(nullable NSString *)name target:(nullable id)target action:(nullable SEL)action;
+/// What the pane shows and how it stands: what lasts until the pane says otherwise.
+@property(nonatomic, readonly) NSTextField *line;
+/// Refresh, which the Inspector stands at the end of the line of the pane's name while the pane shows; none where it has none.
+@property(nonatomic, readonly, nullable) NSButton *refresh;
+/// Under the line: what came of an act, or why not, whole. Made the first time it says something.
+@property(nonatomic, readonly) MVAnswerView *band;
+/// The line says `words`, as given: words it says already take no pass of layout.
+- (void)say:(NSString *)words;
+@property(nonatomic, readonly) NSString *said;
+/// The band says it, as `MVAnswerView` does; and says nothing, where it said anything.
+- (void)tell:(NSString *)words what:(NSString *)what tone:(MVAnswerTone)tone;
+- (void)show:(NSDictionary *)answer;
+- (void)clear;
+/// Refresh stands and may be pressed now; and it pressed, as ⌘R presses it, where it may be.
+@property(nonatomic, readonly) BOOL canRefresh;
+- (void)refreshNow;
+@end
+
+/// The room a column has to spare, taken only where nothing else in it takes it: a pane's foot stays at its foot.
+NSView *MVPaneGap(void);
+/// A pane's foot: `leading` at its leading edge, and `trailing` at its trailing one, the primary action last, as a Mac's
+/// sheet has its default button.
+NSStackView *MVPaneFoot(NSArray<NSView *> *leading, NSArray<NSView *> *trailing);
+
+NS_ASSUME_NONNULL_END
