@@ -40,9 +40,9 @@ static NSString *_Nullable heldWords(NSDictionary *device) {
   if (!held) return nil;
   NSString *as = [held[@"as"] isKindOfClass:NSString.class] ? held[@"as"] : nil;
   BOOL selected = [held[@"selected"] boolValue];
-  if (as) return MVFormat(selected ? @"Held as %@, the default" : @"Held as %@", @[as]);
-  if (selected) return MVWord(@"Held, the default");
-  return MVFormat(@"Held by %@", @[[held[@"by"] isKindOfClass:NSString.class] ? held[@"by"] : @""]);
+  if (as) return MVFormat(selected ? @"In use by an agent as %@, its default" : @"In use by an agent as %@", @[as]);
+  if (selected) return MVWord(@"In use by an agent, its default");
+  return MVFormat(@"In use by %@", @[[held[@"by"] isKindOfClass:NSString.class] ? held[@"by"] : @""]);
 }
 
 /// How a device stands, in words, first on its line in the sidebar: a dot's colour alone said nothing to VoiceOver, nor to
@@ -65,7 +65,7 @@ MVRow *MVDeviceRow(NSDictionary *device) {
   if ([parts[1] length]) [about addObject:parts[1]];
   if (model.length && ![model isEqual:own]) [about addObject:model];
   if ([device[@"detail"] length] && ![device[@"detail"] isEqual:model]) [about addObject:device[@"detail"]];
-  NSString *drive = @{@"bare": @"Driven with nothing installed", @"runner": @"Driven by the runner"}[device[@"drive"] ?: @""];
+  NSString *drive = @{@"bare": @"Driven with nothing installed", @"runner": @"Driven by appdyno's helper app"}[device[@"drive"] ?: @""];
   if (drive) [about addObject:MVWord(drive)];
   NSString *held = heldWords(device);
   if (held) [about addObject:held];

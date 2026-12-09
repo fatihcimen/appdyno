@@ -47,6 +47,17 @@ static NSString *wordsOf(MVHub *hub) {
   return [[MVHubParts(hub) valueForKey:@"text"] componentsJoinedByString:@"|"];
 }
 
+/// Each tooltip in a view and those within it, joined: what stands under the pointer rather than in the words.
+static NSString *tipsIn(NSView *view) {
+  NSMutableArray<NSString *> *tips = [NSMutableArray array];
+  if (view.toolTip.length) [tips addObject:view.toolTip];
+  for (NSView *sub in view.subviews) {
+    NSString *more = tipsIn(sub);
+    if (more.length) [tips addObject:more];
+  }
+  return [tips componentsJoinedByString:@"|"];
+}
+
 /// What `pool status --json` says of two clones, one held by a lane, with one in line, and what the hub adds.
 static NSDictionary *status(void) {
   return @{@"devices": @[@{@"serial": @"C1",
@@ -76,9 +87,9 @@ static void checkStatus(MVHub *hub) {
   // as the parent says it, on the word the hub's services answer by
   [hub showClients:@{@"pool": status()}];
   MVPump(0.1);
-  NSString *said = wordsOf(hub);
-  MVCheck(@"pool: each device, how it stands and who holds it", [said containsString:@"appdyno-pool-1"] && [said containsString:MVFormat(@"Held by pid %@ (%@) since %@", @[@"4121", @"appdyno test", @"10:02"])] && [said containsString:MVWord(@"Free")] && [said containsString:MVWord(@"Shut down")], said);
-  MVCheck(@"pool: who waits, in line, and this Mac's room", [said containsString:MVFormat(@"Waiting for %@: pid %@ (%@) since %@", @[@"pool:ios", @"4130", @"appdyno mcp", @"10:05"])] && [said containsString:[NSString localizedStringWithFormat:@"%.1f GB", 18.0]], said);
+  NSString *said = wordsOf(hub), *tips = tipsIn(hub.room.window.contentView);
+  MVCheck(@"pool: each device, how it stands and who holds it, its process id under the pointer and not in the words", [said containsString:@"appdyno-pool-1"] && [said containsString:MVFormat(@"In use by %@ since %@", @[@"appdyno test", @"10:02"])] && [tips containsString:MVFormat(@"Process ID %@", @[@"4121"])] && ![said containsString:@"4121"] && [said containsString:MVWord(@"Free")] && [said containsString:MVWord(@"Shut down")], said);
+  MVCheck(@"pool: who waits, in line, and this Mac's room", [said containsString:MVFormat(@"Waiting for %@: %@, since %@", @[@"pool:ios", @"appdyno mcp", @"10:05"])] && [tips containsString:MVFormat(@"Process ID %@", @[@"4130"])] && ![said containsString:@"4130"] && [said containsString:[NSString localizedStringWithFormat:@"%.1f GB", 18.0]], said);
   MVCheck(@"pool: it says that Xcode lists its simulators", [said containsString:MVWord(@"Xcode and xcrun simctl list show the pool's simulators, named appdyno-pool-N.")], said);
   NSDictionary *boot = clicked(hub, @"run:pool-up");
   // the pool has simulators, so none is copied; it has no emulator, so none is asked for

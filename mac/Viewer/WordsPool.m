@@ -26,8 +26,9 @@ const MVWordRow MVWordTablePool[] = {
     // what the pool holds, as `pool status` says it
     {"The pool has no device yet.", "Pool'da henüz cihaz yok."},
     {"Free", "Boşta"},
-    {"Held by pid %@ (%@) since %@", "%3$@ saatinden beri pid %1$@ (%2$@) tutuyor"},
-    {"Waiting for %@: pid %@ (%@) since %@", "%1$@ için sırada: pid %2$@ (%3$@), %4$@ saatinden beri"},
+    {"In use by %@ since %@", "%2$@ saatinden beri %1$@ kullanıyor"},
+    {"Waiting for %@: %@, since %@", "%1$@ için sırada: %2$@, %3$@ saatinden beri"},
+    {"Process ID %@", "Süreç kimliği %@"},
     {"This Mac: %@ free, load %@, at most %@ devices up for its %@ cores", "Bu Mac: %1$@ boş, yük %2$@, %4$@ çekirdeği için en çok %3$@ cihaz açık"},
     {"Xcode and xcrun simctl list show the pool's simulators, named appdyno-pool-N.", "Xcode ve xcrun simctl list, pool'un simulator'larını appdyno-pool-N adıyla gösterir."},
     {"%@ up", "%@ açık"},

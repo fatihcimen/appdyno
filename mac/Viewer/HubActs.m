@@ -188,7 +188,7 @@
   }
   if (item.action == @selector(sideBySide:)) {
     BOOL two = [self heldRunning].count > 1;
-    item.toolTip = MVWord(two ? @"Each held device in a window of its own, in a row" : @"No two running devices are held");
+    item.toolTip = MVWord(two ? @"Each device in use in a window of its own, in a row" : @"No two running devices are in use");
     return two;
   }
   // a device with a window of its own has it brought forward, and the command says so

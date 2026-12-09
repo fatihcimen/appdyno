@@ -103,7 +103,7 @@ void MVCheckHubSheet(void) {
   MVPump(0.1);
   MVCheck(@"sheet: one made closes it, and is chosen, said as starting", !window.attachedSheet && [MVHubRowTitled(hub, @"new").detail isEqual:MVWord(@"Starting…")] && [[hub valueForKey:@"_shown"][@"id"] isEqual:@"new"], hub.chosen);
   // under a device allow list Create is refused, and the reason is said before it is pressed
-  NSString *why = @"The hub was started with a list of allowed devices, so it makes no new one: start it without --allow-devices to make one.";
+  NSString *why = @"The hub was started with a list of allowed devices, so it makes no new one: start it again without that list to make one.";
   [hub poke:@{@"ask": @"emulator"}];
   // it comes a few passes after it is asked for
   for (int tries = 0; tries < 100 && !window.attachedSheet; tries++) MVPump(0.05);

@@ -26,12 +26,12 @@ static NSArray<NSString *> *wordsOf(NSString *step, NSString *maker) {
     @"usb-debugging": @[@"Turn on USB debugging", @"Find it in Developer options, and turn it on.", placeOn(step, maker), @""],
     @"allow": @[@"Allow USB debugging", @"On the phone, tick Always allow, then tap Allow.", @"", @"If the screen is dark, wake and unlock it: this Mac cannot see that, and the question waits there."],
     @"xiaomi-security": @[@"Turn on USB debugging (Security settings)", @"It lets appdyno touch the screen.", menu, @""],
-    @"xiaomi-install": @[@"Turn on Install via USB", @"It lets appdyno put its helper on the phone.", menu, @""],
+    @"xiaomi-install": @[@"Turn on Install via USB", @"It lets appdyno put its helper app on the phone.", menu, @""],
     @"get-xcode": @[@"Get Xcode", @"Install Xcode from the App Store, and open it once.", @"", @""],
     @"trust": @[@"Trust this Mac", @"Unlock the phone, tap Trust, then enter your passcode.", @"", @"If nothing asks, unplug the phone and plug it in again while it is unlocked."],
     @"developer-mode": @[@"Turn on Developer Mode", @"Your phone restarts when you turn this on.", @"Settings, Privacy & Security, Developer Mode.", @"After it restarts, unlock it and tap Turn On."],
-    @"signing": @[@"Sign the Runner", @"appdyno signs its runner with your team, from Xcode's accounts.", @"Xcode, Settings, Accounts, then Build Runner below.", @"With more than one team, choose it below."],
-    @"trust-developer": @[@"Trust the Developer", @"The phone runs a free team's runner only once you trust it.", @"Settings, General, VPN & Device Management, the developer, Trust.", @"A paid team's runner needs nothing here."],
+    @"signing": @[@"Sign the Helper App", @"appdyno signs its helper app with your team, from Xcode's accounts.", @"Xcode, Settings, Accounts, then Build Helper App below.", @"With more than one team, choose it below."],
+    @"trust-developer": @[@"Trust the Developer", @"The phone runs a free team's helper app only once you trust it.", @"Settings, General, VPN & Device Management, the developer, Trust.", @"A paid team's helper app needs nothing here."],
   };
   return all[step] ?: @[@"Plug in your phone", @"Use a cable that carries data.", @"", @"Nothing shows on this Mac yet. A cable that only charges shows nothing, so try another one."];
 }
@@ -61,8 +61,8 @@ static NSArray<NSString *> *wordsOf(NSString *step, NSString *maker) {
   if ((self = [super initWithFrame:frame])) {
     _passed = [NSMutableSet set];
     _unready = [NSMutableSet set];
-    _startClients = MVPlaceButton(@"Open", @"startClients", self, @selector(toClients:));
-    _startHelp = MVPlaceButton(@"Open", @"startHelp", self, @selector(toHelp:));
+    _startClients = MVPlaceButton(@"Open AI Clients", @"startClients", self, @selector(toClients:));
+    _startHelp = MVPlaceButton(@"Open Help", @"startHelp", self, @selector(toHelp:));
     NSView *head = MVPlaceHead(@"cable.connector", MVHueTile(1), @"Connect a Phone", @"Plug it in, and this window takes you through the rest.");
     _wifi = [MVWifiCard new];
     NSStackView *column = MVPlaceColumn(@[head, [self stepCard], [self ticks], [self runnerCard], _wifi.view, [self otherWays], [self startedCard]], 16);
@@ -135,9 +135,9 @@ static NSArray<NSString *> *wordsOf(NSString *step, NSString *maker) {
   _runnerLines = MVParagraph(@"", MVStyleSub);
   // what the runner's checks found, as a tool says it
   MVHoldContent(_runnerLines);
-  _build = MVPlacePrimary(@"Build Runner", @"run:runner", self, @selector(buildRunner:));
-  NSView *head = MVPlaceRow(MVText(@"An iPhone Runner", MVStyleStrong), @[_build]);
-  _runnerSays = MVParagraph(@"To drive an iPhone by its screen, appdyno puts a small runner on it. That takes Xcode and a signing team.", MVStyleCallout);
+  _build = MVPlacePrimary(@"Build Helper App", @"run:runner", self, @selector(buildRunner:));
+  NSView *head = MVPlaceRow(MVText(@"appdyno's Helper App", MVStyleStrong), @[_build]);
+  _runnerSays = MVParagraph(@"To drive an iPhone by its screen, appdyno puts a small helper app on it. That takes Xcode and a signing team.", MVStyleCallout);
   // where Xcode holds more than one team, the person chooses: none is guessed
   _teams = [NSPopUpButton new];
   _teams.identifier = @"teams";
@@ -265,8 +265,8 @@ static NSArray<NSString *> *wordsOf(NSString *step, NSString *maker) {
   for (NSDictionary *check in _guide[@"runner"]) [lines addObject:[NSString stringWithFormat:@"%@: %@", check[@"name"], check[@"detail"]]];
   _runnerLines.stringValue = [lines componentsJoinedByString:@"\n"];
   _runnerLines.hidden = lines.count == 0;
-  // a phone driven with nothing installed needs the runner only to be measured
-  _runnerSays.stringValue = MVWord([_guide[@"drive"] isEqual:@"bare"] ? @"For measuring. This iPhone is driven with nothing installed: reads and touches work. Measuring needs the runner, signed with your team." : @"To drive an iPhone by its screen, appdyno puts a small runner on it. That takes Xcode and a signing team.");
+  // a phone driven with nothing installed needs the helper app only to be measured
+  _runnerSays.stringValue = MVWord([_guide[@"drive"] isEqual:@"bare"] ? @"For measuring. This iPhone is driven with nothing installed: reads and touches work. Measuring needs appdyno's helper app, signed with your team." : @"To drive an iPhone by its screen, appdyno puts a small helper app on it. That takes Xcode and a signing team.");
   NSArray *teams = [_guide[@"teams"] isKindOfClass:NSArray.class] ? _guide[@"teams"] : nil;
   _noTeam.hidden = !teams || teams.count > 0;
   _teamRow.hidden = teams.count < 2;

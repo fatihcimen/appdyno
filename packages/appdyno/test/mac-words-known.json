@@ -9,28 +9,16 @@
   "flag": [
     "Another program drives that device. Stop it, or use --share.",
     "Run from a logged-in desktop, or use --headless.",
-    "The hub was started with a list of allowed devices, so it makes no new one: start it without --allow-devices to make one.",
     "Use --quality standard.",
     "adb or Xcode does not see one, or --allow-devices shuts it out.",
     "appdyno tools install adb --accept-license, or install the Android SDK platform-tools and set ANDROID_HOME (Android only)",
     "devicectl cannot read a running app's log on an iPhone. It can restart the app and follow what it prints: `xcrun devicectl device process launch --console --terminate-existing --device <udid> <bundle>`. The system log is in Console.app; the app's crash reports can be read from here. A person can collect the phone's log with `sudo log collect --device-udid <udid> --last 5m --output x.logarchive`: it needs root, so this tool does not."
   ],
   "banned": [
-    "A paid team's runner needs nothing here.",
-    "Driven by the runner",
-    "For measuring. This iPhone is driven with nothing installed: reads and touches work. Measuring needs the runner, signed with your team.",
-    "Held as %@",
-    "Held as %@, the default",
-    "Held by %@",
-    "Held by pid %@ (%@) since %@",
-    "Held, the default",
     "Measure Around",
-    "The phone runs a free team's runner only once you trust it.",
     "The runner is still building and the client gave up. Run appdyno ios build, then try again.",
     "The runner still drives the phone, by screenshots and its own input.",
     "The view probe in this app is an earlier version's, which reads no constraints",
-    "To drive an iPhone by its screen, appdyno puts a small runner on it. That takes Xcode and a signing team.",
-    "appdyno signs its runner with your team, from Xcode's accounts.",
     "no request has finished in the app since the probe went in",
     "the probe stays in the app until it next starts, and does nothing more there"
   ]

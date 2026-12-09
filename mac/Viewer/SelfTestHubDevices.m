@@ -326,7 +326,7 @@ static void checkHeld(void) {
   [hub show:@{@"devices": @[ios, android, device(@"other", @"simulator", @"running")],
               @"kinds": @[@{@"kind": @"emulator"}, @{@"kind": @"simulator"}]}];
   NSString *said = rowTitled(hub, @"sim").detail;
-  MVCheck(@"held: a device an agent holds says the name it gave it, and which is its default", [said containsString:MVFormat(@"Held as %@, the default", @[@"ios"])] && [rowTitled(hub, @"emu").detail containsString:MVFormat(@"Held as %@", @[@"android"])] && ![rowTitled(hub, @"other").detail containsString:MVWord(@"Held")], said);
+  MVCheck(@"held: a device an agent holds says it is in use, the name it gave it, and which is its default", [said containsString:MVFormat(@"In use by an agent as %@, its default", @[@"ios"])] && [rowTitled(hub, @"emu").detail containsString:MVFormat(@"In use by an agent as %@", @[@"android"])] && ![rowTitled(hub, @"other").detail containsString:MVFormat(@"In use by %@", @[@""])], said);
   gSaid = [NSMutableArray array];
   MVTapEmits(^(NSDictionary *message) {
     [gSaid addObject:message];

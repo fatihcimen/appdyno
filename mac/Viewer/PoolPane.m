@@ -75,8 +75,10 @@ static NSString *kindOf(NSString *platform) {
   if (!devices.count) [_devices addArrangedSubview:MVParagraph(@"The pool has no device yet.", MVStyleBody)];
   for (NSDictionary *d in devices) [_devices addArrangedSubview:[self lineOf:d]];
   for (NSDictionary *w in _pool[@"waiting"]) {
-    NSTextField *line = MVParagraph(MVFormat(@"Waiting for %@: pid %@ (%@) since %@", @[w[@"for"] ?: @"", [w[@"pid"] description] ?: @"", w[@"tool"] ?: @"", w[@"since"] ?: @""]), MVStyleSub);
+    NSTextField *line = MVParagraph(MVFormat(@"Waiting for %@: %@, since %@", @[w[@"for"] ?: @"", w[@"tool"] ?: @"", w[@"since"] ?: @""]), MVStyleSub);
     MVHoldContent(line);
+    // a process's id is for whoever looks for it in Activity Monitor: under the pointer, not in the words
+    line.toolTip = MVFormat(@"Process ID %@", @[[w[@"pid"] description] ?: @""]);
     [_devices addArrangedSubview:line];
   }
   NSDictionary *host = _pool[@"host"];
@@ -92,8 +94,11 @@ static NSString *kindOf(NSString *platform) {
   NSTextField *name = MVContentText(d[@"name"] ?: @"", MVStyleStrong);
   NSTextField *state = MVText([d[@"state"] isEqual:@"running"] ? @"Running" : @"Shut down", MVStyleSub);
   NSDictionary *by = d[@"heldBy"];
-  NSTextField *held = by ? MVParagraph(MVFormat(@"Held by pid %@ (%@) since %@", @[[by[@"pid"] description] ?: @"", by[@"tool"] ?: @"", by[@"since"] ?: @""]), MVStyleSub) : MVText(@"Free", MVStyleSub);
-  if (by) MVHoldContent(held);
+  NSTextField *held = by ? MVParagraph(MVFormat(@"In use by %@ since %@", @[by[@"tool"] ?: @"", by[@"since"] ?: @""]), MVStyleSub) : MVText(@"Free", MVStyleSub);
+  if (by) {
+    MVHoldContent(held);
+    held.toolTip = MVFormat(@"Process ID %@", @[[by[@"pid"] description] ?: @""]);
+  }
   NSStackView *line = [NSStackView stackViewWithViews:@[MVTile([d[@"platform"] isEqual:@"android"] ? @"candybarphone" : @"iphone", MVHueTile(0), 20), name, state, held]];
   line.spacing = 8;
   return line;

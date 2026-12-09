@@ -272,7 +272,7 @@ const MVWordRow MVWordTableDevice[] = {
     {"the Android emulator is not installed", "Android emulator kurulu değil"},
     {"Android Studio's SDK Manager installs it, under SDK Tools", "Android Studio'nun SDK Manager'ı onu SDK Tools altında kurar"},
     {"Driven with nothing installed", "Hiçbir şey kurulmadan sürülüyor"},
-    {"Driven by the runner", "Runner ile sürülüyor"},
+    {"Driven by appdyno's helper app", "appdyno'nun yardımcı uygulamasıyla sürülüyor"},
     // the New sheet: a simulator of an iOS runtime downloaded from Apple first, as Xcode downloads one, and each
     // system's size, to download or on this Mac
     {"Downloading from Apple, %@", "Apple'dan indiriliyor, %@"},

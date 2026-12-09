@@ -186,7 +186,7 @@ export async function hubDevices(
 
 /** Why the New sheet makes none, as `checkCreate` refuses it, said to a person. */
 export const CREATE_REFUSED =
-  'The hub was started with a list of allowed devices, so it makes no new one: start it without --allow-devices to make one.';
+  'The hub was started with a list of allowed devices, so it makes no new one: start it again without that list to make one.';
 
 /** Where a driver makes none: no window asks this of a kind the sidebar has not, but a message may. */
 export const NOTHING_MADE = 'Nothing of this kind can be made on this Mac';
