@@ -354,6 +354,11 @@ static void checkAnew(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDi
                @"since": @1793000000000,
                @"entries": @[]}];
   [sent removeAllObjects];
+  // the window's close asks only of a rule or a speed another set: the stop's message names no rule, which once read as one
+  BOOL closes = [pane closes];
+  BOOL closeAsked = window.nsWindow.attachedSheet != nil;
+  if (closeAsked) MVSheetSays(window, NSAlertThirdButtonReturn, nil);
+  MVCheck(@"stop: a window whose own capture began after one stopped, no rule named by either, closes at once with no question", closes && !closeAsked && !sent.count, sent.description);
   [window pokeClick:@"networkGo"];
   MVPump(0.2);
   BOOL asked = window.nsWindow.attachedSheet != nil;
