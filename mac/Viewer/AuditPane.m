@@ -375,6 +375,8 @@ static NSTextField *_Nullable wordsIn(NSView *view) {
   [self enableActs];
   _again.enabled = !reading;
   _export.enabled = !reading && [[_told[@"summary"] description] length] > 0;
+  // a button held while the check runs says what it waits for
+  _export.toolTip = MVWord(reading ? @"Waits for the check under way, then saves it" : @"Saves the check shown, whole, in a folder on the Desktop");
   // nothing listed is no pass: the card says what was not tested, with no mark of success
   _none.hidden = ![state isEqual:@"done"] || _issues.count;
   _noneWords.stringValue = MVFormat(@"No failure found by these checks. %@ criteria were not tested here.", @[MVCount(MVAuditList(m[@"untested"]).count)]);

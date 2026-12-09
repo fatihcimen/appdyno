@@ -15,6 +15,8 @@ const MVWordRow MVWordTableAccessibility[] = {
     {"What the findings are counted against", "Bulguların neye göre sayıldığı"},
     {"Export", "Dışa Aktar"},
     {"Saves the check shown, whole, in a folder on the Desktop", "Gösterilen denetimi bütünüyle Masaüstünde bir klasöre kaydeder"},
+    {"Waits for the check under way, then saves it", "Süren denetimi bekler, sonra onu kaydeder"},
+    {"Waits for the check under way", "Süren denetimi bekler"},
     {"Nothing checked yet to save", "Henüz kaydedilecek bir denetim yok"},
     {"Accessibility findings", "Erişilebilirlik bulguları"},
     {"No failure found by these checks. %@ criteria were not tested here.", "Bu denetimler hata bulmadı. %@ ölçüt burada sınanmadı."},

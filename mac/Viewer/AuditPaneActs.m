@@ -124,8 +124,10 @@ static NSString *saidOf(NSDictionary *m) {
   NSString *file = [_audit[@"baselineFile"] description];
   _settings.enabled = !running;
   _restore.hidden = running || !MVAuditList(_swept[@"notRestored"]).count || [_putBack[@"ok"] isEqual:@YES];
-  _baseline.enabled = ![_audit[@"state"] isEqual:@"reading"] && [[_told[@"summary"] description] length] > 0;
-  _baseline.toolTip = file.length ? file : MVWord(@"Chooses the baseline file this app's checks are judged against");
+  BOOL reading = [_audit[@"state"] isEqual:@"reading"];
+  NSString *about = file.length ? file : MVWord(@"Chooses the baseline file this app's checks are judged against");
+  _baseline.enabled = !reading && [[_told[@"summary"] description] length] > 0;
+  _baseline.toolTip = reading ? MVWord(@"Waits for the check under way") : about;
   _update.enabled = file.length && !running;
   _update.hidden = !file.length;
 }
