@@ -1,4 +1,5 @@
 // The Performance pane as a phone's window showed it, in a pane as tall as an Inspector in the hub.
+#import "PaneHead.h"
 #import "SelfTest.h"
 #import "Wait.h"
 #import "Window.h"
@@ -96,9 +97,9 @@ static void checkRefusedWhole(void) {
                        @"detail": @"No app is in front",
                        @"hint": what}];
   [window layoutIfNeeded];
-  NSTextField *hint = [pane valueForKey:@"_hint"];
+  NSTextField *hint = [pane.head.band valueForKey:@"_words"];
   NSRect needed = [hint.attributedStringValue boundingRectWithSize:NSMakeSize(NSWidth(hint.frame) - 4, CGFLOAT_MAX) options:NSStringDrawingUsesLineFragmentOrigin];
-  MVCheck(@"performance: what to do when no app of yours is in front is said whole", !hint.hidden && [hint.stringValue isEqual:what] && NSHeight(hint.frame) >= NSHeight(needed) - 1, [NSString stringWithFormat:@"%.0f for %.0f", NSHeight(hint.frame), NSHeight(needed)]);
+  MVCheck(@"performance: what to do when no app of yours is in front is said whole, in the band under the head", !pane.head.band.hiddenOrHasHiddenAncestor && [pane.head.band.said isEqual:what] && pane.head.band.tone == MVAnswerCaution && NSHeight(hint.frame) >= NSHeight(needed) - 1, [NSString stringWithFormat:@"%.0f for %.0f", NSHeight(hint.frame), NSHeight(needed)]);
 }
 
 /// A label of `view` that says `words`, wherever it stands in it.
@@ -342,11 +343,11 @@ static void checkMeasureStopped(void) {
   [pane showMeasured:@{@"title": @"Measure stopped",
                        @"detail": @"",
                        @"stopped": @YES}];
-  NSTextField *hint = [pane valueForKey:@"_hint"];
-  NSColorSpace *srgb = NSColorSpace.sRGBColorSpace;
-  BOOL quiet = [[hint.textColor colorUsingColorSpace:srgb] isEqual:[MVQuietColor() colorUsingColorSpace:srgb]];
+  MVAnswerView *hint = pane.head.band;
+  // no alarm: the band's quiet mark, an i in a circle where a refusal has a warning sign
+  BOOL quiet = hint.tone == MVAnswerNote && !hint.caution;
   BOOL back = MVFindControl(pane, @"measureLaunch").enabled && ((NSView *)[pane valueForKey:@"_progress"]).hiddenOrHasHiddenAncestor;
-  MVCheck(@"performance: one stopped lists nothing, says it stopped in no alarm's colour, and gives the measures back", [[pane valueForKey:@"_kept"] count] == listed && !hint.hidden && [hint.stringValue isEqual:MVWord(@"Measure stopped")] && quiet && back, hint.stringValue);
+  MVCheck(@"performance: one stopped lists nothing, says it stopped in no alarm's colour, and gives the measures back", [[pane valueForKey:@"_kept"] count] == listed && !hint.hidden && [hint.said isEqual:MVWord(@"Measure stopped")] && quiet && back, hint.said);
   [pane showMeasuring:@"launch 1 of 6"];
   MVCheck(@"performance: and the next measure's Stop can be pressed", stop.enabled && stop == MVFindControl(pane, @"measureStop"), nil);
 }

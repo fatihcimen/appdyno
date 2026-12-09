@@ -14,7 +14,7 @@ NS_ASSUME_NONNULL_BEGIN
 @end
 
 /// A longer look at the readings, and the real measures of the app in front, which the parent runs.
-@interface MVPerfPane : NSView
+@interface MVPerfPane : NSView <MVHeaded>
 - (instancetype)initWithFrame:(NSRect)frame target:(id)target;
 - (void)setPictureRate:(double)rate;
 - (void)show:(NSDictionary *)message;

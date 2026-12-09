@@ -2,6 +2,7 @@
 // now and before. The measures are the ones an agent calls, run by the parent and kept with every other run: this draws what
 // it is told.
 #import "List.h"
+#import "PaneHead.h"
 #import "Place.h"
 #import "Readings.h"
 #import "Wait.h"
@@ -60,7 +61,9 @@ static NSView *grouped(NSArray<NSView *> *rows) {
 
 @implementation MVPerfPane {
   NSMutableArray<MVTrend *> *_trends;
-  NSTextField *_sentence, *_app, *_hint;
+  NSTextField *_sentence, *_app;
+  /// The sentence of how the app runs now, and what a refusal of a measure says to do next, in the band under it.
+  MVPaneHead *_head;
   NSString *_shownApp, *_notYours;
   NSView *_slack, *_none, *_resultsCard, *_againCard;
   NSArray<NSButton *> *_measures;
@@ -78,6 +81,8 @@ static NSView *grouped(NSArray<NSView *> *rows) {
   NSTimer *_ago;
 }
 
+@synthesize head = _head;
+
 - (instancetype)initWithFrame:(NSRect)frame target:(id)target {
   if ((self = [super initWithFrame:frame])) {
     _kept = [NSMutableArray array];
@@ -89,10 +94,8 @@ static NSView *grouped(NSArray<NSView *> *rows) {
     _sentence = MVText(@"Waiting for the first readings", MVStyleStrong);
     _app = MVPaneNote(@"Open an app, then measure it. It restarts.");
     MVHoldContent(_app);
-    // what a refusal says to do next, where a person reads before the next measure
-    _hint = MVPaneNote(@"");
-    _hint.textColor = MVOrange();
-    _hint.hidden = YES;
+    // no Refresh: its readings come by themselves, each second, and a measure has buttons of its own
+    _head = [[MVPaneHead alloc] initWithLine:_sentence refresh:nil target:nil action:nil];
     _measures = @[rowButton(@"measureLaunch", 0, target), rowButton(@"measureScroll", 1, target), rowButton(@"journey", 2, target), rowButton(@"measureAgain", 2, target)];
     _progress = MVNewWait(MVStyleCallout, kWordsWide);
     _progress.hidden = YES;
@@ -112,20 +115,19 @@ static NSView *grouped(NSArray<NSView *> *rows) {
     _slack = [NSView new];
     [_slack setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
     NSView *measures = grouped([_measures subarrayWithRange:NSMakeRange(0, 3)]);
-    NSMutableArray<NSView *> *all = [NSMutableArray arrayWithObject:_sentence];
+    NSMutableArray<NSView *> *all = [NSMutableArray arrayWithObject:_head];
     [all addObjectsFromArray:lines];
     NSButton *dashboard = rowButton(@"dashboard", 3, target);
     dashboard.toolTip = MVWord(@"Write one page of what was measured, and open it.");
-    [all addObjectsFromArray:@[MVPaneHeading(@"Measure"), measures, _progress, _app, _hint, MVPaneHeading(@"Results"), _none, _resultsCard, _againCard, _slack, grouped(@[dashboard])]];
+    [all addObjectsFromArray:@[MVPaneHeading(@"Measure"), measures, _progress, _app, MVPaneHeading(@"Results"), _none, _resultsCard, _againCard, _slack, grouped(@[dashboard])]];
     NSStackView *stack = [NSStackView stackViewWithViews:all];
     stack.orientation = NSUserInterfaceLayoutOrientationVertical;
     stack.alignment = NSLayoutAttributeLeading;
     stack.spacing = 8;
     for (NSView *line in stack.arrangedSubviews) [line.widthAnchor constraintEqualToAnchor:stack.widthAnchor].active = YES;
-    [stack setCustomSpacing:kBetween afterView:_sentence];
+    [stack setCustomSpacing:kBetween afterView:_head];
     [stack setCustomSpacing:kBetween afterView:lines.lastObject];
     [stack setCustomSpacing:kBetween afterView:_app];
-    [stack setCustomSpacing:kBetween afterView:_hint];
     [_resultsCard setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
     // as tall as its rows, where the slack under it would take the room as well as it and leave the card bare; and shorter, its
     // rows scrolling, before anything over it gives way
@@ -232,7 +234,7 @@ static NSView *grouped(NSArray<NSView *> *rows) {
   _progress.words = words ? MVSentence(words) : MVWord(@"Measuring…");
   _progress.part = part;
   _progress.hidden = NO;
-  _hint.hidden = YES;
+  [_head clear];
   // nothing is read while it runs, so nothing read before stands as now, and how long a rate held starts again after
   _measuring = YES;
   _heldSince = 0;
@@ -382,11 +384,11 @@ static double measuredAt(NSDictionary *result) {
   _sentence.stringValue = @"Waiting for the first readings";
   NSString *hint = [result[@"hint"] isKindOfClass:NSString.class] ? result[@"hint"] : @"";
   if (stopped) hint = @"Measure stopped";
-  _hint.textColor = stopped ? MVQuietColor() : MVOrange();
-  _hint.stringValue = hint.length ? [[hint substringToIndex:1].uppercaseString stringByAppendingString:[hint substringFromIndex:1]] : @"";
-  _hint.hidden = !hint.length;
+  // what a refusal says to do next, in the band a person reads before the next measure: a stop in no alarm's colour
+  if (hint.length) [_head tell:MVWord([[hint substringToIndex:1].uppercaseString stringByAppendingString:[hint substringFromIndex:1]]) what:@"" tone:stopped ? MVAnswerNote : MVAnswerCaution];
+  else [_head clear];
   // what to do next is said once: the note under the measures says it of no app as well
-  _app.hidden = !_hint.hidden;
+  _app.hidden = hint.length > 0;
   if (_kept.count > kResults) [_kept removeLastObject];
   [self listResults];
 }
@@ -400,7 +402,8 @@ static double measuredAt(NSDictionary *result) {
   // what was measured of the app before stays with it: another app in front starts from its own
   if (!(app == _shownApp || [app isEqual:_shownApp])) {
     [_kept removeAllObjects];
-    _hint.hidden = _againCard.hidden = YES;
+    [_head clear];
+    _againCard.hidden = YES;
     _app.hidden = NO;
   }
   _shownApp = app;

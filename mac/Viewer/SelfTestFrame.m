@@ -1,5 +1,6 @@
 // The maths of a window, with no window: frames, zoom, the controls' table, gestures and composed text.
 #import "HubParts.h"
+#import "PaneHead.h"
 #import "SelfTest.h"
 #import "Wait.h"
 #import "Window.h"
@@ -181,9 +182,9 @@ static void checkMeasures(void) {
                        @"value": @"412 ms"}];
   [pane showHistory:@{@"results": @[@{@"title": @"Cold launch", @"value": @"412 ms"}, before[0]]}];
   MVCheck(@"performance: one it kept is shown once, as the Mac keeps it", ((NSTableView *)((MVList *)[pane valueForKey:@"_results"]).documentView).numberOfRows == 3, nil);
-  NSTextField *hint = [pane valueForKey:@"_hint"];
   [pane showMeasured:@{@"title": @"No measure", @"detail": @"relaunched with the frame probe", @"hint": @"open the screen to measure again"}];
-  MVCheck(@"performance: a refusal says under the measures what to do next", !hint.hidden && [hint.stringValue isEqual:@"Open the screen to measure again"], hint.stringValue);
+  MVAnswerView *hint = pane.head.band;
+  MVCheck(@"performance: a refusal says in the band under the head what to do next", !hint.hidden && [hint.said isEqual:@"Open the screen to measure again"] && hint.tone == MVAnswerCaution, hint.said);
   [pane showMeasuring:@"round 1 of 3"];
   MVCheck(@"performance: and stops saying it once the next measure starts", hint.hidden, nil);
 }

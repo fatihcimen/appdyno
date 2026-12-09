@@ -14,7 +14,9 @@ static NSString *const kSending = @"arrow.up.forward.circle";
 static NSTextField *wrapped(MVStyle style) {
   NSTextField *field = MVWrappedText(@"", style);
   field.maximumNumberOfLines = 0;
-  field.preferredMaxLayoutWidth = kWordsWide;
+  // at the width the band is given, where that is less: under a pane's head beside scroll bars that always show, a
+  // refusal measured at the most was cut at its last line
+  MVWrapsAtItsWidth(field, kWordsWide);
   field.selectable = YES;
   // an answer names a link, an app or a token's kind as the op does: its words are said by what is shown, and kept
   MVHoldContent(field);
