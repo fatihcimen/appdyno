@@ -172,7 +172,7 @@ void MVCheckViews(NSString *fixtures) {
   [pane layoutSubtreeIfNeeded];
   double needs = [said.cell cellSizeForBounds:NSMakeRect(0, 0, NSWidth(said.frame), CGFLOAT_MAX)].height;
   MVCheck(@"views: what it says stands whole, on as many lines as it needs", said && NSHeight(said.frame) + 0.5 >= needs, [NSString stringWithFormat:@"%.0f high, needs %.0f, %.0f wide", NSHeight(said.frame), needs, NSWidth(said.frame)]);
-  // it read by itself as the screen changed, and said nothing of it: a person pressed Read Again to be sure
+  // it read by itself as the screen changed, and said nothing of it: a person pressed Refresh to be sure
   NSDate *readAt = [NSDate dateWithTimeIntervalSince1970:1795000000];
   NSDateFormatter *clock = [NSDateFormatter new];
   clock.timeStyle = NSDateFormatterMediumStyle;

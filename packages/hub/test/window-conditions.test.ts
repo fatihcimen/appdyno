@@ -320,7 +320,7 @@ describe("a window's Device pane", () => {
     ]);
   });
 
-  it("shows a change as the op's own read-back found it, and after Put Back All only what went back, with no read of its own", async () => {
+  it("shows a change as the op's own read-back found it, and after Restore All only what went back, with no read of its own", async () => {
     const { device } = deviceWith({ dark_mode: 'off', text_size: '1.0' });
     const settings = device.settings;
     const reads: string[] = [];

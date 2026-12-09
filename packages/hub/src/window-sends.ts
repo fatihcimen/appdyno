@@ -289,7 +289,7 @@ export function windowSends(
     /** One op's call by a pane, on the session these sends open: a second would be a second session on the device. */
     call,
 
-    /** `set_device restore` for another pane, as Put Back All makes it, the Device pane's rows read again after. */
+    /** `set_device restore` for another pane, as Restore All makes it, the Device pane's rows read again after. */
     restore: () => sends.deviceRestore(),
 
     /**

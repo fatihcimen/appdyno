@@ -417,7 +417,7 @@ export function conditionSends(
     },
 
     /**
-     * Put Back All: what `set_device restore` puts back, a location among them, and what it leaves to a process still
+     * Restore All: what `set_device restore` puts back, a location among them, and what it leaves to a process still
      * running. Another pane's put back is this too, so that the Device pane's rows read again: its answer is returned.
      */
     deviceRestore: async () => {

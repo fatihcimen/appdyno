@@ -43,7 +43,7 @@ export function windowSweep(
     recording(): boolean;
     measuring(): boolean;
     hold(on: boolean): void;
-    /** `set_device restore`, as the Device pane's Put Back All makes it. */
+    /** `set_device restore`, as the Device pane's Restore All makes it. */
     restore(): Promise<Answer>;
     /** The baseline file the window's open panel chose for the app shown, if one. */
     chosen(): string | undefined;

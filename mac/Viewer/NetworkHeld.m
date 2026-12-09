@@ -281,7 +281,7 @@ static NSView *named(NSString *label, NSView *control) {
   self.onSend(m);
 }
 
-/// Let go with what the editor holds: the parent sends on only what changed.
+/// Continue with what the editor holds: the parent sends on only what changed.
 - (void)letGo:(id)sender {
   NSMutableDictionary *form = [@{@"headers": _headers.string} mutableCopy];
   if (_body.editable) form[@"body"] = _body.string;
