@@ -67,29 +67,7 @@ static NSSet<NSString *> *knownWaits(void) {
 
 /// What the sweep found of each rule before 1.6's words step: each leaves its list as it is fixed, and nothing joins it.
 static NSSet<NSString *> *knownWords(void) {
-  return [NSSet setWithArray:@[
-    @"hub: pane Data: tooltip over 75: Shows the values hidden as secrets, in this window alone, until the pane hides",
-    @"hub: pane Device: tooltip over 75: Saves what is changed now, as the device reads it, as a preset under this name",
-    @"hub: pane Network: tooltip over 75: Requests in columns, and each one's headers, bodies and timing, in a window of its own",
-    @"hub: pane Performance: tooltip over 75: Frames drawn each second. On a 60 Hz screen 60 is smooth, and fewer while something moves is a stutter a person sees. Still is a screen with nothing moving.",
-    @"hub: pane Performance: tooltip over 75: How much of one core the app used in the last second. Under 60% is good; held over 90% it slows the app and drains the battery.",
-    @"hub: pane Performance: tooltip over 75: Memory the app holds now. A line that only climbs while the same steps are repeated is a leak.",
-    @"state: a note: tooltip over 75: Frames drawn each second. On a 60 Hz screen 60 is smooth, and fewer while something moves is a stutter a person sees. Still is a screen with nothing moving.",
-    @"state: a note: tooltip over 75: How much of one core the app used in the last second. Under 60% is good; held over 90% it slows the app and drains the battery.",
-    @"state: a note: tooltip over 75: Memory the app holds now. A line that only climbs while the same steps are repeated is a leak.",
-    @"state: measuring: tooltip over 75: Frames drawn each second. On a 60 Hz screen 60 is smooth, and fewer while something moves is a stutter a person sees. Still is a screen with nothing moving.",
-    @"state: measuring: tooltip over 75: How much of one core the app used in the last second. Under 60% is good; held over 90% it slows the app and drains the battery.",
-    @"state: measuring: tooltip over 75: Memory the app holds now. A line that only climbs while the same steps are repeated is a leak.",
-    @"state: turned: tooltip over 75: Frames drawn each second. On a 60 Hz screen 60 is smooth, and fewer while something moves is a stutter a person sees. Still is a screen with nothing moving.",
-    @"state: turned: tooltip over 75: How much of one core the app used in the last second. Under 60% is good; held over 90% it slows the app and drains the battery.",
-    @"state: turned: tooltip over 75: Memory the app holds now. A line that only climbs while the same steps are repeated is a leak.",
-    @"window: pane Data: tooltip over 75: Shows the values hidden as secrets, in this window alone, until the pane hides",
-    @"window: pane Device: tooltip over 75: Saves what is changed now, as the device reads it, as a preset under this name",
-    @"window: pane Network: tooltip over 75: Requests in columns, and each one's headers, bodies and timing, in a window of its own",
-    @"window: pane Performance: tooltip over 75: Frames drawn each second. On a 60 Hz screen 60 is smooth, and fewer while something moves is a stutter a person sees. Still is a screen with nothing moving.",
-    @"window: pane Performance: tooltip over 75: How much of one core the app used in the last second. Under 60% is good; held over 90% it slows the app and drains the battery.",
-    @"window: pane Performance: tooltip over 75: Memory the app holds now. A line that only climbs while the same steps are repeated is a leak."
-  ]];
+  return [NSSet set];
 }
 
 /// What the sweep found under 20×20 points before 1.6 made its controls the least a pointer is sure of: each leaves the

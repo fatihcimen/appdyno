@@ -23,16 +23,13 @@ const RULES = {
 type Rule = keyof typeof RULES;
 
 /**
- * A row a rule finds that is a person's word all the same, by its whole English: held as a frame holds the screen or a
- * load holds high, not as a tool holds a device.
+ * A row a rule finds that is a person's word all the same, by its whole English: held as a frame holds the screen, not
+ * as a tool holds a device.
  */
 const ALLOWED: Record<Rule, readonly string[]> = {
   snake: [],
   flag: [],
-  banned: [
-    'Frames that held the screen for 700 ms or longer.',
-    'How much of one core the app used in the last second. Under 60% is good; held over 90% it slows the app and drains the battery.',
-  ],
+  banned: ['Frames that held the screen for 700 ms or longer.'],
 };
 
 /** Each row's English, once, from every words table. */

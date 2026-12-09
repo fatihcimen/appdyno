@@ -96,7 +96,7 @@ static const double kLine = 28;
     _latestTall.active = YES;
     _latestCard = MVCardInset(_latest, 4, 0);
     _open = MVPlacePrimary(@"Open Network Window", @"networkOpenWindow", self, @selector(openWindow:));
-    _open.toolTip = MVWord(@"Requests in columns, and each one's headers, bodies and timing, in a window of its own");
+    _open.toolTip = MVWord(@"Opens the requests and their details in a window of their own");
     // by the name of the window's own: it does what that one does
     _go = MVPlaceButton(@"Start", @"networkGo", self, @selector(go:));
     // what Start pressed here came to, as the window's foot says it: with the window shut, a refusal showed nowhere

@@ -129,7 +129,7 @@ static NSString *rowsOf(NSDictionary *table) {
 - (NSView *)realBox {
   _realBox = [NSButton checkboxWithTitle:MVWord(@"Show Real Values") target:self action:@selector(realChosen:)];
   _realBox.identifier = @"dataReal";
-  _realBox.toolTip = MVWord(@"Shows the values hidden as secrets, in this window alone, until the pane hides");
+  _realBox.toolTip = MVWord(@"Shows the values hidden as secrets in this window, until the pane hides");
   return _realBox;
 }
 

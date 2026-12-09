@@ -122,7 +122,7 @@ const MVWordRow MVWordTableDevice[] = {
     {"Apply", "Uygula"},
     {"Preset name", "Hazır ayarın adı"},
     {"Save Current", "Şu Ankini Kaydet"},
-    {"Saves what is changed now, as the device reads it, as a preset under this name", "Şu an değişmiş olanı, cihazın okuduğu gibi, bu adla bir hazır ayar olarak kaydeder"},
+    {"Saves what is changed now as a preset under this name", "Şu an değişmiş olanı bu adla bir hazır ayar olarak kaydeder"},
     {"No preset saved", "Hazır ayar yok"},
     {"Applying %@", "%@ uygulanıyor"},
     {"Saving %@", "%@ kaydediliyor"},

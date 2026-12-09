@@ -388,7 +388,7 @@ const MVWordRow MVWordTablePanes[] = {
     {"Value", "Değer"},
     {"The value of the key chosen", "Seçilen anahtarın değeri"},
     {"Set", "Yaz"},
-    {"Shows the values hidden as secrets, in this window alone, until the pane hides", "Gizli diye saklanan değerleri yalnızca bu pencerede, bölme gizlenene dek gösterir"},
+    {"Shows the values hidden as secrets in this window, until the pane hides", "Gizli diye saklanan değerleri bu pencerede, bölme gizlenene dek gösterir"},
     {"%@, %@ files", "%1$@, %2$@ dosya"},
     {"Empty", "Boş"},
     {"%@, %@ file", "%1$@, %2$@ dosya"},

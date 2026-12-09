@@ -14,9 +14,9 @@ typedef struct {
 } MVTrendRow;
 
 static const MVTrendRow kTrends[] = {
-    {"fps", "Frame rate", "fps", "Frames drawn each second. On a 60 Hz screen 60 is smooth, and fewer while something moves is a stutter a person sees. Still is a screen with nothing moving.", 60, 0},
-    {"cpuPercent", "CPU", "%", "How much of one core the app used in the last second. Under 60% is good; held over 90% it slows the app and drains the battery.", 100, 0},
-    {"memoryMb", "Memory", "MB", "Memory the app holds now. A line that only climbs while the same steps are repeated is a leak.", 0, 0.25},
+    {"fps", "Frame rate", "fps", "Frames each second: 60 is smooth on a 60 Hz screen; Still means no motion", 60, 0},
+    {"cpuPercent", "CPU", "%", "Share of one core the app uses. Under 60% is good; over 90% slows the app", 100, 0},
+    {"memoryMb", "Memory", "MB", "Memory the app holds now. A line that only climbs as steps repeat is a leak", 0, 0.25},
 };
 
 /// What a source says of a reading it has not, as a person reads it: the words of a tool's own parts are not theirs.

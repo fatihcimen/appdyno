@@ -77,7 +77,7 @@ static void addSection(NSStackView *column, NSView *heading, NSView *card) {
     _apply = MVPlaceButton(@"Apply", @"devicePresetApply", self, @selector(applyPreset:));
     _presetName = MVSendField(@"devicePresetName", @"Name", @"Preset name", self, @selector(savePreset:));
     _save = MVPlaceButton(@"Save Current", @"devicePresetSave", self, @selector(savePreset:));
-    _save.toolTip = MVWord(@"Saves what is changed now, as the device reads it, as a preset under this name");
+    _save.toolTip = MVWord(@"Saves what is changed now as a preset under this name");
     [self showPresets:@[]];
     _ordered = [MVConditionRow rowsFor:self];
     _certificate = [[MVCertificateRow alloc] initWithPane:self];
