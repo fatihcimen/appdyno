@@ -75,6 +75,8 @@ export function setup(device: FakeDevice = new FakeDevice(nextSerial())) {
     await settle();
   };
   const notes = () => told.filter((m) => m.op === 'note').map((m) => String(m.text));
+  /** What a press came to, said under the toolbar, with the file it names. */
+  const toasts = () => told.filter((m) => m.op === 'toast') as { text: string; file?: string }[];
   const said = () => told.filter((m) => m.op === 'flow').at(-1) as { lines: string[] };
   const lines = () => said().lines;
   const saved = () => {
@@ -100,6 +102,7 @@ export function setup(device: FakeDevice = new FakeDevice(nextSerial())) {
     press,
     toggle,
     notes,
+    toasts,
     lines,
     saved,
   };

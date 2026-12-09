@@ -61,6 +61,16 @@ export async function frontApp(device: Device) {
   return { app, mine: !!app && apps.some((a) => a.id === app), apps };
 }
 
+/**
+ * What a press came to, said once under the toolbar of its window, with the file it wrote for Show in Finder: a `note`
+ * says how the device stands, in its capsule, for seconds.
+ */
+export const toastOf = (text: string, file?: string) => ({
+  op: 'toast' as const,
+  text,
+  ...(file && { file }),
+});
+
 /** A device's name, for a file. */
 export const fileName = (device: Device, hardware: DeviceHardware | undefined) =>
   safeName(hardware?.name ?? hardware?.model ?? device.serial);
@@ -72,8 +82,10 @@ export type WindowParts = {
   session: () => WindowSession;
   /** The device agent, started once for what is asked of the device past the stream: the window needs none of its own. */
   ready: () => Promise<unknown>;
-  /** A line for the person. */
+  /** How the device stands, for the person, as a turn under way. */
   note: (text: string) => void;
+  /** What a press came to, and the file it wrote. */
+  result: (text: string, file?: string) => void;
   /** What is in front, and whether it is the person's own app. */
   frontApp: () => ReturnType<typeof frontApp>;
   /** A file's name for what is taken now: the device's, then the time. */
@@ -82,7 +94,7 @@ export type WindowParts = {
 
 /** Each turn of the picture, the first of which may start the device agent; `turned` hears of each that held. */
 function windowTurns(
-  { device, session, ready, note }: WindowParts,
+  { device, session, ready, note, result }: WindowParts,
   opened: () => boolean,
   turned: (rotation: 0 | 1 | 2 | 3) => void,
 ) {
@@ -108,7 +120,7 @@ function windowTurns(
     // an app that holds the screen as it is, such as a launcher: a turn left asked for would wait for the next app
     rotation = was;
     await device.setOrientation(was);
-    note('The app in front does not turn');
+    result('The app in front does not turn');
   };
   // one at a time: a turn pressed while another waits for the picture would put back what that one asked for, and
   // leave the device turned under an app that does not turn. One that failed holds none back
@@ -121,7 +133,7 @@ function windowTurns(
 
 /** A screenshot to the Desktop and the pasteboard, or to the pasteboard only. */
 async function screenshotOf(parts: WindowParts, copyOnly: boolean) {
-  const { device, hardware, session, ready, note, stem } = parts;
+  const { device, hardware, session, ready, result, stem } = parts;
   // no agent is started for what the device can answer without one
   const own = await device.mirror.screenshot?.('png');
   if (!own) await ready();
@@ -132,10 +144,11 @@ async function screenshotOf(parts: WindowParts, copyOnly: boolean) {
   writeFileSync(file, data, { mode: 0o600 });
   session().tell({ op: 'copied', file });
   if (!copyOnly) {
-    note(`Saved to the Desktop and copied`);
+    result('Saved to the Desktop and copied', file);
     return;
   }
-  note('Copied');
+  // the file is gone in 2 s: nothing to show in Finder
+  result('Copied');
   await pause(2_000);
   rmSync(file, { force: true });
 }
@@ -192,10 +205,10 @@ function windowApps({ device, hardware, session, ready }: WindowParts, policy: P
  * `policy`'s apps as the Links and Push panes do. `turned` hears of each turn of the device that held.
  */
 /** A shake, as an emulator's accelerometer reads one: only what its driver can shake offers it. */
-async function shaken(device: Device, note: (text: string) => void) {
+async function shaken(device: Device, result: (text: string) => void) {
   if (!device.shake) throw new Error(NOT_SHAKEN);
   const said = await device.shake();
-  note(said ? `Shaken: ${said}` : 'Shaken');
+  result(said ? `Shaken: ${said}` : 'Shaken');
 }
 
 /** Said where a device has no shake of its own, as a simulator has none a tool can send. */
@@ -213,6 +226,7 @@ export function windowControls(
 ) {
   let opened: Promise<unknown> | undefined;
   const note = (text: string) => session().tell({ op: 'note', text });
+  const result = (text: string, file?: string) => session().tell(toastOf(text, file));
   const trying = (work: () => Promise<unknown>) =>
     void work().catch((e: unknown) => note(e instanceof Error ? e.message : String(e)));
   const parts: WindowParts = {
@@ -225,6 +239,7 @@ export function windowControls(
         throw e;
       })),
     note,
+    result,
     frontApp: () => frontApp(device),
     stem: () => `${fileName(device, hardware)} ${stamp()}`,
   };
@@ -294,7 +309,7 @@ export function windowControls(
       else if (m.name === 'dashboard') trying(measures.dashboard);
       else if (m.name === 'screenshot' || m.name === 'copy')
         trying(() => screenshotOf(parts, m.name === 'copy'));
-      else if (m.name === 'shake') trying(() => shaken(device, note));
+      else if (m.name === 'shake') trying(() => shaken(device, result));
     },
 
     /** A movie still being made ends with the window, and keeps what it has. */

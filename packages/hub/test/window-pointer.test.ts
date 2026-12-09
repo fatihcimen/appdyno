@@ -226,6 +226,7 @@ describe('the element under the pointer', () => {
     const acts = t.device.calls.filter((c) => c.name === 'act').length;
     t.flow.onWindow({ op: 'pick', x: 0.5, y: 350 / 2400, as: 'copy' });
     expect(t.told.at(-2)).toEqual({ op: 'copyText', text: 'role=button text="Form"' });
+    expect(t.told.at(-1)).toEqual({ op: 'toast', text: 'Copied role=button text="Form"' });
     expect(t.device.calls.filter((c) => c.name === 'act')).toHaveLength(acts);
   });
 
@@ -237,6 +238,7 @@ describe('the element under the pointer', () => {
     t.flow.onWindow({ op: 'pick', x: 0.5, y: 750 / 2400, as: 'assert' });
     await t.settle();
     expect(t.lines().at(-1)).toBe('assert id=result check=text equals="Gönderildi"');
+    expect(t.toasts().at(-1)?.text).toBe('Added assert id=result check=text equals="Gönderildi"');
     t.flow.onWindow({ op: 'pick', x: 0.5, y: 150 / 2400, as: 'assert' });
     await t.settle();
     expect(t.lines().at(-1)).toBe('assert text="Bilgiler"');
@@ -251,7 +253,7 @@ describe('the element under the pointer', () => {
   it('says so of a place with nothing named', async () => {
     const t = await opened();
     t.flow.onWindow({ op: 'pick', x: 0.5, y: 0.9, as: 'copy' });
-    expect(t.notes().at(-1)).toBe('Nothing is named there');
+    expect(t.toasts().at(-1)).toEqual({ op: 'toast', text: 'Nothing is named there' });
   });
 });
 

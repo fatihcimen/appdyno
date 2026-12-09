@@ -75,7 +75,7 @@ describe("a window's controls", () => {
       });
       controls.press('rotateRight');
       await vi.waitFor(
-        () => expect(told).toContainEqual({ op: 'note', text: 'The app in front does not turn' }),
+        () => expect(told).toContainEqual({ op: 'toast', text: 'The app in front does not turn' }),
         WAIT,
       );
       expect(mocks(device).setOrientation.mock.calls).toEqual([[3], [0]]);
@@ -94,7 +94,8 @@ describe("a window's controls", () => {
       });
       controls.press('rotateLeft');
       controls.press('rotateRight');
-      const notes = () => told.filter((m) => m.text === 'The app in front does not turn');
+      const notes = () =>
+        told.filter((m) => m.op === 'toast' && m.text === 'The app in front does not turn');
       await vi.waitFor(() => expect(notes()).toHaveLength(2), WAIT);
       expect(mocks(device).setOrientation.mock.calls.at(-1)).toEqual([0]);
     }),
@@ -124,13 +125,17 @@ describe("a window's captures", () => {
     mkdirSync(join(home, 'Desktop'), { recursive: true });
     const { controls, told } = fixture('ios');
     controls.onWindow({ op: 'control', name: 'screenshot' });
-    await vi.waitFor(
-      () => expect(told).toContainEqual({ op: 'note', text: 'Saved to the Desktop and copied' }),
-      WAIT,
-    );
+    await vi.waitFor(() => expect(told.some((m) => m.op === 'toast')).toBe(true), WAIT);
     const copied = told.find((m) => m.op === 'copied') as { file: string };
     expect(copied.file).toContain(join(home, 'Desktop'));
     expect(existsSync(copied.file)).toBe(true);
+    // the toast's Show in Finder shows the file saved
+    expect(told).toContainEqual({
+      op: 'toast',
+      text: 'Saved to the Desktop and copied',
+      file: copied.file,
+    });
+    expect(told.filter((m) => m.op === 'note')).toEqual([]);
   });
 
   it('shakes what its driver can shake, and says where it cannot', async () => {
@@ -138,7 +143,7 @@ describe("a window's captures", () => {
     const emulator = fixture('android', { shake });
     emulator.controls.onWindow({ op: 'control', name: 'shake' });
     await vi.waitFor(
-      () => expect(emulator.told).toContainEqual({ op: 'note', text: 'Shaken' }),
+      () => expect(emulator.told).toContainEqual({ op: 'toast', text: 'Shaken' }),
       WAIT,
     );
     const simulator = fixture('ios');
@@ -156,6 +161,8 @@ describe("a window's captures", () => {
     } as unknown as Partial<Device>);
     controls.onWindow({ op: 'control', name: 'copy' });
     await vi.waitFor(() => expect(told.some((m) => m.op === 'copied')).toBe(true), WAIT);
+    // a file gone in 2 s is none to show in Finder
+    await vi.waitFor(() => expect(told).toContainEqual({ op: 'toast', text: 'Copied' }), WAIT);
     expect(screenshot).toHaveBeenCalledWith('png');
     expect(mocks(device).open).not.toHaveBeenCalled();
   });
@@ -168,7 +175,11 @@ describe("a window's captures", () => {
     controls.onWindow({ op: 'control', name: 'record' });
     await vi.waitFor(() => {
       expect(told).toContainEqual({ op: 'recording', on: false });
-      expect(told).toContainEqual({ op: 'note', text: 'Saved to Movies: 12 frames' });
+      expect(told).toContainEqual({
+        op: 'toast',
+        text: 'Saved to Movies: 12 frames',
+        file: expect.stringMatching(/\/Movies\/.+\.mp4$/) as unknown,
+      });
     }, WAIT);
   });
 
@@ -184,8 +195,9 @@ describe("a window's captures", () => {
     await vi.waitFor(() => {
       expect(told).toContainEqual({ op: 'recording', on: false });
       expect(told).toContainEqual({
-        op: 'note',
+        op: 'toast',
         text: 'Saved to Movies: 90 frames in 3.0 s (the stream ended, so the movie ends here)',
+        file: expect.stringMatching(/\/Movies\/.+\.mp4$/) as unknown,
       });
     }, WAIT);
     told.length = 0;
@@ -193,7 +205,7 @@ describe("a window's captures", () => {
     await vi.waitFor(() => expect(told).toContainEqual({ op: 'recording', on: true }), WAIT);
     expect(recording.start).toHaveBeenCalledTimes(2);
     expect(recording.stop).not.toHaveBeenCalled();
-    expect(told.filter((m) => m.op === 'note')).toEqual([]);
+    expect(told.filter((m) => m.op === 'note' || m.op === 'toast')).toEqual([]);
   });
 
   it('a movie to a file given, ended by the viewer, answers its own stop with itself whatever was recorded since', async () => {
@@ -206,9 +218,13 @@ describe("a window's captures", () => {
     ended({ frames: 90, seconds: 3 });
     controls.onWindow({ op: 'control', name: 'record' });
     await vi.waitFor(() => expect(told).toContainEqual({ op: 'recording', on: true }), WAIT);
-    await expect(stop()).resolves.toEqual({ kept: true, what: '90 frames in 3.0 s' });
+    await expect(stop()).resolves.toEqual({
+      kept: true,
+      what: '90 frames in 3.0 s',
+      file: '/tmp/given.mp4',
+    });
     expect(recording.stop).not.toHaveBeenCalled();
-    expect(told.filter((m) => m.op === 'note')).toEqual([]);
+    expect(told.filter((m) => m.op === 'note' || m.op === 'toast')).toEqual([]);
   });
 
   it("records by the device's own recorder where the picture is no stream", async () => {

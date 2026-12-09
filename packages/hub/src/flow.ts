@@ -16,7 +16,7 @@ import { type Flow, type FlowStep, type Recording, stepLine } from '@appdyno/flo
 import { windowSteps } from './window-steps.js';
 import { endNote, recordedSteps } from './flow-words.js';
 import { windowReplay } from './window-replay.js';
-import { fileName, frontApp, stamp, type WindowSession } from './controls.js';
+import { fileName, frontApp, stamp, toastOf, type WindowSession } from './controls.js';
 import { windowInspector } from './inspect.js';
 import { windowContext } from './measures.js';
 import { pathOn } from './path-state.js';
@@ -45,7 +45,7 @@ const frontNote = (app: string | undefined) =>
     ? `${app} is in front: a replay must start there`
     : 'What is in front has no name: a replay must start there';
 
-/** A save in the bar's capsule, which has room for few words: none to look at is no news. */
+/** A save as the toast under the toolbar says it, with the file a click away: none to look at is no news. */
 const savedNote = (where: string, steps: number, notes: number) =>
   `Saved ${where}: ${steps} steps${notes ? `, ${notes} to look at` : ''}`;
 
@@ -245,7 +245,7 @@ export function windowFlow(
     inspector.again(true);
     const r = loadRecording(own, serial);
     const saved = r && savedRecording(r, device, hardware, ending, follow.latest());
-    if (r) say(saved?.said ?? 'Nothing was recorded');
+    if (r) session().tell(toastOf(saved?.said ?? 'Nothing was recorded', saved?.shown.file));
     tellFlow(saved ? r : undefined, saved?.shown);
   };
 

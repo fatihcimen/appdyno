@@ -418,7 +418,7 @@ describe('a flow recorded in a window', () => {
     t.flow.onWindow({ op: 'control', name: 'recordFlow' });
     t.flow.onWindow({ op: 'control', name: 'recordFlow' });
     await t.settle();
-    expect(t.notes().filter((n) => n.startsWith('Saved'))).toHaveLength(1);
+    expect(t.toasts().filter((n) => n.text.startsWith('Saved'))).toHaveLength(1);
   });
 
   it('takes a recording that an agent started, and lets go when it stops', async () => {
@@ -461,12 +461,15 @@ describe('a flow recorded in a window', () => {
       await t.click(FORM_BUTTON.x, FORM_BUTTON.y);
       await t.toggle();
       expect(t.saved().file).toBe(where ?? t.saved().file);
-      // the first ends on the form it opened from the home screen, the second on the form it began on
-      expect(t.notes().at(-1)).toBe(
-        where
+      // the first ends on the form it opened from the home screen, the second on the form it began on; its Show in
+      // Finder shows the file saved
+      expect(t.toasts().at(-1)).toEqual({
+        op: 'toast',
+        text: where
           ? "Saved in the goal's folder: 2 steps, 1 to look at"
           : 'Saved to the Desktop: 2 steps',
-      );
+        file: t.saved().file,
+      });
     }
     expect(readdirSync(join(home, 'Desktop')).filter((f) => f.endsWith('.flow'))).toHaveLength(1);
     closePath(t.device.serial);
@@ -491,7 +494,7 @@ describe('a flow recorded in a window', () => {
     const t = setup();
     await t.toggle();
     await t.toggle();
-    expect(t.notes().at(-1)).toBe('Nothing was recorded');
+    expect(t.toasts().at(-1)).toEqual({ op: 'toast', text: 'Nothing was recorded' });
     expect(readdirSync(join(home, 'Desktop')).filter((f) => f.endsWith('.flow'))).toEqual([]);
   });
 

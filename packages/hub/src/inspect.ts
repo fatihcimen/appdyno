@@ -11,6 +11,7 @@ import {
 import { elementUnder, type FlowStep, selectorLine, stepLine } from '@appdyno/flows';
 import { STANDARDS, type A11yFinding, type Standard } from '@appdyno/protocol';
 import { type Aim, aimAt, named, type Policy, type Size, stepOf } from '@appdyno/ops';
+import { toastOf } from './controls.js';
 import { auditMessage, type Audit, namesOf, saveScan, windowScans } from './inspect-audit.js';
 import { baselineFor, chooseBaseline } from './window-baseline.js';
 
@@ -289,19 +290,23 @@ export function windowInspector(o: InspectPort) {
   };
 }
 
-/** A click that is no touch: it copies what names an element, or checks it. */
+/**
+ * A click that is no touch: it copies what names an element, or checks it. What it came to is a toast; a click that
+ * asks for a recording first is told so as a refusal is, in the capsule.
+ */
 function pick(o: InspectPort, m: ViewerSaid<'pick'>) {
   const u = under(o, { x: m.x, y: m.y });
   if (!u?.e) {
-    o.say('Nothing is named there');
+    o.tell(toastOf('Nothing is named there'));
     return;
   }
   if (m.as === 'copy') {
     const text = selectorLine(named(u.screen, u.e).selector);
     o.tell({ op: 'copyText', text });
-    o.say(`Copied ${text}`);
+    o.tell(toastOf(`Copied ${text}`));
     return;
   }
   const { step, aim } = assertion(u.screen, u.e);
-  o.say(o.assert(step, aim) ? `Added ${stepLine(step)}` : 'Start a recording first');
+  if (o.assert(step, aim)) o.tell(toastOf(`Added ${stepLine(step)}`));
+  else o.say('Start a recording first');
 }

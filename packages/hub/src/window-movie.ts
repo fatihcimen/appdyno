@@ -6,11 +6,11 @@ import type { WindowParts } from './controls.js';
 
 const RECORD_MAX_S = 3_600;
 
-/** How a movie ended: what it came to in words, and why it ended early or holds little. */
-export type MovieEnd = { kept: boolean; what: string; why?: string };
+/** How a movie ended: what it came to in words, why it ended early or holds little, and the file it is in. */
+export type MovieEnd = { kept: boolean; what: string; why?: string; file?: string };
 
 /** A window's movie: one at a time, by what its source has, into the person's Movies or a file given. */
-export function windowMovie({ device, session, note, stem }: WindowParts) {
+export function windowMovie({ device, session, result, stem }: WindowParts) {
   let stopRecording: (() => Promise<MovieEnd>) | undefined;
 
   /**
@@ -32,6 +32,7 @@ export function windowMovie({ device, session, note, stem }: WindowParts) {
           kept: r.frames > 0,
           what: `${r.frames} frames${took}`,
           ...(r.why && { why: r.why }),
+          file,
         };
       };
       // its frames as the stream has them: nothing is encoded twice
@@ -50,16 +51,24 @@ export function windowMovie({ device, session, note, stem }: WindowParts) {
       finish = async () => {
         const { files, note: why } = await recorder.stop(handle);
         const what = `${files.length} file${files.length > 1 ? 's' : ''}`;
-        return { kept: files.length > 0, what, ...(why && { why }) };
+        return {
+          kept: files.length > 0,
+          what,
+          ...(why && { why }),
+          ...(files[0] && { file: files[0] }),
+        };
       };
     }
     stopRecording = stop;
     return stop;
   };
 
-  /** What a movie into Movies came to: one that ended early and holds something says both. */
-  const say = ({ kept, what, why }: MovieEnd) =>
-    note(kept && why ? `Saved to Movies: ${what} (${why})` : (why ?? `Saved to Movies: ${what}`));
+  /** What a movie into Movies came to: one that ended early and holds something says both, and where it is. */
+  const say = ({ kept, what, why, file }: MovieEnd) =>
+    result(
+      kept && why ? `Saved to Movies: ${what} (${why})` : (why ?? `Saved to Movies: ${what}`),
+      kept ? file : undefined,
+    );
 
   /** The Record button: a movie into Movies, or the end of the one running. */
   const record = async () => {

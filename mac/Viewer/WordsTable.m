@@ -340,9 +340,10 @@ const MVWordRow MVWordTable[] = {
     {"Nothing to compare", "Karşılaştırılacak bir şey yok"},
     {"Waiting for %@", "%@ bekleniyor"},
     {"Against %@", "%@ ile karşılaştırma"},
-    // notes a window says for a few seconds
+    // what a press came to, said in the toast, and notes a window says for a few seconds
     {"Copied", "Kopyalandı"},
     {"Copied %@", "Kopyalandı: %@"},
+    {"Added %@", "Eklendi: %@"},
     {"Saved to the Desktop and copied", "Masaüstüne kaydedildi ve kopyalandı"},
     {"Saved to Movies: %@", "Filmler'e kaydedildi: %@"},
     {"%@ frames in %@ s", "%2$@ saniyede %1$@ kare"},
