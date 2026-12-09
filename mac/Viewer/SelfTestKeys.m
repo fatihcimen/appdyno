@@ -199,9 +199,11 @@ void MVCheckKeys(void) {
     if ([system containsObject:key]) [taken addObject:said];
     NSArray *meanings = standard[key];
     if (!meanings || means(item, meanings)) continue;
-    if ([exceptions[key] indexOfObjectPassingTest:^BOOL(NSString *named, __unused NSUInteger i, __unused BOOL *stop) {
-          return [item.title hasPrefix:named];
-        }] != NSNotFound) continue;
+    // a key with no exception named has none: asked of no list, the index is 0, which is no NSNotFound
+    NSArray<NSString *> *named = exceptions[key];
+    if (named && [named indexOfObjectPassingTest:^BOOL(NSString *one, __unused NSUInteger i, __unused BOOL *stop) {
+                   return [item.title hasPrefix:one];
+                 }] != NSNotFound) continue;
     broken[key] = said;
   }
   MVCheck(@"keys: no item takes a key the system keeps", !taken.count, [taken.array componentsJoinedByString:@"; "]);
