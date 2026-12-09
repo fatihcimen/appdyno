@@ -1,9 +1,10 @@
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { Cannot, cannot, deviceStateFile, stateDir, thisOwner } from '@appdyno/core';
+import { Cannot, cannot, deviceStateFile, stateDir, stoppable, thisOwner } from '@appdyno/core';
 import { DeviceError, type Tree } from '@appdyno/protocol';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { sampleLaunches } from '../src/ios-perf.js';
 import { IosSimulatorPerf } from '../src/perf.js';
 import { IosPhoneDevice } from '../src/phone.js';
 import { IosPhonePerf } from '../src/phone-perf.js';
@@ -340,4 +341,30 @@ describe('an app on a simulator', () => {
     );
     await expect(perf.pid(APP)).resolves.toBe(4242);
   });
+});
+
+describe('launches sampled', () => {
+  it(
+    "end between two at a cancel, as a phone's launch takes none of its own",
+    fakeTimed(async () => {
+      const stop = new AbortController();
+      const did: string[] = [];
+      const each = {
+        prepare: () => {
+          did.push('prepare');
+          return Promise.resolve();
+        },
+        // the cancel comes as the second launch runs, which goes on to its end
+        launch: () => {
+          did.push('launch');
+          if (did.length === 4) stop.abort();
+          return Promise.resolve(100);
+        },
+      };
+      await expect(stoppable(stop.signal, () => sampleLaunches(5, each))).rejects.toMatchObject({
+        code: 'CANCELLED',
+      });
+      expect(did).toEqual(['prepare', 'launch', 'prepare', 'launch']);
+    }),
+  );
 });

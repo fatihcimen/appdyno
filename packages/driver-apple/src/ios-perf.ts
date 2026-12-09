@@ -1,4 +1,12 @@
-import { Cannot, cannot, reportProgress, sleep, type CompileMode, must } from '@appdyno/core';
+import {
+  Cannot,
+  cannot,
+  reportProgress,
+  sleep,
+  throwIfCancelled,
+  type CompileMode,
+  must,
+} from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 
 const SHOWN_WITHIN_MS = 20_000;
@@ -21,6 +29,8 @@ export async function sampleLaunches(
 ) {
   const samples: number[] = [];
   for (let i = 0; i < repeats + 1; i++) {
+    // a phone's launch takes no cancel of its own: a run is the furthest one goes on past it
+    throwIfCancelled('the launches');
     reportProgress(`launch ${i + 1} of ${repeats + 1}`);
     await each.prepare();
     await sleep(BEFORE_A_LAUNCH_MS);

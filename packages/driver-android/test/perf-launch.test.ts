@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { CompileMode } from '@appdyno/core';
+import { stoppable, type CompileMode } from '@appdyno/core';
+import { fakeTimed } from '@appdyno/testing/fake-time.js';
 import { launch } from '../src/perf/launch.js';
 import type { PerfDevice } from '../src/perf/shared.js';
 
@@ -89,4 +90,29 @@ describe('a launch the system times with no state', () => {
       vi.useRealTimers();
     }
   });
+});
+
+describe('launches cancelled', () => {
+  it(
+    'end between two at the latest, where the shell of a launch under way takes no cancel',
+    fakeTimed(async () => {
+      const stop = new AbortController();
+      let launched = 0;
+      const d = {
+        readyToMeasure: () => Promise.resolve(),
+        ensureAwake: () => Promise.resolve({ woke: false, unlocked: false, locked: false }),
+        shell: (command: string) => {
+          if (command.includes('resolve-activity')) return Promise.resolve('dev.app/.Main\n');
+          if (!command.includes('am start -W')) return Promise.resolve('');
+          // the cancel comes as the second launch runs, which goes on to its end
+          if (++launched === 2) stop.abort();
+          return Promise.resolve('LaunchState: COLD\nTotalTime: 400\n');
+        },
+      } as unknown as PerfDevice;
+      await expect(
+        stoppable(stop.signal, () => launch(d, 'dev.app', { repeats: 5 })),
+      ).rejects.toMatchObject({ code: 'CANCELLED' });
+      expect(launched).toBe(2);
+    }),
+  );
 });

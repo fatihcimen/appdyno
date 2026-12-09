@@ -9,6 +9,7 @@ import {
   type StartupAnalysis,
   run,
   reportProgress,
+  throwIfCancelled,
 } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { assertPkg } from '../adb.js';
@@ -164,6 +165,8 @@ export async function launch(
       await sh(d, `am start -W ${component} > /dev/null`, 60_000);
     }
     for (let i = 0; i <= repeats; i++) {
+      // a cancel ends the launches between two at the latest, where a wait of its own took none
+      throwIfCancelled('the launches');
       reportProgress(`launch ${i + 1} of ${repeats + 1}`);
       await prepare();
       const s = await launchOnce();

@@ -10,6 +10,7 @@ import {
   type SurfaceFrames,
   pause,
   reportProgress,
+  throwIfCancelled,
   median,
   round1,
   must,
@@ -312,6 +313,8 @@ export function perfScrollOp(ctx: ServerContext) {
       };
       let ended = false;
       for (let r = 0; r < repeats; r++) {
+        // a cancel ends the rounds between two at the latest, whatever a swipe takes of one
+        throwIfCancelled('the scroll');
         reportProgress(`scroll round ${r + 1} of ${repeats}`);
         const m0 = await readMemory(pkg);
         // new rows are the cost a person feels, so a list goes on for as long as it moves, and one at its end, the first
