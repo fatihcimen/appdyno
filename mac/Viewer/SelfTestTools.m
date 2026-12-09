@@ -3,6 +3,7 @@
 #import "Place.h"
 #import "RunPage.h"
 #import "SelfTest.h"
+#import "Wait.h"
 #import "Words.h"
 
 static NSMutableArray<NSDictionary *> *gAsked;
@@ -29,6 +30,27 @@ static BOOL turning(NSView *view) {
   for (NSView *sub in view.subviews)
     if (turning(sub)) return YES;
   return NO;
+}
+
+/// The wait that shows under a view.
+static MVWaitView *_Nullable waitShown(NSView *view) {
+  if ([view isKindOfClass:MVWaitView.class] && !view.hiddenOrHasHiddenAncestor) return (MVWaitView *)view;
+  for (NSView *sub in view.subviews) {
+    MVWaitView *found = waitShown(sub);
+    if (found) return found;
+  }
+  return nil;
+}
+
+/// A run under way said Running… beside a spinner and no time, however long it ran: it stands as every wait does, its
+/// Stop the row's own button, which the hub takes to stop it.
+static void checkRunWait(MVHub *hub, NSString *name) {
+  MVWaitView *wait = waitShown(hub.room.window.contentView);
+  NSProgressIndicator *spinner = wait.indicator;
+  MVCheck(@"tools: a run under way shows a spinner beside Running…, in its result's place", spinner.style == NSProgressIndicatorStyleSpinning && !spinner.hiddenOrHasHiddenAncestor && [wait.words isEqual:MVWord(@"Running…")], wait.words);
+  wait.since = [NSDate dateWithTimeIntervalSinceNow:-12];
+  NSButton *stop = MVFindControl(hub.room.window.contentView, [@"run:" stringByAppendingString:name]);
+  MVCheck(@"tools: past 3 s it says how long it has run, its Stop the row's own button", [wait.elapsed isEqual:MVFormat(@"%@ s", @[@"12"])] && wait.ticking && !wait.stop && [stop.title isEqual:MVWord(@"Stop")], wait.elapsed);
 }
 
 /// The label that says these words, under a view.
@@ -86,6 +108,7 @@ void MVCheckTools(MVHub *hub) {
   [hub showClients:@{@"run": @{@"name": @"compare", @"text": @"launch 553 ms slower\n"}}];
   MVPump(0.1);
   MVCheck(@"tools: something turns while a run is under way", turning(hub.room.window.contentView), nil);
+  checkRunWait(hub, @"compare");
   MVCheck(@"tools: a log stays behind Show Details", ![wordsOf(hub) containsString:@"launch 553 ms slower"], wordsOf(hub));
   [hub pokeClick:@"details:compare"];
   MVPump(0.1);

@@ -1,10 +1,11 @@
 // One row of Tools: what it does, and once it has run, what came of it in a person's words, with its device, how long it
 // took and its page. What the command said in full stays behind Show Details, as it is full of ids and paths.
 #import "Place.h"
+#import "Wait.h"
 #import "Words.h"
 
 static const NSUInteger kLinesShown = 10;
-static const double kRowLeast = 40, kRowInset = 7, kShowSeconds = 0.2, kTileSide = 30, kEndGrows = 1.35;
+static const double kRowLeast = 40, kRowInset = 7, kShowSeconds = 0.2, kTileSide = 30, kEndGrows = 1.35, kWaitWide = 320;
 
 /// A row's own mark.
 static NSString *symbolOf(NSString *name) {
@@ -50,7 +51,8 @@ static NSString *durationOf(double seconds) {
 @implementation MVToolRow {
   NSTextField *_title, *_hint, *_result, *_meta, *_log;
   MVInk *_mark;
-  NSProgressIndicator *_turning;
+  /// A run under way, as every wait is shown, in its result's place; its Stop is the row's own button.
+  MVWaitView *_wait;
   NSStackView *_resultLine;
   NSView *_lackChip;
   NSButton *_open, *_details;
@@ -76,11 +78,9 @@ static NSString *durationOf(double seconds) {
     _mark = [[MVInk alloc] initWithSymbol:@"circle" color:MVQuietColor() size:12];
     [_mark.widthAnchor constraintEqualToConstant:16].active = YES;
     _result = MVParagraph(@"", MVStyleCallout);
-    _turning = [NSProgressIndicator new];
-    _turning.style = NSProgressIndicatorStyleSpinning;
-    _turning.controlSize = NSControlSizeSmall;
-    _turning.hidden = YES;
-    _resultLine = [NSStackView stackViewWithViews:@[_turning, _mark, _result]];
+    _wait = MVNewWait(MVStyleCallout, kWaitWide);
+    _wait.hidden = YES;
+    _resultLine = [NSStackView stackViewWithViews:@[_wait, _mark, _result]];
     _resultLine.spacing = 4;
     _resultLine.hidden = YES;
     _meta = MVContentText(@"", MVStyleSub);
@@ -115,24 +115,23 @@ static NSString *durationOf(double seconds) {
   if (lack) MVChipSay(_lackChip, lack);
 }
 
-- (void)tell:(NSString *)word symbol:(NSString *)symbol color:(NSColor *)color {
+/// Its result line in its hint's place, coming in the first time: what a run is at while it runs, what it came to once
+/// it has ended.
+- (void)showLine:(BOOL)waits {
   BOOL fresh = _resultLine.hidden;
   _hint.hidden = YES;
   _resultLine.hidden = NO;
-  [_mark paint:symbol color:color];
-  _result.stringValue = MVWord(word);
+  _wait.hidden = !waits;
+  _mark.hidden = _result.hidden = waits;
   if (!fresh) return;
   _resultLine.wantsLayer = YES;
   MVFade(_resultLine.layer, 0, 1, kShowSeconds);
 }
 
-/// Something turns only while something runs, and a person who asked for less motion has the still mark and the words.
-- (void)turn:(BOOL)on {
-  BOOL turns = on && MVMoves();
-  _turning.hidden = !turns;
-  _mark.hidden = turns;
-  if (turns) [_turning startAnimation:nil];
-  else [_turning stopAnimation:nil];
+- (void)tell:(NSString *)word symbol:(NSString *)symbol color:(NSColor *)color {
+  [_mark paint:symbol color:color];
+  _result.stringValue = MVWord(word);
+  [self showLine:NO];
 }
 
 - (void)began:(NSDictionary *)run device:(nullable NSString *)device {
@@ -147,8 +146,9 @@ static NSString *durationOf(double seconds) {
   _open.hidden = _meta.hidden = YES;
   _details.hidden = NO;
   _button.title = MVWord(@"Stop");
-  [self tell:@"Running…" symbol:@"circle.dotted" color:MVQuietColor()];
-  [self turn:YES];
+  _wait.words = MVWord(@"Running…");
+  _wait.since = _began;
+  [self showLine:YES];
 }
 
 - (void)heardText:(NSString *)text {
@@ -171,7 +171,6 @@ static NSString *durationOf(double seconds) {
        color:plain ? MVQuietColor() : more          ? MVOrange()
                                   : good || stopped ? MVGreen()
                                                     : MVRed()];
-  [self turn:NO];
   [_resultLine layoutSubtreeIfNeeded];
   MVPulse(_mark, kEndGrows);
   MVAnnounce(sentence);
