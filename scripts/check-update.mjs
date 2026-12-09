@@ -9,6 +9,7 @@ import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync }
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { URL } from 'node:url';
 import { promisify } from 'node:util';
 import { update, verifyRelease } from '@appdyno/cli';
 import { must } from '@appdyno/core';
@@ -136,11 +137,14 @@ async function registryWith(change) {
     const headers = { accept: req.headers.accept ?? '*/*' };
     const url = String(req.url);
     // a path of the registry's and nothing else: this asks the registry alone
-    if (!url.startsWith('/')) {
+    const path = url.slice(1);
+    const target =
+      url.startsWith('/') && URL.canParse(path, UPSTREAM) ? new URL(path, UPSTREAM) : undefined;
+    if (target?.origin !== new URL(UPSTREAM).origin) {
       res.writeHead(400).end();
       return;
     }
-    const upstream = await fetch(`${UPSTREAM}${url.slice(1)}`, { headers });
+    const upstream = await fetch(target, { headers });
     let body = Buffer.from(await upstream.arrayBuffer());
     // pnpm follows a packument's tarball address, so it has to lead back here
     if (!url.endsWith('.tgz')) body = Buffer.from(body.toString().replaceAll(UPSTREAM, registry));
