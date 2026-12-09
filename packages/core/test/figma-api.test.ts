@@ -292,7 +292,7 @@ describe('a Figma frame read by its link', () => {
     expect(figma.kinds()).toEqual(['meta', 'meta', 'nodes', 'images', 'png']);
   });
 
-  it('says an unreachable Figma, and an answer with no version, in words of its own', async () => {
+  it('says an unreachable Figma, an answer cut off or with no version, and a node gone, in words of its own', async () => {
     const cut = () => Promise.reject(new Error(`connect failed with header ${TOKEN}`));
     use({ tool: fakeKeychain(TOKEN).tool, fetch: cut });
     const e = await refusal(readFigmaFrame(AT));
@@ -302,6 +302,22 @@ describe('a Figma frame read by its link', () => {
     expect((await refusal(readFigmaFrame(AT))).message).toBe(
       "Figma's answer of the file gave no version",
     );
+    // an answer cut off as it is read
+    const cutOff = () =>
+      new Response(
+        new ReadableStream({
+          start: (c) => {
+            c.error(new Error(`reset ${TOKEN}`));
+          },
+        }),
+      );
+    use({ tool: fakeKeychain(TOKEN).tool, fetch: fakeFigma({ nodes: cutOff }).fetch });
+    expect((await refusal(readFigmaFrame(AT))).message).toBe('Figma could not be reached');
+    // a node the file does not hold
+    const none = () => json({ nodes: { '1:2': null } });
+    use({ tool: fakeKeychain(TOKEN).tool, fetch: fakeFigma({ nodes: none }).fetch });
+    const gone = await refusal(readFigmaFrame(AT));
+    expect([gone.code, gone.message]).toEqual(['NOT_FOUND', 'the file has no node 1:2']);
   });
 
   it('refuses what is no file key or node id before any call', async () => {

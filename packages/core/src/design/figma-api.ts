@@ -139,6 +139,16 @@ async function errorOf(r: Response) {
 
 type Call = (path: string, query?: Record<string, string>) => Promise<Response>;
 
+/** A call that did not reach Figma, or an answer cut off: in words of its own, as what failed may hold the header. */
+function unreached() {
+  note(0, 'Figma could not be reached');
+  return new DeviceError(
+    'OFFLINE',
+    'Figma could not be reached',
+    `check the network, or ${asFile}`,
+  );
+}
+
 /**
  * A call of Figma's API with the token in its header, and no redirect followed: a header goes where a redirect sends
  * it. A 429 with a wait under 10 s is waited and called once more; any other refusal is said, and kept as the last
@@ -155,13 +165,7 @@ function caller(token: string, ways: FigmaWays): Call {
         signal: AbortSignal.timeout(CALL_MS),
       });
     } catch {
-      // in words of its own: what failed may hold the header
-      note(0, 'Figma could not be reached');
-      throw new DeviceError(
-        'OFFLINE',
-        'Figma could not be reached',
-        `check the network, or ${asFile}`,
-      );
+      throw unreached();
     }
   };
   return async (path, query = {}) => {
@@ -274,7 +278,9 @@ export async function readFigmaFrame(
     note(200, `frame ${nodeId} of version ${version}, kept from before`);
     return { ...kept, version, cached: true };
   }
-  const text = await (await call(`/v1/files/${key}/nodes`, { ids: nodeId })).text();
+  const text = await (await call(`/v1/files/${key}/nodes`, { ids: nodeId })).text().catch(() => {
+    throw unreached();
+  });
   if (text.length > MOST_NODES_BYTES)
     throw new DeviceError('INVALID_ARGUMENT', `node ${nodeId} is over 20 MB: give one frame`);
   let nodes: unknown;
@@ -283,6 +289,13 @@ export async function readFigmaFrame(
   } catch {
     throw new DeviceError('UNSUPPORTED', "Figma's nodes answer is no JSON", asFile);
   }
+  // Figma's word for a node the file does not hold, or no longer does
+  if (record(record(nodes)?.nodes)?.[nodeId] === null)
+    throw new DeviceError(
+      'NOT_FOUND',
+      `the file has no node ${nodeId}`,
+      "copy the frame's link again: the frame may have been deleted",
+    );
   const frame = frameOfJson(nodes, nodeId, at.url);
   const s = Number.isFinite(scale) ? Math.min(MOST_FIGMA_SCALE, Math.max(0.01, scale)) : 2;
   const query = { ids: nodeId, scale: String(Math.round(s * 100) / 100), format: 'png' };
