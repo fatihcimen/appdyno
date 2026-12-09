@@ -32,11 +32,11 @@ afterEach(() => {
   rmSync(state, { recursive: true, force: true });
 });
 
-/** A probe whose requests a test sets, and which keeps what it is told. */
-function probe(entries: NetworkEntry[] = []) {
+/** A probe, or a Flutter app's own profile, whose requests a test sets, and which keeps what it is told. */
+function probe(entries: NetworkEntry[] = [], via: 'probe' | 'dart' = 'probe') {
   const told: NetworkControl[] = [];
   const source: NetworkSource = {
-    paths: () => Promise.resolve([{ via: 'probe', sees: 'the requests' }]),
+    paths: () => Promise.resolve([{ via, sees: 'the requests' }]),
     start: (via) => Promise.resolve<NetworkHandle>({ via }),
     read: () => Promise.resolve({ entries: entries.map((e, id) => ({ ...e, id })) }),
     stop: () => Promise.resolve({ entries: entries.map((e, id) => ({ ...e, id })) }),
@@ -45,15 +45,15 @@ function probe(entries: NetworkEntry[] = []) {
   return { source, told, entries };
 }
 
-/** A window's Network pane on a device whose probe captures, with what it was told and asked. */
-function pane(entries: NetworkEntry[] = []) {
+/** A window's Network pane on a device whose probe (or Flutter profile) captures, with what it was told and asked. */
+function pane(entries: NetworkEntry[] = [], via: 'probe' | 'dart' = 'probe') {
   const t = setup(new FakeDevice());
-  const { source, told } = probe(entries);
+  const { source, told } = probe(entries, via);
   Object.assign(t.device, { network: source });
   captures.write(t.device.serial, {
-    via: 'probe',
+    via,
     since: Date.now(),
-    handle: { via: 'probe', app: 'dev.app' },
+    handle: { via, app: 'dev.app' },
   });
   const said: Record<string, unknown>[] = [];
   const asked: Record<string, unknown>[] = [];
@@ -261,6 +261,16 @@ describe('the Network pane and an agent on one capture', () => {
     expect(p.last()).not.toHaveProperty('entries');
     p.control({ name: 'networkDetail', id: 0 });
     await expect.poll(() => p.answered()).toMatchObject({ ok: false, text: NO_REQUEST });
+  });
+
+  it("keeps a Flutter app's own capture it stopped as it keeps a probe's: the pane lists its requests too", async () => {
+    const p = pane([{ method: 'GET', url: 'https://a.test/menu', status: 200, ms: 3 }], 'dart');
+    p.control({ name: 'networkStop' });
+    await expect.poll(() => p.answered()).toMatchObject({ ok: true, text: 'Capture stopped' });
+    expect(p.last()).toMatchObject({ capturing: false, was: 'dart', kept: true });
+    p.control({ name: 'networkSave' });
+    await expect.poll(() => p.answered()).toMatchObject({ ok: true, text: 'Saved to the Desktop' });
+    expect(existsSync(String(p.answered()?.file))).toBe(true);
   });
 });
 

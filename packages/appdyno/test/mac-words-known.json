@@ -30,7 +30,7 @@
     "Held by a rule",
     "Held by pid %@ (%@) since %@",
     "Held, the default",
-    "Keeps each request's headers and text bodies for its detail. A capture by the probe or appdyno's proxy that this window stops keeps them until another starts or the list is cleared.",
+    "Keeps each request's headers and text bodies for its detail. A capture by the probe, appdyno's proxy or a Flutter app's own profile that this window stops keeps them until another starts or the list is cleared.",
     "Let Go",
     "Measure Around",
     "Measured on the probe's own connection, not the app's",

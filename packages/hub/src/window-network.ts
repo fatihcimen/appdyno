@@ -114,7 +114,8 @@ export function windowNetwork(
     // the HAR the stop writes, for its card and Save HAR, until another starts, the list is cleared or the window closes
     networkStop: async ({ save }: ViewerControl<'networkStop'>) => {
       const was = captures.read(serial);
-      if (takesRules(was)) {
+      // each capture whose requests the pane lists: the probe's, appdyno's proxy's and a Flutter app's own profile
+      if (takesRules(was) || was?.via === 'dart') {
         const data = await capture.stop(tools.keptFile, (d, entries) =>
           tools.keep(d, entries, was?.bodies === true),
         );
