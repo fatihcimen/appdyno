@@ -195,7 +195,8 @@ static void checkClicks(MVDataPane *pane) {
   NSUInteger before = pane.rows.count;
   NSString *up = [NSString stringWithFormat:@"%C", (unichar)NSUpArrowFunctionKey];
   [list.window makeFirstResponder:[list valueForKey:@"_table"]];
-  [NSApp postEvent:[NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint modifierFlags:NSEventModifierFlagFunction | NSEventModifierFlagNumericPad timestamp:0 windowNumber:list.window.windowNumber context:nil characters:up charactersIgnoringModifiers:up isARepeat:NO keyCode:kVK_UpArrow] atStart:NO];
+  // to the window itself: one behind others, as the self test's are, is not key, and the app hands a key only to that
+  [list.window sendEvent:[NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint modifierFlags:NSEventModifierFlagFunction | NSEventModifierFlagNumericPad timestamp:0 windowNumber:list.window.windowNumber context:nil characters:up charactersIgnoringModifiers:up isARepeat:NO keyCode:kVK_UpArrow]];
   MVPumpUntil(1, ^BOOL {
     return [list.selected.key isEqual:@"f:Documents"];
   });
