@@ -5,11 +5,12 @@
 // `test share` does: this window reads no record of its own.
 #import "RunPage.h"
 #import "Place.h"
+#import "Wait.h"
 #import "Window.h"
 #import "Words.h"
 #import <WebKit/WebKit.h>
 
-static const double kWide = 1000, kTall = 760, kLeastWide = 720, kLeastTall = 420, kBarHigh = 52, kBarSide = 14;
+static const double kWide = 1000, kTall = 760, kLeastWide = 720, kLeastTall = 420, kBarHigh = 52, kBarSide = 14, kWaitWide = 360;
 static NSString *const kKind = @"pageKind:";
 
 /// The kinds a copy may leave out, by the word `test share` takes, with the tick's words and whether it starts ticked.
@@ -50,7 +51,8 @@ static MVRunPage *gShown;
   NSStackView *_words;
   NSView *_verdict;
   NSTextField *_counted, *_said;
-  NSProgressIndicator *_turning;
+  /// A Share or a Run Again under way, as every wait is shown, with Stop for a run again.
+  MVWaitView *_wait;
   NSButton *_share, *_stop, *_again;
   NSMenu *_cases;
   /// The rule that keeps a page to its files is in: no page is loaded before it.
@@ -117,20 +119,19 @@ static MVRunPage *gShown;
 - (NSView *)bar {
   _verdict = [NSView new];
   _counted = MVText(@"", MVStyleBody);
-  _turning = [NSProgressIndicator new];
-  _turning.style = NSProgressIndicatorStyleSpinning;
-  _turning.controlSize = NSControlSizeSmall;
-  _turning.hidden = YES;
+  _wait = MVNewWait(MVStyleSub, kWaitWide);
+  _wait.hidden = YES;
+  // Stop stands with what it stops, the run again under way
+  [_wait stopWith:@"Stop" name:@"pageStop" target:self action:@selector(stopClicked:)];
+  _stop = _wait.stop;
   // a sentence of the window's, put in the Mac's language before it is set, or what a command said, as it said it
   _said = MVContentText(@"", MVStyleSub);
-  _words = [NSStackView stackViewWithViews:@[_verdict, _counted, _turning, _said]];
+  _words = [NSStackView stackViewWithViews:@[_verdict, _counted, _wait, _said]];
   _words.spacing = 10;
   [_said setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
-  _stop = MVPlaceButton(@"Stop", @"pageStop", self, @selector(stopClicked:));
-  _stop.hidden = YES;
   _again = MVPlaceButton(@"Run Again", @"pageAgain", self, @selector(againClicked:));
   _share = MVPlacePrimary(@"Share…", @"pageShare", self, @selector(shareClicked:));
-  return MVPlaceRow(_words, @[_stop, _again, _share]);
+  return MVPlaceRow(_words, @[_again, _share]);
 }
 
 - (NSWindow *)window {
@@ -150,7 +151,7 @@ static MVRunPage *gShown;
 }
 
 - (NSString *)status {
-  return _said.stringValue;
+  return _running ? _wait.words : _said.stringValue;
 }
 
 - (NSMenu *)cases {
@@ -233,11 +234,15 @@ static MVRunPage *gShown;
   if (words.length) MVAnnounce(words);
 }
 
-/// Something turns only while a command runs, and a person who asked for less motion has the words.
-- (void)turn:(BOOL)on {
-  _turning.hidden = !(on && MVMoves());
-  if (_turning.hidden) [_turning stopAnimation:nil];
-  else [_turning startAnimation:nil];
+/// A command under way, said as every wait is, with how long once past 3 s: Stop only for a run again, which the hub
+/// takes a stop for.
+- (void)waitFor:(NSString *)words stops:(BOOL)stops {
+  [self tell:@""];
+  _wait.words = words;
+  _wait.since = [NSDate date];
+  _stop.hidden = !stops;
+  _wait.hidden = NO;
+  MVAnnounce(words);
 }
 
 /// Run Again's list, on a click: a menu takes the screen, which a window kept behind never does.
@@ -310,16 +315,13 @@ static MVRunPage *gShown;
   if (run[@"started"]) {
     _running = name;
     _heard = [NSMutableString string];
-    [self tell:MVWord([name isEqual:@"share"] ? @"Packing…" : @"Running again…")];
-    [self turn:YES];
-    _stop.hidden = ![name isEqual:@"again"];
+    [self waitFor:MVWord([name isEqual:@"share"] ? @"Packing…" : @"Running again…") stops:[name isEqual:@"again"]];
     [self enable];
   }
   if ([run[@"text"] isKindOfClass:NSString.class]) [_heard appendString:run[@"text"]];
   if (!run[@"code"]) return;
   _running = nil;
-  [self turn:NO];
-  _stop.hidden = YES;
+  _wait.hidden = YES;
   [self enable];
   int code = [run[@"code"] intValue];
   NSString *file = run[@"file"];

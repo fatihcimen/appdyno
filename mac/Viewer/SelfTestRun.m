@@ -3,6 +3,7 @@
 #import "Place.h"
 #import "RunPage.h"
 #import "SelfTest.h"
+#import "Wait.h"
 #import "Window.h"
 #import "Words.h"
 #import <WebKit/WebKit.h>
@@ -115,6 +116,22 @@ static void look(NSWindow *window, NSString *name) {
   if (folder.length) MVWriteWindow(window, [folder stringByAppendingPathComponent:[name stringByAppendingString:@".png"]]);
 }
 
+/// A command under way said its words with a spinner beside them, hidden for a person who asked for less motion, and no
+/// time however long it ran: it stands as every wait does, its Stop with it where the hub takes one.
+static void checkWaitShown(NSWindow *window, NSString *words, BOOL stops) {
+  MVWaitView *wait = [MVRunPage.shown valueForKey:@"_wait"];
+  NSButton *stop = MVFindControl(window.contentView, @"pageStop");
+  BOOL spins = wait.indicator.style == NSProgressIndicatorStyleSpinning && !wait.indicator.hiddenOrHasHiddenAncestor;
+  BOOL stopShown = stop == wait.stop && !stop.hiddenOrHasHiddenAncestor;
+  MVCheck([NSString stringWithFormat:@"run page: %@ shows a spinner beside its words, %@", words, stops ? @"its Stop with them" : @"with no Stop, as the hub takes none for it"],
+          spins && [wait.words isEqual:MVWord(words)] && stopShown == stops, wait.words);
+  NSDate *began = wait.since;
+  wait.since = [NSDate dateWithTimeIntervalSinceNow:-12];
+  NSTextField *time = [wait valueForKey:@"_time"];
+  MVCheck([NSString stringWithFormat:@"run page: %@ says how long it has taken once past 3 s", words], [wait.elapsed isEqual:MVFormat(@"%@ s", @[@"12"])] && [time.stringValue isEqual:wait.elapsed] && !time.hiddenOrHasHiddenAncestor && wait.ticking, wait.elapsed);
+  wait.since = began;
+}
+
 void MVCheckRunPage(void) {
   NSMutableArray<NSDictionary *> *asked = [NSMutableArray array];
   MVTapAsks(^(NSDictionary *message) {
@@ -178,6 +195,7 @@ void MVCheckRunPage(void) {
   MVPump(0.1);
   NSButton *stop = MVFindControl(window.contentView, @"pageStop");
   MVCheck(@"run page: a run under way says so, has Stop, and takes no other", [shown.status isEqual:@"Running again…"] && !stop.hiddenOrHasHiddenAncestor && !MVFindControl(window.contentView, @"pageShare").enabled, shown.status);
+  checkWaitShown(window, @"Running again…", YES);
   NSString *narrow = cutOf(window);
   look(window, @"run-page-running");
   MVCheck(@"run page: at its narrowest, no word of its own is cut", !narrow.length, narrow);
@@ -191,6 +209,8 @@ void MVCheckRunPage(void) {
   MVPump(0.1);
   NSDictionary *read = [asked filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"do == 'runPage'"]].lastObject;
   MVCheck(@"run page: a run again ends in a sentence, its page shown in the page's place", [shown.status isEqual:@"Failed again."] && [shown.file isEqual:again] && [read[@"folder"] isEqual:again.stringByDeletingLastPathComponent], shown.status);
+  MVWaitView *ended = [shown valueForKey:@"_wait"];
+  MVCheck(@"run page: a run ended takes its wait away, its clock and its Stop with it", ended.hiddenOrHasHiddenAncestor && !ended.ticking && MVFindControl(window.contentView, @"pageStop").hiddenOrHasHiddenAncestor, nil);
   MVRunPageHeard(@{@"run": @{@"name": @"again", @"code": @2, @"line": @"again: the run named a.flow by a path relative to the folder it ran in"}});
   MVCheck(@"run page: one it could not start says why, in the command's words", [shown.status hasPrefix:@"again: the run named"], shown.status);
 
@@ -230,6 +250,7 @@ void MVCheckRunPage(void) {
   MVRunPageHeard(@{@"runPage": factsOf(folder)});
   MVRunPageHeard(@{@"run": @{@"name": @"share", @"started": @YES, @"command": @"appdyno test share"}});
   MVCheck(@"run page: packing says so", [shown.status isEqual:@"Packing…"], shown.status);
+  checkWaitShown(window, @"Packing…", NO);
   MVRunPageHeard(@{@"run": @{@"name": @"share", @"code": @0, @"file": @"/tmp/appdyno-artifacts.zip"}});
   MVCheck(@"run page: the copy goes to the system's share sheet, which a window kept behind only notes", [MVLastOpened() isEqual:@"share /tmp/appdyno-artifacts.zip"], MVLastOpened());
 
