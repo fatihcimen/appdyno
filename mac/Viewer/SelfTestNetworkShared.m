@@ -311,6 +311,20 @@ static void checkAnew(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDi
   MVCheck(@"anew: words typed while nothing captures are asked of the capture that begins, and of none before", quiet && sent.count == 1 && [sent[0] isEqual:(@{@"op": @"control", @"name": @"networkFind", @"words": @"feed"})], sent.description);
   pane.filter.words = @"";
   MVPump(0.45);
+  // as the hub says them: a capture's own stop and start name no rules, which come from the rules' own messages
+  [pane show:@{@"op": @"network",
+               @"capturing": @NO,
+               @"ways": @[@"probe"]}];
+  [pane show:@{@"op": @"network",
+               @"capturing": @"probe",
+               @"since": @1793000000000,
+               @"entries": @[]}];
+  [sent removeAllObjects];
+  [window pokeClick:@"networkGo"];
+  MVPump(0.2);
+  BOOL asked = window.nsWindow.attachedSheet != nil;
+  if (asked) MVSheetSays(window, NSAlertThirdButtonReturn, nil);
+  MVCheck(@"stop: a person's capture begun after one stopped, no rule named by either, stops at once with no question", !asked && [sent.lastObject isEqual:(@{@"op": @"control", @"name": @"networkStop"})], sent.description);
   [pane show:@{@"op": @"network",
                @"capturing": @NO,
                @"ways": @[@"probe"]}];

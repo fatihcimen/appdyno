@@ -245,7 +245,7 @@ static NSString *const kBodiesKept = @"networkBodies";
   if (m[@"capturing"]) _kept = !capturing && [m[@"kept"] boolValue];
   _keeps = (capturing || _kept) && [m[@"bodies"] boolValue];
   if ([m[@"rules"] isKindOfClass:NSArray.class] || !capturing) [_rules show:_rulesSaid = [m[@"rules"] isKindOfClass:NSArray.class] ? m[@"rules"] : @[]];
-  if ([m[@"rules"] isKindOfClass:NSArray.class] || !capturing) _othersRules = [[m[@"rules"] valueForKey:@"by"] indexOfObjectPassingTest:^BOOL(id by, __unused NSUInteger at, __unused BOOL *stop) {
+  if ([m[@"rules"] isKindOfClass:NSArray.class] || !capturing) _othersRules = [[_rulesSaid valueForKey:@"by"] indexOfObjectPassingTest:^BOOL(id by, __unused NSUInteger at, __unused BOOL *stop) {
                                                                                 return [by isKindOfClass:NSString.class];
                                                                               }] != NSNotFound;
   if ([m[@"throttle"] isKindOfClass:NSString.class]) [self showThrottle:m[@"throttle"]];
