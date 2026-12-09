@@ -114,9 +114,7 @@ describe('the table of words', () => {
     const said = [...shown, wordsOf({ state: 'paused' })].flatMap((n) =>
       n ? [n.title, n.fix] : [],
     );
-    // commands stay as they are typed
-    const words = said.filter((w) => w && !/^(xcode-select|xcrun) /.test(w));
-    expect(words.filter((w) => !known(w))).toEqual([]);
+    expect(said.filter((w) => w && !known(w))).toEqual([]);
   });
 
   it('has every way the Flow pane says a step, why to look at one or at a whole recording, and why a replay failed', () => {
@@ -139,6 +137,8 @@ describe('the table of words', () => {
       'install what a warning above names, for the platform you test',
       'accept the USB debugging prompt on the phone',
       'reconnect the cable, or restart the emulator',
+      // the compiler's check, which says the table's fix for a viewer with none
+      NEEDS['no-compiler'].fix,
     ].map((fix) => doctorSaid({ name: 'doctor', ok: false, detail: '', fix }).fix ?? fix);
     expect(fixes.filter((w) => !known(w))).toEqual([]);
   });

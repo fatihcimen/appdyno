@@ -108,11 +108,13 @@ const HELPER_DRIVES =
   "appdyno's helper app still drives the phone, by screenshots and its own input.";
 
 /**
- * A fix as a window says it, where the table's names a tool, a flag or the runner: a person reads the Mac app, and
- * what to do there is theirs. An agent, a command line and doctor are told the table's.
+ * A fix as a window says it, where the table's names a tool, a command, a flag or the runner: a person reads the Mac
+ * app, and what to do there is theirs. An agent, a command line and doctor are told the table's.
  */
 const SHOWN: Partial<Record<Need, string>> = {
+  'disk-image-missing': 'Open Xcode with the device plugged in: Xcode mounts it.',
   'not-supported': HELPER_DRIVES,
+  'no-compiler': "Install Xcode or Apple's Command Line Tools, then try again.",
   'no-hardware-decoder': 'Open it again at standard quality.',
   'no-phone-stream': HELPER_DRIVES,
   'simulator-off': 'Start it from the hub, or run appdyno manage-simulator boot in Terminal.',
