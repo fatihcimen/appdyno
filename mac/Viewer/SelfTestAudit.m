@@ -294,7 +294,7 @@ void MVCheckAudit(MVWindow *window, NSMutableArray<NSDictionary *> *sent) {
   [answers show:@{@"op": @"answer", @"name": @"accessibility", @"line": @"Text 2.0: setting"}];
   [answers show:@{@"op": @"answer", @"name": @"accessibility", @"line": @"Text 2.0: checking"}];
   titles = [pane.rows valueForKey:@"title"];
-  MVCheck(@"audit: a check with settings lists its steps as they come, and holds its menu", answers == pane && [titles isEqual:@[group(@"Checking with settings", 2), MVFindingWords(@"Text 2.0: setting"), MVFindingWords(@"Text 2.0: checking"), group(@"Not tested here", 47)]] && !settings.enabled, [titles componentsJoinedByString:@"|"]);
+  MVCheck(@"audit: a check with settings lists its steps as they come, each setting by its menu's name, and holds its menu", answers == pane && [titles isEqual:@[group(@"Checking with settings", 2), MVFormat(@"%@: setting", @[MVWord(@"Largest Text")]), MVFormat(@"%@: checking", @[MVWord(@"Largest Text")]), group(@"Not tested here", 47)]] && !settings.enabled, [titles componentsJoinedByString:@"|"]);
   NSDictionary *bigger = @{@"id": @"t9cl",
                            @"type": @"textClipped",
                            @"rule": @"text-clipped",

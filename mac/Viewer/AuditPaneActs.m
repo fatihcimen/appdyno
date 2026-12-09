@@ -75,6 +75,19 @@ static NSString *sweepSaid(NSString *raw) {
   return MVSentence(raw);
 }
 
+/// A step of a check with settings as it comes, `Text 2.0: restored`: the setting by its menu's name, as the rows after
+/// it say it, and what the op names by an agent's word in a person's: `text` and its value are the agent's.
+static NSString *stepSaid(NSString *line) {
+  NSRange colon = [line rangeOfString:@": "];
+  if (colon.location == NSNotFound) return MVFindingWords(line);
+  NSString *setting = [[line substringToIndex:colon.location] componentsSeparatedByString:@" "].firstObject.lowercaseString;
+  NSString *name = MVSettingWords(setting), *rest = [line substringFromIndex:NSMaxRange(colon)];
+  if ([name isEqual:setting]) return MVFindingWords(line);
+  if ([rest hasPrefix:@"not set, "]) return MVFormat(@"%@: not set, %@", @[name, sweepSaid([rest substringFromIndex:9])]);
+  if ([rest hasPrefix:@"could not restore "]) return MVFormat(@"%@: could not restore %@", @[name, sweepSaid([rest substringFromIndex:18])]);
+  return MVFormat([@"%@: " stringByAppendingString:rest], @[name]);
+}
+
 /// A row of words alone, with a symbol where it has one.
 static MVRow *lineRow(NSString *title, NSString *detail, NSString *_Nullable symbol) {
   MVRow *row = [MVRow new];
@@ -225,7 +238,7 @@ static NSString *restoredSaid(NSDictionary *m) {
   if (!_swept) return;
   NSMutableArray<MVRow *> *steps = [NSMutableArray array];
   if ([_swept[@"sweep"] isEqual:@"running"]) {
-    for (NSString *line in _steps) [steps addObject:lineRow(MVFindingWords(line), @"", nil)];
+    for (NSString *line in _steps) [steps addObject:lineRow(stepSaid(line), @"", nil)];
     if (!steps.count) [steps addObject:lineRow(MVWord(@"Auditing the screen shown"), @"", nil)];
     return [self add:steps counted:steps.count named:@"Checking with settings" closed:NO to:rows];
   }
