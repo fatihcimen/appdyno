@@ -231,6 +231,26 @@ static void checkStarting(void) {
   [window orderOut:nil];
 }
 
+/// A start a person stops from the room: the hub is asked to stop that device, and the room says at once it is shut down,
+/// its wait gone and its Start back, as the hub leaves it.
+static void checkStartStopped(void) {
+  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  [hub show:@{@"devices": @[device(@"iPhone 17 Pro", @"simulator", @"stopped")]}];
+  NSArray<NSDictionary *> *kept = MVHubKeepSaid();
+  [hub poke:@{@"id": @"iPhone 17 Pro", @"press": @"power"}];
+  MVPump(0.2);
+  MVWaitView *room = [hub valueForKey:@"_starts"];
+  NSButton *stop = MVFindControl(room, @"startStop");
+  [stop performClick:nil];
+  MVPump(0.2);
+  MVCheck(@"devices: the room's Stop is a button by its name, in the Mac's words, and asks the hub to stop that device", stop && stop == room.stop && [stop.title isEqual:MVWord(@"Stop")] && [[hubAsked(@"stop").lastObject objectForKey:@"id"] isEqual:@"iPhone 17 Pro"], kept.description);
+  NSTextField *about = [hub valueForKey:@"_about"];
+  NSButton *start = [hub valueForKey:@"_start"];
+  MVCheck(@"devices: and the room says at once it is shut down, its wait gone and its Start back", room.hiddenOrHasHiddenAncestor && !room.ticking && [about.stringValue isEqual:MVWord(@"Shut down")] && !about.hidden && !start.hidden && !rowTitled(hub, @"iPhone 17 Pro").waitsSince, about.stringValue);
+  MVTapEmits(nil);
+  [hub.room.window orderOut:nil];
+}
+
 /// What a title field shows, cut at its end where its room ends, as AppKit cuts it.
 static NSString *shownOf(NSTextField *field) {
   NSDictionary *font = @{NSFontAttributeName: field.font};
@@ -323,6 +343,7 @@ void MVCheckHubDevices(void) {
   checkHeld();
   checkStartAtRest();
   checkStarting();
+  checkStartStopped();
   checkNamesApart();
   checkNoneWhole();
   MVCheckHubSheet();
