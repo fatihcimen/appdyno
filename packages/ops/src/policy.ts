@@ -272,6 +272,8 @@ const LOG_SECRETS: Hidden = [
     '$1$2•••$2',
   ],
   [/\bAIza[\w-]{35}(?![\w-])/g, '•••'],
+  // Figma's personal access token, by its prefix
+  [/(?<![\w-])figd_[\w-]+/g, '•••'],
   [/([?&](?:code|sig)=)[^\s&#"']+/gi, '$1•••'],
   [/(:\/\/[^\s/:@]+:)[^\s/@]+@/g, '$1•••@'],
 ];

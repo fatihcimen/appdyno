@@ -217,7 +217,7 @@ describe('logs', () => {
     for (const line of ordinary) expect(clean(line)).toBe(line);
   });
 
-  it("hides a one-time code, a PIN, a private key, a JWT and a Google key, and shows an error's name and what is none", () => {
+  it("hides a one-time code, a PIN, a private key, a JWT, a Google key and a Figma token, and shows an error's name and what is none", () => {
     const clean = (s: string) => redactLog(DEFAULT_POLICY, s);
     const hidden = {
       'otp=123456 sent': 'otp=••• sent',
@@ -227,6 +227,8 @@ describe('logs', () => {
       '{"pin": 4821}': '{"pin": •••}',
       'jwt: abc': 'jwt: •••',
       'maps key=AIzaSyA1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q ok': 'maps key=••• ok',
+      'figma figd_Ab1-x_Yz9KQm2wLp0 ok': 'figma ••• ok',
+      'GET /v1/files/K (figd_Ab1-x_Yz9KQm2wLp0)': 'GET /v1/files/K (•••)',
     };
     for (const [line, shown] of Object.entries(hidden)) expect(clean(line)).toBe(shown);
     const ordinary = [
@@ -236,6 +238,7 @@ describe('logs', () => {
       '{"secret": false, "apiKey": null}',
       'code=ERR_NETWORK_CHANGED_1234567',
       '{"code": "ERR_HTTP2_PROTOCOL_ERROR"}',
+      'configd_loaded figd_ alone',
     ];
     for (const line of ordinary) expect(clean(line)).toBe(line);
   });
