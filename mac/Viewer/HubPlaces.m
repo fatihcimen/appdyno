@@ -2,6 +2,7 @@
 #import "HubParts.h"
 #import "Place.h"
 #import "Settings.h"
+#import "Toast.h"
 #import "Words.h"
 
 static const double kNoteSeconds = 12, kNoteWide = 420;
@@ -83,6 +84,8 @@ static const double kNoteSeconds = 12, kNoteWide = 420;
   NSStackView *line = [NSStackView stackViewWithViews:[parts arrayByAddingObject:MVPlaceButton(@"Close", @"noteClose", self, @selector(leaveNote))]];
   line.spacing = 8;
   _note = MVNote(line);
+  // what the hub says over a device is said until it is closed: a toast stands below it
+  _note.identifier = MVBannerName;
   ((MVRoomView *)_room).note = _note;
   [_room addSubview:_note];
   return _note;

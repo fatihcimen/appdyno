@@ -58,6 +58,8 @@ void MVCheckMood(void);
 void MVCheckClickAnswer(void);
 /// The one part every wait is shown with: a spinner or a bar, its words, its time past 3 s, its Stop, and its clock.
 void MVCheckWaits(void);
+/// The one toast of a window: under its toolbar and below a banner, spoken, its action, its time, the pointer, less motion.
+void MVCheckToast(void);
 void MVCheckPerfPane(void);
 /// The Performance pane's live readings: whose they are, a chart's scale, a state in words, why one is not read.
 void MVCheckReadings(void);

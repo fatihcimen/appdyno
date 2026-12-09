@@ -1,6 +1,7 @@
 // What sits over the picture, for a person's eyes: how the stream is, and a request for a person. None of it
 // touches the device, and a click anywhere but on its button goes to the picture.
 #import "Place.h"
+#import "Toast.h"
 #import "Viewer.h"
 #import "Window.h"
 #import "Words.h"
@@ -217,10 +218,12 @@ static NSString *symbolOf(NSString *state) {
     [parts addObject:done];
   }
   _banner = card(parts);
+  _banner.identifier = MVBannerName;
   // under the toolbar, over the stage, which may run under a toolbar of glass: over the device's foot it hid what a
-  // person was asked to tap
+  // person was asked to tap. A toast there makes way below it
   NSView *stage = _stage ?: view;
   place(_banner, stage, stage, [_banner.topAnchor constraintEqualToAnchor:stage.safeAreaLayoutGuide.topAnchor constant:12]);
+  [MVToastOf(stage.window) stand];
   // said once a request: the same one asked again, as an agent's call that ran out asks, is not said again
   if (![m[@"id"] isEqual:was]) MVAnnounce(MVFormat(@"Waits for you: %@", @[m[@"text"] ? MVSentence(m[@"text"]) : MVWord(@"A person is needed")]));
   if ([m[@"sound"] boolValue]) {

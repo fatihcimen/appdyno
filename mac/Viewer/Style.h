@@ -98,6 +98,8 @@ NSImage *_Nullable MVSymbol(NSString *name, NSColor *color, CGFloat size, NSFont
 
 /// Words for a screen reader, in the Mac's language.
 void MVAnnounce(NSString *words);
+/// What a screen reader was last told, for a test.
+NSString *_Nullable MVLastAnnounced(void);
 /// One small spring for something found: nothing for a person who asked for less motion.
 /// Once, from this scale to its own, about its centre.
 void MVPulse(NSView *view, double scale);

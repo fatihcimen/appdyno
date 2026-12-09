@@ -193,9 +193,16 @@ NSString *MVNeedSymbol(NSString *_Nullable need) {
   return symbols[need ?: @""] ?: @"exclamationmark.triangle.fill";
 }
 
+static NSString *gAnnounced;
+
 void MVAnnounce(NSString *words) {
-  NSAccessibilityPostNotificationWithUserInfo(NSApp, NSAccessibilityAnnouncementRequestedNotification, @{NSAccessibilityAnnouncementKey: MVSentence(words),
+  gAnnounced = MVSentence(words);
+  NSAccessibilityPostNotificationWithUserInfo(NSApp, NSAccessibilityAnnouncementRequestedNotification, @{NSAccessibilityAnnouncementKey: gAnnounced,
                                                                                                          NSAccessibilityPriorityKey: @(NSAccessibilityPriorityHigh)});
+}
+
+NSString *_Nullable MVLastAnnounced(void) {
+  return gAnnounced;
 }
 
 CABasicAnimation *MVSpring(NSString *keyPath, double seconds, double bounce) {
