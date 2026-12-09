@@ -84,6 +84,9 @@ static void markFound(NSMutableAttributedString *all, NSUInteger from, NSString 
   NSMutableArray<NSDictionary *> *_lines, *_held;
   /// How long each kept line stands in the text: none for one the level or the search leaves out.
   NSMutableArray<NSNumber *> *_shown;
+  /// Each kept line's text as it reads with no search, or NSNull where it was made under one: the whole log again after
+  /// a search is joined from these, where making each line anew held that pass past 100 ms on a hosted Mac.
+  NSMutableArray *_made;
   NSArray<NSDictionary *> *_reports;
   NSString *_app, *_note, *_said;
   BOOL _paused;
@@ -95,6 +98,7 @@ static void markFound(NSMutableAttributedString *all, NSUInteger from, NSString 
   if ((self = [super initWithFrame:frame])) {
     _lines = [NSMutableArray array];
     _shown = [NSMutableArray array];
+    _made = [NSMutableArray array];
     _held = [NSMutableArray array];
     // capsules as Flows has them, which hold their strength in a window behind others, as a segmented control does not
     _sections = @[(MVAccentButton *)MVPlaceButton(@"Log", @"logShowLog", self, @selector(sectionChosen:)), (MVAccentButton *)MVPlaceButton(@"Crashes", @"logShowCrashes", self, @selector(sectionChosen:))];
@@ -258,6 +262,7 @@ static void markFound(NSMutableAttributedString *all, NSUInteger from, NSString 
 /// This view only: the device's log is the device's, and nothing here asks it to clear.
 - (void)clear:(id)sender {
   [_lines removeAllObjects];
+  [_made removeAllObjects];
   [_held removeAllObjects];
   [self render];
 }
@@ -316,11 +321,16 @@ static void markFound(NSMutableAttributedString *all, NSUInteger from, NSString 
 }
 
 - (void)render {
+  BOOL plain = !_search.stringValue.length;
   NSMutableAttributedString *all = [NSMutableAttributedString new];
   [_shown removeAllObjects];
-  for (NSDictionary *line in _lines) {
+  for (NSUInteger i = 0; i < _lines.count; i++) {
     NSUInteger before = all.length;
-    if ([self passes:line]) [all appendAttributedString:[self textOf:line]];
+    if ([self passes:_lines[i]]) {
+      NSAttributedString *one = plain && _made[i] != NSNull.null ? _made[i] : [self textOf:_lines[i]];
+      if (plain) _made[i] = one;
+      [all appendAttributedString:one];
+    }
     [_shown addObject:@(all.length - before)];
   }
   [_text.textStorage setAttributedString:all];
@@ -336,7 +346,9 @@ static void markFound(NSMutableAttributedString *all, NSUInteger from, NSString 
     if (![line isKindOfClass:NSDictionary.class]) continue;
     [_lines addObject:line];
     NSUInteger before = more.length;
-    if ([self passes:line]) [more appendAttributedString:[self textOf:line]];
+    NSAttributedString *one = [self passes:line] ? [self textOf:line] : nil;
+    if (one) [more appendAttributedString:one];
+    [_made addObject:one && !_search.stringValue.length ? one : NSNull.null];
     [_shown addObject:@(more.length - before)];
   }
   // the oldest go from the text's start by the room each took there: the whole text made anew held a busy app's read
@@ -345,6 +357,7 @@ static void markFound(NSMutableAttributedString *all, NSUInteger from, NSString 
   for (NSUInteger i = 0; i < gone; i++) chars += _shown[i].unsignedIntegerValue;
   [_lines removeObjectsInRange:NSMakeRange(0, gone)];
   [_shown removeObjectsInRange:NSMakeRange(0, gone)];
+  [_made removeObjectsInRange:NSMakeRange(0, gone)];
   if (!more.length && !chars) return;
   NSTextStorage *text = _text.textStorage;
   [text beginEditing];
@@ -360,6 +373,7 @@ static void markFound(NSMutableAttributedString *all, NSUInteger from, NSString 
   if ([m[@"reset"] boolValue]) {
     _app = [m[@"app"] isKindOfClass:NSString.class] ? m[@"app"] : nil;
     [_lines removeAllObjects];
+    [_made removeAllObjects];
     [_held removeAllObjects];
     [self render];
   }

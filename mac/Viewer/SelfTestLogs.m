@@ -81,6 +81,7 @@ void MVCheckBusyLog(MVWindow *window) {
   }];
   MVCheck(@"logs: an error's letter is in red and bold, and a line that wraps goes on a little in, the pane's width under its time", red && (font.fontDescriptor.symbolicTraits & NSFontDescriptorTraitBold) && hang.headIndent > 5 && hang.headIndent < 30, [NSString stringWithFormat:@"%@ %@ %.0f", ink, font, hang.headIndent]);
   NSSearchField *search = [pane valueForKey:@"_search"];
+  NSString *unsought = [text.string copy];
   search.stringValue = @"line 2998 ";
   double found = timed(window.nsWindow, ^{
     [NSApp sendAction:search.action to:search.target from:search];
@@ -96,6 +97,8 @@ void MVCheckBusyLog(MVWindow *window) {
   double whole = timed(window.nsWindow, ^{
     [NSApp sendAction:search.action to:search.target from:search];
   });
+  NSUInteger sought = [text.string rangeOfString:@"line 2998 "].location;
+  MVCheck(@"logs: the whole log again after a search reads as it did before it, no mark of the search left", [text.string isEqual:unsought] && sought != NSNotFound && ![text.textStorage attribute:NSBackgroundColorAttributeName atIndex:sought effectiveRange:NULL], [NSString stringWithFormat:@"%lu characters for %lu before", (unsigned long)text.string.length, (unsigned long)unsought.length]);
   // a read after two seconds of a very busy app brings all the hub keeps in one message
   [pane show:@{@"op": @"logs",
                @"reset": @YES,
