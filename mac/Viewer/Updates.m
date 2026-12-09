@@ -83,6 +83,7 @@ NSDictionary<NSString *, NSString *> *MVUpdateFailed(NSString *said) {
     text.font = [NSFont monospacedSystemFontOfSize:NSFont.smallSystemFontSize weight:NSFontWeightRegular];
     text.string = details;
     text.identifier = @"updateDetailsText";
+    text.accessibilityLabel = MVWord(@"What appdyno said");
     [self addSubview:_button];
     [self addSubview:_said];
     [self fit];

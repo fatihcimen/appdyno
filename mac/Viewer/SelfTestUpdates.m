@@ -28,6 +28,10 @@ static void checkWords(void) {
   NSDictionary *failed = MVUpdateFailed(said);
   NSString *advice = [MVCapitalized(MVSentence(@"nothing was changed: wait for a release that passes, or download one by hand")) stringByAppendingString:@"."];
   MVCheck(@"updates: an install that failed says the command's own advice, its line and code behind Show Details", [failed[@"title"] isEqual:MVWord(@"The update did not finish")] && [failed[@"text"] isEqual:advice] && ![failed[@"text"] containsString:@"CHECK_FAILED"] && [failed[@"details"] isEqual:said], failed.description);
+  MVTestTurkish(YES);
+  NSString *turkish = MVUpdateFailed(said)[@"text"];
+  MVTestTurkish(NO);
+  MVCheck(@"updates: and in Turkish where the Mac speaks it", [turkish isEqual:@"Hiçbir şey değişmedi: denetimden geçen bir sürümü bekleyin ya da birini elle indirin."], turkish);
 }
 
 /// A line of `view` says `words`, whole.

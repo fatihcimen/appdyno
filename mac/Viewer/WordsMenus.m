@@ -36,6 +36,11 @@ const MVWordRow MVWordTableMenus[] = {
     {"Installing Appdyno %@…", "Appdyno %@ kuruluyor…"},
     {"Appdyno could not reach its releases. Try again once this Mac is online.", "Appdyno sürümlerine ulaşamadı. Bu Mac çevrimiçi olunca yeniden deneyin."},
     {"Show Details says what appdyno said.", "appdyno'nun ne dediği Ayrıntıları Göster'de."},
+    {"What appdyno said", "appdyno'nun dedikleri"},
+    // what the command advises as a look or an install from the app fails, which a person reads under its title
+    {"nothing was changed: wait for a release that passes, or download one by hand", "hiçbir şey değişmedi: denetimden geçen bir sürümü bekleyin ya da birini elle indirin"},
+    {"download the new version by hand", "yeni sürümü elle indirin"},
+    {"try again", "yeniden deneyin"},
     {"appdyno here is an app not yet in Applications", "Buradaki appdyno henüz Uygulamalar klasöründe olmayan bir uygulama"},
     {"drag Appdyno to Applications, and open it from there", "Appdyno'yu Uygulamalar klasörüne sürükleyin ve oradan açın"},
     {"Put appdyno on the PATH?", "appdyno PATH'e eklensin mi?"},
