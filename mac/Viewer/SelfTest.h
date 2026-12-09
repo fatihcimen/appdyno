@@ -109,6 +109,28 @@ void MVJudgeTime(NSString *name, BOOL ok, NSString *detail);
 void MVCheckSmooth(NSString *_Nullable fixtures);
 /// Every surface in both languages and looks, small and large: words whole, controls named, and pictures where asked.
 void MVCheckSweep(void);
+/// A button's or a menu item's words as the Mac writes them: title case, but for short words inside and names.
+BOOL MVTitleCased(NSString *title);
+/// The menus' keys against the Mac's own: none the system keeps, and each standard key with its meaning.
+void MVCheckKeys(void);
+/// What a rule found against what was known to break it before 1.6: none new, and none known that is fixed. `found`
+/// holds each by its key, with the words said of it.
+void MVCheckKnown(NSString *name, NSDictionary<NSString *, NSString *> *found, NSSet<NSString *> *known);
+/// Each found by its own words.
+NSDictionary<NSString *, NSString *> *MVSaidAsIs(NSArray<NSString *> *found);
+/// A surface looked at as the sweep looks at each: its words whole, its controls named, its picture where asked for.
+void MVSweepLook(NSWindow *window, NSString *surface);
+/// A surface that was to stand and did not, said as its fault.
+void MVSweepMissing(NSString *surface);
+/// The rules a surface is held to besides its words and names, begun again for a sweep, looked for on each root of a
+/// surface (its words in `english` only), and checked against what was known before 1.6.
+void MVRulesBegin(void);
+void MVRulesLook(NSArray<NSView *> *roots, NSString *surface, BOOL english);
+void MVRulesCheck(void);
+/// The picture of a surface, and beside it its labels, where pictures are asked for (APPDYNO_SWEEP_LOOK).
+void MVSweepPicture(NSWindow *window, NSString *surface, NSString *variant, NSArray<NSView *> *roots);
+/// What a device's window shows besides a live picture: its state cards, a person asked for, an approval and the rest.
+void MVSweepStates(NSAppearanceName appearance, NSSize size);
 void MVCheckHevc444(NSString *_Nullable fixtures);
 /// The Views pane, on the fixture's UIKit screen as a simulator's probe read it.
 void MVCheckViews(NSString *_Nullable fixtures);

@@ -163,6 +163,14 @@ describe.runIf(hostCan('window'))('the viewer, compiled by its first-use path', 
     expect(named).toContain(
       'sheet: stop a capture: no word of its own cut, in English and Turkish, small and large',
     );
+    // the states a device's window shows besides a live picture, swept as the rest
+    expect(named).toContain(
+      "state: an agent's window before a click: no word of its own cut, in English and Turkish, small and large",
+    );
+    // the menus' keys against the Mac's own
+    expect(named).toContain(
+      'keys: each standard key keeps its standard meaning, but for the exceptions named and those known before 1.6',
+    );
   }, 620_000); // WHOLE_MS and 20 s for the test to say why
 
   it('says where this Mac gives it no leave to click, skips what clicks with why, and ends in words', async () => {

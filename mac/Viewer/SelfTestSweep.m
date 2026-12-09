@@ -1,6 +1,8 @@
-// Each surface a person meets in the hub and a device's window, in English and Turkish, at the window's smallest and at
-// a large size: no word of the window's own cut, and every control has words for a person who hears the window. With
-// APPDYNO_SWEEP_LOOK naming a folder, light and dark too, a picture of each into it to be judged by eye, and nothing else.
+// Each surface a person meets in the hub and a device's window, in English and Turkish, at each window's smallest and at
+// a large size: no word of the window's own cut, and every control has words for a person who hears the window; the Mac's
+// other rules are SelfTestRules.m's. With
+// APPDYNO_SWEEP_LOOK naming a folder, at the hub's own size too, light, dark and both with more contrast, a picture of
+// each into it to be judged by eye, and nothing else.
 #import "DataPane.h"
 #import "HubParts.h"
 #import "Place.h"
@@ -12,6 +14,8 @@
 
 /// What each surface was found to have wrong, by surface, then by what: in any variant.
 static NSMutableDictionary<NSString *, NSMutableOrderedSet<NSString *> *> *gCut, *gUnnamed;
+/// Whether the variant swept is in English, the language the rules on words are for.
+static BOOL gEnglish;
 static NSString *gVariant;
 /// The panes by the index `showPane:` takes, as the Inspector names them.
 static NSString *const kPanes[MVPanes] = {@"Performance", @"Flows", @"Apps", @"Activity", @"Logs", @"Network", @"Accessibility", @"Device", @"Links", @"Push", @"Views", @"Data"};
@@ -50,7 +54,17 @@ static NSMutableOrderedSet<NSString *> *of(NSMutableDictionary *by, NSString *su
   return by[surface] ?: (by[surface] = [NSMutableOrderedSet orderedSet]);
 }
 
-/// A surface as it stands: what is cut and what is unnamed, kept by its name; and its picture where one is asked for.
+/// What shows of a window: its content, and the toolbar's own items where they stand in it, its buttons and the capsule.
+static NSArray<NSView *> *shownIn(NSWindow *window) {
+  NSView *top = window.contentView;
+  NSMutableArray<NSView *> *roots = [NSMutableArray arrayWithObject:top];
+  for (NSToolbarItem *item in window.toolbar.items)
+    if (item.view.window == window && ![item.view isDescendantOf:top]) [roots addObject:item.view];
+  return roots;
+}
+
+/// A surface as it stands: what is cut, unnamed, small, worded against the rules or waiting with no progress, kept by its
+/// name; and its picture where one is asked for.
 static void look(NSWindow *window, NSString *surface) {
   // drawn as the window in use, as a person at it sees it, and given to the window server before its picture
   if ([window isKindOfClass:MVOffscreenWindow.class]) ((MVOffscreenWindow *)window).poses = YES;
@@ -59,14 +73,26 @@ static void look(NSWindow *window, NSString *surface) {
   [window displayIfNeeded];
   MVPump(0.05);
   NSView *top = window.contentView;
+  NSArray<NSView *> *roots = shownIn(window);
   NSMutableArray<NSString *> *cut = [NSMutableArray array];
-  MVCutWords(top, top, cut);
+  for (NSView *root in roots) {
+    // the toolbar's items stand in the window's frame, past its content
+    MVCutWords(root, root == top ? top : top.superview ?
+                                                       : top,
+               cut);
+    unnamed(root, of(gUnnamed, surface));
+  }
+  MVRulesLook(roots, surface, gEnglish);
   for (NSString *one in cut) [of(gCut, surface) addObject:[NSString stringWithFormat:@"%@ (%@)", one, gVariant]];
-  unnamed(top, of(gUnnamed, surface));
-  NSString *folder = NSProcessInfo.processInfo.environment[@"APPDYNO_SWEEP_LOOK"];
-  if (!folder.length) return;
-  NSString *name = [[surface stringByReplacingOccurrencesOfString:@" " withString:@"-"] stringByReplacingOccurrencesOfString:@":" withString:@""].lowercaseString;
-  MVWriteWindow(window, [folder stringByAppendingPathComponent:[NSString stringWithFormat:@"%@-%@.png", name, gVariant]]);
+  MVSweepPicture(window, surface, gVariant, roots);
+}
+
+void MVSweepLook(NSWindow *window, NSString *surface) {
+  look(window, surface);
+}
+
+void MVSweepMissing(NSString *surface) {
+  [of(gCut, surface) addObject:[@"it did not stand " stringByAppendingString:gVariant]];
 }
 
 static NSDictionary *device(NSString *id, NSString *kind, NSString *state, NSString *name, NSString *platform) {
@@ -324,21 +350,42 @@ static void sweepSettings(NSAppearanceName appearance) {
   [settings orderOut:nil];
 }
 
+/// How a variant's name says its look.
+static NSString *lookNamed(NSAppearanceName appearance) {
+  NSDictionary *names = @{NSAppearanceNameAqua: @"light",
+                          NSAppearanceNameDarkAqua: @"dark",
+                          NSAppearanceNameAccessibilityHighContrastAqua: @"contrast",
+                          NSAppearanceNameAccessibilityHighContrastDarkAqua: @"contrast-dark"};
+  return names[appearance] ?: appearance;
+}
+
 void MVCheckSweep(void) {
   // a cut is judged where things stand: the Inspector slides open as the first pane shows, and a Mac with its cores
   // taken measured it half way in, past the window's edge
   MVHoldStill(YES);
   gCut = [NSMutableDictionary dictionary];
   gUnnamed = [NSMutableDictionary dictionary];
+  MVRulesBegin();
+  BOOL pictures = getenv("APPDYNO_SWEEP_LOOK") != NULL;
+  // a look changes no word and no label: dark and more contrast are drawn only where pictures are asked for, and the
+  // hub's own size, where the Inspector stands beside the sidebar, too
+  NSArray<NSAppearanceName> *looks = pictures ? @[NSAppearanceNameAqua, NSAppearanceNameDarkAqua, NSAppearanceNameAccessibilityHighContrastAqua, NSAppearanceNameAccessibilityHighContrastDarkAqua] : @[NSAppearanceNameAqua];
+  NSMutableArray<NSValue *> *sizes = [@[[NSValue valueWithSize:NSMakeSize(380, 420)], [NSValue valueWithSize:NSMakeSize(520, 520)], [NSValue valueWithSize:NSMakeSize(1600, 1000)]] mutableCopy];
+  if (pictures) [sizes insertObject:[NSValue valueWithSize:NSMakeSize(1240, 820)] atIndex:2];
   for (NSNumber *turkish in @[@NO, @YES]) {
     MVTestTurkish(turkish.boolValue);
-    // a look changes no word and no label: dark is drawn only where pictures are asked for
-    for (NSAppearanceName appearance in getenv("APPDYNO_SWEEP_LOOK") ? @[NSAppearanceNameAqua, NSAppearanceNameDarkAqua] : @[NSAppearanceNameAqua])
-      for (NSValue *size in @[[NSValue valueWithSize:NSMakeSize(520, 520)], [NSValue valueWithSize:NSMakeSize(1600, 1000)]]) {
-        gVariant = [NSString stringWithFormat:@"%@-%@-%.0f", turkish.boolValue ? @"tr" : @"en", [appearance isEqual:NSAppearanceNameAqua] ? @"light" : @"dark", size.sizeValue.width];
-        sweepHub(appearance, size.sizeValue);
+    gEnglish = !turkish.boolValue;
+    for (NSAppearanceName appearance in looks)
+      for (NSValue *size in sizes) {
+        gVariant = [NSString stringWithFormat:@"%@-%@-%.0f", turkish.boolValue ? @"tr" : @"en", lookNamed(appearance), size.sizeValue.width];
+        // a line as each begins: the sweep says nothing else until its end, and a run that hears nothing for long ends
+        MVEmit(@{@"sweep": gVariant});
+        // a device's window is the one that goes smaller than the hub's least
+        BOOL least = size.sizeValue.width < 520;
+        if (!least) sweepHub(appearance, size.sizeValue);
         sweepWindow(appearance, size.sizeValue);
-        sweepSettings(appearance);
+        MVSweepStates(appearance, size.sizeValue);
+        if (!least) sweepSettings(appearance);
       }
   }
   MVTestTurkish(NO);
@@ -349,4 +396,6 @@ void MVCheckSweep(void) {
     MVCheck([surface stringByAppendingString:@": no word of its own cut, in English and Turkish, small and large"], !gCut[surface].count, [gCut[surface].array componentsJoinedByString:@"; "]);
     MVCheck([surface stringByAppendingString:@": each control has words for a person who hears the window"], !gUnnamed[surface].count, [gUnnamed[surface].array componentsJoinedByString:@"; "]);
   }
+  // sizes are judged on the sweep's own sizes and looks: pictures take others
+  if (!pictures) MVRulesCheck();
 }
