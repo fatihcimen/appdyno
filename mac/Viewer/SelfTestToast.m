@@ -162,5 +162,6 @@ void MVCheckToast(void) {
   checkBanner(window);
   checkFromParent(window);
   checkHub();
-  [window.nsWindow close];
+  // put away, never closed: a viewer's window closed ends the viewer, and with it every check after this one
+  [window.nsWindow orderOut:nil];
 }
