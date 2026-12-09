@@ -378,7 +378,8 @@ describe("a window's measures", () => {
     controls.onWindow({ op: 'control', name: 'measureScroll' });
     await vi.waitFor(() => expect(answer(told)).toBeDefined(), WAIT);
     expect(answer(told)).toMatchObject({ title: 'No measure' });
-    expect(String(answer(told)?.detail)).toContain('held by pid 7');
+    // who holds the device by its command, with no process id
+    expect(answer(told)?.detail).toBe('S is in use by appdyno mcp');
     told.length = 0;
     controls.onWindow({ op: 'control', name: 'measureScroll' });
     await vi.waitFor(() => expect(answer(told)).toBeDefined(), WAIT);
@@ -437,15 +438,18 @@ describe("a window's measures", () => {
 
   it("say what a refusal says to do next in the person's words, and a tool's hint they have none for not at all", async () => {
     const { controls, told, measures } = fixture('ios', yours as unknown as Partial<Device>);
+    const relaunched =
+      'dev.app was relaunched with the frame probe in it, and shows its first screen: nothing was measured';
     measures.scroll.mockRejectedValueOnce(
-      Object.assign(new Error('relaunched with the frame probe'), { hint: PROBE_HINT }),
+      Object.assign(new Error(relaunched), { hint: PROBE_HINT }),
     );
     controls.onWindow({ op: 'control', name: 'measureScroll' });
     await vi.waitFor(() => expect(answer(told)).toBeDefined(), WAIT);
     expect(answer(told)).toEqual({
       op: 'measured',
       title: 'No measure',
-      detail: 'relaunched with the frame probe',
+      detail:
+        'dev.app was relaunched with in-app frame capture, and shows its first screen: nothing was measured',
       hint: 'Go back to the screen to measure, then measure once more: in-app frame capture stays in the app until it quits',
     });
     told.length = 0;
