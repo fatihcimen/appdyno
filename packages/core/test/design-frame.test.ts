@@ -203,7 +203,7 @@ describe("Figma's REST nodes answer", () => {
   it("picks the frame by the link's node, and refuses to guess among several", () => {
     const two = { nodes: { ...rest.nodes, '9:9': rest.nodes['1:2'] } };
     expect(frameOfJson(two, '1:2').frame.name).toBe('Login');
-    expect(() => frameOfJson(two)).toThrow(/holds 2 nodes: say which by the link's node-id/);
+    expect(() => frameOfJson(two)).toThrow(/holds 2 nodes, 1:2, 9:9: say which by node:/);
     expect(() => frameOfJson(two, '7:7')).toThrow(/holds no node 7:7, only 1:2, 9:9/);
   });
 
@@ -267,7 +267,7 @@ describe("the XML of Figma's get_metadata", () => {
       ]),
     );
     expect(fastest(() => tagsOf(`<a b="${'>'.repeat(LONG)}`))).toBeLessThan(QUICK_MS);
-    expect(fastest(() => tagsOf(`${'<!--'.repeat(LONG / 4)}`))).toBeLessThan(QUICK_MS);
+    expect(fastest(() => tagsOf('<!--'.repeat(LONG / 4)))).toBeLessThan(QUICK_MS);
     expect(fastest(() => attributesOf(`t ${'a'.repeat(LONG)}`, 1))).toBeLessThan(QUICK_MS);
     expect(fastest(() => attributesOf(`t ${'= '.repeat(LONG / 2)}`, 1))).toBeLessThan(QUICK_MS);
   });

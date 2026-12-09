@@ -92,7 +92,8 @@ const refused = (why: string) =>
 type Json = Record<string, unknown>;
 const record = (v: unknown): Json | undefined =>
   typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Json) : undefined;
-const records = (v: unknown): Json[] => (Array.isArray(v) ? v.flatMap((x) => record(x) ?? []) : []);
+const records = (v: unknown): Json[] =>
+  Array.isArray(v) ? v.flatMap<Json>((x: unknown) => record(x) ?? []) : [];
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
 const str = (v: unknown) => (typeof v === 'string' ? v : undefined);
 const byte = (c: number) =>
@@ -181,7 +182,7 @@ function frameOfNodes(answer: Json, nodeId?: string, url?: string): DesignFrame 
     throw refused(
       id
         ? `the answer holds no node ${id}, only ${ids.join(', ') || 'none'}`
-        : `the answer holds ${ids.length} nodes: say which by the link's node-id`,
+        : `the answer holds ${ids.length} nodes, ${ids.join(', ')}: say which by node`,
     );
   return frameOfRest(doc, record(entry?.styles), url);
 }

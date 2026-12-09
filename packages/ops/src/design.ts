@@ -8,6 +8,7 @@ import {
   KEYBOARD_REF,
   pictureOf,
   readContrast,
+  sizeUnitOf,
   type DesignScreen,
   type ScreenElement,
 } from '@appdyno/core';
@@ -65,9 +66,8 @@ export function designOps(ctx: ServerContext) {
           w: hello?.screen.w ?? image.width,
           h: hello?.screen.h ?? image.height,
         };
-        const ios = s.device.platform === 'ios';
-        // an Android screen is read in pixels, its design in dp: a dp is density/160 of them
-        const per = ios || !hello?.screen.density ? 1 : hello.screen.density / 160;
+        // a screen is read in its tap units, its design in points or dp: on Android a dp is density/160 pixels
+        const { unit, scale: per } = sizeUnitOf(s.device);
         // the picture's pixels to a unit of the design
         const k = (image.width / taps.w) * per;
         const inUnits = (r: ScreenElement['rect']) => ({
@@ -101,7 +101,6 @@ export function designOps(ctx: ServerContext) {
           return typeof seen === 'string' ? undefined : { fill: seen.bg, ink: seen.fg };
         };
         const [width, height] = [taps.w / per, taps.h / per];
-        const unit = ios ? 'pt' : 'dp';
         const on: DesignScreen = { width, height, unit, elements, skip, coloursOf };
         const c = compareDesign(frame, on);
         const headline = designHeadline(c, frame, {
