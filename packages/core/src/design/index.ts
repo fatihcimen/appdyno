@@ -4,6 +4,9 @@ import { frameOfMetadata } from './frame-xml.js';
 
 export * from './compare.js';
 export * from './delta-e.js';
+export * from './figma-api.js';
+export { figmaWays, type FigmaWays } from './figma-given.js';
+export * from './figma-token.js';
 export * from './frame.js';
 export { frameOfMetadata } from './frame-xml.js';
 

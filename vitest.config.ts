@@ -53,6 +53,7 @@ export default defineConfig({
     setupFiles: [
       'packages/appdyno/test/no-real-state.setup.ts',
       'packages/core/test/no-real-passcodes.setup.ts',
+      'packages/core/test/no-real-figma.setup.ts',
     ],
     globalSetup: ['packages/appdyno/test/no-real-state.teardown.ts'],
     // the phone's stream keeps its tests in its folder, so that it can go whole

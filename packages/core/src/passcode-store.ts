@@ -121,9 +121,12 @@ const NOT_FOUND = 44;
 /** A save that did not store the new passcode: why, and whether the one saved before is gone with it. */
 type NotStored = { why: DeviceError; gone: boolean };
 
-/** The Mac's login Keychain, by its own tool. */
-const keychain = (tool: SecretTool) => {
-  const item = (id: string) => ['-a', id, '-s', PASSCODE_SERVICE];
+/**
+ * The Mac's login Keychain, by its own tool: the items of one service, each by its account, and `what` they hold as a
+ * refusal names it. A device's passcode is one; Figma's token another.
+ */
+export const keychain = (tool: SecretTool, service = PASSCODE_SERVICE, what = 'passcode') => {
+  const item = (id: string) => ['-a', id, '-s', service];
   // only the tool's own "no such item" is no item: a keychain that is locked, or a tool that failed, has said nothing
   const has = (id: string) =>
     tool(SECURITY, ['find-generic-password', ...item(id)]).then(
@@ -131,18 +134,20 @@ const keychain = (tool: SecretTool) => {
       (e: unknown) => {
         if ((e as { code?: unknown }).code === NOT_FOUND) return false;
         throw failed(
-          'the Keychain did not say whether a passcode is saved: unlock it and try again',
+          `the Keychain did not say whether a ${what} is saved: unlock it and try again`,
         );
       },
     );
   return {
+    /** Whether one is saved: the item is found, and nothing of it read. */
+    has,
     async save(id: string, secret: string): Promise<NotStored | undefined> {
       // the one saved before goes first, and is seen gone: an item found after the add is then the new one, with no
       // read of either
       await tool(SECURITY, ['delete-generic-password', ...item(id)]).catch(() => undefined);
       if (await has(id))
         return {
-          why: failed('the Keychain kept the passcode saved before: the new one is not saved'),
+          why: failed(`the Keychain kept the ${what} saved before: the new one is not saved`),
           gone: false,
         };
       // the tool's own commands on its standard input, the secret in hex: nothing of it is an argument
@@ -156,17 +161,17 @@ const keychain = (tool: SecretTool) => {
       if (there === undefined)
         await tool(SECURITY, ['delete-generic-password', ...item(id)]).catch(() => undefined);
       return {
-        why: failed('the Keychain did not take the passcode: none is saved now'),
+        why: failed(`the Keychain did not take the ${what}: none is saved now`),
         gone: true,
       };
     },
     read: (id: string) =>
       tool(SECURITY, ['find-generic-password', ...item(id), '-w']).catch(() => {
-        throw failed('the Keychain did not give the saved passcode', 'save it again');
+        throw failed(`the Keychain did not give the saved ${what}`, 'save it again');
       }),
     async forget(id: string) {
       await tool(SECURITY, ['delete-generic-password', ...item(id)]).catch(() => undefined);
-      if (await has(id)) throw failed('the Keychain kept the passcode: it is still saved');
+      if (await has(id)) throw failed(`the Keychain kept the ${what}: it is still saved`);
     },
   };
 };
