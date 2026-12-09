@@ -129,6 +129,34 @@ describe('an emulator shut down', () => {
     await new AndroidEmulators(adb as unknown as Adb).shutdown('emulator-5730');
     expect(calls).toEqual(['emulator-5730: sleep 3; sync', '-s emulator-5730 emu kill']);
   });
+
+  it('by its AVD, where its start has ended and it runs as a serial, and by none where it does not run', async () => {
+    const calls: string[] = [];
+    let up = true;
+    const adb = {
+      exec: (serial: string, command: string) => {
+        calls.push(`${serial}: ${command}`);
+        return Promise.resolve('');
+      },
+      run: (args: string[]) => {
+        calls.push(args.join(' '));
+        if (args.includes('avd')) return Promise.resolve('Pixel_34\r\nOK');
+        up = false;
+        return Promise.resolve('OK');
+      },
+      devices: () => Promise.resolve(up ? [{ serial: 'emulator-5554', state: 'device' }] : []),
+    };
+    const emulators = new AndroidEmulators(adb as unknown as Adb);
+    await emulators.shutdown('Pixel_34');
+    expect(calls).toEqual([
+      '-s emulator-5554 emu avd name',
+      'emulator-5554: sleep 3; sync',
+      '-s emulator-5554 emu kill',
+    ]);
+    calls.length = 0;
+    await emulators.shutdown('Pixel_34');
+    expect(calls).toEqual([]);
+  });
 });
 
 describe('an emulator stopped while it starts', () => {

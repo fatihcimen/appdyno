@@ -373,10 +373,14 @@ export class AndroidEmulators implements VirtualDevices {
    * The system's settings reach its disk first (`ON_DISK`): a kill loses what they took last. An AVD still starting has
    * no system to ask yet: its process ends, with all it began.
    */
-  async shutdown(id: string) {
+  async shutdown(id: string): Promise<void> {
     const starting = this.starting.get(id);
     if (starting) return endChild(starting, { graceMs: END_MS, group: true });
-    if (!id.startsWith('emulator-')) return;
+    if (!id.startsWith('emulator-')) {
+      // a Stop that comes as its start ends names the AVD, which by then runs as a serial: that one is shut down
+      const serial = [...(await this.running())].find(([, avd]) => avd === id)?.[0];
+      return serial ? this.shutdown(serial) : undefined;
+    }
     await this.adb.exec(id, ON_DISK).catch(() => undefined);
     await this.adb.run(['-s', id, 'emu', 'kill'], 30_000);
     const end = Date.now() + 60_000;
