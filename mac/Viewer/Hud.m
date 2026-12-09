@@ -1,11 +1,12 @@
 // The live numbers beside the device: one glass card a measure, in one container, each with a line of its last minute
 // and its state in words and a symbol as well as a colour. What a device cannot give is a dash with the reason, never 0.
 #import "Readings.h"
+#import "Wait.h"
 #import "Words.h"
 
 enum { kHistory = 60,
        kLongest = 600 };
-static const double kCardHeight = 92, kLineHeight = 26, kGlowAlpha = 0.38;
+static const double kCardHeight = 92, kLineHeight = 26, kGlowAlpha = 0.38, kCardSide = 12;
 // a frame this long is seen as a stutter, and marked where it fell
 static const double kStutterMs = 100;
 // the share of frames that may come late: past the first `measure_performance scroll` has a finding, past the second Android vitals calls
@@ -229,6 +230,17 @@ static NSTextField *small(NSString *text) {
 }
 @end
 
+/// A card's solid ground around what it holds, as each of the HUD's stands.
+static MVHudCard *grounded(NSView *content) {
+  MVHudCard *pane = [MVHudCard new];
+  pane.wantsLayer = YES;
+  pane.layer.cornerRadius = 18;
+  pane.layer.cornerCurve = kCACornerCurveContinuous;
+  pane.layer.borderWidth = 1;
+  MVPinEdges(content, pane);
+  return pane;
+}
+
 static MVMeasureCard *cardOf(const MVMeasureRow *row) {
   MVMeasureCard *card = [MVMeasureCard new];
   card.field = @(row->field);
@@ -260,13 +272,7 @@ static MVMeasureCard *cardOf(const MVMeasureRow *row) {
   [head.widthAnchor constraintEqualToAnchor:stack.widthAnchor constant:-24].active = YES;
   [card.spark.widthAnchor constraintEqualToAnchor:stack.widthAnchor constant:-24].active = YES;
   [card.why.widthAnchor constraintEqualToAnchor:stack.widthAnchor constant:-24].active = YES;
-  MVHudCard *pane = [MVHudCard new];
-  pane.wantsLayer = YES;
-  pane.layer.cornerRadius = 18;
-  pane.layer.cornerCurve = kCACornerCurveContinuous;
-  pane.layer.borderWidth = 1;
-  MVPinEdges(stack, pane);
-  card.pane = pane;
+  card.pane = grounded(stack);
   [card.pane.heightAnchor constraintGreaterThanOrEqualToConstant:kCardHeight].active = YES;
   return card;
 }
@@ -275,6 +281,9 @@ static MVMeasureCard *cardOf(const MVMeasureRow *row) {
   NSMutableArray<MVMeasureCard *> *_cards;
   NSTextField *_noise;
   NSNumber *_pictureRate;
+  /// From its showing to its first reading, what its cards wait for, on a card over them.
+  MVWaitView *_waits;
+  NSView *_waitsCard;
 }
 
 - (void)setPictureRate:(double)rate {
@@ -286,7 +295,13 @@ static MVMeasureCard *cardOf(const MVMeasureRow *row) {
 - (void)build {
   if (_cards) return;
   _cards = [NSMutableArray array];
-  NSMutableArray<NSView *> *panes = [NSMutableArray array];
+  _waits = MVNewWait(MVStyleCallout, MVHudWidth - 2 * kCardSide);
+  NSStackView *inset = [NSStackView stackViewWithViews:@[_waits]];
+  inset.edgeInsets = NSEdgeInsetsMake(10, kCardSide, 10, kCardSide);
+  [_waits.widthAnchor constraintEqualToAnchor:inset.widthAnchor constant:-2 * kCardSide].active = YES;
+  _waitsCard = grounded(inset);
+  _waitsCard.hidden = YES;
+  NSMutableArray<NSView *> *panes = [NSMutableArray arrayWithObject:_waitsCard];
   for (size_t i = 0; i < sizeof kCards / sizeof kCards[0]; i++) {
     [_cards addObject:cardOf(&kCards[i])];
     [panes addObject:_cards.lastObject.pane];
@@ -342,7 +357,18 @@ static MVMeasureCard *cardOf(const MVMeasureRow *row) {
 
 - (void)setHidden:(BOOL)hidden {
   if (!hidden) [self build];
+  BOOL shows = self.hidden && !hidden;
   super.hidden = hidden;
+  // shown again, it waits again for its first reading: nothing is read for it while it is put away
+  if (shows) [self waitForReadings];
+}
+
+/// Its cards have nothing to say until a reading comes, as a device's source starts: a card over them says what they wait
+/// for, and how long once past 3 s. Hiding it is what stops its readings: it has no Stop of its own.
+- (void)waitForReadings {
+  _waits.words = MVWord(@"Waiting for the first readings…");
+  _waits.since = [NSDate date];
+  _waitsCard.hidden = NO;
 }
 
 - (NSString *)shownFor:(NSString *)field {
@@ -361,6 +387,8 @@ static MVMeasureCard *cardOf(const MVMeasureRow *row) {
 
 - (void)show:(NSDictionary *)message {
   [self build];
+  // a reading came: one it cannot give is an answer too, a dash with why
+  if (!_waitsCard.hidden) _waitsCard.hidden = YES;
   NSDictionary *sample = message[@"sample"];
   NSDictionary *absent = sample[@"absent"];
   BOOL stutter = [sample[@"worstFrameMs"] doubleValue] >= kStutterMs;

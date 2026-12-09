@@ -1,6 +1,7 @@
 // The maths of a window, with no window: frames, zoom, the controls' table, gestures and composed text.
 #import "HubParts.h"
 #import "SelfTest.h"
+#import "Wait.h"
 #import "Window.h"
 #import "WindowParts.h"
 #import "Words.h"
@@ -110,6 +111,26 @@ static void checkLive(void) {
   MVCheck(@"hud: what a source says of a reading stands beside it", [[hud whyFor:@"fps"] isEqual:@"the display, not the app"], [hud whyFor:@"fps"]);
   [hud show:@{@"sample": @{@"at": @5, @"absent": @{@"cpuPercent": @"cannot measure CPU"}}}];
   MVCheck(@"hud: a measure a device cannot give is a dash, never 0", [[hud shownFor:@"cpuPercent"] isEqual:@"\u2013"], [hud shownFor:@"cpuPercent"]);
+}
+
+/// The HUD shown stood at a dash on every card, with nothing to say it waited, until its first readings came.
+static void checkHudWaits(void) {
+  NSWindow *window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 400, 600) styleMask:NSWindowStyleMaskBorderless backing:NSBackingStoreBuffered defer:NO];
+  MVHud *hud = [[MVHud alloc] initWithFrame:NSMakeRect(0, 0, MVHudWidth, 600)];
+  hud.hidden = YES;
+  [window.contentView addSubview:hud];
+  hud.hidden = NO;
+  MVWaitView *waits = [hud valueForKey:@"_waits"];
+  NSProgressIndicator *spinner = waits.indicator;
+  MVCheck(@"hud: shown, it says it waits for its first readings over its cards, beside a spinner", !waits.hiddenOrHasHiddenAncestor && [waits.words isEqual:MVWord(@"Waiting for the first readings…")] && spinner.style == NSProgressIndicatorStyleSpinning && !spinner.hidden && waits.ticking && [[hud shownFor:@"fps"] isEqual:@"\u2013"], waits.words);
+  waits.since = [NSDate dateWithTimeIntervalSinceNow:-12];
+  MVCheck(@"hud: past 3 s it says how long it has waited, and has no Stop, as hiding it is what stops it", [waits.elapsed isEqual:MVFormat(@"%@ s", @[@"12"])] && !waits.stop, waits.elapsed);
+  [hud show:@{@"sample": @{@"at": @1, @"fps": @30}}];
+  MVCheck(@"hud: its first reading takes the wait away, and its clock", waits.hiddenOrHasHiddenAncestor && !waits.ticking && [[hud shownFor:@"fps"] isEqual:@"30 fps"], [hud shownFor:@"fps"]);
+  hud.hidden = YES;
+  hud.hidden = NO;
+  MVCheck(@"hud: put away and shown again, it waits again from then", !waits.hiddenOrHasHiddenAncestor && !waits.elapsed.length && waits.ticking, waits.elapsed);
+  [hud removeFromSuperview];
 }
 
 static void checkMeasures(void) {
@@ -430,6 +451,7 @@ void MVCheckFrame(void) {
   checkControls();
   checkGlass();
   checkLive();
+  checkHudWaits();
   checkMeasures();
   checkFirstResult();
   checkHeldSentence();
