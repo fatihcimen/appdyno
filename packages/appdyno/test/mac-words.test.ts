@@ -9,15 +9,31 @@ const ROW = /\{\s*"((?:[^"\\]|\\.)*)"\s*,\s*"((?:[^"\\]|\\.)*)"\s*\}/g;
 
 /**
  * What a person reads in the Mac app is never what an agent or a terminal is given (WR6): no tool's id, no command
- * line's flag, and none of the words 1.6's glossary replaces with a person's.
+ * line's flag, no process id, and none of the words the glossary in docs/reference/mirror.md retired for a person's:
+ * probe, runner, Let Go, Held, Put Back, Read Again, Check Again, Measure Around. Every word a window shows is a row
+ * here, as `words.test.ts` holds it, so a row is where one comes back.
  */
 const RULES = {
   snake: /\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b/,
   flag: /(?:^|[\s(`])--[a-z]/,
-  banned: /\b(?:probe|runner|Let Go|Put Back|Read Again|Check Again|Measure Around|Held)\b/,
+  banned:
+    /\b(?:probes?|runners?|let go|put back|puts back|read again|check again|measure around|held|pid)\b/i,
 };
 
 type Rule = keyof typeof RULES;
+
+/**
+ * A row a rule finds that is a person's word all the same, by its whole English: held as a frame holds the screen or a
+ * load holds high, not as a tool holds a device.
+ */
+const ALLOWED: Record<Rule, readonly string[]> = {
+  snake: [],
+  flag: [],
+  banned: [
+    'Frames that held the screen for 700 ms or longer.',
+    'How much of one core the app used in the last second. Under 60% is good; held over 90% it slows the app and drains the battery.',
+  ],
+};
 
 /** Each row's English, once, from every words table. */
 function english(): string[] {
@@ -29,11 +45,6 @@ function english(): string[] {
   return [...new Set(rows)].sort();
 }
 
-/** What broke each rule before 1.6's words step: a row leaves its list as it is fixed, and none joins it. */
-const known = JSON.parse(
-  readFileSync(join(import.meta.dirname, 'mac-words-known.json'), 'utf8'),
-) as Record<Rule, string[]>;
-
 describe("the Mac app's words", () => {
   const rows = english();
 
@@ -42,9 +53,19 @@ describe("the Mac app's words", () => {
   });
 
   for (const rule of Object.keys(RULES) as Rule[])
-    it(`hold no ${rule} word but those known before 1.6, and the list keeps none fixed`, () => {
+    it(`hold no ${rule} word but those allowed by name, and allow none no row needs`, () => {
       const found = rows.filter((r) => RULES[rule].test(r));
-      expect(found.filter((r) => !known[rule].includes(r))).toEqual([]);
-      expect(known[rule].filter((r) => !found.includes(r))).toEqual([]);
+      expect(found.filter((r) => !ALLOWED[rule].includes(r))).toEqual([]);
+      expect(ALLOWED[rule].filter((r) => !found.includes(r))).toEqual([]);
     });
+
+  it('find what they forbid: a retired word in any case, a process id, a flag and a tool id', () => {
+    expect(RULES.banned.test('Capturing by the probe since 10:02')).toBe(true);
+    expect(RULES.banned.test('Put Back Settings')).toBe(true);
+    expect(RULES.banned.test('Held by pid 4121')).toBe(true);
+    expect(RULES.banned.test('Build Runner')).toBe(true);
+    expect(RULES.banned.test('Holds the device')).toBe(false);
+    expect(RULES.flag.test('Run it, or use --share.')).toBe(true);
+    expect(RULES.snake.test('Boot it with the manage_simulator tool.')).toBe(true);
+  });
 });
