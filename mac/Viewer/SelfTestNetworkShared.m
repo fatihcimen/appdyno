@@ -4,6 +4,7 @@
 #import "Place.h"
 #import "SelfTest.h"
 #import "Toast.h"
+#import "Wait.h"
 #import "WindowParts.h"
 #import "Words.h"
 
@@ -26,6 +27,12 @@ static NSDictionary *capture(NSArray<NSDictionary *> *entries, NSDictionary *mor
                               @"entries": entries} mutableCopy];
   [m addEntriesFromDictionary:more];
   return m;
+}
+
+/// The feet a stop waits in: under the pane, and under Start in the Inspector where it has one.
+static NSArray<MVAnswerView *> *feetOf(MVNetworkPane *pane) {
+  MVNetworkSide *side = pane.side;
+  return side ? @[[pane valueForKey:@"_answer"], side.answer] : @[[pane valueForKey:@"_answer"]];
 }
 
 /// Pictures of the window, and of a sheet on it, in light and in dark, into the folder APPDYNO_NETPANE_LOOK names: a state
@@ -256,6 +263,14 @@ static void checkStop(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDi
                                                                                                  @"name": @"networkStop",
                                                                                                  @"save": @YES})],
           sent.description);
+  // a stop is answered once the capture is read: until then each foot spins, and says how long once past 3 s
+  BOOL waits = ![[pane valueForKey:@"_go"] isEnabled];
+  for (MVAnswerView *foot in feetOf(pane)) {
+    MVWaitView *wait = [foot valueForKey:@"_wait"];
+    wait.since = [NSDate dateWithTimeIntervalSinceNow:-12];
+    waits = waits && foot.waiting && [foot.said isEqual:MVWord(@"Stopping the capture")] && [wait.words isEqual:foot.said] && wait.indicator.style == NSProgressIndicatorStyleSpinning && !wait.hidden && [wait.elapsed isEqual:MVFormat(@"%@ s", @[@"12"])];
+  }
+  MVCheck(@"stop: it waits with a spinner by its words and how long it has taken, under the pane and under Start in the Inspector", waits && feetOf(pane).count == 2, nil);
   [pane show:@{@"op": @"answer",
                @"ok": @YES,
                @"text": @"Capture stopped. Saved to the Desktop",
@@ -275,6 +290,17 @@ static void checkStop(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDi
   [pane show:@{@"op": @"answer",
                @"ok": @YES,
                @"text": @"Capture stopped"}];
+  // a trace is read as it stops, which takes about a minute: said so, with its time
+  [pane show:capture(@[], @{@"capturing": @"trace"})];
+  [window pokeClick:@"networkGo"];
+  MVPump(0.1);
+  MVAnswerView *foot = [pane valueForKey:@"_answer"];
+  MVWaitView *reading = [foot valueForKey:@"_wait"];
+  BOOL spins = foot.waiting && !reading.hidden && reading.indicator.style == NSProgressIndicatorStyleSpinning && [reading.words isEqual:MVWord(@"Stopping the capture: reading the trace takes about a minute")];
+  [pane show:@{@"op": @"answer",
+               @"ok": @YES,
+               @"text": @"Capture stopped"}];
+  MVCheck(@"stop: a trace says it is read as it stops, in about a minute, and its wait gives way to what the stop came to", spins && reading.hidden && !foot.waiting && [foot.said isEqual:MVWord(@"Capture stopped")], foot.said);
   // closing: a capture this window started asks only where it holds what another set
   [pane show:capture(@[], @{@"rules": @[rules[0]]})];
   [sent removeAllObjects];

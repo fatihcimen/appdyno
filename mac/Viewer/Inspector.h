@@ -59,6 +59,8 @@ NSTextField *MVPaneHeading(NSString *text);
 /// What an op answered a pane: a line of progress while it runs, then what it did, or why not and what to do.
 @interface MVAnswerView : NSStackView
 - (void)sending:(NSString *)words;
+/// A send that may take a minute, as a trace's stop does: a spinner by its words, and how long it has taken from `since`.
+- (void)sending:(NSString *)words since:(nullable NSDate *)since;
 /// The parent's `answer`: a `line` of progress, or `ok` with its `text` and `hint`.
 - (void)show:(NSDictionary *)message;
 /// A send answered where something else says what came of it: it waits no more, and says nothing.

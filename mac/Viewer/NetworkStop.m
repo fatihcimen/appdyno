@@ -76,7 +76,9 @@ BOOL MVCapturesClose(NSWindow *window) {
 - (void)stop:(BOOL)save closing:(BOOL)closing {
   _go.enabled = NO;
   _closing = closing;
-  [self foot:@{@"sending": MVWord(@"Stopping the capture")}];
+  // a stop is answered once the capture is read, which for a trace takes about a minute: its time is said as it goes
+  NSString *words = MVWord([_capturing isEqual:@"trace"] ? @"Stopping the capture: reading the trace takes about a minute" : @"Stopping the capture");
+  [self foot:@{@"sending": words, @"since": NSDate.date}];
   MVPaneSend(self, save ? @{@"op": @"control", @"name": @"networkStop", @"save": @YES} : @{@"op": @"control", @"name": @"networkStop"});
 }
 

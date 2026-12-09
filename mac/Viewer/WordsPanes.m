@@ -254,6 +254,7 @@ const MVWordRow MVWordTablePanes[] = {
     {"Speed set", "Hız ayarlandı"},
     {"Start a capture by the probe first", "Önce sondayla bir yakalama başlatın"},
     {"Stopping the capture", "Yakalama durduruluyor"},
+    {"Stopping the capture: reading the trace takes about a minute", "Yakalama durduruluyor: izi okumak yaklaşık bir dakika sürer"},
     {"Restarting the app with the probe", "Uygulama sondayla yeniden başlatılıyor"},
     {"Capture started", "Yakalama başladı"},
     {"Capture stopped", "Yakalama durdu"},

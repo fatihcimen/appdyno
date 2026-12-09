@@ -1,6 +1,7 @@
 // What a send pane asks of the parent, and what an op answered it as it comes: a line of progress while it runs, then what
 // it did, or why not and what to do. The words are the op's own, as an agent reads them, and nothing of a refusal is cut.
 #import "Place.h"
+#import "Wait.h"
 #import "Window.h"
 #import "Words.h"
 
@@ -92,6 +93,9 @@ NSStackView *MVPaneFill(NSView *pane, NSArray<NSView *> *views, CGFloat spacing)
 @implementation MVAnswerView {
   NSTextField *_words, *_what;
   MVInk *_mark;
+  NSStackView *_lines;
+  /// A send that takes long: its spinner and its time in the mark's place, made the first time one is sent.
+  MVWaitView *_wait;
 }
 
 - (instancetype)initWithFrame:(NSRect)frame {
@@ -99,15 +103,15 @@ NSStackView *MVPaneFill(NSView *pane, NSArray<NSView *> *views, CGFloat spacing)
     _mark = [[MVInk alloc] initWithSymbol:kSending color:MVQuietColor() size:kMark];
     _words = wrapped(MVStyleBody);
     _what = wrapped(MVStyleSub);
-    NSStackView *lines = [NSStackView stackViewWithViews:@[_words, _what]];
-    lines.orientation = NSUserInterfaceLayoutOrientationVertical;
-    lines.alignment = NSLayoutAttributeLeading;
-    lines.spacing = 2;
+    _lines = [NSStackView stackViewWithViews:@[_words, _what]];
+    _lines.orientation = NSUserInterfaceLayoutOrientationVertical;
+    _lines.alignment = NSLayoutAttributeLeading;
+    _lines.spacing = 2;
     // the mark keeps its width, and the words take the rest
     [_mark.widthAnchor constraintEqualToConstant:kMark + 4].active = YES;
-    [lines setHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
+    [_lines setHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
     [self addArrangedSubview:_mark];
-    [self addArrangedSubview:lines];
+    [self addArrangedSubview:_lines];
     self.alignment = NSLayoutAttributeTop;
     self.hidden = YES;
   }
@@ -120,10 +124,24 @@ NSStackView *MVPaneFill(NSView *pane, NSArray<NSView *> *views, CGFloat spacing)
   _words.stringValue = words;
   _what.stringValue = what;
   _what.hidden = !what.length;
+  // a send with its time keeps its spinner and its clock through each line of progress, and gives way to the answer
+  BOOL waits = _waiting && _wait.since;
+  if (waits) _wait.words = words;
+  _wait.hidden = !waits;
+  _mark.hidden = _lines.hidden = waits;
 }
 
 - (void)sending:(NSString *)words {
+  [self sending:words since:nil];
+}
+
+- (void)sending:(NSString *)words since:(NSDate *)since {
   _waiting = YES;
+  if (since && !_wait) {
+    _wait = MVNewWait(MVStyleBody, kWordsWide);
+    [self addArrangedSubview:_wait];
+  }
+  _wait.since = since;
   [self say:words what:@"" symbol:kSending color:MVQuietColor()];
 }
 

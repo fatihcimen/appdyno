@@ -117,7 +117,7 @@ NSString *MVNetworkWayTitle(NSString *via) {
     return;
   }
   for (MVAnswerView *foot in feet) {
-    if (m[@"sending"]) [foot sending:m[@"sending"]];
+    if (m[@"sending"]) [foot sending:m[@"sending"] since:m[@"since"]];
     else [foot show:m];
   }
   NSUInteger now = ++_answered;
