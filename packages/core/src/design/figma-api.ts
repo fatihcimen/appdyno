@@ -299,10 +299,13 @@ export async function readFigmaFrame(
   const frame = frameOfJson(nodes, nodeId, at.url);
   const s = Number.isFinite(scale) ? Math.min(MOST_FIGMA_SCALE, Math.max(0.01, scale)) : 2;
   const query = { ids: nodeId, scale: String(Math.round(s * 100) / 100), format: 'png' };
-  const drawn = await jsonOf(await call(`/v1/images/${key}`, query));
-  const png = await pictureOf(record(drawn.images)?.[nodeId], ways);
+  // the picture is for a person's compare, which the check does not need: Figma refusing it leaves the frame read and
+  // kept, and its refusal as Figma's last answer
+  const drawn = await call(`/v1/images/${key}`, query).then(jsonOf, () => undefined);
+  const png = await pictureOf(record(drawn?.images)?.[nodeId], ways);
   const picture = keep(node, version, text, png);
-  note(200, `frame ${nodeId} of version ${version}, read`);
+  if (drawn)
+    note(200, `frame ${nodeId} of version ${version}, read${png ? '' : ', with no picture'}`);
   return { frame, version, cached: false, ...(picture && { picture }) };
 }
 

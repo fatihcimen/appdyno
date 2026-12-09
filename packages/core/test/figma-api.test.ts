@@ -212,6 +212,26 @@ describe('a Figma frame read by its link', () => {
     expect(keptFigmaFrames()).toMatchObject({ frames: 1 });
   });
 
+  it('reads the frame and keeps it where Figma refuses its picture, the refusal its last answer', async () => {
+    const figma = fakeFigma({
+      images: () =>
+        json(
+          { status: 429, err: 'Rate limit exceeded' },
+          { status: 429, headers: { 'Retry-After': '600' } },
+        ),
+    });
+    use({ tool: fakeKeychain(TOKEN).tool, fetch: figma.fetch });
+    const read = await readFigmaFrame(AT);
+    expect(read).toMatchObject({ version: '101', cached: false });
+    expect(read.picture).toBeUndefined();
+    expect(read.frame.nodes).toMatchObject([{ id: '1:3', text: 'Welcome' }]);
+    expect(figma.kinds()).toEqual(['meta', 'nodes', 'images']);
+    expect(lastFigmaAnswer()?.status).toBe(429);
+    figma.seen.length = 0;
+    expect(await readFigmaFrame(AT)).toMatchObject({ cached: true });
+    expect(figma.kinds()).toEqual(['meta']);
+  });
+
   it('reads it again where the version changed, and keeps the newest alone', async () => {
     const figma = fakeFigma();
     use({ tool: fakeKeychain(TOKEN).tool, fetch: figma.fetch });
