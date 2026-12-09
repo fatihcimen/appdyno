@@ -82,8 +82,20 @@ void MVCheckNetworkHeld(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
   MVCheck(@"held: its headers stand a line each, a hidden one hidden, and its body to edit", [headers.string isEqual:@"Authorization: •••\nContent-Type: application/json"] && [body.string isEqual:@"{\"amount\":5}"] && body.editable && go.enabled, headers.string);
   body.string = @"{\"amount\":9}";
   headers.string = @"Authorization: •••\nContent-Type: text/plain";
-  // a hidden value cannot be sent, and the refusal says to show real values: what was typed stays as they come
-  [pane choose:@"networkReal"];
+  // a hidden value cannot be sent, and the refusal says to show real values, which the editor has in sight: what was
+  // typed stays as they come
+  NSButton *shows = MVFindControl(pane, @"networkHeldReal");
+  MVCheck(@"held: its editor has Show Real Values in sight, off", shows && shows.state == NSControlStateValueOff && MVStands(shows, pane), shows.title);
+  [sent removeAllObjects];
+  // by its own click, as Data's switch is: a window kept behind takes a posted click on a checkbox only as one that
+  // brings it forward, as it does a person's
+  [shows performClick:nil];
+  MVPump(0.1);
+  MVCheck(@"held: its Show Real Values turns them on for the pane, and asks for its parts as they were sent", pane.real && shows.state == NSControlStateValueOn && [sent containsObject:@{@"op": @"control",
+                                                                                                                                                                                          @"name": @"networkHeld",
+                                                                                                                                                                                          @"id": @12,
+                                                                                                                                                                                          @"real": @YES}],
+          sent.description);
   [pane show:@{@"op": @"network",
                @"held": @{@"id": @12,
                           @"at": @"request",
@@ -110,6 +122,7 @@ void MVCheckNetworkHeld(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
   [pane choose:@"networkReal"];
   [pane show:@{@"op": @"network", @"held": hidden}];
   MVCheck(@"held: real values turned off are hidden again in what was typed, which stays", [headers.string isEqual:@"Authorization: •••\nContent-Type: text/plain"] && [body.string isEqual:@"{\"amount\":9}"], headers.string);
+  MVCheck(@"held: real values turned off in the More menu turn its Show Real Values off too", !pane.real && shows.state == NSControlStateValueOff, nil);
   [pane show:@{@"op": @"network",
                @"held": @{@"id": @12, @"at": @"request", @"method": @"POST", @"url": @"https://pay.test/v1/charge", @"headers": @[], @"size": @0, @"until": @0}}];
   NSPopUpButton *fail = (NSPopUpButton *)MVFindNamed(pane, @"networkHeldFail");
@@ -170,6 +183,7 @@ void MVCheckNetworkHeld(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
                             @"size": @7,
                             @"until": @0}}];
   MVCheck(@"repeat: its editor opens on its parts, to send again", MVStands(editor, pane) && [editor.said isEqual:MVWord(@"Edit it, then send it again from this Mac.")], editor.said);
+  MVCheck(@"repeat: its editor has no Show Real Values, which would not ask for its parts again", MVFindControl(pane, @"networkHeldReal").isHiddenOrHasHiddenAncestor, nil);
   [sent removeAllObjects];
   [window pokeClick:@"networkRepeatSend"];
   MVPump(0.1);

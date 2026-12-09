@@ -95,6 +95,7 @@ static NSArray<NSString *> *textsOf(NSDictionary *held) {
   BOOL _repeating;
   NSDictionary *_entry, *_held;
   NSTimer *_tick;
+  NSButton *_shows;
 }
 
 /// A text a person edits, in the face code is read in, scrolled within `tall` points.
@@ -157,7 +158,10 @@ static NSView *named(NSString *label, NSView *control) {
     _again = MVPlacePrimary(@"Send Again", @"networkRepeatSend", self, @selector(letGo:));
     _cancel = MVPlaceButton(@"Cancel", @"networkRepeatCancel", self, @selector(cancel:));
     NSView *top = MVPlaceRow(_say, @[_go, _fail, _again, _cancel]);
-    NSStackView *fields = MVPaneStack(@[_requestRow, _statusRow, named(@"Headers, one a line", headers), named(@"Body", body)], 8);
+    // a hidden value is edited as it was sent: the switch stands where the refusal of one sends a person
+    _shows = [NSButton checkboxWithTitle:MVWord(@"Show Real Values") target:self action:@selector(realChosen:)];
+    _shows.identifier = @"networkHeldReal";
+    NSStackView *fields = MVPaneStack(@[_shows, _requestRow, _statusRow, named(@"Headers, one a line", headers), named(@"Body", body)], 8);
     for (NSView *wide in @[headers, body]) [wide.widthAnchor constraintEqualToAnchor:fields.widthAnchor].active = YES;
     NSScrollView *scroll = [NSScrollView new];
     scroll.drawsBackground = NO;
@@ -204,7 +208,8 @@ static NSView *named(NSString *label, NSView *control) {
   if (!same) _held = nil;
   // a held request is one a rule holds, whatever was open on another
   if ([entry[@"holding"] isKindOfClass:NSDictionary.class] || !same) _repeating = NO;
-  _go.hidden = _fail.hidden = _repeating;
+  // a request sent again has its parts asked for once, as they are shown: real values turned on do not ask again
+  _go.hidden = _fail.hidden = _shows.hidden = _repeating;
   _again.hidden = _cancel.hidden = !_repeating;
   _requestRow.hidden = self.answer;
   _statusRow.hidden = !self.answer;
@@ -283,6 +288,17 @@ static NSView *named(NSString *label, NSView *control) {
   if (self.answer && !_repeating) form[@"status"] = _status.stringValue;
   else [form addEntriesFromDictionary:@{@"method": _method.stringValue, @"url": _url.stringValue}];
   [self send:form];
+}
+
+- (void)setReal:(BOOL)real {
+  _real = real;
+  _shows.state = real ? NSControlStateValueOn : NSControlStateValueOff;
+}
+
+/// The pane turns them on or off, and says so back: the switch wears what it says, not the click.
+- (void)realChosen:(NSButton *)sender {
+  sender.state = _real ? NSControlStateValueOn : NSControlStateValueOff;
+  if (self.onReal) self.onReal();
 }
 
 - (void)failChosen:(NSPopUpButton *)sender {

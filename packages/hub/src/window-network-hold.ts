@@ -5,8 +5,7 @@ import { NO_REQUEST } from './window-network-tools.js';
 export const NOT_HELD = 'That request is no longer held';
 export const OWN_HOST =
   'A held request goes only to its own host. A rule with to= sends requests elsewhere.';
-export const HIDDEN_SENT =
-  'Hidden values cannot be sent. Turn on Show Real Values in the More menu to edit them.';
+export const HIDDEN_SENT = 'Hidden values cannot be sent. Turn on Show Real Values to edit them.';
 export const NOT_URL = 'That address is not a URL';
 
 /** What hides a value in what a window is shown, which a person's edit must not send for one. */

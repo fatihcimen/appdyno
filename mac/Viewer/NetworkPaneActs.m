@@ -101,6 +101,7 @@ static NSString *const kBodiesKept = @"networkBodies";
 - (void)detailAct:(NSString *)name {
   if ([name isEqual:@"networkFull"]) return [self openFull:!_full];
   if ([name isEqual:@"networkMessages"]) return [self followMessages];
+  if ([name isEqual:@"networkReal"]) return [self choose:name];
   [self act:name on:_list.selected.key];
 }
 

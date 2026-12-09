@@ -205,6 +205,7 @@ static const double kWellRound = 9, kWellInset = 10;
 
 - (void)setReal:(BOOL)real {
   _real = real;
+  _held.real = real;
   self.live = _live;
 }
 
@@ -320,6 +321,10 @@ static const double kWellRound = 9, kWellInset = 10;
     [_rows addArrangedSubview:_held];
     [_held.widthAnchor constraintEqualToAnchor:_rows.widthAnchor].active = YES;
     __weak MVNetworkDetailView *weak = self;
+    _held.real = _real;
+    _held.onReal = ^{
+      if (weak.onAct) weak.onAct(@"networkReal");
+    };
     _held.onSend = ^(NSDictionary *control) {
       [weak closeRepeat:control];
       if (weak.onHeld && control.count) weak.onHeld(control);

@@ -30,7 +30,7 @@ const MVWordRow MVWordTableNetwork[] = {
     {"Holding answers like this", "Bunun gibi yanıtlar tutuluyor"},
     {"That request is no longer held", "O istek artık tutulmuyor"},
     {"A held request goes only to its own host. A rule with to= sends requests elsewhere.", "Tutulan bir istek yalnızca kendi host'una gider. to= içeren bir kural istekleri başka bir yere gönderir."},
-    {"Hidden values cannot be sent. Turn on Show Real Values in the More menu to edit them.", "Gizli değerler gönderilemez. Düzenlemek için Diğer menüsünde Gerçek Değerleri Göster'i açın."},
+    {"Hidden values cannot be sent. Turn on Show Real Values to edit them.", "Gizli değerler gönderilemez. Düzenlemek için Gerçek Değerleri Göster'i açın."},
     {"That address is not a URL", "Bu adres bir URL değil"},
     // a request sent again from this Mac, from its card, and the question a method that may change things asks
     {"Repeat", "Yinele"},

@@ -15,6 +15,10 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)showRepeat:(NSDictionary *)form;
 /// Let it go, or fail it: the control the parent takes, with what the editor holds, each field as its text.
 @property(nonatomic, copy, nullable) void (^onSend)(NSDictionary *control);
+/// Whether real values show in this window, which its Show Real Values wears; `onReal` asks the pane to turn them on or
+/// off, as its More menu does.
+@property(nonatomic) BOOL real;
+@property(nonatomic, copy, nullable) void (^onReal)(void);
 /// What it says, for a test and a screen reader.
 @property(nonatomic, readonly) NSString *said;
 @end
