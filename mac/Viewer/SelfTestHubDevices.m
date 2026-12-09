@@ -40,13 +40,6 @@ static NSString *_Nullable outOfSheet(NSView *view, NSView *sheet) {
   return nil;
 }
 
-static NSView *_Nullable viewNamed(NSView *view, NSString *name) {
-  if ([view.identifier isEqual:name]) return view;
-  for (NSView *sub in view.subviews)
-    if (viewNamed(sub, name)) return viewNamed(sub, name);
-  return nil;
-}
-
 /// The first field a person types in under a view.
 static NSTextField *_Nullable fieldIn(NSView *view) {
   if ([view isKindOfClass:NSTextField.class] && ((NSTextField *)view).editable) return (NSTextField *)view;
@@ -309,19 +302,19 @@ static void checkSheet(void) {
   [sheet layoutSubtreeIfNeeded];
   NSString *out = outOfSheet(sheet, sheet);
   MVCheck(@"sheet: as it waits, each control stands inside it with its margin", !out, [NSString stringWithFormat:@"%@ out of %@", out, NSStringFromRect(sheet.bounds)]);
-  MVCheck(@"sheet: it stands at once, asks what can be made, and waits", sheet && [[hubAsked(@"choices").lastObject objectForKey:@"kind"] isEqual:@"simulator"] && !create.enabled && [((NSTextField *)viewNamed(sheet, @"newStatus")).stringValue isEqual:MVWord(@"Reading what this Mac can make…")], [gSaid description]);
+  MVCheck(@"sheet: it stands at once, asks what can be made, and waits", sheet && [[hubAsked(@"choices").lastObject objectForKey:@"kind"] isEqual:@"simulator"] && !create.enabled && [((NSTextField *)MVViewNamed(sheet, @"newStatus")).stringValue isEqual:MVWord(@"Reading what this Mac can make…")], [gSaid description]);
   NSTextField *name = fieldIn(sheet);
   MVCheck(@"sheet: its name field is heard by the name beside it, typed in or not", [name.accessibilityLabel isEqual:MVWord(@"Name")], name.accessibilityLabel);
   [hub show:@{@"choices": @{@"simulator": @{@"problem": @{@"said": @"No iOS runtime is installed", @"fix": @"Xcode, Settings, Components: get iOS, then try again"}}}}];
   MVPump(0.1);
-  NSString *status = ((NSTextField *)viewNamed(sheet, @"newStatus")).stringValue;
+  NSString *status = ((NSTextField *)MVViewNamed(sheet, @"newStatus")).stringValue;
   MVCheck(@"sheet: what failed is said in it, with what to do and Try Again", [status hasPrefix:MVSentence(@"No iOS runtime is installed")] && !MVFindControl(sheet, @"newRetry").hidden && !create.enabled, status);
   MVClickControl(panel, MVFindControl(sheet, @"newRetry"), @"newRetry");
   MVPump(0.1);
   MVCheck(@"sheet: Try Again asks again", hubAsked(@"choices").count == 2, [gSaid description]);
   [hub show:@{@"choices": @{@"simulator": catalog()}}];
   MVPump(0.1);
-  NSPopUpButton *system = (NSPopUpButton *)viewNamed(sheet, @"system"), *model = (NSPopUpButton *)viewNamed(sheet, @"model");
+  NSPopUpButton *system = (NSPopUpButton *)MVViewNamed(sheet, @"system"), *model = (NSPopUpButton *)MVViewNamed(sheet, @"model");
   // two runtimes of one name, as iOS 27.2 and the iOS 27.2 of one model: each a row, and the newest chosen
   NSRect pressed = [create convertRect:create.bounds toView:nil];
   MVCheck(@"sheet: filled, it is as tall as its rows, its buttons as far from its foot as its title from its head", NSMinY(pressed) < 26, [NSString stringWithFormat:@"%.0f under Create", NSMinY(pressed)]);
@@ -342,7 +335,7 @@ static void checkSheet(void) {
   MVCheck(@"sheet: Create asks for the model and system chosen, and the sheet stays, making it", [asked[@"model"] isEqual:@"a"] && [asked[@"system"] isEqual:@"s1"] && [asked[@"name"] isEqual:@"Made"] && window.attachedSheet && !create.enabled, [asked description]);
   [hub show:@{@"made": @{@"kind": @"simulator", @"problem": @{@"said": @"Incompatible device"}}}];
   MVPump(0.1);
-  MVCheck(@"sheet: why it was not made is said in it, and Create can be pressed again", window.attachedSheet && create.enabled && [((NSTextField *)viewNamed(sheet, @"newStatus")).stringValue isEqual:@"Incompatible device"], nil);
+  MVCheck(@"sheet: why it was not made is said in it, and Create can be pressed again", window.attachedSheet && create.enabled && [((NSTextField *)MVViewNamed(sheet, @"newStatus")).stringValue isEqual:@"Incompatible device"], nil);
   [hub show:@{@"made": @{@"kind": @"simulator", @"id": @"new"}}];
   MVPump(0.6);
   [hub show:@{@"devices": @[device(@"up", @"simulator", @"running"), device(@"new", @"simulator", @"stopped")],
@@ -358,7 +351,7 @@ static void checkSheet(void) {
   MVPump(0.1);
   sheet = window.attachedSheet.contentView;
   if (!sheet) return MVCheck(@"sheet: New Emulator stands", NO, nil);
-  NSTextField *refused = (NSTextField *)viewNamed(sheet, @"newRefused");
+  NSTextField *refused = (NSTextField *)MVViewNamed(sheet, @"newRefused");
   MVCheck(@"sheet: a sheet that can make none says why, whole, and cannot be sent", [refused.stringValue isEqual:MVWord(why)] && !refused.hidden && NSHeight(refused.frame) > 20 && !MVFindControl(sheet, @"create").enabled, refused.stringValue);
   if (window.attachedSheet) [window endSheet:window.attachedSheet];
   MVPump(0.2);
@@ -415,15 +408,15 @@ static void checkDownload(void) {
   [sheet layoutSubtreeIfNeeded];
   NSString *out = outOfSheet(sheet, sheet);
   MVCheck(@"sheet: answered as it opens, each control stands inside it with its margin", !out, [NSString stringWithFormat:@"%@ out of %@", out, NSStringFromRect(sheet.bounds)]);
-  NSTextField *said = (NSTextField *)viewNamed(sheet, @"newFetch");
+  NSTextField *said = (NSTextField *)MVViewNamed(sheet, @"newFetch");
   NSButton *create = MVFindControl(sheet, @"create");
   MVCheck(@"download: the sheet says how large and whose terms, whole, before its button, which says it downloads", !said.hidden && [said.stringValue containsString:MVDecimal(2.3)] && [said.stringValue containsString:@"https://developer.android.com/studio/terms"] && NSHeight(said.frame) > 30 && [create.title isEqual:MVWord(@"Download and Create")] && create.enabled, said.stringValue);
   [hub poke:@{@"press": @"create", @"name": @""}];
   MVCheck(@"download: the press says the person read what it downloads", [[hubAsked(@"new").lastObject objectForKey:@"fetch"] isEqual:@YES], [gSaid description]);
   [hub show:@{@"making": @{@"kind": @"emulator", @"said": @"downloading", @"done": @0.25}}];
   MVPump(0.1);
-  NSProgressIndicator *bar = (NSProgressIndicator *)viewNamed(sheet, @"newProgress");
-  NSString *status = ((NSTextField *)viewNamed(sheet, @"newStatus")).stringValue;
+  NSProgressIndicator *bar = (NSProgressIndicator *)MVViewNamed(sheet, @"newProgress");
+  NSString *status = ((NSTextField *)MVViewNamed(sheet, @"newStatus")).stringValue;
   MVCheck(@"download: a bar fills as it comes, and the sheet stays", !bar.hidden && bar.doubleValue == 0.25 && window.attachedSheet && !create.enabled && [status isEqual:MVFormat(@"Downloading from Google, %@", @[MVPercent(25)])], status);
   [hub show:@{@"made": @{@"kind": @"emulator", @"problem": @{@"said": @"The download failed"}}}];
   MVPump(0.1);

@@ -1,5 +1,7 @@
 #import "Frame.h"
 #import "Inspector.h"
+#import "Mood.h"
+#import "Poke.h"
 #import "Style.h"
 #import "Viewer.h"
 
@@ -133,38 +135,13 @@ void MVWriteWindowLater(NSWindow *window, NSRect part, NSString *file, void (^do
 /// Every word and symbol a window shows, with where it stands from its top left: how its contrast is read off a picture.
 NSArray<NSDictionary *> *MVWindowParts(NSWindow *window);
 
-/// A few cells of a picture's own colours, a surface's or a decoded stream's, for a layer to stretch into a soft mesh with no
-/// blur pass; NULL for a kind of image it cannot read. Caller owns it.
-CGImageRef _Nullable MVImageMood(CVImageBufferRef image, BOOL dark) CF_RETURNS_RETAINED;
-/// What is behind everything in a window: the palette's ground, joined by the picture's own colours, so that glass has
-/// something to show whatever the device does.
-@interface MVBackdrop : NSObject
-- (instancetype)initInView:(NSView *)view window:(NSWindow *)window;
-/// A picture's colours, on `side` of the window: 0 or 1 of two devices, or -1 for one alone.
-- (void)followImage:(CVImageBufferRef)image side:(NSInteger)side;
-/// A place's colours; 0 for a device.
-- (void)showPlace:(NSInteger)place;
-/// The look changed.
-- (void)repaint;
-@end
-
-/// Whether macOS lets this process post events (Accessibility, for the app it runs under): asked with no alert.
-BOOL MVMayClick(void);
-/// A mouse's click at a point of a window, posted to this process as the window server would send it, where it may.
-void MVRealClick(NSWindow *window, NSPoint at);
-#ifdef MV_SELFTEST
-/// Lets the click `tag` names come through the window server and be handled, or tells its checks one was refused.
-void MVClickHandled(int64_t tag);
-void MVClickRefused(void);
-#endif
-/// The same on a control, wherever it is scrolled to, and what the click landed on, for the parent.
-NSDictionary *MVClickControl(NSWindow *window, NSView *_Nullable button, NSString *name);
-
 /// The symbol of what holds a device up, by the name `NEEDS` has for it.
 NSString *MVNeedSymbol(NSString *_Nullable need);
 
 /// A control's button, however deep in glass it sits.
 NSButton *_Nullable MVFindControl(NSView *view, NSString *name);
+/// A view by its name, however deep.
+NSView *_Nullable MVViewNamed(NSView *view, NSString *name);
 
 /// An image file on the Mac's pasteboard.
 void MVCopyImage(NSString *file);
