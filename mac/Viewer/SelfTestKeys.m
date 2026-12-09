@@ -86,8 +86,9 @@ static BOOL means(NSMenuItem *item, NSArray<NSString *> *meanings) {
 /// Every item's title not in title case, in a menu and those under it.
 static void cased(NSMenu *menu, NSMutableOrderedSet<NSString *> *found) {
   for (NSMenuItem *item in menu.itemArray) {
-    // the Window menu's list of open windows: each is a window's own title, which the app does not write as a command's
-    if (item.action == @selector(makeKeyAndOrderFront:)) continue;
+    // the Window menu's list of open windows, each item aimed at its window: a window's own title, which the app does not
+    // write as a command's (known by its target, so the one call that brings a window forward stays the app's only one)
+    if ([item.target isKindOfClass:NSWindow.class]) continue;
     if (!item.isSeparatorItem && item.title.length && !MVTitleCased(item.title)) [found addObject:[NSString stringWithFormat:@"%@ › %@", menu.title, item.title]];
     if (item.submenu) cased(item.submenu, found);
   }
