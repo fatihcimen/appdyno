@@ -26,6 +26,8 @@ static const MVControlRow kControls[] = {
     {"zoomOut", "Zoom Out", "minus.magnifyingglass", '-', kCmd, "View"},
     {"frame", "Show Device Frame", "iphone", 'f', kCmd | kOpt, "View"},
     {"inspector", "Show Inspector", "sidebar.trailing", 'i', kCmd | kOpt, "View"},
+    // the Inspector's pane shown, read again as its own Refresh reads it: no key of the Mac's own meaning
+    {"refresh", "Refresh Pane", "arrow.clockwise", 'r', kCmd, "View"},
     {"hud", "Show Performance", "gauge.with.dots.needle.67percent", 'p', kCmd | kOpt, "View"},
     {"measureLaunch", "Measure Launch", "timer", 0, 0, "View"},
     {"measureScroll", "Measure Scroll", "scroll", 0, 0, "View"},

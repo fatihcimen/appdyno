@@ -102,8 +102,9 @@ static NSMutableArray<MVToolbar *> *keptIn(NSView *room) {
     NSMenuItem *alone = [menu addItemWithTitle:MVWord(@"Open in New Window") action:@selector(control:) keyEquivalent:@""];
     alone.representedObject = @"newWindow";
   }
+  // what the Inspector does is the Inspector's: its pane's Refresh stands on the line of the pane's name
   for (NSMenuItem *item in MVControlMenu(@"View", nil).itemArray)
-    if (![item.representedObject isEqual:@"inspector"]) [menu addItem:[item copy]];
+    if (![@[@"inspector", @"refresh"] containsObject:item.representedObject]) [menu addItem:[item copy]];
   // by target: a window in a room is no delegate of it, so nothing up the responders would answer
   for (NSMenuItem *item in menu.itemArray)
     if (item.action == @selector(control:)) item.target = self;
@@ -148,6 +149,10 @@ static NSMutableArray<MVToolbar *> *keptIn(NSView *room) {
   if ([name isEqual:@"zoomActual"]) return [self setZoom:MIN(_picture.width, _picture.height) > 0 ? _frame.spec.points / MIN(_picture.width, _picture.height) : 1];
   if ([name isEqual:@"frame"]) return [self setFrameShown:!_frame.showsFrame];
   if ([name isEqual:@"inspector"]) return [self toggleInspector];
+  if ([name isEqual:@"refresh"]) {
+    if (self.inspecting) [_inspector refreshPane];
+    return;
+  }
   if ([name isEqual:@"hud"]) return [self toggleHud];
   if ([@[@"screenshot", @"copy", @"record", @"recordFlow", @"reconnect", @"measureLaunch", @"measureScroll", @"measureAgain", @"dashboard", @"shake"] containsObject:name]) return MVEmitFrom(_view, @{@"op": @"control", @"name": name});
   // the Network pane's filter takes the keyboard: a key typed anywhere else goes to the device
@@ -179,6 +184,8 @@ static BOOL caretKey(id<NSValidatedUserInterfaceItem> item, NSWindow *window) {
   id object = [(id)item respondsToSelector:@selector(representedObject)] ? [(id)item representedObject] : nil;
   if ([object isEqual:@"frame"]) [(NSMenuItem *)item setState:_frame.showsFrame ? NSControlStateValueOn : NSControlStateValueOff];
   if ([object isEqual:@"inspector"]) [(NSMenuItem *)item setState:self.inspecting ? NSControlStateValueOn : NSControlStateValueOff];
+  // only a pane in sight that reads again on its Refresh: Logs and Performance follow as they come, and have none
+  if ([object isEqual:@"refresh"]) return self.inspecting && _inspector.canRefresh;
   return YES;
 }
 
