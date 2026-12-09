@@ -213,6 +213,7 @@ const checkSlowdown: Path = {
       id: 'install',
       title: 'Install the build after',
       why: "By hand, or by your agent with the build's file: the goal sees the new build by itself.",
+      toAgent: 'By hand, or by manage_app install with its file: the goal sees the new build by itself.',
       doneWhen: 'the installed build differs from the one the path found',
       calls: (c) => [
         {
@@ -326,6 +327,8 @@ const makeRegressionTest: Path = {
       id: 'check',
       title: 'It checks something',
       why: 'A flow with no check passes whatever the app shows: find what proves it worked, and write it as an assert line at the end.',
+      toAgent:
+        'A flow with no check passes whatever the app shows: find what proves it worked with check_element, and write it as an assert line at the end.',
       doneWhen: 'an assert or a visual step comes after the last action',
       pane: 'flow',
       needs: 'drive',

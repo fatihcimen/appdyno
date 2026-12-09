@@ -83,7 +83,7 @@ function stepsText(
       `${i + 1}. ${done[i] ? '[done] ' : ''}${st.title}${st.person ? ' (person)' : ''}${st.optional ? ' (optional)' : ''}:`,
       ...(calls.length > 0 ? [`${calls.join('; then ')}.`] : []),
       // with nothing to call, what the step is for says what to do
-      ...(calls.length === 0 && !command && !done[i] ? [st.why] : []),
+      ...(calls.length === 0 && !command && !done[i] ? [st.toAgent ?? st.why] : []),
       ...(command ? [`Command: ${command}.`] : []),
       `Done when ${st.doneWhen}.`,
       ...(now ? [`Now: ${now}.`] : []),

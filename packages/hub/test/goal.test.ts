@@ -153,7 +153,9 @@ describe('a goal for an agent', () => {
       'make_regression_test begins with flow',
     );
     expect(await pathState(SERIAL)).toBeUndefined();
-    await goalText(ctx, 'check_slowdown', { measure: 'launch' });
+    const slowdown = await goalText(ctx, 'check_slowdown', { measure: 'launch' });
+    // an agent reads the tool a step with nothing to call is done by, which the window names to no person
+    expect(slowdown).toContain('Install the build after: By hand, or by manage_app install with its file');
     expect(await goalText(ctx, 'check_slowdown', {})).toContain('1. [done] What to measure');
     ctx.close();
   });

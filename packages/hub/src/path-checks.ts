@@ -74,6 +74,8 @@ export type PathStep = {
   id: string;
   title: string;
   why: string;
+  /** What an agent reads in `why`'s place: the same, with the tool that does it, which the window names to no person. */
+  toAgent?: string;
   /** What `done` reads, in words. */
   doneWhen: string;
   /** What an agent calls, in order, as things stand where the state is given. */
