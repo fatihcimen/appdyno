@@ -2,15 +2,21 @@
 // looks for a release and is what installs one; the window is where a person sees it.
 #import <Foundation/Foundation.h>
 
+@class NSAlert;
+
 NS_ASSUME_NONNULL_BEGIN
 
 /// The window asks for a look now.
 static NSString *const MVUpdateCheck = @"dev.appdyno.app.checkForUpdates";
+/// A look a person asked for, or an install, `version`, began in the app's process, which says what came of it on the
+/// hub's window: the window shows it waits until then.
+static NSString *const MVUpdateBusy = @"dev.appdyno.app.updateBusy";
 /// A person said yes to the release offered, `version`.
 static NSString *const MVUpdateInstall = @"dev.appdyno.app.installUpdate";
 /// And no: `version` is not offered again by itself.
 static NSString *const MVUpdateLater = @"dev.appdyno.app.declineUpdate";
-/// What a look found, for the window to show: `title`, `text`, and `offer`, the version, where there is one.
+/// What a look found, for the window to show: `title`, `text`, `offer`, the version, where there is one, and `details`,
+/// what the command said whole, where a person is told what went wrong in words of their own.
 static NSString *const MVUpdateAnswer = @"dev.appdyno.app.updateAnswer";
 /// The hub's window has opened: a release found before it heard nothing of it.
 static NSString *const MVUpdateWindowUp = @"dev.appdyno.app.windowUp";
@@ -19,7 +25,11 @@ static NSString *const MVAppDomain = @"dev.appdyno.app";
 static NSString *const MVUpdatesByItself = @"checkForUpdatesAutomatically";
 
 /// What `appdyno update --check` said, as a person is told it: `title`, `text`, and `offer`, the version, where one is;
-/// `latest`, where a newer one is out and this copy cannot have it as it stands.
+/// `latest`, where a newer one is out and this copy cannot have it as it stands; `details`, all it said, where it failed.
 NSDictionary<NSString *, NSString *> *MVUpdateWords(NSString *said);
+/// What `appdyno update` said as it did not finish, as a person is told it: `title`, `text` and `details`.
+NSDictionary<NSString *, NSString *> *MVUpdateFailed(NSString *said);
+/// What the command said whole, under the words of `alert`, behind Show Details: nothing where it said nothing.
+void MVAlertDetails(NSAlert *alert, NSString *_Nullable details);
 
 NS_ASSUME_NONNULL_END

@@ -211,5 +211,7 @@ MVToastView *MVToastSaved(NSWindow *window, NSString *words, NSString *file) {
 MVToastView *MVToastWaiting(NSWindow *window, NSString *words, NSString *name) {
   MVToastView *toast = [[MVToastView alloc] initWithWords:words action:nil act:nil waits:YES];
   toast.identifier = name;
+  // its time from now: past 3 s it says how long it has waited
+  toast.wait.since = NSDate.date;
   return shown(window, toast);
 }

@@ -114,8 +114,10 @@ static void Ask(NSArray<NSString *> *words, void (^done)(int code, NSString *sai
                       object:nil
                        queue:NSOperationQueue.mainQueue
                   usingBlock:^(NSNotification *note) {
-                    // only what was offered: a word from elsewhere installs nothing else
-                    if (self->_update && [note.userInfo[@"version"] isEqual:self->_update]) [self install];
+                    // only what was offered: a word from elsewhere installs nothing else. The window waits on an
+                    // answer, so one for a version no longer offered is a look again, said where it was asked
+                    if (self->_update && [note.userInfo[@"version"] isEqual:self->_update]) [self installInWindow:YES];
+                    else [self lookNow:YES];
                   }];
   // a window that opened after a look heard none of it: what is offered and not turned down is said again
   [center addObserverForName:MVUpdateWindowUp
@@ -156,6 +158,7 @@ static void Ask(NSArray<NSString *> *words, void (^done)(int code, NSString *sai
 
 /// A look a person asked for: always answered, up to date or not, where they asked.
 - (void)lookNow:(BOOL)fromWindow {
+  [self busy:nil inWindow:fromWindow];
   Ask(@[@"update", @"--check"], ^(__unused int code, NSString *said) {
     NSDictionary *plain = MVUpdateWords(said);
     self->_update = plain[@"offer"];
@@ -174,20 +177,27 @@ static void Ask(NSArray<NSString *> *words, void (^done)(int code, NSString *sai
   if (on) [self lookForUpdate];
 }
 
+/// A look or an install begins whose answer the hub's window will show: it says it waits, from now until then.
+- (void)busy:(nullable NSString *)version inWindow:(BOOL)window {
+  if (window && _hub.running) [NSDistributedNotificationCenter.defaultCenter postNotificationName:MVUpdateBusy object:nil userInfo:version ? @{@"version": version} : nil deliverImmediately:YES];
+}
+
 /// The hub's window is where a person is: it shows what was found. With none open, an alert of this app's says it.
 - (void)tell:(NSDictionary *)plain inWindow:(BOOL)window {
   if (window && _hub.running) {
     [NSDistributedNotificationCenter.defaultCenter postNotificationName:MVUpdateAnswer object:nil userInfo:plain deliverImmediately:YES];
     return;
   }
-  if (!plain[@"offer"]) return [self tell:plain[@"title"] saying:plain[@"text"]];
-  if ([self confirm:plain[@"title"] saying:plain[@"text"] with:MVWord(@"Install and Restart")]) return [self install];
+  if (!plain[@"offer"]) return [self tell:plain[@"title"] saying:plain[@"text"] details:plain[@"details"]];
+  if ([self confirm:plain[@"title"] saying:plain[@"text"] with:MVWord(@"Install and Restart")]) return [self installInWindow:NO];
   [MVDefaults() setObject:plain[@"offer"] forKey:SaidNo];
 }
 
-- (void)install {
+/// What did not finish is said where it was asked for: the hub's window waits on it from a yes there.
+- (void)installInWindow:(BOOL)window {
+  [self busy:_update inWindow:window];
   Ask(@[@"update"], ^(int done, NSString *result) {
-    if (done != 0) return [self tell:MVWord(@"The update did not finish") saying:result];
+    if (done != 0) return [self tell:MVUpdateFailed(result) inWindow:window];
     NSWorkspaceOpenConfiguration *config = NSWorkspaceOpenConfiguration.configuration;
     config.createsNewApplicationInstance = YES;
     [NSWorkspace.sharedWorkspace openApplicationAtURL:NSBundle.mainBundle.bundleURL
@@ -343,10 +353,16 @@ static void Ask(NSArray<NSString *> *words, void (^done)(int code, NSString *sai
 }
 
 - (void)tell:(NSString *)message saying:(NSString *)text {
+  [self tell:message saying:text details:nil];
+}
+
+/// With what a command said whole behind Show Details, where a person is told what went wrong in words of their own.
+- (void)tell:(NSString *)message saying:(NSString *)text details:(nullable NSString *)details {
   [NSApp activateIgnoringOtherApps:YES];
   NSAlert *alert = [NSAlert new];
   alert.messageText = message;
   alert.informativeText = text;
+  MVAlertDetails(alert, details);
   [alert runModal];
 }
 

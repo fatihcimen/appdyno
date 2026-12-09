@@ -29,6 +29,8 @@ NS_ASSUME_NONNULL_BEGIN
 @end
 
 @interface MVHub (Updates)
+/// A look, or an install of `version`, began: the hub's window says it waits until what it came to is shown.
+- (void)updateBusy:(nullable NSString *)version;
 /// What a look found, on the hub's window: an offer to install, or what it found.
 - (void)showUpdate:(NSDictionary *)plain;
 /// What the hub's own `appdyno update --check` said.

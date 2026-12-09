@@ -6,6 +6,7 @@
 #import "HubParts.h"
 #import "Place.h"
 #import "ProblemReport.h"
+#import "Toast.h"
 #import "Updates.h"
 #import "Words.h"
 #import <sys/sysctl.h>
@@ -16,6 +17,8 @@ static const double kWide = 480, kMargin = 20, kColumn = 320, kBoxIndent = 20;
 /// The project's home, whose pages the Help menu opens.
 static NSString *const kHome = @"https://github.com/fatihcimen/appdyno";
 static NSMutableArray<NSArray *> *gTold;
+/// The name of the toast a look or an install waits in.
+static NSString *const kUpdateWait = @"updateWait";
 
 BOOL MVInTheApp(void) {
   return NSProcessInfo.processInfo.environment[@"APPDYNO_HELPERS"] != nil;
@@ -167,6 +170,14 @@ NSDictionary *MVAboutOptions(void) {
                                                          usingBlock:^(NSNotification *note) {
                                                            [weak showUpdate:note.userInfo];
                                                          }];
+  // the app's process says when it begins what it answers here, as only it knows it will
+  [NSDistributedNotificationCenter.defaultCenter addObserverForName:MVUpdateBusy
+                                                             object:nil
+                                                              queue:NSOperationQueue.mainQueue
+                                                         usingBlock:^(NSNotification *note) {
+                                                           id version = note.userInfo[@"version"];
+                                                           [weak updateBusy:[version isKindOfClass:NSString.class] ? version : nil];
+                                                         }];
   MVTellApp(MVUpdateWindowUp, nil);
 }
 
@@ -181,6 +192,7 @@ NSDictionary *MVAboutOptions(void) {
 - (void)checkForUpdates:(id)sender {
   if (MVInTheApp()) return MVTellApp(MVUpdateCheck, nil);
   // by npm: the hub runs `appdyno update --check`, and says what it found
+  [_hub updateBusy:nil];
   MVAskClients(@"update", @{});
 }
 
@@ -221,19 +233,38 @@ static void openPage(NSString *english, NSString *turkish) {
 
 @implementation MVHub (Updates)
 
-/// On the hub's window, where a person is: an offer to install, or what a look found.
+/// Under the hub's toolbar, as a look or an install takes from seconds to a minute: the window stays a person's to use,
+/// and what it came to takes its place.
+- (void)updateBusy:(NSString *)version {
+  NSString *words = version ? MVFormat(@"Installing Appdyno %@…", @[version]) : MVWord(@"Checking for updates…");
+  MVToastView *shown = MVToastOf(_window);
+  if ([shown.identifier isEqual:kUpdateWait] && [shown.words isEqual:words]) return;
+  MVToastWaiting(_window, words, kUpdateWait);
+}
+
+/// On the hub's window, where a person is: an offer to install, or what a look found. What was waited on ends first,
+/// even where a sheet already stands.
 - (void)showUpdate:(NSDictionary *)plain {
+  MVToastView *waited = MVToastOf(_window);
+  if ([waited.identifier isEqual:kUpdateWait]) [waited leave];
   if (_window.attachedSheet || ![plain[@"title"] isKindOfClass:NSString.class]) return;
   NSAlert *alert = [NSAlert new];
   alert.messageText = plain[@"title"];
   alert.informativeText = plain[@"text"] ?: @"";
+  // what went wrong in a person's words, and what the command said whole a click away
+  MVAlertDetails(alert, [plain[@"details"] isKindOfClass:NSString.class] ? plain[@"details"] : nil);
   NSString *offer = [plain[@"offer"] isKindOfClass:NSString.class] && MVInTheApp() ? plain[@"offer"] : nil;
   [alert addButtonWithTitle:MVWord(offer ? @"Install and Restart" : @"OK")];
   if (offer) [alert addButtonWithTitle:MVWord(@"Later")];
   alert.buttons.firstObject.identifier = @"updateFirst";
+  __weak MVHub *weak = self;
   [alert beginSheetModalForWindow:_window
                 completionHandler:^(NSModalResponse answer) {
-                  if (offer) MVTellApp(answer == NSAlertFirstButtonReturn ? MVUpdateInstall : MVUpdateLater, @{@"version": offer});
+                  if (!offer) return;
+                  BOOL yes = answer == NSAlertFirstButtonReturn;
+                  // it waits from the click: the app's process says so too as it begins, which is the same wait
+                  if (yes) [weak updateBusy:offer];
+                  MVTellApp(yes ? MVUpdateInstall : MVUpdateLater, @{@"version": offer});
                 }];
   if (!MVPlaceIsBehind()) [NSApp requestUserAttention:NSInformationalRequest];
 }
