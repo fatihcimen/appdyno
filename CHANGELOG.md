@@ -7,6 +7,7 @@
 ### Fixed
 
 - Turning on Differentiate Without Color left the dots of rows already drawn as plain circles until each row changed: the sidebar and the lists now take each state's own mark at once, and plain dots again as it is turned off.
+- Clearing a search in the Logs pane brings the whole log back sooner: each line's text is kept as it was first made, and not made again.
 
 ## 1.5.3 - 2026-12-09
 

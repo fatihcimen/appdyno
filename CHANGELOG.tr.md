@@ -7,6 +7,7 @@
 ### Düzeltilenler
 
 - Renk Olmadan Ayırt Et açılınca, önceden çizilmiş satırların noktaları her satır değişene dek düz daire kalıyordu: kenar çubuğu ve listeler artık her durumun kendi işaretini hemen alır, kapatılınca da yeniden düz noktalara döner.
+- Loglar panelinde bir arama temizlenince log'un tamamı daha çabuk geri gelir: her satırın metni ilk yapıldığı gibi saklanır, yeniden yapılmaz.
 
 ## 1.5.3 - 2026-12-09
 
