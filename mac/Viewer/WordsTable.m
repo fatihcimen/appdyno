@@ -317,6 +317,11 @@ const MVWordRow MVWordTable[] = {
     {"A flow to run on both devices, one after the other", "İki cihazda sırayla çalıştırılacak flow"},
     // two devices
     {"To both", "İkisine de"},
+    {"View only", "Yalnızca görüntüleme"},
+    {"Click to control", "Denetlemek için tıklayın"},
+    {"Click the screen to type", "Yazmak için ekrana tıklayın"},
+    {"Click copies an element", "Tıklama bir öğeyi kopyalar"},
+    {"Click asserts an element", "Tıklama bir öğeyi doğrular"},
     {"Here only", "Yalnızca burada"},
     {"Touches go here and to %@", "Dokunuşlar buraya ve %@ cihazına gider"},
     {"Touches stay here, and do not reach %@", "Dokunuşlar burada kalır, %@ cihazına ulaşmaz"},

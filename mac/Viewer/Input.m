@@ -79,6 +79,34 @@ static CALayer *dotLayer(CALayer *parent) {
   NSTrackingArea *_tracking;
 }
 
+- (void)setInputOn:(BOOL)inputOn {
+  _inputOn = inputOn;
+  if (self.onInput) self.onInput();
+}
+
+- (void)setArmed:(BOOL)armed {
+  _armed = armed;
+  if (armed) self.keyDropSaid = NO;
+  if (self.onInput) self.onInput();
+}
+
+- (void)setClickDoes:(nullable NSString *)clickDoes {
+  if (clickDoes == _clickDoes || [clickDoes isEqual:_clickDoes]) return;
+  _clickDoes = [clickDoes copy];
+  if (self.onInput) self.onInput();
+}
+
+/// What a click on the screen does, shown before it is made: picks an element, arms the window, nothing, or touches.
+- (NSCursor *)shownCursor {
+  if (self.clickDoes) return NSCursor.crosshairCursor;
+  if (!self.inputOn) return NSCursor.operationNotAllowedCursor;
+  return self.armed ? NSCursor.arrowCursor : NSCursor.pointingHandCursor;
+}
+
+- (void)resetCursorRects {
+  [self addCursorRect:self.visibleRect cursor:self.shownCursor];
+}
+
 - (BOOL)acceptsFirstResponder {
   return YES;
 }

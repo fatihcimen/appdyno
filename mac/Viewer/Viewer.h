@@ -176,7 +176,10 @@ BOOL MVIsTypedText(NSString *characters, NSEventModifierFlags flags);
 
 /// What sits over the picture, for a person's eyes.
 @interface MVOverlay : NSObject
-- (instancetype)initInView:(NSView *)view;
+/// Over the picture `view`; until its first picture, which leaves it with no size, over the `stage` it stands in.
+- (instancetype)initInView:(NSView *)view stage:(NSView *)stage;
+/// The first picture came: what stands over the stage moves over it.
+- (void)pictureCame;
 /// How the stream is, when it is not live; no `state` takes it away.
 - (void)showState:(nullable NSString *)state title:(nullable NSString *)title fix:(nullable NSString *)fix;
 - (void)showBanner:(NSDictionary *)message;

@@ -18,6 +18,30 @@ static NSMutableArray<MVToolbar *> *keptIn(NSView *room) {
 
 @implementation MVWindow (Controls)
 
+/// How a device is, said once: a colour around it and the capsule over it. The window's title stays for the Window menu and
+/// Mission Control, and the bar says it, as the system's own title fades to 2:1 in a window behind others.
+- (void)showState {
+  // how a click reaches the device where it does not yet, beside the state: a dimmed picture alone said nothing
+  NSString *picks = [_view.clickDoes isEqual:@"assert"] ? @"Click asserts an element" : @"Click copies an element";
+  _line.input = _view.clickDoes ? picks : !_view.inputOn ? @"View only"
+                                      : _view.armed      ? nil
+                                                         : @"Click to control";
+  [_window invalidateCursorRectsForView:_view];
+  NSColor *edge = _line.failing ? MVToneColor(MVToneFailed) : _recording      ? MVRed()
+                                                          : _waitingForPerson ? MVOrange()
+                                                          : _line.tool        ? MVAgent()
+                                                          : _line.both        ? MVAccent()
+                                                                              : nil;
+  [_frame setEdge:edge];
+  [self showSide];
+  _inspector.deviceName = _line.name;
+  if (_window.toolbar != _toolbar) return;
+  _window.title = _line.name ?: @"";
+  // the model beneath the name, said once where it is the name, as an iPhone's is
+  [_bar setName:_line.name ?: @"" about:[_line.about isEqual:_line.name] ? nil : _line.about];
+  [_bar.capsule show:_line];
+}
+
 /// What is always there, and the rest a click away: a window is for its device, not its controls.
 - (void)addControls {
   NSMutableArray *device = [NSMutableArray array];

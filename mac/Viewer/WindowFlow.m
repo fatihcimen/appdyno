@@ -11,6 +11,8 @@
   MVFlowPane *pane = (MVFlowPane *)[self.inspector madePane:MVPaneFlow];
   MVView *view = (MVView *)self.screenView;
   BOOL wanted = self.inspecting && self.inspector.flowing;
+  // a click to copy or assert is the pane's: left, a click touches again, and the pane says Touch when it comes back
+  if (!wanted && pane.clickDoes) [pane chooseClick:@""];
   view.clickDoes = wanted ? pane.clickDoes : nil;
   view.inspects = wanted;
   if (wanted == pane.looking) return;

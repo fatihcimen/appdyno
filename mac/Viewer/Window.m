@@ -81,8 +81,11 @@ MVShow MVShowOf(BOOL focus, BOOL behind) {
     _view.onTouched = ^{
       [held useToolbar];
     };
+    _view.onInput = ^{
+      [held showState];
+    };
     _layers = [[MVPictureLayers alloc] initInView:_view];
-    _overlay = [[MVOverlay alloc] initInView:_view];
+    _overlay = [[MVOverlay alloc] initInView:_view stage:_stage];
     _line = [MVStatusLine new];
     _line.onChange = ^{
       [held showState];
@@ -108,24 +111,6 @@ MVShow MVShowOf(BOOL focus, BOOL behind) {
     [self takeDrops];
   }
   return self;
-}
-
-/// How a device is, said once: a colour around it and the capsule over it. The window's title stays for the Window menu and
-/// Mission Control, and the bar says it, as the system's own title fades to 2:1 in a window behind others.
-- (void)showState {
-  NSColor *edge = _line.failing ? MVToneColor(MVToneFailed) : _recording      ? MVRed()
-                                                          : _waitingForPerson ? MVOrange()
-                                                          : _line.tool        ? MVAgent()
-                                                          : _line.both        ? MVAccent()
-                                                                              : nil;
-  [_frame setEdge:edge];
-  [self showSide];
-  _inspector.deviceName = _line.name;
-  if (_window.toolbar != _toolbar) return;
-  _window.title = _line.name ?: @"";
-  // the model beneath the name, said once where it is the name, as an iPhone's is
-  [_bar setName:_line.name ?: @"" about:[_line.about isEqual:_line.name] ? nil : _line.about];
-  [_bar.capsule show:_line];
 }
 
 /// Off its room, which stays for the next device.
@@ -210,6 +195,7 @@ MVShow MVShowOf(BOOL focus, BOOL behind) {
   }
   _picture = size;
   _view.picture = size;
+  [_overlay pictureCame];
   [self applySpec];
   if (_zoom <= 0 && !self.behind && !_hosted) {
     // a test's run keeps no frame by the app's id

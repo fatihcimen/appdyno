@@ -21,10 +21,16 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nonatomic) BOOL inspects;
 /// What a click does instead of touching the device: `copy` or `assert`; nil: it touches.
 @property(nonatomic, copy, nullable) NSString *clickDoes;
+/// The pointer over the screen, by what a click on it does.
+@property(nonatomic, readonly) NSCursor *shownCursor;
 /// What the system's text input holds, before it is typed.
 @property(nonatomic, copy, nullable) NSString *composing;
 /// A person's mouse came down on it.
 @property(nonatomic, copy, nullable) void (^onTouched)(void);
+/// Its input was turned on or off, a click armed it, or what a click does changed.
+@property(nonatomic, copy, nullable) void (^onInput)(void);
+/// A key typed before it took any was said to go nowhere: said once.
+@property(nonatomic) BOOL keyDropSaid;
 @property(readonly) BOOL takesPointer;
 /// Only in a key window a person has clicked, whatever reaches it: what is typed elsewhere is not a device's to have.
 @property(readonly) BOOL takesKeys;
@@ -98,6 +104,8 @@ NSColor *MVToneColor(MVTone tone);
 @property(nonatomic) BOOL recording;
 /// Where a touch goes, beside another window.
 @property(nonatomic, copy, nullable) NSString *pairing;
+/// How a click reaches the device, where it does not yet: "View only", "Click to control".
+@property(nonatomic, copy, nullable) NSString *input;
 /// A touch goes to both.
 @property(nonatomic) BOOL both;
 /// What went wrong on this device, until a touch lands.

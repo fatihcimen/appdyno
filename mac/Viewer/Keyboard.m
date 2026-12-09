@@ -8,7 +8,7 @@ static const NSUInteger kPasteLimit = 4096;
 @implementation MVView (Typing)
 
 - (void)keyDown:(NSEvent *)event {
-  if (!self.takesKeys) return;
+  if (!self.takesKeys) return [self sayKeyDropped];
   uint16_t usage = MVUsageOfKeyCode(event.keyCode);
   if (usage && !self.hasMarkedText) {
     MVEmitFrom(self, @{@"op": @"key", @"page": @7, @"usage": @(usage), @"state": @1});
@@ -16,6 +16,13 @@ static const NSUInteger kPasteLimit = 4096;
   }
   // a dead key has no characters yet: it is the system's to compose
   if (event.characters.length == 0 || MVIsTypedText(event.characters, event.modifierFlags)) [self interpretKeyEvents:@[event]];
+}
+
+/// A key typed into the window before a click there goes nowhere, and says so once, where the window takes input at all.
+- (void)sayKeyDropped {
+  if (!self.inputOn || self.keyDropSaid || ![self.window.delegate respondsToSelector:@selector(sayNote:)]) return;
+  self.keyDropSaid = YES;
+  [(MVWindow *)self.window.delegate sayNote:@"Click the screen to type"];
 }
 
 - (void)keyUp:(NSEvent *)event {

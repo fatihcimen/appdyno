@@ -62,7 +62,9 @@ static NSString *shortNote(NSString *note) {
 - (NSString *)stringValue {
   if (_note) return shortNote(_note);
   NSString *main = self.mainWords;
-  return self.pairing && !self.failing ? [NSString stringWithFormat:@"%@ · %@", main, self.pairing] : main;
+  if (self.failing) return main;
+  NSString *beside = self.pairing ?: (self.live ? self.input : nil);
+  return beside ? [NSString stringWithFormat:@"%@ · %@", main, beside] : main;
 }
 
 - (MVTone)tone {

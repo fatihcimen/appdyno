@@ -57,6 +57,14 @@ static void checkEarlyStatus(void) {
   [window layoutIfNeeded];
   NSString *words = [[MVWindowParts(window) valueForKey:@"text"] componentsJoinedByString:@"|"];
   MVCheck(@"stage: before its first picture a window of its own stands, saying what it waits for", window.visible && [words containsString:MVWord(@"The screen is off")], words);
+  // over the stage, whole and in the middle of it: centred on the picture's view, which has no size yet, it stood in the
+  // stage's corner
+  MVWindow *held = [stage valueForKey:@"_window"];
+  NSView *card = [held.overlay valueForKey:@"_stateCard"], *on = card.superview;
+  NSRect at = [card convertRect:card.bounds toView:nil], room = [on convertRect:on.bounds toView:nil];
+  BOOL inside = card && NSContainsRect(window.contentView.bounds, at) && NSWidth(at) > 200;
+  BOOL middle = fabs(NSMidX(at) - NSMidX(room)) < 2 && fabs(NSMidY(at) - NSMidY(room)) < 2;
+  MVCheck(@"stage: before its first picture the card stands whole in the middle of the stage", inside && middle, [NSString stringWithFormat:@"card %@ in %@, content %@", NSStringFromRect(at), NSStringFromRect(room), NSStringFromRect(window.contentView.bounds)]);
   [stage putAway];
 }
 
@@ -313,4 +321,33 @@ void MVCheckKeyboard(void) {
   [window resignKeyWindow];
   MVCheck(@"keyboard: losing the keyboard takes them back: a click counts until then", !held.takesKeys && !MVShortcutMayAct(key, window), nil);
   [window close];
+  // a window that waits for a click says so beside its state until one arms it, one that takes none says so, and one a
+  // person opened says nothing more
+  MVWindow *waits = [MVWindow new];
+  waits.behind = YES;
+  [waits configure:@{@"title": @"waits", @"input": @"click"}];
+  [waits setStatus:@{@"state": @"live"}];
+  NSString *before = waits.line.stringValue;
+  ((MVView *)[waits valueForKey:@"_view"]).armed = YES;
+  NSString *after = waits.line.stringValue;
+  [waits configure:@{@"title": @"waits",
+                     @"input": @NO}];
+  NSString *viewOnly = waits.line.stringValue;
+  MVWindow *opened = [MVWindow new];
+  opened.behind = YES;
+  [opened configure:@{@"title": @"opened"}];
+  [opened setStatus:@{@"state": @"live"}];
+  NSString *plain = opened.line.stringValue;
+  NSString *suffix = @" · Click to control";
+  MVCheck(@"input: a window that waits for a click says so until one arms it, one that takes none says it is view only, and one a person opened says neither", [before hasSuffix:suffix] && [after isEqual:[before substringToIndex:before.length - suffix.length]] && [viewOnly hasSuffix:@" · View only"] && [plain isEqual:after], [@[before, after, viewOnly, plain] componentsJoinedByString:@" | "]);
+  // a click that picks an element says so in the capsule and the pointer, and the pointer says a window takes none
+  MVView *screen = (MVView *)[opened valueForKey:@"_view"];
+  screen.clickDoes = @"assert";
+  NSString *picks = opened.line.stringValue;
+  NSCursor *picking = screen.shownCursor;
+  screen.clickDoes = nil;
+  screen.inputOn = NO;
+  MVCheck(@"input: a click that asserts an element says so beside the state, and the pointer is a crosshair, then not allowed where a window takes no input", [picks hasSuffix:@" · Click asserts an element"] && picking == NSCursor.crosshairCursor && screen.shownCursor == NSCursor.operationNotAllowedCursor && [opened.line.stringValue hasSuffix:@" · View only"], picks);
+  [opened.nsWindow orderOut:nil];
+  [waits.nsWindow orderOut:nil];
 }

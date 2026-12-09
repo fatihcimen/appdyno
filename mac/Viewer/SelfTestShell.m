@@ -68,6 +68,13 @@ static void checkTabs(void) {
   [window pokeClick:@"clickDoes:0"];
   MVPump(0.1);
   MVCheck(@"flow: and the first gives a click back to the device", window.inspector.flow.clickDoes == nil, window.inspector.flow.clickDoes);
+  [window pokeClick:@"clickDoes:2"];
+  MVPump(0.1);
+  [window showPane:MVPaneActivity];
+  MVPump(0.1);
+  [window showPane:MVPaneFlow];
+  MVPump(0.1);
+  MVCheck(@"flow: a pane left gives a click back to the device, and says Touch as it comes back", window.inspector.flow.clickDoes == nil && ((MVView *)window.screenView).clickDoes == nil, window.inspector.flow.clickDoes);
   [window pokeClick:@"status"];
   MVPump(0.2);
   MVCheck(@"capsule: a real click shows the stream's numbers", window.numbersShown, nil);

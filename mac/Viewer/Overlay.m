@@ -77,6 +77,10 @@ static void place(NSView *box, NSView *view, NSLayoutConstraint *vertical) {
   ]];
 }
 
+static id _Nullable orNil(id value) {
+  return value == NSNull.null ? nil : value;
+}
+
 /// What a state of the stream looks like.
 static NSString *symbolOf(NSString *state) {
   if ([state isEqual:@"waiting"] || [state isEqual:@"paused"]) return @"pause.circle";
@@ -85,14 +89,35 @@ static NSString *symbolOf(NSString *state) {
 }
 
 @implementation MVOverlay {
-  __weak NSView *_view;
+  __weak NSView *_view, *_stage;
   MVOverlayCard *_stateCard, *_banner;
   NSString *_bannerId;
+  /// What the card and the banner say now, to be said again over the picture once it comes.
+  NSArray *_stateSaid;
+  NSDictionary *_bannerSaid;
+  BOOL _pictured;
 }
 
-- (instancetype)initInView:(NSView *)view {
-  if ((self = [super init])) _view = view;
+- (instancetype)initInView:(NSView *)view stage:(NSView *)stage {
+  if ((self = [super init])) {
+    _view = view;
+    _stage = stage;
+  }
   return self;
+}
+
+/// Where a card stands: over the picture, or over the stage while there is none, as the picture's view then has no size
+/// and a card centred on it stood in the stage's corner.
+- (nullable NSView *)host {
+  if (_pictured || !_stage) return _view;
+  return _stage;
+}
+
+- (void)pictureCame {
+  if (_pictured) return;
+  _pictured = YES;
+  if (_stateCard) [self showState:_stateSaid[0] title:orNil(_stateSaid[1]) fix:orNil(_stateSaid[2])];
+  if (_banner) [self showBanner:_bannerSaid];
 }
 
 /// A dot where a touch landed on another's behalf, gone by itself: purple where an agent made it.
@@ -115,8 +140,10 @@ static NSString *symbolOf(NSString *state) {
 - (void)showState:(nullable NSString *)state title:(nullable NSString *)title fix:(nullable NSString *)fix {
   [_stateCard removeFromSuperview];
   _stateCard = nil;
-  NSView *view = _view;
+  _stateSaid = nil;
+  NSView *view = self.host;
   if (!state || !view) return;
+  _stateSaid = @[state, title ?: NSNull.null, fix ?: NSNull.null];
   NSMutableArray<NSView *> *parts = [NSMutableArray array];
   if ([state isEqual:@"connecting"] || [state isEqual:@"reconnecting"]) {
     NSProgressIndicator *spin = [NSProgressIndicator new];
@@ -143,9 +170,10 @@ static NSString *symbolOf(NSString *state) {
 
 - (void)showBanner:(NSDictionary *)m {
   [self hideBanner];
-  NSView *view = _view;
+  NSView *view = self.host;
   if (!view) return;
   _bannerId = m[@"id"];
+  _bannerSaid = m;
   NSMutableArray<NSView *> *parts = [NSMutableArray arrayWithArray:@[
     symbol(@"hand.raised", MVOrange()),
     words(m[@"title"] ?: MVWord(@"Needs you"), 14, NSFontWeightSemibold, MVInkColor()),
@@ -169,6 +197,7 @@ static NSString *symbolOf(NSString *state) {
   [_banner removeFromSuperview];
   _banner = nil;
   _bannerId = nil;
+  _bannerSaid = nil;
 }
 
 - (void)done:(id)sender {
