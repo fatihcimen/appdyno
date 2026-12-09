@@ -446,7 +446,7 @@ describe("a window's measures", () => {
       op: 'measured',
       title: 'No measure',
       detail: 'relaunched with the frame probe',
-      hint: 'Go back to the screen to measure, then measure once more: the frame probe stays in the app until it quits',
+      hint: 'Go back to the screen to measure, then measure once more: in-app frame capture stays in the app until it quits',
     });
     told.length = 0;
     measures.scroll.mockRejectedValueOnce(

@@ -90,8 +90,7 @@ static NSSet<NSString *> *knownWords(void) {
     @"window: pane Network: tooltip over 75: Requests in columns, and each one's headers, bodies and timing, in a window of its own",
     @"window: pane Performance: tooltip over 75: Frames drawn each second. On a 60 Hz screen 60 is smooth, and fewer while something moves is a stutter a person sees. Still is a screen with nothing moving.",
     @"window: pane Performance: tooltip over 75: How much of one core the app used in the last second. Under 60% is good; held over 90% it slows the app and drains the battery.",
-    @"window: pane Performance: tooltip over 75: Memory the app holds now. A line that only climbs while the same steps are repeated is a leak.",
-    @"window: pane Views: tooltip over 75: Copies the view chosen as the screen shows it, as take_screenshot ref gives an agent an element's"
+    @"window: pane Performance: tooltip over 75: Memory the app holds now. A line that only climbs while the same steps are repeated is a leak."
   ]];
 }
 

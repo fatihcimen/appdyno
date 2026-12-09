@@ -86,7 +86,7 @@ export const MEASURE_STOPPED = { title: 'Measure stopped', detail: '', stopped: 
 export const PERSON_HINTS = new Map([
   [
     PROBE_HINT,
-    'Go back to the screen to measure, then measure once more: the frame probe stays in the app until it quits',
+    'Go back to the screen to measure, then measure once more: in-app frame capture stays in the app until it quits',
   ],
   [NO_ANSWER_HINT, 'The device did not answer. Try again.'],
   [CONNECTION_HINT, 'The device is not connected, or stopped answering. Try once more.'],

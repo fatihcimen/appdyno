@@ -293,30 +293,31 @@ static MVMeasureCard *cardOf(const MVMeasureRow *row) {
   // a reading came: one it cannot give is an answer too, a dash with why
   if (!_waitsCard.hidden) _waitsCard.hidden = YES;
   NSDictionary *sample = message[@"sample"];
-  NSDictionary *absent = sample[@"absent"];
   BOOL stutter = [sample[@"worstFrameMs"] doubleValue] >= kStutterMs;
   for (MVMeasureCard *card in _cards) {
     NSNumber *value = MVReadingOf(sample, card.field, _pictureRate);
+    // what a source says of a reading, as the Performance pane says it: a tool's words for its parts are not a person's
+    NSString *why = MVReasonOf(sample, card.field);
     if (!value) {
       card.number.stringValue = @"\u2013";
       card.state.stringValue = @"";
-      card.why.stringValue = absent[card.field] ?: @"";
-      card.why.hidden = !absent[card.field];
-      card.pane.toolTip = absent[card.field];
+      card.why.stringValue = why;
+      card.why.hidden = !why.length;
+      card.pane.toolTip = why.length ? MVWord(why) : nil;
       card.mark.image = nil;
       card.spark.hidden = YES;
       continue;
     }
     // what a source says of a reading it does give stands beside it
-    card.why.stringValue = absent[card.field] ?: @"";
-    card.why.hidden = !absent[card.field];
-    card.pane.toolTip = absent[card.field];
+    card.why.stringValue = why;
+    card.why.hidden = !why.length;
+    card.pane.toolTip = why.length ? MVWord(why) : nil;
     // a still screen sends nothing to count, and is no fault
     BOOL still = [card.field isEqual:@"fps"] && value.doubleValue <= 0;
     MVLiveState state = still ? MVLiveNeutral : [card.field isEqual:@"fps"] ? MVFramesState(sample)
                                                                             : MVStateOf(card.field, value.doubleValue);
     double v = value.doubleValue;
-    card.number.stringValue = still ? @"Still" : MVReadingWords(v, card.unit);
+    card.number.stringValue = still ? MVWord(@"Still") : MVReadingWords(v, card.unit);
     card.state.stringValue = wordsOf(state);
     card.mark.image = symbolOf(state) ? [NSImage imageWithSystemSymbolName:symbolOf(state) accessibilityDescription:wordsOf(state)] : nil;
     card.mark.contentTintColor = colorOf(state);

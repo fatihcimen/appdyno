@@ -117,7 +117,7 @@ static NSString *ms(id v) {
   [_spark add:shown];
   // a still screen is a good state, and sends nothing to count
   if (shown > 0) _lastRate = shown;
-  _fps.stringValue = shown > 0 ? [NSString stringWithFormat:@"%.0f", shown] : @"Still";
+  _fps.stringValue = shown > 0 ? [NSString stringWithFormat:@"%.0f", shown] : MVWord(@"Still");
   _fpsNote.stringValue = shown > 0 ? @"frames a second" : _lastRate > 0 ? [NSString stringWithFormat:@"last moved at %.0f frames a second", _lastRate]
                                                                         : @"nothing has moved yet";
   _tiles[@"frames"].stringValue = [NSString stringWithFormat:@"%.0f", shown];

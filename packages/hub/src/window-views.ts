@@ -21,12 +21,12 @@ export const VIEWS_SAY = {
   reading: 'Reading the views',
   gone: 'That view is not shown',
   none: 'Open an app of yours to read its views',
-  starting: 'Starting %@ with the view probe',
+  starting: 'Starting %@ with in-app capture',
   measuring: 'Not read while a measure runs',
-  recording: 'The view probe restarts the app: stop the recording first',
+  recording: 'In-app capture restarts the app: stop the recording first',
   changed: 'The screen changed: read the views again',
   probe:
-    'The app runs without the view probe, which reads its views. Start it again with the probe in it to read them',
+    'The app runs without in-app capture, which reads its views. Restart it with in-app capture to read them',
 };
 
 /** A screen that never stands still, as a clock or a feed, is read again this often all the same. */
