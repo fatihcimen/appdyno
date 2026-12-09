@@ -183,6 +183,10 @@ MVLiveState MVFramesState(NSDictionary *sample);
 NSNumber *_Nullable MVReadingOf(NSDictionary *sample, NSString *field, NSNumber *_Nullable pictureRate);
 /// A reading in the words a person reads it in.
 NSString *MVReadingWords(double value, NSString *unit);
+/// What a measure's line says it is at, in English as a person reads it, and how far along that is where it counts, as a
+/// part of 1: `launch 3 of 6` is Measuring launch 3 of 6, half way. A line with no count is said as it came, its part
+/// below 0; no line, nil.
+NSString *_Nullable MVMeasuringWords(NSString *_Nullable line, double *part);
 /// The system's rounded face, for numbers.
 NSFont *MVRoundedFont(CGFloat size, NSFontWeight weight);
 

@@ -4,11 +4,14 @@
 #import "List.h"
 #import "Place.h"
 #import "Readings.h"
+#import "Wait.h"
 #import "Words.h"
 
 enum { kResults = 20 };
 static const double kNewsGrows = 1.02, kFirstFrom = 14;
 static const double kRowHeight = 36, kRowInset = 10, kTile = 24, kBetween = 14, kMaySwayShare = 0.1, kMaySwayFps = 3, kWaiting = 0.6;
+/// The Inspector's width, less what it leaves at its sides.
+static const double kWordsWide = 288;
 
 NSTextField *MVPaneNote(NSString *text) {
   return MVWrappedText(text, MVStyleSub);
@@ -77,6 +80,8 @@ static NSView *grouped(NSArray<NSView *> *rows) {
   NSNumber *_pictureRate;
   double _held, _heldSince;
   NSString *_heldApp;
+  /// A measure under way, how far it is and how long it has taken, under the measures it greys.
+  MVWaitView *_progress;
   /// Says each row's "… ago" again while the pane shows: said once, it stood at "1 second ago" for minutes.
   NSTimer *_ago;
 }
@@ -97,6 +102,8 @@ static NSView *grouped(NSArray<NSView *> *rows) {
     _hint.textColor = MVOrange();
     _hint.hidden = YES;
     _measures = @[rowButton(@"measureLaunch", 0, target), rowButton(@"measureScroll", 1, target), rowButton(@"journey", 2, target), rowButton(@"measureAgain", 2, target)];
+    _progress = MVNewWait(MVStyleCallout, kWordsWide);
+    _progress.hidden = YES;
     // one more go of the journey the gate could not decide, offered only while that could decide it
     _againCard = grouped(@[_measures.lastObject]);
     _againCard.hidden = YES;
@@ -115,7 +122,7 @@ static NSView *grouped(NSArray<NSView *> *rows) {
     [all addObjectsFromArray:lines];
     NSButton *dashboard = rowButton(@"dashboard", 3, target);
     dashboard.toolTip = MVWord(@"Write one page of what was measured, and open it.");
-    [all addObjectsFromArray:@[MVPaneHeading(@"Measure"), measures, _app, _hint, MVPaneHeading(@"Results"), _none, _resultsCard, _againCard, _slack, grouped(@[dashboard])]];
+    [all addObjectsFromArray:@[MVPaneHeading(@"Measure"), measures, _progress, _app, _hint, MVPaneHeading(@"Results"), _none, _resultsCard, _againCard, _slack, grouped(@[dashboard])]];
     NSStackView *stack = [NSStackView stackViewWithViews:all];
     stack.orientation = NSUserInterfaceLayoutOrientationVertical;
     stack.alignment = NSLayoutAttributeLeading;
@@ -221,8 +228,15 @@ static NSView *grouped(NSArray<NSView *> *rows) {
   }
 }
 
-/// What it is at is the capsule's to say: here the measures only wait for it.
+/// What it is at, as the capsule says it, under the measures that wait for it: a bar where its line counts, and its time
+/// from its first line, as every line after is the same measure further on.
 - (void)showMeasuring:(NSString *)line {
+  if (!_measuring) _progress.since = [NSDate date];
+  double part;
+  NSString *words = MVMeasuringWords(line, &part);
+  _progress.words = words ? MVSentence(words) : MVWord(@"Measuring…");
+  _progress.part = part;
+  _progress.hidden = NO;
   _hint.hidden = YES;
   // nothing is read while it runs, so nothing read before stands as now, and how long a rate held starts again after
   _measuring = YES;
@@ -350,6 +364,7 @@ static double measuredAt(NSDictionary *result) {
 }
 
 - (void)showMeasured:(NSDictionary *)result {
+  _progress.hidden = YES;
   for (NSButton *measure in _measures) {
     measure.enabled = YES;
     measure.alphaValue = 1;

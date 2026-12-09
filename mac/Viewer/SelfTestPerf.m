@@ -1,5 +1,6 @@
 // The Performance pane as a phone's window showed it, in a pane as tall as an Inspector in the hub.
 #import "SelfTest.h"
+#import "Wait.h"
 #import "Window.h"
 #import "Words.h"
 #import <objc/runtime.h>
@@ -297,6 +298,28 @@ static void checkReadingsAfterMeasure(void) {
   MVCheck(@"performance: after a measure, the first readings that come say the rate in place of waiting for them, though the app counts no frames of its own", [between isEqual:@"Waiting for the first readings"] && [sentence.stringValue isEqual:@"Moving at 60 fps"] && [[pane shownFor:@"memoryMb"] isEqual:@"104 MB"], [NSString stringWithFormat:@"%@ then %@, memory %@", between, sentence.stringValue, [pane shownFor:@"memoryMb"]]);
 }
 
+/// A measure under way greyed the pane's measures and said nothing of how far it was: only the capsule said.
+static void checkMeasuringSaid(void) {
+  NSWindow *window;
+  MVPerfPane *pane = tallPane(&window);
+  MVWaitView *progress = [pane valueForKey:@"_progress"];
+  BOOL rest = progress.hiddenOrHasHiddenAncestor;
+  [pane showMeasuring:@"launch 3 of 6"];
+  NSProgressIndicator *bar = progress.indicator;
+  MVCheck(@"performance: a measure under way says what it is at under the measures, with a bar as far along", rest && !progress.hiddenOrHasHiddenAncestor && [progress.words isEqual:MVSentence(@"Measuring launch 3 of 6")] && bar.style == NSProgressIndicatorStyleBar && !bar.hidden && bar.doubleValue == 0.5, progress.words);
+  // the next line is the same measure further on: its time goes on from its first
+  progress.since = [NSDate dateWithTimeIntervalSinceNow:-12];
+  [pane showMeasuring:@"launch 4 of 6"];
+  MVCheck(@"performance: past 3 s it says how long the measure has taken, from its first line", [progress.elapsed isEqual:MVFormat(@"%@ s", @[@"12"])] && progress.ticking && progress.indicator.doubleValue > 0.66, progress.elapsed);
+  [pane showMeasuring:@"Waiting for iPhone 17 Pro"];
+  MVCheck(@"performance: a line with no count turns a spinner beside its words", progress.indicator.style == NSProgressIndicatorStyleSpinning && !progress.indicator.hidden && [progress.words isEqual:MVSentence(@"Waiting for iPhone 17 Pro")], progress.words);
+  MVCheck(@"performance: and it has no Stop, as nothing the window sends stops a measure", !progress.stop, nil);
+  [pane showMeasured:@{@"ok": @YES,
+                       @"title": @"Cold launch",
+                       @"value": @"412 ms"}];
+  MVCheck(@"performance: once measured it goes, its clock with it", progress.hiddenOrHasHiddenAncestor && !progress.ticking, nil);
+}
+
 void MVCheckPerfPane(void) {
   checkJourneyVerdicts();
   checkSaidJoined();
@@ -311,5 +334,6 @@ void MVCheckPerfPane(void) {
   checkCautionKept();
   checkValueSaid();
   checkReadingsAfterMeasure();
+  checkMeasuringSaid();
   MVCheckReadings();
 }

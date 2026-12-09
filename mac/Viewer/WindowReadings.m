@@ -38,12 +38,22 @@ static const int kMovingSeconds = 3;
 
 /// The capsule's words for what a measure says it is at, and how far that is where it counts: `scroll round 3 of 5`.
 - (void)sayMeasuring:(nullable NSString *)line {
-  NSRegularExpression *count = [NSRegularExpression regularExpressionWithPattern:@"(\\d+) of (\\d+)" options:0 error:NULL];
-  NSTextCheckingResult *found = line ? [count firstMatchInString:line options:0 range:NSMakeRange(0, line.length)] : nil;
-  _line.measuring = found ? [@"Measuring " stringByAppendingString:line] : line.length ? line
-                                                                                       : nil;
-  _line.progress = found ? [line substringWithRange:[found rangeAtIndex:1]].doubleValue / [line substringWithRange:[found rangeAtIndex:2]].doubleValue : 0;
+  double part;
+  _line.measuring = MVMeasuringWords(line, &part);
+  _line.progress = MAX(part, 0);
   [self showState];
 }
 
 @end
+
+NSString *_Nullable MVMeasuringWords(NSString *_Nullable line, double *part) {
+  *part = -1;
+  if (!line.length) return nil;
+  NSRegularExpression *count = [NSRegularExpression regularExpressionWithPattern:@"(\\d+) of (\\d+)" options:0 error:NULL];
+  NSTextCheckingResult *found = [count firstMatchInString:line options:0 range:NSMakeRange(0, line.length)];
+  if (!found) return line;
+  double of = [line substringWithRange:[found rangeAtIndex:2]].doubleValue;
+  if (of > 0) *part = [line substringWithRange:[found rangeAtIndex:1]].doubleValue / of;
+  // a line that says it measures already is not said so twice
+  return [line hasPrefix:@"Measuring "] ? line : [@"Measuring " stringByAppendingString:line];
+}
