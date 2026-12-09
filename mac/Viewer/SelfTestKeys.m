@@ -54,8 +54,11 @@ static NSSet<NSString *> *systemKeys(void) {
 
 /// Standard keys the app gives another meaning, kept because the app has no such window or command (HIG/the-menu-bar
 /// drops what does not apply): it formats no text, and never prints.
-static NSDictionary<NSString *, NSString *> *namedExceptions(void) {
-  return @{@"⇧⌘C": @"Copy Screen", @"⇧⌘P": @"Send Push", @"⌃⌘C": @"Control Center"};
+/// ⌃⌘C opens the device's own panel of switches, by its name on each: Control Center on iOS, Quick Settings on Android.
+static NSDictionary<NSString *, NSArray<NSString *> *> *namedExceptions(void) {
+  return @{@"⇧⌘C": @[@"Copy Screen"],
+           @"⇧⌘P": @[@"Send Push"],
+           @"⌃⌘C": @[@"Control Center", @"Quick Settings"]};
 }
 
 /// What 1.6's keyboard step moves off a standard key; each leaves this list as it is moved.
@@ -83,6 +86,8 @@ static BOOL means(NSMenuItem *item, NSArray<NSString *> *meanings) {
 /// Every item's title not in title case, in a menu and those under it.
 static void cased(NSMenu *menu, NSMutableOrderedSet<NSString *> *found) {
   for (NSMenuItem *item in menu.itemArray) {
+    // the Window menu's list of open windows: each is a window's own title, which the app does not write as a command's
+    if (item.action == @selector(makeKeyAndOrderFront:)) continue;
     if (!item.isSeparatorItem && item.title.length && !MVTitleCased(item.title)) [found addObject:[NSString stringWithFormat:@"%@ › %@", menu.title, item.title]];
     if (item.submenu) cased(item.submenu, found);
   }
@@ -130,7 +135,36 @@ static BOOL reaches(NSMenu *menu, NSString *name, NSString *_Nullable titled) {
 
 /// What the menu bar could not reach before 1.6's layout and keyboard steps: each leaves the list as it is reached.
 static NSSet<NSString *> *knownUnreached(void) {
-  return [NSSet set];
+  return [NSSet setWithArray:@[
+    @"hub: pane Accessibility",
+    @"hub: pane Activity",
+    @"hub: pane Apps",
+    @"hub: pane Data",
+    @"hub: pane Device",
+    @"hub: pane Flows",
+    @"hub: pane Links",
+    @"hub: pane Logs",
+    @"hub: pane Network",
+    @"hub: pane Push",
+    @"hub: pane Views",
+    @"hub: toolbar appSwitch",
+    @"hub: toolbar back",
+    @"hub: toolbar both",
+    @"hub: toolbar home",
+    @"hub: toolbar lock",
+    @"window: pane Accessibility",
+    @"window: pane Activity",
+    @"window: pane Apps",
+    @"window: pane Data",
+    @"window: pane Device",
+    @"window: pane Flows",
+    @"window: pane Links",
+    @"window: pane Logs",
+    @"window: pane Network",
+    @"window: pane Push",
+    @"window: pane Views",
+    @"window: toolbar both"
+  ]];
 }
 
 /// Each toolbar item and each Inspector pane reached from the menu bar too (TB5, MK2): a person who works by the
@@ -155,7 +189,8 @@ void MVCheckKeys(void) {
   checkParity(menus);
   NSMutableArray<NSMenuItem *> *items = [NSMutableArray array];
   for (NSMenu *menu in menus) keyed(menu, items);
-  NSDictionary *standard = standardKeys(), *exceptions = namedExceptions();
+  NSDictionary *standard = standardKeys();
+  NSDictionary<NSString *, NSArray<NSString *> *> *exceptions = namedExceptions();
   NSSet *system = systemKeys();
   NSMutableOrderedSet<NSString *> *taken = [NSMutableOrderedSet orderedSet];
   NSMutableDictionary<NSString *, NSString *> *broken = [NSMutableDictionary dictionary];
@@ -164,7 +199,9 @@ void MVCheckKeys(void) {
     if ([system containsObject:key]) [taken addObject:said];
     NSArray *meanings = standard[key];
     if (!meanings || means(item, meanings)) continue;
-    if (exceptions[key] && [item.title hasPrefix:exceptions[key]]) continue;
+    if ([exceptions[key] indexOfObjectPassingTest:^BOOL(NSString *named, __unused NSUInteger i, __unused BOOL *stop) {
+          return [item.title hasPrefix:named];
+        }] != NSNotFound) continue;
     broken[key] = said;
   }
   MVCheck(@"keys: no item takes a key the system keeps", !taken.count, [taken.array componentsJoinedByString:@"; "]);

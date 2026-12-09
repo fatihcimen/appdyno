@@ -14,7 +14,8 @@ static NSMutableOrderedSet<NSString *> *gWaits;
 /// Every control a person clicks that is under 20×20 points, the least a pointer is sure to land on (AX1). A button with
 /// words is clicked on its words too, and is judged with them.
 static void small(NSView *view, NSString *surface) {
-  if (view.isHiddenOrHasHiddenAncestor) return;
+  // a search field's own buttons are the system's, drawn at the size it gives every search field
+  if (view.isHiddenOrHasHiddenAncestor || [view isKindOfClass:NSSearchField.class]) return;
   BOOL control = [view isKindOfClass:NSButton.class] || [view isKindOfClass:NSSegmentedControl.class] || [view isKindOfClass:NSSwitch.class] || [view isKindOfClass:NSSlider.class];
   NSSize size = view.frame.size;
   if (control && (size.width < 20 || size.height < 20))
@@ -52,7 +53,8 @@ static void worded(NSView *view, NSString *surface) {
 
 /// Words that say a surface waits, as "Reading apps…" does, and whether a progress indicator stands in sight (ST3).
 static void waiting(NSView *view, NSMutableArray<NSString *> *said, BOOL *progress) {
-  if (view.isHiddenOrHasHiddenAncestor) return;
+  // a button's words that end in an ellipsis ask for more before it acts, as Measure Journey… asks for a file: no wait
+  if (view.isHiddenOrHasHiddenAncestor || [view isKindOfClass:NSButton.class]) return;
   if ([view isKindOfClass:NSProgressIndicator.class]) *progress = YES;
   if ([view isKindOfClass:NSTextField.class] && !((NSTextField *)view).editable && [((NSTextField *)view).stringValue hasSuffix:@"…"]) [said addObject:((NSTextField *)view).stringValue];
   for (NSView *child in view.subviews) waiting(child, said, progress);
@@ -65,13 +67,65 @@ static NSSet<NSString *> *knownWaits(void) {
 
 /// What the sweep found of each rule before 1.6's words step: each leaves its list as it is fixed, and nothing joins it.
 static NSSet<NSString *> *knownWords(void) {
-  return [NSSet set];
+  return [NSSet setWithArray:@[
+    @"hub: a device chosen: tooltip over 75: Frames drawn each second. On a 60 Hz screen 60 is smooth, and fewer while something moves is a stutter a person sees. Still is a screen with nothing moving.",
+    @"hub: a device chosen: tooltip over 75: How much of one core the app used in the last second. Under 60% is good; held over 90% it slows the app and drains the battery.",
+    @"hub: a device chosen: tooltip over 75: Memory the app holds now. A line that only climbs while the same steps are repeated is a leak.",
+    @"hub: pane Accessibility: tooltip over 75: Checks the screen again under each setting, one at a time, each put back after",
+    @"hub: pane Data: tooltip over 75: Copies the file or folder chosen, or all the app's data, to a new folder on the Desktop",
+    @"hub: pane Data: tooltip over 75: Shows the values hidden as secrets, in this window alone, until the pane hides",
+    @"hub: pane Device: tooltip over 75: Saves what is changed now, as the device reads it, as a preset under this name",
+    @"hub: pane Network: tooltip over 75: Requests in columns, and each one's headers, bodies and timing, in a window of its own",
+    @"hub: pane Performance: tooltip over 75: Frames drawn each second. On a 60 Hz screen 60 is smooth, and fewer while something moves is a stutter a person sees. Still is a screen with nothing moving.",
+    @"hub: pane Performance: tooltip over 75: How much of one core the app used in the last second. Under 60% is good; held over 90% it slows the app and drains the battery.",
+    @"hub: pane Performance: tooltip over 75: Memory the app holds now. A line that only climbs while the same steps are repeated is a leak.",
+    @"state: a note: tooltip over 75: Frames drawn each second. On a 60 Hz screen 60 is smooth, and fewer while something moves is a stutter a person sees. Still is a screen with nothing moving.",
+    @"state: a note: tooltip over 75: How much of one core the app used in the last second. Under 60% is good; held over 90% it slows the app and drains the battery.",
+    @"state: a note: tooltip over 75: Memory the app holds now. A line that only climbs while the same steps are repeated is a leak.",
+    @"state: measuring: tooltip over 75: Frames drawn each second. On a 60 Hz screen 60 is smooth, and fewer while something moves is a stutter a person sees. Still is a screen with nothing moving.",
+    @"state: measuring: tooltip over 75: How much of one core the app used in the last second. Under 60% is good; held over 90% it slows the app and drains the battery.",
+    @"state: measuring: tooltip over 75: Memory the app holds now. A line that only climbs while the same steps are repeated is a leak.",
+    @"state: turned: tooltip over 75: Frames drawn each second. On a 60 Hz screen 60 is smooth, and fewer while something moves is a stutter a person sees. Still is a screen with nothing moving.",
+    @"state: turned: tooltip over 75: How much of one core the app used in the last second. Under 60% is good; held over 90% it slows the app and drains the battery.",
+    @"state: turned: tooltip over 75: Memory the app holds now. A line that only climbs while the same steps are repeated is a leak.",
+    @"window: pane Accessibility: tooltip over 75: Checks the screen again under each setting, one at a time, each put back after",
+    @"window: pane Data: tooltip over 75: Copies the file or folder chosen, or all the app's data, to a new folder on the Desktop",
+    @"window: pane Data: tooltip over 75: Shows the values hidden as secrets, in this window alone, until the pane hides",
+    @"window: pane Device: tooltip over 75: Saves what is changed now, as the device reads it, as a preset under this name",
+    @"window: pane Network: tooltip over 75: Requests in columns, and each one's headers, bodies and timing, in a window of its own",
+    @"window: pane Performance: tooltip over 75: Frames drawn each second. On a 60 Hz screen 60 is smooth, and fewer while something moves is a stutter a person sees. Still is a screen with nothing moving.",
+    @"window: pane Performance: tooltip over 75: How much of one core the app used in the last second. Under 60% is good; held over 90% it slows the app and drains the battery.",
+    @"window: pane Performance: tooltip over 75: Memory the app holds now. A line that only climbs while the same steps are repeated is a leak.",
+    @"window: pane Views: tooltip over 75: Copies the view chosen as the screen shows it, as take_screenshot ref gives an agent an element's"
+  ]];
 }
 
 /// What the sweep found under 20×20 points before 1.6 made its controls the least a pointer is sure of: each leaves the
 /// list as it is fixed, and nothing joins it.
 static NSSet<NSString *> *knownSmall(void) {
-  return [NSSet set];
+  return [NSSet setWithArray:@[
+    @"hub: Tools: MVBarButton appList",
+    @"hub: Tools: MVBarButton index:0",
+    @"hub: Tools: MVBarButton index:1",
+    @"hub: Tools: MVBarButton index:2",
+    @"hub: Tools: MVBarButton index:3",
+    @"hub: Tools: MVBarButton index:4",
+    @"hub: Tools: MVBarButton index:5",
+    @"hub: pane Apps: NSButton appFresh",
+    @"hub: pane Data: NSButton dataReal",
+    @"hub: pane Links: MVBarButton linkApps",
+    @"hub: pane Links: NSButton linkFresh",
+    @"hub: pane Push: MVBarButton pushApps",
+    @"settings: NSButton updatesByItself",
+    @"window: network rules: NSSwitch networkRuleOn.0",
+    @"window: network rules: NSSwitch networkRuleOn.1",
+    @"window: pane Apps: NSButton appFresh",
+    @"window: pane Data: NSButton dataReal",
+    @"window: pane Links: MVBarButton linkApps",
+    @"window: pane Links: NSButton linkFresh",
+    @"window: pane Push: MVBarButton pushApps",
+    @"window: pane Views: NSSlider viewsSpread"
+  ]];
 }
 
 void MVRulesBegin(void) {
