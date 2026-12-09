@@ -121,8 +121,10 @@ void MVCheckAged(void) {
   for (int k = 0; k < 3; k++) kept[k] = middleOf(window, kinds[k]);
   [held removeAllObjects];
   [window close];
+  // a block takes no C array: it reads them through these, while they stand
+  const double *was = fresh, *after = freed, *with = kept;
   NSString * (^said)(int) = ^NSString *(int k) {
-    return [NSString stringWithFormat:@"new %.1f ms, after %d freed %.1f ms ×%.2f, with %d kept %.1f ms ×%.2f", fresh[k], k == 1 ? kAgedLogs : kAgedAudits, freed[k], freed[k] / MAX(fresh[k], 0.1), kAgedAudits, kept[k], kept[k] / MAX(fresh[k], 0.1)];
+    return [NSString stringWithFormat:@"new %.1f ms, after %d freed %.1f ms ×%.2f, with %d kept %.1f ms ×%.2f", was[k], k == 1 ? kAgedLogs : kAgedAudits, after[k], after[k] / MAX(was[k], 0.1), kAgedAudits, with[k], with[k] / MAX(was[k], 0.1)];
   };
   NSString *made = [NSString stringWithFormat:@"; aged in %.0f ms, %lu of %d audits and %lu of %d logs still held", aging, (unsigned long)leftAudits, kAgedAudits, (unsigned long)leftLogs, kAgedLogs];
   MVJudgeTime(@"aged: 200 findings shown in an aged process, drawn in a pass under 100 ms", MAX(freed[0], kept[0]) < 100, [said(0) stringByAppendingString:made]);
