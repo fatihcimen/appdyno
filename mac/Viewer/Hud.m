@@ -208,6 +208,15 @@ static NSTextField *small(NSString *text) {
   self.layer.backgroundColor = MVSurfaceFill().CGColor;
   self.layer.borderColor = MVCardEdge().CGColor;
 }
+
+/// Its ground from the moment it stands in a window, in the window's look, not from its first draw: the picture under it
+/// may draw first.
+- (void)viewDidMoveToWindow {
+  [super viewDidMoveToWindow];
+  if (self.window) [self.effectiveAppearance performAsCurrentDrawingAppearance:^{
+    [self updateLayer];
+  }];
+}
 @end
 
 /// A page whose top is its first card's.
