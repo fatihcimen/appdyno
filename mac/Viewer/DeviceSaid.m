@@ -64,7 +64,7 @@ NSString *MVLocaleShort(NSString *read) {
   return locale.countryCode.length ? [NSString stringWithFormat:@"%@ (%@)", language, locale.countryCode] : language;
 }
 
-static NSString *const kPuttingBack = @"Putting back ";
+static NSString *const kPuttingBack = @"Restoring ";
 
 static MVConditionRow *_Nullable rowNamed(NSArray<MVConditionRow *> *rows, id name) {
   for (MVConditionRow *row in rows)
@@ -79,7 +79,7 @@ NSDictionary *MVDeviceSpoken(NSDictionary *m, NSArray<MVConditionRow *> *rows) {
   NSString *line = [m[@"line"] isKindOfClass:NSString.class] ? m[@"line"] : @"";
   NSRange comma = [line hasPrefix:kPuttingBack] ? [line rangeOfString:@", "] : NSMakeRange(NSNotFound, 0);
   if (comma.location != NSNotFound && !rowNamed(rows, [line substringWithRange:NSMakeRange(kPuttingBack.length, comma.location - kPuttingBack.length)]))
-    said[@"line"] = [@"Putting back what changed" stringByAppendingString:[line substringFromIndex:comma.location]];
+    said[@"line"] = [@"Restoring what changed" stringByAppendingString:[line substringFromIndex:comma.location]];
   // what it answered, and the line it says as it goes: a restore names each condition as it reaches it
   for (NSString *key in @[@"text", @"hint", @"line"]) {
     if (![said[key] isKindOfClass:NSString.class]) continue;

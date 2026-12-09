@@ -63,6 +63,10 @@ export const REFUSAL_WORDS: Record<ErrorCode, string> = {
 const SPOKEN =
   /^(Tapped|Long-pressed|Double-tapped|Dragged|Swiped|Typed \d+ characters|Pressed|Opened|Launched|Started|Restarted|Brought)\b/;
 
+/** The apps a restore's line names, once each: `the view probe in dev.app; the frame probe in dev.app` is `dev.app`. */
+const appsIn = (held: string) =>
+  [...new Set(held.split('; ').map((h) => h.replace(/^the \w+ probe in /, '')))].join(', ');
+
 /** What a tool said it did, as a person reads it: `tapped @k3f9 "Sign in"` is `Tapped Sign in`, `swiped (up)` `Swiped up`. */
 export const spokenDone = (done: string | undefined) => {
   if (!done) return undefined;
@@ -76,9 +80,23 @@ export const spokenDone = (done: string | undefined) => {
     .replace(/^restarted (\S+), which was running$/, 'restarted $1')
     // the tool that answers a system alert is the agent's: a person answers it on the screen, where it stands
     .replace(/: answer it with answer_alert$/, '')
-    // a check with settings puts each back as it goes, which a person's word for is Restore
+    // a check with settings and a restore put each back as they go, which a person's word for is Restore
     .replace(/: put back$/, ': restored')
-    .replace(/: could not put back /, ': could not restore ');
+    .replace(/: could not put back /, ': could not restore ')
+    .replace(/^putting back /, 'restoring ')
+    // a change goes back at its session's end, or by what the Device pane calls Restore All
+    .replace(/\bput back when this session ends\b/g, 'restored when this session ends')
+    .replace(/\b(or by|stays until) restore\b/g, '$1 Restore All')
+    // what a restore leaves in an app is in-app capture to a person, and a capture's Stop is the Network pane's
+    .replace(
+      /^let go of (.+): a probe stays in its app until the app next starts$/m,
+      (_, held: string) =>
+        `later launches of ${appsIn(held)} go without in-app capture: it stays in an app until the app next starts`,
+    )
+    .replace(
+      /^kept the network probe in (\S+), whose capture still runs: capture_network stop ends it$/m,
+      'kept in-app capture in $1 while its network capture runs: Stop in the Network pane ends it',
+    );
   return plain.charAt(0).toUpperCase() + plain.slice(1);
 };
 

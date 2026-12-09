@@ -417,7 +417,7 @@ static void addSection(NSStackView *column, NSView *heading, NSView *card) {
 
 /// Everything this session changed, by `set_device restore`: what another program changed stays, as it puts it back.
 - (void)putBack:(id)sender {
-  [self send:@"deviceRestore" args:@{} asked:@{} saying:MVWord(@"Putting back what changed")];
+  [self send:@"deviceRestore" args:@{} asked:@{} saying:MVWord(@"Restoring what changed")];
 }
 
 - (void)set:(NSString *)name to:(NSString *)value {

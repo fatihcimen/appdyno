@@ -384,8 +384,8 @@ void MVCheckDevice(void) {
   BOOL plain = ![snake firstMatchInString:unasked options:0 range:NSMakeRange(0, unasked.length)] && ![snake firstMatchInString:restored options:0 range:NSMakeRange(0, restored.length)];
   MVCheck(@"device: an answer it did not ask for is said by the rows' titles, with no condition's id", plain && [unasked isEqual:MVFormat(@"%@ is now %@", @[MVWord(@"Dark Mode"), MVWord(@"Off")])] && [restored hasPrefix:MVFormat(@"Restored: %@", @[@""])], [NSString stringWithFormat:@"%@ | %@", unasked, restored]);
   NSArray *ordered = [pane valueForKey:@"_ordered"];
-  NSString *typed = MVDeviceSpoken(@{@"line": @"Putting back autocorrect, 3 of 3"}, ordered)[@"line"], *darkLine = MVDeviceSpoken(@{@"line": @"Putting back dark_mode, 1 of 3"}, ordered)[@"line"];
-  MVCheck(@"device: a put back names as it goes only a condition the pane has a row for", [typed isEqual:@"Putting back what changed, 3 of 3"] && [darkLine hasSuffix:@", 1 of 3"] && ![darkLine containsString:@"dark_mode"] && ![darkLine containsString:@"what changed"], [NSString stringWithFormat:@"%@ | %@", typed, darkLine]);
+  NSString *typed = MVDeviceSpoken(@{@"line": @"Restoring autocorrect, 3 of 3"}, ordered)[@"line"], *darkLine = MVDeviceSpoken(@{@"line": @"Restoring dark_mode, 1 of 3"}, ordered)[@"line"];
+  MVCheck(@"device: a restore names as it goes only a condition the pane has a row for", [typed isEqual:@"Restoring what changed, 3 of 3"] && [darkLine hasSuffix:@", 1 of 3"] && ![darkLine containsString:@"dark_mode"] && ![darkLine containsString:@"what changed"], [NSString stringWithFormat:@"%@ | %@", typed, darkLine]);
   NSDictionary *trSaid = @{@"ok": @YES,
                            @"then": @"Launch it again"};
   NSString *then = MVDeviceDone(@{@"what": @"deviceSet", @"name": @"locale", @"value": @"tr-TR"}, trSaid, ordered, [NSSet set], [NSSet set])[@"hint"];

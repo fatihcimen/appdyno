@@ -224,6 +224,18 @@ describe('what a tool did, as a person reads it', () => {
     ).toBe(
       'Sent appdyno-fixture://open/form, and the system asks: Open in "appdyno fixture"? (Cancel, Open)',
     );
+    // a restore says Restoring as it goes, and in-app capture and the Network pane's Stop for the probes it leaves
+    expect(spokenDone('putting back dark_mode, 1 of 3')).toBe('Restoring dark_mode, 1 of 3');
+    expect(spokenDone('liquid_glass: 0.30; put back when this session ends, or by restore')).toBe(
+      'Liquid_glass: 0.30; restored when this session ends, or by Restore All',
+    );
+    expect(
+      spokenDone(
+        'restored dark_mode: on\nlet go of the view probe in dev.app; the frame probe in dev.app: a probe stays in its app until the app next starts\nkept the network probe in dev.app, whose capture still runs: capture_network stop ends it',
+      ),
+    ).toBe(
+      'Restored dark_mode: on\nlater launches of dev.app go without in-app capture: it stays in an app until the app next starts\nkept in-app capture in dev.app while its network capture runs: Stop in the Network pane ends it',
+    );
     expect(spokenDone(undefined)).toBeUndefined();
   });
 });

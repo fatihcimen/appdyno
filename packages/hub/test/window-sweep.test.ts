@@ -341,13 +341,13 @@ describe("the Accessibility pane's check with settings, by the op an agent calls
   /** A project's folder, outside every folder the hub reads and writes in. */
   const project = () => mkdtempSync(join(tmpdir(), 'appdyno-project-'));
 
-  it('lists its steps as they come, then the setting, the finding it showed where it stands, and all put back', async () => {
+  it('lists its steps as they come, then the setting, the finding it showed where it stands, and all restored', async () => {
     const t = real();
     const done = await t.ended({ name: 'auditSweep', settings: ['text'] });
     expect(t.now.text_size).toBe('default');
     const lines = t.told.filter((m) => 'line' in m).map((m) => m.line);
     expect(lines).toEqual(
-      expect.arrayContaining(['Text 2.0: setting', 'Text 2.0: checking', 'Text 2.0: put back']),
+      expect.arrayContaining(['Text 2.0: setting', 'Text 2.0: checking', 'Text 2.0: restored']),
     );
     expect(done).toMatchObject({
       sweep: 'done',

@@ -419,6 +419,9 @@ describe('the table of words', () => {
         'not set, dark_mode is on already',
       ].map((step) => `Dark on: ${step}`),
       'Text 2.0: could not put back text_size (was default): it reads 2.0',
+      // and what a restore says after, of what it leaves in an app
+      'let go of the view probe in dev.app; the frame probe in dev.app: a probe stays in its app until the app next starts',
+      'kept the network probe in dev.app, whose capture still runs: capture_network stop ends it',
     ];
     const said = [
       ...Object.values(SWEEP_SAY),
