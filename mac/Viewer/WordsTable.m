@@ -322,6 +322,7 @@ const MVWordRow MVWordTable[] = {
     {"View only", "Yalnızca görüntüleme"},
     {"Click to control", "Denetlemek için tıklayın"},
     {"Click the screen to type", "Yazmak için ekrana tıklayın"},
+    {"Pasted the first %@ of %@ characters", "%2$@ karakterin ilk %1$@ tanesi yapıştırıldı"},
     {"Click copies an element", "Tıklama bir öğeyi kopyalar"},
     {"Click asserts an element", "Tıklama bir öğeyi doğrular"},
     {"Here only", "Yalnızca burada"},

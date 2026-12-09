@@ -140,6 +140,12 @@ NSStackView *MVPaneFill(NSView *pane, NSArray<NSView *> *views, CGFloat spacing)
   MVAnnounce(_what.stringValue.length ? [NSString stringWithFormat:@"%@. %@", _words.stringValue, _what.stringValue] : _words.stringValue);
 }
 
+- (void)clear {
+  _waiting = NO;
+  _caution = NO;
+  self.hidden = YES;
+}
+
 - (NSString *)said {
   return self.hidden ? @"" : _words.stringValue;
 }

@@ -4,6 +4,7 @@
 // which the same call reads from its Dart VM service, follow as rows, each marked where the screen shows its words.
 #import "ViewsPane.h"
 #import "Place.h"
+#import "Toast.h"
 #import "Window.h"
 #import "Words.h"
 
@@ -348,6 +349,8 @@ static NSString *const kWidgetKey = @"w";
   NSPasteboard *board = MVPlaceBoard();
   [board clearContents];
   [board writeObjects:@[image]];
+  // its button is a picture alone, with no words to turn to Copied: said under the toolbar
+  MVToast(self.window, MVWord(@"Copied"), nil, nil);
 }
 
 /// The view chosen whole: its class, what it shows, its frame, and the constraints or layout parameters that place it

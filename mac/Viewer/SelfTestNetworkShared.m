@@ -3,6 +3,7 @@
 // another set; and the list by time.
 #import "Place.h"
 #import "SelfTest.h"
+#import "Toast.h"
 #import "WindowParts.h"
 #import "Words.h"
 
@@ -257,7 +258,14 @@ static void checkStop(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDi
           sent.description);
   [pane show:@{@"op": @"answer",
                @"ok": @YES,
-               @"text": @"Capture stopped. Saved to the Desktop"}];
+               @"text": @"Capture stopped. Saved to the Desktop",
+               @"file": @"/p/Desktop/appdyno network 12.00.har"}];
+  // the HAR it saved is said under the toolbar of the window Stop was pressed in, the file a click away
+  NSWindow *asked = window.inspector.networkWindow.isVisible ? window.inspector.networkWindow : window.nsWindow;
+  MVToastView *saved = MVToastOf(asked);
+  MVCheck(@"stop: Save and Stop says the HAR it saved in a toast with Show in Finder, and the foot waits no more", [saved.words isEqual:MVWord(@"Capture stopped. Saved to the Desktop")] && [saved.action.toolTip hasSuffix:@"\n/p/Desktop/appdyno network 12.00.har"] && ![[pane valueForKey:@"_answer"] waiting] && [[pane valueForKey:@"_go"] isEnabled], saved.words);
+  [saved.action performClick:nil];
+  MVCheck(@"stop: its Show in Finder shows the HAR it saved", [MVLastOpened() isEqual:@"/p/Desktop/appdyno network 12.00.har"], MVLastOpened());
   [pane show:capture(@[], @{@"by": @"Acme Agent"})];
   [sent removeAllObjects];
   [window pokeClick:@"networkGo"];

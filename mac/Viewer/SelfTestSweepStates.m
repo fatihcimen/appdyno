@@ -1,9 +1,11 @@
 // What a device's window shows besides a live picture, each told as the parent tells it: its state cards with the
 // words the parent sends (core's mirror/need.ts), a person asked for, an approval, an agent driving, a recording, a
-// measure, a note, a turned picture, and a window an agent opened that waits for a click. Each is looked at as the
-// sweep looks at a surface: its words whole, its controls named, and its picture where pictures are asked for.
+// measure, a note, a toast, a turned picture, and a window an agent opened that waits for a click. Each is looked at as
+// the sweep looks at a surface: its words whole, its controls named, and its picture where pictures are asked for.
 #import "SelfTest.h"
+#import "Toast.h"
 #import "WindowParts.h"
+#import "Words.h"
 
 /// The parent's words for a state, as `wordsOf` in core's mirror/state.ts gives them.
 static NSDictionary *status(NSString *state, NSString *title, NSString *fix) {
@@ -43,7 +45,7 @@ static void sweepCards(MVWindow *window) {
   [window setStatus:@{@"state": @"live"}];
 }
 
-/// What stands over a live picture, or around it: a person asked for, an agent, a recording, a measure, a note.
+/// What stands over a live picture, or around it: a person asked for, an agent, a recording, a toast, a measure, a note.
 static void sweepOverLive(MVWindow *window) {
   [window askPerson:@{@"id": @"p1",
                       @"text": @"Sign in with the test account on the device, then press I'm Done",
@@ -60,6 +62,11 @@ static void sweepOverLive(MVWindow *window) {
   MVPump(0.05);
   MVSweepLook(window.nsWindow, @"state: recording");
   [window setRecording:NO];
+  // a result that passes, under the toolbar, with its one action: before a measure, whose cards stand after it
+  MVToastSaved(window.nsWindow, MVFormat(@"Saved to the Desktop as %@", @[@"Phone 07.12 accessibility"]), @"/p/Desktop/Phone 07.12 accessibility");
+  MVPump(0.05);
+  MVSweepLook(window.nsWindow, @"state: a toast");
+  [MVToastOf(window.nsWindow) leave];
   [window showMeasure:@{@"op": @"measure", @"line": @"Measuring launch 3 of 6"}];
   MVPump(0.05);
   MVSweepLook(window.nsWindow, @"state: measuring");

@@ -3,6 +3,7 @@
 // parent takes it by.
 #import "AuditPane.h"
 #import "DeviceSaid.h"
+#import "Toast.h"
 #import "Words.h"
 
 /// What a check with settings sets, as `check_screen` takes them, in the order its menu offers them; the first sets all.
@@ -183,10 +184,11 @@ static NSString *saidOf(NSDictionary *m) {
   else if (m[@"restore"]) _putBack = m;
   else if (m[@"exported"]) {
     _exported = [m[@"exported"] description];
-    _wrote = MVFormat(@"Saved to the Desktop as %@", @[_exported.lastPathComponent]);
     _reveal.hidden = NO;
     _reveal.toolTip = [NSString stringWithFormat:@"%@\n%@", MVWord(@"Show in Finder"), [_exported stringByAbbreviatingWithTildeInPath]];
-    [self sayState];
+    // what was saved is said once, under the toolbar, with Show in Finder: under the head the next check took it away in
+    // seconds. The folder button beside Export stays, as the folder does
+    MVToastSaved(self.window, MVFormat(@"Saved to the Desktop as %@", @[_exported.lastPathComponent]), _exported);
   } else if (m[@"baselineWrite"]) {
     _wrote = [m[@"ok"] isEqual:@YES] ? MVFindingWords([m[@"text"] description] ?: @"") : saidOf(m);
     [self sayState];

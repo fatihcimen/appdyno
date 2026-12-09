@@ -4,7 +4,9 @@
 // the measure cut in the middle of the line under: each row now names its element, and the one chosen is said whole.
 #import "AuditPane.h"
 #import "DeviceSaid.h"
+#import "Place.h"
 #import "SelfTest.h"
+#import "Toast.h"
 #import "Window.h"
 #import "Words.h"
 
@@ -377,7 +379,11 @@ void MVCheckAudit(MVWindow *window, NSMutableArray<NSDictionary *> *sent) {
                   @"exported": @"/p/Desktop/Phone 12.00 accessibility",
                   @"ok": @YES,
                   @"text": @"Saved to the Desktop"}];
-  MVCheck(@"audit: an export says the folder it wrote under the head, and offers it in Finder", [pane.said hasSuffix:MVFormat(@"Saved to the Desktop as %@", @[@"Phone 12.00 accessibility"])] && !reveal.hidden && [reveal.toolTip hasSuffix:@"\n/p/Desktop/Phone 12.00 accessibility"] && [reveal.accessibilityLabel isEqual:MVWord(@"Show in Finder")], pane.said);
+  // said once, under the toolbar, where the next check took it from under the head in seconds; offered beside Export still
+  MVToastView *saved = MVToastOf(pane.window);
+  MVCheck(@"audit: an export says the folder it wrote in a toast under the toolbar, with Show in Finder, and offers it beside Export too", [saved.words isEqual:MVFormat(@"Saved to the Desktop as %@", @[@"Phone 12.00 accessibility"])] && [saved.action.toolTip hasSuffix:@"\n/p/Desktop/Phone 12.00 accessibility"] && ![pane.said containsString:saved.words] && !reveal.hidden && [reveal.toolTip hasSuffix:@"\n/p/Desktop/Phone 12.00 accessibility"] && [reveal.accessibilityLabel isEqual:MVWord(@"Show in Finder")], saved.words ?: pane.said);
+  [saved.action performClick:nil];
+  MVCheck(@"audit: the toast's Show in Finder shows the folder the export wrote", [MVLastOpened() isEqual:@"/p/Desktop/Phone 12.00 accessibility"] && saved.gone, MVLastOpened());
   NSString *refused = @"/p/.appdyno/a11y-baseline.json is outside the folders this server reads and writes in";
   [answers show:@{@"op": @"answer",
                   @"name": @"accessibility",

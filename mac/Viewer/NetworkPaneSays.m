@@ -2,6 +2,7 @@
 // where no request is listed; how fast the app's network is; and at its foot, what the parent answered.
 #import "NetworkPane.h"
 #import "Place.h"
+#import "Toast.h"
 #import "Words.h"
 
 static const double kGoneSeconds = 4;
@@ -108,6 +109,13 @@ NSString *MVNetworkWayTitle(NSString *via) {
 - (void)foot:(NSDictionary *)m {
   // and under Start in the Inspector, where Start is pressed with the window shut
   NSArray<MVAnswerView *> *feet = _side ? @[_answer, _side.answer] : @[_answer];
+  // a HAR written is a result that passes: said under the toolbar of the window it was asked in, with Show in Finder,
+  // where the foot's line went in 4 s with no way to the file
+  NSWindow *asked = _home.isVisible ? _home : _side.hostWindow;
+  if ([m[@"ok"] boolValue] && [m[@"file"] isKindOfClass:NSString.class] && MVToastSaved(asked, MVSentence([m[@"text"] description] ?: @""), m[@"file"])) {
+    for (MVAnswerView *foot in feet) [foot clear];
+    return;
+  }
   for (MVAnswerView *foot in feet) {
     if (m[@"sending"]) [foot sending:m[@"sending"]];
     else [foot show:m];

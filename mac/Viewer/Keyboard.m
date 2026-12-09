@@ -1,6 +1,8 @@
 // Typing, through the system's own text input: a dead key, an accent held down and an input method all end in
 // `insertText:`, and what does not type goes as a key. What is typed reaches the device and nothing else.
+#import "Toast.h"
 #import "Window.h"
+#import "Words.h"
 
 // the most a paste carries: typed one key at a time, a long text would hold the device for minutes
 static const NSUInteger kPasteLimit = 4096;
@@ -36,7 +38,8 @@ static const NSUInteger kPasteLimit = 4096;
   NSString *text = [NSPasteboard.generalPasteboard stringForType:NSPasteboardTypeString];
   if (!text.length) return;
   if (text.length > kPasteLimit) {
-    [(MVWindow *)self.window.delegate sayNote:[NSString stringWithFormat:@"Pasted the first %lu of %lu characters", (unsigned long)kPasteLimit, (unsigned long)text.length]];
+    // what came of the paste, said under the toolbar: in the capsule it was cut short, and gone in 4 s
+    MVToast(self.window, MVFormat(@"Pasted the first %@ of %@ characters", @[MVCount(kPasteLimit), MVCount(text.length)]), nil, nil);
     text = [text substringToIndex:[text rangeOfComposedCharacterSequenceAtIndex:kPasteLimit].location];
   }
   MVEmitFrom(self, @{@"op": @"text", @"s": text});
