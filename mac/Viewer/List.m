@@ -172,7 +172,11 @@ static NSString *looksOf(MVRow *row) {
   }];
   if (!changed.count) return;
   [_table reloadDataForRowIndexes:changed columnIndexes:[NSIndexSet indexSetWithIndex:0]];
+  // at once, as a wrapped row's is: left to the table, a row grows over a fifth of a second, a new bar below it till then
+  [NSAnimationContext beginGrouping];
+  NSAnimationContext.currentContext.duration = 0;
   [_table noteHeightOfRowsWithIndexesChanged:changed];
+  [NSAnimationContext endGrouping];
 }
 
 /// The same rows told again: one that moved is moved, and only those that differ are drawn anew. A list of thirty devices
