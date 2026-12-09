@@ -86,7 +86,7 @@ const reproduceBug: Path = {
     {
       id: 'keep',
       title: 'Keep the last seconds',
-      why: 'The flight recorder holds the screen, frames and log before the moment; capture_network start, by a way paths names, the requests.',
+      why: 'The flight recorder keeps the screen, frames and log from before the moment, and a network capture keeps the requests.',
       doneWhen: 'a flight recorder runs on this device',
       calls: (c) => [
         { tool: 'record_session', args: { kind: 'flight', action: 'start', dir: c.dir } },
@@ -139,7 +139,7 @@ const reproduceBug: Path = {
     },
     {
       id: 'replay',
-      title: 'Does it happen again',
+      title: 'Does it happen again?',
       why: 'A replay that passes is a finding too: the folder says it did not reproduce.',
       doneWhen: 'a replay of repro.flow ran after it was saved',
       calls: (c) => [
@@ -178,7 +178,7 @@ const reproduceBug: Path = {
 
 const checkSlowdown: Path = {
   id: 'check_slowdown',
-  title: 'Did this change slow it down',
+  title: 'Did this change slow it down?',
   summary:
     "The calls in order to tell whether a new build is slower: the build before measured, the new one installed and measured, the gate's verdict and why.",
   out: 'appdyno-perf',
@@ -202,7 +202,7 @@ const checkSlowdown: Path = {
     {
       id: 'measure-before',
       title: 'Measure the build before',
-      why: 'Three runs make the baseline the next build is held to.',
+      why: 'Three runs make the baseline the next build is compared with.',
       doneWhen: 'a baseline is kept for this scenario',
       calls: (c) => measuring(c, true),
       pane: 'perf',
@@ -212,7 +212,7 @@ const checkSlowdown: Path = {
     {
       id: 'install',
       title: 'Install the build after',
-      why: 'By hand, or by manage_app install with its file: the path sees the new build by itself.',
+      why: "By hand, or by your agent with the build's file: the goal sees the new build by itself.",
       doneWhen: 'the installed build differs from the one the path found',
       calls: (c) => [
         {
@@ -325,7 +325,7 @@ const makeRegressionTest: Path = {
     {
       id: 'check',
       title: 'It checks something',
-      why: 'A flow with no check passes whatever the app shows: find what proves it worked with check_element, and write it as an assert line at the end.',
+      why: 'A flow with no check passes whatever the app shows: find what proves it worked, and write it as an assert line at the end.',
       doneWhen: 'an assert or a visual step comes after the last action',
       pane: 'flow',
       needs: 'drive',

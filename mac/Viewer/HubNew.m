@@ -150,6 +150,8 @@ NSString *MVSystemName(NSDictionary *row) {
   _fetch = MVWrappedText(@"", MVStyleSub);
   _fetch.identifier = @"newFetch";
   _fetch.selectable = YES;
+  // the terms' address is a link to follow: a field shows a link only where it may keep the text's attributes
+  _fetch.allowsEditingTextAttributes = YES;
   _fetch.hidden = YES;
   // what is on this Mac already, with the disk each takes and the disk left
   _here = MVWrappedText(@"", MVStyleSub);
@@ -257,9 +259,13 @@ NSString *MVSystemName(NSDictionary *row) {
   BOOL apple = [_kind isEqual:@"simulator"];
   NSString *size = MVDecimal([fetch[@"bytes"] doubleValue] / 1e9);
   _fetch.hidden = !fetch;
-  _fetch.stringValue = !fetch  ? @""
-                       : apple ? MVFormat(@"Making it downloads %@ GB from Apple first, as Xcode does in Settings, Components.", @[size])
-                               : MVFormat(@"Making it downloads %@ GB from Google first, and needs %@ GB free while it unpacks. Download and Create accepts Google's Android SDK License Agreement, with its clause on Arm's instruction set for the system image: https://developer.android.com/studio/terms", @[size, MVDecimal([fetch[@"disk"] doubleValue] / 1e9)]);
+  NSString *said = !fetch  ? @""
+                   : apple ? MVFormat(@"Making it downloads %@ GB from Apple first, as Xcode does in Settings, Components.", @[size])
+                           : MVFormat(@"Making it downloads %@ GB from Google first, and needs %@ GB free while it unpacks. Download and Create accepts Google's Android SDK License Agreement, with its clause on Arm's instruction set for the system image: https://developer.android.com/studio/terms", @[size, MVDecimal([fetch[@"disk"] doubleValue] / 1e9)]);
+  NSMutableAttributedString *linked = [[NSMutableAttributedString alloc] initWithString:said attributes:@{NSFontAttributeName: _fetch.font, NSForegroundColorAttributeName: _fetch.textColor}];
+  NSRange address = [said rangeOfString:@"https://\\S+[^.\\s]" options:NSRegularExpressionSearch];
+  if (address.location != NSNotFound) [linked addAttribute:NSLinkAttributeName value:[NSURL URLWithString:[said substringWithRange:address]] range:address];
+  _fetch.attributedStringValue = linked;
   _create.title = MVWord(fetch ? @"Download and Create" : @"Create");
   _title.stringValue = MVWord(apple ? @"New Simulator" : fetch ? @"Create an Android Emulator"
                                                                : @"New Emulator");

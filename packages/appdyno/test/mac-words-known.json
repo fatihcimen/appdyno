@@ -1,22 +1,16 @@
 {
   "snake": [
-    "A flow with no check passes whatever the app shows: find what proves it worked with check_element, and write it as an assert line at the end.",
     "Boot it with the manage_simulator tool, for a picture with no lag.",
-    "Boot it: appdyno manage-simulator boot, or the manage_simulator tool.",
-    "By hand, or by manage_app install with its file: the path sees the new build by itself.",
-    "The flight recorder holds the screen, frames and log before the moment; capture_network start, by a way paths names, the requests."
+    "Boot it: appdyno manage-simulator boot, or the manage_simulator tool."
   ],
   "flag": [
-    "Another program drives that device. Stop it, or use --share.",
     "Run from a logged-in desktop, or use --headless.",
     "Use --quality standard.",
-    "adb or Xcode does not see one, or --allow-devices shuts it out.",
     "appdyno tools install adb --accept-license, or install the Android SDK platform-tools and set ANDROID_HOME (Android only)",
     "devicectl cannot read a running app's log on an iPhone. It can restart the app and follow what it prints: `xcrun devicectl device process launch --console --terminate-existing --device <udid> <bundle>`. The system log is in Console.app; the app's crash reports can be read from here. A person can collect the phone's log with `sudo log collect --device-udid <udid> --last 5m --output x.logarchive`: it needs root, so this tool does not."
   ],
   "banned": [
     "Measure Around",
-    "The runner is still building and the client gave up. Run appdyno ios build, then try again.",
     "The runner still drives the phone, by screenshots and its own input.",
     "The view probe in this app is an earlier version's, which reads no constraints",
     "no request has finished in the app since the probe went in",

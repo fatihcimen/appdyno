@@ -16,7 +16,7 @@ static NSArray<NSDictionary *> *goals(void) {
       @"symbol": @"ladybug",
       @"about": @"Do it by hand on the live window, and get one folder: the steps as a flow that replays, the last seconds, the log and the crash."},
     @{@"path": kSlowdown,
-      @"title": @"Did this change slow it down",
+      @"title": @"Did this change slow it down?",
       @"symbol": @"gauge.with.dots.needle.33percent",
       @"about": @"Measure the build before, install the new one and measure it: slower, fine or could not decide, and why."},
     @{@"path": kTest,

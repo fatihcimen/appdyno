@@ -33,7 +33,7 @@ static NSDictionary *goal(NSUInteger done) {
   steps[0][@"seen"] = @{@"what": @"driving the app",
                         @"verified": @YES,
                         @"date": @"2026-11-17"};
-  NSMutableDictionary *replay = step(@"replay", @"Does it happen again", nil, YES);
+  NSMutableDictionary *replay = step(@"replay", @"Does it happen again?", nil, YES);
   replay[@"said"] = @"reproduced on replay: it failed, at step 3";
   replay[@"act"] = @"Run It Again";
   [steps addObject:replay];
