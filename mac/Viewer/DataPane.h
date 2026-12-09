@@ -61,14 +61,14 @@ NSArray<MVRow *> *MVDataTreeRows(NSArray<NSDictionary *> *entries, NSSet<NSStrin
 - (void)nameTargets;
 /// The path is a folder of the tree, as the parent last told it.
 - (BOOL)isFolder:(NSString *)path;
-/// The folder a pushed file goes in; "" for the top.
-- (NSString *)chosenFolder;
 /// The row chosen is a folder of the tree.
 @property(nonatomic, readonly) BOOL chosenIsFolder;
 @end
 
 /// What a person does in it, by the buttons and fields that do it.
 @interface MVDataPane (Acts)
+/// The folder a pushed file goes in; "" for the top.
+- (NSString *)chosenFolder;
 /// The choice of the app's own container or one of its App Groups, and what a part's answer says of them.
 - (NSPopUpButton *)containerChoice;
 - (void)showContainers:(NSDictionary *)m;

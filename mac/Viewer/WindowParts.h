@@ -43,7 +43,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)layoutPicture;
 - (void)watchReadings;
 - (void)toggleHud;
-- (void)showState;
 @end
 
 /// A device's bar, kept by the room it leaves for the next device with the same controls.

@@ -235,7 +235,6 @@ void MVLayoutTurned(CALayer *layer, CGSize parent, int turns);
 @property(readonly) MVToolbar *bar;
 @property(readonly) MVStatusLine *line;
 @property(readonly) NSDictionary *look;
-- (void)showState;
 @property(nonatomic, copy, nullable) void (^onHidden)(BOOL hidden);
 @end
 
@@ -261,6 +260,8 @@ void MVLayoutTurned(CALayer *layer, CGSize parent, int turns);
 /// A window's bar and what its controls do.
 @interface MVWindow (Controls)
 - (void)addControls;
+/// How a device is, said once: a colour around it and the capsule over it.
+- (void)showState;
 - (void)useToolbar;
 /// Its bar stays in the room it leaves, for the next device with the same controls.
 - (void)giveBackBar;
