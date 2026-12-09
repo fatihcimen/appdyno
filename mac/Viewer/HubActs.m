@@ -163,7 +163,9 @@
     item.toolTip = MVWord(two ? @"Each held device in a window of its own, in a row" : @"No two running devices are held");
     return two;
   }
+  // a device with a window of its own has it brought forward, and the command says so
   if (item.action == @selector(openWindow:)) {
+    item.title = MVWord([_shown[@"mirrored"] boolValue] ? @"Show Its Window" : @"Open in New Window");
     item.toolTip = [_shown[@"state"] isEqual:@"running"] ? nil : MVWord(@"Choose a running device first.");
     return [_shown[@"state"] isEqual:@"running"];
   }
@@ -172,7 +174,10 @@
   if (item.action == @selector(startClicked:)) return device && !phone && !running && ![_starting isEqual:device[@"id"]];
   if (item.action == @selector(shutDownClicked:)) return device && !phone && running;
   if (item.action == @selector(besideClicked:)) return running && _shown && ![device[@"id"] isEqual:_shown[@"id"]];
-  if (item.action == @selector(openClicked:)) return running;
+  if (item.action == @selector(openClicked:)) {
+    item.title = MVWord([device[@"mirrored"] boolValue] ? @"Show Its Window" : @"Open in New Window");
+    return running;
+  }
   return YES;
 }
 

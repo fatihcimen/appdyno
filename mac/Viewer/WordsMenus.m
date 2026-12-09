@@ -62,6 +62,7 @@ const MVWordRow MVWordTableMenus[] = {
     {"Select All", "Tümünü Seç"},
     {"Bring All to Front", "Tümünü Öne Getir"},
     {"Close Window", "Pencereyi Kapat"},
+    {"Show Its Window", "Penceresini Göster"},
     {"Show Sidebar", "Kenar Çubuğunu Göster"},
     {"Connect a Phone…", "Telefon Bağla…"},
     {"Open Report…", "Rapor Aç…"},
