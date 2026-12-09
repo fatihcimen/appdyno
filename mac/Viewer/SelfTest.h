@@ -56,6 +56,8 @@ void MVCheckFrame(void);
 void MVCheckMood(void);
 /// A click's answer, where macOS posts it and where it posts none; MVCheckFrame's, in its turn.
 void MVCheckClickAnswer(void);
+/// The one part every wait is shown with: a spinner or a bar, its words, its time past 3 s, its Stop, and its clock.
+void MVCheckWaits(void);
 void MVCheckPerfPane(void);
 /// The Performance pane's live readings: whose they are, a chart's scale, a state in words, why one is not read.
 void MVCheckReadings(void);
