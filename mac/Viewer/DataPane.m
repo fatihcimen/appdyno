@@ -40,16 +40,15 @@ static NSString *rowsOf(NSDictionary *table) {
 
 @implementation MVDataPane
 
-@synthesize onSend = _onSend, watching = _watching;
+@synthesize onSend = _onSend, watching = _watching, head = _head;
 
 - (instancetype)initWithFrame:(NSRect)frame {
   if ((self = [super initWithFrame:frame])) {
     _open = [NSMutableSet set];
     _reveals = YES;
-    _state = MVPaneNote(@"Shows the app's data once it is read");
-    // read again by itself as the screen changes: what it says has the pane's width, and the lines it needs
-    _state.maximumNumberOfLines = 0;
-    MVHoldContent(_state);
+    // read again by itself as the screen changes, and on Refresh: what it says has the pane's width, and the lines it needs
+    _lasting = MVWord(@"Shows the app's data once it is read");
+    _head = [[MVPaneHead alloc] initSaying:_lasting refresh:@"dataRead" target:self action:@selector(refresh:)];
     NSMutableArray *sections = [NSMutableArray array];
     NSString *titles[] = {@"Files", @"Preferences", @"Databases"};
     for (NSInteger i = 0; i < 3; i++) {
@@ -95,14 +94,14 @@ static NSString *rowsOf(NSDictionary *table) {
     _query = MVSendField(@"dataQuery", @"SELECT …", @"A query of the database chosen", self, @selector(queried:));
     // Show Real Values stands under what it reveals, the values the card and the list show
     _sectionRow = MVPaneRow(_sections);
-    MVPaneFill(self, @[_state, [self containerChoice], _sectionRow, _list, _query, _card, _picture, [self realBox], [self fileButtons], [self editRow]], 8);
+    MVPaneFill(self, @[_head, [self containerChoice], _sectionRow, _list, _query, _card, _picture, [self realBox], [self fileButtons], [self editRow]], 8);
     [self showPart:MVDataFiles];
   }
   return self;
 }
 
-/// Pull and Push side by side, and Reveal in Finder under them where the container is on this Mac: three in a row
-/// would cut their words in Turkish.
+/// Push and Pull side by side at the pane's foot, Pull, its primary act, trailing; Reveal in Finder over them where the
+/// container is on this Mac: three in a row would cut their words in Turkish.
 - (NSView *)fileButtons {
   _reveal = MVPlaceButton(@"Reveal in Finder", @"dataReveal", self, @selector(reveal:));
   _pull = MVPlaceButton(@"Pull All Data", @"dataPull", self, @selector(pull:));
@@ -110,7 +109,7 @@ static NSString *rowsOf(NSDictionary *table) {
   // a long name is cut in its middle, its ends being what tells one file from another
   _pull.lineBreakMode = NSLineBreakByTruncatingMiddle;
   [self nameTargets];
-  _fileButtons = MVPaneStack(@[MVPaneRow(@[_pull, _push]), _reveal], 8);
+  _fileButtons = MVPaneStack(@[_reveal, MVPaneRow(@[_push, _pull])], 8);
   return _fileButtons;
 }
 
@@ -118,7 +117,8 @@ static NSString *rowsOf(NSDictionary *table) {
   _value = MVSendField(@"dataValue", @"Value", @"The value of the key chosen", self, @selector(save:));
   NSButton *save = MVPlaceButton(@"Set", @"dataSet", self, @selector(save:));
   NSButton *remove = MVPlaceButton(@"Remove…", @"dataRemove", self, @selector(remove:));
-  NSStackView *edit = [NSStackView stackViewWithViews:@[_value, save, remove]];
+  // Set, what the field is for, trailing
+  NSStackView *edit = [NSStackView stackViewWithViews:@[_value, remove, save]];
   edit.spacing = 8;
   _editRow = edit;
   return edit;
@@ -135,10 +135,11 @@ static NSString *rowsOf(NSDictionary *table) {
   if (watching == _watching) return;
   _watching = watching;
   // the parent lets real values go as the pane hides
-  // what it read may hold real values, which go with the box
+  // what it read may hold real values, which go with the box; what an act came to is no news to the pane shown again
   if (!watching) {
     _realBox.state = NSControlStateValueOff;
     for (NSInteger k = 0; k < 3; k++) _told[k] = nil;
+    [_head clear];
   }
   MVPaneWatch(self, @"data", watching, nil);
 }
@@ -152,7 +153,7 @@ static NSString *rowsOf(NSDictionary *table) {
 }
 
 - (NSString *)said {
-  return _state.stringValue;
+  return _head.said;
 }
 
 - (NSString *)preview {
@@ -162,6 +163,11 @@ static NSString *rowsOf(NSDictionary *table) {
 /// The part shown, asked of the parent again.
 - (void)ask {
   MVPaneSend(self, @{@"op": @"control", @"name": @"dataRead", @"part": kParts[_part]});
+}
+
+/// Refresh: the part shown read again, with the container chosen, as the screen changing reads it.
+- (void)refresh:(id)sender {
+  [self ask];
 }
 
 - (void)sectionChosen:(NSButton *)sender {
@@ -308,9 +314,10 @@ static NSString *rowsOf(NSDictionary *table) {
 
 /// The parent's `answer`: a line of progress, a part read, a file opened, rows, what was done, or why not.
 - (void)show:(NSDictionary *)m {
+  // a read a person waits for begins: why the last one failed is no longer news
   if ([m[@"line"] isKindOfClass:NSString.class]) {
-    _state.stringValue = MVSentence(m[@"line"]);
-    return;
+    [_head clearTone:MVAnswerFailed];
+    return [_head say:MVSentence(m[@"line"])];
   }
   // the app as a person knows it: its id where the device gives no name
   NSString *app = [m[@"appName"] isKindOfClass:NSString.class] ? m[@"appName"] : m[@"app"] ?
@@ -320,8 +327,10 @@ static NSString *rowsOf(NSDictionary *table) {
     [_open removeAllObjects];
     _chosen = nil;
     _app = m[@"app"];
-    // said whole in the window's own words: the parent's refusal, run through the table, came out half translated
-    _state.stringValue = MVFormat(@"%@'s data opens only from a debuggable build. Install a debuggable build of yours to see its files, preferences and databases here.", @[app]);
+    // said whole in the window's own words, in the band: the parent's refusal, run through the table, came out half translated
+    _lasting = MVFormat(@"The data of %@", @[app]);
+    [_head say:_lasting];
+    [_head tell:MVFormat(@"%@'s data opens only from a debuggable build. Install a debuggable build of yours to see its files, preferences and databases here.", @[app]) what:@"" tone:MVAnswerCaution];
     return [self shut:YES];
   }
   for (NSInteger i = 0; i < 3; i++)
@@ -334,6 +343,9 @@ static NSString *rowsOf(NSDictionary *table) {
         _chosen = nil;
         _app = m[@"app"];
       }
+      // another app's, or one read at last: what was said of the one before, or why it was not read, goes
+      if (moved || _shut) [_head clear];
+      [_head clearTone:MVAnswerFailed];
       _told[i] = m;
       if (_shut) [self shut:NO];
       [self showContainers:m];
@@ -343,9 +355,10 @@ static NSString *rowsOf(NSDictionary *table) {
         [self ask];
       }
       NSInteger hidden = [m[@"hidden"] integerValue], more = [m[@"more"] integerValue];
-      _state.stringValue = hidden > 0 ? MVFormat(hidden == 1 ? @"The data of %@: %@ value hidden as a secret" : @"The data of %@: %@ values hidden as secrets", @[app, @(hidden).stringValue])
-                           : more > 0 ? MVFormat(more == 1 ? @"The data of %@: %@ more file not listed" : @"The data of %@: %@ more files not listed", @[app, @(more).stringValue])
-                                      : MVFormat(@"The data of %@", @[app]);
+      _lasting = hidden > 0 ? MVFormat(hidden == 1 ? @"The data of %@: %@ value hidden as a secret" : @"The data of %@: %@ values hidden as secrets", @[app, @(hidden).stringValue])
+                 : more > 0 ? MVFormat(more == 1 ? @"The data of %@: %@ more file not listed" : @"The data of %@: %@ more files not listed", @[app, @(more).stringValue])
+                            : MVFormat(@"The data of %@", @[app]);
+      [_head say:_lasting];
       if (i == _part) [self showPart:i];
       return;
     }
@@ -356,8 +369,11 @@ static NSString *rowsOf(NSDictionary *table) {
     if (_reveals) [NSWorkspace.sharedWorkspace activateFileViewerSelectingURLs:@[[NSURL fileURLWithPath:_revealed]]];
     return;
   }
-  // what an act came to, or why not, in the parent's words
-  if ([m[@"text"] isKindOfClass:NSString.class]) _state.stringValue = MVSentence(m[@"text"]);
+  // what an act came to, or why not, in the parent's words, in the band: the head says whose data it is again
+  if ([m[@"text"] isKindOfClass:NSString.class]) {
+    [_head say:_lasting];
+    [_head show:m];
+  }
 }
 
 - (void)showOpened:(NSDictionary *)m {

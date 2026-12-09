@@ -24,6 +24,8 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)tell:(NSString *)words what:(NSString *)what tone:(MVAnswerTone)tone;
 - (void)show:(NSDictionary *)answer;
 - (void)clear;
+/// The band says nothing more, where what it says is in `tone`: a read that comes takes back why the last one failed.
+- (void)clearTone:(MVAnswerTone)tone;
 /// Refresh stands and may be pressed now; and it pressed, as ⌘R presses it, where it may be.
 @property(nonatomic, readonly) BOOL canRefresh;
 - (void)refreshNow;

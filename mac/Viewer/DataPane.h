@@ -1,6 +1,7 @@
 // The Inspector's Data pane: the files, preferences and databases of the app it shows, as `transfer_files` reads them, a
 // file's preview, a preference set or removed as the person's own, and a file pulled to the Desktop or pushed in.
 #import "Inspector.h"
+#import "PaneHead.h"
 #import "Place.h"
 #import "Window.h"
 
@@ -15,12 +16,14 @@ typedef NS_ENUM(NSInteger, MVDataPart) { MVDataFiles,
 /// stands, a folder with what its files come to.
 NSArray<MVRow *> *MVDataTreeRows(NSArray<NSDictionary *> *entries, NSSet<NSString *> *open);
 
-@interface MVDataPane : NSView <MVWatches>
+/// Its head says whose data it shows, with Refresh to read the part shown again, and what an act came to, or why not,
+/// in the band under it; Pull All Data and Set stand at its foot.
+@interface MVDataPane : NSView <MVWatches, MVHeaded>
 /// The part shown, and a part chosen as a person chooses its section.
 @property(nonatomic, readonly) MVDataPart part;
 - (void)choosePart:(MVDataPart)part;
 @property(nonatomic, readonly) NSArray<MVRow *> *rows;
-/// What it says of the app and of the last thing done, and what its preview shows.
+/// What its head says of the app, and what its preview shows.
 @property(nonatomic, readonly) NSString *said, *preview;
 /// Real values show: a person's choice, held while the pane shows and never kept.
 @property(nonatomic, readonly) BOOL real;
@@ -33,8 +36,9 @@ NSArray<MVRow *> *MVDataTreeRows(NSArray<NSDictionary *> *entries, NSSet<NSStrin
 
 /// The pane's state, which its parts in two files share.
 @interface MVDataPane () {
-
-  NSTextField *_state;
+  MVPaneHead *_head;
+  /// What the head says once a part is read, said again after a line of progress or an act's answer.
+  NSString *_lasting;
   NSArray<MVAccentButton *> *_sections;
   MVList *_list;
   NSTextView *_text;

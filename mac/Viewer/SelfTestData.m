@@ -74,7 +74,7 @@ static void checkFiles(MVDataPane *pane, NSMutableArray<NSDictionary *> *sent) {
   [pane show:named];
   NSView *roomy = [pane valueForKey:@"_list"];
   [pane layoutSubtreeIfNeeded];
-  MVCheck(@"data: it names the app as a person knows it, says a folder of nothing is empty, and its list takes the pane's room", [[pane valueForKey:@"_state"] stringValue].length && [[[pane valueForKey:@"_state"] stringValue] isEqual:MVFormat(@"The data of %@", @[@"Dev App"])] && [pane.rows.lastObject.detail isEqual:MVWord(@"Empty")] && NSHeight(roomy.frame) > 200, [NSString stringWithFormat:@"%@ | %@ | %.0f of %.0f", [[pane valueForKey:@"_state"] stringValue], pane.rows.lastObject.detail, NSHeight(roomy.frame), NSHeight(pane.bounds)]);
+  MVCheck(@"data: it names the app as a person knows it, says a folder of nothing is empty, and its list takes the pane's room", pane.said.length && [pane.said isEqual:MVFormat(@"The data of %@", @[@"Dev App"])] && pane.head.line.superview == pane.head && [pane.rows.lastObject.detail isEqual:MVWord(@"Empty")] && NSHeight(roomy.frame) > 200, [NSString stringWithFormat:@"%@ | %@ | %.0f of %.0f", pane.said, pane.rows.lastObject.detail, NSHeight(roomy.frame), NSHeight(pane.bounds)]);
   [pane show:filesSaid()];
   MVCheck(@"data: the top of the tree, each folder with what its files come to", [titles(pane.rows) isEqual:(@[@"Documents", @"Library"])] && [pane.rows[1].detail isEqual:MVFormat(@"%@, %@ files", @[@"2.2 KB", @"2"])], [NSString stringWithFormat:@"%@ %@", titles(pane.rows), pane.rows.lastObject.detail]);
   MVTestTurkish(YES);
@@ -249,10 +249,10 @@ static void checkShut(MVDataPane *pane) {
   MVPump(0.1);
   NSMutableArray<NSString *> *shown = [NSMutableArray array];
   shownWords(pane, shown);
-  MVCheck(@"data: an app no one may read says so by its name, with what to do, and shows no part, card or button", [shown isEqual:@[MVFormat(line, @[@"Release App"])]], [shown componentsJoinedByString:@" | "]);
+  MVCheck(@"data: an app no one may read says so by its name, with what to do, whole in the band under the head, and shows no part, card or button", [shown isEqual:(@[MVFormat(@"The data of %@", @[@"Release App"]), MVFormat(line, @[@"Release App"])])] && [pane.head.band.said isEqual:MVFormat(line, @[@"Release App"])] && pane.head.band.tone == MVAnswerCaution, [shown componentsJoinedByString:@" | "]);
   MVTestTurkish(YES);
   [pane show:shut];
-  NSString *turkish = pane.said, *table = MVSentence(MVFormat(line, @[@"Release App"]));
+  NSString *turkish = pane.head.band.said, *table = MVSentence(MVFormat(line, @[@"Release App"]));
   MVTestTurkish(NO);
   NSString *whole = @"Release App uygulamasının verileri yalnızca debug derlemesinde açılır. Dosyalarını, tercihlerini ve veritabanlarını burada görmek için kendi debug derlemenizi kurun.";
   MVCheck(@"data: in Turkish that line is whole, and no row of another sentence takes it", [turkish isEqual:whole] && ![table containsString:@"üzerinde"], [NSString stringWithFormat:@"%@ | %@", turkish, table]);
@@ -264,7 +264,7 @@ static void checkShut(MVDataPane *pane) {
   shownWords(pane, shown);
   NSString *chosen = [pane valueForKey:@"_chosen"];
   NSString *pull = [chosen hasPrefix:@"f:"] ? MVFormat(@"Pull “%@”", @[chosen.lastPathComponent]) : MVWord(@"Pull All Data");
-  MVCheck(@"data: an app it reads brings its parts, card and buttons back", [shown containsObject:MVWord(@"Files")] && [shown containsObject:MVWord(@"Show Real Values")] && [shown containsObject:pull] && [shown containsObject:@"Documents"], [shown componentsJoinedByString:@" | "]);
+  MVCheck(@"data: an app it reads brings its parts, card and buttons back, and the band says no more of the one before", !pane.head.band.said.length && [shown containsObject:MVWord(@"Files")] && [shown containsObject:MVWord(@"Show Real Values")] && [shown containsObject:pull] && [shown containsObject:@"Documents"], [shown componentsJoinedByString:@" | "]);
 }
 
 static void checkGroups(MVDataPane *pane, NSMutableArray<NSDictionary *> *sent) {

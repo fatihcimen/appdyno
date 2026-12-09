@@ -103,6 +103,10 @@ NSStackView *MVPaneFoot(NSArray<NSView *> *leading, NSArray<NSView *> *trailing)
   [_band clear];
 }
 
+- (void)clearTone:(MVAnswerTone)tone {
+  if (!_band.hidden && _band.tone == tone) [_band clear];
+}
+
 - (BOOL)canRefresh {
   return _refresh && _refresh.enabled && !_refresh.hidden;
 }

@@ -32,10 +32,9 @@
 
 - (void)query:(NSString *)text {
   NSString *db = self.chosenDatabase;
-  if (!db) {
-    _state.stringValue = MVWord(@"Choose a table of the database to ask");
-    return;
-  }
+  // what to do first, in the band; asked, its answer shows in the card
+  if (!db) return [_head tell:MVWord(@"Choose a table of the database to ask") what:@"" tone:MVAnswerCaution];
+  [_head clear];
   MVPaneSend(self, @{@"op": @"control", @"name": @"dataQuery", @"path": db, @"query": text});
 }
 
