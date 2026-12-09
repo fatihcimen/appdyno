@@ -11,7 +11,6 @@ import { simulatorProvider } from '../packages/driver-apple/src/index.js';
 import { DEFAULT_POLICY, ServerContext } from '../packages/ops/src/index.js';
 import { CREATE_REFUSED, runHub } from '../packages/hub/src/index.js';
 import { liveMirror } from '../packages/ops/src/mirror-state.js';
-import { quietHost } from './helpers.js';
 import { untilWithin } from './until.js';
 
 /**
@@ -105,8 +104,8 @@ describe.runIf(udid)('the hub', () => {
         await new Promise((r) => setTimeout(r, 2_000));
       }
       expect(booted(), 'the simulator booted again as it was found').toBe(true);
-      // a boot loads this Mac for minutes after it says booted: the sweep's next suite measures
-      await quietHost();
+      // no wait for the boot's load here: only suites that restart a device come after this one in a sweep, and each
+      // that measures waits for a quiet Mac itself, as lifecycle's boot anew does next (scripts/device-suites.mjs)
     },
     2 * BOOT_MS + 5 * 60_000,
   );
