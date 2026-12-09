@@ -68,9 +68,6 @@ static NSSet<NSString *> *knownWaits(void) {
 /// What the sweep found of each rule before 1.6's words step: each leaves its list as it is fixed, and nothing joins it.
 static NSSet<NSString *> *knownWords(void) {
   return [NSSet setWithArray:@[
-    @"hub: a device chosen: tooltip over 75: Frames drawn each second. On a 60 Hz screen 60 is smooth, and fewer while something moves is a stutter a person sees. Still is a screen with nothing moving.",
-    @"hub: a device chosen: tooltip over 75: How much of one core the app used in the last second. Under 60% is good; held over 90% it slows the app and drains the battery.",
-    @"hub: a device chosen: tooltip over 75: Memory the app holds now. A line that only climbs while the same steps are repeated is a leak.",
     @"hub: pane Accessibility: tooltip over 75: Checks the screen again under each setting, one at a time, each put back after",
     @"hub: pane Data: tooltip over 75: Shows the values hidden as secrets, in this window alone, until the pane hides",
     @"hub: pane Device: tooltip over 75: Saves what is changed now, as the device reads it, as a preset under this name",
