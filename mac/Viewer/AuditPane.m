@@ -347,15 +347,16 @@ static NSTextField *_Nullable wordsIn(NSView *view) {
 /// check with settings.
 - (void)show:(NSDictionary *)m {
   if ([m[@"op"] isEqual:@"answer"]) return [self swept:m];
-  NSString *state = [m[@"state"] description] ?: @"";
+  NSString *state = [m[@"state"] description] ?: @"", *was = [_audit[@"state"] description];
   _audit = m;
   NSInteger chosen = [_standard indexOfItemWithRepresentedObject:m[@"standard"]];
   if (chosen >= 0) [_standard selectItemAtIndex:chosen];
   // what was found stands, dimmed, until the next audit's result takes its place: a re-check of the screen a person is
   // fixing empties nothing they read. Export saves the check under way, so it waits for it
   BOOL reading = [state isEqual:@"reading"];
-  // what a write came to stands until the check after it begins; why a check failed, until the next is under way
-  if (![state isEqual:@"done"]) [_head clear];
+  // what a write came to stands until the check after it begins; why a check failed, until the pane says where the next
+  // one stands
+  if (reading || ([was isEqual:@"failed"] && ![state isEqual:@"failed"])) [_head clear];
   if ([state isEqual:@"failed"]) [_head tell:MVCapitalized(MVSentence([m[@"why"] description] ?: @"")) what:@"" tone:MVAnswerFailed];
   if ([@[@"done", @"failed", @"reading"] containsObject:state]) {
     [self mark:nil];
