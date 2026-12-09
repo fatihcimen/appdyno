@@ -6,6 +6,7 @@ import { appOps } from './apps.js';
 import { bugOps } from './bug-report.js';
 import type { ServerContext } from './context.js';
 import { controlOps } from './control.js';
+import { designOps } from './design.js';
 import { deviceOps } from './device.js';
 import { diagnoseOps } from './diagnose.js';
 import { flowOps } from './flow/ops.js';
@@ -66,6 +67,7 @@ export const piecesOf = (
     ...webOps(ctx),
     ...reactNativeOps(ctx),
     ...visualOps(ctx),
+    ...designOps(ctx),
     ...perfOps(ctx, runner),
     ...flowOps(ctx, runner),
   ]);

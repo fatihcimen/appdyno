@@ -151,3 +151,16 @@ Döngünün bir turu ilkinden sonra iki çağrı sürer: kaynakta bir değişikl
 `tolerance` aşılınca `CHECK_FAILED` ile reddeder (piksellerin yüzdesi, varsayılan 0,1; bir kanal 16'dan fazla farklıysa piksel sayılır) ve
 `name.diff.png` (farklı olan kırmızı, maskeler mavi) ile `name.actual.png` yazar. `masks`, dokunma birimlerinde `x,y,w,h` ya da `text`, `id`, `role`'dür ve hiçbir öğeyi adlandırmazlarsa `NOT_FOUND` ile reddedilir; durum çubuğu her zaman dışarıda bırakılır.
 Bir baseline tek bir ekran boyutu için geçerlidir ve ret bunu söyler.
+
+## Bir tasarıma karşı
+
+`check_screen` `design`, ekranı `design` içinde bir dosya olarak verilen bir tasarımın frame'iyle karşılaştırır: Figma'nın nodes JSON'ı (`GET /v1/files/:key/nodes?ids=`), Figma'nın `get_metadata` XML'i ya da appdyno'nun kendi frame JSON'ı. Dosya birden çok frame tutuyorsa `node`, `1:2` gibi kimliğiyle birini seçer. Bir Figma bağlantısı şimdilik reddedilir: önce frame'i bir dosyaya kaydedin.
+
+Frame ekranın genişliğine ölçeklenir ve ikisinin de gösterdiği metinlerin ortanca kaymasıyla ekranın üstüne taşınır. Her öğe bir node'la önce sözcükleriyle, sonra katman adıyla, sonra durduğu yerle eşlenir; rakamları değişmiş bir fiyat gibi. Her satır bir farkı söyler, iOS'ta pt, Android'de dp olarak:
+
+```
+Design "Login" 393×852 on iPhone 17 393×852 (×1, moved 0, +6 pt by 3 texts alike): 4 of 4 matched; 1 differ, 0 missing, 0 extra.
+≠ "Sign in" button: 8 pt lower, 10 pt taller. Certain. node 1:4, ref e2
+```
+
+`≠` bir yer, bir boyut ya da ekran görüntüsünden okunup CIEDE2000'e göre 3'ten fazla ayrılan bir renktir, tasarım veriyorsa stilin adıyla; `−` tasarımda olup ekranda olmayan bir metin; `+` tasarımın çizmediği adı olan bir öğe. Her biri `Certain` (kesin), `Likely` (yerle eşlenmiş ya da piksellerden okunmuş bir renk) ya da `Needs a person`'dır (bir kişiye bırakılır). Durum çubuğu, ana ekran göstergesi, klavye ve `masks`'ın adlandırdıkları iki yanda da dışarıda kalır; yanıt, ekranın vermediği yazı boyutları gibi karşılaştıramadığını söyler.

@@ -2,6 +2,12 @@
 
 [English](CHANGELOG.md)
 
+## Yayımlanmamış
+
+### Eklenenler
+
+- `check_screen` `design`, ekranı bir tasarımın frame'iyle karşılaştırır: bir dosyada Figma'nın nodes JSON'ı, Figma'nın `get_metadata` XML'i ya da appdyno'nun kendi frame JSON'ı. Frame ekrana ölçeklenir ve ikisinin de gösterdiği metinlerle ekranın üstüne kaydırılır; her öğe sözcükleriyle, katman adıyla ya da yeriyle eşlenir ve yanıt, pt ya da dp olarak neyin ayrıldığını (yer, boyut, CIEDE2000 ile bir dolgu ya da metin rengi, stilinin adıyla), tasarımda olup ekranda olmayanı ve ekranın eklediğini söyler; her biri kesin, olası ya da bir kişiye bırakılmış. Sistemin çizdikleri, durum çubuğu ve klavye, ve `masks`'ın adlandırdıkları dışarıda kalır. Bir Figma bağlantısı henüz okunmaz: frame bir dosya olarak verilir.
+
 ## 1.5.4 - 2026-12-10
 
 appdyno 1.5.4, Renk Olmadan Ayırt Et açılır açılmaz liste noktalarına her durumun kendi işaretini verir ve Loglar panelinde bir arama temizlendiğinde log'un tamamını daha çabuk geri getirir.

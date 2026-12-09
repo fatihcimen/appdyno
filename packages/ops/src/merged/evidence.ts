@@ -38,29 +38,43 @@ export const readLogs = ({
     },
   });
 
-export const checkScreen = ({ audit, visual }: Pick<Pieces, 'audit' | 'visual'>) =>
+export const checkScreen = ({
+  audit,
+  visual,
+  design,
+}: Pick<Pieces, 'audit' | 'visual' | 'design'>) =>
   mergeOp({
     name: 'check_screen',
     title: 'Check the whole screen',
     description:
-      'Check the whole screen. accessibility: an accessibility audit by WCAG 2.2: findings failed or for a person, with ids, exact values, what was not tested. visual: a visual regression test against the image name in dir, failing with CHECK_FAILED and a diff image past tolerance (percent of pixels); visual_baseline saves it. Audit: standard; settings checks again under each, text near 200 %, each put back; dir keeps all. One element: check_element. Returns findings or the diff.',
+      'Check the whole screen. accessibility: an accessibility audit by WCAG 2.2: findings failed or for a person, with ids, exact values, what was not tested. visual: a visual regression test against the image name in dir, failing with CHECK_FAILED and a diff image past tolerance (percent of pixels); visual_baseline saves it. design: the screen against a Figma frame in the file design (nodes JSON, get_metadata XML), node picks one: each difference, missing and extra element, with its confidence. Audit: standard; settings checks again under each, text near 200 %, each put back; dir keeps all. One element: check_element. Returns findings or the diff.',
     input: z
       .object({
-        check: z.enum(['accessibility', 'visual', 'visual_baseline', 'accessibility_baseline']),
+        check: z.enum([
+          'accessibility',
+          'visual',
+          'visual_baseline',
+          'accessibility_baseline',
+          'design',
+        ]),
         ...visual.input.omit({ action: true }).shape,
         name: visual.input.shape.name.optional(),
         ...audit.input.omit({ update: true }).shape,
+        design: design.input.shape.design.optional(),
+        node: design.input.shape.node,
       })
       .strict(),
     // a baseline and a scan's detail are files on this Mac; settings a sweep changes are written down first and put back
     annotations: SAVES,
-    parts: [audit, visual],
+    parts: [audit, visual, design],
     pick: ({ check, ...a }) =>
-      check === 'accessibility'
-        ? [audit, a]
-        : check === 'accessibility_baseline'
-          ? [audit, { ...a, update: true }]
-          : [visual, { ...a, action: check === 'visual' ? 'compare' : 'baseline' }],
+      check === 'design'
+        ? [design, a]
+        : check === 'accessibility'
+          ? [audit, a]
+          : check === 'accessibility_baseline'
+            ? [audit, { ...a, update: true }]
+            : [visual, { ...a, action: check === 'visual' ? 'compare' : 'baseline' }],
   });
 
 /** A report's part's action: a timeline and a flight recorder begin under their own word, and a recorder keeps its own. */

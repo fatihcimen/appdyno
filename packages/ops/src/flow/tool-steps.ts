@@ -176,19 +176,22 @@ const OPS: Record<string, ToStep> = {
     a.file && !a.watchMs
       ? stepOf('screenshot', {}, { name: pictureName(data.file as string) || 'screen' })
       : undefined,
-  // a baseline saved while recording is what a replay compares with, in the flow's own baselines folder
+  // a baseline saved while recording is what a replay compares with, in the flow's own baselines folder; a design
+  // checked only looks, as a picture only shown does
   check_screen: (a, data) =>
-    a.check === 'accessibility' || a.check === 'accessibility_baseline'
-      ? auditStep(a, data)
-      : stepOf(
-          'visual',
-          {},
-          {
-            name: a.name as string,
-            tolerance: a.tolerance === DEFAULT_TOLERANCE ? undefined : (a.tolerance as number),
-            mask: (a.masks as Mask[] | undefined)?.map(maskText),
-          },
-        ),
+    a.check === 'design'
+      ? undefined
+      : a.check === 'accessibility' || a.check === 'accessibility_baseline'
+        ? auditStep(a, data)
+        : stepOf(
+            'visual',
+            {},
+            {
+              name: a.name as string,
+              tolerance: a.tolerance === DEFAULT_TOLERANCE ? undefined : (a.tolerance as number),
+              mask: (a.masks as Mask[] | undefined)?.map(maskText),
+            },
+          ),
 };
 
 const unknownOp =

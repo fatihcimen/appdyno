@@ -230,6 +230,30 @@ export const VisualOut = z.object({
   differing: z.number().optional(),
 });
 
+export const DesignOut = z.object({
+  done: z.string(),
+  same: z.boolean(),
+  differences: z.array(
+    z.object({
+      kind: z.enum(['differs', 'missing', 'extra']),
+      node: z
+        .object({
+          id: z.string(),
+          type: z.string(),
+          name: z.string().optional(),
+          link: z.string().optional(),
+        })
+        .optional(),
+      element: z.object({ ref: z.string(), role: z.string() }).optional(),
+      label: z.string(),
+      says: z.array(z.string()),
+      confidence: z.enum(['certain', 'likely', 'needs-human']),
+    }),
+  ),
+  /** Differences past the ones listed. */
+  more: z.number().int().optional(),
+});
+
 export const ReactNativeOut = z.object({
   done: z.string(),
   targets: z.array(z.object({ id: z.string(), title: z.string().optional() })).optional(),

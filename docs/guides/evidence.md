@@ -151,3 +151,16 @@ A round of the loop takes two calls after the first: a change to the source, `ma
 with `CHECK_FAILED` past `tolerance` (percent of pixels, default 0.1; a pixel counts if a channel differs by more than 16), and writes
 `name.diff.png` (what differs in red, masks in blue) and `name.actual.png`. `masks` are `x,y,w,h` in tap units or `text`, `id`, `role`, refused `NOT_FOUND` where they name no element; the status bar is always left out.
 A baseline holds for one size of screen, and the refusal says so.
+
+## Against a design
+
+`check_screen` `design` compares the screen with a design's frame given as a file in `design`: Figma's nodes JSON (`GET /v1/files/:key/nodes?ids=`), the XML of Figma's `get_metadata`, or appdyno's own frame JSON. Where the file holds several frames, `node` picks one by its id, as `1:2`. A Figma link is refused for now: save the frame to a file first.
+
+The frame is scaled to the screen's width and moved onto it by the median offset of the texts both show. Each element is paired with a node by its words, then by its layer name, then by where it stands, as a price whose digits changed. Each line says one difference, in pt on iOS and dp on Android:
+
+```
+Design "Login" 393×852 on iPhone 17 393×852 (×1, moved 0, +6 pt by 3 texts alike): 4 of 4 matched; 1 differ, 0 missing, 0 extra.
+≠ "Sign in" button: 8 pt lower, 10 pt taller. Certain. node 1:4, ref e2
+```
+
+`≠` is a place, a size, or a colour read from the screenshot more than 3 apart by CIEDE2000, with the style's name where the design gives one; `−` a text of the design that is not on the screen; `+` an element with a name the design does not draw. Each is `Certain`, `Likely` (paired by place, or a colour read from pixels) or `Needs a person`. The status bar, the home indicator, the keyboard and what `masks` name are left out on both sides, and the answer says what it could not compare, as the type sizes the screen does not give.

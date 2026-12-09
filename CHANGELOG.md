@@ -2,6 +2,12 @@
 
 [Türkçe](CHANGELOG.tr.md)
 
+## Unreleased
+
+### Added
+
+- `check_screen` `design` compares the screen with a design's frame: Figma's nodes JSON, the XML of Figma's `get_metadata`, or appdyno's own frame JSON, in a file. The frame is scaled to the screen and moved onto it by the texts both show; each element is paired by its words, its layer name or its place, and the answer says, in pt or dp, what stands apart (place, size, a fill or a text's colour by CIEDE2000, with its style's name), what the design has and the screen has not, and what the screen adds, each certain, likely or for a person. What the system draws, the status bar and the keyboard, and what `masks` name are left out. A Figma link is not read yet: the frame is given as a file.
+
 ## 1.5.4 - 2026-12-10
 
 appdyno 1.5.4 gives list dots each state's own mark as soon as Differentiate Without Color is turned on, and brings the whole log back sooner when a search is cleared in the Logs pane.

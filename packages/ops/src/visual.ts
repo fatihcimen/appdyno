@@ -7,6 +7,7 @@ import {
   selectIn,
   type Image,
   type PixelRect,
+  type ScreenElement,
 } from '@appdyno/core';
 import { z } from 'zod';
 import type { ServerContext } from './context.js';
@@ -20,7 +21,7 @@ const DEFAULT_DIR = 'appdyno-baselines';
 /** Percent of the pixels compared. */
 export const DEFAULT_TOLERANCE = 0.1;
 
-const Mask = z
+export const Mask = z
   .object({
     x: z.number().optional(),
     y: z.number().optional(),
@@ -32,12 +33,34 @@ const Mask = z
   })
   .strict();
 
-async function shot(s: Session): Promise<{ png: Buffer; image: Image }> {
+export async function shot(s: Session): Promise<{ png: Buffer; image: Image }> {
   const { data } = await s.device.screenshot({ format: 'png', quality: 100 });
   const image = decodePng(data);
   if (!image)
     throw new ToolError('the screenshot is a kind of PNG this tool cannot read', 'INTERNAL');
   return { png: data, image };
+}
+
+/** The boxes, in the screen's units, that `masks` leave out: each element a text, id or role names, or a box given. */
+export function masked(list: ScreenElement[], masks: z.infer<typeof Mask>[] = []) {
+  return masks.flatMap((m): ScreenElement['rect'][] => {
+    if (m.text || m.id || m.role) {
+      const hits = selectIn(list, {
+        ...(m.text && { text: m.text }),
+        ...(m.id && { id: m.id }),
+        ...(m.role && { role: m.role }),
+      });
+      if (hits.length === 0)
+        throw new ToolError(
+          `no element is ${String(m.text ?? m.id ?? m.role)}, so nothing to mask`,
+          'NOT_FOUND',
+        );
+      return hits.map((e) => e.rect);
+    }
+    if (m.x === undefined || m.y === undefined || !m.w || !m.h)
+      throw new ToolError('a mask is x, y, w and h, or text, id or role', 'INVALID_ARGUMENT');
+    return [{ x: m.x, y: m.y, width: m.w, height: m.h }];
+  });
 }
 
 /** Screenshots against a saved image of the same screen, pixel by pixel. */
@@ -87,24 +110,7 @@ export function visualOps(ctx: ServerContext) {
           w: r.width * k,
           h: r.height * k,
         });
-        const left = (masks ?? []).flatMap((m) => {
-          if (m.text || m.id || m.role) {
-            const hits = selectIn(screen.list, {
-              ...(m.text && { text: m.text }),
-              ...(m.id && { id: m.id }),
-              ...(m.role && { role: m.role }),
-            });
-            if (hits.length === 0)
-              throw new ToolError(
-                `no element is ${String(m.text ?? m.id ?? m.role)}, so nothing to mask`,
-                'NOT_FOUND',
-              );
-            return hits.map((e) => rect(e.rect));
-          }
-          if (m.x === undefined || m.y === undefined || !m.w || !m.h)
-            throw new ToolError('a mask is x, y, w and h, or text, id or role', 'INVALID_ARGUMENT');
-          return [rect({ x: m.x, y: m.y, width: m.w, height: m.h })];
-        });
+        const left = masked(screen.list, masks).map(rect);
         const band = s.device.platformScreen.statusBand(
           screen.tree,
           s.device.hello?.screen.density,
