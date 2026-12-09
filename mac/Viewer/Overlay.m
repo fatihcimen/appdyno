@@ -25,7 +25,9 @@ static const double kCardWidth = 264, kInset = 16, kDot = 24, kDotSeconds = 0.3;
   for (NSView *part in ((NSStackView *)self.subviews.firstObject).arrangedSubviews) {
     if (![part isKindOfClass:NSTextField.class]) continue;
     NSTextField *field = (NSTextField *)part;
-    CGFloat wide = NSWidth(field.frame);
+    // the width its words have, which a label's frame passes on each side: measured at its frame, a line a little
+    // wider than the card took one line's height and drew as two, cut
+    CGFloat wide = NSWidth([field alignmentRectForFrame:field.frame]);
     if (wide > 0 && fabs(field.preferredMaxLayoutWidth - wide) > 0.5) {
       field.preferredMaxLayoutWidth = wide;
       again = YES;
