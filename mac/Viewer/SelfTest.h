@@ -60,6 +60,8 @@ void MVCheckClickAnswer(void);
 void MVCheckWaits(void);
 /// The one toast of a window: under its toolbar and below a banner, spoken, its action, its time, the pointer, less motion.
 void MVCheckToast(void);
+/// The one head of the Inspector's panes: its line, its Refresh or none, ⌘R, a refusal whole in its band, the primary at the foot.
+void MVCheckPaneHeads(void);
 void MVCheckPerfPane(void);
 /// The Performance pane's live readings: whose they are, a chart's scale, a state in words, why one is not read.
 void MVCheckReadings(void);

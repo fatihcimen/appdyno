@@ -407,6 +407,7 @@ int MVSelfTest(NSString *fixtures) {
   group(^{ MVCheckFrame(); });
   group(^{ MVCheckWaits(); });
   group(^{ MVCheckToast(); });
+  group(^{ MVCheckPaneHeads(); });
   group(^{ MVCheckPerfPane(); });
   group(^{ MVCheckFlow(); });
   group(^{ MVCheckShell(); });
