@@ -25,6 +25,9 @@ static NSLocale *locale(void) {
 /// Each table in its order, but Help's: its rows with a `%@` are filled by name and never guessed from a label.
 static void eachTable(void (^take)(const MVWordRow *, size_t)) {
   take(MVWordTable, MVWordCount);
+  // where the Performance pane's rows stood, in the first table: Connect's "%@ s" and Activity's "%@ ms" took its
+  // "Steady at %@ fps for %@ s", its "Nothing has moved for %@ s" and its "at least %@ ms" when it came after them
+  take(MVWordTablePerf, MVWordCountPerf);
   take(MVWordTableClients, MVWordCountClients);
   take(MVWordTableConnect, MVWordCountConnect);
   take(MVWordTableDevice, MVWordCountDevice);
@@ -36,7 +39,6 @@ static void eachTable(void (^take)(const MVWordRow *, size_t)) {
   take(MVWordTablePool, MVWordCountPool);
   take(MVWordTableNetwork, MVWordCountNetwork);
   take(MVWordTableActivity, MVWordCountActivity);
-  take(MVWordTablePerf, MVWordCountPerf);
   take(MVWordTableFlow, MVWordCountFlow);
 }
 
