@@ -184,7 +184,7 @@ static BOOL caretKey(id<NSValidatedUserInterfaceItem> item, NSWindow *window) {
   id object = [(id)item respondsToSelector:@selector(representedObject)] ? [(id)item representedObject] : nil;
   if ([object isEqual:@"frame"]) [(NSMenuItem *)item setState:_frame.showsFrame ? NSControlStateValueOn : NSControlStateValueOff];
   if ([object isEqual:@"inspector"]) [(NSMenuItem *)item setState:self.inspecting ? NSControlStateValueOn : NSControlStateValueOff];
-  // only a pane in sight that reads again on its Refresh: Logs and Performance follow as they come, and have none
+  // only a pane in sight that reads again on its Refresh: Views, Logs and Performance follow as things come, and have none
   if ([object isEqual:@"refresh"]) return self.inspecting && _inspector.canRefresh;
   return YES;
 }

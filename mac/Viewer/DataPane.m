@@ -46,7 +46,9 @@ static NSString *rowsOf(NSDictionary *table) {
   if ((self = [super initWithFrame:frame])) {
     _open = [NSMutableSet set];
     _reveals = YES;
-    // read again by itself as the screen changes, and on Refresh: what it says has the pane's width, and the lines it needs
+    // read again by itself as the screen changes, and on Refresh: what it says has the pane's width, and the lines it needs.
+    // Refresh, as Views has none: an app writes its data in the background with no change on the screen, so a read asked
+    // for finds what the read the screen brings does not
     _lasting = MVWord(@"Shows the app's data once it is read");
     _head = [[MVPaneHead alloc] initSaying:_lasting refresh:@"dataRead" target:self action:@selector(refresh:)];
     NSMutableArray *sections = [NSMutableArray array];

@@ -41,7 +41,7 @@ NSUInteger MVViewDepth(NSArray<NSDictionary *> *views, NSUInteger at);
 
 /// The pane: the views in 3D with how far apart their layers stand, each as a row of a list a screen reader reads, and
 /// the one chosen whole, its constraints among it. A view chosen is marked on the device's picture too. Its head says what
-/// was read, with Refresh to read it again, and why none were, whole, in the band under it.
+/// was read, and why none were, whole, in the band under it; no Refresh, as its views are the screen, read as it changes.
 @interface MVViewsPane : NSView <MVWatches, MVHeaded>
 /// A view was chosen, with where it stands on the picture; nil: none.
 @property(nonatomic, copy, nullable) void (^onMark)(NSDictionary *_Nullable rect);

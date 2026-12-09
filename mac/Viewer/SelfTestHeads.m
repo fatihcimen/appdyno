@@ -19,7 +19,7 @@ static const struct {
   BOOL trailing;
 } kHeads[] = {
     {MVPaneAccessibility, "Accessibility", "auditAgain", "auditExport", YES},
-    {MVPaneViews, "Views", "viewsRead", NULL, NO},
+    {MVPaneViews, "Views", NULL, NULL, NO},
     {MVPaneData, "Data", "dataRead", "dataPull", YES},
     {MVPaneLogs, "Logs", NULL, NULL, NO},
     {MVPanePerf, "Performance", NULL, "dashboard", NO},

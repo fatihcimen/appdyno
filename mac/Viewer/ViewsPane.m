@@ -1,5 +1,5 @@
 // The Views pane: the app's native views as `read_screen` `views` reads them, the call an agent makes, read by the parent
-// as the pane shows and again each time the screen changes and stands still, and on Refresh; drawn in 3D from a picture of the screen; each as a row, and the one chosen
+// as the pane shows and again each time the screen changes and stands still, with nothing to press; drawn in 3D from a picture of the screen; each as a row, and the one chosen
 // whole with the constraints that place it, as the same call with a selector gives them. A Flutter app's own widgets,
 // which the same call reads from its Dart VM service, follow as rows, each marked where the screen shows its words.
 #import "ViewsPane.h"
@@ -120,8 +120,9 @@ static NSString *const kWidgetKey = @"w";
   if ((self = [super initWithFrame:frame])) {
     _views = @[];
     _widgets = @[];
-    // a refusal may say why and what to do: it is read whole, at the pane's width, in the band under the line
-    _head = [[MVPaneHead alloc] initSaying:@"Shows the app's views once they are read" refresh:@"viewsRead" target:self action:@selector(readAgain:)];
+    // a refusal may say why and what to do: it is read whole, at the pane's width, in the band under the line. No Refresh:
+    // its views are the screen, read again as the screen changes, so a read asked for could show nothing new
+    _head = [[MVPaneHead alloc] initSaying:@"Shows the app's views once they are read" refresh:nil target:nil action:nil];
     _when = MVPaneNote(@"");
     _when.hidden = YES;
     _probe = MVPlaceButton(@"Start With the View Probe", @"viewsProbe", self, @selector(probe:));
@@ -192,11 +193,6 @@ static NSString *const kWidgetKey = @"w";
   _list.rows = @[];
   [self showParts];
   [self showDetail];
-}
-
-/// The views read again, with a picture of the screen, as the screen changing reads them: for a change no picture shows.
-- (void)readAgain:(id)sender {
-  MVPaneSend(self, @{@"op": @"control", @"name": @"viewsRead"});
 }
 
 - (void)probe:(id)sender {
