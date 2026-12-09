@@ -3,6 +3,11 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+/// Whether a person asked for more than colour, as the test says: 1 or 0, or -1 for the Mac's own setting.
+void MVTestWithoutColor(int on);
+/// A list's dots as that setting changes.
+void MVCheckDots(void);
+
 @interface MVTestFrame : NSObject
 @property(nonatomic) NSData *data;
 @property(nonatomic) BOOL key;

@@ -54,8 +54,14 @@ static NSString *identityOf(MVRow *row);
     self.hasVerticalScroller = YES;
     self.autohidesScrollers = YES;
     self.drawsBackground = NO;
+    // its rows drawn anew as a person asks for more than colour, or no longer: a row that did not change kept its dot
+    [NSWorkspace.sharedWorkspace.notificationCenter addObserver:self selector:@selector(displayOptionsChanged:) name:NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification object:nil];
   }
   return self;
+}
+
+- (void)displayOptionsChanged:(__unused NSNotification *)note {
+  [_table reloadData];
 }
 
 static NSString *identityOf(MVRow *row) {
@@ -146,9 +152,10 @@ static NSString *drawnColor(NSColor *_Nullable color) {
   return rgb ? [NSString stringWithFormat:@"%.4f %.4f %.4f %.4f", rgb.redComponent, rgb.greenComponent, rgb.blueComponent, rgb.alphaComponent] : @"";
 }
 
-/// All a row of a title and a line beneath shows: two that are alike here are drawn alike.
+/// All a row of a title and a line beneath shows: two that are alike here are drawn alike. A dot is drawn by its own mark
+/// for a person who asked for more than colour, so a row kept from before that is no longer the row they see.
 static NSString *looksOf(MVRow *row) {
-  return [@[row.title ?: @"", row.detail ?: @"", row.help ?: @"", row.symbol ?: @"", row.picture ?: @"", drawnColor(row.tint), drawnColor(row.tile), drawnColor(row.dot), row.dotShape ?: @"", row.button ?: @"", @(row.wraps), @(row.header)] componentsJoinedByString:@"\x1f"];
+  return [@[row.title ?: @"", row.detail ?: @"", row.help ?: @"", row.symbol ?: @"", row.picture ?: @"", drawnColor(row.tint), drawnColor(row.tile), drawnColor(row.dot), row.dotShape ?: @"", row.button ?: @"", @(row.wraps), @(row.header), @(MVWithoutColor())] componentsJoinedByString:@"\x1f"];
 }
 
 /// Each row whose looks differ from the row it was is drawn anew, and its height asked again: a line beneath that wraps

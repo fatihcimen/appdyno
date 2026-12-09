@@ -110,6 +110,9 @@ describe.runIf(hostCan('window'))('the viewer, compiled by its first-use path', 
       await annotate(`not run here: ${String(l.check)}: ${String(l.skipped)}`, 'notice');
     const named = lines.map((l) => String(l.check));
     expect(named).toContain('nal: random bytes stay in bounds');
+    expect(named).toContain(
+      "list: a person who asks for more than colour gets each dot's own mark as the setting changes, its row unchanged",
+    );
     expect(named).toContain(REFUSED_ANSWER);
     expect(named).toContain('pixels: a size past the file is refused, unread');
     expect(named).toContain('stream: a frame over the limit ends it');

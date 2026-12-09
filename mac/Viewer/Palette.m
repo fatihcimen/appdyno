@@ -94,7 +94,18 @@ BOOL MVSolidGrounds(void) {
   return NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceTransparency;
 }
 
+#ifdef MV_SELFTEST
+static int gWithoutColor = -1;
+
+void MVTestWithoutColor(int on) {
+  gWithoutColor = on;
+}
+#endif
+
 BOOL MVWithoutColor(void) {
+#ifdef MV_SELFTEST
+  if (gWithoutColor >= 0) return gWithoutColor;
+#endif
   return NSWorkspace.sharedWorkspace.accessibilityDisplayShouldDifferentiateWithoutColor;
 }
 
