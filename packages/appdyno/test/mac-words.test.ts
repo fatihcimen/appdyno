@@ -23,7 +23,9 @@ type Rule = keyof typeof RULES;
 function english(): string[] {
   const rows = readdirSync(viewer)
     .filter((f) => /^Words.*\.m$/.test(f))
-    .flatMap((f) => [...readFileSync(join(viewer, f), 'utf8').matchAll(ROW)].map((m) => m[1] ?? ''));
+    .flatMap((f) =>
+      [...readFileSync(join(viewer, f), 'utf8').matchAll(ROW)].map((m) => m[1] ?? ''),
+    );
   return [...new Set(rows)].sort();
 }
 

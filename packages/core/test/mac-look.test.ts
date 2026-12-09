@@ -11,7 +11,15 @@ import { judgeTextContrast, pictureOf, readContrast } from '../src/index.js';
 const folder = process.env.APPDYNO_MAC_LOOK ?? '';
 
 /** A label as the sweep writes it beside its picture: in points from the window's top left. */
-type Label = { text: string; x: number; y: number; w: number; h: number; size: number; bold: boolean };
+type Label = {
+  text: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  size: number;
+  bold: boolean;
+};
 type Said = { surface: string; variant: string; window: { w: number; h: number }; labels: Label[] };
 
 /** Each label's text failed, read from the middle half of its height against the ring just outside it. */
@@ -32,16 +40,19 @@ function failedIn(png: Buffer, said: Said): string[] {
   });
 }
 
-describe.runIf(folder)("the Mac app's own words, read for contrast from its sweep's pictures", () => {
-  it('meet WCAG 1.4.3 on every surface, in each look', () => {
-    const files = readdirSync(folder).filter((f) => f.endsWith('.json'));
-    expect(files.length).toBeGreaterThan(0);
-    const failed = files.flatMap((f) =>
-      failedIn(
-        readFileSync(join(folder, f.replace(/\.json$/, '.png'))),
-        JSON.parse(readFileSync(join(folder, f), 'utf8')) as Said,
-      ),
-    );
-    expect(failed).toEqual([]);
-  });
-});
+describe.runIf(folder)(
+  "the Mac app's own words, read for contrast from its sweep's pictures",
+  () => {
+    it('meet WCAG 1.4.3 on every surface, in each look', () => {
+      const files = readdirSync(folder).filter((f) => f.endsWith('.json'));
+      expect(files.length).toBeGreaterThan(0);
+      const failed = files.flatMap((f) =>
+        failedIn(
+          readFileSync(join(folder, f.replace(/\.json$/, '.png'))),
+          JSON.parse(readFileSync(join(folder, f), 'utf8')) as Said,
+        ),
+      );
+      expect(failed).toEqual([]);
+    });
+  },
+);
