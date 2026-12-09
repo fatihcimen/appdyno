@@ -4,6 +4,11 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+@interface MVRow ()
+/// How far along its wait is, from 0 to 1, which a bar under its words shows: a download's, beside its Stop.
+@property(nonatomic, copy, nullable) NSNumber *waitsPart;
+@end
+
 /// A row of a list: the chosen one wears the house's mark, its title weighed, and a heading held at the top has a ground.
 @interface MVRowView : NSTableRowView
 @end

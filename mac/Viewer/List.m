@@ -7,6 +7,8 @@
 
 static const double kLineHeight = 28;
 static const double kHeaderHeight = 30, kChangeSeconds = 0.2, kTileSide = 26;
+/// What a bar under a row's wait takes beneath its words, in a row a sidebar's height besides.
+static const double kBarRoom = 14;
 /// What an inset table's row keeps on each side, and the room a row's end keeps, all told.
 static const double kWrapMargins = 28;
 /// A tree's step in, and the deepest drawn: a big app's views go thirty deep, which would leave a row no room for words.
@@ -158,7 +160,7 @@ static NSString *drawnColor(NSColor *_Nullable color) {
 /// All a row of a title and a line beneath shows: two that are alike here are drawn alike. A dot is drawn by its own mark
 /// for a person who asked for more than colour, so a row kept from before that is no longer the row they see.
 static NSString *looksOf(MVRow *row) {
-  return [@[row.title ?: @"", row.detail ?: @"", row.help ?: @"", row.symbol ?: @"", row.picture ?: @"", drawnColor(row.tint), drawnColor(row.tile), drawnColor(row.dot), row.dotShape ?: @"", row.button ?: @"", @(row.wraps), @(row.header), @(row.waitsSince.timeIntervalSinceReferenceDate), @(MVWithoutColor())] componentsJoinedByString:@"\x1f"];
+  return [@[row.title ?: @"", row.detail ?: @"", row.help ?: @"", row.symbol ?: @"", row.picture ?: @"", drawnColor(row.tint), drawnColor(row.tile), drawnColor(row.dot), row.dotShape ?: @"", row.button ?: @"", @(row.wraps), @(row.header), @(row.waitsSince.timeIntervalSinceReferenceDate), row.waitsPart ?: @-1, @(MVWithoutColor())] componentsJoinedByString:@"\x1f"];
 }
 
 /// Each row whose looks differ from the row it was is drawn anew, and its height asked again: a line beneath that wraps
@@ -270,6 +272,7 @@ CGFloat MVWrapWidth(NSTableView *table, MVRow *row) {
   MVRow *row = _rows[at];
   if (_lines) return kLineHeight;
   if (row.header) return kHeaderHeight;
+  if (row.waitsPart && row.waitsSince) return table.rowHeight + kBarRoom;
   if (!row.wraps || !row.detail.length) return table.rowHeight;
   return [self wrappedHeight:at lowest:MIN(table.rowHeight, kHeaderHeight)];
 }
@@ -368,6 +371,14 @@ CGFloat MVWrapWidth(NSTableView *table, MVRow *row) {
     MVWaitView *wait = MVNewWait(MVStyleSub, kWaitWide);
     wait.words = row.detail;
     wait.since = row.waitsSince;
+    if (row.waitsPart) {
+      // a bar as low as a sidebar's own, as wide as the row leaves it beside its button: as wide as its words, a stub
+      wait.part = row.waitsPart.doubleValue;
+      wait.indicator.controlSize = NSControlSizeSmall;
+      NSLayoutConstraint *wide = [wait.widthAnchor constraintEqualToConstant:kWaitWide];
+      wide.priority = NSLayoutPriorityDefaultLow + 50;
+      wide.active = YES;
+    }
     beneath = wait;
   }
   NSStackView *lines = [NSStackView stackViewWithViews:@[title, beneath]];
