@@ -184,6 +184,18 @@ export const COMMANDS = {
     flags: { device: value('S') },
     what: "a device's passcode, saved for set_device unlock and never said back: set asks for it unseen at a terminal, or reads one line of standard input; forget deletes it; status says which devices have one",
   },
+  'figma token': {
+    flags: { forget: on },
+    what: 'a Figma personal access token, for check_screen design to read a frame by its link: asked for unseen at a terminal, or one line of standard input, kept in the login Keychain and never said back; --forget deletes it',
+  },
+  'figma status': {
+    flags: {},
+    what: 'whether a Figma token is saved, the last answer Figma gave, and the size of the frames kept',
+  },
+  'figma forget': {
+    flags: { cache: { type: 'boolean', needed: true } },
+    what: 'the frames kept from Figma, deleted',
+  },
   'tools install': {
     takes: '[adb|bundletool]',
     flags: { 'accept-license': on },

@@ -11,8 +11,8 @@ import {
 } from '@appdyno/ops';
 import { COMMANDS, usage } from './usage.js';
 
-type Use = {
-  /** The passcode as a person types it at this terminal, unseen; none where there is no terminal. */
+export type Use = {
+  /** A secret as a person types it at this terminal, unseen; none where there is no terminal. */
   ask?: (question: string) => Promise<string>;
   /** The first line of standard input, where it is no terminal: a CI job pipes it from its own secret store. */
   line(): Promise<string>;
@@ -37,7 +37,7 @@ export function passcodeAsFlag(command: string | undefined, args: string[]) {
 }
 
 /** The terminal this runs in: its question on stderr, and nothing typed shown. */
-function terminalUse(): Use {
+export function terminalUse(): Use {
   const say = (line: string) => console.log(line);
   const line = async () => {
     for await (const first of createInterface({ input: process.stdin })) return first;

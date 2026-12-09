@@ -38,6 +38,7 @@ import { alertOf } from './alert.js';
 import { benchmark, appdynoDriver, table, type BenchResult } from './bench.js';
 import { hubServices } from './hub-services.js';
 import { hubCommand, mirrorCommand } from './mirror-args.js';
+import { figmaCommand } from './figma-command.js';
 import { pairCommand } from './pair.js';
 import { passcodeAsFlag, passcodeCommand } from './passcode-command.js';
 import { pushCommand } from './push-setup.js';
@@ -232,6 +233,7 @@ async function operationCommand(command: string | undefined, rest: string[]) {
   // `push setup` keeps a push service's credentials; the tool is `send-push`
   if (command === 'push' && rest[0] === 'setup') return pushCommand(rest);
   if (command === 'passcode') return passcodeCommand(rest, undefined, providers());
+  if (command === 'figma') return figmaCommand(rest);
   const refused = passcodeAsFlag(command, rest);
   if (refused) {
     err(refused);
