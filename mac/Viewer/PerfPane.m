@@ -104,6 +104,8 @@ static NSView *grouped(NSArray<NSView *> *rows) {
     _measures = @[rowButton(@"measureLaunch", 0, target), rowButton(@"measureScroll", 1, target), rowButton(@"journey", 2, target), rowButton(@"measureAgain", 2, target)];
     _progress = MVNewWait(MVStyleCallout, kWordsWide);
     _progress.hidden = YES;
+    // every measure here runs under the parent's Stop, which ends it at its next call to the device
+    [_progress stopWith:@"Stop" name:@"measureStop" target:self action:@selector(stopMeasure:)];
     // one more go of the journey the gate could not decide, offered only while that could decide it
     _againCard = grouped(@[_measures.lastObject]);
     _againCard.hidden = YES;
@@ -232,6 +234,7 @@ static NSView *grouped(NSArray<NSView *> *rows) {
 /// from its first line, as every line after is the same measure further on.
 - (void)showMeasuring:(NSString *)line {
   if (!_measuring) _progress.since = [NSDate date];
+  if (!_measuring) _progress.stop.enabled = YES;
   double part;
   NSString *words = MVMeasuringWords(line, &part);
   _progress.words = words ? MVSentence(words) : MVWord(@"Measuring…");
@@ -363,21 +366,31 @@ static double measuredAt(NSDictionary *result) {
   if (first && _none.hidden && _measured) MVSlideIn(_resultsCard, kFirstFrom);
 }
 
+/// The measure under way stops at its next call to the device: the parent says when it has, and the measures come back.
+- (void)stopMeasure:(NSButton *)sender {
+  sender.enabled = NO;
+  MVEmitFrom(self, @{@"op": @"control", @"name": @"measureStop"});
+}
+
 - (void)showMeasured:(NSDictionary *)result {
   _progress.hidden = YES;
   for (NSButton *measure in _measures) {
     measure.enabled = YES;
     measure.alphaValue = 1;
   }
+  // one stopped measured nothing: the results stay as they were, and the note says so, a person's own doing and no alarm
+  BOOL stopped = [result[@"stopped"] boolValue];
   NSMutableDictionary *line = [result mutableCopy];
   line[@"came"] = @(NSDate.date.timeIntervalSince1970 * 1000);
-  [_kept insertObject:line atIndex:0];
-  _againCard.hidden = ![result[@"again"] boolValue];
-  _measured = YES;
+  if (!stopped) [_kept insertObject:line atIndex:0];
+  if (!stopped) _againCard.hidden = ![result[@"again"] boolValue];
+  _measured = _measured || !stopped;
   _measuring = NO;
   _heldSince = 0;
   _sentence.stringValue = @"Waiting for the first readings";
-  NSString *hint = [result[@"hint"] isKindOfClass:NSString.class] ? result[@"hint"] : @"";
+  NSString *hint = stopped ? @"Measure stopped" : [result[@"hint"] isKindOfClass:NSString.class] ? result[@"hint"]
+                                                                                                 : @"";
+  _hint.textColor = stopped ? MVQuietColor() : MVOrange();
   _hint.stringValue = hint.length ? [[hint substringToIndex:1].uppercaseString stringByAppendingString:[hint substringFromIndex:1]] : @"";
   _hint.hidden = !hint.length;
   // what to do next is said once: the note under the measures says it of no app as well

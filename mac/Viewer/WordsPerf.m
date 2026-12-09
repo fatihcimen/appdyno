@@ -29,6 +29,7 @@ const MVWordRow MVWordTablePerf[] = {
     {"Waiting for the first readings…", "İlk ölçümler bekleniyor…"},
     {"Readings wait while a measure runs", "Bir ölçüm sürerken okumalar bekler"},
     {"Measuring…", "Ölçülüyor…"},
+    {"Measure stopped", "Ölçüm durduruldu"},
     {"Waiting for the app in front", "Öndeki uygulama bekleniyor"},
     {"Counting begins", "Sayım başlıyor"},
     {"Another measure began counting the frames again", "Başka bir ölçüm kareleri yeniden saymaya başladı"},

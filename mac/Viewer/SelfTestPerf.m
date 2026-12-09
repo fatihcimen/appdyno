@@ -313,11 +313,42 @@ static void checkMeasuringSaid(void) {
   MVCheck(@"performance: past 3 s it says how long the measure has taken, from its first line", [progress.elapsed isEqual:MVFormat(@"%@ s", @[@"12"])] && progress.ticking && progress.indicator.doubleValue > 0.66, progress.elapsed);
   [pane showMeasuring:@"Waiting for iPhone 17 Pro"];
   MVCheck(@"performance: a line with no count turns a spinner beside its words", progress.indicator.style == NSProgressIndicatorStyleSpinning && !progress.indicator.hidden && [progress.words isEqual:MVSentence(@"Waiting for iPhone 17 Pro")], progress.words);
-  MVCheck(@"performance: and it has no Stop, as nothing the window sends stops a measure", !progress.stop, nil);
+  MVCheck(@"performance: and it has its Stop, as the parent ends every measure it runs", progress.stop && !progress.stop.hiddenOrHasHiddenAncestor && [progress.stop.identifier isEqual:@"measureStop"], nil);
   [pane showMeasured:@{@"ok": @YES,
                        @"title": @"Cold launch",
                        @"value": @"412 ms"}];
   MVCheck(@"performance: once measured it goes, its clock with it", progress.hiddenOrHasHiddenAncestor && !progress.ticking, nil);
+}
+
+/// A measure a person stops: its Stop sends the parent the control that ends it, once, and the parent's word that it
+/// stopped lists nothing, says so in no alarm's colour, and gives the measures back.
+static void checkMeasureStopped(void) {
+  NSWindow *window;
+  MVPerfPane *pane = tallPane(&window);
+  [pane showMeasured:@{@"ok": @YES,
+                       @"title": @"Cold launch",
+                       @"value": @"412 ms"}];
+  NSUInteger listed = [[pane valueForKey:@"_kept"] count];
+  [pane showMeasuring:@"launch 3 of 6"];
+  NSMutableArray<NSDictionary *> *sent = [NSMutableArray array];
+  MVTapEmits(^(NSDictionary *message) {
+    [sent addObject:message];
+  });
+  NSButton *stop = MVFindControl(pane, @"measureStop");
+  [stop performClick:nil];
+  [stop performClick:nil];
+  MVTapEmits(nil);
+  MVCheck(@"performance: its Stop is a button by its name, in the Mac's words, and sends the control that ends the measure, once", stop && [stop.title isEqual:MVWord(@"Stop")] && [sent isEqual:@[@{@"op": @"control", @"name": @"measureStop"}]], sent.description);
+  [pane showMeasured:@{@"title": @"Measure stopped",
+                       @"detail": @"",
+                       @"stopped": @YES}];
+  NSTextField *hint = [pane valueForKey:@"_hint"];
+  NSColorSpace *srgb = NSColorSpace.sRGBColorSpace;
+  BOOL quiet = [[hint.textColor colorUsingColorSpace:srgb] isEqual:[MVQuietColor() colorUsingColorSpace:srgb]];
+  BOOL back = MVFindControl(pane, @"measureLaunch").enabled && ((NSView *)[pane valueForKey:@"_progress"]).hiddenOrHasHiddenAncestor;
+  MVCheck(@"performance: one stopped lists nothing, says it stopped in no alarm's colour, and gives the measures back", [[pane valueForKey:@"_kept"] count] == listed && !hint.hidden && [hint.stringValue isEqual:MVWord(@"Measure stopped")] && quiet && back, hint.stringValue);
+  [pane showMeasuring:@"launch 1 of 6"];
+  MVCheck(@"performance: and the next measure's Stop can be pressed", stop.enabled && stop == MVFindControl(pane, @"measureStop"), nil);
 }
 
 void MVCheckPerfPane(void) {
@@ -335,5 +366,6 @@ void MVCheckPerfPane(void) {
   checkValueSaid();
   checkReadingsAfterMeasure();
   checkMeasuringSaid();
+  checkMeasureStopped();
   MVCheckReadings();
 }
