@@ -58,7 +58,7 @@ const MVWordRow MVWordTableFlow[] = {
     {"A replay stops here", "Yeniden oynatma burada durur"},
     // a replay
     {"Replay", "Yeniden Oynat"},
-    {"Runs the saved flow again from the app's start, each step's outcome and time shown", "Kaydedilen flow'u uygulamanın başından yeniden çalıştırır; her adımın sonucu ve süresi gösterilir"},
+    {"Runs the saved flow from the app's start, with each step's outcome and time", "Kaydedilen flow'u uygulamanın başından, her adımın sonucu ve süresiyle çalıştırır"},
     {"Wait for the replay to end, or stop it", "Yeniden oynatmanın bitmesini bekleyin ya da durdurun"},
     {"Stop the recording first", "Önce kaydı durdurun"},
     {"No replay here", "Burada yeniden oynatma yok"},

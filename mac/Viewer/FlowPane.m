@@ -60,7 +60,7 @@ NSString *MVStepWords(NSArray *says) {
     _record = MVPlacePrimary(@"Record", @"recordFlow", target, @selector(control:));
     _record.accessibilityLabel = MVControlTitle(@"recordFlow");
     _replay = (MVAccentButton *)MVPlaceButton(@"Replay", @"replayFlow", self, @selector(replay:));
-    _replay.toolTip = MVWord(@"Runs the saved flow again from the app's start, each step's outcome and time shown");
+    _replay.toolTip = MVWord(@"Runs the saved flow from the app's start, with each step's outcome and time");
     _reveal = [MVSymbolButton buttonNamed:@"flowReveal" symbol:@"folder" size:14 label:@"Show in Finder" target:self action:@selector(reveal:)];
     NSView *gap = [NSView new];
     [gap setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];

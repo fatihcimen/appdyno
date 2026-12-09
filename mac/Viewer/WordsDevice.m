@@ -65,7 +65,7 @@ const MVWordRow MVWordTableDevice[] = {
     {"Trusted: %@", "Güvenilen: %@"},
     {"Lets an app's HTTPS be read through a proxy. Asked before it is trusted, and taken back when the device leaves this window.", "Bir uygulamanın HTTPS trafiğinin bir proxy üzerinden okunmasını sağlar. Güvenilmeden önce sorulur ve cihaz bu pencereden ayrılınca geri alınır."},
     {"A CA certificate as PEM or DER. It is shown before anything is trusted.", "PEM ya da DER biçiminde bir CA sertifikası. Hiçbir şeye güvenilmeden önce gösterilir."},
-    {"The CA of the capture appdyno's proxy runs for this device, which reads its HTTPS whole where an app trusts it.", "appdyno'nun proxy'sinin bu cihaz için yürüttüğü yakalamanın CA'sı: bir uygulama ona güvendiğinde HTTPS trafiğini bütünüyle okur."},
+    {"The CA appdyno's proxy uses for this device, to read HTTPS where trusted", "appdyno'nun proxy'sinin bu cihazda, güvenildiği yerde HTTPS'i okumak için kullandığı CA"},
     {"Choose a CA certificate, as PEM or DER", "PEM ya da DER biçiminde bir CA sertifikası seçin"},
     {"Taking the certificate back", "Sertifika geri alınıyor"},
     {"Trusting the certificate", "Sertifikaya güveniliyor"},

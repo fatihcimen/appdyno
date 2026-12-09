@@ -124,7 +124,7 @@ static NSString *const kBodiesKept = @"networkBodies";
   MVHoldContent(_cardWords);
   _bodies = MVCheckbox(MVWord(@"Keep headers and bodies"), self, @selector(bodiesChosen:));
   _bodies.identifier = @"networkBodies";
-  _bodies.toolTip = MVWord(@"Keeps each request's headers and text bodies for its detail. An in-app capture, appdyno's proxy or a Flutter app's own profile that this window stops keeps them until another starts or the list is cleared.");
+  _bodies.toolTip = MVWord(@"Keeps each request's headers and text bodies until a new capture or a clear");
   // on unless a person turned it off: a request's detail is what one opens it for
   _bodies.state = [MVDefaults() objectForKey:kBodiesKept] && ![MVDefaults() boolForKey:kBodiesKept] ? NSControlStateValueOff : NSControlStateValueOn;
   _cardRows = MVPaneStack(@[_cardTitle, _cardWords], 8);
@@ -149,8 +149,8 @@ static NSString *const kBodiesKept = @"networkBodies";
     item.identifier = one[0];
     item.image = [NSImage imageWithSystemSymbolName:one[2] accessibilityDescription:nil];
   }
-  [_menu itemAtIndex:1].toolTip = MVWord(@"Empties this window's list. The capture keeps its requests, and an AI client still reads them all.");
-  [_menu itemAtIndex:2].toolTip = MVWord(@"Shows headers, cookies and bodies as they were sent, here only. An AI client still gets them hidden.");
+  [_menu itemAtIndex:1].toolTip = MVWord(@"Empties this list only: the capture keeps its requests for AI clients");
+  [_menu itemAtIndex:2].toolTip = MVWord(@"Shows headers, cookies and bodies unhidden here; AI clients get them hidden");
   _more = [MVSymbolButton buttonNamed:@"networkMore" symbol:@"ellipsis.circle" size:15 label:@"More" target:self action:@selector(openMenu:)];
 }
 
@@ -379,7 +379,7 @@ static void stand(NSView *view, NSStackView *stack, NSUInteger at, BOOL wide) {
   // and a HAR is opened from it wherever the pane is
   _more.hidden = NO;
   _more.enabled = YES;
-  if (!probe) _more.toolTip = left && _wasProbe ? MVWord(@"The capture has ended. Its requests can still be searched; copying, mocking and saving need a capture that runs.") : MVWord(@"More");
+  if (!probe) _more.toolTip = left && _wasProbe ? MVWord(@"The capture ended: search still works; copy, mock and save need it running") : MVWord(@"More");
   [self showBar];
   [_side showPane];
 }

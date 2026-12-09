@@ -55,7 +55,7 @@ static NSString *markOf(NSDictionary *rule) {
     MVInk *mark = [[MVInk alloc] initWithSymbol:markOf(rule) color:off || unread ? MVQuietColor() : MVAgent() size:13];
     NSTextField *says = MVContentText(MVNetworkRuleSentence(rule), MVStyleBody);
     says.lineBreakMode = NSLineBreakByTruncatingMiddle;
-    says.toolTip = unread ? [NSString stringWithFormat:@"%@\n%@", [rule[@"rule"] description], MVWord(@"Its host's connections pass unread, as the app takes no certificate of the capture: only a rule of its host alone takes them.")] : [rule[@"rule"] description];
+    says.toolTip = unread ? [NSString stringWithFormat:@"%@\n%@", [rule[@"rule"] description], MVWord(@"Unread, as the app refuses the capture's certificate: only host rules apply")] : [rule[@"rule"] description];
     if (unread) says.textColor = MVQuietColor();
     NSString *taken = MVFormat([rule[@"hits"] integerValue] == 1 ? @"took %@ request" : @"took %@ requests", @[MVCount([rule[@"hits"] unsignedIntegerValue])]);
     // and who made it, where that was not a window: a client by its name, a flow by its file, a command line as `cli`
@@ -218,8 +218,8 @@ static NSScrollView *scrolling(NSView *column) {
     _unmatched.identifier = @"networkUnmatched";
     // neither makes the pane wider than it is, whatever its language
     for (NSButton *box in @[_strict, _unmatched]) [box setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
-    _strict.toolTip = MVWord(@"An AI client's action fails when a request of the app got a 5xx or failed on its way, unless a rule made it.");
-    _unmatched.toolTip = MVWord(@"A request of the app that no rule takes fails, as with no network: nothing leaves the device unseen.");
+    _strict.toolTip = MVWord(@"An AI client's action fails on a 5xx or a failed request that no rule made");
+    _unmatched.toolTip = MVWord(@"A request no rule takes fails, as if offline: nothing leaves unseen");
     // from one left edge, which a box keeps by its own measure and not by its frame
     NSStackView *keeps = [NSStackView stackViewWithViews:@[MVPaneHeading(@"When a Request Fails"), _strict, _unmatched]];
     keeps.orientation = NSUserInterfaceLayoutOrientationVertical;

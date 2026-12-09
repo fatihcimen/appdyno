@@ -134,7 +134,7 @@ static NSString *restoredSaid(NSDictionary *m) {
   _restore.hidden = YES;
   _baseline = MVPlaceButton(@"Baseline…", @"auditBaselineChoose", self, @selector(openBaseline:));
   _update = MVPlaceButton(@"Update Baseline", @"auditBaselineUpdate", self, @selector(updateBaseline:));
-  _update.toolTip = MVWord(@"Writes what this screen shows now into the baseline file, so that only what is new counts");
+  _update.toolTip = MVWord(@"Writes this screen's findings to the baseline file, so only new ones count");
   _steps = [NSMutableArray array];
   [self enableActs];
   // a check with settings beside the baseline, the menu with what the button leaves: in Turkish, halves would cut it;
