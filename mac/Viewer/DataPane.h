@@ -41,7 +41,7 @@ NSArray<MVRow *> *MVDataTreeRows(NSArray<NSDictionary *> *entries, NSSet<NSStrin
   NSView *_card, *_fileButtons, *_editRow, *_sectionRow;
   NSImageView *_picture;
   NSTextField *_value, *_query;
-  NSButton *_reveal, *_realBox;
+  NSButton *_reveal, *_realBox, *_pull, *_push;
   /// What to choose, quiet in the preview while nothing is.
   NSTextField *_hint;
   NSDictionary *_told[3];
@@ -57,6 +57,12 @@ NSArray<MVRow *> *MVDataTreeRows(NSArray<NSDictionary *> *entries, NSSet<NSStrin
 /// The part shown, asked of the parent again; and the text its card shows.
 - (void)ask;
 - (void)showText:(NSString *)text;
+/// Pull and Push say what they take and where they put it, as the choice changes.
+- (void)nameTargets;
+/// The path is a folder of the tree, as the parent last told it.
+- (BOOL)isFolder:(NSString *)path;
+/// The folder a pushed file goes in; "" for the top.
+- (NSString *)chosenFolder;
 /// The row chosen is a folder of the tree.
 @property(nonatomic, readonly) BOOL chosenIsFolder;
 @end

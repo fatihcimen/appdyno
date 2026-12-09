@@ -257,6 +257,8 @@ NSColor *MVMarkRed(void);
 /// A row's own button pressed, by its `key`.
 @property(nonatomic, copy, nullable) void (^onButton)(MVRow *row);
 @property(nonatomic, readonly, nullable) MVRow *selected;
+/// What is chosen now is chosen by a key the list was handed, an arrow's, not by a click.
+@property(nonatomic, readonly) BOOL choosingByKey;
 - (void)scrollToEnd;
 - (void)selectKey:(nullable NSString *)key;
 /// Rows of one line each, set in columns, under headings that stay in sight as the list scrolls: for a list of many of

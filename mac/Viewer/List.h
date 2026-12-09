@@ -30,6 +30,8 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nonatomic, copy, nullable) BOOL (^onKey)(NSString *key);
 /// The row chosen as the last click began, before it chose any.
 @property(nonatomic, readonly) NSInteger chosenBefore;
+/// A key it was handed is moving its choice: what is chosen as it does was chosen by a key, not a click.
+@property(nonatomic, readonly) BOOL keying;
 @end
 
 @interface MVList () {

@@ -238,6 +238,10 @@ static NSString *looksOf(MVRow *row) {
   if (_rows.count) [_table scrollRowToVisible:_rows.count - 1];
 }
 
+- (BOOL)choosingByKey {
+  return _table.keying;
+}
+
 - (nullable MVRow *)selected {
   return _table.selectedRow >= 0 && (NSUInteger)_table.selectedRow < _rows.count ? _rows[_table.selectedRow] : nil;
 }

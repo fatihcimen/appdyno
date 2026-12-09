@@ -105,11 +105,12 @@ static NSString *rowsOf(NSDictionary *table) {
 /// would cut their words in Turkish.
 - (NSView *)fileButtons {
   _reveal = MVPlaceButton(@"Reveal in Finder", @"dataReveal", self, @selector(reveal:));
-  NSButton *pull = MVPlaceButton(@"Pull to Desktop", @"dataPull", self, @selector(pull:));
-  pull.toolTip = MVWord(@"Copies the file or folder chosen, or all the app's data, to a new folder on the Desktop");
-  NSButton *push = MVPlaceButton(@"Push a File…", @"dataPush", self, @selector(push:));
-  push.toolTip = MVWord(@"Puts a file of this Mac in the folder chosen");
-  _fileButtons = MVPaneStack(@[MVPaneRow(@[pull, push]), _reveal], 8);
+  _pull = MVPlaceButton(@"Pull All Data", @"dataPull", self, @selector(pull:));
+  _push = MVPlaceButton(@"Push a File…", @"dataPush", self, @selector(push:));
+  // a long name is cut in its middle, its ends being what tells one file from another
+  _pull.lineBreakMode = NSLineBreakByTruncatingMiddle;
+  [self nameTargets];
+  _fileButtons = MVPaneStack(@[MVPaneRow(@[_pull, _push]), _reveal], 8);
   return _fileButtons;
 }
 
@@ -248,24 +249,48 @@ static NSString *rowsOf(NSDictionary *table) {
 }
 
 - (BOOL)chosenIsFolder {
-  NSString *what = [_chosen substringFromIndex:2];
+  return [_chosen hasPrefix:@"f:"] && [self isFolder:[_chosen substringFromIndex:2]];
+}
+
+/// A row a person chose; none is what the list chose as it was drawn anew, or a line that only says something. None
+/// chosen by a person leaves Pull and Push to the whole data. A folder opens and closes as it is clicked: arrow keys
+/// only move through the tree.
+- (void)selected:(nullable MVRow *)row {
+  if (_listing) return;
+  if (!row) {
+    _chosen = nil;
+    return [self nameTargets];
+  }
+  if (row.header || !row.key.length) return;
+  // told by the list, not by the app's event: a key handed to the window itself, as a test sends one, is no event of it
+  BOOL keys = _list.choosingByKey;
+  if (keys && [row.key hasPrefix:@"f:"] && [self isFolder:[row.key substringFromIndex:2]]) {
+    _chosen = row.key;
+    return [self nameTargets];
+  }
+  [self choose:row.key];
+}
+
+- (BOOL)isFolder:(NSString *)path {
   for (NSDictionary *e in _told[MVDataFiles][@"entries"])
-    if ([e[@"path"] isEqual:what] && [e[@"folder"] boolValue]) return YES;
+    if ([e[@"path"] isEqual:path] && [e[@"folder"] boolValue]) return YES;
   return NO;
 }
 
-/// A row a person chose; none is what the list chose as it was drawn anew, or a line that only says something.
-- (void)selected:(nullable MVRow *)row {
-  if (row && !row.header && row.key.length && !_listing) [self choose:row.key];
+- (void)nameTargets {
+  NSString *path = [_chosen hasPrefix:@"f:"] ? [_chosen substringFromIndex:2] : nil;
+  NSString *folder = self.chosenFolder;
+  _pull.title = path.length ? MVFormat(@"Pull “%@”", @[path.lastPathComponent]) : MVWord(@"Pull All Data");
+  _pull.toolTip = path.length ? MVFormat(@"Copies %@ to a new folder on the Desktop", @[path]) : MVWord(@"Copies all the app's data to a new folder on the Desktop");
+  _push.toolTip = folder.length ? MVFormat(@"Puts a file of this Mac in %@", @[folder]) : MVWord(@"Puts a file of this Mac in the top folder of the app's data");
 }
 
 - (void)choose:(NSString *)key {
   NSString *what = key.length > 2 ? [key substringFromIndex:2] : @"";
   _chosen = key;
+  [self nameTargets];
   if ([key hasPrefix:@"f:"]) {
-    BOOL folder = NO;
-    for (NSDictionary *e in _told[MVDataFiles][@"entries"]) folder = folder || ([e[@"path"] isEqual:what] && [e[@"folder"] boolValue]);
-    if (!folder) return MVPaneSend(self, @{@"op": @"control", @"name": @"dataOpen", @"path": what});
+    if (![self isFolder:what]) return MVPaneSend(self, @{@"op": @"control", @"name": @"dataOpen", @"path": what});
     if ([_open containsObject:what]) [_open removeObject:what];
     else [_open addObject:what];
     return [self list];

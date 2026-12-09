@@ -6,6 +6,7 @@
 #import "SelfTest.h"
 #import "WindowParts.h"
 #import "Words.h"
+#import <Carbon/Carbon.h>
 
 static NSDictionary *filesSaid(void) {
   return @{@"op": @"answer",
@@ -190,6 +191,16 @@ static void checkClicks(MVDataPane *pane) {
   BOOL turned = (pane.rows.count > 2) != was;
   MVPokeListRow(list, @"Library");
   MVCheck(@"data: a click on a folder opens it, and a click on it again closes it, the folder chosen all the while", turned && (pane.rows.count > 2) == was && [list.selected.key isEqual:@"f:Library"], titles(pane.rows).description);
+  // an arrow key onto a folder chooses it and opens nothing: keys move through the tree, a click opens and closes
+  NSUInteger before = pane.rows.count;
+  NSString *up = [NSString stringWithFormat:@"%C", (unichar)NSUpArrowFunctionKey];
+  [list.window makeFirstResponder:[list valueForKey:@"_table"]];
+  [NSApp postEvent:[NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint modifierFlags:NSEventModifierFlagFunction | NSEventModifierFlagNumericPad timestamp:0 windowNumber:list.window.windowNumber context:nil characters:up charactersIgnoringModifiers:up isARepeat:NO keyCode:kVK_UpArrow] atStart:NO];
+  MVPumpUntil(1, ^BOOL {
+    return [list.selected.key isEqual:@"f:Documents"];
+  });
+  NSButton *pull = [pane valueForKey:@"_pull"];
+  MVCheck(@"data: an arrow key onto a folder chooses it and opens nothing, and Pull names what it takes", [list.selected.key isEqual:@"f:Documents"] && pane.rows.count == before && [pull.title isEqual:MVFormat(@"Pull “%@”", @[@"Documents"])], [NSString stringWithFormat:@"%@, chosen %@, %@", titles(pane.rows), list.selected.key, pull.title]);
 }
 
 /// Remove… and a push over the app's own file ask first: Cancel does nothing, and the other button what it says.
@@ -250,7 +261,9 @@ static void checkShut(MVDataPane *pane) {
   MVPump(0.1);
   [shown removeAllObjects];
   shownWords(pane, shown);
-  MVCheck(@"data: an app it reads brings its parts, card and buttons back", [shown containsObject:MVWord(@"Files")] && [shown containsObject:MVWord(@"Show Real Values")] && [shown containsObject:MVWord(@"Pull to Desktop")] && [shown containsObject:@"Documents"], [shown componentsJoinedByString:@" | "]);
+  NSString *chosen = [pane valueForKey:@"_chosen"];
+  NSString *pull = [chosen hasPrefix:@"f:"] ? MVFormat(@"Pull “%@”", @[chosen.lastPathComponent]) : MVWord(@"Pull All Data");
+  MVCheck(@"data: an app it reads brings its parts, card and buttons back", [shown containsObject:MVWord(@"Files")] && [shown containsObject:MVWord(@"Show Real Values")] && [shown containsObject:pull] && [shown containsObject:@"Documents"], [shown componentsJoinedByString:@" | "]);
 }
 
 static void checkGroups(MVDataPane *pane, NSMutableArray<NSDictionary *> *sent) {

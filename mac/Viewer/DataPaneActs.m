@@ -93,9 +93,7 @@
 - (NSString *)chosenFolder {
   if (![_chosen hasPrefix:@"f:"]) return @"";
   NSString *path = [_chosen substringFromIndex:2];
-  for (NSDictionary *e in _told[MVDataFiles][@"entries"])
-    if ([e[@"path"] isEqual:path] && [e[@"folder"] boolValue]) return path;
-  return path.stringByDeletingLastPathComponent;
+  return [self isFolder:path] ? path : path.stringByDeletingLastPathComponent;
 }
 
 - (void)reveal:(id)sender {

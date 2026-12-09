@@ -121,7 +121,9 @@ static const double kFloatAlpha = 0.9, kChosenAlpha = 0.2, kChosenRound = 10, kC
                                                                          : c == NSDeleteCharacter || c == NSDeleteFunctionKey ? @"delete"
                                                                                                                               : nil;
   if (key && _onKey && _onKey(key)) return;
+  _keying = YES;
   [super keyDown:event];
+  _keying = NO;
 }
 
 - (void)cancelOperation:(id)sender {
