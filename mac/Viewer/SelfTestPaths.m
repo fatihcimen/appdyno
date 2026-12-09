@@ -72,7 +72,12 @@ static void checkFits(CGFloat wide, NSString *name, NSView * (^make)(void)) {
 
 static void checkPlace(MVHub *hub) {
   MVPokeRow(hub, @"Goals");
-  MVPump(0.2);
+  // the room is taken at once, but past its first goals a card is placed a pass after another: a hosted runner came to
+  // the last after a fixed 0.2 s had ended, and the cards and the flow panel after them read as none
+  MVPumpUntil(5, ^BOOL {
+    MVGoalsPane *shown = (MVGoalsPane *)hub.placeShown;
+    return [shown isKindOfClass:MVGoalsPane.class] && MVFindControl(shown, @"goal:reproduce_bug") && MVFindControl(shown, @"goal:check_slowdown") && MVFindControl(shown, @"goal:make_regression_test");
+  });
   MVCheckRowClick(@"goals: a real click on its row takes the room", [hub.placeShown isKindOfClass:MVGoalsPane.class], nil);
   MVGoalsPane *goals = [hub valueForKey:@"_goals"];
   NSButton *test = MVFindControl(goals, @"goal:make_regression_test");
