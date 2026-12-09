@@ -68,8 +68,11 @@ static NSUInteger aged(NSWindow *window, MVMade made, int count) {
     if (i % 10 == 9) MVPump(0.01);
   }
   MVPump(0.05);
-  [left compact];
-  return left.count;
+  // each still held, counted one by one: `compact` keeps a weak pointer gone to nil where no NULL was added by hand
+  NSUInteger held = 0;
+  for (NSUInteger i = 0; i < left.count; i++)
+    if ([left pointerAtIndex:i]) held++;
+  return held;
 }
 
 void MVCheckAged(void) {
