@@ -2,6 +2,12 @@
 
 [English](CHANGELOG.md)
 
+## Yayımlanmamış
+
+### Düzeltilenler
+
+- Renk Olmadan Ayırt Et açılınca, önceden çizilmiş satırların noktaları her satır değişene dek düz daire kalıyordu: kenar çubuğu ve listeler artık her durumun kendi işaretini hemen alır, kapatılınca da yeniden düz noktalara döner.
+
 ## 1.5.3 - 2026-12-09
 
 appdyno 1.5.3, hub'da bir cihaza Bağlanıyor göstermeden anında geri döner, bir cihazın akışı kendiliğinden durduğunda nedenini söyler ve bir iPhone Duo simulator'ının görüntüsünü katlanma boyunca tutar. Bir iPhone'a USB üzerinden açılan TLS artık yalnızca telefonun kendi sertifikasını kabul eder ve bir dokunuş artık hedefini örten bir bildirim afişine gönderilmez.
