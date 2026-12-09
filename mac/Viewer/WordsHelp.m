@@ -87,7 +87,7 @@ const MVWordRow MVWordTableHelp[] = {
     {"Another client holds the server. Wait 10 minutes from its last call, or stop the server.", "Sunucuyu başka bir istemci tutuyor. Son çağrısından sonra 10 dakika bekleyin ya da sunucuyu durdurun."},
     // the Device pane's answers, filled by MVFormat
     {"Setting %@", "%@ ayarlanıyor"},
-    {"Put back: %@", "Geri alındı: %@"},
+    {"Restored: %@", "Geri yüklendi: %@"},
     {"Changed here: %@", "Burada değişti: %@"},
     {"%@ and %@ more", "%1$@ ve %2$@ tane daha"},
     {"Applied %@: %@", "%1$@ uygulandı: %2$@"},

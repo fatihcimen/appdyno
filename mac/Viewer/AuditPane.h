@@ -1,5 +1,5 @@
 // The Inspector's Accessibility pane: what `check_screen` finds on the screen shown, by outcome, judged against the
-// baseline file chosen for the app; and the screen checked again under each setting, with what was not put back.
+// baseline file chosen for the app; and the screen checked again under each setting, with what was not restored.
 #import "Inspector.h"
 #import "PaneHead.h"
 #import "Place.h"
@@ -14,7 +14,7 @@ NSString *MVSettingWords(NSString *setting);
 
 /// What `check_screen` finds on the screen shown, by outcome; one chosen is marked on the device's picture and said whole
 /// under the list. Check With Settings checks it again under each setting, as `check_screen` with `settings` does, and
-/// says what was not put back. Its head says where the check stands, with Refresh to check the screen shown again, and
+/// says what was not restored. Its head says where the check stands, with Refresh to check the screen shown again, and
 /// what writing the baseline file came to, or why a check failed, in the band under it; Export stands at its foot.
 @interface MVAuditPane : NSView <MVWatches, MVHeaded>
 /// A finding was chosen, with where it stands on the picture; nil: none.
@@ -67,7 +67,7 @@ NSString *MVSettingWords(NSString *setting);
 
 /// What a person does in it beyond reading it: a check with settings, and the app's baseline file.
 @interface MVAuditPane (Acts)
-/// The rows of the controls beyond the standard and Export: Check With Settings, Put Back Settings, the baseline's.
+/// The rows of the controls beyond the standard and Export: Check With Settings, Restore Settings, the baseline's.
 - (NSArray<NSView *> *)acts;
 /// What stands to be done now, by what the parent last said.
 - (void)enableActs;

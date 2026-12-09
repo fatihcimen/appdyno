@@ -9,7 +9,7 @@ export { everyFailureSaid, everyStepSaid, FLOW_NOTES } from './flow-words.js';
 export { NOT_ALLOWED } from './window-sends.js';
 export { INSTALL_SAYS, INSTALL_WORDS } from './window-install.js';
 export { STOPPED } from './path-run.js';
-export { CALL_WORDS, REFUSAL_WORDS } from './activity-words.js';
+export { CALL_WORDS, REFUSAL_WORDS, spokenDone } from './activity-words.js';
 export { CREATE_REFUSED, NO_TOOLS, NOTHING_MADE, SLOW } from './hub-list.js';
 export { NOT_SHAKEN } from './controls.js';
 export { paths, pathOf } from './paths.js';

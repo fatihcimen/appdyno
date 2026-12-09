@@ -55,7 +55,7 @@ static NSString *readWords(NSString *value) {
   return now;
 }
 
-/// Why a setting was not set, or what one not put back reads, in a person's words: the names an agent reads, as
+/// Why a setting was not set, or what one not restored reads, in a person's words: the names an agent reads, as
 /// `bold_text is on already` or `text_size (was default): it reads 2.0`, are the Device pane's titles here.
 static NSString *sweepSaid(NSString *raw) {
   NSArray<NSString *> * (^parts)(NSString *) = ^NSArray<NSString *> *(NSString *pattern) {
@@ -100,11 +100,11 @@ static NSString *saidOf(NSDictionary *m) {
     _settings.lastItem.representedObject = kSettings[i][0];
   }
   _settings.identifier = @"auditSweep";
-  _settings.toolTip = MVWord(@"Checks the screen again under each setting, one at a time, each put back after");
+  _settings.toolTip = MVWord(@"Checks the screen under each setting in turn, restoring each one after");
   _settings.target = self;
   _settings.action = @selector(sweepChosen:);
-  _restore = MVPlaceButton(@"Put Back Settings", @"auditRestore", self, @selector(restore:));
-  _restore.toolTip = MVWord(@"Puts back each setting the check changed");
+  _restore = MVPlaceButton(@"Restore Settings", @"auditRestore", self, @selector(restore:));
+  _restore.toolTip = MVWord(@"Restores each setting the check changed");
   _restore.hidden = YES;
   _baseline = MVPlaceButton(@"Baseline…", @"auditBaselineChoose", self, @selector(openBaseline:));
   _update = MVPlaceButton(@"Update Baseline", @"auditBaselineUpdate", self, @selector(updateBaseline:));
@@ -143,7 +143,7 @@ static NSString *saidOf(NSDictionary *m) {
   MVPaneSend(self, m);
 }
 
-/// What the sweep could not put back, put back as `set_device restore` puts it.
+/// What the sweep could not restore, restored as `set_device restore` restores it.
 - (void)restore:(id)sender {
   MVPaneSend(self, @{@"op": @"control", @"name": @"auditRestore"});
   _restore.enabled = NO;
@@ -206,7 +206,7 @@ static NSString *saidOf(NSDictionary *m) {
   [self list];
 }
 
-/// A check with settings: its steps while it runs; then what each setting came to, what was not put back, plainly, and
+/// A check with settings: its steps while it runs; then what each setting came to, what was not restored, plainly, and
 /// what a setting showed that the screen as it is does not.
 - (void)addSweepTo:(NSMutableArray<MVRow *> *)rows {
   if (!_swept) return;
@@ -223,16 +223,16 @@ static NSString *saidOf(NSDictionary *m) {
     NSString *why = ran[@"why"] ? [NSString stringWithFormat:@"%@ · %@", outcome, sweepSaid([ran[@"why"] description])] : outcome;
     [steps addObject:lineRow(MVSettingWords([ran[@"setting"] description] ?: @""), why, @"slider.horizontal.3")];
   }
-  // what was not put back is said plainly, each with what it reads now, and Put Back Settings stands beside it
+  // what was not restored is said plainly, each with what it reads now, and Restore Settings stands beside it
   NSArray *left = MVAuditList(_swept[@"notRestored"]);
   for (NSString *one in left) {
-    MVRow *row = lineRow(MVWord(@"Not put back"), sweepSaid(one), @"exclamationmark.triangle");
+    MVRow *row = lineRow(MVWord(@"Not restored"), sweepSaid(one), @"exclamationmark.triangle");
     row.tint = MVOrange();
     [steps addObject:row];
   }
   if ([_swept[@"ok"] isEqual:@NO]) [steps addObject:lineRow(saidOf(_swept), @"", @"xmark.circle")];
-  else if (!left.count) [steps addObject:lineRow(MVWord(@"All put back"), @"", @"arrow.uturn.backward")];
-  else if (!_putBack) [steps addObject:lineRow(MVWord(@"Not all put back"), MVWord(@"Put Back Settings puts back each setting the check changed"), nil)];
+  else if (!left.count) [steps addObject:lineRow(MVWord(@"All restored"), @"", @"arrow.uturn.backward")];
+  else if (!_putBack) [steps addObject:lineRow(MVWord(@"Not all restored"), MVWord(@"Restore Settings restores each setting the check changed"), nil)];
   if (_putBack) [steps addObject:lineRow(saidOf(_putBack), @"", [_putBack[@"ok"] isEqual:@YES] ? @"arrow.uturn.backward" : @"xmark.circle")];
   [self add:steps counted:MVAuditList(_swept[@"ran"]).count named:@"Settings checked" closed:NO to:rows];
   NSDictionary *names = [_swept[@"names"] isKindOfClass:NSDictionary.class] ? _swept[@"names"] : @{};

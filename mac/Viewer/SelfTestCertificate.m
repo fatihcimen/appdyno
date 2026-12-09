@@ -1,5 +1,5 @@
 // The Device pane's Trust a Certificate in a window kept behind: what it offers, a file read and shown in a sheet before
-// anything is sent, Trust and Cancel, the badge while one is trusted and Take Back, the steps on a phone, Put Back All,
+// anything is sent, Trust and Cancel, the badge while one is trusted and Take Back, the steps on a phone, Restore All,
 // and none of its words cut, in English and Turkish, light and dark.
 #import "Place.h"
 #import "SelfTest.h"
@@ -75,7 +75,7 @@ void MVCheckCertificate(MVWindow *window, MVDevicePane *pane, NSMutableArray<NSD
                @"text": @"The certificate is trusted on this device",
                @"certificate": state(YES, NO)}];
   NSView *badge = [[pane valueForKey:@"_certificate"] valueForKey:@"_badge"];
-  MVCheck(@"certificate: trusted, the row wears a badge with whose it is, Take Back is offered and Put Back All counts it", !badge.hidden && [badge.toolTip containsString:kSha] && !back.hidden && back.enabled && choose.hidden && MVFindControl(root, @"deviceBack").enabled && [pane.answer.said isEqual:MVWord(@"The certificate is trusted on this device")], badge.toolTip);
+  MVCheck(@"certificate: trusted, the row wears a badge with whose it is, Take Back is offered and Restore All counts it", !badge.hidden && [badge.toolTip containsString:kSha] && !back.hidden && back.enabled && choose.hidden && MVFindControl(root, @"deviceBack").enabled && [pane.answer.said isEqual:MVWord(@"The certificate is trusted on this device")], badge.toolTip);
   MVLook(window, @"certificate-held");
   [sent removeAllObjects];
   [window pokeClick:@"certificateBack"];
@@ -87,7 +87,7 @@ void MVCheckCertificate(MVWindow *window, MVDevicePane *pane, NSMutableArray<NSD
                @"text": @"The certificate was taken back",
                @"certificate": state(NO, NO)}];
   MVCheck(@"certificate: and the badge goes with it", badge.hidden && !choose.hidden && [[pane shown:@"certificate"] isEqual:@"none"], [pane shown:@"certificate"]);
-  // Put Back All says the certificate went back with the rest
+  // Restore All says the certificate went back with the rest
   [pane show:@{@"op": @"answer",
                @"name": @"device",
                @"conditions": @[@{@"name": @"text_size", @"value": @"1.3"}],
@@ -100,7 +100,7 @@ void MVCheckCertificate(MVWindow *window, MVDevicePane *pane, NSMutableArray<NSD
                @"text": @"restored certificate: none",
                @"conditions": @[],
                @"certificate": state(NO, NO)}];
-  MVCheck(@"certificate: Put Back All takes it back with the rest, and says so", [pane.answer.said containsString:MVWord(@"Certificate")] && badge.hidden, pane.answer.said);
+  MVCheck(@"certificate: Restore All takes it back with the rest, and says so", [pane.answer.said containsString:MVWord(@"Certificate")] && badge.hidden, pane.answer.said);
   // on a phone: the person's steps, the file to send them, and nothing trusted
   NSString *steps = @"an iPhone trusts a CA only by a person's hands: open /Users/a/Downloads/proxy-ca.pem on it (AirDrop it from this Mac, or mail it), install the profile in Settings, General, VPN & Device Management, then turn on full trust for it in Settings, General, About, Certificate Trust Settings. Remove Profile in Settings, General, VPN & Device Management takes it back";
   [sent removeAllObjects];

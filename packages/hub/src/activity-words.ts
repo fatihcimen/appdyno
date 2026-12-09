@@ -75,7 +75,10 @@ export const spokenDone = (done: string | undefined) => {
     .replace(/^brought (\S+) to the front, on the screen it was on$/, 'brought $1 to the front')
     .replace(/^restarted (\S+), which was running$/, 'restarted $1')
     // the tool that answers a system alert is the agent's: a person answers it on the screen, where it stands
-    .replace(/: answer it with answer_alert$/, '');
+    .replace(/: answer it with answer_alert$/, '')
+    // a check with settings puts each back as it goes, which a person's word for is Restore
+    .replace(/: put back$/, ': restored')
+    .replace(/: could not put back /, ': could not restore ');
   return plain.charAt(0).toUpperCase() + plain.slice(1);
 };
 

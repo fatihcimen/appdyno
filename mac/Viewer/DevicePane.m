@@ -44,7 +44,7 @@ static void addSection(NSStackView *column, NSView *heading, NSView *card) {
   NSArray<MVConditionRow *> *_ordered;
   NSMutableDictionary<NSString *, MVConditionRow *> *_rows;
   NSTextField *_reading;
-  /// What was changed here, by name, beside Put Back All.
+  /// What was changed here, by name, beside Restore All.
   NSTextField *_changes;
   NSButton *_back;
   NSDictionary *_asked;
@@ -115,8 +115,8 @@ static void addSection(NSStackView *column, NSView *heading, NSView *card) {
     _later = later;
     NSScrollView *scroll = [self scrolling:column];
     _answer = [MVAnswerView new];
-    _back = MVPlaceButton(@"Put Back All", @"deviceBack", self, @selector(putBack:));
-    _back.toolTip = MVWord(@"Puts back what was changed here, as the device read it before");
+    _back = MVPlaceButton(@"Restore All", @"deviceBack", self, @selector(putBack:));
+    _back.toolTip = MVWord(@"Restores what was changed here, as the device read it before");
     _changes = MVPaneNote(@"");
     MVHoldContent(_changes);
     // its lines wrap at what the button leaves of the pane, not at the whole of it, or its second line is cut
@@ -258,7 +258,7 @@ static void addSection(NSStackView *column, NSView *heading, NSView *card) {
   // the read whole: a row it did not name has nothing to wait for, and stands with no value, as one it cannot change
   for (MVConditionRow *row in _ordered)
     if ([m[@"read"] boolValue] && row.unread) row.said = @{@"name": row.name};
-  // what was asked, or, of an answer this pane did not ask for, what it answers: another pane's put back, or a change
+  // what was asked, or, of an answer this pane did not ask for, what it answers: another pane's restore, or a change
   // asked before this pane was made
   NSDictionary *asked = _asked;
   NSString *first = [conditions.firstObject isKindOfClass:NSDictionary.class] ? conditions.firstObject[@"name"] : nil;
@@ -288,7 +288,7 @@ static void addSection(NSStackView *column, NSView *heading, NSView *card) {
 }
 
 /// One change at a time, each control standing as the device last read it until its answer comes; what goes back, by
-/// name, beside Put Back All.
+/// name, beside Restore All.
 - (void)enable:(BOOL)on {
   NSMutableArray<NSString *> *changed = [NSMutableArray array];
   for (MVConditionRow *row in _ordered) {
@@ -314,7 +314,7 @@ static void addSection(NSStackView *column, NSView *heading, NSView *card) {
   _asked = all;
   [self enable:NO];
   [_answer sending:words];
-  // the row it is on its way for turns at once, where the answer comes in seconds on a loaded Mac; Put Back All, each changed
+  // the row it is on its way for turns at once, where the answer comes in seconds on a loaded Mac; Restore All, each changed
   MVConditionRow *row = _rows[asked[@"name"]];
   row.warning = nil;
   row.pending = YES;
@@ -374,7 +374,7 @@ static void addSection(NSStackView *column, NSView *heading, NSView *card) {
     [self message];
 }
 
-/// A GPX route a person picks, played on the device at its own times until it is cleared or put back.
+/// A GPX route a person picks, played on the device at its own times until it is cleared or restored.
 - (void)pickRoute {
   // a panel takes the keyboard, which a window kept behind never does
   if (MVPlaceIsBehind()) return MVOpenOutside(@"route panel");

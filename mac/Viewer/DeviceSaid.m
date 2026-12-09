@@ -74,13 +74,13 @@ static MVConditionRow *_Nullable rowNamed(NSArray<MVConditionRow *> *rows, id na
 
 NSDictionary *MVDeviceSpoken(NSDictionary *m, NSArray<MVConditionRow *> *rows) {
   NSMutableDictionary *said = [m mutableCopy];
-  // a put back names a condition as it reaches it where the pane has its row: no person changed one it has none of, as
+  // a restore names a condition as it reaches it where the pane has its row: no person changed one it has none of, as
   // the keyboard's corrections typing turns off
   NSString *line = [m[@"line"] isKindOfClass:NSString.class] ? m[@"line"] : @"";
   NSRange comma = [line hasPrefix:kPuttingBack] ? [line rangeOfString:@", "] : NSMakeRange(NSNotFound, 0);
   if (comma.location != NSNotFound && !rowNamed(rows, [line substringWithRange:NSMakeRange(kPuttingBack.length, comma.location - kPuttingBack.length)]))
     said[@"line"] = [@"Putting back what changed" stringByAppendingString:[line substringFromIndex:comma.location]];
-  // what it answered, and the line it says as it goes: a put back names each condition as it reaches it
+  // what it answered, and the line it says as it goes: a restore names each condition as it reaches it
   for (NSString *key in @[@"text", @"hint", @"line"]) {
     if (![said[key] isKindOfClass:NSString.class]) continue;
     NSMutableString *words = [said[key] mutableCopy];
@@ -121,7 +121,7 @@ NSDictionary *MVDeviceDone(NSDictionary *asked, NSDictionary *m, NSArray<MVCondi
     for (MVConditionRow *each in rows)
       if ([before containsObject:each.name]) [back addObject:each.title];
     if ([before containsObject:@"certificate"]) [back addObject:MVWord(@"Certificate")];
-    words = back.count ? MVFormat(@"Put back: %@", @[[back componentsJoinedByString:@", "]]) : MVWord(@"Nothing here was changed");
+    words = back.count ? MVFormat(@"Restored: %@", @[[back componentsJoinedByString:@", "]]) : MVWord(@"Nothing here was changed");
   } else if ([asked[@"what"] isEqual:@"deviceLocation"])
     words = MVWord(value ? @"The location is the real one again" : @"The location is set");
   else if (row.kind == MVRowBiometric)

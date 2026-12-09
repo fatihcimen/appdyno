@@ -276,7 +276,7 @@ void MVCheckAudit(MVWindow *window, NSMutableArray<NSDictionary *> *sent) {
   NSTextField *card = [pane valueForKey:@"_noneWords"];
   MVCheck(@"audit: nothing found says no failure was found by these checks and what was not tested, never that it passes", !none.hidden && [card.stringValue isEqual:MVFormat(@"No failure found by these checks. %@ criteria were not tested here.", @[MVCount(47)])] && [[pane.rows valueForKey:@"title"] isEqual:@[group(@"Not tested here", 47)]] && !MVClaimsConformance(card.stringValue), card.stringValue);
   // a check with settings, as the parent answers it by name: asked from its menu, its steps as they come, then each
-  // setting, what a setting showed, and what was not put back, plainly, with Put Back Settings
+  // setting, what a setting showed, and what was not restored, plainly, with Restore Settings
   [sent removeAllObjects];
   NSPopUpButton *settings = [pane valueForKey:@"_settings"];
   [settings selectItemAtIndex:2];
@@ -318,7 +318,7 @@ void MVCheckAudit(MVWindow *window, NSMutableArray<NSDictionary *> *sent) {
                   @"names": @{@"1.4.4": @"Resize Text"}}];
   NSArray<MVRow *> *swept = pane.rows;
   NSButton *restore = [pane valueForKey:@"_restore"];
-  MVCheck(@"audit: then each setting by its menu's name with what it came to, what was not put back said plainly, and what a setting showed", [[swept valueForKey:@"title"] isEqual:@[group(@"Settings checked", 2), MVWord(@"Largest Text"), MVWord(@"Bold Text"), MVWord(@"Not put back"), MVWord(@"Not all put back"), group(@"Found under a setting", 1), @"“Pay”", group(@"Not tested here", 47)]] && [swept[2].detail isEqual:[NSString stringWithFormat:@"%@ · %@", MVWord(@"Not set"), MVWord(@"On already")]] && [swept[3].detail isEqual:[NSString stringWithFormat:MVWord(@"%1$@: was %2$@, reads %3$@"), MVWord(@"Text Size"), MVWord(@"Default"), MVScalePercent(@"2.0")]] && [swept[6].detail hasSuffix:MVWord(@"Largest Text")] && [swept[6].key isEqual:@"t9cl text 2.0"] && settings.enabled && !restore.hidden, [[[swept valueForKey:@"title"] componentsJoinedByString:@"|"] stringByAppendingFormat:@" / %@ / %@", swept[2].detail, swept[3].detail]);
+  MVCheck(@"audit: then each setting by its menu's name with what it came to, what was not restored said plainly, and what a setting showed", [[swept valueForKey:@"title"] isEqual:@[group(@"Settings checked", 2), MVWord(@"Largest Text"), MVWord(@"Bold Text"), MVWord(@"Not restored"), MVWord(@"Not all restored"), group(@"Found under a setting", 1), @"“Pay”", group(@"Not tested here", 47)]] && [swept[2].detail isEqual:[NSString stringWithFormat:@"%@ · %@", MVWord(@"Not set"), MVWord(@"On already")]] && [swept[3].detail isEqual:[NSString stringWithFormat:MVWord(@"%1$@: was %2$@, reads %3$@"), MVWord(@"Text Size"), MVWord(@"Default"), MVScalePercent(@"2.0")]] && [swept[6].detail hasSuffix:MVWord(@"Largest Text")] && [swept[6].key isEqual:@"t9cl text 2.0"] && settings.enabled && !restore.hidden, [[[swept valueForKey:@"title"] componentsJoinedByString:@"|"] stringByAppendingFormat:@" / %@ / %@", swept[2].detail, swept[3].detail]);
   NSString *told = [@[paneWords(pane), restore.toolTip ?: @"", [[pane valueForKey:@"_update"] toolTip] ?: @""] componentsJoinedByString:@"\n"];
   MVCheck(@"audit: and no tool's name, nor a setting's as an agent reads it, in its rows or under the pointer", [told rangeOfString:@"set_device|check_screen|accessibility_baseline|bold_text|text_size" options:NSRegularExpressionSearch].location == NSNotFound, told);
   MVCheck(@"audit: no word of a check with settings says the app passes", !MVClaimsConformance(paneWords(pane)), paneWords(pane));
@@ -327,7 +327,7 @@ void MVCheckAudit(MVWindow *window, NSMutableArray<NSDictionary *> *sent) {
   MVCheck(@"audit: a setting's finding chosen is marked where it stands on the picture", [marked.lastObject isEqual:bigger[@"rect"]], [marked description]);
   [window pokeClick:@"auditRestore"];
   MVPump(0.1);
-  MVCheck(@"audit: Put Back Settings asks for what was not put back", [sent.lastObject isEqual:@{@"op": @"control", @"name": @"auditRestore"}] && !restore.enabled, sent.description);
+  MVCheck(@"audit: Restore Settings asks for what was not restored", [sent.lastObject isEqual:@{@"op": @"control", @"name": @"auditRestore"}] && !restore.enabled, sent.description);
   [answers show:@{@"op": @"answer",
                   @"name": @"accessibility",
                   @"restore": @"done",
@@ -343,7 +343,7 @@ void MVCheckAudit(MVWindow *window, NSMutableArray<NSDictionary *> *sent) {
                   @"restored": @[@"dark_mode: off"],
                   @"notRestored": @[],
                   @"issues": @[]}];
-  MVCheck(@"audit: all put back is said so", [[pane.rows valueForKey:@"title"] containsObject:MVWord(@"All put back")] && restore.hidden, [[pane.rows valueForKey:@"title"] componentsJoinedByString:@"|"]);
+  MVCheck(@"audit: all restored is said so", [[pane.rows valueForKey:@"title"] containsObject:MVWord(@"All restored")] && restore.hidden, [[pane.rows valueForKey:@"title"] componentsJoinedByString:@"|"]);
   // a baseline file for the app shown: chosen by the open panel's path, written by Update Baseline, its answer under the head
   NSButton *update = [pane valueForKey:@"_update"], *choose = [pane valueForKey:@"_baseline"];
   MVCheck(@"audit: with no baseline file, Update Baseline takes no room", update.hidden, nil);

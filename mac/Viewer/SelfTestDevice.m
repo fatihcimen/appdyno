@@ -1,5 +1,5 @@
 // The Device pane in a window kept behind: what it asks as it shows, each row as the parent reads it or why it cannot be,
-// what a change sends, one at a time, what an answer says, and Put Back All.
+// what a change sends, one at a time, what an answer says, and Restore All.
 #import "DeviceSaid.h"
 #import "Place.h"
 #import "SelfTest.h"
@@ -175,7 +175,7 @@ void MVCheckDevice(void) {
   MVCheck(@"device: and what it has none of has no row at all", [[pane shown:@"reduce_transparency"] isEqual:@"absent"] && viewSaying(pane, MVWord(@"Reduce Transparency")).hiddenOrHasHiddenAncestor, [pane shown:@"reduce_transparency"]);
   MVCheck(@"device: a location has nothing to read, and can be set", ![[pane shown:@"location"] hasPrefix:@"disabled"], [pane shown:@"location"]);
   NSTextField *changes = [pane valueForKey:@"_changes"];
-  MVCheck(@"device: Put Back All stands ready where something was changed here, and names what goes back", MVFindControl(window.nsWindow.contentView, @"deviceBack").enabled && [changes.stringValue isEqual:MVFormat(@"Changed here: %@", @[MVWord(@"Text Size")])], changes.stringValue);
+  MVCheck(@"device: Restore All stands ready where something was changed here, and names what goes back", MVFindControl(window.nsWindow.contentView, @"deviceBack").enabled && [changes.stringValue isEqual:MVFormat(@"Changed here: %@", @[MVWord(@"Text Size")])], changes.stringValue);
   // an answer leaves a row that reads as it did as it stands, a foldable's menu its items and all, and sets one that changed
   // whole: what it reads, and that it cannot be changed
   NSDictionary * (^folded)(NSDictionary *) = ^(NSDictionary *network) {
@@ -273,7 +273,7 @@ void MVCheckDevice(void) {
   MVCheck(@"device: Bold Text is a switch, standing as the device reads it", [[pane shown:@"bold_text"] isEqual:@"on"] && [MVInTurkish(@"Bold Text") isEqual:@"Kalın Metin"], [pane shown:@"bold_text"]);
   [window pokeClick:@"deviceBack"];
   MVPump(0.2);
-  MVCheck(@"device: Put Back All sends restore, by a real click", [sent.lastObject[@"name"] isEqual:@"deviceRestore"], sent.description);
+  MVCheck(@"device: Restore All sends restore, by a real click", [sent.lastObject[@"name"] isEqual:@"deviceRestore"], sent.description);
   NSMutableArray *back = [NSMutableArray array];
   for (NSDictionary *row in listSaid()[@"conditions"]) {
     NSMutableDictionary *now = [row mutableCopy];
@@ -285,7 +285,7 @@ void MVCheckDevice(void) {
                @"ok": @YES,
                @"text": @"restored dark_mode: off; text_size: 1.0",
                @"conditions": back}];
-  NSString *put = MVFormat(@"Put back: %@", @[[@[MVWord(@"Dark Mode"), MVWord(@"Text Size")] componentsJoinedByString:@", "]]);
+  NSString *put = MVFormat(@"Restored: %@", @[[@[MVWord(@"Dark Mode"), MVWord(@"Text Size")] componentsJoinedByString:@", "]]);
   MVCheck(@"device: and says what went back, after which it has nothing to put back", [pane.answer.said isEqual:put] && !MVFindControl(window.nsWindow.contentView, @"deviceBack").enabled, pane.answer.said);
   // presets: the one chosen applied by the op, and what is changed now saved under a name typed, each by a real click
   [pane show:@{@"op": @"answer",
@@ -382,7 +382,7 @@ void MVCheckDevice(void) {
   NSString *restored = pane.answer.said;
   NSRegularExpression *snake = [NSRegularExpression regularExpressionWithPattern:@"[a-z]+_[a-z]+" options:NSRegularExpressionCaseInsensitive error:nil];
   BOOL plain = ![snake firstMatchInString:unasked options:0 range:NSMakeRange(0, unasked.length)] && ![snake firstMatchInString:restored options:0 range:NSMakeRange(0, restored.length)];
-  MVCheck(@"device: an answer it did not ask for is said by the rows' titles, with no condition's id", plain && [unasked isEqual:MVFormat(@"%@ is now %@", @[MVWord(@"Dark Mode"), MVWord(@"Off")])] && [restored hasPrefix:MVFormat(@"Put back: %@", @[@""])], [NSString stringWithFormat:@"%@ | %@", unasked, restored]);
+  MVCheck(@"device: an answer it did not ask for is said by the rows' titles, with no condition's id", plain && [unasked isEqual:MVFormat(@"%@ is now %@", @[MVWord(@"Dark Mode"), MVWord(@"Off")])] && [restored hasPrefix:MVFormat(@"Restored: %@", @[@""])], [NSString stringWithFormat:@"%@ | %@", unasked, restored]);
   NSArray *ordered = [pane valueForKey:@"_ordered"];
   NSString *typed = MVDeviceSpoken(@{@"line": @"Putting back autocorrect, 3 of 3"}, ordered)[@"line"], *darkLine = MVDeviceSpoken(@{@"line": @"Putting back dark_mode, 1 of 3"}, ordered)[@"line"];
   MVCheck(@"device: a put back names as it goes only a condition the pane has a row for", [typed isEqual:@"Putting back what changed, 3 of 3"] && [darkLine hasSuffix:@", 1 of 3"] && ![darkLine containsString:@"dark_mode"] && ![darkLine containsString:@"what changed"], [NSString stringWithFormat:@"%@ | %@", typed, darkLine]);

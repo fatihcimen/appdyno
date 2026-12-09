@@ -28,7 +28,7 @@ static NSString *stateWords(NSDictionary *row) {
 }
 
 static NSString *changeLine(NSDictionary *done) {
-  NSDictionary *words = @{@"added": @"Added. Restart it to see the change.", @"replaced": @"Updated. Restart it to see the change.", @"removed": @"Removed. Restart it to see the change.", @"undone": @"Put back as it was."};
+  NSDictionary *words = @{@"added": @"Added. Restart it to see the change.", @"replaced": @"Updated. Restart it to see the change.", @"removed": @"Removed. Restart it to see the change.", @"undone": @"Undone."};
   return words[done[@"did"]] ?: @"";
 }
 

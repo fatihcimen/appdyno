@@ -24,7 +24,7 @@ NSString *MVLocaleShort(NSString *read);
 /// An answer or a line as the op said it, each condition in it by its row's title: `dark_mode` reads as Dark Mode.
 NSDictionary *MVDeviceSpoken(NSDictionary *m, NSArray<MVConditionRow *> *rows);
 /// What was done, in a person's words, of what was `asked`: the rows changed `before` it and those still changed now,
-/// `left`, say what a put back took back. The op's own words stay for what went wrong, each condition by its title.
+/// `left`, say what a restore took back. The op's own words stay for what went wrong, each condition by its title.
 NSDictionary *MVDeviceDone(NSDictionary *asked, NSDictionary *m, NSArray<MVConditionRow *> *rows, NSSet<NSString *> *before, NSSet<NSString *> *left);
 
 NS_ASSUME_NONNULL_END

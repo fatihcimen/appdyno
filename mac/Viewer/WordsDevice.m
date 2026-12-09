@@ -116,7 +116,7 @@ const MVWordRow MVWordTableDevice[] = {
     {"On", "Açık"},
     {"Reading the device", "Cihaz okunuyor"},
     {"Sets the device's conditions, such as dark mode, text size, its network and where it is, and puts them back when the device leaves the window.", "Cihazın koşullarını, örneğin karanlık modu, metin boyutunu, ağını ve konumunu ayarlar; cihaz pencereden ayrıldığında bunları geri alır."},
-    {"Put Back All", "Tümünü Geri Al"},
+    {"Restore All", "Tümünü Geri Yükle"},
     // presets: several conditions under one name
     {"Presets", "Hazır Ayarlar"},
     {"Apply", "Uygula"},
@@ -132,7 +132,7 @@ const MVWordRow MVWordTableDevice[] = {
     {"Changing", "Değiştiriliyor"},
     {"Nothing here was changed", "Burada hiçbir şey değiştirilmemişti"},
     {"Nothing is changed here", "Burada değişen bir şey yok"},
-    {"Puts back what was changed here, as the device read it before", "Burada değişeni, cihazın önceden okuduğu haline geri alır"},
+    {"Restores what was changed here, as the device read it before", "Burada değişeni, cihazın önceden okuduğu haline geri yükler"},
     {"The location is the real one again", "Konum yeniden gerçek konum"},
     {"The location is set", "Konum ayarlandı"},
     {"Answered with a match", "Eşleşir diye yanıtlandı"},

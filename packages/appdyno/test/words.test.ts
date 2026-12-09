@@ -26,6 +26,7 @@ import {
   REFUSAL_WORDS,
   UNDECIDED,
   SWEEP_SAY,
+  spokenDone,
   VIEWS_SAY,
   WAKE_AND_OPEN,
   FLOW_NOTES,
@@ -402,9 +403,8 @@ describe('the table of words', () => {
     expect(said.filter((w) => !known(w))).toEqual([]);
   });
 
-  it('has what a check with settings is told, and its steps as check_screen says them', () => {
-    const said = [
-      ...Object.values(SWEEP_SAY),
+  it('has what a check with settings is told, and its steps as check_screen says them, in the words the pane is told', () => {
+    const steps = [
       ...[
         'setting',
         'checking',
@@ -413,6 +413,10 @@ describe('the table of words', () => {
         'not set, dark_mode is on already',
       ].map((step) => `Dark on: ${step}`),
       'Text 2.0: could not put back text_size (was default): it reads 2.0',
+    ];
+    const said = [
+      ...Object.values(SWEEP_SAY),
+      ...steps.map((step) => must(spokenDone(step), step)),
     ];
     expect(said.filter((w) => !known(w))).toEqual([]);
   });

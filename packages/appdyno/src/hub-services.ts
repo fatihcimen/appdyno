@@ -37,7 +37,7 @@ const TAIL_SHOWN = 300;
 
 /** Each in English, as the hub's table has it, with what to do next: `words.test.ts` holds them to that table. */
 export const TRIED = {
-  notPutBack: ['Not put back: its settings file cannot be edited.', ''],
+  notPutBack: ['Not undone: its settings file cannot be edited.', ''],
   listed: ['It started, and lists %@ tools.', 'Restart it, then ask it to list the devices.'],
   connected: ['It started, and lists %@ tools.', ''],
   missing: ['It could not find %@.', 'It looked in %@.'],
