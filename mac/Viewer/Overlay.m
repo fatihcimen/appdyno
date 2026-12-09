@@ -84,16 +84,19 @@ static MVOverlayCard *card(NSArray<NSView *> *parts) {
   return box;
 }
 
-static void place(NSView *box, NSView *view, NSLayoutConstraint *vertical) {
+/// A card put in `view`, across from the middle of `over`, as wide as a card is where `view` has the room.
+static void place(NSView *box, NSView *view, NSView *over, NSLayoutConstraint *vertical) {
   [view addSubview:box];
   NSLayoutConstraint *wide = [box.widthAnchor constraintEqualToConstant:kCardWidth];
   wide.priority = NSLayoutPriorityDefaultHigh;
   [NSLayoutConstraint activateConstraints:@[
     vertical,
     wide,
-    [box.centerXAnchor constraintEqualToAnchor:view.centerXAnchor],
-    [box.widthAnchor constraintLessThanOrEqualToAnchor:view.widthAnchor
-                                              constant:-24],
+    [box.centerXAnchor constraintEqualToAnchor:over.centerXAnchor],
+    [box.leadingAnchor constraintGreaterThanOrEqualToAnchor:view.leadingAnchor
+                                                   constant:12],
+    [box.trailingAnchor constraintLessThanOrEqualToAnchor:view.trailingAnchor
+                                                 constant:-12],
   ]];
 }
 
@@ -126,11 +129,15 @@ static NSString *symbolOf(NSString *state) {
   return self;
 }
 
-/// Where a card stands: over the picture, or over the stage while there is none, as the picture's view then has no size
-/// and a card centred on it stood in the stage's corner.
+/// Where a card stands: in the stage, the window's room for the device, as wide as the stage lets it. In the picture's
+/// own view it had no size before the first picture, and a short window's narrow picture cut its words at its width.
 - (nullable NSView *)host {
-  if (_pictured || !_stage) return _view;
-  return _stage;
+  return _stage ?: _view;
+}
+
+/// What a card stands across from: the picture once it came, the stage until then.
+- (nullable NSView *)over {
+  return _pictured ? _view : self.host;
 }
 
 - (void)pictureCame {
@@ -181,7 +188,8 @@ static NSString *symbolOf(NSString *state) {
     [parts addObject:MVPlacePrimary(@"Try Again", @"tryAgain", self, @selector(tryAgain:))];
   }
   _stateCard = card(parts);
-  place(_stateCard, view, [_stateCard.centerYAnchor constraintEqualToAnchor:view.centerYAnchor]);
+  NSView *over = self.over;
+  place(_stateCard, view, over, [_stateCard.centerYAnchor constraintEqualToAnchor:over.centerYAnchor]);
 }
 
 - (void)tryAgain:(id)sender {
@@ -210,7 +218,7 @@ static NSString *symbolOf(NSString *state) {
   // under the toolbar, over the stage, which may run under a toolbar of glass: over the device's foot it hid what a
   // person was asked to tap
   NSView *stage = _stage ?: view;
-  place(_banner, stage, [_banner.topAnchor constraintEqualToAnchor:stage.safeAreaLayoutGuide.topAnchor constant:12]);
+  place(_banner, stage, stage, [_banner.topAnchor constraintEqualToAnchor:stage.safeAreaLayoutGuide.topAnchor constant:12]);
   // said once a request: the same one asked again, as an agent's call that ran out asks, is not said again
   if (![m[@"id"] isEqual:was]) MVAnnounce(MVFormat(@"Waits for you: %@", @[m[@"text"] ? MVSentence(m[@"text"]) : MVWord(@"A person is needed")]));
   if ([m[@"sound"] boolValue]) {
