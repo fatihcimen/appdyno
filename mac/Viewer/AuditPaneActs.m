@@ -90,6 +90,19 @@ static NSString *saidOf(NSDictionary *m) {
   return m[@"hint"] ? [NSString stringWithFormat:@"%@ %@", text, MVSentence([m[@"hint"] description])] : text;
 }
 
+/// What Restore Settings came to: what went back by its menu's name, as Restore All says it, where the op names each
+/// as an agent reads it, `restored text_size: 1.0`; the op's own words for the rest, a line each.
+static NSString *restoredSaid(NSDictionary *m) {
+  NSArray<NSString *> *lines = [[m[@"text"] description] ?: @"" componentsSeparatedByString:@"\n"];
+  NSString *first = lines.firstObject ?: @"";
+  if (![m[@"ok"] isEqual:@YES] || ![first.lowercaseString hasPrefix:@"restored "]) return saidOf(m);
+  NSMutableArray<NSString *> *names = [NSMutableArray array];
+  for (NSString *one in [[first substringFromIndex:9] componentsSeparatedByString:@"; "]) [names addObject:MVConditionTitle([one componentsSeparatedByString:@":"].firstObject)];
+  NSMutableArray<NSString *> *said = [NSMutableArray arrayWithObject:MVFormat(@"Restored: %@", @[[names componentsJoinedByString:@", "]])];
+  for (NSUInteger i = 1; i < lines.count; i++) [said addObject:MVCapitalized(MVSentence(lines[i]))];
+  return [said componentsJoinedByString:@"\n"];
+}
+
 @implementation MVAuditPane (Acts)
 
 - (NSArray<NSView *> *)acts {
@@ -233,7 +246,7 @@ static NSString *saidOf(NSDictionary *m) {
   if ([_swept[@"ok"] isEqual:@NO]) [steps addObject:lineRow(saidOf(_swept), @"", @"xmark.circle")];
   else if (!left.count) [steps addObject:lineRow(MVWord(@"All restored"), @"", @"arrow.uturn.backward")];
   else if (!_putBack) [steps addObject:lineRow(MVWord(@"Not all restored"), MVWord(@"Restore Settings restores each setting the check changed"), nil)];
-  if (_putBack) [steps addObject:lineRow(saidOf(_putBack), @"", [_putBack[@"ok"] isEqual:@YES] ? @"arrow.uturn.backward" : @"xmark.circle")];
+  if (_putBack) [steps addObject:lineRow(restoredSaid(_putBack), @"", [_putBack[@"ok"] isEqual:@YES] ? @"arrow.uturn.backward" : @"xmark.circle")];
   [self add:steps counted:MVAuditList(_swept[@"ran"]).count named:@"Settings checked" closed:NO to:rows];
   NSDictionary *names = [_swept[@"names"] isKindOfClass:NSDictionary.class] ? _swept[@"names"] : @{};
   NSMutableArray<MVRow *> *found = [NSMutableArray array];

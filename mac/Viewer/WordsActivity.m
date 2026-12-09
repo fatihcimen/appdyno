@@ -49,7 +49,7 @@ const MVWordRow MVWordTableActivity[] = {
     {"Stopped before it ended", "Bitmeden durduruldu"},
     {"The device went away", "Cihazın bağlantısı koptu"},
     {"The device agent did not answer", "Cihaz ajanı yanıt vermedi"},
-    {"Another tool held the device agent", "Cihaz ajanını başka bir araç tutuyordu"},
+    {"Another testing tool was driving the device", "Cihazı başka bir test aracı yönetiyordu"},
     {"The device agent was of another version", "Cihaz ajanı başka bir sürümdeydi"},
     {"Not possible on this device", "Bu cihazda yapılamıyor"},
     {"A permission was needed", "Bir izin gerekiyordu"},
@@ -64,7 +64,7 @@ const MVWordRow MVWordTableActivity[] = {
     {"More than one element matched", "Birden çok öğe eşleşti"},
     {"The check did not hold", "Denetim tutmadı"},
     {"The build failed", "Derleme başarısız oldu"},
-    {"Another process held the device", "Cihazı başka bir süreç tutuyordu"},
+    {"Another program was using the device", "Cihazı başka bir program kullanıyordu"},
     {"The device was locked", "Cihaz kilitliydi"},
     {"The network could not be reached", "Ağa ulaşılamadı"},
 };

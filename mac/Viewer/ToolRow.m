@@ -20,7 +20,7 @@ static NSString *sentenceOf(NSDictionary *run) {
   NSString *name = run[@"name"], *verdict = run[@"verdict"];
   // a measure around a person's own tests ends at Stop, with its page where it could write one
   if ([run[@"stopped"] boolValue] && [name isEqual:@"measure"] && run[@"file"]) return @"Measured. Open shows what the app did.";
-  if ([run[@"stopped"] boolValue]) return [name isEqual:@"flight"] ? @"Stopped, and what it held is saved." : @"Stopped";
+  if ([run[@"stopped"] boolValue]) return [name isEqual:@"flight"] ? @"Stopped, and what it kept is saved." : @"Stopped";
   if ([verdict isEqual:@"unjudged"]) return @"Could not judge";
   if ([verdict isEqual:@"regression"]) return @"Regression found";
   if ([verdict isEqual:@"clear"]) return @"No regression";

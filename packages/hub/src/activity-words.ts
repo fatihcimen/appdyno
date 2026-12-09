@@ -39,7 +39,7 @@ export const REFUSAL_WORDS: Record<ErrorCode, string> = {
   CANCELLED: 'Stopped before it ended',
   DEVICE_GONE: 'The device went away',
   AGENT_UNAVAILABLE: 'The device agent did not answer',
-  AGENT_CONFLICT: 'Another tool held the device agent',
+  AGENT_CONFLICT: 'Another testing tool was driving the device',
   AGENT_VERSION_MISMATCH: 'The device agent was of another version',
   UNSUPPORTED: 'Not possible on this device',
   PERMISSION_REQUIRED: 'A permission was needed',
@@ -54,7 +54,7 @@ export const REFUSAL_WORDS: Record<ErrorCode, string> = {
   AMBIGUOUS: 'More than one element matched',
   CHECK_FAILED: 'The check did not hold',
   BUILD_FAILED: 'The build failed',
-  DEVICE_CLAIMED: 'Another process held the device',
+  DEVICE_CLAIMED: 'Another program was using the device',
   DEVICE_LOCKED: 'The device was locked',
   OFFLINE: 'The network could not be reached',
 };

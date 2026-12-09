@@ -332,8 +332,8 @@ void MVCheckAudit(MVWindow *window, NSMutableArray<NSDictionary *> *sent) {
                   @"name": @"accessibility",
                   @"restore": @"done",
                   @"ok": @YES,
-                  @"text": @"Put back text_size"}];
-  MVCheck(@"audit: what putting back came to is said where it was asked, and the button goes", restore.hidden && [[pane.rows valueForKey:@"title"] containsObject:MVCapitalized(MVSentence(@"Put back text_size"))], [[pane.rows valueForKey:@"title"] componentsJoinedByString:@"|"]);
+                  @"text": @"Restored text_size: 1.0"}];
+  MVCheck(@"audit: what restoring came to is said where it was asked, each setting by its name, and the button goes", restore.hidden && [[pane.rows valueForKey:@"title"] containsObject:MVFormat(@"Restored: %@", @[MVConditionTitle(@"text_size")])], [[pane.rows valueForKey:@"title"] componentsJoinedByString:@"|"]);
   [answers show:@{@"op": @"answer",
                   @"name": @"accessibility",
                   @"sweep": @"done",
