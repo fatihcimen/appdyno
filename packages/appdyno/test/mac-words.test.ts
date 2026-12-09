@@ -17,7 +17,7 @@ const RULES = {
   snake: /\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b/,
   flag: /(?:^|[\s(`])--[a-z]/,
   banned:
-    /\b(?:probes?|runners?|let go|put back|puts back|read again|check again|measure around|held|pid)\b/i,
+    /\b(?:probes?|runners?|let(?:s|ting)? go|put(?:s|ting)? back|read(?:ing)? again|check(?:ing)? again|measur(?:e|ing) around|held|pid)\b/i,
 };
 
 type Rule = keyof typeof RULES;
@@ -61,6 +61,7 @@ describe("the Mac app's words", () => {
     expect(RULES.banned.test('Put Back Settings')).toBe(true);
     expect(RULES.banned.test('Held by pid 4121')).toBe(true);
     expect(RULES.banned.test('Build Runner')).toBe(true);
+    expect(RULES.banned.test('Putting back what changed, 3 of 3')).toBe(true);
     expect(RULES.banned.test('Holds the device')).toBe(false);
     expect(RULES.flag.test('Run it, or use --share.')).toBe(true);
     expect(RULES.snake.test('Boot it with the manage_simulator tool.')).toBe(true);
