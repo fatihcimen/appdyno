@@ -28,7 +28,7 @@ jobs:
           persist-credentials: false
           # the commit the device evidence ran on, and the release tags before this one
           fetch-depth: 0
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
           package-manager-cache: false
@@ -62,7 +62,7 @@ jobs:
         if: github.event_name == 'push'
         run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./packages/appdyno/package.json').version")"
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           # its npm can publish by trusted publishing, which the 22's cannot. No registry-url: it would write an
           # .npmrc that reads a token, and this job has none
@@ -74,7 +74,7 @@ jobs:
           distribution: temurin
           java-version: 25
       # uvx runs dmgbuild, which writes the disk image's window: uv as .mise.toml pins it, by its digest
-      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: 0.13.7
           checksum: 81b811b57e4624df7ed3aac148e0359100d9962f3d9dce00aec533dc2e086731
