@@ -113,6 +113,11 @@ void MVCheckSpeed(void);
 double MVShownMs(NSWindow *_Nullable window, void (^act)(void));
 /// Lists shown in a process that made and freed many views before, against a new one's (`SelfTestAged.m`).
 void MVCheckAged(void);
+/// The arithmetic a window rests on: a turned picture's corners, a point of the view as the device's and a Mac key as
+/// the device's, and the stream's counts.
+void MVCheckTurns(void);
+void MVCheckInputMaths(void);
+void MVCheckStats(void);
 /// The parent's `audit` answer with `count` findings, each a line beneath of its own.
 NSDictionary *MVAuditOf(NSUInteger count);
 /// A time of this Mac's, judged where APPDYNO_SPEED_BUDGETS asks and the Mac is not busy, and said everywhere else.
