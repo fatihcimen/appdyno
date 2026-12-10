@@ -6,7 +6,8 @@
 #import "Words.h"
 
 static const double kLineHeight = 28;
-static const double kHeaderHeight = 30, kChangeSeconds = 0.2, kTileSide = 26;
+static const double kHeaderHeight = 30, kTileSide = 26;
+const NSTimeInterval MVListChangeSeconds = 0.2;
 /// What a bar under a row's wait takes beneath its words, in a row a sidebar's height besides.
 static const double kBarRoom = 14;
 /// What an inset table's row keeps on each side, and the room a row's end keeps, all told.
@@ -90,7 +91,7 @@ static NSString *identityOf(MVRow *row) {
   NSDictionary<NSString *, MVRow *> *was = [NSDictionary dictionaryWithObjects:_rows forKeys:before];
   _rows = [rows copy];
   [NSAnimationContext runAnimationGroup:^(NSAnimationContext *context) {
-    context.duration = kChangeSeconds;
+    context.duration = MVListChangeSeconds;
     [self->_table beginUpdates];
     [self->_table removeRowsAtIndexes:gone withAnimation:NSTableViewAnimationEffectFade];
     [self->_table insertRowsAtIndexes:come withAnimation:NSTableViewAnimationEffectFade | NSTableViewAnimationSlideDown];
@@ -149,61 +150,6 @@ static NSString *identityOf(MVRow *row) {
   if ([self changeWhereDiffers:rows]) return;
   _rows = [rows copy];
   [_table reloadData];
-}
-
-/// A colour as it is drawn now: the palette makes its colours anew each time they are asked for.
-static NSString *drawnColor(NSColor *_Nullable color) {
-  NSColor *rgb = [color colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
-  return rgb ? [NSString stringWithFormat:@"%.4f %.4f %.4f %.4f", rgb.redComponent, rgb.greenComponent, rgb.blueComponent, rgb.alphaComponent] : @"";
-}
-
-/// All a row of a title and a line beneath shows: two that are alike here are drawn alike. A dot is drawn by its own mark
-/// for a person who asked for more than colour, so a row kept from before that is no longer the row they see.
-static NSString *looksOf(MVRow *row) {
-  return [@[row.title ?: @"", row.detail ?: @"", row.help ?: @"", row.symbol ?: @"", row.picture ?: @"", drawnColor(row.tint), drawnColor(row.tile), drawnColor(row.dot), row.dotShape ?: @"", row.button ?: @"", @(row.wraps), @(row.header), @(row.waitsSince.timeIntervalSinceReferenceDate), row.waitsPart ?: @-1, @(MVWithoutColor())] componentsJoinedByString:@"\x1f"];
-}
-
-/// Each row whose looks differ from the row it was is drawn anew, and its height asked again: a line beneath that wraps
-/// may now take more lines, or fewer.
-- (void)redrawWhereDiffers:(NSDictionary<NSString *, MVRow *> *)was {
-  NSIndexSet *changed = [_rows indexesOfObjectsPassingTest:^BOOL(MVRow *row, __unused NSUInteger at, __unused BOOL *stop) {
-    MVRow *before = was[row.identity];
-    return before && ![looksOf(row) isEqual:looksOf(before)];
-  }];
-  if (!changed.count) return;
-  [_table reloadDataForRowIndexes:changed columnIndexes:[NSIndexSet indexSetWithIndex:0]];
-  // at once, as a wrapped row's is: left to the table, a row grows over a fifth of a second, a new bar below it till then
-  [NSAnimationContext beginGrouping];
-  NSAnimationContext.currentContext.duration = 0;
-  [_table noteHeightOfRowsWithIndexesChanged:changed];
-  [NSAnimationContext endGrouping];
-}
-
-/// The same rows told again: one that moved is moved, and only those that differ are drawn anew. A list of thirty devices
-/// told again as one of them started laid all thirty out again, for a twentieth of a second.
-- (BOOL)changeWhereDiffers:(NSArray<MVRow *> *)rows {
-  NSArray *before = [_rows valueForKey:@"identity"], *after = [rows valueForKey:@"identity"];
-  NSSet *same = [NSSet setWithArray:after];
-  if (!_rows.count || before.count != after.count || same.count != after.count || ![same isEqualToSet:[NSSet setWithArray:before]]) return NO;
-  NSDictionary<NSString *, MVRow *> *was = [NSDictionary dictionaryWithObjects:_rows forKeys:before];
-  NSMutableArray *order = [before mutableCopy];
-  _rows = [rows copy];
-  // a move is a jump unless rows that come and go are shown coming and going
-  [NSAnimationContext beginGrouping];
-  NSAnimationContext.currentContext.duration = _arrives && MVMoves() ? kChangeSeconds : 0;
-  [_table beginUpdates];
-  for (NSUInteger at = 0; at < after.count; at++) {
-    NSUInteger from = [order indexOfObject:after[at]];
-    if (from != at) {
-      [_table moveRowAtIndex:(NSInteger)from toIndex:(NSInteger)at];
-      [order removeObjectAtIndex:from];
-      [order insertObject:after[at] atIndex:at];
-    }
-  }
-  [_table endUpdates];
-  [self redrawWhereDiffers:was];
-  [NSAnimationContext endGrouping];
-  return YES;
 }
 
 - (void)selectKey:(nullable NSString *)key {
@@ -326,7 +272,7 @@ CGFloat MVWrapWidth(NSTableView *table, MVRow *row) {
   if (_lines) return row.header ? [self hostCell:row] : [self lineCell:row];
   // a line that wraps is laid out for the table's width of when it was made
   if (row.wraps) return [self cellFor:row in:table];
-  NSString *kept = [NSString stringWithFormat:@"%@\x1e%@", identityOf(row), looksOf(row)];
+  NSString *kept = [NSString stringWithFormat:@"%@\x1e%@", identityOf(row), MVRowLooks(row)];
   NSView *made = [_cells objectForKey:kept];
   // one still in a row of the table, as a row going stands, is that row's
   if (made && !made.superview) {

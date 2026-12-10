@@ -71,6 +71,19 @@ CGFloat MVWrapWidth(NSTableView *table, MVRow *row);
 - (nullable MVRowCell *)wrapCell:(MVRow *)row in:(NSTableView *)table indent:(CGFloat)indent;
 @end
 
+/// How long rows take to come, go and move where a person sees them move.
+extern const NSTimeInterval MVListChangeSeconds;
+/// All a row shows: two rows alike here are drawn alike.
+NSString *MVRowLooks(MVRow *row);
+
+/// The same rows told again.
+@interface MVList (Changes)
+/// Each row whose looks differ from the row it was, by its identity in `was`, drawn anew and its height asked again.
+- (void)redrawWhereDiffers:(NSDictionary<NSString *, MVRow *> *)was;
+/// The same rows, in an order of their own: moved, and only those that differ drawn anew; NO where they are not the same.
+- (BOOL)changeWhereDiffers:(NSArray<MVRow *> *)rows;
+@end
+
 /// A list of one-line rows under headings that stay in sight.
 @interface MVList (Lines)
 - (void)setLines:(NSArray<MVRow *> *)rows;
