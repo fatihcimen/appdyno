@@ -38,7 +38,7 @@ const MOVING_MS = 5_000;
 const NO_PROBE = /runs without the view probe|view probe in this app is an earlier version's/;
 
 /** Of those, the one an earlier version's probe gives, which reads no constraints. */
-const EARLIER = /view probe in this app is an earlier version's/;
+const EARLIER = "view probe in this app is an earlier version's";
 
 /**
  * The screen as the Views pane compares it: its layout and its words. A layout's digest leaves words out, and a label
@@ -70,7 +70,7 @@ async function pick(
   if (!answer.ok) {
     // a capture missing or an earlier version's is named by the op an agent restarts it with: a person restarts it
     // from the pane
-    const said = EARLIER.test(answer.text)
+    const said = answer.text.includes(EARLIER)
       ? VIEWS_SAY.earlier
       : NO_PROBE.test(answer.text)
         ? VIEWS_SAY.probe

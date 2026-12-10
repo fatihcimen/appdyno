@@ -1,5 +1,6 @@
 import {
   callSignal,
+  heldSaid,
   inCall,
   measuredLive,
   perfMessage,
@@ -26,10 +27,10 @@ const APP_LOOK_MS = 5_000;
  * process id and the frame probe are an agent's words. Who holds a device stays named, by its command.
  */
 const refusalSaid = (message: string) =>
-  (message.split('\n')[0] ?? '')
-    .replace(/^.*\.flow:\d+: /, '')
-    .replace(/ is held by pid \d+ \(([^)]+)\)(?: since [^,\s]+)?/, ' is in use by $1')
-    .replace('with the frame probe in it,', 'with in-app frame capture,');
+  heldSaid((message.split('\n')[0] ?? '').replace(/^.*\.flow:\d+: /, '')).replace(
+    'with the frame probe in it,',
+    'with in-app frame capture,',
+  );
 
 /**
  * The pane's Stop of the measure under way: what a measure runs, from its device agent's start, runs under a signal
@@ -206,12 +207,8 @@ export function windowPerf(parts: WindowParts, measures: WindowMeasures) {
       // a refusal says what to do next, which is the person's to do here, in their words
       const { message, hint } = e as Error & { hint?: string };
       const said = hint && PERSON_HINTS.get(hint);
-      // what failed is the first line: a flow's names its file first, which the person chose, and then what the screen held
-      tellMeasured({
-        title: 'No measure',
-        detail: refusalSaid(message),
-        ...(said && { hint: said }),
-      });
+      const detail = refusalSaid(message);
+      tellMeasured({ title: 'No measure', detail, ...(said && { hint: said }) });
       return undefined;
     } finally {
       measuring = false;
