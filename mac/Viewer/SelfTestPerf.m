@@ -1,4 +1,5 @@
 // The Performance pane as a phone's window showed it, in a pane as tall as an Inspector in the hub.
+#import "List.h"
 #import "PaneHead.h"
 #import "SelfTest.h"
 #import "Wait.h"
@@ -164,6 +165,41 @@ static void checkCardFitsRows(void) {
     if (table.numberOfRows != 6 || fabs(card - rows) > 1) [off addObject:[NSString stringWithFormat:@"%@: %ld rows, %.0f tall, in a card %.0f tall", stood.boolValue ? @"listed in a pane laid out" : @"listed before", (long)table.numberOfRows, rows, card]];
   }
   MVCheck(@"performance: the results' card is as tall as its rows, whose lines wrap, listed before the pane stood and after", !off.count, [off componentsJoinedByString:@"; "]);
+}
+
+/// A list's heights told while it tells them: a fit asks the rows' heights, and where a row it asked was guessed again, as
+/// one whose measured height was let go, it measured that row and told its heights anew inside the fit, which asked
+/// again, until the stack ran out and the app ended (seen once, as the self test ran beside the unit tests).
+static void checkFitEnds(void) {
+  NSMutableArray<NSDictionary *> *kept = [NSMutableArray array];
+  for (NSUInteger i = 0; i < 6; i++)
+    [kept addObject:@{@"ok": @YES,
+                      @"title": @"Journey",
+                      @"value": @"1840 ms",
+                      @"verdict": @"inconclusive",
+                      @"detail": @"Could not judge: the flow's steps changed since its baseline, too few samples, median of 5, loaded Mac",
+                      @"at": @(1577836800000 - i * 60000.0)}];
+  MVPerfPane *pane = [[MVPerfPane alloc] initWithFrame:NSMakeRect(0, 0, 276, 1000) target:NSNull.null];
+  NSWindow *window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 320, 1100) styleMask:NSWindowStyleMaskBorderless backing:NSBackingStoreBuffered defer:NO];
+  [window.contentView addSubview:pane];
+  [pane showHistory:@{@"results": kept, @"app": @"appdyno fixture"}];
+  [window display];
+  MVList *list = [pane valueForKey:@"_results"];
+  void (^fit)(void) = list.onHeights;
+  __block NSUInteger told = 0;
+  void (^guessAll)(void) = ^{
+    [list setValue:[NSMutableIndexSet indexSetWithIndexesInRange:NSMakeRange(0, kept.count)] forKey:@"_guessed"];
+  };
+  list.onHeights = ^{
+    // deep enough to tell, short of what a stack takes
+    if (++told >= 64) return;
+    guessAll();
+    fit();
+  };
+  guessAll();
+  [list measureGuessedTo:kept.count - 1];
+  list.onHeights = fit;
+  MVCheck(@"performance: a card fitted to its rows as their heights are told again inside the fit ends", told == 1, [NSString stringWithFormat:@"told %lu times", (unsigned long)told]);
 }
 
 /// What was measured is the hub's own words, joined, and said in Turkish each of them.
@@ -365,6 +401,7 @@ void MVCheckPerfPane(void) {
   checkLongIdWhole();
   checkRefusedWhole();
   checkCardFitsRows();
+  checkFitEnds();
   checkAgoMovesOn();
   checkCautionKept();
   checkValueSaid();

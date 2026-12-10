@@ -186,6 +186,15 @@ static NSDictionary *beneathAttributes(void) {
                                                  }]];
 }
 
+/// The heights told once at a time: a fit asks the rows' heights, where a row guessed again is measured and the heights
+/// told anew, inside the fit that asks again, which once ran until the stack ran out. The fit told first reads them all.
+- (void)tellHeights {
+  if (!self.onHeights || _telling) return;
+  _telling = YES;
+  self.onHeights();
+  _telling = NO;
+}
+
 /// Rows measured wherever they stand, and their heights asked again.
 - (void)measure:(NSIndexSet *)rows {
   [_guessed removeIndexes:rows];
@@ -201,7 +210,7 @@ static NSDictionary *beneathAttributes(void) {
   NSAnimationContext.currentContext.duration = 0;
   [_table noteHeightOfRowsWithIndexesChanged:here];
   [NSAnimationContext endGrouping];
-  if (self.onHeights) self.onHeights();
+  [self tellHeights];
 }
 
 /// A line beneath that wraps takes the lines its column's width gives it: a list told its rows before it stood, as a pane
@@ -222,7 +231,7 @@ static NSDictionary *beneathAttributes(void) {
   if (made.count) [table reloadDataForRowIndexes:made columnIndexes:[NSIndexSet indexSetWithIndex:0]];
   [table noteHeightOfRowsWithIndexesChanged:wrapping];
   [NSAnimationContext endGrouping];
-  if (self.onHeights) self.onHeights();
+  [self tellHeights];
 }
 
 - (nullable MVRowCell *)wrapCell:(MVRow *)row in:(NSTableView *)table indent:(CGFloat)indent {

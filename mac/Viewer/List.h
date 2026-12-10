@@ -50,6 +50,8 @@ NS_ASSUME_NONNULL_BEGIN
   NSMutableIndexSet *_guessed;
   CGFloat _guess;
   BOOL _measuring;
+  /// Whether the heights are being told: a fit asks them, which can measure a row and tell again within it.
+  BOOL _telling;
 }
 /// Told as rows' heights change after they were given: a guess measured, or their words wrapped anew at a new width. A
 /// card as tall as its rows follows by it.
