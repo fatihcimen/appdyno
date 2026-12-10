@@ -369,7 +369,8 @@ static NSTextField *_Nullable wordsIn(NSView *view) {
   _list.alphaValue = reading ? 0.5 : 1;
   [self sayState];
   [self enableActs];
-  _head.refresh.enabled = !reading;
+  // a re-check runs by itself as the screen changes: Refresh shows it reads, and waits for it
+  _head.refresh.busy = reading;
   _export.enabled = !reading && [[_told[@"summary"] description] length] > 0;
   // a button held while the check runs says what it waits for
   _export.toolTip = MVWord(reading ? @"Waits for the check under way, then saves it" : @"Saves the check shown, whole, in a folder on the Desktop");

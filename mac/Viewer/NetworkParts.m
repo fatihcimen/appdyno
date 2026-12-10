@@ -45,6 +45,28 @@ static const double kBand = 28, kSmallBand = 24, kSymbolSide = 24, kTrack = 0.09
   self.alphaValue = enabled ? 1 : 0.4;
 }
 
+- (void)setBusy:(BOOL)busy {
+  if (busy == _busy) return;
+  _busy = busy;
+  if (busy && !_spinner) {
+    _spinner = [NSProgressIndicator new];
+    _spinner.style = NSProgressIndicatorStyleSpinning;
+    _spinner.controlSize = NSControlSizeSmall;
+    _spinner.displayedWhenStopped = NO;
+    _spinner.translatesAutoresizingMaskIntoConstraints = NO;
+    [self addSubview:_spinner];
+    [NSLayoutConstraint activateConstraints:@[[_spinner.centerXAnchor constraintEqualToAnchor:self.centerXAnchor], [_spinner.centerYAnchor constraintEqualToAnchor:self.centerYAnchor]]];
+  }
+  self.enabled = !busy;
+  // held, it is not dimmed: the spinner is what it says
+  if (busy) self.alphaValue = 1;
+  self.imagePosition = busy ? NSNoImage : NSImageOnly;
+  // hidden when not busy: stopped, it still stood over the symbol and took the click meant for it
+  _spinner.hidden = !busy;
+  if (busy) [_spinner startAnimation:nil];
+  else [_spinner stopAnimation:nil];
+}
+
 - (NSSize)intrinsicContentSize {
   return NSMakeSize(kSymbolSide, kSymbolSide);
 }

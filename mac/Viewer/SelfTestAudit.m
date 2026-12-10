@@ -154,6 +154,7 @@ void MVCheckAudit(MVWindow *window, NSMutableArray<NSDictionary *> *sent) {
                @"issues": @[]}];
   NSButton *export = [pane valueForKey:@"_export"];
   MVCheck(@"audit: it says it is reading, and holds Refresh and Export", [pane.said isEqual:MVWord(@"Auditing the screen shown")] && pane.head.refresh && !pane.head.refresh.enabled && !pane.head.canRefresh && !export.enabled, pane.said);
+  MVCheck(@"audit: while it reads, a spinner stands in Refresh's place, at full ink", pane.head.refresh.busy && pane.head.refresh.spinner && !pane.head.refresh.spinner.hidden && pane.head.refresh.imagePosition == NSNoImage && pane.head.refresh.alphaValue == 1, nil);
   NSDictionary *rect = @{@"x": @0,
                          @"y": @0.1,
                          @"w": @1,
@@ -218,6 +219,7 @@ void MVCheckAudit(MVWindow *window, NSMutableArray<NSDictionary *> *sent) {
                            @"class": @"wcag",
                            @"criteria": @[@"1.4.11"]}]}];
   NSArray<NSString *> *titles = [pane.rows valueForKey:@"title"];
+  MVCheck(@"audit: its result in, Refresh is its symbol again and may be pressed", !pane.head.refresh.busy && pane.head.canRefresh && pane.head.refresh.imagePosition == NSImageOnly && pane.head.refresh.alphaValue == 1, nil);
   NSString * (^group)(NSString *, NSUInteger) = ^(NSString *name, NSUInteger count) {
     return [NSString stringWithFormat:@"%@ · %@", MVWord(name), MVCount(count)];
   };

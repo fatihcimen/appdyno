@@ -14,7 +14,7 @@ NS_ASSUME_NONNULL_BEGIN
 /// What the pane shows and how it stands: what lasts until the pane says otherwise.
 @property(nonatomic, readonly) NSTextField *line;
 /// Refresh, which the Inspector stands at the end of the line of the pane's name while the pane shows; none where it has none.
-@property(nonatomic, readonly, nullable) NSButton *refresh;
+@property(nonatomic, readonly, nullable) MVSymbolButton *refresh;
 /// Under the line: what came of an act, or why not, whole. Made the first time it says something.
 @property(nonatomic, readonly) MVAnswerView *band;
 /// The line says `words`, as given: words it says already take no pass of layout.

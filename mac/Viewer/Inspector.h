@@ -233,6 +233,11 @@ void MVPaneWatch(NSView<MVAsks> *pane, NSString *name, BOOL on, NSString *_Nulla
 @interface MVSymbolButton : MVBarButton
 + (instancetype)buttonNamed:(NSString *)name symbol:(NSString *)symbol size:(CGFloat)size label:(NSString *)label target:(id)target action:(SEL)action;
 - (void)paint:(NSString *)symbol color:(NSColor *)color;
+/// It waits for a read under way: a small spinner stands in its symbol's place, at full ink, and it takes no click, as a
+/// Mac app's reload shows a read it began. No longer busy, it may be clicked again.
+@property(nonatomic) BOOL busy;
+/// The spinner it shows while busy; none until it first is.
+@property(nonatomic, readonly, nullable) NSProgressIndicator *spinner;
 @end
 
 /// One choice among a few sections, each found by its name and said to a screen reader as one of a group: the section
