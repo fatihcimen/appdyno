@@ -113,6 +113,7 @@ describe('a simulator mirror', () => {
     const { mirror, calls } = setup();
     await mirror.input({ kind: 'text', s: 'aB' });
     expect(calls.slice(1)).toEqual([
+      { op: 'keyboard', text: true },
       { op: 'keyState', page: 7, usage: 4, state: 1 },
       { op: 'keyState', page: 7, usage: 4, state: 2 },
       { op: 'keyState', page: 7, usage: 0xe1, state: 1 },
@@ -135,6 +136,7 @@ describe('a simulator mirror', () => {
     const { mirror, calls, paste } = setup();
     await mirror.input({ kind: 'text', s: 'şğ' });
     expect(paste).toHaveBeenCalledWith(UDID, 'şğ');
+    // by the pasteboard, whatever the simulator's keyboard: none is given
     expect(calls[1]).toEqual({ op: 'keyState', page: 7, usage: 0xe3, state: 1 });
     expect(calls[2]).toEqual({ op: 'keyState', page: 7, usage: 0x19, state: 1 });
   });
@@ -151,6 +153,56 @@ describe('a simulator mirror', () => {
     await mirror.close();
   });
 
+  it("gives the simulator the Mac's keyboard for keys and a US one for a text typed as keys, once a run", async () => {
+    const { mirror, calls } = setup();
+    const now = vi.spyOn(Date, 'now').mockReturnValue(10_000);
+    await mirror.input({ kind: 'key', page: 7, usage: 4, state: 1 });
+    await mirror.input({ kind: 'key', page: 7, usage: 4, state: 2 });
+    now.mockReturnValue(10_900);
+    await mirror.input({ kind: 'key', page: 7, usage: 5, state: 1 });
+    // a paste in the run goes as US keys, and a key after it as the Mac's again
+    await mirror.input({ kind: 'text', s: 'b' });
+    await mirror.input({ kind: 'key', page: 7, usage: 6, state: 1 });
+    // a button's key, as the home's, is no keyboard's
+    await mirror.input({ kind: 'key', page: 12, usage: 0x40, state: 1 });
+    now.mockReturnValue(12_000);
+    await mirror.input({ kind: 'key', page: 7, usage: 7, state: 1 });
+    now.mockRestore();
+    expect(
+      calls
+        .slice(1)
+        .map((c) =>
+          c.op === 'keyState'
+            ? `${String(c.usage)}:${String(c.state)}`
+            : `${String(c.op)}${c.text ? ' text' : ''}`,
+        ),
+    ).toEqual([
+      'keyboard',
+      '4:1',
+      '4:2',
+      '5:1',
+      'keyboard text',
+      '5:1',
+      '5:2',
+      'keyboard',
+      '6:1',
+      '64:1',
+      'keyboard',
+      '7:1',
+    ]);
+  });
+
+  it('types on where the language cannot be given', async () => {
+    const { mirror, calls, helper } = setup();
+    helper.call.mockResolvedValueOnce({ ok: true });
+    helper.call.mockResolvedValueOnce({
+      ok: false,
+      error: "this Xcode's CoreSimulator gives a keyboard no language",
+    } as never);
+    await mirror.input({ kind: 'key', page: 7, usage: 4, state: 1 });
+    expect(calls.at(-1)).toEqual({ op: 'keyState', page: 7, usage: 4, state: 1 });
+  });
+
   it('passes a key as it came, up or down; a button by its name', async () => {
     const { mirror, calls } = setup();
     await mirror.input({ kind: 'key', page: 7, usage: 0x28, state: 1 });
@@ -161,6 +213,7 @@ describe('a simulator mirror', () => {
     await mirror.input({ kind: 'button', name: 'crownUp' });
     await mirror.input({ kind: 'button', name: 'crownDown' });
     expect(calls.slice(1)).toEqual([
+      { op: 'keyboard' },
       { op: 'keyState', page: 7, usage: 0x28, state: 1 },
       { op: 'key', page: 12, usage: 0x40 },
       { op: 'key', page: 12, usage: 0x40 },

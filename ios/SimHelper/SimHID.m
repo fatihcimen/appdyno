@@ -2,6 +2,7 @@
 // XCTest in between. Requests and answers are JSON lines on stdin and stdout; it ends with its stdin.
 // The wire shape follows idb's DTUHID transport (MIT, see THIRD_PARTY_NOTICES). Private API: appdyno
 // checks it at start and falls back to the runner's input.
+#import <Carbon/Carbon.h>
 #import <Foundation/Foundation.h>
 #import <IOKit/IOCFSerialize.h>
 #import <dlfcn.h>
@@ -19,9 +20,12 @@ static const char *const kVendorService = "com.apple.coredevice.feature.remote.h
 - (id)defaultDeviceSetWithError:(NSError **)error;
 - (NSDictionary *)devicesByUDID;
 - (mach_port_t)lookup:(NSString *)service error:(NSError **)error;
+- (BOOL)setKeyboardLanguage:(NSString *)language error:(NSError **)error;
+- (BOOL)setHardwareKeyboardEnabled:(BOOL)enabled keyboardType:(unsigned char)type error:(NSError **)error;
 @end
 
 static xpc_connection_t gConnection;
+static id<Sim> gDevice;
 // the display a touch goes to, by its screen id: 0 is the main one, and a foldable's inner display has its own
 static uint64_t gTarget;
 
@@ -40,6 +44,7 @@ static xpc_connection_t connectTo(NSString *udid, const char *service) {
   id<Sim> set = [context defaultDeviceSetWithError:&error];
   id<Sim> device = set.devicesByUDID[[[NSUUID alloc] initWithUUIDString:udid]];
   if (!device) fail(@"no such simulator");
+  gDevice = device;
   mach_port_t port = [device lookup:@(service) error:&error];
   if (port == MACH_PORT_NULL) fail(error.localizedDescription ?: @"the service is not there");
   // the endpoint takes over the lookup's send right; without the sim2host mark the daemon sees the peer
@@ -273,6 +278,62 @@ static NSString *sendKey(uint64_t page, uint64_t usage, NSArray<NSNumber *> *mod
   return barrier(2000) ? nil : @"dtuhidd did not answer after the key";
 }
 
+// A simulator reads a key by the language its keyboard had as an app last saw it come with a type new to the app: a
+// language given with the type before, as Simulator.app gives it each time, is not read, and a simulator switched to
+// Turkish and started again reads a US Shift-2 as '. Here the keyboard comes with one type of ours, which the app sees
+// by a Shift, then with the other, which it has not: it builds its layout anew, from the language given.
+static const unsigned char kOurTypes[2] = {40, 58}; // two the Mac takes for ANSI, as a US keyboard is; neither is Simulator.app's
+static unsigned gTurn;
+
+static NSString *giveKeyboard(NSString *language) {
+  if (![(NSObject *)gDevice respondsToSelector:@selector(setKeyboardLanguage:error:)] ||
+      ![(NSObject *)gDevice respondsToSelector:@selector(setHardwareKeyboardEnabled:keyboardType:error:)])
+    return @"this Xcode's CoreSimulator gives a keyboard no language";
+  NSError *error = nil;
+  if (![gDevice setKeyboardLanguage:language error:&error]) return error.localizedDescription ?: @"the keyboard took no language";
+  // it reaches the simulator after the call returns: a layout built at once went by the language before, four of four,
+  // and none of twelve built 300 ms or more after
+  usleep(600000);
+  for (unsigned i = 0; i < 2; i++) {
+    unsigned char type = kOurTypes[(gTurn + i) % 2];
+    if (![gDevice setHardwareKeyboardEnabled:NO keyboardType:type error:&error] || ![gDevice setHardwareKeyboardEnabled:YES keyboardType:type error:&error])
+      return error.localizedDescription ?: @"the keyboard did not connect again";
+    sendKeyState(7, 0xe1, 1);
+    sendKeyState(7, 0xe1, 2);
+    usleep(200000);
+  }
+  gTurn++;
+  return nil;
+}
+
+// Simulator.app's own setting, as a device's or the app's: unset is on.
+static BOOL simulatorSets(NSString *key, NSString *udid) {
+  NSDictionary *devices = CFBridgingRelease(CFPreferencesCopyAppValue(CFSTR("DevicePreferences"), CFSTR("com.apple.iphonesimulator")));
+  NSDictionary *own = [devices isKindOfClass:NSDictionary.class] ? devices[udid] : nil;
+  id set = ([own isKindOfClass:NSDictionary.class] ? own[key] : nil) ?: CFBridgingRelease(CFPreferencesCopyAppValue((__bridge CFStringRef)key, CFSTR("com.apple.iphonesimulator")));
+  return ![set respondsToSelector:@selector(boolValue)] || [set boolValue];
+}
+
+// The window sends where a Mac's key is, which the simulator reads by its keyboard's language: given the Mac's, as
+// Simulator.app's "Use the Same Keyboard Language as macOS" means to, unless a person turned that or the hardware
+// keyboard off there. Every English source names "en", which a simulator reads as US: a text typed as keys is given it.
+static NSString *gGiven;
+static NSString *keyboardFor(NSString *udid, BOOL text) {
+  if (!simulatorSets(@"EnableKeyboardSync", udid) || !simulatorSets(@"ConnectHardwareKeyboard", udid)) return nil;
+  NSString *language = @"en";
+  if (!text) {
+    TISInputSourceRef source = TISCopyCurrentKeyboardInputSource();
+    if (!source) return nil;
+    NSArray *languages = (__bridge NSArray *)TISGetInputSourceProperty(source, kTISPropertyInputSourceLanguages);
+    language = [languages.firstObject copy];
+    CFRelease(source);
+  }
+  if (![language isKindOfClass:NSString.class] || [language isEqual:gGiven]) return nil;
+  // once a language, given or not: one that could not be would hold each run of keys a second
+  gGiven = language;
+  return giveKeyboard(language);
+}
+
 int main(int argc, char **argv) {
   @autoreleasepool {
     if (argc != 2) fail(@"usage: SimHID <udid>");
@@ -303,7 +364,12 @@ int main(int argc, char **argv) {
         else if ([op isEqual:@"crown"]) error = sendCrown(udid, [q[@"delta"] doubleValue], [q[@"count"] longValue] ?: 1);
         else if ([op isEqual:@"keyState"]) sendKeyState([q[@"page"] unsignedLongLongValue], [q[@"usage"] unsignedLongLongValue], [q[@"state"] unsignedLongLongValue]);
         else if ([op isEqual:@"key"]) error = sendKey([q[@"page"] unsignedLongLongValue], [q[@"usage"] unsignedLongLongValue], q[@"modifiers"]);
-        else error = @"unknown request";
+        else if ([op isEqual:@"keyboard"]) error = keyboardFor(udid, [q[@"text"] boolValue]);
+        else if ([op isEqual:@"keyboardLanguage"]) {
+          // as Simulator.app gives one, for a test of the window's keys against it
+          error = giveKeyboard(q[@"language"]);
+          gGiven = nil;
+        } else error = @"unknown request";
         NSMutableDictionary *a = [@{@"id": q[@"id"] ?: @0,
                                     @"ok": @(error == nil),
                                     @"ms": @((clock_gettime_nsec_np(CLOCK_UPTIME_RAW) - t0) / 1000000)} mutableCopy];

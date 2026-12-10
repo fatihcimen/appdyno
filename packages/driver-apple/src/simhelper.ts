@@ -22,7 +22,16 @@ const IN_A_WATCH = inside('watchsimulator', '-mwatchos-simulator-version-min=10.
 
 const SDK_FLAGS = {
   // SimHID, SimPresents and SimEnergy run on the Mac, SimAX, SimOpen and SimAccess inside the simulator
-  SimHID: ['clang', '-fobjc-arc', '-framework', 'Foundation', '-framework', 'IOKit'],
+  SimHID: [
+    'clang',
+    '-fobjc-arc',
+    '-framework',
+    'Foundation',
+    '-framework',
+    'IOKit',
+    '-framework',
+    'Carbon',
+  ],
   SimPresents: ['clang', '-fobjc-arc', '-framework', 'Foundation'],
   SimEnergy: ['clang'],
   SimAX: [...IN_A_SIMULATOR, '-framework', 'CoreGraphics'],

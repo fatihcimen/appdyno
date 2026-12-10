@@ -2,7 +2,10 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { SimulatorMirror } from '../packages/driver-apple/src/mirror-sim.js';
 import { macSyncsPasteboard } from '../packages/driver-apple/src/sim-clipboard.js';
+import { startSimHid } from '../packages/driver-apple/src/simhelper.js';
+import { usageOf } from '../packages/driver-apple/src/simtouch.js';
 import { clipboardShared } from '../packages/driver-android/src/clipboard.js';
 import { Adb, androidProvider, simulatorProvider, Simctl } from './workspace.js';
 import { type Answer, type Call, IPHONE, onIphone, opsOn, SIM_FIXTURE } from './helpers.js';
@@ -15,6 +18,8 @@ const APP = 'dev.appdyno.fixture';
 const ANDROID = process.env.APPDYNO_ANDROID_SERIAL ?? '';
 const SIMULATOR = process.env.APPDYNO_IOS_UDID ?? '';
 const FIELD = 'name_input';
+// a keyboard's left shift, as a person holds it for @
+const SHIFT = 0xe1;
 
 const ok = <A extends Answer>(r: A) => {
   expect(r.error ? r.text : '').toBe('');
@@ -179,6 +184,49 @@ describe.skipIf(!SIMULATOR)('keys on a simulator', () => {
         selector: drop,
         check: 'text',
         equals: 'Ayşe',
+        timeoutMs: 3_000,
+      }),
+    );
+  });
+  it("types a window's keys as the Mac reads them, where the simulator's keyboard was left in Turkish", async () => {
+    ok(await o.call('open_link', { url: 'appdyno-fixture://open/form' }));
+    const field = { id: FIELD };
+    // the field focused, by a tool that reads back what it typed and types it again where it differs
+    ok(await o.call('type_text', { selector: field, text: 'x', replace: true }));
+    const helper = startSimHid(SIMULATOR);
+    const mirror = new SimulatorMirror(SIMULATOR, undefined, () => helper);
+    await mirror.open(undefined, undefined, () => undefined);
+    // a person's first key comes a while after the window shows: keys at once after it opened went nowhere
+    await new Promise((r) => setTimeout(r, 1_500));
+    try {
+      // as a simulator switched to Turkish and started again has it, or one Simulator.app gave a Mac's Turkish: a
+      // window's @ went in as ', its i as ı and its . as ç. Given by the window's own helper: a different language given
+      // from another process 1.5 s before the window's was lost in 19 of 42 tries
+      const given = await (await helper).call({ op: 'keyboardLanguage', language: 'tr_TR' }, 5_000);
+      expect(given.error).toBeUndefined();
+      // the helper says ok as 1
+      expect(given.ok).toBeTruthy();
+      // the keys a US keyboard sends, as a person types them: this Mac types English, whose every source names "en",
+      // which a simulator reads as US
+      const press = (usage: number, state: 1 | 2) =>
+        mirror.input({ kind: 'key', page: 7, usage, state });
+      for (const c of 'a@i.;') {
+        const key = usageOf(c);
+        expect(key).toBeDefined();
+        if (!key) continue;
+        if (key.shift) await press(SHIFT, 1);
+        await press(key.usage, 1);
+        await press(key.usage, 2);
+        if (key.shift) await press(SHIFT, 2);
+      }
+    } finally {
+      await mirror.close();
+    }
+    ok(
+      await o.call('check_element', {
+        selector: field,
+        check: 'text',
+        equals: 'xa@i.;',
         timeoutMs: 3_000,
       }),
     );

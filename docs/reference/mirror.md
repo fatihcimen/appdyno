@@ -399,6 +399,8 @@ is typed reaches the device and nothing else: no log, the Activity pane or `reco
 
 Typing goes through the system's own text input, so a dead key, an accent held down and an input method all work. ⌘V sends the Mac's text the same way, 4,096 characters at most, and the window says when it cut one short, as a long text goes one key at a time. A simulator types what a US keyboard has as keys and anything else by its pasteboard and command V, so an app may ask Allow Paste.
 
+A simulator reads a key by its own keyboard's language, which the Mac's does not set: one switched to Turkish and started again took the window's @ as '. As a run of keys begins, the window gives the simulator the Mac's keyboard language where it changed, as Simulator's **Use the Same Keyboard Language as macOS** means to, unless that or Simulator's hardware keyboard is turned off there. Every English input source is read as US. A text typed as keys, as a paste, goes as US keys, and the simulator is given a US keyboard for it. A change of language holds the first key after it about 1.1 s.
+
 On an iPhone, typed text is sent by the runner as a string, so the phone's keyboard layout does not change it. The first letters start the runner, which takes about 3 s. Letters typed after a tap on a text field go once that field has the focus; if no field takes them within 6 s they are dropped, and the window says so.
 
 A window takes its menu bar and Dock icon at a person's first click, not before: an agent's window changes nothing on a Mac until someone uses it.

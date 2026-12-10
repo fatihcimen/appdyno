@@ -30,6 +30,8 @@ const SHOT_MS = 30_000;
 const TURNS_CHECK_MS = 250;
 /** How long a read helper that failed is left alone: at the slow end of a simulator shut down or a busy Mac. */
 const TURNS_RETRY_MS = 5_000;
+/** A key this long after the last begins a run, at which the keyboard the simulator needs is looked at again. */
+const KEY_RUN_GAP_MS = 1_000;
 
 const run = promisify(execFile);
 
@@ -82,6 +84,8 @@ export class SimulatorMirror implements Mirror {
   /** A foldable's other display, while it is the one shown: a person's touches go to it. */
   private readonly shown: ShownDisplay;
   private say: (text: string) => void = () => undefined;
+  /** The last run of keys, a Mac's or a text's typed as keys, and when its last key went. */
+  private keys: { text: boolean; at: number } | undefined;
   /** Ends the window's word of each fold sent here, which it holds its picture through. */
   private unfold: () => void = () => undefined;
   /** No window shows it: its turns are not asked 4 times a second, and are again within a quarter second of showing. */
@@ -228,6 +232,7 @@ export class SimulatorMirror implements Mirror {
     // eslint-disable-next-line @typescript-eslint/no-misused-spread -- a key types one code point
     const keys = [...text].map(usageOf);
     if (keys.every((k) => k !== undefined)) {
+      await this.keyboardFor(true);
       for (const k of keys) await this.press(k.usage, k.shift ? SHIFT : undefined);
       return;
     }
@@ -237,6 +242,20 @@ export class SimulatorMirror implements Mirror {
       throw e;
     });
     await this.press(V, COMMAND);
+  }
+
+  /**
+   * A key goes where it is on the Mac, which the simulator reads by its own keyboard's language, and a text typed as
+   * keys goes as US keys: as a run of either begins, the helper gives the simulator the keyboard it needs, the Mac's
+   * or a US one, where that changed, as Simulator.app's setting means to. Keys go on where it cannot.
+   */
+  private async keyboardFor(text: boolean) {
+    const last = this.keys;
+    this.keys = { text, at: Date.now() };
+    if (last?.text === text && this.keys.at - last.at <= KEY_RUN_GAP_MS) return;
+    await this.call(text ? { op: 'keyboard', text: true } : { op: 'keyboard' }).catch(
+      () => undefined,
+    );
   }
 
   async input(e: InputEvent) {
@@ -251,6 +270,7 @@ export class SimulatorMirror implements Mirror {
         return;
       }
       case 'key':
+        if (e.page === KEYBOARD && e.state === 1) await this.keyboardFor(false);
         await this.keyState(e.page, e.usage, e.state);
         return;
       case 'text':
