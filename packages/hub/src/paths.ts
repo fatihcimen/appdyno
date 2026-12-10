@@ -213,7 +213,6 @@ const checkSlowdown: Path = {
       id: 'install',
       title: 'Install the build after',
       why: "By hand, or by your agent with the build's file: the goal sees the new build by itself.",
-      toAgent: 'By hand, or by manage_app install with its file: the goal sees the new build by itself.',
       doneWhen: 'the installed build differs from the one the path found',
       calls: (c) => [
         {

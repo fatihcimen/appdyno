@@ -52,7 +52,11 @@ describe('a goal for an agent', () => {
 
   it('goes on with the goal open, and leaves another one as it is', async () => {
     const ctx = contextOf();
-    await goalText(ctx, 'make_regression_test', { flow: 'flows/checkout.flow' });
+    const opened = await goalText(ctx, 'make_regression_test', { flow: 'flows/checkout.flow' });
+    // an agent reads the tool a step with nothing to call is done by, which the window names to no person
+    expect(opened).toContain(
+      'It checks something: A flow with no check passes whatever the app shows: find what proves it worked with check_element,',
+    );
     expect(await goalText(ctx, 'make_regression_test', {})).toMatch(
       /Gone on with, since .*: 0 of 7 done/,
     );
@@ -153,9 +157,7 @@ describe('a goal for an agent', () => {
       'make_regression_test begins with flow',
     );
     expect(await pathState(SERIAL)).toBeUndefined();
-    const slowdown = await goalText(ctx, 'check_slowdown', { measure: 'launch' });
-    // an agent reads the tool a step with nothing to call is done by, which the window names to no person
-    expect(slowdown).toContain('Install the build after: By hand, or by manage_app install with its file');
+    await goalText(ctx, 'check_slowdown', { measure: 'launch' });
     expect(await goalText(ctx, 'check_slowdown', {})).toContain('1. [done] What to measure');
     ctx.close();
   });
