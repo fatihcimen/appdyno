@@ -1,5 +1,6 @@
 // The Logs pane: the log of the app in front as `logs` reads it, as it comes, and the app's crash reports as `crashes`
 // gives them. The parent reads only while the pane shows and is not paused; Clear empties this view, never the device's log.
+#import "LogText.h"
 #import "PaneHead.h"
 #import "Place.h"
 #import "Window.h"
@@ -9,68 +10,10 @@ enum { kKeep = 2000,
        kSpare = 500,
        kLevelCount = 5,
        kInfo = 2 };
-static const double kLogFont = 10.5, kCrashList = 150, kTextInset = 4;
+static const double kCrashList = 150;
 
 /// The levels a person chooses from, by what `logs` takes and what a person reads, and the letter a line of each wears.
 static NSString *const kLevels[kLevelCount][3] = {{@"verbose", @"Verbose", @"V"}, {@"debug", @"Debug", @"D"}, {@"info", @"Info", @"I"}, {@"warn", @"Warnings", @"W"}, {@"error", @"Errors", @"E"}};
-
-/// A line's time on this Mac's clock, to the millisecond, as a log is read.
-static NSDateFormatter *clockFormat(void) {
-  static NSDateFormatter *format;
-  static dispatch_once_t once;
-  dispatch_once(&once, ^{
-    format = [NSDateFormatter new];
-    format.dateFormat = @"HH:mm:ss.SSS";
-  });
-  return format;
-}
-
-/// What a line's words wrap under: a little in, so that a message of several lines reads as one, and only a line's
-/// first begins with its time; under its words, past the time, they had half the Inspector's width.
-static NSParagraphStyle *hanging(void) {
-  static NSMutableParagraphStyle *hang;
-  if (hang) return hang;
-  NSFont *font = [NSFont monospacedSystemFontOfSize:kLogFont weight:NSFontWeightRegular];
-  hang = [NSMutableParagraphStyle new];
-  hang.headIndent = 2 * [@"0" sizeWithAttributes:@{NSFontAttributeName: font}].width;
-  return hang;
-}
-
-/// What a message's lines after its first stand under: as far in as its wrapped ones, not at the card's edge.
-static NSParagraphStyle *continued(void) {
-  static NSMutableParagraphStyle *under;
-  if (under) return under;
-  under = [hanging() mutableCopy];
-  under.firstLineHeadIndent = under.headIndent;
-  return under;
-}
-
-/// Text to read, select and copy, on a card that scrolls: a log's lines, or a crash report.
-NSTextView *MVReadText(NSString *name, NSString *label, NSView *_Nullable *_Nonnull card) {
-  NSScrollView *scroll = [NSTextView scrollableTextView];
-  NSTextView *text = scroll.documentView;
-  text.identifier = name;
-  text.accessibilityLabel = MVWord(label);
-  text.editable = NO;
-  text.selectable = YES;
-  // nobody rewrites a log or a response: Writing Tools, asked of each text view as it is laid out, held a pane's first show
-  if (@available(macOS 15.0, *)) text.writingToolsBehavior = NSWritingToolsBehaviorNone;
-  text.drawsBackground = NO;
-  text.font = [NSFont monospacedSystemFontOfSize:kLogFont weight:NSFontWeightRegular];
-  text.textColor = MVInkColor();
-  text.textContainerInset = NSMakeSize(kTextInset, kTextInset);
-  scroll.drawsBackground = NO;
-  scroll.autohidesScrollers = YES;
-  *card = MVCardInset(scroll, 2, 2);
-  return text;
-}
-
-/// Each place a line's words hold what is searched, marked as a Mac's Find marks it: dark letters on its yellow.
-static void markFound(NSMutableAttributedString *all, NSUInteger from, NSString *sought) {
-  NSString *s = all.string;
-  for (NSRange at = sought.length ? [s rangeOfString:sought options:NSCaseInsensitiveSearch range:NSMakeRange(from, s.length - from)] : NSMakeRange(NSNotFound, 0); at.location != NSNotFound; at = [s rangeOfString:sought options:NSCaseInsensitiveSearch range:NSMakeRange(NSMaxRange(at), s.length - NSMaxRange(at))])
-    [all addAttributes:@{NSBackgroundColorAttributeName: NSColor.findHighlightColor, NSForegroundColorAttributeName: NSColor.blackColor} range:at];
-}
 
 @implementation MVLogPane {
   NSArray<MVAccentButton *> *_sections;
@@ -288,8 +231,8 @@ static void markFound(NSMutableAttributedString *all, NSUInteger from, NSString 
 - (NSAttributedString *)textOf:(NSDictionary *)line {
   static NSFont *font, *bold;
   if (!font) {
-    font = [NSFont monospacedSystemFontOfSize:kLogFont weight:NSFontWeightRegular];
-    bold = [NSFont monospacedSystemFontOfSize:kLogFont weight:NSFontWeightBold];
+    font = [NSFont monospacedSystemFontOfSize:MVLogFontSize weight:NSFontWeightRegular];
+    bold = [NSFont monospacedSystemFontOfSize:MVLogFontSize weight:NSFontWeightBold];
   }
   NSString *level = [line[@"level"] isKindOfClass:NSString.class] ? line[@"level"] : @"";
   NSString *letter = @" ";
@@ -298,18 +241,18 @@ static void markFound(NSMutableAttributedString *all, NSUInteger from, NSString 
   BOOL loud = [level isEqual:@"error"] || [level isEqual:@"warn"];
   NSColor *ink = [level isEqual:@"error"] ? MVRed() : [level isEqual:@"warn"] ? MVOrange()
                                                                               : MVInkColor();
-  NSString *time = [line[@"at"] isKindOfClass:NSNumber.class] ? [clockFormat() stringFromDate:[NSDate dateWithTimeIntervalSince1970:[line[@"at"] doubleValue] / 1000]] : nil;
+  NSString *time = [line[@"at"] isKindOfClass:NSNumber.class] ? [MVLogClock() stringFromDate:[NSDate dateWithTimeIntervalSince1970:[line[@"at"] doubleValue] / 1000]] : nil;
   NSString *head = time ? [NSString stringWithFormat:@"%@ %@  ", time, letter] : [letter stringByAppendingString:@"  "];
   NSString *text = [line[@"text"] isKindOfClass:NSString.class] ? line[@"text"] : @"";
   NSMutableAttributedString *all = [[NSMutableAttributedString alloc] initWithString:[head stringByAppendingFormat:@"%@\n", text]
-                                                                          attributes:@{NSFontAttributeName: font, NSForegroundColorAttributeName: ink, NSParagraphStyleAttributeName: hanging()}];
+                                                                          attributes:@{NSFontAttributeName: font, NSForegroundColorAttributeName: ink, NSParagraphStyleAttributeName: MVLogHanging()}];
   [all addAttribute:NSForegroundColorAttributeName value:MVQuietColor() range:NSMakeRange(0, head.length)];
   // logcat's lines of one time, process and tag come as one, a line each: they read as one message, as a wrapped one does
   NSRange first = [text rangeOfString:@"\n"];
-  if (first.location != NSNotFound) [all addAttribute:NSParagraphStyleAttributeName value:continued() range:NSMakeRange(head.length + NSMaxRange(first), all.length - head.length - NSMaxRange(first))];
+  if (first.location != NSNotFound) [all addAttribute:NSParagraphStyleAttributeName value:MVLogContinued() range:NSMakeRange(head.length + NSMaxRange(first), all.length - head.length - NSMaxRange(first))];
   NSRange mark = NSMakeRange(head.length - 3, 1);
   [all addAttributes:@{NSForegroundColorAttributeName: loud ? ink : MVQuietColor(), NSFontAttributeName: loud ? bold : font} range:mark];
-  markFound(all, head.length, _search.stringValue);
+  MVMarkFound(all, head.length, _search.stringValue);
   return all;
 }
 
@@ -341,7 +284,7 @@ static void markFound(NSMutableAttributedString *all, NSUInteger from, NSString 
 
 /// New lines at the end, followed there unless a person scrolled up to read; the oldest go past what is kept.
 - (void)append:(NSArray *)lines {
-  BOOL atEnd = NSMaxY(_text.visibleRect) >= NSMaxY(_text.bounds) - kLogFont;
+  BOOL atEnd = NSMaxY(_text.visibleRect) >= NSMaxY(_text.bounds) - MVLogFontSize;
   NSMutableAttributedString *more = [NSMutableAttributedString new];
   for (NSDictionary *line in lines) {
     if (![line isKindOfClass:NSDictionary.class]) continue;
