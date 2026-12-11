@@ -147,7 +147,9 @@ describe.skipIf(!ANDROID)("FCM's own message to the push fixture on an emulator,
           'android/push-fixture/build/outputs/apk/debug/push-fixture-debug.apk',
       );
   });
-  const call = server(ANDROID, PUSH_APP);
+  // the command below shares this server's device, which it reaches from the same state folder alone
+  const state = { APPDYNO_STATE_DIR: mkdtempSync(join(tmpdir(), 'appdyno-push-suite-')) };
+  const call = server(ANDROID, PUSH_APP, state);
   // a mark in the fixture's own log before each push, as clearing the log would clear it for all on a shared phone
   let mark = '';
   /** What the fixture's code was handed since the last push, a line a message. */
@@ -242,7 +244,10 @@ describe.skipIf(!ANDROID)("FCM's own message to the push fixture on an emulator,
 
   it('is a command as the tool is, and `push setup` stays the credentials', () => {
     const cli = (...words: string[]) =>
-      spawnSync(process.execPath, [MAIN, ...words], { encoding: 'utf8' });
+      spawnSync(process.execPath, [MAIN, ...words], {
+        encoding: 'utf8',
+        env: { ...process.env, ...state },
+      });
     // shared: this suite's server holds the device
     const types = cli('send-push', '--device', ANDROID, '--share', '--app', PUSH_APP);
     expect(types.status, types.stderr).toBe(0);
