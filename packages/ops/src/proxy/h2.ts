@@ -121,6 +121,8 @@ export class H2 {
       s.on('error', () => undefined);
       p.raw.set(s, client);
       p.origins.set(s, origin);
+      // an app's TLS closed with no HTTP/2 said, as a pin of its own closes it: the session would hold the socket open
+      s.once('end', () => session?.close());
       said.opened(s);
     });
     server.on('session', (s) => (session = s));

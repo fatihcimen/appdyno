@@ -1,6 +1,6 @@
 import { request } from 'node:http';
 import { connect as tlsConnect } from 'node:tls';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { must, probeEntries, probeUnseen, sleep, type NetworkControl } from '@appdyno/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -162,28 +162,47 @@ describe("appdyno's proxy", () => {
   it('says a connection the app ended after its handshake with no request, as a pin of its own ends it', async () => {
     set([]);
     const ca = readFileSync(proxy.ca.certFile, 'utf8');
-    const host = 'pinned.test';
-    await new Promise<void>((resolve) => {
-      const c = request({
-        host: '127.0.0.1',
-        port: proxy.port,
-        method: 'CONNECT',
-        path: `${host}:443`,
-        agent: false,
+    // with no protocol asked, and as OkHttp asks, HTTP/2 first, which the proxy takes
+    for (const [host, ALPNProtocols] of [
+      ['pinned.test', undefined],
+      ['pinned-h2.test', ['h2', 'http/1.1']],
+    ] as const) {
+      await new Promise<void>((resolve) => {
+        const c = request({
+          host: '127.0.0.1',
+          port: proxy.port,
+          method: 'CONNECT',
+          path: `${host}:443`,
+          agent: false,
+        });
+        c.on('connect', (_, socket) => {
+          // the handshake taken, then nothing asked, as OkHttp's CertificatePinner does
+          const secure = tlsConnect(
+            {
+              socket,
+              servername: host,
+              ca,
+              ...(ALPNProtocols && { ALPNProtocols: [...ALPNProtocols] }),
+            },
+            () => {
+              expect(secure.alpnProtocol).toBe(ALPNProtocols ? 'h2' : false);
+              secure.end();
+              resolve();
+            },
+          );
+        });
+        c.end();
       });
-      c.on('connect', (_, socket) => {
-        // the handshake taken, then nothing asked, as OkHttp's CertificatePinner does
-        const secure = tlsConnect({ socket, servername: host, ca }, () => secure.end());
-        secure.on('close', () => resolve());
-      });
-      c.end();
-    });
-    await sleep(200);
-    expect(last(dir)).toMatchObject({ method: 'CONNECT', url: `https://${host}`, error: PINNED });
+      // its line is written as the proxy's side closes, and the log may hold none yet
+      const seen = () =>
+        existsSync(join(dir, 'log.jsonl')) && entries(dir).some((e) => e.url === `https://${host}`);
+      for (let i = 0; i < 50 && !seen(); i++) await sleep(20);
+      expect(last(dir)).toMatchObject({ method: 'CONNECT', url: `https://${host}`, error: PINNED });
+    }
     // a connection that asked is no such one
     expect(await viaTunnel(proxy.port, https('/'), ca)).toMatchObject({ status: 200 });
     await sleep(200);
-    expect(entries(dir).filter((e) => e.error === PINNED)).toHaveLength(1);
+    expect(entries(dir).filter((e) => e.error === PINNED)).toHaveLength(2);
   });
 
   it('answers, fails, delays and sends elsewhere by the rules, the first that takes a request winning', async () => {
