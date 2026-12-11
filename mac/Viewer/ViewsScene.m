@@ -111,7 +111,7 @@ static SCNMaterial *flat(id contents) {
     [self.scene.rootNode addChildNode:_eye];
     self.pointOfView = _eye;
     _edgeInk = flat([NSColor colorWithWhite:0.5 alpha:0.55]);
-    _chosenInk = flat(MVAccent());
+    _chosenInk = flat(MVColorIn(self, MVAccent()));
     _edges = [SCNNode node];
     _edges.categoryBitMask = kEdgeMask;
     [_stack addChildNode:_edges];
@@ -195,7 +195,7 @@ static SCNMaterial *flat(id contents) {
     BOOL whole = r.size.width * r.size.height >= kWholeScreen * screen.width * screen.height;
     BOOL drawn = !self->_views[at][@"parent"] || (![holding containsIndex:at] && !whole);
     SCNMaterial *m = flat(!drawn ? NSColor.clearColor : image ? (__bridge id)image
-                                                              : [MVAccent() colorWithAlphaComponent:0.15 + 0.6 * layer / MAX(1, self->_deepest)]);
+                                                              : [self tintAt:layer]);
     m.writesToDepthBuffer = drawn;
     m.diffuse.contentsTransform = SCNMatrix4Mult(SCNMatrix4MakeScale(r.size.width / screen.width, r.size.height / screen.height, 1), SCNMatrix4MakeTranslation(r.origin.x / screen.width, r.origin.y / screen.height, 0));
     m.diffuse.wrapS = m.diffuse.wrapT = SCNWrapModeClamp;
@@ -212,6 +212,21 @@ static SCNMaterial *flat(id contents) {
   }];
   [self place];
   [self fit];
+}
+
+/// A plane with no picture, by its layer, in the view's look: SceneKit draws a colour in the Mac's own look, whatever
+/// the window's or the app's.
+- (NSColor *)tintAt:(NSInteger)layer {
+  return MVColorIn(self, [MVAccent() colorWithAlphaComponent:0.15 + 0.6 * layer / MAX(1, _deepest)]);
+}
+
+- (void)viewDidChangeEffectiveAppearance {
+  [super viewDidChangeEffectiveAppearance];
+  _chosenInk.diffuse.contents = MVColorIn(self, MVAccent());
+  for (NSNumber *at in _planes) {
+    SCNMaterial *m = _planes[at].geometry.firstMaterial;
+    if (!_planes[at].hidden && [m.diffuse.contents isKindOfClass:NSColor.class]) m.diffuse.contents = [self tintAt:_layers[at].integerValue];
+  }
 }
 
 - (NSUInteger)planes {
