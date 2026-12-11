@@ -1,22 +1,27 @@
-import { readFileSync, statSync } from 'node:fs';
-import { basename } from 'node:path';
+import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
 import {
   compareDesign,
   designHeadline,
   differenceLine,
+  encodePng,
   figmaLink,
   figmaPicture,
   figmaToken,
   frameOfText,
   KEYBOARD_REF,
+  onionPicture,
+  overlayPicture,
   pictureOf,
   readContrast,
   readFigmaFrame,
   SAVE_FIGMA_TOKEN,
   sizeUnitOf,
+  type DesignComparison,
   type DesignFrame,
   type DesignNode,
   type DesignScreen,
+  type Image,
   type Picture,
   type ScreenElement,
 } from '@appdyno/core';
@@ -25,9 +30,9 @@ import { z } from 'zod';
 import type { ServerContext } from './context.js';
 import { looksStill } from './flow/still.js';
 import { DesignOut } from './schemas.js';
-import { definePart, READ, reply, ToolError } from './tool.js';
+import { definePart, reply, SAVES, ToolError } from './tool.js';
 import { Mask, masked, shot } from './visual.js';
-import { readInside, textInside } from './writes.js';
+import { inside, readInside, textInside } from './writes.js';
 
 /** A frame's file larger than this is a whole file's export, where one frame was meant. */
 const MOST_BYTES = 20_000_000;
@@ -158,6 +163,44 @@ function pixelsPerUnit(device: Parameters<typeof sizeUnitOf>[0]) {
   return unit === 'dp' ? scale : (device.hello?.screen.density ?? 3);
 }
 
+/**
+ * What `dir` keeps of a comparison: the screen with each difference outlined and numbered as in `diff.json`, the frame
+ * laid half over it where its picture is at hand, and every difference. The names written.
+ */
+function keep(
+  ctx: ServerContext,
+  folder: string,
+  o: {
+    image: Image;
+    px: number;
+    c: DesignComparison;
+    frame: DesignFrame;
+    unit: string;
+    picture?: Picture;
+  },
+) {
+  mkdirSync(folder, { recursive: true });
+  const put = (name: string, bytes: Buffer | string) => {
+    writeFileSync(inside(ctx.policy, join(folder, name)), bytes);
+    return name;
+  };
+  const { image, px, c, frame, unit, picture } = o;
+  return [
+    put('overlay.png', encodePng(overlayPicture(image, c.differences, px))),
+    ...(picture
+      ? [
+          put(
+            'onion.png',
+            encodePng(
+              onionPicture(image, { picture: picture.img, width: frame.frame.width }, c, px),
+            ),
+          ),
+        ]
+      : []),
+    put('diff.json', `${JSON.stringify({ frame: frame.frame, unit, ...c }, null, 2)}\n`),
+  ];
+}
+
 /** A design's frame against the screen: what stands apart, what is missing and what the screen adds. */
 export function designOps(ctx: ServerContext) {
   return [
@@ -168,11 +211,15 @@ export function designOps(ctx: ServerContext) {
           design: z.string().max(1_000),
           node: z.string().max(200).optional(),
           masks: z.array(Mask).max(50).optional(),
+          dir: z.string().max(1_000).optional(),
         })
         .strict(),
       output: DesignOut,
-      annotations: READ,
-      run: async ({ design, node, masks }) => {
+      // with dir, its pictures and differences are files on this Mac
+      annotations: SAVES,
+      run: async ({ design, node, masks, dir }) => {
+        // a folder it may not write in is refused before anything is read
+        const folder = dir === undefined ? undefined : inside(ctx.policy, dir);
         const given = await designOf(ctx, design, node);
         const s = await ctx.session();
         const read = await readDesign(given);
@@ -222,9 +269,9 @@ export function designOps(ctx: ServerContext) {
                 h: e.rect.height * k,
               })
             : undefined;
-        // the frame's own picture, for the colours of a frame that gives none
+        // the frame's own picture, for dir's and for the colours of a frame that gives none
         const lacks = frame.lacks.includes('fills');
-        const drawn: Drawn = lacks ? await pictureFor(read, pixelsPerUnit(s.device)) : {};
+        const drawn: Drawn = folder || lacks ? await pictureFor(read, pixelsPerUnit(s.device)) : {};
         const fp = drawn.picture;
         const fk = fp ? fp.img.width / frame.frame.width : 0;
         const ofFrame =
@@ -241,6 +288,9 @@ export function designOps(ctx: ServerContext) {
           height: Math.round(height),
           unit,
         });
+        const files = folder
+          ? keep(ctx, folder, { image, px: k, c, frame, unit, ...(fp && { picture: fp }) })
+          : undefined;
         const shown = c.differences.slice(0, MOST_LINES);
         const more = c.differences.length - shown.length;
         const text = [
@@ -250,12 +300,15 @@ export function designOps(ctx: ServerContext) {
           ...(c.notCompared.length ? [`not compared: ${c.notCompared.join('; ')}`] : []),
           ...(frame.unread.length ? [`not read from the file: ${frame.unread.join(', ')}`] : []),
           ...(drawn.refused ? [`no picture of the frame: ${drawn.refused}`] : []),
+          ...(files ? [`in ${String(folder)}: ${files.join(', ')}`] : []),
         ].join('\n');
         return reply(text, {
           done: headline,
           same: c.differences.length === 0,
-          differences: shown,
+          // where each stands is diff.json's, for a picture
+          differences: shown.map(({ boxes: _boxes, ...d }) => d),
           ...(more > 0 && { more }),
+          ...(files && { files }),
         });
       },
     }),

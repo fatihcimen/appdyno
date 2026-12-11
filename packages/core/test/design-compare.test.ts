@@ -105,6 +105,11 @@ describe('a design against the screen', () => {
         label: 'Sign in',
         says: ['8 pt lower, 10 pt taller'],
         confidence: 'certain',
+        // the button as the design has it once moved onto the screen, and as the screen has it
+        boxes: {
+          design: { x: 24, y: 616, w: 345, h: 50 },
+          screen: { x: 24, y: 624, w: 345, h: 60 },
+        },
       },
     ]);
     expect(designHeadline(c, frame, PHONE)).toBe(
@@ -169,6 +174,11 @@ describe('a design against the screen', () => {
     expect(c.differences.map((d) => [d.kind, d.label, d.node?.id ?? d.element?.ref])).toEqual([
       ['missing', 'Forgot password?', '1:6'],
       ['extra', 'Promo', promo.ref],
+    ]);
+    // where each stands: the design's text moved onto the screen, the screen's element as it is
+    expect(c.differences.map((d) => d.boxes)).toEqual([
+      { design: { x: 24, y: 686, w: 150, h: 20 } },
+      { screen: { x: 24, y: 760, w: 200, h: 40 } },
     ]);
     expect(c.differences.map(differenceLine)).toEqual([
       '− "Forgot password?" text: not on the screen. Likely. node 1:6',

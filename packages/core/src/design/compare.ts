@@ -31,6 +31,8 @@ export type DesignDifference = {
   /** Each way it differs: `8 pt lower, 4 pt narrower`, `fill #1E6FE0, design #1A73E8 (Brand/Primary)`. */
   says: string[];
   confidence: Confidence;
+  /** Where it stands in the screen's units, as the design has it once put on the screen, and as the screen has it. */
+  boxes?: { design?: DesignBox; screen?: DesignBox };
 };
 
 export type DesignComparison = {
@@ -259,7 +261,7 @@ export function compareDesign(
   for (const c of close) if (!done.has(c.n) && !used.has(c.e)) take(c.n, c.e, 'overlap');
   const differences = [
     ...pairs.flatMap((p) => differs(p, at, screen, drawn)),
-    ...missing(shown, done),
+    ...missing(shown, done, at),
     ...extra(els, used, frame.nodes, at),
   ].map((d) => (d.node ? { ...d, node: { ...d.node, ...linkOf(frame, d.node.id) } } : d));
   return {
@@ -305,6 +307,7 @@ function differs(
       element: { ref: p.el.ref, role: p.el.role },
       label: p.node.text ?? (p.el.label || p.node.name || p.node.id),
       says,
+      boxes: { design: at(p.shape), screen: boxOf(p.el) },
       // a pair by place alone, or a colour read from pixels, may be wrong; words and boxes are not
       confidence: p.by === 'overlap' || tint.length > 0 ? 'likely' : 'certain',
     },
@@ -312,7 +315,11 @@ function differs(
 }
 
 /** The design's texts with words that nothing on the screen paired with. */
-const missing = (shown: DesignNode[], done: Set<DesignNode>): DesignDifference[] =>
+const missing = (
+  shown: DesignNode[],
+  done: Set<DesignNode>,
+  at: (n: DesignNode) => DesignBox,
+): DesignDifference[] =>
   shown
     .filter((n) => n.type === 'TEXT' && n.text && !done.has(n))
     .map((n): DesignDifference => ({
@@ -321,6 +328,7 @@ const missing = (shown: DesignNode[], done: Set<DesignNode>): DesignDifference[]
       label: n.text ?? n.id,
       says: ['not on the screen'],
       confidence: 'likely',
+      boxes: { design: at(n) },
     }));
 
 /**
@@ -355,6 +363,7 @@ function extra(
       label: e.label,
       says: ['not in the design'],
       confidence: 'likely',
+      boxes: { screen: boxOf(e) },
     }));
 }
 

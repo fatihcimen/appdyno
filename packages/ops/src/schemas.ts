@@ -252,6 +252,8 @@ export const DesignOut = z.object({
   ),
   /** Differences past the ones listed. */
   more: z.number().int().optional(),
+  /** What `dir` keeps: `overlay.png`, `onion.png` where the frame's picture is at hand, `diff.json`. */
+  files: z.array(z.string()).optional(),
 });
 
 export const ReactNativeOut = z.object({

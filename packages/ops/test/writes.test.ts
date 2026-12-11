@@ -20,6 +20,7 @@ const WRITERS: [string, Record<string, unknown>, string][] = [
   ['check_screen', { check: 'visual_baseline', name: 'home' }, 'dir'],
   ['check_screen', { check: 'visual', name: 'home' }, 'dir'],
   ['check_screen', { check: 'accessibility' }, 'dir'],
+  ['check_screen', { check: 'design', design: '/tmp/frame.json' }, 'dir'],
   ['check_screen', { check: 'accessibility_baseline' }, 'baseline'],
   ['record_session', { kind: 'video', action: 'start' }, 'file'],
   ['record_session', { kind: 'report', action: 'start' }, 'dir'],

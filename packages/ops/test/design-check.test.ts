@@ -1,7 +1,7 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { encodePng, figmaWays, type SecretTool } from '@appdyno/core';
+import { decodePng, encodePng, figmaWays, type SecretTool } from '@appdyno/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { onHost } from '@appdyno/testing/fake-host.js';
@@ -128,6 +128,52 @@ describe('check_screen design', () => {
       same: false,
       differences: [{ kind: 'differs', label: 'Sign in', says: ['8 dp lower'] }],
     });
+  });
+
+  it('keeps in dir the screen with each difference outlined and numbered, the frame laid half over it, and the differences', async () => {
+    const folder = mkdtempSync(join(tmpdir(), 'appdyno-design-'));
+    const design = join(folder, 'login.json');
+    writeFileSync(design, JSON.stringify(FRAME));
+    // the frame's picture beside it, as an agent's own Figma tool saves one
+    writeFileSync(join(folder, 'login.png'), WHITE);
+    const dir = join(folder, 'out');
+    const { call } = await connect(phone());
+    const r = await call('check_screen', { check: 'design', design, dir });
+    expect(r.error, r.text).toBe(false);
+    expect(r.text.split('\n').at(-1)).toBe(`in ${dir}: overlay.png, onion.png, diff.json`);
+    expect(r.data).toMatchObject({ files: ['overlay.png', 'onion.png', 'diff.json'] });
+    // where each stands is diff.json's alone
+    expect((r.data.differences as object[]).map((d) => 'boxes' in d)).toEqual([false]);
+    const diff = JSON.parse(readFileSync(join(dir, 'diff.json'), 'utf8')) as {
+      differences: { boxes: unknown }[];
+    };
+    expect(diff.differences.map((d) => d.boxes)).toEqual([
+      { design: { x: 24, y: 610, w: 312, h: 50 }, screen: { x: 24, y: 618, w: 312, h: 50 } },
+    ]);
+    // a pixel a dp: the button's top edge in blue where the design has it, in red where the screen has it
+    const overlay = decodePng(readFileSync(join(dir, 'overlay.png')));
+    const at = (x: number, y: number) =>
+      overlay
+        ? [...overlay.data.subarray((y * overlay.width + x) * 3, (y * overlay.width + x) * 3 + 3)]
+        : [];
+    expect([at(100, 610), at(100, 619), at(100, 640)]).toEqual([
+      [30, 110, 230],
+      [214, 40, 40],
+      [0, 0, 0],
+    ]);
+    // the white frame half over the black screen
+    expect(decodePng(readFileSync(join(dir, 'onion.png')))?.data.subarray(0, 3)).toEqual(
+      new Uint8Array([128, 128, 128]),
+    );
+    // with no picture beside the frame, no onion, and the answer says why
+    const bare = designFile(FRAME);
+    const none = await call('check_screen', {
+      check: 'design',
+      design: bare,
+      dir: join(folder, 'two'),
+    });
+    expect(none.text).toContain('no picture of the frame: no login.png beside the frame');
+    expect(none.data).toMatchObject({ files: ['overlay.png', 'diff.json'] });
   });
 
   it('leaves out what a mask names, and finds the screen then as designed', async () => {
