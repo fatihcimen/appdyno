@@ -1,7 +1,6 @@
 import {
   inCall,
   nativeFile,
-  stoppable,
   viewerBinary,
   ViewerProcess,
   type ViewerLink,
@@ -9,20 +8,13 @@ import {
   type ViewerMessage,
   type ViewerOrder,
   type ViewerSaid,
-  type VirtualDevices,
 } from '@appdyno/core';
+import { deviceStarts, ownerOf } from './device-starts.js';
 import { hubChoices, HubList, NOTHING_MADE, problemOf } from './hub-list.js';
 import { hubPaths } from './hub-paths.js';
 import { HubRoom } from './hub-room.js';
 import { Parent } from './parent.js';
-import {
-  checkCreate,
-  FOCUS_SIGNAL,
-  noticesOn,
-  setNotices,
-  type ServerContext,
-  ToolError,
-} from '@appdyno/ops';
+import { checkCreate, FOCUS_SIGNAL, noticesOn, setNotices, type ServerContext } from '@appdyno/ops';
 
 export type HubRun = {
   /** A person asked for the keyboard. */
@@ -55,58 +47,6 @@ const POLL_MS = 2_000;
 /** A window that keeps dying is not brought back for ever. */
 const MAX_DEATHS = 3;
 const DEATHS_MS = 60_000;
-
-/** The driver a virtual device belongs to. */
-async function ownerOf(ctx: ServerContext, id: string) {
-  for (const { virtual } of ctx.providers) {
-    if (!virtual) continue;
-    const found = await virtual.startable().catch(() => []);
-    if (found.some((d) => d.id === id)) return virtual;
-  }
-  throw new ToolError(`no such device: ${id}`, 'NOT_FOUND');
-}
-
-type Start = { stop: AbortController; ended: Promise<void>; by?: VirtualDevices };
-
-/**
- * The starts of virtual devices under way, by each device's id, which the window's Stop ends: the device is then shut
- * down by the driver that started it, whatever its start left of it, and is no device half started.
- */
-export function deviceStarts() {
-  const under = new Map<string, Start>();
-  return {
-    /** `id` started by the driver `owner` finds, after all it does first: a stop of it is no failure. */
-    start(id: string, owner: () => Promise<VirtualDevices>) {
-      const stop = new AbortController();
-      const start: Start = { stop, ended: Promise.resolve() };
-      under.set(id, start);
-      start.ended = (async () => {
-        try {
-          await stoppable(stop.signal, async () => {
-            start.by = await owner();
-            await start.by.boot(id);
-          });
-        } catch (e) {
-          if (!stop.signal.aborted) throw e;
-        } finally {
-          if (under.get(id) === start) under.delete(id);
-        }
-      })();
-      return start.ended;
-    },
-
-    /**
-     * `id` shut down, its start ended first where one is under way: a simulator's boot cut short may still be on its
-     * way, and an emulator still starting is no serial yet, which only its driver can end.
-     */
-    async stop(id: string, owner: () => Promise<VirtualDevices>) {
-      const start = under.get(id);
-      start?.stop.abort();
-      await start?.ended.catch(() => undefined);
-      await (start?.by ?? (await owner())).shutdown(id);
-    },
-  };
-}
 
 /** The stage of one device in the hub's window, as a session sees a viewer. */
 export function stageLink(

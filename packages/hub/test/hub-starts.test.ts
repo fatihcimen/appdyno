@@ -11,7 +11,8 @@ import {
 } from '@appdyno/core';
 import { DEFAULT_POLICY, ServerContext } from '@appdyno/ops';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { deviceStarts, runHub } from '../src/hub.js';
+import { deviceStarts } from '../src/device-starts.js';
+import { runHub } from '../src/hub.js';
 
 /** A simulator's driver whose boot goes on until it is cut short, as one of a minute does, and what it did, in order. */
 function slowBoots() {

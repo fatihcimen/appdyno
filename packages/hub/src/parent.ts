@@ -10,6 +10,7 @@ import {
   startOf,
 } from '@appdyno/core';
 import { frontApp, windowControls, windowLook } from './controls.js';
+import { windowPower } from './device-starts.js';
 import type { MovieEnd } from './window-movie.js';
 import { windowFlow } from './flow.js';
 import { answerOf, followDevice, pausedWhenAsked } from './follow.js';
@@ -204,7 +205,8 @@ export class Parent {
         sends.call('', 'record_session', { kind: 'flight', action: 'stop' }).then(() => undefined),
     });
     /** Each part takes what is its own, and the controls what is left. */
-    const parts = [flow, sends, logs, network, naming, views, data, sweep];
+    const power = windowPower(this.ctx, () => session);
+    const parts = [flow, sends, logs, network, naming, views, data, sweep, power];
     const session: MirrorSession = new MirrorSession({
       mirror: device.mirror,
       viewer: this.o.viewer?.(serial) ?? startViewer(this.o.headless, undefined, this.o.behind),
