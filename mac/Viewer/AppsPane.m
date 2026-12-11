@@ -21,6 +21,18 @@ NSString *_Nullable MVPackageIn(NSPasteboard *board) {
   return urls[0].path;
 }
 
+void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {
+  if (MVPlaceIsBehind()) return MVOpenOutside(@"install panel");
+  NSOpenPanel *panel = [NSOpenPanel openPanel];
+  // an app and an archive are folders the panel shows as files
+  panel.canChooseDirectories = NO;
+  panel.message = MVWord(@"Choose an app to install: .apk, .aab, .apks, .app, .ipa, .zip or .xcarchive");
+  [panel beginSheetModalForWindow:window
+                completionHandler:^(NSModalResponse answer) {
+                  if (answer == NSModalResponseOK) chosen(panel.URL.path);
+                }];
+}
+
 @interface MVAppsPane () <NSMenuDelegate>
 @end
 
@@ -201,15 +213,9 @@ NSString *_Nullable MVPackageIn(NSPasteboard *board) {
 
 /// A panel takes the keyboard, which a window kept behind never does: a test gives the file as a drop would.
 - (void)choose:(id)sender {
-  if (MVPlaceIsBehind()) return MVOpenOutside(@"install panel");
-  NSOpenPanel *panel = [NSOpenPanel openPanel];
-  // an app and an archive are folders the panel shows as files
-  panel.canChooseDirectories = NO;
-  panel.message = MVWord(@"Choose an app to install: .apk, .aab, .apks, .app, .ipa, .zip or .xcarchive");
-  [panel beginSheetModalForWindow:self.window
-                completionHandler:^(NSModalResponse answer) {
-                  if (answer == NSModalResponseOK) [self install:panel.URL.path];
-                }];
+  MVChoosePackage(self.window, ^(NSString *path) {
+    [self install:path];
+  });
 }
 
 - (void)install:(NSString *)path {

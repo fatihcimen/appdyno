@@ -108,15 +108,19 @@ static void keyed(NSMenu *menu, NSMutableArray<NSMenuItem *> *items) {
   }
 }
 
+/// Every control a device has, of a phone's and a watch's.
+static NSArray<NSString *> *deviceControls(void) {
+  return @[@"back", @"home", @"appSwitch", @"lock", @"volumeUp", @"volumeDown", @"quickSettings", @"notifications", @"rotateLeft", @"rotateRight", @"siri", @"shake", @"spotlight"];
+}
+
 /// The hub's menu bar with a device's items in it, and a device's window's own with every control a device has.
 static NSArray<NSMenu *> *allMenus(void) {
   MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
   NSMenu *bar = MVHubMenu(hub);
   NSMenu *device = [bar itemWithTitle:MVWord(@"Device")].submenu;
   if (device) [hub menuNeedsUpdate:device];
-  NSArray *controls = @[@"back", @"home", @"appSwitch", @"lock", @"volumeUp", @"volumeDown", @"quickSettings", @"notifications", @"rotateLeft", @"rotateRight", @"siri", @"shake", @"spotlight"];
   // each with the Network window's own items, as they stand while it is key
-  NSArray<NSMenu *> *bars = @[bar, MVMainMenu(controls)];
+  NSArray<NSMenu *> *bars = @[bar, MVMainMenu(deviceControls())];
   for (NSMenu *one in bars) MVNetworkMenuJoin(one, hub);
   return bars;
 }
@@ -143,23 +147,29 @@ static NSSet<NSString *> *knownUnreached(void) {
   return [NSSet setWithArray:@[
     @"hub: toolbar appSwitch",
     @"hub: toolbar back",
-    @"hub: toolbar both",
     @"hub: toolbar home",
-    @"hub: toolbar lock",
-    @"window: toolbar both"
+    @"hub: toolbar lock"
   ]];
 }
 
-/// Each toolbar item and each Inspector pane reached from the menu bar too (TB5, MK2): a person who works by the
-/// keyboard, or looks for a command in the menus, finds every one there.
+/// What a person may put on a bar: each control of the table, a device's own where it has it, and the hub's own in it.
+static NSArray<NSString *> *paletteOf(NSArray<NSString *> *controls, BOOL hub) {
+  NSMutableArray<NSString *> *names = [NSMutableArray array];
+  for (NSString *name in MVControlNames())
+    if ((!MVDeviceControl(name) || [controls containsObject:name]) && (hub || ![name isEqual:@"beside"])) [names addObject:name];
+  return names;
+}
+
+/// Each toolbar item a person may put on the bar and each Inspector pane reached from the menu bar too (TB5, MK2): a
+/// person who works by the keyboard, or looks for a command in the menus, finds every one there.
 static void checkParity(NSArray<NSMenu *> *menus) {
-  // and the Send panel's two, by the items that open it
-  NSArray *toolbar = @[@"back", @"home", @"appSwitch", @"lock", @"screenshot", @"record", @"recordFlow", @"hud", @"both", @"openLink", @"push"];
   NSArray *panes = MVInspectorNames();
   NSMutableOrderedSet<NSString *> *unreached = [NSMutableOrderedSet orderedSet];
   for (NSMenu *menu in menus) {
-    NSString *which = menu == menus.firstObject ? @"hub" : @"window";
-    for (NSString *name in toolbar)
+    BOOL hub = menu == menus.firstObject;
+    NSString *which = hub ? @"hub" : @"window";
+    // the hub's with no device chosen, which has none of a device's own: those the bar holds first, known unreached
+    for (NSString *name in paletteOf(hub ? @[@"back", @"home", @"appSwitch", @"lock"] : deviceControls(), hub))
       if (!reaches(menu, name, nil)) [unreached addObject:[NSString stringWithFormat:@"%@: toolbar %@", which, name]];
     for (NSString *pane in panes)
       if (!reaches(menu, [@"pane:" stringByAppendingString:pane], MVWord(pane))) [unreached addObject:[NSString stringWithFormat:@"%@: pane %@", which, pane]];

@@ -62,6 +62,10 @@ static void sweepOverLive(MVWindow *window) {
   MVPump(0.05);
   MVSweepLook(window.nsWindow, @"state: recording");
   [window setRecording:NO];
+  [window dropOver:YES];
+  MVPump(0.05);
+  MVSweepLook(window.nsWindow, @"state: a package held over the device");
+  [window dropOver:NO];
   // a result that passes, under the toolbar, with its one action: before a measure, whose cards stand after it
   MVToastSaved(window.nsWindow, MVFormat(@"Saved to the Desktop as %@", @[@"Phone 07.12 accessibility"]), @"/p/Desktop/Phone 07.12 accessibility");
   MVPump(0.05);

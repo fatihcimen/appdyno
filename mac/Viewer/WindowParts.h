@@ -37,6 +37,8 @@ NS_ASSUME_NONNULL_BEGIN
   dispatch_block_t _onPicture;
   /// The Inspector a person left for this device was put back, as the window first held it.
   BOOL _keptBack;
+  /// A package a drop would install is held over the device.
+  BOOL _dropping;
   /// A person's zoom, or one kept from before: the window may be as narrow as its least, where it opens no narrower than
   /// a toolbar's controls need.
   BOOL _zoomChosen;
@@ -51,20 +53,71 @@ NS_ASSUME_NONNULL_BEGIN
 @end
 
 /// A device's bar, kept by the room it leaves for the next device with the same controls.
-@interface MVToolbar ()
-@property(nonatomic, readonly) NSArray<NSArray<NSString *> *> *groups;
+@interface MVToolbar () {
+  NSDictionary<NSString *, NSArray<NSString *> *> *_groups;
+  // its window's, which holds it: held strongly, the two kept each other and every device window ever shown
+  __weak id _target;
+  SEL _action;
+  NSMutableDictionary<NSString *, NSButton *> *_buttons;
+  NSToolbar *_made;
+  /// What stands on it now is the app's doing, which keeps nothing of a person's.
+  BOOL _applying;
+  /// A person changed what stands on it while the palette was up: kept as the palette goes.
+  BOOL _changed;
+  NSUInteger _keptAt;
+  id _watchSheet;
+  /// Hidden by a person, where the bar has no store to keep it in.
+  BOOL _hiddenHere;
+}
+@property(nonatomic, readonly) NSDictionary<NSString *, NSArray<NSString *> *> *groups;
+@property(nonatomic, readonly) NSString *kind;
+/// What a person may put on it besides its groups, a control alone each: the window's to say.
+@property(nonatomic, copy) NSArray<NSString *> *singles;
+/// A person changed what stands on it: what the window says on its buttons is said again.
+@property(nonatomic, copy, nullable) void (^onItems)(void);
+/// Made since a person last changed a bar of its kind: one made before stands as they had it then.
+@property(nonatomic, readonly) BOOL current;
 /// Its clicks go to `target` now, and what was said or painted on it for the device before is as the bar was made.
 - (void)serve:(id)target;
+/// As the bar stands for a person who never changed it.
+- (NSArray<NSToolbarItemIdentifier> *)defaults;
+@end
+
+/// How many times a person's set of a bar was kept, in this process.
+NSUInteger MVBarsKept(void);
+
+/// What a person made of a bar, kept for its window's kind.
+/// View › Hide Toolbar or Show Toolbar on `window`'s bar, kept for its kind; and the item's words as the bar stands.
+void MVToggleBar(NSWindow *window);
+BOOL MVValidateBarItem(id<NSValidatedUserInterfaceItem> item, NSWindow *window);
+
+@interface MVToolbar (Kept)
+/// The items a person left on the bars of its window's kind, the pair's group shown while windows are paired; or as made.
+- (NSArray<NSToolbarItemIdentifier> *)keptItems;
+/// Its items as they stand, kept where they differ from the bar as made.
+- (void)keepItems;
+/// Shown or hidden as a person left a bar of its kind last.
+- (void)standAsKept;
+/// Hidden or shown by a person: kept so, and every bar of its kind with it.
+- (void)keepHidden:(BOOL)hidden;
+- (void)keepWatch;
+- (void)stopWatch;
 @end
 
 @interface MVRootView ()
 /// A package dropped on it, by its path: whether it is taken.
 @property(nonatomic, copy, nullable) BOOL (^onDrop)(NSString *path);
+/// A drag over it starts, whether it holds a package taken here, or leaves.
+@property(nonatomic, copy, nullable) void (^onOver)(BOOL over);
 @end
 
 @interface MVWindow (Drop)
 /// A package dropped on the device installs it, by the Apps pane, which opens.
 - (void)takeDrops;
+/// A package held over the device, or no longer.
+- (void)dropOver:(BOOL)over;
+/// A package to install, chosen in an open panel.
+- (void)chooseInstall;
 @end
 
 /// A window of a device the hub keeps ready, out of its room.

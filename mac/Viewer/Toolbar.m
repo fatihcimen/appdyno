@@ -1,10 +1,35 @@
 // A device's controls as the system's own toolbar: window dragging, overflow and its glass come with it. Each item is a
-// button of the table, in a group by what it is for, and the window's title and subtitle say which device and how it is.
+// button of the table, in a group by what it is for, or alone where a person put it, and the window's title and subtitle
+// say which device and how it is.
 #import "WindowParts.h"
+#import "Words.h"
 
 // a title is as wide as its words, up to the room the bar leaves before the capsule at its widest; it has 150 points
 // wherever that room is less, narrow enough that what the capsule says while a measure runs folds no control away
 static const double kSymbolSize = 14, kButtonWide = 28, kTitleWidest = 150, kTitleNarrowest = 40, kTitleGap = 12;
+
+/// The groups, in the order they stand, each by what it is for: the name a person's own set keeps it by.
+static NSArray<NSString *> *barGroups(void) {
+  return @[@"pair", @"device", @"capture", @"view"];
+}
+
+/// What a group says in the palette a person customizes the bar from.
+static NSString *groupLabel(NSString *group) {
+  return MVWord(@{@"pair": @"Side by Side", @"device": @"Device Controls", @"capture": @"Capture", @"view": @"View Controls"}[group]);
+}
+
+/// A control standing alone, whose button says whether it may be pressed now as its window's menu item would.
+@interface MVBarItem : NSToolbarItem
+@property(nonatomic, copy) NSString *representedObject;
+@end
+
+@implementation MVBarItem
+- (void)validate {
+  NSButton *button = (NSButton *)self.view;
+  id target = button.target;
+  if ([target respondsToSelector:@selector(validateUserInterfaceItem:)]) button.enabled = [target validateUserInterfaceItem:self];
+}
+@end
 
 /// The title's lines, which say when their window changed its size: the room the bar leaves them changes with it.
 @interface MVTitleLines : NSStackView
@@ -43,17 +68,11 @@ static const double kSymbolSize = 14, kButtonWide = 28, kTitleWidest = 150, kTit
 @end
 
 @implementation MVToolbar {
-  NSArray<NSArray<NSString *> *> *_groups;
-  // its window's, which holds it: held strongly, the two kept each other and every device window ever shown
-  __weak id _target;
-  SEL _action;
-  NSMutableDictionary<NSString *, NSButton *> *_buttons;
   NSMutableDictionary<NSString *, MVInk *> *_inks;
   NSTextField *_name, *_about;
   MVTitleLines *_lines;
   NSLayoutConstraint *_titleWide;
   id _watchWithin;
-  NSToolbar *_made;
   /// What was painted on it since it was made, to be put back for a device that takes it over.
   NSMutableSet<NSString *> *_painted;
   /// What AppKit gives a button that shows only an image where none is set: a pixel of nothing.
@@ -61,9 +80,11 @@ static const double kSymbolSize = 14, kButtonWide = 28, kTitleWidest = 150, kTit
   BOOL _switchHidden;
 }
 
-- (instancetype)initWithGroups:(NSArray<NSArray<NSString *> *> *)groups target:(id)target action:(SEL)action {
+- (instancetype)initWithGroups:(NSDictionary<NSString *, NSArray<NSString *> *> *)groups kind:(NSString *)kind target:(id)target action:(SEL)action {
   if ((self = [super init])) {
     _groups = groups;
+    _kind = [kind copy];
+    _singles = @[];
     _target = target;
     _action = action;
     _buttons = [NSMutableDictionary dictionary];
@@ -79,30 +100,52 @@ static const double kSymbolSize = 14, kButtonWide = 28, kTitleWidest = 150, kTit
 
 - (NSToolbar *)toolbar {
   if (_made) return _made;
-  NSToolbar *bar = [[NSToolbar alloc] initWithIdentifier:@"device"];
+  // a name of its own, never another's: bars of one name share what they show and whether they show, and a bar's
+  // address, once it is gone, may come again
+  static NSUInteger named;
+  NSToolbar *bar = [[NSToolbar alloc] initWithIdentifier:[NSString stringWithFormat:@"%@.%lu", _kind, (unsigned long)++named]];
   bar.delegate = self;
   bar.displayMode = NSToolbarDisplayModeIconOnly;
   bar.centeredItemIdentifiers = [NSSet setWithObject:@"status"];
+  bar.allowsUserCustomization = _groups.count > 0;
+  if (@available(macOS 15, *)) bar.allowsDisplayModeCustomization = NO;
   _made = bar;
+  [self keepWatch];
   return bar;
 }
 
-- (NSArray<NSToolbarItemIdentifier> *)toolbarDefaultItemIdentifiers:(NSToolbar *)toolbar {
+/// As the bar stands for a person who never changed it.
+- (NSArray<NSToolbarItemIdentifier> *)defaults {
   NSMutableArray *names = [NSMutableArray arrayWithObjects:NSToolbarSidebarTrackingSeparatorItemIdentifier, @"title", NSToolbarFlexibleSpaceItemIdentifier, nil];
   // with no device there is nothing to say, and an empty capsule is a pill of glass holding nothing
   if (_groups.count) [names addObjectsFromArray:@[@"status", NSToolbarFlexibleSpaceItemIdentifier]];
-  for (NSUInteger i = 0; i < _groups.count; i++) [names addObject:[NSString stringWithFormat:@"group%lu", (unsigned long)i]];
+  for (NSString *group in barGroups())
+    if (_groups[group]) [names addObject:[@"group." stringByAppendingString:group]];
   if (@available(macOS 14, *)) [names addObject:NSToolbarInspectorTrackingSeparatorItemIdentifier];
   [names addObjectsFromArray:@[NSToolbarFlexibleSpaceItemIdentifier, @"inspector"]];
   return names;
 }
 
-- (NSArray<NSToolbarItemIdentifier> *)toolbarAllowedItemIdentifiers:(NSToolbar *)toolbar {
-  // and the system's switch for a sidebar, which the hub puts at the bar's start where its sidebar gave way
-  return [[self toolbarDefaultItemIdentifiers:toolbar] arrayByAddingObject:NSToolbarToggleSidebarItemIdentifier];
+- (NSArray<NSToolbarItemIdentifier> *)toolbarDefaultItemIdentifiers:(NSToolbar *)toolbar {
+  // the palette's default set is the bar's own; a bar made stands as a person left the bars of its window's kind
+  return toolbar.customizationPaletteIsRunning ? [self defaults] : [self keptItems];
 }
 
-- (NSToolbarItem *)itemNamed:(NSString *)name {
+- (NSArray<NSToolbarItemIdentifier> *)toolbarAllowedItemIdentifiers:(NSToolbar *)toolbar {
+  NSMutableArray *names = [[self defaults] mutableCopy];
+  [names addObjectsFromArray:@[NSToolbarSpaceItemIdentifier, NSToolbarFlexibleSpaceItemIdentifier]];
+  [names addObjectsFromArray:_singles];
+  // and the system's switch for a sidebar, which the hub puts at the bar's start where its sidebar gave way
+  if ([_kind isEqual:@"hub"]) [names addObject:NSToolbarToggleSidebarItemIdentifier];
+  return names;
+}
+
+- (NSSet<NSToolbarItemIdentifier> *)toolbarImmovableItemIdentifiers:(NSToolbar *)toolbar {
+  return [NSSet setWithObject:@"title"];
+}
+
+/// A control's button; one for the bar is held by its name, one for the palette is a picture of it.
+- (NSButton *)buttonNamed:(NSString *)name held:(BOOL)held {
   // not by `buttonWithImage:`, which sizes it by the system's cell first: its size is the constraints' below
   NSButton *button = [[MVBarButton alloc] initWithFrame:NSZeroRect];
   button.title = @"";
@@ -120,22 +163,39 @@ static const double kSymbolSize = 14, kButtonWide = 28, kTitleWidest = 150, kTit
     [ink.topAnchor constraintEqualToAnchor:button.topAnchor],
     [ink.bottomAnchor constraintEqualToAnchor:button.bottomAnchor],
   ]];
-  _inks[name] = ink;
   button.identifier = name;
   button.toolTip = MVControlTitle(name);
   button.accessibilityLabel = MVControlTitle(name);
   [button.widthAnchor constraintEqualToConstant:kButtonWide].active = YES;
   [button.heightAnchor constraintEqualToConstant:30].active = YES;
-  _buttons[name] = button;
-  NSToolbarItem *item = [[NSToolbarItem alloc] initWithItemIdentifier:name];
-  item.view = button;
+  if (held) {
+    _inks[name] = ink;
+    _buttons[name] = button;
+  }
+  return button;
+}
+
+- (NSToolbarItem *)itemNamed:(NSString *)name held:(BOOL)held {
+  BOOL alone = [_singles containsObject:name];
+  NSToolbarItem *item = alone ? [[MVBarItem alloc] initWithItemIdentifier:name] : [[NSToolbarItem alloc] initWithItemIdentifier:name];
+  if (alone) ((MVBarItem *)item).representedObject = name;
+  item.view = [self buttonNamed:name held:held];
   item.bordered = YES;
   item.label = MVControlTitle(name);
   item.toolTip = MVControlTitle(name);
   return item;
 }
 
-- (NSToolbarItem *)titleItem {
+- (NSToolbarItem *)titleItem:(BOOL)held {
+  NSToolbarItem *item = [[NSToolbarItem alloc] initWithItemIdentifier:@"title"];
+  item.bordered = NO;
+  item.visibilityPriority = NSToolbarItemVisibilityPriorityHigh;
+  item.paletteLabel = MVWord(@"Device Name");
+  // in the palette, what it stands for
+  if (!held) {
+    item.view = MVContentText(MVWord(@"Device Name"), MVStyleStrong);
+    return item;
+  }
   // a device's name and what it is are its own
   _name = MVContentText(@"", MVStyleStrong);
   _about = MVContentText(@"", MVStyleSub);
@@ -152,18 +212,17 @@ static const double kSymbolSize = 14, kButtonWide = 28, kTitleWidest = 150, kTit
   // labels that give way would be held to that least width, so the width is said, as wide as the words up to the widest
   _titleWide = [lines.widthAnchor constraintEqualToConstant:kTitleNarrowest];
   _titleWide.active = YES;
-  NSToolbarItem *item = [[NSToolbarItem alloc] initWithItemIdentifier:@"title"];
   item.view = lines;
-  item.bordered = NO;
-  item.visibilityPriority = NSToolbarItemVisibilityPriorityHigh;
   return item;
 }
 
-- (NSToolbarItem *)statusItem {
+- (NSToolbarItem *)statusItem:(BOOL)held {
   NSToolbarItem *item = [[NSToolbarItem alloc] initWithItemIdentifier:@"status"];
-  item.view = _capsule;
+  if (held) _buttons[@"status"] = _capsule;
+  item.view = held ? _capsule : [MVCapsule new];
   item.bordered = YES;
   item.visibilityPriority = NSToolbarItemVisibilityPriorityHigh;
+  item.paletteLabel = MVWord(@"Status");
   return item;
 }
 
@@ -213,6 +272,7 @@ static const double kSymbolSize = 14, kButtonWide = 28, kTitleWidest = 150, kTit
 
 - (void)dealloc {
   if (_watchWithin) [NSNotificationCenter.defaultCenter removeObserver:_watchWithin];
+  [self stopWatch];
 }
 
 /// A place has no use for the Inspector's switch. Before macOS 15 an item cannot hide, and it opens a pane that says so.
@@ -228,7 +288,7 @@ static const double kSymbolSize = 14, kButtonWide = 28, kTitleWidest = 150, kTit
   [_painted addObject:name];
 }
 
-- (NSArray<NSArray<NSString *> *> *)groups {
+- (NSDictionary<NSString *, NSArray<NSString *> *> *)groups {
   return _groups;
 }
 
@@ -249,27 +309,35 @@ static const double kSymbolSize = 14, kButtonWide = 28, kTitleWidest = 150, kTit
   for (NSString *name in _painted) [_inks[name] paint:MVControlSymbol(name) color:MVInkColor()];
   [_painted removeAllObjects];
   [self setName:@"" about:nil];
+  [self standAsKept];
 }
 
 - (nullable NSToolbarItem *)toolbar:(NSToolbar *)toolbar itemForItemIdentifier:(NSToolbarItemIdentifier)name willBeInsertedIntoToolbar:(BOOL)flag {
-  if ([name isEqual:@"title"]) return [self titleItem];
-  if ([name isEqual:@"status"]) return [self statusItem];
+  if ([name isEqual:@"title"]) return [self titleItem:flag];
+  if ([name isEqual:@"status"]) return [self statusItem:flag];
   if ([name isEqual:@"inspector"]) {
-    NSToolbarItem *item = [self itemNamed:name];
+    NSToolbarItem *item = [self itemNamed:name held:flag];
     if (_switchHidden && [item respondsToSelector:@selector(setHidden:)]) [item setValue:@YES forKey:@"hidden"];
     return item;
   }
-  if (![name hasPrefix:@"group"]) return nil;
-  NSArray<NSString *> *names = _groups[[name substringFromIndex:5].integerValue];
+  if ([_singles containsObject:name]) return [self itemNamed:name held:flag];
+  NSArray<NSString *> *names = [name hasPrefix:@"group."] ? _groups[[name substringFromIndex:6]] : nil;
+  if (!names) return nil;
   NSMutableArray *items = [NSMutableArray array];
-  for (NSString *control in names) [items addObject:[self itemNamed:control]];
+  for (NSString *control in names) [items addObject:[self itemNamed:control held:flag]];
   NSToolbarItemGroup *group = [[NSToolbarItemGroup alloc] initWithItemIdentifier:name];
   group.subitems = items;
+  group.label = groupLabel([name substringFromIndex:6]);
+  group.paletteLabel = group.label;
   return group;
 }
 
 - (nullable NSButton *)buttonNamed:(NSString *)name {
   return _buttons[name];
+}
+
+- (BOOL)current {
+  return _keptAt == MVBarsKept();
 }
 
 @end

@@ -151,6 +151,12 @@ NSImage *_Nullable MVControlImage(NSString *name);
 NSString *MVControlSymbol(NSString *name);
 /// One menu of the table; with `names`, only what they list.
 NSMenu *MVControlMenu(NSString *title, NSArray<NSString *> *_Nullable names);
+/// One control's item, as its menu has it.
+NSMenuItem *MVControlItem(NSString *name);
+/// Every control of the table, by its name.
+NSArray<NSString *> *MVControlNames(void);
+/// A control a device has or has not: one of the Device menu's own.
+BOOL MVDeviceControl(NSString *name);
 NSMenu *MVMainMenu(NSArray<NSString *> *_Nullable names);
 /// The hub's: the Device menu is read as it opens, from the device chosen, by `devices`.
 NSMenu *MVHubMenu(id<NSMenuDelegate> devices);
@@ -340,6 +346,8 @@ void MVGiveWay(NSSplitViewItem *item, BOOL narrow, BOOL *gaveWay);
 @property(nonatomic, copy, nullable) NSDictionary *_Nullable (^rowOf)(NSString *serial);
 /// A stage took the bar and the Inspector: the sidebar says it is the one they speak of.
 @property(nonatomic, copy, nullable) void (^tookBar)(NSString *serial, BOOL paired);
+/// The devices to show beside the one chosen, a menu item each; nil where none runs.
+@property(nonatomic, copy, nullable) NSMenu *_Nullable (^besideMenu)(void);
 /// The window of the stage that has the bar: what the menu bar's items of a device go to.
 @property(nonatomic, weak, nullable) id holder;
 /// What takes the room in place of a device.
@@ -352,8 +360,13 @@ void MVGiveWay(NSSplitViewItem *item, BOOL narrow, BOOL *gaveWay);
 
 /// A device's controls as the system's own toolbar.
 @interface MVToolbar : NSObject <NSToolbarDelegate>
-- (instancetype)initWithGroups:(NSArray<NSArray<NSString *> *> *)groups target:(id)target action:(SEL)action;
+/// `groups` by what each is for: `pair`, `device`, `capture` and `view`; `kind`, its window's, `hub` or `window`, whose
+/// bars a person customizes as one. A bar of no groups is not customized.
+- (instancetype)initWithGroups:(NSDictionary<NSString *, NSArray<NSString *> *> *)groups kind:(NSString *)kind target:(id)target action:(SEL)action;
 - (NSToolbar *)toolbar;
+/// Where a person's set and whether the bar shows are kept: the app's defaults, a test's own, or none, for a window kept
+/// behind, which reads none either.
+@property(nonatomic, nullable) NSUserDefaults *store;
 /// What stands for a control, for a word on it, or a click.
 - (nullable NSButton *)buttonNamed:(NSString *)name;
 /// What stands left of the capsule: the device's name, and a line under it. Its controls say the same to a screen reader.

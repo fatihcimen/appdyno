@@ -2,6 +2,7 @@
 #import "HubParts.h"
 #import "RunPage.h"
 #import "Viewer.h"
+#import "WindowParts.h"
 #import "Words.h"
 
 @implementation MVHub (Acts)
@@ -151,7 +152,12 @@
 /// where it has none.
 - (void)menuNeedsUpdate:(NSMenu *)menu {
   [menu removeAllItems];
-  [menu addItemWithTitle:MVWord(@"Start") action:@selector(power:) keyEquivalent:@""];
+  // by the names the bar's own go by, as the menu bar is read for each control a person may put on the bar
+  [menu addItemWithTitle:MVWord(@"Start") action:@selector(power:) keyEquivalent:@""].representedObject = @"power";
+  NSMenuItem *beside = [menu addItemWithTitle:MVWord(@"Show Beside This One") action:NULL keyEquivalent:@""];
+  beside.representedObject = @"beside";
+  beside.submenu = [self besideMenu] ?: [[NSMenu alloc] initWithTitle:beside.title];
+  if (!beside.submenu.numberOfItems) [beside.submenu addItemWithTitle:MVWord(@"No Other Device Runs") action:NULL keyEquivalent:@""];
   [menu addItem:NSMenuItem.separatorItem];
   NSArray<NSString *> *controls = ((MVView *)[self holder].screenView).controls ?: @[];
   MVFillDeviceMenu(menu, controls);
@@ -175,6 +181,7 @@
 /// A row's menu offers what its device can do now: Start where it is shut down, the rest where it runs; the menu bar's,
 /// what the device chosen can, and says why where it cannot.
 - (BOOL)validateMenuItem:(NSMenuItem *)item {
+  if (item.action == @selector(toggleBar:)) return MVValidateBarItem(item, _window);
   if (item.action == @selector(control:)) {
     MVWindow *holder = [self holder];
     item.toolTip = holder ? nil : MVWord(@"Choose a running device first.");
@@ -246,6 +253,28 @@
 - (void)sideBySide:(id)sender {
   NSArray<NSString *> *held = [self heldRunning];
   if (held.count > 1) MVEmit(@{@"op": @"hub", @"action": @"side", @"serials": held});
+}
+
+/// Each running device but the one chosen, to show beside it; none where no other runs.
+- (nullable NSMenu *)besideMenu {
+  NSArray<NSDictionary *> *others = _shown ? [self others] : @[];
+  if (!others.count) return nil;
+  NSMenu *menu = [[NSMenu alloc] initWithTitle:MVWord(@"Show Beside This One")];
+  for (NSDictionary *device in others) {
+    NSMenuItem *item = [menu addItemWithTitle:MVDeviceRow(device).title action:@selector(besideChosen:) keyEquivalent:@""];
+    item.target = self;
+    item.representedObject = device;
+  }
+  return menu;
+}
+
+/// View › Hide Toolbar: the bar the hub's window holds now, a device's or its own.
+- (void)toggleBar:(id)sender {
+  MVToggleBar(_window);
+}
+
+- (void)besideChosen:(NSMenuItem *)item {
+  [self pairWith:item.representedObject];
 }
 
 - (void)pairWith:(nullable NSDictionary *)device {

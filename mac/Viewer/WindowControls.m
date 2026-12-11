@@ -1,4 +1,6 @@
 // A window's bar and what its controls do.
+#import "AppsPane.h"
+#import "Defaults.h"
 #import "Network.h"
 #import "SendPanel.h"
 #import "WindowParts.h"
@@ -28,12 +30,14 @@ static NSMutableArray<MVToolbar *> *keptIn(NSView *room) {
                                       : _view.armed      ? nil
                                                          : @"Click to control";
   [_window invalidateCursorRectsForView:_view];
-  // a person asked for comes before a recording: the ring says what the device waits on
-  NSColor *edge = _line.failing ? MVToneColor(MVToneFailed) : _waitingForPerson ? MVOrange()
-                                                          : _recording          ? MVRed()
-                                                          : _line.tool          ? MVAgent()
-                                                          : _line.both          ? MVAccent()
-                                                                                : nil;
+  // a person asked for comes before a recording: the ring says what the device waits on, and first that a package held
+  // over it installs there
+  NSColor *edge = _dropping ? MVAccent() : _line.failing   ? MVToneColor(MVToneFailed)
+                                       : _waitingForPerson ? MVOrange()
+                                       : _recording        ? MVRed()
+                                       : _line.tool        ? MVAgent()
+                                       : _line.both        ? MVAccent()
+                                                           : nil;
   [_frame setEdge:edge];
   [self showSide];
   _inspector.deviceName = _line.name;
@@ -44,22 +48,51 @@ static NSMutableArray<MVToolbar *> *keptIn(NSView *room) {
   [_bar.capsule show:_line];
 }
 
+/// What a person may put on the bar alone: each control of the table but those its groups hold, any device's own among
+/// them, and the hub's own in a window of its own.
+static NSArray<NSString *> *singlesOf(BOOL hosted) {
+  NSMutableArray<NSString *> *singles = [NSMutableArray array];
+  NSArray *grouped = [BAR_DEVICE arrayByAddingObjectsFromArray:@[@"screenshot", @"record", @"recordFlow", @"more", @"both", @"inspector"]];
+  for (NSString *name in MVControlNames())
+    if (![grouped containsObject:name] && (hosted || ![@[@"hud", @"beside"] containsObject:name])) [singles addObject:name];
+  return singles;
+}
+
 /// What is always there, and the rest a click away: a window is for its device, not its controls.
 - (void)addControls {
   NSMutableArray *device = [NSMutableArray array];
   for (NSString *name in BAR_DEVICE)
     if ([_view.controls containsObject:name]) [device addObject:name];
-  NSArray *groups = @[device, @[@"screenshot", @"record", @"recordFlow"], _hosted ? @[@"more"] : @[@"hud", @"more"]];
-  if (_look[@"pair"]) groups = [@[@[@"both"]] arrayByAddingObjectsFromArray:groups];
+  NSMutableDictionary *groups = [@{@"device": device, @"capture": @[@"screenshot", @"record", @"recordFlow"], @"view": _hosted ? @[@"more"] : @[@"hud", @"more"]} mutableCopy];
+  if (_look[@"pair"]) groups[@"pair"] = @[@"both"];
   MVToolbar *kept;
   for (MVToolbar *bar in _room ? keptIn(_room) : @[])
-    if ([bar.groups isEqual:groups]) kept = bar;
+    if ([bar.groups isEqual:groups] && bar.current) kept = bar;
   if (kept) [keptIn(_room) removeObject:kept];
   [kept serve:self];
-  _bar = kept ?: [[MVToolbar alloc] initWithGroups:groups target:self action:@selector(control:)];
+  _bar = kept ?: [self barOf:groups];
+  __weak MVWindow *weak = self;
+  _bar.onItems = ^{
+    [weak sayOnBar];
+  };
   [self useToolbar];
   // it has nothing to say until there are two windows
   [_bar buttonNamed:@"both"].enabled = NO;
+}
+
+- (MVToolbar *)barOf:(NSDictionary *)groups {
+  MVToolbar *bar = [[MVToolbar alloc] initWithGroups:groups kind:_hosted ? @"hub" : @"window" target:self action:@selector(control:)];
+  bar.singles = singlesOf(_hosted);
+  // a window kept behind reads nothing a person kept, and keeps nothing
+  bar.store = self.behind ? nil : MVDefaults();
+  return bar;
+}
+
+/// What the bar's buttons say of the device, said again on what a person put there.
+- (void)sayOnBar {
+  [self paintFlow:[(MVFlowPane *)[_inspector madePane:MVPaneFlow] recording]];
+  [_bar buttonNamed:@"both"].enabled = _line.pairing != nil;
+  [self setRecording:_recording];
 }
 
 - (void)giveBackBar {
@@ -112,8 +145,17 @@ static NSMutableArray<MVToolbar *> *keptIn(NSView *room) {
   return menu;
 }
 
-- (void)showMore:(NSView *)anchor {
-  [[self moreMenu] popUpMenuPositioningItem:nil atLocation:NSMakePoint(0, anchor.bounds.size.height + 6) inView:anchor];
+/// Under what was clicked: the bar's button, or from the menu bar the bar's More where it stands, else the device's top.
+- (void)showMore:(id)sender {
+  [self pop:[self moreMenu] under:sender named:@"more"];
+}
+
+- (void)pop:(NSMenu *)menu under:(id)sender named:(NSString *)name {
+  NSView *button = [_bar buttonNamed:name];
+  NSView *anchor = [sender isKindOfClass:NSView.class] ? sender : button.window == _window && !button.isHiddenOrHasHiddenAncestor ? button
+                                                                                                                                  : _stage;
+  NSPoint at = anchor == _stage ? NSMakePoint(NSMidX(_stage.bounds), NSMaxY(_stage.bounds) - 8) : NSMakePoint(0, anchor.bounds.size.height + 6);
+  [menu popUpMenuPositioningItem:nil atLocation:at inView:anchor];
 }
 
 - (void)control:(id)sender {
@@ -122,6 +164,8 @@ static NSMutableArray<MVToolbar *> *keptIn(NSView *room) {
   // a menu's item by what it holds, a bar's button by its identifier: a button answers `representedObject` too, with nil
   NSString *name = [sender isKindOfClass:NSMenuItem.class] ? [sender representedObject] : [sender identifier];
   if ([name isEqual:@"more"]) return [self showMore:sender];
+  NSMenu *beside = [name isEqual:@"beside"] && _room.besideMenu ? _room.besideMenu() : nil;
+  if (beside) return [self pop:beside under:sender named:name];
   if ([name isEqual:@"status"]) return [self showNumbers:sender];
   [self perform:name];
 }
@@ -167,6 +211,9 @@ static NSMutableArray<MVToolbar *> *keptIn(NSView *room) {
   }
   if ([name isEqual:@"both"]) return MVEmitFrom(_view, @{@"op": @"control", @"name": name});
   if ([name isEqual:@"journey"]) return [self askJourney];
+  // the hub's own stop, by the id it lists a running device by: its serial, which a window of its own is named by
+  if ([name isEqual:@"power"]) return MVEmit(@{@"op": @"hub", @"action": @"stop", @"id": [self serial]});
+  if ([name isEqual:@"install"]) return [self chooseInstall];
   // a view of the Inspector by its name in View › Inspector
   if ([name hasPrefix:@"pane:"]) {
     NSInteger pane = [_inspector paneNamed:[name substringFromIndex:5]];
@@ -189,15 +236,50 @@ static BOOL caretKey(id<NSValidatedUserInterfaceItem> item, NSWindow *window, NS
 }
 
 - (BOOL)validateUserInterfaceItem:(id<NSValidatedUserInterfaceItem>)item {
+  if (item.action == @selector(toggleBar:)) return MVValidateBarItem(item, _window);
   if (item.action != @selector(control:)) return YES;
   if (caretKey(item, _window, _inspector.send.panel)) return NO;
   id object = [(id)item respondsToSelector:@selector(representedObject)] ? [(id)item representedObject] : nil;
-  if ([object isEqual:@"frame"]) [(NSMenuItem *)item setState:_frame.showsFrame ? NSControlStateValueOn : NSControlStateValueOff];
-  if ([object isEqual:@"inspector"]) [(NSMenuItem *)item setState:self.inspecting ? NSControlStateValueOn : NSControlStateValueOff];
-  if ([object isKindOfClass:NSString.class] && [object hasPrefix:@"pane:"]) [(NSMenuItem *)item setState:self.inspecting && [_inspector shows:[object substringFromIndex:5]] ? NSControlStateValueOn : NSControlStateValueOff];
+  if (![object isKindOfClass:NSString.class]) return YES;
+  // a menu's item says what is on; a button on the bar alone does not
+  NSMenuItem *menu = [(id)item isKindOfClass:NSMenuItem.class] ? (NSMenuItem *)item : nil;
+  BOOL on = [object isEqual:@"frame"] ? _frame.showsFrame : [object isEqual:@"inspector"] ? self.inspecting
+                                                        : [object isEqual:@"both"]        ? _line.both
+                                                        : [object hasPrefix:@"pane:"]     ? self.inspecting && [_inspector shows:[object substringFromIndex:5]]
+                                                                                          : NO;
+  menu.state = on ? NSControlStateValueOn : NSControlStateValueOff;
+  if ([object isEqual:@"power"]) menu.toolTip = [self shutsDown] ? nil : MVWord(@"Only a simulator or an emulator shuts down from here");
+  // a device's own, put on the bar alone, on a device that has none; a menu holds only the device's own
+  if (!menu && MVDeviceControl(object) && ![_view.controls containsObject:object]) return NO;
+  return [self mayDo:object];
+}
+
+/// Whether a control does anything now, where that hangs on the device, its pair or a pane: its item in the menu bar, and
+/// its button on the bar where a person put it alone, are dimmed where it would not.
+- (BOOL)mayDo:(NSString *)name {
   // only a pane in sight that reads again on its Refresh: Views, Logs and Performance follow as things come, and have none
-  if ([object isEqual:@"refresh"]) return self.inspecting && _inspector.canRefresh;
+  if ([name isEqual:@"refresh"]) return self.inspecting && _inspector.canRefresh;
+  if ([name isEqual:@"power"]) return [self shutsDown] && _line.live;
+  if ([name isEqual:@"both"]) return _look[@"pair"] && _line.pairing;
+  if ([name isEqual:@"measureAgain"]) return [(MVPerfPane *)[_inspector madePane:MVPanePerf] offersAgain];
+  if ([name isEqual:@"install"]) return ![(MVAppsPane *)[_inspector madePane:MVPaneApps] answer].waiting;
+  if ([name isEqual:@"beside"]) return _room.besideMenu && _room.besideMenu();
   return YES;
+}
+
+/// The id the hub lists the device by while it runs: its serial, which a window of its own is named by.
+- (NSString *)serial {
+  return (_hosted ? _root.stage : _name) ?: @"";
+}
+
+/// A simulator or an emulator, which the app can shut down; a phone is a person's to turn off.
+- (BOOL)shutsDown {
+  return [_kind isEqual:@"surface"] || [[self serial] hasPrefix:@"emulator-"];
+}
+
+/// View › Hide Toolbar, on a window of its own; the hub's is the hub's.
+- (void)toggleBar:(id)sender {
+  MVToggleBar(_window);
 }
 
 @end

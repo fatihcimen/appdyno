@@ -1,4 +1,5 @@
-// What stands under a device's glass, and a package dropped on it: installed on the device by the Apps pane, which opens.
+// What stands under a device's glass, and a package dropped on it or chosen by File › Install App…: installed on the
+// device by the Apps pane, which opens.
 #import "AppsPane.h"
 #import "WindowParts.h"
 
@@ -20,7 +21,17 @@
 }
 
 - (NSDragOperation)draggingEntered:(id<NSDraggingInfo>)sender {
-  return self.onDrop && MVPackageIn(sender.draggingPasteboard) ? NSDragOperationCopy : NSDragOperationNone;
+  BOOL takes = self.onDrop && MVPackageIn(sender.draggingPasteboard);
+  if (self.onOver) self.onOver(takes);
+  return takes ? NSDragOperationCopy : NSDragOperationNone;
+}
+
+- (void)draggingExited:(id<NSDraggingInfo>)sender {
+  if (self.onOver) self.onOver(NO);
+}
+
+- (void)draggingEnded:(id<NSDraggingInfo>)sender {
+  if (self.onOver) self.onOver(NO);
 }
 
 - (BOOL)performDragOperation:(id<NSDraggingInfo>)sender {
@@ -37,6 +48,25 @@
   _root.onDrop = ^BOOL(NSString *path) {
     return [weak dropped:path];
   };
+  _root.onOver = ^(BOOL over) {
+    [weak dropOver:over];
+  };
+}
+
+/// A package held over the device: its edge says it is taken there, where an install could start now.
+- (void)dropOver:(BOOL)over {
+  BOOL takes = over && ![(MVAppsPane *)[_inspector madePane:MVPaneApps] answer].waiting;
+  if (takes == _dropping) return;
+  _dropping = takes;
+  [self showState];
+}
+
+/// File › Install App…: a package chosen in a panel, installed as one dropped on the device is.
+- (void)chooseInstall {
+  __weak MVWindow *weak = self;
+  MVChoosePackage(_window, ^(NSString *path) {
+    [weak dropped:path];
+  });
 }
 
 /// The Apps pane shows what comes of it, so it opens; one install at a time, as the pane takes them.

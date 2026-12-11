@@ -139,6 +139,8 @@ void MVCheckSweep(void);
 BOOL MVTitleCased(NSString *title);
 /// The menus' keys against the Mac's own: none the system keeps, and each standard key with its meaning.
 void MVCheckKeys(void);
+/// The bar a person customizes, kept for its window's kind, and each menu item's state as its device's is.
+void MVCheckBar(void);
 /// What a rule found against what was known to break it before 1.6: none new, and none known that is fixed. `found`
 /// holds each by its key, with the words said of it.
 void MVCheckKnown(NSString *name, NSDictionary<NSString *, NSString *> *found, NSSet<NSString *> *known);

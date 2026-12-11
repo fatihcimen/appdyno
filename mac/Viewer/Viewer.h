@@ -271,6 +271,8 @@ void MVLayoutTurned(CALayer *layer, CGSize parent, int turns);
 - (void)perform:(NSString *)name;
 /// A menu item's or a bar button's action: the control it names.
 - (void)control:(id)sender;
+/// View › Hide Toolbar or Show Toolbar, kept for the window's kind: the hub answers it as well, for its own window.
+- (void)toggleBar:(nullable id)sender;
 /// What More holds.
 - (NSMenu *)moreMenu;
 @end

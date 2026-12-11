@@ -26,6 +26,8 @@ NS_ASSUME_NONNULL_BEGIN
 - (NSString *)lastResult;
 - (BOOL)lastMarked;
 - (NSString *)shownFor:(NSString *)field;
+/// Measure Again stands under the results, and nothing measures now: the menu bar's item may act.
+- (BOOL)offersAgain;
 @end
 
 /// Words of a pane, and a heading over them.

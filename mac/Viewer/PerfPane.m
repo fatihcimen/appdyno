@@ -393,6 +393,10 @@ static double measuredAt(NSDictionary *result) {
   [self listResults];
 }
 
+- (BOOL)offersAgain {
+  return !_againCard.hidden && !_measuring;
+}
+
 /// What was measured here before, newest first: what is kept on the Mac stands in for this session's own lines of the same.
 - (void)showHistory:(NSDictionary *)message {
   _past = [message[@"results"] isKindOfClass:NSArray.class] ? message[@"results"] : @[];

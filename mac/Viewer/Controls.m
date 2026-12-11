@@ -20,6 +20,8 @@ static const MVControlRow kControls[] = {
     {"recordFlow", "Record Flow", "hand.tap", 't', kCmd | kOpt, "Capture"},
     {"openLink", "Open Link…", "link", 'o', kCmd, "File"},
     {"push", "Send Push…", "bell.badge", 'p', kCmd | kShift, "File"},
+    // as a package dropped on the device installs it
+    {"install", "Install App…", "square.and.arrow.down", 0, 0, "File"},
     {"find", "Find in Requests", "magnifyingglass", 'f', kCmd, "Edit"},
     {"zoomFit", "Zoom to Fit", "arrow.up.left.and.down.right.magnifyingglass", '9', kCmd, "View"},
     {"zoomActual", "Actual Size", "1.magnifyingglass", '0', kCmd, "View"},
@@ -34,10 +36,14 @@ static const MVControlRow kControls[] = {
     {"measureScroll", "Measure Scroll", "scroll", 0, 0, "View"},
     {"dashboard", "Open Dashboard", "chart.line.uptrend.xyaxis", 0, 0, "View"},
     {"journey", "Measure Journey…", "point.topleft.down.to.point.bottomright.curvepath", 0, 0, "View"},
-    // the Performance pane's alone, while what it measured last could be decided by one more go
-    {"measureAgain", "Measure Again", "arrow.clockwise", 0, 0, "None"},
+    // the Performance pane's, while what it measured last could be decided by one more go
+    {"measureAgain", "Measure Again", "arrow.clockwise", 0, 0, "View"},
+    // in the Device menu of every device, under its own: the pair's, and the bar's More
     {"both", "Touches Go to Both", "link", 0, 0, "None"},
     {"more", "More Controls", "ellipsis", 0, 0, "None"},
+    // the hub's own, for a simulator or an emulator: by the Device menu's Start, and in the hub by a row's menu
+    {"power", "Shut Down", "power", 0, 0, "None"},
+    {"beside", "Show Beside This One", "rectangle.split.2x1", 0, 0, "None"},
     {"reconnect", "Reconnect", "arrow.clockwise", 'r', kCmd | kShift, "View"},
     {"back", "Back", "chevron.backward", '[', kCmd, "Device"},
     {"home", "Home", "house", 'h', kCmd | kShift, "Device"},
@@ -80,11 +86,26 @@ NSImage *MVControlImage(NSString *name) {
   return row ? [NSImage imageWithSystemSymbolName:@(row->symbol) accessibilityDescription:MVWord(@(row->title))] : nil;
 }
 
+NSArray<NSString *> *MVControlNames(void) {
+  NSMutableArray *names = [NSMutableArray array];
+  for (size_t i = 0; i < sizeof kControls / sizeof kControls[0]; i++) [names addObject:@(kControls[i].name)];
+  return names;
+}
+
+BOOL MVDeviceControl(NSString *name) {
+  const MVControlRow *row = rowNamed(name);
+  return row && !strcmp(row->menu, "Device");
+}
+
 static NSMenuItem *itemFor(const MVControlRow *row) {
   NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:MVWord(@(row->title)) action:@selector(control:) keyEquivalent:row->key ? [NSString stringWithCharacters:&row->key length:1] : @""];
   item.keyEquivalentModifierMask = row->mods;
   item.representedObject = @(row->name);
   return item;
+}
+
+NSMenuItem *MVControlItem(NSString *name) {
+  return itemFor(rowNamed(name));
 }
 
 NSMenu *MVControlMenu(NSString *title, NSArray<NSString *> *_Nullable names) {
@@ -172,9 +193,12 @@ static NSMenu *helpMenu(BOOL hub) {
   return menu;
 }
 
-/// What a device does, then what is taken of its screen: the same items in a window of its own and in the hub's.
+/// What a device does, the pair's touches and the bar's More, then what is taken of its screen: the same items in a window
+/// of its own and in the hub's.
 void MVFillDeviceMenu(NSMenu *menu, NSArray<NSString *> *_Nullable names) {
   for (NSMenuItem *item in MVControlMenu(@"Device", names).itemArray) [menu addItem:item];
+  [menu addItem:MVControlItem(@"both")];
+  [menu addItem:MVControlItem(@"more")];
   [menu addItem:NSMenuItem.separatorItem];
   for (NSMenuItem *item in MVControlMenu(@"Capture", nil).itemArray) [menu addItem:item];
 }
@@ -185,11 +209,15 @@ static NSMenu *closing(NSMenu *file) {
   return file;
 }
 
-/// View's, under Show Inspector: every view of it by name.
+/// View's, under Show Inspector: every view of it by name; and at its end the bar's own, as the system names them. Hide
+/// Toolbar has no key here: ⌥⌘T, the system's for it, records a flow. It is the window's own, which keeps what it did.
 static NSMenu *withInspector(NSMenu *view) {
   NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:MVWord(@"Inspector") action:NULL keyEquivalent:@""];
   item.submenu = MVInspectorMenu(@selector(control:));
   [view insertItem:item atIndex:[view indexOfItemWithRepresentedObject:@"inspector"] + 1];
+  [view addItem:NSMenuItem.separatorItem];
+  add(view, @"Hide Toolbar", @selector(toggleBar:), @"", 0);
+  add(view, @"Customize Toolbar…", @selector(runToolbarCustomizationPalette:), @"", 0);
   return view;
 }
 
@@ -200,6 +228,9 @@ NSMenu *MVMainMenu(NSArray<NSString *> *_Nullable names) {
   menuOf(bar, @"Edit", editMenu());
   menuOf(bar, @"View", withInspector(MVControlMenu(@"View", nil)));
   NSMenu *device = [NSMenu new];
+  // the hub's stop: a window of its own stands only while its device runs, so it has no Start
+  [device addItem:MVControlItem(@"power")];
+  [device addItem:NSMenuItem.separatorItem];
   MVFillDeviceMenu(device, names);
   menuOf(bar, @"Device", device);
   menuOf(bar, @"Window", windowMenu());

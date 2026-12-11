@@ -63,7 +63,9 @@ static NSString *stateWords(NSDictionary *device) {
     [split addSplitViewItem:slot.item];
     _window.contentViewController = split;
     [_window setContentSize:kOpens];
-    _bare = [[MVToolbar alloc] initWithGroups:@[] target:self action:@selector(barClicked:)];
+    _bare = [[MVToolbar alloc] initWithGroups:@{} kind:@"hub" target:self action:@selector(barClicked:)];
+    // shown or hidden as a person left the hub's bars; a hub kept behind reads nothing kept
+    _bare.store = how == MVShowBehind ? nil : MVDefaults();
     _bare.within = _room;
     MVRoomView *room = (MVRoomView *)_room;
     room.bare = _bare.toolbar;
@@ -73,6 +75,9 @@ static NSString *stateWords(NSDictionary *device) {
     };
     room.tookBar = ^(NSString *serial, BOOL paired) {
       [weak barTakenBy:serial paired:paired];
+    };
+    room.besideMenu = ^NSMenu * {
+      return [weak besideMenu];
     };
     _window.toolbar = room.bare;
     _window.toolbarStyle = NSWindowToolbarStyleUnified;
@@ -385,9 +390,10 @@ static NSString *stateWords(NSDictionary *device) {
   // the window is sized as it is made, before its bar is
   if (!bare) return;
   for (NSToolbar *bar in @[bare, _window.toolbar ?: bare]) {
-    BOOL stands = [bar.items.firstObject.itemIdentifier isEqual:NSToolbarToggleSidebarItemIdentifier];
-    if (stands && !narrow) [bar removeItemAtIndex:0];
-    if (!stands && narrow) [bar insertItemWithItemIdentifier:NSToolbarToggleSidebarItemIdentifier atIndex:0];
+    // wherever a person moved it
+    NSUInteger at = [[bar.items valueForKey:@"itemIdentifier"] indexOfObject:NSToolbarToggleSidebarItemIdentifier];
+    if (at != NSNotFound && !narrow) [bar removeItemAtIndex:(NSInteger)at];
+    if (at == NSNotFound && narrow) [bar insertItemWithItemIdentifier:NSToolbarToggleSidebarItemIdentifier atIndex:0];
   }
 }
 

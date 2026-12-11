@@ -190,6 +190,8 @@ NSString *MVProblemWords(NSDictionary *problem);
 - (void)togglePower:(nullable id)sender;
 - (void)openWindow:(nullable id)sender;
 - (NSArray<NSDictionary *> *)others;
+/// The running devices to show beside the one chosen, a menu item each; nil where none runs.
+- (nullable NSMenu *)besideMenu;
 - (void)pairWith:(nullable NSDictionary *)device;
 - (void)sideBySide:(nullable id)sender;
 @end

@@ -5,6 +5,8 @@ NS_ASSUME_NONNULL_BEGIN
 
 /// The one package a drop holds, by its name, as a path: an app, an archive, an APK or a bundle; nil for none or several.
 NSString *_Nullable MVPackageIn(NSPasteboard *board);
+/// A package chosen in an open panel on `window`, as a drop gives one: what Install… and File › Install App… ask.
+void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path));
 
 /// The device's apps: listed, launched, quit and removed after a sheet; and a package installed by the op an agent calls,
 /// dropped on the pane or the device, or chosen by Install… or from the builds found on this Mac, its progress and what

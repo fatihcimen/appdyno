@@ -138,7 +138,7 @@ static void checkKeptBar(MVHub *hub, NSDictionary *attach, NSMutableArray<NSDict
   MVStage *next = stand(@"bar-2");
   MVWindow *now = [next valueForKey:@"_window"];
   // each button as on a bar made for it, its items made as a window's bar makes them; the state's capsule is said anew
-  MVToolbar *made = [[MVToolbar alloc] initWithGroups:[bar valueForKey:@"groups"] target:now action:@selector(control:)];
+  MVToolbar *made = [[MVToolbar alloc] initWithGroups:[bar valueForKey:@"groups"] kind:@"hub" target:now action:@selector(control:)];
   for (NSToolbarItemIdentifier item in [made toolbarDefaultItemIdentifiers:made.toolbar]) [made toolbar:made.toolbar itemForItemIdentifier:item willBeInsertedIntoToolbar:YES];
   NSMutableArray<NSString *> *unlike = [NSMutableArray array];
   for (NSString *name in [[bar valueForKey:@"_buttons"] allKeys]) {
