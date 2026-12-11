@@ -102,6 +102,8 @@ static void fillMetal(CGRect rect, uint32_t color, BOOL across) {
   double _pad;
   NSMutableArray<MVFrameKeyView *> *_keys;
   CAShapeLayer *_ring;
+  /// What the ring says, kept to be given again in a new look.
+  NSColor *_edge;
 }
 
 - (instancetype)initWithFrame:(NSRect)frame {
@@ -229,12 +231,28 @@ static void fillMetal(CGRect rect, uint32_t color, BOOL across) {
   [CATransaction setDisableActions:YES];
   BOOL was = !_ring.hidden && _ring.opacity > 0;
   if (color) {
-    _ring.strokeColor = color.CGColor;
-    _ring.shadowColor = color.CGColor;
+    _edge = color;
+    [self paintEdge];
     _ring.hidden = NO;
   }
   [CATransaction commit];
   if (was != (color != nil)) MVFade(_ring, was ? 1 : 0, color ? 1 : 0, kRingSeconds);
+}
+
+/// The ring in the window's look: taken at the app's, it kept a light window's colour in a dark one, and the old look's
+/// as the Mac turned to dark at dusk.
+- (void)paintEdge {
+  NSColor *ink = _edge ? MVColorIn(self, _edge) : nil;
+  _ring.strokeColor = ink.CGColor;
+  _ring.shadowColor = ink.CGColor;
+}
+
+- (void)viewDidChangeEffectiveAppearance {
+  [super viewDidChangeEffectiveAppearance];
+  [CATransaction begin];
+  [CATransaction setDisableActions:YES];
+  [self paintEdge];
+  [CATransaction commit];
 }
 
 - (void)drawRect:(NSRect)dirty {

@@ -158,8 +158,8 @@ static NSString *symbolOf(NSString *state) {
   dot.frame = CGRectMake(x * size.width - kDot / 2, (1 - y) * size.height - kDot / 2, kDot, kDot);
   dot.cornerRadius = kDot / 2;
   dot.borderWidth = 2;
-  dot.borderColor = color.CGColor;
-  dot.backgroundColor = [color colorWithAlphaComponent:0.3].CGColor;
+  dot.borderColor = MVColorIn(_view, color).CGColor;
+  dot.backgroundColor = MVColorIn(_view, [color colorWithAlphaComponent:0.3]).CGColor;
   [_view.layer addSublayer:dot];
   MVFade(dot, 1, 0, kDotSeconds);
   dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kDotSeconds * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{

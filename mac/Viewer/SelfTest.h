@@ -52,6 +52,8 @@ void MVCheckPipe(void);
 void MVCheckRecorder(void);
 void MVCheckKeyboard(void);
 void MVCheckFrame(void);
+/// A window's ring and chosen tab, in its new look as its look turns.
+void MVCheckLook(void);
 /// The backdrop's mood from a picture; MVCheckFrame's, in its turn.
 void MVCheckMood(void);
 /// A click's answer, where macOS posts it and where it posts none; MVCheckFrame's, in its turn.

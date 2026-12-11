@@ -82,7 +82,7 @@ static const double kPulseSeconds = 1.4, kPulses = 3, kPulseGrows = 1.7, kPassed
   _pulse.bounds = CGRectMake(0, 0, 2 * kRadius, 2 * kRadius);
   _pulse.position = CGPointMake(NSMidX(self.circle), NSMidY(self.circle));
   _pulse.fillColor = NSColor.clearColor.CGColor;
-  _pulse.strokeColor = color.CGColor;
+  _pulse.strokeColor = MVColorIn(self, color).CGColor;
   _pulse.lineWidth = kLine;
   _pulse.opacity = 0;
   [self.layer addSublayer:_pulse];

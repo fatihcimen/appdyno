@@ -72,6 +72,14 @@ NSColor *MVSolid(NSColor *color) {
                 }];
 }
 
+NSColor *MVColorIn(NSView *view, NSColor *color) {
+  __block NSColor *fixed = color;
+  [view.effectiveAppearance performAsCurrentDrawingAppearance:^{
+    fixed = [NSColor colorWithCGColor:color.CGColor] ?: color;
+  }];
+  return fixed;
+}
+
 static void dress(NSTextField *field, MVStyle style) {
   const struct {
     CGFloat size;

@@ -84,6 +84,13 @@ static const double kTabsInset = 10, kInset = 16;
   [self showPane:_chosen];
 }
 
+/// The chosen tab's ground in a new look: a layer keeps the colour it was given. It is taken in the Inspector's look,
+/// which its tabs share and which has turned by the time it hears.
+- (void)viewDidChangeEffectiveAppearance {
+  [super viewDidChangeEffectiveAppearance];
+  [self mark:_chosen];
+}
+
 /// A pane, made the first time it is wanted: all ten made with the window held its room's first pass for a tenth of a
 /// second. Whatever a pane is given, it is given as it is made.
 - (NSView *)paneAt:(NSInteger)at {

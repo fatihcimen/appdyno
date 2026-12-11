@@ -101,7 +101,6 @@ NSString *_Nullable MVPackageIn(NSPasteboard *board) {
     // where a drop would land is ringed while one is over it, as the system's own drop targets are
     self.wantsLayer = YES;
     self.layer.cornerRadius = 8;
-    self.layer.borderColor = MVAccent().CGColor;
   }
   return self;
 }
@@ -282,6 +281,7 @@ NSString *_Nullable MVPackageIn(NSPasteboard *board) {
 
 - (NSDragOperation)draggingEntered:(id<NSDraggingInfo>)sender {
   BOOL takes = MVPackageIn(sender.draggingPasteboard) && !_answer.waiting;
+  self.layer.borderColor = MVColorIn(self, MVAccent()).CGColor;
   self.layer.borderWidth = takes ? 2 : 0;
   return takes ? NSDragOperationCopy : NSDragOperationNone;
 }

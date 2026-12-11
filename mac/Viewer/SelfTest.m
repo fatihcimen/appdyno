@@ -350,6 +350,7 @@ int MVSelfTest(NSString *fixtures) {
   // while the process is young: what it measures is what a long life adds
   group(^{ MVCheckAged(); });
   group(^{ MVCheckFrame(); });
+  group(^{ MVCheckLook(); });
   group(^{ MVCheckWaits(); });
   group(^{ MVCheckToast(); });
   group(^{ MVCheckPaneHeads(); });

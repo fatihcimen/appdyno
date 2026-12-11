@@ -204,17 +204,20 @@ static CALayer *dotLayer(CALayer *parent) {
 - (void)showMark:(nullable NSDictionary *)rect {
   if (rect && !_mark) {
     _mark = [CALayer layer];
-    _mark.borderColor = MVAccent().CGColor;
     _mark.borderWidth = 2;
     _mark.cornerRadius = 6;
-    _mark.backgroundColor = [MVAccent() colorWithAlphaComponent:0.14].CGColor;
     _mark.zPosition = 19;
     [self.layer addSublayer:_mark];
   }
   [CATransaction begin];
   [CATransaction setDisableActions:YES];
   _mark.hidden = !rect;
-  if (rect) _mark.frame = MVMarkFrame(rect, self.bounds.size);
+  if (rect) {
+    // in the view's look as it shows: a layer keeps the colour it was given
+    _mark.frame = MVMarkFrame(rect, self.bounds.size);
+    _mark.borderColor = MVColorIn(self, MVAccent()).CGColor;
+    _mark.backgroundColor = MVColorIn(self, [MVAccent() colorWithAlphaComponent:0.14]).CGColor;
+  }
   [CATransaction commit];
 }
 

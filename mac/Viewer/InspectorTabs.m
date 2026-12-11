@@ -175,7 +175,7 @@ NSMenu *MVInspectorMenu(SEL action) {
   NSInteger chosen = MVTabOf(pane);
   for (NSButton *tab in _tabs) {
     BOOL on = tab.tag == chosen;
-    tab.layer.backgroundColor = on ? [MVAccent() colorWithAlphaComponent:0.22].CGColor : NSColor.clearColor.CGColor;
+    tab.layer.backgroundColor = on ? MVColorIn(self, [MVAccent() colorWithAlphaComponent:0.22]).CGColor : NSColor.clearColor.CGColor;
     tab.image = MVSymbol(@(kTabs[tab.tag].symbol), on ? MVAccent() : MVQuietColor(), 13, on ? NSFontWeightSemibold : NSFontWeightRegular);
     tab.accessibilityValue = on ? MVWord(@"selected") : nil;
   }

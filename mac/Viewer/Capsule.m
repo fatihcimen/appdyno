@@ -165,7 +165,6 @@ NSColor *MVToneColor(MVTone tone) {
                                                     constant:-kInset],
     ]];
     _bar = [CALayer layer];
-    _bar.backgroundColor = MVAccent().CGColor;
     _bar.anchorPoint = CGPointZero;
     [self.layer addSublayer:_bar];
   }
@@ -186,6 +185,20 @@ NSColor *MVToneColor(MVTone tone) {
   _bar.hidden = part <= 0;
   _bar.frame = CGRectMake(0, 0, self.bounds.size.width * MIN(part, 1), kBar);
   [CATransaction commit];
+  [self paintBar];
+}
+
+/// The bar in the capsule's look, as it shows and as the look changes: a layer keeps the colour it was given.
+- (void)paintBar {
+  [CATransaction begin];
+  [CATransaction setDisableActions:YES];
+  _bar.backgroundColor = MVColorIn(self, MVAccent()).CGColor;
+  [CATransaction commit];
+}
+
+- (void)viewDidChangeEffectiveAppearance {
+  [super viewDidChangeEffectiveAppearance];
+  [self paintBar];
 }
 
 - (void)show:(MVStatusLine *)line {
