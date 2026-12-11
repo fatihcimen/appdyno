@@ -107,7 +107,7 @@ static NSString *outOfLine(MVPushPane *pane) {
   return nil;
 }
 
-static void checkToken(MVWindow *window, MVPushPane *pane, NSMutableArray<NSDictionary *> *sent) {
+static void checkToken(MVPushPane *pane, NSMutableArray<NSDictionary *> *sent) {
   MVHoldStill(YES);
   [pane show:@{@"op": @"answer",
                @"name": @"push",
@@ -324,7 +324,7 @@ void MVCheckPush(void) {
   [sent removeAllObjects];
   [go performClick:nil];
   MVCheck(@"push: a payload goes alone, as the op takes it", [sent.lastObject[@"args"][@"payload"] isEqual:payload.string] && !sent.lastObject[@"args"][@"title"], [sent.lastObject description]);
-  checkToken(window, pane, sent);
+  checkToken(pane, sent);
   // an iPhone takes none: why, whole, where the note stopped at three lines and cut its end
   NSString *why = @"An iPhone takes a push only from Apple's servers, once APNs is set up with appdyno push setup apns in Terminal. Until then, open the app's link in Links, or send the push to a simulator.";
   [pane show:@{@"op": @"answer",
