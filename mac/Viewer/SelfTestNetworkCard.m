@@ -4,9 +4,7 @@
 #import "WindowParts.h"
 #import "Words.h"
 
-/// The card of the request chosen: its head, how its time was spent, one section at a time, and the whole pane when asked.
-/// The text view of that name under a view.
-static NSTextView *_Nullable MVFindText(NSView *view, NSString *name) {
+NSTextView *_Nullable MVFindText(NSView *view, NSString *name) {
   if ([view isKindOfClass:NSTextView.class] && [view.identifier isEqual:name]) return (NSTextView *)view;
   for (NSView *child in view.subviews) {
     NSTextView *found = MVFindText(child, name);
@@ -15,6 +13,7 @@ static NSTextView *_Nullable MVFindText(NSView *view, NSString *name) {
   return nil;
 }
 
+/// The card of the request chosen: its head, how its time was spent, one section at a time, and a window of its own.
 void MVCheckNetworkCard(MVWindow *window, MVNetworkPane *pane, NSDictionary *parts) {
   MVNetworkDetailView *card = [pane valueForKey:@"_detailView"];
   MVNetworkTable *list = [pane valueForKey:@"_list"];
@@ -79,17 +78,12 @@ void MVCheckNetworkCard(MVWindow *window, MVNetworkPane *pane, NSDictionary *par
   MVPump(0.1);
   MVLook(window, @"request");
   MVCheck(@"card: it stands beside the list at a width to read in, the row it belongs to in sight beside it", MVStands(card, pane) && MVStands(listCard, pane) && NSMinX([card convertRect:card.bounds toView:pane]) >= NSMaxX([listCard convertRect:listCard.bounds toView:pane]) && NSWidth(card.frame) >= 400 && NSHeight(card.frame) >= 400 && list.selected, NSStringFromRect(card.frame));
-  [window pokeClick:@"networkFull"];
-  MVPump(0.1);
-  MVLook(window, @"request-full");
-  MVCheck(@"card: opened full it has the pane, the list out of its way", card.full && MVStands(card, pane) && listCard.isHiddenOrHasHiddenAncestor && NSWidth(card.frame) > NSWidth(pane.frame) - 20 && NSHeight(card.frame) > 400, NSStringFromRect(card.frame));
-  list.onKey(@"escape");
-  MVCheck(@"card: Esc brings the list back, the request still chosen", !card.full && MVStands(row, MVNetworkTop(pane)) && MVStands(listCard, pane) && [list.selected.key isEqual:@"7"] && pane.detail.length, nil);
   list.onKey(@"open");
-  BOOL opened = card.full;
-  [window pokeClick:@"networkFull"];
   MVPump(0.1);
-  MVCheck(@"card: Return in the list opens it full, and its own button brings the list back", opened && !card.full && MVStands(listCard, pane), nil);
+  NSWindow *own = [[pane valueForKey:@"requestWindows"] objectForKey:@"7"];
+  MVCheck(@"card: Return in the list opens the request in a window of its own, named by its method and path, the card beside the list staying", own.isVisible && [own.title isEqual:@"GET /x"] && [own.subtitle isEqual:@"a.test"] && MVStands(card, pane) && MVStands(listCard, pane) && MVStands(row, MVNetworkTop(pane)) && [list.selected.key isEqual:@"7"], own.title);
+  [own close];
+  MVPump(0.05);
   MVCheckNetworkViews(window, pane, parts);
 }
 
@@ -115,20 +109,16 @@ void MVCheckNetworkKept(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sen
   [sent removeAllObjects];
   MVPokeListRow([pane valueForKey:@"_list"], @"GET /kept");
   MVPump(0.1);
-  NSArray<NSMenuItem *> *items = ((NSMenu *)[pane valueForKey:@"_menu"]).itemArray;
-  NSMenuItem *save = items[[items indexOfObjectPassingTest:^BOOL(NSMenuItem *one, __unused NSUInteger at, __unused BOOL *stop) {
-    return [one.identifier isEqual:@"networkSave"];
-  }]];
   [pane choose:@"networkSave"];
   [pane choose:@"networkReal"];
   [pane choose:@"networkClear"];
   NSArray *names = [sent valueForKey:@"name"];
-  MVCheck(@"kept: a stopped capture's request is asked for whole, and Save HAR and Clear List act on it, not Show Real Values", [names isEqual:(@[@"networkDetail", @"networkSave", @"networkClear"])] && [(id<NSMenuItemValidation>)pane validateMenuItem:save] && ![pane.detail hasSuffix:MVWord(@"The capture has ended, and the headers and bodies it kept went with it.")], [NSString stringWithFormat:@"%@ | %@", names, pane.detail]);
+  MVCheck(@"kept: a stopped capture's request is asked for whole, and Save HAR and Clear List act on it, not Show Real Values", [names isEqual:(@[@"networkDetail", @"networkSave", @"networkClear"])] && MVNetworkOffers(pane, @"networkSave") && ![pane.detail hasSuffix:MVWord(@"The capture has ended, and the headers and bodies it kept went with it.")], [NSString stringWithFormat:@"%@ | %@", names, pane.detail]);
   [pane show:@{@"op": @"network",
                @"capturing": @NO,
                @"ways": @[@"probe"]}];
   [pane choose:@"networkSave"];
-  MVCheck(@"kept: cleared, nothing is left to save", sent.count == 3 && ![(id<NSMenuItemValidation>)pane validateMenuItem:save] && pane.rows.count == 0, sent.description);
+  MVCheck(@"kept: cleared, nothing is left to save", sent.count == 3 && !MVNetworkOffers(pane, @"networkSave") && pane.rows.count == 0, sent.description);
 }
 
 /// The words that show under a view.

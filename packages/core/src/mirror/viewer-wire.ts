@@ -397,10 +397,15 @@ export type ViewerOrder = Staged &
           /** A picture's bytes as base64, whole, for the window to draw. */
           requestImage?: string;
           responseImage?: string;
+          /** A JSON body's keys and their types, as `capture_network` `read` `shape` gives them. */
+          requestShape?: string;
+          responseShape?: string;
         };
-        /** A request as a command, for the window to copy; and a rule made of a request's answer, for its field. */
-        curl?: string;
+        /** A request as code that makes it again, for the window to copy; and a rule made of a request's answer, for its field. */
+        copy?: string;
         rule?: string;
+        /** What differs between two requests, as `networkCompare` asked: the lines an agent's `diff=` gives. */
+        compare?: { id: number; diff: number; lines: string[] };
         /** That rule's parts, for a window's fields. */
         fields?: Record<string, string>;
       } & NetworkToldMore)

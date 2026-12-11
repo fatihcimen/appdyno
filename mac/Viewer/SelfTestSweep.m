@@ -329,6 +329,7 @@ static void sweepNetwork(MVWindow *window, NSSize size) {
   if (sheet) look(sheet, @"sheet: stop a capture");
   else [of(gCut, @"sheet: stop a capture") addObject:[@"no sheet stood " stringByAppendingString:gVariant]];
   if (sheet) [home endSheet:sheet returnCode:NSAlertThirdButtonReturn];
+  if (size.width >= 1240) MVSweepNetworkActs(pane);
   [pane show:@{@"op": @"network",
                @"capturing": @NO,
                @"ways": @[@"probe"]}];

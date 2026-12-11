@@ -66,8 +66,10 @@ static NSArray<NSToolbarItemIdentifier> *items(void) {
   home.backgroundColor = MVGroundColor();
   home.delegate = self;
   home.contentView = _root;
-  // one of its own: toolbars of one name follow each other's items, and each device's holds its own pane's views
-  NSToolbar *bar = [[NSToolbar alloc] initWithIdentifier:[NSString stringWithFormat:@"network %p", (void *)self]];
+  // one of its own: toolbars of one name follow each other's items, and each device's holds its own pane's views. Named
+  // by a count and not by the pane's address, which a pane made after one freed is given again
+  static NSUInteger made = 0;
+  NSToolbar *bar = [[NSToolbar alloc] initWithIdentifier:[NSString stringWithFormat:@"network.%lu", (unsigned long)++made]];
   bar.delegate = self;
   bar.displayMode = NSToolbarDisplayModeIconOnly;
   bar.allowsUserCustomization = NO;
@@ -158,6 +160,7 @@ static NSArray<NSToolbarItemIdentifier> *items(void) {
 
 /// Its device has gone: the window closes, and lets go of the pane it holds.
 - (void)leaveHome {
+  [self closeRequests];
   _home.delegate = nil;
   [_home close];
   _home.contentView = nil;

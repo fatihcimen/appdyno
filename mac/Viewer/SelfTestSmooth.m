@@ -94,6 +94,12 @@ static NSString *spread(Times t) {
   return [NSString stringWithFormat:@"%lu, p50 %.1f, p95 %.1f, longest %.1f ms of the main thread's CPU (wall p50 %.1f, p95 %.1f, longest %.1f)", (unsigned long)t.cpu.count, at(t.cpu, 0.5), at(t.cpu, 0.95), at(t.cpu, 1), at(t.wall, 0.5), at(t.wall, 0.95), at(t.wall, 1)];
 }
 
+double MVLongestHold(double seconds, void (^act)(void), NSString *_Nullable __autoreleasing *_Nullable said) {
+  Times t = passes(seconds, act);
+  if (said) *said = spread(t);
+  return at(t.cpu, 1);
+}
+
 /// Of each act's passes, the first, as the frame that shows the act.
 static Times firsts;
 

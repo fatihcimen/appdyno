@@ -7,9 +7,10 @@
 #import "NetworkPane.h"
 #import "Defaults.h"
 #import "Place.h"
+#import "Toast.h"
 #import "Words.h"
 
-static const double kBand = 28, kCardWide = 560, kRulesWide = 760;
+static const double kBand = 28, kCardWide = 560;
 
 static NSString *const kBodiesKept = @"networkBodies";
 
@@ -29,11 +30,13 @@ static NSString *const kBodiesKept = @"networkBodies";
 @implementation MVNetworkPane
 
 @synthesize onSend = _onSend, watching = _watching, answer = _answer;
+@dynamic rules;
 
 - (instancetype)initWithFrame:(NSRect)frame {
   if ((self = [super initWithFrame:frame])) {
     _ways = @[];
     _entries = _told = _found = @[];
+    _windows = [NSMutableDictionary dictionary];
     __weak MVNetworkPane *weak = self;
     _go = MVPlacePrimary(@"Start", @"networkGo", self, @selector(go:));
     _again = MVPlaceButton(@"Refresh", @"networkRead", self, @selector(readAgain:));
@@ -84,10 +87,10 @@ static NSString *const kBodiesKept = @"networkBodies";
     };
     _list.onKey = ^(NSString *key) {
       if ([key isEqual:@"escape"]) [weak leave];
-      if ([key isEqual:@"open"]) [weak openFull:YES];
+      if ([key isEqual:@"open"]) [weak detailAct:@"networkRequestWindow"];
     };
     _list.rowActions = ^(MVRow *row) {
-      return [weak actionsOn:row.key];
+      return [weak actionsOn:row];
     };
     _list.rowMenu = [NSMenu new];
     _list.rowMenu.delegate = self;
@@ -137,20 +140,20 @@ static NSString *const kBodiesKept = @"networkBodies";
   _cardPlace = place;
 }
 
-/// What is done to the whole capture, behind the pane's own button: each by the name the parent takes it by.
+/// What is done to the whole capture, behind the pane's own button: each by the name the parent takes it by. A HAR file
+/// is opened and saved from File, while the window is key.
 - (void)makeMenu {
   _menu = [NSMenu new];
   _menu.autoenablesItems = YES;
-  for (NSArray<NSString *> *one in @[@[@"networkSave", @"Save HAR", @"square.and.arrow.down"], @[@"networkClear", @"Clear List", @"trash"], @[@"networkReal", @"Show Real Values", @"eye"], @[@"networkByHost", @"By Host", @"server.rack"], @[@"networkByTime", @"By Time", @"clock"], @[@"networkHarOpen", @"Open HAR…", @"doc"]]) {
-    // how the list is ordered stands apart from what is done to the capture, and a file read apart from both
-    if ([one[0] isEqual:@"networkByHost"] || [one[0] isEqual:@"networkHarOpen"]) [_menu addItem:NSMenuItem.separatorItem];
+  for (NSArray<NSString *> *one in @[@[@"networkClear", @"Clear List", @"trash", @"Empties this list only: the capture keeps its requests for AI clients"], @[@"networkReal", @"Show Real Values", @"eye", @"Shows headers, cookies and bodies unhidden here; AI clients get them hidden"], @[@"networkByHost", @"By Host", @"server.rack", @""], @[@"networkByTime", @"By Time", @"clock", @""]]) {
+    // how the list is ordered stands apart from what is done to the capture
+    if ([one[0] isEqual:@"networkByHost"]) [_menu addItem:NSMenuItem.separatorItem];
     NSMenuItem *item = [_menu addItemWithTitle:MVWord(one[1]) action:@selector(menuChosen:) keyEquivalent:@""];
     item.target = self;
     item.identifier = one[0];
     item.image = [NSImage imageWithSystemSymbolName:one[2] accessibilityDescription:nil];
+    if ([one[3] length]) item.toolTip = MVWord(one[3]);
   }
-  [_menu itemAtIndex:1].toolTip = MVWord(@"Empties this list only: the capture keeps its requests for AI clients");
-  [_menu itemAtIndex:2].toolTip = MVWord(@"Shows headers, cookies and bodies unhidden here; AI clients get them hidden");
   _more = [MVSymbolButton buttonNamed:@"networkMore" symbol:@"ellipsis.circle" size:15 label:@"More" target:self action:@selector(openMenu:)];
 }
 
@@ -195,10 +198,16 @@ static NSString *const kBodiesKept = @"networkBodies";
   // the order is this window's, kept while it is open
   if ([name isEqual:@"networkByHost"] || [name isEqual:@"networkByTime"]) return [_list sortBy:[name isEqual:@"networkByTime"] ? @"at" : @"host"];
   if ([name isEqual:@"networkHarOpen"]) return [self pickHar];
+  // what is done to the request chosen, or to the two chosen, as its Actions do it
+  if ([MVNetworkDeedNames() containsObject:name]) return [self detailAct:name];
   if (![self acts:name]) return;
+  if ([name isEqual:@"networkSave"]) return [self saveHar];
   if (![name isEqual:@"networkReal"]) return [self send:name];
   self.real = !_real;
   [self showDetail:_list.selected.key];
+  // each request open in a window of its own is asked for again, as it was sent or hidden
+  [self askRequests];
+  [self followRequests];
 }
 
 - (BOOL)real {
@@ -214,21 +223,14 @@ static NSString *const kBodiesKept = @"networkBodies";
     if (_closing && m[@"ok"]) [_side.hostWindow close];
     return;
   }
-  // one request whole, asked for as it was chosen: nothing else of the pane changes
-  if ([m[@"detail"] isKindOfClass:NSDictionary.class]) {
-    _wholeKey = [m[@"detail"][@"id"] description];
-    _parts = [m[@"detail"][@"request"] isKindOfClass:NSDictionary.class] ? m[@"detail"] : nil;
-    [self showDetail:_list.selected.key];
-    return;
-  }
+  // what is told of one request goes to the cards that show it, beside the list and in windows of their own: nothing
+  // else of the pane changes
+  if ([m[@"detail"] isKindOfClass:NSDictionary.class] || [m[@"messages"] isKindOfClass:NSDictionary.class] || [m[@"held"] isKindOfClass:NSDictionary.class] || [m[@"repeat"] isKindOfClass:NSDictionary.class]) return [self tellRequests:m];
   if (m[@"phone"]) return [self showPhone:m[@"phone"]];
-  if ([m[@"messages"] isKindOfClass:NSDictionary.class]) return [_detailView showMessages:m[@"messages"]];
-  if ([m[@"held"] isKindOfClass:NSDictionary.class]) return [_detailView showHeld:m[@"held"]];
-  if ([m[@"repeat"] isKindOfClass:NSDictionary.class]) return [_detailView showRepeat:m[@"repeat"]];
-  if ([m[@"curl"] isKindOfClass:NSString.class]) {
-    MVCopyText(m[@"curl"], MVPlaceBoard());
-    NSButton *copied = MVFindControl(_detailView, @"networkCurl");
-    if (copied) MVSayCopied(copied);
+  if ([m[@"compare"] isKindOfClass:NSDictionary.class]) return [self showCompare:m[@"compare"]];
+  if ([m[@"copy"] isKindOfClass:NSString.class]) {
+    MVCopyText(m[@"copy"], MVPlaceBoard());
+    MVToast(_copyIn ?: _home, MVWord(@"Copied"), nil, nil);
     return;
   }
   // a rule made of a request's answer stands in the rules' field, for a person to set
@@ -276,10 +278,12 @@ static NSString *const kBodiesKept = @"networkBodies";
   if (!capturing && _real) self.real = NO;
   BOOL began = capturing && !_capturing;
   _capturing = capturing;
-  // a capture that begins is looked in anew for what the filter holds
+  // a capture that begins is looked in anew for what the filter holds; it numbers its requests anew, so what a window
+  // of its own showed is no request of it
   if (began) {
     _soughtKey = nil;
     [self seek];
+    [self closeRequests];
   }
   _since = [m[@"since"] isKindOfClass:NSNumber.class] ? [NSDate dateWithTimeIntervalSince1970:[m[@"since"] doubleValue] / 1000] : _since;
   _noteSaid = [m[@"note"] isKindOfClass:NSString.class] ? m[@"note"] : nil;
@@ -369,11 +373,6 @@ static void stand(NSView *view, NSStackView *stack, NSUInteger at, BOOL wide) {
   _note.stringValue = [notes componentsJoinedByString:@"\n"];
   _note.hidden = _onRules || !notes.count;
   _slack.hidden = !_split.hidden || _onRules;
-  // a request opened full has the pane: the bands and the list give it their room, and take it back as it closes
-  if (_full && (!_list.selected || _split.hidden)) _full = NO;
-  if (_full) _note.hidden = YES;
-  _listCard.hidden = _full;
-  _detailView.full = _full;
   [_split adjustSubviews];
   // how the list is ordered is offered wherever there is a list; what acts on the capture, while one with rules runs;
   // and a HAR is opened from it wherever the pane is
@@ -403,44 +402,6 @@ static void stand(NSView *view, NSStackView *stack, NSUInteger at, BOOL wide) {
 
 - (MVFilterField *)filter {
   return _filter;
-}
-
-/// The rules, made as they first show or are asked of, with what the parent said of them: their form's choices and boxes,
-/// laid out with the pane while they stood hidden, held its first show for 60 ms.
-- (MVNetworkRules *)rules {
-  if (_rules) return _rules;
-  _rules = [MVNetworkRules new];
-  __weak MVNetworkPane *weak = self;
-  _rules.onSend = ^(NSDictionary *message) {
-    MVPaneSend(weak, message);
-  };
-  _rules.onDone = ^{
-    [weak sectionChosen:0];
-  };
-  _rules.hidden = YES;
-  // as wide as a form reads at, in the middle of what the window gives it
-  NSView *place = [NSView new];
-  place.hidden = YES;
-  _rules.translatesAutoresizingMaskIntoConstraints = NO;
-  [place addSubview:_rules];
-  NSLayoutConstraint *fill = [_rules.widthAnchor constraintEqualToAnchor:place.widthAnchor];
-  // under what keeps the window's size: above it, the window would shrink to the form's widest
-  fill.priority = NSLayoutPriorityWindowSizeStayPut - 1;
-  [NSLayoutConstraint activateConstraints:@[
-    [_rules.topAnchor constraintEqualToAnchor:place.topAnchor],
-    [_rules.bottomAnchor constraintEqualToAnchor:place.bottomAnchor],
-    [_rules.centerXAnchor constraintEqualToAnchor:place.centerXAnchor],
-    [_rules.widthAnchor constraintLessThanOrEqualToConstant:kRulesWide],
-    [_rules.widthAnchor constraintLessThanOrEqualToAnchor:place.widthAnchor],
-    fill,
-  ]];
-  _rulesPlace = place;
-  [_column insertArrangedSubview:place atIndex:[_column.arrangedSubviews indexOfObject:_slack]];
-  // the column's own alignment holds no view put in it later
-  [place.widthAnchor constraintEqualToAnchor:_column.widthAnchor].active = YES;
-  [_rules show:_rulesSaid];
-  [_rules showStrict:_strictSaid unmatched:_unmatchedSaid];
-  return _rules;
 }
 
 - (NSString *)detail {

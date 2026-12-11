@@ -35,7 +35,6 @@ const MVWordRow MVWordTableNetwork[] = {
     // a request sent again from this Mac, from its card, and the question a method that may change things asks
     {"Repeat", "Yinele"},
     {"Edit and Repeat", "Düzenle ve Yinele"},
-    {"Repeat: send it again from this Mac", "Yinele: bu Mac'ten yeniden gönder"},
     {"Send Again", "Yeniden Gönder"},
     {"Edit it, then send it again from this Mac.", "Düzenleyin, sonra bu Mac'ten yeniden gönderin."},
     {"Sent again from this Mac", "Bu Mac'ten yeniden gönderildi"},
@@ -71,7 +70,9 @@ const MVWordRow MVWordTableNetwork[] = {
     {"That HAR file holds no request", "O HAR dosyasında hiç istek yok"},
     {"That file could not be read as a HAR", "O dosya bir HAR olarak okunamadı"},
     {"The HAR file changed since it was opened. Open it again", "HAR dosyası açıldığından beri değişti. Yeniden açın"},
-    {"A HAR file opened here is read only: nothing is copied, mocked or sent again from it.", "Burada açılan bir HAR dosyası salt okunurdur: ondan hiçbir şey kopyalanmaz, sahtelenmez ya da yeniden gönderilmez."},
+    {"A HAR file is read only: nothing is copied, mocked or sent again from it", "HAR dosyası salt okunurdur: ondan hiçbir şey kopyalanmaz, sahtelenmez ya da yeniden gönderilmez"},
+    {"Save HAR…", "HAR Kaydet…"},
+    {"HAR saved", "HAR kaydedildi"},
     {"As the HAR file has them", "HAR dosyasında yazdığı gibi"},
     // an iPhone's card for appdyno's proxy over Wi-Fi, its steps in the iPhone's own Settings' words
     {"iPhone over Wi-Fi", "Wi-Fi üzerinden iPhone"},
@@ -91,6 +92,20 @@ const MVWordRow MVWordTableNetwork[] = {
     {"Settings, General, VPN & Device Management: %@, Install.", "Ayarlar, Genel, VPN ve Aygıt Yönetimi: %@, Yükle."},
     {"Settings, General, About, Certificate Trust Settings: full trust for %@.", "Ayarlar, Genel, Hakkında, Sertifika Güven Ayarları: %@ için tam güven."},
     {"To undo: Remove Profile there, and Configure Proxy: Off.", "Geri almak için: orada Profili Sil, ve Proxy’yi Ayarla: Kapalı."},
+    // what is done to a request, in its card's Actions, a row's menu and the menu bar's Network menu
+    {"Actions", "Eylemler"},
+    {"Open in Window", "Pencerede Aç"},
+    {"Copy as fetch", "fetch Olarak Kopyala"},
+    {"Copy as URLSession", "URLSession Olarak Kopyala"},
+    {"Copy as fetch with Real Values", "Gerçek Değerlerle fetch Olarak Kopyala"},
+    {"Copy as URLSession with Real Values", "Gerçek Değerlerle URLSession Olarak Kopyala"},
+    // a JSON body's shape, as an agent reads it
+    {"Shape", "Şekil"},
+    {"Body or its shape", "Metin ya da şekli"},
+    // two requests compared
+    {"What differs between #%@ and #%@", "#%1$@ ile #%2$@ arasında farklı olanlar"},
+    {"What differs", "Farklı olanlar"},
+    {"Compare reads their headers and bodies, which were not kept. Start a capture that keeps them", "Karşılaştırma başlıklarını ve gövdelerini okur; bunlar tutulmadı. Onları tutan bir yakalama başlatın"},
     // the Network window: its columns, its toolbar, and the pane's summary in the Inspector
     {"Size", "Boyut"},
     {"Duration", "Süre"},

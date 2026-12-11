@@ -272,11 +272,12 @@ static void checkRows(MVWindow *window, MVNetworkPane *pane) {
   MVCheck(@"rows: a request is found by the number an agent names it by", [titles(pane) isEqual:@"POST /v1/pay"], titles(pane));
   pane.filter.words = @"";
   NSArray<NSString *> *offered = [list.rowActions(rows[3]) valueForKey:@"name"];
-  NSArray<NSString *> *deeds = @[MVWord(@"Copy as cURL"), MVWord(@"Mock This Answer"), MVWord(@"Pause Requests Like This"), MVWord(@"Pause Answers Like This"), MVWord(@"Copy Address"), MVWord(@"Show Only This Host")];
+  // all that acts on it now, as its card's Actions and its menu have them: two are compared, and one is chosen here
+  NSArray<NSString *> *deeds = @[MVWord(@"Open in Window"), MVWord(@"Copy as cURL"), MVWord(@"Copy as fetch"), MVWord(@"Copy as URLSession"), MVWord(@"Copy Address"), MVWord(@"Mock This Answer"), MVWord(@"Repeat"), MVWord(@"Edit and Repeat"), MVWord(@"Pause Requests Like This"), MVWord(@"Pause Answers Like This"), MVWord(@"Show Only This Host")];
   MVCheck(@"rows: what is done to a request is offered on its row, to a screen reader as in its menu", [offered isEqual:deeds] && list.rowMenu.delegate == (id)pane, [offered componentsJoinedByString:@"|"]);
   [list.rowActions(rows[3])[4] handler]();
   MVCheck(@"rows: Copy Address copies the request's address", [[MVPlaceBoard() stringForType:NSPasteboardTypeString] isEqual:@"https://pay.test/v1/pay"], [MVPlaceBoard() stringForType:NSPasteboardTypeString]);
-  [list.rowActions(rows[3])[5] handler]();
+  [list.rowActions(rows[3]).lastObject handler]();
   MVCheck(@"rows: Show Only This Host narrows the list to it", [pane.filter.words isEqual:@"pay.test"] && pane.rows.count == 5, pane.filter.words);
   pane.filter.words = @"";
 }
@@ -337,13 +338,13 @@ static void checkRequest(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
   MVCheck(@"detail: one whose headers and bodies were not kept says so and what to do, in Turkish too", [notKept hasSuffix:@"Başlıkları ve gövdeleri tutulmadı. Okumak için onları tutan bir yakalama başlatın."], notKept);
   MVCheckNetworkCard(window, pane, parts);
   [sent removeAllObjects];
-  [window pokeClick:@"networkCurl"];
+  [pane choose:@"networkCurl"];
   MVPump(0.1);
   NSDictionary *curl = @{@"op": @"control",
                          @"name": @"networkCurl",
                          @"id": @7};
   MVCheck(@"request: Copy as cURL asks for the request chosen, hidden as an answer is", [sent.lastObject isEqual:curl], [sent.lastObject description]);
-  [pane show:@{@"op": @"network", @"curl": @"curl -X GET 'https://a.test/x'"}];
+  [pane show:@{@"op": @"network", @"copy": @"curl -X GET 'https://a.test/x'"}];
   MVCheck(@"request: and copies what the parent gives", [[MVPlaceBoard() stringForType:NSPasteboardTypeString] isEqual:@"curl -X GET 'https://a.test/x'"], [MVPlaceBoard() stringForType:NSPasteboardTypeString]);
   MVCheck(@"capture: real values are not shown until a person asks", !pane.real, nil);
   [sent removeAllObjects];
@@ -354,14 +355,14 @@ static void checkRequest(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
                           @"real": @YES};
   NSButton *more = [pane valueForKey:@"_more"];
   MVCheck(@"capture: asked for, the request chosen is asked for again as it was sent, and the pane's button says they show", pane.real && [sent.lastObject isEqual:whole] && [more.toolTip isEqual:MVWord(@"More. Real values show in this window.")], [sent.lastObject description]);
-  [window pokeClick:@"networkCurl"];
+  [pane choose:@"networkCurl"];
   MVPump(0.1);
   MVCheck(@"request: and so is its command", [sent.lastObject[@"real"] isEqual:@YES] && [sent.lastObject[@"name"] isEqual:@"networkCurl"], [sent.lastObject description]);
   [pane choose:@"networkReal"];
   [pane choose:@"networkSave"];
   NSDictionary *save = @{@"op": @"control", @"name": @"networkSave"};
   MVCheck(@"capture: Save HAR and Clear List are the parent's to do, each by its name", [sent.lastObject isEqual:save] && !pane.real, [sent.lastObject description]);
-  [window pokeClick:@"networkMockFrom"];
+  [pane choose:@"networkMockFrom"];
   MVPump(0.1);
   NSDictionary *mock = @{@"op": @"control",
                          @"name": @"networkMockFrom",
@@ -396,7 +397,7 @@ static void checkRequest(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
 /// A capture that ended: its list and the filter stay, and what needs a capture that runs is off, with why.
 static void checkStopped(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
   NSArray<NSDictionary *> *left = @[request(7, @"GET", @"https://a.test/x", 200, 3), request(8, @"POST", @"https://b.test/pay", 500, 9)];
-  NSButton *go = [pane valueForKey:@"_go"], *more = [pane valueForKey:@"_more"], *curl = MVFindControl(pane, @"networkCurl");
+  NSButton *go = [pane valueForKey:@"_go"], *more = [pane valueForKey:@"_more"], *actions = MVFindControl(pane, @"networkActions");
   NSTextField *state = [pane valueForKey:@"_state"];
   [pane show:probing(left, @{})];
   [pane show:@{@"op": @"network",
@@ -413,12 +414,12 @@ static void checkStopped(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
   [sent removeAllObjects];
   [pane choose:@"networkSave"];
   [pane choose:@"networkReal"];
-  MVCheck(@"stopped: what reads the capture is off, asks for nothing, and the pane says why; its list is still ordered by host or time", !curl.enabled && [curl.toolTip isEqual:pane.note] && more.enabled && sent.count == 0 && !pane.real && [pane.note hasPrefix:MVWord(@"The capture has ended.")] && [more.toolTip isEqual:MVWord(@"The capture ended: search still works; copy, mock and save need it running")] && [pane.detail hasPrefix:@"POST https://b.test/pay"] && [pane.detail hasSuffix:MVWord(@"The capture has ended, and the headers and bodies it kept went with it.")], [NSString stringWithFormat:@"%@ | %@", sent, pane.note]);
+  MVCheck(@"stopped: what reads the capture is off, asks for nothing, and the pane says why; its list is still ordered by host or time", !MVNetworkOffers(pane, @"networkCurl") && [actions.toolTip isEqual:MVWord(@"The capture ended: search still works; copy, mock and save need it running")] && more.enabled && sent.count == 0 && !pane.real && [pane.note hasPrefix:MVWord(@"The capture has ended.")] && [more.toolTip isEqual:MVWord(@"The capture ended: search still works; copy, mock and save need it running")] && [pane.detail hasPrefix:@"POST https://b.test/pay"] && [pane.detail hasSuffix:MVWord(@"The capture has ended, and the headers and bodies it kept went with it.")], [NSString stringWithFormat:@"%@ | %@", sent, pane.note]);
   MVLook(window, @"stopped");
   MVCheck(@"stopped: its note comes in the window's own size, the list and the request under it", NSHeight(pane.home.frame) < 1000 && NSHeight([[pane valueForKey:@"_split"] frame]) > 300, NSStringFromRect(pane.home.frame));
   pane.filter.words = @"";
   [pane show:probing(left, @{})];
-  MVCheck(@"stopped: a capture that runs again has them back", more.enabled && !pane.note.length && curl.enabled && MVStands(curl, pane), pane.note);
+  MVCheck(@"stopped: a capture that runs again has them back", more.enabled && !pane.note.length && MVNetworkOffers(pane, @"networkCurl") && !actions.toolTip && MVStands(actions, pane), pane.note);
   [pane show:@{@"op": @"network",
                @"capturing": @"bytes",
                @"since": @1793000000000,
@@ -435,6 +436,7 @@ void MVCheckNetwork(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDict
   checkRows(window, pane);
   MVCheckNetworkTable(window, pane);
   checkRequest(window, pane, sent);
+  MVCheckNetworkActs(window, pane, sent);
   MVCheckNetworkRules(window, pane, sent);
   [window pokeClick:@"networkShowRequests"];
   MVPump(0.1);

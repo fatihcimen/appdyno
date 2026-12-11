@@ -22,7 +22,6 @@ export type Control =
         | 'measureStop'
         | 'networkClear'
         | 'networkRead'
-        | 'networkSave'
         | 'reconnect'
         | 'record'
         | 'recordFlow'
@@ -50,7 +49,16 @@ export type Control =
   | { name: 'replayFlow'; file: string }
   | { name: 'links'; app?: string }
   | { name: 'networkStart'; via: NetworkVia; bodies?: boolean }
-  | { name: 'networkDetail' | 'networkCurl'; id: number; real?: boolean }
+  /** One request whole; and as code that makes it again, a shell's, a web page's or an Apple app's, to copy. */
+  | {
+      name: 'networkDetail' | 'networkCurl' | 'networkFetch' | 'networkUrlSession';
+      id: number;
+      real?: boolean;
+    }
+  /** What differs between two requests, `diff` the earlier, in the lines `capture_network` `read` `diff=` gives. */
+  | { name: 'networkCompare'; id: number; diff: number; real?: boolean }
+  /** The capture as a HAR, in the file a person chose, or on the Desktop where none. */
+  | { name: 'networkSave'; file?: string }
   | { name: 'networkMockFrom'; id: number }
   /** One rule, by the name the window was told it by: with none, a new one after the rest. */
   | { name: 'networkRuleSave'; id?: string; rule?: string; fields?: Record<string, string> }

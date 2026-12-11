@@ -237,15 +237,10 @@ static void checkPicture(MVWindow *window, MVNetworkPane *pane, NSDictionary *pa
 }
 
 void MVCheckNetworkHar(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
-  NSMenu *menu = [pane valueForKey:@"_menu"];
-  NSMenuItem *item = menu.itemArray[[menu.itemArray indexOfObjectPassingTest:^BOOL(NSMenuItem *one, __unused NSUInteger at, __unused BOOL *stop) {
-    return [one.identifier isEqual:@"networkHarOpen"];
-  }]];
   [pane show:@{@"op": @"network",
                @"capturing": @NO,
                @"ways": @[]}];
-  NSButton *more = [pane valueForKey:@"_more"];
-  MVCheck(@"har: Open HAR is offered on a device with no way to capture, from the pane's own button", !more.hidden && more.enabled && [pane validateMenuItem:item], nil);
+  MVCheck(@"har: Open HAR is offered on a device with no way to capture, from File while the window is key", MVNetworkOffers(pane, @"networkHarOpen"), nil);
   // a capture runs, with a rule an agent set: the file holds the list over it
   [pane show:@{@"op": @"network",
                @"capturing": @"probe",
@@ -284,7 +279,7 @@ void MVCheckNetworkHar(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSD
   NSButton *go = [pane valueForKey:@"_go"];
   MVLook(window, @"har");
   NSString *named = [@"ci run.har, " stringByAppendingString:MVFormat(@"%@ requests", @[@"2"])];
-  BOOL quiet = [[pane valueForKey:@"_sections"] isHidden] && [[pane valueForKey:@"_throttle"] isHidden] && [[pane valueForKey:@"_again"] isHidden] && [[pane valueForKey:@"_dot"] isHidden] && ![pane validateMenuItem:[menu itemAtIndex:0]];
+  BOOL quiet = [[pane valueForKey:@"_sections"] isHidden] && [[pane valueForKey:@"_throttle"] isHidden] && [[pane valueForKey:@"_again"] isHidden] && [[pane valueForKey:@"_dot"] isHidden] && !MVNetworkOffers(pane, @"networkSave");
   NSString *seen = [NSString stringWithFormat:@"%lu | %@ | %@ | %d %d | %@", (unsigned long)pane.rows.count, state.accessibilityLabel, go.title, MVStands(go, MVNetworkTop(pane)), quiet, pane.note];
   MVCheck(@"har: its requests stand in the list, its row named by the file with Close, and nothing of a capture offered", pane.rows.count == 2 && [state.accessibilityLabel isEqual:named] && [go.title isEqual:MVWord(@"Close")] && MVStands(go, MVNetworkTop(pane)) && quiet && !pane.note.length, seen);
   MVCheck(@"har: what the pane knows of the capture under it stands, so that a window that closes still asks before it ends another's rule", [[pane valueForKey:@"_capturing"] isEqual:@"probe"] && [[pane valueForKey:@"_othersRules"] boolValue], nil);
@@ -310,9 +305,9 @@ void MVCheckNetworkHar(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSD
   MVPump(0.1);
   MVNetworkDetailView *card = [pane valueForKey:@"_detailView"];
   MVWaterfall *fall = [card valueForKey:@"_fall"];
-  NSButton *curl = MVFindControl(card, @"networkCurl");
-  NSString *readOnly = MVWord(@"A HAR file opened here is read only: nothing is copied, mocked or sent again from it.");
-  MVCheck(@"har: its request's card is a capture's, its phases as the file has them, and nothing acts on it, with why", [card.shown isEqual:@"{\n  \"ok\": true\n}"] && fall.spans.count == 5 && [fall.toolTip isEqual:[NSString stringWithFormat:@"HTTP/2\n%@", MVWord(@"As the HAR file has them")]] && !curl.enabled && [curl.toolTip isEqual:readOnly], fall.toolTip);
+  NSButton *actions = MVFindControl(card, @"networkActions");
+  NSString *readOnly = MVWord(@"A HAR file is read only: nothing is copied, mocked or sent again from it");
+  MVCheck(@"har: its request's card is a capture's, its phases as the file has them, and nothing acts on it, with why", [card.shown isEqual:@"{\n  \"ok\": true\n}"] && fall.spans.count == 5 && [fall.toolTip isEqual:[NSString stringWithFormat:@"HTTP/2\n%@", MVWord(@"As the HAR file has them")]] && !MVNetworkOffers(pane, @"networkCurl") && [actions.toolTip isEqual:readOnly], fall.toolTip);
   // a name as long as the one Save HAR gives: Close stands whole beside it, and the name, the person's, is cut in its
   // middle where the row has no room for it, and said whole to a screen reader and in its tooltip
   NSString *saved = @"appdyno network 2026-11-22-04-55-12.har";

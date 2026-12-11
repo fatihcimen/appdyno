@@ -601,13 +601,13 @@ describe("a window's Network pane", () => {
     // a command that makes the request again, hidden unless asked otherwise
     pane.onWindow({ op: 'control', name: 'networkCurl', id: 0 });
     await expect
-      .poll(() => said(t)?.curl)
+      .poll(() => said(t)?.copy)
       .toBe(
         "curl -X POST 'https://a.test/login?token=•••' -H 'Authorization: •••' -H 'Accept: */*' --data-raw '{\"password\":\"•••\"}'",
       );
     pane.onWindow({ op: 'control', name: 'networkCurl', id: 0, real: true });
     await expect
-      .poll(() => said(t)?.curl)
+      .poll(() => said(t)?.copy)
       .toBe(
         "curl -X POST 'https://a.test/login?token=abc123' -H 'Authorization: Bearer abcdefgh12345678' -H 'Accept: */*' --data-raw '{\"password\":\"hunter2\"}'",
       );

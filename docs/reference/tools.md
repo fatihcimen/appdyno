@@ -890,7 +890,7 @@ device_id   # the phone's
 
 A name is taken whole and in any case, so `x-user` is not `x-user-agent`. It is letters, digits, `_`, `-` and `.`, 64 at the most; a line that is anything else names nothing, and the first 100 names count. A listed header's value is hidden to the end of its line, and a field's as a credential's is, in JSON, a form or a query. The file is looked for where a run finds a project's `.appdyno/test.json`: in the nearest folder, at or above the one the server is started in, that holds `.appdyno` or `.git`. It is read once, as the server starts, so a change to it takes a restart. A file that is not there, is over 64 kB or cannot be read names nothing and fails no call, as it only ever hides more; a server with no project folder, as the Mac app opened from the Dock, has none.
 
-**Real values** stay a person's choice and never an agent's. In the Mac app, Show Real Values and Copy as cURL with Real Values show a request as it was sent, in that window alone. `send` sends a request again with the credentials the capture kept ([below](#sending-a-request-again)), and its answer is cleaned as any other.
+**Real values** stay a person's choice and never an agent's. In the Mac app, Show Real Values and Copy as cURL, fetch or URLSession with Real Values show a request as it was sent, in that window alone. `send` sends a request again with the credentials the capture kept ([below](#sending-a-request-again)), and its answer is cleaned as any other.
 
 ### Mock rules
 

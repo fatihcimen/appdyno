@@ -130,6 +130,9 @@ NSDictionary *MVAuditOf(NSUInteger count);
 void MVJudgeTime(NSString *name, BOOL ok, NSString *detail);
 /// How smoothly the hub moves as a person moves it, a pass of the main thread at a time.
 void MVCheckSmooth(NSString *_Nullable fixtures);
+/// The longest pass of the main thread, by its CPU time in ms, from `act` until `seconds` have run, a sheet's slide a
+/// pass a frame; and all of them said.
+double MVLongestHold(double seconds, void (^act)(void), NSString *_Nullable __autoreleasing *_Nullable said);
 /// Every surface in both languages and looks, small and large: words whole, controls named, and pictures where asked.
 void MVCheckSweep(void);
 /// A button's or a menu item's words as the Mac writes them: title case, but for short words inside and names.
@@ -239,6 +242,21 @@ void MVCheckNetworkPhone(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
 /// What the card shows beside its text: how the time was spent, a JSON body as a tree, a picture; and a HAR opened.
 void MVCheckNetworkViews(MVWindow *window, MVNetworkPane *pane, NSDictionary *parts);
 void MVCheckNetworkHar(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent);
+/// What is done to one request, by the same list in its card's Actions, a row's menu and the menu bar: each sent as an
+/// agent's op takes it, a request in a window of its own, two compared, a JSON body's shape, and File's HAR items; in
+/// time with 2,000 requests listed.
+void MVCheckNetworkActs(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent);
+/// A capture by the probe that keeps headers and bodies, with these requests, as the parent tells it.
+NSDictionary *MVNetworkProbing(NSArray<NSDictionary *> *entries);
+/// How long `step` takes, drawn, in milliseconds.
+double MVNetworkTimed(NSWindow *window, void (^step)(void));
+/// The text view of that name under a view.
+NSTextView *_Nullable MVFindText(NSView *view, NSString *name);
+/// Whether the menu bar's item of that name acts now, on the request chosen, as the Network window being key asks it.
+BOOL MVNetworkOffers(MVNetworkPane *pane, NSString *name);
+/// Its surfaces for the sweep: a long reason on the card, Actions open, a request in its own window, two compared, and
+/// a JSON body's shape.
+void MVSweepNetworkActs(MVNetworkPane *pane);
 /// Tools, on the hub Connect a Phone's checks leave.
 void MVCheckTools(MVHub *hub);
 /// A check of what a real click on a table's row did: said by name, with why, where a table takes no click from this test.

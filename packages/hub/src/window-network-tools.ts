@@ -2,29 +2,36 @@ import { copyFileSync, mkdirSync, renameSync, rmSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { stateDir, type Device, type NetworkDetail, type NetworkEntry } from '@appdyno/core';
+import { jsonOf } from '@appdyno/flows';
 import {
   captures,
   cleanHeaders,
   wayOf,
   detailLines,
+  diffLines,
   harIds,
   harRequest,
   redactNetwork,
   ruleFromRequest,
   ruleLine,
+  shapeOf,
   type Policy,
 } from '@appdyno/ops';
 
+import { copyAs, type CopyForm } from './window-network-copy.js';
 import { ruleFields } from './window-network-rules.js';
 
 export const NO_REQUEST = 'That request is no longer in the capture';
+export const SAVED = 'HAR saved';
+export const NOT_KEPT =
+  'Compare reads their headers and bodies, which were not kept. Start a capture that keeps them';
 export const TOO_LONG =
   'Its answer is too long for a rule here. Save it to a file and use body=@file';
 /** A rule's line holds this much: an answer past it goes in a file, where this window's server has a folder for one. */
 const MAX_RULE = 4_000;
 
 /** A request whole; one a stopped capture kept has its phases as its HAR holds them. */
-type Whole = { entry: NetworkEntry; detail: NetworkDetail | undefined; timings?: object };
+export type Whole = { entry: NetworkEntry; detail: NetworkDetail | undefined; timings?: object };
 type Called = { answer: { ok: boolean; text: string }; data: Record<string, unknown> | undefined };
 
 /**
@@ -74,6 +81,25 @@ function keptCapture(serial: string) {
   };
 }
 
+/** A file moved, or copied and removed where it goes to another disk, which a rename cannot reach. */
+const moveFile = (from: string, to: string) => {
+  try {
+    renameSync(from, to);
+  } catch {
+    copyFileSync(from, to);
+    rmSync(from, { force: true });
+  }
+};
+
+/** What a body that is JSON is made of, as an agent's `shape` says it; none of a body that is not. */
+const shapes = (d: NetworkDetail) => {
+  const [sent, got] = [jsonOf(d.requestBody), jsonOf(d.responseBody)];
+  return {
+    ...(sent && { requestShape: shapeOf(sent.value) }),
+    ...(got && { responseShape: shapeOf(got.value) }),
+  };
+};
+
 /**
  * One request in its parts, for a window to set out and name in its own language: what the list says of it, what
  * the session measured, and its headers and bodies where they were kept, cleaned as its lines are.
@@ -104,6 +130,8 @@ const parts = (e: NetworkEntry, d: NetworkDetail | undefined, show: (text: strin
     // a picture is a person's to see, drawn in their window alone
     ...(d.requestImage !== undefined && { requestImage: d.requestImage }),
     ...(d.responseImage !== undefined && { responseImage: d.responseImage }),
+    // a JSON body's keys and their types, as `read` `shape` gives an agent them: of the body as it was, with no value
+    ...shapes(d),
   }),
   // a socket's or a stream's messages, before it ends as after
   ...(d?.messages && {
@@ -114,9 +142,6 @@ const parts = (e: NetworkEntry, d: NetworkDetail | undefined, show: (text: strin
   }),
 });
 
-/** A word of a shell, whatever it holds. */
-const quoted = (s: string) => `'${s.replaceAll("'", "'\\''")}'`;
-
 /**
  * What a person does with one request in the Network pane beyond reading the list: see it whole, copy it as a command,
  * make a rule of its answer, and keep the capture as a file. All of it is read from the capture an agent reads.
@@ -125,6 +150,23 @@ const quoted = (s: string) => `'${s.replaceAll("'", "'\\''")}'`;
  * shown and copied as they were sent. It reaches only this window. What an agent gets is the op's answer, which is
  * cleaned whatever a window shows; a rule made here is cleaned too, as an agent lists the rules.
  */
+/** A rule's line that answers a request's address as the server did: its status, its type and its body, cleaned. */
+function mockLine({ entry, detail }: Whole, clean: (text: string) => string) {
+  const url = new URL(entry.url ?? '');
+  const type = Object.entries(detail?.responseHeaders ?? {}).find(([name]) =>
+    /^content-type$/i.test(name),
+  )?.[1];
+  return [
+    JSON.stringify(`${url.host}${url.pathname}`),
+    ...(entry.method && entry.method !== 'GET' ? [`method=${entry.method}`] : []),
+    `status=${entry.status ?? 200}`,
+    ...(type ? [`type=${JSON.stringify(type)}`] : []),
+    ...(detail?.responseBody === undefined
+      ? []
+      : [`body=${JSON.stringify(clean(detail.responseBody))}`]),
+  ].join(' ');
+}
+
 export function networkTools(
   device: Device,
   policy: Policy,
@@ -151,23 +193,32 @@ export function networkTools(
     else answer({ ok: false, text: NO_REQUEST });
   };
 
-  /** A HAR for a person, on their Desktop by its name of that time, moved or copied there, with what the pane then says. */
-  const toDesktop = (stamp: string, from: string, said: string, move: boolean) => {
-    const file = join(homedir(), 'Desktop', `appdyno network ${stamp}.har`);
-    mkdirSync(join(homedir(), 'Desktop'), { recursive: true });
-    if (move) renameSync(from, file);
+  /**
+   * A HAR for a person, where they chose in a save panel or on their Desktop by its name of that time, moved or copied
+   * there, with what the pane then says.
+   */
+  const deliver = (
+    o: { stamp: string; file?: string | undefined },
+    from: string,
+    said: string,
+    move: boolean,
+  ) => {
+    const desktop = join(homedir(), 'Desktop');
+    const file = o.file ?? join(desktop, `appdyno network ${o.stamp}.har`);
+    if (!o.file) mkdirSync(desktop, { recursive: true });
+    if (move) moveFile(from, file);
     else copyFileSync(from, file);
-    answer({ ok: true, text: said, file });
+    answer({ ok: true, text: o.file ? SAVED : said, file });
   };
 
-  /** Where the op writes a HAR for a person, and what moves it to their Desktop once the op said it was written. */
-  const har = (stamp: string) => {
+  /** Where the op writes a HAR for a person, and what moves it where it goes once the op said it was written. */
+  const har = (stamp: string, file?: string) => {
     const made = join(stateDir(), 'exports', `appdyno network ${stamp}.har`);
     return {
       made,
       keep: (data: Record<string, unknown>, said: string) => {
         if (!data.saved) return false;
-        toDesktop(stamp, made, said, true);
+        deliver({ stamp, file }, made, said, true);
         return true;
       },
     };
@@ -195,44 +246,56 @@ export function networkTools(
     });
   };
 
+  /** What differs between two requests whole, as the op's `diff=` says it, or why it cannot. */
+  const showCompared = (id: number, diff: number, was: Whole, now: Whole, real: boolean) => {
+    if (!was.detail || !now.detail) {
+      answer({ ok: false, text: NOT_KEPT });
+      return;
+    }
+    const show = as(real);
+    const shown = (w: Whole, at: number) => ({
+      e: { ...w.entry, id: at, ...(w.entry.url && { url: show(w.entry.url) }) },
+      d: w.detail,
+    });
+    tell({ compare: { id, diff, lines: diffLines(shown(was, diff), shown(now, id), show) } });
+  };
+
   return {
     detail: (id: number, real = false) =>
       withRequest(id, (w) => showWhole(id, w, real, w.timings ? { timings: w.timings } : {})),
     /** A request read elsewhere than the capture, a HAR file's, shown as one of the capture's is. */
     showWhole,
 
-    /** The request as a command that makes it again. */
-    curl: (id: number, real = false) =>
+    /** The request as code that makes it again, in the form asked, its parts as the window shows them. */
+    copy: (id: number, form: CopyForm, real = false) =>
       withRequest(id, ({ entry, detail }) => {
         const show = as(real);
-        const headers = cleanHeaders(show, detail?.requestHeaders ?? {});
         tell({
-          curl: [
-            `curl -X ${entry.method ?? 'GET'} ${quoted(show(entry.url ?? ''))}`,
-            ...headers.map((h) => `-H ${quoted(`${h.name}: ${h.value}`)}`),
-            ...(detail?.requestBody === undefined
-              ? []
-              : [`--data-raw ${quoted(show(detail.requestBody))}`]),
-          ].join(' '),
+          copy: copyAs(form, {
+            method: entry.method ?? 'GET',
+            url: show(entry.url ?? ''),
+            headers: cleanHeaders(show, detail?.requestHeaders ?? {}),
+            ...(detail?.requestBody !== undefined && { body: show(detail.requestBody) }),
+          }),
         });
       }),
+
+    /**
+     * What differs between two requests, the earlier first, in the lines an agent's `read` `diff=` gives: of their
+     * headers and bodies as kept, each value hidden unless the person asked otherwise.
+     */
+    compare: async (id: number, diff: number, real = false) => {
+      const [was, now] = await Promise.all([whole(diff), whole(id)]);
+      if (!was || !now) answer({ ok: false, text: NO_REQUEST });
+      else showCompared(id, diff, was, now, real);
+    },
+    /** Two requests read elsewhere than the capture, a HAR file's, compared as two of the capture's are. */
+    showCompared,
 
     /** A rule that answers the request's address as the server did, as its line, for the person to set or change. */
     mockFrom: (id: number) =>
       withRequest(id, ({ entry, detail }) => {
-        const url = new URL(entry.url ?? '');
-        const type = Object.entries(detail?.responseHeaders ?? {}).find(([name]) =>
-          /^content-type$/i.test(name),
-        )?.[1];
-        const line = [
-          JSON.stringify(`${url.host}${url.pathname}`),
-          ...(entry.method && entry.method !== 'GET' ? [`method=${entry.method}`] : []),
-          `status=${entry.status ?? 200}`,
-          ...(type ? [`type=${JSON.stringify(type)}`] : []),
-          ...(detail?.responseBody === undefined
-            ? []
-            : [`body=${JSON.stringify(clean(detail.responseBody))}`]),
-        ].join(' ');
+        const line = mockLine({ entry, detail }, clean);
         if (line.length <= MAX_RULE) {
           told(ruleLine(line));
           return;
@@ -277,13 +340,17 @@ export function networkTools(
       });
     },
 
-    /** The capture as a HAR on the Desktop, by the op's own export: as clean as an agent's. One stopped, as it was kept. */
-    async save(stamp: string, said = 'Saved to the Desktop') {
+    /**
+     * The capture as a HAR where the person chose, or on the Desktop, by the op's own export: as clean as an agent's.
+     * One stopped, as it was kept.
+     */
+    async save(stamp: string, o: { file?: string | undefined; said?: string } = {}) {
+      const said = o.said ?? 'Saved to the Desktop';
       if (!captures.read(device.serial) && stopped.kept()) {
-        toDesktop(stamp, stopped.keptFile, said, false);
+        deliver({ stamp, file: o.file }, stopped.keptFile, said, false);
         return;
       }
-      const { made, keep } = har(stamp);
+      const { made, keep } = har(stamp, o.file);
       const { answer: told, data } = await op({ action: 'read', save: made, overwrite: true });
       if (data?.saved) keep(data, said);
       else answer(told);

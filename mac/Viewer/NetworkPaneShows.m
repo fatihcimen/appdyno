@@ -1,10 +1,11 @@
-// What the parent tells the Network pane, the list the pane makes of it, and the request chosen in that list.
+// What the parent tells the Network pane, the list the pane makes of it, and the request chosen in that list; and the
+// rules, made as they first show.
 #import "NetworkPane.h"
 #import "Place.h"
 #import "Words.h"
 
 /// The card of the request chosen takes this much of the width as it opens; the list and the card keep at least these.
-static const double kDetailShare = 0.46, kListLeast = 340, kDetailLeast = 400;
+static const double kDetailShare = 0.46, kListLeast = 340, kDetailLeast = 400, kRulesWide = 760;
 /// A list this long has its rows made off the main thread: a HAR of 3,000 made there held it over 100 ms.
 static const NSUInteger kRowsApart = 500;
 
@@ -24,10 +25,13 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries) {
   if (_detailView) return _detailView;
   _detailView = [MVNetworkDetailView new];
   _detailView.hidden = YES;
-  _detailView.full = _full;
   __weak MVNetworkPane *weak = self;
   _detailView.onAct = ^(NSString *name) {
     [weak detailAct:name];
+  };
+  _detailView.allows = ^BOOL(NSString *name) {
+    MVNetworkPane *pane = weak;
+    return [pane allows:name on:pane->_list.selected.key];
   };
   _detailView.onHeld = ^(NSDictionary *control) {
     [weak heldSent:control];
@@ -58,6 +62,7 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries) {
   [self listRows];
   [self layOut];
   [self showDetail:_list.selected.key];
+  [self followRequests];
 }
 
 /// The rows a person's words leave: each word in a row's method and address, in its figures or in how it stands, in any
@@ -97,14 +102,10 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries) {
   if (e) [self detailView];
   BOOL opens = _detailView.hidden && e && !_onRules;
   _detailView.hidden = !e || _onRules;
-  if (!e) {
-    if (_full) [self layOut];
-    return [_split adjustSubviews];
-  }
+  if (!e) return [_split adjustSubviews];
   if (_keeps && key && ![key isEqual:_askedKey]) {
     _askedKey = key;
-    if (_real) MVPaneSend(self, @{@"op": @"control", @"name": @"networkDetail", @"id": @(key.integerValue), @"real": @YES});
-    else MVPaneSend(self, @{@"op": @"control", @"name": @"networkDetail", @"id": @(key.integerValue)});
+    [self askWhole:key];
   }
   // a request a rule holds has its parts asked for once, to edit, as real or not as the pane shows
   NSString *heldKey = [e[@"holding"] isKindOfClass:NSDictionary.class] ? [key stringByAppendingString:_real ? @" real" : @""] : nil;
@@ -113,11 +114,7 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries) {
   BOOL has = _parts && [key isEqual:_wholeKey];
   NSMutableDictionary *entry = [e mutableCopy];
   entry[@"id"] = key;
-  _detailView.offWhy = _har ? MVWord(@"A HAR file opened here is read only: nothing is copied, mocked or sent again from it.") : nil;
-  _detailView.live = self.probing;
-  _detailView.why = !_keeps && (self.probing || _kept) ? MVWord(@"Its headers and bodies were not kept. Start a capture with them kept to read them.") : !_capturing && _wasProbe && !_kept ? MVWord(@"The capture has ended, and the headers and bodies it kept went with it.")
-                                                                                                                                                                                            : nil;
-  _detailView.real = _real;
+  [self dress:_detailView];
   [_detailView showEntry:entry reading:_keeps && !has];
   if (has) [_detailView showParts:_parts];
   // what its answer said it was, in the list's column of types, as its headers come
@@ -137,6 +134,57 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries) {
   dispatch_async(dispatch_get_main_queue(), ^{
     [list showSelected];
   });
+}
+
+- (void)dress:(MVNetworkDetailView *)card {
+  card.offWhy = _har ? MVWord(@"A HAR file is read only: nothing is copied, mocked or sent again from it") : nil;
+  card.live = self.probing;
+  card.why = !_keeps && (self.probing || _kept) ? MVWord(@"Its headers and bodies were not kept. Start a capture with them kept to read them.") : !_capturing && _wasProbe && !_kept ? MVWord(@"The capture has ended, and the headers and bodies it kept went with it.")
+                                                                                                                                                                                     : nil;
+  card.real = _real;
+}
+
+- (void)askWhole:(NSString *)key {
+  if (_real) MVPaneSend(self, @{@"op": @"control", @"name": @"networkDetail", @"id": @(key.integerValue), @"real": @YES});
+  else MVPaneSend(self, @{@"op": @"control", @"name": @"networkDetail", @"id": @(key.integerValue)});
+}
+
+/// The rules, made as they first show or are asked of, with what the parent said of them: their form's choices and boxes,
+/// laid out with the pane while they stood hidden, held its first show for 60 ms.
+- (MVNetworkRules *)rules {
+  if (_rules) return _rules;
+  _rules = [MVNetworkRules new];
+  __weak MVNetworkPane *weak = self;
+  _rules.onSend = ^(NSDictionary *message) {
+    MVPaneSend(weak, message);
+  };
+  _rules.onDone = ^{
+    [weak sectionChosen:0];
+  };
+  _rules.hidden = YES;
+  // as wide as a form reads at, in the middle of what the window gives it
+  NSView *place = [NSView new];
+  place.hidden = YES;
+  _rules.translatesAutoresizingMaskIntoConstraints = NO;
+  [place addSubview:_rules];
+  NSLayoutConstraint *fill = [_rules.widthAnchor constraintEqualToAnchor:place.widthAnchor];
+  // under what keeps the window's size: above it, the window would shrink to the form's widest
+  fill.priority = NSLayoutPriorityWindowSizeStayPut - 1;
+  [NSLayoutConstraint activateConstraints:@[
+    [_rules.topAnchor constraintEqualToAnchor:place.topAnchor],
+    [_rules.bottomAnchor constraintEqualToAnchor:place.bottomAnchor],
+    [_rules.centerXAnchor constraintEqualToAnchor:place.centerXAnchor],
+    [_rules.widthAnchor constraintLessThanOrEqualToConstant:kRulesWide],
+    [_rules.widthAnchor constraintLessThanOrEqualToAnchor:place.widthAnchor],
+    fill,
+  ]];
+  _rulesPlace = place;
+  [_column insertArrangedSubview:place atIndex:[_column.arrangedSubviews indexOfObject:_slack]];
+  // the column's own alignment holds no view put in it later
+  [place.widthAnchor constraintEqualToAnchor:_column.widthAnchor].active = YES;
+  [_rules show:_rulesSaid];
+  [_rules showStrict:_strictSaid unmatched:_unmatchedSaid];
+  return _rules;
 }
 
 /// The list keeps its first columns and the card its head and its buttons, however the line between them is moved.

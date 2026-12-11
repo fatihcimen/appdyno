@@ -124,7 +124,7 @@ export function windowNetwork(
           return;
         }
         if (save && tools.kept())
-          await tools.save(stamp(), 'Capture stopped. Saved to the Desktop');
+          await tools.save(stamp(), { said: 'Capture stopped. Saved to the Desktop' });
         else answer({ ok: true, text: 'Capture stopped' });
         return;
       }
@@ -139,9 +139,14 @@ export function windowNetwork(
     networkDetail: (m: ViewerControl<'networkDetail'>) =>
       har.isOpen() ? har.detail(m.id, m.real) : tools.detail(m.id, m.real),
     networkMessages: (m: ViewerControl<'networkMessages'>) => tools.messages(m.id, m.words),
-    networkCurl: (m: ViewerControl<'networkCurl'>) => tools.curl(m.id, m.real),
+    networkCurl: (m: ViewerControl<'networkCurl'>) => tools.copy(m.id, 'curl', m.real),
+    networkFetch: (m: ViewerControl<'networkFetch'>) => tools.copy(m.id, 'fetch', m.real),
+    networkUrlSession: (m: ViewerControl<'networkUrlSession'>) =>
+      tools.copy(m.id, 'urlsession', m.real),
+    networkCompare: (m: ViewerControl<'networkCompare'>) =>
+      har.isOpen() ? har.compare(m.id, m.diff, m.real) : tools.compare(m.id, m.diff, m.real),
     networkMockFrom: (m: ViewerControl<'networkMockFrom'>) => tools.mockFrom(m.id),
-    networkSave: () => tools.save(stamp()),
+    networkSave: ({ file }: ViewerControl<'networkSave'>) => tools.save(stamp(), { file }),
     // a stopped capture's list goes with what was kept of it
     networkClear: () => {
       if (captures.read(serial)) return capture.clear();

@@ -81,9 +81,9 @@ static void checkSocket(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
   list.onSelect(list.selected);
   MVPump(0.1);
   NSView *request = MVFindControl(card, @"networkRequest"), *messageTab = MVFindControl(card, @"networkMessages");
-  MVCheck(@"messages: a socket's card has its headers and its messages, opens on them, and asks the op for them", card.section == 3 && request.hidden && !messageTab.hidden && MVFindControl(card, @"networkMockFrom").hidden && [asked(sent) isEqual:@[@{@"op": @"control",
-                                                                                                                                                                                                                                                          @"name": @"networkMessages",
-                                                                                                                                                                                                                                                          @"id": @3}]],
+  MVCheck(@"messages: a socket's card has its headers and its messages, opens on them, and asks the op for them", card.section == 3 && request.hidden && !messageTab.hidden && !MVNetworkOffers(pane, @"networkMockFrom") && [asked(sent) isEqual:@[@{@"op": @"control",
+                                                                                                                                                                                                                                                      @"name": @"networkMessages",
+                                                                                                                                                                                                                                                      @"id": @3}]],
           sent.description);
   MVCheck(@"messages: until the op answers, the card says it reads", [card.shown isEqual:MVWord(@"Reading")], card.shown);
   [pane show:messages(nil)];
@@ -151,14 +151,10 @@ static void checkSocket(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
 static void checkOwn(MVWindow *window, MVNetworkPane *pane) {
   NSView *sections = [pane valueForKey:@"_sections"], *throttle = [pane valueForKey:@"_throttle"];
   NSButton *more = [pane valueForKey:@"_more"];
-  NSMenu *menu = [pane valueForKey:@"_menu"];
-  BOOL (^allowed)(NSString *) = ^BOOL(NSString *name) {
-    return [(id<NSMenuItemValidation>)pane validateMenuItem:[menu itemAtIndex:[menu indexOfItemWithTitle:MVWord(name)]]];
-  };
   [pane show:socketCapture(@"proxy", NO, 2, 1)];
-  MVCheck(@"own: through a person's proxy the list has no rules and no speed, and is ordered by host or time all the same", sections.hidden && throttle.hidden && !more.hidden && more.enabled && allowed(@"By Time") && !allowed(@"Save HAR"), nil);
+  MVCheck(@"own: through a person's proxy the list has no rules and no speed, and is ordered by host or time all the same", sections.hidden && throttle.hidden && !more.hidden && more.enabled && MVNetworkOffers(pane, @"networkByTime") && !MVNetworkOffers(pane, @"networkSave"), nil);
   [pane show:socketCapture(@"proxy", YES, 2, 1)];
-  MVCheck(@"own: appdyno's own proxy's capture has its rules, its speed and its More menu, as the probe's", !sections.hidden && !throttle.hidden && !more.hidden && more.enabled && allowed(@"Save HAR") && allowed(@"By Time"), nil);
+  MVCheck(@"own: appdyno's own proxy's capture has its rules, its speed and its More menu, as the probe's", !sections.hidden && !throttle.hidden && !more.hidden && more.enabled && MVNetworkOffers(pane, @"networkSave") && MVNetworkOffers(pane, @"networkByTime"), nil);
   MVNetworkTable *list = [pane valueForKey:@"_list"];
   MVRow *passed = nil, *tunnel = nil;
   for (MVRow *row in pane.rows) {
@@ -170,7 +166,7 @@ static void checkOwn(MVWindow *window, MVNetworkPane *pane) {
   [list selectKey:@"5"];
   list.onSelect(list.selected);
   MVNetworkDetailView *card = [pane valueForKey:@"_detailView"];
-  MVCheck(@"own: its card says why only its host is seen, and what reads it whole, and offers no rule of an answer it never saw", [card.shown hasPrefix:MVWord(@"Only its host is seen")] && [card.shown containsString:@"CA"] && MVFindControl(card, @"networkMockFrom").hidden && MVFindControl(card, @"networkCurl").hidden, card.shown);
+  MVCheck(@"own: its card says why only its host is seen, and what reads it whole, and offers no rule of an answer it never saw", [card.shown hasPrefix:MVWord(@"Only its host is seen")] && [card.shown containsString:@"CA"] && !MVNetworkOffers(pane, @"networkMockFrom") && !MVNetworkOffers(pane, @"networkCurl"), card.shown);
   MVLook(window, @"own-host-only");
   NSMutableDictionary *ruled = [socketCapture(@"proxy", YES, 2, 1) mutableCopy];
   ruled[@"rules"] = @[@{@"rule": @"\"pinned.example.test/v1/pay\" status=503",

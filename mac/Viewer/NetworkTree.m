@@ -8,7 +8,8 @@
 #import "Window.h"
 #import "Words.h"
 
-static const double kRowHigh = 17, kIndent = 14, kInset = 10, kCornerRoom = 112;
+/// What the well's corner holds beside the tree's own words: its switch, the body's Body and Shape, and what the body is.
+static const double kRowHigh = 17, kIndent = 14, kInset = 10, kCornerRoom = 232;
 
 /// Whether a value holds every word, in its key or its text, in any case and with or without the marks on a letter.
 static BOOL holds(MVJsonNode *node, NSArray<NSString *> *words) {

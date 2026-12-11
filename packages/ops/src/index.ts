@@ -99,6 +99,7 @@ export { ruleId, ruleLine, ruleStep, ruleSwitched, unreadRules } from './network
 export { detailLines, wentWrong } from './network-answer.js';
 export { ruleFromRequest } from './network-from.js';
 export { cleanHeaders, harEntries, harIds, harRequest } from './network-har.js';
+export { diffLines, shapeOf } from './network-body.js';
 export { answerWatches } from './watch.js';
 export {
   MARKS,

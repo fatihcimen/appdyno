@@ -1,5 +1,5 @@
-// What a request's card in the Network pane is made of beside its text: how its time was spent, row by row, a JSON body
-// as a tree, and a picture.
+// What a request's card in the Network pane is made of beside its text: its head, how its time was spent, row by row,
+// a JSON body as a tree, and a picture.
 #import <AppKit/AppKit.h>
 
 NS_ASSUME_NONNULL_BEGIN
@@ -61,6 +61,20 @@ NSString *MVNetworkMeasured(NSDictionary *timings);
 /// Draws the picture the bytes in base64 hold; NO where they hold none that draws, and it shows nothing.
 - (BOOL)showBase64:(NSString *)base64;
 /// What it is, as its kind and its size in pixels: `PNG · 120 × 80`.
+@property(nonatomic, readonly) NSString *said;
+@end
+
+/// The head of a request's card: how it ended on a line of its own, whole; its address; and Actions beside it.
+@interface MVNetworkHead : NSStackView
+- (void)showEntry:(NSDictionary *)entry;
+/// A deed of its Actions was chosen, by its name; and whether one acts now, as the pane says.
+@property(nonatomic, copy, nullable) void (^onDeed)(NSString *name);
+@property(nonatomic, copy, nullable) BOOL (^allows)(NSString *name);
+/// Real values show, which a copy's words say.
+@property(nonatomic) BOOL real;
+/// What acts on a capture is off while none runs, with why: the capture ended where `why` is nil.
+- (void)showLive:(BOOL)live why:(nullable NSString *)why;
+/// Its status, its reason and its address, as a person reads them.
 @property(nonatomic, readonly) NSString *said;
 @end
 

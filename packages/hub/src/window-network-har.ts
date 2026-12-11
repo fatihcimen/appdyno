@@ -20,7 +20,7 @@ export function paneHar(
   policy: Policy,
   tell: (m: ViewerTold<'network'>) => void,
   answer: (m: Record<string, unknown>) => void,
-  tools: Pick<ReturnType<typeof networkTools>, 'showWhole'>,
+  tools: Pick<ReturnType<typeof networkTools>, 'showWhole' | 'showCompared'>,
 ) {
   let open: { file: string; stamp: string } | undefined;
   /** What says a file is as it was: its size and when it changed; none where it is gone. */
@@ -29,6 +29,21 @@ export function paneHar(
     return s ? `${s.size} ${s.mtimeMs}` : undefined;
   };
   const clean = (text: string) => redactNetwork(policy, text);
+  /** Its requests by their places, each whole; none, with why said, where the file changed or one is not in it. */
+  const read = async (ids: number[]) => {
+    if (!open) return [];
+    if (stampOf(open.file) !== open.stamp) {
+      answer({ ok: false, text: HAR_CHANGED });
+      return [];
+    }
+    const file = open.file;
+    const found = await Promise.all(ids.map((id) => harRequest(file, id)));
+    if (found.some((one) => !one)) {
+      answer({ ok: false, text: NO_REQUEST });
+      return [];
+    }
+    return found;
+  };
 
   return {
     isOpen: () => open !== undefined,
@@ -60,17 +75,15 @@ export function paneHar(
 
     /** One of its requests whole, its headers, bodies and phases as the file has them. */
     async detail(id: number, real = false) {
-      if (!open) return;
-      if (stampOf(open.file) !== open.stamp) {
-        answer({ ok: false, text: HAR_CHANGED });
-        return;
-      }
-      const one = await harRequest(open.file, id);
-      if (!one) {
-        answer({ ok: false, text: NO_REQUEST });
-        return;
-      }
-      tools.showWhole(id, one, real, { har: true, ...(one.timings && { timings: one.timings }) });
+      const [one] = await read([id]);
+      if (one)
+        tools.showWhole(id, one, real, { har: true, ...(one.timings && { timings: one.timings }) });
+    },
+
+    /** Two of its requests compared, the earlier first, as two of a capture's are. */
+    async compare(id: number, diff: number, real = false) {
+      const [was, now] = await read([diff, id]);
+      if (was && now) tools.showCompared(id, diff, was, now, real);
     },
 
     close: () => {

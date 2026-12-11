@@ -21,12 +21,17 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nonatomic, readonly) NSString *said;
 @end
 
+@class MVNetworkRequestWindow;
+
 @interface MVNetworkPane () <NSMenuItemValidation, NSMenuDelegate, NSSplitViewDelegate, NSToolbarDelegate, NSWindowDelegate> {
   MVNetworkDetailView *_detailView;
   NSSplitView *_split;
-  /// The request chosen has the whole pane; and its parts, as the parent last gave them.
-  BOOL _full;
+  /// The parts of the request chosen, as the parent last gave them.
   NSDictionary *_parts;
+  /// Requests opened in windows of their own, by their keys; and the window whose copy was asked for last, which says
+  /// it was copied.
+  NSMutableDictionary<NSString *, MVNetworkRequestWindow *> *_windows;
+  __weak NSWindow *_copyIn;
   NSView *_listCard;
   /// The request a menu was opened on.
   NSString *_menuKey;
@@ -121,10 +126,21 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 - (void)showDetail:(nullable NSString *)key;
 /// The request chosen's card, made as the first is chosen.
 - (MVNetworkDetailView *)detailView;
+/// A card set to say what the pane knows of what acts: a capture runs, why there are no parts, and real values; and a
+/// request asked for whole, as real or not as the pane shows.
+- (void)dress:(MVNetworkDetailView *)card;
+- (void)askWhole:(NSString *)key;
 @end
 
 /// What a person does in it.
 @interface MVNetworkPane (Acts)
+/// Whether a deed acts now on the request of that key; and a deed done on it, asked from a window, which hears what
+/// is copied.
+- (BOOL)allows:(NSString *)name on:(nullable NSString *)key;
+- (void)act:(NSString *)name on:(nullable NSString *)key in:(nullable NSWindow *)window;
+/// An item of the menu bar's Network menu, on the request chosen; and one of File's.
+- (void)deedChosen:(NSMenuItem *)item;
+- (void)fileChosen:(NSMenuItem *)item;
 /// A capture that takes rules, a speed and bodies runs: the probe's, or appdyno's proxy's.
 @property(nonatomic, readonly) BOOL probing;
 /// Whether a control of the pane's menu acts now: all while the probe's capture runs, Save HAR and Clear List on one kept.
@@ -148,12 +164,39 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 - (void)chooseRequest:(NSString *)key;
 - (void)leave;
 - (void)act:(NSString *)name on:(nullable NSString *)key;
-- (NSArray<NSAccessibilityCustomAction *> *)actionsOn:(NSString *)key;
-/// A button of the detail's head; and the request chosen opened to the whole pane, or back.
+- (NSArray<NSAccessibilityCustomAction *> *)actionsOn:(MVRow *)row;
+/// A deed of the card's Actions, on the request chosen, or its messages asked for.
 - (void)detailAct:(NSString *)name;
 /// A held request let go or failed in the card: sent with whether it was shown with real values.
 - (void)heldSent:(NSDictionary *)control;
-- (void)openFull:(BOOL)full;
+@end
+
+/// A request in a window of its own, made as a person opens it, which it follows as the list is told again.
+@interface MVNetworkPane (Requests)
+- (void)openRequest:(NSString *)key;
+/// What the parent told of one request, to the windows that show it: whole, its messages, its form to send again.
+- (void)tellRequests:(NSDictionary *)m;
+/// Each window's request as the list now has it, its messages followed; asked for whole again, as real values show or hide.
+- (void)followRequests;
+- (void)askRequests;
+- (void)closeRequests;
+- (void)requestClosed:(NSString *)key;
+/// The request that key names, as its own window has it where the list no longer does.
+- (nullable NSDictionary *)openedEntry:(nullable NSString *)key;
+/// The windows open, each by its request's key.
+@property(nonatomic, readonly) NSDictionary<NSString *, NSWindow *> *requestWindows;
+@end
+
+/// Two requests chosen, compared by the parent as an agent's `diff=` compares them, and the difference in a sheet.
+@interface MVNetworkPane (Compare)
+- (void)compareChosen;
+- (void)showCompare:(NSDictionary *)compare;
+@end
+
+/// The window's own items in the menu bar while it is key; and Save HAR…, to a file a person names.
+@interface MVNetworkPane (Bar)
+- (void)saveHar;
+- (void)saveHarTo:(NSString *)file;
 @end
 
 /// What a person looks for past the latest the list holds, asked of the op once they stop typing; the requests told

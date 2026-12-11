@@ -16,7 +16,8 @@ import { untilWithin } from './until.js';
  * fixture makes to a server here stands in its list, by its path and its status, within its time of the screen saying
  * it was answered; chosen, its answer's body and headers show beside the list within theirs. Judged by the words the
  * window shows and where, as its snapshot with no file says them: nothing of the screen is captured. Closed and opened
- * again, the window still lists it. APPDYNO_NETWINDOW_SHOTS names a folder for a picture of each state and the times.
+ * again, the window still lists it. Made twice, the two compared stand in a sheet as an agent's read with diff gives
+ * them. APPDYNO_NETWINDOW_SHOTS names a folder for a picture of each state and the times.
  */
 const serial = process.env.APPDYNO_ANDROID_SERIAL ?? process.env.APPDYNO_IOS_UDID ?? '';
 const android = !!process.env.APPDYNO_ANDROID_SERIAL;
@@ -179,6 +180,33 @@ describe.runIf(serial)('the Network window, with the fixture’s own requests', 
         /Content-Type\s+application\/json/i.test(lines(p)),
       );
       await shown('headers');
+
+      // the same request made again, and the two compared from the menu as an agent's read with diff compares them
+      expect((await screenSays(ok, url, 'fetch', /fetched 200 \d+/)).said).toMatch(/^fetched 200/);
+      const ids = () =>
+        sent
+          .filter((m) => m.op === 'network' && m.stage === serial && Array.isArray(m.entries))
+          .flatMap((m) => m.entries as Entry[])
+          .flatMap((e) => (e.url === url && typeof e.id === 'number' ? [e.id] : []));
+      await until('the request made again, listed', () => new Set(ids()).size > 1, LISTED_MS);
+      const [was = 0, now = 0] = [...new Set(ids())].sort((a, b) => a - b);
+      const from = sent.length;
+      poke({ request: `${String(was)},${String(now)}` });
+      poke({ choose: 'networkCompare' });
+      const compared = () =>
+        sent.slice(from).find((m) => m.op === 'network' && m.compare) as
+          { compare: { id: number; diff: number; lines: string[] } } | undefined;
+      await until('the two compared', () => !!compared(), OPENED_MS);
+      const agent = await ok('capture_network', { action: 'read', id: now, diff: was });
+      const differs = compared()?.compare.lines ?? [];
+      expect(compared()?.compare).toMatchObject({ id: now, diff: was });
+      expect(differs).toEqual((agent.data.detail ?? []).slice(1));
+      // its first lines: a snapshot reads a text view's first 500 characters
+      await within('the sheet of what differs', OPENED_MS, Date.now(), (p) =>
+        differs.slice(0, 2).every((l) => lines(p).includes(l)),
+      );
+      await shown('compared');
+      await click('networkCompareDone');
 
       // closed, the capture goes on and what it listed stays; opened again, the request is there
       poke({ network: 'close' });

@@ -1,6 +1,7 @@
 // The rows of the Network pane's list: a request on one line, its mark, its status, its method, its path and how long it
 // took; and one still under way as that. Colour sits in the mark alone, and the mark's shape says the same without it: a circle is the app's fault, a
-// triangle the server's, a slash one that never arrived, a diamond a rule's doing.
+// triangle the server's, a slash one that never arrived, a diamond a rule's doing. And the kind of what came back, in
+// the short name its column gives it.
 #import "Network.h"
 #import "Place.h"
 #import "Window.h"
@@ -149,4 +150,28 @@ NSUInteger MVNetworkBad(NSArray<MVRow *> *rows) {
            return row.bad;
          }]
       .count;
+}
+
+/// The kind of what came back, in its usual short name: from its headers where they were read, else from its address.
+NSString *MVNetworkTypeOf(NSDictionary *e, NSString *_Nullable told) {
+  if ([e[@"kind"] isEqual:@"ws"]) return @"WebSocket";
+  if ([e[@"kind"] isEqual:@"sse"]) return @"SSE";
+  NSString *type = told.lowercaseString;
+  if (type.length) {
+    type = [type componentsSeparatedByString:@";"].firstObject;
+    NSString *sub = [type componentsSeparatedByString:@"/"].lastObject;
+    if ([sub hasSuffix:@"json"]) return @"json";
+    if ([sub isEqual:@"x-www-form-urlencoded"] || [sub isEqual:@"form-data"]) return MVWord(@"Form");
+    if ([sub isEqual:@"plain"]) return MVWord(@"Text");
+    if ([sub isEqual:@"event-stream"]) return @"SSE";
+    if ([sub isEqual:@"javascript"] || [sub isEqual:@"ecmascript"]) return @"js";
+    if ([sub isEqual:@"svg+xml"]) return @"svg";
+    if ([sub isEqual:@"jpeg"]) return @"jpg";
+    return [sub hasPrefix:@"x-"] ? [sub substringFromIndex:2] : sub;
+  }
+  NSString *extension = [NSURL URLWithString:[e[@"url"] description] ?: @""].pathExtension.lowercaseString;
+  NSSet *known = [NSSet setWithArray:@[@"json", @"png", @"jpg", @"jpeg", @"gif", @"webp", @"heic", @"svg", @"js", @"css", @"html", @"xml", @"txt", @"woff", @"woff2", @"ttf", @"mp4", @"m3u8", @"pdf"]];
+  if ([extension isEqual:@"jpeg"]) return @"jpg";
+  if ([extension isEqual:@"txt"]) return MVWord(@"Text");
+  return [known containsObject:extension] ? extension : @"";
 }

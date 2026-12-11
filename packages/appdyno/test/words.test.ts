@@ -335,6 +335,7 @@ describe('the table of words', () => {
       ...quoted('hub/src/window-network-hold.ts', sentence),
       ...quoted('hub/src/window-network-repeat.ts', sentence),
       ...quoted('hub/src/window-network-har.ts', sentence),
+      ...quoted('hub/src/window-network-tools.ts', sentence),
       ...quoted('hub/src/window-certificate.ts', sentence),
       ...quoted('ops/src/network-pair.ts', sentence),
       // a driver's notes, and an iPhone's log note, as the panes are told them

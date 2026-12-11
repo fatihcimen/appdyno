@@ -147,7 +147,7 @@ void MVCheckNetworkHeld(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
                                @"how": @"held",
                                @"held": @"let go with body changed"}]}];
   MVCheck(@"held: continued, its row says a rule paused it, and its card is a request's again", [pane.rows.firstObject.detail containsString:MVWord(@"Paused by a rule")] && editor.hidden, pane.rows.firstObject.detail);
-  // a request sent again from this Mac: Repeat as it was, and Edit and Repeat through the card's editor
+  // a request sent again from this Mac: Repeat as it was, and Edit and Repeat through the card's editor, from its Actions
   [pane show:@{@"op": @"network",
                @"capturing": @"probe",
                @"since": @1793000000000,
@@ -160,14 +160,14 @@ void MVCheckNetworkHeld(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
   MVPokeListRow(list, @"POST /v1/order");
   MVPump(0.1);
   [sent removeAllObjects];
-  [window pokeClick:@"networkRepeat"];
+  [pane choose:@"networkRepeat"];
   MVPump(0.1);
-  MVCheck(@"repeat: Repeat on its card asks for the request sent again as it was", [sent containsObject:@{@"op": @"control",
-                                                                                                          @"name": @"networkRepeat",
-                                                                                                          @"id": @20}],
+  MVCheck(@"repeat: Repeat asks for the request chosen sent again as it was", [sent containsObject:@{@"op": @"control",
+                                                                                                     @"name": @"networkRepeat",
+                                                                                                     @"id": @20}],
           sent.description);
   [sent removeAllObjects];
-  [window pokeClick:@"networkEditRepeat"];
+  [pane choose:@"networkEditRepeat"];
   MVPump(0.1);
   MVCheck(@"repeat: Edit and Repeat asks for its parts", [sent containsObject:@{@"op": @"control",
                                                                                 @"name": @"networkRepeatForm",

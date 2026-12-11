@@ -26,10 +26,11 @@ static void small(NSView *view, NSString *surface) {
 }
 
 /// A button's or a menu item's words as the Mac writes them (WR1): each word capitalised, but for short articles,
-/// conjunctions and prepositions inside, a name written its own way (iPhone, macOS, appdyno) and what stands in quotes.
+/// conjunctions and prepositions inside, a name written its own way (iPhone, macOS, appdyno, fetch) and what stands in
+/// quotes.
 BOOL MVTitleCased(NSString *title) {
   NSSet *small = [NSSet setWithArray:@[@"a", @"an", @"and", @"as", @"at", @"but", @"by", @"for", @"from", @"in", @"into", @"nor", @"of", @"off", @"on", @"onto", @"or", @"over", @"per", @"so", @"the", @"to", @"up", @"via", @"with", @"yet"]];
-  NSSet *names = [NSSet setWithArray:@[@"appdyno", @"adb"]];
+  NSSet *names = [NSSet setWithArray:@[@"appdyno", @"adb", @"fetch"]];
   NSRegularExpression *quoted = [NSRegularExpression regularExpressionWithPattern:@"“[^”]*”|\"[^\"]*\"|%@" options:0 error:nil];
   NSString *bare = [quoted stringByReplacingMatchesInString:title options:0 range:NSMakeRange(0, title.length) withTemplate:@"X"];
   NSArray<NSString *> *words = [bare componentsSeparatedByCharactersInSet:NSCharacterSet.whitespaceCharacterSet];

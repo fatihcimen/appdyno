@@ -87,6 +87,9 @@ NSString *MVNetworkRuleSentence(NSDictionary *rule);
 @property(nonatomic, nullable) NSMenu *rowMenu;
 @property(nonatomic, readonly, nullable) NSString *clickedKey;
 @property(nonatomic, readonly, nullable) MVRow *selected;
+/// Every row chosen, by its key, in the order they stand: a person chooses two to compare them.
+@property(nonatomic, readonly) NSArray<NSString *> *selectedKeys;
+- (void)selectKeys:(NSArray<NSString *> *)keys;
 @property(nonatomic, readonly) NSTableView *tableView;
 /// The column the rows are sorted by, by its key: `at` as each began, `host`, `status` and the rest.
 @property(nonatomic, readonly) NSString *sortKey;
@@ -101,6 +104,18 @@ NSString *MVNetworkRuleSentence(NSDictionary *rule);
 @end
 /// A request's kind in its usual short name: `json`, `png`, a socket; from the content type its headers told where read.
 NSString *MVNetworkTypeOf(NSDictionary *entry, NSString *_Nullable told);
+
+/// What can be done to one request, written once: each by the name the parent takes it by, in a person's order. A
+/// menu of them, each item named by its deed with its words and its key, aimed at `target`; a deed's words, as a copy
+/// made with real values says it; and an item of such a menu set to say so, on where `allowed`.
+NSArray<NSString *> *MVNetworkDeedNames(void);
+NSMenu *MVNetworkDeedsMenu(NSString *title, id _Nullable target, SEL action);
+NSString *MVNetworkDeedTitle(NSString *name, BOOL real);
+BOOL MVNetworkDeedValid(NSMenuItem *item, BOOL allowed, BOOL real);
+/// The Network window's own items in a menu bar while it is key, and out of it as it is not: the Network menu, of each
+/// deed aimed at `target`, which takes `deedChosen:` and `fileChosen:`; and in File, Open HAR… and Save HAR….
+void MVNetworkMenuJoin(NSMenu *bar, id target);
+void MVNetworkMenuLeave(NSMenu *bar);
 
 /// A request's headers, each group under its name, and a body as it was sent, set out to be read where it is JSON.
 NSAttributedString *MVNetworkHeadersText(NSArray<NSArray *> *groups);
@@ -120,15 +135,17 @@ NSSearchField *MVNetworkMessagesFind(id target, SEL action);
 - (void)showEntry:(NSDictionary *)entry reading:(BOOL)reading;
 /// Its parts, as the parent gives them.
 - (void)showParts:(NSDictionary *)parts;
-/// A capture runs, so that the request can be copied and mocked; real values show; and it has the whole pane.
-@property(nonatomic) BOOL live, real, full;
+/// A capture runs, so that the request can be copied and mocked; and real values show.
+@property(nonatomic) BOOL live, real;
 /// Why it has no headers and bodies to show, where the pane knows: the capture ended, or was started without them.
 @property(nonatomic, copy, nullable) NSString *why;
 /// Why what acts on it is off, where not that the capture ended; and the request forgotten, as another source's come.
 @property(nonatomic, copy, nullable) NSString *offWhy;
 - (void)forget;
-/// A button of its head was pressed, by its name: `networkCurl`, `networkMockFrom`, `networkFull`.
+/// A deed of its Actions was chosen, by its name, or its messages are asked for: `networkCurl`, `networkMessages`.
 @property(nonatomic, copy, nullable) void (^onAct)(NSString *name);
+/// Whether a deed of its Actions acts on the request it shows now, as the pane says.
+@property(nonatomic, copy, nullable) BOOL (^allows)(NSString *name);
 /// A request a rule holds: its parts as the parent gives them, to edit; and what it is let go with, or failed by.
 - (void)showHeld:(NSDictionary *)held;
 @property(nonatomic, copy, nullable) void (^onHeld)(NSDictionary *control);

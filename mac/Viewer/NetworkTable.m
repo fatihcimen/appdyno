@@ -49,30 +49,6 @@ static NSString *pathOf(MVRow *row) {
   return url.path.length ? url.path : @"/";
 }
 
-/// The kind of what came back, in its usual short name: from its headers where they were read, else from its address.
-NSString *MVNetworkTypeOf(NSDictionary *e, NSString *_Nullable told) {
-  if ([e[@"kind"] isEqual:@"ws"]) return @"WebSocket";
-  if ([e[@"kind"] isEqual:@"sse"]) return @"SSE";
-  NSString *type = told.lowercaseString;
-  if (type.length) {
-    type = [type componentsSeparatedByString:@";"].firstObject;
-    NSString *sub = [type componentsSeparatedByString:@"/"].lastObject;
-    if ([sub hasSuffix:@"json"]) return @"json";
-    if ([sub isEqual:@"x-www-form-urlencoded"] || [sub isEqual:@"form-data"]) return MVWord(@"Form");
-    if ([sub isEqual:@"plain"]) return MVWord(@"Text");
-    if ([sub isEqual:@"event-stream"]) return @"SSE";
-    if ([sub isEqual:@"javascript"] || [sub isEqual:@"ecmascript"]) return @"js";
-    if ([sub isEqual:@"svg+xml"]) return @"svg";
-    if ([sub isEqual:@"jpeg"]) return @"jpg";
-    return [sub hasPrefix:@"x-"] ? [sub substringFromIndex:2] : sub;
-  }
-  NSString *extension = [NSURL URLWithString:[e[@"url"] description] ?: @""].pathExtension.lowercaseString;
-  NSSet *known = [NSSet setWithArray:@[@"json", @"png", @"jpg", @"jpeg", @"gif", @"webp", @"heic", @"svg", @"js", @"css", @"html", @"xml", @"txt", @"woff", @"woff2", @"ttf", @"mp4", @"m3u8", @"pdf"]];
-  if ([extension isEqual:@"jpeg"]) return @"jpg";
-  if ([extension isEqual:@"txt"]) return MVWord(@"Text");
-  return [known containsObject:extension] ? extension : @"";
-}
-
 static NSString *clockOf(NSString *at) {
   static NSISO8601DateFormatter *read;
   static NSDateFormatter *write;
@@ -134,7 +110,8 @@ static NSString *typeKey(MVRow *row) {
     _table.rowHeight = kRowHigh;
     _table.intercellSpacing = NSMakeSize(8, 0);
     _table.backgroundColor = NSColor.clearColor;
-    _table.allowsMultipleSelection = NO;
+    // two chosen are compared
+    _table.allowsMultipleSelection = YES;
     _table.allowsEmptySelection = YES;
     _table.allowsColumnReordering = NO;
     _table.columnAutoresizingStyle = NSTableViewUniformColumnAutoresizingStyle;
@@ -181,26 +158,27 @@ static NSString *typeKey(MVRow *row) {
   return _shown;
 }
 
-/// Rows told again: sorted as the table is, the one chosen still chosen, where the list was scrolled to kept, and its end
-/// followed where it was in sight.
+/// Rows told again: sorted as the table is, those chosen still chosen, the last chosen last, where the list was scrolled
+/// to kept, and its end followed where it was in sight.
 - (void)setRows:(NSArray<MVRow *> *)rows {
-  NSString *chosen = self.selected.key;
+  NSMutableArray<NSString *> *chosen = [self.selectedKeys mutableCopy];
+  NSString *last = self.selected.key;
+  if (last) [chosen removeObject:last];
   NSClipView *clip = self.contentView;
   BOOL atEnd = NSMaxY(clip.documentVisibleRect) >= NSHeight(_table.frame) - kRowHigh;
   NSArray<MVRow *> *was = _shown;
   _shown = [self sorted:rows];
   _quiet = YES;
   [self redraw:was];
-  NSUInteger at = chosen ? [self indexOfKey:chosen] : NSNotFound;
-  if (at != NSNotFound) [_table selectRowIndexes:[NSIndexSet indexSetWithIndex:at] byExtendingSelection:NO];
-  else [_table deselectAll:nil];
+  [self chooseKeys:last ? [chosen arrayByAddingObject:last] : chosen];
   _quiet = NO;
   NSSortDescriptor *by = _table.sortDescriptors.firstObject;
   if (atEnd && _shown.count && [by.key isEqual:@"at"] && by.ascending) [_table scrollRowToVisible:(NSInteger)_shown.count - 1];
 }
 
-/// The rows that went taken out and those that came put in, where the rest keep their order, and those in sight filled
-/// again: a list the parent tells every few seconds keeps its cells, which reloading it whole made anew, 100 ms a time.
+/// The rows that went taken out and those that came put in, where the rest keep their order, and each the table holds
+/// filled again: a list the parent tells every few seconds keeps its cells, which reloading it whole made anew, 100 ms a
+/// time.
 - (void)redraw:(NSArray<MVRow *> *)was {
   NSArray *before = [was valueForKey:@"key"], *after = [_shown valueForKey:@"key"];
   NSSet *had = [NSSet setWithArray:before], *has = [NSSet setWithArray:after];
@@ -219,15 +197,18 @@ static NSString *typeKey(MVRow *row) {
   [_table removeRowsAtIndexes:gone withAnimation:NSTableViewAnimationEffectNone];
   [_table insertRowsAtIndexes:came withAnimation:NSTableViewAnimationEffectNone];
   [_table endUpdates];
-  NSRange seen = [_table rowsInRect:_table.visibleRect];
-  for (NSUInteger at = seen.location; at < NSMaxRange(seen) && at < _shown.count; at++) {
-    for (NSUInteger c = 0; c < _table.tableColumns.count; c++) {
-      MVNetworkCell *cell = [_table viewAtColumn:(NSInteger)c row:(NSInteger)at makeIfNecessary:NO];
-      if (cell) [self fill:cell key:_table.tableColumns[c].identifier row:_shown[at]];
+  // each row the table holds, in sight or not: by the rows in sight alone, those it keeps past them, and all of a list
+  // that stood behind the rules as it was read, came back with an older request's cells where a Clear numbered anew
+  NSArray<NSTableColumn *> *columns = _table.tableColumns;
+  [_table enumerateAvailableRowViewsUsingBlock:^(NSTableRowView *view, NSInteger at) {
+    if (at < 0 || (NSUInteger)at >= self->_shown.count) return;
+    MVRow *row = self->_shown[(NSUInteger)at];
+    for (NSUInteger c = 0; c < columns.count && (NSInteger)c < view.numberOfColumns; c++) {
+      MVNetworkCell *cell = [view viewAtColumn:(NSInteger)c];
+      if ([cell isKindOfClass:MVNetworkCell.class]) [self fill:cell key:columns[c].identifier row:row];
     }
-    NSTableRowView *view = [_table rowViewAtRow:(NSInteger)at makeIfNecessary:NO];
-    if (view) [self label:view row:_shown[at]];
-  }
+    [self label:view row:row];
+  }];
 }
 
 - (NSUInteger)indexOfKey:(NSString *)key {
@@ -368,6 +349,36 @@ static NSString *typeKey(MVRow *row) {
 - (nullable MVRow *)selected {
   NSInteger at = _table.selectedRow;
   return at >= 0 && at < (NSInteger)_shown.count ? _shown[(NSUInteger)at] : nil;
+}
+
+- (NSArray<NSString *> *)selectedKeys {
+  NSMutableArray<NSString *> *keys = [NSMutableArray array];
+  [_table.selectedRowIndexes enumerateIndexesUsingBlock:^(NSUInteger at, __unused BOOL *stop) {
+    if (at < self->_shown.count) [keys addObject:self->_shown[at].key];
+  }];
+  return keys;
+}
+
+/// Those of these keys that are listed chosen, the last added last, as the one a card shows; none where none is. Each
+/// found by its key once: a person who chose all of thousands has them chosen again as the list is read again.
+- (void)chooseKeys:(NSArray<NSString *> *)keys {
+  NSMutableDictionary<NSString *, NSNumber *> *place = [NSMutableDictionary dictionaryWithCapacity:keys.count];
+  for (NSString *key in keys) place[key] = @(NSNotFound);
+  [_shown enumerateObjectsUsingBlock:^(MVRow *row, NSUInteger at, __unused BOOL *stop) {
+    if (place[row.key]) place[row.key] = @(at);
+  }];
+  NSMutableIndexSet *rows = [NSMutableIndexSet indexSet];
+  for (NSString *key in keys)
+    if (place[key].unsignedIntegerValue != NSNotFound) [rows addIndex:place[key].unsignedIntegerValue];
+  if (!rows.count) return [_table deselectAll:nil];
+  NSUInteger lastAt = place[keys.lastObject].unsignedIntegerValue;
+  if (lastAt != NSNotFound) [rows removeIndex:lastAt];
+  [_table selectRowIndexes:rows byExtendingSelection:NO];
+  if (lastAt != NSNotFound) [_table selectRowIndexes:[NSIndexSet indexSetWithIndex:lastAt] byExtendingSelection:YES];
+}
+
+- (void)selectKeys:(NSArray<NSString *> *)keys {
+  [self chooseKeys:keys];
 }
 
 - (void)selectKey:(nullable NSString *)key {

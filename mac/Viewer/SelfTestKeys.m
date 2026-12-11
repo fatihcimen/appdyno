@@ -115,7 +115,10 @@ static NSArray<NSMenu *> *allMenus(void) {
   NSMenu *device = [bar itemWithTitle:MVWord(@"Device")].submenu;
   if (device) [hub menuNeedsUpdate:device];
   NSArray *controls = @[@"back", @"home", @"appSwitch", @"lock", @"volumeUp", @"volumeDown", @"quickSettings", @"notifications", @"rotateLeft", @"rotateRight", @"siri", @"shake", @"spotlight"];
-  return @[bar, MVMainMenu(controls)];
+  // each with the Network window's own items, as they stand while it is key
+  NSArray<NSMenu *> *bars = @[bar, MVMainMenu(controls)];
+  for (NSMenu *one in bars) MVNetworkMenuJoin(one, hub);
+  return bars;
 }
 
 /// Each item's title in title case (WR1), as the Mac's own menus write theirs.
@@ -198,6 +201,20 @@ static void checkInspectorMenu(void) {
   [window leave];
 }
 
+/// Each key of the Network menu that another item of the same menu bar has too.
+static NSArray<NSString *> *twice(NSArray<NSMenu *> *menus) {
+  NSMutableArray<NSString *> *found = [NSMutableArray array];
+  for (NSMenu *bar in menus) {
+    NSMutableArray<NSMenuItem *> *all = [NSMutableArray array], *network = [NSMutableArray array];
+    keyed(bar, all);
+    keyed([bar itemWithTitle:MVWord(@"Network")].submenu ?: [NSMenu new], network);
+    for (NSMenuItem *mine in network)
+      for (NSMenuItem *other in all)
+        if (other != mine && [keyOf(other) isEqual:keyOf(mine)]) [found addObject:[NSString stringWithFormat:@"%@ %@ and %@", keyOf(mine), mine.title, other.title]];
+  }
+  return found;
+}
+
 void MVCheckKeys(void) {
   NSArray<NSMenu *> *menus = allMenus();
   checkCase(menus);
@@ -223,6 +240,7 @@ void MVCheckKeys(void) {
     broken[key] = said;
   }
   MVCheck(@"keys: no item takes a key the system keeps", !taken.count, [taken.array componentsJoinedByString:@"; "]);
+  MVCheck(@"keys: the Network menu's keys are no other item's in the menu bar", !twice(menus).count, [twice(menus) componentsJoinedByString:@"; "]);
   MVCheck(@"keys: the menus are read", items.count > 20, [NSString stringWithFormat:@"%lu keys", (unsigned long)items.count]);
   MVCheckKnown(@"keys: each standard key keeps its standard meaning, but for the exceptions named and those known before 1.6", broken, knownBroken());
 }

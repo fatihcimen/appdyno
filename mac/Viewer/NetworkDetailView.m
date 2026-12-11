@@ -1,7 +1,8 @@
-// One request of the Network pane, on a card under the list: how it ended and what there is to do with it, its
-// address, how its time was spent, and its headers, what was sent and what came back, one of the three at a time in a
-// well of its own; a socket's or a stream's headers and messages. It is drawn at once from what the list has of the
-// request, and filled when the parent gives its parts.
+// One request of the Network pane, on a card beside the list or in a window of its own: how it ended, whole on a line
+// of its own; its address, with what there is to do with it; how its time was spent; and its headers, what was sent and
+// what came back, one of the three at a time in a well of its own, a JSON body as its text, its tree or its shape; a
+// socket's or a stream's headers and messages. It is drawn at once from what the list has of the request, and filled
+// when the parent gives its parts.
 #import "Network.h"
 #import "NetworkCard.h"
 #import "NetworkHeld.h"
@@ -9,7 +10,7 @@
 #import "Window.h"
 #import "Words.h"
 
-static const double kWellRound = 9, kWellInset = 10;
+static const double kWellRound = 9, kWellInset = 10, kWordsWide = 360;
 
 /// The calmest ground of the pane, for what is read closely: lighter than its card in the light look, darker in the dark.
 @interface MVWellView : NSView
@@ -32,9 +33,8 @@ static const double kWellRound = 9, kWellInset = 10;
 @end
 
 @implementation MVNetworkDetailView {
-  MVInk *_mark;
-  NSTextField *_code, *_reason, *_address, *_kind, *_none;
-  MVSymbolButton *_curl, *_mock, *_repeat, *_editRepeat, *_wide;
+  MVNetworkHead *_top;
+  NSTextField *_kind, *_none;
   /// The request the editor was opened on to send it again, by its id, and the form the parent gave for it.
   NSString *_repeating;
   MVWaterfall *_fall;
@@ -42,6 +42,10 @@ static const double kWellRound = 9, kWellInset = 10;
   MVJsonTree *_tree;
   MVBodyPicture *_picture;
   MVSegments *_sections;
+  /// A JSON body as it was sent, or its shape as an agent's `shape` reads it: a person's choice, held from one request
+  /// to the next; and the room the switch takes, none where the body has no shape.
+  MVSegments *_shape;
+  NSLayoutConstraint *_shapeGone;
   NSSearchField *_find;
   /// How many messages there are and match, beside the words they are sought by: over the well, it would hide one.
   NSTextField *_count;
@@ -54,44 +58,24 @@ static const double kWellRound = 9, kWellInset = 10;
   BOOL _reading;
 }
 
-/// The address and the count wrap at the width the card has, which the window gives it.
+/// The count wraps at the width the card has, which the window gives it.
 - (void)layout {
   [super layout];
-  CGFloat wide = NSWidth(_address.frame);
-  if (wide <= 0 || fabs(_address.preferredMaxLayoutWidth - wide) < 0.5) return;
-  _address.preferredMaxLayoutWidth = _count.preferredMaxLayoutWidth = wide;
+  CGFloat wide = NSWidth(_findRow.frame);
+  if (wide <= 0 || fabs(_count.preferredMaxLayoutWidth - wide) < 0.5) return;
+  _count.preferredMaxLayoutWidth = wide;
   [super layout];
 }
 
 - (instancetype)initWithFrame:(NSRect)frame {
   if ((self = [super initWithFrame:frame])) {
-    _mark = [[MVInk alloc] initWithSymbol:@"circle" color:MVQuietColor() size:13];
-    _code = MVContentText(@"", MVStyleStrong);
-    _code.font = [NSFont monospacedDigitSystemFontOfSize:13 weight:NSFontWeightSemibold];
-    _reason = MVContentText(@"", MVStyleCallout);
-    _reason.textColor = MVQuietColor();
-    _reason.lineBreakMode = NSLineBreakByTruncatingTail;
-    [_reason setContentCompressionResistancePriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
-    [_reason setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
-    _curl = [MVSymbolButton buttonNamed:@"networkCurl" symbol:@"doc.on.doc" size:13 label:@"Copy as cURL" target:self action:@selector(pressed:)];
-    _mock = [MVSymbolButton buttonNamed:@"networkMockFrom" symbol:@"arrow.triangle.turn.up.right.diamond" size:13 label:@"Mock This Answer" target:self action:@selector(pressed:)];
-    _repeat = [MVSymbolButton buttonNamed:@"networkRepeat" symbol:@"arrow.clockwise" size:13 label:@"Repeat" target:self action:@selector(pressed:)];
-    _editRepeat = [MVSymbolButton buttonNamed:@"networkEditRepeat" symbol:@"square.and.pencil" size:13 label:@"Edit and Repeat" target:self action:@selector(pressed:)];
-    _wide = [MVSymbolButton buttonNamed:@"networkFull" symbol:@"arrow.up.left.and.arrow.down.right" size:12 label:@"Open Full" target:self action:@selector(pressed:)];
-    [_mark.widthAnchor constraintEqualToConstant:16].active = YES;
-    [_code setContentHuggingPriority:NSLayoutPriorityRequired forOrientation:NSLayoutConstraintOrientationHorizontal];
-    NSStackView *head = [NSStackView stackViewWithViews:@[_mark, _code, _reason, _curl, _mock, _repeat, _editRepeat, _wide]];
-    head.spacing = 6;
-    _address = MVContentText(@"", MVStyleSub);
-    _address.maximumNumberOfLines = 2;
-    _address.lineBreakMode = NSLineBreakByTruncatingMiddle;
-    _address.cell.wraps = YES;
-    _address.cell.truncatesLastVisibleLine = YES;
-    _address.selectable = YES;
-    _address.preferredMaxLayoutWidth = MVInspectorWidth - 2 * 16 - 2 * 14;
+    _top = [MVNetworkHead new];
+    __weak MVNetworkDetailView *weak = self;
+    _top.onDeed = ^(NSString *name) {
+      if (weak.onAct) weak.onAct(name);
+    };
     _fall = [MVWaterfall new];
     _sections = [[MVSegments alloc] initWithNames:@[@"networkHeaders", @"networkRequest", @"networkResponse", @"networkMessages"] titles:@[@"Headers", @"Request", @"Response", @"Messages"] small:YES];
-    __weak MVNetworkDetailView *weak = self;
     _sections.onChoose = ^(NSInteger at) {
       [weak fill];
       if (at == 3) [weak seek:nil];
@@ -102,7 +86,7 @@ static const double kWellRound = 9, kWellInset = 10;
     _count = MVWrappedText(@"", MVStyleSub);
     MVHoldContent(_count);
     _count.maximumNumberOfLines = 0;
-    _count.preferredMaxLayoutWidth = _address.preferredMaxLayoutWidth;
+    _count.preferredMaxLayoutWidth = kWordsWide;
     _findRow = MVPaneStack(@[_find, _count], 4);
     _findRow.hidden = YES;
     NSScrollView *scroll = [NSTextView scrollableTextView];
@@ -149,8 +133,9 @@ static const double kWellRound = 9, kWellInset = 10;
                                            constant:-kWellInset],
       [_well.heightAnchor constraintGreaterThanOrEqualToConstant:44],
     ]];
+    [self makeShape];
     [_well setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
-    NSStackView *rows = _rows = MVPaneStack(@[head, _address, _fall, _sections, _findRow, _well], 8);
+    NSStackView *rows = _rows = MVPaneStack(@[_top, _fall, _sections, _findRow, _well], 8);
     // as wide as the card, whatever it holds: a text view asks for no width of its own
     [_well.widthAnchor constraintEqualToAnchor:rows.widthAnchor].active = YES;
     NSView *card = MVCard(rows, 12);
@@ -167,8 +152,28 @@ static const double kWellRound = 9, kWellInset = 10;
   return self;
 }
 
-- (void)pressed:(NSButton *)sender {
-  if (self.onAct) self.onAct(sender.identifier);
+/// Body or Shape, in the well's corner beside what it says of the body: a JSON body's switch, which its tree's stands beside.
+- (void)makeShape {
+  _shape = [[MVSegments alloc] initWithNames:@[@"networkBody", @"networkShape"] titles:@[@"Body", @"Shape"] small:YES];
+  _shape.hidden = YES;
+  _shape.accessibilityLabel = MVWord(@"Body or its shape");
+  __weak MVNetworkDetailView *weak = self;
+  _shape.onChoose = ^(__unused NSInteger at) {
+    [weak fill];
+  };
+  _shape.translatesAutoresizingMaskIntoConstraints = NO;
+  [_well addSubview:_shape];
+  _shapeGone = [_shape.widthAnchor constraintEqualToConstant:0];
+  [NSLayoutConstraint activateConstraints:@[
+    [_shape.centerYAnchor constraintEqualToAnchor:_kind.centerYAnchor],
+    [_shape.trailingAnchor constraintEqualToAnchor:_kind.leadingAnchor
+                                          constant:-8],
+  ]];
+}
+
+- (void)setAllows:(nullable BOOL (^)(NSString *))allows {
+  _allows = [allows copy];
+  _top.allows = allows;
 }
 
 /// The messages are asked for again: their tab chosen, or the words they are sought by changed.
@@ -194,27 +199,18 @@ static const double kWellRound = 9, kWellInset = 10;
 
 - (void)setLive:(BOOL)live {
   _live = live;
-  _curl.enabled = _mock.enabled = _repeat.enabled = _editRepeat.enabled = live;
-  NSString *ended = _offWhy ?: MVWord(@"The capture has ended. Its requests can still be searched; copying, mocking and saving need a capture that runs.");
-  _curl.toolTip = live ? MVWord(_real ? @"Copy as cURL with Real Values" : @"Copy as cURL") : ended;
-  _mock.toolTip = live ? MVWord(@"Mock This Answer") : ended;
-  _repeat.toolTip = live ? MVWord(@"Repeat: send it again from this Mac") : ended;
-  _editRepeat.toolTip = live ? MVWord(@"Edit and Repeat") : ended;
-  _curl.accessibilityLabel = _curl.toolTip;
+  [_top showLive:live why:_offWhy];
+}
+
+- (void)setOffWhy:(nullable NSString *)offWhy {
+  _offWhy = [offWhy copy];
+  [_top showLive:_live why:offWhy];
 }
 
 - (void)setReal:(BOOL)real {
   _real = real;
+  _top.real = real;
   _held.real = real;
-  self.live = _live;
-}
-
-- (void)setFull:(BOOL)full {
-  _full = full;
-  [_wide paint:full ? @"arrow.down.right.and.arrow.up.left" : @"arrow.up.left.and.arrow.down.right" color:MVInkColor()];
-  _wide.toolTip = MVWord(full ? @"Back to the List" : @"Open Full");
-  _wide.accessibilityLabel = _wide.toolTip;
-  _address.maximumNumberOfLines = full ? 6 : 2;
 }
 
 - (NSInteger)section {
@@ -257,32 +253,9 @@ static const double kWellRound = 9, kWellInset = 10;
   [self fill];
 }
 
-/// The head of the card: the mark and the status of the row it belongs to, in a word what that status means, and how much came.
+/// The head of the card, and how its time was spent.
 - (void)fillHead {
-  MVRow *row = MVNetworkRow(_entry, 0);
-  NSInteger status = [_entry[@"status"] integerValue];
-  [_mark paint:row.symbol ?: @"checkmark.circle" color:row.tint ?: MVQuietColor()];
-  _code.stringValue = row.code ?: @"";
-  _code.hidden = !row.code;
-  NSMutableArray<NSString *> *says = [NSMutableArray array];
-  NSString *how = MVNetworkFigures(@{@"how": _entry[@"how"] ?: @"", @"to": _entry[@"to"] ?: @"", @"unset": _entry[@"unset"] ?: @""});
-  if (how.length) [says addObject:how];
-  else if ([_entry[@"inFlight"] boolValue]) [says addObject:MVNetworkFigures(_entry)];
-  else if ([_entry[@"error"] length]) [says addObject:[_entry[@"error"] description]];
-  // the system calls 200 "no error", which reads as if one had been looked for
-  else if (status > 0) [says addObject:status == 200 ? @"OK" : [NSHTTPURLResponse localizedStringForStatusCode:status].capitalizedString];
-  if (_entry[@"ms"] && ![_entry[@"inFlight"] boolValue] && [_entry[@"ms"] doubleValue] > 0) [says addObject:MVNetworkTook([_entry[@"ms"] doubleValue])];
-  if ([_entry[@"bytes"] doubleValue] > 0) [says addObject:MVNetworkSize([_entry[@"bytes"] doubleValue])];
-  _reason.stringValue = [says componentsJoinedByString:@" · "];
-  // an answer to make a rule of, or a request to make again, is not what a socket or a host passed unread has
-  _mock.hidden = [_entry[@"kind"] isKindOfClass:NSString.class] || [_entry[@"how"] isEqual:@"passed"];
-  _curl.hidden = [_entry[@"how"] isEqual:@"passed"];
-  _repeat.hidden = _editRepeat.hidden = _mock.hidden || [_entry[@"inFlight"] boolValue];
-  _reason.toolTip = _reason.stringValue;
-  NSMutableAttributedString *address = [[NSMutableAttributedString alloc] initWithString:[[(_entry[@"method"] ?: @"GET") description].uppercaseString stringByAppendingString:@"  "] attributes:@{NSFontAttributeName: [NSFont systemFontOfSize:10 weight:NSFontWeightSemibold], NSForegroundColorAttributeName: MVQuietColor()}];
-  [address appendAttributedString:[[NSAttributedString alloc] initWithString:[_entry[@"url"] description] ?: @"" attributes:@{NSFontAttributeName: [NSFont monospacedSystemFontOfSize:11 weight:NSFontWeightRegular], NSForegroundColorAttributeName: MVInkColor()}]];
-  _address.attributedStringValue = address;
-  _address.toolTip = [NSString stringWithFormat:@"#%@ %@", _entry[@"id"] ?: @"", _entry[@"url"] ?: @""];
+  [_top showEntry:_entry];
   NSDictionary *timings = [_parts[@"timings"] isKindOfClass:NSDictionary.class] ? _parts[@"timings"] : nil;
   [_fall showTimings:timings];
   _fall.hidden = !_fall.shown;
@@ -344,7 +317,7 @@ static const double kWellRound = 9, kWellInset = 10;
   if (!_entry) return;
   [self fillHead];
   if ([self fillHeld]) return;
-  NSString *none = nil, *kind = @"", *json = nil;
+  NSString *none = nil, *kind = @"", *json = nil, *shape = nil;
   BOOL pictured = NO;
   NSAttributedString *text = [NSAttributedString new];
   NSInteger at = _sections.chosen;
@@ -366,6 +339,9 @@ static const double kWellRound = 9, kWellInset = 10;
       text = MVNetworkBodyText(body);
       kind = [NSString stringWithFormat:@"%@ · %@", MVNetworkBodyKind(body), MVNetworkSize(size > 0 ? size : body.length)];
       if ([MVNetworkBodyKind(body) isEqual:@"JSON"]) json = body;
+      shape = json ? _parts[at == 1 ? @"requestShape" : @"responseShape"] : nil;
+      // its shape in place of its text, as an agent reads it, where a person chose it
+      if ([shape isKindOfClass:NSString.class] && _shape.chosen == 1) text = [[NSAttributedString alloc] initWithString:shape attributes:@{NSFontAttributeName: [NSFont monospacedSystemFontOfSize:11 weight:NSFontWeightRegular], NSForegroundColorAttributeName: MVInkColor()}];
     } else if ([image isKindOfClass:NSString.class] && [(_picture ?: (_picture = [MVBodyPicture pictureIn:_well])) showBase64:image]) {
       kind = [NSString stringWithFormat:@"%@ · %@", _picture.said, MVNetworkSize(size)];
       pictured = YES;
@@ -382,12 +358,16 @@ static const double kWellRound = 9, kWellInset = 10;
   _none.stringValue = none ?: @"";
   _none.hidden = !none;
   __weak MVNetworkDetailView *weak = self;
-  if (json && !_tree) _tree = [MVJsonTree treeIn:_well beside:_kind onSwitch:^{ [weak fill]; }];
-  [_tree showJson:none ? nil : json];
+  BOOL shaped = !none && [shape isKindOfClass:NSString.class];
+  _shape.hidden = !shaped;
+  _shapeGone.active = !shaped;
+  if (json && !_tree) _tree = [MVJsonTree treeIn:_well beside:_shape onSwitch:^{ [weak fill]; }];
+  [_tree showJson:none || (shaped && _shape.chosen == 1) ? nil : json];
   _picture.hidden = !pictured;
   scroll.hidden = none != nil || _tree.showing || pictured;
   // what the well's corner says of it stands over the text, not on its first line
-  _text.textContainerInset = NSMakeSize(kWellInset - 5, kind.length ? kWellInset + 14 : kWellInset);
+  _text.textContainerInset = NSMakeSize(kWellInset - 5, shaped ? kWellInset + 20 : kind.length ? kWellInset + 14
+                                                                                               : kWellInset);
   // the same words again keep what a person selected in them, and where they had scrolled to
   // by their letters: two colours made apart are never one to the text's own comparison
   if (![_text.string isEqual:text.string]) {
@@ -424,7 +404,7 @@ static const double kWellRound = 9, kWellInset = 10;
 }
 
 - (NSString *)head {
-  return [@[_code.stringValue, _reason.stringValue, _address.stringValue, _fall.said] componentsJoinedByString:@" | "];
+  return [NSString stringWithFormat:@"%@ | %@", _top.said, _fall.said];
 }
 
 @end

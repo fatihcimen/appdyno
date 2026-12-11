@@ -1,0 +1,148 @@
+// What is done to a request in the Network window, as the sweep looks at it: a long reason on the card, its Actions
+// open, a request in a window of its own, two compared, and a JSON body's shape. A menu kept off every screen opens on
+// none, so Actions open is drawn from the menu's own items where it opens: each by its words and its key, greyed where
+// it does not act now, as the menu draws them.
+#import "NetworkPane.h"
+#import "SelfTest.h"
+#import "Window.h"
+#import "Words.h"
+
+static const double kMenuWide = 290, kItemHigh = 22;
+
+/// A key as a menu shows it beside its item: ⌃⌥⇧⌘ and the key.
+static NSString *keyShown(NSMenuItem *item) {
+  if (!item.keyEquivalent.length) return @"";
+  NSEventModifierFlags mods = item.keyEquivalentModifierMask;
+  return [NSString stringWithFormat:@"%@%@%@%@%@", mods & NSEventModifierFlagControl ? @"⌃" : @"", mods & NSEventModifierFlagOption ? @"⌥" : @"", mods & NSEventModifierFlagShift ? @"⇧" : @"", mods & NSEventModifierFlagCommand ? @"⌘" : @"", item.keyEquivalent.uppercaseString];
+}
+
+/// The Actions menu drawn as it opens under its button, from its items as validated now.
+static NSView *openedMenu(NSPopUpButton *actions) {
+  [actions.menu update];
+  NSStackView *rows = [NSStackView new];
+  rows.orientation = NSUserInterfaceLayoutOrientationVertical;
+  rows.alignment = NSLayoutAttributeWidth;
+  rows.spacing = 0;
+  rows.edgeInsets = NSEdgeInsetsMake(5, 0, 5, 0);
+  for (NSMenuItem *item in [actions.menu.itemArray subarrayWithRange:NSMakeRange(1, actions.menu.numberOfItems - 1)]) {
+    if (item.isSeparatorItem) {
+      NSBox *line = [NSBox new];
+      line.boxType = NSBoxSeparator;
+      NSStackView *band = [NSStackView stackViewWithViews:@[line]];
+      band.edgeInsets = NSEdgeInsetsMake(5, 10, 5, 10);
+      [rows addArrangedSubview:band];
+      continue;
+    }
+    NSTextField *title = MVContentText(item.title, MVStyleBody), *key = MVContentText(keyShown(item), MVStyleBody);
+    title.textColor = key.textColor = item.enabled ? NSColor.labelColor : NSColor.tertiaryLabelColor;
+    [title setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
+    NSStackView *row = [NSStackView stackViewWithViews:@[title, key]];
+    row.edgeInsets = NSEdgeInsetsMake(0, 20, 0, 14);
+    [row.heightAnchor constraintEqualToConstant:kItemHigh].active = YES;
+    [rows addArrangedSubview:row];
+  }
+  NSVisualEffectView *menu = [NSVisualEffectView new];
+  menu.material = NSVisualEffectMaterialMenu;
+  menu.state = NSVisualEffectStateActive;
+  menu.wantsLayer = YES;
+  menu.layer.cornerRadius = 6;
+  menu.layer.borderWidth = 0.5;
+  menu.layer.borderColor = [NSColor.separatorColor CGColor];
+  MVPinEdges(rows, menu);
+  [menu.widthAnchor constraintEqualToConstant:kMenuWide].active = YES;
+  return menu;
+}
+
+static NSString *const kLost = @"The network connection was lost while the server was still sending its answer, after 30 s of waiting for its next byte";
+
+/// The pane's requests, one of them a JSON answer whose shape is known, and one that failed with a long reason.
+static void showRequests(MVNetworkPane *pane) {
+  [pane show:@{@"op": @"network",
+               @"capturing": @"probe",
+               @"since": @(floor(MVNow().timeIntervalSince1970) * 1000 - 90000),
+               @"bodies": @YES,
+               @"entries": @[@{@"id": @1,
+                               @"method": @"GET",
+                               @"url": @"https://api.example.test/v1/feed?page=2",
+                               @"status": @200,
+                               @"ms": @84,
+                               @"bytes": @18420},
+                             @{@"id": @2,
+                               @"method": @"GET",
+                               @"url": @"https://api.example.test/v1/feed?page=3",
+                               @"status": @200,
+                               @"ms": @91,
+                               @"bytes": @17980},
+                             @{@"id": @3,
+                               @"method": @"GET",
+                               @"url": @"https://cdn.example.test/v1/video/intro.m3u8",
+                               @"ms": @30012,
+                               @"error": kLost}]}];
+}
+
+static NSDictionary *feed(NSNumber *id, NSString *page) {
+  return @{@"id": id,
+           @"lines": @[],
+           @"request": @{@"method": @"GET", @"url": [@"https://api.example.test/v1/feed?page=" stringByAppendingString:page], @"status": @200, @"ms": @84, @"bytes": @18420},
+           @"kept": @YES,
+           @"requestHeaders": @[@{@"name": @"Authorization", @"value": @"•••"}],
+           @"responseHeaders": @[@{@"name": @"Content-Type", @"value": @"application/json"}],
+           @"responseBody": [NSString stringWithFormat:@"{\"page\":%@,\"items\":[{\"id\":7,\"name\":\"Ada\",\"price\":3.5}],\"next\":\"•••\"}", page],
+           @"responseBodySize": @18420,
+           @"responseShape": @"{page: number, items: [1 × {id: number, name: string, price: number}], next: string}"};
+}
+
+static void choose(MVNetworkPane *pane, NSArray<NSString *> *keys) {
+  MVNetworkTable *list = [pane valueForKey:@"_list"];
+  [list selectKeys:keys];
+  MVPump(0.05);
+}
+
+void MVSweepNetworkActs(MVNetworkPane *pane) {
+  NSWindow *home = pane.home;
+  MVNetworkDetailView *card = [pane valueForKey:@"detailView"];
+  [pane sectionChosen:0];
+  showRequests(pane);
+  choose(pane, @[@"3"]);
+  // never answered: its request's headers, and no answer
+  [pane show:@{@"op": @"network",
+               @"detail": @{@"id": @3,
+                            @"lines": @[],
+                            @"request": @{@"method": @"GET", @"url": @"https://cdn.example.test/v1/video/intro.m3u8", @"ms": @30012, @"error": kLost},
+                            @"kept": @YES,
+                            @"requestHeaders": @[@{@"name": @"Accept", @"value": @"*/*"}],
+                            @"responseHeaders": @[]}}];
+  MVSweepLook(home, @"window: network request with a long reason");
+  choose(pane, @[@"1"]);
+  [pane show:@{@"op": @"network",
+               @"detail": feed(@1, @"2")}];
+  [MVFindControl(card, @"networkResponse") performClick:nil];
+  NSPopUpButton *actions = (NSPopUpButton *)MVFindControl(card, @"networkActions");
+  NSView *menu = openedMenu(actions);
+  // where it opens: under its button, its right edge on the button's
+  NSRect under = [actions convertRect:actions.bounds toView:home.contentView];
+  NSSize fit = menu.fittingSize;
+  menu.frame = NSMakeRect(NSMaxX(under) - kMenuWide, NSMinY(under) - fit.height - 2, kMenuWide, fit.height);
+  [home.contentView addSubview:menu];
+  MVSweepLook(home, @"window: network request with its Actions open");
+  [menu removeFromSuperview];
+  [MVFindControl(card, @"networkShape") performClick:nil];
+  MVSweepLook(home, @"window: network body as its shape");
+  [MVFindControl(card, @"networkBody") performClick:nil];
+  [pane choose:@"networkRequestWindow"];
+  NSWindow *own = [pane.requestWindows objectForKey:@"1"];
+  own.appearance = home.appearance;
+  [pane show:@{@"op": @"network",
+               @"detail": feed(@1, @"2")}];
+  if (own) MVSweepLook(own, @"window: network request in a window of its own");
+  else MVSweepMissing(@"window: network request in a window of its own");
+  [pane closeRequests];
+  choose(pane, @[@"1", @"2"]);
+  [pane show:@{@"op": @"network",
+               @"compare": @{@"id": @2, @"diff": @1, @"lines": @[@"1 → 2: 3 differ", @"request.query.page: \"2\" → \"3\"", @"response.page: 2 → 3", @"response.next: ••• → •••"]}}];
+  NSWindow *sheet = home.attachedSheet;
+  if (sheet) MVSweepLook(sheet, @"sheet: network requests compared");
+  else MVSweepMissing(@"sheet: network requests compared");
+  if (sheet) [home endSheet:sheet];
+  choose(pane, @[]);
+}

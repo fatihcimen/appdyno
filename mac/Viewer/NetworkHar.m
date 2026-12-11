@@ -35,6 +35,7 @@
     _askedKey = _wholeKey = nil;
     _parts = nil;
     [_detailView forget];
+    [self closeRequests];
   }
   _har = [har copy];
   if (!_har) _state.lineBreakMode = NSLineBreakByTruncatingTail;

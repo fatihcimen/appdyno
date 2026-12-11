@@ -59,10 +59,10 @@ static NSString *_Nullable kindOf(NSData *bytes) {
   if ([base64 isEqual:_shown]) return self.image != nil;
   _shown = [base64 copy];
   NSData *bytes = [[NSData alloc] initWithBase64EncodedString:base64 options:0];
-  // 64 kB of bytes may hold many megabytes of pixels: it is decoded as large as the well can draw it, opened to the
-  // whole pane as tall as a screen
-  CGSize pixels = CGSizeZero;
-  self.image = bytes ? MVPictureFitting(bytes, NSMakeSize(MVInspectorWidth, NSScreen.mainScreen.frame.size.height ?: 1200), &pixels) : nil;
+  // 64 kB of bytes may hold many megabytes of pixels: it is decoded as large as the well can draw it, which in a
+  // request's own window is as large as the screen
+  CGSize pixels = CGSizeZero, screen = NSScreen.mainScreen.frame.size;
+  self.image = bytes ? MVPictureFitting(bytes, screen.width > 0 ? screen : NSMakeSize(1600, 1200), &pixels) : nil;
   NSString *kind = bytes ? kindOf(bytes) : nil;
   self.accessibilityLabel = MVWord(@"The picture it holds");
   _said = self.image ? [NSString stringWithFormat:@"%@ · %.0f × %.0f", kind ?: MVWord(@"Picture"), pixels.width, pixels.height] : @"";

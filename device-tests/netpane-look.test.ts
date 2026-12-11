@@ -249,7 +249,7 @@ describe.runIf(udid && shots)('the Network pane, looked at', () => {
 
       // a rule of the 500's answer, opened to be added, with its line beside its fields
       await choose('POST /v1/pay');
-      await click('networkMockFrom');
+      poke({ choose: 'networkMockFrom' });
       await until(
         'a rule of its answer',
         () => network((m) => typeof m.rule === 'string').length > 0,
