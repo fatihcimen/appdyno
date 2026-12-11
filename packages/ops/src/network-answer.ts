@@ -89,7 +89,7 @@ export function fits(e: NetworkEntry, { after, contains, method, status, among }
 export const wentWrong = (e: NetworkEntry) => !e.how && (!!e.error || (e.status ?? 0) >= 400);
 
 /** A request's host as a window heads it, with a port its address names. */
-export const hostOf = (e: NetworkEntry) =>
+const hostOf = (e: NetworkEntry) =>
   e.url && URL.canParse(e.url) ? new URL(e.url).host : undefined;
 
 /**

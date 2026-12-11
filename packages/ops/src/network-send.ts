@@ -3,7 +3,7 @@ import { request as httpRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 import { Folder, must, type NetworkEntry, type NetworkHandle, type Side } from '@appdyno/core';
 import { approveResend, URLS_AHEAD } from './approval.js';
-import { hostOf, line } from './network-answer.js';
+import { line } from './network-answer.js';
 import { wayOf, type Capture } from './network-capture.js';
 import { EDIT_FORMS, edited, editsOf, type Edits } from './network-edit.js';
 import type { Policy } from './policy.js';
@@ -20,8 +20,12 @@ const SAFE = new Set(['GET', 'HEAD', 'OPTIONS']);
 const SEND_HINT =
   'capture_network read lists the requests, each by its id; start with bodies: true keeps them whole';
 
-/** The hosts a refusal of a new request names, of those the capture has seen: the latest. */
+/** The addresses a refusal of a new request names, of those the capture has seen: the latest. */
 const SEEN_NAMED = 5;
+
+/** A request's scheme, host and port: `http://` to a host seen by `https://` is another server, on another port. */
+const originOf = (e: NetworkEntry) =>
+  e.url && URL.canParse(e.url) ? new URL(e.url).origin : undefined;
 
 /** Headers as a request goes from here: none of one hop, no host and no length, which the request sets for itself. */
 const sentHeaders = (
@@ -134,8 +138,9 @@ async function keptRequest(
 
 /**
  * A request made anew of `words` alone: `url=` its address, GET unless `method=` says, or POST with a body, and only the
- * headers given. Its host is one the app reached in this capture, or one the person allowed ahead: else this Mac would
- * be an agent's client for any address. `url=` is the address only here: with an id it is a value of a JSON body.
+ * headers given. Its scheme, host and port are those of a request the app made in this capture, or the person allowed
+ * its address ahead: else this Mac would be an agent's client for any address. `url=` is the address only here: with an
+ * id it is a value of a JSON body.
  */
 function newRequest(
   policy: Policy,
@@ -163,11 +168,11 @@ function newRequest(
   );
   const to = new URL(made.url ?? url.href);
   // the app's own requests: one sent from this Mac reached a host only as this rule let it
-  const seen = new Set(entries.flatMap((e) => (e.how === 'resent' ? [] : (hostOf(e) ?? []))));
-  if (!seen.has(to.host) && !policy.urls?.test(to.href))
+  const seen = new Set(entries.flatMap((e) => (e.how === 'resent' ? [] : (originOf(e) ?? []))));
+  if (!seen.has(to.origin) && !policy.urls?.test(to.href))
     throw new ToolError(
       clean(
-        `${to.host} is no host this capture has seen${seen.size > 0 ? ` (it has seen ${[...seen].slice(-SEEN_NAMED).join(', ')})` : ''}, nor one this server allows`,
+        `${to.origin} is no address this capture has seen${seen.size > 0 ? ` (it has seen ${[...seen].slice(-SEEN_NAMED).join(', ')})` : ''}, nor one this server allows`,
       ),
       'POLICY_DENIED',
       URLS_AHEAD,

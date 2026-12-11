@@ -166,7 +166,7 @@ describe.skipIf(!udid)('a request sent again from this Mac', () => {
       });
       expect(other.data.code).toBe('POLICY_DENIED');
       expect(other.text).toContain(
-        `localhost:${String(web.port)} is no host this capture has seen`,
+        `http://localhost:${String(web.port)} is no address this capture has seen`,
       );
       expect(web.got.length).toBe(before + 1);
       // a POST, allowed ahead by its address as a person allows it: asked of nobody

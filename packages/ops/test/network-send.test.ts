@@ -240,9 +240,20 @@ describe('a request sent from this Mac', () => {
     const other = await to(`http://localhost:${port + 1}/x`);
     expect(other.code).toBe('POLICY_DENIED');
     expect(other.message).toBe(
-      `localhost:${port + 1} is no host this capture has seen (it has seen localhost:${port}), nor one this server allows`,
+      `http://localhost:${port + 1} is no address this capture has seen (it has seen http://localhost:${port}), nor one this server allows`,
     );
     expect(other.hint).toContain('by --allow-urls with a pattern its address matches');
+    // and so is another scheme: https:// to a host seen by http://, or http:// to one seen by https://, at port 80
+    expect((await to(`https://localhost:${port}/x`)).message).toMatch(
+      /^https:\/\/localhost:\d+ is no address this capture has seen/,
+    );
+    appendFileSync(
+      String(at.probe.handle.log),
+      `${JSON.stringify({ at: Date.now(), method: 'GET', url: 'https://api.test/v1/cart', status: 200, ms: 1, bytes: 0 })}\n`,
+    );
+    expect((await to('http://api.test/v1/cart')).message).toBe(
+      `http://api.test is no address this capture has seen (it has seen http://localhost:${port}, https://api.test), nor one this server allows`,
+    );
     // a row this Mac sent is none of the app's
     appendFileSync(
       String(at.probe.handle.log),
