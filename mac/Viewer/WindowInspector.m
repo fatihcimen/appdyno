@@ -87,6 +87,15 @@ static NSSplitView *_Nullable splitOf(NSView *view) {
   [(_store ?: MVDefaults()) setDouble:self.width forKey:_keptAs];
 }
 
+- (void)keep:(id)value of:(NSString *)part behind:(BOOL)behind {
+  if (!_keptAs.length || (behind && !_store)) return;
+  [(_store ?: MVDefaults()) setObject:value forKey:[NSString stringWithFormat:@"%@.%@", _keptAs, part]];
+}
+
+- (nullable id)keptOf:(NSString *)part {
+  return _keptAs.length ? [(_store ?: MVDefaults()) objectForKey:[NSString stringWithFormat:@"%@.%@", _keptAs, part]] : nil;
+}
+
 - (void)observeValueForKeyPath:(NSString *)path ofObject:(id)object change:(NSDictionary *)change context:(void *)context {
   if (_onMove) _onMove();
 }
@@ -187,6 +196,26 @@ static NSSplitView *_Nullable splitOf(NSView *view) {
          [weak watchReadings];
          [weak watchElements];
        }];
+  if (!_keptBack) [self takeBackKept];
+}
+
+/// As its window first holds it: the pane and the opening a person left for this device, where they left any.
+- (void)takeBackKept {
+  // both read before either is put back: a pane shown is kept as it is shown, and would say the Inspector stood as it does
+  NSString *pane = [_slot keptOf:@"pane"];
+  NSNumber *open = [_slot keptOf:@"open"];
+  NSInteger at = [pane isKindOfClass:NSString.class] ? [_inspector paneNamed:pane] : -1;
+  if (at >= 0) [_inspector showPane:at];
+  if ([open isKindOfClass:NSNumber.class] && open.boolValue != self.inspecting) _slot.item.collapsed = !open.boolValue;
+  _keptBack = YES;
+}
+
+/// A person's choice of a pane, or of the Inspector open or closed, kept for this device.
+- (void)keepInspector {
+  // what the window shows before it put back what was kept is no choice of a person's
+  if (!_keptBack || _slot.pane != _inspector) return;
+  [_slot keep:@(self.inspecting) of:@"open" behind:self.behind];
+  [_slot keep:MVPaneTitle(_inspector.chosen) of:@"pane" behind:self.behind];
 }
 
 - (void)letGoOfInspector {

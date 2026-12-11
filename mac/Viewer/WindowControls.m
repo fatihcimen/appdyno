@@ -146,6 +146,8 @@ static NSMutableArray<MVToolbar *> *keptIn(NSView *room) {
 
 - (void)perform:(NSString *)name {
   if ([name isEqual:@"newWindow"]) return MVEmit(@{@"op": @"hub", @"action": @"open", @"serial": _root.stage ?: @""});
+  // a person's zoom takes the window as narrow as its least: no wider than the device then, where it opened 780 points wide
+  if ([name hasPrefix:@"zoom"]) _zoomChosen = YES;
   if ([name isEqual:@"zoomIn"] || [name isEqual:@"zoomOut"]) return [self setZoom:MVZoomStep(_zoom, [name isEqual:@"zoomIn"])];
   if ([name isEqual:@"zoomFit"]) return [self setZoom:[self fitZoom]];
   if ([name isEqual:@"zoomActual"]) return [self setZoom:MIN(_picture.width, _picture.height) > 0 ? _frame.spec.points / MIN(_picture.width, _picture.height) : 1];

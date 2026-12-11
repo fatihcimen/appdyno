@@ -35,6 +35,11 @@ NS_ASSUME_NONNULL_BEGIN
   /// Its picture is one from before it was kept, until the next is taken, on any thread: it stands dimmed until then.
   atomic_bool _stale;
   dispatch_block_t _onPicture;
+  /// The Inspector a person left for this device was put back, as the window first held it.
+  BOOL _keptBack;
+  /// A person's zoom, or one kept from before: the window may be as narrow as its least, where it opens no narrower than
+  /// a toolbar's controls need.
+  BOOL _zoomChosen;
 }
 - (double)fitZoom;
 - (void)setZoom:(double)zoom;
@@ -77,6 +82,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)holdInspector;
 - (void)letGoOfInspector;
 - (void)openInspector:(BOOL)open;
+- (void)keepInspector;
 /// Where the device stands and where the Inspector does, in the window: nothing may stand over a device.
 @property(nonatomic, readonly) NSRect deviceInWindow, inspectorInWindow;
 @end

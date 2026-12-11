@@ -15,7 +15,8 @@ static const double kFirstFrameSeconds = 0.2;
 /// A device folded or turned: its new shape fades in over the old, as a view's content changes.
 static const double kShapeSeconds = 0.25;
 static const CGSize kSmallest = {380, 420};
-// wide enough that a toolbar shows all it has; a person can go narrower, and it folds into its own menu
+// it opens wide enough that a toolbar shows all it has; a person's zoom, or a drag, takes it narrower, down to its least,
+// and the bar folds into its own menu
 static const double kOpensWide = 780;
 static NSString *const kFrameDefault = @"showsDeviceFrame";
 
@@ -92,6 +93,7 @@ static NSString *const kFrameDefault = @"showsDeviceFrame";
     _inspector.onPane = ^{
       [weak watchReadings];
       [weak watchElements];
+      [weak keepInspector];
     };
     _inspector.onFlowClick = ^{
       [weak watchElements];
@@ -198,6 +200,7 @@ static NSString *const kFrameDefault = @"showsDeviceFrame";
     if (!MVDefaultsAreATest()) _window.frameAutosaveName = _name;
     double saved = [MVDefaults() doubleForKey:[self zoomKey]];
     if (saved > 0) _zoom = saved;
+    _zoomChosen = saved > 0;
   }
   if (_zoom <= 0) _zoom = [self fitZoom];
   [self setZoom:_zoom];
@@ -220,7 +223,7 @@ static NSString *const kFrameDefault = @"showsDeviceFrame";
 - (CGSize)windowSizeAt:(double)zoom {
   CGSize body = [_frame bodyFor:CGSizeMake(_picture.width * zoom, _picture.height * zoom)];
   double margin = _frame.showsFrame ? kMargin : 0;
-  return CGSizeMake(MAX(body.width + 2 * margin, kOpensWide) + [self sideWidth] + (self.inspecting ? _slot.width : 0), MAX(body.height + kTop + kBottom, kSmallest.height));
+  return CGSizeMake(MAX(body.width + 2 * margin, _zoomChosen ? kSmallest.width : kOpensWide) + [self sideWidth] + (self.inspecting ? _slot.width : 0), MAX(body.height + kTop + kBottom, kSmallest.height));
 }
 
 - (double)fitZoom {
@@ -258,6 +261,7 @@ static NSString *const kFrameDefault = @"showsDeviceFrame";
 - (void)windowDidEndLiveResize:(NSNotification *)notification {
   if (_picture.width <= 0 || _hosted) return;
   _zoom = _view.bounds.size.width / _picture.width;
+  _zoomChosen = YES;
   [self sayZoom];
 }
 
@@ -314,6 +318,7 @@ static NSString *const kFrameDefault = @"showsDeviceFrame";
 - (void)toggleInspector {
   double zoom = _zoom;
   [self openInspector:!self.inspecting];
+  [self keepInspector];
   [self setZoom:zoom > 0 ? zoom : 1];
 }
 

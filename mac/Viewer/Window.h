@@ -314,6 +314,10 @@ static const double MVInspectorWidth = 320, MVInspectorMostWidth = 560;
 @property(nonatomic, readonly) double width;
 @property(nonatomic, copy, nullable) NSString *keptAs;
 - (void)hold:(nullable NSView *)pane onMove:(nullable void (^)(void))onMove;
+/// What a person chose of it for the window's device, kept by `keptAs` beside its width: whether it stands open, and the
+/// pane it shows. A window kept behind keeps nothing, but where a test gave the slot a store of its own.
+- (void)keep:(id)value of:(NSString *)part behind:(BOOL)behind;
+- (nullable id)keptOf:(NSString *)part;
 /// A window under `least` wide goes without it, and has it back when it is wide enough again.
 - (void)fitWindow:(double)wide least:(double)least;
 /// What stands in it with no device's panes: why, in words.

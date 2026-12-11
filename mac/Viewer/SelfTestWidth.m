@@ -1,6 +1,8 @@
 // The Inspector's width as a person drags its edge, by the events a mouse sends, in windows kept behind: 320 points at
 // first, no wider than 560 nor narrower than 320, kept for the window's kind and device, and given back as the device
-// comes again, in a window of its own and in the hub. Its widths are kept in a domain of the test's own, gone after it.
+// comes again, in a window of its own and in the hub; with it, whether it is open and the pane it shows. What it keeps is
+// kept in a domain of the test's own, gone after it.
+#import "Defaults.h"
 #import "HubParts.h"
 #import "SelfTest.h"
 #import "SendPanel.h"
@@ -149,11 +151,50 @@ static void checkHub(NSUserDefaults *store) {
   [window orderOut:nil];
 }
 
+/// A window of its own on a device, its Inspector keeping what a person chose where `store` does.
+static MVWindow *keeping(NSString *name, NSUserDefaults *_Nullable store) {
+  MVWindow *window = [MVWindow new];
+  window.behind = YES;
+  if (store) [slotOf(window) setValue:store forKey:@"store"];
+  [window configure:@{@"title": name,
+                      @"stage": name,
+                      @"look": @{@"controls": @[@"home"]}}];
+  return window;
+}
+
+/// Beside its width, the Inspector open or closed and the pane it shows are kept for the device's window, from a person's
+/// choice; a window kept behind keeps nothing of its own. A person's zoom takes the window narrower than it opened.
+static void checkKept(NSUserDefaults *store) {
+  MVWindow *first = keeping(@"keeps", store);
+  [first showPane:MVPaneViews];
+  [first leave];
+  MVWindow *again = keeping(@"keeps", store);
+  BOOL open = again.inspecting && again.inspector.chosen == MVPaneViews;
+  [again toggleInspector];
+  [again leave];
+  MVWindow *closed = keeping(@"keeps", store);
+  BOOL shut = !closed.inspecting && closed.inspector.chosen == MVPaneViews;
+  [closed leave];
+  MVWindow *behind = keeping(@"keeps nothing", nil);
+  [behind showPane:MVPaneViews];
+  BOOL none = ![MVDefaults() objectForKey:@"inspector.window.keeps nothing.open"] && ![MVDefaults() objectForKey:@"inspector.window.keeps nothing.pane"];
+  [behind leave];
+  MVCheck(@"inspector: open or closed, and the pane it shows, kept for a device's window as a person left them; nothing kept from a window kept behind", open && shut && none, [NSString stringWithFormat:@"open on Views %d, closed %d, nothing kept behind %d", open, shut, none]);
+  MVWindow *window = keeping(@"narrow", store);
+  [window setPicture:CGSizeMake(1080, 2424)];
+  double opens = window.nsWindow.contentView.frame.size.width;
+  for (int step = 0; step < 6; step++) [window perform:@"zoomOut"];
+  double out = window.nsWindow.contentView.frame.size.width;
+  MVCheck(@"window: it opens 780 points wide, and Zoom Out takes it narrower, down to its least", opens >= 780 && out < 780 && out >= 380, [NSString stringWithFormat:@"%.0f, then %.0f", opens, out]);
+  [window leave];
+}
+
 void MVCheckInspectorWidth(void) {
   NSUserDefaults *store = [[NSUserDefaults alloc] initWithSuiteName:kDomain];
   [store removePersistentDomainForName:kDomain];
   checkOwn(store);
   checkCut(store);
   checkHub(store);
+  checkKept(store);
   [store removePersistentDomainForName:kDomain];
 }
