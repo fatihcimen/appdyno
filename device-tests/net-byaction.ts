@@ -49,7 +49,9 @@ export async function burstTold(call: Call, url: string, out: (line: string) => 
   // the tap is the last on the page: every mark is on its row
   const tapped = page.steps.marks.findLastIndex((m) => m.name === 'tap_screen');
   expect(marks.map((m) => m.step)).toEqual(ids.map(() => tapped));
-  const sent = page.logs.marks.filter((l) => l.text.includes('burst: sending'));
+  // a line per request sent: three logged in one millisecond by one thread are one entry of logcat's, as a message of
+  // three lines is, and so one mark of the page's
+  const sent = page.logs.marks.flatMap((l) => l.text.match(/burst: sending/g)?.map(() => l) ?? []);
   out(`BURST log: ${page.logs.absent ?? sent.map((l) => `${l.at} ${l.text}`).join(' | ')}`);
   if (page.logs.absent === undefined) {
     expect(sent).toHaveLength(3);
