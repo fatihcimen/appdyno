@@ -69,14 +69,14 @@ describe("a Flutter app's requests, from its Dart VM service", () => {
     expect(http.path()).toMatchObject({ via: 'dart' });
   });
 
-  it('are listed by their place since the start, each with its status or its failure and how long it took', async () => {
+  it('are listed by their place since the start, each with when it ended, its status or its failure and how long it took', async () => {
     const { http } = await served();
     const { entries, note } = await http.read(BEFORE);
     expect(note).toBeUndefined();
     expect(entries).toEqual([
       {
         id: 0,
-        at: '2026-11-21T21:12:47.074Z',
+        at: '2026-11-21T21:12:47.607Z',
         method: 'GET',
         url: 'http://10.0.2.2:8765/hello?n=1',
         status: 200,
@@ -84,7 +84,7 @@ describe("a Flutter app's requests, from its Dart VM service", () => {
       },
       {
         id: 1,
-        at: '2026-11-21T21:12:47.608Z',
+        at: '2026-11-21T21:12:47.616Z',
         method: 'POST',
         url: 'http://10.0.2.2:8765/echo',
         status: 200,
@@ -92,7 +92,7 @@ describe("a Flutter app's requests, from its Dart VM service", () => {
       },
       {
         id: 2,
-        at: '2026-11-21T21:12:49.644Z',
+        at: '2026-11-21T21:12:49.648Z',
         method: 'GET',
         url: 'http://10.0.2.2:8765/hello?n=1',
         ms: 5,

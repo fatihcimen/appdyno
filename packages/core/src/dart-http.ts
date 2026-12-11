@@ -73,13 +73,16 @@ async function profiled(vm: DartVm, since: number) {
   };
 }
 
-/** A request as a capture lists it, by its place among those since the start. */
+/**
+ * A request as a capture lists it, by its place among those since the start: its time when it ended, and one in
+ * flight's when it began, as every other capture's, which a HAR's start and a timeline's place are read back from.
+ */
 function entryOf(r: Profiled, id: number, now: number): NetworkEntry {
   const error = r.request?.error ?? r.response?.error;
   const end = error ? (r.response?.endTime ?? r.endTime) : r.response?.endTime;
   return {
     id,
-    at: new Date(Math.floor(r.startTime / 1000)).toISOString(),
+    at: new Date(Math.floor((end ?? r.startTime) / 1000)).toISOString(),
     method: r.method,
     url: r.uri,
     ...(r.response?.statusCode !== undefined && { status: r.response.statusCode }),
