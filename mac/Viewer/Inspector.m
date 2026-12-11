@@ -1,9 +1,11 @@
-// The pane beside the device: what an agent has called, the device's apps, the app's log, its requests and what an audit
-// finds, and a link or a push to send, from the parent by messages; and the stream's numbers, from this process.
+// The pane beside the device: its readings, its requests, the app's log and data, what an audit finds and its views, the
+// device's conditions and apps, a recording and an agent's calls, from the parent by messages; and the stream's numbers,
+// from this process. A link or a push to send stands in a panel of its own, whose panes it holds.
 #import "Activity.h"
 #import "AppsPane.h"
 #import "AuditPane.h"
 #import "DataPane.h"
+#import "InspectorParts.h"
 #import "Network.h"
 #import "PaneHead.h"
 #import "Place.h"
@@ -12,30 +14,10 @@
 #import "Window.h"
 #import "Words.h"
 
-// ten symbols share the Inspector's width, as the system's own Inspectors set them out: a row of their own, edge to edge
-static const double kTabHigh = 26, kTabRound = 6, kTabsInset = 10, kInset = 16;
-
-/// The panes in the order their symbols stand, by the index `showPane:` takes.
-static const struct {
-  const char *identifier, *title, *symbol;
-} kTabs[MVPanes] = {
-    {"tabPerformance", "Performance", "gauge.with.dots.needle.67percent"},
-    {"tabFlows", "Flows", "point.topleft.down.to.point.bottomright.curvepath"},
-    {"tabApps", "Apps", "square.grid.2x2"},
-    {"tabActivity", "Activity", "clock.arrow.circlepath"},
-    {"tabLogs", "Logs", "text.alignleft"},
-    {"tabNetwork", "Network", "network"},
-    {"tabAccessibility", "Accessibility", "accessibility"},
-    {"tabDevice", "Device", "slider.horizontal.3"},
-    {"tabLinks", "Links", "link"},
-    {"tabPush", "Push", "bell.badge"},
-    {"tabViews", "Views", "square.3.layers.3d"},
-    {"tabData", "Data", "cylinder.split.1x2"},
-};
+// seven symbols share the Inspector's width, as the system's own Inspectors set them out: a row of their own, edge to edge
+static const double kTabsInset = 10, kInset = 16;
 
 @implementation MVInspector {
-  NSArray<NSButton *> *_tabs;
-  NSTextField *_paneName;
   NSView *_paneTool;
   NSView *_panes[MVPanes];
   /// A pane made as it was shown, which stands in the pass after, or as soon as anything asks for it.
@@ -54,31 +36,7 @@ static const struct {
 
 - (instancetype)initWithFrame:(NSRect)frame target:(id)target {
   if ((self = [super initWithFrame:frame])) {
-    NSMutableArray *tabs = [NSMutableArray array];
-    for (NSInteger i = 0; i < MVPanes; i++) {
-      if (MVSendsFrom(i)) continue;
-      // not by `buttonWithImage:`, which sizes each by the system's cell, ten times over as a room opens: a tab's size is
-      // the row's share
-      NSButton *tab = [[MVBarButton alloc] initWithFrame:NSZeroRect];
-      tab.imagePosition = NSImageOnly;
-      tab.target = self;
-      tab.action = @selector(tabChosen:);
-      tab.bordered = NO;
-      tab.wantsLayer = YES;
-      tab.layer.cornerRadius = kTabRound;
-      tab.layer.cornerCurve = kCACornerCurveContinuous;
-      tab.tag = i;
-      tab.identifier = @(kTabs[i].identifier);
-      tab.toolTip = MVWord(@(kTabs[i].title));
-      tab.accessibilityLabel = tab.toolTip;
-      [tab.heightAnchor constraintEqualToConstant:kTabHigh].active = YES;
-      [tabs addObject:tab];
-    }
-    _tabs = tabs;
-    NSStackView *row = [NSStackView stackViewWithViews:tabs];
-    row.distribution = NSStackViewDistributionFillEqually;
-    // a point between each: ten at the Inspector's width are 29 points wide
-    row.spacing = 1;
+    NSStackView *row = [self makeTabs];
     NSView *rule = MVSeparator();
     _paneName = MVText(@"", MVStyleTitle);
     for (NSView *part in @[row, rule, _paneName]) {
@@ -307,6 +265,10 @@ static const struct {
   return _chosen == MVPanePerf;
 }
 
+- (NSInteger)tab {
+  return MVTabOf(_chosen);
+}
+
 - (BOOL)settled {
   return !_unplaced && _panes[_chosen].superview == self;
 }
@@ -315,23 +277,8 @@ static const struct {
   return _chosen == MVPaneFlow;
 }
 
-- (void)tabChosen:(NSButton *)sender {
-  [self showPane:sender.tag];
-}
-
-/// Its tab and its name say which pane is chosen.
-- (void)mark:(NSInteger)pane {
-  for (NSButton *tab in _tabs) {
-    BOOL chosen = tab.tag == pane;
-    tab.layer.backgroundColor = chosen ? [MVAccent() colorWithAlphaComponent:0.22].CGColor : NSColor.clearColor.CGColor;
-    tab.image = MVSymbol(@(kTabs[tab.tag].symbol), chosen ? MVAccent() : MVQuietColor(), 13, chosen ? NSFontWeightSemibold : NSFontWeightRegular);
-    tab.accessibilityValue = chosen ? MVWord(@"selected") : nil;
-  }
-  _paneName.stringValue = MVWord(@(kTabs[pane].title));
-  _chosen = pane;
-}
-
 - (void)showPane:(NSInteger)pane {
+  if (pane < 0 || pane >= MVPanes) return;
   if (MVSendsFrom(pane)) return [self.send show:pane focus:NO];
   [self mark:pane];
   // a pane's own control stands at the end of the line of its name, while it is the pane that shows
@@ -384,13 +331,15 @@ static const struct {
   if (pane && !pane.superview) [self place:pane];
 }
 
-/// A pane stands in the Inspector from the first time it is shown: all ten laid out as it first opened held the window
-/// for a quarter of a second.
+/// A pane stands in the Inspector from the first time it is shown, under its tab's segments or the line of its name: all
+/// ten laid out as it first opened held the window for a quarter of a second.
 - (void)place:(NSView *)pane {
+  NSInteger at = 0;
+  while (at < MVPanes && _panes[at] != pane) at++;
   pane.translatesAutoresizingMaskIntoConstraints = NO;
   [self addSubview:pane];
   [NSLayoutConstraint activateConstraints:@[
-    [pane.topAnchor constraintEqualToAnchor:_paneName.bottomAnchor
+    [pane.topAnchor constraintEqualToAnchor:[self headOver:at].bottomAnchor
                                    constant:12],
     [pane.leadingAnchor constraintEqualToAnchor:self.leadingAnchor
                                        constant:kInset],

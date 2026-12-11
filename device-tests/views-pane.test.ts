@@ -105,7 +105,10 @@ describe.runIf(serial)('the Views pane in the hub', () => {
     await quiet(1_500);
     const from = sent.length;
     const asked = Date.now();
-    poke({ clickOn: 'tabViews' });
+    poke({ clickOn: 'tabScreen' });
+    // a segment stands once its tab's click has landed
+    await quiet(500);
+    poke({ clickOn: 'screenViews' });
     await until('the views read', () => answers(from).some((m) => Array.isArray(m.views)), 60_000);
     const read = answers(from).find((m) => Array.isArray(m.views));
     console.log(`views and a picture in ${String(Date.now() - asked)} ms`);

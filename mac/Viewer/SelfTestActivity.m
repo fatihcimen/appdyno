@@ -97,7 +97,7 @@ static void checkWords(void) {
   MVCheck(@"activity: no ref, tool name or args stands in a row", ![all containsString:@"@"] && ![all containsString:@"_"] && ![all containsString:@"{"], all);
   MVActivityCell *row = [[pane valueForKey:@"_table"] viewAtColumn:0 row:5 makeIfNecessary:YES];
   MVCheck(@"activity: a screen reader hears a call whole, with how long it took", row.accessibilityRole == NSAccessibilityStaticTextRole && [row.accessibilityLabel hasPrefix:@"Tapped List, "] && [row.accessibilityLabel hasSuffix:MVFormat(@"Took %@", @[MVFormat(@"%@ s", @[MVFigure(1.322, 1)])])], row.accessibilityLabel);
-  MVCheck(@"activity: the list is named for a screen reader", [[[pane valueForKey:@"_table"] accessibilityLabel] isEqual:@"Activity"], nil);
+  MVCheck(@"activity: the list is named for a screen reader", [[[pane valueForKey:@"_table"] accessibilityLabel] isEqual:@"AI Client"], nil);
   // the keyboard: the heading chosen, Space closes its run
   MVKeyTable *table = [pane valueForKey:@"_table"];
   [table selectRowIndexes:[NSIndexSet indexSetWithIndex:3] byExtendingSelection:NO];

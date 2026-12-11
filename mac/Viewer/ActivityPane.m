@@ -136,7 +136,7 @@ static NSArray<MVCall *> *callsOf(NSArray *told) {
     _table.backgroundColor = NSColor.clearColor;
     _table.floatsGroupRows = YES;
     _table.gridStyleMask = NSTableViewGridNone;
-    _table.accessibilityLabel = MVWord(@"Activity");
+    _table.accessibilityLabel = MVWord(@"AI Client");
     [_table addTableColumn:[[NSTableColumn alloc] initWithIdentifier:@"call"]];
     _table.columnAutoresizingStyle = NSTableViewUniformColumnAutoresizingStyle;
     _table.dataSource = (id<NSTableViewDataSource>)self;

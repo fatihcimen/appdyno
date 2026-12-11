@@ -142,7 +142,7 @@ void MVCheckAudit(MVWindow *window, NSMutableArray<NSDictionary *> *sent) {
     [marked addObject:rect ?: NSNull.null];
     marks(rect);
   };
-  [window pokeClick:@"tabAccessibility"];
+  [window pokeClick:@"tabScreen"];
   MVPump(0.2);
   MVCheck(@"audit: shown, it asks for the screen shown to be audited", [sent.lastObject isEqual:@{@"op": @"paneWatch",
                                                                                                   @"pane": @"accessibility",

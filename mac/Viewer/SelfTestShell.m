@@ -4,22 +4,36 @@
 #import "WindowParts.h"
 #import "Words.h"
 
-/// Ten symbols in a row of their own, each whole and apart in the Inspector's width, and the pane's name on a line under them.
+/// Seven symbols in a row of their own, each whole, apart and 28 points wide or more in the Inspector's width, and the
+/// tab's name on a line under them.
 static void checkHeader(MVWindow *window) {
   NSRect inspector = window.inspectorInWindow;
   NSMutableArray<NSString *> *wrong = [NSMutableArray array];
   double right = NSMinX(inspector), bottom = NSMaxY(inspector);
-  for (NSString *named in @[@"tabPerformance", @"tabFlows", @"tabApps", @"tabActivity", @"tabLogs", @"tabNetwork", @"tabAccessibility", @"tabDevice", @"tabViews", @"tabData"]) {
+  for (NSString *named in @[@"tabPerformance", @"tabNetwork", @"tabLogs", @"tabData", @"tabScreen", @"tabDevice", @"tabSteps"]) {
     NSButton *tab = MVFindControl(window.inspector, named);
     NSRect at = [tab convertRect:tab.bounds toView:nil];
-    if (!tab || !NSContainsRect(inspector, at) || NSMinX(at) < right || at.size.width < 24 || !tab.accessibilityLabel.length) [wrong addObject:tab.identifier ?: @"none"];
+    if (!tab || !NSContainsRect(inspector, at) || NSMinX(at) < right || at.size.width < 28 || !tab.accessibilityLabel.length) [wrong addObject:tab.identifier ?: @"none"];
     right = NSMaxX(at);
     bottom = MIN(bottom, NSMinY(at));
   }
-  MVCheck(@"inspector: ten symbols stand in its width, each whole, apart and named", wrong.count == 0, [wrong componentsJoinedByString:@" "]);
+  MVCheck(@"inspector: seven symbols stand in its width, each whole, apart, named and 28 points wide or more", wrong.count == 0, [wrong componentsJoinedByString:@" "]);
   NSTextField *name = [window.inspector valueForKey:@"_paneName"];
   NSRect title = [name convertRect:name.bounds toView:nil];
   MVCheck(@"inspector: the pane's name stands whole on a line under them", NSMaxY(title) <= bottom && name.intrinsicContentSize.width <= title.size.width && [name.stringValue isEqual:MVWord(@"Performance")], NSStringFromRect(title));
+}
+
+/// A tab of more than one view has its segments under the line of its name, and its pane under them; one of one has none.
+static void checkSegments(MVWindow *window) {
+  [window showPane:MVPaneViews];
+  MVPump(0.2);
+  NSView *segment = MVFindControl(window.inspector, @"screenViews"), *pane = [window.inspector madePane:MVPaneViews];
+  NSTextField *name = [window.inspector valueForKey:@"_paneName"];
+  NSRect over = [segment convertRect:segment.bounds toView:nil], under = [pane convertRect:pane.bounds toView:nil], line = [name convertRect:name.bounds toView:nil];
+  BOOL stands = !segment.isHiddenOrHasHiddenAncestor && name.hidden && fabs(NSMidY(line) - NSMidY(over)) < 1 && NSMinY(over) >= NSMaxY(under) && [name.stringValue isEqual:MVWord(@"Screen")];
+  [window showPane:MVPaneLogs];
+  MVPump(0.1);
+  MVCheck(@"inspector: Screen's segments stand in the line of its name, in its place, over its pane, and Logs shows its name and no segments", stands && !name.hidden && segment.isHiddenOrHasHiddenAncestor && MVFindControl(window.inspector, @"deviceApps").isHiddenOrHasHiddenAncestor, NSStringFromRect(over));
 }
 
 static void checkTabs(void) {
@@ -40,21 +54,20 @@ static void checkTabs(void) {
   MVPump(0.5);
   MVCheck(@"inspector: nothing stands over the device, as the ground runs on under it", NSMaxX(window.deviceInWindow) <= NSMinX(window.inspectorInWindow), [NSString stringWithFormat:@"device to %.0f, Inspector from %.0f", NSMaxX(window.deviceInWindow), NSMinX(window.inspectorInWindow)]);
   checkHeader(window);
-  NSDictionary *tabs = @{@"tabFlows": @(MVPaneFlow),
-                         @"tabApps": @(MVPaneApps),
-                         @"tabActivity": @(MVPaneActivity),
-                         @"tabPerformance": @(MVPanePerf),
-                         @"tabLogs": @(MVPaneLogs),
-                         @"tabNetwork": @(MVPaneNetwork),
-                         @"tabAccessibility": @(MVPaneAccessibility),
-                         @"tabDevice": @(MVPaneDevice),
-                         @"tabViews": @(MVPaneViews),
-                         @"tabData": @(MVPaneData)};
-  for (NSString *tab in tabs) {
-    [window pokeClick:tab];
+  // a tab, then each of its segments, as a person clicks them
+  NSArray<NSArray *> *paths = @[
+    @[@"tabNetwork", @(MVPaneNetwork)], @[@"tabLogs", @(MVPaneLogs)], @[@"tabData", @(MVPaneData)],
+    @[@"tabScreen", @(MVPaneAccessibility)], @[@"screenViews", @(MVPaneViews)], @[@"screenAccessibility", @(MVPaneAccessibility)],
+    @[@"tabDevice", @(MVPaneDevice)], @[@"deviceApps", @(MVPaneApps)], @[@"deviceSettings", @(MVPaneDevice)],
+    @[@"tabSteps", @(MVPaneFlow)], @[@"stepsAIClient", @(MVPaneActivity)], @[@"stepsRecording", @(MVPaneFlow)],
+    @[@"tabPerformance", @(MVPanePerf)]
+  ];
+  for (NSArray *click in paths) {
+    [window pokeClick:click[0]];
     MVPump(0.1);
-    MVCheck([@"inspector: a real click chooses " stringByAppendingString:tab], window.inspector.chosen == [tabs[tab] integerValue], nil);
+    MVCheck([@"inspector: a real click chooses " stringByAppendingString:click[0]], window.inspector.chosen == [click[1] integerValue], nil);
   }
+  checkSegments(window);
   [window showPane:MVPaneFlow];
   MVPump(0.2);
   NSDictionary *clicks = @{@"clickDoes:1": @"copy", @"clickDoes:2": @"assert"};

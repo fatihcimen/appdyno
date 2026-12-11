@@ -22,7 +22,7 @@ const MVWordRow MVWordTablePaths[] = {
     {"Show Folder", "Klasörü Göster"},
     {"Close Goal", "Hedefi Kapat"},
     {"Open Apps", "Uygulamaları Aç"},
-    {"Open Flows", "Flow'ları Aç"},
+    {"Open Recording", "Kaydı Aç"},
     {"Open Performance", "Performansı Aç"},
     {"%@ (optional)", "%@ (isteğe bağlı)"},
     {"%@: verified on this kind of device, %@", "%1$@: bu tür bir cihazda doğrulandı, %2$@"},

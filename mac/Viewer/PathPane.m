@@ -13,7 +13,7 @@ static NSString *const kAgain = @"replay twice bundle";
 /// The Inspector's pane a step opens, by the parent's name for it, with the words on its button.
 static NSDictionary<NSString *, NSArray *> *panes(void) {
   return @{@"apps": @[@(MVPaneApps), @"Open Apps"],
-           @"flow": @[@(MVPaneFlow), @"Open Flows"],
+           @"flow": @[@(MVPaneFlow), @"Open Recording"],
            @"perf": @[@(MVPanePerf), @"Open Performance"]};
 }
 

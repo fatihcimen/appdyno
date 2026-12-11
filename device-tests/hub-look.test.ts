@@ -40,16 +40,16 @@ const quiet = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Ours, by id, serial or name: what this run made, as each is told. */
 const ours = new Set<string>((process.env.APPDYNO_HUB_OURS ?? '').split(',').filter(Boolean));
-/** Each pane of the Inspector, by the name a real click finds its tab by. */
-const PANES = [
-  'tabPerformance',
-  'tabFlows',
-  'tabApps',
-  'tabActivity',
-  'tabLogs',
-  'tabNetwork',
-  'tabAccessibility',
-  'tabDevice',
+/** Each pane of the Inspector: its picture's name, and the tab then the segment a real click finds it by. */
+const PANES: readonly { name: string; clicks: readonly string[] }[] = [
+  { name: 'performance', clicks: ['tabPerformance'] },
+  { name: 'flows', clicks: ['tabSteps', 'stepsRecording'] },
+  { name: 'apps', clicks: ['tabDevice', 'deviceApps'] },
+  { name: 'activity', clicks: ['tabSteps', 'stepsAIClient'] },
+  { name: 'logs', clicks: ['tabLogs'] },
+  { name: 'network', clicks: ['tabNetwork'] },
+  { name: 'accessibility', clicks: ['tabScreen', 'screenAccessibility'] },
+  { name: 'device', clicks: ['tabDevice', 'deviceSettings'] },
 ];
 const isOurs = (...keys: (string | undefined)[]) =>
   keys.some((k) => k !== undefined && ours.has(k));
@@ -245,15 +245,19 @@ describe.runIf(shots)('the hub, looked at', () => {
         await quiet(4_000);
         await looked(`live-${device.kind}`);
         for (const pane of PANES) {
-          const at = told.length;
-          link.send({ op: 'poke', stage, clickOn: pane });
-          await until(
-            `the ${pane} tab`,
-            () => told.slice(at).some((m) => m.op === 'clicked'),
-            30_000,
-          );
-          await quiet(2_500);
-          await looked(`pane-${device.kind}-${pane.slice(3).toLowerCase()}`);
+          for (const clickOn of pane.clicks) {
+            const at = told.length;
+            link.send({ op: 'poke', stage, clickOn });
+            await until(
+              `the ${clickOn} click`,
+              () => told.slice(at).some((m) => m.op === 'clicked'),
+              30_000,
+            );
+            // a segment stands once its tab's click has landed
+            await quiet(500);
+          }
+          await quiet(2_000);
+          await looked(`pane-${device.kind}-${pane.name}`);
         }
         // a journey's row as the gate judged it, with what it could not decide said whole
         if (journey) {

@@ -268,7 +268,7 @@ void MVPaneWatch(NSView<MVAsks> *pane, NSString *name, BOOL on, NSString *_Nulla
 /// Whether every Network pane in a window may close, as it closes or the app quits: no, while one asks first.
 BOOL MVCapturesClose(NSWindow *window);
 
-/// The panes of the Inspector, by the index `showPane:` takes, in the order their symbols stand.
+/// The panes of the Inspector and the Send panel, by the index `showPane:` takes.
 enum { MVPanePerf,
        MVPaneFlow,
        MVPaneApps,
@@ -283,14 +283,24 @@ enum { MVPanePerf,
        MVPaneData,
        MVPanes };
 
+/// The Inspector's tabs: Performance, Network, Logs, Data, Screen, Device and Steps.
+enum { MVTabs = 7 };
+/// The tab a pane stands under, by its place in the row; -1 for a pane of the Send panel.
+NSInteger MVTabOf(NSInteger pane);
+/// A tab's name, and its panes, the one it shows first first; a pane's own name, as its segment says it. In English.
+NSString *MVTabTitle(NSInteger tab);
+NSArray<NSNumber *> *MVTabPanes(NSInteger tab);
+NSString *MVPaneTitle(NSInteger pane);
+
 /// The stream's numbers, as this process counts them each second.
 @interface MVNumbers : NSObject
 @property(nonatomic, readonly) NSView *view;
 - (void)showStats:(NSDictionary *)stats;
 @end
 
-/// What goes in the Inspector: a row of symbols, one to a pane, and the name of the one chosen on a line of its own. A pane
-/// is made the first time it is shown or told something.
+/// What goes in the Inspector: a row of symbols, one to a tab, the name of the one chosen on a line of its own, and the
+/// segments of a tab of more than one pane under it, each tab showing the pane it showed last. A pane is made the first
+/// time it is shown or told something.
 @class MVAppsPane, MVSendPanel;
 @interface MVInspector : NSView <MVStaged>
 - (instancetype)initWithFrame:(NSRect)frame target:(id)target;
@@ -332,8 +342,9 @@ enum { MVPanePerf,
 - (id<MVAsks>)answering:(NSString *)name;
 /// Whether it shows at all, as its window says: a pane that reads the device does so only while it shows.
 @property(nonatomic) BOOL open;
-/// The pane chosen, by the index `showPane:` takes.
+/// The pane chosen, by the index `showPane:` takes, and its tab.
 @property(nonatomic, readonly) NSInteger chosen;
+@property(nonatomic, readonly) NSInteger tab;
 /// The pane chosen stands in it: one shown is placed in a pass after it is chosen, and one put back by its slot after that.
 @property(nonatomic, readonly) BOOL settled;
 /// Whether Performance is the pane chosen.

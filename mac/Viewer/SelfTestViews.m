@@ -137,7 +137,10 @@ void MVCheckViews(NSString *fixtures) {
     [marked addObject:rect ?: NSNull.null];
     marks(rect);
   };
-  [window pokeClick:@"tabViews"];
+  // Screen's tab, then its Views: a tab's segments stand once it is shown
+  [window pokeClick:@"tabScreen"];
+  MVPump(0.2);
+  [window pokeClick:@"screenViews"];
   MVPump(0.2);
   MVCheck(@"views: shown, it asks for the app's views", [sent.lastObject isEqual:@{@"op": @"paneWatch",
                                                                                    @"pane": @"views",

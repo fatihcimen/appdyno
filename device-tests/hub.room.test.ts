@@ -171,7 +171,10 @@ describe.runIf(serials.length > 0)('the hub as one window', () => {
         answered((m) => m.op === 'answer' && m.name === 'openLink'),
         60_000,
       );
-      link.send({ op: 'poke', stage: shown, clickOn: 'tabApps' });
+      // a segment stands once its tab's click has landed
+      link.send({ op: 'poke', stage: shown, clickOn: 'tabDevice' });
+      await quiet(500);
+      link.send({ op: 'poke', stage: shown, clickOn: 'deviceApps' });
       await until(
         'the apps',
         answered((m) => m.op === 'apps'),
@@ -338,7 +341,9 @@ describe.runIf(serials.length > 0)('the hub as one window', () => {
         await looked('network');
 
         await open('a11y');
-        tab('tabAccessibility');
+        tab('tabScreen');
+        await quiet(500);
+        tab('screenAccessibility');
         await until(
           'an audit of the screen shown',
           () => ofIt('audit', (m) => m.state === 'done').length > 0,
@@ -361,10 +366,14 @@ describe.runIf(serials.length > 0)('the hub as one window', () => {
         await until('another audit', () => ofIt('audit').length > audits, 30_000);
 
         // the apps, and the element under the pointer, are named as the app names them, in any language
-        tab('tabApps');
+        tab('tabDevice');
+        await quiet(500);
+        tab('deviceApps');
         await until('the apps', () => ofIt('apps').length > 0, 60_000);
         await looked('apps');
-        tab('tabFlows');
+        tab('tabSteps');
+        await quiet(500);
+        tab('stepsRecording');
         await quiet(2_000);
         // the fixture's button labelled Small, where its audit found it
         const small = issues.find((i) => i.label === 'Small' && i.rect)?.rect;

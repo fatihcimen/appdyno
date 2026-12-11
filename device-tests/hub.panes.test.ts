@@ -36,8 +36,11 @@ const LOOK_MS = 400;
 
 /** What the Inspector shows: the words at its side of the window. */
 type Words = string[];
-/** A pane by its tab, what tells it came to its content in the words it shows, and how long it may take. */
-type Pane = { tab: string; ms: number; shows: (w: Words) => boolean };
+/**
+ * A pane by its tab and, where the tab holds more than one, its segment; what tells it came to its content in the words
+ * it shows, and how long it may take.
+ */
+type Pane = { tab: string; segment?: string; ms: number; shows: (w: Words) => boolean };
 const PANES: readonly Pane[] = [
   // the fixture's readings, as a measure of it is offered
   {
@@ -56,11 +59,11 @@ const PANES: readonly Pane[] = [
   },
   // a simulator lists the system's apps too, by their ids, which stand before the fixture's
   {
-    tab: 'tabApps',
+    tab: 'tabDevice',
+    segment: 'deviceApps',
     ms: 5_000,
     shows: (w) => w.includes(LABEL) || w.some((t) => t.includes(' · ')),
   },
-  { tab: 'tabViews', ms: 20_000, shows: (w) => w.some((t) => /^\d+ views? drawn/.test(t)) },
   // with no capture running, what starts one, which only the hub's answer offers
   { tab: 'tabNetwork', ms: 5_000, shows: (w) => w.includes('Start') },
   {
@@ -78,7 +81,8 @@ const PANES: readonly Pane[] = [
     },
   },
   {
-    tab: 'tabAccessibility',
+    tab: 'tabScreen',
+    segment: 'screenAccessibility',
     ms: 15_000,
     // the head of check_screen's own answer, as the pane says it
     shows: (w) =>
@@ -87,6 +91,13 @@ const PANES: readonly Pane[] = [
           t,
         ),
       ),
+  },
+  // after Accessibility, which its tab shows first
+  {
+    tab: 'tabScreen',
+    segment: 'screenViews',
+    ms: 20_000,
+    shows: (w) => w.some((t) => /^\d+ views? drawn/.test(t)),
   },
 ];
 
@@ -121,7 +132,8 @@ describe.runIf(serial)("the hub's Inspector, pane by pane", () => {
     return parts.filter((p) => p.x >= right - 330 && p.text).map((p) => p.text);
   };
   /** From `asked` to the first look that shows its content: its time, or none where it never did. */
-  const lookFor = async ({ tab, ms, shows }: Pane, asked: number) => {
+  const lookFor = async ({ tab: clicked, segment, ms, shows }: Pane, asked: number) => {
+    const tab = segment ?? clicked;
     let seen: Words = [];
     while (Date.now() - asked < ms + 10_000) {
       seen = await words();
@@ -129,17 +141,21 @@ describe.runIf(serial)("the hub's Inspector, pane by pane", () => {
       await quiet(LOOK_MS);
     }
     if (kept) {
-      const name = `panes-${android ? 'android' : 'ios'}-${tab.slice(3).toLowerCase()}`;
+      const name = `panes-${android ? 'android' : 'ios'}-${tab.replace(/^tab|^screen|^device/, '').toLowerCase()}`;
       writeFileSync(join(kept, `${name}.json`), JSON.stringify(seen, null, 1));
     }
     return { tab, took: shows(seen) ? Date.now() - asked : undefined, ms, seen };
   };
-  /** A pane shown the first time, by a click on its tab as a person's. */
+  /** A pane shown the first time, by a click on its tab, then its segment, as a person's. */
   const walk = async (pane: Pane) => {
-    const from = told.length;
     const asked = Date.now();
-    link.send({ op: 'poke', stage: serial, clickOn: pane.tab });
-    await until(`the ${pane.tab} tab`, () => told.slice(from).some((m) => m.op === 'clicked'));
+    for (const clickOn of pane.segment ? [pane.tab, pane.segment] : [pane.tab]) {
+      const from = told.length;
+      link.send({ op: 'poke', stage: serial, clickOn });
+      await until(`the ${clickOn} click`, () => told.slice(from).some((m) => m.op === 'clicked'));
+      // a segment stands once its tab's click has landed
+      if (clickOn !== pane.segment && pane.segment) await quiet(300);
+    }
     return lookFor(pane, asked);
   };
 
