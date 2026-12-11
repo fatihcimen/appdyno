@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { burstTold } from './net-byaction.js';
 import { APP, out, probeSession, SECRET, serial, server } from './net-probe-android.js';
 import { sleep } from './workspace.js';
 
@@ -152,8 +153,17 @@ describe.skipIf(!serial)('the network probe on Android', () => {
       return [tap, await s.call('tap_screen', { selector: { id: 'fetch_result' } })] as const;
     };
     const [tap, next] = await fetched('/fail');
-    expect(`${tap.text}\n${next.text}`).toMatch(/^network: GET a\.test\/fail 500 .*\(id \d+/m);
+    // in the tap's line of what it began where it ended in time, else on a line of its own with the next action
+    expect(`${tap.text}\n${next.text}`).toMatch(
+      /^(?:network:|requests: [\d–, ]+, 1 failed:) GET a\.test\/fail 500 .*\(id \d+/m,
+    );
     expect(tap.error).toBe(false);
+  }, 180_000);
+
+  it('names the requests a tap began with it, one made twice, as its timeline marks them', async () => {
+    await burstTold(s.call, 'http://a.test/burst', out);
+    const reached = a.seen.filter((r) => r.endsWith(' /burst'));
+    expect(reached.toSorted()).toEqual(['GET /burst', 'GET /burst', 'POST /burst']);
   }, 180_000);
 
   it('leaves no file, port or setting once the capture stops, and the probe left in the app does nothing more', async () => {

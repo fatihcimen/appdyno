@@ -487,10 +487,11 @@ describe.skipIf(!udid)('the network probe on a simulator', () => {
     };
     const [tap, next] = await fetched('/fail');
     out(
-      `FAILED tap: ${tap.text.split('\n').find((l) => l.startsWith('network:')) ?? 'not in its answer'}`,
+      `FAILED tap: ${tap.text.split('\n').find((l) => /^(network|requests):/.test(l)) ?? 'not in its answer'}`,
     );
+    // in the tap's line of what it began where it ended in time, else on a line of its own with the next action
     expect(`${tap.text}\n${next.text}`).toMatch(
-      /^network: GET 127\.0\.0\.1:\d+\/fail 500 \(id \d+(, before this action)?\)$/m,
+      /^(?:network:|requests: [\d–, ]+, 1 failed:) GET 127\.0\.0\.1:\d+\/fail 500 \(id \d+(, before this action)?\)$/m,
     );
     expect(tap.error).toBe(false);
     await ok('capture_network', { action: 'stop' });

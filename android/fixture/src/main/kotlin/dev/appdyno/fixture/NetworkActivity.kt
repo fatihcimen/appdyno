@@ -6,8 +6,10 @@ import android.text.InputType
 import android.widget.EditText
 import android.widget.TextView
 import okhttp3.CertificatePinner
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
@@ -20,8 +22,9 @@ import java.util.concurrent.TimeUnit
  * Requests as apps make them, each taking the system proxy: Fetch through the platform's own client, at once for the
  * link's `url`, else what is typed; OkHttp through OkHttp; Pin by OkHttp with the host pinned to a key no server has, as
  * an app that pins refuses all but its own; Socket opens a WebSocket there, sends a text and three bytes, and counts what
- * comes back; Events reads a stream of server-sent events as they come. A failure names its exception's class, which
- * tells one kind from another.
+ * comes back; Events reads a stream of server-sent events as they come; Burst makes two requests on one tap, one of them
+ * twice, as a screen that fetches the same thing again does, and logs a line as it sends each. A failure names its
+ * exception's class, which tells one kind from another.
  */
 class NetworkActivity : Activity() {
     private val client by lazy { OkHttpClient() }
@@ -65,6 +68,7 @@ class NetworkActivity : Activity() {
             button("Pin", R.id.pin) { okhttp(url.text.toString(), true) }
             button("Socket", R.id.socket) { socket(url.text.toString(), ::say) }
             button("Events", R.id.events) { events(url.text.toString(), ::say, ::failed) }
+            button("Burst", R.id.burst) { burst(url.text.toString(), ::say, ::failed) }
             result.id = R.id.fetch_result
             addView(result)
             intent.data?.getQueryParameter("url")?.let(::fetch)
@@ -92,6 +96,22 @@ class NetworkActivity : Activity() {
         } catch (e: IllegalArgumentException) {
             say("failed: ${e.message}")
         }
+    }
+
+    /** A GET of the address twice and a POST of it once, at once by OkHttp, each logged as it goes. */
+    private fun burst(address: String, say: (String) -> Unit, failed: (Exception) -> String) {
+        listOf("GET", "GET", "POST").forEach { method ->
+            android.util.Log.i("appdyno-fixture", "burst: sending $method $address")
+            Thread {
+                try {
+                    val body = if (method == "POST") "{}".toRequestBody("application/json".toMediaType()) else null
+                    client.newCall(Request.Builder().url(address).method(method, body).build()).execute().close()
+                } catch (e: Exception) {
+                    say(failed(e))
+                }
+            }.start()
+        }
+        say("burst sent 3")
     }
 
     /** A stream of server-sent events, each `data:` line counted as it comes, until the server ends it. */

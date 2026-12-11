@@ -9,7 +9,9 @@ import WebKit
 /// delegate refuses every server's certificate, as an app that pins refuses all but its own; Others makes what no
 /// protocol of the URL loading system carries: a web view, a background session's configuration, and a WebSocket task
 /// to the address typed. Socket opens a WebSocket there, sends a text and three bytes, and counts what comes back;
-/// Events reads a stream of server-sent events as they come. A failure's code says which kind it was.
+/// Events reads a stream of server-sent events as they come; Burst makes two requests on one tap, one of them twice, as
+/// a screen that fetches the same thing again does, and logs a line as it sends each. A failure's code says which kind
+/// it was.
 struct NetworkScreen: View {
     @State private var url = ProcessInfo.processInfo.environment["APPDYNO_FIXTURE_FETCH_URL"] ?? ""
     @State private var result = ""
@@ -17,7 +19,7 @@ struct NetworkScreen: View {
     @State private var code = ""
 
     private enum Way: String, CaseIterable {
-        case fetch, post, upload, config, pin, others, socket, events
+        case fetch, post, upload, config, pin, others, socket, events, burst
     }
 
     var body: some View {
@@ -26,8 +28,7 @@ struct NetworkScreen: View {
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .accessibilityIdentifier("url_input")
-            // two rows: eight in one are cut on a narrow screen
-            ForEach([Array(Way.allCases.prefix(4)), Array(Way.allCases.dropFirst(4))], id: \.self) { row in
+            ForEach(rows, id: \.self) { row in
                 HStack(spacing: 16) {
                     ForEach(row, id: \.self) { way in
                         Button(way.rawValue.capitalized) { send(way) }.accessibilityIdentifier(way.rawValue)
@@ -40,6 +41,11 @@ struct NetworkScreen: View {
             Spacer()
         }
         .padding()
+    }
+
+    /// The buttons in rows of four: more in one are cut on a narrow screen.
+    private var rows: [[Way]] {
+        stride(from: 0, to: Way.allCases.count, by: 4).map { Array(Way.allCases.dropFirst($0).prefix(4)) }
     }
 
     private func session(_ way: Way) -> URLSession {
@@ -74,7 +80,7 @@ struct NetworkScreen: View {
             request.httpBodyStream = InputStream(data: body)
         case .events:
             request.setValue("text/event-stream", forHTTPHeaderField: "Accept")
-        case .fetch, .config, .pin, .others, .socket:
+        case .fetch, .config, .pin, .others, .socket, .burst:
             break
         }
         return request
@@ -89,6 +95,7 @@ struct NetworkScreen: View {
         case .others: others(address)
         case .socket: socket(address)
         case .events: events(request(way, to: address))
+        case .burst: burst(address)
         case .fetch, .post, .upload, .config, .pin: fetch(way, address)
         }
     }
@@ -139,6 +146,17 @@ extension NetworkScreen {
 }
 
 extension NetworkScreen {
+    /// GET of the address twice and a POST of it once, at once, each logged as it goes.
+    fileprivate func burst(_ address: URL) {
+        let sends = [request(.fetch, to: address), request(.fetch, to: address), request(.post, to: address)]
+        let urls = session(.burst)
+        for one in sends {
+            NSLog("appdyno-fixture burst: sending %@ %@", one.httpMethod ?? "GET", address.path)
+            urls.dataTask(with: one).resume()
+        }
+        result = "burst sent \(sends.count)"
+    }
+
     /// A WebSocket to the address typed, as ws or wss: a text and three bytes sent, and what comes back counted.
     fileprivate func socket(_ address: URL) {
         var parts = URLComponents(url: address, resolvingAgainstBaseURL: false)
