@@ -165,31 +165,34 @@ describe('the requests each action began, kept', () => {
     expect(page).not.toContain('token=abc');
   });
 
-  it("ties an iPhone trace's requests at its stop, each to the action it began under", async () => {
-    const call = callerOf(context());
-    const { serial } = at.device;
-    captures.write(serial, {
-      via: 'trace',
-      since: Date.now(),
-      handle: { via: 'trace', app: 'dev.app' },
-    });
-    at.probe.entries = [];
-    await call('tap_screen', TAP);
-    await call('tap_screen', TAP);
-    const [one, two] = tiesOf(serial).slice(-2);
-    if (!one || !two) throw new Error('two actions kept');
-    const begun = (t: number, over: Partial<NetworkEntry> = {}) =>
-      soon({ at: iso(t + 40), ...over });
-    at.probe.entries = [
-      begun(one.began - 1_000),
-      begun(one.began + 1),
-      begun(two.began + 1, { method: 'POST' }),
-      begun(two.began + 2, { how: 'resent', again: 2 }),
-    ];
-    await call('capture_network', { action: 'stop' });
-    expect([one, two].map((t) => t.requests.map((r) => `${r.id} ${r.method}`))).toEqual([
-      ['1 GET'],
-      ['2 POST'],
-    ]);
-  });
+  it.each(['trace', 'dart'] as const)(
+    'ties the requests of a capture by %s at its stop, each to the action it began under',
+    async (via) => {
+      const call = callerOf(context());
+      const { serial } = at.device;
+      const since = Date.now();
+      captures.write(serial, { via, since, handle: { via, app: 'dev.app' } });
+      at.probe.entries = [];
+      await call('tap_screen', TAP);
+      await call('tap_screen', TAP);
+      // this capture's own actions: the case before left its own
+      const mine = tiesOf(serial).filter((t) => t.since === since);
+      expect(mine).toHaveLength(2);
+      const [one, two] = mine;
+      if (!one || !two) throw new Error('two actions kept');
+      const begun = (t: number, over: Partial<NetworkEntry> = {}) =>
+        soon({ at: iso(t + 40), ...over });
+      at.probe.entries = [
+        begun(one.began - 1_000),
+        begun(one.began + 1),
+        begun(two.began + 1, { method: 'POST' }),
+        begun(two.began + 2, { how: 'resent', again: 2 }),
+      ];
+      await call('capture_network', { action: 'stop' });
+      expect([one, two].map((t) => t.requests.map((r) => `${r.id} ${r.method}`))).toEqual([
+        ['1 GET'],
+        ['2 POST'],
+      ]);
+    },
+  );
 });

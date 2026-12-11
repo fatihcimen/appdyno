@@ -107,7 +107,8 @@ function requestsLine(mine: NetworkEntry[], bad: NetworkEntry[], clean: (text: s
  * since the last answer, as one begun before the action that ended after it, which says so. Each is told once.
  * `acted`: the call was an action, whose requests are tied to it; a flow's step that only looks takes none. Under the
  * capture's `strict`, a failure that no rule made refuses the action, with what it did. An iPhone's trace, read at its
- * stop alone, has each action's requests tied to it there, by when they began.
+ * stop alone, and a Flutter app's Dart VM, which an action does not read, have each action's requests tied to it at
+ * the stop, by when they began.
  */
 export async function failedSince(
   s: Session,
@@ -118,7 +119,8 @@ export async function failedSince(
 ): Promise<string[]> {
   const { serial } = s.device;
   const c = captures.read(serial);
-  if (c?.via === 'trace' && acted) actionBegan(serial, c.since, began);
+  // a capture read only at its stop, or one an action would wait on a read of, ties its requests by time there
+  if ((c?.via === 'trace' || c?.via === 'dart') && acted) actionBegan(serial, c.since, began);
   // the probe's alone: appdyno's proxy takes every app's requests, and another app's are no action's
   if (c?.via !== 'probe') return [];
   let entries: NetworkEntry[];
