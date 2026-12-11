@@ -1,5 +1,6 @@
 // The Inspector's seven tabs, a symbol each, and the segments of a tab that holds more than one pane: what each is
-// called, in the order they stand, and which pane each shows.
+// called, in the order they stand, which pane each shows, and how a person reaches each by its name in View › Inspector,
+// or a tab by ⌥⌘ and its number.
 #import "InspectorParts.h"
 #import "Words.h"
 
@@ -52,6 +53,55 @@ NSArray<NSNumber *> *MVTabPanes(NSInteger tab) {
   for (NSInteger at = 0; at < panesIn(tab); at++) [panes addObject:@(kTabs[tab].panes[at])];
   return panes;
 }
+
+NSArray<NSString *> *MVInspectorNames(void) {
+  NSMutableArray *names = [NSMutableArray array];
+  for (NSInteger tab = 0; tab < MVTabs; tab++) {
+    [names addObject:MVTabTitle(tab)];
+    if (panesIn(tab) > 1)
+      for (NSNumber *pane in MVTabPanes(tab)) [names addObject:MVPaneTitle(pane.integerValue)];
+  }
+  return names;
+}
+
+/// The pane a name in View › Inspector shows: a segment's own, or what its tab showed last; -1 for none.
+static NSInteger paneNamed(MVInspector *inspector, NSString *name) {
+  for (NSInteger tab = 0; tab < MVTabs; tab++) {
+    if ([name isEqual:MVTabTitle(tab)]) return inspector->_kept[tab];
+    for (NSNumber *pane in MVTabPanes(tab))
+      if (panesIn(tab) > 1 && [name isEqual:MVPaneTitle(pane.integerValue)]) return pane.integerValue;
+  }
+  return -1;
+}
+
+NSMenu *MVInspectorMenu(SEL action) {
+  NSMenu *menu = [[NSMenu alloc] initWithTitle:MVWord(@"Inspector")];
+  for (NSInteger tab = 0; tab < MVTabs; tab++) {
+    NSMenuItem *item = [menu addItemWithTitle:MVWord(MVTabTitle(tab)) action:action keyEquivalent:@(tab + 1).stringValue];
+    item.keyEquivalentModifierMask = NSEventModifierFlagCommand | NSEventModifierFlagOption;
+    item.representedObject = [@"pane:" stringByAppendingString:MVTabTitle(tab)];
+    if (panesIn(tab) < 2) continue;
+    for (NSNumber *pane in MVTabPanes(tab)) {
+      NSMenuItem *segment = [menu addItemWithTitle:MVWord(MVPaneTitle(pane.integerValue)) action:action keyEquivalent:@""];
+      segment.indentationLevel = 1;
+      segment.representedObject = [@"pane:" stringByAppendingString:MVPaneTitle(pane.integerValue)];
+    }
+  }
+  return menu;
+}
+
+@implementation MVInspector (Views)
+
+- (NSInteger)paneNamed:(NSString *)name {
+  return paneNamed(self, name);
+}
+
+- (BOOL)shows:(NSString *)name {
+  NSInteger tab = MVTabOf(self.chosen);
+  return tab >= 0 && ([name isEqual:MVTabTitle(tab)] || (panesIn(tab) > 1 && [name isEqual:MVPaneTitle(self.chosen)]));
+}
+
+@end
 
 @implementation MVInspector (Tabs)
 

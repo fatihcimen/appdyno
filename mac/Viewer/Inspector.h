@@ -291,6 +291,11 @@ NSInteger MVTabOf(NSInteger pane);
 NSString *MVTabTitle(NSInteger tab);
 NSArray<NSNumber *> *MVTabPanes(NSInteger tab);
 NSString *MVPaneTitle(NSInteger pane);
+/// Every view by its name in View › Inspector, each tab and then its segments, in English.
+NSArray<NSString *> *MVInspectorNames(void);
+/// View › Inspector: each tab, ⌥⌘ and its number, with its segments under it, each sending `action` with `pane:` and its
+/// English name as what it holds.
+NSMenu *MVInspectorMenu(SEL action);
 
 /// The stream's numbers, as this process counts them each second.
 @interface MVNumbers : NSObject
@@ -362,6 +367,13 @@ NSString *MVPaneTitle(NSInteger pane);
 - (void)showApps:(NSDictionary *)message;
 /// For a test, as a person: the app's id typed into Filter, and its row clicked where it stands.
 - (void)pokeApp:(NSString *)app;
+@end
+
+@interface MVInspector (Views)
+/// The pane a name in View › Inspector shows: a segment's own, or the one its tab showed last; -1 for none.
+- (NSInteger)paneNamed:(NSString *)name;
+/// Whether a name in View › Inspector is the tab chosen, or its segment shown.
+- (BOOL)shows:(NSString *)name;
 @end
 
 NS_ASSUME_NONNULL_END

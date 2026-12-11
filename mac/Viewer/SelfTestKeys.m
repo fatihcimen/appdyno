@@ -2,6 +2,7 @@
 // with its standard meaning, as the Human Interface Guidelines' table of keyboard shortcuts gives it, but for the
 // exceptions named here. What breaks a standard key today is listed, and the list may only shrink: a key fixed leaves it.
 #import "HubParts.h"
+#import "Inspector.h"
 #import "SelfTest.h"
 #import "Window.h"
 #import "Words.h"
@@ -134,32 +135,14 @@ static BOOL reaches(NSMenu *menu, NSString *name, NSString *_Nullable titled) {
   return NO;
 }
 
-/// What the menu bar could not reach before 1.6's layout and keyboard steps: each leaves the list as it is reached.
+/// What the menu bar could not reach before 1.6's keyboard step: each leaves the list as it is reached.
 static NSSet<NSString *> *knownUnreached(void) {
   return [NSSet setWithArray:@[
-    @"hub: pane Accessibility",
-    @"hub: pane Activity",
-    @"hub: pane Apps",
-    @"hub: pane Data",
-    @"hub: pane Device",
-    @"hub: pane Flows",
-    @"hub: pane Logs",
-    @"hub: pane Network",
-    @"hub: pane Views",
     @"hub: toolbar appSwitch",
     @"hub: toolbar back",
     @"hub: toolbar both",
     @"hub: toolbar home",
     @"hub: toolbar lock",
-    @"window: pane Accessibility",
-    @"window: pane Activity",
-    @"window: pane Apps",
-    @"window: pane Data",
-    @"window: pane Device",
-    @"window: pane Flows",
-    @"window: pane Logs",
-    @"window: pane Network",
-    @"window: pane Views",
     @"window: toolbar both"
   ]];
 }
@@ -169,7 +152,7 @@ static NSSet<NSString *> *knownUnreached(void) {
 static void checkParity(NSArray<NSMenu *> *menus) {
   // and the Send panel's two, by the items that open it
   NSArray *toolbar = @[@"back", @"home", @"appSwitch", @"lock", @"screenshot", @"record", @"recordFlow", @"hud", @"both", @"openLink", @"push"];
-  NSArray *panes = @[@"Performance", @"Flows", @"Apps", @"Activity", @"Logs", @"Network", @"Accessibility", @"Device", @"Views", @"Data"];
+  NSArray *panes = MVInspectorNames();
   NSMutableOrderedSet<NSString *> *unreached = [NSMutableOrderedSet orderedSet];
   for (NSMenu *menu in menus) {
     NSString *which = menu == menus.firstObject ? @"hub" : @"window";
@@ -181,10 +164,40 @@ static void checkParity(NSArray<NSMenu *> *menus) {
   MVCheckKnown(@"menus: each toolbar item and Inspector pane is reached from the menu bar, but for those known before 1.6", MVSaidAsIs(unreached.array), knownUnreached());
 }
 
+/// View › Inspector in a device's own window: ⌥⌘ and a number choose a tab, a segment's name its pane, a tab shows again
+/// the segment chosen last, and the tab and segment shown are checked.
+static void checkInspectorMenu(void) {
+  MVWindow *window = [MVWindow new];
+  window.behind = YES;
+  [window configure:@{@"title": @"views",
+                      @"look": @{@"controls": @[@"home"]}}];
+  NSMenu *menu = MVInspectorMenu(@selector(control:));
+  NSMenuItem *third = nil, *views = nil, *screen = nil;
+  for (NSMenuItem *item in menu.itemArray) {
+    if ([item.keyEquivalent isEqual:@"3"] && item.keyEquivalentModifierMask == (NSEventModifierFlagCommand | NSEventModifierFlagOption)) third = item;
+    if ([item.representedObject isEqual:@"pane:Views"]) views = item;
+    if ([item.representedObject isEqual:@"pane:Screen"]) screen = item;
+  }
+  [window control:third];
+  BOOL logs = window.inspecting && window.inspector.chosen == MVPaneLogs;
+  [window control:views];
+  NSMutableArray<NSString *> *checked = [NSMutableArray array];
+  for (NSMenuItem *item in menu.itemArray) {
+    [(id<NSUserInterfaceValidations>)window validateUserInterfaceItem:item];
+    if (item.state == NSControlStateValueOn) [checked addObject:item.title];
+  }
+  MVCheck(@"menus: ⌥⌘3 shows Logs, a segment's name its pane, and View › Inspector checks the tab and the segment shown", logs && window.inspector.chosen == MVPaneViews && [checked isEqual:(@[MVWord(@"Screen"), MVWord(@"Views")])], [checked componentsJoinedByString:@", "]);
+  [window showPane:MVPaneLogs];
+  [window control:screen];
+  MVCheck(@"inspector: a tab chosen again shows the segment it showed last in its window", window.inspector.chosen == MVPaneViews, @(window.inspector.chosen).stringValue);
+  [window leave];
+}
+
 void MVCheckKeys(void) {
   NSArray<NSMenu *> *menus = allMenus();
   checkCase(menus);
   checkParity(menus);
+  checkInspectorMenu();
   NSMutableArray<NSMenuItem *> *items = [NSMutableArray array];
   for (NSMenu *menu in menus) keyed(menu, items);
   NSDictionary *standard = standardKeys();

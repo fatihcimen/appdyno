@@ -165,6 +165,12 @@ static NSMutableArray<MVToolbar *> *keptIn(NSView *room) {
   }
   if ([name isEqual:@"both"]) return MVEmitFrom(_view, @{@"op": @"control", @"name": name});
   if ([name isEqual:@"journey"]) return [self askJourney];
+  // a view of the Inspector by its name in View › Inspector
+  if ([name hasPrefix:@"pane:"]) {
+    NSInteger pane = [_inspector paneNamed:[name substringFromIndex:5]];
+    if (pane >= 0) [self showPane:pane];
+    return;
+  }
   if ([name isEqual:@"openLink"] || [name isEqual:@"push"]) return [_inspector.send show:[name isEqual:@"push"] ? MVPanePush : MVPaneLinks focus:YES];
   [_view pressButton:name];
 }
@@ -186,6 +192,7 @@ static BOOL caretKey(id<NSValidatedUserInterfaceItem> item, NSWindow *window, NS
   id object = [(id)item respondsToSelector:@selector(representedObject)] ? [(id)item representedObject] : nil;
   if ([object isEqual:@"frame"]) [(NSMenuItem *)item setState:_frame.showsFrame ? NSControlStateValueOn : NSControlStateValueOff];
   if ([object isEqual:@"inspector"]) [(NSMenuItem *)item setState:self.inspecting ? NSControlStateValueOn : NSControlStateValueOff];
+  if ([object isKindOfClass:NSString.class] && [object hasPrefix:@"pane:"]) [(NSMenuItem *)item setState:self.inspecting && [_inspector shows:[object substringFromIndex:5]] ? NSControlStateValueOn : NSControlStateValueOff];
   // only a pane in sight that reads again on its Refresh: Views, Logs and Performance follow as things come, and have none
   if ([object isEqual:@"refresh"]) return self.inspecting && _inspector.canRefresh;
   return YES;

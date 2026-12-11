@@ -1,5 +1,6 @@
 // Every control of a window, once: its name, its words, its symbol and its shortcut. The menus and the glass bar
 // are both made from this table, so that a control cannot be in one and missing from the other.
+#import "Inspector.h"
 #import "Settings.h"
 #import "Words.h"
 
@@ -184,12 +185,20 @@ static NSMenu *closing(NSMenu *file) {
   return file;
 }
 
+/// View's, under Show Inspector: every view of it by name.
+static NSMenu *withInspector(NSMenu *view) {
+  NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:MVWord(@"Inspector") action:NULL keyEquivalent:@""];
+  item.submenu = MVInspectorMenu(@selector(control:));
+  [view insertItem:item atIndex:[view indexOfItemWithRepresentedObject:@"inspector"] + 1];
+  return view;
+}
+
 NSMenu *MVMainMenu(NSArray<NSString *> *_Nullable names) {
   NSMenu *bar = [NSMenu new];
   menuOf(bar, @"Appdyno", appMenu());
   menuOf(bar, @"File", closing(MVControlMenu(@"File", nil)));
   menuOf(bar, @"Edit", editMenu());
-  menuOf(bar, @"View", MVControlMenu(@"View", nil));
+  menuOf(bar, @"View", withInspector(MVControlMenu(@"View", nil)));
   NSMenu *device = [NSMenu new];
   MVFillDeviceMenu(device, names);
   menuOf(bar, @"Device", device);
@@ -241,7 +250,7 @@ NSMenu *MVHubMenu(id<NSMenuDelegate> devices) {
   for (NSMenuItem *item in MVControlMenu(@"File", nil).itemArray) [file addItem:item];
   menuOf(bar, @"File", closing(file));
   menuOf(bar, @"Edit", editMenu());
-  NSMenu *view = MVControlMenu(@"View", nil);
+  NSMenu *view = withInspector(MVControlMenu(@"View", nil));
   [view addItem:NSMenuItem.separatorItem];
   add(view, @"Show Sidebar", @selector(toggleSidebar:), @"s", kCmd | kCtl);
   menuOf(bar, @"View", view);
