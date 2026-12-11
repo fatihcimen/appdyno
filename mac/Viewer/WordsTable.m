@@ -12,6 +12,8 @@ const MVWordRow MVWordTable[] = {
     {"try %@", "%@. deneme"},
     {"Stopped", "Durdu"},
     {"Recording", "Kaydediliyor"},
+    // the Steps tab's pane, a name and no state: "Kaydediliyor" would say one runs
+    {"Flow Recording", "Flow Kaydı"},
     {"Unplugged", "Bağlantısı kesildi"},
     {"%@ connected", "%@ bağlandı"},
     {"%@ unplugged", "%@ çıkarıldı"},

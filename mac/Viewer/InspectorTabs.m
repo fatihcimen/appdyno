@@ -25,7 +25,7 @@ static const struct {
 };
 
 /// A pane's name as its segment says it, and as View › Inspector does; one alone under its tab is the tab's name.
-static NSString *const kPaneTitles[MVPanes] = {@"Performance", @"Recording", @"Apps", @"AI Client", @"Logs", @"Network", @"Accessibility", @"Settings", @"Link", @"Push", @"Views", @"Data"};
+static NSString *const kPaneTitles[MVPanes] = {@"Performance", @"Flow Recording", @"Apps", @"AI Client", @"Logs", @"Network", @"Accessibility", @"Settings", @"Link", @"Push", @"Views", @"Data"};
 
 static NSInteger panesIn(NSInteger tab) {
   NSInteger count = 0;
