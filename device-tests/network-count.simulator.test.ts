@@ -46,7 +46,11 @@ describe.skipIf(!udid)('a check that counts requests, by the probe on a simulato
     await new Promise<void>((r) => web.listen(0, '127.0.0.1', r));
     at = `127.0.0.1:${(web.address() as AddressInfo).port}`;
     await new Simctl().install(udid, SIM_FIXTURE);
-    ctx = new ServerContext(DEFAULT_POLICY, [simulatorProvider()], { device: udid, app: APP });
+    // the flows below are written in this suite's folder, which the server is started to read and write in
+    ctx = new ServerContext({ ...DEFAULT_POLICY, writeDirs: [dir] }, [simulatorProvider()], {
+      device: udid,
+      app: APP,
+    });
     call = opCaller(checkedOps(ctx));
     ok = async (name, args = {}) => {
       const r = await call(name, args);
@@ -98,7 +102,7 @@ describe.skipIf(!udid)('a check that counts requests, by the probe on a simulato
     out(`COUNT twice: ${twice.text}`);
     expect(twice.data.code).toBe('CHECK_FAILED');
     expect(twice.text).toMatch(
-      /^2 requests \/once came, where only 1 may: GET 127\.0\.0\.1:\d+\/once 200 \(id \d+\); GET 127\.0\.0\.1:\d+\/once 200 \(id \d+\)$/m,
+      /^CHECK_FAILED: 2 requests \/once came, where only 1 may: GET 127\.0\.0\.1:\d+\/once 200 \(id \d+\); GET 127\.0\.0\.1:\d+\/once 200 \(id \d+\)$/m,
     );
     const made = await call('capture_network', {
       action: 'check',
@@ -106,7 +110,7 @@ describe.skipIf(!udid)('a check that counts requests, by the probe on a simulato
       contains: '/once',
     });
     expect(made.text).toMatch(
-      /^1 request \/once came, where none may: GET 127\.0\.0\.1:\d+\/once 200 /m,
+      /^CHECK_FAILED: 1 request \/once came, where none may: GET 127\.0\.0\.1:\d+\/once 200 /m,
     );
   }, 180_000);
 
