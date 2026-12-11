@@ -17,7 +17,7 @@ import {
 import { DeviceError, type Key, KEY_USAGES, keyOfUsage } from '@appdyno/protocol';
 import { applePress } from './mirror-press.js';
 import { LAST_SHOWN, onFoldSent, ShownDisplay, simDisplays } from './sim-fold.js';
-import { KEYBOARD_MS } from './sim-keyboard.js';
+import { KEYBOARD_MS, KeyRuns } from './sim-keyboard.js';
 import { Simctl, xcodeEnv } from './simctl.js';
 import { HID_FIRST_ANSWER_MS, startSimAx, startSimHid, type HelperProcess } from './simhelper.js';
 import { crownRequest, usageOf } from './simtouch.js';
@@ -31,8 +31,6 @@ const SHOT_MS = 30_000;
 const TURNS_CHECK_MS = 250;
 /** How long a read helper that failed is left alone: at the slow end of a simulator shut down or a busy Mac. */
 const TURNS_RETRY_MS = 5_000;
-/** A key this long after the last begins a run, at which the keyboard the simulator needs is looked at again. */
-const KEY_RUN_GAP_MS = 1_000;
 
 const run = promisify(execFile);
 
@@ -85,8 +83,8 @@ export class SimulatorMirror implements Mirror {
   /** A foldable's other display, while it is the one shown: a person's touches go to it. */
   private readonly shown: ShownDisplay;
   private say: (text: string) => void = () => undefined;
-  /** The last run of keys, a Mac's or a text's typed as keys, and when its last key went. */
-  private keys: { text: boolean; at: number } | undefined;
+  /** The runs of keys, a Mac's or a text's typed as keys. */
+  private readonly keys = new KeyRuns();
   /** Ends the window's word of each fold sent here, which it holds its picture through. */
   private unfold: () => void = () => undefined;
   /** No window shows it: its turns are not asked 4 times a second, and are again within a quarter second of showing. */
@@ -252,12 +250,11 @@ export class SimulatorMirror implements Mirror {
    * setting means to. Keys go on where it cannot.
    */
   private async keyboardFor(text: boolean) {
-    const last = this.keys;
-    this.keys = { text, at: Date.now() };
-    if (last?.text === text && this.keys.at - last.at <= KEY_RUN_GAP_MS) return;
+    if (!this.keys.begins(text)) return;
     await this.call(text ? { op: 'keyboard', text: true } : { op: 'keyboard' }, KEYBOARD_MS).catch(
       () => undefined,
     );
+    this.keys.went();
   }
 
   async input(e: InputEvent) {

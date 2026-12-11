@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { must, stoppable } from '@appdyno/core';
+import type { ActParams } from '@appdyno/protocol';
 import { directChecks } from '../src/provider.js';
 import { DirectSim } from '../src/simdirect.js';
 import { onKeyboard, sameTree } from '../src/simtree.js';
 import { HID_FIRST_ANSWER_MS, type HelperProcess } from '../src/simhelper.js';
+import { KEYBOARD_MS } from '../src/sim-keyboard.js';
 import { cell, app, tree } from './sim-trees.js';
 
 describe('the helpers prove themselves', () => {
@@ -361,6 +363,73 @@ describe('the helpers prove themselves', () => {
     d.touchLost();
     expect(await d.send({ kind: 'tap', x: 1, y: 1 })).toBe(false);
     expect(d.status().input).toMatch(/did not reach the app/);
+  });
+
+  it('asks the helper for a US keyboard before a run of keys that type a character, once a run', async () => {
+    let clock = 10_000;
+    // the first give waits out what is left of another helper's 4 s: the keys after it are still of its run
+    const { call, helper: hid } = helping((q) => {
+      if (q.op === 'keyboard' && clock === 10_000) clock += 4_000;
+      return { ok: true };
+    });
+    const d = new DirectSim('u', {
+      ax: () => Promise.resolve(ax()),
+      hid: () => Promise.resolve(hid),
+    });
+    await d.read('a.b');
+    const now = vi.spyOn(Date, 'now').mockImplementation(() => clock);
+    const keys = async (...sent: ActParams[]) => {
+      for (const a of sent) expect(await d.send(a)).toBe(true);
+    };
+    try {
+      // a key that types no character is the same on any keyboard
+      await keys({ kind: 'key', key: 'delete' }, { kind: 'key', key: 'arrowLeft' });
+      // a text typed by keys, its field emptied first, as `typeByKeys` sends it
+      await keys(
+        { kind: 'key', key: 'a', modifiers: ['command'] },
+        { kind: 'key', key: 'delete' },
+        { kind: 'key', key: '@', modifiers: ['shift'] },
+      );
+      clock += 900;
+      await keys({ kind: 'key', key: 'i' }, { kind: 'key', key: 'enter' });
+      // a key pressed a while after: a window may have given the keyboard another language meanwhile
+      clock += 1_100;
+      await keys({ kind: 'key', key: '2', modifiers: ['shift'] });
+    } finally {
+      now.mockRestore();
+    }
+    const asked = call.mock.calls.map(([q]) => (q.op === 'key' ? String(q.usage) : String(q.op)));
+    // each key by its usage: delete 42, the left arrow 80, a 4, 2 and @ 31, i 12, enter 40
+    expect(asked.join(' ')).toBe('ping 42 80 keyboard 4 42 31 12 40 keyboard 31');
+    expect(call).toHaveBeenCalledWith({ op: 'keyboard', text: true }, KEYBOARD_MS);
+  });
+
+  it('sends a key where the keyboard could not be given, and leaves it to the runner where the ask ended the helper', async () => {
+    const no = "this Xcode's CoreSimulator gives a keyboard no language";
+    const { call, helper: hid } = helping((q) =>
+      q.op === 'keyboard' ? { ok: false, error: no } : { ok: true },
+    );
+    const d = new DirectSim('u', {
+      ax: () => Promise.resolve(ax()),
+      hid: () => Promise.resolve(hid),
+    });
+    await d.read('a.b');
+    expect(await d.send({ kind: 'key', key: 'a' })).toBe(true);
+    expect(call.mock.calls.map(([q]) => q.op)).toEqual(['ping', 'keyboard', 'key']);
+    // an ask that ran out ends its helper, which takes no key
+    const ending = helping((q) => {
+      if (q.op !== 'keyboard') return { ok: true };
+      ending.helper.closed = true;
+      return { ok: false, refused: 'timeout' };
+    });
+    const e = new DirectSim('u', {
+      ax: () => Promise.resolve(ax()),
+      hid: () => Promise.resolve(ending.helper),
+    });
+    await e.read('a.b');
+    expect(await e.send({ kind: 'key', key: 'a' })).toBe(false);
+    expect(ending.call.mock.calls.map(([q]) => q.op)).toEqual(['ping', 'keyboard']);
+    expect(e.status().input).toBe('runner: the input helper ended');
   });
 
   it('sends no touch for a call stopped while it waited on the helpers', async () => {

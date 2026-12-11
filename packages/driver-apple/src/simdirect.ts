@@ -3,6 +3,7 @@ import { DeviceError, PROTOCOL, type Hello, type Tree, type ActParams } from '@a
 import { turnedTouch, turnsOf } from './mirror-sim.js';
 import { HOME_SCREEN_APP } from './platform-screen.js';
 import { ShownDisplay, type SimDisplay } from './sim-fold.js';
+import { KEYBOARD_MS, KeyRuns } from './sim-keyboard.js';
 import {
   FIRST_ANSWER_MS,
   HID_FIRST_ANSWER_MS,
@@ -88,6 +89,8 @@ export class DirectSim {
   /** The count of those reports once the last touch sent has been handled: a tap makes two. */
   private touchesDue = 0;
   private reporting = false;
+  /** The keys sent that type a character, in runs. */
+  private readonly keys = new KeyRuns();
 
   constructor(
     private readonly udid: string,
@@ -335,6 +338,13 @@ export class DirectSim {
       turnedTouch(e, turns),
     );
     if (!key && !events) return false;
+    // an agent's keys go as US keys, as a window's text does: before a run of keys that type a character, the helper
+    // gives the simulator a US keyboard where the last give, as a window's on a Turkish Mac, left another; an arrow or a
+    // delete is the same on any. Where it cannot, keys go on, and a text is still read back
+    if (action.kind === 'key' && action.key.length === 1 && this.keys.begins(true)) {
+      await hid.call({ op: 'keyboard', text: true }, KEYBOARD_MS);
+      this.keys.went();
+    }
     if (hid.closed) {
       this.inputOff = 'the input helper ended';
       return false;
