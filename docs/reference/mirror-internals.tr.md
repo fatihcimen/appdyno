@@ -244,84 +244,84 @@ Bir görüntüleyici ve üst süreci, görüntüleyicinin stdin ve stdout'unda s
 
 Aldıkları:
 
-| Ad           | Ne ister                                                                                                     |
-| ------------ | ------------------------------------------------------------------------------------------------------------ |
-| `activity`   | Etkinlik paneli için çağrılar, her biri bir kişinin okuyacağı gibi; ilki cihazın önceden tuttuklarıdır.      |
-| `agent`      | Cihazı şimdi kimin, hangi araçla yönettiği.                                                                  |
-| `answer`     | Bir panelden istenen bir bağlantının, push'un, yakalamanın ya da ayarlarla denetimin sonucu.                 |
-| `approval`   | Soramayan bir istemci için uygulamanın sorusu ya da sonu.                                                    |
-| `apps`       | Uygulamalar panelinin listelediği.                                                                           |
-| `attach`     | Bu kaynağı göster.                                                                                           |
-| `audit`      | Denetimin gösterilen ekranda bulduğu, kuralların seçilen standarda göre yargısıyla, ya da ne durumda olduğu. |
-| `banner`     | Bir kişiden bir şey iste ya da istemeyi bırak.                                                               |
-| `clients`    | Yapay Zekâ İstemcileri panelinin gösterdiği.                                                                 |
-| `copied`     | Bu görüntüyü panoya koy.                                                                                     |
-| `copyText`   | Bu metni panoya koy.                                                                                         |
-| `crashes`    | Loglar paneli için uygulamanın crash raporları.                                                              |
-| `detach`     | Kaynağı bırak; pencere kalır.                                                                                |
-| `element`    | İmlecin altında ne olduğu.                                                                                   |
-| `flow`       | Kaydın adımları.                                                                                             |
-| `hub`        | Hub'ın listesi ve seçilen cihazın gösterdiği.                                                                |
-| `logs`       | Uygulama logunun yeni satırları ya da yeni bir başlangıç.                                                    |
-| `mark`       | Şimdiden bir sonraki değişen kareye kadar geçen süre.                                                        |
-| `measured`   | Bir ölçümün sonucu.                                                                                          |
-| `measuring`  | Süren bir ölçüm hakkında bir satır.                                                                          |
-| `network`    | Yakalama, gördükleri ve cihazın sahip olduğu yollar.                                                         |
-| `note`       | Cihazın nasıl durduğu, birkaç saniye kapsülünde.                                                             |
-| `pair`       | Bir çiftin diğer cihazı.                                                                                     |
-| `path`       | Bir cihazın hedefinin nerede durduğu ya da orada hangi hedefin açık olduğu.                                  |
-| `perf`       | Canlı sayılar.                                                                                               |
-| `poke`       | Bir testin pencereye, bir kişinin yapacağı gibi yaptığı.                                                     |
-| `quit`       | Kapan ve çık.                                                                                                |
-| `raise`      | Bir kişinin isteğiyle öne gel.                                                                               |
-| `record`     | Görüntüyü bu dosyaya kaydet.                                                                                 |
-| `recording`  | Bir kaydın sürdüğünü göster.                                                                                 |
-| `recordStop` | Kaydı bitir.                                                                                                 |
-| `results`    | Bu cihazda daha önce ölçülenler.                                                                             |
-| `snapshot`   | Pencereyi bu dosyaya yaz; dosya yoksa yalnızca sözlerini söyle.                                              |
-| `status`     | Gösterilecek durum.                                                                                          |
-| `tick`       | Paylaşılan dosyada yeni bir kare.                                                                            |
-| `toast`      | Bir basışın sonucu, araç çubuğunun altında, yazdığı dosyayla birlikte, yazdıysa.                             |
-| `touchAt`    | Bir dokunuşun nereye indiğini göster.                                                                        |
-| `turns`      | Görüntüyü dik çeviren çeyrek dönüşler.                                                                       |
-| `watch`      | Sonraki karelerin hareketini oku.                                                                            |
+| Ad           | Ne ister                                                                                                            |
+| ------------ | ------------------------------------------------------------------------------------------------------------------- |
+| `activity`   | Yapay Zekâ İstemcisi paneli için çağrılar, her biri bir kişinin okuyacağı gibi; ilki cihazın önceden tuttuklarıdır. |
+| `agent`      | Cihazı şimdi kimin, hangi araçla yönettiği.                                                                         |
+| `answer`     | Bir panelden istenen bir bağlantının, push'un, yakalamanın ya da ayarlarla denetimin sonucu.                        |
+| `approval`   | Soramayan bir istemci için uygulamanın sorusu ya da sonu.                                                           |
+| `apps`       | Uygulamalar panelinin listelediği.                                                                                  |
+| `attach`     | Bu kaynağı göster.                                                                                                  |
+| `audit`      | Denetimin gösterilen ekranda bulduğu, kuralların seçilen standarda göre yargısıyla, ya da ne durumda olduğu.        |
+| `banner`     | Bir kişiden bir şey iste ya da istemeyi bırak.                                                                      |
+| `clients`    | Yapay Zekâ İstemcileri panelinin gösterdiği.                                                                        |
+| `copied`     | Bu görüntüyü panoya koy.                                                                                            |
+| `copyText`   | Bu metni panoya koy.                                                                                                |
+| `crashes`    | Loglar paneli için uygulamanın crash raporları.                                                                     |
+| `detach`     | Kaynağı bırak; pencere kalır.                                                                                       |
+| `element`    | İmlecin altında ne olduğu.                                                                                          |
+| `flow`       | Kaydın adımları.                                                                                                    |
+| `hub`        | Hub'ın listesi ve seçilen cihazın gösterdiği.                                                                       |
+| `logs`       | Uygulama logunun yeni satırları ya da yeni bir başlangıç.                                                           |
+| `mark`       | Şimdiden bir sonraki değişen kareye kadar geçen süre.                                                               |
+| `measured`   | Bir ölçümün sonucu.                                                                                                 |
+| `measuring`  | Süren bir ölçüm hakkında bir satır.                                                                                 |
+| `network`    | Yakalama, gördükleri ve cihazın sahip olduğu yollar.                                                                |
+| `note`       | Cihazın nasıl durduğu, birkaç saniye kapsülünde.                                                                    |
+| `pair`       | Bir çiftin diğer cihazı.                                                                                            |
+| `path`       | Bir cihazın hedefinin nerede durduğu ya da orada hangi hedefin açık olduğu.                                         |
+| `perf`       | Canlı sayılar.                                                                                                      |
+| `poke`       | Bir testin pencereye, bir kişinin yapacağı gibi yaptığı.                                                            |
+| `quit`       | Kapan ve çık.                                                                                                       |
+| `raise`      | Bir kişinin isteğiyle öne gel.                                                                                      |
+| `record`     | Görüntüyü bu dosyaya kaydet.                                                                                        |
+| `recording`  | Bir kaydın sürdüğünü göster.                                                                                        |
+| `recordStop` | Kaydı bitir.                                                                                                        |
+| `results`    | Bu cihazda daha önce ölçülenler.                                                                                    |
+| `snapshot`   | Pencereyi bu dosyaya yaz; dosya yoksa yalnızca sözlerini söyle.                                                     |
+| `status`     | Gösterilecek durum.                                                                                                 |
+| `tick`       | Paylaşılan dosyada yeni bir kare.                                                                                   |
+| `toast`      | Bir basışın sonucu, araç çubuğunun altında, yazdığı dosyayla birlikte, yazdıysa.                                    |
+| `touchAt`    | Bir dokunuşun nereye indiğini göster.                                                                               |
+| `turns`      | Görüntüyü dik çeviren çeyrek dönüşler.                                                                              |
+| `watch`      | Sonraki karelerin hareketini oku.                                                                                   |
 
 Söyledikleri:
 
-| Ad          | Anlamı                                                    |
-| ----------- | --------------------------------------------------------- |
-| `app`       | Uygulamalar panelinden bir işlem.                         |
-| `board`     | Bir testin kendi panosunu okumasına yanıt.                |
-| `button`    | Bir cihaz düğmesine basıldı.                              |
-| `clicked`   | Bir testin tıklamasına yanıt.                             |
-| `closed`    | Pencere kapandı.                                          |
-| `control`   | Girdi olmayan bir denetim.                                |
-| `done`      | Bir kişi bir bandı ya da uygulamanın sorusunu yanıtladı.  |
-| `fired`     | Bir testin menü öğesine yanıt.                            |
-| `first`     | Bir kaynağın ilk görüntüsü.                               |
-| `hover`     | İmleç burada duruyor.                                     |
-| `hub`       | `action`'ın adını verdiği bir hub işlemi.                 |
-| `inspect`   | Öğe denetçisi açıldı ya da kapandı.                       |
-| `key`       | Bir tuşa basıldı ya da tuş bırakıldı.                     |
-| `lost`      | Yayın kayboldu ve geri gelip gelemeyeceği.                |
-| `marked`    | `mark`'a yanıt.                                           |
-| `needKey`   | Çözücü bir anahtar kare istiyor.                          |
-| `paneWatch` | Cihazı okuyan bir panel görünüyor ya da artık görünmüyor. |
-| `perfWatch` | Sayılar isteniyor ya da artık istenmiyor.                 |
-| `pick`      | Denetçide bir öğeye tıklama.                              |
-| `picked`    | Bir testin Push panelindeki seçimine yanıt.               |
-| `pushState` | Bir testin Push panelini okumasına yanıt.                 |
-| `ready`     | Süreç ayakta.                                             |
-| `recorded`  | `recordStop`'a yanıt.                                     |
-| `refused`   | Açılamıyor ve neye ihtiyacı olduğu.                       |
-| `sleep`     | Mac uykuya geçiyor.                                       |
-| `snapped`   | `snapshot`'a yanıt.                                       |
-| `stats`     | Yayının sayıları, saniyede bir.                           |
-| `text`      | Yazılan metin.                                            |
-| `touch`     | Bir parmak indi, hareket etti ya da kalktı.               |
-| `wake`      | Mac uyandı.                                               |
-| `watched`   | `watch`'a yanıt.                                          |
-| `zoom`      | Pencerenin ölçeği değişti.                                |
+| Ad          | Anlamı                                                      |
+| ----------- | ----------------------------------------------------------- |
+| `app`       | Uygulamalar panelinden bir işlem.                           |
+| `board`     | Bir testin kendi panosunu okumasına yanıt.                  |
+| `button`    | Bir cihaz düğmesine basıldı.                                |
+| `clicked`   | Bir testin tıklamasına yanıt.                               |
+| `closed`    | Pencere kapandı.                                            |
+| `control`   | Girdi olmayan bir denetim.                                  |
+| `done`      | Bir kişi bir bandı ya da uygulamanın sorusunu yanıtladı.    |
+| `fired`     | Bir testin menü öğesine yanıt.                              |
+| `first`     | Bir kaynağın ilk görüntüsü.                                 |
+| `hover`     | İmleç burada duruyor.                                       |
+| `hub`       | `action`'ın adını verdiği bir hub işlemi.                   |
+| `inspect`   | Öğe denetçisi açıldı ya da kapandı.                         |
+| `key`       | Bir tuşa basıldı ya da tuş bırakıldı.                       |
+| `lost`      | Yayın kayboldu ve geri gelip gelemeyeceği.                  |
+| `marked`    | `mark`'a yanıt.                                             |
+| `needKey`   | Çözücü bir anahtar kare istiyor.                            |
+| `paneWatch` | Cihazı okuyan bir panel görünüyor ya da artık görünmüyor.   |
+| `perfWatch` | Sayılar isteniyor ya da artık istenmiyor.                   |
+| `pick`      | Denetçide bir öğeye tıklama.                                |
+| `picked`    | Bir testin Gönder panelinin Bildirim'indeki seçimine yanıt. |
+| `pushState` | Bir testin Gönder panelinin Bildirim'ini okumasına yanıt.   |
+| `ready`     | Süreç ayakta.                                               |
+| `recorded`  | `recordStop`'a yanıt.                                       |
+| `refused`   | Açılamıyor ve neye ihtiyacı olduğu.                         |
+| `sleep`     | Mac uykuya geçiyor.                                         |
+| `snapped`   | `snapshot`'a yanıt.                                         |
+| `stats`     | Yayının sayıları, saniyede bir.                             |
+| `text`      | Yazılan metin.                                              |
+| `touch`     | Bir parmak indi, hareket etti ya da kalktı.                 |
+| `wake`      | Mac uyandı.                                                 |
+| `watched`   | `watch`'a yanıt.                                            |
+| `zoom`      | Pencerenin ölçeği değişti.                                  |
 
 ## Sınırlar ve çalıştırılmamış olanlar
 

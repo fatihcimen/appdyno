@@ -246,7 +246,7 @@ What it takes:
 
 | Name         | What it asks                                                                                                  |
 | ------------ | ------------------------------------------------------------------------------------------------------------- |
-| `activity`   | Calls for the Activity pane, as a person reads each; the first holds those the device kept before.            |
+| `activity`   | Calls for the AI Client pane, as a person reads each; the first holds those the device kept before.           |
 | `agent`      | Who drives the device now, and by what tool.                                                                  |
 | `answer`     | What came of a link, a push, a capture or a check with settings asked for in a pane.                          |
 | `approval`   | The app's question for a client that cannot ask, or its end.                                                  |
@@ -288,40 +288,40 @@ What it takes:
 
 What it says:
 
-| Name        | What it means                                      |
-| ----------- | -------------------------------------------------- |
-| `app`       | An action from the Apps pane.                      |
-| `board`     | The answer to a test's read of its own pasteboard. |
-| `button`    | A device button was pressed.                       |
-| `clicked`   | The answer to a test's click.                      |
-| `closed`    | The window closed.                                 |
-| `control`   | A control that is no input.                        |
-| `done`      | A person answered a banner, or the app's question. |
-| `fired`     | The answer to a test's menu item.                  |
-| `first`     | The first picture of a source.                     |
-| `hover`     | The pointer rests here.                            |
-| `hub`       | A hub action, as `action` names it.                |
-| `inspect`   | The element inspector went on or off.              |
-| `key`       | A key went down or up.                             |
-| `lost`      | The stream was lost, and if it can come back.      |
-| `marked`    | The answer to `mark`.                              |
-| `needKey`   | The decoder wants a keyframe.                      |
-| `paneWatch` | A pane that reads the device shows, or no longer.  |
-| `perfWatch` | The numbers are wanted, or no longer.              |
-| `pick`      | A click on an element, in the inspector.           |
-| `picked`    | The answer to a test's choice in the Push pane.    |
-| `pushState` | The answer to a test's read of the Push pane.      |
-| `ready`     | The process is up.                                 |
-| `recorded`  | The answer to `recordStop`.                        |
-| `refused`   | It cannot open, and what it needs.                 |
-| `sleep`     | The Mac goes to sleep.                             |
-| `snapped`   | The answer to `snapshot`.                          |
-| `stats`     | The stream's numbers, once a second.               |
-| `text`      | Typed text.                                        |
-| `touch`     | A finger went down, moved or lifted.               |
-| `wake`      | The Mac woke.                                      |
-| `watched`   | The answer to `watch`.                             |
-| `zoom`      | The window's scale changed.                        |
+| Name        | What it means                                           |
+| ----------- | ------------------------------------------------------- |
+| `app`       | An action from the Apps pane.                           |
+| `board`     | The answer to a test's read of its own pasteboard.      |
+| `button`    | A device button was pressed.                            |
+| `clicked`   | The answer to a test's click.                           |
+| `closed`    | The window closed.                                      |
+| `control`   | A control that is no input.                             |
+| `done`      | A person answered a banner, or the app's question.      |
+| `fired`     | The answer to a test's menu item.                       |
+| `first`     | The first picture of a source.                          |
+| `hover`     | The pointer rests here.                                 |
+| `hub`       | A hub action, as `action` names it.                     |
+| `inspect`   | The element inspector went on or off.                   |
+| `key`       | A key went down or up.                                  |
+| `lost`      | The stream was lost, and if it can come back.           |
+| `marked`    | The answer to `mark`.                                   |
+| `needKey`   | The decoder wants a keyframe.                           |
+| `paneWatch` | A pane that reads the device shows, or no longer.       |
+| `perfWatch` | The numbers are wanted, or no longer.                   |
+| `pick`      | A click on an element, in the inspector.                |
+| `picked`    | The answer to a test's choice in the Send panel's Push. |
+| `pushState` | The answer to a test's read of the Send panel's Push.   |
+| `ready`     | The process is up.                                      |
+| `recorded`  | The answer to `recordStop`.                             |
+| `refused`   | It cannot open, and what it needs.                      |
+| `sleep`     | The Mac goes to sleep.                                  |
+| `snapped`   | The answer to `snapshot`.                               |
+| `stats`     | The stream's numbers, once a second.                    |
+| `text`      | Typed text.                                             |
+| `touch`     | A finger went down, moved or lifted.                    |
+| `wake`      | The Mac woke.                                           |
+| `watched`   | The answer to `watch`.                                  |
+| `zoom`      | The window's scale changed.                             |
 
 ## Limits, and what has not been run
 
