@@ -1,4 +1,5 @@
 // What the hub's places are made of: AI Clients and Help, which take the room and hold no device.
+#import "Passes.h"
 #import "Style.h"
 #import "Window.h"
 #import <AppKit/AppKit.h>
@@ -95,9 +96,6 @@ NSTextField *MVParagraph(NSString *text, MVStyle style);
 NSTextField *MVNoteText(NSString *text);
 /// A column of views, each as wide as the column.
 NSStackView *MVPlaceColumn(NSArray<NSView *> *views, CGFloat spacing);
-/// Each step in a pass of the main thread of its own, in order, after the one running: what a page holds past its first
-/// screen, so that the pass that shows it lays out and draws what is in sight, and no pass holds the window long.
-void MVInPasses(NSArray<dispatch_block_t> *steps);
 /// A control of a place, by the name a real click finds it by; it answers the first click, as this window is seldom the key one.
 NSButton *MVPlaceButton(NSString *title, NSString *name, id target, SEL action);
 /// A button of a kind that draws itself and says its own size, sized to that: `buttonWithTitle:` and its kin size each by

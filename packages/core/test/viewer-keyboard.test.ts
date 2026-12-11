@@ -7,7 +7,7 @@ describe('the keyboard', () => {
   const source = (f: string) => readFileSync(join(VIEWER, f), 'utf8');
 
   it('is taken in one place, and that one is what --focus asks for', () => {
-    const window = source('Window.m');
+    const present = source('Present.m');
     for (const taking of ['makeKeyAndOrderFront', 'activateIgnoringOtherApps']) {
       const all = readdirSync(VIEWER)
         .filter((f) => f.endsWith('.m'))
@@ -17,10 +17,9 @@ describe('the keyboard', () => {
             .filter((l) => l.includes(taking)),
         );
       expect(all, taking).toHaveLength(1);
-      expect(window.indexOf(taking)).toBeGreaterThan(window.indexOf('case MVShowFocused:'));
-      expect(window.indexOf(taking)).toBeLessThan(window.indexOf('- (void)raise'));
+      expect(present.indexOf(taking)).toBeGreaterThan(present.indexOf('case MVShowFocused:'));
     }
-    expect(window).toContain('MVShowOf([attach[@"focus"] boolValue]');
+    expect(source('Window.m')).toContain('MVShowOf([attach[@"focus"] boolValue]');
     expect(source('Hub.m')).toContain('MVPresent(_window, how)');
   });
 

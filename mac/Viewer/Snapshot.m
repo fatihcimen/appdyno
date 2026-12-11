@@ -8,38 +8,6 @@
 
 typedef CGImageRef (*MVCapture)(CGRect, CGWindowListOption, CGWindowID, CGWindowImageOption);
 
-@implementation MVOffscreenWindow
-@synthesize offscreen = _offscreen, poses = _poses;
-- (NSRect)constrainFrameRect:(NSRect)rect toScreen:(NSScreen *)screen {
-  return self.offscreen ? rect : [super constrainFrameRect:rect toScreen:screen];
-}
-- (BOOL)isKeyWindow {
-  return self.poses || super.isKeyWindow;
-}
-- (BOOL)isMainWindow {
-  return self.poses || super.isMainWindow;
-}
-
-- (void)sendEvent:(NSEvent *)event {
-  if (event.type == NSEventTypeLeftMouseDown || event.type == NSEventTypeRightMouseDown || event.type == NSEventTypeOtherMouseDown) self.personHere = YES;
-  [super sendEvent:event];
-}
-
-- (void)resignKeyWindow {
-  [super resignKeyWindow];
-  self.personHere = NO;
-}
-@end
-
-MVShow MVShowOf(BOOL focus, BOOL behind) {
-  if (behind) return MVShowBehind;
-  return focus ? MVShowFocused : MVShowFront;
-}
-
-BOOL MVShortcutMayAct(NSEvent *_Nullable current, MVOffscreenWindow *window) {
-  return current.type != NSEventTypeKeyDown || window.personHere;
-}
-
 /// The 3D views in sight of a window: kept off screen, the window server holds the first frame each drew and no other.
 static void scenesOf(NSView *view, NSMutableArray<SCNView *> *found) {
   if (view.hidden) return;

@@ -307,33 +307,6 @@ static NSString *const kFrameDefault = @"showsDeviceFrame";
   else MVToast(_window, words, nil, nil);
 }
 
-void MVPresent(NSWindow *window, MVShow how) {
-  id<MVKeptBehind> kept = [window conformsToProtocol:@protocol(MVKeptBehind)] ? (id<MVKeptBehind>)window : nil;
-  switch (how) {
-    case MVShowBehind:
-      kept.offscreen = YES;
-      [window setFrameOrigin:NSMakePoint(MVOffscreenAt, MVOffscreenAt)];
-      [window orderBack:nil];
-      break;
-    case MVShowFront:
-      [window orderFrontRegardless];
-      break;
-    case MVShowFocused:
-      if ([window isKindOfClass:MVOffscreenWindow.class]) ((MVOffscreenWindow *)window).personHere = YES;
-      NSApp.activationPolicy = NSApplicationActivationPolicyRegular;
-      __attribute__((fallthrough));
-    case MVShowAsked:
-      // nothing a test keeps behind can be key, nor comes forward for it
-      if (kept.offscreen) {
-        kept.poses = YES;
-        break;
-      }
-      [window makeKeyAndOrderFront:nil];
-      if (how == MVShowFocused) [NSApp activateIgnoringOtherApps:YES];
-      break;
-  }
-}
-
 - (void)raise {
   if (!_hosted) MVPresent(_window, MVShowOf(NO, self.behind));
 }
