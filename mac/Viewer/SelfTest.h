@@ -5,6 +5,8 @@ NS_ASSUME_NONNULL_BEGIN
 
 /// Whether a person asked for more than colour, as the test says: 1 or 0, or -1 for the Mac's own setting.
 void MVTestWithoutColor(int on);
+/// Whether a person asked for more contrast, as the test says, in the same way.
+void MVTestStrongContrast(int on);
 /// A list's dots as that setting changes.
 void MVCheckDots(void);
 
@@ -143,6 +145,14 @@ NSDictionary<NSString *, NSString *> *MVSaidAsIs(NSArray<NSString *> *found);
 void MVSweepLook(NSWindow *window, NSString *surface);
 /// A surface that was to stand and did not, said as its fault.
 void MVSweepMissing(NSString *surface);
+/// A window waited for until it stands: each Inspector's pane laid out and each part it adds a pass at a time come; kept
+/// by `named` where it does not in 3 s, and each such checked.
+void MVSweepStand(NSWindow *window, NSString *named);
+void MVStillCheck(void);
+/// A window held still for a picture: what moves to an end stood at its end, what moves on and on, a spinner, at its
+/// start, and a caret and a floating scroller put away; and let go after it.
+NSArray *MVSweepHold(NSWindow *window);
+void MVSweepLetGo(NSArray *held);
 /// The rules a surface is held to besides its words and names, begun again for a sweep, looked for on each root of a
 /// surface (its words in `english` only), and checked against what was known before 1.6.
 void MVRulesBegin(void);

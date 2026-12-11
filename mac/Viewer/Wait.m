@@ -121,7 +121,7 @@ MVWaitView *MVNewWait(MVStyle style, CGFloat widest) {
 }
 
 - (NSString *)elapsed {
-  NSTimeInterval gone = _since ? -_since.timeIntervalSinceNow : 0;
+  NSTimeInterval gone = _since ? [MVNow() timeIntervalSinceDate:_since] : 0;
   if (gone < kSaysTimePast) return @"";
   long all = (long)gone;
   if (all < 60) return MVFormat(@"%@ s", @[@(all).stringValue]);

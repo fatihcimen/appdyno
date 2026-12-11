@@ -111,7 +111,10 @@ CABasicAnimation *MVSpring(NSString *keyPath, double seconds, double bounce);
 /// Whether a person has left motion on.
 BOOL MVMoves(void);
 /// As if a person had asked for less motion, or had not: a test's way to either, as that setting is the whole Mac's.
+/// Held, a clock stands too, at the moment it was held, so that a time gone reads the same in each picture of it.
 void MVHoldStill(BOOL held);
+/// Now, as a clock that says the time gone counts it: the moment motion was held, while a test holds it.
+NSDate *MVNow(void);
 /// Opacity to `to`; at once for a person who asked for less motion.
 void MVFade(CALayer *layer, double from, double to, double seconds);
 /// What is drawn next comes in over what was, under `key`; at once for a person who asked for less motion.

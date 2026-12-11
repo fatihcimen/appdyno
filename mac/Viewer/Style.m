@@ -239,9 +239,16 @@ void MVPulse(NSView *view, double scale) {
 
 /// Unset, as the Mac asks.
 static NSNumber *gHeldStill;
+/// The moment motion was held, where a test holds it.
+static NSDate *gHeldAt;
 
 void MVHoldStill(BOOL held) {
   gHeldStill = @(held);
+  gHeldAt = held ? NSDate.date : nil;
+}
+
+NSDate *MVNow(void) {
+  return gHeldAt ?: NSDate.date;
 }
 
 BOOL MVMoves(void) {

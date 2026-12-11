@@ -64,30 +64,20 @@ static NSArray<NSView *> *shownIn(NSWindow *window) {
   return roots;
 }
 
-/// Whether each Inspector in sight under a view has its pane standing: a closed one shows nothing to wait for.
-static BOOL inspectorsSettled(NSView *view) {
-  if (view.isHiddenOrHasHiddenAncestor || NSIsEmptyRect(view.visibleRect)) return YES;
-  if ([view isKindOfClass:MVInspector.class]) return ((MVInspector *)view).settled;
-  for (NSView *child in view.subviews)
-    if (!inspectorsSettled(child)) return NO;
-  return YES;
-}
-
 /// A surface as it stands: what is cut, unnamed, small, worded against the rules or waiting with no progress, kept by its
 /// name; and its picture where one is asked for.
 static void look(NSWindow *window, NSString *surface) {
-  // drawn as the window in use, as a person at it sees it, and given to the window server before its picture
-  if ([window isKindOfClass:MVOffscreenWindow.class]) ((MVOffscreenWindow *)window).poses = YES;
-  // the Inspector's pane stands a pass after it is chosen, and lays itself out by the size its window was given in the
-  // passes after that: read right after `setContentSize:`, a trend's tooltip was its width's before, now and then
-  MVPumpUntil(1, ^BOOL {
-    [window layoutIfNeeded];
-    return inspectorsSettled(window.contentView);
-  });
-  MVPump(0.05);
+  // drawn as the window in use: each a test keeps behind, the Settings window and the Send panel as the hub; a sheet,
+  // AppKit's own window, cannot pose. Under a test the app is never active, and AppKit draws its windows by that: posing
+  // changes nothing but a focused field's caret, which the hold below puts away
+  if ([window conformsToProtocol:@protocol(MVKeptBehind)]) ((id<MVKeptBehind>)window).poses = YES;
+  // drawn again as it poses, and what that starts waited out with the rest
   [window.contentView.superview setNeedsDisplay:YES];
+  MVSweepStand(window, [NSString stringWithFormat:@"%@ (%@)", surface, gVariant]);
+  MVPump(0.05);
   [window layoutIfNeeded];
   [window displayIfNeeded];
+  NSArray *held = MVSweepHold(window);
   MVPump(0.05);
   NSView *top = window.contentView;
   NSArray<NSView *> *roots = shownIn(window);
@@ -102,6 +92,7 @@ static void look(NSWindow *window, NSString *surface) {
   MVRulesLook(roots, surface, gEnglish);
   for (NSString *one in cut) [of(gCut, surface) addObject:[NSString stringWithFormat:@"%@ (%@)", one, gVariant]];
   MVSweepPicture(window, surface, gVariant, roots);
+  MVSweepLetGo(held);
 }
 
 void MVSweepLook(NSWindow *window, NSString *surface) {
@@ -172,15 +163,13 @@ static void sweepHub(NSAppearanceName appearance, NSSize size) {
   for (NSInteger pane = 0; pane < MVPanes; pane++) {
     if (MVSendsFrom(pane)) continue;
     [room showPane:pane];
-    // the Device pane's rows come a row a pass, each on a wake of its own
-    MVPump(pane == MVPaneDevice ? 0.8 : 0.05);
+    MVPump(0.05);
     look(window, [NSString stringWithFormat:@"hub: pane %@", kPanes[pane]]);
   }
   lookAtSend(room, window, @"hub");
   for (NSString *place in @[@"Connect a Phone", @"Goals", @"Tools", @"AI Clients", @"Help"]) {
     [hub goTo:place];
-    // Tools' sections come a section a pass
-    MVPump([place isEqual:@"Tools"] ? 0.4 : 0.05);
+    MVPump(0.05);
     look(window, [@"hub: " stringByAppendingString:place]);
   }
   for (NSString *kind in @[@"simulator", @"emulator"]) {
@@ -318,9 +307,10 @@ static void sweepNetwork(MVWindow *window, NSSize size) {
                        @"hits": @0,
                        @"off": @YES,
                        @"fields": @{@"host": @"api.example.test", @"path": @"/v1/feed", @"fail": @"offline"}}];
+  // begun 90 s before the clock the sweep holds, to the whole second: its time gone reads 01:30 in each picture
   [pane show:@{@"op": @"network",
                @"capturing": @"probe",
-               @"since": @(NSDate.date.timeIntervalSince1970 * 1000 - 90000),
+               @"since": @(floor(MVNow().timeIntervalSince1970) * 1000 - 90000),
                @"bodies": @YES,
                @"throttle": @"3g",
                @"throttleBy": @"Acme Agent",
@@ -365,7 +355,7 @@ static void sweepWindow(NSAppearanceName appearance, NSSize size) {
     fill(window, pane);
     // the Inspector opening fits the window to its device: the size asked comes after
     [window.nsWindow setContentSize:size];
-    MVPump(pane == MVPaneDevice ? 0.8 : 0.05);
+    MVPump(0.05);
     look(window.nsWindow, [NSString stringWithFormat:@"window: pane %@", kPanes[pane]]);
   }
   lookAtSend(window, window.nsWindow, @"window");
@@ -400,6 +390,7 @@ void MVCheckSweep(void) {
   gUnnamed = [NSMutableDictionary dictionary];
   MVRulesBegin();
   BOOL pictures = getenv("APPDYNO_SWEEP_LOOK") != NULL;
+  NSAppearance *was = NSApp.appearance;
   // a look changes no word and no label: dark and more contrast are drawn only where pictures are asked for, and the
   // hub's own size, where the Inspector stands beside the sidebar, too
   NSArray<NSAppearanceName> *looks = pictures ? @[NSAppearanceNameAqua, NSAppearanceNameDarkAqua, NSAppearanceNameAccessibilityHighContrastAqua, NSAppearanceNameAccessibilityHighContrastDarkAqua] : @[NSAppearanceNameAqua];
@@ -413,6 +404,11 @@ void MVCheckSweep(void) {
         gVariant = [NSString stringWithFormat:@"%@-%@-%.0f", turkish.boolValue ? @"tr" : @"en", lookNamed(appearance), size.sizeValue.width];
         // a line as each begins: the sweep says nothing else until its end, and a run that hears nothing for long ends
         MVEmit(@{@"sweep": gVariant});
+        // the app in the look too, as `--look` sets it for a person: a colour taken outside drawing is the app's, which
+        // followed the Mac's own look and turned at dusk; and more contrast as a person who asks for it has it, which no
+        // look of AppKit's gives a window
+        NSApp.appearance = [NSAppearance appearanceNamed:appearance];
+        MVTestStrongContrast([lookNamed(appearance) hasPrefix:@"contrast"]);
         // a device's window is the one that goes smaller than the hub's least
         BOOL least = size.sizeValue.width < 520;
         if (!least) sweepHub(appearance, size.sizeValue);
@@ -422,6 +418,8 @@ void MVCheckSweep(void) {
       }
   }
   MVTestTurkish(NO);
+  MVTestStrongContrast(-1);
+  NSApp.appearance = was;
   MVHoldStill(NO);
   NSMutableOrderedSet<NSString *> *surfaces = [NSMutableOrderedSet orderedSetWithArray:gCut.allKeys];
   [surfaces addObjectsFromArray:gUnnamed.allKeys];
@@ -430,6 +428,8 @@ void MVCheckSweep(void) {
     MVCheck([surface stringByAppendingString:@": each control has words for a person who hears the window"], !gUnnamed[surface].count, [gUnnamed[surface].array componentsJoinedByString:@"; "]);
   }
   // sizes are judged on the sweep's own sizes and looks, and pictures, which take others, on being whole
-  if (pictures) MVPicturesCheck();
-  else MVRulesCheck();
+  if (pictures) {
+    MVPicturesCheck();
+    MVStillCheck();
+  } else MVRulesCheck();
 }

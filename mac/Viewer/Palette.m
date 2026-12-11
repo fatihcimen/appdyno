@@ -86,21 +86,28 @@ static const MVSide *sideOf(NSAppearance *look) {
   return MVIsDark(look) ? &kDark : &kLight;
 }
 
-BOOL MVStrongContrast(void) {
-  return NSWorkspace.sharedWorkspace.accessibilityDisplayShouldIncreaseContrast;
-}
-
 BOOL MVSolidGrounds(void) {
   return NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceTransparency;
 }
 
 #ifdef MV_SELFTEST
-static int gWithoutColor = -1;
+static int gWithoutColor = -1, gStrongContrast = -1;
 
 void MVTestWithoutColor(int on) {
   gWithoutColor = on;
 }
+
+void MVTestStrongContrast(int on) {
+  gStrongContrast = on;
+}
 #endif
+
+BOOL MVStrongContrast(void) {
+#ifdef MV_SELFTEST
+  if (gStrongContrast >= 0) return gStrongContrast;
+#endif
+  return NSWorkspace.sharedWorkspace.accessibilityDisplayShouldIncreaseContrast;
+}
 
 BOOL MVWithoutColor(void) {
 #ifdef MV_SELFTEST

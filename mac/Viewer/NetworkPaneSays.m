@@ -83,7 +83,7 @@ static NSString *customSpeed(NSString *value) {
 
 /// The time gone since a capture began, as a clock counts it.
 static NSString *elapsed(NSDate *since) {
-  long s = MAX(0, (long)-since.timeIntervalSinceNow);
+  long s = MAX(0, (long)[MVNow() timeIntervalSinceDate:since]);
   return s < 3600 ? [NSString stringWithFormat:@"%02ld:%02ld", s / 60, s % 60] : [NSString stringWithFormat:@"%ld:%02ld:%02ld", s / 3600, s / 60 % 60, s % 60];
 }
 
