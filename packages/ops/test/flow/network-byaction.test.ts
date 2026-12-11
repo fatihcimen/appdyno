@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import type { NetworkEntry } from '@appdyno/core';
 import { describe, expect, it } from 'vitest';
 import { captures } from '../../src/network-capture.js';
-import { tiesOf } from '../../src/network-ties.js';
+import { stepOfAction, tiesOf } from '../../src/network-ties.js';
 import { NOT_TRUSTED } from '../../src/proxy/tunnel.js';
 import { probeSetup } from './fake-probe.js';
 import { callerOf } from './harness.js';
@@ -141,6 +141,15 @@ describe('the requests an action began, in its answer', () => {
     expect(requestsLine(busy.text)).toBe('requests: 0');
     // a quiet action: its wait looks once, and the failures once; a busy one: three looks under way, one after
     expect([quiet, reads() - quiet]).toEqual([2, 5]);
+  });
+});
+
+describe('the step an action began under', () => {
+  it('is one step alone, the next where its call began in the millisecond the one before ended', () => {
+    const steps = [{ began: 100, at: 400 }, { began: 400, at: 900 }, { at: 950 }];
+    expect([50, 100, 399, 400, 900, 950].map((t) => stepOfAction(steps, t))).toEqual([
+      -1, 0, 0, 1, 1, -1,
+    ]);
   });
 });
 

@@ -18,7 +18,7 @@ import type {
   TimelineRow,
   VideoFacts,
 } from '@appdyno/perf';
-import { startOf, type Tie } from '../network-ties.js';
+import { startOf, stepOfAction, type Tie } from '../network-ties.js';
 
 /** A frame is in the video by about the next refresh: 1 to 18 ms on an emulator, 36 at host load 50, 8 to 14 on a Xiaomi, 10 to 20 on a Samsung. */
 export const STAMPED_VIDEO_MS = 40;
@@ -160,7 +160,7 @@ export function assemble(g: Gathered): Timeline {
   const began = new Map(g.requests.ties?.flatMap((t) => t.requests.map((r) => [r.id, t.began])));
   const stepOf = (id: number | undefined) => {
     const at = id === undefined ? undefined : began.get(id);
-    const i = at === undefined ? -1 : g.steps.findIndex((s) => s.began <= at && at <= s.at);
+    const i = at === undefined ? -1 : stepOfAction(g.steps, at);
     return i < 0 ? undefined : i;
   };
   const requests: RequestSpan[] = g.requests.entries.flatMap((e) => {

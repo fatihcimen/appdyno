@@ -16,7 +16,7 @@ import {
 import { holdsLines, type Contents } from '@appdyno/flows';
 import type { ServerContext } from './context.js';
 import { contentsOf, filesUnder } from './flow/test-record.js';
-import { tiesOf, type Named, type Tie } from './network-ties.js';
+import { stepOfAction, tiesOf, type Named, type Tie } from './network-ties.js';
 import { redactLog } from './policy.js';
 import { reportPage as page } from './report-page.js';
 import { reproOf } from './repro-page.js';
@@ -132,11 +132,15 @@ function headSection(
 const requestLine = (r: Named) =>
   `${r.id} ${r.method} ${r.place}${r.inFlight ? ' in flight' : r.failed ? ' failed' : r.status ? ` ${r.status}` : ''}`;
 
-/** The requests the actions of a step began, those this process kept: an action begins while its step's call runs. */
-function requestsOf({ began, at }: Step, ties: readonly Tie[]) {
-  if (began === undefined) return [];
-  const to = Date.parse(at);
-  return ties.flatMap((t) => (t.began >= began && t.began <= to ? t.requests : []));
+/**
+ * The requests the actions of each step began, those this process kept: an action begins while its step's call runs,
+ * and is under one step alone.
+ */
+function requestsOf(steps: Step[], ties: readonly Tie[]) {
+  const spans = steps.map((st) => ({ began: st.began, at: Date.parse(st.at) }));
+  const each = steps.map((): Named[] => []);
+  for (const t of ties) each[stepOfAction(spans, t.began)]?.push(...t.requests);
+  return each;
 }
 
 function stepsSection(
@@ -150,8 +154,9 @@ function stepsSection(
     out.push(
       `<p class="note">${since ? 'no step ran' : 'none kept: record_session with kind report keeps them'}</p>`,
     );
+  const requests = requestsOf(steps, ties);
   steps.forEach((st, i) => {
-    const requested = requestsOf(st, ties);
+    const requested = requests[i] ?? [];
     const words = [
       `<h3 id="s${i + 1}"><span class="n">${i + 1}</span>${esc(st.op)} <span class="${st.ok ? 'note' : 'bad'}">${st.ok ? st.at : `failed, ${st.at}`}</span></h3>`,
       pre(JSON.stringify(st.args)),

@@ -110,5 +110,12 @@ export function tieByTime(serial: string, since: number, entries: NetworkEntry[]
   tieUp(ties.get(serial) ?? [], serial, since, entries);
 }
 
+/**
+ * The step an action began under: the last whose call began at or before it and had not ended, as the next call may
+ * begin in the very millisecond the one before it ended. -1 for none.
+ */
+export const stepOfAction = (steps: readonly { began?: number; at: number }[], began: number) =>
+  steps.findLastIndex((s) => s.began !== undefined && s.began <= began && began <= s.at);
+
 /** Every action this process kept on the device, the oldest first, with the requests each began. */
 export const tiesOf = (serial: string): readonly Tie[] => ties.get(serial) ?? [];

@@ -260,4 +260,26 @@ describe('a request on the clock', () => {
       [9, 40, undefined],
     ]);
   });
+
+  it("is under the next step where that step's call began in the millisecond the one before ended", () => {
+    const t = assemble(
+      gathered({
+        steps: [
+          { began: FROM + 100, at: FROM + 400, op: 'type_text', ok: true },
+          { began: FROM + 400, at: FROM + 900, op: 'tap_screen', ok: true },
+        ],
+        requests: {
+          entries: [{ id: 3, at: iso(FROM + 600), ms: 5, url: 'https://a.example/burst' }],
+          ties: [
+            {
+              since: FROM,
+              began: FROM + 400,
+              requests: [{ id: 3, method: 'GET', place: 'burst' }],
+            },
+          ],
+        },
+      }),
+    );
+    expect(t.network.marks.map((r) => r.step)).toEqual([1]);
+  });
 });
