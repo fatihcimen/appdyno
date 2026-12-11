@@ -192,7 +192,8 @@ describe("a flow's accessibility audits", () => {
       ['text-contrast', 'error'],
     ]);
     expect(run.results[0]?.message.text).toMatch(
-      /^a\.flow on .+: line 4, step 3: 1 failed certain findings, and this step allows 0/,
+      // with no gate= the step counts every finding, as 1.4 did
+      /^a\.flow on .+: line 4, step 3: 1 findings, and this step allows 0/,
     );
     // the flow is in no repository, nor under the folder the run was started in: by its whole path
     for (const x of run.results)
