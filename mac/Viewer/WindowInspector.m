@@ -1,5 +1,7 @@
 // The system's Inspector: one to a window, edge to edge, holding the panes of the device that has the toolbar. A window
-// of its own opens with it closed; the hub's stands open, with a word in it while no device does.
+// of its own opens with it closed; the hub's stands open, with a word in it while no device does. A person widens it by
+// its edge, and the width stays for that window's device.
+#import "Defaults.h"
 #import "Place.h"
 #import "WindowParts.h"
 
@@ -18,6 +20,14 @@ void MVGiveWay(NSSplitViewItem *item, BOOL narrow, BOOL *gaveWay) {
   NSTextField *_empty;
   void (^_onMove)(void);
   BOOL _gaveWay;
+  /// Where a width is kept: the app's, or a test's own.
+  NSUserDefaults *_store;
+}
+
+/// The split view it stands in, once it does.
+static NSSplitView *_Nullable splitOf(NSView *view) {
+  while (view && ![view isKindOfClass:NSSplitView.class]) view = view.superview;
+  return (NSSplitView *)view;
 }
 
 - (instancetype)init {
@@ -26,9 +36,10 @@ void MVGiveWay(NSSplitViewItem *item, BOOL narrow, BOOL *gaveWay) {
     _holder.view = [NSView new];
     _item = [NSSplitViewItem inspectorWithViewController:_holder];
     _item.minimumThickness = MVInspectorWidth;
-    _item.maximumThickness = MVInspectorWidth;
+    _item.maximumThickness = MVInspectorMostWidth;
     _item.canCollapse = YES;
     [_item addObserver:self forKeyPath:@"collapsed" options:0 context:NULL];
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(resized:) name:NSSplitViewDidResizeSubviewsNotification object:nil];
     _empty = MVPaneNote(@"Choose a running device to see its numbers.");
     _empty.alignment = NSTextAlignmentCenter;
     _empty.translatesAutoresizingMaskIntoConstraints = NO;
@@ -44,6 +55,36 @@ void MVGiveWay(NSSplitViewItem *item, BOOL narrow, BOOL *gaveWay) {
 
 - (void)dealloc {
   [_item removeObserver:self forKeyPath:@"collapsed"];
+  [NSNotificationCenter.defaultCenter removeObserver:self];
+}
+
+- (double)width {
+  double wide = _holder.view.frame.size.width;
+  return wide >= MVInspectorWidth ? MIN(wide, MVInspectorMostWidth) : MVInspectorWidth;
+}
+
+/// The width kept for a window's device, given back as it comes, open or closed: 320 points for one with none.
+- (void)setKeptAs:(nullable NSString *)keptAs {
+  _keptAs = [keptAs copy];
+  double kept = keptAs ? [(_store ?: MVDefaults()) doubleForKey:keptAs] : 0;
+  if (kept < MVInspectorWidth || kept > MVInspectorMostWidth) kept = MVInspectorWidth;
+  if (fabs(kept - self.width) < 1) return;
+  NSSplitView *split = splitOf(_holder.view);
+  if (_item.collapsed || !split) {
+    NSRect frame = _holder.view.frame;
+    frame.size.width = kept;
+    _holder.view.frame = frame;
+    return;
+  }
+  [split setPosition:NSWidth(split.bounds) - kept ofDividerAtIndex:(NSInteger)split.arrangedSubviews.count - 2];
+}
+
+/// A person's drag of its edge is kept for the window's device, as the split view says one: a window made narrower, or
+/// the slot opening or closing, is none.
+- (void)resized:(NSNotification *)note {
+  BOOL dragged = [note.userInfo[@"NSSplitViewUserResizeKey"] boolValue];
+  if (!dragged || !_keptAs.length || _item.collapsed || _holder.view.window.inLiveResize || note.object != splitOf(_holder.view)) return;
+  [(_store ?: MVDefaults()) setDouble:self.width forKey:_keptAs];
 }
 
 - (void)observeValueForKeyPath:(NSString *)path ofObject:(id)object change:(NSDictionary *)change context:(void *)context {
@@ -138,6 +179,8 @@ void MVGiveWay(NSSplitViewItem *item, BOOL narrow, BOOL *gaveWay) {
 - (void)holdInspector {
   // one kept out of its room has another device's Inspector in the slot
   if (_slot.pane == _inspector || self.outOfRoom) return;
+  _slot.keptAs = [NSString stringWithFormat:@"inspector.%@.%@", _hosted ? @"hub" : @"window", _root.stage.length ? _root.stage : _name ?
+                                                                                                                                       : @""];
   __weak MVWindow *weak = self;
   [_slot hold:_inspector
        onMove:^{

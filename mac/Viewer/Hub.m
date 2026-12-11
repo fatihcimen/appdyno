@@ -369,7 +369,9 @@ static NSString *stateWords(NSDictionary *device) {
 - (void)windowDidResize:(NSNotification *)notification {
   double wide = _window.frame.size.width;
   // a place keeps the Inspector shut, whatever the width says
-  if (!_placeShown) [((MVRoomView *)_room).slot fitWindow:wide least:kInspectorFrom];
+  // a wider Inspector gives way sooner by what it took
+  MVInspectorSlot *slot = ((MVRoomView *)_room).slot;
+  if (!_placeShown) [slot fitWindow:wide least:kInspectorFrom + slot.width - MVInspectorWidth];
   // the sidebar gives way once as the window becomes narrow: one a person brings back from the bar stays
   if (!_sidebarGaveWay || wide >= kSidebarFrom) MVGiveWay(_sidebarItem, wide < kSidebarFrom, &_sidebarGaveWay);
   [self standSidebarSwitch];

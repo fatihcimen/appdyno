@@ -220,7 +220,7 @@ static NSString *const kFrameDefault = @"showsDeviceFrame";
 - (CGSize)windowSizeAt:(double)zoom {
   CGSize body = [_frame bodyFor:CGSizeMake(_picture.width * zoom, _picture.height * zoom)];
   double margin = _frame.showsFrame ? kMargin : 0;
-  return CGSizeMake(MAX(body.width + 2 * margin, kOpensWide) + [self sideWidth] + (self.inspecting ? MVInspectorWidth : 0), MAX(body.height + kTop + kBottom, kSmallest.height));
+  return CGSizeMake(MAX(body.width + 2 * margin, kOpensWide) + [self sideWidth] + (self.inspecting ? _slot.width : 0), MAX(body.height + kTop + kBottom, kSmallest.height));
 }
 
 - (double)fitZoom {
@@ -251,7 +251,7 @@ static NSString *const kFrameDefault = @"showsDeviceFrame";
 }
 
 - (void)windowDidResize:(NSNotification *)notification {
-  [_slot fitWindow:_window.frame.size.width least:kSmallest.width + MVInspectorWidth];
+  [_slot fitWindow:_window.frame.size.width least:kSmallest.width + _slot.width];
   [self layoutPicture];
 }
 

@@ -1,0 +1,159 @@
+// The Inspector's width as a person drags its edge, by the events a mouse sends, in windows kept behind: 320 points at
+// first, no wider than 560 nor narrower than 320, kept for the window's kind and device, and given back as the device
+// comes again, in a window of its own and in the hub. Its widths are kept in a domain of the test's own, gone after it.
+#import "HubParts.h"
+#import "SelfTest.h"
+#import "SendPanel.h"
+#import "WindowParts.h"
+
+static NSString *const kDomain = @"dev.appdyno.selftest.inspector";
+/// A device chosen in the hub, with its width to give back: the choice's own budget.
+static const double kChosenMs = 45;
+/// A step of a person's drag of the edge, each pane made: a pass a person does not feel.
+static const double kStepMs = 50;
+
+static NSSplitView *splitOf(NSView *view) {
+  while (view && ![view isKindOfClass:NSSplitView.class]) view = view.superview;
+  return (NSSplitView *)view;
+}
+
+static MVInspectorSlot *slotOf(MVWindow *window) {
+  return [window valueForKey:@"_slot"];
+}
+
+/// A window of its own on a device, its Inspector keeping widths where `store` does, open on Logs.
+static MVWindow *opened(NSString *name, NSUserDefaults *store) {
+  MVWindow *window = [MVWindow new];
+  window.behind = YES;
+  [slotOf(window) setValue:store forKey:@"store"];
+  [window configure:@{@"title": name,
+                      @"stage": name,
+                      @"look": @{@"controls": @[@"home"]}}];
+  [window.nsWindow setContentSize:NSMakeSize(1400, 800)];
+  [window showPane:MVPaneLogs];
+  MVPump(0.3);
+  return window;
+}
+
+static NSEvent *mouse(NSWindow *window, NSEventType type, NSPoint at) {
+  return [NSEvent mouseEventWithType:type location:at modifierFlags:0 timestamp:NSProcessInfo.processInfo.systemUptime windowNumber:window.windowNumber context:nil eventNumber:0 clickCount:1 pressure:1];
+}
+
+/// The Inspector's edge drawn `by` points to the left, wider, or to the right, by the events a mouse sends: the split view
+/// tracks them as it would a hand's.
+static void drag(MVWindow *window, double by) {
+  NSWindow *nsWindow = window.nsWindow;
+  NSSplitView *split = splitOf(window.inspector);
+  NSView *last = split.arrangedSubviews.lastObject;
+  NSPoint at = [split convertPoint:NSMakePoint(NSMinX(last.frame) - split.dividerThickness / 2 + 0.5, NSMidY(split.bounds)) toView:nil];
+  for (NSNumber *part in @[@0.5, @1])
+    [NSApp postEvent:mouse(nsWindow, NSEventTypeLeftMouseDragged, NSMakePoint(at.x - by * part.doubleValue, at.y)) atStart:NO];
+  [NSApp postEvent:mouse(nsWindow, NSEventTypeLeftMouseUp, NSMakePoint(at.x - by, at.y)) atStart:NO];
+  [nsWindow sendEvent:mouse(nsWindow, NSEventTypeLeftMouseDown, at)];
+  MVPump(0.15);
+}
+
+/// Each pane made, then the edge moved a step at a time from 320 to 560 points, a pane of the most controls shown at each:
+/// the longest step, drawn.
+static double longestStep(MVWindow *window) {
+  for (NSInteger pane = 0; pane < MVPanes; pane++)
+    if (!MVSendsFrom(pane)) [window showPane:pane];
+  MVPump(0.3);
+  NSSplitView *split = splitOf(window.inspector);
+  double longest = 0;
+  for (NSNumber *pane in @[@(MVPaneNetwork), @(MVPaneDevice), @(MVPaneViews)]) {
+    [window showPane:pane.integerValue];
+    MVPump(0.1);
+    for (double wide = MVInspectorWidth; wide <= MVInspectorMostWidth; wide += 24)
+      longest = MAX(longest, MVShownMs(window.nsWindow, ^{
+                      [split setPosition:NSWidth(split.bounds) - wide ofDividerAtIndex:(NSInteger)split.arrangedSubviews.count - 2];
+                    }));
+  }
+  return longest;
+}
+
+/// In a window of its own: its least and most, what a drag keeps, and the width given back.
+static void checkOwn(NSUserDefaults *store) {
+  MVWindow *window = opened(@"wide", store);
+  MVInspectorSlot *slot = slotOf(window);
+  double first = slot.width;
+  drag(window, 400);
+  double most = slot.width;
+  drag(window, -400);
+  double least = slot.width;
+  MVCheck(@"inspector: it opens 320 points wide, and a drag of its edge takes it no wider than 560 points nor narrower than 320", fabs(first - MVInspectorWidth) < 1 && fabs(most - MVInspectorMostWidth) < 1 && fabs(least - MVInspectorWidth) < 1, [NSString stringWithFormat:@"%.0f, %.0f, %.0f", first, most, least]);
+  drag(window, 120);
+  double kept = [store doubleForKey:@"inspector.window.wide"];
+  MVCheck(@"inspector: a width a person drags it to is kept for its window's kind and device", fabs(kept - slot.width) < 1 && fabs(kept - 440) < 2, @(kept).stringValue);
+  NSRect inspector = window.inspectorInWindow;
+  MVCheck(@"inspector: its panes take the width it has", fabs(inspector.size.width - slot.width) < 2, NSStringFromRect(inspector));
+  double step = longestStep(window);
+  MVJudgeTime(@"speed: a step of the Inspector's edge, every pane made, within a pass a person does not feel", step < kStepMs, [NSString stringWithFormat:@"%.1f ms, its longest step from 320 to 560 points on Network, Device and Views", step]);
+  [window showPane:MVPaneLogs];
+  [window leave];
+  MVPump(0.2);
+  MVWindow *again = opened(@"wide", store), *other = opened(@"other", store);
+  double back = slotOf(again).width, apart = slotOf(other).width;
+  MVCheck(@"inspector: the device's window opened again has its width back, and another device's window its own", fabs(back - kept) < 2 && fabs(apart - MVInspectorWidth) < 1 && ![store objectForKey:@"inspector.window.other"], [NSString stringWithFormat:@"%.0f, %.0f", back, apart]);
+  [again leave];
+  [other leave];
+}
+
+/// At its most width, each pane shown: nothing of it cut, nor past its edges.
+static void checkCut(NSUserDefaults *store) {
+  [store setDouble:MVInspectorMostWidth forKey:@"inspector.window.most"];
+  MVWindow *window = opened(@"most", store);
+  NSMutableArray<NSString *> *cut = [NSMutableArray array];
+  for (NSInteger pane = 0; pane < MVPanes; pane++) {
+    if (MVSendsFrom(pane)) continue;
+    [window showPane:pane];
+    MVPump(0.2);
+    [window.nsWindow layoutIfNeeded];
+    MVCutWords(window.inspector, window.inspector, cut);
+  }
+  MVCheck(@"inspector: at 560 points no word of a pane is cut or stands past its edges", fabs(slotOf(window).width - MVInspectorMostWidth) < 1 && !cut.count, [cut componentsJoinedByString:@" | "]);
+  [window leave];
+}
+
+/// In the hub: a device with a width kept has it back as it is chosen, in the choice's pass, and one with none stands at 320.
+static void checkHub(NSUserDefaults *store) {
+  [store setDouble:480 forKey:@"inspector.hub.kept"];
+  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  NSWindow *window = hub.room.window;
+  [window setContentSize:NSMakeSize(1600, 1000)];
+  MVPump(0.2);
+  MVWindow * (^chosen)(NSString *) = ^MVWindow *(NSString *name) {
+    MVWindow *room = [[MVWindow alloc] initInRoom:hub.room];
+    [slotOf(room) setValue:store forKey:@"store"];
+    [room configure:@{@"title": name,
+                      @"stage": name,
+                      @"look": @{@"controls": @[@"home"]}}];
+    return room;
+  };
+  __block MVWindow *room = chosen(@"none");
+  MVPump(0.3);
+  double none = slotOf(room).width;
+  double ms = MVShownMs(window, ^{
+    [room leave];
+    room = chosen(@"kept");
+  });
+  MVPump(0.3);
+  double kept = slotOf(room).width;
+  [room leave];
+  room = chosen(@"later");
+  MVPump(0.3);
+  double later = slotOf(room).width;
+  MVCheck(@"inspector: in the hub each device has the width kept for it as it is chosen, and one with none 320 points", fabs(none - MVInspectorWidth) < 1 && fabs(kept - 480) < 2 && fabs(later - MVInspectorWidth) < 1, [NSString stringWithFormat:@"%.0f, %.0f, %.0f", none, kept, later]);
+  MVJudgeTime(@"speed: a device chosen in the hub with its Inspector's width to give back, within the choice's pass", ms < kChosenMs, [NSString stringWithFormat:@"%.1f ms (budget %.0f ms)", ms, kChosenMs]);
+  [room leave];
+  [window orderOut:nil];
+}
+
+void MVCheckInspectorWidth(void) {
+  NSUserDefaults *store = [[NSUserDefaults alloc] initWithSuiteName:kDomain];
+  [store removePersistentDomainForName:kDomain];
+  checkOwn(store);
+  checkCut(store);
+  checkHub(store);
+  [store removePersistentDomainForName:kDomain];
+}

@@ -304,12 +304,15 @@ NSRect MVMarkFrame(NSDictionary *rect, CGSize size);
 /// Text on a pasteboard: a person's is the general one.
 void MVCopyText(NSString *text, NSPasteboard *board);
 
-static const double MVInspectorWidth = 320;
+static const double MVInspectorWidth = 320, MVInspectorMostWidth = 560;
 
 /// The system's Inspector of one window. It holds the panes of one device at a time, and tells that device when they show or hide.
 @interface MVInspectorSlot : NSObject
 @property(nonatomic, readonly) NSSplitViewItem *item;
 @property(nonatomic, readonly, nullable) NSView *pane;
+/// Its width as a person left it, from 320 to 560 points: kept in defaults by `keptAs`, its window's kind and device.
+@property(nonatomic, readonly) double width;
+@property(nonatomic, copy, nullable) NSString *keptAs;
 - (void)hold:(nullable NSView *)pane onMove:(nullable void (^)(void))onMove;
 /// A window under `least` wide goes without it, and has it back when it is wide enough again.
 - (void)fitWindow:(double)wide least:(double)least;

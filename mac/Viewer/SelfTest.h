@@ -67,6 +67,8 @@ void MVCheckPerfPane(void);
 void MVCheckReadings(void);
 void MVCheckFlow(void);
 void MVCheckShell(void);
+/// The Inspector's width: from 320 to 560 points, and kept by its window's kind and device.
+void MVCheckInspectorWidth(void);
 /// The Activity pane: runs and calls in a person's words, thousands listed, a search, the keyboard and a screen reader.
 void MVCheckActivity(void);
 void MVCheckStill(void);
