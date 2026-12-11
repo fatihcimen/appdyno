@@ -148,6 +148,8 @@ void MVRulesLook(NSArray<NSView *> *roots, NSString *surface, BOOL english);
 void MVRulesCheck(void);
 /// The picture of a surface, and beside it its labels, where pictures are asked for (APPDYNO_SWEEP_LOOK).
 void MVSweepPicture(NSWindow *window, NSString *surface, NSString *variant, NSArray<NSView *> *roots);
+/// Each of those pictures its window whole, at its backing scale.
+void MVPicturesCheck(void);
 /// What a device's window shows besides a live picture: its state cards, a person asked for, an approval and the rest.
 void MVSweepStates(NSAppearanceName appearance, NSSize size);
 void MVCheckHevc444(NSString *_Nullable fixtures);

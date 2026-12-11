@@ -10,6 +10,8 @@ static NSMutableDictionary<NSString *, NSString *> *gSmall;
 static NSMutableOrderedSet<NSString *> *gWords;
 /// Each surface whose words say it waits with no progress in sight, with those words.
 static NSMutableOrderedSet<NSString *> *gWaits;
+/// Each picture that is not its window whole, with what it was.
+static NSMutableOrderedSet<NSString *> *gPartial;
 
 /// Every control a person clicks that is under 20×20 points, the least a pointer is sure to land on (AX1). A button with
 /// words is clicked on its words too, and is judged with them.
@@ -102,6 +104,7 @@ void MVRulesBegin(void) {
   gSmall = [NSMutableDictionary dictionary];
   gWords = [NSMutableOrderedSet orderedSet];
   gWaits = [NSMutableOrderedSet orderedSet];
+  gPartial = [NSMutableOrderedSet orderedSet];
 }
 
 void MVRulesLook(NSArray<NSView *> *roots, NSString *surface, BOOL english) {
@@ -156,12 +159,27 @@ static void labelsOf(NSView *view, NSWindow *window, NSMutableArray<NSDictionary
   for (NSView *child in view.subviews) labelsOf(child, window, labels);
 }
 
+/// How a picture written falls short of its window's whole frame at its backing scale, or nil where it is that: one taken
+/// as the window grew in was 4 to 12 px short, and its words resampled.
+static NSString *_Nullable shortOf(NSWindow *window, NSString *png) {
+  CGImageSourceRef source = CGImageSourceCreateWithURL((__bridge CFURLRef)[NSURL fileURLWithPath:png], NULL);
+  NSDictionary *about = source ? CFBridgingRelease(CGImageSourceCopyPropertiesAtIndex(source, 0, NULL)) : nil;
+  if (source) CFRelease(source);
+  double scale = window.backingScaleFactor;
+  NSSize want = NSMakeSize(round(NSWidth(window.frame) * scale), round(NSHeight(window.frame) * scale));
+  NSSize got = NSMakeSize([about[(id)kCGImagePropertyPixelWidth] doubleValue], [about[(id)kCGImagePropertyPixelHeight] doubleValue]);
+  return NSEqualSizes(want, got) ? nil : [NSString stringWithFormat:@"%.0f×%.0f px of %.0f×%.0f", got.width, got.height, want.width, want.height];
+}
+
 void MVSweepPicture(NSWindow *window, NSString *surface, NSString *variant, NSArray<NSView *> *roots) {
   NSString *folder = NSProcessInfo.processInfo.environment[@"APPDYNO_SWEEP_LOOK"];
   if (!folder.length) return;
   NSString *name = [[surface stringByReplacingOccurrencesOfString:@" " withString:@"-"] stringByReplacingOccurrencesOfString:@":" withString:@""].lowercaseString;
   NSString *file = [folder stringByAppendingPathComponent:[NSString stringWithFormat:@"%@-%@", name, variant]];
-  if (!MVWriteWindow(window, [file stringByAppendingPathExtension:@"png"])) return;
+  NSString *png = [file stringByAppendingPathExtension:@"png"];
+  NSString *partial = MVWriteWindow(window, png) ? shortOf(window, png) : @"no picture";
+  if (partial) [gPartial addObject:[NSString stringWithFormat:@"%@ %@: %@", surface, variant, partial]];
+  if ([partial isEqual:@"no picture"]) return;
   NSMutableArray<NSDictionary *> *labels = [NSMutableArray array];
   for (NSView *root in roots) labelsOf(root, window, labels);
   NSDictionary *said = @{@"surface": surface,
@@ -169,4 +187,8 @@ void MVSweepPicture(NSWindow *window, NSString *surface, NSString *variant, NSAr
                          @"window": @{@"w": @(NSWidth(window.frame)), @"h": @(NSHeight(window.frame))},
                          @"labels": labels};
   [[NSJSONSerialization dataWithJSONObject:said options:NSJSONWritingSortedKeys error:nil] writeToFile:[file stringByAppendingPathExtension:@"json"] atomically:YES];
+}
+
+void MVPicturesCheck(void) {
+  MVCheck(@"sweep: each picture is its window's whole frame at its backing scale", !gPartial.count, [gPartial.array componentsJoinedByString:@"; "]);
 }

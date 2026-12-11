@@ -39,6 +39,9 @@ void MVPresent(NSWindow *window, MVShow how) {
   id<MVKeptBehind> kept = [window conformsToProtocol:@protocol(MVKeptBehind)] ? (id<MVKeptBehind>)window : nil;
   switch (how) {
     case MVShowBehind:
+      // AppKit grows a window in as it is ordered in, and the window server's picture of it was a step of that, 4 to
+      // 12 px short, for 0.15 s
+      window.animationBehavior = NSWindowAnimationBehaviorNone;
       kept.offscreen = YES;
       [window setFrameOrigin:NSMakePoint(MVOffscreenAt, MVOffscreenAt)];
       [window orderBack:nil];

@@ -429,6 +429,7 @@ void MVCheckSweep(void) {
     MVCheck([surface stringByAppendingString:@": no word of its own cut, in English and Turkish, small and large"], !gCut[surface].count, [gCut[surface].array componentsJoinedByString:@"; "]);
     MVCheck([surface stringByAppendingString:@": each control has words for a person who hears the window"], !gUnnamed[surface].count, [gUnnamed[surface].array componentsJoinedByString:@"; "]);
   }
-  // sizes are judged on the sweep's own sizes and looks: pictures take others
-  if (!pictures) MVRulesCheck();
+  // sizes are judged on the sweep's own sizes and looks, and pictures, which take others, on being whole
+  if (pictures) MVPicturesCheck();
+  else MVRulesCheck();
 }
