@@ -187,10 +187,15 @@ export async function approvePower(policy: Policy, s: Session, what: string, ahe
   await askPerson(s, what, ASKED.power(what), ahead);
 }
 
+/** How a person lets a request go from this Mac to an address with nothing asked. */
+export const URLS_AHEAD = byPerson(
+  'by --allow-urls with a pattern its address matches (APPDYNO_ALLOW_URLS)',
+);
+
 /**
- * A captured request sent again from this Mac by a method that may change what its server holds: asked of the person
- * each time, unless the person allowed its address ahead with `--allow-urls`; `--locked` refuses it before anyone is
- * asked.
+ * A captured request sent again from this Mac, or a new one, by a method that may change what its server holds: asked
+ * of the person each time, unless the person allowed its address ahead with `--allow-urls`; `--locked` refuses it before
+ * anyone is asked.
  */
 export async function approveResend(
   policy: Policy,
@@ -205,7 +210,7 @@ export async function approveResend(
     s,
     'capture_network send',
     ASKED.resend(method, url.shown),
-    `a person sends it again from the Network pane; ${byPerson('by --allow-urls with a pattern its address matches (APPDYNO_ALLOW_URLS)')}`,
+    `a person sends it again from the Network pane; ${URLS_AHEAD}`,
   );
 }
 

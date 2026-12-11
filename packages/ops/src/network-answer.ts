@@ -45,7 +45,9 @@ const HOW: Record<string, (e: NetworkEntry) => string> = {
   unmatched: () => 'failed: no rule took it',
   passed: () => 'host only: the app takes no certificate of the capture',
   resent: (e) =>
-    `sent again from this Mac${e.again === undefined ? '' : `, of request ${e.again}`}`,
+    e.again === undefined
+      ? 'sent from this Mac'
+      : `sent again from this Mac, of request ${e.again}`,
   held: (e) => (e.held?.startsWith('not held') ? e.held : `held, ${e.held ?? 'let go'}`),
 };
 export const howOf = (e: NetworkEntry) => (e.how ? ` [${HOW[e.how]?.(e) ?? e.how}]` : '');
@@ -87,7 +89,7 @@ export function fits(e: NetworkEntry, { after, contains, method, status, among }
 export const wentWrong = (e: NetworkEntry) => !e.how && (!!e.error || (e.status ?? 0) >= 400);
 
 /** A request's host as a window heads it, with a port its address names. */
-const hostOf = (e: NetworkEntry) =>
+export const hostOf = (e: NetworkEntry) =>
   e.url && URL.canParse(e.url) ? new URL(e.url).host : undefined;
 
 /**

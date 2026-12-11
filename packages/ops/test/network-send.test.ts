@@ -7,10 +7,12 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { createServer, type IncomingHttpHeaders } from 'node:http';
+import { getCACertificates, setDefaultCACertificates } from 'node:tls';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
+  must,
   captureFolder,
   folderDetail,
   probeEntries,
@@ -22,7 +24,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { callerOf } from '@appdyno/testing/calls.js';
 import { opsFor } from '../src/index.js';
+import { editsOf } from '../src/network-edit.js';
 import { flowHelpers } from './flow/harness.js';
+import { origin } from './proxy/proxy-net.js';
 
 /** A capture's folder, as a simulator's probe keeps one, with a request in it the test wrote, its detail kept. */
 class FolderProbe implements NetworkSource {
@@ -50,7 +54,7 @@ class FolderProbe implements NetworkSource {
 
 const TOKEN = 'Bearer real-token-5c2e';
 
-describe('a request sent again from this Mac', () => {
+describe('a request sent from this Mac', () => {
   const at = { dir: '', device: new FakeDevice(), probe: new FolderProbe() };
   const { context, refusal } = flowHelpers(
     () => at.device,
@@ -92,7 +96,11 @@ describe('a request sent again from this Mac', () => {
   });
 
   /** A request the app made, as the probe lists it, with its headers and body kept as they were sent. */
-  const captured = (method: string, body?: string) => {
+  const captured = (
+    method: string,
+    body?: string,
+    url = `http://localhost:${port}/v1/cart?token=abc`,
+  ) => {
     const h = at.probe.handle;
     writeFileSync(
       join(String(h.dir), 'bodies', '7-1.json'),
@@ -104,7 +112,7 @@ describe('a request sent again from this Mac', () => {
     );
     appendFileSync(
       String(h.log),
-      `${JSON.stringify({ at: Date.now(), method, url: `http://localhost:${port}/v1/cart?token=abc`, status: 200, ms: 4, bytes: 2, detail: '7-1' })}\n`,
+      `${JSON.stringify({ at: Date.now(), method, url, status: 200, ms: 4, bytes: 2, detail: '7-1' })}\n`,
     );
   };
 
@@ -172,5 +180,138 @@ describe('a request sent again from this Mac', () => {
     );
     const { capture_network: network } = opsFor(context());
     expect(network?.readsOnly?.({ action: 'send' })).toBe(true);
+  });
+
+  it('with no id, makes a new request of its words alone, to a host the app reached, and stands as a row of its own', async () => {
+    const call = callerOf(context());
+    await call('capture_network', { action: 'start', via: 'probe', bodies: true });
+    captured('GET');
+    const url = `http://localhost:${port}/v2/new?q=1`;
+    const sent = await call('capture_network', {
+      action: 'send',
+      edit: [`url=${url}`, 'X-Try: 1'],
+    });
+    // the headers given, and none the app's request had
+    expect(got).toEqual([expect.objectContaining({ method: 'GET', url: '/v2/new?q=1', body: '' })]);
+    expect(got[0]?.headers['x-try']).toBe('1');
+    expect(got[0]?.headers.authorization).toBeUndefined();
+    expect(sent.text).toMatch(
+      /^sent from this Mac, not the device: 1 GET http:\/\/localhost:\d+\/v2\/new\?q=1 200 \d+ ms 11 B \[sent from this Mac\]$/,
+    );
+    expect(sent.data.entries).toEqual([expect.objectContaining({ id: 1, how: 'resent' })]);
+    expect((await call('capture_network', { action: 'read', id: 1 })).text).toContain(
+      '{"ok":true}',
+    );
+    // a body makes it a POST, which may change what its server holds: the person is asked first
+    const post = [`url=${url}`, 'body={"a":1}', 'a=2', 'Content-Type: application/json'];
+    const asked = await refusal(call('capture_network', { action: 'send', edit: post }));
+    expect(asked.code).toBe('PERMISSION_REQUIRED');
+    expect(got).toHaveLength(1);
+    const ctx = context();
+    Object.assign(ctx.policy, { urls: /^http:\/\/localhost:\d+\/v2\// });
+    await callerOf(ctx)('capture_network', { action: 'send', edit: post });
+    expect(got[1]).toMatchObject({ method: 'POST', url: '/v2/new?q=1', body: '{"a":2}' });
+    expect(got[1]?.headers['content-type']).toBe('application/json');
+  });
+
+  it('refuses a new request with no capture, with no url=, and to a host the app has not reached, but where the person allowed it', async () => {
+    const call = callerOf(context());
+    const to = (url: string, ...more: string[]) =>
+      refusal(call('capture_network', { action: 'send', edit: [`url=${url}`, ...more] }));
+    expect((await to(`http://localhost:${port}/x`)).message).toBe(
+      "a new request is sent while a capture by the probe or appdyno's proxy runs, as what came back is a row of it, and neither captures here",
+    );
+    await call('capture_network', { action: 'start', via: 'probe', bodies: true });
+    captured('GET');
+    for (const edit of [undefined, ['method=GET', 'X-Try: 1']]) {
+      const none = await refusal(call('capture_network', { action: 'send', edit }));
+      expect(none.code).toBe('INVALID_ARGUMENT');
+      expect(none.message).toBe(
+        'send needs id, a request of the capture, or url= in edit, for a new one',
+      );
+    }
+    expect((await to('ftp://localhost/x')).message).toBe(
+      'url is an address by http:// or https://: ftp://localhost/x',
+    );
+    expect((await to(`http://localhost:${port}/x`, 'fail=reset')).message).toBe(
+      "fail= and status= are a held request's: send makes a request anew",
+    );
+    // the same name on another port is another server: on a simulator, any service of this Mac's own
+    const other = await to(`http://localhost:${port + 1}/x`);
+    expect(other.code).toBe('POLICY_DENIED');
+    expect(other.message).toBe(
+      `localhost:${port + 1} is no host this capture has seen (it has seen localhost:${port}), nor one this server allows`,
+    );
+    expect(other.hint).toContain('by --allow-urls with a pattern its address matches');
+    // a row this Mac sent is none of the app's
+    appendFileSync(
+      String(at.probe.handle.log),
+      `${JSON.stringify({ at: Date.now(), method: 'GET', url: `http://127.0.0.1:${port}/z`, status: 200, ms: 1, bytes: 0, how: 'resent' })}\n`,
+    );
+    expect((await to(`http://127.0.0.1:${port}/x`)).code).toBe('POLICY_DENIED');
+    expect(got).toEqual([]);
+    const ctx = context();
+    Object.assign(ctx.policy, { urls: /^https:\/\/elsewhere\.test\// });
+    expect(
+      (
+        await refusal(
+          callerOf(ctx)('capture_network', {
+            action: 'send',
+            edit: [`url=http://127.0.0.1:${port}/x`],
+          }),
+        )
+      ).code,
+    ).toBe('POLICY_DENIED');
+    Object.assign(ctx.policy, { urls: /^http:\/\/127\.0\.0\.1:\d+\// });
+    await callerOf(ctx)('capture_network', {
+      action: 'send',
+      edit: [`url=http://127.0.0.1:${port}/x`],
+    });
+    expect(got).toEqual([expect.objectContaining({ method: 'GET', url: '/x' })]);
+    // an Android device's own loopback, which the app reached there, is no address of this Mac's
+    at.probe.sharesMacNetwork = false;
+    expect((await to(`http://localhost:${port}/x`)).message).toBe(
+      "localhost is the device's own address, which a request sent from this Mac does not reach",
+    );
+  });
+
+  it('keeps url= a value of a JSON body where a request is sent again by its id, as a held one is let go', async () => {
+    expect(editsOf(context().policy, ['url=https://cdn.test/a.png']).fields).toEqual([
+      { path: ['url'], value: 'https://cdn.test/a.png' },
+    ]);
+    const ctx = context();
+    Object.assign(ctx.policy, { urls: /^http:\/\/localhost:\d+\// });
+    const call = callerOf(ctx);
+    await call('capture_network', { action: 'start', via: 'probe', bodies: true });
+    captured('POST', '{"url":"a","n":1}');
+    await call('capture_network', { action: 'send', id: 0, edit: ['url=b'] });
+    expect(got).toEqual([
+      expect.objectContaining({ url: '/v1/cart?token=abc', body: '{"url":"b","n":1}' }),
+    ]);
+  });
+
+  it("checks every server's certificate against this Mac's CAs, whatever the environment says", async () => {
+    const web = await origin();
+    const trusted = getCACertificates('default');
+    try {
+      const call = callerOf(context());
+      await call('capture_network', { action: 'start', via: 'probe', bodies: true });
+      const url = `https://127.0.0.1:${String(web.https)}/json`;
+      captured('GET', undefined, url);
+      vi.stubEnv('NODE_TLS_REJECT_UNAUTHORIZED', '0');
+      const refused = await call('capture_network', { action: 'send', edit: [`url=${url}`] });
+      expect(refused.text).toMatch(
+        / 1 GET https:\/\/127\.0\.0\.1:\d+\/json \d+ ms 0 B failed: self[- ]signed certificate/,
+      );
+      setDefaultCACertificates([
+        ...trusted,
+        ...must(web.ca.match(/-----BEGIN[^]+?-----END CERTIFICATE-----/g), 'its CAs'),
+      ]);
+      const sent = await call('capture_network', { action: 'send', edit: [`url=${url}`] });
+      expect(sent.text).toMatch(/ 2 GET https:\/\/127\.0\.0\.1:\d+\/json 200 /);
+    } finally {
+      setDefaultCACertificates(trusted);
+      web.close();
+    }
   });
 });

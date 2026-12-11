@@ -53,7 +53,7 @@ export const NetworkIn = z
     edit: z
       .array(z.string())
       .optional()
-      .describe('method= path= query= body= status= fail= Name: value a.b=value'),
+      .describe('method= url= path= query= body= status= fail= Name: value a.b=value'),
     timeoutMs: z.number().int().min(0).max(60_000).optional(),
     absent: z.boolean().optional(),
     count: z.number().int().min(0).max(MAX_COUNT).optional(),

@@ -1,11 +1,11 @@
 import type { IncomingMessage } from 'node:http';
 import { request as httpRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
-import { Folder, must, type NetworkEntry, type Side } from '@appdyno/core';
-import { approveResend } from './approval.js';
-import { line } from './network-answer.js';
+import { Folder, must, type NetworkEntry, type NetworkHandle, type Side } from '@appdyno/core';
+import { approveResend, URLS_AHEAD } from './approval.js';
+import { hostOf, line } from './network-answer.js';
 import { wayOf, type Capture } from './network-capture.js';
-import { edited, editsOf } from './network-edit.js';
+import { EDIT_FORMS, edited, editsOf, type Edits } from './network-edit.js';
 import type { Policy } from './policy.js';
 import { guardedLookup, isLoopback, serverName } from './proxy/reach.js';
 import { HOP } from './proxy/wire.js';
@@ -19,6 +19,9 @@ const SAFE = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 const SEND_HINT =
   'capture_network read lists the requests, each by its id; start with bodies: true keeps them whole';
+
+/** The hosts a refusal of a new request names, of those the capture has seen: the latest. */
+const SEEN_NAMED = 5;
 
 /** Headers as a request goes from here: none of one hop, no host and no length, which the request sets for itself. */
 const sentHeaders = (
@@ -41,8 +44,9 @@ const answerOf = (res: IncomingMessage) =>
   });
 
 /**
- * A request sent from this Mac: no redirect followed, a server's certificate checked, and a name that leads to this
- * Mac's own loopback refused where the device's own loopback is not this Mac's.
+ * A request sent from this Mac: no redirect followed, a server's certificate checked against this Mac's CAs whatever
+ * the environment says, and a name that leads to this Mac's own loopback refused where the device's own loopback is not
+ * this Mac's.
  */
 function sendFrom(
   url: URL,
@@ -59,7 +63,7 @@ function sendFrom(
       headers: o.headers,
       timeout: SEND_MS,
       ...(!o.mine && { lookup: guardedLookup() }),
-      ...(https && { servername: serverName(host) }),
+      ...(https && { servername: serverName(host), rejectUnauthorized: true }),
     });
     r.on('response', (res) => void answerOf(res).then(resolve, reject));
     r.on('timeout', () => r.destroy(new Error(`no answer in ${SEND_MS / 1000} s`)));
@@ -68,29 +72,31 @@ function sendFrom(
   });
 }
 
-/**
- * The captured request of that id sent again, from this Mac and never from the device, changed by `words`: its
- * headers and body as the capture kept them, credentials too, so that an agent edits it with no real value in hand. A
- * method that may change what a server holds asks the person first. What came back is a row of the capture of its own,
- * `resent`, and the answer, cleaned, says it went from this Mac.
- */
-export async function sendAgain(
-  s: Session,
-  policy: Policy,
-  c: Capture | undefined,
-  { id, edit: words }: { id?: number | undefined; edit?: string[] | undefined },
-  clean: (text: string) => string,
-) {
-  if (id === undefined)
-    throw new ToolError('send needs id: a request of the capture', 'INVALID_ARGUMENT', SEND_HINT);
-  const way = wayOf(s, c);
-  const dir = c?.handle?.dir;
-  if (!c?.handle || !way?.detail || typeof dir !== 'string')
+/** What goes from this Mac: a method, an address, headers, and a body's text where it has one. */
+type Made = { method: string; url: string; headers: Record<string, string>; body?: string };
+type Way = NonNullable<ReturnType<typeof wayOf>>;
+
+/** Edits that make a request: what only a held one takes is refused. */
+const notHeld = (edits: Edits) => {
+  if (edits.fail || edits.status !== undefined)
     throw new ToolError(
-      "a request is sent again from what a capture by the probe or appdyno's proxy kept of it, and neither captures here",
-      'NOT_FOUND',
+      "fail= and status= are a held request's: send makes a request anew",
+      'INVALID_ARGUMENT',
     );
-  const e = (await way.read(c.handle, true)).entries.find((x) => x.id === id);
+  return edits;
+};
+
+/**
+ * The captured request of that id, changed by `words`: its headers and body as the capture kept them, credentials too,
+ * so that an agent edits it with no real value in hand.
+ */
+async function keptRequest(
+  policy: Policy,
+  { way, handle, entries }: { way: Way; handle: NetworkHandle; entries: NetworkEntry[] },
+  id: number,
+  words: string[] | undefined,
+): Promise<Made> {
+  const e = entries.find((x) => x.id === id);
   if (!e?.url || !/^https?:\/\//i.test(e.url))
     throw new ToolError(`no request ${id} to send again`, 'NOT_FOUND', SEND_HINT);
   if (e.inFlight)
@@ -98,19 +104,14 @@ export async function sendAgain(
       `request ${id} has not ended: what it sent is kept when it does`,
       'INVALID_ARGUMENT',
     );
-  const d = await way.detail(c.handle, id);
+  const d = await way.detail?.(handle, id);
   if (!d)
     throw new ToolError(
       `request ${id}'s headers and body were not kept`,
       'INVALID_ARGUMENT',
       SEND_HINT,
     );
-  const edits = editsOf(policy, words);
-  if (edits.fail || edits.status !== undefined)
-    throw new ToolError(
-      "fail= and status= are a held request's: send makes a request anew",
-      'INVALID_ARGUMENT',
-    );
+  const edits = notHeld(editsOf(policy, words));
   const size = d.requestBodySize ?? 0;
   const whole = d.requestBody !== undefined && Buffer.byteLength(d.requestBody) >= size;
   if (size > 0 && !whole && edits.body === undefined)
@@ -128,8 +129,86 @@ export async function sendAgain(
     },
     edits,
   );
-  const method = (made.method ?? 'GET').toUpperCase();
-  const url = new URL(made.url ?? e.url);
+  return { ...made, method: made.method ?? 'GET', url: made.url ?? e.url };
+}
+
+/**
+ * A request made anew of `words` alone: `url=` its address, GET unless `method=` says, or POST with a body, and only the
+ * headers given. Its host is one the app reached in this capture, or one the person allowed ahead: else this Mac would
+ * be an agent's client for any address. `url=` is the address only here: with an id it is a value of a JSON body.
+ */
+function newRequest(
+  policy: Policy,
+  entries: NetworkEntry[],
+  words: string[],
+  clean: (text: string) => string,
+): Made {
+  const href = words.findLast((w) => w.startsWith('url='))?.slice(4) ?? '';
+  const url = URL.canParse(href) ? new URL(href) : undefined;
+  if (!url || !/^https?:$/.test(url.protocol))
+    throw new ToolError(
+      `url is an address by http:// or https://: ${clean(href)}`,
+      'INVALID_ARGUMENT',
+      `an edit is ${EDIT_FORMS}`,
+    );
+  const edits = notHeld(
+    editsOf(
+      policy,
+      words.filter((w) => !w.startsWith('url=')),
+    ),
+  );
+  const made = edited(
+    { method: edits.body === undefined ? 'GET' : 'POST', url: url.href, headers: {}, size: 0 },
+    edits,
+  );
+  const to = new URL(made.url ?? url.href);
+  // the app's own requests: one sent from this Mac reached a host only as this rule let it
+  const seen = new Set(entries.flatMap((e) => (e.how === 'resent' ? [] : (hostOf(e) ?? []))));
+  if (!seen.has(to.host) && !policy.urls?.test(to.href))
+    throw new ToolError(
+      clean(
+        `${to.host} is no host this capture has seen${seen.size > 0 ? ` (it has seen ${[...seen].slice(-SEEN_NAMED).join(', ')})` : ''}, nor one this server allows`,
+      ),
+      'POLICY_DENIED',
+      URLS_AHEAD,
+    );
+  return { ...made, method: made.method ?? 'GET', url: to.href };
+}
+
+/**
+ * The captured request of that id sent again, or with no id a new one of `edit`'s words, from this Mac and never from
+ * the device. A method that may change what a server holds asks the person first. What came back is a row of the
+ * capture of its own, `resent`, and the answer, cleaned, says it went from this Mac.
+ */
+export async function sendAgain(
+  s: Session,
+  policy: Policy,
+  c: Capture | undefined,
+  { id, edit: words }: { id?: number | undefined; edit?: string[] | undefined },
+  clean: (text: string) => string,
+) {
+  if (id === undefined && !words?.some((w) => w.startsWith('url=')))
+    throw new ToolError(
+      'send needs id, a request of the capture, or url= in edit, for a new one',
+      'INVALID_ARGUMENT',
+      SEND_HINT,
+    );
+  const way = wayOf(s, c);
+  const dir = c?.handle?.dir;
+  if (!c?.handle || !way?.detail || typeof dir !== 'string')
+    throw new ToolError(
+      id === undefined
+        ? "a new request is sent while a capture by the probe or appdyno's proxy runs, as what came back is a row of it, and neither captures here"
+        : "a request is sent again from what a capture by the probe or appdyno's proxy kept of it, and neither captures here",
+      'NOT_FOUND',
+    );
+  const { entries } = await way.read(c.handle, true);
+  const made =
+    id === undefined
+      ? newRequest(policy, entries, words ?? [], clean)
+      : await keptRequest(policy, { way, handle: c.handle, entries }, id, words);
+  const method = made.method.toUpperCase();
+  const url = new URL(made.url);
   // a simulator's loopback is this Mac's: any other device's own address is none of this Mac's
   const mine = s.device.network?.sharesMacNetwork === true;
   if (!mine && isLoopback(url.hostname))
@@ -171,7 +250,7 @@ export async function sendAgain(
     ms,
     bytes: answer.size,
     how: 'resent',
-    again: id,
+    ...(id !== undefined && { again: id }),
     ...(!answered && { error: sent.message }),
     ...(detail && { detail }),
   });
@@ -180,8 +259,8 @@ export async function sendAgain(
     .at(-1);
   const cookie = Object.keys(made.headers).some((k) => /^cookie$/i.test(k));
   const t = [
-    `sent again from this Mac, not the device: ${clean(line(must(now, 'its row'), true))}`,
-    ...(cookie
+    `${id === undefined ? 'sent' : 'sent again'} from this Mac, not the device: ${clean(line(must(now, 'its row'), true))}`,
+    ...(cookie || id === undefined
       ? []
       : [
           "it carries no Cookie header: one the device's cookie store adds as it sends is not kept",
