@@ -202,17 +202,31 @@ function versionOf(meta: Json) {
   return version;
 }
 
-/** The picture Figma drew, fetched with no token: its link is not Figma's API. None where it drew none. */
-async function pictureOf(link: unknown, ways: FigmaWays) {
-  if (typeof link !== 'string' || !link.startsWith('https://')) return undefined;
+/** The picture Figma drew, fetched with no token: its link is not Figma's API. */
+async function pictureOf(link: string, ways: FigmaWays) {
   try {
     const r = await (ways.fetch ?? globalThis.fetch)(link, {
       signal: AbortSignal.timeout(PICTURE_MS),
     });
-    const bytes = r.ok ? Buffer.from(await r.arrayBuffer()) : undefined;
-    return bytes && bytes.length <= MOST_PICTURE_BYTES ? bytes : undefined;
-  } catch {
-    return undefined;
+    if (!r.ok) {
+      await r.body?.cancel();
+      note(r.status, `Figma's picture could not be fetched (${r.status})`);
+      throw new DeviceError(
+        'OFFLINE',
+        `Figma's picture could not be fetched (${r.status})`,
+        `try again, or ${asFile}`,
+      );
+    }
+    const bytes = Buffer.from(await r.arrayBuffer());
+    if (bytes.length > MOST_PICTURE_BYTES)
+      throw new DeviceError(
+        'INVALID_ARGUMENT',
+        "Figma's picture of the frame is over 50 MB",
+        asFile,
+      );
+    return bytes;
+  } catch (e) {
+    throw e instanceof DeviceError ? e : unreached();
   }
 }
 
@@ -231,18 +245,15 @@ function keptFrame(here: string, nodeId: string, url?: string) {
   }
 }
 
-/** Keeps a frame's nodes and picture as its version's, in place of any version before. A cache not kept fails nothing. */
-function keep(node: string, version: string, text: string, png: Buffer | undefined) {
+/** Keeps a frame's nodes as its version's, in place of any version before. A cache not kept fails nothing. */
+function keep(node: string, version: string, text: string) {
   const here = join(node, safeName(version));
   try {
     rmSync(node, { recursive: true, force: true });
     mkdirSync(here, { recursive: true, mode: 0o700 });
-    if (png) writeFileSync(join(here, 'frame.png'), png, { mode: 0o600 });
-    // last: the nodes are there only once all is
     writeWhole(join(here, 'nodes.json'), text);
-    return png ? join(here, 'frame.png') : undefined;
   } catch {
-    return undefined;
+    // asked again next time
   }
 }
 
@@ -251,29 +262,37 @@ export type FigmaRead = {
   version: string;
   /** Read from what was kept of this version: no call but the file's meta. */
   cached: boolean;
-  /** Figma's picture of the frame, kept beside its nodes, where it drew one. */
+  /** Figma's picture of the frame, kept beside its nodes, where a check asked for one before. */
   picture?: string;
 };
 
-/**
- * A frame of a Figma file, with the saved token: the file's meta first, for its version (Tier 3), and only where
- * nothing is kept for that file, node and version, its nodes and its picture at `scale` (Tier 1 both), kept then.
- */
-export async function readFigmaFrame(
-  at: { fileKey: string; nodeId: string; url?: string },
-  scale = 2,
-): Promise<FigmaRead> {
-  const { fileKey: key, nodeId } = at;
+/** The call a read makes with the saved token, once the file key and node id are checked. */
+async function callerFor(key: string, nodeId: string) {
   if (!FILE_KEY.test(key) || !NODE_ID.test(nodeId))
     throw new DeviceError('INVALID_ARGUMENT', 'that is no Figma file key and node id');
   const token = await figmaToken().read();
   if (!token)
     throw new DeviceError('INVALID_ARGUMENT', 'no Figma token is saved', SAVE_FIGMA_TOKEN);
-  const ways = figmaGiven();
-  const call = caller(token, ways);
+  return { call: caller(token, figmaGiven()), token };
+}
+
+/** The folder of a frame's nodes, and in it one of each version kept. */
+const nodeDir = (key: string, nodeId: string) => join(framesDir(), safeName(key), safeName(nodeId));
+
+/**
+ * A frame of a Figma file, with the saved token: the file's meta first, for its version (Tier 3), and only where
+ * nothing is kept for that file, node and version, its nodes (Tier 1), kept then. Its picture is asked apart, by
+ * `figmaPicture`, where a check needs one.
+ */
+export async function readFigmaFrame(at: {
+  fileKey: string;
+  nodeId: string;
+  url?: string;
+}): Promise<FigmaRead> {
+  const { fileKey: key, nodeId } = at;
+  const { call } = await callerFor(key, nodeId);
   const version = versionOf(await jsonOf(await call(`/v1/files/${key}/meta`)));
-  const node = join(framesDir(), safeName(key), safeName(nodeId));
-  const kept = keptFrame(join(node, safeName(version)), nodeId, at.url);
+  const kept = keptFrame(join(nodeDir(key, nodeId), safeName(version)), nodeId, at.url);
   if (kept) {
     note(200, `frame ${nodeId} of version ${version}, kept from before`);
     return { ...kept, version, cached: true };
@@ -297,16 +316,50 @@ export async function readFigmaFrame(
       "copy the frame's link again: the frame may have been deleted",
     );
   const frame = frameOfJson(nodes, nodeId, at.url);
+  keep(nodeDir(key, nodeId), version, text);
+  note(200, `frame ${nodeId} of version ${version}, read`);
+  return { frame, version, cached: false };
+}
+
+/**
+ * Figma's picture of a frame read before, at `scale` (4 at most): its images call alone (Tier 1), never its nodes
+ * again, and the picture kept beside them, where they are kept, for the next check of that version. A refusal is said
+ * in its own words, and kept as Figma's last answer.
+ */
+export async function figmaPicture(
+  at: { fileKey: string; nodeId: string },
+  version: string,
+  scale: number,
+): Promise<Buffer> {
+  const { fileKey: key, nodeId } = at;
+  if (!VERSION.test(version))
+    throw new DeviceError('INVALID_ARGUMENT', 'that is no version of a Figma file');
+  const { call, token } = await callerFor(key, nodeId);
   const s = Number.isFinite(scale) ? Math.min(MOST_FIGMA_SCALE, Math.max(0.01, scale)) : 2;
   const query = { ids: nodeId, scale: String(Math.round(s * 100) / 100), format: 'png' };
-  // the picture is for a person's compare, which the check does not need: Figma refusing it leaves the frame read and
-  // kept, and its refusal as Figma's last answer
-  const drawn = await call(`/v1/images/${key}`, query).then(jsonOf, () => undefined);
-  const png = await pictureOf(record(drawn?.images)?.[nodeId], ways);
-  const picture = keep(node, version, text, png);
-  if (drawn)
-    note(200, `frame ${nodeId} of version ${version}, read${png ? '' : ', with no picture'}`);
-  return { frame, version, cached: false, ...(picture && { picture }) };
+  const drawn = await jsonOf(await call(`/v1/images/${key}`, query));
+  const link = record(drawn.images)?.[nodeId];
+  if (typeof link !== 'string' || !link.startsWith('https://')) {
+    const said = quoted(drawn.err, token);
+    const e = new DeviceError(
+      'NOT_FOUND',
+      `Figma drew no picture of node ${nodeId}${said ? `, "${said}"` : ''}`,
+      asFile,
+    );
+    note(200, e.message);
+    throw e;
+  }
+  const png = await pictureOf(link, figmaGiven());
+  const here = join(nodeDir(key, nodeId), safeName(version));
+  try {
+    // beside its nodes alone: a picture of no kept frame is of no later read
+    if (statSync(join(here, 'nodes.json'), { throwIfNoEntry: false }))
+      writeFileSync(join(here, 'frame.png'), png, { mode: 0o600 });
+  } catch {
+    // asked again next time
+  }
+  note(200, `picture of frame ${nodeId} of version ${version}, drawn`);
+  return png;
 }
 
 /** The frames kept, and their bytes on disk. */

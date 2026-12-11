@@ -7,6 +7,7 @@ import { asHost, onHost } from '@appdyno/testing/fake-host.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   figmaDir,
+  figmaPicture,
   forgetFigmaFrames,
   keptFigmaFrames,
   lastFigmaAnswer,
@@ -160,10 +161,13 @@ const kept = (dir = figmaDir()): string[] =>
     : [];
 
 describe('a Figma frame read by its link', () => {
-  it('asks the meta, then the nodes, then the picture, with the token sent to Figma alone', async () => {
+  it('asks the meta, then the nodes, and the picture apart, with the token sent to Figma alone', async () => {
     const figma = fakeFigma();
     use({ tool: fakeKeychain(TOKEN).tool, fetch: figma.fetch });
-    const read = await readFigmaFrame(AT, 3);
+    const read = await readFigmaFrame(AT);
+    expect(figma.kinds()).toEqual(['meta', 'nodes']);
+    expect(read.picture).toBeUndefined();
+    const drawn = await figmaPicture(AT, read.version, 3);
     expect(figma.kinds()).toEqual(['meta', 'nodes', 'images', 'png']);
     const [meta, nodes, images, png] = figma.seen;
     expect(meta?.url.href).toBe(`https://api.figma.com/v1/files/${KEY}/meta`);
@@ -185,51 +189,79 @@ describe('a Figma frame read by its link', () => {
     expect(read).toMatchObject({ version: '101', cached: false });
     expect(read.frame.frame).toMatchObject({ name: 'Login', width: 393, url: AT.url });
     expect(read.frame.nodes).toMatchObject([{ id: '1:3', text: 'Welcome', x: 24, y: 100 }]);
-    expect(read.picture && readFileSync(read.picture).subarray(1, 4).toString()).toBe('PNG');
+    expect(drawn.subarray(1, 4).toString()).toBe('PNG');
     expect(lastFigmaAnswer()).toMatchObject({
       status: 200,
-      said: 'frame 1:2 of version 101, read',
+      said: 'picture of frame 1:2 of version 101, drawn',
     });
   });
 
   it('draws the picture at 4 times at most', async () => {
     const figma = fakeFigma();
     use({ tool: fakeKeychain(TOKEN).tool, fetch: figma.fetch });
-    await readFigmaFrame(AT, 9);
+    await figmaPicture(AT, '101', 9);
     expect(figma.seen.find((s) => s.kind === 'images')?.url.searchParams.get('scale')).toBe('4');
   });
 
-  it('reads a version kept before by the meta alone, with no Tier 1 call', async () => {
+  it('reads a version kept before by the meta alone, with no Tier 1 call, its picture kept beside it once drawn', async () => {
     const figma = fakeFigma();
     use({ tool: fakeKeychain(TOKEN).tool, fetch: figma.fetch });
     await readFigmaFrame(AT);
+    await figmaPicture(AT, '101', 2);
     figma.seen.length = 0;
     const again = await readFigmaFrame(AT);
     expect(figma.kinds()).toEqual(['meta']);
     expect(again).toMatchObject({ version: '101', cached: true });
     expect(again.frame.nodes).toMatchObject([{ id: '1:3', text: 'Welcome' }]);
-    expect(again.picture).toBeDefined();
+    expect(again.picture && readFileSync(again.picture).subarray(1, 4).toString()).toBe('PNG');
     expect(keptFigmaFrames()).toMatchObject({ frames: 1 });
   });
 
-  it('reads the frame and keeps it where Figma refuses its picture, the refusal its last answer', async () => {
-    const figma = fakeFigma({
-      images: () =>
-        json(
-          { status: 429, err: 'Rate limit exceeded' },
-          { status: 429, headers: { 'Retry-After': '600' } },
-        ),
-    });
+  it("asks a kept frame's picture of the images call alone, and says a refusal of it in that refusal's words", async () => {
+    const limited = () =>
+      json(
+        { status: 429, err: 'Rate limit exceeded' },
+        { status: 429, headers: { 'Retry-After': '600' } },
+      );
+    const figma = fakeFigma({ images: limited });
     use({ tool: fakeKeychain(TOKEN).tool, fetch: figma.fetch });
-    const read = await readFigmaFrame(AT);
-    expect(read).toMatchObject({ version: '101', cached: false });
-    expect(read.picture).toBeUndefined();
-    expect(read.frame.nodes).toMatchObject([{ id: '1:3', text: 'Welcome' }]);
-    expect(figma.kinds()).toEqual(['meta', 'nodes', 'images']);
-    expect(lastFigmaAnswer()?.status).toBe(429);
+    await readFigmaFrame(AT);
     figma.seen.length = 0;
+    const e = await refusal(figmaPicture(AT, '101', 2));
+    expect([e.code, e.message]).toEqual([
+      'OFFLINE',
+      "Figma limits this token's reads: try again in 10 minutes",
+    ]);
+    // never the nodes again, nor the meta: the version is the read's
+    expect(figma.kinds()).toEqual(['images']);
+    expect(lastFigmaAnswer()?.status).toBe(429);
     expect(await readFigmaFrame(AT)).toMatchObject({ cached: true });
-    expect(figma.kinds()).toEqual(['meta']);
+    expect((await readFigmaFrame(AT)).picture).toBeUndefined();
+    // a token refused, a picture Figma drew none of, and one that could not be fetched
+    const refusedBy = async (answers: Parameters<typeof fakeFigma>[0]) => {
+      use({ tool: fakeKeychain(TOKEN).tool, fetch: fakeFigma(answers).fetch });
+      const x = await refusal(figmaPicture(AT, '101', 2));
+      return [x.code, x.message];
+    };
+    expect(
+      await refusedBy({
+        images: () => json({ status: 403, err: 'Invalid token' }, { status: 403 }),
+      }),
+    ).toEqual([
+      'PERMISSION_REQUIRED',
+      'Figma refused the saved token (403, "Invalid token"): it is expired, revoked, lacks a scope, or its account cannot open this file',
+    ]);
+    expect(
+      await refusedBy({ images: () => json({ err: 'Render timeout', images: { '1:2': null } }) }),
+    ).toEqual(['NOT_FOUND', 'Figma drew no picture of node 1:2, "Render timeout"']);
+    const reset = () => {
+      throw new Error(`reset ${TOKEN}`);
+    };
+    expect(await refusedBy({ png: reset })).toEqual(['OFFLINE', 'Figma could not be reached']);
+    expect(await refusedBy({ png: () => new Response('gone', { status: 403 }) })).toEqual([
+      'OFFLINE',
+      "Figma's picture could not be fetched (403)",
+    ]);
   });
 
   it('reads it again where the version changed, and keeps the newest alone', async () => {
@@ -239,7 +271,7 @@ describe('a Figma frame read by its link', () => {
     figma.version.now = '102';
     figma.seen.length = 0;
     expect(await readFigmaFrame(AT)).toMatchObject({ version: '102', cached: false });
-    expect(figma.kinds()).toEqual(['meta', 'nodes', 'images', 'png']);
+    expect(figma.kinds()).toEqual(['meta', 'nodes']);
     const node = join(figmaDir(), 'frames', KEY, '1_2');
     expect(readdirSync(node)).toEqual(['102']);
     expect(forgetFigmaFrames()).toMatchObject({ frames: 1 });
@@ -309,7 +341,7 @@ describe('a Figma frame read by its link', () => {
     busy = 1;
     figma.seen.length = 0;
     expect(await readFigmaFrame(AT)).toMatchObject({ version: '7' });
-    expect(figma.kinds()).toEqual(['meta', 'meta', 'nodes', 'images', 'png']);
+    expect(figma.kinds()).toEqual(['meta', 'meta', 'nodes']);
   });
 
   it('says an unreachable Figma, an answer cut off or with no version, and a node gone, in words of its own', async () => {
@@ -351,6 +383,17 @@ describe('a Figma frame read by its link', () => {
     expect(figma.seen).toEqual([]);
   });
 
+  it('reaches no Figma in a test that gives no fetch of its own: the run refuses it', async () => {
+    use({ tool: fakeKeychain(TOKEN).tool });
+    expect((await refusal(readFigmaFrame(AT))).message).toBe('Figma could not be reached');
+    for (const link of [
+      `https://api.figma.com/v1/files/${KEY}/meta`,
+      PNG_URL,
+      'https://www.figma.com/',
+    ])
+      await expect(globalThis.fetch(link)).rejects.toThrow('a test reaches no Figma');
+  });
+
   it('says the token in no answer, error, log line or file, whatever Figma says back', async () => {
     const logged: unknown[] = [];
     for (const out of ['log', 'error', 'warn', 'info', 'debug'] as const)
@@ -362,21 +405,27 @@ describe('a Figma frame read by its link', () => {
     const said: unknown[] = [];
     const echo = (status: number) => () =>
       json({ status, err: `bad token ${TOKEN}` }, { status, headers: { 'Retry-After': '1' } });
+    const drawnEcho = () => json({ err: `bad token ${TOKEN}`, images: { '1:2': null } });
     for (const answers of [
       {},
       { meta: echo(403) },
       { meta: echo(401) },
       { nodes: echo(429) },
-      { images: echo(500) },
       { meta: echo(404) },
+      { images: echo(403) },
+      { images: echo(429) },
+      { images: echo(500) },
+      { images: drawnEcho },
     ]) {
       use({ tool: fakeKeychain(TOKEN).tool, fetch: fakeFigma(answers).fetch });
-      const e = await readFigmaFrame(AT).then(
-        (r) => r,
-        (x: unknown) => x,
-      );
-      said.push(e instanceof DeviceError ? [e.message, e.hint] : JSON.stringify(e));
-      said.push(JSON.stringify(lastFigmaAnswer()));
+      for (const read of [() => readFigmaFrame(AT), () => figmaPicture(AT, '101', 2)]) {
+        const e = await read().then(
+          (r) => r,
+          (x: unknown) => x,
+        );
+        said.push(e instanceof DeviceError ? [e.message, e.hint] : JSON.stringify(e));
+        said.push(JSON.stringify(lastFigmaAnswer()));
+      }
     }
     write.mockRestore();
     vi.restoreAllMocks();

@@ -4,6 +4,7 @@ import {
   designHeadline,
   differenceLine,
   type DesignFrame,
+  type DesignNode,
   type DesignScreen,
   frameOfJson,
   frameOfMetadata,
@@ -134,6 +135,29 @@ describe('a design against the screen', () => {
       screen(els, { coloursOf: (e) => (e.label === 'Sign in' ? { fill: '#1B74E9' } : undefined) }),
     );
     expect(near.differences).toEqual([]);
+  });
+
+  it('reads the colours of a frame that declares none from its own picture, where it is given one', () => {
+    const bare = frameOfJson({
+      frame: { name: 'Login', width: 393, height: 852 },
+      nodes: frame.nodes.map(({ fill: _fill, ink: _ink, style: _style, ...n }) => n),
+    });
+    expect(bare.lacks).toContain('fills');
+    const seen = screen(asDesigned(), {
+      coloursOf: (e) => (e.label === 'Sign in' ? { fill: '#E8731A' } : undefined),
+    });
+    const blind = compareDesign(bare, seen);
+    expect([blind.differences, blind.notCompared[0]]).toEqual([
+      [],
+      'colours: the design gives none',
+    ]);
+    // the button's ground as the frame's picture shows it
+    const drawn = (n: DesignNode) => (n.id === '1:4' ? { fill: '#1A73E8' } : undefined);
+    const c = compareDesign(bare, seen, drawn);
+    expect(c.differences.map((d) => [d.says, d.confidence])).toEqual([
+      [['fill #E8731A, design #1A73E8'], 'likely'],
+    ]);
+    expect(c.notCompared).toEqual(['type sizes: the screen gives none']);
   });
 
   it('says what the design has with words and the screen has not, and what the screen adds', () => {

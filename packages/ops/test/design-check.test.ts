@@ -70,12 +70,45 @@ const keychain =
 
 const noNetwork = () => Promise.reject(new Error('a test reaches no network'));
 
+/** A frame's picture as Figma draws it, white, at two pixels a dp. */
+const WHITE = encodePng({
+  width: 720,
+  height: 1_600,
+  channels: 3,
+  data: new Uint8Array(720 * 1_600 * 3).fill(255),
+});
+
 /** The run's own ways, which refuse the Keychain and the network: put back after each test. */
 const refusing = figmaWays({});
 figmaWays(refusing);
+/** A state folder of the test's own, where what Figma gave is kept. */
+const ownState = () =>
+  vi.stubEnv('APPDYNO_STATE_DIR', mkdtempSync(join(tmpdir(), 'appdyno-state-')));
 afterEach(() => {
   figmaWays(refusing);
+  vi.unstubAllEnvs();
 });
+
+/** Figma's API as a test answers it, each call kept by its path's last part, the images call's by `images`. */
+function fakeFigma(images: () => Response) {
+  const asked: string[] = [];
+  const fetch = (link: string) => {
+    const url = new URL(link);
+    const kind = url.hostname === 'api.figma.com' ? (url.pathname.split('/').at(-1) ?? '') : 'png';
+    asked.push(kind === KEY ? 'images' : kind);
+    if (kind === KEY) asked.push(`scale ${String(url.searchParams.get('scale'))}`);
+    const answer =
+      kind === 'meta'
+        ? new Response(JSON.stringify({ file: { version: '9' } }))
+        : kind === 'nodes'
+          ? new Response(JSON.stringify(REST))
+          : kind === 'png'
+            ? new Response(WHITE)
+            : images();
+    return Promise.resolve(answer);
+  };
+  return { fetch, asked };
+}
 
 const designFile = (value: unknown) => {
   const file = join(mkdtempSync(join(tmpdir(), 'appdyno-design-')), 'login.json');
@@ -134,20 +167,12 @@ describe('check_screen design', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it("reads a Figma link with the saved token, at the device's scale, and compares as with a file", () =>
+  it("reads a Figma link with the saved token, its picture at the device's scale where the frame gives no colours, and compares as with a file", () =>
     onHost('darwin', async () => {
-      const asked: URL[] = [];
-      const fetch = (link: string) => {
-        const url = new URL(link);
-        asked.push(url);
-        const answer = url.pathname.endsWith('/meta')
-          ? { file: { version: '9' } }
-          : url.pathname.endsWith('/nodes')
-            ? REST
-            : { images: { '1:1': null } };
-        return Promise.resolve(new Response(JSON.stringify(answer)));
-      };
-      figmaWays({ tool: keychain(TOKEN), fetch });
+      ownState();
+      const drew = () => new Response(JSON.stringify({ err: null, images: { '1:1': null } }));
+      const figma = fakeFigma(drew);
+      figmaWays({ tool: keychain(TOKEN), fetch: figma.fetch });
       const { call } = await connect(phone());
       const r = await call('check_screen', { check: 'design', design: LINK });
       expect(r.error, r.text).toBe(false);
@@ -155,9 +180,45 @@ describe('check_screen design', () => {
       expect(r.text.split('\n')[1]).toMatch(
         /^≠ "Sign in" button: 8 dp lower\. Certain\. node 1:4, /,
       );
-      expect(asked.map((u) => u.pathname.split('/').at(-1))).toEqual(['meta', 'nodes', KEY]);
       // three pixels a dp, as density 480 has it
-      expect(asked[2]?.searchParams.get('scale')).toBe('3');
+      expect(figma.asked).toEqual(['meta', 'nodes', 'images', 'scale 3']);
+      expect(r.text).toContain('no picture of the frame: Figma drew no picture of node 1:1 (');
+    }));
+
+  it("asks a kept frame's picture of the images call alone, and goes on without it where Figma refuses", () =>
+    onHost('darwin', async () => {
+      ownState();
+      let images = () =>
+        new Response(JSON.stringify({ status: 429, err: 'Rate limit exceeded' }), {
+          status: 429,
+          headers: { 'Retry-After': '600' },
+        });
+      const figma = fakeFigma(() => images());
+      figmaWays({ tool: keychain(TOKEN), fetch: figma.fetch });
+      const { call } = await connect(phone());
+      const refused = await call('check_screen', { check: 'design', design: LINK });
+      expect(refused.error, refused.text).toBe(false);
+      expect(figma.asked).toEqual(['meta', 'nodes', 'images', 'scale 3']);
+      expect(refused.text).toContain(
+        "no picture of the frame: Figma limits this token's reads: try again in 10 minutes (or give check_screen the frame as a file",
+      );
+      expect(refused.text).toContain('≠ "Sign in" button: 8 dp lower');
+      // the next reads the kept frame by its meta, and asks its picture alone, never the nodes again
+      figma.asked.length = 0;
+      images = () =>
+        new Response(
+          JSON.stringify({
+            images: { '1:1': 'https://figma-alpha-api.s3.us-west-2.amazonaws.com/a' },
+          }),
+        );
+      const drawn = await call('check_screen', { check: 'design', design: LINK });
+      expect(figma.asked).toEqual(['meta', 'images', 'scale 3', 'png']);
+      expect(drawn.text).not.toContain('no picture');
+      expect(drawn.text).not.toContain('colours: the design gives none');
+      // and the one after by its meta alone, the picture kept beside the frame
+      figma.asked.length = 0;
+      await call('check_screen', { check: 'design', design: LINK });
+      expect(figma.asked).toEqual(['meta']);
     }));
 
   it('is no step of a recorded flow: it only looks', () => {

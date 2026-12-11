@@ -16,8 +16,11 @@ export type DesignScreen = {
   /** What the system draws over the app, a status bar, a home indicator, a keyboard: compared nowhere. */
   skip?: DesignBox[];
   /** The colours a picture of the screen shows for an element, `#RRGGBB`: its ground, and its words' ink. */
-  coloursOf?: (e: ScreenElement) => { fill?: string; ink?: string } | undefined;
+  coloursOf?: (e: ScreenElement) => Colours | undefined;
 };
+
+/** A ground and an ink, `#RRGGBB`, as a picture shows them. */
+export type Colours = { fill?: string; ink?: string };
 
 export type DesignDifference = {
   kind: 'differs' | 'missing' | 'extra';
@@ -148,21 +151,27 @@ function geometry(d: DesignBox, e: DesignBox, unit: string): string[] {
   ];
 }
 
-/** Where a picture's colours read as other than the design's: a shape's ground, a text's ink, by the style named. */
+/**
+ * Where a picture's colours read as other than the design's: a shape's ground, a text's ink, by the style named. A frame
+ * that declares none has them read from its own picture, by `drawn`.
+ */
 function colours(
   text: DesignNode,
   shape: DesignNode,
-  seen: { fill?: string; ink?: string } | undefined,
+  seen: Colours | undefined,
+  drawn?: (n: DesignNode) => Colours | undefined,
 ) {
+  const fill = shape.fill ?? (shape.type === 'TEXT' ? undefined : drawn?.(shape)?.fill);
+  const ink = text.ink ?? (text.type === 'TEXT' ? drawn?.(text)?.ink : undefined);
   const apart = (now: string | undefined, meant: string | undefined) =>
     !!now && !!meant && (colourDistance(now, meant) ?? 0) > APART;
   const style = (n: DesignNode) => (n.style ? ` (${n.style})` : '');
   return [
-    ...(apart(seen?.fill, shape.fill)
-      ? [`fill ${String(seen?.fill)}, design ${String(shape.fill)}${style(shape)}`]
+    ...(apart(seen?.fill, fill)
+      ? [`fill ${String(seen?.fill)}, design ${String(fill)}${style(shape)}`]
       : []),
-    ...(text.type === 'TEXT' && apart(seen?.ink, text.ink)
-      ? [`text ${String(seen?.ink)}, design ${String(text.ink)}${style(text)}`]
+    ...(text.type === 'TEXT' && apart(seen?.ink, ink)
+      ? [`text ${String(seen?.ink)}, design ${String(ink)}${style(text)}`]
       : []),
   ];
 }
@@ -179,9 +188,14 @@ type Pair = {
  * texts whose words both show, which absorbs a status bar drawn otherwise and a screen scrolled a little. Then each node
  * that means something is paired one to one with an element: by the same words, by a layer named as an element's id or
  * words, else by where both stand. What a pair says apart, what the design has with words and the screen has not, and
- * what the screen has with words and the design has nowhere, are the differences.
+ * what the screen has with words and the design has nowhere, are the differences. `drawn` reads a node's colours from
+ * the frame's picture, for a frame that declares none.
  */
-export function compareDesign(frame: DesignFrame, screen: DesignScreen): DesignComparison {
+export function compareDesign(
+  frame: DesignFrame,
+  screen: DesignScreen,
+  drawn?: (n: DesignNode) => Colours | undefined,
+): DesignComparison {
   const k = screen.width / frame.frame.width;
   const skipped = (b: DesignBox) => {
     const [x, y] = centre(b);
@@ -244,7 +258,7 @@ export function compareDesign(frame: DesignFrame, screen: DesignScreen): DesignC
     .sort((a, b) => b.o - a.o);
   for (const c of close) if (!done.has(c.n) && !used.has(c.e)) take(c.n, c.e, 'overlap');
   const differences = [
-    ...pairs.flatMap((p) => differs(p, at, screen)),
+    ...pairs.flatMap((p) => differs(p, at, screen, drawn)),
     ...missing(shown, done),
     ...extra(els, used, frame.nodes, at),
   ].map((d) => (d.node ? { ...d, node: { ...d.node, ...linkOf(frame, d.node.id) } } : d));
@@ -256,7 +270,7 @@ export function compareDesign(frame: DesignFrame, screen: DesignScreen): DesignC
     below: nodes.filter((n) => at(n).y >= screen.height).length,
     differences,
     notCompared: [
-      ...(frame.lacks.includes('fills')
+      ...(frame.lacks.includes('fills') && !drawn
         ? ['colours: the design gives none']
         : screen.coloursOf
           ? []
@@ -277,9 +291,10 @@ function differs(
   p: Pair,
   at: (n: DesignNode) => DesignBox,
   screen: DesignScreen,
+  drawn?: (n: DesignNode) => Colours | undefined,
 ): DesignDifference[] {
   const where = geometry(at(p.shape), boxOf(p.el), screen.unit);
-  const tint = colours(p.node, p.shape, screen.coloursOf?.(p.el));
+  const tint = colours(p.node, p.shape, screen.coloursOf?.(p.el), drawn);
   const says = [...(where.length ? [where.join(', ')] : []), ...tint];
   if (says.length === 0) return [];
   return [

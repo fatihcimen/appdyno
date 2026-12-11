@@ -1,9 +1,11 @@
-import { statSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
+import { basename } from 'node:path';
 import {
   compareDesign,
   designHeadline,
   differenceLine,
   figmaLink,
+  figmaPicture,
   figmaToken,
   frameOfText,
   KEYBOARD_REF,
@@ -13,9 +15,12 @@ import {
   SAVE_FIGMA_TOKEN,
   sizeUnitOf,
   type DesignFrame,
+  type DesignNode,
   type DesignScreen,
+  type Picture,
   type ScreenElement,
 } from '@appdyno/core';
+import { DeviceError } from '@appdyno/protocol';
 import { z } from 'zod';
 import type { ServerContext } from './context.js';
 import { looksStill } from './flow/still.js';
@@ -26,6 +31,8 @@ import { readInside, textInside } from './writes.js';
 
 /** A frame's file larger than this is a whole file's export, where one frame was meant. */
 const MOST_BYTES = 20_000_000;
+/** A frame's picture larger than this is not read: Figma draws none larger. */
+const MOST_PICTURE_BYTES = 50_000_000;
 /** Differences said in the answer, its text and its data alike: past them it says how many more. */
 const MOST_LINES = 30;
 
@@ -33,18 +40,31 @@ const MOST_LINES = 30;
 const AS_FILE =
   "save the frame's nodes JSON (GET /v1/files/:key/nodes?ids=), get_metadata's XML or appdyno's frame JSON to a file";
 
-/** A Figma link's file and frame, to read once the device's scale is known. */
+/** A Figma link's file and frame. */
 type Linked = { fileKey: string; nodeId: string; url: string };
 
+/** A design as read: its frame, its picture's file where one is at hand, and the Figma frame and version read. */
+export type ReadDesign = {
+  frame: DesignFrame;
+  picture?: string;
+  figma?: { at: Linked; version: string };
+  /** The file of a frame given as one, whose picture is the `.png` beside it. */
+  file?: string;
+};
+
+/** A file frame's picture: a `.png` of the same name beside it, as an agent's own Figma tool saves one. */
+const besideOf = (file: string) => `${file.replace(/\.[^./]*$/, '')}.png`;
+
 /**
- * The design, from where a tool reads: a file's frame now, or a Figma link's file and frame where a token is saved,
- * read after. Any other link is refused, as is a Figma one with no token.
+ * The design, from where a tool reads: a file's frame and the picture beside it now, or a Figma link's file and frame
+ * where a token is saved, to read once the check is under way. Any other link is refused, as is a Figma one with no
+ * token.
  */
-async function designOf(
+export async function designOf(
   ctx: ServerContext,
   design: string,
   node?: string,
-): Promise<{ frame: DesignFrame } | { link: Linked }> {
+): Promise<ReadDesign | { link: Linked }> {
   const link = figmaLink(design);
   if (link) {
     const nodeId = node?.replace(/-/g, ':') ?? link.nodeId;
@@ -68,12 +88,68 @@ async function designOf(
       'INVALID_ARGUMENT',
       AS_FILE,
     );
-  if (statSync(readInside(ctx.policy, design)).size > MOST_BYTES)
+  const file = readInside(ctx.policy, design);
+  if (statSync(file).size > MOST_BYTES)
     throw new ToolError(
       `${design} is over ${MOST_BYTES / 1e6} MB: give one frame`,
       'INVALID_ARGUMENT',
     );
-  return { frame: frameOfText(textInside(ctx.policy, design), node) };
+  const frame = frameOfText(textInside(ctx.policy, design), node);
+  return { frame, file, ...pictureBeside(ctx, file) };
+}
+
+/** The picture beside a frame's file, where there is one this server may read. */
+function pictureBeside(ctx: ServerContext, file: string): { picture?: string } {
+  const png = besideOf(file);
+  try {
+    return png !== file && statSync(png, { throwIfNoEntry: false })?.isFile()
+      ? { picture: readInside(ctx.policy, png) }
+      : {};
+  } catch {
+    // one that leads out of the folders it reads is none
+    return {};
+  }
+}
+
+/** A design given: a file's as it is, a link's frame read of Figma by the meta and, where none is kept, its nodes. */
+export async function readDesign(given: ReadDesign | { link: Linked }): Promise<ReadDesign> {
+  if (!('link' in given)) return given;
+  const read = await readFigmaFrame(given.link);
+  return {
+    frame: read.frame,
+    ...(read.picture && { picture: read.picture }),
+    figma: { at: given.link, version: read.version },
+  };
+}
+
+/** The frame's picture as read, or why there is none. */
+type Drawn = { picture?: Picture; refused?: string };
+
+/**
+ * The frame's picture where a check needs one: the one at hand, else Figma's drawn for the frame read, asked alone. A
+ * refusal is said in its own words, and the check goes on without the picture.
+ */
+async function pictureFor(read: ReadDesign, scale: number): Promise<Drawn> {
+  try {
+    if (read.picture && statSync(read.picture).size > MOST_PICTURE_BYTES)
+      return { refused: `${basename(read.picture)} is over 50 MB` };
+    const png = read.picture
+      ? readFileSync(read.picture)
+      : read.figma && (await figmaPicture(read.figma.at, read.figma.version, scale));
+    if (!png) return { refused: `no ${basename(besideOf(read.file ?? 'frame'))} beside the frame` };
+    const picture = pictureOf(png);
+    return picture ? { picture } : { refused: 'its PNG could not be read' };
+  } catch (e) {
+    if (e instanceof DeviceError)
+      return { refused: e.hint ? `${e.message} (${e.hint})` : e.message };
+    throw e;
+  }
+}
+
+/** The colours a picture shows in a box of it, `#RRGGBB`: its ground, and its words' ink. */
+function coloursIn(pic: Picture, r: { x: number; y: number; w: number; h: number }) {
+  const seen = readContrast(pic, r, r);
+  return typeof seen === 'string' ? undefined : { fill: seen.bg, ink: seen.fg };
 }
 
 /** Pixels of the device's screen to a unit of its design, as Figma draws a picture: Android's density, iOS's scale. */
@@ -99,10 +175,8 @@ export function designOps(ctx: ServerContext) {
       run: async ({ design, node, masks }) => {
         const given = await designOf(ctx, design, node);
         const s = await ctx.session();
-        const frame =
-          'frame' in given
-            ? given.frame
-            : (await readFigmaFrame(given.link, pixelsPerUnit(s.device))).frame;
+        const read = await readDesign(given);
+        const { frame } = read;
         await looksStill(s);
         const screen = await s.read();
         const { png, image } = await shot(s);
@@ -139,15 +213,28 @@ export function designOps(ctx: ServerContext) {
         }));
         const pic = pictureOf(png);
         // the ground and the ink as the picture shows them, read only for what was paired
-        const coloursOf = (e: ScreenElement) => {
-          if (!pic) return undefined;
-          const r = { x: e.rect.x * k, y: e.rect.y * k, w: e.rect.width * k, h: e.rect.height * k };
-          const seen = readContrast(pic, r, r);
-          return typeof seen === 'string' ? undefined : { fill: seen.bg, ink: seen.fg };
-        };
+        const coloursOf = (e: ScreenElement) =>
+          pic
+            ? coloursIn(pic, {
+                x: e.rect.x * k,
+                y: e.rect.y * k,
+                w: e.rect.width * k,
+                h: e.rect.height * k,
+              })
+            : undefined;
+        // the frame's own picture, for the colours of a frame that gives none
+        const lacks = frame.lacks.includes('fills');
+        const drawn: Drawn = lacks ? await pictureFor(read, pixelsPerUnit(s.device)) : {};
+        const fp = drawn.picture;
+        const fk = fp ? fp.img.width / frame.frame.width : 0;
+        const ofFrame =
+          fp && lacks
+            ? (n: DesignNode) =>
+                coloursIn(fp, { x: n.x * fk, y: n.y * fk, w: n.w * fk, h: n.h * fk })
+            : undefined;
         const [width, height] = [taps.w / per, taps.h / per];
         const on: DesignScreen = { width, height, unit, elements, skip, coloursOf };
-        const c = compareDesign(frame, on);
+        const c = compareDesign(frame, on, ofFrame);
         const headline = designHeadline(c, frame, {
           name: hello?.model ?? s.device.serial,
           width: Math.round(width),
@@ -162,6 +249,7 @@ export function designOps(ctx: ServerContext) {
           ...(more > 0 ? [`… ${more} more`] : []),
           ...(c.notCompared.length ? [`not compared: ${c.notCompared.join('; ')}`] : []),
           ...(frame.unread.length ? [`not read from the file: ${frame.unread.join(', ')}`] : []),
+          ...(drawn.refused ? [`no picture of the frame: ${drawn.refused}`] : []),
         ].join('\n');
         return reply(text, {
           done: headline,
