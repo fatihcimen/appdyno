@@ -63,11 +63,27 @@ static NSArray<NSView *> *shownIn(NSWindow *window) {
   return roots;
 }
 
+/// Whether each Inspector in sight under a view has its pane standing: a closed one shows nothing to wait for.
+static BOOL inspectorsSettled(NSView *view) {
+  if (view.isHiddenOrHasHiddenAncestor || NSIsEmptyRect(view.visibleRect)) return YES;
+  if ([view isKindOfClass:MVInspector.class]) return ((MVInspector *)view).settled;
+  for (NSView *child in view.subviews)
+    if (!inspectorsSettled(child)) return NO;
+  return YES;
+}
+
 /// A surface as it stands: what is cut, unnamed, small, worded against the rules or waiting with no progress, kept by its
 /// name; and its picture where one is asked for.
 static void look(NSWindow *window, NSString *surface) {
   // drawn as the window in use, as a person at it sees it, and given to the window server before its picture
   if ([window isKindOfClass:MVOffscreenWindow.class]) ((MVOffscreenWindow *)window).poses = YES;
+  // the Inspector's pane stands a pass after it is chosen, and lays itself out by the size its window was given in the
+  // passes after that: read right after `setContentSize:`, a trend's tooltip was its width's before, now and then
+  MVPumpUntil(1, ^BOOL {
+    [window layoutIfNeeded];
+    return inspectorsSettled(window.contentView);
+  });
+  MVPump(0.05);
   [window.contentView.superview setNeedsDisplay:YES];
   [window layoutIfNeeded];
   [window displayIfNeeded];

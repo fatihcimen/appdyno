@@ -290,6 +290,10 @@ static const struct {
   return _chosen == MVPanePerf;
 }
 
+- (BOOL)settled {
+  return !_unplaced && _panes[_chosen].superview == self;
+}
+
 - (BOOL)flowing {
   return _chosen == MVPaneFlow;
 }

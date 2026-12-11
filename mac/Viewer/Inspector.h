@@ -330,6 +330,8 @@ enum { MVPanePerf,
 @property(nonatomic) BOOL open;
 /// The pane chosen, by the index `showPane:` takes.
 @property(nonatomic, readonly) NSInteger chosen;
+/// The pane chosen stands in it: one shown is placed in a pass after it is chosen, and one put back by its slot after that.
+@property(nonatomic, readonly) BOOL settled;
 /// Whether Performance is the pane chosen.
 @property(nonatomic, readonly) BOOL readings;
 /// Whether Flow is.
