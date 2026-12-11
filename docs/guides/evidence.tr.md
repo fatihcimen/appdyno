@@ -170,3 +170,16 @@ Design "Login" 393×852 on iPhone 17 393×852 (×1, moved 0, +6 pt by 3 texts al
 `≠` bir yer, bir boyut ya da ekran görüntüsünden okunup CIEDE2000'e göre 3'ten fazla ayrılan bir renktir, tasarım veriyorsa stilin adıyla; `−` tasarımda olup ekranda olmayan bir metin; `+` tasarımın çizmediği adı olan bir öğe. Her biri `Certain` (kesin), `Likely` (yerle eşlenmiş ya da piksellerden okunmuş bir renk) ya da `Needs a person`'dır (bir kişiye bırakılır). Durum çubuğu, ana ekran göstergesi, klavye ve `masks`'ın adlandırdıkları iki yanda da dışarıda kalır; yanıt, ekranın vermediği yazı boyutları gibi karşılaştıramadığını söyler. Frame kendi renklerini vermediğinde, `get_metadata`'nın XML'inin vermediği gibi, renkler resminden okunur: bir bağlantı için Figma'nınkinden, değilse dosyanın yanındaki aynı adlı bir `.png`'den, `login.xml`'in yanındaki `login.png` gibi.
 
 `dir` üç dosya saklar: `overlay.png`, her farkın ekrandaki yeri kırmızıyla, tasarımdaki yeri maviyle çizilmiş ve `diff.json`'un sırasıyla numaralanmış ekran; `onion.png`, frame'in resmi, karşılaştırmanın koyduğu yere ölçeklenip kaydırılarak ekranın üstüne yarı saydam yerleştirilmiş; ve `diff.json`, her fark kutularıyla, pt ya da dp olarak. Frame'in resmi yoksa `onion.png` yazılmaz ve yanıt nedenini söyler.
+
+### Bir tasarımın erişilebilirliği
+
+`check_screen` `accessibility`, `design` ile ekran yerine frame'i, bir ekran denetiminin kurallarıyla değerlendirir ve hiçbir ekranı denetlemez: her metnin altında duranın üstündeki kontrastı, frame'in bildirdiği renklerle, boyutunda ve kalınlığında (büyük metin WCAG2ICT'nin 18 pt'si ya da kalın 14 pt'sidir: frame'in pt ya da dp biriminde 24, kalınsa 18.662), ve bir kontrol olarak adlandırılmış her katmanın (`Button`, `Icon button`, `Link`, `Tab`, `Switch`, `Checkbox`, `Radio`, `Chip`, `Slider`; bir sekme çubuğu gibi onları tutan değil) boyutu ve aralığı. Boyutlar pt'dir; kullanılan cihaz, yoksa seçili olan, bir Android ise dp. İlk satır frame'i, her bulgu da node'unu adlandırır:
+
+```
+WCAG 2.2 AA, design frame "Sign up" 393×852 pt: 1 failed, 0 for a person; 2 of 55 criteria tested, 53 not. Not a conformance result.
+F 1w4t 1.4.3 certain 2.6791:1 #9E9E9E on #FFFFFF node 1:3 "We never share your email"
+also: platform 1 (under 44 pt: node 1:6)
+not tested: 1.1.1 1.2.* 1.3.* 1.4.1-2,4-5,10-13 2.1.* 2.2.* 2.3.1 2.4.* 2.5.1-4,7 3.1.* 3.2.* 3.3.* 4.1.*
+```
+
+Bir frame'in söyleyemediği, geçti olarak değil sınanmadı olarak söylenir: bir ekran okuyucunun okuduğu ad, bir alanın etiketi, bir simgenin kontrastı, kesilen ya da büyüyen bir metin. Hiçbir şey başarısız olmadığında hedef boyutu bir kişiye kalır, çünkü bir kişinin neye dokunduğunu yalnızca bir katmanın adı söyler. Bir gradyanın, bir resmin ya da içinden görülen bir katmanın üstündeki metin ölçülmedi olarak sayılır. `settings`, `baseline` ve `dir` bir ekranındır ve `design` ile reddedilir.

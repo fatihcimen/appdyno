@@ -170,3 +170,16 @@ Design "Login" 393×852 on iPhone 17 393×852 (×1, moved 0, +6 pt by 3 texts al
 `≠` is a place, a size, or a colour read from the screenshot more than 3 apart by CIEDE2000, with the style's name where the design gives one; `−` a text of the design that is not on the screen; `+` an element with a name the design does not draw. Each is `Certain`, `Likely` (paired by place, or a colour read from pixels) or `Needs a person`. The status bar, the home indicator, the keyboard and what `masks` name are left out on both sides, and the answer says what it could not compare, as the type sizes the screen does not give. Where the frame gives no colours of its own, as the XML of `get_metadata` does not, they are read from its picture: Figma's, for a link, else a `.png` of the same name beside the file, as `login.png` beside `login.xml`.
 
 `dir` keeps three files: `overlay.png`, the screen with each difference outlined in red where the screen has it and in blue where the design has it, numbered as `diff.json` lists them; `onion.png`, the frame's picture laid half over the screen where the comparison put it, scaled and moved; and `diff.json`, every difference with its boxes, in pt or dp. With no picture of the frame, `onion.png` is not written, and the answer says why.
+
+### A design's accessibility
+
+`check_screen` `accessibility` with `design` judges the frame in place of the screen, by the rules a screen's audit has, and audits no screen: each text's contrast over what lies under it, by the colours the frame declares, at its size and weight (large text is WCAG2ICT's 18 pt, or 14 pt bold: 24, or 18.662 bold, in the frame's pt or dp), and each layer named as a control (`Button`, `Icon button`, `Link`, `Tab`, `Switch`, `Checkbox`, `Radio`, `Chip`, `Slider`, but not what holds them, as a tab bar) by its size and its spacing. Sizes are in pt, or in dp where the device in use, or else the one selected, is an Android one. The first line names the frame, and each finding its node:
+
+```
+WCAG 2.2 AA, design frame "Sign up" 393×852 pt: 1 failed, 0 for a person; 2 of 55 criteria tested, 53 not. Not a conformance result.
+F 1w4t 1.4.3 certain 2.6791:1 #9E9E9E on #FFFFFF node 1:3 "We never share your email"
+also: platform 1 (under 44 pt: node 1:6)
+not tested: 1.1.1 1.2.* 1.3.* 1.4.1-2,4-5,10-13 2.1.* 2.2.* 2.3.1 2.4.* 2.5.1-4,7 3.1.* 3.2.* 3.3.* 4.1.*
+```
+
+What a frame cannot tell is said as not tested, never as passed: the name a screen reader reads, a field's label, an icon's contrast, a text cut or grown. Target size is for a person where nothing failed, as what a person taps is told by a layer's name alone. A text over a gradient, a picture or a layer seen through is counted as not measured. `settings`, `baseline` and `dir` are a screen's, and are refused with `design`.

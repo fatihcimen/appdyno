@@ -1,5 +1,5 @@
 import { Reading, type A11yMeasured, type Observed } from '@appdyno/protocol';
-import { linear, luminance, type Rgb } from './colour.js';
+import { luminanceOfHex as yOf } from './colour.js';
 import type { Judged } from './judged.js';
 import { cutDown } from './targets.js';
 
@@ -64,11 +64,9 @@ const rangeOf = (m: Seen): [number, number] => {
   return [lo, m.lowerBound ? Infinity : hi];
 };
 
-/** Declared colours the picture was seen to agree with: what the app set is what is drawn. */
-const certain = (m: Seen) => (m.colours === 'declared' && m.pixels ? 'certain' : 'likely');
-
-const yOf = (hex: string) =>
-  luminance([1, 3, 5].map((at) => linear(parseInt(hex.slice(at, at + 2), 16) / 255)) as Rgb);
+/** Declared colours the picture was seen to agree with, or a design's own: what is set is what is drawn. */
+const certain = (m: Seen) =>
+  (m.colours === 'declared' && m.pixels) || m.colours === 'design' ? 'certain' : 'likely';
 
 /**
  * Why what was measured is not the colours a person sees, where it is not: a profile this tool does not read, or
@@ -91,12 +89,12 @@ function doubtOf(m: Seen, need: number) {
   return undefined;
 }
 
-/** Whether the text is large: true or false where known, undefined in the band where only its weight would tell. */
-function largeOf(size: number | undefined, sizing: Measure['textSize']) {
+/** Whether the text is large: true or false where known; in the band where only its weight tells, its weight's. */
+function largeOf(size: number | undefined, sizing: Measure['textSize'], bold?: boolean) {
   if (sizing === 'bounded') return false;
   if (size === undefined) return undefined;
   if (size < LARGE_BOLD) return false;
-  return size >= LARGE ? true : undefined;
+  return size >= LARGE ? true : bold;
 }
 
 /** The platforms' own readings, by the wire's names: every one but WCAG2ICT's. */
@@ -138,7 +136,7 @@ export function judgeTextContrast(
       : height !== undefined && height < LARGE_BOLD
         ? 'bounded'
         : 'unknown');
-  const large = largeOf(m.textPt, textSize);
+  const large = largeOf(m.textPt, textSize, m.bold);
   const [lo, hi] = rangeOf(m);
   // the need where the size tells it; in the band, under 3 fails as large text would
   const known = m.need ?? (large === undefined ? undefined : large ? LARGE_NEED : SMALL_NEED);

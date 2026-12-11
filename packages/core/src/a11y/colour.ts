@@ -16,6 +16,10 @@ const encoded = (l: number) => (l <= 0.0031308 ? 12.92 * l : 1.055 * l ** (1 / 2
 /** WCAG's relative luminance of linear sRGB, by its own coefficients: an sRGB picture meets no matrix on the way. */
 export const luminance = ([r, g, b]: Rgb) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 
+/** The relative luminance of a colour written `#RRGGBB`, in sRGB. */
+export const luminanceOfHex = (hex: string) =>
+  luminance([1, 3, 5].map((at) => linear(parseInt(hex.slice(at, at + 2), 16) / 255)) as Rgb);
+
 /** WCAG's contrast ratio of two luminances, the whole double. */
 export const ratioOf = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 

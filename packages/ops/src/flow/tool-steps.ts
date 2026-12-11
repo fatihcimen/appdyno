@@ -179,7 +179,8 @@ const OPS: Record<string, ToStep> = {
   // a baseline saved while recording is what a replay compares with, in the flow's own baselines folder; a design
   // checked only looks, as a picture only shown does
   check_screen: (a, data) =>
-    a.check === 'design'
+    // a design, compared or judged, is no screen a replay could check again
+    a.check === 'design' || a.design !== undefined
       ? undefined
       : a.check === 'accessibility' || a.check === 'accessibility_baseline'
         ? auditStep(a, data)

@@ -17,6 +17,8 @@ const NAMES_A_PLATFORM = [
   'packages/appdyno/src/main.ts',
   // whose API an element is set through, by what each tells: iOS's probe's views, Android's ids that no layout gave
   'packages/core/src/a11y/origin.ts',
+  // a design frame is judged as the screen whose unit it is in: pt an iPhone's, dp an Android one's
+  'packages/core/src/design/frame-a11y.ts',
   // the device's own types, as what is published
   'packages/core/src/device.ts',
   'packages/core/src/native.ts',

@@ -24,13 +24,16 @@ export type DesignNode = {
   fontWeight?: number;
   /** The name of the style its colour comes from, as `Brand/Primary`. */
   style?: string;
+  /** What it paints is no one colour: a gradient, a picture, or a paint or layer seen through. */
+  mixed?: true;
 };
 
 /** What a source may give none of, said so in the answer instead of passed over. */
 export type DesignLack = 'fills' | 'fonts' | 'texts';
 
 export type DesignFrame = {
-  frame: { name: string; width: number; height: number; url?: string };
+  /** `fill`: the frame's own ground, `#RRGGBB`, where it is one solid paint. */
+  frame: { name: string; width: number; height: number; url?: string; fill?: string };
   nodes: DesignNode[];
   lacks: DesignLack[];
   /** Attributes the source had that were not read: a format that changed is seen, never misread. */
@@ -59,6 +62,7 @@ const OwnNode = z
     fontSize: z.number().positive().optional(),
     fontWeight: z.number().positive().optional(),
     style: z.string().max(200).optional(),
+    mixed: z.literal(true).optional(),
   })
   .strict();
 /** appdyno's own frame, which an agent with Figma tools of its own, or any tool, writes. */
@@ -70,6 +74,7 @@ export const OwnFrame = z
         width: z.number().positive(),
         height: z.number().positive(),
         url: z.string().max(2_000).optional(),
+        fill: z.string().regex(HEX, '#RRGGBB').optional(),
       })
       .strict(),
     nodes: z.array(OwnNode).max(MOST_NODES),
@@ -114,6 +119,10 @@ function solidOf(fills: unknown): string | undefined {
   return `#${byte(r)}${byte(g)}${byte(b)}`.toUpperCase();
 }
 
+/** Whether a node paints anything: a visible paint that is not wholly clear. */
+const painted = (fills: unknown) =>
+  records(fills).some((p) => p.visible !== false && (num(p.opacity) ?? 1) > 0);
+
 const boxOf = (n: Json) => {
   const b = record(n.absoluteBoundingBox);
   const [x, y, w, h] = [num(b?.x), num(b?.y), num(b?.width), num(b?.height)];
@@ -122,8 +131,16 @@ const boxOf = (n: Json) => {
     : { x, y, w, h };
 };
 
-/** One node of Figma's REST document, from the frame's top left, with the name of the style its colour comes from. */
-function restNode(n: Json, at: { x: number; y: number }, styles: Json): DesignNode | undefined {
+/**
+ * One node of Figma's REST document, from the frame's top left, with the name of the style its colour comes from.
+ * `through`: how opaque what holds it is, a layer seen through making its paint no one colour.
+ */
+function restNode(
+  n: Json,
+  at: { x: number; y: number },
+  styles: Json,
+  through: number,
+): DesignNode | undefined {
   const box = boxOf(n);
   const id = str(n.id);
   if (!box || !id) return undefined;
@@ -132,6 +149,7 @@ function restNode(n: Json, at: { x: number; y: number }, styles: Json): DesignNo
   const name = str(n.name);
   if (name) node.name = name;
   const paint = solidOf(n.fills);
+  if (painted(n.fills) && (!paint || through * (num(n.opacity) ?? 1) < 0.99)) node.mixed = true;
   const style = str(record(styles[str(record(n.styles)?.fill) ?? ''])?.name);
   if (style) node.style = style;
   if (type !== 'TEXT') {
@@ -154,17 +172,30 @@ export function frameOfRest(doc: Json, styles: Json = {}, url?: string): DesignF
   const box = boxOf(doc);
   if (!box) throw refused('the node has no absoluteBoundingBox');
   const nodes: DesignNode[] = [];
-  const stack = [...records(doc.children)].reverse();
-  for (let n = stack.pop(); n; n = stack.pop()) {
+  // each with how opaque what holds it is
+  const seen = num(doc.opacity) ?? 1;
+  const stack = records(doc.children)
+    .reverse()
+    .map((c): [Json, number] => [c, seen]);
+  for (let top = stack.pop(); top; top = stack.pop()) {
+    const [n, through] = top;
     if (n.visible === false || SYSTEM_PART.test(str(n.name) ?? '')) continue;
-    const node = restNode(n, box, styles);
+    const node = restNode(n, box, styles, through);
     if (node) nodes.push(node);
     if (nodes.length > MOST_NODES) throw refused(`more than ${MOST_NODES} nodes: give one frame`);
     // one by one: a node of more children than a call takes arguments is refused by the count, not by the stack
-    for (const child of records(n.children).reverse()) stack.push(child);
+    const inner = through * (num(n.opacity) ?? 1);
+    for (const child of records(n.children).reverse()) stack.push([child, inner]);
   }
+  const fill = solidOf(doc.fills);
   return {
-    frame: { name: str(doc.name) ?? 'Frame', width: box.w, height: box.h, ...(url && { url }) },
+    frame: {
+      name: str(doc.name) ?? 'Frame',
+      width: box.w,
+      height: box.h,
+      ...(url && { url }),
+      ...(fill && { fill }),
+    },
     nodes,
     lacks: lacksOf(nodes),
     unread: [],

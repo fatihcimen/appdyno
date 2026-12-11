@@ -125,8 +125,11 @@ const contrast = z.object({
   /** `#RRGGBB` in sRGB, for a person to read. */
   fg: z.string(),
   bg: z.string(),
-  /** `declared-text`: the text's colour is declared, and its background is from the pixels or an ancestor. */
-  colours: z.enum(['declared', 'pixels', 'declared-text']),
+  /**
+   * `declared-text`: the text's colour is declared, and its background is from the pixels or an ancestor. `design`: both
+   * are a design frame's own, as it declares them.
+   */
+  colours: z.enum(['declared', 'pixels', 'declared-text', 'design']),
   /**
    * The picture's, as read. Absent: the profile was not read, and the values are of sRGB, as WCAG's relative luminance
    * (note 3) has them where no other colour space is known. `unknown`: one this tool does not read, its values taken as
@@ -143,6 +146,8 @@ const contrast = z.object({
   other: z.object({ ratio: z.number(), fg: z.string() }).optional(),
   /** The size at the default text size, where known. */
   textPt: z.number().optional(),
+  /** Whether the text is bold, where its weight is known: from 18.662 to 23.994 pt or dp, bold text is large. */
+  bold: z.boolean().optional(),
   /** `bounded`: the frame is under 18.662 pt or dp, so the text in it is not large. */
   textSize: z.enum(['declared', 'bounded', 'unknown']),
 });

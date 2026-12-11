@@ -194,8 +194,8 @@ describe("Figma's REST nodes answer", () => {
         fontSize: 17,
         fontWeight: 600,
       },
-      // a ground seen through is no colour of its own
-      { id: '1:6', name: 'Veil', type: 'RECTANGLE', x: 0, y: 200, w: 393, h: 100 },
+      // a ground seen through is no colour of its own, and is marked: what a text over it stands on is not told
+      { id: '1:6', name: 'Veil', type: 'RECTANGLE', x: 0, y: 200, w: 393, h: 100, mixed: true },
     ]);
     expect(f.lacks).toEqual([]);
   });

@@ -24,13 +24,16 @@ export function keyWords(f: A11yFinding, unit: SizeUnit) {
   return f.label ? JSON.stringify(f.label) : '';
 }
 
+/** How a line names a finding's element: `keyWords` on a screen, `node 1:3` in a design's frame. */
+type Keyed = (f: A11yFinding) => string;
+
 const variantOf = (f: A11yFinding) =>
   f.variant ? ` [${f.variant.setting} ${f.variant.value}]` : '';
 const letter = (f: A11yFinding) => (f.outcome === 'failed' ? 'F' : '?');
 
 /** One WCAG finding: id, criteria, how sure, the value, the key; the words where they help. */
-function line(f: A11yFinding, unit: SizeUnit) {
-  const key = keyWords(f, unit);
+function line(f: A11yFinding, keyed: Keyed) {
+  const key = keyed(f);
   const words =
     (f.key?.kind === 'id' || f.key?.kind === 'testTag') && f.rule.endsWith('contrast') && f.label
       ? ` ${JSON.stringify(f.label)}`
@@ -55,10 +58,10 @@ function fixLines(fs: readonly A11yFinding[]) {
 }
 
 /** The elements a line names, the same key once with how many: rows a list piles at one place while it loads. */
-const keysOf = (fs: readonly A11yFinding[], unit: SizeUnit) => {
+const keysOf = (fs: readonly A11yFinding[], keyed: Keyed) => {
   const times = new Map<string, number>();
   for (const f of fs) {
-    const k = keyWords(f, unit) || f.id;
+    const k = keyed(f) || f.id;
     times.set(k, (times.get(k) ?? 0) + 1);
   }
   const keys = [...times].map(([k, n]) => (n > 1 ? `${k} ×${n}` : k));
@@ -69,13 +72,13 @@ const keysOf = (fs: readonly A11yFinding[], unit: SizeUnit) => {
  * The WCAG findings, one a line, and more than three of one rule, outcome and setting as one. Fewer that say the same
  * at one place, as rows a list piles there while it loads, are one line with how many: its first id, the rest in data.
  */
-function wcagLines(fs: readonly A11yFinding[], unit: SizeUnit) {
+function wcagLines(fs: readonly A11yFinding[], keyed: Keyed) {
   const groups = new Map<string, A11yFinding[]>();
   for (const f of fs) {
     const k = `${f.rule} ${f.outcome} ${variantOf(f)}`;
     groups.set(k, [...(groups.get(k) ?? []), f]);
   }
-  const same = (f: A11yFinding) => line({ ...f, id: '' }, unit);
+  const same = (f: A11yFinding) => line({ ...f, id: '' }, keyed);
   const done = new Set<string>();
   return fs.flatMap((f) => {
     const k = `${f.rule} ${f.outcome} ${variantOf(f)}`;
@@ -85,26 +88,26 @@ function wcagLines(fs: readonly A11yFinding[], unit: SizeUnit) {
       if (done.has(s)) return [];
       done.add(s);
       const n = group.filter((g) => same(g) === s).length;
-      return [`${line(f, unit)}${n > 1 ? ` ×${n}` : ''}`];
+      return [`${line(f, keyed)}${n > 1 ? ` ×${n}` : ''}`];
     }
     if (done.has(k)) return [];
     done.add(k);
     const criteria = [...new Set(group.flatMap((g) => g.criteria))].join(',');
     return [
-      `${letter(f)} ${group.length} ${f.rule}${variantOf(f)} (${criteria}): ${keysOf(group, unit)}`,
+      `${letter(f)} ${group.length} ${f.rule}${variantOf(f)} (${criteria}): ${keysOf(group, keyed)}`,
     ];
   });
 }
 
 /** What is not WCAG's, folded by where its guidance comes from: `platform 1 (under 48 dp: id/small)`. */
-function alsoLine(fs: readonly A11yFinding[], unit: SizeUnit) {
+function alsoLine(fs: readonly A11yFinding[], keyed: Keyed) {
   const part = (cls: A11yFinding['class'], name: string) => {
     const mine = fs.filter((f) => f.class === cls);
     if (!mine.length) return [];
     const by = new Map<string, A11yFinding[]>();
     for (const f of mine)
       by.set(f.guidance ?? f.rule, [...(by.get(f.guidance ?? f.rule) ?? []), f]);
-    const groups = [...by].map(([g, list]) => `${g}: ${keysOf(list, unit)}`).join('; ');
+    const groups = [...by].map(([g, list]) => `${g}: ${keysOf(list, keyed)}`).join('; ');
     return [`${name} ${mine.length} (${groups})`];
   };
   const parts = [...part('platform', 'platform'), ...part('bestPractice', 'best practice')];
@@ -168,12 +171,22 @@ export function baselineLine(b: NonNullable<A11yScan['baseline']>, rewrite: stri
 /**
  * A scan's short answer, as the tool and the Mac pane say it: the counts and what was not tested, every time; the WCAG
  * findings a line each, at most `max` of them, only the new ones against a baseline; the rest folded into one line.
- * Never a verdict on the app.
+ * Never a verdict on the app. `frame`: what was judged where it is a design's frame, as `design frame "Sign up" 393×852
+ * pt`, each element then named by its node.
  */
 export function scanSummary(
   scan: A11yScan,
-  o: { unit: SizeUnit; app?: string; max?: number; folder?: string; rewrite?: string },
+  o: {
+    unit: SizeUnit;
+    app?: string;
+    max?: number;
+    folder?: string;
+    rewrite?: string;
+    frame?: string;
+  },
 ): string[] {
+  const keyed: Keyed = (f) =>
+    o.frame && f.key?.kind === 'id' ? `node ${f.key.value}` : keyWords(f, o.unit);
   const all = countedCriteria(scan.standard);
   const wcag = scan.issues.filter((f) => f.class === 'wcag');
   const failed = wcag.filter((f) => f.outcome === 'failed').length;
@@ -183,17 +196,17 @@ export function scanSummary(
   const listed = lines.slice(0, o.max ?? lines.length);
   const left = lines.length - listed.length;
   return [
-    `${standardName(scan.standard)}, this screen: ${failed} failed, ${person} for a person; ${scan.tested.length} of ${all.length} criteria tested, ${scan.untested.length} not. ${NOT_CONFORMANCE}`,
+    `${standardName(scan.standard)}, ${o.frame ?? 'this screen'}: ${failed} failed, ${person} for a person; ${scan.tested.length} of ${all.length} criteria tested, ${scan.untested.length} not. ${NOT_CONFORMANCE}`,
     ...comparedLine(scan, o.app),
     ...(scan.baseline ? [baselineLine(scan.baseline, o.rewrite ?? 'a write')] : []),
-    ...wcagLines(listed, o.unit),
+    ...wcagLines(listed, keyed),
     ...(left > 0
       ? [
           `(+${left} more${o.folder ? ` in ${o.folder}/scan.json` : ', not listed: dir keeps every one'})`,
         ]
       : []),
     ...fixLines(listed),
-    ...alsoLine(shown, o.unit),
+    ...alsoLine(shown, keyed),
     `not tested: ${
       compressCriteria(
         scan.untested,

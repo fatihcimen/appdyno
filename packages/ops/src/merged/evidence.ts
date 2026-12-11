@@ -47,7 +47,7 @@ export const checkScreen = ({
     name: 'check_screen',
     title: 'Check the whole screen',
     description:
-      'Check the whole screen: an accessibility audit (WCAG 2.2), a visual regression test, or a Figma frame. accessibility: findings failed or for a person, ids, exact values, what was not tested; settings: again under each (text near 200 %), put back. visual: against the image name in dir, CHECK_FAILED and a diff past tolerance (% of pixels); visual_baseline saves it. design: against the frame in design. dir keeps all. One element: check_element. Returns findings, a diff or what differs.',
+      "Check the whole screen: an accessibility audit (WCAG 2.2), visual regression or a Figma frame. accessibility of it, or of design's frame: findings failed or for a person, ids, exact values, what's untested; settings: again under each (text ~200%), put back. visual: vs name's image in dir, CHECK_FAILED, diff past tolerance (% of pixels); visual_baseline saves it. design: against design's frame. dir keeps all. One element: check_element. Returns findings, a diff or what differs.",
     input: z
       .object({
         check: z.enum([

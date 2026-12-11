@@ -7,7 +7,7 @@ import { checkApp, noApp, redactLog } from './policy.js';
 import { AuditOut, CrashesOut, LogsOut, NotificationsOut } from './diagnose-schemas.js';
 import { foldRuns, sharedHead } from './log-heads.js';
 import type { Session } from './session.js';
-import { definePart, READ, reply, SAVES, ToolError } from './tool.js';
+import { definePart, READ, refuseGiven, reply, SAVES, ToolError } from './tool.js';
 import { App } from './step-schemas.js';
 import { readInside } from './writes.js';
 import { auditOfScreen } from './audit-screens.js';
@@ -24,6 +24,7 @@ import { sweptScan } from './a11y-sweep.js';
 import { afterActions } from './turn.js';
 import { xcodeFolder } from './builds-found.js';
 import { notificationLine, notificationsOf } from './notifications.js';
+import { designScan } from './design-audit.js';
 
 const MAX_LINES = 1_000;
 const DEFAULT_LINES = 200;
@@ -129,6 +130,9 @@ const AuditIn = z
       .max(1_000)
       .optional()
       .describe('a file of known findings and waivers; accessibility_baseline writes it'),
+    /** A design's frame, judged in place of the screen. */
+    design: z.string().max(1_000).optional(),
+    node: z.string().max(200).optional(),
     /** `accessibility_baseline`: the scan is written into `baseline`. */
     update: z.boolean().optional(),
   })
@@ -143,12 +147,18 @@ export function diagnoseOps(ctx: ServerContext, { clean }: Answers) {
       // with dir, or a baseline to write, it writes on this Mac; settings it changes are written down first and put
       // back, so nothing is lost and a client need not ask before an audit, which a sweep is
       annotations: SAVES,
-      run: async ({ types, maxIssues, standard, settings, dir, baseline, update = false }) => {
+      run: async (a) => {
+        const { types, maxIssues, standard, settings, dir, baseline, update = false } = a;
         if (update && !baseline)
           throw new ToolError(
             'accessibility_baseline needs baseline: the file to write',
             'INVALID_ARGUMENT',
           );
+        if (a.design !== undefined) {
+          const { scan, lines } = await designScan(ctx, { ...a, design: a.design });
+          return reply(lines.join('\n'), auditData('design', scan, maxIssues));
+        }
+        refuseGiven({ node: a.node }, 'a screen', 'node picks a frame of design');
         if (dir) scanDirAllowed(ctx.policy, dir);
         const base = baseline === undefined ? undefined : baselineOf(ctx.policy, baseline, update);
         const s = await ctx.session();
