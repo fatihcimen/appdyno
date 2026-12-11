@@ -11,6 +11,7 @@ import {
 import { writeTimeline } from '@appdyno/perf';
 import type { ServerContext } from '../context.js';
 import { captures, readCapture } from '../network-capture.js';
+import { tieByTime, tiesOf } from '../network-ties.js';
 import { redactLog } from '../policy.js';
 import { stepsIn } from '../report-state.js';
 import type { Session } from '../session.js';
@@ -80,13 +81,16 @@ export async function placeVideo(
   };
 }
 
+/** What the capture holds, each request with the action it was tied to where an action began it. */
 async function requestsOf(s: Session): Promise<Gathered['requests']> {
   const c = captures.read(s.device.serial);
   if (!c) return { entries: [], why: NO_REQUESTS };
   const read = await readCapture(s, c).catch(() => undefined);
   if (!read) return { entries: [], why: `the capture by ${c.via} could not be read` };
+  tieByTime(s.device.serial, c.since, read.entries);
+  const ties = tiesOf(s.device.serial).filter((t) => t.since === c.since);
   return read.entries.some((e) => e.at) || read.entries.length === 0
-    ? { entries: read.entries }
+    ? { entries: read.entries, ties }
     : { entries: [], why: `the capture by ${c.via} counts traffic, and names no request` };
 }
 

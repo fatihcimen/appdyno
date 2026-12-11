@@ -2,6 +2,7 @@ import { pause, type NetworkEntry, type Screen } from '@appdyno/core';
 import { SETTLE_DEFAULT } from '@appdyno/protocol';
 import { howOf } from './network-answer.js';
 import { captures, takesRules, wayOf, type Capture } from './network-capture.js';
+import { actionBegan, addressOf, placeOf, startOf } from './network-ties.js';
 import type { Session } from './session.js';
 import { ToolError } from './tool.js';
 
@@ -27,16 +28,6 @@ const broke = (e: NetworkEntry) => !!e.error && e.code !== undefined && e.code !
 export const failed = (e: NetworkEntry) => (e.status ?? 0) >= 400 || broke(e);
 /** What `strict` fails for: the server's own fault or the network's, which no rule made. */
 const unexpected = (e: NetworkEntry) => !MADE.has(e.how) && ((e.status ?? 0) >= 500 || broke(e));
-
-/** Where a request went, with no query: short, and with none of what a query may hold. */
-export function placeOf(url = '') {
-  try {
-    const u = new URL(url);
-    return `${u.host}${u.pathname}`;
-  } catch {
-    return url;
-  }
-}
 
 /** A request in the fewest words that tell it from another: what was asked, of where, and how it ended. */
 export const shortLine = (e: NetworkEntry, clean: (text: string) => string) =>
@@ -64,20 +55,70 @@ export function notRead(
   );
 }
 
+/** Ranges of ids an action's line names, and requests it made more than once: past these they are counted. */
+const MAX_RANGES = 3;
+const MAX_AGAIN = 2;
+
+/** Ids as runs, the first few, then how many more: `41–43, 45 +2`. */
+function rangesOf(ids: number[]) {
+  const runs: [number, number][] = [];
+  for (const id of ids.toSorted((a, b) => a - b)) {
+    const run = runs.at(-1);
+    if (run && id === run[1] + 1) run[1] = id;
+    else runs.push([id, id]);
+  }
+  const more = runs.slice(MAX_RANGES).reduce((n, [a, b]) => n + b - a + 1, 0);
+  return `${runs
+    .slice(0, MAX_RANGES)
+    .map(([a, b]) => (a === b ? String(a) : `${a}–${b}`))
+    .join(', ')}${more ? ` +${more}` : ''}`;
+}
+
+/** What makes two requests of one action the same request: its method and path, with no query. */
+const askedOf = (e: NetworkEntry) => `${e.method ?? 'GET'} ${addressOf(e.url).path}`;
+
 /**
- * The requests that failed since an action began, while the probe's capture runs: a line each for an action's answer,
- * so that a tap that got a 500 says so with no read of the list. Each is told once: one that ended after the answer of
- * the action before is told with the next, and says it came before. Under the capture's `strict`, one that no rule
- * made refuses the action, with what it did.
+ * The line that names the requests an action began, by their ids; then those that failed, each as its own line would
+ * name it, and the ones it made more than once, as a screen that fetches the same thing twice on one tap. None where it
+ * began none.
+ */
+function requestsLine(mine: NetworkEntry[], bad: NetworkEntry[], clean: (text: string) => string) {
+  if (mine.length === 0) return [];
+  const told = bad
+    .slice(0, MAX_TOLD)
+    .map((e) => `${shortLine(e, clean)} (id ${e.id ?? 0})`)
+    .join(', ');
+  const asked = new Map<string, number>();
+  for (const e of mine) asked.set(askedOf(e), (asked.get(askedOf(e)) ?? 0) + 1);
+  const again = [...asked]
+    .filter(([, n]) => n > 1)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, MAX_AGAIN)
+    .map(([what, n]) => `${clean(what)} ×${n}`);
+  return [
+    `requests: ${rangesOf(mine.map((e) => e.id ?? 0))}${bad.length > 0 ? `, ${bad.length} failed: ${told}${bad.length > MAX_TOLD ? ` and ${bad.length - MAX_TOLD} more` : ''}` : ''}${again.length > 0 ? `; ${again.join(', ')}` : ''}`,
+  ];
+}
+
+/**
+ * While the probe's capture runs, what an action's answer says of the app's requests, from one read of the capture once
+ * the action is done: a line that names the requests the action began, with those of them that failed, so that a tap's
+ * three calls, and a 500 among them, are said with no read of the list; and a line for each other request that failed
+ * since the last answer, as one begun before the action that ended after it, which says so. Each is told once.
+ * `acted`: the call was an action, whose requests are tied to it; a flow's step that only looks takes none. Under the
+ * capture's `strict`, a failure that no rule made refuses the action, with what it did. An iPhone's trace, read at its
+ * stop alone, has each action's requests tied to it there, by when they began.
  */
 export async function failedSince(
   s: Session,
   began: number,
   done: string,
   clean: (text: string) => string,
+  acted = true,
 ): Promise<string[]> {
   const { serial } = s.device;
   const c = captures.read(serial);
+  if (c?.via === 'trace' && acted) actionBegan(serial, c.since, began);
   // the probe's alone: appdyno's proxy takes every app's requests, and another app's are no action's
   if (c?.via !== 'probe') return [];
   let entries: NetworkEntry[];
@@ -98,7 +139,6 @@ export async function failedSince(
   }
   // what this Mac sent again is no request of the app's
   const ended = entries.filter((e) => !e.inFlight && e.id !== undefined && e.how !== 'resent');
-  const at = (e: NetworkEntry) => Date.parse(e.at ?? '') - (e.ms ?? 0);
   let seen = looked.get(serial);
   if (seen?.since !== c.since) {
     // the first action of a capture answers for what came since it began, and for nothing before
@@ -112,7 +152,8 @@ export async function failedSince(
   const bad = ended.filter((e) => !ids.has(e.id ?? 0) && failed(e));
   for (const e of ended) ids.add(e.id ?? 0);
   const line = (e: NetworkEntry) =>
-    `${shortLine(e, clean)} (id ${e.id ?? 0}${at(e) < began ? ', before this action' : ''})`;
+    `${shortLine(e, clean)} (id ${e.id ?? 0}${startOf(e) < began ? ', before this action' : ''})`;
+  const mine = acted ? actionBegan(serial, c.since, began, entries) : [];
   const breaking = c.strict ? bad.filter(unexpected) : [];
   if (breaking.length > 0)
     throw new ToolError(
@@ -121,10 +162,17 @@ export async function failedSince(
       'what it did stands, and read_screen shows what that left; capture_network read id gives the request whole; capture_network mock strict: false ends this',
       true,
     );
+  const own = new Set(mine.map((e) => e.id));
+  const others = bad.filter((e) => !own.has(e.id ?? 0));
   return [
-    ...bad.slice(0, MAX_TOLD).map((e) => `network: ${line(e)}`),
-    ...(bad.length > MAX_TOLD
-      ? [`network: ${bad.length - MAX_TOLD} more failed: capture_network read lists them first`]
+    ...requestsLine(
+      mine,
+      bad.filter((e) => own.has(e.id ?? 0)),
+      clean,
+    ),
+    ...others.slice(0, MAX_TOLD).map((e) => `network: ${line(e)}`),
+    ...(others.length > MAX_TOLD
+      ? [`network: ${others.length - MAX_TOLD} more failed: capture_network read lists them first`]
       : []),
   ];
 }

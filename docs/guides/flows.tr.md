@@ -287,7 +287,7 @@ Kurallar uygulamaya ağ probe'uyla girer; bu yüzden ilk `mock`, çalışan bir 
 
 ## Başarısız olan istekler
 
-Bir simulator'da ağ probe'uyla bir yakalama çalışırken, altında uygulamanın bir isteği başarısız olan adım bunu uyarıları arasında, her istek için bir satırla söyler: `network: POST api.example.com/v1/pay 500 (id 44)`. Sunucunun reddettiği (4xx, 5xx) ya da yolda başarısız olan istek sayılır; uygulamanın kendi vazgeçtiği istek sayılmaz.
+Ağ probe'uyla bir yakalama çalışırken, bir adımın uyarıları eyleminin başlattığı istekleri id'leriyle, başarısız olanlarla birlikte tek satırda adlandırır: `requests: 41–43, 1 failed: POST api.example.com/v1/pay 500 (id 42)`. Sunucunun reddettiği (4xx, 5xx) ya da yolda başarısız olan istek başarısız sayılır; uygulamanın kendi vazgeçtiği istek sayılmaz. Bir adımın altında başarısız olan ve onun eyleminin olmayan bir istek, ondan önce başlamış bir istek gibi, kendi satırını alır: `network: POST api.example.com/v1/pay 500 (id 44, before this action)`.
 
 `network strict` bunu bir hataya çevirir: o satırdan sonra, bir istek 5xx aldığında ya da yolda başarısız olduğunda ve bunu bir kural yapmadıysa adım başarısız olur; böylece ekranda geçen ama arkasındaki bir çağrısı bozulan flow geçmez. 4xx yanıtları ile bir `mock` kuralının verdiği yanıtlar ve hatalar uyarı olarak kalır. `network strict off` bunu bitirir, dosyanın sonu da öyle. Çalışan bir yakalama yoksa probe'la bir yakalama başlatır ve bu, uygulamayı yeniden başlatır; bu yüzden onu `launch` satırından önce yazın. Bir isteğe, altında gerçekleştiği adım bittiğinde bakılır: daha sonra başarısız olan istek bir sonraki adımı başarısız kılar ve ondan önce geldiğini söyler.
 

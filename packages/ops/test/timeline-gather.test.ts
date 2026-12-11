@@ -229,3 +229,35 @@ describe('what may be private', () => {
     expect(t.network.note).toBe('method, host and path, no query');
   });
 });
+
+describe('a request on the clock', () => {
+  const iso = (t: number) => new Date(t).toISOString();
+
+  it('starts where it began, with its id, under the step whose action began it', () => {
+    const t = assemble(
+      gathered({
+        steps: [
+          { began: FROM + 100, at: FROM + 400, op: 'tap_screen', ok: true },
+          { began: FROM + 500, at: FROM + 900, op: 'swipe_screen', ok: true },
+        ],
+        requests: {
+          entries: [
+            { id: 7, at: iso(FROM + 350), ms: 200, url: 'https://a.example/x', status: 200 },
+            { id: 8, at: iso(FROM + 600), ms: 50, url: 'https://a.example/y', inFlight: true },
+            { id: 9, at: iso(FROM + 50), ms: 10, url: 'https://a.example/z' },
+          ],
+          ties: [
+            { since: FROM, began: FROM + 120, requests: [{ id: 7, method: 'GET', place: 'x' }] },
+            { since: FROM, began: FROM + 520, requests: [{ id: 8, method: 'GET', place: 'y' }] },
+          ],
+        },
+      }),
+    );
+    // an ended request's time is its end, one in flight its start; 31 ms is the clock's offset
+    expect(t.network.marks.map((r) => [r.id, r.at - FROM - 31, r.step])).toEqual([
+      [7, 150, 0],
+      [8, 600, 1],
+      [9, 40, undefined],
+    ]);
+  });
+});

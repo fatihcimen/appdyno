@@ -16,6 +16,7 @@ import {
 import { holdsLines, type Contents } from '@appdyno/flows';
 import type { ServerContext } from './context.js';
 import { contentsOf, filesUnder } from './flow/test-record.js';
+import { tiesOf, type Named, type Tie } from './network-ties.js';
 import { redactLog } from './policy.js';
 import { reportPage as page } from './report-page.js';
 import { reproOf } from './repro-page.js';
@@ -127,17 +128,39 @@ function headSection(
   ];
 }
 
-function stepsSection(steps: Step[], since: number | undefined) {
+/** A request as a step's card lists it: its id, what it asked of where, and how it ended once that was seen. */
+const requestLine = (r: Named) =>
+  `${r.id} ${r.method} ${r.place}${r.inFlight ? ' in flight' : r.failed ? ' failed' : r.status ? ` ${r.status}` : ''}`;
+
+/** The requests the actions of a step began, those this process kept: an action begins while its step's call runs. */
+function requestsOf({ began, at }: Step, ties: readonly Tie[]) {
+  if (began === undefined) return [];
+  const to = Date.parse(at);
+  return ties.flatMap((t) => (t.began >= began && t.began <= to ? t.requests : []));
+}
+
+function stepsSection(
+  steps: Step[],
+  since: number | undefined,
+  ties: readonly Tie[],
+  clean: Clean,
+) {
   const out = [`<h2>Steps (${steps.length})</h2>`];
   if (steps.length === 0)
     out.push(
       `<p class="note">${since ? 'no step ran' : 'none kept: record_session with kind report keeps them'}</p>`,
     );
   steps.forEach((st, i) => {
+    const requested = requestsOf(st, ties);
     const words = [
       `<h3 id="s${i + 1}"><span class="n">${i + 1}</span>${esc(st.op)} <span class="${st.ok ? 'note' : 'bad'}">${st.ok ? st.at : `failed, ${st.at}`}</span></h3>`,
       pre(JSON.stringify(st.args)),
       pre(st.answer),
+      ...(requested.length > 0
+        ? [
+            `<p class="note">${esc(clean(`requests: ${requested.map(requestLine).join(', ')}`))}</p>`,
+          ]
+        : []),
       ...(st.screen
         ? [`<details><summary>the screen after it</summary>${pre(st.screen)}</details>`]
         : []),
@@ -292,7 +315,7 @@ export async function writeReport(
       contents,
       repro?.head(crashes.first, await crashSince(s, repro.replayed)),
     ),
-    ...stepsSection(steps, since),
+    ...stepsSection(steps, since, tiesOf(s.device.serial), clean),
     ...now,
     ...videoSection(steps, dir),
     ...log.html,

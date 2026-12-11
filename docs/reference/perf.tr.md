@@ -312,7 +312,7 @@ Bunun nasıl ve hangi cihazlarda sınandığı: [kanıtlar](perf-evidence.tr.md#
 
 ## Tek bir zaman çizelgesi
 
-Bir zaman çizelgesi bir yolculukta olanları tek bir saatte, tek bir HTML dosyasında toplar: video, dokunuşlar, adımlar, kareler, istekler, trafik, log ve bellek. Yavaş bir kareye tıklayın, video, o anın çevresindeki istekler ve log satırlarıyla birlikte o ana gider. Dosya sunucusuz ve ağsız açılır ve birine gönderilebilir.
+Bir zaman çizelgesi bir yolculukta olanları tek bir saatte, tek bir HTML dosyasında toplar: video, dokunuşlar, adımlar, kareler, istekler, trafik, log ve bellek. Yavaş bir kareye tıklayın, video, o anın çevresindeki istekler ve log satırlarıyla birlikte o ana gider. Dosya sunucusuz ve ağsız açılır ve birine gönderilebilir. Bir eylemin başlattığı istek, adımının satırında da başladığı yerde işaretlenir.
 
 ```sh
 appdyno timeline --app com.example.app --flow journey.flow    # bir flow, ya da kendi ellerinizle --seconds 30

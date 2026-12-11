@@ -287,7 +287,7 @@ The rules go into the app by the network probe, so the first `mock` starts a cap
 
 ## Requests that fail
 
-While a capture by the network probe runs on a simulator, a step under which a request of the app's failed says so among its warnings, one line for each: `network: POST api.example.com/v1/pay 500 (id 44)`. A request counts when the server refused it (4xx, 5xx) or it failed on its way; one the app itself gave up does not.
+While a capture by the network probe runs, a step's warnings name the requests its action began in one line, by their ids, with those that failed: `requests: 41–43, 1 failed: POST api.example.com/v1/pay 500 (id 42)`. A request counts as failed when the server refused it (4xx, 5xx) or it failed on its way; one the app itself gave up does not. One that failed under a step and was not its action's, as one begun before it, has a line of its own: `network: POST api.example.com/v1/pay 500 (id 44, before this action)`.
 
 `network strict` makes that a failure: from that line on, a step fails when a request got a 5xx or failed on its way and no rule made it, so a flow that passes on the screen while a call behind it broke does not pass. A 4xx, and what a `mock` rule answers or fails, stay warnings. `network strict off` ends it, and so does the end of the file. It starts a capture by the probe where none runs, which restarts the app, so put it before `launch`. A request is looked at when the step it happened under ends: one that fails later fails the next step, and says it came before it.
 

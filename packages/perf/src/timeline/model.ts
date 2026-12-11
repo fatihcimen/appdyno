@@ -20,6 +20,10 @@ export type RequestSpan = {
   name: string;
   status?: number;
   failed?: boolean;
+  /** Its id in the capture, as an action's answer and `read` name it. */
+  id?: number;
+  /** The step whose action began it, by its place in `steps`. */
+  step?: number;
 };
 export type LogLine = { at: number; text: string; level?: 'warn' | 'error' };
 export type MemorySample = { at: number; mb: number };

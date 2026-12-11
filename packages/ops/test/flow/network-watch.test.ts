@@ -20,12 +20,12 @@ describe('a request that failed under an action', () => {
   const at = probeSetup();
   const { context, refusal, recorded } = at.helpers;
 
-  it('is in the answer of the action, once, in a line, with what a rule made of it marked', async () => {
+  it('is in the answer of the action, once, with what a rule made of it marked', async () => {
     const call = callerOf(context());
     await call('capture_network', { action: 'start', via: 'probe' });
     // what ended before the first action is not its own
     at.probe.entries = [later({ at: new Date(Date.now() - 5_000).toISOString() })];
-    expect((await call('tap_screen', TAP)).text).not.toContain('network:');
+    expect((await call('tap_screen', TAP)).text).not.toMatch(/network:|requests:/);
     at.probe.entries.push(
       later(),
       later({ method: 'GET', url: 'https://api.test/me', status: 404 }),
@@ -36,40 +36,34 @@ describe('a request that failed under an action', () => {
       later({ status: 0, error: 'The request timed out.', code: -1001, how: 'failed' }),
     );
     const tap = await call('tap_screen', TAP);
-    const lines = tap.text.split('\n').filter((l) => l.startsWith('network:'));
-    expect(lines).toEqual([
-      'network: POST api.test/v1/pay 500 (id 1)',
-      'network: GET api.test/me 404 (id 2)',
-      'network: POST api.test/v1/pay failed: The request timed out. [failed by a rule] (id 6)',
-    ]);
-    expect(tap.data.warnings).toEqual(expect.arrayContaining(lines));
+    // the action's own, in the line that names what it began
+    const line =
+      'requests: 1–6, 3 failed: POST api.test/v1/pay 500 (id 1), GET api.test/me 404 (id 2), POST api.test/v1/pay failed: The request timed out. [failed by a rule] (id 6); POST /v1/pay ×5';
+    expect(tap.text.split('\n').filter((l) => /^(network|requests):/.test(l))).toEqual([line]);
+    expect(tap.data.warnings).toContain(line);
     // told once: the next action says nothing of them
-    expect((await call('tap_screen', TAP)).text).not.toContain('network:');
-    // one that began before this action and ended after the last answer says so; past three they are counted
-    at.probe.entries.push(
-      later({ at: new Date(Date.now() - 1).toISOString() }),
-      later(),
-      later(),
-      later(),
-      later(),
-    );
+    expect((await call('tap_screen', TAP)).text).not.toMatch(/network:|requests:/);
+    // what began before this action and ended after the last answer says so, a line each; past three they are counted
+    const before = { at: new Date(Date.now() - 1).toISOString() };
+    at.probe.entries.push(later(before), later(before), later(before), later(before), later());
     const many = (await call('tap_screen', TAP)).text
       .split('\n')
-      .filter((l) => l.startsWith('network:'));
+      .filter((l) => /^(network|requests):/.test(l));
     expect(many).toEqual([
+      'requests: 11, 1 failed: POST api.test/v1/pay 500 (id 11)',
       'network: POST api.test/v1/pay 500 (id 7, before this action)',
-      'network: POST api.test/v1/pay 500 (id 8)',
-      'network: POST api.test/v1/pay 500 (id 9)',
-      'network: 2 more failed: capture_network read lists them first',
+      'network: POST api.test/v1/pay 500 (id 8, before this action)',
+      'network: POST api.test/v1/pay 500 (id 9, before this action)',
+      'network: 1 more failed: capture_network read lists them first',
     ]);
   });
 
-  it('says nothing with no capture by the probe, and costs an answer nothing when none failed', async () => {
+  it('says nothing with no capture by the probe, and nothing when the action began no request', async () => {
     const call = callerOf(context());
-    const plain = (await call('tap_screen', TAP)).text;
+    expect((await call('tap_screen', TAP)).text).not.toMatch(/network:|requests:/);
     await call('capture_network', { action: 'start', via: 'probe' });
-    at.probe.entries = [later({ status: 200 })];
-    expect((await call('tap_screen', TAP)).text.length).toBeLessThanOrEqual(plain.length);
+    at.probe.entries = [later({ status: 200, at: new Date(Date.now() - 5_000).toISOString() })];
+    expect((await call('tap_screen', TAP)).text).not.toMatch(/network:|requests:/);
   });
 
   it('names no request this Mac sent again, and strict fails for no 5xx a hold was let go with', async () => {
@@ -85,8 +79,8 @@ describe('a request that failed under an action', () => {
     );
     const tap = await call('tap_screen', TAP);
     // the hold's is named, as a person or an agent made it so, and fails nothing
-    expect(tap.text.split('\n').filter((l) => l.startsWith('network:'))).toEqual([
-      'network: POST api.test/v1/pay 503 [held, let go with status changed] (id 1)',
+    expect(tap.text.split('\n').filter((l) => /^(network|requests):/.test(l))).toEqual([
+      'requests: 1, 1 failed: POST api.test/v1/pay 503 [held, let go with status changed] (id 1)',
     ]);
   });
 
@@ -105,7 +99,7 @@ describe('a request that failed under an action', () => {
       later({ status: 0, error: 'offline', code: -1009, how: 'failed' }),
     ];
     expect((await call('tap_screen', TAP)).text).toContain(
-      'network: POST api.test/v1/pay 404 (id 0)',
+      'requests: 0–2, 3 failed: POST api.test/v1/pay 404 (id 0), POST api.test/v1/pay 500 [mocked] (id 1)',
     );
     at.probe.entries.push(later());
     const e = await refusal(call('tap_screen', TAP));
@@ -122,7 +116,7 @@ describe('a request that failed under an action', () => {
     expect(off.text).toBe('strict off\nno rule is set');
     at.probe.entries.push(later());
     expect((await call('tap_screen', TAP)).text).toContain(
-      'network: POST api.test/v1/pay 500 (id 5)',
+      'requests: 5, 1 failed: POST api.test/v1/pay 500 (id 5)',
     );
     // with a capture it starts, and nowhere it has no meaning
     await call('capture_network', { action: 'stop' });

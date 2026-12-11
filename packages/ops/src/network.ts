@@ -34,6 +34,7 @@ import {
 } from './network-capture.js';
 import { partLines } from './network-body.js';
 import { checked, searched } from './network-check.js';
+import { tieByTime } from './network-ties.js';
 import { notRead } from './network-watch.js';
 import { harEntries } from './network-har.js';
 import { hostPort, ownProxyStarted, SEES_OWN } from './network-own.js';
@@ -200,6 +201,8 @@ async function stopped(
   const saved =
     last?.unread === undefined ? await exportHar(s, now, last?.entries ?? [], asked) : undefined;
   const end = (await endCapture(s)) ?? { entries: [] };
+  // each request goes with the action it began under: a trace's are known only now
+  tieByTime(s.device.serial, now.since, end.entries);
   const { save: _, ...rest } = asked;
   const unread = last?.unread ?? end.unread;
   // what ended with it first, then why its list could not be read

@@ -323,7 +323,7 @@ export function flowRunner(
     if (st.action === 'mock')
       at.mocked.push(...(st.args.request === undefined ? (data.added ?? []) : [mockLine(st, at)]));
     // a step that only looks has no answer to say it in: a request that failed under it is this step's all the same
-    const warnings = [...(data.warnings ?? []), ...(await failedSince(s, t0, '', clean))];
+    const warnings = [...(data.warnings ?? []), ...(await failedSince(s, t0, '', clean, false))];
     const whole = Date.now() - t0;
     const note = await afterStep(s, st, at, t0, answered);
     const settledMs = WHOLE_STEP.has(st.action)

@@ -109,6 +109,32 @@ describe('the page', () => {
     expect(html).toContain('no capture ran');
   });
 
+  it('marks a request on the row of the step whose action began it, as on its own row, by its id', () => {
+    const request = {
+      at: FROM + 1_900,
+      ms: 40,
+      name: 'GET a.example/x',
+      status: 500,
+      failed: true,
+    };
+    const html = renderTimeline(
+      timeline({
+        network: {
+          marks: [
+            { ...request, id: 7, step: 0 },
+            { ...request, id: 8 },
+          ],
+        },
+      }),
+    );
+    const titles = [...html.matchAll(/<rect class="(\w+)"[^>]*><title>([^<]*)<\/title>/g)];
+    expect(titles.filter((m) => m[2]?.includes('a.example')).map((m) => [m[1], m[2]])).toEqual([
+      ['late', '7 GET a.example/x 500, by step 1: tap'],
+      ['late', '7 GET a.example/x 500, by step 1: tap'],
+      ['late', '8 GET a.example/x 500'],
+    ]);
+  });
+
   it('says what its frames cannot see where a person reads it, not only on a hover', () => {
     const limits = 'A main thread held up draws no long frame';
     const html = renderTimeline(timeline({ frames: { marks: [], note: limits } }));

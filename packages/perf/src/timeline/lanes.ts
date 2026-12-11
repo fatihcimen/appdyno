@@ -1,7 +1,7 @@
 import { esc } from '@appdyno/core';
 import { withDigits } from '../dashboard/format.js';
 import { chip } from '../dashboard/marks.js';
-import type { MarkedSpan, Span, Timeline, TimelineRow } from './model.js';
+import type { MarkedSpan, RequestSpan, Span, Timeline, TimelineRow } from './model.js';
 
 /** A plot's own units: it stretches to the page, and what is drawn in it does not care how wide that is. */
 const WIDTH = 1000;
@@ -104,6 +104,10 @@ function spanLanes(t: Timeline, p: Plot) {
   ];
 }
 
+/** A request as its mark is titled: its id, what it asked, how it ended, and the step whose action began it. */
+const requestTitle = (t: Timeline, r: RequestSpan) =>
+  `${r.id === undefined ? '' : `${r.id} `}${r.name}${r.status ? ` ${r.status}` : ''}${r.step === undefined ? '' : `, by step ${r.step + 1}: ${t.steps.marks[r.step]?.name ?? ''}`}`;
+
 /** Every row of the page, on one scale. Click anywhere on a plot to go to that moment. */
 export function lanes(t: Timeline) {
   const p = plotOf(t);
@@ -113,7 +117,15 @@ export function lanes(t: Timeline) {
     ...spanLanes(t, p),
     lane('Touches', t.touches, () => t.touches.marks.map((m) => span(p, m, 'touch')).join('')),
     lane('Steps', t.steps, () =>
-      t.steps.marks.map((m) => span(p, m, m.ok ? 'step' : 'late', 8, HEIGHT - 16, m.name)).join(''),
+      [
+        ...t.steps.marks.map((m) => span(p, m, m.ok ? 'step' : 'late', 8, HEIGHT - 16, m.name)),
+        // each request on the row of the step whose action began it, where it began
+        ...t.network.marks.flatMap((r) =>
+          r.step === undefined
+            ? []
+            : [span(p, { at: r.at, ms: 0 }, r.failed ? 'late' : 'tick', 1, 6, requestTitle(t, r))],
+        ),
+      ].join(''),
     ),
     lane('Frames', t.frames, () => frames(t, p), 'height: its length, to 100 ms'),
     lane('Stalls', t.stalls, () => t.stalls.marks.map((m) => span(p, m, 'late')).join('')),
@@ -126,7 +138,7 @@ export function lanes(t: Timeline) {
             r.failed ? 'late' : 'step',
             4 + (i % 4) * 9,
             7,
-            r.name,
+            requestTitle(t, r),
           ),
         )
         .join(''),
