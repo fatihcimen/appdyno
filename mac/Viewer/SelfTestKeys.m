@@ -178,6 +178,11 @@ static void checkInspectorMenu(void) {
     if ([item.representedObject isEqual:@"pane:Views"]) views = item;
     if ([item.representedObject isEqual:@"pane:Screen"]) screen = item;
   }
+  if (!third || !views || !screen) {
+    MVCheck(@"menus: View › Inspector holds ⌥⌘3, Views and Screen", NO, [NSString stringWithFormat:@"⌥⌘3 %d, Views %d, Screen %d", third != nil, views != nil, screen != nil]);
+    [window leave];
+    return;
+  }
   [window control:third];
   BOOL logs = window.inspecting && window.inspector.chosen == MVPaneLogs;
   [window control:views];
