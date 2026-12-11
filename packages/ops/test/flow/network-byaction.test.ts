@@ -179,7 +179,8 @@ describe('the requests each action began, kept', () => {
     async (via) => {
       const call = callerOf(context());
       const { serial } = at.device;
-      const since = Date.now();
+      // a capture is known by when it began: the case before may have begun its own in this very millisecond
+      const since = Math.max(Date.now(), (tiesOf(serial).at(-1)?.since ?? 0) + 1);
       captures.write(serial, { via, since, handle: { via, app: 'dev.app' } });
       at.probe.entries = [];
       await call('tap_screen', TAP);
