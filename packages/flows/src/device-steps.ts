@@ -139,6 +139,20 @@ function checkOwnStep(st: FlowStep, line: number) {
     throw no(`settings are ${AUDIT_SETTINGS.join(', ')}, by commas: not ${unknown.join(', ')}`);
 }
 
+/** The most requests a `request` step counts, and `capture_network` `check`: each is named where the count is not met. */
+export const MAX_COUNT = 50;
+
+/** A `request` line: a status as a check takes one, and `none` or a count, one of them. */
+function checkRequest(st: FlowStep, line: number) {
+  const a = st.args;
+  if (a.status !== undefined && !STATUS.test(String(a.status)))
+    throw new FlowError(`request: status is 404, 4xx or failed: ${String(a.status)}`, line);
+  if (a.none === true && a.count !== undefined)
+    throw new FlowError('request: none is count=0: give one of them', line);
+  if (a.count !== undefined && !(whole(a.count) && Number(a.count) <= MAX_COUNT))
+    throw new FlowError(`request: count is 0 to ${MAX_COUNT}`, line);
+}
+
 /** What a `screenshot`, `visual` or `setting` line needs beyond its words, refused as its line's error. */
 export function checkDeviceStep(st: FlowStep, line: number) {
   const a = st.args;
@@ -151,8 +165,7 @@ export function checkDeviceStep(st: FlowStep, line: number) {
     (a.name !== 'strict' || !['on', 'off', undefined].includes(a.value as string | undefined))
   )
     throw new FlowError('network: strict, strict on or strict off', line);
-  if (st.action === 'request' && a.status !== undefined && !STATUS.test(String(a.status)))
-    throw new FlowError(`request: status is 404, 4xx or failed: ${String(a.status)}`, line);
+  if (st.action === 'request') checkRequest(st, line);
   if (st.action === 'drag') {
     if (a.to === undefined)
       throw new FlowError('drag needs to: a point x,y or an element, as to="id=bin"', line);

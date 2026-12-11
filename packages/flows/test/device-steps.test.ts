@@ -108,3 +108,31 @@ launch probe
     );
   });
 });
+
+describe('a request step', () => {
+  it('reads none and count=, and writes them back as it reads them', () => {
+    const f = parseFlow(
+      'request none "/v1/pay" method=POST timeoutMs=8000\nrequest "/v1/cart" count=1\n',
+    );
+    expect(f.steps.map((s) => s.args)).toEqual([
+      { none: true, part: '/v1/pay', method: 'POST', timeoutMs: 8000 },
+      { part: '/v1/cart', count: 1 },
+    ]);
+    const text = flowText(f);
+    expect(text).toBe(
+      'request "/v1/pay" none method=POST timeoutMs=8000\nrequest "/v1/cart" count=1\n',
+    );
+    expect(parseFlow(text).steps.map((s) => s.args)).toEqual(f.steps.map((s) => s.args));
+    // a part that is the word itself is quoted
+    expect(parseFlow('request "none"').steps[0]?.args).toEqual({ part: 'none' });
+  });
+
+  it('refuses none with a count, and a count it would not wait for', () => {
+    const bad = (text: string, says: string) => expect(() => parseFlow(text)).toThrow(says);
+    bad('request none /v1/pay count=1', 'line 1: request: none is count=0: give one of them');
+    bad('request /v1/pay count=51', 'request: count is 0 to 50');
+    bad('request /v1/pay count=1.5', 'request: count is 0 to 50');
+    bad('request /v1/pay count=one', 'count needs a number');
+    bad('request /v1/pay none=yes', 'none is true or false');
+  });
+});

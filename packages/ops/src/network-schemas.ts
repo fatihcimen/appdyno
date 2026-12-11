@@ -1,3 +1,4 @@
+import { MAX_COUNT } from '@appdyno/flows';
 import { z } from 'zod';
 import { VIA } from './network-capture.js';
 import { App } from './step-schemas.js';
@@ -28,7 +29,7 @@ export const NetworkIn = z
     path: z.string().max(300).optional().describe('a body value: data.items[0].id'),
     shape: z.boolean().optional().describe('keys and types, no values'),
     diff: z.number().int().min(0).optional().describe('against this id'),
-    after: z.number().int().min(0).optional().describe('requests after this id'),
+    after: z.number().int().min(0).optional(),
     contains: z.string().max(200).optional(),
     method: z.string().max(10).optional(),
     status: z.string().max(6).optional().describe('404, 4xx, failed'),
@@ -40,7 +41,7 @@ export const NetworkIn = z
       .max(MAX_RULES)
       .optional()
       .describe(
-        'Each "host/path* [method=] [query=] [regex=] [has=] [op=] [when=]" then "status= body= (@file) type= header=", "fail=offline|timeout|reset|dns|tls|stall|cut", "to=host", "hold" or "set=path=value|Name: value|request Name: value" (the real answer changed), and delayMs= times= off. Replaces; [] clears; none lists',
+        "Each 'host/path* [method=] [query=] [regex=] [has=] [op=] [when=]' then 'status= body= (@file) type= header=', 'fail=offline|timeout|reset|dns|tls|stall|cut', 'to=host', 'hold' or 'set=path=value|Name: value|request Name: value' (the real answer changed), and delayMs= times= off. Replaces; [] clears; none lists",
       ),
     add: z.boolean().optional(),
     rule: z.string().optional(),
@@ -54,6 +55,8 @@ export const NetworkIn = z
       .optional()
       .describe('method= path= query= body= status= fail= Name: value a.b=value'),
     timeoutMs: z.number().int().min(0).max(60_000).optional(),
+    absent: z.boolean().optional(),
+    count: z.number().int().min(0).max(MAX_COUNT).optional(),
     from: z.string().max(1_000).optional().describe('rules from a request id or a .har'),
     unmatched: z.enum(['pass', 'fail']).optional().describe('a request no rule takes'),
     strict: z.boolean().optional().describe('a 5xx or failed request fails the action'),
@@ -61,7 +64,7 @@ export const NetworkIn = z
       .string()
       .max(100)
       .optional()
-      .describe('full, slow, edge, 3g, lte, offline, bytes/s down, "delayMs= down= up= loss="'),
+      .describe("full, slow, edge, 3g, lte, offline, bytes/s down, 'delayMs= down= up= loss='"),
   })
   .strict();
 

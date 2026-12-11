@@ -279,6 +279,8 @@ export function opCall(st: FlowStep, at: StepPlace): [string, Record<string, unk
             method: a.method,
             status: a.status,
             has: a.has,
+            absent: a.none,
+            count: a.count,
             after: at.after?.(),
           }),
           timeoutMs: a.timeoutMs ?? REPLAY_WAIT_MS,

@@ -41,6 +41,8 @@ export function networkSteps(
         method: a.method as string | undefined,
         status: a.status as string | undefined,
         has: a.has as string | undefined,
+        none: a.absent === true || undefined,
+        count: a.count as number | undefined,
         timeoutMs: a.timeoutMs as number | undefined,
       },
     );

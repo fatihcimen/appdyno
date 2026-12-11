@@ -125,9 +125,15 @@ export const SPECS = {
   network: { words: ['name', 'value?'] },
   /**
    * The app made a request, as `capture_network` `check` waits for one: by a part of its address, its method, its status and
-   * what its body holds. It looks only at requests since the run began.
+   * what its body holds. It looks only at requests since the run began. `none`: it made none in the whole wait, and
+   * `count=`: exactly that many.
    */
-  request: { words: ['part?'], text: ['method', 'status', 'has'], number: ['timeoutMs'] },
+  request: {
+    words: ['part?'],
+    text: ['method', 'status', 'has'],
+    number: ['timeoutMs', 'count'],
+    bool: ['none'],
+  },
   /**
    * A preparation the project names in `.appdyno/test.json`, whose command runs on this Mac: each `gives=` is a name
    * it prints a value for, as a `NAME=value` line, which the steps after it take.

@@ -33,7 +33,7 @@ import {
   type Capture,
 } from './network-capture.js';
 import { partLines } from './network-body.js';
-import { awaitRequest, searched } from './network-check.js';
+import { checked, searched } from './network-check.js';
 import { notRead } from './network-watch.js';
 import { harEntries } from './network-har.js';
 import { hostPort, ownProxyStarted, SEES_OWN } from './network-own.js';
@@ -250,7 +250,7 @@ export function networkOps(ctx: ServerContext) {
       name: 'capture_network',
       title: 'Network traffic',
       description:
-        "Capture an app's network traffic, mock and throttle it. paths: what each way sees; start (via proxy: appdyno's own or proxy host:port; probe: restarts the app, strict; bodies); read (id: one request whole; contains, method, status, has; har: an export; save: a .har); check: awaits a request; mock (rules; add; from; unmatched); throttle; release (id, edit): a held one; send (id, edit): again from this Mac; stop. The whole device: set_device network. Returns requests, bounded; installs no certificate.",
+        "Capture an app's network traffic, mock and throttle it. paths: what each way sees; start (via proxy: appdyno's own or proxy host:port; probe: restarts the app, strict; bodies); read (id: one request whole; har: an export; save: a .har); check: awaits a request (absent: none; count: exactly n); mock (rules; add; from; unmatched); throttle; release (id, edit): a held one; send (id, edit): again from this Mac; stop. Device-wide: set_device network. Returns requests, bounded; installs no certificate.",
       input: NetworkIn,
       output: NetworkOut,
       // it stands between the app and the hosts it talks to
@@ -258,8 +258,9 @@ export function networkOps(ctx: ServerContext) {
       // a read and a wait for a request change nothing: neither holds the device's turn, so a tap goes on beside a check
       readsOnly: ({ action }) => WAITS.includes(action),
       run: async ({ action, via, proxy, app, bodies, har, id, rules, add, throttle, ...given }) => {
-        const { strict, has, timeoutMs, from, unmatched, path, shape, diff, rule, edit, ...asked } =
+        const { strict, has, timeoutMs, from, unmatched, path, shape, diff, rule, edit, ...more } =
           given;
+        const { absent, count, ...asked } = more;
         const s = await ctx.session();
         const serial = s.device.serial;
         const now = captures.read(serial);
@@ -274,6 +275,8 @@ export function networkOps(ctx: ServerContext) {
           throw new ToolError('path, shape and diff go with read and id', 'INVALID_ARGUMENT');
         if (edit !== undefined && action !== 'release' && action !== 'send')
           throw new ToolError('edit goes with release and send', 'INVALID_ARGUMENT');
+        if ((absent ?? count) !== undefined && action !== 'check')
+          throw new ToolError('absent and count go with check', 'INVALID_ARGUMENT');
         if (action === 'release') return release(s, ctx.policy, now, id, edit, clean);
         if (action === 'send') return sendAgain(s, ctx.policy, now, { id, edit }, clean);
         if (action === 'paths') {
@@ -395,14 +398,8 @@ export function networkOps(ctx: ServerContext) {
             'has reads a body, and this capture keeps none: start with bodies: true',
             'INVALID_ARGUMENT',
           );
-        if (action === 'check') {
-          const again = async () => ((await readCapture(s, now, true)) ?? read).entries;
-          const found = shownOf(
-            await awaitRequest(again, detailOf(s, now), { ...asked, has, timeoutMs }, clean),
-          );
-          const t = `found: ${line(found, true)}`;
-          return reply(t, { done: t, entries: [found], source: now.via });
-        }
+        if (action === 'check')
+          return checked(s, now, read, { ...asked, has, timeoutMs }, { absent, count }, answers);
         if (id === undefined) {
           const found =
             has === undefined

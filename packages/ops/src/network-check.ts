@@ -1,11 +1,11 @@
 import { pause, type NetworkAnswer, type NetworkDetail, type NetworkEntry } from '@appdyno/core';
 import { bodyHas, bodyMatch, jsonOf, valueAt, valueText } from '@appdyno/flows';
-import { fits, type Filter } from './network-answer.js';
+import { fits, line, type Filter, type networkAnswers } from './network-answer.js';
 import { textsOf } from './network-messages.js';
-import { captures, wayOf } from './network-capture.js';
+import { captures, readCapture, wayOf, type Capture } from './network-capture.js';
 import { shortLine } from './network-watch.js';
 import type { Session } from './session.js';
-import { ToolError } from './tool.js';
+import { reply, ToolError } from './tool.js';
 
 const POLL_MS = 250;
 /** How long a check waits for its request where it is not told. */
@@ -31,6 +31,11 @@ export const keyed = (key: string | number | undefined, value: unknown) =>
 /** The request a check looks for: by a part of its address, its method, its status, and what a body of it holds. */
 export type Wanted = Filter & { has?: string | undefined; timeoutMs?: number | undefined };
 
+/** A request's headers and bodies by its id; `many`, many at once where the way reads many so, each read once. */
+type Detail = ((id: number) => Promise<NetworkDetail | undefined>) & {
+  many?: (ids: number[]) => Promise<Map<number, NetworkDetail>> | undefined;
+};
+
 /** The requests a read with `has` looks in: the latest that fit what else it asks, as each is read from the capture. */
 const MAX_SEARCHED = 200;
 
@@ -41,9 +46,7 @@ const MAX_SEARCHED = 200;
  */
 export async function searched<A extends Filter>(
   read: NetworkAnswer,
-  detail: ((id: number) => Promise<NetworkDetail | undefined>) & {
-    many?: (ids: number[]) => Promise<Map<number, NetworkDetail>> | undefined;
-  },
+  detail: Detail,
   asked: A,
   has: string,
 ): Promise<{ read: NetworkAnswer; asked: A & { among: ReadonlySet<number> } }> {
@@ -71,20 +74,31 @@ export async function searched<A extends Filter>(
   return { read: { ...read, ...(note && { note }) }, asked: { ...asked, among } };
 }
 
+/** What a check asks, as its answers say it after a space: ` POST /v1/pay 2xx has user=Ada`. */
+const askedOf = (w: Wanted, clean: (text: string) => string) => {
+  const words = [w.method, w.contains, w.status, ...(w.has === undefined ? [] : [`has ${w.has}`])];
+  const asked = clean(words.filter(Boolean).join(' '));
+  return asked ? ` ${asked}` : '';
+};
+const sinceOf = (w: Wanted) => (w.after === undefined ? '' : ` after id ${w.after}`);
+
+/** Requests by their place and their ids, as a check's answer names what it saw. */
+const named = (es: NetworkEntry[], clean: (text: string) => string) =>
+  es.map((e) => `${shortLine(e, clean)} (id ${e.id ?? 0})`).join('; ');
+
+const READ_HINT = 'capture_network read id gives it whole';
+
 /**
- * Waits until the capture has a finished request that fits, and gives it. When none came in time it refuses with the
- * one that came nearest and what of it differed, so that a miss says why with no read of the list.
+ * Looks at the capture until `enough` requests fit all a check asks, or its time has passed, and gives the last look:
+ * the requests past `after`, and those that fit, `enough` at the most. What has ended has its body read once; a socket
+ * or a stream is looked in while it is open, as its messages come then.
  */
-export async function awaitRequest(
+async function lookFor(
   read: () => Promise<NetworkEntry[]>,
-  /** `many`: many at once, where the way reads many so, what has ended read once, not at each look. */
-  detail: ((id: number) => Promise<NetworkDetail | undefined>) & {
-    many?: (ids: number[]) => Promise<Map<number, NetworkDetail>> | undefined;
-  },
+  detail: Detail,
   w: Wanted,
-  clean: (text: string) => string,
-): Promise<NetworkEntry> {
-  const timeoutMs = w.timeoutMs ?? CHECK_WAIT_MS;
+  enough: number,
+) {
   const body = w.has === undefined ? undefined : sideOf(w.has, 'request');
   const match = body && bodyMatch(body.rest);
   const ended = new Map<number, NetworkDetail | undefined>();
@@ -94,29 +108,37 @@ export async function awaitRequest(
       e.id === undefined ? undefined : ended.has(e.id) ? ended.get(e.id) : await detail(e.id);
     return textsOf(e, d, bodyOf(d, body.side)).some((t) => bodyHas(t, match));
   };
-  const end = Date.now() + timeoutMs;
-  let scoped: NetworkEntry[];
+  const end = Date.now() + (w.timeoutMs ?? CHECK_WAIT_MS);
   for (;;) {
-    scoped = (await read()).filter(
+    const scoped = (await read()).filter(
       (e) => e.url && (w.after === undefined || (e.id ?? Infinity) > w.after),
     );
-    // a socket or a stream is looked in while it is open, as its messages come then
     const looked = scoped.filter((e) => (!e.inFlight || e.kind) && fits(e, w));
     const unread = looked.flatMap((e) =>
       e.id === undefined || e.inFlight || ended.has(e.id) ? [] : [e.id],
     );
     const got = body && match && unread.length > 0 ? await detail.many?.(unread) : undefined;
     for (const id of got ? unread : []) ended.set(id, got?.get(id));
-    for (const e of looked) if (await holds(e)) return e;
-    if (Date.now() >= end) break;
+    const fit: NetworkEntry[] = [];
+    for (const e of looked) if (fit.length < enough && (await holds(e))) fit.push(e);
+    if (fit.length >= enough || Date.now() >= end) return { scoped, fit };
     await pause(Math.min(POLL_MS, Math.max(1, end - Date.now())));
   }
-  const asked = clean(
-    [w.method, w.contains, w.status, ...(w.has === undefined ? [] : [`has ${w.has}`])]
-      .filter(Boolean)
-      .join(' '),
-  );
-  const since = w.after === undefined ? '' : ` after id ${w.after}`;
+}
+
+/**
+ * Refuses a check that nothing fitted, with the request that came nearest and what of it differed, so that a miss says
+ * why with no read of the list.
+ */
+async function missed(
+  scoped: NetworkEntry[],
+  detail: Detail,
+  w: Wanted,
+  clean: (text: string) => string,
+): Promise<never> {
+  const body = w.has === undefined ? undefined : sideOf(w.has, 'request');
+  const match = body && bodyMatch(body.rest);
+  const asked = `no request${askedOf(w, clean)} in ${w.timeoutMs ?? CHECK_WAIT_MS} ms${sinceOf(w)}`;
   // what fits in most ways, and of those the newest
   const score = (e: NetworkEntry) =>
     Number(fits(e, { contains: w.contains })) * 4 +
@@ -126,11 +148,7 @@ export async function awaitRequest(
     (best, e) => (!best || score(e) >= score(best) ? e : best),
     undefined,
   );
-  if (!near)
-    throw new ToolError(
-      `no request${asked ? ` ${asked}` : ''} in ${timeoutMs} ms${since}: the app made none`,
-      'CHECK_FAILED',
-    );
+  if (!near) throw new ToolError(`${asked}: the app made none`, 'CHECK_FAILED');
   const differs = [
     ...(fits(near, { contains: w.contains }) ? [] : [`its address has no ${w.contains ?? ''}`]),
     ...(fits(near, { method: w.method }) ? [] : [`${near.method ?? 'GET'}, not ${w.method ?? ''}`]),
@@ -164,10 +182,92 @@ export async function awaitRequest(
     );
   }
   throw new ToolError(
-    `no request${asked ? ` ${asked}` : ''} in ${timeoutMs} ms${since}; nearest: ${shortLine(near, clean)} (id ${near.id ?? 0}): ${differs.join('; ')}`,
+    `${asked}; nearest: ${named([near], clean)}: ${differs.join('; ')}`,
     'CHECK_FAILED',
-    'capture_network read id gives it whole',
+    READ_HINT,
   );
+}
+
+/**
+ * Waits out the whole of the check's time, as one more may come until its end, and gives the `n` requests that fit.
+ * Refused at once where more than `n` fit, and at the end where fewer did, or where one that fits by its address and
+ * method has not ended: a check that passes on what did not come never passes on a request still under way.
+ */
+async function awaitCount(
+  read: () => Promise<NetworkEntry[]>,
+  detail: Detail,
+  w: Wanted,
+  n: number,
+  clean: (text: string) => string,
+): Promise<NetworkEntry[]> {
+  const { scoped, fit } = await lookFor(read, detail, w, n + 1);
+  const asked = askedOf(w, clean);
+  const some = (k: number) => `${k} request${k === 1 ? '' : 's'}`;
+  if (fit.length > n)
+    throw new ToolError(
+      `${some(fit.length)}${asked}${sinceOf(w)} came, where ${n === 0 ? 'none' : `only ${n}`} may: ${named(fit, clean)}`,
+      'CHECK_FAILED',
+      READ_HINT,
+    );
+  const ms = w.timeoutMs ?? CHECK_WAIT_MS;
+  const open = scoped.filter(
+    (e) => e.inFlight && !e.kind && fits(e, { contains: w.contains, method: w.method }),
+  );
+  if (open.length > 0)
+    throw new ToolError(
+      `${some(open.length)}${askedOf({ contains: w.contains, method: w.method }, clean)} had not ended in ${ms} ms, and may yet fit: ${named(open, clean)}`,
+      'CHECK_FAILED',
+      'a longer timeoutMs waits for it to end',
+    );
+  if (fit.length === n) return fit;
+  if (fit.length === 0) return missed(scoped, detail, w, clean);
+  throw new ToolError(
+    `only ${some(fit.length)}${asked} in ${ms} ms${sinceOf(w)}, where ${n} must: ${named(fit, clean)}`,
+    'CHECK_FAILED',
+    READ_HINT,
+  );
+}
+
+/**
+ * A check's answer, its capture read again at each look: the request it waited for, by its line with its id; or with
+ * `absent`, none, and with `count`, that many, in the whole of its wait.
+ */
+export async function checked(
+  s: Session,
+  now: Capture,
+  read: NetworkAnswer,
+  w: Wanted,
+  { absent, count }: { absent?: boolean | undefined; count?: number | undefined },
+  { clean, shownOf, detailOf }: ReturnType<typeof networkAnswers>,
+) {
+  if (absent && count !== undefined)
+    throw new ToolError('absent is count: 0: give one of them', 'INVALID_ARGUMENT');
+  const serial = s.device.serial;
+  // a capture stopped or begun anew in the wait sees none of what this one would: what it lacks is no pass
+  const again = async () => {
+    if (captures.read(serial)?.since !== now.since)
+      throw new ToolError(
+        `the capture on ${serial} ended during the wait`,
+        'CHECK_FAILED',
+        'capture_network start begins one anew',
+      );
+    return ((await readCapture(s, now, true)) ?? read).entries;
+  };
+  const detail = detailOf(s, now);
+  const n = absent ? 0 : count;
+  if (n === undefined) {
+    const { scoped, fit } = await lookFor(again, detail, w, 1);
+    const found = shownOf(fit[0] ?? (await missed(scoped, detail, w, clean)));
+    const t = `found: ${line(found, true)}`;
+    return reply(t, { done: t, entries: [found], source: now.via });
+  }
+  const found = (await awaitCount(again, detail, w, n, clean)).map(shownOf);
+  const ms = w.timeoutMs ?? CHECK_WAIT_MS;
+  const t =
+    n === 0
+      ? `none: no request${askedOf(w, clean)} in ${ms} ms${sinceOf(w)}`
+      : [`found ${n} in ${ms} ms:`, ...found.map((e) => line(e, true))].join('\n');
+  return reply(t, { done: t, entries: found, source: now.via });
 }
 
 /**
