@@ -397,6 +397,7 @@ NSTextField *MVCodeText(NSString *text) {
 }
 
 static BOOL gBehind;
+const double MVOffscreenAt = -30000;
 
 void MVPlaceBehind(BOOL behind) {
   gBehind = behind;

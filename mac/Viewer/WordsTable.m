@@ -200,6 +200,7 @@ const MVWordRow MVWordTable[] = {
     {"Push", "Bildirim"},
     {"Send Push…", "Bildirim Gönder…"},
     {"Send", "Gönder"},
+    {"Send to %@", "Gönder: %@"},
     {"Sending %@", "%@ gönderiliyor"},
     {"Type of push", "Bildirim türü"},
     {"Type", "Tür"},

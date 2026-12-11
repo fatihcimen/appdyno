@@ -83,17 +83,17 @@ static NSSet<NSString *> *knownSmall(void) {
     @"hub: Tools: MVBarButton index:5",
     @"hub: pane Apps: NSButton appFresh",
     @"hub: pane Data: NSButton dataReal",
-    @"hub: pane Links: MVBarButton linkApps",
-    @"hub: pane Links: NSButton linkFresh",
-    @"hub: pane Push: MVBarButton pushApps",
+    @"hub: send Link: MVBarButton linkApps",
+    @"hub: send Link: NSButton linkFresh",
+    @"hub: send Push: MVBarButton pushApps",
     @"settings: NSButton updatesByItself",
     @"window: network rules: NSSwitch networkRuleOn.0",
     @"window: network rules: NSSwitch networkRuleOn.1",
     @"window: pane Apps: NSButton appFresh",
     @"window: pane Data: NSButton dataReal",
-    @"window: pane Links: MVBarButton linkApps",
-    @"window: pane Links: NSButton linkFresh",
-    @"window: pane Push: MVBarButton pushApps",
+    @"window: send Link: MVBarButton linkApps",
+    @"window: send Link: NSButton linkFresh",
+    @"window: send Push: MVBarButton pushApps",
     @"window: pane Views: NSSlider viewsSpread"
   ]];
 }

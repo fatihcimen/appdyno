@@ -34,8 +34,6 @@ const PANES = [
   'network',
   'accessibility',
   'device',
-  'links',
-  'push',
 ];
 
 const until = untilWithin(30_000);

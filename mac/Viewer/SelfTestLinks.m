@@ -1,6 +1,7 @@
-// The Links pane in a window kept behind: how a person reaches it, what Return sends, and what an answer shows.
+// The Links pane, in the Send panel of a window kept behind: how a person reaches it, what Return sends, and what an answer shows.
 #import "Place.h"
 #import "SelfTest.h"
+#import "SendPanel.h"
 #import "WindowParts.h"
 #import "Words.h"
 #import <Carbon/Carbon.h>
@@ -15,6 +16,29 @@ static BOOL typesInto(NSWindow *window, NSTextField *field) {
   return [editing isKindOfClass:NSTextView.class] && [(NSTextView *)editing delegate] == (id)field;
 }
 
+/// The keyboard as a person's command left it: the panel's, its field typing at once, by the one place that gives it. A
+/// click on the device gives it back, and nothing but a command asks for it again: not the pane shown again, an answer,
+/// nor its title. Nothing a test keeps behind is key: given the keyboard, the panel stands as key in its place, and gives
+/// it up as AppKit takes it from the panel for a click on another window.
+static void checkKeyboard(MVWindow *window, MVSendPanel *send, NSTextField *field) {
+  NSWindow *panel = send.panel, *device = window.nsWindow;
+  BOOL asked = panel.isKeyWindow && typesInto(panel, field);
+  NSPoint at = [window.screenView convertPoint:NSMakePoint(NSMidX(window.screenView.bounds), NSMidY(window.screenView.bounds)) toView:nil];
+  for (NSNumber *type in @[@(NSEventTypeLeftMouseDown), @(NSEventTypeLeftMouseUp)])
+    [device sendEvent:[NSEvent mouseEventWithType:(NSEventType)type.unsignedIntegerValue location:at modifierFlags:0 timestamp:NSProcessInfo.processInfo.systemUptime windowNumber:device.windowNumber context:nil eventNumber:0 clickCount:1 pressure:1]];
+  [panel resignKeyWindow];
+  [window showPane:MVPaneLinks];
+  [window.inspector.links show:@{@"op": @"answer",
+                                 @"name": @"openLink",
+                                 @"recent": @[],
+                                 @"app": @"dev.app"}];
+  [send retitle];
+  MVPump(0.1);
+  NSEvent *key = [NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint modifierFlags:NSEventModifierFlagCommand timestamp:0 windowNumber:device.windowNumber context:nil characters:@"h" charactersIgnoringModifiers:@"h" isARepeat:NO keyCode:kVK_ANSI_H];
+  MVCheck(@"links: Open Link gives the panel the keyboard and its field types at once, and a click on the device takes it back for good", asked && !panel.isKeyWindow && device.canBecomeKeyWindow && send.shown && MVShortcutMayAct(key, (MVOffscreenWindow *)device), [NSString stringWithFormat:@"asked %d, key after %d", asked, panel.isKeyWindow]);
+  [panel makeFirstResponder:field];
+}
+
 /// Command and an arrow while a person types a link: the field's, where the menu's Rotate and Volume took them first.
 static void checkCaretKeys(MVWindow *window, NSTextField *field) {
   NSMenu *device = MVControlMenu(@"Device", nil);
@@ -22,14 +46,17 @@ static void checkCaretKeys(MVWindow *window, NSTextField *field) {
   BOOL waits = YES;
   for (NSString *name in @[@"rotateLeft", @"rotateRight", @"volumeUp", @"volumeDown"]) waits = waits && ![validates validateUserInterfaceItem:[device itemAtIndex:[device indexOfItemWithRepresentedObject:name]]];
   NSMenuItem *home = [device itemAtIndex:[device indexOfItemWithRepresentedObject:@"home"]];
-  NSTextView *editor = (NSTextView *)window.nsWindow.firstResponder;
+  NSWindow *panel = field.window;
+  NSTextView *editor = (NSTextView *)panel.firstResponder;
   [editor insertText:@"https://example.test/a" replacementRange:NSMakeRange(NSNotFound, 0)];
   NSString *left = [NSString stringWithFormat:@"%C", (unichar)NSLeftArrowFunctionKey];
-  [window.nsWindow sendEvent:[NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint modifierFlags:NSEventModifierFlagCommand | NSEventModifierFlagFunction timestamp:0 windowNumber:window.nsWindow.windowNumber context:nil characters:left charactersIgnoringModifiers:left isARepeat:NO keyCode:kVK_LeftArrow]];
+  [panel sendEvent:[NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint modifierFlags:NSEventModifierFlagCommand | NSEventModifierFlagFunction timestamp:0 windowNumber:panel.windowNumber context:nil characters:left charactersIgnoringModifiers:left isARepeat:NO keyCode:kVK_LeftArrow]];
   MVCheck(@"keys: typing a link, Command and an arrow move its caret, and turn and sound nothing of the device", waits && [validates validateUserInterfaceItem:home] && editor.selectedRange.location == 0, [NSString stringWithFormat:@"caret at %lu", (unsigned long)editor.selectedRange.location]);
+  // as a click on the device gives it the keyboard, and the field none
+  [panel makeFirstResponder:nil];
   [window.nsWindow makeFirstResponder:window.screenView];
   MVCheck(@"keys: and they are the device's again once it has the keyboard", [validates validateUserInterfaceItem:[device itemAtIndex:[device indexOfItemWithRepresentedObject:@"rotateLeft"]]], nil);
-  [window.nsWindow makeFirstResponder:field];
+  [panel makeFirstResponder:field];
   field.stringValue = @"";
 }
 
@@ -150,18 +177,22 @@ void MVCheckLinks(void) {
   [window pokeMenu:@"openLink"];
   MVPump(0.3);
   NSTextField *field = [pane valueForKey:@"_field"];
-  MVCheck(@"links: Open Link in More shows the pane, its field taking the keyboard", window.inspecting && window.inspector.chosen == MVPaneLinks && typesInto(window.nsWindow, field), NSStringFromClass([window.nsWindow.firstResponder class]));
+  MVSendPanel *send = window.inspector.send;
+  NSWindow *panel = pane.window;
+  MVCheck(@"links: Open Link in More shows the Send panel on Link, its field taking the keyboard, and leaves the Inspector as it was", send.shown && panel == send.panel && send.chosen == MVPaneLinks && !window.inspecting && typesInto(panel, field), NSStringFromClass([panel.firstResponder class]));
+  MVCheck(@"links: the panel names its device, floats over the app's windows, and a click on its buttons takes no keyboard", [panel.title isEqual:MVFormat(@"Send to %@", @[@"links"])] && send.panel.floatingPanel && send.panel.becomesKeyOnlyIfNeeded, panel.title);
   MVCheck(@"links: the pane asks for this device's recent links and the app in front as it shows", sent.count == 1 && [sent[0][@"name"] isEqual:@"links"], sent.description);
+  checkKeyboard(window, send, field);
   checkCaretKeys(window, field);
   [pane show:@{@"op": @"answer",
                @"name": @"openLink",
                @"recent": @[],
                @"app": @"dev.app"}];
-  MVCheck(@"links: its field and button say what they are to a screen reader", [field.accessibilityLabel isEqual:MVWord(@"Link to open")] && [MVFindControl(window.nsWindow.contentView, @"openLinkGo").accessibilityLabel isEqual:MVControlTitle(@"openLink")], nil);
+  MVCheck(@"links: its field and button say what they are to a screen reader", [field.accessibilityLabel isEqual:MVWord(@"Link to open")] && [MVFindControl(panel.contentView, @"openLinkGo").accessibilityLabel isEqual:MVControlTitle(@"openLink")], nil);
   [sent removeAllObjects];
   [pane fill:@"  appdyno-fixture://open/form " app:nil];
-  MVPressReturn(window.nsWindow);
-  MVPressReturn(window.nsWindow);
+  MVPressReturn(panel);
+  MVPressReturn(panel);
   MVCheck(@"links: Return sends the link, once, until its answer comes, in the app in front", sent.count == 1 && [sent[0][@"name"] isEqual:@"openLink"] && [sent[0][@"url"] isEqual:@"appdyno-fixture://open/form"] && [sent[0][@"app"] isEqual:@"dev.app"], sent.description);
   MVCheck(@"links: and says it is opening", [pane.answer.said containsString:@"appdyno-fixture://open/form"], pane.answer.said);
   checkAnswers(pane, sent);

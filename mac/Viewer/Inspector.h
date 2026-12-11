@@ -291,7 +291,7 @@ enum { MVPanePerf,
 
 /// What goes in the Inspector: a row of symbols, one to a pane, and the name of the one chosen on a line of its own. A pane
 /// is made the first time it is shown or told something.
-@class MVAppsPane;
+@class MVAppsPane, MVSendPanel;
 @interface MVInspector : NSView <MVStaged>
 - (instancetype)initWithFrame:(NSRect)frame target:(id)target;
 /// The device's own views, which name its stage: in the hub the Inspector stands apart from them, in the room's slot.
@@ -308,6 +308,8 @@ enum { MVPanePerf,
 @property(nonatomic, readonly) MVAppsPane *apps;
 @property(nonatomic, readonly) MVLinkPane *links;
 @property(nonatomic, readonly) MVPushPane *push;
+/// Links and Push, in a panel of their own beside the device, made as it is first wanted.
+@property(nonatomic, readonly) MVSendPanel *send;
 @property(nonatomic, readonly) MVDevicePane *device;
 @property(nonatomic, readonly) MVLogPane *logs;
 @property(nonatomic, readonly) MVNetworkPane *network;
@@ -322,6 +324,8 @@ enum { MVPanePerf,
 - (nullable NSView *)madePane:(NSInteger)pane;
 /// A pane taken out and let go of, as its window goes: each in a pass of its own.
 - (void)letGoOfPane:(NSInteger)pane;
+/// The Send panel closed where it was made, as its device leaves the window.
+- (void)closeSend;
 /// The pane chosen put back, where the slot took it out, in the pass after: one made a moment ago stands then too, as it would.
 - (void)placeChosen;
 /// The pane an `answer` is for, by its name.

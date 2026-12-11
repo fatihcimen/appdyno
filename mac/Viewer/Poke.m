@@ -1,4 +1,5 @@
 // A window's own events, sent to itself: how it is driven with no person and nothing brought forward, and how it is looked at.
+#import "SendPanel.h"
 #import "Viewer.h"
 #import "Window.h"
 #import <dlfcn.h>
@@ -101,6 +102,12 @@ NSDictionary *MVClickControl(NSWindow *window, NSView *_Nullable button, NSStrin
   if (!button && network.isVisible) {
     in = network.attachedSheet ?: network;
     button = MVFindControl(in.contentView.superview ?: in.contentView, name);
+  }
+  // then the Send panel's, while it stands
+  NSWindow *send = self.inspector.send.panel;
+  if (!button && send.isVisible) {
+    in = send;
+    button = MVFindControl(send.contentView, name) ?: named(send.contentView, name);
   }
   if (!button) {
     in = self.nsWindow;

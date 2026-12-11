@@ -70,6 +70,7 @@ void MVGiveWay(NSSplitViewItem *item, BOOL narrow, BOOL *gaveWay) {
   // again puts back the pane it shows, and each other as it is shown
   if (was && was != pane) {
     was.hidden = YES;
+    if ([was isKindOfClass:MVInspector.class]) [(MVInspector *)was closeSend];
     __weak MVInspectorSlot *weak = self;
     __weak NSView *gone = was;
     NSMutableArray<dispatch_block_t> *steps = [NSMutableArray array];

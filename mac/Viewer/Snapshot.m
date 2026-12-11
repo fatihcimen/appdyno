@@ -9,6 +9,7 @@
 typedef CGImageRef (*MVCapture)(CGRect, CGWindowListOption, CGWindowID, CGWindowImageOption);
 
 @implementation MVOffscreenWindow
+@synthesize offscreen = _offscreen, poses = _poses;
 - (NSRect)constrainFrameRect:(NSRect)rect toScreen:(NSScreen *)screen {
   return self.offscreen ? rect : [super constrainFrameRect:rect toScreen:screen];
 }
@@ -29,6 +30,11 @@ typedef CGImageRef (*MVCapture)(CGRect, CGWindowListOption, CGWindowID, CGWindow
   self.personHere = NO;
 }
 @end
+
+MVShow MVShowOf(BOOL focus, BOOL behind) {
+  if (behind) return MVShowBehind;
+  return focus ? MVShowFocused : MVShowFront;
+}
 
 BOOL MVShortcutMayAct(NSEvent *_Nullable current, MVOffscreenWindow *window) {
   return current.type != NSEventTypeKeyDown || window.personHere;

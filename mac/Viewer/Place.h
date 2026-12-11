@@ -142,6 +142,8 @@ NSImage *_Nullable MVPictureFitting(id source, NSSize points, CGSize *_Nullable 
 /// Where a copy goes: nowhere a person would meet it, for a window kept behind for a test.
 NSPasteboard *MVPlaceBoard(void);
 void MVPlaceBehind(BOOL behind);
+/// Where a window kept behind for a test stands: far from every screen a Mac can have.
+extern const double MVOffscreenAt;
 BOOL MVPlaceIsBehind(void);
 /// Says on a button that its copy was made, for a moment and to a screen reader too.
 void MVSayCopied(NSButton *button);

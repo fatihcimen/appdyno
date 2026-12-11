@@ -1,5 +1,6 @@
 // A window's bar and what its controls do.
 #import "Network.h"
+#import "SendPanel.h"
 #import "WindowParts.h"
 #import "Words.h"
 
@@ -116,8 +117,9 @@ static NSMutableArray<MVToolbar *> *keptIn(NSView *room) {
 }
 
 - (void)control:(id)sender {
+  // a key acts where a person is: in the window, or in its Send panel, which only a person's click or ask makes key
+  if (!MVShortcutMayAct(NSApp.currentEvent, _window) && !_inspector.send.panel.isKeyWindow) return;
   // a menu's item by what it holds, a bar's button by its identifier: a button answers `representedObject` too, with nil
-  if (!MVShortcutMayAct(NSApp.currentEvent, _window)) return;
   NSString *name = [sender isKindOfClass:NSMenuItem.class] ? [sender representedObject] : [sender identifier];
   if ([name isEqual:@"more"]) return [self showMore:sender];
   if ([name isEqual:@"status"]) return [self showNumbers:sender];
@@ -163,24 +165,24 @@ static NSMutableArray<MVToolbar *> *keptIn(NSView *room) {
   }
   if ([name isEqual:@"both"]) return MVEmitFrom(_view, @{@"op": @"control", @"name": name});
   if ([name isEqual:@"journey"]) return [self askJourney];
-  if ([name isEqual:@"openLink"] || [name isEqual:@"push"]) {
-    [self showPane:[name isEqual:@"push"] ? MVPanePush : MVPaneLinks];
-    return [name isEqual:@"push"] ? [_inspector.push focus] : [_inspector.links focus];
-  }
+  if ([name isEqual:@"openLink"] || [name isEqual:@"push"]) return [_inspector.send show:[name isEqual:@"push"] ? MVPanePush : MVPaneLinks focus:YES];
   [_view pressButton:name];
 }
 
 /// Command and an arrow move the caret of a field a person types in, and a menu's keys go before the field's: while one
-/// has the keyboard, the device's turn and volume on those keys wait, and the field has them.
-static BOOL caretKey(id<NSValidatedUserInterfaceItem> item, NSWindow *window) {
+/// has the keyboard, the device's turn and volume on those keys wait, and the field has them. The Send panel's field has
+/// it while the panel is key, or nothing is, as for a test.
+static BOOL caretKey(id<NSValidatedUserInterfaceItem> item, NSWindow *window, NSPanel *_Nullable send) {
   NSString *key = [(id)item isKindOfClass:NSMenuItem.class] ? ((NSMenuItem *)item).keyEquivalent : @"";
   unichar c = key.length == 1 ? [key characterAtIndex:0] : 0;
-  return c >= NSUpArrowFunctionKey && c <= NSRightArrowFunctionKey && [window.firstResponder isKindOfClass:NSText.class];
+  BOOL typing = [window.firstResponder isKindOfClass:NSText.class];
+  if (send.isVisible && (send.isKeyWindow || !NSApp.keyWindow)) typing |= [send.firstResponder isKindOfClass:NSText.class];
+  return c >= NSUpArrowFunctionKey && c <= NSRightArrowFunctionKey && typing;
 }
 
 - (BOOL)validateUserInterfaceItem:(id<NSValidatedUserInterfaceItem>)item {
   if (item.action != @selector(control:)) return YES;
-  if (caretKey(item, _window)) return NO;
+  if (caretKey(item, _window, _inspector.send.panel)) return NO;
   id object = [(id)item respondsToSelector:@selector(representedObject)] ? [(id)item representedObject] : nil;
   if ([object isEqual:@"frame"]) [(NSMenuItem *)item setState:_frame.showsFrame ? NSControlStateValueOn : NSControlStateValueOff];
   if ([object isEqual:@"inspector"]) [(NSMenuItem *)item setState:self.inspecting ? NSControlStateValueOn : NSControlStateValueOff];

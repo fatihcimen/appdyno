@@ -1,0 +1,38 @@
+// How a window shows itself: kept off every screen for a test, in front, or with the keyboard, which only a person gives
+// it, by `--focus` or a command of the app's own, or a click.
+#import <AppKit/AppKit.h>
+
+NS_ASSUME_NONNULL_BEGIN
+
+/// A window a test keeps off every screen, and draws as key there.
+@protocol MVKeptBehind <NSObject>
+@property(nonatomic) BOOL offscreen;
+/// Drawn as the key window, with no keyboard: for a picture of it, or where a test's window is given the keyboard.
+@property(nonatomic) BOOL poses;
+@end
+
+/// A window kept off every screen: it never shows, and the window server still composites it.
+@interface MVOffscreenWindow : NSWindow <MVKeptBehind>
+/// A person's mouse came down in it since it last had the keyboard, or they asked for it with `--focus`. Being key is not
+/// enough for a device to hear anything: a window may be handed the keyboard by what started it, with a person typing elsewhere.
+@property(nonatomic) BOOL personHere;
+@end
+
+/// Whether what `current` is may act on a device from `window`: a shortcut lands in whatever is key, and only counts in a
+/// window a person has clicked.
+BOOL MVShortcutMayAct(NSEvent *_Nullable current, MVOffscreenWindow *window);
+
+/// Kept behind, in front with no keyboard, with it as a person's `--focus` asked, the app coming forward too, or with it as
+/// a person asked by a command of the app's, which is in front already.
+typedef NS_ENUM(NSInteger, MVShow) { MVShowBehind,
+                                     MVShowFront,
+                                     MVShowFocused,
+                                     MVShowAsked };
+
+/// How a window of a device shows itself as it opens. Only a person's `--focus` gives it the keyboard; a click does the rest.
+MVShow MVShowOf(BOOL focus, BOOL behind);
+/// The one place a window is given the keyboard. One a test keeps behind comes forward for nothing, and stands as key
+/// where it is.
+void MVPresent(NSWindow *window, MVShow how);
+
+NS_ASSUME_NONNULL_END

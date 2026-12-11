@@ -7,6 +7,7 @@
 #import "HubParts.h"
 #import "Place.h"
 #import "SelfTest.h"
+#import "SendPanel.h"
 #import "Settings.h"
 #import "ViewsPane.h"
 #import "WindowParts.h"
@@ -127,6 +128,18 @@ static NSDictionary *catalog(BOOL android) {
                            @"models": @[@"a"]}]};
 }
 
+/// The Send panel beside a device, on each of its panes, as the device's window looks.
+static void lookAtSend(MVWindow *device, NSWindow *beside, NSString *where) {
+  for (NSNumber *pane in @[@(MVPaneLinks), @(MVPanePush)]) {
+    [device showPane:pane.integerValue];
+    NSPanel *panel = device.inspector.send.panel;
+    panel.appearance = beside.appearance;
+    MVPump(0.05);
+    look(panel, [NSString stringWithFormat:@"%@: send %@", where, pane.integerValue == MVPanePush ? @"Push" : @"Link"]);
+  }
+  [device.inspector closeSend];
+}
+
 /// A sheet the hub raised, looked at, then put away by its Cancel.
 static void lookAtSheet(NSWindow *window, NSString *surface) {
   NSWindow *sheet = window.attachedSheet;
@@ -157,11 +170,13 @@ static void sweepHub(NSAppearanceName appearance, NSSize size) {
   [window setContentSize:size];
   look(window, @"hub: a device chosen");
   for (NSInteger pane = 0; pane < MVPanes; pane++) {
+    if (MVSendsFrom(pane)) continue;
     [room showPane:pane];
     // the Device pane's rows come a row a pass, each on a wake of its own
     MVPump(pane == MVPaneDevice ? 0.8 : 0.05);
     look(window, [NSString stringWithFormat:@"hub: pane %@", kPanes[pane]]);
   }
+  lookAtSend(room, window, @"hub");
   for (NSString *place in @[@"Connect a Phone", @"Goals", @"Tools", @"AI Clients", @"Help"]) {
     [hub goTo:place];
     // Tools' sections come a section a pass
@@ -345,6 +360,7 @@ static void sweepWindow(NSAppearanceName appearance, NSSize size) {
   look(window.nsWindow, @"window: the numbers beside it");
   [window toggleHud];
   for (NSInteger pane = 0; pane < MVPanes; pane++) {
+    if (MVSendsFrom(pane)) continue;
     [window showPane:pane];
     fill(window, pane);
     // the Inspector opening fits the window to its device: the size asked comes after
@@ -352,6 +368,7 @@ static void sweepWindow(NSAppearanceName appearance, NSSize size) {
     MVPump(pane == MVPaneDevice ? 0.8 : 0.05);
     look(window.nsWindow, [NSString stringWithFormat:@"window: pane %@", kPanes[pane]]);
   }
+  lookAtSend(window, window.nsWindow, @"window");
   sweepNetwork(window, size);
   [window.nsWindow orderOut:nil];
 }

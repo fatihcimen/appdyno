@@ -50,8 +50,6 @@ const PANES = [
   'tabNetwork',
   'tabAccessibility',
   'tabDevice',
-  'tabLinks',
-  'tabPush',
 ];
 const isOurs = (...keys: (string | undefined)[]) =>
   keys.some((k) => k !== undefined && ours.has(k));

@@ -2,14 +2,14 @@
 // its controls and the Inspector. The picture's view is exactly the device's screen, so its maths never hear of a frame.
 #import "Defaults.h"
 #import "Network.h"
+#import "Place.h"
+#import "SendPanel.h"
 #import "Toast.h"
 #import "WindowParts.h"
 #import "Words.h"
 
 // a new window takes at most this much of the screen
 static const double kFitScreen = 0.85;
-// far from every screen a Mac can have
-static const double kOffscreenAt = -30000;
 static const double kMargin = 24, kTop = 68, kBottom = 24, kInset = 10;
 static const double kFirstFrameSeconds = 0.2;
 /// A device folded or turned: its new shape fades in over the old, as a view's content changes.
@@ -18,11 +18,6 @@ static const CGSize kSmallest = {380, 420};
 // wide enough that a toolbar shows all it has; a person can go narrower, and it folds into its own menu
 static const double kOpensWide = 780;
 static NSString *const kFrameDefault = @"showsDeviceFrame";
-
-MVShow MVShowOf(BOOL focus, BOOL behind) {
-  if (behind) return MVShowBehind;
-  return focus ? MVShowFocused : MVShowFront;
-}
 
 @implementation MVWindow {
   /// The network is read for what this window shows.
@@ -312,21 +307,29 @@ MVShow MVShowOf(BOOL focus, BOOL behind) {
   else MVToast(_window, words, nil, nil);
 }
 
-void MVPresent(MVOffscreenWindow *window, MVShow how) {
+void MVPresent(NSWindow *window, MVShow how) {
+  id<MVKeptBehind> kept = [window conformsToProtocol:@protocol(MVKeptBehind)] ? (id<MVKeptBehind>)window : nil;
   switch (how) {
     case MVShowBehind:
-      window.offscreen = YES;
-      [window setFrameOrigin:NSMakePoint(kOffscreenAt, kOffscreenAt)];
+      kept.offscreen = YES;
+      [window setFrameOrigin:NSMakePoint(MVOffscreenAt, MVOffscreenAt)];
       [window orderBack:nil];
       break;
     case MVShowFront:
       [window orderFrontRegardless];
       break;
     case MVShowFocused:
-      window.personHere = YES;
+      if ([window isKindOfClass:MVOffscreenWindow.class]) ((MVOffscreenWindow *)window).personHere = YES;
       NSApp.activationPolicy = NSApplicationActivationPolicyRegular;
+      __attribute__((fallthrough));
+    case MVShowAsked:
+      // nothing a test keeps behind can be key, nor comes forward for it
+      if (kept.offscreen) {
+        kept.poses = YES;
+        break;
+      }
       [window makeKeyAndOrderFront:nil];
-      [NSApp activateIgnoringOtherApps:YES];
+      if (how == MVShowFocused) [NSApp activateIgnoringOtherApps:YES];
       break;
   }
 }
@@ -342,6 +345,7 @@ void MVPresent(MVOffscreenWindow *window, MVShow how) {
 }
 
 - (void)showPane:(NSInteger)pane {
+  if (MVSendsFrom(pane)) return [_inspector.send show:pane focus:NO];
   if (!self.inspecting) [self openInspector:YES];
   [_inspector showPane:pane];
 }

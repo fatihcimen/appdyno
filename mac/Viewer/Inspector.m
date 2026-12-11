@@ -7,11 +7,12 @@
 #import "Network.h"
 #import "PaneHead.h"
 #import "Place.h"
+#import "SendPanel.h"
 #import "ViewsPane.h"
 #import "Window.h"
 #import "Words.h"
 
-// twelve symbols share the Inspector's width, as the system's own Inspectors set them out: a row of their own, edge to edge
+// ten symbols share the Inspector's width, as the system's own Inspectors set them out: a row of their own, edge to edge
 static const double kTabHigh = 26, kTabRound = 6, kTabsInset = 10, kInset = 16;
 
 /// The panes in the order their symbols stand, by the index `showPane:` takes.
@@ -42,6 +43,7 @@ static const struct {
   /// What the Performance and Flow panes' rows send to, as they are made.
   __weak id _target;
   MVNumbers *_counted;
+  MVSendPanel *_send;
   BOOL _appsShown, _activityAsked;
   BOOL _open;
 }
@@ -54,6 +56,7 @@ static const struct {
   if ((self = [super initWithFrame:frame])) {
     NSMutableArray *tabs = [NSMutableArray array];
     for (NSInteger i = 0; i < MVPanes; i++) {
+      if (MVSendsFrom(i)) continue;
       // not by `buttonWithImage:`, which sizes each by the system's cell, ten times over as a room opens: a tab's size is
       // the row's share
       NSButton *tab = [[MVBarButton alloc] initWithFrame:NSZeroRect];
@@ -74,7 +77,7 @@ static const struct {
     _tabs = tabs;
     NSStackView *row = [NSStackView stackViewWithViews:tabs];
     row.distribution = NSStackViewDistributionFillEqually;
-    // a point between each: twelve at the Inspector's width are 24 points wide
+    // a point between each: ten at the Inspector's width are 29 points wide
     row.spacing = 1;
     NSView *rule = MVSeparator();
     _paneName = MVText(@"", MVStyleTitle);
@@ -182,6 +185,7 @@ static const struct {
 }
 
 - (void)letGoOfPane:(NSInteger)pane {
+  if (MVSendsFrom(pane)) [_send close];
   [_panes[pane] removeFromSuperview];
   if (_unplaced == _panes[pane]) _unplaced = nil;
   _panes[pane] = nil;
@@ -229,6 +233,19 @@ static const struct {
 
 - (MVPushPane *)push {
   return (MVPushPane *)[self paneAt:MVPanePush];
+}
+
+- (MVSendPanel *)send {
+  return _send ?: (_send = [[MVSendPanel alloc] initWithInspector:self]);
+}
+
+- (void)closeSend {
+  [_send close];
+}
+
+- (void)setDeviceName:(nullable NSString *)deviceName {
+  _deviceName = [deviceName copy];
+  [_send retitle];
 }
 
 - (MVViewsPane *)views {
@@ -315,6 +332,7 @@ static const struct {
 }
 
 - (void)showPane:(NSInteger)pane {
+  if (MVSendsFrom(pane)) return [self.send show:pane focus:NO];
   [self mark:pane];
   // a pane's own control stands at the end of the line of its name, while it is the pane that shows
   [_paneTool removeFromSuperview];
@@ -339,10 +357,12 @@ static const struct {
       [self placeUnplaced];
     }]);
   } else if (!shown.superview) [self place:shown];
-  for (int i = 0; i < MVPanes; i++) _panes[i].hidden = i != pane;
+  // the Send panel's are its own to show
+  for (int i = 0; i < MVPanes; i++)
+    if (!MVSendsFrom(i)) _panes[i].hidden = i != pane;
   [self watchPanes];
   if (self.onPane) self.onPane();
-  if (pane == MVPaneLinks || pane == MVPanePush || pane == MVPaneDevice) [(id<MVSendPane>)shown ask];
+  if (pane == MVPaneDevice) [(id<MVSendPane>)shown ask];
 }
 
 /// The head a pane wears, where it wears one.

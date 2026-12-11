@@ -6,6 +6,7 @@
 // device's room and its panes are judged again in a real hub, by its probe (`device-tests/mac-speed.test.ts`).
 #import "HubParts.h"
 #import "SelfTest.h"
+#import "SendPanel.h"
 #import "Words.h"
 
 /// A pass of the main thread a person feels as a hitch, while a device streams.
@@ -176,6 +177,7 @@ static void checkRoom(MVHub *hub) {
   // another device chosen after a look through the Inspector, its stream come while the choice's pass still runs, as the
   // parent's attach can: the one before leaves, its panes taken out later, and the next stands with the bar it left
   for (NSInteger pane = 0; pane < MVPanes; pane++) {
+    if (MVSendsFrom(pane)) continue;
     [room showPane:pane];
     timed(window, ^{
       ranOut();
@@ -299,7 +301,8 @@ static void checkPanes(void) {
   MVCheck(@"panes: a window whose Network pane never showed closes at once, and makes none", [window windowShouldClose:window.nsWindow] && ![window.inspector madePane:MVPaneNetwork], nil);
   NSMutableArray<NSString *> *said = [NSMutableArray array];
   NSMutableArray<NSString *> *panes = [NSMutableArray array];
-  for (NSInteger pane = 0; pane < MVPanes; pane++) [panes addObject:@(pane).stringValue];
+  for (NSInteger pane = 0; pane < MVPanes; pane++)
+    if (!MVSendsFrom(pane)) [panes addObject:@(pane).stringValue];
   Twice longest = twice(panes, said, ^double(NSString *pane) {
     return longestPass(window.nsWindow, ^{
       [window showPane:pane.integerValue];
@@ -309,6 +312,12 @@ static void checkPanes(void) {
   // the two a person meets with most controls, and which held the window longest
   double network = firstOf(said, @(MVPaneNetwork).stringValue), device = firstOf(said, @(MVPaneDevice).stringValue);
   MVJudgeTime(@"speed: the Network and Device panes, the first time, within a pass a person does not feel", network < kOftenMs && device < kOftenMs, [NSString stringWithFormat:@"Network %.1f ms, Device %.1f ms, each its longest pass", network, device]);
+  // the Send panel, a window of its own made the first time it is asked for
+  double send = longestPass(window.nsWindow, ^{
+    [window showPane:MVPaneLinks];
+  });
+  MVJudgeTime(@"speed: the Send panel comes up the first time within a pass a person does not feel", send < kStallMs, [NSString stringWithFormat:@"%.1f ms, its longest pass (budget %.0f ms)", send, kStallMs]);
+  [window.inspector closeSend];
   // a HAR of thousands opened, as a long session's export is: each of its rows' words was folded for a filter of none
   NSMutableArray<NSDictionary *> *many = [NSMutableArray array];
   for (int i = 0; i < 3000; i++) [many addObject:@{@"id": @(i),

@@ -143,10 +143,8 @@ static NSSet<NSString *> *knownUnreached(void) {
     @"hub: pane Data",
     @"hub: pane Device",
     @"hub: pane Flows",
-    @"hub: pane Links",
     @"hub: pane Logs",
     @"hub: pane Network",
-    @"hub: pane Push",
     @"hub: pane Views",
     @"hub: toolbar appSwitch",
     @"hub: toolbar back",
@@ -159,10 +157,8 @@ static NSSet<NSString *> *knownUnreached(void) {
     @"window: pane Data",
     @"window: pane Device",
     @"window: pane Flows",
-    @"window: pane Links",
     @"window: pane Logs",
     @"window: pane Network",
-    @"window: pane Push",
     @"window: pane Views",
     @"window: toolbar both"
   ]];
@@ -171,8 +167,9 @@ static NSSet<NSString *> *knownUnreached(void) {
 /// Each toolbar item and each Inspector pane reached from the menu bar too (TB5, MK2): a person who works by the
 /// keyboard, or looks for a command in the menus, finds every one there.
 static void checkParity(NSArray<NSMenu *> *menus) {
-  NSArray *toolbar = @[@"back", @"home", @"appSwitch", @"lock", @"screenshot", @"record", @"recordFlow", @"hud", @"both"];
-  NSArray *panes = @[@"Performance", @"Flows", @"Apps", @"Activity", @"Logs", @"Network", @"Accessibility", @"Device", @"Links", @"Push", @"Views", @"Data"];
+  // and the Send panel's two, by the items that open it
+  NSArray *toolbar = @[@"back", @"home", @"appSwitch", @"lock", @"screenshot", @"record", @"recordFlow", @"hud", @"both", @"openLink", @"push"];
+  NSArray *panes = @[@"Performance", @"Flows", @"Apps", @"Activity", @"Logs", @"Network", @"Accessibility", @"Device", @"Views", @"Data"];
   NSMutableOrderedSet<NSString *> *unreached = [NSMutableOrderedSet orderedSet];
   for (NSMenu *menu in menus) {
     NSString *which = menu == menus.firstObject ? @"hub" : @"window";

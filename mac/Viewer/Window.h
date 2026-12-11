@@ -2,6 +2,7 @@
 #import "Inspector.h"
 #import "Mood.h"
 #import "Poke.h"
+#import "Present.h"
 #import "Style.h"
 #import "Viewer.h"
 
@@ -124,20 +125,6 @@ NSView *MVGlass(NSView *content, double radius, BOOL holdsControls);
 void MVShowPane(NSView *pane, BOOL shown);
 /// Panes that merge as they near each other, and share one pass.
 NSView *MVGlassGroup(NSView *content);
-
-/// A window kept off every screen: it never shows, and the window server still composites it.
-@interface MVOffscreenWindow : NSWindow
-@property(nonatomic) BOOL offscreen;
-/// Drawn as the key window, with no keyboard: only for a picture of it.
-@property(nonatomic) BOOL poses;
-/// A person's mouse came down in it since it last had the keyboard, or they asked for it with `--focus`. Being key is not
-/// enough for a device to hear anything: a window may be handed the keyboard by what started it, with a person typing elsewhere.
-@property(nonatomic) BOOL personHere;
-@end
-
-/// Whether what `current` is may act on a device from `window`: a shortcut lands in whatever is key, and only counts in a
-/// window a person has clicked.
-BOOL MVShortcutMayAct(NSEvent *_Nullable current, MVOffscreenWindow *window);
 
 /// A window as the window server composites it, to a PNG; NO if it cannot.
 BOOL MVWriteWindow(NSWindow *window, NSString *file);
@@ -356,10 +343,6 @@ void MVGiveWay(NSSplitViewItem *item, BOOL narrow, BOOL *gaveWay);
 @property(nonatomic, nullable) NSView *path;
 @end
 
-typedef NS_ENUM(NSInteger, MVShow) { MVShowBehind,
-                                     MVShowFront,
-                                     MVShowFocused };
-
 /// A device's controls as the system's own toolbar.
 @interface MVToolbar : NSObject <NSToolbarDelegate>
 - (instancetype)initWithGroups:(NSArray<NSArray<NSString *> *> *)groups target:(id)target action:(SEL)action;
@@ -402,10 +385,6 @@ typedef NS_ENUM(NSInteger, MVShow) { MVShowBehind,
 /// being made. From any thread.
 - (BOOL)endRecording:(nullable NSString *)why;
 @end
-
-/// How a window shows itself. Only a person's `--focus` gives it the keyboard; a click does the rest.
-MVShow MVShowOf(BOOL focus, BOOL behind);
-void MVPresent(MVOffscreenWindow *window, MVShow how);
 
 /// The sheet that makes a new simulator or emulator, from what the parent says can be made.
 /// A system a new device may run, as a person reads it.
