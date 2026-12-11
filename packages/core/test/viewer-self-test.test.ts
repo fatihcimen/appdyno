@@ -193,12 +193,16 @@ describe.runIf(hostCan('window'))('the viewer, compiled by its first-use path', 
     expect(lines.filter((l) => l.ok === false)).toEqual([]);
     expect(lines.at(-1)).toMatchObject({ selftest: 'done', failed: 0 });
     const skipped = (check: string) => lines.find((l) => l.check === check)?.skipped;
+    // what only a click does: a goal's steps stand behind Goals, which keeps its device, and read without one
     for (const check of [
       'clicks: every button of a bar does what its name says',
-      'steps: the first not done is now; done, later and the one to leave out read so',
-      'steps: what came of a step stands under it',
+      'goals: a test opens with its flow',
+      'steps: the goal just opened stands its device up, with its steps beside it',
     ])
       expect(skipped(check), check).toMatch(/post no events .*Accessibility/);
+    expect(
+      lines.find((l) => l.check === 'steps: what came of a step stands under it'),
+    ).toMatchObject({ ok: true });
     // what a suite reads of a click: a refused one says so, where a suite waited out its time for what it would have done
     expect(lines.find((l) => l.check === REFUSED_ANSWER)).toMatchObject({ ok: true });
   }, 120_000);

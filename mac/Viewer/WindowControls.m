@@ -113,6 +113,8 @@ static NSArray<NSString *> *singlesOf(BOOL hosted) {
   [self holdInspector];
   if (_window.toolbar == _toolbar) return;
   _room.holder = self;
+  // a page that keeps the device stands over it with a bar of its own: the device's comes back as the page goes
+  if (_room.place) return;
   _window.toolbar = _toolbar;
   _window.toolbarStyle = NSWindowToolbarStyleUnified;
   _window.titleVisibility = NSWindowTitleHidden;

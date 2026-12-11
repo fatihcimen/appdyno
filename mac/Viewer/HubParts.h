@@ -155,6 +155,8 @@ NSString *MVProblemWords(NSDictionary *problem);
   NSDictionary<NSString *, NSString *> *_seenNames;
 }
 - (void)showDevice:(nullable NSDictionary *)device;
+/// The parent told once of the device to stream, or of none.
+- (void)tellChosen:(nullable NSString *)serial;
 /// Told of each device the parent is told to stream, or of none, as it is told.
 @property(nonatomic, copy, nullable) void (^onChosen)(NSString *_Nullable serial);
 - (void)choose:(nullable NSString *)key;

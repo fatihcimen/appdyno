@@ -40,8 +40,9 @@ static NSString *titleOf(NSString *path) {
 }
 
 @implementation MVGoalsPane {
-  NSDictionary *_device;
+  NSDictionary *_device, *_named;
   NSTextField *_on;
+  NSPopUpButton *_choice;
   NSMutableDictionary<NSString *, MVAccentButton *> *_opens;
   NSMutableDictionary<NSString *, NSTextField *> *_files, *_others;
   NSMutableDictionary<NSString *, NSView *> *_notes;
@@ -59,10 +60,10 @@ static NSString *titleOf(NSString *path) {
     _notes = [NSMutableDictionary dictionary];
     _flows = [NSMutableDictionary dictionary];
     _measure = @"launch";
-    _on = MVParagraph(@"", MVStyleCallout);
-    // a device's name is its own
-    MVHoldContent(_on);
-    NSMutableArray<NSView *> *views = [NSMutableArray arrayWithObjects:MVPlaceHead(@"flag.checkered", MVHueTile(2), @"Goals", @"Follow a goal from start to end on a device: each step ticks by what is really there, never by a click."), _on, nil];
+    _on = MVParagraph(@"Choose a running device first: a goal is followed on one.", MVStyleCallout);
+    _choice = MVDeviceChoice(self, @selector(deviceChosen:));
+    NSStackView *device = [NSStackView stackViewWithViews:@[MVText(@"Device", MVStyleStrong), _choice]];
+    NSMutableArray<NSView *> *views = [NSMutableArray arrayWithObjects:MVPlaceHead(@"flag.checkered", MVHueTile(2), @"Goals", @"Follow a goal from start to end on a device: each step ticks by what is really there, never by a click."), device, _on, nil];
     [goals() enumerateObjectsUsingBlock:^(NSDictionary *goal, NSUInteger at, __unused BOOL *stop) {
       [views addObject:[self card:goal at:at]];
     }];
@@ -121,11 +122,34 @@ static NSString *titleOf(NSString *path) {
   return note;
 }
 
+/// One that runs here, in no window of its own: a goal is followed where the hub shows it.
+static BOOL followable(NSDictionary *device) {
+  return [device[@"state"] isEqual:@"running"] && ![device[@"mirrored"] boolValue];
+}
+
 - (void)fillDevice:(nullable NSDictionary *)device {
-  BOOL here = [device[@"state"] isEqual:@"running"] && ![device[@"mirrored"] boolValue];
-  _device = here ? device : nil;
-  _on.stringValue = _device ? MVFormat(@"On %@", @[MVDeviceRow(_device).title]) : MVWord(@"Choose a running device first: a goal is followed on one.");
+  _named = device;
+  _device = followable(device) ? device : nil;
+  MVFillDeviceChoice(_choice, _devices ?: @[], _device, ^BOOL(NSDictionary *one) {
+    return followable(one);
+  });
+  // what to do while none can be chosen; the pop-up says which it is on
+  _on.hidden = _device != nil;
   [self refresh];
+}
+
+- (void)setDevices:(NSArray<NSDictionary *> *)devices {
+  _devices = [devices copy];
+  // the device named, as the list says it is now: one that stopped is followed no more
+  NSDictionary *now = nil;
+  for (NSDictionary *device in _devices)
+    if ([device[@"id"] isEqual:_named[@"id"]]) now = device;
+  [self fillDevice:now];
+}
+
+- (void)deviceChosen:(NSPopUpButton *)sender {
+  NSDictionary *device = sender.selectedItem.representedObject;
+  if (device && self.onDevice) self.onDevice(device);
 }
 
 - (void)refresh {

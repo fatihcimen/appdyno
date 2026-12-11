@@ -141,6 +141,8 @@ BOOL MVTitleCased(NSString *title);
 void MVCheckKeys(void);
 /// The bar a person customizes, kept for its window's kind, and each menu item's state as its device's is.
 void MVCheckBar(void);
+/// Goals and Help keep the device chosen and Tools lets it go; each one's head names its device in a pop-up.
+void MVCheckPlaceDevice(void);
 /// What a rule found against what was known to break it before 1.6: none new, and none known that is fixed. `found`
 /// holds each by its key, with the words said of it.
 void MVCheckKnown(NSString *name, NSDictionary<NSString *, NSString *> *found, NSSet<NSString *> *known);

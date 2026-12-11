@@ -250,7 +250,13 @@ static MVRow *sayRow(NSString *kind, NSString *title, NSString *detail, NSString
   _placeByItself = NO;
   NSSplitViewItem *inspector = ((MVRoomView *)_room).slot.item;
   if (!_placeShown) _inspectorWasOpen = !inspector.collapsed;
-  [self showDevice:nil];
+  // Goals and Help act on the device chosen: it stays, its picture and its pair behind the page, under a bar of the
+  // page's own. Tools and the rest let it go, and another tool's UI test may drive it then
+  if (place.view == _goals || place.view == _help) {
+    [self leavePlaceFor:nil];
+    _window.toolbar = ((MVRoomView *)_room).bare;
+    _window.title = MVWord(@"Devices");
+  } else [self showDevice:nil];
   inspector.collapsed = YES;
   [_bare hideInspectorSwitch:YES];
   if (((MVRoomView *)_room).gone == place.view) ((MVRoomView *)_room).gone = nil;
@@ -299,6 +305,8 @@ static MVRow *sayRow(NSString *kind, NSString *title, NSString *detail, NSString
   [((MVRoomView *)_room).backdrop showPlace:0];
   [_bare hideInspectorSwitch:NO];
   if (device && _inspectorWasOpen) ((MVRoomView *)_room).slot.item.collapsed = NO;
+  // the device a page kept, back under its own bar
+  if (device && [(device[@"serial"] ?: device[@"id"]) isEqual:_chosen]) [(MVWindow *)room.holder useToolbar];
 }
 
 - (nullable NSView *)placeShown {

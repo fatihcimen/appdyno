@@ -59,6 +59,10 @@ void MVSlideIn(NSView *view, double from);
 /// What failed, said over the live picture, where the room's own words stand hidden.
 - (void)sayOverPicture:(NSString *)said;
 @property(nonatomic, readonly) MVToolsPane *toolsPane;
+/// The device the places act on as the list says it is now, and the list their heads offer.
+- (void)fillPlaces;
+/// A device chosen at a place's head.
+- (void)placeChose:(NSDictionary *)device;
 /// What the parent says of clients.
 - (void)showClients:(NSDictionary *)message;
 - (void)openHelp:(nullable id)sender;
@@ -234,12 +238,20 @@ NSString *MVSaid(NSDictionary *said);
 - (void)askIn:(NSWindow *)window folder:(NSString *)folder pool:(NSDictionary *)pool done:(void (^)(NSDictionary *asked))done;
 @end
 
+/// The pop-up at a hub place's head of the device it acts on: `MVFillDeviceChoice` lists `devices`, `chosen` checked,
+/// and dims those `may` refuses.
+NSPopUpButton *MVDeviceChoice(id target, SEL action);
+void MVFillDeviceChoice(NSPopUpButton *choice, NSArray<NSDictionary *> *devices, NSDictionary *_Nullable chosen, BOOL (^_Nullable may)(NSDictionary *device));
+
 /// Tools: what appdyno does at a terminal, from the window.
 @interface MVToolsPane : NSView
 - (void)heard:(NSDictionary *)run;
 - (void)showApps:(NSDictionary *)message;
 - (void)showPool:(NSDictionary *)pool;
 - (void)fillDevice:(nullable NSDictionary *)device;
+/// The devices the hub lists, which its head offers; a person's choice there names the device the tools act on.
+@property(nonatomic, copy) NSArray<NSDictionary *> *devices;
+@property(nonatomic, copy, nullable) void (^onDevice)(NSDictionary *device);
 /// For a test: what a person would pick.
 - (void)chooseApp:(NSString *)app folder:(NSString *)folder;
 @property(nonatomic, readonly) MVPoolPane *poolPane;

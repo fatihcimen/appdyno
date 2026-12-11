@@ -214,6 +214,7 @@ static NSString *stateWords(NSDictionary *device) {
   if (!left && (!_placeShown || (_placeByItself && (kept || first || [self hasVirtual])))) [self showDevice:kept ?: first];
   _left = left ? _shown : nil;
   _connect.hasDevice = _devices.count > 0;
+  [self fillPlaces];
   [self listDevices];
   [self sayWhatMoved];
   [self openWaiting];

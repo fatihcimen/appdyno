@@ -29,6 +29,10 @@ static const double kNoteSeconds = 12, kNoteWide = 420;
     [weak goTo:title];
   };
   _help.onPlace = _connect.onPlace;
+  _tools.onDevice = ^(NSDictionary *device) {
+    [weak placeChose:device];
+  };
+  _goals.onDevice = _tools.onDevice;
   __weak MVHelpPane *help = _help;
   _clients.onNotes = ^(NSArray *notes) {
     [help showNotes:notes];
@@ -124,6 +128,30 @@ static const double kNoteSeconds = 12, kNoteWide = 420;
   _note = nil;
   ((MVRoomView *)_room).note = nil;
   _room.needsLayout = YES;
+}
+
+/// The device the places act on, as the list now says it is, and the list their heads offer.
+- (void)fillPlaces {
+  for (NSDictionary *device in _devices)
+    if ([device[@"id"] isEqual:_lastDevice[@"id"]]) _lastDevice = device;
+  // a page that keeps the device keeps it as it now is
+  if (_placeShown && _shown) _shown = _lastDevice;
+  _tools.devices = _devices;
+  _goals.devices = _devices;
+}
+
+/// A device chosen at a place's head: the one Tools acts on, its picture left out; for Goals the one chosen, its picture
+/// kept behind the page.
+- (void)placeChose:(NSDictionary *)device {
+  _lastDevice = device;
+  if (_placeShown == _goals) {
+    _shown = device;
+    BOOL here = [device[@"state"] isEqual:@"running"] && ![device[@"mirrored"] boolValue];
+    [self tellChosen:here ? device[@"serial"] ?: device[@"id"] : nil];
+  }
+  [_tools fillDevice:device];
+  [_goals fillDevice:device];
+  [_help fillDevice:device app:MVFrontApp()];
 }
 
 - (MVToolsPane *)toolsPane {

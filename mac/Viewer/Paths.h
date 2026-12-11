@@ -7,6 +7,9 @@ NS_ASSUME_NONNULL_BEGIN
 @interface MVGoalsPane : NSView
 /// The device a goal opens on: one that runs, else none.
 - (void)fillDevice:(nullable NSDictionary *)device;
+/// The devices the hub lists, which its head offers, those that run to be chosen; a person's choice there is the hub's.
+@property(nonatomic, copy) NSArray<NSDictionary *> *devices;
+@property(nonatomic, copy, nullable) void (^onDevice)(NSDictionary *device);
 /// A card's Open, with what it asks of the parent: the hub sends it, and stands the device up once it is open.
 @property(nonatomic, copy, nullable) void (^onOpen)(NSDictionary *ask);
 /// Another goal is open on the device, by its title: the card asked for says so, and offers to close it.

@@ -74,7 +74,8 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
   NSMutableDictionary<NSString *, MVToolRow *> *_rows;
   /// Each section by its place in the index, null until it is made.
   NSMutableArray *_sectionViews;
-  NSTextField *_app, *_folder, *_device;
+  NSTextField *_app, *_folder;
+  NSPopUpButton *_device;
   NSArray<NSString *> *_apps;
   NSStackView *_column, *_index;
   NSScrollView *_page;
@@ -207,9 +208,7 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
   _folder.delegate = self;
   NSView *folderPlate = MVFieldPlate(_folder, nil);
   [folderPlate.widthAnchor constraintEqualToConstant:kFieldWide - 86].active = YES;
-  _device = MVText(@"No device chosen", MVStyleBody);
-  // a device's name is its own
-  MVHoldContent(_device);
+  _device = MVDeviceChoice(self, @selector(deviceChosen:));
   NSStackView *folder = [NSStackView stackViewWithViews:@[folderPlate, MVPlaceButton(@"Choose…", @"chooseFolder", self, @selector(chooseFolder:))]];
   NSGridView *grid = [NSGridView gridViewWithViews:@[@[MVText(@"App", MVStyleStrong), appPlate], @[MVText(@"Device", MVStyleStrong), _device], @[MVText(@"Folder", MVStyleStrong), folder]]];
   grid.rowSpacing = 8;
@@ -274,8 +273,19 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
 - (void)fillDevice:(nullable NSDictionary *)device {
   _shownDevice = device;
   _pool.chosen = device[@"id"];
-  _device.stringValue = device ? MVDeviceRow(device).title : MVWord(@"No device chosen");
+  MVFillDeviceChoice(_device, _devices ?: @[], device, nil);
   [self refreshRows];
+}
+
+- (void)setDevices:(NSArray<NSDictionary *> *)devices {
+  _devices = [devices copy];
+  MVFillDeviceChoice(_device, _devices, _shownDevice, nil);
+}
+
+/// The device the tools act on, without its picture: Tools leaves the device free for another tool's test.
+- (void)deviceChosen:(NSPopUpButton *)sender {
+  NSDictionary *device = sender.selectedItem.representedObject;
+  if (device && self.onDevice) self.onDevice(device);
 }
 
 - (void)showApps:(NSDictionary *)message {
