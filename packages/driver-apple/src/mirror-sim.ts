@@ -17,6 +17,7 @@ import {
 import { DeviceError, type Key, KEY_USAGES, keyOfUsage } from '@appdyno/protocol';
 import { applePress } from './mirror-press.js';
 import { LAST_SHOWN, onFoldSent, ShownDisplay, simDisplays } from './sim-fold.js';
+import { KEYBOARD_MS } from './sim-keyboard.js';
 import { Simctl, xcodeEnv } from './simctl.js';
 import { HID_FIRST_ANSWER_MS, startSimAx, startSimHid, type HelperProcess } from './simhelper.js';
 import { crownRequest, usageOf } from './simtouch.js';
@@ -204,8 +205,8 @@ export class SimulatorMirror implements Mirror {
     return this.hid;
   }
 
-  private async call(request: Record<string, unknown>) {
-    const a = await (await this.helper()).call(request, INPUT_MS);
+  private async call(request: Record<string, unknown>, ms = INPUT_MS) {
+    const a = await (await this.helper()).call(request, ms);
     // a helper that ended sends nothing, on this Mac at all: a refusal with its reason, not a fault of this tool
     if (a.refused === 'helper-gone')
       throw new DeviceError(
@@ -247,13 +248,14 @@ export class SimulatorMirror implements Mirror {
   /**
    * A key goes where it is on the Mac, which the simulator reads by its own keyboard's language, and a text typed as
    * keys goes as US keys: as a run of either begins, the helper gives the simulator the keyboard it needs, the Mac's
-   * or a US one, where that changed, as Simulator.app's setting means to. Keys go on where it cannot.
+   * or a US one, where the last give by any helper of this Mac left another (`keyboardRecord`), as Simulator.app's
+   * setting means to. Keys go on where it cannot.
    */
   private async keyboardFor(text: boolean) {
     const last = this.keys;
     this.keys = { text, at: Date.now() };
     if (last?.text === text && this.keys.at - last.at <= KEY_RUN_GAP_MS) return;
-    await this.call(text ? { op: 'keyboard', text: true } : { op: 'keyboard' }).catch(
+    await this.call(text ? { op: 'keyboard', text: true } : { op: 'keyboard' }, KEYBOARD_MS).catch(
       () => undefined,
     );
   }

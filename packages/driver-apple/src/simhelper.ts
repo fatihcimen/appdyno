@@ -1,6 +1,7 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { keyboardRecord } from './sim-keyboard.js';
 import { assertUdid, isWatch, xcodeEnv } from './simctl.js';
 import { jsonLines, nativeBinary, nativeFile } from '@appdyno/core';
 
@@ -194,9 +195,9 @@ export class HelperProcess {
  */
 export const HID_FIRST_ANSWER_MS = 10_000;
 
-/** The helper that sends a simulator's touches and keys from the Mac. */
+/** The helper that sends a simulator's touches and keys from the Mac, and gives its keyboard a language. */
 export const startSimHid = async (udid: string) =>
-  new HelperProcess(await helperBinary('SimHID'), [assertUdid(udid)]);
+  new HelperProcess(await helperBinary('SimHID'), [assertUdid(udid), keyboardRecord(udid)]);
 
 /**
  * What the read helper's first answer may take: 4.5 s for its first `front` just after a boot at load 58, where that

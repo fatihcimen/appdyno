@@ -22,6 +22,7 @@ static const char *const kVendorService = "com.apple.coredevice.feature.remote.h
 - (mach_port_t)lookup:(NSString *)service error:(NSError **)error;
 - (BOOL)setKeyboardLanguage:(NSString *)language error:(NSError **)error;
 - (BOOL)setHardwareKeyboardEnabled:(BOOL)enabled keyboardType:(unsigned char)type error:(NSError **)error;
+- (NSDate *)lastBootedAt;
 @end
 
 static xpc_connection_t gConnection;
@@ -278,66 +279,22 @@ static NSString *sendKey(uint64_t page, uint64_t usage, NSArray<NSNumber *> *mod
   return barrier(2000) ? nil : @"dtuhidd did not answer after the key";
 }
 
-// A simulator reads a key by the language its keyboard had as an app last saw it come with a type new to the app: a
-// language given with the type before, as Simulator.app gives it each time, is not read, and a simulator switched to
-// Turkish and started again reads a US Shift-2 as '. Here the keyboard comes with one type of ours, which the app sees
-// by a Shift, then with the other, which it has not: it builds its layout anew, from the language given.
-static const unsigned char kOurTypes[2] = {40, 58}; // two the Mac takes for ANSI, as a US keyboard is; neither is Simulator.app's
-static unsigned gTurn;
-
-static NSString *giveKeyboard(NSString *language) {
-  if (![(NSObject *)gDevice respondsToSelector:@selector(setKeyboardLanguage:error:)] ||
-      ![(NSObject *)gDevice respondsToSelector:@selector(setHardwareKeyboardEnabled:keyboardType:error:)])
-    return @"this Xcode's CoreSimulator gives a keyboard no language";
-  NSError *error = nil;
-  if (![gDevice setKeyboardLanguage:language error:&error]) return error.localizedDescription ?: @"the keyboard took no language";
-  // it reaches the simulator after the call returns: a layout built at once went by the language before, four of four,
-  // and none of twelve built 300 ms or more after
-  usleep(600000);
-  for (unsigned i = 0; i < 2; i++) {
-    unsigned char type = kOurTypes[(gTurn + i) % 2];
-    if (![gDevice setHardwareKeyboardEnabled:NO keyboardType:type error:&error] || ![gDevice setHardwareKeyboardEnabled:YES keyboardType:type error:&error])
-      return error.localizedDescription ?: @"the keyboard did not connect again";
-    sendKeyState(7, 0xe1, 1);
-    sendKeyState(7, 0xe1, 2);
-    usleep(200000);
-  }
-  gTurn++;
-  return nil;
+// One JSON line on stdout: an answer, or a check's.
+static void say(NSDictionary *line) {
+  NSData *out = [NSJSONSerialization dataWithJSONObject:line options:0 error:NULL];
+  fwrite(out.bytes, 1, out.length, stdout);
+  fputc('\n', stdout);
+  fflush(stdout);
 }
 
-// Simulator.app's own setting, as a device's or the app's: unset is on.
-static BOOL simulatorSets(NSString *key, NSString *udid) {
-  NSDictionary *devices = CFBridgingRelease(CFPreferencesCopyAppValue(CFSTR("DevicePreferences"), CFSTR("com.apple.iphonesimulator")));
-  NSDictionary *own = [devices isKindOfClass:NSDictionary.class] ? devices[udid] : nil;
-  id set = ([own isKindOfClass:NSDictionary.class] ? own[key] : nil) ?: CFBridgingRelease(CFPreferencesCopyAppValue((__bridge CFStringRef)key, CFSTR("com.apple.iphonesimulator")));
-  return ![set respondsToSelector:@selector(boolValue)] || [set boolValue];
-}
-
-// The window sends where a Mac's key is, which the simulator reads by its keyboard's language: given the Mac's, as
-// Simulator.app's "Use the Same Keyboard Language as macOS" means to, unless a person turned that or the hardware
-// keyboard off there. Every English source names "en", which a simulator reads as US: a text typed as keys is given it.
-static NSString *gGiven;
-static NSString *keyboardFor(NSString *udid, BOOL text) {
-  if (!simulatorSets(@"EnableKeyboardSync", udid) || !simulatorSets(@"ConnectHardwareKeyboard", udid)) return nil;
-  NSString *language = @"en";
-  if (!text) {
-    TISInputSourceRef source = TISCopyCurrentKeyboardInputSource();
-    if (!source) return nil;
-    NSArray *languages = (__bridge NSArray *)TISGetInputSourceProperty(source, kTISPropertyInputSourceLanguages);
-    language = [languages.firstObject copy];
-    CFRelease(source);
-  }
-  if (![language isKindOfClass:NSString.class] || [language isEqual:gGiven]) return nil;
-  // once a language, given or not: one that could not be would hold each run of keys a second
-  gGiven = language;
-  return giveKeyboard(language);
-}
+#import "SimHIDKeyboard.h"
 
 int main(int argc, char **argv) {
   @autoreleasepool {
-    if (argc != 2) fail(@"usage: SimHID <udid>");
+    if (argc >= 4 && !strcmp(argv[1], "--record-check")) return recordCheck(argc, argv);
+    if (argc != 2 && argc != 3) fail(@"usage: SimHID <udid> [<the record of its keyboard's language>]");
     NSString *udid = @(argv[1]);
+    gRecord = argc == 3 ? @(argv[2]) : nil;
     gConnection = connectTo(udid, kService);
     gHeldKeys = [NSMutableSet set];
     // the host ends a helper by closing its stdin and a SIGTERM at once, which may come inside a request
@@ -365,19 +322,13 @@ int main(int argc, char **argv) {
         else if ([op isEqual:@"keyState"]) sendKeyState([q[@"page"] unsignedLongLongValue], [q[@"usage"] unsignedLongLongValue], [q[@"state"] unsignedLongLongValue]);
         else if ([op isEqual:@"key"]) error = sendKey([q[@"page"] unsignedLongLongValue], [q[@"usage"] unsignedLongLongValue], q[@"modifiers"]);
         else if ([op isEqual:@"keyboard"]) error = keyboardFor(udid, [q[@"text"] boolValue]);
-        else if ([op isEqual:@"keyboardLanguage"]) {
-          // as Simulator.app gives one, for a test of the window's keys against it
-          error = giveKeyboard(q[@"language"]);
-          gGiven = nil;
-        } else error = @"unknown request";
+        else if ([op isEqual:@"keyboardLanguage"]) error = keyboardLanguage(q[@"language"]);
+        else error = @"unknown request";
         NSMutableDictionary *a = [@{@"id": q[@"id"] ?: @0,
                                     @"ok": @(error == nil),
                                     @"ms": @((clock_gettime_nsec_np(CLOCK_UPTIME_RAW) - t0) / 1000000)} mutableCopy];
         if (error) a[@"error"] = error;
-        NSData *out = [NSJSONSerialization dataWithJSONObject:a options:0 error:NULL];
-        fwrite(out.bytes, 1, out.length, stdout);
-        fputc('\n', stdout);
-        fflush(stdout);
+        say(a);
       }
     }
     free(line);

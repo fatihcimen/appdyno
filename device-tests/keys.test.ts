@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { SimulatorMirror } from '../packages/driver-apple/src/mirror-sim.js';
 import { macSyncsPasteboard } from '../packages/driver-apple/src/sim-clipboard.js';
+import { KEYBOARD_MS } from '../packages/driver-apple/src/sim-keyboard.js';
 import { HID_FIRST_ANSWER_MS, startSimHid } from '../packages/driver-apple/src/simhelper.js';
 import { usageOf } from '../packages/driver-apple/src/simtouch.js';
 import { clipboardShared } from '../packages/driver-android/src/clipboard.js';
@@ -186,8 +187,7 @@ describe.skipIf(!SIMULATOR)('keys on a simulator', () => {
     const window = await startSimHid(SIMULATOR);
     try {
       expect((await window.call({ op: 'ping' }, HID_FIRST_ANSWER_MS + 2_000)).ok).toBeTruthy();
-      // a give waits out 4 s after another process's, then takes 1.4 s
-      const given = await window.call({ op: 'keyboardLanguage', language: 'tr_TR' }, 15_000);
+      const given = await window.call({ op: 'keyboardLanguage', language: 'tr_TR' }, KEYBOARD_MS);
       expect(given.error).toBeUndefined();
       expect(given.ok).toBeTruthy();
     } finally {
@@ -251,7 +251,9 @@ describe.skipIf(!SIMULATOR)('keys on a simulator', () => {
       // as a simulator switched to Turkish and started again has it, or one Simulator.app gave a Mac's Turkish: a
       // window's @ went in as ', its i as ı and its . as ç. Given by the window's own helper: a different language given
       // from another process 1.5 s before the window's was lost in 19 of 42 tries
-      const given = await (await helper).call({ op: 'keyboardLanguage', language: 'tr_TR' }, 5_000);
+      const given = await (
+        await helper
+      ).call({ op: 'keyboardLanguage', language: 'tr_TR' }, KEYBOARD_MS);
       expect(given.error).toBeUndefined();
       // the helper says ok as 1
       expect(given.ok).toBeTruthy();
