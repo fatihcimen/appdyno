@@ -63,6 +63,68 @@ describe("an iPhone's conditions", () => {
     expect(induced).toHaveLength(1);
   });
 
+  it("makes a throttle's name of the profile of the phone's own that is it, as an iPhone 13 Pro Max on iOS 27 lists them", async () => {
+    const listed = [
+      'SlowNetwork100PctLoss',
+      'SlowNetworkVeryBadNetwork',
+      'SlowNetworkEdgeBad',
+      'SlowNetworkEdgeAverage',
+      'SlowNetworkEdgeGood',
+      'SlowNetworkEdge',
+      'SlowNetwork2GRural',
+      'SlowNetwork2GUrban',
+      'SlowNetwork3GAverage',
+      'SlowNetwork3GGood',
+      'SlowNetwork3G',
+      'SlowNetworkLTE',
+      'SlowNetworkWiFi',
+      'SlowNetworkWiFi80211AC',
+      'SlowNetworkDSL',
+      'SlowNetworkHighLatencyDNS',
+    ];
+    const { conditions, induced } = phone([
+      { id: 'SlowNetworkCondition', profiles: listed },
+      { id: 'ThermalCondition', profiles: ['ThermalFair', 'ThermalSerious', 'ThermalCritical'] },
+    ]);
+    const made: Record<string, string> = {
+      slow: 'SlowNetworkEdgeBad',
+      edge: 'SlowNetworkEdge',
+      gsm: 'SlowNetwork2GRural',
+      gprs: 'SlowNetwork2GRural',
+      umts: 'SlowNetwork3G',
+      '3g': 'SlowNetwork3G',
+      hsdpa: 'SlowNetwork3GGood',
+      lte: 'SlowNetworkLTE',
+      offline: 'SlowNetwork100PctLoss',
+      lossy: 'SlowNetworkVeryBadNetwork',
+      dsl: 'SlowNetworkDSL',
+    };
+    for (const [name, profile] of Object.entries(made)) {
+      await conditions.set('network', name);
+      expect([name, await conditions.get('network')]).toEqual([name, profile]);
+    }
+    expect(induced).toHaveLength(Object.keys(made).length);
+    // a profile of Apple's numbers says so where it stands for a name of appdyno's
+    expect(await conditions.set('network', 'lossy')).toBe(
+      "the phone's own SlowNetworkVeryBadNetwork, as Xcode sets it: its loss and delay are Apple's, not those of an app's own throttle by that name",
+    );
+    await expect(conditions.set('network', 'flaky')).rejects.toMatchObject({
+      code: 'UNSUPPORTED',
+      message: "network flaky: no profile of an iPhone's resets a request now and then",
+    });
+    for (const wrong of ['30000', 'delayMs=300', 'warp'])
+      await expect(conditions.set('network', wrong)).rejects.toThrow(
+        new RegExp(`^network: full, slow, SlowNetwork100PctLoss, .*, not ${wrong}$`),
+      );
+  });
+
+  it('refuses a name whose profile the phone does not list, saying which it lists', async () => {
+    const { conditions } = phone(offer());
+    await expect(conditions.set('network', 'offline')).rejects.toThrow(
+      'network: full, slow, SlowNetwork3G, SlowNetworkEdgeAverage, SlowNetworkLTE, not offline',
+    );
+  });
+
   it('refuses with why where the phone stream is not in this build', async () => {
     const gone = new PhoneConditions(UDID, () => Promise.resolve(undefined));
     await expect(gone.set('network', 'slow')).rejects.toThrow('this build has no phone stream');

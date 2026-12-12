@@ -8,8 +8,23 @@ const KINDS = {
   thermal: { id: /thermal/i, off: 'nominal' },
 } as const;
 export type ConditionKind = keyof typeof KINDS;
-/** `slow` as an emulator has it: an EDGE network. */
-const SLOW = /edge/i;
+/**
+ * A throttle's name, as an app's throttle has them, by the network profile of the phone's that makes it, where it is not
+ * how a profile's identifier ends: `slow` as an emulator has it, an EDGE network, the first such the phone lists.
+ */
+const NAMED: Record<string, RegExp> = {
+  slow: /edge/i,
+  gsm: /2G/,
+  gprs: /2G/,
+  umts: /3G$/,
+  hsdpa: /3GGood$/,
+  offline: /100PctLoss$/,
+  lossy: /VeryBadNetwork$/,
+};
+/** What a name stands for on an iPhone where it is a profile of Apple's numbers, not of appdyno's. */
+const APPLES: Record<string, string> = {
+  lossy: "its loss and delay are Apple's, not those of an app's own throttle by that name",
+};
 
 /** A profile by what a person calls it: its identifier, or how it ends (`3G`, `Serious`). */
 const profileNamed = (c: PhoneCondition, value: string) =>
@@ -63,16 +78,22 @@ export class PhoneConditions {
         'UNSUPPORTED',
         `an iPhone holds one condition at a time, and ${other.id} is on: restore it first`,
       );
-    const profile =
-      value === 'slow' && kind === 'network'
-        ? c.profiles.find((p) => SLOW.test(p))
-        : profileNamed(c, value);
+    const word = value.toLowerCase();
+    if (kind === 'network' && word === 'flaky')
+      throw new DeviceError(
+        'UNSUPPORTED',
+        "network flaky: no profile of an iPhone's resets a request now and then",
+        "an app's own throttle makes it for that app, by the probe or appdyno's proxy",
+      );
+    const named = kind === 'network' && Object.hasOwn(NAMED, word) ? NAMED[word] : undefined;
+    const profile = named ? c.profiles.find((p) => named.test(p)) : profileNamed(c, value);
     if (!profile)
       throw new DeviceError(
         'INVALID_ARGUMENT',
         `${kind}: ${[KINDS[kind].off, ...(kind === 'network' ? ['slow'] : []), ...c.profiles].join(', ')}, not ${value}`,
       );
     await stream.induce(this.udid, { id: c.id, profile });
-    return `the phone's own ${profile}, as Xcode sets it`;
+    const apple = named && APPLES[word];
+    return `the phone's own ${profile}, as Xcode sets it${apple ? `: ${apple}` : ''}`;
   }
 }

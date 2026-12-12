@@ -1,3 +1,4 @@
+import type { DeviceError } from '@appdyno/protocol';
 import { describe, expect, it } from 'vitest';
 import { AndroidShaping, CAP_SAYS, CONSOLE_SAYS } from '../src/shaping.js';
 
@@ -84,18 +85,48 @@ describe('a slow network', () => {
     expect(await shaping.get()).toBe('full');
   });
 
-  it("gives a speed by its name to an emulator's console", async () => {
-    const { shaping, asked } = on('emulator-5554', 37);
+  it("caps the device at a speed's download by its name from Android 13, and below it gives the name to an emulator's console", async () => {
+    for (const serial of ['R68T', 'emulator-5554']) {
+      const { shaping, asked } = on(serial, 37);
+      expect(await shaping.set('3g')).toBe(`${CAP_SAYS}, at 240 kB/s`);
+      expect(await shaping.get()).toBe('240000');
+      expect(await shaping.set('EDGE')).toBe(`${CAP_SAYS}, at 30 kB/s`);
+      expect(asked.filter((c) => c.startsWith('emu'))).toEqual([]);
+    }
+    const { shaping, asked } = on('emulator-5554', 30);
     expect(await shaping.set('umts')).toBe(CONSOLE_SAYS);
     expect(asked.slice(-2)).toEqual(['emu network speed umts', 'emu network delay none']);
+    // the console names 3G otherwise
+    await shaping.set('3g');
+    expect(asked.slice(-2)).toEqual(['emu network speed umts', 'emu network delay none']);
     expect(await shaping.get()).toBe('slow');
+  });
+
+  it('refuses a name that loses requests, on every Android device, and says where it is made', async () => {
+    for (const [serial, sdk] of [
+      ['R68T', 34],
+      ['emulator-5554', 37],
+      ['emulator-5554', 30],
+    ] as const)
+      for (const name of ['lossy', 'flaky', 'offline']) {
+        const { shaping, asked } = on(serial, sdk);
+        const e = (await shaping.set(name).catch((x: unknown) => x)) as DeviceError;
+        expect(e).toMatchObject({
+          code: 'UNSUPPORTED',
+          message: `network ${name}: Android's cap and an emulator's console slow a network, and lose no request`,
+        });
+        expect(e.hint).toMatch(
+          name === 'offline' ? /^airplane on/ : /^an app's own throttle makes/,
+        );
+        expect(asked).toEqual([]);
+      }
   });
 
   it('is refused on a phone below Android 13, and in words a phone has not', async () => {
     await expect(on('R68T', 32).shaping.set('slow')).rejects.toThrow('Android below 13');
     await expect(on('R68T', 32).shaping.get()).rejects.toThrow('Android below 13');
-    await expect(on('R68T', 34).shaping.set('edge')).rejects.toThrow(
-      'network on a phone: slow, full or bytes a second, not edge',
+    await expect(on('R68T', 34).shaping.set('warp')).rejects.toThrow(
+      "network on a phone: full, slow, a speed's name or bytes a second, not warp",
     );
     const old = on('emulator-5554', 30);
     expect(await old.shaping.get()).toBe('full');
