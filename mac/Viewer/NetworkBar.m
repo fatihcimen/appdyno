@@ -2,6 +2,7 @@
 // be done to a request, made from the list its card's Actions and a row's menu are made from; and in File, Save HAR…,
 // while File's Open… takes a HAR file into this window. They are joined to whatever menu bar the app has as the window becomes key, and leave it as it resigns, so
 // that the bar of every other window stays as it is made.
+#import "NetworkCard.h"
 #import "NetworkPane.h"
 #import "Place.h"
 #import "Words.h"
@@ -36,6 +37,11 @@ void MVNetworkMenuJoin(NSMenu *bar, id target) {
   NSMenuItem *network = [[NSMenuItem alloc] initWithTitle:MVWord(@"Network") action:NULL keyEquivalent:@""];
   network.identifier = kMenu;
   network.submenu = MVNetworkDeedsMenu(MVWord(@"Network"), target, @selector(deedChosen:));
+  // then More's, for the whole capture, and a JSON body's tree's copies, for its row chosen while it has the keyboard
+  for (NSArray<NSMenuItem *> *group in @[MVNetworkMoreItems(target), MVJsonTreeItems(nil)]) {
+    [network.submenu addItem:NSMenuItem.separatorItem];
+    for (NSMenuItem *item in group) [network.submenu addItem:item];
+  }
   // before Window, as an app's own menus stand
   NSInteger window = [bar indexOfItemWithTitle:MVWord(@"Window")];
   [bar insertItem:network atIndex:window >= 0 ? window : bar.numberOfItems];

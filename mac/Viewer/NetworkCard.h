@@ -36,7 +36,14 @@ MVJsonNode *_Nullable MVJsonParse(NSString *text);
 @property(nonatomic, copy) NSString *words;
 @property(nonatomic, readonly) NSArray<NSString *> *rows;
 @property(nonatomic, readonly) NSString *count;
+/// Copy Value and Copy Path for the row chosen, or the row its menu opened on.
+- (void)copyValue:(nullable NSMenuItem *)item;
+- (void)copyPath:(nullable NSMenuItem *)item;
 @end
+
+/// Copy Value and Copy Path, as a tree's row menu and the Network menu have them: aimed at `target`, or with none at
+/// whatever has the keyboard.
+NSArray<NSMenuItem *> *MVJsonTreeItems(id _Nullable target);
 
 /// How a request's time was spent, a row for each phase the session measured: each where it began and as long as it
 /// took, on one scale, the wait for the server in the accent. A handshake measured within its connection stands at the

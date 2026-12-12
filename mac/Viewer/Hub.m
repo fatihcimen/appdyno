@@ -124,11 +124,14 @@ static NSString *stateWords(NSDictionary *device) {
   _list.onButton = ^(MVRow *row) {
     [weak rowPressed:row];
   };
+  // each by the name of its twin in the menu bar, with its key there
   NSMenu *rowMenu = [[NSMenu alloc] initWithTitle:@"Device"];
-  [rowMenu addItemWithTitle:MVWord(@"Start") action:@selector(startClicked:) keyEquivalent:@""].target = self;
-  [rowMenu addItemWithTitle:MVWord(@"Show Beside This One") action:@selector(besideClicked:) keyEquivalent:@""].target = self;
-  [rowMenu addItemWithTitle:MVWord(@"Open in New Window") action:@selector(openClicked:) keyEquivalent:@""].target = self;
-  [rowMenu addItemWithTitle:MVWord(@"Shut Down") action:@selector(shutDownClicked:) keyEquivalent:@""].target = self;
+  for (NSArray<NSString *> *one in @[@[@"Start", @"startClicked:", @"power"], @[@"Show Beside This One", @"besideClicked:", @"beside"], @[@"Open in New Window", @"openClicked:", @"openWindow"], @[@"Shut Down", @"shutDownClicked:", @"power"]]) {
+    NSMenuItem *item = [rowMenu addItemWithTitle:MVWord(one[0]) action:NSSelectorFromString(one[1]) keyEquivalent:[one[2] isEqual:@"openWindow"] ? @"n" : @""];
+    item.keyEquivalentModifierMask = NSEventModifierFlagCommand | NSEventModifierFlagShift;
+    item.identifier = one[2];
+    item.target = self;
+  }
   _list.rowMenu = rowMenu;
   NSStackView *top = [NSStackView stackViewWithViews:@[_search, _new]];
   top.spacing = 6;

@@ -140,20 +140,12 @@ static NSString *const kBodiesKept = @"networkBodies";
   _cardPlace = place;
 }
 
-/// What is done to the whole capture, behind the pane's own button: each by the name the parent takes it by. A HAR file
-/// is opened and saved from File, while the window is key.
+/// What is done to the whole capture, behind the pane's own button, and in the Network menu as well: each by the name the
+/// parent takes it by. A HAR file is opened and saved from File, while the window is key.
 - (void)makeMenu {
   _menu = [NSMenu new];
   _menu.autoenablesItems = YES;
-  for (NSArray<NSString *> *one in @[@[@"networkClear", @"Clear List", @"trash", @"Empties this list only: the capture keeps its requests for AI clients"], @[@"networkReal", @"Show Real Values", @"eye", @"Shows headers, cookies and bodies unhidden here; AI clients get them hidden"], @[@"networkByHost", @"By Host", @"server.rack", @""], @[@"networkByTime", @"By Time", @"clock", @""]]) {
-    // how the list is ordered stands apart from what is done to the capture
-    if ([one[0] isEqual:@"networkByHost"]) [_menu addItem:NSMenuItem.separatorItem];
-    NSMenuItem *item = [_menu addItemWithTitle:MVWord(one[1]) action:@selector(menuChosen:) keyEquivalent:@""];
-    item.target = self;
-    item.identifier = one[0];
-    item.image = [NSImage imageWithSystemSymbolName:one[2] accessibilityDescription:nil];
-    if ([one[3] length]) item.toolTip = MVWord(one[3]);
-  }
+  for (NSMenuItem *item in MVNetworkMoreItems(self)) [_menu addItem:item];
   _more = [MVSymbolButton buttonNamed:@"networkMore" symbol:@"ellipsis.circle" size:15 label:@"More" target:self action:@selector(openMenu:)];
 }
 

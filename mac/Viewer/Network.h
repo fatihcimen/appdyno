@@ -126,9 +126,12 @@ NSMenu *MVNetworkDeedsMenu(NSString *title, id _Nullable target, SEL action);
 NSString *MVNetworkDeedTitle(NSString *name, BOOL real);
 BOOL MVNetworkDeedValid(NSMenuItem *item, BOOL allowed, BOOL real);
 /// The Network window's own items in a menu bar while it is key, and out of it as it is not: the Network menu, of each
-/// deed aimed at `target`, which takes `deedChosen:` and `fileChosen:`; and in File, Open HAR… and Save HAR….
+/// deed aimed at `target`, which takes `deedChosen:`, `menuChosen:` and `fileChosen:`, then More's and a JSON tree's
+/// copies; and in File, Save HAR….
 void MVNetworkMenuJoin(NSMenu *bar, id target);
 void MVNetworkMenuLeave(NSMenu *bar);
+/// The pane's More, for the whole capture: Clear List, Show Real Values, By Host and By Time, each sending `menuChosen:`.
+NSArray<NSMenuItem *> *MVNetworkMoreItems(id target);
 
 /// A request's headers, each group under its name, and a body as it was sent, set out to be read where it is JSON.
 NSAttributedString *MVNetworkHeadersText(NSArray<NSArray *> *groups);

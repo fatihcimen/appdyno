@@ -34,8 +34,19 @@ static NSUInteger counted(MVJsonNode *node) {
   return all;
 }
 
-@interface MVJsonTree () <NSOutlineViewDataSource, NSOutlineViewDelegate, NSSearchFieldDelegate, NSMenuDelegate>
+@interface MVJsonTree () <NSOutlineViewDataSource, NSOutlineViewDelegate, NSSearchFieldDelegate, NSMenuDelegate, NSMenuItemValidation>
 @end
+
+NSArray<NSMenuItem *> *MVJsonTreeItems(id _Nullable target) {
+  NSMutableArray<NSMenuItem *> *items = [NSMutableArray array];
+  for (NSArray<NSString *> *one in @[@[@"copyValue", @"Copy Value"], @[@"copyPath", @"Copy Path"]]) {
+    NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:MVWord(one[1]) action:NSSelectorFromString([one[0] stringByAppendingString:@":"]) keyEquivalent:@""];
+    item.identifier = one[0];
+    item.target = target;
+    [items addObject:item];
+  }
+  return items;
+}
 
 @implementation MVJsonTree {
   MVSymbolButton *_switch;
@@ -257,22 +268,35 @@ static NSUInteger counted(MVJsonNode *node) {
   return NO;
 }
 
-/// The menu of the row it opens on: its value, and its path where an agent's path can name it.
+/// The menu of the row it opens on: its value, and its path where an agent's path can name it. The Network menu has both,
+/// for the row chosen while the tree has the keyboard.
 - (void)menuNeedsUpdate:(NSMenu *)menu {
   [menu removeAllItems];
   MVJsonNode *node = _outline.clickedRow >= 0 ? [_outline itemAtRow:_outline.clickedRow] : nil;
   if (!node) return;
-  NSMutableArray<NSArray<NSString *> *> *copies = [NSMutableArray arrayWithObject:@[@"Copy Value", node.value]];
-  if (node.path.length) [copies addObject:@[@"Copy Path", node.path]];
-  for (NSArray<NSString *> *one in copies) {
-    NSMenuItem *item = [menu addItemWithTitle:MVWord(one[0]) action:@selector(copied:) keyEquivalent:@""];
-    item.target = self;
-    item.representedObject = one[1];
-  }
+  for (NSMenuItem *item in MVJsonTreeItems(self))
+    if (item.action != @selector(copyPath:) || node.path.length) [menu addItem:item];
 }
 
-- (void)copied:(NSMenuItem *)item {
-  MVCopyText(item.representedObject, MVPlaceBoard());
+/// The row a menu's item is for: the one its menu opened on, or in the menu bar the one chosen.
+- (nullable MVJsonNode *)nodeOf:(NSMenuItem *)item {
+  NSInteger row = item.menu == _outline.menu && _outline.clickedRow >= 0 ? _outline.clickedRow : _outline.selectedRow;
+  return row >= 0 && row < _outline.numberOfRows ? [_outline itemAtRow:row] : nil;
+}
+
+- (void)copyValue:(NSMenuItem *)item {
+  MVJsonNode *node = [self nodeOf:item];
+  if (node) MVCopyText(node.value, MVPlaceBoard());
+}
+
+- (void)copyPath:(NSMenuItem *)item {
+  MVJsonNode *node = [self nodeOf:item];
+  if (node.path.length) MVCopyText(node.path, MVPlaceBoard());
+}
+
+- (BOOL)validateMenuItem:(NSMenuItem *)item {
+  MVJsonNode *node = [self nodeOf:item];
+  return item.action == @selector(copyPath:) ? node.path.length > 0 : node != nil;
 }
 
 @end

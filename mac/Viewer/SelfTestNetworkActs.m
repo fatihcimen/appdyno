@@ -70,7 +70,9 @@ static void checkOneList(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *se
   if (pulled.count) [pulled removeObjectAtIndex:0];
   NSMenu *bar = MVMainMenu(nil);
   MVNetworkMenuJoin(bar, pane);
+  // the Network menu's deeds, before More's and a tree's copies under them
   NSArray<NSString *> *barred = itemsOf([bar itemWithTitle:MVWord(@"Network")].submenu);
+  barred = [barred subarrayWithRange:NSMakeRange(0, MIN(pulled.count, barred.count))];
   // a row's menu is made as it opens, for the row a right click came down on
   NSPoint at = [list pointOfRow:[[list.rows valueForKey:@"key"] indexOfObject:list.selected.key]];
   NSEvent *right = [NSEvent mouseEventWithType:NSEventTypeRightMouseDown location:at modifierFlags:0 timestamp:0 windowNumber:pane.home.windowNumber context:nil eventNumber:0 clickCount:1 pressure:1];
@@ -202,7 +204,8 @@ static void checkOwnWindow(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *
   [pane show:MVNetworkProbing(@[request(7, @"GET", @"https://a.test/x", 200), request(8, @"POST", @"https://b.test/pay", 500)])];
 }
 
-/// File's Open HAR… and Save HAR…, the Network menu before Window, and none of it left once the window resigns.
+/// File's Save HAR…, under File's own Open…, which takes a HAR file in; the Network menu before Window, with More's items
+/// and a JSON tree's copies after the request's; and none of it left once the window resigns.
 static void checkFile(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
   NSMenu *bar = MVMainMenu(nil);
   NSArray *before = itemsOf([bar itemWithTitle:MVWord(@"File")].submenu);
@@ -210,9 +213,11 @@ static void checkFile(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent)
   NSMenu *file = [bar itemWithTitle:MVWord(@"File")].submenu;
   NSInteger network = [bar indexOfItemWithTitle:MVWord(@"Network")], windows = [bar indexOfItemWithTitle:MVWord(@"Window")];
   NSArray *more = [[(NSMenu *)[pane valueForKey:@"_menu"] itemArray] valueForKey:@"identifier"];
-  BOOL joined = [[file.itemArray valueForKey:@"title"] containsObject:MVWord(@"Save HAR…")] && [file indexOfItemWithTitle:MVWord(@"Open HAR…")] + 1 == [file indexOfItemWithTitle:MVWord(@"Save HAR…")] && network == windows - 1 && ![more containsObject:@"networkSave"] && ![more containsObject:@"networkHarOpen"];
+  NSArray *deeds = [[bar itemAtIndex:network].submenu.itemArray valueForKey:@"identifier"];
+  BOOL twins = [deeds containsObject:@"networkClear"] && [deeds containsObject:@"networkByTime"] && [deeds containsObject:@"copyValue"] && [deeds containsObject:@"copyPath"];
+  BOOL joined = [file indexOfItemWithTitle:MVWord(@"Open…")] >= 0 && [file indexOfItemWithTitle:MVWord(@"Save HAR…")] > [file indexOfItemWithTitle:MVWord(@"Open…")] && network == windows - 1 && ![more containsObject:@"networkSave"] && twins;
   MVNetworkMenuLeave(bar);
-  MVCheck(@"file: Open HAR… and Save HAR… stand in File while the window is key, out of More, the Network menu before Window, and leave with it", joined && [itemsOf([bar itemWithTitle:MVWord(@"File")].submenu) isEqual:before] && [bar indexOfItemWithTitle:MVWord(@"Network")] < 0, [file.itemArray valueForKey:@"title"]);
+  MVCheck(@"file: Save HAR… stands in File while the window is key, out of More, the Network menu before Window with More's items and a tree's copies, and both leave with it", joined && [itemsOf([bar itemWithTitle:MVWord(@"File")].submenu) isEqual:before] && [bar indexOfItemWithTitle:MVWord(@"Network")] < 0, [file.itemArray valueForKey:@"title"]);
   [sent removeAllObjects];
   [pane saveHarTo:@"/Users/someone/run.har"];
   MVCheck(@"file: Save HAR… sends where the person chose", [sent.lastObject isEqual:(@{@"op": @"control", @"name": @"networkSave", @"file": @"/Users/someone/run.har"})], sent.description);
