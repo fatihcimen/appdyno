@@ -242,7 +242,7 @@ double MVArrowKeyCost(NSString *__autoreleasing *said) {
   double typed = cost(letter), mirror = cost(up);
   [own makeFirstResponder:list.documentView];
   double listed = cost(up);
-  *said = [NSString stringWithFormat:@"a key, each of %d: a letter %.0f ns, Command and Up on the mirror %.0f ns, on a list %.0f ns; %lu taken", kTimes, typed, mirror, listed, (unsigned long)taken];
+  *said = [NSString stringWithFormat:@"a key, each of %d: a letter %.0f ns, Command and Up on the mirror %.0f ns, on a list %.0f ns; %lu taken, with %lu windows in the process", kTimes, typed, mirror, listed, (unsigned long)taken, (unsigned long)NSApp.windows.count];
   [list removeFromSuperview];
   [window leave];
   return taken == (NSUInteger)kTimes ? MAX(typed, MAX(mirror, listed)) : INFINITY;

@@ -29,6 +29,10 @@ typedef NS_ENUM(NSInteger, MVShow) { MVShowBehind,
                                      MVShowFocused,
                                      MVShowAsked };
 
+/// The window with the keyboard: AppKit's key window or, where none is, as in a test, the one kept behind that last came to
+/// pose as key. Read with nothing looked up, for what reads every key.
+NSWindow *_Nullable MVKeyWindow(void);
+
 /// How a window of a device shows itself as it opens. Only a person's `--focus` gives it the keyboard; a click does the rest.
 MVShow MVShowOf(BOOL focus, BOOL behind);
 /// The one place a window is given the keyboard. One a test keeps behind comes forward for nothing, and stands as key

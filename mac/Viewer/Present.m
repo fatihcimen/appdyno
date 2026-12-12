@@ -4,8 +4,20 @@
 #import "Place.h"
 #import "Words.h"
 
+/// The window kept behind that last came to pose as key, while it does.
+static __weak NSWindow *gPosing;
+
+NSWindow *_Nullable MVKeyWindow(void) {
+  return NSApp.keyWindow ?: gPosing;
+}
+
 @implementation MVOffscreenWindow
 @synthesize offscreen = _offscreen, poses = _poses;
+- (void)setPoses:(BOOL)poses {
+  _poses = poses;
+  if (poses) gPosing = self;
+  else if (gPosing == self) gPosing = nil;
+}
 - (NSRect)constrainFrameRect:(NSRect)rect toScreen:(NSScreen *)screen {
   return self.offscreen ? rect : [super constrainFrameRect:rect toScreen:screen];
 }

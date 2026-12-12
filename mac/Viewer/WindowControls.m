@@ -258,8 +258,9 @@ NSWindow *_Nullable MVArrowKeyTaker(NSEvent *event) {
   // the key first, by its code and its modifiers alone, as every key a person presses passes here: nothing is made
   NSEventModifierFlags held = event.modifierFlags & (NSEventModifierFlagCommand | NSEventModifierFlagShift | NSEventModifierFlagOption | NSEventModifierFlagControl);
   if (event.type != NSEventTypeKeyDown || held != NSEventModifierFlagCommand || event.keyCode < kVK_LeftArrow || event.keyCode > kVK_UpArrow) return nil;
-  NSWindow *window = event.window;
-  if (!window.isKeyWindow) return nil;
+  // the key window as AppKit holds it, read with nothing looked up, where the event's own window is found by its number
+  NSWindow *window = MVKeyWindow();
+  if (!window || window.windowNumber != event.windowNumber) return nil;
   NSResponder *holder = window.firstResponder;
   return [holder isKindOfClass:NSText.class] || [holder isKindOfClass:NSTableView.class] ? window : nil;
 }
