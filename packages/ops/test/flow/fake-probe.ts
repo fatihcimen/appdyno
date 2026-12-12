@@ -37,12 +37,18 @@ export class FakeProbe implements NetworkSource {
 }
 
 /**
+ * Where the last probe test's clock stopped, in whichever suite of the file: what an action keeps of a capture is kept
+ * for the file, by when the capture began, and a suite that started its clock at this Mac's time again could begin a
+ * capture in the very millisecond an earlier suite's had.
+ */
+let stopped = 0;
+
+/**
  * A fake device with a fake probe for each test of a suite, in a folder of its own that the server runs in, on a faked
  * clock: read from what this returns once a test runs.
  */
 export function probeSetup() {
   const at = { dir: '', device: new FakeDevice(), probe: new FakeProbe() };
-  let stopped = 0;
   const helpers = flowHelpers(
     () => at.device,
     () => at.dir,
