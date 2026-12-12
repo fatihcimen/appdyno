@@ -86,6 +86,17 @@ export type FileRun = Pick<
   | 'drift'
 > & { stops?: string };
 
+/**
+ * What a file changed on the device goes back once it has run, so that its dark mode is no other file's, and the photos
+ * it added come out where the device takes them out: what could not, a line each.
+ */
+async function putBack(s: Session) {
+  const not = (e: unknown) => ({ failed: [(e as Error).message] });
+  const { failed } = await restoreConditions(s, isThisProcess).catch(not);
+  const media = await mediaRestored(s.device.addedMedia, isThisProcess).catch(not);
+  return [...failed, ...media.failed].map((f) => cleanupLine('put back', f));
+}
+
 /** A file of a test run, with its retries: what it logs as it goes, and how it ended. */
 export function fileRunner(
   ctx: ServerContext,
@@ -97,17 +108,6 @@ export function fileRunner(
   const clean = (text: string) => redact(ctx.policy, text);
   const filmed = videosOf(o.video, log);
   let resetsSaid = false;
-
-  /**
-   * What a file changed on the device goes back once it has run, so that its dark mode is no other file's, and the
-   * photos it added come out where the device takes them out: what could not, a line each.
-   */
-  const putBack = async (s: Session) => {
-    const not = (e: unknown) => ({ failed: [(e as Error).message] });
-    const { failed } = await restoreConditions(s, isThisProcess).catch(not);
-    const media = await mediaRestored(s.device.addedMedia, isThisProcess).catch(not);
-    return [...failed, ...media.failed].map((f) => cleanupLine('put back', f));
-  };
 
   /** One go at a file: its pictures in `kept`, a retry's evidence in a folder of its own. */
   const once = async (

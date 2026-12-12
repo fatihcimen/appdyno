@@ -3,7 +3,6 @@ import {
   inBy,
   must,
   nearest,
-  selectIn,
   throwIfCancelled,
   reportProgress,
   UNCHANGED,
@@ -26,7 +25,7 @@ import {
 import { basename } from 'node:path';
 import { z } from 'zod';
 import type { Answers } from '../answers.js';
-import { asStepBegan, diedHint, diedLine, diedUnder } from '../app-death.js';
+import { asStepBegan } from '../app-death.js';
 import { overApp } from '../between.js';
 import type { ServerContext } from '../context.js';
 import { checkApp } from '../policy.js';
@@ -44,6 +43,7 @@ import { dropRules, heldNow } from '../network-capture.js';
 import { requestsFrom } from '../network-check.js';
 import { failedSince } from '../network-watch.js';
 import { mockLine, opCall, REPLAY_WAIT_MS, SHOTS_DIR, type StepPlace } from './op-call.js';
+import { seenAsItFailed, type Was } from './failed-at.js';
 import { freshen } from './fresh.js';
 import { readerAsTheFlowSays } from './reader.js';
 import { checkedHere, checkHere } from './own-checks.js';
@@ -51,7 +51,6 @@ import { prepared, preparedCommand, type PreparePlace } from './prepare.js';
 import { runAudits, type Audits } from './run-audits.js';
 import { cleanupLine, loadRecording, readsOf } from './shared.js';
 import { looksStill } from './still.js';
-import { keepEvidence } from './test-evidence.js';
 
 /** What a step took: the device's own count from action to settled where it has one, else the action on this Mac's clock. */
 export const stepTime = (action: FlowStep['action'], r: StepResult) =>
@@ -140,51 +139,6 @@ const stepOp = (op: Op, st: FlowStep, at: Place): Op =>
   st.action === 'mock' || st.action === 'network'
     ? { ...op, handler: (args) => inBy(`flow ${basename(at.file)}`, () => op.handler(args)) }
     : op;
-
-/**
- * The app as the step began, and when the step before it began: a step that fails as the app is gone failed for its
- * death. `step`: the step under way, its values in, once it began.
- */
-type Was = ReturnType<typeof asStepBegan> & { since: number; began: number; step?: FlowStep };
-
-/** The failure's own moment, read before a teardown changes the screen it left: its screen, the app's death, the evidence. */
-async function seenAsItFailed(
-  ctx: ServerContext,
-  s: Session,
-  f: RunFailure,
-  was: Was & { ran: number },
-  evidence: string | undefined,
-  { header, clean, show }: Answers,
-) {
-  f.message = clean(f.message);
-  const screen = await s.read().catch(() => undefined);
-  if (screen) {
-    show(s, screen);
-    f.screen = header(screen);
-  }
-  const appDied =
-    f.code === 'APP_NOT_RUNNING'
-      ? undefined
-      : await diedUnder(s, was.app, screen?.foreground, was.pid, was.since, clean, was.up);
-  if (appDied)
-    Object.assign(f, {
-      message: `${f.message}\n${diedLine(appDied)}, by step ${f.n}`,
-      code: 'APP_NOT_RUNNING',
-      hint: diedHint(appDied),
-    });
-  // what the step named, where the screen still shows it: alone, or by its index among several; none of a count of many
-  const sel = was.step?.selector;
-  const hits = screen && sel ? selectIn(screen.list, sel) : [];
-  const named =
-    sel?.index === undefined ? (hits.length === 1 ? hits[0] : undefined) : hits[sel.index];
-  if (evidence)
-    f.saved = await keepEvidence(ctx, s, evidence, {
-      screen,
-      since: was.ran,
-      clean,
-      outline: named?.rect,
-    });
-}
 
 /** A run's place on this device: refused where no step of the flow is for its platform, as nothing would run. */
 function placeOf(
