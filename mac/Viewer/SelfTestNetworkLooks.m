@@ -47,7 +47,10 @@ static NSView *openedMenu(NSPopUpButton *actions) {
   menu.wantsLayer = YES;
   menu.layer.cornerRadius = 6;
   menu.layer.borderWidth = 0.5;
-  menu.layer.borderColor = [NSColor.separatorColor CGColor];
+  // a layer's colour is fixed as it is given: given in the picture's own look, the window's, not in the Mac's
+  [actions.effectiveAppearance performAsCurrentDrawingAppearance:^{
+    menu.layer.borderColor = NSColor.separatorColor.CGColor;
+  }];
   MVPinEdges(rows, menu);
   [menu.widthAnchor constraintEqualToConstant:kMenuWide].active = YES;
   return menu;
