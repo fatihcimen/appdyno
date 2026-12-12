@@ -319,12 +319,21 @@ static void checkHubKeys(void) {
   [NSApp sendAction:@selector(control:) to:hub from:MVControlItem(@"find")];
   MVCheck(@"keys: ⌘F in the hub, with no pane's search to go to, goes to the sidebar's", field.currentEditor && window.firstResponder == field.currentEditor, NSStringFromClass([window.firstResponder class]));
   [window makeFirstResponder:nil];
-  NSString *said = nil;
+}
+
+double MVMenuHold(NSString *__autoreleasing *said) {
+  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  [hub show:@{@"devices": @[device(@"Gamma", @"simulator", NO), device(@"Alpha", @"simulator", YES), device(@"Beta", @"simulator", YES)]}];
+  NSMenu *bar = MVHubMenu(hub), *windows = [bar itemWithTitle:MVWord(@"Window")].submenu;
+  [windows.delegate menuNeedsUpdate:windows];
+  NSMenuItem *second = nil;
+  for (NSMenuItem *item in windows.itemArray)
+    if ([item.identifier hasPrefix:@"windowListDevice"] && [item.keyEquivalent isEqual:@"2"]) second = item;
+  NSWindow *window = [hub valueForKey:@"_window"];
   double held = MVLongestHold(0.3, ^{
-    NSMutableSet *enabled = [NSMutableSet set];
-    walk(bar, window, @"timed", enabled, [NSMutableArray array]);
-    [NSApp sendAction:second.action to:second.target from:second]; }, &said);
-  MVJudgeTime(@"menus: every menu of the hub read, and a device chosen by its number, each in one pass under 100 ms", held < 100, said ?: @"");
+    walk(bar, window, @"timed", [NSMutableSet set], [NSMutableArray array]);
+    [NSApp sendAction:second.action to:second.target from:second]; }, said);
+  return second ? held : INFINITY;
 }
 
 /// The app's windows in other processes: what one says is heard in its scope alone, and only what a window's title shows;

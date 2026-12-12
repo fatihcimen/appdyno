@@ -146,6 +146,9 @@ void MVCheckMenuWalk(void);
 double MVArrowKeyCost(NSString *_Nonnull __autoreleasing *_Nonnull said);
 /// That cost judged, as a release's sweep judges the window's times.
 void MVCheckArrowCost(void);
+/// The hub's every menu read as a person opens it, then a device chosen by ⌘ and its number: the longest pass of the main
+/// thread in that, in ms, and what it was.
+double MVMenuHold(NSString *_Nonnull __autoreleasing *_Nonnull said);
 /// The bar a person customizes, kept for its window's kind, and each menu item's state as its device's is.
 void MVCheckBar(void);
 /// Goals and Help keep the device chosen and Tools lets it go; each one's head names its device in a pop-up.

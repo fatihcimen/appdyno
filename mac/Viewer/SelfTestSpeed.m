@@ -31,6 +31,8 @@ static const double kFrameMs = 1000.0 / 60;
 static const double kBusyLoad = 60;
 /// a key through the arrow keys' monitor, ns: a thousandth of a millisecond, nothing a frame would show
 static const double kMonitorNs = 1000;
+/// A menu read as it opens, or an item chosen: a pass a person does not feel.
+static const double kMenuMs = 100;
 enum { kDevices = 30 };
 /// A trackpad's step, in points.
 static const double kScrollStep = 12;
@@ -354,8 +356,17 @@ void MVCheckArrowCost(void) {
   MVJudgeTime(@"speed: a key passes the arrow keys' monitor in under a microsecond", each < kMonitorNs, said);
 }
 
+/// Every menu of the hub read as a person opens it, and a device chosen by ⌘ and its number, with no pass of the main
+/// thread they would feel.
+static void checkMenus(void) {
+  NSString *said = @"";
+  double held = MVMenuHold(&said);
+  MVJudgeTime(@"speed: every menu of the hub read, and a device chosen by its number, each in one pass under 100 ms", held < kMenuMs, said);
+}
+
 void MVCheckSpeed(void) {
   checkHub();
   checkPanes();
   MVCheckArrowCost();
+  checkMenus();
 }
