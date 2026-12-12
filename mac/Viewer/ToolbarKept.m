@@ -163,4 +163,10 @@ BOOL MVValidateBarItem(id<NSValidatedUserInterfaceItem> item, NSWindow *window) 
   MVToggleBar(self);
 }
 
+/// Customize Toolbar… on a bar hidden: it is shown first, and kept so, as AppKit's own showing of it is put back.
+- (void)runToolbarCustomizationPalette:(id)sender {
+  if (self.toolbar && !self.toolbar.visible) MVToggleBar(self);
+  [super runToolbarCustomizationPalette:sender];
+}
+
 @end
