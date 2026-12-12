@@ -2,12 +2,13 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import type { NetworkDetail, NetworkEntry } from '@appdyno/core';
-import { stepLine } from '@appdyno/flows';
+import { mockRule, stepLine } from '@appdyno/flows';
+import { mockLine } from './flow/op-call.js';
 import { defined } from './flow/shared.js';
 import { fits, HAR_DIR, type Filter } from './network-answer.js';
 import { bodyOperation } from './network-graphql.js';
 import { answersOf, requestOf, type Answered, type HarEntry } from './network-har-keys.js';
-import { fileInside, MAX_RULES, placed } from './network-rules.js';
+import { fileInside, MAX_RULES, placed, ruleStep } from './network-rules.js';
 import type { Policy } from './policy.js';
 import { ToolError } from './tool.js';
 import { inside, writeInside } from './writes.js';
@@ -120,7 +121,7 @@ export function ruleFromRequest(
 
 type HarFile = { log?: { entries?: HarEntry[] } };
 
-/** A HAR by the name a client gave: by a bare name it is where `save` puts one by a bare name. */
+/** A HAR or a scenario's rules by the name a client gave: by a bare name it is where `save` puts a HAR by a bare name. */
 const harName = (name: string) => {
   const saved = join(HAR_DIR, name);
   return !existsSync(resolve(name)) && existsSync(resolve(saved)) ? saved : name;
@@ -194,5 +195,51 @@ export function rulesFromHar(
         ? ['what was hidden when it was saved (•••) is answered as it is written']
         : []),
     ],
+  };
+}
+
+/** The most bytes of a scenario's file: it is the lines of its rules. */
+const MAX_RULES_BYTES = 256 * 1024;
+
+/**
+ * The rules of a scenario's file, `.rules`: a rule's line each, as a `mock` step's words after `mock`, a blank line and
+ * one that starts with `#` passed over. A file a rule answers with (`body=@file`) is found from the file's folder, as a
+ * flow's is from its own.
+ */
+export function rulesFromFile(policy: Policy, name: string): Made {
+  const file = fileInside(policy, harName(name));
+  if (statSync(file).size > MAX_RULES_BYTES)
+    throw new ToolError(
+      `${file} is over ${MAX_RULES_BYTES / 1024} kB: a scenario is its rules' lines`,
+      'UNSUPPORTED',
+    );
+  const lines = readFileSync(file, 'utf8')
+    .split(/\r?\n/)
+    .flatMap((text, i) =>
+      text.trim() && !text.trim().startsWith('#') ? [{ text, n: i + 1 }] : [],
+    );
+  if (lines.length === 0) throw new ToolError(`${file} holds no rule`, 'NOT_FOUND');
+  if (lines.length > MAX_RULES)
+    throw new ToolError(
+      `${file} has ${lines.length} rules, and a capture holds ${MAX_RULES}`,
+      'INVALID_ARGUMENT',
+    );
+  const made = lines.map(({ text, n }) => {
+    try {
+      const st = { ...ruleStep(text), file, line: n };
+      mockRule(st);
+      return mockLine(st, { file });
+    } catch (e) {
+      const own = e instanceof ToolError ? e : undefined;
+      throw new ToolError(
+        `${file}:${n}: ${(e as Error).message}`,
+        own?.code ?? 'INVALID_ARGUMENT',
+        own?.hint,
+      );
+    }
+  });
+  return {
+    lines: made,
+    notes: [`${made.length} ${made.length === 1 ? 'rule' : 'rules'} from ${file}`],
   };
 }

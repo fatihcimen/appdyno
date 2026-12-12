@@ -266,6 +266,8 @@ export const rerunOf = (
     remeasure?: number;
     /** The run replayed each file's recording: one file of it run again does too. */
     network?: 'record' | 'replay';
+    /** The file of the scenario the file ran in. */
+    scenario?: string;
   },
 ): Pick<RunCase, 'rerun' | 'needs'> => {
   const needs = Object.keys(o.params ?? {});
@@ -281,6 +283,7 @@ export const rerunOf = (
       ...(o.noPasscode ? ['--no-passcode'] : []),
       ...(o.video && o.video !== 'off' ? ['--video', o.video] : []),
       ...(o.network === 'replay' ? ['--replay-network'] : []),
+      ...(o.scenario ? ['--scenarios', o.scenario] : []),
       ...(iterations ? ['--measure'] : []),
       ...(iterations && iterations !== JOURNEY_ITERATIONS
         ? ['--iterations', String(iterations)]

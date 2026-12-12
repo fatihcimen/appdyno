@@ -57,7 +57,7 @@ export const NetworkIn = z
     timeoutMs: z.number().int().min(0).max(60_000).optional(),
     absent: z.boolean().optional(),
     count: z.number().int().min(0).max(MAX_COUNT).optional(),
-    from: z.string().max(1_000).optional().describe('rules from a request id or a .har'),
+    from: z.string().max(1_000).optional().describe('rules: request id, .har or .rules'),
     unmatched: z.enum(['pass', 'fail']).optional().describe('a request no rule takes'),
     strict: z.boolean().optional().describe('a 5xx or failed request fails the action'),
     throttle: z

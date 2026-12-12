@@ -9,7 +9,7 @@ import {
   setThrottle,
   type Capture,
 } from './network-capture.js';
-import { ruleFromRequest, rulesFromHar } from './network-from.js';
+import { ruleFromRequest, rulesFromFile, rulesFromHar } from './network-from.js';
 import { checkApp } from './policy.js';
 import type { Session } from './session.js';
 import { ToolError } from './tool.js';
@@ -48,8 +48,12 @@ export function networkSetting(
   ctx: ServerContext,
   { clean, detailOf, controlAnswer }: ReturnType<typeof networkAnswers>,
 ) {
-  /** Rules of what was answered: a request of the capture that runs by its id, or each answer of a HAR file. */
+  /**
+   * Rules of what was answered, a request of the capture that runs by its id or each answer of a HAR file, or the rules
+   * of a scenario's file.
+   */
   const rulesFrom = async (s: Session, now: Capture | undefined, from: string, asked: Asked) => {
+    if (/\.rules$/i.test(from)) return rulesFromFile(ctx.policy, from);
     if (!/^\d+$/.test(from)) return rulesFromHar(ctx.policy, from, asked, clean);
     if (!now)
       throw new ToolError(

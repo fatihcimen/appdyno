@@ -141,7 +141,7 @@ async function unrun(
   ctx: ServerContext,
   runner: FlowRunner,
   o: LaneRun,
-  { files, labelOf }: ReturnType<typeof planOf>,
+  { items }: ReturnType<typeof planOf>,
   ended: Ended[],
   reasons: string[],
 ): Promise<RunCase[]> {
@@ -159,8 +159,7 @@ async function unrun(
   const run = fileRunner(ctx, runner, o, o.log ?? (() => undefined));
   const left: RunCase[] = [];
   for (const g of groups)
-    for (const [i, file] of files.entries()) {
-      const label = labelOf(file);
+    for (const [i, { file, label, scenario }] of items.entries()) {
       if (cases.some((c) => c.label === label && g.devices.includes(c.device))) continue;
       const taker = g.takerOf?.(i);
       const device = taker?.serial ?? g.devices[0] ?? 'device';
@@ -178,6 +177,7 @@ async function unrun(
           ...o,
           iterations: undefined,
           noPasscode: ctx.policy.passcode === false,
+          ...(scenario && { scenario: scenario.from }),
         }),
       });
     }

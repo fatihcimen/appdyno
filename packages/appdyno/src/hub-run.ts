@@ -62,6 +62,7 @@ const AGAIN = new Set([
   'iterations',
   'remeasure',
   'replay-network',
+  'scenarios',
 ]);
 
 /** Where a run's file run again leaves what it writes: beside the run's folder, as all inside it counts as the run's. */
@@ -136,7 +137,7 @@ function again(a: Asked) {
   if (!ours) throw new Error(`${c.rerun}: not a line this version of appdyno writes`);
   const flow = tokens.flatMap((t) => (t.kind === 'positional' ? [t.value] : []))[0] ?? '';
   const values = tokens.flatMap((t) =>
-    t.kind === 'option' && t.name === 'env-file' ? [t.value] : [],
+    t.kind === 'option' && (t.name === 'env-file' || t.name === 'scenarios') ? [t.value] : [],
   );
   const notWhole = [flow, ...values].find((path) => !isAbsolute(path));
   if (notWhole !== undefined)

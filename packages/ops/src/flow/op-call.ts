@@ -3,6 +3,7 @@ import { dirname, join, resolve } from 'node:path';
 import { BASELINE_FILE } from '@appdyno/core';
 import { dropOf, maskOf, stepLine, throttleWords, type FlowStep } from '@appdyno/flows';
 import { LOCALE_SETTINGS } from '@appdyno/protocol';
+import { HAR_DIR } from '../network-answer.js';
 import { LONG_PRESS_MS } from '../step-schemas.js';
 import { ToolError } from '../tool.js';
 import { HIDE_KEYBOARD } from '../touch.js';
@@ -29,8 +30,10 @@ export type StepPlace = {
   update: boolean;
   /** The rules the run's `mock` steps have added so far, each as its line. */
   mocked: string[];
-  /** Of `mocked`, those a file made, a recording's among them: a `mock` step's own rule goes before them. */
+  /** Of `mocked`, those a file made, a recording's or a scenario's: a `mock` step's own rule goes before them. */
   made: string[];
+  /** Of `made`, the scenario's that holds: a `mock from=` of another `.rules` file takes their place. */
+  scenario: string[];
   /** A `request` step of the run reads a body: the capture its `mock` and `network` steps start or find keeps them. */
   bodies?: boolean;
   /** The request a `request` step looks past: the capture's newest as the run began, while that capture runs. */
@@ -86,6 +89,16 @@ export function mockLine(st: FlowStep, at: Pick<StepPlace, 'file'>) {
   // a step's name is the flow's, and no part of the rule
   const { id: _id, ...rule } = st;
   return stepLine({ ...rule, args }).replace(/^mock /, '');
+}
+
+/**
+ * A file a `mock from=` names: from the flow's folder, or, where that has none, where `save` writes one by a bare name
+ * and a scenario's rules are kept, under the folder the run started in.
+ */
+function nearFlow(st: FlowStep, at: Pick<StepPlace, 'file'>, name: string) {
+  const near = resolve(dirname(st.file ?? at.file), name);
+  const kept = resolve(HAR_DIR, name);
+  return !existsSync(near) && existsSync(kept) ? kept : near;
 }
 
 /** `NAME=value` words as a record, the name up to the first `=`. */
@@ -259,11 +272,9 @@ export function opCall(st: FlowStep, at: StepPlace): [string, Record<string, unk
           'capture_network',
           { action: 'mock', rules: [mockLine(st, at), ...at.made], add: true, ...kept },
         ];
-      // a file of answers is found from the flow's folder, as a rule's own file is
+      // a file of answers or of a scenario's rules is found from the flow's folder, as a rule's own file is
       const from =
-        typeof a.from === 'string' && !/^\d+$/.test(a.from)
-          ? resolve(dirname(st.file ?? at.file), a.from)
-          : a.from;
+        typeof a.from === 'string' && !/^\d+$/.test(a.from) ? nearFlow(st, at, a.from) : a.from;
       return [
         'capture_network',
         { action: 'mock', ...defined({ from, unmatched: a.unmatched }), ...kept },

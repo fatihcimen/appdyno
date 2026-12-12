@@ -118,6 +118,7 @@ export function fileRunner(
     file: string,
     kept: string,
     attempt: number,
+    scenario: string | undefined,
   ): Promise<Attempt> => {
     const printed: Record<string, string> = {};
     const prepares = o.prepares === true;
@@ -129,6 +130,7 @@ export function fileRunner(
       prepares,
       ...(o.params && { params: o.params }),
       ...(o.fromFile && { fromFile: o.fromFile }),
+      ...(scenario && { network: { from: scenario } }),
     };
     const film = await filmed(s, replay.evidence);
     let go: Attempt;
@@ -182,7 +184,7 @@ export function fileRunner(
   /**
    * The file on the session's device, with `evidence` for what a failure leaves, named in the record by `pathOf`: how
    * it ended, each go at it, and what its teardown left. With no session, `openError` is what kept the device from one,
-   * and the file's failure.
+   * and the file's failure. `scenario`: a file of rules each go sets before its first step.
    */
   return async (
     s: Session | undefined,
@@ -191,6 +193,7 @@ export function fileRunner(
     label: string,
     evidence: string,
     pathOf: (file: string) => string,
+    scenario?: string,
   ): Promise<FileRun> => {
     const t0 = Date.now();
     const attempts: FileRun['attempts'] = [];
@@ -206,7 +209,7 @@ export function fileRunner(
       return go;
     };
     let go: Attempt = went(
-      s ? await once(s, file, evidence, 1) : { ...(openError && { error: openError }) },
+      s ? await once(s, file, evidence, 1, scenario) : { ...(openError && { error: openError }) },
     );
     // a run that ended on a step may end otherwise; what kept a file from running would again, and a device not put
     // back would start the retry from what the last go left
@@ -223,7 +226,7 @@ export function fileRunner(
         ])
           log(`       ${line}`);
       resetsSaid = true;
-      go = went(await once(s, file, evidence, attempts.length + 1));
+      go = went(await once(s, file, evidence, attempts.length + 1, scenario));
     }
     const { result, journey } = go;
     // a measured file a busy host kept from running: the gate could not decide it, and the file did not fail

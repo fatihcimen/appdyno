@@ -29,7 +29,7 @@ import { cleanupsSaid, preparedCommand } from './prepare.js';
 import type { Shard } from './shard.js';
 import { readsOf } from './shared.js';
 import { fileRunner, flowFor, type FileOptions, type FileRun } from './test-file.js';
-import { planOf } from './test-plan.js';
+import { planOf, scenariosOf, type RunItem } from './test-plan.js';
 import {
   appFacts,
   changedOn,
@@ -50,6 +50,8 @@ export type TestOptions = FileOptions &
     /** In order; none: the context's default device. */
     devices: string[];
     artifacts: string;
+    /** Each file runs once in each scenario, a case each: see `scenariosOf`. */
+    scenarios?: string[];
     /** A file that passed only on a retry fails the run: for a job that must not go green on a flaky file. */
     failOnFlaky?: boolean;
     /**
@@ -93,9 +95,22 @@ const MEMORY_LOOK_MS = 5_000;
 export function checkTest(
   o: Pick<
     TestOptions,
-    'retries' | 'iterations' | 'devices' | 'parallel' | 'video' | 'network' | 'eachDevice'
+    | 'retries'
+    | 'iterations'
+    | 'devices'
+    | 'parallel'
+    | 'video'
+    | 'network'
+    | 'eachDevice'
+    | 'scenarios'
   >,
 ) {
+  if (o.scenarios && (o.network || o.iterations))
+    throw new ToolError(
+      `--scenarios runs each file on a scenario's rules: it goes without ${o.network ? `--${o.network}-network` : '--measure'}`,
+      'INVALID_ARGUMENT',
+    );
+  if (o.scenarios) scenariosOf(o.scenarios);
   if (o.iterations && o.network)
     throw new ToolError(
       `a measured flow runs on its server's network: --${o.network}-network goes without --measure`,
@@ -239,7 +254,7 @@ export async function runTests(
   checkTest(o);
   const log = o.log ?? (() => undefined);
   const reads = readsOf(ctx, o);
-  const { part, files, labelOf } = planOf(o, reads);
+  const { part, files, labelOf, items } = planOf(o, reads);
   const timed = o.timings && o.files.filter((f) => Object.hasOwn(o.timings ?? {}, labelOf(f)));
   if (o.shard)
     log(
@@ -323,8 +338,7 @@ export async function runTests(
       let queuedMs = serial === undefined ? undefined : ctx.queued.get(serial);
       /** Why the files left on this device do not run: one before them was not put back after. */
       let stopped: string | undefined;
-      const one = async (file: string) => {
-        const label = labelOf(file);
+      const one = async ({ file, label, scenario }: RunItem) => {
         const evidence = join(o.artifacts, safeName(name), safeName(label));
         const changed = changedOn(name);
         const setup = o.noSetup || stopped ? undefined : setupOf(reads, file);
@@ -334,7 +348,15 @@ export async function runTests(
         if (o.lane && !stopped) log(`  starting ${label}`);
         const { stops, ...ran }: FileRun = stopped
           ? { outcome: 'not_run', ms: 0, attempts: [] }
-          : await run(s, openError, file, label, evidence, (f) => relative(o.artifacts, f));
+          : await run(
+              s,
+              openError,
+              file,
+              label,
+              evidence,
+              (f) => relative(o.artifacts, f),
+              scenario?.from,
+            );
         const app = s && (await appOf(s));
         cases.push({
           device: name,
@@ -345,7 +367,11 @@ export async function runTests(
           ...(queuedMs !== undefined && { queuedMs }),
           ...(app && { app }),
           start: { changed, ...(setup && { setup }) },
-          ...rerunOf(file, serial, { ...o, noPasscode: ctx.policy.passcode === false }),
+          ...rerunOf(file, serial, {
+            ...o,
+            noPasscode: ctx.policy.passcode === false,
+            ...(scenario && { scenario: scenario.from }),
+          }),
         });
         queuedMs = undefined;
         stopped ??=
@@ -354,12 +380,12 @@ export async function runTests(
         saveRecord(o.artifacts, record());
       };
       // a lane whose device was not put back takes no more of its queue: the other lanes run the rest
-      for (const [i, file] of files.entries())
-        if (!queue || (!stopped && queue.take(i))) await one(file);
+      for (const [i, item] of items.entries())
+        if (!queue || (!stopped && queue.take(i))) await one(item);
       // a file a lane that died was running is another lane's to retry, where the run retries
       if (queue && o.retries)
-        for (const [i, file] of files.entries())
-          if (!stopped && queue.again(i, labelOf(file))) await one(file);
+        for (const [i, item] of items.entries())
+          if (!stopped && queue.again(i, item.label)) await one(item);
       const memMb = await memory?.stop();
       if (entry && memMb) {
         entry.memMb = memMb;

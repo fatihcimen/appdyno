@@ -44,7 +44,7 @@ import { mockLine, opCall, REPLAY_WAIT_MS, SHOTS_DIR, type StepPlace } from './o
 import { seenAsItFailed, type Was } from './failed-at.js';
 import { freshen } from './fresh.js';
 import { readerAsTheFlowSays } from './reader.js';
-import { afterMock, firstNetwork, stepOp, type FirstNetwork } from './run-network.js';
+import { afterMock, beforeMock, firstNetwork, stepOp, type FirstNetwork } from './run-network.js';
 import { checkedHere, checkHere } from './own-checks.js';
 import { prepared, preparedCommand, type PreparePlace } from './prepare.js';
 import { runAudits, type Audits } from './run-audits.js';
@@ -157,6 +157,7 @@ function placeOf(
     update: ctx.options.updateBaselines === true && !audits.locale,
     mocked: [],
     made: [],
+    scenario: [],
     platform,
     prepares: o.prepares === true,
     attempt: o.attempt ?? 1,
@@ -265,6 +266,7 @@ export function flowRunner(
     const args =
       at.locale && name === 'launch_app' ? { ...given, language: at.locale.value } : given;
     const op = stepOp(must(ops()[name], `the op ${name}`), st, at.file);
+    if (st.action === 'mock') beforeMock(s, st, at);
     const answered = await op
       .handler(opInput(name, args, st.action))
       .catch((e: unknown) => refusedStep(s, st, e, steps, clean));

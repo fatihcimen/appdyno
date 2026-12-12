@@ -332,6 +332,7 @@ export async function testCommand(
       ...(video && { video }),
       ...(values['record-network'] && { network: 'record' as const }),
       ...(values['replay-network'] && { network: 'replay' as const }),
+      ...(values.scenarios !== undefined && { scenarios: values.scenarios.split(',') }),
       ...(values.parallel && {
         parallel: {
           command: [...self, 'test'],

@@ -1,6 +1,7 @@
-import { readdirSync, statSync } from 'node:fs';
-import { dirname, extname, join, relative, resolve } from 'node:path';
+import { existsSync, readdirSync, statSync } from 'node:fs';
+import { basename, dirname, extname, join, relative, resolve } from 'node:path';
 import type { Timings } from '@appdyno/flows';
+import { HAR_DIR } from '../network-answer.js';
 import type { Policy } from '../policy.js';
 import { ToolError } from '../tool.js';
 import { readInside } from '../writes.js';
@@ -76,9 +77,50 @@ const holds = (policy: Policy, file: string, tag: string) => {
   }
 };
 
+/** A scenario each file of a run runs in: its name, which a case's label gives after `@`, and its file of rules. */
+export type Scenario = { name: string; from: string };
+
+/** A file of a run in the scenario it runs in, and its case's label: `login.flow@offline`. */
+export type RunItem = { file: string; label: string; scenario?: Scenario };
+
+/**
+ * The scenarios a run names, each a file of rules: a bare name is `appdyno-network/<name>.rules` in the folder the run
+ * starts in, and a path names a `.rules` file. Each is named by its file's name; two of one name are refused, as their
+ * cases would be one.
+ */
+export function scenariosOf(names: string[]): Scenario[] {
+  const all = names
+    .map((n) => n.trim())
+    .filter(Boolean)
+    .map((n) => {
+      const from = /[\\/]|\.\w+$/.test(n) ? resolve(n) : resolve(HAR_DIR, `${n}.rules`);
+      if (!/\.rules$/i.test(from))
+        throw new ToolError(
+          `--scenarios ${n}: a scenario is a .rules file, or its name in ${HAR_DIR}`,
+          'INVALID_ARGUMENT',
+        );
+      if (!existsSync(from))
+        throw new ToolError(
+          `no scenario ${n}: ${relative(process.cwd(), from)}`,
+          'NOT_FOUND',
+          `${HAR_DIR}/${basename(from)} holds its rules, each line a mock step's words after mock`,
+        );
+      return { name: basename(from).replace(/\.rules$/i, ''), from };
+    });
+  if (all.length === 0) throw new ToolError('--scenarios names none', 'INVALID_ARGUMENT');
+  const twice = all.find((sc, i) => all.findIndex((o) => o.name === sc.name) !== i);
+  if (twice)
+    throw new ToolError(
+      `--scenarios names ${twice.name} twice, and a case is named by it`,
+      'INVALID_ARGUMENT',
+    );
+  return all;
+}
+
 /**
  * The files a run takes, its shard's and then its phase's by the measure tag, each named by its path under the folder
- * all of `files` share: the same in a parallel run's parent and in each of its lanes.
+ * all of `files` share: the same in a parallel run's parent and in each of its lanes. `items` are what runs: each file
+ * in each scenario, `file@scenario`, or each file alone where the run names none.
  */
 export function planOf(
   o: {
@@ -87,6 +129,7 @@ export function planOf(
     timings?: Timings | undefined;
     measureTag?: string | undefined;
     iterations?: number | undefined;
+    scenarios?: string[] | undefined;
   },
   policy: Policy,
 ) {
@@ -96,5 +139,13 @@ export function planOf(
   const tag = o.measureTag;
   const files =
     tag === undefined ? part : part.filter((f) => holds(policy, f, tag) === !!o.iterations);
-  return { part, files, labelOf };
+  const scenarios = o.scenarios ? scenariosOf(o.scenarios) : [undefined];
+  const items = files.flatMap((file) =>
+    scenarios.map((sc): RunItem => ({
+      file,
+      label: sc ? `${labelOf(file)}@${sc.name}` : labelOf(file),
+      ...(sc && { scenario: sc }),
+    })),
+  );
+  return { part, files, labelOf, items };
 }
