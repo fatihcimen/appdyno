@@ -87,11 +87,29 @@ export type TestOptions = FileOptions &
 const MEMORY_LOOK_MS = 5_000;
 
 /**
- * What a run refuses before it begins: a measured file retried or on video, and lanes of a pool outside a parallel run.
+ * What a run refuses before it begins: a measured file retried, on video or on a recording, and lanes of a pool outside a
+ * parallel run.
  */
 export function checkTest(
-  o: Pick<TestOptions, 'retries' | 'iterations' | 'devices' | 'parallel' | 'video'>,
+  o: Pick<
+    TestOptions,
+    'retries' | 'iterations' | 'devices' | 'parallel' | 'video' | 'network' | 'eachDevice'
+  >,
 ) {
+  if (o.iterations && o.network)
+    throw new ToolError(
+      `a measured flow runs on its server's network: --${o.network}-network goes without --measure`,
+      'INVALID_ARGUMENT',
+    );
+  // a file's HAR is the answers of one go: a second device's would write over it
+  if (
+    o.network === 'record' &&
+    (o.devices.length > 1 || o.parallel || o.eachDevice || o.devices.some((d) => countedOf(d)))
+  )
+    throw new ToolError(
+      '--record-network records each file once, on one device: its HAR is what one go was answered',
+      'INVALID_ARGUMENT',
+    );
   if (o.retries && o.iterations)
     throw new ToolError(
       'a measured flow is not retried: the gate would compare what a failed go left with what a later one read',

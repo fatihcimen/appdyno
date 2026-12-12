@@ -235,7 +235,7 @@ export const inServer = (via: NetworkVia, network: NetworkSource | undefined) =>
  * The probe's capture, which its rules and its throttle live in: the one that runs, or one started for `app`, which
  * restarts it. `bodies`: it keeps them, from its start or, where it runs without, from here on.
  */
-async function probeCapture(
+export async function probeCapture(
   s: Session,
   app: string | undefined,
   what: string,

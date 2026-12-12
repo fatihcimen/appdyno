@@ -59,7 +59,7 @@ appdyno path [--remove]
 appdyno devices
 appdyno version
 appdyno goal reproduce_bug|check_slowdown|make_regression_test [--device S] [--app A] [--flow file] [--measure launch|scroll|file] [--new]
-appdyno test <dir or files> [--device S]... [--param NAME=value]... [--env-file F] [--tag T]... [--exclude-tag T]... [--shard i/n [--timings file]] [--parallel [--each-device] [--force]] [--artifacts dir] [--junit file] [--sarif file] [--pr-body file] [--no-report] [--no-annotations] [--share] [--wait S] [--retries N [--fail-on-flaky]] [--update-baselines] [--measure [--iterations N] [--measurements dir] [--measure-tag T] [--remeasure N] [--inconclusive fail|pass]] [--no-setup] [--no-passcode] [--video off|on-failure|always]
+appdyno test <dir or files> [--device S]... [--param NAME=value]... [--env-file F] [--tag T]... [--exclude-tag T]... [--shard i/n [--timings file]] [--parallel [--each-device] [--force]] [--artifacts dir] [--junit file] [--sarif file] [--pr-body file] [--no-report] [--no-annotations] [--share] [--wait S] [--retries N [--fail-on-flaky]] [--update-baselines] [--measure [--iterations N] [--measurements dir] [--measure-tag T] [--remeasure N] [--inconclusive fail|pass]] [--no-setup] [--no-passcode] [--video off|on-failure|always] [--record-network] [--replay-network]
 appdyno test merge <dir>... --out dir [--allow-mixed] [--junit file] [--sarif file] [--pr-body file] [--inconclusive fail|pass]
 appdyno test share <dir> [--zip file] [--with video] [--without video,logs,trees]
 appdyno test comment <dir> [--out file]

@@ -1,0 +1,113 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { relative, resolve } from 'node:path';
+import type { NetworkEntry } from '@appdyno/core';
+import type { RunResult } from '@appdyno/flows';
+import type { ServerContext } from '../context.js';
+import { networkAnswers } from '../network-answer.js';
+import { captures, readCapture } from '../network-capture.js';
+import { requestsFrom } from '../network-check.js';
+import { harOf } from '../network-har.js';
+import { answersOf } from '../network-har-keys.js';
+import { MAX_RULES } from '../network-rules.js';
+import type { Session } from '../session.js';
+import { ToolError } from '../tool.js';
+import { inside, writeInside } from '../writes.js';
+import type { ReplayOptions } from './runner.js';
+import { readsOf } from './shared.js';
+
+/** What `appdyno test` does with each file's network: records it beside the file, or replays what was recorded. */
+export type NetworkMode = 'record' | 'replay';
+
+/** The HAR a file's answers are recorded in, beside it: `login.flow`'s is `login.har`. */
+export const recordingOf = (file: string) => `${resolve(file).replace(/\.flow$/i, '')}.har`;
+
+/**
+ * An answer of the server's own, which a replay gives again: ended, its status come, by HTTP, and none a rule made,
+ * changed, held or sent elsewhere. A stream or a socket is none, as a rule answers once.
+ */
+const served = (e: NetworkEntry) =>
+  /^https?:\/\//i.test(e.url ?? '') &&
+  !e.inFlight &&
+  !e.kind &&
+  !e.error &&
+  (e.status ?? 0) >= 100 &&
+  (e.how === undefined || e.how === 'delayed');
+
+/**
+ * A go at a file as `mode` has it. `replay`: the go starts with the rules of the file's recording, `login.har` beside
+ * `login.flow`, and what no rule takes fails, as `mock from=login.har unmatched=fail` first in the file would do; a
+ * file with no recording fails before its first step, and one whose recording holds no request fails each it makes. `record`: the go starts a capture by the probe that keeps bodies
+ * where none runs, and a go that passed writes the server's own answers to it as that HAR, cleaned as an export is,
+ * in place of the one there; a go that failed writes nothing, nor does one whose requests a replay could not hold
+ * beside the file's own `mock` lines (a flow it runs has its own, not counted).
+ */
+export async function withNetwork(
+  ctx: ServerContext,
+  s: Session,
+  file: string,
+  o: ReplayOptions,
+  mode: NetworkMode | undefined,
+  log: (line: string) => void,
+  run: (o: ReplayOptions) => Promise<RunResult>,
+): Promise<RunResult> {
+  if (!mode) return run(o);
+  const har = recordingOf(file);
+  const shown = relative(process.cwd(), har);
+  if (mode === 'replay') {
+    if (!existsSync(har))
+      throw new ToolError(
+        `no recording of ${file}: ${shown}`,
+        'NOT_FOUND',
+        'appdyno test --record-network runs it against its server and writes it',
+      );
+    // a file that made no request has a recording of none: each request it makes now fails
+    const none = /"entries"\s*:\s*\[\s*\]/.test(readFileSync(har, 'utf8'));
+    return run({ ...o, network: { ...(!none && { from: har }), unmatched: 'fail' } });
+  }
+  const policy = readsOf(ctx, o);
+  // refused before the first step, where the run may not write it
+  inside(policy, har);
+  // what the capture held before the go is not the go's; one the go itself starts is, whole
+  const from = await requestsFrom(s).catch(() => undefined);
+  const result = await run({ ...o, bodies: true, network: {} });
+  if (!result.passed) {
+    log(`  ${shown}: not written, as the go failed`);
+    return result;
+  }
+  const c = captures.read(s.device.serial);
+  const read = c?.handle ? await readCapture(s, c, true) : undefined;
+  const after = from?.() ?? -1;
+  const ours = (read?.entries ?? []).filter((e) => (e.id ?? -1) > after && served(e));
+  const { clean, detailOf } = networkAnswers(ctx);
+  const detail = detailOf(s, c);
+  const many = await detail.many(ours.flatMap((e) => (e.id === undefined ? [] : [e.id])));
+  // an answer the capture kept only in part, past its cap, is written so
+  let cut = 0;
+  const recorded = await harOf(
+    ours,
+    async (id) => {
+      const d = many ? many.get(id) : await detail(id);
+      if (
+        d?.responseBody !== undefined &&
+        (d.responseBodySize ?? 0) > Buffer.byteLength(d.responseBody)
+      )
+        cut++;
+      return d;
+    },
+    clean,
+  );
+  const { answers } = answersOf(recorded.log.entries, clean, () => true);
+  // a replay holds the file's own rules beside the recording's, as its `mock` steps add them
+  const own = (readFileSync(file, 'utf8').match(/^\s*mock\s+(?!from=)/gm) ?? []).length;
+  if (answers.length + own > MAX_RULES) {
+    log(
+      `  ${shown}: not written: its ${answers.length} different requests${own > 0 ? ` and the file's ${own} own rules` : ''} are more than the ${MAX_RULES} rules a replay holds`,
+    );
+    return result;
+  }
+  writeInside(policy, har, `${JSON.stringify(recorded, null, 2)}\n`, true);
+  log(
+    `  ${shown}: ${ours.length} requests recorded, ${answers.length} rules on a replay${cut > 0 ? `; ${cut} answers were cut where the capture stops keeping a body, and a replay gives them so` : ''}`,
+  );
+  return result;
+}

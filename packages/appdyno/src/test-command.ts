@@ -253,6 +253,12 @@ export async function testCommand(
     err(usage('test'));
     return 2;
   }
+  if (values['record-network'] && values['replay-network']) {
+    err(
+      `--record-network writes what --replay-network runs on: one run records, a later one replays\n${usage('test')}`,
+    );
+    return 2;
+  }
   if (values.measure && retries > 0) {
     err(
       `--measure takes no --retries: the gate would compare what a failed go left with what a later one read\n${usage('test')}`,
@@ -324,6 +330,8 @@ export async function testCommand(
       ...(values.measure && { iterations, remeasure }),
       ...(values['no-setup'] && { noSetup: true }),
       ...(video && { video }),
+      ...(values['record-network'] && { network: 'record' as const }),
+      ...(values['replay-network'] && { network: 'replay' as const }),
       ...(values.parallel && {
         parallel: {
           command: [...self, 'test'],

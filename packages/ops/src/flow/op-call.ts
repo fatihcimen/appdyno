@@ -29,6 +29,8 @@ export type StepPlace = {
   update: boolean;
   /** The rules the run's `mock` steps have added so far, each as its line. */
   mocked: string[];
+  /** Of `mocked`, those a file made, a recording's among them: a `mock` step's own rule goes before them. */
+  made: string[];
   /** A `request` step of the run reads a body: the capture its `mock` and `network` steps start or find keeps them. */
   bodies?: boolean;
   /** The request a `request` step looks past: the capture's newest as the run began, while that capture runs. */
@@ -251,11 +253,11 @@ export function opCall(st: FlowStep, at: StepPlace): [string, Record<string, unk
             defined({ name: a.name, value: routeFile(st, at), app: a.app, title: a.title }),
           ];
     case 'mock': {
-      // added to the rules there, and taken out when the run of its file ends
+      // added to the rules there, before those a file made, and taken out when the run of its file ends
       if (a.request !== undefined)
         return [
           'capture_network',
-          { action: 'mock', rules: [mockLine(st, at)], add: true, ...kept },
+          { action: 'mock', rules: [mockLine(st, at), ...at.made], add: true, ...kept },
         ];
       // a file of answers is found from the flow's folder, as a rule's own file is
       const from =

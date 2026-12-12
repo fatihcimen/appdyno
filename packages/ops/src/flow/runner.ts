@@ -1,6 +1,5 @@
 import {
   a11yOfRun,
-  inBy,
   must,
   nearest,
   throwIfCancelled,
@@ -22,7 +21,6 @@ import {
   stepsInOrder,
   type RunFailure,
 } from '@appdyno/flows';
-import { basename } from 'node:path';
 import { z } from 'zod';
 import type { Answers } from '../answers.js';
 import { asStepBegan } from '../app-death.js';
@@ -46,6 +44,7 @@ import { mockLine, opCall, REPLAY_WAIT_MS, SHOTS_DIR, type StepPlace } from './o
 import { seenAsItFailed, type Was } from './failed-at.js';
 import { freshen } from './fresh.js';
 import { readerAsTheFlowSays } from './reader.js';
+import { afterMock, firstNetwork, stepOp, type FirstNetwork } from './run-network.js';
 import { checkedHere, checkHere } from './own-checks.js';
 import { prepared, preparedCommand, type PreparePlace } from './prepare.js';
 import { runAudits, type Audits } from './run-audits.js';
@@ -77,6 +76,8 @@ export type ReplayOptions = Pick<RunOptions, 'from' | 'onStep' | 'progress'> & {
   prepares?: boolean;
   /** A test run reads the answers' shapes: the capture its `mock` and `network` steps start or find keeps bodies. */
   bodies?: boolean;
+  /** What the run sets of the app's network before its first step: see `FirstNetwork`. */
+  network?: FirstNetwork;
 };
 
 /** The values a run took from an env file or the environment, the empty ones aside: what a param gave is the caller's. */
@@ -134,12 +135,6 @@ const teardownText = (file: string, r: RunResult) =>
 
 type Place = StepPlace & PreparePlace & Audits & { platform: string };
 
-/** A step's op: a rule or a throttle a flow sets is said to be its file's, beside a person's and a client's own. */
-const stepOp = (op: Op, st: FlowStep, at: Place): Op =>
-  st.action === 'mock' || st.action === 'network'
-    ? { ...op, handler: (args) => inBy(`flow ${basename(at.file)}`, () => op.handler(args)) }
-    : op;
-
 /** A run's place on this device: refused where no step of the flow is for its platform, as nothing would run. */
 function placeOf(
   ctx: ServerContext,
@@ -161,6 +156,7 @@ function placeOf(
     // a run in another language saves no baseline
     update: ctx.options.updateBaselines === true && !audits.locale,
     mocked: [],
+    made: [],
     platform,
     prepares: o.prepares === true,
     attempt: o.attempt ?? 1,
@@ -268,14 +264,13 @@ export function flowRunner(
     // in another language, each start of the app is in it
     const args =
       at.locale && name === 'launch_app' ? { ...given, language: at.locale.value } : given;
-    const op = stepOp(must(ops()[name], `the op ${name}`), st, at);
+    const op = stepOp(must(ops()[name], `the op ${name}`), st, at.file);
     const answered = await op
       .handler(opInput(name, args, st.action))
       .catch((e: unknown) => refusedStep(s, st, e, steps, clean));
     const data = (answered?.data ?? {}) as Partial<ActionOut> & { added?: string[] };
     // what a file of answers made is this run's too
-    if (st.action === 'mock')
-      at.mocked.push(...(st.args.request === undefined ? (data.added ?? []) : [mockLine(st, at)]));
+    if (st.action === 'mock') afterMock(st, at, mockLine(st, at), data.added);
     // a step that only looks has no answer to say it in: a request that failed under it is this step's all the same
     const warnings = [...(data.warnings ?? []), ...(await failedSince(s, t0, '', clean, false))];
     const whole = Date.now() - t0;
@@ -364,6 +359,8 @@ export function flowRunner(
     let result: RunResult | undefined;
     try {
       await freshen(ctx, s, flow.fresh, at.prepares);
+      // what the run sets of the app's network before its first step goes at its end, as a mock step's rules do
+      await firstNetwork(s, file, o.network, (st) => act(s, st, at));
       result = await runSteps(flow, executor(s, was, at), {
         from,
         values,

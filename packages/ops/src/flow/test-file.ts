@@ -11,6 +11,7 @@ import { cleanedUp } from './prepare.js';
 import type { FlowRunner } from './runner.js';
 import { cleanupLine, readFlow, readsOf, stepsOf } from './shared.js';
 import { attemptOf, failureOf, leftBy, type Attempt } from './test-attempt.js';
+import { withNetwork, type NetworkMode } from './test-network.js';
 import { withShapes } from './test-shapes.js';
 import { videosOf, type VideoMode } from './test-video.js';
 
@@ -37,6 +38,8 @@ export type FileOptions = {
   noSetup?: boolean;
   /** Each go at a file on video, kept where it failed or always: see `videosOf`. */
   video?: VideoMode;
+  /** Each file's network recorded beside it, or replayed from there: see `withNetwork`. */
+  network?: NetworkMode;
 };
 
 /** A file as a run takes it, read where `policy` reads: under `noSetup`, its own steps alone, with no setup, teardown or fresh. */
@@ -137,7 +140,9 @@ export function fileRunner(
             ...(o.remeasure !== undefined && { remeasure: o.remeasure }),
           })
         : await withShapes(ctx, s, file, replay, log, (shaped) =>
-            runner.run(s, flowFor(file, o, readsOf(ctx, o)), file, shaped),
+            withNetwork(ctx, s, file, shaped, o.network, log, (net) =>
+              runner.run(s, flowFor(file, o, readsOf(ctx, o)), file, net),
+            ),
           );
     } catch (e) {
       // a file that does not parse, a value missing: this file's failure, not the run's

@@ -248,8 +248,9 @@ export function rerunWords(line: string): string[] | undefined {
 }
 
 /**
- * The command that runs one file alone on one device, as the run was asked: on video, measured. A param's value is
- * never in it: its name is what `needs` holds.
+ * The command that runs one file alone on one device, as the run was asked: on video, measured, on its recording. A
+ * param's value is never in it: its name is what `needs` holds. A recording run runs again with no recording, as Run
+ * Again writes no file beside a flow.
  */
 export const rerunOf = (
   file: string,
@@ -263,6 +264,8 @@ export const rerunOf = (
     video?: VideoMode;
     iterations?: number;
     remeasure?: number;
+    /** The run replayed each file's recording: one file of it run again does too. */
+    network?: 'record' | 'replay';
   },
 ): Pick<RunCase, 'rerun' | 'needs'> => {
   const needs = Object.keys(o.params ?? {});
@@ -277,6 +280,7 @@ export const rerunOf = (
       ...(o.noSetup ? ['--no-setup'] : []),
       ...(o.noPasscode ? ['--no-passcode'] : []),
       ...(o.video && o.video !== 'off' ? ['--video', o.video] : []),
+      ...(o.network === 'replay' ? ['--replay-network'] : []),
       ...(iterations ? ['--measure'] : []),
       ...(iterations && iterations !== JOURNEY_ITERATIONS
         ? ['--iterations', String(iterations)]

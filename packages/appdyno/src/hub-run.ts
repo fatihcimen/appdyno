@@ -61,6 +61,7 @@ const AGAIN = new Set([
   'measure',
   'iterations',
   'remeasure',
+  'replay-network',
 ]);
 
 /** Where a run's file run again leaves what it writes: beside the run's folder, as all inside it counts as the run's. */
