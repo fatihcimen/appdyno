@@ -120,16 +120,24 @@ describe("a window's captures", () => {
     vi.useRealTimers();
   });
 
-  it('saves a screenshot to the Desktop and hands it to the pasteboard', async () => {
-    const { mkdirSync } = await import('node:fs');
+  it('saves a screenshot to the Desktop, and copies it too only where a person asked', async () => {
+    const { mkdirSync, readdirSync } = await import('node:fs');
     mkdirSync(join(home, 'Desktop'), { recursive: true });
     const { controls, told } = fixture('ios');
     controls.onWindow({ op: 'control', name: 'screenshot' });
     await vi.waitFor(() => expect(told.some((m) => m.op === 'toast')).toBe(true), WAIT);
-    const copied = told.find((m) => m.op === 'copied') as { file: string };
-    expect(copied.file).toContain(join(home, 'Desktop'));
-    expect(existsSync(copied.file)).toBe(true);
+    // ⌘S saves, as on every Mac: the pasteboard is left as it was
+    expect(told.some((m) => m.op === 'copied')).toBe(false);
+    const saved = (told.find((m) => m.op === 'toast') as { file: string }).file;
+    expect(saved).toContain(join(home, 'Desktop'));
+    expect(readdirSync(join(home, 'Desktop'))).toContain(saved.split('/').at(-1));
     // the toast's Show in Finder shows the file saved
+    expect(told).toContainEqual({ op: 'toast', text: 'Saved to the Desktop', file: saved });
+    told.length = 0;
+    controls.onWindow({ op: 'control', name: 'screenshot', copy: true });
+    await vi.waitFor(() => expect(told.some((m) => m.op === 'toast')).toBe(true), WAIT);
+    const copied = told.find((m) => m.op === 'copied') as { file: string };
+    expect(existsSync(copied.file)).toBe(true);
     expect(told).toContainEqual({
       op: 'toast',
       text: 'Saved to the Desktop and copied',

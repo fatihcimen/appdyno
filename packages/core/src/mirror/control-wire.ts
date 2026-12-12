@@ -27,9 +27,10 @@ export type Control =
         | 'recordFlow'
         /** The Flow pane's replay under way, stopped before its next step. */
         | 'replayStop'
-        | 'screenshot'
         | 'shake';
     }
+  /** Saved to the Desktop, as ⌘S saves; copied as well where a person set `screenshotCopies` in the app's defaults. */
+  | { name: 'screenshot'; copy?: boolean }
   | {
       name: 'deviceSet' | 'deviceLocation' | 'deviceRestore' | 'push';
       args: Record<string, unknown>;

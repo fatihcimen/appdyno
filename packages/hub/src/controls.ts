@@ -131,8 +131,10 @@ function windowTurns(
   };
 }
 
-/** A screenshot to the Desktop and the pasteboard, or to the pasteboard only. */
-async function screenshotOf(parts: WindowParts, copyOnly: boolean) {
+/**
+ * A screenshot to the Desktop, as ⌘S saves, and to the pasteboard as well where `alsoCopy`; or to the pasteboard only.
+ */
+async function screenshotOf(parts: WindowParts, copyOnly: boolean, alsoCopy = false) {
   const { device, hardware, session, ready, result, stem } = parts;
   // no agent is started for what the device can answer without one
   const own = await device.mirror.screenshot?.('png');
@@ -142,9 +144,9 @@ async function screenshotOf(parts: WindowParts, copyOnly: boolean) {
     ? join(tmpdir(), `${fileName(device, hardware)}-${process.pid}.png`)
     : join(homedir(), 'Desktop', `${stem()}.png`);
   writeFileSync(file, data, { mode: 0o600 });
-  session().tell({ op: 'copied', file });
+  if (copyOnly || alsoCopy) session().tell({ op: 'copied', file });
   if (!copyOnly) {
-    result('Saved to the Desktop and copied', file);
+    result(alsoCopy ? 'Saved to the Desktop and copied' : 'Saved to the Desktop', file);
     return;
   }
   // the file is gone in 2 s: nothing to show in Finder
@@ -307,8 +309,8 @@ export function windowControls(
       else if (m.name === 'measureAgain') trying(perf.again);
       else if (m.name === 'measureStop') perf.stop();
       else if (m.name === 'dashboard') trying(measures.dashboard);
-      else if (m.name === 'screenshot' || m.name === 'copy')
-        trying(() => screenshotOf(parts, m.name === 'copy'));
+      else if (m.name === 'screenshot') trying(() => screenshotOf(parts, false, m.copy === true));
+      else if (m.name === 'copy') trying(() => screenshotOf(parts, true));
       else if (m.name === 'shake') trying(() => shaken(device, result));
     },
 
