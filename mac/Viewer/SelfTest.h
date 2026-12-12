@@ -153,7 +153,8 @@ void MVSweepLook(NSWindow *window, NSString *surface);
 /// A surface that was to stand and did not, said as its fault.
 void MVSweepMissing(NSString *surface);
 /// A window waited for until it stands: each Inspector's pane laid out and each part it adds a pass at a time come; kept
-/// by `named` where it does not in 3 s, and each such checked.
+/// by `named` where it does not in 3 s, and each such checked. A device's body in a window it stands for the first time
+/// is drawn again, so that each of its pictures is of a later draw.
 void MVSweepStand(NSWindow *window, NSString *named);
 void MVStillCheck(void);
 /// A window held still for a picture: what moves to an end stood at its end, what moves on and on, a spinner, at its

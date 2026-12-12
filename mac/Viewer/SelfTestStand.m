@@ -4,6 +4,7 @@
 #import "Inspector.h"
 #import "Passes.h"
 #import "SelfTest.h"
+#import "Window.h"
 #import <QuartzCore/QuartzCore.h>
 
 /// Whether each Inspector in sight under a view has its pane standing: a closed one shows nothing to wait for.
@@ -18,6 +19,34 @@ static BOOL inspectorsSettled(NSView *view) {
 /// Each surface that did not stand in its time, with its variant.
 static NSMutableOrderedSet<NSString *> *gUnstood;
 
+/// A device's body under a view, where one is.
+static MVFrameView *_Nullable bodyIn(NSView *view) {
+  if ([view isKindOfClass:MVFrameView.class]) return (MVFrameView *)view;
+  for (NSView *child in view.subviews) {
+    MVFrameView *body = bodyIn(child);
+    if (body) return body;
+  }
+  return nil;
+}
+
+/// A device's body drawn a second time in a window the sweep stands for the first time, once its first frame is up.
+static void bodyDrawnAgain(NSWindow *window) {
+  static NSHashTable<NSWindow *> *stood;
+  if (!stood) stood = [NSHashTable weakObjectsHashTable];
+  if ([stood containsObject:window]) return;
+  [stood addObject:window];
+  MVFrameView *body = bodyIn(window.contentView);
+  if (!body) return;
+  [window displayIfNeeded];
+  [CATransaction flush];
+  MVPump(0.05);
+  // a body's first draw rasterises its straight edge and corners apart from every later draw, and which of the two a
+  // picture caught varied by night
+  body.needsDisplay = YES;
+  for (NSView *part in body.subviews) part.needsDisplay = YES;
+  [window displayIfNeeded];
+}
+
 void MVSweepStand(NSWindow *window, NSString *named) {
   // the Inspector's pane stands a pass after it is chosen, and lays itself out by the size its window was given in the
   // passes after that: read right after `setContentSize:`, a trend's tooltip was its width's before, now and then
@@ -26,6 +55,7 @@ void MVSweepStand(NSWindow *window, NSString *named) {
   MVPumpUntil(3, ^BOOL {
     return stood = inspectorsSettled(window.contentView) && !MVPassesDue();
   });
+  bodyDrawnAgain(window);
   if (stood) return;
   if (!gUnstood) gUnstood = [NSMutableOrderedSet orderedSet];
   [gUnstood addObject:named];
