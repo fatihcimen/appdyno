@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { BASELINE_FILE } from '@appdyno/core';
-import { dropOf, maskOf, stepLine, type FlowStep } from '@appdyno/flows';
+import { dropOf, maskOf, stepLine, throttleWords, type FlowStep } from '@appdyno/flows';
 import { LOCALE_SETTINGS } from '@appdyno/protocol';
 import { LONG_PRESS_MS } from '../step-schemas.js';
 import { ToolError } from '../tool.js';
@@ -268,7 +268,12 @@ export function opCall(st: FlowStep, at: StepPlace): [string, Record<string, unk
       ];
     }
     case 'network':
-      return ['capture_network', { action: 'mock', strict: a.value !== 'off', ...kept }];
+      return [
+        'capture_network',
+        a.name === 'throttle'
+          ? { action: 'throttle', throttle: throttleWords(a), ...kept }
+          : { action: 'mock', strict: a.value !== 'off', ...kept },
+      ];
     case 'request':
       return [
         'capture_network',

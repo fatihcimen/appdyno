@@ -1,11 +1,11 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { NetworkDetail, NetworkEntry } from '@appdyno/core';
+import { throttleOf, type NetworkDetail, type NetworkEntry } from '@appdyno/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { DEFAULT_POLICY, ServerContext } from '../../src/index.js';
 import { captures } from '../../src/network-capture.js';
-import { ruleId, throttleOf } from '../../src/network-rules.js';
+import { ruleId } from '../../src/network-rules.js';
 import { probeSetup, type FakeProbe } from './fake-probe.js';
 import { callerOf, flowsFor } from './harness.js';
 
@@ -389,7 +389,7 @@ describe('the network probe through its tool and a flow', () => {
     );
   });
 
-  it('records each rule set as a mock step, and what has no step as unrecorded', async () => {
+  it('records each rule set as a mock step, a throttle as its own, and what has no step as unrecorded', async () => {
     const call = callerOf(context());
     const { text } = await recorded(call, async () => {
       await call('capture_network', { action: 'mock', rules: ['api.test/pay fail=offline'] });
@@ -404,7 +404,7 @@ describe('the network probe through its tool and a flow', () => {
       });
     });
     expect(text).toContain('mock "api.test/pay" fail=offline\n');
-    expect(text).toContain('unrecorded "capture_network throttle"');
+    expect(text).toContain('network throttle slow\n');
     expect(text).toContain('unrecorded "capture_network mock rule"');
     expect(text.match(/^mock /gm)).toHaveLength(1);
   });

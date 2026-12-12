@@ -135,9 +135,9 @@ const teardownText = (file: string, r: RunResult) =>
 
 type Place = StepPlace & PreparePlace & Audits & { platform: string };
 
-/** A step's op: a rule a flow's `mock` sets is said to be its file's, beside a person's and a client's own. */
+/** A step's op: a rule or a throttle a flow sets is said to be its file's, beside a person's and a client's own. */
 const stepOp = (op: Op, st: FlowStep, at: Place): Op =>
-  st.action === 'mock'
+  st.action === 'mock' || st.action === 'network'
     ? { ...op, handler: (args) => inBy(`flow ${basename(at.file)}`, () => op.handler(args)) }
     : op;
 

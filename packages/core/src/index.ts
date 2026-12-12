@@ -38,6 +38,7 @@ export * from './device-capture.js';
 export * from './device-conditions.js';
 export * from './device-logs.js';
 export * from './device-network.js';
+export * from './network-throttle.js';
 export * from './network-folder.js';
 export * from './network-folder-write.js';
 export * from './protobuf.js';

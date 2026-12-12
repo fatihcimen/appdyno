@@ -4,9 +4,9 @@ import { ruleStep } from '../network-rules.js';
 import { stepOf, unrecorded } from './aim.js';
 
 /**
- * A `capture_network` call as the steps of a flow: each rule set is a `mock` step and `strict` a `network strict`, which a
- * replay sets and takes back at its end, and a `check` a `request`. A capture, a throttle and a clearing have no step; `looks` are the actions
- * that change nothing, and leave none.
+ * A `capture_network` call as the steps of a flow: each rule set is a `mock` step, `strict` a `network strict` and a
+ * throttle a `network throttle`, which a replay sets and takes back at its end, and a `check` a `request`. A capture
+ * and a clearing have no step; `looks` are the actions that change nothing, and leave none.
  */
 export function networkSteps(
   a: Record<string, unknown>,
@@ -30,6 +30,9 @@ export function networkSteps(
     ...(a.strict === undefined
       ? []
       : [stepOf('network', {}, { name: 'strict', ...(a.strict === false && { value: 'off' }) })]),
+    ...(a.action === 'throttle' && typeof a.throttle === 'string'
+      ? [stepOf('network', {}, { name: 'throttle', value: a.throttle.trim() })]
+      : []),
   ];
   if (steps.length > 0) return steps;
   if (a.action === 'check')

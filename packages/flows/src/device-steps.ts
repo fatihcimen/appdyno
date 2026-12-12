@@ -1,4 +1,4 @@
-import { AUDIT_SETTINGS } from '@appdyno/core';
+import { AUDIT_SETTINGS, THROTTLE_SAYS, throttleOf } from '@appdyno/core';
 import type { FlowStep } from './format.js';
 import { mockRule } from './mock.js';
 import { FlowError, quote, show, tokens } from './tokens.js';
@@ -139,6 +139,39 @@ function checkOwnStep(st: FlowStep, line: number) {
     throw no(`settings are ${AUDIT_SETTINGS.join(', ')}, by commas: not ${unknown.join(', ')}`);
 }
 
+const THROTTLE_PARTS = ['delayMs', 'down', 'up', 'loss'] as const;
+
+/**
+ * The throttle a `network throttle` line names, as `capture_network` `throttle` takes it: its name, or its parts as
+ * `delayMs=300 loss=5`; none where it names neither.
+ */
+export function throttleWords(a: FlowStep['args']) {
+  const parts = THROTTLE_PARTS.flatMap((k) => (a[k] === undefined ? [] : [`${k}=${String(a[k])}`]));
+  return a.value === undefined ? parts.join(' ') || undefined : String(a.value);
+}
+
+/** A `network` line: `strict` on or off, or `throttle` and a throttle's word, checked here unless a name fills it in. */
+function checkNetwork(a: FlowStep['args'], line: number) {
+  const parted = THROTTLE_PARTS.some((k) => a[k] !== undefined);
+  const value = throttleWords(a);
+  if (a.name === 'strict' && !parted && ['on', 'off', undefined].includes(value)) return;
+  if (a.name !== 'throttle')
+    throw new FlowError('network: strict, strict on, strict off, or throttle and its name', line);
+  if (parted && a.value !== undefined)
+    throw new FlowError(
+      `network throttle: a name or its parts, not both: ${String(a.value)}`,
+      line,
+    );
+  if (value === undefined)
+    throw new FlowError(`network throttle needs a name: ${THROTTLE_SAYS}`, line);
+  if (value.includes('${')) return;
+  try {
+    throttleOf(value);
+  } catch {
+    throw new FlowError(`network throttle is ${THROTTLE_SAYS}, not ${value}`, line);
+  }
+}
+
 /** The most requests a `request` step counts, and `capture_network` `check`: each is named where the count is not met. */
 export const MAX_COUNT = 50;
 
@@ -160,11 +193,7 @@ export function checkDeviceStep(st: FlowStep, line: number) {
   if (st.action === 'mock') checkMock(st, line);
   if (st.action === 'wait' && !(whole(a.ms) && Number(a.ms) >= 1 && Number(a.ms) <= MAX_WAIT_MS))
     throw new FlowError(`wait: ms is 1 to ${MAX_WAIT_MS}`, line);
-  if (
-    st.action === 'network' &&
-    (a.name !== 'strict' || !['on', 'off', undefined].includes(a.value as string | undefined))
-  )
-    throw new FlowError('network: strict, strict on or strict off', line);
+  if (st.action === 'network') checkNetwork(a, line);
   if (st.action === 'request') checkRequest(st, line);
   if (st.action === 'drag') {
     if (a.to === undefined)

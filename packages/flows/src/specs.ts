@@ -120,9 +120,11 @@ export const SPECS = {
   web_click: { words: ['css'], text: ['page'] },
   /**
    * `network strict`: from here a step fails when a request of the app's got a 5xx or failed on its way, and no rule
-   * made it; `network strict off` ends that. It holds until the file ends.
+   * made it; `network strict off` ends that. `network throttle lossy`: the app's network as slow as `capture_network`
+   * `throttle` makes it, by its name or by its parts, `network throttle delayMs=300 loss=5`. Each holds until the file
+   * ends.
    */
-  network: { words: ['name', 'value?'] },
+  network: { words: ['name', 'value?'], text: ['delayMs', 'down', 'up', 'loss'] },
   /**
    * The app made a request, as `capture_network` `check` waits for one: by a part of its address, its method, its status and
    * what its body holds. It looks only at requests since the run began. `none`: it made none in the whole wait, and

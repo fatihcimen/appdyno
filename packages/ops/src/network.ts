@@ -253,7 +253,7 @@ export function networkOps(ctx: ServerContext) {
       name: 'capture_network',
       title: 'Network traffic',
       description:
-        "Capture, mock and throttle an app's network traffic. paths: what each way sees; start (via proxy: appdyno's own or proxy host:port; probe: restarts the app, strict; bodies); read (id: one request whole; har: an export; save: a .har); check: awaits a request (absent: none; count: exactly n); mock (rules; add); throttle; release (id, edit): a held one; send (id, edit): again from this Mac, or new by url=; stop. Device-wide: set_device network. Returns requests, bounded; installs no certificate.",
+        "Capture, mock and throttle an app's network traffic. paths: what each way sees; start (via proxy: appdyno's own or proxy host:port; probe: restarts the app, strict; bodies); read (id: one request whole; har: an export; save: a .har); check: awaits a request (absent: none; count: exactly n); mock (rules; add); throttle; release (id, edit): a held one; send (id, edit): again from this Mac, or new by url=; stop. Whole device: set_device network. Returns requests, bounded; installs no CA.",
       input: NetworkIn,
       output: NetworkOut,
       // it stands between the app and the hosts it talks to

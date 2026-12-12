@@ -201,6 +201,8 @@ describe('a request that failed under an action', () => {
     });
     expect(text).toContain('network strict\nnetwork strict off\n');
     const bad = await refusal(flowsFor(context()).replay(at.flowFile('network loud')));
-    expect(bad.message).toContain('network: strict, strict on or strict off');
+    expect(bad.message).toContain(
+      'network: strict, strict on, strict off, or throttle and its name',
+    );
   });
 });

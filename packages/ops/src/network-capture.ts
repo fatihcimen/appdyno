@@ -5,21 +5,14 @@ import {
   must,
   Owner,
   reportProgress,
+  throttleOf,
   type NetworkAnswer,
   type NetworkSource,
   type NetworkVia,
 } from '@appdyno/core';
 import { z } from 'zod';
 import { closeOwnProxy, ownProxy, startOwnProxy } from './network-own.js';
-import {
-  checkRules,
-  checkSentTo,
-  ruleId,
-  ruleLine,
-  rulesOf,
-  throttleOf,
-  withRule,
-} from './network-rules.js';
+import { checkRules, checkSentTo, ruleId, ruleLine, rulesOf, withRule } from './network-rules.js';
 import type { Policy } from './policy.js';
 import { Handle } from './schemas.js';
 import type { Session } from './session.js';
@@ -59,7 +52,7 @@ export const byNow = () => callBy() ?? 'cli';
 /** A capture after a change, a rule new to it and a throttle new or changed by whoever made the change, the rest by whom they were. */
 function authored(was: Capture, next: Capture): Capture {
   const by = byNow();
-  const { rulesBy: _, throttleBy: __, ...rest } = next;
+  const { rulesBy: _, throttleBy: given, ...rest } = next;
   const rulesBy = Object.fromEntries(
     (next.rules ?? []).map((line) => {
       const id = ruleId(line);
@@ -71,7 +64,10 @@ function authored(was: Capture, next: Capture): Capture {
       ? undefined
       : next.throttle === was.throttle
         ? (was.throttleBy ?? by)
-        : by;
+        : // one put back, as a flow's end puts back the throttle it changed, is by whom it was
+          given !== undefined && given !== was.throttleBy
+          ? given
+          : by;
   return {
     ...rest,
     ...(Object.keys(rulesBy).length > 0 && { rulesBy }),
@@ -347,15 +343,21 @@ export async function setRules(
 }
 
 /** What a flow's steps change of a capture beside its rules, as it stood before the flow. */
-export type Held = Pick<Capture, 'strict' | 'unmatched'>;
+export type Held = Pick<Capture, 'strict' | 'unmatched' | 'throttle' | 'throttleBy'>;
 export const heldNow = (serial: string): Held => {
   const c = captures.read(serial);
-  return { strict: c?.strict, unmatched: c?.unmatched };
+  return {
+    strict: c?.strict,
+    unmatched: c?.unmatched,
+    throttle: c?.throttle,
+    throttleBy: c?.throttleBy,
+  };
 };
 
 /**
  * Takes out the rules of those lines, as a flow's end takes out what its steps added, and puts back what else its
- * steps changed; the rest stay. What kept the probe from being told, which then answers as it did; none where it was.
+ * steps changed, the throttle among it; the rest stay. What kept the probe from being told, which then answers as it
+ * did; none where it was.
  */
 export function dropRules(
   s: Session,
@@ -364,17 +366,21 @@ export function dropRules(
 ): string | undefined {
   const now = captures.read(s.device.serial);
   if (!now || !takesRules(now) || !wayOf(s, now)?.control) return undefined;
-  if (lines.length === 0 && now.strict === was.strict && now.unmatched === was.unmatched)
-    return undefined;
+  const same = (['strict', 'unmatched', 'throttle'] as const).every((k) => now[k] === was[k]);
+  if (lines.length === 0 && same) return undefined;
   const gone = lines.map(ruleLine);
   let untold: string | undefined;
   changeCapture(
     s,
-    ({ strict: _, unmatched: __, ...rest }) => ({
+    ({ strict: _, unmatched: __, throttle: ___, throttleBy: ____, ...rest }) => ({
       ...rest,
       ...(rest.rules && { rules: rest.rules.filter((l) => !gone.includes(l)) }),
       ...(was.strict && { strict: true }),
       ...(was.unmatched && { unmatched: was.unmatched }),
+      ...(was.throttle && {
+        throttle: was.throttle,
+        ...(was.throttleBy && { throttleBy: was.throttleBy }),
+      }),
     }),
     (e) => (untold = `the probe still answers by the rules it had: ${e.message}`),
   );
