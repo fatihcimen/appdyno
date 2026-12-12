@@ -133,6 +133,8 @@ Birleştirme `report/timings.json` dosyasını bırakır. Ana dalın son çalı�
 
 Her iş, geçse de geçmese de klasörünü yüklesin, çünkü son işin gereksindiği şey başarısız bir parçanın klasörüdür. Bir parça başarısız olduysa ya da eksikse son iş başarısız olur. `report/pr.md`, pull request'e yazılacak metindir; `report/junit.xml` ise her hatanın görüntüsünü, komutun çalıştığı klasörün altındaki yoluyla adlandırır. appdyno hiçbir yere bir şey göndermez ve yüklemez. Bir GitHub Actions işinde `test`, başarısız olan her adım için bir annotation yazdırır; `test` ile `test merge` üzerindeki `--sarif file` ise kendi adımınızın code scanning'e yükleyeceği bir SARIF 2.1.0 günlüğü yazar: adımı ve GitHub'ın günlükle ne yaptığını [Flow'ları CI'da çalıştırmak](../guides/flows.tr.md#flowları-cida-çalıştırmak) anlatır. Her dosyanın ne tuttuğunu [Flow'lar](../guides/flows.tr.md#bir-çalıştırmanın-raporu) söyler.
 
+Uygulamanın sunucusuna ulaşamayan bir iş, flow'ları kayıtlar üzerinde çalıştırır: sunucuya ulaşılabilen yerde `appdyno test flows/ --record-network` her dosyanın yanına, flow'larla birlikte commit edilecek bir HAR yazar; her işte `--replay-network` de her dosyayı kendi kaydında çalıştırır ve kaydın tutmadığı bir isteği başarısız kılar: bkz. [Bir çalıştırmanın ağı, kaydedilmiş ve yeniden oynatılmış](../guides/flows.tr.md#bir-çalıştırmanın-ağı-kaydedilmiş-ve-yeniden-oynatılmış).
+
 ### GitHub'ın Linux runner'ında bir Android emulator'ı
 
 `android-smoke`'un suite'lerinden önce attığı adımlar, onların yerinde sizin uygulamanız ve flow'larınızla, appdyno 1.4.0'dan itibaren. Her action, bu deponun sabitlediği gibi commit'iyle sabitlenmiştir.

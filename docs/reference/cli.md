@@ -114,6 +114,8 @@ appdyno perf survey --app A [--device S] [--measurements dir] [--share]
 
 `test --video on-failure` keeps a video of each file that failed, `always` of every file, made by the device's own recorder and not painted over: see [A run's report](../guides/flows.md#a-runs-report). Ctrl-C ends a run's session, which stops its recording and puts back what it changed, and exits 130.
 
+`test --record-network` writes the answers each file's server gave a go that passed to a HAR beside the file, cleaned, and `--replay-network` runs each file on its own, with no server, a request it does not hold failing: see [A run's network, recorded and replayed](../guides/flows.md#a-runs-network-recorded-and-replayed).
+
 ## Server options
 
 `appdyno mcp [flags]`. Most flags have an environment variable too, and a few settings have only a variable.

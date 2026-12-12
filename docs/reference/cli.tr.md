@@ -114,6 +114,8 @@ appdyno perf survey --app A [--device S] [--measurements dir] [--share]
 
 `test --video on-failure`, başarısız olan her dosyanın, `always` her dosyanın videosunu saklar; video cihazın kendi kaydedicisiyle yapılır ve boyanmaz: bkz. [Bir çalıştırmanın raporu](../guides/flows.tr.md#bir-çalıştırmanın-raporu). Ctrl-C çalıştırmanın oturumunu bitirir; bu, kaydını durdurur ve değiştirdiklerini geri koyar, sonra 130 ile çıkar.
 
+`test --record-network`, her dosyanın sunucusunun geçen bir denemeye verdiği yanıtları temizleyerek dosyanın yanındaki bir HAR'a yazar; `--replay-network` de her dosyayı sunucu olmadan kendi kaydında çalıştırır ve kaydın tutmadığı bir istek başarısız olur: bkz. [Bir çalıştırmanın ağı, kaydedilmiş ve yeniden oynatılmış](../guides/flows.tr.md#bir-çalıştırmanın-ağı-kaydedilmiş-ve-yeniden-oynatılmış).
+
 ## Sunucu seçenekleri
 
 `appdyno mcp [flags]`. Seçeneklerin çoğunun bir ortam değişkeni de vardır; birkaç ayarın ise yalnızca değişkeni vardır.
