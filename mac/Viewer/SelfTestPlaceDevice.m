@@ -1,6 +1,6 @@
 // The device a hub place acts on, in a hub kept behind: Goals and Help keep the device chosen, its stream and its pair,
 // and Tools lets it go, so that another tool's UI test may drive it; each one's head names its device in a pop-up of
-// those the hub lists. The split is on purpose, and held here.
+// those the hub lists, and every page stands under the hub's own bar. The split is on purpose, and held here.
 #import "HubParts.h"
 #import "SelfTest.h"
 
@@ -26,6 +26,35 @@ static void pick(NSPopUpButton *choice, NSString *id) {
   for (NSMenuItem *item in choice.itemArray)
     if ([item.representedObject[@"id"] isEqual:id]) [choice selectItem:item];
   [choice sendAction:choice.action to:choice.target];
+}
+
+/// A hub page stands under the hub's own bar however it was reached: from another page, or from a device whose bar the
+/// window held; the bar follows what the sidebar has chosen, not what came before it.
+static void checkBarByPage(void) {
+  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  NSDictionary *device = simulator(@"SIM-A", @"iPhone 17", @"running");
+  [hub show:@{@"devices": @[device]}];
+  NSWindow *window = [hub valueForKey:@"_window"];
+  NSToolbar *bare = ((MVRoomView *)hub.room).bare;
+  [hub goTo:@"Goals"];
+  [hub goTo:@"AI Clients"];
+  NSToolbar *fromPage = window.toolbar;
+  [hub showDevice:device];
+  MVStage *stage = [[MVStage alloc] initNamed:@"SIM-A" room:hub.room windowless:NO];
+  stage.behind = YES;
+  stage.onGone = ^{
+  };
+  [stage handle:@"attach"
+        message:@{@"stage": @"SIM-A",
+                  @"title": @"iPhone 17",
+                  @"source": @{@"kind": @"pixels", @"file": @"/nonexistent"},
+                  @"look": @{@"frame": @{@"platform": @"ios"}, @"controls": @[@"home"]}}];
+  MVPump(0.1);
+  NSToolbar *its = window.toolbar;
+  [hub goTo:@"AI Clients"];
+  NSToolbar *fromDevice = window.toolbar;
+  MVCheck(@"places: a page stands under the hub's own bar, reached from another page or from a device", fromPage == bare && its && its != bare && fromDevice == bare, [NSString stringWithFormat:@"from a page: %d, the device's own: %d, from the device: %d", fromPage == bare, its && its != bare, fromDevice == bare]);
+  [stage handle:@"quit" message:@{}];
 }
 
 void MVCheckPlaceDevice(void) {
@@ -58,5 +87,6 @@ void MVCheckPlaceDevice(void) {
   [said removeAllObjects];
   [hub showDevice:devices[0]];
   MVCheck(@"places: the device a page kept comes back as the page goes, with nothing asked of the parent", !hub.placeShown && [hub.chosenSerial isEqual:@"SIM-A"] && !toldSelect(said), said.description);
+  checkBarByPage();
   MVTapEmits(nil);
 }

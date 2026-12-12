@@ -250,13 +250,13 @@ static MVRow *sayRow(NSString *kind, NSString *title, NSString *detail, NSString
   _placeByItself = NO;
   NSSplitViewItem *inspector = ((MVRoomView *)_room).slot.item;
   if (!_placeShown) _inspectorWasOpen = !inspector.collapsed;
-  // Goals and Help act on the device chosen: it stays, its picture and its pair behind the page, under a bar of the
-  // page's own. Tools and the rest let it go, and another tool's UI test may drive it then
-  if (place.view == _goals || place.view == _help) {
-    [self leavePlaceFor:nil];
-    _window.toolbar = ((MVRoomView *)_room).bare;
-    _window.title = MVWord(@"Devices");
-  } else [self showDevice:nil];
+  // Goals and Help act on the device chosen: it stays, its picture and its pair behind the page. Tools and the rest let
+  // it go, and another tool's UI test may drive it then. Each page stands under the hub's own bar, however it was reached:
+  // the bar follows what the sidebar has chosen, and a device's comes back with the device
+  if (place.view == _goals || place.view == _help) [self leavePlaceFor:nil];
+  else [self showDevice:nil];
+  _window.toolbar = ((MVRoomView *)_room).bare;
+  _window.title = MVWord(@"Devices");
   inspector.collapsed = YES;
   [_bare hideInspectorSwitch:YES];
   if (((MVRoomView *)_room).gone == place.view) ((MVRoomView *)_room).gone = nil;
