@@ -260,7 +260,8 @@ NSWindow *_Nullable MVArrowKeyTaker(NSEvent *event) {
   if (event.type != NSEventTypeKeyDown || held != NSEventModifierFlagCommand || event.keyCode < kVK_LeftArrow || event.keyCode > kVK_UpArrow) return nil;
   // the key window as AppKit holds it, read with nothing looked up, where the event's own window is found by its number
   NSWindow *window = MVKeyWindow();
-  if (!window || window.windowNumber != event.windowNumber) return nil;
+  // the system's Open and Save panels keep their own keys, ⌘↑ to the enclosing folder among them
+  if (!window || window.windowNumber != event.windowNumber || [window isKindOfClass:NSSavePanel.class]) return nil;
   NSResponder *holder = window.firstResponder;
   return [holder isKindOfClass:NSText.class] || [holder isKindOfClass:NSTableView.class] ? window : nil;
 }

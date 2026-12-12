@@ -163,18 +163,24 @@ static void checkTwins(void) {
   [window leave];
 }
 
+/// A list of one row in `window`, as the Network window's requests, a log's lines or an Open panel's files.
+static MVList *listIn(NSWindow *window) {
+  MVRow *row = [MVRow new];
+  row.title = row.detail = row.key = @"a";
+  MVList *list = [[MVList alloc] initWithFrame:NSMakeRect(0, 0, 200, 200)];
+  list.rows = @[row];
+  [window.contentView addSubview:list];
+  return list;
+}
+
 /// A device's own window posing as the key window, the keyboard's where a person clicked, with a list of the app's own in
-/// it, as the Network window's requests or a log's lines.
+/// it.
 static MVWindow *arrowWindow(MVList *__strong *list) {
   MVWindow *window = ownWindow(@"SIM", @"surface");
   MVOffscreenWindow *own = (MVOffscreenWindow *)window.nsWindow;
   MVPresent(own, MVShowBehind);
   own.poses = own.personHere = YES;
-  MVRow *row = [MVRow new];
-  row.title = row.detail = row.key = @"a";
-  *list = [[MVList alloc] initWithFrame:NSMakeRect(0, 0, 200, 200)];
-  (*list).rows = @[row];
-  [own.contentView addSubview:*list];
+  *list = listIn(own);
   return window;
 }
 
@@ -184,6 +190,36 @@ static NSEvent *keyIn(NSWindow *window, unichar character, NSEventModifierFlags 
 }
 
 static const NSEventModifierFlags kArrow = NSEventModifierFlagCommand | NSEventModifierFlagFunction | NSEventModifierFlagNumericPad;
+
+/// A window standing in for the system's Open panel, which a sheet of the app's shows: its kind alone is the panel's, as a
+/// real one could ask for access to a person's folders.
+@interface MVStandInPanel : MVOffscreenWindow
+/// Whether it says it is a panel: only while the key is read, as AppKit's own asks of a panel it closes.
+@property(nonatomic) BOOL standsIn;
+@end
+
+@implementation MVStandInPanel
+- (BOOL)isKindOfClass:(Class)kind {
+  return (self.standsIn && kind == NSSavePanel.class) || [super isKindOfClass:kind];
+}
+@end
+
+/// Command and Up in the Open panel's list of files, the panel key: the monitor leaves it to the panel, whose own it is.
+static BOOL panelKeepsArrows(void) {
+  MVStandInPanel *panel = [[MVStandInPanel alloc] initWithContentRect:NSMakeRect(0, 0, 200, 200) styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO];
+  panel.releasedWhenClosed = NO;
+  panel.offscreen = panel.poses = YES;
+  MVList *files = listIn(panel);
+  [panel makeFirstResponder:files.documentView];
+  NSEvent *up = keyIn(panel, NSUpArrowFunctionKey, kArrow, kVK_UpArrow);
+  // its own window's, as one of the app's; the panel's own, as the panel
+  BOOL ours = MVArrowKeyTaker(up) == panel;
+  panel.standsIn = YES;
+  BOOL left = ours && panel.firstResponder == files.documentView && !MVArrowKeyTaker(up);
+  panel.standsIn = panel.poses = NO;
+  [panel close];
+  return left;
+}
 
 /// Command and Up while a list has the keyboard in a device's window: the list's, past the menus, and the device's volume
 /// stays; with the device's mirror holding it, the same key turns its volume up by the Device menu's Volume Up. Up and
@@ -213,11 +249,13 @@ static void checkArrowInList(void) {
   [own makeFirstResponder:list.documentView];
   BOOL kept = !press() && !pressed.count && own.firstResponder == list.documentView;
   BOOL narrow = MVArrowKeyTaker(keyIn(own, NSUpArrowFunctionKey, kArrow, kVK_UpArrow)) == own && !MVArrowKeyTaker(keyIn(own, NSUpArrowFunctionKey, kArrow | NSEventModifierFlagShift, kVK_UpArrow)) && !MVArrowKeyTaker(keyIn(own, 'a', NSEventModifierFlagCommand, kVK_ANSI_A));
+  BOOL panelLeft = panelKeepsArrows();
   ((MVOffscreenWindow *)own).poses = NO;
   narrow = narrow && !MVArrowKeyTaker(keyIn(own, NSUpArrowFunctionKey, kArrow, kVK_UpArrow));
   ((MVOffscreenWindow *)own).poses = YES;
   MVCheck(@"keys: Command and Up in a list that has the keyboard stay the list's, past the menus, and the device's volume stays", kept, [NSString stringWithFormat:@"%@; pressed %@", [seen componentsJoinedByString:@"; "], [pressed componentsJoinedByString:@" "]]);
   MVCheck(@"keys: the arrow keys' monitor takes Command and an arrow alone, in the key window, and lets every other key by", narrow, nil);
+  MVCheck(@"keys: the system's Open and Save panels keep Command and an arrow: the monitor leaves their list of files its keys", panelLeft, nil);
   [own makeFirstResponder:window.screenView];
   BOOL turned = press() && [pressed isEqual:@[@"volumeUp"]];
   MVTapEmits(nil);

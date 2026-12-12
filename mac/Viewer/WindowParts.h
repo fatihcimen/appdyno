@@ -94,7 +94,8 @@ BOOL MVValidateBarItem(id<NSValidatedUserInterfaceItem> item, NSWindow *window);
 /// that key waits, and the key is theirs. Chosen by the pointer, with no such key pressed, an item acts.
 BOOL MVArrowKeyHeld(NSMenuItem *_Nullable item, NSEvent *_Nullable event);
 /// The key window, where a key is Command and an arrow alone and a field, a list or a tree there has the keyboard: the
-/// window that key goes to past the menus. Read on every key a person presses, the event first, and nothing made.
+/// window that key goes to past the menus. The system's Open and Save panels are left their own keys. Read on every key a
+/// person presses, the event first, and nothing made.
 NSWindow *_Nullable MVArrowKeyTaker(NSEvent *event);
 
 @interface MVToolbar (Kept)
