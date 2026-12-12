@@ -470,6 +470,62 @@ describe.skipIf(!udid)('the network probe on a simulator', () => {
     expect(kept()).toEqual([]);
   }, 240_000);
 
+  it("slows the app by a flow's network throttle, lossy and flaky: each request waits, a part is lost, and the file's end puts it back", async () => {
+    // lossy: a wait of 50 to 500 ms before each request and one in ten lost; flaky: no wait and one in five lost
+    const goes = { lossy: { taps: 24, waitMs: 1200 }, flaky: { taps: 50, waitMs: 400 } };
+    const file = join(dir, 'throttle.flow');
+    const fetches = (name: string, g: { taps: number; waitMs: number }) => [
+      `type "http://${a.at}/json?n=${name}" id=url_input replace`,
+      ...Array.from({ length: g.taps }, () => `tap id=fetch\nwait ${g.waitMs}`),
+    ];
+    // the first starts the probe, which restarts the app: before the screen is opened
+    writeFileSync(
+      file,
+      [
+        `app ${APP}`,
+        'network throttle lossy',
+        'open_link "appdyno-fixture://open/network"',
+        ...fetches('lossy', goes.lossy),
+        'network throttle flaky',
+        ...fetches('flaky', goes.flaky),
+        '',
+      ].join('\n'),
+    );
+    const ran = await ok('run_flow', { action: 'run', file });
+    out(`THROTTLE ${ran.text.split('\n')[0] ?? ''}`);
+    const went = async (name: string) => {
+      const read = await ok('capture_network', {
+        action: 'read',
+        contains: `n=${name}`,
+        limit: 100,
+      });
+      const entries = read.data.entries ?? [];
+      const lost = entries.filter((e) => e.how === 'lost').length;
+      const ms = entries.filter((e) => e.status === 200).map((e) => Number(e.ms));
+      out(
+        `THROTTLE ${name}: ${entries.length} requests, ${lost} lost, the rest in ${ms.join(', ')} ms`,
+      );
+      expect(lost + ms.length).toBe(entries.length);
+      // what was lost never reached the server
+      expect(a.seen.filter((l) => l.includes(`n=${name}`))).toHaveLength(ms.length);
+      return { n: entries.length, lost, ms };
+    };
+    const lossy = await went('lossy');
+    expect(lossy.n).toBe(goes.lossy.taps);
+    // one in ten of 24: more than 12 lost comes less than once in a million runs
+    expect(lossy.lost).toBeLessThanOrEqual(12);
+    // a wait drawn for each: every one waited, and not all of them briefly
+    expect(Math.min(...lossy.ms)).toBeGreaterThanOrEqual(50);
+    expect(Math.max(...lossy.ms)).toBeGreaterThanOrEqual(200);
+    const flaky = await went('flaky');
+    expect(flaky.n).toBe(goes.flaky.taps);
+    // one in five of 50: none lost comes once in 70,000 runs, more than 25 less than once in a million
+    expect(flaky.lost).toBeGreaterThanOrEqual(1);
+    expect(flaky.lost).toBeLessThanOrEqual(25);
+    expect((await ok('capture_network', { action: 'throttle' })).data.throttle).toBe('full');
+    await ok('capture_network', { action: 'stop' });
+  }, 300_000);
+
   it('says a request that failed with the tap that made it', async () => {
     await ok('capture_network', { action: 'start', via: 'probe' });
     /** The fixture's Fetch pressed for an address, and the tap after it: what both answered. */

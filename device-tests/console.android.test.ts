@@ -145,29 +145,29 @@ describe.skipIf(!EMULATOR)("an emulator's conditions, as the app reads them", ()
     expect(r.error).toBe(true);
   });
 
+  /** The fixture's own time for the download, from its tap to its last byte. */
+  const download = async (reads = 60) => {
+    ok(await call('tap_screen', { selector: { id: 'cond_download_start' }, read: 'none' }));
+    for (let i = 0; i < reads; i++) {
+      const said =
+        (await call('read_screen', { selector: { id: 'cond_download' } })).data.matches[0]?.label ??
+        '';
+      const ms = new RegExp(`${BIG} bytes in (\\d+) ms`).exec(said)?.[1];
+      if (ms) return Number(ms);
+      await new Promise((r) => setTimeout(r, 500));
+    }
+    throw new Error('the download did not end');
+  };
+  // the cap is a setting the device keeps: none, or the -1 or 0 a device may hold for none
+  const cap = () => adb('shell', 'settings get global ingress_rate_limit_bytes_per_second').trim();
+
   it('slows an app on Wi-Fi, and puts it back', async () => {
     await open();
-    /** The fixture's own time for the download, from its tap to its last byte. */
-    const download = async (reads = 60) => {
-      ok(await call('tap_screen', { selector: { id: 'cond_download_start' }, read: 'none' }));
-      for (let i = 0; i < reads; i++) {
-        const said =
-          (await call('read_screen', { selector: { id: 'cond_download' } })).data.matches[0]
-            ?.label ?? '';
-        const ms = new RegExp(`${BIG} bytes in (\\d+) ms`).exec(said)?.[1];
-        if (ms) return Number(ms);
-        await new Promise((r) => setTimeout(r, 500));
-      }
-      throw new Error('the download did not end');
-    };
     // the app's network is Wi-Fi, which netsim carries on an emulator from 36.5
     expect(adb('shell', 'ip route get 10.0.2.2')).toContain('wlan0');
     // the first through netsim after a boot is its own: 200 kB took 36 s on a fresh emulator, then 0.5 s
     await download(150);
     const full = [await download(), await download(), await download()];
-    // the cap is a setting the device keeps: none, or the -1 or 0 a device may hold for none
-    const cap = () =>
-      adb('shell', 'settings get global ingress_rate_limit_bytes_per_second').trim();
     const held = cap();
     expect(ok(await call('set_device', { name: 'network', value: 'slow' })).text).toContain(
       'a download cap alone',
@@ -180,5 +180,34 @@ describe.skipIf(!EMULATOR)("an emulator's conditions, as the app reads them", ()
     expect(Math.max(...full, back)).toBeLessThan(2_000);
     // about 7 s at 29.6 kB/s, less what the cap lets through at once
     expect(Math.min(...slow)).toBeGreaterThan(3_000);
+  }, 300_000);
+
+  it("caps the downloads at a throttle's speed by its name, and refuses a name that loses requests", async () => {
+    await open();
+    const held = cap();
+    expect(ok(await set(call, 'network', 'edge')).text).toMatch(
+      /a download cap alone.*, at 30 kB\/s/,
+    );
+    expect(cap()).toBe('29600');
+    const edge = await download();
+    expect(ok(await set(call, 'network', '3g')).text).toMatch(
+      /a download cap alone.*, at 240 kB\/s/,
+    );
+    expect(cap()).toBe('240000');
+    const fast = await download();
+    for (const name of ['lossy', 'flaky']) {
+      const r = await set(call, 'network', name);
+      console.log(`network ${name}: ${r.text}`);
+      expect(r.error).toBe(true);
+      expect(r.data.code).toBe('UNSUPPORTED');
+      expect(r.text).toContain(`network ${name}: Android's cap`);
+    }
+    // nothing was changed by a refusal
+    expect(cap()).toBe('240000');
+    expect(ok(await set(call, 'restore')).text).toContain('network: full');
+    expect(cap()).toBe(held);
+    console.log(`edge by its name ${edge} ms, 3g ${fast} ms`);
+    expect(edge).toBeGreaterThan(3_000);
+    expect(fast).toBeLessThan(edge);
   }, 300_000);
 });
