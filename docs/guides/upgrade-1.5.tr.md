@@ -57,7 +57,7 @@ Her bulgunun ayrıca bir `id` alanı vardır ve öğenin kendi düzeltmesinden s
 
 ## Sizin çalıştırdığınız bir proxy uygulaması üzerinden bir yakalama
 
-appdyno artık, bir proxy uygulaması üzerinden yapılan bir yakalamanın oturumunu o uygulamanın komut satırı aracına sormaz. Oturumu HAR olarak dışa aktarın ve `capture_network` `read` aracına `har` olarak verin ya da Mac uygulamasının **HAR Aç…** komutuyla açın; böyle bir yakalamanın okunması bunu söyler. appdyno'nun kendi proxy'si ya da probe'u ile bir yakalama neyse odur: [Ağ](evidence.tr.md#ağ).
+appdyno artık, bir proxy uygulaması üzerinden yapılan bir yakalamanın oturumunu o uygulamanın komut satırı aracına sormaz. Oturumu HAR olarak dışa aktarın ve `capture_network` `read` aracına `har` olarak verin ya da Mac uygulamasının Dosya › **Aç…** komutuyla açın; böyle bir yakalamanın okunması bunu söyler. appdyno'nun kendi proxy'si ya da probe'u ile bir yakalama neyse odur: [Ağ](evidence.tr.md#ağ).
 
 ## Aynı kalanlar
 

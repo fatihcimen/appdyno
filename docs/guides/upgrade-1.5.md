@@ -57,7 +57,7 @@ Each finding also has an `id`, which stays the same after the element's own fix:
 
 ## A capture through a proxy app you run
 
-appdyno no longer asks a proxy app's command-line tool for the session of a capture through it. Export the session as HAR and give it to `capture_network` `read` as `har`, or open it with the Mac app's **Open HAR…**; a read of such a capture says so. A capture by appdyno's own proxy or probe is as it was: [Network](evidence.md#network).
+appdyno no longer asks a proxy app's command-line tool for the session of a capture through it. Export the session as HAR and give it to `capture_network` `read` as `har`, or open it with the Mac app's File › **Open…**; a read of such a capture says so. A capture by appdyno's own proxy or probe is as it was: [Network](evidence.md#network).
 
 ## What stays the same
 
