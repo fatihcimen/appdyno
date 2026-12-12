@@ -137,6 +137,22 @@ describe("a window's flow, in a person's words", () => {
       expect(done.steps[1]?.says).toEqual(['Wait for “%@”', 'Nowhere']);
     }, 30_000);
 
+    it('shows a flow opened by File › Open… as its steps, its Replay ready, and runs nothing', async () => {
+      const t = setup();
+      t.device.screen = 'sent';
+      const file = join(home, 'Desktop', 'opened.flow');
+      writeFileSync(file, 'app dev.app\n\nlaunch\ntap text="Form"\n');
+      t.flow.onWindow({ op: 'control', name: 'openFlow', file });
+      const opened = shown(t);
+      expect(opened).toMatchObject({ file });
+      expect(opened.run).toBeUndefined();
+      expect(opened.steps.map((s) => s.says)).toEqual([['Open the app'], ['Tap “%@”', 'Form']]);
+      expect(t.device.screen).toBe('sent');
+      await t.toggle();
+      t.flow.onWindow({ op: 'control', name: 'openFlow', file });
+      expect(t.notes().at(-1)).toBe('Stop the recording first');
+    });
+
     it('records nothing while it runs, and runs nothing while a recording does', async () => {
       const t = setup();
       await t.toggle();

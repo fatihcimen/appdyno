@@ -34,10 +34,14 @@ export function windowReplay(
   const own = windowContext(ctx, device, policy);
   let stop: AbortController | undefined;
 
-  const run = async (file: string) => {
+  /** A flow's file, read as the pane shows it: its lines and its steps in a person's words. */
+  const read = (file: string) => {
     const flow = readFlow(file, policy);
-    const lines = flow.steps.map(stepLine);
-    const rows = flowRows(flow, names());
+    return { flow, lines: flow.steps.map(stepLine), rows: flowRows(flow, names()) };
+  };
+
+  const run = async (file: string) => {
+    const { flow, lines, rows } = read(file);
     const began = Date.now();
     let at = 0;
     let since = began;
@@ -97,8 +101,8 @@ export function windowReplay(
 
   return {
     /**
-     * The pane's Replay and its Stop, and a recording asked for while it runs; false: another's. `recording`: one runs,
-     * and no replay may meanwhile.
+     * The pane's Replay and its Stop, a flow opened by File › Open…, and a recording asked for while a replay runs;
+     * false: another's. `recording`: one runs, and no replay or open may meanwhile.
      */
     control(m: WindowControl, recording: boolean, say: (text: string) => void) {
       if (m.op !== 'control') return false;
@@ -108,6 +112,25 @@ export function windowReplay(
         if (recording) say('Stop the recording first');
         else if (!stop)
           void run(m.file).catch((e: unknown) => say(e instanceof Error ? e.message : String(e)));
+      } else if (m.name === 'openFlow') {
+        // File › Open…: its steps stand as a recording saved there stands, Replay ready, and nothing runs
+        if (recording) say('Stop the recording first');
+        else if (stop) say('Wait for the replay to end, or stop it');
+        else
+          try {
+            const { lines, rows } = read(m.file);
+            tell({
+              op: 'flow',
+              on: false,
+              starting: false,
+              look: [],
+              file: m.file,
+              lines,
+              steps: rows,
+            });
+          } catch (e) {
+            say(e instanceof Error ? e.message : String(e));
+          }
       } else if (m.name === 'replayStop') stop?.abort();
       else return false;
       return true;

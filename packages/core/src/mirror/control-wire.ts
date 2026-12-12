@@ -48,6 +48,8 @@ export type Control =
   | { name: 'nameStep'; step: number; as: string; file?: string }
   /** The flow's file the Flow pane shows, run again as `run_flow run` runs it, each step's outcome told as it comes. */
   | { name: 'replayFlow'; file: string }
+  /** A flow's file a person opened by File › Open…, shown in the Flow pane as its steps, its Replay ready. */
+  | { name: 'openFlow'; file: string }
   | { name: 'links'; app?: string }
   | { name: 'networkStart'; via: NetworkVia; bodies?: boolean }
   /** One request whole; and as code that makes it again, a shell's, a web page's or an Apple app's, to copy. */
