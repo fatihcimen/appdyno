@@ -13,7 +13,7 @@ import { Simctl } from './workspace.js';
  * A run's network from files, by the built command line, on the fixture on a simulator (APPDYNO_IOS_UDID):
  * `--record-network` writes what the server answered the file beside it; with the server gone, `--replay-network` runs
  * the file on it, each page answered as it was though the request's cache buster is new, and a request it does not
- * hold fails the file.
+ * hold fails the file; `--scenarios` runs a file in each scenario's rules, a case each.
  */
 const udid = process.env.APPDYNO_IOS_UDID ?? '';
 const APP = 'dev.appdyno.fixture';
@@ -114,5 +114,59 @@ describe.skipIf(!udid)("a run's network from files, on a simulator", () => {
       expect(readFileSync(join(project, 'lacked', 'junit.xml'), 'utf8')).toContain('<failure');
     },
     3 * LONG_MS,
+  );
+
+  it(
+    'runs a file once in each scenario, a case each, and switches it where the file brings in another',
+    async () => {
+      // the rules answer: no server is asked
+      const items = `127.0.0.1:${port}/items`;
+      mkdirSync(join(project, 'appdyno-network'), { recursive: true });
+      for (const word of ['up', 'down'])
+        writeFileSync(
+          join(project, 'appdyno-network', `${word}.rules`),
+          `# the catalog is ${word}\n${items}* status=200 type=text/plain body="the catalog is ${word}"\n`,
+        );
+      const fetched = (word: string) => [
+        `type "http://${items}?n=${word}" id=url_input replace`,
+        'tap id=fetch',
+        `assert id=fetch_body check=text equals="the catalog is ${word}" timeoutMs=15000`,
+      ];
+      mkdirSync(join(project, 'scenes'), { recursive: true });
+      writeFileSync(
+        join(project, 'scenes', 'catalog.flow'),
+        [
+          `app ${APP}`,
+          'launch',
+          'open_link "appdyno-fixture://open/network"',
+          ...fetched('up'),
+          // the scenario changes where the file says
+          'mock from=down.rules',
+          ...fetched('down'),
+          '',
+        ].join('\n'),
+      );
+      const artifacts = join(project, 'scenes-run');
+      const r = await appdyno(
+        'test',
+        'scenes',
+        '--device',
+        udid,
+        '--artifacts',
+        artifacts,
+        '--scenarios',
+        'up,down',
+      );
+      process.stderr.write(`--- scenes, exit ${r.code}\n${r.out}\n---\n`);
+      // in up the file passes, its second fetch down; in down its first fetch is down already
+      expect(r.code).toBe(1);
+      expect(r.out).toMatch(/ok +catalog\.flow@up/);
+      const cases = readFileSync(join(artifacts, 'junit.xml'), 'utf8').split('<testcase').slice(1);
+      const named = (label: string) => cases.find((c) => c.includes(`name="${label}"`)) ?? '';
+      expect(cases).toHaveLength(2);
+      expect(named('catalog.flow@up')).not.toContain('<failure');
+      expect(named('catalog.flow@down')).toContain('<failure');
+    },
+    LONG_MS,
   );
 });
