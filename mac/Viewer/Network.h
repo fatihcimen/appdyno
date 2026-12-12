@@ -23,6 +23,14 @@ NSArray<NSArray *> *MVNetworkPhases(NSDictionary *timings);
 NSString *MVNetworkConnection(NSDictionary *timings);
 /// Why a request's detail has no headers and bodies, where it has none.
 NSString *_Nullable MVNetworkNotKept(NSDictionary *detail);
+/// What came back of a request, by the facts its card is drawn from: its answer whole, its answer begun and cut off,
+/// nothing before it ended, no server reached, or ended by a rule or the throttle before an answer.
+typedef NS_ENUM(NSInteger, MVNetworkEnd) { MVNetworkEndWhole,
+                                           MVNetworkEndCut,
+                                           MVNetworkEndNothing,
+                                           MVNetworkEndUnreached,
+                                           MVNetworkEndByRule };
+MVNetworkEnd MVNetworkEndOf(NSDictionary *entry);
 /// One request whole as text, from the parts the parent gives, each part named in the Mac's language.
 NSString *MVNetworkDetailText(NSDictionary *detail);
 
@@ -68,12 +76,14 @@ NSString *MVNetworkRuleSentence(NSDictionary *rule);
 /// A cell of the Network window's list, which draws its words itself: a screen of rows whose cells were fields of their
 /// own held the main thread past 100 ms as a HAR of thousands first showed. Each column's cell keeps its alignment, its
 /// cut and its mark's room; a row chosen in a window in front has its words in the selection's own colour.
-@interface MVNetworkCell : NSTableCellView <MVShowsWords>
+@interface MVNetworkCell : NSTableCellView <MVFitsWords>
 - (instancetype)initWithKey:(NSString *)key font:(NSFont *)font alignment:(NSTextAlignment)alignment cut:(NSLineBreakMode)cut marked:(BOOL)marked;
 - (void)showWords:(NSString *)words ink:(NSColor *)ink font:(NSFont *)font mark:(nullable NSImage *)mark;
 @property(nonatomic, readonly, copy) NSString *words;
 @property(nonatomic, readonly) NSFont *font;
 @property(nonatomic, readonly, nullable) NSImage *mark;
+/// Words its server sent where the window's own stand, which the column may cut as it cuts an address.
+@property(nonatomic) BOOL theirs;
 @end
 
 /// The Network window's requests, a row to each, in columns a person sorts by: the same few calls a list takes, so that
@@ -102,8 +112,11 @@ NSString *MVNetworkRuleSentence(NSDictionary *rule);
 /// What came back is of this content type, as its headers said once read.
 - (void)setType:(NSString *)type ofKey:(NSString *)key;
 @end
-/// A request's kind in its usual short name: `json`, `png`, a socket; from the content type its headers told where read.
-NSString *MVNetworkTypeOf(NSDictionary *entry, NSString *_Nullable told);
+/// A request's kind in its usual short name: `json`, `png`, a socket; from the content type its headers told where read,
+/// and `theirs` where it is no name of the window's own but the last part of a type the server named. The window's own
+/// names, which the list's column has the room for, in the window's language.
+NSString *MVNetworkTypeOf(NSDictionary *entry, NSString *_Nullable told, BOOL *_Nullable theirs);
+NSArray<NSString *> *MVNetworkTypeWords(void);
 
 /// What can be done to one request, written once: each by the name the parent takes it by, in a person's order. A
 /// menu of them, each item named by its deed with its words and its key, aimed at `target`; a deed's words, as a copy

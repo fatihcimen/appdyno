@@ -126,7 +126,7 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries) {
   [self layoutSubtreeIfNeeded];
   [_split adjustSubviews];
   CGFloat wide = NSWidth(_split.bounds);
-  [_split setPosition:MAX(wide - MAX(kDetailLeast, round(wide * kDetailShare)) - _split.dividerThickness, kListLeast) ofDividerAtIndex:0];
+  [_split setPosition:MAX(wide - MAX(kDetailLeast, round(wide * kDetailShare)) - _split.dividerThickness, self.listLeast) ofDividerAtIndex:0];
   // once the list has its new height, the row this belongs to comes into sight
   [self layoutSubtreeIfNeeded];
   [_list showSelected];
@@ -187,13 +187,37 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries) {
   return _rules;
 }
 
-/// The list keeps its first columns and the card its head and its buttons, however the line between them is moved.
+- (CGFloat)listLeast {
+  NSTableView *table = _list.tableView;
+  CGFloat wide = _list.scrollerStyle == NSScrollerStyleLegacy ? [NSScroller scrollerWidthForControlSize:NSControlSizeRegular scrollerStyle:NSScrollerStyleLegacy] : 0, now = 0;
+  for (NSTableColumn *column in table.tableColumns) {
+    wide += column.minWidth + table.intercellSpacing.width;
+    now += column.width + table.intercellSpacing.width;
+  }
+  // and the room its style keeps at each row's ends, which no call names: read off the table as it was last laid out,
+  // its columns filling it
+  return MAX(wide + MAX(NSWidth(table.frame) - now, 0), kListLeast);
+}
+
+- (CGFloat)leastWide {
+  return self.listLeast + _split.dividerThickness + kDetailLeast;
+}
+
+/// The list keeps every column in sight and the card its head and its buttons, however the line between them is moved.
 - (CGFloat)splitView:(NSSplitView *)split constrainMinCoordinate:(CGFloat)least ofSubviewAt:(NSInteger)divider {
-  return kListLeast;
+  return self.listLeast;
 }
 
 - (CGFloat)splitView:(NSSplitView *)split constrainMaxCoordinate:(CGFloat)most ofSubviewAt:(NSInteger)divider {
-  return MAX(NSWidth(split.bounds) - kDetailLeast, kListLeast);
+  return MAX(NSWidth(split.bounds) - kDetailLeast, self.listLeast);
+}
+
+/// And as the window is made narrower: the card beside the list gives the room, which the window keeps for it.
+- (void)keepColumns {
+  if (_split.subviews.count < 2 || !_detailView || _detailView.hidden) return;
+  [self.window layoutIfNeeded];
+  CGFloat least = self.listLeast;
+  if (NSWidth(_split.subviews.firstObject.frame) < least - 0.5) [_split setPosition:least ofDividerAtIndex:0];
 }
 
 @end

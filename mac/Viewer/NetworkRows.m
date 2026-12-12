@@ -152,8 +152,23 @@ NSUInteger MVNetworkBad(NSArray<MVRow *> *rows) {
       .count;
 }
 
+/// The extensions a kind is known by, as the column says them.
+static NSSet<NSString *> *knownKinds(void) {
+  static NSSet<NSString *> *known;
+  static dispatch_once_t once;
+  dispatch_once(&once, ^{
+    known = [NSSet setWithArray:@[@"json", @"png", @"jpg", @"jpeg", @"gif", @"webp", @"heic", @"svg", @"js", @"css", @"html", @"xml", @"txt", @"woff", @"woff2", @"ttf", @"mp4", @"m3u8", @"pdf"]];
+  });
+  return known;
+}
+
+NSArray<NSString *> *MVNetworkTypeWords(void) {
+  return [@[@"WebSocket", @"SSE", MVWord(@"Form"), MVWord(@"Text")] arrayByAddingObjectsFromArray:knownKinds().allObjects];
+}
+
 /// The kind of what came back, in its usual short name: from its headers where they were read, else from its address.
-NSString *MVNetworkTypeOf(NSDictionary *e, NSString *_Nullable told) {
+NSString *MVNetworkTypeOf(NSDictionary *e, NSString *_Nullable told, BOOL *_Nullable theirs) {
+  if (theirs) *theirs = NO;
   if ([e[@"kind"] isEqual:@"ws"]) return @"WebSocket";
   if ([e[@"kind"] isEqual:@"sse"]) return @"SSE";
   NSString *type = told.lowercaseString;
@@ -167,11 +182,14 @@ NSString *MVNetworkTypeOf(NSDictionary *e, NSString *_Nullable told) {
     if ([sub isEqual:@"javascript"] || [sub isEqual:@"ecmascript"]) return @"js";
     if ([sub isEqual:@"svg+xml"]) return @"svg";
     if ([sub isEqual:@"jpeg"]) return @"jpg";
-    return [sub hasPrefix:@"x-"] ? [sub substringFromIndex:2] : sub;
+    // a playlist by the name its address has, as the row said before its headers came
+    if ([sub hasSuffix:@"mpegurl"]) return @"m3u8";
+    NSString *word = [sub hasPrefix:@"x-"] ? [sub substringFromIndex:2] : sub;
+    if (theirs) *theirs = ![knownKinds() containsObject:word];
+    return word;
   }
   NSString *extension = [NSURL URLWithString:[e[@"url"] description] ?: @""].pathExtension.lowercaseString;
-  NSSet *known = [NSSet setWithArray:@[@"json", @"png", @"jpg", @"jpeg", @"gif", @"webp", @"heic", @"svg", @"js", @"css", @"html", @"xml", @"txt", @"woff", @"woff2", @"ttf", @"mp4", @"m3u8", @"pdf"]];
   if ([extension isEqual:@"jpeg"]) return @"jpg";
   if ([extension isEqual:@"txt"]) return MVWord(@"Text");
-  return [known containsObject:extension] ? extension : @"";
+  return [knownKinds() containsObject:extension] ? extension : @"";
 }

@@ -1,6 +1,7 @@
 // The Network window at the least size it takes, in both of the window's languages: no word of the window's own is cut,
 // in its toolbar or under it, and nothing stands past its edge. What an app or a server sent, such as a path, is theirs
 // and may be cut.
+#import "NetworkPane.h"
 #import "Place.h"
 #import "SelfTest.h"
 #import "WindowParts.h"
@@ -18,14 +19,20 @@ NSView *MVNetworkTop(MVNetworkPane *pane) {
   return pane.home.contentView.superview;
 }
 
-/// Every label and button under a view that shows and has not the room for its words, as `words (has of needs)`.
+/// Every label, button and view that draws its own words under a view, that shows and has not the room for its words,
+/// as `words (has of needs)`.
 static void cut(NSView *view, NSView *pane, NSMutableArray<NSString *> *found) {
   if (view.isHiddenOrHasHiddenAncestor || [view isKindOfClass:NSTextView.class]) return;
   // where it stands by its own measure: a label's frame reaches a little past its words on each side
   NSRect at = view.superview ? [view.superview convertRect:[view alignmentRectForFrame:view.frame] toView:pane] : view.bounds;
   NSString *words = nil;
   CGFloat needs = 0;
-  if ([view isKindOfClass:NSButton.class]) {
+  if ([view conformsToProtocol:@protocol(MVFitsWords)]) {
+    // words a view draws itself, which says whether they fit as a field's cell does
+    id<MVFitsWords> drawn = (id<MVFitsWords>)view;
+    words = drawn.cut ? drawn.shownWords : nil;
+    needs = drawn.cut ? MAX(drawn.needs, NSWidth(view.frame) + 2) : 0;
+  } else if ([view isKindOfClass:NSButton.class]) {
     words = ((NSButton *)view).title;
     needs = words.length ? view.intrinsicContentSize.width : 0;
   } else if ([view isKindOfClass:NSTextField.class] && !((NSTextField *)view).editable) {
@@ -65,7 +72,26 @@ void MVCheckNetworkFits(MVWindow *window, MVNetworkPane *pane) {
                             @"throttle": @"3g",
                             @"total": @12345,
                             @"rules": rules,
-                            @"entries": requests};
+                            // and a status of each kind it shows besides a code: under way, failed, failed by a rule
+                            @"entries": [requests arrayByAddingObjectsFromArray:@[@{@"id": @3,
+                                                                                    @"method": @"GET",
+                                                                                    @"url": @"https://cdn.example.test/a.png",
+                                                                                    @"ms": @1743,
+                                                                                    @"inFlight": @YES},
+                                                                                  @{@"id": @4,
+                                                                                    @"method": @"GET",
+                                                                                    @"url": @"https://cdn.example.test/b.png",
+                                                                                    @"status": @0,
+                                                                                    @"ms": @2,
+                                                                                    @"error": @"The Internet connection appears to be offline.",
+                                                                                    @"code": @-1009},
+                                                                                  @{@"id": @5,
+                                                                                    @"method": @"GET",
+                                                                                    @"url": @"https://cdn.example.test/c.png",
+                                                                                    @"status": @0,
+                                                                                    @"ms": @0,
+                                                                                    @"error": @"closed with no answer, as with no network",
+                                                                                    @"how": @"failed"}]]};
   NSDictionary *parts = @{@"id": @2,
                           @"lines": @[],
                           @"request": requests[1],
@@ -83,11 +109,20 @@ void MVCheckNetworkFits(MVWindow *window, MVNetworkPane *pane) {
     [fresh openWindow:YES];
     [fresh.home setContentSize:fresh.home.contentMinSize];
     NSView *top = fresh.home.contentView.superview;
-    NSMutableArray<NSString *> *found = [NSMutableArray array];
+    NSMutableArray<NSString *> *found = [NSMutableArray array], *statuses = [NSMutableArray array];
+    NSTableView *table = ((MVNetworkTable *)[fresh valueForKey:@"_list"]).tableView;
     void (^state)(NSString *) = ^(NSString *name) {
       [fresh.home layoutIfNeeded];
       NSMutableArray<NSString *> *here = [NSMutableArray array];
       cut(top, top, here);
+      // a status is the window's own word, drawn by the list itself: cut, "Başarısız" read "Başarı…", its opposite
+      [fresh.home displayIfNeeded];
+      NSInteger column = [table columnWithIdentifier:@"status"];
+      NSRange seen = table.isHiddenOrHasHiddenAncestor ? NSMakeRange(0, 0) : [table rowsInRect:table.visibleRect];
+      for (NSUInteger at = seen.location; at < NSMaxRange(seen); at++) {
+        MVNetworkCell *cell = [table viewAtColumn:column row:(NSInteger)at makeIfNecessary:YES];
+        if (cell.words.length) [statuses addObject:[NSString stringWithFormat:@"%@%@ %.0f of %.0f", cell.cut ? @"CUT " : @"", cell.words, NSWidth(cell.bounds), cell.needs]];
+      }
       // the capture's own line is made here of a time and a count, and is the window's to keep whole
       NSTextField *line = [fresh valueForKey:@"_state"];
       if (!line.isHiddenOrHasHiddenAncestor && [line.cell cellSizeForBounds:NSMakeRect(0, 0, 10000, 100)].width > NSWidth(line.bounds) + 1) [here addObject:line.stringValue];
@@ -118,6 +153,23 @@ void MVCheckNetworkFits(MVWindow *window, MVNetworkPane *pane) {
     [[fresh valueForKey:@"_list"] selectKey:@"2"];
     [fresh show:@{@"op": @"network", @"detail": parts}];
     state(@"request");
+    // every column of the list in sight beside it, where it opened at the window's least size and where it opened in a
+    // wider window then made its least: none is scrolled to sideways
+    NSString * (^sideways)(void) = ^NSString * {
+      [fresh.home layoutIfNeeded];
+      return NSWidth(table.frame) > NSWidth(table.visibleRect) + 1 ? [NSString stringWithFormat:@"%.0f in %.0f", NSWidth(table.frame), NSWidth(table.visibleRect)] : @"";
+    };
+    NSString *openedLeast = sideways();
+    NSSize least = fresh.home.contentMinSize;
+    MVNetworkTable *list = [fresh valueForKey:@"_list"];
+    list.onKey(@"escape");
+    [fresh.home setContentSize:NSMakeSize(least.width + 500, least.height)];
+    [list selectKey:@"2"];
+    [fresh show:@{@"op": @"network", @"detail": parts}];
+    [fresh.home layoutIfNeeded];
+    [fresh.home setContentSize:least];
+    NSString *madeLeast = sideways();
+    MVCheck([NSString stringWithFormat:@"fits: every column of the list stands in sight beside a request open at the window's least size, whether it opened there or in a wider window, in %@", turkish.boolValue ? @"Turkish" : @"English"], !openedLeast.length && !madeLeast.length && fresh.detail.length > 0, [NSString stringWithFormat:@"window at its least %.0f wide, the list's columns at their least %.0f, the list %.0f; opened there: %@; opened wider: %@", least.width, fresh.listLeast, NSWidth(table.visibleRect), openedLeast.length ? openedLeast : @"whole", madeLeast.length ? madeLeast : @"whole"]);
     [fresh show:@{@"op": @"answer",
                   @"ok": @NO,
                   @"text": @"In-app capture restarts the app: stop the recording first, or wait for the measure to end",
@@ -147,6 +199,11 @@ void MVCheckNetworkFits(MVWindow *window, MVNetworkPane *pane) {
                   @"total": @2}];
     state(@"stopped");
     MVCheck([NSString stringWithFormat:@"fits: in its window at its least size no word of the pane is cut and nothing stands past its edge, in %@", turkish.boolValue ? @"Turkish" : @"English"], found.count == 0, [found componentsJoinedByString:@" | "]);
+    NSString *failed = MVWord(@"Failed");
+    BOOL each = [statuses indexOfObjectPassingTest:^BOOL(NSString *one, __unused NSUInteger at, __unused BOOL *stop) {
+                  return [one hasPrefix:[failed stringByAppendingString:@" "]];
+                }] != NSNotFound;
+    MVCheck([NSString stringWithFormat:@"fits: no request's status is cut in the list at the window's least size, a request open beside it, in %@", turkish.boolValue ? @"Turkish" : @"English"], each && ![[statuses componentsJoinedByString:@"|"] containsString:@"CUT "], [[NSOrderedSet orderedSetWithArray:statuses].array componentsJoinedByString:@" | "]);
     [fresh leaveHome];
   }
   MVTestTurkish(NO);

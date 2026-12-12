@@ -52,8 +52,25 @@ static NSString *drawn(NSTableView *table) {
   return [rows componentsJoinedByString:@" ; "];
 }
 
-/// A Clear, or a capture begun again, numbers its requests from 1 again: the same numbers read again with other requests
-/// show the new ones in each cell, read in sight and read while the list stood behind the rules.
+/// Each row the table holds, in sight or kept past it, whose path, method, status and host are drawn other than `want`
+/// gives for its row, as `row: words`; and how many it holds.
+static NSArray<NSString *> *heldWrong(NSTableView *table, NSString * (^want)(NSInteger row), NSUInteger *held) {
+  NSMutableArray<NSString *> *wrong = [NSMutableArray array];
+  __block NSUInteger count = 0;
+  [table enumerateAvailableRowViewsUsingBlock:^(NSTableRowView *view, NSInteger at) {
+    count++;
+    NSMutableArray<NSString *> *words = [NSMutableArray array];
+    for (NSInteger c = 0; c < 4 && c < view.numberOfColumns; c++) [words addObject:((MVNetworkCell *)[view viewAtColumn:c]).words ?: @""];
+    NSString *line = [words componentsJoinedByString:@"|"];
+    if (![line isEqual:want(at)]) [wrong addObject:[NSString stringWithFormat:@"%ld: %@", (long)at, line]];
+  }];
+  *held = count;
+  return wrong;
+}
+
+/// A capture begun again numbers its requests from 1 again, and a request in flight ends under its number: the same
+/// numbers read again with other requests show the new ones in each cell the table holds, read in sight, read while the
+/// list stood behind the rules, and on the rows it keeps past the screen.
 static void checkSameNumbers(MVNetworkPane *pane) {
   NSTableView *table = ((MVNetworkTable *)[pane valueForKey:@"_list"]).tableView;
   NSArray *first = @[asked(1, @"GET", @"/v1/a", 200), asked(2, @"POST", @"/v1/b", 201), asked(3, @"GET", @"/v1/c", 404)];
@@ -71,11 +88,76 @@ static void checkSameNumbers(MVNetworkPane *pane) {
     return drawn(table);
   };
   NSString *inSight = reread(NO), *behind = reread(YES);
-  MVCheck(@"rows: the same numbers read again with other requests, as after a Clear, show the new ones in each cell, in sight or behind the rules", [inSight isEqual:want] && [behind isEqual:want], [NSString stringWithFormat:@"in sight: %@ | behind: %@", inSight, behind]);
+  // 80 of them, the list scrolled down a screen and back to its top as a person does, then read again
+  NSMutableArray<NSDictionary *> *many = [NSMutableArray array], *other = [NSMutableArray array];
+  for (NSInteger i = 1; i <= 80; i++) {
+    [many addObject:asked(i, @"GET", [NSString stringWithFormat:@"/v1/%ld", (long)i], 200)];
+    [other addObject:asked(i, @"PUT", [NSString stringWithFormat:@"/v2/%ld", (long)i], 204)];
+  }
+  [pane show:MVNetworkProbing(many)];
+  for (NSNumber *row in @[@40, @0]) {
+    [table scrollRowToVisible:row.integerValue];
+    [pane.home displayIfNeeded];
+  }
+  // and a dozen rows made past the screen, as a table makes them ready for a scroll to come, every cell of each
+  NSRange seen = [table rowsInRect:table.visibleRect];
+  for (NSInteger at = (NSInteger)NSMaxRange(seen); at < (NSInteger)NSMaxRange(seen) + 12; at++)
+    for (NSInteger c = 0; c < table.numberOfColumns; c++) [table viewAtColumn:c row:at makeIfNecessary:YES];
+  NSUInteger before = 0, held = 0;
+  heldWrong(table, ^NSString *(__unused NSInteger row) { return @""; }, &before);
+  // read as they are held, before a draw makes any again
+  [pane show:MVNetworkProbing(other)];
+  NSArray<NSString *> *wrong = heldWrong(table, ^NSString *(NSInteger row) { return [NSString stringWithFormat:@"/v2/%ld|PUT|204|other.test", (long)row + 1]; }, &held);
+  [pane.home displayIfNeeded];
+  MVCheck(@"rows: the same numbers read again with other requests show the new ones in each cell the list holds, in sight, behind the rules or kept past the screen", [inSight isEqual:want] && [behind isEqual:want] && before > seen.length && !wrong.count, [NSString stringWithFormat:@"in sight: %@ | behind: %@ | %lu held as it was read again, %lu of them in sight, wrong: %@", inSight, behind, (unsigned long)before, (unsigned long)seen.length, [wrong componentsJoinedByString:@" ; "]]);
+}
+
+/// The latest 200, as the parent tells a capture that runs, read again 60 times as each request comes while a person
+/// watches the end, each drawn: the mean and the slowest in milliseconds, and whether the list follows the newest.
+static BOOL rereads(MVNetworkPane *pane, double *mean, double *slowest) {
+  NSTableView *table = ((MVNetworkTable *)[pane valueForKey:@"_list"]).tableView;
+  NSMutableArray<NSDictionary *> *live = [NSMutableArray array];
+  for (NSInteger i = 0; i < 200; i++) [live addObject:item(1000 + i, i, 40)];
+  [pane show:MVNetworkProbing(live)];
+  [table scrollRowToVisible:table.numberOfRows - 1];
+  double all = 0;
+  *slowest = 0;
+  for (NSInteger i = 200; i < 260; i++) {
+    [live removeObjectAtIndex:0];
+    [live addObject:item(1000 + i, i, 40)];
+    double took = MVNetworkTimed(pane.home, ^{
+      [pane show:MVNetworkProbing(live)];
+    });
+    *slowest = MAX(*slowest, took);
+    all += took;
+  }
+  *mean = all / 60;
+  BOOL follows = NSIntersectsRect(table.visibleRect, [table rectOfRow:table.numberOfRows - 1]);
+  NSString *newest = ((MVNetworkCell *)[table viewAtColumn:0 row:table.numberOfRows - 1 makeIfNecessary:NO]).words;
+  return follows && [newest isEqual:@"/v1/items/259"];
+}
+
+/// A kind the window names is its own and whole; the last part of a type its server named is the server's, which the
+/// column cuts as it cuts an address, with all of it under the pointer.
+static void checkKinds(MVNetworkPane *pane) {
+  MVNetworkTable *list = [pane valueForKey:@"_list"];
+  NSTableView *table = list.tableView;
+  NSString *named = @"application/vnd.example.answer-of-a-long-kind+cbor";
+  [pane show:MVNetworkProbing(@[asked(1, @"GET", @"/v1/live.m3u8", 200), asked(2, @"GET", @"/v1/blob", 200)])];
+  [list setType:@"application/vnd.apple.mpegurl" ofKey:@"1"];
+  [list setType:named ofKey:@"2"];
+  [pane.home layoutIfNeeded];
+  [pane.home displayIfNeeded];
+  NSInteger column = [table columnWithIdentifier:@"type"];
+  NSArray *keys = [list.rows valueForKey:@"key"];
+  MVNetworkCell *playlist = [table viewAtColumn:column row:(NSInteger)[keys indexOfObject:@"1"] makeIfNecessary:YES];
+  MVNetworkCell *theirs = [table viewAtColumn:column row:(NSInteger)[keys indexOfObject:@"2"] makeIfNecessary:YES];
+  MVCheck(@"rows: a playlist is m3u8 once its headers come, as its address said, its own word; the last part of a type its server named is the server's, cut as an address is, all of it under the pointer", [playlist.words isEqual:@"m3u8"] && !playlist.theirs && !playlist.cut && theirs.theirs && !theirs.cut && theirs.needs > NSWidth(theirs.bounds) && [theirs.toolTip isEqual:named], [NSString stringWithFormat:@"%@ | %@ in %.0f of %.0f, under the pointer %@", playlist.words, theirs.words, NSWidth(theirs.bounds), theirs.needs, theirs.toolTip]);
 }
 
 void MVCheckNetworkTable(MVWindow *window, MVNetworkPane *pane) {
   checkSameNumbers(pane);
+  checkKinds(pane);
   MVNetworkTable *list = [pane valueForKey:@"_list"];
   NSTableView *table = list.tableView;
   NSWindow *home = pane.home;
@@ -95,24 +177,9 @@ void MVCheckNetworkTable(MVWindow *window, MVNetworkPane *pane) {
   list.onKey(@"escape");
   MVCheck(@"rows: Esc in the list leaves the request, and what showed of it closes", !list.selected && !pane.detail.length, pane.detail);
 
-  // the latest 200, as the parent tells a capture that runs, read again as each comes while a person watches the end
-  NSMutableArray<NSDictionary *> *live = [NSMutableArray array];
-  for (NSInteger i = 0; i < 200; i++) [live addObject:item(1000 + i, i, 40)];
-  [pane show:MVNetworkProbing(live)];
-  [table scrollRowToVisible:table.numberOfRows - 1];
-  double slowest = 0, all = 0;
-  for (NSInteger i = 200; i < 260; i++) {
-    [live removeObjectAtIndex:0];
-    [live addObject:item(1000 + i, i, 40)];
-    double took = MVNetworkTimed(home, ^{
-      [pane show:MVNetworkProbing(live)];
-    });
-    slowest = MAX(slowest, took);
-    all += took;
-  }
-  BOOL follows = NSIntersectsRect(table.visibleRect, [table rectOfRow:table.numberOfRows - 1]);
-  NSString *newest = ((MVNetworkCell *)[table viewAtColumn:0 row:table.numberOfRows - 1 makeIfNecessary:NO]).words;
-  MVCheck(@"many: the latest 200 read again as each request comes take under 25 ms each, drawn, and the list follows the newest", all / 60 < 25 && follows && [newest isEqual:@"/v1/items/259"], [NSString stringWithFormat:@"%.1f ms a read, the slowest %.1f; newest %@", all / 60, slowest, newest]);
+  double mean = 0, slowest = 0;
+  BOOL follows = rereads(pane, &mean, &slowest);
+  MVCheck(@"many: the latest 200 read again as each request comes take under 25 ms each, drawn, and the list follows the newest", mean < 25 && follows, [NSString stringWithFormat:@"%.1f ms a read, the slowest %.1f", mean, slowest]);
 
   // a HAR's thousands, shown at once and scrolled through a screen at a time
   NSMutableArray<NSDictionary *> *har = [NSMutableArray array];

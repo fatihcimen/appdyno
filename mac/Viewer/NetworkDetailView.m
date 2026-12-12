@@ -335,9 +335,13 @@ static const double kWellRound = 9, kWellInset = 10, kWordsWide = 360;
   else {
     NSString *body = _parts[at == 1 ? @"requestBody" : @"responseBody"], *image = _parts[at == 1 ? @"requestImage" : @"responseImage"];
     double size = [_parts[at == 1 ? @"requestBodySize" : @"responseBodySize"] doubleValue];
+    // what came back, as the card's head says how it ended: never that no server was reached beside a cut answer
+    MVNetworkEnd end = at == 2 ? MVNetworkEndOf(_entry) : MVNetworkEndWhole;
     if ([body isKindOfClass:NSString.class] && body.length) {
       text = MVNetworkBodyText(body);
       kind = [NSString stringWithFormat:@"%@ · %@", MVNetworkBodyKind(body), MVNetworkSize(size > 0 ? size : body.length)];
+      // what arrived of an answer cut off, said to be no more than that
+      if (end == MVNetworkEndCut) kind = [NSString stringWithFormat:@"%@ · %@", MVWord(@"Cut off"), kind];
       if ([MVNetworkBodyKind(body) isEqual:@"JSON"]) json = body;
       shape = json ? _parts[at == 1 ? @"requestShape" : @"responseShape"] : nil;
       // its shape in place of its text, as an agent reads it, where a person chose it
@@ -346,8 +350,10 @@ static const double kWellRound = 9, kWellInset = 10, kWordsWide = 360;
       kind = [NSString stringWithFormat:@"%@ · %@", _picture.said, MVNetworkSize(size)];
       pictured = YES;
     } else if (size > 0) none = MVNetworkPictureNotKept(_parts[at == 1 ? @"requestHeaders" : @"responseHeaders"], size) ?: MVFormat(@"%@, not text or not kept", @[MVNetworkSize(size)]);
-    else if (at == 2 && [_entry[@"error"] length] && ![_entry[@"how"] isKindOfClass:NSString.class]) none = MVWord(@"It never reached a server.");
-    else if (at == 2 && [@[@"failed", @"unmatched", @"lost"] containsObject:_entry[@"how"] ?: @""]) none = MVWord(@"A rule ended it, and nothing came back.");
+    else if (end == MVNetworkEndCut) none = MVWord(@"Its answer began and was cut off, and none of its body came.");
+    else if (end == MVNetworkEndUnreached) none = MVWord(@"It never reached a server.");
+    else if (end == MVNetworkEndNothing) none = MVWord(@"Nothing came back before it ended.");
+    else if (end == MVNetworkEndByRule) none = MVWord(@"A rule ended it, and nothing came back.");
     else none = MVWord(at == 1 ? @"It sent no body." : @"Nothing came back in its body.");
   }
   // messages follow their end while a person is at it, as a list does, and start there

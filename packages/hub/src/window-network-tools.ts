@@ -112,6 +112,8 @@ const parts = (e: NetworkEntry, d: NetworkDetail | undefined, show: (text: strin
     ...(e.ms !== undefined && { ms: e.ms }),
     ...(e.bytes !== undefined && { bytes: e.bytes }),
     ...(e.error && { error: e.error }),
+    // the transport's own number for it, by which the window tells a request that reached no server
+    ...(e.code !== undefined && { code: e.code }),
     ...(e.how && { how: e.how }),
     ...(e.unset && { unset: e.unset }),
     ...(e.to && { to: e.to }),

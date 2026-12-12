@@ -7,7 +7,7 @@
   NSColor *_ink;
   NSImage *_mark;
   NSParagraphStyle *_style;
-  BOOL _marked;
+  BOOL _marked, _own;
 }
 
 - (instancetype)initWithKey:(NSString *)key font:(NSFont *)font alignment:(NSTextAlignment)alignment cut:(NSLineBreakMode)cut marked:(BOOL)marked {
@@ -17,6 +17,8 @@
     _ink = NSColor.labelColor;
     _words = @"";
     _marked = marked;
+    // a status, a type and the figures are the window's words; a path, a host and a method are what the app sent
+    _own = [@[@"status", @"type", @"size", @"ms", @"at"] containsObject:key];
     NSMutableParagraphStyle *style = [NSMutableParagraphStyle new];
     style.alignment = alignment;
     style.lineBreakMode = cut;
@@ -36,6 +38,14 @@
 
 - (NSString *)shownWords {
   return _words;
+}
+
+- (CGFloat)needs {
+  return _words.length ? ceil([_words sizeWithAttributes:@{NSFontAttributeName: _font}].width) : 0;
+}
+
+- (BOOL)cut {
+  return _own && !_theirs && self.needs > NSWidth(self.bounds) - (_marked ? 18 : 0);
 }
 
 - (BOOL)isFlipped {

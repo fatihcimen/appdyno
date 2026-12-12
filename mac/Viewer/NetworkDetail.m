@@ -54,6 +54,17 @@ NSString *_Nullable MVNetworkNotKept(NSDictionary *detail) {
   return MVWord([detail[@"request"][@"inFlight"] boolValue] ? @"It has not ended. Its headers and bodies are kept when it does." : @"Its headers and bodies were not kept. Start a capture with them kept to read them.");
 }
 
+MVNetworkEnd MVNetworkEndOf(NSDictionary *e) {
+  if ([@[@"failed", @"unmatched", @"lost"] containsObject:e[@"how"] ?: @""]) return MVNetworkEndByRule;
+  if (![e[@"error"] length]) return MVNetworkEndWhole;
+  // a status, or some of its bytes, came before it failed: its answer began
+  if ([e[@"status"] integerValue] > 0 || [e[@"bytes"] doubleValue] > 0) return MVNetworkEndCut;
+  // no server reached only where the transport's own number says it, never by its words: no host found, no connection
+  // made, no name looked up, no network, roaming off, no data allowed. Past these, all that is known is what came back
+  NSInteger code = [e[@"code"] isKindOfClass:NSNumber.class] ? [e[@"code"] integerValue] : 0;
+  return [@[@-1003, @-1004, @-1006, @-1009, @-1018, @-1020] containsObject:@(code)] ? MVNetworkEndUnreached : MVNetworkEndNothing;
+}
+
 static void addHeaders(NSMutableArray<NSString *> *lines, NSString *title, id headers) {
   [lines addObject:MVWord(title)];
   for (NSDictionary *header in [headers isKindOfClass:NSArray.class] ? headers : @[])

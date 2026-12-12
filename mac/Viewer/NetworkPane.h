@@ -130,6 +130,10 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 /// request asked for whole, as real or not as the pane shows.
 - (void)dress:(MVNetworkDetailView *)card;
 - (void)askWhole:(NSString *)key;
+/// The list with every column at its least, in the window's language, and a scroller that stands beside its rows; and
+/// the pane with a request open beside such a list, its card at its least: what they take to scroll no way but down.
+@property(nonatomic, readonly) CGFloat listLeast, leastWide;
+- (void)keepColumns;
 @end
 
 /// What a person does in it.

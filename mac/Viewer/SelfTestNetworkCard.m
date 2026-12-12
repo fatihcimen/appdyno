@@ -14,6 +14,70 @@ NSTextView *_Nullable MVFindText(NSView *view, NSString *name) {
 }
 
 /// The card of the request chosen: its head, how its time was spent, one section at a time, and a window of its own.
+/// A request that failed says in Response what came back, by the facts its head says how it ended by: an answer cut off
+/// shows what arrived and says it was cut off; with nothing back, or no server reached, it says that in its place.
+static void checkEnds(MVWindow *window, MVNetworkPane *pane, NSDictionary *parts) {
+  MVNetworkDetailView *card = [pane valueForKey:@"_detailView"];
+  NSTextField *kind = [card valueForKey:@"_kind"];
+  NSString * (^ended)(NSDictionary *, NSString *) = ^(NSDictionary *request, NSString *body) {
+    NSMutableDictionary *failed = [parts mutableCopy];
+    failed[@"request"] = request;
+    failed[@"responseBody"] = body;
+    failed[@"responseBodySize"] = body ? @6144 : nil;
+    [pane show:@{@"op": @"network", @"detail": failed}];
+    [window pokeClick:@"networkResponse"];
+    MVPump(0.05);
+    return card.shown;
+  };
+  NSString *arrived = @"{\"items\": [{\"id\": 1, \"name\": \"Ada\"}, {\"id\": 2, \"na";
+  NSString *cut = ended(@{@"id": @7,
+                          @"method": @"GET",
+                          @"url": @"https://a.test/x",
+                          @"status": @200,
+                          @"ms": @30012,
+                          @"bytes": @6144,
+                          @"error": @"The network connection was lost.",
+                          @"code": @-1005},
+                        arrived);
+  NSString *cutKind = kind.stringValue, *cutHead = card.head;
+  MVLook(window, @"request-cut-off");
+  MVCheck(@"card: an answer cut off shows in Response what arrived and says it was cut off, its head the status that came and why it ended", [cut isEqual:arrived] && [cutKind hasPrefix:[MVWord(@"Cut off") stringByAppendingString:@" · "]] && [cutHead hasPrefix:@"200 | The network connection was lost."], [NSString stringWithFormat:@"%@ | %@ | %@", cut, cutKind, cutHead]);
+  NSString *headers = ended(@{@"id": @7,
+                              @"method": @"GET",
+                              @"url": @"https://a.test/x",
+                              @"status": @200,
+                              @"ms": @30012,
+                              @"bytes": @0,
+                              @"error": @"The request timed out.",
+                              @"code": @-1001},
+                            nil);
+  NSString *nothing = ended(@{@"id": @7,
+                              @"method": @"GET",
+                              @"url": @"https://a.test/x",
+                              @"status": @0,
+                              @"ms": @60000,
+                              @"error": @"The request timed out.",
+                              @"code": @-1001},
+                            nil);
+  NSString *unreached = ended(@{@"id": @7,
+                                @"method": @"GET",
+                                @"url": @"https://a.test/x",
+                                @"status": @0,
+                                @"ms": @2,
+                                @"error": @"The Internet connection appears to be offline.",
+                                @"code": @-1009},
+                              nil);
+  NSString *unknown = ended(@{@"id": @7,
+                              @"method": @"GET",
+                              @"url": @"https://a.test/x",
+                              @"status": @0,
+                              @"ms": @2,
+                              @"error": @"socket hang up"},
+                            nil);
+  MVCheck(@"card: one cut off after its headers, one with nothing back and one that reached no server each say so in Response, by the transport's number and never by its words", [headers isEqual:MVWord(@"Its answer began and was cut off, and none of its body came.")] && [nothing isEqual:MVWord(@"Nothing came back before it ended.")] && [unreached isEqual:MVWord(@"It never reached a server.")] && [unknown isEqual:nothing], [NSString stringWithFormat:@"%@ | %@ | %@ | %@", headers, nothing, unreached, unknown]);
+  [pane show:@{@"op": @"network", @"detail": parts}];
+}
+
 void MVCheckNetworkCard(MVWindow *window, MVNetworkPane *pane, NSDictionary *parts) {
   MVNetworkDetailView *card = [pane valueForKey:@"_detailView"];
   MVNetworkTable *list = [pane valueForKey:@"_list"];
@@ -84,6 +148,7 @@ void MVCheckNetworkCard(MVWindow *window, MVNetworkPane *pane, NSDictionary *par
   MVCheck(@"card: Return in the list opens the request in a window of its own, named by its method and path, the card beside the list staying", own.isVisible && [own.title isEqual:@"GET /x"] && [own.subtitle isEqual:@"a.test"] && MVStands(card, pane) && MVStands(listCard, pane) && MVStands(row, MVNetworkTop(pane)) && [list.selected.key isEqual:@"7"], own.title);
   [own close];
   MVPump(0.05);
+  checkEnds(window, pane, parts);
   MVCheckNetworkViews(window, pane, parts);
 }
 

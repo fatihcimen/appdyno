@@ -59,7 +59,8 @@ static NSArray<NSToolbarItemIdentifier> *items(void) {
   NSWindowStyleMask style = NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable | NSWindowStyleMaskResizable;
   MVOffscreenWindow *home = [[MVOffscreenWindow alloc] initWithContentRect:NSMakeRect(200, 140, kWide, kTall) styleMask:style backing:NSBackingStoreBuffered defer:YES];
   home.releasedWhenClosed = NO;
-  home.contentMinSize = NSMakeSize(kLeastWide, kLeastTall);
+  // its toolbar's items whole, and a request open beside a list whose columns all stand in sight, in its language
+  home.contentMinSize = NSMakeSize(MAX(kLeastWide, self.leastWide + 2 * kInset), kLeastTall);
   home.tabbingMode = NSWindowTabbingModeDisallowed;
   home.title = MVWord(@"Network");
   // its cards are the Inspector's, which stand out of a ground and not of a white window
@@ -138,6 +139,10 @@ static NSArray<NSToolbarItemIdentifier> *items(void) {
   _homeShown = YES;
   [self watchAgain];
   if (_filter.enabled && !behind) [_home makeFirstResponder:_list.tableView];
+}
+
+- (void)windowDidResize:(NSNotification *)note {
+  [self keepColumns];
 }
 
 - (void)windowWillClose:(NSNotification *)note {

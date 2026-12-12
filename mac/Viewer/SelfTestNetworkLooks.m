@@ -55,8 +55,22 @@ static NSView *openedMenu(NSPopUpButton *actions) {
 
 static NSString *const kLost = @"The network connection was lost while the server was still sending its answer, after 30 s of waiting for its next byte";
 
-/// The pane's requests, one of them a JSON answer whose shape is known, and one that failed with a long reason.
+/// A playlist's answer, cut off after its first lines came.
+static NSDictionary *cutOff(void) {
+  return @{@"method": @"GET",
+           @"url": @"https://cdn.example.test/v1/video/intro.m3u8",
+           @"status": @200,
+           @"ms": @30012,
+           @"bytes": @6144,
+           @"error": kLost,
+           @"code": @-1005};
+}
+
+/// The pane's requests: one a JSON answer whose shape is known, one whose answer was cut off with a long reason, and one
+/// that reached no server.
 static void showRequests(MVNetworkPane *pane) {
+  NSMutableDictionary *third = [cutOff() mutableCopy];
+  third[@"id"] = @3;
   [pane show:@{@"op": @"network",
                @"capturing": @"probe",
                @"since": @(floor(MVNow().timeIntervalSince1970) * 1000 - 90000),
@@ -73,11 +87,14 @@ static void showRequests(MVNetworkPane *pane) {
                                @"status": @200,
                                @"ms": @91,
                                @"bytes": @17980},
-                             @{@"id": @3,
+                             third,
+                             @{@"id": @4,
                                @"method": @"GET",
-                               @"url": @"https://cdn.example.test/v1/video/intro.m3u8",
-                               @"ms": @30012,
-                               @"error": kLost}]}];
+                               @"url": @"https://img.example.test/v1/banner.png",
+                               @"status": @0,
+                               @"ms": @2,
+                               @"error": @"The Internet connection appears to be offline.",
+                               @"code": @-1009}]}];
 }
 
 static NSDictionary *feed(NSNumber *id, NSString *page) {
@@ -104,14 +121,16 @@ void MVSweepNetworkActs(MVNetworkPane *pane) {
   [pane sectionChosen:0];
   showRequests(pane);
   choose(pane, @[@"3"]);
-  // never answered: its request's headers, and no answer
+  // cut off: its headers, and the lines of its answer that came
   [pane show:@{@"op": @"network",
                @"detail": @{@"id": @3,
                             @"lines": @[],
-                            @"request": @{@"method": @"GET", @"url": @"https://cdn.example.test/v1/video/intro.m3u8", @"ms": @30012, @"error": kLost},
+                            @"request": cutOff(),
                             @"kept": @YES,
                             @"requestHeaders": @[@{@"name": @"Accept", @"value": @"*/*"}],
-                            @"responseHeaders": @[]}}];
+                            @"responseHeaders": @[@{@"name": @"Content-Type", @"value": @"application/vnd.apple.mpegurl"}],
+                            @"responseBody": @"#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:6\n#EXTINF:6.0,\nintro-000.ts\n#EXTINF:6.0,\nintro-001.ts\n#EXTINF:6.0,\nintro-0",
+                            @"responseBodySize": @6144}}];
   MVSweepLook(home, @"window: network request with a long reason");
   choose(pane, @[@"1"]);
   [pane show:@{@"op": @"network",
