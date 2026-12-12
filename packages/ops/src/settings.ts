@@ -102,6 +102,23 @@ export const asSet = (value: string) => value.replace(/ \(now [^)]*\)$/, '');
 const same = (a: string, b: string | undefined) => b !== undefined && asSet(a) === asSet(b);
 
 /**
+ * A speed the whole device cannot make that its driver says an app's own throttle does: the tool that sets that, named,
+ * as a driver names none.
+ */
+const appThrottle = (name: string, value: string, e: unknown) =>
+  name === 'network' &&
+  e instanceof DeviceError &&
+  e.code === 'UNSUPPORTED' &&
+  e.hint?.startsWith("an app's own throttle")
+    ? Object.assign(
+        new DeviceError(e.code, e.message, `capture_network throttle ${value.trim()}: ${e.hint}`, {
+          cause: e,
+        }),
+        { sent: e.sent, unsent: e.unsent },
+      )
+    : e;
+
+/**
  * Sets a condition, the old value written down first so a crash cannot lose it, and reads it back: `moved` only when it
  * reads otherwise than before, and one that did not move is not left written down. `also`: what the answer should add.
  */
@@ -405,7 +422,9 @@ export function settingOps(ctx: ServerContext, { clean }: Answers) {
           const t = `${name}: ${now || 'none set'}${choices ? `; of ${choices.join(', ')}` : ''}`;
           return reply(clean(t), { done: clean(t), value: now });
         }
-        const { also, moved, now } = await setCondition(s, name, value, pkg);
+        const { also, moved, now } = await setCondition(s, name, value, pkg).catch((e: unknown) => {
+          throw appThrottle(name, value, e);
+        });
         s.acted();
         // the read-back that tells whether it took, so that no one need read it again
         const reads = wordOf(name, now);

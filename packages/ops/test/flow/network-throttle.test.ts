@@ -117,6 +117,7 @@ describe('a throttle as a step of a flow', () => {
               new DeviceError(
                 'UNSUPPORTED',
                 "network flaky: no profile of an iPhone's resets a request now and then",
+                "an app's own throttle makes it for that app, by the probe or appdyno's proxy",
               ),
             );
           set.push(`${name} ${value}`);
@@ -132,6 +133,11 @@ describe('a throttle as a step of a flow', () => {
     const failed = await flowsFor(ctx).replay(at.flowFile('setting network flaky'));
     expect(failed.failure?.message).toMatch(
       /network flaky: no profile of an iPhone's resets a request/,
+    );
+    // the driver names no tool, and the call names the one that slows an app
+    const told = await refusal(callerOf(ctx)('set_device', { name: 'network', value: 'flaky' }));
+    expect(told.hint).toBe(
+      "capture_network throttle flaky: an app's own throttle makes it for that app, by the probe or appdyno's proxy",
     );
     // the whole device is no capture's: no probe was started for it
     expect(at.probe.started).toEqual([]);
