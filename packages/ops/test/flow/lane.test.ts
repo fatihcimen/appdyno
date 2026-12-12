@@ -15,7 +15,7 @@ import {
   queuesOf,
   takenDir,
 } from '../../src/flow/lane.js';
-import { planOf } from '../../src/flow/test-run.js';
+import { planOf } from '../../src/flow/test-plan.js';
 import { ANYWHERE } from './harness.js';
 
 describe('lanes', () => {

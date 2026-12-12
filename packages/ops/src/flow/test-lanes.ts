@@ -14,7 +14,8 @@ import { readRun } from './share.js';
 import { readsOf } from './shared.js';
 import { fileRunner } from './test-file.js';
 import { contentsOf, rerunOf } from './test-record.js';
-import { checkTest, endOf, planOf, recordOf, runTests, type TestOptions } from './test-run.js';
+import { planOf } from './test-plan.js';
+import { checkTest, endOf, recordOf, runTests, type TestOptions } from './test-run.js';
 
 type LaneRun = TestOptions & { parallel: NonNullable<TestOptions['parallel']> };
 

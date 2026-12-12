@@ -28,7 +28,8 @@ import {
 import { inside, writeInside } from '../writes.js';
 import { MOST_HELD } from '../holdings.js';
 import { deviceLines, heldDevices, replayHeld, runHeld } from './test-held.js';
-import { flowFiles, flowsTagged, runTests } from './test-run.js';
+import { flowFiles, flowsTagged } from './test-plan.js';
+import { runTests } from './test-run.js';
 
 /** `NAME=value` words as a record. */
 export function paramsOf(words: string[] = []): Record<string, string> {
