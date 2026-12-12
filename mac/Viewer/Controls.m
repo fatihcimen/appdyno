@@ -35,12 +35,15 @@ static const MVControlRow kControls[] = {
     // the Inspector's pane shown, read again as its own Refresh reads it: no key of the Mac's own meaning
     {"refresh", "Refresh Pane", "arrow.clockwise", 'r', kCmd, "View"},
     {"hud", "Show Performance", "gauge.with.dots.needle.67percent", 'p', kCmd | kOpt, "View"},
-    {"measureLaunch", "Measure Launch", "timer", 0, 0, "View"},
-    {"measureScroll", "Measure Scroll", "scroll", 0, 0, "View"},
-    {"dashboard", "Open Dashboard", "chart.line.uptrend.xyaxis", 0, 0, "View"},
-    {"journey", "Measure Journey…", "point.topleft.down.to.point.bottomright.curvepath", 0, 0, "View"},
+    // what the Performance pane measures, in a menu of their own
+    {"measureLaunch", "Measure Launch", "timer", 0, 0, "Measure"},
+    {"measureScroll", "Measure Scroll", "scroll", 0, 0, "Measure"},
+    {"journey", "Measure Journey…", "point.topleft.down.to.point.bottomright.curvepath", 0, 0, "Measure"},
     // the Performance pane's, while what it measured last could be decided by one more go
-    {"measureAgain", "Measure Again", "arrow.clockwise", 0, 0, "View"},
+    {"measureAgain", "Measure Again", "arrow.clockwise", 0, 0, "Measure"},
+    // the measure under way, as the pane's Stop beside it
+    {"measureStop", "Stop Measuring", "stop.circle", 0, 0, "Measure"},
+    {"dashboard", "Open Dashboard", "chart.line.uptrend.xyaxis", 0, 0, "Measure"},
     // in the Device menu of every device, under its own: the pair's, and the bar's More
     {"both", "Touches Go to Both", "link", 0, 0, "None"},
     {"more", "More Controls", "ellipsis", 0, 0, "None"},
@@ -238,6 +241,13 @@ static NSMenu *withInspector(NSMenu *view) {
   return view;
 }
 
+/// What the Performance pane measures, then the page of it all.
+static NSMenu *measureMenu(void) {
+  NSMenu *menu = MVControlMenu(@"Measure", nil);
+  [menu insertItem:NSMenuItem.separatorItem atIndex:[menu indexOfItemWithRepresentedObject:@"dashboard"]];
+  return menu;
+}
+
 NSMenu *MVMainMenu(NSArray<NSString *> *_Nullable names) {
   NSMenu *bar = [NSMenu new];
   menuOf(bar, @"Appdyno", appMenu());
@@ -250,6 +260,7 @@ NSMenu *MVMainMenu(NSArray<NSString *> *_Nullable names) {
   [device addItem:NSMenuItem.separatorItem];
   MVFillDeviceMenu(device, names);
   menuOf(bar, @"Device", device);
+  menuOf(bar, @"Measure", measureMenu());
   menuOf(bar, @"Window", windowMenu());
   menuOf(bar, @"Help", helpMenu(NO));
   return bar;
@@ -308,6 +319,7 @@ NSMenu *MVHubMenu(id<NSMenuDelegate> devices) {
   NSMenu *device = [NSMenu new];
   device.delegate = devices;
   menuOf(bar, @"Device", device);
+  menuOf(bar, @"Measure", measureMenu());
   NSMenu *window = windowMenu();
   [window addItem:NSMenuItem.separatorItem];
   add(window, @"Side by Side", NSSelectorFromString(@"sideBySide:"), @"", 0);

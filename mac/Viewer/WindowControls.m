@@ -154,6 +154,8 @@ static NSArray<NSString *> *singlesOf(BOOL hosted) {
   // what the Inspector does is the Inspector's: its pane's Refresh stands on the line of the pane's name
   for (NSMenuItem *item in MVControlMenu(@"View", nil).itemArray)
     if (![@[@"inspector", @"refresh"] containsObject:item.representedObject]) [menu addItem:[item copy]];
+  [menu addItem:NSMenuItem.separatorItem];
+  for (NSMenuItem *item in MVControlMenu(@"Measure", nil).itemArray) [menu addItem:[item copy]];
   // by target: a window in a room is no delegate of it, so nothing up the responders would answer
   for (NSMenuItem *item in menu.itemArray)
     if (item.action == @selector(control:)) item.target = self;
@@ -308,7 +310,12 @@ void MVKeepArrowKeys(void) {
   if ([name isEqual:@"refresh"]) return self.inspecting && _inspector.canRefresh;
   if ([name isEqual:@"power"]) return [self shutsDown] && _line.live;
   if ([name isEqual:@"both"]) return _look[@"pair"] && _line.pairing;
-  if ([name isEqual:@"measureAgain"]) return [(MVPerfPane *)[_inspector madePane:MVPanePerf] offersAgain];
+  if ([name isEqual:@"find"]) return self.inspecting && _inspector.canFind;
+  // a measure while none runs, its Stop while one does
+  MVPerfPane *perf = (MVPerfPane *)[_inspector madePane:MVPanePerf];
+  if ([@[@"measureLaunch", @"measureScroll", @"journey"] containsObject:name]) return !perf.measuring;
+  if ([name isEqual:@"measureStop"]) return perf.measuring;
+  if ([name isEqual:@"measureAgain"]) return perf.offersAgain;
   if ([name isEqual:@"install"]) return ![(MVAppsPane *)[_inspector madePane:MVPaneApps] answer].waiting;
   if ([name isEqual:@"beside"]) return _room.besideMenu && _room.besideMenu();
   return YES;

@@ -74,7 +74,7 @@ static void checkControls(void) {
   NSUInteger shortcuts = 0;
   NSMutableSet *seen = [NSMutableSet set];
   NSArray *android = @[@"back", @"home", @"appSwitch", @"lock", @"volumeUp", @"volumeDown", @"quickSettings", @"notifications", @"rotateLeft", @"rotateRight"];
-  NSMutableArray *menus = [NSMutableArray arrayWithArray:@[MVControlMenu(@"File", nil), MVControlMenu(@"Edit", nil), MVControlMenu(@"View", nil), MVControlMenu(@"Device", android)]];
+  NSMutableArray *menus = [NSMutableArray arrayWithArray:@[MVControlMenu(@"File", nil), MVControlMenu(@"Edit", nil), MVControlMenu(@"View", nil), MVControlMenu(@"Device", android), MVControlMenu(@"Measure", nil), MVControlMenu(@"Capture", nil)]];
   for (NSMenu *menu in menus) {
     for (NSMenuItem *item in menu.itemArray) {
       if (!item.keyEquivalent.length) continue;
@@ -311,8 +311,8 @@ static void checkMenuBar(void) {
   MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
   NSMenu *bar = MVHubMenu(hub);
   NSArray *titles = [[bar.itemArray valueForKey:@"title"] subarrayWithRange:NSMakeRange(1, bar.numberOfItems - 1)];
-  NSArray *named = @[MVWord(@"File"), MVWord(@"Edit"), MVWord(@"View"), MVWord(@"Device"), MVWord(@"Window"), MVWord(@"Help")];
-  MVCheck(@"menu bar: File, Edit, View, Device, Window and Help, after the app's own", [titles isEqual:named], [titles componentsJoinedByString:@"|"]);
+  NSArray *named = @[MVWord(@"File"), MVWord(@"Edit"), MVWord(@"View"), MVWord(@"Device"), MVWord(@"Measure"), MVWord(@"Window"), MVWord(@"Help")];
+  MVCheck(@"menu bar: File, Edit, View, Device, Measure, Window and Help, after the app's own", [titles isEqual:named], [titles componentsJoinedByString:@"|"]);
   NSMenu *device = [bar itemWithTitle:MVWord(@"Device")].submenu;
   [hub menuNeedsUpdate:device];
   NSMutableArray<NSString *> *keys = [NSMutableArray array];
