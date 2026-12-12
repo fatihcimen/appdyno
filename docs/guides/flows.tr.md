@@ -330,6 +330,20 @@ Bir yeniden oynatma bir adrese giden istekleri birbirinden ayırır; böylece ik
 
 Bir dosyanın kendi `mock` satırları kaydın kurallarından önce gelir; böylece flow'un kendi kuralı kaydedilene üstün gelir. İki bayrak da `--measure` ile birlikte kullanılmaz. Bir yeniden oynatmanın sayfasından yeniden çalıştırılan bir dosya da kendi kaydında çalışır.
 
+## Senaryolar
+
+Bir senaryo bir kurallar dosyasıdır, `.rules`: her satırda bir kural, bir `mock` adımının `mock`'tan sonraki sözcükleri gibi; boş bir satır ya da `#` ile başlayan bir satır atlanır ve bir kuralın yanıt verdiği bir dosya (`body=@file`) senaryonun klasöründen bulunur. `appdyno-network/` içinde tutulan bir senaryo adıyla anılır:
+
+```
+# appdyno-network/offline.rules: katalog çalışmıyor, profil yavaş
+api.example.com/v1/items* fail=offline
+api.example.com/v1/me delayMs=3000
+```
+
+`appdyno test flows/ --scenarios offline,slow` her dosyayı her senaryoda bir kez çalıştırır; senaryonun kuralları dosyanın ilk adımından önce, oradaki bir `mock from=offline.rules` satırının yapacağı gibi konur ve dosyanın sonunda kaldırılır. Her çift kendi başına bir durumdur ve çıktıda, sayfada, `run.json`'da ve JUnit'te `login.flow@offline` diye adlandırılır; sayfadan yeniden çalıştırılan bir dosya da kendi senaryosunda çalışır. Başka bir yerdeki senaryoyu bir yol adlandırır, `--scenarios flows/net/offline.rules`, ve senaryo dosyasının adıyla anılır; aynı adı taşıyan iki senaryo reddedilir. `--scenarios`, `--record-network`, `--replay-network` ve `--measure` ile birlikte kullanılmaz.
+
+Bir dosyada `mock from=slow.rules`, flow'un bulunduğu yerde bir senaryo getirir; dosya flow'un klasöründe, orada yoksa `appdyno-network/` içinde aranır: oradaki senaryonun kuralları, çalıştırmanın kendi senaryosununkiler de dahil, kaldırılır ve dosyanın koyduğu öteki her şey kalır. Bir dosyanın kendi `mock` satırları bir senaryonun kurallarından önce gelir; böylece flow'un kendi kuralı ona üstün gelir. `from` ile `capture_network` `mock` da bir `.rules` dosyası alır.
+
 ## Ekran görüntüleri, görsel denetimler ve ayarlar
 
 `screenshot home` ekranı `home.png` olarak kaydeder: `appdyno test` içinde `<artifacts>/<device>/<file>/` altına, bir hatanın bıraktıklarının yanına, `run_flow run` içinde ise `./appdyno-screenshots/` altına. Yeniden bir çalıştırma onu yeniden çeker.

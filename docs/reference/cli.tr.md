@@ -116,6 +116,8 @@ appdyno perf survey --app A [--device S] [--measurements dir] [--share]
 
 `test --record-network`, her dosyanın sunucusunun geçen bir denemeye verdiği yanıtları temizleyerek dosyanın yanındaki bir HAR'a yazar; `--replay-network` de her dosyayı sunucu olmadan kendi kaydında çalıştırır ve kaydın tutmadığı bir istek başarısız olur: bkz. [Bir çalıştırmanın ağı, kaydedilmiş ve yeniden oynatılmış](../guides/flows.tr.md#bir-çalıştırmanın-ağı-kaydedilmiş-ve-yeniden-oynatılmış).
 
+`test --scenarios offline,slow` her dosyayı her senaryoda bir kez çalıştırır; senaryo `appdyno-network/` içindeki, adıyla anılan bir kurallar dosyası ya da yoluyla anılan bir `.rules` dosyasıdır ve her çift `login.flow@offline` adlı bir durumdur: bkz. [Senaryolar](../guides/flows.tr.md#senaryolar).
+
 ## Sunucu seçenekleri
 
 `appdyno mcp [flags]`. Seçeneklerin çoğunun bir ortam değişkeni de vardır; birkaç ayarın ise yalnızca değişkeni vardır.

@@ -116,6 +116,8 @@ appdyno perf survey --app A [--device S] [--measurements dir] [--share]
 
 `test --record-network` writes the answers each file's server gave a go that passed to a HAR beside the file, cleaned, and `--replay-network` runs each file on its own, with no server, a request it does not hold failing: see [A run's network, recorded and replayed](../guides/flows.md#a-runs-network-recorded-and-replayed).
 
+`test --scenarios offline,slow` runs each file once in each scenario, a file of rules in `appdyno-network/` by its name or a `.rules` file by its path, each pair a case named `login.flow@offline`: see [Scenarios](../guides/flows.md#scenarios).
+
 ## Server options
 
 `appdyno mcp [flags]`. Most flags have an environment variable too, and a few settings have only a variable.

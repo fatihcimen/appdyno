@@ -330,6 +330,20 @@ A replay tells requests to one address apart, so the same call for two ids answe
 
 A file's own `mock` lines go before the recording's rules, so a flow's own rule wins over what was recorded. Neither flag goes with `--measure`. A file run again from a replay's page runs on its recording too.
 
+## Scenarios
+
+A scenario is a file of rules, `.rules`: a rule a line, as a `mock` step's words after `mock`, a blank line or one that starts with `#` passed over, and a file a rule answers with (`body=@file`) found from the scenario's folder. One kept in `appdyno-network/` is named by its name:
+
+```
+# appdyno-network/offline.rules: the catalog is down, the profile is slow
+api.example.com/v1/items* fail=offline
+api.example.com/v1/me delayMs=3000
+```
+
+`appdyno test flows/ --scenarios offline,slow` runs each file once in each scenario, its rules set before the file's first step, as `mock from=offline.rules` there would, and taken out at its end. Each pair is a case of its own, named `login.flow@offline` in the output, the page, `run.json` and JUnit, and a file run again from the page runs in its scenario. A path names a scenario elsewhere, `--scenarios flows/net/offline.rules`, named by its file's name; two of one name are refused. `--scenarios` goes without `--record-network`, `--replay-network` and `--measure`.
+
+In a file, `mock from=slow.rules` brings in a scenario where the flow stands, found from the flow's folder, or else in `appdyno-network/`: the rules of the scenario there go, the run's own among them, and the rest of what the file set stays. A file's own `mock` lines go before a scenario's rules, so a rule of the flow's own wins over it. `capture_network` `mock` with `from` takes a `.rules` file too.
+
 ## Screenshots, visual checks and settings
 
 `screenshot home` saves the screen as `home.png`: in `appdyno test` under `<artifacts>/<device>/<file>/`, beside what a failure leaves, and in `run_flow run` under `./appdyno-screenshots/`. A run again takes it anew.
