@@ -29,6 +29,8 @@ static const double kOpenMs = 1000;
 /// A step of a scroll is a frame: on a 60 Hz display it has this long.
 static const double kFrameMs = 1000.0 / 60;
 static const double kBusyLoad = 60;
+/// a key through the arrow keys' monitor, ns: a thousandth of a millisecond, nothing a frame would show
+static const double kMonitorNs = 1000;
 enum { kDevices = 30 };
 /// A trackpad's step, in points.
 static const double kScrollStep = 12;
@@ -345,7 +347,15 @@ static void checkPanes(void) {
   [window.nsWindow orderOut:nil];
 }
 
+/// Every key a person presses passes the arrow keys' monitor first, which reads the key and lets it by: nothing to feel.
+void MVCheckArrowCost(void) {
+  NSString *said = @"";
+  double each = MVArrowKeyCost(&said);
+  MVJudgeTime(@"speed: a key passes the arrow keys' monitor in under a microsecond", each < kMonitorNs, said);
+}
+
 void MVCheckSpeed(void) {
   checkHub();
   checkPanes();
+  MVCheckArrowCost();
 }

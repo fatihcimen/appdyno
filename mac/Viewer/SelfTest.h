@@ -139,6 +139,13 @@ void MVCheckSweep(void);
 BOOL MVTitleCased(NSString *title);
 /// The menus' keys against the Mac's own: none the system keeps, and each standard key with its meaning.
 void MVCheckKeys(void);
+/// The menus in each state of the app, their twins in the menu bar, and the keys the keyboard step set, as they act.
+void MVCheckMenuWalk(void);
+/// What the arrow keys' monitor takes of a key, in ns, at its longest of a letter and Command and Up on the mirror and on a
+/// list; and what it read.
+double MVArrowKeyCost(NSString *_Nonnull __autoreleasing *_Nonnull said);
+/// That cost judged, as a release's sweep judges the window's times.
+void MVCheckArrowCost(void);
 /// The bar a person customizes, kept for its window's kind, and each menu item's state as its device's is.
 void MVCheckBar(void);
 /// Goals and Help keep the device chosen and Tools lets it go; each one's head names its device in a pop-up.
