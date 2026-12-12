@@ -2,6 +2,7 @@
 #import "AppsPane.h"
 #import "Defaults.h"
 #import "Network.h"
+#import "Peers.h"
 #import "SendPanel.h"
 #import "WindowParts.h"
 #import "Words.h"
@@ -43,9 +44,20 @@ static NSMutableArray<MVToolbar *> *keptIn(NSView *room) {
   _inspector.deviceName = _line.name;
   if (_window.toolbar != _toolbar) return;
   _window.title = _line.name ?: @"";
+  if (!_hosted) [self sayToPeers];
   // the model beneath the name, said once where it is the name, as an iPhone's is
   [_bar setName:_line.name ?: @"" about:[_line.about isEqual:_line.name] ? nil : _line.about];
   [_bar.capsule show:_line];
+}
+
+/// The app's other windows list this one by its title, and may ask it forward: the one thing they may ask of it.
+- (void)sayToPeers {
+  __weak MVWindow *weak = self;
+  MVPeers.shared.onRaise = ^(__unused NSInteger device) {
+    MVWindow *window = weak;
+    if (window) MVPresent(window.nsWindow, MVShowFocused);
+  };
+  [MVPeers.shared sayKind:@"device" title:_window.title devices:@[]];
 }
 
 /// What a person may put on the bar alone: each control of the table but those its groups hold, any device's own among

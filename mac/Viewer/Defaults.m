@@ -30,3 +30,7 @@ NSUserDefaults *MVAppDefaults(void) {
   });
   return kept;
 }
+
+NSString *MVDefaultsDomain(void) {
+  return testDomain() ?: MVAppDomain;
+}

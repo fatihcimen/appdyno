@@ -130,6 +130,7 @@
 }
 
 - (void)control:(id)sender {
+  if ([sender respondsToSelector:@selector(representedObject)] && [[sender representedObject] isEqual:@"find"]) return [self find];
   [[self holder] control:sender];
 }
 
@@ -182,6 +183,9 @@
 /// what the device chosen can, and says why where it cannot.
 - (BOOL)validateMenuItem:(NSMenuItem *)item {
   if (item.action == @selector(toggleBar:)) return MVValidateBarItem(item, _window);
+  // the sidebar's search stands whatever is chosen, and Find goes there where the pane shown has none
+  if (item.action == @selector(searchDevices:) || item.action == @selector(openDocument:)) return YES;
+  if (item.action == @selector(control:) && [item.representedObject isEqual:@"find"]) return YES;
   if (item.action == @selector(control:)) {
     MVWindow *holder = [self holder];
     item.toolTip = holder ? nil : MVWord(@"Choose a running device first.");

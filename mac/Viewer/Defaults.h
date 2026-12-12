@@ -9,5 +9,7 @@ NSUserDefaults *MVDefaults(void);
 NSUserDefaults *MVAppDefaults(void);
 /// A test's run: nothing the system keeps by the app's id is written either, such as a window's frame.
 BOOL MVDefaultsAreATest(void);
+/// The name of the app's own domain, or a test's run's: what the app's windows in other processes are heard within.
+NSString *MVDefaultsDomain(void);
 
 NS_ASSUME_NONNULL_END

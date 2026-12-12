@@ -1,6 +1,7 @@
 // Every control of a window, once: its name, its words, its symbol and its shortcut. The menus and the glass bar
 // are both made from this table, so that a control cannot be in one and missing from the other.
 #import "Inspector.h"
+#import "Peers.h"
 #import "Settings.h"
 #import "Words.h"
 
@@ -174,6 +175,8 @@ static NSMenu *windowMenu(void) {
   add(menu, @"Zoom", @selector(performZoom:), @"", 0);
   [menu addItem:NSMenuItem.separatorItem];
   add(menu, @"Bring All to Front", @selector(arrangeInFront:), @"", 0);
+  // the app's windows in other processes, and the hub's first eight devices, as it opens
+  menu.delegate = MVPeers.shared;
   NSApp.windowsMenu = menu;
   return menu;
 }

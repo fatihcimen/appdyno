@@ -235,6 +235,7 @@ static MVRow *sayRow(NSString *kind, NSString *title, NSString *detail, NSString
   for (NSDictionary *kind in [self kindsListed]) [self listKind:kind[@"kind"] about:kind into:rows words:words];
   _list.rows = rows;
   [_list selectKey:_placeKey ?: _shown[@"id"]];
+  [self sayDevices];
 }
 
 - (void)addPlace:(MVPlace *)place {

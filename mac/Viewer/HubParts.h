@@ -1,5 +1,6 @@
 // The hub's parts, for the files it is split across.
 #import "Paths.h"
+#import "Peers.h"
 #import "Place.h"
 #import "Wait.h"
 #import "Window.h"
@@ -155,6 +156,8 @@ NSString *MVProblemWords(NSDictionary *problem);
   NSDictionary<NSString *, NSString *> *_seenNames;
 }
 - (void)showDevice:(nullable NSDictionary *)device;
+/// A row of the sidebar chosen, as a click chooses it.
+- (void)chose:(nullable MVRow *)row;
 /// The parent told once of the device to stream, or of none.
 - (void)tellChosen:(nullable NSString *)serial;
 /// Told of each device the parent is told to stream, or of none, as it is told.
@@ -168,8 +171,21 @@ NSString *MVProblemWords(NSDictionary *problem);
 - (nullable NSWindow *)windowNamed:(nullable NSString *)name;
 @end
 
+/// The hub's own keys: its sidebar's search, and its first eight devices by number.
+@interface MVHub (Keys) <MVNumbered>
+- (void)searchDevices:(nullable id)sender;
+/// Edit › Find: the pane shown's search, where it has one; else the sidebar's.
+- (void)find;
+/// The devices as the sidebar lists them, as a search narrows them.
+- (NSArray<MVRow *> *)deviceRows;
+/// The app's windows in other processes hear what it lists, where that changed.
+- (void)sayDevices;
+@end
+
 /// What a person asks of a device from the hub, in a file of its own.
 @interface MVHub (Acts) <NSMenuItemValidation>
+/// The window of the device chosen, which the menu bar's device items go to; nil with none, or a place.
+- (nullable MVWindow *)holder;
 /// The device the parent was told last to stream, by its serial; nil with none, or a place.
 - (nullable NSString *)chosenSerial;
 /// A device kept ready stands, as a click on its row stands it.
