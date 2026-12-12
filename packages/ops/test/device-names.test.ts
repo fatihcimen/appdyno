@@ -1,13 +1,14 @@
 import type { DeviceProvider, Startable, VirtualDevices } from '@appdyno/core';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_POLICY, ServerContext, type Policy } from '../src/index.js';
+import { deviceNamed } from '../src/device-names.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { callerOf } from '@appdyno/testing/calls.js';
 
 const SIM = '7A2B6C1D-0000-4000-8000-0000000000AA';
 
 /** A booted simulator and a running emulator, each listed by its serial and known by its own name. */
-function context(policy: Partial<Policy> = {}) {
+function context(policy: Partial<Policy> = {}, model = 'iOS simulator bench-sim') {
   const sim = new FakeDevice(SIM);
   const emu = new FakeDevice('emulator-5554');
   const running: Startable[] = [
@@ -24,7 +25,7 @@ function context(policy: Partial<Policy> = {}) {
   const provider: DeviceProvider = {
     list: () =>
       Promise.resolve([
-        { serial: SIM, state: 'booted', ready: true, model: 'iOS simulator bench-sim' },
+        { serial: SIM, state: 'booted', ready: true, model },
         { serial: 'emulator-5554', state: 'device', ready: true, model: 'sdk_gphone64_arm64' },
       ]),
     handles: () => true,
@@ -50,6 +51,23 @@ describe('use_device by what a person calls the device', () => {
       said === serial ? `selected ${said}:` : `selected ${said} (${serial}):`,
     );
     expect(ctx.selected).toBe(serial);
+  });
+
+  it('finds a lean simulator by the words it is listed by, and by those it had before it was lean', async () => {
+    for (const said of ['lean iOS simulator bench-sim', 'iOS simulator bench-sim']) {
+      const { call } = context({}, 'lean iOS simulator bench-sim');
+      expect((await call('use_device', { device: said })).data.serial).toBe(SIM);
+    }
+    // an allow list of the words before is kept to as well
+    const kept = context({ devices: /^iOS simulator bench-sim$/ }, 'lean iOS simulator bench-sim');
+    expect(await deviceNamed(kept.ctx, 'bench-sim')).toBe(SIM);
+  });
+
+  it('takes "lean" alone as no device\'s name', async () => {
+    const { ctx } = context({}, 'lean iOS simulator bench-sim');
+    expect(await deviceNamed(ctx, 'lean')).not.toBe(SIM);
+    const allowed = context({ devices: /^bench-sim$/ }, 'lean iOS simulator bench-sim');
+    await expect(deviceNamed(allowed.ctx, 'lean')).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 
   it('lets in a device the allow list names by its udid when it is called by its name, and the other way', async () => {

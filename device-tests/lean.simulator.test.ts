@@ -3,27 +3,67 @@ import { loadavg, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { opsOn, SIM_FIXTURE, type Answer } from './helpers.js';
-import { launchdFiles, must, Simctl, simulatorProvider } from './workspace.js';
+import { launchdFiles, leanListOf, must, Simctl, simulatorProvider } from './workspace.js';
 
 /**
  * A simulator appdyno makes is lean before its first boot, and drives as any other. Two are made here of the newest
- * runtime that runs the model, named appdyno-leanlane-*: a full one, booted to its first screenshot and deleted, then a
- * lean one, whose jobs are read off in launchd's store before it boots and by its launchctl after, then shot, tapped,
- * typed into, pushed to with the banner tapped, and its log read, over the tools, then booted again, still lean; then it
- * is deleted too, store and all. The two times from create to first screenshot are printed side by side. Runs with APPDYNO_IOS_UDID set, for a Mac with simulators;
- * no other simulator is touched.
+ * runtime installed that runs the model and has a lean list, named appdyno-leanlane-*: a full one, booted to its first
+ * screenshot and deleted, then a lean one, whose jobs are read off in launchd's store before it boots and by its
+ * launchctl after, then shot, tapped, typed into, pushed to with the banner tapped, and its log read, over the tools,
+ * then booted again, still lean; then it is deleted too, store and all. The two times from create to first screenshot
+ * are printed side by side. Runs with APPDYNO_IOS_UDID set, for a Mac with simulators; no other simulator is touched. A
+ * Mac with no runtime that has a list, as one whose Xcode brought only a newer iOS, skips it and says why.
  */
 const RUN = process.env.APPDYNO_IOS_UDID ?? '';
 const MODEL = 'iPhone 17 Pro';
 const APP = 'dev.appdyno.fixture';
 const LONG_MS = 600_000;
 
+/** An iOS runtime as simctl lists it. */
+type Runtime = {
+  identifier: string;
+  version: string;
+  platform?: string;
+  isAvailable?: boolean;
+  supportedDeviceTypes?: { name: string }[];
+};
+
+/** The newest iOS runtime installed here that runs the model and has a lean list, or why there is none. */
+async function newestLean(): Promise<{ runtime?: string; why: string }> {
+  const { runtimes } = JSON.parse(await new Simctl().exec(['list', 'runtimes', '-j'])) as {
+    runtimes: Runtime[];
+  };
+  const ios = runtimes.filter(
+    (r) =>
+      r.platform === 'iOS' &&
+      r.isAvailable !== false &&
+      r.supportedDeviceTypes?.some((t) => t.name === MODEL),
+  );
+  const order = (r: Runtime) =>
+    r.version
+      .split('.')
+      .map((n) => n.padStart(4, '0'))
+      .join('.');
+  const [newest] = ios
+    .filter((r) => leanListOf(r.identifier))
+    .sort((a, b) => order(b).localeCompare(order(a)));
+  const versions = ios.map((r) => r.version).join(', ') || 'none';
+  return {
+    ...(newest && { runtime: newest.identifier }),
+    why: `no iOS runtime here that runs the ${MODEL} has a lean list: ${versions}`,
+  };
+}
+
+const LEAN = RUN ? await newestLean() : { why: 'APPDYNO_IOS_UDID is not set' };
+// said in the run's output too: a reporter lists no reason for a skip in a file that passed
+if (RUN && !LEAN.runtime) console.log(`lean.simulator skips: ${LEAN.why}`);
+
 const ok = <A extends Answer>(r: A) => {
   expect(r.error ? r.text : '').toBe('');
   return r;
 };
 
-describe.skipIf(!RUN)('a lean simulator', () => {
+describe.skipIf(!LEAN.runtime)('a lean simulator', () => {
   const simctl = new Simctl();
   const simulators = must(simulatorProvider().virtual, "the simulators' maker");
   const shots = mkdtempSync(join(tmpdir(), 'appdyno-lean-'));
@@ -59,7 +99,7 @@ describe.skipIf(!RUN)('a lean simulator', () => {
       simulators.create?.({
         name: `appdyno-leanlane-${kind}-${String(process.pid)}`,
         model: MODEL,
-        system: '',
+        system: LEAN.runtime ?? '',
         full: kind === 'full',
       }),
       'create',

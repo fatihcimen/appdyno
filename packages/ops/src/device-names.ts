@@ -80,6 +80,8 @@ async function known(ctx: ServerContext): Promise<Known[]> {
     const names = [
       d.serial,
       d.model,
+      // a lean simulator's listed words, as they were before it was lean, which a script may still say
+      d.model?.replace(/^lean /, ''),
       d.sameAs,
       ...v.flatMap((x) => [...namesOf(x), x.d.model]),
     ].filter((n): n is string => !!n);

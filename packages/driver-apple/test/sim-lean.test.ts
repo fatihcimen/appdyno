@@ -292,6 +292,10 @@ describe('the list of iOS 27', () => {
     ).toEqual([]);
   });
 
+  it('is the one list there is: a runtime of another major gets one by a measurement of its own', () => {
+    expect(Object.keys(LEAN_LISTS).map(Number)).toEqual([27]);
+  });
+
   it('turns off 82 jobs, each once, and keeps on none that it turns off', () => {
     const off = list?.off.flatMap((g) => g.jobs) ?? [];
     expect(new Set(off).size).toBe(82);
