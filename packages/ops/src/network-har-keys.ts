@@ -1,0 +1,232 @@
+import { bodyHas, bodyMatch, jsonOf } from '@appdyno/flows';
+import { bodyOperation } from './network-graphql.js';
+
+/** What a HAR file holds of each request and its answer, as far as a rule is made of it. */
+export type HarEntry = {
+  request?: { method?: string; url?: string; postData?: { text?: string } };
+  response?: {
+    status?: number;
+    content?: { mimeType?: string; text?: string; encoding?: string; size?: number };
+  };
+};
+
+/** An answer as it was given: what a rule that gives it again is made of. */
+export type Answered = {
+  method: string;
+  url: string;
+  status: number;
+  type?: string | undefined;
+  body?: string | undefined;
+  /** The GraphQL operation its request named in its body: what tells it from another at the same address. */
+  op?: string | undefined;
+  /** The pairs of its query that tell it from another request to its address, as `query=` takes them. */
+  query?: string | undefined;
+  /** What its body held that tells it from another request to its address with its query, as `has=` takes each. */
+  has?: string[] | undefined;
+};
+
+/** A hidden value, as an answer or a HAR writes one: a live request carries the real one, which this never matches. */
+const HIDDEN = '•••';
+/** The most `has=` a rule is told apart by: the first values that differ, in the body's order. */
+const MAX_HAS = 3;
+/** A value past this long is no key: a text or a blob, which a request seldom repeats as it was. */
+const MAX_KEY_VALUE = 100;
+/** A key a `has=` path names, as a flow's body match reads it. */
+const KEY = /^[\w$-]+$/;
+
+/**
+ * A field or a query pair whose value is new at each request, by its name with `_` and `-` left out and in lower case:
+ * a time, a random or once-only word, an id of the request itself, a signature of it, or a name of `_` alone, as a
+ * cache buster has it.
+ */
+const ONCE =
+  /^(|t|ts|cb|now|time|date|datetime|timestamp|nonce|cnonce|uuid|guid|rand|random|requestid|reqid|traceid|spanid|correlationid|idempotencykey|clientmutationid|cachebuster|sentat|signature|sig)$|(timestamp|nonce|requestid|traceid)$/;
+/** A date with its time, as ISO 8601 writes one. */
+const MOMENT = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/;
+/** Seconds or milliseconds since 1970, between 2001 and 2100: a moment, where a count or an id is seldom that long. */
+const EPOCH = /^\d{10}(\d{3})?$/;
+const YEARS = [Date.UTC(2001, 8, 9), Date.UTC(2100, 0, 1)] as const;
+
+/**
+ * Whether a value is one a replay's request carries anew, a moment or a once-only word, by the name it has or by its
+ * shape, so that no rule asks it of a live request. A random id with a name that does not say so is kept: such a key
+ * misses on a replay, and the request takes the last answer at its address, as a request with no key does.
+ */
+export function onceOnly(name: string, value: string) {
+  if (ONCE.test(name.replace(/[_-]/g, '').toLowerCase()) || MOMENT.test(value)) return true;
+  if (!EPOCH.test(value)) return false;
+  const ms = value.length === 10 ? Number(value) * 1000 : Number(value);
+  return ms >= YEARS[0] && ms < YEARS[1];
+}
+
+/**
+ * Whether a value can tell one request from another on a replay: none that was hidden, or that the redaction would
+ * hide, as a live request carries the real one and a rule's line is read by whoever lists the rules; none new at each
+ * request; none across lines; and none too long to be a key.
+ */
+const keeps = (name: string, value: string, clean: (text: string) => string) =>
+  value.length <= MAX_KEY_VALUE &&
+  !value.includes(HIDDEN) &&
+  // a rule's line is one line: a value across two would be asked as another
+  !/[\r\n]/.test(value) &&
+  clean(`${name}=${value}`) === `${name}=${value}` &&
+  !onceOnly(name, value);
+
+/** Each value of a JSON body by its path, as `has=` names one: a text, a whole number or a truth. */
+function leavesOf(
+  value: unknown,
+  path: string,
+  name: string,
+): [path: string, name: string, value: string][] {
+  if (Array.isArray(value)) return value.flatMap((v, i) => leavesOf(v, `${path}[${i}]`, name));
+  if (value !== null && typeof value === 'object')
+    return Object.entries(value).flatMap(([k, v]) =>
+      KEY.test(k) ? leavesOf(v, path ? `${path}.${k}` : k, k) : [],
+    );
+  const text =
+    typeof value === 'string' || typeof value === 'boolean' || Number.isInteger(value)
+      ? String(value)
+      : undefined;
+  return text === undefined || !path ? [] : [[path, name, text]];
+}
+
+/** A form's fields, `a=1&b=2`, as a body that is no JSON holds them, each matched by `has=` as the text it is. */
+const FORM = /^[\w.$-]+=[^&\s]*(&[\w.$-]+=[^&\s]*)*$/;
+
+/**
+ * What of a request's body tells it apart on a replay, each `path=value` as `has=` takes it: the values of a JSON
+ * body, or a form's fields as written, that `keeps` lets be a key. None of a body that is neither.
+ */
+export function bodyKeys(body: string | undefined, clean: (text: string) => string) {
+  if (!body) return [];
+  const json = jsonOf(body);
+  const leaves = json
+    ? leavesOf(json.value, '', '')
+    : FORM.test(body.trim())
+      ? body
+          .trim()
+          .split('&')
+          .map((pair): [string, string, string] => {
+            const at = pair.indexOf('=');
+            return [pair.slice(0, at), pair.slice(0, at), pair.slice(at + 1)];
+          })
+      : [];
+  return leaves.filter(([, name, v]) => keeps(name, v, clean)).map(([path, , v]) => `${path}=${v}`);
+}
+
+/** The pairs of a query that tell one request from another on a replay, as `query=` takes them; none where none do. */
+export function queryKeys(u: URL, clean: (text: string) => string) {
+  return (
+    [...u.searchParams]
+      .filter(([k, v]) => keeps(k, v, clean))
+      .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
+      .join('&') || undefined
+  );
+}
+
+/**
+ * The request a rule takes, `host/path`, a part of the path that was hidden (`•••`) as `*`: the live request carries
+ * the real one.
+ */
+export function requestOf(u: URL) {
+  const path = u.pathname
+    .split('/')
+    .map((part) => (safeDecode(part).includes(HIDDEN) ? '*' : part))
+    .join('/');
+  return `${u.host}${path}`;
+}
+
+const safeDecode = (part: string) => {
+  try {
+    return decodeURIComponent(part);
+  } catch {
+    return part;
+  }
+};
+
+type Seen = Answered & { keys: string[]; at: number; sent: string | undefined };
+
+/**
+ * Within the answers to one request, its address, query and operation alike, what tells each from the others: values
+ * of its own body, as `has=` reads a body, each the one that the most of the others still alike do not hold, the
+ * body's order first among equals, until none is alike; at most `MAX_HAS`. The one answered last has none, and takes
+ * what the others do not, as a request with a body none was recorded with is answered as that address last was;
+ * another that nothing tells apart from all the rest gives way to it.
+ */
+function toldApart(same: Seen[]): Seen[] {
+  if (same.length === 1) return same;
+  const last = same.reduce((a, b) => (b.at > a.at ? b : a));
+  const told = same
+    .filter((s) => s !== last)
+    .map((s) => {
+      let alike = same.filter((o) => o !== s);
+      const has: string[] = [];
+      while (alike.length > 0 && has.length < MAX_HAS) {
+        const left = s.keys.map((key) => alike.filter((o) => bodyHas(o.sent, bodyMatch(key))));
+        const best = left.reduce((b, rest, i) => (rest.length < (left[b]?.length ?? 0) ? i : b), 0);
+        const key = s.keys[best];
+        if (key === undefined || left[best]?.length === alike.length) break;
+        has.push(key);
+        alike = left[best] ?? [];
+      }
+      return { ...s, has: alike.length === 0 ? has : [] };
+    })
+    .filter((s) => s.has.length > 0);
+  return [...told, last];
+}
+
+/**
+ * The answers of a HAR's requests a replay gives, in the order their rules go: one for each request it tells apart, by
+ * its method, its address, the pairs of its query `queryKeys` keeps where several answers share the address, the
+ * GraphQL operation its body named, and then what its body held (`bodyKeys`), the one answered last of each kept. A
+ * request that names its operation comes before one that does not, one with more of its query before one with less,
+ * and one told apart by its body before the one that is not, as the first rule that takes a request wins. `fits`
+ * narrows them; `binary` counts the bodies that are no text.
+ */
+export function answersOf(
+  entries: HarEntry[],
+  clean: (text: string) => string,
+  fits: (r: { method: string; url: string; status: number }) => boolean,
+) {
+  let binary = 0;
+  const seen = new Map<string, Seen>();
+  for (const [at, { request, response }] of entries.entries()) {
+    const r = {
+      method: request?.method ?? 'GET',
+      url: request?.url ?? '',
+      status: response?.status ?? 0,
+    };
+    if (!/^https?:\/\//i.test(r.url) || r.status < 100 || !fits(r)) continue;
+    const content = response?.content;
+    const text = content?.encoding === undefined ? content?.text : undefined;
+    if (content?.encoding !== undefined && content.text) binary++;
+    const u = new URL(r.url);
+    const sent = r.method === 'GET' ? undefined : request?.postData?.text;
+    const op = bodyOperation(sent);
+    const keys = bodyKeys(sent, clean);
+    const query = queryKeys(u, clean);
+    const key = JSON.stringify([r.method, requestOf(u), query, op, keys]);
+    // asked twice, it is answered as it was last, in the place it was first
+    seen.set(key, { ...r, type: content?.mimeType, body: text, op, query, keys, at, sent });
+  }
+  const groups = new Map<string, Seen[]>();
+  for (const s of seen.values()) {
+    const group = JSON.stringify([s.method, requestOf(new URL(s.url)), s.query, s.op]);
+    groups.set(group, [...(groups.get(group) ?? []), s]);
+  }
+  const all = [...groups.values()].flatMap(toldApart);
+  const place = (s: Pick<Seen, 'method' | 'url'>) => `${s.method} ${requestOf(new URL(s.url))}`;
+  const answers = all
+    .map(({ keys: _, at: __, sent: ___, ...s }) => ({
+      ...s,
+      // a query tells one apart only where another answer shares its address
+      query: all.filter((o) => place(o) === place(s)).length > 1 ? s.query : undefined,
+    }))
+    .sort(
+      (a, b) =>
+        Number(!!b.op) - Number(!!a.op) ||
+        (b.query?.length ?? 0) - (a.query?.length ?? 0) ||
+        (b.has?.length ?? 0) - (a.has?.length ?? 0),
+    );
+  return { answers, binary };
+}

@@ -1,28 +1,19 @@
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { basename, join, resolve } from 'node:path';
+import { join, relative, resolve, sep } from 'node:path';
 import type { NetworkDetail, NetworkEntry } from '@appdyno/core';
 import { stepLine } from '@appdyno/flows';
 import { defined } from './flow/shared.js';
 import { fits, HAR_DIR, type Filter } from './network-answer.js';
 import { bodyOperation } from './network-graphql.js';
+import { answersOf, requestOf, type Answered, type HarEntry } from './network-har-keys.js';
 import { fileInside, MAX_RULES, placed } from './network-rules.js';
 import type { Policy } from './policy.js';
 import { ToolError } from './tool.js';
-import { writeInside } from './writes.js';
+import { inside, writeInside } from './writes.js';
 
 /** A HAR read whole to make rules of: past this it is a proxy's session, and a part of it is what a run replays. */
 const MAX_HAR_BYTES = 64 * 1024 * 1024;
-
-/** An answer as it was given: what a rule that gives it again is made of. */
-type Answered = {
-  method: string;
-  url: string;
-  status: number;
-  type?: string | undefined;
-  body?: string | undefined;
-  /** The GraphQL operation its request named in its body: what tells it from another at the same address. */
-  op?: string | undefined;
-};
 
 /** Rules made of answers, each as its line, and what is to be known of them. */
 export type Made = { lines: string[]; notes: string[] };
@@ -37,31 +28,34 @@ const extension = (type = '') =>
   /json/i.test(type) ? 'json' : /xml/i.test(type) ? 'xml' : /html/i.test(type) ? 'html' : 'txt';
 
 /**
- * The line of a rule that answers a request as it was answered: by its method, host and path, with `query` its query
- * too and the GraphQL operation it named, the answer's status and type, and its body in a file of that name, which the
- * rule reads at each request.
+ * A body's file, where one with the same bytes is not there already: a replay that runs a file again writes nothing,
+ * and an app reading it meanwhile, on another device of a parallel run, never reads it half written.
  */
-function ruleOf(
-  policy: Policy,
-  r: Answered,
-  file: string,
-  overwrite: boolean | undefined,
-  query?: (u: URL) => string | undefined,
-) {
-  const u = new URL(r.url);
+function bodyFile(policy: Policy, file: string, body: string, overwrite: boolean | undefined) {
+  const same = overwrite && existsSync(file) && readFileSync(file, 'utf8') === body;
+  return same ? inside(policy, file) : writeInside(policy, file, body, overwrite);
+}
+
+/**
+ * The line of a rule that answers a request as it was answered: by its method, host and path, the pairs of its query
+ * and what its body held that tell it apart where it has them, and the GraphQL operation it named; the answer's status
+ * and type, and its body in a file of that name, which the rule reads at each request.
+ */
+function ruleOf(policy: Policy, r: Answered, file: string, overwrite: boolean | undefined) {
   const body =
     r.body === undefined || r.body === ''
       ? undefined
-      : writeInside(policy, `${file}.${extension(r.type)}`, r.body, overwrite);
+      : bodyFile(policy, `${file}.${extension(r.type)}`, r.body, overwrite);
   return stepLine({
     action: 'mock',
     line: 0,
     flags: [],
     args: defined({
-      request: `${u.host}${u.pathname}`,
+      request: requestOf(new URL(r.url)),
       method: r.method === 'GET' ? undefined : r.method,
-      query: query?.(u),
+      query: r.query,
       op: r.op,
+      has: r.has,
       status: r.status,
       type: r.type,
       body: body && `@${body}`,
@@ -124,17 +118,7 @@ export function ruleFromRequest(
   };
 }
 
-type HarFile = {
-  log?: {
-    entries?: {
-      request?: { method?: string; url?: string; postData?: { text?: string } };
-      response?: {
-        status?: number;
-        content?: { mimeType?: string; text?: string; encoding?: string };
-      };
-    }[];
-  };
-};
+type HarFile = { log?: { entries?: HarEntry[] } };
 
 /** A HAR by the name a client gave: by a bare name it is where `save` puts one by a bare name. */
 const harName = (name: string) => {
@@ -146,10 +130,25 @@ const harName = (name: string) => {
 export const harFile = (name: string) => placed(harName(name));
 
 /**
- * A rule for each answer of a HAR file, the ones asked for where a part of an address, a method or a status narrows
- * them: a request asked twice is answered as it was last, one asked with several queries has a rule for each, and so
- * has each GraphQL operation sent to one address, by the name its body gave. The bodies go to a folder of the file's
- * name, written again each time, as a flow that replays it runs more than once.
+ * Where the bodies of a HAR's rules are written: a folder of its name, by its path from the folder the run started in,
+ * so that two `smoke.har` in two folders write two. A long one keeps its end, where two paths differ, and a hash of it
+ * whole.
+ */
+export const bodiesOf = (file: string) => {
+  const from = relative(process.cwd(), file).replace(/\.har$/i, '');
+  const own = from.startsWith(`${HAR_DIR}${sep}`) ? from.slice(HAR_DIR.length + 1) : from;
+  const name = from.startsWith('..') ? file.replace(/\.har$/i, '') : own;
+  const whole = name.replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '') || 'root';
+  const hash = createHash('sha256').update(name).digest('hex').slice(0, 8);
+  return join(HAR_DIR, whole.length <= 60 ? whole : `${whole.slice(-51)}-${hash}`);
+};
+
+/**
+ * A rule for each answer of a HAR file a replay tells apart (`answersOf`), the ones asked for where a part of an
+ * address, a method or a status narrows them: a request asked twice is answered as it was last, one asked with
+ * several queries has a rule for each, as has each GraphQL operation sent to one address, by the name its body gave,
+ * and each body that held other values where a request was sent with several. The bodies go to a folder of the file's
+ * name, written where they changed, as a flow that replays it runs more than once.
  */
 export function rulesFromHar(
   policy: Policy,
@@ -169,73 +168,29 @@ export function rulesFromHar(
   } catch (e) {
     throw new ToolError(`${file} is no HAR: ${(e as Error).message}`, 'INVALID_ARGUMENT');
   }
-  let binary = 0;
-  const last = new Map<string, Answered>();
-  for (const { request, response } of har.log?.entries ?? []) {
-    const r = {
-      method: request?.method ?? 'GET',
-      url: request?.url ?? '',
-      status: response?.status ?? 0,
-    };
-    if (
-      !/^https?:\/\//i.test(r.url) ||
-      r.status < 100 ||
-      !fits(r, { contains: asked.contains, method: asked.method, status: asked.status })
-    )
-      continue;
-    const content = response?.content;
-    const text = content?.encoding === undefined ? content?.text : undefined;
-    if (content?.encoding !== undefined && content.text) binary++;
-    const u = new URL(r.url);
-    const op = r.method === 'GET' ? undefined : bodyOperation(request?.postData?.text);
-    last.set(`${r.method} ${u.host}${u.pathname}${u.search} ${op ?? ''}`, {
-      ...r,
-      type: content?.mimeType,
-      body: text,
-      op,
-    });
-  }
-  if (last.size === 0)
+  const { answers, binary } = answersOf(har.log?.entries ?? [], clean, (r) =>
+    fits(r, { contains: asked.contains, method: asked.method, status: asked.status }),
+  );
+  if (answers.length === 0)
     throw new ToolError(
       `${file} has no answered request${(asked.contains ?? asked.method ?? asked.status) ? ' that fits' : ''}`,
       'NOT_FOUND',
     );
-  if (last.size > MAX_RULES)
+  if (answers.length > MAX_RULES)
     throw new ToolError(
-      `${file} has ${last.size} different requests, and a capture holds ${MAX_RULES} rules: contains, method or status narrows them`,
+      `${file} has ${answers.length} different requests, and a capture holds ${MAX_RULES} rules: contains, method or status narrows them`,
       'INVALID_ARGUMENT',
     );
-  const place = (r: Answered) => `${r.method} ${new URL(r.url).host}${new URL(r.url).pathname}`;
-  // one that names its operation or was asked with a query before the same with neither, whose rule would take them
-  // all, as the first rule that takes a request wins
-  const all = [...last.values()].sort(
-    (a, b) =>
-      Number(!!b.op) - Number(!!a.op) ||
-      new URL(b.url).search.length - new URL(a.url).search.length,
-  );
-  const dir = join(HAR_DIR, slug(basename(file).replace(/\.har$/i, '')));
-  // the pairs of a query that tell one request from another, less any that names a credential: a rule's line is read
-  // by whoever lists the rules
-  const told = (u: URL) =>
-    [...u.searchParams]
-      .filter(([k, v]) => clean(`${k}=${v}`) === `${k}=${v}`)
-      .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
-      .join('&') || undefined;
-  const lines = all.map((r, i) =>
-    ruleOf(
-      policy,
-      r,
-      join(dir, `${i + 1}-${slug(new URL(r.url).pathname)}`),
-      true,
-      all.filter((o) => place(o) === place(r)).length > 1 ? told : undefined,
-    ),
+  const dir = bodiesOf(file);
+  const lines = answers.map((r, i) =>
+    ruleOf(policy, r, join(dir, `${i + 1}-${slug(new URL(r.url).pathname)}`), true),
   );
   return {
     lines,
     notes: [
       `${lines.length} ${lines.length === 1 ? 'rule' : 'rules'} from ${file}, their bodies in ${dir}`,
       ...(binary > 0 ? [`${binary} bodies are no text: those rules answer with none`] : []),
-      ...(all.some((r) => r.body?.includes('•••'))
+      ...(answers.some((r) => r.body?.includes('•••'))
         ? ['what was hidden when it was saved (•••) is answered as it is written']
         : []),
     ],

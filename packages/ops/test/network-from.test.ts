@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { mockRule } from '@appdyno/flows';
 import { describe, expect, it } from 'vitest';
-import { rulesFromHar } from '../src/network-from.js';
+import { bodiesOf, rulesFromHar } from '../src/network-from.js';
 import { ruleStep } from '../src/network-rules.js';
 import { DEFAULT_POLICY } from '../src/policy.js';
 import { RuleBook } from '../src/proxy/rules.js';
@@ -65,5 +65,64 @@ describe('rules from a HAR with GraphQL in it', () => {
         header: () => undefined,
       })?.status,
     ).toBe(203);
+  });
+});
+
+describe('rules from a HAR of requests one address answered apart', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'appdyno-apart-'));
+  const file = join(dir, 'search.har');
+  const at = (body: object) => JSON.stringify({ ...body, sentAt: new Date().toISOString() });
+  const entry = (method: string, url: string, status: number, text?: string) => ({
+    request: { method, url, ...(text !== undefined && { postData: { text } }) },
+    response: { status, content: { size: 0 } },
+  });
+  writeFileSync(
+    file,
+    JSON.stringify({
+      log: {
+        entries: [
+          entry('POST', 'https://api.test/v1/search', 200, at({ q: 'tea' })),
+          entry('POST', 'https://api.test/v1/search', 201, at({ q: 'coffee' })),
+          entry('GET', `https://api.test/v1/users/${encodeURIComponent('•••')}/cart`, 202),
+        ],
+      },
+    }),
+  );
+  const made = rulesFromHar({ ...DEFAULT_POLICY, writeDirs: [dir] }, file, {}, (t) => t);
+  const book = new RuleBook(
+    made.lines.map((l) => mockRule(ruleStep(l))),
+    new Map(),
+  );
+  const taken = (method: string, url: string, body?: string) =>
+    book.take({ method, url: new URL(url), header: () => undefined, body })?.status;
+
+  it('answer each body as it was answered, one never sent as the last was, and any value of a hidden part', () => {
+    expect(made.lines.map((l) => ruleStep(l).args)).toEqual([
+      { request: 'api.test/v1/search', method: 'POST', has: ['q=tea'], status: 200 },
+      { request: 'api.test/v1/search', method: 'POST', status: 201 },
+      { request: 'api.test/v1/users/*/cart', status: 202 },
+    ]);
+    // the time it was sent at is no part of a rule: a replay sends another
+    expect(taken('POST', 'https://api.test/v1/search', at({ q: 'tea' }))).toBe(200);
+    expect(taken('POST', 'https://api.test/v1/search', at({ q: 'coffee' }))).toBe(201);
+    expect(taken('POST', 'https://api.test/v1/search', at({ q: 'milk' }))).toBe(201);
+    expect(taken('GET', 'https://api.test/v1/users/42/cart')).toBe(202);
+    // what was never asked has no rule, which `unmatched=fail` fails
+    expect(taken('GET', 'https://api.test/v1/other')).toBeUndefined();
+  });
+});
+
+describe("the folder of a HAR's bodies", () => {
+  it('is its path from where the run started, and a long one its end and a hash of it whole, so two never share one', () => {
+    const deep = join(tmpdir(), 'appdyno-bodies', 'a'.repeat(70));
+    const one = bodiesOf(join(deep, 'one', 'smoke.har'));
+    expect(one).toMatch(/^appdyno-network[\\/][\w.-]*a-one-smoke-[0-9a-f]{8}$/);
+    expect(bodiesOf(join(deep, 'two', 'smoke.har'))).not.toBe(one);
+    expect(bodiesOf(join(process.cwd(), 'flows', 'checkout.har'))).toBe(
+      join('appdyno-network', 'flows-checkout'),
+    );
+    expect(bodiesOf(join(process.cwd(), 'appdyno-network', 'smoke.har'))).toBe(
+      join('appdyno-network', 'smoke'),
+    );
   });
 });
