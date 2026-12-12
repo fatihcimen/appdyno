@@ -4,11 +4,19 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { SimulatorMirror } from '../packages/driver-apple/src/mirror-sim.js';
 import { macSyncsPasteboard } from '../packages/driver-apple/src/sim-clipboard.js';
-import { startSimHid } from '../packages/driver-apple/src/simhelper.js';
+import { HID_FIRST_ANSWER_MS, startSimHid } from '../packages/driver-apple/src/simhelper.js';
 import { usageOf } from '../packages/driver-apple/src/simtouch.js';
 import { clipboardShared } from '../packages/driver-android/src/clipboard.js';
-import { Adb, androidProvider, simulatorProvider, Simctl } from './workspace.js';
-import { type Answer, type Call, IPHONE, onIphone, opsOn, SIM_FIXTURE } from './helpers.js';
+import { Adb, androidProvider, IosDevice, simulatorProvider, Simctl } from './workspace.js';
+import {
+  type Answer,
+  type Call,
+  IPHONE,
+  NO_DIRECT,
+  onIphone,
+  opsOn,
+  SIM_FIXTURE,
+} from './helpers.js';
 
 /**
  * What a keyboard does in a real field, read back from it, on the emulator APPDYNO_ANDROID_SERIAL names and the
@@ -170,6 +178,47 @@ describe.skipIf(!SIMULATOR)('keys on a simulator', () => {
   }, 300_000);
   afterAll(() => o.ctx.close());
   keysOf(() => o.call, macSyncsPasteboard);
+  /**
+   * The simulator's keyboard given Turkish as a window's helper on a Turkish Mac gives it: a helper of another process
+   * than the agent's, whose give an agent's keys come after.
+   */
+  const leftTurkish = async () => {
+    const window = await startSimHid(SIMULATOR);
+    try {
+      expect((await window.call({ op: 'ping' }, HID_FIRST_ANSWER_MS + 2_000)).ok).toBeTruthy();
+      // a give waits out 4 s after another process's, then takes 1.4 s
+      const given = await window.call({ op: 'keyboardLanguage', language: 'tr_TR' }, 15_000);
+      expect(given.error).toBeUndefined();
+      expect(given.ok).toBeTruthy();
+    } finally {
+      window.close();
+    }
+  };
+  it("types an agent's text as US keys where a window left the keyboard Turkish, and the runner types none of it again", async (ctx) => {
+    if (NO_DIRECT) return ctx.skip(NO_DIRECT);
+    // a field that neither capitalizes nor corrects what comes: in the form's, the first letter keys typed into it empty
+    // came as a capital, which the runner typed again
+    ok(await o.call('open_link', { url: 'appdyno-fixture://open/turkish' }));
+    const typed = { id: 'tr_input' };
+    await leftTurkish();
+    // the runner's own typing, which a simulator calls only for what its helper's keys did not type: Turkish keys type
+    // this @ as ', its i as ı and its . as ç, which the field read back shows
+    const byRunner = vi.spyOn(IosDevice.prototype, 'typeText');
+    try {
+      ok(await o.call('type_text', { selector: typed, text: 'a@i.;', replace: true }));
+      expect(byRunner).not.toHaveBeenCalled();
+    } finally {
+      byRunner.mockRestore();
+    }
+    ok(
+      await o.call('check_element', {
+        selector: typed,
+        check: 'text',
+        equals: 'a@i.;',
+        timeoutMs: 3_000,
+      }),
+    );
+  });
   it('types again into a field that let go of the focus with its first text, and the runner lives on', async () => {
     await o.call('manage_app', { action: 'stop' });
     ok(await o.call('launch_app'));
