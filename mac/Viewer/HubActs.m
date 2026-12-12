@@ -1,5 +1,6 @@
 // What a person asks of a device from the hub: start and stop it, make one, open it in a window, pair it.
 #import "HubParts.h"
+#import "Open.h"
 #import "RunPage.h"
 #import "Viewer.h"
 #import "WindowParts.h"
@@ -138,15 +139,17 @@
   [self goTo:@"Connect a Phone"];
 }
 
-/// A run's page, as `appdyno test` leaves one, on the run page; any other page in the browser.
-- (void)openReport:(id)sender {
-  if (MVPlaceIsBehind()) return MVOpenOutside(@"report panel");
-  NSOpenPanel *panel = NSOpenPanel.openPanel;
-  panel.message = MVWord(@"Choose a run's index.html.");
-  [panel beginSheetModalForWindow:_window
-                completionHandler:^(NSModalResponse answer) {
-                  if (answer == NSModalResponseOK && panel.URL) MVOpenPage(panel.URL.path);
-                }];
+/// File › Open…: a run's page, as `appdyno test` leaves one, on the run page, any other page in the browser; and with a
+/// device chosen, a HAR file or a flow, which go to it.
+- (void)openDocument:(id)sender {
+  if (MVPlaceIsBehind()) return MVOpenOutside(@"open panel");
+  MVWindow *holder = [self holder];
+  __weak MVHub *weak = self;
+  MVChooseFile(_window, holder ? @"Choose a run's report, a HAR file or a flow." : @"Choose a run's report.", MVOpenKinds(holder != nil), ^(NSString *file) {
+    MVWindow *now = [weak holder];
+    if (now) [now openFile:file];
+    else MVOpenPage(file);
+  });
 }
 
 /// The menu bar's Device menu, read as it opens: Start or Shut Down, then what the device chosen has, with Shake said

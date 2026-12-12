@@ -199,6 +199,8 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 
 /// The window's own items in the menu bar while it is key; and Save HAR…, to a file a person names.
 @interface MVNetworkPane (Bar)
+/// File › Open… while the window or a request's own is key: a HAR file into its list, or a run's report.
+- (void)openDocument:(nullable id)sender;
 - (void)saveHar;
 - (void)saveHarTo:(NSString *)file;
 @end
@@ -214,7 +216,8 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 /// A HAR file a person picks, read in the list and the card as a capture's requests are, and nothing more of it: it
 /// takes no rule, sends nothing again and makes nothing. Closed, the list is the capture's again.
 @interface MVNetworkPane (Har)
-- (void)pickHar;
+/// A HAR file, or a run's report, from a panel on `window`: File › Open… of the Network window or a request's own.
+- (void)pickHarOn:(nullable NSWindow *)window;
 - (void)openHar:(NSString *)file;
 - (void)closeHar;
 - (void)showHar:(nullable NSString *)har;

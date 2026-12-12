@@ -63,8 +63,6 @@ const MVWordRow MVWordTableNetwork[] = {
     {"The picture it holds", "İçerdiği resim"},
     {"A picture of %@, not kept whole: one of 64 kB or less is kept to be shown here", "%@ boyutunda bir resim, bütün olarak tutulmadı: burada gösterilmek üzere yalnızca 64 kB ya da daha küçük olanı tutulur"},
     // a HAR file read in the list
-    {"Open HAR…", "HAR Aç…"},
-    {"Choose a HAR file to read", "Okunacak bir HAR dosyası seçin"},
     {"Reading the HAR file", "HAR dosyası okunuyor"},
     {"The HAR file is open", "HAR dosyası açık"},
     {"That HAR file holds no request", "O HAR dosyasında hiç istek yok"},

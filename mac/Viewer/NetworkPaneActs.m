@@ -52,13 +52,15 @@ static NSString *const kBodiesKept = @"networkBodies";
 }
 
 - (BOOL)validateMenuItem:(NSMenuItem *)item {
+  // File › Open…, which a file read only needs no capture for
+  if (item.action == @selector(openDocument:)) return YES;
   NSString *name = item.identifier;
   // a row's menu acts on the row it opened on; the menu bar's on the request chosen
   if ([MVNetworkDeedNames() containsObject:name]) return MVNetworkDeedValid(item, [self allows:name on:item.menu == _list.rowMenu ? _menuKey : _list.selected.key], _real);
   BOOL on = [name isEqual:@"networkReal"] ? _real : [name isEqual:@"networkByTime"] ? [_list.sortKey isEqual:@"at"]
                                                                                     : [name isEqual:@"networkByHost"] && [_list.sortKey isEqual:@"host"];
   item.state = on ? NSControlStateValueOn : NSControlStateValueOff;
-  return [self acts:name] || [name hasPrefix:@"networkBy"] || [name isEqual:@"networkHarOpen"];
+  return [self acts:name] || [name hasPrefix:@"networkBy"];
 }
 
 - (void)menuChosen:(NSMenuItem *)item {

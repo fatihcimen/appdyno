@@ -1,5 +1,6 @@
 // Two windows side by side: what this one says of the other, where it stands, and the flow both are to run; and a
 // window's place in a row of them, as Side by Side lays out the devices an agent holds.
+#import "Open.h"
 #import "Viewer.h"
 #import "Window.h"
 #import "WindowParts.h"
@@ -63,16 +64,10 @@ NSPoint MVRowOrigin(NSRect room, NSSize size, NSInteger at, NSInteger of) {
 }
 
 - (void)askJourney {
-  NSOpenPanel *panel = [NSOpenPanel openPanel];
-  panel.message = MVWord(self.look[@"pair"] ? @"A flow to run on both devices, one after the other" : @"A flow to run and measure");
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wdeprecated-declarations"
-  panel.allowedFileTypes = @[@"flow"];
-#pragma clang diagnostic pop
-  [panel beginSheetModalForWindow:self.nsWindow
-                completionHandler:^(NSModalResponse answer) {
-                  if (answer == NSModalResponseOK) MVEmitFrom(self.screenView, @{@"op": @"control", @"name": @"journey", @"file": panel.URL.path ?: @""});
-                }];
+  NSView *screen = self.screenView;
+  MVChooseFile(self.nsWindow, self.look[@"pair"] ? @"A flow to run on both devices, one after the other" : @"A flow to run and measure", @[@"flow"], ^(NSString *file) {
+    MVEmitFrom(screen, @{@"op": @"control", @"name": @"journey", @"file": file});
+  });
 }
 
 @end

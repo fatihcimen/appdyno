@@ -197,7 +197,6 @@ static NSString *const kBodiesKept = @"networkBodies";
 - (void)choose:(NSString *)name {
   // the order is this window's, kept while it is open
   if ([name isEqual:@"networkByHost"] || [name isEqual:@"networkByTime"]) return [_list sortBy:[name isEqual:@"networkByTime"] ? @"at" : @"host"];
-  if ([name isEqual:@"networkHarOpen"]) return [self pickHar];
   // what is done to the request chosen, or to the two chosen, as its Actions do it
   if ([MVNetworkDeedNames() containsObject:name]) return [self detailAct:name];
   if (![self acts:name]) return;

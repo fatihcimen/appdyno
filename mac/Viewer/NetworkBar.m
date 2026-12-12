@@ -1,21 +1,31 @@
 // The Network window's own items in the menu bar, while it or a request's own window is key: a Network menu of what can
-// be done to a request, made from the list its card's Actions and a row's menu are made from; and in File, Open HAR… and
-// Save HAR…. They are joined to whatever menu bar the app has as the window becomes key, and leave it as it resigns, so
+// be done to a request, made from the list its card's Actions and a row's menu are made from; and in File, Save HAR…,
+// while File's Open… takes a HAR file into this window. They are joined to whatever menu bar the app has as the window becomes key, and leave it as it resigns, so
 // that the bar of every other window stays as it is made.
 #import "NetworkPane.h"
 #import "Place.h"
 #import "Words.h"
 
-static NSString *const kMenu = @"networkMenuBar", *const kFileLine = @"networkFileLine";
+// File's own is Save HAR…, by the name the pane takes it by
+static NSString *const kMenu = @"networkMenuBar", *const kFileLine = @"networkFileLine", *const kSave = @"networkSave";
 
-/// File's two, by the names the pane takes them by.
-static NSArray<NSArray<NSString *> *> *fileItems(void) {
-  return @[@[@"networkHarOpen", @"Open HAR…"], @[@"networkSave", @"Save HAR…"]];
+NSArray<NSMenuItem *> *MVNetworkMoreItems(id target) {
+  NSMutableArray<NSMenuItem *> *items = [NSMutableArray array];
+  for (NSArray<NSString *> *one in @[@[@"networkClear", @"Clear List", @"trash", @"Empties this list only: the capture keeps its requests for AI clients"], @[@"networkReal", @"Show Real Values", @"eye", @"Shows headers, cookies and bodies unhidden here; AI clients get them hidden"], @[@"networkByHost", @"By Host", @"server.rack", @""], @[@"networkByTime", @"By Time", @"clock", @""]]) {
+    // how the list is ordered stands apart from what is done to the capture
+    if ([one[0] isEqual:@"networkByHost"]) [items addObject:NSMenuItem.separatorItem];
+    NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:MVWord(one[1]) action:@selector(menuChosen:) keyEquivalent:@""];
+    item.target = target;
+    item.identifier = one[0];
+    item.image = [NSImage imageWithSystemSymbolName:one[2] accessibilityDescription:nil];
+    if ([one[3] length]) item.toolTip = MVWord(one[3]);
+    [items addObject:item];
+  }
+  return items;
 }
 
 void MVNetworkMenuLeave(NSMenu *bar) {
-  NSMutableArray<NSString *> *ours = [NSMutableArray arrayWithObjects:kMenu, kFileLine, nil];
-  for (NSArray<NSString *> *one in fileItems()) [ours addObject:one[0]];
+  NSArray<NSString *> *ours = @[kMenu, kFileLine, kSave];
   for (NSMenu *menu in @[bar, [bar itemWithTitle:MVWord(@"File")].submenu ?: [NSMenu new]])
     for (NSMenuItem *item in menu.itemArray.reverseObjectEnumerator)
       if ([ours containsObject:item.identifier ?: @""]) [menu removeItem:item];
@@ -29,21 +39,24 @@ void MVNetworkMenuJoin(NSMenu *bar, id target) {
   // before Window, as an app's own menus stand
   NSInteger window = [bar indexOfItemWithTitle:MVWord(@"Window")];
   [bar insertItem:network atIndex:window >= 0 ? window : bar.numberOfItems];
-  // in File, a group of their own above Close Window, which a line already stands over
+  // in File, a group of its own above Close Window, which a line already stands over
   NSMenu *file = [bar itemWithTitle:MVWord(@"File")].submenu;
   NSInteger at = [file indexOfItemWithTarget:nil andAction:@selector(performClose:)];
   if (!file || at < 0) return;
-  for (NSArray<NSString *> *one in fileItems()) {
-    NSMenuItem *item = [file insertItemWithTitle:MVWord(one[1]) action:@selector(fileChosen:) keyEquivalent:@"" atIndex:at++];
-    item.identifier = one[0];
-    item.target = target;
-  }
+  NSMenuItem *save = [file insertItemWithTitle:MVWord(@"Save HAR…") action:@selector(fileChosen:) keyEquivalent:@"" atIndex:at++];
+  save.identifier = kSave;
+  save.target = target;
   NSMenuItem *line = NSMenuItem.separatorItem;
   line.identifier = kFileLine;
   [file insertItem:line atIndex:at];
 }
 
 @implementation MVNetworkPane (Bar)
+
+/// File › Open… while this window or a request's own is key: a HAR file into its list, or a run's report.
+- (void)openDocument:(id)sender {
+  [self pickHarOn:self.window];
+}
 
 /// The window's items stand in the menu bar while it is key, and the menu bar is another window's as it is not.
 - (void)windowDidBecomeKey:(NSNotification *)note {

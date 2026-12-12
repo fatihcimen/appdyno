@@ -198,7 +198,7 @@ NSString *MVProblemWords(NSDictionary *problem);
 - (void)ask:(NSString *)kind;
 - (void)power:(nullable id)sender;
 - (void)connectPhone:(nullable id)sender;
-- (void)openReport:(nullable id)sender;
+- (void)openDocument:(nullable id)sender;
 - (void)control:(nullable id)sender;
 - (void)heardMade:(NSDictionary *)made;
 - (void)chooseMade;

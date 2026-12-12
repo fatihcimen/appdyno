@@ -2,21 +2,21 @@
 // list and the card as a capture's do, by their place in the file, cleaned as an agent reads them. It is read only: no
 // rule, no request sent again, nothing copied or made of it. Closing it brings the capture's list back.
 #import "NetworkPane.h"
+#import "Open.h"
 #import "Place.h"
+#import "RunPage.h"
 #import "Words.h"
 
 @implementation MVNetworkPane (Har)
 
 /// The file a person picks, anywhere on this Mac. A window kept behind opens no panel, and a test names the file.
-- (void)pickHar {
-  if (MVPlaceIsBehind() || !self.window) return;
-  NSOpenPanel *panel = [NSOpenPanel openPanel];
-  panel.canChooseDirectories = NO;
-  panel.message = MVWord(@"Choose a HAR file to read");
-  [panel beginSheetModalForWindow:self.window
-                completionHandler:^(NSModalResponse answer) {
-                  if (answer == NSModalResponseOK && panel.URL.path) [self openHar:panel.URL.path];
-                }];
+- (void)pickHarOn:(nullable NSWindow *)window {
+  if (MVPlaceIsBehind() || !window) return;
+  __weak MVNetworkPane *weak = self;
+  MVChooseFile(window, @"Choose a run's report or a HAR file.", @[@"html", @"har"], ^(NSString *file) {
+    if ([file.pathExtension.lowercaseString isEqual:@"har"]) [weak openHar:file];
+    else MVOpenPage(file);
+  });
 }
 
 - (void)openHar:(NSString *)file {

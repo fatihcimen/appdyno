@@ -105,6 +105,15 @@ static const double kWide = 640, kTall = 720, kLeastWide = 480, kLeastTall = 420
   [_pane choose:item.identifier];
 }
 
+- (void)openDocument:(id)sender {
+  [_pane pickHarOn:_window];
+}
+
+/// The Network menu's items for the whole capture: the pane's own.
+- (void)menuChosen:(NSMenuItem *)item {
+  [_pane choose:item.identifier];
+}
+
 - (BOOL)validateMenuItem:(NSMenuItem *)item {
   if (![MVNetworkDeedNames() containsObject:item.identifier]) return [_pane validateMenuItem:item];
   return MVNetworkDeedValid(item, _card.allows(item.identifier), _pane.real);

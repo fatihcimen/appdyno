@@ -206,7 +206,13 @@ void MVFillDeviceMenu(NSMenu *menu, NSArray<NSString *> *_Nullable names) {
   for (NSMenuItem *item in MVControlMenu(@"Capture", nil).itemArray) [menu addItem:item];
 }
 
-static NSMenu *closing(NSMenu *file) {
+/// As a Mac app's File has it, after what `file` makes: Open…, for a run's report, a HAR file or a flow in one panel, and
+/// what else opens; then what is sent to or installed on the device; Close Window last.
+static NSMenu *fileMenu(NSMenu *file, NSArray<NSMenuItem *> *opens) {
+  add(file, @"Open…", NSSelectorFromString(@"openDocument:"), @"o", kCmd);
+  for (NSMenuItem *item in opens) [file addItem:item];
+  [file addItem:NSMenuItem.separatorItem];
+  for (NSMenuItem *item in MVControlMenu(@"File", nil).itemArray) [file addItem:item];
   [file addItem:NSMenuItem.separatorItem];
   add(file, @"Close Window", @selector(performClose:), @"w", kCmd);
   return file;
@@ -227,7 +233,7 @@ static NSMenu *withInspector(NSMenu *view) {
 NSMenu *MVMainMenu(NSArray<NSString *> *_Nullable names) {
   NSMenu *bar = [NSMenu new];
   menuOf(bar, @"Appdyno", appMenu());
-  menuOf(bar, @"File", closing(MVControlMenu(@"File", nil)));
+  menuOf(bar, @"File", fileMenu([NSMenu new], @[]));
   menuOf(bar, @"Edit", editMenu());
   menuOf(bar, @"View", withInspector(MVControlMenu(@"View", nil)));
   NSMenu *device = [NSMenu new];
@@ -278,12 +284,14 @@ NSMenu *MVHubMenu(id<NSMenuDelegate> devices) {
   add(file, @"New Emulator…", NSSelectorFromString(@"newEmulator:"), @"n", kCmd | kOpt);
   add(file, @"Connect a Phone…", NSSelectorFromString(@"connectPhone:"), @"", 0);
   [file addItem:NSMenuItem.separatorItem];
-  add(file, @"Open in New Window", NSSelectorFromString(@"openWindow:"), @"n", kCmd | kShift);
-  add(file, @"Open Report…", NSSelectorFromString(@"openReport:"), @"o", kCmd | kShift);
-  [file addItem:NSMenuItem.separatorItem];
-  for (NSMenuItem *item in MVControlMenu(@"File", nil).itemArray) [file addItem:item];
-  menuOf(bar, @"File", closing(file));
-  menuOf(bar, @"Edit", editMenu());
+  NSMenuItem *alone = [[NSMenuItem alloc] initWithTitle:MVWord(@"Open in New Window") action:NSSelectorFromString(@"openWindow:") keyEquivalent:@"n"];
+  alone.keyEquivalentModifierMask = kCmd | kShift;
+  alone.identifier = @"openWindow";
+  menuOf(bar, @"File", fileMenu(file, @[alone]));
+  NSMenu *edit = editMenu();
+  // the sidebar's search, by the system's key for a search field; Return in it chooses its first device
+  add(edit, @"Search Devices", NSSelectorFromString(@"searchDevices:"), @"f", kCmd | kOpt);
+  menuOf(bar, @"Edit", edit);
   NSMenu *view = withInspector(MVControlMenu(@"View", nil));
   [view addItem:NSMenuItem.separatorItem];
   add(view, @"Show Sidebar", @selector(toggleSidebar:), @"s", kCmd | kCtl);
