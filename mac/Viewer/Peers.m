@@ -199,7 +199,8 @@ static NSMenuItem *listed(NSString *title, SEL action, MVPeers *target, NSString
   }
   NSInteger at = menu.numberOfItems;
   for (NSInteger i = 0; i < menu.numberOfItems; i++)
-    if ([menu itemAtIndex:i].action == @selector(makeKeyAndOrderFront:)) {
+    // AppKit's own, each aimed at a window of this process
+    if ([[menu itemAtIndex:i].target isKindOfClass:NSWindow.class]) {
       at = i > 0 && [menu itemAtIndex:i - 1].isSeparatorItem ? i - 1 : i;
       break;
     }

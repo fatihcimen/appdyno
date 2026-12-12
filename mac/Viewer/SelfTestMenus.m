@@ -343,6 +343,10 @@ static void checkPeers(void) {
   BOOL refused = hub.peers.count == 1 && [hub.peers[0][@"title"] isEqual:@"Devices"] && raised == -1;
   NSMenu *menu = [NSMenu new];
   [menu addItemWithTitle:@"Minimize" action:@selector(performMiniaturize:) keyEquivalent:@"m"];
+  // AppKit's list of this process's own windows, under its line, each item aimed at its window: the others go above it
+  [menu addItem:NSMenuItem.separatorItem];
+  NSWindow *own = [NSWindow new];
+  [menu addItemWithTitle:@"Own" action:@selector(orderFront:) keyEquivalent:@""].target = own;
   [hub menuNeedsUpdate:menu];
   NSArray *titles = menu.numberOfItems > 4 ? [[menu.itemArray subarrayWithRange:NSMakeRange(2, (NSUInteger)menu.numberOfItems - 2)] valueForKey:@"title"] : @[];
   NSMenuItem *second = menu.numberOfItems > 4 ? [menu itemAtIndex:3] : nil;
@@ -353,7 +357,7 @@ static void checkPeers(void) {
   MVPump(0.2);
   MVCheck(@"windows: what a window says is heard in its scope alone, and only its kind, title and devices", apart && plain, [NSString stringWithFormat:@"%@ | %@", hub.peers, other.peers]);
   MVCheck(@"windows: a note from no process of the app, or of the wrong kinds, or asking more than a window forward, is not heard", refused, [NSString stringWithFormat:@"%@ raised %ld", hub.peers, (long)raised]);
-  MVCheck(@"windows: the Window menu lists the hub's devices by ⌘ and their number and the app's other windows, and ⌘2 asks the hub for its second", [titles isEqual:(@[@"Alpha", @"Beta", @"Devices"])] && [second.keyEquivalent isEqual:@"2"] && raised == 2 && elsewhere == -1, [NSString stringWithFormat:@"%@ raised %ld elsewhere %ld", titles, (long)raised, (long)elsewhere]);
+  MVCheck(@"windows: the Window menu lists the hub's devices by ⌘ and their number and the app's other windows above its own, and ⌘2 asks the hub for its second", [titles isEqual:(@[@"Alpha", @"Beta", @"Devices", @"", @"Own"])] && [second.keyEquivalent isEqual:@"2"] && raised == 2 && elsewhere == -1, [NSString stringWithFormat:@"%@ raised %ld elsewhere %ld", titles, (long)raised, (long)elsewhere]);
   [hub leave];
   [other leave];
 }
