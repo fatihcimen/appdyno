@@ -163,7 +163,8 @@
   beside.submenu = [self besideMenu] ?: [[NSMenu alloc] initWithTitle:beside.title];
   if (!beside.submenu.numberOfItems) [beside.submenu addItemWithTitle:MVWord(@"No Other Device Runs") action:NULL keyEquivalent:@""];
   [menu addItem:NSMenuItem.separatorItem];
-  NSArray<NSString *> *controls = ((MVView *)[self holder].screenView).controls ?: @[];
+  // with none chosen, what the bar holds first, each dimmed until a device is
+  NSArray<NSString *> *controls = ((MVView *)[self holder].screenView).controls ?: @[@"back", @"home", @"appSwitch", @"lock"];
   MVFillDeviceMenu(menu, controls);
   if ([controls containsObject:@"shake"]) return;
   // before what is taken of the screen, as a shake stands with the device's own

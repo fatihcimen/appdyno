@@ -163,7 +163,7 @@ static NSSet<NSString *> *mayAct(NSDictionary *attach, void (^state)(MVWindow *w
 }
 
 /// Shut Down where a simulator or an emulator runs; the pair's touches beside another window; Measure Again where a
-/// measure offers it; the bar's own in View, keyless, as the system names them.
+/// measure offers it; the bar's own in View as the system names them, Hide Toolbar on the system's ⌥⌘T.
 static void checkMenus(void) {
   NSDictionary *look = @{@"controls": @[@"home", @"lock"]};
   NSSet *phone = mayAct(@{@"title": @"R5C",
@@ -197,7 +197,8 @@ static void checkMenus(void) {
   NSWindow *window = [hub valueForKey:@"_window"];
   __block BOOL keyless = YES, start = NO, customize = YES, none = NO;
   walk(bar, ^(NSMenuItem *item) {
-    if ([@[@"toggleBar:", @"runToolbarCustomizationPalette:"] containsObject:NSStringFromSelector(item.action)]) keyless &= !item.keyEquivalent.length;
+    if (item.action == @selector(runToolbarCustomizationPalette:)) keyless &= !item.keyEquivalent.length;
+    if (item.action == @selector(toggleBar:)) keyless &= [item.keyEquivalent isEqual:@"t"] && item.keyEquivalentModifierMask == (NSEventModifierFlagCommand | NSEventModifierFlagOption);
     if (item.action == @selector(runToolbarCustomizationPalette:)) customize = [window validateMenuItem:item];
     if ([item.representedObject isEqual:@"power"]) start = [hub validateMenuItem:item];
     if ([item.title isEqual:MVWord(@"No Other Device Runs")]) none = YES;

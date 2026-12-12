@@ -158,6 +158,8 @@ NSArray<NSString *> *MVControlNames(void);
 /// A control a device has or has not: one of the Device menu's own.
 BOOL MVDeviceControl(NSString *name);
 NSMenu *MVMainMenu(NSArray<NSString *> *_Nullable names);
+/// Command and an arrow kept for the field, list or tree that has the keyboard, past the menus, until the app ends.
+void MVKeepArrowKeys(void);
 /// The hub's: the Device menu is read as it opens, from the device chosen, by `devices`.
 NSMenu *MVHubMenu(id<NSMenuDelegate> devices);
 /// What a device does, then what is taken of its screen.

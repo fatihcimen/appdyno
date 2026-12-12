@@ -240,7 +240,8 @@ void MVCheckNetworkHar(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSD
   [pane show:@{@"op": @"network",
                @"capturing": @NO,
                @"ways": @[]}];
-  MVCheck(@"har: Open HAR is offered on a device with no way to capture, from File while the window is key", MVNetworkOffers(pane, @"networkHarOpen"), nil);
+  NSMenuItem *opens = [[NSMenuItem alloc] initWithTitle:MVWord(@"Open…") action:@selector(openDocument:) keyEquivalent:@"o"];
+  MVCheck(@"har: File › Open… takes a HAR file on a device with no way to capture, while the window is key", [pane validateMenuItem:opens] && [pane respondsToSelector:@selector(openDocument:)], nil);
   // a capture runs, with a rule an agent set: the file holds the list over it
   [pane show:@{@"op": @"network",
                @"capturing": @"probe",

@@ -6,6 +6,7 @@
 #import "SendPanel.h"
 #import "WindowParts.h"
 #import "Words.h"
+#import <Carbon/Carbon.h>
 
 // The device's own on the bar, where it has them: a watch's are its crown's.
 #define BAR_DEVICE (@[@"back", @"home", @"appSwitch", @"lock", @"crown", @"crownUp", @"crownDown"])
@@ -216,12 +217,13 @@ static NSArray<NSString *> *singlesOf(BOOL hosted) {
     return;
   }
   if ([name isEqual:@"hud"]) return [self toggleHud];
-  if ([@[@"screenshot", @"copy", @"record", @"recordFlow", @"reconnect", @"measureLaunch", @"measureScroll", @"measureAgain", @"dashboard", @"shake"] containsObject:name]) return MVEmitFrom(_view, @{@"op": @"control", @"name": name});
-  // the Network pane's filter takes the keyboard: a key typed anywhere else goes to the device
+  // ⌘S saves, as on every Mac: copied as well only for a person who set it, by `defaults write dev.appdyno.app screenshotCopies -bool true`
+  if ([name isEqual:@"screenshot"] && [MVAppDefaults() boolForKey:@"screenshotCopies"]) return MVEmitFrom(_view, @{@"op": @"control", @"name": name, @"copy": @YES});
+  if ([@[@"screenshot", @"copy", @"record", @"recordFlow", @"reconnect", @"measureLaunch", @"measureScroll", @"measureAgain", @"measureStop", @"dashboard", @"shake"] containsObject:name]) return MVEmitFrom(_view, @{@"op": @"control", @"name": name});
+  // the search of the pane shown takes the keyboard: a key typed anywhere else goes to the device
   if ([name isEqual:@"find"]) {
-    [self showPane:MVPaneNetwork];
-    [_inspector.network openWindow:YES];
-    return [_inspector.network focusFilter];
+    if (self.inspecting) [_inspector find];
+    return;
   }
   if ([name isEqual:@"both"]) return MVEmitFrom(_view, @{@"op": @"control", @"name": name});
   if ([name isEqual:@"journey"]) return [self askJourney];
@@ -238,21 +240,52 @@ static NSArray<NSString *> *singlesOf(BOOL hosted) {
   [_view pressButton:name];
 }
 
-/// Command and an arrow move the caret of a field a person types in, and a menu's keys go before the field's: while one
-/// has the keyboard, the device's turn and volume on those keys wait, and the field has them. The Send panel's field has
-/// it while the panel is key, or nothing is, as for a test.
-static BOOL caretKey(id<NSValidatedUserInterfaceItem> item, NSWindow *window, NSPanel *_Nullable send) {
-  NSString *key = [(id)item isKindOfClass:NSMenuItem.class] ? ((NSMenuItem *)item).keyEquivalent : @"";
-  unichar c = key.length == 1 ? [key characterAtIndex:0] : 0;
-  BOOL typing = [window.firstResponder isKindOfClass:NSText.class];
-  if (send.isVisible && (send.isKeyWindow || !NSApp.keyWindow)) typing |= [send.firstResponder isKindOfClass:NSText.class];
-  return c >= NSUpArrowFunctionKey && c <= NSRightArrowFunctionKey && typing;
+/// Command and an arrow move what has the keyboard where it moves by them: a field's caret, a list's or a tree's rows. Its
+/// key goes to it then, not to the device's turn or volume, whose items wait for that key alone: chosen by the pointer
+/// they act, and show their keys, as ever.
+BOOL MVArrowKeyHeld(NSMenuItem *_Nullable item, NSEvent *_Nullable event) {
+  NSString *pressed = event.type == NSEventTypeKeyDown ? event.charactersIgnoringModifiers : @"";
+  unichar c = pressed.length == 1 ? [pressed characterAtIndex:0] : 0;
+  if (c < NSUpArrowFunctionKey || c > NSRightArrowFunctionKey || (item && ![item.keyEquivalent isEqual:pressed])) return NO;
+  NSEventModifierFlags held = event.modifierFlags & (NSEventModifierFlagCommand | NSEventModifierFlagShift | NSEventModifierFlagOption | NSEventModifierFlagControl);
+  id holder = (event.window ?: NSApp.keyWindow).firstResponder;
+  return held == NSEventModifierFlagCommand && ([holder isKindOfClass:NSText.class] || [holder isKindOfClass:NSTableView.class]);
+}
+
+NSWindow *_Nullable MVArrowKeyTaker(NSEvent *event) {
+  // the key first, by its code and its modifiers alone, as every key a person presses passes here: nothing is made
+  NSEventModifierFlags held = event.modifierFlags & (NSEventModifierFlagCommand | NSEventModifierFlagShift | NSEventModifierFlagOption | NSEventModifierFlagControl);
+  if (event.type != NSEventTypeKeyDown || held != NSEventModifierFlagCommand || event.keyCode < kVK_LeftArrow || event.keyCode > kVK_UpArrow) return nil;
+  NSWindow *window = event.window;
+  if (!window.isKeyWindow) return nil;
+  NSResponder *holder = window.firstResponder;
+  return [holder isKindOfClass:NSText.class] || [holder isKindOfClass:NSTableView.class] ? window : nil;
+}
+
+void MVKeepArrowKeys(void) {
+  static id monitor;
+  if (monitor) return;
+  // a menu's item on a key takes it before what has the keyboard does, dimmed too: so the key goes there past the menus
+  monitor = [NSEvent addLocalMonitorForEventsMatchingMask:NSEventMaskKeyDown
+                                                  handler:^NSEvent *_Nullable(NSEvent *event) {
+                                                    NSWindow *taker = MVArrowKeyTaker(event);
+                                                    if (!taker) return event;
+                                                    [taker sendEvent:event];
+                                                    return nil;
+                                                  }];
+  [NSNotificationCenter.defaultCenter addObserverForName:NSApplicationWillTerminateNotification
+                                                  object:nil
+                                                   queue:nil
+                                              usingBlock:^(__unused NSNotification *note) {
+                                                [NSEvent removeMonitor:monitor];
+                                                monitor = nil;
+                                              }];
 }
 
 - (BOOL)validateUserInterfaceItem:(id<NSValidatedUserInterfaceItem>)item {
   if (item.action == @selector(toggleBar:)) return MVValidateBarItem(item, _window);
   if (item.action != @selector(control:)) return YES;
-  if (caretKey(item, _window, _inspector.send.panel)) return NO;
+  if (MVArrowKeyHeld([(id)item isKindOfClass:NSMenuItem.class] ? (NSMenuItem *)item : nil, NSApp.currentEvent)) return NO;
   id object = [(id)item respondsToSelector:@selector(representedObject)] ? [(id)item representedObject] : nil;
   if (![object isKindOfClass:NSString.class]) return YES;
   // a menu's item says what is on; a button on the bar alone does not

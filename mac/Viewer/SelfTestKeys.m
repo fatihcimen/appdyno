@@ -62,9 +62,28 @@ static NSDictionary<NSString *, NSArray<NSString *> *> *namedExceptions(void) {
            @"⌃⌘C": @[@"Control Center", @"Quick Settings"]};
 }
 
-/// What 1.6's keyboard step moves off a standard key; each leaves this list as it is moved.
+/// What 1.6's keyboard step moved off a standard key: none is left.
 static NSSet<NSString *> *knownBroken(void) {
-  return [NSSet setWithArray:@[@"⌥⌘T", @"⌥⌘F", @"⌃⌘F", @"⌘O", @"⇧⌘A"]];
+  return [NSSet set];
+}
+
+/// The keys 1.6's keyboard step sets, each with the words of its item: in the hub's menu bar or a device's window's, the
+/// hub's devices A to H by ⌘ and their number.
+static NSDictionary<NSString *, NSString *> *plannedKeys(void) {
+  return @{@"⌥⌘T": @"Hide Toolbar",
+           @"⌥⇧⌘R": @"Record Flow",
+           @"⌥⌘F": @"Search Devices",
+           @"⌃⌘F": @"Enter Full Screen",
+           @"⌘O": @"Open…",
+           @"⇧⌘O": @"Open Link…",
+           @"⌃⇧⌘H": @"App Switcher",
+           @"⇧⌘A": @"Deselect All",
+           @"⌘F": @"Find",
+           @"⌘S": @"Save Screenshot",
+           @"⌘R": @"Refresh Pane",
+           @"⌘1": @"A",
+           @"⌘2": @"B",
+           @"⌘8": @"H"};
 }
 
 /// A key as a person reads it in a menu: ⌃⌥⇧⌘ and the key.
@@ -88,8 +107,9 @@ static BOOL means(NSMenuItem *item, NSArray<NSString *> *meanings) {
 static void cased(NSMenu *menu, NSMutableOrderedSet<NSString *> *found) {
   for (NSMenuItem *item in menu.itemArray) {
     // the Window menu's list of open windows, each item aimed at its window: a window's own title, which the app does not
-    // write as a command's (known by its target, so the one call that brings a window forward stays the app's only one)
-    if ([item.target isKindOfClass:NSWindow.class]) continue;
+    // write as a command's (known by its target, so the one call that brings a window forward stays the app's only one);
+    // and the app's windows in other processes and the hub's devices, by the names they have
+    if ([item.target isKindOfClass:NSWindow.class] || [item.identifier hasPrefix:@"windowList"]) continue;
     if (!item.isSeparatorItem && item.title.length && !MVTitleCased(item.title)) [found addObject:[NSString stringWithFormat:@"%@ › %@", menu.title, item.title]];
     if (item.submenu) cased(item.submenu, found);
   }
@@ -116,9 +136,15 @@ static NSArray<NSString *> *deviceControls(void) {
 /// The hub's menu bar with a device's items in it, and a device's window's own with every control a device has.
 static NSArray<NSMenu *> *allMenus(void) {
   MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  NSMutableArray<NSDictionary *> *devices = [NSMutableArray array];
+  for (NSString *name in @[@"A", @"B", @"C", @"D", @"E", @"F", @"G", @"H", @"I"]) [devices addObject:@{@"id": name, @"serial": name, @"kind": @"simulator", @"state": @"shutdown", @"name": name}];
+  [hub show:@{@"devices": devices}];
   NSMenu *bar = MVHubMenu(hub);
   NSMenu *device = [bar itemWithTitle:MVWord(@"Device")].submenu;
   if (device) [hub menuNeedsUpdate:device];
+  // the hub's devices by number, as the Window menu reads them as it opens
+  NSMenu *window = [bar itemWithTitle:MVWord(@"Window")].submenu;
+  [window.delegate menuNeedsUpdate:window];
   // each with the Network window's own items, as they stand while it is key
   NSArray<NSMenu *> *bars = @[bar, MVMainMenu(deviceControls())];
   for (NSMenu *one in bars) MVNetworkMenuJoin(one, hub);
@@ -142,14 +168,9 @@ static BOOL reaches(NSMenu *menu, NSString *name, NSString *_Nullable titled) {
   return NO;
 }
 
-/// What the menu bar could not reach before 1.6's keyboard step: each leaves the list as it is reached.
+/// What the menu bar could not reach before 1.6's keyboard step: none is left.
 static NSSet<NSString *> *knownUnreached(void) {
-  return [NSSet setWithArray:@[
-    @"hub: toolbar appSwitch",
-    @"hub: toolbar back",
-    @"hub: toolbar home",
-    @"hub: toolbar lock"
-  ]];
+  return [NSSet set];
 }
 
 /// What a person may put on a bar: each control of the table, a device's own where it has it, and the hub's own in it.
@@ -211,18 +232,32 @@ static void checkInspectorMenu(void) {
   [window leave];
 }
 
-/// Each key of the Network menu that another item of the same menu bar has too.
+/// Each key two items of one menu bar share: the hub's, or a device's own window's, each with the Network window's items.
 static NSArray<NSString *> *twice(NSArray<NSMenu *> *menus) {
   NSMutableArray<NSString *> *found = [NSMutableArray array];
   for (NSMenu *bar in menus) {
-    NSMutableArray<NSMenuItem *> *all = [NSMutableArray array], *network = [NSMutableArray array];
+    NSMutableArray<NSMenuItem *> *all = [NSMutableArray array];
     keyed(bar, all);
-    keyed([bar itemWithTitle:MVWord(@"Network")].submenu ?: [NSMenu new], network);
-    for (NSMenuItem *mine in network)
-      for (NSMenuItem *other in all)
-        if (other != mine && [keyOf(other) isEqual:keyOf(mine)]) [found addObject:[NSString stringWithFormat:@"%@ %@ and %@", keyOf(mine), mine.title, other.title]];
+    NSMutableDictionary<NSString *, NSMenuItem *> *seen = [NSMutableDictionary dictionary];
+    for (NSMenuItem *item in all) {
+      NSString *key = keyOf(item);
+      if (seen[key]) [found addObject:[NSString stringWithFormat:@"%@ %@ and %@", key, seen[key].title, item.title]];
+      else seen[key] = item;
+    }
   }
   return found;
+}
+
+/// Each key 1.6's keyboard step sets that no item has with its words.
+static NSArray<NSString *> *unset(NSArray<NSMenuItem *> *items) {
+  NSMutableArray<NSString *> *missing = [NSMutableArray array];
+  [plannedKeys() enumerateKeysAndObjectsUsingBlock:^(NSString *key, NSString *title, __unused BOOL *stop) {
+    NSString *said = title.length == 1 ? title : MVWord(title);
+    for (NSMenuItem *item in items)
+      if ([keyOf(item) isEqual:key] && [item.title isEqual:said]) return;
+    [missing addObject:[NSString stringWithFormat:@"%@ %@", key, title]];
+  }];
+  return missing;
 }
 
 void MVCheckKeys(void) {
@@ -250,7 +285,8 @@ void MVCheckKeys(void) {
     broken[key] = said;
   }
   MVCheck(@"keys: no item takes a key the system keeps", !taken.count, [taken.array componentsJoinedByString:@"; "]);
-  MVCheck(@"keys: the Network menu's keys are no other item's in the menu bar", !twice(menus).count, [twice(menus) componentsJoinedByString:@"; "]);
+  MVCheck(@"keys: no two items of a window's menu bar share a key, the Network window's items in it", !twice(menus).count, [twice(menus) componentsJoinedByString:@"; "]);
+  MVCheck(@"keys: each key the keyboard step sets stands on its item", !unset(items).count, [unset(items) componentsJoinedByString:@"; "]);
   MVCheck(@"keys: the menus are read", items.count > 20, [NSString stringWithFormat:@"%lu keys", (unsigned long)items.count]);
   MVCheckKnown(@"keys: each standard key keeps its standard meaning, but for the exceptions named and those known before 1.6", broken, knownBroken());
 }

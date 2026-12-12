@@ -207,14 +207,17 @@ void MVCheckNetworkFits(MVWindow *window, MVNetworkPane *pane) {
     [fresh leaveHome];
   }
   MVTestTurkish(NO);
-  // Find, from the menu or its key, puts the keyboard in the filter: a key typed anywhere else is the device's
+  // Find, from the menu or its key, puts the keyboard in the search of the pane shown, Network's its filter: a key typed
+  // anywhere else is the device's
   [pane show:probing];
   NSMenu *edit = MVControlMenu(@"Edit", nil);
   NSInteger find = [edit indexOfItemWithRepresentedObject:@"find"];
+  [window showPane:MVPaneNetwork];
+  BOOL may = [(id<NSUserInterfaceValidations>)window validateUserInterfaceItem:[edit itemAtIndex:find]];
   [window perform:@"find"];
   MVPump(0.1);
   NSTextField *filter = [pane.filter valueForKey:@"_field"];
-  MVCheck(@"find: the menu has it under \u2318F, and it opens the Network window with the keyboard in its filter", find >= 0 && [[edit itemAtIndex:find].keyEquivalent isEqual:@"f"] && [edit itemAtIndex:find].keyEquivalentModifierMask == NSEventModifierFlagCommand && pane.home.isVisible && filter.currentEditor != nil && pane.home.firstResponder == filter.currentEditor, NSStringFromClass([pane.home.firstResponder class]));
+  MVCheck(@"find: the menu has it under \u2318F, and with Network shown it opens the Network window with the keyboard in its filter", may && find >= 0 && [[edit itemAtIndex:find].keyEquivalent isEqual:@"f"] && [edit itemAtIndex:find].keyEquivalentModifierMask == NSEventModifierFlagCommand && pane.home.isVisible && filter.currentEditor != nil && pane.home.firstResponder == filter.currentEditor, NSStringFromClass([pane.home.firstResponder class]));
   [pane.home makeFirstResponder:nil];
   [pane show:@{@"op": @"answer",
                @"ok": @NO,

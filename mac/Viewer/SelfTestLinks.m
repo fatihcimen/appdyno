@@ -39,23 +39,33 @@ static void checkKeyboard(MVWindow *window, MVSendPanel *send, NSTextField *fiel
   [panel makeFirstResponder:field];
 }
 
-/// Command and an arrow while a person types a link: the field's, where the menu's Rotate and Volume took them first.
+/// Command and an arrow while a person types a link: the field's, where the menu's Rotate and Volume took them first. The
+/// items wait for that key alone: chosen by the pointer they act, and show their keys.
 static void checkCaretKeys(MVWindow *window, NSTextField *field) {
   NSMenu *device = MVControlMenu(@"Device", nil);
   id<NSUserInterfaceValidations> validates = (id<NSUserInterfaceValidations>)window;
-  BOOL waits = YES;
-  for (NSString *name in @[@"rotateLeft", @"rotateRight", @"volumeUp", @"volumeDown"]) waits = waits && ![validates validateUserInterfaceItem:[device itemAtIndex:[device indexOfItemWithRepresentedObject:name]]];
-  NSMenuItem *home = [device itemAtIndex:[device indexOfItemWithRepresentedObject:@"home"]];
   NSWindow *panel = field.window;
+  NSEvent * (^press)(NSWindow *, NSString *) = ^(NSWindow *in, NSString *key) {
+    return [NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint modifierFlags:NSEventModifierFlagCommand | NSEventModifierFlagFunction timestamp:0 windowNumber:in.windowNumber context:nil characters:key charactersIgnoringModifiers:key isARepeat:NO keyCode:0];
+  };
+  BOOL waits = YES, shown = YES;
+  for (NSString *name in @[@"rotateLeft", @"rotateRight", @"volumeUp", @"volumeDown"]) {
+    NSMenuItem *item = [device itemAtIndex:[device indexOfItemWithRepresentedObject:name]];
+    waits = waits && MVArrowKeyHeld(item, press(panel, item.keyEquivalent));
+    shown = shown && item.keyEquivalent.length == 1 && item.keyEquivalentModifierMask == NSEventModifierFlagCommand && !MVArrowKeyHeld(item, nil) && [validates validateUserInterfaceItem:item];
+  }
+  NSMenuItem *home = [device itemAtIndex:[device indexOfItemWithRepresentedObject:@"home"]];
   NSTextView *editor = (NSTextView *)panel.firstResponder;
   [editor insertText:@"https://example.test/a" replacementRange:NSMakeRange(NSNotFound, 0)];
   NSString *left = [NSString stringWithFormat:@"%C", (unichar)NSLeftArrowFunctionKey];
   [panel sendEvent:[NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint modifierFlags:NSEventModifierFlagCommand | NSEventModifierFlagFunction timestamp:0 windowNumber:panel.windowNumber context:nil characters:left charactersIgnoringModifiers:left isARepeat:NO keyCode:kVK_LeftArrow]];
-  MVCheck(@"keys: typing a link, Command and an arrow move its caret, and turn and sound nothing of the device", waits && [validates validateUserInterfaceItem:home] && editor.selectedRange.location == 0, [NSString stringWithFormat:@"caret at %lu", (unsigned long)editor.selectedRange.location]);
+  MVCheck(@"keys: typing a link, Command and an arrow move its caret, and turn and sound nothing of the device", waits && !MVArrowKeyHeld(home, press(panel, @"h")) && editor.selectedRange.location == 0, [NSString stringWithFormat:@"caret at %lu", (unsigned long)editor.selectedRange.location]);
+  MVCheck(@"keys: Rotate and Volume show their keys, and act chosen by the pointer", shown, nil);
   // as a click on the device gives it the keyboard, and the field none
   [panel makeFirstResponder:nil];
   [window.nsWindow makeFirstResponder:window.screenView];
-  MVCheck(@"keys: and they are the device's again once it has the keyboard", [validates validateUserInterfaceItem:[device itemAtIndex:[device indexOfItemWithRepresentedObject:@"rotateLeft"]]], nil);
+  NSMenuItem *turn = [device itemAtIndex:[device indexOfItemWithRepresentedObject:@"rotateLeft"]];
+  MVCheck(@"keys: and they are the device's again once it has the keyboard", !MVArrowKeyHeld(turn, press(window.nsWindow, turn.keyEquivalent)), nil);
   [panel makeFirstResponder:field];
   field.stringValue = @"";
 }

@@ -18,17 +18,19 @@ static const MVControlRow kControls[] = {
     {"screenshot", "Save Screenshot", "camera", 's', kCmd, "Capture"},
     {"copy", "Copy Screen", "doc.on.doc", 'c', kCmd | kShift, "Capture"},
     {"record", "Record Screen", "record.circle", 'r', kCmd | kOpt, "Capture"},
-    {"recordFlow", "Record Flow", "hand.tap", 't', kCmd | kOpt, "Capture"},
-    {"openLink", "Open Link…", "link", 'o', kCmd, "File"},
+    {"recordFlow", "Record Flow", "hand.tap", 'r', kCmd | kOpt | kShift, "Capture"},
+    {"openLink", "Open Link…", "link", 'o', kCmd | kShift, "File"},
     {"push", "Send Push…", "bell.badge", 'p', kCmd | kShift, "File"},
     // as a package dropped on the device installs it
     {"install", "Install App…", "square.and.arrow.down", 0, 0, "File"},
-    {"find", "Find in Requests", "magnifyingglass", 'f', kCmd, "Edit"},
+    // the search of the pane shown, else the hub's sidebar's
+    {"find", "Find", "magnifyingglass", 'f', kCmd, "Edit"},
     {"zoomFit", "Zoom to Fit", "arrow.up.left.and.down.right.magnifyingglass", '9', kCmd, "View"},
     {"zoomActual", "Actual Size", "1.magnifyingglass", '0', kCmd, "View"},
     {"zoomIn", "Zoom In", "plus.magnifyingglass", '=', kCmd, "View"},
     {"zoomOut", "Zoom Out", "minus.magnifyingglass", '-', kCmd, "View"},
-    {"frame", "Show Device Frame", "iphone", 'f', kCmd | kOpt, "View"},
+    // a setting that stays: ⌥⌘F is the Mac's for a search field
+    {"frame", "Show Device Frame", "iphone", 0, 0, "View"},
     {"inspector", "Show Inspector", "sidebar.trailing", 'i', kCmd | kOpt, "View"},
     // the Inspector's pane shown, read again as its own Refresh reads it: no key of the Mac's own meaning
     {"refresh", "Refresh Pane", "arrow.clockwise", 'r', kCmd, "View"},
@@ -48,7 +50,8 @@ static const MVControlRow kControls[] = {
     {"reconnect", "Reconnect", "arrow.clockwise", 'r', kCmd | kShift, "View"},
     {"back", "Back", "chevron.backward", '[', kCmd, "Device"},
     {"home", "Home", "house", 'h', kCmd | kShift, "Device"},
-    {"appSwitch", "App Switcher", "square.stack", 'a', kCmd | kShift, "Device"},
+    // ⇧⌘A deselects all, as on every Mac; this is the key Apple's Simulator gives it
+    {"appSwitch", "App Switcher", "square.stack", 'h', kCmd | kShift | kCtl, "Device"},
     {"lock", "Lock", "lock", 'l', kCmd, "Device"},
     {"volumeUp", "Volume Up", "speaker.plus", NSUpArrowFunctionKey, kCmd, "Device"},
     {"volumeDown", "Volume Down", "speaker.minus", NSDownArrowFunctionKey, kCmd, "Device"},
@@ -60,7 +63,8 @@ static const MVControlRow kControls[] = {
     {"controlCenter", "Control Center", "switch.2", 'c', kCmd | kCtl, "Device"},
     {"quickSettings", "Quick Settings", "switch.2", 'c', kCmd | kCtl, "Device"},
     {"notifications", "Notifications", "bell", 'n', kCmd | kCtl, "Device"},
-    {"spotlight", "Spotlight", "magnifyingglass", 'f', kCmd | kCtl, "Device"},
+    // ⌃⌘F enters full screen, as on every Mac
+    {"spotlight", "Spotlight", "magnifyingglass", 0, 0, "Device"},
     {"rotateLeft", "Rotate Left", "rotate.left", NSLeftArrowFunctionKey, kCmd, "Device"},
     {"rotateRight", "Rotate Right", "rotate.right", NSRightArrowFunctionKey, kCmd, "Device"},
     {"shake", "Shake", "iphone.radiowaves.left.and.right", 'z', kCmd | kCtl, "Device"},
@@ -164,6 +168,8 @@ static NSMenu *editMenu(void) {
   add(menu, @"Copy", @selector(copy:), @"c", kCmd);
   add(menu, @"Paste", @selector(paste:), @"v", kCmd);
   add(menu, @"Select All", @selector(selectAll:), @"a", kCmd);
+  // a list's, where one has the keyboard: the Network window's requests, a log's lines, a store's files
+  add(menu, @"Deselect All", NSSelectorFromString(@"deselectAll:"), @"a", kCmd | kShift);
   [menu addItem:NSMenuItem.separatorItem];
   for (NSMenuItem *item in MVControlMenu(@"Edit", nil).itemArray) [menu addItem:[item copy]];
   return menu;
@@ -218,15 +224,17 @@ static NSMenu *fileMenu(NSMenu *file, NSArray<NSMenuItem *> *opens) {
   return file;
 }
 
-/// View's, under Show Inspector: every view of it by name; and at its end the bar's own, as the system names them. Hide
-/// Toolbar has no key here: ⌥⌘T, the system's for it, records a flow. It is the window's own, which keeps what it did.
+/// View's, under Show Inspector: every view of it by name; and at its end the bar's own and full screen, by the system's
+/// keys. Hide Toolbar is the window's own, which keeps what it did.
 static NSMenu *withInspector(NSMenu *view) {
   NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:MVWord(@"Inspector") action:NULL keyEquivalent:@""];
   item.submenu = MVInspectorMenu(@selector(control:));
   [view insertItem:item atIndex:[view indexOfItemWithRepresentedObject:@"inspector"] + 1];
   [view addItem:NSMenuItem.separatorItem];
-  add(view, @"Hide Toolbar", @selector(toggleBar:), @"", 0);
+  add(view, @"Hide Toolbar", @selector(toggleBar:), @"t", kCmd | kOpt);
   add(view, @"Customize Toolbar…", @selector(runToolbarCustomizationPalette:), @"", 0);
+  // the system's own action, so that it adds no second item of its own
+  add(view, @"Enter Full Screen", @selector(toggleFullScreen:), @"f", kCmd | kCtl);
   return view;
 }
 

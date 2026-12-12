@@ -90,6 +90,12 @@ NSUInteger MVBarsKept(void);
 /// View › Hide Toolbar or Show Toolbar on `window`'s bar, kept for its kind; and the item's words as the bar stands.
 void MVToggleBar(NSWindow *window);
 BOOL MVValidateBarItem(id<NSValidatedUserInterfaceItem> item, NSWindow *window);
+/// Command and an arrow pressed while a field, a list or a tree has the keyboard, where it moves by them: a menu's item on
+/// that key waits, and the key is theirs. Chosen by the pointer, with no such key pressed, an item acts.
+BOOL MVArrowKeyHeld(NSMenuItem *_Nullable item, NSEvent *_Nullable event);
+/// The key window, where a key is Command and an arrow alone and a field, a list or a tree there has the keyboard: the
+/// window that key goes to past the menus. Read on every key a person presses, the event first, and nothing made.
+NSWindow *_Nullable MVArrowKeyTaker(NSEvent *event);
 
 @interface MVToolbar (Kept)
 /// The items a person left on the bars of its window's kind, the pair's group shown while windows are paired; or as made.

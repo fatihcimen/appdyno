@@ -411,6 +411,7 @@ int main(__unused int argc, __unused char **argv) {
     // the main thread over 100 ms after the window stood with Connecting, as its attach set it. The attach sets it again
     else application.mainMenu = MVMainMenu(nil);
     MV_PROBE(MVProbeAction(@"open", MVNowMs()));
+    MVKeepArrowKeys();
     [application run];
   }
   return 0;

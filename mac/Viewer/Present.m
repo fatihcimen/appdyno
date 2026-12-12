@@ -2,6 +2,7 @@
 // it, by `--focus` or a command of the app's own, or a click.
 #import "Present.h"
 #import "Place.h"
+#import "Words.h"
 
 @implementation MVOffscreenWindow
 @synthesize offscreen = _offscreen, poses = _poses;
@@ -23,6 +24,13 @@
 - (void)resignKeyWindow {
   [super resignKeyWindow];
   self.personHere = NO;
+}
+
+/// AppKit says Enter or Exit Full Screen in its own language: the window's words say it in the app's.
+- (BOOL)validateMenuItem:(NSMenuItem *)item {
+  BOOL valid = [super validateMenuItem:item];
+  if (item.action == @selector(toggleFullScreen:)) item.title = MVWord(self.styleMask & NSWindowStyleMaskFullScreen ? @"Exit Full Screen" : @"Enter Full Screen");
+  return valid;
 }
 @end
 

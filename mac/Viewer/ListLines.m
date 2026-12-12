@@ -135,6 +135,12 @@ static const double kFloatAlpha = 0.9, kChosenAlpha = 0.2, kChosenRound = 10, kC
   [super mouseDown:event];
 }
 
+/// Edit › Deselect All lets go of what a list chose; a sidebar's row is where a person is, and stays, the item dimmed.
+- (BOOL)respondsToSelector:(SEL)selector {
+  if (selector == @selector(deselectAll:) && (self.style == NSTableViewStyleSourceList || self.selectedRow < 0)) return NO;
+  return [super respondsToSelector:selector];
+}
+
 @end
 
 /// The red of a mark: the palette's own, lifted in the dark look, where that one falls under 3:1 on a card.

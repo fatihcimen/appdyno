@@ -378,4 +378,10 @@ NSMenu *MVInspectorMenu(SEL action);
 - (BOOL)shows:(NSString *)name;
 @end
 
+/// Edit › Find: whether the pane shown has a search to type in, and the keyboard put there.
+@interface MVInspector (Find)
+@property(nonatomic, readonly) BOOL canFind;
+- (void)find;
+@end
+
 NS_ASSUME_NONNULL_END
