@@ -164,6 +164,11 @@ export const COMMANDS = {
     flags: { yes: on },
     what: "the pool's devices deleted, after a yes at the terminal or --yes: only those the pool made",
   },
+  'simulator lean': {
+    takes: '<udid|name>',
+    flags: { undo: on },
+    what: "the services a test device does not use turned off on that simulator, a person's own too, from its next boot, as a simulator appdyno makes has them; --undo turns exactly those on again; it says which jobs it changed",
+  },
   doctor: { flags: { serial: value('S') }, what: 'what this machine and that device lack' },
   'ios build': {
     flags: { 'no-fetch': on },

@@ -66,6 +66,10 @@ const FLOW_FLAGS = [
   '  --update-baselines  with run: each visual step saves its baseline in place of comparing, and each audit step writes its accessibility baseline',
 ];
 
+/** What manage-simulator takes on the command line beside its schema's flags. */
+const SIMULATOR_FULL =
+  '  --full  with create: a simulator with every service on, where one is made lean otherwise';
+
 /** An op's flags in words, from its schema. */
 function helpOf(op: Op): string {
   const schema = schemaOf(op);
@@ -92,6 +96,7 @@ function helpOf(op: Op): string {
     'flags:',
     ...flags,
     ...(op.name === 'run_flow' ? FLOW_FLAGS : []),
+    ...(op.name === 'manage_simulator' ? [SIMULATOR_FULL] : []),
     `  --json '{...}'  the arguments as JSON`,
     '  --out <file>  where an image goes',
     ...(own ? [] : ['  --device <serial>  the device, for this command and the next ones']),

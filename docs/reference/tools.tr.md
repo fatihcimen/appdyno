@@ -1251,6 +1251,42 @@ Başka bir yolla kapatılmış bir emulator'ın portunda başka bir AVD başlat�
 
 `name: android` ile `create`, SDK'daki en yeni system image'dan, emulator ya da image eksikse appdyno'nun indirdiği image'dan bir Android emulator'ı, bir Pixel 7 yapar, başlatır ve seçer. AVD'yi Android Studio'nun yazdığı gibi appdyno kendisi yazar, bu yüzden ne `avdmanager` ne Java gerekir; `avdmanager` çalışamadığında hub'ın Yeni Emulator'ı da aynısını yapar. Emulator'ı ya da image'ı olmayan Apple silicon'lu bir Mac'te önce kişiye sorar: Google'dan ne indireceğini ve ne kadar büyük olduğunu söyler (Android'in emulator'ı 37.3.10 ve Google APIs'li Android 16 (API 36): 2,3 GB, açılırken diskte 7,8 GB; hiçbir `adb` yanıt vermiyorsa Google'ın platform-tools'u da) ve evetin kabul ettiği Google'ın Android SDK License Agreement'ını adlandırır. Her zip `dl.google.com`'dan gelir ve açılmadan önce Google'ın deposunun listelediği sha1'le ve paketin sabitlediği sha256'yla doğrulanır: hash'i tutmayan silinir ve reddedilir. appdyno'nun kendi araç klasörüne (`APPDYNO_TOOLS_DIR`), sizin herhangi bir SDK'nızdan ayrı olarak konurlar; ilerleme de her indirmenin ne kadarının geldiğini söyler. Soru soramayan bir istemci, `--locked` ile başlatılmış bir sunucu gibi, kimseye sorulmadan reddedilir; hub'ın Bir Android Emulator'ı Oluştur düğmesi kişiye orada sorar. Bir kez geldiklerinde sonraki `create` hiçbir şey indirmez. Başka her host'ta appdyno hiçbir şey indirmez, birini Android Studio'nun Device Manager'ı yapar.
 
+### Hafif bir simulator
+
+appdyno'nun yaptığı simulator hafiftir: `manage_simulator create`, `appdyno manage-simulator create` ve hub'ın Yeni Simulator'ı onu, launchd'nin 82 işi, test edilen bir cihazın kullanmadığı hizmetlerinkiler, kapalı olarak yapar. Bunlar ilk açılışından önce kendi launchd'sinin onları bu Mac'te tuttuğu depoya, `/private/var/tmp/com.apple.CoreSimulator.SimDevice.<id>/disabled.plist` dosyasına yazılır; launchd de bu depoyu açılırken, ilkinde de, okur, bu yüzden hafif bir simulator kendine ait bir açılışa mal olmaz. `xcrun simctl spawn <id> launchctl print-disabled system` onları listeler. Yanıt onun hafif yapıldığını, listesi olmayan bir runtime'ınkiyse tam yapıldığını söyler. Bu depo, bir klonun kopyaladığı tek şey olan simulator klasöründe değildir: pool'un yaptığı bir kopyaya, yapıldığı simulator'ın deposu verilir ve o da onun kadar hafiftir. Hafif bir simulator kendi yeniden açılışlarında da hafif kalır, çünkü launchd depoyu bunlar boyunca tutar. Hafif olmak, o deponun söylediğidir: bu Mac'te bir şey onu silerse simulator yeniden tam olur ve `list_devices` bunu söyler. `/private/var/tmp` içine herkes yazabildiği için appdyno depoyu yalnızca size ait bir klasöre, hiçbir zaman bir bağlantı üzerinden değil, yazar; öyle olmayanı nedenini söyleyerek reddeder.
+
+| hizmet ettikleri     | iş  | test edilen bir cihaz onlarsız neden olur                                                                          |
+| -------------------- | --- | ------------------------------------------------------------------------------------------------------------------ |
+| Siri ve konuşma      | 10  | bir test dokunur ve yazar, Siri'ye hiçbir şey sormaz                                                               |
+| haberler ve medya    | 14  | News, Weather, Tips, Books, Music, TV, Shazam ve Game Center kendi uygulamalarının içeriğini getirir ve tutar      |
+| sağlık ve fitness    | 11  | Health, Fitness ve Activity bir kişinin kayıtlarını tutar ve paylaşır                                              |
+| haritalar            | 4   | Maps'in eşitlemesi, düzeltmeleri, varış yerleri ve analizleri; bir testin ayarladığı konum simulator'ın kendisinin |
+| ev ve araba          | 4   | ulaşılacak bir ev ya da araba olmadan Home ve CarPlay                                                              |
+| saat                 | 3   | tek başına yapılmış bir simulator'ın olmayan eşleşmiş bir Apple Watch                                              |
+| zekâ                 | 20  | Apple Intelligence ve fotoğrafların, medyanın, yerlerin ve kişilerin analizi, cihaz boştayken dizinler ve öğrenir  |
+| posta ve aramalar    | 6   | oturum açılmış bir hesap olmadan Mail, Exchange, FaceTime ve aramaların analizi                                    |
+| aile ve ekran süresi | 8   | bir kişinin kendi cihazının Find My, Emergency SOS, Safety Check, Screen Time ve Family Sharing'i                  |
+| finans               | 2   | Wallet'ın siparişleri ve finansal kayıtları                                                                        |
+
+Böyle bir listenin alacağı dört iş açık kalır, her biri simulator onsuz başarısız olduğu için: `com.apple.nanoregistryd`, çünkü simulator açılışını bitirmez; `com.apple.sleepd`, çünkü o zaman SpringBoard ve mobiletimerd onun uyku sunucusunu bir döngüde ister ve boştaki bir simulator 13 kat CPU alır; `com.apple.navd`, çünkü o zaman bir ana ekran widget'ı navigasyon hizmetinde tekrar tekrar başarısız olur; ve `com.apple.suggestd`, çünkü o zaman bir push'un banner'ı dokunulacak hâle hiç gelmez.
+
+Liste, ölçüldüğü iOS ana sürümüne göre tutulur, şimdilik yalnızca iOS 27, `packages/driver-apple/src/lean-list.ts` içinde. Bir runtime'da olmayan iş, onun kendi `LaunchDaemons` ve `LaunchAgents` klasörlerinin verdiği etiketlere göre dışarıda bırakılır; listesi olmayan bir runtime'ın simulator'ı tam yapılır. Hafif bir iOS 27.2 simulator'ında simulator suite'leri ios, keys, typing, views, network, network-web, push, links-push, lifecycle, launch-settle, settings-app, alert-unasked, back, scroll, mirror.simulator, mirror.record, measures-sim, web-page, timeline, app-data, crashes ve lean.simulator geçti; bir çökmenin dSYM'iyle adlandırılan raporu da bunların arasında.
+
+Bu Mac'te, her biri iOS 27.2'li bir iPhone 17 Pro olan, bunun için yapılmış iki simulator'da, biri hafif biri stok, yan yana, her biri 180 sn oturduktan sonra ve 300 sn boşta, iki kez ölçüldü: önce ilk açılışlarının hemen ardından, sonra bir kez daha. İlk seferde stok olanın ilk açılışı hâlâ çalışıyordu.
+
+|                                              | stok                   | hafif                |
+| -------------------------------------------- | ---------------------- | -------------------- |
+| süreçlerinin bellek ayak izi                 | 11.508 MB ve 13.121 MB | 7.676 MB ve 8.000 MB |
+| süreçler                                     | 298 ve 300             | 191 ve 190           |
+| ilk açılış oturduktan sonraki 5 dakikada CPU | 102,1 sn               | 6,4 sn               |
+| sonra, boştayken, 5 dakikada CPU             | 6,6 sn                 | 5,5 sn               |
+
+Tam bir simulator, hub'ın Yeni Simulator'ında Daha hafif işaretlenmeden, bir komut satırında `--full` ile (`appdyno manage-simulator create --name "iPhone 17 Pro" --full`) ve ortamında `APPDYNO_FULL_SIMULATORS=1` olan bir sunucuyla, yaptığı her simulator için, yapılır.
+
+`appdyno simulator lean <udid|name>` listeyi herhangi bir simulator'da, sizinkilerden birinde de, kapatır; `--undo` da tam olarak listenin işlerini, başkasını değil, yeniden açar; ikisi de hangi işleri değiştirdiğini söyler. Kapalı bir simulator'ın deposu yazılır; açık olana kendi `launchctl`'ı söyler ve o, kapatılıp yeniden açılana kadar olduğu gibi çalışır. Hiçbir şey ikisini de kendiliğinden yapmaz.
+
+`list_devices`, launchd deposunda liste kapalı olan açık bir simulator için `lean iOS simulator <name>` der: bu, appdyno'nun tuttuğu bir şeyden değil, o depodan okunur.
+
 ### Bir iOS runtime'ı ya da bir Android system image'ı edinmek
 
 `systems`, yeni bir simulator'ın ya da emulator'ın neyden yapıldığını her platform için listeler: bu Mac'teki boş disk, sonra burada olan iOS runtime'ları ve Android system image'ları, her biri diskte kapladığı yerle, sonra indirilebilenler, her biri boyutuyla. `name`, platformu ya da adı onu içerenleri tutar, `name: android-36` gibi. Verdiği adlar `download`'un ve `create`'in aldığı adlardır: burada olan bir iOS runtime'ı CoreSimulator'ın önekinden sonraki kimliğiyle (`iOS-27-2`), indirilecek biri sürümüyle (`iOS 26.4`), bir Android image'ı da API'si ve türüyle, bu Mac'in işlemcisi dışarıda bırakılarak (`android-36;google_apis`).

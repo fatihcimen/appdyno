@@ -67,6 +67,7 @@ export const RESTARTING = [
   'hub',
   'hub-switch',
   'hub.pool',
+  'lean.simulator',
   'lifecycle',
   'mirror.android',
   'mirror.simulator',

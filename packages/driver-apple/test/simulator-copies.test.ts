@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, statfsSync, writeFileSync, type StatsFs } from 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { launchdFiles } from '../src/sim-lean.js';
 import { Simulators } from '../src/simulators.js';
 import type { Simctl } from '../src/simctl.js';
 
@@ -19,8 +20,13 @@ beforeEach(() => {
   mkdirSync(data, { recursive: true });
   writeFileSync(join(data, 'kept'), Buffer.alloc(1_048_576, 1));
   vi.stubEnv('HOME', home);
+  // launchd's stores, which a copy takes and a delete leaves none of, in a folder of the test's own
+  launchdFiles.folder = mkdtempSync(join(tmpdir(), 'appdyno-launchd-'));
 });
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  launchdFiles.folder = '/private/var/tmp';
+  vi.unstubAllEnvs();
+});
 
 it("clones a simulator in the default set where the disk holds it grown to its base's size, and deletes one", async () => {
   const said: string[] = [];

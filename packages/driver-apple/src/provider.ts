@@ -9,6 +9,7 @@ import { fetchedFor } from './runner-fetch.js';
 import { DirectSim } from './simdirect.js';
 import { phoneSigningFromEnv } from './signing.js';
 import { signingCheck } from './signing-check.js';
+import { isLean } from './sim-lean.js';
 import { isWatch, Simctl, xcodeEnv, xcodeTools, type Simulator } from './simctl.js';
 import { WatchSimulatorDevice } from './sim-watch.js';
 import { queryTraceFile } from './trace.js';
@@ -100,12 +101,13 @@ export function simulatorProvider(
   opts: { behind?: boolean } = {},
 ): DeviceProvider {
   return {
+    // a lean one is said so, as launchd's own store has it, in words that cost no field of their own
     list: async () =>
       (await booted()).map((d) => ({
         serial: d.udid,
         state: 'booted',
         ready: true,
-        model: `${d.runtime.includes('.watchOS-') ? 'watchOS' : 'iOS'} simulator ${d.name}`,
+        model: `${isLean(d.udid, d.runtime) ? 'lean ' : ''}${d.runtime.includes('.watchOS-') ? 'watchOS' : 'iOS'} simulator ${d.name}`,
         name: d.name,
       })),
     handles: (serial) => SIMULATOR_ID.test(serial),

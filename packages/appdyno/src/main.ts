@@ -58,6 +58,7 @@ import { goalCommand } from './goal-command.js';
 import { iosCommand } from './ios-command.js';
 import { measureCommand } from './measure-command.js';
 import { poolCommand } from './pool-command.js';
+import { simulatorCommand, takeFull } from './simulator-command.js';
 import { testCommand } from './test-command.js';
 import { flightCommand, timelineCommand } from './timeline.js';
 
@@ -262,6 +263,7 @@ async function operationCommand(command: string | undefined, rest: string[]) {
   // use-device has its own flag of that name
   const shareAt = command === 'use-device' ? -1 : rest.indexOf('--share');
   if (shareAt >= 0) rest.splice(shareAt, 1);
+  takeFull(command, rest);
   const measurements = takeFlag(rest, 'measurements');
   const wait = takeFlag(rest, 'wait');
   // a person's word for this run, which no tool takes: a flow's visual steps make their baselines
@@ -381,6 +383,8 @@ async function main(): Promise<number> {
       ]);
     case 'pool':
       return poolCommand(rest, () => commandLine({}), err);
+    case 'simulator':
+      return simulatorCommand(rest, console.log, err);
     case 'goal':
       return goalCommand(rest, (values, remember) => commandLine(values, remember, true), err);
     case 'bench': {

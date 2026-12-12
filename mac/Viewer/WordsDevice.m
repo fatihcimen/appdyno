@@ -287,6 +287,8 @@ const MVWordRow MVWordTableDevice[] = {
     {"Download stopped", "İndirme durduruldu"},
     {"%@: the download goes on in the sidebar", "%@: indirme kenar çubuğunda sürüyor"},
     {"%@ is made, and starts", "%@ oluşturuldu ve başlıyor"},
+    // the New Simulator sheet's checkbox, on by default
+    {"Lighter: turns off services a test device does not use", "Daha hafif: Test cihazının kullanmadığı hizmetleri kapatır"},
 };
 
 const size_t MVWordCountDevice = sizeof MVWordTableDevice / sizeof MVWordTableDevice[0];

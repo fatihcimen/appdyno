@@ -162,4 +162,30 @@ describe('the hub making devices whose systems download, each on its row', () =>
     expect(driver.boot).not.toHaveBeenCalled();
     await hub.close();
   });
+
+  it("hands the driver the sheet's Lighter as it was, a full simulator where it was unchecked", async () => {
+    const driver = {
+      kind: 'simulator',
+      platform: 'ios',
+      startable: () => Promise.resolve([]),
+      boot: vi.fn((id: string) => Promise.resolve(id)),
+      shutdown: vi.fn(() => Promise.resolve()),
+      create: vi.fn((d: NewDevice) => Promise.resolve(d.full ? 'FULL' : 'LEAN')),
+    } satisfies VirtualDevices;
+    const hub = await hubOn(driver);
+    const sheet = {
+      op: 'hub',
+      action: 'new',
+      kind: 'simulator',
+      name: 'iPhone',
+      model: 'm',
+      system: 's',
+    } as const;
+    hub.say({ ...sheet, full: true });
+    await vi.waitFor(() => expect(driver.boot).toHaveBeenCalledWith('FULL'));
+    hub.say(sheet);
+    await vi.waitFor(() => expect(driver.boot).toHaveBeenCalledWith('LEAN'));
+    expect(driver.create.mock.calls.map(([d]) => d.full)).toEqual([true, undefined]);
+    await hub.close();
+  });
 });

@@ -57,10 +57,11 @@ static NSString *systemTitle(NSDictionary *row);
   NSTextField *_name, *_status, *_why, *_fetch, *_title, *_here;
   NSPopUpButton *_model, *_os;
   NSProgressIndicator *_spin, *_bar;
-  NSButton *_create, *_again;
+  NSButton *_create, *_again, *_lighter;
   NSArray<NSDictionary *> *_models, *_systems;
   NSString *_kind;
-  BOOL _refused, _making;
+  /// Lighter as the person left it: a system with no lean list shows it off, and one chosen after shows it so again.
+  BOOL _refused, _making, _lighterWanted;
   /// The sheet is fitted to its rows once, as what can be made is heard, and not for each part of it.
   BOOL _fitLater;
   /// Where the system menu's first item stands in the systems heard, as those before the newest come a few a pass; and
@@ -120,7 +121,16 @@ NSString *MVSystemName(NSDictionary *row) {
   NSTextField * (^caption)(NSString *) = ^(NSString *text) {
     return [NSTextField labelWithString:text];
   };
-  NSGridView *grid = [NSGridView gridViewWithViews:@[@[caption(MVWord(@"Name")), _name], @[caption(MVWord(@"Model")), _model], @[caption([kind isEqual:@"simulator"] ? @"iOS" : @"Android"), _os]]];
+  NSMutableArray<NSArray<NSView *> *> *rows = [@[@[caption(MVWord(@"Name")), _name], @[caption(MVWord(@"Model")), _model], @[caption([kind isEqual:@"simulator"] ? @"iOS" : @"Android"), _os]] mutableCopy];
+  // a simulator is made lean unless a person says otherwise: the services a test device does not use stay off
+  _lighterWanted = YES;
+  _lighter = [NSButton checkboxWithTitle:MVWord(@"Lighter: turns off services a test device does not use") target:self action:@selector(lighterChosen:)];
+  _lighter.identifier = @"newLighter";
+  _lighter.state = NSControlStateValueOn;
+  // the least a pointer is sure to land on, its row as tall
+  [_lighter.heightAnchor constraintGreaterThanOrEqualToConstant:20].active = YES;
+  if ([kind isEqual:@"simulator"]) [rows addObject:@[NSGridCell.emptyContentView, _lighter]];
+  NSGridView *grid = [NSGridView gridViewWithViews:rows];
   grid.rowSpacing = 12;
   grid.columnSpacing = 8;
   // a caption on the line its control's words stand on, as a form of the system's has it
@@ -128,6 +138,7 @@ NSString *MVSystemName(NSDictionary *row) {
   [grid columnAtIndex:0].xPlacement = NSGridCellPlacementTrailing;
   // one edge for the field and both menus, as wide as the widest of them
   [grid columnAtIndex:1].xPlacement = NSGridCellPlacementFill;
+  if ([kind isEqual:@"simulator"]) [grid cellForView:_lighter].xPlacement = NSGridCellPlacementLeading;
   NSButton *cancel = [NSButton buttonWithTitle:MVWord(@"Cancel") target:self action:@selector(cancel:)];
   cancel.keyEquivalent = @"\e";
   cancel.identifier = @"cancel";
@@ -216,6 +227,7 @@ NSString *MVSystemName(NSDictionary *row) {
   BOOL filled = _model.numberOfItems > 0 && _os.numberOfItems > 0;
   _create.enabled = !waiting && filled && !_refused;
   _model.enabled = _os.enabled = _name.enabled = !waiting && filled;
+  [self sayLighter:!waiting && filled];
   _again.hidden = waiting || filled;
   _bar.hidden = YES;
   [self fit];
@@ -362,7 +374,20 @@ NSString *MVProblemWords(NSDictionary *problem) {
     if ([item.representedObject isEqual:was]) [self->_model selectItem:item];
   }];
   _create.enabled = _model.numberOfItems > 0 && !_refused;
+  [self sayLighter:_os.enabled];
   [self sayFetch];
+}
+
+/// Lighter can be chosen for a system with a lean list alone, and shows off for one without, as it is made full.
+- (void)sayLighter:(BOOL)open {
+  NSDictionary *system = [self systemOfMenu];
+  BOOL lean = !system || [system[@"lean"] isEqual:@YES];
+  _lighter.enabled = open && lean;
+  _lighter.state = lean && _lighterWanted ? NSControlStateValueOn : NSControlStateValueOff;
+}
+
+- (void)lighterChosen:(id)sender {
+  _lighterWanted = _lighter.state == NSControlStateValueOn;
 }
 
 - (void)failed:(nullable NSDictionary *)problem {
@@ -396,6 +421,7 @@ NSString *MVProblemWords(NSDictionary *problem) {
   // the person read what it downloads and whose terms, and pressed the button that says so
   NSDictionary *fetch = [self fetchChosen];
   if (fetch) ask[@"fetch"] = @YES;
+  if ([_kind isEqual:@"simulator"]) ask[@"full"] = @(_lighter.state != NSControlStateValueOn);
   // a download takes minutes, which a sheet held the hub's window for: its row stands first, and the sheet goes
   if (fetch && _onDownload) {
     NSString *title = _name.stringValue.length ? _name.stringValue : _model.selectedItem.title;

@@ -25,9 +25,17 @@ export type VirtualCatalog = {
   models: { id: string; name: string }[];
   /**
    * `models`: the ids of the models it runs, where its driver can tell; any model where it cannot. `fetch`: what is
-   * downloaded before one is made of it. `bytes`: what one here takes on this Mac's disk.
+   * downloaded before one is made of it. `bytes`: what one here takes on this Mac's disk. `lean`: one made of it may be
+   * lean, with the services a test device does not use off.
    */
-  systems: { id: string; name: string; models?: string[]; fetch?: Download; bytes?: number }[];
+  systems: {
+    id: string;
+    name: string;
+    models?: string[];
+    fetch?: Download;
+    bytes?: number;
+    lean?: true;
+  }[];
   /** The bytes free on the disk the systems are kept on, where the driver read them. */
   free?: number;
   /** Why the systems to download are not all listed: a list that could not be read, as offline. */
@@ -51,8 +59,17 @@ export async function freeAt(dir: string): Promise<number> {
   }
 }
 
-/** `fetch`: the person said yes to the system's `fetch`, which is downloaded only then. */
-export type NewDevice = { name: string; model: string; system: string; fetch?: boolean };
+/**
+ * `fetch`: the person said yes to the system's `fetch`, which is downloaded only then. `full`: a simulator with every
+ * service on, where one is made lean otherwise.
+ */
+export type NewDevice = {
+  name: string;
+  model: string;
+  system: string;
+  fetch?: boolean;
+  full?: boolean;
+};
 
 /** Starting and stopping the virtual devices of a driver. */
 export type VirtualDevices = {

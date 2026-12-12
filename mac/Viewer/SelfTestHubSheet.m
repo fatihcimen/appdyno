@@ -40,10 +40,12 @@ static NSDictionary *catalog(void) {
                            @"models": @[@"a"]},
                          @{@"name": @"iOS 27.2",
                            @"id": @"s2",
-                           @"models": @[@"b"]},
+                           @"models": @[@"b"],
+                           @"lean": @YES},
                          @{@"name": @"iOS 27.2",
                            @"id": @"s3",
-                           @"models": @[@"a", @"b"]}]};
+                           @"models": @[@"a", @"b"],
+                           @"lean": @YES}]};
 }
 
 void MVCheckHubSheet(void) {
@@ -79,6 +81,8 @@ void MVCheckHubSheet(void) {
   NSRect pressed = [create convertRect:create.bounds toView:nil];
   MVCheck(@"sheet: filled, it is as tall as its rows, its buttons as far from its foot as its title from its head", NSMinY(pressed) < 26, [NSString stringWithFormat:@"%.0f under Create", NSMinY(pressed)]);
   MVCheck(@"sheet: a system of a name another has is a row of its own, and the last is chosen", system.numberOfItems == 3 && system.indexOfSelectedItem == 2 && create.enabled, [NSString stringWithFormat:@"%ld rows, %ld chosen", (long)system.numberOfItems, (long)system.indexOfSelectedItem]);
+  NSButton *lighter = MVFindControl(sheet, @"newLighter");
+  MVCheck(@"sheet: Lighter stands checked for a system with a lean list", lighter.enabled && lighter.state == NSControlStateValueOn, lighter.title);
   [model selectItemAtIndex:1];
   [system selectItemAtIndex:1];
   [system sendAction:system.action to:system.target];
@@ -86,16 +90,29 @@ void MVCheckHubSheet(void) {
   [system selectItemAtIndex:0];
   [system sendAction:system.action to:system.target];
   MVCheck(@"sheet: and where it does not run it, the first it does", model.numberOfItems == 1 && [model.selectedItem.representedObject isEqual:@"a"], [model.itemTitles componentsJoinedByString:@"|"]);
+  MVCheck(@"sheet: Lighter is off and cannot be chosen for a system with no lean list, made full", !lighter.enabled && lighter.state == NSControlStateValueOff, nil);
   NSMutableSet<NSNumber *> *edges = [NSMutableSet set];
   [sheet layoutSubtreeIfNeeded];
   addEdges(sheet, edges);
   MVCheck(@"sheet: its name, model and system end on one edge", edges.count == 1, edges.description);
   [hub poke:@{@"press": @"create", @"name": @"Made"}];
   NSDictionary *asked = MVHubAsked(@"new").lastObject;
-  MVCheck(@"sheet: Create asks for the model and system chosen, and the sheet stays, making it", [asked[@"model"] isEqual:@"a"] && [asked[@"system"] isEqual:@"s1"] && [asked[@"name"] isEqual:@"Made"] && window.attachedSheet && !create.enabled, [asked description]);
+  MVCheck(@"sheet: Create asks for the model and system chosen, and the sheet stays, making it", [asked[@"model"] isEqual:@"a"] && [asked[@"system"] isEqual:@"s1"] && [asked[@"name"] isEqual:@"Made"] && [asked[@"full"] isEqual:@YES] && window.attachedSheet && !create.enabled, [asked description]);
   [hub show:@{@"made": @{@"kind": @"simulator", @"problem": @{@"said": @"Incompatible device"}}}];
   MVPump(0.1);
   MVCheck(@"sheet: why it was not made is said in it, and Create can be pressed again", window.attachedSheet && create.enabled && [((NSTextField *)MVViewNamed(sheet, @"newStatus")).stringValue isEqual:@"Incompatible device"], nil);
+  [system selectItemAtIndex:2];
+  [system sendAction:system.action to:system.target];
+  [hub poke:@{@"press": @"create", @"name": @"Made"}];
+  asked = MVHubAsked(@"new").lastObject;
+  MVCheck(@"sheet: of a system with a lean list, Create asks for a lean one, Lighter left checked", [asked[@"system"] isEqual:@"s3"] && [asked[@"full"] isEqual:@NO], [asked description]);
+  [hub show:@{@"made": @{@"kind": @"simulator", @"problem": @{@"said": @"Incompatible device"}}}];
+  MVPump(0.1);
+  lighter.state = NSControlStateValueOff;
+  [lighter sendAction:lighter.action to:lighter.target];
+  [hub poke:@{@"press": @"create", @"name": @"Made"}];
+  asked = MVHubAsked(@"new").lastObject;
+  MVCheck(@"sheet: and a full one, Lighter unchecked", [asked[@"full"] isEqual:@YES], [asked description]);
   [hub show:@{@"made": @{@"kind": @"simulator", @"id": @"new"}}];
   MVPump(0.6);
   [hub show:@{@"devices": @[MVHubDevice(@"up", @"simulator", @"running"), MVHubDevice(@"new", @"simulator", @"stopped")],
@@ -113,6 +130,7 @@ void MVCheckHubSheet(void) {
   if (!sheet) return MVCheck(@"sheet: New Emulator stands", NO, nil);
   NSTextField *refused = (NSTextField *)MVViewNamed(sheet, @"newRefused");
   MVCheck(@"sheet: a sheet that can make none says why, whole, and cannot be sent", [refused.stringValue isEqual:MVWord(why)] && !refused.hidden && NSHeight(refused.frame) > 20 && !MVFindControl(sheet, @"create").enabled, refused.stringValue);
+  MVCheck(@"sheet: New Emulator has no Lighter, as an emulator is made as it was", !MVFindControl(sheet, @"newLighter"), nil);
   if (window.attachedSheet) [window endSheet:window.attachedSheet];
   MVPump(0.2);
   MVTapEmits(nil);

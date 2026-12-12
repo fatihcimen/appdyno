@@ -103,8 +103,8 @@ type HubAction =
   | { action: 'pair'; serial: string; with: string }
   /** Each of these devices' own windows, in a row across the screen in this order. */
   | { action: 'side'; serials: string[] }
-  /** `fetch`: the person pressed Create where it said what it downloads, and under which terms. */
-  | ({ action: 'new'; name: string; model: string; system: string; fetch?: boolean } & Making)
+  /** `fetch`: Create was pressed where it said what it downloads, and its terms; `full`: Lighter was unchecked. */
+  | ({ action: 'new' } & import('../virtual.js').NewDevice & Making)
   /** The sheet's Cancel, or the Stop on the row of one that downloads: what it downloads stops, and none is made. */
   | ({ action: 'cancel' } & Making)
   /** The app's switch for the notices of a device that waits for a person. */

@@ -3,6 +3,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import {
   freeAt,
+  noteInAnswer,
   run,
   type NewDevice,
   type Startable,
@@ -12,7 +13,9 @@ import {
 import { DeviceError } from '@appdyno/protocol';
 import { IosRunnerLauncher } from './runner.js';
 import { appleOffers, downloadRuntime, installedRuntimes, type Offer } from './runtimes.js';
-import { assertUdid, type Simctl } from './simctl.js';
+import { LEAN_LISTS } from './lean-list.js';
+import { copyStore, forgetStore, leanListOf, setLean } from './sim-lean.js';
+import { assertUdid, type Simctl, type Simulator } from './simctl.js';
 
 const SIMULATOR_ID = /^[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}$/;
 
@@ -52,6 +55,7 @@ const offered = (o: Offer, models: string[]) => ({
   id: o.build,
   name: o.name,
   models,
+  ...(LEAN_LISTS[Number(o.version.split('.')[0])] && { lean: true as const }),
   fetch: {
     parts: [`${o.name} Simulator Runtime (${o.build})`],
     bytes: o.bytes,
@@ -125,6 +129,7 @@ export class Simulators implements VirtualDevices {
             models: r.supportedDeviceTypes.map((t) => t.identifier),
           }),
           ...(bytes !== undefined && { bytes }),
+          ...(leanListOf(r.identifier) && { lean: true as const }),
         };
       });
     const types = devicetypes.filter((t) => FAMILIES.has(t.productFamily ?? ''));
@@ -173,7 +178,7 @@ export class Simulators implements VirtualDevices {
   }
 
   /** A runtime not here, by an offer's build, is downloaded first where the person said yes to it (`fetch`). */
-  async create({ name, model, system, fetch }: NewDevice) {
+  async create({ name, model, system, fetch, full }: NewDevice) {
     const offeredBuild = system && !system.startsWith('com.apple.');
     if (offeredBuild && !fetch)
       throw new DeviceError(
@@ -184,7 +189,27 @@ export class Simulators implements VirtualDevices {
     const runtime = offeredBuild
       ? await this.download(system)
       : system || (await this.simctl.runtimeFor(model));
-    return (await this.simctl.exec(['create', name || typeName(model), model, runtime])).trim();
+    const made = name || typeName(model);
+    const id = (await this.simctl.exec(['create', made, model, runtime])).trim();
+    if (!(full ?? process.env.APPDYNO_FULL_SIMULATORS === '1'))
+      noteInAnswer(await this.madeLean({ udid: id, name: made, state: 'Shutdown', runtime }));
+    return id;
+  }
+
+  /**
+   * One just made, lean before its first boot: launchd reads the jobs its store turns off as it boots, the first time
+   * too, so it costs no boot of its own. One that could not be made lean says so, and stands, full.
+   */
+  private async madeLean(sim: Simulator) {
+    const how = `appdyno simulator lean ${sim.udid} --undo turns them on`;
+    try {
+      const { list, changed, runtime } = await setLean(this.simctl, sim);
+      return list
+        ? `made lean: ${String(changed.length)} services a test device does not use are off (${how})`
+        : `made full: ${runtime} has no lean list here`;
+    } catch (e) {
+      return `made full: ${e instanceof Error ? e.message : String(e)}`;
+    }
   }
 
   /**
@@ -203,11 +228,15 @@ export class Simulators implements VirtualDevices {
         `a clone of ${from} may grow to its ${gb(needs)}, and this disk has ${gb(bavail * bsize)} free`,
         'free some disk first',
       );
-    return (await this.simctl.exec(['clone', from, name], 120_000)).trim();
+    const id = (await this.simctl.exec(['clone', from, name], 120_000)).trim();
+    // as lean as `from`: launchd keeps what is off apart from the simulator's folder, which is all a clone copies
+    copyStore(from, id);
+    return id;
   }
 
   async remove(id: string) {
     await this.simctl.exec(['delete', assertUdid(id)], 120_000);
+    forgetStore(id);
   }
 
   async startable(): Promise<Startable[]> {

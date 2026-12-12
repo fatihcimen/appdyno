@@ -1251,6 +1251,42 @@ With `--allow-devices`, `create` is off, and the hub's New Simulator with it, re
 
 `create` with `name: android` makes an Android emulator, a Pixel 7, of the newest system image the SDK has, or of the image appdyno downloads where the emulator or an image is missing, and boots and selects it. appdyno writes its AVD itself, as Android Studio does, so neither `avdmanager` nor Java is needed; the hub's New Emulator does the same where `avdmanager` cannot run. On a Mac with Apple silicon that has no emulator or no image, it first asks the person, saying what it would download from Google and how large (Android's emulator 37.3.10 and Android 16 (API 36) with Google APIs: 2.3 GB, and 7.8 GB on disk while unpacked; Google's platform-tools too where no `adb` answers), and naming Google's Android SDK License Agreement, which the yes accepts. Each zip comes from `dl.google.com` and is checked, before it is unpacked, by the sha1 Google's repository lists and the sha256 the package pins: one whose hash differs is deleted and refused. They go into appdyno's own tools folder (`APPDYNO_TOOLS_DIR`), apart from any SDK of yours, and the progress says how far along each download is. A client that cannot ask is refused, as a server started `--locked` is, before anyone is asked; the hub's Create an Android Emulator asks the person there. Once they are here, the next `create` downloads nothing. On any other host appdyno downloads none, and Android Studio's Device Manager makes one.
 
+### A lean simulator
+
+A simulator appdyno makes is lean: `manage_simulator create`, `appdyno manage-simulator create` and the hub's New Simulator make it with 82 of launchd's jobs off, those of services a device under test does not use. They are written, before its first boot, into the store its own launchd keeps them in on this Mac, `/private/var/tmp/com.apple.CoreSimulator.SimDevice.<id>/disabled.plist`, and launchd reads that store as it boots, the first time too, so a lean simulator costs no boot of its own. `xcrun simctl spawn <id> launchctl print-disabled system` lists them. The answer says it was made lean, or, of a runtime with no list, that it was made full. That store is not in the simulator's folder, which is all a clone copies: a copy the pool makes is given the store of the simulator it is made of, and is as lean as that one. A lean simulator stays lean through its own reboots, as launchd keeps the store through them. Lean is what that store says: where something on this Mac clears it, the simulator is full again, and `list_devices` says so. As anyone can write in `/private/var/tmp`, appdyno writes the store only in a folder that is yours alone, never through a link, and refuses one that is not, saying why.
+
+| what they serve        | jobs | why a device under test does without them                                                                             |
+| ---------------------- | ---- | --------------------------------------------------------------------------------------------------------------------- |
+| Siri and speech        | 10   | a test taps and types, and asks Siri nothing                                                                          |
+| news and media         | 14   | News, Weather, Tips, Books, Music, TV, Shazam and Game Center fetch and keep their own apps' content                  |
+| health and fitness     | 11   | Health, Fitness and Activity keep and share a person's records                                                        |
+| maps                   | 4    | Maps' sync, corrections, destinations and analytics; the location a test sets is the simulator's own                  |
+| home and car           | 4    | Home and CarPlay, with no home or car to reach                                                                        |
+| watch                  | 3    | a paired Apple Watch, which a simulator made alone has not                                                            |
+| intelligence           | 20   | Apple Intelligence and the analysis of photos, media, places and people, which index and learn while the device idles |
+| mail and calls         | 6    | Mail, Exchange, FaceTime and the analysis of calls, with no account signed in                                         |
+| family and screen time | 8    | Find My, Emergency SOS, Safety Check, Screen Time and Family Sharing, a person's own device's                         |
+| finance                | 2    | Wallet's orders and financial records                                                                                 |
+
+Four jobs such a list would take stay on, each because the simulator failed without it: `com.apple.nanoregistryd`, as the simulator does not finish booting; `com.apple.sleepd`, as SpringBoard and mobiletimerd then ask for its sleep server in a loop and an idle simulator takes 13 times the CPU; `com.apple.navd`, as a home screen widget then fails on its navigation service again and again; and `com.apple.suggestd`, as a push's banner then never comes to be tapped.
+
+The list is kept by the major version of iOS it was measured on, iOS 27 alone so far, in `packages/driver-apple/src/lean-list.ts`. A job a runtime lacks is left out, by the labels its own `LaunchDaemons` and `LaunchAgents` give, and a simulator of a runtime with no list is made full. On a lean iOS 27.2 simulator the simulator suites ios, keys, typing, views, network, network-web, push, links-push, lifecycle, launch-settle, settings-app, alert-unasked, back, scroll, mirror.simulator, mirror.record, measures-sim, web-page, timeline, app-data, crashes and lean.simulator passed, a crash's report named by its dSYM among them.
+
+Measured on this Mac, an iPhone 17 Pro of iOS 27.2 each, two simulators made for it, one lean and one stock, side by side, each after 180 s to settle and over 300 s idle, twice: first just after their first boot, then once more. The stock one's first boot was still at work the first time.
+
+|                                                   | stock                   | lean                  |
+| ------------------------------------------------- | ----------------------- | --------------------- |
+| memory footprint of its processes                 | 11,508 MB and 13,121 MB | 7,676 MB and 8,000 MB |
+| processes                                         | 298 and 300             | 191 and 190           |
+| CPU in the 5 minutes after the first boot settled | 102.1 s                 | 6.4 s                 |
+| CPU later, at idle, over 5 minutes                | 6.6 s                   | 5.5 s                 |
+
+A full one is made with Lighter unchecked in the hub's New Simulator, with `--full` on a command line (`appdyno manage-simulator create --name "iPhone 17 Pro" --full`), and by a server with `APPDYNO_FULL_SIMULATORS=1` in its environment, for every simulator it makes.
+
+`appdyno simulator lean <udid|name>` turns the list off on any simulator, one of yours too, and `--undo` turns exactly the jobs of the list on again, no other; each says which jobs it changed. A simulator shut down has its store written; a booted one is told by its own `launchctl`, and runs as it did until it is shut down and booted again. Nothing does either by itself.
+
+`list_devices` says `lean iOS simulator <name>` of a booted simulator whose launchd store has the list off: it is read from that store, not from anything appdyno keeps.
+
 ### Getting an iOS runtime or an Android system image
 
 `systems` lists what a new simulator or emulator is made of, for each platform: the disk this Mac has free, then the iOS runtimes and Android system images here, each with the disk it takes, then those it can download, each with its size. `name` keeps those whose platform or name holds it, as `name: android-36`. The names it gives are the ones `download` and `create` take: an iOS runtime here by its id after CoreSimulator's prefix (`iOS-27-2`), one to download by its version (`iOS 26.4`), and an Android image by its API and kind, this Mac's processor left out (`android-36;google_apis`).

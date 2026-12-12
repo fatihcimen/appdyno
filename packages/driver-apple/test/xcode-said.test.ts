@@ -89,6 +89,8 @@ describe('what can be made', () => {
           id: 'com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4',
           name: 'iOS 27.2',
           models: ['b'],
+          // one appdyno makes of it is lean, where iOS 26 has no list
+          lean: true,
         },
       ],
     });
