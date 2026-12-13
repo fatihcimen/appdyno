@@ -12,14 +12,14 @@ import { DeviceError } from '@appdyno/protocol';
 import { z } from 'zod';
 import type { Answers } from './answers.js';
 import { certificateOp } from './certificate.js';
-import { conditions, keep } from './conditions-kept.js';
+import { conditions, keep, LOCATION } from './conditions-kept.js';
 import type { ServerContext } from './context.js';
 import { getting, pastLock } from './past-lock.js';
 import { conditionApp, preset } from './presets.js';
 import { restoreAll } from './restore-all.js';
 import { SettingOut } from './schemas.js';
 import { passcodeOp } from './passcode.js';
-import { routeNow, stopRoute } from './route.js';
+import { stopRoute } from './route.js';
 import { isOneShot, oneShot, ONE_SHOT } from './setting-events.js';
 import type { Session } from './session.js';
 import { definePart, DESTRUCTIVE, reply, ToolError } from './tool.js';
@@ -47,7 +47,12 @@ export type Whose = (owner: Owner | undefined) => boolean;
  * Writes a condition's old value down, once: `first` when this call did, and what it reads now. One held for another app
  * is refused, as its own could not be put back.
  */
-async function writeDown(s: Session, settings: DeviceSettings, name: SettingName, app?: string) {
+export async function writeDown(
+  s: Session,
+  settings: DeviceSettings,
+  name: SettingName,
+  app?: string,
+) {
   const serial = s.device.serial;
   const held = conditions.read(serial)?.[name];
   if (held && (held.app ?? '') !== (app ?? ''))
@@ -70,7 +75,7 @@ async function writeDown(s: Session, settings: DeviceSettings, name: SettingName
   return { first, now: was };
 }
 
-const forget = (s: Session, name: string) =>
+export const forget = (s: Session, name: string) =>
   keep(s, (now = {}) => {
     const { [name]: _, ...rest } = now;
     return Object.keys(rest).length > 0 ? rest : undefined;
@@ -245,50 +250,11 @@ export async function typingAsIs(s: Session) {
   return said;
 }
 
-/** A fixed location is written down as a condition, so that it ends as one does: it has nothing to read, and was the real one. */
-const LOCATION = 'location';
-const REAL_PLACE = 'the real one';
-
-/** A place as an answer says it. */
-export const placeOf = (lat: number, lon: number) => `${lat.toFixed(6)}, ${lon.toFixed(6)}`;
-
-/** A place fixed, as `here` says it: a route's first point, or the place itself. Any route that plays stops first. */
-export function fixLocation(s: Session, lat: number, lon: number, here = placeOf(lat, lon)) {
-  return s.conditions.run(async () => {
-    stopRoute(s);
-    await keep(s, (now = {}) =>
-      now[LOCATION] ? now : { ...now, [LOCATION]: { was: REAL_PLACE, owner: s.owner } },
-    );
-    await s.device.setLocation(lat, lon);
-    await keep(s, (now = {}) => {
-      const held = now[LOCATION];
-      return held ? { ...now, [LOCATION]: { ...held, now: here } } : now;
-    });
-  });
-}
-
-/** A read of the location: the place this tool fixed, as a device does not tell its location back, or that it fixed none. */
-export function locationNow(s: Session) {
-  const held = conditions.read(s.device.serial)?.[LOCATION];
-  if (!held)
-    return 'location: the real one: none is fixed here, and a device does not tell where it is';
-  const route = routeNow(s);
-  return `location: ${held.now ?? 'fixed, at a place not kept'}${route ? `, ${route}` : ''}; none puts back the real one`;
-}
-
-export function endLocation(s: Session) {
-  return s.conditions.run(async () => {
-    stopRoute(s);
-    await s.device.clearLocation();
-    await forget(s, LOCATION);
-  });
-}
-
 /** What is written down beside the conditions a device reads: a fixed location, and the CA this tool put on it. */
 type Kept = SettingName | typeof LOCATION | typeof CERTIFICATE;
 
 /** Puts `was` back and reads it: what the device reads where that is not `was`, which then stays written down. */
-async function putBack(
+export async function putBack(
   s: Session,
   name: Kept,
   c: { was: string; app?: string | undefined; now?: string | undefined },

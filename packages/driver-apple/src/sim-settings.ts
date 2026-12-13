@@ -294,6 +294,8 @@ export class SimulatorSettings implements DeviceSettings {
       case 'background':
       case 'permissions':
       case 'app_links':
+      case 'mock_location':
+      case 'location_switch':
       case 'compat':
       case 'display':
         throw new DeviceError('UNSUPPORTED', androidOnly(name));

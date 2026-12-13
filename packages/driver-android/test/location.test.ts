@@ -3,6 +3,8 @@ import {
   clearStaleTestLocation,
   clearTestLocation,
   locationScript,
+  locationSwitch,
+  mockLocationRight,
   parseLocationRun,
   parseTestLocation,
   removableProviders,
@@ -130,5 +132,38 @@ describe('clearing the test location', () => {
     expect(removal(ran)[0]).toMatch(
       /remove-test-provider gps; .*remove-test-provider fused; rm -f /,
     );
+  });
+});
+
+describe('what a fixed place turns on', () => {
+  /** A shell that answers each command by the first of `answers` it starts with, and keeps what it ran. */
+  const shellOf = (answers: Record<string, string>) => {
+    const ran: string[] = [];
+    const shell = (c: string) => {
+      ran.push(c);
+      const key = Object.keys(answers).find((k) => c.startsWith(k));
+      return Promise.resolve(key === undefined ? '' : (answers[key] ?? ''));
+    };
+    return { ran, shell };
+  };
+
+  it("reads the shell's right to mock a location by its app op, default where none was set", async () => {
+    const set = shellOf({ 'appops get': 'MOCK_LOCATION: allow; time=+1m2s ago\n' });
+    expect(await mockLocationRight(set.shell).get()).toBe('allow');
+    expect(await mockLocationRight(shellOf({ 'appops get': 'No operations.\n' }).shell).get()).toBe(
+      'default',
+    );
+    await mockLocationRight(set.shell).set('default');
+    expect(set.ran.at(-1)).toBe('appops set com.android.shell android:mock_location default');
+    await expect(mockLocationRight(set.shell).set('allow; reboot')).rejects.toThrow(/mode/);
+  });
+
+  it('reads the location switch as on or off, and refuses a device that does not say', async () => {
+    const on = shellOf({ 'cmd location is-location-enabled': 'true\n' });
+    expect(await locationSwitch(on.shell).get()).toBe('on');
+    await locationSwitch(on.shell).set('off');
+    expect(on.ran.at(-1)).toBe('cmd location set-location-enabled false');
+    const old = shellOf({ 'cmd location': 'Unknown command: is-location-enabled' });
+    await expect(locationSwitch(old.shell).get()).rejects.toMatchObject({ code: 'UNSUPPORTED' });
   });
 });

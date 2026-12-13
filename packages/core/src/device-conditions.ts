@@ -84,8 +84,9 @@ export function colorFilterOf(value: string): ColorFilter {
  * rewrite text typed there after it is typed, iOS's Larger Accessibility Sizes, which an accessibility text size turns
  * on with it, and a simulator's enrolled Face ID or Touch ID, which a biometric answer needs. On Android, an app's
  * answers to its permissions, which `manage_app` `reset_permission` takes back to never asked, and its App Links, which
- * `open_link` `verify` asks the device to verify again: each the person's or the verifier's, put back as it was. On an
- * iPhone, an app's process `manage_app suspend` stopped, which goes on again. On iOS, the keyboards, as a language added
+ * `open_link` `verify` asks the device to verify again: each the person's or the verifier's, put back as it was, and the
+ * shell's right to mock a location and the location switch, which a fixed place turns on. On an iPhone, an app's
+ * process `manage_app suspend` stopped, which goes on again. On iOS, the keyboards, as a language added
  * brings its own and its removal leaves it: those read before a whole device's language is set, each by its identifier,
  * and those added since taken off.
  */
@@ -97,6 +98,8 @@ export const HELD = [
   'enrolment',
   'permissions',
   'app_links',
+  'mock_location',
+  'location_switch',
   'suspended',
   'keyboards',
 ] as const;

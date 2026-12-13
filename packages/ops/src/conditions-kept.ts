@@ -22,6 +22,9 @@ type Changes = z.infer<typeof Changes>;
 
 export const conditions = deviceState('conditions', Changes);
 
+/** A fixed location is written down as a condition, so that it ends as one does: it has nothing to read. */
+export const LOCATION = 'location';
+
 const textOf = (c: Change | undefined) => (c ? JSON.stringify(c) : undefined);
 
 /**

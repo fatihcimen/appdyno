@@ -21,15 +21,8 @@ import type { ServerContext } from './context.js';
 import { DeviceOut, DevicesOut, ActionOut, DoneOut } from './schemas.js';
 import { waitingFor } from './pool.js';
 import { playRoute, readRoute } from './route.js';
-import {
-  endLocation,
-  fixLocation,
-  locationNow,
-  placeOf,
-  readCondition,
-  setCondition,
-  turning,
-} from './settings.js';
+import { endLocation, fixLocation, locationNow, placeOf } from './location-fixed.js';
+import { readCondition, setCondition, turning } from './settings.js';
 import type { Session } from './session.js';
 import { Read } from './step-schemas.js';
 import { ACT, defineOp, definePart, READ, reply, ToolError } from './tool.js';

@@ -2,6 +2,7 @@ import type { SettingName } from '@appdyno/core';
 import { AndroidAppLinks } from './app-links.js';
 import { AndroidCompat } from './compat.js';
 import { AndroidDisplay } from './display.js';
+import { locationSwitch, mockLocationRight } from './location.js';
 import { AndroidPermissions } from './permissions.js';
 import { AndroidPower } from './power.js';
 import { AndroidStatusBar } from './status-bar.js';
@@ -19,6 +20,8 @@ const OWN = [
   'compat',
   'display',
   'status_bar',
+  'mock_location',
+  'location_switch',
 ] as const;
 type Own = (typeof OWN)[number];
 export const isOwn = (name: SettingName): name is Own => (OWN as readonly string[]).includes(name);
@@ -52,5 +55,7 @@ export function ownParts(
     compat: { get: (a) => compat.get(a), set: (v, a) => compat.set(v, a) },
     display: { get: () => display.get(), set: (v) => display.set(v) },
     status_bar: { get: () => bar.get(), set: (v) => bar.set(v) },
+    mock_location: mockLocationRight(sh),
+    location_switch: locationSwitch(sh),
   };
 }

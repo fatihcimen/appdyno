@@ -78,6 +78,44 @@ export function removableProviders(listed: string[], dumpsys: string): string[] 
     return entry.split('/')[1] === 'plain' || tagged.test(block) ? [p] : [];
   });
 }
+/** The modes of an app op, as `appops set` takes them. */
+const OP_MODES = /^(allow|ignore|deny|default|foreground|errored)$/;
+
+/**
+ * The shell's right to mock a location, which a fixed place needs and turns on: its app op's mode, `default` where none
+ * was ever set. It stays through a reboot, so it is written down before the place is fixed and goes back with it.
+ */
+export const mockLocationRight = (shell: Shell) => ({
+  get: async () =>
+    /MOCK_LOCATION: (\w+)/.exec(
+      await shell('appops get com.android.shell android:mock_location'),
+    )?.[1] ?? 'default',
+  set: async (mode: string) => {
+    if (!OP_MODES.test(mode))
+      throw new DeviceError('INVALID_ARGUMENT', `mock_location: an app op's mode, not ${mode}`);
+    await shell(`appops set com.android.shell android:mock_location ${mode}`);
+    return undefined;
+  },
+});
+
+/** The device's location switch, which a fixed place turns on: `on` or `off`, kept through a reboot as the right is. */
+export const locationSwitch = (shell: Shell) => ({
+  get: async () => {
+    const out = (await shell('cmd location is-location-enabled')).trim();
+    if (out === 'true' || out === 'false') return out === 'true' ? 'on' : 'off';
+    throw new DeviceError(
+      'UNSUPPORTED',
+      `this device does not say whether its location is on: ${shortFirstLine(out)}`,
+    );
+  },
+  set: async (value: string) => {
+    if (value !== 'on' && value !== 'off')
+      throw new DeviceError('INVALID_ARGUMENT', `location_switch: on or off, not ${value}`);
+    await shell(`cmd location set-location-enabled ${String(value === 'on')}`);
+    return undefined;
+  },
+});
+
 /** The test location providers this library added: `<host pid> <provider>…`. */
 export const TEST_LOCATION = `${REMOTE_DIR}/test-location`;
 
