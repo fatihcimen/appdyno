@@ -17,6 +17,8 @@ type Settling = { gone: Promise<void> };
 
 /** How long the system may take to write a setting to its disk, which it does up to 2 s after the change. */
 const ON_ITS_DISK = () => new Promise<void>((r) => setTimeout(r, 3_000));
+/** How long a take-off waits for a device that does not answer: a session's end waits for it. */
+const TAKE_OFF_MS = 5_000;
 
 export class AndroidRecord implements DeviceRecord {
   /** Each entry taken off once the setting put back would be on the device's disk, by its name. */
@@ -68,7 +70,7 @@ export class AndroidRecord implements DeviceRecord {
     else await this.takeOff(name);
   }
 
-  /** Once each entry waiting to be taken off is off: within 3 s, and at once where none waits. */
+  /** Once each entry waiting to be taken off is off: within 3 s and a take-off's 5 s, and at once where none waits. */
   async settled() {
     await Promise.all([...this.settling.values()].map((s) => s.gone));
   }
@@ -90,6 +92,8 @@ export class AndroidRecord implements DeviceRecord {
     const known = this.known.get(name);
     this.known.delete(name);
     const same = known === undefined ? '' : `[ "$(cat ${file} 2>/dev/null)" = ${shq(known)} ] && `;
-    await this.adb.exec(this.serial, `${same}rm -f ${file}; rmdir ${this.dir} 2>/dev/null; true`);
+    await this.adb.exec(this.serial, `${same}rm -f ${file}; rmdir ${this.dir} 2>/dev/null; true`, {
+      timeoutMs: TAKE_OFF_MS,
+    });
   }
 }

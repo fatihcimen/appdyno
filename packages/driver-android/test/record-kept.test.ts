@@ -98,6 +98,27 @@ describe("an Android device's own record", () => {
     expect(await record.read()).toEqual({ network: '{"was":"full","at":2}' });
   });
 
+  it('waits 5 s at most for a device that does not answer a take-off', async () => {
+    const asked: ({ timeoutMs?: number } | undefined)[] = [];
+    const record = new AndroidRecord(
+      {
+        exec: (_: string, __: string, opts?: { timeoutMs?: number }) => {
+          asked.push(opts);
+          return Promise.resolve('');
+        },
+        execIn: () => Promise.resolve(),
+      },
+      'emulator-5554',
+      '/data/local/tmp/kept',
+      () => Promise.resolve(),
+    );
+    await record.write('network', '{"was":"full"}');
+    await record.write('network', undefined, true);
+    await record.write('dark_mode', undefined);
+    await record.settled();
+    expect(asked).toEqual([{ timeoutMs: 5_000 }, { timeoutMs: 5_000 }]);
+  });
+
   it('leaves an entry another process wrote in the place of one waiting', async () => {
     const { sh, record, written } = recordOf();
     await record.write('network', '{"was":"full","at":1}');
