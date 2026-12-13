@@ -15,14 +15,17 @@ static BOOL toldSelect(NSArray<NSDictionary *> *said) {
   return NO;
 }
 
-/// The pop-up's titles, and which of them may be chosen, `*` before each that may not.
+/// The pop-up's titles as its menu opens, and which of them may be chosen, `*` before each that may not.
 static NSString *offered(NSPopUpButton *choice) {
+  [choice.menu.delegate menuNeedsUpdate:choice.menu];
   NSMutableArray<NSString *> *titles = [NSMutableArray array];
   for (NSMenuItem *item in choice.itemArray) [titles addObject:[(item.enabled ? @"" : @"*") stringByAppendingString:item.title]];
   return [titles componentsJoinedByString:@"|"];
 }
 
+/// A device picked as a person does: the menu opened, its item chosen.
 static void pick(NSPopUpButton *choice, NSString *id) {
+  [choice.menu.delegate menuNeedsUpdate:choice.menu];
   for (NSMenuItem *item in choice.itemArray)
     if ([item.representedObject[@"id"] isEqual:id]) [choice selectItem:item];
   [choice sendAction:choice.action to:choice.target];
@@ -57,14 +60,31 @@ static void checkBarByPage(void) {
   [stage handle:@"quit" message:@{}];
 }
 
-/// A pop-up told the list again keeps its items and says each as the list now has it: one gone, one renamed into a name
-/// another has, the device chosen gone and back.
+/// Closed, a pop-up holds the device it shows, and measures that one alone; every device as its menu opens and while it
+/// stands open, a list told then too; and the one shown again once it shuts.
+static void checkOpens(NSPopUpButton *choice, NSDictionary *a, NSDictionary *b) {
+  NSMenu *menu = choice.menu;
+  MVFillDeviceChoice(choice, @[a, b], b, nil);
+  NSInteger closed = choice.numberOfItems;
+  NSString *shown = choice.titleOfSelectedItem;
+  [menu.delegate menuNeedsUpdate:menu];
+  [menu.delegate menuWillOpen:menu];
+  NSInteger opened = choice.numberOfItems;
+  NSDictionary *c = simulator(@"SIM-C", @"iPhone SE", @"running");
+  MVFillDeviceChoice(choice, @[a, b, c], b, nil);
+  NSString *told = offered(choice);
+  [menu.delegate menuDidClose:menu];
+  MVPump(0.05);
+  MVCheck(@"places: a device pop-up holds the device it shows until its menu opens, every device while it stands open, and that one again once shut", closed == 1 && [shown isEqual:@"iPad Air"] && opened == 2 && [told isEqual:@"iPhone 17|iPad Air|iPhone SE"] && choice.numberOfItems == 1 && [choice.titleOfSelectedItem isEqual:@"iPad Air"], [NSString stringWithFormat:@"closed %ld, open %ld, told while open %@, shut %ld %@", (long)closed, (long)opened, told, (long)choice.numberOfItems, choice.titleOfSelectedItem]);
+}
+
+/// A pop-up told the list again says each device as the list now has it: one gone, one renamed into a name another has,
+/// the device chosen gone and back.
 static void checkToldAgain(void) {
   // aimed at nothing that acts: no item is chosen here
   NSPopUpButton *choice = MVDeviceChoice([NSObject new], @selector(description));
   NSDictionary *a = simulator(@"SIM-A", @"iPhone 17", @"running"), *b = simulator(@"SIM-B", @"iPad Air", @"running"), *c = simulator(@"SIM-C", @"iPhone SE", @"shutdown");
   MVFillDeviceChoice(choice, @[a, b, c], b, nil);
-  NSMenuItem *kept = choice.itemArray.firstObject;
   NSString *all = offered(choice), *picked = choice.selectedItem.title;
   NSMutableDictionary *twin = [c mutableCopy];
   twin[@"name"] = @"iPhone 17";
@@ -75,8 +95,8 @@ static void checkToldAgain(void) {
     return device != a;
   });
   NSString *back = offered(choice);
-  BOOL same = choice.itemArray.firstObject == kept;
-  MVCheck(@"places: a device pop-up told the list again keeps its items and says each as the list now has it", [all isEqual:@"iPhone 17|iPad Air|iPhone SE"] && [picked isEqual:@"iPad Air"] && [gone isEqual:@"*No device chosen|iPhone 17|iPhone 17 — Second"] && [none isEqual:@"No device chosen"] && [back isEqual:@"*iPhone 17|iPad Air"] && [choice.selectedItem.title isEqual:@"iPad Air"] && same, [NSString stringWithFormat:@"%@ / %@ / %@, the first item kept %d", all, gone, back, same]);
+  MVCheck(@"places: a device pop-up told the list again says each device as the list now has it", [all isEqual:@"iPhone 17|iPad Air|iPhone SE"] && [picked isEqual:@"iPad Air"] && [gone isEqual:@"*No device chosen|iPhone 17|iPhone 17 — Second"] && [none isEqual:@"No device chosen"] && [back isEqual:@"*iPhone 17|iPad Air"] && [choice.selectedItem.title isEqual:@"iPad Air"], [NSString stringWithFormat:@"%@ / %@ / %@", all, gone, back]);
+  checkOpens(choice, a, b);
 }
 
 void MVCheckPlaceDevice(void) {
