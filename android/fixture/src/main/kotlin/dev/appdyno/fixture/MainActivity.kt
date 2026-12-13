@@ -34,6 +34,7 @@ private val LINKED = mapOf(
     "cpu" to CpuActivity::class.java,
     "leak" to LeakActivity::class.java,
     "network" to NetworkActivity::class.java,
+    "faults" to FaultsActivity::class.java,
     "late" to LateActivity::class.java,
     "web_late" to WebActivity::class.java,
     "gestures" to GesturesActivity::class.java,

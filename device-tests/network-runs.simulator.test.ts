@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { SWEEP_MS, sweepSeeded } from './fault-sweep.js';
 import { SIM_FIXTURE } from './helpers.js';
 import { Simctl } from './workspace.js';
 
@@ -13,7 +14,8 @@ import { Simctl } from './workspace.js';
  * A run's network from files, by the built command line, on the fixture on a simulator (APPDYNO_IOS_UDID):
  * `--record-network` writes what the server answered the file beside it; with the server gone, `--replay-network` runs
  * the file on it, each page answered as it was though the request's cache buster is new, and a request it does not
- * hold fails the file; `--scenarios` runs a file in each scenario's rules, a case each.
+ * hold fails the file; `--scenarios` runs a file in each scenario's rules, a case each; `--faults` finds the crash
+ * seeded on the fixture's own screen for it, and none where the screen says what failed.
  */
 const udid = process.env.APPDYNO_IOS_UDID ?? '';
 const APP = 'dev.appdyno.fixture';
@@ -168,5 +170,11 @@ describe.skipIf(!udid)("a run's network from files, on a simulator", () => {
       expect(named('catalog.flow@down')).toContain('<failure');
     },
     LONG_MS,
+  );
+
+  it(
+    'sweeps faults through the seeded screen: the promo’s crash found, the list’s handled ones not flagged',
+    () => sweepSeeded(udid, '127.0.0.1'),
+    SWEEP_MS,
   );
 });

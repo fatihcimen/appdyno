@@ -112,6 +112,8 @@ struct FixtureApp: App {
         "noise": { _ in AnyView(NoiseScreen()) },
         "leak": { _ in AnyView(LeakScreen()) },
         "network": { _ in AnyView(NetworkScreen()) },
+        // by its link alone: the crash seeded there is for a fault sweep's own flow
+        "faults": { _ in AnyView(FaultsScreen()) },
         "code": { _ in AnyView(CodeScreen()) },
         "slide": { _ in AnyView(SlideScreen()) },
         "a11y": { _ in AnyView(A11yScreen()) },
