@@ -7,6 +7,7 @@ import {
   exclusively,
   holder,
   must,
+  noteInAnswer,
   poolDevices,
   reportProgress,
   stateDir,
@@ -14,7 +15,7 @@ import {
   type PoolDevice,
   type VirtualDevices,
 } from '@appdyno/core';
-import { PLATFORMS, type Platform } from '@appdyno/protocol';
+import { PLATFORMS, type DeviceError, type Platform } from '@appdyno/protocol';
 import { claim, release } from './claims.js';
 import type { ServerContext } from './context.js';
 import { namedVirtual, virtuals } from './device-names.js';
@@ -25,8 +26,11 @@ import { ToolError } from './tool.js';
 /** What the pool's devices are named, with a number: simulators show in Xcode's list by it. */
 export const POOL_PREFIX = 'appdyno-pool-';
 
-/** A device of the pool up for a lease, and how long it took from asking until it could be driven, where it was not up. */
-export type Up = { serial: string; bootMs?: number };
+/**
+ * A device of the pool up for a lease, and how long it took from asking until it could be driven, where it was not up;
+ * `note`: what it said once of itself, as a copy made its own.
+ */
+export type Up = { serial: string; bootMs?: number; note?: string };
 
 const virtualOf = (ctx: ServerContext, platform: Platform): VirtualDevices | undefined =>
   ctx.providers.find((p) => p.virtual?.platform === platform)?.virtual;
@@ -69,19 +73,63 @@ async function booted(ctx: ServerContext, d: PoolDevice): Promise<Up> {
   if (!v) throw new ToolError(`no driver here boots ${d.name}`, 'UNSUPPORTED');
   reportProgress(`starting ${d.name}`);
   const began = Date.now();
-  return { serial: await v.boot(d.serial), bootMs: Date.now() - began };
+  const serial = await v.boot(d.serial);
+  const note = await asItself(ctx, { ...d, serial }, true);
+  return { serial, bootMs: Date.now() - began, ...(note && { note }) };
+}
+
+/** Copies seen to run their own apps by this process, by serial and when made: they stay so. */
+const own = new Set<string>();
+
+/**
+ * A copy of the pool, up, running its own apps where its driver tells: at each boot, and once a process for one leased
+ * as it runs. One that ran its base's app and kept its data in the base's folder, as a simulator's clone made with its
+ * base's records did, is made its own by its driver, which is said, once; one that cannot be is shut down and deleted,
+ * never handed out as it stands, or where it cannot be deleted left the pool's to remove.
+ */
+export async function asItself(ctx: ServerContext, d: PoolDevice, boot = false) {
+  const v = virtualOf(ctx, d.platform);
+  const key = `${d.serial} ${d.made}`;
+  if (!v?.settled || (!boot && own.has(key))) return undefined;
+  reportProgress(`${d.name} is up once its apps are its own`);
+  let repaired: boolean;
+  try {
+    repaired = await v.settled(d.serial);
+  } catch (e) {
+    await v.shutdown(d.serial).catch(() => undefined);
+    const gone = await v.remove?.(d.serial).then(
+      () => {
+        changePool((ds) => ds.filter((x) => x.serial !== d.serial));
+        return true;
+      },
+      () => false,
+    );
+    // said as the pool comes up short: what it listed elsewhere, and where, is the driver's refusal
+    const why = `${d.name} is ${gone ? 'deleted' : "shut down, the pool's to remove"}: ${(e as Error).message}`;
+    reportProgress(why);
+    const { code = 'INTERNAL', hint } = e as Partial<DeviceError>;
+    throw new ToolError(why, code, hint);
+  }
+  own.add(key);
+  if (!repaired) return undefined;
+  const note = `${d.name} ran its base's app and data; it was made its own`;
+  reportProgress(note);
+  noteInAnswer(note);
+  return note;
 }
 
 /**
- * One more device of the pool, like `from`, booted. It is in `pool.json` before it boots, so that what was made is the
- * pool's to remove even where its boot failed. One process makes one at a time: the next number is then its own, and
- * none is made where the pool has `most` of the platform already, as another process may have made one meanwhile.
+ * One more device of the pool, like `from`, booted, and up once it is itself where its driver waits for that; claimed
+ * for `w`, a lease. It is in `pool.json` before it boots, so that what was made is the pool's to remove even where its
+ * boot failed. One process makes one at a time: the next number is then its own, and none is made where the pool has
+ * `most` of the platform already, as another process may have made one meanwhile.
  */
 async function made(
   ctx: ServerContext,
   platform: Platform,
   from: string,
   most = Infinity,
+  w?: { tool: string; how?: string | undefined },
 ): Promise<Up | undefined> {
   checkLocked(ctx.policy, 'making a device of the pool');
   checkCreate(ctx.policy);
@@ -104,10 +152,21 @@ async function made(
     reportProgress(`making ${name} from ${from}`);
     const began = Date.now();
     const id = await copy(from, name);
+    // held before the pool lists it, by the lease that asked, or by pool up until it runs its own apps: no other lease
+    // boots or takes it meanwhile
+    const hold = w ?? (v.settled ? { tool, how: undefined } : undefined);
+    if (hold) await claim(id, hold.tool, hold.how);
     const device = { serial: id, platform, name, from, made: new Date().toISOString() };
     changePool((ds) => [...ds, device]);
-    const { serial } = await booted(ctx, device);
-    return { serial, bootMs: Date.now() - began };
+    try {
+      const up = await booted(ctx, device);
+      // the lease keeps its hold
+      if (!w && hold) release(id);
+      return { ...up, bootMs: Date.now() - began };
+    } catch (e) {
+      if (hold) release(id);
+      throw e;
+    }
   });
 }
 
@@ -180,9 +239,7 @@ export async function another(
     }
   }
   if (!like || !room(like.platform)) return undefined;
-  const one = await made(ctx, like.platform, like.from, ctx.policy.poolMax);
-  if (one) await claim(one.serial, w.tool, w.how);
-  return one;
+  return made(ctx, like.platform, like.from, ctx.policy.poolMax, w);
 }
 
 /**
@@ -194,7 +251,11 @@ export async function wakePooled(ctx: ServerContext, serial: string) {
   if (!poolDevices().some((d) => d.serial === serial)) return undefined;
   const { devices, up } = await poolNow(ctx);
   const d = devices.find((x) => x.serial === serial);
-  if (!d || up.includes(d)) return undefined;
+  if (!d) return undefined;
+  if (up.includes(d)) {
+    await asItself(ctx, d);
+    return undefined;
+  }
   checkRoom({ [d.platform]: 1 }, up.length, 'appdyno pool up --force');
   return (await booted(ctx, d)).bootMs;
 }
@@ -238,12 +299,27 @@ export async function poolUp(ctx: ServerContext, want: Wanted, force: boolean) {
     );
   const said: string[] = [];
   const s = (ms = 0) => `${String(Math.round(ms / 1_000))} s`;
+  const tool = ctx.options.tool ?? 'appdyno';
   for (const p of plans) {
-    for (const d of p.stopped)
-      said.push(`${d.name} (${d.serial}) booted in ${s((await booted(ctx, d)).bootMs)}`);
+    for (const d of p.stopped) {
+      // held while it boots and is looked at: one a lease took meanwhile is that lease's to boot
+      const free = await claim(d.serial, tool).then(
+        () => true,
+        () => false,
+      );
+      if (!free) continue;
+      const one = await booted(ctx, d).finally(() => release(d.serial));
+      said.push(
+        `${d.name} (${d.serial}) booted in ${s(one.bootMs)}`,
+        ...(one.note ? [one.note] : []),
+      );
+    }
     for (let i = 0; i < p.making; i++) {
       const one = must(await made(ctx, p.platform, p.from), 'a device made');
-      said.push(`made ${one.serial} from ${p.from}, up in ${s(one.bootMs)}`);
+      said.push(
+        `made ${one.serial} from ${p.from}, up in ${s(one.bootMs)}`,
+        ...(one.note ? [one.note] : []),
+      );
     }
     const n = up.filter((d) => d.platform === p.platform).length + p.stopped.length + p.making;
     said.push(`${p.platform}: ${String(n)} up`);

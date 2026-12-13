@@ -15,6 +15,8 @@ import { IosRunnerLauncher } from './runner.js';
 import { appleOffers, downloadRuntime, installedRuntimes, type Offer } from './runtimes.js';
 import { LEAN_LISTS } from './lean-list.js';
 import { copyStore, forgetStore, leanListOf, setLean } from './sim-lean.js';
+import { listedApps } from './sim-data.js';
+import { appsElsewhere, forgetApps } from './sim-settle.js';
 import { assertUdid, type Simctl, type Simulator } from './simctl.js';
 
 const SIMULATOR_ID = /^[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}$/;
@@ -228,10 +230,27 @@ export class Simulators implements VirtualDevices {
         `a clone of ${from} may grow to its ${gb(needs)}, and this disk has ${gb(bavail * bsize)} free`,
         'free some disk first',
       );
-    const id = (await this.simctl.exec(['clone', from, name], 120_000)).trim();
+    const id = assertUdid((await this.simctl.exec(['clone', from, name], 120_000)).trim());
     // as lean as `from`: launchd keeps what is off apart from the simulator's folder, which is all a clone copies
     copyStore(from, id);
+    // its own apps, not its base's, from its first boot on
+    forgetApps(join(DEVICES(), id));
     return id;
+  }
+
+  /**
+   * A clone, booted, running its own apps: one that lists them in its base's folder, as a clone made with its base's
+   * records did through every boot, is shut down, its records forgotten, and booted again, and answers true.
+   */
+  async settled(id: string) {
+    const udid = assertUdid(id);
+    const list = () => listedApps(this.simctl, udid);
+    if ((await appsElsewhere(list, udid)).length === 0) return false;
+    await this.shutdown(udid);
+    forgetApps(join(DEVICES(), udid));
+    await this.boot(udid);
+    await appsElsewhere(list, udid, true);
+    return true;
   }
 
   async remove(id: string) {

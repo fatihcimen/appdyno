@@ -27,6 +27,10 @@
 - `set_device`'ın değiştirdiği bir koşul, sunucusu doğrudan öldürüldüğünde ya da sonraki sunucu durumunu cihaz suite'lerinin bir çalıştırmasının yaptığı gibi başka bir klasörde tuttuğunda değişmiş kalıyordu; bir Android cihazın `network` `slow` ile gelen indirme sınırı bir yeniden başlatmadan sonra da 30 kB/s'de kalıyordu. Artık her değişiklik, appdyno'nun cihazda bir yeri olduğu yerde cihaza da yazılır: bir Android cihazın `/data/local/tmp/appdyno.conditions` klasörüne ya da bir simulator'ın kendi veri klasörüne. Cihazdaki sonraki oturum, cihaz hâlâ ayarlanan değeri okuyorsa onu geri koyar ve bunu oturumu başlatan çağrının yanıtında bir kez söyler; o zamandan beri başka bir elin değiştirdiği bir değer olduğu gibi bırakılır. Gitmiş bir sunucunun bıraktığını geri koyan bir oturum, bunu bu Mac'in kaydında da denetler.
 - Android'de sabitlenen bir konum, shell'in konum taklit etme hakkını ve cihazın konum anahtarını açıyordu ve hiçbir şey onları, bir yeniden başlatmadan sonra da, geri almıyordu. Artık her biri yer sabitlenmeden önce okunur, yerin değiştirdiği yerde yazılır ve yerden sonra geri konur: `restore`'da, oturumun sonunda ve bir öldürmeden sonraki oturumun başında.
 
+### Düzeltilenler
+
+- appdyno'nun havuzundaki bir simulator kopyası, temelinin kurulu uygulamasını çalıştırıyor ve temelin kendi uygulama verisine yazıyordu, bir kişinin simulator'ı da buna dahil, böylece lane'ler birbirinin verisini görebiliyordu; temel uygulamayı sonradan değiştirdiyse, kopyanın ilk başlatması bunun yerine başarısız oluyordu. Kopya, temelinin LaunchServices kayıtlarını tutuyordu: artık ilk açılışında onları yeniden yapar. Yeni kopyalar için düzeldi, var olanlar için de bir sonraki açılışlarında ya da lease'lerinde, ki cevap bunu bir kez söyler; 2 dakikada kendisininki yapılamayan biri, hâlâ başka yerde olanı adlandırarak reddedilir ve silinir.
+
 ## 1.5.4 - 2026-12-10
 
 appdyno 1.5.4, Renk Olmadan Ayırt Et açılır açılmaz liste noktalarına her durumun kendi işaretini verir ve Loglar panelinde bir arama temizlendiğinde log'un tamamını daha çabuk geri getirir.

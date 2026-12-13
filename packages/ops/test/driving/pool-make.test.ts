@@ -435,3 +435,104 @@ it('manage_simulator list shows the pool apart, after a person’s own', async (
   ]);
   expect(listed.data.devices?.map((d) => d.pool)).toEqual([undefined, true, true]);
 });
+
+describe('a copy is up once its apps are its own', () => {
+  /** Each copy the driver was asked to look at, as it stood then: its state, and who held it. */
+  let settles: [string, string | undefined, number | undefined][];
+  /** The copies whose apps the driver finds in their base's folder, and makes their own. */
+  let repairs: Set<string>;
+  const look = (id: string) => {
+    settles.push([id, sims.get(id)?.state, holder(id)?.pid]);
+    return Promise.resolve(repairs.delete(id));
+  };
+  beforeEach(() => {
+    settles = [];
+    repairs = new Set();
+    simulators.settled = look;
+  });
+  afterEach(() => {
+    delete simulators.settled;
+  });
+  const madeOwn = (n: number) =>
+    `appdyno-pool-${String(n)} ran its base's app and data; it was made its own`;
+
+  it("looks at each copy at every boot, held meanwhile, and at no emulator's instance", async () => {
+    const { ctx } = server();
+    expect(
+      await poolUp(ctx, { ios: { n: 2, from: BASE }, android: { n: 1, from: 'Pixel_9' } }, false),
+    ).toEqual([
+      expect.stringMatching(/^made emulator-5560 from Pixel_9/),
+      'android: 1 up',
+      expect.stringMatching(new RegExp(`^made ${udid(1)} from ${BASE}, up in \\d+ s$`)),
+      expect.stringMatching(new RegExp(`^made ${udid(2)} from ${BASE}, up in \\d+ s$`)),
+      'ios: 2 up',
+    ]);
+    expect([holder(udid(1)), holder(udid(2))]).toEqual([undefined, undefined]);
+    // booted again by pool up, by a file run again naming it, and by a lease of the pool's name
+    await poolDown(ctx);
+    repairs.add(udid(1));
+    // the emulator's instance was made first, as appdyno-pool-1
+    expect(await poolUp(ctx, { ios: { n: 1 } }, false)).toEqual([
+      expect.stringMatching(new RegExp(`^appdyno-pool-2 \\(${udid(1)}\\) booted in \\d+ s$`)),
+      madeOwn(2),
+      'ios: 1 up',
+    ]);
+    await poolDown(ctx);
+    expect((await server().call('use_device', { device: udid(2) })).data.serial).toBe(udid(2));
+    expect((await server().call('use_device', { device: 'pool:ios' })).data.serial).toBe(udid(1));
+    expect(settles).toEqual([1, 2, 1, 2, 1].map((n) => [udid(n), 'running', process.pid]));
+  });
+
+  it('looks once at a copy that runs as it is leased or named, as one an older appdyno booted', async () => {
+    delete simulators.settled;
+    await poolUp(server().ctx, { ios: { n: 2, from: BASE } }, false);
+    simulators.settled = look;
+    repairs.add(udid(1));
+    const leased = server();
+    const first = await leased.call('use_device', { device: 'pool:ios' });
+    expect([first.data.serial, first.text]).toEqual([
+      udid(1),
+      expect.stringContaining(madeOwn(1)) as unknown,
+    ]);
+    expect((await server().call('use_device', { device: udid(2) })).data.serial).toBe(udid(2));
+    leased.ctx.close();
+    const again = await server().call('use_device', { device: 'pool:ios' });
+    expect([again.data.serial, again.text]).toEqual([
+      udid(1),
+      expect.not.stringContaining(madeOwn(1)) as unknown,
+    ]);
+    expect(settles).toEqual([1, 2].map((n) => [udid(n), 'running', process.pid]));
+  });
+
+  it("holds a lease's copy, and refuses one whose apps stay elsewhere, deleted and handed out to none", async () => {
+    await poolUp(server().ctx, { ios: { n: 1, from: BASE } }, false);
+    await server().call('use_device', { device: 'pool:ios' });
+    const grown = await server({ policy: { poolMax: 2 } }).call('use_device', {
+      device: 'pool:ios',
+    });
+    expect([grown.data.serial, settles.at(-1)]).toEqual([
+      udid(2),
+      [udid(2), 'running', process.pid],
+    ]);
+    const elsewhere = `${udid(3)} still lists dev.appdyno.fixture at /Devices/${BASE}/data, not in its own folder`;
+    simulators.settled = () => Promise.reject(new DeviceError('TIMEOUT', elsewhere));
+    const refused = await server({ policy: { poolMax: 3 } }).call('use_device', {
+      device: 'pool:ios',
+    });
+    expect([refused.data.code, refused.text]).toEqual([
+      'TIMEOUT',
+      expect.stringContaining(`appdyno-pool-3 is deleted: ${elsewhere}`) as unknown,
+    ]);
+    expect([holder(udid(3)), sims.has(udid(3)), poolDevices().map((d) => d.serial)]).toEqual([
+      undefined,
+      false,
+      [udid(1), udid(2)],
+    ]);
+    // the next lease is given a copy made anew, not the one refused
+    delete simulators.settled;
+    const next = await server({ policy: { poolMax: 3 } }).call('use_device', {
+      device: 'pool:ios',
+    });
+    expect(next.data.serial).toBe(udid(4));
+  });
+});

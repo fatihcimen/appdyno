@@ -11,9 +11,9 @@ import {
   type PoolDevice,
 } from '@appdyno/core';
 import { PLATFORMS } from '@appdyno/protocol';
-import { claim } from './claims.js';
+import { claim, release } from './claims.js';
 import type { ServerContext } from './context.js';
-import { another, growable, growth, upIn, type Up } from './pool-make.js';
+import { another, asItself, growable, growth, upIn, type Up } from './pool-make.js';
 import { ToolError } from './tool.js';
 
 /** `pool`, a device of any platform, or `pool:ios`, `pool:android`: a free device of the pool, waited for. */
@@ -185,8 +185,13 @@ export async function leasePool(ctx: ServerContext, asked: string, w: Waiter) {
     for (const d of up) {
       // read again with nothing awaited before the claim: a holder in this process makes it no free one
       if (holder(d.serial)) continue;
-      if (await claim(d.serial, w.tool, w.how).then(() => true, unlessHeld))
-        return { serial: d.serial };
+      if (!(await claim(d.serial, w.tool, w.how).then(() => true, unlessHeld))) continue;
+      // as it runs: one booted before it was looked at, as by an older appdyno, is looked at once
+      await asItself(ctx, d).catch((e: unknown) => {
+        release(d.serial);
+        throw e;
+      });
+      return { serial: d.serial };
     }
     // none booted is free: a stopped one booted, or within --pool-max one made, as another process may be doing
     return another(ctx, now, up, w).catch(unlessHeld);

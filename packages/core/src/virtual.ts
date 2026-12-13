@@ -95,6 +95,12 @@ export type VirtualDevices = {
    * clone carries the apps installed on `from`; an emulator's is an instance of the AVD that keeps nothing, running.
    */
   copy?(from: string, name: string): Promise<string>;
+  /**
+   * Makes a copy, booted, run its own apps where it does not, and answers whether it had to: a simulator's clone made
+   * with its base's records of the apps runs each from the base's folder and keeps its data there, through every boot.
+   * Refused where it cannot, naming what is still elsewhere.
+   */
+  settled?(id: string): Promise<boolean>;
   /** Deletes a copy, shut down: one that is gone with its last run has nothing to delete. */
   remove?(id: string): Promise<void>;
 };

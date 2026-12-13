@@ -1,4 +1,11 @@
-import { mkdirSync, mkdtempSync, statfsSync, writeFileSync, type StatsFs } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  statfsSync,
+  writeFileSync,
+  type StatsFs,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -28,17 +35,30 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-it("clones a simulator in the default set where the disk holds it grown to its base's size, and deletes one", async () => {
+/** LaunchServices' files in a simulator's folder: its records of the apps, of the system's own, and its journal. */
+const LSD = [
+  'SystemDataOnly-com.apple.LaunchServices-35651614-v2.csstore',
+  'com.apple.LaunchServices-35651614-v2.csstore',
+  'com.apple.LaunchServices.InstallJournal',
+];
+const lsd = (udid: string) =>
+  join(process.env.HOME ?? '', 'Library/Developer/CoreSimulator/Devices', udid, 'data/var/db/lsd');
+
+it("clones a simulator in the default set where the disk holds it grown to its base's size, its records of the apps forgotten, and deletes one", async () => {
   const said: string[] = [];
+  const COPY = '0C000000-0000-4000-8000-000000000001';
   const simulators = new Simulators({
     exec: (args: string[]) => {
       said.push(args.join(' '));
-      return Promise.resolve(args[0] === 'clone' ? '0C000000-0000-4000-8000-000000000001\n' : '');
+      if (args[0] !== 'clone') return Promise.resolve('');
+      // its base's folder, as simctl copies it
+      mkdirSync(lsd(COPY), { recursive: true });
+      for (const f of LSD) writeFileSync(join(lsd(COPY), f), '');
+      return Promise.resolve(`${COPY}\n`);
     },
   } as unknown as Simctl);
-  expect(await simulators.copy(BASE, 'appdyno-pool-1')).toBe(
-    '0C000000-0000-4000-8000-000000000001',
-  );
+  expect(await simulators.copy(BASE, 'appdyno-pool-1')).toBe(COPY);
+  expect(readdirSync(lsd(COPY)).sort()).toEqual([LSD[0], LSD[2]]);
   vi.mocked(statfsSync).mockReturnValueOnce({ bavail: 16, bsize: 4096 } as StatsFs);
   await expect(simulators.copy(BASE, 'appdyno-pool-2')).rejects.toMatchObject({
     code: 'UNSUPPORTED',
