@@ -157,7 +157,9 @@ static void dress(NSMenuItem *item, NSString *title, NSString *_Nullable tip, NS
 /// alone, which is how wide it stands a pop-up of them all; open, it holds them all and AppKit measures them. Of the
 /// items that share a mark, the one of the widest words in its font stands widest, so AppKit measures one of each
 /// mark: the words alone stood it up to 2 points off, by its own rounding, and every item measured cost 80 ms for
-/// thirty devices of like names.
+/// thirty devices of like names. Each is measured alone outside any window, where AppKit rounds to whole points and
+/// stands a pop-up a little wider than in a window: 1.5 points wider than it stands them all there, the same whichever
+/// device is shown, so that nothing moves.
 - (void)standWide:(NSArray<NSString *> *)titles none:(nullable NSMenuItem *)none {
   MVDevicePopUp *choice = self.choice;
   NSMutableArray<NSString *> *all = [titles mutableCopy];
