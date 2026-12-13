@@ -61,9 +61,20 @@ describe.skipIf(!EMULATOR)('what a killed server left', () => {
     return (r.result?.content ?? []).map((c) => c.text ?? '').join('\n');
   };
 
+  /** What the device's record holds, each entry with its file's name: none where the folder is gone. */
+  const record = () =>
+    adb(
+      'shell',
+      `cd ${KEPT_DIR} 2>/dev/null || exit 0; for f in *; do echo "$f $(cat "$f")"; done; true`,
+    ).trim();
+
   beforeAll(() => {
     held = cap();
     heldMock = mock();
+    // one left by a run before this case is said, and taken off: the case starts from none
+    const before = record();
+    if (before) console.log(`the record held at the start:\n${before}`);
+    adb('shell', `rm -rf ${KEPT_DIR}`);
     // a right none ever set, so that the place's turning it on shows
     adb('shell', 'appops set com.android.shell android:mock_location default');
   });
@@ -80,6 +91,9 @@ describe.skipIf(!EMULATOR)('what a killed server left', () => {
 
   it('is put back by the next server, which says so once', async () => {
     const first = await started();
+    // what is put back: the network as the device read it, and the location switch only where the place turned it on
+    const was = (await said(first, { name: 'network' })).split('\n')[0] ?? '';
+    const on = adb('shell', 'cmd location is-location-enabled').trim() === 'true';
     expect(await said(first, { name: 'network', value: 'slow' })).toContain('a download cap alone');
     expect(await said(first, { name: 'location', value: '41.0082,28.9784' })).toContain(
       'location: 41.008200, 28.978400',
@@ -98,12 +112,20 @@ describe.skipIf(!EMULATOR)('what a killed server left', () => {
       const back = read
         .split('\n')
         .find((l) => l.startsWith('restored what an ended session left'));
-      for (const one of ['network: full', 'location: the real one', 'mock_location: default'])
+      for (const one of [was, 'location: the real one', 'mock_location: default'])
         expect(back).toContain(one);
+      expect((back ?? '').includes('location_switch')).toBe(!on);
       expect([cap(), mock()]).toEqual([held, 'default']);
       expect(await said(next, { name: 'network' })).not.toContain('restored');
       // each entry goes once the setting put back is on the device's disk, and the folder with the last
-      await new Promise((r) => setTimeout(r, 4_000));
+      const until = Date.now() + 15_000;
+      while (
+        adb('shell', 'ls /data/local/tmp').includes('appdyno.conditions') &&
+        Date.now() < until
+      )
+        await new Promise((r) => setTimeout(r, 1_000));
+      const left = record();
+      if (left) console.log(`the record still holds:\n${left}`);
       expect(adb('shell', 'ls /data/local/tmp')).not.toContain('appdyno.conditions');
     } finally {
       await next.stop();
