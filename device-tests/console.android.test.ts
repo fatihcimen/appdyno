@@ -1,8 +1,12 @@
 import { execFileSync } from 'node:child_process';
+import { mkdtempSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { Adb, androidProvider } from './workspace.js';
+import { endWhatOutlives, server } from '../scripts/mcp-stdio.mjs';
+import { Adb, androidProvider, KEPT_DIR, must } from './workspace.js';
 import { opsOn, type Answer, type Call } from './helpers.js';
 
 /**
@@ -18,6 +22,75 @@ const BIG = 200_000;
 
 const adb = (...args: string[]) =>
   execFileSync('adb', ['-s', serial, ...args], { encoding: 'utf8' });
+
+/** The download cap, a setting the device keeps through a reboot: none, or the -1 or 0 a device may hold for none. */
+const CAP = 'ingress_rate_limit_bytes_per_second';
+
+/**
+ * A server killed outright with the emulator's network slow, as a crash or a timeout ends one: the next server, of
+ * another state folder as a run of the suites has, finds the device's own record of it, puts the cap back and says so.
+ */
+describe.skipIf(!EMULATOR)('a cap a killed server left', () => {
+  const cap = () => adb('shell', `settings get global ${CAP}`).trim();
+  const kept = () => adb('shell', `cat ${KEPT_DIR}/network.json 2>/dev/null; true`).trim();
+  const states: string[] = [];
+  let held = '';
+  /** A server of a state folder of its own, as a client starts one. */
+  const started = async () => {
+    const state = mkdtempSync(join(tmpdir(), 'appdyno-killed-'));
+    states.push(state);
+    const s = server({ serial, app: APP, state });
+    await s.request('initialize', {
+      protocolVersion: '2025-06-18',
+      capabilities: {},
+      clientInfo: { name: 'console', version: '1' },
+    });
+    s.write({ method: 'notifications/initialized' });
+    return s;
+  };
+  /** Every line of a call's answer, its notes among them. */
+  const said = async (s: Awaited<ReturnType<typeof started>>, args: object) => {
+    const r = (await s.request('tools/call', { name: 'set_device', arguments: args })).message;
+    return (r.result?.content ?? []).map((c) => c.text ?? '').join('\n');
+  };
+
+  beforeAll(() => {
+    held = cap();
+  });
+  afterAll(async () => {
+    // the emulator as it was for the suites after this one, whatever became of the case, and on its disk
+    adb(
+      'shell',
+      /^-?\d+$/.test(held) ? `settings put global ${CAP} ${held}` : `settings delete global ${CAP}`,
+    );
+    adb('shell', `rm -rf ${KEPT_DIR}; sleep 3; sync`);
+    for (const state of states) await endWhatOutlives(state);
+  });
+
+  it('is put back by the next server, which says so once', async () => {
+    const first = await started();
+    expect(await said(first, { name: 'network', value: 'slow' })).toContain('a download cap alone');
+    expect(cap()).toBe('29600');
+    expect(JSON.parse(kept())).toMatchObject({ set: '29600', owner: { pid: first.pid } });
+    process.kill(must(first.pid, "the server's pid"), 'SIGKILL');
+    await first.stop();
+    // nothing of the killed server put it back
+    expect(cap()).toBe('29600');
+    const next = await started();
+    try {
+      const read = await said(next, { name: 'network' });
+      console.log(`after the kill: ${read}`);
+      expect(read).toContain('restored what an ended session left changed: network: full');
+      expect(cap()).toBe(held);
+      expect(await said(next, { name: 'network' })).not.toContain('restored');
+      // its entry goes once the setting put back is on the device's disk
+      await new Promise((r) => setTimeout(r, 4_000));
+      expect(kept()).toBe('');
+    } finally {
+      await next.stop();
+    }
+  }, 180_000);
+});
 
 describe.skipIf(!EMULATOR)("an emulator's conditions, as the app reads them", () => {
   const { ctx, call } = opsOn(androidProvider(new Adb(), {}), serial, APP);
