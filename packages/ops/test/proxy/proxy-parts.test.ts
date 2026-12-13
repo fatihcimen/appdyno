@@ -3,11 +3,13 @@ import type { lookup } from 'node:dns';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { EventEmitter } from 'node:events';
 import { gzipSync } from 'node:zlib';
 import { Folder, must } from '@appdyno/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { guardedLookup, isLoopback, onlyFrom } from '../../src/proxy/reach.js';
 import { EARLIER_MS, keptCa, sessionCa, WRONG_HOST } from '../../src/proxy/tls.js';
+import { heldUntil } from '../../src/proxy/wire.js';
 
 const fresh = () => mkdtempSync(join(tmpdir(), 'appdyno-proxy-parts-'));
 
@@ -26,6 +28,26 @@ describe('the one device a listener on the network takes', () => {
       true,
       false,
     ]);
+  });
+});
+
+describe('a request held until the app gives up', () => {
+  it('lets go of its clock as the app closes its side, so that nothing is left to keep the process running', async () => {
+    vi.useFakeTimers();
+    try {
+      const app = new EventEmitter();
+      const held = heldUntil(app, 600_000);
+      expect(vi.getTimerCount()).toBe(1);
+      app.emit('close');
+      await held;
+      expect(vi.getTimerCount()).toBe(0);
+      // one the app never closes ends by its clock
+      const kept = heldUntil(new EventEmitter(), 1_000);
+      await vi.advanceTimersByTimeAsync(1_000);
+      await kept;
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

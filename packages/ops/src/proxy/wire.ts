@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { constants, type ServerHttp2Stream } from 'node:http2';
-import { sleep, type NetworkFail } from '@appdyno/core';
+import type { NetworkFail } from '@appdyno/core';
 
 /** What the app is told and the log says of each way a rule fails a request here, on the proxy's own connection. */
 export const FAILED: Record<NetworkFail, string> = {
@@ -111,6 +111,15 @@ export function endWith(res: ServerResponse, up: ServerAnswer, end: () => void) 
   res.end(end);
 }
 
-/** Waits until `ms` from now, or until the app's side has closed. */
+/**
+ * Waits until `ms` from now, or until the app's side has closed: then its clock goes with it, as a hold of 10 minutes
+ * left behind would keep a command's process from ending that long after the app gave up.
+ */
 export const heldUntil = (gone: { once(e: 'close', f: () => void): unknown }, ms: number) =>
-  Promise.race([sleep(ms), new Promise<void>((r) => gone.once('close', () => r()))]);
+  new Promise<void>((r) => {
+    const clock = setTimeout(r, ms);
+    gone.once('close', () => {
+      clearTimeout(clock);
+      r();
+    });
+  });
