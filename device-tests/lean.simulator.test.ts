@@ -169,11 +169,17 @@ describe.skipIf(!LEAN.runtime)('a lean simulator', () => {
         // a banner shows only once the app may show notifications
         ok(await call('open_link', { url: 'appdyno-fixture://open/push' }));
         ok(await call('tap_screen', { selector: { id: 'ask_notifications' } }));
-        const asked = await call('check_element', {
+        // asked once per install, some time after the tap, more than 5 s at a load of 200: waited for by its own words,
+        // a minute at most, in looks of 15 s, the longest one takes
+        const ask = {
           selector: { text: 'Would Like to Send You Notifications' },
-          timeoutMs: 5_000,
-        });
-        if (!asked.error) ok(await call('answer_alert', { answer: 'allow' }));
+          timeoutMs: 15_000,
+        };
+        const asking = Date.now() + 60_000;
+        let asked = await call('check_element', ask);
+        while (asked.error && Date.now() < asking) asked = await call('check_element', ask);
+        ok(asked);
+        ok(await call('answer_alert', { answer: 'allow' }));
         ok(await call('press_key', { key: 'home' }));
         ok(await call('send_push', { type: 'alert', title: 'Order 42', data: { order: '42' } }));
         ok(await call('tap_screen', { selector: { text: 'Order 42' } }));
