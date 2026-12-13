@@ -3,23 +3,43 @@
 #import "Words.h"
 #import <objc/runtime.h>
 
+/// A device pop-up stands as wide as its widest item, as AppKit stands one that holds them all, though closed it holds
+/// one: choosing another moves neither its edge nor its arrows, nor what stands beside it.
+@interface MVDevicePopUp : NSPopUpButton
+/// The width of its widest item standing alone in a pop-up, as AppKit measures it; none while it holds them all.
+@property(nonatomic) CGFloat wide;
+@end
+
+@implementation MVDevicePopUp
+
+- (NSSize)intrinsicContentSize {
+  NSSize size = [super intrinsicContentSize];
+  size.width = MAX(size.width, self.wide);
+  return size;
+}
+
+@end
+
 /// What a device pop-up lists, kept for its menu: closed, the pop-up holds the one item it shows, and every device as its
 /// menu opens. Thirty items made it measure thirty as its page first stood, 15 ms of the pass that brought Tools, and as
 /// much each time a page with one came back.
 @interface MVDeviceList : NSObject <NSMenuDelegate>
-@property(nonatomic, weak) NSPopUpButton *choice;
+@property(nonatomic, weak) MVDevicePopUp *choice;
 @property(nonatomic, copy) NSArray<NSDictionary *> *devices;
 @property(nonatomic, copy, nullable) NSDictionary *chosen;
 @property(nonatomic, copy, nullable) BOOL (^may)(NSDictionary *device);
 /// Its menu stands open, and a list told now is listed whole.
 @property(nonatomic) BOOL open;
+/// Each title's words in the pop-up's font, and the widest of each mark as AppKit measures it alone, each once while
+/// it is listed: titles change seldom, lists often.
+@property(nonatomic) NSMutableDictionary<NSString *, NSNumber *> *widths, *alone;
 - (void)fillWhole:(BOOL)whole;
 @end
 
 static const void *kList = &kList;
 
 NSPopUpButton *MVDeviceChoice(id target, SEL action) {
-  NSPopUpButton *choice = [[NSPopUpButton alloc] initWithFrame:NSZeroRect pullsDown:NO];
+  MVDevicePopUp *choice = [[MVDevicePopUp alloc] initWithFrame:NSZeroRect pullsDown:NO];
   choice.identifier = @"deviceChoice";
   choice.accessibilityLabel = MVWord(@"Device");
   choice.target = target;
@@ -29,6 +49,8 @@ NSPopUpButton *MVDeviceChoice(id target, SEL action) {
   MVDeviceList *list = [MVDeviceList new];
   list.choice = choice;
   list.devices = @[];
+  list.widths = [NSMutableDictionary dictionary];
+  list.alone = [NSMutableDictionary dictionary];
   // the pop-up keeps its list, and its menu asks it: a menu holds its delegate weakly
   objc_setAssociatedObject(choice, kList, list, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
   choice.menu.delegate = list;
@@ -46,6 +68,15 @@ static NSImage *_Nullable markOf(NSDictionary *device) {
   return marks[symbol];
 }
 
+/// How wide a pop-up stands that holds this one item, as AppKit measures it, its rounding with it.
+static CGFloat standsAlone(NSFont *font, NSString *title, NSImage *_Nullable mark) {
+  NSPopUpButton *probe = [[NSPopUpButton alloc] initWithFrame:NSZeroRect pullsDown:NO];
+  probe.font = font;
+  [probe addItemWithTitle:title];
+  probe.lastItem.image = mark;
+  return probe.intrinsicContentSize.width;
+}
+
 /// An item told what differs, and only that: each change is one more for the menu to say and the pop-up to measure.
 static void dress(NSMenuItem *item, NSString *title, NSString *_Nullable tip, NSImage *_Nullable image, BOOL enabled) {
   if (![item.title isEqual:title]) item.title = title;
@@ -56,32 +87,51 @@ static void dress(NSMenuItem *item, NSString *title, NSString *_Nullable tip, NS
 
 @implementation MVDeviceList
 
+/// The width of an item's words in the pop-up's font.
+- (CGFloat)widthOf:(NSString *)title {
+  NSNumber *known = self.widths[title];
+  if (!known) self.widths[title] = known = @([title sizeWithAttributes:@{NSFontAttributeName: self.choice.font}].width);
+  return known.doubleValue;
+}
+
+/// An item's width standing alone in a pop-up, as AppKit measures it: asked of those near the widest alone.
+- (CGFloat)aloneOf:(NSString *)title mark:(nullable NSImage *)mark {
+  NSString *key = [NSString stringWithFormat:@"%p %@", mark, title];
+  NSNumber *known = self.alone[key];
+  if (!known) self.alone[key] = known = @(standsAlone(self.choice.font, title, mark));
+  return known.doubleValue;
+}
+
 - (void)fillWhole:(BOOL)whole {
-  NSPopUpButton *choice = self.choice;
+  MVDevicePopUp *choice = self.choice;
   NSMenu *menu = choice.menu;
   NSDictionary *chosen = nil;
   for (NSDictionary *device in self.devices)
     if (self.chosen && [device[@"id"] isEqual:self.chosen[@"id"]]) chosen = device;
   NSArray<NSDictionary *> *listed = whole ? self.devices : chosen ? @[chosen]
                                                                   : @[];
-  // every device's title is counted, for two of one name; a row is made for those listed alone
-  NSMutableArray<MVRow *> *rows = [NSMutableArray arrayWithCapacity:listed.count];
-  NSCountedSet<NSString *> *titles = [NSCountedSet set];
+  // every device's title, each row made once: all are counted, for two of one name, and all measured for the width
+  NSMutableArray<MVRow *> *rows = [NSMutableArray arrayWithCapacity:self.devices.count];
+  NSCountedSet<NSString *> *counted = [NSCountedSet set];
   for (NSDictionary *device in self.devices) {
     MVRow *row = MVDeviceRow(device);
-    if (whole || device == chosen) [rows addObject:row];
-    [titles addObject:row.title ?: @""];
+    [rows addObject:row];
+    [counted addObject:row.title ?: @""];
   }
+  NSMutableArray<NSString *> *titles = [NSMutableArray arrayWithCapacity:rows.count];
+  for (MVRow *row in rows)
+    // two of one name, as two simulators of one model, by what is beneath each name
+    [titles addObject:[counted countForObject:row.title ?: @""] > 1 && row.detail.length ? [NSString stringWithFormat:@"%@ — %@", row.title, row.detail] : row.title ?
+                                                                                                                                                                     : @""];
   // the item said where none is chosen, or one no longer listed, stands first, and is not to be chosen
   NSMenuItem *none = menu.numberOfItems && ![menu itemAtIndex:0].representedObject ? [menu itemAtIndex:0] : nil;
   NSInteger first = none ? 1 : 0;
   NSMenuItem *picked = nil;
   for (NSUInteger at = 0; at < listed.count; at++) {
     NSDictionary *device = listed[at];
-    MVRow *row = rows[at];
-    // two of one name, as two simulators of one model, by what is beneath each name
-    NSString *title = [titles countForObject:row.title ?: @""] > 1 && row.detail.length ? [NSString stringWithFormat:@"%@ — %@", row.title, row.detail] : row.title ?
-                                                                                                                                                                    : @"";
+    NSUInteger of = whole ? at : [self.devices indexOfObjectIdenticalTo:device];
+    MVRow *row = rows[of];
+    NSString *title = titles[of];
     // the items there are, each told its device as the list now has it: not emptied and made again each time the hub
     // tells its list, and not by the button's own adding, which keeps one item of a title, and two devices may share one
     NSInteger index = first + (NSInteger)at;
@@ -99,6 +149,45 @@ static void dress(NSMenuItem *item, NSString *title, NSString *_Nullable tip, NS
   }
   picked = picked ?: none;
   if (choice.selectedItem != picked) [choice selectItem:picked];
+  // the one said where none is chosen counts while it stands
+  [self standWide:titles none:picked == none ? none : nil];
+}
+
+/// As wide as its widest item, every device's and the one said where none is chosen: closed, as AppKit stands that one
+/// alone, which is how wide it stands a pop-up of them all; open, it holds them all and AppKit measures them. Of the
+/// items that share a mark, the one of the widest words in its font stands widest, so AppKit measures one of each
+/// mark: the words alone stood it up to 2 points off, by its own rounding, and every item measured cost 80 ms for
+/// thirty devices of like names.
+- (void)standWide:(NSArray<NSString *> *)titles none:(nullable NSMenuItem *)none {
+  MVDevicePopUp *choice = self.choice;
+  NSMutableArray<NSString *> *all = [titles mutableCopy];
+  NSMutableArray *marks = [NSMutableArray array];
+  for (NSDictionary *device in self.devices) [marks addObject:markOf(device) ?: NSNull.null];
+  if (none) {
+    [all addObject:none.title];
+    [marks addObject:NSNull.null];
+  }
+  NSMutableDictionary<NSValue *, NSNumber *> *widestOf = [NSMutableDictionary dictionary];
+  for (NSUInteger at = 0; at < all.count; at++) {
+    NSValue *mark = [NSValue valueWithNonretainedObject:marks[at]];
+    NSNumber *best = widestOf[mark];
+    if (!best || [self widthOf:all[at]] > [self widthOf:all[best.unsignedIntegerValue]]) widestOf[mark] = @(at);
+  }
+  CGFloat wide = 0;
+  for (NSNumber *at in widestOf.allValues) {
+    id mark = marks[at.unsignedIntegerValue];
+    wide = MAX(wide, [self aloneOf:all[at.unsignedIntegerValue] mark:mark == NSNull.null ? nil : mark]);
+  }
+  // a title no longer listed is let go of
+  NSSet<NSString *> *said = [NSSet setWithArray:all];
+  for (NSString *title in self.widths.allKeys)
+    if (![said containsObject:title]) [self.widths removeObjectForKey:title];
+  for (NSString *key in self.alone.allKeys)
+    if (![said containsObject:[key substringFromIndex:[key rangeOfString:@" "].location + 1]]) [self.alone removeObjectForKey:key];
+  if (choice.numberOfItems > 1) wide = 0;
+  if (wide == choice.wide) return;
+  choice.wide = wide;
+  [choice invalidateIntrinsicContentSize];
 }
 
 /// Asked as the menu is about to open, by a click, a key or VoiceOver: every device, the one shown checked.

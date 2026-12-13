@@ -78,6 +78,37 @@ static void checkOpens(NSPopUpButton *choice, NSDictionary *a, NSDictionary *b) 
   MVCheck(@"places: a device pop-up holds the device it shows until its menu opens, every device while it stands open, and that one again once shut", closed == 1 && [shown isEqual:@"iPad Air"] && opened == 2 && [told isEqual:@"iPhone 17|iPad Air|iPhone SE"] && choice.numberOfItems == 1 && [choice.titleOfSelectedItem isEqual:@"iPad Air"], [NSString stringWithFormat:@"closed %ld, open %ld, told while open %@, shut %ld %@", (long)closed, (long)opened, told, (long)choice.numberOfItems, choice.titleOfSelectedItem]);
 }
 
+/// How wide a pop-up stands that holds every item this one's menu does, as AppKit measures them.
+static CGFloat wideAsAll(NSPopUpButton *choice) {
+  [choice.menu.delegate menuNeedsUpdate:choice.menu];
+  NSPopUpButton *all = [[NSPopUpButton alloc] initWithFrame:NSZeroRect pullsDown:NO];
+  for (NSMenuItem *item in choice.itemArray) [all.menu addItem:[item copy]];
+  return all.intrinsicContentSize.width;
+}
+
+/// Closed, a pop-up stands as wide as one that holds every device, whichever it shows: another chosen moves nothing
+/// beside it, nor its own edge.
+static void checkWide(void) {
+  NSPopUpButton *choice = MVDeviceChoice([NSObject new], @selector(description));
+  // names of each kind and length, the widest a phone's: the book's, where words alone stood it 1.5 points off
+  NSArray *devices = @[simulator(@"SIM-A", @"iPhone SE", @"running"), simulator(@"SIM-B", @"iPhone 17 Pro Max", @"running"), @{@"id": @"emulator-5554", @"kind": @"emulator", @"platform": @"android", @"state": @"running", @"name": @"Pixel 9 Pro XL (API 36)"}, @{@"id": @"R5CX", @"serial": @"R5CX", @"kind": @"phone", @"platform": @"android", @"state": @"running", @"name": @"Samsung Galaxy S25 Ultra"}];
+  NSMutableArray<NSString *> *said = [NSMutableArray array];
+  BOOL alike = YES;
+  CGFloat first = -1;
+  for (id chosen in @[NSNull.null, devices[0], devices[1], devices[2], devices[3]]) {
+    NSDictionary *one = chosen == NSNull.null ? nil : chosen;
+    MVFillDeviceChoice(choice, devices, one, nil);
+    CGFloat held = choice.intrinsicContentSize.width, all = wideAsAll(choice);
+    // shut again, the one shown alone
+    MVFillDeviceChoice(choice, devices, one, nil);
+    alike = alike && held == all && choice.numberOfItems == 1;
+    if (one && first < 0) first = held;
+    if (one) alike = alike && held == first;
+    [said addObject:[NSString stringWithFormat:@"%@ %.1f as all %.1f", one[@"name"] ?: @"none", held, all]];
+  }
+  MVCheck(@"places: a device pop-up stands as wide as one that holds every device, whichever it shows", alike, [said componentsJoinedByString:@", "]);
+}
+
 /// A pop-up told the list again says each device as the list now has it: one gone, one renamed into a name another has,
 /// the device chosen gone and back.
 static void checkToldAgain(void) {
@@ -97,6 +128,7 @@ static void checkToldAgain(void) {
   NSString *back = offered(choice);
   MVCheck(@"places: a device pop-up told the list again says each device as the list now has it", [all isEqual:@"iPhone 17|iPad Air|iPhone SE"] && [picked isEqual:@"iPad Air"] && [gone isEqual:@"*No device chosen|iPhone 17|iPhone 17 — Second"] && [none isEqual:@"No device chosen"] && [back isEqual:@"*iPhone 17|iPad Air"] && [choice.selectedItem.title isEqual:@"iPad Air"], [NSString stringWithFormat:@"%@ / %@ / %@", all, gone, back]);
   checkOpens(choice, a, b);
+  checkWide();
 }
 
 void MVCheckPlaceDevice(void) {
