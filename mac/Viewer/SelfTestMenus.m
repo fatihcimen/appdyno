@@ -332,16 +332,17 @@ double MVMenuHold(NSString *__autoreleasing *said) {
       if ([item.keyEquivalent isEqual:@"1"]) first = item;
       if ([item.keyEquivalent isEqual:@"2"]) second = item;
     }
+  // a Window menu without the hub's first two devices has nothing to time
+  if (!first.action || !second.action) return INFINITY;
   NSWindow *window = [hub valueForKey:@"_window"];
   // each device's room made once, as a person has opened them, which a room's own line times: what is timed here is the
   // menus, and going back to a device by its number
   [NSApp sendAction:second.action to:second.target from:second];
   [NSApp sendAction:first.action to:first.target from:first];
   MVPump(0.2);
-  double held = MVLongestHold(0.3, ^{
+  return MVLongestHold(0.3, ^{
     walk(bar, window, @"timed", [NSMutableSet set], [NSMutableArray array]);
     [NSApp sendAction:second.action to:second.target from:second]; }, said);
-  return first && second ? held : INFINITY;
 }
 
 /// The app's windows in other processes: what one says is heard in its scope alone, and only what a window's title shows;
