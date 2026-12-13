@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type { Screen } from '@appdyno/core';
+import type { Tree } from '@appdyno/protocol';
 import type { RunResult, StepResult } from '@appdyno/flows';
 import { describe, expect, it } from 'vitest';
 import { judged, shownFailure } from '../../src/flow/fault-judge.js';
@@ -53,6 +56,14 @@ const screen = (
   }) as unknown as Screen;
 
 const clean = passed(step(1), step(2), step(3), step(4));
+
+/** The windows of a screen read from the emulator's fixture app. */
+const windowsOf = (name: string) =>
+  (
+    JSON.parse(
+      readFileSync(join(import.meta.dirname, '../fixtures/apps', `${name}.json`), 'utf8'),
+    ) as Tree
+  ).windows;
 
 describe("a fault's go, judged against the clean go", () => {
   it('is a crash where the app died, whatever else holds', () => {
@@ -160,7 +171,15 @@ describe('what a screen shows of a failure', () => {
     expect(shownFailure(screen(['Hi'], { nodes: [{ c: 'Alert', f: 0 }] }))).toBeUndefined();
   });
 
-  it('takes no dialog where the app has one window, or its top one fills the screen', () => {
+  it('takes a dialog by its window alone, where Android lists none of the screen behind it', () => {
+    // the fixture's AlertDialog as an emulator read it: its window and the status bar's, and no other
+    const shown = screen(['Emin misiniz?', 'The basket will be emptied.', 'CANCEL', 'OK'], {
+      windows: windowsOf('android-fixture-dialog'),
+    });
+    expect(shownFailure(shown)).toBe('a dialog');
+  });
+
+  it('takes no dialog where the app’s top window spans the screen, a keyboard or a bar over it', () => {
     const full = screen(['Hi'], {
       windows: [
         { type: 1, layer: 1, b: PHONE, active: false, focused: false },
@@ -169,5 +188,7 @@ describe('what a screen shows of a failure', () => {
       ],
     });
     expect(shownFailure(full)).toBeUndefined();
+    for (const name of ['android-fixture-keyboard', 'android-fixture-sheet'])
+      expect(shownFailure(screen(['Hi'], { windows: windowsOf(name) })), name).toBeUndefined();
   });
 });

@@ -21,18 +21,22 @@ function alertOn({ tree: { nodes } }: Screen) {
 }
 
 /**
- * A dialog, as Android draws one: a window of an app's above another of its, and smaller, where the screen's own fills
- * the display.
+ * A dialog, as Android draws one: the app's top window narrower than the screen another window spans, as the status
+ * bar does; or smaller than another window of the app's, a dialog's activity over its screen. Android lists no window
+ * under a dialog that takes every touch, so the screen behind one is not there to compare with.
  */
-function dialogOn(screen: Screen) {
-  const apps = screen.tree.windows.filter((w) => w.type === 1);
-  const area = (w: (typeof apps)[number]) => (w.b[2] - w.b[0]) * (w.b[3] - w.b[1]);
+function dialogOn({ tree: { windows } }: Screen) {
+  const apps = windows.filter((w) => w.type === 1);
+  const across = (w: (typeof windows)[number]) => w.b[2] - w.b[0];
+  const area = (w: (typeof windows)[number]) => across(w) * (w.b[3] - w.b[1]);
   const top = apps.reduce<(typeof apps)[number] | undefined>(
     (a, w) => (!a || w.layer > a.layer ? w : a),
     undefined,
   );
-  const widest = Math.max(0, ...apps.map(area));
-  return top && apps.length > 1 && area(top) < widest ? 'a dialog' : undefined;
+  const wide = Math.max(0, ...windows.map(across));
+  return top && (across(top) < wide || apps.some((w) => area(w) > area(top)))
+    ? 'a dialog'
+    : undefined;
 }
 
 /** A line of the screen that says a request failed, by the words apps tell it with. */
