@@ -68,9 +68,13 @@ export async function sweepSeeded(device: string, host: string) {
     process.stderr.write(
       `--- fault sweep on ${device}, exit ${r.code}, ${took} s\n${r.out}\n---\n`,
     );
+    // what the goes take, said before the first and after it, against what they took: the host's load moves it, so the
+    // log keeps it and nothing asserts it
     expect(r.out).toMatch(
-      /^sweeping 1 file: 2 endpoints × 4 faults, 8 more goes, about \S+ at the clean go's pace$/m,
+      /^sweeping 1 file: 2 endpoints × 4 faults, 8 more goes, at least \S+ at the clean go's pace$/m,
     );
+    expect(r.out).toMatch(/^ {2}about \S+ more for the 7 goes left, at the first go's pace$/m);
+    expect(r.out).toMatch(/^swept 8 goes in \S+$/m);
     const record = JSON.parse(readFileSync(join(artifacts, 'run.json'), 'utf8')) as RunRecord;
     const [clean, ...goes] = record.cases;
     expect(clean?.outcome).toBe('passed');

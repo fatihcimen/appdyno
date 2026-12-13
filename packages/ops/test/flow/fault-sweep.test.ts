@@ -165,8 +165,15 @@ describe('a fault sweep', () => {
     // the clean go is under the probe, bodies kept, for the answers' types
     expect(at.probe.started[0]).toEqual({ app: 'dev.app', bodies: true });
     expect(lines.find((l) => l.startsWith('sweeping'))).toMatch(
-      /^sweeping 1 file: 2 endpoints × 4 faults, 8 more goes, about \d+s at the clean go's pace; 1 more past the budget of 2 a file, which --fault-budget raises$/,
+      /^sweeping 1 file: 2 endpoints × 4 faults, 8 more goes, at least \d+s at the clean go's pace; 1 more past the budget of 2 a file, which --fault-budget raises$/,
     );
+    // what the rest may take, once the first is done, and what they all took
+    const said = lines.filter((l) => /^ {2}about |^swept /.test(l));
+    expect(said).toEqual([
+      expect.stringMatching(/^ {2}about \d+s more for the 7 goes left, at the first go's pace$/),
+      expect.stringMatching(/^swept 8 goes in \d+s$/),
+    ]);
+    expect(lines.indexOf(said[0] ?? '')).toBe(lines.findIndex((l) => l.includes('a.flow@500')) + 1);
     const labels = r.record.cases.map((c) => c.label);
     expect(labels).toEqual([
       'a.flow',

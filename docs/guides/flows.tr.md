@@ -355,7 +355,7 @@ Her uç nokta, her biri bir hatayla dört kez daha çalışır; kuralı, bir sen
 - `timeout`: yanıt yok, önce 2 sn tutulur. iOS'ta ardından zaman aşımıyla başarısız olur; Android'de uygulama vazgeçene kadar tutulur.
 - `cut-json`: temiz çalışmanın durumu ve `Content-Type`'ı, kısa kesilmiş bir JSON gövdesiyle; uygulama onu her zamanki gibi ayrıştırır.
 
-Çalıştırma ilk denemeden önce planını söyler: `sweeping 1 file: 2 endpoints × 4 faults, 8 more goes, about 2m10s at the clean go's pace`. Ardından her deneme temiz olanla karşılaştırılır; ilk tutan sonuç geçerlidir:
+Çalıştırma ilk denemeden önce planını, denemelerin en az ne kadar süreceğiyle, yani her biri için temiz çalışmanın süresiyle söyler: `sweeping 1 file: 2 endpoints × 4 faults, 8 more goes, at least 1m17s at the clean go's pace`. Başarısız olan bir deneme daha uzun sürer, çünkü başarısız olan adımı bekler ve bıraktığını okur; bu yüzden ilk deneme bitince çalıştırma geri kalanların onun hızıyla ne kadar sürebileceğini söyler, `about 2m05s more for the 7 goes left, at the first go's pace`, sonuncusundan sonra da ne kadar sürdüklerini, `swept 8 goes in 2m20s`. Ardından her deneme temiz olanla karşılaştırılır; ilk tutan sonuç geçerlidir:
 
 - **crash**: uygulama öldü.
 - **stuck**: uç noktayı ilk çağıran adımdan itibaren bir adımın ekranı, temiz çalışmadakinin oturduğu yerde oturmadı.

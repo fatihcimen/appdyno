@@ -211,10 +211,11 @@ const saidOf = (j: Judged) =>
 /**
  * A run's fault sweep on one device. Each go, the clean one too, stops the app before its rules are set and starts it
  * after, so that none begins on what the one before left. `learn`: a file's clean go, run under the probe with its
- * steps timed, which once it passed keeps the endpoints it called, `budget` at most. `items`: the goes of the files learned since, each a
- * fault of an endpoint, its rule in a `.rules` file in its case's folder, which the go starts with as a scenario's;
- * the plan said once, with what it may take at the clean goes' pace. `run`: a go, with no retry and no line of its
- * own. `watch`: what a go's run leaves, and the go's case once judged against its clean go.
+ * steps timed, which once it passed keeps the endpoints it called, `budget` at most. `items`: the goes of the files
+ * learned since, each a fault of an endpoint, its rule in a `.rules` file in its case's folder, which the go starts
+ * with as a scenario's; the plan said once, with the least it takes at the clean goes' pace, and what the rest may take
+ * once a go is done. `run`: a go, with no retry and no line of its own. `watch`: what a go's run leaves, and the go's
+ * case once judged against its clean go.
  */
 export function faultSweep(
   ctx: ServerContext,
@@ -223,6 +224,8 @@ export function faultSweep(
   log: (line: string) => void,
 ) {
   let learned: Learned[] = [];
+  /** The goes the plan said, how many are done, and when the first began: what the rest may take, said once. */
+  let pace: { goes: number; done: number; began: number } | undefined;
   /** Why a file that ran is not swept, by its label: a retry that passed takes its out. */
   const unswept = new Map<string, string>();
   return {
@@ -270,11 +273,13 @@ export function faultSweep(
       if (now.length === 0) return [];
       const endpoints = now.reduce((n, l) => n + l.endpoints.length, 0);
       const goes = endpoints * FAULTS.length;
+      // the clean go's time, its start's included, is the least a go takes: one that fails waits on its step besides
       const ms = now.reduce((n, l) => n + l.ms * l.endpoints.length * FAULTS.length, 0);
       const more = now.reduce((n, l) => n + l.more, 0);
       log(
-        `sweeping ${now.length} ${now.length === 1 ? 'file' : 'files'}: ${endpoints} ${endpoints === 1 ? 'endpoint' : 'endpoints'} × ${FAULTS.length} faults, ${goes} more goes, about ${took(ms)} at the clean ${now.length === 1 ? "go's" : "goes'"} pace${more > 0 ? `; ${more} more past the budget of ${o.budget} a file, which --fault-budget raises` : ''}`,
+        `sweeping ${now.length} ${now.length === 1 ? 'file' : 'files'}: ${endpoints} ${endpoints === 1 ? 'endpoint' : 'endpoints'} × ${FAULTS.length} faults, ${goes} more goes, at least ${took(ms)} at the clean ${now.length === 1 ? "go's" : "goes'"} pace${more > 0 ? `; ${more} more past the budget of ${o.budget} a file, which --fault-budget raises` : ''}`,
       );
+      pace = { goes, done: 0, began: Date.now() };
       return now.flatMap((l) =>
         l.endpoints.flatMap((endpoint) =>
           FAULTS.map((kind) => {
@@ -329,6 +334,16 @@ export function faultSweep(
         log(
           `  ${broken ? 'BROKEN' : j.outcome === 'not run' ? 'NOT RUN' : 'ok'} ${label}: ${saidOf(j)}`,
         );
+        if (pace) {
+          const { goes, began } = pace;
+          const left = goes - ++pace.done;
+          const ms = Date.now() - began;
+          if (pace.done === 1 && left > 0)
+            log(
+              `  about ${took(ms * left)} more for the ${left} ${left === 1 ? 'go' : 'goes'} left, at the first go's pace`,
+            );
+          if (left === 0) log(`swept ${goes} goes in ${took(ms)}`);
+        }
         // a go that could not run keeps its own failure: the sweep could not judge it
         if (!result) return { ...ran, fault };
         const out = [`${kind} on ${endpoint.key}: ${saidOf(j)}`, `rule: ${rule}`, ran.out]

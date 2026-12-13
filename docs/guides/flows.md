@@ -355,7 +355,7 @@ Each endpoint goes again four times, a fault each, its rule set before the file'
 - `timeout`: no answer, held 2 s first. On iOS it then fails as timed out; on Android it is held until the app gives up.
 - `cut-json`: the clean go's status and `Content-Type`, with a JSON body cut short, so the app parses it as it would.
 
-The run says its plan before the first go: `sweeping 1 file: 2 endpoints × 4 faults, 8 more goes, about 2m10s at the clean go's pace`. Each go is then judged against the clean one, the first that holds:
+The run says its plan before the first go, with the least the goes take, the clean go's time each: `sweeping 1 file: 2 endpoints × 4 faults, 8 more goes, at least 1m17s at the clean go's pace`. A go that fails takes longer, as it waits on the step that failed and reads what it left, so once the first go is done the run says what the rest may take at its pace, `about 2m05s more for the 7 goes left, at the first go's pace`, and after the last how long they took, `swept 8 goes in 2m20s`. Each go is then judged against the clean one, the first that holds:
 
 - **crash**: the app died.
 - **stuck**: from the step that first called the endpoint, a step's screen did not settle where the clean go's did.
