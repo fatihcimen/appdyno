@@ -27,14 +27,21 @@ const adb = (...args: string[]) =>
 const CAP = 'ingress_rate_limit_bytes_per_second';
 
 /**
- * A server killed outright with the emulator's network slow, as a crash or a timeout ends one: the next server, of
- * another state folder as a run of the suites has, finds the device's own record of it, puts the cap back and says so.
+ * A server killed outright with the emulator's network slow and a place fixed, as a crash or a timeout ends one: the next
+ * server, of another state folder as a run of the suites has, finds the device's own record of them, puts back the cap,
+ * the place and the shell's right to mock a location the place turned on, says so, and leaves no record behind.
  */
-describe.skipIf(!EMULATOR)('a cap a killed server left', () => {
+describe.skipIf(!EMULATOR)('what a killed server left', () => {
   const cap = () => adb('shell', `settings get global ${CAP}`).trim();
-  const kept = () => adb('shell', `cat ${KEPT_DIR}/network.json 2>/dev/null; true`).trim();
+  const mock = () =>
+    /MOCK_LOCATION: (\w+)/.exec(
+      adb('shell', 'appops get com.android.shell android:mock_location'),
+    )?.[1] ?? 'default';
+  const kept = (name: string) =>
+    adb('shell', `cat ${KEPT_DIR}/${name}.json 2>/dev/null; true`).trim();
   const states: string[] = [];
   let held = '';
+  let heldMock = '';
   /** A server of a state folder of its own, as a client starts one. */
   const started = async () => {
     const state = mkdtempSync(join(tmpdir(), 'appdyno-killed-'));
@@ -56,6 +63,9 @@ describe.skipIf(!EMULATOR)('a cap a killed server left', () => {
 
   beforeAll(() => {
     held = cap();
+    heldMock = mock();
+    // a right none ever set, so that the place's turning it on shows
+    adb('shell', 'appops set com.android.shell android:mock_location default');
   });
   afterAll(async () => {
     // the emulator as it was for the suites after this one, whatever became of the case, and on its disk
@@ -63,6 +73,7 @@ describe.skipIf(!EMULATOR)('a cap a killed server left', () => {
       'shell',
       /^-?\d+$/.test(held) ? `settings put global ${CAP} ${held}` : `settings delete global ${CAP}`,
     );
+    adb('shell', `appops set com.android.shell android:mock_location ${heldMock}`);
     adb('shell', `rm -rf ${KEPT_DIR}; sleep 3; sync`);
     for (const state of states) await endWhatOutlives(state);
   });
@@ -70,22 +81,30 @@ describe.skipIf(!EMULATOR)('a cap a killed server left', () => {
   it('is put back by the next server, which says so once', async () => {
     const first = await started();
     expect(await said(first, { name: 'network', value: 'slow' })).toContain('a download cap alone');
-    expect(cap()).toBe('29600');
-    expect(JSON.parse(kept())).toMatchObject({ set: '29600', owner: { pid: first.pid } });
+    expect(await said(first, { name: 'location', value: '41.0082,28.9784' })).toContain(
+      'location: 41.008200, 28.978400',
+    );
+    expect([cap(), mock()]).toEqual(['29600', 'allow']);
+    expect(JSON.parse(kept('network'))).toMatchObject({ set: '29600', owner: { pid: first.pid } });
+    expect(JSON.parse(kept('mock_location'))).toMatchObject({ was: 'default', set: 'allow' });
     process.kill(must(first.pid, "the server's pid"), 'SIGKILL');
     await first.stop();
-    // nothing of the killed server put it back
-    expect(cap()).toBe('29600');
+    // nothing of the killed server put them back
+    expect([cap(), mock()]).toEqual(['29600', 'allow']);
     const next = await started();
     try {
       const read = await said(next, { name: 'network' });
       console.log(`after the kill: ${read}`);
-      expect(read).toContain('restored what an ended session left changed: network: full');
-      expect(cap()).toBe(held);
+      const back = read
+        .split('\n')
+        .find((l) => l.startsWith('restored what an ended session left'));
+      for (const one of ['network: full', 'location: the real one', 'mock_location: default'])
+        expect(back).toContain(one);
+      expect([cap(), mock()]).toEqual([held, 'default']);
       expect(await said(next, { name: 'network' })).not.toContain('restored');
-      // its entry goes once the setting put back is on the device's disk
+      // each entry goes once the setting put back is on the device's disk, and the folder with the last
       await new Promise((r) => setTimeout(r, 4_000));
-      expect(kept()).toBe('');
+      expect(adb('shell', 'ls /data/local/tmp')).not.toContain('appdyno.conditions');
     } finally {
       await next.stop();
     }
