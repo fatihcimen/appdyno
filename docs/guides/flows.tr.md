@@ -344,6 +344,37 @@ api.example.com/v1/me delayMs=3000
 
 Bir dosyada `mock from=slow.rules`, flow'un bulunduğu yerde bir senaryo getirir; dosya flow'un klasöründe, orada yoksa `appdyno-network/` içinde aranır: oradaki senaryonun kuralları, çalıştırmanın kendi senaryosununkiler de dahil, kaldırılır ve dosyanın koyduğu öteki her şey kalır. Bir dosyanın kendi `mock` satırları bir senaryonun kurallarından önce gelir; böylece flow'un kendi kuralı ona üstün gelir. `from` ile `capture_network` `mock` da bir `.rules` dosyası alır.
 
+## Hata taraması
+
+`appdyno test flows/ --faults` her dosyaya, sunucusu hata verdiğinde uygulamanın ne yaptığını sorar. Her dosya önce bir kez temiz çalışır; bunu, gövdeleri tutan ve çalışmıyorsa uygulamayı yeniden başlatan ağ probunun bir kaydı altında yapar. Temiz çalışması başarısız olan bir dosya taranmaz. Ardından temiz çalışmanın çağırdığı uç noktalar, ilk çağrıldıkları sırayla alınır: sunucunun kendi verdiği ve sona eren yanıtlar; bir kuralın verdiği, değiştirdiği ya da tuttuğu hiçbiri, resim, akış ya da soket değil. Bir uç nokta bir yöntem, bir host ve bir yoldur; yolun bir sayı, bir UUID ya da uzun bir onaltılık olan parçası herhangi biri olarak alınır, [Biçimi değişen yanıtlar](#biçimi-değişen-yanıtlar)'ın adlandırdığı gibi: `GET api.example.com/v1/items/{id}`. Her dosyanın ilk 3 uç noktası taranır, `--fault-budget N` ile 50'ye kadar; çalıştırma bunların ötesinde kaç tane bıraktığını söyler.
+
+Her uç nokta, her biri bir hatayla dört kez daha çalışır; kuralı, bir senaryonunki gibi dosyanın ilk adımından önce konur:
+
+- `500`: sunucunun hatası, gövdesiz.
+- `offline`: ağ yokmuş gibi.
+- `timeout`: yanıt yok, önce 2 sn tutulur. iOS'ta ardından zaman aşımıyla başarısız olur; Android'de uygulama vazgeçene kadar tutulur.
+- `cut-json`: temiz çalışmanın durumu ve `Content-Type`'ı, kısa kesilmiş bir JSON gövdesiyle; uygulama onu her zamanki gibi ayrıştırır.
+
+Çalıştırma ilk denemeden önce planını söyler: `sweeping 1 file: 2 endpoints × 4 faults, 8 more goes, about 2m10s at the clean go's pace`. Ardından her deneme temiz olanla karşılaştırılır; ilk tutan sonuç geçerlidir:
+
+- **crash**: uygulama öldü.
+- **stuck**: uç noktayı ilk çağıran adımdan itibaren bir adımın ekranı, temiz çalışmadakinin oturduğu yerde oturmadı.
+- **held**: flow geçti.
+- **blank**: hatanın bıraktığı ekran hiçbir şey listelemiyor.
+- **unchanged**: uç noktayı ilk çağıran adım, temiz çalışmadakinin değiştirdiği ekranda hiçbir şeyi değiştirmedi.
+- **handled**: ekran hatayı gösteriyor: iOS'ta bir uyarı ya da sayfa, Android'de bir iletişim kutusu, yani uygulamanın kendi penceresinin üstünde ondan küçük bir başka penceresi, sözcükleri ne olursa olsun; yoksa İngilizce bir hata sözcüğü taşıyan bir satır, sözcük bütün olarak ve büyük küçük harf fark etmeksizin: `error`, `failed`, `couldn't`, `can't`, `unable`, `try again`, `retry`, `offline`, `no connection`, `timed out`, `went wrong` ya da `unavailable` gibi.
+- **no error shown**: flow başarısız oldu ve ekran nedenine dair bir şey söylemedi. Bir uygulamanın kendi sözcükleri ya da başka bir dil bu sözcüklerin hiçbirini söylemeyebilir; bu yüzden bu bir uyarıdır.
+
+Bir crash, stuck, blank ya da unchanged ekran denemenin durumunu ve çalıştırmayı başarısız kılar. Her deneme kendi başına bir durumdur ve çıktıda, sayfada, uç noktayı, hatayı, kuralı, sonucu ve adımını durumun `fault` alanı olarak tutan `run.json`'da ve `system-out`'unun bunlarla başladığı JUnit'te `list.flow@500 GET api.example.com/v1/items/{id}` diye adlandırılır. Kural, durumun klasöründeki `fault.rules` dosyasındadır; üstündeki bir satır neyle yanıt verdiğini söyler ve sayfadan yeniden çalıştırılan bir deneme, `--scenarios`'ın yaptığı gibi onunla çalışır. Kararın ardından bir tablo her denemeye bir satır ayırır ve bozulan her birinin resmini verir:
+
+```
+faults: 8 goes on 1 file, 4 broken
+  list.flow  GET api.example.com/v1/items  500      handled at step 6: Couldn't load the list. Try again
+  list.flow  GET api.example.com/v1/promo  500      CRASH at step 7, emulator-5554/list.flow_500_GET_api.example.com_v1_promo/screen.jpg
+```
+
+Bir hatayla yapılan deneme bir kez çalışır: `--retries` temiz çalışmanındır. `--faults` tek bir cihazda tarar ve `--parallel`, `--each-device`, `--scenarios`, `--record-network`, `--replay-network` ve `--measure` ile birlikte kullanılmaz.
+
 ## Ekran görüntüleri, görsel denetimler ve ayarlar
 
 `screenshot home` ekranı `home.png` olarak kaydeder: `appdyno test` içinde `<artifacts>/<device>/<file>/` altına, bir hatanın bıraktıklarının yanına, `run_flow run` içinde ise `./appdyno-screenshots/` altına. Yeniden bir çalıştırma onu yeniden çeker.

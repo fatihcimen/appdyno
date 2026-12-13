@@ -344,6 +344,37 @@ api.example.com/v1/me delayMs=3000
 
 In a file, `mock from=slow.rules` brings in a scenario where the flow stands, found from the flow's folder, or else in `appdyno-network/`: the rules of the scenario there go, the run's own among them, and the rest of what the file set stays. A file's own `mock` lines go before a scenario's rules, so a rule of the flow's own wins over it. `capture_network` `mock` with `from` takes a `.rules` file too.
 
+## Faults
+
+`appdyno test flows/ --faults` asks of each file what the app does when its server fails. Each file runs once clean, under a capture by the network probe, which keeps bodies and restarts the app where none runs; a file whose clean go fails is not swept. The endpoints the clean go called are then taken in the order it first called them: the server's own answers that ended, none a rule made, changed or held, no picture, no stream or socket. An endpoint is a method, a host and a path, a part of the path that is a number, a UUID or a long hex taken as any, as [Answers that change shape](#answers-that-change-shape) names one: `GET api.example.com/v1/items/{id}`. The first 3 of each file are swept, `--fault-budget N` up to 50, and the run says how many it left past them.
+
+Each endpoint goes again four times, a fault each, its rule set before the file's first step as a scenario's is:
+
+- `500`: the server's error, with no body.
+- `offline`: as with no network.
+- `timeout`: no answer, held 2 s first. On iOS it then fails as timed out; on Android it is held until the app gives up.
+- `cut-json`: the clean go's status and `Content-Type`, with a JSON body cut short, so the app parses it as it would.
+
+The run says its plan before the first go: `sweeping 1 file: 2 endpoints × 4 faults, 8 more goes, about 2m10s at the clean go's pace`. Each go is then judged against the clean one, the first that holds:
+
+- **crash**: the app died.
+- **stuck**: from the step that first called the endpoint, a step's screen did not settle where the clean go's did.
+- **held**: the flow passed.
+- **blank**: the screen the failure left lists nothing.
+- **unchanged**: the step that first called the endpoint changed nothing on the screen, where the clean go's did.
+- **handled**: the screen shows the failure: an alert or a sheet on iOS, or a dialog on Android, an app's window over another of its own and smaller, whatever its words; else a line with an error's words in English, whole and in any case, as `error`, `failed`, `couldn't`, `can't`, `unable`, `try again`, `retry`, `offline`, `no connection`, `timed out`, `went wrong` or `unavailable`.
+- **no error shown**: the flow failed and the screen said nothing of why. An app's own words, or another language, may say none of those words, so this is a warning.
+
+A crash, a stuck, a blank or an unchanged screen fails the go's case, and the run. Each go is a case of its own, named `list.flow@500 GET api.example.com/v1/items/{id}` in the output, the page, `run.json`, which keeps the endpoint, the fault, the rule, the outcome and its step as the case's `fault`, and JUnit, where its `system-out` opens with them. The rule is in `fault.rules` in the case's folder, a line above it saying what it answered with, and a go run again from the page runs on it, as `--scenarios` does. After the verdict a table has a row each go, with the picture of each broken one:
+
+```
+faults: 8 goes on 1 file, 4 broken
+  list.flow  GET api.example.com/v1/items  500      handled at step 6: Couldn't load the list. Try again
+  list.flow  GET api.example.com/v1/promo  500      CRASH at step 7, emulator-5554/list.flow_500_GET_api.example.com_v1_promo/screen.jpg
+```
+
+A go with a fault runs once: `--retries` is the clean go's. `--faults` sweeps on one device, and goes without `--parallel`, `--each-device`, `--scenarios`, `--record-network`, `--replay-network` and `--measure`.
+
 ## Screenshots, visual checks and settings
 
 `screenshot home` saves the screen as `home.png`: in `appdyno test` under `<artifacts>/<device>/<file>/`, beside what a failure leaves, and in `run_flow run` under `./appdyno-screenshots/`. A run again takes it anew.

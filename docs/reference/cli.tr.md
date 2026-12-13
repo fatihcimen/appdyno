@@ -60,7 +60,7 @@ appdyno path [--remove]
 appdyno devices
 appdyno version
 appdyno goal reproduce_bug|check_slowdown|make_regression_test [--device S] [--app A] [--flow file] [--measure launch|scroll|file] [--new]
-appdyno test <dir or files> [--device S]... [--param NAME=value]... [--env-file F] [--tag T]... [--exclude-tag T]... [--shard i/n [--timings file]] [--parallel [--each-device] [--force]] [--artifacts dir] [--junit file] [--sarif file] [--pr-body file] [--no-report] [--no-annotations] [--share] [--wait S] [--retries N [--fail-on-flaky]] [--update-baselines] [--measure [--iterations N] [--measurements dir] [--measure-tag T] [--remeasure N] [--inconclusive fail|pass]] [--no-setup] [--no-passcode] [--video off|on-failure|always] [--record-network] [--replay-network] [--scenarios a,b]
+appdyno test <dir or files> [--device S]... [--param NAME=value]... [--env-file F] [--tag T]... [--exclude-tag T]... [--shard i/n [--timings file]] [--parallel [--each-device] [--force]] [--artifacts dir] [--junit file] [--sarif file] [--pr-body file] [--no-report] [--no-annotations] [--share] [--wait S] [--retries N [--fail-on-flaky]] [--update-baselines] [--measure [--iterations N] [--measurements dir] [--measure-tag T] [--remeasure N] [--inconclusive fail|pass]] [--no-setup] [--no-passcode] [--video off|on-failure|always] [--record-network] [--replay-network] [--scenarios a,b] [--faults [--fault-budget N]]
 appdyno test merge <dir>... --out dir [--allow-mixed] [--junit file] [--sarif file] [--pr-body file] [--inconclusive fail|pass]
 appdyno test share <dir> [--zip file] [--with video] [--without video,logs,trees]
 appdyno test comment <dir> [--out file]
@@ -119,6 +119,8 @@ appdyno perf survey --app A [--device S] [--measurements dir] [--share]
 `test --record-network`, her dosyanın sunucusunun geçen bir denemeye verdiği yanıtları temizleyerek dosyanın yanındaki bir HAR'a yazar; `--replay-network` de her dosyayı sunucu olmadan kendi kaydında çalıştırır ve kaydın tutmadığı bir istek başarısız olur: bkz. [Bir çalıştırmanın ağı, kaydedilmiş ve yeniden oynatılmış](../guides/flows.tr.md#bir-çalıştırmanın-ağı-kaydedilmiş-ve-yeniden-oynatılmış).
 
 `test --scenarios offline,slow` her dosyayı her senaryoda bir kez çalıştırır; senaryo `appdyno-network/` içindeki, adıyla anılan bir kurallar dosyası ya da yoluyla anılan bir `.rules` dosyasıdır ve her çift `login.flow@offline` adlı bir durumdur: bkz. [Senaryolar](../guides/flows.tr.md#senaryolar).
+
+`test --faults` her dosyayı önce bir kez temiz, ardından çağırdığı her uç nokta için yeniden çalıştırır; ilk 3 uç noktayı (`--fault-budget N`, 50'ye kadar) bir 500, ağ yokluğu, bir zaman aşımı ve kesik bir JSON gövdesiyle, her birini bir durum olarak dener. Önce planını ve denemelerin ne kadar sürebileceğini söyler; uygulamanın çöktüğü ya da bir ekranın takıldığı, boş kaldığı ya da değişmediği deneme başarısız olur, ekranı hatayı bir uyarı, bir iletişim kutusu ya da bir hata sözcüğüyle gösteren deneme geçer: bkz. [Hata taraması](../guides/flows.tr.md#hata-taraması).
 
 ## Sunucu seçenekleri
 

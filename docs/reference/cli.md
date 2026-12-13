@@ -60,7 +60,7 @@ appdyno path [--remove]
 appdyno devices
 appdyno version
 appdyno goal reproduce_bug|check_slowdown|make_regression_test [--device S] [--app A] [--flow file] [--measure launch|scroll|file] [--new]
-appdyno test <dir or files> [--device S]... [--param NAME=value]... [--env-file F] [--tag T]... [--exclude-tag T]... [--shard i/n [--timings file]] [--parallel [--each-device] [--force]] [--artifacts dir] [--junit file] [--sarif file] [--pr-body file] [--no-report] [--no-annotations] [--share] [--wait S] [--retries N [--fail-on-flaky]] [--update-baselines] [--measure [--iterations N] [--measurements dir] [--measure-tag T] [--remeasure N] [--inconclusive fail|pass]] [--no-setup] [--no-passcode] [--video off|on-failure|always] [--record-network] [--replay-network] [--scenarios a,b]
+appdyno test <dir or files> [--device S]... [--param NAME=value]... [--env-file F] [--tag T]... [--exclude-tag T]... [--shard i/n [--timings file]] [--parallel [--each-device] [--force]] [--artifacts dir] [--junit file] [--sarif file] [--pr-body file] [--no-report] [--no-annotations] [--share] [--wait S] [--retries N [--fail-on-flaky]] [--update-baselines] [--measure [--iterations N] [--measurements dir] [--measure-tag T] [--remeasure N] [--inconclusive fail|pass]] [--no-setup] [--no-passcode] [--video off|on-failure|always] [--record-network] [--replay-network] [--scenarios a,b] [--faults [--fault-budget N]]
 appdyno test merge <dir>... --out dir [--allow-mixed] [--junit file] [--sarif file] [--pr-body file] [--inconclusive fail|pass]
 appdyno test share <dir> [--zip file] [--with video] [--without video,logs,trees]
 appdyno test comment <dir> [--out file]
@@ -119,6 +119,8 @@ appdyno perf survey --app A [--device S] [--measurements dir] [--share]
 `test --record-network` writes the answers each file's server gave a go that passed to a HAR beside the file, cleaned, and `--replay-network` runs each file on its own, with no server, a request it does not hold failing: see [A run's network, recorded and replayed](../guides/flows.md#a-runs-network-recorded-and-replayed).
 
 `test --scenarios offline,slow` runs each file once in each scenario, a file of rules in `appdyno-network/` by its name or a `.rules` file by its path, each pair a case named `login.flow@offline`: see [Scenarios](../guides/flows.md#scenarios).
+
+`test --faults` runs each file once clean, then again for each endpoint it called, the first 3 (`--fault-budget N`, up to 50), with a 500, no network, a timeout and a cut JSON body, a case each. It says its plan and what the goes may take first, and a go fails where the app crashed or a screen stuck, went blank or did not change; one whose screen showed the failure, by an alert, a dialog or an error's words, passes: see [Faults](../guides/flows.md#faults).
 
 ## Server options
 

@@ -6,6 +6,7 @@ import {
   DEFAULT_POLICY,
   endVideos,
   envValues,
+  FAULT_BUDGET,
   flowFiles,
   flowsFor,
   flowsTagged,
@@ -233,6 +234,7 @@ export async function testCommand(
   const iterations = Number(values.iterations ?? JOURNEY_ITERATIONS);
   const retries = Number(values.retries ?? 0);
   const remeasure = Number(values.remeasure ?? REMEASURE.times);
+  const faults = values.faults ? Number(values['fault-budget'] ?? FAULT_BUDGET) : undefined;
   const shard = values.shard === undefined ? undefined : shardOf(values.shard);
   const lane = values.lane === undefined ? undefined : shardOf(values.lane);
   const video = values.video === undefined || isVideoMode(values.video) ? values.video : null;
@@ -247,6 +249,7 @@ export async function testCommand(
     !Number.isInteger(remeasure) ||
     remeasure < 0 ||
     remeasure > REMEASURE.most ||
+    (faults !== undefined && (!Number.isInteger(faults) || faults < 1)) ||
     (values.inconclusive !== undefined && !isInconclusiveAs(values.inconclusive)) ||
     video === null
   ) {
@@ -333,6 +336,7 @@ export async function testCommand(
       ...(values['record-network'] && { network: 'record' as const }),
       ...(values['replay-network'] && { network: 'replay' as const }),
       ...(values.scenarios !== undefined && { scenarios: values.scenarios.split(',') }),
+      ...(faults !== undefined && { faults }),
       ...(values.parallel && {
         parallel: {
           command: [...self, 'test'],
