@@ -18,9 +18,6 @@
 
 - Bir HAR'ın kuralları, `mock from=x.har`, bir adrese giden istekleri önce adlandırdıkları GraphQL işlemiyle, sonra gövdelerinde farklı olan değerlerle, en çok üçüyle, ve birkaçının bir adresi paylaştığı yerde sorgularıyla ayırır; en son yanıtlanan geri kalanını karşılar. Bir saat, bir nonce, bir isteğin kendi kimliği ve gizlenmiş ya da gizlenecek bir değer hiçbir zaman bir istekten sorulmaz ve bir yolun gizli bir parçası herhangi biri olarak alınır. Gövdeler, HAR'ın çalıştırmanın başladığı klasörden yoluyla adlandırılan bir klasöre gider; böylece iki klasördeki iki `login.har` artık birbirinin gövdelerinin üzerine yazmaz.
 - Android 13'ten itibaren, `edge` ya da `3g` gibi bir hız adıyla `set_device network`, `slow` gibi, bir emulator'da da bir telefondaki gibi cihazın indirmelerini o hıza sınırlar; önceden konsol bir emulator'ın yalnızca mobil ağını yavaşlatıyordu, bir telefon da adı reddediyordu.
-
-### Değişenler
-
 - appdyno'nun API 36 ya da 37 image'ından yaptığı emulator kendi penceresi olmadan ve sessiz başlar: resmi, hub'ın ve `show_mirror`'ın gösterdiği gibi, appdyno'nun penceresindedir. Penceresi olmayan bir emulator panosunu Mac'le paylaşmadığından pano araçları ve C, X ya da V ile birlikte Command ya da Control artık onda, buradaki her emulator penceresizken, çalışır; penceresi olan biri, tam bir emulator ya da Android Studio'nun başlattığı biri, onları yine reddeder. Emulator'ın kendi penceresi için onu tam yapın ya da `APPDYNO_EMULATOR_ARGS` ile başlatın.
 
 ### Düzeltilenler

@@ -18,9 +18,6 @@
 
 - A HAR's rules, `mock from=x.har`, tell requests to one address apart by the GraphQL operation they name first, then by the values of their bodies that differed, three at most, and by their query where several share an address; the one answered last takes the rest. A time, a nonce, a request's own id and a value that was hidden or would be are never asked of a request, and a hidden part of a path is taken as any. The bodies go to a folder named by the HAR's path from the folder the run started in, so two `login.har` in two folders no longer write over each other's.
 - From Android 13, `set_device network` with a speed's name, as `edge` or `3g`, caps the device's downloads at that speed on an emulator as on a phone, as `slow` does, where the console slowed an emulator's mobile network alone and a phone refused the name.
-
-### Changed
-
 - An emulator appdyno makes of an API 36 or 37 image starts with no window of its own and no sound: its picture is in appdyno's window, as the hub and `show_mirror` show it. As an emulator with no window shares no clipboard with the Mac, the clipboard tools and Command or Control with C, X or V now work on it, while every emulator here has no window; one with its window, a full one or one Android Studio starts, still refuses them. For the emulator's own window, make it full or start it with `APPDYNO_EMULATOR_ARGS`.
 
 ### Fixed
