@@ -57,6 +57,28 @@ static void checkBarByPage(void) {
   [stage handle:@"quit" message:@{}];
 }
 
+/// A pop-up told the list again keeps its items and says each as the list now has it: one gone, one renamed into a name
+/// another has, the device chosen gone and back.
+static void checkToldAgain(void) {
+  // aimed at nothing that acts: no item is chosen here
+  NSPopUpButton *choice = MVDeviceChoice([NSObject new], @selector(description));
+  NSDictionary *a = simulator(@"SIM-A", @"iPhone 17", @"running"), *b = simulator(@"SIM-B", @"iPad Air", @"running"), *c = simulator(@"SIM-C", @"iPhone SE", @"shutdown");
+  MVFillDeviceChoice(choice, @[a, b, c], b, nil);
+  NSMenuItem *kept = choice.itemArray.firstObject;
+  NSString *all = offered(choice), *picked = choice.selectedItem.title;
+  NSMutableDictionary *twin = [c mutableCopy];
+  twin[@"name"] = @"iPhone 17";
+  twin[@"detail"] = @"Second";
+  MVFillDeviceChoice(choice, @[a, twin], b, nil);
+  NSString *gone = offered(choice), *none = choice.selectedItem.title;
+  MVFillDeviceChoice(choice, @[a, b], b, ^BOOL(NSDictionary *device) {
+    return device != a;
+  });
+  NSString *back = offered(choice);
+  BOOL same = choice.itemArray.firstObject == kept;
+  MVCheck(@"places: a device pop-up told the list again keeps its items and says each as the list now has it", [all isEqual:@"iPhone 17|iPad Air|iPhone SE"] && [picked isEqual:@"iPad Air"] && [gone isEqual:@"*No device chosen|iPhone 17|iPhone 17 — Second"] && [none isEqual:@"No device chosen"] && [back isEqual:@"*iPhone 17|iPad Air"] && [choice.selectedItem.title isEqual:@"iPad Air"] && same, [NSString stringWithFormat:@"%@ / %@ / %@, the first item kept %d", all, gone, back, same]);
+}
+
 void MVCheckPlaceDevice(void) {
   NSMutableArray<NSDictionary *> *said = [NSMutableArray array];
   MVTapEmits(^(NSDictionary *message) {
@@ -88,5 +110,6 @@ void MVCheckPlaceDevice(void) {
   [hub showDevice:devices[0]];
   MVCheck(@"places: the device a page kept comes back as the page goes, with nothing asked of the parent", !hub.placeShown && [hub.chosenSerial isEqual:@"SIM-A"] && !toldSelect(said), said.description);
   checkBarByPage();
+  checkToldAgain();
   MVTapEmits(nil);
 }
