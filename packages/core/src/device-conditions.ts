@@ -175,6 +175,19 @@ export type DeviceSettings = {
   persist?(): Promise<void>;
   /** The CA certificates the device trusts beside the system's own, by their SHA-256 as `X509Certificate` writes it. */
   readonly certificates?: DeviceCertificates;
+  /** What this tool changed, written on the device itself: none where it has no place of this tool's to keep it. */
+  readonly record?: DeviceRecord;
+};
+
+/**
+ * The conditions this tool changed and has yet to put back, kept on the device beside this Mac's own record, an entry a
+ * name: it lasts through the device's reboot, and a process with another state folder reads it too.
+ */
+export type DeviceRecord = {
+  /** Each entry by its name, as written; none where the device holds none. */
+  read(): Promise<Record<string, string>>;
+  /** Writes `name`'s entry, or takes it off where `entry` is undefined. */
+  write(name: string, entry: string | undefined): Promise<void>;
 };
 
 /** What `call` does with a call: one comes in from the number, is answered, or ends. */

@@ -9,6 +9,7 @@ import { AndroidLocale } from './locale.js';
 import { isOwn, ownParts } from './own-settings.js';
 import { AndroidPower } from './power.js';
 import { AndroidRadios, OVER_ITS_NETWORK } from './radios.js';
+import { AndroidRecord } from './record-kept.js';
 import { AndroidScale } from './scale.js';
 import { AndroidShaping } from './shaping.js';
 import { AndroidSight } from './sight.js';
@@ -113,11 +114,13 @@ export class AndroidSettings implements DeviceSettings {
     );
     this.radios = new AndroidRadios(this.sh, serial);
     this.certificates = new AndroidCertificates(adb, serial);
+    this.record = new AndroidRecord(adb, serial);
     this.own = ownParts(this.sh, this.power, OVER_ITS_NETWORK.test(serial));
   }
 
   private sh = (c: string) => shellOf(this.adb, this.serial)(c);
   readonly certificates: AndroidCertificates;
+  readonly record: AndroidRecord;
   private readonly locale: AndroidLocale;
   private readonly scale = new AndroidScale(this.sh);
   private readonly fold: AndroidFold;

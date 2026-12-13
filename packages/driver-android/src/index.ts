@@ -13,6 +13,7 @@ export { androidScreen } from './platform-screen.js';
 export { HOLDS_COMPOSE, NOT_DEBUGGABLE, PLACED_BY_COMPOSE } from './view-placing.js';
 export { ANDROID_PAGES } from './settings-pages.js';
 export { TEST_LOCATION, TEST_TAG } from './location.js';
+export { KEPT_DIR } from './record-kept.js';
 export { AndroidEmulators, avdDir, emulatorBin } from './emulators.js';
 export { LEAN_PROFILES, setAvdLean } from './emulator-lean.js';
 export { AndroidAgentLauncher, agentApk } from './agent.js';

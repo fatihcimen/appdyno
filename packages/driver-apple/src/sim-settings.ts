@@ -24,6 +24,7 @@ import {
 } from './sim-ctl.js';
 import { SIM_CANNOT } from './sim-events.js';
 import { SimulatorFold } from './sim-fold.js';
+import { SimRecord } from './sim-record.js';
 import { setStatusBar, statusBar } from './sim-status-bar.js';
 import { helperBinary } from './simhelper.js';
 import type { Simctl } from './simctl.js';
@@ -84,11 +85,13 @@ export class SimulatorSettings implements DeviceSettings {
   ) {
     this.certificates = new SimulatorCertificates(simctl, udid);
     this.appearance = new SimulatorAppearance(ctl);
+    this.record = new SimRecord(udid);
   }
 
   private readonly appearance: SimulatorAppearance;
 
   readonly certificates: SimulatorCertificates;
+  readonly record: SimRecord;
 
   /** The runner comes up before a turn is written down, where a read alone would not start it. */
   async willChange(name: SettingName) {
