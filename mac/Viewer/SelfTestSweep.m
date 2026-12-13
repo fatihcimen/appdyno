@@ -108,8 +108,11 @@ static NSDictionary *device(NSString *id, NSString *kind, NSString *state, NSStr
 }
 
 static NSDictionary *catalog(BOOL android) {
+  // as appdyno lists them, the newest last, which the sheet takes first: a system whose API has a lean profile says so
   if (android) return @{@"models": @[@{@"name": @"Pixel 9 Pro XL", @"id": @"pixel_9_pro_xl"}],
-                        @"systems": @[@{@"id": @"system-images;android-36;google_apis_playstore;arm64-v8a"}, @{@"id": @"system-images;android-34;google_apis;arm64-v8a"}]};
+                        @"systems": @[@{@"id": @"system-images;android-34;google_apis;arm64-v8a"},
+                                      @{@"id": @"system-images;android-36;google_apis_playstore;arm64-v8a",
+                                        @"lean": @YES}]};
   return @{@"models": @[@{@"name": @"iPhone 17 Pro", @"id": @"a"}],
            @"systems": @[@{@"name": @"iOS 26.5",
                            @"id": @"s1",
