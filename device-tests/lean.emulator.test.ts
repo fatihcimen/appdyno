@@ -1,0 +1,105 @@
+import { mkdtempSync, existsSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, describe, expect, it } from 'vitest';
+import { opsOn, type Answer } from './helpers.js';
+import { Adb, AndroidEmulators, androidProvider, avdDir, inCall, run } from './workspace.js';
+
+/**
+ * An emulator appdyno makes is lean, and drives as any other. One is made here of the newest Android image installed
+ * that has a lean profile, named appdyno-leanavd-<pid>: its mark is read in its folder, then it boots, and its own
+ * process is read for the lean flags, list_devices for the word, and the guest for its RAM and that it still takes
+ * itself for a device of normal RAM; then it is launched into, read and shot over the tools, shut down and deleted. A
+ * full one is made beside it and deleted unbooted, as it would open a window and sound on this Mac. Runs with
+ * APPDYNO_ANDROID_SERIAL naming an emulator, for a Mac with emulators; that one is not touched.
+ */
+const RUN = (process.env.APPDYNO_ANDROID_SERIAL ?? '').startsWith('emulator-');
+const LONG_MS = 600_000;
+const adb = new Adb();
+const emulators = new AndroidEmulators(adb);
+const system = RUN
+  ? (await emulators.catalog())?.systems.findLast((s) => s.lean && !s.fetch)
+  : undefined;
+if (RUN && !system) console.log('lean.emulator skips: no Android image here has a lean profile');
+
+const ok = <A extends Answer>(r: A) => {
+  expect(r.error ? r.text : '').toBe('');
+  return r;
+};
+
+describe.skipIf(!system)('a lean emulator', () => {
+  const shots = mkdtempSync(join(tmpdir(), 'appdyno-lean-'));
+  const name = (kind: string) => `appdyno-leanavd-${kind}-${String(process.pid)}`;
+  const made: string[] = [];
+  let serial = '';
+  const gone = (avd: string) => {
+    rmSync(join(avdDir(), `${avd}.avd`), { recursive: true, force: true });
+    rmSync(join(avdDir(), `${avd}.ini`), { force: true });
+  };
+  afterAll(async () => {
+    if (serial) await emulators.shutdown(serial).catch(() => undefined);
+    for (const avd of made) gone(avd);
+  }, 120_000);
+  const make = async (kind: 'lean' | 'full') => {
+    const notes: string[] = [];
+    const avd = await inCall({ notes }, () =>
+      emulators.create({
+        name: name(kind),
+        model: 'pixel_7',
+        system: system?.id ?? '',
+        full: kind === 'full',
+      }),
+    );
+    made.push(avd);
+    return { avd, notes, marked: existsSync(join(avdDir(), `${avd}.avd/appdyno-lean`)) };
+  };
+
+  it('is made marked lean, as its answer says, and a full one beside it is not', async () => {
+    const full = await make('full');
+    expect([full.marked, full.notes]).toEqual([false, []]);
+    gone(full.avd);
+    const lean = await make('lean');
+    expect(lean.marked).toBe(true);
+    expect(lean.notes).toEqual([expect.stringMatching(/^made lean: it starts with -lowram /)]);
+  });
+
+  it(
+    'boots with the lean flags, which list_devices reads, to a guest of its own RAM that is no low-RAM device',
+    async () => {
+      const avd = name('lean');
+      serial = await emulators.boot(avd);
+      const { stdout } = await run('ps', ['-axww', '-o', 'args=']);
+      const qemu = stdout.split('\n').find((l) => l.includes(`-avd ${avd} `));
+      for (const flag of ['-lowram', '-no-audio', '-no-window']) expect(qemu).toContain(` ${flag}`);
+      const listed = (await androidProvider(adb).list()).find((d) => d.serial === serial);
+      expect(listed?.model).toMatch(/^lean /);
+      const kb = Number(/MemTotal:\s+(\d+)/.exec(await adb.exec(serial, 'cat /proc/meminfo'))?.[1]);
+      // the AVD's own 2048 MB, less what the kernel keeps: 2560 MB were it raised
+      expect(kb).toBeGreaterThan(1_900_000);
+      expect(kb).toBeLessThan(2_100_000);
+      expect((await adb.exec(serial, 'pm has-feature android.hardware.ram.normal')).trim()).toBe(
+        'true',
+      );
+    },
+    LONG_MS,
+  );
+
+  it(
+    'is launched into, read and shot over the tools, its picture by the emulator with no window',
+    async () => {
+      expect(serial).not.toBe('');
+      const { call, ctx } = opsOn(androidProvider(adb), serial, 'com.android.settings');
+      try {
+        ok(await call('launch_app'));
+        const screen = ok(await call('read_screen'));
+        expect(screen.text).toMatch(/Network|Display|Battery/);
+        ok(await call('take_screenshot', { file: join(shots, 'lean.png') }));
+        expect(existsSync(join(shots, 'lean.png'))).toBe(true);
+      } finally {
+        await ctx.end().catch(() => []);
+        ctx.close();
+      }
+    },
+    LONG_MS,
+  );
+});
