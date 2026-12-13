@@ -157,9 +157,9 @@ describe('launching an app', () => {
     const held = device(':appdyno-end:\n');
     expect(await held.d.appRunning('a.b')).toBe(false);
     expect(held.ran).toEqual([
-      `pidof 'a.b' >/dev/null && ! ${heldForDialog('a.b')} && echo up; echo :appdyno-end:`,
+      `p=$(pidof 'a.b') && ! ${heldForDialog('a.b')} && echo "$p"; echo :appdyno-end:`,
     ]);
-    expect(await device('up\n:appdyno-end:\n').d.appRunning('a.b')).toBe(true);
+    expect(await device('4242\n:appdyno-end:\n').d.appRunning('a.b')).toBe(true);
   });
 
   it('takes an answer that a connection ended cleanly in the middle of for a device gone, not for no process', async () => {

@@ -8,6 +8,8 @@ import { probed } from '../src/net-probe.js';
 import { AndroidNetwork } from '../src/network.js';
 
 const APP = 'dev.app';
+/** The ask for the app's live processes: by pidof, none kept for a crash dialog. */
+const LIVE = /^p=\$\(pidof 'dev\.app'\) && ! .*rashing=true.* && echo "\$p"/;
 const SERIAL = 'emulator-5554';
 
 /** A device that answers by what each command starts with, and keeps every command it was sent. */
@@ -148,6 +150,8 @@ describe('the probe of an Android app', () => {
     const { adb, ran } = fakeAdb([
       [/resolve-activity/, 'dev.app/.Main\n'],
       [/^am start -S -D/, 'Error: stopped here\n'],
+      // its process up, and not one the system keeps for a crash dialog
+      [LIVE, '4242\n:appdyno-end:\n'],
       [/pidof 'dev\.app'/, '4242\n'],
     ]);
     const screen = {} as ConstructorParameters<typeof AndroidApps>[2];
@@ -164,12 +168,52 @@ describe('the probe of an Android app', () => {
     expect(ran.find((c) => c.startsWith('am start'))).toMatch(
       /^am start -S -D --suspend .* -n 'dev\.app\/\.Main' --es 'flag' 'on' 2>&1/,
     );
-    // a launch that brings a running app to the front starts no process, and the probe in it stays
-    ran.length = 0;
-    await apps.start(APP).catch(() => undefined);
-    expect(ran.some((c) => c.includes('-D --suspend'))).toBe(false);
+    // a launch that brings the app to the front, running in the process the probe went into, starts no process, and
+    // the probe in it stays; as does one where no process was noted, as a capture begun before pids were kept
+    for (const pid of [4242, undefined]) {
+      probed.write(SERIAL, {
+        app: APP,
+        port: 40123,
+        ca: '/x/ca.pem',
+        marker: '/m/appdyno-net-0a1b2c3d',
+        ...(pid && { pid }),
+      });
+      ran.length = 0;
+      await apps.start(APP).catch(() => undefined);
+      expect(ran.some((c) => c.includes('-D --suspend'))).toBe(false);
+      expect(ran.some((c) => c.includes('am start -W'))).toBe(true);
+    }
     ran.length = 0;
     await apps.launchWith('dev.other', {}).catch(() => undefined);
     expect(ran.some((c) => c.includes('-D --suspend'))).toBe(false);
+  });
+
+  it('puts the probe in a start of an app a crash ended, kept for its dialog or started again by the system', async () => {
+    const screen = {} as ConstructorParameters<typeof AndroidApps>[2];
+    // the crash's process, which the system marks crashing until its dialog is answered; one it started by itself
+    for (const live of [':appdyno-end:\n', '5151\n:appdyno-end:\n']) {
+      const { adb, ran } = fakeAdb([
+        [/resolve-activity/, 'dev.app/.Main\n'],
+        [/^am start -S -D/, 'Error: stopped here\n'],
+        [LIVE, live],
+        [/pidof 'dev\.app'/, '4242\n'],
+      ]);
+      probed.write(SERIAL, {
+        app: APP,
+        port: 40123,
+        ca: '/x/ca.pem',
+        marker: '/m/appdyno-net-0a1b2c3d',
+        pid: 4242,
+      });
+      await expect(new AndroidApps(adb, SERIAL, screen).start(APP)).rejects.toMatchObject({
+        code: 'APP_NOT_RUNNING',
+      });
+      expect(
+        ran.find((c) => c.startsWith('am start')),
+        live,
+      ).toMatch(/^am start -S -D --suspend .* -n 'dev\.app\/\.Main' +2>&1/);
+      // and no plain start, which would bring to the front a process the probe is not in
+      expect(ran.some((c) => c.includes('am start -W'))).toBe(false);
+    }
   });
 });

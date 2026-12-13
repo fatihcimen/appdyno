@@ -19,10 +19,10 @@ import { launcherArg } from './launcher.js';
 import { apkId, apkNames } from './apk-names.js';
 import { apksFor, inFolder } from './bundle.js';
 import { buildVariant } from './build.js';
-import { stopIfHeld } from './crashes.js';
+import { androidLive, stopIfHeld } from './crashes.js';
 import { runJobs } from './jobs.js';
 import { androidLinks } from './links.js';
-import { probed, startProbed } from './net-probe.js';
+import { probed, startProbed, type Probed } from './net-probe.js';
 import { AndroidPermissions } from './permissions.js';
 import { engineShipped, shipsRead } from './views.js';
 import {
@@ -394,15 +394,22 @@ export class AndroidApps implements AppManager {
   }
 
   /**
+   * Whether the app runs in the process the probe went into. After a crash it does not: the system holds the dead
+   * process for its crash dialog, or starts the app again by itself for the screen under the one that crashed, with no
+   * probe in it. A plain start would bring either to the front, and the capture would see none of its requests.
+   */
+  private async probeIn({ app, pid }: Probed) {
+    const live = await androidLive(this.adb, this.serial, app);
+    return pid === undefined ? live.length > 0 : live.includes(pid);
+  }
+
+  /**
    * Starts the app's launcher activity and waits for it (`am start -W`); a start of a new process puts in the network
-   * probe a capture holds for the app.
+   * probe a capture holds for the app, as does a start of an app whose process is not the one the probe went into.
    */
   async start(app: string, args: string[] = []) {
     const probe = probed.read(this.serial);
-    if (
-      probe?.app === app &&
-      (args.includes('-S') || !(await this.sh(`pidof ${shq(app)}`)).trim())
-    ) {
+    if (probe?.app === app && (args.includes('-S') || !(await this.probeIn(probe)))) {
       const pid = await startProbed(
         this.adb,
         this.serial,

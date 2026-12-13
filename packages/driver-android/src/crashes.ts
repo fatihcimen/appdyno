@@ -294,8 +294,16 @@ export async function androidCrashing(adb: Adb, serial: string, app: string) {
   return (await wholeAnswer(adb, serial, `${heldForDialog(app)} && echo held`)).trim() === 'held';
 }
 
-/** Whether the app has a process: one held for its crash dialog is no running app, dead until the dialog is answered. */
-export async function androidRunning(adb: Adb, serial: string, app: string) {
-  const up = `pidof ${shq(assertPkg(app))} >/dev/null && ! ${heldForDialog(app)} && echo up`;
-  return (await wholeAnswer(adb, serial, up)).trim() === 'up';
+/** The app's live processes by pidof: none where its process is held for its crash dialog, dead until it is answered. */
+export async function androidLive(adb: Adb, serial: string, app: string) {
+  const pkg = shq(assertPkg(app));
+  const live = `p=$(pidof ${pkg}) && ! ${heldForDialog(app)} && echo "$p"`;
+  return (await wholeAnswer(adb, serial, live))
+    .split(/\s+/)
+    .filter((p) => /^\d+$/.test(p))
+    .map(Number);
 }
+
+/** Whether the app has a process: one held for its crash dialog is no running app, dead until the dialog is answered. */
+export const androidRunning = async (adb: Adb, serial: string, app: string) =>
+  (await androidLive(adb, serial, app)).length > 0;
