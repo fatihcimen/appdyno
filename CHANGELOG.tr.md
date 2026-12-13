@@ -18,6 +18,10 @@
 - Bir HAR'ın kuralları, `mock from=x.har`, bir adrese giden istekleri önce adlandırdıkları GraphQL işlemiyle, sonra gövdelerinde farklı olan değerlerle, en çok üçüyle, ve birkaçının bir adresi paylaştığı yerde sorgularıyla ayırır; en son yanıtlanan geri kalanını karşılar. Bir saat, bir nonce, bir isteğin kendi kimliği ve gizlenmiş ya da gizlenecek bir değer hiçbir zaman bir istekten sorulmaz ve bir yolun gizli bir parçası herhangi biri olarak alınır. Gövdeler, HAR'ın çalıştırmanın başladığı klasörden yoluyla adlandırılan bir klasöre gider; böylece iki klasördeki iki `login.har` artık birbirinin gövdelerinin üzerine yazmaz.
 - Android 13'ten itibaren, `edge` ya da `3g` gibi bir hız adıyla `set_device network`, `slow` gibi, bir emulator'da da bir telefondaki gibi cihazın indirmelerini o hıza sınırlar; önceden konsol bir emulator'ın yalnızca mobil ağını yavaşlatıyordu, bir telefon da adı reddediyordu.
 
+### Düzeltilenler
+
+- appdyno'nun yaptığı API 37'li bir emulator artık ihtiyacı olan grafikle, bir Mac'te soğuk `-feature GuestAngle` ile başlar; avdmanager'ın ya da Android Studio'nun yaptığı biri zaten öyle başlıyordu. appdyno image'ın klasörünü AVD'nin `config.ini` dosyasına tam yazar, seçenekler ise yalnızca SDK'nın kökünden yazıldığı yerde veriliyordu; bu yüzden böyle bir emulator, Apple'ın Metal üzerindeki GL'inin akışın ortasında çökerttiği GL yolundan çiziyordu.
+
 ## 1.5.4 - 2026-12-10
 
 appdyno 1.5.4, Renk Olmadan Ayırt Et açılır açılmaz liste noktalarına her durumun kendi işaretini verir ve Loglar panelinde bir arama temizlendiğinde log'un tamamını daha çabuk geri getirir.

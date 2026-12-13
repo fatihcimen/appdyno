@@ -97,6 +97,21 @@ describe('an emulator drawn by ANGLE over Vulkan', () => {
     vi.unstubAllEnvs();
   });
 
+  it("reads the image's API wherever its folder is written from: whole, as appdyno writes it, or from the SDK's root", async () => {
+    await onHost('darwin', () => {
+      const flags = ['-feature', 'GuestAngle', '-no-snapshot-load'];
+      // as appdyno's own AVD has it, which this read missed
+      const whole = `/Users/someone/Library/Android/sdk/${API_37}`;
+      expect(guestAngle(made('37.2.12', whole), 'lane')).toEqual(flags);
+      // as avdmanager and Android Studio write it
+      expect(guestAngle(made('37.2.12', API_37), 'lane')).toEqual(flags);
+      expect(
+        guestAngle(made('37.2.12', whole.replace('android-37.0', 'android-36')), 'lane'),
+      ).toEqual([]);
+    });
+    vi.unstubAllEnvs();
+  });
+
   it('leaves the rest as they were: Linux, an older emulator or image, and what is not known', async () => {
     await onHost('linux', () => expect(guestAngle(made('37.2.12', API_37), 'lane')).toEqual([]));
     await onHost('darwin', () => {

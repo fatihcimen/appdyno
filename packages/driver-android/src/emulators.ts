@@ -18,6 +18,7 @@ import {
 import { DeviceError } from '@appdyno/protocol';
 import type { Adb } from './adb.js';
 import {
+  apiOfAvd,
   fetchable,
   fetchedEmulator,
   fetchedSdk,
@@ -107,7 +108,7 @@ export function guestAngle(bin: string, avd: string): string[] {
   const props = readOr(join(dirname(bin), 'source.properties'));
   const emulator = /^Pkg\.Revision\s*=\s*([\d.]+)/m.exec(props)?.[1];
   const config = readOr(join(avdDir(), `${avd}.avd/config.ini`));
-  const api = Number(/^image\.sysdir\.1\s*=\s*system-images\/android-(\d+)/m.exec(config)?.[1]);
+  const api = apiOfAvd(config) ?? 0;
   const seen = emulator && emulator.localeCompare('37.2.12', 'en', { numeric: true }) >= 0;
   return seen && api >= 37 ? ['-feature', 'GuestAngle', '-no-snapshot-load'] : [];
 }

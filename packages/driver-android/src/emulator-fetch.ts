@@ -82,6 +82,14 @@ export const systemName = (id: string) => {
 };
 
 /** The folder of an image by its id: the SDK's where it has it, else the one fetched here, there or not. */
+/**
+ * The API of an AVD's image, by its config's `image.sysdir.1`: the image's folder whole, as appdyno writes it, or from
+ * the SDK's root, as avdmanager and Android Studio write it.
+ */
+export const apiOfAvd = (config: string) =>
+  Number(/^image\.sysdir\.1\s*=(?:.*\/)?system-images\/android-(\d+)/m.exec(config)?.[1]) ||
+  undefined;
+
 const imageDir = (sdk: string, id: string) => {
   const path = id.split(';').join('/');
   const own = join(sdk, path);

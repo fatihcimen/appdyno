@@ -18,6 +18,10 @@
 - A HAR's rules, `mock from=x.har`, tell requests to one address apart by the GraphQL operation they name first, then by the values of their bodies that differed, three at most, and by their query where several share an address; the one answered last takes the rest. A time, a nonce, a request's own id and a value that was hidden or would be are never asked of a request, and a hidden part of a path is taken as any. The bodies go to a folder named by the HAR's path from the folder the run started in, so two `login.har` in two folders no longer write over each other's.
 - From Android 13, `set_device network` with a speed's name, as `edge` or `3g`, caps the device's downloads at that speed on an emulator as on a phone, as `slow` does, where the console slowed an emulator's mobile network alone and a phone refused the name.
 
+### Fixed
+
+- An API 37 emulator appdyno made now starts with the graphics it needs, `-feature GuestAngle` cold on a Mac, as one made by avdmanager or Android Studio already did. appdyno writes the image's folder whole in the AVD's `config.ini`, and the flags were given only where it was written from the SDK's root, so such an emulator drew by the GL path that Apple's GL over Metal aborted mid-stream.
+
 ## 1.5.4 - 2026-12-10
 
 appdyno 1.5.4 gives list dots each state's own mark as soon as Differentiate Without Color is turned on, and brings the whole log back sooner when a search is cleared in the Logs pane.
