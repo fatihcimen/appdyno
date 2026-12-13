@@ -209,8 +209,9 @@ const saidOf = (j: Judged) =>
   `${j.outcome}${j.step === undefined ? '' : ` at step ${j.step}`}${j.shows ? `: ${j.shows}` : ''}`;
 
 /**
- * A run's fault sweep on one device. `learn`: a file's clean go, run under the probe with its steps timed, which once
- * it passed keeps the endpoints it called, `budget` at most. `items`: the goes of the files learned since, each a
+ * A run's fault sweep on one device. Each go, the clean one too, stops the app before its rules are set and starts it
+ * after, so that none begins on what the one before left. `learn`: a file's clean go, run under the probe with its
+ * steps timed, which once it passed keeps the endpoints it called, `budget` at most. `items`: the goes of the files learned since, each a
  * fault of an endpoint, its rule in a `.rules` file in its case's folder, which the go starts with as a scenario's;
  * the plan said once, with what it may take at the clean goes' pace. `run`: a go, with no retry and no line of its
  * own. `watch`: what a go's run leaves, and the go's case once judged against its clean go.
@@ -239,7 +240,13 @@ export function faultSweep(
           await go.onStep?.(e);
         };
         const t0 = Date.now();
-        const clean = await run({ ...go, bodies: true, network: go.network ?? {}, onStep });
+        const clean = await run({
+          ...go,
+          bodies: true,
+          network: go.network ?? {},
+          onStep,
+          startFresh: true,
+        });
         const ms = Date.now() - t0;
         if (!clean.passed) {
           unswept.set(label, 'its clean go failed');
@@ -301,6 +308,7 @@ export function faultSweep(
       const around: Around = async (go: ReplayOptions, run) =>
         (result = await run({
           ...go,
+          startFresh: true,
           failedOn: (_f, left) => {
             screen = left;
           },

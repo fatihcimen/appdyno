@@ -43,7 +43,7 @@ import { requestsFrom } from '../network-check.js';
 import { failedSince } from '../network-watch.js';
 import { mockLine, opCall, REPLAY_WAIT_MS, SHOTS_DIR, type StepPlace } from './op-call.js';
 import { seenAsItFailed, type Was } from './failed-at.js';
-import { freshen } from './fresh.js';
+import { freshen, startedAgain } from './fresh.js';
 import { readerAsTheFlowSays } from './reader.js';
 import { afterMock, beforeMock, firstNetwork, stepOp, type FirstNetwork } from './run-network.js';
 import { checkedHere, checkHere } from './own-checks.js';
@@ -79,6 +79,11 @@ export type ReplayOptions = Pick<RunOptions, 'from' | 'onStep' | 'progress'> & {
   bodies?: boolean;
   /** What the run sets of the app's network before its first step: see `FirstNetwork`. */
   network?: FirstNetwork;
+  /**
+   * The app stopped before that network is set and started after it, where its start did not: each go of a fault sweep
+   * starts the app as the probe's own start does, with none of what the go before it left. A flow's `fresh clear` stays.
+   */
+  startFresh?: boolean;
   /** At the failure that ends the steps, once its moment is read: the screen it left, where it could be read. */
   failedOn?: (failure: RunFailure, screen: Screen | undefined) => void;
 };
@@ -363,9 +368,11 @@ export function flowRunner(
     };
     let result: RunResult | undefined;
     try {
-      await freshen(ctx, s, flow.fresh, at.prepares);
+      const fresh = o.startFresh && flow.fresh !== 'clear' ? 'stop' : flow.fresh;
+      await freshen(ctx, s, fresh, at.prepares);
       // what the run sets of the app's network before its first step goes at its end, as a mock step's rules do
       await firstNetwork(s, file, o.network, (st) => act(s, st, at));
+      if (o.startFresh) await startedAgain(s);
       result = await runSteps(flow, executor(s, was, at), {
         from,
         values,

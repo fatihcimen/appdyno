@@ -348,7 +348,7 @@ In a file, `mock from=slow.rules` brings in a scenario where the flow stands, fo
 
 `appdyno test flows/ --faults` asks of each file what the app does when its server fails. Each file runs once clean, under a capture by the network probe, which keeps bodies and restarts the app where none runs; a file whose clean go fails is not swept. The endpoints the clean go called are then taken in the order it first called them: the server's own answers that ended, none a rule made, changed or held, no picture, no stream or socket. An endpoint is a method, a host and a path, a part of the path that is a number, a UUID or a long hex taken as any, as [Answers that change shape](#answers-that-change-shape) names one: `GET api.example.com/v1/items/{id}`. The first 3 of each file are swept, `--fault-budget N` up to 50, and the run says how many it left past them.
 
-Each endpoint goes again four times, a fault each, its rule set before the file's first step as a scenario's is:
+Each endpoint goes again four times, a fault each, its rule set before the file's first step as a scenario's is. Each go, the clean one too, stops the app before its rules are set and starts it after them, as the probe's start does, so that no go begins on what the go before it left: a screen's state, a stack of screens, an answer kept in memory. A file's `fresh clear` still clears the app's data first. The faults:
 
 - `500`: the server's error, with no body.
 - `offline`: as with no network.
@@ -362,7 +362,7 @@ The run says its plan before the first go: `sweeping 1 file: 2 endpoints × 4 fa
 - **held**: the flow passed.
 - **blank**: the screen the failure left lists nothing.
 - **unchanged**: the step that first called the endpoint changed nothing on the screen, where the clean go's did.
-- **handled**: the screen shows the failure: an alert or a sheet on iOS, or a dialog on Android, an app's window over another of its own and smaller, whatever its words; else a line with an error's words in English, whole and in any case, as `error`, `failed`, `couldn't`, `can't`, `unable`, `try again`, `retry`, `offline`, `no connection`, `timed out`, `went wrong` or `unavailable`.
+- **handled**: the screen shows the failure: an alert or a sheet on iOS, or a dialog on Android, the app's top window narrower than the screen or smaller than another of its own, whatever its words; else a line with an error's words in English, whole and in any case, as `error`, `failed`, `couldn't`, `can't`, `unable`, `try again`, `retry`, `offline`, `no connection`, `timed out`, `went wrong` or `unavailable`.
 - **no error shown**: the flow failed and the screen said nothing of why. An app's own words, or another language, may say none of those words, so this is a warning.
 
 A crash, a stuck, a blank or an unchanged screen fails the go's case, and the run. Each go is a case of its own, named `list.flow@500 GET api.example.com/v1/items/{id}` in the output, the page, `run.json`, which keeps the endpoint, the fault, the rule, the outcome and its step as the case's `fault`, and JUnit, where its `system-out` opens with them. The rule is in `fault.rules` in the case's folder, a line above it saying what it answered with, and a go run again from the page runs on it, as `--scenarios` does. After the verdict a table has a row each go, with the picture of each broken one:

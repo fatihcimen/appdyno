@@ -32,6 +32,23 @@ export async function freshen(
   s.forgetProcess();
 }
 
+/**
+ * The selected app, stopped by `freshen`, running again: started where what the run set of its network did not start
+ * it, with what a capture holds in its launches, as the probe's start does. In front, and its process one to learn.
+ */
+export async function startedAgain(s: Session) {
+  const app = s.appId;
+  if (!app)
+    throw new ToolError(
+      'a fresh start needs the app: an app line in the flow, or use_device with app',
+      'INVALID_ARGUMENT',
+    );
+  if (!(await s.device.appRunning(app))) await s.device.launch(app);
+  s.leftTheApp(false);
+  s.acted();
+  s.forgetProcess();
+}
+
 /** What a test run of `files`, each as `read` takes it, will make of their apps: a line for each `fresh` and app. */
 export function freshSaid(files: string[], read: (file: string) => Flow) {
   const counts = new Map<string, { fresh: Fresh; app: string; n: number }>();

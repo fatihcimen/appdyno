@@ -1,8 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { safeName, type NetworkEntry } from '@appdyno/core';
+import { safeName, type ActOptions, type NetworkEntry, type NetworkRule } from '@appdyno/core';
 import { mockRule, type FaultCase } from '@appdyno/flows';
+import type { ActParams, Tree } from '@appdyno/protocol';
 import { describe, expect, it } from 'vitest';
+import { FakeDevice } from '@appdyno/testing/fake-device.js';
+import { tree, type Node } from '@appdyno/testing/fake-screens.js';
 import { flowFiles } from '../../src/index.js';
 import { ruleLine, ruleStep } from '../../src/network-rules.js';
 import { checkFaults, endpointsOf, faultRule, type Endpoint } from '../../src/flow/test-faults.js';
@@ -19,6 +22,41 @@ const asked = (url: string, at: number, o: Partial<NetworkEntry> = {}): NetworkE
   ...o,
 });
 const T0 = Date.UTC(2026, 0, 1);
+
+/**
+ * An app whose Load shows the items, or that they could not load where the probe holds a rule for them, each under the
+ * last, kept until the app stops, as a screen's state is kept: a go that found it running would find the go before's.
+ */
+class KeepingApp extends FakeDevice {
+  shown: string[] = [];
+  rules: () => NetworkRule[] = () => [];
+  override current(): Tree {
+    const load: Node = { c: 'android.widget.Button', t: 'Load', b: [0, 100, 1080, 200], f: 19 };
+    const lines = this.shown.map((t, i): Node => ({
+      t,
+      b: [0, 300 + i * 100, 1080, 400 + i * 100],
+    }));
+    return tree([load, ...lines], 'dev.app', this.shown.join('|'));
+  }
+  override act(action: ActParams, opts?: ActOptions) {
+    if (action.kind === 'tap')
+      this.shown.push(
+        this.rules().some((r) => r.path?.includes('items'))
+          ? "Couldn't load the items"
+          : 'Items: a, b',
+      );
+    return super.act(action, opts);
+  }
+  override terminate(pkg: string) {
+    this.running = false;
+    this.shown = [];
+    return super.terminate(pkg);
+  }
+  override launch(pkg: string) {
+    this.running = true;
+    return super.launch(pkg);
+  }
+}
 
 describe('the endpoints a clean go called', () => {
   it('are a server’s own answers, in the order first called, a part that names one thing any', () => {
@@ -176,6 +214,59 @@ describe('a fault sweep', () => {
     expect(junit).toContain('name="a.flow@timeout GET api.test/v1/items/{id}"');
     expect(lines).toContain('faults: 8 goes on 1 file, 0 broken');
     expect(at.probe.told?.rules).toEqual([]);
+  });
+
+  it('starts each go on the app as fresh as its clean go, so that no order of the goes changes an outcome', async () => {
+    const outcomes = async (first: string, then: string) => {
+      const app = new KeepingApp();
+      app.rules = () => at.probe.told?.rules ?? [];
+      Object.assign(app, { network: at.probe });
+      at.device = app;
+      // the probe's start starts the app with it, as a simulator's and an Android one's do
+      const start = at.probe.start;
+      at.probe.start = (via, pkg, bodies) => {
+        app.running = true;
+        return start(via, pkg, bodies);
+      };
+      at.flowFile('tap text=Load\nassert text="Items: a, b" timeoutMs=200');
+      at.probe.entries = [asked(first, 1), asked(then, 2)];
+      const ctx = context();
+      const r = await flowsFor(ctx).test({
+        files: flowFiles(ANYWHERE, [join(at.dir, 'flows')]),
+        devices: [],
+        artifacts: join(at.dir, `artifacts-${first.length}`),
+        faults: 2,
+        log: () => undefined,
+      });
+      await callerOf(ctx)('capture_network', { action: 'stop' }).catch(() => undefined);
+      const called = app.calls.map((c) => c.name);
+      return {
+        outcomes: Object.fromEntries(
+          r.record.cases.flatMap((c) =>
+            c.fault ? [[`${c.fault.endpoint} ${c.fault.kind}`, c.fault.outcome]] : [],
+          ),
+        ),
+        stops: called.filter((n) => n === 'terminate').length,
+        launches: called.filter((n) => n === 'launch').length,
+      };
+    };
+    const items = 'https://api.test/v1/items';
+    const me = 'https://api.test/v1/me';
+    const alone = Object.fromEntries(
+      ['500', 'offline', 'timeout', 'cut-json'].flatMap((k) => [
+        [`GET api.test/v1/items ${k}`, 'handled'],
+        [`GET api.test/v1/me ${k}`, 'held'],
+      ]),
+    );
+    for (const [first, then] of [
+      [items, me],
+      [me, items],
+    ] as const) {
+      const went = await outcomes(first, then);
+      expect(went.outcomes, `${first} first`).toEqual(alone);
+      // each go stopped the app before its rule was set, and each fault's started it after: the probe started the clean's
+      expect([went.stops, went.launches]).toEqual([9, 8]);
+    }
   });
 
   it('sweeps nothing of a file whose clean go failed', async () => {
