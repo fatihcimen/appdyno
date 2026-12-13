@@ -13,6 +13,7 @@ import { reportFor } from './report.js';
 import { stepsFor, type Steps } from './steps.js';
 import { KIND_NAMES, NO_DEVICE } from './tool-kinds.js';
 import { ownReach } from './writes.js';
+import { sayingLeftovers } from './leftovers.js';
 import { lockedHintOff } from './passcode.js';
 import { redact, type Policy } from './policy.js';
 import { givenUp, onlyReads, refused, ToolError, type Op } from './tool.js';
@@ -150,7 +151,10 @@ function build(ctx: ServerContext) {
   ops = Object.fromEntries(
     Object.values(raw).map((op) => [
       op.name,
-      hiding(ctx, naming(ctx, onDevice(ctx, inTurn(ctx.acting, recorder.wrap(op))))),
+      hiding(
+        ctx,
+        sayingLeftovers(ctx, naming(ctx, onDevice(ctx, inTurn(ctx.acting, recorder.wrap(op))))),
+      ),
     ]),
   );
   return { ops, runner };

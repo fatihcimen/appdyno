@@ -253,9 +253,13 @@ describe('set_device certificate', () => {
     conditions.update(d.device.serial, () => ({
       certificate: { was: 'none', now: `${sha256} CN=left`, owner: gone },
     }));
-    expect((await d.cert()).text).toBe('certificate: none put on this device by appdyno');
+    // said once, by the call that started the session
+    expect((await d.cert()).text).toBe(
+      'certificate: none put on this device by appdyno\nrestored what an ended session left changed: certificate: none',
+    );
     expect(d.done).toEqual(['remove']);
     expect(d.trusted.size).toBe(0);
+    expect((await d.cert()).text).toBe('certificate: none put on this device by appdyno');
   });
 
   it('takes the copy a window kept of a CA a person picked, and nothing else from the state folder', async () => {

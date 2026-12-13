@@ -1,9 +1,8 @@
 import {
   CERTIFICATE,
-  deviceState,
   heldElsewhere,
   ON_BATTERY,
-  Owner,
+  type Owner,
   reportProgress,
   SETTINGS,
   type DeviceSettings,
@@ -13,6 +12,7 @@ import { DeviceError } from '@appdyno/protocol';
 import { z } from 'zod';
 import type { Answers } from './answers.js';
 import { certificateOp } from './certificate.js';
+import { conditions, keep } from './conditions-kept.js';
 import type { ServerContext } from './context.js';
 import { getting, pastLock } from './past-lock.js';
 import { conditionApp, preset } from './presets.js';
@@ -24,19 +24,7 @@ import { isOneShot, oneShot, ONE_SHOT } from './setting-events.js';
 import type { Session } from './session.js';
 import { definePart, DESTRUCTIVE, reply, ToolError } from './tool.js';
 
-/** The conditions this tool changed on a device and what to put back. Survives its process. */
-const Changes = z.record(
-  z.string(),
-  z.object({
-    was: z.string(),
-    app: z.string().optional(),
-    owner: Owner.optional(),
-    /** What it was set to, where the device does not tell it back: a fixed location. */
-    now: z.string().optional(),
-  }),
-);
-
-export const conditions = deviceState('conditions', Changes);
+export { conditions } from './conditions-kept.js';
 
 /** A switch reads as it is set, on or off: iOS says light and dark, Android yes and no. */
 const SWITCH_WORDS: Partial<Record<string, string>> = {
@@ -73,7 +61,7 @@ async function writeDown(s: Session, settings: DeviceSettings, name: SettingName
   const was = await getting(s, name, app);
   let first = false;
   // another process may have written it down during the read
-  conditions.update(serial, (now = {}) => {
+  await keep(s, (now = {}) => {
     if (now[name]) return now;
     first = true;
     // `app ""` kept as given: an iPhone's whole locale is its own, apart from no app at all
@@ -83,7 +71,7 @@ async function writeDown(s: Session, settings: DeviceSettings, name: SettingName
 }
 
 const forget = (s: Session, name: string) =>
-  conditions.update(s.device.serial, (now = {}) => {
+  keep(s, (now = {}) => {
     const { [name]: _, ...rest } = now;
     return Object.keys(rest).length > 0 ? rest : undefined;
   });
@@ -140,15 +128,15 @@ export async function setCondition(s: Session, name: SettingName, value: string,
     const replug = async () => {
       if (!plug?.first) return;
       await settings.set('battery', plug.now);
-      if (await readsAsItWas(s, 'battery')) forget(s, 'battery');
+      if (await readsAsItWas(s, 'battery')) await forget(s, 'battery');
     };
     const { first, now: before } = await writeDown(s, settings, name, app);
     // a language added brings its keyboard, which its removal leaves: those the device has are written down with it
     const typed =
       name === 'locale' && !app
-        ? await writeDown(s, settings, 'keyboards').catch((e: unknown) => {
+        ? await writeDown(s, settings, 'keyboards').catch(async (e: unknown) => {
             if (e instanceof DeviceError && e.code === 'UNSUPPORTED') return undefined;
-            if (first) forget(s, name);
+            if (first) await forget(s, name);
             throw e;
           })
         : undefined;
@@ -160,32 +148,40 @@ export async function setCondition(s: Session, name: SettingName, value: string,
     } catch (e) {
       // what went out stays written down until the device reads as it was: a refusal may come after the change
       if (first && (await readsAsItWas(s, name, app))) {
-        forget(s, name);
+        await forget(s, name);
         await replug();
-        if (typed?.first && (await readsAsItWas(s, 'keyboards'))) forget(s, 'keyboards');
+        if (typed?.first && (await readsAsItWas(s, 'keyboards'))) await forget(s, 'keyboards');
       }
       throw e;
     }
     // a device's command may take what it cannot do and exit 0, saying "Invalid argument" and changing nothing
     const now = await getting(s, name, app);
     const moved = !same(now, before);
-    if (first && !moved) forget(s, name);
-    if (typed?.first && !moved) forget(s, 'keyboards');
+    if (first && !moved) await forget(s, name);
+    if (typed?.first && !moved) await forget(s, 'keyboards');
     if (!moved) await replug();
+    // what it reads now, which a later session finds it still reads unless another hand changed it since
+    else
+      await keep(s, (all) => {
+        const held = all?.[name];
+        return held ? { ...all, [name]: { ...held, set: now } } : all;
+      });
     // what did not move is not written down, so nothing goes back
     const also = [said, ...(moved ? [whenBack(s)] : [])].filter(Boolean).join('; ');
     return { also, moved, now };
   });
 }
 
-/** Whether the device reads what was written down for `name`; not when it cannot be read. */
-async function readsAsItWas(s: Session, name: SettingName, app?: string) {
-  const was = conditions.read(s.device.serial)?.[name]?.was;
-  return getting(s, name, app).then(
-    (now) => same(now, was),
-    () => false,
+/** Whether the device reads `value` for `name`: `unread` where it cannot be read. */
+const readsAs = (s: Session, name: SettingName, value?: string, app?: string, unread = false) =>
+  getting(s, name, app).then(
+    (now) => same(now, value),
+    () => unread,
   );
-}
+
+/** Whether the device reads what was written down for `name`; not when it cannot be read. */
+const readsAsItWas = (s: Session, name: SettingName, app?: string) =>
+  readsAs(s, name, conditions.read(s.device.serial)?.[name]?.was, app);
 
 /** `during` changes a condition for its time and puts it back itself: only a process dying meanwhile leaves it. */
 export async function holdingCondition<T>(s: Session, name: SettingName, during: () => Promise<T>) {
@@ -194,7 +190,7 @@ export async function holdingCondition<T>(s: Session, name: SettingName, during:
   try {
     return await during();
   } finally {
-    if (first) forget(s, name);
+    if (first) await forget(s, name);
   }
 }
 
@@ -211,7 +207,7 @@ export async function turning(s: Session, turn: (kept: boolean) => Promise<void>
     try {
       await turn(held !== undefined);
     } catch (e) {
-      if (held?.first && (await readsAsItWas(s, 'orientation'))) forget(s, 'orientation');
+      if (held?.first && (await readsAsItWas(s, 'orientation'))) await forget(s, 'orientation');
       throw e;
     }
   });
@@ -233,13 +229,13 @@ export async function typingAsIs(s: Session) {
       throw e;
     });
     if (!held || held.now === 'off') {
-      if (held?.first) forget(s, 'autocorrect');
+      if (held?.first) await forget(s, 'autocorrect');
       return undefined;
     }
     try {
       await s.device.settings.set('autocorrect', 'off');
     } catch (e) {
-      if (held.first && (await readsAsItWas(s, 'autocorrect'))) forget(s, 'autocorrect');
+      if (held.first && (await readsAsItWas(s, 'autocorrect'))) await forget(s, 'autocorrect');
       throw e;
     }
     return `the keyboard's autocorrection and smart punctuation are off: ${whenBack(s)}`;
@@ -260,11 +256,11 @@ export const placeOf = (lat: number, lon: number) => `${lat.toFixed(6)}, ${lon.t
 export function fixLocation(s: Session, lat: number, lon: number, here = placeOf(lat, lon)) {
   return s.conditions.run(async () => {
     stopRoute(s);
-    conditions.update(s.device.serial, (now = {}) =>
+    await keep(s, (now = {}) =>
       now[LOCATION] ? now : { ...now, [LOCATION]: { was: REAL_PLACE, owner: s.owner } },
     );
     await s.device.setLocation(lat, lon);
-    conditions.update(s.device.serial, (now = {}) => {
+    await keep(s, (now = {}) => {
       const held = now[LOCATION];
       return held ? { ...now, [LOCATION]: { ...held, now: here } } : now;
     });
@@ -284,7 +280,7 @@ export function endLocation(s: Session) {
   return s.conditions.run(async () => {
     stopRoute(s);
     await s.device.clearLocation();
-    forget(s, LOCATION);
+    await forget(s, LOCATION);
   });
 }
 
@@ -300,7 +296,7 @@ async function putBack(
   if (name === LOCATION) {
     stopRoute(s);
     await s.device.clearLocation();
-    forget(s, name);
+    await forget(s, name);
     return undefined;
   }
   if (name === CERTIFICATE) {
@@ -311,13 +307,13 @@ async function putBack(
       await certs.remove(sha256);
       if (await certs.trusts(sha256)) return `trusted (SHA-256 ${sha256})`;
     }
-    forget(s, name);
+    await forget(s, name);
     return undefined;
   }
   await pastLock(s, () => s.device.settings.set(name, c.was, c.app));
   const now = await getting(s, name, c.app);
   if (!same(now, c.was)) return now;
-  forget(s, name);
+  await forget(s, name);
   return undefined;
 }
 
@@ -330,8 +326,11 @@ export async function restoreCondition(s: Session, name: Exclude<Kept, typeof LO
   });
 }
 
-/** Puts back the entries `whose` takes; the names it could not, with why, stay written down. */
-export function restoreConditions(s: Session, whose: Whose) {
+/**
+ * Puts back the entries `whose` takes; the names it could not, with why, stay written down. `gone`: their process has
+ * gone, and one that no longer reads what it was set to was changed since by another hand, whose value it keeps.
+ */
+export function restoreConditions(s: Session, whose: Whose, gone = false) {
   return s.conditions.run(async () => {
     const restored: string[] = [];
     const failed: string[] = [];
@@ -346,6 +345,14 @@ export function restoreConditions(s: Session, whose: Whose) {
     for (const [at, [name, c]] of ordered.entries()) {
       if (!whose(c.owner)) {
         left.push(`${name} (pid ${String(c.owner?.pid)})`);
+        continue;
+      }
+      if (
+        gone &&
+        c.set !== undefined &&
+        !(await readsAs(s, name as SettingName, c.set, c.app, true))
+      ) {
+        await forget(s, name);
         continue;
       }
       // each a set and a read back, a second or two on a loaded Mac: a window says which it is on

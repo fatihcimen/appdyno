@@ -7,6 +7,7 @@ import {
   type AddedMedia,
   type Device,
   type DeviceProvider,
+  type DeviceRecord,
   type DeviceSettings,
   type Owner,
   type SettingName,
@@ -229,6 +230,126 @@ describe('whose conditions go back', () => {
     expect(seen).toEqual([]);
     expect(await ctx.end()).toEqual([]);
     expect(seen).toEqual(['left, dark_mode no']);
+  });
+});
+
+/** A device's own record of what this tool changed, as a driver keeps it on the device: an entry a name. */
+class Kept implements DeviceRecord {
+  entries: Record<string, string> = {};
+  read = () => Promise.resolve({ ...this.entries });
+  write = (name: string, entry: string | undefined) => {
+    if (entry === undefined)
+      this.entries = Object.fromEntries(Object.entries(this.entries).filter(([n]) => n !== name));
+    else this.entries[name] = entry;
+    return Promise.resolve();
+  };
+}
+
+/**
+ * A device that keeps a record, on which a session set `name` and ended with no end of its own: its process killed, and
+ * this Mac's state folder another one's.
+ */
+async function leftBehind(name: SettingName, value: string) {
+  const { settings, device } = withSettings();
+  const kept = new Kept();
+  Object.assign(settings, { record: kept });
+  const killed = connect(device, { claims: { share: false } });
+  await killed.call('set_device', { name, value });
+  killed.ctx.close();
+  const entry = JSON.parse(must(kept.entries[name], 'its entry')) as object;
+  kept.entries[name] = JSON.stringify({ ...entry, owner: await killedProcess() });
+  vi.stubEnv('APPDYNO_STATE_DIR', mkdtempSync(join(tmpdir(), 'appdyno-other-state-')));
+  return { settings, device, kept, entry };
+}
+
+describe("a device's own record", () => {
+  it('is written before a change, with what the device read once set, and goes once put back', async () => {
+    const { settings, device } = withSettings();
+    const kept = new Kept();
+    const seen: string[] = [];
+    const set = settings.set;
+    Object.assign(settings, {
+      record: kept,
+      set: (name: SettingName, value: string) => {
+        seen.push(...Object.keys(kept.entries));
+        return set(name, value);
+      },
+    });
+    const { ctx, call } = connect(device);
+    await call('set_device', { name: 'text_size', value: '1.3' });
+    expect(seen).toEqual(['text_size']);
+    expect(JSON.parse(must(kept.entries.text_size, 'its entry'))).toMatchObject({
+      was: '1.0',
+      set: '1.3',
+      owner: { pid: process.pid },
+    });
+    expect(await ctx.end()).toEqual([]);
+    expect(kept.entries).toEqual({});
+  });
+
+  it('puts back what a killed process of another state folder left, and says so once', async () => {
+    const { settings, device, kept } = await leftBehind('text_size', '1.3');
+    const { ctx, call } = connect(device, { claims: { share: false } });
+    expect((await call('set_device', { name: 'text_size' })).text).toBe(
+      'text_size: 1.0\nrestored what an ended session left changed: text_size: 1.0',
+    );
+    expect((await call('set_device', { name: 'text_size' })).text).toBe('text_size: 1.0');
+    expect(settings.values.text_size).toBe('1.0');
+    expect(kept.entries).toEqual({});
+    expect(existsSync(stateFile('conditions', device.serial))).toBe(false);
+    ctx.close();
+  });
+
+  it('leaves a value another hand changed since, and forgets it', async () => {
+    const { settings, device, kept } = await leftBehind('text_size', '1.3');
+    settings.values.text_size = '1.15';
+    const { ctx, call } = connect(device, { claims: { share: false } });
+    expect((await call('use_device', { device: device.serial })).text).not.toContain('restored');
+    expect(settings.values.text_size).toBe('1.15');
+    expect(kept.entries).toEqual({});
+    expect(existsSync(stateFile('conditions', device.serial))).toBe(false);
+    ctx.close();
+  });
+
+  it("leaves a live process's, and a command line's until restore", async () => {
+    const { settings, device, kept, entry } = await leftBehind('text_size', '1.3');
+    const other = liveProcess();
+    try {
+      kept.entries.text_size = JSON.stringify({ ...entry, owner: other.owner });
+      kept.entries.dark_mode = JSON.stringify({ was: 'no' });
+      settings.values.dark_mode = 'yes';
+      const { ctx, call } = connect(device, { claims: { share: false } });
+      expect((await call('use_device', { device: device.serial })).text).not.toContain('restored');
+      expect(settings.values).toMatchObject({ text_size: '1.3', dark_mode: 'yes' });
+      expect((await call('set_device', { name: 'restore' })).text).toBe('restored dark_mode: off');
+      expect(Object.keys(kept.entries)).toEqual(['text_size']);
+      ctx.close();
+    } finally {
+      await other.kill();
+    }
+  });
+
+  it('touches nothing where the device holds none', async () => {
+    const { settings, device } = withSettings();
+    Object.assign(settings, { record: new Kept() });
+    const set = vi.spyOn(settings, 'set');
+    const { ctx, call } = connect(device, { claims: { share: false } });
+    expect((await call('set_device', { name: 'text_size' })).text).toBe('text_size: 1.0');
+    expect(set).not.toHaveBeenCalled();
+    ctx.close();
+  });
+
+  it("leaves what another hand changed since a dead process's change in this Mac's record", async () => {
+    const { settings, device } = withSettings();
+    settings.values.text_size = '1.15';
+    leave('conditions', device.serial, {
+      text_size: { was: '1.0', set: '1.3', owner: await killedProcess() },
+    });
+    const { ctx, call } = connect(device, { claims: { share: false } });
+    expect((await call('use_device', { device: device.serial })).text).not.toContain('restored');
+    expect(settings.values.text_size).toBe('1.15');
+    expect(existsSync(stateFile('conditions', device.serial))).toBe(false);
+    ctx.close();
   });
 });
 

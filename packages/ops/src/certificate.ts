@@ -4,11 +4,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { CERTIFICATE, onLine, stateDir } from '@appdyno/core';
 import { approveCertificate } from './approval.js';
+import { conditions, keep } from './conditions-kept.js';
 import { captures, proxyCa } from './network-capture.js';
 import { fileInside } from './network-rules.js';
 import { checkLocked, type Policy } from './policy.js';
 import type { Session } from './session.js';
-import { conditions, restoreCondition, whenBack } from './settings.js';
+import { restoreCondition, whenBack } from './settings.js';
 import { reply, ToolError } from './tool.js';
 
 /** A CA certificate as a person is asked about it: what it is, who issued it, until when, and its SHA-256. */
@@ -142,7 +143,7 @@ async function trust(policy: Policy, s: Session, value: string) {
   let said: string | undefined;
   try {
     said = await s.conditions.run(async () => {
-      conditions.update(serial, (now = {}) => ({
+      await keep(s, (now = {}) => ({
         ...now,
         // one written down before stays as it is: the device had none of it, and who answers for it is the same
         [CERTIFICATE]: now[CERTIFICATE] ?? {

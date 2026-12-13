@@ -195,23 +195,15 @@ export function deviceOps(ctx: ServerContext, { info, changing, afterChange }: A
         const s = as ? await ctx.hold(as, asked, app, share) : await ctx.use(asked, app, share);
         const serial = s.device.serial;
         const selected = serial === ctx.selection;
-        const left = ctx.leftovers.get(serial);
+        // what the session's start put back is said once, in the answer of the call that started it
         const queuedMs = ctx.queued.get(serial);
-        const note = left
-          ? [
-              ...(left.restored.length > 0
-                ? [`; restored what an ended session left changed: ${left.restored.join(', ')}`]
-                : []),
-              ...left.failed.map((f) => `; could not restore ${f}`),
-            ].join('')
-          : '';
         // a device already open may have turned since its hello, and one that lost its agent says it again on this way
         const now = await s.device.screenNow?.().catch(() => undefined);
         const h = must(s.device.hello, "the agent's hello");
         const screen = now ?? h.screen;
         return reply(
           `${selected ? 'selected' : 'held'} ${serial === device ? device : `${device} (${serial})`}${as ? ` as ${as}` : ''}: ${h.model}, ${osName(s.device.platform, h.osVersion)}, screen ${screen.w}x${screen.h}` +
-            `${s.device.lastStartWasCold ? ' (agent started)' : ''}${s.appId ? `; app ${s.appId}` : ''}${queuedMs && queuedMs >= 1_000 ? `; waited ${Math.round(queuedMs / 1_000)} s in line` : ''}${note}`,
+            `${s.device.lastStartWasCold ? ' (agent started)' : ''}${s.appId ? `; app ${s.appId}` : ''}${queuedMs && queuedMs >= 1_000 ? `; waited ${Math.round(queuedMs / 1_000)} s in line` : ''}`,
           {
             ...info(s),
             screen,

@@ -9,6 +9,8 @@ import { endRecording, filming } from './record.js';
 import { reportFor } from './report.js';
 import { openReports } from './report-state.js';
 import type { Session } from './session.js';
+import { text, type Op } from './tool.js';
+import { adopt } from './conditions-kept.js';
 import { conditions, restoreConditions, type Whose } from './settings.js';
 
 /** What was put back on a device, and what could not be. */
@@ -114,6 +116,7 @@ async function takeBack(
   s: Session,
   whose: Whose,
   handedOff = false,
+  gone = false,
 ): Promise<Taken> {
   const restored: string[] = [];
   const failed: string[] = [];
@@ -129,7 +132,7 @@ async function takeBack(
     );
   }
   const none = { restored: [], failed: [] };
-  const back = handedOff ? none : await restoreConditions(s, whose);
+  const back = handedOff ? none : await restoreConditions(s, whose, gone);
   const prefs = handedOff ? none : await prefsBack(s, whose);
   return {
     restored: [...restored, ...back.restored, ...prefs.restored],
@@ -168,7 +171,10 @@ export async function sweep(ctx: ServerContext, s: Session): Promise<Taken> {
     const at = state?.setAside(serial);
     return at ? [`${name}: unreadable, kept as ${at}`] : [];
   });
-  const { restored, failed } = await takeBack(ctx, s, ownerGone);
+  // what the device itself holds of a process gone, which this Mac's record may not: a device whose record cannot be
+  // read starts as it would with none
+  await adopt(s).catch(() => undefined);
+  const { restored, failed } = await takeBack(ctx, s, ownerGone, false, true);
   // its segments were this Mac's to keep only while a recorder held them: one of this process's other sessions holds
   // them still, as a hub window's goal started one before its Flows pane opened a session of its own
   const recorder = filming.read(serial)?.owner;
@@ -181,3 +187,41 @@ export async function sweep(ctx: ServerContext, s: Session): Promise<Taken> {
   }
   return { restored, failed: [...kept, ...failed] };
 }
+
+/** Each start's put back said: once. */
+const told = new WeakSet<Taken>();
+
+/** What the starts of the context's sessions put back or could not and no answer said yet, named where it holds several. */
+function untold(ctx: ServerContext) {
+  return [...ctx.leftovers].flatMap(([serial, taken]) => {
+    if (told.has(taken)) return [];
+    told.add(taken);
+    const { restored, failed } = taken;
+    const name = ctx.holdings.lineName(serial);
+    return [
+      ...(restored.length > 0
+        ? [`restored what an ended session left changed: ${restored.join(', ')}`]
+        : []),
+      ...failed.map((f) => `could not restore ${f}`),
+    ].map((l) => (name ? `${name}: ${l}` : l));
+  });
+}
+
+/**
+ * An op whose answer, or refusal, says what the start of a session in its call put back: once, as the start does it
+ * once. Said here, around the whole call, as a recording reads the device before the op itself runs.
+ */
+export const sayingLeftovers = (ctx: ServerContext, op: Op): Op => ({
+  ...op,
+  handler: async (args) => {
+    try {
+      const r = await op.handler(args);
+      const lines = untold(ctx);
+      return lines.length > 0 ? { ...r, blocks: [...r.blocks, ...text(lines.join('\n'))] } : r;
+    } catch (e) {
+      const lines = untold(ctx);
+      if (lines.length > 0 && e instanceof Error) e.message += `\n${lines.join('\n')}`;
+      throw e;
+    }
+  },
+});
