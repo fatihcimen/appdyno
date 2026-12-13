@@ -194,6 +194,8 @@ export type DeviceRecord = {
    * on the device's disk, where a device writes its settings late; else at once.
    */
   write(name: string, entry: string | undefined, settle?: boolean): Promise<void>;
+  /** Once each entry taken off with `settle` is off: a session's end waits for it, a few seconds at most. */
+  settled?(): Promise<void>;
 };
 
 /** What `call` does with a call: one comes in from the number, is answered, or ends. */

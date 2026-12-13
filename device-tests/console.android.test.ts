@@ -158,9 +158,11 @@ describe.skipIf(!EMULATOR)("an emulator's conditions, as the app reads them", ()
   }, 120_000);
   afterAll(async () => {
     await call('set_device', { name: 'restore' });
+    // the session's end, which waits for the device's record to go once what went back is on its disk
+    await ctx.end();
     ctx.close();
     server.close();
-  });
+  }, 30_000);
 
   const set = (c: Call, name: string, value?: string) =>
     c('set_device', { name, ...(value !== undefined && { value }) });

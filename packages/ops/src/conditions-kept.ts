@@ -88,3 +88,8 @@ export async function adopt(s: Session) {
     ...now,
   }));
 }
+
+/** Once what the device's record takes off after the settings put back reach its disk is off: none, a device with none. */
+export async function settled(s: Session) {
+  await s.device.settings.record?.settled?.();
+}

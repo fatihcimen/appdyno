@@ -237,13 +237,19 @@ describe('whose conditions go back', () => {
 class Kept implements DeviceRecord {
   entries: Record<string, string> = {};
   /** Those taken off once a setting put back would be on the device's disk. */
-  settled: string[] = [];
+  waited: string[] = [];
+  /** How often a session's end waited for them. */
+  ends = 0;
   read = () => Promise.resolve({ ...this.entries });
   write = (name: string, entry: string | undefined, settle = false) => {
     if (entry === undefined)
       this.entries = Object.fromEntries(Object.entries(this.entries).filter(([n]) => n !== name));
     else this.entries[name] = entry;
-    if (entry === undefined && settle) this.settled.push(name);
+    if (entry === undefined && settle) this.waited.push(name);
+    return Promise.resolve();
+  };
+  settled = () => {
+    this.ends++;
     return Promise.resolve();
   };
 }
@@ -288,7 +294,7 @@ describe("a device's own record", () => {
     });
     expect(await ctx.end()).toEqual([]);
     expect(kept.entries).toEqual({});
-    expect(kept.settled).toEqual(['text_size']);
+    expect(kept).toMatchObject({ waited: ['text_size'], ends: 1 });
   });
 
   it('puts back what a killed process of another state folder left, and says so once', async () => {
@@ -312,7 +318,7 @@ describe("a device's own record", () => {
     expect(settings.values.text_size).toBe('1.15');
     expect(kept.entries).toEqual({});
     // nothing put back: it goes at once
-    expect(kept.settled).toEqual([]);
+    expect(kept.waited).toEqual([]);
     expect(existsSync(stateFile('conditions', device.serial))).toBe(false);
     ctx.close();
   });

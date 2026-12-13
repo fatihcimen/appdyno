@@ -10,7 +10,7 @@ import { reportFor } from './report.js';
 import { openReports } from './report-state.js';
 import type { Session } from './session.js';
 import { text, type Op } from './tool.js';
-import { adopt } from './conditions-kept.js';
+import { adopt, settled } from './conditions-kept.js';
 import { conditions, restoreConditions, type Whose } from './settings.js';
 
 /** What was put back on a device, and what could not be. */
@@ -146,6 +146,8 @@ async function takeBack(
  */
 export async function endSession(ctx: ServerContext, s: Session, handedOff = false) {
   const taken = await takeBack(ctx, s, isThisProcess, handedOff);
+  // the device's record of what went back, off once the device has it on its disk: a device of no record has none
+  await settled(s).catch(() => undefined);
   if (handedOff || !s.device.leaves || !s.device.leave) return taken;
   await s.device.leave().then(
     (left) => left && taken.restored.push(left),
