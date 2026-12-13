@@ -289,6 +289,8 @@ const MVWordRow MVWordTableDevice[] = {
     {"%@ is made, and starts", "%@ oluşturuldu ve başlıyor"},
     // the New Simulator sheet's checkbox, on by default
     {"Lighter: turns off services a test device does not use", "Daha hafif: Test cihazının kullanmadığı hizmetleri kapatır"},
+    // the New Emulator sheet's, on by default
+    {"Lighter: less memory, no sound, shown in appdyno's window", "Daha hafif: Daha az bellek, ses yok, appdyno'nun penceresinde gösterilir"},
 };
 
 const size_t MVWordCountDevice = sizeof MVWordTableDevice / sizeof MVWordTableDevice[0];

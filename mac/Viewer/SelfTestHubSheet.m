@@ -124,13 +124,17 @@ void MVCheckHubSheet(void) {
   [hub poke:@{@"ask": @"emulator"}];
   // it comes a few passes after it is asked for
   for (int tries = 0; tries < 100 && !window.attachedSheet; tries++) MVPump(0.05);
-  [hub show:@{@"choices": @{@"emulator": @{@"models": @[@{@"name": @"Pixel 9", @"id": @"p"}], @"systems": @[@{@"name": @"API 36", @"id": @"i"}], @"refused": why}}}];
+  NSDictionary *leanSystem = @{@"name": @"API 36",
+                               @"id": @"i",
+                               @"lean": @YES};
+  [hub show:@{@"choices": @{@"emulator": @{@"models": @[@{@"name": @"Pixel 9", @"id": @"p"}], @"systems": @[leanSystem], @"refused": why}}}];
   MVPump(0.1);
   sheet = window.attachedSheet.contentView;
   if (!sheet) return MVCheck(@"sheet: New Emulator stands", NO, nil);
   NSTextField *refused = (NSTextField *)MVViewNamed(sheet, @"newRefused");
   MVCheck(@"sheet: a sheet that can make none says why, whole, and cannot be sent", [refused.stringValue isEqual:MVWord(why)] && !refused.hidden && NSHeight(refused.frame) > 20 && !MVFindControl(sheet, @"create").enabled, refused.stringValue);
-  MVCheck(@"sheet: New Emulator has no Lighter, as an emulator is made as it was", !MVFindControl(sheet, @"newLighter"), nil);
+  lighter = MVFindControl(sheet, @"newLighter");
+  MVCheck(@"sheet: New Emulator has its Lighter, in its own words, checked for a system that can be lean", [lighter.title isEqual:MVWord(@"Lighter: less memory, no sound, shown in appdyno's window")] && lighter.state == NSControlStateValueOn, lighter.title);
   if (window.attachedSheet) [window endSheet:window.attachedSheet];
   MVPump(0.2);
   MVTapEmits(nil);
