@@ -361,8 +361,8 @@ The run says its plan before the first go, with the least the goes take, the cle
 - **stuck**: from the step that first called the endpoint, a step's screen did not settle where the clean go's did.
 - **held**: the flow passed.
 - **blank**: the screen the failure left lists nothing.
-- **unchanged**: the step that first called the endpoint changed nothing on the screen, where the clean go's did.
 - **handled**: the screen shows the failure: an alert or a sheet on iOS, or a dialog on Android, the app's top window narrower than the screen or smaller than another of its own, whatever its words; else a line with an error's words in English, whole and in any case, as `error`, `failed`, `couldn't`, `can't`, `unable`, `try again`, `retry`, `offline`, `no connection`, `timed out`, `went wrong` or `unavailable`.
+- **unchanged**: nothing on the screen shows the failure, and the step that first called the endpoint changed nothing on it, where the clean go's did. A failure the app shows only after that step settled, as a timeout's with no spinner before it, is handled though the step changed nothing; so is a tap that did nothing on a screen that already had an error's words.
 - **no error shown**: the flow failed and the screen said nothing of why. An app's own words, or another language, may say none of those words, so this is a warning.
 
 A crash, a stuck, a blank or an unchanged screen fails the go's case, and the run. Each go is a case of its own, named `list.flow@500 GET api.example.com/v1/items/{id}` in the output, the page, `run.json`, which keeps the endpoint, the fault, the rule, the outcome and its step as the case's `fault`, and JUnit, where its `system-out` opens with them. The rule is in `fault.rules` in the case's folder, a line above it saying what it answered with, and a go run again from the page runs on it, as `--scenarios` does. After the verdict a table has a row each go, with the picture of each broken one:

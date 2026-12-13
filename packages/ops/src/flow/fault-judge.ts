@@ -60,8 +60,9 @@ export type Judged = { outcome: FaultOutcome; step?: number; shows?: string };
 /**
  * A go with a fault against the file's clean go, the first that holds: the app died; a step from `k`, the one that
  * first called the endpoint, did not settle where the clean go's did; the flow held; the screen at the failure lists
- * nothing; step `k` changed nothing where the clean go's did; the failure was shown; no error was shown. `screen`: as
- * the failure left it.
+ * nothing; the failure was shown; step `k` changed nothing where the clean go's did; no error was shown. `screen`: as
+ * the failure left it. A failure shown comes before a step that changed nothing, as a failure the app shows once the
+ * step settled, a timeout's with no spinner before it, leaves that step as it found the screen.
  */
 export function judged(
   clean: RunResult,
@@ -78,11 +79,10 @@ export function judged(
   if (turning) return { outcome: 'stuck', step: turning.n };
   if (go.passed || !f) return { outcome: 'held' };
   if (screen?.list.length === 0) return { outcome: 'blank', step: f.n };
-  const called = go.steps.find((r) => r.n === k);
-  if (called?.changed === false && was.get(k)?.changed === true)
-    return { outcome: 'unchanged', step: k };
   const shows = screen && shownFailure(screen);
-  return shows
-    ? { outcome: 'handled', step: f.n, shows }
+  if (shows) return { outcome: 'handled', step: f.n, shows };
+  const called = go.steps.find((r) => r.n === k);
+  return called?.changed === false && was.get(k)?.changed === true
+    ? { outcome: 'unchanged', step: k }
     : { outcome: 'no error shown', step: f.n };
 }

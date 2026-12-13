@@ -9,8 +9,9 @@ export type Fault = (typeof FAULTS)[number];
 
 /**
  * What a go with a fault came to, against the file's clean go. Broken: the app died, a screen did not settle, the
- * screen listed nothing, or the step that called the endpoint changed nothing on it. Else the failure was shown, by an
- * alert, a dialog or an error's words; the flow failed with no error shown; the flow held; or the go could not run.
+ * screen listed nothing, or the step that called the endpoint changed nothing on it and nothing showed the failure.
+ * Else the failure was shown, by an alert, a dialog or an error's words; the flow failed with no error shown; the flow
+ * held; or the go could not run.
  */
 export const FAULT_OUTCOMES = [
   'crash',

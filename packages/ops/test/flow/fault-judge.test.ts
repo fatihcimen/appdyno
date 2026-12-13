@@ -94,14 +94,24 @@ describe("a fault's go, judged against the clean go", () => {
     });
   });
 
-  it('is unchanged where the step that called changed nothing, and the clean one did', () => {
+  it('is unchanged where the step that called changed nothing, the clean one did, and nothing shows why', () => {
     const go = failedAt(3, [step(1), step(2, { changed: false })]);
-    expect(judged(clean, go, 2, screen(['Items', 'Couldn’t load']))).toEqual({
-      outcome: 'unchanged',
-      step: 2,
-    });
+    expect(judged(clean, go, 2, screen(['Items']))).toEqual({ outcome: 'unchanged', step: 2 });
     const still = passed(step(1), step(2, { changed: false }), step(3));
     expect(judged(still, go, 2, screen(['Items'])).outcome).toBe('no error shown');
+  });
+
+  it('is handled where the failure shows after its step settled, though that step changed nothing', () => {
+    // a timeout's, with no spinner: the tap that called settled on the screen it found, and the error came after
+    const go = failedAt(3, [step(1), step(2, { changed: false })]);
+    expect(judged(clean, go, 2, screen(['Items', 'The request timed out.']))).toEqual({
+      outcome: 'handled',
+      step: 3,
+      shows: 'The request timed out.',
+    });
+    // what that costs: a dead tap on a screen whose words of a failure were there before is taken as handled too, as
+    // the screen at the failure is all the go has to tell them apart
+    expect(judged(clean, go, 2, screen(['Items', 'Retry'])).outcome).toBe('handled');
   });
 
   it('is handled where an alert, a dialog or an error’s words show the failure', () => {
