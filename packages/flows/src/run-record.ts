@@ -1,5 +1,6 @@
 import { median, RunAudit } from '@appdyno/core';
 import { z } from 'zod';
+import { FaultCase } from './fault-record.js';
 import type { TestCase, TestSuite } from './junit.js';
 
 /** Where a failed attempt ended: what a line of a report says, and the whole of it for whoever reads the one failure. */
@@ -82,6 +83,8 @@ const Case = z.object({
    * `GET host/path: response.total was number, now string`: a warning, which fails nothing.
    */
   drift: z.array(z.string()).optional(),
+  /** A go of a fault sweep: the endpoint and the fault it ran with, and what came of it against the clean go. */
+  fault: FaultCase.optional(),
   /**
    * A measured file's scenario, and what the gate said of the run it kept: `pass`, `regression` or `inconclusive`; where
    * it was measured again, how many goes were judged pooled, and what measuring again did or why it was not done.

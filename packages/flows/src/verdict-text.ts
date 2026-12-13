@@ -1,3 +1,4 @@
+import { faultLines } from './fault-record.js';
 import { gateSaid, tally, type Contents, type RunCase, type RunRecord } from './run-record.js';
 
 /** How many cases a verdict names before it sends its reader to the page. */
@@ -114,6 +115,7 @@ export function verdictText(r: RunRecord, pathOf: (under: string) => string) {
     ...(r.why.length > 0 ? [`because: ${r.why.join('; ')}`] : []),
     ...gateLines(r),
     ...driftLines(r),
+    ...faultLines(r.cases),
     ...lines,
     ...(cases.length > lines.length
       ? [`and ${cases.length - lines.length} more: see ${pathOf('index.html')}`]
