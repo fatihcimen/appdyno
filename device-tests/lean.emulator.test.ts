@@ -3,7 +3,15 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { opsOn, type Answer } from './helpers.js';
-import { Adb, AndroidEmulators, androidProvider, avdDir, inCall, run } from './workspace.js';
+import {
+  Adb,
+  AndroidEmulators,
+  androidProvider,
+  avdDir,
+  inCall,
+  LEAN_PROFILES,
+  run,
+} from './workspace.js';
 
 /**
  * An emulator appdyno makes is lean, and drives as any other. One is made here of the newest Android image installed
@@ -17,10 +25,15 @@ const RUN = (process.env.APPDYNO_ANDROID_SERIAL ?? '').startsWith('emulator-');
 const LONG_MS = 600_000;
 const adb = new Adb();
 const emulators = new AndroidEmulators(adb);
+const apiOf = (id: string) => Number(/;android-(\d+)/.exec(id)?.[1]);
 const system = RUN
-  ? (await emulators.catalog())?.systems.findLast((s) => s.lean && !s.fetch)
+  ? (await emulators.catalog())?.systems
+      .filter((s) => s.lean && !s.fetch)
+      .sort((a, b) => apiOf(b.id) - apiOf(a.id))[0]
   : undefined;
 if (RUN && !system) console.log('lean.emulator skips: no Android image here has a lean profile');
+/** The RAM its profile keeps, in MB, which the emulator raises otherwise. */
+const RAM = LEAN_PROFILES[apiOf(system?.id ?? '')]?.ram ?? 0;
 
 const ok = <A extends Answer>(r: A) => {
   expect(r.error ? r.text : '').toBe('');
@@ -74,9 +87,9 @@ describe.skipIf(!system)('a lean emulator', () => {
       const listed = (await androidProvider(adb).list()).find((d) => d.serial === serial);
       expect(listed?.model).toMatch(/^lean /);
       const kb = Number(/MemTotal:\s+(\d+)/.exec(await adb.exec(serial, 'cat /proc/meminfo'))?.[1]);
-      // the AVD's own 2048 MB, less what the kernel keeps: 2560 MB were it raised
-      expect(kb).toBeGreaterThan(1_900_000);
-      expect(kb).toBeLessThan(2_100_000);
+      // the AVD's own RAM, less what the kernel keeps for itself, 3.3% to 3.6% of it here: more were it raised
+      expect(kb).toBeGreaterThan(RAM * 1024 * 0.95);
+      expect(kb).toBeLessThan(RAM * 1024);
       expect((await adb.exec(serial, 'pm has-feature android.hardware.ram.normal')).trim()).toBe(
         'true',
       );

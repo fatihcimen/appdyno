@@ -19,6 +19,7 @@ vi.mock('../src/emulator-runs.js', () => ({ emulatorRuns: vi.fn(() => []) }));
 
 const API_36 = 'system-images/android-36/google_apis/arm64-v8a';
 const API_37 = 'system-images/android-37.0/google_apis/arm64-v8a';
+const API_35 = 'system-images/android-35/google_apis/arm64-v8a';
 let avds = '';
 let sdk = '';
 
@@ -49,11 +50,12 @@ afterEach(() => {
 });
 
 describe('the lean profile of an AVD', () => {
-  it('is that of API 36 at the 2048 MB it was measured at, as any of the three writers words it', () => {
+  it('is that of API 36 at 2048 MB, or 37 at 3072, the RAM each was measured at, as any of the three writers words it', () => {
     avd('studio');
     avd('own', API_36, 'hw.ramSize=2048', true);
     avd('megs', API_36, 'hw.ramSize=2048M');
-    for (const name of ['studio', 'own', 'megs'])
+    avd('next', API_37, 'hw.ramSize=3072', true);
+    for (const name of ['studio', 'own', 'megs', 'next'])
       expect(setAvdLean(avds, name)).toEqual({
         changed: true,
         flags: ['-lowram', '-no-audio', '-no-window'],
@@ -61,20 +63,25 @@ describe('the lean profile of an AVD', () => {
   });
 
   it('is none for an API with no profile yet, or a RAM other than the one measured, and nothing is marked', () => {
-    avd('next', API_37);
+    avd('prior', API_35);
     avd('old', 'system-images/android-34/google_apis/arm64-v8a');
     avd('small', API_36, 'hw.ramSize=1536');
     avd('large', API_36, 'hw.ramSize=4G');
-    expect(setAvdLean(avds, 'next')).toEqual({
+    // as Android Studio makes an API 37 one
+    avd('next', API_37);
+    expect(setAvdLean(avds, 'prior')).toEqual({
       changed: false,
-      why: 'API 37 has no lean profile yet',
+      why: 'API 35 has no lean profile yet',
     });
     expect(setAvdLean(avds, 'old').why).toBe('API 34 has no lean profile yet');
     expect(setAvdLean(avds, 'small').why).toBe(
       'its RAM is 1536 MB, and API 36 was measured lean at 2048 MB',
     );
     expect(setAvdLean(avds, 'large').why).toMatch(/^its RAM is 4096 MB/);
-    expect(['next', 'old', 'small', 'large'].some(marked)).toBe(false);
+    expect(setAvdLean(avds, 'next').why).toBe(
+      'its RAM is 2048 MB, and API 37 was measured lean at 3072 MB',
+    );
+    expect(['prior', 'old', 'small', 'large', 'next'].some(marked)).toBe(false);
   });
 
   it('is marked once, taken off by undo, and names no AVD that is not here or not a name', () => {
@@ -97,10 +104,10 @@ describe('the lean profile of an AVD', () => {
     expect(leanStart(avds, 'mine')).toBeUndefined();
   });
 
-  it('is offered for a system of API 36 alone, for the Lighter of New Emulator', () => {
+  it('is offered for a system of API 36 or 37 alone, for the Lighter of New Emulator', () => {
     const id = (api: string) => `system-images;android-${api};google_apis;arm64-v8a`;
     expect(withLean({ id: id('36') })).toEqual({ id: id('36'), lean: true });
-    expect(withLean({ id: id('37.0') })).toEqual({ id: id('37.0') });
+    expect(withLean({ id: id('37.0') })).toEqual({ id: id('37.0'), lean: true });
     expect(withLean({ id: id('35') })).toEqual({ id: id('35') });
   });
 });
@@ -114,9 +121,9 @@ describe('an AVD made', () => {
       'made lean: it starts with -lowram -no-audio -no-window (appdyno emulator lean made --undo starts it as before)',
     );
     expect(marked('made')).toBe(true);
-    avd('next', API_37);
-    expect(madeLean(avds, 'next', false)).toBe('made full: API 37 has no lean profile yet');
-    expect(marked('next')).toBe(false);
+    avd('prior', API_35);
+    expect(madeLean(avds, 'prior', false)).toBe('made full: API 35 has no lean profile yet');
+    expect(marked('prior')).toBe(false);
     // made by the driver, as manage_simulator, appdyno manage-simulator and the hub make one
     mkdirSync(join(sdk, 'emulator'), { recursive: true });
     writeFileSync(join(sdk, 'emulator/emulator'), '#!/bin/sh\n', { mode: 0o755 });
@@ -132,6 +139,21 @@ describe('an AVD made', () => {
     vi.stubEnv('APPDYNO_FULL_SIMULATORS', '1');
     await emulators.create({ name: 'c', model: 'pixel_7', system });
     expect([marked('b'), marked('c')]).toEqual([false, false]);
+  });
+
+  it('of API 37 is written with the 3072 MB it was measured lean at, and a full one with 2048', async () => {
+    mkdirSync(join(sdk, 'emulator'), { recursive: true });
+    writeFileSync(join(sdk, 'emulator/emulator'), '#!/bin/sh\n', { mode: 0o755 });
+    mkdirSync(join(sdk, API_37), { recursive: true });
+    vi.stubEnv('ADB', '/usr/bin/true');
+    const emulators = new AndroidEmulators({} as Adb);
+    const system = 'system-images;android-37.0;google_apis;arm64-v8a';
+    const ram = (name: string) =>
+      /^hw\.ramSize=(\d+)$/m.exec(readFileSync(join(avds, `${name}.avd/config.ini`), 'utf8'))?.[1];
+    await emulators.create({ name: 'lean', model: 'pixel_7', system });
+    await emulators.create({ name: 'full', model: 'pixel_7', system, full: true });
+    expect([ram('lean'), marked('lean')]).toEqual(['3072', true]);
+    expect([ram('full'), marked('full')]).toEqual(['2048', false]);
   });
 });
 
@@ -241,12 +263,13 @@ describe('list_devices', () => {
     avd('lean');
     avd('marked');
     setAvdLean(avds, 'marked');
-    avd('next', API_37);
+    avd('prior', API_35);
     listing([
       `${QEMU} -avd lean -port 5554 -no-snapshot-save -no-boot-anim -lowram -no-audio -no-window -grpc 1 -grpc-use-token`,
       // marked, but started by Android Studio with its window
       `${QEMU.replace('-headless', '')} -avd marked -port 5556 -netdelay none -grpc-use-token`,
-      `${QEMU} -avd next -port 5558 -lowram -no-audio -no-window`,
+      // the flags of a profile its API has not
+      `${QEMU} -avd prior -port 5558 -lowram -no-audio -no-window`,
     ]);
     expect(await listed()).toEqual([
       'lean sdk_gphone64_arm64',

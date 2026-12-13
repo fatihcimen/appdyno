@@ -12,11 +12,14 @@ import { emulatorRuns } from './emulator-runs.js';
  * APIs, its feature suites passing so: `-lowram` keeps the AVD's own 2048 MB, which the emulator raises to 2560
  * otherwise, so this Mac holds 512 MB less for it, and the guest sees nothing else of it but `dalvik.vm.heapsize` 512m
  * for 576m; `-no-audio` opens no CoreAudio stream, by which a stalled coreaudiod ended an emulator as a call rang;
- * `-no-window` draws no window of its own, as appdyno's shows its picture by the emulator's gRPC. API 37 waits for its
- * own measures, and API 34 and 35 had no feature suite run so.
+ * `-no-window` draws no window of its own, as appdyno's shows its picture by the emulator's gRPC. API 37, whose emulator
+ * raises 2048 MB to 4096, at 3072 so: this Mac holds 0.7 to 0.9 GB less for it at the same idle CPU, and its feature
+ * suites passed with no process ended for low memory, where at 2048 its system ended 16. API 34 and 35 had no feature
+ * suite run so.
  */
 export const LEAN_PROFILES: Readonly<Record<number, { ram: number; flags: readonly string[] }>> = {
   36: { ram: 2048, flags: ['-lowram', '-no-audio', '-no-window'] },
+  37: { ram: 3072, flags: ['-lowram', '-no-audio', '-no-window'] },
 };
 
 /** The file in an AVD's folder that says appdyno starts it lean: only that it is there is read, never what it says. */
@@ -96,11 +99,15 @@ export function setAvdLean(avds: string, avd: string, undo = false) {
   return { changed: !was, flags: profile.flags };
 }
 
-/** A system an AVD may be made lean of, said so for the hub's Lighter, by its API. */
-export const withLean = <S extends { id: string }>(system: S) => {
-  const api = apiOfImage(system.id);
-  return api !== undefined && LEAN_PROFILES[api] ? { ...system, lean: true as const } : system;
+/** The RAM an AVD of this system is made with to be lean, by its API: none where it has no lean profile. */
+export const leanRam = (system: string) => {
+  const api = apiOfImage(system);
+  return api === undefined ? undefined : LEAN_PROFILES[api]?.ram;
 };
+
+/** A system an AVD may be made lean of, said so for the hub's Lighter, by its API. */
+export const withLean = <S extends { id: string }>(system: S) =>
+  leanRam(system.id) === undefined ? system : { ...system, lean: true as const };
 
 /** Whether an emulator's QEMU, by its process line, runs with all of its AVD's lean profile: what it runs as, not its mark. */
 export function startedLean(line: string | undefined, avds: string) {

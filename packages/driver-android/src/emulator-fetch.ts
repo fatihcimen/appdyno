@@ -237,7 +237,7 @@ const cpuOf = (abi: string) => (abi === 'arm64-v8a' ? 'arm64' : abi);
  * An AVD written as Android Studio writes one, with no Java to run its tools: the image by its full path, so that it
  * starts from whichever SDK's emulator. The `.ini` the emulator lists it by comes last.
  */
-async function writeAvd(avds: string, name: string, system: string, image: string) {
+async function writeAvd(avds: string, name: string, system: string, image: string, ram: number) {
   const [, api = '', tag = '', abi = ''] = system.split(';');
   const folder = join(avds, `${name}.avd`);
   await mkdir(folder, { recursive: true });
@@ -255,7 +255,7 @@ async function writeAvd(avds: string, name: string, system: string, image: strin
     'hw.lcd.width': PIXEL.width,
     'hw.lcd.height': PIXEL.height,
     'hw.lcd.density': PIXEL.density,
-    'hw.ramSize': 2048,
+    'hw.ramSize': ram,
     'disk.dataPartition.size': '6G',
     'hw.keyboard': 'yes',
     'hw.gpu.enabled': 'yes',
@@ -337,6 +337,8 @@ export async function writtenAvd(
   emulator: string,
   avds: string,
   { name, model, system, fetch }: NewDevice,
+  /** Its RAM in MB: Android Studio's 2048, or what its image was measured lean at where it is made lean. */
+  ram = 2048,
 ) {
   if (model !== PIXEL.id)
     throw new DeviceError('INVALID_ARGUMENT', `an emulator is made here as a ${PIXEL.name} alone`);
@@ -357,6 +359,6 @@ export async function writtenAvd(
   if (download) await fetchMissing(image, emulator, zip);
   // a call cancelled as it unpacked keeps what came, and makes nothing of it
   throwIfCancelled('making the emulator');
-  await writeAvd(avds, name, system, image);
+  await writeAvd(avds, name, system, image, ram);
   return name;
 }

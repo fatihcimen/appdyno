@@ -54,15 +54,19 @@ describe('appdyno emulator lean', () => {
   });
 
   it('changes nothing where the AVD has no profile, or the words are wrong', () => {
-    avd('Next', '37.0');
-    expect(run(['lean', 'Next'])).toEqual({
+    avd('Prior', '35');
+    expect(run(['lean', 'Prior'])).toEqual({
       code: 1,
       out: [],
-      err: ['Next: API 37 has no lean profile yet, so nothing changed'],
+      err: ['Prior: API 35 has no lean profile yet, so nothing changed'],
     });
+    avd('Next', '37.0');
+    expect(run(['lean', 'Next']).err).toEqual([
+      'Next: its RAM is 2048 MB, and API 37 was measured lean at 3072 MB, so nothing changed',
+    ]);
     expect(existsSync(join(avds, 'Next.avd/appdyno-lean'))).toBe(false);
     expect(() => run(['lean', 'Gone'])).toThrow('no AVD Gone');
-    expect(run(['fat', 'Next']).code).toBe(2);
+    expect(run(['fat', 'Prior']).code).toBe(2);
     expect(run(['lean']).code).toBe(2);
   });
 });

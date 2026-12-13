@@ -30,7 +30,7 @@ import {
   writtenAvd,
   writtenCatalog,
 } from './emulator-fetch.js';
-import { leanStart, madeLean, ramNormal, withLean } from './emulator-lean.js';
+import { leanRam, leanStart, madeLean, ramNormal, withLean } from './emulator-lean.js';
 import { listedImages } from './image-list.js';
 import { sizeOf } from './sizes.js';
 import { ON_DISK } from './settings.js';
@@ -258,7 +258,8 @@ export class AndroidEmulators implements VirtualDevices {
   /**
    * `avdmanager` asks whether a custom hardware profile is wanted, and is told no. A Pixel 7, or one where avdmanager is
    * missing or the image is not the SDK's, is written here, with no Java. No name: the first `appdyno_<model>` free.
-   * Either is made lean, unless `full` or APPDYNO_FULL_SIMULATORS asks otherwise, where its API has a lean profile.
+   * Either is made lean, unless `full` or APPDYNO_FULL_SIMULATORS asks otherwise, where its API has a lean profile: one
+   * written here then has the RAM its API was measured lean at, and a full one Android Studio's 2048 MB.
    */
   async create({ name, model, system, fetch, full }: NewDevice) {
     let avd = name || `appdyno_${model}`;
@@ -267,15 +268,17 @@ export class AndroidEmulators implements VirtualDevices {
     if (!AVD_NAME.test(avd))
       throw new DeviceError('INVALID_ARGUMENT', `an emulator's name has no spaces: ${avd}`);
     const own = existsSync(join(sdkDir(), ...system.split(';')));
+    const asFull = full ?? process.env.APPDYNO_FULL_SIMULATORS === '1';
     if (model === PIXEL.id || !existsSync(avdmanager()) || !own)
-      await writtenAvd(sdkDir(), emulatorBin(), avdDir(), {
-        name: avd,
-        model,
-        system,
-        ...(fetch && { fetch }),
-      });
+      await writtenAvd(
+        sdkDir(),
+        emulatorBin(),
+        avdDir(),
+        { name: avd, model, system, ...(fetch && { fetch }) },
+        asFull ? undefined : leanRam(system),
+      );
     else await this.avdmanagerMade(avd, model, system);
-    const said = madeLean(avdDir(), avd, full ?? process.env.APPDYNO_FULL_SIMULATORS === '1');
+    const said = madeLean(avdDir(), avd, asFull);
     if (said) noteInAnswer(said);
     return avd;
   }
