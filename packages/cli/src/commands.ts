@@ -68,7 +68,7 @@ const FLOW_FLAGS = [
 
 /** What manage-simulator takes on the command line beside its schema's flags. */
 const SIMULATOR_FULL =
-  '  --full  with create: a simulator with every service on, where one is made lean otherwise';
+  '  --full  with create: a simulator with every service on, or an emulator with its window, sound and RAM as before, where one is made lean otherwise';
 
 /** An op's flags in words, from its schema. */
 function helpOf(op: Op): string {

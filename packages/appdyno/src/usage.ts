@@ -172,6 +172,11 @@ export const COMMANDS = {
     flags: { undo: on },
     what: "the services a test device does not use turned off on that simulator, a person's own too, from its next boot, as a simulator appdyno makes has them; --undo turns exactly those on again; it says which jobs it changed",
   },
+  'emulator lean': {
+    takes: '<avd>',
+    flags: { undo: on },
+    what: "that AVD, a person's own too, starts lean from its next start by appdyno, as an emulator appdyno makes does: the RAM it was made with, no sound, no window of its own; --undo starts it as before; nothing on the device changes",
+  },
   doctor: { flags: { serial: value('S') }, what: 'what this machine and that device lack' },
   'ios build': {
     flags: { 'no-fetch': on },

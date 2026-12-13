@@ -104,6 +104,8 @@ describe('an emulator on a Mac with no SDK', () => {
         id: IMAGE,
         name: 'API 36, google apis',
         models: ['pixel_7'],
+        // an AVD of it is made lean, as New Emulator's Lighter says
+        lean: true,
         fetch: {
           parts: [pins.emulator.what, pins.image.what],
           bytes: pins.emulator.bytes + pins.image.bytes,

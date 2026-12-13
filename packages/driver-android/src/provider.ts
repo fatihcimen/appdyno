@@ -4,7 +4,9 @@ import { Adb, cableSerial, overNetwork } from './adb.js';
 import { androidGuide } from './guide.js';
 import { agentApk } from './agent.js';
 import { AndroidDevice } from './device.js';
+import { leanSerials } from './emulator-lean.js';
 import { PoolEmulators } from './emulator-pool.js';
+import { avdDir } from './emulators.js';
 import type { InstallAnswers } from './install-consent.js';
 import { needOfState } from './mirror.js';
 import { queryTrace } from './perf/perfetto.js';
@@ -220,14 +222,20 @@ export function androidProvider(
   opts: { takeover?: boolean; animations?: 'on' | 'off'; installAnswers?: InstallAnswers } = {},
 ): DeviceProvider {
   return {
-    list: async () =>
-      (await adb.devices().catch(noAdbNoDevices)).map((d) => {
+    list: async () => {
+      const devices = await adb.devices().catch(noAdbNoDevices);
+      // an emulator running lean is said so, by the flags it runs with, in words that cost no field of their own
+      const lean = await leanSerials(
+        devices.map((d) => d.serial),
+        avdDir(),
+      );
+      return devices.map((d) => {
         const sameAs = cableSerial(d.serial);
         return {
           serial: d.serial,
           state: d.state,
           ready: d.state === 'device',
-          ...(d.props.model && { model: d.props.model }),
+          ...(d.props.model && { model: `${lean.has(d.serial) ? 'lean ' : ''}${d.props.model}` }),
           // an emulator is joined to no cable
           ...(kindOf(d) === 'phone' && {
             link: overNetwork(d.serial) ? ('Wi-Fi' as const) : ('USB' as const),
@@ -236,7 +244,8 @@ export function androidProvider(
           // the port's path stays its name whichever phone is put in it
           ...(d.props.usb && { port: `usb:${d.props.usb}` }),
         };
-      }),
+      });
+    },
     handles: () => true,
     need: (d) => androidNeed(adb, d),
     guide: androidGuide,

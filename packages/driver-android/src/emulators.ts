@@ -10,6 +10,7 @@ import {
   type VirtualCatalog,
   endChild,
   freeAt,
+  noteInAnswer,
   onMac,
   pause,
   run,
@@ -29,6 +30,7 @@ import {
   writtenAvd,
   writtenCatalog,
 } from './emulator-fetch.js';
+import { leanStart, madeLean, ramNormal, withLean } from './emulator-lean.js';
 import { listedImages } from './image-list.js';
 import { sizeOf } from './sizes.js';
 import { ON_DISK } from './settings.js';
@@ -113,7 +115,7 @@ export function guestAngle(bin: string, avd: string): string[] {
   return seen && api >= 37 ? ['-feature', 'GuestAngle', '-no-snapshot-load'] : [];
 }
 
-/** The flags an AVD starts with where APPDYNO_EMULATOR_ARGS names none. */
+/** The flags an AVD starts with where APPDYNO_EMULATOR_ARGS names none, beside those of a lean one's profile. */
 export const defaultArgs = (avd: string, bin = emulatorBin()) => [
   '-no-snapshot-save',
   '-no-boot-anim',
@@ -212,6 +214,11 @@ export class AndroidEmulators implements VirtualDevices {
    * the images Google lists that are not here first, each with its size, then those here with theirs.
    */
   async catalog(downloads = false): Promise<VirtualCatalog | undefined> {
+    const catalog = await this.listed(downloads);
+    return catalog && { ...catalog, systems: catalog.systems.map(withLean) };
+  }
+
+  private async listed(downloads: boolean): Promise<VirtualCatalog | undefined> {
     const [made, listed] = await Promise.all([
       this.made(sdkImages(downloads)),
       downloads ? listedImages() : undefined,
@@ -251,8 +258,9 @@ export class AndroidEmulators implements VirtualDevices {
   /**
    * `avdmanager` asks whether a custom hardware profile is wanted, and is told no. A Pixel 7, or one where avdmanager is
    * missing or the image is not the SDK's, is written here, with no Java. No name: the first `appdyno_<model>` free.
+   * Either is made lean, unless `full` or APPDYNO_FULL_SIMULATORS asks otherwise, where its API has a lean profile.
    */
-  async create({ name, model, system, fetch }: NewDevice) {
+  async create({ name, model, system, fetch, full }: NewDevice) {
     let avd = name || `appdyno_${model}`;
     for (let i = 2; !name && existsSync(join(avdDir(), `${avd}.ini`)); i++)
       avd = `appdyno_${model}_${String(i)}`;
@@ -260,12 +268,19 @@ export class AndroidEmulators implements VirtualDevices {
       throw new DeviceError('INVALID_ARGUMENT', `an emulator's name has no spaces: ${avd}`);
     const own = existsSync(join(sdkDir(), ...system.split(';')));
     if (model === PIXEL.id || !existsSync(avdmanager()) || !own)
-      return writtenAvd(sdkDir(), emulatorBin(), avdDir(), {
+      await writtenAvd(sdkDir(), emulatorBin(), avdDir(), {
         name: avd,
         model,
         system,
         ...(fetch && { fetch }),
       });
+    else await this.avdmanagerMade(avd, model, system);
+    const said = madeLean(avdDir(), avd, full ?? process.env.APPDYNO_FULL_SIMULATORS === '1');
+    if (said) noteInAnswer(said);
+    return avd;
+  }
+
+  private async avdmanagerMade(avd: string, model: string, system: string) {
     await new Promise<void>((resolve, reject) => {
       const p = spawn(avdmanager(), ['create', 'avd', '-n', avd, '-k', system, '-d', model], {
         stdio: ['pipe', 'ignore', 'pipe'],
@@ -278,7 +293,6 @@ export class AndroidEmulators implements VirtualDevices {
       );
       p.stdin.end('no\n');
     });
-    return avd;
   }
 
   /** Android Studio's Device Manager deletes one too, where it is installed. */
@@ -321,14 +335,35 @@ export class AndroidEmulators implements VirtualDevices {
     return [...up, ...idle];
   }
 
+  /**
+   * An AVD made lean starts with its profile's flags too, and a person's APPDYNO_EMULATOR_ARGS in place of both. One
+   * whose system takes `-lowram` for a low-RAM device, as none measured did, starts again without it, saying so.
+   */
   async boot(id: string, ranAs = this.lastSerial.get(id)): Promise<string> {
     if (id.startsWith('emulator-')) return id;
-    const port = portFor(new Set((await this.adb.devices()).map((d) => d.serial)), ranAs);
-    const serial = `emulator-${port}`;
     const bin = emulatorBin();
     // APPDYNO_EMULATOR_ARGS: for instance -no-window on a machine with no screen to spare
-    const extra =
-      process.env.APPDYNO_EMULATOR_ARGS?.split(/\s+/).filter(Boolean) ?? defaultArgs(id, bin);
+    const own = process.env.APPDYNO_EMULATOR_ARGS?.split(/\s+/).filter(Boolean);
+    const lean = own ? undefined : leanStart(avdDir(), id);
+    const serial = await this.launch(
+      id,
+      ranAs,
+      bin,
+      own ?? [...defaultArgs(id, bin), ...(lean ?? [])],
+    );
+    if (!lean?.includes('-lowram') || (await ramNormal(this.adb, serial))) return serial;
+    await this.shutdown(serial);
+    noteInAnswer(
+      `${id} started again without -lowram, as its system took it for a device of low RAM`,
+    );
+    const rest = lean.filter((f) => f !== '-lowram');
+    return this.launch(id, serial, bin, [...defaultArgs(id, bin), ...rest]);
+  }
+
+  /** The emulator started on the port `ranAs` had, or the first free one, and waited for until its system is up. */
+  private async launch(id: string, ranAs: string | undefined, bin: string, extra: string[]) {
+    const port = portFor(new Set((await this.adb.devices()).map((d) => d.serial)), ranAs);
+    const serial = `emulator-${port}`;
     const grpc = grpcArgs(extra, extra.includes('-grpc') ? 0 : await freePort());
     const child = spawn(bin, ['-avd', id, '-port', String(port), ...extra, ...this.own, ...grpc], {
       detached: true,

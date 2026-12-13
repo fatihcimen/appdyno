@@ -58,6 +58,7 @@ import { goalCommand } from './goal-command.js';
 import { iosCommand } from './ios-command.js';
 import { measureCommand } from './measure-command.js';
 import { poolCommand } from './pool-command.js';
+import { emulatorCommand } from './emulator-command.js';
 import { simulatorCommand, takeFull } from './simulator-command.js';
 import { testCommand } from './test-command.js';
 import { flightCommand, timelineCommand } from './timeline.js';
@@ -385,6 +386,8 @@ async function main(): Promise<number> {
       return poolCommand(rest, () => commandLine({}), err);
     case 'simulator':
       return simulatorCommand(rest, console.log, err);
+    case 'emulator':
+      return emulatorCommand(rest, console.log, err);
     case 'goal':
       return goalCommand(rest, (values, remember) => commandLine(values, remember, true), err);
     case 'bench': {

@@ -1,0 +1,281 @@
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { inCall, run } from '@appdyno/core';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Adb } from '../src/adb.js';
+import { leanStart, madeLean, ramNormal, setAvdLean, withLean } from '../src/emulator-lean.js';
+import { emulatorRuns } from '../src/emulator-runs.js';
+import { AndroidEmulators } from '../src/emulators.js';
+import { androidProvider } from '../src/provider.js';
+
+vi.mock('@appdyno/core', async (original) => {
+  const core = await original<typeof import('@appdyno/core')>();
+  return { ...core, run: vi.fn(core.run) };
+});
+const { run: realRun } = await vi.importActual<typeof import('@appdyno/core')>('@appdyno/core');
+// the emulators this Mac runs describe themselves in its caches: none here, but where a test says
+vi.mock('../src/emulator-runs.js', () => ({ emulatorRuns: vi.fn(() => []) }));
+
+const API_36 = 'system-images/android-36/google_apis/arm64-v8a';
+const API_37 = 'system-images/android-37.0/google_apis/arm64-v8a';
+let avds = '';
+let sdk = '';
+
+/** An AVD's config as avdmanager and Android Studio write it (the image's folder relative), or as appdyno does (whole). */
+const avd = (name: string, image = API_36, ram = 'hw.ramSize=2048', whole = false) => {
+  mkdirSync(join(avds, `${name}.avd`), { recursive: true });
+  const sysdir = whole ? join(sdk, image) : image;
+  writeFileSync(
+    join(avds, `${name}.avd/config.ini`),
+    `hw.device.name=pixel_7\nimage.sysdir.1=${sysdir}/\n${ram}\nhw.gpu.mode=host\n`,
+  );
+  writeFileSync(join(avds, `${name}.ini`), `path=${join(avds, `${name}.avd`)}\n`);
+};
+const marked = (name: string) => existsSync(join(avds, `${name}.avd/appdyno-lean`));
+
+beforeEach(() => {
+  avds = mkdtempSync(join(tmpdir(), 'appdyno-avd-'));
+  sdk = mkdtempSync(join(tmpdir(), 'appdyno-sdk-'));
+  vi.stubEnv('ANDROID_AVD_HOME', avds);
+  vi.stubEnv('ANDROID_HOME', sdk);
+  vi.stubEnv('APPDYNO_EMULATOR_ARGS', undefined);
+  vi.stubEnv('APPDYNO_FULL_SIMULATORS', undefined);
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.mocked(run).mockImplementation(realRun);
+  vi.mocked(emulatorRuns).mockReturnValue([]);
+});
+
+describe('the lean profile of an AVD', () => {
+  it('is that of API 36 at the 2048 MB it was measured at, as any of the three writers words it', () => {
+    avd('studio');
+    avd('own', API_36, 'hw.ramSize=2048', true);
+    avd('megs', API_36, 'hw.ramSize=2048M');
+    for (const name of ['studio', 'own', 'megs'])
+      expect(setAvdLean(avds, name)).toEqual({
+        changed: true,
+        flags: ['-lowram', '-no-audio', '-no-window'],
+      });
+  });
+
+  it('is none for an API with no profile yet, or a RAM other than the one measured, and nothing is marked', () => {
+    avd('next', API_37);
+    avd('old', 'system-images/android-34/google_apis/arm64-v8a');
+    avd('small', API_36, 'hw.ramSize=1536');
+    avd('large', API_36, 'hw.ramSize=4G');
+    expect(setAvdLean(avds, 'next')).toEqual({
+      changed: false,
+      why: 'API 37 has no lean profile yet',
+    });
+    expect(setAvdLean(avds, 'old').why).toBe('API 34 has no lean profile yet');
+    expect(setAvdLean(avds, 'small').why).toBe(
+      'its RAM is 1536 MB, and API 36 was measured lean at 2048 MB',
+    );
+    expect(setAvdLean(avds, 'large').why).toMatch(/^its RAM is 4096 MB/);
+    expect(['next', 'old', 'small', 'large'].some(marked)).toBe(false);
+  });
+
+  it('is marked once, taken off by undo, and names no AVD that is not here or not a name', () => {
+    avd('mine');
+    expect(setAvdLean(avds, 'mine').changed).toBe(true);
+    expect(setAvdLean(avds, 'mine').changed).toBe(false);
+    expect(leanStart(avds, 'mine')).toEqual(['-lowram', '-no-audio', '-no-window']);
+    expect(setAvdLean(avds, 'mine', true)).toEqual({ changed: true });
+    expect(setAvdLean(avds, 'mine', true)).toEqual({ changed: false });
+    expect(leanStart(avds, 'mine')).toBeUndefined();
+    expect(() => setAvdLean(avds, 'gone')).toThrow(`no AVD gone in ${avds}`);
+    expect(() => setAvdLean(avds, '../mine')).toThrow('no AVD ../mine');
+  });
+
+  it('starts an AVD lean only while it is marked and its profile still holds, as Studio may change its RAM', () => {
+    avd('mine');
+    expect(leanStart(avds, 'mine')).toBeUndefined();
+    setAvdLean(avds, 'mine');
+    avd('mine', API_36, 'hw.ramSize=3072');
+    expect(leanStart(avds, 'mine')).toBeUndefined();
+  });
+
+  it('is offered for a system of API 36 alone, for the Lighter of New Emulator', () => {
+    const id = (api: string) => `system-images;android-${api};google_apis;arm64-v8a`;
+    expect(withLean({ id: id('36') })).toEqual({ id: id('36'), lean: true });
+    expect(withLean({ id: id('37.0') })).toEqual({ id: id('37.0') });
+    expect(withLean({ id: id('35') })).toEqual({ id: id('35') });
+  });
+});
+
+describe('an AVD made', () => {
+  it('is lean, its answer saying so and how to undo it, unless full was asked, as by the variable', async () => {
+    avd('made');
+    expect(madeLean(avds, 'made', true)).toBeUndefined();
+    expect(marked('made')).toBe(false);
+    expect(madeLean(avds, 'made', false)).toBe(
+      'made lean: it starts with -lowram -no-audio -no-window (appdyno emulator lean made --undo starts it as before)',
+    );
+    expect(marked('made')).toBe(true);
+    avd('next', API_37);
+    expect(madeLean(avds, 'next', false)).toBe('made full: API 37 has no lean profile yet');
+    expect(marked('next')).toBe(false);
+    // made by the driver, as manage_simulator, appdyno manage-simulator and the hub make one
+    mkdirSync(join(sdk, 'emulator'), { recursive: true });
+    writeFileSync(join(sdk, 'emulator/emulator'), '#!/bin/sh\n', { mode: 0o755 });
+    mkdirSync(join(sdk, API_36), { recursive: true });
+    vi.stubEnv('ADB', '/usr/bin/true');
+    const emulators = new AndroidEmulators({} as Adb);
+    const system = 'system-images;android-36;google_apis;arm64-v8a';
+    const notes: string[] = [];
+    await inCall({ notes }, () => emulators.create({ name: 'a', model: 'pixel_7', system }));
+    expect(marked('a')).toBe(true);
+    expect(notes).toEqual([expect.stringMatching(/^made lean: /)]);
+    await emulators.create({ name: 'b', model: 'pixel_7', system, full: true });
+    vi.stubEnv('APPDYNO_FULL_SIMULATORS', '1');
+    await emulators.create({ name: 'c', model: 'pixel_7', system });
+    expect([marked('b'), marked('c')]).toEqual([false, false]);
+  });
+});
+
+/** An emulator that writes the flags it was started with, and is up until `emu kill`, as adb lists it. */
+function fakeEmulator(said: (serial: string, command: string) => string) {
+  const up = join(sdk, 'up');
+  mkdirSync(join(sdk, 'emulator'), { recursive: true });
+  writeFileSync(
+    join(sdk, 'emulator/emulator'),
+    `#!/bin/sh\necho "$@" >>${join(sdk, 'args')}\ntouch ${up}\nsleep 3\n`,
+    { mode: 0o755 },
+  );
+  const serial = 'emulator-5730';
+  const adb = {
+    devices: () => Promise.resolve(existsSync(up) ? [{ serial, state: 'device' }] : []),
+    exec: (s: string, command: string) => Promise.resolve(said(s, command)),
+    // the device goes as `emu kill` returns
+    run: (args: string[]) => {
+      if (args.includes('kill')) rmSync(up, { force: true });
+      return Promise.resolve('OK');
+    },
+  };
+  vi.stubEnv('APPDYNO_EMULATOR_FIRST_PORT', '5730');
+  const starts = () => readFileSync(join(sdk, 'args'), 'utf8').trim().split('\n');
+  return { emulators: new AndroidEmulators(adb as unknown as Adb), starts };
+}
+
+describe('an AVD started', () => {
+  const booted = (_: string, command: string) => (command.includes('has-feature') ? 'true' : '1');
+
+  it('with its lean flags beside the defaults where it is marked, and as before where it is not', async () => {
+    avd('mine');
+    avd('theirs');
+    setAvdLean(avds, 'mine');
+    const { emulators, starts } = fakeEmulator(booted);
+    await emulators.boot('mine');
+    await emulators.shutdown('emulator-5730');
+    await emulators.boot('theirs');
+    const [lean, before] = starts();
+    expect(lean).toMatch(/-no-snapshot-save -no-boot-anim -lowram -no-audio -no-window -grpc \d+/);
+    expect(before).not.toMatch(/-lowram|-no-audio|-no-window/);
+  });
+
+  it("with a person's APPDYNO_EMULATOR_ARGS alone, which win over the lean flags", async () => {
+    avd('mine');
+    setAvdLean(avds, 'mine');
+    vi.stubEnv('APPDYNO_EMULATOR_ARGS', '-no-snapshot -gpu host');
+    const { emulators, starts } = fakeEmulator(booted);
+    await emulators.boot('mine');
+    expect(starts()[0]).toMatch(
+      /^-avd mine -port 5730 -no-snapshot -gpu host -grpc \d+ -grpc-use-token$/,
+    );
+  });
+
+  it('again without -lowram where its system took it for a device of low RAM, saying so', async () => {
+    avd('mine');
+    setAvdLean(avds, 'mine');
+    const { emulators, starts } = fakeEmulator((_, command) =>
+      command.includes('has-feature') ? 'false' : '1',
+    );
+    const notes: string[] = [];
+    expect(await inCall({ notes }, () => emulators.boot('mine'))).toBe('emulator-5730');
+    const [first, again] = starts();
+    expect(first).toContain('-lowram');
+    expect(again).toContain('-no-audio -no-window');
+    expect(again).not.toContain('-lowram');
+    expect(notes).toEqual([
+      'mine started again without -lowram, as its system took it for a device of low RAM',
+    ]);
+  });
+});
+
+describe('a device of normal RAM', () => {
+  it('is what the guest says, and what a call that fails cannot deny', async () => {
+    const adb = (said: Promise<string>) => ({ exec: () => said }) as unknown as Adb;
+    expect(await ramNormal(adb(Promise.resolve('true\n')), 'emulator-5554')).toBe(true);
+    expect(await ramNormal(adb(Promise.resolve('false\n')), 'emulator-5554')).toBe(false);
+    expect(await ramNormal(adb(Promise.reject(new Error('gone'))), 'emulator-5554')).toBe(true);
+  });
+});
+
+describe('list_devices', () => {
+  const QEMU = '/sdk/emulator/qemu/darwin-aarch64/qemu-system-aarch64-headless';
+  const listing = (lines: string[]) =>
+    vi
+      .mocked(run)
+      .mockImplementation(((cmd: string, args?: readonly string[]) =>
+        cmd === 'ps'
+          ? Promise.resolve({ stdout: lines.join('\n'), stderr: '' })
+          : realRun(cmd, args as string[])) as typeof run);
+  const reads = () => vi.mocked(run).mock.calls.filter(([cmd]) => cmd === 'ps').length;
+  const listed = () =>
+    androidProvider({
+      devices: () =>
+        Promise.resolve(
+          ['emulator-5554', 'emulator-5556', 'emulator-5558', 'R58M'].map((serial) => ({
+            serial,
+            state: 'device',
+            props: { model: 'sdk_gphone64_arm64' },
+          })),
+        ),
+    } as unknown as Adb)
+      .list()
+      .then((all) => all.map((d) => d.model));
+
+  it('says lean of an emulator running with all of its profile, read from its flags and not from its mark', async () => {
+    avd('lean');
+    avd('marked');
+    setAvdLean(avds, 'marked');
+    avd('next', API_37);
+    listing([
+      `${QEMU} -avd lean -port 5554 -no-snapshot-save -no-boot-anim -lowram -no-audio -no-window -grpc 1 -grpc-use-token`,
+      // marked, but started by Android Studio with its window
+      `${QEMU.replace('-headless', '')} -avd marked -port 5556 -netdelay none -grpc-use-token`,
+      `${QEMU} -avd next -port 5558 -lowram -no-audio -no-window`,
+    ]);
+    expect(await listed()).toEqual([
+      'lean sdk_gphone64_arm64',
+      'sdk_gphone64_arm64',
+      'sdk_gphone64_arm64',
+      'sdk_gphone64_arm64',
+    ]);
+  });
+
+  it('reads a process once, as it keeps its flags, and again one that took its port since', async () => {
+    avd('lean');
+    const lean = `${QEMU} -avd lean -port 5554 -lowram -no-audio -no-window`;
+    listing([lean]);
+    let pid = 4242;
+    vi.mocked(emulatorRuns).mockImplementation((serial) =>
+      serial === 'emulator-5554' ? [{ pid, alive: true, value: () => undefined }] : [],
+    );
+    vi.mocked(run).mockClear();
+    expect((await listed())[0]).toBe('lean sdk_gphone64_arm64');
+    expect((await listed())[0]).toBe('lean sdk_gphone64_arm64');
+    // emulator-5556 and 5558 have no run file, so their lines are read at each list
+    expect(reads()).toBe(2);
+    listing([`${QEMU} -avd lean -port 5554 -no-window`]);
+    pid = 4343;
+    expect((await listed())[0]).toBe('sdk_gphone64_arm64');
+  });
+
+  it('lists as before where the processes cannot be read', async () => {
+    vi.mocked(run).mockRejectedValue(new Error('no ps'));
+    expect(await listed()).toEqual(Array(4).fill('sdk_gphone64_arm64'));
+  });
+});
