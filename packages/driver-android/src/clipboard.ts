@@ -1,6 +1,6 @@
-import { onMac, run } from '@appdyno/core';
 import { DeviceError, type ActParams, type Method } from '@appdyno/protocol';
 import { defaultArgs } from './emulators.js';
+import { processes, qemuOn } from './emulator-processes.js';
 
 /**
  * The emulator's QEMU, as `ps` lists it with its arguments. The build with a window has Qt, which shares the clipboard
@@ -18,15 +18,6 @@ const HEADLESS = /qemu-system-\w+-headless(\s|$)/m;
 export const sharedWithMac = (processes: string) =>
   WINDOWED.test(processes) || !HEADLESS.test(processes);
 
-/** This Mac's processes, as `sharedWithMac` reads them. */
-const processes = async () => {
-  const lists = await Promise.all([
-    ...(onMac() ? [run('ps', ['-axo', 'comm='])] : []),
-    run('ps', ['-axww', '-o', 'args=']),
-  ]);
-  return lists.map((r) => r.stdout).join('\n');
-};
-
 /**
  * Whether this device's clipboard may be this Mac's now: an emulator's, by `sharedWithMac` of each process's executable
  * and its arguments, as either may name it; a phone's never is. Linux cuts an executable's name at 15 characters, so a
@@ -36,16 +27,9 @@ export async function clipboardShared(serial: string) {
   return serial.startsWith('emulator-') && sharedWithMac(await processes());
 }
 
-/**
- * The AVD of the emulator on this serial's port, by its QEMU's arguments.
- * shortcut: one started by hand with no -port names none, and its hint has no AVD's own flags; read `emu avd name` then.
- */
+/** The AVD of the emulator on this serial's port, by its QEMU's arguments: none names no AVD's own flags in a hint. */
 const avdOn = (listed: string, serial: string) => {
-  const port = /^emulator-(\d+)$/.exec(serial)?.[1];
-  if (!port) return undefined;
-  const line = listed
-    .split('\n')
-    .find((l) => l.includes('qemu-system') && new RegExp(`\\s-port ${port}(\\s|$)`).test(l));
+  const line = qemuOn(listed, serial);
   return line && /\s-avd (\S+)/.exec(line)?.[1];
 };
 
