@@ -4,8 +4,9 @@ import { COMMANDS, usage } from './usage.js';
 
 type Say = (line: string) => void;
 
-/** What a Quick Boot snapshot of the AVD may do once it starts with RAM of another size. */
-const SNAPSHOT = 'a Quick Boot snapshot saved at another RAM size may not load';
+/** What a Quick Boot snapshot of the AVD does once it starts with RAM of another size, as emulator 37.2.12 was seen to. */
+const SNAPSHOT =
+  'a Quick Boot snapshot saved at another RAM size does not load then: the emulator boots it cold, and saves nothing over it';
 
 /**
  * `appdyno emulator lean <avd> [--undo]`: an AVD a person names, theirs too, starts lean from its next start by

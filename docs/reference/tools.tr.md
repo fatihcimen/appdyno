@@ -1309,7 +1309,7 @@ Hafif bir API 36 emulator'ında Android paketleri android, views.android, mirror
 
 Tam bir emulator, bir simulator gibi, Yeni Emulator'da Daha hafif işaretlenmeden, `--full` ile ve `APPDYNO_FULL_SIMULATORS=1` ile yapılır: appdyno'nun eskiden yaptığı bir emulator gibi, penceresiyle, sesiyle ve emulator'ın ona verdiği RAM'le başlar. Seçim AVD'de kalır: tam yapılan bir emulator sonra hiçbir zaman hafif başlamaz; pool'un hafif bir AVD'den çalıştırdığı bir kopya da hafiftir.
 
-`appdyno emulator lean <avd>` herhangi bir AVD'yi, bir kişinin kendisininkini de, appdyno'nun onu sonraki başlatışından itibaren hafif yapar; `--undo` onu eskisi gibi başlatır: her biri yalnızca o dosyayı yazar ya da siler, cihazda hiçbir şey değişmez; başka bir RAM boyutunda kaydedilmiş bir Quick Boot snapshot'ı yüklenmeyebilir. Hiçbiri kendiliğinden yapılmaz.
+`appdyno emulator lean <avd>` herhangi bir AVD'yi, bir kişinin kendisininkini de, appdyno'nun onu sonraki başlatışından itibaren hafif yapar; `--undo` onu eskisi gibi başlatır: her biri yalnızca o dosyayı yazar ya da siler, cihazda hiçbir şey değişmez. Başka bir RAM boyutunda kaydedilmiş bir Quick Boot snapshot'ı o zaman yüklenmez: emulator 37.2.12'de, Android Studio'nun kaydettiği gibi 2560 MB'ta kaydedilmiş biri, `-lowram` ile bir başlatma tarafından reddedildi (`Failed to load snapshot 'default_boot'`); emulator 14,3 sn'de soğuk açıldı ve appdyno'nun `-no-snapshot-save` seçeneğiyle onun üstüne hiçbir şey kaydetmedi. Hiçbiri kendiliğinden yapılmaz.
 
 `APPDYNO_EMULATOR_ARGS` varsayılanların yerini aldığı gibi hafif seçeneklerin de yerini alır, yani bir kişinin seçenekleri geçerli olur. Dosyası olan bir AVD başka bir yoldan, Android Studio'dan olduğu gibi, başlatılırsa o başlatma ne diyorsa öyle çalışır.
 

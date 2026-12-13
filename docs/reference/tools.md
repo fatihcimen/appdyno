@@ -1309,7 +1309,7 @@ Only API 36 has a lean profile so far, with the RAM it was measured at, in `pack
 
 A full one is made with Lighter unchecked in New Emulator, with `--full`, and with `APPDYNO_FULL_SIMULATORS=1`, as a simulator is: it starts as an emulator appdyno made before did, with its window, its sound and the RAM the emulator gives it. The choice stays with the AVD: one made full never starts lean later, and a copy the pool runs of a lean AVD is lean.
 
-`appdyno emulator lean <avd>` makes any AVD lean, a person's own too, from its next start by appdyno, and `--undo` starts it as before: each writes or removes that file alone, and nothing on the device changes; a Quick Boot snapshot saved at another RAM size may not load. Nothing does either by itself.
+`appdyno emulator lean <avd>` makes any AVD lean, a person's own too, from its next start by appdyno, and `--undo` starts it as before: each writes or removes that file alone, and nothing on the device changes. A Quick Boot snapshot saved at another RAM size does not load then: on emulator 37.2.12 one saved at 2560 MB, as Android Studio saves it, was refused (`Failed to load snapshot 'default_boot'`) by a start with `-lowram`, which booted cold in 14.3 s, and with appdyno's `-no-snapshot-save` saved nothing over it. Nothing does either by itself.
 
 `APPDYNO_EMULATOR_ARGS` replaces the lean flags as it replaces the defaults, so a person's flags win. An AVD with the file that is started another way, as by Android Studio, runs as that start says.
 
