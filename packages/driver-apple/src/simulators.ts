@@ -14,7 +14,7 @@ import { DeviceError } from '@appdyno/protocol';
 import { IosRunnerLauncher } from './runner.js';
 import { appleOffers, downloadRuntime, installedRuntimes, type Offer } from './runtimes.js';
 import { LEAN_LISTS } from './lean-list.js';
-import { copyStore, forgetStore, leanListOf, setLean } from './sim-lean.js';
+import { copyStore, forgetLaunchd, leanListOf, setLean } from './sim-lean.js';
 import { listedApps } from './sim-data.js';
 import { appsElsewhere, forgetApps } from './sim-settle.js';
 import { assertUdid, type Simctl, type Simulator } from './simctl.js';
@@ -255,7 +255,7 @@ export class Simulators implements VirtualDevices {
 
   async remove(id: string) {
     await this.simctl.exec(['delete', assertUdid(id)], 120_000);
-    forgetStore(id);
+    forgetLaunchd(id);
   }
 
   async startable(): Promise<Startable[]> {

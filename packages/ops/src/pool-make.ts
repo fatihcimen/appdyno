@@ -301,13 +301,17 @@ export async function poolUp(ctx: ServerContext, want: Wanted, force: boolean) {
   const s = (ms = 0) => `${String(Math.round(ms / 1_000))} s`;
   const tool = ctx.options.tool ?? 'appdyno';
   for (const p of plans) {
+    let held = 0;
     for (const d of p.stopped) {
       // held while it boots and is looked at: one a lease took meanwhile is that lease's to boot
       const free = await claim(d.serial, tool).then(
         () => true,
         () => false,
       );
-      if (!free) continue;
+      if (!free) {
+        held++;
+        continue;
+      }
       const one = await booted(ctx, d).finally(() => release(d.serial));
       said.push(
         `${d.name} (${d.serial}) booted in ${s(one.bootMs)}`,
@@ -321,8 +325,9 @@ export async function poolUp(ctx: ServerContext, want: Wanted, force: boolean) {
         ...(one.note ? [one.note] : []),
       );
     }
-    const n = up.filter((d) => d.platform === p.platform).length + p.stopped.length + p.making;
-    said.push(`${p.platform}: ${String(n)} up`);
+    const n =
+      up.filter((d) => d.platform === p.platform).length + p.stopped.length - held + p.making;
+    said.push(`${p.platform}: ${String(n)} up${held ? `, ${String(held)} held by a lease` : ''}`);
   }
   return said;
 }

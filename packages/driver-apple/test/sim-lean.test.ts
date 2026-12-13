@@ -254,16 +254,21 @@ describe("launchd's store, in a place anyone can write in", () => {
     expect(isLean(COPY, IOS_27)).toBe(false);
   });
 
-  it("deleted with its simulator, is that one file, and launchd's folder and the rest in it stay", async () => {
-    const simulators = new Simulators(fakeSimctl());
+  it("goes with its simulator, launchd's folder of it whole, once the delete went, where it is this user's alone", async () => {
     await setLean(fakeSimctl(), sim());
     writeFileSync(join(folder(MADE), 'launchd.log'), '');
-    await simulators.remove(MADE);
-    expect(readdirSync(folder(MADE))).toEqual(['launchd.log']);
-    // a folder by the store's name is no store
-    mkdirSync(join(folder(COPY), 'disabled.plist'), { recursive: true });
-    await simulators.remove(COPY);
-    expect(existsSync(join(folder(COPY), 'disabled.plist'))).toBe(true);
+    const refused = fakeSimctl();
+    refused.exec = () => Promise.reject(new Error('Invalid device'));
+    await expect(new Simulators(refused).remove(MADE)).rejects.toThrow('Invalid device');
+    expect(readdirSync(folder(MADE)).sort()).toEqual(['disabled.plist', 'launchd.log']);
+    await new Simulators(fakeSimctl()).remove(MADE);
+    expect([existsSync(folder(MADE)), existsSync(launchdFiles.folder)]).toEqual([false, true]);
+    // one others can write in is left as it is, and another simulator's folder too
+    mkdirSync(folder(COPY));
+    writeFileSync(join(folder(COPY), 'launchd.log'), '');
+    chmodSync(folder(COPY), 0o777);
+    await new Simulators(fakeSimctl()).remove(COPY);
+    expect(readdirSync(folder(COPY))).toEqual(['launchd.log']);
   });
 });
 

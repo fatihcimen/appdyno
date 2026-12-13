@@ -285,6 +285,20 @@ describe('pool up', () => {
   });
 });
 
+describe('pool up of stopped ones', () => {
+  it('boots none another process holds, and says it apart from those up', async () => {
+    const { ctx } = server();
+    await poolUp(ctx, { ios: { n: 2, from: BASE } }, false);
+    await poolDown(ctx);
+    heldElsewhere(udid(1));
+    expect(await poolUp(ctx, { ios: { n: 2 } }, false)).toEqual([
+      expect.stringMatching(new RegExp(`^appdyno-pool-2 \\(${udid(2)}\\) booted in \\d+ s$`)),
+      'ios: 1 up, 1 held by a lease',
+    ]);
+    expect(running()).toEqual([udid(2)]);
+  });
+});
+
 describe('pool down and remove', () => {
   it('pull no device from under another process, and remove deletes only what pool.json lists', async () => {
     const { ctx } = server();

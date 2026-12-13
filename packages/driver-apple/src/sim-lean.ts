@@ -5,7 +5,6 @@ import {
   readdirSync,
   renameSync,
   rmSync,
-  unlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
@@ -114,14 +113,19 @@ export function copyStore(from: string, to: string) {
   if (Object.keys(store).length) writeStore(to, store);
 }
 
-/** A simulator deleted leaves no store behind: that one file, where it is a file, in a folder of this user's alone. */
-export function forgetStore(udid: string) {
+/**
+ * A simulator deleted leaves nothing of launchd's behind: `simctl delete` takes its folder of devices, not launchd's,
+ * with its log and store. That simulator's folder alone, where it is a folder of this user's alone.
+ */
+export function forgetLaunchd(udid: string) {
+  const folder = folderOf(udid);
   try {
-    if (notOurs(folderOf(udid)) || !lstatSync(storeOf(udid)).isFile()) return;
-    unlinkSync(storeOf(udid));
+    if (notOurs(folder)) return;
   } catch {
     // there was none
+    return;
   }
+  rmSync(folder, { recursive: true, force: true });
 }
 
 /** Each runtime's jobs, by its root: a runtime does not change while it is installed. */
