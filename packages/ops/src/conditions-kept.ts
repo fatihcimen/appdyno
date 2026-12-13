@@ -30,8 +30,13 @@ const textOf = (c: Change | undefined) => (c ? JSON.stringify(c) : undefined);
 /**
  * A change to the record of a device's conditions, each entry it adds, changes or takes off written on the device too,
  * where the device keeps a record: what the device does not take stays in this Mac's record alone. A new entry is dated.
+ * `settle`: what it takes off was put back, by a setting the device may write to its disk late.
  */
-export async function keep(s: Session, change: (now: Changes | undefined) => Changes | undefined) {
+export async function keep(
+  s: Session,
+  change: (now: Changes | undefined) => Changes | undefined,
+  settle = false,
+) {
   let before: Changes = {};
   const after =
     conditions.update(s.device.serial, (now) => {
@@ -48,7 +53,8 @@ export async function keep(s: Session, change: (now: Changes | undefined) => Cha
   for (const name of new Set([...Object.keys(before), ...Object.keys(after)])) {
     const text = textOf(after[name]);
     // the device's copy is the Mac's second: a device that does not take it changes nothing here
-    if (text !== textOf(before[name])) await record.write(name, text).catch(() => undefined);
+    if (text !== textOf(before[name]))
+      await record.write(name, text, settle).catch(() => undefined);
   }
 }
 

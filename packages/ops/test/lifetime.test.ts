@@ -236,11 +236,14 @@ describe('whose conditions go back', () => {
 /** A device's own record of what this tool changed, as a driver keeps it on the device: an entry a name. */
 class Kept implements DeviceRecord {
   entries: Record<string, string> = {};
+  /** Those taken off once a setting put back would be on the device's disk. */
+  settled: string[] = [];
   read = () => Promise.resolve({ ...this.entries });
-  write = (name: string, entry: string | undefined) => {
+  write = (name: string, entry: string | undefined, settle = false) => {
     if (entry === undefined)
       this.entries = Object.fromEntries(Object.entries(this.entries).filter(([n]) => n !== name));
     else this.entries[name] = entry;
+    if (entry === undefined && settle) this.settled.push(name);
     return Promise.resolve();
   };
 }
@@ -285,6 +288,7 @@ describe("a device's own record", () => {
     });
     expect(await ctx.end()).toEqual([]);
     expect(kept.entries).toEqual({});
+    expect(kept.settled).toEqual(['text_size']);
   });
 
   it('puts back what a killed process of another state folder left, and says so once', async () => {
@@ -307,6 +311,8 @@ describe("a device's own record", () => {
     expect((await call('use_device', { device: device.serial })).text).not.toContain('restored');
     expect(settings.values.text_size).toBe('1.15');
     expect(kept.entries).toEqual({});
+    // nothing put back: it goes at once
+    expect(kept.settled).toEqual([]);
     expect(existsSync(stateFile('conditions', device.serial))).toBe(false);
     ctx.close();
   });

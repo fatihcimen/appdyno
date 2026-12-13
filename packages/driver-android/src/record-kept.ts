@@ -43,11 +43,14 @@ export class AndroidRecord implements DeviceRecord {
     );
   }
 
-  async write(name: string, entry: string | undefined) {
+  async write(name: string, entry: string | undefined, settle = false) {
     if (!/^[a-z_]+$/.test(name)) return;
     const file = `${this.dir}/${name}.json`;
-    if (entry === undefined)
-      await this.adb.exec(this.serial, takeOff(this.dir, file, this.settleS));
-    else await this.adb.execIn(this.serial, `mkdir -p ${this.dir} && cat > ${file}`, entry);
+    if (entry !== undefined)
+      await this.adb.execIn(this.serial, `mkdir -p ${this.dir} && cat > ${file}`, entry);
+    // one that put back no setting goes at once: kept a while, a session starting meanwhile would take it as left
+    else if (!settle)
+      await this.adb.exec(this.serial, `rm -f ${file}; rmdir ${this.dir} 2>/dev/null; true`);
+    else await this.adb.exec(this.serial, takeOff(this.dir, file, this.settleS));
   }
 }

@@ -75,11 +75,16 @@ export async function writeDown(
   return { first, now: was };
 }
 
-export const forget = (s: Session, name: string) =>
-  keep(s, (now = {}) => {
-    const { [name]: _, ...rest } = now;
-    return Object.keys(rest).length > 0 ? rest : undefined;
-  });
+/** Takes `name` off the record; `settle`: it was put back, by a setting the device may write to its disk late. */
+export const forget = (s: Session, name: string, settle = false) =>
+  keep(
+    s,
+    (now = {}) => {
+      const { [name]: _, ...rest } = now;
+      return Object.keys(rest).length > 0 ? rest : undefined;
+    },
+    settle,
+  );
 
 /** Said once, as the screen reader comes on, beside what the device says a touch now means: a flow's taps would too. */
 const READER_ON = 'run_flow refuses a flow that does not set voiceover itself';
@@ -279,7 +284,7 @@ export async function putBack(
   await pastLock(s, () => s.device.settings.set(name, c.was, c.app));
   const now = await getting(s, name, c.app);
   if (!same(now, c.was)) return now;
-  await forget(s, name);
+  await forget(s, name, true);
   return undefined;
 }
 

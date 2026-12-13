@@ -189,8 +189,11 @@ export type DeviceSettings = {
 export type DeviceRecord = {
   /** Each entry by its name, as written; none where the device holds none. */
   read(): Promise<Record<string, string>>;
-  /** Writes `name`'s entry, or takes it off where `entry` is undefined. */
-  write(name: string, entry: string | undefined): Promise<void>;
+  /**
+   * Writes `name`'s entry, or takes it off where `entry` is undefined: with `settle`, once the setting put back would be
+   * on the device's disk, where a device writes its settings late; else at once.
+   */
+  write(name: string, entry: string | undefined, settle?: boolean): Promise<void>;
 };
 
 /** What `call` does with a call: one comes in from the number, is answered, or ends. */

@@ -51,18 +51,27 @@ describe("an Android device's own record", () => {
     expect(readFileSync(join(sh.dir, 'network.json'), 'utf8')).toBe(entry);
   });
 
-  it('takes one off once the system has written the setting put back, and the folder with the last', async () => {
+  it('takes one put back off once the system has written the setting, and the folder with the last', async () => {
     const sh = shell();
     const record = new AndroidRecord(sh.adb, 'emulator-5554', sh.dir, 1);
     await record.write('network', '{"was":"full"}');
     await record.write('dark_mode', '{"was":"no"}');
-    await record.write('network', undefined);
+    await record.write('network', undefined, true);
     // still there until the system's write would be on its disk
     expect(Object.keys(await record.read())).toEqual(['dark_mode', 'network']);
     await pause(1_500);
     expect(await record.read()).toEqual({ dark_mode: '{"was":"no"}' });
-    await record.write('dark_mode', undefined);
+    await record.write('dark_mode', undefined, true);
     await pause(1_500);
+    expect(existsSync(sh.dir)).toBe(false);
+  });
+
+  it('takes one that put nothing back off at once, and the folder with the last', async () => {
+    const sh = shell();
+    const record = new AndroidRecord(sh.adb, 'emulator-5554', sh.dir, 1);
+    await record.write('location_switch', '{"was":"on"}');
+    await record.write('location_switch', undefined);
+    expect(await record.read()).toEqual({});
     expect(existsSync(sh.dir)).toBe(false);
   });
 
@@ -70,7 +79,7 @@ describe("an Android device's own record", () => {
     const sh = shell();
     const record = new AndroidRecord(sh.adb, 'emulator-5554', sh.dir, 1);
     await record.write('network', '{"was":"full","at":1}');
-    await record.write('network', undefined);
+    await record.write('network', undefined, true);
     await record.write('network', '{"was":"full","at":2}');
     await pause(1_500);
     expect(await record.read()).toEqual({ network: '{"was":"full","at":2}' });
