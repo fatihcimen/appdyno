@@ -326,14 +326,22 @@ double MVMenuHold(NSString *__autoreleasing *said) {
   [hub show:@{@"devices": @[device(@"Gamma", @"simulator", NO), device(@"Alpha", @"simulator", YES), device(@"Beta", @"simulator", YES)]}];
   NSMenu *bar = MVHubMenu(hub), *windows = [bar itemWithTitle:MVWord(@"Window")].submenu;
   [windows.delegate menuNeedsUpdate:windows];
-  NSMenuItem *second = nil;
+  NSMenuItem *first = nil, *second = nil;
   for (NSMenuItem *item in windows.itemArray)
-    if ([item.identifier hasPrefix:@"windowListDevice"] && [item.keyEquivalent isEqual:@"2"]) second = item;
+    if ([item.identifier hasPrefix:@"windowListDevice"]) {
+      if ([item.keyEquivalent isEqual:@"1"]) first = item;
+      if ([item.keyEquivalent isEqual:@"2"]) second = item;
+    }
   NSWindow *window = [hub valueForKey:@"_window"];
+  // each device's room made once, as a person has opened them, which a room's own line times: what is timed here is the
+  // menus, and going back to a device by its number
+  [NSApp sendAction:second.action to:second.target from:second];
+  [NSApp sendAction:first.action to:first.target from:first];
+  MVPump(0.2);
   double held = MVLongestHold(0.3, ^{
     walk(bar, window, @"timed", [NSMutableSet set], [NSMutableArray array]);
     [NSApp sendAction:second.action to:second.target from:second]; }, said);
-  return second ? held : INFINITY;
+  return first && second ? held : INFINITY;
 }
 
 /// The app's windows in other processes: what one says is heard in its scope alone, and only what a window's title shows;
