@@ -114,9 +114,11 @@ static NSDictionary *catalog(BOOL android) {
            @"systems": @[@{@"name": @"iOS 26.5",
                            @"id": @"s1",
                            @"models": @[@"a"]},
+                         // as appdyno lists it: a system with a lean list says so, and its sheet stands as a person first sees it
                          @{@"name": @"iOS 27.2",
                            @"id": @"s2",
-                           @"models": @[@"a"]}]};
+                           @"models": @[@"a"],
+                           @"lean": @YES}]};
 }
 
 /// The Send panel beside a device, on each of its panes, as the device's window looks.
