@@ -25,7 +25,7 @@ export const recordingOf = (file: string) => `${resolve(file).replace(/\.flow$/i
  * An answer of the server's own, which a replay gives again: ended, its status come, by HTTP, and none a rule made,
  * changed, held or sent elsewhere. A stream or a socket is none, as a rule answers once.
  */
-const served = (e: NetworkEntry) =>
+export const served = (e: NetworkEntry) =>
   /^https?:\/\//i.test(e.url ?? '') &&
   !e.inFlight &&
   !e.kind &&

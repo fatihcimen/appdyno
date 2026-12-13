@@ -45,7 +45,7 @@ const SHAPE =
  * An endpoint, as the list folds requests by it: its method, its host and its path with the names of its query, a part
  * of the path that names one thing written `{id}`, so that every order is one endpoint and not one an order.
  */
-const endpointOf = (e: NetworkEntry) => {
+export const endpointOf = (e: NetworkEntry) => {
   const { host, path } = placeOf(e.url ?? '');
   const [parts = '', ...names] = path.split('?');
   const general = parts

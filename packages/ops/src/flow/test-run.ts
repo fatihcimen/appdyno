@@ -8,6 +8,7 @@ import {
   type TestSuite,
   type Timings,
   driftLines,
+  faultLines,
   gateLines,
   isFlaky,
   stepsInOrder,
@@ -29,6 +30,7 @@ import { cleanupsSaid, preparedCommand } from './prepare.js';
 import type { Shard } from './shard.js';
 import { readsOf } from './shared.js';
 import { fileRunner, flowFor, type FileOptions, type FileRun } from './test-file.js';
+import { checkFaults, faultSweep, type FaultItem } from './test-faults.js';
 import { planOf, scenariosOf, type RunItem } from './test-plan.js';
 import {
   appFacts,
@@ -77,6 +79,8 @@ export type TestOptions = FileOptions &
     lane?: Shard;
     /** Every file on every device, as a matrix across OS versions, where lanes would share the files. */
     eachDevice?: boolean;
+    /** After each file's clean go, a go per fault of each endpoint it called, this many endpoints at most: see `faultSweep`. */
+    faults?: number;
     /**
      * Lanes, a child process each, started by `command` with the run's own `words`: see `runLanes`. `force`: more lanes
      * than this Mac's cores allow.
@@ -103,8 +107,10 @@ export function checkTest(
     | 'network'
     | 'eachDevice'
     | 'scenarios'
+    | 'faults'
   >,
 ) {
+  checkFaults(o);
   if (o.scenarios && (o.network || o.iterations))
     throw new ToolError(
       `--scenarios runs each file on a scenario's rules: it goes without ${o.network ? `--${o.network}-network` : '--measure'}`,
@@ -190,7 +196,7 @@ export function endOf(
     log(
       `${o.failOnFlaky ? 'failed by --fail-on-flaky: ' : ''}flaky, passed only on a retry: ${flaky.join(', ')}`,
     );
-  for (const line of [...gateLines(r), ...driftLines(r)]) log(line);
+  for (const line of [...gateLines(r), ...driftLines(r), ...faultLines(r.cases)]) log(line);
   return { passed: r.verdict === 'PASS', flaky, suites, record: r, ...(page && { page }) };
 }
 
@@ -334,11 +340,14 @@ export async function runTests(
         fromFile: laneValues(o.fromFile, k, name),
       };
       const run = fileRunner(ctx, runner, { ...o, ...own }, log);
+      const sweep = o.faults
+        ? faultSweep(ctx, runner, { ...o, ...own, budget: o.faults }, log)
+        : undefined;
       // its wait for the device came before its first file
       let queuedMs = serial === undefined ? undefined : ctx.queued.get(serial);
       /** Why the files left on this device do not run: one before them was not put back after. */
       let stopped: string | undefined;
-      const one = async ({ file, label, scenario }: RunItem) => {
+      const one = async ({ file, label, scenario, fault }: RunItem & { fault?: FaultItem }) => {
         const evidence = join(o.artifacts, safeName(name), safeName(label));
         const changed = changedOn(name);
         const setup = o.noSetup || stopped ? undefined : setupOf(reads, file);
@@ -346,17 +355,22 @@ export async function runTests(
         else await busy?.next(log);
         // a lane says which file it took, for one who watches the lanes go
         if (o.lane && !stopped) log(`  starting ${label}`);
+        // a go of the sweep is judged against its file's clean go, which learns what the file called
+        const watch = fault && sweep?.watch(fault);
+        const go = () =>
+          (watch && sweep ? sweep.run : run)(
+            s,
+            openError,
+            file,
+            label,
+            evidence,
+            (f) => relative(o.artifacts, f),
+            scenario?.from,
+            watch?.around ?? (s && sweep?.learn(s, file, label)),
+          );
         const { stops, ...ran }: FileRun = stopped
           ? { outcome: 'not_run', ms: 0, attempts: [] }
-          : await run(
-              s,
-              openError,
-              file,
-              label,
-              evidence,
-              (f) => relative(o.artifacts, f),
-              scenario?.from,
-            );
+          : await go().then((went) => watch?.judge(went, label) ?? went);
         const app = s && (await appOf(s));
         cases.push({
           device: name,
@@ -386,6 +400,8 @@ export async function runTests(
       if (queue && o.retries)
         for (const [i, item] of items.entries())
           if (!stopped && queue.again(i, item.label)) await one(item);
+      // the sweep's goes, once every file's clean go has run: its plan said first
+      for (const item of sweep?.items(name) ?? []) await one(item);
       const memMb = await memory?.stop();
       if (entry && memMb) {
         entry.memMb = memMb;

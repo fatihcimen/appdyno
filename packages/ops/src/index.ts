@@ -4,6 +4,7 @@ export type { ReplayOptions } from './flow/runner.js';
 export { envValues } from './flow/shared.js';
 export { flowFiles, flowsTagged } from './flow/test-plan.js';
 export { testExit, type TestOptions } from './flow/test-run.js';
+export { FAULT_BUDGET } from './flow/test-faults.js';
 export { githubAnnotations, RunRecord } from '@appdyno/flows';
 export { shardOf } from './flow/shard.js';
 export { heldDevices } from './flow/test-held.js';

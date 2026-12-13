@@ -16,7 +16,10 @@ export type Was = ReturnType<typeof asStepBegan> & {
   step?: FlowStep;
 };
 
-/** The failure's own moment, read before a teardown changes the screen it left: its screen, the app's death, the evidence. */
+/**
+ * The failure's own moment, read before a teardown changes the screen it left: its screen, the app's death, the
+ * evidence. The screen as it was read, where it could be.
+ */
 export async function seenAsItFailed(
   ctx: ServerContext,
   s: Session,
@@ -53,4 +56,5 @@ export async function seenAsItFailed(
       clean,
       outline: named?.rect,
     });
+  return screen;
 }

@@ -5,6 +5,7 @@ import {
   throwIfCancelled,
   reportProgress,
   UNCHANGED,
+  type Screen,
 } from '@appdyno/core';
 import {
   type FlowStep,
@@ -78,6 +79,8 @@ export type ReplayOptions = Pick<RunOptions, 'from' | 'onStep' | 'progress'> & {
   bodies?: boolean;
   /** What the run sets of the app's network before its first step: see `FirstNetwork`. */
   network?: FirstNetwork;
+  /** At the failure that ends the steps, once its moment is read: the screen it left, where it could be read. */
+  failedOn?: (failure: RunFailure, screen: Screen | undefined) => void;
 };
 
 /** The values a run took from an env file or the environment, the empty ones aside: what a param gave is the caller's. */
@@ -368,7 +371,11 @@ export function flowRunner(
         values,
         platform: at.platform,
         hide: clean,
-        onFailure: (f) => seenAsItFailed(ctx, s, f, was, o.evidence, answers),
+        // read whether or not a caller asks for the screen: `failedOn?.(…)` would skip it where none does
+        onFailure: async (f) => {
+          const left = await seenAsItFailed(ctx, s, f, was, o.evidence, answers);
+          o.failedOn?.(f, left);
+        },
         ...(o.onStep && { onStep: o.onStep }),
         ...(o.progress && { progress: o.progress }),
         checkpoint: (n, total, st) => {

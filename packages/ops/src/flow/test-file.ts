@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { HostBusy, isThisProcess } from '@appdyno/core';
-import type { Flow, RunCase } from '@appdyno/flows';
+import type { Flow, RunCase, RunResult } from '@appdyno/flows';
 import type { ServerContext } from '../context.js';
 import { mediaRestored } from '../media.js';
 import type { Session } from '../session.js';
@@ -8,7 +8,7 @@ import { redact, type Policy } from '../policy.js';
 import { restoreConditions } from '../settings.js';
 import { journeyScenario, journeyText, measureJourney } from './journey.js';
 import { cleanedUp } from './prepare.js';
-import type { FlowRunner } from './runner.js';
+import type { FlowRunner, ReplayOptions } from './runner.js';
 import { cleanupLine, readFlow, readsOf, stepsOf } from './shared.js';
 import { attemptOf, failureOf, leftBy, type Attempt } from './test-attempt.js';
 import { withNetwork, type NetworkMode } from './test-network.js';
@@ -41,6 +41,12 @@ export type FileOptions = {
   /** Each file's network recorded beside it, or replayed from there: see `withNetwork`. */
   network?: NetworkMode;
 };
+
+/** What a caller wraps a go's run in, closest to it: what the go runs with, and what came of it. */
+export type Around = (
+  go: ReplayOptions,
+  run: (go: ReplayOptions) => Promise<RunResult>,
+) => Promise<RunResult>;
 
 /** A file as a run takes it, read where `policy` reads: under `noSetup`, its own steps alone, with no setup, teardown or fresh. */
 export function flowFor(file: string, o: Pick<FileOptions, 'noSetup'>, policy: Policy): Flow {
@@ -87,6 +93,7 @@ export type FileRun = Pick<
   | 'measured'
   | 'a11y'
   | 'drift'
+  | 'fault'
 > & { stops?: string };
 
 /**
@@ -119,6 +126,7 @@ export function fileRunner(
     kept: string,
     attempt: number,
     scenario: string | undefined,
+    around: Around,
   ): Promise<Attempt> => {
     const printed: Record<string, string> = {};
     const prepares = o.prepares === true;
@@ -143,7 +151,7 @@ export function fileRunner(
           })
         : await withShapes(ctx, s, file, replay, log, (shaped) =>
             withNetwork(ctx, s, file, shaped, o.network, log, (net) =>
-              runner.run(s, flowFor(file, o, readsOf(ctx, o)), file, net),
+              around(net, (go) => runner.run(s, flowFor(file, o, readsOf(ctx, o)), file, go)),
             ),
           );
     } catch (e) {
@@ -184,7 +192,8 @@ export function fileRunner(
   /**
    * The file on the session's device, with `evidence` for what a failure leaves, named in the record by `pathOf`: how
    * it ended, each go at it, and what its teardown left. With no session, `openError` is what kept the device from one,
-   * and the file's failure. `scenario`: a file of rules each go sets before its first step.
+   * and the file's failure. `scenario`: a file of rules each go sets before its first step. `around`: what each go's
+   * run is wrapped in.
    */
   return async (
     s: Session | undefined,
@@ -194,6 +203,7 @@ export function fileRunner(
     evidence: string,
     pathOf: (file: string) => string,
     scenario?: string,
+    around: Around = (go, run) => run(go),
   ): Promise<FileRun> => {
     const t0 = Date.now();
     const attempts: FileRun['attempts'] = [];
@@ -209,7 +219,9 @@ export function fileRunner(
       return go;
     };
     let go: Attempt = went(
-      s ? await once(s, file, evidence, 1, scenario) : { ...(openError && { error: openError }) },
+      s
+        ? await once(s, file, evidence, 1, scenario, around)
+        : { ...(openError && { error: openError }) },
     );
     // a run that ended on a step may end otherwise; what kept a file from running would again, and a device not put
     // back would start the retry from what the last go left
@@ -226,7 +238,7 @@ export function fileRunner(
         ])
           log(`       ${line}`);
       resetsSaid = true;
-      go = went(await once(s, file, evidence, attempts.length + 1, scenario));
+      go = went(await once(s, file, evidence, attempts.length + 1, scenario, around));
     }
     const { result, journey } = go;
     // a measured file a busy host kept from running: the gate could not decide it, and the file did not fail

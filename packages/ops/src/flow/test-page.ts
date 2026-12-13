@@ -2,6 +2,7 @@ import { esc, PAGE_MARK } from '@appdyno/core';
 import {
   driftLines,
   factsOf,
+  faultLines,
   failureOf,
   gateLines,
   holdsLines,
@@ -144,6 +145,8 @@ export function testPage(r: RunRecord) {
     `<p class="facts">${esc(verdictLine(r))}</p>`,
     ...(r.why.length > 0 ? [`<p class="bad">${esc(r.why.join('; '))}</p>`] : []),
     ...[...gateLines(r), ...driftLines(r)].map((l) => `<p class="facts">${esc(l)}</p>`),
+    // the sweep's table, its columns lined up as the terminal shows them
+    ...[faultLines(r.cases).join('\n')].flatMap((t) => (t ? [`<pre>${esc(t)}</pre>`] : [])),
     `<ul class="note">${factsOf(r)
       .map((f) => `<li>${esc(f)}</li>`)
       .join(

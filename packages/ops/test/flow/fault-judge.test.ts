@@ -1,0 +1,173 @@
+import type { Screen } from '@appdyno/core';
+import type { RunResult, StepResult } from '@appdyno/flows';
+import { describe, expect, it } from 'vitest';
+import { judged, shownFailure } from '../../src/flow/fault-judge.js';
+
+/** A step as a run left it: settled and changed unless said. */
+const step = (n: number, o: Partial<StepResult> = {}): StepResult => ({
+  n,
+  line: n + 1,
+  step: `step ${n}`,
+  ms: 10,
+  settled: true,
+  changed: true,
+  ...o,
+});
+const passed = (...steps: StepResult[]): RunResult => ({ passed: true, steps });
+const failedAt = (n: number, steps: StepResult[], code?: string): RunResult => ({
+  passed: false,
+  steps,
+  failure: { n, line: n + 1, step: `step ${n}`, message: 'not found', ...(code && { code }) },
+});
+
+const PHONE = [0, 0, 1080, 2400] as [number, number, number, number];
+/** A screen as a read gives it: its lines, its nodes, its windows. */
+const screen = (
+  lines: string[],
+  o: {
+    nodes?: Partial<Screen['tree']['nodes'][number]>[];
+    windows?: Screen['tree']['windows'];
+  } = {},
+) =>
+  ({
+    tree: {
+      nodes: (o.nodes ?? []).map((n) => ({ p: -1, w: 0, c: 'View', b: PHONE, f: 1, ...n })),
+      windows: o.windows ?? [{ type: 1, layer: 1, b: PHONE, active: true, focused: true }],
+      truncated: false,
+      elapsedMs: 1,
+      hash: 'h',
+    },
+    elements: [],
+    list: lines.map((label, i) => ({
+      ref: `e${i}`,
+      role: 'text',
+      label,
+      name: label,
+      nameKind: 'label',
+      rect: { x: 0, y: 0, width: 10, height: 10 },
+      x: 5,
+      y: 5,
+      flags: [],
+    })),
+    hash: 'h',
+  }) as unknown as Screen;
+
+const clean = passed(step(1), step(2), step(3), step(4));
+
+describe("a fault's go, judged against the clean go", () => {
+  it('is a crash where the app died, whatever else holds', () => {
+    const go = failedAt(3, [step(1), step(2, { settled: false })], 'APP_NOT_RUNNING');
+    expect(judged(clean, go, 2, screen([]))).toEqual({ outcome: 'crash', step: 3 });
+  });
+
+  it('is stuck where a step from the one that called did not settle, and the clean one did', () => {
+    const go = failedAt(4, [step(1), step(2), step(3, { settled: false })]);
+    expect(judged(clean, go, 2, screen(['Loading']))).toEqual({ outcome: 'stuck', step: 3 });
+    // before the call, or where the clean go did not settle either, it is the app's way
+    const before = failedAt(4, [step(1, { settled: false }), step(2), step(3)]);
+    expect(judged(clean, before, 2, screen(['Loading'])).outcome).toBe('no error shown');
+    const always = passed(step(1), step(2), step(3, { settled: false }), step(4));
+    expect(judged(always, failedAt(4, always.steps.slice(0, 3)), 2, screen([])).outcome).not.toBe(
+      'stuck',
+    );
+  });
+
+  it('holds where the flow passed', () => {
+    expect(judged(clean, passed(...clean.steps), 2, undefined)).toEqual({ outcome: 'held' });
+  });
+
+  it('is blank where the screen at the failure lists nothing', () => {
+    expect(judged(clean, failedAt(3, [step(1), step(2)]), 2, screen([]))).toEqual({
+      outcome: 'blank',
+      step: 3,
+    });
+  });
+
+  it('is unchanged where the step that called changed nothing, and the clean one did', () => {
+    const go = failedAt(3, [step(1), step(2, { changed: false })]);
+    expect(judged(clean, go, 2, screen(['Items', 'Couldn’t load']))).toEqual({
+      outcome: 'unchanged',
+      step: 2,
+    });
+    const still = passed(step(1), step(2, { changed: false }), step(3));
+    expect(judged(still, go, 2, screen(['Items'])).outcome).toBe('no error shown');
+  });
+
+  it('is handled where an alert, a dialog or an error’s words show the failure', () => {
+    const go = failedAt(3, [step(1), step(2)]);
+    const alert = screen(['Server down', 'OK'], {
+      nodes: [{ c: 'Alert', t: 'Server down' }],
+    });
+    expect(judged(clean, go, 2, alert)).toEqual({
+      outcome: 'handled',
+      step: 3,
+      shows: 'an alert: Server down',
+    });
+    const dialog = screen(['Something happened', 'OK'], {
+      windows: [
+        { type: 1, layer: 1, b: PHONE, active: false, focused: false },
+        { type: 1, layer: 2, b: [100, 900, 980, 1500], active: true, focused: true },
+      ],
+    });
+    expect(judged(clean, go, 2, dialog)).toEqual({
+      outcome: 'handled',
+      step: 3,
+      shows: 'a dialog',
+    });
+    expect(judged(clean, go, 2, screen(['Items', "Couldn't load the list. Try again"]))).toEqual({
+      outcome: 'handled',
+      step: 3,
+      shows: "Couldn't load the list. Try again",
+    });
+  });
+
+  it('is no error shown where nothing on the screen says so, which fails nothing', () => {
+    const go = failedAt(3, [step(1), step(2)]);
+    expect(judged(clean, go, 2, screen(['Items', 'Terrorist movies', 'Errata']))).toEqual({
+      outcome: 'no error shown',
+      step: 3,
+    });
+    expect(judged(clean, go, 2, undefined).outcome).toBe('no error shown');
+  });
+});
+
+describe('what a screen shows of a failure', () => {
+  it('takes an error’s words whole, in any case, and none inside another word', () => {
+    for (const said of [
+      'ERROR 500',
+      'Request failed',
+      'Can’t reach the server',
+      'cannot connect',
+      'Unable to load',
+      'You are offline',
+      'No internet connection',
+      'The request timed out.',
+      'Something went wrong',
+      'Service unavailable',
+      'Retry',
+    ])
+      expect(shownFailure(screen(['Title', said])), said).toBe(said);
+    for (const not of ['Terrorist', 'Retrying soon', 'Unavailability', 'Failedness'])
+      expect(shownFailure(screen([not])), not).toBeUndefined();
+  });
+
+  it('names an alert and the error’s words beside it, cut short where long', () => {
+    const long = `Could not load ${'x'.repeat(100)}`;
+    const shown = shownFailure(screen([long], { nodes: [{ c: 'Sheet' }] }));
+    expect(shown).toMatch(/^an alert, Could not load x+…$/);
+    expect(shown?.length).toBeLessThan(100);
+    // one hidden is none
+    expect(shownFailure(screen(['Hi'], { nodes: [{ c: 'Alert', f: 0 }] }))).toBeUndefined();
+  });
+
+  it('takes no dialog where the app has one window, or its top one fills the screen', () => {
+    const full = screen(['Hi'], {
+      windows: [
+        { type: 1, layer: 1, b: PHONE, active: false, focused: false },
+        { type: 1, layer: 2, b: PHONE, active: true, focused: true },
+        { type: 3, layer: 3, b: [0, 0, 1080, 80], active: false, focused: false },
+      ],
+    });
+    expect(shownFailure(full)).toBeUndefined();
+  });
+});
