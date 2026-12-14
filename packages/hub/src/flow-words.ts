@@ -11,6 +11,8 @@ export type Says = [string, ...string[]];
 export type FlowRow = {
   says: Says;
   note?: string;
+  /** How a replay finds what it acts on, by what the file names it by: never a selector's keys. */
+  by?: Says;
   /** When it was recorded, in ms from the start of the recording. */
   at?: number;
   as?: string;
@@ -24,6 +26,30 @@ const targetOf = (sel: FlowSelector | undefined, names: ReadonlyMap<string, stri
   sel?.text ?? (sel?.id ? (names.get(sel.id) ?? sel.id) : undefined);
 
 const text = (v: unknown) => (typeof v === 'string' || typeof v === 'number' ? String(v) : '');
+
+/**
+ * How a replay finds a step's target, by what the file names it by: its id, its words, both, or only what it is and its
+ * place among its kind. None where nothing names it, as a point of the screen, which its note says.
+ */
+const byOf = (sel: FlowSelector | undefined): Says | undefined =>
+  !sel
+    ? undefined
+    : sel.id && sel.text
+      ? ['by its id %@ and its words', sel.id]
+      : sel.id
+        ? ['by its id %@', sel.id]
+        : sel.text
+          ? ['by its words']
+          : ['by what it is and its place'];
+
+/** Where a window's recording goes, as the pane says it before Stop and the toast after. */
+export const SAVED_WHERE = { goal: "in the goal's folder", desktop: 'to the Desktop' } as const;
+
+/** Every way a row says how a replay finds its target. */
+export const everyWayFound = () =>
+  [{ id: 'a', text: 'b' }, { id: 'a' }, { text: 'b' }, { role: 'button' }].map(
+    (sel) => byOf(sel)?.[0] ?? '',
+  );
 
 /** One row for a step with a target, another for one at a point of the screen. */
 const at = (named: string, unnamed: string) => (_: FlowStep, t: string | undefined) =>
@@ -150,9 +176,11 @@ export const flowRows = (
       ...(st.action === 'unrecorded' ? [UNRECORDED] : []),
     ];
     const when = at[i];
+    const by = byOf(st.selector);
     return {
       says: stepSays(st, names),
       ...(notes.length > 0 && { note: notes.join('. ') }),
+      ...(by && { by }),
       ...(when !== undefined && { at: when }),
       ...(st.id && { as: st.id }),
     };

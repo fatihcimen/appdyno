@@ -17,8 +17,14 @@ afterAll(() => rmSync(home, { recursive: true, force: true }));
 
 serialsFrom(6800);
 
-type Row = { says: string[]; note?: string; at?: number; ran?: string; ms?: number };
-type Shown = { steps: Row[]; end?: string; file?: string; run?: { state: string; why?: string[] } };
+type Row = { says: string[]; note?: string; by?: string[]; at?: number; ran?: string; ms?: number };
+type Shown = {
+  steps: Row[];
+  end?: string;
+  file?: string;
+  saves?: string;
+  run?: { state: string; why?: string[]; detail?: string };
+};
 const shown = (t: ReturnType<typeof setup>) =>
   t.told.filter((m) => m.op === 'flow').at(-1) as unknown as Shown;
 
@@ -53,6 +59,9 @@ describe("a window's flow, in a person's words", () => {
     expect(at[1]).toBeGreaterThanOrEqual(2_000);
     expect(at).toEqual([...at].sort((a, b) => a - b));
     expect(JSON.stringify(steps)).not.toMatch(/role=|text=|\btap\b/);
+    // how a replay finds each, and where Stop will save it, said before it does
+    expect(steps.map((s) => s.by)).toEqual([undefined, ['by its words'], ['by its words']]);
+    expect(shown(t).saves).toBe('to the Desktop');
   });
 
   it('stamps typing with when it was typed, not when the step after it ended it', async () => {
@@ -81,7 +90,10 @@ describe("a window's flow, in a person's words", () => {
     await t.toggle();
     await t.click(540, 150);
     expect(t.lines().at(-1)).toBe('tap id=user');
-    expect(shown(t).steps.at(-1)?.says).toEqual(['Tap “%@”', 'User']);
+    expect(shown(t).steps.at(-1)).toMatchObject({
+      says: ['Tap “%@”', 'User'],
+      by: ['by its id %@', 'user'],
+    });
   });
 
   it('says why to look at a recording that ended on another screen than its start', async () => {
@@ -135,6 +147,9 @@ describe("a window's flow, in a person's words", () => {
       expect(done.run?.why).toEqual(['Did not show in %@ s', '0.3']);
       expect(done.steps.map((s) => s.ran)).toEqual(['passed', 'failed', undefined]);
       expect(done.steps[1]?.says).toEqual(['Wait for “%@”', 'Nowhere']);
+      // and all it said, for a person to look at: where in the file, and how to go on from there
+      expect(done.run?.detail).toMatch(/missing\.flow:\d+/);
+      expect(done.run?.detail).toContain('--from 2');
     }, 30_000);
 
     it('shows a flow opened by File › Open… as its steps, its Replay ready, and runs nothing', async () => {

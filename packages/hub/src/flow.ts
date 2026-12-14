@@ -14,7 +14,7 @@ import {
 } from '@appdyno/core';
 import { type Flow, type FlowStep, type Recording, stepLine } from '@appdyno/flows';
 import { windowSteps } from './window-steps.js';
-import { endNote, recordedSteps } from './flow-words.js';
+import { endNote, recordedSteps, SAVED_WHERE } from './flow-words.js';
 import { windowReplay } from './window-replay.js';
 import { fileName, frontApp, stamp, toastOf, type WindowSession } from './controls.js';
 import { windowInspector } from './inspect.js';
@@ -56,9 +56,9 @@ const savedNote = (where: string, steps: number, notes: number) =>
 function savedTo(device: Device, hardware: DeviceHardware | undefined, ending: boolean) {
   const open = pathOn(device.serial);
   const goal = !ending && open?.path === 'reproduce_bug' ? join(open.dir, REPRO_FLOW) : undefined;
-  if (goal && !existsSync(goal)) return { file: goal, where: "in the goal's folder" };
+  if (goal && !existsSync(goal)) return { file: goal, where: SAVED_WHERE.goal };
   const name = `${fileName(device, hardware)} ${stamp()}.flow`;
-  return { file: join(homedir(), 'Desktop', name), where: 'to the Desktop' };
+  return { file: join(homedir(), 'Desktop', name), where: SAVED_WHERE.desktop };
 }
 
 /** The orientation a window's turn left the device in, as `set_device` names it: what a recording writes of it. */
@@ -178,8 +178,13 @@ export function windowFlow(
   const wanted = () => follow.want(recording || inspecting || auditing || following.size > 0);
   const sizeOf = (screen: Screen) => shownSize(device.hello?.screen, screen.window);
 
+  // while it records, where Stop will save it, said before it does
   const tellFlow = (r: Recording | undefined, extra: Record<string, unknown> = {}) =>
-    session().tell({ ...flowShown(r, recording, starting, known), ...extra });
+    session().tell({
+      ...flowShown(r, recording, starting, known),
+      ...(recording && { saves: savedTo(device, hardware, false).where }),
+      ...extra,
+    });
   const replays = windowReplay(ctx, device, known.names, (m) => session().tell(m));
 
   const steps = windowSteps({

@@ -9,7 +9,13 @@ export { capturedNote } from './window-network-capture.js';
 export { DATA_SAY } from './window-data.js';
 export { DESIGN_SAY } from './window-design.js';
 export { SWEEP_SAY } from './window-sweep.js';
-export { everyFailureSaid, everyStepSaid, FLOW_NOTES } from './flow-words.js';
+export {
+  everyFailureSaid,
+  everyStepSaid,
+  everyWayFound,
+  FLOW_NOTES,
+  SAVED_WHERE,
+} from './flow-words.js';
 export { NOT_ALLOWED } from './window-sends.js';
 export { INSTALL_SAYS, INSTALL_WORDS } from './window-install.js';
 export { STOPPED } from './path-run.js';

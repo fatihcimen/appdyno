@@ -4,11 +4,15 @@ import { askInApp, opsFor, ownReach, readFlow, ToolError, type ServerContext } f
 import { failedSays, flowRows, type Says } from './flow-words.js';
 import { WINDOW, windowContext } from './measures.js';
 
-/** How a replay stands: under way, or how it ended and in how long; `why`: why its step failed, in a person's words. */
+/**
+ * How a replay stands: under way, or how it ended and in how long; `why`: why its step failed, in a person's words;
+ * `detail`: all the run said of its failure.
+ */
 export type Replay = {
   state: 'running' | 'passed' | 'failed' | 'stopped';
   ms?: number;
   why?: Says;
+  detail?: string;
 };
 
 /** What a run says as each step begins, and the first line of its failure. */
@@ -93,6 +97,8 @@ export function windowReplay(
         state: ending.signal.aborted ? 'stopped' : 'failed',
         ms: Date.now() - began,
         ...(!ending.signal.aborted && why && { why }),
+        // the run's whole words, as an agent reads them: where in the file, what the screen showed, how to go on
+        ...(!ending.signal.aborted && { detail: lines.join('\n') }),
       });
     } finally {
       if (stop === ending) stop = undefined;

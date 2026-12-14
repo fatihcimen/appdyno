@@ -240,6 +240,8 @@ export type ViewerOrder = Staged &
         starting: boolean;
         /** While it records, when the recording began, in ms since the epoch: its time is counted from it. */
         since?: number;
+        /** While it records, where Stop saves it: `to the Desktop`, or `in the goal's folder`. */
+        saves?: string;
         lines: string[];
         look: unknown[];
         file?: string;
@@ -248,7 +250,7 @@ export type ViewerOrder = Staged &
         /** Why to look at the whole recording, as its end on another screen than its start. */
         end?: string;
         /** A replay of `file`: under way, or how it ended, in how long and why. */
-        run?: { state: string; ms?: number; why?: string[] };
+        run?: { state: string; ms?: number; why?: string[]; detail?: string };
       }
     | { op: 'hub'; devices: unknown[]; kinds: unknown[]; started?: HubStarted; showing?: string }
     | { op: 'hub'; choices: Record<string, unknown> }
