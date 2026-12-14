@@ -55,21 +55,23 @@ export function repeatControls(
     networkRepeat: async (m: ViewerControl<'networkRepeat'>) => {
       // as it was, with no edit and no form read for one; else what a person changed of what the editor showed
       const edited = [m.method, m.url, m.headers, m.body].some((v) => v !== undefined);
+      // answered with the request's own id, which the editor waiting on it takes as its answer, and no other
+      const own = (a: Record<string, unknown>) => answer({ ...a, id: m.id });
       const shown = edited ? await formOf(m.id, m.real === true) : undefined;
       if (edited && !shown) {
-        answer({ ok: false, text: NO_REQUEST });
+        own({ ok: false, text: NO_REQUEST });
         return;
       }
       let edit: string[];
       try {
         edit = shown ? editWords(shown, m) : [];
       } catch (e) {
-        answer({ ok: false, text: (e as Error).message });
+        own({ ok: false, text: (e as Error).message });
         return;
       }
       answer({ line: 'Sending it again from this Mac' });
       const { answer: told } = await send({ action: 'send', id: m.id, edit }, ask);
-      answer(told.ok ? { ok: true, text: 'Sent again from this Mac' } : told);
+      own(told.ok ? { ok: true, text: 'Sent again from this Mac' } : told);
       await refresh();
     },
   };

@@ -96,8 +96,10 @@ static NSArray<NSString *> *textsOf(NSDictionary *held) {
   NSPopUpButton *_fail;
   MVAccentButton *_go, *_again;
   NSButton *_cancel, *_longer;
-  /// What it sent is not answered yet: nothing is sent again till it is, and a refusal leaves what was typed.
+  /// What it sent is not answered yet: nothing is sent again till it is, and a refusal leaves what was typed; and the
+  /// request it was sent for, whose answer alone is its own.
   BOOL _waiting;
+  NSString *_waitingFor;
   /// A field had the keyboard from then, with that many seconds left, and so many were asked for since.
   NSDate *_pausedAt;
   double _pausedLeft, _given;
@@ -336,8 +338,8 @@ static NSView *named(NSString *label, NSView *control) {
   [self askLonger:kLonger];
 }
 
-- (BOOL)answered:(BOOL)ok {
-  if (!_waiting) return NO;
+- (BOOL)answered:(BOOL)ok of:(id)key {
+  if (!_waiting || ![[key description] isEqual:_waitingFor]) return NO;
   _waiting = NO;
   // refused: what was typed stands, to be changed and sent again
   if (!ok && _held) _go.enabled = _fail.enabled = _again.enabled = YES;
@@ -350,6 +352,7 @@ static NSView *named(NSString *label, NSView *control) {
   [m addEntriesFromDictionary:more];
   _go.enabled = _fail.enabled = _again.enabled = NO;
   _waiting = YES;
+  _waitingFor = [_held[@"id"] description];
   self.onSend(m);
 }
 

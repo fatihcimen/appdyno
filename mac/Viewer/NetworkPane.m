@@ -239,7 +239,8 @@ static NSArray<NSString *> *namesOf(id said) {
 - (void)show:(NSDictionary *)m {
   if ([m[@"op"] isEqual:@"answer"]) {
     [self foot:m];
-    if (m[@"ok"]) [self heldAnswered:[m[@"ok"] boolValue]];
+    // an editor waiting on what it sent hears its own request's answer, by that request's id, and no other
+    if (m[@"ok"]) [self heldAnswered:[m[@"ok"] boolValue] of:m[@"id"]];
     _go.enabled = !_answer.waiting;
     // a stop asked for as the window closed: it closes once the stop is answered, whichever way
     if (_closing && m[@"ok"]) [_side.hostWindow close];

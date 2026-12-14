@@ -147,20 +147,22 @@ export function heldControls(
     },
 
     networkRelease: async (m: ViewerControl<'networkRelease'>) => {
+      // answered with the request's own id, which the editor waiting on it takes as its answer, and no other
+      const own = (a: Record<string, unknown>) => answer({ ...a, id: m.id });
       const shown = await formOf(m.id, m.real === true);
       if (!shown) {
-        answer({ ok: false, text: NOT_HELD });
+        own({ ok: false, text: NOT_HELD });
         return;
       }
       let edit: string[];
       try {
         edit = m.fail ? [`fail=${m.fail}`] : editWords(shown, m);
       } catch (e) {
-        answer({ ok: false, text: (e as Error).message });
+        own({ ok: false, text: (e as Error).message });
         return;
       }
       const { answer: told } = await op({ action: 'release', id: m.id, edit });
-      answer(
+      own(
         told.ok
           ? {
               ok: true,

@@ -130,16 +130,25 @@ static void checkRepeat(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
   [pane show:@{@"op": @"answer",
                @"name": @"network",
                @"ok": @NO,
-               @"text": @"That address is not a URL"}];
+               @"text": @"That address is not a URL",
+               @"id": @20}];
   BOOL kept = MVStands(editor, pane) && again.enabled && [body.string isEqual:@"{\"n\":2}"];
   // sent again by a person, and this time it goes
   [window pokeClick:@"networkRepeatSend"];
   MVPump(0.1);
+  // while it waits, what another act was answered, a rule saved, is not its answer
   [pane show:@{@"op": @"answer",
                @"name": @"network",
                @"ok": @YES,
-               @"text": @"Sent again from this Mac"}];
+               @"text": @"Rule saved"}];
+  BOOL waitsOn = MVStands(editor, pane) && !again.enabled;
+  [pane show:@{@"op": @"answer",
+               @"name": @"network",
+               @"ok": @YES,
+               @"text": @"Sent again from this Mac",
+               @"id": @20}];
   MVCheck(@"repeat: Send Again sends what the editor holds and waits: refused, it stands as typed to send again; sent, the card is the request's again", waits && kept && editor.hidden, sent.description);
+  MVCheck(@"repeat: while Send Again waits, an answer to another act leaves its editor waiting; its own request's answer closes it", waitsOn, nil);
   [pane show:@{@"op": @"network",
                @"capturing": @"probe",
                @"since": @1793000000000,
@@ -247,11 +256,19 @@ void MVCheckNetworkHeld(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
                         @"body": @"{\"amount\":9}",
                         @"real": @YES};
   MVCheck(@"held: Continue sends what the editor holds, once", [sent isEqual:@[let]] && !go.enabled, sent.description);
+  // while it waits, what another act was answered, a capture's start, is not its answer: it waits on, for its own
+  [pane show:@{@"op": @"answer",
+               @"name": @"network",
+               @"ok": @YES,
+               @"text": @"Capture started"}];
+  BOOL waitsOn = !go.enabled;
   [pane show:@{@"op": @"answer",
                @"name": @"network",
                @"ok": @NO,
-               @"text": @"That address is not a URL"}];
+               @"text": @"That address is not a URL",
+               @"id": @12}];
   MVCheck(@"held: refused, what was typed stands, and Continue is there to send it again", go.enabled && [body.string isEqual:@"{\"amount\":9}"] && [headers.string isEqual:@"Authorization: Bearer t0k\nContent-Type: text/plain"], body.string);
+  MVCheck(@"held: while Continue waits, an answer to another act leaves it waiting, and its own request's refusal still comes to it", waitsOn && go.enabled, nil);
   [pane choose:@"networkReal"];
   [pane show:@{@"op": @"network", @"held": hidden}];
   MVCheck(@"held: real values turned off are hidden again in what was typed, which stays", [headers.string isEqual:@"Authorization: •••\nContent-Type: text/plain"] && [body.string isEqual:@"{\"amount\":9}"], headers.string);
@@ -271,7 +288,8 @@ void MVCheckNetworkHeld(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
   [pane show:@{@"op": @"answer",
                @"name": @"network",
                @"ok": @YES,
-               @"text": @"Failed it"}];
+               @"text": @"Failed it",
+               @"id": @12}];
   checkLonger(window, pane, sent, editor, held);
   MVLook(window, @"held");
   [pane show:@{@"op": @"network",

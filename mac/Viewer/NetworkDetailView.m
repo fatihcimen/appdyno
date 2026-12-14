@@ -274,8 +274,8 @@ static const double kWellRound = 9, kWellInset = 10, kWordsWide = 360;
   [_held showRepeat:form];
 }
 
-- (void)heldAnswered:(BOOL)ok {
-  if ([_held answered:ok] && ok) [self closeRepeat:@{}];
+- (void)heldAnswered:(BOOL)ok of:(id)key {
+  if ([_held answered:ok of:key] && ok) [self closeRepeat:@{}];
 }
 
 /// The editor sent what it held, or was cancelled: a request opened to send again goes back to its card.

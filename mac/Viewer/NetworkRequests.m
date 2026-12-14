@@ -175,9 +175,9 @@ static const double kWide = 640, kTall = 720, kLeastWide = 480, kLeastTall = 420
   }
 }
 
-- (void)heldAnswered:(BOOL)ok {
-  [_detailView heldAnswered:ok];
-  for (MVNetworkRequestWindow *open in _windows.allValues) [open.card heldAnswered:ok];
+- (void)heldAnswered:(BOOL)ok of:(id)key {
+  [_detailView heldAnswered:ok of:key];
+  for (MVNetworkRequestWindow *open in _windows.allValues) [open.card heldAnswered:ok of:key];
 }
 
 - (void)followRequests {

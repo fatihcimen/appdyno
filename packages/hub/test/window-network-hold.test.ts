@@ -169,7 +169,9 @@ describe('the Network pane on a request a rule holds', () => {
       headers: { Authorization: 'Bearer real-77', 'X-Try': '2' },
       body: '{"amount":9}',
     });
-    await expect.poll(() => p.answered()).toMatchObject({ ok: true, text: 'Continued, edited' });
+    await expect
+      .poll(() => p.answered())
+      .toMatchObject({ ok: true, text: 'Continued, edited', id: 0 });
     p.control({ name: 'networkHeld', id: 0 });
     await expect.poll(() => p.answered()).toMatchObject({ ok: false, text: NOT_HELD });
   });
@@ -177,10 +179,10 @@ describe('the Network pane on a request a rule holds', () => {
   it('fails it, and refuses an edit that would send what it hides', async () => {
     const p = pane();
     p.control({ name: 'networkRelease', id: 0, headers: 'Authorization: Bearer •••x' });
-    await expect.poll(() => p.answered()).toMatchObject({ ok: false, text: HIDDEN_SENT });
+    await expect.poll(() => p.answered()).toMatchObject({ ok: false, text: HIDDEN_SENT, id: 0 });
     p.control({ name: 'networkRelease', id: 0, fail: 'offline' });
     expect(await p.went).toMatchObject({ fail: 'offline' });
-    await expect.poll(() => p.answered()).toMatchObject({ ok: true, text: 'Failed it' });
+    await expect.poll(() => p.answered()).toMatchObject({ ok: true, text: 'Failed it', id: 0 });
   });
 
   it('holds it as much longer as a person asks, to the longest a pause can be and no longer', async () => {
@@ -310,7 +312,7 @@ describe('the Network pane sending a request again from this Mac', () => {
     ]);
     await expect
       .poll(() => said.filter((m) => m.op === 'answer').at(-1))
-      .toMatchObject({ ok: true, text: 'Sent again from this Mac' });
+      .toMatchObject({ ok: true, text: 'Sent again from this Mac', id: 0 });
     web.close();
   });
 });
