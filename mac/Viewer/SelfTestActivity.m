@@ -323,14 +323,15 @@ static void checkRuns(void) {
   MVPumpUntilLines(pane, 250);
   [window displayIfNeeded];
   MVCheckRowClick(@"activity: a real click with ⌥ on a run's triangle opens it", pane.lines == 250, [NSString stringWithFormat:@"%lu rows in %.0f ms", (unsigned long)pane.lines, MVNowMs() - began]);
-  // where this macOS gives a table no click a test sends, the run is opened as that click opens it
-  if (![table isItemExpanded:[table itemAtRow:26]]) [table expandItem:[table itemAtRow:26]];
+  // what that click asks of the outline, where this test's click reaches no table: the run opened whole
+  [table expandItem:[table itemAtRow:26] expandChildren:YES];
   // scrolled down to the second run: a call that comes to the newest stands above, and what a person reads stays put
   [table scrollPoint:NSMakePoint(0, NSMinY([table rectOfRow:26]))];
   NSString *read = rowWords(pane, 26);
   [pane add:@{@"calls": @[call(at + 199 * 60000.0 + 26000, 5, YES, @"Swiped up", @{@"client": @"Client 1"})]}];
   MVPumpUntilLines(pane, 251);
   NSInteger top = [table rowAtPoint:NSMakePoint(NSMidX(table.visibleRect), NSMinY(table.visibleRect) + 1)];
+  MVCheck(@"activity: a run opened whole stays open as calls come", pane.lines == 251 && [table isItemExpanded:[table itemAtRow:27]], [NSString stringWithFormat:@"%lu rows", (unsigned long)pane.lines]);
   MVCheck(@"activity: a call that comes stands above the row scrolled to, which stays where it was", top == 27 && [rowWords(pane, top) isEqual:read], [NSString stringWithFormat:@"row %ld: %@", (long)top, rowWords(pane, top)]);
   // another client begins a run: it opens, and the one the pane opened before it closes
   [pane add:@{@"calls": @[call(at + 199 * 60000.0 + 27000, 5, YES, @"Swiped down", @{@"client": @"Client 9"})]}];
