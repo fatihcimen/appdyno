@@ -3,6 +3,7 @@
 #import "Inspector.h"
 #import "PaneHead.h"
 #import "Place.h"
+#import "Wait.h"
 #import "Window.h"
 
 NS_ASSUME_NONNULL_BEGIN
@@ -15,7 +16,8 @@ NSString *MVSettingWords(NSString *setting);
 /// What `check_screen` finds on the screen shown, by outcome; one chosen is marked on the device's picture and said whole
 /// under the list. Check With Settings checks it again under each setting, as `check_screen` with `settings` does, and
 /// says what was not restored. Its head says where the check stands, with Refresh to check the screen shown again, and
-/// what writing the baseline file came to, or why a check failed, in the band under it; Export stands at its foot.
+/// what writing the baseline file came to, or why a check failed, in the band under it; the standard and ⋯ stand in one
+/// row under it, ⋯ holding Check With Settings… and the baseline file's; Export stands at its foot.
 @interface MVAuditPane : NSView <MVWatches, MVHeaded>
 /// A finding was chosen, with where it stands on the picture; nil: none.
 @property(nonatomic, copy, nullable) void (^onMark)(NSDictionary *_Nullable rect);
@@ -34,12 +36,15 @@ NSString *MVSettingWords(NSString *setting);
 /// The pane's state, which its parts in two files share.
 @interface MVAuditPane () {
   MVPaneHead *_head;
-  NSButton *_export, *_reveal, *_restore, *_baseline, *_update;
+  NSButton *_export, *_reveal, *_restore;
+  /// ⋯: Check With Settings…, a setting alone, Baseline… and Update Baseline…, each asked before it changes anything.
+  NSPopUpButton *_more;
+  NSMenuItem *_sweepAll, *_sweepOne, *_baseline, *_update;
+  /// A check with settings under way: its step now, how long it has taken, and Stop.
+  MVWaitView *_sweeping;
   /// The folder the last Export wrote, which Show in Finder opens: it stays past the next check, as the folder does.
   NSString *_exported;
   NSPopUpButton *_standard;
-  /// Check With Settings: a menu that pulls down, its title the first item.
-  NSPopUpButton *_settings;
   /// The last check with settings: where it stands, its steps as they came, then what the parent answered of it, and of
   /// putting back what it could not.
   NSDictionary *_swept, *_putBack;
@@ -63,6 +68,8 @@ NSString *MVSettingWords(NSString *setting);
 - (MVRow *)rowOf:(NSDictionary *)finding names:(NSDictionary *)names;
 - (void)add:(NSArray<MVRow *> *)found counted:(NSUInteger)count named:(NSString *)name closed:(BOOL)closed to:(NSMutableArray<MVRow *> *)rows;
 - (void)list;
+/// A finding by the element's words, else what is wrong, then what it fails: as a question that lists it names it.
+- (NSString *)nameOf:(NSDictionary *)finding;
 @end
 
 /// What a person does in it beyond reading it: a check with settings, and the app's baseline file.
@@ -76,6 +83,18 @@ NSString *MVSettingWords(NSString *setting);
 - (void)addSweepTo:(NSMutableArray<MVRow *> *)rows;
 /// A baseline file chosen for the app shown, as the open panel of Baseline… chooses it.
 - (void)chooseBaseline:(NSString *)file;
+/// The screen checked under `settings`, each restored after, as a person agreed to.
+- (void)sweep:(NSArray<NSString *> *)settings;
+/// The baseline file written from the screen shown, as a person agreed to.
+- (void)writeBaseline;
+@end
+
+/// What the pane asks a person before it changes the device's settings or writes the baseline file.
+@interface MVAuditPane (Asks)
+/// Check With Settings…: which settings it changes, each restored after, with Check and Cancel.
+- (void)askSweep:(NSArray<NSString *> *)settings;
+/// Update Baseline…: what the write would put in and take out of the file, by the check shown, with Cancel the default.
+- (void)askUpdate:(NSDictionary *)preview;
 @end
 
 NS_ASSUME_NONNULL_END

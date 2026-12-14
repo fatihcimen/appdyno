@@ -42,9 +42,7 @@ const MVWordRow MVWordTableAccessibility[] = {
     {"In the baseline", "Baseline'da var"},
     {"Waived", "Muaf"},
     // a check with settings: its menu, its steps as a person reads them, and what was restored
-    {"Check With Settings", "Ayarlarla Denetle"},
     {"Checks the screen under each setting in turn, restoring each one after", "Ekranı her ayarla sırayla denetler, ardından her ayarı geri yükler"},
-    {"All Settings", "Tüm Ayarlar"},
     {"Largest Text", "En Büyük Yazı"},
     {"The Other Appearance", "Öbür Görünüm"},
     {"Landscape", "Yatay"},

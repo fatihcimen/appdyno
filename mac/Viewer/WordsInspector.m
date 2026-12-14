@@ -20,5 +20,21 @@ const MVWordRow MVWordTableInspector[] = {
     // Apps: the list awaited, and a filter that finds none
     {"Reading apps…", "Uygulamalar okunuyor…"},
     {"No app matches “%@”", "“%@” ile eşleşen uygulama yok"},
+    // Accessibility: ⋯, what a check with settings and a baseline's write ask first, and a check stopped
+    {"Check With Settings…", "Ayarlarla Denetle…"},
+    {"Check With One Setting", "Tek Ayarla Denetle"},
+    {"Update Baseline…", "Baseline'ı Güncelle…"},
+    {"Checks with settings, and the baseline file", "Ayarlarla denetim ve baseline dosyası"},
+    {"Check the screen with settings?", "Ekran ayarlarla denetlensin mi?"},
+    {"Changes %@, then restores it.", "%@ ayarını değiştirir, sonra geri yükler."},
+    {"Changes %@ settings, each restored after.", "%@ ayarı değiştirir, her birini sonra geri yükler."},
+    {"Nothing was checked with settings", "Ayarlarla hiçbir şey denetlenmedi"},
+    {"The rest were not tried", "Gerisi denenmedi"},
+    {"Not tried: stopped", "Denenmedi: durduruldu"},
+    {"Update the baseline file?", "Baseline dosyası güncellensin mi?"},
+    {"Puts in %@:", "%@ bulgu ekler:"},
+    {"Takes out %@, no longer found here:", "Artık burada bulunmayan %@ bulguyu çıkarır:"},
+    {"and %@ more", "ve %@ tane daha"},
+    {"Changes nothing: the file holds this screen as it is", "Hiçbir şeyi değiştirmez: dosya bu ekranı olduğu gibi tutuyor"},
 };
 const size_t MVWordCountInspector = sizeof(MVWordTableInspector) / sizeof(MVWordTableInspector[0]);

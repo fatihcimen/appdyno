@@ -6,9 +6,8 @@
 #import "Toast.h"
 #import "Words.h"
 
-/// What a check with settings sets, as `check_screen` takes them, in the order its menu offers them; the first sets all.
+/// What a check with settings sets, as `check_screen` takes them, in the order its menu offers them.
 static NSString *const kSettings[][2] = {
-    {@"", @"All Settings"},
     {@"text", @"Largest Text"},
     {@"dark", @"The Other Appearance"},
     {@"contrast", @"Increase Contrast"},
@@ -39,7 +38,7 @@ enum { kSweptCount = sizeof kSwept / sizeof kSwept[0] };
 
 NSString *MVSettingWords(NSString *setting) {
   NSString *name = [setting componentsSeparatedByString:@" "].firstObject;
-  for (NSInteger i = 1; i < kSettingCount; i++)
+  for (NSInteger i = 0; i < kSettingCount; i++)
     if ([name isEqual:kSettings[i][0]]) return MVWord(kSettings[i][1]);
   return setting;
 }
@@ -118,38 +117,53 @@ static NSString *restoredSaid(NSDictionary *m) {
 
 @implementation MVAuditPane (Acts)
 
+/// An item of ⋯, found by `name` as a real click finds its control.
+- (NSMenuItem *)item:(NSString *)title name:(NSString *)name action:(SEL)action in:(NSMenu *)menu {
+  NSMenuItem *item = [menu addItemWithTitle:MVWord(title) action:action keyEquivalent:@""];
+  item.target = self;
+  item.identifier = name;
+  return item;
+}
+
 - (NSArray<NSView *> *)acts {
-  _settings = [[MVKeptSizeChoice alloc] initWithFrame:NSZeroRect pullsDown:YES];
-  [_settings addItemWithTitle:MVWord(@"Check With Settings")];
-  for (NSInteger i = 0; i < kSettingCount; i++) {
-    [_settings addItemWithTitle:MVWord(kSettings[i][1])];
-    _settings.lastItem.representedObject = kSettings[i][0];
-  }
-  _settings.identifier = @"auditSweep";
-  _settings.toolTip = MVWord(@"Checks the screen under each setting in turn, restoring each one after");
-  _settings.target = self;
-  _settings.action = @selector(sweepChosen:);
+  _more = [[MVKeptSizeChoice alloc] initWithFrame:NSZeroRect pullsDown:YES];
+  _more.menu.autoenablesItems = NO;
+  // a pull-down's first item is its face: the mark alone, as a toolbar's ⋯ is
+  NSMenuItem *face = [_more.menu addItemWithTitle:@"" action:nil keyEquivalent:@""];
+  face.image = [NSImage imageWithSystemSymbolName:@"ellipsis.circle" accessibilityDescription:nil];
+  _more.identifier = @"auditMore";
+  _more.accessibilityLabel = MVWord(@"More");
+  _more.toolTip = MVWord(@"Checks with settings, and the baseline file");
+  _sweepAll = [self item:@"Check With Settings…" name:@"auditSweep" action:@selector(sweepChosen:) in:_more.menu];
+  _sweepAll.toolTip = MVWord(@"Checks the screen under each setting in turn, restoring each one after");
+  NSMenu *one = [NSMenu new];
+  one.autoenablesItems = NO;
+  for (NSInteger i = 0; i < kSettingCount; i++) [self item:kSettings[i][1] name:[@"auditSweep:" stringByAppendingString:kSettings[i][0]] action:@selector(sweepChosen:) in:one].representedObject = kSettings[i][0];
+  _sweepOne = [_more.menu addItemWithTitle:MVWord(@"Check With One Setting") action:nil keyEquivalent:@""];
+  _sweepOne.submenu = one;
+  [_more.menu addItem:NSMenuItem.separatorItem];
+  _baseline = [self item:@"Baseline…" name:@"auditBaselineChoose" action:@selector(openBaseline:) in:_more.menu];
+  _update = [self item:@"Update Baseline…" name:@"auditBaselineUpdate" action:@selector(updateBaseline:) in:_more.menu];
+  _update.toolTip = MVWord(@"Writes this screen's findings to the baseline file, so only new ones count");
   _restore = MVPlaceButton(@"Restore Settings", @"auditRestore", self, @selector(restore:));
   _restore.toolTip = MVWord(@"Restores each setting the check changed");
   _restore.hidden = YES;
-  _baseline = MVPlaceButton(@"Baseline…", @"auditBaselineChoose", self, @selector(openBaseline:));
-  _update = MVPlaceButton(@"Update Baseline", @"auditBaselineUpdate", self, @selector(updateBaseline:));
-  _update.toolTip = MVWord(@"Writes this screen's findings to the baseline file, so only new ones count");
+  // a check with settings under way says its step and its time, with Stop: the rows under say each step as it came
+  _sweeping = MVNewWait(MVStyleSub, MVInspectorWidth);
+  [_sweeping stopWith:@"Stop" name:@"auditSweepStop" target:self action:@selector(stopSweep:)];
+  _sweeping.hidden = YES;
   _steps = [NSMutableArray array];
   [self enableActs];
-  // a check with settings beside the baseline, the menu with what the button leaves: in Turkish, halves would cut it;
-  // what writes the file, and what puts settings back, only while there is a file, or a setting left changed
-  NSStackView *row = MVPaneRow(@[_settings, _baseline]);
-  row.distribution = NSStackViewDistributionFill;
-  [_baseline setContentHuggingPriority:NSLayoutPriorityDefaultHigh forOrientation:NSLayoutConstraintOrientationHorizontal];
-  return @[row, _update, _restore];
+  return @[_sweeping, _restore];
 }
 
-/// What stands to be done now: a sweep or a write while none runs, a baseline once a check names the app.
+/// What stands to be done now: a sweep or a write while none runs, a baseline once a check names the app; and the wait
+/// of one that runs.
 - (void)enableActs {
   BOOL running = [_swept[@"sweep"] isEqual:@"running"];
   NSString *file = [_audit[@"baselineFile"] description];
-  _settings.enabled = !running;
+  _sweepAll.enabled = _sweepOne.enabled = !running;
+  for (NSMenuItem *one in _sweepOne.submenu.itemArray) one.enabled = !running;
   _restore.hidden = running || !MVAuditList(_swept[@"notRestored"]).count || [_putBack[@"ok"] isEqual:@YES];
   BOOL reading = [_audit[@"state"] isEqual:@"reading"];
   NSString *about = file.length ? file : MVWord(@"Chooses the baseline file this app's checks are judged against");
@@ -157,16 +171,35 @@ static NSString *restoredSaid(NSDictionary *m) {
   _baseline.toolTip = reading ? MVWord(@"Waits for the check under way") : about;
   _update.enabled = file.length && !running;
   _update.hidden = !file.length;
+  if (running && _sweeping.hidden) {
+    _sweeping.since = [NSDate date];
+    _sweeping.stop.enabled = YES;
+  }
+  _sweeping.hidden = !running;
+  if (running && _sweeping.stop.enabled) _sweeping.words = _steps.count ? stepSaid(_steps.lastObject) : MVWord(@"Checking with settings");
 }
 
-- (void)sweepChosen:(NSPopUpButton *)sender {
-  NSString *one = sender.selectedItem.representedObject;
+/// A setting chosen, or all: asked first, as each changes the device until it is restored.
+- (void)sweepChosen:(NSMenuItem *)sender {
+  NSString *one = sender.representedObject;
   NSMutableArray<NSString *> *settings = [NSMutableArray array];
-  for (NSInteger i = 1; i < kSettingCount; i++)
+  for (NSInteger i = 0; i < kSettingCount; i++)
     if (!one.length || [one isEqual:kSettings[i][0]]) [settings addObject:kSettings[i][0]];
+  [self askSweep:settings];
+}
+
+/// The settings a person agreed to, checked under each in turn.
+- (void)sweep:(NSArray<NSString *> *)settings {
   NSMutableDictionary *m = [@{@"op": @"control", @"name": @"auditSweep", @"settings": settings, @"standard": _standard.selectedItem.representedObject ?: @""} mutableCopy];
   if ([_audit[@"baselineFile"] length]) m[@"baseline"] = _audit[@"baselineFile"];
   MVPaneSend(self, m);
+}
+
+/// Stop: the setting under way is restored and what was checked before it is told; the wait says so until it is.
+- (void)stopSweep:(id)sender {
+  MVPaneSend(self, @{@"op": @"control", @"name": @"auditSweepStop"});
+  _sweeping.stop.enabled = NO;
+  _sweeping.words = MVWord(@"Stopping…");
 }
 
 /// What the sweep could not restore, restored as `set_device restore` restores it.
@@ -197,8 +230,15 @@ static NSString *restoredSaid(NSDictionary *m) {
   MVPaneSend(self, @{@"op": @"control", @"name": @"auditBaseline", @"file": file});
 }
 
-/// The person's click is the consent to write it: the parent's policy may still refuse the folder, and says so.
+/// Update Baseline…: what it would put in and take out is asked of the parent first, and the person asked with it.
 - (void)updateBaseline:(id)sender {
+  if (![_audit[@"baselineFile"] length]) return;
+  MVPaneSend(self, @{@"op": @"control", @"name": @"auditBaselinePreview"});
+  _update.enabled = NO;
+}
+
+/// The person's yes is the consent to write it: the parent's policy may still refuse the folder, and says so.
+- (void)writeBaseline {
   NSString *file = [_audit[@"baselineFile"] description];
   if (!file.length) return;
   MVPaneSend(self, @{@"op": @"control", @"name": @"auditBaselineUpdate", @"file": file, @"standard": _standard.selectedItem.representedObject ?: @""});
@@ -217,6 +257,11 @@ static NSString *restoredSaid(NSDictionary *m) {
     // what was saved is said once, under the toolbar, with Show in Finder: under the head the next check took it away in
     // seconds. The folder button beside Export stays, as the folder does
     MVToastSaved(self.window, MVFormat(@"Saved to the Desktop as %@", @[_exported.lastPathComponent]), _exported);
+  } else if (m[@"baselinePreview"]) {
+    _update.enabled = YES;
+    NSDictionary *preview = m[@"baselinePreview"];
+    if ([preview[@"ok"] isEqual:@YES]) [self askUpdate:preview];
+    else [_head tell:MVCapitalized(MVSentence([preview[@"text"] description] ?: @"")) what:@"" tone:MVAnswerFailed];
   } else if (m[@"baselineWrite"]) {
     // what the write put in and took out, or the refusal whole with what to do, in the band under the head
     BOOL wrote = [m[@"ok"] isEqual:@YES];
@@ -256,7 +301,10 @@ static NSString *restoredSaid(NSDictionary *m) {
     row.tint = MVOrange();
     [steps addObject:row];
   }
-  if ([_swept[@"ok"] isEqual:@NO]) [steps addObject:lineRow(saidOf(_swept), @"", @"xmark.circle")];
+  // a Stop says so, what was checked before it standing: the op's own words of a call stopped are an agent's
+  if ([_swept[@"sweep"] isEqual:@"stopped"]) [steps addObject:lineRow(MVWord(@"Stopped"), MVWord(@"Nothing was checked with settings"), @"stop.circle")];
+  else if ([_swept[@"stopped"] boolValue]) [steps addObject:lineRow(MVWord(@"Stopped"), MVWord(@"The rest were not tried"), @"stop.circle")];
+  if ([_swept[@"ok"] isEqual:@NO] && ![_swept[@"sweep"] isEqual:@"stopped"]) [steps addObject:lineRow(saidOf(_swept), @"", @"xmark.circle")];
   else if (!left.count) [steps addObject:lineRow(MVWord(@"All restored"), @"", @"arrow.uturn.backward")];
   else if (!_putBack) [steps addObject:lineRow(MVWord(@"Not all restored"), MVWord(@"Restore Settings restores each setting the check changed"), nil)];
   if (_putBack) [steps addObject:lineRow(restoredSaid(_putBack), @"", [_putBack[@"ok"] isEqual:@YES] ? @"arrow.uturn.backward" : @"xmark.circle")];

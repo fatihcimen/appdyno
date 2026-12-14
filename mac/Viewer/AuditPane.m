@@ -139,9 +139,10 @@ static NSString *stateWords(NSDictionary *m) {
     _export.enabled = NO;
     _reveal = [MVSymbolButton buttonNamed:@"auditReveal" symbol:@"folder" size:14 label:@"Show in Finder" target:self action:@selector(reveal:)];
     _reveal.hidden = YES;
-    // the standard at its own width, over what it judges; Export, the pane's primary action, at its foot and trailing,
-    // with the folder it last wrote beside it
-    NSStackView *standard = MVPaneFoot(@[_standard], @[]), *foot = MVPaneFoot(@[], @[_reveal, _export]);
+    // the standard at its own width, with ⋯ at the row's end, over what it judges; Export, the pane's primary action, at
+    // its foot and trailing, with the folder it last wrote beside it
+    NSArray<NSView *> *acts = [self acts];
+    NSStackView *standard = MVPaneFoot(@[_standard], @[_more]), *foot = MVPaneFoot(@[], @[_reveal, _export]);
     // a finding of two criteria names both, on two lines where one is too short
     _cardTitle = MVWrappedText(@"", MVStyleStrong);
     _cardTitle.preferredMaxLayoutWidth = 264;
@@ -169,7 +170,7 @@ static NSString *stateWords(NSDictionary *m) {
       });
       [pane mark:row.key];
     };
-    NSStackView *stack = MVPaneFill(self, [[@[_head, standard] arrayByAddingObjectsFromArray:[self acts]] arrayByAddingObjectsFromArray:@[_none, _list, _card, MVPaneGap(), foot]], 10);
+    NSStackView *stack = MVPaneFill(self, [[@[_head, standard] arrayByAddingObjectsFromArray:acts] arrayByAddingObjectsFromArray:@[_none, _list, _card, MVPaneGap(), foot]], 10);
     [_card.widthAnchor constraintEqualToAnchor:stack.widthAnchor].active = YES;
   }
   return self;
@@ -257,8 +258,9 @@ static NSString *stateWords(NSDictionary *m) {
   // more that say the same at one place, as a list piles rows while it loads
   if ([f[@"count"] integerValue] > 1) [parts addObject:[NSString stringWithFormat:@"×%@", f[@"count"]]];
   row.detail = [parts componentsJoinedByString:@" · "];
-  // two criteria's names and how sure: cut in its middle, the line under lost the end of one and the start of the other
-  row.wraps = YES;
+  // two criteria's names and how sure: cut in its middle, the line under lost the end of one and the start of the other.
+  // Each part is a chip of its own under the finding's words, as a person reads one at a glance
+  row.wraps = row.chips = YES;
   row.help = [@[row.title, row.detail, MVFormat(@"Finding %@", @[[f[@"id"] description] ?: @""])] componentsJoinedByString:@"\n"];
   row.symbol = kSure[sure][2];
   // a failure that is certain is red; one likely, or a person's to check, is orange: each with a symbol of its own
@@ -376,6 +378,14 @@ static NSString *stateWords(NSDictionary *m) {
 
 - (NSArray<MVRow *> *)rows {
   return _list.rows;
+}
+
+- (NSString *)nameOf:(NSDictionary *)f {
+  id from = _told[@"names"];
+  NSDictionary *names = [from isKindOfClass:NSDictionary.class] ? from : @{};
+  // one the baseline file holds, by its element as the file names it
+  NSString *what = quoted(f) ?: ([f[@"anchor"] length] ? [f[@"anchor"] description] : findingSaid(f));
+  return [NSString stringWithFormat:@"%@ · %@", what, namesOf(f, names)];
 }
 
 - (NSString *)said {

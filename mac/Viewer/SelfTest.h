@@ -309,6 +309,9 @@ NSArray<NSDictionary *> *MVHubParts(MVHub *hub);
 NSView *MVNetworkTop(MVNetworkPane *pane);
 /// The Accessibility pane, shown: its states, its findings and what it asks of the parent, which `sent` holds.
 void MVCheckAudit(MVWindow *window, NSMutableArray<NSDictionary *> *sent);
+/// The Accessibility pane's words, none cut at the Inspector's width in either language, 200 findings in a frame's
+/// budget, and a contrast in a person's figures.
+void MVCheckAuditFits(void);
 /// Every label and button of a pane's own under `view` that shows and has not the room for its words, or stands past the
 /// pane's edge, as `words (has of needs at)`.
 void MVWordsCut(NSView *view, NSView *pane, NSMutableArray<NSString *> *found);
