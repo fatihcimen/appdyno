@@ -1,4 +1,5 @@
-import type { FigmaAnswer } from '../design/figma-api.js';
+import type { FigmaStatus } from '../design/figma-api.js';
+import type { FigmaScope } from '../design/figma-token.js';
 
 /**
  * What the Settings window asks of the process its window answers to, for what that process keeps and not the window:
@@ -9,34 +10,27 @@ export type SettingsAsk =
   /** The switch set by `on`; with none, only read. */
   | { action: 'notices'; on?: boolean }
   /**
-   * Figma's token: saved from `token`, which goes no further than the system's secret tool, forgotten, or how it stands.
-   * `clear` deletes the frames read from Figma and kept.
+   * Figma's token: saved from `token`, which goes no further than the system's secret tool, with the `scopes` a person
+   * ticked, forgotten, or how it stands. `scopes` alone sets those of the token saved; `test` reads the details of the
+   * file `link` names with it; `clear` deletes the frames read from Figma and kept.
    */
   | {
       action: 'figma';
-      do: 'status' | 'save' | 'forget' | 'clear';
+      do: 'status' | 'save' | 'scopes' | 'forget' | 'test' | 'clear';
       token?: string;
+      scopes?: FigmaScope[];
+      link?: string;
     };
 
 /** What one ask came to, in a person's words, none of them the token. */
 export type FigmaOutcome = {
-  to: 'save' | 'forget' | 'clear';
+  to: 'save' | 'scopes' | 'forget' | 'test' | 'clear';
   ok: boolean;
   said: string;
 };
 
-/** How Figma's token stands, as the window is told it: never the token itself. */
-export type FigmaTold = {
-  saved: boolean;
-  /** The scopes a person said it has as they saved it, by Figma's names; none where none were said. */
-  scopes?: string[];
-  /** Figma's last answer, as `appdyno figma status` says it. */
-  last?: FigmaAnswer;
-  /** The frames read from Figma and kept, and their bytes on disk. */
-  cache: { frames: number; bytes: number };
-  /** What the ask it answers came to, where it asked for more than how things stand. */
-  answer?: FigmaOutcome;
-};
+/** How Figma's token stands, as the window is told it, never the token itself; and what the ask it answers came to. */
+export type FigmaTold = FigmaStatus & { answer?: FigmaOutcome };
 
 /** What the window is told after each of those asks. */
 export type SettingsTold = { op: 'hub'; notices: boolean } | { op: 'hub'; figma: FigmaTold };

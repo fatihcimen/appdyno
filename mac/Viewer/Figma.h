@@ -27,8 +27,10 @@ extern NSNotificationName const MVFigmaChanged;
 - (void)heard:(NSDictionary *)figma;
 @end
 
-/// An ask of the parent, of `status`, `save`, `forget` or `clear`, with what it takes: `token` for a save, which goes out
-/// at once and is kept nowhere. Its answer comes as `MVFigmaChanged`.
+/// An ask of the parent, of `status`, `save`, `scopes`, `forget`, `test` or `clear`, with what it takes: `token` for a
+/// save, which goes out at once and is kept nowhere, and `link` for a test. Its answer comes as `MVFigmaChanged`.
 void MVFigmaAsk(NSString *what, NSDictionary *_Nullable with);
+/// The scopes a person ticked, by Figma's names: with a save, or alone for the token saved.
+void MVFigmaAskScopes(NSString *what, NSArray<NSString *> *scopes, NSDictionary *_Nullable with);
 
 NS_ASSUME_NONNULL_END

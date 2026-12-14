@@ -25,6 +25,9 @@ const TOKEN = `figd_${randomBytes(30).toString('base64url')}`;
 
 let was: FigmaWays;
 let argv: string[];
+/** Figma, as a test answers for it: what it was asked. */
+let asked: string[];
+let answer: () => Promise<Response>;
 beforeEach(() => {
   vi.stubEnv('APPDYNO_STATE_DIR', mkdtempSync(join(tmpdir(), 'appdyno-settings-')));
   argv = [];
@@ -33,7 +36,13 @@ beforeEach(() => {
     argv.push(...args);
     return store(file, args, stdin);
   };
-  was = figmaWays({ tool });
+  asked = [];
+  answer = () => Promise.reject(new Error('a test reaches no network'));
+  const fetch = (url: string) => {
+    asked.push(url);
+    return answer();
+  };
+  was = figmaWays({ tool, fetch });
 });
 afterEach(() => {
   figmaWays(was);
@@ -69,10 +78,45 @@ describe("Settings' Figma token", () => {
     const short = await ask({ op: 'hub', action: 'figma', do: 'save', token: 'figd_short' });
     expect(short.figma).toMatchObject({ saved: false, answer: { to: 'save', ok: false } });
     expect(JSON.stringify(short)).not.toContain('figd_short');
+    // a token pasted with more after it is refused whole, and nothing of it said back
+    const more = await ask({ op: 'hub', action: 'figma', do: 'save', token: `${TOKEN} and more` });
+    expect(more.figma).toMatchObject({ saved: false, answer: { to: 'save', ok: false } });
+    expect(JSON.stringify(more)).not.toContain(TOKEN.slice(5, 25));
     const empty = await ask({ op: 'hub', action: 'figma', do: 'save', token: '  ' });
     expect(empty.figma).toMatchObject({
       saved: false,
       answer: { to: 'save', ok: false, said: SETTINGS_SAY.noneGiven },
+    });
+  });
+
+  it('keeps the scopes ticked as it was saved, sets them again alone, and forgets them with it', async () => {
+    const saved = await ask({
+      op: 'hub',
+      action: 'figma',
+      do: 'save',
+      token: TOKEN,
+      scopes: ['file_content:read', 'file_metadata:read'],
+    });
+    expect(saved.figma).toMatchObject({ scopes: ['file_content:read', 'file_metadata:read'] });
+    const more = await ask({
+      op: 'hub',
+      action: 'figma',
+      do: 'scopes',
+      scopes: ['file_content:read', 'file_metadata:read', 'file_comments:write'],
+    });
+    expect(more.figma).toMatchObject({
+      saved: true,
+      scopes: ['file_content:read', 'file_metadata:read', 'file_comments:write'],
+      answer: { to: 'scopes', ok: true },
+    });
+    expect(JSON.stringify(more)).not.toContain(TOKEN);
+    const gone = await ask({ op: 'hub', action: 'figma', do: 'forget' });
+    expect(gone.figma).not.toHaveProperty('scopes');
+    expect(
+      (await ask({ op: 'hub', action: 'figma', do: 'scopes', scopes: [] })).figma,
+    ).toMatchObject({
+      saved: false,
+      answer: { to: 'scopes', ok: false, said: SETTINGS_SAY.noneSaved },
     });
   });
 
@@ -94,6 +138,28 @@ describe("Settings' Figma token", () => {
     expect((await ask({ op: 'hub', action: 'figma', do: 'clear' })).figma).toMatchObject({
       cache: { frames: 0, bytes: 0 },
       answer: { to: 'clear', ok: true, said: SETTINGS_SAY.cleared },
+    });
+  });
+
+  it("tries the token on a link's file, and says what Figma answered, Figma's last answer with it", async () => {
+    await ask({ op: 'hub', action: 'figma', do: 'save', token: TOKEN });
+    answer = () => Promise.resolve(Response.json({ file: { name: 'Shop', version: '7' } }));
+    const link = 'https://www.figma.com/design/AbCdEf1234567890/Shop?node-id=1-2';
+    const read = await ask({ op: 'hub', action: 'figma', do: 'test', link });
+    expect(read.figma).toMatchObject({
+      saved: true,
+      last: { status: 200 },
+      answer: { to: 'test', ok: true, said: 'Figma read the details of “Shop”' },
+    });
+    expect(asked).toEqual(['https://api.figma.com/v1/files/AbCdEf1234567890/meta']);
+    answer = () => Promise.resolve(Response.json({ err: 'Token expired' }, { status: 403 }));
+    expect((await ask({ op: 'hub', action: 'figma', do: 'test', link })).figma).toMatchObject({
+      last: { status: 403 },
+      answer: {
+        to: 'test',
+        ok: false,
+        said: expect.stringMatching(/: it has expired$/) as unknown,
+      },
     });
   });
 

@@ -41,3 +41,9 @@ void MVFigmaAsk(NSString *what, NSDictionary *_Nullable with) {
   [ask addEntriesFromDictionary:with ?: @{}];
   MVEmit(ask);
 }
+
+void MVFigmaAskScopes(NSString *what, NSArray<NSString *> *scopes, NSDictionary *_Nullable with) {
+  NSMutableDictionary *ask = [@{@"scopes": scopes} mutableCopy];
+  [ask addEntriesFromDictionary:with ?: @{}];
+  MVFigmaAsk(what, ask);
+}

@@ -9,6 +9,7 @@ export { lastFigmaAnswer, SAVE_FIGMA_TOKEN, waitWords } from './figma-call.js';
 export { postFigmaComment } from './figma-comment.js';
 export { figmaWays, type FigmaWays } from './figma-given.js';
 export * from './figma-token.js';
+export { tryFigmaToken } from './figma-try.js';
 export * from './frame.js';
 export * from './frame-a11y.js';
 export { frameOfMetadata } from './frame-xml.js';

@@ -1,8 +1,8 @@
 import {
+  figmaStatus,
   figmaToken,
   forgetFigmaFrames,
-  keptFigmaFrames,
-  lastFigmaAnswer,
+  tryFigmaToken,
   type FigmaOutcome,
   type FigmaTold,
   type ViewerHubAsk,
@@ -24,42 +24,40 @@ type SettingsAsked = ViewerHubAsk<'notices' | 'figma'>;
 
 /** How Figma's token stands, and what the ask before came to. */
 async function figmaNow(answer?: FigmaOutcome): Promise<FigmaTold> {
-  const last = lastFigmaAnswer();
-  return {
-    saved: await figmaToken().has(),
-    ...(last && { last }),
-    cache: keptFigmaFrames(),
-    ...(answer && { answer }),
-  };
+  return { ...(await figmaStatus()), ...(answer && { answer }) };
 }
 
-/** A save, a forget or a clear, in a person's words: a refusal in its own, which never hold the token. */
-async function figmaDone(m: Extract<SettingsAsked, { action: 'figma' }>) {
-  const said = (ok: boolean, words: string): FigmaOutcome => ({
-    to: m.do as FigmaOutcome['to'],
-    ok,
-    said: words,
-  });
+/** Each ask of more than how things stand, in a person's words: a refusal in its own, none of which is the token. */
+async function figmaDone(
+  m: Extract<SettingsAsked, { action: 'figma' }>,
+): Promise<FigmaOutcome | undefined> {
+  const to = m.do;
+  if (to === 'status') return undefined;
+  const said = (ok: boolean, words: string): FigmaOutcome => ({ to, ok, said: words });
+  const token = figmaToken();
   try {
     if (m.do === 'save') {
-      const token = m.token?.trim();
-      if (!token) return said(false, SETTINGS_SAY.noneGiven);
-      await figmaToken().save(token);
+      const given = m.token?.trim();
+      if (!given) return said(false, SETTINGS_SAY.noneGiven);
+      await token.save(given, m.scopes);
+      return said(true, SETTINGS_SAY.saved);
+    }
+    // the scopes are kept beside the token, which is saved again with them as it was
+    if (m.do === 'scopes') {
+      const saved = await token.read();
+      if (!saved) return said(false, SETTINGS_SAY.noneSaved);
+      await token.save(saved, m.scopes ?? []);
       return said(true, SETTINGS_SAY.saved);
     }
     if (m.do === 'forget')
-      return said(
-        true,
-        (await figmaToken().forget()) ? SETTINGS_SAY.forgotten : SETTINGS_SAY.noneSaved,
-      );
-    if (m.do === 'clear') {
-      forgetFigmaFrames();
-      return said(true, SETTINGS_SAY.cleared);
-    }
+      return said(true, (await token.forget()) ? SETTINGS_SAY.forgotten : SETTINGS_SAY.noneSaved);
+    // what Figma answered, and nothing more: a refusal in the words a read of a frame gives it
+    if (m.do === 'test') return said(true, await tryFigmaToken(m.link ?? ''));
+    forgetFigmaFrames();
+    return said(true, SETTINGS_SAY.cleared);
   } catch (e) {
     return said(false, e instanceof Error ? e.message : String(e));
   }
-  return undefined;
 }
 
 /**
