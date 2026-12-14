@@ -29,6 +29,8 @@ import {
   REFUSAL_WORDS,
   UNDECIDED,
   SWEEP_SAY,
+  SETTINGS_SAY,
+  savedWords,
   spokenDone,
   VIEWS_SAY,
   WAKE_AND_OPEN,
@@ -455,6 +457,34 @@ describe('the table of words', () => {
       // the Flow pane's Export menu, as the toast under the toolbar says what it did
       'Exported as a b.yaml',
       'Copied',
+    ];
+    expect(said.filter((w) => !known(w))).toEqual([]);
+  });
+
+  it("has what Settings is told of Figma's token, and where a screenshot went, as the hub says them", () => {
+    const said = [
+      ...Object.values(SETTINGS_SAY),
+      savedWords('/Users/a/Shots', '/Users/a/Shots', false),
+      savedWords('/Users/a/Shots', '/Users/a/Shots', true),
+      savedWords('/Users/a/gone', undefined, false),
+      savedWords('/Users/a/gone', undefined, true),
+      // what a try of the token comes to, as figma-try.ts and figma-call.ts word it
+      'Figma read the details of “Shop”',
+      "Figma read the file's details",
+      'Figma refused the saved token (401): it is expired, revoked or no token',
+      'Figma refused the saved token (401, "Invalid token"): it is expired, revoked or no token',
+      'Figma refused the saved token (403): it is expired, revoked, lacks a scope, or its account cannot open this file',
+      'Figma refused the saved token (403, "Forbidden"): it is expired, revoked, lacks a scope, or its account cannot open this file',
+      'Figma refused the saved token (403, "Token expired"): it has expired',
+      'it was revoked',
+      'it lacks a scope it needs',
+      "Figma limits this token's reads: try again in 40 seconds",
+      'Figma has no such file for this token',
+      'Figma has no such file for this token, "Not found"',
+      'Figma answered 500',
+      'Figma answered 500, "Internal error"',
+      'Figma could not be reached',
+      'that is no Figma file link',
     ];
     expect(said.filter((w) => !known(w))).toEqual([]);
   });
