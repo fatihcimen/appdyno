@@ -182,7 +182,7 @@ NSString *MVReadingWords(double value, NSString *unit);
 /// part of 1: `launch 3 of 6` is Measuring launch 3 of 6, half way. A line with no count is said as it came, its part
 /// below 0; no line, nil.
 NSString *_Nullable MVMeasuringWords(NSString *_Nullable line, double *part);
-/// The system's rounded face, for numbers.
+/// The system's rounded face, for numbers, each digit as wide as another.
 NSFont *MVRoundedFont(CGFloat size, NSFontWeight weight);
 
 /// A measure's last readings: a baseline, a line at `usual`, its readings, and a mark where a stutter fell.

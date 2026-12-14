@@ -57,6 +57,8 @@ static MVTrend *trendOf(const MVTrendRow *row, NSInteger hue) {
   trend.mark = [[MVInk alloc] initWithSymbol:@"circle" color:MVQuietColor() size:11];
   trend.state = MVText(@"", MVStyleSub);
   trend.minute = MVText(@"", MVStyleSub);
+  // its figures as even as the reading's over it, as they change each second
+  trend.minute.font = [NSFont monospacedDigitSystemFontOfSize:trend.minute.font.pointSize weight:NSFontWeightRegular];
   MVHoldContent(trend.minute);
   NSStackView *judged = [NSStackView stackViewWithViews:@[trend.mark, trend.state, trend.minute]];
   judged.spacing = 4;

@@ -77,7 +77,11 @@ NSString *MVReadingWords(double v, NSString *unit) {
 
 NSFont *MVRoundedFont(CGFloat size, NSFontWeight weight) {
   NSFontDescriptor *rounded = [[NSFont systemFontOfSize:size weight:weight].fontDescriptor fontDescriptorWithDesign:NSFontDescriptorSystemDesignRounded];
-  return [NSFont fontWithDescriptor:rounded size:size] ?: [NSFont systemFontOfSize:size weight:weight];
+  // each digit as wide as another: a reading that changes each second stays where it stood
+  NSDictionary *even = @{NSFontFeatureTypeIdentifierKey: @(kNumberSpacingType),
+                         NSFontFeatureSelectorIdentifierKey: @(kMonospacedNumbersSelector)};
+  rounded = [rounded fontDescriptorByAddingAttributes:@{NSFontFeatureSettingsAttribute: @[even]}];
+  return [NSFont fontWithDescriptor:rounded size:size] ?: [NSFont monospacedDigitSystemFontOfSize:size weight:weight];
 }
 
 /// One measure: its name and state on a line, a large number, its last minute.
