@@ -82,9 +82,12 @@ static const double kWordsWide = 288;
     NSView *measures = MVPerfGrouped([_measures subarrayWithRange:NSMakeRange(0, 3)]);
     NSMutableArray<NSView *> *all = [NSMutableArray arrayWithObject:_head];
     [all addObjectsFromArray:lines];
-    NSButton *dashboard = MVPerfRowButton(@"dashboard", 3, target);
+    // the page of what was measured stands with what was measured, on the line of its heading: at the pane's foot, under
+    // the slack, it was a scroll away from the results it shows
+    NSButton *dashboard = MVPlaceButton(@"Open Dashboard", @"dashboard", target, @selector(control:));
     dashboard.toolTip = MVWord(@"Write one page of what was measured, and open it.");
-    [all addObjectsFromArray:@[MVPaneHeading(@"Measure"), measures, _progress, _app, MVPaneHeading(@"Results"), _none, _resultsCard, _againCard, _slack, MVPerfGrouped(@[dashboard])]];
+    NSView *results = MVPlaceRow(MVPaneHeading(@"Results"), @[dashboard]);
+    [all addObjectsFromArray:@[MVPaneHeading(@"Measure"), measures, _progress, _app, results, _none, _resultsCard, _againCard, _slack]];
     NSStackView *stack = [NSStackView stackViewWithViews:all];
     stack.orientation = NSUserInterfaceLayoutOrientationVertical;
     stack.alignment = NSLayoutAttributeLeading;
@@ -120,7 +123,7 @@ static const double kWordsWide = 288;
       [page.topAnchor constraintEqualToAnchor:clip.topAnchor],
       [page.leadingAnchor constraintEqualToAnchor:clip.leadingAnchor],
       [page.widthAnchor constraintEqualToAnchor:clip.widthAnchor],
-      // as tall as the pane at least, so that the dashboard stands at its foot
+      // as tall as the pane at least, so that what the results leave of it stands under them
       [page.heightAnchor constraintGreaterThanOrEqualToAnchor:clip.heightAnchor],
       [stack.topAnchor constraintEqualToAnchor:page.topAnchor],
       [stack.leadingAnchor constraintEqualToAnchor:page.leadingAnchor],

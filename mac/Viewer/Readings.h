@@ -36,7 +36,7 @@ void MVJudge(MVTrend *trend, double value, NSDictionary *sample);
 /// Its line and its minute gone: one line is one app's.
 void MVClearTrend(MVTrend *trend);
 
-/// A row of the pane, the whole width of it: one of the measures, or the dashboard.
+/// A row of the pane, the whole width of it: one of the measures.
 NSButton *MVPerfRowButton(NSString *name, NSInteger hue, id target);
 /// Rows that belong together on one card, with a hairline between them.
 NSView *MVPerfGrouped(NSArray<NSView *> *rows);
