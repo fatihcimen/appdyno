@@ -66,13 +66,14 @@ static void checkUpdate(MVWindow *window, MVAuditPane *pane, NSMutableArray<NSDi
   [sent removeAllObjects];
   [pane show:preview];
   // Return leaves the project's file as it is
-  BOOL kept = [MVFindControl(window.nsWindow.attachedSheet.contentView, @"auditBaselineCancel").keyEquivalent isEqual:@"\r"];
+  NSWindow *sheet = window.nsWindow.attachedSheet;
+  BOOL kept = [MVFindControl(sheet.contentView, @"auditBaselineCancel").keyEquivalent isEqual:@"\r"] && [sheet.defaultButtonCell.title isEqual:MVWord(@"Cancel")];
   NSString *cut = nil;
   NSString *asked = [MVSheetSays(window, NSAlertFirstButtonReturn, &cut) componentsJoinedByString:@"\n"];
   NSArray<NSString *> *wants = @[MVWord(@"Update the baseline file?"), MVFormat(@"Puts in %@:", @[MVCount(1)]), @"“Faint text” · 1.4.3", MVFormat(@"Takes out %@, no longer found here:", @[MVCount(1)]), @"#icon_back · 1.4.11", [NSString stringWithFormat:@"button: %@\nbutton: %@", MVWord(@"Cancel"), MVWord(@"Update")]];
   BOOL says = YES;
   for (NSString *want in wants) says = says && [asked containsString:want];
-  MVCheck(@"audit: it says what the write puts in and takes out, by name, with Cancel first and Return's, and Cancel writes nothing", says && kept && !cut.length && !sent.count && update.enabled, [NSString stringWithFormat:@"%@ / %@", asked, cut]);
+  MVCheck(@"audit: it says what the write puts in and takes out, by name, with Cancel first and Return's, and Cancel writes nothing", says && kept && !cut.length && !sent.count && update.enabled, [NSString stringWithFormat:@"%@ / cut %@; Return's Cancel %d (default %@), sent %lu, Update offered %d", asked, cut, kept, sheet.defaultButtonCell.title, (unsigned long)sent.count, update.enabled]);
   [pane show:preview];
   MVSheetSays(window, NSAlertSecondButtonReturn, nil);
   MVCheck(@"audit: Update writes the file shown, by the standard shown, and holds itself", [sent.lastObject isEqual:@{@"op": @"control", @"name": @"auditBaselineUpdate", @"file": file, @"standard": @"wcag22-aa"}] && !update.enabled, sent.description);
@@ -239,9 +240,12 @@ void MVCheckAudit(MVWindow *window, NSMutableArray<NSDictionary *> *sent) {
           [NSString stringWithFormat:@"%@ / %@", asked, sent]);
   [sent removeAllObjects];
   chooseMore(pane, @"auditSweep");
+  // Check is Return's and Cancel Escape's: the alert stands Cancel first whichever way they were added
+  NSView *sheet = window.nsWindow.attachedSheet.contentView;
+  BOOL keys = [MVFindControl(sheet, @"auditSweepCheck").keyEquivalent isEqual:@"\r"] && [MVFindControl(sheet, @"auditSweepCancel").keyEquivalent isEqual:@"\033"];
   asked = [MVSheetSays(window, NSAlertSecondButtonReturn, nil) componentsJoinedByString:@"\n"];
   NSString *five = [NSString stringWithFormat:@"%@\n%@", MVFormat(@"Changes %@ settings, each restored after.", @[MVCount(5)]), [@[MVWord(@"Largest Text"), MVWord(@"The Other Appearance"), MVWord(@"Increase Contrast"), MVWord(@"Bold Text"), MVWord(@"Landscape")] componentsJoinedByString:@", "]];
-  MVCheck(@"audit: Check With Settings… asks first how many settings it changes, each restored after, by name, and Cancel asks for nothing", [asked containsString:five] && [asked hasSuffix:[NSString stringWithFormat:@"button: %@\nbutton: %@", MVWord(@"Check"), MVWord(@"Cancel")]] && !sent.count, asked);
+  MVCheck(@"audit: Check With Settings… asks first how many settings it changes, each restored after, by name, and Cancel asks for nothing", [asked containsString:five] && [asked containsString:[@"button: " stringByAppendingString:MVWord(@"Check")]] && [asked containsString:[@"button: " stringByAppendingString:MVWord(@"Cancel")]] && keys && !sent.count, [NSString stringWithFormat:@"%@ / Return's Check, Escape's Cancel %d", asked, keys]);
   chooseMore(pane, @"auditSweep");
   MVSheetSays(window, NSAlertFirstButtonReturn, nil);
   MVCheck(@"audit: and Check asks for each", [sent.lastObject[@"settings"] isEqual:@[@"text", @"dark", @"contrast", @"bold", @"landscape"]], sent.description);
