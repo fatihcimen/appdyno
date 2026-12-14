@@ -1,6 +1,7 @@
 // The outline the Data and Views panes list a tree in, in a window kept behind: what stands open and what is chosen kept
-// as the rows are told again, by their keys; a filter that shows what holds its words under the rows they stand in; ⌥
-// with a triangle opening all under it; rows of one height however deep, and thousands told within a hitch.
+// as the rows are told again, by their keys; a filter that shows what holds its words whole, under the rows it stands in;
+// ⌥ with a triangle opening all under it; rows of one height however deep, thousands told within a hitch; and a height
+// and a view of their own for each row.
 #import "Outline.h"
 #import "SelfTest.h"
 #import "WindowParts.h"
@@ -55,6 +56,9 @@ static void checkFilter(MVOutline *outline) {
   outline.filter = @"FILE 1";
   NSArray *found = shownKeys(outline);
   MVCheck(@"outline: a filter shows the rows that hold its words in any case, each under the rows it stands in, all open", [found isEqual:(@[@"Documents", @"Documents/file 1"])], found.description);
+  outline.filter = @"documents";
+  NSArray *whole = shownKeys(outline);
+  MVCheck(@"outline: a row that holds the filter's words shows whole, all it holds open under it", [whole isEqual:(@[@"Documents", @"Documents/file 0", @"Documents/file 1", @"Documents/file 2"])], whole.description);
   outline.filter = @"";
   MVCheck(@"outline: the filter emptied, the rows are open again as the person left them, and the row chosen is chosen", [outline.expanded isEqual:before] && [outline.selected.key isEqual:@"Library/deeper/deeper/file 0"], [NSString stringWithFormat:@"%@ against %@", outline.expanded, before]);
   // another app's rows: what it had open is let go, as the parent says, and what it says to open opens
@@ -102,6 +106,28 @@ static void checkMany(MVOutline *outline, NSWindow *window) {
   outline.filter = nil;
 }
 
+/// Rows taller than its own, each a view of its own: what the AI Client's runs ask of it, in an outline of their own.
+static void checkMade(NSWindow *window) {
+  NSView *was = window.contentView;
+  MVOutline *made = [[MVOutline alloc] initWithFrame:was.frame];
+  made.rowHeight = 38;
+  made.viewFor = ^NSView *(MVOutlineRow *row) {
+    NSTextField *own = [NSTextField labelWithString:row.key];
+    own.identifier = @"ownRow";
+    return own;
+  };
+  window.contentView = made;
+  made.rows = tree(0);
+  [window layoutIfNeeded];
+  NSTextField *first = [made.outlineView viewAtColumn:0 row:0 makeIfNecessary:YES];
+  MVCheck(@"outline: a row height set before its rows stands for each of them, and reads back", made.rowHeight == 38 && NSHeight([made.outlineView rectOfRow:2]) == 38, [NSString stringWithFormat:@"%.0f, a row %.0f", made.rowHeight, NSHeight([made.outlineView rectOfRow:2])]);
+  made.filter = @"file 1";
+  NSTextField *over = [made.outlineView viewAtColumn:0 row:0 makeIfNecessary:YES], *found = [made.outlineView viewAtColumn:0 row:1 makeIfNecessary:YES];
+  NSString *said = [NSString stringWithFormat:@"%@ | %@ | %@", first.stringValue, over.stringValue, found.stringValue];
+  MVCheck(@"outline: a view of its own stands in each row's place, and under a filter has the key of the row it copies", [first.identifier isEqual:@"ownRow"] && [said isEqual:@"Documents | Documents | Documents/file 1"], said);
+  window.contentView = was;
+}
+
 void MVCheckOutline(void) {
   MVOffscreenWindow *window = [[MVOffscreenWindow alloc] initWithContentRect:NSMakeRect(0, 0, 320, 420) styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO];
   window.releasedWhenClosed = NO;
@@ -116,5 +142,6 @@ void MVCheckOutline(void) {
   checkFilter(outline);
   checkAll(outline, window);
   checkMany(outline, window);
+  checkMade(window);
   [window close];
 }

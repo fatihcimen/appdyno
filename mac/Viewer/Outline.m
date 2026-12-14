@@ -92,15 +92,16 @@ static MVOutlineCell *newCell(void) {
   return cell;
 }
 
-/// A row with only those of its rows that hold `words`, or stand over one that does; nil where none does and it does not.
+/// A row that holds `words` whole, with all under it; else one with only those of its rows that hold them, or stand over
+/// one that does; nil where none does and it does not.
 static MVOutlineRow *_Nullable holding(MVOutlineRow *row, NSString *words) {
+  if ([row.title localizedStandardContainsString:words] || [row.detail localizedStandardContainsString:words]) return row;
   NSMutableArray<MVOutlineRow *> *kept = [NSMutableArray array];
   for (MVOutlineRow *child in row.children ?: @[]) {
     MVOutlineRow *found = holding(child, words);
     if (found) [kept addObject:found];
   }
-  BOOL says = [row.title localizedStandardContainsString:words] || [row.detail localizedStandardContainsString:words];
-  if (!says && !kept.count) return nil;
+  if (!kept.count) return nil;
   MVOutlineRow *shown = [MVOutlineRow rowKeyed:row.key title:row.title detail:row.detail symbol:row.symbol];
   shown.help = row.help;
   shown.tint = row.tint;
@@ -152,6 +153,14 @@ static MVOutlineRow *_Nullable holding(MVOutlineRow *row, NSString *words) {
 
 - (NSOutlineView *)outlineView {
   return _outline;
+}
+
+- (CGFloat)rowHeight {
+  return _outline.rowHeight;
+}
+
+- (void)setRowHeight:(CGFloat)rowHeight {
+  _outline.rowHeight = rowHeight;
 }
 
 - (void)setAccessibilityLabel:(nullable NSString *)label {
@@ -268,6 +277,7 @@ static MVOutlineRow *_Nullable holding(MVOutlineRow *row, NSString *words) {
 }
 
 - (NSView *)outlineView:(NSOutlineView *)outlineView viewForTableColumn:(nullable NSTableColumn *)column item:(MVOutlineRow *)item {
+  if (self.viewFor) return self.viewFor(item);
   MVOutlineCell *cell = [outlineView makeViewWithIdentifier:@"outlineRow" owner:nil] ?: newCell();
   cell.imageView.image = item.symbol ? [NSImage imageWithSystemSymbolName:item.symbol accessibilityDescription:nil] : nil;
   cell.imageView.contentTintColor = item.tint ?: NSColor.secondaryLabelColor;

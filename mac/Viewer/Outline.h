@@ -20,14 +20,19 @@ NS_ASSUME_NONNULL_BEGIN
 + (instancetype)rowKeyed:(NSString *)key title:(NSString *)title detail:(nullable NSString *)detail symbol:(nullable NSString *)symbol;
 @end
 
-/// Rows of one line each, every one as tall as the next, however many: a disclosure triangle opens a row, ⌥ with it opens
-/// all under it, and arrow keys move the choice as on any Mac. Told new rows, it keeps open what was open and chosen what
-/// was chosen, by their keys.
+/// Rows every one as tall as the next, however many: a disclosure triangle opens a row, ⌥ with it opens all under it,
+/// and arrow keys move the choice as on any Mac. Told new rows, it keeps open what was open and chosen what was chosen,
+/// by their keys.
 @interface MVOutline : NSScrollView <NSOutlineViewDataSource, NSOutlineViewDelegate>
 @property(nonatomic, copy) NSArray<MVOutlineRow *> *rows;
-/// Only the rows whose title or detail holds these words, each with the rows it stands under, all open; none: every row,
-/// open as a person left them.
+/// Only the rows whose title or detail holds these words, each whole with the rows under it and with the rows it stands
+/// under, all open: a folder's name shows its files. None: every row, open as a person left them.
 @property(nonatomic, copy, nullable) NSString *filter;
+/// The height of every row, 22 points unless set, before its rows are given.
+@property(nonatomic) CGFloat rowHeight;
+/// What a row shows, where its own line of a symbol, a name and a detail will not do; nil, that line. Given the row as it
+/// stands, a filter's copy under a filter, which has the key of the row it copies.
+@property(nonatomic, copy, nullable) NSView * (^viewFor)(MVOutlineRow *row);
 /// A row chosen, by a click or a key; nil where none is. Not told of a choice the outline keeps as rows are told again.
 @property(nonatomic, copy, nullable) void (^onSelect)(MVOutlineRow *_Nullable row);
 @property(nonatomic, readonly, nullable) MVOutlineRow *selected;
