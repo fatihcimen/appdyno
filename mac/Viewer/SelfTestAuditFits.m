@@ -1,4 +1,4 @@
-// The Accessibility pane's words at the Inspector's width, in both of the window's languages, none cut; 200 findings
+// The Accessibility pane's words at the Inspector's width, in both of the window's languages, none cut; 300 findings
 // shown within a frame's budget; and a contrast said in a person's figures.
 #import "AuditPane.h"
 #import "SelfTest.h"
@@ -58,9 +58,10 @@ NSDictionary *MVAuditOf(NSUInteger count) {
 }
 
 /// At the Inspector's width, and at what it leaves beside scroll bars that always show, in both of the window's
-/// languages: no word of its own is cut, its head and the finding chosen said whole; and a long list of
-/// findings is shown in less than a frame's budget of the main thread. The head once stood beside its reload, cut after
-/// its second line, a row of two criteria was cut in the middle of its line under, and its card's title at its end.
+/// languages: no word of its own is cut, its head and the finding chosen said whole; and a long list of findings, 300,
+/// is shown in less than a frame's budget of the main thread, and drawn within a hitch. The head once stood beside its
+/// reload, cut after its second line, a row of two criteria was cut in the middle of its line under, and its card's
+/// title at its end.
 static void checkAuditFits(void) {
   NSDictionary *names = MVAuditOf(0)[@"names"];
   for (NSNumber *turkish in @[@NO, @YES]) {
@@ -71,14 +72,28 @@ static void checkAuditFits(void) {
   }
   MVTestTurkish(NO);
   MVAuditPane *pane = [[MVAuditPane alloc] initWithFrame:NSMakeRect(0, 0, 288, 900)];
-  NSDictionary *many = MVAuditOf(200);
+  NSDictionary *many = MVAuditOf(300);
   CFTimeInterval began = CACurrentMediaTime();
   [pane show:many];
   double listed = (CACurrentMediaTime() - began) * 1000;
   [pane layoutSubtreeIfNeeded];
   double ms = (CACurrentMediaTime() - began) * 1000;
   // where a slow show's time went: its rows made and given to the list, and then the pane laid out
-  MVCheck(@"audit: 200 findings are shown in under 100 ms", ms < 100 && pane.rows.count == 201, [NSString stringWithFormat:@"%.0f ms (%.0f to list, %.0f to lay out), %lu rows", ms, listed, ms - listed, (unsigned long)pane.rows.count]);
+  MVCheck(@"audit: 300 findings are shown in under 100 ms", ms < 100 && pane.rows.count == 301, [NSString stringWithFormat:@"%.0f ms (%.0f to list, %.0f to lay out), %lu rows", ms, listed, ms - listed, (unsigned long)pane.rows.count]);
+  // and drawn, each row's chips among it, in a window behind as the Inspector's, then shown again as Refresh shows them
+  MVOffscreenWindow *window = [[MVOffscreenWindow alloc] initWithContentRect:pane.frame styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO];
+  window.releasedWhenClosed = NO;
+  window.contentView = [[MVAuditPane alloc] initWithFrame:pane.frame];
+  MVPresent(window, MVShowBehind);
+  MVAuditPane *shown = (MVAuditPane *)window.contentView;
+  double first = MVShownMs(window, ^{
+    [shown show:many];
+  });
+  double again = MVShownMs(window, ^{
+    [shown show:many];
+  });
+  MVJudgeTime(@"speed: 300 findings, each with its chips, drawn in the Accessibility pane and drawn again, each within a hitch", first < 100 && again < 100, [NSString stringWithFormat:@"%.0f ms, again %.0f ms", first, again]);
+  [window close];
 }
 
 /// A contrast read "6.3988:1 #54595D on #F3F3F2, 2.563 to 6.4457:1 over its background": four places, and a range with
