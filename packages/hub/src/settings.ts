@@ -7,6 +7,7 @@ import {
   type FigmaTold,
   type ViewerHubAsk,
   type ViewerOrder,
+  type WindowControl,
 } from '@appdyno/core';
 import { noticesOn, setNotices } from '@appdyno/ops';
 
@@ -73,4 +74,15 @@ export async function settingsAsked(m: SettingsAsked, tell: (m: ViewerOrder) => 
     return;
   }
   tell({ op: 'hub', figma: await figmaNow(await figmaDone(m)) });
+}
+
+/** The same asks from a device's own window, which has no hub to ask: answered to that window, by the same hand. */
+export function windowSettings(session: () => { tell(m: ViewerOrder): void }) {
+  return {
+    onWindow(m: WindowControl): boolean {
+      if (m.op !== 'hub' || (m.action !== 'notices' && m.action !== 'figma')) return false;
+      void settingsAsked(m, (told) => session().tell(told));
+      return true;
+    },
+  };
 }

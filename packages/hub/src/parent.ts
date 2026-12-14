@@ -23,6 +23,7 @@ import { windowData } from './window-data.js';
 import { windowViews } from './window-views.js';
 import { windowNetwork } from './window-network.js';
 import { windowSends } from './window-sends.js';
+import { windowSettings } from './settings.js';
 import { windowSweep } from './window-sweep.js';
 import {
   answerWatches,
@@ -202,7 +203,8 @@ export class Parent {
     });
     /** Each part takes what is its own, and the controls what is left. */
     const power = windowPower(this.ctx, () => session);
-    const parts = [flow, sends, logs, network, naming, views, data, sweep, power];
+    const settings = windowSettings(() => session);
+    const parts = [flow, sends, logs, network, naming, views, data, sweep, power, settings];
     const session: MirrorSession = new MirrorSession({
       mirror: device.mirror,
       viewer: this.o.viewer?.(serial) ?? startViewer(this.o.headless, undefined, this.o.behind),

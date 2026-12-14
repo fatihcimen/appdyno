@@ -16,7 +16,7 @@ import { asHost } from '@appdyno/testing/fake-host.js';
 import { fakeSecretTool } from '@appdyno/testing/fake-secrets.js';
 import { DEFAULT_POLICY, noticesOn, ServerContext } from '@appdyno/ops';
 import { runHub } from '../src/hub.js';
-import { SETTINGS_SAY, settingsAsked } from '../src/settings.js';
+import { SETTINGS_SAY, settingsAsked, windowSettings } from '../src/settings.js';
 
 // a token is kept in a Mac's login Keychain alone, whose commands the fake speaks
 asHost('darwin');
@@ -148,5 +148,19 @@ describe("Settings' switch for notices", () => {
     listener({ op: 'closed' });
     ended('');
     expect(await done).toBe(0);
+  });
+
+  it("is answered on a device's own window, to that window, and leaves the hub's other asks to its parts", async () => {
+    const told: ViewerOrder[] = [];
+    const part = windowSettings(() => ({ tell: (m) => void told.push(m) }));
+    expect(part.onWindow({ op: 'hub', action: 'notices', on: false })).toBe(true);
+    expect(part.onWindow({ op: 'hub', action: 'figma', do: 'status' })).toBe(true);
+    expect(part.onWindow({ op: 'hub', action: 'stop', id: 'x' })).toBe(false);
+    expect(part.onWindow({ op: 'control', name: 'screenshot' })).toBe(false);
+    await vi.waitFor(() => expect(told).toHaveLength(2));
+    expect(told).toEqual([
+      { op: 'hub', notices: false },
+      { op: 'hub', figma: { saved: false, cache: { frames: 0, bytes: 0 } } },
+    ]);
   });
 });
