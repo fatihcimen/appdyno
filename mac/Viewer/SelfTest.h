@@ -97,7 +97,7 @@ void MVCheckProblem(void);
 void MVCheckLinks(void);
 void MVCheckPush(void);
 void MVCheckDevice(void);
-@class MVDevicePane, MVWindow;
+@class MVDevicePane, MVHub, MVWindow;
 /// The Device pane's Trust a Certificate: its row, its sheets, its badge.
 void MVCheckCertificate(MVWindow *window, MVDevicePane *pane, NSMutableArray<NSDictionary *> *sent);
 /// What the sheet on a window says, its words and its buttons, and its buttons whose words are cut; ended with
@@ -107,6 +107,12 @@ void MVCheckPanes(void);
 /// The app's own question, a device that waits for a person, and the hub's switch for telling one.
 void MVCheckAsk(void);
 void MVCheckWelcome(NSString *_Nullable fixtures);
+/// The welcome's stage: its movie, and its word centred alone or with the dragon.
+void MVCheckWelcomeStage(NSString *_Nullable fixtures);
+/// What this Mac can make, as the hub's list says it: a kind that cannot says why.
+NSArray *MVTestKinds(BOOL simulators, BOOL emulators);
+/// The welcome's three steps all stand in the hub's room.
+BOOL MVWelcomeStepsStand(MVHub *hub);
 /// The hub's tips: each once, one a day, at a calm moment, put away by Esc or its button, and none that takes the keyboard.
 void MVCheckTips(void);
 /// The first run's pictures: the welcome and the room in each state a first run meets, and Connect a Phone looking and building;
