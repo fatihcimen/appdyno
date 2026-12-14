@@ -1,5 +1,5 @@
 import { type ChildProcess, spawn } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -39,6 +39,15 @@ export const sdkDir = () => process.env.ANDROID_HOME ?? process.env.ANDROID_SDK_
 
 /** The AVDs' folder: ANDROID_AVD_HOME, where both `avdmanager` and the emulator look when it is set. */
 export const avdDir = () => process.env.ANDROID_AVD_HOME ?? join(homedir(), '.android/avd');
+
+/** When an AVD was made, by its folder's birth: undefined where the folder is not there to say. */
+const madeAt = (avd: string) => {
+  try {
+    return Math.round(statSync(join(avdDir(), `${avd}.avd`)).birthtimeMs) || undefined;
+  } catch {
+    return undefined;
+  }
+};
 
 const BOOT_MS = 300_000;
 /** What a start ended before it could be driven has to go on its own, before it is killed. */
@@ -323,7 +332,14 @@ export class AndroidEmulators implements VirtualDevices {
     for (const [serial, avd] of running) this.lastSerial.set(avd, serial);
     const withModel = (avd: string) => {
       const model = avdModel(avd);
-      return { name: avd, ...(model && { model }) };
+      const made = madeAt(avd);
+      return {
+        name: avd,
+        ...(model && { model }),
+        // for the hub's room, which offers to start the one made last of those that start lean
+        ...(leanStart(avdDir(), avd) && { lean: true as const }),
+        ...(made !== undefined && { made }),
+      };
     };
     const up = [...running].map(([serial, avd]) => ({
       id: serial,

@@ -1,4 +1,12 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { inCall, run } from '@appdyno/core';
@@ -109,6 +117,24 @@ describe('the lean profile of an AVD', () => {
     expect(withLean({ id: id('36') })).toEqual({ id: id('36'), lean: true });
     expect(withLean({ id: id('37.0') })).toEqual({ id: id('37.0'), lean: true });
     expect(withLean({ id: id('35') })).toEqual({ id: id('35') });
+  });
+
+  it("is listed with when its folder was made, for the hub's room, which offers the one made last of those that start lean", async () => {
+    mkdirSync(join(sdk, 'emulator'));
+    writeFileSync(join(sdk, 'emulator/emulator'), '#!/bin/sh\necho mine; echo full; echo gone\n', {
+      mode: 0o755,
+    });
+    avd('mine');
+    setAvdLean(avds, 'mine');
+    avd('full');
+    const adb = { devices: () => Promise.resolve([]) };
+    const listed = await new AndroidEmulators(adb as unknown as Adb).startable();
+    const born = (name: string) => Math.round(statSync(join(avds, `${name}.avd`)).birthtimeMs);
+    expect(listed.map(({ id, lean, made }) => ({ id, lean, made }))).toEqual([
+      { id: 'mine', lean: true, made: born('mine') },
+      { id: 'full', lean: undefined, made: born('full') },
+      { id: 'gone', lean: undefined, made: undefined },
+    ]);
   });
 });
 

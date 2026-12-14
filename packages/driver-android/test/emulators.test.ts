@@ -58,7 +58,13 @@ describe('an emulator started', () => {
     const adb = { devices: () => Promise.resolve([]) };
     const emulators = new AndroidEmulators(adb as unknown as Adb);
     expect(await emulators.startable()).toEqual([
-      { id: 'Pixel_34', name: 'Pixel_34', model: 'Pixel 6', state: 'stopped' },
+      {
+        id: 'Pixel_34',
+        name: 'Pixel_34',
+        model: 'Pixel 6',
+        state: 'stopped',
+        made: expect.any(Number),
+      },
     ]);
     vi.unstubAllEnvs();
   });
