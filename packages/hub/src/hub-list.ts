@@ -21,6 +21,9 @@ export type HubDevice = {
   platform?: Platform;
   model?: string;
   detail: string;
+  /** A simulator or an emulator made lean, and when it was made: the room offers to start the newest. */
+  lean?: true;
+  made?: number;
   /** How a phone is joined to this Mac. */
   link?: 'USB' | 'Wi-Fi';
   /** How an iPhone is driven: by appdyno's runner, or with nothing installed. */
@@ -142,6 +145,8 @@ export async function hubDevices(
       platform: driver.platform,
       ...(d.model && { model: d.model }),
       detail: d.model ?? '',
+      ...(d.lean && { lean: true as const }),
+      ...(d.made !== undefined && { made: d.made }),
     })),
   );
   const seen = new Set(virtual.map((d) => d.serial ?? d.id));

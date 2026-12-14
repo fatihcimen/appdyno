@@ -1,4 +1,4 @@
-import { statfsSync } from 'node:fs';
+import { statSync, statfsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -14,7 +14,7 @@ import { DeviceError } from '@appdyno/protocol';
 import { IosRunnerLauncher } from './runner.js';
 import { appleOffers, downloadRuntime, installedRuntimes, type Offer } from './runtimes.js';
 import { LEAN_LISTS } from './lean-list.js';
-import { copyStore, forgetLaunchd, leanListOf, setLean } from './sim-lean.js';
+import { copyStore, forgetLaunchd, isLean, leanListOf, setLean } from './sim-lean.js';
 import { listedApps } from './sim-data.js';
 import { appsElsewhere, forgetApps } from './sim-settle.js';
 import { assertUdid, type Simctl, type Simulator } from './simctl.js';
@@ -23,6 +23,15 @@ const SIMULATOR_ID = /^[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{
 
 /** The default set's simulators, each a folder by its id. */
 const DEVICES = () => join(homedir(), 'Library/Developer/CoreSimulator/Devices');
+
+/** When a simulator was made, by its folder's birth: undefined where the folder is not there to say. */
+const madeAt = (udid: string) => {
+  try {
+    return Math.round(statSync(join(DEVICES(), udid)).birthtimeMs) || undefined;
+  } catch {
+    return undefined;
+  }
+};
 
 const gb = (bytes: number) => `${(bytes / 2 ** 30).toFixed(1)} GB`;
 
@@ -261,13 +270,19 @@ export class Simulators implements VirtualDevices {
   async startable(): Promise<Startable[]> {
     const driven = (await this.simctl.list()).filter((d) => !NOT_DRIVEN.test(d.deviceType ?? ''));
     const names = await this.simctl.typeNames().catch(() => new Map<string, string>());
-    return driven.map((d) => ({
-      id: d.udid,
-      name: `${d.name} (${runtimeName(d.runtime)})`,
-      state: d.state === 'Booted' ? 'running' : 'stopped',
-      ...(d.state === 'Booted' && { serial: d.udid }),
-      ...(d.deviceType && { model: names.get(d.deviceType) ?? typeName(d.deviceType) }),
-    }));
+    return driven.map((d) => {
+      const made = madeAt(d.udid);
+      return {
+        id: d.udid,
+        name: `${d.name} (${runtimeName(d.runtime)})`,
+        state: d.state === 'Booted' ? 'running' : 'stopped',
+        ...(d.state === 'Booted' && { serial: d.udid }),
+        ...(d.deviceType && { model: names.get(d.deviceType) ?? typeName(d.deviceType) }),
+        // for the hub's room, which offers to start the one made last of those made lean
+        ...(isLean(d.udid, d.runtime) && { lean: true as const }),
+        ...(made !== undefined && { made }),
+      };
+    });
   }
 
   async boot(id: string) {

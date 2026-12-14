@@ -1,11 +1,20 @@
-import { describe, expect, it, vi } from 'vitest';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeTimed } from '@appdyno/testing/fake-time.js';
 import { Simulators } from '../src/simulators.js';
 import { Simctl } from '../src/simctl.js';
+import { LEAN_LISTS } from '../src/lean-list.js';
+import { launchdFiles } from '../src/sim-lean.js';
 
 const UDID = 'C8F701E7-9A02-4465-AC91-F4C85FBA788D';
 
 const RUNTIME = 'com.apple.CoreSimulator.SimRuntime.iOS-27-2';
+const UDID_OF = {
+  lean: '0E5C1B6A-2F3D-4C7E-9A1B-5D8F6E2C4A10',
+  full: '7B2D9E4F-1A3C-4E6B-8D5F-2C9A7E1B3D64',
+};
 const TYPE = 'com.apple.CoreSimulator.SimDeviceType.';
 
 const simulators = (said: string[] = []) =>
@@ -63,6 +72,18 @@ const simulators = (said: string[] = []) =>
     },
   );
 
+const was = launchdFiles.folder;
+let home: string;
+beforeEach(() => {
+  home = mkdtempSync(join(tmpdir(), 'appdyno-sims-home-'));
+  launchdFiles.folder = mkdtempSync(join(tmpdir(), 'appdyno-sims-launchd-'));
+  vi.stubEnv('HOME', home);
+});
+afterEach(() => {
+  launchdFiles.folder = was;
+  vi.unstubAllEnvs();
+});
+
 describe("a Mac's simulators", () => {
   it('are named as people name them, with the hardware each stands for', async () => {
     expect(await simulators().startable()).toEqual([
@@ -76,6 +97,37 @@ describe("a Mac's simulators", () => {
         model: 'Apple Watch Series 12 46mm',
       },
     ]);
+  });
+
+  it("say which are lean, by launchd's store, and when each was made, by its folder", async () => {
+    // one made lean: every job of its runtime's list off in its store; the other as Xcode makes one
+    const store = join(launchdFiles.folder, `com.apple.CoreSimulator.SimDevice.${UDID_OF.lean}`);
+    mkdirSync(store, { recursive: true });
+    const jobs = LEAN_LISTS[27]?.off.flatMap((g) => g.jobs) ?? [];
+    writeFileSync(
+      join(store, 'disabled.plist'),
+      `<plist version="1.0"><dict>${jobs.map((j) => `<key>${j}</key><true/>`).join('')}</dict></plist>`,
+    );
+    const before = Date.now() - 1000;
+    mkdirSync(join(home, 'Library/Developer/CoreSimulator/Devices', UDID_OF.lean), {
+      recursive: true,
+    });
+    const sims = new Simulators(
+      {
+        list: () =>
+          Promise.resolve([
+            { udid: UDID_OF.lean, name: 'Lean', state: 'Shutdown', runtime: RUNTIME },
+            { udid: UDID_OF.full, name: 'Full', state: 'Shutdown', runtime: RUNTIME },
+          ]),
+        typeNames: () => Promise.resolve(new Map()),
+      } as unknown as Simctl,
+      () => Promise.resolve(),
+    );
+    const [one, two] = await sims.startable();
+    expect(one).toMatchObject({ id: UDID_OF.lean, lean: true });
+    expect(one?.made).toBeGreaterThan(before);
+    // no folder, no birth said
+    expect(two).toEqual({ id: UDID_OF.full, name: 'Full (iOS 27.2)', state: 'stopped' });
   });
 
   it('end the runner on one before it shuts down, as a runner alive boots it again', async () => {

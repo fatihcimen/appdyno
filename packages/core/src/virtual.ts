@@ -12,6 +12,10 @@ export type Startable = {
   model?: string;
   /** Once stopped, this Mac's tools could not start it again: an emulator of another SDK or AVD folder. */
   bootable?: false;
+  /** Made lean: the services a test device does not use are off in it. */
+  lean?: true;
+  /** When it was made, in ms since 1970, by its folder on this Mac: the newest is the one a person made last. */
+  made?: number;
 };
 
 /**
