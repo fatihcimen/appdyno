@@ -1,0 +1,183 @@
+---
+import { Image } from 'astro:assets';
+import { words } from '../../i18n/index.ts';
+import { mac } from '../../i18n/mac/index.ts';
+import Page from '../../layouts/Page.astro';
+import { RELEASES, pathIn, type Lang } from '../../site.ts';
+import Install from '../site/Install.astro';
+import { PICTURES } from './pictures.ts';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = words[lang];
+const m = mac[lang];
+// the hub as the README shows it, served from docs/images
+const hub = `/docs/images/${lang === 'tr' ? 'hub.tr.webp' : 'hub.webp'}`;
+const sizes = '(max-width: 900px) calc(100vw - 32px), 760px';
+---
+
+<Page lang={lang} title={m.title} description={m.description} path="/mac/" crumb={m.crumb}>
+  <div class="wrap top">
+    <div class="intro">
+      <h1>{m.heading}</h1>
+      <p class="sub">{m.sub}</p>
+    </div>
+    <div class="get">
+      <h2 class="said">{m.get}</h2>
+      <p>{m.brew}</p>
+      <Install t={t} command="brew install --cask fatihcimen/appdyno/appdyno" />
+      <p>
+        {m.dmg}{' '}
+        <a href={`${RELEASES}/latest`}>{m.download} →</a>
+      </p>
+      <p class="small">{m.needs}</p>
+      <p class="small">{m.clients}</p>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <figure class="hub">
+      <img src={hub} width="1240" height="820" alt={m.hub} fetchpriority="high" decoding="async" />
+      <figcaption class="provenance">{m.hubSource}</figcaption>
+    </figure>
+  </div>
+
+  <section class="section" aria-labelledby="network">
+    <div class="wrap pair">
+      <div class="words">
+        <h2 id="network">{m.network.title}</h2>
+        <p>{m.network.text}</p>
+      </div>
+      <figure>
+        <Image src={PICTURES.request.files[lang]} alt={m.network.shot} widths={[640, 1240]} sizes={sizes} />
+        <figcaption class="provenance">{m.selfTest}</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="rules">
+    <div class="wrap pair flip">
+      <div class="words">
+        <h2 id="rules">{m.rules.title}</h2>
+        <p>{m.rules.text}</p>
+      </div>
+      <figure>
+        <Image src={PICTURES.rules.files[lang]} alt={m.rules.shot} widths={[640, 1240]} sizes={sizes} />
+        <figcaption class="provenance">{m.selfTest}</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="more">
+    <div class="wrap">
+      <h2 id="more" class="said">{m.more.title}</h2>
+      <dl class="more">
+        {
+          m.more.items.map(([name, text]) => (
+            <div>
+              <dt>{name}</dt>
+              <dd>{text}</dd>
+            </div>
+          ))
+        }
+      </dl>
+      <p class="docs"><a href={pathIn(lang, '/docs/reference/mirror/')}>{m.docs} →</a></p>
+    </div>
+  </section>
+</Page>
+
+<style>
+  .top {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: var(--s-6) var(--s-8);
+    align-items: end;
+    padding-block: var(--s-8) var(--s-7);
+  }
+  .intro {
+    display: grid;
+    gap: var(--s-4);
+  }
+  .sub {
+    font-size: var(--t-lede);
+    color: var(--ink-2);
+    max-width: 36rem;
+  }
+  .get {
+    display: grid;
+    gap: var(--s-3);
+    color: var(--ink-2);
+  }
+  .small {
+    color: var(--ink-3);
+    font-size: var(--t-small);
+  }
+  figure {
+    margin: 0;
+  }
+  figure img {
+    width: 100%;
+    height: auto;
+    border-radius: var(--r-3);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow);
+    background: var(--term);
+  }
+  figcaption {
+    margin-top: var(--s-3);
+  }
+  .pair {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr);
+    gap: var(--s-6) var(--s-8);
+    align-items: center;
+  }
+  .flip {
+    grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+  }
+  .flip .words {
+    order: 2;
+  }
+  .words {
+    display: grid;
+    gap: var(--s-4);
+  }
+  .words p {
+    color: var(--ink-2);
+  }
+  .more {
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s-6);
+  }
+  .more div {
+    display: grid;
+    gap: var(--s-2);
+    align-content: start;
+    padding-top: var(--s-4);
+    border-top: 2px solid var(--ink);
+  }
+  dt {
+    font-weight: 700;
+  }
+  dd {
+    margin: 0;
+    color: var(--ink-2);
+  }
+  .docs {
+    margin-top: var(--s-6);
+  }
+  @media (max-width: 900px) {
+    .top,
+    .pair,
+    .more {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .flip .words {
+      order: 0;
+    }
+  }
+</style>

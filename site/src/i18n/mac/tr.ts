@@ -1,0 +1,49 @@
+import type { MacWords } from './en.ts';
+
+/** The Mac app page's words in Turkish, key for key with `en.ts`. */
+export const tr: MacWords = {
+  title: 'appdyno Mac uygulaması: her cihaz tek pencerede, performansı ve ağıyla',
+  crumb: 'Mac uygulaması',
+  description:
+    'Mac’inizdeki her simulator’ı, emulator’ı ve telefonu tek pencerede, canlı, performansı ve ağıyla yan yana gösteren bir Mac uygulaması; bir yapay zekâ ajanı onu kullanırken. Homebrew ya da .dmg ile kurulur.',
+  heading: 'Mac uygulaması',
+  sub: 'Bu Mac’teki her cihaz tek pencerede; ajan kullanırken siz de dokunabilirsiniz, performansı ve ağı yanında.',
+  get: 'Edinin',
+  brew: 'Homebrew ile:',
+  dmg: 'Ya da .dmg dosyasını indirip Applications’a sürükleyin.',
+  download: 'Son sürümü indirin',
+  needs: 'Apple silicon, macOS 13.5 ya da daha yenisi. Kendi Node’unu taşır.',
+  clients: 'Sonra menü çubuğundan Add to All AI Clients’ı seçin ve istemciyi yeniden başlatın.',
+  hub: 'Hub karanlık görünümünde: bir yapay zekâ istemcisi Ayarlar’ı kaydırırken canlı bir iPhone simulator’ı; Performans paneli görüntüyü saniyede 84 karede, CPU’yu ve belleği okuyor.',
+  hubSource: 'docs/images/hub.tr.webp, canlı bir simulator’da alındı.',
+  network: {
+    title: 'Uygulamanın ağı, istek istek',
+    text: 'Her istek başlıkları, gövdesi ve süresinin nasıl geçtiğiyle. Seçtiğiniz biri kendi penceresinde açılır, bir başkasıyla karşılaştırılır, cURL, fetch ya da URLSession olarak kopyalanır, sahte bir yanıtla yanıtlanır ya da olduğu gibi veya düzenlenerek yeniden gönderilir.',
+    shot: 'Ağ penceresi: example.test sunucularına dört istek, biri seçili, JSON gövdesi gösteriliyor ve eylem menüsü açık: Pencerede Aç, cURL Olarak Kopyala, Bu Yanıtı Sahtele, Yinele, Bunun Gibi İstekleri Duraklat ve dahası.',
+  },
+  rules: {
+    title: 'Yanıtlayan, başarısız kılan, duraklatan ya da yavaşlatan kurallar',
+    text: 'Bir kural istekleri yöntemine, sunucusuna, yoluna ve başka neye uymaları gerektiğine göre alır; sonra bir durum ve gövdeyle yanıtlar, seçtiğiniz bir biçimde başarısız kılar, başka yere gönderir ya da düzenlemeniz için duraklatır. Bir ajanın kurduğu kuralların aynısıdır; hız menüsünde de ajanın adını verdiği kısıtlamalar vardır.',
+    shot: 'Ağ penceresinin Kuralları: pay.example.test’e bir POST, bir ajanın kurduğu kuralla 503 ile yanıtlanıyor, bir feed isteği çevrimdışı; kural düzenleyicisinde açık.',
+  },
+  selfTest:
+    'Uygulamanın kendi öz testinden; example.test sunucularına yapılmış örnek isteklerle çizildi: gerçek trafik yok.',
+  more: {
+    title: 'Ayrıca',
+    items: [
+      [
+        'Kullanan ajan, görünür',
+        'Cihazın üstündeki bir kapsül bir yapay zekâ istemcisinin onu kullandığını söyler; siz de aynı anda dokunabilirsiniz.',
+      ],
+      [
+        'Anında performans',
+        'Kare hızı, CPU ve bellek canlı okunur; Açılışı, Kaydırmayı ve Yolculuğu Ölç bir tık uzakta.',
+      ],
+      [
+        'Yapay zekâ istemcileriniz',
+        'Add to All AI Clients, appdyno’yu bu Mac’teki her MCP istemcisine ekler.',
+      ],
+    ],
+  },
+  docs: 'Pencere ve hub, eksiksiz',
+};
