@@ -17,7 +17,8 @@ import { checkedOps } from '@appdyno/testing/calls.js';
 
 const mirrorOp = (ctx: Parameters<typeof checkedOps>[0]) =>
   must(checkedOps(ctx).show_mirror, 'show_mirror');
-import { runMirrors, type MirrorRun } from '../src/parent.js';
+import type { MirrorRun } from '../src/parent.js';
+import { runMirrors } from '../src/run-mirrors.js';
 import {
   DEFAULT_POLICY,
   holder,

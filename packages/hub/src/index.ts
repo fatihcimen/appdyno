@@ -1,4 +1,5 @@
-export { runMirrors, type MirrorRun } from './parent.js';
+export { type MirrorRun } from './parent.js';
+export { runMirrors } from './run-mirrors.js';
 export { runHub, type HubServices, type HubRun } from './hub.js';
 export { MEASURE_YOURS, NOT_AGAIN, PERSON_HINTS, UNDECIDED, WAKE_AND_OPEN } from './measures.js';
 export { PERSON_REASONS } from './window-conditions.js';
