@@ -42,6 +42,55 @@ function english(): string[] {
   return [...new Set(rows)].sort();
 }
 
+/** A row's English as the app holds it, its C escapes read. */
+const unescaped = (s: string) => s.replace(/\\(.)/g, (_, c: string) => (c === 'n' ? '\n' : c));
+
+/** What a row with a `%@` takes, as Words.m shapes it: a value with no comma and no middle dot in each place. */
+const shape = (en: string) =>
+  new RegExp(
+    `^${en
+      .split('%@')
+      .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+      .join('([^,·]+?)')}$`,
+    'u',
+  );
+
+type Pattern = { file: string; en: string };
+
+/** Every row with a `%@`, in the order Words.m tries them: its tables as `eachTable` takes them, each row in its order. */
+function patterns(): Pattern[] {
+  const read = (file: string) => readFileSync(join(viewer, file), 'utf8');
+  const tables = new Map(
+    readdirSync(viewer)
+      .filter((f) => /^Words.*\.m$/.test(f))
+      .map((f) => [read(f).match(/MVWordRow (MVWordTable\w*)\[\]/)?.[1], f]),
+  );
+  const order = read('Words.m').match(/static void eachTable[^{]*\{([\s\S]*?)\n\}/)?.[1] ?? '';
+  return [...order.matchAll(/^\s*take\((MVWordTable\w*),/gm)].flatMap((m) => {
+    const file = tables.get(m[1]) ?? '';
+    return [...read(file).matchAll(ROW)]
+      .map((r) => ({ file, en: unescaped(r[1] ?? '') }))
+      .filter((r) => r.en.includes('%@'));
+  });
+}
+
+/**
+ * Each pattern whose own sentence, its places filled, an earlier one takes first: the app says that one's Turkish for it,
+ * as "Saved %@" said "Kaydedildi: to Movies: …" for "Saved to Movies: %@".
+ */
+function shadowed(all: Pattern[]): string[] {
+  const shapes = all.map((p) => shape(p.en));
+  return all.flatMap((p, at) =>
+    ['7', 'a b'].flatMap((sample) => {
+      const said = p.en.replaceAll('%@', sample);
+      const first = shapes.findIndex((s) => s.test(said));
+      return first === at
+        ? []
+        : [`${p.file}: "${p.en}" taken by ${all[first]?.file}: "${all[first]?.en}"`];
+    }),
+  );
+}
+
 describe("the Mac app's words", () => {
   const rows = english();
 
@@ -65,5 +114,21 @@ describe("the Mac app's words", () => {
     expect(RULES.banned.test('Holds the device')).toBe(false);
     expect(RULES.flag.test('Run it, or use --share.')).toBe(true);
     expect(RULES.snake.test('Boot it with the manage_simulator tool.')).toBe(true);
+  });
+
+  it('try each pattern only where none tried before it takes its sentence', () => {
+    const all = patterns();
+    expect(all.length).toBeGreaterThan(300);
+    expect([...new Set(shadowed(all))]).toEqual([]);
+  });
+
+  it('find a pattern a more general one before it takes', () => {
+    const general = { file: 'WordsTable.m', en: 'Saved %@' };
+    const specific = { file: 'WordsFlow.m', en: 'Saved as %@' };
+    expect(shadowed([general, specific])).toEqual([
+      'WordsFlow.m: "Saved as %@" taken by WordsTable.m: "Saved %@"',
+      'WordsFlow.m: "Saved as %@" taken by WordsTable.m: "Saved %@"',
+    ]);
+    expect(shadowed([specific, general])).toEqual([]);
   });
 });

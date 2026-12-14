@@ -118,5 +118,15 @@ const MVWordRow MVWordTableFlow[] = {
     {"Nothing here to copy", "Burada kopyalanacak bir şey yok"},
     {"A click adds a check that “%@” shows", "Tıklama “%@” göründüğünü doğrulayan bir adım ekler"},
     {"Nothing here to check", "Burada doğrulanacak bir şey yok"},
+    // the most general shapes, tried after every more specific one in any table: "Saved %@" took "Saved as %@", and "%@ s"
+    // a replay's "Passed in %@ s"
+    {"Saved %@", "Kaydedildi: %@"},
+    {"%@ s", "%@ sn"},
+    {"%@ and %@", "%1$@ ve %2$@"},
+    {"Remove %@?", "%@ kaldırılsın mı?"},
+    {"In use by %@", "%@ kullanıyor"},
+    {"At %@", "Zamanı: %@"},
+    {"Installing %@", "%@ kuruluyor"},
+    {"Scroll %@", "Kaydırma %@"},
 };
 const size_t MVWordCountFlow = sizeof(MVWordTableFlow) / sizeof(MVWordTableFlow[0]);

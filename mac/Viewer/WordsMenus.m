@@ -134,6 +134,8 @@ const MVWordRow MVWordTableMenus[] = {
     // where ⌘S saved, as the hub says it
     {"Saved to the Desktop: the folder chosen in Settings is gone or cannot be written to", "Masaüstüne kaydedildi: Ayarlar'da seçilen klasör yok ya da ona yazılamıyor"},
     {"Saved to the Desktop and copied: the folder chosen in Settings is gone or cannot be written to", "Masaüstüne kaydedildi ve kopyalandı: Ayarlar'da seçilen klasör yok ya da ona yazılamıyor"},
+    {"Saved to %@ and copied", "%@ klasörüne kaydedildi ve kopyalandı"},
+    {"Saved to %@", "%@ klasörüne kaydedildi"},
     {"The app, %@", "Uygulama, %@"},
     {"npm, %@", "npm, %@"},
     {"OK", "Tamam"},
