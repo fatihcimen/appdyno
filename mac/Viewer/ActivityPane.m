@@ -247,11 +247,7 @@ static NSUInteger rowOf(NSArray *rows, id row) {
   }
   MVRun *run = row;
   BOOL open = [self isOpen:run] || _search.stringValue.length;
-  NSString *title = run.client.length ? run.client : MVWord(@"An AI client");
-  NSString *from = MVClockOf(run.calls.firstObject.at), *to = MVClockOf(run.calls.lastObject.end);
-  NSString *line = [from isEqual:to] ? from : [NSString stringWithFormat:@"%@ – %@", from, to];
-  if (run.failed) line = [NSString stringWithFormat:@"%@ · %@", line, MVFormat(@"%@ failed", @[MVCount(run.failed)])];
-  NSString *count = run.calls.count == 1 ? MVWord(@"1 call") : MVFormat(@"%@ calls", @[MVCount(run.calls.count)]);
+  NSString *title = MVRunClient(run), *line = MVRunLine(run), *count = MVRunCount(run);
   NSString *says = [@[title, count, line, MVWord(open ? @"open" : @"closed")] componentsJoinedByString:@", "];
   [cell showTitle:title line:line end:count mark:MVSymbol(open ? @"chevron.down" : @"chevron.right", MVQuietColor(), 10, NSFontWeightSemibold) heading:YES says:says];
   __weak MVActivityPane *weak = self;

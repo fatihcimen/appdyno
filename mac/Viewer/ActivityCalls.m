@@ -71,3 +71,17 @@ NSArray<MVCall *> *MVCallsOf(NSArray *told) {
     if ([one isKindOfClass:NSDictionary.class]) [calls addObject:callOf(one)];
   return calls;
 }
+
+NSString *MVRunClient(MVRun *run) {
+  return run.client.length ? run.client : MVWord(@"An AI client");
+}
+
+NSString *MVRunCount(MVRun *run) {
+  return run.calls.count == 1 ? MVWord(@"1 call") : MVFormat(@"%@ calls", @[MVCount(run.calls.count)]);
+}
+
+NSString *MVRunLine(MVRun *run) {
+  NSString *from = MVClockOf(run.calls.firstObject.at), *to = MVClockOf(run.calls.lastObject.end);
+  NSString *line = [from isEqual:to] ? from : [NSString stringWithFormat:@"%@ – %@", from, to];
+  return run.failed ? [NSString stringWithFormat:@"%@ · %@", line, MVFormat(@"%@ failed", @[MVCount(run.failed)])] : line;
+}

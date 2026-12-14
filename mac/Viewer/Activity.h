@@ -24,6 +24,11 @@ NSArray<MVCall *> *MVCallsOf(NSArray *told);
 void MVNameApps(MVCall *call, NSDictionary<NSString *, NSString *> *names);
 /// A time of day as this Mac sets one out, to the second.
 NSString *MVClockOf(double ms);
+/// Who a run is of, as its heading names it: the client, or an AI client where none said its name.
+NSString *MVRunClient(MVRun *run);
+/// How many calls a run holds, and what its heading says under that: from when to when, and how many failed.
+NSString *MVRunCount(MVRun *run);
+NSString *MVRunLine(MVRun *run);
 
 /// A row of the Activity list, a call or the heading of a run of them: its mark, its words, a line beneath and a figure
 /// at its end, drawn by itself as a cell of the Network window is, so that a screen of rows is made and drawn in a few
