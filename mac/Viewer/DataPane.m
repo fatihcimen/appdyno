@@ -136,10 +136,7 @@ static NSString *const kParts[] = {@"files", @"prefs", @"sql"};
 }
 
 - (NSArray<MVOutlineRow *> *)rows {
-  NSOutlineView *view = _tree.outlineView;
-  NSMutableArray<MVOutlineRow *> *rows = [NSMutableArray arrayWithCapacity:(NSUInteger)view.numberOfRows];
-  for (NSInteger i = 0; i < view.numberOfRows; i++) [rows addObject:[view itemAtRow:i]];
-  return rows;
+  return _tree.shownRows;
 }
 
 - (NSString *)said {

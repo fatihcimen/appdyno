@@ -372,10 +372,7 @@ static const double kFirstYaw = -28, kFirstPitch = 12, kFirstSpread = 0.5;
 }
 
 - (NSArray<MVOutlineRow *> *)rows {
-  NSOutlineView *view = _tree.outlineView;
-  NSMutableArray<MVOutlineRow *> *rows = [NSMutableArray arrayWithCapacity:(NSUInteger)view.numberOfRows];
-  for (NSInteger i = 0; i < view.numberOfRows; i++) [rows addObject:[view itemAtRow:i]];
-  return rows;
+  return _tree.shownRows;
 }
 
 - (NSString *)said {
