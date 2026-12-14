@@ -53,10 +53,16 @@ export function paneScenarios(
         if (ids().includes(id)) await op({ action: 'mock', rule: id, rules: [] });
       }
       chosen = undefined;
-      if (!name) return answer({ ok: true, text: 'Scenario taken off' });
+      if (!name) {
+        answer({ ok: true, text: 'Scenario taken off' });
+        return;
+      }
       const before = new Set(ids());
       const { answer: said } = await op({ action: 'mock', from: `${name}.rules` });
-      if (!said.ok) return answer(said);
+      if (!said.ok) {
+        answer(said);
+        return;
+      }
       chosen = { name, ids: ids().filter((id) => !before.has(id)) };
       answer({ ok: true, text: 'Scenario set' });
     },

@@ -170,7 +170,10 @@ export function windowNetwork(
     ...ruleControls(serial, change, moved),
     // a scenario's rules in place of the last one's, by the op as a flow's `mock from=` sets them
     networkScenario: async ({ scenario }: ViewerControl<'networkScenario'>) => {
-      if (!takesRules(captures.read(serial))) return answer({ ok: false, text: NO_PROBE });
+      if (!takesRules(captures.read(serial))) {
+        answer({ ok: false, text: NO_PROBE });
+        return;
+      }
       await held.changing(async () => {
         await scenarios.choose(scenario);
         return true;
