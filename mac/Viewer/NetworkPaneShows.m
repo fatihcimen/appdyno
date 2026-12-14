@@ -216,6 +216,11 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries) {
   return MAX(NSWidth(split.bounds) - kDetailLeast, self.listLeast);
 }
 
+/// No room kept for a card that is closed: the list takes the whole width again, its edge under Group's.
+- (BOOL)splitView:(NSSplitView *)split shouldHideDividerAtIndex:(NSInteger)divider {
+  return !_detailView || _detailView.hidden;
+}
+
 /// And as the window is made narrower: the card beside the list gives the room, which the window keeps for it.
 - (void)keepColumns {
   if (_split.subviews.count < 2 || !_detailView || _detailView.hidden) return;
