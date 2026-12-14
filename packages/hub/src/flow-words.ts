@@ -214,6 +214,8 @@ export function recordedSteps() {
   let done: number | undefined;
   return {
     names: (): ReadonlyMap<string, string> => names,
+    /** When the recording began, as its steps' times count from it. */
+    began: () => began,
     /** A recording begins, of the screen read first: what was named and timed of the last one goes. */
     begin(list: readonly { id?: string; label: string }[] = []) {
       names.clear();

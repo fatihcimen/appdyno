@@ -238,6 +238,8 @@ export type ViewerOrder = Staged &
         op: 'flow';
         on: boolean;
         starting: boolean;
+        /** While it records, when the recording began, in ms since the epoch: its time is counted from it. */
+        since?: number;
         lines: string[];
         look: unknown[];
         file?: string;

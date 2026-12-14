@@ -8,6 +8,8 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vites
 import { FakeMirror, FakeViewer, flush } from '@appdyno/testing/mirror-fakes.js';
 import { WithKeyboard } from '@appdyno/testing/fake-device.js';
 import { flowRecordings, flowsFor } from '@appdyno/ops';
+import { callerOf } from '@appdyno/testing/calls.js';
+import { onFakeTime } from '@appdyno/testing/fake-time.js';
 import { closePath, openPath } from '../src/path-state.js';
 import { PASSWORD, nextSerial, setup, FORM_BUTTON, SEND } from './window-setup.js';
 
@@ -440,6 +442,31 @@ describe('a flow recorded in a window', () => {
     t.flow.follow();
     await t.click(SEND.x, SEND.y);
     expect(flowRecordings.read(t.device.serial)?.steps).toHaveLength(1);
+  });
+
+  it("takes a client's calls on its device while it records, and saves them with what a person did", async () => {
+    // Record Flow in the AI Client pane: the window records, and a client of a server of its own acts on the device
+    const t = setup();
+    await t.toggle();
+    await t.click(FORM_BUTTON.x, FORM_BUTTON.y);
+    const call = callerOf(t.ctx, onFakeTime);
+    await call('tap_screen', { selector: { text: 'Gönder' } });
+    expect(flowRecordings.read(t.device.serial)?.steps.map((s) => s.action)).toEqual([
+      'launch',
+      'tap',
+      'tap',
+    ]);
+    // the pane counts its time from when it began
+    const shown = () => t.told.filter((m) => m.op === 'flow').at(-1);
+    expect(shown()?.since).toBeTypeOf('number');
+    await t.toggle();
+    expect(shown()).not.toHaveProperty('since');
+    const { text } = t.saved();
+    expect(text).toContain('tap role=button text="Form"');
+    expect(text).toContain('tap role=button text="Gönder"');
+    // stopped, a call is the client's alone
+    await call('tap_screen', { selector: { text: 'Form' } }).catch(() => undefined);
+    expect(flowRecordings.read(t.device.serial)?.steps).toHaveLength(3);
   });
 
   it('keeps what was recorded when the window closes', async () => {

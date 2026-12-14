@@ -78,6 +78,7 @@ const flowShown = (
   op: 'flow' as const,
   on,
   starting,
+  ...(on && { since: known.began() }),
   lines: r?.state.steps.map(stepLine) ?? [],
   look: r ? flagged(r.flow()) : [],
   steps: r ? known.rows(r.flow(), true) : [],
