@@ -150,3 +150,59 @@ void MVCheckRowClick(NSString *name, BOOL ok, NSString *_Nullable detail) {
   if (tablesTakeClicks()) MVCheck(name, ok, detail);
   else MVSkip(name, MVMayClick() ? @"a table here chooses no row on a test's click in a window that is not key, only on a person's" : MVClicksRefusedWhy);
 }
+
+/// A button in a table's one row, AppKit's own, as an outline's disclosure triangle is: for the trial below.
+@interface MVRowButtonTrial : NSObject <NSTableViewDataSource, NSTableViewDelegate>
+@property(nonatomic) BOOL pressed;
+@end
+
+@implementation MVRowButtonTrial
+- (NSInteger)numberOfRowsInTableView:(NSTableView *)tableView {
+  return 1;
+}
+- (NSView *)tableView:(NSTableView *)tableView viewForTableColumn:(NSTableColumn *)column row:(NSInteger)row {
+  NSView *cell = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 300, 24)];
+  NSButton *button = [NSButton buttonWithTitle:@"Trial" target:self action:@selector(press:)];
+  button.frame = NSMakeRect(4, 0, 80, 24);
+  [cell addSubview:button];
+  return cell;
+}
+- (void)press:(id)sender {
+  self.pressed = YES;
+}
+@end
+
+/// Whether a button in a table's row takes the click this test sends. A row's own click goes by the table's tracking,
+/// which the trial above finds this macOS gives no test click; a control in the row tracks the click itself, and may
+/// take one all the same. Tried once, as the trial above is.
+static BOOL rowButtonsTakeClicks(void) {
+  static int took = -1;
+  if (took >= 0) return took;
+  MVOffscreenWindow *window = [[MVOffscreenWindow alloc] initWithContentRect:NSMakeRect(0, 0, 320, 200) styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO];
+  window.releasedWhenClosed = NO;
+  NSTableView *table = [[NSTableView alloc] initWithFrame:window.contentView.bounds];
+  NSTableColumn *column = [[NSTableColumn alloc] initWithIdentifier:@"trial"];
+  column.width = 300;
+  [table addTableColumn:column];
+  table.rowHeight = 24;
+  MVRowButtonTrial *rows = [MVRowButtonTrial new];
+  table.dataSource = rows;
+  table.delegate = rows;
+  window.contentView = table;
+  MVPresent(window, MVShowBehind);
+  [table reloadData];
+  [window layoutIfNeeded];
+  [window displayIfNeeded];
+  NSView *button = [table viewAtColumn:0 row:0 makeIfNecessary:YES].subviews.firstObject;
+  NSRect at = [button convertRect:button.bounds toView:nil];
+  MVRealClick(window, NSMakePoint(NSMidX(at), NSMidY(at)));
+  for (int i = 0; i < 50 && !rows.pressed; i++) MVPump(0.02);
+  took = rows.pressed;
+  [window close];
+  return took;
+}
+
+void MVCheckRowButtonClick(NSString *name, BOOL ok, NSString *_Nullable detail) {
+  if (rowButtonsTakeClicks()) MVCheck(name, ok, detail);
+  else MVSkip(name, MVMayClick() ? @"this macOS gives a button in a table's row no click a test sends, only a person's" : MVClicksRefusedWhy);
+}

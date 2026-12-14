@@ -81,11 +81,12 @@ static void checkAll(MVOutline *outline, NSWindow *window) {
   outline.rows = tree(0);
   for (MVOutlineRow *row in outline.rows) [outline.outlineView collapseItem:row collapseChildren:YES];
   NSArray<NSString *> *all = @[@"Library", @"Library/deeper", @"Library/deeper/deeper", @"Library/deeper/deeper/deeper"];
-  // ⌥ held on the triangle opens all under it, as on any Mac: by a real click where this macOS gives a table one
+  // ⌥ held on the triangle opens all under it, as on any Mac: by a real click where this macOS gives a button in a row
+  // one, as it may where it gives the row none
   [window displayIfNeeded];
   MVRealClickHolding(window, triangleOf(outline, @"Library"), kCGEventFlagMaskAlternate);
-  MVCheckRowClick(@"outline: a click on a triangle with ⌥ held opens all the row holds", [outline.expanded isEqual:[NSSet setWithArray:all]], outline.expanded.description);
-  // what that click asks of the outline, where this test's click reaches no table: each row it opens is kept open
+  MVCheckRowButtonClick(@"outline: a click on a triangle with ⌥ held opens all the row holds", [outline.expanded isEqual:[NSSet setWithArray:all]], outline.expanded.description);
+  // what that click asks of the outline, where this test's click reaches no button in a row: each row it opens is kept open
   [outline.outlineView expandItem:outline.rows[1] expandChildren:YES];
   outline.rows = tree(0);
   MVCheck(@"outline: all a row holds opened at once stays open as the rows are told again", [outline.expanded isEqual:[NSSet setWithArray:all]] && outline.shown == 3 + 1 + 1 + 1 + 1 + 1 + 1 + 1, [NSString stringWithFormat:@"%@, %lu shown", outline.expanded, (unsigned long)outline.shown]);

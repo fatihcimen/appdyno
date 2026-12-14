@@ -310,5 +310,8 @@ void MVSweepNetworkActs(MVNetworkPane *pane);
 void MVCheckTools(MVHub *hub);
 /// A check of what a real click on a table's row did: said by name, with why, where a table takes no click from this test.
 void MVCheckRowClick(NSString *name, BOOL ok, NSString *_Nullable detail);
+/// The same of a real click on a button in a table's row, as an outline's triangle: a control in a row may take a click
+/// this test sends where the row does not.
+void MVCheckRowButtonClick(NSString *name, BOOL ok, NSString *_Nullable detail);
 
 NS_ASSUME_NONNULL_END
