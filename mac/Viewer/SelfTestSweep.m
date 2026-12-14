@@ -179,7 +179,7 @@ static void fill(MVWindow *window, NSInteger pane) {
                                                        @"value": @"1.3",
                                                        @"changed": @YES},
                                                      @{@"name": @"network", @"value": @"full (-1)"},
-                                                     // none of it on Android: no row
+                                                     // none of it on Android: folded last, with why
                                                      @{@"name": @"reduce_transparency",
                                                        @"why": @"Only iOS has this.",
                                                        @"absent": @YES},
@@ -334,6 +334,7 @@ static void sweepWindow(NSAppearanceName appearance, NSSize size) {
     MVPump(0.05);
     look(window.nsWindow, [NSString stringWithFormat:@"window: pane %@", kPanes[pane]]);
   }
+  MVSweepDevice(window);
   lookAtSend(window, window.nsWindow, @"window");
   sweepNetwork(window, size);
   [window.nsWindow orderOut:nil];

@@ -250,3 +250,32 @@ void MVCheckDeviceSpeed(void) {
   MVJudgeTime(@"speed: the Device pane's fold opened to what the device has none of", opened < foldMs, [NSString stringWithFormat:@"%.1f ms (budget %.0f ms)", opened, foldMs]);
   [window.nsWindow orderOut:nil];
 }
+
+void MVSweepDevice(MVWindow *window) {
+  [window showPane:MVPaneDevice];
+  MVDevicePane *pane = window.inspector.device;
+  untilWhole(pane);
+  NSButton *fold = [pane valueForKey:@"_foldOpen"];
+  [fold performClick:nil];
+  MVSweepLook(window.nsWindow, @"window: device, what it has none of opened");
+  [fold performClick:nil];
+  NSSearchField *filter = [pane valueForKey:@"_filter"];
+  filter.stringValue = MVWord(@"Text");
+  [filter sendAction:filter.action to:filter.target];
+  MVSweepLook(window.nsWindow, @"window: device, filtered");
+  filter.stringValue = @"";
+  [filter sendAction:filter.action to:filter.target];
+  [pane show:@{@"op": @"answer",
+               @"name": @"device",
+               @"presets": @[@{@"name": @"night", @"line": @"dark_mode=on text_size=1.3"}]}];
+  NSPopUpButton *presets = [pane valueForKey:@"_presets"];
+  [presets.menu performActionForItemAtIndex:[presets.menu indexOfItemWithRepresentedObject:@"devicePresetSaveCurrent"]];
+  NSPopover *saving = [pane valueForKey:@"_saving"];
+  NSTextField *name = [pane valueForKey:@"_presetName"];
+  if (MVPumpUntil(1, ^BOOL {
+        return saving.shown && name.window;
+      }))
+    MVSweepLook(name.window, @"popover: save a device preset");
+  else MVSweepMissing(@"popover: save a device preset");
+  [saving close];
+}

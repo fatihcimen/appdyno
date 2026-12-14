@@ -111,6 +111,8 @@ void MVCheckCertificate(MVWindow *window, MVDevicePane *pane, NSMutableArray<NSD
 void MVCheckDeviceSettings(MVWindow *window, MVDevicePane *pane, NSMutableArray<NSDictionary *> *sent);
 /// The Device pane's times against their budgets: every row filtered as a person types, and its fold opened.
 void MVCheckDeviceSpeed(void);
+/// The Device pane's pictures past its first: its fold opened, a filter typed, and Save Current…'s popover.
+void MVSweepDevice(MVWindow *window);
 /// What the sheet on a window says, its words and its buttons, and its buttons whose words are cut; ended with
 /// `answer`, or left where none.
 NSArray<NSString *> *MVSheetSays(MVWindow *window, NSModalResponse answer, NSString *_Nullable *_Nullable cut);
