@@ -113,6 +113,10 @@ void MVCheckNetworkPhone(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
   [pane.window layoutIfNeeded];
   NSView *split = [pane valueForKey:@"_split"];
   MVCheck(@"phone: while a capture runs it stands as wide as the list under it", MVStands(split, pane) && sameEdges(drawn, split), [NSString stringWithFormat:@"%@ over %@", NSStringFromRect([drawn convertRect:drawn.bounds toView:nil]), NSStringFromRect([split convertRect:split.bounds toView:nil])]);
+  NSView *group = [pane valueForKey:@"_listHead"];
+  NSRect cardAt = [drawn convertRect:drawn.bounds toView:nil], groupAt = [group convertRect:group.bounds toView:nil], listAt = [split convertRect:split.bounds toView:nil];
+  CGFloat gap = [(NSStackView *)[pane valueForKey:@"_column"] spacing];
+  MVCheck(@"phone: while a capture runs its card stands over Group, and Group's foot meets the list's top", MVStands(group, pane) && NSMinY(cardAt) > NSMaxY(groupAt) && fabs(NSMinY(groupAt) - NSMaxY(listAt) - gap) < 0.5, [NSString stringWithFormat:@"card %@, Group %@, list %@", NSStringFromRect(cardAt), NSStringFromRect(groupAt), NSStringFromRect(listAt)]);
   MVLook(window, @"phone-capturing");
   [pane show:@{@"op": @"network",
                @"capturing": @NO,

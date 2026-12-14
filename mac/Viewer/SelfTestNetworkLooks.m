@@ -1,7 +1,7 @@
 // What is done to a request in the Network window, as the sweep looks at it: a long reason on the card, its Actions
 // open, a request in a window of its own, two compared, and a JSON body's shape; the list by host and a search of the
 // whole capture under way; a request paused, in its editor; a rule that pauses, beside the project's scenarios; and the
-// iPhone over Wi-Fi card once paired. A menu kept off every screen opens on
+// iPhone over Wi-Fi card once paired, and over a capture's list. A menu kept off every screen opens on
 // none, so Actions open is drawn from the menu's own items where it opens: each by its words and its key, greyed where
 // it does not act now, as the menu draws them.
 #import "NetworkPane.h"
@@ -115,7 +115,7 @@ static NSDictionary *feed(NSNumber *id, NSString *page) {
 }
 
 /// The list by host, a search of the whole capture under way, a request paused in its editor, the project's scenarios
-/// beside New Rule and a rule that pauses, and the iPhone card folded once paired.
+/// beside New Rule and a rule that pauses, and the iPhone card folded once paired, under Start and over a capture's list.
 static void sweepMore(MVNetworkPane *pane) {
   NSWindow *home = pane.home;
   [pane choose:@"networkByHost"];
@@ -175,6 +175,18 @@ static void sweepMore(MVNetworkPane *pane) {
   [pane show:@{@"op": @"network",
                @"phone": @{@"on": @YES, @"addresses": @[@"192.0.2.20"], @"address": @"192.0.2.20", @"port": @51234, @"profile": @"appdyno – Example Mac", @"ca": @"appdyno device 1a2b3c4d", @"paired": @"Ada's iPhone"}}];
   MVSweepLook(home, @"window: network iPhone over Wi-Fi, paired");
+  // a capture through appdyno's proxy with the iPhone paired: its card over Group, and Group right over the list
+  [pane show:@{@"op": @"network",
+               @"capturing": @"proxy",
+               @"own": @YES,
+               @"since": @(floor(MVNow().timeIntervalSince1970) * 1000 - 90000),
+               @"entries": @[@{@"id": @1,
+                               @"method": @"GET",
+                               @"url": @"https://api.example.test/v1/feed?page=2",
+                               @"status": @200,
+                               @"ms": @84,
+                               @"bytes": @18420}]}];
+  MVSweepLook(home, @"window: network iPhone over Wi-Fi, paired, during a capture");
 }
 
 static void choose(MVNetworkPane *pane, NSArray<NSString *> *keys) {

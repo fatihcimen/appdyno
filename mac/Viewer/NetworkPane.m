@@ -129,8 +129,9 @@ static NSArray<NSString *> *namesOf(id said) {
     [_slack setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
     _rulesSaid = @[];
     [self makeMenu];
-    // what the capture is doing, the sections and the filter stand in the window's toolbar; how the list is grouped, over it
-    _column = MVPaneFill(self, @[_listHead, _cardPlace, _split, _slack, _answer], 10);
+    // what the capture is doing, the sections and the filter stand in the window's toolbar; the card that starts one,
+    // and the iPhone's under it, over how the list is grouped, which stands right over the list
+    _column = MVPaneFill(self, @[_cardPlace, _listHead, _split, _slack, _answer], 10);
     [self makeRoot];
     [self layOut];
   }
