@@ -95,6 +95,8 @@ static NSArray<NSString *> *namesOf(id said) {
     MVHoldContent(_note);
     // over the list, beside what is said of it: the toolbar keeps its room for the filter at the window's least size
     _grouping = [NSStackView stackViewWithViews:@[MVText(@"Group", MVStyleCallout), _group]];
+    // as wide in either language, the note's lines taking the rest
+    [_group.widthAnchor constraintEqualToConstant:120].active = YES;
     _listHead = MVPlaceRow(_note, @[_grouping]);
     [self makeCard];
     _answer = [MVAnswerView new];
