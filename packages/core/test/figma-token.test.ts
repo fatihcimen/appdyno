@@ -112,6 +112,29 @@ describe("the saved token's scopes", () => {
     expect(await figmaStatus()).toEqual({ saved: false, cache: { frames: 0, bytes: 0 } });
   });
 
+  it('are set beside the token saved with nothing of it read or written, and refused where none is', async () => {
+    const keychain = fakeKeychain(TOKEN);
+    use({ tool: keychain.tool });
+    await figmaToken().setScopes(['file_comments:write', 'file_content:read', 'files:read']);
+    expect(figmaToken().scopes()).toEqual(['file_content:read', 'file_comments:write']);
+    // one look that it is there, by its attributes: never its secret, and no write
+    expect(keychain.calls).toEqual([
+      {
+        file: '/usr/bin/security',
+        args: ['find-generic-password', '-a', 'figma', '-s', FIGMA_SERVICE],
+        stdin: undefined,
+      },
+    ]);
+    expect(keychain.items.get('figma')).toBe(TOKEN);
+    await figmaToken().setScopes([]);
+    expect(figmaToken().scopes()).toEqual([]);
+    use({ tool: fakeKeychain().tool });
+    await figmaToken().forget();
+    const e = await refusal(figmaToken().setScopes(['file_comments:write']));
+    expect(e.message).toBe('no Figma token is saved: its scopes are kept only beside one');
+    expect(existsSync(note())).toBe(false);
+  });
+
   it('are none of a token no longer saved, and none of a note that is not whole', async () => {
     const keychain = fakeKeychain();
     use({ tool: keychain.tool });

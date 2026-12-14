@@ -36,6 +36,12 @@ const Note = z
   .object({ scopes: z.array(z.enum(FIGMA_SCOPES)).max(FIGMA_SCOPES.length), at: z.number() })
   .strict();
 const noteFile = () => join(figmaDir(), 'scopes.json');
+/** The scopes kept, of those appdyno knows, in place of any before. */
+const keepScopes = (scopes: readonly string[]) =>
+  writeState(noteFile(), {
+    scopes: FIGMA_SCOPES.filter((s) => scopes.includes(s)),
+    at: Date.now(),
+  });
 
 /** One word of signs a header can carry: anything else was not pasted whole, and never becomes a header. */
 const SHAPE = /^[\x21-\x7e]{20,256}$/;
@@ -88,13 +94,23 @@ export function figmaToken(tool = figmaGiven().tool ?? systemTool) {
       rmSync(noteFile(), { force: true });
       if (scopes)
         try {
-          writeState(noteFile(), {
-            scopes: FIGMA_SCOPES.filter((s) => scopes.includes(s)),
-            at: Date.now(),
-          });
+          keepScopes(scopes);
         } catch {
           // a note not kept leaves the scopes unknown, and nothing offered that needs one
         }
+    },
+    /**
+     * The scopes a person says the saved token has, in place of those said before: the token is looked for and never
+     * read or written. Refused, with nothing written, where none is saved.
+     */
+    async setScopes(scopes: readonly string[]) {
+      if (!(await has()))
+        throw new DeviceError(
+          'INVALID_ARGUMENT',
+          'no Figma token is saved: its scopes are kept only beside one',
+          'save the token first, then its scopes',
+        );
+      keepScopes(scopes);
     },
     /** The scopes the saved token was given, as the person said; unknown where they did not say. */
     scopes: (): FigmaScope[] | undefined => readState(noteFile(), Note)?.scopes,
