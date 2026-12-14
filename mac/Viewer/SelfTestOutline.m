@@ -3,6 +3,7 @@
 // ⌥ with a triangle opening all under it; rows of one height however deep, thousands told within a hitch; one row told
 // in, let go or drawn again with no other read again; and a height and a view of their own for each row.
 #import "Outline.h"
+#import "OutlineView.h"
 #import "SelfTest.h"
 #import "WindowParts.h"
 
@@ -187,6 +188,34 @@ static void checkOneRow(MVOutline *outline, NSWindow *window) {
   MVJudgeTime(@"speed: one row told in under an open row of 5,000 in an outline, within a frame", one < 16, [NSString stringWithFormat:@"one row %.1f ms, all told again %.1f ms", one, whole]);
 }
 
+/// A row's detail is quiet on the pane, and its row chosen, in the colour AppKit gives that selection's text: the
+/// keyboard's, posed as key with the outline first, or a window's without it.
+static void checkShade(MVOutline *outline, MVOffscreenWindow *window) {
+  NSOutlineView *view = outline.outlineView;
+  outline.filter = nil;
+  outline.rows = tree(0);
+  outline.expanded = [NSSet set];
+  [window layoutIfNeeded];
+  MVOutlineCell *cell = [view viewAtColumn:0 row:2 makeIfNecessary:YES];
+  NSString *quiet = MVColorParts(MVQuietColor()), *before = MVColorParts(cell.detail.textColor);
+  [outline selectKey:@"notes.json"];
+  MVPump(0.05);
+  NSColor *away = cell.detail.textColor;
+  // the row told its selection is the keyboard's, as AppKit tells it in a key window: a test's window behind the app,
+  // posing as key, is never drawn as one
+  NSTableRowView *row = [view rowViewAtRow:2 makeIfNecessary:NO];
+  row.emphasized = YES;
+  BOOL emphasized = row.emphasized;
+  NSColor *key = cell.detail.textColor;
+  row.emphasized = NO;
+  NSColor *back = cell.detail.textColor;
+  [outline selectKey:nil];
+  MVPump(0.05);
+  NSString *after = MVColorParts(cell.detail.textColor);
+  BOOL right = [before isEqual:quiet] && [away isEqual:NSColor.unemphasizedSelectedTextColor] && emphasized && [key isEqual:NSColor.alternateSelectedControlTextColor] && [back isEqual:NSColor.unemphasizedSelectedTextColor] && [after isEqual:quiet];
+  MVCheck(@"outline: a row's detail is quiet on the pane, and chosen, in the selection's own text colour, not emphasized and with the row emphasized as AppKit does in a key window", right, [NSString stringWithFormat:@"%@, chosen %@, key %@ (emphasized %d), not %@, let go %@", before, away, key, emphasized, back, after]);
+}
+
 /// Rows taller than its own, each a view of its own: what the AI Client's runs ask of it, in an outline of their own.
 static void checkMade(NSWindow *window) {
   NSView *was = window.contentView;
@@ -224,6 +253,7 @@ void MVCheckOutline(void) {
   checkAll(outline, window);
   checkMany(outline, window);
   checkOneRow(outline, window);
+  checkShade(outline, window);
   checkMade(window);
   [window close];
 }

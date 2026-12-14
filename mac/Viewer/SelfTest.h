@@ -267,6 +267,9 @@ void MVCheckOutline(void);
 void MVCheckData(void);
 /// What a window says to its parent goes to `tap` in place of stdout, until nil; a check's line goes out still.
 void MVTapEmits(void (^_Nullable tap)(NSDictionary *message));
+@class MVDataPane;
+/// The Data pane with a big app's data, each within a hitch; its search and ⌘F, Copy as CSV, and what a write does.
+void MVCheckDataBig(MVWindow *window, MVDataPane *pane);
 /// Lets what was sent reach a window kept behind.
 void MVPump(double seconds);
 /// The same until `done` says, for `seconds` at most: a timer on a host under load fires late. Whether it said.

@@ -51,8 +51,16 @@ static NSDictionary *prefsSaid(BOOL real) {
                          ]}]};
 }
 
-static NSArray<NSString *> *titles(NSArray<MVRow *> *rows) {
+static NSArray<NSString *> *titles(NSArray<MVOutlineRow *> *rows) {
   return [rows valueForKey:@"title"];
+}
+
+/// How deep each row on the outline's lines stands.
+static NSArray<NSNumber *> *levels(MVDataPane *pane) {
+  NSOutlineView *view = ((MVOutline *)[pane valueForKey:@"_tree"]).outlineView;
+  NSMutableArray<NSNumber *> *deep = [NSMutableArray array];
+  for (NSInteger i = 0; i < view.numberOfRows; i++) [deep addObject:@([view levelForRow:i])];
+  return deep;
 }
 
 /// A picture of a phone's screen, as the parent copies one out of the app.
@@ -72,7 +80,7 @@ static void checkFiles(MVDataPane *pane, NSMutableArray<NSDictionary *> *sent) {
                                                                @"folder": @YES,
                                                                @"files": @0}];
   [pane show:named];
-  NSView *roomy = [pane valueForKey:@"_list"];
+  NSView *roomy = [pane valueForKey:@"_tree"];
   [pane layoutSubtreeIfNeeded];
   MVCheck(@"data: it names the app as a person knows it, says a folder of nothing is empty, and its list takes the pane's room", pane.said.length && [pane.said isEqual:MVFormat(@"The data of %@", @[@"Dev App"])] && pane.head.line.superview == pane.head && [pane.rows.lastObject.detail isEqual:MVWord(@"Empty")] && NSHeight(roomy.frame) > 200, [NSString stringWithFormat:@"%@ | %@ | %.0f of %.0f", pane.said, pane.rows.lastObject.detail, NSHeight(roomy.frame), NSHeight(pane.bounds)]);
   [pane show:filesSaid()];
@@ -86,8 +94,11 @@ static void checkFiles(MVDataPane *pane, NSMutableArray<NSDictionary *> *sent) {
   NSUInteger card = [column.arrangedSubviews indexOfObject:[pane valueForKey:@"_picture"]], real = [column.arrangedSubviews indexOfObject:[pane valueForKey:@"_realBox"]];
   MVCheck(@"data: with nothing chosen the card says what to choose, and Show Real Values stands under what it reveals", !hint.hidden && [hint.stringValue isEqual:MVWord(@"Choose a file to see it here")] && real == card + 1, [NSString stringWithFormat:@"%@ %d; real at %lu, the picture at %lu", hint.stringValue, hint.hidden, (unsigned long)real, (unsigned long)card]);
   [pane choose:@"f:Library"];
-  MVList *list = [pane valueForKey:@"_list"];
-  MVCheck(@"data: a folder chosen opens under itself, and stands chosen, as what Pull and Push act on", [titles(pane.rows) isEqual:(@[@"Documents", @"Library", @"Caches", @"Preferences"])] && [[pane.rows valueForKey:@"level"] isEqual:(@[@0, @0, @1, @1])] && [list.selected.key isEqual:@"f:Library"], [NSString stringWithFormat:@"%@, chosen %@", titles(pane.rows), list.selected.key]);
+  MVOutline *tree = [pane valueForKey:@"_tree"];
+  NSUInteger closed = pane.rows.count;
+  // a double-click on it, as its triangle: this test's click reaches no table, and the outline's own action is called
+  [pane openRow:nil];
+  MVCheck(@"data: a folder chosen stands chosen, as what Pull and Push act on, and opens under itself as it is double-clicked", closed == 2 && [titles(pane.rows) isEqual:(@[@"Documents", @"Library", @"Caches", @"Preferences"])] && [levels(pane) isEqual:(@[@0, @0, @1, @1])] && [tree.selected.key isEqual:@"f:Library"] && [[[pane valueForKey:@"_pull"] title] isEqual:MVFormat(@"Pull “%@”", @[@"Library"])], [NSString stringWithFormat:@"%lu closed; %@, chosen %@", (unsigned long)closed, titles(pane.rows), tree.selected.key]);
   [sent removeAllObjects];
   [pane choose:@"f:Documents/notes.json"];
   [pane show:@{@"op": @"answer", @"name": @"data", @"opened": @"Documents/notes.json", @"size": @"26 B", @"text": @"{\"notes\":[\"milk\"]}"}];
@@ -138,7 +149,7 @@ static void checkPrefs(MVDataPane *pane, NSMutableArray<NSDictionary *> *sent) {
                @"app": @"dev.app",
                @"files": @[@{@"name": @"dev.app",
                              @"prefs": @[]}]}];
-  MVCheck(@"data: a preferences file of no keys says it is empty", [titles(pane.rows) isEqual:(@[@"dev.app", MVWord(@"Empty")])], titles(pane.rows).description);
+  MVCheck(@"data: a preferences file of no keys says it is empty, with nothing to open", [titles(pane.rows) isEqual:(@[@"dev.app"])] && [pane.rows[0].detail isEqual:MVWord(@"Empty")] && !pane.rows[0].children, titles(pane.rows).description);
 }
 
 /// One database's tables, as the parent tells them.
@@ -179,29 +190,33 @@ static void checkSql(MVDataPane *pane, NSMutableArray<NSDictionary *> *sent) {
                @"columns": @[@"id", @"title"],
                @"rows": @[@[@"1", @"opened"]],
                @"more": @NO}];
-  MVCheck(@"data: a table chosen shows its first rows", [sent.lastObject isEqual:(@{@"op": @"control", @"name": @"dataTable", @"path": @"databases/fixture.db", @"table": @"notes"})] && [pane.preview isEqual:@"id\ttitle\n1\topened"], pane.preview);
+  MVDataGrid *grid = [pane valueForKey:@"_grid"];
+  NSString *heads = [[grid.tableView.tableColumns valueForKey:@"title"] componentsJoinedByString:@"|"], *count = [[pane valueForKey:@"_gridNote"] stringValue];
+  MVCheck(@"data: a table chosen shows its rows under their columns' names, and how many", [sent.lastObject isEqual:(@{@"op": @"control", @"name": @"dataTable", @"path": @"databases/fixture.db", @"table": @"notes"})] && [pane.preview isEqual:@"id\ttitle\n1\topened"] && [heads isEqual:@"id|title"] && grid.tableView.numberOfRows == 1 && [count isEqual:MVFormat(@"%@ row", @[@"1"])] && grid.superview && ![[pane valueForKey:@"_gridPart"] isHidden], [NSString stringWithFormat:@"%@ | %@ | %@", pane.preview, heads, count]);
 }
 
-/// A folder by real clicks on its row, opened and then closed, where this macOS's table takes a click a test sends.
+/// A folder by a real click on its row, where this macOS's table takes a click a test sends; an arrow key moves the choice
+/// and opens nothing.
 static void checkClicks(MVDataPane *pane) {
   [pane choosePart:MVDataFiles];
-  MVList *list = [pane valueForKey:@"_list"];
-  BOOL was = pane.rows.count > 2;
-  MVPokeListRow(list, @"Library");
-  BOOL turned = (pane.rows.count > 2) != was;
-  MVPokeListRow(list, @"Library");
-  MVCheck(@"data: a click on a folder opens it, and a click on it again closes it, the folder chosen all the while", turned && (pane.rows.count > 2) == was && [list.selected.key isEqual:@"f:Library"], titles(pane.rows).description);
-  // an arrow key onto a folder chooses it and opens nothing: keys move through the tree, a click opens and closes
-  NSUInteger before = pane.rows.count;
+  MVOutline *tree = [pane valueForKey:@"_tree"];
+  [tree.window layoutIfNeeded];
+  [tree.window displayIfNeeded];
+  NSUInteger before = pane.rows.count, library = [titles(pane.rows) indexOfObject:@"Library"];
+  NSRect row = [tree.outlineView convertRect:[tree.outlineView rectOfRow:(NSInteger)library] toView:nil];
+  MVRealClick(tree.window, NSMakePoint(NSMidX(row), NSMidY(row)));
+  MVPump(0.2);
+  MVCheckRowClick(@"data: a click on a folder chooses it, and Pull names it", [tree.selected.key isEqual:@"f:Library"] && [[[pane valueForKey:@"_pull"] title] isEqual:MVFormat(@"Pull “%@”", @[@"Library"])], tree.selected.key);
+  [pane choose:@"f:Library"];
   NSString *up = [NSString stringWithFormat:@"%C", (unichar)NSUpArrowFunctionKey];
-  [list.window makeFirstResponder:[list valueForKey:@"_table"]];
+  [tree.window makeFirstResponder:tree.outlineView];
   // to the window itself: one behind others, as the self test's are, is not key, and the app hands a key only to that
-  [list.window sendEvent:[NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint modifierFlags:NSEventModifierFlagFunction | NSEventModifierFlagNumericPad timestamp:0 windowNumber:list.window.windowNumber context:nil characters:up charactersIgnoringModifiers:up isARepeat:NO keyCode:kVK_UpArrow]];
+  [tree.window sendEvent:[NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint modifierFlags:NSEventModifierFlagFunction | NSEventModifierFlagNumericPad timestamp:0 windowNumber:tree.window.windowNumber context:nil characters:up charactersIgnoringModifiers:up isARepeat:NO keyCode:kVK_UpArrow]];
   MVPumpUntil(1, ^BOOL {
-    return [list.selected.key isEqual:@"f:Documents"];
+    return [tree.selected.key isEqual:@"f:Documents"];
   });
   NSButton *pull = [pane valueForKey:@"_pull"];
-  MVCheck(@"data: an arrow key onto a folder chooses it and opens nothing, and Pull names what it takes", [list.selected.key isEqual:@"f:Documents"] && pane.rows.count == before && [pull.title isEqual:MVFormat(@"Pull “%@”", @[@"Documents"])], [NSString stringWithFormat:@"%@, chosen %@, %@", titles(pane.rows), list.selected.key, pull.title]);
+  MVCheck(@"data: an arrow key onto a folder chooses it and opens nothing, and Pull names what it takes", [tree.selected.key isEqual:@"f:Documents"] && pane.rows.count == before && [pull.title isEqual:MVFormat(@"Pull “%@”", @[@"Documents"])], [NSString stringWithFormat:@"%@, chosen %@, %@", titles(pane.rows), tree.selected.key, pull.title]);
 }
 
 /// Remove… and a push over the app's own file ask first: Cancel does nothing, and the other button what it says.
@@ -317,6 +332,7 @@ void MVCheckData(void) {
   [sent removeAllObjects];
   [pane choosePart:MVDataPrefs];
   MVCheck(@"data: shown again, no real value it read before stands, and it asks anew", pane.rows.count == 0 && [sent.lastObject isEqual:(@{@"op": @"control", @"name": @"dataRead", @"part": @"prefs"})], titles(pane.rows).description);
+  MVCheckDataBig(window, pane);
   checkShut(pane);
   [window.nsWindow orderOut:nil];
 }

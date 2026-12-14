@@ -1,11 +1,65 @@
-// What a person does in the Data pane: real values shown, a query asked, a key set or removed past a question, and a
-// file pulled to the Desktop, pushed in, or its container shown in Finder, each by the name the parent takes it by.
+// What a person does in the Data pane: the part shown filtered, a folder opened, real values shown, a query asked and its
+// rows copied as CSV, a key set or removed past a question, and a file pulled to the Desktop, pushed in, or its
+// container shown in Finder, each by the name the parent takes it by.
 #import "DataPane.h"
 #import "Place.h"
 #import "Window.h"
 #import "Words.h"
 
+static const CGFloat kGridHigh = 170;
+
 @implementation MVDataPane (Acts)
+
+- (NSView *)editRow {
+  _value = MVSendField(@"dataValue", @"Value", @"The value of the key chosen", self, @selector(save:));
+  NSButton *save = MVPlaceButton(@"Set", @"dataSet", self, @selector(save:));
+  NSButton *remove = MVPlaceButton(@"Remove…", @"dataRemove", self, @selector(remove:));
+  // Set, what the field is for, trailing
+  NSStackView *edit = [NSStackView stackViewWithViews:@[_value, remove, save]];
+  edit.spacing = 8;
+  // the parent quits the app to write its preferences, which it would write over: said before a person sets one
+  _writes = MVPaneNote(@"");
+  _writes.identifier = @"dataWrites";
+  _editRow = MVPaneStack(@[edit, _writes], 4);
+  return _editRow;
+}
+
+- (NSView *)gridPart {
+  _grid = [MVDataGrid new];
+  _grid.accessibilityLabel = MVWord(@"The rows of the table");
+  [_grid.heightAnchor constraintEqualToConstant:kGridHigh].active = YES;
+  _gridNote = MVPaneNote(@"");
+  NSButton *copy = MVPlaceButton(@"Copy as CSV", @"dataCopyCSV", self, @selector(copyCSV:));
+  _gridPart = MVPaneStack(@[MVCardInset(_grid, 2, 2), MVPaneFoot(@[_gridNote], @[copy])], 6);
+  _gridPart.hidden = YES;
+  return _gridPart;
+}
+
+- (void)copyCSV:(NSButton *)sender {
+  MVCopyText(_grid.csv, MVPlaceBoard());
+  MVSayCopied(sender);
+}
+
+- (void)searched:(id)sender {
+  _tree.filter = _search.stringValue;
+  [self showFound];
+}
+
+/// Where the search keeps no row of the part, the outline says so; else nothing over its rows.
+- (void)showFound {
+  NSString *sought = _search.stringValue;
+  _noMatch.hidden = !sought.length || _tree.shown > 0;
+  _noMatch.stringValue = sought.length ? MVFormat(@"No match for “%@”", @[sought]) : @"";
+}
+
+- (void)openRow:(nullable id)sender {
+  NSOutlineView *view = _tree.outlineView;
+  NSInteger at = view.clickedRow >= 0 ? view.clickedRow : view.selectedRow;
+  id row = at >= 0 ? [view itemAtRow:at] : nil;
+  if (![view isExpandable:row]) return;
+  if ([view isItemExpanded:row]) [view collapseItem:row];
+  else [view expandItem:row];
+}
 
 - (void)realChosen:(id)sender {
   MVPaneSend(self, @{@"op": @"control", @"name": @"dataReal", @"on": @(self.real)});
@@ -14,8 +68,8 @@
     if (k != self.part) _told[k] = nil;
   NSString *chosen = _chosen;
   [self ask];
-  // a folder chosen is left as it is: choosing it again would close it
-  if (chosen && ![chosen hasPrefix:@"p:"] && !self.chosenIsFolder) [self choose:chosen];
+  // a file or a table chosen is read again as it now reads
+  if ([chosen hasPrefix:@"t:"] || ([chosen hasPrefix:@"f:"] && !self.chosenIsFolder)) [self choose:chosen];
 }
 
 - (void)showReal:(BOOL)on {
@@ -23,8 +77,9 @@
   [self realChosen:_realBox];
 }
 
-/// The database a query goes to: the one whose table is chosen, else the only one.
+/// The database a query goes to: the one chosen or whose table is, else the only one.
 - (nullable NSString *)chosenDatabase {
+  if ([_chosen hasPrefix:@"d:"]) return [_chosen substringFromIndex:2];
   if ([_chosen hasPrefix:@"t:"]) return [[_chosen substringFromIndex:2] componentsSeparatedByString:@"\n"].firstObject;
   NSArray *all = _told[MVDataSql][@"databases"];
   return all.count == 1 ? all.firstObject[@"path"] : nil;

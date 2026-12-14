@@ -1,6 +1,7 @@
 // The outline's own view, whose rows past the deepest step in no further, and its rows' cell: a symbol, a name and,
 // quieter after it, what the row holds.
 #import "OutlineView.h"
+#import "Style.h"
 
 static const CGFloat kSymbol = 16, kFont = 12;
 /// The deepest a row steps in: a big app's views go thirty deep, which would leave a row no room for its words.
@@ -35,8 +36,49 @@ static const NSInteger kDeepest = 8;
 - (void)setBackgroundStyle:(NSBackgroundStyle)style {
   [super setBackgroundStyle:style];
   self.detail.cell.backgroundStyle = style;
+  [self shade];
+}
+
+- (void)viewDidMoveToSuperview {
+  [super viewDidMoveToSuperview];
+  [self shade];
+}
+
+- (void)shade {
+  NSTableRowView *row = (NSTableRowView *)self.superview;
+  BOOL chosen = [row isKindOfClass:NSTableRowView.class] && row.selected;
+  self.detail.textColor = !chosen ? MVQuietColor() : row.emphasized ? NSColor.alternateSelectedControlTextColor
+                                                                    : NSColor.unemphasizedSelectedTextColor;
 }
 @end
+
+@interface MVOutlineRowView : NSTableRowView
+@end
+
+@implementation MVOutlineRowView
+- (void)setSelected:(BOOL)selected {
+  [super setSelected:selected];
+  [self shade];
+}
+
+- (void)setEmphasized:(BOOL)emphasized {
+  [super setEmphasized:emphasized];
+  [self shade];
+}
+
+- (void)shade {
+  for (NSView *cell in self.subviews)
+    if ([cell isKindOfClass:MVOutlineCell.class]) [(MVOutlineCell *)cell shade];
+}
+@end
+
+NSTableRowView *MVOutlineRowIn(NSTableView *table) {
+  NSTableRowView *row = [table makeViewWithIdentifier:@"outlineRowView" owner:nil];
+  if (row) return row;
+  row = [MVOutlineRowView new];
+  row.identifier = @"outlineRowView";
+  return row;
+}
 
 static NSTextField *lineField(NSColor *color) {
   NSTextField *field = [NSTextField labelWithString:@""];
@@ -53,7 +95,7 @@ MVOutlineCell *MVNewOutlineCell(void) {
   NSImageView *mark = [NSImageView new];
   mark.translatesAutoresizingMaskIntoConstraints = NO;
   mark.symbolConfiguration = [NSImageSymbolConfiguration configurationWithPointSize:kFont weight:NSFontWeightRegular];
-  NSTextField *title = lineField(NSColor.labelColor), *detail = lineField(NSColor.secondaryLabelColor);
+  NSTextField *title = lineField(NSColor.labelColor), *detail = lineField(MVQuietColor());
   for (NSView *view in @[mark, title, detail]) [cell addSubview:view];
   cell.imageView = mark;
   cell.textField = title;

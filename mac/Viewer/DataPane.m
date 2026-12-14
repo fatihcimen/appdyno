@@ -1,42 +1,17 @@
 // The Data pane: the files, preferences and databases of the app the parent shows, read as `transfer_files` reads them,
-// each part asked for as it is first chosen. A file chosen is shown, a picture as itself and text as it is, a table or a
-// query by its first rows; a preference is set or removed as the person's own, which stays. Values that look like
+// each part asked for as it is first chosen, in an outline a person opens, chooses in and filters. A file chosen is
+// shown, a picture as itself and text as it is, a table or a query by its first rows under their columns; a preference
+// is set or removed as the person's own, which stays. Values that look like
 // secrets are hidden until the person asks for real ones, as Copy as cURL with Real Values has it.
 #import "DataPane.h"
 #import "Place.h"
 #import "Window.h"
 #import "Words.h"
 
-static const CGFloat kListHigh = 200, kPreviewHigh = 170;
+/// The files' least room, the filter over them: the two as tall as the list stood alone, and the pane's least as it was,
+/// which a window's least height holds to.
+static const CGFloat kListHigh = 164, kPreviewHigh = 170, kNoteInset = 24;
 static NSString *const kParts[] = {@"files", @"prefs", @"sql"};
-
-NSArray<MVRow *> *MVDataTreeRows(NSArray<NSDictionary *> *entries, NSSet<NSString *> *open) {
-  NSMutableArray<MVRow *> *rows = [NSMutableArray array];
-  for (NSDictionary *e in entries) {
-    NSString *path = e[@"path"];
-    NSArray<NSString *> *parts = [path componentsSeparatedByString:@"/"];
-    BOOL shown = YES;
-    for (NSUInteger i = 1; i < parts.count && shown; i++) shown = [open containsObject:[[parts subarrayWithRange:NSMakeRange(0, i)] componentsJoinedByString:@"/"]];
-    if (!shown) continue;
-    BOOL folder = [e[@"folder"] boolValue];
-    MVRow *row = [MVRow new];
-    row.title = parts.lastObject;
-    row.level = parts.count - 1;
-    NSInteger files = [e[@"files"] integerValue];
-    // a folder of nothing said 0 B, 0 files
-    row.detail = !folder ? e[@"size"] : files == 0 ? MVWord(@"Empty")
-                                                   : MVFormat(files == 1 ? @"%@, %@ file" : @"%@, %@ files", @[e[@"size"], @(files).stringValue]);
-    row.symbol = folder ? ([open containsObject:path] ? @"folder.fill" : @"folder") : @"doc";
-    row.key = [@"f:" stringByAppendingString:path];
-    [rows addObject:row];
-  }
-  return rows;
-}
-
-/// A table's rows as a person counts them: one is a row.
-static NSString *rowsOf(NSDictionary *table) {
-  return MVFormat([table[@"rows"] integerValue] == 1 ? @"%@ row" : @"%@ rows", @[[table[@"rows"] stringValue] ?: @"0"]);
-}
 
 @implementation MVDataPane
 
@@ -44,7 +19,7 @@ static NSString *rowsOf(NSDictionary *table) {
 
 - (instancetype)initWithFrame:(NSRect)frame {
   if ((self = [super initWithFrame:frame])) {
-    _open = [NSMutableSet set];
+    _opened = [NSMutableSet set];
     _reveals = YES;
     // read again by itself as the screen changes, and on Refresh: what it says has the pane's width, and the lines it needs.
     // Refresh, as Views has none: an app writes its data in the background with no change on the screen, so a read asked
@@ -59,20 +34,7 @@ static NSString *rowsOf(NSDictionary *table) {
       [sections addObject:section];
     }
     _sections = sections;
-    _list = [MVList new];
-    _list.accessibilityLabel = MVWord(@"The app's data");
-    // the list takes the room the pane has: at a set height a container of a few folders filled it, and the room under
-    // the buttons stood empty
-    [_list.heightAnchor constraintGreaterThanOrEqualToConstant:kListHigh].active = YES;
-    [_list setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
-    __weak MVDataPane *weak = self;
-    _list.onSelect = ^(MVRow *row) {
-      [weak selected:row];
-    };
-    // a folder chosen stands chosen, as what Pull and Push act on: a click on it again closes or opens it
-    _list.onClickChosen = ^(MVRow *row) {
-      if ([row.key hasPrefix:@"f:"] && weak.chosenIsFolder) [weak choose:row.key];
-    };
+    [self makeTree];
     NSView *card;
     _text = MVReadText(@"dataPreview", @"What the file holds", &card);
     _card = card;
@@ -96,10 +58,44 @@ static NSString *rowsOf(NSDictionary *table) {
     _query = MVSendField(@"dataQuery", @"SELECT …", @"A query of the database chosen", self, @selector(queried:));
     // Show Real Values stands under what it reveals, the values the card and the list show
     _sectionRow = MVPaneRow(_sections);
-    MVPaneFill(self, @[_head, [self containerChoice], _sectionRow, _list, _query, _card, _picture, [self realBox], [self fileButtons], [self editRow]], 8);
+    MVPaneFill(self, @[_head, [self containerChoice], _sectionRow, _search, _tree, _query, _card, _picture, [self gridPart], [self realBox], [self fileButtons], [self editRow]], 8);
+    // the note stands over the outline in the pane: in the outline, a scroll view, it was never laid out, 4 points wide
+    [self addSubview:_noMatch];
+    [NSLayoutConstraint activateConstraints:@[
+      [_noMatch.centerXAnchor constraintEqualToAnchor:_tree.centerXAnchor],
+      [_noMatch.centerYAnchor constraintEqualToAnchor:_tree.centerYAnchor],
+      [_noMatch.widthAnchor constraintLessThanOrEqualToAnchor:_tree.widthAnchor
+                                                     constant:-kNoteInset],
+    ]];
     [self showPart:MVDataFiles];
   }
   return self;
+}
+
+/// The outline of the part shown, the search that filters it over it, and what it says where the search keeps no row.
+- (void)makeTree {
+  _search = [NSSearchField new];
+  _search.identifier = @"dataSearch";
+  _search.placeholderString = MVWord(@"Filter");
+  _search.accessibilityLabel = MVWord(@"Filter");
+  _search.target = self;
+  _search.action = @selector(searched:);
+  _tree = [MVOutline new];
+  _tree.accessibilityLabel = MVWord(@"The app's data");
+  // the list takes the room the pane has: at a set height a container of a few folders filled it, and the room under
+  // the buttons stood empty
+  [_tree.heightAnchor constraintGreaterThanOrEqualToConstant:kListHigh].active = YES;
+  [_tree setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
+  __weak MVDataPane *weak = self;
+  _tree.onSelect = ^(MVOutlineRow *row) {
+    [weak selected:row];
+  };
+  _tree.outlineView.target = self;
+  _tree.outlineView.doubleAction = @selector(openRow:);
+  _noMatch = MVPaneNote(@"");
+  _noMatch.alignment = NSTextAlignmentCenter;
+  _noMatch.hidden = YES;
+  _noMatch.translatesAutoresizingMaskIntoConstraints = NO;
 }
 
 /// Push and Pull side by side at the pane's foot, Pull, its primary act, trailing; Reveal in Finder over them where the
@@ -113,17 +109,6 @@ static NSString *rowsOf(NSDictionary *table) {
   [self nameTargets];
   _fileButtons = MVPaneStack(@[_reveal, MVPaneRow(@[_push, _pull])], 8);
   return _fileButtons;
-}
-
-- (NSView *)editRow {
-  _value = MVSendField(@"dataValue", @"Value", @"The value of the key chosen", self, @selector(save:));
-  NSButton *save = MVPlaceButton(@"Set", @"dataSet", self, @selector(save:));
-  NSButton *remove = MVPlaceButton(@"Remove…", @"dataRemove", self, @selector(remove:));
-  // Set, what the field is for, trailing
-  NSStackView *edit = [NSStackView stackViewWithViews:@[_value, remove, save]];
-  edit.spacing = 8;
-  _editRow = edit;
-  return edit;
 }
 
 - (NSView *)realBox {
@@ -150,8 +135,11 @@ static NSString *rowsOf(NSDictionary *table) {
   return _realBox.state == NSControlStateValueOn;
 }
 
-- (NSArray<MVRow *> *)rows {
-  return _list.rows;
+- (NSArray<MVOutlineRow *> *)rows {
+  NSOutlineView *view = _tree.outlineView;
+  NSMutableArray<MVOutlineRow *> *rows = [NSMutableArray arrayWithCapacity:(NSUInteger)view.numberOfRows];
+  for (NSInteger i = 0; i < view.numberOfRows; i++) [rows addObject:[view itemAtRow:i]];
+  return rows;
 }
 
 - (NSString *)said {
@@ -159,6 +147,7 @@ static NSString *rowsOf(NSDictionary *table) {
 }
 
 - (NSString *)preview {
+  if (!_gridPart.hidden) return _grid.tabbed;
   return _picture.hidden ? _text.string : [@"picture: " stringByAppendingString:_picture.toolTip ?: @""];
 }
 
@@ -185,9 +174,9 @@ static NSString *rowsOf(NSDictionary *table) {
 /// is what a person can do; its parts, the card and the buttons go, and come back for an app it reads.
 - (void)shut:(BOOL)shut {
   _shut = shut;
-  for (NSView *view in @[_sectionRow, _list, _card, _realBox]) view.hidden = shut;
+  for (NSView *view in @[_sectionRow, _search, _tree, _card, _realBox]) view.hidden = shut;
   if (!shut) return [self showPart:_part];
-  _query.hidden = _picture.hidden = _fileButtons.hidden = _editRow.hidden = _containers.hidden = YES;
+  _noMatch.hidden = _query.hidden = _picture.hidden = _gridPart.hidden = _fileButtons.hidden = _editRow.hidden = _containers.hidden = YES;
 }
 
 - (void)showPart:(MVDataPart)part {
@@ -202,12 +191,16 @@ static NSString *rowsOf(NSDictionary *table) {
   _query.hidden = part != MVDataSql;
   _editRow.hidden = YES;
   _chosen = nil;
+  // a part's own words are sought in it: what was typed for another goes
+  _search.stringValue = @"";
+  _tree.filter = nil;
+  [_tree selectKey:nil];
   [self showText:@""];
   [self list];
 }
 
 - (void)showText:(NSString *)text {
-  _picture.hidden = YES;
+  _picture.hidden = _gridPart.hidden = YES;
   _card.hidden = NO;
   _text.string = text;
   NSString *const hints[] = {@"Choose a file to see it here", @"Choose a key to see its value here", @"Choose a table, or write a query, to see it here"};
@@ -215,68 +208,43 @@ static NSString *rowsOf(NSDictionary *table) {
   _hint.hidden = text.length > 0;
 }
 
-- (MVRow *)row:(NSString *)title detail:(NSString *)detail symbol:(NSString *)symbol key:(NSString *)key {
-  MVRow *row = [MVRow new];
-  row.title = title;
-  row.detail = detail;
-  row.symbol = symbol;
-  row.key = key;
-  return row;
-}
-
-/// The rows of the part shown, from what the parent last told of it; what it does not read, and a part with nothing in it, said.
 - (void)list {
   NSDictionary *m = _told[_part];
-  NSMutableArray<MVRow *> *rows = [NSMutableArray array];
-  if (_part == MVDataFiles) [rows addObjectsFromArray:MVDataTreeRows(m[@"entries"] ?: @[], _open)];
-  if (_part == MVDataPrefs) {
-    for (NSDictionary *file in m[@"files"] ?: @[]) {
-      [rows addObject:[MVRow headerNamed:file[@"name"]]];
-      if (![file[@"prefs"] count]) [rows addObject:[self row:MVWord(@"Empty") detail:@"" symbol:@"key" key:@""]];
-      for (NSDictionary *p in file[@"prefs"]) [rows addObject:[self row:p[@"key"] detail:[NSString stringWithFormat:@"%@  ·  %@", p[@"type"], p[@"value"]] symbol:@"key" key:[NSString stringWithFormat:@"p:%@\n%@", file[@"name"], p[@"key"]]]];
+  NSArray<MVOutlineRow *> *rows = _part == MVDataFiles ? MVDataTree(m[@"entries"] ?: @[]) : _part == MVDataPrefs ? MVDataPrefRows(m)
+                                                                                                                 : MVDataSqlRows(m);
+  _tree.rows = rows;
+  // a preferences file and a database stand open as first told, their keys and tables in sight; what a person closes
+  // stays closed, and the files' folders open as a person opens them
+  NSMutableSet<NSString *> *open = nil;
+  for (MVOutlineRow *row in _part == MVDataFiles ? @[] : rows)
+    if (row.children.count && ![_opened containsObject:row.key]) {
+      [_opened addObject:row.key];
+      open = open ?: [_tree.expanded mutableCopy];
+      [open addObject:row.key];
     }
-    if (m && ![m[@"files"] count]) [rows addObject:[self row:MVWord(@"No preferences file") detail:@"" symbol:@"key" key:@""]];
-    if ([m[@"unread"] count]) [rows addObject:[MVRow headerNamed:MVWord(@"Not read")]];
-    for (NSString *line in m[@"unread"] ?: @[]) [rows addObject:[self row:line detail:@"" symbol:@"lock" key:@""]];
-  }
-  if (_part == MVDataSql) {
-    for (NSDictionary *db in m[@"databases"] ?: @[]) {
-      // its file's name: a simulator's path, Library/Caches/<the app's id>/Cache.db, was cut off at the Inspector's width
-      NSString *name = [db[@"path"] lastPathComponent];
-      MVRow *named = [MVRow headerNamed:[db[@"system"] boolValue] ? MVFormat(@"%@, kept by the system", @[name]) : name];
-      named.help = db[@"path"];
-      [rows addObject:named];
-      for (NSDictionary *t in db[@"tables"]) [rows addObject:[self row:t[@"name"] detail:rowsOf(t) symbol:@"tablecells" key:[NSString stringWithFormat:@"t:%@\n%@", db[@"path"], t[@"name"]]]];
-    }
-    if (m && ![m[@"databases"] count]) [rows addObject:[self row:MVWord(@"No SQLite database") detail:@"" symbol:@"tablecells" key:@""]];
-  }
-  _listing = YES;
-  _list.rows = rows;
-  [_list selectKey:_chosen];
-  _listing = NO;
+  if (open) _tree.expanded = open;
+  [_tree selectKey:_chosen];
+  [self showFound];
+}
+
+/// Another app's rows: what stood open and was chosen of the one before goes.
+- (void)forgetTree {
+  for (NSInteger k = 0; k < 3; k++) _told[k] = nil;
+  [_opened removeAllObjects];
+  _tree.expanded = [NSSet set];
+  _chosen = nil;
 }
 
 - (BOOL)chosenIsFolder {
   return [_chosen hasPrefix:@"f:"] && [self isFolder:[_chosen substringFromIndex:2]];
 }
 
-/// A row a person chose; none is what the list chose as it was drawn anew, or a line that only says something. None
-/// chosen by a person leaves Pull and Push to the whole data. A folder opens and closes as it is clicked: arrow keys
-/// only move through the tree.
-- (void)selected:(nullable MVRow *)row {
-  if (_listing) return;
-  if (!row) {
-    _chosen = nil;
-    return [self nameTargets];
-  }
-  if (row.header || !row.key.length) return;
-  // told by the list, not by the app's event: a key handed to the window itself, as a test sends one, is no event of it
-  BOOL keys = _list.choosingByKey;
-  if (keys && [row.key hasPrefix:@"f:"] && [self isFolder:[row.key substringFromIndex:2]]) {
-    _chosen = row.key;
-    return [self nameTargets];
-  }
-  [self choose:row.key];
+/// A row a person chose, by a click or an arrow key; none leaves Pull and Push to the whole data.
+- (void)selected:(nullable MVOutlineRow *)row {
+  if (row) return [self chose:row.key];
+  _chosen = nil;
+  _editRow.hidden = YES;
+  [self nameTargets];
 }
 
 - (BOOL)isFolder:(NSString *)path {
@@ -294,18 +262,23 @@ static NSString *rowsOf(NSDictionary *table) {
 }
 
 - (void)choose:(NSString *)key {
+  [_tree selectKey:key];
+  [self chose:key];
+}
+
+/// What a row chosen does: a file shows, a table shows its rows, a key is to edit; a folder or a database is what Pull,
+/// Push and a query act on, and opens as its triangle or a double-click opens it.
+- (void)chose:(NSString *)key {
   NSString *what = key.length > 2 ? [key substringFromIndex:2] : @"";
   _chosen = key;
+  _editRow.hidden = ![key hasPrefix:@"p:"];
   [self nameTargets];
-  if ([key hasPrefix:@"f:"]) {
-    if (![self isFolder:what]) return MVPaneSend(self, @{@"op": @"control", @"name": @"dataOpen", @"path": what});
-    if ([_open containsObject:what]) [_open removeObject:what];
-    else [_open addObject:what];
-    return [self list];
-  }
+  if ([key hasPrefix:@"f:"] && ![self isFolder:what]) return MVPaneSend(self, @{@"op": @"control", @"name": @"dataOpen", @"path": what});
   NSArray<NSString *> *parts = [what componentsSeparatedByString:@"\n"];
   if ([key hasPrefix:@"t:"]) return MVPaneSend(self, @{@"op": @"control", @"name": @"dataTable", @"path": parts.firstObject, @"table": parts.lastObject});
-  _editRow.hidden = NO;
+  if (![key hasPrefix:@"p:"]) return;
+  _writes.stringValue = MVFormat(@"Writing quits %@", @[_appName ?: _app ?
+                                                                         : @""]);
   for (NSDictionary *file in _told[MVDataPrefs][@"files"])
     for (NSDictionary *p in file[@"prefs"])
       if ([file[@"name"] isEqual:parts.firstObject] && [p[@"key"] isEqual:parts.lastObject]) {
@@ -325,9 +298,7 @@ static NSString *rowsOf(NSDictionary *table) {
   NSString *app = [m[@"appName"] isKindOfClass:NSString.class] ? m[@"appName"] : m[@"app"] ?
                                                                                            : @"";
   if ([m[@"part"] isEqual:@"closed"]) {
-    for (NSInteger k = 0; k < 3; k++) _told[k] = nil;
-    [_open removeAllObjects];
-    _chosen = nil;
+    [self forgetTree];
     _app = m[@"app"];
     // said whole in the window's own words, in the band: the parent's refusal, run through the table, came out half translated
     _lasting = MVFormat(@"The data of %@", @[app]);
@@ -340,11 +311,10 @@ static NSString *rowsOf(NSDictionary *table) {
       // another app's data: what was told of the one before goes
       BOOL moved = ![m[@"app"] isEqual:_app];
       if (moved) {
-        for (NSInteger k = 0; k < 3; k++) _told[k] = nil;
-        [_open removeAllObjects];
-        _chosen = nil;
+        [self forgetTree];
         _app = m[@"app"];
       }
+      _appName = app;
       // another app's, or one read at last: what was said of the one before, or why it was not read, goes
       if (moved || _shut) [_head clear];
       [_head clearTone:MVAnswerFailed];
@@ -387,18 +357,22 @@ static NSString *rowsOf(NSDictionary *table) {
     return;
   }
   NSMutableString *text = [NSMutableString stringWithFormat:@"%@  ·  %@\n\n", m[@"opened"], m[@"size"]];
-  for (NSDictionary *t in m[@"tables"] ?: @[]) [text appendFormat:@"%@  ·  %@\n", t[@"name"], rowsOf(t)];
+  for (NSDictionary *t in m[@"tables"] ?: @[]) [text appendFormat:@"%@  ·  %@\n", t[@"name"], MVDataRowsOf(t)];
   if ([m[@"none"] isKindOfClass:NSString.class]) [text appendString:MVSentence(m[@"none"])];
   if ([m[@"text"] isKindOfClass:NSString.class]) [text appendString:m[@"text"]];
   if ([m[@"cut"] boolValue]) [text appendFormat:@"\n\n%@", MVWord(@"Only the start of the file is shown")];
   [self showText:text];
 }
 
+/// A table's rows or a query's under their columns, however many, with how many under them: all, or the first the
+/// parent reads.
 - (void)showTable:(NSDictionary *)m {
-  NSMutableArray<NSString *> *lines = [NSMutableArray arrayWithObject:[m[@"columns"] componentsJoinedByString:@"\t"]];
-  for (NSArray *row in m[@"rows"]) [lines addObject:[row componentsJoinedByString:@"\t"]];
-  if ([m[@"more"] boolValue]) [lines addObject:MVWord(@"Only the first rows are shown")];
-  [self showText:[lines componentsJoinedByString:@"\n"]];
+  NSArray *columns = [m[@"columns"] isKindOfClass:NSArray.class] ? m[@"columns"] : @[], *rows = [m[@"rows"] isKindOfClass:NSArray.class] ? m[@"rows"] : @[];
+  [_grid showColumns:columns rows:rows];
+  NSString *count = MVCount(rows.count);
+  _gridNote.stringValue = [m[@"more"] boolValue] ? MVFormat(@"The first %@ rows", @[count]) : MVFormat(rows.count == 1 ? @"%@ row" : @"%@ rows", @[count]);
+  _card.hidden = _picture.hidden = YES;
+  _gridPart.hidden = NO;
 }
 
 @end

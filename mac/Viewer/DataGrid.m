@@ -1,0 +1,143 @@
+// The Data pane's grid: a table's rows or a query's under their columns, each drawn as it scrolls into sight, so that
+// thousands show as soon as a few do; a cell too long for its column says the whole of it under the pointer.
+#import "DataGrid.h"
+
+static const CGFloat kRowHigh = 18, kFont = 11, kNarrowest = 48, kWidest = 220, kPad = 14;
+/// The rows a column's width is measured by: the first, as a person sees them first.
+static const NSUInteger kMeasured = 50;
+
+/// A cell as it reads: a string as it is, none as nothing, and any other value as it describes itself.
+static NSString *cellText(id value) {
+  if ([value isKindOfClass:NSString.class]) return value;
+  return value == nil || value == NSNull.null ? @"" : [value description];
+}
+
+/// One field of CSV: quoted, its quotes doubled, where it holds what would end it.
+static NSString *csvField(NSString *text) {
+  if ([text rangeOfCharacterFromSet:[NSCharacterSet characterSetWithCharactersInString:@",\"\r\n"]].location == NSNotFound) return text;
+  return [NSString stringWithFormat:@"\"%@\"", [text stringByReplacingOccurrencesOfString:@"\"" withString:@"\"\""]];
+}
+
+@implementation MVDataGrid {
+  NSTableView *_table;
+  NSFont *_font;
+}
+
+- (instancetype)initWithFrame:(NSRect)frame {
+  if ((self = [super initWithFrame:frame])) {
+    _columns = @[];
+    _rows = @[];
+    _font = [NSFont monospacedDigitSystemFontOfSize:kFont weight:NSFontWeightRegular];
+    _table = [NSTableView new];
+    _table.identifier = @"dataGrid";
+    _table.rowSizeStyle = NSTableViewRowSizeStyleCustom;
+    _table.rowHeight = kRowHigh;
+    _table.usesAutomaticRowHeights = NO;
+    _table.usesAlternatingRowBackgroundColors = YES;
+    _table.columnAutoresizingStyle = NSTableViewNoColumnAutoresizing;
+    _table.allowsColumnReordering = NO;
+    _table.allowsMultipleSelection = YES;
+    _table.style = NSTableViewStylePlain;
+    _table.gridStyleMask = NSTableViewSolidVerticalGridLineMask;
+    _table.dataSource = self;
+    _table.delegate = self;
+    self.documentView = _table;
+    self.hasVerticalScroller = self.hasHorizontalScroller = YES;
+    self.autohidesScrollers = YES;
+    self.borderType = NSNoBorder;
+  }
+  return self;
+}
+
+- (NSTableView *)tableView {
+  return _table;
+}
+
+- (void)setAccessibilityLabel:(nullable NSString *)label {
+  _table.accessibilityLabel = label;
+}
+
+- (nullable NSString *)accessibilityLabel {
+  return _table.accessibilityLabel;
+}
+
+/// A column as wide as its name and its first values need, between a narrow one and one a long text would stretch.
+- (CGFloat)widthOf:(NSUInteger)column {
+  NSDictionary *font = @{NSFontAttributeName: _font};
+  CGFloat wide = [_columns[column] sizeWithAttributes:@{NSFontAttributeName: [NSFont systemFontOfSize:kFont weight:NSFontWeightSemibold]}].width;
+  for (NSUInteger i = 0; i < MIN(_rows.count, kMeasured); i++) {
+    NSArray *row = _rows[i];
+    if (column < row.count) wide = MAX(wide, [cellText(row[column]) sizeWithAttributes:font].width);
+  }
+  return MIN(MAX(ceil(wide) + kPad, kNarrowest), kWidest);
+}
+
+- (void)showColumns:(NSArray<NSString *> *)columns rows:(NSArray<NSArray *> *)rows {
+  _columns = [columns copy];
+  _rows = [rows copy];
+  while (_table.tableColumns.count) [_table removeTableColumn:_table.tableColumns.lastObject];
+  for (NSUInteger i = 0; i < _columns.count; i++) {
+    NSTableColumn *column = [[NSTableColumn alloc] initWithIdentifier:[NSString stringWithFormat:@"%lu", (unsigned long)i]];
+    column.title = _columns[i];
+    column.headerToolTip = _columns[i];
+    column.width = [self widthOf:i];
+    column.minWidth = kNarrowest;
+    [_table addTableColumn:column];
+  }
+  [_table reloadData];
+  [_table scrollRowToVisible:0];
+}
+
+- (NSInteger)numberOfRowsInTableView:(NSTableView *)tableView {
+  return (NSInteger)_rows.count;
+}
+
+- (NSView *)tableView:(NSTableView *)tableView viewForTableColumn:(nullable NSTableColumn *)column row:(NSInteger)row {
+  NSTextField *cell = [tableView makeViewWithIdentifier:@"gridCell" owner:nil];
+  if (!cell) {
+    cell = [NSTextField labelWithString:@""];
+    cell.identifier = @"gridCell";
+    cell.font = _font;
+    cell.lineBreakMode = NSLineBreakByTruncatingTail;
+    cell.cell.truncatesLastVisibleLine = YES;
+  }
+  NSArray *cells = _rows[(NSUInteger)row];
+  NSUInteger at = (NSUInteger)column.identifier.integerValue;
+  NSString *text = at < cells.count ? cellText(cells[at]) : @"";
+  cell.stringValue = text;
+  cell.toolTip = text.length ? text : nil;
+  return cell;
+}
+
+/// Each row its fields joined by `between`, under a line of the columns' names, each line ended by `end` but the last.
+- (NSString *)joined:(NSString *)between end:(NSString *)end field:(NSString * (^)(NSString *))field {
+  NSMutableArray<NSString *> *lines = [NSMutableArray arrayWithCapacity:_rows.count + 1];
+  NSMutableArray<NSString *> *one = [NSMutableArray arrayWithCapacity:_columns.count];
+  for (NSString *name in _columns) [one addObject:field(name)];
+  [lines addObject:[one componentsJoinedByString:between]];
+  for (NSArray *row in _rows) {
+    [one removeAllObjects];
+    for (NSUInteger i = 0; i < _columns.count; i++) [one addObject:field(cellText(i < row.count ? row[i] : nil))];
+    [lines addObject:[one componentsJoinedByString:between]];
+  }
+  return [lines componentsJoinedByString:end];
+}
+
+- (NSString *)csv {
+  // RFC 4180 ends each record with CRLF, a sheet opens it as it opens its own; a field's own line ends are its own
+  return [self joined:@","
+                  end:@"\r\n"
+                field:^(NSString *text) {
+                  return csvField(text);
+                }];
+}
+
+- (NSString *)tabbed {
+  return [self joined:@"\t"
+                  end:@"\n"
+                field:^(NSString *text) {
+                  return text;
+                }];
+}
+
+@end

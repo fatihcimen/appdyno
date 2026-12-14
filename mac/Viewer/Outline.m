@@ -342,6 +342,10 @@ static BOOL allOpen(MVOutlineRow *row, NSSet<NSString *> *open, NSMutableSet<NSS
   return cell;
 }
 
+- (nullable NSTableRowView *)outlineView:(NSOutlineView *)outlineView rowViewForItem:(id)item {
+  return self.viewFor ? nil : MVOutlineRowIn(outlineView);
+}
+
 #pragma mark - what a person does
 
 - (void)outlineViewSelectionDidChange:(NSNotification *)note {

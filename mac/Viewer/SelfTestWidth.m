@@ -2,6 +2,7 @@
 // first, no wider than 560 nor narrower than 320, kept for the window's kind and device, and given back as the device
 // comes again, in a window of its own and in the hub; with it, whether it is open and the pane it shows. What it keeps is
 // kept in a domain of the test's own, gone after it.
+#import "DataPane.h"
 #import "Defaults.h"
 #import "HubParts.h"
 #import "SelfTest.h"
@@ -189,6 +190,40 @@ static void checkKept(NSUserDefaults *store) {
   [window leave];
 }
 
+/// The window's height a pass after it is made `size`.
+static double sized(MVWindow *window, NSSize size) {
+  [window.nsWindow setContentSize:size];
+  MVPump(0.05);
+  return NSHeight(window.nsWindow.contentView.frame);
+}
+
+/// Data chosen in a window too narrow for its Inspector, as the look's pictures choose it: it shows, the window growing to
+/// its least; made narrower, the window goes without it, and wide again has it back on Data. A window that only grew
+/// taller closed it, and kept the height Data's files had raised it to, 166 points, with the pane gone.
+static void checkNarrowData(NSUserDefaults *store) {
+  MVWindow *window = opened(@"narrow", store);
+  double was = sized(window, NSMakeSize(520, 520));
+  BOOL gaveWay = !window.inspecting;
+  [window showPane:MVPaneData];
+  [window.inspector.data show:@{@"op": @"answer",
+                                @"name": @"data",
+                                @"part": @"files",
+                                @"app": @"dev.appdyno.fixture",
+                                @"entries": @[@{@"path": @"Library",
+                                                @"size": @"56 KB",
+                                                @"folder": @YES,
+                                                @"files": @3},
+                                              @{@"path": @"Documents/notes.json", @"size": @"26 B"}]}];
+  double grown = sized(window, NSMakeSize(520, 520));
+  BOOL shows = window.inspecting && window.inspector.chosen == MVPaneData;
+  sized(window, NSMakeSize(400, grown));
+  BOOL closed = !window.inspecting;
+  sized(window, NSMakeSize(1400, 800));
+  BOOL back = window.inspecting && window.inspector.chosen == MVPaneData;
+  MVCheck(@"window: Data chosen in a window too narrow for its Inspector shows, the window growing to its least; made narrower it goes, and wide again it is back", gaveWay && shows && grown > was + 0.5 && closed && back, [NSString stringWithFormat:@"gave way at 520 %d; Data shown %d, %.0f tall from %.0f; at 400 closed %d; at 1400 back on Data %d", gaveWay, shows, grown, was, closed, back]);
+  [window leave];
+}
+
 void MVCheckInspectorWidth(void) {
   NSUserDefaults *store = [[NSUserDefaults alloc] initWithSuiteName:kDomain];
   [store removePersistentDomainForName:kDomain];
@@ -196,5 +231,6 @@ void MVCheckInspectorWidth(void) {
   checkCut(store);
   checkHub(store);
   checkKept(store);
+  checkNarrowData(store);
   [store removePersistentDomainForName:kDomain];
 }

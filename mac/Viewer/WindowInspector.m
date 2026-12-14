@@ -20,6 +20,8 @@ void MVGiveWay(NSSplitViewItem *item, BOOL narrow, BOOL *gaveWay) {
   NSTextField *_empty;
   void (^_onMove)(void);
   BOOL _gaveWay;
+  /// The window's width as it was last fitted.
+  double _fitted;
   /// Where a width is kept: the app's, or a test's own.
   NSUserDefaults *_store;
 }
@@ -105,6 +107,10 @@ static NSSplitView *_Nullable splitOf(NSView *view) {
 }
 
 - (void)fitWindow:(double)wide least:(double)least {
+  // a window that only grew taller, as a pane's least makes it as it shows, keeps it: closed for that, a narrow window
+  // held the height Data's files had raised it to, 166 points, with the pane they were for gone
+  if (wide == _fitted) return;
+  _fitted = wide;
   MVGiveWay(_item, wide < least, &_gaveWay);
 }
 
