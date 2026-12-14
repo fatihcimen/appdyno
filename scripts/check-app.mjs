@@ -428,7 +428,7 @@ try {
     const r = say(menu, '--menu');
     if (r.status !== 0) throw new Error(`exit ${String(r.status)}: ${r.stderr}`);
     if (!r.stdout.includes('in the menu bar: yes\nOpen Hub')) throw new Error(r.stdout);
-    if (!r.stdout.includes('Check for Updates Automatically')) throw new Error(r.stdout);
+    if (!r.stdout.includes('Check for Updates…\nSettings…')) throw new Error(r.stdout);
     return r.stdout.trim().split('\n').join(' | ');
   });
   await step('the menu says what a look for a release found in plain words', () => {

@@ -66,6 +66,9 @@ static void Ask(NSArray<NSString *> *words, void (^done)(int code, NSString *sai
   NSString *_update;
   NSDictionary *_offered;
   NSTimer *_hourly;
+  /// The hub's window has said it hears the app since its process started; and what was asked of it before it had.
+  BOOL _windowUp;
+  NSArray *_pending;
 }
 
 - (void)applicationDidFinishLaunching:(NSNotification *)notification {
@@ -119,12 +122,16 @@ static void Ask(NSArray<NSString *> *words, void (^done)(int code, NSString *sai
                     if (self->_update && [note.userInfo[@"version"] isEqual:self->_update]) [self installInWindow:YES];
                     else [self lookNow:YES];
                   }];
-  // a window that opened after a look heard none of it: what is offered and not turned down is said again
+  // a window that opened after a look heard none of it: what is offered and not turned down is said again, and what was
+  // asked of it from here before it heard
   [center addObserverForName:MVUpdateWindowUp
                       object:nil
                        queue:NSOperationQueue.mainQueue
                   usingBlock:^(__unused NSNotification *note) {
+                    self->_windowUp = YES;
                     if (self->_offered && ![self->_update isEqual:[MVDefaults() stringForKey:SaidNo]]) [self tell:self->_offered inWindow:YES];
+                    if (self->_pending) [NSDistributedNotificationCenter.defaultCenter postNotificationName:self->_pending[0] object:nil userInfo:self->_pending[1] deliverImmediately:YES];
+                    self->_pending = nil;
                   }];
   [center addObserverForName:MVUpdateLater
                       object:nil
@@ -171,10 +178,23 @@ static void Ask(NSArray<NSString *> *words, void (^done)(int code, NSString *sai
   [self lookNow:NO];
 }
 
-- (void)lookByItself:(NSMenuItem *)item {
-  BOOL on = item.state != NSControlStateValueOn;
-  [MVDefaults() setBool:on forKey:MVUpdatesByItself];
-  if (on) [self lookForUpdate];
+/// A word to the hub's window, which comes forward for it: said at once, for one that hears, and again as it says it does
+/// where it has not said so since its hub started here. Said twice, it is done once.
+- (void)tellHub:(NSString *)name info:(nullable NSDictionary *)info {
+  [NSDistributedNotificationCenter.defaultCenter postNotificationName:name object:nil userInfo:info deliverImmediately:YES];
+  if (!_hub.running || !_windowUp) _pending = @[name, info ?: @{}];
+  [self openHub];
+}
+
+/// Settings, in the hub's window: the app's choices are made there, for every window of it.
+- (void)showSettings {
+  [self tellHub:MVHubShowSettings info:nil];
+}
+
+/// A device chosen here: in the hub, or in a window of its own where a person chose so in Settings.
+- (void)openDevice:(NSMenuItem *)item {
+  if (_behind || [[MVDefaults() stringForKey:MVMenuOpensIn] isEqual:@"window"]) return [self openWindow:item];
+  [self tellHub:MVHubShowDevice info:@{@"serial": item.representedObject}];
 }
 
 /// A look or an install begins whose answer the hub's window will show: it says it waits, from now until then.
@@ -249,6 +269,7 @@ static void Ask(NSArray<NSString *> *words, void (^done)(int code, NSString *sai
   }
   if (@available(macOS 14, *))
     if (!_behind) [NSApp yieldActivationToApplicationWithBundleIdentifier:kWindowBundle];
+  _windowUp = NO;
   _hub = Start(@[@"hub", _behind ? @"--behind" : @"--focus"], NSFileHandle.fileHandleWithNullDevice, nil);
 }
 
@@ -312,7 +333,7 @@ static void Ask(NSArray<NSString *> *words, void (^done)(int code, NSString *sai
   if (!_devices.count) [menu addItemWithTitle:MVWord(_devices ? @"No devices" : @"Looking for devices…") action:nil keyEquivalent:@""];
   for (NSDictionary *device in _devices) {
     NSString *name = device[@"model"] ?: device[@"serial"];
-    NSMenuItem *item = [menu addItemWithTitle:name action:@selector(openWindow:) keyEquivalent:@""];
+    NSMenuItem *item = [menu addItemWithTitle:name action:@selector(openDevice:) keyEquivalent:@""];
     item.target = self;
     item.representedObject = device[@"serial"];
   }
@@ -323,9 +344,7 @@ static void Ask(NSArray<NSString *> *words, void (^done)(int code, NSString *sai
   [self add:@"Add to PATH…" to:menu action:@selector(putOnPath)];
   [self add:@"Add to All AI Clients…" to:menu action:@selector(addToClients)];
   [self add:_update ? @"Update Available…" : @"Check for Updates…" to:menu action:@selector(checkForUpdates)];
-  NSMenuItem *byItself = [menu addItemWithTitle:MVWord(@"Check for Updates Automatically") action:@selector(lookByItself:) keyEquivalent:@""];
-  byItself.target = self;
-  byItself.state = [MVDefaults() boolForKey:MVUpdatesByItself] ? NSControlStateValueOn : NSControlStateValueOff;
+  [self add:@"Settings…" to:menu action:@selector(showSettings)];
   [menu addItem:NSMenuItem.separatorItem];
   [self add:@"Quit Appdyno" to:menu action:@selector(quit)];
 }
