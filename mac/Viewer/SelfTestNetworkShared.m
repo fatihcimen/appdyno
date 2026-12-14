@@ -221,7 +221,7 @@ static void checkWhole(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSD
   [home setFrame:was display:NO];
 }
 
-/// The list by when each request began unless a person groups it by host, by the toolbar's Group or the menu bar's
+/// The list by when each request began unless a person groups it by host, by the Group over it or the menu bar's
 /// Network menu, and back.
 static void checkByTime(MVWindow *window, MVNetworkPane *pane) {
   [pane show:capture(@[request(1, @"a.test", 200), request(2, @"b.test", 200), request(3, @"a.test", 200)], @{})];

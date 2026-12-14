@@ -142,7 +142,7 @@ BOOL MVNetworkDeedValid(NSMenuItem *item, BOOL allowed, BOOL real);
 void MVNetworkMenuJoin(NSMenu *bar, id target);
 void MVNetworkMenuLeave(NSMenu *bar);
 /// The pane's More, for the whole capture: Clear List and Show Real Values; and the menu bar's By Time and By Host, as
-/// the toolbar's Group has them; each sending `menuChosen:`.
+/// the Group over the list has them; each sending `menuChosen:`.
 NSArray<NSMenuItem *> *MVNetworkMoreItems(id target);
 NSArray<NSMenuItem *> *MVNetworkGroupItems(id target);
 

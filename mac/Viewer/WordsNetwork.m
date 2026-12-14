@@ -115,7 +115,7 @@ const MVWordRow MVWordTableNetwork[] = {
     {"Opens the requests and their details in a window of their own", "İstekleri ve ayrıntılarını kendi penceresinde açar"},
     {"See what goes through appdyno's proxy", "appdyno'nun proxy'sinden geçenleri görün"},
     {"Lists each request of the apps on this iPhone that go through appdyno's proxy on this Mac: method, address, status, time and size. HTTPS is read whole once the iPhone trusts the CA its QR installed, else by its host.", "Bu iPhone'da, bu Mac'teki appdyno proxy'sinden geçen uygulamaların her isteğini listeler: yöntem, adres, durum, süre ve boyut. HTTPS, iPhone QR'ın yüklediği CA'ya güvendiğinde bütünüyle okunur, yoksa host'uyla."},
-    // how the list is grouped, in the toolbar
+    // how the list is grouped, over it
     {"Group", "Grupla"},
     {"Lists the requests as each began, or under a row for each host", "İstekleri her biri başladığı sırayla ya da her host için bir satırın altında listeler"},
     // a search over the whole capture, under way
