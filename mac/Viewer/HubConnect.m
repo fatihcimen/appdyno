@@ -251,23 +251,14 @@ static NSArray<NSString *> *wordsOf(NSString *step, NSString *maker) {
   [_ticks showItems:items];
   _ticksCard.hidden = steps.count == 0;
   [_runner show:_guide ?: @{}];
-  NSArray<NSNumber *> *ticked = @[@(self.hasDevice), @([_guide[@"client"] boolValue]), @([_guide[@"prompt"] boolValue])];
-  NSUInteger now = [ticked indexOfObject:@NO];
-  NSArray<NSString *> *titles = @[@"Add a device", @"Connect an AI client", @"Try a prompt"];
-  NSMutableArray<NSDictionary *> *started = [NSMutableArray array];
-  [titles enumerateObjectsUsingBlock:^(NSString *title, NSUInteger at, __unused BOOL *stop) {
-    NSMutableDictionary *item = [@{@"title": title, @"state": ticked[at].boolValue ? @"done" : at == now ? @"now"
-                                                                                                         : @"later"} mutableCopy];
-    if (at) item[@"end"] = at == 1 ? self->_startClients : self->_startHelp;
-    [started addObject:item];
-  }];
-  [_started showItems:started];
 }
 
-- (void)setHasDevice:(BOOL)hasDevice {
-  if (hasDevice == _hasDevice) return;
-  _hasDevice = hasDevice;
-  [self drawLists];
+- (void)showStarted:(NSArray<NSDictionary *> *)items {
+  [_started showItems:items];
+}
+
+- (NSArray *)startedEnds {
+  return @[NSNull.null, _startClients, _startHelp];
 }
 
 /// What was run from here came to an end: the next look says what it changed.

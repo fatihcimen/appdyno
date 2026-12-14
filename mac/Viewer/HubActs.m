@@ -110,7 +110,7 @@
 }
 
 - (void)togglePower:(id)sender {
-  if (!_shown) return [self goTo:@"Connect a Phone"];
+  if (!_shown) return [self doPrimary:sender];
   if ([_shown[@"mirrored"] boolValue]) return MVEmit(@{@"op": @"hub", @"action": @"close", @"serial": _shown[@"serial"] ?: _shown[@"id"]});
   if ([_shown[@"state"] isEqual:@"running"]) return MVEmit(@{@"op": @"hub", @"action": @"stop", @"id": _shown[@"id"]});
   [self start:_shown];

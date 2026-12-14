@@ -97,15 +97,16 @@ const MVWordRow MVWordTableHelp[] = {
     {"The device reads %@, not %@", "Cihaz %1$@ okuyor, %2$@ değil"},
     {"A call from %@ is coming in", "%@ numarasından arama geliyor"},
     {"The call from %@ ended", "%@ numarasından gelen arama bitti"},
-    // the first launch's welcome, which Help opens again
+    // the first run's welcome in the hub's room, which Help plays again, and the room's own button
     {"Welcome", "Hoş geldiniz"},
     {"Three things to do first", "Önce yapılacak üç şey"},
+    {"Run a device", "Bir cihaz çalıştırın"},
+    {"A simulator, an emulator or a phone: it shows here, live.", "Bir simulator, bir emulator ya da bir telefon: burada canlı görünür."},
     {"Connect your AI client", "Yapay zekâ istemcinizi bağlayın"},
     {"So it can see and drive your devices.", "Cihazlarınızı görebilsin ve yönetebilsin."},
-    {"Start a simulator", "Bir simulator başlatın"},
-    {"Or an Android emulator: it shows here, live.", "Ya da bir Android emulator'ı: burada canlı görünür."},
-    {"Connect a phone", "Bir telefon bağlayın"},
-    {"An iPhone or Android phone, by cable or Wi-Fi.", "Kabloyla ya da Wi-Fi ile bir iPhone veya Android telefon."},
+    {"Help has prompts to copy into your AI client, each filled in for your device.", "Yardım'da yapay zekâ istemcinize kopyalayacağınız, her biri cihazınıza göre doldurulmuş istemler var."},
+    {"Skip", "Atla"},
+    {"Start %@", "%@ Cihazını Başlat"},
 };
 
 const size_t MVWordCountHelp = sizeof MVWordTableHelp / sizeof MVWordTableHelp[0];

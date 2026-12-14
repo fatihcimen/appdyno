@@ -185,13 +185,11 @@ static void sweepHub(NSAppearanceName appearance, NSSize size) {
     MVPump(0.05);
     lookAtSheet(window, [@"sheet: new " stringByAppendingString:kind]);
   }
+  // Help → Welcome over the device chosen, which stays behind it
   [hub openWelcome:nil];
   MVPump(0.1);
-  if (hub.welcomeWindow) {
-    hub.welcomeWindow.appearance = window.appearance;
-    look(hub.welcomeWindow, @"welcome");
-    [hub.welcomeWindow close];
-  }
+  look(window, @"welcome");
+  [hub skipWelcome:nil];
   MVTapEmits(nil);
   [window orderOut:nil];
 }

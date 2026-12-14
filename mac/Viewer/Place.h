@@ -50,7 +50,7 @@ void MVSlideIn(NSView *view, double from);
 /// AI Clients and Help, each a place of the hub.
 @interface MVHub (Places)
 - (void)addOwnPlaces;
-/// Where this Mac has no device at all, Connect a Phone stands, by itself.
+/// Where this Mac has no device at all and can make none, Connect a Phone stands, by itself.
 - (void)offerConnect;
 - (void)goTo:(NSString *)title;
 /// A phone listed by now that got ready, and what to try on it.
@@ -71,16 +71,25 @@ void MVSlideIn(NSView *view, double from);
 - (void)pokeBoard;
 @end
 
-/// The first launch's welcome: the dragon's moment, and the three things to do first.
+/// The first launch's welcome, in the hub's room: the dragon's moment, and under it from the start the three things to do
+/// first, each ticked once done, wherever it was done.
 @interface MVHub (Welcome)
-/// Once for this Mac's user, the first time a hub opens where a person sees it.
+/// Once for this Mac's user, in the first room a person sees with nothing in it: never again by itself. It waits for the
+/// hub's first list; where a device runs then, the room is the device's, and the welcome waits for the next launch.
 - (void)welcomeOnce;
-/// Help → Welcome, whenever it is asked for.
+/// The hub's list came whole, no kind still being listed: the welcome that waited for it stands, where the room has
+/// nothing in it.
+- (void)welcomeIfWaiting;
+/// Help → Welcome, whenever it is asked for: it plays again, over whatever stood in the room, which stays behind it.
 - (void)openWelcome:(nullable id)sender;
-/// What the welcome's button asked for: a place's title, or `device` for one to start.
+/// What the welcome's button asked for: `first`, the room's own button, or a place's title.
 - (void)welcomeChose:(NSString *)step;
-/// While it stands, for a test.
-@property(nonatomic, readonly, nullable) NSWindow *welcomeWindow;
+/// The welcome leaves, and the room shows what it would without it.
+- (void)skipWelcome:(nullable id)sender;
+/// Its steps ticked as the list now says, and its first button named as the room's.
+- (void)tickWelcome;
+/// While it stands in the room, for a test.
+@property(nonatomic, readonly, nullable) NSView *welcomePage;
 @end
 /// The welcome's movie for a test, which no parent names one to; nil, and it is the parent's again.
 void MVWelcomeMovie(NSURL *_Nullable movie);
@@ -197,7 +206,10 @@ NSString *MVSaid(NSDictionary *said);
 @interface MVConnectPane : NSView
 - (void)show:(NSDictionary *)guide;
 - (void)heard:(NSDictionary *)run;
-@property(nonatomic) BOOL hasDevice;
+/// Get Started's steps, as the hub ticks them, with the buttons of `startedEnds` where they are not done.
+- (void)showStarted:(NSArray<NSDictionary *> *)items;
+/// Get Started's buttons for each step: none for the first, as a person stands where it is done.
+@property(nonatomic, readonly) NSArray *startedEnds;
 /// A phone seen unready here got ready.
 @property(nonatomic, copy, nullable) void (^onReady)(NSString *serial);
 /// A person pressed Open.

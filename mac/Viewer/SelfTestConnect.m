@@ -1,5 +1,6 @@
 // Connect a Phone with no parent: what a phone cannot stage is stood in for by what the parent would say of it,
 // and every control is pressed by a real click through the window's hit testing. A device run has the parent.
+#import "FirstRun.h"
 #import "HubParts.h"
 #import "Place.h"
 #import "SelfTest.h"
@@ -359,10 +360,12 @@ static void checkWays(MVHub *hub) {
   MVCheck(@"started: and Open Help to Help", [hub.placeShown isKindOfClass:MVHelpPane.class], nil);
   MVPokeRow(hub, @"Connect a Phone");
   MVPump(0.3);
-  look(hub, @{@"steps": @[],
-              @"ready": @NO,
-              @"client": @YES,
-              @"prompt": @YES});
+  // a client that called, and a prompt tried, as the hub's list says them: their buttons go
+  [hub show:@{@"devices": @[],
+              @"started": @{@"client": @YES, @"tried": @YES}}];
+  MVPump(0.1);
+  MVCheck(@"started: a step done has its button no more", !MVFindControl(hub.room.window.contentView, @"startClients") && !MVFindControl(hub.room.window.contentView, @"startHelp"), nil);
+  MVResetFirstRun();
   // New Simulator and New Emulator are a click away, worded alike: their sheet is checked with the hub's devices
   NSView *page = hub.room.window.contentView;
   NSButton *simulator = MVFindControl(page, @"newSimulator"), *emulator = MVFindControl(page, @"newEmulator");
@@ -414,6 +417,8 @@ static void checkWords(void) {
 
 void MVCheckConnect(void) {
   checkWords();
+  // what this Mac's defaults met of a first run is no part of these
+  MVResetFirstRun();
   MVPlaceBehind(YES);
   gAsked = [NSMutableArray array];
   MVTapAsks(^(NSDictionary *message) {

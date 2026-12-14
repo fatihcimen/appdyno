@@ -83,8 +83,6 @@ const MVWordRow MVWordTableConnect[] = {
     // what a step's mark says to a person who hears it
     {"Current step", "Şimdiki adım"},
     {"Not yet", "Henüz değil"},
-    {"Add a device", "Cihaz ekleyin"},
-    {"Connect an AI client", "Bir yapay zekâ istemcisi bağlayın"},
     {"Try a prompt", "Bir istem deneyin"},
     {"Open", "Aç"},
     {"Open AI Clients", "Yapay Zekâ İstemcilerini Aç"},

@@ -283,19 +283,19 @@ static void checkMotion(MVHub *hub, MVWindow *room) {
   MVJudgeTime(@"smooth: a place comes in within a hitch the first time", at(all.cpu, 1) < kHitch, [NSString stringWithFormat:@"%@; budget %.0f ms", [said componentsJoinedByString:@"; "], kHitch]);
 }
 
-/// The welcome with its movie, as a first launch opens it: its window made, laid out and shown in the pass that asks for
-/// it, then the dragon's moment, which the main thread only starts. `kHeld` is the tenth of a second past which a person
-/// feels a window held; the passes after the first are said beside it.
+/// The welcome with its movie, as Help plays it: its page made and put in the room in the passes after the one that asks
+/// for it, then the dragon's moment, which the main thread only starts. `kHeld` is the tenth of a second past which a
+/// person feels a window held; the passes after the first are said beside it.
 static void checkWelcome(MVHub *hub, NSString *_Nullable fixtures) {
-  NSString *name = @"smooth: the welcome opens with its movie and holds no pass a tenth of a second";
+  NSString *name = @"smooth: the welcome stands with its movie and holds no pass a tenth of a second";
   NSURL *movie = MVTestWelcomeMovie(fixtures);
   if (!movie) return MVSkip(name, @"no movie beside the fixtures");
   MVWelcomeMovie(movie);
   Times all = noTimes();
-  NSString *said = animated(@"the welcome opens, and its movie runs to its end", kWelcomeSeconds, all, ^{
+  NSString *said = animated(@"the welcome stands, and its movie runs to its end", kWelcomeSeconds, all, ^{
     [hub openWelcome:nil];
   });
-  [hub.welcomeWindow close];
+  [hub skipWelcome:nil];
   MVPump(0.2);
   MVWelcomeMovie(nil);
   MVJudgeTime(name, at(all.cpu, 1) < kHeld, [NSString stringWithFormat:@"%@; all %@; budget %.0f ms", said, spread(all), kHeld]);

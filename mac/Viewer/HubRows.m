@@ -251,10 +251,12 @@ static MVRow *sayRow(NSString *kind, NSString *title, NSString *detail, NSString
   _placeByItself = NO;
   NSSplitViewItem *inspector = ((MVRoomView *)_room).slot.item;
   if (!_placeShown) _inspectorWasOpen = !inspector.collapsed;
-  // Goals and Help act on the device chosen: it stays, its picture and its pair behind the page. Tools and the rest let
-  // it go, and another tool's UI test may drive it then. Each page stands under the hub's own bar, however it was reached:
-  // the bar follows what the sidebar has chosen, and a device's comes back with the device
-  if (place.view == _goals || place.view == _help) [self leavePlaceFor:nil];
+  // a page no row names, as the welcome
+  NSUInteger listed = [_places indexOfObject:place];
+  // Goals and Help act on the device chosen: it stays, its picture and its pair behind the page, and behind the welcome.
+  // Tools and the rest let it go, and another tool's UI test may drive it then. Each page stands under the hub's own bar,
+  // however it was reached: the bar follows what the sidebar has chosen, and a device's comes back with the device
+  if (place.view == _goals || place.view == _help || listed == NSNotFound) [self leavePlaceFor:nil];
   else [self showDevice:nil];
   _window.toolbar = ((MVRoomView *)_room).bare;
   _window.title = MVWord(@"Devices");
@@ -262,7 +264,7 @@ static MVRow *sayRow(NSString *kind, NSString *title, NSString *detail, NSString
   [_bare hideInspectorSwitch:YES];
   if (((MVRoomView *)_room).gone == place.view) ((MVRoomView *)_room).gone = nil;
   _placeShown = place.view;
-  _placeKey = [NSString stringWithFormat:@"%@%lu", MVPlaceKey, (unsigned long)[_places indexOfObject:place]];
+  _placeKey = listed == NSNotFound ? nil : [NSString stringWithFormat:@"%@%lu", MVPlaceKey, (unsigned long)listed];
   ((MVRoomView *)_room).place = _placeShown;
   // its page comes in the pass after the room makes way for it: the Inspector shut and the page laid out in one held Help's
   // first pass at 100 M cycles, past a hitch on a core at 1.7 GHz
@@ -279,7 +281,7 @@ static MVRow *sayRow(NSString *kind, NSString *title, NSString *detail, NSString
   [_list selectKey:_placeKey];
   // a place says its own name, large, at the head of its page
   [_bare setName:@"" about:nil];
-  [((MVRoomView *)_room).backdrop showPlace:(NSInteger)[_places indexOfObject:place] + 1];
+  [((MVRoomView *)_room).backdrop showPlace:listed == NSNotFound ? 0 : (NSInteger)listed + 1];
   [_help fillDevice:_lastDevice app:MVFrontApp()];
   [_tools fillDevice:_lastDevice];
   [_goals fillDevice:_lastDevice];

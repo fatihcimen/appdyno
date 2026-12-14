@@ -172,8 +172,10 @@ static NSString *stateWords(NSDictionary *device) {
   _start.keyEquivalent = @"\r";
   _again = MVPlacePrimary(@"Try Again", @"tryAgain", self, @selector(tryAgain:));
   _again.hidden = YES;
+  // a person with a phone on the cable finds its way a click away, whatever the room's own button does
+  _phone = MVPlaceButton(@"Connect a Phone", @"roomPhone", self, NSSelectorFromString(@"connectPhone:"));
   _mark = [[MVInk alloc] initWithSymbol:@"iphone" color:MVQuietColor() size:32];
-  _column = [NSStackView stackViewWithViews:@[_mark, _name, _about, _starts, _start, _again]];
+  _column = [NSStackView stackViewWithViews:@[_mark, _name, _about, _starts, _start, _phone, _again]];
   _column.orientation = NSUserInterfaceLayoutOrientationVertical;
   _column.spacing = 6;
   [_column setCustomSpacing:12 afterView:_mark];
@@ -198,17 +200,16 @@ static NSString *stateWords(NSDictionary *device) {
   if ([message[@"making"] isKindOfClass:NSDictionary.class]) return [self heardMaking:message[@"making"]];
   _devices = [message[@"devices"] isKindOfClass:NSArray.class] ? message[@"devices"] : @[];
   _kinds = [message[@"kinds"] isKindOfClass:NSArray.class] ? message[@"kinds"] : nil;
+  [self heardStarted:message[@"started"]];
   // a device stops starting once it runs, or once its row of a shut-down one is gone: an emulator runs under another
   NSDictionary *starting = [self deviceKeyed:_starting];
   if (!starting || [starting[@"state"] isEqual:@"running"]) _starting = nil;
-  NSDictionary *kept = nil, *first = nil;
+  NSDictionary *kept = nil, *first = [self firstRunning];
   for (NSDictionary *device in _devices) {
     // a window that came back after a crash goes on with what stood in it; an emulator that starts runs under its serial,
     // and is the one chosen still by its AVD's name
     BOOL started = [device[@"kind"] isEqual:@"emulator"] && [_shown[@"kind"] isEqual:@"emulator"] && [device[@"name"] isEqual:_shown[@"name"]];
     if ([device[@"id"] isEqual:_shown[@"id"]] || started || (!_shown && [(device[@"serial"] ?: device[@"id"]) isEqual:message[@"showing"]])) kept = device;
-    // a phone is a person's: it is touched only when they choose it
-    if (!first && [device[@"state"] isEqual:@"running"] && ![device[@"kind"] isEqual:@"phone"]) first = device;
   }
   // a phone that left stays what is chosen: it says so where it stood, and comes back by itself
   BOOL left = !kept && [_shown[@"kind"] isEqual:@"phone"];
@@ -216,12 +217,13 @@ static NSString *stateWords(NSDictionary *device) {
   // what stood by itself gives way to the list once there is a device to choose: the window opens on the devices
   if (!left && (!_placeShown || (_placeByItself && (kept || first || [self hasVirtual])))) [self showDevice:kept ?: first];
   _left = left ? _shown : nil;
-  _connect.hasDevice = _devices.count > 0;
+  [self standStarted];
   [self fillPlaces];
   [self listDevices];
   [self sayWhatMoved];
   [self openWaiting];
   [self chooseMade];
+  [self welcomeIfWaiting];
   [self offerConnect];
 }
 
@@ -272,12 +274,12 @@ static NSString *stateWords(NSDictionary *device) {
   }
   _starts.hidden = !waits;
   _about.hidden = waits;
-  _start.title = MVWord(!device ? @"Connect a Phone" : elsewhere ? @"Close That Window"
-                                                                 : @"Start");
+  _start.title = !device ? [self primaryTitle] : MVWord(elsewhere ? @"Close That Window" : @"Start");
   [((MVRoomView *)_room).slot sayEmpty:elsewhere ? @"Its numbers are in its own window." : @"Choose a running device to see its numbers."];
   if (device) [_bare setName:MVDeviceRow(device).title about:MVDeviceRow(device).detail];
   else [_bare setName:@"appdyno" about:nil];
   _start.hidden = (running && !elsewhere) || starting || [device[@"kind"] isEqual:@"phone"];
+  _phone.hidden = device || self.primaryConnects;
 }
 
 /// A kind's section folded or opened, as a person left it: a window kept behind for a test leaves nothing kept.

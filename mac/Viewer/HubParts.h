@@ -124,6 +124,8 @@ NSString *MVProblemWords(NSDictionary *problem);
   /// What the room says while the device chosen starts, in the place of its words.
   MVWaitView *_starts;
   NSButton *_start, *_new, *_again;
+  /// Connect a Phone, a click away in the empty room wherever the room's own button does something else.
+  NSButton *_phone;
   MVInk *_mark;
   NSString *_held;
   NSStackView *_column;
@@ -154,6 +156,12 @@ NSString *MVProblemWords(NSDictionary *problem);
   BOOL _sidebarGaveWay;
   NSSet<NSString *> *_seen;
   NSDictionary<NSString *, NSString *> *_seenNames;
+  /// The welcome, a page of the room's own that no row of the sidebar names, while it stands.
+  NSView *_welcome;
+  /// The welcome waits for the first list: where a device runs then, the room is the device's.
+  BOOL _welcomeWaits;
+  /// The steps of a first run an AI client ticks, as the parent last said them.
+  NSDictionary *_started;
 }
 - (void)showDevice:(nullable NSDictionary *)device;
 /// A row of the sidebar chosen, as a click chooses it.
@@ -205,6 +213,8 @@ NSString *MVProblemWords(NSDictionary *problem);
 - (MVWaitView *)startWait:(MVWaitView *)wait;
 - (void)stopStarting:(nullable id)sender;
 - (void)rowPressed:(MVRow *)row;
+/// Starts a shut-down device, said where its Start was until it runs.
+- (void)start:(NSDictionary *)device;
 - (void)togglePower:(nullable id)sender;
 - (void)openWindow:(nullable id)sender;
 - (NSArray<NSDictionary *> *)others;
@@ -212,6 +222,29 @@ NSString *MVProblemWords(NSDictionary *problem);
 - (nullable NSMenu *)besideMenu;
 - (void)pairWith:(nullable NSDictionary *)device;
 - (void)sideBySide:(nullable id)sender;
+@end
+
+/// The room's own button by what this Mac holds, and the first steps a person takes, ticked by what is so.
+@interface MVHub (Start)
+/// The room's button says what it does now: Start the newest lean simulator, New Simulator…, New Emulator… or Connect
+/// a Phone. A device chosen says its own.
+- (NSString *)primaryTitle;
+/// The room's button connects a phone: this Mac has no lean simulator shut down and can make no device.
+@property(nonatomic, readonly) BOOL primaryConnects;
+- (void)doPrimary:(nullable id)sender;
+/// What the parent said of the first steps, kept once done.
+- (void)heardStarted:(nullable NSDictionary *)started;
+/// Get Started and the welcome, ticked as the list now says.
+- (void)standStarted;
+/// The three first steps, for a stepper: done, the one to do now, or later; each with its button from `ends` where it is
+/// not done (NSNull for none), and what it is for where `detailed`.
+- (NSArray<NSDictionary *> *)startedItems:(NSArray *)ends detailed:(BOOL)detailed;
+/// Each step done, by what this Mac said and what the app kept.
+@property(nonatomic, readonly) NSArray<NSNumber *> *startedDone;
+/// Whether this Mac makes `kind`: a simulator, an emulator.
+- (BOOL)makes:(NSString *)kind;
+/// The first simulator or emulator that runs, which the room shows by itself; a phone only when a person chooses it.
+- (nullable NSDictionary *)firstRunning;
 @end
 
 /// A device whose system downloads goes on on its own row from the press of Download and Create, while the hub answers.
