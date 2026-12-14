@@ -64,7 +64,12 @@ export default defineConfig({
       markdown: { processedDirs: ['../docs'] },
       // one 404.html is all GitHub Pages serves: src/pages/404.astro says it in both languages
       disable404Route: true,
-      components: { Footer: './src/components/starlight/Footer.astro' },
+      components: {
+        Footer: './src/components/starlight/Footer.astro',
+        SocialIcons: './src/components/starlight/SocialIcons.astro',
+      },
+      // code stays on a dark ground in both looks, as the site's own terminal does
+      expressiveCode: { themes: ['starlight-dark'], styleOverrides: { codeBackground: '#0b0e1f' } },
       customCss: ['./src/styles/docs.css'],
       sidebar: [
         { ...group('start'), items: pages(START) },

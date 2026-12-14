@@ -1,0 +1,45 @@
+---
+import Default from '@astrojs/starlight/components/SocialIcons.astro';
+import { words } from '../../i18n/index.ts';
+import { langOf, pathIn } from '../../site.ts';
+
+// the docs' header leads back to the rest of the site, as the site's own header does
+const lang = langOf(Astro.url.pathname);
+const t = words[lang];
+const links = [
+  [t.nav.playground, '/playground/'],
+  [t.nav.mac, '/mac/'],
+  [t.nav.benchmarks, '/benchmarks/'],
+  [t.nav.start, '/start/'],
+] as const;
+---
+
+<nav class="site" aria-label={t.nav.label}>
+  {links.map(([name, path]) => <a href={pathIn(lang, path)}>{name}</a>)}
+</nav>
+<Default />
+
+<style>
+  .site {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+    margin-inline-end: 0.5rem;
+    font-size: var(--sl-text-sm);
+  }
+  .site a {
+    color: var(--sl-color-gray-2);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .site a:hover {
+    color: var(--sl-color-white);
+  }
+  /* the header holds them beside the search from this width; below it, the menu's foot lists them */
+  @media (max-width: 72rem) {
+    :global(.header) .site {
+      display: none;
+    }
+  }
+</style>

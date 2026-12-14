@@ -43,10 +43,14 @@
   overflow-x: auto;
   --shade: color-mix(in srgb, var(--sl-color-white) 30%, transparent);
   background:
-    linear-gradient(to right, var(--sl-color-black) 40%, transparent) left / 2.5rem 100% no-repeat local,
-    linear-gradient(to left, var(--sl-color-black) 40%, transparent) right / 2.5rem 100% no-repeat local,
-    radial-gradient(farthest-side at 0 50%, var(--shade), transparent) left / 0.875rem 100% no-repeat scroll,
-    radial-gradient(farthest-side at 100% 50%, var(--shade), transparent) right / 0.875rem 100% no-repeat scroll;
+    linear-gradient(to right, var(--sl-color-black) 40%, transparent) left / 2.5rem 100% no-repeat
+      local,
+    linear-gradient(to left, var(--sl-color-black) 40%, transparent) right / 2.5rem 100% no-repeat
+      local,
+    radial-gradient(farthest-side at 0 50%, var(--shade), transparent) left / 0.875rem 100%
+      no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, var(--shade), transparent) right / 0.875rem 100%
+      no-repeat scroll;
 }
 .sl-markdown-content :is(th, td) {
   overflow-wrap: normal;
@@ -59,4 +63,9 @@
   .sl-markdown-content :is(th, td):first-child {
     min-width: 7rem;
   }
+}
+
+/* the theme menu is sized for English words: Turkish "Otomatik" needs a little more */
+html[lang='tr'] starlight-theme-select label {
+  --sl-select-width: 7.5em !important;
 }
