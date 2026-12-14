@@ -25,6 +25,7 @@ const still = await getImage({ src: dyno, format: 'webp', width: 240 });
     <p class="sub">{h.hero.sub}</p>
     <p class="where">{h.hero.where}</p>
     <div class="get">
+      <p class="route">{h.hero.route}</p>
       <Install t={t} command={INSTALL} />
       <p class="needs">{t.install.needs}</p>
     </div>
@@ -75,7 +76,7 @@ const still = await getImage({ src: dyno, format: 'webp', width: 240 });
         data-recording="/docs/images/checkout.webp"
         data-poster={poster.large}
       />
-      <div class="stamp"><Verdict t={t} state="crash" /></div>
+      <div class="stamp" data-stamp><Verdict t={t} state="crash" /></div>
       <button
         class="toggle"
         type="button"
@@ -125,6 +126,12 @@ const still = await getImage({ src: dyno, format: 'webp', width: 240 });
   .needs {
     color: var(--ink-3);
     font-size: var(--t-micro);
+  }
+  /* which of the two ways the command is: the Mac app is the button under it */
+  .route {
+    color: var(--ink-2);
+    font-size: var(--t-small);
+    font-weight: 600;
   }
   .actions {
     display: flex;

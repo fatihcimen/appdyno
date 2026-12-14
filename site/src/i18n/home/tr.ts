@@ -6,6 +6,7 @@ export const tr: HomeWords = {
     title: 'Yapay zekâ ajanınıza bir telefon verin.',
     sub: 'Kodlama ajanınız gerçek iOS ve Android uygulamalarını kullansın, çökmeleri yeniden üretsin, performansı ölçsün ve mobil hataları gerileme testlerine dönüştürsün.',
     where: 'Simulator’da, emulator’da ve gerçek telefonda; Mac’inizden. Açık kaynak.',
+    route: 'Yapay zekâ istemciniz için, bir terminalde:',
     mac: 'Mac için indirin',
     macNeeds: 'Apple silicon, macOS 13.5 ya da daha yenisi',
     demo: 'Çalıştırmayı izleyin',
@@ -36,7 +37,7 @@ export const tr: HomeWords = {
     fix: 'Düzeltme: discounts[min(quantity, discounts.count - 1)]',
     placed: 'Order placed: $41.33',
     times:
-      'Çağrı süreleri, kayıttaki terminalin gösterdiği gibi: docs/images/checkout.webp, appdyno 1.2, iOS 27.2’de bir iPhone 17 Pro simulator’ı, 2026-11-13. Karelerinden okundu, bu sayfada ölçülmedi.',
+      'Çağrı süreleri, README’deki kaydın terminalinin gösterdiği gibi: appdyno 1.2, iOS 27.2’de bir iPhone 17 Pro simulator’ı, 2026-11-13. Karelerinden okundu, bu sayfada ölçülmedi.',
   },
   outcomes: {
     title: 'Hata ayıklayın, test edin, ölçün, otomatikleştirin.',

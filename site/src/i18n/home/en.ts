@@ -4,6 +4,7 @@ export const en = {
     title: 'Give your AI agent a phone.',
     sub: 'Let your coding agent drive real iOS and Android apps, reproduce crashes, measure performance and turn mobile bugs into regression tests.',
     where: 'On simulators, emulators and real phones, from your Mac. Open source.',
+    route: 'For your AI client, in a terminal:',
     mac: 'Download for Mac',
     macNeeds: 'Apple silicon, macOS 13.5 or newer',
     demo: 'Watch the run',
@@ -34,7 +35,7 @@ export const en = {
     fix: 'The fix: discounts[min(quantity, discounts.count - 1)]',
     placed: 'Order placed: $41.33',
     times:
-      'Call times as the terminal in the recording shows them: docs/images/checkout.webp, appdyno 1.2, an iPhone 17 Pro simulator on iOS 27.2, 2026-11-13. Read from its frames, not timed on this page.',
+      'Call times as the terminal in the README’s recording shows them: appdyno 1.2, an iPhone 17 Pro simulator on iOS 27.2, 2026-11-13. Read from its frames, not timed on this page.',
   },
   outcomes: {
     title: 'Debug, test, measure, automate.',
