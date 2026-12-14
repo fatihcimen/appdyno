@@ -1,4 +1,4 @@
-import { pause } from '../call.js';
+import { sleep } from '../call.js';
 import type { Device } from '../device.js';
 import type { FrameStats } from '../frames.js';
 import type { Measured } from '../measure.js';
@@ -205,13 +205,16 @@ export function measuredLive(
           if (!(on as boolean)) break;
           onSample(sample);
           // a stop ends the wait for the next second: a window closed waited out the rest of it, up to a second,
-          // and one opened again on the same device waited with it
+          // and one opened again on the same device waited with it. The wait is the source's own: a cancel of the call
+          // that started it ended the source under the window it feeds, and left its rejection unhandled
           await Promise.race([
-            pause(Math.max(0, everyMs - (Date.now() - began))),
+            sleep(Math.max(0, everyMs - (Date.now() - began))),
             new Promise<void>((r) => (wake = () => r())),
           ]);
         }
       })();
+      // what ends it is the stop's to say: held meanwhile, so that nothing goes unhandled before the stop asks
+      running.catch(() => undefined);
       return Promise.resolve(async () => {
         on = false;
         wake();

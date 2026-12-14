@@ -1,6 +1,7 @@
 import { describe, expect, it, vi, type Mock } from 'vitest';
 import {
   Cannot,
+  inCall,
   measuredLive,
   type Device,
   type LiveField,
@@ -364,5 +365,27 @@ describe("a device's numbers each second", () => {
     answer();
     await stopped;
     expect(ended).toBe(true);
+  });
+});
+
+describe('a source a call started', () => {
+  it("goes on past that call's cancel, which ends it no more than the window it feeds: only its stop does", async () => {
+    const cancel = new AbortController();
+    const seen: LiveSample[] = [];
+    const unhandled = vi.fn();
+    process.on('unhandledRejection', unhandled);
+    try {
+      const stop = await inCall({ signal: cancel.signal }, () =>
+        measuredLive(device(), undefined, 20).start((sample) => {
+          seen.push(sample);
+          if (seen.length === 1) cancel.abort();
+        }),
+      );
+      await vi.waitFor(() => expect(seen.length).toBeGreaterThanOrEqual(3), { timeout: 5_000 });
+      await stop();
+      expect(unhandled).not.toHaveBeenCalled();
+    } finally {
+      process.off('unhandledRejection', unhandled);
+    }
   });
 });
