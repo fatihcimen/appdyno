@@ -197,6 +197,8 @@ static NSString *_Nullable textOf(id value) {
   if (on && url) [self drawQr:url];
   _paired.hidden = !on || !paired;
   _paired.stringValue = paired ? MVFormat(@"Paired: %@", @[paired]) : @"";
+  // a name too long for its line is whole under the pointer
+  _paired.toolTip = paired ? _paired.stringValue : nil;
   NSString *note = fault ? MVSentence(fault) : nil;
   if (!note && on && [phone[@"moved"] boolValue]) note = MVWord(@"The port the iPhone was set to was taken: set its proxy to this one.");
   if (!note && on && !paired && !url) note = MVWord(@"This QR has expired. Make a new one to pair the iPhone.");

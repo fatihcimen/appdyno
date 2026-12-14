@@ -82,6 +82,14 @@ void MVCheckNetworkPhone(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
   MVLook(window, @"phone-paired");
   NSView *drawn = [card valueForKey:@"_card"], *start = [pane valueForKey:@"_card"];
   MVCheck(@"phone: under the card that starts a capture, its edges under that card's, in the middle", MVStands(start, pane) && sameEdges(drawn, start), [NSString stringWithFormat:@"%@ under %@", NSStringFromRect([drawn convertRect:drawn.bounds toView:nil]), NSStringFromRect([start convertRect:start.bounds toView:nil])]);
+  // a phone's name too long for its line: cut short on it, whole in its tooltip, the card's own words and Unpair whole
+  NSString *longName = @"Ada Lovelace's iPhone 16 Pro Max, the one on the desk by the window";
+  [pane show:onWith(nil, longName)];
+  [pane.window layoutIfNeeded];
+  NSTextField *pairedField = (NSTextField *)paired;
+  BOOL shortened = pairedField.intrinsicContentSize.width > NSWidth(pairedField.frame) + 0.5;
+  MVCheck(@"phone: a paired name too long for its line is cut short there and whole in its tooltip, Unpair beside it", shortened && [pairedField.toolTip isEqual:MVFormat(@"Paired: %@", @[longName])] && MVStands(unpair, pane) && sameEdges(drawn, start), [NSString stringWithFormat:@"%@ in %.0f of %.0f", pairedField.toolTip, NSWidth(pairedField.frame), pairedField.intrinsicContentSize.width]);
+  [pane show:onWith(nil, @"192.0.2.30")];
   [window pokeClick:@"networkPhoneDetails"];
   MVPump(0.1);
   MVCheck(@"phone: its details, clicked open, show where it listens and a new QR in place of the QR, and stay open as it is told again", !card.folded && MVStands(where, pane) && MVStands(fresh, pane), nil);
