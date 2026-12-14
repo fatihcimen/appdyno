@@ -162,5 +162,12 @@ describe("Settings' switch for notices", () => {
       { op: 'hub', notices: false },
       { op: 'hub', figma: { saved: false, cache: { frames: 0, bytes: 0 } } },
     ]);
+    // a keychain that fails as it is read is said, and no promise is left to reject
+    figmaWays({
+      tool: () => Promise.reject(Object.assign(new Error('the keychain is locked'), { code: 36 })),
+    });
+    expect(part.onWindow({ op: 'hub', action: 'figma', do: 'status' })).toBe(true);
+    await vi.waitFor(() => expect(told).toHaveLength(3));
+    expect(told[2]).toMatchObject({ op: 'note' });
   });
 });

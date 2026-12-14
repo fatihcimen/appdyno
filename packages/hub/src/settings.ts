@@ -81,7 +81,10 @@ export function windowSettings(session: () => { tell(m: ViewerOrder): void }) {
   return {
     onWindow(m: WindowControl): boolean {
       if (m.op !== 'hub' || (m.action !== 'notices' && m.action !== 'figma')) return false;
-      void settingsAsked(m, (told) => session().tell(told));
+      // a keychain that fails as it is read is said on the window, as the hub's own notes are
+      settingsAsked(m, (told) => session().tell(told)).catch((e: unknown) => {
+        session().tell({ op: 'note', text: e instanceof Error ? e.message : String(e) });
+      });
       return true;
     },
   };
