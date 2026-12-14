@@ -68,17 +68,22 @@ const turnStep = (device: Device, rotation: 0 | 1 | 2 | 3) => {
   return value && stepOf('setting', {}, { name: 'orientation', value });
 };
 
-/** What the pane shows of the recording: its lines, and its steps in a person's words with when each was written. */
+/**
+ * What the pane shows of the recording: its lines, and its steps in a person's words with when each was written; while
+ * it records, since when, and where Stop will save it, said before it does.
+ */
 const flowShown = (
   r: Recording | undefined,
   on: boolean,
   starting: boolean,
   known: ReturnType<typeof recordedSteps>,
+  device: Device,
+  hardware: DeviceHardware | undefined,
 ) => ({
   op: 'flow' as const,
   on,
   starting,
-  ...(on && { since: known.began() }),
+  ...(on && { since: known.began(), saves: savedTo(device, hardware, false).where }),
   lines: r?.state.steps.map(stepLine) ?? [],
   look: r ? flagged(r.flow()) : [],
   steps: r ? known.rows(r.flow(), true) : [],
@@ -178,13 +183,8 @@ export function windowFlow(
   const wanted = () => follow.want(recording || inspecting || auditing || following.size > 0);
   const sizeOf = (screen: Screen) => shownSize(device.hello?.screen, screen.window);
 
-  // while it records, where Stop will save it, said before it does
   const tellFlow = (r: Recording | undefined, extra: Record<string, unknown> = {}) =>
-    session().tell({
-      ...flowShown(r, recording, starting, known),
-      ...(recording && { saves: savedTo(device, hardware, false).where }),
-      ...extra,
-    });
+    session().tell({ ...flowShown(r, recording, starting, known, device, hardware), ...extra });
   const replays = windowReplay(ctx, device, known.names, (m) => session().tell(m));
 
   const steps = windowSteps({
