@@ -107,6 +107,10 @@ void MVCheckDevice(void);
 @class MVDevicePane, MVHub, MVWindow;
 /// The Device pane's Trust a Certificate: its row, its sheets, its badge.
 void MVCheckCertificate(MVWindow *window, MVDevicePane *pane, NSMutableArray<NSDictionary *> *sent);
+/// The Device pane's fold, filter, queue and presets, on the same pane.
+void MVCheckDeviceSettings(MVWindow *window, MVDevicePane *pane, NSMutableArray<NSDictionary *> *sent);
+/// The Device pane's times against their budgets: every row filtered as a person types, and its fold opened.
+void MVCheckDeviceSpeed(void);
 /// What the sheet on a window says, its words and its buttons, and its buttons whose words are cut; ended with
 /// `answer`, or left where none.
 NSArray<NSString *> *MVSheetSays(MVWindow *window, NSModalResponse answer, NSString *_Nullable *_Nullable cut);

@@ -217,10 +217,8 @@ void MVCheckDevice(void) {
                       @"text": @""}];
   [sent removeAllObjects];
   [pane set:@"dark_mode" to:@"on"];
-  [pane set:@"text_size" to:@"1.5"];
   NSDictionary *args = sent.firstObject[@"args"];
   MVCheck(@"device: a switch sends its condition by the op's names, once, until its answer comes", sent.count == 1 && [sent[0][@"name"] isEqual:@"deviceSet"] && [args[@"name"] isEqual:@"dark_mode"] && [args[@"value"] isEqual:@"on"] && pane.answer.waiting, sent.description);
-  MVCheck(@"device: what a person moved meanwhile is not sent", [[pane shown:@"text_size"] isEqual:@"1.5"], nil);
   [pane show:@{@"op": @"answer",
                @"name": @"device",
                @"ok": @YES,
@@ -232,7 +230,6 @@ void MVCheckDevice(void) {
                                   @"changed": @YES}]}];
   NSString *done = MVFormat(@"%@ is now %@", @[MVWord(@"Dark Mode"), MVWord(@"On")]);
   MVCheck(@"device: what was done is said in a person's words, and the row reads as the device now does", [pane.answer.said isEqual:done] && [[pane shown:@"dark_mode"] isEqual:@"on"] && !pane.answer.waiting, pane.answer.said);
-  MVCheck(@"device: and what was moved meanwhile stands again as the device reads it", [[pane shown:@"text_size"] isEqual:@"1.3"], [pane shown:@"text_size"]);
   [sent removeAllObjects];
   [pane set:@"proxy" to:@""];
   MVCheck(@"device: an empty proxy is none", [sent.firstObject[@"args"][@"value"] isEqual:@"none"], sent.description);
@@ -287,35 +284,7 @@ void MVCheckDevice(void) {
                @"conditions": back}];
   NSString *put = MVFormat(@"Restored: %@", @[[@[MVWord(@"Dark Mode"), MVWord(@"Text Size")] componentsJoinedByString:@", "]]);
   MVCheck(@"device: and says what went back, after which it has nothing to put back", [pane.answer.said isEqual:put] && !MVFindControl(window.nsWindow.contentView, @"deviceBack").enabled, pane.answer.said);
-  // presets: the one chosen applied by the op, and what is changed now saved under a name typed, each by a real click
-  [pane show:@{@"op": @"answer",
-               @"name": @"device",
-               @"presets": @[@{@"name": @"night", @"line": @"dark_mode=on text_size=1.3"}]}];
-  [sent removeAllObjects];
-  [window pokeClick:@"devicePresetApply"];
-  MVPump(0.1);
-  MVCheck(@"device: Apply sends the preset chosen to set_device, by name", [sent.lastObject[@"name"] isEqual:@"deviceSet"] && [sent.lastObject[@"args"] isEqual:@{@"name": @"preset", @"value": @"night"}] && pane.answer.waiting, sent.description);
-  [pane show:@{@"op": @"answer",
-               @"name": @"device",
-               @"ok": @YES,
-               @"text": @"Preset night: dark_mode: on; text_size: 1.3\nskipped: network (a simulator uses the Mac's network)",
-               @"conditions": @[@{@"name": @"dark_mode",
-                                  @"value": @"on",
-                                  @"on": @YES,
-                                  @"changed": @YES}]}];
-  NSString *applied = MVFormat(@"Applied %@: %@", @[@"night", [NSString stringWithFormat:@"%@ %@", MVWord(@"Dark Mode"), MVWord(@"On")]]);
-  MVCheck(@"device: a preset's answer names each condition by its title as it now stands, and what it skipped under it", [pane.answer.said isEqual:applied] && [pane.answer.hint containsString:@"skipped: network"] && [[pane shown:@"dark_mode"] isEqual:@"on"], pane.answer.said);
-  [sent removeAllObjects];
-  NSTextField *presetName = [pane valueForKey:@"_presetName"];
-  presetName.stringValue = @"day";
-  [window pokeClick:@"devicePresetSave"];
-  MVPump(0.1);
-  MVCheck(@"device: Save Current sends the name typed, to save what is changed now", [sent.lastObject[@"args"] isEqual:@{@"name": @"preset", @"title": @"day"}], sent.description);
-  [pane show:@{@"op": @"answer",
-               @"name": @"device",
-               @"ok": @YES,
-               @"text": @"Saved preset day: dark_mode=on"}];
-  // as it was before the preset, so that what is put back later is the certificate's alone
+  // as it stood before, so that what is put back later is the certificate's alone
   [pane show:@{@"op": @"answer",
                @"name": @"device",
                @"conditions": @[@{@"name": @"dark_mode",
@@ -446,4 +415,5 @@ void MVCheckDevice(void) {
                                   @"changed": @YES}]}];
   MVCheck(@"device: and one it took clears it", note.hidden && spin.hidden, note.stringValue);
   MVCheckCertificate(window, pane, sent);
+  MVCheckDeviceSettings(window, pane, sent);
 }
