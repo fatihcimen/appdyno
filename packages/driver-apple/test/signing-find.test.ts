@@ -276,7 +276,7 @@ describe('the team that signs an iPhone runner', () => {
 });
 
 describe("Xcode's teams", () => {
-  it('are read by id and free flag, every account once, and no name is kept', () => {
+  it('are read by id and free flag, every account once, and named only where the window asks', () => {
     const xml = plistXml({
       IDEProvisioningTeamByIdentifier: {
         'account-1': [
@@ -296,6 +296,11 @@ describe("Xcode's teams", () => {
       { id: B, free: false },
     ]);
     expect(JSON.stringify(teamsIn(xml))).not.toContain('Company');
+    // a person's own window says them as Xcode does, and only it asks for them
+    expect(teamsIn(xml, true)).toEqual([
+      { id: A, free: true, name: 'Someone (Personal Team)' },
+      { id: B, free: false, name: 'A Company' },
+    ]);
     expect(teamsIn(plistXml({ Other: 1 }))).toBeUndefined();
     expect(teamsIn('not a plist')).toBeUndefined();
   });

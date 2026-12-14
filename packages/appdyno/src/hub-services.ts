@@ -217,7 +217,7 @@ async function connectPlace(
   const phones = await listedPhones(o.providers ?? [], (s) => ownSwitches(adb, s), o.allowed);
   const has = (tool: string) => !known.some((c) => c.name === tool && !c.ok);
   const guide = guideFor(o.providers ?? [], { usb: await usbPhones(), phones, has });
-  // the teams that could sign an iPhone's runner, by their ids, and the one chosen
+  // the teams that could sign an iPhone's runner, by their ids and names as Xcode shows them, and the one chosen
   const kept = keptTeam.read()?.team;
   const signing =
     guide.maker === 'apple' ? { teams: (await teams()) ?? [], ...(kept && { team: kept }) } : {};
@@ -270,7 +270,7 @@ export function hubServices(o: ServicesOptions): HubServices {
   let teams: Promise<XcodeTeam[] | undefined> | undefined;
   const look = async (fresh: boolean) => {
     if (fresh) teams = undefined;
-    return connectPlace(o, await found(fresh), fromApp, () => (teams ??= xcodeTeams()));
+    return connectPlace(o, await found(fresh), fromApp, () => (teams ??= xcodeTeams(true)));
   };
 
   /** The pool, told while a window watches it, one read at a time: a read that fails is told at the next. */

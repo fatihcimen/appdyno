@@ -6,10 +6,10 @@ import { DeviceError } from '@appdyno/protocol';
 import { parsePlist } from './usbmux.js';
 
 /**
- * A team Xcode's accounts hold: its id, and whether it is a free Personal Team. Its name is never read: answers and
- * files name a team by its id alone.
+ * A team Xcode's accounts hold: its id, and whether it is a free Personal Team. Answers and files name a team by its id
+ * alone; its name, a person's own or their company's, is read only for the person's own window, which says it as Xcode does.
  */
-export type XcodeTeam = { id: string; free: boolean };
+export type XcodeTeam = { id: string; free: boolean; name?: string };
 
 /** A team's id as Apple gives it. */
 export const TEAM_ID = /^[A-Z0-9]{10}$/;
@@ -18,7 +18,7 @@ export const TEAM_ID = /^[A-Z0-9]{10}$/;
  * The teams in Xcode's preferences, from `defaults export com.apple.dt.Xcode -`: every account's, once each. Undefined
  * where they cannot be read, so the person is asked for an id as before.
  */
-export function teamsIn(xml: string): XcodeTeam[] | undefined {
+export function teamsIn(xml: string, named = false): XcodeTeam[] | undefined {
   try {
     const prefs = parsePlist(xml) as Record<string, unknown>;
     const byAccount = prefs.IDEProvisioningTeamByIdentifier;
@@ -29,7 +29,13 @@ export function teamsIn(xml: string): XcodeTeam[] | undefined {
         const id = typeof t.teamID === 'string' ? t.teamID : '';
         // a boolean in the file; 0 or 1 where another writer put a number
         const free = t.isFreeProvisioningTeam === true || t.isFreeProvisioningTeam === 1;
-        if (TEAM_ID.test(id)) teams.set(id, { id, free: free || teams.get(id)?.free === true });
+        const name = named && typeof t.teamName === 'string' ? t.teamName.trim() : '';
+        if (TEAM_ID.test(id))
+          teams.set(id, {
+            id,
+            free: free || teams.get(id)?.free === true,
+            ...((name || teams.get(id)?.name) && { name: name || teams.get(id)?.name }),
+          });
       }
     return [...teams.values()];
   } catch {
@@ -37,13 +43,13 @@ export function teamsIn(xml: string): XcodeTeam[] | undefined {
   }
 }
 
-/** Xcode's teams, read only: Xcode need not be running. */
-export const xcodeTeams = (): Promise<XcodeTeam[] | undefined> =>
+/** Xcode's teams, read only: Xcode need not be running. `named` for the person's own window alone. */
+export const xcodeTeams = (named = false): Promise<XcodeTeam[] | undefined> =>
   run('defaults', ['export', 'com.apple.dt.Xcode', '-'], {
     timeout: 10_000,
     maxBuffer: 64 * 1024 * 1024,
   }).then(
-    ({ stdout }) => teamsIn(stdout),
+    ({ stdout }) => teamsIn(stdout, named),
     () => undefined,
   );
 
