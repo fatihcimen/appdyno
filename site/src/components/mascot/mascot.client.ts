@@ -56,6 +56,11 @@ const wake = () => {
   const all: Parts = { layer, view, body, still };
   scene = import('./stage.ts')
     .then(({ open }) => open(all))
+    // the buttons come with the dragon itself, not before it: until then there is nothing to rest
+    .then((opened) => {
+      show(true);
+      return opened;
+    })
     // no WebGL, or a model that did not come: the picture stays, and there is nothing to send to rest
     .catch(() => {
       show(false);
@@ -83,7 +88,8 @@ still.addEventListener('change', () => {
 });
 
 if (mayMove()) {
-  show(true);
+  // one who sent it to rest before is offered to wake it at once
+  show(resting());
   const start = () => {
     if (resting() || !mayMove()) return;
     if ('requestIdleCallback' in window) requestIdleCallback(wake, { timeout: 2000 });

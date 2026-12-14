@@ -191,10 +191,17 @@ const still = await getImage({ src: dyno, format: 'webp', width: 240 });
     margin-top: var(--s-3);
     max-width: 60ch;
   }
+  /* a short window: less room over the hero, so its actions are in the first screen */
+  @media (min-width: 901px) and (max-height: 820px) {
+    .hero {
+      padding-top: calc(var(--mascot) * 0.6);
+    }
+  }
   @media (max-width: 900px) {
     .hero {
       grid-template-columns: minmax(0, 1fr);
-      gap: var(--s-7);
+      /* the dragon stands on the picture: the text above keeps clear of it */
+      gap: calc(var(--mascot) * 1.25 + var(--s-4));
     }
     h1 {
       max-width: 14ch;
