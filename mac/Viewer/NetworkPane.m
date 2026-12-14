@@ -144,6 +144,8 @@ static NSArray<NSString *> *namesOf(id said) {
   MVHoldContent(_cardWords);
   _bodies = MVCheckbox(MVWord(@"Keep headers and bodies"), self, @selector(bodiesChosen:));
   _bodies.identifier = @"networkBodies";
+  // the least a pointer is sure to land on, its row as tall
+  [_bodies.heightAnchor constraintGreaterThanOrEqualToConstant:20].active = YES;
   _bodies.toolTip = MVWord(@"Keeps each request's headers and text bodies until a new capture or a clear");
   // on unless a person turned it off: a request's detail is what one opens it for
   _bodies.state = [MVDefaults() objectForKey:kBodiesKept] && ![MVDefaults() boolForKey:kBodiesKept] ? NSControlStateValueOff : NSControlStateValueOn;

@@ -77,6 +77,9 @@ static NSString *_Nullable textOf(id value) {
     _fold.accessibilityLabel = _fold.toolTip = MVWord(@"Show Details");
     _fold.target = self;
     _fold.action = @selector(folded:);
+    // the least a pointer is sure to land on, its triangle in the middle of it
+    [_fold.widthAnchor constraintGreaterThanOrEqualToConstant:20].active = YES;
+    [_fold.heightAnchor constraintGreaterThanOrEqualToConstant:20].active = YES;
     NSStackView *title = [NSStackView stackViewWithViews:@[_fold, MVText(@"iPhone over Wi-Fi", MVStyleStrong)]];
     title.spacing = 2;
     _paired = MVText(@"", MVStyleBody);
@@ -184,7 +187,7 @@ static NSString *_Nullable textOf(id value) {
   _steps.hidden = !on || _compact || folded;
   _unpair.hidden = !paired;
   _fresh.hidden = !on || url || folded;
-  _buttons.hidden = _unpair.hidden && _fresh.hidden;
+  _buttons.hidden = _fresh.hidden;
 }
 
 /// The QR of a code, made once and off the main thread: the first takes CoreImage's start, tens of milliseconds.

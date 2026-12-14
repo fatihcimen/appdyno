@@ -172,6 +172,8 @@ static NSView *named(NSString *label, NSView *control) {
     // a hidden value is edited as it was sent: the switch stands where the refusal of one sends a person
     _shows = [NSButton checkboxWithTitle:MVWord(@"Show Real Values") target:self action:@selector(realChosen:)];
     _shows.identifier = @"networkHeldReal";
+    // the least a pointer is sure to land on, its row as tall
+    [_shows.heightAnchor constraintGreaterThanOrEqualToConstant:20].active = YES;
     // its time and more of it; then what lets it go, beside the switch a refusal sends a person to
     NSView *top = MVPaneStack(@[MVPlaceRow(_say, @[_longer]), MVPlaceRow(_shows, @[_go, _fail, _again, _cancel])], 8);
     NSStackView *fields = MVPaneStack(@[_requestRow, _statusRow, named(@"Headers, one a line", headers), named(@"Body", body)], 8);
