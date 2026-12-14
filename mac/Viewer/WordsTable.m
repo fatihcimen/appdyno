@@ -226,6 +226,8 @@ const MVWordRow MVWordTable[] = {
     {"It has shipped", "Kargoya verildi"},
     {"A link, or a file on this Mac", "Bir bağlantı ya da bu Mac'teki bir dosya"},
     {"key=value, a line each", "anahtar=değer, her biri bir satırda"},
+    {"Return begins a new line; ⌘Return sends", "Return yeni bir satır açar; ⌘Return gönderir"},
+    {"Sends the push: ⌘Return in any field, Return in a one-line one", "Bildirimi gönderir: her alanda ⌘Return, tek satırlık bir alanda Return"},
     {"Alert", "Uyarı"},
     {"Background", "Arka plan"},
     {"Rich", "Zengin"},

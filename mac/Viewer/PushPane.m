@@ -101,12 +101,11 @@ static NSTextField *formNote(void) {
     mode.accessibilityLabel = MVWord(@"What is sent");
     _inputs = @{
       @"title": MVSendField(@"push:title", @"Order 42", @"Title", self, @selector(sendPush:)),
-      @"body": MVSendField(@"push:body", @"It has shipped", @"Body", self, @selector(sendPush:)),
+      // a body may run to lines, and data takes a key a line: Return begins one there, and ⌘Return sends
+      @"body": MVLinesFieldNamed(@"push:body", @"It has shipped", @"Body", self),
       @"image": MVSendField(@"push:image", @"A link, or a file on this Mac", @"Image", self, @selector(sendPush:)),
-      @"data": MVSendField(@"push:data", @"key=value, a line each", @"Data", self, @selector(sendPush:)),
+      @"data": MVLinesFieldNamed(@"push:data", @"key=value, a line each", @"Data", self),
     };
-    // lines of their own, by Option-Return: a body may run to lines, and data takes a key a line
-    for (NSString *name in @[@"body", @"data"]) _inputs[name].usesSingleLineMode = NO;
     NSScrollView *scroll = [NSTextView scrollableTextView];
     scroll.drawsBackground = NO;
     _payload = scroll.documentView;
@@ -121,6 +120,10 @@ static NSTextField *formNote(void) {
     NSView *payloadCard = MVCard(scroll, 6);
     _send = MVPlacePrimary(@"Send", @"pushGo", self, @selector(sendPush:));
     _send.accessibilityLabel = MVControlTitle(@"push");
+    // from any field, Body's and Data's too, where Return begins a line
+    _send.keyEquivalent = @"\r";
+    _send.keyEquivalentModifierMask = NSEventModifierFlagCommand;
+    _send.toolTip = MVWord(@"Sends the push: ⌘Return in any field, Return in a one-line one");
     _send.enabled = NO;
     _answer = [MVAnswerView new];
     _tokenCard = [self tokenCard];
@@ -134,7 +137,10 @@ static NSTextField *formNote(void) {
       @[none, _tokenCard],
       @[none, mode],
     ] mutableCopy];
-    for (int i = 0; i < kFieldCount; i++) [rows addObject:@[MVText(_inputs[kFields[i]].accessibilityLabel, MVStyleStrong), MVFieldPlate(_inputs[kFields[i]], nil)]];
+    for (int i = 0; i < kFieldCount; i++) {
+      NSTextField *field = _inputs[kFields[i]];
+      [rows addObject:@[MVText(field.accessibilityLabel, MVStyleStrong), [field isKindOfClass:MVLinesField.class] ? MVLinesPlate((MVLinesField *)field) : MVFieldPlate(field, nil)]];
+    }
     [rows addObject:@[payloadCard, none]];
     [rows addObject:@[none, _send]];
     _form = [NSGridView gridViewWithViews:rows];
@@ -151,6 +157,13 @@ static NSTextField *formNote(void) {
     [_form columnAtIndex:1].xPlacement = NSGridCellPlacementFill;
     [_form cellForView:mode].xPlacement = NSGridCellPlacementLeading;
     [_form cellForView:_send].xPlacement = NSGridCellPlacementTrailing;
+    // a field of lines has its name on the line of its first, however many it grows to
+    for (int i = 0; i < kFieldCount; i++) {
+      if (![_inputs[kFields[i]] isKindOfClass:MVLinesField.class]) continue;
+      NSGridCell *name = [_form cellAtColumnIndex:0 rowIndex:kRowFields + i];
+      name.yPlacement = NSGridCellPlacementNone;
+      name.customPlacementConstraints = @[[name.contentView.firstBaselineAnchor constraintEqualToAnchor:_inputs[kFields[i]].firstBaselineAnchor]];
+    }
     // a payload is edited the width of the pane
     [_form mergeCellsInHorizontalRange:NSMakeRange(0, 2) verticalRange:NSMakeRange(kRowPayload, 1)];
     [_form cellAtColumnIndex:0 rowIndex:kRowPayload].xPlacement = NSGridCellPlacementFill;
@@ -376,6 +389,14 @@ static NSTextField *formNote(void) {
 - (void)modeChosen:(NSButton *)sender {
   _raw = sender.tag == 1;
   [self showRows];
+}
+
+/// Return in Body or Data begins a line, as Option-Return did. ⌘Return is Send's, which takes it first where it can send:
+/// where it cannot, it begins no line either.
+- (BOOL)control:(NSControl *)control textView:(NSTextView *)text doCommandBySelector:(SEL)command {
+  if (![control isKindOfClass:MVLinesField.class] || command != @selector(insertNewline:)) return NO;
+  if (!(NSApp.currentEvent.modifierFlags & NSEventModifierFlagCommand)) [text insertNewlineIgnoringFieldEditor:self];
+  return YES;
 }
 
 /// What the type takes, filled: a payload replaces the fields, as the op has it. Return in the app's field before its

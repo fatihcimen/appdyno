@@ -6,6 +6,15 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+/// A field of the form whose words run to lines: it grows with them, as many as a few, then scrolls.
+@interface MVLinesField : NSTextField
+@end
+
+/// One named as a pane's fields are, its delegate the pane, which says what Return does in it.
+MVLinesField *MVLinesFieldNamed(NSString *name, NSString *placeholder, NSString *label, id<NSTextFieldDelegate> delegate);
+/// It on a plate as the form's other fields are, the plate as tall as its lines.
+NSView *MVLinesPlate(MVLinesField *field);
+
 @interface MVPushPane () <NSTextFieldDelegate> {
   NSTextField *_app, *_how, *_cannot, *_token, *_tokenNote;
   NSString *_template, *_front;
