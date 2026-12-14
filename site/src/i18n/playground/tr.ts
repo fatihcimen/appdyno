@@ -30,7 +30,7 @@ export const tr: PlaygroundWords = {
     evidence: 'Kanıt',
     cause: 'Neden',
     flow: 'Flow',
-    replay: 'Yeniden',
+    replay: 'Yeniden oynat',
     verdict: 'Sonuç',
   },
   transcript: 'Ajanın gönderdikleri ve gelen yanıtlar',

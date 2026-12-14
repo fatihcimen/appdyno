@@ -28,7 +28,7 @@ export const tr: HomeWords = {
       { name: 'Kanıt', what: 'Uygulamanın son log satırları yanıtla gelir.' },
       { name: 'Neden', what: 'Crash raporu fonksiyonun adını verir.' },
       { name: 'Flow', what: 'Aynı dokunuşlar, commit ettiğiniz bir dosya olarak.' },
-      { name: 'Yeniden', what: 'Model olmadan yeniden çalışır; burada ya da CI’da.' },
+      { name: 'Yeniden oynat', what: 'Model olmadan yeniden çalışır; burada ya da CI’da.' },
       { name: 'Sonuç', what: 'Düzeltmeye kadar başarısız, sonra geçer.' },
     ],
     prompt: 'dev.appdyno.shop’u aç, üç paket kahve çekirdeği al ve neyin bozulduğunu söyle.',
