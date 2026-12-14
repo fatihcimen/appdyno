@@ -44,8 +44,16 @@ static NSString *heardAs(NSView *view) {
 }
 
 /// Every control under a view that shows and that a person who hears the window would hear nothing of.
+/// An outline's disclosure triangle, AppKit's own, on a row that opens: VoiceOver reads the row as one that opens, which
+/// ←/→ open, and has no word for the triangle beside it.
+static BOOL triangleOfRowThatOpens(NSView *view) {
+  NSOutlineView *outline = [view.superview.superview isKindOfClass:NSOutlineView.class] ? (NSOutlineView *)view.superview.superview : nil;
+  NSInteger row = [view.superview isKindOfClass:NSTableRowView.class] ? [outline rowForView:view.superview] : -1;
+  return [view.identifier isEqual:NSOutlineViewDisclosureButtonKey] && row >= 0 && [outline isExpandable:[outline itemAtRow:row]] && [outline.accessibilityRole isEqual:NSAccessibilityOutlineRole];
+}
+
 static void unnamed(NSView *view, NSMutableOrderedSet<NSString *> *found) {
-  if (view.isHiddenOrHasHiddenAncestor) return;
+  if (view.isHiddenOrHasHiddenAncestor || triangleOfRowThatOpens(view)) return;
   BOOL field = [view isKindOfClass:NSTextField.class] && ((NSTextField *)view).editable;
   BOOL control = [view isKindOfClass:NSButton.class] || [view isKindOfClass:NSSwitch.class] || [view isKindOfClass:NSSegmentedControl.class] || [view isKindOfClass:NSSlider.class] || field;
   if (control && !heardAs(view).length) [found addObject:[NSString stringWithFormat:@"%@ %@", view.className, view.identifier ?: @"(no name)"]];

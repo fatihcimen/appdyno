@@ -18,6 +18,8 @@ static NSMutableOrderedSet<NSString *> *gPartial;
 static void small(NSView *view, NSString *surface) {
   // a search field's own buttons are the system's, drawn at the size it gives every search field
   if (view.isHiddenOrHasHiddenAncestor || [view isKindOfClass:NSSearchField.class]) return;
+  // an outline's disclosure triangle is AppKit's own, at AppKit's size: its row is what VoiceOver reads, and ←/→ open it
+  if ([view.identifier isEqual:NSOutlineViewDisclosureButtonKey] && [view.superview isKindOfClass:NSTableRowView.class] && [view.superview.superview isKindOfClass:NSOutlineView.class]) return;
   BOOL control = [view isKindOfClass:NSButton.class] || [view isKindOfClass:NSSegmentedControl.class] || [view isKindOfClass:NSSwitch.class] || [view isKindOfClass:NSSlider.class];
   NSSize size = view.frame.size;
   if (control && (size.width < 20 || size.height < 20))
@@ -133,7 +135,25 @@ void MVCheckKnown(NSString *name, NSDictionary<NSString *, NSString *> *found, N
   MVCheck([name stringByAppendingString:@": and what is known holds none fixed"], !fixed.count, [[fixed.allObjects sortedArrayUsingSelector:@selector(compare:)] componentsJoinedByString:@"; "]);
 }
 
+/// The triangle let through above is an outline's own alone: a button as small in an outline's row, by any other name, is
+/// still found.
+static void checkTriangleOnly(void) {
+  NSOutlineView *outline = [[NSOutlineView alloc] initWithFrame:NSMakeRect(0, 0, 200, 38)];
+  NSTableRowView *row = [[NSTableRowView alloc] initWithFrame:outline.bounds];
+  [outline addSubview:row];
+  for (NSString *name in @[NSOutlineViewDisclosureButtonKey, @"rowOwn"]) {
+    NSButton *button = [[NSButton alloc] initWithFrame:NSMakeRect(0, 0, 13, 38)];
+    button.identifier = name;
+    [row addSubview:button];
+  }
+  small(outline, @"rules trial");
+  NSArray<NSString *> *found = [[gSmall.allKeys filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"SELF BEGINSWITH 'rules trial: '"]] sortedArrayUsingSelector:@selector(compare:)];
+  [gSmall removeObjectsForKeys:found];
+  MVCheck(@"sweep: an outline's own triangle is let through at its size, and a button as small by another name is not", [found isEqual:@[@"rules trial: NSButton rowOwn"]], [found componentsJoinedByString:@"; "]);
+}
+
 void MVRulesCheck(void) {
+  checkTriangleOnly();
   NSMutableDictionary<NSString *, NSString *> *sized = [NSMutableDictionary dictionary];
   for (NSString *found in gSmall) sized[found] = [NSString stringWithFormat:@"%@ %@", found, gSmall[found]];
   MVCheckKnown(@"sweep: each control a person clicks is at least 20×20 points, but for those known before 1.6", sized, knownSmall());
