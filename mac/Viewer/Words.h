@@ -10,6 +10,9 @@ typedef struct {
 /// One table, in a file for each of the larger parts.
 extern const MVWordRow MVWordTable[], MVWordTableClients[], MVWordTableHelp[], MVWordTableConnect[], MVWordTableDevice[], MVWordTablePanes[], MVWordTableMenus[], MVWordTablePaths[], MVWordTablePool[], MVWordTableNetwork[], MVWordTableAccessibility[], MVWordTableActivity[], MVWordTablePerf[], MVWordTableFlow[], MVWordTableDesign[];
 extern const size_t MVWordCount, MVWordCountClients, MVWordCountHelp, MVWordCountConnect, MVWordCountDevice, MVWordCountPanes, MVWordCountMenus, MVWordCountPaths, MVWordCountPool, MVWordCountNetwork, MVWordCountAccessibility, MVWordCountActivity, MVWordCountPerf, MVWordCountFlow, MVWordCountDesign;
+/// The Inspector's Logs, Data, Views and Apps panes: their waits, searches and what they show.
+extern const MVWordRow MVWordTableInspector[];
+extern const size_t MVWordCountInspector;
 
 /// Words in the Mac's language: English comes back as it went in, and so does anything the table does not have, such as a name.
 NSString *MVWord(NSString *english);

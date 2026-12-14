@@ -392,6 +392,8 @@ const MVWordRow MVWordTablePanes[] = {
     {"Choose a file to see it here", "Burada görmek için bir dosya seçin"},
     {"Choose a key to see its value here", "Değerini burada görmek için bir anahtar seçin"},
     {"Choose a table, or write a query, to see it here", "Burada görmek için bir tablo seçin ya da bir sorgu yazın"},
+    // the first rows before any rows, which would take them and say their Turkish
+    {"The first %@ rows", "İlk %@ satır"},
     {"%@ rows", "%@ satır"},
     {"Container", "Kapsayıcı"},
     {"%@, kept by the system", "%@, sistemin tuttuğu"},
