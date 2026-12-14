@@ -51,18 +51,9 @@ static CGFloat offLine(NSTextField *field, NSView *pane) {
 }
 
 void MVCheckPushLines(void) {
-  MVWindow *window = [MVWindow new];
-  window.behind = YES;
-  [window configure:@{@"title": @"push",
-                      @"look": @{@"controls": @[@"home"]}}];
-  [window.nsWindow setContentSize:NSMakeSize(1200, 800)];
-  MVPushPane *pane = window.inspector.push;
   NSMutableArray<NSDictionary *> *sent = [NSMutableArray array];
-  pane.onSend = ^(NSDictionary *message) {
-    [sent addObject:message];
-  };
-  [window pokeMenu:@"push"];
-  MVPump(0.3);
+  MVWindow *window = MVPushWindow(sent);
+  MVPushPane *pane = window.inspector.push;
   [pane show:typesSaid()];
   NSWindow *panel = pane.window;
   [panel layoutIfNeeded];

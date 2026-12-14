@@ -70,6 +70,10 @@ void MVCheckPaneHeads(void);
 void MVCheckPerfPane(void);
 /// The Performance pane's live readings: whose they are, a chart's scale, a state in words, why one is not read.
 void MVCheckReadings(void);
+/// The Performance pane's results judged: a journey by the gate, a kept run by the runs before it.
+void MVCheckPerfVerdicts(void);
+/// A colour as its sRGB parts: a tint is a dynamic colour, equal to another only by what it draws.
+NSString *MVColorParts(NSColor *color);
 void MVCheckFlow(void);
 void MVCheckShell(void);
 /// The Inspector's width: from 320 to 560 points, and kept by its window's kind and device.
@@ -123,6 +127,10 @@ void MVCheckPerfSpeed(void);
 void MVSweepPerf(MVWindow *window);
 /// The Flow pane recording, where Stop saves it, and a replay failed with all it said open.
 void MVSweepFlow(MVWindow *window);
+/// The Flow Recording pane's times: 500 steps recorded, a replay failed, and Show Details.
+void MVCheckFlowSpeed(void);
+/// A device's window with its Send panel on Push, each message its pane sends kept in `sent`, where given.
+MVWindow *MVPushWindow(NSMutableArray<NSDictionary *> *_Nullable sent);
 /// What the sheet on a window says, its words and its buttons, and its buttons whose words are cut; ended with
 /// `answer`, or left where none.
 NSArray<NSString *> *MVSheetSays(MVWindow *window, NSModalResponse answer, NSString *_Nullable *_Nullable cut);

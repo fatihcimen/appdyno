@@ -181,13 +181,7 @@ static void checkInHub(void) {
 /// control inside the pane, and why a type cannot go whole.
 static void checkInTurkish(void) {
   MVTestTurkish(YES);
-  MVWindow *window = [MVWindow new];
-  window.behind = YES;
-  [window configure:@{@"title": @"push",
-                      @"look": @{@"controls": @[@"home"]}}];
-  [window.nsWindow setContentSize:NSMakeSize(1200, 800)];
-  [window pokeMenu:@"push"];
-  MVPump(0.3);
+  MVWindow *window = MVPushWindow(nil);
   MVPushPane *pane = window.inspector.push;
   NSString *refused = @"This app has no Firebase Messaging, and an Android push reaches an app only through it.";
   [pane fill:@{@"app": @"dev.app"}];
@@ -211,19 +205,24 @@ static void checkInTurkish(void) {
   MVTestTurkish(NO);
 }
 
-void MVCheckPush(void) {
+MVWindow *MVPushWindow(NSMutableArray<NSDictionary *> *sent) {
   MVWindow *window = [MVWindow new];
   window.behind = YES;
   [window configure:@{@"title": @"push",
                       @"look": @{@"controls": @[@"home"]}}];
   [window.nsWindow setContentSize:NSMakeSize(1200, 800)];
-  MVPushPane *pane = window.inspector.push;
-  NSMutableArray<NSDictionary *> *sent = [NSMutableArray array];
-  pane.onSend = ^(NSDictionary *message) {
+  if (sent) window.inspector.push.onSend = ^(NSDictionary *message) {
     [sent addObject:message];
   };
   [window pokeMenu:@"push"];
   MVPump(0.3);
+  return window;
+}
+
+void MVCheckPush(void) {
+  NSMutableArray<NSDictionary *> *sent = [NSMutableArray array];
+  MVWindow *window = MVPushWindow(sent);
+  MVPushPane *pane = window.inspector.push;
   BOOL listed = NO;
   for (NSDictionary *m in sent) listed |= [m[@"op"] isEqual:@"app"] && [m[@"action"] isEqual:@"list"];
   MVCheck(@"push: Send Push in More shows the Send panel on Push, and asks what this device takes and which apps it has", window.inspector.send.shown && window.inspector.send.chosen == MVPanePush && pane.window == window.inspector.send.panel && [sent.lastObject[@"name"] isEqual:@"pushes"] && listed, sent.description);
