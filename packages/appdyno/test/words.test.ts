@@ -35,6 +35,8 @@ import {
   FLOW_NOTES,
   everyFailureSaid,
   everyStepSaid,
+  everyWayFound,
+  SAVED_WHERE,
 } from '@appdyno/hub';
 import { doctorSaid, TRIED } from '../src/hub-services.js';
 import { KEPT_IN_ENGLISH, REPLACED_IN_TURKISH } from './turkish-terms.js';
@@ -125,6 +127,9 @@ describe('the table of words', () => {
     expect(said.filter((w) => !english.has(w))).toEqual([]);
     expect(FLOW_NOTES().filter((w) => !english.has(w))).toEqual([]);
     expect(everyFailureSaid().filter((w) => !english.has(w))).toEqual([]);
+    // how a replay finds a step, and where Stop saves a recording
+    const found = [...everyWayFound(), ...Object.values(SAVED_WHERE)];
+    expect(found.filter((w) => !english.has(w))).toEqual([]);
   });
 
   it('has what a test of a client can say, and what to do next', () => {

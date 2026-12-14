@@ -2,18 +2,23 @@
 // Its steps were once the file's own lines, `tap id=submit`, ticked alike whatever a replay did: each check here reads
 // what a person reads.
 #import "FlowPane.h"
+#import "List.h"
+#import "Poke.h"
 #import "SelfTest.h"
+#import "WindowParts.h"
 #import "Words.h"
 
 /// A recording of three steps, the last to look at, as the parent sends it.
 static NSDictionary *recording(BOOL on) {
   return @{@"on": @(on),
            @"starting": @NO,
+           @"saves": @"to the Desktop",
            @"lines": @[@"launch", @"tap id=submit", @"tap x=1 y=2 !coordinates"],
            @"look": @[@"step 3: coordinates"],
            @"steps": @[@{@"says": @[@"Open the app"],
                          @"at": @1},
                        @{@"says": @[@"Tap “%@”", @"Send"],
+                         @"by": @[@"by its id %@", @"submit"],
                          @"at": @65400},
                        @{@"says": @[@"Tap a point of the screen"],
                          @"at": @70000,
@@ -89,7 +94,7 @@ static void checkReplay(MVFlowPane *pane) {
                @"lines": @[],
                @"look": @[],
                @"steps": recording(NO)[@"steps"]}];
-  MVCheck(@"flow: a flow saved can be replayed", pane.replayEnabled && [pane.replayTitle isEqual:@"Replay"] && [pane.stateShown isEqual:@"Saved as a b"], pane.stateShown);
+  MVCheck(@"flow: a flow saved can be replayed", pane.replayEnabled && [pane.replayTitle isEqual:@"Replay"] && [pane.stateShown isEqual:@"Saved as a b.flow in /x"], pane.stateShown);
   [(NSButton *)MVFindControl(pane, @"replayFlow") performClick:nil];
   MVCheck(@"flow: Replay asks for the file the pane shows", [sent.lastObject[@"name"] isEqual:@"replayFlow"] && [sent.lastObject[@"file"] isEqual:@"/x/a b.flow"], [sent.lastObject description]);
   MVList *steps = [pane valueForKey:@"_steps"];
@@ -106,6 +111,71 @@ static void checkReplay(MVFlowPane *pane) {
                                                             @"why": @[@"Did not show in %@ s", @"2"]})];
   MVCheck(@"flow: a replay that failed says at which step and why, in words", [pane.stateShown isEqual:@"Replay failed at step 3\nDid not show in 2 s"] && [pane.rows[2].detail isEqual:@"Failed after 3.7 s"] && [pane.rows[2].symbol isEqual:@"xmark.circle.fill"], pane.stateShown);
   MVTapEmits(nil);
+}
+
+/// A flow of 60 steps, saved, and its replay: ran as far as `failed`, where it failed, when given.
+static NSDictionary *longReplay(NSInteger failed) {
+  NSMutableArray *steps = [NSMutableArray array];
+  for (NSInteger i = 0; i < 60; i++) {
+    NSMutableDictionary *step = [@{@"says": @[@"Tap “%@”", [NSString stringWithFormat:@"Row %ld", (long)i]],
+                                   @"by": @[@"by its words"]} mutableCopy];
+    if (failed >= 0 && i <= failed) [step addEntriesFromDictionary:@{@"ran": i < failed ? @"passed" : @"failed",
+                                                                     @"ms": @300}];
+    [steps addObject:step];
+  }
+  NSMutableDictionary *flow = [@{@"on": @NO,
+                                 @"starting": @NO,
+                                 @"file": @"/x/long.flow",
+                                 @"lines": @[],
+                                 @"look": @[],
+                                 @"steps": steps} mutableCopy];
+  if (failed >= 0) flow[@"run"] = @{@"state": @"failed",
+                                    @"ms": @1500,
+                                    @"why": @[@"Not on the screen"],
+                                    @"detail": @"/x/long.flow:9: step 5 failed: tap text=\"Row 4\": not on the screen\non the screen: Row 0, Row 1, Row 2\nto go on from here: appdyno run-flow run /x/long.flow --from 5"};
+  return flow;
+}
+
+static MVWindow *flowWindow(void) {
+  MVWindow *window = [MVWindow new];
+  window.behind = YES;
+  [window configure:@{@"title": @"replay",
+                      @"look": @{@"controls": @[@"home"]}}];
+  [window.nsWindow setContentSize:NSMakeSize(1200, 700)];
+  [window showPane:MVPaneFlow];
+  return window;
+}
+
+/// A replay that failed near the top of a long flow left its list where it stood, at the end, and all the run said of
+/// the failure was lost but for one line: the step stands in sight, and the rest is a real click away.
+static void checkFailedInSight(void) {
+  MVWindow *window = flowWindow();
+  MVFlowPane *pane = window.inspector.flow;
+  [window showFlow:longReplay(-1)];
+  [window showFlow:longReplay(4)];
+  [window.nsWindow layoutIfNeeded];
+  NSTableView *table = ((MVList *)[pane valueForKey:@"_steps"]).documentView;
+  BOOL seen = NSIntersectsRect(table.visibleRect, [table rectOfRow:4]);
+  NSTextField *detail = [pane valueForKey:@"_detail"];
+  BOOL folded = detail.isHiddenOrHasHiddenAncestor;
+  MVClickControl(window.nsWindow, MVFindControl(pane, @"replayDetails"), @"replayDetails");
+  NSButton *details = (NSButton *)MVFindControl(pane, @"replayDetails");
+  MVCheck(@"flow: a replay failed near the top of a long flow has its step in sight, and all the run said of it a real click away", seen && folded && !detail.isHiddenOrHasHiddenAncestor && [detail.stringValue hasSuffix:@"--from 5"] && [details.title isEqual:@"Hide Details"], [NSString stringWithFormat:@"row %@ in %@, folded %d, %@", NSStringFromRect([table rectOfRow:4]), NSStringFromRect(table.visibleRect), folded, details.title]);
+  [window.nsWindow orderOut:nil];
+}
+
+void MVSweepFlow(MVWindow *window) {
+  NSMutableDictionary *on = [recording(YES) mutableCopy];
+  on[@"since"] = @((MVNow().timeIntervalSince1970 - 65) * 1000);
+  [window showPane:MVPaneFlow];
+  [window showFlow:on];
+  MVSweepLook(window.nsWindow, @"window: flow, recording, where Stop saves it");
+  [window showFlow:longReplay(4)];
+  [(NSButton *)MVFindControl(window.inspector.flow, @"replayDetails") performClick:nil];
+  MVSweepLook(window.nsWindow, @"window: flow, a replay failed, its details open");
+  [window showFlow:@{@"on": @NO,
+                     @"starting": @NO,
+                     @"lines": @[]}];
 }
 
 /// What is under the pointer: its words, what it is, what a click does, its contrast; nothing a tool writes.
@@ -228,16 +298,22 @@ void MVCheckFlow(void) {
   NSMutableDictionary *begun = [recording(YES) mutableCopy];
   begun[@"since"] = @((MVNow().timeIntervalSince1970 - 65) * 1000);
   [pane show:begun];
-  MVCheck(@"flow: the button stops what is recording, and the line under it says what it records, its steps and its time", [pane.recordTitle isEqual:@"Stop"] && [pane.stateShown isEqual:@"Recording this device: 3 steps, 1 to look at · 1:05"], pane.stateShown);
+  MVCheck(@"flow: the button stops what is recording, and the line under it says what it records, its steps and its time", [pane.recordTitle isEqual:@"Stop"] && [pane.stateShown isEqual:@"Recording this device: 3 steps, 1 to look at · 1:05\nStop saves it to the Desktop as a flow file"], pane.stateShown);
   [pane show:recording(YES)];
   NSArray *titles = [pane.rows valueForKey:@"title"];
   MVCheck(@"flow: each step is said in words, by what it touched", [titles isEqual:@[@"Open the app", @"Tap “Send”", @"Tap a point of the screen"]], [titles componentsJoinedByString:@"|"]);
-  MVCheck(@"flow: with its number and when it was recorded", [pane.rows[1].detail isEqual:@"Step 2 · 1:05"], pane.rows[1].detail);
+  MVCheck(@"flow: with its number, when it was recorded and how a replay finds what it touched", [pane.rows[1].detail isEqual:@"Step 2 · 1:05 · by its id submit"], pane.rows[1].detail);
   NSString *all = [[[pane.rows valueForKey:@"title"] arrayByAddingObjectsFromArray:[pane.rows valueForKey:@"detail"]] componentsJoinedByString:@"|"];
   MVCheck(@"flow: and no line of the file", [all rangeOfString:@"(\\b(tap|id|text|role)=|!coordinates|\\blaunch\\b)" options:NSRegularExpressionSearch].location == NSNotFound, all);
   MVCheck(@"flow: a step to look at says why, in words as well as a colour", [pane.rows[2].detail hasPrefix:@"Nothing named this spot"] && [pane.rows[2].symbol isEqual:@"exclamationmark.triangle.fill"], pane.rows[2].detail);
+  NSMutableDictionary *checked = [recording(YES) mutableCopy];
+  checked[@"steps"] = @[@{@"says": @[@"Tap “%@”", @"Send"]}, @{@"says": @[@"Check that “%@” shows", @"Paid"],
+                                                               @"by": @[@"by its words"]}];
+  [pane show:checked];
+  MVCheck(@"flow: a check added stands apart from the touches around it, in the accent's colour, and says how it is found", [pane.rows[1].symbol isEqual:@"checkmark.seal"] && [pane.rows[1].tint isEqual:MVAccent()] && [pane.rows[0].tint isEqual:MVQuietColor()] && [pane.rows[1].detail isEqual:@"Step 2 · by its words"], pane.rows[1].detail);
   checkNaming(pane);
   checkReplay(pane);
+  checkFailedInSight();
   [pane show:@{@"on": @NO,
                @"starting": @YES,
                @"lines": @[]}];

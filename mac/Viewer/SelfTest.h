@@ -121,6 +121,8 @@ void MVSweepDevice(MVWindow *window);
 void MVCheckPerfSpeed(void);
 /// The Performance pane with no app of the person's in front.
 void MVSweepPerf(MVWindow *window);
+/// The Flow pane recording, where Stop saves it, and a replay failed with all it said open.
+void MVSweepFlow(MVWindow *window);
 /// What the sheet on a window says, its words and its buttons, and its buttons whose words are cut; ended with
 /// `answer`, or left where none.
 NSArray<NSString *> *MVSheetSays(MVWindow *window, NSModalResponse answer, NSString *_Nullable *_Nullable cut);

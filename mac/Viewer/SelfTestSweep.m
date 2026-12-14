@@ -336,6 +336,7 @@ static void sweepWindow(NSAppearanceName appearance, NSSize size) {
   }
   MVSweepDevice(window);
   MVSweepPerf(window);
+  MVSweepFlow(window);
   lookAtSend(window, window.nsWindow, @"window");
   sweepNetwork(window, size);
   [window.nsWindow orderOut:nil];

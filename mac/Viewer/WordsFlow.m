@@ -83,7 +83,15 @@ const MVWordRow MVWordTableFlow[] = {
     {"Recording this device: one step", "Bu cihaz kaydediliyor: bir adım"},
     {"Records what the client does next on this device", "İstemcinin bu cihazda bundan sonra yaptığını kaydeder"},
     {"Stops the recording and saves the flow", "Kaydı durdurur ve flow'u kaydeder"},
-    {"Saved as %@", "%@ adıyla kaydedildi"},
+    {"Saved as %@ in %@", "%2$@ içinde %1$@ olarak kaydedildi"},
+    {"Stop saves it %@ as a flow file", "Durdur, onu %@ bir flow dosyası olarak kaydeder"},
+    {"to the Desktop", "Masaüstüne"},
+    {"in the goal's folder", "hedefin klasörüne"},
+    // how a replay finds what a step acts on
+    {"by its words", "sözcükleriyle"},
+    {"by its id %@", "%@ kimliğiyle"},
+    {"by its id %@ and its words", "%@ kimliği ve sözcükleriyle"},
+    {"by what it is and its place", "ne olduğu ve yeriyle"},
     // under the pointer
     {"Touch", "Dokun"},
     {"Assert", "Doğrula"},

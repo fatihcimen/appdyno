@@ -23,7 +23,11 @@ MVRow *MVFlowRow(NSDictionary *step, NSUInteger i, BOOL replaying) {
   NSString *ran = [step[@"ran"] description], *note = [step[@"note"] description];
   NSString *number = MVFormat(@"Step %@", @[@(i + 1).stringValue]);
   row.symbol = symbolOf([says.firstObject description] ?: @"");
-  row.tint = MVQuietColor();
+  // a check stands apart from the touches around it
+  row.tint = [row.symbol isEqual:@"checkmark.seal"] ? MVAccent() : MVQuietColor();
+  // how a replay finds what it acts on, in a person's words
+  NSArray *by = [step[@"by"] isKindOfClass:NSArray.class] ? step[@"by"] : @[];
+  NSString *found = MVStepWords(by);
   if (replaying) {
     NSDictionary *said = @{@"running": @"Running", @"skipped": @"Not run on this platform"};
     row.detail = MVWord(said[ran] ?: @"Not run");
@@ -43,8 +47,11 @@ MVRow *MVFlowRow(NSDictionary *step, NSUInteger i, BOOL replaying) {
   } else {
     double at = [step[@"at"] doubleValue] / 1000;
     row.detail = step[@"at"] ? [NSString stringWithFormat:@"%@ · %d:%02d", number, (int)at / 60, (int)at % 60] : number;
+    if (found.length) row.detail = [NSString stringWithFormat:@"%@ · %@", row.detail, found];
   }
-  row.help = [@[number, row.title, row.detail] componentsJoinedByString:@"\n"];
+  NSMutableArray<NSString *> *help = [@[number, row.title, row.detail] mutableCopy];
+  if (found.length && ![row.detail containsString:found]) [help addObject:found];
+  row.help = [help componentsJoinedByString:@"\n"];
   row.key = @(i + 1).stringValue;
   row.identity = row.key;
   // its name, which the field shows as the step is chosen

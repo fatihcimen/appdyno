@@ -56,6 +56,11 @@ NSString *MVStepWords(NSArray *says) {
   MVAccentButton *_record, *_replay;
   MVSymbolButton *_reveal;
   NSTextField *_state, *_end, *_what, *_kind, *_does, *_contrast;
+  /// All a failed replay said, as an agent reads it, under Show Details: where in the file, what the screen showed.
+  NSTextField *_detail;
+  NSButton *_details;
+  /// While it records, where Stop saves it, in the parent's words.
+  NSString *_saves;
   MVSegments *_clicks;
   NSInteger _clickChosen;
   MVList *_steps;
@@ -93,6 +98,15 @@ NSString *MVStepWords(NSArray *says) {
     _end.maximumNumberOfLines = 0;
     _end.preferredMaxLayoutWidth = kWordsWide;
     _end.textColor = MVOrange();
+    _details = MVPlaceButton(@"Show Details", @"replayDetails", self, @selector(showDetails:));
+    _detail = MVPaneNote(@"");
+    _detail.font = [NSFont monospacedSystemFontOfSize:11 weight:NSFontWeightRegular];
+    _detail.maximumNumberOfLines = 0;
+    _detail.preferredMaxLayoutWidth = kWordsWide;
+    _detail.selectable = YES;
+    _detail.hidden = YES;
+    // the run's own words, with the file's path and lines: said as it said them
+    MVHoldContent(_detail);
     _steps = [MVList new];
     _steps.accessibilityLabel = MVWord(@"Steps");
     __weak MVFlowPane *weak = self;
@@ -111,7 +125,7 @@ NSString *MVStepWords(NSArray *says) {
     [_filler setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
     NSView *pointer = [self pointer];
     // what a recording came to, its end's note with it: a hidden view's own spacing goes with it
-    NSStackView *said = MVPaneStack(@[_state, _end], 6);
+    NSStackView *said = MVPaneStack(@[_state, _end, _details, _detail], 6);
     NSStackView *stack = MVPaneFill(self, @[acts, said, pointer, MVPaneHeading(@"Steps"), _naming, _steps, nameRow, _filler], 6);
     [stack setCustomSpacing:kBetween afterView:said];
     [stack setCustomSpacing:kBetween afterView:pointer];
@@ -203,8 +217,15 @@ NSString *MVStepWords(NSArray *says) {
     return why.count ? [NSString stringWithFormat:@"%@\n%@", failed, MVCapitalized(MVStepWords(why))] : failed;
   }
   if (_starting) return MVWord(@"Reading the screen. The first time, this starts the device agent.");
-  if (_on) return MVRecordingSaid(steps, _since);
-  return _file ? MVFormat(@"Saved as %@", @[_file.lastPathComponent.stringByDeletingPathExtension]) : @"";
+  if (_on) return [self recordingLine:steps];
+  // what it wrote and where, a person's own folder said short
+  return _file ? MVFormat(@"Saved as %@ in %@", @[_file.lastPathComponent, _file.stringByDeletingLastPathComponent.stringByAbbreviatingWithTildeInPath]) : @"";
+}
+
+/// A recording's line, and where Stop saves it, before it does.
+- (NSString *)recordingLine:(NSArray *)steps {
+  NSString *said = MVRecordingSaid(steps, _since);
+  return _saves.length ? [NSString stringWithFormat:@"%@\n%@", said, MVFormat(@"Stop saves it %@ as a flow file", @[MVWord(_saves)])] : said;
 }
 
 - (void)show:(NSDictionary *)m {
@@ -226,6 +247,7 @@ NSString *MVStepWords(NSArray *says) {
   NSArray *steps = [m[@"steps"] isKindOfClass:NSArray.class] ? m[@"steps"] : @[];
   _since = _on && [m[@"since"] isKindOfClass:NSNumber.class] ? [NSDate dateWithTimeIntervalSince1970:[m[@"since"] doubleValue] / 1000] : nil;
   _recorded = _on ? steps : nil;
+  _saves = _on && [m[@"saves"] isKindOfClass:NSString.class] ? m[@"saves"] : nil;
   [self keepTime];
   NSString *state = [self stateOf:m steps:steps];
   _state.stringValue = state;
@@ -233,10 +255,17 @@ NSString *MVStepWords(NSArray *says) {
   _state.textColor = [run[@"state"] isEqual:@"failed"] ? MVRed() : MVQuietColor();
   _end.stringValue = [m[@"end"] length] && !ran ? MVSentence([m[@"end"] description]) : @"";
   _end.hidden = !_end.stringValue.length;
+  NSString *detail = [run[@"state"] isEqual:@"failed"] && [run[@"detail"] isKindOfClass:NSString.class] ? run[@"detail"] : @"";
+  // a failure not seen before is shown folded, Show Details a click away
+  if (![detail isEqual:_detail.stringValue]) _detail.hidden = YES;
+  _detail.stringValue = detail;
+  _details.hidden = !detail.length;
+  [self sayDetails];
   NSMutableArray<MVRow *> *rows = [NSMutableArray array];
   [steps enumerateObjectsUsingBlock:^(NSDictionary *step, NSUInteger i, __unused BOOL *stop) {
     if ([step isKindOfClass:NSDictionary.class]) [rows addObject:MVFlowRow(step, i, ran)];
   }];
+  NSUInteger failed = ran ? [[steps valueForKey:@"ran"] indexOfObject:@"failed"] : NSNotFound;
   NSString *chosen = _steps.selected.key;
   BOOL followed = _followed;
   _followed = _replaying;
@@ -249,7 +278,9 @@ NSString *MVStepWords(NSArray *says) {
   } else if (followed) {
     // the step a replay ran last was chosen by it, not by a person: none stays chosen once it ends
     [_steps selectKey:nil];
-  } else if (!_steps.selected) [_steps scrollToEnd];
+  } else if (!_steps.selected && failed == NSNotFound) [_steps scrollToEnd];
+  // the step a replay failed at stands in sight
+  if (failed != NSNotFound) [(NSTableView *)_steps.documentView scrollRowToVisible:(NSInteger)failed];
   [self chose:_steps.selected];
 }
 
@@ -267,6 +298,15 @@ NSString *MVStepWords(NSArray *says) {
   _nameOf = row.key;
   if (!row || same) return;
   _name.stringValue = [row.entry[@"as"] description] ?: @"";
+}
+
+- (void)showDetails:(id)sender {
+  _detail.hidden = !_detail.hidden || !_detail.stringValue.length;
+  [self sayDetails];
+}
+
+- (void)sayDetails {
+  _details.title = MVWord(_detail.hidden ? @"Show Details" : @"Hide Details");
 }
 
 - (void)nameStep:(id)sender {
@@ -323,7 +363,7 @@ NSString *MVStepWords(NSArray *says) {
   __weak MVFlowPane *weak = self;
   _tick = MVEverySecond(_tick, _on && _since && self.window, ^{
     MVFlowPane *pane = weak;
-    if (pane) pane->_state.stringValue = MVRecordingSaid(pane->_recorded, pane->_since);
+    if (pane) pane->_state.stringValue = [pane recordingLine:pane->_recorded];
   });
 }
 
@@ -336,7 +376,7 @@ NSString *MVStepWords(NSArray *says) {
 /// them, is narrower than 288 points, and words wrapped at 288 there were cut.
 - (void)layout {
   CGFloat wide = NSWidth(self.bounds);
-  NSArray<NSTextField *> *column = @[_state, _end, _naming], *card = @[_does, _contrast];
+  NSArray<NSTextField *> *column = @[_state, _end, _detail, _naming], *card = @[_does, _contrast];
   for (NSTextField *said in [column arrayByAddingObjectsFromArray:card]) {
     CGFloat at = [column containsObject:said] ? wide : wide - 24;
     if (wide > 24 && said.preferredMaxLayoutWidth != at) said.preferredMaxLayoutWidth = at;
