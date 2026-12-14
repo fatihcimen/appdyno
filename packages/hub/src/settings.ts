@@ -42,11 +42,9 @@ async function figmaDone(
       await token.save(given, m.scopes);
       return said(true, SETTINGS_SAY.saved);
     }
-    // the scopes are kept beside the token, which is saved again with them as it was
+    // kept beside the token, which is looked for and never read
     if (m.do === 'scopes') {
-      const saved = await token.read();
-      if (!saved) return said(false, SETTINGS_SAY.noneSaved);
-      await token.save(saved, m.scopes ?? []);
+      await token.setScopes(m.scopes ?? []);
       return said(true, SETTINGS_SAY.saved);
     }
     if (m.do === 'forget')

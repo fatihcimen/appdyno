@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   figmaDir,
+  figmaToken,
   figmaWays,
   type FigmaWays,
   type SecretTool,
@@ -25,15 +26,19 @@ const TOKEN = `figd_${randomBytes(30).toString('base64url')}`;
 
 let was: FigmaWays;
 let argv: string[];
+/** Each call of the secret tool, by its arguments. */
+let calls: string[][];
 /** Figma, as a test answers for it: what it was asked. */
 let asked: string[];
 let answer: () => Promise<Response>;
 beforeEach(() => {
   vi.stubEnv('APPDYNO_STATE_DIR', mkdtempSync(join(tmpdir(), 'appdyno-settings-')));
   argv = [];
+  calls = [];
   const store = fakeSecretTool();
   const tool: SecretTool = (file, args, stdin) => {
     argv.push(...args);
+    calls.push(args);
     return store(file, args, stdin);
   };
   asked = [];
@@ -98,6 +103,7 @@ describe("Settings' Figma token", () => {
       scopes: ['file_content:read', 'file_metadata:read'],
     });
     expect(saved.figma).toMatchObject({ scopes: ['file_content:read', 'file_metadata:read'] });
+    calls = [];
     const more = await ask({
       op: 'hub',
       action: 'figma',
@@ -110,13 +116,25 @@ describe("Settings' Figma token", () => {
       answer: { to: 'scopes', ok: true },
     });
     expect(JSON.stringify(more)).not.toContain(TOKEN);
+    // the token looked for, and neither read, written again nor deleted: the item is as it was
+    expect(calls.length).toBeGreaterThan(0);
+    expect(
+      calls.filter(
+        (args) => args.includes('-w') || args[0] === '-i' || args[0]?.startsWith('delete'),
+      ),
+    ).toEqual([]);
+    expect(await figmaToken().read()).toBe(TOKEN);
     const gone = await ask({ op: 'hub', action: 'figma', do: 'forget' });
     expect(gone.figma).not.toHaveProperty('scopes');
     expect(
       (await ask({ op: 'hub', action: 'figma', do: 'scopes', scopes: [] })).figma,
     ).toMatchObject({
       saved: false,
-      answer: { to: 'scopes', ok: false, said: SETTINGS_SAY.noneSaved },
+      answer: {
+        to: 'scopes',
+        ok: false,
+        said: expect.stringMatching(/^no Figma token is saved/) as unknown,
+      },
     });
   });
 
