@@ -1,6 +1,7 @@
 // An app dropped on a window: the file a drop holds, on a board of its own, installed on the device it was dropped on.
 #import "Activity.h"
 #import "AppsPane.h"
+#import "HubParts.h"
 #import "Place.h"
 #import "SelfTest.h"
 #import "WindowParts.h"
@@ -19,6 +20,30 @@ static MVTestDrop *dropOf(NSString *path, NSMutableArray<NSPasteboard *> *boards
   [drop.draggingPasteboard writeObjects:@[[NSURL fileURLWithPath:path]]];
   [boards addObject:drop.draggingPasteboard];
   return drop;
+}
+
+/// A device in the hub's room takes a drop as one in a window of its own does: an app, an .ipa and an .apk held over it
+/// are taken, with its edge ringed, and a text file is not.
+static void checkRoomDrop(NSMutableArray<NSPasteboard *> *boards) {
+  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  [hub show:@{@"devices": @[@{@"id": @"sim", @"serial": @"sim", @"kind": @"simulator", @"state": @"running", @"name": @"Test Sim", @"platform": @"ios", @"detail": @""}]}];
+  MVWindow *room = [[MVWindow alloc] initInRoom:hub.room];
+  room.behind = YES;
+  [room configure:@{@"title": @"sim",
+                    @"look": @{@"controls": @[@"home"]}}];
+  [room setPicture:CGSizeMake(1206, 2622)];
+  MVPump(0.1);
+  id<NSDraggingDestination> root = [room valueForKey:@"_root"];
+  NSMutableArray<NSString *> *taken = [NSMutableArray array];
+  for (NSString *path in @[@"/tmp/builds/Shop.app", @"/tmp/builds/Shop.ipa", @"/tmp/builds/Shop.apk"]) {
+    BOOL takes = [root draggingEntered:(id<NSDraggingInfo>)dropOf(path, boards)] == NSDragOperationCopy;
+    if (takes && [[room valueForKey:@"_dropping"] boolValue]) [taken addObject:path.pathExtension];
+    [root draggingExited:(id<NSDraggingInfo>)dropOf(path, boards)];
+  }
+  BOOL text = [root draggingEntered:(id<NSDraggingInfo>)dropOf(@"/tmp/builds/notes.txt", boards)] != NSDragOperationNone || [[room valueForKey:@"_dropping"] boolValue];
+  MVCheck(@"install: a device in the hub's room takes an app, an .ipa and an .apk held over it, its edge ringed, and no text file", taken.count == 3 && !text, taken.description);
+  [room leave];
+  [hub.room.window orderOut:nil];
 }
 
 /// A package dropped on the device, or on the Apps pane, goes to `manage_app install` by the pane, which opens and says how
@@ -88,6 +113,7 @@ void MVCheckInstall(MVWindow *window) {
   NSRect inSight = [seen convertRect:seen.visibleRect toView:nil];
   MVCheck(@"install: a drop on a window of its own opens its Inspector on the Apps pane, in sight", ownDropped && own.inspecting && own.inspector.chosen == MVPaneApps && !seen.hiddenOrHasHiddenAncestor && NSWidth(inSight) > 200 && NSHeight(inSight) > 200, NSStringFromRect(inSight));
   [own.nsWindow orderOut:nil];
+  checkRoomDrop(boards);
   MVTapEmits(nil);
   for (NSPasteboard *board in boards) [board releaseGlobally];
 }
