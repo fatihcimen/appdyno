@@ -1,6 +1,7 @@
 // The Activity pane as a person reads it: runs of work and their calls in a person's words, thousands of them listed with
 // the main thread free, found by a search, and reached by the keyboard and a screen reader.
 #import "Activity.h"
+#import "Choices.h"
 #import "Outline.h"
 #import "Place.h"
 #import "Poke.h"
@@ -386,7 +387,7 @@ static void checkRuns(void) {
 
 void MVCheckActivitySpeed(void) {
   // each a pass's ceiling, a frame's for a call, until three runs at -O2 on this Mac set it
-  const double listedMs = 100, searchedMs = 100, cameMs = 16;
+  const double listedMs = 100, searchedMs = 100, cameMs = 16, sizedMs = 100;
   MVOffscreenWindow *window;
   MVActivityPane *pane = paneBehind(&window);
   double at = 1700000000000, listed = 0;
@@ -398,6 +399,14 @@ void MVCheckActivitySpeed(void) {
   MVJudgeTime(@"speed: the AI Client lists 200 runs of 5,000 calls, the newest open", [times hasPrefix:@"225 rows"] && listed < listedMs, [NSString stringWithFormat:@"%@ (budget %.0f ms)", times, listedMs]);
   MVJudgeTime(@"speed: the AI Client searches 5,000 calls as a person types", search < searchedMs, [NSString stringWithFormat:@"%.1f ms, its slowest pass (budget %.0f ms): %@", search, searchedMs, [searched componentsJoinedByString:@", "]]);
   MVJudgeTime(@"speed: a call that comes to the AI Client over 5,000 is listed and drawn", pane.lines == 273 && came < cameMs, [NSString stringWithFormat:@"%.1f ms, the slowest of 50 (budget %.0f ms); %lu rows", came, cameMs, (unsigned long)pane.lines]);
+  // the text's size a person chose, Large and back, over 5,000 calls: each row as tall as its lines, and drawn
+  double sized = MAX(MVShownMs(window, ^{
+                       MVSetPaneText(MVPaneTextLarge);
+                     }),
+                     MVShownMs(window, ^{
+                       MVSetPaneText(MVPaneTextSmall);
+                     }));
+  MVJudgeTime(@"speed: the AI Client's text size changed over 5,000 calls", sized < sizedMs, [NSString stringWithFormat:@"%.1f ms, the slower of Large and back (budget %.0f ms)", sized, sizedMs]);
   [window close];
 }
 
@@ -407,4 +416,5 @@ void MVCheckActivity(void) {
   checkCopy();
   checkRuns();
   MVCheckActivityRecord();
+  MVCheckActivitySize();
 }

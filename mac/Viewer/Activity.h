@@ -44,6 +44,8 @@ NSString *MVRunLine(MVRun *run);
 NSString *MVCallText(MVCall *call);
 NSString *MVRunText(MVRun *run);
 
+/// A row's height at the size a person chose for the panes' text: 38 points at their own.
+CGFloat MVActivityRowHeight(void);
 /// A row of the Activity list, a call or the heading of a run of them: its mark, its words, a line beneath and a figure
 /// at its end, drawn by itself as a cell of the Network window is, so that a screen of rows is made and drawn in a few
 /// milliseconds. A screen reader has its words whole; a heading is a button that opens or closes its run.

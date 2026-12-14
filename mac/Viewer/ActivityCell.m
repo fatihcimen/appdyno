@@ -2,9 +2,35 @@
 // and a screen of rows of four held the window past a tenth of a second. Its flipped drawing, and its redrawing as it is
 // chosen or the look changes, are the Network cell's.
 #import "Activity.h"
+#import "Choices.h"
 
 /// A call's words stand after the room of its mark; a run's heading has none, its triangle at its left.
 static const double kMarkSide = 16, kWordsFrom = 24, kHeadingFrom = 2, kEndGap = 8, kTitleSize = 13, kLineSize = 11, kLineGap = 1;
+
+/// Its title's font by its weight, and its line's, at the size a person chose: made once for each size, as a screen of rows
+/// draws with them.
+static NSArray<NSFont *> *fontsOf(BOOL heading) {
+  static NSMutableDictionary<NSNumber *, NSArray<NSFont *> *> *made;
+  if (!made) made = [NSMutableDictionary dictionary];
+  NSNumber *key = @(MVPaneTextScale() * 10 + heading);
+  if (!made[key]) made[key] = @[MVPaneFont(kTitleSize, heading ? NSFontWeightSemibold : NSFontWeightRegular), MVPaneDigits(kLineSize, NSFontWeightRegular)];
+  return made[key];
+}
+
+/// Its two lines and the gap between them, at the size `fonts` are.
+static CGFloat linesOf(NSArray<NSFont *> *fonts) {
+  return MVLineHeight(fonts[0]) + kLineGap + MVLineHeight(fonts[1]);
+}
+
+CGFloat MVActivityRowHeight(void) {
+  // the room around its lines that a row of 38 points has at the panes' own size, kept at every size
+  static CGFloat around;
+  static dispatch_once_t once;
+  dispatch_once(&once, ^{
+    around = 38 - linesOf(@[[NSFont systemFontOfSize:kTitleSize], [NSFont monospacedDigitSystemFontOfSize:kLineSize weight:NSFontWeightRegular]]);
+  });
+  return around + linesOf(fontsOf(NO));
+}
 
 @implementation MVActivityCell {
   NSString *_title, *_line, *_end, *_says;
@@ -43,9 +69,9 @@ static NSDictionary *wordsIn(NSFont *font, NSColor *ink, NSTextAlignment alignme
   NSRect bounds = self.bounds;
   BOOL chosen = self.backgroundStyle == NSBackgroundStyleEmphasized;
   NSColor *quiet = chosen ? MVInkColor() : MVQuietColor();
-  NSFont *titleFont = [NSFont systemFontOfSize:kTitleSize weight:_heading ? NSFontWeightSemibold : NSFontWeightRegular];
-  NSFont *lineFont = [NSFont monospacedDigitSystemFontOfSize:kLineSize weight:NSFontWeightRegular];
-  CGFloat titleHigh = ceil(titleFont.ascender - titleFont.descender + titleFont.leading), lineHigh = ceil(lineFont.ascender - lineFont.descender + lineFont.leading);
+  NSArray<NSFont *> *fonts = fontsOf(_heading);
+  NSFont *titleFont = fonts[0], *lineFont = fonts[1];
+  CGFloat titleHigh = MVLineHeight(titleFont), lineHigh = MVLineHeight(lineFont);
   CGFloat top = floor((NSHeight(bounds) - titleHigh - kLineGap - lineHigh) / 2);
   if (_symbol.size.width > 0) {
     NSSize size = _symbol.size;

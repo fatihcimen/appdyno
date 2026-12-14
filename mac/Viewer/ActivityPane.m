@@ -3,6 +3,7 @@
 // stands as the pane opens; a search finds a call among thousands, Copy takes a run or a call, and the keyboard and a
 // screen reader reach each row.
 #import "Activity.h"
+#import "Choices.h"
 #import "Outline.h"
 #import "Place.h"
 #import "Toast.h"
@@ -11,7 +12,7 @@
 
 enum { kKept = 5000,
        kMadeHere = 64 };
-static const double kQuietMs = 20000, kRowHigh = 38;
+static const double kQuietMs = 20000;
 
 @interface MVActivityPane () <NSMenuDelegate, NSMenuItemValidation>
 @end
@@ -56,7 +57,8 @@ static const double kQuietMs = 20000, kRowHigh = 38;
     _noMatch = MVPaneNote(@"");
     MVHoldContent(_noMatch);
     _outline = [MVOutline new];
-    _outline.rowHeight = kRowHigh;
+    _outline.rowHeight = MVActivityRowHeight();
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(sizeChosen:) name:MVPaneFontsChanged object:nil];
     _outline.accessibilityLabel = MVWord(@"AI Client");
     __weak MVActivityPane *weak = self;
     _outline.viewFor = ^NSView *(MVOutlineRow *row) {
@@ -272,6 +274,14 @@ static const double kQuietMs = 20000, kRowHigh = 38;
     [view scrollPoint:NSMakePoint(0, NSMinY([view rectOfRow:at]) + into)];
     return;
   }
+}
+
+/// The text's size a person chose: each row as tall as its lines then, and drawn again at once.
+- (void)sizeChosen:(NSNotification *)note {
+  _outline.rowHeight = MVActivityRowHeight();
+  [_outline.outlineView enumerateAvailableRowViewsUsingBlock:^(NSTableRowView *row, __unused NSInteger at) {
+    for (NSView *cell in row.subviews) cell.needsDisplay = YES;
+  }];
 }
 
 - (void)showState {

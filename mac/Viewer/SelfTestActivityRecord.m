@@ -1,5 +1,9 @@
 // The AI Client pane's Record Flow: what the client does next on this device, written as a flow, said before it starts;
-// while it records, what it records, its steps and its time beside Stop, the window staying on the pane.
+// while it records, what it records, its steps and its time beside Stop, the window staying on the pane. And its rows at
+// the text's size a person chose.
+#import "Activity.h"
+#import "Choices.h"
+#import "Outline.h"
 #import "Poke.h"
 #import "SelfTest.h"
 #import "WindowParts.h"
@@ -63,4 +67,21 @@ void MVCheckActivityRecord(void) {
   MVCheck(@"activity: a recording begun elsewhere shows in the Flow pane, and in the AI Client pane made after it", later.inspector.chosen == MVPaneFlow && [((NSButton *)MVFindControl(made, @"recordFlow")).title isEqual:MVWord(@"Stop")] && [[[made valueForKey:@"_recording"] stringValue] isEqual:one], [[made valueForKey:@"_recording"] stringValue]);
   [later showFlow:recording(NO, 0, 0)];
   [later.nsWindow orderOut:nil];
+}
+
+void MVCheckActivitySize(void) {
+  MVWindow *window = windowOn(MVPaneActivity);
+  MVActivityPane *pane = window.inspector.activity;
+  [window addActivity:@{@"calls": @[@{@"at": @0,
+                                      @"ok": @YES,
+                                      @"ms": @3,
+                                      @"said": @"Tapped Next"}]}];
+  MVPumpUntilLines(pane, 1);
+  MVOutline *outline = [pane valueForKey:@"_outline"];
+  CGFloat small = outline.rowHeight;
+  MVSetPaneText(MVPaneTextLarge);
+  CGFloat large = outline.rowHeight;
+  MVSetPaneText(MVPaneTextSmall);
+  MVCheck(@"activity: a row is 38 points at the panes' own text size, and taller at once in the open pane at a larger one", small == 38 && large > 50 && outline.rowHeight == 38, [NSString stringWithFormat:@"%.0f, %.0f, then %.0f", small, large, outline.rowHeight]);
+  [window.nsWindow orderOut:nil];
 }

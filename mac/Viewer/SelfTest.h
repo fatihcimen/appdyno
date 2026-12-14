@@ -80,6 +80,8 @@ void MVCheckActivity(void);
 void MVCheckActivitySpeed(void);
 /// The AI Client pane's Record Flow: said before it starts, and while it records, what it records, its steps and its time.
 void MVCheckActivityRecord(void);
+/// The AI Client pane's rows at the text's size chosen: 38 points at the panes' own, taller at once at a larger one.
+void MVCheckActivitySize(void);
 void MVCheckStill(void);
 /// A device that folds: the display the parent names is the one shown, whatever the other presents.
 void MVCheckFold(void);
