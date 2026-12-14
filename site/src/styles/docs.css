@@ -35,11 +35,18 @@
   max-width: 72ch;
 }
 
-/* a wide table scrolls inside itself, and a cell breaks between words, never inside one */
+/* a wide table scrolls inside itself, with a shade at an edge that has more past it, and a cell breaks between words,
+   never inside one. The shades are the table's own background: the covers move with its rows, the shades stay. */
 .sl-markdown-content table {
   display: block;
   max-width: 100%;
   overflow-x: auto;
+  --shade: color-mix(in srgb, var(--sl-color-white) 30%, transparent);
+  background:
+    linear-gradient(to right, var(--sl-color-black) 40%, transparent) left / 2.5rem 100% no-repeat local,
+    linear-gradient(to left, var(--sl-color-black) 40%, transparent) right / 2.5rem 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, var(--shade), transparent) left / 0.875rem 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, var(--shade), transparent) right / 0.875rem 100% no-repeat scroll;
 }
 .sl-markdown-content :is(th, td) {
   overflow-wrap: normal;
