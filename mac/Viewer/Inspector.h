@@ -219,6 +219,8 @@ NSTextView *MVReadText(NSString *name, NSString *label, NSView *_Nullable *_Nonn
 /// Views one under another, each as wide as the column; and the same filling a pane, edge to edge.
 NSStackView *MVPaneStack(NSArray<NSView *> *views, CGFloat spacing);
 NSStackView *MVPaneFill(NSView *pane, NSArray<NSView *> *views, CGFloat spacing);
+/// A column in what room a pane has, from its top, as wide as the pane, scrolled where it runs past it.
+NSScrollView *MVPaneScroll(NSView *column);
 /// Buttons side by side, each as wide as the next, across the pane.
 NSStackView *MVPaneRow(NSArray<NSView *> *views);
 /// Tells the parent that a pane, by its name, reads the device or has stopped, at a level where it has one.

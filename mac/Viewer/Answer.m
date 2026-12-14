@@ -92,6 +92,39 @@ NSStackView *MVPaneFill(NSView *pane, NSArray<NSView *> *views, CGFloat spacing)
   return stack;
 }
 
+/// A pane's column, from its top.
+@interface MVPaneColumn : NSView
+@end
+
+@implementation MVPaneColumn
+- (BOOL)isFlipped {
+  return YES;
+}
+@end
+
+NSScrollView *MVPaneScroll(NSView *column) {
+  NSScrollView *scroll = [NSScrollView new];
+  scroll.drawsBackground = NO;
+  scroll.hasVerticalScroller = YES;
+  scroll.autohidesScrollers = YES;
+  NSView *page = [MVPaneColumn new];
+  page.translatesAutoresizingMaskIntoConstraints = NO;
+  column.translatesAutoresizingMaskIntoConstraints = NO;
+  [page addSubview:column];
+  scroll.documentView = page;
+  NSClipView *clip = scroll.contentView;
+  [NSLayoutConstraint activateConstraints:@[
+    [page.topAnchor constraintEqualToAnchor:clip.topAnchor],
+    [page.leadingAnchor constraintEqualToAnchor:clip.leadingAnchor],
+    [page.widthAnchor constraintEqualToAnchor:clip.widthAnchor],
+    [column.topAnchor constraintEqualToAnchor:page.topAnchor],
+    [column.leadingAnchor constraintEqualToAnchor:page.leadingAnchor],
+    [column.trailingAnchor constraintEqualToAnchor:page.trailingAnchor],
+    [column.bottomAnchor constraintEqualToAnchor:page.bottomAnchor],
+  ]];
+  return scroll;
+}
+
 @implementation MVAnswerView {
   NSTextField *_words, *_what;
   MVInk *_mark;

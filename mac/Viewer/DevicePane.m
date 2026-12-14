@@ -27,16 +27,6 @@ static void addSection(NSStackView *column, NSView *heading, NSView *card) {
   [column setCustomSpacing:6 afterView:heading];
 }
 
-/// The rows' column, from its top.
-@interface MVDeviceColumn : NSView
-@end
-
-@implementation MVDeviceColumn
-- (BOOL)isFlipped {
-  return YES;
-}
-@end
-
 @interface MVDevicePane () <MVConditionTarget>
 @end
 
@@ -113,7 +103,7 @@ static void addSection(NSStackView *column, NSView *heading, NSView *card) {
       }
     }
     _later = later;
-    NSScrollView *scroll = [self scrolling:column];
+    NSScrollView *scroll = MVPaneScroll(column);
     _answer = [MVAnswerView new];
     _back = MVPlaceButton(@"Restore All", @"deviceBack", self, @selector(putBack:));
     _back.toolTip = MVWord(@"Restores what was changed here, as the device read it before");
@@ -169,30 +159,6 @@ static void addSection(NSStackView *column, NSView *heading, NSView *card) {
   MVInPasses(@[^{
     [weak addParts:parts];
   }]);
-}
-
-/// The column in what room the pane has, scrolled when it runs past it, as wide as the pane.
-- (NSScrollView *)scrolling:(NSView *)column {
-  NSScrollView *scroll = [NSScrollView new];
-  scroll.drawsBackground = NO;
-  scroll.hasVerticalScroller = YES;
-  scroll.autohidesScrollers = YES;
-  NSView *page = [MVDeviceColumn new];
-  page.translatesAutoresizingMaskIntoConstraints = NO;
-  column.translatesAutoresizingMaskIntoConstraints = NO;
-  [page addSubview:column];
-  scroll.documentView = page;
-  NSClipView *clip = scroll.contentView;
-  [NSLayoutConstraint activateConstraints:@[
-    [page.topAnchor constraintEqualToAnchor:clip.topAnchor],
-    [page.leadingAnchor constraintEqualToAnchor:clip.leadingAnchor],
-    [page.widthAnchor constraintEqualToAnchor:clip.widthAnchor],
-    [column.topAnchor constraintEqualToAnchor:page.topAnchor],
-    [column.leadingAnchor constraintEqualToAnchor:page.leadingAnchor],
-    [column.trailingAnchor constraintEqualToAnchor:page.trailingAnchor],
-    [column.bottomAnchor constraintEqualToAnchor:page.bottomAnchor],
-  ]];
-  return scroll;
 }
 
 /// Every condition as the device reads it now, asked again each time the pane shows: an agent may have changed any.
