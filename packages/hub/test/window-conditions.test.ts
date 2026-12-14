@@ -459,13 +459,15 @@ describe("a window's Device pane", () => {
   it("on a phone, keeps to itself what could cut the hub's link to it", async () => {
     const { device, sets } = deviceWith({ wifi: 'on' });
     device.virtual = false;
-    const { said, rowOf } = paneOn(device);
+    const { said, rowOf, told } = paneOn(device);
     expect(rowOf(await said('deviceList'), 'wifi')).toEqual({
       name: 'wifi',
       value: 'on',
       on: true,
       why: CUTS_WHY,
     });
+    // said first, as the platform is, for the word the pane folds what it has none of under
+    expect(told[0]).toEqual({ op: 'answer', name: 'device', platform: 'android', phone: true });
     expect(await said('deviceSet', { args: { name: 'wifi', value: 'off' } })).toEqual({
       op: 'answer',
       name: 'device',

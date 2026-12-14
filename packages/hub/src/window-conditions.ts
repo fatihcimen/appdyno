@@ -334,8 +334,9 @@ export function conditionSends(
 
   return {
     deviceList: async () => {
-      // what the pane's choices and rows follow, said before any row is read
-      tell('device', { platform: device.platform });
+      // what the pane's choices and rows follow, said before any row is read: a phone's rows it has none of fold under its
+      // own word, a simulator's and an emulator's under theirs
+      tell('device', { platform: device.platform, ...(phone && { phone: true }) });
       // the session a change needs opens beside the read, which waits for none of it; what fails is said by the change
       session().catch(() => undefined);
       // each row as it is read, those read in one pass of the loop together: the slowest held every row
