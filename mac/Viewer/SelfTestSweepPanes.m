@@ -1,11 +1,12 @@
 // The Inspector's Apps, Logs, Data and Accessibility panes in the states a person meets past the first one each shows:
 // the apps awaited and a filter that finds none; the app's first line awaited and a search that counts; a search of
 // the app's data that finds nothing, a key that a write would quit the app for, and a table's rows under their columns;
-// findings with their chips, a check with settings under way with its Stop, and what Check With Settings… and Update
-// Baseline… ask first. Each is looked at as the sweep looks at a surface, in a window of its own, so that the sweep's
-// own pictures of the panes stand as they were.
+// the log and the data at Large text; findings with their chips, a check with settings under way with its Stop, and
+// what Check With Settings… and Update Baseline… ask first. Each is looked at as the sweep looks at a surface, in a
+// window of its own, so that the sweep's own pictures of the panes stand as they were.
 #import "AppsPane.h"
 #import "AuditPane.h"
+#import "Choices.h"
 #import "DataPane.h"
 #import "LogPane.h"
 #import "SelfTest.h"
@@ -135,7 +136,19 @@ static void accessibilityStates(MVWindow *window, NSSize size) {
   sheetLooked(window, @"sheet: update the baseline file", NSAlertFirstButtonReturn);
 }
 
-void MVSweepPanes(NSAppearanceName appearance, NSSize size) {
+/// Settings › Text at Large: the log searched and a table's rows, as the states before left them, grown.
+static void largeStates(MVWindow *window, NSSize size) {
+  MVSetPaneText(MVPaneTextLarge);
+  showing(window, MVPaneLogs, size);
+  MVSweepLook(window.nsWindow, @"window: logs, at Large text");
+  showing(window, MVPaneData, size);
+  MVSweepLook(window.nsWindow, @"window: data, a table's rows at Large text");
+  [window.inspector.data choosePart:MVDataFiles];
+  MVSweepLook(window.nsWindow, @"window: data, files at Large text");
+  MVSetPaneText(MVPaneTextSmall);
+}
+
+void MVSweepPanes(NSAppearanceName appearance, NSSize size, BOOL large) {
   // what the panes send their parent stays here
   MVTapEmits(^(__unused NSDictionary *message){});
   MVWindow *window = [MVWindow new];
@@ -149,6 +162,7 @@ void MVSweepPanes(NSAppearanceName appearance, NSSize size) {
   appsStates(window, size);
   logsStates(window, size);
   dataStates(window, size);
+  if (large) largeStates(window, size);
   accessibilityStates(window, size);
   [window.nsWindow orderOut:nil];
   MVTapEmits(nil);

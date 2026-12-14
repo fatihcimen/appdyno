@@ -387,7 +387,8 @@ void MVCheckSweep(NSString *_Nullable fixtures) {
         sweepWindow(appearance, size.sizeValue);
         MVSweepStates(appearance, size.sizeValue);
         MVSweepDesign(appearance, size.sizeValue, gVariant);
-        if (!least) MVSweepPanes(appearance, size.sizeValue);
+        // Settings › Text at Large, in a light look at the least the panes stand at and a dark one at the largest
+        if (!least) MVSweepPanes(appearance, size.sizeValue, [@[@"en-light-520", @"tr-dark-1600"] containsObject:gVariant]);
         if (!least) MVSweepSettings(appearance, size.sizeValue, gVariant);
       }
   }

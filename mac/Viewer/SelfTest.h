@@ -254,8 +254,9 @@ void MVSweepPicture(NSWindow *window, NSString *surface, NSString *variant, NSAr
 void MVPicturesCheck(void);
 /// What a device's window shows besides a live picture: its state cards, a person asked for, an approval and the rest.
 void MVSweepStates(NSAppearanceName appearance, NSSize size);
-/// The Inspector's Apps, Logs, Data and Accessibility panes past their first state, and what Accessibility asks first.
-void MVSweepPanes(NSAppearanceName appearance, NSSize size);
+/// The Inspector's Apps, Logs, Data and Accessibility panes past their first state, and what Accessibility asks first;
+/// with `large`, the log and the data at Large text too.
+void MVSweepPanes(NSAppearanceName appearance, NSSize size, BOOL large);
 void MVCheckHevc444(NSString *_Nullable fixtures);
 /// The Views pane, on the fixture's UIKit screen as a simulator's probe read it.
 void MVCheckViews(NSString *_Nullable fixtures);
