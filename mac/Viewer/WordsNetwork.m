@@ -115,5 +115,10 @@ const MVWordRow MVWordTableNetwork[] = {
     {"Opens the requests and their details in a window of their own", "İstekleri ve ayrıntılarını kendi penceresinde açar"},
     {"See what goes through appdyno's proxy", "appdyno'nun proxy'sinden geçenleri görün"},
     {"Lists each request of the apps on this iPhone that go through appdyno's proxy on this Mac: method, address, status, time and size. HTTPS is read whole once the iPhone trusts the CA its QR installed, else by its host.", "Bu iPhone'da, bu Mac'teki appdyno proxy'sinden geçen uygulamaların her isteğini listeler: yöntem, adres, durum, süre ve boyut. HTTPS, iPhone QR'ın yüklediği CA'ya güvendiğinde bütünüyle okunur, yoksa host'uyla."},
+    // the speeds that lose requests
+    {"Lossy", "Kayıplı"},
+    {"Flaky", "Kesintili"},
+    {"A wait of 50 to 500 ms before each request, and one in ten lost", "Her istekten önce 50 ile 500 ms bekleme; her on istekten biri kaybolur"},
+    {"Full speed, and one request in five lost", "Tam hız; her beş istekten biri kaybolur"},
 };
 const size_t MVWordCountNetwork = sizeof(MVWordTableNetwork) / sizeof(MVWordTableNetwork[0]);

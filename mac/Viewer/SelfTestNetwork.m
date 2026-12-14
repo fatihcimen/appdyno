@@ -126,6 +126,20 @@ static void checkCapture(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
   [speed sendAction:speed.action to:speed.target];
   NSDictionary *slowed = @{@"op": @"control", @"name": @"networkThrottle", @"value": @"slow"};
   MVCheck(@"capture: a speed chosen is asked for by the op's word", [sent.lastObject isEqual:slowed], [sent.lastObject description]);
+  // the speeds that lose requests, as an agent names them, each saying what it does under the pointer
+  [pane show:probing(@[], @{@"throttle": @"lossy"})];
+  NSMenuItem *flaky = [speed itemWithTitle:MVWord(@"Flaky")];
+  MVCheck(@"capture: Lossy and Flaky are speeds, one set by an agent chosen with the mark of a slowed network, each with what it loses", [speed.titleOfSelectedItem isEqual:MVWord(@"Lossy")] && MVStands(tortoise, row) && [speed.selectedItem.toolTip isEqual:MVWord(@"A wait of 50 to 500 ms before each request, and one in ten lost")] && [flaky.toolTip isEqual:MVWord(@"Full speed, and one request in five lost")], speed.titleOfSelectedItem);
+  [speed selectItem:flaky];
+  [speed sendAction:speed.action to:speed.target];
+  MVCheck(@"capture: Flaky is asked for by the op's word", [sent.lastObject isEqual:(@{@"op": @"control", @"name": @"networkThrottle", @"value": @"flaky"})], [sent.lastObject description]);
+  // what the op refuses is said as it said it, and the speed stands as the capture holds it
+  [pane show:@{@"op": @"answer",
+               @"name": @"network",
+               @"ok": @NO,
+               @"text": @"Start an in-app capture first"}];
+  [pane show:probing(@[], @{@"throttle": @"lossy"})];
+  MVCheck(@"capture: a speed refused is said at the pane's foot, and the one the capture holds stays chosen", [pane.answer.said isEqual:MVWord(@"Start an in-app capture first")] && [speed.titleOfSelectedItem isEqual:MVWord(@"Lossy")], pane.answer.said);
   [pane show:probing(@[], @{@"throttle": @"full",
                             @"elsewhere": @YES})];
   MVCheck(@"capture: what an agent changed is said once at the pane's foot", [pane.answer.said isEqual:MVWord(@"The rules or the speed were changed elsewhere")], pane.answer.said);

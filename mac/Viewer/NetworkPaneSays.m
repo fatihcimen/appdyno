@@ -7,18 +7,20 @@
 
 static const double kGoneSeconds = 4;
 
-/// How slow in-app capture makes the app's network: the op's word, and its name here.
-static NSString *const kSpeeds[][2] = {
-    {@"full", @"Full Speed"},
-    {@"slow", @"Slow"},
-    {@"gsm", @"GSM"},
-    {@"gprs", @"GPRS"},
-    {@"edge", @"EDGE"},
-    {@"umts", @"UMTS"},
-    {@"3g", @"3G"},
-    {@"hsdpa", @"HSDPA"},
-    {@"lte", @"LTE"},
-    {@"offline", @"Offline"},
+/// How slow in-app capture makes the app's network: the op's word, its name here, and what a name alone does not say.
+static NSString *const kSpeeds[][3] = {
+    {@"full", @"Full Speed", @""},
+    {@"slow", @"Slow", @""},
+    {@"gsm", @"GSM", @""},
+    {@"gprs", @"GPRS", @""},
+    {@"edge", @"EDGE", @""},
+    {@"umts", @"UMTS", @""},
+    {@"3g", @"3G", @""},
+    {@"hsdpa", @"HSDPA", @""},
+    {@"lte", @"LTE", @""},
+    {@"lossy", @"Lossy", @"A wait of 50 to 500 ms before each request, and one in ten lost"},
+    {@"flaky", @"Flaky", @"Full speed, and one request in five lost"},
+    {@"offline", @"Offline", @""},
 };
 
 enum { kSpeedCount = sizeof kSpeeds / sizeof kSpeeds[0] };
@@ -102,7 +104,10 @@ NSString *MVNetworkWayTitle(NSString *via) {
 @implementation MVNetworkPane (Says)
 
 - (void)fillSpeeds {
-  for (NSInteger i = 0; i < kSpeedCount; i++) [_throttle addItemWithTitle:MVWord(kSpeeds[i][1])];
+  for (NSInteger i = 0; i < kSpeedCount; i++) {
+    [_throttle addItemWithTitle:MVWord(kSpeeds[i][1])];
+    if (kSpeeds[i][2].length) _throttle.lastItem.toolTip = MVWord(kSpeeds[i][2]);
+  }
 }
 
 /// What the pane's foot says: a send under way, or the parent's answer. What went well goes by itself; what did not stays.
