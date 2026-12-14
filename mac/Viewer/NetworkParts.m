@@ -267,6 +267,8 @@ static const double kBand = 28, kSmallBand = 24, kSymbolSide = 24, kTrack = 0.09
   MVScopeChip *_chip;
   MVSymbolButton *_clear;
   NSView *_plate;
+  MVInk *_mark;
+  NSProgressIndicator *_spinner;
 }
 
 - (instancetype)initWithFrame:(NSRect)frame {
@@ -289,9 +291,18 @@ static const double kBand = 28, kSmallBand = 24, kSymbolSide = 24, kTrack = 0.09
     end.spacing = 4;
     _plate = MVFieldPlate(_field, end);
     // the mark of a filter stands before its words: the plate's own inset, and then the mark's width
-    MVInk *mark = [[MVInk alloc] initWithSymbol:@"magnifyingglass" color:MVQuietColor() size:12];
+    MVInk *mark = _mark = [[MVInk alloc] initWithSymbol:@"magnifyingglass" color:MVQuietColor() size:12];
     mark.translatesAutoresizingMaskIntoConstraints = NO;
     [_plate addSubview:mark];
+    _spinner = [NSProgressIndicator new];
+    _spinner.style = NSProgressIndicatorStyleSpinning;
+    _spinner.controlSize = NSControlSizeSmall;
+    _spinner.displayedWhenStopped = NO;
+    _spinner.hidden = YES;
+    _spinner.identifier = @"networkSearching";
+    _spinner.toolTip = _spinner.accessibilityLabel = MVWord(@"Searching the whole capture");
+    _spinner.translatesAutoresizingMaskIntoConstraints = NO;
+    [_plate addSubview:_spinner];
     for (NSLayoutConstraint *one in _plate.constraints)
       if (one.firstItem == _field && one.firstAttribute == NSLayoutAttributeLeading) one.constant = 10 + 14 + 6;
     _plate.translatesAutoresizingMaskIntoConstraints = NO;
@@ -302,6 +313,10 @@ static const double kBand = 28, kSmallBand = 24, kSymbolSide = 24, kTrack = 0.09
       [mark.centerYAnchor constraintEqualToAnchor:_plate.centerYAnchor],
       [mark.widthAnchor constraintEqualToConstant:14],
       [mark.heightAnchor constraintEqualToConstant:14],
+      [_spinner.centerXAnchor constraintEqualToAnchor:mark.centerXAnchor],
+      [_spinner.centerYAnchor constraintEqualToAnchor:mark.centerYAnchor],
+      [_spinner.widthAnchor constraintEqualToConstant:14],
+      [_spinner.heightAnchor constraintEqualToConstant:14],
       [_plate.topAnchor constraintEqualToAnchor:self.topAnchor],
       [_plate.bottomAnchor constraintEqualToAnchor:self.bottomAnchor],
       [_plate.leadingAnchor constraintEqualToAnchor:self.leadingAnchor],
@@ -338,6 +353,15 @@ static const double kBand = 28, kSmallBand = 24, kSymbolSide = 24, kTrack = 0.09
 
 - (void)focus {
   [self.window makeFirstResponder:_field];
+}
+
+- (void)setSearching:(BOOL)searching {
+  if (searching == _searching) return;
+  _searching = searching;
+  _mark.hidden = searching;
+  _spinner.hidden = !searching;
+  if (searching) [_spinner startAnimation:nil];
+  else [_spinner stopAnimation:nil];
 }
 
 - (BOOL)enabled {

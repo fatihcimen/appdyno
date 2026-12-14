@@ -86,6 +86,8 @@ export type NetworkToldMore = {
   har?: string;
   /** An iPhone's card for appdyno's proxy over Wi-Fi: off, or where it listens, the QR's address, and whom it paired. */
   phone?: unknown;
+  /** What a person's search looked for in this read, for the window to know its search is done. */
+  sought?: { words?: string; failed?: boolean };
 };
 
 /** A measure that ended, as the Performance pane lists it. */

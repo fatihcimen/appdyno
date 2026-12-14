@@ -29,7 +29,19 @@ static const double kSeekSeconds = 0.3;
                                                  if (words.length) m[@"words"] = words;
                                                  if (pane->_filter.failedOnly) m[@"failed"] = @YES;
                                                  MVPaneSend(pane, m);
+                                                 // looked for in the whole capture, which may take a while
+                                                 pane->_filter.searching = YES;
                                                }];
+}
+
+/// A list told: the search asked last is done where the parent read it for the same words and scope, as it says, or
+/// where nothing is read for one any more.
+- (void)searched:(NSDictionary *)m {
+  if (!_filter.searching) return;
+  NSDictionary *sought = [m[@"sought"] isKindOfClass:NSDictionary.class] ? m[@"sought"] : @{};
+  NSString *words = [sought[@"words"] isKindOfClass:NSString.class] ? [sought[@"words"] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet] : @"";
+  NSString *key = [NSString stringWithFormat:@"%d %@", [sought[@"failed"] boolValue], words];
+  if ([key isEqual:_soughtKey] || !MVNetworkLists(_capturing) || _har) _filter.searching = NO;
 }
 
 /// The requests told, and those the op found past them, each once: found ones that are older stand by when they began.

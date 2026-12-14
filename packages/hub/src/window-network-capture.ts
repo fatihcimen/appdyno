@@ -256,12 +256,15 @@ export function paneCapture(
         return;
       }
       const list = listOf(c, data, madeBy(c.by, o.named));
-      const found = await finding(op, sought, cleared, data);
+      // what this read looked for, said with what it found: the window's search is done once it hears its own
+      const asked = sought;
+      const found = await finding(op, asked, cleared, data);
       const holds = takesRules(c) ? await held.now(list.entries as NetworkEntry[]) : {};
       // a start or a stop came while this was read: it read a capture the pane no longer shows, so it is read again
       if (at !== turn) again = true;
       else {
-        tell({ ...list, ...found, ...holds });
+        const echo = asked.words !== undefined || asked.failed === true ? { sought: asked } : {};
+        tell({ ...list, ...found, ...holds, ...echo });
         shown = c;
         // a hold rule set or taken out since the pane began to look changes how often it is read
         const want = holding(c) ? HOLD_LOOK_MS : PROBE_LOOK_MS;

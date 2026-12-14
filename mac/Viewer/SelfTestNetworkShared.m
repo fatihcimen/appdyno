@@ -1,6 +1,7 @@
 // The Network pane on a capture an agent shares: who made each rule, the speed and the capture; what failed and what a
 // person looks for, past the latest requests the list holds, by the op; the question a stop asks before it ends what
 // another set; and the list by time.
+#import "Inspector.h"
 #import "Place.h"
 #import "SelfTest.h"
 #import "Toast.h"
@@ -164,10 +165,18 @@ static void checkWhole(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSD
   sentOne(sent);
   NSDictionary *asked = @{@"op": @"control", @"name": @"networkFind", @"words": @"item/12"};
   MVCheck(@"whole: once typing stops, the op is asked for them past the latest", sent.count == 1 && [sent[0] isEqual:asked], sent.description);
+  // a spinner in the field's mark's place till the parent tells a list read for these words, and not one read before
+  [pane show:capture(latest, @{@"total": @3000,
+                               @"counts": counts})];
+  NSView *spinner = [pane.filter valueForKey:@"_spinner"];
+  BOOL spins = pane.filter.searching && MVStands(spinner, MVNetworkTop(pane));
+  looks(window, @"searching");
   [pane show:capture(latest, @{@"total": @3000,
                                @"counts": counts,
                                @"found": @[request(12, @"a.test", 500)],
-                               @"matched": @14})];
+                               @"matched": @14,
+                               @"sought": @{@"words": @"item/12"}})];
+  MVCheck(@"whole: a search over the whole capture spins in the field till the list read for its words comes", spins && !pane.filter.searching, nil);
   MVCheck(@"whole: request 12 of the start of the run stands in the list, and the note says how many of the whole match", [keys(pane) isEqual:@"12"] && [pane.note isEqual:@"14 of 3,000 match"], [NSString stringWithFormat:@"%@ | %@", keys(pane), pane.note]);
   MVTestTurkish(YES);
   [pane show:capture(latest, @{@"total": @3000,

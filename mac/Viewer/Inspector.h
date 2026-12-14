@@ -267,6 +267,8 @@ void MVPaneWatch(NSView<MVAsks> *pane, NSString *name, BOOL on, NSString *_Nulla
 - (void)focus;
 /// It takes words and its scope, where there is a list to narrow.
 @property(nonatomic) BOOL enabled;
+/// What it holds is looked for past the list, in the whole capture: a spinner stands in its mark's place till found.
+@property(nonatomic) BOOL searching;
 @end
 
 /// Whether every Network pane in a window may close, as it closes or the app quits: no, while one asks first.

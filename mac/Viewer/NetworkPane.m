@@ -303,6 +303,7 @@ static NSString *const kBodiesKept = @"networkBodies";
     _matched = nil;
     _counts = nil;
   }
+  [self searched:m];
   // the list is the latest of what the capture holds, and says so where it holds more
   NSUInteger ended = [_told filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(NSDictionary *e, __unused NSDictionary *bindings) {
                               return [e isKindOfClass:NSDictionary.class] && ![e[@"inFlight"] boolValue];

@@ -213,6 +213,7 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 /// and those found, once each; and what the note says of how many match.
 @interface MVNetworkPane (Finds)
 - (void)seek;
+- (void)searched:(NSDictionary *)m;
 - (void)join;
 - (nullable NSString *)cutSays:(NSUInteger)shown narrowed:(BOOL)narrowed;
 @end

@@ -118,6 +118,8 @@ const MVWordRow MVWordTableNetwork[] = {
     // how the list is grouped, in the toolbar
     {"Group", "Grupla"},
     {"Lists the requests as each began, or under a row for each host", "İstekleri her biri başladığı sırayla ya da her host için bir satırın altında listeler"},
+    // a search over the whole capture, under way
+    {"Searching the whole capture", "Tüm yakalamada aranıyor"},
     // the speeds that lose requests
     {"Lossy", "Kayıplı"},
     {"Flaky", "Kesintili"},

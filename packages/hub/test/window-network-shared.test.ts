@@ -126,9 +126,12 @@ describe('the Network pane and an agent on one capture', () => {
     p.control({ name: 'networkFind', failed: true });
     await expect.poll(() => p.last().matched).toBe(15);
     expect((p.last().found as { id: number }[]).map((e) => e.id).slice(0, 2)).toEqual([12, 212]);
+    // said with what was looked for, which tells the window its search is done
+    expect(p.last().sought).toEqual({ failed: true });
     // a person's words go to the op as an agent's would: request 12, of the start of the run, is found by its number
     p.control({ name: 'networkFind', words: '#12' });
     await expect.poll(() => p.last().found).toEqual([expect.objectContaining({ id: 12 })]);
+    expect(p.last().sought).toEqual({ words: '#12' });
     const asked = (args: Record<string, unknown>) =>
       expect(p.asked).toContainEqual(expect.objectContaining({ action: 'read', ...args }));
     asked({ id: 12 });
@@ -142,6 +145,7 @@ describe('the Network pane and an agent on one capture', () => {
     expect(p.last().found).toHaveLength(111);
     p.control({ name: 'networkFind' });
     await expect.poll(() => p.last()).not.toHaveProperty('found');
+    expect(p.last()).not.toHaveProperty('sought');
     await p.network.end();
   });
 
