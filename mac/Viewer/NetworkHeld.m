@@ -175,7 +175,10 @@ static NSView *named(NSString *label, NSView *control) {
     // the least a pointer is sure to land on, its row as tall
     [_shows.heightAnchor constraintGreaterThanOrEqualToConstant:20].active = YES;
     // its time and more of it; then what lets it go, beside the switch a refusal sends a person to
-    NSView *top = MVPaneStack(@[MVPlaceRow(_say, @[_longer]), MVPlaceRow(_shows, @[_go, _fail, _again, _cancel])], 8);
+    NSView *saying = MVPlaceRow(_say, @[_longer]), *acting = MVPlaceRow(_shows, @[_go, _fail, _again, _cancel]);
+    NSStackView *top = MVPaneStack(@[saying, acting], 8);
+    // each row the editor's width, its words from its leading edge
+    for (NSView *row in @[saying, acting]) [row.widthAnchor constraintEqualToAnchor:top.widthAnchor].active = YES;
     NSStackView *fields = MVPaneStack(@[_requestRow, _statusRow, named(@"Headers, one a line", headers), named(@"Body", body)], 8);
     for (NSView *wide in @[headers, body]) [wide.widthAnchor constraintEqualToAnchor:fields.widthAnchor].active = YES;
     NSScrollView *scroll = [NSScrollView new];
@@ -201,6 +204,7 @@ static NSView *named(NSString *label, NSView *control) {
     [scroll setContentCompressionResistancePriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
     NSStackView *column = MVPaneStack(@[top, scroll], 8);
     [scroll.widthAnchor constraintEqualToAnchor:column.widthAnchor].active = YES;
+    [top.widthAnchor constraintEqualToAnchor:column.widthAnchor].active = YES;
     column.translatesAutoresizingMaskIntoConstraints = NO;
     [self addSubview:column];
     [NSLayoutConstraint activateConstraints:@[
