@@ -159,6 +159,8 @@ static void sweepMore(MVNetworkPane *pane) {
   MVSweepLook(home, @"window: network request paused, in its editor");
   [(MVNetworkTable *)[pane valueForKey:@"_list"] selectKeys:@[]];
   [pane sectionChosen:1];
+  // the rule opened in its form before, which the list told since no longer holds, put away
+  [MVFindControl(pane.rules, @"networkRuleCancel") performClick:nil];
   MVSweepLook(home, @"window: network rules, the project's scenarios beside");
   [MVFindControl(pane.rules, @"networkRuleNew") performClick:nil];
   MVNetworkRuleForm *form = pane.rules.form;
