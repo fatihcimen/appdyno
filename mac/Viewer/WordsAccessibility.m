@@ -60,7 +60,6 @@ const MVWordRow MVWordTableAccessibility[] = {
     {"Not all restored", "Hepsi geri yüklenmedi"},
     {"Baseline…", "Baseline…"},
     {"Chooses the baseline file this app's checks are judged against", "Bu uygulamanın denetimlerinin karşılaştırıldığı baseline dosyasını seçer"},
-    {"Update Baseline", "Baseline'ı Güncelle"},
     {"Writes this screen's findings to the baseline file, so only new ones count", "Bu ekranın bulgularını baseline dosyasına yazar; yalnızca yeniler sayılır"},
     {"Restore Settings restores each setting the check changed", "Ayarları Geri Yükle, denetimin değiştirdiği her ayarı geri yükler"},
     {"On the element %@", "%@ öğesinde"},
