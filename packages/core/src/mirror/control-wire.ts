@@ -70,7 +70,7 @@ export type Control =
   | { name: 'networkKeep'; strict?: boolean; unmatched?: 'pass' | 'fail' }
   | { name: 'networkThrottle'; value: string }
   /** The capture ended, saved as a HAR on the Desktop first where `save` says so. */
-  | { name: 'networkStop'; save?: boolean }
+  | { name: 'networkStop'; save?: boolean; file?: string }
   /** What a person looks for, by words and by what failed: the op is asked past the latest the list holds. */
   | { name: 'networkFind'; words?: string; failed?: boolean }
   /** `restart`: the app ends first, so that the link starts it. */

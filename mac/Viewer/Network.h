@@ -260,6 +260,8 @@ NSSearchField *MVNetworkMessagesFind(id target, SEL action);
 - (void)askStop;
 /// Whether the window may close now: no, while it asks first, where closing ends a capture it started that holds what it did not make.
 - (BOOL)closes;
+/// The capture ended by the parent, saved first where a person chose so: to the file they named, else to the Desktop.
+- (void)stop:(BOOL)save file:(nullable NSString *)file closing:(BOOL)closing;
 @end
 
 NS_ASSUME_NONNULL_END

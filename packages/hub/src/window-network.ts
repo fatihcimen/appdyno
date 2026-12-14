@@ -110,9 +110,10 @@ export function windowNetwork(
   };
   const controls = {
     networkStart: (m: ViewerControl<'networkStart'>) => capture.start(m.via, m.bodies),
-    // saved first, where a person asked, as its bodies end with it. A capture read whole here is kept past its stop, as
-    // the HAR the stop writes, for its card and Save HAR, until another starts, the list is cleared or the window closes
-    networkStop: async ({ save }: ViewerControl<'networkStop'>) => {
+    // saved first, where a person asked, as its bodies end with it: in the file they chose, else on their Desktop. A
+    // capture read whole here is kept past its stop, as the HAR the stop writes, for its card and Save HAR, until
+    // another starts, the list is cleared or the window closes
+    networkStop: async ({ save, file }: ViewerControl<'networkStop'>) => {
       const was = captures.read(serial);
       // each capture whose requests the pane lists: the probe's, appdyno's proxy's and a Flutter app's own profile
       if (takesRules(was) || was?.via === 'dart') {
@@ -124,11 +125,11 @@ export function windowNetwork(
           return;
         }
         if (save && tools.kept())
-          await tools.save(stamp(), { said: 'Capture stopped. Saved to the Desktop' });
+          await tools.save(stamp(), { file, said: 'Capture stopped. Saved to the Desktop' });
         else answer({ ok: true, text: 'Capture stopped' });
         return;
       }
-      const har = save ? tools.har(stamp()) : undefined;
+      const har = save ? tools.har(stamp(), file) : undefined;
       const data = await capture.stop(har?.made);
       if (har && data && !data.unread && !har.keep(data, 'Capture stopped. Saved to the Desktop'))
         answer({ ok: true, text: 'Capture stopped' });

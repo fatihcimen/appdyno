@@ -256,18 +256,20 @@ static void checkStop(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDi
     looks(window, turkish.boolValue ? @"stop-tr" : @"stop");
     NSString *cut = nil;
     NSArray<NSString *> *says = MVSheetSays(window, NSAlertThirdButtonReturn, &cut);
-    NSString *question = turkish.boolValue ? @"Durdurmak bunları da bitirir: 2 kural ve 3G. Önce HAR kaydedilsin mi?" : @"Stops 2 rules and 3G. Save HAR first?";
-    NSArray<NSString *> *buttons = @[[@"button: " stringByAppendingString:MVWord(@"Save and Stop")], [@"button: " stringByAppendingString:MVWord(@"Stop")], [@"button: " stringByAppendingString:MVWord(@"Cancel")]];
-    MVCheck([NSString stringWithFormat:@"stop: with an agent's two rules and 3G on, Stop asks first, with Save and Stop, Stop and Cancel, whole, in %@", turkish.boolValue ? @"Turkish" : @"English"], [says containsObject:question] && [[NSSet setWithArray:buttons] isSubsetOfSet:[NSSet setWithArray:says]] && !cut.length, [NSString stringWithFormat:@"%@ | %@", [says componentsJoinedByString:@" | "], cut]);
+    NSString *question = turkish.boolValue ? @"Yakalama durdurulsun mu?" : @"Stop the capture?";
+    NSString *ends = turkish.boolValue ? @"Durdurmak bunları da bitirir: 2 kural ve 3G. İsteklerini saklamak için bir HAR dosyası olarak kaydedin." : @"Stopping also ends 2 rules and 3G. Save its requests as a HAR file to keep them.";
+    NSArray<NSString *> *buttons = @[[@"button: " stringByAppendingString:MVWord(@"Save…")], [@"button: " stringByAppendingString:MVWord(@"Stop Without Saving")], [@"button: " stringByAppendingString:MVWord(@"Cancel")]];
+    NSButton *now = MVFindControl(window.inspector.networkWindow.attachedSheet.contentView, @"networkStopNow");
+    MVCheck([NSString stringWithFormat:@"stop: with an agent's two rules and 3G on, Stop asks \"Stop the capture?\", says what ends with it, with Save…, Stop Without Saving, which warns, and Cancel, whole, in %@", turkish.boolValue ? @"Turkish" : @"English"], [says containsObject:question] && [says containsObject:ends] && [[NSSet setWithArray:buttons] isSubsetOfSet:[NSSet setWithArray:says]] && now.hasDestructiveAction && !cut.length, [NSString stringWithFormat:@"%@ | %@", [says componentsJoinedByString:@" | "], cut]);
     MVCheck([NSString stringWithFormat:@"stop: Cancel leaves it running, and the button to press again, in %@", turkish.boolValue ? @"Turkish" : @"English"], !sent.count && ((NSButton *)[pane valueForKey:@"_go"]).enabled, sent.description);
   }
   MVTestTurkish(NO);
   [window pokeClick:@"networkGo"];
   MVPump(0.2);
   MVSheetSays(window, NSAlertFirstButtonReturn, nil);
-  MVCheck(@"stop: Save and Stop asks for one stop that saves first", [sent.lastObject isEqual:(@{@"op": @"control",
-                                                                                                 @"name": @"networkStop",
-                                                                                                 @"save": @YES})],
+  MVCheck(@"stop: Save…, in a window kept behind that opens no panel, asks for one stop that saves first, to the Desktop", [sent.lastObject isEqual:(@{@"op": @"control",
+                                                                                                                                                       @"name": @"networkStop",
+                                                                                                                                                       @"save": @YES})],
           sent.description);
   // a stop is answered once the capture is read: until then each foot spins, and says how long once past 3 s
   BOOL waits = ![[pane valueForKey:@"_go"] isEnabled];
@@ -284,7 +286,7 @@ static void checkStop(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDi
   // the HAR it saved is said under the toolbar of the window Stop was pressed in, the file a click away
   NSWindow *asked = window.inspector.networkWindow.isVisible ? window.inspector.networkWindow : window.nsWindow;
   MVToastView *saved = MVToastOf(asked);
-  MVCheck(@"stop: Save and Stop says the HAR it saved in a toast with Show in Finder, and the foot waits no more", [saved.words isEqual:MVWord(@"Capture stopped. Saved to the Desktop")] && [saved.action.toolTip hasSuffix:@"\n/p/Desktop/appdyno network 12.00.har"] && ![[pane valueForKey:@"_answer"] waiting] && [[pane valueForKey:@"_go"] isEnabled], saved.words);
+  MVCheck(@"stop: Save… says the HAR it saved in a toast with Show in Finder, and the foot waits no more", [saved.words isEqual:MVWord(@"Capture stopped. Saved to the Desktop")] && [saved.action.toolTip hasSuffix:@"\n/p/Desktop/appdyno network 12.00.har"] && ![[pane valueForKey:@"_answer"] waiting] && [[pane valueForKey:@"_go"] isEnabled], saved.words);
   [saved.action performClick:nil];
   MVCheck(@"stop: its Show in Finder shows the HAR it saved", [MVLastOpened() isEqual:@"/p/Desktop/appdyno network 12.00.har"], MVLastOpened());
   [pane show:capture(@[], @{@"by": @"Acme Agent"})];
@@ -292,7 +294,15 @@ static void checkStop(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDi
   [window pokeClick:@"networkGo"];
   MVPump(0.2);
   NSArray<NSString *> *another = MVSheetSays(window, NSAlertSecondButtonReturn, nil);
-  MVCheck(@"stop: a capture another started asks too, by its name, and Stop stops it", [another containsObject:@"Stops the capture Acme Agent started. Save HAR first?"] && [sent.lastObject isEqual:stop], [another componentsJoinedByString:@" | "]);
+  MVCheck(@"stop: a capture another started asks too, by its name, and Stop Without Saving stops it", [another containsObject:@"Stop the capture?"] && [another containsObject:@"Acme Agent started this capture. Save its requests as a HAR file to keep them."] && [sent.lastObject isEqual:stop], [another componentsJoinedByString:@" | "]);
+  // and Save… where a panel opens: the file a person named in it
+  [sent removeAllObjects];
+  [pane stop:YES file:@"/Users/someone/run.har" closing:NO];
+  MVCheck(@"stop: a file named in Save…'s panel is the one the stop saves to", [sent.lastObject isEqual:(@{@"op": @"control",
+                                                                                                           @"name": @"networkStop",
+                                                                                                           @"save": @YES,
+                                                                                                           @"file": @"/Users/someone/run.har"})],
+          sent.description);
   [pane show:@{@"op": @"answer",
                @"ok": @YES,
                @"text": @"Capture stopped"}];
@@ -319,7 +329,7 @@ static void checkStop(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDi
   BOOL own = [pane closes];
   [pane show:capture(@[], @{@"by": @"Acme Agent", @"rules": rules})];
   BOOL theirs = [pane closes];
-  MVCheck(@"close: a window that started a capture holding an agent's rule asks before it closes, and Cancel keeps it open; its own rules and another's capture close at once", !closes && [closing containsObject:@"Stops 1 rule. Save HAR first?"] && own && theirs && !sent.count && !window.nsWindow.attachedSheet, [NSString stringWithFormat:@"%d %d %d %@", closes, own, theirs, [closing componentsJoinedByString:@" | "]]);
+  MVCheck(@"close: a window that started a capture holding an agent's rule asks before it closes, and Cancel keeps it open; its own rules and another's capture close at once", !closes && [closing containsObject:@"Stop the capture?"] && [closing containsObject:@"Stopping also ends 1 rule. Save its requests as a HAR file to keep them."] && own && theirs && !sent.count && !window.nsWindow.attachedSheet, [NSString stringWithFormat:@"%d %d %d %@", closes, own, theirs, [closing componentsJoinedByString:@" | "]]);
   [pane show:capture(@[], @{})];
 }
 
@@ -402,7 +412,7 @@ static void checkHubCloses(void) {
   [hub goTo:@"Tools"];
   BOOL quits = MVCapturesClose(window);
   NSArray<NSString *> *quitting = MVSheetSays(room, NSAlertThirdButtonReturn, nil);
-  MVCheck(@"close: the hub closed, or the app quit, asks before it ends an agent's rule on the window's capture, Tools standing or not, and Cancel keeps all", !closes && !quits && [asked containsObject:@"Stops 1 rule. Save HAR first?"] && [quitting isEqual:asked] && ![[sent valueForKey:@"name"] containsObject:@"networkStop"], [NSString stringWithFormat:@"%d %d %@ / %@", closes, quits, [asked componentsJoinedByString:@" | "], [quitting componentsJoinedByString:@" | "]]);
+  MVCheck(@"close: the hub closed, or the app quit, asks before it ends an agent's rule on the window's capture, Tools standing or not, and Cancel keeps all", !closes && !quits && [asked containsObject:@"Stopping also ends 1 rule. Save its requests as a HAR file to keep them."] && [quitting isEqual:asked] && ![[sent valueForKey:@"name"] containsObject:@"networkStop"], [NSString stringWithFormat:@"%d %d %@ / %@", closes, quits, [asked componentsJoinedByString:@" | "], [quitting componentsJoinedByString:@" | "]]);
   [pane show:capture(@[], @{})];
   MVCheck(@"close: and with nothing another made on it, the hub closes at once", [(id<NSWindowDelegate>)hub windowShouldClose:window] && MVCapturesClose(window), nil);
   [window orderOut:nil];

@@ -85,15 +85,23 @@ void MVNetworkMenuJoin(NSMenu *bar, id target) {
 /// capture saved with no file named goes to the Desktop, as the question before a stop saves it.
 - (void)saveHar {
   if (MVPlaceIsBehind() || !self.window) return MVPaneSend(self, @{@"op": @"control", @"name": @"networkSave"});
+  __weak MVNetworkPane *weak = self;
+  [self pickHarTo:self.window
+             then:^(NSString *file) {
+               [weak saveHarTo:file];
+             }];
+}
+
+- (void)pickHarTo:(NSWindow *)window then:(void (^)(NSString *file))then {
   NSSavePanel *panel = [NSSavePanel savePanel];
   panel.nameFieldStringValue = @"appdyno network.har";
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
   panel.allowedFileTypes = @[@"har"];
 #pragma clang diagnostic pop
-  [panel beginSheetModalForWindow:self.window
+  [panel beginSheetModalForWindow:window
                 completionHandler:^(NSModalResponse answer) {
-                  if (answer == NSModalResponseOK && panel.URL.path) [self saveHarTo:panel.URL.path];
+                  if (answer == NSModalResponseOK && panel.URL.path) then(panel.URL.path);
                 }];
 }
 

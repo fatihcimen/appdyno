@@ -205,6 +205,8 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 - (void)openDocument:(nullable id)sender;
 - (void)saveHar;
 - (void)saveHarTo:(NSString *)file;
+/// A HAR's file, named by a person in a save panel on that window.
+- (void)pickHarTo:(NSWindow *)window then:(void (^)(NSString *file))then;
 @end
 
 /// What a person looks for past the latest the list holds, asked of the op once they stop typing; the requests told
