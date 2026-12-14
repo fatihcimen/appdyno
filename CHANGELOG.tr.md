@@ -30,6 +30,8 @@
 - Yapay Zekâ İstemcisi panelindeki Flow'u Kayda Al, istemcinin bu cihazda bundan sonra yaptığını, bir kişinin tıklamalarının yanında bir flow olarak kaydeder: panel, Durdur'un yanında neyi kaydettiğini, adımlarını ve başladığından beri geçen süreyi söyler. Zaten listelenmiş bir çalıştırma flow olamaz, çünkü çağrıları ne bir seçici ne de bir ekran tutar. Flow Kaydı panelinin satırı da süreyi sayar.
 - Cihaz panelinin Süz alanı, başlığı yazılanı içeren ayarları tutar; yazılan bir başlık bölümünü bütün tutar. ⌘F ona ulaşır, Esc onu temizler. Cihazda hiç olmayan ve satırı olmayan koşullar, en sonda onları sayan tek bir satırın altında listelenir, "Bu simulator'da yok (7)", ve açılınca her biri nedeniyle görünür.
 - Ayarlar… (⌘,), araç çubuğunda her seçim türü için bir bölme taşır ve en son gösterilende yeniden açılır. Genel: güncellemeler, Bir cihaz sizi beklediğinde bildir ve menü çubuğundaki öğeden seçilen bir cihazın nerede açılacağı. Pencere: cihazın çerçevesi, Ekran Görüntüsünü Kaydet'in kaydettiği klasör ve panoya da kopyalayıp kopyalamayacağı. Metin: Loglar, Ağ ve Veri bölmeleri için Küçük, Orta ya da Büyük. Figma: oturum Anahtar Zinciri'ne kaydedilen bir token, ona verilen kapsamlar, yalnızca Figma'nın yanıtını söyleyen ve bir dosyanın bağlantısında denenen Test Et, Unut ve bu Mac'te saklanan çerçeveler ile Temizle.
+- ⌘C ve Düzen › Kopyala, Uygulamalar, Erişilebilirlik, Veri ve Görünümler panellerinde seçili satırları, her birini satırında okunduğu gibi kopyalar; bir satırın kendi menüsünde de Finder'ınki gibi Kopyala vardır. Bir Veri tablosunun satırları, bir hesap tablosunun aldığı gibi alanlarının arasında bir sekmeyle gider.
+- Loglar ve Veri panelleri Ayarlar'da seçilen metin boyutunu açık dururken alır; log o boyutta yeniden yapılır, okunan satır en üstte kalır.
 
 ### Değişenler
 
@@ -60,7 +62,7 @@
 - Loglar paneli uygulamanın ilk satırını beklediğini, 3 s geçince de ne zamandır beklediğini söyler, aramasının yanında sözcüklerinin satırlarda kaç kez geçtiğini bir Mac'in Bul çubuğu gibi sayar ve arama logu daralttıkça ya da hepsini yeniden gösterdikçe okunan satırı en üstte tutar.
 - Veri paneli her bölümü üstünde bir arama olan bir anahat olarak gösterir, ⌘F o aramaya gider, ve bölüm yeniden okundukça kişinin açtığını ve seçtiğini tutar; bir klasör üçgeniyle, çift tıklamayla ya da → ile açılır, önceden seçilince açılıyordu. Bir tablonun ya da sorgunun satırları, kaç tane olduğu ve CSV Olarak Kopyala ile sütunlarının altında durur; bir tercih yazılmadan önce Yaz'ın yanında uygulamanın adıyla Yazmak için … kapatılır durur.
 - Görünümler panelinin görüntüsü, her biri içinde durduğu görünümün altında olan görünümlerin anahattının üstünde durur; anahattın bir araması vardır, ⌘F ona gider, aradaki bölme de sürüklenir. Görüntü bir sürüklemenin ve yeniden tıklamanın ne yaptığını söyler; Önden Göster görünümleri ekranın gösterdiği gibi geri çevirir.
-- Uygulamalar paneli ilk listesine dek Uygulamalar okunuyor… der, önceden hiç olmadığını söylüyordu; hiçbirini bulamayan bir filtre bunu sözcükleriyle söyler.
+- Uygulamalar paneli ilk listesine dek Uygulamalar okunuyor… der, önceden hiç olmadığını söylüyordu; hiçbirini bulamayan bir filtre bunu sözcükleriyle söyler, kişinin kendi uygulamalarından hiçbiri olmayan bir cihaz da panele bir derleme bırakmayı ya da Kur… düğmesini söyler.
 
 ### Düzeltilenler
 
@@ -78,6 +80,7 @@
 - `--toolsets` ile başlatılan bir sunucu, her hedefi, hedefin çağırdığı her aracı listelediği yerde prompt olarak sunar ve talimatları yalnızca sunduğu araçların ve prompt'ların adını anar. Her grup listelenmedikçe hiç prompt sunmuyordu: `--toolsets core,device,apps,evidence,perf` 27 araç verip hiç prompt vermiyor, talimatları ise yine üç hedefi de gösteriyordu; `--toolsets core` da listelemediği `manage_app`, `transfer_files`, `set_device` ve `read_logs`'un adını anıyordu. İlki artık `check_slowdown` ve `make_regression_test`'i verir, `reproduce_bug` ise `capture_network`'ü için `network` ile gelir. Her grupla talimatlar eskisi gibidir.
 - Flow Kaydı paneli Türkçede her adımı, bir yeniden oynatmanın üzerinde işlem yaptığı şeyi nasıl bulduğunu ve bir yeniden oynatmanın neden başarısız olduğunu Türkçe söyler; Uygulamayı aç, sözcükleriyle ve Ekranda yok gibi: hiçbir şeyi adlandırmayan sözcükler İngilizce kalıyordu, dokunduğu şeyi adlandıran bir adım ise Türkçe söyleniyordu.
 - Çağrısı iptal edilen, `settings` ile bir `check_screen`, altında olduğu ayarı bir kontrolden sonra yaptığı gibi geri koyar; iptal geri koymayı yarıda kesip cihazı karanlık modda ya da daha büyük bir yazıda bırakabiliyordu. Geri koymanın kendi 30 sn'si vardır; daha uzun süreni geri konmadı denir ve çağrı yanıt verir. Ayarlar arasında durdurulan kontrol, durdurmadan önce kontrol ettiklerini yanıtlar, ondan sonraki her ayar `not tried: stopped` olur.
+- Boş bir panelin iletisi, kişinin kendi uygulamalarından hiçbiri olmayan bir cihazdaki Uygulamalar paneli gibi, en dar halinden geniş bir Denetçi'de altında boş bir bant bırakmıyor artık: ileti en dar genişlikte ölçülüyor, orada alacağı satırları alıyordu.
 
 ## 1.5.4 - 2026-12-10
 

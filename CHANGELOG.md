@@ -30,6 +30,8 @@
 - Record Flow in the AI Client pane records what the client does next on this device as a flow, beside a person's clicks: the pane says what it records, its steps and the time since it began, beside Stop. A run already listed cannot become a flow, as its calls keep no selector and no screen. The Flow Recording pane's line counts the time as well.
 - The Device pane's Filter keeps the settings whose title holds what is typed, a heading keeping its section whole; ⌘F reaches it and Esc clears it. What the device has none of, which had no row, is listed last under one line that counts it, "Not on this simulator (7)", and opens to each with why.
 - Settings… (⌘,) has a pane for each kind of choice in a toolbar and opens again on the one shown last. General: updates, Notify when a device waits for you, and where a device chosen from the item in the menu bar opens. Window: the device's frame, the folder Save Screenshot saves to, and whether it copies as well. Text: Small, Medium or Large for the Logs, Network and Data panes. Figma: a token saved in the login Keychain, the scopes it was given, Test on a file's link, saying only what Figma answered, Forget, and the frames kept on this Mac with Clear.
+- ⌘C and Edit › Copy copy the rows chosen in the Apps, Accessibility, Data and Views panes, each as its line reads, and a row's own menu has Copy, as Finder's has; a Data table's rows go with a tab between their fields, as a spreadsheet takes them.
+- The Logs and Data panes take the text size chosen in Settings as they stand open, the log made again at it with the line read kept at the top.
 
 ### Changed
 
@@ -60,7 +62,7 @@
 - The Logs pane says it waits for the app's first line, and for how long once that passes 3 s, counts beside its search how many times its words stand in the lines, as a Mac's Find bar does, and keeps the line read at the top as the search narrows the log or lets it all show again.
 - The Data pane shows each part as an outline with a search over it, which ⌘F goes to, and keeps what a person opened and chose as the part is read again; a folder opens by its triangle, a double-click or →, where choosing it opened it. A table's or a query's rows stand under their columns, with how many and Copy as CSV, and Writing quits with the app's name stands beside Set before a preference is written.
 - The Views pane's picture stands over an outline of the views, each under the view it is in, with a search, which ⌘F goes to, and a split a person drags; the picture says what a drag and a click again do, and Face Front turns the views back as the screen shows them.
-- The Apps pane says Reading apps… until its first list, where it said there were none, and a filter that finds none says so with its words.
+- The Apps pane says Reading apps… until its first list, where it said there were none, a filter that finds none says so with its words, and a device with none of a person's own apps says to drop a build on the pane or choose Install….
 
 ### Fixed
 
@@ -78,6 +80,7 @@
 - A server started with `--toolsets` offers each goal as a prompt where it lists every tool the goal calls, and its instructions name only the tools and prompts it serves. It offered no prompt unless every group was listed, so `--toolsets core,device,apps,evidence,perf` gave 27 tools and no prompt while its instructions still pointed to all three goals, and `--toolsets core` named `manage_app`, `transfer_files`, `set_device` and `read_logs`, which it does not list. The first now gives `check_slowdown` and `make_regression_test`, and `reproduce_bug` comes with `network`, for its `capture_network`. With every group the instructions are as they were.
 - In Turkish, the Flow Recording pane says in Turkish every step, how a replay finds what it acts on, and why a replay failed, as Open the app, by its words and Not on the screen: words that named nothing stood in English, while a step that named what it touched was said in Turkish.
 - A `check_screen` with `settings` whose call is cancelled puts back the setting it was under, as it does after a check, where the cancel could cut the put back short and leave the device in dark mode or at a larger text. The put back has its own 30 s; one that takes longer is said not put back, and the call answers. Stopped between settings, the check answers what it checked before the stop, each setting after it `not tried: stopped`.
+- An empty pane's message, as the Apps pane's on a device with none of a person's apps, no longer leaves a blank band under it in an Inspector wider than its least: it was measured at the least width, and took the lines it would have taken there.
 
 ## 1.5.4 - 2026-12-10
 
