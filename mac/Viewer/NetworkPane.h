@@ -53,6 +53,8 @@ NS_ASSUME_NONNULL_BEGIN
   NSTextField *_state, *_note, *_cardTitle, *_cardWords;
   NSPopUpButton *_way, *_throttle;
   MVSegments *_sections;
+  /// The list as each began, or under a row for each host.
+  MVSegments *_group;
   MVFilterField *_filter;
   MVSymbolButton *_more;
   NSMenu *_menu;

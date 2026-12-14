@@ -57,8 +57,8 @@ static NSString *const kBodiesKept = @"networkBodies";
   NSString *name = item.identifier;
   // a row's menu acts on the row it opened on; the menu bar's on the request chosen
   if ([MVNetworkDeedNames() containsObject:name]) return MVNetworkDeedValid(item, [self allows:name on:item.menu == _list.rowMenu ? _menuKey : _list.selected.key], _real);
-  BOOL on = [name isEqual:@"networkReal"] ? _real : [name isEqual:@"networkByTime"] ? [_list.sortKey isEqual:@"at"]
-                                                                                    : [name isEqual:@"networkByHost"] && [_list.sortKey isEqual:@"host"];
+  BOOL on = [name isEqual:@"networkReal"] ? _real : [name isEqual:@"networkByTime"] ? !_list.byHost
+                                                                                    : [name isEqual:@"networkByHost"] && _list.byHost;
   item.state = on ? NSControlStateValueOn : NSControlStateValueOff;
   return [self acts:name] || [name hasPrefix:@"networkBy"];
 }

@@ -72,6 +72,12 @@ static NSString *const kBodiesKept = @"networkBodies";
     _sections.onChoose = ^(NSInteger at) {
       [weak sectionChosen:at];
     };
+    _group = [[MVSegments alloc] initWithNames:@[@"networkByTime", @"networkByHost"] titles:@[@"Time", @"Host"] small:NO];
+    _group.toolTip = MVWord(@"Lists the requests as each began, or under a row for each host");
+    _group.accessibilityLabel = MVWord(@"Group");
+    _group.onChoose = ^(NSInteger at) {
+      [weak choose:at ? @"networkByHost" : @"networkByTime"];
+    };
     _filter = [MVFilterField new];
     _filter.onChange = ^{
       [weak sifted];
@@ -187,8 +193,14 @@ static NSString *const kBodiesKept = @"networkBodies";
 }
 
 - (void)choose:(NSString *)name {
-  // the order is this window's, kept while it is open
-  if ([name isEqual:@"networkByHost"] || [name isEqual:@"networkByTime"]) return [_list sortBy:[name isEqual:@"networkByTime"] ? @"at" : @"host"];
+  // the order is this window's, kept while it is open: as each began, or each host's under its row, as the list is sorted
+  if ([name isEqual:@"networkByHost"] || [name isEqual:@"networkByTime"]) {
+    BOOL byHost = [name isEqual:@"networkByHost"];
+    _group.chosen = byHost;
+    _list.byHost = byHost;
+    if (!byHost) [_list sortBy:@"at"];
+    return;
+  }
   // what is done to the request chosen, or to the two chosen, as its Actions do it
   if ([MVNetworkDeedNames() containsObject:name]) return [self detailAct:name];
   if (![self acts:name]) return;
@@ -347,6 +359,7 @@ static void stand(NSView *view, NSStackView *stack, NSUInteger at, BOOL wide) {
   else _tortoise.hidden = _throttle.indexOfSelectedItem == 0;
   [self sayState];
   _sections.hidden = !probe;
+  _group.hidden = _onRules || !any;
   // it stands in the toolbar whatever there is, taking words where there is a list to narrow
   _filter.enabled = !_onRules && (any || _filter.words.length || _filter.failedOnly);
   (_onRules ? self.rules : _rules).hidden = !_onRules;

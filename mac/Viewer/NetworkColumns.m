@@ -95,6 +95,73 @@ NSString *MVNetworkTypeKey(MVRow *row) {
 }
 @end
 
+@implementation MVNetworkGroupCell {
+  NSTextField *_host, *_failed, *_count;
+  MVInk *_mark;
+}
+
+- (instancetype)initWithFrame:(NSRect)frame {
+  if ((self = [super initWithFrame:frame])) {
+    self.identifier = @"networkGroup";
+    _host = MVContentText(@"", MVStyleHeading);
+    _host.font = [NSFont systemFontOfSize:12 weight:NSFontWeightSemibold];
+    _host.lineBreakMode = NSLineBreakByTruncatingMiddle;
+    [_host setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
+    _failed = MVContentText(@"", MVStyleSub);
+    _failed.font = [NSFont monospacedDigitSystemFontOfSize:11 weight:NSFontWeightSemibold];
+    _count = MVContentText(@"", MVStyleSub);
+    _count.font = [NSFont monospacedDigitSystemFontOfSize:11 weight:NSFontWeightRegular];
+    _count.textColor = MVQuietColor();
+    _mark = [[MVInk alloc] initWithSymbol:@"exclamationmark.triangle.fill" color:MVMarkRed() size:10];
+    for (NSView *view in @[_host, _mark, _failed, _count]) {
+      view.translatesAutoresizingMaskIntoConstraints = NO;
+      [self addSubview:view];
+      [view.centerYAnchor constraintEqualToAnchor:self.centerYAnchor].active = YES;
+    }
+    for (NSView *end in @[_mark, _failed, _count]) [end setContentHuggingPriority:NSLayoutPriorityRequired forOrientation:NSLayoutConstraintOrientationHorizontal];
+    [NSLayoutConstraint activateConstraints:@[
+      [_host.leadingAnchor constraintEqualToAnchor:self.leadingAnchor
+                                          constant:4],
+      [_count.trailingAnchor constraintEqualToAnchor:self.trailingAnchor
+                                            constant:-8],
+      [_failed.trailingAnchor constraintEqualToAnchor:_count.leadingAnchor
+                                             constant:-10],
+      [_mark.trailingAnchor constraintEqualToAnchor:_failed.leadingAnchor
+                                           constant:-3],
+      [_mark.widthAnchor constraintEqualToConstant:12],
+      [_mark.heightAnchor constraintEqualToConstant:12],
+      [_host.trailingAnchor constraintLessThanOrEqualToAnchor:_mark.leadingAnchor
+                                                     constant:-8],
+    ]];
+  }
+  return self;
+}
+
+- (void)show:(MVRow *)row {
+  _host.stringValue = row.title;
+  _count.stringValue = MVFormat(row.count == 1 ? @"%@ request" : @"%@ requests", @[MVCount(row.count)]);
+  _failed.stringValue = MVFormat(@"%@ failed", @[MVCount(row.failed)]);
+  _failed.hidden = _mark.hidden = row.failed == 0;
+  self.accessibilityLabel = row.says;
+}
+
+- (NSString *)words {
+  return [NSString stringWithFormat:@"%@|%@|%@", _host.stringValue, _failed.hidden ? @"" : _failed.stringValue, _count.stringValue];
+}
+@end
+
+MVRow *MVNetworkGroupRow(NSString *host, NSUInteger count, NSUInteger failed) {
+  MVRow *row = [MVRow headerNamed:host];
+  // no request's: a request's key is its number
+  row.key = [@"host " stringByAppendingString:host];
+  row.count = count;
+  row.failed = failed;
+  NSMutableArray<NSString *> *says = [NSMutableArray arrayWithObjects:host, MVFormat(count == 1 ? @"%@ request" : @"%@ requests", @[MVCount(count)]), nil];
+  if (failed) [says addObject:MVFormat(@"%@ failed", @[MVCount(failed)])];
+  row.says = [says componentsJoinedByString:@", "];
+  return row;
+}
+
 void MVNetworkAddColumns(NSTableView *table) {
   for (NSUInteger i = 0; i < kColumnCount; i++) {
     NSString *key = @(kColumns[i].key);

@@ -10,11 +10,10 @@
 // File's own is Save HAR…, by the name the pane takes it by
 static NSString *const kMenu = @"networkMenuBar", *const kFileLine = @"networkFileLine", *const kSave = @"networkSave";
 
-NSArray<NSMenuItem *> *MVNetworkMoreItems(id target) {
+/// Menu items, each by its name, words, symbol and the words under the pointer, sending `menuChosen:`.
+static NSArray<NSMenuItem *> *itemsOf(NSArray<NSArray<NSString *> *> *all, id target) {
   NSMutableArray<NSMenuItem *> *items = [NSMutableArray array];
-  for (NSArray<NSString *> *one in @[@[@"networkClear", @"Clear List", @"trash", @"Empties this list only: the capture keeps its requests for AI clients"], @[@"networkReal", @"Show Real Values", @"eye", @"Shows headers, cookies and bodies unhidden here; AI clients get them hidden"], @[@"networkByHost", @"By Host", @"server.rack", @""], @[@"networkByTime", @"By Time", @"clock", @""]]) {
-    // how the list is ordered stands apart from what is done to the capture
-    if ([one[0] isEqual:@"networkByHost"]) [items addObject:NSMenuItem.separatorItem];
+  for (NSArray<NSString *> *one in all) {
     NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:MVWord(one[1]) action:@selector(menuChosen:) keyEquivalent:@""];
     item.target = target;
     item.identifier = one[0];
@@ -23,6 +22,14 @@ NSArray<NSMenuItem *> *MVNetworkMoreItems(id target) {
     [items addObject:item];
   }
   return items;
+}
+
+NSArray<NSMenuItem *> *MVNetworkMoreItems(id target) {
+  return itemsOf(@[@[@"networkClear", @"Clear List", @"trash", @"Empties this list only: the capture keeps its requests for AI clients"], @[@"networkReal", @"Show Real Values", @"eye", @"Shows headers, cookies and bodies unhidden here; AI clients get them hidden"]], target);
+}
+
+NSArray<NSMenuItem *> *MVNetworkGroupItems(id target) {
+  return itemsOf(@[@[@"networkByTime", @"By Time", @"clock", @""], @[@"networkByHost", @"By Host", @"server.rack", @""]], target);
 }
 
 void MVNetworkMenuLeave(NSMenu *bar) {
@@ -37,8 +44,9 @@ void MVNetworkMenuJoin(NSMenu *bar, id target) {
   NSMenuItem *network = [[NSMenuItem alloc] initWithTitle:MVWord(@"Network") action:NULL keyEquivalent:@""];
   network.identifier = kMenu;
   network.submenu = MVNetworkDeedsMenu(MVWord(@"Network"), target, @selector(deedChosen:));
-  // then More's, for the whole capture, and a JSON body's tree's copies, for its row chosen while it has the keyboard
-  for (NSArray<NSMenuItem *> *group in @[MVNetworkMoreItems(target), MVJsonTreeItems(nil)]) {
+  // then More's, for the whole capture, the list's order as Group sets it, and a JSON body's tree's copies, for its row
+  // chosen while it has the keyboard
+  for (NSArray<NSMenuItem *> *group in @[MVNetworkMoreItems(target), MVNetworkGroupItems(target), MVJsonTreeItems(nil)]) {
     [network.submenu addItem:NSMenuItem.separatorItem];
     for (NSMenuItem *item in group) [network.submenu addItem:item];
   }

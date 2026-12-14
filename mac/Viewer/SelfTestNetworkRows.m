@@ -1,5 +1,6 @@
 // The Network window's rows: one for each way a request can stand, with its mark and its figures; its columns, sorted
 // as a person clicks them; and what a screen reader has of a row and offers to do to it.
+#import "NetworkColumns.h"
 #import "Place.h"
 #import "SelfTest.h"
 #import "WindowParts.h"
@@ -76,8 +77,16 @@ void MVCheckNetworkRows(MVWindow *window, MVNetworkPane *pane) {
   NSString *byStatus = MVNetworkTitles(pane);
   [pane choose:@"networkByHost"];
   NSString *byHost = MVNetworkTitles(pane);
+  // each host's row, by what its cell shows: what was listed of it, the list as it stands narrowed by nothing the parent counted
+  NSMutableArray<NSString *> *heads = [NSMutableArray array];
+  [list.shown enumerateObjectsUsingBlock:^(MVRow *row, NSUInteger at, __unused BOOL *stop) {
+    if (row.header) [heads addObject:[NSString stringWithFormat:@"%lu %@", (unsigned long)at, ((MVNetworkGroupCell *)[list.tableView viewAtColumn:0 row:(NSInteger)at makeIfNecessary:YES]).words]];
+  }];
+  BOOL unchosen = ![list.tableView.delegate tableView:list.tableView shouldSelectRow:0] && [list.tableView.delegate tableView:list.tableView isGroupRow:0];
+  MVLook(window, @"rows-by-host");
   [pane choose:@"networkByTime"];
-  MVCheck(@"columns: a column clicked sorts by it, and By Host and By Time in the menu sort by those", [byStatus hasPrefix:@"POST /v1/pay|DELETE /v1/coupons/SPRING|GET /assets/hero.png|"] && [byHost hasPrefix:@"GET /v1/items|GET /assets/hero.png|DELETE /v1/coupons/SPRING|POST /v1/pay"] && [MVNetworkTitles(pane) hasPrefix:@"GET /v1/items|GET /assets/hero.png"], [NSString stringWithFormat:@"%@ ; %@", byStatus, byHost]);
+  NSArray<NSString *> *wantHeads = @[[NSString stringWithFormat:@"0 api.test:8443|%@|%@", MVFormat(@"%@ failed", @[@"1"]), MVFormat(@"%@ requests", @[@"3"])], [NSString stringWithFormat:@"4 pay.test|%@|%@", MVFormat(@"%@ failed", @[@"2"]), MVFormat(@"%@ requests", @[@"5"])]];
+  MVCheck(@"columns: a column clicked sorts by it, also under each host's row, which says how many it has and how many failed and is never chosen; By Time puts them back as they began", [byStatus hasPrefix:@"POST /v1/pay|DELETE /v1/coupons/SPRING|GET /assets/hero.png|"] && [byHost hasPrefix:@"DELETE /v1/coupons/SPRING|GET /assets/hero.png|GET /v1/items|POST /v1/pay|GET /v1/profile|"] && [heads isEqual:wantHeads] && unchosen && [MVNetworkTitles(pane) hasPrefix:@"GET /v1/items|GET /assets/hero.png"], [NSString stringWithFormat:@"%@ ; %@ ; %@", byStatus, byHost, [heads componentsJoinedByString:@" , "]]);
   pane.filter.words = @"#4";
   MVCheck(@"rows: a request is found by the number an agent names it by", [MVNetworkTitles(pane) isEqual:@"POST /v1/pay"], MVNetworkTitles(pane));
   pane.filter.words = @"";

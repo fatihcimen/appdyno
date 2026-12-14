@@ -362,6 +362,7 @@ void MVCheckNetwork(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDict
   checkList(window, pane, sent);
   MVCheckNetworkRows(window, pane);
   MVCheckNetworkTable(window, pane);
+  MVCheckNetworkGroup(window, pane);
   checkRequest(window, pane, sent);
   MVCheckNetworkActs(window, pane, sent);
   MVCheckNetworkRules(window, pane, sent);

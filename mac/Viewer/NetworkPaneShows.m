@@ -83,7 +83,10 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries) {
                                                                             return YES;
                                                                           }]];
   _cutSays = [self cutSays:left.count narrowed:narrowed];
-  // in the order of the column a person sorts by: as each began, the newest last, until they choose another
+  // in the order of the column a person sorts by: as each began, the newest last, until they choose another; each host's
+  // row counts the whole capture's of it, as the parent counted them, until a person narrows the list
+  NSDictionary *hosts = [_counts[@"hosts"] isKindOfClass:NSDictionary.class] ? _counts[@"hosts"] : nil;
+  _list.hostCounts = narrowed ? nil : hosts;
   _list.rows = left;
 }
 

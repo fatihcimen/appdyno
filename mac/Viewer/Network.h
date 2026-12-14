@@ -89,7 +89,15 @@ NSString *MVNetworkRuleSentence(NSDictionary *rule);
 /// The Network window's requests, a row to each, in columns a person sorts by: the same few calls a list takes, so that
 /// the pane chooses, reads and menus its rows as it did one.
 @interface MVNetworkTable : NSScrollView <NSTableViewDataSource, NSTableViewDelegate>
+/// The requests it lists, in the order they stand: sorted as the table is, under a row for each host where grouped,
+/// which is none of these.
 @property(nonatomic, copy) NSArray<MVRow *> *rows;
+@property(nonatomic) BOOL byHost;
+/// Each host's requests and those of them that failed, as the parent counted the whole capture's: a host's row says
+/// those where set, and what is listed of it where not, as a list a person narrowed has it.
+@property(nonatomic, copy, nullable) NSDictionary<NSString *, NSArray<NSNumber *> *> *hostCounts;
+/// Every row as the table stands, the hosts' among them.
+@property(nonatomic, readonly) NSArray<MVRow *> *shown;
 @property(nonatomic, copy, nullable) void (^onSelect)(MVRow *_Nullable row);
 /// `open` for Return or a double click, `escape`, `delete`.
 @property(nonatomic, copy, nullable) void (^onKey)(NSString *key);
@@ -130,8 +138,10 @@ BOOL MVNetworkDeedValid(NSMenuItem *item, BOOL allowed, BOOL real);
 /// copies; and in File, Save HAR….
 void MVNetworkMenuJoin(NSMenu *bar, id target);
 void MVNetworkMenuLeave(NSMenu *bar);
-/// The pane's More, for the whole capture: Clear List, Show Real Values, By Host and By Time, each sending `menuChosen:`.
+/// The pane's More, for the whole capture: Clear List and Show Real Values; and the menu bar's By Time and By Host, as
+/// the toolbar's Group has them; each sending `menuChosen:`.
 NSArray<NSMenuItem *> *MVNetworkMoreItems(id target);
+NSArray<NSMenuItem *> *MVNetworkGroupItems(id target);
 
 /// A request's headers, each group under its name, and a body as it was sent, set out to be read where it is JSON.
 NSAttributedString *MVNetworkHeadersText(NSArray<NSArray *> *groups);

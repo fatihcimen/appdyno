@@ -260,6 +260,12 @@ void MVCheckNetworkRows(MVWindow *window, MVNetworkPane *pane);
 /// A request as the parent tells one, by its number, method, address, status and time; and the titles of the rows listed.
 NSDictionary *MVNetworkRequest(NSInteger number, NSString *method, NSString *url, NSInteger status, NSInteger ms);
 NSString *MVNetworkTitles(MVNetworkPane *pane);
+/// Its list under a row for each host, counted; and with 5,000 requests, what a person opens and groups, in time.
+void MVCheckNetworkGroup(MVWindow *window, MVNetworkPane *pane);
+/// With 5,000 requests listed, in ms, each its longest pass: a request opened (`opened`), its body's shape (`shape`),
+/// two compared (`compared`, the sheet's passes in `passes`), the list grouped by host (`byHost`) and back (`byTime`);
+/// and `grouped`, whether a row for each host stood over its own with the two chosen kept.
+NSDictionary<NSString *, NSNumber *> *MVNetworkManyTimes(MVNetworkPane *pane, NSString *_Nullable __autoreleasing *_Nullable passes);
 /// Its rules, by the probe.
 void MVCheckNetworkRules(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent);
 /// A capture an agent shares: who made what, the whole counted and found, the Stop question, and the list by time.

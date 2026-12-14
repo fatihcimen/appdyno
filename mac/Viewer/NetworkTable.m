@@ -1,6 +1,7 @@
-// The Network window's requests: one to a row, set out in columns a person sorts by, as a Mac's own tables are. Rows are
-// made once and used again as the list scrolls, so that thousands scroll as ten do. Read again every few seconds as a
-// capture runs, the list keeps the row chosen and where it was scrolled to, and follows its end where a person was there.
+// The Network window's requests: one to a row, set out in columns a person sorts by, as a Mac's own tables are, as each
+// began or under a row for each host. Rows are made once and used again as the list scrolls, so that thousands scroll as
+// ten do. Read again every few seconds as a capture runs, the list keeps the row chosen and where it was scrolled to, and
+// follows its end where a person was there.
 #import "Defaults.h"
 #import "NetworkColumns.h"
 #import "Place.h"
@@ -11,16 +12,19 @@ static const double kRowHigh = 22;
 
 @implementation MVNetworkTable {
   MVNetworkTableView *_table;
-  NSArray<MVRow *> *_shown;
-  NSMutableDictionary<NSString *, NSString *> *_types;
+  /// The requests told, sorted; and the rows as the table stands, a host's over its requests where grouped.
+  NSArray<MVRow *> *_requests, *_shown;
+  /// A request's type as its headers named it, and its host, each by its key and its address.
+  NSMutableDictionary<NSString *, NSString *> *_types, *_hosts;
   /// Rows set again choose again what was chosen, which tells no one.
   BOOL _quiet;
 }
 
 - (instancetype)initWithFrame:(NSRect)frame {
   if ((self = [super initWithFrame:frame])) {
-    _shown = @[];
+    _requests = _shown = @[];
     _types = [NSMutableDictionary dictionary];
+    _hosts = [NSMutableDictionary dictionary];
     _table = [MVNetworkTableView new];
     _table.style = NSTableViewStyleFullWidth;
     _table.rowHeight = kRowHigh;
@@ -30,6 +34,8 @@ static const double kRowHigh = 22;
     _table.allowsMultipleSelection = YES;
     _table.allowsEmptySelection = YES;
     _table.allowsColumnReordering = NO;
+    // a host's row scrolls with its requests: one that floated over the first of them would hide it from a click
+    _table.floatsGroupRows = NO;
     _table.columnAutoresizingStyle = NSTableViewUniformColumnAutoresizingStyle;
     _table.identifier = @"networkRequests";
     _table.accessibilityLabel = MVWord(@"Requests");
@@ -60,7 +66,18 @@ static const double kRowHigh = 22;
 }
 
 - (NSArray<MVRow *> *)rows {
+  return _requests;
+}
+
+- (NSArray<MVRow *> *)shown {
   return _shown;
+}
+
+- (void)setByHost:(BOOL)byHost {
+  if (byHost == _byHost) return;
+  _byHost = byHost;
+  self.rows = _requests;
+  [self showSelected];
 }
 
 /// Rows told again: sorted as the table is, those chosen still chosen, the last chosen last, where the list was scrolled
@@ -72,7 +89,15 @@ static const double kRowHigh = 22;
   NSClipView *clip = self.contentView;
   BOOL atEnd = NSMaxY(clip.documentVisibleRect) >= NSHeight(_table.frame) - kRowHigh;
   NSArray<MVRow *> *was = _shown;
-  _shown = [self sorted:rows];
+  _requests = [self sorted:rows];
+  _shown = _requests;
+  if (_byHost) {
+    _shown = [self grouped:_requests];
+    // in the order they stand, under their hosts
+    _requests = [_shown objectsAtIndexes:[_shown indexesOfObjectsPassingTest:^BOOL(MVRow *row, __unused NSUInteger at, __unused BOOL *stop) {
+                          return !row.header;
+                        }]];
+  }
   _quiet = YES;
   [self redraw:was];
   [self chooseKeys:last ? [chosen arrayByAddingObject:last] : chosen];
@@ -109,6 +134,11 @@ static const double kRowHigh = 22;
     if (at < 0 || (NSUInteger)at >= self->_shown.count) return;
     MVRow *row = self->_shown[(NSUInteger)at];
     [self label:view row:row];
+    if (row.header) {
+      MVNetworkGroupCell *group = view.numberOfColumns ? [view viewAtColumn:0] : nil;
+      if ([group isKindOfClass:MVNetworkGroupCell.class]) [group show:row];
+      return;
+    }
     if ([filled[row.key] isEqual:row.entry]) return;
     for (NSUInteger c = 0; c < columns.count && (NSInteger)c < view.numberOfColumns; c++) {
       MVNetworkCell *cell = [view viewAtColumn:(NSInteger)c];
@@ -145,8 +175,44 @@ static const double kRowHigh = 22;
   return out;
 }
 
+/// A request's host, read from its address once.
+- (NSString *)hostOf:(MVRow *)row {
+  NSString *key = MVNetworkTypeKey(row);
+  return _hosts[key] ?: (_hosts[key] = MVNetworkHostOf(row));
+}
+
+/// The requests under a row for each host: the hosts by their names, against them where the list is sorted by host the
+/// other way, and each host's requests as the list is sorted. What went to no host stands first, under none. A host's
+/// row counts the whole capture's of it where the parent counted them, else what is listed.
+- (NSArray<MVRow *> *)grouped:(NSArray<MVRow *> *)rows {
+  NSMutableDictionary<NSString *, NSMutableArray<MVRow *> *> *of = [NSMutableDictionary dictionary];
+  NSMutableArray<MVRow *> *out = [NSMutableArray arrayWithCapacity:rows.count + 16];
+  for (MVRow *row in rows) {
+    NSString *host = [self hostOf:row];
+    if (!host.length) {
+      [out addObject:row];
+      continue;
+    }
+    if (!of[host]) of[host] = [NSMutableArray array];
+    [of[host] addObject:row];
+  }
+  NSSortDescriptor *by = _table.sortDescriptors.firstObject;
+  BOOL down = [by.key isEqual:@"host"] && !by.ascending;
+  NSArray<NSString *> *hosts = [of.allKeys sortedArrayUsingComparator:^NSComparisonResult(NSString *a, NSString *b) {
+    NSComparisonResult said = [a localizedStandardCompare:b];
+    return down ? -said : said;
+  }];
+  for (NSString *host in hosts) {
+    NSArray<NSNumber *> *counted = _hostCounts[host];
+    BOOL whole = [counted isKindOfClass:NSArray.class] && counted.count == 2;
+    [out addObject:MVNetworkGroupRow(host, whole ? counted[0].unsignedIntegerValue : of[host].count, whole ? counted[1].unsignedIntegerValue : MVNetworkBad(of[host]))];
+    [out addObjectsFromArray:of[host]];
+  }
+  return out;
+}
+
 - (void)tableView:(NSTableView *)table sortDescriptorsDidChange:(NSArray<NSSortDescriptor *> *)old {
-  self.rows = _shown;
+  self.rows = _requests;
   [self showSelected];
 }
 
@@ -174,7 +240,20 @@ static const double kRowHigh = 22;
   return [_table makeViewWithIdentifier:key owner:self] ?: MVNetworkMakeCell(key);
 }
 
-- (NSView *)tableView:(NSTableView *)table viewForTableColumn:(NSTableColumn *)column row:(NSInteger)at {
+- (BOOL)tableView:(NSTableView *)table isGroupRow:(NSInteger)at {
+  return _shown[(NSUInteger)at].header;
+}
+
+- (BOOL)tableView:(NSTableView *)table shouldSelectRow:(NSInteger)at {
+  return !_shown[(NSUInteger)at].header;
+}
+
+- (NSView *)tableView:(NSTableView *)table viewForTableColumn:(nullable NSTableColumn *)column row:(NSInteger)at {
+  if (_shown[(NSUInteger)at].header) {
+    MVNetworkGroupCell *group = [_table makeViewWithIdentifier:@"networkGroup" owner:self] ?: [MVNetworkGroupCell new];
+    [group show:_shown[(NSUInteger)at]];
+    return group;
+  }
   MVNetworkCell *cell = [self cellFor:column.identifier];
   [self fill:cell key:column.identifier row:_shown[(NSUInteger)at]];
   return cell;
@@ -187,8 +266,9 @@ static const double kRowHigh = 22;
 
 - (NSTableRowView *)tableView:(NSTableView *)table rowViewForRow:(NSInteger)at {
   // used again, with the cells in it, as a row scrolls out of sight or the list is read again
-  NSTableRowView *view = [table makeViewWithIdentifier:@"networkRow" owner:self] ?: [NSTableRowView new];
-  view.identifier = @"networkRow";
+  NSString *kind = _shown[(NSUInteger)at].header ? @"networkGroupRow" : @"networkRow";
+  NSTableRowView *view = [table makeViewWithIdentifier:kind owner:self] ?: [NSTableRowView new];
+  view.identifier = kind;
   [self label:view row:_shown[(NSUInteger)at]];
   return view;
 }
@@ -196,7 +276,7 @@ static const double kRowHigh = 22;
 /// What a screen reader has of a row, and what it offers to do to it.
 - (void)label:(NSTableRowView *)view row:(MVRow *)row {
   view.accessibilityLabel = row.says ?: row.title;
-  if (self.rowActions) view.accessibilityCustomActions = self.rowActions(row);
+  if (self.rowActions && !row.header) view.accessibilityCustomActions = self.rowActions(row);
 }
 
 - (void)tableViewSelectionDidChange:(NSNotification *)note {
@@ -205,18 +285,19 @@ static const double kRowHigh = 22;
 }
 
 - (void)opened:(id)sender {
-  if (_table.clickedRow >= 0 && self.onKey) self.onKey(@"open");
+  if (self.clickedKey && self.onKey) self.onKey(@"open");
 }
 
 - (nullable MVRow *)selected {
   NSInteger at = _table.selectedRow;
-  return at >= 0 && at < (NSInteger)_shown.count ? _shown[(NSUInteger)at] : nil;
+  MVRow *row = at >= 0 && at < (NSInteger)_shown.count ? _shown[(NSUInteger)at] : nil;
+  return row.header ? nil : row;
 }
 
 - (NSArray<NSString *> *)selectedKeys {
   NSMutableArray<NSString *> *keys = [NSMutableArray array];
   [_table.selectedRowIndexes enumerateIndexesUsingBlock:^(NSUInteger at, __unused BOOL *stop) {
-    if (at < self->_shown.count) [keys addObject:self->_shown[at].key];
+    if (at < self->_shown.count && !self->_shown[at].header) [keys addObject:self->_shown[at].key];
   }];
   return keys;
 }
@@ -258,13 +339,19 @@ static const double kRowHigh = 22;
   if (_table.selectedRow >= 0) [_table scrollRowToVisible:_table.selectedRow];
 }
 
+/// Where the request at that place in `rows` stands in the table, under the rows of hosts above it where grouped.
+- (NSInteger)tableRowOf:(NSUInteger)at {
+  if (!_byHost || at >= _requests.count) return (NSInteger)at;
+  return (NSInteger)[self indexOfKey:_requests[at].key];
+}
+
 - (void)showRow:(NSUInteger)at {
-  [_table scrollRowToVisible:(NSInteger)at];
+  [_table scrollRowToVisible:[self tableRowOf:at]];
 }
 
 - (NSPoint)pointOfRow:(NSUInteger)at {
   [self showRow:at];
-  NSRect rect = [_table rectOfRow:(NSInteger)at];
+  NSRect rect = [_table rectOfRow:[self tableRowOf:at]];
   return [_table convertPoint:NSMakePoint(NSMidX(rect), NSMidY(rect)) toView:nil];
 }
 
@@ -282,7 +369,7 @@ static const double kRowHigh = 22;
 
 - (nullable NSString *)clickedKey {
   NSInteger at = _table.clickedRow;
-  return at >= 0 && at < (NSInteger)_shown.count ? _shown[(NSUInteger)at].key : nil;
+  return at >= 0 && at < (NSInteger)_shown.count && !_shown[(NSUInteger)at].header ? _shown[(NSUInteger)at].key : nil;
 }
 
 - (NSTableView *)tableView {

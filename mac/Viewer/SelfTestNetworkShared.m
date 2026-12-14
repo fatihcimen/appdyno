@@ -212,21 +212,27 @@ static void checkWhole(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSD
   [home setFrame:was display:NO];
 }
 
-/// The list by when each request began unless a person sorts it otherwise: by host from the pane's own menu, and back.
+/// The list by when each request began unless a person groups it by host, by the toolbar's Group or the menu bar's
+/// Network menu, and back.
 static void checkByTime(MVWindow *window, MVNetworkPane *pane) {
   [pane show:capture(@[request(1, @"a.test", 200), request(2, @"b.test", 200), request(3, @"a.test", 200)], @{})];
-  NSMenu *menu = [pane valueForKey:@"_menu"];
-  NSMenuItem *byTime = menu.itemArray[[menu indexOfItemWithTitle:MVWord(@"By Time")]], *byHost = menu.itemArray[[menu indexOfItemWithTitle:MVWord(@"By Host")]];
-  BOOL offered = [(id<NSMenuItemValidation>)pane validateMenuItem:byTime];
-  MVCheck(@"time: the list stands by when each began, the oldest first and the newest last, and the menu says so", [keys(pane) isEqual:@"1 2 3"] && byTime.state == NSControlStateValueOn && offered, keys(pane));
-  [pane choose:@"networkByHost"];
+  MVSegments *group = [pane valueForKey:@"_group"];
+  NSMenu *bar = MVMainMenu(nil);
+  MVNetworkMenuJoin(bar, pane);
+  NSMenu *network = [bar itemWithTitle:MVWord(@"Network")].submenu;
+  NSMenuItem *byTime = [network itemWithTitle:MVWord(@"By Time")], *byHost = [network itemWithTitle:MVWord(@"By Host")];
+  BOOL offered = [(id<NSMenuItemValidation>)pane validateMenuItem:byTime], inMore = [[[(NSMenu *)[pane valueForKey:@"_menu"] itemArray] valueForKey:@"identifier"] containsObject:@"networkByTime"];
+  MVCheck(@"time: the list stands by when each began, the oldest first and the newest last, as Group and the menu bar say, and More has it no more", [keys(pane) isEqual:@"1 2 3"] && group.chosen == 0 && MVStands(group, MVNetworkTop(pane)) && byTime.state == NSControlStateValueOn && offered && !inMore, keys(pane));
+  [window pokeClick:@"networkByHost"];
+  MVPump(0.05);
   [(id<NSMenuItemValidation>)pane validateMenuItem:byHost];
-  MVCheck(@"time: By Host sorts them by their host, each host's as they began", [keys(pane) isEqual:@"1 3 2"] && byHost.state == NSControlStateValueOn, keys(pane));
+  MVCheck(@"time: Host in Group, clicked, lists each host's under its row, each host's as they began", [keys(pane) isEqual:@"1 3 2"] && group.chosen == 1 && byHost.state == NSControlStateValueOn, keys(pane));
   [pane show:capture(@[request(1, @"a.test", 200), request(2, @"b.test", 200), request(3, @"a.test", 200), request(4, @"b.test", 200)], @{})];
-  MVCheck(@"time: what comes after takes its place by its host", [keys(pane) isEqual:@"1 3 2 4"], keys(pane));
-  [pane choose:@"networkByTime"];
+  MVCheck(@"time: what comes after takes its place under its host", [keys(pane) isEqual:@"1 3 2 4"], keys(pane));
+  [NSApp sendAction:byTime.action to:byTime.target from:byTime];
   looks(window, @"by-time");
-  MVCheck(@"time: By Time puts them back as they began, what came after last", [keys(pane) isEqual:@"1 2 3 4"], keys(pane));
+  MVCheck(@"time: By Time in the menu bar puts them back as they began, what came after last, and Group with them", [keys(pane) isEqual:@"1 2 3 4"] && group.chosen == 0, keys(pane));
+  MVNetworkMenuLeave(bar);
 }
 
 /// Stop asks first where it ends rules, a speed or another's capture; and as a window closes on what it did not make.

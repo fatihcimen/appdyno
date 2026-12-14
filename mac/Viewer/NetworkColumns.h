@@ -8,6 +8,14 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nonatomic, copy, nullable) void (^onKey)(NSString *key);
 @end
 
+/// A host's row over its requests: its name, how many of them failed with the mark of it, and how many there are.
+@interface MVNetworkGroupCell : NSTableCellView
+- (void)show:(MVRow *)row;
+@property(nonatomic, readonly) NSString *words;
+@end
+/// A host's row, which is no request: its name, its counts, and the words a screen reader has of it.
+MVRow *MVNetworkGroupRow(NSString *host, NSUInteger count, NSUInteger failed);
+
 /// The list's columns, each with its name in the window's language, its widths and what it sorts by.
 void MVNetworkAddColumns(NSTableView *table);
 /// A request's host, with the port its address names, as its column and its group show it.
