@@ -321,16 +321,32 @@ NSView *MVFieldPlate(NSTextField *field, NSView *_Nullable end) {
   return plate;
 }
 
+/// An empty card's line: its words wrap at the width they are given once laid out, so that a card wider than the
+/// Inspector's least is as tall as its lines there, with no blank band under one.
+@interface MVEmptyLine : NSStackView
+@end
+
+@implementation MVEmptyLine
+- (void)layout {
+  [super layout];
+  NSTextField *note = (NSTextField *)self.arrangedSubviews.lastObject;
+  CGFloat wide = NSWidth([note alignmentRectForFrame:note.frame]);
+  if (wide <= 0 || fabs(note.preferredMaxLayoutWidth - wide) <= 0.5) return;
+  note.preferredMaxLayoutWidth = wide;
+  [super layout];
+}
+@end
+
 NSView *MVEmptyCard(NSString *symbol, NSString *words) {
   static const double kMarkWide = 22, kMarkGap = 10, kPaneInset = 16;
   MVInk *mark = [[MVInk alloc] initWithSymbol:symbol color:MVQuietColor() size:16];
   [mark.widthAnchor constraintEqualToConstant:kMarkWide].active = YES;
   NSTextField *note = MVPaneNote(words);
-  // the room beside the mark in a pane of the Inspector: words measured wider than that lose their last line
+  // the room beside the mark in a pane of the Inspector at its least, until the line is laid out at the width it has
   note.preferredMaxLayoutWidth = MVInspectorWidth - 2 * kPaneInset - 2 * kCardInset - kMarkWide - kMarkGap;
   // and the card as wide as the pane, however short its words
   [note setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
-  NSStackView *line = [NSStackView stackViewWithViews:@[mark, note]];
+  NSStackView *line = [MVEmptyLine stackViewWithViews:@[mark, note]];
   line.spacing = kMarkGap;
   return MVCard(line, 10);
 }

@@ -70,6 +70,8 @@ void MVCheckWaits(void);
 void MVCheckToast(void);
 /// The one head of the Inspector's panes: its line, its Refresh or none, ⌘R, a refusal whole in its band, the primary at the foot.
 void MVCheckPaneHeads(void);
+/// Parts the panes share, each by itself: the empty card's height at its width.
+void MVCheckPaneParts(void);
 void MVCheckPerfPane(void);
 /// The Performance pane's live readings: whose they are, a chart's scale, a state in words, why one is not read.
 void MVCheckReadings(void);
