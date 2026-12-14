@@ -98,6 +98,8 @@ static NSArray<NSString *> *namesOf(id said) {
     // as wide in either language, the note's lines taking the rest
     [_group.widthAnchor constraintEqualToConstant:120].active = YES;
     _listHead = MVPlaceRow(_note, @[_grouping]);
+    // the row takes the column's width as a view's own priority, which outlasts its leaving the column and coming back
+    [_note setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
     [self makeCard];
     _answer = [MVAnswerView new];
     _list = [MVNetworkTable new];
