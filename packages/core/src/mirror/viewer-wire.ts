@@ -1,7 +1,7 @@
 import type { NetworkVia } from '../device-network.js';
 import type { Control } from './control-wire.js';
 import type { Need } from './need.js';
-import type { MeasuredTold, NetworkToldMore, PushState } from './pane-wire.js';
+import type { HubStarted, MeasuredTold, NetworkToldMore, PushState } from './pane-wire.js';
 import type { PathAsk, PathTold } from './path-wire.js';
 import type { PoolAsk } from './pool-wire.js';
 import type { MotionWatch } from './port.js';
@@ -326,7 +326,7 @@ export type ViewerOrder = Staged &
         /** A replay of `file`: under way, or how it ended, in how long and why. */
         run?: { state: string; ms?: number; why?: string[] };
       }
-    | { op: 'hub'; devices: unknown[]; kinds: unknown[]; showing?: string }
+    | { op: 'hub'; devices: unknown[]; kinds: unknown[]; started?: HubStarted; showing?: string }
     | { op: 'hub'; choices: Record<string, unknown> }
     /** One made, by its `id`; or its `problem`; or `stopped` at the window's word. Each with the `ask` it came by. */
     | { op: 'hub'; made: Record<string, unknown> }

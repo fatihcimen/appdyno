@@ -209,7 +209,6 @@ async function tryClient(
 /** The phone in a person's hand, and how far along they are, as the Connect place shows it. */
 async function connectPlace(
   o: ServicesOptions,
-  where: Where,
   known: Check[],
   fromApp: boolean,
   teams: () => Promise<XcodeTeam[] | undefined>,
@@ -217,7 +216,6 @@ async function connectPlace(
   const adb = new Adb();
   const phones = await listedPhones(o.providers ?? [], (s) => ownSwitches(adb, s), o.allowed);
   const has = (tool: string) => !known.some((c) => c.name === tool && !c.ok);
-  const rows = clientRows(where);
   const guide = guideFor(o.providers ?? [], { usb: await usbPhones(), phones, has });
   // the teams that could sign an iPhone's runner, by their ids, and the one chosen
   const kept = keptTeam.read()?.team;
@@ -230,8 +228,6 @@ async function connectPlace(
     fromApp,
     terms: PLATFORM_TOOLS.terms,
     runner: runnerChecks(known),
-    client: rows.some((r) => r.state === 'connected' || r.state === 'added'),
-    prompt: clientCalls().length > 0,
   };
 }
 
@@ -274,7 +270,7 @@ export function hubServices(o: ServicesOptions): HubServices {
   let teams: Promise<XcodeTeam[] | undefined> | undefined;
   const look = async (fresh: boolean) => {
     if (fresh) teams = undefined;
-    return connectPlace(o, where, await found(fresh), fromApp, () => (teams ??= xcodeTeams()));
+    return connectPlace(o, await found(fresh), fromApp, () => (teams ??= xcodeTeams()));
   };
 
   /** The pool, told while a window watches it, one read at a time: a read that fails is told at the next. */

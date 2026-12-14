@@ -1,4 +1,4 @@
-import { readdirSync, rmSync } from 'node:fs';
+import { existsSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
 import { deviceStateFile, readState, stateDir, writeWhole } from './state.js';
@@ -70,3 +70,25 @@ export function forgetClientCall({ name, link }: Pick<ClientCall, 'name' | 'link
   written.delete(file);
   rmSync(file, { force: true });
 }
+
+/**
+ * That a prompt was tried on this Mac: a client called a tool on a device, or a goal opened, from a client, from `appdyno
+ * goal` or from the hub's Goals. It exists for the Mac app's welcome alone, whose third step it ticks: a file in appdyno's
+ * own state folder, written once, read by the hub, and never sent anywhere.
+ */
+const TRIED = 'prompt-tried';
+/** The file noted by this process: one look at the disk each, however many calls come. */
+let noted = '';
+
+export function notePromptTried() {
+  const file = join(stateDir(), TRIED);
+  if (noted === file) return;
+  noted = file;
+  try {
+    if (!existsSync(file)) writeWhole(file, `${new Date().toISOString()}\n`);
+  } catch {
+    noted = '';
+  }
+}
+
+export const promptTried = () => existsSync(join(stateDir(), TRIED));

@@ -1,7 +1,7 @@
 import { mkdtempSync, readdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { clientCalls } from '@appdyno/core';
+import { clientCalls, promptTried } from '@appdyno/core';
 import type { DeviceProvider, DeviceSettings, SettingName } from '@appdyno/core';
 import { DEFAULT_POLICY, opsFor, ServerContext } from '@appdyno/ops';
 import {
@@ -176,13 +176,17 @@ describe.each(REVISIONS)('a client, on %s', (revision) => {
     expect(text(await client.callTool({ name: 'list_devices' }))).toContain('emulator-5580');
   });
 
-  it('earns its word in the hub by a call, not by a look, and leaves no token behind', async () => {
+  it('earns its word in the hub by a call, not by a look, a prompt tried by a call past the list, and leaves no token behind', async () => {
     const { url } = await serving();
     const client = await clientAt(url, 'A Hosted Client');
     await client.listTools();
     expect(clientCalls()).toEqual([]);
     await client.callTool({ name: 'list_devices' });
     expect(clientCalls()).toMatchObject([{ name: 'A Hosted Client', link: 'http' }]);
+    // a list is no prompt tried, and a call past it is, whatever came of it
+    expect(promptTried()).toBe(false);
+    await client.callTool({ name: 'press_key', arguments: { key: 'no such key' } });
+    expect(promptTried()).toBe(true);
     const state = process.env.APPDYNO_STATE_DIR;
     assert(state, 'a test has a state folder of its own');
     const dir = join(state, 'clients');

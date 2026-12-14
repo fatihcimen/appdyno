@@ -6,7 +6,7 @@ import type {
   VirtualCatalog,
   VirtualDevices,
 } from '@appdyno/core';
-import { NEEDS, sleep } from '@appdyno/core';
+import { clientCalls, NEEDS, promptTried, sleep } from '@appdyno/core';
 import type { Platform } from '@appdyno/protocol';
 import { checkCreate, holder, liveMirrors, type ServerContext } from '@appdyno/ops';
 
@@ -221,6 +221,11 @@ export class HubList {
   private readonly kinds = new Map<string, HubDevice['kind']>();
   private readonly asking = new Map<VirtualDevices, Promise<Listed>>();
   private readonly answered = new Map<VirtualDevices, Listed>();
+  /**
+   * The welcome's steps a client ticks, kept once ticked: a client taken out of its list takes back no call it made. Each
+   * is a look at a small folder while it is not ticked, on the hub's own clock, and none once it is.
+   */
+  private readonly started = { client: false, tried: false };
   private readonly whyEmpty = new Map<
     VirtualDevices,
     { at: number; problem: Promise<Problem | undefined> }
@@ -306,10 +311,13 @@ export class HubList {
     for (const d of devices) this.names.set(d.serial ?? d.id, d.name);
     for (const d of devices) this.kinds.set(d.serial ?? d.id, d.kind);
     for (const d of devices) if (d.mirrored) this.hooks.windowUp(d.serial ?? d.id);
-    const text = JSON.stringify({ devices, kinds });
+    this.started.client ||= clientCalls().length > 0;
+    this.started.tried ||= promptTried();
+    const started = { ...this.started };
+    const text = JSON.stringify({ devices, kinds, started });
     if (text === this.told) return;
     this.told = text;
     const showing = this.hooks.showing();
-    this.hooks.tell({ op: 'hub', devices, kinds, ...(showing && { showing }) });
+    this.hooks.tell({ op: 'hub', devices, kinds, started, ...(showing && { showing }) });
   }
 }

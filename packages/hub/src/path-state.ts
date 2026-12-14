@@ -1,6 +1,13 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative } from 'node:path';
-import { deviceState, installedApp, must, readState, type PathView } from '@appdyno/core';
+import {
+  deviceState,
+  installedApp,
+  must,
+  notePromptTried,
+  readState,
+  type PathView,
+} from '@appdyno/core';
 import { parseFlow, refusedRun, RunRecord } from '@appdyno/flows';
 import {
   activitySince,
@@ -114,6 +121,8 @@ export async function openPath(
     result.opened = { open, was: goOn ? 'continued' : 'opened', ...(o && fresh && { closed: o }) };
     return open;
   });
+  // a goal is a prompt, whoever opened it: the hub's welcome ticks it
+  if (result.opened && 'was' in result.opened) notePromptTried();
   return must(result.opened, 'the path');
 }
 

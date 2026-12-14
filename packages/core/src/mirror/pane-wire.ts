@@ -1,6 +1,6 @@
 /**
  * What the Network pane's messages, the Device pane's certificate and the Performance pane's measures say over the
- * viewer's wire, beside the rest of `viewer-wire.ts`, which holds them as members of its own.
+ * viewer's wire, and the hub's first steps, beside the rest of `viewer-wire.ts`, which holds them as members of its own.
  */
 export type PaneControl =
   /** A socket's or a stream's messages, by its id, those with the words in their text, as `capture_network` reads them. */
@@ -120,3 +120,6 @@ export type PushState = {
   send: boolean;
   said: string;
 };
+
+/** The welcome's steps a client ticks, as the hub's list tells them: one called a tool here, and a prompt was tried. */
+export type HubStarted = { client: boolean; tried: boolean };
