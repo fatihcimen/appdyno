@@ -34,7 +34,7 @@ static void pick(NSPopUpButton *choice, NSString *id) {
 /// A hub page stands under the hub's own bar however it was reached: from another page, or from a device whose bar the
 /// window held; the bar follows what the sidebar has chosen, not what came before it.
 static void checkBarByPage(void) {
-  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  MVHub *hub = MVOpenHub(NO);
   NSDictionary *device = simulator(@"SIM-A", @"iPhone 17", @"running");
   [hub show:@{@"devices": @[device]}];
   NSWindow *window = [hub valueForKey:@"_window"];
@@ -136,7 +136,7 @@ void MVCheckPlaceDevice(void) {
   MVTapEmits(^(NSDictionary *message) {
     [said addObject:message];
   });
-  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  MVHub *hub = MVOpenHub(NO);
   NSArray *devices = @[simulator(@"SIM-A", @"iPhone 17", @"running"), simulator(@"SIM-B", @"iPad Air", @"running"), simulator(@"SIM-C", @"iPhone SE", @"shutdown")];
   [hub show:@{@"devices": devices}];
   NSPopUpButton *goals = [[hub valueForKey:@"_goals"] valueForKey:@"_choice"], *tools = [[hub valueForKey:@"_tools"] valueForKey:@"_device"];

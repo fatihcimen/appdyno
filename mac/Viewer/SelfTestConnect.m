@@ -414,7 +414,7 @@ void MVCheckConnect(void) {
     NSString *what = message[@"do"];
     if (![what isEqual:@"list"] && ![what isEqual:@"apps"] && ![what isEqual:@"pool"] && !([what isEqual:@"connect"] && ![message[@"fresh"] boolValue])) [gAsked addObject:message];
   });
-  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  MVHub *hub = MVOpenHub(NO);
   [hub show:@{@"devices": @[]}];
   MVPump(0.2);
   MVCheck(@"connect: it stands where the hub has nothing to show", [hub.placeShown isKindOfClass:MVConnectPane.class], nil);
@@ -440,7 +440,7 @@ void MVCheckConnect(void) {
   [hub show:@{@"devices": @[up]}];
   MVPump(0.2);
   MVCheck(@"connect: a person's place stays while a simulator comes up", hub.placeShown != nil, nil);
-  MVHub *fresh = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  MVHub *fresh = MVOpenHub(NO);
   [fresh show:@{@"devices": @[]}];
   MVPump(0.1);
   [fresh show:@{@"devices": @[up]}];

@@ -400,7 +400,7 @@ static void checkAnew(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDi
 /// The hub closed, or the app quit, while the device in it holds a capture its window started with an agent's rule on it:
 /// asked first, as a window of its own is, with a place standing in the device's stead too.
 static void checkHubCloses(void) {
-  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  MVHub *hub = MVOpenHub(NO);
   [hub show:@{@"devices": @[@{@"id": @"s", @"serial": @"s", @"kind": @"simulator", @"state": @"running", @"name": @"S"}]}];
   MVWindow *room = [[MVWindow alloc] initInRoom:hub.room];
   room.behind = YES;

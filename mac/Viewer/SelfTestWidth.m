@@ -120,7 +120,7 @@ static void checkCut(NSUserDefaults *store) {
 /// In the hub: a device with a width kept has it back as it is chosen, in the choice's pass, and one with none stands at 320.
 static void checkHub(NSUserDefaults *store) {
   [store setDouble:480 forKey:@"inspector.hub.kept"];
-  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  MVHub *hub = MVOpenHub(NO);
   NSWindow *window = hub.room.window;
   [window setContentSize:NSMakeSize(1600, 1000)];
   MVPump(0.2);

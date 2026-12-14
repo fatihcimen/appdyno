@@ -25,7 +25,7 @@ static MVTestDrop *dropOf(NSString *path, NSMutableArray<NSPasteboard *> *boards
 /// A device in the hub's room takes a drop as one in a window of its own does: an app, an .ipa and an .apk held over it
 /// are taken, with its edge ringed, and a text file is not.
 static void checkRoomDrop(NSMutableArray<NSPasteboard *> *boards) {
-  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  MVHub *hub = MVOpenHub(NO);
   [hub show:@{@"devices": @[@{@"id": @"sim", @"serial": @"sim", @"kind": @"simulator", @"state": @"running", @"name": @"Test Sim", @"platform": @"ios", @"detail": @""}]}];
   MVWindow *room = [[MVWindow alloc] initInRoom:hub.room];
   room.behind = YES;

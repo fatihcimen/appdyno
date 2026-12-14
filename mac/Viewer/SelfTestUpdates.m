@@ -49,7 +49,7 @@ static MVToastView *_Nullable waitOn(NSWindow *window) {
 }
 
 static void checkMenu(void) {
-  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  MVHub *hub = MVOpenHub(NO);
   NSMenu *app = MVHubMenu(hub).itemArray.firstObject.submenu;
   NSMenuItem *about = itemTitled(app, @"About Appdyno"), *check = itemTitled(app, @"Check for Updates…"), *settings = itemTitled(app, @"Settings…");
   NSMenuItem *hide = itemTitled(app, @"Hide Appdyno"), *others = itemTitled(app, @"Hide Others"), *quit = itemTitled(app, @"Quit Appdyno");
@@ -65,7 +65,7 @@ static void checkMenu(void) {
 }
 
 static void checkHub(void) {
-  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  MVHub *hub = MVOpenHub(NO);
   NSWindow *window = hub.room.window;
   NSMutableArray<NSDictionary *> *asked = [NSMutableArray array];
   MVTapAsks(^(NSDictionary *message) {

@@ -187,7 +187,7 @@ static void checkLine(void) {
 }
 
 static void checkPlaces(void) {
-  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  MVHub *hub = MVOpenHub(NO);
   [hub show:@{@"devices": @[]}];
   NSView *room = [NSView new];
   MVPlace *place = [MVPlace new];
@@ -233,7 +233,7 @@ static void checkPlaces(void) {
 
 /// A phone off its cable that runs by Wi-Fi is one phone, and needs nothing of a person; gone every way, it does.
 static void checkGoneAnotherWay(void) {
-  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  MVHub *hub = MVOpenHub(NO);
   NSString *network = @"adb-R5C-Ab._adb-tls-connect._tcp";
   NSDictionary *cable = @{@"id": @"R5C", @"serial": @"R5C", @"kind": @"phone", @"state": @"running", @"name": @"Test Phone", @"link": @"USB"};
   NSDictionary *wifi = @{@"id": network, @"serial": network, @"kind": @"phone", @"state": @"running", @"name": @"Test Phone", @"detail": @"Wi-Fi", @"link": @"Wi-Fi", @"sameAs": @"R5C"};
@@ -245,7 +245,7 @@ static void checkGoneAnotherWay(void) {
   [hub show:@{@"devices": @[]}];
   MVCheck(@"sidebar: gone every way, it is", [hub.rowTitles containsObject:needs], [hub.rowTitles componentsJoinedByString:@"|"]);
   // and the other way: chosen by Wi-Fi, its cable back, the network row gives way to the cable's
-  MVHub *back = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  MVHub *back = MVOpenHub(NO);
   [back show:@{@"devices": @[wifi],
                @"showing": network}];
   [back show:@{@"devices": @[cable]}];
@@ -366,7 +366,7 @@ static void checkBarSizes(void) {
 /// The bar measures its title before the device has told its name: a name that comes later has its room all the same, and
 /// a long one has the room the bar leaves before the capsule, and no more.
 static void checkBarTitle(NSString *check, NSDictionary *device, NSSize size) {
-  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:YES];
+  MVHub *hub = MVOpenHub(YES);
   [hub show:@{@"devices": @[device],
               @"kinds": @[@{@"kind": @"emulator"}]}];
   MVTapEmits(^(__unused NSDictionary *message){});
@@ -397,7 +397,7 @@ static void checkBarTitle(NSString *check, NSDictionary *device, NSSize size) {
 
 /// A device shut down has no capsule over it, and its long name has the room to the bar's end all the same.
 static void checkBareTitle(void) {
-  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:YES];
+  MVHub *hub = MVOpenHub(YES);
   NSString *name = @"Pixel 9 Pro XL of the example lane, made for a long title";
   [hub show:@{@"devices": @[@{@"id": @"emulator-5554", @"serial": @"emulator-5554", @"name": name, @"kind": @"emulator", @"state": @"stopped", @"platform": @"android", @"model": @"Pixel 9 Pro XL", @"detail": name}],
               @"kinds": @[@{@"kind": @"emulator"}]}];

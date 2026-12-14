@@ -141,7 +141,7 @@ static void checkFromParent(MVWindow *window) {
 
 /// In the hub it stands in the room, over a place and over a device's stage that comes after it.
 static void checkHub(void) {
-  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  MVHub *hub = MVOpenHub(NO);
   NSWindow *window = hub.room.window;
   MVToastView *toast = MVToast(window, MVWord(@"Copied"), nil, nil);
   MVWindow *device = [[MVWindow alloc] initInRoom:hub.room];

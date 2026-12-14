@@ -1,5 +1,6 @@
 // The self test's own hand: a real click let come through and be handled, the window's events pumped for a while, and
 // a row of a list by a click where a table takes one from this test.
+#import "HubParts.h"
 #import "SelfTest.h"
 #import "WindowParts.h"
 #import "Words.h"
@@ -47,6 +48,10 @@ BOOL MVPumpUntil(double seconds, BOOL (^done)(void)) {
   NSDate *end = [NSDate dateWithTimeIntervalSinceNow:seconds];
   while (!done() && end.timeIntervalSinceNow > 0) MVPump(0.02);
   return done();
+}
+
+MVHub *MVOpenHub(BOOL poses) {
+  return [[MVHub alloc] initWithShow:MVShowBehind poses:poses];
 }
 
 /// What the Activity pane is told is listed on a later turn of the main queue: 9 ms later on an idle Mac, 33 ms and up to

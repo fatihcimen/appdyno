@@ -37,7 +37,7 @@ static void lookAtConnect(MVHub *hub, NSString *state, NSDictionary *_Nullable g
 
 void MVSweepFirstRun(NSAppearanceName appearance, NSSize size, NSURL *_Nullable dragon) {
   MVTapEmits(^(__unused NSDictionary *message){});
-  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:YES];
+  MVHub *hub = MVOpenHub(YES);
   NSWindow *window = hub.room.window;
   window.appearance = [NSAppearance appearanceNamed:appearance];
   [window setContentSize:size];

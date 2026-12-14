@@ -202,7 +202,7 @@ void MVCheckPlaces(void) {
   MVTapAsks(^(NSDictionary *message) {
     if (![@[@"list", @"connect", @"apps", @"pool"] containsObject:message[@"do"]]) [gAsked addObject:message];
   });
-  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  MVHub *hub = MVOpenHub(NO);
   [hub show:@{@"devices": @[]}];
   MVPump(0.2);
   MVPokeRow(hub, @"AI Clients");

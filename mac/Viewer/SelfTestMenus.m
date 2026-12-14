@@ -88,7 +88,7 @@ static NSSet<NSString *> *measures(void) {
 static void checkWalk(void) {
   NSMutableArray<NSString *> *faults = [NSMutableArray array];
   NSMutableSet<NSString *> *none = [NSMutableSet set];
-  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  MVHub *hub = MVOpenHub(NO);
   walk(MVHubMenu(hub), [hub valueForKey:@"_window"], @"no device", none, faults);
   NSMutableSet<NSString *> *dimmed = [NSMutableSet setWithArray:@[@"back", @"home", @"appSwitch", @"lock", @"power"]];
   [dimmed unionSet:measures()];
@@ -141,7 +141,7 @@ static void gather(NSMenu *menu, NSMutableDictionary<NSString *, NSMutableSet<NS
 /// under the same key: a person who finds a command there finds it in the menus. A row's and a tree's menus are made as
 /// they open from the lists here.
 static void checkTwins(void) {
-  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  MVHub *hub = MVOpenHub(NO);
   [hub show:@{@"devices": @[device(@"Alpha", @"simulator", YES)]}];
   MVWindow *window = ownWindow(@"SIM", @"surface");
   NSMutableDictionary<NSString *, NSMutableSet<NSString *> *> *bars = [NSMutableDictionary dictionary];
@@ -289,7 +289,7 @@ double MVArrowKeyCost(NSString *__autoreleasing *said) {
 /// ⌘1 to ⌘8 in the hub's Window menu: its devices in its sidebar's order, a number choosing one; ⌥⌘F to its search, where
 /// Return chooses the first it finds, and ⌘F there too where the pane shown has no search.
 static void checkHubKeys(void) {
-  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  MVHub *hub = MVOpenHub(NO);
   [hub show:@{@"devices": @[device(@"Gamma", @"simulator", NO), device(@"Alpha", @"simulator", YES), device(@"Beta", @"simulator", YES)]}];
   NSMenu *bar = MVHubMenu(hub), *windows = [bar itemWithTitle:MVWord(@"Window")].submenu;
   [windows.delegate menuNeedsUpdate:windows];
@@ -322,7 +322,7 @@ static void checkHubKeys(void) {
 }
 
 double MVMenuHold(NSString *__autoreleasing *said) {
-  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  MVHub *hub = MVOpenHub(NO);
   [hub show:@{@"devices": @[device(@"Gamma", @"simulator", NO), device(@"Alpha", @"simulator", YES), device(@"Beta", @"simulator", YES)]}];
   NSMenu *bar = MVHubMenu(hub), *windows = [bar itemWithTitle:MVWord(@"Window")].submenu;
   [windows.delegate menuNeedsUpdate:windows];

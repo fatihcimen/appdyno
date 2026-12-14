@@ -135,7 +135,7 @@ static NSArray<NSString *> *deviceControls(void) {
 
 /// The hub's menu bar with a device's items in it, and a device's window's own with every control a device has.
 static NSArray<NSMenu *> *allMenus(void) {
-  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  MVHub *hub = MVOpenHub(NO);
   NSMutableArray<NSDictionary *> *devices = [NSMutableArray array];
   for (NSString *name in @[@"A", @"B", @"C", @"D", @"E", @"F", @"G", @"H", @"I"]) [devices addObject:@{@"id": name, @"serial": name, @"kind": @"simulator", @"state": @"shutdown", @"name": name}];
   [hub show:@{@"devices": devices}];

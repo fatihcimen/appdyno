@@ -386,7 +386,7 @@ static void checkMenus(void) {
 /// own after the hub's first show, which stays as `checkHub` times it.
 static void checkWelcome(void) {
   MVResetFirstRun();
-  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  MVHub *hub = MVOpenHub(NO);
   NSWindow *window = hub.room.window;
   [window displayIfNeeded];
   [hub welcomeOnce];

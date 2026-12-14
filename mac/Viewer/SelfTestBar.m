@@ -190,7 +190,7 @@ static void checkMenus(void) {
   BOOL rest = ![simulator containsObject:@"measureAgain"] && [simulator containsObject:@"install"] && [simulator containsObject:@"more"] && [simulator containsObject:@"runToolbarCustomizationPalette:"] && [simulator containsObject:@"toggleBar:"];
   MVCheck(@"menus: each item says whether it may act in each state: Shut Down, Touches Go to Both, Measure Again, Install App…", power && both && rest, [[simulator.allObjects sortedArrayUsingSelector:@selector(compare:)] componentsJoinedByString:@" "]);
   // the hub's: Start for none chosen dimmed, Show Beside This One with no other running, and no bar to customize
-  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  MVHub *hub = MVOpenHub(NO);
   NSMenu *bar = MVHubMenu(hub);
   NSMenu *device = [bar itemWithTitle:MVWord(@"Device")].submenu;
   [hub menuNeedsUpdate:device];

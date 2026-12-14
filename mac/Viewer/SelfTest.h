@@ -213,6 +213,8 @@ BOOL MVPumpUntil(double seconds, BOOL (^done)(void));
 @class MVActivityPane;
 /// The same until the Activity pane lists `lines` rows, for 5 s at most: what it is told is listed on a later pass.
 BOOL MVPumpUntilLines(MVActivityPane *pane, NSUInteger lines);
+/// A hub kept behind, as a check takes it.
+MVHub *MVOpenHub(BOOL poses);
 /// Return, as the keyboard sends it, to whatever has the window's keyboard.
 void MVPressReturn(NSWindow *window);
 @class MVHub, MVList;

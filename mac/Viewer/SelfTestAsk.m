@@ -139,7 +139,7 @@ static void checkNotice(MVWindow *window) {
 }
 
 static void checkSwitch(NSMutableArray<NSDictionary *> *said) {
-  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  MVHub *hub = MVOpenHub(NO);
   NSMenu *app = MVHubMenu(hub).itemArray.firstObject.submenu;
   NSInteger at = [app.itemArray indexOfObjectPassingTest:^BOOL(NSMenuItem *one, __unused NSUInteger i, __unused BOOL *stop) {
     return [one.identifier isEqual:@"notices"];

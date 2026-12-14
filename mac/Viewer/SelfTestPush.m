@@ -154,7 +154,7 @@ static void checkToken(MVPushPane *pane, NSMutableArray<NSDictionary *> *sent) {
 /// In the hub a device's Inspector stands in the room's slot, apart from the device's views: what it and its panes send
 /// still names that device, as the hub sends to a device only by its stage.
 static void checkInHub(void) {
-  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  MVHub *hub = MVOpenHub(NO);
   MVWindow *window = [[MVWindow alloc] initInRoom:hub.room];
   [window configure:@{@"title": @"push",
                       @"stage": @"emulator-5554",

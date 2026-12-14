@@ -149,7 +149,7 @@ static void lookAtSheet(NSWindow *window, NSString *surface) {
 }
 
 static void sweepHub(NSAppearanceName appearance, NSSize size) {
-  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:YES];
+  MVHub *hub = MVOpenHub(YES);
   NSWindow *window = hub.room.window;
   window.appearance = [NSAppearance appearanceNamed:appearance];
   NSArray *devices = @[device(@"sim", @"simulator", @"running", @"iPhone 17 Pro Max (iOS 27.2)", @"ios"), device(@"old", @"simulator", @"stopped", @"iPhone 16e (iOS 26.5)", @"ios"),

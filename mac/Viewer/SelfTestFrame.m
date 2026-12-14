@@ -308,7 +308,7 @@ static void addKeys(NSMenu *menu, NSMutableArray<NSString *> *keys) {
 
 /// The hub's menu bar, as a Mac app's: a device's items go to the device chosen, and without one say why they wait.
 static void checkMenuBar(void) {
-  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  MVHub *hub = MVOpenHub(NO);
   NSMenu *bar = MVHubMenu(hub);
   NSArray *titles = [[bar.itemArray valueForKey:@"title"] subarrayWithRange:NSMakeRange(1, bar.numberOfItems - 1)];
   NSArray *named = @[MVWord(@"File"), MVWord(@"Edit"), MVWord(@"View"), MVWord(@"Device"), MVWord(@"Measure"), MVWord(@"Window"), MVWord(@"Help")];
@@ -344,7 +344,7 @@ static void checkMenuBar(void) {
 /// More's items, fired by the menu itself, on a window of its own and on one in a room: no menu opens here, as one would on
 /// a person's screen. What the room's window answers to is the hub, and no item may rest on that.
 static void checkMenus(void) {
-  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  MVHub *hub = MVOpenHub(NO);
   NSArray *controls = @[@"back", @"home", @"appSwitch", @"lock", @"rotateLeft", @"rotateRight", @"copy"];
   NSArray *names = @[@"rotateLeft", @"rotateRight", @"copy", @"zoomIn"];
   for (MVAskedWindow *window in @[[MVAskedWindow new], [[MVAskedWindow alloc] initInRoom:hub.room]]) {
@@ -362,7 +362,7 @@ static void checkMenus(void) {
 }
 
 static void checkHubChoice(void) {
-  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  MVHub *hub = MVOpenHub(NO);
   NSDictionary *phone = @{@"id": @"p", @"serial": @"p", @"kind": @"phone", @"state": @"running", @"name": @"A phone"};
   NSDictionary *simulator = @{@"id": @"s", @"serial": @"s", @"kind": @"simulator", @"state": @"running", @"name": @"A simulator"};
   [hub show:@{@"devices": @[phone]}];

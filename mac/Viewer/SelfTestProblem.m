@@ -8,7 +8,7 @@
 #import "Words.h"
 
 void MVCheckProblem(void) {
-  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  MVHub *hub = MVOpenHub(NO);
   NSMenu *help = MVHubMenu(hub).itemArray.lastObject.submenu;
   NSMenuItem *item = [help itemWithTitle:MVWord(@"Report a Problem…")];
   MVCheck(@"problem: the hub's Help has Report a Problem", item.target == MVAppItems.shared && item.action == @selector(reportProblem:), [[help.itemArray valueForKey:@"title"] componentsJoinedByString:@"|"]);

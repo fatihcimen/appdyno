@@ -13,7 +13,7 @@
 /// the first picture, on a window of its own, whose source is made a pass after the attach, and on one in a room. On a
 /// still screen no other tick comes, and the window waited 15 s for the session to try again.
 static void checkFirstTick(NSString *file, int w, int h) {
-  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  MVHub *hub = MVOpenHub(NO);
   for (NSView *room in @[NSNull.null, hub.room]) {
     BOOL own = [room isKindOfClass:NSNull.class];
     NSString *name = own ? @"tick-own" : @"tick-room";

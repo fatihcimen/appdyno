@@ -21,7 +21,7 @@ static void checkMovie(NSString *_Nullable fixtures) {
   MVResetFirstRun();
   MVWelcomeMovie(movie);
   MVHoldStill(YES);
-  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  MVHub *hub = MVOpenHub(NO);
   [hub show:@{@"devices": @[],
               @"kinds": MVTestKinds(YES, YES)}];
   // the movie's frame is read off the main thread, the first time in the process too
@@ -82,7 +82,7 @@ static void checkAloneLate(NSString *_Nullable fixtures) {
   BOOL right = YES;
   for (NSNumber *still in @[@NO, @YES]) {
     MVHoldStill(still.boolValue);
-    MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+    MVHub *hub = MVOpenHub(NO);
     [hub show:@{@"devices": @[],
                 @"kinds": MVTestKinds(YES, YES)}];
     [hub openWelcome:nil];
@@ -160,7 +160,7 @@ static void checkCentred(NSString *_Nullable fixtures) {
     for (NSString *shown in across ? @[@"alone", @"dragon"] : @[@"alone"]) {
       MVResetFirstRun();
       MVWelcomeMovie([shown isEqual:@"dragon"] ? movie : nil);
-      MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+      MVHub *hub = MVOpenHub(NO);
       [hub.room.window setContentSize:size.sizeValue];
       [hub show:@{@"devices": @[],
                   @"kinds": MVTestKinds(YES, YES)}];

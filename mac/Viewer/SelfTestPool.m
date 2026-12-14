@@ -267,7 +267,7 @@ void MVCheckPool(void) {
   MVTapAsks(^(NSDictionary *message) {
     [gAsked addObject:message];
   });
-  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  MVHub *hub = MVOpenHub(NO);
   [hub show:@{@"devices": @[]}];
   MVPump(0.2);
   MVPokeRow(hub, @"Tools");

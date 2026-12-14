@@ -245,7 +245,7 @@ static void checkSnapshot(MVStage *first) {
 
 void MVCheckStill(void) {
   checkPictureClock();
-  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  MVHub *hub = MVOpenHub(NO);
   [hub show:@{@"devices": @[@{@"id": @"still-1", @"serial": @"still-1", @"name": @"Pixel 9", @"kind": @"emulator", @"state": @"running", @"platform": @"android"}],
               @"kinds": @[@{@"kind": @"emulator"}]}];
   NSMutableArray<NSDictionary *> *said = [NSMutableArray array];

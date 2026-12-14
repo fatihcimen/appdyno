@@ -181,7 +181,7 @@ void MVCheckPaths(void) {
   MVTapEmits(^(NSDictionary *message) {
     [gSent addObject:message];
   });
-  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  MVHub *hub = MVOpenHub(NO);
   [hub show:@{@"devices": @[@{@"id": @"u", @"serial": @"u", @"kind": @"simulator", @"state": @"running", @"name": @"A Simulator"}, @{@"id": @"v", @"serial": @"v", @"kind": @"simulator", @"state": @"running", @"name": @"Another Simulator"}]}];
   MVPump(0.2);
   MVCheck(@"goals: a device chosen has no steps beside it until the parent tells of its goal", [hub.chosen isEqual:@"u"] && ((MVRoomView *)hub.room).path == nil, hub.chosen);

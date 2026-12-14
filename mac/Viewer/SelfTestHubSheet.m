@@ -49,7 +49,7 @@ static NSDictionary *catalog(void) {
 }
 
 void MVCheckHubSheet(void) {
-  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  MVHub *hub = MVOpenHub(NO);
   [hub show:@{@"devices": @[MVHubDevice(@"up", @"simulator", @"running")],
               @"kinds": @[@{@"kind": @"simulator"}]}];
   NSWindow *window = hub.room.window;
@@ -156,7 +156,7 @@ static NSString *pressCreate(MVHub *hub, NSString *name) {
 /// the new device has its row at once, which fills a bar as it comes, says how much has come, and has a Stop, while the
 /// hub opens another sheet; how it ended is said on that row, which then goes.
 void MVCheckHubDownload(void) {
-  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  MVHub *hub = MVOpenHub(NO);
   [hub show:@{@"devices": @[],
               @"kinds": @[@{@"kind": @"emulator"}]}];
   NSWindow *window = hub.room.window;

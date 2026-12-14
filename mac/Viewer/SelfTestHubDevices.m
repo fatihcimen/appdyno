@@ -23,7 +23,7 @@ static NSDictionary *device(NSString *id, NSString *kind, NSString *state) {
 }
 
 static void checkSections(void) {
-  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  MVHub *hub = MVOpenHub(NO);
   NSMutableArray *devices = [NSMutableArray arrayWithObject:device(@"up", @"simulator", @"running")];
   for (int i = 0; i < 3; i++) [devices addObject:device([NSString stringWithFormat:@"off%d", i], @"simulator", @"stopped")];
   [hub show:@{@"devices": devices,
@@ -103,7 +103,7 @@ static void checkSections(void) {
   MVCheck(@"devices: with no device at all, and none this Mac can make, Connect a Phone stands once the list is whole", held && [hub.placeShown isKindOfClass:MVConnectPane.class], nil);
   MVTapEmits(nil);
   // an emulator chosen shut down runs under its serial, and is still the one chosen
-  MVHub *other = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  MVHub *other = MVOpenHub(NO);
   [other show:@{@"devices": @[device(@"up", @"simulator", @"running"), device(@"pixel", @"emulator", @"stopped")]}];
   [other poke:@{@"id": @"pixel"}];
   [other show:@{@"devices": @[device(@"up", @"simulator", @"running"), @{@"id": @"emulator-5554", @"serial": @"emulator-5554", @"kind": @"emulator", @"state": @"running", @"name": @"pixel"}]}];
@@ -126,7 +126,7 @@ static void checkSections(void) {
   NSMutableArray *many = [NSMutableArray array];
   for (int i = 0; i < 26; i++) [many addObject:device([NSString stringWithFormat:@"sim%d", i], @"simulator", @"stopped")];
   [many addObject:device(@"far", @"emulator", @"stopped")];
-  MVHub *tall = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  MVHub *tall = MVOpenHub(NO);
   [tall show:@{@"devices": many}];
   [tall.room.window layoutIfNeeded];
   NSTableView *table = [[tall valueForKey:@"_list"] valueForKey:@"_table"];
@@ -143,7 +143,7 @@ static void checkSections(void) {
 /// Return on the row chosen presses it, and a screen reader has it as an action of every row that has one.
 static void checkStartAtRest(void) {
   NSArray *devices = @[device(@"up", @"simulator", @"running"), device(@"iPhone 18 Pro Max", @"simulator", @"stopped"), device(@"off", @"simulator", @"stopped")];
-  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  MVHub *hub = MVOpenHub(NO);
   [hub show:@{@"devices": devices}];
   NSWindow *window = hub.room.window;
   [window layoutIfNeeded];
@@ -180,7 +180,7 @@ static void checkStartAtRest(void) {
   BOOL done = said.handler && said.handler();
   MVCheck(@"devices: each row's Start is a screen reader's action on it, which starts it", !unsaid.count && done && [[hubAsked(@"start").lastObject objectForKey:@"id"] isEqual:@"iPhone 18 Pro Max"], [unsaid componentsJoinedByString:@"|"]);
   // Return on the row chosen, in a sidebar of its own
-  MVHub *other = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  MVHub *other = MVOpenHub(NO);
   [other show:@{@"devices": devices}];
   [other.room.window layoutIfNeeded];
   NSTableView *keys = [[other valueForKey:@"_list"] valueForKey:@"_table"];
@@ -203,7 +203,7 @@ MVWaitView *_Nullable MVHubWaitIn(NSView *view) {
 /// A device asked to start said Starting… with nothing turning and no time, for as long as its boot took: the room and
 /// its row show it as every wait does, counted from when it was asked.
 static void checkStarting(void) {
-  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  MVHub *hub = MVOpenHub(NO);
   NSDictionary *up = device(@"up", @"simulator", @"running");
   NSArray *devices = @[up, device(@"iPhone 17 Pro", @"simulator", @"stopped")];
   [hub show:@{@"devices": devices}];
@@ -241,7 +241,7 @@ static void checkStarting(void) {
 /// A start a person stops from the room: the hub is asked to stop that device, and the room says at once it is shut down,
 /// its wait gone and its Start back, as the hub leaves it.
 static void checkStartStopped(void) {
-  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  MVHub *hub = MVOpenHub(NO);
   [hub show:@{@"devices": @[device(@"iPhone 17 Pro", @"simulator", @"stopped")]}];
   NSArray<NSDictionary *> *kept = MVHubKeepSaid();
   [hub poke:@{@"id": @"iPhone 17 Pro", @"press": @"power"}];
@@ -277,7 +277,7 @@ static void checkNamesApart(void) {
   NSMutableArray *devices = [NSMutableArray array];
   for (NSString *name in @[@"iPhone 18 Pro", @"iPhone 18 Pro Max", @"iPad Pro 11-inch (M5)", @"iPad Pro 13-inch (M5)", @"iPad Air 11-inch (M4)", @"iPad Air 13-inch (M4)"]) [devices addObject:device(name, @"simulator", @"stopped")];
   for (int i = 0; i < 24; i++) [devices addObject:device([NSString stringWithFormat:@"iPhone 17 Pro %d", i], @"simulator", @"stopped")];
-  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  MVHub *hub = MVOpenHub(NO);
   [hub show:@{@"devices": devices}];
   [hub.room.window layoutIfNeeded];
   NSMutableArray<NSString *> *seen = [NSMutableArray array];
@@ -306,7 +306,7 @@ static void checkNoneWhole(void) {
   NSMutableArray<NSString *> *cut = [NSMutableArray array];
   for (NSNumber *turkish in @[@NO, @YES]) {
     MVTestTurkish(turkish.boolValue);
-    MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+    MVHub *hub = MVOpenHub(NO);
     [hub show:@{@"devices": @[],
                 @"kinds": @[@{@"kind": @"simulator"}, @{@"kind": @"emulator"}]}];
     [hub.room.window layoutIfNeeded];
@@ -324,7 +324,7 @@ static void checkNoneWhole(void) {
 
 /// What a row says of a device an agent holds, and Side by Side, which asks for the windows of those that run.
 static void checkHeld(void) {
-  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  MVHub *hub = MVOpenHub(NO);
   NSMutableDictionary *ios = [device(@"sim", @"simulator", @"running") mutableCopy], *android = [device(@"emu", @"emulator", @"running") mutableCopy];
   ios[@"held"] = @{@"by": @"appdyno mcp",
                    @"as": @"ios",

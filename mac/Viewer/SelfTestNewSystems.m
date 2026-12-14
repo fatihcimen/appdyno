@@ -16,7 +16,7 @@ static NSView *_Nullable named(NSView *view, NSString *name) {
 }
 
 void MVCheckNewSystems(void) {
-  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  MVHub *hub = MVOpenHub(NO);
   [hub show:@{@"devices": @[],
               @"kinds": @[@{@"kind": @"simulator"}]}];
   NSWindow *window = hub.room.window;

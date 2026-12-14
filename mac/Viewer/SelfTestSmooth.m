@@ -303,7 +303,7 @@ static void checkWelcome(MVHub *hub, NSString *_Nullable fixtures) {
 
 void MVCheckSmooth(NSString *fixtures) {
   [NSApplication sharedApplication];
-  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  MVHub *hub = MVOpenHub(NO);
   [hub.room.window displayIfNeeded];
   checkScroll(hub);
   checkSearch(hub);

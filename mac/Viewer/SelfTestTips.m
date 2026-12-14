@@ -38,7 +38,7 @@ void MVCheckTips(void) {
   MVResetFirstRun();
   MVFirstRunToday(day(0));
   MVTipsBehind(YES);
-  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  MVHub *hub = MVOpenHub(NO);
   NSWindow *window = hub.room.window;
   [hub show:@{@"devices": devices(1)}];
   MVPump(0.1);

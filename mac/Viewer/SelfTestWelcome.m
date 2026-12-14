@@ -65,7 +65,7 @@ static void checkPrimary(void) {
   MVTapEmits(^(NSDictionary *message) {
     [emitted addObject:message];
   });
-  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  MVHub *hub = MVOpenHub(NO);
   NSArray *three = @[simulator(@"iPhone 17", @"stopped", YES, 1000), simulator(@"iPhone 17 Pro", @"stopped", YES, 2000), simulator(@"iPhone Air", @"stopped", NO, 3000)];
   [hub show:@{@"devices": three, @"kinds": MVTestKinds(YES, YES)}];
   MVPump(0.2);
@@ -119,7 +119,7 @@ static void checkPrimary(void) {
   MVClickControl(hub.room.window, start, @"start");
   MVPump(0.3);
   MVCheck(@"room: and its click goes to Connect a Phone", [hub.placeShown isKindOfClass:MVConnectPane.class], nil);
-  MVHub *other = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  MVHub *other = MVOpenHub(NO);
   [other show:@{@"devices": @[],
                 @"kinds": MVTestKinds(YES, YES)}];
   MVPump(0.2);
@@ -134,7 +134,7 @@ static void checkPrimary(void) {
 /// Each step ticked by what is so, wherever it was done, and kept done after.
 static void checkTicks(void) {
   MVResetFirstRun();
-  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  MVHub *hub = MVOpenHub(NO);
   NSDictionary *locked = @{@"id": @"P", @"serial": @"P", @"kind": @"phone", @"state": @"running", @"name": @"Test Phone", @"need": @"locked"};
   [hub show:@{@"devices": @[locked],
               @"kinds": MVTestKinds(YES, NO)}];
@@ -159,7 +159,7 @@ static void checkTicks(void) {
 /// that starts behind it ticked there, Skip to the room, and never again by itself.
 static void checkStands(void) {
   MVResetFirstRun();
-  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  MVHub *hub = MVOpenHub(NO);
   [hub welcomeOnce];
   [hub show:@{@"devices": @[],
               @"kinds": MVTestKinds(YES, YES)}];
@@ -178,14 +178,14 @@ static void checkStands(void) {
   NSDictionary *skipped = MVClickControl(hub.room.window, control(hub, @"welcomeSkip"), @"welcomeSkip");
   MVPump(0.3);
   MVCheck(@"welcome: Skip is a real click, and the room shows the device that runs", [skipped[@"isIt"] boolValue] && !hub.welcomePage && [hub.chosen isEqual:@"Ran"], hub.chosen);
-  MVHub *again = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  MVHub *again = MVOpenHub(NO);
   [again welcomeOnce];
   [again show:@{@"devices": @[],
                 @"kinds": MVTestKinds(YES, YES)}];
   MVPump(0.3);
   MVCheck(@"welcome: once played, it never comes again by itself", !again.welcomePage, nil);
   MVResetFirstRun();
-  MVHub *busy = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  MVHub *busy = MVOpenHub(NO);
   [busy welcomeOnce];
   // simulators still being listed: the list is not whole, and the one that runs comes in the next
   [busy show:@{@"devices": @[],
@@ -199,7 +199,7 @@ static void checkStands(void) {
   MVPump(0.3);
   MVCheck(@"welcome: it waits for a list whole, and where a device runs in it, the room is the device's, the welcome left for a later launch", held && !busy.welcomePage && [busy.chosen isEqual:@"Ran"] && !MVFirstRunMet(@"welcomed"), busy.chosen);
   [MVDefaults() setBool:YES forKey:@"welcomed"];
-  MVHub *before = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  MVHub *before = MVOpenHub(NO);
   [before welcomeOnce];
   [before show:@{@"devices": @[],
                  @"kinds": MVTestKinds(YES, YES)}];
@@ -225,7 +225,7 @@ static void checkOverDevice(void) {
   MVTapEmits(^(NSDictionary *message) {
     [emitted addObject:message];
   });
-  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  MVHub *hub = MVOpenHub(NO);
   NSDictionary *ran = simulator(@"Ran", @"running", NO, 0);
   [hub show:@{@"devices": @[ran],
               @"kinds": MVTestKinds(YES, YES)}];
@@ -252,7 +252,7 @@ static void checkOverDevice(void) {
 static void checkTurkish(void) {
   MVResetFirstRun();
   MVTestTurkish(YES);
-  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  MVHub *hub = MVOpenHub(NO);
   [hub show:@{@"devices": @[simulator(@"iPhone 17 Pro", @"stopped", YES, 1)],
               @"kinds": MVTestKinds(YES, YES)}];
   [hub openWelcome:nil];

@@ -239,7 +239,7 @@ static void checkApps(MVWindow *window) {
   MVTapEmits(nil);
   MVCheck(@"apps: the list is asked for each time it comes into sight, by its tab or with the Inspector", asked.count == 2, asked.description);
   // a Samsung's hub opened on Device first: the room under the list went to the space below, and its rows stood unseen
-  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  MVHub *hub = MVOpenHub(NO);
   MVWindow *other = [[MVWindow alloc] initInRoom:hub.room];
   [other configure:@{@"title": @"apps after device",
                      @"stage": @"EXAMPLE0SERIAL",
