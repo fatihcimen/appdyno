@@ -69,7 +69,8 @@ void MVCheckNetworkPhone(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
   [pane show:onWith(nil, @"192.0.2.30")];
   NSButton *unpair = MVFindControl(card.view, @"networkPhoneUnpair"), *fresh = MVFindControl(card.view, @"networkPhoneFresh");
   NSView *paired = [card valueForKey:@"_paired"], *toggled = [card valueForKey:@"_switch"];
-  // one line: whom, Unpair and the switch side by side
+  // one line: whom, Unpair and the switch side by side, as laid out
+  [card.view.window layoutIfNeeded];
   BOOL line = fabs(NSMidY([paired convertRect:paired.bounds toView:nil]) - NSMidY([toggled convertRect:toggled.bounds toView:nil])) < 2 && fabs(NSMidY([unpair convertRect:unpair.bounds toView:nil]) - NSMidY([toggled convertRect:toggled.bounds toView:nil])) < 2;
   MVCheck(@"phone: paired, it folds to one line of whom it paired, Unpair and its switch, and says the phone has no network through it while no capture runs", card.folded && line && [card.said containsString:MVFormat(@"Paired: %@", @[@"192.0.2.30"])] && [card.said containsString:MVWord(@"While no capture runs, the iPhone's requests through this Mac fail: start one above, or turn its proxy off.")] && qrRow.isHiddenOrHasHiddenAncestor && where.isHiddenOrHasHiddenAncestor && MVStands(unpair, pane) && fresh.isHiddenOrHasHiddenAncestor, card.said);
   MVLook(window, @"phone-paired");

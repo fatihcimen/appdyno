@@ -35,7 +35,8 @@ static void checkCounts(MVWindow *window, MVNetworkPane *pane) {
   [pane choose:@"networkByHost"];
   NSString *whole = heads(list);
   NSString *says = list.shown[0].says;
-  NSArray<NSAccessibilityCustomAction *> *offered = list.rowActions ? list.rowActions(list.shown[0]) : nil;
+  // what a screen reader is offered to do to it, as its row stands in the table
+  NSArray<NSAccessibilityCustomAction *> *offered = [list.tableView rowViewAtRow:0 makeIfNecessary:YES].accessibilityCustomActions;
   MVLook(window, @"by-host-counted");
   pane.filter.words = @"a.test";
   NSString *narrowed = heads(list);
@@ -45,7 +46,7 @@ static void checkCounts(MVWindow *window, MVNetworkPane *pane) {
   NSString *listed = [NSString stringWithFormat:@"a.test|%@|%@", MVFormat(@"%@ failed", @[@"1"]), MVFormat(@"%@ requests", @[@"3"])];
   MVCheck(@"group: a host's row counts the whole capture's of it where the parent counted them, and what is listed where a person narrowed the list", [whole isEqual:[NSString stringWithFormat:@"%@ ; %@", a, b]] && [narrowed isEqual:listed], [NSString stringWithFormat:@"%@ | %@", whole, narrowed]);
   NSString *wantSays = [NSString stringWithFormat:@"a.test, %@, %@", MVFormat(@"%@ requests", @[@"30"]), MVFormat(@"%@ failed", @[@"5"])];
-  MVCheck(@"group: a screen reader hears a host's row in words, and is offered nothing to do to it", [says isEqual:wantSays] && !offered, says);
+  MVCheck(@"group: a screen reader hears a host's row in words, and is offered nothing to do to it", [says isEqual:wantSays] && !offered.count, says);
   // one request of a host is a request
   [pane show:MVNetworkProbing(@[asked(1, @"a.test", 200)])];
   MVCheck(@"group: one request is said as one", [heads(list) isEqual:[NSString stringWithFormat:@"a.test||%@", MVFormat(@"%@ request", @[@"1"])]], heads(list));

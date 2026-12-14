@@ -96,12 +96,13 @@ NSDictionary *MVClickControl(NSWindow *window, NSView *_Nullable button, NSStrin
   // a sheet holds the window's clicks while it stands, as it does a person's
   NSWindow *in = self.nsWindow.attachedSheet;
   NSView *button = in ? MVFindControl(in.contentView, name) : nil;
-  // then the Network pane's own window while it shows, its sheet first, its toolbar and what it holds: before the
-  // Inspector, whose summary has a Start of the same name
+  // then the Network pane's own window while it shows, its sheet first, its toolbar and what it holds, a field as well:
+  // before the Inspector, whose summary has a Start of the same name
   NSWindow *network = self.inspector.networkWindow;
   if (!button && network.isVisible) {
     in = network.attachedSheet ?: network;
-    button = MVFindControl(in.contentView.superview ?: in.contentView, name);
+    NSView *top = in.contentView.superview ?: in.contentView;
+    button = MVFindControl(top, name) ?: named(top, name);
   }
   // then the Send panel's, while it stands
   NSWindow *send = self.inspector.send.panel;

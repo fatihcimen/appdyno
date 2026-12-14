@@ -18,7 +18,7 @@ static void checkDoes(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDi
   MVNetworkRuleForm *form = pane.rules.form;
   NSPopUpButton *does = (NSPopUpButton *)MVFindControl(form, @"networkRuleDoes");
   NSDictionary<NSString *, NSTextField *> *texts = [form valueForKey:@"_texts"];
-  NSView *status = MVFindControl(form, @"networkRuleStatus"), *fail = MVFindControl(form, @"networkRuleFail"), *hold = MVFindControl(form, @"networkRuleHoldMs");
+  NSView *status = texts[@"status"], *fail = MVFindControl(form, @"networkRuleFail"), *hold = texts[@"holdMs"];
   [window pokeClick:@"networkRuleNew"];
   MVPump(0.1);
   NSArray<NSString *> *offered = does.itemTitles;

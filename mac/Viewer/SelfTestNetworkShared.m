@@ -264,11 +264,13 @@ static void checkStop(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDi
     MVPump(0.2);
     looks(window, turkish.boolValue ? @"stop-tr" : @"stop");
     NSString *cut = nil;
+    // read before Cancel ends the sheet, from the window it was asked in
+    NSWindow *on = window.nsWindow.attachedSheet ? window.nsWindow : window.inspector.networkWindow;
+    NSButton *now = MVFindControl(on.attachedSheet.contentView, @"networkStopNow");
     NSArray<NSString *> *says = MVSheetSays(window, NSAlertThirdButtonReturn, &cut);
     NSString *question = turkish.boolValue ? @"Yakalama durdurulsun mu?" : @"Stop the capture?";
     NSString *ends = turkish.boolValue ? @"Durdurmak bunları da bitirir: 2 kural ve 3G. İsteklerini saklamak için bir HAR dosyası olarak kaydedin." : @"Stopping also ends 2 rules and 3G. Save its requests as a HAR file to keep them.";
     NSArray<NSString *> *buttons = @[[@"button: " stringByAppendingString:MVWord(@"Save…")], [@"button: " stringByAppendingString:MVWord(@"Stop Without Saving")], [@"button: " stringByAppendingString:MVWord(@"Cancel")]];
-    NSButton *now = MVFindControl(window.inspector.networkWindow.attachedSheet.contentView, @"networkStopNow");
     MVCheck([NSString stringWithFormat:@"stop: with an agent's two rules and 3G on, Stop asks \"Stop the capture?\", says what ends with it, with Save…, Stop Without Saving, which warns, and Cancel, whole, in %@", turkish.boolValue ? @"Turkish" : @"English"], [says containsObject:question] && [says containsObject:ends] && [[NSSet setWithArray:buttons] isSubsetOfSet:[NSSet setWithArray:says]] && now.hasDestructiveAction && !cut.length, [NSString stringWithFormat:@"%@ | %@", [says componentsJoinedByString:@" | "], cut]);
     MVCheck([NSString stringWithFormat:@"stop: Cancel leaves it running, and the button to press again, in %@", turkish.boolValue ? @"Turkish" : @"English"], !sent.count && ((NSButton *)[pane valueForKey:@"_go"]).enabled, sent.description);
   }
