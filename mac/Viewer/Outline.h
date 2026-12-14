@@ -40,8 +40,9 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)selectKey:(nullable NSString *)key;
 /// The keys of the rows that stand open, as a person left them; set, as another app's rows are told, to open those alone.
 @property(nonatomic, copy) NSSet<NSString *> *expanded;
-/// The rows that stand on its lines now, open or not.
+/// The rows that stand on its lines now, open or not: how many, and each in its order.
 @property(nonatomic, readonly) NSUInteger shown;
+@property(nonatomic, readonly) NSArray<MVOutlineRow *> *shownRows;
 /// The outline itself: what takes the keyboard, and where a test finds a row.
 @property(nonatomic, readonly) NSOutlineView *outlineView;
 @end

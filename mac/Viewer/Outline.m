@@ -281,6 +281,12 @@ static BOOL allOpen(MVOutlineRow *row, NSSet<NSString *> *open, NSMutableSet<NSS
   return (NSUInteger)_outline.numberOfRows;
 }
 
+- (NSArray<MVOutlineRow *> *)shownRows {
+  NSMutableArray<MVOutlineRow *> *rows = [NSMutableArray arrayWithCapacity:(NSUInteger)_outline.numberOfRows];
+  for (NSInteger i = 0; i < _outline.numberOfRows; i++) [rows addObject:[_outline itemAtRow:i]];
+  return rows;
+}
+
 #pragma mark - its rows
 
 - (NSInteger)outlineView:(NSOutlineView *)outlineView numberOfChildrenOfItem:(nullable MVOutlineRow *)item {
