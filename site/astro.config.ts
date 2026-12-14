@@ -1,3 +1,4 @@
+import { readdirSync } from 'node:fs';
 import starlight from '@astrojs/starlight';
 import { defineConfig, fontProviders } from 'astro/config';
 import { docsImages } from './src/docs/images.ts';
@@ -11,6 +12,23 @@ const group = (name: keyof typeof en.docs) => ({
   label: en.docs[name],
   translations: { tr: tr.docs[name] },
 });
+
+/**
+ * The guides as journeys: connecting a client first, then a device of each kind, then what to do with it. Every other
+ * guide falls to Guides, so a new page is never left out, and the upgrade guides, newest first, stay reachable in a
+ * group of their own, out of a first-time reader's way.
+ */
+const START = ['clients'];
+const DEVICES = ['ios-simulator', 'iphone', 'android-emulator', 'android-phone'];
+const FIRST = ['flows', 'evidence', 'performance', 'accessibility-baseline'];
+const guides = readdirSync(new URL('../docs/guides/', import.meta.url))
+  .filter((file) => file.endsWith('.md') && !file.endsWith('.tr.md'))
+  .map((file) => file.slice(0, -3));
+const upgrades = guides.filter((page) => page.startsWith('upgrade-')).sort().reverse();
+const rest = guides
+  .filter((page) => ![...START, ...DEVICES, ...upgrades].includes(page))
+  .sort((a, b) => (FIRST.indexOf(a) + 1 || 99) - (FIRST.indexOf(b) + 1 || 99));
+const pages = (names: string[]) => names.map((name) => `docs/guides/${name}`);
 
 // the letters Turkish adds are in latin-ext
 const subsets: [string, ...string[]] = ['latin', 'latin-ext'];
@@ -46,10 +64,13 @@ export default defineConfig({
       components: { Footer: './src/components/starlight/Footer.astro' },
       customCss: ['./src/styles/docs.css'],
       sidebar: [
-        { ...group('guides'), items: [{ autogenerate: { directory: 'docs/guides' } }] },
+        { ...group('start'), items: pages(START) },
+        { ...group('devices'), items: pages(DEVICES) },
+        { ...group('guides'), items: pages(rest) },
         { ...group('reference'), items: [{ autogenerate: { directory: 'docs/reference' } }] },
         { ...group('examples'), items: ['docs/examples/shop'] },
         { ...group('architecture'), items: ['docs/architecture'] },
+        { ...group('upgrading'), collapsed: true, items: pages(upgrades) },
       ],
     }),
     docsImages(),
