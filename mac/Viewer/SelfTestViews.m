@@ -183,14 +183,14 @@ void MVCheckViews(NSString *fixtures) {
   [pane show:@{@"op": @"answer",
                @"name": @"views",
                @"read": @(readAt.timeIntervalSince1970 * 1000)}];
-  NSArray<MVRow *> *named = [pane.rows filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"help CONTAINS '.'"]];
+  NSArray<MVOutlineRow *> *named = [pane.rows filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"help CONTAINS '.'"]];
   MVCheck(@"views: a row names a view's class without its package or module, the help whole", named.count && ![named.firstObject.title containsString:@"."] && [named.firstObject.help containsString:[named.firstObject.title stringByReplacingOccurrencesOfString:@"<…>" withString:@""]], [NSString stringWithFormat:@"%@ for %@", named.firstObject.title, named.firstObject.help]);
   MVCheck(@"views: it says when it read, and that it reads again as the screen changes, its views kept", [pane.when isEqual:MVFormat(@"Read at %@, and again as the screen changes", @[[clock stringFromDate:readAt]])] && pane.rows.count == drawn && scene.planes == drawn, pane.when);
-  NSView *list = [pane valueForKey:@"_list"];
+  NSView *list = [pane valueForKey:@"_tree"];
   NSTextField *hint = [pane valueForKey:@"_hint"];
   [pane layoutSubtreeIfNeeded];
   // the picture and the card left the list two rows at the Inspector's height
-  MVCheck(@"views: the list has room for six rows at least, and the card with no view chosen says so in words", NSHeight(list.frame) >= 6 * 26 && !hint.isHiddenOrHasHiddenAncestor && !(hint.font.fontDescriptor.symbolicTraits & NSFontDescriptorTraitMonoSpace) && [pane.detail isEqual:MVWord(@"Choose a view on the picture or in the list")], [NSString stringWithFormat:@"%.0f high in %.0f; %@", NSHeight(list.frame), NSHeight(pane.bounds), pane.detail]);
+  MVCheck(@"views: the outline has room for six rows at least, and the card with no view chosen says so in words", NSHeight(list.frame) >= 6 * ((MVOutline *)list).rowHeight && !hint.isHiddenOrHasHiddenAncestor && !(hint.font.fontDescriptor.symbolicTraits & NSFontDescriptorTraitMonoSpace) && [pane.detail isEqual:MVWord(@"Choose a view on the picture or in the list")], [NSString stringWithFormat:@"%.0f high in %.0f; %@", NSHeight(list.frame), NSHeight(pane.bounds), pane.detail]);
   NSInteger stack = [views indexOfObjectPassingTest:^BOOL(NSDictionary *v, __unused NSUInteger at, __unused BOOL *stop) {
     return [v[@"class"] isEqual:@"UIStackView"];
   }];
@@ -254,7 +254,8 @@ void MVCheckViews(NSString *fixtures) {
           [NSString stringWithFormat:@"%@ for %@", chosen, behind]);
   MVCheck(@"views: a click again at the same place chooses the view behind, each in turn", behind.count >= 3 && [chosen isEqual:[behind subarrayWithRange:NSMakeRange(0, 3)]], [NSString stringWithFormat:@"%@ for %@", chosen, behind]);
   [pane choose:label];
-  MVCheck(@"views: the row of the view chosen is chosen too", [[pane.rows valueForKey:@"key"] containsObject:@(label).stringValue] && [[[pane valueForKey:@"_list"] selected].key isEqual:@(label).stringValue], nil);
+  NSString *labelKey = [pane valueForKey:@"_keys"][(NSUInteger)label];
+  MVCheck(@"views: the row of the view chosen is chosen too, and stands open in the outline", [[pane.rows valueForKey:@"key"] containsObject:labelKey] && [[[pane valueForKey:@"_tree"] selected].key isEqual:labelKey], labelKey);
   // Copy Picture: the view chosen alone, cut from the picture at its frame, to the board of a viewer kept behind
   [MVPlaceBoard() clearContents];
   [window pokeClick:@"viewsCopy"];
@@ -317,7 +318,7 @@ void MVCheckViews(NSString *fixtures) {
                @"constraints": @[@"placed by Compose: no layout parameters"]}];
   MVCheck(@"views: what Compose places is said in Turkish, under the name of layout parameters", [pane.detail containsString:@"yerleştiren Compose: layout parametresi yok"] && [pane.detail containsString:@"Layout parametreleri"], pane.detail);
   MVTestTurkish(NO);
-  MVCheck(@"views: to a screen reader the 3D is a picture, its views a list it reads", [scene.accessibilityRole isEqual:NSAccessibilityImageRole] && scene.accessibilityLabel.length > 0 && [[pane valueForKey:@"_list"] accessibilityLabel].length > 0, scene.accessibilityLabel);
+  MVCheck(@"views: to a screen reader the 3D is a picture, its views a list it reads", [scene.accessibilityRole isEqual:NSAccessibilityImageRole] && scene.accessibilityLabel.length > 0 && [[pane valueForKey:@"_tree"] accessibilityLabel].length > 0, scene.accessibilityLabel);
   [pane show:@{@"op": @"answer",
                @"name": @"views",
                @"ok": @NO,
@@ -353,7 +354,7 @@ void MVCheckViews(NSString *fixtures) {
                @"framework": @"Flutter",
                @"platform": @"android",
                @"picture": file}];
-  MVCheck(@"views: a Flutter app's own widgets stand as rows under their heading, and are counted", pane.rows.count == drawn + 4 && pane.rows[drawn].header && [pane.rows[drawn + 3].detail isEqual:@"main.dart:73  “Send”  @xzbf"] && [pane.said isEqual:MVFormat(@"%@; %@ Flutter widgets of the app's own", @[MVFormat(@"%@ views drawn, most by %@", @[@(drawn).stringValue, @"Flutter"]), @"3"])], [NSString stringWithFormat:@"%lu rows; %@", (unsigned long)pane.rows.count, pane.said]);
+  MVCheck(@"views: a Flutter app's own widgets stand as rows under their heading, and are counted", pane.rows.count == drawn + 4 && [pane.rows[drawn].key isEqual:@"widgets"] && [pane.rows[drawn].title isEqual:MVWord(@"Flutter widgets")] && [pane.rows[drawn + 3].detail isEqual:@"main.dart:73  “Send”  @xzbf"] && [pane.said isEqual:MVFormat(@"%@; %@ Flutter widgets of the app's own", @[MVFormat(@"%@ views drawn, most by %@", @[@(drawn).stringValue, @"Flutter"]), @"3"])], [NSString stringWithFormat:@"%lu rows; %@", (unsigned long)pane.rows.count, pane.said]);
   [pane chooseWidget:2];
   NSDictionary *sendMark = @{@"x": @(40.0 / 402),
                              @"y": @(180.0 / 874),
@@ -392,7 +393,8 @@ void MVCheckViews(NSString *fixtures) {
                              @"rect": @{@"x": @32, @"y": @214, @"width": @1016, @"height": @126},
                              @"parent": @0}]}];
   MVCheck(@"views: a row names an Android view's id without its app's package, the system's as they are", pane.rows.count == 2 && [pane.rows.lastObject.detail hasPrefix:@"#fetch  "] && [pane.rows.firstObject.detail hasPrefix:@"#android:id/content  "], [[pane.rows valueForKey:@"detail"] componentsJoinedByString:@" | "]);
-  MVCheck(@"views: a view's row stands as deep as the view is in the tree, by an indent, with a symbol of its kind", pane.rows.firstObject.level == 0 && pane.rows.lastObject.level == 1 && ![pane.rows.lastObject.title hasPrefix:@" "] && [pane.rows.lastObject.symbol isEqual:@"capsule"] && [pane.rows.firstObject.symbol isEqual:@"rectangle"], pane.rows.lastObject.title);
+  NSOutlineView *outline = ((MVOutline *)[pane valueForKey:@"_tree"]).outlineView;
+  MVCheck(@"views: a view's row stands under the view it is in, open, with a symbol of its kind", [outline levelForRow:0] == 0 && [outline levelForRow:1] == 1 && [outline parentForItem:pane.rows.lastObject] == pane.rows.firstObject && ![pane.rows.lastObject.title hasPrefix:@" "] && [pane.rows.lastObject.symbol isEqual:@"capsule"] && [pane.rows.firstObject.symbol isEqual:@"rectangle"], pane.rows.lastObject.title);
   NSArray *deep = @[@{}, @{@"parent": @0}, @{@"parent": @1}, @{@"parent": @5}];
   MVCheck(@"views: a view's depth counts its parents, and stops at one listed after it", MVViewDepth(deep, 2) == 2 && MVViewDepth(deep, 3) == 0, nil);
   [pane show:@{@"op": @"answer",
@@ -404,6 +406,7 @@ void MVCheckViews(NSString *fixtures) {
   scene.spread = 0.5;
   look(scene, @"views-turned");
   checkDrag(window, scene);
+  MVCheckViewsTree(window);
   MVCheckViewsTurn(scene);
   [window pokeClick:@"tabPerformance"];
   MVPump(0.1);

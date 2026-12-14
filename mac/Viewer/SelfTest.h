@@ -261,15 +261,17 @@ void MVCheckViewsTurn(MVViewsScene *scene);
 /// A screen of about `count` views, cards in a column as a feed has them; and a picture of it, each view in a colour.
 NSArray<NSDictionary *> *MVViewsMany(NSUInteger count);
 NSImage *MVViewsPainted(NSArray<NSDictionary *> *views, CGSize screen);
+/// The Views pane's outline on 3,000 views, a row closed kept so, its search and ⌘F, Face Front, its hint and its split.
+void MVCheckViewsTree(MVWindow *window);
 /// The outline of the Data and Views panes: open rows and the choice kept by key, its filter, ⌥ opening all, thousands.
 void MVCheckOutline(void);
 /// The Data pane: its parts, its tree, a preview of each kind, an edit as the person's own, real values behind a click.
 void MVCheckData(void);
-/// What a window says to its parent goes to `tap` in place of stdout, until nil; a check's line goes out still.
-void MVTapEmits(void (^_Nullable tap)(NSDictionary *message));
 @class MVDataPane;
 /// The Data pane with a big app's data, each within a hitch; its search and ⌘F, Copy as CSV, and what a write does.
 void MVCheckDataBig(MVWindow *window, MVDataPane *pane);
+/// What a window says to its parent goes to `tap` in place of stdout, until nil; a check's line goes out still.
+void MVTapEmits(void (^_Nullable tap)(NSDictionary *message));
 /// Lets what was sent reach a window kept behind.
 void MVPump(double seconds);
 /// The same until `done` says, for `seconds` at most: a timer on a host under load fires late. Whether it said.
@@ -312,13 +314,13 @@ void MVCheckAudit(MVWindow *window, NSMutableArray<NSDictionary *> *sent);
 void MVWordsCut(NSView *view, NSView *pane, NSMutableArray<NSString *> *found);
 /// The Logs pane as a busy app fills it: thousands of lines, each with its time and level, kept up with in a pass each.
 void MVCheckBusyLog(MVWindow *window);
+/// Its search on 10,000 lines: counted, marked and timed, what was read kept at the top, and ⌘F into it.
+void MVCheckLogFind(MVWindow *window);
 /// The Apps pane's rows and controls as a person reads them: what each row says, and Install's checkbox under it.
 void MVCheckAppsRead(MVWindow *window);
 /// An app dropped on a window is installed on its device.
 void MVCheckInstall(MVWindow *window);
 /// Whether words say an app conforms, complies or passes, in English or Turkish: no check's words may.
-/// Its search on 10,000 lines: counted, marked and timed, what was read kept at the top, and ⌘F into it.
-void MVCheckLogFind(MVWindow *window);
 BOOL MVClaimsConformance(NSString *words);
 /// The Network pane, shown: its states, a capture, the list and what narrows it; `sent` is what the pane has asked of its parent.
 void MVCheckNetwork(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent);

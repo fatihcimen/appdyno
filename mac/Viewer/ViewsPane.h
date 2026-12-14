@@ -1,6 +1,7 @@
 // The Inspector's Views pane: the app's native views in 3D, as `read_screen` `views` reads them, and the constraints of
 // one as the same call with a selector reads them, the lines an agent is given.
 #import "Inspector.h"
+#import "Outline.h"
 #import "PaneHead.h"
 #import <SceneKit/SceneKit.h>
 
@@ -11,6 +12,16 @@ NS_ASSUME_NONNULL_BEGIN
 NSIndexSet *MVViewsShown(NSArray<NSDictionary *> *views);
 /// How many views a view is inside: a drawn view's parents are all drawn, so its row stands that deep among the drawn.
 NSUInteger MVViewDepth(NSArray<NSDictionary *> *views, NSUInteger at);
+
+/// The rows of a read: each view drawn under the view it is in, keyed by its place among the views of its class there,
+/// so that a read again of the same screen keeps open what a person opened; a Flutter app's own widgets under their
+/// heading, keyed `w:` and their index. `keys` is given each view's key by its index, NSNull for one not drawn.
+NSArray<MVOutlineRow *> *MVViewsRows(NSArray<NSDictionary *> *views, NSArray<NSDictionary *> *widgets, NSMutableArray *keys);
+/// A view's id, its words and its frame, on one line, its id whole or short; a widget's file and line, its words and the
+/// element that shows them; a figure of a frame as a row says it.
+NSString *MVAboutView(NSDictionary *v, BOOL whole);
+NSString *MVAboutWidget(NSDictionary *w);
+NSString *MVViewsFigure(id value);
 
 /// The views as planes, one a view at its frame, each lifted over the views drawn under it, cut from one picture of the
 /// screen. A drag turns them, a click chooses one.
@@ -39,14 +50,15 @@ NSUInteger MVViewDepth(NSArray<NSDictionary *> *views, NSUInteger at);
 @property(nonatomic, readonly) NSUInteger rendered;
 @end
 
-/// The pane: the views in 3D with how far apart their layers stand, each as a row of a list a screen reader reads, and
-/// the one chosen whole, its constraints among it. A view chosen is marked on the device's picture too. Its head says what
+/// The pane: the views in 3D with how far apart their layers stand, over an outline of them a person searches and a
+/// screen reader reads, and the one chosen whole, its constraints among it. A view chosen is marked on the device's picture too. Its head says what
 /// was read, and why none were, whole, in the band under it; no Refresh, as its views are the screen, read as it changes.
 @interface MVViewsPane : NSView <MVWatches, MVHeaded>
 /// A view was chosen, with where it stands on the picture; nil: none.
 @property(nonatomic, copy, nullable) void (^onMark)(NSDictionary *_Nullable rect);
 @property(nonatomic, readonly) MVViewsScene *scene;
-@property(nonatomic, readonly) NSArray<MVRow *> *rows;
+/// The rows on the outline's lines now, open or not.
+@property(nonatomic, readonly) NSArray<MVOutlineRow *> *rows;
 /// What it says of the read, and what it shows of the view chosen.
 @property(nonatomic, readonly) NSString *said, *detail;
 /// When the views shown were read, as the pane says it; empty with none shown.

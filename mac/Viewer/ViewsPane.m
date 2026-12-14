@@ -1,5 +1,6 @@
 // The Views pane: the app's native views as `read_screen` `views` reads them, the call an agent makes, read by the parent
-// as the pane shows and again each time the screen changes and stands still, with nothing to press; drawn in 3D from a picture of the screen; each as a row, and the one chosen
+// as the pane shows and again each time the screen changes and stands still, with nothing to press; drawn in 3D from a
+// picture of the screen over an outline of them a person searches, the two split as a person drags; and the one chosen
 // whole with the constraints that place it, as the same call with a selector gives them. A Flutter app's own widgets,
 // which the same call reads from its Dart VM service, follow as rows, each marked where the screen shows its words.
 #import "ViewsPane.h"
@@ -8,85 +9,14 @@
 #import "Window.h"
 #import "Words.h"
 
-/// What kind of view a class is, by its name on either platform, as a symbol before its row: a tree of names alone reads
-/// as a wall of words. The first that the name holds.
-static NSString *const kKinds[][2] = {
-    {@"Window", @"macwindow"},
-    {@"TextField", @"character.cursor.ibeam"},
-    {@"EditText", @"character.cursor.ibeam"},
-    {@"Button", @"capsule"},
-    {@"Label", @"textformat"},
-    {@"Text", @"textformat"},
-    {@"Image", @"photo"},
-    {@"Switch", @"switch.2"},
-    {@"Scroll", @"scroll"},
-    {@"Table", @"list.bullet"},
-    {@"Collection", @"square.grid.2x2"},
-    {@"Recycler", @"list.bullet"},
-    {@"List", @"list.bullet"},
-};
-
-static NSString *kindOf(NSString *cls) {
-  for (size_t i = 0; i < sizeof kKinds / sizeof kKinds[0]; i++)
-    if ([cls containsString:kKinds[i][0]]) return kKinds[i][1];
-  return @"rectangle";
-}
-
-/// The picture's height, and the card of the view chosen.
-// the list between them had room for two rows at the Inspector's height: the picture and the card give it some of theirs
-static const CGFloat kSceneHigh = 236, kDetailHigh = 124;
+/// The picture's height as the pane first shows, and the least a drag leaves it and the outline; the card of the view
+/// chosen. The list between them had room for two rows at the Inspector's height: the picture and the card give it some
+/// of theirs, and a person drags the split for more.
+static const CGFloat kSceneHigh = 236, kSceneLeast = 120, kListLeast = 88, kDetailHigh = 124;
 /// The picture's size on the planes, past the picture's own: a view turned near, or zoomed in, keeps its detail.
 static const CGFloat kPictureFits = 300;
 /// How the views stand as the pane first shows them: turned a little, their layers apart, so that they read as layers.
 static const double kFirstYaw = -28, kFirstPitch = 12, kFirstSpread = 0.5;
-
-/// A class as a row says it: a generic's arguments, which run to hundreds of characters in SwiftUI's, left out, and its
-/// package or module, as com.android.internal.policy.DecorView cut its own name off at the Inspector's width. The
-/// row's help has it whole.
-static NSString *shortClass(NSString *cls) {
-  NSRange generic = [cls rangeOfString:@"<"];
-  NSString *name = generic.location == NSNotFound ? cls : [cls substringToIndex:generic.location];
-  // a Swift type private to its file reads as (FloatingBarHostingView in $1c568131c), after its module
-  NSRange in = [name rangeOfString:@" in $"];
-  if (in.location != NSNotFound) name = [name substringToIndex:in.location];
-  name = [name componentsSeparatedByString:@"."].lastObject ?: name;
-  name = [name stringByTrimmingCharactersInSet:[NSCharacterSet characterSetWithCharactersInString:@"("]];
-  return generic.location == NSNotFound ? name : [name stringByAppendingString:@"<…>"];
-}
-
-static NSString *figure(id value) {
-  return MVFigure([value doubleValue], fmod([value doubleValue], 1) == 0 ? 0 : 1);
-}
-
-/// An Android view's id without its app's package, as dev.appdyno.fixture:id/fetch cut a row off at the Inspector's
-/// width; the system's keep theirs, and the card of the view chosen has it whole.
-static NSString *shortId(NSString *viewId) {
-  NSRange in = [viewId rangeOfString:@":id/"];
-  return in.location == NSNotFound || [viewId hasPrefix:@"android:"] ? viewId : [viewId substringFromIndex:NSMaxRange(in)];
-}
-
-/// A view's id, its words and its frame, on one line.
-static NSString *aboutView(NSDictionary *v, BOOL whole) {
-  NSMutableArray<NSString *> *parts = [NSMutableArray array];
-  if ([v[@"id"] length]) [parts addObject:[@"#" stringByAppendingString:whole ? v[@"id"] : shortId(v[@"id"])]];
-  NSString *words = [v[@"label"] length] ? v[@"label"] : v[@"text"];
-  if (words.length) [parts addObject:[NSString stringWithFormat:@"“%@”", words]];
-  NSDictionary *r = v[@"rect"];
-  [parts addObject:[NSString stringWithFormat:@"%@,%@ %@×%@", figure(r[@"x"]), figure(r[@"y"]), figure(r[@"width"]), figure(r[@"height"])]];
-  return [parts componentsJoinedByString:@"  "];
-}
-
-/// A Flutter widget's file and line, its words and the element that shows them, on one line.
-static NSString *aboutWidget(NSDictionary *w) {
-  NSMutableArray<NSString *> *parts = [NSMutableArray array];
-  if ([w[@"source"] length]) [parts addObject:w[@"source"]];
-  if ([w[@"text"] length]) [parts addObject:[NSString stringWithFormat:@"“%@”", w[@"text"]]];
-  if ([w[@"ref"] length]) [parts addObject:w[@"ref"]];
-  return [parts componentsJoinedByString:@"  "];
-}
-
-/// A widget's row by its index, which a view's row tells apart by its letter.
-static NSString *const kWidgetKey = @"w";
 
 @implementation MVViewsPane {
   /// What it read, and when: it reads again by itself as the screen changes, and a person sees it did.
@@ -100,7 +30,13 @@ static NSString *const kWidgetKey = @"w";
   /// The picture of the screen the views are cut from, as the parent saved it.
   NSString *_file;
   NSSlider *_spread;
-  MVList *_list;
+  /// The picture over the outline, a person dragging between them.
+  NSSplitView *_split;
+  NSSearchField *_search;
+  MVOutline *_tree;
+  /// Each view's key by its index in the read, NSNull for one not drawn; the rows that hold others, told before.
+  NSArray *_keys;
+  NSMutableSet<NSString *> *_seen;
   NSTextView *_text;
   NSArray<NSDictionary *> *_views;
   /// A Flutter app's own widgets, as the same read gives them.
@@ -120,6 +56,8 @@ static NSString *const kWidgetKey = @"w";
   if ((self = [super initWithFrame:frame])) {
     _views = @[];
     _widgets = @[];
+    _keys = @[];
+    _seen = [NSMutableSet set];
     // a refusal may say why and what to do: it is read whole, at the pane's width, in the band under the line. No Refresh:
     // its views are the screen, read again as the screen changes, so a read asked for could show nothing new
     _head = [[MVPaneHead alloc] initSaying:@"Shows the app's views once they are read" refresh:nil target:nil action:nil];
@@ -129,7 +67,10 @@ static NSString *const kWidgetKey = @"w";
     _probe.toolTip = MVWord(@"Restarts the app in front with in-app capture, which reads its views");
     _probe.hidden = YES;
     _scene = [[MVViewsScene alloc] initWithFrame:NSMakeRect(0, 0, 288, kSceneHigh)];
-    [_scene.heightAnchor constraintEqualToConstant:kSceneHigh].active = YES;
+    [_scene.heightAnchor constraintGreaterThanOrEqualToConstant:kSceneLeast].active = YES;
+    NSLayoutConstraint *high = [_scene.heightAnchor constraintEqualToConstant:kSceneHigh];
+    high.priority = NSLayoutPriorityDefaultLow - 1;
+    high.active = YES;
     [_scene turnTo:kFirstYaw pitch:kFirstPitch];
     _scene.spread = kFirstSpread;
     __weak MVViewsPane *weak = self;
@@ -142,17 +83,16 @@ static NSString *const kWidgetKey = @"w";
     _spread.continuous = YES;
     _copy = [MVSymbolButton buttonNamed:@"viewsCopy" symbol:@"photo.on.rectangle" size:13 label:@"Copy Picture" target:self action:@selector(copyPicture:)];
     _copy.toolTip = MVWord(@"Copies a picture of the chosen view, as the screen shows it");
-    NSStackView *spreadRow = [NSStackView stackViewWithViews:@[MVText(@"Spread", MVStyleSub), _spread, _copy]];
+    NSButton *front = MVPlaceButton(@"Face Front", @"viewsFront", self, @selector(faceFront:));
+    front.toolTip = MVWord(@"Turns the views to face you, as the screen shows them");
+    NSStackView *spreadRow = [NSStackView stackViewWithViews:@[MVText(@"Spread", MVStyleSub), _spread, front, _copy]];
     spreadRow.spacing = 8;
     [spreadRow setCustomSpacing:14 afterView:_spread];
-    _list = [MVList new];
-    _list.accessibilityLabel = MVWord(@"Views");
-    [_list setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
-    _list.onSelect = ^(MVRow *row) {
-      MVViewsPane *pane = weak;
-      if ([row.key hasPrefix:kWidgetKey]) return [pane chooseWidget:[row.key substringFromIndex:kWidgetKey.length].integerValue];
-      // a row chosen by a click on the picture is chosen already
-      if (row && row.key.integerValue != pane.scene.chosen) [pane choose:row.key.integerValue];
+    _tree = [MVOutline new];
+    _tree.accessibilityLabel = MVWord(@"Views");
+    [_tree.heightAnchor constraintGreaterThanOrEqualToConstant:kListLeast].active = YES;
+    _tree.onSelect = ^(MVOutlineRow *row) {
+      [weak chooseRow:row];
     };
     NSView *card = nil;
     _text = MVReadText(@"viewsDetail", @"The view chosen", &card);
@@ -167,12 +107,50 @@ static NSString *const kWidgetKey = @"w";
       [_hint.widthAnchor constraintLessThanOrEqualToAnchor:card.widthAnchor
                                                   constant:-24],
     ]];
-    _shown = @[MVCardInset(_scene, 2, 2), spreadRow, _list, card];
+    _shown = @[[self splitOf:MVPaneStack(@[MVCardInset(_scene, 2, 2), MVPaneNote(@"Drag to turn · Click again for the view behind"), spreadRow], 6)], card];
     MVPaneFill(self, [@[_head, _when, _probe] arrayByAddingObjectsFromArray:_shown], 10);
     [self showParts];
     [self showDetail];
   }
   return self;
+}
+
+/// The picture over the outline and its search: a drag between them gives one the other's room, the picture keeping its
+/// height as the pane grows, the outline taking what it gains.
+- (NSSplitView *)splitOf:(NSView *)picture {
+  _search = [NSSearchField new];
+  _search.identifier = @"viewsSearch";
+  _search.placeholderString = MVWord(@"Filter");
+  _search.accessibilityLabel = MVWord(@"Filter");
+  _search.target = self;
+  _search.action = @selector(searched:);
+  _split = [NSSplitView new];
+  _split.vertical = NO;
+  _split.dividerStyle = NSSplitViewDividerStyleThin;
+  _split.identifier = @"viewsSplit";
+  [_split addArrangedSubview:picture];
+  [_split addArrangedSubview:MVPaneStack(@[_search, _tree], 6)];
+  [_split setHoldingPriority:NSLayoutPriorityDefaultLow + 10 forSubviewAtIndex:0];
+  [_split setHoldingPriority:NSLayoutPriorityDefaultLow forSubviewAtIndex:1];
+  [_split setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
+  return _split;
+}
+
+- (void)searched:(id)sender {
+  _tree.filter = _search.stringValue;
+}
+
+/// Face Front: the views as the screen shows them, their layers as far apart as they stand.
+- (void)faceFront:(id)sender {
+  [_scene turnTo:0 pitch:0];
+}
+
+/// A row chosen, by a click or an arrow key: its view chosen on the picture, or a widget marked where its words stand.
+- (void)chooseRow:(nullable MVOutlineRow *)row {
+  if ([row.key hasPrefix:@"w:"]) return [self chooseWidget:[row.key substringFromIndex:2].integerValue];
+  NSUInteger at = row ? [_keys indexOfObject:row.key] : NSNotFound;
+  // a row chosen by a click on the picture is chosen already
+  if (at != NSNotFound && (NSInteger)at != _scene.chosen) [self choose:(NSInteger)at];
 }
 
 /// A mark stays on the picture only while the pane shows.
@@ -190,7 +168,9 @@ static NSString *const kWidgetKey = @"w";
   _placed = nil;
   _when.stringValue = @"";
   [_scene showViews:_views picture:nil];
-  _list.rows = @[];
+  _keys = @[];
+  [_seen removeAllObjects];
+  _tree.rows = @[];
   [self showParts];
   [self showDetail];
 }
@@ -230,29 +210,11 @@ static NSString *const kWidgetKey = @"w";
   [self showParts];
   // a read that comes once the pane has gone keeps no picture: the next show reads again
   [_scene showViews:_views picture:file && _watching ? MVPictureFitting(file, NSMakeSize(kPictureFits, kPictureFits), NULL) : nil];
-  NSMutableArray<MVRow *> *rows = [NSMutableArray array];
-  NSIndexSet *shown = MVViewsShown(_views);
-  [shown enumerateIndexesUsingBlock:^(NSUInteger at, __unused BOOL *stop) {
-    NSDictionary *v = self->_views[at];
-    MVRow *row = [MVRow new];
-    row.level = MVViewDepth(self->_views, at);
-    row.title = shortClass([v[@"class"] description] ?: @"");
-    row.symbol = kindOf(row.title);
-    row.detail = aboutView(v, NO);
-    row.help = [v[@"class"] description];
-    row.key = @(at).stringValue;
-    [rows addObject:row];
-  }];
-  NSString *count = @(rows.count).stringValue;
-  if (_widgets.count) [rows addObject:[MVRow headerNamed:MVWord(@"Flutter widgets")]];
-  [_widgets enumerateObjectsUsingBlock:^(NSDictionary *w, NSUInteger at, __unused BOOL *stop) {
-    MVRow *row = [MVRow new];
-    row.title = [w[@"type"] description] ?: @"";
-    row.detail = aboutWidget(w);
-    row.key = [kWidgetKey stringByAppendingString:@(at).stringValue];
-    [rows addObject:row];
-  }];
-  _list.rows = rows;
+  NSMutableArray *keys = [NSMutableArray array];
+  NSArray<MVOutlineRow *> *rows = MVViewsRows(_views, _widgets, keys);
+  _keys = keys;
+  NSString *count = @(MVViewsShown(_views).count).stringValue;
+  [self tellRows:rows];
   NSString *framework = [m[@"framework"] isKindOfClass:NSString.class] ? m[@"framework"] : nil;
   NSString *drawn = framework ? MVFormat(@"%@ views drawn, most by %@", @[count, framework]) : MVFormat(@"%@ views drawn", @[count]);
   if (_widgets.count) drawn = MVFormat(@"%@; %@ Flutter widgets of the app's own", @[drawn, @(_widgets.count).stringValue]);
@@ -262,6 +224,27 @@ static NSString *const kWidgetKey = @"w";
   else [_head tell:MVCapitalized(MVSentence([m[@"text"] description] ?: @"")) what:@"" tone:MVAnswerFailed];
   [self showParts];
   [self showDetail];
+}
+
+/// The rows of a read, the choice gone with the views it was of: each row that holds others and was never told stands
+/// open, and what a person closed stays closed as the screen is read again.
+- (void)tellRows:(NSArray<MVOutlineRow *> *)rows {
+  NSMutableSet<NSString *> *open = [_tree.expanded mutableCopy];
+  NSMutableArray<MVOutlineRow *> *more = [rows mutableCopy];
+  for (NSUInteger i = 0; i < more.count; i++) {
+    MVOutlineRow *row = more[i];
+    if (!row.children) continue;
+    if (![_seen containsObject:row.key]) [open addObject:row.key];
+    [_seen addObject:row.key];
+    [more addObjectsFromArray:row.children];
+  }
+  // opened before the rows are told: the outline opens again at once what is all open, and tells its rows once
+  if (![open isEqual:_tree.expanded]) {
+    _tree.rows = @[];
+    _tree.expanded = open;
+  }
+  _tree.rows = rows;
+  [_tree selectKey:nil];
 }
 
 /// The views shown drawn from a picture taken anew, as words a view draws by itself changed: the view chosen stays.
@@ -295,8 +278,9 @@ static NSString *const kWidgetKey = @"w";
 
 - (void)choose:(NSInteger)at {
   _scene.chosen = at;
-  [_list selectKey:_scene.chosen >= 0 ? @(_scene.chosen).stringValue : nil];
-  [_list showSelected];
+  NSInteger chosen = _scene.chosen;
+  id key = chosen >= 0 && chosen < (NSInteger)_keys.count ? _keys[(NSUInteger)chosen] : nil;
+  [_tree selectKey:key == NSNull.null ? nil : key];
   [self mark:_scene.chosen];
   _placed = nil;
   [self showDetail];
@@ -310,7 +294,7 @@ static NSString *const kWidgetKey = @"w";
   NSDictionary *w = _widgets[at];
   [self markRect:[w[@"rect"] isKindOfClass:NSDictionary.class] ? w[@"rect"] : nil];
   _hint.hidden = YES;
-  NSMutableArray<NSString *> *lines = [NSMutableArray arrayWithObjects:[w[@"type"] description] ?: @"", aboutWidget(w), nil];
+  NSMutableArray<NSString *> *lines = [NSMutableArray arrayWithObjects:[w[@"type"] description] ?: @"", MVAboutWidget(w), nil];
   [lines addObject:[w[@"ref"] length] ? MVFormat(@"Its words are those of %@ on the screen", @[w[@"ref"]]) : MVWord(@"Its words are on no one element of the screen")];
   _text.string = [lines componentsJoinedByString:@"\n"];
 }
@@ -364,8 +348,8 @@ static NSString *const kWidgetKey = @"w";
     return;
   }
   NSDictionary *v = _views[at];
-  NSMutableArray<NSString *> *lines = [NSMutableArray arrayWithObjects:[v[@"class"] description] ?: @"", aboutView(v, YES), nil];
-  if (v[@"alpha"]) [lines addObject:MVFormat(@"Alpha %@", @[figure(v[@"alpha"])])];
+  NSMutableArray<NSString *> *lines = [NSMutableArray arrayWithObjects:[v[@"class"] description] ?: @"", MVAboutView(v, YES), nil];
+  if (v[@"alpha"]) [lines addObject:MVFormat(@"Alpha %@", @[MVViewsFigure(v[@"alpha"])])];
   if ([v[@"controller"] length]) [lines addObject:MVFormat(@"Controller: %@", @[v[@"controller"]])];
   [lines addObject:@""];
   [lines addObject:MVWord(_android ? @"Layout parameters" : @"Constraints")];
@@ -387,8 +371,11 @@ static NSString *const kWidgetKey = @"w";
   return MVClickAnswer(@{@"op": @"clicked", @"name": @"viewsScene", @"found": @(found)});
 }
 
-- (NSArray<MVRow *> *)rows {
-  return _list.rows;
+- (NSArray<MVOutlineRow *> *)rows {
+  NSOutlineView *view = _tree.outlineView;
+  NSMutableArray<MVOutlineRow *> *rows = [NSMutableArray arrayWithCapacity:(NSUInteger)view.numberOfRows];
+  for (NSInteger i = 0; i < view.numberOfRows; i++) [rows addObject:[view itemAtRow:i]];
+  return rows;
 }
 
 - (NSString *)said {
