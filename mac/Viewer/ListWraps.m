@@ -14,6 +14,42 @@ static CGFloat lineHigh(NSString *words, CGFloat wide) {
   return NSHeight([words boundingRectWithSize:NSMakeSize(wide, CGFLOAT_MAX) options:NSStringDrawingUsesLineFragmentOrigin attributes:@{NSFontAttributeName: [NSFont systemFontOfSize:11]}]);
 }
 
+/// A chip's room around its words, and between two chips, across and down.
+static const double kChipPadX = 5, kChipPadY = 1.5, kChipGap = 4, kChipLineGap = 3;
+
+/// Where each chip of `words`, its parts between ` · `, stands in `wide` points, from the top: as many a line as fit, and
+/// one wider than a line on a line of its own, its words wrapped in it. `high` is the height they come to.
+static NSArray<NSValue *> *chipsPlaced(NSString *words, CGFloat wide, CGFloat *high) {
+  NSMutableArray<NSValue *> *placed = [NSMutableArray array];
+  CGFloat x = 0, y = 0, line = 0;
+  for (NSString *part in [words componentsSeparatedByString:@" · "]) {
+    CGFloat inside = MAX(1, wide - 2 * kChipPadX);
+    CGFloat w = MIN(ceil([part sizeWithAttributes:@{NSFontAttributeName: [NSFont systemFontOfSize:11]}].width), inside) + 2 * kChipPadX;
+    CGFloat h = ceil(lineHigh(part, inside)) + 2 * kChipPadY;
+    if (x > 0 && x + w > wide) {
+      y += line + kChipLineGap;
+      x = line = 0;
+    }
+    [placed addObject:[NSValue valueWithRect:NSMakeRect(x, y, w, h)]];
+    x += w + kChipGap;
+    line = MAX(line, h);
+  }
+  *high = y + line;
+  return placed;
+}
+
+/// The height a row's line beneath takes at `wide`: its words wrapped, or its chips.
+static CGFloat beneathHigh(MVRow *row, CGFloat wide) {
+  CGFloat high = 0;
+  if (row.chips) chipsPlaced(row.detail, wide, &high);
+  return row.chips ? high : lineHigh(row.detail, wide);
+}
+
+/// What a row's measured height is kept by: its width, whether it shows chips, and its words.
+static NSString *heightKey(MVRow *row, CGFloat wide) {
+  return [NSString stringWithFormat:@"%.1f\x1f%d\x1f%@", wide, row.chips, row.detail];
+}
+
 /// A wrapping row of a title and a line beneath, with a mark before them, as one view that draws them: three views and
 /// their text fields' own made for each row cost the most of a list's show in a process that had made many views, as
 /// each new view is registered in a table such a process has grown. The view is taken again by the next row of its kind.
@@ -23,6 +59,8 @@ static CGFloat lineHigh(NSString *words, CGFloat wide) {
 @property(nonatomic) CGFloat wrapWide;
 @property(nonatomic, copy, nullable) NSString *symbol, *said, *beneath;
 @property(nonatomic, nullable) NSColor *tint;
+/// Its line beneath stands as chips, a part each.
+@property(nonatomic) BOOL chips;
 @end
 
 static NSDictionary *saidAttributes(BOOL chosen) {
@@ -64,7 +102,9 @@ static NSDictionary *beneathAttributes(void) {
   NSRect bounds = self.bounds;
   CGFloat words = self.indent + kMarkWide + kMarkGap, wide = MAX(0, NSWidth(bounds) - words - kEndGap);
   CGFloat title = ceil([@"X" sizeWithAttributes:saidAttributes(_drawnChosen)].height);
-  CGFloat under = MIN(self.wrapWide, wide), detail = self.beneath.length ? ceil(lineHigh(self.beneath, under)) : 0;
+  CGFloat under = MIN(self.wrapWide, wide), detail = 0;
+  if (self.chips && self.beneath.length) chipsPlaced(self.beneath, under, &detail);
+  else if (self.beneath.length) detail = ceil(lineHigh(self.beneath, under));
   CGFloat top = round((NSHeight(bounds) - title - (detail ? kLineGap + detail : 0)) / 2);
   *said = NSMakeRect(words, top, wide, title);
   *beneath = detail ? NSMakeRect(words, top + title + kLineGap, under, detail) : NSZeroRect;
@@ -92,7 +132,23 @@ static NSDictionary *beneathAttributes(void) {
   }
   [self.said ?: @"" drawWithRect:said options:NSStringDrawingUsesLineFragmentOrigin | NSStringDrawingTruncatesLastVisibleLine attributes:saidAttributes(_drawnChosen)];
   // at the width it was measured at, so that it wraps where the row's height counted its lines
-  if (!NSIsEmptyRect(beneath)) [self.beneath drawWithRect:beneath options:NSStringDrawingUsesLineFragmentOrigin attributes:beneathAttributes()];
+  if (NSIsEmptyRect(beneath)) return;
+  if (!self.chips) return [self.beneath drawWithRect:beneath options:NSStringDrawingUsesLineFragmentOrigin attributes:beneathAttributes()];
+  [self drawChipsIn:beneath];
+}
+
+/// Each part of its line beneath as a chip: its words in ink on a quiet fill, as legible as a line's, wrapped within it.
+- (void)drawChipsIn:(NSRect)beneath {
+  CGFloat high = 0;
+  NSArray<NSValue *> *placed = chipsPlaced(self.beneath, NSWidth(beneath), &high);
+  NSArray<NSString *> *parts = [self.beneath componentsSeparatedByString:@" · "];
+  NSDictionary *ink = @{NSFontAttributeName: [NSFont systemFontOfSize:11], NSForegroundColorAttributeName: MVInkColor()};
+  [[NSColor.labelColor colorWithAlphaComponent:0.08] setFill];
+  for (NSUInteger i = 0; i < placed.count && i < parts.count; i++) {
+    NSRect chip = NSOffsetRect(placed[i].rectValue, NSMinX(beneath), NSMinY(beneath));
+    [[NSBezierPath bezierPathWithRoundedRect:chip xRadius:4 yRadius:4] fill];
+    [parts[i] drawWithRect:NSInsetRect(chip, kChipPadX, kChipPadY) options:NSStringDrawingUsesLineFragmentOrigin attributes:ink];
+  }
 }
 
 /// Its words as a window's parts read them, for its pictures and the sweep of its words: they are drawn, not held by
@@ -124,12 +180,12 @@ static NSDictionary *beneathAttributes(void) {
 /// A row's height at the width it wraps at now, measured: as many lines more as its line beneath takes past the first.
 - (CGFloat)measured:(MVRow *)row {
   CGFloat wide = MVWrapWidth(_table, row);
-  NSString *key = [NSString stringWithFormat:@"%.1f\x1f%@", wide, row.detail];
+  NSString *key = heightKey(row, wide);
   NSNumber *high = [_heights objectForKey:key];
   if (high) return high.doubleValue;
   static CGFloat one;
   if (!one) one = lineHigh(@"X", CGFLOAT_MAX);
-  _guess = _table.rowHeight + MAX(0, ceil(lineHigh(row.detail, wide) - one));
+  _guess = _table.rowHeight + MAX(0, ceil(beneathHigh(row, wide) - one));
   if (!_heights) _heights = [NSCache new];
   [_heights setObject:@(_guess) forKey:key];
   return _guess;
@@ -141,7 +197,7 @@ static NSDictionary *beneathAttributes(void) {
   // a list not laid out yet has no width to wrap at: its column's is AppKit's first, and the row is asked again as the
   // column takes its own
   if (NSWidth(self.frame) <= 0) return table.rowHeight;
-  NSNumber *high = [_heights objectForKey:[NSString stringWithFormat:@"%.1f\x1f%@", MVWrapWidth(table, row), row.detail]];
+  NSNumber *high = [_heights objectForKey:heightKey(row, MVWrapWidth(table, row))];
   if (high) return high.doubleValue;
   // one that stands below what shows, though every row above it were as low as a row can be, is guessed now and measured
   // a pass later: its height moves nothing in sight
@@ -248,6 +304,7 @@ static NSDictionary *beneathAttributes(void) {
   cell.said = row.title ?: @"";
   // its line beneath as one paragraph, wrapped where the row's height measured it
   cell.beneath = [row.detail ?: @"" stringByReplacingOccurrencesOfString:@"\n" withString:@" "];
+  cell.chips = row.chips;
   cell.wrapWide = MVWrapWidth(table, row);
   cell.needsDisplay = YES;
   return cell;
