@@ -31,7 +31,7 @@ brew install --cask fatihcimen/appdyno/appdyno
 
 Ya da terminal olmadan, `Appdyno-<version>-arm64.dmg` dosyasını [sürümler](https://github.com/fatihcimen/appdyno/releases) sayfasından indirip açın ve Appdyno'yu Applications klasörüne sürükleyin. Ardından:
 
-1. Appdyno'yu açın. Hub açılır, menü çubuğunda cihazlarınızla birlikte bir simge kalır. Dock'ta Appdyno yalnızca bir pencere açıkken görünür. İlk açılışta bir karşılama penceresi ilk üç adımı gösterir, her biri onu yapan bir düğmeyle: yapay zekâ istemcinizi bağlayın, bir simulator başlatın, bir telefon bağlayın. Yardım → Hoş geldiniz onu yeniden açar.
+1. Appdyno'yu açın. Hub açılır, menü çubuğunda cihazlarınızla birlikte bir simge kalır. Dock'ta Appdyno yalnızca bir pencere açıkken görünür. İlk açılışta hub'ın odası ilk üç adımla bir karşılama gösterir, her biri onu yapan düğmeyle; nerede yaparsanız yapın, yapılınca işaretlenir: bir cihaz çalıştırın, yapay zekâ istemcinizi bağlayın, bir istem deneyin. Atla onu kaldırır, Yardım → Hoş geldiniz yeniden gösterir.
 2. Menü çubuğunda Tüm Yapay Zekâ İstemcilerine Ekle'yi seçin. İstemcinizi yeniden başlatın ve ondan cihazları listelemesini isteyin.
 
 **İlk açılış.** Bir sürüm Developer ID ile imzalıdır ve Apple'ın noter onayından geçmiştir, bu yüzden çift tıklamayla açılır. macOS internetten gelen bir uygulamayı açmak isteyip istemediğinizi bir kez sorar: Open'a tıklayın.
