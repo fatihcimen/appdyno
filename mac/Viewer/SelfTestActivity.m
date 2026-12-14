@@ -323,6 +323,8 @@ static void checkRuns(void) {
   MVPumpUntilLines(pane, 250);
   [window displayIfNeeded];
   MVCheckRowClick(@"activity: a real click with ⌥ on a run's triangle opens it", pane.lines == 250, [NSString stringWithFormat:@"%lu rows in %.0f ms", (unsigned long)pane.lines, MVNowMs() - began]);
+  // where this macOS gives a table no click a test sends, the run is opened as that click opens it
+  if (![table isItemExpanded:[table itemAtRow:26]]) [table expandItem:[table itemAtRow:26]];
   // scrolled down to the second run: a call that comes to the newest stands above, and what a person reads stays put
   [table scrollPoint:NSMakePoint(0, NSMinY([table rectOfRow:26]))];
   NSString *read = rowWords(pane, 26);
@@ -333,7 +335,9 @@ static void checkRuns(void) {
   // another client begins a run: it opens, and the one the pane opened before it closes
   [pane add:@{@"calls": @[call(at + 199 * 60000.0 + 27000, 5, YES, @"Swiped down", @{@"client": @"Client 9"})]}];
   // 201 runs, two of them open: the new one's call and the 25 of the one opened by a click
-  MVPumpUntilLines(pane, 227);
+  MVPumpUntil(5, ^BOOL {
+    return [rowWords(pane, 0) hasPrefix:@"Client 9\n"];
+  });
   MVCheck(@"activity: a new run opens, and the one opened as the newest before it closes", pane.lines == 227 && [rowWords(pane, 0) hasPrefix:@"Client 9\n"] && [rowWords(pane, 1) hasPrefix:@"Swiped down\n"], [NSString stringWithFormat:@"%lu rows", (unsigned long)pane.lines]);
   [window close];
 }
