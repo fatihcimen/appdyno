@@ -63,7 +63,7 @@ describe('an emulator started', () => {
         name: 'Pixel_34',
         model: 'Pixel 6',
         state: 'stopped',
-        made: expect.any(Number),
+        made: expect.any(Number) as number,
       },
     ]);
     vi.unstubAllEnvs();
