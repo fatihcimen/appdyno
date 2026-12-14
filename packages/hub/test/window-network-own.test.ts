@@ -1,9 +1,9 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { captureFolder, writeControl, type NetworkSource } from '@appdyno/core';
-import { captures, ruleId } from '@appdyno/ops';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { captures, ruleId, ruleLine } from '@appdyno/ops';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { windowNetwork } from '../src/window-network.js';
 import { windowSends } from '../src/window-sends.js';
@@ -14,7 +14,10 @@ beforeEach(() => {
   state = mkdtempSync(join(tmpdir(), 'appdyno-own-'));
   process.env.APPDYNO_STATE_DIR = state;
 });
-afterEach(() => rmSync(state, { recursive: true, force: true }));
+afterEach(() => {
+  vi.restoreAllMocks();
+  rmSync(state, { recursive: true, force: true });
+});
 
 const lines = (...l: object[]) => l.map((x) => JSON.stringify(x)).join('\n');
 
@@ -157,6 +160,55 @@ describe("the Network pane on a capture by appdyno's own proxy", () => {
     await expect
       .poll(() => p.said.filter((m) => m.op === 'answer').at(-1))
       .toMatchObject({ ok: false, text: expect.stringMatching(/no request 9/) as unknown });
+  });
+
+  it("sets a scenario of the project's in place of the one chosen before, and leaves a person's rule", async () => {
+    const project = realpathSync(mkdtempSync(join(tmpdir(), 'project-')));
+    vi.spyOn(process, 'cwd').mockReturnValue(project);
+    mkdirSync(join(project, 'appdyno-network'));
+    writeFileSync(join(project, 'appdyno-network', 'slow-cdn.rules'), 'cdn.test delayMs=2000\n');
+    writeFileSync(
+      join(project, 'appdyno-network', 'backend-down.rules'),
+      '# the API is down\napi.test fail=offline\napi.test/health status=503\n',
+    );
+    writeFileSync(join(project, 'appdyno-network', 'notes.txt'), 'not a scenario');
+    const p = pane();
+    p.network.onWindow({ op: 'paneWatch', pane: 'network', on: true });
+    // each list says what scenarios there are, by name: the files' rules are the op's to read as one is chosen
+    await expect.poll(() => p.told('entries').scenarios).toEqual(['backend-down', 'slow-cdn']);
+    const rules = () =>
+      (p.told('rules').rules as { rule: string }[] | undefined)?.map((r) => r.rule);
+    const answered = () => p.said.filter((m) => m.op === 'answer').at(-1);
+    p.control({ name: 'networkRuleSave', rule: 'a.test/x status=503' });
+    await expect.poll(rules).toEqual([ruleLine('a.test/x status=503')]);
+    p.control({ name: 'networkScenario', scenario: 'backend-down' });
+    await expect
+      .poll(rules)
+      .toEqual(
+        ['a.test/x status=503', 'api.test fail=offline', 'api.test/health status=503'].map(
+          ruleLine,
+        ),
+      );
+    await expect.poll(() => p.told('entries').scenario).toBe('backend-down');
+    expect(answered()).toMatchObject({ ok: true, text: 'Scenario set' });
+    // the next one takes the last one's place, as a flow's next scenario does
+    p.control({ name: 'networkScenario', scenario: 'slow-cdn' });
+    await expect
+      .poll(rules)
+      .toEqual(['a.test/x status=503', 'cdn.test delayMs=2000'].map(ruleLine));
+    await expect.poll(() => p.told('entries').scenario).toBe('slow-cdn');
+    // and none takes it off, the person's rule left
+    p.control({ name: 'networkScenario' });
+    await expect.poll(rules).toEqual([ruleLine('a.test/x status=503')]);
+    await expect.poll(() => 'scenario' in p.told('entries')).toBe(false);
+    expect(answered()).toMatchObject({ ok: true, text: 'Scenario taken off' });
+    // one that went is said as the op says it, and nothing is set
+    p.control({ name: 'networkScenario', scenario: 'gone' });
+    await expect
+      .poll(answered)
+      .toMatchObject({ ok: false, text: expect.stringMatching(/gone\.rules/) as unknown });
+    expect(rules()).toEqual([ruleLine('a.test/x status=503')]);
+    await p.network.end();
   });
 
   it("says it ended as appdyno's proxy's when it stops", async () => {

@@ -65,6 +65,9 @@ NSString *MVNetworkRuleSentence(NSDictionary *rule);
 - (void)fill:(NSString *)line fields:(nullable NSDictionary *)fields;
 /// What the capture holds beside its rules: whether a failed request fails an action, and one no rule takes fails.
 - (void)showStrict:(BOOL)strict unmatched:(BOOL)fails;
+/// The project's scenarios, its `appdyno-network/*.rules` by name, and the one whose rules hold, to choose from.
+- (void)showScenarios:(NSArray<NSString *> *)names chosen:(nullable NSString *)chosen;
+@property(nonatomic, readonly) NSArray<NSString *> *scenarios;
 @property(nonatomic, readonly) MVNetworkRuleForm *form;
 @property(nonatomic, readonly) NSUInteger count;
 /// What each rule's row says, whole.

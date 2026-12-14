@@ -133,6 +133,11 @@ const MVWordRow MVWordTableNetwork[] = {
     {"Only waits the delay before it goes on as it was", "Olduğu gibi devam etmeden önce yalnızca gecikme kadar bekler"},
     {"Another Host", "Başka Bir Host"},
     {"Pause For", "Duraklatma Süresi"},
+    // the project's scenarios, each a file of rules
+    {"Scenario", "Senaryo"},
+    {"The rules of a file in the project's appdyno-network folder, in place of the scenario chosen before", "Projenin appdyno-network klasöründeki bir dosyanın kuralları, önce seçilen senaryonun yerine"},
+    {"Scenario set", "Senaryo ayarlandı"},
+    {"Scenario taken off", "Senaryo kaldırıldı"},
     // the speeds that lose requests
     {"Lossy", "Kayıplı"},
     {"Flaky", "Kesintili"},

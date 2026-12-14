@@ -71,6 +71,8 @@ export type Control =
   | { name: 'networkThrottle'; value: string }
   /** The capture ended, saved as a HAR on the Desktop first where `save` says so. */
   | { name: 'networkStop'; save?: boolean; file?: string }
+  /** The rules of a scenario of the project's in place of those of the one chosen before; with none, those go. */
+  | { name: 'networkScenario'; scenario?: string }
   /** What a person looks for, by words and by what failed: the op is asked past the latest the list holds. */
   | { name: 'networkFind'; words?: string; failed?: boolean }
   /** `restart`: the app ends first, so that the link starts it. */

@@ -27,6 +27,14 @@ static NSString *const kBodiesKept = @"networkBodies";
 }
 @end
 
+/// The names the parent said, each a string; none where it said none.
+static NSArray<NSString *> *namesOf(id said) {
+  if (![said isKindOfClass:NSArray.class]) return @[];
+  return [said filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(id one, __unused NSDictionary *bindings) {
+                 return [one isKindOfClass:NSString.class];
+               }]];
+}
+
 @implementation MVNetworkPane
 
 @synthesize onSend = _onSend, watching = _watching, answer = _answer;
@@ -263,6 +271,8 @@ static NSString *const kBodiesKept = @"networkBodies";
   // set by an agent, or in another window, since this one was last told: said once, and to a screen reader
   if ([m[@"elsewhere"] boolValue]) [self foot:@{@"ok": @YES, @"text": @"The rules or the speed were changed elsewhere"}];
   if (m[@"strict"] || m[@"unmatched"]) [_rules showStrict:_strictSaid = [m[@"strict"] boolValue] unmatched:_unmatchedSaid = [m[@"unmatched"] isEqual:@"fail"]];
+  // the project's scenarios come with each list, and the one whose rules hold
+  if (m[@"entries"]) [_rules showScenarios:_scenariosSaid = namesOf(m[@"scenarios"]) chosen:_scenarioSaid = [m[@"scenario"] isKindOfClass:NSString.class] ? m[@"scenario"] : nil];
   if (m[@"ways"]) {
     _ways = [m[@"ways"] isKindOfClass:NSArray.class] ? m[@"ways"] : @[];
     _proxy = [m[@"proxy"] isKindOfClass:NSString.class] ? m[@"proxy"] : nil;

@@ -164,6 +164,10 @@ static NSScrollView *scrolling(NSView *column) {
   NSScrollView *_formScroll;
   NSView *_slack;
   NSButton *_new, *_save, *_remove, *_cancel, *_strict, *_unmatched;
+  /// The project's scenarios, by the name of each `.rules` file, beside New Rule where there are any.
+  NSPopUpButton *_scenario;
+  NSTextField *_scenarioName;
+  NSArray<NSString *> *_scenarios;
   NSTextField *_moved, *_editTitle;
   MVNetworkRuleForm *_form;
   NSArray<NSDictionary *> *_rules;
@@ -187,6 +191,16 @@ static NSScrollView *scrolling(NSView *column) {
     _listHigh.active = YES;
     _none = MVEmptyCard(@"arrow.triangle.turn.up.right.diamond", @"No rules. A rule answers, fails, delays or sends elsewhere the app's requests that fit it, until the capture stops.");
     _new = MVPlaceButton(@"New Rule", @"networkRuleNew", self, @selector(newRule:));
+    _scenarios = @[];
+    _scenario = [NSPopUpButton new];
+    _scenario.identifier = @"networkScenario";
+    _scenario.target = self;
+    _scenario.action = @selector(scenarioChosen:);
+    _scenario.accessibilityLabel = MVWord(@"Scenario");
+    _scenario.toolTip = MVWord(@"The rules of a file in the project's appdyno-network folder, in place of the scenario chosen before");
+    _scenarioName = MVText(@"Scenario", MVStyleCallout);
+    _scenarioName.textColor = MVQuietColor();
+    [self showScenarios:@[] chosen:nil];
     _editTitle = MVText(@"New Rule", MVStyleStrong);
     _form = [MVNetworkRuleForm new];
     __weak MVNetworkRules *weak = self;
@@ -229,7 +243,7 @@ static NSScrollView *scrolling(NSView *column) {
     _keeps = keeps;
     _slack = [NSView new];
     [_slack setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
-    NSStackView *column = MVPaneFill(self, @[_listCard, _none, [NSStackView stackViewWithViews:@[_new, [NSView new]]], _editCard, _keeps, _slack], 8);
+    NSStackView *column = MVPaneFill(self, @[_listCard, _none, [NSStackView stackViewWithViews:@[_new, [NSView new], _scenarioName, _scenario]], _editCard, _keeps, _slack], 8);
     // each part is as wide as the section, whatever it holds
     for (NSView *part in @[_listCard, _none, _editCard, _keeps]) [part.widthAnchor constraintEqualToAnchor:column.widthAnchor].active = YES;
     [self lay];
@@ -315,6 +329,28 @@ static NSScrollView *scrolling(NSView *column) {
 - (void)showStrict:(BOOL)strict unmatched:(BOOL)fails {
   _strict.state = strict ? NSControlStateValueOn : NSControlStateValueOff;
   _unmatched.state = fails ? NSControlStateValueOn : NSControlStateValueOff;
+}
+
+/// The project's scenarios to choose from, None first, and the one whose rules hold; no scenarios, no menu.
+- (void)showScenarios:(NSArray<NSString *> *)names chosen:(nullable NSString *)chosen {
+  _scenarios = names;
+  [_scenario removeAllItems];
+  [_scenario addItemWithTitle:MVWord(@"None")];
+  // by the menu, which keeps two items of one title, as a scenario named None would be beside None
+  for (NSString *name in names) [_scenario.menu addItemWithTitle:name action:nil keyEquivalent:@""];
+  NSUInteger at = chosen ? [names indexOfObject:chosen] : NSNotFound;
+  [_scenario selectItemAtIndex:at == NSNotFound ? 0 : (NSInteger)at + 1];
+  _scenario.hidden = _scenarioName.hidden = !names.count;
+}
+
+/// A scenario chosen: its rules in place of the last one's, as a flow's `mock from=` sets them; None takes those off.
+- (void)scenarioChosen:(id)sender {
+  NSInteger at = _scenario.indexOfSelectedItem - 1;
+  [self send:@"networkScenario" with:at >= 0 && at < (NSInteger)_scenarios.count ? @{@"scenario": _scenarios[(NSUInteger)at]} : @{}];
+}
+
+- (NSArray<NSString *> *)scenarios {
+  return _scenarios;
 }
 
 /// Each is the capture's, set by the op an agent sets it by.

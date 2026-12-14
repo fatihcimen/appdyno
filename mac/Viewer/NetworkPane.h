@@ -64,6 +64,8 @@ NS_ASSUME_NONNULL_BEGIN
   MVNetworkRules *_rules;
   NSArray<NSDictionary *> *_rulesSaid;
   BOOL _strictSaid, _unmatchedSaid;
+  NSArray<NSString *> *_scenariosSaid;
+  NSString *_scenarioSaid;
   NSStackView *_column;
   MVNetworkTable *_list;
   NSView *_card, *_slack;

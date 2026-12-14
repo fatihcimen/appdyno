@@ -187,6 +187,7 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries) {
   [place.widthAnchor constraintEqualToAnchor:_column.widthAnchor].active = YES;
   [_rules show:_rulesSaid];
   [_rules showStrict:_strictSaid unmatched:_unmatchedSaid];
+  [_rules showScenarios:_scenariosSaid ?: @[] chosen:_scenarioSaid];
   return _rules;
 }
 

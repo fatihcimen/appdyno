@@ -14,6 +14,7 @@ import { heldControls } from './window-network-hold.js';
 import { repeatControls } from './window-network-repeat.js';
 import { networkTools } from './window-network-tools.js';
 import { phoneCard } from './window-network-phone.js';
+import { paneScenarios } from './window-network-scenarios.js';
 import type { WindowSession } from './controls.js';
 import type { windowSends } from './window-sends.js';
 
@@ -60,6 +61,7 @@ export function windowNetwork(
       : o.inOrder(() => read(args));
 
   const held = heldBy(serial, op, o.named);
+  const scenarios = paneScenarios(serial, policy, op, answer);
   const tools = networkTools(device, policy, tell, answer, op);
   // a HAR a person opened holds the list while it is open: the capture goes on, and is told again once it closes
   const har = paneHar(policy, tell, answer, tools);
@@ -71,7 +73,8 @@ export function windowNetwork(
     const kept = m.capturing === false ? tools.kept() : undefined;
     if (kept && m.entries) left = m;
     const told = kept ? { ...(!m.entries && left), ...m, kept: true, bodies: kept.bodies } : m;
-    if (!har.isOpen()) tell(told);
+    // the project's scenarios with each list, and the one whose rules hold
+    if (!har.isOpen()) tell(m.entries ? { ...told, ...scenarios.said() } : told);
   };
   const capture = paneCapture(device, held, live, answer, op, {
     wanted: () => wanted,
@@ -165,6 +168,15 @@ export function windowNetwork(
       if (har.isOpen()) capture.quiet();
     },
     ...ruleControls(serial, change, moved),
+    // a scenario's rules in place of the last one's, by the op as a flow's `mock from=` sets them
+    networkScenario: async ({ scenario }: ViewerControl<'networkScenario'>) => {
+      if (!takesRules(captures.read(serial))) return answer({ ok: false, text: NO_PROBE });
+      await held.changing(async () => {
+        await scenarios.choose(scenario);
+        return true;
+      });
+      await capture.read();
+    },
     ...heldControls(device, policy, tell, answer, op, { refresh: capture.read, rule: change }),
     ...repeatControls(
       device,

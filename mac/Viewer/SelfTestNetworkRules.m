@@ -47,6 +47,32 @@ static void checkDoes(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDi
   MVPump(0.1);
 }
 
+/// The project's scenarios beside New Rule: the one whose rules hold chosen, another sent by its name, None by none.
+static void checkScenarios(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
+  NSPopUpButton *menu = (NSPopUpButton *)MVFindControl(pane.rules, @"networkScenario");
+  NSDictionary *told = @{@"op": @"network",
+                         @"capturing": @"probe",
+                         @"since": @1793000000000,
+                         @"rules": @[],
+                         @"entries": @[]};
+  [pane show:told];
+  BOOL none = menu.isHiddenOrHasHiddenAncestor;
+  NSMutableDictionary *with = [told mutableCopy];
+  with[@"scenarios"] = @[@"backend-down", @"slow-cdn"];
+  with[@"scenario"] = @"slow-cdn";
+  [pane show:with];
+  NSArray *offered = menu.itemTitles;
+  BOOL chosen = [menu.titleOfSelectedItem isEqual:@"slow-cdn"] && MVStands(menu, pane);
+  MVLook(window, @"rules-scenario");
+  [sent removeAllObjects];
+  [menu selectItemAtIndex:1];
+  [menu sendAction:menu.action to:menu.target];
+  [menu selectItemAtIndex:0];
+  [menu sendAction:menu.action to:menu.target];
+  NSArray *want = @[@{@"op": @"control", @"name": @"networkScenario", @"scenario": @"backend-down"}, @{@"op": @"control", @"name": @"networkScenario"}];
+  MVCheck(@"rules: the project's scenarios stand beside New Rule, None first and the one whose rules hold chosen; one chosen is sent by its name, None by none, and with none there is no menu", none && chosen && [offered isEqual:(@[MVWord(@"None"), @"backend-down", @"slow-cdn"])] && [sent isEqual:want], [NSString stringWithFormat:@"%@ ; %@", offered, sent]);
+}
+
 void MVCheckNetworkRules(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
   MVNetworkRules *rules = pane.rules;
   MVNetworkRuleForm *form = rules.form;
@@ -172,5 +198,6 @@ void MVCheckNetworkRules(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
   MVTestTurkish(NO);
   [pane show:holding(@[first, second], @{})];
   checkDoes(window, pane, sent);
+  checkScenarios(window, pane, sent);
   [pane show:holding(@[first, second], @{})];
 }

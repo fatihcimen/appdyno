@@ -88,6 +88,9 @@ export type NetworkToldMore = {
   phone?: unknown;
   /** What a person's search looked for in this read, for the window to know its search is done. */
   sought?: { words?: string; failed?: boolean };
+  /** The scenarios of the project, its `appdyno-network/*.rules` by name, and the one whose rules hold. */
+  scenarios?: string[];
+  scenario?: string;
 };
 
 /** A measure that ended, as the Performance pane lists it. */
