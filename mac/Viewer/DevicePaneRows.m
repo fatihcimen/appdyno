@@ -104,9 +104,10 @@ static void addSection(NSStackView *column, NSView *heading, NSView *card) {
   BOOL whole = !words.length || [heading.stringValue localizedStandardContainsString:words], any = NO;
   NSMutableArray<NSView *> *views = [NSMutableArray array];
   for (id part in section[@"parts"]) {
-    BOOL kept = whole || [titleOf(part) localizedStandardContainsString:words];
-    any = any || (kept && !gone(part));
-    if (kept && [_arrived containsObject:part]) [views addObject:viewOf(part)];
+    BOOL kept = whole || [titleOf(part) localizedStandardContainsString:words], came = [_arrived containsObject:part];
+    // a row of another platform's stands hidden, and holds up its section no more than one the device has none of
+    any = any || (kept && !gone(part) && !(came && viewOf(part).hidden));
+    if (kept && came) [views addObject:viewOf(part)];
   }
   NSStackView *rows = section[@"rows"];
   if (![rows.arrangedSubviews isEqualToArray:views]) {
