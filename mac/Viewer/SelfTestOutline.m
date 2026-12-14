@@ -1,7 +1,7 @@
 // The outline the Data and Views panes list a tree in, in a window kept behind: what stands open and what is chosen kept
 // as the rows are told again, by their keys; a filter that shows what holds its words whole, under the rows it stands in;
-// ⌥ with a triangle opening all under it; rows of one height however deep, thousands told within a hitch; and a height
-// and a view of their own for each row.
+// ⌥ with a triangle opening all under it; rows of one height however deep, thousands told within a hitch; one row told
+// in, let go or drawn again with no other read again; and a height and a view of their own for each row.
 #import "Outline.h"
 #import "SelfTest.h"
 #import "WindowParts.h"
@@ -127,6 +127,66 @@ static void checkMany(MVOutline *outline, NSWindow *window) {
   MVJudgeTime(@"speed: 3,000 rows of an outline told, opened, told again and filtered, and a tree of 3,280 told open, each within a hitch", first < 100 && again < 100 && filtered < 100 && reopened < 100, [NSString stringWithFormat:@"opened %.1f ms, told again %.1f ms, filtered %.1f ms, the tree %.1f ms", first, again, filtered, reopened]);
 }
 
+static NSUInteger reloads(MVOutline *outline) {
+  return [[outline.outlineView valueForKey:@"reloads"] unsignedIntegerValue];
+}
+
+/// What a row's line says now.
+static NSString *lineOf(MVOutline *outline, NSInteger row) {
+  NSTableCellView *cell = [outline.outlineView viewAtColumn:0 row:row makeIfNecessary:YES];
+  return [NSString stringWithFormat:@"%@ %@", cell.textField.stringValue, [[cell valueForKey:@"detail"] stringValue]];
+}
+
+/// One row told in and one let go where thousands stand, as an AI client's newest call comes and its oldest goes: what
+/// stands open and chosen holds by key, the rows shown are right, and no row is read again but those; under a filter, the
+/// rows told again; a row drawn again as it says now, a filter's copy too; and a row opened or closed on the outline
+/// straight kept as open or closed. One row told in under an open row of 5,000 is timed.
+static void checkOneRow(MVOutline *outline, NSWindow *window) {
+  outline.filter = nil;
+  outline.rows = tree(0);
+  outline.expanded = [NSSet setWithObject:@"Documents"];
+  [outline selectKey:@"Documents/file 1"];
+  NSUInteger before = reloads(outline);
+  MVOutlineRow *newest = [MVOutlineRow rowKeyed:@"Documents/file 9" title:@"file 9" detail:@"1 B" symbol:@"doc"];
+  [outline insertRows:@[newest] atIndexes:[NSIndexSet indexSetWithIndex:0] under:@"Documents"];
+  [outline removeRowsKeyed:@[@"Documents/file 0"]];
+  NSArray<NSString *> *keys = shownKeys(outline);
+  MVCheck(@"outline: a row told in first under an open row and the oldest let go: open and chosen hold by key, and no row is read again", [keys isEqual:(@[@"Documents", @"Documents/file 9", @"Documents/file 1", @"Library", @"notes.json"])] && [outline.selected.key isEqual:@"Documents/file 1"] && [outline.expanded isEqual:[NSSet setWithObject:@"Documents"]] && outline.shown == 5 && reloads(outline) == before && [[outline.rows[0].children valueForKey:@"key"] isEqual:(@[@"Documents/file 9", @"Documents/file 1"])], [NSString stringWithFormat:@"%@, chosen %@, open %@, %lu read again", keys, outline.selected.key, outline.expanded, (unsigned long)(reloads(outline) - before)]);
+  newest.detail = @"2 B";
+  [outline reloadRowKeyed:newest.key];
+  [outline removeRowsKeyed:@[@"Documents/file 1"]];
+  MVCheck(@"outline: a row drawn again says what it says now, and the row chosen let go leaves none chosen", [lineOf(outline, 1) isEqual:@"file 9 2 B"] && !outline.selected && reloads(outline) == before, lineOf(outline, 1));
+  MVOutlineRow *library = outline.rows[1];
+  [outline.outlineView expandItem:library];
+  BOOL opened = [outline.expanded containsObject:@"Library"];
+  [outline.outlineView collapseItem:library];
+  MVCheck(@"outline: a row opened and closed on the outline straight is kept open, then closed", opened && ![outline.expanded containsObject:@"Library"], outline.expanded.description);
+  // under a filter: told again, a new row shown where it holds the words, and a filter's copy drawn as its row says now
+  outline.filter = @"file 1";
+  [outline insertRows:@[[MVOutlineRow rowKeyed:@"Documents/file 10" title:@"file 10" detail:@"3 B" symbol:@"doc"], [MVOutlineRow rowKeyed:@"Documents/notes" title:@"notes" detail:@"4 B" symbol:@"doc"]] atIndexes:[NSIndexSet indexSetWithIndexesInRange:NSMakeRange(0, 2)] under:@"Documents"];
+  outline.rows[0].detail = @"3 files";
+  [outline reloadRowKeyed:@"Documents"];
+  NSArray<NSString *> *found = shownKeys(outline);
+  MVCheck(@"outline: under a filter a row told in shows where it holds the words, and a row's copy says what its row says now", [found containsObject:@"Documents/file 10"] && ![found containsObject:@"Documents/notes"] && [lineOf(outline, 0) isEqual:@"Documents 3 files"], [NSString stringWithFormat:@"%@: %@", found, lineOf(outline, 0)]);
+  [outline removeRowsKeyed:@[@"Documents/file 10", @"Documents/notes"]];
+  outline.filter = nil;
+  MVCheck(@"outline: rows let go under a filter are gone from the rows, and what was open is open again", [shownKeys(outline) isEqual:(@[@"Documents", @"Documents/file 9", @"Library", @"notes.json"])], shownKeys(outline).description);
+  // a run of 5,000 calls, open, and its newest call told in first
+  outline.rows = @[folder(@"run", 5000, 0)];
+  outline.expanded = [NSSet setWithObject:@"run"];
+  [outline selectKey:@"run/file 4999"];
+  before = reloads(outline);
+  MVOutlineRow *call = [MVOutlineRow rowKeyed:@"run/file new" title:@"file new" detail:@"1 B" symbol:@"doc"];
+  double one = MVShownMs(window, ^{
+    [outline insertRows:@[call] atIndexes:[NSIndexSet indexSetWithIndex:0] under:@"run"];
+  });
+  double whole = MVShownMs(window, ^{
+    outline.rows = outline.rows;
+  });
+  MVCheck(@"outline: a row told in under an open row of 5,000 stands first, the chosen one chosen, none read again", outline.shown == 5002 && [shownKeys(outline)[1] isEqual:@"run/file new"] && [outline.selected.key isEqual:@"run/file 4999"] && reloads(outline) == before + 1, [NSString stringWithFormat:@"%lu shown, %@ chosen", (unsigned long)outline.shown, outline.selected.key]);
+  MVJudgeTime(@"speed: one row told in under an open row of 5,000 in an outline, within a frame", one < 16, [NSString stringWithFormat:@"one row %.1f ms, all told again %.1f ms", one, whole]);
+}
+
 /// Rows taller than its own, each a view of its own: what the AI Client's runs ask of it, in an outline of their own.
 static void checkMade(NSWindow *window) {
   NSView *was = window.contentView;
@@ -163,6 +223,7 @@ void MVCheckOutline(void) {
   checkFilter(outline);
   checkAll(outline, window);
   checkMany(outline, window);
+  checkOneRow(outline, window);
   checkMade(window);
   [window close];
 }

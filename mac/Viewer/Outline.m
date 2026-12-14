@@ -20,9 +20,16 @@ static const NSInteger kDeepest = 8;
 
 /// Past the deepest a row steps in, it and its triangle stand where that one does.
 @interface MVOutlineView : NSOutlineView
+/// How many times its rows were all read again: a row told in, let go or drawn again reads none.
+@property(nonatomic) NSUInteger reloads;
 @end
 
 @implementation MVOutlineView
+- (void)reloadData {
+  self.reloads++;
+  [super reloadData];
+}
+
 - (CGFloat)pastDeepest:(NSInteger)row {
   return MAX(0, [self levelForRow:row] - kDeepest) * self.indentationPerLevel;
 }
@@ -206,16 +213,25 @@ static BOOL allOpen(MVOutlineRow *row, NSSet<NSString *> *open, NSMutableSet<NSS
   _telling = YES;
   [_outline reloadData];
   if (_filter.length) [_outline expandItem:nil expandChildren:YES];
-  else {
-    NSMutableSet<NSString *> *whole = [NSMutableSet set];
-    for (MVOutlineRow *row in _shownRows) allOpen(row, _open, whole);
-    [self openAgain:_shownRows whole:whole];
-  }
+  else [self openAgain:_shownRows];
+  [self chooseAgain];
+  _telling = NO;
+}
+
+/// What a person left open among `rows`, opened again.
+- (void)openAgain:(NSArray<MVOutlineRow *> *)rows {
+  NSMutableSet<NSString *> *whole = [NSMutableSet set];
+  for (MVOutlineRow *row in rows) allOpen(row, _open, whole);
+  [self openAgain:rows whole:whole];
+}
+
+/// The row a person chose chosen again where it stands on the lines; none where it does not.
+- (void)chooseAgain {
   MVOutlineRow *chosen = _byKey[_chosenKey ?: @""];
   NSInteger at = chosen ? [_outline rowForItem:chosen] : -1;
+  if (at == _outline.selectedRow) return;
   if (at >= 0) [_outline selectRowIndexes:[NSIndexSet indexSetWithIndex:(NSUInteger)at] byExtendingSelection:NO];
   else [_outline deselectAll:nil];
-  _telling = NO;
 }
 
 - (void)index:(NSArray<MVOutlineRow *> *)rows under:(nullable MVOutlineRow *)parent {
@@ -285,6 +301,100 @@ static BOOL allOpen(MVOutlineRow *row, NSSet<NSString *> *open, NSMutableSet<NSS
   NSMutableArray<MVOutlineRow *> *rows = [NSMutableArray arrayWithCapacity:(NSUInteger)_outline.numberOfRows];
   for (NSInteger i = 0; i < _outline.numberOfRows; i++) [rows addObject:[_outline itemAtRow:i]];
   return rows;
+}
+
+#pragma mark - one row at a time
+
+/// The rows under `parent` as they are told, or the top ones; and those set.
+- (NSArray<MVOutlineRow *> *)under:(nullable MVOutlineRow *)parent {
+  return parent ? parent.children ?: @[] : _rows;
+}
+- (void)setUnder:(nullable MVOutlineRow *)parent rows:(NSArray<MVOutlineRow *> *)rows {
+  if (parent) parent.children = rows;
+  else _rows = [rows copy];
+  if (!parent && !_filter.length) _shownRows = _rows;
+}
+
+/// The row told by `key`, and the row it stands under, as the rows hold them: with no filter, as the lines index them;
+/// under one, sought in the rows, as the lines hold copies, or not the row at all.
+- (nullable MVOutlineRow *)told:(NSString *)key in:(NSArray<MVOutlineRow *> *)rows over:(MVOutlineRow *_Nullable *_Nullable)over {
+  if (!_filter.length && rows == _rows) {
+    if (over) *over = _over[key];
+    return _byKey[key];
+  }
+  for (MVOutlineRow *row in rows) {
+    if ([row.key isEqual:key]) return row;
+    MVOutlineRow *found = row.children ? [self told:key in:row.children over:over] : nil;
+    if (found && over && !*over) *over = row;
+    if (found) return found;
+  }
+  return nil;
+}
+
+- (void)insertRows:(NSArray<MVOutlineRow *> *)rows atIndexes:(NSIndexSet *)indexes under:(nullable NSString *)parentKey {
+  MVOutlineRow *parent = parentKey ? [self told:parentKey in:_rows over:NULL] : nil;
+  if (parentKey && !parent) return;
+  BOOL held = !parent || parent.children;
+  NSMutableArray<MVOutlineRow *> *now = [[self under:parent] mutableCopy];
+  [now insertObjects:rows atIndexes:indexes];
+  [self setUnder:parent rows:now];
+  // a new row shows under a filter where it or a row over it holds its words: the rows told again, as `rows` tells them
+  if (_filter.length) return [self tell];
+  [self index:rows under:parent];
+  _telling = YES;
+  if (held) [_outline insertItemsAtIndexes:indexes inParent:parent withAnimation:NSTableViewAnimationEffectNone];
+  // one that held none has a triangle now
+  else [_outline reloadItem:parent reloadChildren:YES];
+  [self openAgain:rows];
+  [self chooseAgain];
+  _telling = NO;
+}
+
+/// A row let go: its key and those under it neither open nor chosen, nor indexed.
+- (void)forget:(MVOutlineRow *)row {
+  [_byKey removeObjectForKey:row.key];
+  [_over removeObjectForKey:row.key];
+  [_open removeObject:row.key];
+  if ([_chosenKey isEqual:row.key]) _chosenKey = nil;
+  for (MVOutlineRow *child in row.children ?: @[]) [self forget:child];
+}
+
+- (void)removeRowsKeyed:(NSArray<NSString *> *)keys {
+  NSSet<NSString *> *going = [NSSet setWithArray:keys];
+  // each row's own that go, by the row they stand under, NSNull for the top: one under another that goes goes with it
+  NSMapTable<id, NSMutableIndexSet *> *from = [NSMapTable strongToStrongObjectsMapTable];
+  for (NSString *key in going) {
+    MVOutlineRow *over = nil, *row = [self told:key in:_rows over:&over];
+    BOOL within = NO;
+    for (MVOutlineRow *up = over, *next = nil; up && !(within = [going containsObject:up.key]); up = next, next = nil) [self told:up.key in:_rows over:&next];
+    if (!row || within) continue;
+    id parent = over ?: NSNull.null;
+    NSMutableIndexSet *at = [from objectForKey:parent] ?: [NSMutableIndexSet indexSet];
+    [at addIndex:[[self under:over] indexOfObjectIdenticalTo:row]];
+    [from setObject:at forKey:parent];
+  }
+  _telling = YES;
+  for (id parent in from) {
+    MVOutlineRow *over = parent == NSNull.null ? nil : parent;
+    NSIndexSet *at = [from objectForKey:parent];
+    NSMutableArray<MVOutlineRow *> *now = [[self under:over] mutableCopy];
+    for (MVOutlineRow *row in [now objectsAtIndexes:at]) [self forget:row];
+    [now removeObjectsAtIndexes:at];
+    [self setUnder:over rows:now];
+    if (!_filter.length) [_outline removeItemsAtIndexes:at inParent:over withAnimation:NSTableViewAnimationEffectNone];
+  }
+  [self chooseAgain];
+  _telling = NO;
+  if (_filter.length) [self tell];
+}
+
+- (void)reloadRowKeyed:(NSString *)key {
+  MVOutlineRow *shown = _byKey[key], *row = _filter.length ? [self told:key in:_rows over:NULL] : shown;
+  if (!shown) return;
+  // a filter's copy says what its row says now
+  if (row && row != shown)
+    for (NSString *part in @[@"title", @"detail", @"help", @"symbol", @"tint"]) [shown setValue:[row valueForKey:part] forKey:part];
+  [_outline reloadItem:shown];
 }
 
 #pragma mark - its rows

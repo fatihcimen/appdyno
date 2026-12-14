@@ -38,7 +38,17 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nonatomic, readonly, nullable) MVOutlineRow *selected;
 /// A row chosen by its key, the rows over it opened, and brought into sight; nil chooses none.
 - (void)selectKey:(nullable NSString *)key;
-/// The keys of the rows that stand open, as a person left them; set, as another app's rows are told, to open those alone.
+/// One row's change where thousands stand, as a run's newest call comes, with no row read again but those: what stands
+/// open and chosen stays, and `rows` holds the change. Under a filter the rows are told again, as `rows` tells them, and
+/// a new row shows where it or a row over it holds the filter's words.
+/// `rows` put in at `indexes` among the rows under the row keyed `parentKey`, or among the top ones for nil.
+- (void)insertRows:(NSArray<MVOutlineRow *> *)rows atIndexes:(NSIndexSet *)indexes under:(nullable NSString *)parentKey;
+/// The rows of these keys let go, with all under them: their keys neither open nor chosen any more.
+- (void)removeRowsKeyed:(NSArray<NSString *> *)keys;
+/// The row of this key drawn again as it says now, a filter's copy of it too; the rows under it stay as they are.
+- (void)reloadRowKeyed:(NSString *)key;
+/// The keys of the rows that stand open, as a person left them, or as `outlineView` was opened and closed straight; set,
+/// as another app's rows are told, to open those alone.
 @property(nonatomic, copy) NSSet<NSString *> *expanded;
 /// The rows that stand on its lines now, open or not: how many, and each in its order.
 @property(nonatomic, readonly) NSUInteger shown;
