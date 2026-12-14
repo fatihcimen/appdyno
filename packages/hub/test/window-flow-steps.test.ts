@@ -1,9 +1,19 @@
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { opsFor, ownReach } from '@appdyno/ops';
 import { WithKeyboard } from '@appdyno/testing/fake-device.js';
 import { MOVED } from '../src/flow-words.js';
+import { windowContext } from '../src/measures.js';
 import { FORM_BUTTON, nextSerial, SEND, serialsFrom, setup } from './window-setup.js';
 
 const home = mkdtempSync(join(tmpdir(), 'appdyno-window-steps-'));
@@ -173,6 +183,59 @@ describe("a window's flow, in a person's words", () => {
       await t.toggle();
       t.flow.onWindow({ op: 'control', name: 'replayFlow', file: join(home, 'none.flow') });
       expect(t.notes().at(-1)).toBe('Stop the recording first');
+    });
+  });
+
+  describe('exported', () => {
+    const flowFile = () => {
+      const file = join(home, 'Desktop', 'a b.flow');
+      writeFileSync(file, 'app dev.app\n\nlaunch\ntap text="Form"\n');
+      return file;
+    };
+
+    it("writes Maestro YAML by run_flow export's own writer, to the file chosen", async () => {
+      vi.useRealTimers();
+      const t = setup();
+      const file = flowFile();
+      // as an agent's export answers it, reaching a person's own file as the window does
+      const op = opsFor(windowContext(t.ctx, t.device, ownReach(t.ctx.policy))).run_flow;
+      const answer = await op?.handler(op.input.parse({ action: 'export', file }));
+      const yaml = (answer?.blocks[0] as { text: string }).text;
+      const to = join(home, 'Documents', 'chosen.yaml');
+      t.flow.onWindow({ op: 'control', name: 'exportFlow', file, to });
+      await vi.waitFor(() => expect(t.toasts().at(-1)?.text).toBe('Exported as chosen.yaml'));
+      expect(readFileSync(to, 'utf8')).toBe(yaml);
+      expect(t.toasts().at(-1)?.file).toBe(to);
+      // the panel asked before it replaced one: chosen again, it is written over
+      t.flow.onWindow({ op: 'control', name: 'exportFlow', file, to });
+      await vi.waitFor(() => expect(t.toasts()).toHaveLength(2));
+    });
+
+    it('says why a flow it cannot read is not exported', async () => {
+      vi.useRealTimers();
+      const t = setup();
+      const to = join(home, 'Desktop', 'none.yaml');
+      t.flow.onWindow({
+        op: 'control',
+        name: 'exportFlow',
+        file: join(home, 'Desktop', 'none.flow'),
+        to,
+      });
+      await vi.waitFor(() => expect(t.notes().at(-1)).toMatch(/none\.flow/));
+      expect(t.toasts()).toEqual([]);
+      expect(existsSync(to)).toBe(false);
+    });
+
+    it('copies the line that runs it in CI, as the docs give it', () => {
+      const t = setup();
+      const file = flowFile();
+      t.flow.onWindow({ op: 'control', name: 'copyFlowCI', file });
+      const copied = t.told.find((m) => m.op === 'copyText');
+      // no repository holds it: named by its own folder, quoted as a shell reads it
+      expect(copied?.text).toBe("npx -y appdyno test 'a b.flow' --artifacts report");
+      const ci = readFileSync(join(import.meta.dirname, '../../../docs/reference/ci.md'), 'utf8');
+      expect(ci).toContain('npx -y appdyno test flows/ --device emulator-5554 --artifacts report');
+      expect(t.toasts().at(-1)?.text).toBe('Copied');
     });
   });
 });

@@ -1,6 +1,16 @@
+import { basename } from 'node:path';
 import { inCall, type Device, type ViewerOrder, type WindowControl } from '@appdyno/core';
 import { stepLine } from '@appdyno/flows';
-import { askInApp, opsFor, ownReach, readFlow, ToolError, type ServerContext } from '@appdyno/ops';
+import {
+  askInApp,
+  ciLineOf,
+  opsFor,
+  ownReach,
+  readFlow,
+  ToolError,
+  type ServerContext,
+} from '@appdyno/ops';
+import { toastOf } from './controls.js';
 import { failedSays, flowRows, type Says } from './flow-words.js';
 import { WINDOW, windowContext } from './measures.js';
 
@@ -105,6 +115,14 @@ export function windowReplay(
     }
   };
 
+  /** A flow's file as Maestro YAML, by `run_flow export`'s own writer, to the file chosen in a panel that asked before it replaced one. */
+  const exported = async (file: string, to: string) => {
+    const op = opsFor(own).run_flow;
+    if (!op) throw new Error('No export here');
+    await op.handler(op.input.parse({ action: 'export', file, to, overwrite: true }));
+    tell(toastOf(`Exported as ${basename(to)}`, to));
+  };
+
   return {
     /**
      * The pane's Replay and its Stop, a flow opened by File › Open…, and a recording asked for while a replay runs;
@@ -137,6 +155,13 @@ export function windowReplay(
           } catch (e) {
             say(e instanceof Error ? e.message : String(e));
           }
+      } else if (m.name === 'exportFlow')
+        void exported(m.file, m.to).catch((e: unknown) =>
+          say(e instanceof Error ? e.message : String(e)),
+        );
+      else if (m.name === 'copyFlowCI') {
+        tell({ op: 'copyText', text: ciLineOf(m.file) });
+        tell(toastOf('Copied'));
       } else if (m.name === 'replayStop') stop?.abort();
       else return false;
       return true;

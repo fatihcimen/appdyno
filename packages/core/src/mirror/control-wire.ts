@@ -51,6 +51,10 @@ export type Control =
   | { name: 'replayFlow'; file: string }
   /** A flow's file a person opened by File › Open…, shown in the Flow pane as its steps, its Replay ready. */
   | { name: 'openFlow'; file: string }
+  /** The Flow pane's file as Maestro YAML, as `run_flow export` writes it, to the file a person chose in a save panel. */
+  | { name: 'exportFlow'; file: string; to: string }
+  /** The line that runs the Flow pane's file in CI, copied. */
+  | { name: 'copyFlowCI'; file: string }
   | { name: 'links'; app?: string }
   | { name: 'networkStart'; via: NetworkVia; bodies?: boolean }
   /** One request whole; and as code that makes it again, a shell's, a web page's or an Apple app's, to copy. */

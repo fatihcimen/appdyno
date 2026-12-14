@@ -214,6 +214,13 @@ export function appFacts() {
 const quoted = (word: string) =>
   /^[\w@%+=:,./-]+$/.test(word) ? word : `'${word.replace(/'/g, `'\\''`)}'`;
 
+/**
+ * The line that runs one flow's file in CI, as a pipeline's job runs its flows: named by the root of the repository it is
+ * in, as the job's checkout names it; by its own folder where git knows none.
+ */
+export const ciLineOf = (file: string) =>
+  `npx -y appdyno test ${quoted(repoPaths(dirname(file))(file))} --artifacts report`;
+
 /** A word `quoted` left as it was. */
 const PLAIN = /[\w@%+=:,./-]+/y;
 /** A quote inside a quoted word, as `quoted` wrote it. */
