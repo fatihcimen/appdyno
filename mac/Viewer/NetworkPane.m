@@ -93,6 +93,9 @@ static NSArray<NSString *> *namesOf(id said) {
     _note = MVPaneNote(@"");
     _note.maximumNumberOfLines = 0;
     MVHoldContent(_note);
+    // over the list, beside what is said of it: the toolbar keeps its room for the filter at the window's least size
+    _grouping = [NSStackView stackViewWithViews:@[MVText(@"Group", MVStyleCallout), _group]];
+    _listHead = MVPlaceRow(_note, @[_grouping]);
     [self makeCard];
     _answer = [MVAnswerView new];
     _list = [MVNetworkTable new];
@@ -122,8 +125,8 @@ static NSArray<NSString *> *namesOf(id said) {
     [_slack setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
     _rulesSaid = @[];
     [self makeMenu];
-    // what the capture is doing, the sections and the filter stand in the window's toolbar
-    _column = MVPaneFill(self, @[_note, _cardPlace, _split, _slack, _answer], 10);
+    // what the capture is doing, the sections and the filter stand in the window's toolbar; how the list is grouped, over it
+    _column = MVPaneFill(self, @[_listHead, _cardPlace, _split, _slack, _answer], 10);
     [self makeRoot];
     [self layOut];
   }
@@ -371,7 +374,7 @@ static void stand(NSView *view, NSStackView *stack, NSUInteger at, BOOL wide) {
   else _tortoise.hidden = _throttle.indexOfSelectedItem == 0;
   [self sayState];
   _sections.hidden = !probe;
-  _group.hidden = _onRules || !any;
+  _grouping.hidden = _onRules || !any;
   // it stands in the toolbar whatever there is, taking words where there is a list to narrow
   _filter.enabled = !_onRules && (any || _filter.words.length || _filter.failedOnly);
   (_onRules ? self.rules : _rules).hidden = !_onRules;
@@ -388,6 +391,7 @@ static void stand(NSView *view, NSStackView *stack, NSUInteger at, BOOL wide) {
   if (any && !_list.rows.count) [notes addObject:MVWord(@"No request here matches the filter.")];
   _note.stringValue = [notes componentsJoinedByString:@"\n"];
   _note.hidden = _onRules || !notes.count;
+  _listHead.hidden = _note.hidden && _grouping.hidden;
   _slack.hidden = !_split.hidden || _onRules;
   [_split adjustSubviews];
   // how the list is ordered is offered wherever there is a list; what acts on the capture, while one with rules runs;

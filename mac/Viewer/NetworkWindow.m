@@ -20,10 +20,9 @@ static const double kWide = 1180, kTall = 760, kLeastWide = 1100, kLeastTall = 4
 }
 @end
 
-/// The toolbar's items, by their names: the capture's row at the start, the sections in the middle, how the list is
-/// grouped and the filter at the end.
+/// The toolbar's items, by their names: the capture's row at the start, the sections in the middle, the filter at the end.
 static NSArray<NSToolbarItemIdentifier> *items(void) {
-  return @[@"networkCapture", NSToolbarFlexibleSpaceItemIdentifier, @"networkSections", NSToolbarFlexibleSpaceItemIdentifier, @"networkGroup", @"networkFind", @"networkMenu"];
+  return @[@"networkCapture", NSToolbarFlexibleSpaceItemIdentifier, @"networkSections", NSToolbarFlexibleSpaceItemIdentifier, @"networkFind", @"networkMenu"];
 }
 
 @implementation MVNetworkPane (Home)
@@ -49,7 +48,6 @@ static NSArray<NSToolbarItemIdentifier> *items(void) {
   [_captureRow.widthAnchor constraintEqualToConstant:290].active = YES;
   [_sections.widthAnchor constraintEqualToConstant:250].active = YES;
   [_filter.widthAnchor constraintEqualToConstant:210].active = YES;
-  [_group.widthAnchor constraintEqualToConstant:120].active = YES;
   // the room a window is given goes to the list: a note above it is as tall as its lines, and grows no window
   [_note setContentHuggingPriority:NSLayoutPriorityDefaultHigh forOrientation:NSLayoutConstraintOrientationVertical];
   [_note setContentCompressionResistancePriority:NSLayoutPriorityWindowSizeStayPut - 1 forOrientation:NSLayoutConstraintOrientationVertical];
@@ -91,8 +89,8 @@ static NSArray<NSToolbarItemIdentifier> *items(void) {
 }
 
 - (nullable NSToolbarItem *)toolbar:(NSToolbar *)toolbar itemForItemIdentifier:(NSToolbarItemIdentifier)name willBeInsertedIntoToolbar:(BOOL)flag {
-  NSDictionary<NSString *, NSView *> *views = @{@"networkCapture": _captureRow, @"networkSections": _sections, @"networkGroup": _group, @"networkFind": _filter, @"networkMenu": _more};
-  NSDictionary<NSString *, NSString *> *labels = @{@"networkCapture": @"Capture", @"networkSections": @"Requests", @"networkGroup": @"Group", @"networkFind": @"Filter", @"networkMenu": @"More"};
+  NSDictionary<NSString *, NSView *> *views = @{@"networkCapture": _captureRow, @"networkSections": _sections, @"networkFind": _filter, @"networkMenu": _more};
+  NSDictionary<NSString *, NSString *> *labels = @{@"networkCapture": @"Capture", @"networkSections": @"Requests", @"networkFind": @"Filter", @"networkMenu": @"More"};
   if (!views[name]) return nil;
   NSToolbarItem *item = [[NSToolbarItem alloc] initWithItemIdentifier:name];
   item.label = MVWord(labels[name]);
