@@ -1,8 +1,11 @@
 // The Performance pane's live readings as a person reads them: whose they are, a chart with a scale, how each stands in
 // words, its last minute, why one is not read in a person's words, and the pane whole in a short Inspector.
 #import "List.h"
+#import "Poke.h"
 #import "Readings.h"
 #import "SelfTest.h"
+#import "Window.h"
+#import "WindowParts.h"
 #import "Words.h"
 
 static MVPerfPane *paneIn(NSWindow **window, double tall) {
@@ -63,15 +66,118 @@ static void checkWhose(void) {
                                                 @"memoryMb": @252,
                                                 @"fps": @60})];
   NSTextField *sentence = [pane valueForKey:@"_sentence"];
-  MVTrend *frames = trendOf(pane, @"fps");
-  MVCheck(@"performance: the home screen's numbers are no app's of the person's, and the pane says what to open", [sentence.stringValue isEqual:@"No app of yours is in front"] && [[pane shownFor:@"memoryMb"] isEqual:@"–"] && [[pane shownFor:@"cpuPercent"] isEqual:@"–"] && !frames.reason.hidden && [frames.why.stringValue hasPrefix:@"Open one of your apps"], [NSString stringWithFormat:@"%@ / %@ / %@", sentence.stringValue, [pane shownFor:@"memoryMb"], frames.why.stringValue]);
+  NSView *away = [pane valueForKey:@"_away"];
+  MVCheck(@"performance: the home screen's numbers are no app's of the person's, and the pane says what to open", [sentence.stringValue isEqual:@"No app of yours is in front"] && [[pane shownFor:@"memoryMb"] isEqual:@"–"] && [[pane shownFor:@"cpuPercent"] isEqual:@"–"] && !away.hidden && trendOf(pane, @"fps").view.hidden, [NSString stringWithFormat:@"%@ / %@, the card %@", sentence.stringValue, [pane shownFor:@"memoryMb"], away.hidden ? @"hidden" : @"shown"]);
   [pane showHistory:@{@"results": @[],
                       @"app": @"appdyno fixture"}];
   [pane show:sample(@"dev.appdyno.fixture", @{@"cpuPercent": @3,
                                               @"memoryMb": @64,
                                               @"fps": @60})];
   MVTrend *memory = trendOf(pane, @"memoryMb");
-  MVCheck(@"performance: an app back in front starts its lines again: one line is one app's", memory.seen.count == 1 && [[pane shownFor:@"memoryMb"] isEqual:@"64 MB"], [NSString stringWithFormat:@"%lu readings, %@", (unsigned long)memory.seen.count, [pane shownFor:@"memoryMb"]]);
+  MVCheck(@"performance: an app back in front starts its lines again: one line is one app's", memory.seen.count == 1 && [[pane shownFor:@"memoryMb"] isEqual:@"64 MB"] && away.hidden && !memory.view.hidden, [NSString stringWithFormat:@"%lu readings, %@", (unsigned long)memory.seen.count, [pane shownFor:@"memoryMb"]]);
+}
+
+/// What a source sends while no app is in front, or while it cannot read a device at all: each measure absent, for one reason.
+static NSDictionary *absent(NSString *why) {
+  return @{@"sample": @{@"at": @(MVNowMs()),
+                        @"absent": @{@"fps": why, @"cpuPercent": why, @"memoryMb": why}}};
+}
+
+/// With no app in front each reading's card said a dash and the same words; a reading not given and given no reason
+/// stood as a bare dash; and a figure moved sideways as its digits changed each second.
+static void checkNone(void) {
+  NSWindow *window;
+  MVPerfPane *pane = paneIn(&window, 1000);
+  NSView *away = [pane valueForKey:@"_away"];
+  [pane show:absent(@"waiting for the app in front")];
+  BOOL hidden = YES;
+  for (MVTrend *trend in [pane valueForKey:@"_trends"]) hidden = hidden && trend.view.hidden;
+  NSButton *apps = MVFindControl(away, @"pane:Apps"), *install = MVFindControl(away, @"install");
+  MVCheck(@"performance: with no app in front one card says what to open, with Open Apps and Install App…, where three cards said a dash", hidden && !away.hidden && [apps.title isEqual:@"Open Apps"] && [install.title isEqual:@"Install App…"], [NSString stringWithFormat:@"cards %@, the one %@", hidden ? @"hidden" : @"shown", away.hidden ? @"hidden" : @"shown"]);
+  // an iPhone this build cannot read names no app either: that is no empty state, and each card says why
+  [pane show:absent(@"this build holds no way to read an iPhone so")];
+  MVTrend *frames = trendOf(pane, @"fps"), *memory = trendOf(pane, @"memoryMb");
+  MVCheck(@"performance: a device that cannot be read says why on each card, not that no app is in front", away.hidden && !frames.view.hidden && [frames.why.stringValue hasPrefix:@"This build holds no way"], frames.why.stringValue);
+  [pane show:sample(@"dev.app", @{@"cpuPercent": @3})];
+  MVCheck(@"performance: a reading not given and given no reason is a dash that says it was not measured, never 0", [memory.now.stringValue isEqual:@"–"] && !memory.reason.hidden && [memory.why.stringValue isEqual:@"Not measured"] && memory.line.hidden, [NSString stringWithFormat:@"%@, %@", memory.now.stringValue, memory.why.stringValue]);
+  CGFloat (^wide)(NSString *, NSFont *) = ^CGFloat(NSString *digit, NSFont *font) {
+    return [digit sizeWithAttributes:@{NSFontAttributeName: font}].width;
+  };
+  NSFont *figure = frames.now.font, *minute = frames.minute.font;
+  MVCheck(@"performance: a reading's digits, and its minute's, are each as wide as another, so a figure that changes each second stays put", wide(@"1", figure) == wide(@"8", figure) && wide(@"1", minute) == wide(@"8", minute) && figure.pointSize == 20, [NSString stringWithFormat:@"1 %.2f and 8 %.2f, its minute's 1 %.2f and 8 %.2f", wide(@"1", figure), wide(@"8", figure), wide(@"1", minute), wide(@"8", minute)]);
+  [window close];
+}
+
+static MVWindow *perfWindow(NSString *title) {
+  MVWindow *window = [MVWindow new];
+  window.behind = YES;
+  [window configure:@{@"title": title,
+                      @"look": @{@"controls": @[@"home"]}}];
+  [window showPane:MVPanePerf];
+  return window;
+}
+
+/// The home screen in front: its id is none of the person's apps.
+static void homeInFront(MVPerfPane *pane) {
+  [pane showHistory:@{@"results": @[],
+                      @"notYours": @"com.apple.springboard"}];
+  [pane show:sample(@"com.apple.springboard", @{@"cpuPercent": @2,
+                                                @"memoryMb": @252})];
+}
+
+/// What the card offers does what View › Inspector's item does, by a person's click.
+static void checkNoneOpensApps(void) {
+  MVWindow *window = perfWindow(@"no app");
+  MVPerfPane *pane = window.inspector.perf;
+  homeInFront(pane);
+  NSView *apps = MVFindControl(pane, @"pane:Apps");
+  MVPumpUntil(1, ^BOOL {
+    return apps.window != nil;
+  });
+  MVClickControl(window.nsWindow, apps, @"pane:Apps");
+  MVPumpUntil(1, ^BOOL {
+    return window.inspector.chosen == MVPaneApps;
+  });
+  MVCheck(@"performance: a real click on Open Apps shows the Apps pane, where an app is opened", window.inspector.chosen == MVPaneApps, [NSString stringWithFormat:@"pane %ld", (long)window.inspector.chosen]);
+  [window.nsWindow orderOut:nil];
+}
+
+void MVSweepPerf(MVWindow *window) {
+  [window showPane:MVPanePerf];
+  homeInFront(window.inspector.perf);
+  MVSweepLook(window.nsWindow, @"window: performance, no app of yours in front");
+}
+
+void MVCheckPerfSpeed(void) {
+  // the measurement and a fifth, rounded up
+  const double resultsMs = 100, secondMs = 100;
+  MVWindow *window = perfWindow(@"performance speed");
+  [window.nsWindow setContentSize:NSMakeSize(1200, 800)];
+  MVPerfPane *pane = window.inspector.perf;
+  NSMutableArray<NSDictionary *> *results = [NSMutableArray array];
+  for (int i = 0; i < 30; i++) [results addObject:@{@"ok": @YES,
+                                                    @"title": i % 3 ? @"Cold launch" : @"Improvement -12 ms",
+                                                    @"value": i % 3 ? @"412 ms" : @"",
+                                                    @"detail": i % 3 ? @"" : @"Cold launch 400 ms",
+                                                    @"verdict": i % 3 ? @"regression" : @"improvement",
+                                                    @"at": @(MVNowMs() - i * 60000),
+                                                    @"flagged": @NO}];
+  double listed = MVShownMs(window.nsWindow, ^{
+    [pane showHistory:@{@"results": results,
+                        @"app": @"appdyno fixture"}];
+  });
+  // a second's readings as an app and the home screen take turns in front: the cards and the one card in turn
+  double second = 0;
+  for (int i = 0; i < 10; i++)
+    second = MAX(second, MVShownMs(window.nsWindow, ^{
+                   if (i % 2) homeInFront(pane);
+                   else [pane show:sample(@"dev.appdyno.fixture", @{@"cpuPercent": @3,
+                                                                    @"memoryMb": @64,
+                                                                    @"fps": @60})];
+                 }));
+  MVJudgeTime(@"speed: the Performance pane lists 30 kept results", listed < resultsMs, [NSString stringWithFormat:@"%.1f ms (budget %.0f ms)", listed, resultsMs]);
+  MVJudgeTime(@"speed: a second's readings drawn, with an app and the home screen in front by turns", second < secondMs, [NSString stringWithFormat:@"%.1f ms, the slowest of 10 (budget %.0f ms)", second, secondMs]);
+  [window.nsWindow orderOut:nil];
 }
 
 /// The cards had no word of whether a reading was good, nor of its minute, nor of what a reading is.
@@ -161,6 +267,8 @@ void MVCheckReadings(void) {
   checkShortHud();
   checkScale();
   checkWhose();
+  checkNone();
+  checkNoneOpensApps();
   checkJudged();
   checkShortPane();
 }

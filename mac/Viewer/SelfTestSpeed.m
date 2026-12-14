@@ -426,6 +426,7 @@ void MVCheckSpeed(void) {
   MVCheckDesignSpeed();
   MVCheckActivitySpeed();
   MVCheckDeviceSpeed();
+  MVCheckPerfSpeed();
   MVCheckArrowCost();
   checkMenus();
 }

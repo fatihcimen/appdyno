@@ -335,6 +335,7 @@ static void sweepWindow(NSAppearanceName appearance, NSSize size) {
     look(window.nsWindow, [NSString stringWithFormat:@"window: pane %@", kPanes[pane]]);
   }
   MVSweepDevice(window);
+  MVSweepPerf(window);
   lookAtSend(window, window.nsWindow, @"window");
   sweepNetwork(window, size);
   [window.nsWindow orderOut:nil];

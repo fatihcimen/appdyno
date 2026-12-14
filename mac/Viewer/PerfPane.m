@@ -31,6 +31,8 @@ static const double kWordsWide = 288;
   MVPaneHead *_head;
   NSString *_shownApp, *_notYours;
   NSView *_slack, *_none, *_resultsCard, *_againCard;
+  /// Nothing of the person's in front: one card of what to open, and its buttons, where each reading's card said a dash.
+  NSView *_away;
   NSArray<NSButton *> *_measures;
   NSMutableArray<NSDictionary *> *_kept;
   NSArray<NSDictionary *> *_past;
@@ -70,6 +72,12 @@ static const double kWordsWide = 288;
     _againCard = MVPerfGrouped(@[_measures.lastObject]);
     _againCard.hidden = YES;
     _none = MVEmptyCard(@"chart.bar.xaxis", @"No results yet. A measure gives you a number to compare against.");
+    NSView *open = MVEmptyCard(@"app.dashed", @"Open one of your apps on the device: its frame rate, CPU and memory show here.");
+    NSStackView *next = [NSStackView stackViewWithViews:@[MVPlaceButton(@"Open Apps", @"pane:Apps", target, @selector(control:)), MVPlaceButton(@"Install App…", @"install", target, @selector(control:))]];
+    next.spacing = 8;
+    _away = MVPlaceColumn(@[open, next], 8);
+    [open.widthAnchor constraintEqualToAnchor:_away.widthAnchor].active = YES;
+    _away.hidden = YES;
     _results = [MVList new];
     [_results letRowsArrive];
     __weak MVPerfPane *weak = self;
@@ -82,6 +90,7 @@ static const double kWordsWide = 288;
     NSView *measures = MVPerfGrouped([_measures subarrayWithRange:NSMakeRange(0, 3)]);
     NSMutableArray<NSView *> *all = [NSMutableArray arrayWithObject:_head];
     [all addObjectsFromArray:lines];
+    [all addObject:_away];
     // the page of what was measured stands with what was measured, on the line of its heading: at the pane's foot, under
     // the slack, it was a scroll away from the results it shows
     NSButton *dashboard = MVPlaceButton(@"Open Dashboard", @"dashboard", target, @selector(control:));
@@ -95,6 +104,7 @@ static const double kWordsWide = 288;
     for (NSView *line in stack.arrangedSubviews) [line.widthAnchor constraintEqualToAnchor:stack.widthAnchor].active = YES;
     [stack setCustomSpacing:kBetween afterView:_head];
     [stack setCustomSpacing:kBetween afterView:lines.lastObject];
+    [stack setCustomSpacing:kBetween afterView:_away];
     [stack setCustomSpacing:kBetween afterView:_app];
     [_resultsCard setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
     // as tall as its rows, where the slack under it would take the room as well as it and leave the card bare; and shorter, its
@@ -164,12 +174,16 @@ static const double kWordsWide = 288;
     for (MVTrend *trend in _trends) MVClearTrend(trend);
   }
   _heldApp = app;
-  // the system's own screen in front, as the home screen: its numbers are no app's of the person's
-  BOOL others = app && [app isEqual:_notYours];
+  // the system's own screen in front, as the home screen, or none the device names: no numbers are of the person's app
+  BOOL others = (app && [app isEqual:_notYours]) || (!app && [MVReasonOf(sample, @"fps") isEqual:@"Waiting for the app in front"]);
   if (others) _sentence.stringValue = @"No app of yours is in front";
+  _away.hidden = !others;
   for (MVTrend *trend in _trends) {
+    trend.view.hidden = others;
     NSNumber *value = others ? nil : MVReadingOf(sample, trend.field, _pictureRate);
-    NSString *why = others ? ([trend.field isEqual:@"fps"] ? @"Open one of your apps on the device: its frame rate, CPU and memory show here." : @"") : MVReasonOf(sample, trend.field);
+    NSString *why = others ? @"" : MVReasonOf(sample, trend.field);
+    // a reading not given is no 0: a dash, and why, or that it was not measured
+    if (!others && !value && !why.length) why = @"Not measured";
     trend.why.stringValue = why;
     trend.reason.hidden = !why.length;
     // with no number there is nothing to draw, and with one the line says what the words cannot

@@ -31,6 +31,7 @@ const MVWordRow MVWordTablePerf[] = {
     {"Measuring…", "Ölçülüyor…"},
     {"Measure stopped", "Ölçüm durduruldu"},
     {"Waiting for the app in front", "Öndeki uygulama bekleniyor"},
+    {"Not measured", "Ölçülmedi"},
     {"Counting begins", "Sayım başlıyor"},
     {"Another measure began counting the frames again", "Başka bir ölçüm kareleri yeniden saymaya başladı"},
     {"Too slow to read each second here", "Burada her saniye okunamayacak kadar yavaş"},

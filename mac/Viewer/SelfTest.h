@@ -117,6 +117,10 @@ void MVCheckDeviceSettings(MVWindow *window, MVDevicePane *pane, NSMutableArray<
 void MVCheckDeviceSpeed(void);
 /// The Device pane's pictures past its first: its fold opened, a filter typed, and Save Current…'s popover.
 void MVSweepDevice(MVWindow *window);
+/// The Performance pane's 30 kept results listed, and a second's readings drawn.
+void MVCheckPerfSpeed(void);
+/// The Performance pane with no app of the person's in front.
+void MVSweepPerf(MVWindow *window);
 /// What the sheet on a window says, its words and its buttons, and its buttons whose words are cut; ended with
 /// `answer`, or left where none.
 NSArray<NSString *> *MVSheetSays(MVWindow *window, NSModalResponse answer, NSString *_Nullable *_Nullable cut);
