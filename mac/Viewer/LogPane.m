@@ -1,6 +1,7 @@
 // The Logs pane: the log of the app in front as `logs` reads it, as it comes, and the app's crash reports as `crashes`
 // gives them. The parent reads only while the pane shows and is not paused; Clear empties this view, never the device's log.
 #import "LogPane.h"
+#import "Choices.h"
 #import "Words.h"
 
 enum { kKeep = 2000,
@@ -25,7 +26,7 @@ static const double kSpinAfter = 0.1;
     _hits = [NSMutableArray array];
     _held = [NSMutableArray array];
     _later = [NSMutableArray array];
-    _look = [[MVLogLook alloc] initWithSize:MVLogFontSize];
+    _look = [[MVLogLook alloc] initWithSize:MVLogFontSize * MVPaneTextScale()];
     // capsules as Flows has them, which hold their strength in a window behind others, as a segmented control does not
     _sections = @[(MVAccentButton *)MVPlaceButton(@"Log", @"logShowLog", self, @selector(sectionChosen:)), (MVAccentButton *)MVPlaceButton(@"Crashes", @"logShowCrashes", self, @selector(sectionChosen:))];
     _sections[1].tag = 1;
@@ -38,8 +39,20 @@ static const double kSpinAfter = 0.1;
     [self showSection:NO];
     // the card says what it waits for before the parent's first word, which a slow device keeps for seconds
     [self showEmpty];
+    _text.font = _report.font = _look.font;
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(fontsChanged:) name:MVPaneFontsChanged object:nil];
   }
   return self;
+}
+
+/// The size Settings › Text chose: the log made again at it, off the main thread where it is long, as a search makes it;
+/// what was read stays at the top. A line made at the size before is made anew.
+- (void)fontsChanged:(NSNotification *)note {
+  _look = [[MVLogLook alloc] initWithSize:MVLogFontSize * MVPaneTextScale()];
+  // the log's lines carry their own font, made anew below: the crash report's text is plain
+  _report.font = _look.font;
+  for (NSUInteger i = 0; i < _made.count; i++) _made[i] = NSNull.null;
+  [self render];
 }
 
 - (NSView *)logPart {
@@ -236,8 +249,8 @@ static const double kSpinAfter = 0.1;
 /// one followed as it comes.
 - (NSUInteger)lineAtTop {
   NSRect seen = _text.visibleRect;
-  if (NSMaxY(seen) >= NSMaxY(_text.bounds) - MVLogFontSize) return NSNotFound;
-  NSUInteger at = [_text characterIndexForInsertionAtPoint:NSMakePoint(NSMinX(seen), NSMinY(seen) + MVLogFontSize)], chars = 0;
+  if (NSMaxY(seen) >= NSMaxY(_text.bounds) - _look.size) return NSNotFound;
+  NSUInteger at = [_text characterIndexForInsertionAtPoint:NSMakePoint(NSMinX(seen), NSMinY(seen) + _look.size)], chars = 0;
   for (NSUInteger i = 0; i < _shown.count; i++) {
     chars += _shown[i].unsignedIntegerValue;
     if (chars > at) return i;
@@ -335,7 +348,7 @@ static const double kSpinAfter = 0.1;
 - (void)append:(NSArray *)lines {
   // what comes while the log is made under a search follows it in
   if (_making) return [_later addObjectsFromArray:lines];
-  BOOL atEnd = NSMaxY(_text.visibleRect) >= NSMaxY(_text.bounds) - MVLogFontSize;
+  BOOL atEnd = NSMaxY(_text.visibleRect) >= NSMaxY(_text.bounds) - _look.size;
   NSMutableAttributedString *more = [NSMutableAttributedString new];
   for (NSDictionary *line in lines) {
     if (![line isKindOfClass:NSDictionary.class]) continue;

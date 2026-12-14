@@ -3,7 +3,8 @@
 #import "OutlineView.h"
 #import "Style.h"
 
-static const CGFloat kSymbol = 16, kFont = 12;
+const CGFloat MVOutlineFontSize = 12;
+static const CGFloat kSymbol = 16;
 /// The deepest a row steps in: a big app's views go thirty deep, which would leave a row no room for its words.
 static const NSInteger kDeepest = 8;
 
@@ -80,22 +81,22 @@ NSTableRowView *MVOutlineRowIn(NSTableView *table) {
   return row;
 }
 
-static NSTextField *lineField(NSColor *color) {
+static NSTextField *lineField(NSColor *color, NSFont *font) {
   NSTextField *field = [NSTextField labelWithString:@""];
-  field.font = [NSFont systemFontOfSize:kFont];
+  field.font = font;
   field.textColor = color;
   field.lineBreakMode = NSLineBreakByTruncatingTail;
   field.translatesAutoresizingMaskIntoConstraints = NO;
   return field;
 }
 
-MVOutlineCell *MVNewOutlineCell(void) {
+MVOutlineCell *MVNewOutlineCell(NSFont *font, NSString *identifier) {
   MVOutlineCell *cell = [MVOutlineCell new];
-  cell.identifier = @"outlineRow";
+  cell.identifier = identifier;
   NSImageView *mark = [NSImageView new];
   mark.translatesAutoresizingMaskIntoConstraints = NO;
-  mark.symbolConfiguration = [NSImageSymbolConfiguration configurationWithPointSize:kFont weight:NSFontWeightRegular];
-  NSTextField *title = lineField(NSColor.labelColor), *detail = lineField(MVQuietColor());
+  mark.symbolConfiguration = [NSImageSymbolConfiguration configurationWithPointSize:font.pointSize weight:NSFontWeightRegular];
+  NSTextField *title = lineField(NSColor.labelColor, font), *detail = lineField(MVQuietColor(), font);
   for (NSView *view in @[mark, title, detail]) [cell addSubview:view];
   cell.imageView = mark;
   cell.textField = title;
@@ -106,7 +107,7 @@ MVOutlineCell *MVNewOutlineCell(void) {
   [NSLayoutConstraint activateConstraints:@[
     [mark.leadingAnchor constraintEqualToAnchor:cell.leadingAnchor],
     [mark.centerYAnchor constraintEqualToAnchor:cell.centerYAnchor],
-    [mark.widthAnchor constraintEqualToConstant:kSymbol],
+    [mark.widthAnchor constraintEqualToConstant:kSymbol * font.pointSize / MVOutlineFontSize],
     [title.leadingAnchor constraintEqualToAnchor:mark.trailingAnchor
                                         constant:4],
     [title.centerYAnchor constraintEqualToAnchor:cell.centerYAnchor],

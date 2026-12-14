@@ -1,9 +1,11 @@
 // The Data pane's grid: a table's rows or a query's under their columns, each drawn as it scrolls into sight, so that
 // thousands show as soon as a few do; a cell too long for its column says the whole of it under the pointer.
 #import "DataGrid.h"
+#import "Choices.h"
 #import "RowCopy.h"
 
-static const CGFloat kRowHigh = 18, kFont = 11, kNarrowest = 48, kWidest = 220, kPad = 14;
+const CGFloat MVDataGridFontSize = 11;
+static const CGFloat kRowHigh = 18, kNarrowest = 48, kWidest = 220, kPad = 14;
 /// The rows a column's width is measured by: the first, as a person sees them first.
 static const NSUInteger kMeasured = 50;
 
@@ -21,14 +23,13 @@ static NSString *csvField(NSString *text) {
 
 @implementation MVDataGrid {
   NSTableView *_table;
-  NSFont *_font;
 }
 
 - (instancetype)initWithFrame:(NSRect)frame {
   if ((self = [super initWithFrame:frame])) {
     _columns = @[];
     _rows = @[];
-    _font = [NSFont monospacedDigitSystemFontOfSize:kFont weight:NSFontWeightRegular];
+    _font = [NSFont monospacedDigitSystemFontOfSize:MVDataGridFontSize weight:NSFontWeightRegular];
     _table = [NSTableView new];
     _table.identifier = @"dataGrid";
     _table.rowSizeStyle = NSTableViewRowSizeStyleCustom;
@@ -55,6 +56,14 @@ static NSString *csvField(NSString *text) {
   return _table;
 }
 
+- (void)setFont:(NSFont *)font {
+  if ([font isEqual:_font]) return;
+  _font = font;
+  _table.rowHeight = kRowHigh + MVLineHeight(font) - MVLineHeight([NSFont monospacedDigitSystemFontOfSize:MVDataGridFontSize weight:NSFontWeightRegular]);
+  for (NSUInteger i = 0; i < _table.tableColumns.count; i++) _table.tableColumns[i].width = [self widthOf:i];
+  [_table reloadData];
+}
+
 - (void)setAccessibilityLabel:(nullable NSString *)label {
   _table.accessibilityLabel = label;
 }
@@ -66,12 +75,14 @@ static NSString *csvField(NSString *text) {
 /// A column as wide as its name and its first values need, between a narrow one and one a long text would stretch.
 - (CGFloat)widthOf:(NSUInteger)column {
   NSDictionary *font = @{NSFontAttributeName: _font};
-  CGFloat wide = [_columns[column] sizeWithAttributes:@{NSFontAttributeName: [NSFont systemFontOfSize:kFont weight:NSFontWeightSemibold]}].width;
+  CGFloat wide = [_columns[column] sizeWithAttributes:@{NSFontAttributeName: [NSFont systemFontOfSize:_font.pointSize weight:NSFontWeightSemibold]}].width;
   for (NSUInteger i = 0; i < MIN(_rows.count, kMeasured); i++) {
     NSArray *row = _rows[i];
     if (column < row.count) wide = MAX(wide, [cellText(row[column]) sizeWithAttributes:font].width);
   }
-  return MIN(MAX(ceil(wide) + kPad, kNarrowest), kWidest);
+  // the narrowest in step with the font; the widest not, so that the grid in the narrowest Inspector, 287 points, can
+  // scroll any cell whole into sight: at Large it stood 440 points wide, its words never seen whole
+  return MIN(MAX(ceil(wide) + kPad, kNarrowest * _font.pointSize / MVDataGridFontSize), kWidest);
 }
 
 - (void)showColumns:(NSArray<NSString *> *)columns rows:(NSArray<NSArray *> *)rows {
@@ -102,10 +113,10 @@ static NSString *csvField(NSString *text) {
   if (!cell) {
     cell = [NSTextField labelWithString:@""];
     cell.identifier = @"gridCell";
-    cell.font = _font;
     cell.lineBreakMode = NSLineBreakByTruncatingTail;
     cell.cell.truncatesLastVisibleLine = YES;
   }
+  cell.font = _font;
   NSArray *cells = _rows[(NSUInteger)row];
   NSUInteger at = (NSUInteger)column.identifier.integerValue;
   NSString *text = at < cells.count ? cellText(cells[at]) : @"";

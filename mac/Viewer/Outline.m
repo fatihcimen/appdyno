@@ -2,6 +2,7 @@
 // row kept by its key, so that rows told again leave open what a person opened and chosen what they chose; and a filter
 // that shows what holds its words under the rows they stand in.
 #import "Outline.h"
+#import "Choices.h"
 #import "OutlineView.h"
 
 static const CGFloat kRowHigh = 22, kIndent = 12;
@@ -68,6 +69,7 @@ static BOOL allOpen(MVOutlineRow *row, NSSet<NSString *> *open, NSMutableSet<NSS
     _outline.headerView = nil;
     _outline.backgroundColor = NSColor.clearColor;
     _outline.rowSizeStyle = NSTableViewRowSizeStyleCustom;
+    _font = [NSFont systemFontOfSize:MVOutlineFontSize];
     _outline.rowHeight = kRowHigh;
     _outline.usesAutomaticRowHeights = NO;
     _outline.indentationPerLevel = kIndent;
@@ -95,6 +97,15 @@ static BOOL allOpen(MVOutlineRow *row, NSSet<NSString *> *open, NSMutableSet<NSS
 
 - (void)setRowHeight:(CGFloat)rowHeight {
   _outline.rowHeight = rowHeight;
+}
+
+- (void)setFont:(NSFont *)font {
+  if ([font isEqual:_font]) return;
+  _font = font;
+  // a line of it with the room a line of the first size has in its row
+  _outline.rowHeight = kRowHigh + MVLineHeight(font) - MVLineHeight([NSFont systemFontOfSize:MVOutlineFontSize]);
+  // the rows in sight drawn again, at the font's own cells: what stands open and chosen stays
+  [_outline reloadDataForRowIndexes:[NSIndexSet indexSetWithIndexesInRange:NSMakeRange(0, (NSUInteger)_outline.numberOfRows)] columnIndexes:[NSIndexSet indexSetWithIndex:0]];
 }
 
 - (void)setAccessibilityLabel:(nullable NSString *)label {
@@ -331,7 +342,9 @@ static BOOL allOpen(MVOutlineRow *row, NSSet<NSString *> *open, NSMutableSet<NSS
 
 - (NSView *)outlineView:(NSOutlineView *)outlineView viewForTableColumn:(nullable NSTableColumn *)column item:(MVOutlineRow *)item {
   if (self.viewFor) return self.viewFor(item);
-  MVOutlineCell *cell = [outlineView makeViewWithIdentifier:@"outlineRow" owner:nil] ?: MVNewOutlineCell();
+  // a cell made at each size, kept apart by it: one made before at another stays as it was made
+  NSString *made = [NSString stringWithFormat:@"outlineRow%g", _font.pointSize];
+  MVOutlineCell *cell = [outlineView makeViewWithIdentifier:made owner:nil] ?: MVNewOutlineCell(_font, made);
   cell.imageView.image = item.symbol ? [NSImage imageWithSystemSymbolName:item.symbol accessibilityDescription:nil] : nil;
   cell.imageView.contentTintColor = item.tint ?: NSColor.secondaryLabelColor;
   cell.textField.stringValue = item.title ?: @"";

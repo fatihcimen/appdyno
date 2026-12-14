@@ -30,6 +30,11 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nonatomic, copy, nullable) NSString *filter;
 /// The height of every row, 22 points unless set, before its rows are given.
 @property(nonatomic) CGFloat rowHeight;
+/// The size of its rows' own words unless it is given a font.
+extern const CGFloat MVOutlineFontSize;
+/// Its rows' own lines' font, the system's at that size unless set. Set, each row is as tall as a line of it with the room
+/// a line has at 12, and the rows in sight are drawn again, what stands open and chosen kept.
+@property(nonatomic) NSFont *font;
 /// What a row shows, where its own line of a symbol, a name and a detail will not do; nil, that line. Given the row as it
 /// stands, a filter's copy under a filter, which has the key of the row it copies.
 @property(nonatomic, copy, nullable) NSView * (^viewFor)(MVOutlineRow *row);

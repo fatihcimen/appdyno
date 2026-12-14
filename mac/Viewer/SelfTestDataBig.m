@@ -1,6 +1,7 @@
 // The Data pane with a big app's data: a container of 2,000 files told, all opened and filtered, and a query of 5,000
 // rows shown and scrolled through, each within a hitch; its search and ⌘F into it, Copy as CSV as a sheet reads it, and
 // what a write does said under Value.
+#import "Choices.h"
 #import "DataPane.h"
 #import "SelfTest.h"
 #import "WindowParts.h"
@@ -88,6 +89,26 @@ static void checkBigGrid(MVWindow *window, MVDataPane *pane) {
   MVJudgeTime(@"speed: a query of 5,000 rows shown and scrolled to its last, each within a hitch", shown < 100 && scrolled < 100, [NSString stringWithFormat:@"shown %.1f ms, scrolled %.1f ms", shown, scrolled]);
 }
 
+/// Settings › Text's size chosen with 5,000 rows shown: the grid's rows, its columns and the files' rows grow by it, each
+/// within a hitch, and Small takes them back.
+static void checkSize(MVWindow *window, MVDataPane *pane) {
+  MVDataGrid *grid = [pane valueForKey:@"_grid"];
+  MVOutline *tree = [pane valueForKey:@"_tree"];
+  NSTableView *table = grid.tableView;
+  CGFloat rows = table.rowHeight, files = tree.rowHeight, wide = table.tableColumns[1].width;
+  double grown = MVShownMs(window.nsWindow, ^{
+    MVSetPaneText(MVPaneTextLarge);
+  });
+  NSString *large = [NSString stringWithFormat:@"grid %.0f pt, rows %.0f, column %.0f; files %.0f pt, rows %.0f", grid.font.pointSize, table.rowHeight, table.tableColumns[1].width, tree.font.pointSize, tree.rowHeight];
+  BOOL grew = grid.font.pointSize == 2 * MVDataGridFontSize && table.rowHeight > rows && table.tableColumns[1].width > wide && tree.font.pointSize == 2 * MVOutlineFontSize && tree.rowHeight > files;
+  double back = MVShownMs(window.nsWindow, ^{
+    MVSetPaneText(MVPaneTextSmall);
+  });
+  BOOL again = table.rowHeight == rows && table.tableColumns[1].width == wide && tree.rowHeight == files && table.numberOfRows == 5000;
+  MVCheck(@"text size: Large reaches the open Data pane, its grid's and files' rows and columns grown, and Small takes them back", grew && again, [NSString stringWithFormat:@"%@; back to rows %.0f and %.0f", large, table.rowHeight, tree.rowHeight]);
+  MVJudgeTime(@"speed: the text size changed with 5,000 rows shown in the Data pane, and back, each within a hitch", grown < 100 && back < 100, [NSString stringWithFormat:@"Large %.1f ms, Small %.1f ms", grown, back]);
+}
+
 /// Copy as CSV: a field that holds a comma, a quote or a line's end quoted, its quotes doubled, a cell of none empty, a
 /// record ended as RFC 4180 ends it; and the button says it copied. Told after the 5,000 rows above, scrolled to their
 /// last: two rows in their place stand drawn, where the table asked the two for row 4,990.
@@ -127,6 +148,7 @@ static void checkWrites(MVDataPane *pane) {
 void MVCheckDataBig(MVWindow *window, MVDataPane *pane) {
   checkBigTree(window, pane);
   checkBigGrid(window, pane);
+  checkSize(window, pane);
   checkCsv(window, pane);
   checkWrites(pane);
 }

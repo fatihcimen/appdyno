@@ -16,8 +16,8 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)shade;
 @end
 
-/// A row's cell: its symbol, its name and its detail on one line.
-MVOutlineCell *MVNewOutlineCell(void);
+/// A row's cell: its symbol, its name and its detail on one line, at `font`, its symbol in step with it.
+MVOutlineCell *MVNewOutlineCell(NSFont *font, NSString *identifier);
 /// A row that tells its cells when it is chosen or let go, and when its selection is drawn as the keyboard's or not.
 NSTableRowView *MVOutlineRowIn(NSTableView *table);
 

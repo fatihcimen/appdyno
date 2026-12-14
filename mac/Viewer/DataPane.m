@@ -4,6 +4,8 @@
 // is set or removed as the person's own, which stays. Values that look like
 // secrets are hidden until the person asks for real ones, as Copy as cURL with Real Values has it.
 #import "DataPane.h"
+#import "Choices.h"
+#import "LogText.h"
 #import "Place.h"
 #import "RowCopy.h"
 #import "Window.h"
@@ -69,8 +71,17 @@ static NSString *const kParts[] = {@"files", @"prefs", @"sql"};
                                                      constant:-kNoteInset],
     ]];
     [self showPart:MVDataFiles];
+    [self fontsChanged:nil];
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(fontsChanged:) name:MVPaneFontsChanged object:nil];
   }
   return self;
+}
+
+/// The size Settings › Text chose: the files' rows, the file's text and the grid's rows at it, what was open still open.
+- (void)fontsChanged:(nullable NSNotification *)note {
+  _tree.font = MVPaneFont(MVOutlineFontSize, NSFontWeightRegular);
+  _text.font = MVPaneMono(MVLogFontSize, NSFontWeightRegular);
+  _grid.font = MVPaneDigits(MVDataGridFontSize, NSFontWeightRegular);
 }
 
 /// The outline of the part shown, the search that filters it over it, and what it says where the search keeps no row.
