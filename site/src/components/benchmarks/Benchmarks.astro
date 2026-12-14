@@ -1,0 +1,102 @@
+---
+import { bench } from '../../i18n/benchmarks/index.ts';
+import Page from '../../layouts/Page.astro';
+import { HEADINGS, inline, readmeTable } from '../../repo.ts';
+import { pathIn, type Lang } from '../../site.ts';
+import Table from './Table.astro';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const b = bench[lang];
+const speed = readmeTable(lang, HEADINGS.speed[lang]);
+const apps = readmeTable(lang, HEADINGS.apps[lang]);
+const doc = (path: string) => pathIn(lang, path);
+const columns = (count: number, from: number) => Array.from({ length: count - from }, (_, i) => i + from);
+---
+
+<Page lang={lang} title={b.title} description={b.description} path="/benchmarks/" crumb={b.crumb}>
+  <div class="wrap top">
+    <h1>{b.heading}</h1>
+    <p class="sub">{b.sub}</p>
+  </div>
+
+  <section class="section" aria-labelledby="speed">
+    <div class="wrap grid">
+      <div class="side">
+        <h2 id="speed">{b.speed.title}</h2>
+        <h3>{b.method}</h3>
+        <p set:html={inline(speed.before)} />
+      </div>
+      <div class="body">
+        <Table table={speed} caption={b.speed.title} numeric={columns(speed.head.length, 1)} />
+        {speed.after.map((paragraph) => <p set:html={inline(paragraph)} />)}
+        <p><a href={doc('/docs/reference/perf/') + (lang === 'en' ? '#speed' : '#hız')}>{b.speed.link} →</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="apps">
+    <div class="wrap grid">
+      <div class="side">
+        <h2 id="apps">{b.apps.title}</h2>
+        <h3>{b.method}</h3>
+        <p set:html={inline(apps.before)} />
+      </div>
+      <div class="body">
+        <Table table={apps} caption={b.apps.title} numeric={[2, 3]} />
+        {apps.after.map((paragraph) => <p set:html={inline(paragraph)} />)}
+        <p><a href={doc('/docs/guides/performance/')}>{b.apps.link} →</a></p>
+      </div>
+    </div>
+  </section>
+</Page>
+
+<style>
+  .top {
+    padding-block: var(--s-8) var(--s-6);
+    display: grid;
+    gap: var(--s-3);
+  }
+  .sub {
+    font-size: var(--t-lede);
+    color: var(--ink-2);
+    max-width: 46rem;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr);
+    gap: var(--s-6) var(--s-8);
+  }
+  .side {
+    display: grid;
+    gap: var(--s-3);
+    align-content: start;
+  }
+  .side h3 {
+    margin-top: var(--s-4);
+    font-size: var(--t-body);
+    font-family: var(--f-ui);
+    letter-spacing: 0;
+  }
+  .side p {
+    color: var(--ink-2);
+    font-size: var(--t-small);
+  }
+  .body {
+    display: grid;
+    gap: var(--s-4);
+    align-content: start;
+    min-width: 0;
+  }
+  .body > p {
+    color: var(--ink-2);
+    max-width: var(--w-text);
+  }
+  @media (max-width: 900px) {
+    .grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

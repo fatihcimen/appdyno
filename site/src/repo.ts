@@ -50,8 +50,16 @@ export const tableUnder = (text: string, heading: string) => {
     .trim()
     .split(/\n\s*\n/)
     .pop();
+  // what the section says after the table, a paragraph at a time, up to the next heading
+  const next = lines.findIndex((line, i) => i > start && /^#{1,6} /.test(line));
+  const after = lines
+    .slice(end < 0 ? lines.length : end, next < 0 ? undefined : next)
+    .join('\n')
+    .split(/\n\s*\n/)
+    .map((paragraph) => paragraph.trim())
+    .filter(Boolean);
   // the paragraph leads into the table with a colon; standing under it, it ends as a sentence
-  return { head, rows, before: (before ?? '').replace(/:\s*$/, '.') };
+  return { head, rows, before: (before ?? '').replace(/:\s*$/, '.'), after };
 };
 
 /** A table of the README, in a language, by its heading there. */
@@ -84,4 +92,5 @@ export const inline = (md: string) =>
 export const HEADINGS = {
   speed: { en: 'Speed', tr: 'Hız' },
   apps: { en: 'On real apps', tr: 'Gerçek uygulamalarda' },
+  clients: { en: 'MCP clients', tr: 'MCP istemcileri' },
 } as const;

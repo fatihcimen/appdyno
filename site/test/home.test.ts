@@ -46,6 +46,7 @@ test('a table is read from under its heading, with the paragraph that says what 
       ['read', '2'],
     ],
     before: 'Run on a Mac.',
+    after: ['After.'],
   });
   assert.throws(() => tableUnder(text, 'Size'), /no heading/);
   assert.throws(
