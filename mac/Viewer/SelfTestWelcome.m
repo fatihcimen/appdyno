@@ -244,18 +244,22 @@ static void checkMovie(NSString *_Nullable fixtures) {
   MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
   [hub show:@{@"devices": @[],
               @"kinds": kinds(YES, YES)}];
-  [hub openWelcome:nil];
-  MVPump(0.1);
+  // the movie's frame is read off the main thread, the first time in the process too
+  double stillHeld = MVLongestHold(0.1, ^{ [hub openWelcome:nil]; }, nil);
   NSView *page = hub.welcomePage;
   MVWelcomeStage *stage = [page valueForKey:@"_stage"];
   NSView *card = [page valueForKey:@"_card"];
   BOOL stood = stepsStand(hub);
-  CALayer *dragon = [stage valueForKey:@"_dragon"];
+  CALayer *dragon = [stage valueForKey:@"_dragon"], *art = [stage valueForKey:@"_art"];
   CAGradientLayer *sweep = [stage valueForKey:@"_sweep"];
-  // its still is the movie's last frame, which comes when it is read
+  [hub.room.window layoutIfNeeded];
+  double placed = art.position.x;
+  // its still is the movie's last frame, which comes when it is read, where the dragon was placed to stand
   BOOL drawn = MVPumpUntil(10, ^BOOL {
     return dragon.contents != nil;
   });
+  [hub.room.window layoutIfNeeded];
+  BOOL inPlace = drawn && art.position.x == placed && ![[stage valueForKey:@"_alone"] boolValue];
   NSUInteger moved = sweep.animationKeys.count + card.layer.animationKeys.count + [[stage valueForKey:@"_glow"] animationKeys].count + [[stage valueForKey:@"_dim"] animationKeys].count;
   BOOL ended = ![stage valueForKey:@"_player"] && ![dragon isKindOfClass:AVPlayerLayer.class] && [sweep.locations isEqual:@[@0, @1, @1]] && (!card.layer || card.layer.opacity == 1);
   MVCheck(still, stood && ended && !moved, [NSString stringWithFormat:@"steps at once %d, the end %d, animations %lu, the dragon's still drawn %d", stood, ended, (unsigned long)moved, drawn]);
@@ -274,6 +278,10 @@ static void checkMovie(NSString *_Nullable fixtures) {
   MVCheck(moving, stood && !waited && plays, [NSString stringWithFormat:@"steps at once %d, a player in the opening pass %d, a player later %d", stood, waited, plays]);
   [hub skipWelcome:nil];
   MVPump(0.3);
+  double movingHeld = MVLongestHold(1, ^{ [hub openWelcome:nil]; }, nil);
+  [hub skipWelcome:nil];
+  MVPump(0.3);
+  MVCheck(@"welcome: with its movie no pass of its begin holds the main thread 100 ms, still or moving, and its still comes where the dragon was placed", stillHeld < 100 && movingHeld < 100 && inPlace, [NSString stringWithFormat:@"still %.1f ms, moving %.1f ms of the main thread's CPU, the still in place %d", stillHeld, movingHeld, inPlace]);
   MVWelcomeMovie(nil);
   MVResetFirstRun();
 }
