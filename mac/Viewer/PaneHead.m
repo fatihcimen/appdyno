@@ -26,6 +26,14 @@ NSTextField *MVPaneHeading(NSString *text) {
 }
 @end
 
+NSTextField *_Nullable MVFirstWords(NSView *view) {
+  for (NSView *sub in view.subviews) {
+    NSTextField *found = [sub isKindOfClass:NSTextField.class] ? (NSTextField *)sub : MVFirstWords(sub);
+    if (found) return found;
+  }
+  return nil;
+}
+
 NSView *MVPaneGap(void) {
   NSView *gap = [MVGapView new];
   // a list that takes the room takes it first; with none shown, what follows still stands at the pane's foot

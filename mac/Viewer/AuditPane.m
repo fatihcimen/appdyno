@@ -114,15 +114,6 @@ static NSString *stateWords(NSDictionary *m) {
   return [NSString stringWithFormat:@"%@\n%@", head, MVWord(@"More were found than listed: the audit stopped at its limit")];
 }
 
-/// The first words of a view, as the card of nothing found has one line to say.
-static NSTextField *_Nullable wordsIn(NSView *view) {
-  for (NSView *sub in view.subviews) {
-    NSTextField *found = [sub isKindOfClass:NSTextField.class] ? (NSTextField *)sub : wordsIn(sub);
-    if (found) return found;
-  }
-  return nil;
-}
-
 @implementation MVAuditPane
 
 @synthesize onSend = _onSend, watching = _watching, head = _head;
@@ -164,7 +155,7 @@ static NSTextField *_Nullable wordsIn(NSView *view) {
     _card = MVCardInset(card, 8, 12);
     _card.hidden = YES;
     _none = MVEmptyCard(@"info.circle", @"");
-    _noneWords = wordsIn(_none);
+    _noneWords = MVFirstWords(_none);
     _none.hidden = YES;
     _list = [MVList new];
     _list.accessibilityLabel = MVWord(@"Accessibility findings");

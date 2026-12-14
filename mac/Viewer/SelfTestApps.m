@@ -2,10 +2,40 @@
 // stands under Install, at the column's edge.
 #import "AppsPane.h"
 #import "SelfTest.h"
+#import "Wait.h"
 #import "WindowParts.h"
+#import "Words.h"
+
+/// What the pane says where it lists no app: the apps read, or a card's words; none where it lists some.
+static NSString *saysOfNone(MVAppsPane *pane) {
+  MVWaitView *reading = [pane valueForKey:@"_reading"];
+  NSView *card = [pane valueForKey:@"_noApps"];
+  if (!reading.hidden) return [NSString stringWithFormat:@"%@%@", reading.words, reading.indicator.style == NSProgressIndicatorStyleSpinning ? @" (spinner)" : @""];
+  return card.hidden ? @"" : [[pane valueForKey:@"_noAppsWords"] stringValue];
+}
+
+/// Before the first list it says the apps are being read, with a spinner, and never that there are none; a filter that
+/// finds none says so by its words; a device with none of the person's says that.
+static void checkAppsNone(MVWindow *window) {
+  NSString *first = saysOfNone([MVAppsPane new]);
+  MVCheck(@"apps: before the first list, the pane says the apps are being read, with a spinner, and not that there are none", [first isEqual:[MVWord(@"Reading apps…") stringByAppendingString:@" (spinner)"]], first);
+  MVAppsPane *pane = window.inspector.apps;
+  NSSearchField *filter = [pane valueForKey:@"_filter"];
+  [window.inspector showApps:@{@"apps": @[@{@"id": @"dev.appdyno.fixture",
+                                            @"name": @"appdyno fixture",
+                                            @"own": @YES}]}];
+  filter.stringValue = @"zzz";
+  [NSApp sendAction:filter.action to:filter.target from:filter];
+  NSString *none = saysOfNone(pane);
+  filter.stringValue = @"";
+  [window.inspector showApps:@{@"apps": @[]}];
+  NSString *empty = saysOfNone(pane);
+  MVCheck(@"apps: a filter that finds no app says so by its words, and a device with no app says it has none of yours", [none isEqual:MVFormat(@"No app matches “%@”", @[@"zzz"])] && [empty isEqual:MVWord(@"No apps of your own on this device yet.")], [NSString stringWithFormat:@"%@ | %@", none, empty]);
+}
 
 void MVCheckAppsRead(MVWindow *window) {
   [window showPane:MVPaneApps];
+  checkAppsNone(window);
   NSArray *apps = @[@{@"id": @"com.apple.Preferences", @"name": @"Settings", @"version": @"1.0"},
                     @{@"id": @"dev.appdyno.fixture",
                       @"name": @"appdyno fixture",

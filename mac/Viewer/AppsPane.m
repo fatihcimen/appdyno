@@ -1,7 +1,9 @@
 // The Apps pane: the device's apps, launched, quit or removed, and a package installed by `manage_app install`, the op an
 // agent calls, through the parent: dropped here or on the device, chosen by Install… or from the builds found on this Mac.
 #import "AppsPane.h"
+#import "PaneHead.h"
 #import "Place.h"
+#import "Wait.h"
 #import "Window.h"
 #import "Words.h"
 
@@ -39,6 +41,10 @@ void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {
 @implementation MVAppsPane {
   MVList *_apps;
   NSView *_noApps, *_appsGap;
+  /// What the card of no app says: none of the person's own on the device, or none the filter finds.
+  NSTextField *_noAppsWords;
+  /// The apps awaited, before the parent's first list: a list of none said nothing of them yet.
+  MVWaitView *_reading;
   NSArray<NSDictionary *> *_appList;
   NSSearchField *_filter;
   NSTextField *_appsNote;
@@ -69,6 +75,9 @@ void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {
     _filter.accessibilityLabel = MVWord(@"Filter apps");
     _apps = [MVList new];
     _noApps = MVEmptyCard(@"square.grid.2x2", @"No apps of your own on this device yet.");
+    _noAppsWords = MVFirstWords(_noApps);
+    _reading = MVNewWait(MVStyleSub, MVInspectorWidth);
+    _reading.words = MVWord(@"Reading apps…");
     __weak MVAppsPane *weak = self;
     _apps.onSelect = ^(MVRow *row) {
       [weak enableAppButtons:row != nil];
@@ -95,7 +104,7 @@ void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {
     _appsGap = [NSView new];
     [_appsGap setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
     [_apps setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
-    NSStackView *stack = MVPaneFill(self, @[_filter, _noApps, _apps, _appsGap, _appsNote], 8);
+    NSStackView *stack = MVPaneFill(self, @[_filter, _reading, _noApps, _apps, _appsGap, _appsNote], 8);
     [stack setCustomSpacing:12 afterView:_appsNote];
     // the first pass shows the filter and the list; the app's buttons, Install with the builds, and Fresh with the answer
     // come a part a pass once the pane is first in a window: all in the first, its pull-down's and checkbox's first
@@ -113,6 +122,7 @@ void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {
     // where a drop would land is ringed while one is over it, as the system's own drop targets are
     self.wantsLayer = YES;
     self.layer.cornerRadius = 8;
+    [self filterChanged:nil];
   }
   return self;
 }
@@ -164,7 +174,12 @@ void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {
   }
   _apps.rows = rows;
   _apps.hidden = rows.count == 0;
-  _noApps.hidden = _appsGap.hidden = rows.count > 0;
+  // the apps are read before any card says there are none; then none of the person's own, or none the filter finds
+  BOOL told = _appList != nil;
+  _reading.hidden = told;
+  _appsGap.hidden = rows.count > 0;
+  _noApps.hidden = !told || rows.count > 0;
+  _noAppsWords.stringValue = needle.length && _appList.count ? MVFormat(@"No app matches “%@”", @[needle]) : MVWord(@"No apps of your own on this device yet.");
   [_apps selectKey:chosen];
   [self enableAppButtons:_apps.selected != nil];
 }

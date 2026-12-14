@@ -31,6 +31,8 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)refreshNow;
 @end
 
+/// The first words a view holds, as the one line of an empty card, which a pane says anew as what it shows changes.
+NSTextField *_Nullable MVFirstWords(NSView *view);
 /// The room a column has to spare, taken only where nothing else in it takes it: a pane's foot stays at its foot.
 NSView *MVPaneGap(void);
 /// A pane's foot: `leading` at its leading edge, and `trailing` at its trailing one, the primary action last, as a Mac's
