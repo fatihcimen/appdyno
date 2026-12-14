@@ -14,7 +14,8 @@ import { hubChoices, HubList, NOTHING_MADE, problemOf } from './hub-list.js';
 import { hubPaths } from './hub-paths.js';
 import { HubRoom } from './hub-room.js';
 import { Parent } from './parent.js';
-import { checkCreate, FOCUS_SIGNAL, noticesOn, setNotices, type ServerContext } from '@appdyno/ops';
+import { checkCreate, FOCUS_SIGNAL, noticesOn, type ServerContext } from '@appdyno/ops';
+import { settingsAsked } from './settings.js';
 
 export type HubRun = {
   /** A person asked for the keyboard. */
@@ -232,7 +233,9 @@ export async function runHub(ctx: ServerContext, o: HubRun): Promise<number> {
     },
     cancel: (m) => makings.get(m.ask ?? m.kind)?.abort(),
     clients: (m) => o.services?.act(m, (said) => link.send({ op: 'clients', ...said })),
-    notices: (m) => setNotices(m.on),
+    // Settings' asks, each answered with how things stand after it
+    notices: (m) => settingsAsked(m, (told) => link.send(told)),
+    figma: (m) => settingsAsked(m, (told) => link.send(told)),
     path: (m) => paths.ask(m),
   };
   let leaving = false;

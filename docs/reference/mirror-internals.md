@@ -263,7 +263,7 @@ What it takes:
 | `detach`     | Let the source go; the window stays.                                                                          |
 | `element`    | What is under the pointer.                                                                                    |
 | `flow`       | The steps of the recording.                                                                                   |
-| `hub`        | The hub's list and what the chosen device shows.                                                              |
+| `hub`        | The hub's list and what the chosen device shows; to Settings, how Figma's token and notices stand.            |
 | `logs`       | New lines of the app's log, or a new start.                                                                   |
 | `mark`       | Time from now to the next changed frame.                                                                      |
 | `measured`   | The result of a measure.                                                                                      |
@@ -302,7 +302,7 @@ What it says:
 | `fired`     | The answer to a test's menu item.                       |
 | `first`     | The first picture of a source.                          |
 | `hover`     | The pointer rests here.                                 |
-| `hub`       | A hub action, as `action` names it.                     |
+| `hub`       | A hub action, as `action` names it, Settings' too.      |
 | `inspect`   | The element inspector went on or off.                   |
 | `key`       | A key went down or up.                                  |
 | `lost`      | The stream was lost, and if it can come back.           |

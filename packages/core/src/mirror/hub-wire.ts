@@ -1,6 +1,7 @@
 import type { NewDevice } from '../virtual.js';
 import type { PathAsk } from './path-wire.js';
 import type { PoolAsk } from './pool-wire.js';
+import type { SettingsAsk } from './settings-wire.js';
 
 /** A device being made: its kind, and `ask`, the window's name for it, which what is told of it carries. */
 type Making = { kind: string; ask?: string };
@@ -18,10 +19,9 @@ export type HubAction =
   | ({ action: 'new' } & NewDevice & Making)
   /** The sheet's Cancel, or the Stop on the row of one that downloads: what it downloads stops, and none is made. */
   | ({ action: 'cancel' } & Making)
-  /** The app's switch for the notices of a device that waits for a person. */
-  | { action: 'notices'; on: boolean }
   | { action: 'choices'; kind: string }
   | PathAsk
+  | SettingsAsk
   | (PoolAsk & {
       action: 'clients';
       /** What a Clients, Tools or Connect pane asks of the hub's services, with what it gives. */

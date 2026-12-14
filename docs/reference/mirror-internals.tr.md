@@ -263,7 +263,7 @@ Aldıkları:
 | `detach`     | Kaynağı bırak; pencere kalır.                                                                                       |
 | `element`    | İmlecin altında ne olduğu.                                                                                          |
 | `flow`       | Kaydın adımları.                                                                                                    |
-| `hub`        | Hub'ın listesi ve seçilen cihazın gösterdiği.                                                                       |
+| `hub`        | Hub'ın listesi ve seçilen cihazın gösterdiği; Ayarlar'a, Figma token'ı ve bildirimlerin durumu.                     |
 | `logs`       | Uygulama logunun yeni satırları ya da yeni bir başlangıç.                                                           |
 | `mark`       | Şimdiden bir sonraki değişen kareye kadar geçen süre.                                                               |
 | `measured`   | Bir ölçümün sonucu.                                                                                                 |
@@ -302,7 +302,7 @@ Söyledikleri:
 | `fired`     | Bir testin menü öğesine yanıt.                              |
 | `first`     | Bir kaynağın ilk görüntüsü.                                 |
 | `hover`     | İmleç burada duruyor.                                       |
-| `hub`       | `action`'ın adını verdiği bir hub işlemi.                   |
+| `hub`       | `action`'ın adını verdiği hub işlemi, Ayarlar'ınki de.      |
 | `inspect`   | Öğe denetçisi açıldı ya da kapandı.                         |
 | `key`       | Bir tuşa basıldı ya da tuş bırakıldı.                       |
 | `lost`      | Yayın kayboldu ve geri gelip gelemeyeceği.                  |

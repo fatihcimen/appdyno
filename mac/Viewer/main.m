@@ -13,6 +13,7 @@
 #endif
 #import "ProblemReport.h"
 #import "RunPage.h"
+#import "Settings.h"
 #import "Viewer.h"
 #import "Window.h"
 #import <CoreGraphics/CoreGraphics.h>
@@ -204,6 +205,8 @@ static MVApp *gApp;
     [self handle:op message:m];
   }];
   MV_PROBE(if ([op isEqual:@"poke"]) MVProbeAction(m, MVNowMs()));
+  // what Settings asked of the parent is the whole process's, whichever stage asked it
+  if ([op isEqual:@"hub"] && MVSettingsHeard(m)) return;
   NSString *name = m[@"stage"];
   if (_hub && !name) return [self handleHub:op message:m];
   MVStage *stage = [self stageNamed:name];

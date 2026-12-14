@@ -7,8 +7,13 @@ NS_ASSUME_NONNULL_BEGIN
 @interface MVSettings : NSObject
 @property(class, readonly) MVSettings *shared;
 @property(nonatomic, readonly, nullable) NSWindow *window;
+/// Whether a person is told, unasked, that a device waits for them, as the parent last said: on until it says.
+@property(nonatomic, readonly) BOOL noticesOn;
 - (void)show;
 @end
+
+/// What the parent answered an ask of Settings with, from whichever stage asked: taken here, or no answer of Settings.
+BOOL MVSettingsHeard(NSDictionary *message);
 
 /// The app's own items of every window's menu, About, Check for Updates and Settings: run from the app, its own process
 /// looks for releases, and the hub's window shows what it found.

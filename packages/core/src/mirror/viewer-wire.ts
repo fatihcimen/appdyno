@@ -6,6 +6,7 @@ import type { HubStarted, MeasuredTold, NetworkToldMore, PushState } from './pan
 import type { PathTold } from './path-wire.js';
 import type { Poke } from './poke-wire.js';
 import type { MotionWatch } from './port.js';
+import type { SettingsTold } from './settings-wire.js';
 
 /**
  * The viewer's wire, by name: what it takes and what it says. Both sides pass over a name they do not know, so one
@@ -253,6 +254,7 @@ export type ViewerOrder = Staged &
     | { op: 'hub'; made: Record<string, unknown> }
     /** How far along making one is, as its download goes: `done` from 0 to 1, where that is known. */
     | { op: 'hub'; making: { kind: string; said: string; done?: number; ask?: string } }
+    | SettingsTold
     | {
         op: 'logs';
         reset?: boolean;

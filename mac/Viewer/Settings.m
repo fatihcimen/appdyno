@@ -3,6 +3,7 @@
 // is updated by `appdyno update`, which the hub runs for a look.
 #import "Settings.h"
 #import "Defaults.h"
+#import "Figma.h"
 #import "HubParts.h"
 #import "Place.h"
 #import "ProblemReport.h"
@@ -65,6 +66,17 @@ NSDictionary *MVAboutOptions(void) {
            NSAboutPanelOptionCredits: [[NSAttributedString alloc] initWithString:MVWord(how) attributes:look]};
 }
 
+@interface MVSettings ()
+@property(nonatomic, readwrite) BOOL noticesOn;
+@end
+
+BOOL MVSettingsHeard(NSDictionary *message) {
+  if ([message[@"figma"] isKindOfClass:NSDictionary.class]) [MVFigma.shared heard:message[@"figma"]];
+  else if ([message[@"notices"] isKindOfClass:NSNumber.class]) MVSettings.shared.noticesOn = [message[@"notices"] boolValue];
+  else return NO;
+  return YES;
+}
+
 @implementation MVSettings {
   MVOffscreenWindow *_window;
   NSButton *_byItself;
@@ -77,6 +89,11 @@ NSDictionary *MVAboutOptions(void) {
     one = [MVSettings new];
   });
   return one;
+}
+
+- (instancetype)init {
+  if ((self = [super init])) _noticesOn = YES;
+  return self;
 }
 
 - (NSWindow *)window {
