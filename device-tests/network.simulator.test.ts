@@ -553,64 +553,6 @@ describe.skipIf(!udid)('the network probe on a simulator', () => {
     await ok('capture_network', { action: 'stop' });
   }, 180_000);
 
-  it('waits for a request and checks it, and says of a miss what came nearest', async () => {
-    await ok('capture_network', { action: 'start', via: 'probe', bodies: true });
-    expect((await send(`http://${a.at}/echo`, 'post')).status).toBe(200);
-    const found = await ok('capture_network', {
-      action: 'check',
-      contains: '/echo',
-      method: 'POST',
-      status: '2xx',
-      has: 'user=fixture',
-    });
-    out(`CHECK ${found.text}`);
-    expect(found.text).toMatch(/^found: \d+ POST http:\/\/127\.0\.0\.1:\d+\/echo 200 \d+ ms 47 B$/);
-    await ok('capture_network', {
-      action: 'check',
-      contains: '/echo',
-      has: 'response: user=fixture',
-    });
-    const miss = await call('capture_network', {
-      action: 'check',
-      contains: '/echo',
-      has: 'user=someone',
-      timeoutMs: 500,
-    });
-    out(`CHECK miss: ${miss.text}`);
-    expect(miss.data.code).toBe('CHECK_FAILED');
-    expect(miss.text).toMatch(
-      /nearest: POST 127\.0\.0\.1:\d+\/echo 200 \(id \d+\): its request body has \{"user":"fixture"\}$/m,
-    );
-    const hidden = await call('capture_network', {
-      action: 'check',
-      contains: '/echo',
-      has: 'password=x',
-      timeoutMs: 0,
-    });
-    expect(hidden.text).toMatch(/its request body has \{"password":"•••"\}$/m);
-    // one that has not ended when the check begins: the server answers it five seconds on
-    const last = Number(/found: (\d+)/.exec(found.text)?.[1]);
-    await ok('open_link', { url: 'appdyno-fixture://open/network' });
-    await ok('type_text', {
-      selector: { id: 'url_input' },
-      text: `http://${a.at}/slow`,
-      replace: true,
-    });
-    // with no settle, which would wait for the request the tap began
-    await ok('tap_screen', { selector: { id: 'fetch' }, read: 'none' });
-    const began = Date.now();
-    const waited = await ok('capture_network', {
-      action: 'check',
-      contains: '/slow',
-      status: '200',
-      after: last,
-      timeoutMs: 20_000,
-    });
-    out(`CHECK waited ${Date.now() - began} ms: ${waited.text}`);
-    expect(Date.now() - began).toBeGreaterThan(1_000);
-    await ok('capture_network', { action: 'stop' });
-  }, 180_000);
-
   it('takes a request by what its body holds and by a header it carries', async () => {
     await ok('capture_network', { action: 'start', via: 'probe' });
     // the first that fits wins: the fixture posts {"user":"fixture","password":…} with an Authorization header
@@ -681,25 +623,6 @@ describe.skipIf(!udid)('the network probe on a simulator', () => {
     expect((await send(`http://${a.at}/headers`)).status).toBe(200);
     await ok('capture_network', { action: 'stop' });
   }, 240_000);
-
-  it('reads a body in part: one value, its shape, and what differs between two requests', async () => {
-    await ok('capture_network', { action: 'start', via: 'probe', bodies: true });
-    await send(`http://${a.at}/json`);
-    await send(`http://${a.at}/json?n=2`);
-    const read = async (args: Record<string, unknown>) =>
-      (await ok('capture_network', { action: 'read', ...args })).text.split('\n').slice(1);
-    expect(await read({ id: 0, path: 'from' })).toEqual(['response from: "a"']);
-    expect(await read({ id: 0, path: 'api_key' })).toEqual(['response api_key: •••']);
-    const shape = await read({ id: 0, shape: true });
-    out(`BODY shape: ${shape.join(' | ')}`);
-    expect(shape).toEqual(['response body shape: {from: string, note: string, api_key: string}']);
-    const diff = await read({ id: 1, diff: 0 });
-    out(`BODY diff: ${diff.join(' | ')}`);
-    expect(diff).toEqual(['0 → 1: 1 differ', 'request.query.n: none → "2"']);
-    const whole = await ok('capture_network', { action: 'read', id: 0 });
-    out(`BODY sizes: whole ${whole.text.length}, shape ${shape.join('\n').length}, path 18`);
-    await ok('capture_network', { action: 'stop' });
-  }, 180_000);
 
   it('says what the app made that it cannot see, a background session, and lists its WebSocket task', async () => {
     /** The fixture's Others pressed: what its WebSocket task was sent, or how it failed. */

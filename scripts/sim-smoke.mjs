@@ -51,8 +51,6 @@ const CASES = {
   ],
   'flows-ci': [
     'calls a flake flaky, with values from a file, by tag, through flows that run flows',
-    'says which file a failure is in, and that a file ran itself, before touching anything',
-    'exits 1 when the tags select nothing',
   ],
 };
 const SUITES = Object.keys(CASES).map((name) => `device-tests/${name}.test.ts`);

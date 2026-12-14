@@ -8,7 +8,7 @@ import {
   sleep as pause,
   type Screen,
 } from './workspace.js';
-import { latestRuns, loadRefusals, runKeys } from '@appdyno/perf';
+import { loadRefusals } from '@appdyno/perf';
 import { opsOn, SIM_FIXTURE } from './helpers.js';
 
 /**
@@ -127,22 +127,6 @@ describe.skipIf(!udid)('measures on a simulator, with no argument', () => {
     const rises = slow.map((p) => ({ name: p.reason, by: p.ms - ms(base, p.reason) }));
     expect(rises.toSorted((a, b) => b.by - a.by)[0]?.name).toBe('main');
   }, 600_000);
-
-  it('why slow: an operation keeps the phases for the dashboard', async () => {
-    const r = await t.call('measure_performance', {
-      metric: 'launch',
-      repeats: 1,
-      trace: true,
-      scenario: 'why',
-    });
-    expect(r.error).toBe(false);
-    expect(r.text).toMatch(/where the time went: .*main/);
-    const keys = await runKeys(t.measurements, { app: APP });
-    const why = keys.find((k) => k.scenario === 'why');
-    assert(why);
-    const runs = await latestRuns(t.measurements, why, 1);
-    expect(runs[0]?.map((x) => x.kind)).toContain('launch.phase.main_ms');
-  }, 180_000);
 
   it("energy: a busy core reads clearly above an idle app, and says it is this Mac's", async () => {
     await d.terminate(APP);

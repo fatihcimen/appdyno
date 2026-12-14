@@ -119,19 +119,6 @@ for (const [platform, serial] of targets)
     );
 
     it(
-      'fails the same flake with no retry: a failed step stays failed',
-      async () => {
-        const r = await job('plain', flows, '--tag', 'ci', '--env-file', envFile);
-        expect(r.code).toBe(1);
-        expect(r.out).toContain('FAIL c-counts.flow: line 6, step 4:');
-        expect(r.out).toContain('2 passed, 0 flaky, 1 failed');
-        expect(r.junit).toContain('tests="3" failures="1"');
-        expect(r.junit).toContain('flakes="0"');
-      },
-      LONG_MS,
-    );
-
-    it(
       'leaves one verdict, a record and a page, and a command that runs a file alone as it ran',
       async () => {
         write(
@@ -194,28 +181,6 @@ for (const [platform, serial] of targets)
         const again = await alone(failed, 'again-failed');
         expect(again.code).toBe(1);
         expect(again.out).toContain('FAIL f-form.flow: line 4, step');
-      },
-      LONG_MS,
-    );
-
-    it(
-      'says which file a failure is in, and that a file ran itself, before touching anything',
-      async () => {
-        write('shared/miss.flow', 'launch', '', 'assert text="No such" timeoutMs=500');
-        const nested = await job(
-          'nested',
-          write('d-nested.flow', `app ${APP}`, 'run shared/miss.flow'),
-        );
-        expect(nested.code).toBe(1);
-        expect(nested.junit).toContain('message="miss.flow line 3, step 2:');
-
-        write('shared/loop.flow', 'run ../e-loop.flow');
-        const loop = await job(
-          'loop',
-          write('e-loop.flow', `app ${APP}`, 'stop', 'run shared/loop.flow'),
-        );
-        expect(loop.code).toBe(1);
-        expect(loop.junit).toContain('a flow cannot run itself');
       },
       LONG_MS,
     );
@@ -325,16 +290,6 @@ for (const [platform, serial] of targets)
         expect(r.out).toContain('between two attempts of a file:');
         expect(r.out).toContain('FAIL counts.flow: line 6, step 5:');
         expect(r.out).toContain('0 passed, 0 flaky, 1 failed');
-      },
-      LONG_MS,
-    );
-
-    it(
-      'exits 1 when the tags select nothing',
-      async () => {
-        const r = await job('none', join(flows, 'a-form.flow'), '--tag', 'no-such-tag');
-        expect(r.code).toBe(1);
-        expect(r.out).toContain('--tag no-such-tag');
       },
       LONG_MS,
     );

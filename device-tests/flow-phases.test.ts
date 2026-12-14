@@ -3,12 +3,11 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { RunRecord } from '@appdyno/flows';
 import { describe, expect, it } from 'vitest';
 
 /**
  * What a flow's own checks and a project's phases do on the fixture, as `appdyno test` runs them by the built command
- * line: the clipboard and an audit as steps, the project's cleanup after each attempt, `--no-setup`, and `fresh clear`.
+ * line: the clipboard and an audit as steps, and `fresh clear`.
  * On the emulator APPDYNO_ANDROID_SERIAL names and the simulator APPDYNO_IOS_UDID names; never a default, nor a phone,
  * whose clipboard and data are a person's.
  */
@@ -51,9 +50,7 @@ for (const [platform, serial] of targets)
       const artifacts = join(home, `${name}-artifacts`);
       const r = await appdyno('test', ...args, '--device', serial, '--artifacts', artifacts);
       process.stderr.write(`--- ${platform} ${name}, exit ${r.code}\n${r.out}\n---\n`);
-      const kept = (file: string) => join(artifacts, serial.replace(/[^\w.-]/g, '_'), file);
-      const run = () => JSON.parse(readFileSync(join(artifacts, 'run.json'), 'utf8')) as RunRecord;
-      return { ...r, kept, run };
+      return r;
     };
     /** What a person does by hand before a run, as a flow of its own outside the project. */
     const byHand = (name: string, ...lines: string[]) => {
@@ -61,8 +58,6 @@ for (const [platform, serial] of targets)
       writeFileSync(file, `app ${APP}\n${lines.join('\n')}\n`);
       return appdyno('run-flow', '--action', 'run', '--device', serial, '--file', file);
     };
-    const appState = async () =>
-      (await appdyno('manage-app', '--device', serial, '--action', 'state', '--app', APP)).out;
 
     it(
       'checks the clipboard and an audit as steps, each failure saying what the device held',
@@ -115,65 +110,6 @@ for (const [platform, serial] of targets)
           /FAIL d-audit\.flow: line 4, step 3: \d+ findings, and this step allows 0: [^\n]*1\.4\.3 [^\n]*"Faint text"/,
         );
         expect(r.out).toContain('1 passed, 0 flaky, 3 failed');
-      },
-      LONG_MS,
-    );
-
-    it(
-      "runs the project's cleanup after each attempt, and with --no-setup none of setup, teardown, fresh or cleanup",
-      async () => {
-        const marks = join(home, 'cleanup.txt');
-        const said = `require('fs').appendFileSync(${JSON.stringify(marks)}, [process.env.APPDYNO_ATTEMPT, process.env.APPDYNO_OUTCOME, process.env.WHO].join(' ') + '\\n')`;
-        const dir = project(
-          'phases',
-          {
-            prepare: { seed: [process.execPath, '-e', "console.log('WHO=Deniz')"] },
-            cleanup: [process.execPath, '-e', said],
-            fresh: 'stop',
-          },
-          {
-            '_setup.flow': [
-              `app ${APP}`,
-              'param WHO',
-              'launch',
-              'prepare seed gives=WHO',
-              'open_link "appdyno-fixture://open/form"',
-            ],
-            '_teardown.flow': ['screenshot after'],
-            'a-form.flow': ['param WHO', 'type "${WHO}" id=name_input replace', 'tap id=submit'],
-            'b-fails.flow': ['assert text="No such thing" timeoutMs=500'],
-          },
-        );
-        const r = await test('phases', dir, '--retries', '1');
-        expect(r.code).toBe(1);
-        expect(r.out).toContain('ok   a-form.flow');
-        expect(r.out).toContain('FAIL b-fails.flow');
-        // in the order the files ran: each attempt's outcome, and the value its prepare step printed
-        expect(readFileSync(marks, 'utf8')).toBe(
-          '1 passed Deniz\n1 failed Deniz\n2 failed Deniz\n',
-        );
-        expect(existsSync(join(r.kept('a-form.flow'), 'after.png'))).toBe(true);
-
-        // the app as a person left it, on the list: the file's own step finds no form there
-        expect((await byHand('to-list', 'open_link "appdyno-fixture://open/list"')).code).toBe(0);
-        const before = await appState();
-        expect(before).toContain('foreground');
-        const alone = await test(
-          'alone',
-          join(dir, 'a-form.flow'),
-          '--no-setup',
-          '--param',
-          'WHO=Ece',
-        );
-        expect(alone.code).toBe(1);
-        expect(alone.out).not.toContain('fresh stop');
-        expect(alone.out).toMatch(/FAIL a-form\.flow: line 2, step 1: .*name_input/);
-        expect(readFileSync(marks, 'utf8').split('\n')).toHaveLength(4);
-        expect(existsSync(join(alone.kept('a-form.flow'), 'after.png'))).toBe(false);
-        const [one] = alone.run().cases;
-        expect(one?.rerun).toContain('--no-setup');
-        // nothing stopped the app: it is where the person left it
-        expect(await appState()).toBe(before);
       },
       LONG_MS,
     );

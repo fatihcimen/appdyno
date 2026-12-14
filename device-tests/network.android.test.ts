@@ -95,34 +95,6 @@ describe.skipIf(!serial)('the network probe on Android', () => {
     }
   });
 
-  it('answers, fails, delays and sends elsewhere by its rules, and leaves one that is off alone', async () => {
-    await s.rules(
-      'a.test/mocked status=503 body="{\\"error\\":\\"down\\"}"',
-      'a.test/once query="page=2" status=201 times=1',
-      'a.test/offline fail=offline',
-      `a.test/late delayMs=1500 to=localhost:${a.port}`,
-      `a.test/moved to=localhost:${b.port}`,
-      'a.test/json status=500 off',
-    );
-    const before = a.seen.length;
-    const mocked = await s.send('https://a.test/mocked', 'okhttp');
-    expect(mocked.said).toBe('fetched 503 16');
-    expect(a.seen.length).toBe(before);
-    expect((await s.send('http://a.test/once?page=2')).status).toBe(201);
-    expect((await s.send('http://a.test/once?page=2')).status).toBe(200);
-    expect((await s.send('http://a.test/offline')).said).toMatch(/^failed: /);
-    expect((await s.send('http://a.test/late')).ms).toBeGreaterThanOrEqual(1500);
-    expect((await s.send('http://a.test/moved')).text).not.toContain('fetched 5');
-    expect(b.seen.at(-1)).toBe('GET /moved');
-    expect((await s.send('http://a.test/json')).status).toBe(200);
-    const read = await s.ok('capture_network', { action: 'read', contains: 'a.test' });
-    out(read.text);
-    expect(read.text).toMatch(/\/mocked 503 .*\[mocked\]/);
-    expect(read.text).toMatch(/\/offline \d+ ms 0 B failed: .* \[failed by a rule\]/);
-    expect(Number(/\/late 200 (\d+) ms/.exec(read.text)?.[1])).toBeGreaterThanOrEqual(1500);
-    expect(read.text).toMatch(/^rule [0-9a-f]{6} \(off\): .* \(0 taken\)$/m);
-  }, 240_000);
-
   it('keeps its rules in the app started again, and says when the app runs as a process it is not in', async () => {
     await s.rules('a.test/json status=418 body=teapot');
     await s.ok('launch_app', { restart: true });

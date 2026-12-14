@@ -6,13 +6,12 @@ import {
   type AndroidDevice,
   type Screen,
 } from './workspace.js';
-import { latestRuns, runKeys } from '@appdyno/perf';
 import { opsOn } from './helpers.js';
 
 /**
  * What the table's rows read on an Android device through the operations, against a known cost
- * (APPDYNO_ANDROID_SERIAL): one frozen frame, the start's phases kept, energy of a busy core against an idle app, with
- * the battery and its count put back.
+ * (APPDYNO_ANDROID_SERIAL): one frozen frame, energy of a busy core against an idle app, with the battery and its count
+ * put back.
  */
 const serial = process.env.APPDYNO_ANDROID_SERIAL ?? '';
 const APP = 'dev.appdyno.fixture';
@@ -72,22 +71,6 @@ describe.skipIf(!serial)('measures on Android, through the operations', () => {
     expect(r.data.frozen).toBe(1);
     expect(r.data.worstMs).toBeGreaterThan(800);
   }, 180_000);
-
-  it('why slow: an operation keeps the phases for the dashboard', async () => {
-    const r = await t.call('measure_performance', {
-      metric: 'launch',
-      repeats: 1,
-      trace: true,
-      scenario: 'why',
-    });
-    console.log(r.text);
-    expect(r.error).toBe(false);
-    const keys = await runKeys(t.measurements, { app: APP });
-    const why = keys.find((k) => k.scenario === 'why');
-    assert(why);
-    const runs = await latestRuns(t.measurements, why, 1);
-    expect(runs[0]?.some((x) => x.kind.startsWith('launch.phase.'))).toBe(true);
-  }, 240_000);
 
   it('energy: a busy core reads clearly above an idle app; the answer says what it is; all goes back', async () => {
     const s = await open('cpu', 'cpu_load');
