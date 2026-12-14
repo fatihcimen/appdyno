@@ -30,7 +30,7 @@ static void checkAppsNone(MVWindow *window) {
   filter.stringValue = @"";
   [window.inspector showApps:@{@"apps": @[]}];
   NSString *empty = saysOfNone(pane);
-  MVCheck(@"apps: a filter that finds no app says so by its words, and a device with no app says it has none of yours", [none isEqual:MVFormat(@"No app matches “%@”", @[@"zzz"])] && [empty isEqual:MVWord(@"No apps of your own on this device yet.")], [NSString stringWithFormat:@"%@ | %@", none, empty]);
+  MVCheck(@"apps: a filter that finds no app says so by its words, and a device with no app says it has none of yours", [none isEqual:MVFormat(@"No app matches “%@”", @[@"zzz"])] && [empty isEqual:MVWord(@"No apps of your own on this device yet. Drop a build here, or choose Install…")], [NSString stringWithFormat:@"%@ | %@", none, empty]);
 }
 
 void MVCheckAppsRead(MVWindow *window) {

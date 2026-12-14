@@ -18,8 +18,9 @@ const MVWordRow MVWordTableInspector[] = {
     {"Drag to turn · Click again for the view behind", "Döndürmek için sürükleyin · Arkadaki görünüm için yeniden tıklayın"},
     {"Face Front", "Önden Göster"},
     {"Turns the views to face you, as the screen shows them", "Görünümleri ekranın gösterdiği gibi size çevirir"},
-    // Apps: the list awaited, and a filter that finds none
+    // Apps: the list awaited, a filter that finds none, and none of a person's own, with what to do about it
     {"Reading apps…", "Uygulamalar okunuyor…"},
+    {"No apps of your own on this device yet. Drop a build here, or choose Install…", "Bu cihazda henüz size ait bir uygulama yok. Bir derlemeyi buraya bırakın ya da Kur… düğmesini kullanın."},
     {"No app matches “%@”", "“%@” ile eşleşen uygulama yok"},
     // Accessibility: ⋯, what a check with settings and a baseline's write ask first, and a check stopped
     {"Check With Settings…", "Ayarlarla Denetle…"},

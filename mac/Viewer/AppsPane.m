@@ -76,7 +76,7 @@ void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {
     _filter.accessibilityLabel = MVWord(@"Filter apps");
     _apps = [MVList new];
     _apps.rowMenu = MVCopyMenu(_apps);
-    _noApps = MVEmptyCard(@"square.grid.2x2", @"No apps of your own on this device yet.");
+    _noApps = MVEmptyCard(@"square.grid.2x2", @"No apps of your own on this device yet. Drop a build here, or choose Install…");
     _noAppsWords = MVFirstWords(_noApps);
     _reading = MVNewWait(MVStyleSub, MVInspectorWidth);
     _reading.words = MVWord(@"Reading apps…");
@@ -181,7 +181,7 @@ void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {
   _reading.hidden = told;
   _appsGap.hidden = rows.count > 0;
   _noApps.hidden = !told || rows.count > 0;
-  _noAppsWords.stringValue = needle.length && _appList.count ? MVFormat(@"No app matches “%@”", @[needle]) : MVWord(@"No apps of your own on this device yet.");
+  _noAppsWords.stringValue = needle.length && _appList.count ? MVFormat(@"No app matches “%@”", @[needle]) : MVWord(@"No apps of your own on this device yet. Drop a build here, or choose Install…");
   [_apps selectKey:chosen];
   [self enableAppButtons:_apps.selected != nil];
 }
