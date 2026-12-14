@@ -3,6 +3,7 @@
 // what came back, one of the three at a time in a well of its own, a JSON body as its text, its tree or its shape; a
 // socket's or a stream's headers and messages. It is drawn at once from what the list has of the request, and filled
 // when the parent gives its parts.
+#import "Choices.h"
 #import "Network.h"
 #import "NetworkCard.h"
 #import "NetworkHeld.h"
@@ -148,8 +149,15 @@ static const double kWellRound = 9, kWellInset = 10, kWordsWide = 360;
       [card.trailingAnchor constraintEqualToAnchor:self.trailingAnchor],
     ]];
     _live = YES;
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(fontsChanged:) name:MVPaneFontsChanged object:nil];
   }
   return self;
+}
+
+/// The text size chosen again: the same words set again in it, which keeping them as they were would not.
+- (void)fontsChanged:(NSNotification *)note {
+  [_text.textStorage setAttributedString:[NSAttributedString new]];
+  [self fill];
 }
 
 /// Body or Shape, in the well's corner beside what it says of the body: a JSON body's switch, which its tree's stands beside.
@@ -350,7 +358,7 @@ static const double kWellRound = 9, kWellInset = 10, kWordsWide = 360;
       if ([MVNetworkBodyKind(body) isEqual:@"JSON"]) json = body;
       shape = json ? _parts[at == 1 ? @"requestShape" : @"responseShape"] : nil;
       // its shape in place of its text, as an agent reads it, where a person chose it
-      if ([shape isKindOfClass:NSString.class] && _shape.chosen == 1) text = [[NSAttributedString alloc] initWithString:shape attributes:@{NSFontAttributeName: [NSFont monospacedSystemFontOfSize:11 weight:NSFontWeightRegular], NSForegroundColorAttributeName: MVInkColor()}];
+      if ([shape isKindOfClass:NSString.class] && _shape.chosen == 1) text = [[NSAttributedString alloc] initWithString:shape attributes:@{NSFontAttributeName: MVPaneMono(11, NSFontWeightRegular), NSForegroundColorAttributeName: MVInkColor()}];
     } else if ([image isKindOfClass:NSString.class] && [(_picture ?: (_picture = [MVBodyPicture pictureIn:_well])) showBase64:image]) {
       kind = [NSString stringWithFormat:@"%@ · %@", _picture.said, MVNetworkSize(size)];
       pictured = YES;

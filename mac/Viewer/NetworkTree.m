@@ -3,6 +3,7 @@
 // Words narrow the rows to those that hold them, the rows above them and what they hold, opened. A row's menu copies its
 // value, or its path as an agent's `read` `path` takes it. The colours are the text's: a key and a string in the main
 // ink, the marks and a hidden value quiet, a number, true, false and null the accent.
+#import "Choices.h"
 #import "NetworkCard.h"
 #import "Place.h"
 #import "Window.h"
@@ -105,7 +106,7 @@ NSArray<NSMenuItem *> *MVJsonTreeItems(id _Nullable target) {
     [_outline addTableColumn:column];
     _outline.outlineTableColumn = column;
     _outline.headerView = nil;
-    _outline.rowHeight = kRowHigh;
+    _outline.rowHeight = ceil(kRowHigh * MVPaneTextScale());
     _outline.indentationPerLevel = kIndent;
     _outline.backgroundColor = NSColor.clearColor;
     _outline.columnAutoresizingStyle = NSTableViewUniformColumnAutoresizingStyle;
@@ -144,8 +145,15 @@ NSArray<NSMenuItem *> *MVJsonTreeItems(id _Nullable target) {
     NSLayoutConstraint *wide = [_counted.trailingAnchor constraintEqualToAnchor:self.trailingAnchor constant:-kCornerRoom];
     wide.priority = NSLayoutPriorityDefaultLow;
     wide.active = YES;
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(fontsChanged:) name:MVPaneFontsChanged object:nil];
   }
   return self;
+}
+
+/// Rows as tall as a line at the text size chosen, each drawn in it.
+- (void)fontsChanged:(NSNotification *)note {
+  _outline.rowHeight = ceil(kRowHigh * MVPaneTextScale());
+  [_outline reloadData];
 }
 
 /// The body read into its tree only while the tree is asked for, and once for each body: read again every few seconds,
@@ -248,7 +256,7 @@ NSArray<NSMenuItem *> *MVJsonTreeItems(id _Nullable target) {
 /// A row: its key, a list's place quiet, and what it holds in the ink of what it is.
 - (id)outlineView:(NSOutlineView *)outline objectValueForTableColumn:(nullable NSTableColumn *)column byItem:(nullable id)item {
   MVJsonNode *node = item;
-  NSFont *font = [NSFont monospacedSystemFontOfSize:11 weight:NSFontWeightRegular];
+  NSFont *font = MVPaneMono(11, NSFontWeightRegular);
   MVJsonNode *parent = [outline parentForItem:item] ?: _root;
   BOOL listed = [parent.text hasPrefix:@"["];
   BOOL string = [node.text hasPrefix:@"\""], hidden = [node.text isEqual:@"\"•••\""];

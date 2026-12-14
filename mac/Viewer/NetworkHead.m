@@ -1,6 +1,7 @@
 // The head of a request's card: how it ended, on a line of its own and whole however long the server's reason, to be
 // selected and copied; then its address, with what there is to do with it beside it in a pull-down, each deed by name
 // and key as the menu bar and a row's menu have it.
+#import "Choices.h"
 #import "Network.h"
 #import "NetworkCard.h"
 #import "Place.h"
@@ -113,8 +114,8 @@ static NSTextField *wrapping(MVStyle style, NSInteger most, NSLineBreakMode cut)
   if (entry[@"ms"] && ![entry[@"inFlight"] boolValue] && [entry[@"ms"] doubleValue] > 0) [says addObject:MVNetworkTook([entry[@"ms"] doubleValue])];
   if ([entry[@"bytes"] doubleValue] > 0) [says addObject:MVNetworkSize([entry[@"bytes"] doubleValue])];
   _reason.stringValue = [says componentsJoinedByString:@" · "];
-  NSMutableAttributedString *address = [[NSMutableAttributedString alloc] initWithString:[[(entry[@"method"] ?: @"GET") description].uppercaseString stringByAppendingString:@"  "] attributes:@{NSFontAttributeName: [NSFont systemFontOfSize:10 weight:NSFontWeightSemibold], NSForegroundColorAttributeName: MVQuietColor()}];
-  [address appendAttributedString:[[NSAttributedString alloc] initWithString:[entry[@"url"] description] ?: @"" attributes:@{NSFontAttributeName: [NSFont monospacedSystemFontOfSize:11 weight:NSFontWeightRegular], NSForegroundColorAttributeName: MVInkColor()}]];
+  NSMutableAttributedString *address = [[NSMutableAttributedString alloc] initWithString:[[(entry[@"method"] ?: @"GET") description].uppercaseString stringByAppendingString:@"  "] attributes:@{NSFontAttributeName: MVPaneFont(10, NSFontWeightSemibold), NSForegroundColorAttributeName: MVQuietColor()}];
+  [address appendAttributedString:[[NSAttributedString alloc] initWithString:[entry[@"url"] description] ?: @"" attributes:@{NSFontAttributeName: MVPaneMono(11, NSFontWeightRegular), NSForegroundColorAttributeName: MVInkColor()}]];
   _address.attributedStringValue = address;
   _address.toolTip = [NSString stringWithFormat:@"#%@ %@", entry[@"id"] ?: @"", entry[@"url"] ?: @""];
 }

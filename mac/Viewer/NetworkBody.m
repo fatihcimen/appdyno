@@ -2,6 +2,7 @@
 // where it is JSON. One colour beside the inks: a key and a string are the main ink, the marks between them quiet,
 // a number, true, false and null the accent, and a value that was hidden quiet too. Nothing is parsed into objects and
 // written again, so a body keeps the order of its keys and every character it came with.
+#import "Choices.h"
 #import "Place.h"
 #import "Window.h"
 #import "Words.h"
@@ -9,7 +10,12 @@
 static const double kLine = 16, kNames = 104, kNamesMost = 260;
 
 static NSFont *mono(void) {
-  return [NSFont monospacedSystemFontOfSize:11 weight:NSFontWeightRegular];
+  return MVPaneMono(11, NSFontWeightRegular);
+}
+
+/// A line, and the headers' names, as tall and as wide as the text size chosen makes them.
+static double grown(double size) {
+  return size * MVPaneTextScale();
 }
 
 static NSDictionary *inked(NSColor *color, NSParagraphStyle *_Nullable set) {
@@ -32,7 +38,7 @@ NSString *MVNetworkBodyKind(NSString *text) {
 static NSAttributedString *jsonSetOut(NSString *text) {
   NSMutableAttributedString *out = [NSMutableAttributedString new];
   NSMutableParagraphStyle *set = [NSMutableParagraphStyle new];
-  set.minimumLineHeight = set.maximumLineHeight = kLine;
+  set.minimumLineHeight = set.maximumLineHeight = grown(kLine);
   set.lineBreakMode = NSLineBreakByCharWrapping;
   NSDictionary *ink = inked(MVInkColor(), set), *quiet = inked(MVQuietColor(), set), *accent = inked(MVAccent(), set);
   void (^add)(NSString *, NSDictionary *) = ^(NSString *s, NSDictionary *how) {
@@ -83,20 +89,20 @@ static NSAttributedString *jsonSetOut(NSString *text) {
 NSAttributedString *MVNetworkBodyText(NSString *text) {
   if (looksJson(text)) return jsonSetOut(text);
   NSMutableParagraphStyle *set = [NSMutableParagraphStyle new];
-  set.minimumLineHeight = set.maximumLineHeight = kLine;
+  set.minimumLineHeight = set.maximumLineHeight = grown(kLine);
   return [[NSAttributedString alloc] initWithString:text attributes:inked(MVInkColor(), set)];
 }
 
 NSAttributedString *MVNetworkHeadersText(NSArray<NSArray *> *groups) {
   NSMutableAttributedString *out = [NSMutableAttributedString new];
   // the names a column as wide as the widest of them, up to a point, and each value from one left edge beside it
-  double names = kNames;
+  double names = grown(kNames);
   for (NSArray *group in groups)
     for (NSDictionary *header in [group[1] isKindOfClass:NSArray.class] ? group[1] : @[])
       if ([header isKindOfClass:NSDictionary.class]) names = MAX(names, ceil([[header[@"name"] description] sizeWithAttributes:inked(MVInkColor(), nil)].width) + 16);
-  names = MIN(names, kNamesMost);
+  names = MIN(names, grown(kNamesMost));
   NSMutableParagraphStyle *set = [NSMutableParagraphStyle new];
-  set.minimumLineHeight = kLine;
+  set.minimumLineHeight = grown(kLine);
   set.tabStops = @[[[NSTextTab alloc] initWithTextAlignment:NSTextAlignmentLeft location:names options:@{}]];
   set.headIndent = names;
   // a value wraps at its words and after its hyphens, as text does: by the letter a line ended inside a word
@@ -105,7 +111,7 @@ NSAttributedString *MVNetworkHeadersText(NSArray<NSArray *> *groups) {
   for (NSArray *group in groups) {
     NSArray<NSDictionary *> *headers = [group[1] isKindOfClass:NSArray.class] ? group[1] : @[];
     if (out.length) [out appendAttributedString:[[NSAttributedString alloc] initWithString:@"\n"]];
-    [out appendAttributedString:[[NSAttributedString alloc] initWithString:[group[0] stringByAppendingString:@"\n"] attributes:@{NSFontAttributeName: [NSFont systemFontOfSize:10 weight:NSFontWeightSemibold], NSForegroundColorAttributeName: MVQuietColor()}]];
+    [out appendAttributedString:[[NSAttributedString alloc] initWithString:[group[0] stringByAppendingString:@"\n"] attributes:@{NSFontAttributeName: MVPaneFont(10, NSFontWeightSemibold), NSForegroundColorAttributeName: MVQuietColor()}]];
     if (!headers.count) [out appendAttributedString:[[NSAttributedString alloc] initWithString:[MVWord(@"None") stringByAppendingString:@"\n"] attributes:inked(MVQuietColor(), set)]];
     for (NSDictionary *header in headers) {
       if (![header isKindOfClass:NSDictionary.class]) continue;

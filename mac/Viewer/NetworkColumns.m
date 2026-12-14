@@ -1,6 +1,7 @@
 // The Network window's list, a column at a time: what each column is called and how wide it stands, what a row sorts by
 // in it, and the words and the mark its cell shows. The table that holds them is NetworkTable.m.
 #import "NetworkColumns.h"
+#import "Choices.h"
 #import "Place.h"
 #import "Window.h"
 #import "Words.h"
@@ -28,7 +29,12 @@ enum { kColumnCount = sizeof kColumns / sizeof kColumns[0] };
 
 /// A status's figures, in the weight of one that failed where it is strong.
 static NSFont *statusFont(BOOL strong) {
-  return [NSFont monospacedDigitSystemFontOfSize:12 weight:strong ? NSFontWeightSemibold : NSFontWeightRegular];
+  return MVPaneDigits(12, strong ? NSFontWeightSemibold : NSFontWeightRegular);
+}
+
+/// A cell's words at the text size chosen: an address and a figure are what was sent, never words of the window's own.
+static NSFont *cellFont(NSString *key) {
+  return [@[@"status", @"size", @"ms", @"at"] containsObject:key] ? MVPaneDigits(12, NSFontWeightRegular) : MVPaneFont(12, NSFontWeightRegular);
 }
 
 /// The room the widest of a column's own words takes in the window's language: cut, "Başarısız" read "Başarı…", its opposite.
@@ -104,13 +110,10 @@ NSString *MVNetworkTypeKey(MVRow *row) {
   if ((self = [super initWithFrame:frame])) {
     self.identifier = @"networkGroup";
     _host = MVContentText(@"", MVStyleHeading);
-    _host.font = [NSFont systemFontOfSize:12 weight:NSFontWeightSemibold];
     _host.lineBreakMode = NSLineBreakByTruncatingMiddle;
     [_host setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
     _failed = MVContentText(@"", MVStyleSub);
-    _failed.font = [NSFont monospacedDigitSystemFontOfSize:11 weight:NSFontWeightSemibold];
     _count = MVContentText(@"", MVStyleSub);
-    _count.font = [NSFont monospacedDigitSystemFontOfSize:11 weight:NSFontWeightRegular];
     _count.textColor = MVQuietColor();
     _mark = [[MVInk alloc] initWithSymbol:@"exclamationmark.triangle.fill" color:MVMarkRed() size:10];
     for (NSView *view in @[_host, _mark, _failed, _count]) {
@@ -138,6 +141,10 @@ NSString *MVNetworkTypeKey(MVRow *row) {
 }
 
 - (void)show:(MVRow *)row {
+  // at the text size chosen, which may have changed since the cell was made
+  _host.font = MVPaneFont(12, NSFontWeightSemibold);
+  _failed.font = MVPaneDigits(11, NSFontWeightSemibold);
+  _count.font = MVPaneDigits(11, NSFontWeightRegular);
   _host.stringValue = row.title;
   _count.stringValue = MVFormat(row.count == 1 ? @"%@ request" : @"%@ requests", @[MVCount(row.count)]);
   _failed.stringValue = MVFormat(@"%@ failed", @[MVCount(row.failed)]);
@@ -167,16 +174,28 @@ void MVNetworkAddColumns(NSTableView *table) {
     NSString *key = @(kColumns[i].key);
     NSTableColumn *column = [[NSTableColumn alloc] initWithIdentifier:key];
     column.title = MVWord(@(kColumns[i].title));
-    // a status's and a kind's words whole at the least the window gives them, which a width a person saved is held to
-    double least = MAX(kColumns[i].least, [key isEqual:@"status"] ? roomOf(@[@"000", @"…", MVWord(@"Failed")], statusFont(YES)) : [key isEqual:@"type"] ? roomOf(MVNetworkTypeWords(), [NSFont systemFontOfSize:12])
-                                                                                                                                                        : 0);
-    column.minWidth = least;
-    column.maxWidth = MAX(kColumns[i].most, least);
-    column.width = MAX(kColumns[i].wide, least);
+    column.width = kColumns[i].wide;
     column.resizingMask = NSTableColumnAutoresizingMask | NSTableColumnUserResizingMask;
     column.sortDescriptorPrototype = [NSSortDescriptor sortDescriptorWithKey:key ascending:![@[@"size", @"ms"] containsObject:key]];
     if (kColumns[i].right) column.headerCell.alignment = NSTextAlignmentRight;
     [table addTableColumn:column];
+  }
+  MVNetworkSizeColumns(table, MVPaneTextScale());
+}
+
+void MVNetworkSizeColumns(NSTableView *table, double grown) {
+  double scale = MVPaneTextScale();
+  for (NSUInteger i = 0; i < kColumnCount; i++) {
+    NSString *key = @(kColumns[i].key);
+    NSTableColumn *column = [table tableColumnWithIdentifier:key];
+    // a status's and a kind's words whole at the least the window gives them, which a width a person saved is held to
+    double least = MAX(kColumns[i].least * scale, [key isEqual:@"status"] ? roomOf(@[@"000", @"…", MVWord(@"Failed")], statusFont(YES)) : [key isEqual:@"type"] ? roomOf(MVNetworkTypeWords(), cellFont(key))
+                                                                                                                                                                : 0);
+    double width = column.width * grown;
+    column.minWidth = 0;
+    column.maxWidth = MAX(kColumns[i].most * scale, least);
+    column.minWidth = least;
+    column.width = MIN(MAX(width, least), column.maxWidth);
   }
 }
 
@@ -193,9 +212,7 @@ id MVNetworkSortValue(MVRow *row, NSString *key, NSString *_Nullable told) {
 }
 
 MVNetworkCell *MVNetworkMakeCell(NSString *key) {
-  // an address and a figure are what was sent, never words of the window's own
-  BOOL figures = [@[@"status", @"size", @"ms", @"at"] containsObject:key];
-  NSFont *font = figures ? [NSFont monospacedDigitSystemFontOfSize:12 weight:NSFontWeightRegular] : [NSFont systemFontOfSize:12];
+  NSFont *font = cellFont(key);
   NSLineBreakMode cut = [key isEqual:@"path"] || [key isEqual:@"host"] ? NSLineBreakByTruncatingMiddle : NSLineBreakByTruncatingTail;
   NSTextAlignment alignment = [@[@"size", @"ms", @"at"] containsObject:key] ? NSTextAlignmentRight : NSTextAlignmentLeft;
   return [[MVNetworkCell alloc] initWithKey:key font:font alignment:alignment cut:cut marked:[key isEqual:@"path"]];
@@ -204,7 +221,7 @@ MVNetworkCell *MVNetworkMakeCell(NSString *key) {
 void MVNetworkFillCell(MVNetworkCell *cell, NSString *key, MVRow *row, NSString *_Nullable told) {
   NSDictionary *e = row.entry;
   NSImage *mark = nil;
-  NSFont *font = cell.font;
+  NSFont *font = cellFont(key);
   NSString *text = @"";
   NSColor *ink = MVInkColor();
   BOOL theirs = NO;

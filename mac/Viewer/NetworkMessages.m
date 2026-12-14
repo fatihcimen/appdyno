@@ -1,6 +1,7 @@
 // A WebSocket's or a stream's messages in the Network pane, as `capture_network` reads them by the request's id: each
 // with when it came, which way, what it is and how long, then its text, cleaned as an agent reads it. The op chooses
 // which, by the words a person types too, so what the pane finds is what an agent's `contains` finds.
+#import "Choices.h"
 #import "Network.h"
 #import "Place.h"
 #import "Window.h"
@@ -28,8 +29,8 @@ static NSString *kindOf(NSDictionary *m) {
 }
 
 NSAttributedString *MVNetworkMessagesText(NSArray *messages) {
-  NSDictionary *head = @{NSFontAttributeName: [NSFont monospacedDigitSystemFontOfSize:10 weight:NSFontWeightMedium], NSForegroundColorAttributeName: MVQuietColor()};
-  NSDictionary *body = @{NSFontAttributeName: [NSFont monospacedSystemFontOfSize:11 weight:NSFontWeightRegular], NSForegroundColorAttributeName: MVInkColor()};
+  NSDictionary *head = @{NSFontAttributeName: MVPaneDigits(10, NSFontWeightMedium), NSForegroundColorAttributeName: MVQuietColor()};
+  NSDictionary *body = @{NSFontAttributeName: MVPaneMono(11, NSFontWeightRegular), NSForegroundColorAttributeName: MVInkColor()};
   NSMutableAttributedString *all = [NSMutableAttributedString new];
   for (NSDictionary *m in [messages isKindOfClass:NSArray.class] ? messages : @[]) {
     if (![m isKindOfClass:NSDictionary.class]) continue;

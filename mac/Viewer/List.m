@@ -1,11 +1,17 @@
 // Rows of a title and a line beneath, with a symbol: the Inspector's lists and a sidebar. A row's words stand as given: an
 // app's, a device's or an element's name is never put in another language, and a row's builder says the window's own.
 #import "List.h"
+#import "Choices.h"
 #import "Place.h"
 #import "Wait.h"
 #import "Words.h"
 
-static const double kLineHeight = 28;
+/// What a line of a list of lines has above and below its text: 28 pt at the pane's own size.
+static const double kLinePad = 12;
+
+static CGFloat lineHigh(void) {
+  return MVLineHeight(MVPaneFont(13, NSFontWeightRegular)) + kLinePad;
+}
 static const double kHeaderHeight = 30, kTileSide = 26;
 const NSTimeInterval MVListChangeSeconds = 0.2;
 /// What a bar under a row's wait takes beneath its words, in a row a sidebar's height besides.
@@ -125,7 +131,8 @@ static NSString *identityOf(MVRow *row) {
 - (void)useLines {
   _lines = YES;
   _table.style = NSTableViewStylePlain;
-  _table.rowHeight = kLineHeight;
+  _table.rowHeight = lineHigh();
+  [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(fontsChanged:) name:MVPaneFontsChanged object:nil];
   _table.intercellSpacing = NSZeroSize;
   _table.floatsGroupRows = YES;
   _table.gridStyleMask = NSTableViewGridNone;
@@ -138,6 +145,12 @@ static NSString *identityOf(MVRow *row) {
     list.onKey(key);
     return YES;
   };
+}
+
+/// The text size chosen again: a list of lines as tall as a line of it, each row made again in it.
+- (void)fontsChanged:(NSNotification *)note {
+  _table.rowHeight = lineHigh();
+  [_table reloadData];
 }
 
 - (void)showSelected {
@@ -220,7 +233,7 @@ CGFloat MVWrapWidth(NSTableView *table, MVRow *row) {
 
 - (CGFloat)tableView:(NSTableView *)table heightOfRow:(NSInteger)at {
   MVRow *row = _rows[at];
-  if (_lines) return kLineHeight;
+  if (_lines) return _table.rowHeight;
   if (row.header) return kHeaderHeight;
   if (row.waitsPart && row.waitsSince) return table.rowHeight + kBarRoom;
   if (!row.wraps || !row.detail.length) return table.rowHeight;

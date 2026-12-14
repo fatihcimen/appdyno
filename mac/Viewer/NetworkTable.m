@@ -2,13 +2,19 @@
 // began or under a row for each host. Rows are made once and used again as the list scrolls, so that thousands scroll as
 // ten do. Read again every few seconds as a capture runs, the list keeps the row chosen and where it was scrolled to, and
 // follows its end where a person was there.
+#import "Choices.h"
 #import "Defaults.h"
 #import "NetworkColumns.h"
 #import "Place.h"
 #import "Window.h"
 #import "Words.h"
 
-static const double kRowHigh = 22;
+/// What a row has above and below its line of text: 22 pt at the pane's own size.
+static const double kRowPad = 7;
+
+static CGFloat rowHigh(void) {
+  return MVLineHeight(MVPaneFont(12, NSFontWeightRegular)) + kRowPad;
+}
 
 @implementation MVNetworkTable {
   MVNetworkTableView *_table;
@@ -18,6 +24,8 @@ static const double kRowHigh = 22;
   NSMutableDictionary<NSString *, NSString *> *_types, *_hosts;
   /// Rows set again choose again what was chosen, which tells no one.
   BOOL _quiet;
+  /// The text size the columns stand at.
+  CGFloat _scale;
 }
 
 - (instancetype)initWithFrame:(NSRect)frame {
@@ -27,7 +35,8 @@ static const double kRowHigh = 22;
     _hosts = [NSMutableDictionary dictionary];
     _table = [MVNetworkTableView new];
     _table.style = NSTableViewStyleFullWidth;
-    _table.rowHeight = kRowHigh;
+    _table.rowHeight = rowHigh();
+    _scale = MVPaneTextScale();
     _table.intercellSpacing = NSMakeSize(8, 0);
     _table.backgroundColor = NSColor.clearColor;
     // two chosen are compared
@@ -61,8 +70,17 @@ static const double kRowHigh = 22;
     self.hasHorizontalScroller = YES;
     self.autohidesScrollers = YES;
     self.drawsBackground = NO;
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(fontsChanged:) name:MVPaneFontsChanged object:nil];
   }
   return self;
+}
+
+/// The text size chosen again: rows as tall as a line of it, columns grown as it did, and each cell drawn in it.
+- (void)fontsChanged:(NSNotification *)note {
+  MVNetworkSizeColumns(_table, MVPaneTextScale() / _scale);
+  _scale = MVPaneTextScale();
+  _table.rowHeight = rowHigh();
+  [_table reloadData];
 }
 
 - (NSArray<MVRow *> *)rows {
@@ -87,7 +105,7 @@ static const double kRowHigh = 22;
   NSString *last = self.selected.key;
   if (last) [chosen removeObject:last];
   NSClipView *clip = self.contentView;
-  BOOL atEnd = NSMaxY(clip.documentVisibleRect) >= NSHeight(_table.frame) - kRowHigh;
+  BOOL atEnd = NSMaxY(clip.documentVisibleRect) >= NSHeight(_table.frame) - _table.rowHeight;
   NSArray<MVRow *> *was = _shown;
   _requests = [self sorted:rows];
   _shown = _requests;

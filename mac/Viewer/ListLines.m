@@ -1,11 +1,17 @@
 // A list of lines: rows of one line each, set in columns, under headings that stay in sight as the list scrolls. A
 // mark, a status, a method, the row's words and what stands at its end; a heading with how many rows it has and how
 // many failed. Rows read again are drawn again only where they changed, and the row chosen keeps its place.
+#import "Choices.h"
 #import "List.h"
 #import "Place.h"
 #import "Words.h"
 
 static const double kLineMark = 17, kLineCode = 28, kLineMethod = 54, kLineWords = 98, kLineEnd = 12;
+/// Where a column of a line starts at the text size chosen: past the mark, which keeps its size, each grows with its text.
+static double from(double at) {
+  return kLineCode + (at - kLineCode) * MVPaneTextScale();
+}
+
 static const double kFloatAlpha = 0.9, kChosenAlpha = 0.2, kChosenRound = 10, kChosenInset = 4;
 
 @implementation MVRowView
@@ -210,7 +216,7 @@ static NSString *shown(MVRow *row) {
 /// A figure of a row: in digits of one width, so that a column of them reads down.
 static NSTextField *figure(NSString *_Nullable text, NSFontWeight weight, NSColor *color) {
   NSTextField *field = MVContentText(text ?: @"", MVStyleSub);
-  field.font = [NSFont monospacedDigitSystemFontOfSize:11 weight:weight];
+  field.font = MVPaneDigits(11, weight);
   field.textColor = color;
   return field;
 }
@@ -285,8 +291,8 @@ static void setMark(NSTableCellView *cell, NSView *mark, CGFloat side) {
   MVRowCell *cell = [MVRowCell new];
   cell.line = row;
   setMark(cell, [[MVInk alloc] initWithSymbol:row.closed ? @"chevron.right" : @"chevron.down" color:MVQuietColor() size:9], 14);
-  NSMutableAttributedString *name = [[NSMutableAttributedString alloc] initWithString:row.line ?: row.title attributes:@{NSFontAttributeName: [NSFont systemFontOfSize:12 weight:NSFontWeightSemibold], NSForegroundColorAttributeName: MVInkColor()}];
-  if (row.ends.length) [name appendAttributedString:[[NSAttributedString alloc] initWithString:row.ends attributes:@{NSFontAttributeName: [NSFont monospacedDigitSystemFontOfSize:12 weight:NSFontWeightRegular], NSForegroundColorAttributeName: MVQuietColor()}]];
+  NSMutableAttributedString *name = [[NSMutableAttributedString alloc] initWithString:row.line ?: row.title attributes:@{NSFontAttributeName: MVPaneFont(12, NSFontWeightSemibold), NSForegroundColorAttributeName: MVInkColor()}];
+  if (row.ends.length) [name appendAttributedString:[[NSAttributedString alloc] initWithString:row.ends attributes:@{NSFontAttributeName: MVPaneDigits(12, NSFontWeightRegular), NSForegroundColorAttributeName: MVQuietColor()}]];
   NSTextField *host = MVContentText(@"", MVStyleHeading);
   host.attributedStringValue = name;
   host.lineBreakMode = NSLineBreakByTruncatingMiddle;
@@ -330,13 +336,14 @@ static void setMark(NSTableCellView *cell, NSView *mark, CGFloat side) {
   if (cell.mark) setMark(cell, cell.mark, 14);
   NSTextField *code = figure(row.code, row.strong ? NSFontWeightSemibold : NSFontWeightRegular, row.strong ? MVInkColor() : MVQuietColor());
   NSTextField *method = MVContentText(@"", MVStyleSub);
-  method.attributedStringValue = [[NSAttributedString alloc] initWithString:row.method.uppercaseString ?: @"" attributes:@{NSFontAttributeName: [NSFont systemFontOfSize:10 weight:NSFontWeightSemibold], NSKernAttributeName: @0.2, NSForegroundColorAttributeName: MVQuietColor()}];
+  method.attributedStringValue = [[NSAttributedString alloc] initWithString:row.method.uppercaseString ?: @"" attributes:@{NSFontAttributeName: MVPaneFont(10, NSFontWeightSemibold), NSKernAttributeName: @0.2, NSForegroundColorAttributeName: MVQuietColor()}];
   method.allowsDefaultTighteningForTruncation = YES;
   method.maximumNumberOfLines = 1;
   method.lineBreakMode = NSLineBreakByClipping;
   NSTextField *words = MVContentText(row.line ?: row.title ?
                                                            : @"",
                                      MVStyleBody);
+  words.font = MVPaneFont(13, NSFontWeightRegular);
   words.lineBreakMode = NSLineBreakByTruncatingMiddle;
   [words setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
   NSTextField *ends = figure(row.ends, NSFontWeightRegular, MVQuietColor());
@@ -344,9 +351,9 @@ static void setMark(NSTableCellView *cell, NSView *mark, CGFloat side) {
   [ends setContentCompressionResistancePriority:NSLayoutPriorityRequired forOrientation:NSLayoutConstraintOrientationHorizontal];
   cell.title = words;
   cell.figures = @[code, method, ends];
-  setOut(cell, @[code, method, words, ends], @[@(kLineCode), @(kLineMethod), @(row.method ? kLineWords : kLineCode), @-1]);
+  setOut(cell, @[code, method, words, ends], @[@(kLineCode), @(from(kLineMethod)), @(row.method ? from(kLineWords) : kLineCode), @-1]);
   [NSLayoutConstraint activateConstraints:@[
-    [method.widthAnchor constraintEqualToConstant:kLineWords - kLineMethod - 2],
+    [method.widthAnchor constraintEqualToConstant:from(kLineWords) - from(kLineMethod) - 2],
     [ends.trailingAnchor constraintEqualToAnchor:cell.trailingAnchor
                                         constant:-kLineEnd],
     [words.trailingAnchor constraintLessThanOrEqualToAnchor:ends.leadingAnchor
