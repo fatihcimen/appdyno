@@ -1,0 +1,216 @@
+// Settings' window: its toolbar of panes by real clicks, each titled and reopened, and each choice of General, Window and
+// Text changing what it names, by a real click on its box or a choice of its pop-up, in this window and in a device's.
+// Its Figma pane is SelfTestSettingsFigma.m's.
+#import "Choices.h"
+#import "HubParts.h"
+#import "Poke.h"
+#import "SelfTest.h"
+#import "SettingsParts.h"
+#import "Updates.h"
+#import "Words.h"
+
+NSView *_Nullable MVSettingsShown(NSString *name) {
+  return MVViewNamed(MVSettings.shared.window.contentView, name);
+}
+
+BOOL MVSettingsClick(NSString *name) {
+  NSWindow *window = MVSettings.shared.window;
+  NSDictionary *answer = MVClickControl(window, MVSettingsShown(name), name);
+  MVPump(0.05);
+  return [answer[@"found"] boolValue] && [answer[@"isIt"] boolValue];
+}
+
+/// A pop-up's choice, as a click on its menu's item makes it: a real click opens a menu this test cannot choose in.
+static void choose(NSString *name, NSInteger index) {
+  NSPopUpButton *popUp = (NSPopUpButton *)MVSettingsShown(name);
+  [popUp selectItemAtIndex:index];
+  [popUp sendAction:popUp.action to:popUp.target];
+}
+
+/// Where the toolbar draws an item: a view of its own, which holds the item it draws.
+static NSView *_Nullable drawnItem(NSView *view, NSString *identifier) {
+  SEL item = NSSelectorFromString(@"item");
+  if ([view respondsToSelector:item] && [[[view valueForKey:@"item"] valueForKey:@"itemIdentifier"] isEqual:identifier]) return view;
+  for (NSView *child in view.subviews) {
+    NSView *found = drawnItem(child, identifier);
+    if (found) return found;
+  }
+  return nil;
+}
+
+/// Each pane by a real click on its toolbar item: the window titled by it, as tall as it and its top where it stood, its
+/// own controls in it, and no word of it cut.
+static void checkPanes(void) {
+  MVSettings *settings = MVSettings.shared;
+  [settings show];
+  NSWindow *window = settings.window;
+  NSArray *items = [window.toolbar.items valueForKey:@"itemIdentifier"];
+  MVCheck(@"settings: a toolbar of its panes, General, Window, Text and Figma, as a Mac's own settings have", [items isEqual:@[MVSettingsGeneral, MVSettingsWindow, MVSettingsText, MVSettingsFigma]] && window.toolbarStyle == NSWindowToolbarStylePreference && !(window.styleMask & NSWindowStyleMaskResizable), [items componentsJoinedByString:@", "]);
+  NSDictionary<NSString *, NSArray<NSString *> *> *panes = @{MVSettingsGeneral: @[@"General", @"updatesByItself"],
+                                                             MVSettingsWindow: @[@"Window", @"deviceFrame"],
+                                                             MVSettingsText: @[@"Text", @"paneTextSize"],
+                                                             MVSettingsFigma: @[@"Figma", @"figmaToken"]};
+  NSMutableArray<NSString *> *wrong = [NSMutableArray array];
+  for (NSString *pane in @[MVSettingsWindow, MVSettingsText, MVSettingsFigma, MVSettingsGeneral]) {
+    double top = NSMaxY(window.frame);
+    NSView *drawn = drawnItem(window.contentView.superview, pane);
+    NSDictionary *answer = MVClickControl(window, drawn, pane);
+    MVPump(0.1);
+    NSMutableArray<NSString *> *cut = [NSMutableArray array];
+    MVCutWords(window.contentView, window.contentView, cut);
+    BOOL stands = [settings.pane isEqual:pane] && [window.title isEqual:MVWord(panes[pane][0])] && [window.toolbar.selectedItemIdentifier isEqual:pane] && MVSettingsShown(panes[pane][1]) && fabs(NSMaxY(window.frame) - top) < 1 && fabs(NSHeight(window.contentView.frame) - window.contentView.fittingSize.height) < 1;
+    if (!stands || cut.count) [wrong addObject:[NSString stringWithFormat:@"%@: found %@ under %@, title %@, %.0f tall for %.0f; cut %@", pane, answer[@"found"], answer[@"under"], window.title, NSHeight(window.contentView.frame), window.contentView.fittingSize.height, [cut componentsJoinedByString:@"; "]]];
+  }
+  MVCheck(@"settings: each pane by a real click on its item, the window titled by it and as tall as it, its top where it stood, no word cut", !wrong.count, [wrong componentsJoinedByString:@" | "]);
+  [settings showPane:MVSettingsText];
+  [window close];
+  [settings show];
+  MVCheck(@"settings: it opens again on the pane shown last", [settings.pane isEqual:MVSettingsText] && [window.title isEqual:MVWord(@"Text")] && window.isVisible, settings.pane);
+  [settings showPane:@"none"];
+  MVCheck(@"settings: a pane it has not stays as it was", [settings.pane isEqual:MVSettingsText], settings.pane);
+}
+
+/// General: updates, notices, and where the menu bar's item opens a device, which the hub's window takes from it.
+static void checkGeneral(void) {
+  MVSettings *settings = MVSettings.shared;
+  [settings showPane:MVSettingsGeneral];
+  BOOL wasOn = MVUpdatesByItselfOn();
+  BOOL clicked = MVSettingsClick(@"updatesByItself");
+  MVCheck(@"general: a real click on Check for updates automatically turns the daily look off", clicked && MVUpdatesByItselfOn() == !wasOn && ((NSButton *)MVSettingsShown(@"updatesByItself")).state == (wasOn ? NSControlStateValueOff : NSControlStateValueOn), nil);
+  MVSettingsClick(@"updatesByItself");
+  NSMutableArray<NSDictionary *> *said = [NSMutableArray array];
+  MVTapEmits(^(NSDictionary *message) {
+    if ([message[@"action"] isEqual:@"notices"]) [said addObject:message];
+  });
+  NSButton *notices = (NSButton *)MVSettingsShown(@"noticesOn");
+  BOOL on = notices.state == NSControlStateValueOn;
+  clicked = MVSettingsClick(@"noticesOn");
+  BOOL asked = [said.lastObject isEqual:@{@"op": @"hub",
+                                          @"action": @"notices",
+                                          @"on": @NO}];
+  // as the parent answers, where every server on this Mac reads it
+  MVSettingsHeard(@{@"op": @"hub",
+                    @"notices": @NO});
+  BOOL off = !settings.noticesOn && notices.state == NSControlStateValueOff;
+  MVSettingsClick(@"noticesOn");
+  MVSettingsHeard(@{@"op": @"hub",
+                    @"notices": @YES});
+  MVCheck(@"general: Notify when a device waits for you, by a real click, asks the parent, and stands as it answers", on && clicked && asked && off && notices.state == NSControlStateValueOn && [said.lastObject[@"on"] isEqual:@YES], said.description);
+  MVTapEmits(nil);
+  NSMenu *app = MVHubMenu(MVOpenHub(NO)).itemArray.firstObject.submenu;
+  MVCheck(@"general: and the hub's app menu has the switch no more", [app.itemArray indexOfObjectPassingTest:^BOOL(NSMenuItem *one, __unused NSUInteger i, __unused BOOL *stop) {
+                                                                       return [one.identifier isEqual:@"notices"];
+                                                                     }] == NSNotFound,
+          [[app.itemArray valueForKey:@"title"] componentsJoinedByString:@"|"]);
+  NSPopUpButton *opens = (NSPopUpButton *)MVSettingsShown(@"menuBarOpens");
+  BOOL hubFirst = opens.indexOfSelectedItem == 0 && !MVChoice(MVMenuOpensIn);
+  choose(@"menuBarOpens", 1);
+  BOOL own = [MVChoice(MVMenuOpensIn) isEqual:@"window"];
+  choose(@"menuBarOpens", 0);
+  MVCheck(@"general: the menu bar's devices open in the hub unless a person chooses their own windows", opens.enabled && hubFirst && own && !MVChoice(MVMenuOpensIn), nil);
+  // what the menu bar's item says to the hub's window: a device listed after it was asked for is chosen as it comes
+  MVHub *hub = MVOpenHub(NO);
+  NSDictionary *first = @{@"id": @"SIM-A", @"serial": @"SIM-A", @"kind": @"simulator", @"state": @"running", @"name": @"iPhone 16"};
+  NSDictionary *device = @{@"id": @"SIM-W", @"serial": @"SIM-W", @"kind": @"simulator", @"state": @"running", @"name": @"iPhone 17"};
+  [hub show:@{@"devices": @[]}];
+  [MVAppItems.shared heardMenuBar:MVHubShowDevice info:@{@"serial": @"SIM-W"}];
+  [MVAppItems.shared heardMenuBar:MVHubShowDevice info:@{@"serial": @[@"not a serial"]}];
+  // the first that runs is the one a hub shows by itself
+  [hub show:@{@"devices": @[first, device]}];
+  BOOL chosen = [hub.chosenSerial isEqual:@"SIM-W"];
+  [settings.window close];
+  [MVAppItems.shared heardMenuBar:MVHubShowSettings info:@{}];
+  MVCheck(@"general: the hub's window chooses the device the menu bar's item asked for once it lists it, and shows Settings when asked", chosen && settings.window.isVisible, hub.chosenSerial);
+  [hub.room.window orderOut:nil];
+}
+
+/// Window: the frame in every window, the View menu's item bound to the same choice, and where ⌘S saves and whether it
+/// copies, as a device's window sends it.
+static void checkWindow(void) {
+  MVSettings *settings = MVSettings.shared;
+  [settings showPane:MVSettingsWindow];
+  MVWindow *window = [MVWindow new];
+  window.behind = YES;
+  [window configure:@{@"title": @"settings",
+                      @"look": @{@"frame": @{@"platform": @"ios"}, @"controls": @[@"home"]}}];
+  [window setPicture:CGSizeMake(1206, 2622)];
+  MVFrameView *frame = [window valueForKey:@"_frame"];
+  BOOL framed = frame.showsFrame && MVFrameShown();
+  BOOL clicked = MVSettingsClick(@"deviceFrame");
+  BOOL off = !MVFrameShown() && !frame.showsFrame;
+  // the View menu's item, from the device's own window: Settings follows it
+  [window perform:@"frame"];
+  BOOL back = MVFrameShown() && frame.showsFrame && ((NSButton *)MVSettingsShown(@"deviceFrame")).state == NSControlStateValueOn;
+  MVCheck(@"window: a real click on Show the device's frame takes it from every window, and View › Show Device Frame is the same choice", framed && clicked && off && back, nil);
+  // as another of the app's processes says it: a window here follows
+  MVChoiceHeard(@{@"key": MVFrameShownKey,
+                  @"value": @NO,
+                  @"pid": @(getpid() + 1)});
+  BOOL heard = !frame.showsFrame;
+  MVChoiceHeard(@{@"key": MVFrameShownKey,
+                  @"value": @YES,
+                  @"pid": @{@"not": @"a pid"}});
+  MVChoiceHeard(@{@"key": MVFrameShownKey,
+                  @"value": @YES,
+                  @"pid": @(getpid() + 1)});
+  MVCheck(@"window: another process's change reaches the window here, and a note of no process changes nothing", heard && frame.showsFrame, nil);
+  NSMutableArray<NSDictionary *> *sent = [NSMutableArray array];
+  MVTapEmits(^(NSDictionary *message) {
+    if ([message[@"name"] isEqual:@"screenshot"]) [sent addObject:message];
+  });
+  [window perform:@"screenshot"];
+  clicked = MVSettingsClick(@"screenshotCopies");
+  [window perform:@"screenshot"];
+  MVSettingsClick(@"screenshotCopies");
+  [window perform:@"screenshot"];
+  MVCheck(@"window: ⌘S saves to the Desktop, and copies as well only while Copy each one to the clipboard too is ticked by a real click", clicked && sent.count == 3 && !sent[0][@"copy"] && !sent[0][@"folder"] && [sent[1][@"copy"] isEqual:@YES] && !sent[2][@"copy"], sent.description);
+  // a folder as Other…'s panel gives it: a window kept behind asks no panel
+  NSString *folder = [NSTemporaryDirectory() stringByAppendingPathComponent:@"Appdyno Shots"];
+  [NSFileManager.defaultManager createDirectoryAtPath:folder withIntermediateDirectories:YES attributes:nil error:NULL];
+  MVSetChoice(MVScreenshotFolderKey, folder);
+  NSPopUpButton *folders = (NSPopUpButton *)MVSettingsShown(@"screenshotFolder");
+  BOOL listed = folders.indexOfSelectedItem == 1 && [folders.selectedItem.title isEqual:@"Appdyno Shots"] && [folders.lastItem.title isEqual:MVWord(@"Other…")];
+  [sent removeAllObjects];
+  [window perform:@"screenshot"];
+  choose(@"screenshotFolder", folders.numberOfItems - 1);
+  BOOL stood = [MVScreenshotFolder() isEqual:folder] && folders.indexOfSelectedItem == 1;
+  choose(@"screenshotFolder", 0);
+  [window perform:@"screenshot"];
+  MVCheck(@"window: the folder chosen is listed and chosen, sent with ⌘S, kept as Other… asks nothing, and the Desktop chosen again sends none", listed && stood && [sent.firstObject[@"folder"] isEqual:folder] && sent.count == 2 && !sent[1][@"folder"] && !MVChoice(MVScreenshotFolderKey), sent.description);
+  MVTapEmits(nil);
+  [NSFileManager.defaultManager removeItemAtPath:folder error:NULL];
+  [window.nsWindow orderOut:nil];
+}
+
+/// Text: the size chosen grows the dense panes' fonts, and is said to them.
+static void checkText(void) {
+  [MVSettings.shared showPane:MVSettingsText];
+  __block NSUInteger told = 0;
+  id heard = [NSNotificationCenter.defaultCenter addObserverForName:MVPaneFontsChanged
+                                                             object:nil
+                                                              queue:nil
+                                                         usingBlock:^(__unused NSNotification *note) {
+                                                           told++;
+                                                         }];
+  NSTextField *sample = (NSTextField *)MVSettingsShown(@"textSample");
+  double small = sample.font.pointSize;
+  choose(@"paneTextSize", MVPaneTextLarge);
+  double large = sample.font.pointSize;
+  BOOL chosen = MVPaneTextChosen() == MVPaneTextLarge && MVPaneTextScale() == 2;
+  choose(@"paneTextSize", MVPaneTextSmall);
+  [NSNotificationCenter.defaultCenter removeObserver:heard];
+  MVCheck(@"text: Large doubles the dense panes' text, said to them, and Small is their own size again, kept as no choice", chosen && fabs(large - 2 * small) < 0.01 && told == 2 && !MVChoice(MVPaneTextKey), [NSString stringWithFormat:@"%.1f to %.1f, told %lu", small, large, (unsigned long)told]);
+}
+
+void MVCheckSettings(void) {
+  // as the app runs it: its updates are its own process's, and its menu bar's item is there
+  setenv("APPDYNO_HELPERS", "/Applications/Appdyno.app/Contents/Helpers", 1);
+  [MVSettings.shared setValue:nil forKey:@"window"];
+  checkPanes();
+  checkGeneral();
+  checkWindow();
+  checkText();
+  MVCheckSettingsFigma();
+  [MVSettings.shared.window close];
+  unsetenv("APPDYNO_HELPERS");
+}

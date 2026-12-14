@@ -1,0 +1,137 @@
+// Settings' Figma pane by real clicks, against what its parent would answer: a token typed goes out once, at Save, with
+// the scopes ticked, and the field is empty from that click; scopes, Test, Forget and Clear each ask what they name, and
+// each answer is said in words with a mark. The token is a stand-in, never printed: no check says what was sent whole.
+#import "Figma.h"
+#import "SelfTest.h"
+#import "SettingsParts.h"
+#import "Words.h"
+
+/// A stand-in token, shaped as no real one is.
+static NSString *const kStandIn = @"stand-in-token-of-the-self-test-0000";
+
+/// How the parent says Figma stands, with the answer of the ask before where one is given.
+static void told(BOOL saved, NSArray *_Nullable scopes, NSUInteger frames, NSDictionary *_Nullable answer) {
+  NSMutableDictionary *figma = [@{@"saved": @(saved),
+                                  @"cache": @{@"frames": @(frames), @"bytes": @(frames * 290000)}} mutableCopy];
+  figma[@"scopes"] = scopes;
+  figma[@"answer"] = answer;
+  MVSettingsHeard(@{@"op": @"hub", @"figma": figma});
+}
+
+static NSString *words(NSString *name) {
+  NSTextField *field = (NSTextField *)MVSettingsShown(name);
+  return field.isHiddenOrHasHiddenAncestor ? @"" : field.stringValue;
+}
+
+/// Out of sight: hidden, or taken out of the row it stood in.
+static BOOL gone(NSString *name) {
+  NSView *view = MVSettingsShown(name);
+  return !view || view.isHiddenOrHasHiddenAncestor;
+}
+
+static BOOL ticked(NSString *scope) {
+  return ((NSButton *)MVSettingsShown([@"scope:" stringByAppendingString:scope])).state == NSControlStateValueOn;
+}
+
+/// Typed into a field as a person types, the field's own delegate told.
+static void type(NSString *name, NSString *text) {
+  NSTextField *field = (NSTextField *)MVSettingsShown(name);
+  [field.window makeFirstResponder:field];
+  [field.currentEditor insertText:text];
+  MVPump(0.05);
+}
+
+static void checkSave(NSMutableArray<NSDictionary *> *asked) {
+  told(NO, nil, 0, nil);
+  BOOL none = [words(@"figmaToken") isEqual:@""] && !((NSButton *)MVSettingsShown(@"figmaSave")).enabled && !((NSButton *)MVSettingsShown(@"figmaForget")).enabled && !((NSButton *)MVSettingsShown(@"figmaTest")).enabled;
+  MVCheck(@"figma: with no token saved it says so, Save waits for one, and Forget and Test are off", none && [((NSTextField *)MVViewNamed(MVSettings.shared.window.contentView, @"figmaToken")).placeholderString isEqual:MVWord(@"Paste a personal access token")], nil);
+  MVCheck(@"figma: reading and versions are ticked for the next save, commenting is not", ticked(@"file_content:read") && ticked(@"file_metadata:read") && !ticked(@"file_comments:write"), nil);
+  type(@"figmaToken", kStandIn);
+  BOOL clicked = MVSettingsClick(@"figmaSave");
+  NSDictionary *save = asked.lastObject;
+  BOOL once = [[asked filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"token != nil"]] count] == 1;
+  BOOL sent = [save[@"do"] isEqual:@"save"] && [save[@"token"] isEqual:kStandIn] && [save[@"scopes"] isEqual:@[@"file_content:read", @"file_metadata:read"]];
+  NSSecureTextField *field = (NSSecureTextField *)MVSettingsShown(@"figmaToken");
+  BOOL emptied = field.stringValue.length == 0 && !field.currentEditor;
+  MVCheck(@"figma: Save, by a real click, sends the token once with the scopes ticked, and the field is empty from that click", clicked && sent && once && emptied, [NSString stringWithFormat:@"clicked %d, sent %d, once %d, emptied %d", clicked, sent, once, emptied]);
+  MVCheck(@"figma: it says it saves, by a spinner, until the parent answers", [words(@"figmaAnswer") isEqual:MVWord(@"Saving…")], words(@"figmaAnswer"));
+  told(YES, @[@"file_content:read", @"file_metadata:read"], 0, @{@"to": @"save",
+                                                                 @"ok": @YES,
+                                                                 @"said": @"Saved"});
+  MVCheck(@"figma: the answer says it was saved, and Forget is on", [words(@"figmaAnswer") isEqual:MVWord(@"Saved")] && ((NSButton *)MVSettingsShown(@"figmaForget")).enabled, words(@"figmaAnswer"));
+}
+
+static void checkScopes(NSMutableArray<NSDictionary *> *asked) {
+  BOOL clicked = MVSettingsClick(@"scope:file_comments:write");
+  NSDictionary *scopes = asked.lastObject;
+  MVCheck(@"figma: a scope ticked by a real click with a token saved sets the scopes beside it alone, no token sent", clicked && [scopes[@"do"] isEqual:@"scopes"] && !scopes[@"token"] && [scopes[@"scopes"] count] == 3 && ticked(@"file_comments:write"), nil);
+  told(YES, @[@"file_content:read", @"file_metadata:read", @"file_comments:write"], 0, @{@"to": @"scopes",
+                                                                                         @"ok": @YES,
+                                                                                         @"said": @"Saved"});
+  MVCheck(@"figma: and the ticks stand as the parent says the token's do", ticked(@"file_comments:write") && MVFigma.shared.saved && [MVFigma.shared hasScope:@"file_comments:write"], nil);
+}
+
+static void checkTest(NSMutableArray<NSDictionary *> *asked) {
+  type(@"figmaLink", @"https://www.figma.com/design/AbC123/Shop?node-id=1-2");
+  BOOL clicked = MVSettingsClick(@"figmaTest");
+  NSDictionary *test = asked.lastObject;
+  NSView *spinner = MVSettingsShown(@"figmaSpinner");
+  MVCheck(@"figma: Test, by a real click, asks Figma for the link's file details, saying so by a spinner", clicked && [test[@"do"] isEqual:@"test"] && [test[@"link"] hasPrefix:@"https://www.figma.com/design/AbC123"] && !test[@"token"] && [words(@"figmaAnswer") isEqual:MVWord(@"Asking Figma…")] && spinner && !spinner.isHiddenOrHasHiddenAncestor, test.description);
+  NSString *refused = @"Figma refused the saved token (403, \"Invalid token\"): it has expired";
+  told(YES, @[@"file_content:read"], 0, @{@"to": @"test",
+                                          @"ok": @NO,
+                                          @"said": refused});
+  MVCheck(@"figma: a refusal is said as Figma gave it, with a mark that is not colour alone", [words(@"figmaAnswer") isEqual:MVWord(refused)] && ((NSImageView *)MVSettingsShown(@"figmaMark")).image && gone(@"figmaSpinner"), words(@"figmaAnswer"));
+  MVTestTurkish(YES);
+  [MVSettings.shared setValue:nil forKey:@"window"];
+  [MVSettings.shared show];
+  told(YES, @[@"file_content:read"], 0, @{@"to": @"test",
+                                          @"ok": @NO,
+                                          @"said": refused});
+  NSString *turkish = words(@"figmaAnswer");
+  MVTestTurkish(NO);
+  [MVSettings.shared setValue:nil forKey:@"window"];
+  [MVSettings.shared show];
+  MVCheck(@"figma: and in Turkish where the Mac speaks it", [turkish hasPrefix:@"Figma kayıtlı token'ı reddetti"] && [turkish containsString:@"süresi dolmuş"], turkish);
+  told(YES, @[@"file_content:read"], 0, @{@"to": @"test",
+                                          @"ok": @YES,
+                                          @"said": @"Figma read the details of “Shop”"});
+  MVCheck(@"figma: one that read the file says so, by its name", [words(@"figmaAnswer") isEqual:@"Figma read the details of “Shop”"], words(@"figmaAnswer"));
+}
+
+static void checkForgetAndClear(NSMutableArray<NSDictionary *> *asked) {
+  NSWindow *window = MVSettings.shared.window;
+  NSUInteger before = asked.count;
+  BOOL clicked = MVSettingsClick(@"figmaForget");
+  MVPump(0.2);
+  NSWindow *sheet = window.attachedSheet;
+  BOOL waits = sheet && asked.count == before;
+  NSDictionary *sure = MVClickControl(sheet, MVFindControl(sheet.contentView, @"figmaForgetSure"), @"figmaForgetSure");
+  MVPump(0.2);
+  MVCheck(@"figma: Forget asks first, and forgets only on the person's word, both by real clicks", clicked && waits && [sure[@"found"] boolValue] && [asked.lastObject[@"do"] isEqual:@"forget"] && !window.attachedSheet, [asked.lastObject description]);
+  told(NO, nil, 12, @{@"to": @"forget",
+                      @"ok": @YES,
+                      @"said": @"Forgotten"});
+  MVCheck(@"figma: the frames kept are said with their size, and Clear is on while there are some", [words(@"figmaKept") isEqual:MVFormat(@"%@ frames, %@", @[MVCount(12), MVNetworkSize(12 * 290000)])] && ((NSButton *)MVSettingsShown(@"figmaClear")).enabled, words(@"figmaKept"));
+  clicked = MVSettingsClick(@"figmaClear");
+  MVCheck(@"figma: Clear, by a real click, asks the frames kept to go", clicked && [asked.lastObject[@"do"] isEqual:@"clear"], [asked.lastObject description]);
+  told(NO, nil, 0, @{@"to": @"clear",
+                     @"ok": @YES,
+                     @"said": @"Cleared"});
+  MVCheck(@"figma: and with none kept Clear is off", !((NSButton *)MVSettingsShown(@"figmaClear")).enabled && [words(@"figmaAnswer") isEqual:MVWord(@"Cleared")], nil);
+}
+
+void MVCheckSettingsFigma(void) {
+  NSMutableArray<NSDictionary *> *asked = [NSMutableArray array];
+  MVTapEmits(^(NSDictionary *message) {
+    if ([message[@"action"] isEqual:@"figma"]) [asked addObject:message];
+  });
+  [MVSettings.shared showPane:MVSettingsFigma];
+  MVCheck(@"figma: shown, the pane asks the parent how Figma stands", [asked.lastObject[@"do"] isEqual:@"status"], nil);
+  checkSave(asked);
+  checkScopes(asked);
+  checkTest(asked);
+  checkForgetAndClear(asked);
+  MVTapEmits(nil);
+  told(NO, nil, 0, nil);
+}

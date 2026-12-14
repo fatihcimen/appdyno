@@ -107,6 +107,18 @@ void MVCheckHubOpen(void);
 void MVCheckNewSystems(void);
 /// About, Check for Updates and Settings, and what a look for a release says.
 void MVCheckUpdates(void);
+/// Settings' window: its panes by real clicks, and each choice changing what it names.
+void MVCheckSettings(void);
+/// Its Figma pane, against what the parent would answer.
+void MVCheckSettingsFigma(void);
+/// A view of the Settings pane shown, by its name; and a real click on it, which says whether it landed there.
+NSView *_Nullable MVSettingsShown(NSString *name);
+BOOL MVSettingsClick(NSString *name);
+/// Settings opened and each pane switched to, the first time and again, against their budgets.
+void MVCheckSettingsSpeed(void);
+/// Each pane of Settings, in the look and language the sweep stands in, Figma's in each state; and the Network pane at
+/// the largest text size, in English and light at 520 pt and in Turkish and dark at the largest size.
+void MVSweepSettings(NSAppearanceName appearance, NSSize size, NSString *variant);
 /// Help, Report a Problem: the report asked of the hub, shown whole, copied and opened only by a click.
 void MVCheckProblem(void);
 void MVCheckLinks(void);

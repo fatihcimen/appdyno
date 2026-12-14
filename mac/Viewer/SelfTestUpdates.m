@@ -123,6 +123,7 @@ static void checkHub(void) {
   MVPump(0.2);
   MVCheck(@"about: from the app, it says a look is made daily", [[MVAboutOptions()[NSAboutPanelOptionCredits] string] isEqual:MVWord(@"Updated from appdyno's signed releases on GitHub, looked for as it opens and once a day.")], nil);
   [MVSettings.shared show];
+  [MVSettings.shared showPane:@"general"];
   NSButton *byItself = MVFindControl(MVSettings.shared.window.contentView, @"updatesByItself");
   NSView *content = MVSettings.shared.window.contentView;
   [MVSettings.shared.window layoutIfNeeded];
