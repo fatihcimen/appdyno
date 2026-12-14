@@ -58,7 +58,8 @@ static BOOL sheetStands(MVHub *hub) {
 }
 
 /// The room's button with nothing chosen, by what this Mac holds, each by a real click: the newest of the simulators made
-/// lean and shut down started, not one made anew; else a new simulator; else a new emulator; else a phone connected.
+/// lean and shut down started, not one made anew; else the newest such emulator; else a new simulator; else a new
+/// emulator; else a phone connected.
 static void checkPrimary(void) {
   NSMutableArray<NSDictionary *> *emitted = [NSMutableArray array];
   MVTapEmits(^(NSDictionary *message) {
@@ -81,6 +82,30 @@ static void checkPrimary(void) {
   MVCheck(@"room: with none made lean, it makes a new simulator", [start.title isEqual:MVWord(@"New Simulator…")], start.title);
   MVClickControl(hub.room.window, start, @"start");
   MVCheck(@"room: and its click asks what to make", sheetStands(hub), nil);
+  NSDictionary *pixel = @{@"id": @"Pixel_9",
+                          @"kind": @"emulator",
+                          @"state": @"stopped",
+                          @"name": @"Pixel_9",
+                          @"platform": @"android",
+                          @"detail": @"",
+                          @"lean": @YES,
+                          @"made": @4000};
+  NSMutableDictionary *older = [pixel mutableCopy];
+  older[@"id"] = older[@"name"] = @"Pixel_8";
+  older[@"made"] = @3500;
+  [hub show:@{@"devices": @[three[0], pixel],
+              @"kinds": MVTestKinds(YES, YES)}];
+  MVPump(0.2);
+  MVCheck(@"room: a simulator made lean and shut down comes before an emulator that starts lean, though made earlier", [start.title isEqual:MVFormat(@"Start %@", @[@"iPhone 17"])], start.title);
+  [hub show:@{@"devices": @[three[2], older, pixel],
+              @"kinds": MVTestKinds(YES, YES)}];
+  MVPump(0.2);
+  NSString *emulator = start.title;
+  [emitted removeAllObjects];
+  clicked = MVClickControl(hub.room.window, start, @"start");
+  MVPump(0.2);
+  asked = [emitted filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"action == 'start'"]].firstObject;
+  MVCheck(@"room: with no simulator made lean shut down, it starts the newest emulator that starts lean, by its click", [emulator isEqual:MVFormat(@"Start %@", @[@"Pixel_9"])] && [clicked[@"isIt"] boolValue] && [asked[@"id"] isEqual:@"Pixel_9"], [NSString stringWithFormat:@"%@; %@", emulator, emitted]);
   [hub show:@{@"devices": @[three[2]],
               @"kinds": MVTestKinds(NO, YES)}];
   MVPump(0.2);

@@ -1,7 +1,7 @@
 // The first run's pictures, in each look and language the sweep takes: the welcome and the room under it by what this Mac
-// holds, nothing, a simulator made lean and shut down, one that runs with an AI client that called; a tip under the
-// sidebar's search; and Connect a Phone looking for a phone, with one found, and building appdyno's helper app. Each sets
-// the first run it shows, so that no picture hangs on what this Mac's defaults met.
+// holds, nothing, a simulator made lean and shut down, an emulator so, one that runs with an AI client that called; a tip
+// under the sidebar's search; and Connect a Phone looking for a phone, with one found, and building appdyno's helper
+// app. Each sets the first run it shows, so that no picture hangs on what this Mac's defaults met.
 #import "FirstRun.h"
 #import "HubParts.h"
 #import "SelfTest.h"
@@ -50,6 +50,19 @@ void MVSweepFirstRun(NSAppearanceName appearance, NSSize size, NSURL *_Nullable 
   [hub show:@{@"devices": @[simulator(@"stopped", YES)],
               @"kinds": kinds}];
   lookAtBoth(hub, @"a shut-down simulator");
+  MVResetFirstRun();
+  NSDictionary *emulator = @{@"id": @"appdyno_pixel_7",
+                             @"kind": @"emulator",
+                             @"state": @"stopped",
+                             @"name": @"appdyno_pixel_7",
+                             @"platform": @"android",
+                             @"model": @"Pixel 7",
+                             @"detail": @"Pixel 7",
+                             @"lean": @YES,
+                             @"made": @1.7e12};
+  [hub show:@{@"devices": @[emulator],
+              @"kinds": kinds}];
+  lookAtBoth(hub, @"a shut-down emulator");
   MVResetFirstRun();
   [hub show:@{@"devices": @[simulator(@"running", NO)],
               @"kinds": kinds,

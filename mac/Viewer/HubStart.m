@@ -1,5 +1,5 @@
 // What the room offers with no device chosen, by what this Mac holds: the newest shut-down simulator made lean started,
-// else a new simulator, else a new emulator, else a phone connected. And the first steps a person takes, each ticked by
+// else the newest such emulator, else a new simulator, else a new emulator, else a phone connected. And the first steps a person takes, each ticked by
 // what is so, wherever it was done: a device runs, an AI client called a tool here, a prompt was tried. The parent says
 // the two a client does with the device list; a device that runs is in the list itself. Each is kept once done.
 #import "FirstRun.h"
@@ -17,14 +17,18 @@ static NSArray<NSArray<NSString *> *> *steps(void) {
 
 @implementation MVHub (Start)
 
-/// The newest shut-down simulator made lean, by when it was made: one made last is the one a person meant to use.
+/// The newest shut-down simulator made lean, by when it was made: one made last is the one a person meant to use. Where
+/// no simulator is so, the newest emulator that is.
 - (nullable NSDictionary *)leanToStart {
-  NSDictionary *newest;
-  for (NSDictionary *device in _devices) {
-    BOOL lean = [device[@"kind"] isEqual:@"simulator"] && [device[@"state"] isEqual:@"stopped"] && [device[@"lean"] boolValue];
-    if (lean && (!newest || [device[@"made"] doubleValue] > [newest[@"made"] doubleValue])) newest = device;
+  for (NSString *kind in @[@"simulator", @"emulator"]) {
+    NSDictionary *newest;
+    for (NSDictionary *device in _devices) {
+      BOOL lean = [device[@"kind"] isEqual:kind] && [device[@"state"] isEqual:@"stopped"] && [device[@"lean"] boolValue];
+      if (lean && (!newest || [device[@"made"] doubleValue] > [newest[@"made"] doubleValue])) newest = device;
+    }
+    if (newest) return newest;
   }
-  return newest;
+  return nil;
 }
 
 - (nullable NSDictionary *)firstRunning {
