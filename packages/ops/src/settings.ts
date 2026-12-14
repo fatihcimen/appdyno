@@ -97,7 +97,14 @@ export const whenBack = (s: Session) =>
 
 /** What a device reads of a condition, as `set` takes it: what follows "(now" is its state of the moment (a battery's level). */
 export const asSet = (value: string) => value.replace(/ \(now [^)]*\)$/, '');
-const same = (a: string, b: string | undefined) => b !== undefined && asSet(a) === asSet(b);
+/** A screen that turns by its sensor: the user rotation Android keeps beside it shows nothing, and the system rewrites it. */
+const BY_SENSOR = /^auto-rotate (1|on), rotation \S+$/;
+/** Two readings of a condition alike, as the device shows them: two screens that turn by their sensor are. */
+export const alike = (a: string, b: string) => {
+  const [x, y] = [asSet(a), asSet(b)];
+  return x === y || (BY_SENSOR.test(x) && BY_SENSOR.test(y));
+};
+const same = (a: string, b: string | undefined) => b !== undefined && alike(a, b);
 
 /**
  * A speed the whole device cannot make that its driver says an app's own throttle does: the tool that sets that, named,
@@ -220,6 +227,15 @@ export async function turning(s: Session, turn: (kept: boolean) => Promise<void>
       if (held?.first && (await readsAsItWas(s, 'orientation'))) await forget(s, 'orientation');
       throw e;
     }
+    if (!held) return;
+    // what the turn left it reading, as a set writes down: a later session finds it still reads that unless another
+    // hand turned it since, and puts back only then
+    const now = await getting(s, 'orientation').catch(() => undefined);
+    if (now !== undefined)
+      await keep(s, (all) => {
+        const kept = all?.orientation;
+        return kept ? { ...all, orientation: { ...kept, set: now } } : all;
+      });
   });
 }
 

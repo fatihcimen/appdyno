@@ -1,12 +1,13 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { ORIENTATIONS } from '@appdyno/core';
+import { ORIENTATIONS, type DeviceSettings } from '@appdyno/core';
 import { DeviceError, type Tree } from '@appdyno/protocol';
-import { describe, expect, it, onTestFinished } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { SCREENS, tree } from '@appdyno/testing/fake-screens.js';
 import { fakeTimed } from '@appdyno/testing/fake-time.js';
+import { conditions } from '../../src/conditions-kept.js';
 import { connect } from './shared.js';
 
 /** What a picture's own header says of its size, and nothing else of it. */
@@ -347,5 +348,58 @@ describe("a simulator's turn", () => {
     expect(d.turns).toBe(3);
     expect(await ctx.end()).toEqual([]);
     expect(d.turns).toBe(1);
+  });
+});
+
+describe("an Android rotation lock's put back", () => {
+  // a state folder of its own: the cases above leave this serial's conditions written down
+  beforeEach(() => vi.stubEnv('APPDYNO_STATE_DIR', mkdtempSync(join(tmpdir(), 'appdyno-turn-'))));
+  afterEach(() => vi.unstubAllEnvs());
+  /**
+   * The lock as Android keeps it: a turn locks the screen at its rotation, and auto-rotate's return writes the user
+   * rotation the screen shows, whatever was put there before it, as an emulator on API 36 did.
+   */
+  class Locked extends FakeDevice {
+    auto = '1';
+    user = '0';
+    shows = 0;
+    override settings: DeviceSettings = {
+      get: (name) =>
+        name === 'orientation'
+          ? Promise.resolve(`auto-rotate ${this.auto}, rotation ${this.user}`)
+          : Promise.reject(new DeviceError('UNSUPPORTED', `no ${name} here`)),
+      set: (name, value) => {
+        const [, auto = '', user = ''] = /^auto-rotate (\d), rotation (\d)$/.exec(value) ?? [];
+        if (name === 'orientation') {
+          this.user = this.auto === '0' && auto === '1' ? String(this.shows) : user;
+          this.auto = auto;
+        }
+        return Promise.resolve(undefined);
+      },
+    };
+    override setOrientation(r: 0 | 1 | 2 | 3) {
+      Object.assign(this, { auto: '0', user: String(r), shows: r });
+      return super.setOrientation(r);
+    }
+  }
+
+  it('writes down what a turn left the device reading, so a later session can tell another hand from it', async () => {
+    const d = new Locked();
+    const { call, ctx } = await connect(d);
+    await call('set_device', { name: 'orientation', value: 'landscape_left', read: 'none' });
+    expect(conditions.read(d.serial)?.orientation).toMatchObject({
+      was: 'auto-rotate 1, rotation 0',
+      set: `auto-rotate 0, rotation ${d.user}`,
+    });
+    expect(await ctx.end()).toEqual([]);
+  });
+
+  it('takes the sensor back as put back, whatever user rotation the system wrote beside it', async () => {
+    const d = Object.assign(new Locked(), { user: '1' });
+    const { call, ctx } = await connect(d);
+    await call('set_device', { name: 'orientation', value: 'landscape_left', read: 'none' });
+    await call('set_device', { name: 'orientation', value: 'portrait', read: 'none' });
+    expect(await ctx.end()).toEqual([]);
+    expect([d.auto, conditions.read(d.serial)]).toEqual(['1', undefined]);
   });
 });

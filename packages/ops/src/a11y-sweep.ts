@@ -18,7 +18,15 @@ import {
 import type { A11yScan, AuditResult, SweepSetting } from '@appdyno/protocol';
 import { auditOfScreen } from './audit-screens.js';
 import { evaluatedOf, keepScan, lastScanOf, type ScanOptions } from './audit-scan.js';
-import { asSet, conditions, restoreCondition, setCondition, turning, wordOf } from './settings.js';
+import {
+  alike,
+  asSet,
+  conditions,
+  restoreCondition,
+  setCondition,
+  turning,
+  wordOf,
+} from './settings.js';
 import type { Session } from './session.js';
 
 /** How long a screen is let settle after a setting: an Android activity may be made again, and a turn takes its time. */
@@ -99,11 +107,11 @@ async function putBack(
     if (was === undefined) continue;
     try {
       const wrote = !heldBefore.has(name) && !!conditions.read(s.device.serial)?.[name];
-      if (!wrote && asSet(await s.device.settings.get(name, app)) === asSet(was)) continue;
+      if (!wrote && alike(await s.device.settings.get(name, app), was)) continue;
       if (wrote) await restoreCondition(s, name);
       else await s.conditions.run(() => s.device.settings.set(name, was, app));
       const reads = await s.device.settings.get(name, app);
-      if (asSet(reads) === asSet(was)) back.restored.push(`${name}: ${wordOf(name, was)}`);
+      if (alike(reads, was)) back.restored.push(`${name}: ${wordOf(name, was)}`);
       else back.notRestored.push(`${name} (was ${was}): it reads ${reads}`);
     } catch (e) {
       back.notRestored.push(`${name} (was ${was}): ${(e as Error).message}`);
@@ -224,7 +232,7 @@ export async function sweptScan(s: Session, o: SweepOptions) {
   const sizeBack = async (should = size) => {
     if (should === undefined) return undefined;
     const reads = await s.device.settings.get('text_size');
-    if (asSet(reads) === asSet(should)) return undefined;
+    if (alike(reads, should)) return undefined;
     await s.conditions.run(() => s.device.settings.set('text_size', should));
     return `Apple's audit left text_size at ${reads}: set back to ${should}`;
   };

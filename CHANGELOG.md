@@ -43,6 +43,7 @@
 - A location fixed on Android turned on the shell's right to mock a location and the device's location switch, and nothing turned them back, through a reboot too. Each is now read before the place is fixed, written down where the place changed it, and put back after the place, at `restore`, at the session's end and at the next session's start after a kill.
 - A simulator copy of appdyno's pool ran its base's installed app and wrote to the base's own app data, a person's simulator included, so lanes could see each other's data; where the base had replaced the app since, the copy's first launch failed instead. A copy kept LaunchServices' records of its base: it now makes them anew at its first boot. It is fixed for new copies, and for existing ones at their next boot or lease, which the answer says once; one that cannot be made its own in 2 minutes is refused, naming what is still elsewhere, and deleted.
 - A simulator appdyno deletes, as `pool remove` does, no longer leaves its folder of launchd's behind in `/private/var/tmp`, with its log; `pool up` says a stopped copy another lane holds apart from those up, as `ios: 1 up, 1 held by a lease`.
+- An Android screen whose auto-rotate was on goes back to it after a turn, whatever user rotation the system writes beside it, and a turn writes down what it left the device reading, as a set does. The put back was said to fail and stayed on the device's record, and the next session put the old user rotation back on its own, even over a screen another hand had turned since.
 
 ## 1.5.4 - 2026-12-10
 

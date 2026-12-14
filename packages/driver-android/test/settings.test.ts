@@ -701,6 +701,29 @@ describe('the rotation lock on a phone that locks at a user rotation', () => {
   });
 });
 
+describe('the rotation lock back to the sensor', () => {
+  it('holds whatever user rotation the system wrote beside it, and is not asked again', async () => {
+    const held: Record<string, string> = { accelerometer_rotation: '0', user_rotation: '0' };
+    const puts: string[] = [];
+    const exec = (_serial: string, command: string) => {
+      const out = command.split('; ').map((one) => {
+        const [, verb, key = '', v = ''] =
+          /^settings (get|put|delete) system (\w+) ?(\S*)/.exec(one) ?? [];
+        if (verb === 'get') return held[key] ?? 'null';
+        puts.push(one);
+        // as an emulator on API 36 did: the sensor's return writes the rotation the screen shows, over ours
+        if (key === 'accelerometer_rotation' && v === '1') held.user_rotation = '0';
+        held[key] = v;
+        return '';
+      });
+      return Promise.resolve(out.join('\n'));
+    };
+    const settings = new AndroidSettings({ exec } as unknown as Adb, 'emulator-5554');
+    await settings.set('orientation', 'auto-rotate 1, rotation 1');
+    expect([held, puts.length]).toEqual([{ accelerometer_rotation: '1', user_rotation: '0' }, 2]);
+  });
+});
+
 describe('high contrast text', () => {
   it('goes back to 0 where the device had 0, and to unset where it had none', async () => {
     for (const start of ['0', 'null']) {

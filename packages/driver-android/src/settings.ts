@@ -370,7 +370,9 @@ export class AndroidSettings implements DeviceSettings {
         // a Xiaomi answers a new user rotation with a lock of its own, a moment after ours: asked again until it holds
         for (let i = 0; i < ROTATION_ASKS; i++) {
           await sleep(ROTATION_HOLDS_MS);
-          if ((await this.get('orientation')) === value) return;
+          const now = await this.get('orientation');
+          // a screen that turns by its sensor holds as asked whatever user rotation the system wrote beside it
+          if (now === value || (lock === '1' && now.startsWith('auto-rotate 1,'))) return;
           await this.sh(put('accelerometer_rotation', lock));
         }
         return;
