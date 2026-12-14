@@ -73,9 +73,13 @@ static NSString *csvField(NSString *text) {
 }
 
 - (void)showColumns:(NSArray<NSString *> *)columns rows:(NSArray<NSArray *> *)rows {
+  // the old columns go while the rows they show are still those the table counts: a column taken out draws the rows
+  // in sight again, and 5,000 rows then two asked for row 4,990 of the two
+  while (_table.tableColumns.count) [_table removeTableColumn:_table.tableColumns.lastObject];
+  // the rows and their count change in one step, with no column to draw them; the new columns then draw the new rows
   _columns = [columns copy];
   _rows = [rows copy];
-  while (_table.tableColumns.count) [_table removeTableColumn:_table.tableColumns.lastObject];
+  [_table reloadData];
   for (NSUInteger i = 0; i < _columns.count; i++) {
     NSTableColumn *column = [[NSTableColumn alloc] initWithIdentifier:[NSString stringWithFormat:@"%lu", (unsigned long)i]];
     column.title = _columns[i];
@@ -84,7 +88,6 @@ static NSString *csvField(NSString *text) {
     column.minWidth = kNarrowest;
     [_table addTableColumn:column];
   }
-  [_table reloadData];
   [_table scrollRowToVisible:0];
 }
 

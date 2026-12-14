@@ -89,13 +89,20 @@ static void checkBigGrid(MVWindow *window, MVDataPane *pane) {
 }
 
 /// Copy as CSV: a field that holds a comma, a quote or a line's end quoted, its quotes doubled, a cell of none empty, a
-/// record ended as RFC 4180 ends it; and the button says it copied.
+/// record ended as RFC 4180 ends it; and the button says it copied. Told after the 5,000 rows above, scrolled to their
+/// last: two rows in their place stand drawn, where the table asked the two for row 4,990.
 static void checkCsv(MVWindow *window, MVDataPane *pane) {
+  MVDataGrid *grid = [pane valueForKey:@"_grid"];
+  NSInteger was = grid.tableView.numberOfRows;
   [pane show:@{@"op": @"answer",
                @"name": @"data",
                @"table": @{@"path": @"databases/orders.db"},
                @"columns": @[@"id", @"note"],
                @"rows": @[@[@"1", @"milk, \"fresh\"\nand bread"], @[@"2", NSNull.null]]}];
+  [window.nsWindow layoutIfNeeded];
+  [window.nsWindow displayIfNeeded];
+  NSTextField *first = [grid.tableView viewAtColumn:1 row:0 makeIfNecessary:YES];
+  MVCheck(@"data: 5,000 rows, then two, stand as the two, drawn from the first", was == 5000 && grid.tableView.numberOfRows == 2 && [first.stringValue hasPrefix:@"milk"] && NSMinY(grid.contentView.bounds) <= 0, [NSString stringWithFormat:@"%ld then %ld, %@", (long)was, (long)grid.tableView.numberOfRows, first.stringValue]);
   [window pokeClick:@"dataCopyCSV"];
   NSString *copied = [MVPlaceBoard() stringForType:NSPasteboardTypeString];
   NSButton *button = MVFindControl(pane, @"dataCopyCSV");
