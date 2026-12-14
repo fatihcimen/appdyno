@@ -26,9 +26,11 @@
 - A spinner stands in the Network window's filter while the whole capture is searched.
 - Three tips, each once and no more than one a day, under the sidebar's search, at a calm moment: ⌘1 to ⌘8 once two devices are listed, ⌥⌘F once seven are, and File › Open… once a report, a HAR or a flow was written. Esc or the close button puts one away for good, and none takes the keyboard.
 - A device's Inspector › Screen › Design compares the screen with a Figma frame's link or a frame's file, as `check_screen` `design` does: what differs, what is missing and what is extra, each with how sure, a chosen one marked on the device, Open in Figma and Copy. A bar under the device shows the outlines, the frame's picture over the screen as clear as its slider says, or beside the device. Device › Compare with Design… and a link or a frame's file dropped on the window open it. Comment in Figma… posts a person's comment pinned to the difference's node, where the token saved has `file_comments:write`; no tool posts one.
+- Copy Run, in a run's menu in the AI Client pane, copies the run with its calls, oldest first; Copy Call copies one call, and Edit › Copy (⌘C) the row chosen.
 
 ### Changed
 
+- The AI Client pane lists its runs in an outline: ← and → close and open the run chosen, a search for a client shows its runs whole, and the run before the newest closes as a new one begins unless a person opened it or chose a row of it.
 - In the Push pane, Return begins a new line in Body and Data, each growing with its lines, and ⌘Return sends from any field; Return in a field of one line sends as before.
 - In the Performance pane, Open Dashboard stands on the line of Results, where it stood at the pane's foot.
 - Stop in the Network pane asks "Stop the capture?", saying what ends with it and who started it, with Save…, which asks in a save panel where the HAR goes, Stop Without Saving and Cancel, in place of Save and Stop, which wrote it to the Desktop.
