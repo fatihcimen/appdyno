@@ -23,8 +23,9 @@ static const double kRoomHeldMs = 81;
 /// A device chosen after another's panes: what was measured, 29 to 38 ms, and a fifth more. Its bar made anew held it 50
 /// to 54 ms, and the panes of the one before taken out in the choice's pass 61 to 64.
 static const double kChosenMs = 45;
-/// A first run's empty room with its welcome, the first time: what was measured, 19 to 22 ms, and a fifth more.
-static const double kWelcomeMs = 26;
+/// A first run's empty room with its welcome, the first time: what was measured, 19.5 to 24.2 ms in twenty runs, and a
+/// fifth more.
+static const double kWelcomeMs = 30;
 /// One row of the sidebar changed, as a device starts: half a 60 Hz frame, as the rest of it is unchanged.
 static const double kRowMs = 8;
 /// A window comes up within this of being asked for.
