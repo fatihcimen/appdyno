@@ -46,23 +46,40 @@
 }
 
 - (void)chooseNumbered:(NSInteger)number {
+  __weak MVHub *weak = self;
+  if (!_opened) return [self whenOpen:^{
+    [weak chooseNumbered:number];
+  }];
   NSArray<MVRow *> *rows = [self deviceRows];
   if (number < 1 || number > (NSInteger)rows.count) return;
   [self chose:rows[(NSUInteger)number - 1]];
   MVPresent(_window, MVPlaceIsBehind() ? MVShowBehind : MVShowFocused);
 }
 
-/// The app's windows in other processes hear its first eight devices, and may ask it forward or to choose one.
-- (void)sayDevices {
+/// The app's windows in other processes, and its menu bar's Window menu, may ask it forward or to choose one of its first
+/// eight devices: as it opens, that waits for it.
+- (void)hearPeers {
   MVPeers *peers = MVPeers.shared;
   __weak MVHub *weak = self;
   peers.numbered = self;
   peers.onRaise = ^(NSInteger device) {
-    MVHub *hub = weak;
-    if (device) [hub chooseNumbered:device];
-    else if (hub) MVPresent(hub->_window, MVShowFocused);
+    if (device) return [weak chooseNumbered:device];
+    [weak comeForward];
   };
-  [peers sayKind:@"hub" title:_window.title devices:[self numberedNames]];
+}
+
+- (void)comeForward {
+  __weak MVHub *weak = self;
+  [self whenOpen:^{
+    MVHub *hub = weak;
+    if (hub) MVPresent(hub->_window, MVPlaceIsBehind() ? MVShowBehind : MVShowFocused);
+  }];
+}
+
+/// They hear its first eight devices, and the hub that listed last answers them.
+- (void)sayDevices {
+  [self hearPeers];
+  [MVPeers.shared sayKind:@"hub" title:_window.title devices:[self numberedNames]];
 }
 
 @end

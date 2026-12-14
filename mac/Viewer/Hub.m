@@ -12,8 +12,6 @@ static const double kInspectorFrom = 1100, kSidebarFrom = 860;
 static const double kContentLeast = 520;
 static const double kWordsWide = 320;
 static const double kSidebar = 260;
-// a window's three buttons stand above the sidebar's first line
-static const double kBelowLights = 46;
 /// The kinds a person folded in the sidebar.
 static NSString *const kFoldsKept = @"foldedKinds";
 
@@ -23,6 +21,10 @@ static NSString *stateWords(NSDictionary *device) {
 }
 
 @implementation MVPlace
+- (NSView *)view {
+  if (!_view && _make) _view = _make();
+  return _view;
+}
 @end
 
 @implementation MVHub
@@ -43,57 +45,66 @@ static NSString *stateWords(NSDictionary *device) {
                                                                                                                 : @[]];
     // a test's run keeps no frame by the app's id
     if (how != MVShowBehind && !MVDefaultsAreATest()) _window.frameAutosaveName = @"hub";
-    NSViewController *side = [NSViewController new];
-    side.view = [self sidebarView];
-    NSViewController *main = [NSViewController new];
-    main.view = [self roomView];
-    MVInspectorSlot *slot = [MVInspectorSlot new];
-    ((MVRoomView *)_room).slot = slot;
-    NSSplitViewController *split = [NSSplitViewController new];
-    NSSplitViewItem *sidebar = [NSSplitViewItem sidebarWithViewController:side];
-    _sidebarItem = sidebar;
-    sidebar.minimumThickness = kSidebar;
-    sidebar.maximumThickness = kSidebar + 80;
-    [split addSplitViewItem:sidebar];
-    NSSplitViewItem *content = [NSSplitViewItem splitViewItemWithViewController:main];
-    // the device's room runs on under the sidebar, whose glass needs something to bend
-    if ([content respondsToSelector:NSSelectorFromString(@"setAutomaticallyAdjustsSafeAreaInsets:")]) [content setValue:@YES forKey:@"automaticallyAdjustsSafeAreaInsets"];
-    content.minimumThickness = kContentLeast;
-    [split addSplitViewItem:content];
-    [split addSplitViewItem:slot.item];
-    _window.contentViewController = split;
-    [_window setContentSize:kOpens];
-    _bare = [[MVToolbar alloc] initWithGroups:@{} kind:@"hub" target:self action:@selector(barClicked:)];
-    // shown or hidden as a person left the hub's bars; a hub kept behind reads nothing kept
-    _bare.store = how == MVShowBehind ? nil : MVDefaults();
-    _bare.within = _room;
-    MVRoomView *room = (MVRoomView *)_room;
-    room.bare = _bare.toolbar;
-    __weak MVHub *weak = self;
-    room.rowOf = ^(NSString *serial) {
-      return [weak rowFor:serial];
-    };
-    room.tookBar = ^(NSString *serial, BOOL paired) {
-      [weak barTakenBy:serial paired:paired];
-    };
-    room.besideMenu = ^NSMenu * {
-      return [weak besideMenu];
-    };
-    _window.toolbar = room.bare;
-    _window.toolbarStyle = NSWindowToolbarStyleUnified;
-    [self addOwnPlaces];
-    // AppKit's choice is the first field, a caret blinking in Search on a window that has nothing for it yet
-    _window.initialFirstResponder = _list.documentView;
-    MVPresent(_window, how);
-    [self standSidebarSwitch];
+    _waiting = [NSMutableArray array];
+    _shows = how;
+    // what the app's items and its windows in other processes ask of the hub reaches it from now, and waits for its open
     [MVAppItems.shared serveHub:self];
-    // a person typing keeps a tip away, and Esc puts one away: a hub kept behind for a test hears no keys
-    if (how != MVShowBehind) [NSEvent addLocalMonitorForEventsMatchingMask:NSEventMaskKeyDown
-                                                                   handler:^NSEvent *(NSEvent *event) {
-                                                                     return [weak tipHeardKey:event] ? nil : event;
-                                                                   }];
+    [self hearPeers];
+    [self openInPasses];
   }
   return self;
+}
+
+/// The room, the sidebar with its search and list, and the bar, made off the window: the split they stand in is given
+/// the window's size first, so that it is laid out once, as the window comes in.
+- (NSSplitViewController *)makeParts {
+  NSViewController *side = [NSViewController new];
+  side.view = [NSView new];
+  NSViewController *main = [NSViewController new];
+  main.view = [self roomView];
+  MVInspectorSlot *slot = [MVInspectorSlot new];
+  ((MVRoomView *)_room).slot = slot;
+  NSSplitViewController *split = [NSSplitViewController new];
+  NSSplitViewItem *sidebar = [NSSplitViewItem sidebarWithViewController:side];
+  _sidebarItem = sidebar;
+  sidebar.minimumThickness = kSidebar;
+  sidebar.maximumThickness = kSidebar + 80;
+  [split addSplitViewItem:sidebar];
+  [self fillSidebar];
+  NSSplitViewItem *content = [NSSplitViewItem splitViewItemWithViewController:main];
+  // the device's room runs on under the sidebar, whose glass needs something to bend
+  if ([content respondsToSelector:NSSelectorFromString(@"setAutomaticallyAdjustsSafeAreaInsets:")]) [content setValue:@YES forKey:@"automaticallyAdjustsSafeAreaInsets"];
+  content.minimumThickness = kContentLeast;
+  [split addSplitViewItem:content];
+  [split addSplitViewItem:slot.item];
+  split.view.frame = NSMakeRect(0, 0, kOpens.width, kOpens.height);
+  _bare = [[MVToolbar alloc] initWithGroups:@{} kind:@"hub" target:self action:@selector(barClicked:)];
+  // shown or hidden as a person left the hub's bars; a hub kept behind reads nothing kept
+  _bare.store = _shows == MVShowBehind ? nil : MVDefaults();
+  _bare.within = _room;
+  MVRoomView *room = (MVRoomView *)_room;
+  room.bare = _bare.toolbar;
+  __weak MVHub *weak = self;
+  room.rowOf = ^(NSString *serial) {
+    return [weak rowFor:serial];
+  };
+  room.tookBar = ^(NSString *serial, BOOL paired) {
+    [weak barTakenBy:serial paired:paired];
+  };
+  room.besideMenu = ^NSMenu * {
+    return [weak besideMenu];
+  };
+  [self addOwnPlaces];
+  return split;
+}
+
+/// The parts in the window, which comes in whole: the split as its content at the size it was laid out for, and the bar.
+- (void)holdParts:(NSSplitViewController *)split {
+  _window.contentViewController = split;
+  [_window setContentSize:kOpens];
+  _window.toolbar = ((MVRoomView *)_room).bare;
+  _window.toolbarStyle = NSWindowToolbarStyleUnified;
+  [self standSidebarSwitch];
 }
 
 - (NSView *)room {
@@ -102,64 +113,6 @@ static NSString *stateWords(NSDictionary *device) {
 
 - (nullable NSString *)chosen {
   return _chosen;
-}
-
-- (NSView *)sidebarView {
-  NSView *view = [NSView new];
-  _search = [NSSearchField new];
-  _search.placeholderString = MVWord(@"Search");
-  _search.delegate = self;
-  _new = [MVBarButton buttonWithImage:[NSImage new] target:self action:@selector(askNew:)];
-  _new.bordered = NO;
-  _new.identifier = @"new";
-  _new.toolTip = MVWord(@"New simulator or emulator");
-  _new.accessibilityLabel = _new.toolTip;
-  MVInk *plus = [[MVInk alloc] initWithSymbol:@"plus" color:MVInkColor() size:16];
-  plus.frame = NSMakeRect(0, 0, 24, 24);
-  plus.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
-  [_new addSubview:plus];
-  [_new.widthAnchor constraintEqualToConstant:24].active = YES;
-  [_new.heightAnchor constraintEqualToConstant:24].active = YES;
-  _list = [[MVList alloc] initWithFrame:NSZeroRect];
-  [_list useSidebarStyle];
-  __weak MVHub *weak = self;
-  _list.onSelect = ^(MVRow *row) {
-    [weak chose:row];
-  };
-  _list.onButton = ^(MVRow *row) {
-    [weak rowPressed:row];
-  };
-  // each by the name of its twin in the menu bar, with its key there
-  NSMenu *rowMenu = [[NSMenu alloc] initWithTitle:@"Device"];
-  for (NSArray<NSString *> *one in @[@[@"Start", @"startClicked:", @"power"], @[@"Show Beside This One", @"besideClicked:", @"beside"], @[@"Open in New Window", @"openClicked:", @"openWindow"], @[@"Shut Down", @"shutDownClicked:", @"power"]]) {
-    NSMenuItem *item = [rowMenu addItemWithTitle:MVWord(one[0]) action:NSSelectorFromString(one[1]) keyEquivalent:[one[2] isEqual:@"openWindow"] ? @"n" : @""];
-    item.keyEquivalentModifierMask = NSEventModifierFlagCommand | NSEventModifierFlagShift;
-    item.identifier = one[2];
-    item.target = self;
-  }
-  _list.rowMenu = rowMenu;
-  NSStackView *top = [NSStackView stackViewWithViews:@[_search, _new]];
-  top.spacing = 6;
-  // a tip stands under the search, while one does
-  _sideHead = MVPlaceColumn(@[top], 8);
-  for (NSView *part in @[_sideHead, _list]) {
-    part.translatesAutoresizingMaskIntoConstraints = NO;
-    [view addSubview:part];
-  }
-  [NSLayoutConstraint activateConstraints:@[
-    [_sideHead.topAnchor constraintEqualToAnchor:view.topAnchor
-                                        constant:kBelowLights],
-    [_sideHead.leadingAnchor constraintEqualToAnchor:view.leadingAnchor
-                                            constant:12],
-    [_sideHead.trailingAnchor constraintEqualToAnchor:view.trailingAnchor
-                                             constant:-10],
-    [_list.topAnchor constraintEqualToAnchor:_sideHead.bottomAnchor
-                                    constant:8],
-    [_list.leadingAnchor constraintEqualToAnchor:view.leadingAnchor],
-    [_list.trailingAnchor constraintEqualToAnchor:view.trailingAnchor],
-    [_list.bottomAnchor constraintEqualToAnchor:view.bottomAnchor],
-  ]];
-  return view;
 }
 
 /// Where the device chosen stands, and, where none can, what to do next.
@@ -340,7 +293,7 @@ static NSString *stateWords(NSDictionary *device) {
   // a width a person may give it, as a test's look at where its parts give way
   if ([message[@"size"] isKindOfClass:NSArray.class] && [message[@"size"] count] == 2) return [_window setContentSize:NSMakeSize([message[@"size"][0] doubleValue], [message[@"size"][1] doubleValue])];
   if (message[@"ask"]) return [self ask:message[@"ask"]];
-  if (message[@"fill"]) return [_tools chooseApp:message[@"fill"] folder:message[@"folder"] ?: @""];
+  if (message[@"fill"]) return [self.toolsPane chooseApp:message[@"fill"] folder:message[@"folder"] ?: @""];
   if ([message[@"place"] isKindOfClass:NSString.class]) return [self goTo:message[@"place"]];
   if ([message[@"press"] isEqual:@"create"]) {
     [_asking setName:message[@"name"] ?: @""];

@@ -20,7 +20,9 @@ describe('the keyboard', () => {
       expect(present.indexOf(taking)).toBeGreaterThan(present.indexOf('case MVShowFocused:'));
     }
     expect(source('Window.m')).toContain('MVShowOf([attach[@"focus"] boolValue]');
-    expect(source('Hub.m')).toContain('MVPresent(_window, how)');
+    // the hub keeps what --focus asked for, and its window comes in by it in the pass of its open that holds its parts
+    expect(source('Hub.m')).toContain('_shows = how;');
+    expect(source('HubOpen.m')).toContain('MVPresent(_window, _shows)');
   });
 
   it('a card over the picture takes no click, but on its own button', () => {

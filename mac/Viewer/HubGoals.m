@@ -224,16 +224,23 @@ static BOOL followable(NSDictionary *device) {
 
 @implementation MVHub (Goals)
 
-- (void)addGoals {
+/// Goals' page, and the steps of a goal that stand beside a device, made as either is first asked for.
+- (MVGoalsPane *)goalsPane {
+  if (_goals) return _goals;
   _goals = [MVGoalsPane new];
   _path = [MVPathPane new];
   __weak MVHub *weak = self;
   _goals.onOpen = ^(NSDictionary *ask) {
     [weak openGoal:ask];
   };
+  _goals.onDevice = ^(NSDictionary *device) {
+    [weak placeChose:device];
+  };
   _path.onPane = ^(NSInteger pane) {
     [weak openPane:pane];
   };
+  if (_devices) _goals.devices = _devices;
+  return _goals;
 }
 
 - (void)openGoal:(NSDictionary *)ask {
@@ -264,7 +271,7 @@ static BOOL followable(NSDictionary *device) {
   BOOL asked = [serial isEqual:_pathOpening];
   if (asked) _pathOpening = nil;
   if ([message[@"other"] isKindOfClass:NSString.class]) {
-    if (asked) [_goals heardOther:message[@"other"]];
+    if (asked) [self.goalsPane heardOther:message[@"other"]];
     return;
   }
   NSDictionary *view = [message[@"view"] isKindOfClass:NSDictionary.class] ? message[@"view"] : nil;
@@ -272,6 +279,7 @@ static BOOL followable(NSDictionary *device) {
   for (NSDictionary *device in _devices)
     if (asked && view && [(device[@"serial"] ?: device[@"id"]) isEqual:serial]) [self showDevice:device];
   if (![serial isEqual:_chosen]) return;
+  [self goalsPane];
   [_path show:view serial:serial];
   [self standPath:view != nil];
 }

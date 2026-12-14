@@ -162,6 +162,8 @@ NSMenu *MVMainMenu(NSArray<NSString *> *_Nullable names);
 void MVKeepArrowKeys(void);
 /// The hub's: the Device menu is read as it opens, from the device chosen, by `devices`.
 NSMenu *MVHubMenu(id<NSMenuDelegate> devices);
+/// The actions of the items under `menu` that go to the first that answers, as the hub does.
+NSSet<NSString *> *MVHubActions(NSMenu *menu, id hub);
 /// What a device does, then what is taken of its screen.
 void MVFillDeviceMenu(NSMenu *menu, NSArray<NSString *> *_Nullable names);
 

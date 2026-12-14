@@ -344,7 +344,39 @@ static void checkHeld(void) {
   MVTapEmits(nil);
 }
 
+/// Where each part of the hub's window stands, in the window: the sidebar, the room, the search and the list.
+static NSString *partsAt(MVHub *hub, NSWindow *window) {
+  NSView *side = ((NSSplitViewController *)window.contentViewController).splitViewItems[0].viewController.view;
+  NSMutableArray<NSString *> *at = [NSMutableArray array];
+  for (NSView *part in @[side, hub.room, [hub valueForKey:@"_search"] ?: NSNull.null, [hub valueForKey:@"_list"] ?: NSNull.null])
+    [at addObject:[part isKindOfClass:NSView.class] && part.window ? NSStringFromRect([part convertRect:part.bounds toView:nil]) : @"none"];
+  return [at componentsJoinedByString:@", "];
+}
+
+/// The hub's window comes in whole, a pass at a time: off screen and empty, its parts made off it, until its sidebar holds
+/// its search and its list with the places' rows; and nothing it shows then moves or changes its size as each page is
+/// made after it.
+static void checkOpensWhole(void) {
+  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  NSWindow *window = [hub valueForKey:@"_window"];
+  BOOL outFirst = !window.isVisible && !window.contentViewController && !hub.opened;
+  NSString *cameIn;
+  NSUInteger rows = 0;
+  for (int pass = 0; pass < 400 && (MVPassesDue() || !cameIn); pass++) {
+    CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.0001, false);
+    if (cameIn || !window.isVisible) continue;
+    [window layoutIfNeeded];
+    cameIn = partsAt(hub, window);
+    rows = ((MVList *)[hub valueForKey:@"_list"]).rows.count;
+  }
+  [window layoutIfNeeded];
+  NSString *after = partsAt(hub, window);
+  MVCheck(@"hub: its window comes in once its sidebar holds its search and the places' rows, and nothing in it moves as its pages are made after", outFirst && hub.opened && rows >= 5 && ![cameIn containsString:@"none"] && [after isEqual:cameIn], [NSString stringWithFormat:@"out at first %d, %lu rows as it came in at %@; then %@", outFirst, (unsigned long)rows, cameIn, after]);
+  [window orderOut:nil];
+}
+
 void MVCheckHubDevices(void) {
+  checkOpensWhole();
   checkSections();
   MVCheckHubDownload();
   checkHeld();

@@ -50,8 +50,16 @@ BOOL MVPumpUntil(double seconds, BOOL (^done)(void)) {
   return done();
 }
 
+void MVPumpUntilOpen(MVHub *hub) {
+  MVPumpUntil(5, ^BOOL {
+    return hub.opened && !MVPassesDue();
+  });
+}
+
 MVHub *MVOpenHub(BOOL poses) {
-  return [[MVHub alloc] initWithShow:MVShowBehind poses:poses];
+  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:poses];
+  MVPumpUntilOpen(hub);
+  return hub;
 }
 
 /// What the Activity pane is told is listed on a later turn of the main queue: 9 ms later on an idle Mac, 33 ms and up to

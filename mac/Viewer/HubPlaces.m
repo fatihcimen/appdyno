@@ -10,12 +10,39 @@ static const double kNoteSeconds = 12, kNoteWide = 420;
 
 @implementation MVHub (Places)
 
+/// Each place's row, from the start, and its page made as it is first asked for: a pass of its own after the window came
+/// in, or at once where it is chosen or told something before.
 - (void)addOwnPlaces {
-  _clients = [MVClientsPane new];
-  _help = [MVHelpPane new];
+  __weak MVHub *weak = self;
+  NSArray *own = @[@[@"Connect a Phone", @"cable.connector", ^NSView * {
+                       return weak.connectPane;
+                     }],
+                   @[@"Goals", @"flag.checkered", ^NSView * {
+                       return weak.goalsPane;
+                     }],
+                   @[@"Tools", @"wrench.and.screwdriver", ^NSView * {
+                       return weak.toolsPane;
+                     }],
+                   @[@"AI Clients", @"sparkles", ^NSView * {
+                       return weak.clientsPane;
+                     }],
+                   @[@"Help", @"questionmark.circle", ^NSView * {
+                       return weak.helpPane;
+                     }]];
+  if (!_places) _places = [NSMutableArray array];
+  for (NSArray *one in own) {
+    MVPlace *place = [MVPlace new];
+    place.title = MVWord(one[0]);
+    place.symbol = one[1];
+    place.make = one[2];
+    [_places addObject:place];
+  }
+  _connectPlace = _places.firstObject;
+}
+
+- (MVConnectPane *)connectPane {
+  if (_connect) return _connect;
   _connect = [MVConnectPane new];
-  _tools = [MVToolsPane new];
-  [self addGoals];
   __weak MVHub *weak = self;
   _connect.onReady = ^(NSString *serial) {
     [weak openGuided:serial];
@@ -29,27 +56,42 @@ static const double kNoteSeconds = 12, kNoteWide = 420;
   _connect.onPlace = ^(NSString *title) {
     [weak goTo:title];
   };
-  _help.onPlace = _connect.onPlace;
+  [_connect showStarted:[self startedItems:_connect.startedEnds detailed:NO]];
+  return _connect;
+}
+
+- (MVHelpPane *)helpPane {
+  if (_help) return _help;
+  _help = [MVHelpPane new];
+  __weak MVHub *weak = self;
+  _help.onPlace = ^(NSString *title) {
+    [weak goTo:title];
+  };
+  return _help;
+}
+
+- (MVClientsPane *)clientsPane {
+  if (_clients) return _clients;
+  _clients = [MVClientsPane new];
+  __weak MVHub *weak = self;
+  _clients.onNotes = ^(NSArray *notes) {
+    [weak.helpPane showNotes:notes];
+  };
+  _clients.onDoctor = ^(NSArray *checks) {
+    [weak.helpPane showDoctor:checks];
+  };
+  return _clients;
+}
+
+- (MVToolsPane *)toolsPane {
+  if (_tools) return _tools;
+  _tools = [MVToolsPane new];
+  __weak MVHub *weak = self;
   _tools.onDevice = ^(NSDictionary *device) {
     [weak placeChose:device];
   };
-  _goals.onDevice = _tools.onDevice;
-  __weak MVHelpPane *help = _help;
-  _clients.onNotes = ^(NSArray *notes) {
-    [help showNotes:notes];
-  };
-  _clients.onDoctor = ^(NSArray *checks) {
-    [help showDoctor:checks];
-  };
-  NSArray *own = @[@[@"Connect a Phone", @"cable.connector", _connect], @[@"Goals", @"flag.checkered", _goals], @[@"Tools", @"wrench.and.screwdriver", _tools], @[@"AI Clients", @"sparkles", _clients], @[@"Help", @"questionmark.circle", _help]];
-  for (NSArray *one in own) {
-    MVPlace *place = [MVPlace new];
-    place.title = MVWord(one[0]);
-    place.symbol = one[1];
-    place.view = one[2];
-    [self addPlace:place];
-  }
-  _connectPlace = _places.firstObject;
+  if (_devices) _tools.devices = _devices;
+  return _tools;
 }
 
 - (void)offerConnect {
@@ -152,29 +194,25 @@ static const double kNoteSeconds = 12, kNoteWide = 420;
     BOOL here = [device[@"state"] isEqual:@"running"] && ![device[@"mirrored"] boolValue];
     [self tellChosen:here ? device[@"serial"] ?: device[@"id"] : nil];
   }
-  [_tools fillDevice:device];
-  [_goals fillDevice:device];
-  [_help fillDevice:device app:MVFrontApp()];
-}
-
-- (MVToolsPane *)toolsPane {
-  return _tools;
+  [self.toolsPane fillDevice:device];
+  [self.goalsPane fillDevice:device];
+  [self.helpPane fillDevice:device app:MVFrontApp()];
 }
 
 /// All a place's parent says comes by one word: each part has its own key.
 - (void)showClients:(NSDictionary *)message {
-  if (message[@"connect"]) return [_connect show:message[@"connect"]];
+  if (message[@"connect"]) return [self.connectPane show:message[@"connect"]];
   if ([message[@"update"] isKindOfClass:NSString.class]) return [self heardUpdate:message[@"update"]];
-  if (message[@"apps"]) return [_tools showApps:message];
-  if ([message[@"pool"] isKindOfClass:NSDictionary.class]) return [_tools showPool:message[@"pool"]];
-  if (!message[@"run"]) return [_clients show:message];
+  if (message[@"apps"]) return [self.toolsPane showApps:message];
+  if ([message[@"pool"] isKindOfClass:NSDictionary.class]) return [self.toolsPane showPool:message[@"pool"]];
+  if (!message[@"run"]) return [self.clientsPane show:message];
   // a report written is a file Open… opens: its tip may come
   if ([message[@"run"][@"file"] length]) {
     MVFirstRunMeet(@"madeFile");
     [self offerTip];
   }
-  [_tools heard:message[@"run"]];
-  [_connect heard:message[@"run"]];
+  [self.toolsPane heard:message[@"run"]];
+  [self.connectPane heard:message[@"run"]];
 }
 
 /// `⌘?`, from the first that answers, which is the hub, as its window's delegate.

@@ -30,7 +30,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 /// What the hub does with a goal: opens it, shows where the device chosen stands in one, and lets it go.
 @interface MVHub (Goals)
-- (void)addGoals;
+@property(nonatomic, readonly) MVGoalsPane *goalsPane;
 /// What the parent says of a goal on a device.
 - (void)showPath:(NSDictionary *)message;
 /// A goal's steps stand beside the device chosen, or go: the parent tells the goal of each device as it is chosen.

@@ -30,6 +30,9 @@ static const double kWelcomeMs = 30;
 static const double kRowMs = 8;
 /// A window comes up within this of being asked for.
 static const double kOpenMs = 1000;
+/// The longest pass of the hub's open, its window made, the window come in with its sidebar filled, or a page made after:
+/// what was measured, 56 to 60 ms in eleven runs at -O2, and a fifth more.
+static const double kOpenPassMs = 72;
 /// A step of a scroll is a frame: on a 60 Hz display it has this long.
 static const double kFrameMs = 1000.0 / 60;
 static const double kBusyLoad = 60;
@@ -242,16 +245,31 @@ static void checkHub(void) {
   // the app is up before its hub opens: what starting it costs is not the hub's
   [NSApplication sharedApplication];
   __block MVHub *hub;
-  double opened = timed(nil, ^{
-    hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
-    [hub.room.window displayIfNeeded];
-  });
-  NSWindow *window = hub.room.window;
   NSDictionary *list30 = @{@"devices": manyDevices(),
                            @"kinds": @[@{@"kind": @"simulator"}, @{@"kind": @"emulator"}]};
-  double listed = timed(window, ^{
-    [hub show:list30];
+  __block BOOL heard = NO;
+  // each pass of the open drawn and committed, the first its init: the longest is what a person feels, and all of them
+  // what the window takes to stand whole. The parent's first list, said as it opens, waits for it, in a pass of the open
+  double asked = MVNowMs();
+  double longest = timed(nil, ^{
+    hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+    [hub whenOpen:^{
+      [hub show:list30];
+      heard = YES;
+    }];
   });
+  NSWindow *window = [hub valueForKey:@"_window"];
+  double listed = INFINITY;
+  do {
+    BOOL before = heard;
+    double pass = timed(window, ^{
+      ranOut();
+    });
+    if (heard && !before) listed = pass;
+    longest = MAX(longest, pass);
+  } while (MVPassesDue() && MVNowMs() - asked < 2 * kOpenMs);
+  double opened = MVNowMs() - asked;
+  MVJudgeTime(@"speed: the hub's open holds the main thread no pass a person feels, the parent's first list in it", longest < kOpenPassMs, [NSString stringWithFormat:@"its longest pass %.1f ms, of %.1f ms for the whole", longest, opened]);
   // told again, as a device of the thirty changes and the parent says the whole list
   double again = timed(window, ^{
     [hub show:list30];

@@ -213,7 +213,9 @@ BOOL MVPumpUntil(double seconds, BOOL (^done)(void));
 @class MVActivityPane;
 /// The same until the Activity pane lists `lines` rows, for 5 s at most: what it is told is listed on a later pass.
 BOOL MVPumpUntilLines(MVActivityPane *pane, NSUInteger lines);
-/// A hub kept behind, as a check takes it.
+/// The same until the hub is open, its window whole and its pages made, for 5 s at most.
+void MVPumpUntilOpen(MVHub *hub);
+/// A hub kept behind, made and open: its open comes in passes of the main thread, and a check reads it whole.
 MVHub *MVOpenHub(BOOL poses);
 /// Return, as the keyboard sends it, to whatever has the window's keyboard.
 void MVPressReturn(NSWindow *window);

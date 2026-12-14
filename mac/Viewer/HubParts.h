@@ -64,6 +64,8 @@ NSArray<NSString *> *MVNamedParts(NSString *name);
 - (void)openHub:(BOOL)focus;
 - (instancetype)initWithWindow:(BOOL)window;
 - (void)receive:(NSDictionary *)message;
+/// A line of the parent's, on the main thread.
+- (void)handle:(NSString *)op message:(NSDictionary *)m;
 - (void)endRecordings;
 - (nullable MVStage *)stageNamed:(nullable NSString *)name;
 @end
@@ -153,6 +155,10 @@ NSString *MVProblemWords(NSDictionary *problem);
   NSString *_opening;
   NSView *_note;
   NSSplitViewItem *_sidebarItem;
+  /// How the window comes in, once it is whole; and what reached the hub before it was open, to be done then, in order.
+  MVShow _shows;
+  NSMutableArray<dispatch_block_t> *_waiting;
+  BOOL _opened;
   BOOL _sidebarGaveWay;
   NSSet<NSString *> *_seen;
   NSDictionary<NSString *, NSString *> *_seenNames;
@@ -180,6 +186,9 @@ NSString *MVProblemWords(NSDictionary *problem);
 /// The hub's window, or one of the app's by its identifier, as a device's Network window is `appdynoNetwork:<serial>`;
 /// the sheet on it where one stands. A snapshot is of it.
 - (nullable NSWindow *)windowNamed:(nullable NSString *)name;
+/// The room, the sidebar and the bar, made off the window; and put in it, at the size they were laid out for.
+- (NSSplitViewController *)makeParts;
+- (void)holdParts:(NSSplitViewController *)split;
 @end
 
 /// The hub's own keys: its sidebar's search, and its first eight devices by number.
@@ -191,6 +200,9 @@ NSString *MVProblemWords(NSDictionary *problem);
 - (NSArray<MVRow *> *)deviceRows;
 /// The app's windows in other processes hear what it lists, where that changed.
 - (void)sayDevices;
+- (void)hearPeers;
+/// The window forward, as another window of the app or a click on the Dock tile asks: once it is open.
+- (void)comeForward;
 @end
 
 /// What a person asks of a device from the hub, in a file of its own.
@@ -229,8 +241,8 @@ NSString *MVProblemWords(NSDictionary *problem);
 
 /// The room's own button by what this Mac holds, and the first steps a person takes, ticked by what is so.
 @interface MVHub (Start)
-/// The room's button says what it does now: Start the newest lean simulator, New Simulator…, New Emulator… or Connect
-/// a Phone. A device chosen says its own.
+/// The room's button says what it does now: Start the newest lean simulator or else emulator, New Simulator…, New
+/// Emulator… or Connect a Phone. A device chosen says its own.
 - (NSString *)primaryTitle;
 /// The room's button connects a phone: this Mac has no lean simulator shut down and can make no device.
 @property(nonatomic, readonly) BOOL primaryConnects;
@@ -250,6 +262,15 @@ NSString *MVProblemWords(NSDictionary *problem);
 - (BOOL)makes:(NSString *)kind;
 /// The first simulator or emulator that runs, which the room shows by itself; a phone only when a person chooses it.
 - (nullable NSDictionary *)firstRunning;
+@end
+
+/// The hub's window a pass at a time, off screen until its first frame is whole, and its pages after.
+@interface MVHub (Open)
+- (void)openInPasses;
+- (void)fillSidebar;
+/// What reaches the hub from outside it before it is open waits for that, and is done then, in the order it came.
+- (void)whenOpen:(dispatch_block_t)then;
+@property(nonatomic, readonly) BOOL opened;
 @end
 
 /// The hub's tips, each once, under the sidebar's search.

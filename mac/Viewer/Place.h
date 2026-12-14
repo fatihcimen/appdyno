@@ -6,7 +6,7 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-@class MVToolsPane;
+@class MVClientsPane, MVConnectPane, MVHelpPane, MVToolsPane;
 
 /// A capsule, in a colour of its own in any window. The one a person came for has the accent's gradient; `quiet` makes it like
 /// the rest, and `hue` gives a quiet one its part's colour.
@@ -44,7 +44,9 @@ void MVSlideIn(NSView *view, double from);
 @interface MVPlace : NSObject
 @property(nonatomic, copy) NSString *title;
 @property(nonatomic, copy) NSString *symbol;
+/// Its page, made by `make` as it is first asked for.
 @property(nonatomic) NSView *view;
+@property(nonatomic, copy, nullable) NSView * (^make)(void);
 @end
 
 /// AI Clients and Help, each a place of the hub.
@@ -58,7 +60,11 @@ void MVSlideIn(NSView *view, double from);
 - (void)leaveNote;
 /// What failed, said over the live picture, where the room's own words stand hidden.
 - (void)sayOverPicture:(NSString *)said;
+/// Each page of the hub's own, made as it is first asked for.
 @property(nonatomic, readonly) MVToolsPane *toolsPane;
+@property(nonatomic, readonly) MVConnectPane *connectPane;
+@property(nonatomic, readonly) MVHelpPane *helpPane;
+@property(nonatomic, readonly) MVClientsPane *clientsPane;
 /// The device the places act on as the list says it is now, and the list their heads offer.
 - (void)fillPlaces;
 /// A device chosen at a place's head.

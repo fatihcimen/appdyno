@@ -327,3 +327,11 @@ NSMenu *MVHubMenu(id<NSMenuDelegate> devices) {
   menuOf(bar, @"Help", helpMenu(YES));
   return bar;
 }
+
+NSSet<NSString *> *MVHubActions(NSMenu *menu, id hub) {
+  NSMutableSet<NSString *> *actions = [NSMutableSet set];
+  for (NSMenuItem *item in menu.itemArray)
+    if (item.submenu) [actions unionSet:MVHubActions(item.submenu, hub)];
+    else if (!item.target && item.action && [hub respondsToSelector:item.action]) [actions addObject:NSStringFromSelector(item.action)];
+  return actions;
+}

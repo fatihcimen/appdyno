@@ -174,6 +174,7 @@ static void checkLetGoLater(NSDictionary *attach) {
   MVApp *app = [[MVApp alloc] initWithWindow:YES];
   [app setBehind:YES];
   [app openHub:NO];
+  MVPumpUntilOpen([app valueForKey:@"_hub"]);
   __weak MVWindow *gone;
   __weak NSView *pane;
   MVStage *held;

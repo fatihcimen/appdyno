@@ -72,6 +72,8 @@ static MVApp *gApp;
 @implementation MVApp {
   NSMutableDictionary<NSString *, MVStage *> *_stages;
   MVHub *_hub;
+  /// The menu bar's items that go to the hub, by their actions, while it opens.
+  NSSet<NSString *> *_hubActions;
   BOOL _behind, _poses;
   /// The stage that stands as its device was last seen, until the parent attaches its stream.
   NSString *_still;
@@ -112,6 +114,12 @@ static MVApp *gApp;
 - (void)applicationWillTerminate:(NSNotification *)notification {
   MVEndRecordings();
   MVEmit(@{@"op": @"closed"});
+}
+
+/// A click on its Dock tile as the hub opens brings the window forward once it is in; after that AppKit's own does.
+- (BOOL)applicationShouldHandleReopen:(NSApplication *)sender hasVisibleWindows:(BOOL)visible {
+  if (_hub && !_hub.opened) [_hub comeForward];
+  return YES;
 }
 
 /// A person's click brought it forward: only now has it a menu bar and a place in the Dock.
@@ -235,6 +243,10 @@ static MVApp *gApp;
 }
 
 - (void)handle:(NSString *)op message:(NSDictionary *)m {
+  // what the parent says as the hub opens waits for it, in the order said: a device's stage stands in its room
+  if (_hub && !_hub.opened) return [_hub whenOpen:^{
+    [self handle:op message:m];
+  }];
   MV_PROBE(if ([op isEqual:@"poke"]) MVProbeAction(m, MVNowMs()));
   NSString *name = m[@"stage"];
   if (_hub && !name) return [self handleHub:op message:m];
@@ -280,12 +292,31 @@ static MVApp *gApp;
 - (void)openHub:(BOOL)focus {
   _hub = [[MVHub alloc] initWithShow:MVShowOf(focus, _behind) poses:_poses];
   NSApp.mainMenu = MVHubMenu(_hub);
+  _hubActions = MVHubActions(NSApp.mainMenu, _hub);
   if (!_behind) [_hub welcomeOnce];
   [self forget:@""];
   __weak MVApp *weak = self;
   _hub.onChosen = ^(NSString *serial) {
     [weak chose:serial];
   };
+}
+
+/// A menu item for the hub chosen as it opens waits for it: the hub is in no window's chain until its window is in, and
+/// AppKit asks the app's delegate last.
+- (BOOL)respondsToSelector:(SEL)action {
+  return [super respondsToSelector:action] || (_hub && !_hub.opened && [_hubActions containsObject:NSStringFromSelector(action)]);
+}
+
+- (NSMethodSignature *)methodSignatureForSelector:(SEL)action {
+  return [super methodSignatureForSelector:action] ?: ([_hubActions containsObject:NSStringFromSelector(action)] ? [_hub methodSignatureForSelector:action] : nil);
+}
+
+- (void)forwardInvocation:(NSInvocation *)invocation {
+  [invocation retainArguments];
+  MVHub *hub = _hub;
+  [hub whenOpen:^{
+    [invocation invokeWithTarget:hub];
+  }];
 }
 
 /// A device chosen in the hub stands at once: kept ready, live; else as its stream last left it, until the parent attaches

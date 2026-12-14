@@ -194,6 +194,7 @@ void MVCheckKept(void) {
   [app setBehind:YES];
   [app openHub:NO];
   MVHub *hub = [app valueForKey:@"_hub"];
+  MVPumpUntilOpen(hub);
   NSView *room = hub.room;
   NSMutableArray<NSDictionary *> *said = [NSMutableArray array];
   MVTapEmits(^(NSDictionary *message) {

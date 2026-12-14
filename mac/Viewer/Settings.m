@@ -159,7 +159,8 @@ NSDictionary *MVAboutOptions(void) {
   return one;
 }
 
-/// The hub's window shows what the app's process found, and asks it, as it opens, for a release it found already.
+/// The hub's window shows what the app's process found, and asks it, from its first pass, for a release it found already:
+/// what comes back before the window is open waits for it.
 - (void)serveHub:(MVHub *)hub {
   _hub = hub;
   if (!MVInTheApp() || MVPlaceIsBehind()) return;
@@ -168,7 +169,10 @@ NSDictionary *MVAboutOptions(void) {
                                                              object:nil
                                                               queue:NSOperationQueue.mainQueue
                                                          usingBlock:^(NSNotification *note) {
-                                                           [weak showUpdate:note.userInfo];
+                                                           NSDictionary *found = note.userInfo;
+                                                           [weak whenOpen:^{
+                                                             [weak showUpdate:found];
+                                                           }];
                                                          }];
   // the app's process says when it begins what it answers here, as only it knows it will
   [NSDistributedNotificationCenter.defaultCenter addObserverForName:MVUpdateBusy
@@ -176,7 +180,9 @@ NSDictionary *MVAboutOptions(void) {
                                                               queue:NSOperationQueue.mainQueue
                                                          usingBlock:^(NSNotification *note) {
                                                            id version = note.userInfo[@"version"];
-                                                           [weak updateBusy:[version isKindOfClass:NSString.class] ? version : nil];
+                                                           [weak whenOpen:^{
+                                                             [weak updateBusy:[version isKindOfClass:NSString.class] ? version : nil];
+                                                           }];
                                                          }];
   MVTellApp(MVUpdateWindowUp, nil);
 }
@@ -191,8 +197,11 @@ NSDictionary *MVAboutOptions(void) {
 
 - (void)checkForUpdates:(id)sender {
   if (MVInTheApp()) return MVTellApp(MVUpdateCheck, nil);
-  // by npm: the hub runs `appdyno update --check`, and says what it found
-  [_hub updateBusy:nil];
+  // by npm: the hub runs `appdyno update --check`, and says what it found; asked as it opens, once it is open
+  __weak MVHub *hub = _hub;
+  [hub whenOpen:^{
+    [hub updateBusy:nil];
+  }];
   MVAskClients(@"update", @{});
 }
 
