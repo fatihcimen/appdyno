@@ -10,7 +10,7 @@
 #import "Toast.h"
 #import "Words.h"
 
-static const double kBand = 28, kCardWide = 560;
+static const double kBand = 28;
 
 static NSString *const kBodiesKept = @"networkBodies";
 

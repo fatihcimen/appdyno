@@ -45,6 +45,20 @@ static NSString *_Nullable textOf(id value) {
   return [value isKindOfClass:NSString.class] && [value length] ? value : nil;
 }
 
+/// The card's row in the pane's column, as wide as the column: a view put in a column after it is made is held to the
+/// column's width only as weakly as what is in it pulls; pinned again each time it comes back into one.
+@interface MVPhonePlace : NSStackView
+@end
+
+@implementation MVPhonePlace
+- (void)viewDidMoveToSuperview {
+  [super viewDidMoveToSuperview];
+  NSStackView *column = (NSStackView *)self.superview;
+  if (![column isKindOfClass:NSStackView.class]) return;
+  [self.widthAnchor constraintEqualToAnchor:column.widthAnchor constant:-(column.edgeInsets.left + column.edgeInsets.right)].active = YES;
+}
+@end
+
 @implementation MVPhoneCard {
   __weak NSView<MVAsks> *_pane;
   NSSwitch *_switch;
@@ -56,6 +70,9 @@ static NSString *_Nullable textOf(id value) {
   /// A person opened its details while paired, which it folds over by itself.
   BOOL _open;
   NSStackView *_buttons;
+  NSView *_card;
+  /// At the width of the card that starts a capture while none runs; as wide as the list while one does.
+  NSLayoutConstraint *_narrow, *_full;
   NSDictionary *_said;
   /// The address whose QR is drawn, or being drawn.
   NSString *_drawn;
@@ -84,6 +101,8 @@ static NSString *_Nullable textOf(id value) {
     title.spacing = 2;
     _paired = MVText(@"", MVStyleBody);
     _paired.lineBreakMode = NSLineBreakByTruncatingTail;
+    // a long name gives way first, the card's own words and controls whole
+    [_paired setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
     _unpair = MVPlaceButton(@"Unpair", @"networkPhoneUnpair", self, @selector(unpair:));
     // whom it paired and Unpair stand beside its switch, as one line once paired
     NSView *head = MVPlaceRow(title, @[_paired, _unpair, _switch]);
@@ -118,14 +137,22 @@ static NSString *_Nullable textOf(id value) {
     NSStackView *qrRow = [NSStackView new];
     [qrRow addView:plate inGravity:NSStackViewGravityCenter];
     _qrRow = qrRow;
-    _note = MVPaneNote(@"");
-    _note.maximumNumberOfLines = 0;
+    // as tall as its lines at the card's width
+    _note = MVParagraph(@"", MVStyleSub);
     _note.textColor = MVOrange();
     _steps = MVParagraph(@"", MVStyleSub);
     _fresh = MVPlaceButton(@"New QR", @"networkPhoneFresh", self, @selector(fresh:));
     _buttons = [NSStackView stackViewWithViews:@[_fresh]];
     _buttons.spacing = 6;
-    _view = MVCard(MVPlaceColumn(@[head, _about, _where, _qrRow, _note, _steps, _buttons], 8), 12);
+    _card = MVCard(MVPlaceColumn(@[head, _about, _where, _qrRow, _note, _steps, _buttons], 8), 12);
+    // under the card that starts a capture, its edges under that card's; over a capture's list, as wide as the list
+    NSStackView *place = [MVPhonePlace stackViewWithViews:@[_card]];
+    place.orientation = NSUserInterfaceLayoutOrientationVertical;
+    place.alignment = NSLayoutAttributeCenterX;
+    _narrow = [_card.widthAnchor constraintEqualToConstant:kCardWide];
+    _full = [_card.widthAnchor constraintEqualToAnchor:place.widthAnchor];
+    _narrow.active = YES;
+    _view = place;
     [self show:@{}];
   }
   return self;
@@ -134,6 +161,8 @@ static NSString *_Nullable textOf(id value) {
 - (void)setCompact:(BOOL)compact {
   if (compact == _compact) return;
   _compact = compact;
+  _narrow.active = _full.active = NO;
+  (compact ? _full : _narrow).active = YES;
   [self show:_said];
 }
 

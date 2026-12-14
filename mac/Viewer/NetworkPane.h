@@ -5,13 +5,16 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+/// The width a card in the pane's middle is read at: the one that starts a capture, and the iPhone's under it.
+static const double kCardWide = 560;
+
 /// The iPhone over Wi-Fi card: a switch, where appdyno's proxy takes the phone on this Mac's network, the QR that pairs
 /// it with the steps a person takes on it, and whom it paired. What it asks goes to the pane's parent.
 @interface MVPhoneCard : NSObject
 - (instancetype)initWithPane:(NSView<MVAsks> *)pane;
 - (void)show:(NSDictionary *)phone;
 @property(nonatomic, readonly) NSView *view;
-/// While a capture runs the steps give their room to its list.
+/// While a capture runs the steps give their room to its list, and it stands as wide as the list.
 @property(nonatomic) BOOL compact;
 /// Paired, it stands as one line, its details folded under it till a person opens them.
 @property(nonatomic, readonly) BOOL folded;

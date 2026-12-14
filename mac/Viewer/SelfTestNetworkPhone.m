@@ -23,6 +23,12 @@ static NSDictionary *asked(NSString *act) {
   return @{@"op": @"control", @"name": @"networkPhone", @"act": act};
 }
 
+/// Whether two views stand with the same left and right edges, within half a point.
+static BOOL sameEdges(NSView *one, NSView *other) {
+  NSRect a = [one convertRect:one.bounds toView:nil], b = [other convertRect:other.bounds toView:nil];
+  return fabs(NSMinX(a) - NSMinX(b)) < 0.5 && fabs(NSMaxX(a) - NSMaxX(b)) < 0.5;
+}
+
 /// Until the QR of the code shown last is drawn, or two seconds.
 static void waitForQr(MVPhoneCard *card) {
   for (int i = 0; i < 40 && !card.qr; i++) MVPump(0.05);
@@ -74,6 +80,8 @@ void MVCheckNetworkPhone(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
   BOOL line = fabs(NSMidY([paired convertRect:paired.bounds toView:nil]) - NSMidY([toggled convertRect:toggled.bounds toView:nil])) < 2 && fabs(NSMidY([unpair convertRect:unpair.bounds toView:nil]) - NSMidY([toggled convertRect:toggled.bounds toView:nil])) < 2;
   MVCheck(@"phone: paired, it folds to one line of whom it paired, Unpair and its switch, and says the phone has no network through it while no capture runs", card.folded && line && [card.said containsString:MVFormat(@"Paired: %@", @[@"192.0.2.30"])] && [card.said containsString:MVWord(@"While no capture runs, the iPhone's requests through this Mac fail: start one above, or turn its proxy off.")] && qrRow.isHiddenOrHasHiddenAncestor && where.isHiddenOrHasHiddenAncestor && MVStands(unpair, pane) && fresh.isHiddenOrHasHiddenAncestor, card.said);
   MVLook(window, @"phone-paired");
+  NSView *drawn = [card valueForKey:@"_card"], *start = [pane valueForKey:@"_card"];
+  MVCheck(@"phone: under the card that starts a capture, its edges under that card's, in the middle", MVStands(start, pane) && sameEdges(drawn, start), [NSString stringWithFormat:@"%@ under %@", NSStringFromRect([drawn convertRect:drawn.bounds toView:nil]), NSStringFromRect([start convertRect:start.bounds toView:nil])]);
   [window pokeClick:@"networkPhoneDetails"];
   MVPump(0.1);
   MVCheck(@"phone: its details, clicked open, show where it listens and a new QR in place of the QR, and stay open as it is told again", !card.folded && MVStands(where, pane) && MVStands(fresh, pane), nil);
@@ -102,6 +110,10 @@ void MVCheckNetworkPhone(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
                                @"status": @200,
                                @"ms": @3}]}];
   BOOL compact = stepsField.isHiddenOrHasHiddenAncestor && MVStands(card.view, pane);
+  [pane.window layoutIfNeeded];
+  NSView *split = [pane valueForKey:@"_split"];
+  MVCheck(@"phone: while a capture runs it stands as wide as the list under it", MVStands(split, pane) && sameEdges(drawn, split), [NSString stringWithFormat:@"%@ over %@", NSStringFromRect([drawn convertRect:drawn.bounds toView:nil]), NSStringFromRect([split convertRect:split.bounds toView:nil])]);
+  MVLook(window, @"phone-capturing");
   [pane show:@{@"op": @"network",
                @"capturing": @NO,
                @"ways": @[@"proxy", @"trace"],
