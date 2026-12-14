@@ -16,18 +16,18 @@ static const double kQuietMs = 20000, kRowHigh = 38;
 @interface MVActivityPane () <NSMenuDelegate, NSMenuItemValidation>
 @end
 
-/// A run by its first call: it stays the run it is as calls come after it.
-static NSString *runKey(MVRun *run) {
-  return [@"run " stringByAppendingString:run.calls.firstObject.key];
-}
-
 @implementation MVActivityPane {
   NSMutableArray<MVCall *> *_calls;
   /// The device's apps by their ids, as the Apps pane is told them: a call names an app by its name.
   NSDictionary<NSString *, NSString *> *_names;
-  NSArray<MVRun *> *_runs;
+  NSMutableArray<MVRun *> *_runs;
   /// What each row of the outline stands for, a run or a call, by its key.
-  NSDictionary<NSString *, id> *_byKey;
+  NSMutableDictionary<NSString *, id> *_byKey;
+  /// What changed since the list was last told: the calls taken, the runs they went to or the oldest went from, and the
+  /// keys of what went.
+  NSMutableArray<MVCall *> *_fresh;
+  NSMutableOrderedSet<MVRun *> *_touched;
+  NSMutableArray<NSString *> *_gone;
   /// The newest run as the list last showed it, and that run again while it stands open because the pane opened it: it
   /// closes as a newer one comes, unless a person closed it and opened it again, or has a row of it chosen.
   NSString *_newest, *_opened;
@@ -45,8 +45,7 @@ static NSString *runKey(MVRun *run) {
 - (instancetype)initWithFrame:(NSRect)frame {
   if ((self = [super initWithFrame:frame])) {
     _calls = [NSMutableArray array];
-    _runs = @[];
-    _byKey = @{};
+    _runs = [NSMutableArray array];
     _search = [NSSearchField new];
     _search.identifier = @"activitySearch";
     _search.placeholderString = MVWord(@"Search");
@@ -105,38 +104,53 @@ static NSString *runKey(MVRun *run) {
   for (MVCall *call in calls) {
     call.key = [NSString stringWithFormat:@"%lu", (unsigned long)++_taken];
     if (_names.count) MVNameApps(call, _names);
+    [self join:call];
   }
-  [_calls addObjectsFromArray:calls];
-  // a session of hours keeps its newest: the oldest go
-  if (_calls.count > kKept) [_calls removeObjectsInRange:NSMakeRange(0, _calls.count - kKept)];
+  [self trim];
   if (_due) return;
-  // the calls of a pass are listed once, after it
+  // the calls of a pass are listed once, after it: many at once by telling the list again, a few each where it goes
   _due = YES;
   dispatch_async(dispatch_get_main_queue(), ^{
     self->_due = NO;
-    [self group];
-    [self list];
+    if (self->_fresh.count > kMadeHere) [self list];
+    else [self listFresh];
   });
 }
 
-/// Calls close together by one client are a run: a pause of 20 s from the end of the one before, or another client, begins one.
-- (void)group {
-  NSMutableArray<MVRun *> *runs = [NSMutableArray array];
-  MVRun *run;
-  double end = 0;
-  for (MVCall *call in _calls) {
-    if (!run || call.at - end > kQuietMs || ![call.client isEqual:run.client]) {
-      run = [MVRun new];
-      run.calls = [NSMutableArray array];
-      run.client = call.client;
-      [runs addObject:run];
-      end = 0;
-    }
-    [run.calls addObject:call];
-    run.failed += call.failed;
-    end = MAX(end, call.end);
+/// A call to its run: the newest, or a run of its own where it comes a pause after that one ended, or from another client.
+- (void)join:(MVCall *)call {
+  MVRun *run = _runs.lastObject;
+  if (!run || call.at - run.end > kQuietMs || ![call.client isEqual:run.client]) {
+    run = [MVRun new];
+    run.key = [@"run " stringByAppendingString:call.key];
+    run.calls = [NSMutableArray array];
+    run.client = call.client;
+    [_runs addObject:run];
   }
-  _runs = runs;
+  [run.calls addObject:call];
+  run.failed += call.failed;
+  run.end = MAX(run.end, call.end);
+  [_calls addObject:call];
+  [_fresh addObject:call];
+  [_touched addObject:run];
+}
+
+/// A session of hours keeps its newest calls: the oldest go, and a run left with none goes with them.
+- (void)trim {
+  while (_calls.count > kKept) {
+    MVRun *oldest = _runs.firstObject;
+    NSRange old = NSMakeRange(0, MIN(_calls.count - kKept, oldest.calls.count));
+    for (MVCall *call in [oldest.calls subarrayWithRange:old]) {
+      oldest.failed -= call.failed;
+      [_gone addObject:call.key];
+    }
+    [oldest.calls removeObjectsInRange:old];
+    [_calls removeObjectsInRange:old];
+    [_touched addObject:oldest];
+    if (oldest.calls.count) continue;
+    [_gone addObject:oldest.key];
+    [_runs removeObjectAtIndex:0];
+  }
 }
 
 - (void)searched:(id)sender {
@@ -145,22 +159,18 @@ static NSString *runKey(MVRun *run) {
 }
 
 /// The runs on the outline's rows, newest first, each over its calls, newest first: a search finds a call by its title or
-/// its line, and a run whole by its client.
+/// its line, and a run whole by its client. All told again, as at first and as the device names its apps.
 - (void)list {
+  _fresh = [NSMutableArray array];
+  _touched = [NSMutableOrderedSet orderedSet];
+  _gone = [NSMutableArray array];
+  _byKey = [NSMutableDictionary dictionaryWithCapacity:_calls.count + _runs.count];
   NSMutableArray<MVOutlineRow *> *rows = [NSMutableArray arrayWithCapacity:_runs.count];
-  NSMutableDictionary<NSString *, id> *byKey = [NSMutableDictionary dictionaryWithCapacity:_calls.count + _runs.count];
   for (MVRun *run in _runs.reverseObjectEnumerator) {
     NSMutableArray<MVOutlineRow *> *calls = [NSMutableArray arrayWithCapacity:run.calls.count];
-    for (MVCall *call in run.calls.reverseObjectEnumerator) {
-      [calls addObject:[MVOutlineRow rowKeyed:call.key title:call.title detail:call.line symbol:nil]];
-      byKey[call.key] = call;
-    }
-    MVOutlineRow *heading = [MVOutlineRow rowKeyed:runKey(run) title:MVRunClient(run) detail:MVRunLine(run) symbol:nil];
-    heading.children = calls;
-    byKey[heading.key] = run;
-    [rows addObject:heading];
+    for (MVCall *call in run.calls.reverseObjectEnumerator) [calls addObject:[self rowOf:call]];
+    [rows addObject:[self headingOf:run calls:calls]];
   }
-  _byKey = byKey;
   [self keepingPlace:^{
     self->_outline.rows = rows;
     [self openNewest];
@@ -168,22 +178,73 @@ static NSString *runKey(MVRun *run) {
   [self showState];
 }
 
+/// What came since the list was told, each where it goes, and what went taken off: no row told again, as telling all
+/// 5,000 again for one call took the most of a frame.
+- (void)listFresh {
+  NSSet<MVCall *> *fresh = [NSSet setWithArray:_fresh];
+  NSOrderedSet<MVRun *> *touched = _touched;
+  NSArray<NSString *> *gone = _gone;
+  _fresh = [NSMutableArray array];
+  _touched = [NSMutableOrderedSet orderedSet];
+  _gone = [NSMutableArray array];
+  [self keepingPlace:^{
+    if (gone.count) [self->_outline removeRowsKeyed:gone];
+    [self->_byKey removeObjectsForKeys:gone];
+    for (MVRun *run in touched)
+      if (run.calls.count) [self putOn:run fresh:fresh];
+    [self openNewest];
+  }];
+  [self showState];
+}
+
+/// A run's calls new to the list, newest first: a run new to it at the top with them; else over its others, its heading's
+/// count and times said again.
+- (void)putOn:(MVRun *)run fresh:(NSSet<MVCall *> *)fresh {
+  NSMutableArray<MVOutlineRow *> *rows = [NSMutableArray array];
+  for (MVCall *call in run.calls.reverseObjectEnumerator) {
+    if (![fresh containsObject:call]) break;
+    [rows addObject:[self rowOf:call]];
+  }
+  if (!run.row) return [_outline insertRows:@[[self headingOf:run calls:rows]] atIndexes:[NSIndexSet indexSetWithIndex:0] under:nil];
+  if (rows.count) [_outline insertRows:rows atIndexes:[NSIndexSet indexSetWithIndexesInRange:NSMakeRange(0, rows.count)] under:run.key];
+  run.row.detail = MVRunLine(run);
+  [_outline reloadRowKeyed:run.key];
+}
+
+- (MVOutlineRow *)rowOf:(MVCall *)call {
+  _byKey[call.key] = call;
+  return [MVOutlineRow rowKeyed:call.key title:call.title detail:call.line symbol:nil];
+}
+
+- (MVOutlineRow *)headingOf:(MVRun *)run calls:(NSArray<MVOutlineRow *> *)calls {
+  _byKey[run.key] = run;
+  run.row = [MVOutlineRow rowKeyed:run.key title:MVRunClient(run) detail:MVRunLine(run) symbol:nil];
+  run.row.children = calls;
+  return run.row;
+}
+
 /// The newest run opens as it comes, and the one that stood open before it, if the pane opened it, closes: unless a row
-/// of it is chosen, or a person closed it and opened it again, which makes it theirs.
+/// of it is chosen, or a person closed it and opened it again, which makes it theirs. Each by its triangle, as a person
+/// opens it; under a search, where every row stands open, by what stands open after it.
 - (void)openNewest {
-  NSString *newest = _runs.count ? runKey(_runs.lastObject) : nil;
+  NSString *newest = _runs.lastObject.key;
   NSMutableSet<NSString *> *open = [_outline.expanded mutableCopy];
   if (_opened && ![open containsObject:_opened]) _opened = nil;
   if (newest == _newest || [newest isEqual:_newest]) return;
   NSString *before = _opened;
   _newest = newest;
   _opened = nil;
-  if (before && ![self isChosenIn:before]) [open removeObject:before];
-  if (newest && ![open containsObject:newest]) {
-    [open addObject:newest];
-    _opened = newest;
+  MVOutlineRow *closing = before && ![self isChosenIn:before] ? ((MVRun *)_byKey[before]).row : nil;
+  MVOutlineRow *opening = newest && ![open containsObject:newest] ? ((MVRun *)_byKey[newest]).row : nil;
+  if (opening) _opened = newest;
+  if (!_outline.filter.length) {
+    if (closing) [_outline.outlineView collapseItem:closing];
+    if (opening) [_outline.outlineView expandItem:opening];
+    return;
   }
-  if (![open isEqual:_outline.expanded]) _outline.expanded = open;
+  if (closing) [open removeObject:closing.key];
+  if (opening) [open addObject:opening.key];
+  if (closing || opening) _outline.expanded = open;
 }
 
 - (BOOL)isChosenIn:(NSString *)key {

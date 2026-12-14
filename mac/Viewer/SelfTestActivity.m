@@ -202,6 +202,8 @@ static void checkMany(void) {
   naming = MVNowMs() - naming;
   MVJudgeTime(@"activity: the device's apps named over 5,000 calls kept, in a pass under 50 ms", naming < 50, [NSString stringWithFormat:@"%.1f ms", naming]);
   // calls as an agent makes them, one a turn
+  id newest = [outlineOf(pane) itemAtRow:1];
+  NSUInteger reloads = [[outlineOf(pane) valueForKey:@"reloads"] unsignedIntegerValue];
   double slowest = 0;
   for (int i = 1; i <= 100; i++) {
     double one = MVNowMs();
@@ -214,6 +216,9 @@ static void checkMany(void) {
   }
   NSString *each = [NSString stringWithFormat:@"slowest %.1f ms, %lu rows, %@", slowest, (unsigned long)pane.lines, rowWords(pane, 1)];
   MVCheck(@"activity: a call comes in a pass, the list of 5,000 kept", pane.lines == 5001 && [rowWords(pane, 1) hasPrefix:@"Tapped Next 100\n"], each);
+  // each put on the list where it goes and the oldest taken off, no row made again: told again, the rows would be new
+  NSUInteger read = [[outlineOf(pane) valueForKey:@"reloads"] unsignedIntegerValue] - reloads;
+  MVCheck(@"activity: a call that comes goes on the list, the rows there before it as they were", [outlineOf(pane) itemAtRow:101] == newest && !read, [NSString stringWithFormat:@"all read again %lu times; row 101: %@", (unsigned long)read, rowWords(pane, 101)]);
   MVJudgeTime(@"activity: a call that comes is listed and drawn within a frame's 16 ms", slowest < 16, each);
   [window close];
 }
@@ -340,6 +345,15 @@ static void checkRuns(void) {
     return [rowWords(pane, 0) hasPrefix:@"Client 9\n"];
   });
   MVCheck(@"activity: a new run opens, and the one opened as the newest before it closes", pane.lines == 227 && [rowWords(pane, 0) hasPrefix:@"Client 9\n"] && [rowWords(pane, 1) hasPrefix:@"Swiped down\n"], [NSString stringWithFormat:@"%lu rows", (unsigned long)pane.lines]);
+  // a search standing: a call that comes is listed where its words match, over the run's others
+  search.stringValue = @"Swiped";
+  [search sendAction:search.action to:search.target];
+  NSUInteger matched = pane.lines;
+  [pane add:@{@"calls": @[call(at + 199 * 60000.0 + 28000, 5, YES, @"Swiped left", @{@"client": @"Client 9"})]}];
+  MVPumpUntil(5, ^BOOL {
+    return pane.lines > matched;
+  });
+  MVCheck(@"activity: a call that comes as a search stands is listed where its words match", matched == 4 && pane.lines == 5 && [rowWords(pane, 1) hasPrefix:@"Swiped left\n"], [NSString stringWithFormat:@"%lu rows, then %lu: %@", (unsigned long)matched, (unsigned long)pane.lines, rowWords(pane, 1)]);
   [window close];
 }
 

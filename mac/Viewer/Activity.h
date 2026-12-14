@@ -12,11 +12,19 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nonatomic, copy) NSString *title, *line, *says, *client, *found;
 @end
 
+@class MVOutlineRow;
+
 /// Calls close together by one client, under a heading.
 @interface MVRun : NSObject
+/// What the list knows it by: its first call's, as it began, kept as the oldest calls go.
+@property(nonatomic, copy) NSString *key;
 @property(nonatomic) NSMutableArray<MVCall *> *calls;
 @property(nonatomic) NSUInteger failed;
+/// When its latest call ended: a call that comes more than a pause after it begins a run of its own.
+@property(nonatomic) double end;
 @property(nonatomic, copy) NSString *client;
+/// Its heading on the list, once listed.
+@property(nonatomic, nullable) MVOutlineRow *row;
 @end
 
 /// Calls as the parent tells them, each in a person's words.
