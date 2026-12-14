@@ -8,6 +8,7 @@ const MVWordRow MVWordTableInspector[] = {
     {"No matches", "Eşleşme yok"},
     {"1 match", "1 eşleşme"},
     {"%@ matches", "%@ eşleşme"},
+    {"Searching the log", "Logda aranıyor"},
     // Data: a search of the part shown that keeps no row, a write that quits the app, and a table's rows in a grid
     {"No match for “%@”", "“%@” için eşleşme yok"},
     {"Writing quits %@", "Yazmak için %@ kapatılır"},

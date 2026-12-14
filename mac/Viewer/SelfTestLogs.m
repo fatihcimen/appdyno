@@ -82,24 +82,17 @@ void MVCheckBusyLog(MVWindow *window) {
     red = fabs(a.redComponent - b.redComponent) < 0.01 && fabs(a.greenComponent - b.greenComponent) < 0.01 && fabs(a.blueComponent - b.blueComponent) < 0.01;
   }];
   MVCheck(@"logs: an error's letter is in red and bold, and a line that wraps goes on a little in, the pane's width under its time", red && (font.fontDescriptor.symbolicTraits & NSFontDescriptorTraitBold) && hang.headIndent > 5 && hang.headIndent < 30, [NSString stringWithFormat:@"%@ %@ %.0f", ink, font, hang.headIndent]);
-  NSSearchField *search = [pane valueForKey:@"_search"];
   NSString *unsought = [text.string copy];
-  search.stringValue = @"line 2998 ";
-  double found = timed(window.nsWindow, ^{
-    [NSApp sendAction:search.action to:search.target from:search];
-  });
-  MVCheck(@"logs: a search of 2,000 lines shows the one that holds it in a pass under 100 ms", found < 100 && pane.shownLines.count == 1, [NSString stringWithFormat:@"%.0f ms, %lu lines", found, (unsigned long)pane.shownLines.count]);
+  // made off the main thread, as 2,000 lines are: the longest it held the main thread until the log showed it
+  double found = MVLogSearch(pane, @"line 2998 ");
+  MVCheck(@"logs: a search of 2,000 lines shows the one that holds it, holding the main thread under 100 ms", found < 100 && pane.shownLines.count == 1, [NSString stringWithFormat:@"%.0f ms, %lu lines", found, (unsigned long)pane.shownLines.count]);
   NSTextView *found2998 = [pane valueForKey:@"_text"];
   NSUInteger hit = [found2998.string rangeOfString:@"line 2998 "].location;
   MVCheck(@"logs: what a search finds is marked in its line", hit != NSNotFound && [found2998.textStorage attribute:NSBackgroundColorAttributeName atIndex:hit effectiveRange:NULL] != nil, found2998.string);
-  search.stringValue = @"nothing like this";
-  [NSApp sendAction:search.action to:search.target from:search];
+  MVLogSearch(pane, @"nothing like this");
   NSTextField *none = [pane valueForKey:@"_empty"];
   MVCheck(@"logs: a search that holds no line says so in the card, with no spinner, and counts no match", !none.isHiddenOrHasHiddenAncestor && empty.isHiddenOrHasHiddenAncestor && [none.stringValue isEqual:MVFormat(@"No line holds “%@”", @[@"nothing like this"])] && [[[pane valueForKey:@"_found"] stringValue] isEqual:MVWord(@"No matches")], none.stringValue);
-  search.stringValue = @"";
-  double whole = timed(window.nsWindow, ^{
-    [NSApp sendAction:search.action to:search.target from:search];
-  });
+  double whole = MVLogSearch(pane, @"");
   NSUInteger sought = [text.string rangeOfString:@"line 2998 "].location;
   MVCheck(@"logs: the whole log again after a search reads as it did before it, no mark of the search left", [text.string isEqual:unsought] && sought != NSNotFound && ![text.textStorage attribute:NSBackgroundColorAttributeName atIndex:sought effectiveRange:NULL], [NSString stringWithFormat:@"%lu characters for %lu before", (unsigned long)text.string.length, (unsigned long)unsought.length]);
   // a read after two seconds of a very busy app brings all the hub keeps in one message

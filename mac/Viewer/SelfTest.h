@@ -321,6 +321,8 @@ void MVWordsCut(NSView *view, NSView *pane, NSMutableArray<NSString *> *found);
 void MVCheckBusyLog(MVWindow *window);
 /// Its search on 10,000 lines: counted, marked and timed, what was read kept at the top, and ⌘F into it.
 void MVCheckLogFind(MVWindow *window);
+/// Words typed in the Logs pane's search, until the log made under them shows: the longest the main thread was held.
+double MVLogSearch(MVLogPane *pane, NSString *words);
 /// The Apps pane's rows and controls as a person reads them: what each row says, and Install's checkbox under it.
 void MVCheckAppsRead(MVWindow *window);
 /// An app dropped on a window is installed on its device.

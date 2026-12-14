@@ -5,13 +5,13 @@
 
 enum { kKeep = 2000,
        kSpare = 500,
-       kLevelCount = 5,
-       kInfo = 2 };
+       kInfo = 2,
+       // the most lines made at once on the main thread: a search of one letter over 2,500 held it 150 ms
+       kAtOnce = 300 };
 /// The widest the card's wait stands: its words wrap under that.
 static const double kWaitWide = 240;
-
-/// The levels a person chooses from, by what `logs` takes and what a person reads, and the letter a line of each wears.
-static NSString *const kLevels[kLevelCount][3] = {{@"verbose", @"Verbose", @"V"}, {@"debug", @"Debug", @"D"}, {@"info", @"Info", @"I"}, {@"warn", @"Warnings", @"W"}, {@"error", @"Errors", @"E"}};
+/// How long a search is made before a spinner says so, in seconds: past a hitch.
+static const double kSpinAfter = 0.1;
 
 @implementation MVLogPane
 
@@ -24,6 +24,8 @@ static NSString *const kLevels[kLevelCount][3] = {{@"verbose", @"Verbose", @"V"}
     _made = [NSMutableArray array];
     _hits = [NSMutableArray array];
     _held = [NSMutableArray array];
+    _later = [NSMutableArray array];
+    _look = [[MVLogLook alloc] initWithSize:MVLogFontSize];
     // capsules as Flows has them, which hold their strength in a window behind others, as a segmented control does not
     _sections = @[(MVAccentButton *)MVPlaceButton(@"Log", @"logShowLog", self, @selector(sectionChosen:)), (MVAccentButton *)MVPlaceButton(@"Crashes", @"logShowCrashes", self, @selector(sectionChosen:))];
     _sections[1].tag = 1;
@@ -42,7 +44,7 @@ static NSString *const kLevels[kLevelCount][3] = {{@"verbose", @"Verbose", @"V"}
 
 - (NSView *)logPart {
   _level = [NSPopUpButton new];
-  for (int i = 0; i < kLevelCount; i++) [_level addItemWithTitle:MVWord(kLevels[i][1])];
+  for (int i = 0; i < MVLogLevelCount; i++) [_level addItemWithTitle:MVWord(MVLogLevels[i][1])];
   [_level selectItemAtIndex:kInfo];
   _level.identifier = @"logLevel";
   _level.accessibilityLabel = MVWord(@"Lowest level shown");
@@ -59,6 +61,12 @@ static NSString *const kLevels[kLevelCount][3] = {{@"verbose", @"Verbose", @"V"}
   _found.identifier = @"logFound";
   _found.hidden = YES;
   [_found setContentCompressionResistancePriority:NSLayoutPriorityRequired forOrientation:NSLayoutConstraintOrientationHorizontal];
+  _searching = [NSProgressIndicator new];
+  _searching.style = NSProgressIndicatorStyleSpinning;
+  _searching.controlSize = NSControlSizeSmall;
+  _searching.hidden = YES;
+  _searching.identifier = @"logSearching";
+  _searching.toolTip = _searching.accessibilityLabel = MVWord(@"Searching the log");
   // symbols on the line of what the pane follows, as a Mac's own log windows have them: the log keeps the room
   _pause = [MVSymbolButton buttonNamed:@"logPause" symbol:@"pause.fill" size:13 label:@"Pause" target:self action:@selector(pause:)];
   _copy = [MVSymbolButton buttonNamed:@"logCopy" symbol:@"doc.on.doc" size:13 label:@"Copy" target:self action:@selector(copyLines:)];
@@ -72,7 +80,9 @@ static NSString *const kLevels[kLevelCount][3] = {{@"verbose", @"Verbose", @"V"}
   // three on one line left the search too narrow for its own word. A view of its own, as the card is, not a stack: a
   // stack hidden and shown again in the column came back at times at its least width, against the column's end
   NSView *find = [NSView new];
-  for (NSView *view in @[_search, _found, _level, buttons]) {
+  // the count, or the spinner in its place: a stack, which takes no room for the one hidden
+  NSStackView *end = [NSStackView stackViewWithViews:@[_searching, _found]];
+  for (NSView *view in @[_search, end, _level, buttons]) {
     view.translatesAutoresizingMaskIntoConstraints = NO;
     [find addSubview:view];
   }
@@ -80,10 +90,8 @@ static NSString *const kLevels[kLevelCount][3] = {{@"verbose", @"Verbose", @"V"}
     [_search.topAnchor constraintEqualToAnchor:find.topAnchor],
     [_search.leadingAnchor constraintEqualToAnchor:find.leadingAnchor],
     // how many it found, at the search's end, as a Mac's Find bar counts them
-    [_found.centerYAnchor constraintEqualToAnchor:_search.centerYAnchor],
-    [_found.trailingAnchor constraintEqualToAnchor:find.trailingAnchor],
-    [_search.trailingAnchor constraintEqualToAnchor:_found.leadingAnchor
-                                           constant:-6],
+    [end.centerYAnchor constraintEqualToAnchor:_search.centerYAnchor],
+    [end.trailingAnchor constraintEqualToAnchor:find.trailingAnchor],
     [_level.topAnchor constraintEqualToAnchor:_search.bottomAnchor
                                      constant:8],
     [_level.leadingAnchor constraintEqualToAnchor:find.leadingAnchor],
@@ -93,6 +101,10 @@ static NSString *const kLevels[kLevelCount][3] = {{@"verbose", @"Verbose", @"V"}
     [buttons.leadingAnchor constraintGreaterThanOrEqualToAnchor:_level.trailingAnchor
                                                        constant:8],
   ]];
+  // the search to the end, or beside the count: a hidden count keeps its width, and held the search 63 points short
+  _toEnd = [_search.trailingAnchor constraintEqualToAnchor:find.trailingAnchor];
+  _beside = [_search.trailingAnchor constraintEqualToAnchor:end.leadingAnchor constant:-6];
+  _toEnd.active = YES;
   _find = find;
   NSView *card;
   _text = MVReadText(@"logText", @"The app's log", &card);
@@ -122,7 +134,7 @@ static NSString *const kLevels[kLevelCount][3] = {{@"verbose", @"Verbose", @"V"}
 /// What the parent reads: the log while the pane shows and runs, at the level chosen; told once for each change.
 - (void)say {
   BOOL on = _watching && !_paused;
-  NSString *level = kLevels[MAX(0, _level.indexOfSelectedItem)][0];
+  NSString *level = MVLogLevels[MAX(0, _level.indexOfSelectedItem)][0];
   NSString *now = on ? level : nil;
   if (now == _said || [now isEqual:_said]) return;
   // a pane never shown has nothing to stop
@@ -192,43 +204,11 @@ static NSString *const kLevels[kLevelCount][3] = {{@"verbose", @"Verbose", @"V"}
 
 /// What it keeps of the lines goes, as the device's log is not asked to.
 - (void)forget {
-  for (NSMutableArray *kept in @[_lines, _made, _hits, _held]) [kept removeAllObjects];
-}
-
-/// How many times a line holds what is searched: the same reading as the marks in its text, in the Mac's language.
-- (NSUInteger)hitsIn:(NSDictionary *)line {
-  NSString *text = [line[@"text"] isKindOfClass:NSString.class] ? line[@"text"] : @"";
-  return MVFoundIn(text, _search.stringValue);
-}
-
-/// A line as it reads: its time, quiet, and the letter of its level, then its words, wrapped under themselves; a
-/// warning and an error in their colours, their letter in bold, so that the level reads without its colour too.
-- (NSAttributedString *)textOf:(NSDictionary *)line {
-  static NSFont *font, *bold;
-  if (!font) {
-    font = [NSFont monospacedSystemFontOfSize:MVLogFontSize weight:NSFontWeightRegular];
-    bold = [NSFont monospacedSystemFontOfSize:MVLogFontSize weight:NSFontWeightBold];
-  }
-  NSString *level = [line[@"level"] isKindOfClass:NSString.class] ? line[@"level"] : @"";
-  NSString *letter = @" ";
-  for (int i = 0; i < kLevelCount; i++)
-    if ([level isEqual:kLevels[i][0]]) letter = kLevels[i][2];
-  BOOL loud = [level isEqual:@"error"] || [level isEqual:@"warn"];
-  NSColor *ink = [level isEqual:@"error"] ? MVRed() : [level isEqual:@"warn"] ? MVOrange()
-                                                                              : MVInkColor();
-  NSString *time = [line[@"at"] isKindOfClass:NSNumber.class] ? [MVLogClock() stringFromDate:[NSDate dateWithTimeIntervalSince1970:[line[@"at"] doubleValue] / 1000]] : nil;
-  NSString *head = time ? [NSString stringWithFormat:@"%@ %@  ", time, letter] : [letter stringByAppendingString:@"  "];
-  NSString *text = [line[@"text"] isKindOfClass:NSString.class] ? line[@"text"] : @"";
-  NSMutableAttributedString *all = [[NSMutableAttributedString alloc] initWithString:[head stringByAppendingFormat:@"%@\n", text]
-                                                                          attributes:@{NSFontAttributeName: font, NSForegroundColorAttributeName: ink, NSParagraphStyleAttributeName: MVLogHanging()}];
-  [all addAttribute:NSForegroundColorAttributeName value:MVQuietColor() range:NSMakeRange(0, head.length)];
-  // logcat's lines of one time, process and tag come as one, a line each: they read as one message, as a wrapped one does
-  NSRange first = [text rangeOfString:@"\n"];
-  if (first.location != NSNotFound) [all addAttribute:NSParagraphStyleAttributeName value:MVLogContinued() range:NSMakeRange(head.length + NSMaxRange(first), all.length - head.length - NSMaxRange(first))];
-  NSRange mark = NSMakeRange(head.length - 3, 1);
-  [all addAttributes:@{NSForegroundColorAttributeName: loud ? ink : MVQuietColor(), NSFontAttributeName: loud ? bold : font} range:mark];
-  MVMarkFound(all, head.length, _search.stringValue);
-  return all;
+  for (NSMutableArray *kept in @[_lines, _made, _hits, _held, _later]) [kept removeAllObjects];
+  // a search under way was of what went
+  _generation++;
+  _making = NO;
+  [self spin:NO];
 }
 
 /// An empty card says why: the app's first line is awaited, with a spinner, or the search holds no line of it. Beside
@@ -238,6 +218,7 @@ static NSString *const kLevels[kLevelCount][3] = {{@"verbose", @"Verbose", @"V"}
   NSUInteger hits = 0;
   for (NSNumber *one in _hits) hits += one.unsignedIntegerValue;
   _found.hidden = !sought.length || !_lines.count;
+  [self placeSearch];
   _found.stringValue = !hits ? MVWord(@"No matches") : hits == 1 ? MVWord(@"1 match")
                                                                  : MVFormat(@"%@ matches", @[MVCount(hits)]);
   BOOL any = _text.textStorage.length > 0;
@@ -267,46 +248,101 @@ static NSString *const kLevels[kLevelCount][3] = {{@"verbose", @"Verbose", @"V"}
 /// That line at the top again, or the first after it that shows now: what a person read stays where they read it as
 /// the search narrows the log or lets it all show again. None, or none after it, and the end shows.
 - (void)showLineAtTop:(NSUInteger)line {
-  [_text scrollToEndOfDocument:nil];
   NSUInteger chars = 0;
   for (NSUInteger i = 0; i < _shown.count; i++) {
-    if (i >= line && _shown[i].unsignedIntegerValue) return [_text scrollRangeToVisible:NSMakeRange(chars, 0)];
+    if (i >= line && _shown[i].unsignedIntegerValue) return MVLogShowAtTop(_text, chars);
     chars += _shown[i].unsignedIntegerValue;
   }
+  [_text scrollToEndOfDocument:nil];
 }
 
+/// The log made again under the search: a few hundred lines at once, more off the main thread, where a search of one
+/// letter held it 150 ms. Only the newest making shows, and one past a hitch says so with a spinner at the search's end.
 - (void)render {
   NSUInteger top = _text.textStorage.length ? [self lineAtTop] : NSNotFound;
-  BOOL plain = !_search.stringValue.length;
-  NSMutableAttributedString *all = [NSMutableAttributedString new];
-  [_shown removeAllObjects];
-  [_hits removeAllObjects];
-  for (NSUInteger i = 0; i < _lines.count; i++) {
-    NSUInteger before = all.length, hits = plain ? 0 : [self hitsIn:_lines[i]];
-    if (plain || hits) {
-      NSAttributedString *one = plain && _made[i] != NSNull.null ? _made[i] : [self textOf:_lines[i]];
-      if (plain) _made[i] = one;
-      [all appendAttributedString:one];
-    }
-    [_shown addObject:@(all.length - before)];
-    [_hits addObject:@(hits)];
-  }
-  [_text.textStorage setAttributedString:all];
+  // what came while a making was under way joins the rest, the oldest past what is kept gone
+  NSUInteger gone = [self takeLater];
+  if (top != NSNotFound) top = top > gone ? top - gone : 0;
+  NSArray *lines = [_lines copy], *made = [_made copy];
+  NSString *sought = [_search.stringValue copy];
+  MVLogLook *look = _look;
+  NSUInteger generation = ++_generation;
+  if (lines.count <= kAtOnce) return [self showMade:MVLogMake(lines, made, sought, look) top:top];
+  _making = YES;
+  __weak MVLogPane *weak = self;
+  dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+    MVLogMade *done = MVLogMake(lines, made, sought, look);
+    dispatch_async(dispatch_get_main_queue(), ^{
+      MVLogPane *pane = weak;
+      if (pane && generation == pane->_generation) [pane showMade:done top:top];
+    });
+  });
+  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kSpinAfter * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+    MVLogPane *pane = weak;
+    if (pane && generation == pane->_generation && pane->_making) [pane spin:YES];
+  });
+}
+
+/// The log as it was made, the line read before at the top, and what came meanwhile after it.
+- (void)showMade:(MVLogMade *)done top:(NSUInteger)top {
+  _making = NO;
+  [self spin:NO];
+  [_shown setArray:done.shown];
+  [_hits setArray:done.hits];
+  [_made setArray:done.made];
+  [_text.textStorage setAttributedString:done.text];
   if (top == NSNotFound) [_text scrollToEndOfDocument:nil];
   else [self showLineAtTop:top];
-  [self showEmpty];
+  NSArray *later = [_later copy];
+  [_later removeAllObjects];
+  if (later.count) [self append:later];
+  else [self showEmpty];
+}
+
+/// The lines that came while a making was under way, among those kept: how many of the oldest went for them.
+- (NSUInteger)takeLater {
+  for (NSDictionary *line in _later) {
+    if (![line isKindOfClass:NSDictionary.class]) continue;
+    [_lines addObject:line];
+    [_made addObject:NSNull.null];
+  }
+  [_later removeAllObjects];
+  NSUInteger gone = _lines.count > kKeep + kSpare ? _lines.count - kKeep : 0;
+  [_lines removeObjectsInRange:NSMakeRange(0, gone)];
+  [_made removeObjectsInRange:NSMakeRange(0, gone)];
+  return gone;
+}
+
+/// A long log's making past a hitch: a spinner at the search's end, where its count stood.
+- (void)spin:(BOOL)on {
+  _searching.hidden = !on;
+  if (on) {
+    _found.hidden = YES;
+    [_searching startAnimation:nil];
+  } else [_searching stopAnimation:nil];
+  [self placeSearch];
+}
+
+/// The search the pane's width, or beside its count or spinner.
+- (void)placeSearch {
+  BOOL beside = !_found.hidden || !_searching.hidden;
+  if (_beside.active == beside) return;
+  _toEnd.active = _beside.active = NO;
+  (beside ? _beside : _toEnd).active = YES;
 }
 
 /// New lines at the end, followed there unless a person scrolled up to read; the oldest go past what is kept.
 - (void)append:(NSArray *)lines {
+  // what comes while the log is made under a search follows it in
+  if (_making) return [_later addObjectsFromArray:lines];
   BOOL atEnd = NSMaxY(_text.visibleRect) >= NSMaxY(_text.bounds) - MVLogFontSize;
   NSMutableAttributedString *more = [NSMutableAttributedString new];
   for (NSDictionary *line in lines) {
     if (![line isKindOfClass:NSDictionary.class]) continue;
     [_lines addObject:line];
-    NSUInteger before = more.length, hits = [self hitsIn:line];
+    NSUInteger before = more.length, hits = MVFoundIn(MVLogWords(line), _search.stringValue);
     BOOL plain = !_search.stringValue.length;
-    NSAttributedString *one = plain || hits ? [self textOf:line] : nil;
+    NSAttributedString *one = plain || hits ? MVLogLine(line, _look, _search.stringValue) : nil;
     if (one) [more appendAttributedString:one];
     [_made addObject:one && plain ? one : NSNull.null];
     [_shown addObject:@(more.length - before)];
@@ -372,7 +408,7 @@ static NSString *const kLevels[kLevelCount][3] = {{@"verbose", @"Verbose", @"V"}
 - (NSArray<NSString *> *)shownLines {
   NSMutableArray<NSString *> *shown = [NSMutableArray array];
   for (NSDictionary *line in _lines)
-    if (!_search.stringValue.length || [self hitsIn:line]) [shown addObject:[line[@"text"] isKindOfClass:NSString.class] ? line[@"text"] : @""];
+    if (!_search.stringValue.length || MVFoundIn(MVLogWords(line), _search.stringValue)) [shown addObject:MVLogWords(line)];
   return shown;
 }
 

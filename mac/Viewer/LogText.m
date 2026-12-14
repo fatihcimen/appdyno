@@ -1,5 +1,5 @@
 // How a log's lines are set, and any text read on a card: its font, a line's time, where wrapped words stand, and what
-// a search marks.
+// a search marks; the whole log made from its lines, off the main thread where it is long; and a line put at the top.
 #import "LogText.h"
 #import "Place.h"
 #import "Words.h"
@@ -16,26 +16,6 @@ NSDateFormatter *MVLogClock(void) {
     format.dateFormat = @"HH:mm:ss.SSS";
   });
   return format;
-}
-
-/// What a line's words wrap under: a little in, so that a message of several lines reads as one, and only a line's
-/// first begins with its time; under its words, past the time, they had half the Inspector's width.
-NSParagraphStyle *MVLogHanging(void) {
-  static NSMutableParagraphStyle *hang;
-  if (hang) return hang;
-  NSFont *font = [NSFont monospacedSystemFontOfSize:MVLogFontSize weight:NSFontWeightRegular];
-  hang = [NSMutableParagraphStyle new];
-  hang.headIndent = 2 * [@"0" sizeWithAttributes:@{NSFontAttributeName: font}].width;
-  return hang;
-}
-
-/// What a message's lines after its first stand under: as far in as its wrapped ones, not at the card's edge.
-NSParagraphStyle *MVLogContinued(void) {
-  static NSMutableParagraphStyle *under;
-  if (under) return under;
-  under = [MVLogHanging() mutableCopy];
-  under.firstLineHeadIndent = under.headIndent;
-  return under;
 }
 
 /// Text to read, select and copy, on a card that scrolls: a log's lines, or a crash report.
@@ -76,4 +56,137 @@ NSUInteger MVFoundIn(NSString *text, NSString *sought) {
   NSUInteger count = 0;
   for (NSRange at = nextFound(text, sought, 0); at.location != NSNotFound; at = nextFound(text, sought, NSMaxRange(at))) count++;
   return count;
+}
+
+NSString *_Nonnull const MVLogLevels[MVLogLevelCount][3] = {{@"verbose", @"Verbose", @"V"}, {@"debug", @"Debug", @"D"}, {@"info", @"Info", @"I"}, {@"warn", @"Warnings", @"W"}, {@"error", @"Errors", @"E"}};
+
+@implementation MVLogLook
+
+- (instancetype)initWithSize:(CGFloat)size {
+  if ((self = [super init])) {
+    _size = size;
+    _font = [NSFont monospacedSystemFontOfSize:size weight:NSFontWeightRegular];
+    _bold = [NSFont monospacedSystemFontOfSize:size weight:NSFontWeightBold];
+    // a little in: under its words, past the time, they had half the Inspector's width
+    NSMutableParagraphStyle *hang = [NSMutableParagraphStyle new];
+    hang.headIndent = 2 * [@"0" sizeWithAttributes:@{NSFontAttributeName: _font}].width;
+    _hanging = [hang copy];
+    // a message's lines after its first as far in as its wrapped ones, not at the card's edge
+    hang.firstLineHeadIndent = hang.headIndent;
+    _continued = [hang copy];
+    _ink = MVInkColor();
+    _quiet = MVQuietColor();
+    _red = MVRed();
+    _orange = MVOrange();
+  }
+  return self;
+}
+
+@end
+
+NSString *MVLogWords(NSDictionary *line) {
+  return [line[@"text"] isKindOfClass:NSString.class] ? line[@"text"] : @"";
+}
+
+/// A warning and an error in their colours, their letter in bold, so that the level reads without its colour too.
+NSAttributedString *MVLogLine(NSDictionary *line, MVLogLook *look, NSString *sought) {
+  NSString *level = [line[@"level"] isKindOfClass:NSString.class] ? line[@"level"] : @"";
+  NSString *letter = @" ";
+  for (int i = 0; i < MVLogLevelCount; i++)
+    if ([level isEqual:MVLogLevels[i][0]]) letter = MVLogLevels[i][2];
+  BOOL loud = [level isEqual:@"error"] || [level isEqual:@"warn"];
+  NSColor *ink = [level isEqual:@"error"] ? look.red : [level isEqual:@"warn"] ? look.orange
+                                                                               : look.ink;
+  NSString *time = [line[@"at"] isKindOfClass:NSNumber.class] ? [MVLogClock() stringFromDate:[NSDate dateWithTimeIntervalSince1970:[line[@"at"] doubleValue] / 1000]] : nil;
+  NSString *head = time ? [NSString stringWithFormat:@"%@ %@  ", time, letter] : [letter stringByAppendingString:@"  "];
+  NSString *text = MVLogWords(line);
+  NSMutableAttributedString *all = [[NSMutableAttributedString alloc] initWithString:[head stringByAppendingFormat:@"%@\n", text]
+                                                                          attributes:@{NSFontAttributeName: look.font, NSForegroundColorAttributeName: ink, NSParagraphStyleAttributeName: look.hanging}];
+  [all addAttribute:NSForegroundColorAttributeName value:look.quiet range:NSMakeRange(0, head.length)];
+  // logcat's lines of one time, process and tag come as one, a line each: they read as one message, as a wrapped one does
+  NSRange first = [text rangeOfString:@"\n"];
+  if (first.location != NSNotFound) [all addAttribute:NSParagraphStyleAttributeName value:look.continued range:NSMakeRange(head.length + NSMaxRange(first), all.length - head.length - NSMaxRange(first))];
+  NSRange mark = NSMakeRange(head.length - 3, 1);
+  [all addAttributes:@{NSForegroundColorAttributeName: loud ? ink : look.quiet, NSFontAttributeName: loud ? look.bold : look.font} range:mark];
+  MVMarkFound(all, head.length, sought);
+  return all;
+}
+
+@interface MVLogMade ()
+@property(nonatomic) NSAttributedString *text;
+@property(nonatomic) NSArray<NSNumber *> *shown, *hits;
+@property(nonatomic) NSArray *made;
+@end
+
+@implementation MVLogMade
+@end
+
+MVLogMade *MVLogMake(NSArray<NSDictionary *> *lines, NSArray *made, NSString *sought, MVLogLook *look) {
+  BOOL plain = !sought.length;
+  NSMutableAttributedString *all = [NSMutableAttributedString new];
+  NSMutableArray<NSNumber *> *shown = [NSMutableArray arrayWithCapacity:lines.count], *hits = [NSMutableArray arrayWithCapacity:lines.count];
+  NSMutableArray *kept = [made mutableCopy];
+  for (NSUInteger i = 0; i < lines.count; i++) {
+    NSUInteger before = all.length, found = plain ? 0 : MVFoundIn(MVLogWords(lines[i]), sought);
+    if (plain || found) {
+      // a line made before with no search is taken as it is: the whole log again after a search is joined from these
+      NSAttributedString *one = plain && kept[i] != NSNull.null ? kept[i] : MVLogLine(lines[i], look, sought);
+      if (plain) kept[i] = one;
+      [all appendAttributedString:one];
+    }
+    [shown addObject:@(all.length - before)];
+    [hits addObject:@(found)];
+  }
+  MVLogMade *done = [MVLogMade new];
+  done.text = all;
+  done.shown = shown;
+  done.hits = hits;
+  done.made = kept;
+  return done;
+}
+
+static NSInteger offsetOf(NSTextContentManager *content, id<NSTextLocation> location) {
+  return [content offsetFromLocation:content.documentRange.location toLocation:location];
+}
+
+/// Each pass reads where the line stands as the viewport has just laid it out, and only that: a line laid out before,
+/// above what shows, keeps the place it had then, which the lines laid out since have moved.
+void MVLogShowAtTop(NSTextView *text, NSUInteger at) {
+  NSTextLayoutManager *layout = text.textLayoutManager;
+  NSTextContentManager *content = layout.textContentManager;
+  id<NSTextLocation> location = content ? [content locationFromLocation:content.documentRange.location withOffset:(NSInteger)at] : nil;
+  // TextKit 1 lays out what comes before, and places a line where it stands
+  if (!location) return [text scrollRangeToVisible:NSMakeRange(at, 0)];
+  NSTextViewportLayoutController *viewport = layout.textViewportLayoutController;
+  CGFloat y = [viewport relocateViewportToTextLocation:location], inset = text.textContainerOrigin.y;
+  for (int pass = 0; pass < 8; pass++) {
+    [text scrollPoint:NSMakePoint(0, y)];
+    [viewport layoutViewport];
+    CGFloat seen = NSMinY(text.visibleRect);
+    // the end of the text shows: the line stands as high as it can
+    if (fabs(seen - y) > 0.5) return;
+    NSTextLayoutFragment *top = [layout textLayoutFragmentForPosition:CGPointMake(0, MAX(0, seen - inset) + 1)];
+    NSInteger from = offsetOf(content, top.rangeInElement.location), to = offsetOf(content, top.rangeInElement.endLocation);
+    if ((NSInteger)at >= from && (NSInteger)at < to) {
+      // the line at the top: its first line at the very top, the card's inset over the log's first
+      CGFloat stands = NSMinY(top.layoutFragmentFrame) > 0 ? NSMinY(top.layoutFragmentFrame) + inset : 0;
+      if (fabs(seen - stands) < 0.5) return;
+      y = stands;
+    } else if ((NSInteger)at >= to) {
+      // below: laid out where the viewport reaches it, else the viewport goes there anew
+      BOOL laid = (NSInteger)at < offsetOf(content, viewport.viewportRange.endLocation);
+      y = laid ? NSMinY([layout textLayoutFragmentForLocation:location].layoutFragmentFrame) + inset : [viewport relocateViewportToTextLocation:location];
+    } else {
+      // above: up by as many lines as stand between, each as high as the one at the top
+      __block NSUInteger between = 0;
+      [layout enumerateTextLayoutFragmentsFromLocation:location
+                                               options:NSTextLayoutFragmentEnumerationOptionsNone
+                                            usingBlock:^BOOL(NSTextLayoutFragment *one) {
+                                              if ([one.rangeInElement.location compare:top.rangeInElement.location] != NSOrderedAscending) return NO;
+                                              between++;
+                                              return YES;
+                                            }];
+      y = MAX(0, seen - between * NSHeight(top.layoutFragmentFrame));
+    }
+  }
 }

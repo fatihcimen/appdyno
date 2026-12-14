@@ -1,6 +1,8 @@
 // The Logs pane's search on a big log: 10,000 lines come, the most it keeps stand, a search of one letter counts and
-// marks what it finds in a pass, what a person read stays at the top as the search narrows the log and lets it go, and
-// Find puts the keyboard in the search.
+// marks what it finds off the main thread, a spinner saying so past a tenth of a second and only the newest search
+// shown, what a person read stays at the top as the search narrows the log and lets it go, and Find puts the keyboard in
+// the search.
+#import "LogText.h"
 #import "SelfTest.h"
 #import "WindowParts.h"
 #import "Words.h"
@@ -27,9 +29,46 @@ static double timedMs(NSWindow *window, void (^step)(void)) {
   return MVShownMs(window, step);
 }
 
-static void search(NSSearchField *field, NSString *words) {
-  field.stringValue = words;
+static BOOL making(MVLogPane *pane) {
+  return [[pane valueForKey:@"_making"] boolValue];
+}
+
+double MVLogSearch(MVLogPane *pane, NSString *words) {
+  NSSearchField *field = [pane valueForKey:@"_search"];
+  void (^typed)(void) = ^{
+    field.stringValue = words;
+    [NSApp sendAction:field.action to:field.target from:field];
+  };
+  double held = MVLongestHold(0.05, typed, nil);
+  // each pass until the log made off the main thread shows, that one too: at the most five seconds
+  for (int i = 0; i < 100 && making(pane); i++) held = MAX(held, MVLongestHold(0.05, ^{}, nil));
+  return held;
+}
+
+/// Past a tenth of a second, a search says it is under way with a spinner where its count stands, the search beside it;
+/// and only the newest search shows, where one typed after another was made after it.
+static void checkUnderWay(MVLogPane *pane, NSUInteger kept) {
+  NSSearchField *field = [pane valueForKey:@"_search"];
+  NSProgressIndicator *spinner = [pane valueForKey:@"_searching"];
+  field.stringValue = @"e";
   [NSApp sendAction:field.action to:field.target from:field];
+  MVPump(0.15);
+  NSString *name = @"logs: a search under way past a tenth of a second says so with a spinner at the search's end, the search beside it";
+  NSRect a = [field convertRect:field.bounds toView:nil], b = [spinner convertRect:spinner.bounds toView:nil];
+  if (making(pane)) MVCheck(name, !spinner.isHiddenOrHasHiddenAncestor && NSMaxX(a) <= NSMinX(b) && NSMaxX(a) > NSMinX(b) - 12, [NSString stringWithFormat:@"search %@, spinner %@", NSStringFromRect(a), NSStringFromRect(b)]);
+  else MVSkip(name, @"this Mac made the search within a tenth of a second");
+  // another search typed while the first is made: the first's log never shows
+  field.stringValue = @"line 99";
+  [NSApp sendAction:field.action to:field.target from:field];
+  MVPumpUntil(5, ^BOOL {
+    return !making(pane);
+  });
+  NSTextView *text = [pane valueForKey:@"_text"];
+  NSArray<NSString *> *drawn = [[text.string stringByTrimmingCharactersInSet:NSCharacterSet.newlineCharacterSet] componentsSeparatedByString:@"\n"];
+  BOOL newest = drawn.count == pane.shownLines.count && drawn.count < kept;
+  for (NSString *line in drawn) newest = newest && [line containsString:@"line 99"];
+  MVCheck(@"logs: a search typed while another is made shows the newest alone, and its spinner goes", newest && spinner.isHiddenOrHasHiddenAncestor, [NSString stringWithFormat:@"%lu lines drawn for %lu", (unsigned long)drawn.count, (unsigned long)pane.shownLines.count]);
+  MVLogSearch(pane, @"");
 }
 
 void MVCheckLogFind(MVWindow *window) {
@@ -58,30 +97,30 @@ void MVCheckLogFind(MVWindow *window) {
   NSUInteger kept = pane.shownLines.count;
   MVCheck(@"logs: of 10,000 lines that come, the newest 2,000 to 2,500 stand", kept >= 2000 && kept <= 2500 && [pane.shownLines.lastObject hasSuffix:@"line 9999"], [NSString stringWithFormat:@"%lu kept", (unsigned long)kept]);
   NSArray<NSString *> *all = pane.shownLines;
-  double letter = timedMs(window.nsWindow, ^{
-    search(field, @"E");
-  });
+  double letter = MVLogSearch(pane, @"E");
   NSUInteger want = counted(all, @"e");
   BOOL said = [found.stringValue isEqual:MVFormat(@"%@ matches", @[MVCount(want)])] && !found.isHiddenOrHasHiddenAncestor;
   MVCheck(@"logs: a search of one letter in any case counts each time it stands in the lines kept, beside the search", said && pane.shownLines.count == kept, [NSString stringWithFormat:@"%@ for %lu", found.stringValue, (unsigned long)want]);
-  MVJudgeTime(@"speed: a search of one letter over 2,500 lines of a 10,000-line log, and 10,000 lines coming, each within a hitch", letter < 100 && slowest < 100, [NSString stringWithFormat:@"the search %.1f ms, the slowest read of 2,000 %.1f ms", letter, slowest]);
+  MVJudgeTime(@"speed: a search of one letter over 2,500 lines of a 10,000-line log, and 10,000 lines coming, each holding the main thread within a hitch", letter < 100 && slowest < 100 && !making(pane), [NSString stringWithFormat:@"the search held it %.1f ms at the most, the slowest read of 2,000 %.1f ms", letter, slowest]);
   MVCheck(@"logs: the count and the marks read alike: the last line's letters are marked where the count found them", [text.textStorage attribute:NSBackgroundColorAttributeName atIndex:[text.string rangeOfString:@"e" options:NSBackwardsSearch].location effectiveRange:NULL] != nil, nil);
   // a person scrolled up to read a line: the search narrows the log, and the line, or the first after it that holds what
   // is sought, stands at the top; the search let go, that line stands there still
-  search(field, @"");
+  MVLogSearch(pane, @"");
+  checkUnderWay(pane, kept);
   NSString *first = all.firstObject;
   NSInteger from = [first substringFromIndex:NSMaxRange([first rangeOfString:@"line "])].integerValue, read = from + 700;
-  [text scrollToEndOfDocument:nil];
-  [text scrollRangeToVisible:NSMakeRange([text.string rangeOfString:[NSString stringWithFormat:@"line %ld\n", (long)read]].location, 0)];
+  // a person's scroll to it, to the point, as a scroll wheel brings a line to the top
+  NSUInteger readAt = [text.string rangeOfString:[NSString stringWithFormat:@"line %ld\n", (long)read]].location;
+  MVLogShowAtTop(text, [text.string lineRangeForRange:NSMakeRange(readAt, 0)].location);
   [window.nsWindow displayIfNeeded];
   NSInteger before = lineAtTop(text);
-  search(field, @"line 9");
+  MVLogSearch(pane, @"line 9");
   [window.nsWindow displayIfNeeded];
   NSInteger narrowed = lineAtTop(text);
   // the first after it whose words hold "line 9", as the test reads them
   NSInteger next = before;
   while (![[NSString stringWithFormat:@"line %ld", (long)next] hasPrefix:@"line 9"]) next++;
-  search(field, @"");
+  MVLogSearch(pane, @"");
   [window.nsWindow displayIfNeeded];
   NSInteger again = lineAtTop(text);
   MVCheck(@"logs: what a person read stays at the top as the search narrows the log, and as it lets it all show again", before == read && narrowed == next && again == next, [NSString stringWithFormat:@"line %ld read, %ld narrowed (wanted %ld), %ld again", (long)before, (long)narrowed, (long)next, (long)again]);
@@ -91,5 +130,5 @@ void MVCheckLogFind(MVWindow *window) {
   MVPump(0.1);
   MVCheck(@"find: with Logs shown, ⌘F puts the keyboard in the log's search", field.currentEditor != nil && window.nsWindow.firstResponder == field.currentEditor, NSStringFromClass([window.nsWindow.firstResponder class]));
   [window.nsWindow makeFirstResponder:nil];
-  search(field, @"");
+  MVLogSearch(pane, @"");
 }

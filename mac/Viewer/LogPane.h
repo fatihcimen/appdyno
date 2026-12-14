@@ -14,8 +14,14 @@ NS_ASSUME_NONNULL_BEGIN
   NSView *_logPart, *_crashPart, *_find, *_buttons, *_logCard, *_slack;
   NSPopUpButton *_level;
   NSSearchField *_search;
-  /// How many times the search's words stand in the lines kept, beside the search.
+  /// How many times the search's words stand in the lines kept, beside the search; while a long log is searched past a
+  /// hitch, a spinner in its place.
   NSTextField *_found;
+  NSProgressIndicator *_searching;
+  /// The search the pane's width, or beside what stands at its end.
+  NSLayoutConstraint *_toEnd, *_beside;
+  /// How the lines are set.
+  MVLogLook *_look;
   MVSymbolButton *_pause, *_copy;
   /// Whose log it follows, or that it is paused; and what a device says of its log, in the band under.
   MVPaneHead *_head;
@@ -32,6 +38,11 @@ NS_ASSUME_NONNULL_BEGIN
   /// Each kept line's text as it reads with no search, or NSNull where it was made under one: the whole log again after
   /// a search is joined from these, where making each line anew held that pass past 100 ms on a hosted Mac.
   NSMutableArray *_made;
+  /// Lines that came while a long log was made under a search, off the main thread: they follow it in.
+  NSMutableArray<NSDictionary *> *_later;
+  /// Each making's number, the newest the only one shown; and whether one is under way.
+  NSUInteger _generation;
+  BOOL _making;
   NSArray<NSDictionary *> *_reports;
   NSString *_app, *_note, *_said;
   BOOL _paused;
