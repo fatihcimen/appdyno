@@ -1,7 +1,7 @@
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { stateDir, type SettingName } from '@appdyno/core';
+import { callSignal, stateDir, type SettingName } from '@appdyno/core';
 import { DEFAULT_POLICY, ServerContext } from '@appdyno/ops';
 import type { AuditIssue } from '@appdyno/protocol';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
@@ -13,7 +13,9 @@ type Answer = { ok: boolean; text: string; hint?: string };
 type Told = Record<string, unknown>;
 
 /** The pane's sweep over a fake `call`: what it was asked, and what the window was told. */
-function sweepOn(answer: (op: string) => { answer: Answer; data?: Record<string, unknown> }) {
+type Answered = { answer: Answer; data?: Record<string, unknown> };
+
+function sweepOn(answer: (op: string) => Answered | Promise<Answered>) {
   const told: Told[] = [];
   const calls: { name: string; op: string; args: Record<string, unknown>; theirs?: true }[] = [];
   const held: boolean[] = [];
@@ -170,6 +172,57 @@ describe("the Accessibility pane's check with settings", () => {
     expect(await t.ended(sweep)).toMatchObject({ sweep: 'done', notRestored: [] });
   });
 
+  it("stops the check under way at the pane's Stop, as a client's cancel stops the call, and tells what it checked", async () => {
+    // the op as it ends under a stop: the setting under it put back, what it checked answered
+    const stopped = () =>
+      new Promise<Answered>((resolve) => {
+        const signal = callSignal();
+        signal?.addEventListener('abort', () =>
+          resolve({
+            answer: { ok: true, text: 'WCAG 2.2 AA, this screen: 0 failed' },
+            data: {
+              issues: [],
+              sweep: {
+                ran: [
+                  { setting: 'text', value: '2.0', outcome: 'checked' },
+                  { setting: 'dark', value: 'on', outcome: 'failed', why: 'not tried: stopped' },
+                ],
+                restored: ['text_size: default'],
+                notRestored: [],
+                stopped: true,
+              },
+            },
+          }),
+        );
+      });
+    const t = sweepOn(stopped);
+    // a Stop with none under way does nothing
+    expect(t.sweep.onWindow({ op: 'control', name: 'auditSweepStop' } as never)).toBe(true);
+    const done = t.ended({ name: 'auditSweep', settings: ['text', 'dark'] });
+    await expect.poll(() => t.calls.length).toBe(1);
+    t.sweep.onWindow({ op: 'control', name: 'auditSweepStop' } as never);
+    expect(await done).toMatchObject({
+      sweep: 'done',
+      stopped: true,
+      ran: [{ outcome: 'checked' }, { why: 'not tried: stopped' }],
+      notRestored: [],
+    });
+    expect(t.held).toEqual([true, false]);
+    // stopped before it checked anything, the op's refusal is told as a stop
+    const t2 = sweepOn(
+      () =>
+        new Promise<Answered>((resolve) =>
+          callSignal()?.addEventListener('abort', () =>
+            resolve({ answer: { ok: false, text: 'check_screen: cancelled by the client' } }),
+          ),
+        ),
+    );
+    const early = t2.ended({ name: 'auditSweep', settings: ['text'] });
+    await expect.poll(() => t2.calls.length).toBe(1);
+    t2.sweep.onWindow({ op: 'control', name: 'auditSweepStop' } as never);
+    expect(await early).toMatchObject({ sweep: 'stopped', ok: false });
+  });
+
   it('writes the baseline file by check_screen with accessibility_baseline, says what it put in, and judges the check shown again', async () => {
     const t = sweepOn(() => ({
       answer: { ok: true, text: 'WCAG 2.2 AA, this screen: 1 failed' },
@@ -294,7 +347,7 @@ describe("the Accessibility pane's check with settings, by the op an agent calls
    * A device whose settings read as they were set, and whose text is cut only at the larger size. `stuck`: its text size
    * stays as it is when first put back, as a setting a sweep could not put back does.
    */
-  const real = (stuck = false) => {
+  const real = (stuck = false, onSet?: (name: SettingName, value: string) => void) => {
     const device = new FakeDevice();
     const now: Partial<Record<SettingName, string>> = { text_size: 'default' };
     let held = stuck;
@@ -303,6 +356,7 @@ describe("the Accessibility pane's check with settings, by the op an agent calls
       set: (name, value) => {
         if (held && name === 'text_size' && value === 'default') held = false;
         else now[name] = value;
+        onSet?.(name, value);
         return Promise.resolve(undefined);
       },
     };
@@ -336,7 +390,7 @@ describe("the Accessibility pane's check with settings, by the op an agent calls
         .toBe(true);
       return told.filter((t) => t.name === 'accessibility' && 'ok' in t).at(-1);
     };
-    return { told, now, judged, chosen, sends, ended };
+    return { told, now, judged, chosen, sends, sweep, ended };
   };
   /** A project's folder, outside every folder the hub reads and writes in. */
   const project = () => mkdtempSync(join(tmpdir(), 'appdyno-project-'));
@@ -361,6 +415,30 @@ describe("the Accessibility pane's check with settings, by the op an agent calls
       outcome: 'failed',
       rect: { x: 0, y: 100 / 2400, w: 1, h: 100 / 2400 },
     });
+  }, 30_000);
+
+  it("puts back the setting the pane's Stop came under, and tells what was checked before it", async () => {
+    const t = real(false, (name, value) => {
+      // the person stops it as the second setting is set
+      if (name === 'dark_mode' && value === 'on')
+        t.sweep.onWindow({ op: 'control', name: 'auditSweepStop' } as never);
+    });
+    const done = await t.ended({ name: 'auditSweep', settings: ['text', 'dark', 'bold'] });
+    expect(t.now).toMatchObject({ text_size: 'default', dark_mode: 'none' });
+    expect(done).toMatchObject({
+      sweep: 'done',
+      stopped: true,
+      ran: [
+        { setting: 'text', outcome: 'checked' },
+        { setting: 'dark', why: 'stopped' },
+        { setting: 'bold', why: 'not tried: stopped' },
+      ],
+      notRestored: [],
+    });
+    // the next check runs whole: the stop was that one's alone
+    const again = await t.ended({ name: 'auditSweep', settings: ['text'] });
+    expect(again).toMatchObject({ sweep: 'done', ran: [{ outcome: 'checked' }] });
+    expect(again).not.toHaveProperty('stopped');
   }, 30_000);
 
   it('writes the file the person picked where it is, whole, with no write folder given; an agent naming it keeps to the hub', async () => {

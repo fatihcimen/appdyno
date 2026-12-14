@@ -17,9 +17,9 @@ import {
   type ViewerOrder,
 } from '@appdyno/core';
 import type { A11yFinding, A11yScan, AuditResult, Standard } from '@appdyno/protocol';
-import { redact, type Size } from '@appdyno/ops';
+import { baselineOf, ownReach, redact, type Size } from '@appdyno/ops';
 import type { InspectPort } from './inspect.js';
-import { baselineFor, judgedByBaseline } from './window-baseline.js';
+import { baselineFor, judgedByBaseline, theirBaseline } from './window-baseline.js';
 
 /** An app's scans kept to compare with, newest first: a screen left and come back to, as after a rebuild, is among them. */
 const KEPT_SCANS = 8;
@@ -211,10 +211,48 @@ export function auditMessage(
 }
 
 /**
+ * What Update Baseline would write into the app's file, by the check shown, as the pane asks a person before it writes:
+ * the findings it puts in, by their ids as the pane lists them, and the file's it takes out as fixed, by their rule and
+ * element as the file names them. A file not there yet takes in every finding shown.
+ */
+export function baselinePreview(o: Pick<InspectPort, 'policy'>, a: Audit | undefined) {
+  const scan = a?.all ? a.scan : undefined;
+  const file = a?.baseline?.file;
+  if (!scan || !file) return { ok: false, text: 'Nothing checked yet to write' };
+  const b = scan.baseline;
+  if (!b) {
+    const none = a.baseline?.why?.startsWith('no accessibility baseline ');
+    if (!none) return { ok: false, text: a.baseline?.why ?? 'Nothing checked yet to write' };
+    return { ok: true, file, added: scan.issues.map((f) => f.id), removed: [] };
+  }
+  try {
+    const fixed = new Set(b.fixed);
+    const { base } = baselineOf(ownReach(o.policy), theirBaseline(file), false);
+    const removed = base.findings
+      .filter(
+        (k) =>
+          fixed.has(k.id) &&
+          k.platform === scan.platform &&
+          k.app === (scan.app?.id ?? '') &&
+          k.standard === scan.standard,
+      )
+      .map(({ id, rule, criteria, anchor }) => ({ id, rule, criteria, anchor }));
+    return { ok: true, file, added: b.new, removed };
+  } catch (e) {
+    return { ok: false, text: (e as Error).message };
+  }
+}
+
+/**
  * The scan the pane shows, whole, as `check_screen` with `dir` writes it, in a folder on the Desktop: with its picture and crops only
- * while the screen is still the one checked, as those of another would mark the wrong places.
+ * while the screen is still the one checked, as those of another would mark the wrong places. One that fails says why.
  */
 export async function saveScan(o: InspectPort, a: Audit | undefined) {
+  await writeScan(o, a).catch((e: unknown) => o.say(e instanceof Error ? e.message : String(e)));
+}
+
+/** The check shown written to its folder on the Desktop, and the pane told where. */
+async function writeScan(o: InspectPort, a: Audit | undefined) {
   if (!a?.scan) {
     o.say('Nothing checked yet to save');
     return;

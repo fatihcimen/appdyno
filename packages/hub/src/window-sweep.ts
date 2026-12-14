@@ -1,4 +1,11 @@
-import { a11yRule, baselineLine, sizeUnitOf, type Device, type WindowControl } from '@appdyno/core';
+import {
+  a11yRule,
+  baselineLine,
+  sizeUnitOf,
+  stoppable,
+  type Device,
+  type WindowControl,
+} from '@appdyno/core';
 import { shownSize } from '@appdyno/ops';
 import type { A11yFinding, A11yScan } from '@appdyno/protocol';
 import type { WindowSession } from './controls.js';
@@ -21,7 +28,7 @@ export const SWEEP_SAY = {
 type Checked = {
   issues?: A11yFinding[];
   truncated?: boolean;
-  sweep?: { ran: unknown[]; restored: string[]; notRestored: string[] };
+  sweep?: { ran: unknown[]; restored: string[]; notRestored: string[]; stopped?: boolean };
   baseline?: A11yScan['baseline'];
 };
 
@@ -31,9 +38,11 @@ type Checked = {
  * as `call` tells them; then what each setting came to, what was put back and what was not, and what a setting showed
  * that the screen as it is does not, each where it stands on the picture. What it could not put back, `set_device
  * restore` puts back, as the pane asks. The window's own audits hold meanwhile: the screens a setting makes are the
- * sweep's, never listed as the screen's. Being the agent's call, it is kept as the app's last scan, as an agent's is:
- * what it says New or Still failing is against that, so the pane is not told it. Update Baseline writes the file from
- * the screen shown, as `check_screen` with `accessibility_baseline` does, the person's click its consent.
+ * sweep's, never listed as the screen's. Stop ends it as an agent's cancel does: the setting under way is put back, and
+ * what was checked before it is told, the rest said not tried. Being the agent's call, it is kept as the app's last
+ * scan, as an agent's is: what it says New or Still failing is against that, so the pane is not told it. Update Baseline
+ * writes the file from the screen shown, as `check_screen` with `accessibility_baseline` does, the person's click its
+ * consent.
  */
 export function windowSweep(
   device: Pick<Device, 'platformScreen' | 'hello'>,
@@ -52,6 +61,8 @@ export function windowSweep(
   },
 ) {
   let running = false;
+  /** The sweep under way's Stop. */
+  let stopping: AbortController | undefined;
   /** What a sweep could not put back, until `set_device restore` puts it back: each later sweep's answer says it too. */
   let left: string[] = [];
   const tell = (m: Record<string, unknown>) =>
@@ -82,6 +93,7 @@ export function windowSweep(
     }
     o.hold(true);
     tell({ sweep: 'running' });
+    const stop = (stopping = new AbortController());
     try {
       const args = {
         check: 'accessibility',
@@ -90,13 +102,8 @@ export function windowSweep(
         ...(b.path && { baseline: b.path }),
       };
       // a file the person picked is theirs, read where it is, as their own command line reads it
-      const { answer, data } = await call(
-        'accessibility',
-        'check_screen',
-        args,
-        undefined,
-        false,
-        !!b.path,
+      const { answer, data } = await stoppable(stop.signal, () =>
+        call('accessibility', 'check_screen', args, undefined, false, !!b.path),
       );
       const { issues = [], sweep: back, truncated } = (data ?? {}) as Checked;
       const found = issues.filter((f) => f.variant);
@@ -105,7 +112,8 @@ export function windowSweep(
       const size = shownSize(device.hello?.screen, undefined);
       left = [...new Set([...left, ...(back?.notRestored ?? [])])];
       ended({
-        sweep: answer.ok ? 'done' : 'failed',
+        // stopped before a setting was checked, it has nothing to answer but that
+        sweep: answer.ok ? 'done' : stop.signal.aborted ? 'stopped' : 'failed',
         ...answer,
         ...back,
         // the data leaves out what a rule's guidance says, which titles a finding of no criterion
@@ -119,6 +127,7 @@ export function windowSweep(
         ...(truncated && { truncated }),
       });
     } finally {
+      stopping = undefined;
       o.hold(false);
     }
   };
@@ -158,6 +167,10 @@ export function windowSweep(
     /** What is the sweep's or a baseline's of what the window says; false: another's. */
     onWindow(m: WindowControl): boolean {
       if (m.op !== 'control') return false;
+      if (m.name === 'auditSweepStop') {
+        stopping?.abort();
+        return true;
+      }
       const work =
         m.name === 'auditSweep'
           ? () => sweep(m.settings, m.standard, m.baseline)

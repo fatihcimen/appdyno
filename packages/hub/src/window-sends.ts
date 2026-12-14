@@ -1,4 +1,5 @@
 import {
+  callSignal,
   deviceState,
   inCall,
   must,
@@ -95,6 +96,17 @@ const answering = (name: string) =>
 /** A field the pane sent, as text: the window sends each as a string, and what is none is empty. */
 const field = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 
+/**
+ * What a call the window makes asks the person, by `theirs`: all answered yes, theirs to answer, or none; and a pane's
+ * Stop, where the call is made under one, which ends it as a client's cancel does.
+ */
+function scopeOf(theirs: boolean | CallScope['ask']) {
+  const signal = callSignal();
+  const ask =
+    theirs === true ? { ask: () => Promise.resolve(true) } : theirs ? { ask: theirs } : {};
+  return { ...ask, ...(signal && { signal }) };
+}
+
 /** Questions asked as `ask` asks them, kept to say whether the person refused one, or it failed to be answered. */
 function refusals(ask: NonNullable<CallScope['ask']>) {
   let no = false;
@@ -178,10 +190,8 @@ export function windowSends(
             if (!answered) tell(name, { line: spokenDone(byName(line)) });
           }
         : undefined;
-      const ask =
-        theirs === true ? { ask: () => Promise.resolve(true) } : theirs ? { ask: theirs } : {};
       const { data, blocks } = await inCall(
-        { client: WINDOW, ...(progress && { progress }), ...ask },
+        { client: WINDOW, ...(progress && { progress }), ...scopeOf(theirs) },
         async () => {
           // in the call, so that what the session's opening waits for, as the iOS runner built first, is said to the pane
           if (app !== undefined)

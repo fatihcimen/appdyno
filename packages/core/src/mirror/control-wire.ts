@@ -7,10 +7,14 @@ export type Control =
   | {
       name:
         | 'auditAgain'
+        /** What Update Baseline would put in and take out, by the check shown: the pane asks a person first. */
+        | 'auditBaselinePreview'
         /** The scan the Accessibility pane shows, whole, in a folder on the Desktop. */
         | 'auditExport'
         /** What a check with settings could not put back, put back as `set_device restore` puts it. */
         | 'auditRestore'
+        /** The check with settings under way, stopped: the setting under it put back, and what it checked answered. */
+        | 'auditSweepStop'
         | 'both'
         | 'copy'
         | 'dashboard'

@@ -463,6 +463,15 @@ describe('the Accessibility pane', () => {
         ['text-clipped', 'new'],
         ['name', 'waived'],
       ]);
+      // Update Baseline asks first: it would put in the two new ones, by the ids the pane lists, and take out none
+      t.flow.onWindow({ op: 'control', name: 'auditBaselinePreview' });
+      const asked = t.told.filter((m) => m.op === 'answer').at(-1);
+      expect(asked?.baselinePreview).toEqual({
+        ok: true,
+        file,
+        added: judged?.issues.slice(0, 2).map((f) => f.id),
+        removed: [],
+      });
       // the app's next check is judged against it too, with no choice made again
       t.flow.onWindow({ op: 'control', name: 'auditAgain' });
       await vi.advanceTimersByTimeAsync(100);

@@ -12,7 +12,14 @@ import { elementUnder, type FlowStep, selectorLine, stepLine } from '@appdyno/fl
 import { STANDARDS, type A11yFinding, type Standard } from '@appdyno/protocol';
 import { type Aim, aimAt, named, type Policy, type Size, stepOf } from '@appdyno/ops';
 import { toastOf } from './controls.js';
-import { auditMessage, type Audit, namesOf, saveScan, windowScans } from './inspect-audit.js';
+import {
+  auditMessage,
+  baselinePreview,
+  type Audit,
+  namesOf,
+  saveScan,
+  windowScans,
+} from './inspect-audit.js';
 import { baselineFor, chooseBaseline } from './window-baseline.js';
 
 /** What the inspector needs of its window. */
@@ -263,10 +270,10 @@ export function windowInspector(o: InspectPort) {
         if (!app || !m.file.endsWith('.json')) return true;
         chooseBaseline(app, m.file);
         again();
+      } else if (m.name === 'auditBaselinePreview') {
+        o.tell({ op: 'answer', name: 'accessibility', baselinePreview: baselinePreview(o, a) });
       } else if (m.name === 'auditExport') {
-        void saveScan(o, a?.all ? a : undefined).catch((e: unknown) =>
-          o.say(e instanceof Error ? e.message : String(e)),
-        );
+        void saveScan(o, a?.all ? a : undefined);
       } else return false;
       return true;
     },
