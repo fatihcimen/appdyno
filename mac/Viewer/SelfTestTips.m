@@ -15,6 +15,16 @@ static NSArray<NSDictionary *> *devices(NSUInteger count) {
   return all;
 }
 
+/// Whether a tip's view is anywhere in the window, made, shown or not.
+static BOOL tipMade(NSWindow *window) {
+  NSMutableArray<NSView *> *left = [NSMutableArray arrayWithObject:window.contentView];
+  for (NSUInteger at = 0; at < left.count; at++) {
+    if ([left[at] isKindOfClass:NSClassFromString(@"MVTipView")]) return YES;
+    [left addObjectsFromArray:left[at].subviews];
+  }
+  return NO;
+}
+
 /// A key as the keyboard sends it to the hub's window, at `when` in the system's uptime.
 static NSEvent *key(MVHub *hub, unsigned short code, NSString *characters, NSTimeInterval when) {
   return [NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint modifierFlags:0 timestamp:when windowNumber:hub.room.window.windowNumber context:nil characters:characters charactersIgnoringModifiers:characters isARepeat:NO keyCode:code];
@@ -35,7 +45,10 @@ void MVCheckTips(void) {
   MVCheck(@"tips: none where there is nothing it is for: one device has none to choose between", !hub.tipShown, hub.tipShown);
   NSResponder *before = window.firstResponder;
   [hub show:@{@"devices": devices(2)}];
+  // a tip is never urgent: the list's own pass, which a person sees first, builds none
+  BOOL inPass = hub.tipShown || tipMade(window);
   MVPump(0.2);
+  MVCheck(@"tips: the first list's pass builds no tip, which comes after it", !inPass && hub.tipShown, nil);
   NSButton *close = MVFindControl(window.contentView, @"tipClose");
   NSString *said = MVWord(@"Press ⌘1 to ⌘8 to choose one of the first eight devices in the sidebar.");
   MVCheck(@"tips: two devices, and the tip of ⌘1 to ⌘8 stands, said to VoiceOver", [hub.tipShown isEqual:@"numbers"] && [MVLastAnnounced() containsString:said] && close && !close.isHiddenOrHasHiddenAncestor, MVLastAnnounced());

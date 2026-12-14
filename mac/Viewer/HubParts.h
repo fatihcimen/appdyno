@@ -252,7 +252,7 @@ NSString *MVProblemWords(NSDictionary *problem);
 
 /// The hub's tips, each once, under the sidebar's search.
 @interface MVHub (Tips)
-/// The first tip that fits what the hub holds now, where none was shown today, at a calm moment.
+/// The first tip that fits what the hub holds, where none was shown today, at a calm moment after this pass: never in it.
 - (void)offerTip;
 - (void)closeTip:(nullable id)sender;
 /// A key the window heard: Esc puts a tip away, and is taken by that.

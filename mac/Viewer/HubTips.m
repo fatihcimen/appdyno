@@ -1,7 +1,7 @@
 // Tips: three, each for a way in of one or two keys that a person may not know is there, each shown once, and no more than
 // one a day. A tip stands in place under the sidebar's search, takes neither the keyboard nor a click it was not given, and
 // is said to VoiceOver. It comes only at a calm moment: no sheet, no drag, no typing, no recording or capture, no welcome;
-// otherwise it waits for the next. Its close button or Esc puts it away for good.
+// otherwise it waits for the next. It is never made in the pass that asked for it, so a list's pass builds none. Its close button or Esc puts it away for good.
 #import "FirstRun.h"
 #import "HubParts.h"
 #import "Network.h"
@@ -54,15 +54,22 @@ static NSArray<NSArray<NSString *> *> *tips(void) {
   return !holder.recording && ![(MVFlowPane *)[holder.inspector madePane:MVPaneFlow] recording] && ![(MVNetworkPane *)[holder.inspector madePane:MVPaneNetwork] capturing];
 }
 
-- (void)offerTip {
+/// The first tip that fits, where it is calm now; else it is looked for again in a moment.
+- (void)tipIfCalm {
   if (_tip || (_window.offscreen && !gTipsBehind)) return;
-  [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(offerTip) object:nil];
   for (NSArray<NSString *> *tip in tips()) {
     if (!MVTipMayShow(tip[0]) || ![self tipFits:tip[0]]) continue;
     // one that fits waits for a calm moment, looked for again in a moment while nothing else asks
-    if (![self calm]) return [self performSelector:@selector(offerTip) withObject:nil afterDelay:kAgain];
+    if (![self calm]) return [self performSelector:@selector(tipIfCalm) withObject:nil afterDelay:kAgain];
     return [self showTip:tip[0] words:MVWord(tip[1])];
   }
+}
+
+- (void)offerTip {
+  if (_tip || (_window.offscreen && !gTipsBehind)) return;
+  // a tip is never urgent: it is looked for after the pass that asked, a list's or a run's, which is drawn without it
+  [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(tipIfCalm) object:nil];
+  [self performSelector:@selector(tipIfCalm) withObject:nil afterDelay:0];
 }
 
 - (void)showTip:(NSString *)name words:(NSString *)words {
