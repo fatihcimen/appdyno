@@ -76,7 +76,11 @@ describe.skipIf(!SIMULATOR)('the settings sweep on a simulator', () => {
   const t = opsOn(simulatorProvider(), SIMULATOR, APP);
   beforeAll(async () => {
     await new Simctl().install(SIMULATOR, SIM_FIXTURE);
-    return () => t.call('set_device', { name: 'restore' });
+    return async () => {
+      await t.call('set_device', { name: 'restore' });
+      await t.ctx.end();
+      t.ctx.close();
+    };
   }, 240_000);
 
   it('finds the fixed-size text at AX3, puts the text size and Larger Accessibility Sizes back, and the others', async () => {

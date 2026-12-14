@@ -234,6 +234,7 @@ describe.skipIf(!SIMULATOR)('small tools on a simulator', () => {
   afterAll(async () => {
     await call('set_device', { name: 'orientation', value: 'portrait' });
     await call('set_device', { name: 'restore' });
+    await o.ctx.end();
     o.ctx.close();
   });
 

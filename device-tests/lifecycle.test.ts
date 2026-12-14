@@ -184,8 +184,9 @@ describe.skipIf(!SIMULATOR)('memory warnings and photos on a simulator', () => {
     o = opsOn(simulatorProvider(), SIMULATOR, APP);
     call = o.call;
   }, 300_000);
-  afterAll(() => {
+  afterAll(async () => {
     vi.restoreAllMocks();
+    await o.ctx.end();
     o.ctx.close();
   });
 

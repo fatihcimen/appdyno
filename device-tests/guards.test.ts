@@ -159,7 +159,10 @@ for (const [name, serial, provider] of [
   describe.skipIf(!serial)(`guards on ${name}`, () => {
     const t = opsOn(provider(), serial, APP);
 
-    afterAll(() => t.ctx.close());
+    afterAll(async () => {
+      await t.ctx.end();
+      t.ctx.close();
+    });
 
     it('two recordings at once: the second refuses by name, and the first has its trace', async () => {
       const s = await t.ctx.session();

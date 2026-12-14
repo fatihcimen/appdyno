@@ -333,6 +333,10 @@ describe.skipIf(!SIMULATOR)('conditions on a simulator', () => {
   beforeAll(() => {
     const o = opsOn(simulatorProvider(), SIMULATOR, APP);
     call = o.call;
+    return async () => {
+      await o.ctx.end();
+      o.ctx.close();
+    };
   });
 
   it('empties the keychain of what an app saved, and counts it', async () => {
