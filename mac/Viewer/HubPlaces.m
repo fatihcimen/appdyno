@@ -53,8 +53,9 @@ static const double kNoteSeconds = 12, kNoteWide = 420;
 }
 
 - (void)offerConnect {
-  // where this Mac can make a simulator or an emulator, the room's own button offers that; a first run's welcome comes first
-  if (_placeShown || _shown || _left || _welcomeWaits || [self hasVirtual] || [self makes:@"simulator"] || [self makes:@"emulator"]) return;
+  // where this Mac can make a simulator or an emulator, the room's own button offers that, which a kind still being listed
+  // may yet say; a first run's welcome comes first
+  if (_placeShown || _shown || _left || _welcomeWaits || !self.listWhole || [self hasVirtual] || [self makes:@"simulator"] || [self makes:@"emulator"]) return;
   [self choosePlace:_connectPlace];
   _placeByItself = YES;
 }

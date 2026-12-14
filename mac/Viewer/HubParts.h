@@ -244,6 +244,8 @@ NSString *MVProblemWords(NSDictionary *problem);
 - (NSArray<NSDictionary *> *)startedItems:(NSArray *)ends detailed:(BOOL)detailed;
 /// Each step done, by what this Mac said and what the app kept.
 @property(nonatomic, readonly) NSArray<NSNumber *> *startedDone;
+/// No kind is still being listed: what is listed is all there is.
+@property(nonatomic, readonly) BOOL listWhole;
 /// Whether this Mac makes `kind`: a simulator, an emulator.
 - (BOOL)makes:(NSString *)kind;
 /// The first simulator or emulator that runs, which the room shows by itself; a phone only when a person chooses it.

@@ -93,7 +93,14 @@ static void checkSections(void) {
   MVRow *why = rowTitled(hub, MVSentence(@"Xcode's license is not agreed to"));
   MVCheck(@"devices: a kind whose tool fails says why, and what to do", why && [why.detail hasPrefix:MVCapitalized(MVSentence(@"run `sudo xcodebuild -license accept` in a terminal, or open Xcode once and agree"))], [hub.rowTitles componentsJoinedByString:@"|"]);
   MVCheck(@"devices: and one still asked says so", rowTitled(hub, MVWord(@"Asking for them…")) != nil, [hub.rowTitles componentsJoinedByString:@"|"]);
-  MVCheck(@"devices: with no device at all Connect a Phone stands", hub.placeShown != nil, nil);
+  // an emulator still asked may yet be one this Mac makes: Connect a Phone stands by itself once the list is whole
+  BOOL held = hub.placeShown == nil;
+  [hub show:@{@"devices": @[],
+              @"kinds": @[@{@"kind": @"simulator",
+                            @"problem": @{@"said": @"Xcode's license is not agreed to", @"fix": @"run `sudo xcodebuild -license accept` in a terminal, or open Xcode once and agree"}},
+                          @{@"kind": @"emulator",
+                            @"problem": @{@"said": @"No Android SDK", @"fix": @"install Android Studio"}}]}];
+  MVCheck(@"devices: with no device at all, and none this Mac can make, Connect a Phone stands once the list is whole", held && [hub.placeShown isKindOfClass:MVConnectPane.class], nil);
   MVTapEmits(nil);
   // an emulator chosen shut down runs under its serial, and is still the one chosen
   MVHub *other = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];

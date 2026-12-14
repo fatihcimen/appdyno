@@ -310,7 +310,7 @@ With nothing chosen, the room's own button is what this Mac can do next: **Start
 
 ### Connect a Phone
 
-Where the hub has nothing to show and this Mac can make no simulator or emulator, Connect a Phone stands in its place, and its sidebar row keeps it reachable later. It holds nothing up: every other part of the hub stays open while it shows.
+Where the hub's list, once whole, has nothing to show and this Mac can make no simulator or emulator, Connect a Phone stands in its place, and its sidebar row keeps it reachable later. It holds nothing up: every other part of the hub stays open while it shows.
 
 It finds the phone in your hand by itself. The Mac's USB registry names who made what is plugged in, whatever the phone allows, and asks the phone nothing: an Android with USB debugging off is there before adb has heard of it. So adb is asked for only with an Android in hand, after showing Google's terms, and Xcode only with an iPhone. With nothing on USB it says so plainly, and that a cable that only charges shows nothing, so to try another, and **Looking for a phone…** while it looks.
 

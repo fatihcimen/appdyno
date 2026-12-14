@@ -34,6 +34,12 @@ static NSArray<NSArray<NSString *> *> *steps(void) {
   return nil;
 }
 
+- (BOOL)listWhole {
+  for (NSDictionary *kind in _kinds)
+    if ([kind isKindOfClass:NSDictionary.class] && [kind[@"waiting"] boolValue]) return NO;
+  return YES;
+}
+
 - (BOOL)makes:(NSString *)kind {
   for (NSDictionary *one in _kinds)
     if ([one isKindOfClass:NSDictionary.class] && [one[@"kind"] isEqual:kind]) return one[@"problem"] == nil;

@@ -128,9 +128,8 @@ static const double kSide = 24, kBetween = 12, kStepsFrom = 24;
 
 - (void)welcomeIfWaiting {
   if (!_welcomeWaits) return;
-  // a kind still being listed may yet list a device that runs: the list is whole once none waits
-  for (NSDictionary *kind in _kinds)
-    if ([kind isKindOfClass:NSDictionary.class] && [kind[@"waiting"] boolValue]) return;
+  // a kind still being listed may yet list a device that runs
+  if (!self.listWhole) return;
   // a pass after the list stands, its first show held up by nothing of the dragon's; until then nothing else takes the
   // room by itself
   __weak MVHub *weak = self;

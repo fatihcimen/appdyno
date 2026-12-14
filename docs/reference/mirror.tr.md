@@ -310,7 +310,7 @@ Hiçbir şey seçili değilken odanın kendi düğmesi, bu Mac'in sonra yapabile
 
 ### Telefon Bağla
 
-Hub'ın gösterecek bir şeyi olmadığında ve bu Mac ne bir simulator ne bir emulator yapabildiğinde yerinde Telefon Bağla durur ve kenar çubuğundaki satırı ona sonra da ulaşılabilmesini sağlar. Hiçbir şeyi bekletmez: o görünürken hub'ın diğer her bölümü açık kalır.
+Hub'ın listesi tamamlanıp gösterecek bir şeyi olmadığında ve bu Mac ne bir simulator ne bir emulator yapabildiğinde yerinde Telefon Bağla durur ve kenar çubuğundaki satırı ona sonra da ulaşılabilmesini sağlar. Hiçbir şeyi bekletmez: o görünürken hub'ın diğer her bölümü açık kalır.
 
 Elinizdeki telefonu kendisi bulur. Mac'in USB kaydı, telefon neye izin verirse versin, takılı olanı kimin yaptığını söyler ve telefona hiçbir şey sormaz: USB hata ayıklaması kapalı bir Android, adb'nin ondan haberi olmadan önce oradadır. Bu yüzden adb yalnızca elde bir Android varken, Google'ın koşulları gösterildikten sonra istenir; Xcode ise yalnızca bir iPhone varken. USB'de hiçbir şey yoksa bunu açıkça söyler; yalnızca şarj eden bir kablonun hiçbir şey göstermediğini ve başka bir kablo denenmesini de söyler; ararken de **Telefon aranıyor…** der.
 
