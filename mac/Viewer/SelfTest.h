@@ -207,6 +207,8 @@ void MVCheckViewsTurn(MVViewsScene *scene);
 /// A screen of about `count` views, cards in a column as a feed has them; and a picture of it, each view in a colour.
 NSArray<NSDictionary *> *MVViewsMany(NSUInteger count);
 NSImage *MVViewsPainted(NSArray<NSDictionary *> *views, CGSize screen);
+/// The outline of the Data and Views panes: open rows and the choice kept by key, its filter, ⌥ opening all, thousands.
+void MVCheckOutline(void);
 /// The Data pane: its parts, its tree, a preview of each kind, an edit as the person's own, real values behind a click.
 void MVCheckData(void);
 /// What a window says to its parent goes to `tap` in place of stdout, until nil; a check's line goes out still.

@@ -1,0 +1,120 @@
+// The outline the Data and Views panes list a tree in, in a window kept behind: what stands open and what is chosen kept
+// as the rows are told again, by their keys; a filter that shows what holds its words under the rows they stand in; ⌥
+// with a triangle opening all under it; rows of one height however deep, and thousands told within a hitch.
+#import "Outline.h"
+#import "SelfTest.h"
+#import "WindowParts.h"
+
+/// A folder of `count` files, each `name/file N`, and a folder in it as deep as `deep`, under a row keyed `name`.
+static MVOutlineRow *folder(NSString *name, NSUInteger count, NSUInteger deep) {
+  MVOutlineRow *row = [MVOutlineRow rowKeyed:name title:name.lastPathComponent detail:[NSString stringWithFormat:@"%lu files", (unsigned long)count] symbol:@"folder"];
+  NSMutableArray<MVOutlineRow *> *under = [NSMutableArray array];
+  for (NSUInteger i = 0; i < count; i++) [under addObject:[MVOutlineRow rowKeyed:[NSString stringWithFormat:@"%@/file %lu", name, (unsigned long)i] title:[NSString stringWithFormat:@"file %lu", (unsigned long)i] detail:@"26 B" symbol:@"doc"]];
+  if (deep) [under addObject:folder([name stringByAppendingString:@"/deeper"], 1, deep - 1)];
+  row.children = under;
+  return row;
+}
+
+static NSArray<MVOutlineRow *> *tree(NSUInteger extra) {
+  return @[folder(@"Documents", 2 + extra, 0), folder(@"Library", 1, 3), [MVOutlineRow rowKeyed:@"notes.json" title:@"notes.json" detail:@"1 KB" symbol:@"doc"]];
+}
+
+static NSArray<NSString *> *shownKeys(MVOutline *outline) {
+  NSMutableArray<NSString *> *keys = [NSMutableArray array];
+  for (NSInteger i = 0; i < outline.outlineView.numberOfRows; i++) [keys addObject:((MVOutlineRow *)[outline.outlineView itemAtRow:i]).key];
+  return keys;
+}
+
+/// Where the triangle of a row stands in its window.
+static NSPoint triangleOf(MVOutline *outline, NSString *key) {
+  NSOutlineView *view = outline.outlineView;
+  for (NSInteger i = 0; i < view.numberOfRows; i++)
+    if ([((MVOutlineRow *)[view itemAtRow:i]).key isEqual:key]) {
+      NSRect at = [view convertRect:[view frameOfOutlineCellAtRow:i] toView:nil];
+      return NSMakePoint(NSMidX(at), NSMidY(at));
+    }
+  return NSZeroPoint;
+}
+
+static void checkKept(MVOutline *outline, NSMutableArray<NSString *> *told) {
+  outline.rows = tree(0);
+  MVCheck(@"outline: told its rows, it shows the top ones closed, each of one height", [shownKeys(outline) isEqual:(@[@"Documents", @"Library", @"notes.json"])] && NSHeight([outline.outlineView rectOfRow:0]) == NSHeight([outline.outlineView rectOfRow:2]), shownKeys(outline).description);
+  [outline.outlineView expandItem:[outline.outlineView itemAtRow:0]];
+  [outline selectKey:@"Documents/file 1"];
+  [told removeAllObjects];
+  // told again, as a read of the screen or a change of the app's files tells it: new rows, the same keys, one more file
+  outline.rows = tree(1);
+  BOOL open = [outline.expanded isEqual:[NSSet setWithObject:@"Documents"]] && [outline.outlineView isItemExpanded:[outline.outlineView itemAtRow:0]];
+  MVCheck(@"outline: told new rows, what a person opened stays open, what they chose stays chosen, and no choice is told of it", open && [outline.selected.key isEqual:@"Documents/file 1"] && !told.count && [shownKeys(outline) containsObject:@"Documents/file 2"], [NSString stringWithFormat:@"open %@, chosen %@, told %@", outline.expanded, outline.selected.key, told]);
+  [outline selectKey:@"Library/deeper/deeper/file 0"];
+  MVCheck(@"outline: a row chosen by its key opens the rows over it, which stay open, and stands in sight", [outline.selected.key isEqual:@"Library/deeper/deeper/file 0"] && [outline.expanded containsObject:@"Library/deeper"] && NSContainsRect(outline.contentView.documentVisibleRect, [outline.outlineView rectOfRow:outline.outlineView.selectedRow]), [NSString stringWithFormat:@"%@ %@", outline.selected.key, outline.expanded]);
+}
+
+static void checkFilter(MVOutline *outline) {
+  NSSet *before = outline.expanded;
+  outline.filter = @"FILE 1";
+  NSArray *found = shownKeys(outline);
+  MVCheck(@"outline: a filter shows the rows that hold its words in any case, each under the rows it stands in, all open", [found isEqual:(@[@"Documents", @"Documents/file 1"])], found.description);
+  outline.filter = @"";
+  MVCheck(@"outline: the filter emptied, the rows are open again as the person left them, and the row chosen is chosen", [outline.expanded isEqual:before] && [outline.selected.key isEqual:@"Library/deeper/deeper/file 0"], [NSString stringWithFormat:@"%@ against %@", outline.expanded, before]);
+  // another app's rows: what it had open is let go, as the parent says, and what it says to open opens
+  outline.expanded = [NSSet setWithObject:@"Documents"];
+  MVCheck(@"outline: told which rows stand open, those alone do", [shownKeys(outline) isEqual:(@[@"Documents", @"Documents/file 0", @"Documents/file 1", @"Documents/file 2", @"Library", @"notes.json"])], shownKeys(outline).description);
+}
+
+static void checkAll(MVOutline *outline, NSWindow *window) {
+  outline.rows = tree(0);
+  for (MVOutlineRow *row in outline.rows) [outline.outlineView collapseItem:row collapseChildren:YES];
+  NSArray<NSString *> *all = @[@"Library", @"Library/deeper", @"Library/deeper/deeper", @"Library/deeper/deeper/deeper"];
+  // ⌥ held on the triangle opens all under it, as on any Mac: by a real click where this macOS gives a table one
+  [window displayIfNeeded];
+  MVRealClickHolding(window, triangleOf(outline, @"Library"), kCGEventFlagMaskAlternate);
+  MVCheckRowClick(@"outline: a click on a triangle with ⌥ held opens all the row holds", [outline.expanded isEqual:[NSSet setWithArray:all]], outline.expanded.description);
+  // what that click asks of the outline, where this test's click reaches no table: each row it opens is kept open
+  [outline.outlineView expandItem:outline.rows[1] expandChildren:YES];
+  outline.rows = tree(0);
+  MVCheck(@"outline: all a row holds opened at once stays open as the rows are told again", [outline.expanded isEqual:[NSSet setWithArray:all]] && outline.shown == 3 + 1 + 1 + 1 + 1 + 1 + 1 + 1, [NSString stringWithFormat:@"%@, %lu shown", outline.expanded, (unsigned long)outline.shown]);
+}
+
+static void checkMany(MVOutline *outline, NSWindow *window) {
+  // thirty deep, as a big app's views go: past the deepest a row steps in, it stands where that one does
+  outline.rows = @[folder(@"deep", 0, 30)];
+  [outline.outlineView expandItem:outline.rows[0] expandChildren:YES];
+  [window layoutIfNeeded];
+  NSInteger last = outline.outlineView.numberOfRows - 1;
+  NSRect deepest = [outline.outlineView frameOfCellAtColumn:0 row:last], eighth = [outline.outlineView frameOfCellAtColumn:0 row:8];
+  MVCheck(@"outline: a row thirty deep steps in no further than the eighth, its words with the room", NSMinX(deepest) == NSMinX(eighth) && NSWidth(deepest) > NSWidth(outline.bounds) / 2, [NSString stringWithFormat:@"%@ against %@", NSStringFromRect(deepest), NSStringFromRect(eighth)]);
+  // 3,000 rows in folders of 100, all open, told as a big app's container or screen is
+  NSMutableArray<MVOutlineRow *> *many = [NSMutableArray array];
+  for (NSUInteger i = 0; i < 30; i++) [many addObject:folder([NSString stringWithFormat:@"folder %lu", (unsigned long)i], 99, 0)];
+  double first = MVShownMs(window, ^{
+    outline.rows = many;
+    for (MVOutlineRow *row in many) [outline.outlineView expandItem:row];
+  });
+  double again = MVShownMs(window, ^{
+    outline.rows = [many copy];
+  });
+  double filtered = MVShownMs(window, ^{
+    outline.filter = @"file 98";
+  });
+  MVCheck(@"outline: of 3,000 rows in 30 folders, a filter shows each folder's one row that holds its words", outline.shown == 60, @(outline.shown).stringValue);
+  MVJudgeTime(@"speed: 3,000 rows of an outline told, opened, told again and filtered, each within a hitch", first < 100 && again < 100 && filtered < 100, [NSString stringWithFormat:@"opened %.1f ms, told again %.1f ms, filtered %.1f ms", first, again, filtered]);
+  outline.filter = nil;
+}
+
+void MVCheckOutline(void) {
+  MVOffscreenWindow *window = [[MVOffscreenWindow alloc] initWithContentRect:NSMakeRect(0, 0, 320, 420) styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO];
+  window.releasedWhenClosed = NO;
+  MVOutline *outline = [[MVOutline alloc] initWithFrame:window.contentView.bounds];
+  window.contentView = outline;
+  NSMutableArray<NSString *> *told = [NSMutableArray array];
+  outline.onSelect = ^(MVOutlineRow *row) {
+    [told addObject:row.key ?: @"none"];
+  };
+  MVPresent(window, MVShowBehind);
+  checkKept(outline, told);
+  checkFilter(outline);
+  checkAll(outline, window);
+  checkMany(outline, window);
+  [window close];
+}

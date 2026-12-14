@@ -1,0 +1,44 @@
+// A tree a person opens and closes, as a Finder list does: the Data pane's files and the Views pane's views, each row
+// by its key, so that what is open and what is chosen stay as the rows are told again.
+#import <AppKit/AppKit.h>
+
+NS_ASSUME_NONNULL_BEGIN
+
+/// One row of an outline: what it shows, and the rows under it.
+@interface MVOutlineRow : NSObject
+/// What it is known by from one telling to the next: what stands open and what is chosen are kept by it.
+@property(nonatomic, copy) NSString *key;
+/// Its name, then quieter after it on the same line, what it holds or where it stands.
+@property(nonatomic, copy) NSString *title;
+@property(nonatomic, copy, nullable) NSString *detail;
+/// All there is to say of it, under the pointer, where its line has no room; else its title and its detail.
+@property(nonatomic, copy, nullable) NSString *help;
+@property(nonatomic, copy, nullable) NSString *symbol;
+@property(nonatomic, nullable) NSColor *tint;
+/// The rows under it; nil for a row that holds none, as a file, and empty for one that could, as a folder of nothing.
+@property(nonatomic, copy, nullable) NSArray<MVOutlineRow *> *children;
++ (instancetype)rowKeyed:(NSString *)key title:(NSString *)title detail:(nullable NSString *)detail symbol:(nullable NSString *)symbol;
+@end
+
+/// Rows of one line each, every one as tall as the next, however many: a disclosure triangle opens a row, ⌥ with it opens
+/// all under it, and arrow keys move the choice as on any Mac. Told new rows, it keeps open what was open and chosen what
+/// was chosen, by their keys.
+@interface MVOutline : NSScrollView <NSOutlineViewDataSource, NSOutlineViewDelegate>
+@property(nonatomic, copy) NSArray<MVOutlineRow *> *rows;
+/// Only the rows whose title or detail holds these words, each with the rows it stands under, all open; none: every row,
+/// open as a person left them.
+@property(nonatomic, copy, nullable) NSString *filter;
+/// A row chosen, by a click or a key; nil where none is. Not told of a choice the outline keeps as rows are told again.
+@property(nonatomic, copy, nullable) void (^onSelect)(MVOutlineRow *_Nullable row);
+@property(nonatomic, readonly, nullable) MVOutlineRow *selected;
+/// A row chosen by its key, the rows over it opened, and brought into sight; nil chooses none.
+- (void)selectKey:(nullable NSString *)key;
+/// The keys of the rows that stand open, as a person left them; set, as another app's rows are told, to open those alone.
+@property(nonatomic, copy) NSSet<NSString *> *expanded;
+/// The rows that stand on its lines now, open or not.
+@property(nonatomic, readonly) NSUInteger shown;
+/// The outline itself: what takes the keyboard, and where a test finds a row.
+@property(nonatomic, readonly) NSOutlineView *outlineView;
+@end
+
+NS_ASSUME_NONNULL_END
