@@ -124,7 +124,8 @@ static void sweepMore(MVNetworkPane *pane) {
   pane.filter.words = @"banner";
   pane.filter.searching = YES;
   MVSweepLook(home, @"window: network searching the whole capture");
-  // the search asked for the words taken out is answered at once, as the parent would
+  // the search pictured, which no words asked for, ended; and the words taken out answered at once, as the parent would
+  pane.filter.searching = NO;
   pane.filter.words = @"";
   MVPump(0.4);
   [pane searched:@{@"sought": @{}}];
