@@ -71,9 +71,10 @@ const MVWordRow MVWordTableHelp[] = {
     {"Doctor has finished", "Doktor bitti"},
     {"The client lists no tools, and shows no error", "İstemci araç listelemiyor ve hata göstermiyor"},
     {"Restart it: most read their list once. Then look in its log, and run Doctor.", "Yeniden başlatın: çoğu listesini bir kez okur. Sonra log'una bakın ve Doktoru çalıştırın."},
-    {"no connected device this server may drive", "no connected device this server may drive"},
+    // what a client prints, said in Turkish with its own English beside it, as a person matches it with what they see
+    {"no connected device this server may drive", "bu sunucunun yönetebileceği bağlı cihaz yok (no connected device this server may drive)"},
     {"adb or Xcode does not see one, or the server was started with a list of allowed devices that leaves it out.", "adb ya da Xcode cihaz görmüyor ya da sunucu, onu dışarıda bırakan bir izinli cihazlar listesiyle başlatıldı."},
-    {"more than one device", "more than one device"},
+    {"more than one device", "birden çok cihaz (more than one device)"},
     {"Ask your client to use the device you mean.", "İstemcinizden istediğiniz cihazı kullanmasını isteyin."},
     {"The client says another program is using the device", "İstemci, cihazı başka bir programın kullandığını söylüyor"},
     {"Another program drives that device. Stop it, then try again.", "O cihazı başka bir program yönetiyor. Onu durdurun, sonra yeniden deneyin."},
