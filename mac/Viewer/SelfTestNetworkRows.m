@@ -1,0 +1,93 @@
+// The Network window's rows: one for each way a request can stand, with its mark and its figures; its columns, sorted
+// as a person clicks them; and what a screen reader has of a row and offers to do to it.
+#import "Place.h"
+#import "SelfTest.h"
+#import "WindowParts.h"
+#import "Words.h"
+
+/// A colour as its three parts, in the look it is asked in: two colours made apart are one hue where these are alike.
+static NSString *hue(NSColor *color) {
+  NSColor *plain = [color colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
+  return [NSString stringWithFormat:@"%.2f %.2f %.2f", plain.redComponent, plain.greenComponent, plain.blueComponent];
+}
+
+/// A row for each way a request can stand: its mark and its figures, with nothing that is no figure; its columns, sorted
+/// as a person clicks them; and what a screen reader has of it.
+void MVCheckNetworkRows(MVWindow *window, MVNetworkPane *pane) {
+  MVNetworkTable *list = [pane valueForKey:@"_list"];
+  NSArray<NSDictionary *> *all = @[
+    MVNetworkRequest(1, @"GET", @"https://api.test:8443/v1/items", 200, 23),
+    MVNetworkRequest(2, @"GET", @"https://api.test:8443/assets/hero.png?w=640&size=large", 304, 37296),
+    MVNetworkRequest(3, @"DELETE", @"https://api.test:8443/v1/coupons/SPRING", 404, 12),
+    MVNetworkRequest(4, @"POST", @"https://pay.test/v1/pay", 500, 8),
+    @{@"id": @5,
+      @"method": @"GET",
+      @"url": @"https://pay.test/v1/health",
+      @"ms": @8,
+      @"bytes": @0,
+      @"error": @"Could not connect to the server."},
+    @{@"id": @6,
+      @"method": @"GET",
+      @"url": @"https://pay.test/v1/profile",
+      @"status": @200,
+      @"ms": @1,
+      @"bytes": @29,
+      @"how": @"mocked"},
+    @{@"id": @7,
+      @"method": @"GET",
+      @"url": @"https://pay.test/v1/ads/banner",
+      @"status": @0,
+      @"ms": @0,
+      @"bytes": @0,
+      @"error": @"The operation couldn’t be completed. (NSURLErrorDomain error -1009.)",
+      @"how": @"failed"},
+    @{@"id": @8,
+      @"method": @"GET",
+      @"url": @"https://pay.test/v1/feed",
+      @"ms": @1743,
+      @"inFlight": @YES},
+  ];
+  [pane show:MVNetworkProbing(all)];
+  MVLook(window, @"rows");
+  NSArray<MVRow *> *rows = pane.rows;
+  NSString * (^line)(MVRow *) = ^(MVRow *row) {
+    return [@[row.symbol ?: @"-", row.code ?: @"-", row.method ?: @"-", row.line ?: @"-", row.ends ?: @"-"] componentsJoinedByString:@" "];
+  };
+  NSArray<NSString *> *want = @[@"- 200 GET /v1/items 23 ms", @"arrow.turn.down.right 304 GET /assets/hero.png 37.3 s", @"exclamationmark.circle.fill 404 DELETE /v1/coupons/SPRING 12 ms", @"exclamationmark.triangle.fill 500 POST /v1/pay 8 ms", @"wifi.slash - GET /v1/health \u2014", @"arrow.triangle.turn.up.right.diamond.fill 200 GET /v1/profile 1 ms", @"xmark.diamond.fill - GET /v1/ads/banner \u2014", @"hourglass - GET /v1/feed 1.7 s"];
+  NSMutableArray<NSString *> *got = [NSMutableArray array];
+  for (MVRow *row in rows) [got addObject:line(row)];
+  MVCheck(@"rows: each is one line of a mark, a status, a method, a path and how long it took, in seconds past a second", [got isEqual:want], [got componentsJoinedByString:@" | "]);
+  MVCheck(@"rows: what went well has no mark and a quiet status; what did not has its status in the main ink", !rows[0].symbol && !rows[0].strong && !rows[0].tint && !rows[1].tint && rows[2].strong && rows[3].strong, nil);
+  MVCheck(@"rows: colour sits in the mark, one hue for the app's fault, one for the server's and the way, one for a rule's doing", [hue(rows[2].tint) isEqual:hue(MVOrange())] && [hue(rows[3].tint) isEqual:hue(rows[4].tint)] && [hue(rows[5].tint) isEqual:hue(MVAgent())] && [hue(rows[6].tint) isEqual:hue(MVAgent())] && ![hue(rows[3].tint) isEqual:hue(rows[6].tint)] && ![hue(rows[2].tint) isEqual:hue(rows[3].tint)], [@[hue(rows[2].tint), hue(rows[3].tint), hue(rows[5].tint)] componentsJoinedByString:@" | "]);
+  MVCheck(@"rows: one a rule failed says only that, with no status of 0, no time, no size and no cut error", [rows[6].detail isEqual:MVWord(@"Failed by a rule")] && !rows[6].bad && rows[4].bad && [rows[4].detail isEqual:@"8 ms · Failed: Could not connect to the server."], [NSString stringWithFormat:@"%@ | %@", rows[6].detail, rows[4].detail]);
+  MVCheck(@"rows: a screen reader hears how each stands in words, as its mark is none", [rows[3].says isEqual:@"POST /v1/pay, failed, 500, 8 ms"] && [rows[5].says isEqual:@"GET /v1/profile, 200, 1 ms, 29 B, Mocked"] && [rows[7].says isEqual:@"GET /v1/feed, In flight for 1.7 s"], [@[rows[3].says, rows[5].says, rows[7].says] componentsJoinedByString:@" | "]);
+  // what each column shows of a row, as it is drawn
+  NSString * (^cells)(NSUInteger) = ^(NSUInteger at) {
+    NSMutableArray<NSString *> *words = [NSMutableArray array];
+    for (NSInteger c = 0; c < list.tableView.numberOfColumns; c++) [words addObject:((MVNetworkCell *)[list.tableView viewAtColumn:c row:(NSInteger)at makeIfNecessary:YES]).words];
+    return [words componentsJoinedByString:@"|"];
+  };
+  NSArray<NSString *> *columns = [list.tableView.tableColumns valueForKey:@"title"];
+  NSArray<NSString *> *named = @[MVWord(@"Path"), MVWord(@"Method"), MVWord(@"Status"), MVWord(@"Host"), MVWord(@"Type"), MVWord(@"Size"), MVWord(@"Duration"), MVWord(@"Time")];
+  NSString *hero = cells(1), *mocked = cells(5);
+  NSImage *mark = ((MVNetworkCell *)[list.tableView viewAtColumn:0 row:3 makeIfNecessary:YES]).mark;
+  MVCheck(@"columns: a request's path to its file's name, with its mark, method, status, host with its port, type, size, duration and time each stand in a column of their own", [columns isEqual:named] && [hero hasPrefix:@"/assets/hero.png|GET|304|api.test:8443|png||37.3 s|"] && [mocked hasPrefix:@"/v1/profile|GET|200|pay.test||29 B|1 ms|"] && mark.size.width > 0, [NSString stringWithFormat:@"%@ ; %@", hero, mocked]);
+  list.tableView.sortDescriptors = @[[NSSortDescriptor sortDescriptorWithKey:@"status" ascending:NO]];
+  NSString *byStatus = MVNetworkTitles(pane);
+  [pane choose:@"networkByHost"];
+  NSString *byHost = MVNetworkTitles(pane);
+  [pane choose:@"networkByTime"];
+  MVCheck(@"columns: a column clicked sorts by it, and By Host and By Time in the menu sort by those", [byStatus hasPrefix:@"POST /v1/pay|DELETE /v1/coupons/SPRING|GET /assets/hero.png|"] && [byHost hasPrefix:@"GET /v1/items|GET /assets/hero.png|DELETE /v1/coupons/SPRING|POST /v1/pay"] && [MVNetworkTitles(pane) hasPrefix:@"GET /v1/items|GET /assets/hero.png"], [NSString stringWithFormat:@"%@ ; %@", byStatus, byHost]);
+  pane.filter.words = @"#4";
+  MVCheck(@"rows: a request is found by the number an agent names it by", [MVNetworkTitles(pane) isEqual:@"POST /v1/pay"], MVNetworkTitles(pane));
+  pane.filter.words = @"";
+  NSArray<NSString *> *offered = [list.rowActions(rows[3]) valueForKey:@"name"];
+  // all that acts on it now, as its card's Actions and its menu have them: two are compared, and one is chosen here
+  NSArray<NSString *> *deeds = @[MVWord(@"Open in Window"), MVWord(@"Copy as cURL"), MVWord(@"Copy as fetch"), MVWord(@"Copy as URLSession"), MVWord(@"Copy Address"), MVWord(@"Mock This Answer"), MVWord(@"Repeat"), MVWord(@"Edit and Repeat"), MVWord(@"Pause Requests Like This"), MVWord(@"Pause Answers Like This"), MVWord(@"Show Only This Host")];
+  MVCheck(@"rows: what is done to a request is offered on its row, to a screen reader as in its menu", [offered isEqual:deeds] && list.rowMenu.delegate == (id)pane, [offered componentsJoinedByString:@"|"]);
+  [list.rowActions(rows[3])[4] handler]();
+  MVCheck(@"rows: Copy Address copies the request's address", [[MVPlaceBoard() stringForType:NSPasteboardTypeString] isEqual:@"https://pay.test/v1/pay"], [MVPlaceBoard() stringForType:NSPasteboardTypeString]);
+  [list.rowActions(rows[3]).lastObject handler]();
+  MVCheck(@"rows: Show Only This Host narrows the list to it", [pane.filter.words isEqual:@"pay.test"] && pane.rows.count == 5, pane.filter.words);
+  pane.filter.words = @"";
+}

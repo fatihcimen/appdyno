@@ -2,108 +2,12 @@
 // made once and used again as the list scrolls, so that thousands scroll as ten do. Read again every few seconds as a
 // capture runs, the list keeps the row chosen and where it was scrolled to, and follows its end where a person was there.
 #import "Defaults.h"
-#import "Network.h"
+#import "NetworkColumns.h"
 #import "Place.h"
 #import "Window.h"
 #import "Words.h"
 
 static const double kRowHigh = 22;
-
-/// Each column: the key it sorts by, its name, how wide it starts, may become and may grow, and whether its figures stand
-/// right. The path comes first, with the mark of how the request stands, as a file's name does in a Finder list; what
-/// the window gives or takes back is shared by all, and past their figures' room goes to the path and the host. A host
-/// with its port and a time to the millisecond keep their room beside a request open.
-static const struct {
-  const char *key, *title;
-  double wide, least, most;
-  BOOL right;
-} kColumns[] = {
-    {"path", "Path", 260, 110, 10000, NO},
-    {"method", "Method", 62, 46, 80, NO},
-    {"status", "Status", 58, 44, 70, NO},
-    {"host", "Host", 150, 100, 280, NO},
-    {"type", "Type", 58, 40, 80, NO},
-    {"size", "Size", 64, 44, 90, YES},
-    {"ms", "Duration", 72, 52, 100, YES},
-    {"at", "Time", 92, 86, 110, YES},
-};
-
-enum { kColumnCount = sizeof kColumns / sizeof kColumns[0] };
-
-/// A status's figures, in the weight of one that failed where it is strong.
-static NSFont *statusFont(BOOL strong) {
-  return [NSFont monospacedDigitSystemFontOfSize:12 weight:strong ? NSFontWeightSemibold : NSFontWeightRegular];
-}
-
-/// The room the widest of a column's own words takes in the window's language: cut, "Başarısız" read "Başarı…", its opposite.
-static double roomOf(NSArray<NSString *> *words, NSFont *font) {
-  double widest = 0;
-  for (NSString *word in words) widest = MAX(widest, ceil([word sizeWithAttributes:@{NSFontAttributeName: font}].width));
-  return widest + 2;
-}
-
-static NSURL *_Nullable urlOf(MVRow *row) {
-  NSString *url = [row.entry[@"url"] isKindOfClass:NSString.class] ? row.entry[@"url"] : nil;
-  return url ? [NSURL URLWithString:url] : nil;
-}
-
-static NSString *hostOf(MVRow *row) {
-  NSURL *url = urlOf(row);
-  if (!url.host) return [row.entry[@"host"] description] ?: @"";
-  return url.port ? [NSString stringWithFormat:@"%@:%@", url.host, url.port] : url.host;
-}
-
-/// Its path, which ends in its file's name, as the pane's list has it, or a count's words where it went to no address.
-/// What it asks is in its address, under the pointer: after the path, a middle cut kept the query's end in sight.
-static NSString *pathOf(MVRow *row) {
-  NSURL *url = urlOf(row);
-  if (!url.host) return row.title ?: @"";
-  return url.path.length ? url.path : @"/";
-}
-
-static NSString *clockOf(NSString *at) {
-  static NSISO8601DateFormatter *read;
-  static NSDateFormatter *write;
-  if (!read) {
-    read = [NSISO8601DateFormatter new];
-    read.formatOptions = NSISO8601DateFormatWithInternetDateTime | NSISO8601DateFormatWithFractionalSeconds;
-    write = [NSDateFormatter new];
-    write.dateFormat = @"HH:mm:ss.SSS";
-  }
-  NSDate *when = [at isKindOfClass:NSString.class] ? [read dateFromString:at] : nil;
-  return when ? [write stringFromDate:when] : @"";
-}
-
-/// What a request's type is kept by: its key and its address, as a new capture or a HAR numbers its own from 1.
-static NSString *typeKey(MVRow *row) {
-  return [NSString stringWithFormat:@"%@ %@", row.key, row.entry[@"url"]];
-}
-
-/// The keys of the table view: Return opens the request chosen, Esc leaves it.
-@interface MVNetworkTableView : NSTableView
-@property(nonatomic, copy, nullable) void (^onKey)(NSString *key);
-@end
-
-@implementation MVNetworkTableView
-- (void)keyDown:(NSEvent *)event {
-  unichar c = event.charactersIgnoringModifiers.length ? [event.charactersIgnoringModifiers characterAtIndex:0] : 0;
-  NSString *key = @{@13: @"open", @3: @"open", @27: @"escape", @(NSDeleteCharacter): @"delete"}[@(c)];
-  if (key && self.onKey) return self.onKey(key);
-  [super keyDown:event];
-}
-
-/// Every other row faintly striped over the card, which shows through: the system's stripes are a solid grey of their own.
-- (void)drawBackgroundInClipRect:(NSRect)clip {
-  CGFloat high = self.rowHeight + self.intercellSpacing.height;
-  [MVRule(0.05) setFill];
-  for (NSInteger row = (NSInteger)floor(NSMinY(clip) / high); row * high < NSMaxY(clip); row++)
-    if (row % 2) NSRectFillUsingOperation(NSMakeRect(NSMinX(clip), row * high, NSWidth(clip), high), NSCompositingOperationSourceOver);
-}
-
-- (void)cancelOperation:(id)sender {
-  if (self.onKey) self.onKey(@"escape");
-}
-@end
 
 @implementation MVNetworkTable {
   MVNetworkTableView *_table;
@@ -129,21 +33,7 @@ static NSString *typeKey(MVRow *row) {
     _table.columnAutoresizingStyle = NSTableViewUniformColumnAutoresizingStyle;
     _table.identifier = @"networkRequests";
     _table.accessibilityLabel = MVWord(@"Requests");
-    for (NSUInteger i = 0; i < kColumnCount; i++) {
-      NSString *key = @(kColumns[i].key);
-      NSTableColumn *column = [[NSTableColumn alloc] initWithIdentifier:key];
-      column.title = MVWord(@(kColumns[i].title));
-      // a status's and a kind's words whole at the least the window gives them, which a width a person saved is held to
-      double least = MAX(kColumns[i].least, [key isEqual:@"status"] ? roomOf(@[@"000", @"…", MVWord(@"Failed")], statusFont(YES)) : [key isEqual:@"type"] ? roomOf(MVNetworkTypeWords(), [NSFont systemFontOfSize:12])
-                                                                                                                                                          : 0);
-      column.minWidth = least;
-      column.maxWidth = MAX(kColumns[i].most, least);
-      column.width = MAX(kColumns[i].wide, least);
-      column.resizingMask = NSTableColumnAutoresizingMask | NSTableColumnUserResizingMask;
-      column.sortDescriptorPrototype = [NSSortDescriptor sortDescriptorWithKey:key ascending:![@[@"size", @"ms"] containsObject:key]];
-      if (kColumns[i].right) column.headerCell.alignment = NSTextAlignmentRight;
-      [_table addTableColumn:column];
-    }
+    MVNetworkAddColumns(_table);
     // as each began, the newest last
     _table.sortDescriptors = @[[NSSortDescriptor sortDescriptorWithKey:@"at" ascending:YES]];
     // a person's widths and order of sorting stand for the next window; a test's run keeps none
@@ -233,26 +123,13 @@ static NSString *typeKey(MVRow *row) {
   }];
 }
 
-/// What a row sorts by in a column: its figures as numbers, its words as words.
-- (id)valueOf:(MVRow *)row key:(NSString *)key {
-  NSDictionary *e = row.entry;
-  if ([key isEqual:@"status"]) return @([e[@"status"] integerValue]);
-  if ([key isEqual:@"method"]) return row.method ?: @"";
-  if ([key isEqual:@"host"]) return hostOf(row);
-  if ([key isEqual:@"path"]) return pathOf(row);
-  if ([key isEqual:@"type"]) return MVNetworkTypeOf(e, _types[typeKey(row)], NULL);
-  if ([key isEqual:@"size"]) return @([e[@"bytes"] doubleValue]);
-  if ([key isEqual:@"ms"]) return @([e[@"ms"] doubleValue]);
-  return @(row.key.integerValue);
-}
-
 - (NSArray<MVRow *> *)sorted:(NSArray<MVRow *> *)rows {
   NSSortDescriptor *by = _table.sortDescriptors.firstObject;
   NSString *key = by.key ?: @"at";
   BOOL up = by ? by.ascending : YES;
   // each row's value read once, not at each comparison: a HAR of thousands sorted by host parsed each address 20 times
   NSMutableArray *values = [NSMutableArray arrayWithCapacity:rows.count];
-  for (MVRow *row in rows) [values addObject:[self valueOf:row key:key]];
+  for (MVRow *row in rows) [values addObject:MVNetworkSortValue(row, key, _types[MVNetworkTypeKey(row)])];
   NSMutableArray<NSNumber *> *order = [NSMutableArray arrayWithCapacity:rows.count];
   for (NSUInteger i = 0; i < rows.count; i++) [order addObject:@(i)];
   [order sortWithOptions:NSSortStable
@@ -283,8 +160,8 @@ static NSString *typeKey(MVRow *row) {
 
 - (void)setType:(NSString *)type ofKey:(NSString *)key {
   NSUInteger at = [self indexOfKey:key];
-  if (at == NSNotFound || [_types[typeKey(_shown[at])] isEqual:type]) return;
-  _types[typeKey(_shown[at])] = type;
+  if (at == NSNotFound || [_types[MVNetworkTypeKey(_shown[at])] isEqual:type]) return;
+  _types[MVNetworkTypeKey(_shown[at])] = type;
   [_table reloadDataForRowIndexes:[NSIndexSet indexSetWithIndex:at] columnIndexes:[NSIndexSet indexSetWithIndex:[_table columnWithIdentifier:@"type"]]];
 }
 
@@ -294,14 +171,7 @@ static NSString *typeKey(MVRow *row) {
 
 /// A cell of a column, made once and used again: its words, and for the status the mark of how it stands.
 - (MVNetworkCell *)cellFor:(NSString *)key {
-  MVNetworkCell *cell = [_table makeViewWithIdentifier:key owner:self];
-  if (cell) return cell;
-  // an address and a figure are what was sent, never words of the window's own
-  BOOL figures = [@[@"status", @"size", @"ms", @"at"] containsObject:key];
-  NSFont *font = figures ? [NSFont monospacedDigitSystemFontOfSize:12 weight:NSFontWeightRegular] : [NSFont systemFontOfSize:12];
-  NSLineBreakMode cut = [key isEqual:@"path"] || [key isEqual:@"host"] ? NSLineBreakByTruncatingMiddle : NSLineBreakByTruncatingTail;
-  NSTextAlignment alignment = [@[@"size", @"ms", @"at"] containsObject:key] ? NSTextAlignmentRight : NSTextAlignmentLeft;
-  return [[MVNetworkCell alloc] initWithKey:key font:font alignment:alignment cut:cut marked:[key isEqual:@"path"]];
+  return [_table makeViewWithIdentifier:key owner:self] ?: MVNetworkMakeCell(key);
 }
 
 - (NSView *)tableView:(NSTableView *)table viewForTableColumn:(NSTableColumn *)column row:(NSInteger)at {
@@ -312,34 +182,7 @@ static NSString *typeKey(MVRow *row) {
 
 /// A row's cell in a column, as it stands now.
 - (void)fill:(MVNetworkCell *)cell key:(NSString *)key row:(MVRow *)row {
-  NSDictionary *e = row.entry;
-  NSImage *mark = nil;
-  NSFont *font = cell.font;
-  NSString *text = @"";
-  NSColor *ink = MVInkColor();
-  BOOL theirs = NO;
-  if ([key isEqual:@"status"]) {
-    text = row.code ?: @"";
-    if (!row.code && [e[@"inFlight"] boolValue]) text = @"…";
-    else if (!row.code && [e[@"error"] length]) text = MVWord(@"Failed");
-    if (row.bad || row.tint) ink = row.tint ?: MVMarkRed();
-  } else if ([key isEqual:@"path"]) {
-    text = pathOf(row);
-    mark = row.symbol ? MVSymbol(row.symbol, row.tint ?: MVQuietColor(), 11, NSFontWeightSemibold) : nil;
-  } else if ([key isEqual:@"method"]) text = row.method ?: @"";
-  else if ([key isEqual:@"host"]) text = hostOf(row);
-  else if ([key isEqual:@"type"]) text = MVNetworkTypeOf(e, _types[typeKey(row)], &theirs);
-  else if ([key isEqual:@"size"]) text = [e[@"bytes"] doubleValue] > 0 ? MVNetworkSize([e[@"bytes"] doubleValue]) : @"";
-  else if ([key isEqual:@"ms"]) text = row.ends ?: @"";
-  else text = clockOf(e[@"at"]);
-  if (![key isEqual:@"status"] && ![key isEqual:@"path"]) ink = MVQuietColor();
-  if ([key isEqual:@"status"]) font = statusFont(row.strong);
-  [cell showWords:text ink:ink font:font mark:mark];
-  cell.theirs = theirs;
-  // all of an address that a column cuts, where the pointer rests, and all of a type its server named
-  NSString *tip = [key isEqual:@"path"] || [key isEqual:@"host"] ? [e[@"url"] description] : theirs ? _types[typeKey(row)]
-                                                                                                    : nil;
-  if (!(tip == cell.toolTip || [tip isEqual:cell.toolTip])) cell.toolTip = tip;
+  MVNetworkFillCell(cell, key, row, _types[MVNetworkTypeKey(row)]);
 }
 
 - (NSTableRowView *)tableView:(NSTableView *)table rowViewForRow:(NSInteger)at {

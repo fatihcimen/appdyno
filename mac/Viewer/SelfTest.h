@@ -255,6 +255,11 @@ void MVLook(MVWindow *window, NSString *name);
 void MVCheckNetworkFits(MVWindow *window, MVNetworkPane *pane);
 /// Its table with many requests: the one chosen in sight and kept, and the latest 200 read again and thousands scrolled, in time.
 void MVCheckNetworkTable(MVWindow *window, MVNetworkPane *pane);
+/// Its rows, one for each way a request can stand, its columns sorted, and what each offers a screen reader.
+void MVCheckNetworkRows(MVWindow *window, MVNetworkPane *pane);
+/// A request as the parent tells one, by its number, method, address, status and time; and the titles of the rows listed.
+NSDictionary *MVNetworkRequest(NSInteger number, NSString *method, NSString *url, NSInteger status, NSInteger ms);
+NSString *MVNetworkTitles(MVNetworkPane *pane);
 /// Its rules, by the probe.
 void MVCheckNetworkRules(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent);
 /// A capture an agent shares: who made what, the whole counted and found, the Stop question, and the list by time.
