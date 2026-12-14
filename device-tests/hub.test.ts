@@ -9,7 +9,7 @@ import {
 } from '../packages/core/src/index.js';
 import { simulatorProvider } from '../packages/driver-apple/src/index.js';
 import { DEFAULT_POLICY, ServerContext } from '../packages/ops/src/index.js';
-import { CREATE_REFUSED, runHub } from '../packages/hub/src/index.js';
+import { runHub } from '../packages/hub/src/index.js';
 import { liveMirror } from '../packages/ops/src/mirror-state.js';
 import { untilWithin } from './until.js';
 
@@ -142,8 +142,9 @@ describe.runIf(udid)('the hub', () => {
     2 * (BOOT_MS + WINDOW_MS),
   );
 
-  it(
-    'makes a new simulator from what this Mac has, by its sheet, and none while it keeps to an allow list',
+  // under an allow list, as a sweep runs the hub, the sheet refuses: the hub's unit tests and its self-test hold that
+  it.runIf(WHOLE)(
+    'makes a new simulator from what this Mac has, by its sheet',
     async () => {
       const named = () =>
         execFileSync('xcrun', ['simctl', 'list', 'devices', '-j'], { encoding: 'utf8' }).includes(
@@ -155,17 +156,7 @@ describe.runIf(udid)('the hub', () => {
       await picture('new');
       link.send({ op: 'poke', press: 'create', name: MADE });
       try {
-        // a simulator made would not be on the list the hub keeps to: the sheet says why as it opens, and Create makes none
-        if (WHOLE) await until('the new simulator', named, WINDOW_MS);
-        else
-          await until('the refusal', () =>
-            sent.some(
-              (m) =>
-                m.op === 'hub' &&
-                (m.choices as Record<string, { refused?: string }> | undefined)?.simulator
-                  ?.refused === CREATE_REFUSED,
-            ),
-          );
+        await until('the new simulator', named, WINDOW_MS);
       } finally {
         if (named()) execFileSync('xcrun', ['simctl', 'delete', MADE], { stdio: 'ignore' });
       }
