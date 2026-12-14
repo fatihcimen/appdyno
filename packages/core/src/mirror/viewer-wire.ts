@@ -1,10 +1,10 @@
 import type { NetworkVia } from '../device-network.js';
 import type { Control } from './control-wire.js';
+import type { HubAction } from './hub-wire.js';
 import type { Need } from './need.js';
 import type { HubStarted, MeasuredTold, NetworkToldMore, PushState } from './pane-wire.js';
-import type { PathAsk, PathTold } from './path-wire.js';
+import type { PathTold } from './path-wire.js';
 import type { Poke } from './poke-wire.js';
-import type { PoolAsk } from './pool-wire.js';
 import type { MotionWatch } from './port.js';
 
 /**
@@ -91,49 +91,6 @@ export const VIEWER_OPS = {
 
 /** What a window of the hub says or is told carries its name, where the hub has more than one. */
 type Staged = { stage?: string };
-
-/** A device being made: its kind, and `ask`, the window's name for it, which what is told of it carries. */
-type Making = { kind: string; ask?: string };
-
-/** What the hub's window asks of the hub, by its action. */
-type HubAction =
-  | { action: 'select'; serial?: string }
-  | { action: 'open'; serial: string; id?: string }
-  | { action: 'close'; serial: string; id?: string }
-  | { action: 'start' | 'stop'; id: string }
-  | { action: 'pair'; serial: string; with: string }
-  /** Each of these devices' own windows, in a row across the screen in this order. */
-  | { action: 'side'; serials: string[] }
-  /** `fetch`: Create was pressed where it said what it downloads, and its terms; `full`: Lighter was unchecked. */
-  | ({ action: 'new' } & import('../virtual.js').NewDevice & Making)
-  /** The sheet's Cancel, or the Stop on the row of one that downloads: what it downloads stops, and none is made. */
-  | ({ action: 'cancel' } & Making)
-  /** The app's switch for the notices of a device that waits for a person. */
-  | { action: 'notices'; on: boolean }
-  | { action: 'choices'; kind: string }
-  | PathAsk
-  | (PoolAsk & {
-      action: 'clients';
-      /** What a Clients, Tools or Connect pane asks of the hub's services, with what it gives. */
-      do: string;
-      client?: string;
-      remove?: boolean;
-      fresh?: boolean;
-      name?: string;
-      stop?: boolean;
-      app?: string;
-      device?: string;
-      folder?: string;
-      seconds?: string;
-      address?: string;
-      code?: string;
-      /** Connect a Phone's: the team a person chose for the iPhone runner, by its id. */
-      team?: string;
-      /** The run page's: the kinds a copy keeps or leaves out, and a run's file by its number in the run. */
-      with?: string;
-      without?: string;
-      case?: number;
-    });
 
 /**
  * What a viewer says, one member for each name with the fields the viewer's sources give it, held to them by a test.
