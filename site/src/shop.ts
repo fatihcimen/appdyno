@@ -44,3 +44,19 @@ export const REPLAY = /^npx -y appdyno test .+$/m.exec(shop('README.md'))?.[0] ?
 
 /** A time as the recording writes it: 1,378 ms. */
 export const msOf = (ms: number) => `${ms.toLocaleString('en-US')} ms`;
+
+const app = shop('Shop/ShopApp.swift');
+
+/** The app's catalog, as its source lists it: each product's name and price in cents. */
+export const CATALOG = [
+  ...app.matchAll(/Product\(id: \d+, name: "([^"]+)", cents: ([\d_]+)\)/g),
+].map(([, name = '', cents = '0']) => ({ name, cents: Number(cents.replaceAll('_', '')) }));
+
+/** Where the checkout delivers, the two lines its form shows. */
+export const DELIVER = [
+  ...(/Section\("Deliver to"\) \{([^}]+)\}/.exec(app)?.[1] ?? '').matchAll(/Text\("([^"]+)"\)/g),
+].map(([, line = '']) => line);
+
+/** A price as the app writes it, in dollars as the US writes them. */
+export const priceOf = (cents: number) =>
+  (cents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' });

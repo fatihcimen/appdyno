@@ -40,6 +40,8 @@
   /* a terminal is dark in either look, as the one on the visitor's own Mac */
   --term: #0b0e1f;
   --term-line: #252a4d;
+  --term-edge: #3a4070;
+  --term-raised: #1a1f3d;
   --term-ink: #d6daf5;
   --term-dim: #8f96c4;
   --term-call: #8eabff;

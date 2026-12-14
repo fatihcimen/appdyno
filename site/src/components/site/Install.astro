@@ -54,12 +54,12 @@ const { t, command } = Astro.props;
     font: 600 var(--t-small) / 1 var(--f-ui);
     color: var(--term-ink);
     background: transparent;
-    border: 1px solid #3a4070;
+    border: 1px solid var(--term-edge);
     border-radius: var(--r-1);
     cursor: pointer;
   }
   button:hover {
-    background: #1a1f3d;
+    background: var(--term-raised);
   }
   button[data-done] {
     color: var(--term-ok);

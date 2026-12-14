@@ -1,7 +1,6 @@
 ---
 import type { Words } from '../../i18n/index.ts';
-
-export type State = Exclude<keyof Words['verdict'], 'label'>;
+import type { State } from '../../verdict.ts';
 interface Props {
   t: Words;
   state: State;

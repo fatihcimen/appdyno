@@ -143,9 +143,10 @@ for (const [path, html] of pages) {
 
   // the page GitHub Pages serves for a missing one stands at no address of its own
   if (path === '/404.html') continue;
-  const wanted = path.includes('/docs/')
-    ? ['BreadcrumbList']
-    : ['WebSite', 'SoftwareApplication', 'FAQPage'];
+  // the home page says what appdyno is and answers its questions; every other page says where it stands
+  const wanted = /^\/(tr\/)?$/.test(path)
+    ? ['WebSite', 'SoftwareApplication', 'FAQPage']
+    : ['BreadcrumbList'];
   for (const type of wanted)
     if (!data.includes(type)) problems.push(`${path}: has no ${type} in its JSON-LD`);
   // a name, as an example's, is the same in both languages: a title is a page's own in its language
