@@ -4,6 +4,7 @@
 // APPDYNO_SWEEP_LOOK naming a folder, at the hub's own size too, light, dark and both with more contrast, a picture of
 // each into it to be judged by eye, and nothing else.
 #import "DataPane.h"
+#import "FirstRun.h"
 #import "HubParts.h"
 #import "Place.h"
 #import "SelfTest.h"
@@ -390,6 +391,8 @@ void MVCheckSweep(void) {
   // a cut is judged where things stand: the Inspector slides open as the first pane shows, and a Mac with its cores
   // taken measured it half way in, past the window's edge
   MVHoldStill(YES);
+  // a first run as each picture sets it, and none of this Mac's: Connect a Phone's steps are ticked by it
+  MVResetFirstRun();
   gCut = [NSMutableDictionary dictionary];
   gUnnamed = [NSMutableDictionary dictionary];
   MVRulesBegin();
@@ -416,6 +419,7 @@ void MVCheckSweep(void) {
         // a device's window is the one that goes smaller than the hub's least
         BOOL least = size.sizeValue.width < 520;
         if (!least) sweepHub(appearance, size.sizeValue);
+        if (!least) MVSweepFirstRun(appearance, size.sizeValue);
         sweepWindow(appearance, size.sizeValue);
         MVSweepStates(appearance, size.sizeValue);
         if (!least) sweepSettings(appearance);

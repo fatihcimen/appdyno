@@ -109,6 +109,8 @@ void MVCheckAsk(void);
 void MVCheckWelcome(NSString *_Nullable fixtures);
 /// The hub's tips: each once, one a day, at a calm moment, put away by Esc or its button, and none that takes the keyboard.
 void MVCheckTips(void);
+/// The first run's pictures: the welcome and the room in each state a first run meets, and Connect a Phone looking and building.
+void MVSweepFirstRun(NSAppearanceName appearance, NSSize size);
 /// The welcome's movie, beside the fixtures as a hub's parent names it; nil with no fixtures, or where it is not there.
 NSURL *_Nullable MVTestWelcomeMovie(NSString *_Nullable fixtures);
 /// The run page: a run's page behind, Share and Run Again by real clicks, what each asks of the hub.
