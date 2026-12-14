@@ -109,6 +109,15 @@ static MVOutlineRow *_Nullable holding(MVOutlineRow *row, NSString *words) {
   return shown;
 }
 
+/// Whether a row and all it holds stand open, a row that holds none being so; each that is, in `whole`.
+static BOOL allOpen(MVOutlineRow *row, NSSet<NSString *> *open, NSMutableSet<NSString *> *whole) {
+  if (!row.children) return YES;
+  BOOL all = [open containsObject:row.key];
+  for (MVOutlineRow *child in row.children) all = allOpen(child, open, whole) && all;
+  if (all) [whole addObject:row.key];
+  return all;
+}
+
 @implementation MVOutline {
   MVOutlineView *_outline;
   /// The rows on its lines: all of them, or what the filter keeps.
@@ -197,7 +206,11 @@ static MVOutlineRow *_Nullable holding(MVOutlineRow *row, NSString *words) {
   _telling = YES;
   [_outline reloadData];
   if (_filter.length) [_outline expandItem:nil expandChildren:YES];
-  else [self openAgain:_shownRows];
+  else {
+    NSMutableSet<NSString *> *whole = [NSMutableSet set];
+    for (MVOutlineRow *row in _shownRows) allOpen(row, _open, whole);
+    [self openAgain:_shownRows whole:whole];
+  }
   MVOutlineRow *chosen = _byKey[_chosenKey ?: @""];
   NSInteger at = chosen ? [_outline rowForItem:chosen] : -1;
   if (at >= 0) [_outline selectRowIndexes:[NSIndexSet indexSetWithIndex:(NSUInteger)at] byExtendingSelection:NO];
@@ -213,12 +226,18 @@ static MVOutlineRow *_Nullable holding(MVOutlineRow *row, NSString *words) {
   }
 }
 
-- (void)openAgain:(NSArray<MVOutlineRow *> *)rows {
-  for (MVOutlineRow *row in rows)
-    if (row.children && [_open containsObject:row.key]) {
-      [_outline expandItem:row];
-      [self openAgain:row.children];
+/// Opens again what a person left open: a row whose rows are all open at once, as ⌥ opens it, where opening its rows one
+/// by one held a view tree's 1,000 open rows past 100 ms; else the row, then each of its own that is open.
+- (void)openAgain:(NSArray<MVOutlineRow *> *)rows whole:(NSSet<NSString *> *)whole {
+  for (MVOutlineRow *row in rows) {
+    if (!row.children || ![_open containsObject:row.key]) continue;
+    if ([whole containsObject:row.key]) {
+      [_outline expandItem:row expandChildren:YES];
+      continue;
     }
+    [_outline expandItem:row];
+    [self openAgain:row.children whole:whole];
+  }
 }
 
 - (nullable MVOutlineRow *)selected {

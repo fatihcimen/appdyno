@@ -16,6 +16,17 @@ static MVOutlineRow *folder(NSString *name, NSUInteger count, NSUInteger deep) {
   return row;
 }
 
+/// A view tree `deep` deep, `fan` views in each, as a big app's screen reads: each view that holds others, in `open`.
+static MVOutlineRow *viewTree(NSString *key, NSUInteger deep, NSUInteger fan, NSMutableSet<NSString *> *open) {
+  MVOutlineRow *row = [MVOutlineRow rowKeyed:key title:@"UIView" detail:key symbol:@"rectangle"];
+  if (!deep) return row;
+  [open addObject:key];
+  NSMutableArray<MVOutlineRow *> *under = [NSMutableArray arrayWithCapacity:fan];
+  for (NSUInteger i = 0; i < fan; i++) [under addObject:viewTree([NSString stringWithFormat:@"%@/%lu", key, (unsigned long)i], deep - 1, fan, open)];
+  row.children = under;
+  return row;
+}
+
 static NSArray<MVOutlineRow *> *tree(NSUInteger extra) {
   return @[folder(@"Documents", 2 + extra, 0), folder(@"Library", 1, 3), [MVOutlineRow rowKeyed:@"notes.json" title:@"notes.json" detail:@"1 KB" symbol:@"doc"]];
 }
@@ -85,8 +96,9 @@ static void checkMany(MVOutline *outline, NSWindow *window) {
   outline.rows = @[folder(@"deep", 0, 30)];
   [outline.outlineView expandItem:outline.rows[0] expandChildren:YES];
   [window layoutIfNeeded];
-  NSInteger last = outline.outlineView.numberOfRows - 1;
-  NSRect deepest = [outline.outlineView frameOfCellAtColumn:0 row:last], eighth = [outline.outlineView frameOfCellAtColumn:0 row:8];
+  NSInteger last = outline.outlineView.numberOfRows - 1, at8 = 0;
+  while (at8 < last && [outline.outlineView levelForRow:at8] < 8) at8++;
+  NSRect deepest = [outline.outlineView frameOfCellAtColumn:0 row:last], eighth = [outline.outlineView frameOfCellAtColumn:0 row:at8];
   MVCheck(@"outline: a row thirty deep steps in no further than the eighth, its words with the room", NSMinX(deepest) == NSMinX(eighth) && NSWidth(deepest) > NSWidth(outline.bounds) / 2, [NSString stringWithFormat:@"%@ against %@", NSStringFromRect(deepest), NSStringFromRect(eighth)]);
   // 3,000 rows in folders of 100, all open, told as a big app's container or screen is
   NSMutableArray<MVOutlineRow *> *many = [NSMutableArray array];
@@ -102,8 +114,16 @@ static void checkMany(MVOutline *outline, NSWindow *window) {
     outline.filter = @"file 98";
   });
   MVCheck(@"outline: of 3,000 rows in 30 folders, a filter shows each folder's one row that holds its words", outline.shown == 60, @(outline.shown).stringValue);
-  MVJudgeTime(@"speed: 3,000 rows of an outline told, opened, told again and filtered, each within a hitch", first < 100 && again < 100 && filtered < 100, [NSString stringWithFormat:@"opened %.1f ms, told again %.1f ms, filtered %.1f ms", first, again, filtered]);
   outline.filter = nil;
+  // a screen of 3,280 views seven deep, its 1,093 that hold others all open, as a person left them, told anew
+  NSMutableSet<NSString *> *open = [NSMutableSet set];
+  NSArray<MVOutlineRow *> *views = @[viewTree(@"v", 7, 3, open)];
+  double reopened = MVShownMs(window, ^{
+    outline.rows = views;
+    outline.expanded = open;
+  });
+  MVCheck(@"outline: a view tree of 3,280 rows, all open as a person left them, stands open as told anew", outline.shown == 3280, @(outline.shown).stringValue);
+  MVJudgeTime(@"speed: 3,000 rows of an outline told, opened, told again and filtered, and a tree of 3,280 told open, each within a hitch", first < 100 && again < 100 && filtered < 100 && reopened < 100, [NSString stringWithFormat:@"opened %.1f ms, told again %.1f ms, filtered %.1f ms, the tree %.1f ms", first, again, filtered, reopened]);
 }
 
 /// Rows taller than its own, each a view of its own: what the AI Client's runs ask of it, in an outline of their own.
