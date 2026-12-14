@@ -54,3 +54,8 @@
 /// The picture on the layer now, from any thread.
 - (nullable id)latest;
 @end
+
+/// A test's press of what a person presses, handed to the part of the window it is for.
+@interface MVStage (Poke)
+- (void)poke:(nonnull NSDictionary *)m;
+@end
