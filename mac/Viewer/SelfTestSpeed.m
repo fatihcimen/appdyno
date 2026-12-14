@@ -31,8 +31,8 @@ static const double kRowMs = 8;
 /// A window comes up within this of being asked for.
 static const double kOpenMs = 1000;
 /// The longest pass of the hub's open, its window made, the window come in with its sidebar filled, or a page made after:
-/// what was measured, 56 to 60 ms in eleven runs at -O2, and a fifth more.
-static const double kOpenPassMs = 72;
+/// what was measured, 56 to 62 ms in fourteen runs at -O2, and a fifth more.
+static const double kOpenPassMs = 75;
 /// A step of a scroll is a frame: on a 60 Hz display it has this long.
 static const double kFrameMs = 1000.0 / 60;
 static const double kBusyLoad = 60;
