@@ -1,5 +1,7 @@
 // What is done to a request in the Network window, as the sweep looks at it: a long reason on the card, its Actions
-// open, a request in a window of its own, two compared, and a JSON body's shape. A menu kept off every screen opens on
+// open, a request in a window of its own, two compared, and a JSON body's shape; the list by host and a search of the
+// whole capture under way; a request paused, in its editor; a rule that pauses, beside the project's scenarios; and the
+// iPhone over Wi-Fi card once paired. A menu kept off every screen opens on
 // none, so Actions open is drawn from the menu's own items where it opens: each by its words and its key, greyed where
 // it does not act now, as the menu draws them.
 #import "NetworkPane.h"
@@ -112,6 +114,66 @@ static NSDictionary *feed(NSNumber *id, NSString *page) {
            @"responseShape": @"{page: number, items: [1 × {id: number, name: string, price: number}], next: string}"};
 }
 
+/// The list by host, a search of the whole capture under way, a request paused in its editor, the project's scenarios
+/// beside New Rule and a rule that pauses, and the iPhone card folded once paired.
+static void sweepMore(MVNetworkPane *pane) {
+  NSWindow *home = pane.home;
+  [pane choose:@"networkByHost"];
+  MVSweepLook(home, @"window: network requests by host");
+  [pane choose:@"networkByTime"];
+  pane.filter.words = @"banner";
+  pane.filter.searching = YES;
+  MVSweepLook(home, @"window: network searching the whole capture");
+  // the search asked for the words taken out is answered at once, as the parent would
+  pane.filter.words = @"";
+  MVPump(0.4);
+  [pane searched:@{@"sought": @{}}];
+  NSISO8601DateFormatter *iso = [NSISO8601DateFormatter new];
+  iso.formatOptions = NSISO8601DateFormatWithInternetDateTime | NSISO8601DateFormatWithFractionalSeconds;
+  NSDate *until = [NSDate dateWithTimeIntervalSinceNow:25.5];
+  [pane show:@{@"op": @"network",
+               @"capturing": @"probe",
+               @"since": @(floor(MVNow().timeIntervalSince1970) * 1000 - 90000),
+               @"bodies": @YES,
+               @"scenarios": @[@"backend-down", @"slow-cdn"],
+               @"rules": @[],
+               @"entries": @[@{@"id": @5,
+                               @"method": @"POST",
+                               @"url": @"https://pay.example.test/v1/charge",
+                               @"inFlight": @YES,
+                               @"ms": @400,
+                               @"holding": @{@"at": @"request", @"until": [iso stringFromDate:until], @"key": @"9-5"}}]}];
+  [(MVNetworkTable *)[pane valueForKey:@"_list"] selectKeys:@[@"5"]];
+  MVPump(0.05);
+  [pane show:@{@"op": @"network",
+               @"held": @{@"id": @5,
+                          @"at": @"request",
+                          @"method": @"POST",
+                          @"url": @"https://pay.example.test/v1/charge",
+                          @"headers": @[@{@"name": @"Authorization", @"value": @"•••"}, @{@"name": @"Content-Type", @"value": @"application/json"}],
+                          @"body": @"{\"amount\":5,\"currency\":\"EUR\"}",
+                          @"size": @30,
+                          @"until": @(until.timeIntervalSince1970 * 1000),
+                          @"most": @(until.timeIntervalSince1970 * 1000 + 570000)}}];
+  MVSweepLook(home, @"window: network request paused, in its editor");
+  [(MVNetworkTable *)[pane valueForKey:@"_list"] selectKeys:@[]];
+  [pane sectionChosen:1];
+  MVSweepLook(home, @"window: network rules, the project's scenarios beside");
+  [MVFindControl(pane.rules, @"networkRuleNew") performClick:nil];
+  MVNetworkRuleForm *form = pane.rules.form;
+  [form show:@{@"host": @"pay.example.test", @"path": @"/v1/charge", @"method": @"POST", @"hold": @"answer", @"holdMs": @"60000"} line:@"\"pay.example.test/v1/charge\" method=POST hold=answer holdMs=60000"];
+  MVSweepLook(home, @"window: network rule that pauses");
+  [MVFindControl(pane.rules, @"networkRuleCancel") performClick:nil];
+  [pane sectionChosen:0];
+  [pane show:@{@"op": @"network",
+               @"capturing": @NO,
+               @"ways": @[@"probe", @"trace"],
+               @"platform": @"ios"}];
+  [pane show:@{@"op": @"network",
+               @"phone": @{@"on": @YES, @"addresses": @[@"192.0.2.20"], @"address": @"192.0.2.20", @"port": @51234, @"profile": @"appdyno – Example Mac", @"ca": @"appdyno device 1a2b3c4d", @"paired": @"Ada's iPhone"}}];
+  MVSweepLook(home, @"window: network iPhone over Wi-Fi, paired");
+}
+
 static void choose(MVNetworkPane *pane, NSArray<NSString *> *keys) {
   MVNetworkTable *list = [pane valueForKey:@"_list"];
   [list selectKeys:keys];
@@ -167,4 +229,5 @@ void MVSweepNetworkActs(MVNetworkPane *pane) {
   else MVSweepMissing(@"sheet: network requests compared");
   if (sheet) [home endSheet:sheet];
   choose(pane, @[]);
+  sweepMore(pane);
 }
