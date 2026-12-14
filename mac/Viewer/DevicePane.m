@@ -7,25 +7,12 @@
 #import "Window.h"
 #import "Words.h"
 
-static const double kBetween = 10, kHeadingGap = 18, kCardTall = 8, kCardSide = 12, kRowGap = 10;
+static const double kBetween = 10, kHeadingGap = 18;
 /// The pane's width for words, and what MVPlaceRow keeps between words and the button at their end.
 static const double kPaneWide = 288, kBeforeButton = 14;
 /// The main thread's time a pass of the pane's rows may take, their first layouts in it: a quiet Mac adds several rows in
 /// one, and a busy one a row a pass.
 static const double kPassCpuMs = 8;
-
-/// A view, or a row's views, made as they are first wanted.
-static NSView *viewOf(id part) {
-  return [part isKindOfClass:NSView.class] ? part : [part view];
-}
-
-/// A heading and the card its rows stand on, under what went before: the heading nearer what it heads than that.
-static void addSection(NSStackView *column, NSView *heading, NSView *card) {
-  if (column.arrangedSubviews.count) [column setCustomSpacing:kHeadingGap afterView:column.arrangedSubviews.lastObject];
-  [column addArrangedSubview:heading];
-  [column addArrangedSubview:card];
-  [column setCustomSpacing:6 afterView:heading];
-}
 
 @implementation MVDevicePane
 
@@ -36,7 +23,8 @@ static void addSection(NSStackView *column, NSView *heading, NSView *card) {
     _rows = [NSMutableDictionary dictionary];
     _reading = MVPaneNote(@"Reading the device");
     NSTextField *back = MVPaneNote(@"What you change here goes back when the device leaves this window.");
-    NSStackView *column = MVPlaceColumn(@[back, _reading], 8);
+    NSSearchField *filter = [self makeFilter];
+    NSStackView *column = MVPlaceColumn(@[back, _reading, _none], 8);
     [column setCustomSpacing:kHeadingGap afterView:back];
     [column setCustomSpacing:kHeadingGap afterView:_reading];
     // a preset sets several conditions at once, each by the op as a row sets one, so that each goes back with the rest
@@ -67,21 +55,7 @@ static void addSection(NSStackView *column, NSView *heading, NSView *card) {
     [groups addObject:[@[MVPaneHeading(@"Presets"), presets, MVPaneRow(@[_presetName, _save])] mutableCopy]];
     // the first pass shows the pane's head; then, once it is first in a window, a heading and its card, and a row a step
     // after, each made as it comes: a row's switch or pop-up takes SwiftUI 5 to 14 ms of the main thread in a real hub
-    NSMutableArray<dispatch_block_t> *later = [NSMutableArray array];
-    for (NSArray *group in groups) {
-      NSStackView *rows = MVPlaceColumn(@[], kRowGap);
-      NSView *card = MVCardInset(rows, kCardTall, kCardSide);
-      [later addObject:^{
-        addSection(column, group.firstObject, card);
-      }];
-      for (NSUInteger at = 1; at < group.count; at++) {
-        id part = group[at];
-        [later addObject:^{
-          [rows addArrangedSubview:viewOf(part)];
-        }];
-      }
-    }
-    _later = later;
+    _later = [self laterFor:groups in:column];
     NSScrollView *scroll = MVPaneScroll(column);
     _answer = [MVAnswerView new];
     _back = MVPlaceButton(@"Restore All", @"deviceBack", self, @selector(putBack:));
@@ -93,14 +67,17 @@ static void addSection(NSStackView *column, NSView *heading, NSView *card) {
     // what goes back, by name, and the pane's one button at its trailing edge, as a sheet's are
     NSView *end = MVPlaceRow(_changes, @[_back]);
     NSStackView *foot = MVPlaceColumn(@[MVSeparator(), _answer, end], 8);
-    for (NSView *part in @[scroll, foot]) {
+    // the filter above the rows, in sight however far they are scrolled, as ⌘F puts the keyboard in it
+    for (NSView *part in @[filter, scroll, foot]) {
       part.translatesAutoresizingMaskIntoConstraints = NO;
       [self addSubview:part];
       [part.leadingAnchor constraintEqualToAnchor:self.leadingAnchor].active = YES;
       [part.trailingAnchor constraintEqualToAnchor:self.trailingAnchor].active = YES;
     }
     [NSLayoutConstraint activateConstraints:@[
-      [scroll.topAnchor constraintEqualToAnchor:self.topAnchor],
+      [filter.topAnchor constraintEqualToAnchor:self.topAnchor],
+      [scroll.topAnchor constraintEqualToAnchor:filter.bottomAnchor
+                                       constant:kBetween],
       [foot.topAnchor constraintEqualToAnchor:scroll.bottomAnchor
                                      constant:kBetween],
       [foot.bottomAnchor constraintEqualToAnchor:self.bottomAnchor],
@@ -201,6 +178,7 @@ static void addSection(NSStackView *column, NSView *heading, NSView *card) {
 - (void)show:(NSDictionary *)m {
   NSSet<NSString *> *before = [self changedNow];
   if ([m[@"platform"] isKindOfClass:NSString.class]) [self setPlatform:m[@"platform"]];
+  if (m[@"platform"]) _phone = [m[@"phone"] boolValue];
   if ([m[@"presets"] isKindOfClass:NSArray.class]) [self showPresets:m[@"presets"]];
   NSArray *conditions = [m[@"conditions"] isKindOfClass:NSArray.class] ? m[@"conditions"] : @[];
   // each row as the device reads it before what was done is said of it: a preset's answer names them as they stand
@@ -232,6 +210,7 @@ static void addSection(NSStackView *column, NSView *heading, NSView *card) {
     [changing fill];
   }
   [_certificate show:m];
+  [self placeRows];
   // the whole read, or an answer that it could not be
   if ([m[@"read"] boolValue] || m[@"ok"]) _reading.hidden = YES;
   [_answer show:[m[@"ok"] boolValue] && asked ? MVDeviceDone(asked, m, _ordered, before, [self changedNow]) : MVDeviceSpoken(m, _ordered)];

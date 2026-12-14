@@ -22,9 +22,33 @@ NS_ASSUME_NONNULL_BEGIN
   NSMutableArray<dispatch_block_t> *_later;
   /// The passes its rows took to come, for the self test.
   NSInteger _steps;
+  /// What a person types to keep the rows that name it, and what it says where it keeps none.
+  NSSearchField *_filter;
+  NSTextField *_none;
+  /// Each heading with its card, the stack its rows stand in, and its rows; and the rows come so far, of every section.
+  NSArray<NSDictionary *> *_sections;
+  NSMutableSet *_arrived;
+  /// What the device has none of: the line that opens to it, and each by its title with why, as last said.
+  NSButton *_foldOpen;
+  NSTextField *_foldTitle;
+  NSView *_foldHead, *_foldCard;
+  NSStackView *_foldLines;
+  NSString *_foldSaid;
+  /// The device is a phone, whose rows it has none of fold under a phone's word.
+  BOOL _phone;
 }
 /// The rows changed here, by name, and the certificate where one put on from here is trusted.
 - (NSSet<NSString *> *)changedNow;
+@end
+
+/// Where its rows stand: by the filter, by section, and folded where the device has none of them.
+@interface MVDevicePane (Rows)
+/// The filter, made: it stands above the rows.
+- (NSSearchField *)makeFilter;
+/// What adds each heading and its card, then each of its rows, a block a step, and the fold last, to `column`.
+- (NSMutableArray<dispatch_block_t> *)laterFor:(NSArray<NSArray *> *)groups in:(NSStackView *)column;
+/// Every section and the fold again, as a filter or a read left them.
+- (void)placeRows;
 @end
 
 /// What a person does with a row, sent as the op takes it, and Restore All.
