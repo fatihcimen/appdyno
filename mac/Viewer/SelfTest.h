@@ -262,7 +262,8 @@ NSDictionary *MVNetworkRequest(NSInteger number, NSString *method, NSString *url
 NSString *MVNetworkTitles(MVNetworkPane *pane);
 /// Its list under a row for each host, counted; and with 5,000 requests, what a person opens and groups, in time.
 void MVCheckNetworkGroup(MVWindow *window, MVNetworkPane *pane);
-/// With 5,000 requests listed, in ms, each its longest pass: a request opened (`opened`), its body's shape (`shape`),
+/// With 5,000 requests listed, in ms, each its longest pass: a request opened (`opened`, the most of it chosen
+/// `chosen`, its parts come `parts` and its answer chosen `answer`), its body's shape (`shape`),
 /// two compared (`compared`, the sheet's passes in `passes`), the list grouped by host (`byHost`) and back (`byTime`);
 /// and `grouped`, whether a row for each host stood over its own with the two chosen kept.
 NSDictionary<NSString *, NSNumber *> *MVNetworkManyTimes(MVNetworkPane *pane, NSString *_Nullable __autoreleasing *_Nullable passes);

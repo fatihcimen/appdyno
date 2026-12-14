@@ -346,18 +346,19 @@ static void checkPanes(void) {
                 ranOut();
               }));
   }
+  NSUInteger listed = pane.rows.count;
   // a capture of 5,000: what a person does to it, each by its own budget, what a Mac took and a fifth
   NSString *passes = nil;
   NSDictionary<NSString *, NSNumber *> *took = MVNetworkManyTimes(pane, &passes);
   NSString * (^stood)(NSString *, double) = ^(NSString *key, double budget) {
     return [NSString stringWithFormat:@"%.1f ms, its longest pass (budget %.0f ms)", took[key].doubleValue, budget];
   };
-  MVJudgeTime(@"speed: with 5,000 requests, one opened beside the list", took[@"opened"].doubleValue < 100, stood(@"opened", 100));
+  MVJudgeTime(@"speed: with 5,000 requests, one opened beside the list", took[@"opened"].doubleValue < 100, [stood(@"opened", 100) stringByAppendingFormat:@"; chosen %.1f, its parts %.1f, its answer %.1f ms", took[@"chosen"].doubleValue, took[@"parts"].doubleValue, took[@"answer"].doubleValue]);
   MVJudgeTime(@"speed: with 5,000 requests, a JSON body read as its shape", took[@"shape"].doubleValue < 100, stood(@"shape", 100));
   MVJudgeTime(@"speed: with 5,000 requests, two compared in a sheet", took[@"compared"].doubleValue < 100, [stood(@"compared", 100) stringByAppendingFormat:@"; passes: %@", passes]);
   MVJudgeTime(@"speed: with 5,000 requests, the list grouped by host and back", MAX(took[@"byHost"].doubleValue, took[@"byTime"].doubleValue) < 100, [NSString stringWithFormat:@"by host %.1f ms, by time %.1f ms (budget %.0f ms)", took[@"byHost"].doubleValue, took[@"byTime"].doubleValue, 100.0]);
   [pane openWindow:NO];
-  MVJudgeTime(@"speed: a HAR of 3,000 requests lists within a hitch", pane.rows.count == many.count && har < kStallMs, [NSString stringWithFormat:@"%.1f ms, its longest pass; %lu rows", har, (unsigned long)pane.rows.count]);
+  MVJudgeTime(@"speed: a HAR of 3,000 requests lists within a hitch", listed == many.count && har < kStallMs, [NSString stringWithFormat:@"%.1f ms, its longest pass; %lu rows", har, (unsigned long)listed]);
   // a device's own window closed ends the process too
   [window.nsWindow orderOut:nil];
 }

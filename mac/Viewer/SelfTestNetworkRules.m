@@ -39,6 +39,9 @@ static void checkDoes(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDi
                                                                                                                                                                                                                     @"name": @"networkRuleSave",
                                                                                                                                                                                                                     @"fields": @{@"host": @"a.test", @"path": @"/pay", @"hold": @"answer", @"holdMs": @"60000"}})],
           [NSString stringWithFormat:@"%@ ; %@", [offered componentsJoinedByString:@"|"], sent.lastObject]);
+  // Add closed the form: a rule opened again, its line read back
+  [window pokeClick:@"networkRuleNew"];
+  MVPump(0.1);
   [form show:@{@"host": @"a.test", @"hold": @"request"} line:@"\"a.test\" hold"];
   BOOL request = [does.titleOfSelectedItem isEqual:MVWord(@"Pause the Request")] && MVStands(hold, pane);
   [form show:@{@"host": @"a.test", @"fail": @"timeout"} line:@"\"a.test\" fail=timeout"];

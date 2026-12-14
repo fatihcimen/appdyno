@@ -68,18 +68,24 @@ NSDictionary<NSString *, NSNumber *> *MVNetworkManyTimes(MVNetworkPane *pane, NS
     list.onSelect(list.selected);
   });
   NSString *body = @"{\"items\":[{\"id\":1,\"name\":\"one\"}],\"next\":\"•••\"}";
-  [pane show:@{@"op": @"network",
-               @"detail": @{@"id": @12500,
-                            @"lines": @[],
-                            @"request": many[2500],
-                            @"kept": @YES,
-                            @"requestHeaders": @[],
-                            @"responseHeaders": @[@{@"name": @"Content-Type", @"value": @"application/json"}],
-                            @"responseBody": body,
-                            @"responseBodySize": @(body.length),
-                            @"responseShape": @"{items: [1 × {id: number, name: string}], next: string}"}}];
+  NSDictionary *detail = @{@"op": @"network",
+                           @"detail": @{@"id": @12500,
+                                        @"lines": @[],
+                                        @"request": many[2500],
+                                        @"kept": @YES,
+                                        @"requestHeaders": @[],
+                                        @"responseHeaders": @[@{@"name": @"Content-Type", @"value": @"application/json"}],
+                                        @"responseBody": body,
+                                        @"responseBodySize": @(body.length),
+                                        @"responseShape": @"{items: [1 × {id: number, name: string}], next: string}"}};
+  // its parts as they come, then its answer chosen, then its shape: each a pass of its own, as a person sees them
+  double parts = MVNetworkTimed(home, ^{
+    [pane show:detail];
+  });
   MVNetworkDetailView *card = [pane valueForKey:@"_detailView"];
-  [MVFindControl(card, @"networkResponse") performClick:nil];
+  double answer = MVNetworkTimed(home, ^{
+    [MVFindControl(card, @"networkResponse") performClick:nil];
+  });
   double shaped = MVNetworkTimed(home, ^{
     [MVFindControl(card, @"networkShape") performClick:nil];
   });
@@ -101,7 +107,10 @@ NSDictionary<NSString *, NSNumber *> *MVNetworkManyTimes(MVNetworkPane *pane, NS
   grouped = grouped && list.shown.count == 5000;
   [list selectKeys:@[]];
   [pane show:MVNetworkProbing(@[])];
-  return @{@"opened": @(opened),
+  return @{@"opened": @(MAX(opened, MAX(parts, answer))),
+           @"chosen": @(opened),
+           @"parts": @(parts),
+           @"answer": @(answer),
            @"shape": @(shaped),
            @"compared": @(compared),
            @"byHost": @(byHost),
