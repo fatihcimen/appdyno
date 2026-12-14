@@ -85,3 +85,13 @@ NSString *MVRunLine(MVRun *run) {
   NSString *line = [from isEqual:to] ? from : [NSString stringWithFormat:@"%@ – %@", from, to];
   return run.failed ? [NSString stringWithFormat:@"%@ · %@", line, MVFormat(@"%@ failed", @[MVCount(run.failed)])] : line;
 }
+
+NSString *MVCallText(MVCall *call) {
+  return [NSString stringWithFormat:@"%@ · %@", call.title, call.line];
+}
+
+NSString *MVRunText(MVRun *run) {
+  NSMutableArray<NSString *> *lines = [NSMutableArray arrayWithObject:[@[MVRunClient(run), MVRunCount(run), MVRunLine(run)] componentsJoinedByString:@" · "]];
+  for (MVCall *call in run.calls) [lines addObject:MVCallText(call)];
+  return [lines componentsJoinedByString:@"\n"];
+}

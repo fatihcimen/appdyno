@@ -1,9 +1,14 @@
 // The Activity pane as a person reads it: runs of work and their calls in a person's words, thousands of them listed with
 // the main thread free, found by a search, and reached by the keyboard and a screen reader.
 #import "Activity.h"
-#import "List.h"
+#import "Outline.h"
+#import "Place.h"
+#import "Poke.h"
+#import "Present.h"
 #import "SelfTest.h"
+#import "Window.h"
 #import "Words.h"
+#import <Carbon/Carbon.h>
 
 /// A call as the parent tells one.
 static NSDictionary *call(double at, double ms, BOOL ok, NSString *said, NSDictionary *more) {
@@ -24,10 +29,24 @@ static MVActivityPane *paneShown(NSWindow **window) {
   return pane;
 }
 
+/// The pane's outline, where its rows stand.
+static NSOutlineView *outlineOf(MVActivityPane *pane) {
+  return ((MVOutline *)[pane valueForKey:@"_outline"]).outlineView;
+}
+
 /// A row's words as it is drawn.
 static NSString *rowWords(MVActivityPane *pane, NSInteger row) {
-  NSTableView *table = [pane valueForKey:@"_table"];
+  NSOutlineView *table = outlineOf(pane);
   return row < table.numberOfRows ? ((MVActivityCell *)[table viewAtColumn:0 row:row makeIfNecessary:YES]).shownWords : @"";
+}
+
+/// An arrow key as AppKit gives it to what has the keyboard, ⌥ held where `all`.
+static void pressArrow(NSWindow *window, unichar arrow, BOOL all) {
+  NSString *key = [NSString stringWithCharacters:&arrow length:1];
+  NSEventModifierFlags flags = NSEventModifierFlagFunction | NSEventModifierFlagNumericPad | (all ? NSEventModifierFlagOption : 0);
+  unsigned short code = arrow == NSLeftArrowFunctionKey ? kVK_LeftArrow : kVK_RightArrow;
+  [window sendEvent:[NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint modifierFlags:flags timestamp:0 windowNumber:window.windowNumber context:nil characters:key charactersIgnoringModifiers:key isARepeat:NO keyCode:code]];
+  MVPump(0.05);
 }
 
 /// The longest pass of the main thread while `seconds` run or `done` comes, each pass from its wake to its sleep.
@@ -85,31 +104,37 @@ static void checkWords(void) {
   // newest first, the newest run open
   BOOL runs = rows.count == 4 && [rows[0] hasPrefix:@"An AI client\n"] && [rows[1] hasPrefix:@"Swiped up\n"] && [rows[2] hasPrefix:@"Test Client\n"] && [rows[3] hasPrefix:@"An AI client\n"];
   MVCheck(@"activity: calls are runs by the pause from the end of the one before, and by client, newest first and open", runs, all);
-  MVActivityCell *heading = [[pane valueForKey:@"_table"] viewAtColumn:0 row:3 makeIfNecessary:YES];
+  NSOutlineView *table = outlineOf(pane);
+  MVActivityCell *heading = [table viewAtColumn:0 row:3 makeIfNecessary:YES];
   BOOL pressed = heading.accessibilityRole == NSAccessibilityButtonRole && [heading accessibilityPerformPress];
-  heading = [[pane valueForKey:@"_table"] viewAtColumn:0 row:3 makeIfNecessary:YES];
+  heading = [table viewAtColumn:0 row:3 makeIfNecessary:YES];
   rows = pane.rowsSeen;
   all = [rows componentsJoinedByString:@" | "];
   NSString *failed = rows.count == 7 ? rows[4] : @"";
   NSString *clock = [NSDateFormatter localizedStringFromDate:[NSDate dateWithTimeIntervalSince1970:(at + 27000) / 1000] dateStyle:NSDateFormatterNoStyle timeStyle:NSDateFormatterMediumStyle];
-  MVCheck(@"activity: a screen reader opens a run, a heading being a button, and the run of a long call holds the calls after it", pressed && rows.count == 7 && [heading.accessibilityLabel containsString:@"3 calls"] && [heading.accessibilityLabel hasSuffix:@"open"], all);
+  MVCheck(@"activity: a screen reader opens a run, a heading being a button, and the run of a long call holds the calls after it", pressed && rows.count == 7 && [heading.accessibilityLabel containsString:@"3 calls"] && [table isItemExpanded:[table itemAtRow:3]], all);
   MVCheck(@"activity: a failed call says what it tried, at what and why, at the Mac's time", [failed isEqual:[NSString stringWithFormat:@"Failed: Tap “Nothing here”\nNot found on the screen · %@", clock]], failed);
   MVCheck(@"activity: no ref, tool name or args stands in a row", ![all containsString:@"@"] && ![all containsString:@"_"] && ![all containsString:@"{"], all);
-  MVActivityCell *row = [[pane valueForKey:@"_table"] viewAtColumn:0 row:5 makeIfNecessary:YES];
+  MVActivityCell *row = [table viewAtColumn:0 row:5 makeIfNecessary:YES];
   MVCheck(@"activity: a screen reader hears a call whole, with how long it took", row.accessibilityRole == NSAccessibilityStaticTextRole && [row.accessibilityLabel hasPrefix:@"Tapped List, "] && [row.accessibilityLabel hasSuffix:MVFormat(@"Took %@", @[MVFormat(@"%@ s", @[MVFigure(1.322, 1)])])], row.accessibilityLabel);
-  MVCheck(@"activity: the list is named for a screen reader", [[[pane valueForKey:@"_table"] accessibilityLabel] isEqual:@"AI Client"], nil);
-  // the keyboard: the heading chosen, Space closes its run
-  MVKeyTable *table = [pane valueForKey:@"_table"];
+  MVCheck(@"activity: the list is named for a screen reader", [table.accessibilityLabel isEqual:@"AI Client"], nil);
+  // the keyboard, as in any outline on a Mac: the heading chosen, ← closes its run and → opens it
   [table selectRowIndexes:[NSIndexSet indexSetWithIndex:3] byExtendingSelection:NO];
-  BOOL took = table.onKey(@"open");
-  MVPump(0.05);
-  MVCheck(@"activity: Space or Return on a chosen heading closes its run, and the row stays chosen", took && pane.lines == 4 && table.selectedRow == 3, [NSString stringWithFormat:@"%lu rows, row %ld", (unsigned long)pane.lines, (long)table.selectedRow]);
+  [window makeFirstResponder:table];
+  pressArrow(window, NSLeftArrowFunctionKey, NO);
+  NSUInteger closed = pane.lines;
+  pressArrow(window, NSRightArrowFunctionKey, NO);
+  MVCheck(@"activity: ← on a chosen heading closes its run and → opens it, the row chosen still", closed == 4 && pane.lines == 7 && table.selectedRow == 3, [NSString stringWithFormat:@"%lu then %lu rows, row %ld", (unsigned long)closed, (unsigned long)pane.lines, (long)table.selectedRow]);
   // a search finds a call by its words, in any case and with no marks, and opens the run it is in
   NSSearchField *search = [pane valueForKey:@"_search"];
   search.stringValue = @"NOT FOUND";
   [search sendAction:search.action to:search.target];
   rows = pane.rowsSeen;
   MVCheck(@"activity: a search keeps the calls whose words hold it, under their run", rows.count == 2 && [rows[1] hasPrefix:@"Failed: Tap"], [rows componentsJoinedByString:@" | "]);
+  search.stringValue = @"test client";
+  [search sendAction:search.action to:search.target];
+  rows = pane.rowsSeen;
+  MVCheck(@"activity: a search for a client keeps its runs whole", rows.count == 2 && [rows[0] hasPrefix:@"Test Client\n"] && [rows[1] hasPrefix:@"Read the screen\n"], [rows componentsJoinedByString:@" | "]);
   search.stringValue = @"zebra";
   [search sendAction:search.action to:search.target];
   NSTextField *none = [pane valueForKey:@"_noMatch"];
@@ -119,8 +144,9 @@ static void checkWords(void) {
   // in Turkish: the call's words, the failure's, a client's name kept
   MVTestTurkish(YES);
   [pane add:@{@"calls": @[call(at + 90000, 12, NO, @"Type text", @{@"failure": @"No field had the keyboard"}), call(at + 90100, 5, YES, @"Tapped Settings", @{})]}];
+  // the run the pane opened as the newest closes as this one comes; the one a person opened stays open
   MVPumpUntil(1, ^BOOL {
-    return pane.lines == 6;
+    return pane.lines == 9;
   });
   rows = pane.rowsSeen;
   MVTestTurkish(NO);
@@ -163,7 +189,7 @@ static void checkMany(void) {
   double listed = MVNowMs() - began;
   NSString *count = MVFormat(@"%@ calls", @[MVCount(5000)]);
   MVCheck(@"activity: 6,000 calls told at once keep their newest 5,000, in the order told", pane.lines == 5001 && [rowWords(pane, 1) hasPrefix:@"Swiped left\n"], [NSString stringWithFormat:@"%lu rows, %@", (unsigned long)pane.lines, rowWords(pane, 1)]);
-  MVActivityCell *heading = [[pane valueForKey:@"_table"] viewAtColumn:0 row:0 makeIfNecessary:YES];
+  MVActivityCell *heading = [outlineOf(pane) viewAtColumn:0 row:0 makeIfNecessary:YES];
   // one in 50 failed, of those from 1,001 on
   MVCheck(@"activity: a run counts its calls, and how many failed", [heading.accessibilityLabel containsString:count] && [heading.accessibilityLabel containsString:MVFormat(@"%@ failed", @[MVCount(99)])], heading.accessibilityLabel);
   NSString *times = [NSString stringWithFormat:@"told in %.1f ms, listed in %.0f ms, longest pass %.0f ms, drawn in %.0f ms", told, listed, longest, drawn];
@@ -192,7 +218,129 @@ static void checkMany(void) {
   [window close];
 }
 
+/// The menu bar's item for an action, wherever it stands.
+static NSMenuItem *_Nullable barItem(NSMenu *menu, SEL action) {
+  for (NSMenuItem *item in menu.itemArray) {
+    if (item.action == action) return item;
+    NSMenuItem *under = item.submenu ? barItem(item.submenu, action) : nil;
+    if (under) return under;
+  }
+  return nil;
+}
+
+/// What a row's menu offers, its menu opened by a right click on it, and what its item puts on the pasteboard.
+static NSString *copiedByMenu(NSWindow *window, NSOutlineView *table, NSInteger row, NSMenuItem *_Nullable *_Nonnull offered) {
+  NSPasteboard *board = MVPlaceBoard();
+  [board clearContents];
+  NSRect rect = [table rectOfRow:row];
+  NSPoint point = [table convertPoint:NSMakePoint(NSMidX(rect), NSMidY(rect)) toView:nil];
+  NSEvent *right = [NSEvent mouseEventWithType:NSEventTypeRightMouseDown location:point modifierFlags:0 timestamp:0 windowNumber:window.windowNumber context:nil eventNumber:0 clickCount:1 pressure:1];
+  NSMenu *menu = [table menuForEvent:right];
+  [menu.delegate menuNeedsUpdate:menu];
+  *offered = menu.numberOfItems == 1 ? [menu itemAtIndex:0] : nil;
+  if (*offered) [menu performActionForItemAtIndex:0];
+  [table didCloseMenu:menu withEvent:right];
+  return [board stringForType:NSPasteboardTypeString] ?: @"";
+}
+
+/// A run copied whole by its heading's menu, a call by its own, and the row chosen by Edit › Copy, each as its rows say it.
+static void checkCopy(void) {
+  NSWindow *window;
+  MVActivityPane *pane = paneShown(&window);
+  double at = 1700000000000;
+  [pane add:@{@"calls": @[call(at, 12, YES, @"Tapped Sign in", @{@"client": @"Test Client"}), call(at + 2000, 30, NO, @"Tap", @{@"client": @"Test Client", @"on": @"Pay", @"failure": @"Not found on the screen"})]}];
+  MVPumpUntilLines(pane, 3);
+  NSOutlineView *table = outlineOf(pane);
+  NSMenuItem *item;
+  NSString *run = copiedByMenu(window, table, 0, &item);
+  NSArray<NSString *> *lines = [run componentsSeparatedByString:@"\n"];
+  BOOL whole = lines.count == 3 && [lines[0] hasPrefix:@"Test Client · 2 calls · "] && [lines[0] hasSuffix:@" · 1 failed"] && [lines[1] hasPrefix:@"Tapped Sign in · "] && [lines[2] hasPrefix:@"Failed: Tap “Pay” · Not found on the screen · "];
+  MVCheck(@"activity: Copy Run on a heading's menu copies the run, its heading then its calls oldest first", [item.title isEqual:@"Copy Run"] && whole, run);
+  NSMenuItem *edit = barItem(MVMainMenu(nil), @selector(copy:));
+  MVCheck(@"activity: a row's Copy is Edit › Copy's twin, by action and key", item.action == @selector(copy:) && [item.keyEquivalent isEqual:edit.keyEquivalent] && item.keyEquivalentModifierMask == edit.keyEquivalentModifierMask && [edit.keyEquivalent isEqual:@"c"], [NSString stringWithFormat:@"%@ %lu, the bar's %@ %lu", item.keyEquivalent, (unsigned long)item.keyEquivalentModifierMask, edit.keyEquivalent, (unsigned long)edit.keyEquivalentModifierMask]);
+  NSString *one = copiedByMenu(window, table, 1, &item);
+  MVCheck(@"activity: Copy Call on a call's menu copies its two lines as one", [item.title isEqual:@"Copy Call"] && [one hasPrefix:@"Failed: Tap “Pay” · Not found on the screen · "] && ![one containsString:@"\n"], one);
+  // Edit › Copy, as ⌘C sends it up from the list: the row chosen, and nothing where none is
+  [table deselectAll:nil];
+  BOOL none = ![(id<NSMenuItemValidation>)pane validateMenuItem:edit];
+  [table selectRowIndexes:[NSIndexSet indexSetWithIndex:2] byExtendingSelection:NO];
+  [window makeFirstResponder:table];
+  [MVPlaceBoard() clearContents];
+  BOOL sent = [table tryToPerform:@selector(copy:) with:edit];
+  NSString *chosen = [MVPlaceBoard() stringForType:NSPasteboardTypeString] ?: @"";
+  MVCheck(@"activity: Edit › Copy copies the row chosen, and is dimmed with none", none && sent && [(id<NSMenuItemValidation>)pane validateMenuItem:edit] && [chosen hasPrefix:@"Tapped Sign in · "], chosen);
+  MVTestTurkish(YES);
+  copiedByMenu(window, table, 0, &item);
+  MVTestTurkish(NO);
+  MVCheck(@"activity: in Turkish the menu says Copy Run in its words", [item.title isEqual:@"İş Parçasını Kopyala"], item.title);
+  [window close];
+}
+
+/// A long history, 200 runs of 25 calls by three clients: listed, searched and opened whole with no pass of the main thread
+/// over 100 ms; calls that come stand above the row a person scrolled to, and the run before the newest closes.
+static void checkRuns(void) {
+  MVOffscreenWindow *window = [[MVOffscreenWindow alloc] initWithContentRect:NSMakeRect(0, 0, MVInspectorWidth - 32, 600) styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO];
+  window.releasedWhenClosed = NO;
+  MVActivityPane *pane = [[MVActivityPane alloc] initWithFrame:window.contentView.bounds];
+  window.contentView = pane;
+  MVPresent(window, MVShowBehind);
+  double at = 1700000000000;
+  NSMutableArray *told = [NSMutableArray arrayWithCapacity:5000];
+  for (int r = 0; r < 200; r++)
+    for (int i = 0; i < 25; i++) [told addObject:call(at + r * 60000.0 + i * 1000, 40, i % 10, i % 2 ? @"Read the screen" : [NSString stringWithFormat:@"Tapped Item %d", i], @{@"client": [NSString stringWithFormat:@"Client %d", r % 3]})];
+  [pane add:@{@"calls": told}];
+  __block double drawn = 0;
+  double longest = longestPass(5, ^BOOL {
+    double draws = MVNowMs();
+    [window displayIfNeeded];
+    drawn = MAX(drawn, MVNowMs() - draws);
+    return pane.lines == 225;
+  });
+  NSString *times = [NSString stringWithFormat:@"%lu rows, longest pass %.0f ms, drawn in %.0f ms", (unsigned long)pane.lines, longest, drawn];
+  MVJudgeTime(@"activity: 200 runs of 5,000 calls listed, the newest open, with no pass of the main thread over 100 ms", pane.lines == 225 && longest + drawn < 100, times);
+  // a search over all of them, as a person types it: a few, then most
+  NSSearchField *search = [pane valueForKey:@"_search"];
+  NSMutableArray<NSString *> *searched = [NSMutableArray array];
+  double slowest = 0;
+  for (NSString *words in @[@"Item 8", @"Read"]) {
+    double began = MVNowMs();
+    search.stringValue = words;
+    [search sendAction:search.action to:search.target];
+    [window displayIfNeeded];
+    slowest = MAX(slowest, MVNowMs() - began);
+    [searched addObject:[NSString stringWithFormat:@"“%@” %lu rows in %.0f ms", words, (unsigned long)pane.lines, MVNowMs() - began]];
+  }
+  search.stringValue = @"";
+  [search sendAction:search.action to:search.target];
+  MVJudgeTime(@"activity: a search over 5,000 calls shows its runs open on what matches, in a pass under 100 ms", [searched[0] hasPrefix:@"“Item 8” 400 rows"] && [searched[1] hasPrefix:@"“Read” 2600 rows"] && slowest < 100, [searched componentsJoinedByString:@", "]);
+  // ⌥ with a closed run's triangle, by a real click
+  NSOutlineView *table = outlineOf(pane);
+  [table scrollRowToVisible:26];
+  [window displayIfNeeded];
+  NSRect triangle = [table frameOfOutlineCellAtRow:26];
+  double began = MVNowMs();
+  MVRealClickHolding(window, [table convertPoint:NSMakePoint(NSMidX(triangle), NSMidY(triangle)) toView:nil], kCGEventFlagMaskAlternate);
+  MVPumpUntilLines(pane, 250);
+  [window displayIfNeeded];
+  MVCheckRowClick(@"activity: a real click with ⌥ on a run's triangle opens it", pane.lines == 250, [NSString stringWithFormat:@"%lu rows in %.0f ms", (unsigned long)pane.lines, MVNowMs() - began]);
+  // scrolled down to the second run: a call that comes to the newest stands above, and what a person reads stays put
+  [table scrollPoint:NSMakePoint(0, NSMinY([table rectOfRow:26]))];
+  NSString *read = rowWords(pane, 26);
+  [pane add:@{@"calls": @[call(at + 199 * 60000.0 + 26000, 5, YES, @"Swiped up", @{@"client": @"Client 1"})]}];
+  MVPumpUntilLines(pane, 251);
+  NSInteger top = [table rowAtPoint:NSMakePoint(NSMidX(table.visibleRect), NSMinY(table.visibleRect) + 1)];
+  MVCheck(@"activity: a call that comes stands above the row scrolled to, which stays where it was", top == 27 && [rowWords(pane, top) isEqual:read], [NSString stringWithFormat:@"row %ld: %@", (long)top, rowWords(pane, top)]);
+  // another client begins a run: it opens, and the one the pane opened before it closes
+  [pane add:@{@"calls": @[call(at + 199 * 60000.0 + 27000, 5, YES, @"Swiped down", @{@"client": @"Client 9"})]}];
+  // 201 runs, two of them open: the new one's call and the 25 of the one opened by a click
+  MVPumpUntilLines(pane, 227);
+  MVCheck(@"activity: a new run opens, and the one opened as the newest before it closes", pane.lines == 227 && [rowWords(pane, 0) hasPrefix:@"Client 9\n"] && [rowWords(pane, 1) hasPrefix:@"Swiped down\n"], [NSString stringWithFormat:@"%lu rows", (unsigned long)pane.lines]);
+  [window close];
+}
+
 void MVCheckActivity(void) {
   checkWords();
   checkMany();
+  checkCopy();
+  checkRuns();
 }

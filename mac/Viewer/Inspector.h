@@ -40,7 +40,8 @@ NSTextField *MVPaneHeading(NSString *text);
 @interface MVActivityPane : NSView
 /// Calls as the parent tells them, under `calls`.
 - (void)add:(NSDictionary *)message;
-/// The newest line, for a look at what it says, how many lines stand, and where the first is in its window.
+/// The newest line, for a look at what it says, how many lines stand, and where the triangle of the first, which opens
+/// and closes its run, stands in its window.
 - (NSString *)firstLine;
 - (NSUInteger)lines;
 - (NSPoint)firstLinePoint;

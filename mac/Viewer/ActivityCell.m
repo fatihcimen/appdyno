@@ -3,7 +3,8 @@
 // chosen or the look changes, are the Network cell's.
 #import "Activity.h"
 
-static const double kMarkSide = 16, kWordsFrom = 24, kEndGap = 8, kTitleSize = 13, kLineSize = 11, kLineGap = 1;
+/// A call's words stand after the room of its mark; a run's heading has none, its triangle at its left.
+static const double kMarkSide = 16, kWordsFrom = 24, kHeadingFrom = 2, kEndGap = 8, kTitleSize = 13, kLineSize = 11, kLineGap = 1;
 
 @implementation MVActivityCell {
   NSString *_title, *_line, *_end, *_says;
@@ -57,8 +58,9 @@ static NSDictionary *wordsIn(NSFont *font, NSColor *ink, NSTextAlignment alignme
     [_end drawWithRect:NSMakeRect(right - wide, top + titleHigh - lineHigh - 1, wide, lineHigh) options:NSStringDrawingUsesLineFragmentOrigin attributes:end context:nil];
     right -= wide + kEndGap;
   }
-  [_title drawWithRect:NSMakeRect(kWordsFrom, top, right - kWordsFrom, titleHigh) options:NSStringDrawingUsesLineFragmentOrigin | NSStringDrawingTruncatesLastVisibleLine attributes:wordsIn(titleFont, MVInkColor(), NSTextAlignmentLeft) context:nil];
-  [_line drawWithRect:NSMakeRect(kWordsFrom, top + titleHigh + kLineGap, NSWidth(bounds) - 6 - kWordsFrom, lineHigh) options:NSStringDrawingUsesLineFragmentOrigin | NSStringDrawingTruncatesLastVisibleLine attributes:wordsIn(lineFont, quiet, NSTextAlignmentLeft) context:nil];
+  CGFloat from = _heading ? kHeadingFrom : kWordsFrom;
+  [_title drawWithRect:NSMakeRect(from, top, right - from, titleHigh) options:NSStringDrawingUsesLineFragmentOrigin | NSStringDrawingTruncatesLastVisibleLine attributes:wordsIn(titleFont, MVInkColor(), NSTextAlignmentLeft) context:nil];
+  [_line drawWithRect:NSMakeRect(from, top + titleHigh + kLineGap, NSWidth(bounds) - 6 - from, lineHigh) options:NSStringDrawingUsesLineFragmentOrigin | NSStringDrawingTruncatesLastVisibleLine attributes:wordsIn(lineFont, quiet, NSTextAlignmentLeft) context:nil];
 }
 
 /// What a screen reader has of the row: its words whole, and a heading as a button.

@@ -5,6 +5,8 @@ NS_ASSUME_NONNULL_BEGIN
 
 /// One call, its words made once: a list of thousands draws them, and a search reads them, without saying them again.
 @interface MVCall : NSObject
+/// What the list knows it by from one telling to the next: its number among the calls the pane took.
+@property(nonatomic, copy) NSString *key;
 @property(nonatomic) double at, end;
 @property(nonatomic) BOOL failed;
 @property(nonatomic, copy) NSString *title, *line, *says, *client, *found;
@@ -29,6 +31,10 @@ NSString *MVRunClient(MVRun *run);
 /// How many calls a run holds, and what its heading says under that: from when to when, and how many failed.
 NSString *MVRunCount(MVRun *run);
 NSString *MVRunLine(MVRun *run);
+/// A call as Copy puts it on the pasteboard, its row's two lines on one; and a run, its heading's words, then each call,
+/// oldest first.
+NSString *MVCallText(MVCall *call);
+NSString *MVRunText(MVRun *run);
 
 /// A row of the Activity list, a call or the heading of a run of them: its mark, its words, a line beneath and a figure
 /// at its end, drawn by itself as a cell of the Network window is, so that a screen of rows is made and drawn in a few

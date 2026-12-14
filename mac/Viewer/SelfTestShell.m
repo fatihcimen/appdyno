@@ -1,4 +1,5 @@
 // The hub's shell, with no device: what a person's real clicks do in its Inspector and capsule, and the places of its sidebar.
+#import "Outline.h"
 #import "Place.h"
 #import "SelfTest.h"
 #import "WindowParts.h"
@@ -109,7 +110,7 @@ static void checkTabs(void) {
   // in a stack, a scroll view has no height of its own: the list took none where the pane's slack took the room
   NSView *card = [window.inspector.activity valueForKey:@"_card"];
   MVCheck(@"activity: the list takes the room of the Inspector under its search", NSHeight(card.frame) > NSHeight(window.inspector.activity.frame) - 80, [NSString stringWithFormat:@"%@ in %@", NSStringFromRect(card.frame), NSStringFromRect(window.inspector.activity.frame)]);
-  NSTableView *table = [window.inspector.activity valueForKey:@"_table"];
+  NSTableView *table = ((MVOutline *)[window.inspector.activity valueForKey:@"_outline"]).outlineView;
   MVCheck(@"activity: a run's heading is as tall as a call, its two lines whole", NSHeight([table rectOfRow:0]) == NSHeight([table rectOfRow:1]), [NSString stringWithFormat:@"%.0f and %.0f", NSHeight([table rectOfRow:0]), NSHeight([table rectOfRow:1])]);
   NSUInteger open = window.inspector.activity.lines;
   MVRealClick(window.nsWindow, window.inspector.activity.firstLinePoint);
