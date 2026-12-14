@@ -20,6 +20,8 @@ MVRow *MVListedRow(NSDictionary *device);
 NSString *MVDeviceSymbol(NSDictionary *device);
 /// A simulator's name, and the system it holds, which it carries in brackets.
 NSArray<NSString *> *MVNamedParts(NSString *name);
+/// The actions of the items under `menu` that go to the first that answers, as the hub does.
+NSSet<NSString *> *MVHubActions(NSMenu *menu, id hub);
 
 @interface MVRoomView (Stages)
 /// The devices' stages that stand in it.
