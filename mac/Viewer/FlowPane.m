@@ -101,7 +101,9 @@ NSString *MVStepWords(NSArray *says) {
     _details = MVPlaceButton(@"Show Details", @"replayDetails", self, @selector(showDetails:));
     _detail = MVPaneNote(@"");
     _detail.font = [NSFont monospacedSystemFontOfSize:11 weight:NSFontWeightRegular];
-    _detail.maximumNumberOfLines = 0;
+    // a screen's list may run long: ten lines stand, and all of it is in its tooltip and a selection
+    _detail.maximumNumberOfLines = 10;
+    _detail.cell.truncatesLastVisibleLine = YES;
     _detail.preferredMaxLayoutWidth = kWordsWide;
     _detail.selectable = YES;
     _detail.hidden = YES;
@@ -259,6 +261,7 @@ NSString *MVStepWords(NSArray *says) {
   // a failure not seen before is shown folded, Show Details a click away
   if (![detail isEqual:_detail.stringValue]) _detail.hidden = YES;
   _detail.stringValue = detail;
+  _detail.toolTip = detail.length ? detail : nil;
   _details.hidden = !detail.length;
   [self sayDetails];
   NSMutableArray<MVRow *> *rows = [NSMutableArray array];

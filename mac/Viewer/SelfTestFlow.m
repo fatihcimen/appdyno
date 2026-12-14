@@ -151,16 +151,53 @@ static MVWindow *flowWindow(void) {
 static void checkFailedInSight(void) {
   MVWindow *window = flowWindow();
   MVFlowPane *pane = window.inspector.flow;
+  NSTableView *table = ((MVList *)[pane valueForKey:@"_steps"]).documentView;
+  // saved, its list stands at its end, far past the step that will fail
   [window showFlow:longReplay(-1)];
+  [window.nsWindow layoutIfNeeded];
+  BOOL away = !NSIntersectsRect(table.visibleRect, [table rectOfRow:4]);
   [window showFlow:longReplay(4)];
   [window.nsWindow layoutIfNeeded];
-  NSTableView *table = ((MVList *)[pane valueForKey:@"_steps"]).documentView;
-  BOOL seen = NSIntersectsRect(table.visibleRect, [table rectOfRow:4]);
+  BOOL seen = away && NSIntersectsRect(table.visibleRect, [table rectOfRow:4]);
   NSTextField *detail = [pane valueForKey:@"_detail"];
   BOOL folded = detail.isHiddenOrHasHiddenAncestor;
   MVClickControl(window.nsWindow, MVFindControl(pane, @"replayDetails"), @"replayDetails");
+  MVPumpUntil(1, ^BOOL {
+    return !detail.isHiddenOrHasHiddenAncestor;
+  });
   NSButton *details = (NSButton *)MVFindControl(pane, @"replayDetails");
   MVCheck(@"flow: a replay failed near the top of a long flow has its step in sight, and all the run said of it a real click away", seen && folded && !detail.isHiddenOrHasHiddenAncestor && [detail.stringValue hasSuffix:@"--from 5"] && [details.title isEqual:@"Hide Details"], [NSString stringWithFormat:@"row %@ in %@, folded %d, %@", NSStringFromRect([table rectOfRow:4]), NSStringFromRect(table.visibleRect), folded, details.title]);
+  [window.nsWindow orderOut:nil];
+}
+
+void MVCheckFlowSpeed(void) {
+  // the measurement and a fifth, rounded up
+  const double recordedMs = 100, failedMs = 100, detailsMs = 100;
+  MVWindow *window = flowWindow();
+  MVFlowPane *pane = window.inspector.flow;
+  NSMutableArray *many = [NSMutableArray array];
+  for (int i = 0; i < 500; i++) [many addObject:@{@"says": @[@"Tap “%@”", [NSString stringWithFormat:@"Row %d", i]],
+                                                  @"by": @[@"by its words"],
+                                                  @"at": @(i * 900)}];
+  NSMutableDictionary *on = [recording(YES) mutableCopy];
+  on[@"steps"] = many;
+  double recorded = MVShownMs(window.nsWindow, ^{
+    [window showFlow:on];
+  });
+  [window showFlow:longReplay(-1)];
+  double failed = MVShownMs(window.nsWindow, ^{
+    [window showFlow:longReplay(4)];
+  });
+  NSButton *details = (NSButton *)MVFindControl(pane, @"replayDetails");
+  double opened = MVShownMs(window.nsWindow, ^{
+    [details performClick:nil];
+  });
+  MVJudgeTime(@"speed: the Flow Recording pane shows a recording of 500 steps, each saying how it is found", recorded < recordedMs, [NSString stringWithFormat:@"%.1f ms (budget %.0f ms)", recorded, recordedMs]);
+  MVJudgeTime(@"speed: a replay failed, its step brought into sight", failed < failedMs, [NSString stringWithFormat:@"%.1f ms (budget %.0f ms)", failed, failedMs]);
+  MVJudgeTime(@"speed: Show Details opens all a failed replay said", opened < detailsMs, [NSString stringWithFormat:@"%.1f ms (budget %.0f ms)", opened, detailsMs]);
+  [window showFlow:@{@"on": @NO,
+                     @"starting": @NO,
+                     @"lines": @[]}];
   [window.nsWindow orderOut:nil];
 }
 
@@ -310,7 +347,7 @@ void MVCheckFlow(void) {
   checked[@"steps"] = @[@{@"says": @[@"Tap “%@”", @"Send"]}, @{@"says": @[@"Check that “%@” shows", @"Paid"],
                                                                @"by": @[@"by its words"]}];
   [pane show:checked];
-  MVCheck(@"flow: a check added stands apart from the touches around it, in the accent's colour, and says how it is found", [pane.rows[1].symbol isEqual:@"checkmark.seal"] && [pane.rows[1].tint isEqual:MVAccent()] && [pane.rows[0].tint isEqual:MVQuietColor()] && [pane.rows[1].detail isEqual:@"Step 2 · by its words"], pane.rows[1].detail);
+  MVCheck(@"flow: a check added stands apart from the touches around it, in the accent's colour, and says how it is found", [pane.rows[1].symbol isEqual:@"checkmark.seal"] && [MVColorParts(pane.rows[1].tint) isEqual:MVColorParts(MVAccent())] && [MVColorParts(pane.rows[0].tint) isEqual:MVColorParts(MVQuietColor())] && [pane.rows[1].detail isEqual:@"Step 2 · by its words"], pane.rows[1].detail);
   checkNaming(pane);
   checkReplay(pane);
   checkFailedInSight();
