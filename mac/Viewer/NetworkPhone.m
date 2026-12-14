@@ -1,6 +1,7 @@
 // The Network pane's iPhone over Wi-Fi card, on an iPhone: off until a person turns it on; then where appdyno's proxy
 // takes the phone on this Mac's network, the QR whose one-time code pairs the phone that opens it, the steps a person
-// takes on the phone in its own Settings' words, and whom it paired. Nothing here sets anything on the phone.
+// takes on the phone in its own Settings' words, and whom it paired. Paired, it folds to one line of whom, Unpair and its
+// switch, its details a click away. Nothing here sets anything on the phone.
 #import "NetworkPane.h"
 #import "Place.h"
 #import "Words.h"
@@ -51,7 +52,9 @@ static NSString *_Nullable textOf(id value) {
   NSPopUpButton *_servers;
   NSImageView *_qr;
   NSView *_where, *_qrRow;
-  NSButton *_unpair, *_fresh;
+  NSButton *_unpair, *_fresh, *_fold;
+  /// A person opened its details while paired, which it folds over by itself.
+  BOOL _open;
   NSStackView *_buttons;
   NSDictionary *_said;
   /// The address whose QR is drawn, or being drawn.
@@ -66,7 +69,21 @@ static NSString *_Nullable textOf(id value) {
     _switch.accessibilityLabel = MVWord(@"iPhone over Wi-Fi");
     _switch.target = self;
     _switch.action = @selector(switched:);
-    NSView *head = MVPlaceRow(MVText(@"iPhone over Wi-Fi", MVStyleStrong), @[_switch]);
+    _fold = [NSButton new];
+    _fold.bezelStyle = NSBezelStyleDisclosure;
+    [_fold setButtonType:NSButtonTypePushOnPushOff];
+    _fold.title = @"";
+    _fold.identifier = @"networkPhoneDetails";
+    _fold.accessibilityLabel = _fold.toolTip = MVWord(@"Show Details");
+    _fold.target = self;
+    _fold.action = @selector(folded:);
+    NSStackView *title = [NSStackView stackViewWithViews:@[_fold, MVText(@"iPhone over Wi-Fi", MVStyleStrong)]];
+    title.spacing = 2;
+    _paired = MVText(@"", MVStyleBody);
+    _paired.lineBreakMode = NSLineBreakByTruncatingTail;
+    _unpair = MVPlaceButton(@"Unpair", @"networkPhoneUnpair", self, @selector(unpair:));
+    // whom it paired and Unpair stand beside its switch, as one line once paired
+    NSView *head = MVPlaceRow(title, @[_paired, _unpair, _switch]);
     _about = MVParagraph(@"Lets this iPhone send its requests through appdyno's proxy on this Mac over Wi-Fi, with no cable. While it is on, this Mac listens on its network for the one iPhone that scans its QR.", MVStyleCallout);
     _about.textColor = MVQuietColor();
     _server = MVCodeText(@"");
@@ -98,17 +115,14 @@ static NSString *_Nullable textOf(id value) {
     NSStackView *qrRow = [NSStackView new];
     [qrRow addView:plate inGravity:NSStackViewGravityCenter];
     _qrRow = qrRow;
-    _paired = MVText(@"", MVStyleBody);
-    MVHoldContent(_paired);
     _note = MVPaneNote(@"");
     _note.maximumNumberOfLines = 0;
     _note.textColor = MVOrange();
     _steps = MVParagraph(@"", MVStyleSub);
-    _unpair = MVPlaceButton(@"Unpair", @"networkPhoneUnpair", self, @selector(unpair:));
     _fresh = MVPlaceButton(@"New QR", @"networkPhoneFresh", self, @selector(fresh:));
-    _buttons = [NSStackView stackViewWithViews:@[_unpair, _fresh]];
+    _buttons = [NSStackView stackViewWithViews:@[_fresh]];
     _buttons.spacing = 6;
-    _view = MVCard(MVPlaceColumn(@[head, _about, _where, _qrRow, _paired, _note, _steps, _buttons], 8), 12);
+    _view = MVCard(MVPlaceColumn(@[head, _about, _where, _qrRow, _note, _steps, _buttons], 8), 12);
     [self show:@{}];
   }
   return self;
@@ -127,9 +141,15 @@ static NSString *_Nullable textOf(id value) {
   NSString *url = textOf(phone[@"url"]), *paired = textOf(phone[@"paired"]), *address = textOf(phone[@"address"]), *fault = textOf(phone[@"fault"]);
   NSArray<NSString *> *addresses = [phone[@"addresses"] isKindOfClass:NSArray.class] ? phone[@"addresses"] : @[];
   _switch.state = on ? NSControlStateValueOn : NSControlStateValueOff;
+  // paired, its details fold away until a person opens them; unpaired, they stand
+  if (!on || !paired) _open = NO;
+  BOOL folded = on && paired && !_open;
+  _fold.hidden = !on || !paired;
+  _fold.state = folded ? NSControlStateValueOff : NSControlStateValueOn;
+  _fold.accessibilityLabel = _fold.toolTip = MVWord(folded ? @"Show Details" : @"Hide Details");
   _switch.enabled = on || addresses.count > 0;
   _about.hidden = on;
-  _where.hidden = !on;
+  _where.hidden = !on || folded;
   _server.stringValue = address ?: @"";
   _server.hidden = addresses.count > 1;
   _servers.hidden = addresses.count < 2;
@@ -139,7 +159,7 @@ static NSString *_Nullable textOf(id value) {
   }
   if (address) [_servers selectItemWithTitle:address];
   _port.stringValue = [phone[@"port"] isKindOfClass:NSNumber.class] ? [phone[@"port"] stringValue] : @"";
-  _qrRow.hidden = !on || !url;
+  _qrRow.hidden = !on || !url || folded;
   // what the camera reads, for the pointer
   _qr.toolTip = url;
   if (on && url) [self drawQr:url];
@@ -161,9 +181,9 @@ static NSString *_Nullable textOf(id value) {
   }
   _steps.stringValue = [steps componentsJoinedByString:@"\n"];
   // set up once, the steps give the room to a capture's list
-  _steps.hidden = !on || _compact;
+  _steps.hidden = !on || _compact || folded;
   _unpair.hidden = !paired;
-  _fresh.hidden = !on || url;
+  _fresh.hidden = !on || url || folded;
   _buttons.hidden = _unpair.hidden && _fresh.hidden;
 }
 
@@ -193,6 +213,16 @@ static NSString *_Nullable textOf(id value) {
 
 - (NSImage *)qr {
   return _qr.image;
+}
+
+- (BOOL)folded {
+  return !_fold.hidden && _fold.state == NSControlStateValueOff;
+}
+
+/// Its details opened or folded again by a person.
+- (void)folded:(id)sender {
+  _open = _fold.state == NSControlStateValueOn;
+  [self show:_said];
 }
 
 - (NSString *)said {

@@ -68,8 +68,21 @@ void MVCheckNetworkPhone(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
   MVCheck(@"phone: another address chosen turns it on there", [sent.lastObject isEqual:(@{@"op": @"control", @"name": @"networkPhone", @"act": @"on", @"address": @"198.51.100.4"})], [sent.lastObject description]);
   [pane show:onWith(nil, @"192.0.2.30")];
   NSButton *unpair = MVFindControl(card.view, @"networkPhoneUnpair"), *fresh = MVFindControl(card.view, @"networkPhoneFresh");
-  MVCheck(@"phone: paired, it says whom and that the phone has no network through it while no capture runs, and offers Unpair and a new QR in place of the QR", [card.said containsString:MVFormat(@"Paired: %@", @[@"192.0.2.30"])] && [card.said containsString:MVWord(@"While no capture runs, the iPhone's requests through this Mac fail: start one above, or turn its proxy off.")] && qrRow.isHiddenOrHasHiddenAncestor && MVStands(unpair, pane) && MVStands(fresh, pane), card.said);
+  NSView *paired = [card valueForKey:@"_paired"], *toggled = [card valueForKey:@"_switch"];
+  // one line: whom, Unpair and the switch side by side
+  BOOL line = fabs(NSMidY([paired convertRect:paired.bounds toView:nil]) - NSMidY([toggled convertRect:toggled.bounds toView:nil])) < 2 && fabs(NSMidY([unpair convertRect:unpair.bounds toView:nil]) - NSMidY([toggled convertRect:toggled.bounds toView:nil])) < 2;
+  MVCheck(@"phone: paired, it folds to one line of whom it paired, Unpair and its switch, and says the phone has no network through it while no capture runs", card.folded && line && [card.said containsString:MVFormat(@"Paired: %@", @[@"192.0.2.30"])] && [card.said containsString:MVWord(@"While no capture runs, the iPhone's requests through this Mac fail: start one above, or turn its proxy off.")] && qrRow.isHiddenOrHasHiddenAncestor && where.isHiddenOrHasHiddenAncestor && MVStands(unpair, pane) && fresh.isHiddenOrHasHiddenAncestor, card.said);
   MVLook(window, @"phone-paired");
+  [window pokeClick:@"networkPhoneDetails"];
+  MVPump(0.1);
+  MVCheck(@"phone: its details, clicked open, show where it listens and a new QR in place of the QR, and stay open as it is told again", !card.folded && MVStands(where, pane) && MVStands(fresh, pane), nil);
+  [pane show:onWith(nil, @"192.0.2.30")];
+  BOOL stays = !card.folded;
+  [window pokeClick:@"networkPhoneDetails"];
+  MVPump(0.1);
+  MVCheck(@"phone: and fold again", stays && card.folded, nil);
+  [window pokeClick:@"networkPhoneDetails"];
+  MVPump(0.1);
   [sent removeAllObjects];
   [window pokeClick:@"networkPhoneUnpair"];
   [window pokeClick:@"networkPhoneFresh"];

@@ -13,6 +13,8 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nonatomic, readonly) NSView *view;
 /// While a capture runs the steps give their room to its list.
 @property(nonatomic) BOOL compact;
+/// Paired, it stands as one line, its details folded under it till a person opens them.
+@property(nonatomic, readonly) BOOL folded;
 /// The QR shown, how many were begun, one for each code, and how long the last took to make, in ms, off the main thread.
 @property(nonatomic, readonly, nullable) NSImage *qr;
 @property(nonatomic, readonly) NSUInteger made;
