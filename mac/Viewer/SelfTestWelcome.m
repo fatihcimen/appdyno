@@ -304,6 +304,46 @@ static void checkTurkish(void) {
   MVResetFirstRun();
 }
 
+@interface MVWelcomeStage (Alone)
+- (void)alone:(NSUInteger)showing;
+@end
+
+/// A movie that shows no dragon after the word was drawn: the word goes to the room's middle in a quarter second, and at
+/// once where less motion is asked.
+static void checkAloneLate(NSString *_Nullable fixtures) {
+  NSString *name = @"welcome: a movie that shows no dragon after its word was drawn takes the word to the middle in a quarter second, at once with less motion";
+  NSURL *movie = MVTestWelcomeMovie(fixtures);
+  if (!movie) return MVSkip(name, @"no movie beside the fixtures");
+  MVResetFirstRun();
+  MVWelcomeMovie(movie);
+  NSMutableArray<NSString *> *said = [NSMutableArray array];
+  BOOL right = YES;
+  for (NSNumber *still in @[@NO, @YES]) {
+    MVHoldStill(still.boolValue);
+    MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+    [hub show:@{@"devices": @[],
+                @"kinds": kinds(YES, YES)}];
+    [hub openWelcome:nil];
+    MVPump(0.2);
+    [hub.room.window layoutIfNeeded];
+    MVWelcomeStage *stage = [hub.welcomePage valueForKey:@"_stage"];
+    CALayer *art = [stage valueForKey:@"_art"];
+    double before = art.position.x;
+    [stage alone:[[stage valueForKey:@"_showing"] unsignedIntegerValue]];
+    [hub.room.window layoutIfNeeded];
+    CAAnimation *glide = [art animationForKey:@"position"];
+    BOOL moved = art.position.x != before, timed = still.boolValue ? glide == nil : fabs(glide.duration - 0.25) < 0.01;
+    right = right && moved && timed;
+    [said addObject:[NSString stringWithFormat:@"%@: from %.1f to %.1f, %@", still.boolValue ? @"still" : @"moving", before, art.position.x, glide ? [NSString stringWithFormat:@"in %.2f s", glide.duration] : @"at once"]];
+    [hub skipWelcome:nil];
+    MVPump(0.3);
+  }
+  MVHoldStill(NO);
+  MVWelcomeMovie(nil);
+  MVResetFirstRun();
+  MVCheck(name, right, [said componentsJoinedByString:@"; "]);
+}
+
 /// The standing dragon's left and right on the stage, in its points, by what has any alpha in the frame its still is.
 static BOOL dragonAcross(NSURL *movie, double *left, double *right) {
   AVAssetImageGenerator *frames = [AVAssetImageGenerator assetImageGeneratorWithAsset:[AVURLAsset assetWithURL:movie]];
@@ -399,6 +439,7 @@ void MVCheckWelcome(NSString *fixtures) {
   checkTurkish();
   checkMovie(fixtures);
   checkCentred(fixtures);
+  checkAloneLate(fixtures);
   MVCheckTips();
   MVPump(0.2);
 }

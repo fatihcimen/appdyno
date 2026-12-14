@@ -14,6 +14,8 @@ static const NSPoint kMouth = {190, 167};
 static const double kWordLeft = 214, kWordMiddle = 140, kWordSize = 50, kWordEnd = 28;
 /// When in the movie the fire burns: the clip's own times, from where it starts in the movie.
 static const double kFireFrom = 2.05, kFireUntil = 2.38;
+/// How long the word takes to its new place, where a movie that showed no dragon leaves it alone after it was drawn.
+static const NSTimeInterval kGlide = 0.25;
 /// The movie ends at 3.6 s: its still is a frame before.
 const double MVWelcomeStill = 3.55;
 /// Where the dragon stands on the stage once it has landed, from its left to its right, as the alpha of the movie's last
@@ -72,6 +74,8 @@ static NSColor *here(NSColor *color) {
   NSUInteger _showing;
   /// No dragon stands beside the word: there is no movie, or it showed none.
   BOOL _alone;
+  /// The word has been put in its place since this showing began; and it is to go to a new one where a person sees it go.
+  BOOL _placed, _glides;
 }
 
 - (instancetype)init {
@@ -92,12 +96,16 @@ static NSColor *here(NSColor *color) {
   // whole, where the room gives it less than its own size either way
   double scale = MIN(1, MIN(self.bounds.size.width / MVWelcomeWide, self.bounds.size.height / MVWelcomeTall));
   [CATransaction begin];
-  [CATransaction setDisableActions:YES];
+  [CATransaction setDisableActions:!_glides];
+  [CATransaction setAnimationDuration:kGlide];
+  [CATransaction setAnimationTimingFunction:[CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseInEaseOut]];
   // what stands is centred on the room: the word alone, or the dragon and its word as one
   double word = _dim.bounds.size.width, from = _alone ? kWordLeft : MIN(kDragonLeft, kWordLeft), to = MAX(_alone ? 0 : kDragonRight, kWordLeft + word);
   _art.position = CGPointMake(NSMidX(self.bounds) + (MVWelcomeWide - from - to) / 2 * scale, NSMidY(self.bounds));
   _art.transform = CATransform3DMakeScale(scale, scale, 1);
   [CATransaction commit];
+  _glides = NO;
+  _placed = _dim != nil;
 }
 
 - (void)viewDidChangeEffectiveAppearance {
@@ -114,6 +122,7 @@ static NSColor *here(NSColor *color) {
   NSURL *movie = movieURL();
   BOOL moves = movie && MVMoves();
   _alone = !movie;
+  _placed = NO;
   CGRect all = CGRectMake(0, 0, MVWelcomeWide, MVWelcomeTall);
   if (moves) {
     // its player comes as the movie is read
@@ -158,10 +167,12 @@ static NSColor *here(NSColor *color) {
   self.needsLayout = YES;
 }
 
-/// A movie that showed no dragon: the word stands alone, centred.
+/// A movie that showed no dragon: the word stands alone, centred. Drawn already, it goes there where a person sees it go,
+/// unless they asked for less motion; before it is drawn, it is put there.
 - (void)alone:(NSUInteger)showing {
   if (showing != _showing) return;
   _alone = YES;
+  _glides = _placed && MVMoves();
   self.needsLayout = YES;
 }
 
