@@ -129,6 +129,45 @@ static void checkTold(MVApp *app, MVHub *hub, NSMutableArray<NSDictionary *> *sa
   MVCheck(@"kept: a window asked for on a kept device brings it forward", raised && rootOf(bWindow).superview == room && [app stageNamed:@"kept-a"].isKept, nil);
 }
 
+/// A device chosen away from as its Device pane's rows come: none come while it is away, a moment with its Inspector
+/// hidden in the room or past the Inspector's going, and chosen again it stands with them all, as the parent read the
+/// device meanwhile.
+static void checkRowsWait(MVApp *app, MVHub *hub) {
+  for (NSArray *round in @[@[@"kept-b", @"kept-a", @0.2], @[@"kept-a", @"kept-b", @1.0]]) {
+    NSString *serial = round[0], *other = round[1];
+    double away = [round[2] doubleValue];
+    [hub choose:serial];
+    MVPump(0.1);
+    MVWindow *window = windowOf(app, serial);
+    [window showPane:MVPaneDevice];
+    MVDevicePane *pane = window.inspector.device;
+    // its first rows, and the other device chosen while the rest are to come
+    for (int pass = 0; pass < 2000 && ![[pane valueForKey:@"_steps"] integerValue]; pass++) CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.001, false);
+    NSInteger steps = [[pane valueForKey:@"_steps"] integerValue];
+    BOOL midway = steps == 1 && !MVFindControl(pane, @"devicePresetSave").window;
+    [hub choose:other];
+    MVPump(away);
+    BOOL waited = [[pane valueForKey:@"_steps"] integerValue] == steps && !MVFindControl(pane, @"devicePresetSave").window && (pane.window == nil) == (away > 0.5);
+    // what the parent read of it meanwhile
+    NSArray *read = @[@{@"name": @"dark_mode",
+                        @"value": @"on",
+                        @"on": @YES}];
+    [pane show:@{@"op": @"answer",
+                 @"name": @"device",
+                 @"platform": @"android",
+                 @"read": @YES,
+                 @"conditions": read}];
+    [hub choose:serial];
+    MVPumpUntil(3, ^BOOL {
+      return ![pane valueForKey:@"_later"] && !MVPassesDue();
+    });
+    NSButton *dark = MVFindControl(pane, @"condition:dark_mode");
+    BOOL whole = MVFindControl(pane, @"devicePresetSave").window && dark.window && dark.state == NSControlStateValueOn && [[pane shown:@"dark_mode"] isEqual:@"on"];
+    MVCheck([NSString stringWithFormat:@"kept: a device chosen away from as its Device pane's rows come, %@, adds none meanwhile, and chosen again stands with them all, as the device reads", away > 0.5 ? @"past its Inspector's going" : @"for a moment"], midway && waited && whole,
+            [NSString stringWithFormat:@"midway %d (%ld passes), waited %d, whole %d, in a window %d", midway, (long)steps, waited, whole, pane.window != nil]);
+  }
+}
+
 /// A device left while its stream opened: it comes kept, and chosen it stands as one kept after it was shown.
 static void checkFromStart(MVApp *app, MVHub *hub) {
   NSView *room = hub.room;
@@ -223,6 +262,7 @@ void MVCheckKept(void) {
   NSArray<NSString *> *ofIt = saidOf(said, @"kept-a");
   MVCheck(@"kept: chosen again, the window tells the parent its choice and that a picture stands, and nothing else of it",
           chose(said, @"kept-a") && [ofIt containsObject:@"first"] && ![ofIt containsObject:@"closed"] && ![ofIt containsObject:@"lost"], [ofIt componentsJoinedByString:@"|"]);
+  checkRowsWait(app, hub);
   checkTold(app, hub, said, b);
   checkFromStart(app, hub);
   checkPhone(app, hub, said);

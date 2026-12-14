@@ -140,12 +140,14 @@ static const double kTabsInset = 10, kInset = 16;
 
 - (void)placeChosen {
   // in the pass after its Inspector, which a device chosen again brings back in the click's own: its Views pane, joining
-  // the window's layout there, held that pass 21 ms more
+  // the window's layout there, held that pass 21 ms more. One made as its device left stands then too
   __weak MVInspector *weak = self;
   MVInPasses(@[^{
     MVInspector *me = weak;
-    NSView *shown = me ? me->_panes[me->_chosen] : nil;
-    if (me.superview && !me.hidden && shown && !shown.superview && shown != me->_unplaced) [me place:shown];
+    if (!me.superview || me.hidden) return;
+    [me placeUnplaced];
+    NSView *shown = me->_panes[me->_chosen];
+    if (shown && !shown.superview) [me place:shown];
   }]);
 }
 
@@ -303,12 +305,13 @@ static const double kTabsInset = 10, kInset = 16;
     ]];
   }
   // one made now stands in the pass after, or as soon as anything asks for it: made, laid out and drawn in one pass, the
-  // Network pane's first show held a hub's main thread 27 to 50 ms
+  // Network pane's first show held a hub's main thread 27 to 50 ms. Its device gone from the room by then, it stands as
+  // the device is back: in the pass after the next device's choice, the Data pane's first layout was that pass's
   if (!shown.superview && !made) {
     [self placeUnplaced];
     _unplaced = shown;
     MVInPasses(@[^{
-      [self placeUnplaced];
+      if (!self.hidden) [self placeUnplaced];
     }]);
   } else if (!shown.superview) [self place:shown];
   // the Send panel's are its own to show

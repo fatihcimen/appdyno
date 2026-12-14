@@ -44,8 +44,8 @@ static void addSection(NSStackView *column, NSView *heading, NSView *card) {
   NSButton *_apply, *_save;
   NSTextField *_presetName;
   NSString *_platform;
-  /// What it adds once first in a window, a pass at a time.
-  NSArray<dispatch_block_t> *_later;
+  /// What it adds once first in a window, a pass at a time, while none is asked for.
+  NSMutableArray<dispatch_block_t> *_later;
   /// The passes its rows took to come, for the self test.
   NSInteger _steps;
 }
@@ -133,18 +133,30 @@ static void addSection(NSStackView *column, NSView *heading, NSView *card) {
 
 - (void)viewDidMoveToWindow {
   [super viewDidMoveToWindow];
-  if (!self.window || !_later) return;
-  NSMutableArray<dispatch_block_t> *parts = [_later mutableCopy];
+  [self addLater];
+}
+
+/// Its Inspector back with its device, which left the room before all its rows came.
+- (void)viewDidUnhide {
+  [super viewDidUnhide];
+  [self addLater];
+}
+
+/// What is still to come, from the next pass.
+- (void)addLater {
+  NSMutableArray<dispatch_block_t> *parts = _later;
   _later = nil;
   __weak MVDevicePane *weak = self;
-  MVInPasses(@[^{
-    [weak addParts:parts];
-  }]);
+  if (parts) MVInPasses(@[^{ [weak addParts:parts]; }]);
 }
 
 /// As many of the parts left as take this pass kPassCpuMs of the main thread with their layout, and the rest on the
-/// next wake: one a pass held a simulator's pane unfilled 1.8 s after it opened.
+/// next wake: one a pass held a simulator's pane unfilled 1.8 s after it opened. Its Inspector hidden, as its device left
+/// the room, it keeps them until it is back: they came on in the passes of the next device's choice, one 12 ms more.
 - (void)addParts:(NSMutableArray<dispatch_block_t> *)parts {
+  _later = parts;
+  if (!self.window || self.superview.hidden) return;
+  _later = nil;
   _steps++;
   double from = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) / 1e6;
   while (parts.count) {
@@ -154,11 +166,8 @@ static void addSection(NSStackView *column, NSView *heading, NSView *card) {
     [self layoutSubtreeIfNeeded];
     if (clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) / 1e6 - from >= kPassCpuMs) break;
   }
-  if (!parts.count) return;
-  __weak MVDevicePane *weak = self;
-  MVInPasses(@[^{
-    [weak addParts:parts];
-  }]);
+  _later = parts.count ? parts : nil;
+  [self addLater];
 }
 
 /// Every condition as the device reads it now, asked again each time the pane shows: an agent may have changed any.
