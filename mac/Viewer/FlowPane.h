@@ -9,6 +9,11 @@ NS_ASSUME_NONNULL_BEGIN
 /// What its replay button says, and whether it can be pressed.
 - (NSString *)replayTitle;
 - (BOOL)replayEnabled;
+/// The Export menu's: a save panel for the YAML, the YAML written to `file` as the panel's choice sends it, and the line
+/// that runs the flow in CI copied.
+- (void)exportYaml:(nullable id)sender;
+- (void)exportTo:(NSString *)file;
+- (void)copyCI:(nullable id)sender;
 @end
 
 /// A recording's line: what it records, its steps, how many of them to look at, and the time since it began, where known.
@@ -23,5 +28,9 @@ NSString *MVStepWords(NSArray *says);
 MVRow *MVFlowRow(NSDictionary *step, NSUInteger i, BOOL replaying);
 /// Seconds with one decimal, as a step's time is said.
 NSString *MVFlowSeconds(id ms);
+/// The Export menu: Export as Maestro YAML… asks `target` to `exportYaml:`, and Copy CI Command to `copyCI:`.
+NSPopUpButton *MVFlowExportMenu(id target);
+/// A save panel on `window` for the YAML of the flow `flow`, beside it by default: `then` takes the file chosen.
+void MVFlowPickYaml(NSWindow *window, NSString *flow, void (^then)(NSString *file));
 
 NS_ASSUME_NONNULL_END

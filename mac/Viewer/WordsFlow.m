@@ -87,6 +87,12 @@ const MVWordRow MVWordTableFlow[] = {
     {"Stop saves it %@ as a flow file", "Durdur, onu %@ bir flow dosyası olarak kaydeder"},
     {"to the Desktop", "Masaüstüne"},
     {"in the goal's folder", "hedefin klasörüne"},
+    // the saved flow, exported by the agent's own export, and the line that runs it in CI
+    {"Export as Maestro YAML…", "Maestro YAML Olarak Dışa Aktar…"},
+    {"Copy CI Command", "CI Komutunu Kopyala"},
+    {"Exports the saved flow as Maestro YAML, or copies the command that runs it in CI", "Kaydedilen flow'u Maestro YAML olarak dışa aktarır ya da onu CI'da çalıştıran komutu kopyalar"},
+    {"Copies the command that runs this flow in CI", "Bu flow'u CI'da çalıştıran komutu kopyalar"},
+    {"Exported as %@", "%@ olarak dışa aktarıldı"},
     // how a replay finds what a step acts on
     {"by its words", "sözcükleriyle"},
     {"by its id %@", "%@ kimliğiyle"},

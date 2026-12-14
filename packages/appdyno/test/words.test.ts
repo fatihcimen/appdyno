@@ -452,6 +452,9 @@ describe('the table of words', () => {
       'What is in front has no name: a replay must start there',
       'A measure restarts the app: stop the recording first',
       'Nothing was recorded',
+      // the Flow pane's Export menu, as the toast under the toolbar says what it did
+      'Exported as a b.yaml',
+      'Copied',
     ];
     expect(said.filter((w) => !known(w))).toEqual([]);
   });

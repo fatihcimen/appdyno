@@ -55,6 +55,7 @@ NSString *MVStepWords(NSArray *says) {
 @implementation MVFlowPane {
   MVAccentButton *_record, *_replay;
   MVSymbolButton *_reveal;
+  NSPopUpButton *_export;
   NSTextField *_state, *_end, *_what, *_kind, *_does, *_contrast;
   /// All a failed replay said, as an agent reads it, under Show Details: where in the file, what the screen showed.
   NSTextField *_detail;
@@ -87,7 +88,8 @@ NSString *MVStepWords(NSArray *says) {
     _reveal = [MVSymbolButton buttonNamed:@"flowReveal" symbol:@"folder" size:14 label:@"Show in Finder" target:self action:@selector(reveal:)];
     NSView *gap = [NSView new];
     [gap setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
-    NSStackView *acts = [NSStackView stackViewWithViews:@[_record, _replay, gap, _reveal]];
+    _export = MVFlowExportMenu(self);
+    NSStackView *acts = [NSStackView stackViewWithViews:@[_record, _replay, gap, _export, _reveal]];
     acts.spacing = 8;
     _state = MVPaneNote(@"");
     // its time ticks in place
@@ -245,7 +247,7 @@ NSString *MVStepWords(NSArray *says) {
   _replay.title = MVWord(_replaying ? @"Stop" : @"Replay");
   _replay.enabled = _file && !_on && !_starting;
   _replay.hidden = !_file && !_replaying;
-  _reveal.hidden = !_file || _on;
+  _reveal.hidden = _export.hidden = !_file || _on;
   NSArray *steps = [m[@"steps"] isKindOfClass:NSArray.class] ? m[@"steps"] : @[];
   _since = _on && [m[@"since"] isKindOfClass:NSNumber.class] ? [NSDate dateWithTimeIntervalSince1970:[m[@"since"] doubleValue] / 1000] : nil;
   _recorded = _on ? steps : nil;
@@ -323,6 +325,24 @@ NSString *MVStepWords(NSArray *says) {
 - (void)replay:(id)sender {
   if (_replaying) return MVEmitFrom(self, @{@"op": @"control", @"name": @"replayStop"});
   if (_file) MVEmitFrom(self, @{@"op": @"control", @"name": @"replayFlow", @"file": _file});
+}
+
+/// A window kept behind opens no panel: its test names the file.
+- (void)exportYaml:(id)sender {
+  if (!_file || !self.window) return;
+  if (MVPlaceIsBehind()) return MVOpenOutside(@"save panel");
+  __weak MVFlowPane *weak = self;
+  MVFlowPickYaml(self.window, _file, ^(NSString *file) {
+    [weak exportTo:file];
+  });
+}
+
+- (void)exportTo:(NSString *)file {
+  if (_file) MVEmitFrom(self, @{@"op": @"control", @"name": @"exportFlow", @"file": _file, @"to": file});
+}
+
+- (void)copyCI:(id)sender {
+  if (_file) MVEmitFrom(self, @{@"op": @"control", @"name": @"copyFlowCI", @"file": _file});
 }
 
 - (void)reveal:(id)sender {

@@ -172,7 +172,7 @@ static void checkFailedInSight(void) {
 
 void MVCheckFlowSpeed(void) {
   // the measurement and a fifth, rounded up
-  const double recordedMs = 100, failedMs = 100, detailsMs = 100;
+  const double recordedMs = 100, failedMs = 100, detailsMs = 100, exportMs = 100;
   MVWindow *window = flowWindow();
   MVFlowPane *pane = window.inspector.flow;
   NSMutableArray *many = [NSMutableArray array];
@@ -192,6 +192,13 @@ void MVCheckFlowSpeed(void) {
   double opened = MVShownMs(window.nsWindow, ^{
     [details performClick:nil];
   });
+  NSPopUpButton *export = (NSPopUpButton *)MVFindControl(pane, @"flowExport");
+  MVTapEmits(^(__unused NSDictionary *message){});
+  double asked = MVShownMs(window.nsWindow, ^{
+    [export.menu performActionForItemAtIndex:[export.menu indexOfItemWithRepresentedObject:@"flowCopyCI"]];
+  });
+  MVTapEmits(nil);
+  MVJudgeTime(@"speed: the Export menu's Copy CI Command asks for the line", asked < exportMs, [NSString stringWithFormat:@"%.1f ms (budget %.0f ms)", asked, exportMs]);
   MVJudgeTime(@"speed: the Flow Recording pane shows a recording of 500 steps, each saying how it is found", recorded < recordedMs, [NSString stringWithFormat:@"%.1f ms (budget %.0f ms)", recorded, recordedMs]);
   MVJudgeTime(@"speed: a replay failed, its step brought into sight", failed < failedMs, [NSString stringWithFormat:@"%.1f ms (budget %.0f ms)", failed, failedMs]);
   MVJudgeTime(@"speed: Show Details opens all a failed replay said", opened < detailsMs, [NSString stringWithFormat:@"%.1f ms (budget %.0f ms)", opened, detailsMs]);
