@@ -17,5 +17,11 @@ NSString *MVRecordingSaid(NSArray *steps, NSDate *_Nullable since);
 NSTimer *_Nullable MVEverySecond(NSTimer *_Nullable tick, BOOL on, dispatch_block_t each);
 /// A step of a flow as the pane says it: the row of words the parent named, with what goes in its places.
 NSString *MVStepWords(NSArray *says);
+@class MVRow;
+/// A step as the Flow pane lists it, the `i`th: what it does, then its outcome in a replay, else why to look at it, else
+/// its number and when it was recorded.
+MVRow *MVFlowRow(NSDictionary *step, NSUInteger i, BOOL replaying);
+/// Seconds with one decimal, as a step's time is said.
+NSString *MVFlowSeconds(id ms);
 
 NS_ASSUME_NONNULL_END

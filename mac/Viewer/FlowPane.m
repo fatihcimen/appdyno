@@ -21,18 +21,6 @@ static NSString *roleWords(NSString *role) {
   return MVWord(words[role] ?: @"Element");
 }
 
-/// A step's symbol, by the first word of what it does: a touch, typing, a check, a wait, a gesture.
-static NSString *symbolOf(NSString *says) {
-  NSString *first = [says componentsSeparatedByString:@" "].firstObject ?: @"";
-  NSDictionary *symbols = @{@"Tap": @"hand.tap", @"Double-tap": @"hand.tap", @"Touch": @"hand.point.up", @"Type": @"keyboard", @"Press": @"keyboard", @"Open": @"arrow.up.forward.app", @"Close": @"xmark.app", @"Swipe": @"hand.draw", @"Scroll": @"hand.draw", @"Drag": @"hand.draw", @"Check": @"checkmark.seal", @"Wait": @"clock", @"Hide": @"keyboard.chevron.compact.down"};
-  return symbols[first] ?: @"circle.dashed";
-}
-
-/// Seconds with one decimal, as a step's time is said.
-static NSString *seconds(id ms) {
-  return MVDecimal([ms doubleValue] / 1000);
-}
-
 NSString *MVRecordingSaid(NSArray *steps, NSDate *since) {
   NSUInteger look = [[steps valueForKey:@"note"] indexesOfObjectsPassingTest:^BOOL(id note, __unused NSUInteger i, __unused BOOL *stop) {
                       return [note isKindOfClass:NSString.class];
@@ -200,42 +188,6 @@ NSString *MVStepWords(NSArray *says) {
   return _replay.enabled && !_replay.hidden;
 }
 
-/// A step as the list shows it: what it does, then its outcome in a replay, else why to look at it, else its number and
-/// when it was recorded.
-- (MVRow *)rowOf:(NSDictionary *)step at:(NSUInteger)i replaying:(BOOL)replaying {
-  MVRow *row = [MVRow new];
-  NSArray *says = [step[@"says"] isKindOfClass:NSArray.class] ? step[@"says"] : @[];
-  row.title = MVStepWords(says);
-  NSString *ran = [step[@"ran"] description], *note = [step[@"note"] description];
-  NSString *number = MVFormat(@"Step %@", @[@(i + 1).stringValue]);
-  row.symbol = symbolOf([says.firstObject description] ?: @"");
-  row.tint = MVQuietColor();
-  if (replaying) {
-    NSDictionary *said = @{@"running": @"Running", @"skipped": @"Not run on this platform"};
-    row.detail = MVWord(said[ran] ?: @"Not run");
-    if ([ran isEqual:@"passed"]) row.detail = MVFormat(@"Passed in %@ s", @[seconds(step[@"ms"])]);
-    if ([ran isEqual:@"failed"]) row.detail = MVFormat(@"Failed after %@ s", @[seconds(step[@"ms"])]);
-    NSDictionary *marks = @{@"passed": @[@"checkmark.circle.fill", MVGreen()], @"failed": @[@"xmark.circle.fill", MVRed()], @"running": @[@"play.circle.fill", MVAccent()]};
-    if (marks[ran]) {
-      row.symbol = marks[ran][0];
-      row.tint = marks[ran][1];
-    }
-  } else if (note.length) {
-    row.detail = MVSentence(note);
-    row.symbol = @"exclamationmark.triangle.fill";
-    row.tint = MVOrange();
-  } else {
-    double at = [step[@"at"] doubleValue] / 1000;
-    row.detail = step[@"at"] ? [NSString stringWithFormat:@"%@ · %d:%02d", number, (int)at / 60, (int)at % 60] : number;
-  }
-  row.help = [@[number, row.title, row.detail] componentsJoinedByString:@"\n"];
-  row.key = @(i + 1).stringValue;
-  row.identity = row.key;
-  // its name, which the field shows as the step is chosen
-  row.entry = step;
-  return row;
-}
-
 /// The line under the buttons: a replay's place and outcome, a recording's count, or where the flow was saved.
 - (NSString *)stateOf:(NSDictionary *)m steps:(NSArray *)steps {
   NSDictionary *run = [m[@"run"] isKindOfClass:NSDictionary.class] ? m[@"run"] : nil;
@@ -243,7 +195,7 @@ NSString *MVStepWords(NSArray *says) {
   NSUInteger at = [[steps valueForKey:@"ran"] indexOfObject:[state isEqual:@"running"] ? @"running" : @"failed"];
   NSString *total = @(steps.count).stringValue, *place = @(at == NSNotFound ? 1 : at + 1).stringValue;
   if ([state isEqual:@"running"]) return MVFormat(@"Replaying step %@ of %@", @[place, total]);
-  if ([state isEqual:@"passed"]) return MVFormat(@"Replay passed: %@ steps in %@ s", @[total, seconds(run[@"ms"])]);
+  if ([state isEqual:@"passed"]) return MVFormat(@"Replay passed: %@ steps in %@ s", @[total, MVFlowSeconds(run[@"ms"])]);
   if ([state isEqual:@"stopped"]) return MVWord(@"Replay stopped");
   if ([state isEqual:@"failed"]) {
     NSString *failed = MVFormat(@"Replay failed at step %@", @[place]);
@@ -283,7 +235,7 @@ NSString *MVStepWords(NSArray *says) {
   _end.hidden = !_end.stringValue.length;
   NSMutableArray<MVRow *> *rows = [NSMutableArray array];
   [steps enumerateObjectsUsingBlock:^(NSDictionary *step, NSUInteger i, __unused BOOL *stop) {
-    if ([step isKindOfClass:NSDictionary.class]) [rows addObject:[self rowOf:step at:i replaying:ran]];
+    if ([step isKindOfClass:NSDictionary.class]) [rows addObject:MVFlowRow(step, i, ran)];
   }];
   NSString *chosen = _steps.selected.key;
   BOOL followed = _followed;
