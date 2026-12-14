@@ -307,7 +307,7 @@ const MVWordRow MVWordTable[] = {
     {"Asserts", "Doğrular"},
     {"Steps", "Adımlar"},
     {"Reading the screen. The first time, this starts the device agent.", "Ekran okunuyor. İlk seferde bu işlem cihaz ajanını başlatır."},
-    {"Recording: %@ steps, %@ to look at", "Kaydediliyor: %1$@ adım, bakılacak %2$@ adım"},
+    {"Recording this device: %@ steps, %@ to look at", "Bu cihaz kaydediliyor: %1$@ adım, bakılacak %2$@ adım"},
     {"Saved to the Desktop: %@ steps", "Masaüstüne kaydedildi: %@ adım"},
     {"Saved to the Desktop: %@ steps, %@ to look at", "Masaüstüne kaydedildi: %1$@ adım, bakılacak %2$@ adım"},
     {"%@ is in front: a replay must start there", "Önde %@ var: yeniden oynatma da oradan başlamalı"},

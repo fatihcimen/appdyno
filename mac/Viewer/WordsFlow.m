@@ -79,8 +79,8 @@ const MVWordRow MVWordTableFlow[] = {
     {"Did not show in %@ s", "%@ sn içinde görünmedi"},
     {"It showed", "Göründü"},
     {"It did not show", "Görünmedi"},
-    {"Recording: %@ steps", "Kaydediliyor: %@ adım"},
-    {"Recording: one step", "Kaydediliyor: bir adım"},
+    {"Recording this device: %@ steps", "Bu cihaz kaydediliyor: %@ adım"},
+    {"Recording this device: one step", "Bu cihaz kaydediliyor: bir adım"},
     {"Saved as %@", "%@ adıyla kaydedildi"},
     // under the pointer
     {"Touch", "Dokun"},

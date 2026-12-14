@@ -33,6 +33,32 @@ static NSString *seconds(id ms) {
   return MVDecimal([ms doubleValue] / 1000);
 }
 
+NSString *MVRecordingSaid(NSArray *steps, NSDate *since) {
+  NSUInteger look = [[steps valueForKey:@"note"] indexesOfObjectsPassingTest:^BOOL(id note, __unused NSUInteger i, __unused BOOL *stop) {
+                      return [note isKindOfClass:NSString.class];
+                    }].count;
+  NSString *count = @(steps.count).stringValue;
+  NSString *said = look ? MVFormat(@"Recording this device: %@ steps, %@ to look at", @[count, @(look).stringValue]) : steps.count == 1 ? MVWord(@"Recording this device: one step")
+                                                                                                                                        : MVFormat(@"Recording this device: %@ steps", @[count]);
+  if (!since) return said;
+  // as a step's time is said, from the recording's start
+  long s = MAX(0, (long)[MVNow() timeIntervalSinceDate:since]);
+  return [NSString stringWithFormat:@"%@ · %ld:%02ld", said, s / 60, s % 60];
+}
+
+NSTimer *MVEverySecond(NSTimer *tick, BOOL on, dispatch_block_t each) {
+  if (on == (tick != nil)) return tick;
+  [tick invalidate];
+  if (!on) return nil;
+  NSTimer *every = [NSTimer scheduledTimerWithTimeInterval:1
+                                                   repeats:YES
+                                                     block:^(__unused NSTimer *timer) {
+                                                       each();
+                                                     }];
+  every.tolerance = 0.1;
+  return every;
+}
+
 NSString *MVStepWords(NSArray *says) {
   if (!says.count) return @"";
   return MVFormat([says.firstObject description], [says subarrayWithRange:NSMakeRange(1, says.count - 1)]);
@@ -53,6 +79,10 @@ NSString *MVStepWords(NSArray *says) {
   NSString *_nameOf;
   NSDictionary *_element;
   BOOL _on, _starting, _replaying, _followed;
+  /// While it records, when it began and its steps, which its line counts each second it is in a window.
+  NSDate *_since;
+  NSArray *_recorded;
+  NSTimer *_tick;
 }
 
 - (instancetype)initWithFrame:(NSRect)frame target:(id)target {
@@ -67,6 +97,8 @@ NSString *MVStepWords(NSArray *says) {
     NSStackView *acts = [NSStackView stackViewWithViews:@[_record, _replay, gap, _reveal]];
     acts.spacing = 8;
     _state = MVPaneNote(@"");
+    // its time ticks in place
+    _state.font = [NSFont monospacedDigitSystemFontOfSize:_state.font.pointSize weight:NSFontWeightRegular];
     _state.maximumNumberOfLines = 0;
     _state.preferredMaxLayoutWidth = kWordsWide;
     _end = MVPaneNote(@"");
@@ -219,14 +251,7 @@ NSString *MVStepWords(NSArray *says) {
     return why.count ? [NSString stringWithFormat:@"%@\n%@", failed, MVCapitalized(MVStepWords(why))] : failed;
   }
   if (_starting) return MVWord(@"Reading the screen. The first time, this starts the device agent.");
-  if (_on) {
-    NSUInteger look = [[steps valueForKey:@"note"] indexesOfObjectsPassingTest:^BOOL(id note, __unused NSUInteger i, __unused BOOL *stop) {
-                        return [note isKindOfClass:NSString.class];
-                      }].count;
-    NSString *count = @(steps.count).stringValue;
-    if (look) return MVFormat(@"Recording: %@ steps, %@ to look at", @[count, @(look).stringValue]);
-    return steps.count == 1 ? MVWord(@"Recording: one step") : MVFormat(@"Recording: %@ steps", @[count]);
-  }
+  if (_on) return MVRecordingSaid(steps, _since);
   return _file ? MVFormat(@"Saved as %@", @[_file.lastPathComponent.stringByDeletingPathExtension]) : @"";
 }
 
@@ -247,6 +272,9 @@ NSString *MVStepWords(NSArray *says) {
   _replay.hidden = !_file && !_replaying;
   _reveal.hidden = !_file || _on;
   NSArray *steps = [m[@"steps"] isKindOfClass:NSArray.class] ? m[@"steps"] : @[];
+  _since = _on && [m[@"since"] isKindOfClass:NSNumber.class] ? [NSDate dateWithTimeIntervalSince1970:[m[@"since"] doubleValue] / 1000] : nil;
+  _recorded = _on ? steps : nil;
+  [self keepTime];
   NSString *state = [self stateOf:m steps:steps];
   _state.stringValue = state;
   _state.hidden = !state.length;
@@ -336,6 +364,20 @@ NSString *MVStepWords(NSArray *says) {
   _contrast.stringValue = named ? contrast : @"";
   _contrast.hidden = !named;
   _contrast.textColor = issues.count ? MVOrange() : MVQuietColor();
+}
+
+/// A recording's time is counted only while the pane is in a window: one let go of, or another pane shown, counts none.
+- (void)keepTime {
+  __weak MVFlowPane *weak = self;
+  _tick = MVEverySecond(_tick, _on && _since && self.window, ^{
+    MVFlowPane *pane = weak;
+    if (pane) pane->_state.stringValue = MVRecordingSaid(pane->_recorded, pane->_since);
+  });
+}
+
+- (void)viewDidMoveToWindow {
+  [super viewDidMoveToWindow];
+  [self keepTime];
 }
 
 /// Its words wrap at the width the pane has: an Inspector beside scroll bars that always show, as a mouse's Mac has

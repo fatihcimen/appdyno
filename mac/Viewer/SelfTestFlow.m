@@ -224,8 +224,12 @@ void MVCheckFlow(void) {
   MVCheck(@"flow: a click can assert", [pane.clickDoes isEqual:@"assert"], nil);
   [pane chooseClick:@"touch"];
 
+  // begun 65 s before now, as the parent says it
+  NSMutableDictionary *begun = [recording(YES) mutableCopy];
+  begun[@"since"] = @((MVNow().timeIntervalSince1970 - 65) * 1000);
+  [pane show:begun];
+  MVCheck(@"flow: the button stops what is recording, and the line under it says what it records, its steps and its time", [pane.recordTitle isEqual:@"Stop"] && [pane.stateShown isEqual:@"Recording this device: 3 steps, 1 to look at · 1:05"], pane.stateShown);
   [pane show:recording(YES)];
-  MVCheck(@"flow: the button stops what is recording, and the line under it counts the steps", [pane.recordTitle isEqual:@"Stop"] && [pane.stateShown isEqual:@"Recording: 3 steps, 1 to look at"], pane.stateShown);
   NSArray *titles = [pane.rows valueForKey:@"title"];
   MVCheck(@"flow: each step is said in words, by what it touched", [titles isEqual:@[@"Open the app", @"Tap “Send”", @"Tap a point of the screen"]], [titles componentsJoinedByString:@"|"]);
   MVCheck(@"flow: with its number and when it was recorded", [pane.rows[1].detail isEqual:@"Step 2 · 1:05"], pane.rows[1].detail);
