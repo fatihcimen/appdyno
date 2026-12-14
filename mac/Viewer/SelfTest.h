@@ -314,6 +314,8 @@ void MVCheckAppsRead(MVWindow *window);
 /// An app dropped on a window is installed on its device.
 void MVCheckInstall(MVWindow *window);
 /// Whether words say an app conforms, complies or passes, in English or Turkish: no check's words may.
+/// Its search on 10,000 lines: counted, marked and timed, what was read kept at the top, and ⌘F into it.
+void MVCheckLogFind(MVWindow *window);
 BOOL MVClaimsConformance(NSString *words);
 /// The Network pane, shown: its states, a capture, the list and what narrows it; `sent` is what the pane has asked of its parent.
 void MVCheckNetwork(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent);

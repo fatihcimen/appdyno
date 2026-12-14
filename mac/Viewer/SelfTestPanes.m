@@ -392,6 +392,7 @@ void MVCheckPanes(void) {
   MVCheckInstall(window);
   checkLogs(window);
   MVCheckBusyLog(window);
+  MVCheckLogFind(window);
   checkNetwork(window);
   MVCheckAudit(window, heard(window.inspector.audit));
   checkContent(window);

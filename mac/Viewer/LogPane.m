@@ -1,42 +1,19 @@
 // The Logs pane: the log of the app in front as `logs` reads it, as it comes, and the app's crash reports as `crashes`
 // gives them. The parent reads only while the pane shows and is not paused; Clear empties this view, never the device's log.
-#import "LogText.h"
-#import "PaneHead.h"
-#import "Place.h"
-#import "Window.h"
+#import "LogPane.h"
 #import "Words.h"
 
 enum { kKeep = 2000,
        kSpare = 500,
        kLevelCount = 5,
        kInfo = 2 };
-static const double kCrashList = 150;
+/// The widest the card's wait stands: its words wrap under that.
+static const double kWaitWide = 240;
 
 /// The levels a person chooses from, by what `logs` takes and what a person reads, and the letter a line of each wears.
 static NSString *const kLevels[kLevelCount][3] = {{@"verbose", @"Verbose", @"V"}, {@"debug", @"Debug", @"D"}, {@"info", @"Info", @"I"}, {@"warn", @"Warnings", @"W"}, {@"error", @"Errors", @"E"}};
 
-@implementation MVLogPane {
-  NSArray<MVAccentButton *> *_sections;
-  NSView *_logPart, *_crashPart, *_find, *_buttons, *_logCard, *_slack;
-  NSPopUpButton *_level;
-  NSSearchField *_search;
-  MVSymbolButton *_pause, *_copy;
-  /// Whose log it follows, or that it is paused; and what a device says of its log, in the band under.
-  MVPaneHead *_head;
-  /// What an empty card says: that the log is awaited, or that the search holds no line.
-  NSTextField *_crashNote, *_empty;
-  NSTextView *_text, *_report;
-  MVList *_crashes;
-  NSMutableArray<NSDictionary *> *_lines, *_held;
-  /// How long each kept line stands in the text: none for one the level or the search leaves out.
-  NSMutableArray<NSNumber *> *_shown;
-  /// Each kept line's text as it reads with no search, or NSNull where it was made under one: the whole log again after
-  /// a search is joined from these, where making each line anew held that pass past 100 ms on a hosted Mac.
-  NSMutableArray *_made;
-  NSArray<NSDictionary *> *_reports;
-  NSString *_app, *_note, *_said;
-  BOOL _paused;
-}
+@implementation MVLogPane
 
 @synthesize onSend = _onSend, watching = _watching, head = _head;
 
@@ -45,6 +22,7 @@ static NSString *const kLevels[kLevelCount][3] = {{@"verbose", @"Verbose", @"V"}
     _lines = [NSMutableArray array];
     _shown = [NSMutableArray array];
     _made = [NSMutableArray array];
+    _hits = [NSMutableArray array];
     _held = [NSMutableArray array];
     // capsules as Flows has them, which hold their strength in a window behind others, as a segmented control does not
     _sections = @[(MVAccentButton *)MVPlaceButton(@"Log", @"logShowLog", self, @selector(sectionChosen:)), (MVAccentButton *)MVPlaceButton(@"Crashes", @"logShowCrashes", self, @selector(sectionChosen:))];
@@ -77,6 +55,10 @@ static NSString *const kLevels[kLevelCount][3] = {{@"verbose", @"Verbose", @"V"}
   _search.accessibilityLabel = MVWord(@"Search the log");
   _search.target = self;
   _search.action = @selector(searched:);
+  _found = MVPaneNote(@"");
+  _found.identifier = @"logFound";
+  _found.hidden = YES;
+  [_found setContentCompressionResistancePriority:NSLayoutPriorityRequired forOrientation:NSLayoutConstraintOrientationHorizontal];
   // symbols on the line of what the pane follows, as a Mac's own log windows have them: the log keeps the room
   _pause = [MVSymbolButton buttonNamed:@"logPause" symbol:@"pause.fill" size:13 label:@"Pause" target:self action:@selector(pause:)];
   _copy = [MVSymbolButton buttonNamed:@"logCopy" symbol:@"doc.on.doc" size:13 label:@"Copy" target:self action:@selector(copyLines:)];
@@ -90,14 +72,18 @@ static NSString *const kLevels[kLevelCount][3] = {{@"verbose", @"Verbose", @"V"}
   // three on one line left the search too narrow for its own word. A view of its own, as the card is, not a stack: a
   // stack hidden and shown again in the column came back at times at its least width, against the column's end
   NSView *find = [NSView new];
-  for (NSView *view in @[_search, _level, buttons]) {
+  for (NSView *view in @[_search, _found, _level, buttons]) {
     view.translatesAutoresizingMaskIntoConstraints = NO;
     [find addSubview:view];
   }
   [NSLayoutConstraint activateConstraints:@[
     [_search.topAnchor constraintEqualToAnchor:find.topAnchor],
     [_search.leadingAnchor constraintEqualToAnchor:find.leadingAnchor],
-    [_search.trailingAnchor constraintEqualToAnchor:find.trailingAnchor],
+    // how many it found, at the search's end, as a Mac's Find bar counts them
+    [_found.centerYAnchor constraintEqualToAnchor:_search.centerYAnchor],
+    [_found.trailingAnchor constraintEqualToAnchor:find.trailingAnchor],
+    [_search.trailingAnchor constraintEqualToAnchor:_found.leadingAnchor
+                                           constant:-6],
     [_level.topAnchor constraintEqualToAnchor:_search.bottomAnchor
                                      constant:8],
     [_level.leadingAnchor constraintEqualToAnchor:find.leadingAnchor],
@@ -113,37 +99,22 @@ static NSString *const kLevels[kLevelCount][3] = {{@"verbose", @"Verbose", @"V"}
   _logCard = card;
   _empty = MVPaneNote(@"");
   _empty.alignment = NSTextAlignmentCenter;
-  _empty.translatesAutoresizingMaskIntoConstraints = NO;
-  [card addSubview:_empty];
-  [NSLayoutConstraint activateConstraints:@[
-    [_empty.centerXAnchor constraintEqualToAnchor:card.centerXAnchor],
-    [_empty.centerYAnchor constraintEqualToAnchor:card.centerYAnchor],
-    [_empty.widthAnchor constraintLessThanOrEqualToAnchor:card.widthAnchor
+  _waiting = MVNewWait(MVStyleSub, kWaitWide);
+  for (NSView *note in @[_empty, _waiting]) {
+    note.translatesAutoresizingMaskIntoConstraints = NO;
+    [card addSubview:note];
+    [NSLayoutConstraint activateConstraints:@[
+      [note.centerXAnchor constraintEqualToAnchor:card.centerXAnchor],
+      [note.centerYAnchor constraintEqualToAnchor:card.centerYAnchor],
+      [note.widthAnchor constraintLessThanOrEqualToAnchor:card.widthAnchor
                                                  constant:-24],
-  ]];
+    ]];
+  }
   // what takes the room where no log comes, as the log's card does where one does
   _slack = [NSView new];
   _slack.hidden = YES;
   [_slack setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
   NSStackView *part = MVPaneStack(@[find, card, _slack], 8);
-  [card setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
-  return part;
-}
-
-- (NSView *)crashPart {
-  _crashNote = MVPaneNote(@"");
-  _crashNote.maximumNumberOfLines = 0;
-  MVHoldContent(_crashNote);
-  _crashes = [MVList new];
-  _crashes.accessibilityLabel = MVWord(@"Crash reports");
-  [_crashes.heightAnchor constraintEqualToConstant:kCrashList].active = YES;
-  __weak MVLogPane *weak = self;
-  _crashes.onSelect = ^(MVRow *row) {
-    [weak showReport:row.key];
-  };
-  NSView *card;
-  _report = MVReadText(@"crashText", @"The crash report", &card);
-  NSStackView *part = MVPaneStack(@[_crashNote, _crashes, card], 8);
   [card setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
   return part;
 }
@@ -205,9 +176,7 @@ static NSString *const kLevels[kLevelCount][3] = {{@"verbose", @"Verbose", @"V"}
 
 /// This view only: the device's log is the device's, and nothing here asks it to clear.
 - (void)clear:(id)sender {
-  [_lines removeAllObjects];
-  [_made removeAllObjects];
-  [_held removeAllObjects];
+  [self forget];
   [self render];
 }
 
@@ -221,9 +190,15 @@ static NSString *const kLevels[kLevelCount][3] = {{@"verbose", @"Verbose", @"V"}
   MVSayCopied(_copy);
 }
 
-- (BOOL)passes:(NSDictionary *)line {
-  NSString *needle = _search.stringValue;
-  return !needle.length || [line[@"text"] localizedCaseInsensitiveContainsString:needle];
+/// What it keeps of the lines goes, as the device's log is not asked to.
+- (void)forget {
+  for (NSMutableArray *kept in @[_lines, _made, _hits, _held]) [kept removeAllObjects];
+}
+
+/// How many times a line holds what is searched: the same reading as the marks in its text, in the Mac's language.
+- (NSUInteger)hitsIn:(NSDictionary *)line {
+  NSString *text = [line[@"text"] isKindOfClass:NSString.class] ? line[@"text"] : @"";
+  return MVFoundIn(text, _search.stringValue);
 }
 
 /// A line as it reads: its time, quiet, and the letter of its level, then its words, wrapped under themselves; a
@@ -256,29 +231,69 @@ static NSString *const kLevels[kLevelCount][3] = {{@"verbose", @"Verbose", @"V"}
   return all;
 }
 
-/// An empty card says why: the log is awaited, or the search holds no line of it.
+/// An empty card says why: the app's first line is awaited, with a spinner, or the search holds no line of it. Beside
+/// the search, how many times what it holds stands in the lines kept.
 - (void)showEmpty {
+  NSString *sought = _search.stringValue;
+  NSUInteger hits = 0;
+  for (NSNumber *one in _hits) hits += one.unsignedIntegerValue;
+  _found.hidden = !sought.length || !_lines.count;
+  _found.stringValue = !hits ? MVWord(@"No matches") : hits == 1 ? MVWord(@"1 match")
+                                                                 : MVFormat(@"%@ matches", @[MVCount(hits)]);
   BOOL any = _text.textStorage.length > 0;
-  _empty.hidden = any;
-  if (any) return;
-  _empty.stringValue = _search.stringValue.length && _lines.count ? MVFormat(@"No line holds “%@”", @[_search.stringValue]) : MVWord(@"Waiting for the app's log");
+  BOOL waits = !any && !_lines.count;
+  _waiting.words = waits ? MVWord(@"Waiting for the app's first line…") : @"";
+  // its time from when the card began to wait, as every wait says it past 3 s
+  if (waits && !_waiting.since) _waiting.since = [NSDate date];
+  if (!waits) _waiting.since = nil;
+  _waiting.hidden = !waits;
+  _empty.hidden = any || !_lines.count;
+  _empty.stringValue = sought.length ? MVFormat(@"No line holds “%@”", @[sought]) : @"";
+}
+
+/// The line that stands at the top of what shows, by its place in what is kept; none where the end of the log shows, as
+/// one followed as it comes.
+- (NSUInteger)lineAtTop {
+  NSRect seen = _text.visibleRect;
+  if (NSMaxY(seen) >= NSMaxY(_text.bounds) - MVLogFontSize) return NSNotFound;
+  NSUInteger at = [_text characterIndexForInsertionAtPoint:NSMakePoint(NSMinX(seen), NSMinY(seen) + MVLogFontSize)], chars = 0;
+  for (NSUInteger i = 0; i < _shown.count; i++) {
+    chars += _shown[i].unsignedIntegerValue;
+    if (chars > at) return i;
+  }
+  return NSNotFound;
+}
+
+/// That line at the top again, or the first after it that shows now: what a person read stays where they read it as
+/// the search narrows the log or lets it all show again. None, or none after it, and the end shows.
+- (void)showLineAtTop:(NSUInteger)line {
+  [_text scrollToEndOfDocument:nil];
+  NSUInteger chars = 0;
+  for (NSUInteger i = 0; i < _shown.count; i++) {
+    if (i >= line && _shown[i].unsignedIntegerValue) return [_text scrollRangeToVisible:NSMakeRange(chars, 0)];
+    chars += _shown[i].unsignedIntegerValue;
+  }
 }
 
 - (void)render {
+  NSUInteger top = _text.textStorage.length ? [self lineAtTop] : NSNotFound;
   BOOL plain = !_search.stringValue.length;
   NSMutableAttributedString *all = [NSMutableAttributedString new];
   [_shown removeAllObjects];
+  [_hits removeAllObjects];
   for (NSUInteger i = 0; i < _lines.count; i++) {
-    NSUInteger before = all.length;
-    if ([self passes:_lines[i]]) {
+    NSUInteger before = all.length, hits = plain ? 0 : [self hitsIn:_lines[i]];
+    if (plain || hits) {
       NSAttributedString *one = plain && _made[i] != NSNull.null ? _made[i] : [self textOf:_lines[i]];
       if (plain) _made[i] = one;
       [all appendAttributedString:one];
     }
     [_shown addObject:@(all.length - before)];
+    [_hits addObject:@(hits)];
   }
   [_text.textStorage setAttributedString:all];
-  [_text scrollToEndOfDocument:nil];
+  if (top == NSNotFound) [_text scrollToEndOfDocument:nil];
+  else [self showLineAtTop:top];
   [self showEmpty];
 }
 
@@ -289,11 +304,13 @@ static NSString *const kLevels[kLevelCount][3] = {{@"verbose", @"Verbose", @"V"}
   for (NSDictionary *line in lines) {
     if (![line isKindOfClass:NSDictionary.class]) continue;
     [_lines addObject:line];
-    NSUInteger before = more.length;
-    NSAttributedString *one = [self passes:line] ? [self textOf:line] : nil;
+    NSUInteger before = more.length, hits = [self hitsIn:line];
+    BOOL plain = !_search.stringValue.length;
+    NSAttributedString *one = plain || hits ? [self textOf:line] : nil;
     if (one) [more appendAttributedString:one];
-    [_made addObject:one && !_search.stringValue.length ? one : NSNull.null];
+    [_made addObject:one && plain ? one : NSNull.null];
     [_shown addObject:@(more.length - before)];
+    [_hits addObject:@(hits)];
   }
   // the oldest go from the text's start by the room each took there: the whole text made anew held a busy app's read
   // three times as long as another, past 100 ms on a busy Mac
@@ -302,7 +319,8 @@ static NSString *const kLevels[kLevelCount][3] = {{@"verbose", @"Verbose", @"V"}
   [_lines removeObjectsInRange:NSMakeRange(0, gone)];
   [_shown removeObjectsInRange:NSMakeRange(0, gone)];
   [_made removeObjectsInRange:NSMakeRange(0, gone)];
-  if (!more.length && !chars) return;
+  [_hits removeObjectsInRange:NSMakeRange(0, gone)];
+  if (!more.length && !chars) return [self showEmpty];
   NSTextStorage *text = _text.textStorage;
   [text beginEditing];
   [text deleteCharactersInRange:NSMakeRange(0, chars)];
@@ -316,9 +334,7 @@ static NSString *const kLevels[kLevelCount][3] = {{@"verbose", @"Verbose", @"V"}
 - (void)show:(NSDictionary *)m {
   if ([m[@"reset"] boolValue]) {
     _app = [m[@"app"] isKindOfClass:NSString.class] ? m[@"app"] : nil;
-    [_lines removeAllObjects];
-    [_made removeAllObjects];
-    [_held removeAllObjects];
+    [self forget];
     [self render];
   }
   if ([m[@"note"] isKindOfClass:NSString.class]) {
@@ -346,49 +362,18 @@ static NSString *const kLevels[kLevelCount][3] = {{@"verbose", @"Verbose", @"V"}
 }
 
 - (void)showCrashes:(NSDictionary *)m {
-  _reports = [m[@"reports"] isKindOfClass:NSArray.class] ? m[@"reports"] : @[];
-  NSMutableArray<MVRow *> *rows = [NSMutableArray array];
-  [_reports enumerateObjectsUsingBlock:^(NSDictionary *report, NSUInteger at, __unused BOOL *stop) {
-    MVRow *row = [MVRow new];
-    row.title = [report[@"reason"] description] ?: @"";
-    row.detail = [report[@"at"] description] ?: @"";
-    row.symbol = @"exclamationmark.octagon";
-    row.tint = MVRed();
-    row.key = [NSString stringWithFormat:@"%lu", (unsigned long)at];
-    [rows addObject:row];
-  }];
-  _crashes.rows = rows;
-  NSString *note = [m[@"note"] isKindOfClass:NSString.class] ? m[@"note"] : @"";
-  // one report stands open: a list with reports needs no word of its own
-  if (!note.length && !rows.count) note = @"No crash reports of this app.";
-  _crashNote.stringValue = MVSentence(note);
-  _crashNote.hidden = !note.length;
-  NSString *label = rows.count ? [NSString stringWithFormat:@"Crashes: %lu", (unsigned long)rows.count] : @"Crashes";
-  _sections[1].title = MVWord(label);
-  [self showReport:nil];
+  [self listCrashes:m];
 }
 
-/// A report chosen: what `crashes` says of it, and where the whole of it is on this Mac.
-- (void)showReport:(nullable NSString *)key {
-  NSDictionary *report = key && key.integerValue < (NSInteger)_reports.count ? _reports[key.integerValue] : nil;
-  NSMutableArray<NSString *> *parts = [NSMutableArray array];
-  for (NSString *field in @[@"reason", @"at", @"detail"])
-    if ([report[field] length]) [parts addObject:report[field]];
-  if ([report[@"file"] length]) [parts addObject:MVFormat(@"The whole report: %@", @[report[@"file"]])];
-  if ([report[@"symbolicated"] length]) [parts addObject:MVFormat(@"Named by its symbols: %@", @[report[@"symbolicated"]])];
-  _report.string = [parts componentsJoinedByString:@"\n\n"];
-  _report.textColor = MVInkColor();
+- (NSArray<MVRow *> *)crashRows {
+  return _crashes.rows;
 }
 
 - (NSArray<NSString *> *)shownLines {
   NSMutableArray<NSString *> *shown = [NSMutableArray array];
   for (NSDictionary *line in _lines)
-    if ([self passes:line]) [shown addObject:[line[@"text"] isKindOfClass:NSString.class] ? line[@"text"] : @""];
+    if (!_search.stringValue.length || [self hitsIn:line]) [shown addObject:[line[@"text"] isKindOfClass:NSString.class] ? line[@"text"] : @""];
   return shown;
-}
-
-- (NSArray<MVRow *> *)crashRows {
-  return _crashes.rows;
 }
 
 @end

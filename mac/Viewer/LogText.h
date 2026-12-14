@@ -13,5 +13,7 @@ NSParagraphStyle *MVLogHanging(void);
 NSParagraphStyle *MVLogContinued(void);
 /// Each place past `from` that holds `sought`, marked as a Mac's Find marks it.
 void MVMarkFound(NSMutableAttributedString *all, NSUInteger from, NSString *sought);
+/// How many places of `text` hold `sought`, as the marks find them: in any case, by the Mac's language.
+NSUInteger MVFoundIn(NSString *text, NSString *sought);
 
 NS_ASSUME_NONNULL_END

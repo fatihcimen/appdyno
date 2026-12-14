@@ -2,6 +2,7 @@
 // reads them and kept up with in a pass of the main thread each, at the most the pane keeps.
 #import "PaneHead.h"
 #import "SelfTest.h"
+#import "Wait.h"
 #import "WindowParts.h"
 #import "Words.h"
 
@@ -15,8 +16,8 @@ static double timed(NSWindow *window, void (^step)(void)) {
 
 void MVCheckBusyLog(MVWindow *window) {
   // on the emulator, under load, the card stood blank for the 16 s its first answer took
-  NSTextField *waits = [[MVLogPane new] valueForKey:@"_empty"];
-  MVCheck(@"logs: before its first answer, the card says the log is awaited", !waits.hidden && [waits.stringValue isEqual:MVWord(@"Waiting for the app's log")], waits.stringValue);
+  MVWaitView *waits = [[MVLogPane new] valueForKey:@"_waiting"];
+  MVCheck(@"logs: before its first answer, the card says the app's first line is awaited, with a spinner", !waits.hidden && [waits.words isEqual:MVWord(@"Waiting for the app's first line…")] && waits.indicator.style == NSProgressIndicatorStyleSpinning, waits.words);
   MVLogPane *pane = window.inspector.logs;
   pane.onSend = ^(__unused NSDictionary *message) {
   };
@@ -40,8 +41,8 @@ void MVCheckBusyLog(MVWindow *window) {
   // where its place is ambiguous, a view keeps the frame it had last: here, at times, its least width
   NSView *line = [pane valueForKey:@"_find"];
   MVCheck(@"logs: a log after none, its search the card's width again, and its level under the search's start, their places fixed", !line.hasAmbiguousLayout && !field.hasAmbiguousLayout && fabs(NSMinX(a) - NSMinX(c)) < 1 && fabs(NSWidth(a) - NSWidth(c)) < 1 && fabs(NSMinX(b) - NSMinX(c)) < 1, [NSString stringWithFormat:@"search %@, level %@, card %@; ambiguous %d %d", NSStringFromRect(a), NSStringFromRect(b), NSStringFromRect(c), line.hasAmbiguousLayout, field.hasAmbiguousLayout]);
-  NSTextField *empty = [pane valueForKey:@"_empty"];
-  MVCheck(@"logs: an empty log's card says the log is awaited", !empty.isHiddenOrHasHiddenAncestor && [empty.stringValue isEqual:MVWord(@"Waiting for the app's log")], empty.stringValue);
+  MVWaitView *empty = [pane valueForKey:@"_waiting"];
+  MVCheck(@"logs: an empty log's card says the app's first line is awaited, with a spinner that runs", !empty.isHiddenOrHasHiddenAncestor && [empty.words isEqual:MVWord(@"Waiting for the app's first line…")] && empty.indicator && !empty.indicator.isHiddenOrHasHiddenAncestor, empty.words);
   // 3,000 lines in reads of 200, as a busy app's two seconds each, the last ones past what the pane keeps
   double at = 1795000000000, slowest = 0, all = 0;
   NSArray *levels = @[@"info", @"debug", @"warn", @"error"];
@@ -93,7 +94,8 @@ void MVCheckBusyLog(MVWindow *window) {
   MVCheck(@"logs: what a search finds is marked in its line", hit != NSNotFound && [found2998.textStorage attribute:NSBackgroundColorAttributeName atIndex:hit effectiveRange:NULL] != nil, found2998.string);
   search.stringValue = @"nothing like this";
   [NSApp sendAction:search.action to:search.target from:search];
-  MVCheck(@"logs: a search that holds no line says so in the card", !empty.isHiddenOrHasHiddenAncestor && [empty.stringValue isEqual:MVFormat(@"No line holds “%@”", @[@"nothing like this"])], empty.stringValue);
+  NSTextField *none = [pane valueForKey:@"_empty"];
+  MVCheck(@"logs: a search that holds no line says so in the card, with no spinner, and counts no match", !none.isHiddenOrHasHiddenAncestor && empty.isHiddenOrHasHiddenAncestor && [none.stringValue isEqual:MVFormat(@"No line holds “%@”", @[@"nothing like this"])] && [[[pane valueForKey:@"_found"] stringValue] isEqual:MVWord(@"No matches")], none.stringValue);
   search.stringValue = @"";
   double whole = timed(window.nsWindow, ^{
     [NSApp sendAction:search.action to:search.target from:search];

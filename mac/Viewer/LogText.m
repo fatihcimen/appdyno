@@ -58,9 +58,22 @@ NSTextView *MVReadText(NSString *name, NSString *label, NSView *_Nullable *_Nonn
   return text;
 }
 
+/// The next place past `from` that holds `sought`, in any case and by the Mac's language, as a search field reads what
+/// is typed in it; none where nothing is sought.
+static NSRange nextFound(NSString *s, NSString *sought, NSUInteger from) {
+  if (!sought.length || from >= s.length) return NSMakeRange(NSNotFound, 0);
+  return [s rangeOfString:sought options:NSCaseInsensitiveSearch range:NSMakeRange(from, s.length - from) locale:NSLocale.currentLocale];
+}
+
 /// Each place a line's words hold what is searched, marked as a Mac's Find marks it: dark letters on its yellow.
 void MVMarkFound(NSMutableAttributedString *all, NSUInteger from, NSString *sought) {
   NSString *s = all.string;
-  for (NSRange at = sought.length ? [s rangeOfString:sought options:NSCaseInsensitiveSearch range:NSMakeRange(from, s.length - from)] : NSMakeRange(NSNotFound, 0); at.location != NSNotFound; at = [s rangeOfString:sought options:NSCaseInsensitiveSearch range:NSMakeRange(NSMaxRange(at), s.length - NSMaxRange(at))])
+  for (NSRange at = nextFound(s, sought, from); at.location != NSNotFound; at = nextFound(s, sought, NSMaxRange(at)))
     [all addAttributes:@{NSBackgroundColorAttributeName: NSColor.findHighlightColor, NSForegroundColorAttributeName: NSColor.blackColor} range:at];
+}
+
+NSUInteger MVFoundIn(NSString *text, NSString *sought) {
+  NSUInteger count = 0;
+  for (NSRange at = nextFound(text, sought, 0); at.location != NSNotFound; at = nextFound(text, sought, NSMaxRange(at))) count++;
+  return count;
 }

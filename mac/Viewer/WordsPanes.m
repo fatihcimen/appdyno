@@ -63,7 +63,6 @@ const MVWordRow MVWordTablePanes[] = {
     {"Empties this view: the device keeps its log", "Yalnızca bu görünümü boşaltır: cihaz logunu saklar"},
     {"The app's log", "Uygulamanın logu"},
     {"The log of %@, as it comes", "%@ logu, geldikçe"},
-    {"Waiting for the app's log", "Uygulamanın logu bekleniyor"},
     {"No line holds “%@”", "“%@” geçen satır yok"},
     {"Open an app of yours to read its log", "Logunu okumak için kendi uygulamalarınızdan birini açın"},
     {"%@ is not an allowed app (%@)", "%1$@ izin verilen bir uygulama değil (%2$@)"},
