@@ -7,7 +7,7 @@ export const tr: PlaygroundWords = {
   description:
     'Bir ajanın işini adım adım izleyin: Shop örneğinde kaydedilmiş bir çökme, onu dışarıda tutan test, düzeltmeden sonra yeniden çalıştırma ve beş temsilî iş; her biri açık bir sonuçla biter.',
   heading: 'Deneme alanı',
-  sub: 'Bir iş seçin ve Oynat’a basın. Her biri bir sonuçla biter, asla “bitti” ile değil.',
+  sub: 'Bir iş seçin ve Oynat’a basın. Her biri, ne bulduğunu söyleyen bir sonuçla biter.',
   jobs: 'İşler',
   controls: {
     label: 'Oynatma',

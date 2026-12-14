@@ -5,7 +5,7 @@ export const en = {
   description:
     'Watch an agent work step by step: a recorded crash on the shop example, the test that keeps it out, the replay after the fix, and five illustrative jobs, each ending in a plain verdict.',
   heading: 'Playground',
-  sub: 'Pick a job and press Play. Each one ends in a verdict, never in “done”.',
+  sub: 'Pick a job and press Play. Each one ends in a verdict that says what it found.',
   jobs: 'Jobs',
   controls: {
     label: 'Playback',
