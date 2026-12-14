@@ -322,7 +322,7 @@ static void checkRuns(void) {
   MVRealClickHolding(window, [table convertPoint:NSMakePoint(NSMidX(triangle), NSMidY(triangle)) toView:nil], kCGEventFlagMaskAlternate);
   MVPumpUntilLines(pane, 250);
   [window displayIfNeeded];
-  MVCheckRowClick(@"activity: a real click with ⌥ on a run's triangle opens it", pane.lines == 250, [NSString stringWithFormat:@"%lu rows in %.0f ms", (unsigned long)pane.lines, MVNowMs() - began]);
+  MVCheckRowButtonClick(@"activity: a real click with ⌥ on a run's triangle opens it", pane.lines == 250, [NSString stringWithFormat:@"%lu rows in %.0f ms", (unsigned long)pane.lines, MVNowMs() - began]);
   // what that click asks of the outline, where this test's click reaches no table: the run opened whole
   [table expandItem:[table itemAtRow:26] expandChildren:YES];
   // scrolled down to the second run: a call that comes to the newest stands above, and what a person reads stays put
