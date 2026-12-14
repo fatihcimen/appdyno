@@ -2,10 +2,9 @@
 // row kept by its key, so that rows told again leave open what a person opened and chosen what they chose; and a filter
 // that shows what holds its words under the rows they stand in.
 #import "Outline.h"
+#import "OutlineView.h"
 
-static const CGFloat kRowHigh = 22, kIndent = 12, kSymbol = 16, kFont = 12;
-/// The deepest a row steps in: a big app's views go thirty deep, which would leave a row no room for its words.
-static const NSInteger kDeepest = 8;
+static const CGFloat kRowHigh = 22, kIndent = 12;
 
 @implementation MVOutlineRow
 + (instancetype)rowKeyed:(NSString *)key title:(NSString *)title detail:(nullable NSString *)detail symbol:(nullable NSString *)symbol {
@@ -17,87 +16,6 @@ static const NSInteger kDeepest = 8;
   return row;
 }
 @end
-
-/// Past the deepest a row steps in, it and its triangle stand where that one does.
-@interface MVOutlineView : NSOutlineView
-/// How many times its rows were all read again: a row told in, let go or drawn again reads none.
-@property(nonatomic) NSUInteger reloads;
-@end
-
-@implementation MVOutlineView
-- (void)reloadData {
-  self.reloads++;
-  [super reloadData];
-}
-
-- (CGFloat)pastDeepest:(NSInteger)row {
-  return MAX(0, [self levelForRow:row] - kDeepest) * self.indentationPerLevel;
-}
-
-- (NSRect)frameOfCellAtColumn:(NSInteger)column row:(NSInteger)row {
-  NSRect frame = [super frameOfCellAtColumn:column row:row];
-  CGFloat past = [self pastDeepest:row];
-  frame.origin.x -= past;
-  frame.size.width += past;
-  return frame;
-}
-
-- (NSRect)frameOfOutlineCellAtRow:(NSInteger)row {
-  NSRect frame = [super frameOfOutlineCellAtRow:row];
-  if (!NSIsEmptyRect(frame)) frame.origin.x -= [self pastDeepest:row];
-  return frame;
-}
-@end
-
-/// Its symbol, its name, and quieter after it what it holds: the detail is told how the row is drawn, as the name is.
-@interface MVOutlineCell : NSTableCellView
-@property(nonatomic) NSTextField *detail;
-@end
-
-@implementation MVOutlineCell
-- (void)setBackgroundStyle:(NSBackgroundStyle)style {
-  [super setBackgroundStyle:style];
-  self.detail.cell.backgroundStyle = style;
-}
-@end
-
-static NSTextField *lineField(NSColor *color) {
-  NSTextField *field = [NSTextField labelWithString:@""];
-  field.font = [NSFont systemFontOfSize:kFont];
-  field.textColor = color;
-  field.lineBreakMode = NSLineBreakByTruncatingTail;
-  field.translatesAutoresizingMaskIntoConstraints = NO;
-  return field;
-}
-
-static MVOutlineCell *newCell(void) {
-  MVOutlineCell *cell = [MVOutlineCell new];
-  cell.identifier = @"outlineRow";
-  NSImageView *mark = [NSImageView new];
-  mark.translatesAutoresizingMaskIntoConstraints = NO;
-  mark.symbolConfiguration = [NSImageSymbolConfiguration configurationWithPointSize:kFont weight:NSFontWeightRegular];
-  NSTextField *title = lineField(NSColor.labelColor), *detail = lineField(NSColor.secondaryLabelColor);
-  for (NSView *view in @[mark, title, detail]) [cell addSubview:view];
-  cell.imageView = mark;
-  cell.textField = title;
-  cell.detail = detail;
-  // the name keeps its room before what is said after it
-  [title setContentCompressionResistancePriority:NSLayoutPriorityDefaultHigh forOrientation:NSLayoutConstraintOrientationHorizontal];
-  [detail setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
-  [NSLayoutConstraint activateConstraints:@[
-    [mark.leadingAnchor constraintEqualToAnchor:cell.leadingAnchor],
-    [mark.centerYAnchor constraintEqualToAnchor:cell.centerYAnchor],
-    [mark.widthAnchor constraintEqualToConstant:kSymbol],
-    [title.leadingAnchor constraintEqualToAnchor:mark.trailingAnchor
-                                        constant:4],
-    [title.centerYAnchor constraintEqualToAnchor:cell.centerYAnchor],
-    [detail.leadingAnchor constraintEqualToAnchor:title.trailingAnchor
-                                         constant:6],
-    [detail.firstBaselineAnchor constraintEqualToAnchor:title.firstBaselineAnchor],
-    [detail.trailingAnchor constraintLessThanOrEqualToAnchor:cell.trailingAnchor],
-  ]];
-  return cell;
-}
 
 /// A row that holds `words` whole, with all under it; else one with only those of its rows that hold them, or stand over
 /// one that does; nil where none does and it does not.
@@ -413,7 +331,7 @@ static BOOL allOpen(MVOutlineRow *row, NSSet<NSString *> *open, NSMutableSet<NSS
 
 - (NSView *)outlineView:(NSOutlineView *)outlineView viewForTableColumn:(nullable NSTableColumn *)column item:(MVOutlineRow *)item {
   if (self.viewFor) return self.viewFor(item);
-  MVOutlineCell *cell = [outlineView makeViewWithIdentifier:@"outlineRow" owner:nil] ?: newCell();
+  MVOutlineCell *cell = [outlineView makeViewWithIdentifier:@"outlineRow" owner:nil] ?: MVNewOutlineCell();
   cell.imageView.image = item.symbol ? [NSImage imageWithSystemSymbolName:item.symbol accessibilityDescription:nil] : nil;
   cell.imageView.contentTintColor = item.tint ?: NSColor.secondaryLabelColor;
   cell.textField.stringValue = item.title ?: @"";

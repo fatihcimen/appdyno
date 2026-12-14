@@ -1,0 +1,77 @@
+// The outline's own view, whose rows past the deepest step in no further, and its rows' cell: a symbol, a name and,
+// quieter after it, what the row holds.
+#import "OutlineView.h"
+
+static const CGFloat kSymbol = 16, kFont = 12;
+/// The deepest a row steps in: a big app's views go thirty deep, which would leave a row no room for its words.
+static const NSInteger kDeepest = 8;
+
+@implementation MVOutlineView
+- (void)reloadData {
+  self.reloads++;
+  [super reloadData];
+}
+
+- (CGFloat)pastDeepest:(NSInteger)row {
+  return MAX(0, [self levelForRow:row] - kDeepest) * self.indentationPerLevel;
+}
+
+- (NSRect)frameOfCellAtColumn:(NSInteger)column row:(NSInteger)row {
+  NSRect frame = [super frameOfCellAtColumn:column row:row];
+  CGFloat past = [self pastDeepest:row];
+  frame.origin.x -= past;
+  frame.size.width += past;
+  return frame;
+}
+
+- (NSRect)frameOfOutlineCellAtRow:(NSInteger)row {
+  NSRect frame = [super frameOfOutlineCellAtRow:row];
+  if (!NSIsEmptyRect(frame)) frame.origin.x -= [self pastDeepest:row];
+  return frame;
+}
+@end
+
+@implementation MVOutlineCell
+- (void)setBackgroundStyle:(NSBackgroundStyle)style {
+  [super setBackgroundStyle:style];
+  self.detail.cell.backgroundStyle = style;
+}
+@end
+
+static NSTextField *lineField(NSColor *color) {
+  NSTextField *field = [NSTextField labelWithString:@""];
+  field.font = [NSFont systemFontOfSize:kFont];
+  field.textColor = color;
+  field.lineBreakMode = NSLineBreakByTruncatingTail;
+  field.translatesAutoresizingMaskIntoConstraints = NO;
+  return field;
+}
+
+MVOutlineCell *MVNewOutlineCell(void) {
+  MVOutlineCell *cell = [MVOutlineCell new];
+  cell.identifier = @"outlineRow";
+  NSImageView *mark = [NSImageView new];
+  mark.translatesAutoresizingMaskIntoConstraints = NO;
+  mark.symbolConfiguration = [NSImageSymbolConfiguration configurationWithPointSize:kFont weight:NSFontWeightRegular];
+  NSTextField *title = lineField(NSColor.labelColor), *detail = lineField(NSColor.secondaryLabelColor);
+  for (NSView *view in @[mark, title, detail]) [cell addSubview:view];
+  cell.imageView = mark;
+  cell.textField = title;
+  cell.detail = detail;
+  // the name keeps its room before what is said after it
+  [title setContentCompressionResistancePriority:NSLayoutPriorityDefaultHigh forOrientation:NSLayoutConstraintOrientationHorizontal];
+  [detail setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
+  [NSLayoutConstraint activateConstraints:@[
+    [mark.leadingAnchor constraintEqualToAnchor:cell.leadingAnchor],
+    [mark.centerYAnchor constraintEqualToAnchor:cell.centerYAnchor],
+    [mark.widthAnchor constraintEqualToConstant:kSymbol],
+    [title.leadingAnchor constraintEqualToAnchor:mark.trailingAnchor
+                                        constant:4],
+    [title.centerYAnchor constraintEqualToAnchor:cell.centerYAnchor],
+    [detail.leadingAnchor constraintEqualToAnchor:title.trailingAnchor
+                                         constant:6],
+    [detail.firstBaselineAnchor constraintEqualToAnchor:title.firstBaselineAnchor],
+    [detail.trailingAnchor constraintLessThanOrEqualToAnchor:cell.trailingAnchor],
+  ]];
+  return cell;
+}
