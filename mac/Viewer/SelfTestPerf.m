@@ -262,6 +262,27 @@ static void checkJourneyVerdicts(void) {
   MVCheck(@"performance: and one with no regression is green", [shown().symbol isEqual:@"checkmark.circle.fill"] && [partsOf(shown().tint) isEqual:partsOf(MVGreen())], partsOf(shown().tint));
 }
 
+/// A kept run that came out faster had a bare chart's mark, and one that could not be judged a warning's.
+static void checkKeptVerdicts(void) {
+  NSWindow *window;
+  MVPerfPane *pane = tallPane(&window);
+  MVRow * (^first)(NSString *, NSString *, BOOL) = ^MVRow *(NSString *title, NSString *verdict, BOOL flagged) {
+    [pane showHistory:@{@"results": @[@{@"ok": @YES,
+                                        @"title": title,
+                                        @"value": @"",
+                                        @"detail": @"Cold launch 400 ms",
+                                        @"verdict": verdict,
+                                        @"flagged": @(flagged),
+                                        @"at": @(MVNowMs())}],
+                        @"app": @"appdyno fixture"}];
+    return ((MVList *)[pane valueForKey:@"_results"]).rows.firstObject;
+  };
+  MVRow *faster = first(@"Improvement -40 ms", @"improvement", NO);
+  BOOL green = [faster.symbol isEqual:@"arrow.down.circle.fill"] && [partsOf(faster.tint) isEqual:partsOf(MVGreen())];
+  MVRow *undecided = first(@"Could not judge: 3 of 5 samples", @"inconclusive", YES);
+  MVCheck(@"performance: a kept run judged faster has a green arrow down, and one that could not be judged a journey's orange question mark", green && [undecided.symbol isEqual:@"questionmark.circle.fill"] && [partsOf(undecided.tint) isEqual:partsOf(MVOrange())], [NSString stringWithFormat:@"%@, %@", faster.symbol, undecided.symbol]);
+}
+
 /// A kept run's row said "1 second ago" for as long as the pane stayed open.
 static void checkAgoMovesOn(void) {
   NSWindow *window;
@@ -421,6 +442,7 @@ static void checkDashboardByResults(void) {
 
 void MVCheckPerfPane(void) {
   checkJourneyVerdicts();
+  checkKeptVerdicts();
   checkSaidJoined();
   checkDisplayRate();
   checkHeldByApp();

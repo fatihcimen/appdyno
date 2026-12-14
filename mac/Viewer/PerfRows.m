@@ -55,10 +55,11 @@ static NSString *agoOf(double at) {
 MVRow *MVResultRow(NSDictionary *result) {
   MVRow *row = [MVRow new];
   // that it ran is no verdict: only what its tool found in it, or that it did not run, gets a mark of its own. A journey
-  // the gate judged has one of three: slower, fine, or could not decide
+  // the gate judged has one of three: slower, fine, or could not decide; a kept run judged by the ones before it, slower,
+  // faster, or could not decide
   NSString *verdict = result[@"verdict"];
   BOOL plain = [result[@"ok"] boolValue] && ![result[@"flagged"] boolValue], regression = [verdict isEqual:@"regression"];
-  BOOL undecided = [verdict isEqual:@"inconclusive"], fine = plain && [verdict isEqual:@"pass"];
+  BOOL undecided = [verdict isEqual:@"inconclusive"], fine = plain && [verdict isEqual:@"pass"], better = plain && [verdict isEqual:@"improvement"];
   // its name and its value said in the Mac's language, each on its own: joined first, the two had no row
   NSString *title = MVWord(result[@"title"] ?: @"");
   row.title = [result[@"value"] length] ? [NSString stringWithFormat:@"%@  %@", title, MVSentence(result[@"value"])] : title;
@@ -77,13 +78,14 @@ MVRow *MVResultRow(NSDictionary *result) {
   // what to keep in mind of the number, in the Mac's language: a kept run's line keeps the measure's caution
   row.help = [result[@"why"] isKindOfClass:NSString.class] ? MVFindingWords(result[@"why"]) : nil;
   row.symbol = regression ? @"arrow.up.circle.fill" : undecided ? @"questionmark.circle.fill"
+                                                  : better      ? @"arrow.down.circle.fill"
                                                   : fine        ? @"checkmark.circle.fill"
                                                   : plain       ? @"chart.bar"
                                                                 : @"exclamationmark.triangle.fill";
-  row.tint = regression ? MVRed() : undecided ? MVOrange()
-                                : fine        ? MVGreen()
-                                : plain       ? MVHue(0)
-                                              : MVOrange();
+  row.tint = regression ? MVRed() : undecided    ? MVOrange()
+                                : better || fine ? MVGreen()
+                                : plain          ? MVHue(0)
+                                                 : MVOrange();
   return row;
 }
 

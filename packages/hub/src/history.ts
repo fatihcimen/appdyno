@@ -25,7 +25,8 @@ export type PastMeasure = {
   why?: string;
   /** A person should look: what was found, or that it could not be judged. */
   flagged: boolean;
-  verdict?: 'regression' | 'improvement';
+  /** What the runs before it make of it: slower, faster, or too little or too loud to call. */
+  verdict?: 'regression' | 'improvement' | 'inconclusive';
 };
 
 const RUNS_READ = 30;
@@ -66,6 +67,7 @@ function judged(
     case 'few-samples':
       return {
         flagged: true,
+        verdict: 'inconclusive',
         words:
           c.n.current < MIN_SAMPLES
             ? `Could not judge: ${c.n.current} of ${MIN_SAMPLES} samples`
@@ -74,6 +76,7 @@ function judged(
     case 'noisy':
       return {
         flagged: true,
+        verdict: 'inconclusive',
         words: loud(noise).every((n) => n === 'mirrored')
           ? 'Could not judge: measured with a mirror running'
           : 'Could not judge: measured under load',

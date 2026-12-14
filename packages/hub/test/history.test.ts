@@ -104,8 +104,11 @@ describe('what a window says of past measures', () => {
       await saveRun(d, run(`r${i}`, `2026-11-${day}T10:00:00Z`, steady));
     await saveRun(d, run('few', '2026-11-05T11:00:00Z', [950, 955, 948]));
     const [line] = await measureHistory(d, 'dev.app', phone.serial);
-    expect(line).toMatchObject({ title: 'Could not judge: 3 of 5 samples', flagged: true });
-    expect(line?.verdict).toBeUndefined();
+    expect(line).toMatchObject({
+      title: 'Could not judge: 3 of 5 samples',
+      flagged: true,
+      verdict: 'inconclusive',
+    });
   });
 
   it('leaves a run under load out of what later runs are judged by, as the gate does', async () => {
@@ -154,8 +157,11 @@ describe('what a window says of past measures', () => {
     await fourDays(d);
     await saveRun(d, run('late', late, slow, phone, { thermal: 3 }));
     const [line] = await measureHistory(d, 'dev.app', phone.serial);
-    expect(line).toMatchObject({ title: 'Could not judge: measured under load', flagged: true });
-    expect(line?.verdict).toBeUndefined();
+    expect(line).toMatchObject({
+      title: 'Could not judge: measured under load',
+      flagged: true,
+      verdict: 'inconclusive',
+    });
   });
 
   it('says a mirror where a mirror is why, as a window is no load', async () => {
@@ -171,7 +177,21 @@ describe('what a window says of past measures', () => {
     expect(line).toMatchObject({
       title: 'Could not judge: measured with a mirror running',
       flagged: true,
+      verdict: 'inconclusive',
     });
+  });
+
+  it('calls a faster run an improvement, by as much, and no alarm', async () => {
+    const d = dir();
+    await fourDays(d);
+    await saveRun(d, run('late', late, [200, 202, 198, 201, 199]));
+    const [line] = await measureHistory(d, 'dev.app', phone.serial);
+    expect(line).toMatchObject({
+      verdict: 'improvement',
+      flagged: false,
+      detail: 'Cold launch 200 ms',
+    });
+    expect(line?.title).toMatch(/^Improvement -20\d ms$/);
   });
 
   it('keeps a run from a window out of what the next is judged by', async () => {
@@ -194,7 +214,11 @@ describe('what a window says of past measures', () => {
     await saveRun(d, run('b', '2026-11-02T10:00:00Z', steady));
     await saveRun(d, run('late', late, slow));
     const [line] = await measureHistory(d, 'dev.app', phone.serial);
-    expect(line).toMatchObject({ title: 'Could not judge: too few runs before it', flagged: true });
+    expect(line).toMatchObject({
+      title: 'Could not judge: too few runs before it',
+      flagged: true,
+      verdict: 'inconclusive',
+    });
   });
 
   it('shows only this device, while judging by its class', async () => {
