@@ -29,11 +29,13 @@
 - (void)showFlow:(NSDictionary *)message {
   MVFlowPane *pane = self.inspector.flow;
   BOOL on = [message[@"on"] boolValue];
-  // a recording is for watching: its steps come up beside the device
-  if (on && !pane.recording) [self showPane:MVPaneFlow];
+  // a recording is for watching: its steps come up beside the device, unless it began beside the AI Client's calls,
+  // whose pane says it as well
+  if (on && !pane.recording && self.inspector.chosen != MVPaneActivity) [self showPane:MVPaneFlow];
   pane.recording = on;
   [self paintFlow:on];
   [pane show:message];
+  [self.inspector showRecording:message];
 }
 
 - (void)paintFlow:(BOOL)on {

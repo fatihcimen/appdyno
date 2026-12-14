@@ -406,4 +406,5 @@ void MVCheckActivity(void) {
   checkMany();
   checkCopy();
   checkRuns();
+  MVCheckActivityRecord();
 }

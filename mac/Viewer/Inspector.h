@@ -45,6 +45,8 @@ NSTextField *MVPaneHeading(NSString *text);
 - (NSString *)firstLine;
 - (NSUInteger)lines;
 - (NSPoint)firstLinePoint;
+/// A recording as the parent tells the Flow pane it: whether it runs, its steps and when it began.
+- (void)showRecording:(NSDictionary *)message;
 @end
 
 /// What a person's clicks have written, and what is under the pointer, as the parent says.
@@ -381,6 +383,8 @@ NSMenu *MVInspectorMenu(SEL action);
 - (void)refreshPane;
 - (void)showStats:(NSDictionary *)stats;
 - (void)addActivity:(NSDictionary *)call;
+/// A recording as the parent tells it: the AI Client pane's Record Flow shows it too, made now or later.
+- (void)showRecording:(NSDictionary *)message;
 - (void)showApps:(NSDictionary *)message;
 /// For a test, as a person: the app's id typed into Filter, and its row clicked where it stands.
 - (void)pokeApp:(NSString *)app;

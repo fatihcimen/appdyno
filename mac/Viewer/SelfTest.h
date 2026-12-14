@@ -78,6 +78,8 @@ void MVCheckInspectorWidth(void);
 void MVCheckActivity(void);
 /// The AI Client's times against their budgets: 200 runs listed, a search over them and a call that comes.
 void MVCheckActivitySpeed(void);
+/// The AI Client pane's Record Flow: said before it starts, and while it records, what it records, its steps and its time.
+void MVCheckActivityRecord(void);
 void MVCheckStill(void);
 /// A device that folds: the display the parent names is the one shown, whatever the other presents.
 void MVCheckFold(void);

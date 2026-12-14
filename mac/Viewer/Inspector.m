@@ -28,6 +28,8 @@ static const double kTabsInset = 10, kInset = 16;
   MVNumbers *_counted;
   MVSendPanel *_send;
   BOOL _appsShown, _activityAsked;
+  /// The recording as the parent last told it, for the AI Client pane whenever it is made.
+  NSDictionary *_recording;
   BOOL _open;
 }
 
@@ -107,7 +109,12 @@ static const double kTabsInset = 10, kInset = 16;
       break;
     }
     case MVPaneApps: pane = [MVAppsPane new]; break;
-    case MVPaneActivity: pane = [MVActivityPane new]; break;
+    case MVPaneActivity: {
+      MVActivityPane *activity = [MVActivityPane new];
+      if (_recording) [activity showRecording:_recording];
+      pane = activity;
+      break;
+    }
     case MVPaneLogs: pane = [MVLogPane new]; break;
     case MVPaneNetwork: pane = [MVNetworkSide new]; break;
     case MVPaneAccessibility: {
@@ -386,6 +393,11 @@ static const double kTabsInset = 10, kInset = 16;
 
 - (void)addActivity:(NSDictionary *)call {
   [self.activity add:call];
+}
+
+- (void)showRecording:(NSDictionary *)message {
+  _recording = message;
+  [(MVActivityPane *)_panes[MVPaneActivity] showRecording:message];
 }
 
 - (void)showApps:(NSDictionary *)message {
