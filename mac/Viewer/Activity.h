@@ -3,6 +3,28 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+/// One call, its words made once: a list of thousands draws them, and a search reads them, without saying them again.
+@interface MVCall : NSObject
+@property(nonatomic) double at, end;
+@property(nonatomic) BOOL failed;
+@property(nonatomic, copy) NSString *title, *line, *says, *client, *found;
+@end
+
+/// Calls close together by one client, under a heading.
+@interface MVRun : NSObject
+@property(nonatomic) NSMutableArray<MVCall *> *calls;
+@property(nonatomic) NSUInteger failed;
+@property(nonatomic, copy) NSString *client;
+@end
+
+/// Calls as the parent tells them, each in a person's words.
+NSArray<MVCall *> *MVCallsOf(NSArray *told);
+/// A call's words with each app the device lists by its name: `Launched dev.appdyno.fixture` reads Launched appdyno
+/// fixture. Words of no dot are an element's, and stay.
+void MVNameApps(MVCall *call, NSDictionary<NSString *, NSString *> *names);
+/// A time of day as this Mac sets one out, to the second.
+NSString *MVClockOf(double ms);
+
 /// A row of the Activity list, a call or the heading of a run of them: its mark, its words, a line beneath and a figure
 /// at its end, drawn by itself as a cell of the Network window is, so that a screen of rows is made and drawn in a few
 /// milliseconds. A screen reader has its words whole; a heading is a button that opens or closes its run.

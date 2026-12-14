@@ -10,92 +10,6 @@ enum { kKept = 5000,
        kMadeHere = 64 };
 static const double kQuietMs = 20000, kRowHigh = 38;
 
-/// One call, its words made once: a list of thousands draws them, and a search reads them, without saying them again.
-@interface MVCall : NSObject
-@property(nonatomic) double at, end;
-@property(nonatomic) BOOL failed;
-@property(nonatomic, copy) NSString *title, *line, *says, *client, *found;
-@end
-
-@implementation MVCall
-@end
-
-/// Calls close together by one client, under a heading.
-@interface MVRun : NSObject
-@property(nonatomic) NSMutableArray<MVCall *> *calls;
-@property(nonatomic) NSUInteger failed;
-@property(nonatomic, copy) NSString *client;
-@end
-
-@implementation MVRun
-@end
-
-/// A time of day as this Mac sets one out, to the second.
-static NSString *clockOf(double ms) {
-  static NSDateFormatter *clock;
-  static dispatch_once_t once;
-  dispatch_once(&once, ^{
-    clock = [NSDateFormatter new];
-    clock.locale = NSLocale.autoupdatingCurrentLocale;
-    clock.dateStyle = NSDateFormatterNoStyle;
-    clock.timeStyle = NSDateFormatterMediumStyle;
-  });
-  return [clock stringFromDate:[NSDate dateWithTimeIntervalSince1970:ms / 1000]];
-}
-
-/// How long a call took, in the unit a person reads it in.
-static NSString *tookOf(double ms) {
-  if (ms < 1000) return MVFormat(@"%@ ms", @[MVCount((NSUInteger)round(ms))]);
-  return ms < 60000 ? MVFormat(@"%@ s", @[MVFigure(ms / 1000, 1)]) : MVFormat(@"%@ min", @[MVFigure(ms / 60000, 1)]);
-}
-
-/// A call as the parent tells it: what it did, in its words or the tool's, at what, and why it failed.
-static MVCall *callOf(NSDictionary *told) {
-  MVCall *call = [MVCall new];
-  call.at = [told[@"at"] doubleValue];
-  double ms = [told[@"ms"] doubleValue];
-  call.end = call.at + ms;
-  call.failed = ![told[@"ok"] boolValue];
-  // what it did names what it touched as the app does: `Tapped Settings` keeps its Settings
-  NSString *did = MVSentence([told[@"said"] isKindOfClass:NSString.class] ? told[@"said"] : @"");
-  if ([told[@"on"] isKindOfClass:NSString.class] && [told[@"on"] length]) did = [NSString stringWithFormat:@"%@ “%@”", did, told[@"on"]];
-  // a mark is drawn, and a person who cannot see it hears the word
-  call.title = call.failed ? MVFormat(@"Failed: %@", @[did]) : did;
-  NSString *when = clockOf(call.at), *took = tookOf(ms), *failure = [told[@"failure"] isKindOfClass:NSString.class] ? MVWord(told[@"failure"]) : nil;
-  call.line = failure.length ? [NSString stringWithFormat:@"%@ · %@", failure, when] : [NSString stringWithFormat:@"%@ · %@", when, took];
-  NSMutableArray<NSString *> *heard = [NSMutableArray arrayWithObject:call.title];
-  if (failure.length) [heard addObject:failure];
-  [heard addObjectsFromArray:@[when, MVFormat(@"Took %@", @[took])]];
-  call.says = [heard componentsJoinedByString:@", "];
-  call.client = [told[@"client"] isKindOfClass:NSString.class] ? told[@"client"] : @"";
-  call.found = MVFolded([@[call.title, call.line, call.client] componentsJoinedByString:@" "]);
-  return call;
-}
-
-/// A call's words with each app the device lists by its name: `Launched dev.appdyno.fixture` reads Launched appdyno
-/// fixture. Words of no dot are an element's, and stay.
-static void nameApps(MVCall *call, NSDictionary<NSString *, NSString *> *names) {
-  NSMutableArray<NSString *> *words = [[call.title componentsSeparatedByString:@" "] mutableCopy];
-  NSCharacterSet *around = [NSCharacterSet characterSetWithCharactersInString:@"“”\",;:"];
-  for (NSUInteger i = 0; i < words.count; i++) {
-    NSString *bare = [words[i] stringByTrimmingCharactersInSet:around];
-    NSString *name = [bare containsString:@"."] ? names[bare] : nil;
-    if (name) words[i] = [words[i] stringByReplacingOccurrencesOfString:bare withString:name];
-  }
-  NSString *named = [words componentsJoinedByString:@" "];
-  if ([named isEqual:call.title]) return;
-  call.says = [call.says stringByReplacingOccurrencesOfString:call.title withString:named];
-  call.title = named;
-  call.found = MVFolded([@[call.title, call.line, call.client] componentsJoinedByString:@" "]);
-}
-
-static NSArray<MVCall *> *callsOf(NSArray *told) {
-  NSMutableArray<MVCall *> *calls = [NSMutableArray arrayWithCapacity:told.count];
-  for (id one in told)
-    if ([one isKindOfClass:NSDictionary.class]) [calls addObject:callOf(one)];
-  return calls;
-}
-
 @implementation MVActivityPane {
   NSMutableArray<MVCall *> *_calls;
   /// The device's apps by their ids, as the Apps pane is told them: a call names an app by its name.
@@ -172,7 +86,7 @@ static NSArray<MVCall *> *callsOf(NSArray *told) {
 /// thread, as two thousand of them said here held it; a few are said here, in the pass they came in.
 - (void)add:(NSDictionary *)message {
   NSArray *told = [message[@"calls"] isKindOfClass:NSArray.class] ? message[@"calls"] : @[];
-  if (told.count <= kMadeHere && !_making) return [self take:callsOf(told)];
+  if (told.count <= kMadeHere && !_making) return [self take:MVCallsOf(told)];
   _making++;
   __weak MVActivityPane *weak = self;
   // one queue, so that tellings are listed in the order they came
@@ -182,7 +96,7 @@ static NSArray<MVCall *> *callsOf(NSArray *told) {
     saying = dispatch_queue_create("activity", dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_USER_INITIATED, 0));
   });
   dispatch_async(saying, ^{
-    NSArray<MVCall *> *calls = callsOf(told);
+    NSArray<MVCall *> *calls = MVCallsOf(told);
     dispatch_async(dispatch_get_main_queue(), ^{
       MVActivityPane *pane = weak;
       if (!pane) return;
@@ -194,7 +108,7 @@ static NSArray<MVCall *> *callsOf(NSArray *told) {
 
 - (void)take:(NSArray<MVCall *> *)calls {
   if (_names.count)
-    for (MVCall *call in calls) nameApps(call, _names);
+    for (MVCall *call in calls) MVNameApps(call, _names);
   [_calls addObjectsFromArray:calls];
   // a session of hours keeps its newest: the oldest go
   if (_calls.count > kKept) [_calls removeObjectsInRange:NSMakeRange(0, _calls.count - kKept)];
@@ -334,7 +248,7 @@ static NSUInteger rowOf(NSArray *rows, id row) {
   MVRun *run = row;
   BOOL open = [self isOpen:run] || _search.stringValue.length;
   NSString *title = run.client.length ? run.client : MVWord(@"An AI client");
-  NSString *from = clockOf(run.calls.firstObject.at), *to = clockOf(run.calls.lastObject.end);
+  NSString *from = MVClockOf(run.calls.firstObject.at), *to = MVClockOf(run.calls.lastObject.end);
   NSString *line = [from isEqual:to] ? from : [NSString stringWithFormat:@"%@ – %@", from, to];
   if (run.failed) line = [NSString stringWithFormat:@"%@ · %@", line, MVFormat(@"%@ failed", @[MVCount(run.failed)])];
   NSString *count = run.calls.count == 1 ? MVWord(@"1 call") : MVFormat(@"%@ calls", @[MVCount(run.calls.count)]);
@@ -356,7 +270,7 @@ static NSUInteger rowOf(NSArray *rows, id row) {
   if ([names isEqual:_names]) return;
   _names = names;
   // the calls listed before the device named its apps
-  for (MVCall *call in _calls) nameApps(call, names);
+  for (MVCall *call in _calls) MVNameApps(call, names);
   [self list];
 }
 
