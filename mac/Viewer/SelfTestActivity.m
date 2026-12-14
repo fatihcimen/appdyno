@@ -168,6 +168,66 @@ static void checkWords(void) {
 
 /// What the device kept before comes in one telling of thousands, and calls one by one after it: each listed, in order, the
 /// main thread never held as long as a person sees.
+/// Calls as an agent makes them, one a turn a second apart, each to the newest run: the slowest a call held the main
+/// thread, the pass that lists it, run as soon as it is due, and the drawing after it.
+static double arrivals(MVActivityPane *pane, NSWindow *window, double from, int count, NSDictionary *more) {
+  double slowest = 0;
+  for (int i = 1; i <= count; i++) {
+    double one = MVNowMs();
+    NSString *said = [NSString stringWithFormat:@"Tapped Next %d", i];
+    [pane add:@{@"calls": @[call(from + i * 1000, 3, YES, said, more)]}];
+    while (![rowWords(pane, 1) hasPrefix:[said stringByAppendingString:@"\n"]] && MVNowMs() - one < 1000) CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0, true);
+    [window displayIfNeeded];
+    slowest = MAX(slowest, MVNowMs() - one);
+  }
+  return slowest;
+}
+
+/// The pane in a window kept behind, as wide as the Inspector, drawn as one on screen is.
+static MVActivityPane *paneBehind(MVOffscreenWindow *__strong *window) {
+  *window = [[MVOffscreenWindow alloc] initWithContentRect:NSMakeRect(0, 0, MVInspectorWidth - 32, 600) styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO];
+  (*window).releasedWhenClosed = NO;
+  MVActivityPane *pane = [[MVActivityPane alloc] initWithFrame:(*window).contentView.bounds];
+  (*window).contentView = pane;
+  MVPresent(*window, MVShowBehind);
+  return pane;
+}
+
+/// A day of an agent's work told at once: 200 runs of 25 calls by three clients a minute apart, one call in ten failed;
+/// then listed, the newest open, and drawn. Its rows, its longest pass and its drawing, the two together in `took`.
+static NSString *listedRuns(MVActivityPane *pane, NSWindow *window, double at, double *took) {
+  NSMutableArray *told = [NSMutableArray arrayWithCapacity:5000];
+  for (int r = 0; r < 200; r++)
+    for (int i = 0; i < 25; i++) [told addObject:call(at + r * 60000.0 + i * 1000, 40, i % 10, i % 2 ? @"Read the screen" : [NSString stringWithFormat:@"Tapped Item %d", i], @{@"client": [NSString stringWithFormat:@"Client %d", r % 3]})];
+  [pane add:@{@"calls": told}];
+  __block double drawn = 0;
+  double longest = longestPass(5, ^BOOL {
+    double draws = MVNowMs();
+    [window displayIfNeeded];
+    drawn = MAX(drawn, MVNowMs() - draws);
+    return pane.lines == 225;
+  });
+  *took = longest + drawn;
+  return [NSString stringWithFormat:@"%lu rows, longest pass %.0f ms, drawn in %.0f ms", (unsigned long)pane.lines, longest, drawn];
+}
+
+/// A search over them as a person types it, a few then most, each in a pass, and then none: the slowest.
+static double searchedRuns(MVActivityPane *pane, NSWindow *window, NSMutableArray<NSString *> *searched) {
+  NSSearchField *search = [pane valueForKey:@"_search"];
+  double slowest = 0;
+  for (NSString *words in @[@"Item 8", @"Read"]) {
+    double began = MVNowMs();
+    search.stringValue = words;
+    [search sendAction:search.action to:search.target];
+    [window displayIfNeeded];
+    slowest = MAX(slowest, MVNowMs() - began);
+    [searched addObject:[NSString stringWithFormat:@"“%@” %lu rows in %.0f ms", words, (unsigned long)pane.lines, MVNowMs() - began]];
+  }
+  search.stringValue = @"";
+  [search sendAction:search.action to:search.target];
+  return slowest;
+}
+
 static void checkMany(void) {
   NSWindow *window;
   MVActivityPane *pane = paneShown(&window);
@@ -204,16 +264,7 @@ static void checkMany(void) {
   // calls as an agent makes them, one a turn
   id newest = [outlineOf(pane) itemAtRow:1];
   NSUInteger reloads = [[outlineOf(pane) valueForKey:@"reloads"] unsignedIntegerValue];
-  double slowest = 0;
-  for (int i = 1; i <= 100; i++) {
-    double one = MVNowMs();
-    NSString *said = [NSString stringWithFormat:@"Tapped Next %d", i];
-    [pane add:@{@"calls": @[call(at + (6000 + i) * 1000, 3, YES, said, @{})]}];
-    // the main thread's own time: the pass that lists it, run as soon as it is due, and the drawing after it
-    while (![rowWords(pane, 1) hasPrefix:[said stringByAppendingString:@"\n"]] && MVNowMs() - one < 1000) CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0, true);
-    [window displayIfNeeded];
-    slowest = MAX(slowest, MVNowMs() - one);
-  }
+  double slowest = arrivals(pane, window, at + 6000 * 1000, 100, @{});
   NSString *each = [NSString stringWithFormat:@"slowest %.1f ms, %lu rows, %@", slowest, (unsigned long)pane.lines, rowWords(pane, 1)];
   MVCheck(@"activity: a call comes in a pass, the list of 5,000 kept", pane.lines == 5001 && [rowWords(pane, 1) hasPrefix:@"Tapped Next 100\n"], each);
   // each put on the list where it goes and the oldest taken off, no row made again: told again, the rows would be new
@@ -284,39 +335,14 @@ static void checkCopy(void) {
 /// A long history, 200 runs of 25 calls by three clients: listed, searched and opened whole with no pass of the main thread
 /// over 100 ms; calls that come stand above the row a person scrolled to, and the run before the newest closes.
 static void checkRuns(void) {
-  MVOffscreenWindow *window = [[MVOffscreenWindow alloc] initWithContentRect:NSMakeRect(0, 0, MVInspectorWidth - 32, 600) styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO];
-  window.releasedWhenClosed = NO;
-  MVActivityPane *pane = [[MVActivityPane alloc] initWithFrame:window.contentView.bounds];
-  window.contentView = pane;
-  MVPresent(window, MVShowBehind);
-  double at = 1700000000000;
-  NSMutableArray *told = [NSMutableArray arrayWithCapacity:5000];
-  for (int r = 0; r < 200; r++)
-    for (int i = 0; i < 25; i++) [told addObject:call(at + r * 60000.0 + i * 1000, 40, i % 10, i % 2 ? @"Read the screen" : [NSString stringWithFormat:@"Tapped Item %d", i], @{@"client": [NSString stringWithFormat:@"Client %d", r % 3]})];
-  [pane add:@{@"calls": told}];
-  __block double drawn = 0;
-  double longest = longestPass(5, ^BOOL {
-    double draws = MVNowMs();
-    [window displayIfNeeded];
-    drawn = MAX(drawn, MVNowMs() - draws);
-    return pane.lines == 225;
-  });
-  NSString *times = [NSString stringWithFormat:@"%lu rows, longest pass %.0f ms, drawn in %.0f ms", (unsigned long)pane.lines, longest, drawn];
-  MVJudgeTime(@"activity: 200 runs of 5,000 calls listed, the newest open, with no pass of the main thread over 100 ms", pane.lines == 225 && longest + drawn < 100, times);
+  MVOffscreenWindow *window;
+  MVActivityPane *pane = paneBehind(&window);
+  double at = 1700000000000, listed = 0;
+  NSString *times = listedRuns(pane, window, at, &listed);
+  MVJudgeTime(@"activity: 200 runs of 5,000 calls listed, the newest open, with no pass of the main thread over 100 ms", pane.lines == 225 && listed < 100, times);
   // a search over all of them, as a person types it: a few, then most
-  NSSearchField *search = [pane valueForKey:@"_search"];
   NSMutableArray<NSString *> *searched = [NSMutableArray array];
-  double slowest = 0;
-  for (NSString *words in @[@"Item 8", @"Read"]) {
-    double began = MVNowMs();
-    search.stringValue = words;
-    [search sendAction:search.action to:search.target];
-    [window displayIfNeeded];
-    slowest = MAX(slowest, MVNowMs() - began);
-    [searched addObject:[NSString stringWithFormat:@"“%@” %lu rows in %.0f ms", words, (unsigned long)pane.lines, MVNowMs() - began]];
-  }
-  search.stringValue = @"";
-  [search sendAction:search.action to:search.target];
+  double slowest = searchedRuns(pane, window, searched);
   MVJudgeTime(@"activity: a search over 5,000 calls shows its runs open on what matches, in a pass under 100 ms", [searched[0] hasPrefix:@"“Item 8” 400 rows"] && [searched[1] hasPrefix:@"“Read” 2600 rows"] && slowest < 100, [searched componentsJoinedByString:@", "]);
   // ⌥ with a closed run's triangle, by a real click
   NSOutlineView *table = outlineOf(pane);
@@ -346,6 +372,7 @@ static void checkRuns(void) {
   });
   MVCheck(@"activity: a new run opens, and the one opened as the newest before it closes", pane.lines == 227 && [rowWords(pane, 0) hasPrefix:@"Client 9\n"] && [rowWords(pane, 1) hasPrefix:@"Swiped down\n"], [NSString stringWithFormat:@"%lu rows", (unsigned long)pane.lines]);
   // a search standing: a call that comes is listed where its words match, over the run's others
+  NSSearchField *search = [pane valueForKey:@"_search"];
   search.stringValue = @"Swiped";
   [search sendAction:search.action to:search.target];
   NSUInteger matched = pane.lines;
@@ -354,6 +381,23 @@ static void checkRuns(void) {
     return pane.lines > matched;
   });
   MVCheck(@"activity: a call that comes as a search stands is listed where its words match", matched == 4 && pane.lines == 5 && [rowWords(pane, 1) hasPrefix:@"Swiped left\n"], [NSString stringWithFormat:@"%lu rows, then %lu: %@", (unsigned long)matched, (unsigned long)pane.lines, rowWords(pane, 1)]);
+  [window close];
+}
+
+void MVCheckActivitySpeed(void) {
+  // each a pass's ceiling, a frame's for a call, until three runs at -O2 on this Mac set it
+  const double listedMs = 100, searchedMs = 100, cameMs = 16;
+  MVOffscreenWindow *window;
+  MVActivityPane *pane = paneBehind(&window);
+  double at = 1700000000000, listed = 0;
+  NSString *times = listedRuns(pane, window, at, &listed);
+  NSMutableArray<NSString *> *searched = [NSMutableArray array];
+  double search = searchedRuns(pane, window, searched);
+  // 50 to the newest run, the 50 oldest calls going with the two oldest runs
+  double came = arrivals(pane, window, at + 199 * 60000.0 + 25000, 50, @{@"client": @"Client 1"});
+  MVJudgeTime(@"speed: the AI Client lists 200 runs of 5,000 calls, the newest open", [times hasPrefix:@"225 rows"] && listed < listedMs, [NSString stringWithFormat:@"%@ (budget %.0f ms)", times, listedMs]);
+  MVJudgeTime(@"speed: the AI Client searches 5,000 calls as a person types", search < searchedMs, [NSString stringWithFormat:@"%.1f ms, its slowest pass (budget %.0f ms): %@", search, searchedMs, [searched componentsJoinedByString:@", "]]);
+  MVJudgeTime(@"speed: a call that comes to the AI Client over 5,000 is listed and drawn", pane.lines == 273 && came < cameMs, [NSString stringWithFormat:@"%.1f ms, the slowest of 50 (budget %.0f ms); %lu rows", came, cameMs, (unsigned long)pane.lines]);
   [window close];
 }
 

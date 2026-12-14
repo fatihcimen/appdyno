@@ -76,6 +76,8 @@ void MVCheckShell(void);
 void MVCheckInspectorWidth(void);
 /// The Activity pane: runs and calls in a person's words, thousands listed, a search, the keyboard and a screen reader.
 void MVCheckActivity(void);
+/// The AI Client's times against their budgets: 200 runs listed, a search over them and a call that comes.
+void MVCheckActivitySpeed(void);
 void MVCheckStill(void);
 /// A device that folds: the display the parent names is the one shown, whatever the other presents.
 void MVCheckFold(void);
