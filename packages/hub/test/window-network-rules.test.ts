@@ -22,6 +22,18 @@ describe("a rule as a window's fields", () => {
       host: 'cdn.test',
       to: 'http://127.0.0.1:8080',
     });
+    // a pause, of the request or of its answer, and for how long, as the form's Does and its field have them
+    expect(ruleFields('api.test/pay hold holdMs=60000')).toEqual({
+      host: 'api.test',
+      path: '/pay',
+      hold: 'request',
+      holdMs: '60000',
+    });
+    expect(ruleFields('api.test/pay hold=answer')).toEqual({
+      host: 'api.test',
+      path: '/pay',
+      hold: 'answer',
+    });
   });
 
   it('writes the fields as the line the op takes, and back the same', () => {
@@ -30,6 +42,8 @@ describe("a rule as a window's fields", () => {
       '"*" fail=offline',
       '"cdn.test" to=http://127.0.0.1:8080',
       '"api.test/graphql" has="operationName=Cart" body=@cart.json',
+      '"api.test/pay" hold holdMs=60000',
+      '"api.test/pay" method=POST hold=answer',
     ];
     for (const line of lines) expect(fieldsLine(ruleFields(line))).toBe(ruleLine(line));
     expect(

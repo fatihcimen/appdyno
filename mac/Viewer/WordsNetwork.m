@@ -120,6 +120,19 @@ const MVWordRow MVWordTableNetwork[] = {
     {"Lists the requests as each began, or under a row for each host", "İstekleri her biri başladığı sırayla ya da her host için bir satırın altında listeler"},
     // a search over the whole capture, under way
     {"Searching the whole capture", "Tüm yakalamada aranıyor"},
+    // what a rule does, as the rule form's Does offers it
+    {"Does", "Ne Yapar"},
+    {"Answers in the server's place, with this status and body", "Sunucunun yerine bu durum ve gövdeyle yanıtlar"},
+    {"Fails it as the network would, before the app has an answer", "Uygulama yanıt almadan önce, ağın yapacağı gibi başarısız kılar"},
+    {"Sends it to another host, the rest of its address kept", "Adresinin geri kalanını koruyarak başka bir host'a gönderir"},
+    {"Pause the Request", "İsteği Duraklat"},
+    {"Pause the Answer", "Yanıtı Duraklat"},
+    {"Pauses it before it goes, until you continue it or the time passes", "Gitmeden önce, siz devam ettirene ya da süre dolana kadar duraklatır"},
+    {"Pauses its answer before the app has it, until you continue it", "Uygulama almadan önce yanıtını, siz devam ettirene kadar duraklatır"},
+    {"Only Wait", "Yalnızca Bekle"},
+    {"Only waits the delay before it goes on as it was", "Olduğu gibi devam etmeden önce yalnızca gecikme kadar bekler"},
+    {"Another Host", "Başka Bir Host"},
+    {"Pause For", "Duraklatma Süresi"},
     // the speeds that lose requests
     {"Lossy", "Kayıplı"},
     {"Flaky", "Kesintili"},

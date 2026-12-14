@@ -1,5 +1,6 @@
 // A rule of the Network pane as fields, each under its name: what it takes, by method, host, path and what else must
-// match, and then what it does, an answer with a status and a body, a wait, a failure or another host. Its line stands
+// match, and then what it does, chosen in Does: an answer with a status and a body, a failure, another host, a pause of
+// the request or of its answer, or only a wait, each with the fields of its own, and a wait before any. Its line stands
 // under them for who would rather type it. The parent reads a rule's line into these and writes them as a line, so the
 // two never disagree on how a rule is written. A name stands over its field, as Turkish names are the longer ones.
 #import "Network.h"
@@ -15,8 +16,20 @@ static NSString *const kFails[][2] = {
     {@"timeout", @"Timeout"},
     {@"reset", @"Connection Lost"},
 };
+/// What a rule does, as Does offers it: its name, what it says under the pointer, and the fields that are its own.
+static NSString *const kDoes[][3] = {
+    {@"Answer", @"Answers in the server's place, with this status and body", @"status body"},
+    {@"Fail", @"Fails it as the network would, before the app has an answer", @"fail"},
+    {@"Send to Another Host", @"Sends it to another host, the rest of its address kept", @"to"},
+    {@"Pause the Request", @"Pauses it before it goes, until you continue it or the time passes", @"hold holdMs"},
+    {@"Pause the Answer", @"Pauses its answer before the app has it, until you continue it", @"hold holdMs"},
+    {@"Only Wait", @"Only waits the delay before it goes on as it was", @""},
+};
 enum { kMethodCount = sizeof kMethods / sizeof kMethods[0],
-       kFailCount = sizeof kFails / sizeof kFails[0] };
+       kFailCount = sizeof kFails / sizeof kFails[0],
+       kDoesCount = sizeof kDoes / sizeof kDoes[0],
+       kPauseRequest = 3,
+       kPauseAnswer = 4 };
 static const double kBodyHigh = 64;
 
 NSString *MVNetworkFailWord(NSString *fail) {
@@ -29,7 +42,9 @@ NSString *MVNetworkFailWord(NSString *fail) {
 @end
 
 @implementation MVNetworkRuleForm {
-  NSPopUpButton *_method, *_fail;
+  NSPopUpButton *_method, *_fail, *_does;
+  /// Each of what a rule may do, by its key, under its name: only those of the choice in Does stand.
+  NSDictionary<NSString *, NSView *> *_parts;
   NSDictionary<NSString *, NSTextField *> *_texts;
   NSTextView *_body;
   NSTextField *_line;
@@ -72,14 +87,21 @@ static NSView *named(NSString *label, NSView *control) {
     [_method addItemWithTitle:MVWord(@"Any")];
     for (NSInteger i = 1; i < kMethodCount; i++) [_method addItemWithTitle:kMethods[i]];
     _fail = [self choice:@"networkRuleFail"];
-    for (NSInteger i = 0; i < kFailCount; i++) [_fail addItemWithTitle:MVWord(kFails[i][1])];
+    for (NSInteger i = 1; i < kFailCount; i++) [_fail addItemWithTitle:MVWord(kFails[i][1])];
+    _does = [self choice:@"networkRuleDoes"];
+    _does.action = @selector(doesChosen:);
+    for (NSInteger i = 0; i < kDoesCount; i++) {
+      [_does addItemWithTitle:MVWord(kDoes[i][0])];
+      _does.lastItem.toolTip = MVWord(kDoes[i][1]);
+    }
     NSMutableDictionary<NSString *, NSTextField *> *texts = [NSMutableDictionary dictionary];
     NSView *host = [self field:@"host" name:@"networkRuleHost" holding:@"api.example.com" called:@"Host" into:texts];
     NSView *path = [self field:@"path" name:@"networkRulePath" holding:@"/v1/items*" called:@"Path" into:texts];
     NSView *match = [self field:@"match" name:@"networkRuleMatch" holding:@"query=\"page=2\" has=name=Ada when=\"X-Api: 2*\"" called:@"Also Matches" into:texts];
     NSView *status = [self field:@"status" name:@"networkRuleStatus" holding:@"200" called:@"Status" into:texts];
     NSView *delay = [self field:@"delayMs" name:@"networkRuleDelay" holding:@"ms" called:@"Delay" into:texts];
-    NSView *to = [self field:@"to" name:@"networkRuleTo" holding:@"staging.example.com" called:@"Send to Another Host" into:texts];
+    NSView *to = [self field:@"to" name:@"networkRuleTo" holding:@"staging.example.com" called:@"Another Host" into:texts];
+    NSView *pause = [self field:@"holdMs" name:@"networkRuleHoldMs" holding:@"ms" called:@"Pause For" into:texts];
     _texts = texts;
     NSScrollView *scroll = [NSTextView scrollableTextView];
     _body = scroll.documentView;
@@ -99,14 +121,18 @@ static NSView *named(NSString *label, NSView *control) {
     [well.heightAnchor constraintEqualToConstant:kBodyHigh].active = YES;
     NSView *body = named(@"Answer Body", well);
     _body.accessibilityLabel = MVWord(@"Answer Body");
+    NSView *fail = named(@"Failure", _fail);
+    _parts = @{@"status": status, @"body": body, @"fail": fail, @"to": to, @"holdMs": pause};
     NSStackView *first = [NSStackView stackViewWithViews:@[named(@"Method", _method), host]];
-    NSStackView *does = [NSStackView stackViewWithViews:@[status, delay, named(@"Failure", _fail)]];
-    for (NSStackView *row in @[first, does]) {
+    // what it does, and a wait before it; then the fields of what it does, one row of them, and an answer's body under
+    NSStackView *does = [NSStackView stackViewWithViews:@[named(@"Does", _does), delay]];
+    NSStackView *what = [NSStackView stackViewWithViews:@[status, fail, to, pause]];
+    for (NSStackView *row in @[first, does, what]) {
       row.spacing = 8;
       // by their names' tops: a choice stands lower than a field, and its name would sink with it
       row.alignment = NSLayoutAttributeTop;
     }
-    does.distribution = NSStackViewDistributionFillEqually;
+    does.distribution = what.distribution = NSStackViewDistributionFillEqually;
     [_method setContentHuggingPriority:NSLayoutPriorityRequired forOrientation:NSLayoutConstraintOrientationHorizontal];
     // its line, for who would rather type it: out of the way until asked for
     _asText = MVPlaceButton(@"As Text", @"networkRuleAsText", self, @selector(showLine:));
@@ -117,22 +143,44 @@ static NSView *named(NSString *label, NSView *control) {
     _linePlate = MVFieldPlate(_line, nil);
     _linePlate.hidden = YES;
     NSStackView *disclose = [NSStackView stackViewWithViews:@[_asText, [NSView new]]];
-    MVPaneFill(self, @[first, path, match, does, body, to, disclose, _linePlate], 8);
+    MVPaneFill(self, @[first, path, match, does, what, body, disclose, _linePlate], 8);
+    [self doesChosen:nil];
   }
   return self;
 }
 
+/// The fields of what the rule does, by Does: the others give their room, and what they hold goes in no line.
+- (void)doesChosen:(nullable id)sender {
+  NSArray<NSString *> *own = [kDoes[MAX(0, _does.indexOfSelectedItem)][2] componentsSeparatedByString:@" "];
+  [_parts enumerateKeysAndObjectsUsingBlock:^(NSString *key, NSView *part, __unused BOOL *stop) {
+    part.hidden = ![own containsObject:key];
+  }];
+  if (sender) [self edited:sender];
+}
+
+- (NSInteger)doesOf:(nullable NSDictionary *)fields {
+  if ([fields[@"fail"] length]) return 1;
+  if ([fields[@"to"] length]) return 2;
+  if ([fields[@"hold"] length]) return [fields[@"hold"] isEqual:@"answer"] ? kPauseAnswer : kPauseRequest;
+  if (![fields[@"status"] length] && ![fields[@"body"] length] && [fields[@"delayMs"] length]) return 5;
+  return 0;
+}
+
 - (NSDictionary<NSString *, NSString *> *)fields {
   NSMutableDictionary<NSString *, NSString *> *fields = [NSMutableDictionary dictionary];
+  NSInteger does = MAX(0, _does.indexOfSelectedItem);
+  NSArray<NSString *> *own = [kDoes[does][2] componentsSeparatedByString:@" "];
   [_texts enumerateKeysAndObjectsUsingBlock:^(NSString *key, NSTextField *field, __unused BOOL *stop) {
     NSString *value = [field.stringValue stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
-    if (value.length) fields[key] = value;
+    // what another choice of Does holds goes in no line
+    if (value.length && (!self->_parts[key] || [own containsObject:key])) fields[key] = value;
   }];
   NSString *body = [_body.string stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
-  if (body.length) fields[@"body"] = body;
-  NSInteger method = _method.indexOfSelectedItem, fail = _fail.indexOfSelectedItem;
+  if (body.length && [own containsObject:@"body"]) fields[@"body"] = body;
+  NSInteger method = _method.indexOfSelectedItem, fail = _fail.indexOfSelectedItem + 1;
   if (method > 0 && method < kMethodCount) fields[@"method"] = kMethods[method];
-  if (fail > 0 && fail < kFailCount) fields[@"fail"] = kFails[fail][0];
+  if ([own containsObject:@"fail"] && fail > 0 && fail < kFailCount) fields[@"fail"] = kFails[fail][0];
+  if (does == kPauseRequest || does == kPauseAnswer) fields[@"hold"] = does == kPauseAnswer ? @"answer" : @"request";
   return fields;
 }
 
@@ -142,13 +190,15 @@ static NSView *named(NSString *label, NSView *control) {
     field.stringValue = [fields[key] isKindOfClass:NSString.class] ? fields[key] : @"";
   }];
   _body.string = [fields[@"body"] isKindOfClass:NSString.class] ? fields[@"body"] : @"";
-  NSInteger method = 0, fail = 0;
+  NSInteger method = 0, fail = 1;
   for (NSInteger i = 1; i < kMethodCount; i++)
     if ([kMethods[i] isEqual:fields[@"method"]]) method = i;
   for (NSInteger i = 1; i < kFailCount; i++)
     if ([kFails[i][0] isEqual:fields[@"fail"]]) fail = i;
   [_method selectItemAtIndex:method];
-  [_fail selectItemAtIndex:fail];
+  [_fail selectItemAtIndex:fail - 1];
+  [_does selectItemAtIndex:[self doesOf:fields]];
+  [self doesChosen:nil];
   _line.stringValue = line ?: @"";
   _typed = NO;
   // a line the parent could read no parts of is shown as its line, to be put right

@@ -13,6 +13,40 @@ static NSDictionary *rule(NSString *line, NSString *name, NSInteger hits, BOOL o
            @"fields": fields};
 }
 
+/// Does, in a rule's form: what a rule does chosen, each with its own fields and none of another's, a pause among them.
+static void checkDoes(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
+  MVNetworkRuleForm *form = pane.rules.form;
+  NSPopUpButton *does = (NSPopUpButton *)MVFindControl(form, @"networkRuleDoes");
+  NSDictionary<NSString *, NSTextField *> *texts = [form valueForKey:@"_texts"];
+  NSView *status = MVFindControl(form, @"networkRuleStatus"), *fail = MVFindControl(form, @"networkRuleFail"), *hold = MVFindControl(form, @"networkRuleHoldMs");
+  [window pokeClick:@"networkRuleNew"];
+  MVPump(0.1);
+  NSArray<NSString *> *offered = does.itemTitles;
+  BOOL answers = does.indexOfSelectedItem == 0 && MVStands(status, pane) && fail.isHiddenOrHasHiddenAncestor && hold.isHiddenOrHasHiddenAncestor;
+  texts[@"host"].stringValue = @"a.test";
+  texts[@"path"].stringValue = @"/pay";
+  texts[@"status"].stringValue = @"503";
+  [does selectItemWithTitle:MVWord(@"Pause the Answer")];
+  [does sendAction:does.action to:does.target];
+  texts[@"holdMs"].stringValue = @"60000";
+  BOOL pauses = MVStands(hold, pane) && status.isHiddenOrHasHiddenAncestor;
+  MVLook(window, @"rules-pause");
+  [sent removeAllObjects];
+  [window pokeClick:@"networkRuleSave"];
+  MVPump(0.1);
+  NSArray<NSString *> *want = @[MVWord(@"Answer"), MVWord(@"Fail"), MVWord(@"Send to Another Host"), MVWord(@"Pause the Request"), MVWord(@"Pause the Answer"), MVWord(@"Only Wait")];
+  MVCheck(@"rules: Does offers what a rule may do, Pause among them, each with its own fields; the status typed before goes in no line", [offered isEqual:want] && answers && pauses && [sent.lastObject isEqual:(@{@"op": @"control",
+                                                                                                                                                                                                                    @"name": @"networkRuleSave",
+                                                                                                                                                                                                                    @"fields": @{@"host": @"a.test", @"path": @"/pay", @"hold": @"answer", @"holdMs": @"60000"}})],
+          [NSString stringWithFormat:@"%@ ; %@", [offered componentsJoinedByString:@"|"], sent.lastObject]);
+  [form show:@{@"host": @"a.test", @"hold": @"request"} line:@"\"a.test\" hold"];
+  BOOL request = [does.titleOfSelectedItem isEqual:MVWord(@"Pause the Request")] && MVStands(hold, pane);
+  [form show:@{@"host": @"a.test", @"fail": @"timeout"} line:@"\"a.test\" fail=timeout"];
+  MVCheck(@"rules: a rule's line read back sets Does: a pause of the request, a failure with its kind", request && [does.titleOfSelectedItem isEqual:MVWord(@"Fail")] && MVStands(fail, pane) && [form.fields isEqual:(@{@"host": @"a.test", @"fail": @"timeout"})], form.fields.description);
+  [window pokeClick:@"networkRuleCancel"];
+  MVPump(0.1);
+}
+
 void MVCheckNetworkRules(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
   MVNetworkRules *rules = pane.rules;
   MVNetworkRuleForm *form = rules.form;
@@ -136,5 +170,7 @@ void MVCheckNetworkRules(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
   [pane show:holding(@[second], @{})];
   MVCheck(@"rules: a sentence is Turkish in a Turkish window, the rule's own words as they are", [rules.says.firstObject isEqual:@"a.test/y → Çevrimdışı, Kapalı · 0 istek aldı"], rules.says.firstObject);
   MVTestTurkish(NO);
+  [pane show:holding(@[first, second], @{})];
+  checkDoes(window, pane, sent);
   [pane show:holding(@[first, second], @{})];
 }

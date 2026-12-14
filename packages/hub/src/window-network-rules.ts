@@ -22,11 +22,23 @@ const FIELDS = [
   'delayMs',
   'fail',
   'to',
+  'hold',
+  'holdMs',
 ] as const;
 export type RuleFields = Partial<Record<(typeof FIELDS)[number], string>>;
 
 /** The words of a line that have a field of their own. */
-const OWN: readonly string[] = ['request', 'method', 'status', 'body', 'delayMs', 'fail', 'to'];
+const OWN: readonly string[] = [
+  'request',
+  'method',
+  'status',
+  'body',
+  'delayMs',
+  'fail',
+  'to',
+  'hold',
+  'holdMs',
+];
 
 /**
  * A rule's line as the fields of a window: its request as a host and a path, each thing it does in its own field, and
@@ -48,6 +60,9 @@ export function ruleFields(line: string): RuleFields {
     delayMs: a.delayMs,
     fail: a.fail,
     to: a.to,
+    // a pause of the request is `hold` alone, of its answer `hold=answer`
+    hold: a.hold === true ? 'request' : a.hold,
+    holdMs: a.holdMs,
   };
   return Object.fromEntries(
     FIELDS.flatMap((k) => {
@@ -63,7 +78,7 @@ export function ruleFields(line: string): RuleFields {
  * are.
  */
 export function fieldsLine(f: RuleFields): string {
-  const word = (key: 'method' | 'status' | 'delayMs' | 'fail', quoted = false) => {
+  const word = (key: 'method' | 'status' | 'delayMs' | 'fail' | 'holdMs', quoted = false) => {
     const v = f[key]?.trim();
     return v ? [`${key}=${quoted ? JSON.stringify(v) : v}`] : [];
   };
@@ -78,6 +93,8 @@ export function fieldsLine(f: RuleFields): string {
       ...word('delayMs'),
       ...word('fail'),
       ...text('to'),
+      ...(f.hold === 'answer' ? ['hold=answer'] : f.hold ? ['hold'] : []),
+      ...word('holdMs'),
     ].join(' '),
   );
 }
