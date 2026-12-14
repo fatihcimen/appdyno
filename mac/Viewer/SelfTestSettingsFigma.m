@@ -50,7 +50,7 @@ static void checkSave(NSMutableArray<NSDictionary *> *asked) {
   BOOL clicked = MVSettingsClick(@"figmaSave");
   NSDictionary *save = asked.lastObject;
   BOOL once = [[asked filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"token != nil"]] count] == 1;
-  BOOL sent = [save[@"do"] isEqual:@"save"] && [save[@"token"] isEqual:kStandIn] && [save[@"scopes"] isEqual:@[@"file_content:read", @"file_metadata:read"]];
+  BOOL sent = [save[@"do"] isEqual:@"save"] && [save[@"token"] isEqual:@YES] && [save[@"scopes"] isEqual:@[@"file_content:read", @"file_metadata:read"]];
   NSSecureTextField *field = (NSSecureTextField *)MVSettingsShown(@"figmaToken");
   BOOL emptied = field.stringValue.length == 0 && !field.currentEditor;
   MVCheck(@"figma: Save, by a real click, sends the token once with the scopes ticked, and the field is empty from that click", clicked && sent && once && emptied, [NSString stringWithFormat:@"clicked %d, sent %d, once %d, emptied %d", clicked, sent, once, emptied]);
@@ -83,6 +83,7 @@ static void checkTest(NSMutableArray<NSDictionary *> *asked) {
                                           @"said": refused});
   MVCheck(@"figma: a refusal is said as Figma gave it, with a mark that is not colour alone", [words(@"figmaAnswer") isEqual:MVWord(refused)] && ((NSImageView *)MVSettingsShown(@"figmaMark")).image && gone(@"figmaSpinner"), words(@"figmaAnswer"));
   MVTestTurkish(YES);
+  [MVSettings.shared.window close];
   [MVSettings.shared setValue:nil forKey:@"window"];
   [MVSettings.shared show];
   told(YES, @[@"file_content:read"], 0, @{@"to": @"test",
@@ -90,6 +91,7 @@ static void checkTest(NSMutableArray<NSDictionary *> *asked) {
                                           @"said": refused});
   NSString *turkish = words(@"figmaAnswer");
   MVTestTurkish(NO);
+  [MVSettings.shared.window close];
   [MVSettings.shared setValue:nil forKey:@"window"];
   [MVSettings.shared show];
   MVCheck(@"figma: and in Turkish where the Mac speaks it", [turkish hasPrefix:@"Figma kayıtlı token'ı reddetti"] && [turkish containsString:@"süresi dolmuş"], turkish);
@@ -124,7 +126,11 @@ static void checkForgetAndClear(NSMutableArray<NSDictionary *> *asked) {
 void MVCheckSettingsFigma(void) {
   NSMutableArray<NSDictionary *> *asked = [NSMutableArray array];
   MVTapEmits(^(NSDictionary *message) {
-    if ([message[@"action"] isEqual:@"figma"]) [asked addObject:message];
+    if (![message[@"action"] isEqual:@"figma"]) return;
+    // kept as whether it was the stand-in, so that no check's detail can say a token
+    NSMutableDictionary *kept = [message mutableCopy];
+    if (kept[@"token"]) kept[@"token"] = @([kept[@"token"] isEqual:kStandIn]);
+    [asked addObject:kept];
   });
   [MVSettings.shared showPane:MVSettingsFigma];
   MVCheck(@"figma: shown, the pane asks the parent how Figma stands", [asked.lastObject[@"do"] isEqual:@"status"], nil);

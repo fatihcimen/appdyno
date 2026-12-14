@@ -166,7 +166,8 @@ NSDictionary<NSString *, NSNumber *> *MVNetworkManyTimes(MVNetworkPane *pane, NS
   double sized = MVNetworkTimed(home, ^{
     MVSetPaneText(MVPaneTextLarge);
   });
-  MVNetworkCell *cell = [list.tableView viewAtColumn:[list.tableView columnWithIdentifier:@"path"] row:list.tableView.selectedRow makeIfNecessary:YES];
+  NSInteger chosen = list.tableView.selectedRow;
+  MVNetworkCell *cell = chosen >= 0 ? [list.tableView viewAtColumn:[list.tableView columnWithIdentifier:@"path"] row:chosen makeIfNecessary:YES] : nil;
   NSTextStorage *words = [(NSTextView *)[card valueForKey:@"_text"] textStorage];
   NSFont *set = words.length ? [words attribute:NSFontAttributeName atIndex:0 effectiveRange:NULL] : nil;
   BOOL large = list.tableView.rowHeight > small * 1.5 && cell.font.pointSize == 24 && set.pointSize == 22;

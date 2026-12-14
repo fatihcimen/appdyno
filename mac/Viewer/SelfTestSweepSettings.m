@@ -76,12 +76,13 @@ static void sweepLargeNetwork(NSAppearanceName appearance, NSSize size) {
 }
 
 void MVSweepSettings(NSAppearanceName appearance, NSSize size, NSString *variant) {
-  // the Network pane at Large where a pane is at its least and at its most, each in one look and language
-  if ([@[@"en-light-520", @"tr-dark-1600"] containsObject:variant]) sweepLargeNetwork(appearance, size);
-  // Settings has a size of its own, which the sweep's sizes do not change: its panes once a look
-  if (size.width != 520) return;
+  // the Network pane at Large where a pane is at its least and at the hub's own size, each in one look and language
+  if ([@[@"en-light-520", @"tr-dark-1240"] containsObject:variant]) sweepLargeNetwork(appearance, size);
+  // Settings has a size of its own, which the sweep's sizes do not change: its panes at the two sizes the book lays out
+  if (size.width != 520 && size.width != 1240) return;
   MVSettings *settings = MVSettings.shared;
   // made anew in each language: its words are set as it is made
+  [settings.window close];
   [settings setValue:nil forKey:@"window"];
   [settings show];
   NSWindow *window = settings.window;
@@ -96,8 +97,8 @@ void MVSweepSettings(NSAppearanceName appearance, NSSize size, NSString *variant
 
 void MVCheckSettingsSpeed(void) {
   MVSettings *settings = MVSettings.shared;
-  [settings setValue:nil forKey:@"window"];
   [settings.window close];
+  [settings setValue:nil forKey:@"window"];
   // from the ask to its window drawn and committed: the window is made in it
   double start = MVNowMs();
   [settings show];

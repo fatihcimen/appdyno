@@ -29,8 +29,8 @@ static void choose(NSString *name, NSInteger index) {
 
 /// Where the toolbar draws an item: a view of its own, which holds the item it draws.
 static NSView *_Nullable drawnItem(NSView *view, NSString *identifier) {
-  SEL item = NSSelectorFromString(@"item");
-  if ([view respondsToSelector:item] && [[[view valueForKey:@"item"] valueForKey:@"itemIdentifier"] isEqual:identifier]) return view;
+  id item = [view respondsToSelector:NSSelectorFromString(@"item")] ? [view valueForKey:@"item"] : nil;
+  if ([item isKindOfClass:NSToolbarItem.class] && [[(NSToolbarItem *)item itemIdentifier] isEqual:identifier]) return view;
   for (NSView *child in view.subviews) {
     NSView *found = drawnItem(child, identifier);
     if (found) return found;
@@ -202,14 +202,34 @@ static void checkText(void) {
   MVCheck(@"text: Large doubles the dense panes' text, said to them, and Small is their own size again, kept as no choice", chosen && fabs(large - 2 * small) < 0.01 && told == 2 && !MVChoice(MVPaneTextKey), [NSString stringWithFormat:@"%.1f to %.1f, told %lu", small, large, (unsigned long)told]);
 }
 
+/// What the hub says of a screenshot and of Figma's token, in Turkish as the window's table finds it: each by its own row,
+/// none by a shorter one tried before it.
+static void checkTurkish(void) {
+  NSDictionary<NSString *, NSString *> *said = @{
+    @"Saved to Shots": @"Shots klasörüne kaydedildi",
+    @"Saved to Shots and copied": @"Shots klasörüne kaydedildi ve kopyalandı",
+    @"Saved as Login": @"Login adıyla kaydedildi",
+    @"Figma refused the saved token (401): it is expired, revoked or no token": @"Figma kayıtlı token'ı reddetti (401): süresi dolmuş, iptal edilmiş ya da token değil",
+    @"Figma has no such file for this token, \"Not found\"": @"Figma'da bu token için böyle bir dosya yok, \"Not found\"",
+  };
+  MVTestTurkish(YES);
+  NSMutableArray<NSString *> *wrong = [NSMutableArray array];
+  for (NSString *english in said)
+    if (![MVWord(english) isEqual:said[english]]) [wrong addObject:[NSString stringWithFormat:@"%@ → %@", english, MVWord(english)]];
+  MVTestTurkish(NO);
+  MVCheck(@"settings: where a screenshot went and what Figma answered are said in Turkish each by its own row", !wrong.count, [wrong componentsJoinedByString:@"; "]);
+}
+
 void MVCheckSettings(void) {
   // as the app runs it: its updates are its own process's, and its menu bar's item is there
   setenv("APPDYNO_HELPERS", "/Applications/Appdyno.app/Contents/Helpers", 1);
+  [MVSettings.shared.window close];
   [MVSettings.shared setValue:nil forKey:@"window"];
   checkPanes();
   checkGeneral();
   checkWindow();
   checkText();
+  checkTurkish();
   MVCheckSettingsFigma();
   [MVSettings.shared.window close];
   unsetenv("APPDYNO_HELPERS");
