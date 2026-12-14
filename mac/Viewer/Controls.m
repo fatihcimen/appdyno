@@ -271,37 +271,10 @@ NSMenu *MVMainMenu(NSArray<NSString *> *_Nullable names) {
   return bar;
 }
 
-/// The app's switch for telling a person, unasked, that a device waits for them: its parent keeps it where every server
-/// on this Mac reads it, and starts the hub with `--notices-off` while it is off.
-@interface MVNoticesSwitch : NSObject
-@end
-
-@implementation MVNoticesSwitch
-- (void)toggle:(NSMenuItem *)item {
-  BOOL on = item.state != NSControlStateValueOn;
-  item.state = on ? NSControlStateValueOn : NSControlStateValueOff;
-  MVEmit(@{@"op": @"hub", @"action": @"notices", @"on": @(on)});
-}
-@end
-
-static NSMenuItem *noticesItem(void) {
-  // a menu item holds its target weakly
-  static MVNoticesSwitch *target;
-  target = target ?: [MVNoticesSwitch new];
-  NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:MVWord(@"Notify When a Device Waits for You") action:@selector(toggle:) keyEquivalent:@""];
-  item.target = target;
-  item.identifier = @"notices";
-  item.state = [NSProcessInfo.processInfo.arguments containsObject:@"--notices-off"] ? NSControlStateValueOff : NSControlStateValueOn;
-  return item;
-}
-
-/// The hub's: what it makes and opens, then the device chosen's own items, which go to it, and its sidebar. Its app
-/// menu has the notices switch under Settings.
+/// The hub's: what it makes and opens, then the device chosen's own items, which go to it, and its sidebar.
 NSMenu *MVHubMenu(id<NSMenuDelegate> devices) {
   NSMenu *bar = [NSMenu new];
-  NSMenu *app = appMenu();
-  [app insertItem:noticesItem() atIndex:[app indexOfItemWithTarget:MVAppItems.shared andAction:@selector(settings:)] + 1];
-  menuOf(bar, @"Appdyno", app);
+  menuOf(bar, @"Appdyno", appMenu());
   NSMenu *file = [NSMenu new];
   // to the first that answers, which is the hub, as its window's delegate
   add(file, @"New Simulator…", NSSelectorFromString(@"newSimulator:"), @"n", kCmd);

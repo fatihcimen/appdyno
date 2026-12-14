@@ -1,5 +1,6 @@
 // The window: the device on a backdrop drawn from its own picture, full bleed, with glass floating over it: its status,
 // its controls and the Inspector. The picture's view is exactly the device's screen, so its maths never hear of a frame.
+#import "Choices.h"
 #import "Defaults.h"
 #import "Network.h"
 #import "Place.h"
@@ -18,7 +19,6 @@ static const CGSize kSmallest = {380, 420};
 // it opens wide enough that a toolbar shows all it has; a person's zoom, or a drag, takes it narrower, down to its least,
 // and the bar folds into its own menu
 static const double kOpensWide = 780;
-static NSString *const kFrameDefault = @"showsDeviceFrame";
 
 @implementation MVWindow {
   /// The network is read for what this window shows.
@@ -72,7 +72,9 @@ static NSString *const kFrameDefault = @"showsDeviceFrame";
     _view.wantsLayer = YES;
     _view.layer.backgroundColor = NSColor.blackColor.CGColor;
     _frame.screen = _view;
-    _frame.showsFrame = ![MVDefaults() objectForKey:kFrameDefault] || [MVDefaults() boolForKey:kFrameDefault];
+    // as chosen for every window, and as a choice changes, from Settings or from another window's View menu
+    _frame.showsFrame = MVFrameShown();
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(frameChosen:) name:MVChoicesChanged object:nil];
     [_stage addSubview:_frame];
     [_frame addSubview:_view];
     _view.onTouched = ^{
@@ -391,9 +393,16 @@ static NSString *const kFrameDefault = @"showsDeviceFrame";
 }
 
 - (void)setFrameShown:(BOOL)shown {
+  MVSetChoice(MVFrameShownKey, @(shown));
+  [self frameChosen:nil];
+}
+
+- (void)frameChosen:(nullable NSNotification *)note {
+  // the key a change came by is the note's object, from another process too: an equal string, not the same one
+  if (note && ![note.object isEqual:MVFrameShownKey]) return;
+  BOOL shown = MVFrameShown();
   if (_frame.showsFrame == shown) return;
   _frame.showsFrame = shown;
-  if (!self.behind) [MVDefaults() setBool:shown forKey:kFrameDefault];
   [self setZoom:_zoom > 0 ? _zoom : 1];
 }
 

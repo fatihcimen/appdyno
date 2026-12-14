@@ -249,7 +249,6 @@ const MVWordRow MVWordTableDevice[] = {
     {"Waits for a VPN", "Bir VPN bekliyor"},
     {"Waits for a profile", "Bir profil bekliyor"},
     {"Waits for a purchase", "Bir satın alma bekliyor"},
-    {"Notify When a Device Waits for You", "Bir Cihaz Sizi Beklediğinde Bildir"},
     {"Choose a Device", "Bir Cihaz Seçin"},
     {"Start a simulator or an emulator in the list, or connect a phone.", "Listeden bir simulator ya da emulator başlatın veya bir telefon bağlayın."},
     {"Phones", "Telefonlar"},

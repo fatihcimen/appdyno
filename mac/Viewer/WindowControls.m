@@ -1,5 +1,6 @@
 // A window's bar and what its controls do.
 #import "AppsPane.h"
+#import "Choices.h"
 #import "Defaults.h"
 #import "Network.h"
 #import "Peers.h"
@@ -219,9 +220,14 @@ static NSArray<NSString *> *singlesOf(BOOL hosted) {
     return;
   }
   if ([name isEqual:@"hud"]) return [self toggleHud];
-  // ⌘S saves, as on every Mac: copied as well only for a person who set it, by `defaults write dev.appdyno.app screenshotCopies -bool true`
-  if ([name isEqual:@"screenshot"] && [MVAppDefaults() boolForKey:@"screenshotCopies"]) return MVEmitFrom(_view, @{@"op": @"control", @"name": name, @"copy": @YES});
-  if ([@[@"screenshot", @"copy", @"record", @"recordFlow", @"reconnect", @"measureLaunch", @"measureScroll", @"measureAgain", @"measureStop", @"dashboard", @"shake"] containsObject:name]) return MVEmitFrom(_view, @{@"op": @"control", @"name": name});
+  // ⌘S saves, as on every Mac: to the folder chosen in Settings, else the Desktop, and copied as well where chosen there
+  if ([name isEqual:@"screenshot"]) {
+    NSMutableDictionary *save = [@{@"op": @"control", @"name": name} mutableCopy];
+    if (MVScreenshotCopies()) save[@"copy"] = @YES;
+    save[@"folder"] = MVScreenshotFolder();
+    return MVEmitFrom(_view, save);
+  }
+  if ([@[@"copy", @"record", @"recordFlow", @"reconnect", @"measureLaunch", @"measureScroll", @"measureAgain", @"measureStop", @"dashboard", @"shake"] containsObject:name]) return MVEmitFrom(_view, @{@"op": @"control", @"name": name});
   // the search of the pane shown takes the keyboard: a key typed anywhere else goes to the device
   if ([name isEqual:@"find"]) {
     if (self.inspecting) [_inspector find];

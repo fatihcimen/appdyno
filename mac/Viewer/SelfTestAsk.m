@@ -1,7 +1,7 @@
 // The app's own question in a window kept behind: what its sheet says, in English and in Turkish with no word cut, what
 // each of its two buttons answers and under which id, that it goes with its question, and that a screen reader reaches
-// the question before the buttons. Then a device that waits for a person, as its banner says it, and the hub's switch
-// for those notices.
+// the question before the buttons. Then a device that waits for a person, as its banner says it. The switch for those
+// notices is Settings' (SelfTestSettings.m).
 #import "SelfTest.h"
 #import "Window.h"
 #import "Words.h"
@@ -138,26 +138,6 @@ static void checkNotice(MVWindow *window) {
   MVCheck(@"notice: its banner stands under the toolbar at the top of the stage, and the capsule says the device waits for you", banner && NSMaxY(at) <= NSMaxY(room) + 0.5 && NSMaxY(room) - NSMaxY(at) < 60 && [capsule isEqual:@"Waits for you"], [NSString stringWithFormat:@"%@ in %@, %@", NSStringFromRect(at), NSStringFromRect(room), capsule]);
 }
 
-static void checkSwitch(NSMutableArray<NSDictionary *> *said) {
-  MVHub *hub = MVOpenHub(NO);
-  NSMenu *app = MVHubMenu(hub).itemArray.firstObject.submenu;
-  NSInteger at = [app.itemArray indexOfObjectPassingTest:^BOOL(NSMenuItem *one, __unused NSUInteger i, __unused BOOL *stop) {
-    return [one.identifier isEqual:@"notices"];
-  }];
-  if (at == NSNotFound) at = -1;
-  NSMenuItem *item = at >= 0 ? [app itemAtIndex:at] : nil;
-  MVCheck(@"notices: the hub's app menu has its switch, on unless the hub was started with it off", item && item.state == NSControlStateValueOn && [item.title isEqual:@"Notify When a Device Waits for You"], item.title);
-  [app performActionForItemAtIndex:at];
-  BOOL off = item.state == NSControlStateValueOff && [said.lastObject isEqual:@{@"op": @"hub",
-                                                                                @"action": @"notices",
-                                                                                @"on": @NO}];
-  [app performActionForItemAtIndex:at];
-  MVCheck(@"notices: the switch says each change to the hub", off && item.state == NSControlStateValueOn && [said.lastObject isEqual:@{@"op": @"hub",
-                                                                                                                                       @"action": @"notices",
-                                                                                                                                       @"on": @YES}],
-          said.description);
-}
-
 void MVCheckAsk(void) {
   MVWindow *window = [MVWindow new];
   window.behind = YES;
@@ -165,12 +145,11 @@ void MVCheckAsk(void) {
                       @"look": @{@"controls": @[@"home"]}}];
   NSMutableArray<NSDictionary *> *said = [NSMutableArray array];
   MVTapEmits(^(NSDictionary *message) {
-    // the answers and the switch alone: a hub another check left standing still asks its own
-    if ([message[@"op"] isEqual:@"done"] || [message[@"action"] isEqual:@"notices"]) [said addObject:message];
+    // the answers alone: a hub another check left standing still asks its own
+    if ([message[@"op"] isEqual:@"done"]) [said addObject:message];
   });
   checkQuestion(window, said);
   checkTurkish(window);
   checkNotice(window);
-  checkSwitch(said);
   MVTapEmits(nil);
 }
