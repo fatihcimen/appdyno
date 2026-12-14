@@ -387,6 +387,7 @@ void MVCheckSweep(NSString *_Nullable fixtures) {
         sweepWindow(appearance, size.sizeValue);
         MVSweepStates(appearance, size.sizeValue);
         MVSweepDesign(appearance, size.sizeValue, gVariant);
+        if (!least) MVSweepPanes(appearance, size.sizeValue);
         if (!least) MVSweepSettings(appearance, size.sizeValue, gVariant);
       }
   }
