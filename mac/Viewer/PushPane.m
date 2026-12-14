@@ -2,6 +2,7 @@
 // fields each takes and the payload to start from are the op's: the pane shows them, and sends what a person fills in.
 // Where a route goes by a token a person may type, a token typed here goes to the parent alone, never to an op.
 #import "PushPane.h"
+#import "Choices.h"
 #import "Words.h"
 
 /// How long a person's typing of an app's id pauses before the pane asks what that app takes.
@@ -109,7 +110,8 @@ static NSTextField *formNote(void) {
     NSScrollView *scroll = [NSTextView scrollableTextView];
     scroll.drawsBackground = NO;
     _payload = scroll.documentView;
-    _payload.font = [NSFont monospacedSystemFontOfSize:11 weight:NSFontWeightRegular];
+    [self sizeChosen:nil];
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(sizeChosen:) name:MVPaneFontsChanged object:nil];
     _payload.textColor = MVInkColor();
     _payload.drawsBackground = NO;
     _payload.richText = NO;
@@ -192,6 +194,12 @@ static NSTextField *formNote(void) {
 
 /// The pane in sight: the device's apps, as the Apps pane lists them, for the chevron, and what the app in the field
 /// takes, asked again each time: the app in front may have changed, and an app's build may take other routes.
+/// The payload's JSON at the size a person chose for the panes' text; Body and Data follow it themselves, and Title and
+/// Image, a line each, keep the system's size, as a form's fields do.
+- (void)sizeChosen:(nullable NSNotification *)note {
+  _payload.font = MVPaneMono(11, NSFontWeightRegular);
+}
+
 - (void)ask {
   MVPaneSend(self, @{@"op": @"app", @"action": @"list"});
   [self askTypes];

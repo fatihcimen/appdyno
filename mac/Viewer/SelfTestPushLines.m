@@ -1,6 +1,7 @@
 // The Push form's fields of lines as a person types in them, by real keys: Return begins a line in Body and Data and the
 // field grows with it, its name on the line of its first; ⌘Return sends from any field, and begins no line where nothing
 // can be sent.
+#import "Choices.h"
 #import "SelfTest.h"
 #import "SendPanel.h"
 #import "WindowParts.h"
@@ -94,5 +95,14 @@ void MVCheckPushLines(void) {
   pressReturn(panel, NSEventModifierFlagCommand);
   MVCheck(@"push: ⌘Return while Send waits for its answer sends nothing and begins no line", sent.count == 1 && [heldIn(data) isEqual:@"order=42\nkind=shipped"], heldIn(data));
   MVCheck(@"push: Send and the fields of lines say what Return and ⌘Return do", [go.toolTip isEqual:MVWord(@"Sends the push: ⌘Return in any field, Return in a one-line one")] && [body.toolTip isEqual:MVWord(@"Return begins a new line; ⌘Return sends")], go.toolTip);
+  // the text's size a person chose reaches the open pane: Body, Data and the payload grow, a line's field keeps its own
+  NSTextView *payload = [pane valueForKey:@"_payload"];
+  CGFloat small = body.font.pointSize, json = payload.font.pointSize;
+  MVSetPaneText(MVPaneTextLarge);
+  [panel layoutIfNeeded];
+  NSString *sizes = [NSString stringWithFormat:@"body %.0f, data %.0f, payload %.0f, title %.0f", body.font.pointSize, data.font.pointSize, payload.font.pointSize, inputs[@"title"].font.pointSize];
+  BOOL grown = body.font.pointSize == small * 2 && data.font.pointSize == small * 2 && payload.font.pointSize == json * 2 && inputs[@"title"].font.pointSize == small && NSHeight(plate.frame) > one * 1.5;
+  MVSetPaneText(MVPaneTextSmall);
+  MVCheck(@"push: the text's size chosen reaches Body, Data and the payload of the open pane, and not Title", grown && body.font.pointSize == small, sizes);
   [window leave];
 }

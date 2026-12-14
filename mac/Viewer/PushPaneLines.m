@@ -1,5 +1,6 @@
 // The Push form's fields whose words run to lines, Body and Data: each grows with its lines, as many as a few, then
 // scrolls, and its plate grows with it. Return begins a line there, which the pane says to the field editor.
+#import "Choices.h"
 #import "PushPane.h"
 #import "Words.h"
 
@@ -18,6 +19,12 @@ static const double kMostLines = 6, kPlateLeast = 30, kPlateAround = 12;
   CGFloat high = [measure cellSizeForBounds:NSMakeRect(0, 0, wide, CGFLOAT_MAX)].height;
   CGFloat line = ceil(self.font.ascender - self.font.descender + self.font.leading);
   return NSMakeSize(NSViewNoIntrinsicMetric, ceil(MIN(high, line * kMostLines)));
+}
+
+/// Its words at the size a person chose for the panes' text, as a body's and data's lines are read and written.
+- (void)sizeChosen:(nullable NSNotification *)note {
+  self.font = MVPaneFont(NSFont.systemFontSize, NSFontWeightRegular);
+  [self invalidateIntrinsicContentSize];
 }
 
 - (void)textDidChange:(NSNotification *)note {
@@ -50,6 +57,8 @@ MVLinesField *MVLinesFieldNamed(NSString *name, NSString *placeholder, NSString 
   field.cell.scrollable = NO;
   field.lineBreakMode = NSLineBreakByWordWrapping;
   field.delegate = delegate;
+  [field sizeChosen:nil];
+  [NSNotificationCenter.defaultCenter addObserver:field selector:@selector(sizeChosen:) name:MVPaneFontsChanged object:nil];
   return field;
 }
 

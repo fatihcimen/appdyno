@@ -8,6 +8,8 @@ NS_ASSUME_NONNULL_BEGIN
 
 /// A field of the form whose words run to lines: it grows with them, as many as a few, then scrolls.
 @interface MVLinesField : NSTextField
+/// Its font set again at the size a person chose for the panes' text, as that changes.
+- (void)sizeChosen:(nullable NSNotification *)note;
 @end
 
 /// One named as a pane's fields are, its delegate the pane, which says what Return does in it.
