@@ -45,6 +45,10 @@ NSTextField *MVPaneHeading(NSString *text);
 - (NSString *)firstLine;
 - (NSUInteger)lines;
 - (NSPoint)firstLinePoint;
+@end
+
+/// Its Record Flow, for what the client does next on this device.
+@interface MVActivityPane (Record)
 /// A recording as the parent tells the Flow pane it: whether it runs, its steps and when it began.
 - (void)showRecording:(NSDictionary *)message;
 @end

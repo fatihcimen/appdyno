@@ -52,6 +52,24 @@ NSString *MVRunText(MVRun *run);
 @property(nonatomic, copy, nullable) void (^onPress)(void);
 @end
 
+/// Record Flow and the words beside it, and while it records its steps and when it began, counted each second it shows.
+@interface MVActivityPane () {
+  NSButton *_record;
+  NSTextField *_recording;
+  NSArray *_recorded;
+  NSDate *_since;
+  NSTimer *_tick;
+  BOOL _on;
+}
+@end
+
+/// What the pane makes and asks of it.
+@interface MVActivityPane (RecordParts)
+- (NSView *)makeRecord;
+/// Its time counted while the pane is in a window, and not otherwise.
+- (void)keepTime;
+@end
+
 /// What a test reads of the pane.
 @interface MVActivityPane (Apps)
 /// The apps the device lists, as the Apps pane is told them: each call names an app by its name, not its id.
