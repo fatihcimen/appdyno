@@ -1,6 +1,10 @@
+import { rmSync } from 'node:fs';
+import { join } from 'node:path';
 import { DeviceError } from '@appdyno/protocol';
+import { z } from 'zod';
 import { hostName, onMac } from '../host.js';
 import { keychain, systemTool } from '../passcode-store.js';
+import { readState, stateDir, writeState } from '../state.js';
 import { figmaGiven } from './figma-given.js';
 
 /**
@@ -12,6 +16,26 @@ export const FIGMA_SERVICE = 'dev.appdyno.figma-token';
 
 /** The one item of the service. */
 const ACCOUNT = 'figma';
+
+/** Where what is kept of Figma lives: its last answer, each frame read, and the scopes the saved token was given. */
+export const figmaDir = () => join(stateDir(), 'figma');
+
+/**
+ * The scopes of a token that appdyno uses: a frame read, its file's version, and a comment posted. Figma tells no one
+ * which a token has: they are what the person ticked as they saved it.
+ */
+export const FIGMA_SCOPES = [
+  'file_content:read',
+  'file_metadata:read',
+  'file_comments:write',
+] as const;
+export type FigmaScope = (typeof FIGMA_SCOPES)[number];
+
+/** The scopes beside the token, which are no secret: none kept, as a save that named none leaves it, is none known. */
+const Note = z
+  .object({ scopes: z.array(z.enum(FIGMA_SCOPES)).max(FIGMA_SCOPES.length), at: z.number() })
+  .strict();
+const noteFile = () => join(figmaDir(), 'scopes.json');
 
 /** One word of signs a header can carry: anything else was not pasted whole, and never becomes a header. */
 const SHAPE = /^[\x21-\x7e]{20,256}$/;
@@ -47,8 +71,11 @@ export function figmaToken(tool = figmaGiven().tool ?? systemTool) {
         );
       return token;
     },
-    /** Saves it in place of the one before. Refused in words of its own: none of them is the token. */
-    async save(token: string) {
+    /**
+     * Saves it in place of the one before, with the scopes the person gave it where they say, else none known. Refused
+     * in words of its own: none of them is the token.
+     */
+    async save(token: string, scopes?: readonly string[]) {
       if (!SHAPE.test(token))
         throw new DeviceError(
           'INVALID_ARGUMENT',
@@ -57,9 +84,23 @@ export function figmaToken(tool = figmaGiven().tool ?? systemTool) {
       if (!onMac()) throw keychainOnly();
       const not = await item.save(ACCOUNT, token);
       if (not) throw not.why;
+      // the scopes of the token before are not this one's
+      rmSync(noteFile(), { force: true });
+      if (scopes)
+        try {
+          writeState(noteFile(), {
+            scopes: FIGMA_SCOPES.filter((s) => scopes.includes(s)),
+            at: Date.now(),
+          });
+        } catch {
+          // a note not kept leaves the scopes unknown, and nothing offered that needs one
+        }
     },
-    /** Forgets it; whether one was saved. */
+    /** The scopes the saved token was given, as the person said; unknown where they did not say. */
+    scopes: (): FigmaScope[] | undefined => readState(noteFile(), Note)?.scopes,
+    /** Forgets it, and its scopes; whether one was saved. */
     async forget(): Promise<boolean> {
+      rmSync(noteFile(), { force: true });
       if (!onMac()) return false;
       const had = await has();
       if (had) await item.forget(ACCOUNT);

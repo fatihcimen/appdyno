@@ -3,10 +3,9 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, statSync } from 'no
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DeviceError } from '@appdyno/protocol';
-import { asHost, onHost } from '@appdyno/testing/fake-host.js';
+import { asHost } from '@appdyno/testing/fake-host.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  figmaDir,
   figmaPicture,
   forgetFigmaFrames,
   keptFigmaFrames,
@@ -15,8 +14,8 @@ import {
   waitWords,
 } from '../src/design/figma-api.js';
 import { figmaWays, type FigmaWays } from '../src/design/figma-given.js';
-import { FIGMA_SERVICE, figmaToken } from '../src/design/figma-token.js';
-import type { SecretTool } from '../src/passcode-store.js';
+import { figmaDir } from '../src/design/figma-token.js';
+import { fakeKeychain } from './figma-keychain.js';
 
 // the fakes speak the Mac's `security`, where alone a token is kept
 asHost('darwin');
@@ -30,29 +29,6 @@ const AT = {
   url: `https://www.figma.com/design/${KEY}/App?node-id=1-2`,
 };
 const PNG_URL = 'https://figma-alpha-api.s3.us-west-2.amazonaws.com/images/frame-1-2';
-
-type Call = { file: string; args: string[]; stdin: string | undefined };
-
-/** The Mac's keychain tool, in memory, holding `saved` where given: nothing of a real keychain. */
-function fakeKeychain(saved?: string) {
-  const items = new Map<string, string>(saved === undefined ? [] : [['figma', saved]]);
-  const calls: Call[] = [];
-  const tool: SecretTool = (file, args, stdin) => {
-    calls.push({ file, args, stdin });
-    const account = (words: string[]) => words[words.indexOf('-a') + 1] ?? '';
-    if (args[0] === '-i') {
-      const words = (stdin ?? '').trim().split(' ');
-      items.set(account(words), Buffer.from(words.at(-1) ?? '', 'hex').toString('utf8'));
-      return Promise.resolve('');
-    }
-    const had = items.get(account(args));
-    if (had === undefined)
-      return Promise.reject(Object.assign(new Error('not found'), { code: 44 }));
-    if (args[0] === 'delete-generic-password') items.delete(account(args));
-    return Promise.resolve(args.includes('-w') ? `${had}\n` : 'attributes');
-  };
-  return { tool, items, calls };
-}
 
 const json = (value: unknown, init: { status?: number; headers?: Record<string, string> } = {}) =>
   new Response(JSON.stringify(value), {
@@ -434,49 +410,6 @@ describe('a Figma frame read by its link', () => {
     expect(all).not.toContain(TOKEN);
     expect(all).not.toContain(TOKEN.slice(5));
   });
-});
-
-describe('the saved Figma token', () => {
-  it('is saved and read by security, on its standard input alone, under its own service', async () => {
-    const keychain = fakeKeychain();
-    use({ tool: keychain.tool });
-    const store = figmaToken();
-    expect(await store.has()).toBe(false);
-    await store.save(TOKEN);
-    expect(keychain.items.get('figma')).toBe(TOKEN);
-    expect(await store.read()).toBe(TOKEN);
-    expect(await store.forget()).toBe(true);
-    expect(await store.forget()).toBe(false);
-    const hex = Buffer.from(TOKEN).toString('hex');
-    for (const c of keychain.calls) {
-      expect(c.file).toBe('/usr/bin/security');
-      expect(c.args.join(' ')).not.toContain(TOKEN);
-      expect(c.args.join(' ')).not.toContain(hex);
-      if (c.args[0] !== '-i') expect(c.args).toContain(FIGMA_SERVICE);
-    }
-    expect(keychain.calls.find((c) => c.args[0] === '-i')?.stdin).toContain(FIGMA_SERVICE);
-  });
-
-  it('refuses what is no token without saying it back', async () => {
-    const keychain = fakeKeychain();
-    use({ tool: keychain.tool });
-    const word = `figd_${'x'.repeat(10)} and more`;
-    const e = await refusal(figmaToken().save(word));
-    expect(e.message).not.toContain('figd_');
-    expect(keychain.calls).toEqual([]);
-  });
-
-  it('is kept on a Mac alone: elsewhere none is saved and a save is refused', () =>
-    onHost('linux', async () => {
-      const keychain = fakeKeychain(TOKEN);
-      use({ tool: keychain.tool });
-      expect(await figmaToken().has()).toBe(false);
-      expect(await figmaToken().read()).toBeUndefined();
-      expect((await refusal(figmaToken().save(TOKEN))).message).toMatch(
-        /^a Figma token is kept in a Mac's login Keychain alone; this host is Linux/,
-      );
-      expect(keychain.calls).toEqual([]);
-    }));
 });
 
 it('says a wait in words, rounded up', () => {

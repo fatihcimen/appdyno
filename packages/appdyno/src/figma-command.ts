@@ -1,5 +1,5 @@
 import { parseArgs, type ParseArgsConfig } from 'node:util';
-import { figmaToken, forgetFigmaFrames, keptFigmaFrames, lastFigmaAnswer } from '@appdyno/core';
+import { figmaStatus, figmaToken, forgetFigmaFrames } from '@appdyno/core';
 import { terminalUse, type Use } from './passcode-command.js';
 import { COMMANDS, usage } from './usage.js';
 
@@ -16,9 +16,11 @@ const sizeOf = (bytes: number) =>
 
 /** What `status` says: whether one is saved, Figma's last answer, the frames kept. Never the token. */
 async function statusLines() {
-  const saved = await figmaToken().has();
-  const last = lastFigmaAnswer();
-  const { frames, bytes } = keptFigmaFrames();
+  const {
+    saved,
+    last,
+    cache: { frames, bytes },
+  } = await figmaStatus();
   const at = (ms: number) => `${new Date(ms).toISOString().slice(0, 16).replace('T', ' ')} UTC`;
   return [
     saved

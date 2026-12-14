@@ -2,9 +2,9 @@ import { mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync }
 import { join } from 'node:path';
 import { DeviceError } from '@appdyno/protocol';
 import { z } from 'zod';
-import { readState, safeName, stateDir, writeState, writeWhole } from '../state.js';
+import { readState, safeName, writeState, writeWhole } from '../state.js';
 import { figmaGiven, type FigmaWays } from './figma-given.js';
-import { figmaToken, NEW_FIGMA_TOKEN } from './figma-token.js';
+import { figmaDir, figmaToken, NEW_FIGMA_TOKEN, type FigmaScope } from './figma-token.js';
 import { type DesignFrame, frameOfJson } from './frame.js';
 
 /** The one place the token is sent: Figma's API, on a path built from a parsed file key and node id. */
@@ -26,8 +26,6 @@ const VERSION = /^[\w.:-]{1,64}$/;
 /** What a missing or refused token is answered with: how to make a new one, and how to do without. */
 export const SAVE_FIGMA_TOKEN = `save one with appdyno figma token, which reads it from standard input (${NEW_FIGMA_TOKEN}), or give the path of a file that holds the frame`;
 
-/** Where Figma's answers are kept: the last of them, and each frame read, by its file, node and version. */
-export const figmaDir = () => join(stateDir(), 'figma');
 const framesDir = () => join(figmaDir(), 'frames');
 const lastFile = () => join(figmaDir(), 'last.json');
 
@@ -392,4 +390,24 @@ export function forgetFigmaFrames() {
   const was = keptFigmaFrames();
   rmSync(framesDir(), { recursive: true, force: true });
   return was;
+}
+
+/**
+ * What a person is told of Figma here: whether a token is saved and the scopes they said it has, which are unknown where
+ * they said none, Figma's last answer, and the frames kept.
+ */
+export type FigmaStatus = {
+  saved: boolean;
+  scopes?: FigmaScope[];
+  last?: FigmaAnswer;
+  cache: { frames: number; bytes: number };
+};
+
+/** How Figma stands on this Mac, with nothing of the token in it. */
+export async function figmaStatus(): Promise<FigmaStatus> {
+  const token = figmaToken();
+  const saved = await token.has();
+  const scopes = saved ? token.scopes() : undefined;
+  const last = lastFigmaAnswer();
+  return { saved, ...(scopes && { scopes }), ...(last && { last }), cache: keptFigmaFrames() };
 }
