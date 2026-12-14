@@ -5,6 +5,10 @@
 *::after {
   box-sizing: border-box;
 }
+/* what a script hides stays hidden, whatever display a component gives it */
+[hidden] {
+  display: none !important;
+}
 html {
   -webkit-text-size-adjust: 100%;
   scroll-padding-top: 80px;
