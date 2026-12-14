@@ -10,20 +10,23 @@ import rulesTr from '../../assets/mac/network-rules.tr.webp';
  * requests to example.test hosts. The hub's own picture is docs/images/hub.webp, which the README shows too.
  *
  * To refresh one: run the viewer's look stack, which writes logs/p160/look-stack/<surface>-<lang>-dark-1240.png at
- * twice its size, then `cwebp -q 82 -resize 1240 0 <that png> -o site/src/assets/mac/<name>.<lang>.webp`.
+ * twice its size, then keep the part of the window that holds its content, at that size, which `crop` gives:
+ * `cwebp -q 80 -crop 0 0 2480 <crop> <that png> -o site/src/assets/mac/<name>.<lang>.webp`.
  */
 export const PICTURES = {
   request: {
     surface: 'window: network request with its actions open',
     taken: '2026-12-15',
+    crop: 980,
     files: { en: requestEn, tr: requestTr },
   },
   rules: {
     surface: 'window: network rules',
     taken: '2026-12-15',
+    crop: 1336,
     files: { en: rulesEn, tr: rulesTr },
   },
 } as const satisfies Record<
   string,
-  { surface: string; taken: string; files: Record<Lang, unknown> }
+  { surface: string; taken: string; crop: number; files: Record<Lang, unknown> }
 >;

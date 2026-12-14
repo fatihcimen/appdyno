@@ -26,13 +26,24 @@ const sizes = '(max-width: 900px) calc(100vw - 32px), 760px';
     </div>
     <div class="get">
       <h2 class="said">{m.get}</h2>
-      <p>{m.brew}</p>
-      <Install t={t} command="brew install --cask fatihcimen/appdyno/appdyno" />
-      <p>
-        {m.dmg}{' '}
-        <a href={`${RELEASES}/latest`}>{m.download} →</a>
+      <p class="download">
+        <a class="btn" href={`${RELEASES}/latest`}>
+          <svg viewBox="0 0 20 20" aria-hidden="true"
+            ><path
+              d="M10 3v10m0 0-4-4m4 4 4-4M4 16h12"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"></path></svg
+          >
+          {m.download}
+        </a>
+        <span class="small">{m.needs}</span>
       </p>
-      <p class="small">{m.needs}</p>
+      <p class="small">{m.dmg}</p>
+      <p class="or">{m.brew}</p>
+      <Install t={t} command="brew install --cask fatihcimen/appdyno/appdyno" />
       <p class="small">{m.clients}</p>
     </div>
   </div>
@@ -51,7 +62,7 @@ const sizes = '(max-width: 900px) calc(100vw - 32px), 760px';
         <p>{m.network.text}</p>
       </div>
       <figure>
-        <Image src={PICTURES.request.files[lang]} alt={m.network.shot} widths={[640, 1240]} sizes={sizes} />
+        <Image src={PICTURES.request.files[lang]} alt={m.network.shot} widths={[640, 1240, 1860, 2480]} sizes={sizes} />
         <figcaption class="provenance">{m.selfTest}</figcaption>
       </figure>
     </div>
@@ -64,7 +75,7 @@ const sizes = '(max-width: 900px) calc(100vw - 32px), 760px';
         <p>{m.rules.text}</p>
       </div>
       <figure>
-        <Image src={PICTURES.rules.files[lang]} alt={m.rules.shot} widths={[640, 1240]} sizes={sizes} />
+        <Image src={PICTURES.rules.files[lang]} alt={m.rules.shot} widths={[640, 1240, 1860, 2480]} sizes={sizes} />
         <figcaption class="provenance">{m.selfTest}</figcaption>
       </figure>
     </div>
@@ -91,10 +102,23 @@ const sizes = '(max-width: 900px) calc(100vw - 32px), 760px';
 <style>
   .top {
     display: grid;
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: var(--s-6) var(--s-8);
-    align-items: end;
+    align-items: start;
     padding-block: var(--s-8) var(--s-7);
+  }
+  .download {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2) var(--s-4);
+  }
+  .download svg {
+    width: 20px;
+    height: 20px;
+  }
+  .or {
+    margin-top: var(--s-3);
   }
   .intro {
     display: grid;
