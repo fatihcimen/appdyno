@@ -146,6 +146,7 @@ export function sweepLine(scan: Pick<A11yScan, 'sweep'>) {
   const back = sw.notRestored.length
     ? `could not put back ${sw.notRestored.join('; ')}: set_device restore`
     : 'all put back';
+  if (sw.stopped) each.push('stopped');
   return [`settings: ${[...each, back].join('; ')}`];
 }
 

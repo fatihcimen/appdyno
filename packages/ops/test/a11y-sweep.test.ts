@@ -1,10 +1,13 @@
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { encodePng, type SettingName } from '@appdyno/core';
+import { encodePng, must, stoppable, type SettingName } from '@appdyno/core';
 import { DeviceError, type AuditIssue } from '@appdyno/protocol';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
+import { fakeTimed, onFakeTime } from '@appdyno/testing/fake-time.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { opsFor } from '../src/index.js';
+import { argumentsFor } from '../src/tool.js';
 import { connect } from './truth-client.js';
 
 type Sweep = {
@@ -208,6 +211,66 @@ describe('a settings sweep', () => {
       'could not put back text_size (was default): it reads 2.0: set_device restore',
     );
   });
+
+  it('puts back the setting a stop came under, keeps what was checked before it, and says it stopped', async () => {
+    const device = new FakeDevice();
+    const stop = new AbortController();
+    // the stop comes as the second setting is set, as the pane's Stop does
+    const { now } = settingsOf(device, {
+      onSet: (name, value) => {
+        if (name === 'bold_text' && value === 'on') stop.abort();
+      },
+    });
+    const { ctx } = await connect(device);
+    const op = must(opsFor(ctx).check_screen, 'check_screen');
+    const args = argumentsFor(op, {
+      check: 'accessibility',
+      settings: ['text', 'bold', 'dark'],
+    });
+    const { data, blocks } = await onFakeTime(stoppable(stop.signal, () => op.handler(args)));
+    const { sweep } = data as { sweep: Sweep & { stopped?: boolean } };
+    expect(sweep.ran).toMatchObject([
+      { setting: 'text', value: '2.0', outcome: 'checked' },
+      { setting: 'bold', value: 'on', why: 'stopped' },
+      { setting: 'dark', value: 'on', outcome: 'failed', why: 'not tried: stopped' },
+    ]);
+    expect(sweep.stopped).toBe(true);
+    expect(sweep.notRestored).toEqual([]);
+    expect(now).toMatchObject({ text_size: 'default', bold_text: 'off', dark_mode: 'no' });
+    const text = blocks.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('\n');
+    expect(text).toContain('dark on not checked (not tried: stopped); stopped; all put back');
+  });
+
+  // on fake time: the setting's half minute to go back takes none
+  it(
+    'says a setting that will not go back in its own time was not put back, and answers',
+    fakeTimed(async () => {
+      const device = new FakeDevice();
+      const stop = new AbortController();
+      const { now } = settingsOf(device, {
+        onSet: (name, value) => {
+          if (name === 'bold_text' && value === 'on') stop.abort();
+        },
+      });
+      const kept = device.settings;
+      // bold text set back never answers, as a device that hangs
+      device.settings = {
+        get: (name, app) => kept.get(name, app),
+        set: (name, value, app) =>
+          name === 'bold_text' && value === 'off'
+            ? new Promise(() => undefined)
+            : kept.set(name, value, app),
+      };
+      const { ctx } = await connect(device);
+      const op = must(opsFor(ctx).check_screen, 'check_screen');
+      const args = argumentsFor(op, { check: 'accessibility', settings: ['bold', 'dark'] });
+      const { data } = await onFakeTime(stoppable(stop.signal, () => op.handler(args)));
+      const { sweep } = data as { sweep: Sweep & { stopped?: boolean } };
+      expect(sweep.notRestored).toEqual(['bold: not done within 30 s']);
+      expect(sweep.stopped).toBe(true);
+      expect(now).toMatchObject({ bold_text: 'on', dark_mode: 'no' });
+    }),
+  );
 
   it("asks a person where a setting changed none of the app's pixels, by two pictures under it", async () => {
     const device = new FakeDevice();

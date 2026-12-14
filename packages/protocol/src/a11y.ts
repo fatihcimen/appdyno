@@ -342,6 +342,8 @@ export const A11yScan = z.object({
       ),
       restored: z.array(z.string()),
       notRestored: z.array(z.string()),
+      /** A stop ended it: what was checked before stands, and the rest was not tried. */
+      stopped: z.boolean().optional(),
     })
     .optional(),
   truncated: z.boolean(),

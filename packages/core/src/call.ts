@@ -163,6 +163,27 @@ export async function doneInTime(work: Promise<unknown>): Promise<boolean> {
 export const waitsWhole = <T>(fn: () => Promise<T>): Promise<T> =>
   scope.run({ ...scope.getStore(), deadline: undefined }, fn);
 
+/**
+ * `fn` within the call it serves, past its client's cancel but no longer than `ms`: what a call changed on a device is put
+ * back though the client stopped it, and a put-back that takes longer ends there as a cancel ends a call, for the call
+ * to say what was not put back and answer.
+ */
+export async function beyondCancel<T>(ms: number, fn: () => Promise<T>): Promise<T> {
+  const over = new AbortController();
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      over.abort();
+      reject(new DeviceError('TIMEOUT', `not done within ${Math.round(ms / 1000)} s`));
+    }, ms);
+  });
+  try {
+    return await Promise.race([scope.run({ ...scope.getStore(), signal: over.signal }, fn), late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** `fn` within the call it serves, what it sets said to be by `by`, as a flow's steps are by its file. */
 export const inBy = <T>(by: string, fn: () => Promise<T>): Promise<T> =>
   scope.run({ ...scope.getStore(), by }, fn);

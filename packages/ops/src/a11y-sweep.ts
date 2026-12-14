@@ -1,5 +1,7 @@
 import {
   anchorsOf,
+  beyondCancel,
+  callSignal,
   decodePng,
   diffImages,
   pause,
@@ -8,7 +10,6 @@ import {
   sameScreen,
   sizeUnitOf,
   sweepScan,
-  throwIfCancelled,
   type Image,
   type PixelRect,
   type Screen,
@@ -31,6 +32,11 @@ import type { Session } from './session.js';
 
 /** How long a screen is let settle after a setting: an Android activity may be made again, and a turn takes its time. */
 const SETTLE = { quietMs: 500, maxMs: 6_000 };
+/**
+ * How long a setting is given to go back and settle, past a stop: a turn back with its lock, or a text size an Android
+ * activity is made again for. One that takes longer is said not put back, and the check answers.
+ */
+const BACK_MS = 30_000;
 /** Two pictures under a setting this far apart, the lower change taken: a caret's blink or a clock is in one at most. */
 const SECOND_PICTURE_MS = 300;
 /** The settings whose effect is judged by the pixels it changed. */
@@ -211,6 +217,29 @@ function changedBetween(a: Image, b: Image, masks: PixelRect[]) {
   return diffImages(a, b, masks).percent / 100;
 }
 
+/**
+ * One setting put back, and the screen settled after it, past a stop but within its own time: the next setting, and the
+ * call after the sweep, start from the screen as it was. One that will not go back in that time is said not put back.
+ */
+async function backOf(
+  s: Session,
+  setting: SweepSetting,
+  hold: { back: () => Promise<Back> },
+  set: boolean,
+): Promise<Back> {
+  return beyondCancel(BACK_MS, async () => {
+    const done = await hold.back();
+    if (set) {
+      s.acted();
+      await s.settle(SETTLE.quietMs, SETTLE.maxMs).catch(() => undefined);
+    }
+    return done;
+  }).catch((e: unknown) => ({
+    restored: [],
+    notRestored: [`${setting}: ${(e as Error).message}`],
+  }));
+}
+
 export type SweepOptions = ScanOptions & {
   settings: readonly SweepSetting[];
   audit: () => Promise<AuditResult>;
@@ -219,8 +248,10 @@ export type SweepOptions = ScanOptions & {
 /**
  * The screen as it is, then once under each setting, one at a time, each set, settled, checked to be the same screen,
  * audited and put back whatever happens; a setting not put back ends the sweep there, so that the next is still one
- * setting at a time. One scan of all, compared with the app's last and kept as it. Each setting says its steps as
- * progress: `<setting> <value>: setting`, `checking`, `put back` or `could not put back …`.
+ * setting at a time. A stop, the client's cancel, ends it as well: the setting under way is put back all the same, in
+ * its own time, and what was checked before it stands, the rest said not tried. One scan of all, compared with the app's
+ * last and kept as it. Each setting says its steps as progress: `<setting> <value>: setting`, `checking`, `put back` or
+ * `could not put back …`.
  */
 export async function sweptScan(s: Session, o: SweepOptions) {
   const t0 = Date.now();
@@ -245,14 +276,21 @@ export async function sweptScan(s: Session, o: SweepOptions) {
   const ran: Ran[] = [];
   const back: Back = { restored: [], notRestored: [] };
   const variants: VariantSwept[] = [];
+  let stopped = false;
   for (const setting of [...new Set(o.settings)]) {
-    throwIfCancelled('check_screen');
-    const plan = await planOf(s, setting).catch((e: unknown): Plan => ({
-      value: valueOf(s, setting),
-      skip: (e as Error).message,
-    }));
+    const plan = stopped
+      ? { value: valueOf(s, setting), skip: '' }
+      : await planOf(s, setting).catch((e: unknown): Plan => ({
+          value: valueOf(s, setting),
+          skip: (e as Error).message,
+        }));
     const { value } = plan;
     const say = (what: string) => reportProgress(`${setting} ${value}: ${what}`);
+    // stopped between settings: what was checked stands, and the rest is said not tried
+    if ((stopped ||= !!callSignal()?.aborted)) {
+      ran.push({ setting, value, outcome: 'failed', why: 'not tried: stopped' });
+      continue;
+    }
     if (back.notRestored.length) {
       ran.push({
         setting,
@@ -315,18 +353,16 @@ export async function sweptScan(s: Session, o: SweepOptions) {
       });
       ran.push({ setting, value, outcome: 'checked', ...(why && { why }) });
     } catch (e) {
-      ran.push({ setting, value, outcome: set ? 'failed' : 'not-set', why: (e as Error).message });
+      // stopped under it: said so, and the setting put back all the same
+      stopped ||= !!callSignal()?.aborted;
+      const why = stopped ? 'stopped' : (e as Error).message;
+      ran.push({ setting, value, outcome: set ? 'failed' : 'not-set', why });
     } finally {
-      const done = hold ? await hold.back() : { restored: [], notRestored: [] };
+      const done = hold ? await backOf(s, setting, hold, set) : { restored: [], notRestored: [] };
       back.restored.push(...done.restored);
       back.notRestored.push(...done.notRestored);
       if (done.notRestored.length) say(`could not put back ${done.notRestored.join('; ')}`);
       else if (set) say('put back');
-      if (set) {
-        // the next setting, and the call after the sweep, start from the screen as it was again
-        s.acted();
-        await s.settle(SETTLE.quietMs, SETTLE.maxMs).catch(() => undefined);
-      }
     }
   }
   const whole = !first.r.truncated && variants.every((v) => !v.scan.truncated);
@@ -340,7 +376,7 @@ export async function sweptScan(s: Session, o: SweepOptions) {
     last: lastScanOf(s, base.app, whole),
   });
   keepScan(s, base.app, whole, record);
-  scan.sweep = { ran, ...back };
+  scan.sweep = { ran, ...back, ...(stopped && { stopped }) };
   scan.elapsedMs = Date.now() - t0;
   return {
     scan,
