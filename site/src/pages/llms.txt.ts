@@ -1,5 +1,6 @@
 import { englishDocs, text } from '../docs/llms.ts';
 import { en } from '../i18n/en.ts';
+import { en as home } from '../i18n/home/en.ts';
 import { INSTALL, NPM, REPO, SITE } from '../site.ts';
 
 /** The site as a model reads it: what appdyno is, and where each page of the docs is. */
@@ -14,15 +15,17 @@ export const GET = async () =>
       '',
       '## What it does',
       '',
-      ...Object.values(en.agent.items).map(
-        (item) => `- ${item.name}: ${item.text} Tools: ${item.tools.join(', ')}.`,
-      ),
+      ...(['debug', 'test', 'measure', 'automate'] as const).map((name) => {
+        const outcome = home.outcomes[name];
+        return `- ${outcome.name}: ${outcome.title} ${outcome.text}`;
+      }),
       '',
       '## Devices',
       '',
-      ...Object.values(en.devices.items).map((item) => `- ${item.name}: ${item.needs}`),
+      ...home.devices.kinds.map(([name, needs]) => `- ${name}: ${needs}`),
       '',
-      en.devices.versions,
+      home.devices.versions,
+      home.devices.linux,
       '',
       '## Docs',
       '',

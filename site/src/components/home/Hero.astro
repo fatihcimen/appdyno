@@ -1,0 +1,204 @@
+---
+import { getImage } from 'astro:assets';
+import dyno from '../../assets/dyno.webp';
+import type { Words } from '../../i18n/index.ts';
+import type { HomeWords } from '../../i18n/home/index.ts';
+import { INSTALL, RELEASES, pathIn, type Lang } from '../../site.ts';
+import Install from '../site/Install.astro';
+import Verdict from '../site/Verdict.astro';
+
+interface Props {
+  lang: Lang;
+  t: Words;
+  h: HomeWords;
+  /** The run's last moment, the crash, in two widths: the picture a page shows first, the recording plays over it. */
+  poster: { small: string; large: string };
+}
+const { lang, t, h, poster } = Astro.props;
+const still = await getImage({ src: dyno, format: 'webp', width: 240 });
+---
+
+{/* What appdyno is and how to get it, beside a real run of it. The dragon's picture stands on the run's top edge: where it may move, the dragon itself starts there. */}
+<section class="hero wrap">
+  <div class="copy">
+    <h1>{h.hero.title}</h1>
+    <p class="sub">{h.hero.sub}</p>
+    <p class="where">{h.hero.where}</p>
+    <div class="get">
+      <Install t={t} command={INSTALL} />
+      <p class="needs">{t.install.needs}</p>
+    </div>
+    <div class="actions">
+      <a class="btn" href={pathIn(lang, '/start/')}>{t.nav.start}</a>
+      <a class="btn quiet" href={`${RELEASES}/latest`}>
+        <svg viewBox="0 0 20 20" aria-hidden="true"
+          ><path
+            d="M10 3v10m0 0-4-4m4 4 4-4M4 16h12"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"></path></svg
+        >
+        {h.hero.mac}
+      </a>
+      <a class="watch" href="#run" data-watch>
+        <svg viewBox="0 0 20 20" aria-hidden="true"
+          ><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="1.5"
+          ></circle><path d="M8.3 6.8v6.4l5-3.2z" fill="currentColor"></path></svg
+        >
+        {h.hero.demo}
+      </a>
+    </div>
+    <p class="needs mac-needs">{t.nav.mac}: {h.hero.macNeeds}</p>
+  </div>
+  <figure class="exhibit" id="run" data-perch>
+    <img
+      class="mascot-still"
+      src={still.src}
+      width={still.attributes.width}
+      height={still.attributes.height}
+      alt={t.mascot.picture}
+      decoding="async"
+    />
+    <div class="frame">
+      <img
+        class="run"
+        src={poster.large}
+        srcset={`${poster.small} 640w, ${poster.large} 1240w`}
+        sizes="(max-width: 900px) calc(100vw - 32px), 640px"
+        width="1240"
+        height="970"
+        alt={h.hero.shot}
+        fetchpriority="high"
+        decoding="async"
+        data-recording="/docs/images/checkout.webp"
+        data-poster={poster.large}
+      />
+      <div class="stamp"><Verdict t={t} state="crash" /></div>
+      <button
+        class="toggle"
+        type="button"
+        hidden
+        data-toggle
+        data-play={h.hero.play}
+        data-pause={h.hero.pause}
+        aria-pressed="false">{h.hero.play}</button
+      >
+    </div>
+    <figcaption class="provenance">{h.hero.caption} {h.hero.recorded}</figcaption>
+  </figure>
+</section>
+
+<style>
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+    gap: var(--s-8);
+    align-items: center;
+    /* room over the picture for the dragon that stands on it */
+    padding-block: calc(var(--mascot) * 1.2) var(--section);
+  }
+  .copy {
+    display: grid;
+    gap: var(--s-4);
+    align-content: start;
+  }
+  h1 {
+    max-width: 11ch;
+  }
+  .sub {
+    max-width: 36rem;
+    font-size: var(--t-lede);
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+  .where {
+    color: var(--ink-3);
+    font-size: var(--t-small);
+  }
+  .get {
+    display: grid;
+    gap: var(--s-2);
+    max-width: 30rem;
+    margin-top: var(--s-2);
+  }
+  .needs {
+    color: var(--ink-3);
+    font-size: var(--t-micro);
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-3) var(--s-4);
+    margin-top: var(--s-2);
+  }
+  .watch {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
+    min-height: 44px;
+    color: var(--ink);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .watch:hover {
+    color: var(--link);
+  }
+  .watch svg {
+    width: 20px;
+    height: 20px;
+  }
+  .exhibit {
+    position: relative;
+    margin: 0;
+  }
+  .frame {
+    position: relative;
+    border-radius: var(--r-3);
+    overflow: hidden;
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow);
+    background: var(--term);
+  }
+  .run {
+    width: 100%;
+    height: auto;
+  }
+  .stamp {
+    position: absolute;
+    left: var(--s-4);
+    bottom: calc(15% + var(--s-3));
+  }
+  .stamp :global(.verdict) {
+    box-shadow: 0 6px 18px -8px rgb(0 0 0 / 50%);
+    background: color-mix(in srgb, var(--bad-tint) 92%, transparent);
+  }
+  .toggle {
+    position: absolute;
+    right: var(--s-3);
+    top: var(--s-3);
+    min-height: 36px;
+    padding: 0 var(--s-3);
+    border: 1px solid rgb(255 255 255 / 25%);
+    border-radius: var(--r-pill);
+    background: rgb(11 14 31 / 80%);
+    color: #fff;
+    font: 600 var(--t-micro) / 1 var(--f-ui);
+    cursor: pointer;
+  }
+  figcaption {
+    margin-top: var(--s-3);
+    max-width: 60ch;
+  }
+  @media (max-width: 900px) {
+    .hero {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--s-7);
+    }
+    h1 {
+      max-width: 14ch;
+    }
+  }
+</style>

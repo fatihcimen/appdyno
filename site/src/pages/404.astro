@@ -9,13 +9,13 @@ const title = LANGS.map((lang) => words[lang].notFound.title).join(' · ');
 ---
 
 <Base lang="en" title={`${title} | appdyno`} description={words.en.notFound.text}>
-  <main class="band missing">
+  <main class="missing">
     {
       LANGS.map((lang) => (
-        <section class="inner" lang={lang}>
+        <section class="wrap" lang={lang}>
           <h1>{words[lang].notFound.title}</h1>
           <p class="lede">{words[lang].notFound.text}</p>
-          <p>
+          <p class="go">
             <a href={pathIn(lang, '/')}>{words[lang].notFound.home}</a> ·{' '}
             <a href={pathIn(lang, '/docs/')}>{words[lang].notFound.docs}</a>
           </p>
@@ -32,3 +32,27 @@ const title = LANGS.map((lang) => words[lang].notFound.title).join(' · ');
     }
   </script>
 </Base>
+
+<style>
+  .missing {
+    min-height: 100dvh;
+    display: grid;
+    align-content: center;
+  }
+  section {
+    display: grid;
+    gap: var(--s-4);
+  }
+  .lede {
+    font-size: var(--t-lede);
+    color: var(--ink-2);
+  }
+  .go {
+    font-weight: 600;
+  }
+  .counted {
+    margin-top: var(--s-6);
+    color: var(--ink-3);
+    font-size: var(--t-small);
+  }
+</style>

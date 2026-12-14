@@ -1,25 +1,30 @@
 ---
+import { getImage } from 'astro:assets';
 import pkg from '../../../../packages/appdyno/package.json';
+import poster from '../../assets/home/checkout-crash.webp';
 import { words } from '../../i18n/index.ts';
-import Base from '../../layouts/Base.astro';
+import { home } from '../../i18n/home/index.ts';
+import Page from '../../layouts/Page.astro';
 import { NPM, REPO, SITE, pathIn, shareImageOf, type Lang } from '../../site.ts';
 import Mascot from '../mascot/Mascot.astro';
-import Agent from './Agent.astro';
-import Cases from './Cases.astro';
-import Console from './Console.astro';
+import Close from './Close.astro';
 import Devices from './Devices.astro';
 import Faq from './Faq.astro';
-import Footer from './Footer.astro';
 import Hero from './Hero.astro';
-import MacApp from './MacApp.astro';
-import Nav from './Nav.astro';
-import OpenSource from './OpenSource.astro';
+import Loop from './Loop.astro';
+import MacBand from './MacBand.astro';
+import Outcomes from './Outcomes.astro';
+import Trust from './Trust.astro';
 
 interface Props {
   lang: Lang;
 }
 const { lang } = Astro.props;
 const t = words[lang];
+const h = home[lang];
+const small = await getImage({ src: poster, format: 'webp', width: 640 });
+const large = await getImage({ src: poster, format: 'webp', width: 1240 });
+const sizes = '(max-width: 900px) calc(100vw - 32px), 640px';
 
 const jsonLd = [
   {
@@ -50,7 +55,7 @@ const jsonLd = [
   {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
-    mainEntity: t.faq.items.map((item) => ({
+    mainEntity: h.faq.items.map((item) => ({
       '@type': 'Question',
       name: item.q,
       acceptedAnswer: { '@type': 'Answer', text: item.a },
@@ -59,30 +64,24 @@ const jsonLd = [
 ];
 ---
 
-<Base lang={lang} title={t.meta.title} description={t.meta.description} path="/" jsonLd={jsonLd}>
-  <a class="skip" href="#main">{t.nav.skip}</a>
-  <header class="band">
-    <div class="inner">
-      <Nav lang={lang} t={t} />
-    </div>
-  </header>
-  <main id="main">
-    <div class="band">
-      <div class="inner">
-        <Hero lang={lang} t={t} />
-      </div>
-    </div>
-    <Console lang={lang} t={t} />
-    <Agent lang={lang} t={t} />
-    <Devices lang={lang} t={t} />
-    <Cases t={t} />
-    <MacApp lang={lang} t={t} />
-    <OpenSource lang={lang} t={t} />
-    <Faq t={t} />
-  </main>
-  <Footer lang={lang} t={t} />
-  <Mascot t={t} />
-</Base>
+<Page
+  lang={lang}
+  title={t.meta.title}
+  description={t.meta.description}
+  path="/"
+  jsonLd={jsonLd}
+  preload={{ href: large.src, srcset: `${small.src} 640w, ${large.src} 1240w`, sizes }}
+  mascot>
+  <Hero lang={lang} t={t} h={h} poster={{ small: small.src, large: large.src }} />
+  <Loop lang={lang} t={t} h={h} />
+  <Outcomes lang={lang} t={t} h={h} />
+  <Devices lang={lang} h={h} />
+  <MacBand lang={lang} t={t} h={h} />
+  <Trust lang={lang} t={t} h={h} />
+  <Faq h={h} />
+  <Close lang={lang} t={t} h={h} />
+  <Mascot t={t} slot="after" />
+</Page>
 <script>
-  import './landing.client.ts';
+  import './home.client.ts';
 </script>

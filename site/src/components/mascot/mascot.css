@@ -57,7 +57,7 @@
 }
 .mascot-body:focus-visible,
 .mascot-rest:focus-visible {
-  outline: 2px solid var(--blue-lt);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 .mascot-rest {
@@ -65,13 +65,13 @@
   padding: 3px 10px;
   border: 1px solid var(--line);
   border-radius: 999px;
-  background: var(--panel);
-  color: var(--muted);
-  font: 400 11px var(--f-mono);
+  background: var(--surface);
+  color: var(--ink-3);
+  font: 400 12px var(--f-mono);
   cursor: pointer;
 }
 .mascot-rest:hover {
-  color: var(--fg);
+  color: var(--ink);
 }
 .mascot-rest.corner {
   position: fixed;

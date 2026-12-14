@@ -66,25 +66,35 @@ test('the ratio is the one WCAG gives', () => {
   assert.equal(ratio('#777777', '#ffffff').toFixed(2), '4.48');
 });
 
-test('every text of the landing page has 4.5:1 on its ground, light and dark', () => {
+test('every text of the site has 4.5:1 on its ground, light and dark', () => {
+  const grounds = ['--bg', '--surface', '--sunken'];
   holds('tokens.css', {
-    // headings, body text, the install line, a dial's number, the cards
-    '--fg': ['--floor', '--panel', '--term'],
-    '--soft': ['--floor', '--panel'],
-    // the nav, the footer, notes, a dial's unit
-    '--muted': ['--floor', '--panel', '--term'],
-    // links and code
-    '--blue-lt': ['--floor', '--panel', '--term'],
-    '--magenta-lt': ['--floor', '--panel', '--term'],
-    // a case's headings, a call's time
-    '--amber': ['--floor', '--panel', '--term'],
-    '--green': ['--term'],
-    '--term-fg': ['--term'],
-    // a button, a pressed chip and a ref's tag
-    '--on-accent': ['--blue', '--app-buy', '--app-fg'],
+    // headings, body text, notes and provenance, and links, on the page and what sits on it
+    '--ink': grounds,
+    '--ink-2': grounds,
+    '--ink-3': grounds,
+    '--link': grounds,
+    // a button's words, at rest and under the pointer
+    '--on-action': ['--action', '--action-hover'],
+    // a verdict's word on its own tint
+    '--info': ['--info-tint'],
+    '--ok': ['--ok-tint'],
+    '--bad': ['--bad-tint'],
+    '--expected': ['--expected-tint'],
+    '--warn': ['--warn-tint'],
+    '--none': ['--none-tint'],
+    // a terminal's lines, and a verdict inside one
+    '--term-ink': ['--term'],
+    '--term-dim': ['--term'],
+    '--term-call': ['--term'],
+    '--term-time': ['--term'],
+    '--term-ok': ['--term', '--term-ok-tint'],
+    '--term-bad': ['--term', '--term-bad-tint'],
+    '--term-ask': ['--term', '--term-ask-tint'],
     // the example app on the phone
-    '--app-fg': ['--app', '--app-card'],
-    '--app-muted': ['--app-card'],
+    '--app-ink': ['--app', '--app-card'],
+    '--app-muted': ['--app', '--app-card'],
+    '--app-tint': ['--app-card'],
   });
 });
 

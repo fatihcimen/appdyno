@@ -4,7 +4,7 @@ import { SITE_HEAD, shareHead } from '../head.ts';
 import { words } from '../i18n/index.ts';
 import { LANGS, SITE, pathIn, type Lang } from '../site.ts';
 import '../styles/tokens.css';
-import '../styles/landing.css';
+import '../styles/base.css';
 
 interface Props {
   lang: Lang;
@@ -13,8 +13,10 @@ interface Props {
   /** The page's path with no language. A page with none, as the 404, is in no index. */
   path?: string;
   jsonLd?: object[];
+  /** A picture the page shows first, fetched ahead of the rest. */
+  preload?: { href: string; srcset?: string; sizes?: string };
 }
-const { lang, title, description, path, jsonLd = [] } = Astro.props;
+const { lang, title, description, path, jsonLd = [], preload } = Astro.props;
 const urlIn = (l: Lang) => SITE + pathIn(l, path ?? '/');
 ---
 
@@ -72,6 +74,18 @@ const urlIn = (l: Lang) => SITE + pathIn(l, path ?? '/');
       ]}
     />
     <Font cssVariable="--f-mono" />
+    {
+      preload && (
+        <link
+          rel="preload"
+          as="image"
+          href={preload.href}
+          imagesrcset={preload.srcset}
+          imagesizes={preload.sizes}
+          fetchpriority="high"
+        />
+      )
+    }
     {
       jsonLd.map((thing) => (
         <script

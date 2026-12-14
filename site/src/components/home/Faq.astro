@@ -1,0 +1,75 @@
+---
+import type { HomeWords } from '../../i18n/home/index.ts';
+
+interface Props {
+  h: HomeWords;
+}
+const { faq } = Astro.props.h;
+---
+
+<section class="section faq" id="faq">
+  <div class="wrap grid">
+    <h2>{faq.title}</h2>
+    <div>
+      {
+        faq.items.map((item) => (
+          <details>
+            <summary>
+              <span>{item.q}</span>
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="1.6" fill="none" />
+              </svg>
+            </summary>
+            <p>{item.a}</p>
+          </details>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<style>
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: var(--s-6);
+  }
+  details {
+    border-top: 1px solid var(--line);
+  }
+  details:last-child {
+    border-bottom: 1px solid var(--line);
+  }
+  summary {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--s-4);
+    padding-block: var(--s-4);
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  summary svg {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    color: var(--ink-3);
+    transition: rotate var(--d-2) var(--ease);
+  }
+  details[open] summary svg {
+    rotate: 45deg;
+  }
+  details p {
+    padding-bottom: var(--s-4);
+    color: var(--ink-2);
+    max-width: var(--w-text);
+  }
+  @media (max-width: 760px) {
+    .grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>
