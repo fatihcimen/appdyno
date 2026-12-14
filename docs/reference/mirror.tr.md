@@ -222,7 +222,9 @@ Denetçi (⌥⌘I) sistemin kendi denetçisidir, kenardan kenaradır ve önce 32
 
 #### Adımlar: Yapay Zekâ İstemcisi
 
-- Bir ajanın yaptığını iş parçaları halinde anlatır, örneğin "40 saniye çalıştı · 23 çağrı"; her biri çağrılarına açılır, örneğin "Sign in öğesine dokunuldu".
+- Bir ajanın yaptığını, en yenisi başta, bir anahat içinde iş parçaları halinde anlatır. Bir iş parçasının satırı istemciyi, ne zamandan ne zamana çalıştığını, kaç çağrı yaptığını ve kaçının başarısız olduğunu söyler, örneğin "23 çağrı", ve çağrılarına açılır, örneğin "Sign in öğesine dokunuldu". En yenisi açık durur; yeni bir iş parçası başladığında ondan önceki kapanır, meğer ki bir kişi onu yeniden açmış ya da bir satırını seçmiş olsun. Mac'teki her anahatta olduğu gibi ← ve → seçili iş parçasını kapatır ve açar.
+- Arama bir çağrıyı sözcükleriyle, iş parçasının altında bulur; bir istemcinin adı onun iş parçalarını bütün olarak bulur.
+- Bir iş parçasının menüsündeki **İş Parçasını Kopyala**, iş parçasını satırlarının söylediği gibi, çağrıları en eskisi başta olmak üzere kopyalar; **Çağrıyı Kopyala** ise bir çağrının iki satırını tek satır olarak. Düzen › Kopyala (⌘C) seçili satırı kopyalar.
 - Bir uygulama kimliğiyle değil, cihazın listelediği adıyla anılır; liste gelmeden önceki çağrılarda da.
 - Bir iş parçasının başında onu yapan istemcinin kendine verdiği ad durur; komut satırından gelen çağrılarınkinde Terminal.
 - Bir kişinin pencereden gönderdiği bir bağlantı ya da push hiçbir ajanın değildir ve listelenmez.

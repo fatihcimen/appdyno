@@ -222,7 +222,9 @@ The Inspector (⌥⌘I) is the system's own, edge to edge, 320 points wide at fi
 
 #### Steps: AI Client
 
-- It tells what an agent did as runs of work, such as "Worked for 40 s · 23 calls", each opening to its calls, such as "Tapped Sign in".
+- It tells what an agent did as runs of work, newest first, in an outline. A run's row names the client, from when to when it worked, how many calls it made and how many failed, such as "23 calls", and opens to its calls, such as "Tapped Sign in". The newest stands open; as a new run begins, the one before it closes, unless a person opened it again or has a row of it chosen. ← and → close and open the run chosen, as in any outline on a Mac.
+- The search finds a call by its words, under its run; a client's name finds its runs whole.
+- **Copy Run**, in a run's menu, copies the run as its rows say it, its calls oldest first, and **Copy Call** a call's two lines as one. Edit › Copy (⌘C) copies the row chosen.
 - An app is named as the device lists it, not by its id, in the calls made before the list came as well.
 - A run is headed by the client that made it, as it names itself; one from the command line by Terminal.
 - A link or a push a person sends from the window is no agent's, and is not listed.
