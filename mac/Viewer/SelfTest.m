@@ -376,6 +376,7 @@ int MVSelfTest(NSString *fixtures) {
   group(^{ MVCheckProblem(); });
   group(^{ MVCheckLinks(); });
   group(^{ MVCheckPush(); });
+  group(^{ MVCheckPushLines(); });
   group(^{ MVCheckDevice(); });
   group(^{ MVCheckPanes(); });
   group(^{ MVCheckViews(fixtures); });

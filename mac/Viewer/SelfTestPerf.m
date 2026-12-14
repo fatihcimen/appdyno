@@ -391,6 +391,34 @@ static void checkMeasureStopped(void) {
   MVCheck(@"performance: and the next measure's Stop can be pressed", stop.enabled && stop == MVFindControl(pane, @"measureStop"), nil);
 }
 
+/// The heading a pane's column stands under, by its words.
+static NSTextField *headingIn(NSView *view, NSString *words) {
+  if ([view isKindOfClass:NSTextField.class] && [((NSTextField *)view).stringValue isEqual:words]) return (NSTextField *)view;
+  for (NSView *inside in view.subviews)
+    if (headingIn(inside, words)) return headingIn(inside, words);
+  return nil;
+}
+
+/// Open Dashboard stands on the line of Results, at its end, over the results it shows: at the pane's foot, under its
+/// slack, it was a scroll away from them.
+static void checkDashboardByResults(void) {
+  NSWindow *window;
+  MVPerfPane *pane = tallPane(&window);
+  [pane showMeasured:@{@"ok": @YES,
+                       @"title": @"Cold launch",
+                       @"value": @"412 ms",
+                       @"detail": @"median of 6"}];
+  [window layoutIfNeeded];
+  NSView *dashboard = MVFindControl(pane, @"dashboard"), *card = [pane valueForKey:@"_resultsCard"];
+  NSTextField *heading = headingIn(pane, MVWord(@"Results"));
+  NSRect at = [dashboard convertRect:dashboard.bounds toView:nil], words = [heading convertRect:heading.bounds toView:nil], results = [card convertRect:card.bounds toView:nil];
+  NSRect page = [pane convertRect:pane.bounds toView:nil];
+  BOOL beside = fabs(NSMidY(at) - NSMidY(words)) < 1.5 && NSMinX(at) > NSMaxX(words) && NSMaxX(page) - NSMaxX(at) < 16;
+  BOOL over = NSMinY(at) >= NSMaxY(results) && NSMinY(page) + 200 < NSMinY(results);
+  NSString *where = [NSString stringWithFormat:@"%@ beside %@ over %@ in %@", NSStringFromRect(at), NSStringFromRect(words), NSStringFromRect(results), NSStringFromRect(page)];
+  MVCheck(@"performance: Open Dashboard stands on the line of Results, at its end, over the results and not at the pane's foot", dashboard && heading && beside && over && [((NSButton *)dashboard).title isEqual:MVWord(@"Open Dashboard")], where);
+}
+
 void MVCheckPerfPane(void) {
   checkJourneyVerdicts();
   checkSaidJoined();
@@ -408,5 +436,6 @@ void MVCheckPerfPane(void) {
   checkReadingsAfterMeasure();
   checkMeasuringSaid();
   checkMeasureStopped();
+  checkDashboardByResults();
   MVCheckReadings();
 }

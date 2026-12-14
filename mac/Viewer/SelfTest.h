@@ -99,6 +99,8 @@ void MVCheckUpdates(void);
 void MVCheckProblem(void);
 void MVCheckLinks(void);
 void MVCheckPush(void);
+/// Return begins a line in the Push form's Body and Data, and ⌘Return sends from any field.
+void MVCheckPushLines(void);
 void MVCheckDevice(void);
 @class MVDevicePane, MVHub, MVWindow;
 /// The Device pane's Trust a Certificate: its row, its sheets, its badge.
