@@ -296,6 +296,92 @@ static void checkTurkish(void) {
   MVResetFirstRun();
 }
 
+/// The standing dragon's left and right on the stage, in its points, by what has any alpha in the frame its still is.
+static BOOL dragonAcross(NSURL *movie, double *left, double *right) {
+  AVAssetImageGenerator *frames = [AVAssetImageGenerator assetImageGeneratorWithAsset:[AVURLAsset assetWithURL:movie]];
+  frames.requestedTimeToleranceBefore = frames.requestedTimeToleranceAfter = kCMTimeZero;
+  __block CGImageRef last = NULL;
+  __block BOOL came = NO;
+  [frames generateCGImageAsynchronouslyForTime:CMTimeMakeWithSeconds(MVWelcomeStill, 600)
+                             completionHandler:^(CGImageRef image, __unused CMTime at, __unused NSError *error) {
+                               if (image) CGImageRetain(image);
+                               dispatch_async(dispatch_get_main_queue(), ^{
+                                 last = image;
+                                 came = YES;
+                               });
+                             }];
+  MVPumpUntil(5, ^BOOL {
+    return came;
+  });
+  if (!last) return NO;
+  size_t wide = CGImageGetWidth(last), high = CGImageGetHeight(last);
+  NSMutableData *pixels = [NSMutableData dataWithLength:wide * high * 4];
+  CGColorSpaceRef space = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+  CGContextRef context = CGBitmapContextCreate(pixels.mutableBytes, wide, high, 8, wide * 4, space, (CGBitmapInfo)kCGImageAlphaPremultipliedLast);
+  CGContextDrawImage(context, CGRectMake(0, 0, wide, high), last);
+  const uint8_t *at = pixels.bytes;
+  long from = -1, to = -1;
+  for (size_t i = 0; i < wide * high; i++)
+    if (at[i * 4 + 3] > 8) {
+      long x = (long)(i % wide);
+      if (from < 0 || x < from) from = x;
+      if (x > to) to = x;
+    }
+  CGContextRelease(context);
+  CGColorSpaceRelease(space);
+  CGImageRelease(last);
+  *left = from * MVWelcomeWide / wide;
+  *right = (to + 1) * MVWelcomeWide / wide;
+  return from >= 0;
+}
+
+/// Where a point of one of the stage's layers stands across the window.
+static double windowX(MVWelcomeStage *stage, CALayer *layer, double x) {
+  return [stage convertPoint:NSMakePoint([layer convertPoint:CGPointMake(x, 0) toLayer:stage.layer].x, 0) toView:nil].x;
+}
+
+/// The word alone with no dragon, and the dragon and its word as one, centred over the steps at both sizes the room has.
+static void checkCentred(NSString *_Nullable fixtures) {
+  NSURL *movie = MVTestWelcomeMovie(fixtures);
+  double left = 0, right = 0;
+  BOOL across = movie && dragonAcross(movie, &left, &right);
+  NSMutableDictionary<NSString *, NSMutableArray<NSString *> *> *off = [@{@"alone": [NSMutableArray array], @"dragon": [NSMutableArray array]} mutableCopy];
+  for (NSValue *size in @[[NSValue valueWithSize:NSMakeSize(1240, 820)], [NSValue valueWithSize:NSMakeSize(520, 520)]])
+    for (NSString *shown in across ? @[@"alone", @"dragon"] : @[@"alone"]) {
+      MVResetFirstRun();
+      MVWelcomeMovie([shown isEqual:@"dragon"] ? movie : nil);
+      MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+      [hub.room.window setContentSize:size.sizeValue];
+      [hub show:@{@"devices": @[],
+                  @"kinds": kinds(YES, YES)}];
+      [hub openWelcome:nil];
+      MVPump(0.3);
+      [hub.room.window layoutIfNeeded];
+      MVWelcomeStage *stage = [hub.welcomePage valueForKey:@"_stage"];
+      NSView *card = [hub.welcomePage valueForKey:@"_card"];
+      CALayer *word = [stage valueForKey:@"_dim"], *dragon = [stage valueForKey:@"_dragon"];
+      double from = windowX(stage, word, 0), to = windowX(stage, word, word.bounds.size.width);
+      if ([shown isEqual:@"dragon"]) {
+        from = MIN(from, windowX(stage, dragon, left));
+        to = MAX(to, windowX(stage, dragon, right));
+      }
+      double middle = [card convertPoint:NSMakePoint(NSMidX(card.bounds), 0) toView:nil].x;
+      [off[shown] addObject:[NSString stringWithFormat:@"%.0f: %.2f", size.sizeValue.width, (from + to) / 2 - middle]];
+      [hub skipWelcome:nil];
+      [hub.room.window orderOut:nil];
+    }
+  MVWelcomeMovie(nil);
+  MVResetFirstRun();
+  BOOL (^within)(NSArray<NSString *> *) = ^BOOL(NSArray<NSString *> *said) {
+    for (NSString *one in said)
+      if (fabs([one componentsSeparatedByString:@": "][1].doubleValue) >= 1) return NO;
+    return said.count == 2;
+  };
+  MVCheck(@"welcome: with no dragon its word stands centred over its steps, at the room's large size and its small", within(off[@"alone"]), [off[@"alone"] componentsJoinedByString:@", "]);
+  if (!across) return MVSkip(@"welcome: the dragon and its word stand centred as one over its steps", @"no movie beside the fixtures");
+  MVCheck(@"welcome: the dragon and its word stand centred as one over its steps, at the room's large size and its small", within(off[@"dragon"]), [NSString stringWithFormat:@"%@; the dragon from %.1f to %.1f", [off[@"dragon"] componentsJoinedByString:@", "], left, right]);
+}
+
 void MVCheckWelcome(NSString *fixtures) {
   MVPlaceBehind(YES);
   checkPrimary();
@@ -304,6 +390,7 @@ void MVCheckWelcome(NSString *fixtures) {
   checkOverDevice();
   checkTurkish();
   checkMovie(fixtures);
+  checkCentred(fixtures);
   MVCheckTips();
   MVPump(0.2);
 }

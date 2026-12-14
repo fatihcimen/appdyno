@@ -12,8 +12,13 @@ const double MVWelcomeWide = 560, MVWelcomeTall = 240;
 static const NSPoint kMouth = {190, 167};
 /// Where the word stands: from just past the mouth to the stage's edge, its middle a little over the mouth.
 static const double kWordLeft = 214, kWordMiddle = 140, kWordSize = 50, kWordEnd = 28;
-/// When in the movie the fire burns, and when the movie ends: the clip's own times, from where it starts in the movie.
-static const double kFireFrom = 2.05, kFireUntil = 2.38, kEnds = 3.6;
+/// When in the movie the fire burns: the clip's own times, from where it starts in the movie.
+static const double kFireFrom = 2.05, kFireUntil = 2.38;
+/// The movie ends at 3.6 s: its still is a frame before.
+const double MVWelcomeStill = 3.55;
+/// Where the dragon stands on the stage once it has landed, from its left to its right, as the alpha of the movie's last
+/// frame has it: the dragon and its word stand centred as one.
+static const double kDragonLeft = 62, kDragonRight = 195.5;
 
 static NSURL *gMovie;
 
@@ -65,6 +70,8 @@ static NSColor *here(NSColor *color) {
   CAEmitterLayer *_flame;
   /// Which showing a movie read off the main thread belongs to: one read for a showing ended starts nothing.
   NSUInteger _showing;
+  /// No dragon stands beside the word: there is no movie, or it showed none.
+  BOOL _alone;
 }
 
 - (instancetype)init {
@@ -86,7 +93,9 @@ static NSColor *here(NSColor *color) {
   double scale = MIN(1, MIN(self.bounds.size.width / MVWelcomeWide, self.bounds.size.height / MVWelcomeTall));
   [CATransaction begin];
   [CATransaction setDisableActions:YES];
-  _art.position = CGPointMake(NSMidX(self.bounds), NSMidY(self.bounds));
+  // what stands is centred on the room: the word alone, or the dragon and its word as one
+  double word = _dim.bounds.size.width, from = _alone ? kWordLeft : MIN(kDragonLeft, kWordLeft), to = MAX(_alone ? 0 : kDragonRight, kWordLeft + word);
+  _art.position = CGPointMake(NSMidX(self.bounds) + (MVWelcomeWide - from - to) / 2 * scale, NSMidY(self.bounds));
   _art.transform = CATransform3DMakeScale(scale, scale, 1);
   [CATransaction commit];
 }
@@ -104,6 +113,7 @@ static NSColor *here(NSColor *color) {
   for (CALayer *old in _art.sublayers.copy) [old removeFromSuperlayer];
   NSURL *movie = movieURL();
   BOOL moves = movie && MVMoves();
+  _alone = !movie;
   CGRect all = CGRectMake(0, 0, MVWelcomeWide, MVWelcomeTall);
   if (moves) {
     // its player comes as the movie is read
@@ -145,6 +155,14 @@ static NSColor *here(NSColor *color) {
   [self colour];
   if (moves) [self play:movie showing:showing];
   else if (movie) [self stillOf:movie showing:showing];
+  self.needsLayout = YES;
+}
+
+/// A movie that showed no dragon: the word stands alone, centred.
+- (void)alone:(NSUInteger)showing {
+  if (showing != _showing) return;
+  _alone = YES;
+  self.needsLayout = YES;
 }
 
 - (void)end {
@@ -240,11 +258,11 @@ static NSColor *here(NSColor *color) {
   AVAssetImageGenerator *frames = [AVAssetImageGenerator assetImageGeneratorWithAsset:[AVURLAsset assetWithURL:movie]];
   frames.requestedTimeToleranceBefore = frames.requestedTimeToleranceAfter = kCMTimeZero;
   __weak MVWelcomeStage *weak = self;
-  [frames generateCGImageAsynchronouslyForTime:CMTimeMakeWithSeconds(kEnds - 0.05, 600)
+  [frames generateCGImageAsynchronouslyForTime:CMTimeMakeWithSeconds(MVWelcomeStill, 600)
                              completionHandler:^(CGImageRef image, __unused CMTime at, __unused NSError *error) {
-                               if (!image) return;
-                               CGImageRetain(image);
+                               if (image) CGImageRetain(image);
                                dispatch_async(dispatch_get_main_queue(), ^{
+                                 if (!image) return [weak alone:showing];
                                  [weak still:image showing:showing];
                                  CGImageRelease(image);
                                });
@@ -273,7 +291,10 @@ static NSColor *here(NSColor *color) {
 - (void)start:(AVAsset *)asset plays:(BOOL)plays showing:(NSUInteger)showing {
   if (showing != _showing) return;
   // a movie that is none: the word as it ends, with no dragon
-  if (!plays) return [self light];
+  if (!plays) {
+    [self alone:showing];
+    return [self light];
+  }
   _player = [AVPlayer playerWithPlayerItem:[AVPlayerItem playerItemWithAsset:asset]];
   _player.muted = YES;
   ((AVPlayerLayer *)_dragon).player = _player;
