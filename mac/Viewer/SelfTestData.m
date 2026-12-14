@@ -91,8 +91,9 @@ static void checkFiles(MVDataPane *pane, NSMutableArray<NSDictionary *> *sent) {
   MVCheck(@"data: one file is one, in English and Turkish", [pane.rows[0].detail isEqual:@"26 B, 1 file"] && [turkish isEqual:@"26 B, 1 dosya"], [NSString stringWithFormat:@"%@ | %@", pane.rows[0].detail, turkish]);
   NSTextField *hint = [pane valueForKey:@"_hint"];
   NSStackView *column = (NSStackView *)[[pane valueForKey:@"_card"] superview];
-  NSUInteger card = [column.arrangedSubviews indexOfObject:[pane valueForKey:@"_picture"]], real = [column.arrangedSubviews indexOfObject:[pane valueForKey:@"_realBox"]];
-  MVCheck(@"data: with nothing chosen the card says what to choose, and Show Real Values stands under what it reveals", !hint.hidden && [hint.stringValue isEqual:MVWord(@"Choose a file to see it here")] && real == card + 1, [NSString stringWithFormat:@"%@ %d; real at %lu, the picture at %lu", hint.stringValue, hint.hidden, (unsigned long)real, (unsigned long)card]);
+  // what it reveals: a file's text in the card, and a table's rows in the grid under it, the last of them
+  NSUInteger card = [column.arrangedSubviews indexOfObject:[pane valueForKey:@"_card"]], grid = [column.arrangedSubviews indexOfObject:[pane valueForKey:@"_gridPart"]], real = [column.arrangedSubviews indexOfObject:[pane valueForKey:@"_realBox"]];
+  MVCheck(@"data: with nothing chosen the card says what to choose, and Show Real Values stands under what it reveals", !hint.hidden && [hint.stringValue isEqual:MVWord(@"Choose a file to see it here")] && card < grid && real == grid + 1, [NSString stringWithFormat:@"%@ %d; real at %lu, the grid at %lu", hint.stringValue, hint.hidden, (unsigned long)real, (unsigned long)grid]);
   [pane choose:@"f:Library"];
   MVOutline *tree = [pane valueForKey:@"_tree"];
   NSUInteger closed = pane.rows.count;
@@ -200,6 +201,9 @@ static void checkSql(MVDataPane *pane, NSMutableArray<NSDictionary *> *sent) {
 static void checkClicks(MVDataPane *pane) {
   [pane choosePart:MVDataFiles];
   MVOutline *tree = [pane valueForKey:@"_tree"];
+  // Documents closed, as the outline keeps it open from the checks before: Up from Library onto an open folder chooses
+  // its last file, as on any Mac
+  [tree.outlineView collapseItem:[tree.outlineView itemAtRow:0]];
   [tree.window layoutIfNeeded];
   [tree.window displayIfNeeded];
   NSUInteger before = pane.rows.count, library = [titles(pane.rows) indexOfObject:@"Library"];
