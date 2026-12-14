@@ -32,6 +32,8 @@ NS_ASSUME_NONNULL_BEGIN
 /// Another app in the field: what it takes, unless that is what the pane shows or has asked for already.
 - (void)appChanged;
 - (void)enableSend;
+/// The fields the type takes, what it does, and its payload to start from where a person has not changed it.
+- (void)typeChosen:(nullable id)sender;
 /// What the type takes, filled, to the app named: Return in a field, or Send.
 - (void)sendPush:(id)sender;
 @end
