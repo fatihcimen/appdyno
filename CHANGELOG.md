@@ -29,6 +29,8 @@
 
 ### Changed
 
+- In the Push pane, Return begins a new line in Body and Data, each growing with its lines, and ⌘Return sends from any field; Return in a field of one line sends as before.
+- In the Performance pane, Open Dashboard stands on the line of Results, where it stood at the pane's foot.
 - Stop in the Network pane asks "Stop the capture?", saying what ends with it and who started it, with Save…, which asks in a save panel where the HAR goes, Stop Without Saving and Cancel, in place of Save and Stop, which wrote it to the Desktop.
 - The iPhone over Wi-Fi card folds to one line once paired, and Show Details opens it.
 - A HAR's rules, `mock from=x.har`, tell requests to one address apart by the GraphQL operation they name first, then by the values of their bodies that differed, three at most, and by their query where several share an address; the one answered last takes the rest. A time, a nonce, a request's own id and a value that was hidden or would be are never asked of a request, and a hidden part of a path is taken as any. The bodies go to a folder named by the HAR's path from the folder the run started in, so two `login.har` in two folders no longer write over each other's.

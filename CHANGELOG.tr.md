@@ -29,6 +29,8 @@
 
 ### Değişenler
 
+- Bildirim panelinde Return, Metin ve Veri'de yeni bir satır açar, ikisi de satırlarıyla büyür; ⌘Return her alandan gönderir. Tek satırlık bir alanda Return önceki gibi gönderir.
+- Performans panelinde Gösterge Panelini Aç, panelin dibinde durduğu yerden Sonuçlar'ın satırına geçer.
 - Ağ panelindeki Durdur "Yakalama durdurulsun mu?" diye sorar, onunla neyin bittiğini ve onu kimin başlattığını söyler; HAR'ı Masaüstüne yazan Kaydet ve Durdur yerine, HAR'ın nereye gideceğini bir kaydetme panelinde soran Kaydet…, Kaydetmeden Durdur ve Vazgeç sunar.
 - Wi-Fi üzerinden iPhone kartı eşleşince tek satıra katlanır; Ayrıntıları Göster onu açar.
 - Bir HAR'ın kuralları, `mock from=x.har`, bir adrese giden istekleri önce adlandırdıkları GraphQL işlemiyle, sonra gövdelerinde farklı olan değerlerle, en çok üçüyle, ve birkaçının bir adresi paylaştığı yerde sorgularıyla ayırır; en son yanıtlanan geri kalanını karşılar. Bir saat, bir nonce, bir isteğin kendi kimliği ve gizlenmiş ya da gizlenecek bir değer hiçbir zaman bir istekten sorulmaz ve bir yolun gizli bir parçası herhangi biri olarak alınır. Gövdeler, HAR'ın çalıştırmanın başladığı klasörden yoluyla adlandırılan bir klasöre gider; böylece iki klasördeki iki `login.har` artık birbirinin gövdelerinin üzerine yazmaz.
