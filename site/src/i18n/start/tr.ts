@@ -62,6 +62,59 @@ export const tr: StartWords = {
     title: 'Denetleyin',
     sub: 'Tek komut bu Mac’te ne olduğunu, neyin eksik olduğunu ve nasıl düzeltileceğini söyler.',
   },
+  journeys: {
+    title: 'Sonra, ne yaptığınıza göre',
+    items: [
+      [
+        'iOS geliştiricisi',
+        [
+          ['iOS simulator’ı', '/docs/guides/ios-simulator/'],
+          ['Gerçek bir iPhone', '/docs/guides/iphone/'],
+          ['Kanıt', '/docs/guides/evidence/'],
+        ],
+      ],
+      [
+        'Android geliştiricisi',
+        [
+          ['Android emulator’ı', '/docs/guides/android-emulator/'],
+          ['Gerçek bir Android telefon', '/docs/guides/android-phone/'],
+          ['Kanıt', '/docs/guides/evidence/'],
+        ],
+      ],
+      [
+        'QA',
+        [
+          ['Flow’lar', '/docs/guides/flows/'],
+          ['Erişilebilirlik baseline’ı', '/docs/guides/accessibility-baseline/'],
+          ['Shop örneği', '/docs/examples/shop/'],
+        ],
+      ],
+      [
+        'Performans',
+        [
+          ['Performansı ölçmek', '/docs/guides/performance/'],
+          ['Performans, eksiksiz', '/docs/reference/perf/'],
+          ['Ölçümler', '/benchmarks/'],
+        ],
+      ],
+      [
+        'CI',
+        [
+          ['CI ve sürümler', '/docs/reference/ci/'],
+          ['CI’da flow’lar', '/docs/guides/flows/'],
+          ['Komut satırı', '/docs/reference/cli/'],
+        ],
+      ],
+      [
+        'MCP kullanıcısı',
+        [
+          ['İstemci bağlamak', '/docs/guides/clients/'],
+          ['Araçlar', '/docs/reference/tools/'],
+          ['Deneme alanı', '/playground/'],
+        ],
+      ],
+    ],
+  },
   help: {
     title: 'Bir şey yolunda değilse',
     items: [

@@ -201,6 +201,26 @@ const ways = Object.entries(s.ways) as [keyof typeof s.ways, { name: string; hin
     </div>
   </section>
 
+  <section class="section" id="journeys" aria-labelledby="journeys-h">
+    <div class="wrap">
+      <h2 id="journeys-h">{s.journeys.title}</h2>
+      <dl class="journeys">
+        {
+          s.journeys.items.map(([who, links]) => (
+            <div>
+              <dt>{who}</dt>
+              {links.map(([name, path]) => (
+                <dd>
+                  <a href={doc(path)}>{name}</a>
+                </dd>
+              ))}
+            </div>
+          ))
+        }
+      </dl>
+    </div>
+  </section>
+
   <section class="section" id="check" aria-labelledby="check-h">
     <div class="wrap grid">
       <div>
@@ -385,6 +405,23 @@ const ways = Object.entries(s.ways) as [keyof typeof s.ways, { name: string; hin
     margin: 0;
     color: var(--ink-2);
   }
+  .journeys {
+    margin: var(--s-5) 0 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s-6);
+  }
+  .journeys div {
+    display: grid;
+    gap: var(--s-2);
+    align-content: start;
+    padding-top: var(--s-3);
+    border-top: 2px solid var(--ink);
+  }
+  .journeys dt {
+    font-weight: 700;
+    margin-bottom: var(--s-1);
+  }
   .help {
     margin: 0;
     padding-left: 1.1em;
@@ -396,6 +433,9 @@ const ways = Object.entries(s.ways) as [keyof typeof s.ways, { name: string; hin
       grid-template-columns: minmax(0, 1fr);
     }
     .ways {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .journeys {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     .ways li:nth-child(3) {
@@ -414,6 +454,9 @@ const ways = Object.entries(s.ways) as [keyof typeof s.ways, { name: string; hin
       border-top: 1px solid var(--line);
     }
     .lines div {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .journeys {
       grid-template-columns: minmax(0, 1fr);
     }
   }

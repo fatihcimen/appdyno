@@ -57,6 +57,59 @@ export const en = {
     title: 'Check',
     sub: 'One command says what this Mac has, what it is missing, and how to fix it.',
   },
+  journeys: {
+    title: 'Then, by what you do',
+    items: [
+      [
+        'An iOS developer',
+        [
+          ['An iOS simulator', '/docs/guides/ios-simulator/'],
+          ['A real iPhone', '/docs/guides/iphone/'],
+          ['Evidence', '/docs/guides/evidence/'],
+        ],
+      ],
+      [
+        'An Android developer',
+        [
+          ['An Android emulator', '/docs/guides/android-emulator/'],
+          ['A real Android phone', '/docs/guides/android-phone/'],
+          ['Evidence', '/docs/guides/evidence/'],
+        ],
+      ],
+      [
+        'QA',
+        [
+          ['Flows', '/docs/guides/flows/'],
+          ['Accessibility baseline', '/docs/guides/accessibility-baseline/'],
+          ['The shop example', '/docs/examples/shop/'],
+        ],
+      ],
+      [
+        'Performance',
+        [
+          ['Measuring performance', '/docs/guides/performance/'],
+          ['Performance, in full', '/docs/reference/perf/'],
+          ['Benchmarks', '/benchmarks/'],
+        ],
+      ],
+      [
+        'CI',
+        [
+          ['CI and releases', '/docs/reference/ci/'],
+          ['Flows in CI', '/docs/guides/flows/'],
+          ['Command line', '/docs/reference/cli/'],
+        ],
+      ],
+      [
+        'An MCP user',
+        [
+          ['Connecting a client', '/docs/guides/clients/'],
+          ['Tools', '/docs/reference/tools/'],
+          ['Playground', '/playground/'],
+        ],
+      ],
+    ] as [string, [string, string][]][],
+  },
   help: {
     title: 'If something is off',
     items: [
