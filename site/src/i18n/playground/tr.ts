@@ -34,16 +34,18 @@ export const tr: PlaygroundWords = {
     verdict: 'Sonuç',
   },
   transcript: 'Ajanın gönderdikleri ve gelen yanıtlar',
+  empty: 'Oynat’a basın: ajanın her çağrısı ve aldığı yanıt burada belirir.',
   phone: 'Cihazın ekranı',
+  quit: 'Shop kapandı. Telefon ana ekranına döndü.',
   prompt: 'İstek',
   kinds: {
     recording: 'Kayıt',
     example: 'Örneğin dosyalarından',
-    illustrative: 'Temsilî',
+    illustrative: 'Temsilî, kayıt değil',
   },
   sources: {
     recording:
-      'Bir kayıt. Çağrı süreleri, docs/images/checkout.webp’deki terminalin gösterdiği gibidir; karelerinden okundu, bu sayfada ölçülmedi: appdyno 1.2 (araçların adı o zaman screen ve tap idi), iOS 27.2’de bir iPhone 17 Pro simulator’ı, 2026-11-13.',
+      'Bir kayıt. Çağrı süreleri, README’deki kaydın terminalinin gösterdiği gibidir; karelerinden okundu, bu sayfada ölçülmedi: appdyno 1.2 (araçların adı o zaman screen ve tap idi), iOS 27.2’de bir iPhone 17 Pro simulator’ı, 2026-11-13.',
     example:
       'Shop örneğinin kendi dosyalarından oynatılır: flow’u, düzeltmesi ve flow’un denetlediği toplam. Kayıt değildir, süre gösterilmez.',
     illustrative:

@@ -93,7 +93,7 @@ const said = {
             >
             <span class="said" role="status" data-said></span>
           </div>
-          <div class="log" role="log" aria-label={w.transcript} data-log></div>
+          <div class="log" role="log" aria-label={w.transcript} data-log data-empty={w.empty}></div>
           <details class="test" data-test>
             <summary>{w.controls.test} <code data-test-file></code></summary>
             <pre data-test-lines></pre>
@@ -139,11 +139,19 @@ const said = {
     color: var(--ink-2);
     max-width: 44rem;
   }
+  /* on a narrow screen the jobs scroll sideways, a tab at a time, with a shade at the edge that has more */
   .tabs {
+    --shade: color-mix(in srgb, var(--ink) 22%, transparent);
     display: flex;
     gap: var(--s-1);
     overflow-x: auto;
     scrollbar-width: thin;
+    scroll-snap-type: x proximity;
+    background:
+      linear-gradient(to right, var(--bg) 40%, transparent) left / 2rem 100% no-repeat local,
+      linear-gradient(to left, var(--bg) 40%, transparent) right / 2rem 100% no-repeat local,
+      radial-gradient(farthest-side at 0 50%, var(--shade), transparent) left / 0.75rem 100% no-repeat scroll,
+      radial-gradient(farthest-side at 100% 50%, var(--shade), transparent) right / 0.75rem 100% no-repeat scroll;
     border-bottom: 1px solid var(--line);
     margin-bottom: var(--s-5);
   }
@@ -151,6 +159,7 @@ const said = {
     /* holds its hidden words, which would otherwise widen the page */
     position: relative;
     flex: none;
+    scroll-snap-align: start;
     min-height: 44px;
     padding: 0 var(--s-4);
     border: 0;
@@ -173,7 +182,6 @@ const said = {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
     gap: var(--s-3);
   }
   .verdict-line {
@@ -190,7 +198,9 @@ const said = {
     font-size: var(--t-small);
     max-width: 46rem;
   }
+  /* what the job is made of, said first, beside its verdict: one look for every kind, so it is no verdict's colour */
   .kind {
+    order: -1;
     font-size: var(--t-micro);
     font-weight: 600;
     color: var(--ink-3);
@@ -198,15 +208,11 @@ const said = {
     border-radius: var(--r-pill);
     padding: 2px var(--s-3);
   }
-  .kind[data-kind='illustrative'] {
-    color: var(--warn);
-    border-color: currentColor;
-  }
   .stages {
     list-style: none;
     display: flex;
     flex-wrap: wrap;
-    gap: var(--s-1) 0;
+    gap: var(--s-2) var(--s-4);
     margin: var(--s-4) 0;
     padding: 0;
     counter-reset: stage;
@@ -216,7 +222,7 @@ const said = {
     display: flex;
     align-items: center;
     gap: var(--s-2);
-    padding: var(--s-1) var(--s-3) var(--s-1) 0;
+    padding-block: var(--s-1);
     color: var(--ink-3);
     font-size: var(--t-small);
   }
@@ -230,14 +236,10 @@ const said = {
     border: 1px solid var(--line-strong);
     font: 400 11px / 1 var(--f-mono);
   }
-  .stages li + li {
-    padding-left: var(--s-3);
-    border-left: 1px solid var(--line);
-  }
-  /* a stage this job never takes: struck through, and said so to a screen reader */
-  .stages li[data-off] {
-    text-decoration: line-through;
-    text-decoration-color: var(--ink-3);
+  /* a stage this job never takes: a dashed ring with no number, and said so to a screen reader */
+  .stages li[data-off]::before {
+    content: '–';
+    border-style: dashed;
   }
   .stages li:not([data-off]) .off {
     display: none;
@@ -315,6 +317,11 @@ const said = {
   .prompt button[data-done] {
     color: var(--term-ok);
     border-color: var(--term-ok);
+  }
+  /* before a job plays, it says what will come in it */
+  .log:empty::before {
+    content: attr(data-empty);
+    color: var(--term-dim);
   }
   .log {
     max-height: 440px;
@@ -432,9 +439,6 @@ const said = {
       width: 100%;
       min-height: 0;
       grid-template-rows: auto minmax(220px, 1fr) auto;
-    }
-    .stages li[data-off] {
-      display: none;
     }
   }
 </style>

@@ -32,16 +32,18 @@ export const en = {
     verdict: 'Result',
   },
   transcript: 'What the agent sent, and what came back',
+  empty: 'Press Play: each call the agent makes, and what it answers, comes here.',
   phone: 'The device’s screen',
+  quit: 'Shop quit. The phone is back on its Home Screen.',
   prompt: 'The prompt',
   kinds: {
     recording: 'Recorded',
     example: 'From the example’s files',
-    illustrative: 'Illustrative',
+    illustrative: 'Illustrative, not a recording',
   },
   sources: {
     recording:
-      'A recording. Call times are as the terminal in docs/images/checkout.webp shows them, read from its frames, not timed on this page: appdyno 1.2, whose tools were named screen and tap, on an iPhone 17 Pro simulator with iOS 27.2, 2026-11-13.',
+      'A recording. Call times are as the terminal in the README’s recording shows them, read from its frames, not timed on this page: appdyno 1.2, whose tools were named screen and tap, on an iPhone 17 Pro simulator with iOS 27.2, 2026-11-13.',
     example:
       'Played from the shop example’s own files: its flow, its fix and the total the flow checks. Not a recording, and no time is shown.',
     illustrative:

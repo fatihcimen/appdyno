@@ -31,6 +31,8 @@ export const SCREENS = [
   'checkout',
   'placed',
   'home',
+  // the home screen the shop leaves the phone on when it dies
+  'quit',
   'y-splash',
   'y-app',
   'y-product',
@@ -187,7 +189,7 @@ export const jobsOf = (w: PlaygroundWords, m: Material): Job[] => {
                   { kind: 'bad', text: m.recorded.died },
                 ],
                 tap: 'Place order',
-                screen: 'home',
+                screen: 'quit',
                 wait: held(place.ms),
               } as Step,
             ]
@@ -222,7 +224,7 @@ export const jobsOf = (w: PlaygroundWords, m: Material): Job[] => {
         {
           stage: 'replay',
           tap: 'Place order',
-          screen: 'home',
+          screen: 'quit',
           lines: [{ kind: 'bad', text: j.record.fails }],
           wait: 1400,
         },
