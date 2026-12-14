@@ -64,6 +64,11 @@ static const double kPulseSeconds = 1.4, kPulses = 3, kPulseGrows = 1.7, kPassed
     [MVAccent() setFill];
     [[NSBezierPath bezierPathWithOvalInRect:NSInsetRect(circle, 6, 6)] fill];
   } else {
+    // a step to come has the same circle as the others, its outline quiet and its number in it: the marks stand as one column
+    NSBezierPath *ring = [NSBezierPath bezierPathWithOvalInRect:NSInsetRect(circle, 1, 1)];
+    ring.lineWidth = kLine * 0.75;
+    [[MVQuietColor() colorWithAlphaComponent:0.5] setStroke];
+    [ring stroke];
     NSString *number = [NSString stringWithFormat:@"%lu", (unsigned long)self.number];
     NSDictionary *look = @{NSFontAttributeName: [NSFont monospacedDigitSystemFontOfSize:12 weight:NSFontWeightMedium], NSForegroundColorAttributeName: MVQuietColor()};
     NSSize size = [number sizeWithAttributes:look];
