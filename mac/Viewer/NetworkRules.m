@@ -197,7 +197,7 @@ static NSScrollView *scrolling(NSView *column) {
     _scenario.target = self;
     _scenario.action = @selector(scenarioChosen:);
     _scenario.accessibilityLabel = MVWord(@"Scenario");
-    _scenario.toolTip = MVWord(@"The rules of a file in the project's appdyno-network folder, in place of the scenario chosen before");
+    _scenario.toolTip = MVWord(@"Swaps in the rules of a file in the project's appdyno-network folder");
     _scenarioName = MVText(@"Scenario", MVStyleCallout);
     _scenarioName.textColor = MVQuietColor();
     [self showScenarios:@[] chosen:nil];
@@ -231,8 +231,11 @@ static NSScrollView *scrolling(NSView *column) {
     _strict.identifier = @"networkStrict";
     _unmatched = MVCheckbox(MVWord(@"Fail requests no rule takes"), self, @selector(keep:));
     _unmatched.identifier = @"networkUnmatched";
-    // neither makes the pane wider than it is, whatever its language
-    for (NSButton *box in @[_strict, _unmatched]) [box setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
+    // neither makes the pane wider than it is, whatever its language; each the least a pointer is sure to land on, its row as tall
+    for (NSButton *box in @[_strict, _unmatched]) {
+      [box setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
+      [box.heightAnchor constraintGreaterThanOrEqualToConstant:20].active = YES;
+    }
     _strict.toolTip = MVWord(@"An AI client's action fails on a 5xx or a failed request that no rule made");
     _unmatched.toolTip = MVWord(@"A request no rule takes fails, as if offline: nothing leaves unseen");
     // from one left edge, which a box keeps by its own measure and not by its frame

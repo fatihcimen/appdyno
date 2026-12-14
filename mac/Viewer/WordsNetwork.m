@@ -135,7 +135,7 @@ const MVWordRow MVWordTableNetwork[] = {
     {"Pause For", "Duraklatma Süresi"},
     // the project's scenarios, each a file of rules
     {"Scenario", "Senaryo"},
-    {"The rules of a file in the project's appdyno-network folder, in place of the scenario chosen before", "Projenin appdyno-network klasöründeki bir dosyanın kuralları, önce seçilen senaryonun yerine"},
+    {"Swaps in the rules of a file in the project's appdyno-network folder", "Projenin appdyno-network klasöründeki bir dosyanın kurallarına geçer"},
     {"Scenario set", "Senaryo ayarlandı"},
     {"Scenario taken off", "Senaryo kaldırıldı"},
     // a held request held longer, by a person's ask or while they type in it
