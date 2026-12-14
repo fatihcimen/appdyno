@@ -348,9 +348,9 @@ static void checkPanes(void) {
   }
   NSUInteger listed = pane.rows.count;
   // a capture of 5,000: what a person does to it, each by its own budget, what was measured and a fifth more, to the
-  // next whole millisecond. One opened beside the list 45.8 to 52.3 ms, its body's shape 3.6 to 4.3, two compared 26.7
-  // to 31.2, grouped by host 39.0 to 46.4 and by time 25.9 to 30.5
-  const double openedMs = 63, shapeMs = 6, comparedMs = 38, byHostMs = 56, byTimeMs = 37;
+  // next whole millisecond. In 21 runs one opened beside the list 44.3 to 52.3 ms, its body's shape 3.6 to 4.3, two
+  // compared 26.7 to 31.2, grouped by host 39.0 to 46.9 and by time 25.8 to 30.5
+  const double openedMs = 63, shapeMs = 6, comparedMs = 38, byHostMs = 57, byTimeMs = 37;
   NSString *passes = nil;
   NSDictionary<NSString *, NSNumber *> *took = MVNetworkManyTimes(pane, &passes);
   NSString * (^stood)(NSString *, double) = ^(NSString *key, double budget) {
