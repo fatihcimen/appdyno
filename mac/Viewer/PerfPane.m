@@ -10,44 +10,9 @@
 
 enum { kResults = 20 };
 static const double kNewsGrows = 1.02, kFirstFrom = 14;
-static const double kRowHeight = 36, kRowInset = 10, kTile = 24, kBetween = 14, kMaySwayShare = 0.1, kMaySwayFps = 3, kWaiting = 0.6;
+static const double kBetween = 14, kMaySwayShare = 0.1, kMaySwayFps = 3, kWaiting = 0.6;
 /// The Inspector's width, less what it leaves at its sides.
 static const double kWordsWide = 288;
-
-/// A row of a pane, the whole width of it: one of the measures, or the dashboard.
-static NSButton *rowButton(NSString *name, NSInteger hue, id target) {
-  // its size is its row's: `buttonWithTitle:` would size it by the system's cell first
-  NSButton *button = [[MVBarButton alloc] initWithFrame:NSZeroRect];
-  button.title = @"";
-  button.target = target;
-  button.action = @selector(control:);
-  button.identifier = name;
-  button.accessibilityLabel = MVControlTitle(name);
-  button.bordered = NO;
-  NSView *mark = MVTile(MVControlSymbol(name), MVHueTile(hue), kTile);
-  NSTextField *words = MVText(MVControlTitle(name), MVStyleBody);
-  NSStackView *row = [NSStackView stackViewWithViews:@[mark, words]];
-  row.spacing = 10;
-  row.translatesAutoresizingMaskIntoConstraints = NO;
-  [button addSubview:row];
-  [NSLayoutConstraint activateConstraints:@[
-    [button.heightAnchor constraintEqualToConstant:kRowHeight],
-    [row.leadingAnchor constraintEqualToAnchor:button.leadingAnchor
-                                      constant:kRowInset],
-    [row.centerYAnchor constraintEqualToAnchor:button.centerYAnchor],
-  ]];
-  return button;
-}
-
-/// Rows that belong together on one card, with a hairline between them.
-static NSView *grouped(NSArray<NSView *> *rows) {
-  NSMutableArray<NSView *> *lines = [NSMutableArray array];
-  for (NSView *row in rows) {
-    if (lines.count) [lines addObject:MVSeparator()];
-    [lines addObject:row];
-  }
-  return MVCardInset(MVPlaceColumn(lines, 0), 2, 0);
-}
 
 /// The pane's column, top down, in what room the Inspector has.
 @interface MVPerfPage : NSView
@@ -96,13 +61,13 @@ static NSView *grouped(NSArray<NSView *> *rows) {
     MVHoldContent(_app);
     // no Refresh: its readings come by themselves, each second, and a measure has buttons of its own
     _head = [[MVPaneHead alloc] initWithLine:_sentence refresh:nil target:nil action:nil];
-    _measures = @[rowButton(@"measureLaunch", 0, target), rowButton(@"measureScroll", 1, target), rowButton(@"journey", 2, target), rowButton(@"measureAgain", 2, target)];
+    _measures = @[MVPerfRowButton(@"measureLaunch", 0, target), MVPerfRowButton(@"measureScroll", 1, target), MVPerfRowButton(@"journey", 2, target), MVPerfRowButton(@"measureAgain", 2, target)];
     _progress = MVNewWait(MVStyleCallout, kWordsWide);
     _progress.hidden = YES;
     // every measure here runs under the parent's Stop, which ends it at its next call to the device
     [_progress stopWith:@"Stop" name:@"measureStop" target:self action:@selector(stopMeasure:)];
     // one more go of the journey the gate could not decide, offered only while that could decide it
-    _againCard = grouped(@[_measures.lastObject]);
+    _againCard = MVPerfGrouped(@[_measures.lastObject]);
     _againCard.hidden = YES;
     _none = MVEmptyCard(@"chart.bar.xaxis", @"No results yet. A measure gives you a number to compare against.");
     _results = [MVList new];
@@ -114,12 +79,12 @@ static NSView *grouped(NSArray<NSView *> *rows) {
     _resultsCard = MVCardInset(_results, 2, 0);
     _slack = [NSView new];
     [_slack setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
-    NSView *measures = grouped([_measures subarrayWithRange:NSMakeRange(0, 3)]);
+    NSView *measures = MVPerfGrouped([_measures subarrayWithRange:NSMakeRange(0, 3)]);
     NSMutableArray<NSView *> *all = [NSMutableArray arrayWithObject:_head];
     [all addObjectsFromArray:lines];
-    NSButton *dashboard = rowButton(@"dashboard", 3, target);
+    NSButton *dashboard = MVPerfRowButton(@"dashboard", 3, target);
     dashboard.toolTip = MVWord(@"Write one page of what was measured, and open it.");
-    [all addObjectsFromArray:@[MVPaneHeading(@"Measure"), measures, _progress, _app, MVPaneHeading(@"Results"), _none, _resultsCard, _againCard, _slack, grouped(@[dashboard])]];
+    [all addObjectsFromArray:@[MVPaneHeading(@"Measure"), measures, _progress, _app, MVPaneHeading(@"Results"), _none, _resultsCard, _againCard, _slack, MVPerfGrouped(@[dashboard])]];
     NSStackView *stack = [NSStackView stackViewWithViews:all];
     stack.orientation = NSUserInterfaceLayoutOrientationVertical;
     stack.alignment = NSLayoutAttributeLeading;
@@ -131,7 +96,7 @@ static NSView *grouped(NSArray<NSView *> *rows) {
     [_resultsCard setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
     // as tall as its rows, where the slack under it would take the room as well as it and leave the card bare; and shorter, its
     // rows scrolling, before anything over it gives way
-    _fit = [_resultsCard.heightAnchor constraintEqualToConstant:kRowHeight];
+    _fit = [_resultsCard.heightAnchor constraintEqualToConstant:0];
     _fit.priority = 300;
     _fit.active = YES;
     // the pane scrolls where its cards run past the Inspector, as a short window's did: they gave way before, and the
@@ -251,64 +216,11 @@ static NSView *grouped(NSArray<NSView *> *rows) {
   }
 }
 
-/// How long ago, as a person says it, of a time in ms since 1970: said as the row draws, so that it moves on.
-static NSString *agoOf(double at) {
-  double gone = NSDate.date.timeIntervalSince1970 * 1000 - at;
-  NSString *const ones[] = {@"1 second ago", @"1 minute ago", @"1 hour ago", @"1 day ago"};
-  NSString *const manies[] = {@"%@ seconds ago", @"%@ minutes ago", @"%@ hours ago", @"%@ days ago"};
-  const double units[] = {1e3, 60e3, 3600e3, 86400e3};
-  int unit = 0;
-  while (unit < 3 && gone >= units[unit + 1]) unit++;
-  long n = MAX(1, lround(gone / units[unit]));
-  return n == 1 ? MVWord(ones[unit]) : MVFormat(manies[unit], @[@(n).stringValue]);
-}
-
-static MVRow *rowOfResult(NSDictionary *result) {
-  MVRow *row = [MVRow new];
-  // that it ran is no verdict: only what its tool found in it, or that it did not run, gets a mark of its own. A journey
-  // the gate judged has one of three: slower, fine, or could not decide
-  NSString *verdict = result[@"verdict"];
-  BOOL plain = [result[@"ok"] boolValue] && ![result[@"flagged"] boolValue], regression = [verdict isEqual:@"regression"];
-  BOOL undecided = [verdict isEqual:@"inconclusive"], fine = plain && [verdict isEqual:@"pass"];
-  // its name and its value said in the Mac's language, each on its own: joined first, the two had no row
-  NSString *title = MVWord(result[@"title"] ?: @"");
-  row.title = [result[@"value"] length] ? [NSString stringWithFormat:@"%@  %@", title, MVSentence(result[@"value"])] : title;
-  // a refusal names the app in front as it is, and whole: a launcher's id was cut in its middle. What was measured says
-  // the hub's own words, its runs and what stands behind the number, joined: no name is in it
-  NSString *detail = result[@"detail"] ?: @"";
-  detail = [result[@"ok"] boolValue] ? MVWord(detail) : MVSentence(detail);
-  // a kept run's when, said as it draws
-  if ([result[@"at"] isKindOfClass:NSNumber.class]) {
-    NSString *when = agoOf([result[@"at"] doubleValue]);
-    detail = detail.length ? [NSString stringWithFormat:@"%@ · %@", detail, when] : when;
-  }
-  row.detail = detail;
-  // a refusal, and what the gate made of a journey and why, are read whole: a cut would leave the reason unread
-  row.wraps = !result[@"ok"] || verdict != nil;
-  // what to keep in mind of the number, in the Mac's language: a kept run's line keeps the measure's caution
-  row.help = [result[@"why"] isKindOfClass:NSString.class] ? MVFindingWords(result[@"why"]) : nil;
-  row.symbol = regression ? @"arrow.up.circle.fill" : undecided ? @"questionmark.circle.fill"
-                                                  : fine        ? @"checkmark.circle.fill"
-                                                  : plain       ? @"chart.bar"
-                                                                : @"exclamationmark.triangle.fill";
-  row.tint = regression ? MVRed() : undecided ? MVOrange()
-                                : fine        ? MVGreen()
-                                : plain       ? MVHue(0)
-                                              : MVOrange();
-  return row;
-}
-
-/// When a line was measured, in ms since 1970: a kept run's as the hub says it, one of this session's as it came.
-static double measuredAt(NSDictionary *result) {
-  id at = result[@"at"] ?: result[@"came"];
-  return [at isKindOfClass:NSNumber.class] ? [at doubleValue] : 0;
-}
-
 /// Newest first, by when each was measured: a refusal of this session stood over a measure the Mac kept after it.
 - (NSArray<NSDictionary *> *)allResults {
   return [[_kept arrayByAddingObjectsFromArray:_past] sortedArrayWithOptions:NSSortStable
                                                              usingComparator:^NSComparisonResult(NSDictionary *a, NSDictionary *b) {
-                                                               return [@(measuredAt(b)) compare:@(measuredAt(a))];
+                                                               return [@(MVMeasuredAt(b)) compare:@(MVMeasuredAt(a))];
                                                              }];
 }
 
@@ -330,7 +242,7 @@ static double measuredAt(NSDictionary *result) {
   NSArray<NSDictionary *> *all = self.allResults;
   NSArray<MVRow *> *drawn = _results.rows;
   for (NSUInteger i = 0; i < all.count && i < drawn.count; i++)
-    if (![rowOfResult(all[i]).detail isEqual:drawn[i].detail]) return [self listResults];
+    if (![MVResultRow(all[i]).detail isEqual:drawn[i].detail]) return [self listResults];
 }
 
 /// The card as tall as its rows and no taller: what is left stands under it, not empty inside it. Its style keeps a margin
@@ -350,7 +262,7 @@ static double measuredAt(NSDictionary *result) {
 
 - (void)listResults {
   NSMutableArray<MVRow *> *rows = [NSMutableArray array];
-  for (NSDictionary *result in self.allResults) [rows addObject:rowOfResult(result)];
+  for (NSDictionary *result in self.allResults) [rows addObject:MVResultRow(result)];
   BOOL first = _resultsCard.hidden;
   _results.rows = rows;
   _none.hidden = _results.rows.count > 0;

@@ -3,6 +3,8 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+@class MVRow;
+
 /// A chart that a person reads a scale in: a reading of 2 % is drawn small, and a flat one under its top.
 @interface MVSpark (Scale)
 /// The least its top stands at: 100 for a share of a core, 60 for a frame rate.
@@ -33,6 +35,15 @@ NSString *MVReasonOf(NSDictionary *sample, NSString *field);
 void MVJudge(MVTrend *trend, double value, NSDictionary *sample);
 /// Its line and its minute gone: one line is one app's.
 void MVClearTrend(MVTrend *trend);
+
+/// A row of the pane, the whole width of it: one of the measures, or the dashboard.
+NSButton *MVPerfRowButton(NSString *name, NSInteger hue, id target);
+/// Rows that belong together on one card, with a hairline between them.
+NSView *MVPerfGrouped(NSArray<NSView *> *rows);
+/// A measure's result as the list shows it: its name and value, how it stands, and when a kept run was measured.
+MVRow *MVResultRow(NSDictionary *result);
+/// When a line was measured, in ms since 1970: a kept run's as the hub says it, one of this session's as it came.
+double MVMeasuredAt(NSDictionary *result);
 
 /// A state as the window's numbers say it: words, a symbol and a colour, never a colour alone.
 NSString *MVLiveWords(MVLiveState state);
