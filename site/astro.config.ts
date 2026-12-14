@@ -24,7 +24,10 @@ const FIRST = ['flows', 'evidence', 'performance', 'accessibility-baseline'];
 const guides = readdirSync(new URL('../docs/guides/', import.meta.url))
   .filter((file) => file.endsWith('.md') && !file.endsWith('.tr.md'))
   .map((file) => file.slice(0, -3));
-const upgrades = guides.filter((page) => page.startsWith('upgrade-')).sort().reverse();
+const upgrades = guides
+  .filter((page) => page.startsWith('upgrade-'))
+  .sort()
+  .reverse();
 const rest = guides
   .filter((page) => ![...START, ...DEVICES, ...upgrades].includes(page))
   .sort((a, b) => (FIRST.indexOf(a) + 1 || 99) - (FIRST.indexOf(b) + 1 || 99));
@@ -80,7 +83,8 @@ export default defineConfig({
       provider: fontProviders.fontsource(),
       name: 'Bricolage Grotesque',
       cssVariable: '--f-display',
-      weights: [500, 800],
+      // headings alone are set in it, at one weight
+      weights: [800],
       styles: ['normal'],
       subsets,
       fallbacks: ['system-ui', 'sans-serif'],

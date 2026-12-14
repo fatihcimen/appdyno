@@ -18,9 +18,10 @@ if (run && toggle) {
       next.src = run.dataset['recording'] ?? '';
     }));
 
-  const show = (playing: boolean) => {
-    toggle.setAttribute('aria-pressed', String(playing));
-    toggle.textContent = (playing ? toggle.dataset['pause'] : toggle.dataset['play']) ?? '';
+  let playing = false;
+  const show = (now: boolean) => {
+    playing = now;
+    toggle.textContent = (now ? toggle.dataset['pause'] : toggle.dataset['play']) ?? '';
   };
   const play = async () => {
     show(true);
@@ -30,7 +31,7 @@ if (run && toggle) {
       show(false);
       return;
     }
-    if (toggle.getAttribute('aria-pressed') !== 'true') return;
+    if (!playing) return;
     run.srcset = '';
     run.src = run.dataset['recording'] ?? poster.src;
   };
@@ -41,14 +42,14 @@ if (run && toggle) {
   };
 
   toggle.hidden = false;
-  toggle.addEventListener('click', () =>
-    toggle.getAttribute('aria-pressed') === 'true' ? stop() : void play(),
-  );
+  toggle.addEventListener('click', () => (playing ? stop() : void play()));
   watch?.addEventListener('click', () => void play());
 
-  // it starts by itself only where nothing asked for stillness, once the page is in and the picture in view
+  // it starts by itself only where nothing asked for stillness or for less data, on a screen wide enough to read it,
+  // once the page is in and the picture in view: elsewhere the button plays it
   const start = () => {
-    if (still.matches) return;
+    const saving = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
+    if (still.matches || saving || innerWidth < 900) return;
     new IntersectionObserver((seen, observer) => {
       if (!seen.some((entry) => entry.isIntersecting)) return;
       observer.disconnect();
