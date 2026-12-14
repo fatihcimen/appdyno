@@ -41,6 +41,7 @@ describe.skipIf(!ANDROID)('small tools on Android', () => {
   afterAll(async () => {
     await call('set_device', { name: 'orientation', value: 'portrait' });
     await call('set_device', { name: 'restore' });
+    await o.ctx.end();
     o.ctx.close();
   });
 
@@ -165,15 +166,23 @@ const byName = async (call: Call) => {
 };
 
 describe.skipIf(!ANDROID)('a language on Android', () => {
+  let call: Call;
+  beforeAll(() => {
+    const o = opsOn(androidProvider(new Adb()), ANDROID, APP);
+    call = o.call;
+    return async () => {
+      await o.ctx.end();
+      o.ctx.close();
+    };
+  });
+
   it('stays with the app until it is put back', async () => {
-    const { call, ctx } = opsOn(androidProvider(new Adb()), ANDROID, APP);
     ok(await call('launch_app', { language: 'de-DE' }));
     expect(await language(call)).toContain('de-DE');
     ok(await call('set_device', { name: 'restore' }));
     await call('manage_app', { action: 'stop' });
     ok(await call('launch_app'));
     expect(await language(call)).not.toContain('de-DE');
-    ctx.close();
   });
 });
 
@@ -183,7 +192,12 @@ describe.skipIf(!ANDROID)('accessibility on Android', () => {
     execFileSync('adb', ['-s', ANDROID, 'shell', ...words], { encoding: 'utf8' }).trim();
   beforeAll(() => {
     vi.stubEnv('APPDYNO_STATE_DIR', STATE);
-    call = opsOn(androidProvider(new Adb()), ANDROID, APP).call;
+    const o = opsOn(androidProvider(new Adb()), ANDROID, APP);
+    call = o.call;
+    return async () => {
+      await o.ctx.end();
+      o.ctx.close();
+    };
   });
 
   it('turns on high contrast text, and it goes back', async () => {

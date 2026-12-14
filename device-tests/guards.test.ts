@@ -47,7 +47,10 @@ describe.skipIf(!android)('guards on Android', () => {
     await d.ensureAwake();
     await d.shell(`am start -W -n ${APP}/.MainActivity`);
   });
-  afterAll(() => t.ctx.close());
+  afterAll(async () => {
+    await t.ctx.end();
+    t.ctx.close();
+  });
 
   it('a target that is not there says no touch was sent', async () => {
     const r = await t.call('tap_screen', { selector: { text: 'Nothing is called this' } });

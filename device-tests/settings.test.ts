@@ -47,7 +47,11 @@ describe.skipIf(!EMULATOR)('conditions on an emulator', () => {
     const o = opsOn(androidProvider(new Adb()), ANDROID, APP);
     call = o.call;
     ctx = o.ctx;
-    return () => call('set_device', { name: 'restore' });
+    return async () => {
+      await call('set_device', { name: 'restore' });
+      await ctx.end();
+      ctx.close();
+    };
   });
 
   it('writes the rotation lock a turn sets down, keeps it past its connection, and puts it back at restore and the session end', async () => {

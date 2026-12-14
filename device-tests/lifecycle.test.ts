@@ -227,6 +227,7 @@ describe.skipIf(!EMULATOR)('trim levels and photos on an emulator', () => {
   afterAll(async () => {
     vi.restoreAllMocks();
     await call('set_device', { name: 'restore' });
+    await o.ctx.end();
     o.ctx.close();
   });
 

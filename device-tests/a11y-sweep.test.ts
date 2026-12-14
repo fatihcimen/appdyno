@@ -35,7 +35,11 @@ describe.skipIf(!EMULATOR)('the settings sweep on an emulator', () => {
   const t = opsOn(androidProvider(new Adb()), ANDROID, APP);
   const adb = (...words: string[]) =>
     execFileSync('adb', ['-s', ANDROID, 'shell', ...words], { encoding: 'utf8' }).trim();
-  beforeAll(() => () => t.call('set_device', { name: 'restore' }));
+  beforeAll(() => async () => {
+    await t.call('set_device', { name: 'restore' });
+    await t.ctx.end();
+    t.ctx.close();
+  });
 
   it('checks the screen under each setting and puts each back, the device reading as before', async () => {
     await t.call('launch_app', { app: APP, restart: true, read: 'none' });
