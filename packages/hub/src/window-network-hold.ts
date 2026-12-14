@@ -1,4 +1,12 @@
-import { heldOf, must, type Device, type NetworkEntry, type ViewerControl } from '@appdyno/core';
+import {
+  heldOf,
+  HOLD_MOST_MS,
+  holdLonger,
+  must,
+  type Device,
+  type NetworkEntry,
+  type ViewerControl,
+} from '@appdyno/core';
 import { captures, cleanHeaders, redactNetwork, ruleLine, wayOf, type Policy } from '@appdyno/ops';
 import { NO_REQUEST } from './window-network-tools.js';
 
@@ -7,6 +15,7 @@ export const OWN_HOST =
   'A paused request goes only to its own host. A rule with to= sends requests elsewhere.';
 export const HIDDEN_SENT = 'Hidden values cannot be sent. Turn on Show Real Values to edit them.';
 export const NOT_URL = 'That address is not a URL';
+export const HELD_MOST = 'A request is paused for 10 minutes at most';
 
 /** What hides a value in what a window is shown, which a person's edit must not send for one. */
 const HIDDEN = '•••';
@@ -24,6 +33,8 @@ export type HeldForm = {
   body?: string;
   size: number;
   until: number;
+  /** The latest it can be held to, however often a person asks for longer. */
+  most: number;
 };
 
 /** What a person's editor holds as they let it go: each field as its text, the headers a line each. */
@@ -111,6 +122,7 @@ export function heldControls(
     const now = await heldNow(id);
     if (!now) return undefined;
     const show = real ? (text: string) => text : clean;
+    const most = now.held.at + HOLD_MOST_MS;
     const { held } = now;
     const side = held.phase === 'answer' ? must(held.answer, 'its answer') : held.request;
     return {
@@ -123,6 +135,7 @@ export function heldControls(
       ...(side.body !== undefined && { body: show(side.body) }),
       size: side.size,
       until: held.until,
+      most,
     };
   };
 
@@ -155,6 +168,22 @@ export function heldControls(
             }
           : told,
       );
+      await o.refresh();
+    },
+
+    // held `ms` longer than it would be, never past the longest: by its holder, which says its new time in the list
+    networkHoldLonger: async ({ id, ms }: ViewerControl<'networkHoldLonger'>) => {
+      const now = await heldNow(id);
+      const dir = captures.read(device.serial)?.handle?.dir;
+      if (!now || dir === undefined || !(ms > 0)) {
+        answer({ ok: false, text: NOT_HELD });
+        return;
+      }
+      const asked = Math.max(now.held.until, Date.now()) + Math.min(ms, HOLD_MOST_MS);
+      const longer = await holdLonger(String(dir), now.held.key, asked);
+      // the countdown says it was: a word only where it was not, or not as long as asked
+      if (longer.done !== 'taken') answer({ ok: false, text: NOT_HELD });
+      else if (longer.until < asked) answer({ ok: true, text: HELD_MOST });
       await o.refresh();
     },
 

@@ -274,6 +274,10 @@ static const double kWellRound = 9, kWellInset = 10, kWordsWide = 360;
   [_held showRepeat:form];
 }
 
+- (void)heldAnswered:(BOOL)ok {
+  if ([_held answered:ok] && ok) [self closeRepeat:@{}];
+}
+
 /// The editor sent what it held, or was cancelled: a request opened to send again goes back to its card.
 - (void)closeRepeat:(NSDictionary *)control {
   if (!_repeating) return;
@@ -298,9 +302,10 @@ static const double kWellRound = 9, kWellInset = 10, kWordsWide = 360;
     _held.onReal = ^{
       if (weak.onAct) weak.onAct(@"networkReal");
     };
+    // Cancel closes it at once; what is sent, as the parent says it went, and a refusal leaves what was typed
     _held.onSend = ^(NSDictionary *control) {
-      [weak closeRepeat:control];
-      if (weak.onHeld && control.count) weak.onHeld(control);
+      if (!control.count) [weak closeRepeat:control];
+      else if (weak.onHeld) weak.onHeld(control);
     };
   }
   _held.hidden = !holding;

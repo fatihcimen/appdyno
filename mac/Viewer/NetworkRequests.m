@@ -175,6 +175,11 @@ static const double kWide = 640, kTall = 720, kLeastWide = 480, kLeastTall = 420
   }
 }
 
+- (void)heldAnswered:(BOOL)ok {
+  [_detailView heldAnswered:ok];
+  for (MVNetworkRequestWindow *open in _windows.allValues) [open.card heldAnswered:ok];
+}
+
 - (void)followRequests {
   for (MVNetworkRequestWindow *open in _windows.allValues) {
     NSDictionary *e = [self entryOf:open.key];

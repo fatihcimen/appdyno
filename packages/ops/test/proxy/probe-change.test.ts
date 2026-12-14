@@ -5,7 +5,7 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
-import { onMac, probeEntries } from '@appdyno/core';
+import { holdLonger, listHeld, onMac, probeEntries, sleep } from '@appdyno/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ruleLine, rulesOf } from '../../src/network-rules.js';
 import { log } from './proxy-net.js';
@@ -140,5 +140,41 @@ describe.runIf(onMac())("the simulator's probe, by a rule that changes what it t
       [200, 'changed', 'a stream of events is not changed'],
       [200, 'changed', 'its body is over 4 MB'],
     ]);
+  });
+
+  it('holds a request longer where a person asks, and lets it go at its new time, no sooner', async () => {
+    writeFileSync(
+      join(dir, 'control.json'),
+      JSON.stringify({
+        bodies: false,
+        rules: rulesOf(['127.0.0.1/held hold holdMs=1000'].map(ruleLine)),
+      }),
+    );
+    const started = Date.now();
+    const fetched = promisify(execFile)(client, [`http://127.0.0.1:${String(port)}/held`], {
+      env: { ...process.env, APPDYNO_NET_DIR: dir },
+      timeout: 30_000,
+    });
+    let [h] = listHeld(dir);
+    for (let i = 0; i < 300 && !h; i++) {
+      await sleep(10);
+      [h] = listHeld(dir);
+    }
+    if (!h) throw new Error('nothing was held');
+    expect(await holdLonger(dir, h.key, h.until + 2_000)).toEqual({
+      done: 'taken',
+      until: h.until + 2_000,
+    });
+    // its file and its line say the new time, in the words appdyno's proxy says them
+    expect(listHeld(dir)[0]?.until).toBe(h.until + 2_000);
+    expect(probeEntries(log(dir)).at(-1)?.holding).toMatchObject({
+      until: new Date(h.until + 2_000).toISOString(),
+    });
+    const { stdout } = await fetched;
+    expect(JSON.parse(stdout.trim()) as Fetched).toMatchObject({ status: 200, error: '' });
+    expect(Date.now() - started).toBeGreaterThanOrEqual(3_000);
+    expect(probeEntries(log(dir)).at(-1)?.held).toBe(
+      'let go as it was after 3 s: no one let it go',
+    );
   });
 });

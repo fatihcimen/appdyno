@@ -8,6 +8,8 @@
 static const NSUInteger kHeldCap = 4 * 1024 * 1024;
 /// How often a held request looks for its way on.
 static const double kHeldLook = 0.1;
+/// The longest a request is held from when its hold began, in ms, however often a person asks for longer.
+static const double kHeldMost = 600000;
 
 static NSString *heldPath(NSString *key, NSString *suffix) {
   return [[folder stringByAppendingPathComponent:@"held"] stringByAppendingPathComponent:[key stringByAppendingString:suffix]];
@@ -40,9 +42,44 @@ static NSDictionary *takeGo(NSString *key) {
   return go;
 }
 
+/// Writes the held request's file whole, beside and then into place, for this user alone: read whole or not at all.
+static BOOL writeHeld(NSString *key, NSDictionary *held) {
+  NSString *beside = heldPath(key, @".json.new");
+  NSData *json = [NSJSONSerialization dataWithJSONObject:held options:0 error:nil];
+  return json && [NSFileManager.defaultManager createFileAtPath:beside contents:json attributes:@{NSFilePosixPermissions: @0600}] && rename(beside.fileSystemRepresentation, heldPath(key, @".json").fileSystemRepresentation) == 0;
+}
+
+/// Held longer, as the server asks in `key`.longer.json: its new time in its file and in a line as its first, never past
+/// the longest from when it began; taken once that is said. `until` as it is now, or as it is held to.
+static CFAbsoluteTime takeLonger(int number, NSString *key, CFAbsoluteTime until) {
+  NSString *path = heldPath(key, @".longer.json");
+  NSData *data = [NSData dataWithContentsOfFile:path];
+  NSDictionary *asked = data ? [NSJSONSerialization JSONObjectWithData:data options:0 error:nil] : nil;
+  if (!data) return until;
+  NSData *was = [NSData dataWithContentsOfFile:heldPath(key, @".json")];
+  NSMutableDictionary *held = was ? [[NSJSONSerialization JSONObjectWithData:was options:0 error:nil] mutableCopy] : nil;
+  double to = [asked isKindOfClass:NSDictionary.class] && [held isKindOfClass:NSDictionary.class] ? MIN([asked[@"until"] doubleValue], [held[@"at"] doubleValue] + kHeldMost) : 0;
+  if (to > [held[@"until"] doubleValue]) {
+    held[@"until"] = @(to);
+    writeHeld(key, held);
+    writeEntry(@{@"hold": @(number),
+                 @"at": @(nowMs()),
+                 @"phase": held[@"phase"] ?: @"request",
+                 @"until": @(to),
+                 @"key": key,
+                 @"rule": held[@"rule"] ?: @""});
+    until = CFAbsoluteTimeGetCurrent() + (to - nowMs()) / 1000;
+  }
+  [NSFileManager.defaultManager removeItemAtPath:path error:nil];
+  return until;
+}
+
 /// Looks for the way on of the held request of `key` until it comes, `until` passes or `gone` says why it ends; then its
 /// line in the log, and `then` with how it goes on, nil for as it was.
 static void lookHeld(int number, NSString *key, double seconds, CFAbsoluteTime until, NSString * (^gone)(void), void (^then)(NSDictionary *go)) {
+  CFAbsoluteTime later = takeLonger(number, key, until);
+  seconds += later - until;
+  until = later;
   NSDictionary *go = takeGo(key);
   NSString *why = go ? nil : gone();
   if (!go && !why && CFAbsoluteTimeGetCurrent() < until) {
@@ -76,10 +113,7 @@ static void holdThen(int number, NSDictionary *rule, NSDictionary *record, NSStr
                                    @"rule": rule[@"id"] ?: @""}];
   NSFileManager *files = NSFileManager.defaultManager;
   [files createDirectoryAtPath:[folder stringByAppendingPathComponent:@"held"] withIntermediateDirectories:YES attributes:@{NSFilePosixPermissions: @0700} error:nil];
-  // written beside, for this user alone, then moved into place: it is read whole or not at all
-  NSString *beside = heldPath(key, @".json.new");
-  NSData *json = [NSJSONSerialization dataWithJSONObject:held options:0 error:nil];
-  if (![files createFileAtPath:beside contents:json attributes:@{NSFilePosixPermissions: @0600}] || rename(beside.fileSystemRepresentation, heldPath(key, @".json").fileSystemRepresentation) != 0) {
+  if (!writeHeld(key, held)) {
     writeEntry(@{@"hold": @(number),
                  @"at": @(at),
                  @"let": @"not held: the capture stopped"});

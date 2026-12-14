@@ -186,6 +186,8 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 - (void)openRequest:(NSString *)key;
 /// What the parent told of one request, to the windows that show it: whole, its messages, its form to send again.
 - (void)tellRequests:(NSDictionary *)m;
+/// The parent answered: an editor that sent what it held hears whether it went.
+- (void)heldAnswered:(BOOL)ok;
 /// Each window's request as the list now has it, its messages followed; asked for whole again, as real values show or hide.
 - (void)followRequests;
 - (void)askRequests;

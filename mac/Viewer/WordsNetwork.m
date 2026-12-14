@@ -138,6 +138,11 @@ const MVWordRow MVWordTableNetwork[] = {
     {"The rules of a file in the project's appdyno-network folder, in place of the scenario chosen before", "Projenin appdyno-network klasöründeki bir dosyanın kuralları, önce seçilen senaryonun yerine"},
     {"Scenario set", "Senaryo ayarlandı"},
     {"Scenario taken off", "Senaryo kaldırıldı"},
+    // a held request held longer, by a person's ask or while they type in it
+    {"Keep Paused (+30 s)", "Duraklatmayı Sürdür (+30 sn)"},
+    {"Holds it 30 seconds longer, up to 10 minutes from when it was paused", "Duraklatıldığı andan en çok 10 dakikaya kadar 30 saniye daha bekletir"},
+    {"Its time waits while you edit.", "Siz düzenlerken süresi bekler."},
+    {"A request is paused for 10 minutes at most", "Bir istek en çok 10 dakika duraklatılır"},
     // the speeds that lose requests
     {"Lossy", "Kayıplı"},
     {"Flaky", "Kesintili"},

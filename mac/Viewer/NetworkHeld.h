@@ -21,6 +21,9 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nonatomic, copy, nullable) void (^onReal)(void);
 /// What it says, for a test and a screen reader.
 @property(nonatomic, readonly) NSString *said;
+/// The parent answered what it sent: NO where it sent nothing it waits on; refused, its buttons are on again, and what
+/// was typed stands.
+- (BOOL)answered:(BOOL)ok;
 @end
 
 /// What a person typed in a field, kept as the parent shows the same part again otherwise, as with real values on or off:

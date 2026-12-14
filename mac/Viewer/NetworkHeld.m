@@ -1,6 +1,8 @@
 // A request a rule holds, on the Network pane's card: what of it is held and the seconds left before it goes on as it
 // was, its parts to edit (the request's method and address, or the answer's status; its headers, one a line, and its
 // body), and Continue and Fail. What is sent is what the editor holds: the parent tells what changed from what it showed.
+// Its time stands still while a person types in it, and Keep Paused gives it 30 s more, each by its holder, up to the
+// longest a pause is; a refusal leaves what was typed, to send again.
 #import "NetworkHeld.h"
 #import "Network.h"
 #import "Place.h"
@@ -20,6 +22,9 @@ static NSString *const kHeldFails[][2] = {
 enum { kHeldFailCount = sizeof kHeldFails / sizeof kHeldFails[0] };
 /// What stands for a hidden value in what the parent shows.
 static NSString *const kHidden = @"•••";
+/// How much longer Keep Paused holds it, in ms; and how often its time is asked for while a person types, in seconds,
+/// each second where little of it is left.
+static const double kLonger = 30000, kPauseStep = 5, kPauseShort = 6;
 
 /// The values `cleaned` hides of `real`, in their order: what stands in `real` where `cleaned` has its mark, found by the
 /// words around each. None where `real` is not `cleaned` with them, or where two marks stand together.
@@ -90,7 +95,12 @@ static NSArray<NSString *> *textsOf(NSDictionary *held) {
   NSView *_requestRow, *_statusRow;
   NSPopUpButton *_fail;
   MVAccentButton *_go, *_again;
-  NSButton *_cancel;
+  NSButton *_cancel, *_longer;
+  /// What it sent is not answered yet: nothing is sent again till it is, and a refusal leaves what was typed.
+  BOOL _waiting;
+  /// A field had the keyboard from then, with that many seconds left, and so many were asked for since.
+  NSDate *_pausedAt;
+  double _pausedLeft, _given;
   /// It edits a request to send again, not one a rule holds.
   BOOL _repeating;
   NSDictionary *_entry, *_held;
@@ -157,11 +167,14 @@ static NSView *named(NSString *label, NSView *control) {
     // what lets it go stands first, in sight however short the card is; the parts under it scroll
     _again = MVPlacePrimary(@"Send Again", @"networkRepeatSend", self, @selector(letGo:));
     _cancel = MVPlaceButton(@"Cancel", @"networkRepeatCancel", self, @selector(cancel:));
-    NSView *top = MVPlaceRow(_say, @[_go, _fail, _again, _cancel]);
+    _longer = MVPlaceButton(@"Keep Paused (+30 s)", @"networkHoldLonger", self, @selector(longer:));
+    _longer.toolTip = MVWord(@"Holds it 30 seconds longer, up to 10 minutes from when it was paused");
     // a hidden value is edited as it was sent: the switch stands where the refusal of one sends a person
     _shows = [NSButton checkboxWithTitle:MVWord(@"Show Real Values") target:self action:@selector(realChosen:)];
     _shows.identifier = @"networkHeldReal";
-    NSStackView *fields = MVPaneStack(@[_shows, _requestRow, _statusRow, named(@"Headers, one a line", headers), named(@"Body", body)], 8);
+    // its time and more of it; then what lets it go, beside the switch a refusal sends a person to
+    NSView *top = MVPaneStack(@[MVPlaceRow(_say, @[_longer]), MVPlaceRow(_shows, @[_go, _fail, _again, _cancel])], 8);
+    NSStackView *fields = MVPaneStack(@[_requestRow, _statusRow, named(@"Headers, one a line", headers), named(@"Body", body)], 8);
     for (NSView *wide in @[headers, body]) [wide.widthAnchor constraintEqualToAnchor:fields.widthAnchor].active = YES;
     NSScrollView *scroll = [NSScrollView new];
     scroll.drawsBackground = NO;
@@ -205,16 +218,20 @@ static NSView *named(NSString *label, NSView *control) {
 - (void)showEntry:(NSDictionary *)entry {
   BOOL same = [[entry[@"id"] description] isEqual:[_entry[@"id"] description]];
   _entry = entry;
-  if (!same) _held = nil;
+  if (!same) {
+    _held = nil;
+    _waiting = NO;
+    _pausedAt = nil;
+  }
   // a held request is one a rule holds, whatever was open on another
   if ([entry[@"holding"] isKindOfClass:NSDictionary.class] || !same) _repeating = NO;
   // a request sent again has its parts asked for once, as they are shown: real values turned on do not ask again
-  _go.hidden = _fail.hidden = _shows.hidden = _repeating;
+  _go.hidden = _fail.hidden = _shows.hidden = _longer.hidden = _repeating;
   _again.hidden = _cancel.hidden = !_repeating;
   _requestRow.hidden = self.answer;
   _statusRow.hidden = !self.answer;
   // nothing to let go until its parts are read: a person's edit is always of what they were shown
-  _go.enabled = _fail.enabled = _again.enabled = _held != nil;
+  _go.enabled = _fail.enabled = _again.enabled = _held != nil && !_waiting;
   if (!_held) _headers.string = _body.string = @"";
   [self tickNow];
   if (!_tick && !_repeating) _tick = [NSTimer scheduledTimerWithTimeInterval:1 target:self selector:@selector(tick:) userInfo:nil repeats:YES];
@@ -233,7 +250,7 @@ static NSView *named(NSString *label, NSView *control) {
   _body.string = was ? MVKeptEdit(_body.string, was[4], now[4]) : now[4];
   // a body that is no text, or past what a hold keeps, goes as it was: it is shown so, and not edited
   _body.editable = [held[@"body"] isKindOfClass:NSString.class] || [held[@"size"] integerValue] == 0;
-  _go.enabled = _fail.enabled = _again.enabled = YES;
+  _go.enabled = _fail.enabled = _again.enabled = !_waiting;
   [self tickNow];
 }
 
@@ -258,6 +275,13 @@ static NSView *named(NSString *label, NSView *control) {
   [self tickNow];
 }
 
+/// Whether a person types in one of its fields: the keyboard is in it, or in the window's editor of one of its fields.
+- (BOOL)editing {
+  id first = self.window.firstResponder;
+  if ([first isKindOfClass:NSTextView.class] && [first isFieldEditor]) first = [first delegate];
+  return [first isKindOfClass:NSView.class] && [first isDescendantOf:self];
+}
+
 - (void)tickNow {
   static NSISO8601DateFormatter *iso, *whole;
   if (!iso) {
@@ -267,10 +291,51 @@ static NSView *named(NSString *label, NSView *control) {
   }
   NSString *at = [_entry[@"holding"][@"until"] isKindOfClass:NSString.class] ? _entry[@"holding"][@"until"] : @"";
   NSDate *until = [iso dateFromString:at] ?: [whole dateFromString:at];
-  NSString *left = @(MAX(0, (NSInteger)ceil(until.timeIntervalSinceNow))).stringValue;
-  NSString *said = _repeating ? MVWord(@"Edit it, then send it again from this Mac.") : MVFormat(self.answer ? @"Its answer is paused. It continues as it was in %@ s." : @"Its request is paused. It continues as it was in %@ s.", @[left]);
+  double left = MAX(0, until.timeIntervalSinceNow), most = [_held[@"most"] doubleValue];
+  // held as long as a pause can be: no more is given, and its time runs whatever a person does
+  BOOL atMost = !_repeating && most > 0 && until.timeIntervalSince1970 * 1000 >= most - 500;
+  _longer.enabled = _held && !atMost;
+  BOOL editing = !_repeating && _held && !atMost && left > 0 && self.editing;
+  if (editing && !_pausedAt) {
+    _pausedAt = [NSDate date];
+    _pausedLeft = left;
+    _given = 0;
+  }
+  if (_pausedAt) {
+    // its holder is asked for the time a person typed: in steps while they do, each second where little is left, and
+    // what is owed as they stop
+    double typed = -_pausedAt.timeIntervalSinceNow, owed = floor(typed - _given + 0.1);
+    if (owed >= (!editing ? 1 : left < kPauseShort ? 1
+                                                   : kPauseStep)) {
+      _given += owed;
+      [self askLonger:owed * 1000];
+    }
+    if (editing) left = _pausedLeft;
+    else _pausedAt = nil;
+  }
+  NSString *count = @(MAX(0, (NSInteger)ceil(left))).stringValue;
+  NSString *said = _repeating ? MVWord(@"Edit it, then send it again from this Mac.") : MVFormat(self.answer ? @"Its answer is paused. It continues as it was in %@ s." : @"Its request is paused. It continues as it was in %@ s.", @[count]);
+  if (_pausedAt) said = [said stringByAppendingFormat:@" %@", MVWord(@"Its time waits while you edit.")];
+  if (atMost) said = [said stringByAppendingFormat:@" %@.", MVWord(@"A request is paused for 10 minutes at most")];
   if (!_held) said = [said stringByAppendingFormat:@" %@", MVWord(@"Reading what it holds")];
   if (![_say.stringValue isEqual:said]) _say.stringValue = said;
+}
+
+/// Its holder holds it `ms` longer: the list says its new time as the holder takes it.
+- (void)askLonger:(double)ms {
+  if (self.onSend && _held && !_repeating) self.onSend(@{@"op": @"control", @"name": @"networkHoldLonger", @"id": _held[@"id"], @"ms": @(ms)});
+}
+
+- (void)longer:(id)sender {
+  [self askLonger:kLonger];
+}
+
+- (BOOL)answered:(BOOL)ok {
+  if (!_waiting) return NO;
+  _waiting = NO;
+  // refused: what was typed stands, to be changed and sent again
+  if (!ok && _held) _go.enabled = _fail.enabled = _again.enabled = YES;
+  return YES;
 }
 
 - (void)send:(NSDictionary *)more {
@@ -278,6 +343,7 @@ static NSView *named(NSString *label, NSView *control) {
   NSMutableDictionary *m = [@{@"op": @"control", @"name": _repeating ? @"networkRepeat" : @"networkRelease", @"id": _held[@"id"]} mutableCopy];
   [m addEntriesFromDictionary:more];
   _go.enabled = _fail.enabled = _again.enabled = NO;
+  _waiting = YES;
   self.onSend(m);
 }
 

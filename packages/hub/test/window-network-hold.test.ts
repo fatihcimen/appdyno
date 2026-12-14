@@ -6,9 +6,11 @@ import { join } from 'node:path';
 import {
   captureFolder,
   folderDetail,
+  HOLD_MOST_MS,
   holdFor,
   probeEntries,
   writeControl,
+  type NetworkEntry,
   type NetworkHeld,
 } from '@appdyno/core';
 import { captures } from '@appdyno/ops';
@@ -16,6 +18,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import {
   editWords,
+  HELD_MOST,
   HIDDEN_SENT,
   NOT_HELD,
   OWN_HOST,
@@ -44,6 +47,7 @@ const SHOWN: HeldForm = {
   body: '{"amount":5}',
   size: 12,
   until: 0,
+  most: 0,
 };
 
 describe("the edits a person's editor makes of a held request", () => {
@@ -116,7 +120,9 @@ describe('the Network pane on a request a rule holds', () => {
     };
     line({ begin: 1, at, method: 'POST', url: held.request.url });
     line({ hold: 1, at, phase: 'request', until: held.until, key: held.key });
-    const went = holdFor(dir, held, () => undefined).then((r) => {
+    const longer = (until: number) =>
+      line({ hold: 1, at: Date.now(), phase: 'request', until, key: held.key });
+    const went = holdFor(dir, held, () => undefined, longer).then((r) => {
       line({ hold: 1, at: Date.now(), let: r.said });
       return r.go;
     });
@@ -175,6 +181,25 @@ describe('the Network pane on a request a rule holds', () => {
     p.control({ name: 'networkRelease', id: 0, fail: 'offline' });
     expect(await p.went).toMatchObject({ fail: 'offline' });
     await expect.poll(() => p.answered()).toMatchObject({ ok: true, text: 'Failed it' });
+  });
+
+  it('holds it as much longer as a person asks, to the longest a pause can be and no longer', async () => {
+    const p = pane();
+    p.control({ name: 'networkHeld', id: 0 });
+    await expect.poll(() => p.told('held').held).toMatchObject({ id: 0 });
+    const { until, most } = p.told('held').held as HeldForm;
+    expect(most - until).toBe(HOLD_MOST_MS - 10_000);
+    p.control({ name: 'networkHoldLonger', id: 0, ms: 30_000 });
+    // its holder's line says its new time, which the list has
+    const first = () => (p.told('entries').entries as NetworkEntry[] | undefined)?.[0];
+    await expect.poll(() => first()?.holding?.until).toBe(new Date(until + 30_000).toISOString());
+    p.control({ name: 'networkHoldLonger', id: 0, ms: HOLD_MOST_MS });
+    await expect.poll(() => p.answered()).toMatchObject({ ok: true, text: HELD_MOST });
+    await expect.poll(() => first()?.holding?.until).toBe(new Date(most).toISOString());
+    p.control({ name: 'networkRelease', id: 0 });
+    await p.went;
+    p.control({ name: 'networkHoldLonger', id: 0, ms: 30_000 });
+    await expect.poll(() => p.answered()).toMatchObject({ ok: false, text: NOT_HELD });
   });
 });
 

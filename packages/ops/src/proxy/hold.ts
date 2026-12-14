@@ -75,12 +75,18 @@ export async function holding(
     }),
   };
   p.folder.line({ hold: n, at, phase: held.phase, until: held.until, key, rule: rule.id });
-  const { go, said } = await holdFor(p.folder.dir, held, () =>
-    h.gone()
-      ? 'the app gave up on it while it was held'
-      : p.folder.control()
-        ? undefined
-        : 'let go as it was: the capture stopped',
+  const { go, said } = await holdFor(
+    p.folder.dir,
+    held,
+    () =>
+      h.gone()
+        ? 'the app gave up on it while it was held'
+        : p.folder.control()
+          ? undefined
+          : 'let go as it was: the capture stopped',
+    // held longer: its line says its new time, as its first did
+    (until) =>
+      p.folder.line({ hold: n, at: Date.now(), phase: held.phase, until, key, rule: rule.id }),
   );
   p.folder.line({ hold: n, at: Date.now(), let: said });
   return go;

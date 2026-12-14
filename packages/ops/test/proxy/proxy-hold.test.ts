@@ -2,6 +2,8 @@ import { rmSync } from 'node:fs';
 import { request } from 'node:http';
 import { join } from 'node:path';
 import {
+  HOLD_MOST_MS,
+  holdLonger,
   letGo,
   listHeld,
   must,
@@ -163,6 +165,34 @@ describe("appdyno's proxy, by a rule that holds what it takes", () => {
     expect(Date.now() - started).toBeGreaterThanOrEqual(1_000);
     for (let i = 0; i < 100 && entries(dir).at(-1)?.inFlight; i++) await sleep(10);
     expect(entries(dir).at(-1)?.held).toBe('let go as it was after 1 s: no one let it go');
+  });
+
+  it('holds one longer where a person asks, to its new time and no sooner, never past the longest', async () => {
+    const sent = viaProxy(proxy.port, http('/late?longer=1'));
+    const h = await heldNow(dir);
+    const longer = await holdLonger(dir, h.key, h.until + 1_500);
+    expect(longer).toEqual({ done: 'taken', until: h.until + 1_500 });
+    // its file and its line say the new time, which the list and an agent read
+    expect(listHeld(dir)[0]?.until).toBe(h.until + 1_500);
+    expect(entries(dir).at(-1)?.holding?.until).toBe(new Date(h.until + 1_500).toISOString());
+    // never past the longest a hold is, from when it began
+    expect(await holdLonger(dir, h.key, h.at + HOLD_MOST_MS + 60_000)).toEqual({
+      done: 'taken',
+      until: h.at + HOLD_MOST_MS,
+    });
+    await letGo(dir, h.key, goOf(h, [], 'let go'));
+    expect(body(await sent).status).toBe(200);
+    // one held longer by a moment goes at its new time, not its first
+    const at = Date.now();
+    const late = viaProxy(proxy.port, http('/late?longer=2'));
+    const k = await heldNow(dir);
+    await holdLonger(dir, k.key, k.until + 1_000);
+    expect(body(await late).status).toBe(200);
+    expect(Date.now() - at).toBeGreaterThanOrEqual(2_000);
+    for (let i = 0; i < 100 && entries(dir).at(-1)?.inFlight; i++) await sleep(10);
+    expect(entries(dir).at(-1)?.held).toBe('let go as it was after 2 s: no one let it go');
+    // one gone is late
+    expect(await holdLonger(dir, k.key, Date.now() + 1_000)).toEqual({ done: 'late' });
   });
 
   it('takes one release of two at once, and the other is late', async () => {

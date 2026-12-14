@@ -41,6 +41,7 @@ export function repeatControls(
       ...(d.requestBody !== undefined && { body: show(d.requestBody) }),
       size: d.requestBodySize ?? 0,
       until: 0,
+      most: 0,
     };
   };
 

@@ -229,6 +229,7 @@ static NSArray<NSString *> *namesOf(id said) {
 - (void)show:(NSDictionary *)m {
   if ([m[@"op"] isEqual:@"answer"]) {
     [self foot:m];
+    if (m[@"ok"]) [self heldAnswered:[m[@"ok"] boolValue]];
     _go.enabled = !_answer.waiting;
     // a stop asked for as the window closed: it closes once the stop is answered, whichever way
     if (_closing && m[@"ok"]) [_side.hostWindow close];
