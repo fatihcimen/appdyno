@@ -1,10 +1,10 @@
 // The rows of a table or a query, as a Mac's database app shows them: a column by each of their names, a row by each of
-// theirs, however many, and the whole of them copied as CSV.
+// theirs, however many, the whole of them copied as CSV, and the rows chosen as a sheet takes them.
 #import <AppKit/AppKit.h>
 
 NS_ASSUME_NONNULL_BEGIN
 
-@interface MVDataGrid : NSScrollView <NSTableViewDataSource, NSTableViewDelegate>
+@interface MVDataGrid : NSScrollView <NSTableViewDataSource, NSTableViewDelegate, NSMenuItemValidation>
 /// The rows told, under their columns: each cell as the parent gives it, a string, or NSNull for none.
 - (void)showColumns:(NSArray<NSString *> *)columns rows:(NSArray<NSArray *> *)rows;
 @property(nonatomic, readonly) NSArray<NSString *> *columns;

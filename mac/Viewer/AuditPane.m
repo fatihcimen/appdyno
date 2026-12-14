@@ -5,6 +5,7 @@
 // marked on the device's picture, as the element under the pointer is, and said whole under the list: how sure, what is
 // wrong, where to look in the source and how to fix it.
 #import "AuditPane.h"
+#import "RowCopy.h"
 #import "Words.h"
 
 /// The standards `check_screen` takes, by its ids: their names are a standard's, said in no other language.
@@ -159,6 +160,7 @@ static NSString *stateWords(NSDictionary *m) {
     _noneWords = MVFirstWords(_none);
     _none.hidden = YES;
     _list = [MVList new];
+    _list.rowMenu = MVCopyMenu(_list);
     _list.accessibilityLabel = MVWord(@"Accessibility findings");
     [_list setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
     __weak MVAuditPane *weak = self;

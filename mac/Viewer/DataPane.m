@@ -5,6 +5,7 @@
 // secrets are hidden until the person asks for real ones, as Copy as cURL with Real Values has it.
 #import "DataPane.h"
 #import "Place.h"
+#import "RowCopy.h"
 #import "Window.h"
 #import "Words.h"
 
@@ -82,6 +83,7 @@ static NSString *const kParts[] = {@"files", @"prefs", @"sql"};
   _search.action = @selector(searched:);
   _tree = [MVOutline new];
   _tree.accessibilityLabel = MVWord(@"The app's data");
+  _tree.outlineView.menu = MVCopyMenu(_tree);
   // the list takes the room the pane has: at a set height a container of a few folders filled it, and the room under
   // the buttons stood empty
   [_tree.heightAnchor constraintGreaterThanOrEqualToConstant:kListHigh].active = YES;

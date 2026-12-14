@@ -3,6 +3,7 @@
 #import "AppsPane.h"
 #import "PaneHead.h"
 #import "Place.h"
+#import "RowCopy.h"
 #import "Wait.h"
 #import "Window.h"
 #import "Words.h"
@@ -74,6 +75,7 @@ void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {
     _filter.action = @selector(filterChanged:);
     _filter.accessibilityLabel = MVWord(@"Filter apps");
     _apps = [MVList new];
+    _apps.rowMenu = MVCopyMenu(_apps);
     _noApps = MVEmptyCard(@"square.grid.2x2", @"No apps of your own on this device yet.");
     _noAppsWords = MVFirstWords(_noApps);
     _reading = MVNewWait(MVStyleSub, MVInspectorWidth);

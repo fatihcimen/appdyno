@@ -1,6 +1,7 @@
 // The Data pane's grid: a table's rows or a query's under their columns, each drawn as it scrolls into sight, so that
 // thousands show as soon as a few do; a cell too long for its column says the whole of it under the pointer.
 #import "DataGrid.h"
+#import "RowCopy.h"
 
 static const CGFloat kRowHigh = 18, kFont = 11, kNarrowest = 48, kWidest = 220, kPad = 14;
 /// The rows a column's width is measured by: the first, as a person sees them first.
@@ -45,6 +46,7 @@ static NSString *csvField(NSString *text) {
     self.hasVerticalScroller = self.hasHorizontalScroller = YES;
     self.autohidesScrollers = YES;
     self.borderType = NSNoBorder;
+    _table.menu = MVCopyMenu(self);
   }
   return self;
 }
@@ -141,6 +143,20 @@ static NSString *csvField(NSString *text) {
                 field:^(NSString *text) {
                   return text;
                 }];
+}
+
+/// Edit › Copy, ⌘C and a row's Copy: the rows chosen, their fields a tab between each, as a sheet takes them pasted.
+- (void)copy:(id)sender {
+  MVCopyRows(_table, ^NSString *(NSInteger row) {
+    NSArray *cells = self->_rows[(NSUInteger)row];
+    NSMutableArray<NSString *> *fields = [NSMutableArray arrayWithCapacity:self->_columns.count];
+    for (NSUInteger i = 0; i < self->_columns.count; i++) [fields addObject:cellText(i < cells.count ? cells[i] : nil)];
+    return [fields componentsJoinedByString:@"\t"];
+  });
+}
+
+- (BOOL)validateMenuItem:(NSMenuItem *)item {
+  return MVCopies(item, _table);
 }
 
 @end

@@ -5,6 +5,7 @@
 // which the same call reads from its Dart VM service, follow as rows, each marked where the screen shows its words.
 #import "ViewsPane.h"
 #import "Place.h"
+#import "RowCopy.h"
 #import "Toast.h"
 #import "Window.h"
 #import "Words.h"
@@ -90,6 +91,7 @@ static const double kFirstYaw = -28, kFirstPitch = 12, kFirstSpread = 0.5;
     [spreadRow setCustomSpacing:14 afterView:_spread];
     _tree = [MVOutline new];
     _tree.accessibilityLabel = MVWord(@"Views");
+    _tree.outlineView.menu = MVCopyMenu(_tree);
     [_tree.heightAnchor constraintGreaterThanOrEqualToConstant:kListLeast].active = YES;
     _tree.onSelect = ^(MVOutlineRow *row) {
       [weak chooseRow:row];

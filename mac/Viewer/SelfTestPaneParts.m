@@ -1,7 +1,12 @@
-// Parts the panes share, each checked by itself: an empty card as tall as its lines at the width it is given.
+// Parts the panes share, each checked by itself: an empty card as tall as its lines at the width it is given, and Copy
+// of a list's, an outline's and a grid's rows, by ⌘C as Edit › Copy routes it and by a row's own menu.
+#import "DataGrid.h"
+#import "Outline.h"
 #import "PaneHead.h"
 #import "Place.h"
+#import "RowCopy.h"
 #import "SelfTest.h"
+#import "Words.h"
 
 /// A window never shown, its content `wide` points across, holding `view` from its top edge to edge.
 static NSWindow *holding(NSView *view, CGFloat wide) {
@@ -38,6 +43,59 @@ static void checkEmptyCard(void) {
   MVCheck(@"empty card: as tall as its lines at the width it is given, one line with no blank band under it, none cut", ok, [said componentsJoinedByString:@" | "]);
 }
 
+/// What ⌘C copies with the list's table first in its window, as Edit › Copy reaches it; and its row's menu's Copy.
+static NSString *copied(NSView *list, NSTableView *table) {
+  [list.heightAnchor constraintEqualToConstant:200].active = YES;
+  NSWindow *window = holding(list, 320);
+  [window makeFirstResponder:table];
+  [MVPlaceBoard() clearContents];
+  BOOL sent = [window.firstResponder tryToPerform:@selector(copy:) with:nil];
+  NSString *keyed = [MVPlaceBoard() stringForType:NSPasteboardTypeString] ?: @"";
+  NSMenuItem *item = table.menu.itemArray.firstObject;
+  [MVPlaceBoard() clearContents];
+  BOOL valid = [(id<NSMenuItemValidation>)item.target validateMenuItem:item];
+  [NSApp sendAction:item.action to:item.target from:item];
+  NSString *menu = [MVPlaceBoard() stringForType:NSPasteboardTypeString] ?: @"";
+  [window close];
+  return [NSString stringWithFormat:@"%d %@ | %@ %d %@", sent, keyed, item.title, valid, menu];
+}
+
+static void checkCopy(void) {
+  NSString *lines = @"Settings  com.apple.Preferences\nPhotos";
+  MVList *list = [MVList new];
+  MVRow *settings = [MVRow new], *photos = [MVRow new];
+  settings.title = @"Settings";
+  settings.detail = @"com.apple.Preferences";
+  settings.key = @"a";
+  photos.title = @"Photos";
+  photos.detail = @"";
+  photos.key = @"b";
+  list.rows = @[settings, photos];
+  list.rowMenu = MVCopyMenu(list);
+  NSTableView *table = (NSTableView *)list.documentView;
+  [table selectRowIndexes:[NSIndexSet indexSetWithIndexesInRange:NSMakeRange(0, 2)] byExtendingSelection:NO];
+  NSString *want = [NSString stringWithFormat:@"1 %@ | %@ 1 %@", lines, MVWord(@"Copy"), lines];
+  NSString *got = copied(list, table);
+  MVCheck(@"copy: ⌘C and a row's Copy copy a list's rows chosen, each as its line reads", [got isEqual:want], got);
+  MVOutline *outline = [MVOutline new];
+  MVOutlineRow *folder = [MVOutlineRow rowKeyed:@"f" title:@"Library" detail:@"20 MB" symbol:nil];
+  folder.children = @[[MVOutlineRow rowKeyed:@"f/a" title:@"a.png" detail:@"10 KB" symbol:nil]];
+  outline.rows = @[folder];
+  outline.outlineView.menu = MVCopyMenu(outline);
+  [outline selectKey:@"f/a"];
+  got = copied(outline, outline.outlineView);
+  MVCheck(@"copy: ⌘C and a row's Copy copy an outline's row chosen, as its line reads", [got isEqual:[NSString stringWithFormat:@"1 a.png  10 KB | %@ 1 a.png  10 KB", MVWord(@"Copy")]], got);
+  MVDataGrid *grid = [MVDataGrid new];
+  [grid showColumns:@[@"id", @"note"] rows:@[@[@"1", @"milk"], @[@"2", NSNull.null]]];
+  [grid.tableView selectRowIndexes:[NSIndexSet indexSetWithIndex:1] byExtendingSelection:NO];
+  got = copied(grid, grid.tableView);
+  MVCheck(@"copy: ⌘C and a row's Copy copy a grid's rows chosen, a tab between their fields", [got isEqual:[NSString stringWithFormat:@"1 2\t | %@ 1 2\t", MVWord(@"Copy")]], got);
+  [grid.tableView deselectAll:nil];
+  NSMenuItem *item = grid.tableView.menu.itemArray.firstObject;
+  MVCheck(@"copy: with no row chosen, Copy is not offered", ![(id<NSMenuItemValidation>)grid validateMenuItem:item], nil);
+}
+
 void MVCheckPaneParts(void) {
   checkEmptyCard();
+  checkCopy();
 }
