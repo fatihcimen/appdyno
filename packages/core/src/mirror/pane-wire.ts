@@ -93,6 +93,26 @@ export type NetworkToldMore = {
   scenario?: string;
 };
 
+/** The Flow pane's recording, its steps, and a replay of what it saved. */
+export type FlowTold = {
+  op: 'flow';
+  on: boolean;
+  starting: boolean;
+  /** While it records, when the recording began, in ms since the epoch: its time is counted from it. */
+  since?: number;
+  /** While it records, where Stop saves it: `to the Desktop`, or `in the goal's folder`. */
+  saves?: string;
+  lines: string[];
+  look: unknown[];
+  file?: string;
+  /** Each step in a person's words, with why to look at it, when it was recorded and how a replay of it went. */
+  steps?: unknown[];
+  /** Why to look at the whole recording, as its end on another screen than its start. */
+  end?: string;
+  /** A replay of `file`: under way, or how it ended, in how long and why. */
+  run?: { state: string; ms?: number; why?: string[]; detail?: string };
+};
+
 /** A measure that ended, as the Performance pane lists it. */
 export type MeasuredTold = {
   op: 'measured';

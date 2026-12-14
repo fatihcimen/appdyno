@@ -2,7 +2,13 @@ import type { NetworkVia } from '../device-network.js';
 import type { Control } from './control-wire.js';
 import type { HubAction } from './hub-wire.js';
 import type { Need } from './need.js';
-import type { HubStarted, MeasuredTold, NetworkToldMore, PushState } from './pane-wire.js';
+import type {
+  FlowTold,
+  HubStarted,
+  MeasuredTold,
+  NetworkToldMore,
+  PushState,
+} from './pane-wire.js';
 import type { PathTold } from './path-wire.js';
 import type { Poke } from './poke-wire.js';
 import type { MotionWatch } from './port.js';
@@ -234,24 +240,7 @@ export type ViewerOrder = Staged &
         contrast?: string[];
         contrastNote?: string;
       }
-    | {
-        op: 'flow';
-        on: boolean;
-        starting: boolean;
-        /** While it records, when the recording began, in ms since the epoch: its time is counted from it. */
-        since?: number;
-        /** While it records, where Stop saves it: `to the Desktop`, or `in the goal's folder`. */
-        saves?: string;
-        lines: string[];
-        look: unknown[];
-        file?: string;
-        /** Each step in a person's words, with why to look at it, when it was recorded and how a replay of it went. */
-        steps?: unknown[];
-        /** Why to look at the whole recording, as its end on another screen than its start. */
-        end?: string;
-        /** A replay of `file`: under way, or how it ended, in how long and why. */
-        run?: { state: string; ms?: number; why?: string[]; detail?: string };
-      }
+    | FlowTold
     | { op: 'hub'; devices: unknown[]; kinds: unknown[]; started?: HubStarted; showing?: string }
     | { op: 'hub'; choices: Record<string, unknown> }
     /** One made, by its `id`; or its `problem`; or `stopped` at the window's word. Each with the `ask` it came by. */
