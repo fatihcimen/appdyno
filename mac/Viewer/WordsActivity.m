@@ -8,7 +8,7 @@ const MVWordRow MVWordTableActivity[] = {
     {"Search the calls", "Çağrılarda ara"},
     {"No call matches “%@”.", "“%@” ile eşleşen çağrı yok."},
     {"An AI client", "Bir yapay zekâ istemcisi"},
-    {"Copy Run", "İş Parçasını Kopyala"},
+    {"Copy Run", "Çalıştırmayı Kopyala"},
     {"Copy Call", "Çağrıyı Kopyala"},
     {"Took %@", "%@ sürdü"},
     {"%@ ms", "%@ ms"},

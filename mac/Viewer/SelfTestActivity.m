@@ -272,7 +272,7 @@ static void checkCopy(void) {
   MVTestTurkish(YES);
   copiedByMenu(window, table, 0, &item);
   MVTestTurkish(NO);
-  MVCheck(@"activity: in Turkish the menu says Copy Run in its words", [item.title isEqual:@"İş Parçasını Kopyala"], item.title);
+  MVCheck(@"activity: in Turkish the menu says Copy Run in its words", [item.title isEqual:@"Çalıştırmayı Kopyala"], item.title);
   [window close];
 }
 
