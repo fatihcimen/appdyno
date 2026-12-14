@@ -44,8 +44,6 @@ export const MEASURING = [
   'gate-why',
   'ios-perf',
   'journey',
-  'journey-names',
-  'journey-remeasure',
   'mac-speed',
   'mac-use',
   'measure-wrap',
