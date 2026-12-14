@@ -21,6 +21,7 @@ static const double kPassCpuMs = 8;
 - (instancetype)initWithFrame:(NSRect)frame {
   if ((self = [super initWithFrame:frame])) {
     _rows = [NSMutableDictionary dictionary];
+    _queue = [NSMutableArray array];
     _reading = MVPaneNote(@"Reading the device");
     NSTextField *back = MVPaneNote(@"What you change here goes back when the device leaves this window.");
     NSSearchField *filter = [self makeFilter];
@@ -196,13 +197,16 @@ static const double kPassCpuMs = 8;
   NSString *first = [conditions.firstObject isKindOfClass:NSDictionary.class] ? conditions.firstObject[@"name"] : nil;
   if (!asked && m[@"ok"] && [m[@"restore"] boolValue]) asked = @{@"what": @"deviceRestore"};
   if (!asked && m[@"ok"] && m[@"moved"] && first) asked = @{@"what": @"deviceSet", @"name": first};
+  // the change answered: its rows wait no more, and those queued behind it wait on
   if (m[@"ok"]) {
     _asked = nil;
-    for (MVConditionRow *row in _ordered) row.pending = NO;
+    [self markWaiting];
   }
   // the row a change was asked of first, as what is said of it reads its control
   NSString *named = [asked[@"name"] isKindOfClass:NSString.class] ? asked[@"name"] : nil;
   MVConditionRow *changing = named ? _rows[named] : nil;
+  // one changed again while this was on its way keeps what the person chose, until its own answer
+  if (changing.pending) changing = nil;
   [changing fill];
   // a change the device answered and did not take: the row says what it reads instead, where the change was made
   if (changing && [m[@"ok"] boolValue] && [asked[@"what"] isEqual:@"deviceSet"] && asked[@"value"] && ![changing reads:asked[@"value"]]) {
@@ -213,19 +217,27 @@ static const double kPassCpuMs = 8;
   [self placeRows];
   // the whole read, or an answer that it could not be
   if ([m[@"read"] boolValue] || m[@"ok"]) _reading.hidden = YES;
-  [_answer show:[m[@"ok"] boolValue] && asked ? MVDeviceDone(asked, m, _ordered, before, [self changedNow]) : MVDeviceSpoken(m, _ordered)];
-  // every control back to what the device last read, one a person moved while another change was on its way too: its
-  // value and whether it can be changed in one step, and a row that stands so already left as it is
-  for (MVConditionRow *row in _ordered) [row stand:!_answer.waiting];
-  [self enable:!_answer.waiting];
+  NSDictionary *said = [m[@"ok"] boolValue] && asked ? MVDeviceDone(asked, m, _ordered, before, [self changedNow]) : MVDeviceSpoken(m, _ordered);
+  [_answer show:said];
+  // a refusal with a change queued behind it stays in sight on its own row, as the band goes on to the next
+  if (m[@"ok"] && ![m[@"ok"] boolValue] && _queue.count && changing) {
+    changing.warning = MVSentence([said[@"text"] description] ?: @"");
+    [changing fill];
+  }
+  // every control back to what the device last read, its value and whether it can be changed in one step, and a row
+  // that stands so already left as it is; a row whose change waits keeps what the person chose
+  for (MVConditionRow *row in _ordered)
+    if (!row.pending) [row stand:YES];
+  [self enable:YES];
+  if (m[@"ok"] && _queue.count) [self sendNext];
 }
 
-/// One change at a time, each control standing as the device last read it until its answer comes; what goes back, by
-/// name, beside Restore All.
+/// Each row takes a change but the one on its way and those queued behind it, which wait with a spinner of their own;
+/// what goes back, by name, beside Restore All.
 - (void)enable:(BOOL)on {
   NSMutableArray<NSString *> *changed = [NSMutableArray array];
   for (MVConditionRow *row in _ordered) {
-    [row enable:on];
+    [row enable:on && !row.pending];
     if (row.changed) [changed addObject:row.title];
   }
   [_certificate enable:on];
@@ -240,23 +252,48 @@ static const double kPassCpuMs = 8;
   _save.enabled = _presetName.enabled = on;
 }
 
+/// The rows a change is on its way or queued for turn a spinner of their own: a row by its name, and for Restore All
+/// each changed. A row that waits no more stands as the device reads it.
+- (void)markWaiting {
+  NSMutableArray<NSDictionary *> *all = [_queue mutableCopy];
+  if (_asked) [all addObject:@{@"what": _asked[@"what"], @"asked": _asked}];
+  NSArray *names = [all valueForKeyPath:@"asked.name"];
+  BOOL restore = [[all valueForKey:@"what"] containsObject:@"deviceRestore"];
+  for (MVConditionRow *row in _ordered) row.pending = [names containsObject:row.name] || (restore && row.changed);
+}
+
 - (void)send:(NSString *)what args:(NSDictionary *)args asked:(NSDictionary *)asked saying:(NSString *)words {
-  if (_answer.waiting) return;
-  NSMutableDictionary *all = [asked mutableCopy];
-  all[@"what"] = what;
-  _asked = all;
-  [self enable:NO];
-  [_answer sending:words];
-  // the row it is on its way for turns at once, where the answer comes in seconds on a loaded Mac; Restore All, each changed
+  // a warning goes as the row is changed again; Restore All, each changed's
   MVConditionRow *row = _rows[asked[@"name"]];
   row.warning = nil;
-  row.pending = YES;
   if ([what isEqual:@"deviceRestore"])
-    for (MVConditionRow *each in _ordered) {
-      each.warning = nil;
-      each.pending = each.changed;
-    }
-  MVPaneSend(self, @{@"op": @"control", @"name": what, @"args": args});
+    for (MVConditionRow *each in _ordered) each.warning = nil;
+  // one change at a time, as the parent answers them in turn: one asked while another is on its way waits for it, only
+  // the last asked of a row kept
+  NSDictionary *change = @{@"what": what, @"args": args, @"asked": asked, @"words": words};
+  if (_asked) {
+    NSUInteger same = row ? [[_queue valueForKeyPath:@"asked.name"] indexOfObject:row.name] : NSNotFound;
+    if (same != NSNotFound) [_queue removeObjectAtIndex:same];
+    [_queue addObject:change];
+    [self markWaiting];
+    return [self enable:YES];
+  }
+  [_queue insertObject:change atIndex:0];
+  [self sendNext];
+}
+
+/// The change first in the queue, sent.
+- (void)sendNext {
+  NSDictionary *change = _queue.firstObject;
+  [_queue removeObjectAtIndex:0];
+  NSMutableDictionary *all = [change[@"asked"] mutableCopy];
+  all[@"what"] = change[@"what"];
+  _asked = all;
+  // its row turns at once, where the answer comes in seconds on a loaded Mac
+  [self markWaiting];
+  [self enable:YES];
+  [_answer sending:change[@"words"]];
+  MVPaneSend(self, @{@"op": @"control", @"name": change[@"what"], @"args": change[@"args"]});
 }
 
 - (void)set:(NSString *)name to:(NSString *)value {

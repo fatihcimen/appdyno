@@ -11,7 +11,9 @@ NS_ASSUME_NONNULL_BEGIN
   /// What was changed here, by name, beside Restore All.
   NSTextField *_changes;
   NSButton *_back;
+  /// The change on its way, and those asked after it, each sent once the one before it is answered.
   NSDictionary *_asked;
+  NSMutableArray<NSDictionary *> *_queue;
   MVCertificateRow *_certificate;
   /// The presets saved, Apply for the one chosen, and a name to save what is set now under.
   NSPopUpButton *_preset;
@@ -39,6 +41,8 @@ NS_ASSUME_NONNULL_BEGIN
 }
 /// The rows changed here, by name, and the certificate where one put on from here is trusted.
 - (NSSet<NSString *> *)changedNow;
+- (void)sendNext;
+- (void)markWaiting;
 @end
 
 /// Where its rows stand: by the filter, by section, and folded where the device has none of them.
