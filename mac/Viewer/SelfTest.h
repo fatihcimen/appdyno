@@ -109,8 +109,9 @@ void MVCheckAsk(void);
 void MVCheckWelcome(NSString *_Nullable fixtures);
 /// The hub's tips: each once, one a day, at a calm moment, put away by Esc or its button, and none that takes the keyboard.
 void MVCheckTips(void);
-/// The first run's pictures: the welcome and the room in each state a first run meets, and Connect a Phone looking and building.
-void MVSweepFirstRun(NSAppearanceName appearance, NSSize size);
+/// The first run's pictures: the welcome and the room in each state a first run meets, and Connect a Phone looking and building;
+/// with `dragon`, the welcome too as a person sees it, the movie's last frame beside its word.
+void MVSweepFirstRun(NSAppearanceName appearance, NSSize size, NSURL *_Nullable dragon);
 /// The welcome's movie, beside the fixtures as a hub's parent names it; nil with no fixtures, or where it is not there.
 NSURL *_Nullable MVTestWelcomeMovie(NSString *_Nullable fixtures);
 /// The run page: a run's page behind, Share and Run Again by real clicks, what each asks of the hub.
@@ -138,7 +139,7 @@ void MVCheckSmooth(NSString *_Nullable fixtures);
 /// pass a frame; and all of them said.
 double MVLongestHold(double seconds, void (^act)(void), NSString *_Nullable __autoreleasing *_Nullable said);
 /// Every surface in both languages and looks, small and large: words whole, controls named, and pictures where asked.
-void MVCheckSweep(void);
+void MVCheckSweep(NSString *_Nullable fixtures);
 /// A button's or a menu item's words as the Mac writes them: title case, but for short words inside and names.
 BOOL MVTitleCased(NSString *title);
 /// The menus' keys against the Mac's own: none the system keeps, and each standard key with its meaning.

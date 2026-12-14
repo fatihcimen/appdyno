@@ -387,7 +387,8 @@ static NSString *lookNamed(NSAppearanceName appearance) {
   return names[appearance] ?: appearance;
 }
 
-void MVCheckSweep(void) {
+void MVCheckSweep(NSString *_Nullable fixtures) {
+  NSURL *movie = MVTestWelcomeMovie(fixtures);
   // a cut is judged where things stand: the Inspector slides open as the first pane shows, and a Mac with its cores
   // taken measured it half way in, past the window's edge
   MVHoldStill(YES);
@@ -419,7 +420,7 @@ void MVCheckSweep(void) {
         // a device's window is the one that goes smaller than the hub's least
         BOOL least = size.sizeValue.width < 520;
         if (!least) sweepHub(appearance, size.sizeValue);
-        if (!least) MVSweepFirstRun(appearance, size.sizeValue);
+        if (!least) MVSweepFirstRun(appearance, size.sizeValue, [@[@"en-light-1240", @"tr-dark-1240"] containsObject:gVariant] ? movie : nil);
         sweepWindow(appearance, size.sizeValue);
         MVSweepStates(appearance, size.sizeValue);
         if (!least) sweepSettings(appearance);

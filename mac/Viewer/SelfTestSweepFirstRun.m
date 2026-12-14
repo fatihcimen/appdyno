@@ -35,7 +35,7 @@ static void lookAtConnect(MVHub *hub, NSString *state, NSDictionary *_Nullable g
   MVSweepLook(hub.room.window, [@"first run: connect, " stringByAppendingString:state]);
 }
 
-void MVSweepFirstRun(NSAppearanceName appearance, NSSize size) {
+void MVSweepFirstRun(NSAppearanceName appearance, NSSize size, NSURL *_Nullable dragon) {
   MVTapEmits(^(__unused NSDictionary *message){});
   MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:YES];
   NSWindow *window = hub.room.window;
@@ -58,6 +58,19 @@ void MVSweepFirstRun(NSAppearanceName appearance, NSSize size) {
   MVPump(0.1);
   MVSweepLook(window, @"first run: welcome, a device running and a client that called");
   [hub skipWelcome:nil];
+  if (dragon) {
+    // as a person sees it: the sweep holds still, so the stage shows the movie's last frame, taken as a person who asked
+    // for less motion gets it
+    MVWelcomeMovie(dragon);
+    [hub openWelcome:nil];
+    BOOL drawn = MVPumpUntil(2, ^BOOL {
+      return [[[hub.welcomePage valueForKey:@"_stage"] valueForKey:@"_dragon"] contents] != nil;
+    });
+    MVSweepLook(window, @"first run: welcome, the dragon landed beside its word");
+    MVCheck(@"first run: the welcome's picture has its dragon", drawn, nil);
+    [hub skipWelcome:nil];
+    MVWelcomeMovie(nil);
+  }
   // the tip a second device brings, on a day of the test's own
   MVResetFirstRun();
   MVFirstRunToday([NSDate dateWithTimeIntervalSince1970:1.9e9]);
