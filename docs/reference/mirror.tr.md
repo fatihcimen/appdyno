@@ -230,6 +230,7 @@ Denetçi (⌥⌘I) sistemin kendi denetçisidir, kenardan kenaradır ve önce 32
 - Bir uygulama kimliğiyle değil, cihazın listelediği adıyla anılır; liste gelmeden önceki çağrılarda da.
 - Bir çalıştırmanın başında onu yapan istemcinin kendine verdiği ad durur; komut satırından gelen çağrılarınkinde Terminal.
 - Bir kişinin pencereden gönderdiği bir bağlantı ya da push hiçbir ajanın değildir ve listelenmez.
+- **Flow'u Kayda Al**, istemcinin bu cihazda bundan sonra yaptığını bir flow olarak kaydeder: bkz. [Yapay Zekâ İstemcisi panelinden](#bir-flow-kaydetmek). Zaten listelenmiş bir çalıştırma flow olamaz, çünkü çağrıları ne bir seçici ne de bir ekran tutar.
 
 ### Gönder paneli
 
@@ -274,7 +275,7 @@ Denetçi'deki **Performans**, aynı okumaları gösterildiği süre boyunca on d
 
 ## Bir flow kaydetmek
 
-**Flow'u Kayda Al** (⌥⇧⌘R), bir kişinin pencerede yaptığını bir flow olarak, yani `run_flow run`'ın yeniden oynattığı dosya olarak yazar. Denetçi'nin Adımlar sekmesindeki **Flow Kaydı** paneli cihazın yanında açılır ve her adımı yazıldıkça listeler. İkinci bir basış kaydı durdurur ve Masaüstüne `<device> <date>.flow` olarak kaydeder; pencereyi kapatmak da bir film için olduğu gibi aynısını yapar.
+**Flow'u Kayda Al** (⌥⇧⌘R), bir kişinin pencerede yaptığını bir flow olarak, yani `run_flow run`'ın yeniden oynattığı dosya olarak yazar. Denetçi'nin Adımlar sekmesindeki **Flow Kaydı** paneli cihazın yanında açılır ve her adımı yazıldıkça listeler; satırı neyi kaydettiğini, adımlarını ve başladığından beri geçen süreyi söyler. İkinci bir basış kaydı durdurur ve Masaüstüne `<device> <date>.flow` olarak kaydeder; pencereyi kapatmak da bir film için olduğu gibi aynısını yapar.
 
 Bir kişinin ne demek istediğini, yerle değil öğeyle yazar. Her tıklama, `run_flow record`'un kuralıyla, bir aracın o tıklamanın indiği ekranda kullanacağı seçiciyle adlandırılır; böylece bir cihazda yapılan bir flow, seçicinin tuttuğu her yerde aynı uygulamanın başka bir cihazında çalışır.
 
@@ -305,6 +306,8 @@ Bir kayıt söylemeden hiçbir şeyi atlamaz. Adımı olmayan şey (bir kıstır
 **Bir adımı adlandırmak.** Panelin listesinde tıklanan bir adım, listenin altındaki bir alanda `checkout.submit` gibi bir ad alır: bir ölçüm, adımın sayılarını o adla saklar, adım nereye taşınırsa taşınsın (bkz. [Ölçülen ve kapıyla denetlenen bir yolculuk](../guides/flows.tr.md#ölçülen-ve-kapıyla-denetlenen-bir-yolculuk)). Bir kayıt sürerken ad, kaydedilen adıma yazılır; kayıt kaydedildikten sonra ise dosyada o adımın satırına, `as=checkout.submit` olarak; diğer her satır olduğu gibi kalır. Bir ad, bir çalıştırmanın denetlediği gibi, flow'un tamamında, çalıştırdığı dosyalar, setup'ı ve teardown'ı da sayılarak denetlenir: ad olmayan ya da başka bir adımın taşıdığı bir ad, nedeni söylenerek reddedilir ve hiçbir şey yazılmaz. Boş bir ad, adımın adını kaldırır.
 
 Kayıt, `run_flow`'un tuttuğu kayıttır, cihaz başına bir dosya. Bu yüzden bir ajandan ya da komut satırından gelen `run_flow record` bir kişinin tıklamalarını da alır, bir pencerenin kaydı da bir ajanın çağrılarını alır; her biri geldiği sırayla. Bir flow'un `stop` ve `save`'i ikisinde de çalışır.
+
+**Yapay Zekâ İstemcisi panelinden.** Yapay Zekâ İstemcisi panelinin üstündeki **Flow'u Kayda Al**, aynı kaydı istemcinin bu cihazda bundan sonra yaptığı için başlatır: her çağrısı, yaptığı anda, bir kişinin tıklamalarının yanında bir adım olarak yazılır. Pencere panelde kalır; panel neyi kaydettiğini, adımlarını ve başladığından beri geçen süreyi, kaydı Flow Kaydı panelindeki gibi kaydeden **Durdur**'un yanında söyler. Panelde zaten listelenmiş bir çalıştırma flow'a dönüştürülemez: bir çağrı sözlerini tutar, ama hedeflendiği seçiciyi de üzerinde çalıştığı ekranı da tutmaz; bir adım ise yapıldığı anda bunlardan yazılır.
 
 ## Hub
 

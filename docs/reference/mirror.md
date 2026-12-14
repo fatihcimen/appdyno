@@ -230,6 +230,7 @@ The Inspector (⌥⌘I) is the system's own, edge to edge, 320 points wide at fi
 - An app is named as the device lists it, not by its id, in the calls made before the list came as well.
 - A run is headed by the client that made it, as it names itself; one from the command line by Terminal.
 - A link or a push a person sends from the window is no agent's, and is not listed.
+- **Record Flow** records what the client does next on this device, as a flow: see [From the AI Client pane](#recording-a-flow). A run already listed cannot become one, as its calls keep no selector and no screen.
 
 ### The Send panel
 
@@ -274,7 +275,7 @@ A simulator needs no runner for any of this: it reads the app in front by its re
 
 ## Recording a flow
 
-**Record Flow** (⌥⇧⌘R) writes what a person does on the window as a flow, the file `run_flow run` replays. The **Flow Recording** pane, under the Inspector's Steps, opens beside the device and lists each step as it is written. A second press stops it and saves it to the Desktop as `<device> <date>.flow`, and closing the window does the same, as it does for a movie.
+**Record Flow** (⌥⇧⌘R) writes what a person does on the window as a flow, the file `run_flow run` replays. The **Flow Recording** pane, under the Inspector's Steps, opens beside the device and lists each step as it is written; its line says what it records, its steps and the time since it began. A second press stops it and saves it to the Desktop as `<device> <date>.flow`, and closing the window does the same, as it does for a movie.
 
 It writes what a person meant, by the element and not the place. Each click is named by the selector a tool would use on the screen that click landed on, by the rule of `run_flow record`, so that a flow made on one device runs on another of the same app wherever the selector holds.
 
@@ -305,6 +306,8 @@ A recording drops nothing without saying so. What has no step (a pinch, a wheel 
 **Naming a step.** A step clicked in the pane's list takes a name, as `checkout.submit`, in a field under the list: a measure keeps the step's numbers by that name wherever it moves (see [A journey, measured and gated](../guides/flows.md#a-journey-measured-and-gated)). While a recording runs, the name goes on the step recorded; once it is saved, on that step's line of the file, as `as=checkout.submit`, every other line kept as it was. A name is checked as a run checks it, in the whole flow, the files it runs and its setup and teardown counted: one that is no name, or one another step has, is refused, saying why, and nothing is written. An empty name takes the step's name off.
 
 The recording is the one `run_flow` keeps, a file per device. So `run_flow record` from an agent or the command line takes a person's clicks too, and a window's recording takes an agent's calls, each in the order they came. A flow's `stop` and `save` work on either.
+
+**From the AI Client pane.** **Record Flow**, at the top of the AI Client pane, starts the same recording for what the client does next on this device: each of its calls is written as a step as it acts, beside a person's clicks. The window stays on the pane, which says what it records, its steps and the time since it began, beside **Stop**, which saves it as the Flow Recording pane's does. A run already listed in the pane cannot be made into a flow: a call keeps its words, but not the selector it was aimed by nor the screen it acted on, and a step is written from those as it acts.
 
 ## The hub
 
