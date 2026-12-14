@@ -295,6 +295,8 @@ const ways = Object.entries(s.ways) as [keyof typeof s.ways, { name: string; hin
   }
   .body {
     display: grid;
+    /* a code block's long line scrolls in its block, and never widens the column */
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--s-4);
     align-content: start;
     min-width: 0;
@@ -364,6 +366,7 @@ const ways = Object.entries(s.ways) as [keyof typeof s.ways, { name: string; hin
     padding-bottom: var(--s-4);
   }
   .scroll {
+    min-width: 0;
     overflow-x: auto;
   }
   table {
@@ -458,6 +461,29 @@ const ways = Object.entries(s.ways) as [keyof typeof s.ways, { name: string; hin
     }
     .journeys {
       grid-template-columns: minmax(0, 1fr);
+    }
+    /* on a phone each row of the clients' table is a block of its own: what was done, who, and how */
+    table,
+    tbody,
+    tr,
+    th,
+    td {
+      display: block;
+    }
+    tr {
+      padding-block: var(--s-3);
+      border-top: 1px solid var(--line);
+    }
+    th,
+    td {
+      min-width: 0;
+      padding: 0 0 var(--s-1);
+      border: 0;
+      white-space: normal;
+    }
+    .names,
+    td:last-child {
+      min-width: 0;
     }
   }
 </style>

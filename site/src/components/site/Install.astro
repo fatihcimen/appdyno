@@ -40,12 +40,12 @@ const { t, command } = Astro.props;
   .prompt {
     color: var(--term-bad);
   }
+  /* a command longer than the line wraps, a part of a word at a time if it must: it is copied whole */
   code {
     flex: 1;
-    overflow-x: auto;
-    white-space: nowrap;
+    min-width: 0;
+    overflow-wrap: anywhere;
     font: inherit;
-    scrollbar-width: none;
   }
   button {
     flex: none;
