@@ -371,6 +371,10 @@ static NSString *const kFrameDefault = @"showsDeviceFrame";
   [_inspector showApps:message];
 }
 
+- (BOOL)recording {
+  return _recording;
+}
+
 /// The toolbar's record button says a movie is being made.
 - (void)setRecording:(BOOL)on {
   [_bar paint:@"record" symbol:on ? @"stop.circle.fill" : @"record.circle" color:on ? MVRed() : MVInkColor()];

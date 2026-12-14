@@ -219,7 +219,8 @@ void MVLayoutTurned(CALayer *layer, CGSize parent, int turns);
 - (void)sayNote:(NSString *)note;
 /// What a press came to, as the parent says it: under the toolbar, with Show in Finder where it wrote a file.
 - (void)sayResult:(NSDictionary *)message;
-- (void)setRecording:(BOOL)on;
+/// A movie of the screen is being made.
+@property(nonatomic) BOOL recording;
 - (void)showPane:(NSInteger)pane;
 - (void)addActivity:(NSDictionary *)call;
 - (void)showApps:(NSDictionary *)message;

@@ -162,6 +162,9 @@ NSString *MVProblemWords(NSDictionary *problem);
   BOOL _welcomeWaits;
   /// The steps of a first run an AI client ticks, as the parent last said them.
   NSDictionary *_started;
+  /// The sidebar's head, and the tip that stands in it under the search, while one does.
+  NSStackView *_sideHead;
+  NSView *_tip;
 }
 - (void)showDevice:(nullable NSDictionary *)device;
 /// A row of the sidebar chosen, as a click chooses it.
@@ -246,6 +249,19 @@ NSString *MVProblemWords(NSDictionary *problem);
 /// The first simulator or emulator that runs, which the room shows by itself; a phone only when a person chooses it.
 - (nullable NSDictionary *)firstRunning;
 @end
+
+/// The hub's tips, each once, under the sidebar's search.
+@interface MVHub (Tips)
+/// The first tip that fits what the hub holds now, where none was shown today, at a calm moment.
+- (void)offerTip;
+- (void)closeTip:(nullable id)sender;
+/// A key the window heard: Esc puts a tip away, and is taken by that.
+- (BOOL)tipHeardKey:(NSEvent *)event;
+/// The tip that stands, by its name: `numbers`, `search`, `open`.
+@property(nonatomic, readonly, nullable) NSString *tipShown;
+@end
+/// A hub kept behind for a test offers tips only once this says so.
+void MVTipsBehind(BOOL shown);
 
 /// A device whose system downloads goes on on its own row from the press of Download and Create, while the hub answers.
 @interface MVHub (Making)

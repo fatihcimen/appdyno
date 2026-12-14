@@ -1,4 +1,5 @@
 // The hub's places: how a person comes to each, and what they are told as they do.
+#import "FirstRun.h"
 #import "HubParts.h"
 #import "Place.h"
 #import "Settings.h"
@@ -166,6 +167,11 @@ static const double kNoteSeconds = 12, kNoteWide = 420;
   if (message[@"apps"]) return [_tools showApps:message];
   if ([message[@"pool"] isKindOfClass:NSDictionary.class]) return [_tools showPool:message[@"pool"]];
   if (!message[@"run"]) return [_clients show:message];
+  // a report written is a file Open… opens: its tip may come
+  if ([message[@"run"][@"file"] length]) {
+    MVFirstRunMeet(@"madeFile");
+    [self offerTip];
+  }
   [_tools heard:message[@"run"]];
   [_connect heard:message[@"run"]];
 }

@@ -1,6 +1,7 @@
 // The one toast of a window: where it stands, how long, and what holds it. Its clock is one timer that fires once, at its
 // end, and none while the pointer rests on it; its place is a few constraints, made again only as a banner comes.
 #import "Toast.h"
+#import "FirstRun.h"
 #import "Place.h"
 #import "Words.h"
 
@@ -199,6 +200,8 @@ MVToastView *MVToast(NSWindow *window, NSString *words, NSString *action, dispat
 
 MVToastView *MVToastSaved(NSWindow *window, NSString *words, NSString *file) {
   NSString *path = [file copy];
+  // a HAR, a flow or a report saved is a file File › Open… opens: the hub's tip of it may come
+  if ([@[@"har", @"flow", @"html"] containsObject:path.pathExtension.lowercaseString]) MVFirstRunMeet(@"madeFile");
   MVToastView *toast = MVToast(window, words, @"Show in Finder", ^{
     // a window kept behind for a test only notes it: nothing opens on the Mac of the person it runs on
     if (MVPlaceIsBehind()) return MVOpenOutside(path);

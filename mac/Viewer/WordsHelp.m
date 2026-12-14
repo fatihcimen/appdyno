@@ -107,6 +107,12 @@ const MVWordRow MVWordTableHelp[] = {
     {"Help has prompts to copy into your AI client, each filled in for your device.", "Yardım'da yapay zekâ istemcinize kopyalayacağınız, her biri cihazınıza göre doldurulmuş istemler var."},
     {"Skip", "Atla"},
     {"Start %@", "%@ Cihazını Başlat"},
+    // the hub's tips, each once
+    {"Press ⌘1 to ⌘8 to choose one of the first eight devices in the sidebar.", "Kenar çubuğundaki ilk sekiz cihazdan birini seçmek için ⌘1 ile ⌘8 arasında bir tuşa basın."},
+    {"Press ⌥⌘F to search your devices. Return chooses the first one found.", "Cihazlarınızda aramak için ⌥⌘F'ye basın. Return bulunan ilkini seçer."},
+    {"File › Open… (⌘O) opens a run's report, a HAR file or a flow.", "Dosya › Aç… (⌘O) bir çalıştırmanın raporunu, bir HAR dosyasını ya da bir flow'u açar."},
+    {"Tip: %@", "İpucu: %@"},
+    {"Close Tip", "İpucunu Kapat"},
 };
 
 const size_t MVWordCountHelp = sizeof MVWordTableHelp / sizeof MVWordTableHelp[0];

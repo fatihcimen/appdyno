@@ -87,6 +87,11 @@ static NSString *stateWords(NSDictionary *device) {
     MVPresent(_window, how);
     [self standSidebarSwitch];
     [MVAppItems.shared serveHub:self];
+    // a person typing keeps a tip away, and Esc puts one away: a hub kept behind for a test hears no keys
+    if (how != MVShowBehind) [NSEvent addLocalMonitorForEventsMatchingMask:NSEventMaskKeyDown
+                                                                   handler:^NSEvent *(NSEvent *event) {
+                                                                     return [weak tipHeardKey:event] ? nil : event;
+                                                                   }];
   }
   return self;
 }
@@ -135,18 +140,20 @@ static NSString *stateWords(NSDictionary *device) {
   _list.rowMenu = rowMenu;
   NSStackView *top = [NSStackView stackViewWithViews:@[_search, _new]];
   top.spacing = 6;
-  for (NSView *part in @[top, _list]) {
+  // a tip stands under the search, while one does
+  _sideHead = MVPlaceColumn(@[top], 8);
+  for (NSView *part in @[_sideHead, _list]) {
     part.translatesAutoresizingMaskIntoConstraints = NO;
     [view addSubview:part];
   }
   [NSLayoutConstraint activateConstraints:@[
-    [top.topAnchor constraintEqualToAnchor:view.topAnchor
-                                  constant:kBelowLights],
-    [top.leadingAnchor constraintEqualToAnchor:view.leadingAnchor
-                                      constant:12],
-    [top.trailingAnchor constraintEqualToAnchor:view.trailingAnchor
-                                       constant:-10],
-    [_list.topAnchor constraintEqualToAnchor:top.bottomAnchor
+    [_sideHead.topAnchor constraintEqualToAnchor:view.topAnchor
+                                        constant:kBelowLights],
+    [_sideHead.leadingAnchor constraintEqualToAnchor:view.leadingAnchor
+                                            constant:12],
+    [_sideHead.trailingAnchor constraintEqualToAnchor:view.trailingAnchor
+                                             constant:-10],
+    [_list.topAnchor constraintEqualToAnchor:_sideHead.bottomAnchor
                                     constant:8],
     [_list.leadingAnchor constraintEqualToAnchor:view.leadingAnchor],
     [_list.trailingAnchor constraintEqualToAnchor:view.trailingAnchor],
@@ -225,6 +232,7 @@ static NSString *stateWords(NSDictionary *device) {
   [self chooseMade];
   [self welcomeIfWaiting];
   [self offerConnect];
+  [self offerTip];
 }
 
 - (void)chose:(nullable MVRow *)row {

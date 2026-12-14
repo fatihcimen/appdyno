@@ -304,5 +304,6 @@ void MVCheckWelcome(NSString *fixtures) {
   checkOverDevice();
   checkTurkish();
   checkMovie(fixtures);
+  MVCheckTips();
   MVPump(0.2);
 }
