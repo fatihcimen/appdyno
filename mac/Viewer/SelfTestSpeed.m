@@ -4,6 +4,7 @@
 // are this Mac's: they are judged where APPDYNO_SPEED_BUDGETS asks, as the release's sweep does on the Mac it is made
 // on, and never above a load of 60, where a busy Mac times itself. Anywhere else they are said, and judged nowhere. A
 // device's room and its panes are judged again in a real hub, by its probe (`device-tests/mac-speed.test.ts`).
+#import "FirstRun.h"
 #import "HubParts.h"
 #import "SelfTest.h"
 #import "SendPanel.h"
@@ -22,6 +23,8 @@ static const double kRoomHeldMs = 81;
 /// A device chosen after another's panes: what was measured, 29 to 38 ms, and a fifth more. Its bar made anew held it 50
 /// to 54 ms, and the panes of the one before taken out in the choice's pass 61 to 64.
 static const double kChosenMs = 45;
+/// A first run's empty room with its welcome, the first time: what was measured, 19 to 22 ms, and a fifth more.
+static const double kWelcomeMs = 26;
 /// One row of the sidebar changed, as a device starts: half a 60 Hz frame, as the rest of it is unchanged.
 static const double kRowMs = 8;
 /// A window comes up within this of being asked for.
@@ -364,8 +367,28 @@ static void checkMenus(void) {
   MVJudgeTime(@"speed: every menu of the hub read, and a device chosen by its number, each in one pass under 100 ms", held < kMenuMs, said);
 }
 
+/// A first run's empty room: a hub opened with nothing listed, its welcome standing a pass after the list with its steps,
+/// each pass drawn, the longest of them what a person feels. The welcome is made only on a first run, in passes of its
+/// own after the hub's first show, which stays as `checkHub` times it.
+static void checkWelcome(void) {
+  MVResetFirstRun();
+  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  NSWindow *window = hub.room.window;
+  [window displayIfNeeded];
+  [hub welcomeOnce];
+  double shown = longestPass(window, ^{
+    [hub show:@{@"devices": @[],
+                @"kinds": @[@{@"kind": @"simulator"}, @{@"kind": @"emulator"}]}];
+  });
+  BOOL stood = hub.welcomePage != nil;
+  MVResetFirstRun();
+  MVJudgeTime(@"speed: a first run's empty room, its welcome standing, the first time within a pass a person does not feel", stood && shown < kWelcomeMs, [NSString stringWithFormat:@"%.1f ms, its longest pass (budget %.0f ms), the welcome stood %d", shown, kWelcomeMs, stood]);
+  [window orderOut:nil];
+}
+
 void MVCheckSpeed(void) {
   checkHub();
+  checkWelcome();
   checkPanes();
   MVCheckArrowCost();
   checkMenus();
