@@ -112,7 +112,6 @@ if (data && panel) {
     const ended = at >= job.steps.length;
     const word = playing ? 'pause' : ended ? 'replay' : at ? 'resume' : 'play';
     play.textContent = said.controls[word] ?? '';
-    play.setAttribute('aria-pressed', String(playing));
     if (stepButton) stepButton.disabled = ended;
   };
 

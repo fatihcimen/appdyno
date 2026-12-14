@@ -63,11 +63,18 @@ const said = {
       </div>
 
       <ol class="stages" aria-label={w.stages.label} data-stages>
-        {STAGES.map((stage) => <li data-stage={stage}>{w.stages[stage]}</li>)}
+        {
+          STAGES.map((stage) => (
+            <li data-stage={stage}>
+              {w.stages[stage]}
+              <span class="said off">, {w.stages.skipped}</span>
+            </li>
+          ))
+        }
       </ol>
 
       <div class="controls" role="group" aria-label={w.controls.label}>
-        <button type="button" class="btn" data-play aria-pressed="false">{w.controls.play}</button>
+        <button type="button" class="btn" data-play>{w.controls.play}</button>
         <button type="button" class="btn quiet" data-step>{w.controls.step}</button>
         <button type="button" class="btn quiet" data-again>{w.controls.again}</button>
       </div>
@@ -221,16 +228,19 @@ const said = {
     height: 22px;
     border-radius: 50%;
     border: 1px solid var(--line-strong);
-    font: 500 11px / 1 var(--f-mono);
+    font: 400 11px / 1 var(--f-mono);
   }
   .stages li + li {
     padding-left: var(--s-3);
     border-left: 1px solid var(--line);
   }
+  /* a stage this job never takes: struck through, and said so to a screen reader */
   .stages li[data-off] {
-    opacity: 0.45;
     text-decoration: line-through;
-    text-decoration-color: var(--line-strong);
+    text-decoration-color: var(--ink-3);
+  }
+  .stages li:not([data-off]) .off {
+    display: none;
   }
   .stages li[data-done] {
     color: var(--ink-2);

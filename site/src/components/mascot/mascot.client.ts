@@ -35,11 +35,14 @@ const remember = (off: boolean) => {
   }
 };
 
+// what the buttons say now, kept here too: a storage refused would forget it
+let asleep = false;
+
 /** Shows the buttons, or not, and what a press of one would do. */
 const show = (shown: boolean, off = resting()) => {
+  asleep = off;
   for (const rest of rests) {
     rest.hidden = !shown;
-    rest.setAttribute('aria-pressed', String(off));
     rest.textContent = (off ? rest.dataset['wake'] : rest.dataset['rest']) ?? '';
   }
 };
@@ -67,7 +70,7 @@ const sleep = () => {
 
 for (const rest of rests)
   rest.addEventListener('click', () => {
-    const off = rest.getAttribute('aria-pressed') !== 'true';
+    const off = !asleep;
     remember(off);
     show(true, off);
     if (off) sleep();

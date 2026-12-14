@@ -23,6 +23,7 @@ export const tr: PlaygroundWords = {
   },
   stages: {
     label: 'İş nerede',
+    skipped: 'bu işte yok',
     open: 'Aç',
     act: 'Kullan',
     break: 'Sorun',

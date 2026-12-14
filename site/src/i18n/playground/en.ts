@@ -21,6 +21,7 @@ export const en = {
   },
   stages: {
     label: 'Where the job is',
+    skipped: 'not in this job',
     open: 'Open',
     act: 'Act',
     break: 'Problem',
