@@ -15,9 +15,9 @@ NS_ASSUME_NONNULL_BEGIN
   NSDictionary *_asked;
   NSMutableArray<NSDictionary *> *_queue;
   MVCertificateRow *_certificate;
-  /// The presets saved, Apply for the one chosen, and a name to save what is set now under.
-  NSPopUpButton *_preset;
-  NSButton *_apply, *_save;
+  /// The presets saved, each set as it is chosen, and the popover that names what is changed now, made as first asked.
+  NSPopUpButton *_presets;
+  NSPopover *_saving;
   NSTextField *_presetName;
   NSString *_platform;
   /// What it adds once first in a window, a pass at a time, while none is asked for.
@@ -53,6 +53,13 @@ NS_ASSUME_NONNULL_BEGIN
 - (NSMutableArray<dispatch_block_t> *)laterFor:(NSArray<NSArray *> *)groups in:(NSStackView *)column;
 /// Every section and the fold again, as a filter or a read left them.
 - (void)placeRows;
+@end
+
+/// The presets in the foot.
+@interface MVDevicePane (Presets)
+- (NSPopUpButton *)makePresets;
+/// The presets as the parent last said them.
+- (void)showPresets:(NSArray *)presets;
 @end
 
 /// What a person does with a row, sent as the op takes it, and Restore All.

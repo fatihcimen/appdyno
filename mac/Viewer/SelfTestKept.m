@@ -144,10 +144,10 @@ static void checkRowsWait(MVApp *app, MVHub *hub) {
     // its first rows, and the other device chosen while the rest are to come
     for (int pass = 0; pass < 2000 && ![[pane valueForKey:@"_steps"] integerValue]; pass++) CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.001, false);
     NSInteger steps = [[pane valueForKey:@"_steps"] integerValue];
-    BOOL midway = steps == 1 && !MVFindControl(pane, @"devicePresetSave").window;
+    BOOL midway = steps == 1 && !MVFindControl(pane, @"condition:sms").window;
     [hub choose:other];
     MVPump(away);
-    BOOL waited = [[pane valueForKey:@"_steps"] integerValue] == steps && !MVFindControl(pane, @"devicePresetSave").window && (pane.window == nil) == (away > 0.5);
+    BOOL waited = [[pane valueForKey:@"_steps"] integerValue] == steps && !MVFindControl(pane, @"condition:sms").window && (pane.window == nil) == (away > 0.5);
     // what the parent read of it meanwhile
     NSArray *read = @[@{@"name": @"dark_mode",
                         @"value": @"on",
@@ -162,7 +162,7 @@ static void checkRowsWait(MVApp *app, MVHub *hub) {
       return ![pane valueForKey:@"_later"] && !MVPassesDue();
     });
     NSButton *dark = MVFindControl(pane, @"condition:dark_mode");
-    BOOL whole = MVFindControl(pane, @"devicePresetSave").window && dark.window && dark.state == NSControlStateValueOn && [[pane shown:@"dark_mode"] isEqual:@"on"];
+    BOOL whole = MVFindControl(pane, @"condition:sms").window && dark.window && dark.state == NSControlStateValueOn && [[pane shown:@"dark_mode"] isEqual:@"on"];
     MVCheck([NSString stringWithFormat:@"kept: a device chosen away from as its Device pane's rows come, %@, adds none meanwhile, and chosen again stands with them all, as the device reads", away > 0.5 ? @"past its Inspector's going" : @"for a moment"], midway && waited && whole,
             [NSString stringWithFormat:@"midway %d (%ld passes), waited %d, whole %d, in a window %d", midway, (long)steps, waited, whole, pane.window != nil]);
   }

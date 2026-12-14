@@ -8,8 +8,8 @@
 #import "Words.h"
 
 static const double kBetween = 10, kHeadingGap = 18;
-/// The pane's width for words, and what MVPlaceRow keeps between words and the button at their end.
-static const double kPaneWide = 288, kBeforeButton = 14;
+/// The pane's width for words.
+static const double kPaneWide = 288;
 /// The main thread's time a pass of the pane's rows may take, their first layouts in it: a quiet Mac adds several rows in
 /// one, and a busy one a row a pass.
 static const double kPassCpuMs = 8;
@@ -28,19 +28,9 @@ static const double kPassCpuMs = 8;
     NSStackView *column = MVPlaceColumn(@[back, _reading, _none], 8);
     [column setCustomSpacing:kHeadingGap afterView:back];
     [column setCustomSpacing:kHeadingGap afterView:_reading];
-    // a preset sets several conditions at once, each by the op as a row sets one, so that each goes back with the rest
-    _preset = [NSPopUpButton new];
-    _preset.identifier = @"devicePreset";
-    _preset.accessibilityLabel = MVWord(@"Presets");
-    _apply = MVPlaceButton(@"Apply", @"devicePresetApply", self, @selector(applyPreset:));
-    _presetName = MVSendField(@"devicePresetName", @"Name", @"Preset name", self, @selector(savePreset:));
-    _save = MVPlaceButton(@"Save Current", @"devicePresetSave", self, @selector(savePreset:));
-    _save.toolTip = MVWord(@"Saves what is changed now as a preset under this name");
-    [self showPresets:@[]];
     _ordered = [MVConditionRow rowsFor:self];
     _certificate = [[MVCertificateRow alloc] initWithPane:self];
-    // each heading with the rows it heads, on a card of their own as a grouped form's are; the presets, which a person
-    // makes once, last
+    // each heading with the rows it heads, on a card of their own as a grouped form's are
     NSMutableArray<NSMutableArray *> *groups = [NSMutableArray array];
     for (MVConditionRow *row in _ordered) {
       _rows[row.name] = row;
@@ -49,11 +39,6 @@ static const double kPassCpuMs = 8;
       // a CA trusted is how a proxy reads HTTPS: it stands under the proxy
       if ([row.name isEqual:@"proxy"]) [groups.lastObject addObject:_certificate];
     }
-    // the menu takes what the button leaves, as a preset's name is long
-    NSStackView *presets = MVPaneRow(@[_preset, _apply]);
-    presets.distribution = NSStackViewDistributionFill;
-    [_apply setContentHuggingPriority:NSLayoutPriorityDefaultHigh forOrientation:NSLayoutConstraintOrientationHorizontal];
-    [groups addObject:[@[MVPaneHeading(@"Presets"), presets, MVPaneRow(@[_presetName, _save])] mutableCopy]];
     // the first pass shows the pane's head; then, once it is first in a window, a heading and its card, and a row a step
     // after, each made as it comes: a row's switch or pop-up takes SwiftUI 5 to 14 ms of the main thread in a real hub
     _later = [self laterFor:groups in:column];
@@ -63,11 +48,11 @@ static const double kPassCpuMs = 8;
     _back.toolTip = MVWord(@"Restores what was changed here, as the device read it before");
     _changes = MVPaneNote(@"");
     MVHoldContent(_changes);
-    // its lines wrap at what the button leaves of the pane, not at the whole of it, or its second line is cut
-    _changes.preferredMaxLayoutWidth = kPaneWide - _back.fittingSize.width - kBeforeButton;
-    // what goes back, by name, and the pane's one button at its trailing edge, as a sheet's are
-    NSView *end = MVPlaceRow(_changes, @[_back]);
-    NSStackView *foot = MVPlaceColumn(@[MVSeparator(), _answer, end], 8);
+    _changes.preferredMaxLayoutWidth = kPaneWide;
+    // what goes back, by name, on a line of its own, and under it the presets and Restore All at the trailing edge, as a
+    // sheet's buttons stand: what a person does to the whole device, in sight however far the rows are scrolled
+    NSView *end = MVPlaceRow([NSView new], @[[self makePresets], _back]);
+    NSStackView *foot = MVPlaceColumn(@[MVSeparator(), _answer, _changes, end], 8);
     // the filter above the rows, in sight however far they are scrolled, as ⌘F puts the keyboard in it
     for (NSView *part in @[filter, scroll, foot]) {
       part.translatesAutoresizingMaskIntoConstraints = NO;
@@ -140,31 +125,6 @@ static const double kPassCpuMs = 8;
   if ([platform isEqual:_platform]) return;
   _platform = platform;
   for (MVConditionRow *row in _ordered) row.platform = platform;
-}
-
-/// The presets as the parent last said them, each by its name, its line under the pointer.
-- (void)showPresets:(NSArray *)presets {
-  NSString *chosen = _preset.selectedItem.representedObject;
-  [_preset removeAllItems];
-  for (NSDictionary *one in presets) {
-    if (![one isKindOfClass:NSDictionary.class] || ![one[@"name"] isKindOfClass:NSString.class]) continue;
-    [_preset addItemWithTitle:one[@"name"]];
-    _preset.lastItem.representedObject = one[@"name"];
-    _preset.lastItem.toolTip = [one[@"line"] description];
-  }
-  if (!_preset.numberOfItems) [_preset addItemWithTitle:MVWord(@"No preset saved")];
-  if (chosen) [_preset selectItemWithTitle:chosen];
-}
-
-- (void)applyPreset:(id)sender {
-  NSString *name = _preset.selectedItem.representedObject;
-  if (name) [self send:@"deviceSet" args:@{@"name": @"preset", @"value": name} asked:@{@"name": @"preset", @"value": name} saying:MVFormat(@"Applying %@", @[name])];
-}
-
-- (void)savePreset:(id)sender {
-  NSString *name = [_presetName.stringValue stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
-  if (!name.length) return [_answer show:@{@"ok": @NO, @"text": MVWord(@"Name the preset first")}];
-  [self send:@"deviceSet" args:@{@"name": @"preset", @"title": name} asked:@{@"name": @"preset"} saying:MVFormat(@"Saving %@", @[name])];
 }
 
 /// The rows changed here, by name, and the certificate where one put on from here is trusted.
@@ -248,8 +208,7 @@ static const double kPassCpuMs = 8;
   NSString *named = changed.count > 2 ? MVFormat(@"%@ and %@ more", @[changed.firstObject, @(changed.count - 1).stringValue]) : all;
   _changes.stringValue = changed.count ? MVFormat(@"Changed here: %@", @[named]) : MVWord(@"Nothing is changed here");
   _changes.toolTip = changed.count > 2 ? all : nil;
-  _apply.enabled = _preset.enabled = on && _preset.selectedItem.representedObject != nil;
-  _save.enabled = _presetName.enabled = on;
+  _presets.enabled = on;
 }
 
 /// The rows a change is on its way or queued for turn a spinner of their own: a row by its name, and for Restore All

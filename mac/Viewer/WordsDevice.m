@@ -127,9 +127,9 @@ const MVWordRow MVWordTableDevice[] = {
     {"Hides the settings this device does not have", "Bu cihazda olmayan ayarları gizler"},
     // presets: several conditions under one name
     {"Presets", "Hazır Ayarlar"},
-    {"Apply", "Uygula"},
     {"Preset name", "Hazır ayarın adı"},
-    {"Save Current", "Şu Ankini Kaydet"},
+    {"Save Current…", "Şu Ankini Kaydet…"},
+    {"Sets several conditions at once, or saves what is changed now", "Birkaç koşulu birden ayarlar ya da şu an değişmiş olanı kaydeder"},
     {"Saves what is changed now as a preset under this name", "Şu an değişmiş olanı bu adla bir hazır ayar olarak kaydeder"},
     {"No preset saved", "Hazır ayar yok"},
     {"Applying %@", "%@ uygulanıyor"},
