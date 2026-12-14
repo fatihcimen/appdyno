@@ -184,6 +184,15 @@ NSString *MVSaid(NSDictionary *said);
 - (void)heard:(NSDictionary *)run;
 @end
 
+/// Connect a Phone's card for appdyno's helper app on an iPhone: its team, and its build as it goes.
+@interface MVRunnerCard : NSObject
+@property(nonatomic, readonly) NSView *view;
+/// Its Build Helper App takes no colour, where the step above asks for it.
+@property(nonatomic) BOOL quiet;
+- (void)show:(NSDictionary *)guide;
+- (void)heard:(NSDictionary *)run;
+@end
+
 /// Connect a Phone: the phone's current step, moved on by what the parent reads of it.
 @interface MVConnectPane : NSView
 - (void)show:(NSDictionary *)guide;

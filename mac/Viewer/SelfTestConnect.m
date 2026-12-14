@@ -3,6 +3,7 @@
 #import "HubParts.h"
 #import "Place.h"
 #import "SelfTest.h"
+#import "Wait.h"
 #import "Words.h"
 
 static NSMutableArray<NSDictionary *> *gAsked;
@@ -47,7 +48,9 @@ static void checkAndroid(MVHub *hub) {
   look(hub, @{@"steps": @[],
               @"ready": @NO});
   MVCheck(@"connect: with nothing on USB it says the cable plainly", says(hub, @"Plug in your phone") && says(hub, @"Nothing shows on this Mac yet. A cable that only charges shows nothing, so try another one."), wordsOf(hub));
+  MVCheck(@"connect: and says it looks for a phone while none is seen", says(hub, @"Looking for a phone…"), wordsOf(hub));
   look(hub, android(@"samsung", NO, NO));
+  MVCheck(@"connect: a phone found, it looks no more", !says(hub, @"Looking for a phone…"), wordsOf(hub));
   MVCheck(@"connect: a Samsung is told where its Build number is", says(hub, @"Settings, About phone, Software information, Build number") && says(hub, @"Step 1 of 3"), wordsOf(hub));
   look(hub, android(@"google", NO, NO));
   MVCheck(@"connect: a Pixel is told its own way", says(hub, @"Settings, About phone, Build number"), wordsOf(hub));
@@ -115,13 +118,63 @@ static void checkIphone(MVHub *hub) {
   MVCheck(@"connect: Developer Mode says first that the phone restarts", says(hub, @"Your phone restarts when you turn this on.") && says(hub, @"Settings, Privacy & Security, Developer Mode."), wordsOf(hub));
 }
 
-static NSTextField *wifiField(MVHub *hub, NSString *name) {
+static NSView *named(MVHub *hub, NSString *name) {
   NSMutableArray<NSView *> *left = [NSMutableArray arrayWithObject:hub.room.window.contentView];
   for (NSUInteger at = 0; at < left.count; at++) {
-    if ([left[at].identifier isEqual:name]) return (NSTextField *)left[at];
+    if ([left[at].identifier isEqual:name]) return left[at];
     [left addObjectsFromArray:left[at].subviews];
   }
   return nil;
+}
+
+static NSTextField *wifiField(MVHub *hub, NSString *name) {
+  return (NSTextField *)named(hub, name);
+}
+
+/// The helper app's card: Xcode's teams by their names and ids, the one in use said by its name with a tick, and a build
+/// as a bar by its steps, each said as the build ends it, with Stop.
+static void checkRunner(MVHub *hub) {
+  NSDictionary *two = @{@"hand": @"ios",
+                        @"maker": @"apple",
+                        @"ready": @NO,
+                        @"serial": @"00008140-000A",
+                        @"steps": @[step(@"trust", YES, YES), step(@"developer-mode", YES, YES), step(@"signing", NO, YES)],
+                        @"teams": @[@{@"id": @"AAAAAAAAAA",
+                                      @"free": @YES,
+                                      @"name": @"Test Person (Personal Team)"},
+                                    @{@"id": @"BBBBBBBBBB",
+                                      @"free": @NO,
+                                      @"name": @"Test Company"}]};
+  look(hub, two);
+  NSPopUpButton *teams = (NSPopUpButton *)named(hub, @"teams");
+  NSArray<NSString *> *titles = teams.itemTitles;
+  MVCheck(@"connect: Xcode's teams are said by their names, each with its id", [titles isEqual:@[@"Test Person (Personal Team) (AAAAAAAAAA)", @"Test Company (BBBBBBBBBB)"]], titles.description);
+  [teams selectItemAtIndex:1];
+  NSDictionary *used = clicked(hub, @"run:team");
+  MVCheck(@"connect: Use This Team sends the team's id, not its name", [used[@"name"] isEqual:@"team"] && [used[@"team"] isEqual:@"BBBBBBBBBB"], used.description);
+  MVCheck(@"connect: with none in use, none is said to be", ![wordsOf(hub) containsString:MVFormat(@"Using %@", @[@"Test Company"])], wordsOf(hub));
+  NSMutableDictionary *kept = [two mutableCopy];
+  kept[@"team"] = @"BBBBBBBBBB";
+  look(hub, kept);
+  MVCheck(@"connect: the team in use is said by its name, with a tick", [wordsOf(hub) containsString:MVFormat(@"Using %@", @[@"Test Company"])] && [teams.titleOfSelectedItem isEqual:titles[1]], wordsOf(hub));
+  MVWaitView *wait = (MVWaitView *)named(hub, @"runnerWait");
+  [hub showClients:@{@"run": @{@"name": @"runner", @"started": @YES, @"command": @"appdyno ios build"}}];
+  MVPump(0.1);
+  NSString *first = wait.words;
+  double atFirst = wait.part;
+  BOOL held = !((NSButton *)named(hub, @"run:runner")).enabled;
+  [hub showClients:@{@"run": @{@"name": @"runner", @"text": @"simulator: /x/sim\n"}}];
+  [hub showClients:@{@"run": @{@"name": @"runner", @"text": @"device: /x/dev\nolder builds"}}];
+  MVPump(0.1);
+  NSString *third = wait.words;
+  double atThird = wait.part;
+  NSString *said = [NSString stringWithFormat:@"%@ at %.2f, then %@ at %.2f", first, atFirst, third, atThird];
+  MVCheck(@"connect: a build says its step, of how many, as a bar that moves by steps", !wait.hidden && held && [first isEqual:MVFormat(@"%@, step %@ of %@", @[MVWord(@"Building for simulators"), @"1", @"4"])] && atFirst == 0 && [third isEqual:MVFormat(@"%@, step %@ of %@", @[MVWord(@"Removing older builds"), @"3", @"4"])] && atThird == 0.5, said);
+  NSDictionary *stop = clicked(hub, @"runnerStop");
+  MVCheck(@"connect: and Stop stops it", [stop[@"name"] isEqual:@"runner"] && [stop[@"stop"] boolValue], stop.description);
+  [hub showClients:@{@"run": @{@"name": @"runner", @"code": @1}}];
+  MVPump(0.1);
+  MVCheck(@"connect: a build ended takes its bar away", wait.hidden && ((NSButton *)named(hub, @"run:runner")).enabled, nil);
 }
 
 static void checkWifi(MVHub *hub) {
@@ -375,6 +428,7 @@ void MVCheckConnect(void) {
   checkXiaomiSwitches(hub);
   checkNeeds(hub);
   checkIphone(hub);
+  checkRunner(hub);
   checkWifi(hub);
   checkAdb(hub);
   checkDone(hub);

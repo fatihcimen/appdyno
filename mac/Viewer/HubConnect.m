@@ -2,12 +2,13 @@
 // only, moved on by what the parent reads of the phone. Nothing here is a gate: where the Mac cannot see a step done, a
 // person says so by a word, and every other part of the hub stays open meanwhile.
 #import "Place.h"
+#import "Wait.h"
 #import "Window.h"
 #import "Words.h"
 
 // while this place shows; nothing looks at a phone while it does not
 static const double kLookSeconds = 3;
-static const double kPictureWide = 216, kPictureTall = 196, kWashShare = 0.46, kWashInset = 12, kSlideFrom = 14;
+static const double kPictureWide = 216, kPictureTall = 196, kWashShare = 0.46, kWashInset = 12, kSlideFrom = 14, kLookingWide = 300;
 
 /// What a phone of this maker calls a place, for the two steps that differ.
 static NSString *placeOn(NSString *step, NSString *maker) {
@@ -40,14 +41,14 @@ static NSArray<NSString *> *wordsOf(NSString *step, NSString *maker) {
   MVStepPicture *_picture;
   NSTextField *_count, *_title, *_say, *_where, *_more;
   NSButton *_terms, *_back, *_toClients, *_detailsOfGet, *_startClients, *_startHelp;
-  MVAccentButton *_get, *_next, *_open, *_build;
+  MVAccentButton *_get, *_next, *_open;
   NSStackView *_body, *_termsLine;
   MVStepper *_ticks, *_started;
-  NSView *_ticksCard, *_runnerCard, *_gotCard;
+  NSView *_ticksCard, *_gotCard;
   NSTextField *_gotText;
-  NSTextField *_runnerLines, *_runnerSays, *_noTeam;
-  NSPopUpButton *_teams;
-  NSView *_teamRow;
+  MVRunnerCard *_runner;
+  /// While no phone is seen: a person plugs one in, and the place says it looks.
+  MVWaitView *_looking;
   MVWifiCard *_wifi;
   NSMutableSet<NSString *> *_passed, *_unready;
   NSDictionary *_guide;
@@ -65,7 +66,8 @@ static NSArray<NSString *> *wordsOf(NSString *step, NSString *maker) {
     _startHelp = MVPlaceButton(@"Open Help", @"startHelp", self, @selector(toHelp:));
     NSView *head = MVPlaceHead(@"cable.connector", MVHueTile(1), @"Connect a Phone", @"Plug it in, and this window takes you through the rest.");
     _wifi = [MVWifiCard new];
-    NSStackView *column = MVPlaceColumn(@[head, [self stepCard], [self ticks], [self runnerCard], _wifi.view, [self otherWays], [self startedCard]], 16);
+    _runner = [MVRunnerCard new];
+    NSStackView *column = MVPlaceColumn(@[head, [self stepCard], [self ticks], _runner.view, _wifi.view, [self otherWays], [self startedCard]], 16);
     NSScrollView *page = MVPlacePage(column);
     page.frame = self.bounds;
     page.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
@@ -96,7 +98,9 @@ static NSArray<NSString *> *wordsOf(NSString *step, NSString *maker) {
   _gotText = MVCodeText(@"");
   _gotCard = MVCard(_gotText, 8);
   _gotCard.hidden = YES;
-  _body = MVPlaceColumn(@[_count, _title, _say, _where, _more, buttons, _termsLine, _gotCard], 6);
+  _looking = MVNewWait(MVStyleSub, kLookingWide);
+  _looking.words = MVWord(@"Looking for a phone…");
+  _body = MVPlaceColumn(@[_count, _title, _say, _where, _more, _looking, buttons, _termsLine, _gotCard], 6);
   [_body setCustomSpacing:12 afterView:_more];
   NSView *all = [NSView new];
   for (NSView *part in @[wash, _picture, _body]) {
@@ -129,22 +133,6 @@ static NSArray<NSString *> *wordsOf(NSString *step, NSString *maker) {
   _ticks = MVNewStepper();
   _ticksCard = MVCard(_ticks, 8);
   return _ticksCard;
-}
-
-- (NSView *)runnerCard {
-  _runnerLines = MVParagraph(@"", MVStyleSub);
-  // what the runner's checks found, as a tool says it
-  MVHoldContent(_runnerLines);
-  _build = MVPlacePrimary(@"Build Helper App", @"run:runner", self, @selector(buildRunner:));
-  NSView *head = MVPlaceRow(MVText(@"appdyno's Helper App", MVStyleStrong), @[_build]);
-  _runnerSays = MVParagraph(@"To drive an iPhone by its screen, appdyno puts a small helper app on it. That takes Xcode and a signing team.", MVStyleCallout);
-  // where Xcode holds more than one team, the person chooses: none is guessed
-  _teams = [NSPopUpButton new];
-  _teams.identifier = @"teams";
-  _teamRow = MVPlaceRow(_teams, @[MVPlaceButton(@"Use This Team", @"run:team", self, @selector(useTeam:))]);
-  _noTeam = MVParagraph(@"Add an Apple ID in Xcode, Settings, Accounts. A free one will do.", MVStyleSub);
-  _runnerCard = MVCard(MVPlaceColumn(@[head, _runnerSays, _teamRow, _noTeam, _runnerLines], 6), 12);
-  return _runnerCard;
 }
 
 - (NSView *)otherWays {
@@ -240,8 +228,10 @@ static NSArray<NSString *> *wordsOf(NSString *step, NSString *maker) {
   _next.hidden = !unseen;
   _back.hidden = !unseen || !_passed.count;
   _open.hidden = _toClients.hidden = ![step isEqual:@"ready"];
+  // no phone seen yet, or none plugged in: the place looks, every few seconds while it shows
+  _looking.hidden = ![step isEqual:@"plug"];
   // one colour on a screen: the runner takes it only where nothing else asks for it
-  _build.quiet = !_next.hidden || !_get.hidden || !_open.hidden;
+  _runner.quiet = !_next.hidden || !_get.hidden || !_open.hidden;
   [self drawLists];
   if (!moved) return;
   MVSlideIn(_body, kSlideFrom);
@@ -260,17 +250,7 @@ static NSArray<NSString *> *wordsOf(NSString *step, NSString *maker) {
   }
   [_ticks showItems:items];
   _ticksCard.hidden = steps.count == 0;
-  _runnerCard.hidden = ![_guide[@"maker"] isEqual:@"apple"];
-  NSMutableArray<NSString *> *lines = [NSMutableArray array];
-  for (NSDictionary *check in _guide[@"runner"]) [lines addObject:[NSString stringWithFormat:@"%@: %@", check[@"name"], check[@"detail"]]];
-  _runnerLines.stringValue = [lines componentsJoinedByString:@"\n"];
-  _runnerLines.hidden = lines.count == 0;
-  // a phone driven with nothing installed needs the helper app only to be measured
-  _runnerSays.stringValue = MVWord([_guide[@"drive"] isEqual:@"bare"] ? @"For measuring. This iPhone is driven with nothing installed: reads and touches work. Measuring needs appdyno's helper app, signed with your team." : @"To drive an iPhone by its screen, appdyno puts a small helper app on it. That takes Xcode and a signing team.");
-  NSArray *teams = [_guide[@"teams"] isKindOfClass:NSArray.class] ? _guide[@"teams"] : nil;
-  _noTeam.hidden = !teams || teams.count > 0;
-  _teamRow.hidden = teams.count < 2;
-  [self showTeams:[teams valueForKey:@"id"] kept:_guide[@"team"]];
+  [_runner show:_guide ?: @{}];
   NSArray<NSNumber *> *ticked = @[@(self.hasDevice), @([_guide[@"client"] boolValue]), @([_guide[@"prompt"] boolValue])];
   NSUInteger now = [ticked indexOfObject:@NO];
   NSArray<NSString *> *titles = @[@"Add a device", @"Connect an AI client", @"Try a prompt"];
@@ -290,23 +270,10 @@ static NSArray<NSString *> *wordsOf(NSString *step, NSString *maker) {
   [self drawLists];
 }
 
-/// Xcode's teams by their ids, the kept one chosen.
-- (void)showTeams:(NSArray<NSString *> *)ids kept:(id)kept {
-  if (![_teams.itemTitles isEqual:ids ?: @[]]) {
-    [_teams removeAllItems];
-    [_teams addItemsWithTitles:ids ?: @[]];
-  }
-  if ([kept isKindOfClass:NSString.class] && [ids containsObject:kept]) [_teams selectItemWithTitle:kept];
-}
-
-- (void)useTeam:(id)sender {
-  NSString *team = _teams.titleOfSelectedItem;
-  if (team) MVAskClients(@"run", @{@"name": @"team", @"team": team});
-}
-
 /// What was run from here came to an end: the next look says what it changed.
 - (void)heard:(NSDictionary *)run {
   [_wifi heard:run];
+  [_runner heard:run];
   // a team chosen or a runner signed moves the steps on
   if (([run[@"name"] isEqual:@"team"] || [run[@"name"] isEqual:@"runner"]) && run[@"code"]) MVAskClients(@"connect", @{@"fresh": @YES});
   if (![run[@"name"] isEqual:@"adb"]) return;
@@ -334,10 +301,6 @@ static NSArray<NSString *> *wordsOf(NSString *step, NSString *maker) {
 
 - (void)getAdb:(id)sender {
   MVAskClients(@"run", @{@"name": @"adb"});
-}
-
-- (void)buildRunner:(id)sender {
-  MVAskClients(@"run", @{@"name": @"runner"});
 }
 
 - (void)stepNext:(id)sender {
