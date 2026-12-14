@@ -278,7 +278,8 @@ static MVRow *sayRow(NSString *kind, NSString *title, NSString *detail, NSString
     page.wantsLayer = YES;
     MVFade(page.layer, 0, 1, kPlaceSeconds);
   }]);
-  [_list selectKey:_placeKey];
+  // a page no row names keeps the device's row chosen, as the device stays behind it
+  [_list selectKey:listed == NSNotFound ? _shown[@"id"] : _placeKey];
   // a place says its own name, large, at the head of its page
   [_bare setName:@"" about:nil];
   [((MVRoomView *)_room).backdrop showPlace:listed == NSNotFound ? 0 : (NSInteger)listed + 1];

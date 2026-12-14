@@ -1,8 +1,8 @@
 // The first run in the hub's room, kept behind with its hub: the room's own button by what this Mac holds, each step
 // ticked by where it was done, the welcome standing once in the first empty room with its three steps there from the
-// start, each a real click that takes the hub where it says, Skip, Help → Welcome over a device that stays chosen, and
-// Turkish down to what VoiceOver says of a button. Each sets the first run it needs: nothing here hangs on what this
-// Mac's defaults met.
+// start, each a real click that takes the hub where it says, Skip, Help → Welcome over a device that stays chosen, its
+// row too, and Turkish down to what VoiceOver says of a button. Each sets the first run it needs: nothing here hangs on
+// what this Mac's defaults met.
 #import "Defaults.h"
 #import "FirstRun.h"
 #import "HubParts.h"
@@ -209,7 +209,7 @@ static void checkOverDevice(void) {
   [hub openWelcome:nil];
   MVPump(0.3);
   NSArray *letGo = [emitted filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"action == 'select' AND serial == nil"]];
-  MVCheck(@"welcome: Help → Welcome stands over a device that runs, which stays chosen behind it", hub.welcomePage && [hub.chosen isEqual:@"Ran"] && !letGo.count, emitted.description);
+  MVCheck(@"welcome: Help → Welcome stands over a device that runs, which stays chosen behind it, its row too", hub.welcomePage && [hub.chosen isEqual:@"Ran"] && !letGo.count && [[[hub valueForKey:@"_list"] valueForKey:@"_chosenKey"] isEqual:@"Ran"], emitted.description);
   [hub skipWelcome:nil];
   MVPump(0.3);
   MVCheck(@"welcome: and Skip gives the room back to it", !hub.welcomePage && hub.placeShown == nil && [hub.chosen isEqual:@"Ran"], hub.chosen);
