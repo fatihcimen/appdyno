@@ -9,10 +9,9 @@ import {
   figmaPicture,
   forgetFigmaFrames,
   keptFigmaFrames,
-  lastFigmaAnswer,
   readFigmaFrame,
-  waitWords,
 } from '../src/design/figma-api.js';
+import { lastFigmaAnswer, waitWords } from '../src/design/figma-call.js';
 import { figmaWays, type FigmaWays } from '../src/design/figma-given.js';
 import { figmaDir } from '../src/design/figma-token.js';
 import { fakeKeychain } from './figma-keychain.js';
