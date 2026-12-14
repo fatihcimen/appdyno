@@ -3,7 +3,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { callSignal, cancelled, must, type Device } from '@appdyno/core';
 import { afterAll, describe, expect, it, vi } from 'vitest';
-import { NOT_SHAKEN, stamp, windowControls, windowLook } from '../src/controls.js';
+import {
+  NOT_SHAKEN,
+  SCREENSHOT_FOLDER_GONE,
+  stamp,
+  windowControls,
+  windowLook,
+} from '../src/controls.js';
 import { MEASURE_YOURS, WAKE_AND_OPEN, type MeasureWords } from '../src/measures.js';
 import { DEFAULT_POLICY, PROBE_HINT } from '@appdyno/ops';
 import { fakeTimed } from '@appdyno/testing/fake-time.js';
@@ -144,6 +150,25 @@ describe("a window's captures", () => {
       file: copied.file,
     });
     expect(told.filter((m) => m.op === 'note')).toEqual([]);
+  });
+
+  it('saves to the folder chosen in Settings, else to the Desktop, saying why, and makes no folder', async () => {
+    const { mkdirSync, readdirSync } = await import('node:fs');
+    const shots = join(home, 'Shots');
+    mkdirSync(shots, { recursive: true });
+    mkdirSync(join(home, 'Desktop'), { recursive: true });
+    const { controls, told } = fixture('ios');
+    const toast = () => told.find((m) => m.op === 'toast') as { text: string; file: string };
+    controls.onWindow({ op: 'control', name: 'screenshot', folder: shots });
+    await vi.waitFor(() => expect(toast()).toBeDefined(), WAIT);
+    expect(readdirSync(shots)).toContain(toast().file.split('/').at(-1));
+    expect(toast().text).toBe('Saved to Shots');
+    told.length = 0;
+    controls.onWindow({ op: 'control', name: 'screenshot', folder: join(home, 'gone') });
+    await vi.waitFor(() => expect(toast()).toBeDefined(), WAIT);
+    expect(toast().file).toContain(join(home, 'Desktop'));
+    expect(toast().text).toBe(`Saved to the Desktop: ${SCREENSHOT_FOLDER_GONE}`);
+    expect(existsSync(join(home, 'gone'))).toBe(false);
   });
 
   it('shakes what its driver can shake, and says where it cannot', async () => {

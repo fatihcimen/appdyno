@@ -30,8 +30,11 @@ export type Control =
         | 'replayStop'
         | 'shake';
     }
-  /** Saved to the Desktop, as ⌘S saves; copied as well where a person set `screenshotCopies` in the app's defaults. */
-  | { name: 'screenshot'; copy?: boolean }
+  /**
+   * Saved as ⌘S saves: to `folder`, the one a person chose in Settings, where the hub finds it one to write to, else the
+   * Desktop; copied as well where a person chose that there.
+   */
+  | { name: 'screenshot'; copy?: boolean; folder?: string }
   | {
       name: 'deviceSet' | 'deviceLocation' | 'deviceRestore' | 'push';
       args: Record<string, unknown>;

@@ -1,6 +1,6 @@
-import { rmSync, writeFileSync } from 'node:fs';
+import { accessSync, constants, rmSync, statSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, isAbsolute, join } from 'node:path';
 import { pause, safeName, swipeThrough, SYSTEM_SWIPES } from '@appdyno/core';
 import type {
   AppEntry,
@@ -132,21 +132,54 @@ function windowTurns(
 }
 
 /**
- * A screenshot to the Desktop, as ⌘S saves, and to the pasteboard as well where `alsoCopy`; or to the pasteboard only.
+ * The folder a person chose in Settings for screenshots, where it is one now: an absolute path to a folder there that
+ * may be written to. It comes from a window, so nothing else is taken, and no folder is ever made for it.
  */
-async function screenshotOf(parts: WindowParts, copyOnly: boolean, alsoCopy = false) {
+export function screenshotFolder(chosen: unknown): string | undefined {
+  if (typeof chosen !== 'string' || !isAbsolute(chosen)) return undefined;
+  try {
+    if (!statSync(chosen).isDirectory()) return undefined;
+    accessSync(chosen, constants.W_OK);
+    return chosen;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Where a screenshot went, as its toast says it: the folder chosen, or the Desktop, and why where one was chosen. */
+export function savedWords(chosen: unknown, folder: string | undefined, copied: boolean) {
+  if (folder) return `Saved to ${basename(folder)}${copied ? ' and copied' : ''}`;
+  const desktop = copied ? 'Saved to the Desktop and copied' : 'Saved to the Desktop';
+  return chosen === undefined ? desktop : `${desktop}: ${SCREENSHOT_FOLDER_GONE}`;
+}
+
+/** Why a screenshot went to the Desktop where a person chose another folder. */
+export const SCREENSHOT_FOLDER_GONE =
+  'the folder chosen in Settings is gone or cannot be written to';
+
+/**
+ * A screenshot to the folder chosen in Settings, else the Desktop, as ⌘S saves, and to the pasteboard as well where
+ * `alsoCopy`; or to the pasteboard only.
+ */
+async function screenshotOf(
+  parts: WindowParts,
+  copyOnly: boolean,
+  alsoCopy = false,
+  chosen?: unknown,
+) {
   const { device, hardware, session, ready, result, stem } = parts;
   // no agent is started for what the device can answer without one
   const own = await device.mirror.screenshot?.('png');
   if (!own) await ready();
   const { data } = own ?? (await device.screenshot({ format: 'png' }));
+  const folder = screenshotFolder(chosen);
   const file = copyOnly
     ? join(tmpdir(), `${fileName(device, hardware)}-${process.pid}.png`)
-    : join(homedir(), 'Desktop', `${stem()}.png`);
+    : join(folder ?? join(homedir(), 'Desktop'), `${stem()}.png`);
   writeFileSync(file, data, { mode: 0o600 });
   if (copyOnly || alsoCopy) session().tell({ op: 'copied', file });
   if (!copyOnly) {
-    result(alsoCopy ? 'Saved to the Desktop and copied' : 'Saved to the Desktop', file);
+    result(savedWords(chosen, folder, alsoCopy), file);
     return;
   }
   // the file is gone in 2 s: nothing to show in Finder
@@ -309,7 +342,8 @@ export function windowControls(
       else if (m.name === 'measureAgain') trying(perf.again);
       else if (m.name === 'measureStop') perf.stop();
       else if (m.name === 'dashboard') trying(measures.dashboard);
-      else if (m.name === 'screenshot') trying(() => screenshotOf(parts, false, m.copy === true));
+      else if (m.name === 'screenshot')
+        trying(() => screenshotOf(parts, false, m.copy === true, m.folder));
       else if (m.name === 'copy') trying(() => screenshotOf(parts, true));
       else if (m.name === 'shake') trying(() => shaken(device, result));
     },
