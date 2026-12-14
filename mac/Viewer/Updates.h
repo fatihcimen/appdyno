@@ -1,5 +1,5 @@
-// What the hub's window and the app's own process say to each other of updates, each a process of its own: the app's
-// looks for a release and is what installs one; the window is where a person sees it.
+// What the hub's window and the app's own process say to each other, each a process of its own: of updates, where the
+// app's looks for a release and is what installs one and the window is where a person sees it; and of Settings.
 #import <Foundation/Foundation.h>
 
 @class NSAlert;
@@ -23,6 +23,14 @@ static NSString *const MVUpdateWindowUp = @"dev.appdyno.app.windowUp";
 /// The app's own preferences, where a person's choice is kept: on unless turned off.
 static NSString *const MVAppDomain = @"dev.appdyno.app";
 static NSString *const MVUpdatesByItself = @"checkForUpdatesAutomatically";
+/// A choice made in Settings, said to the app's other processes as it is made: `key`, `value` where it has one, `pid`.
+static NSString *const MVChoiceChanged = @"dev.appdyno.app.choiceChanged";
+/// Where a device chosen from the menu bar's item opens: `window`, a window of its own; any other, in the hub.
+static NSString *const MVMenuOpensIn = @"menuBarOpensDevicesIn";
+/// The menu bar's item asks the hub's window to choose a device, `serial`, and come forward.
+static NSString *const MVHubShowDevice = @"dev.appdyno.app.showDevice";
+/// And to show Settings.
+static NSString *const MVHubShowSettings = @"dev.appdyno.app.showSettings";
 
 /// What `appdyno update --check` said, as a person is told it: `title`, `text`, and `offer`, the version, where one is;
 /// `latest`, where a newer one is out and this copy cannot have it as it stands; `details`, all it said, where it failed.

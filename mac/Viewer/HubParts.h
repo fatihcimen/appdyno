@@ -119,8 +119,9 @@ NSString *MVProblemWords(NSDictionary *problem);
   NSArray<NSDictionary *> *_devices;
   NSArray *_kinds;
   NSMutableSet<NSString *> *_folds;
-  /// A device asked to start, said so until it runs, and one just made, chosen once it is listed.
-  NSString *_starting, *_made;
+  /// A device asked to start, said so until it runs, and one just made, chosen once it is listed; and one the menu bar's
+  /// item chose before the hub listed it, by its serial.
+  NSString *_starting, *_made, *_wanted;
   /// When it was asked to start: the room and its row count how long it has taken from here.
   NSDate *_startingSince;
   NSView *_room;
@@ -215,6 +216,8 @@ NSString *MVProblemWords(NSDictionary *problem);
 - (nullable NSString *)chosenSerial;
 /// A device kept ready stands, as a click on its row stands it.
 - (void)bringForward:(NSString *)serial;
+/// The same, for the menu bar's item, whose choice may come before the hub lists the device: chosen once it is listed.
+- (void)want:(NSString *)serial;
 - (void)askNew:(NSButton *)sender;
 - (void)startClicked:(nullable id)sender;
 - (void)besideClicked:(nullable id)sender;
@@ -227,6 +230,7 @@ NSString *MVProblemWords(NSDictionary *problem);
 - (void)control:(nullable id)sender;
 - (void)heardMade:(NSDictionary *)made;
 - (void)chooseMade;
+- (void)chooseWanted;
 - (MVWaitView *)startWait:(MVWaitView *)wait;
 - (void)stopStarting:(nullable id)sender;
 - (void)rowPressed:(MVRow *)row;

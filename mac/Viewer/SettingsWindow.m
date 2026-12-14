@@ -1,0 +1,248 @@
+// Settings' window, as a Mac's own: a toolbar of its panes, the window titled by the pane shown and as tall as it, the
+// pane last shown shown again as it opens, ⌘, from any of the app's windows. A switch is at once: nothing slides.
+#import "Choices.h"
+#import "Defaults.h"
+#import "Figma.h"
+#import "Place.h"
+#import "SettingsParts.h"
+#import "Words.h"
+
+NSString *const MVSettingsGeneral = @"general", *const MVSettingsWindow = @"window", *const MVSettingsText = @"text", *const MVSettingsFigma = @"figma";
+/// Settings' width, its margins, the column its controls stand in, and the room before a group and under a box's title.
+static const double kWide = 540, kMargin = 20, kColumn = 340, kGroupRoom = 14, kBoxIndent = 20;
+/// The pane shown last, kept by the window's own process.
+static NSString *const kLastPane = @"settingsPane";
+/// A box's tag: the note under it starts where its title does.
+static const NSInteger kBoxTag = 0x626f78;
+
+/// Each pane's name in the toolbar and the title, and its symbol.
+static NSDictionary<NSString *, NSArray<NSString *> *> *panes(void) {
+  return @{MVSettingsGeneral: @[@"General", @"gearshape"],
+           MVSettingsWindow: @[@"Window", @"macwindow"],
+           MVSettingsText: @[@"Text", @"textformat.size"],
+           MVSettingsFigma: @[@"Figma", @"paintpalette"]};
+}
+
+static NSArray<NSString *> *order(void) {
+  return @[MVSettingsGeneral, MVSettingsWindow, MVSettingsText, MVSettingsFigma];
+}
+
+NSTextField *MVSettingsName(NSString *english) {
+  NSTextField *name = [NSTextField labelWithString:MVWord(english)];
+  name.alignment = NSTextAlignmentRight;
+  return name;
+}
+
+NSTextField *MVSettingsNote(NSString *english) {
+  NSTextField *note = [NSTextField wrappingLabelWithString:MVWord(english)];
+  note.font = [NSFont systemFontOfSize:NSFont.smallSystemFontSize];
+  note.textColor = NSColor.secondaryLabelColor;
+  note.preferredMaxLayoutWidth = kColumn - kBoxIndent;
+  [note.widthAnchor constraintEqualToConstant:kColumn - kBoxIndent].active = YES;
+  return note;
+}
+
+NSButton *MVSettingsBox(NSString *english, NSString *identifier, id target, SEL action) {
+  NSButton *box = [NSButton checkboxWithTitle:MVWord(english) target:target action:action];
+  box.identifier = identifier;
+  box.tag = kBoxTag;
+  return box;
+}
+
+NSButton *MVSettingsButton(NSString *english, NSString *identifier, id target, SEL action) {
+  NSButton *button = [NSButton buttonWithTitle:MVWord(english) target:target action:action];
+  button.identifier = identifier;
+  return button;
+}
+
+NSPopUpButton *MVSettingsPopUp(NSArray<NSString *> *english, NSString *identifier, id target, SEL action) {
+  NSPopUpButton *popUp = [[NSPopUpButton alloc] initWithFrame:NSZeroRect pullsDown:NO];
+  for (NSString *one in english) [popUp addItemWithTitle:MVWord(one)];
+  popUp.target = target;
+  popUp.action = action;
+  popUp.identifier = identifier;
+  return popUp;
+}
+
+void MVSettingsTick(NSButton *box, BOOL on) {
+  box.state = on ? NSControlStateValueOn : NSControlStateValueOff;
+}
+
+NSView *MVSettingsPage(NSArray<NSArray *> *rows) {
+  NSMutableArray<NSArray<NSView *> *> *cells = [NSMutableArray array];
+  for (NSArray *row in rows) [cells addObject:@[[row.firstObject isKindOfClass:NSView.class] ? row.firstObject : NSGridCell.emptyContentView, row.lastObject]];
+  NSGridView *grid = [NSGridView gridViewWithViews:cells];
+  grid.columnSpacing = 8;
+  grid.rowSpacing = 6;
+  grid.rowAlignment = NSGridRowAlignmentFirstBaseline;
+  [grid columnAtIndex:0].xPlacement = NSGridCellPlacementTrailing;
+  [grid columnAtIndex:1].width = kColumn;
+  NSView *before = nil;
+  for (NSUInteger i = 0; i < rows.count; i++) {
+    NSView *control = rows[i].lastObject;
+    // a new group stands apart from the one before; a note under a box starts where the box's title does
+    if ([rows[i].firstObject isKindOfClass:NSView.class] && i) [grid rowAtIndex:i].topPadding = kGroupRoom;
+    BOOL note = [control isKindOfClass:NSTextField.class] && !((NSTextField *)control).isEditable;
+    if (note && before.tag == kBoxTag) {
+      NSGridCell *under = [grid cellForView:control];
+      under.xPlacement = NSGridCellPlacementNone;
+      under.customPlacementConstraints = @[[control.leadingAnchor constraintEqualToAnchor:before.leadingAnchor constant:kBoxIndent]];
+    }
+    before = control;
+  }
+  grid.translatesAutoresizingMaskIntoConstraints = NO;
+  NSView *page = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, kWide, 100)];
+  [page addSubview:grid];
+  [NSLayoutConstraint activateConstraints:@[
+    [grid.topAnchor constraintEqualToAnchor:page.topAnchor
+                                   constant:kMargin],
+    [grid.bottomAnchor constraintEqualToAnchor:page.bottomAnchor
+                                      constant:-kMargin],
+    [grid.centerXAnchor constraintEqualToAnchor:page.centerXAnchor],
+    [page.widthAnchor constraintEqualToConstant:kWide],
+  ]];
+  return page;
+}
+
+@interface MVSettings () <NSToolbarDelegate>
+@property(nonatomic, readwrite) BOOL noticesOn;
+@end
+
+BOOL MVSettingsHeard(NSDictionary *message) {
+  if ([message[@"figma"] isKindOfClass:NSDictionary.class]) [MVFigma.shared heard:message[@"figma"]];
+  else if ([message[@"notices"] isKindOfClass:NSNumber.class]) MVSettings.shared.noticesOn = [message[@"notices"] boolValue];
+  else return NO;
+  return YES;
+}
+
+@implementation MVSettings {
+  MVOffscreenWindow *_window;
+  NSMutableDictionary<NSString *, id<MVSettingsPane>> *_made;
+  NSString *_pane;
+}
+
++ (instancetype)shared {
+  static MVSettings *one;
+  static dispatch_once_t once;
+  dispatch_once(&once, ^{
+    one = [MVSettings new];
+  });
+  return one;
+}
+
+- (instancetype)init {
+  if ((self = [super init])) {
+    // a hub started with them off says so as it starts; any window asks its parent as Settings shows
+    _noticesOn = ![NSProcessInfo.processInfo.arguments containsObject:@"--notices-off"];
+    NSString *last = MVPlaceIsBehind() ? nil : [MVDefaults() stringForKey:kLastPane];
+    _pane = [order() containsObject:last] ? last : MVSettingsGeneral;
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(chosen:) name:MVChoicesChanged object:nil];
+  }
+  return self;
+}
+
+- (NSWindow *)window {
+  return _window;
+}
+
+- (NSString *)pane {
+  return _pane;
+}
+
+- (void)setNoticesOn:(BOOL)on {
+  _noticesOn = on;
+  [NSNotificationCenter.defaultCenter postNotificationName:MVChoicesChanged object:@"notices"];
+}
+
+- (void)show {
+  if (!_window) [self make];
+  [self showPane:_pane];
+  // what the parent keeps is asked of it each time: a terminal may have changed it meanwhile
+  MVEmit(@{@"op": @"hub", @"action": @"notices"});
+  MVFigmaAsk(@"status", nil);
+  MVPresent(_window, MVPlaceIsBehind() ? MVShowBehind : MVShowFocused);
+}
+
+- (id<MVSettingsPane>)paneNamed:(NSString *)name {
+  id<MVSettingsPane> pane = _made[name];
+  if (pane) return pane;
+  NSDictionary<NSString *, Class> *kinds = @{MVSettingsGeneral: MVGeneralSettings.class, MVSettingsWindow: MVWindowSettings.class, MVSettingsText: MVTextSettings.class, MVSettingsFigma: MVFigmaSettings.class};
+  pane = [kinds[name] new];
+  _made[name] = pane;
+  return pane;
+}
+
+/// A pane at once: the window as tall as it, its top where it stood, and titled by it.
+- (void)showPane:(NSString *)name {
+  if (![order() containsObject:name]) return;
+  if (!_window) [self make];
+  _pane = name;
+  if (!MVPlaceIsBehind()) [MVDefaults() setObject:name forKey:kLastPane];
+  id<MVSettingsPane> pane = [self paneNamed:name];
+  [pane refresh];
+  NSView *view = pane.view;
+  _window.toolbar.selectedItemIdentifier = name;
+  _window.title = MVWord(panes()[name][0]);
+  if (_window.contentView != view) _window.contentView = view;
+  [self fit];
+}
+
+/// As tall as the pane shown, its top where it stood.
+- (void)fit {
+  NSRect was = _window.frame;
+  NSRect frame = [_window frameRectForContentRect:NSMakeRect(0, 0, kWide, _window.contentView.fittingSize.height)];
+  if (NSEqualSizes(frame.size, was.size)) return;
+  frame.origin = NSMakePoint(NSMinX(was), NSMaxY(was) - NSHeight(frame));
+  [_window setFrame:frame display:YES animate:NO];
+}
+
+- (void)paneClicked:(NSToolbarItem *)item {
+  [self showPane:item.itemIdentifier];
+}
+
+/// A choice changed here or in another of the app's windows: the pane shown says how it stands now.
+- (void)chosen:(NSNotification *)note {
+  if (!_window) return;
+  [_made[_pane] refresh];
+  [self fit];
+}
+
+- (void)make {
+  _made = [NSMutableDictionary dictionary];
+  _window = [[MVOffscreenWindow alloc] initWithContentRect:NSMakeRect(0, 0, kWide, 160) styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable backing:NSBackingStoreBuffered defer:NO];
+  _window.identifier = @"appdynoSettings";
+  _window.releasedWhenClosed = NO;
+  _window.offscreen = MVPlaceIsBehind();
+  _window.toolbarStyle = NSWindowToolbarStylePreference;
+  NSToolbar *bar = [[NSToolbar alloc] initWithIdentifier:@"appdynoSettings"];
+  bar.delegate = self;
+  bar.displayMode = NSToolbarDisplayModeIconAndLabel;
+  bar.allowsUserCustomization = NO;
+  _window.toolbar = bar;
+  [_window center];
+}
+
+- (NSArray<NSToolbarItemIdentifier> *)toolbarDefaultItemIdentifiers:(NSToolbar *)toolbar {
+  return order();
+}
+
+- (NSArray<NSToolbarItemIdentifier> *)toolbarAllowedItemIdentifiers:(NSToolbar *)toolbar {
+  return order();
+}
+
+- (NSArray<NSToolbarItemIdentifier> *)toolbarSelectableItemIdentifiers:(NSToolbar *)toolbar {
+  return order();
+}
+
+- (NSToolbarItem *)toolbar:(NSToolbar *)toolbar itemForItemIdentifier:(NSToolbarItemIdentifier)name willBeInsertedIntoToolbar:(BOOL)flag {
+  NSArray<NSString *> *pane = panes()[name];
+  if (!pane) return nil;
+  NSToolbarItem *item = [[NSToolbarItem alloc] initWithItemIdentifier:name];
+  item.label = MVWord(pane[0]);
+  item.image = [NSImage imageWithSystemSymbolName:pane[1] accessibilityDescription:item.label];
+  item.target = self;
+  item.action = @selector(paneClicked:);
+  return item;
+}
+
+@end

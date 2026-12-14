@@ -1,0 +1,200 @@
+// Settings' Figma pane: Figma's token, saved in the login Keychain by the process the window answers to, tried on a file's
+// details and forgotten; the scopes a person gave it; and the frames kept on this Mac. What is typed in the field goes out
+// at the click on Save, and the field is emptied at that click: nothing here keeps it.
+#import "Figma.h"
+#import "Network.h"
+#import "SettingsParts.h"
+#import "Style.h"
+#import "Words.h"
+
+/// The scopes appdyno uses, by Figma's names, each with a person's words: a frame read, its file's version, a comment.
+static NSArray<NSArray<NSString *> *> *scopes(void) {
+  return @[@[@"file_content:read", @"Read files"], @[@"file_metadata:read", @"Read file details"], @[@"file_comments:write", @"Post comments"]];
+}
+
+/// The width of the token's field and the link's.
+static const double kField = 260;
+
+@interface MVFigmaSettings () <NSTextFieldDelegate>
+@end
+
+@implementation MVFigmaSettings {
+  NSView *_view;
+  NSSecureTextField *_token;
+  NSTextField *_link, *_saved, *_last, *_answer, *_kept;
+  NSButton *_save, *_forget, *_test, *_clear;
+  NSMutableArray<NSButton *> *_boxes;
+  NSImageView *_mark;
+  NSProgressIndicator *_spinner;
+  /// The ask whose answer is waited on, and the scopes ticked while no token's are known.
+  NSString *_waiting;
+  NSMutableSet<NSString *> *_ticked;
+}
+
+- (instancetype)init {
+  if ((self = [super init])) {
+    _ticked = [NSMutableSet setWithArray:@[scopes()[0][0], scopes()[1][0]]];
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(heard:) name:MVFigmaChanged object:nil];
+  }
+  return self;
+}
+
+static NSTextField *field(NSTextField *field, NSString *identifier, NSString *placeholder, id delegate) {
+  field.identifier = identifier;
+  field.placeholderString = MVWord(placeholder);
+  field.delegate = delegate;
+  [field.widthAnchor constraintEqualToConstant:kField].active = YES;
+  return field;
+}
+
+static NSStackView *beside(NSArray<NSView *> *views) {
+  NSStackView *row = [NSStackView stackViewWithViews:views];
+  row.spacing = 8;
+  row.alignment = NSLayoutAttributeCenterY;
+  return row;
+}
+
+- (NSView *)view {
+  if (_view) return _view;
+  _token = (NSSecureTextField *)field([NSSecureTextField new], @"figmaToken", @"Paste a personal access token", self);
+  _token.accessibilityLabel = MVWord(@"Figma token");
+  _save = MVSettingsButton(@"Save", @"figmaSave", self, @selector(save:));
+  _forget = MVSettingsButton(@"Forget", @"figmaForget", self, @selector(forget:));
+  _saved = MVSettingsNote(@"");
+  NSTextField *make = MVSettingsNote(@"Make one in Figma, in Settings › Security. Figma tokens last at most 90 days.");
+  NSMutableArray<NSArray *> *rows = [@[@[MVSettingsName(@"Token:"), _token], @[NSNull.null, beside(@[_save, _forget])], @[NSNull.null, _saved], @[NSNull.null, make]] mutableCopy];
+  _boxes = [NSMutableArray array];
+  for (NSArray<NSString *> *scope in scopes()) {
+    NSButton *box = MVSettingsBox(scope[1], [@"scope:" stringByAppendingString:scope[0]], self, @selector(ticked:));
+    // Figma's own name, as its token's page lists it: the same in every language
+    NSTextField *name = [NSTextField labelWithString:scope[0]];
+    name.font = [NSFont monospacedSystemFontOfSize:NSFont.smallSystemFontSize weight:NSFontWeightRegular];
+    name.textColor = NSColor.secondaryLabelColor;
+    [_boxes addObject:box];
+    [rows addObject:@[_boxes.count == 1 ? MVSettingsName(@"Scopes:") : NSNull.null, beside(@[box, name])]];
+  }
+  [rows addObject:@[NSNull.null, MVSettingsNote(@"Tick those you gave the token, as Figma tells no one. Post comments is needed only to comment on a frame from Appdyno.")]];
+  _link = field([NSTextField new], @"figmaLink", @"Paste a link to a Figma file", self);
+  _link.accessibilityLabel = MVWord(@"Figma file link");
+  _test = MVSettingsButton(@"Test", @"figmaTest", self, @selector(test:));
+  _spinner = [NSProgressIndicator new];
+  _spinner.style = NSProgressIndicatorStyleSpinning;
+  _spinner.controlSize = NSControlSizeSmall;
+  _spinner.displayedWhenStopped = NO;
+  _spinner.identifier = @"figmaSpinner";
+  _mark = [NSImageView new];
+  _mark.identifier = @"figmaMark";
+  _answer = MVSettingsNote(@"");
+  _answer.identifier = @"figmaAnswer";
+  _answer.textColor = NSColor.labelColor;
+  _last = MVSettingsNote(@"");
+  [rows addObjectsFromArray:@[@[MVSettingsName(@"Test:"), _link], @[NSNull.null, beside(@[_test, _spinner, _mark])], @[NSNull.null, _answer], @[NSNull.null, _last]]];
+  _kept = [NSTextField labelWithString:@""];
+  _kept.identifier = @"figmaKept";
+  _clear = MVSettingsButton(@"Clear", @"figmaClear", self, @selector(clear:));
+  [rows addObjectsFromArray:@[@[MVSettingsName(@"Kept frames:"), beside(@[_kept, _clear])], @[NSNull.null, MVSettingsNote(@"Frames read from Figma are kept on this Mac, so that each is read from Figma once.")]]];
+  _view = MVSettingsPage(rows);
+  return _view;
+}
+
+/// The ticks as the saved token's scopes stand where they are known, else as ticked here for the next save.
+- (NSArray<NSString *> *)tickedScopes {
+  NSMutableArray<NSString *> *on = [NSMutableArray array];
+  for (NSUInteger i = 0; i < _boxes.count; i++)
+    if (_boxes[i].state == NSControlStateValueOn) [on addObject:scopes()[i][0]];
+  return on;
+}
+
+- (void)refresh {
+  [self view];
+  MVFigma *figma = MVFigma.shared;
+  BOOL known = figma.known, saved = known && figma.saved;
+  // the saved token's, where they are known and no change of them is on its way
+  if (saved && figma.scopes && !_waiting) _ticked = [NSMutableSet setWithArray:figma.scopes];
+  for (NSUInteger i = 0; i < _boxes.count; i++) MVSettingsTick(_boxes[i], [_ticked containsObject:scopes()[i][0]]);
+  _saved.stringValue = !known ? @"" : MVWord(saved ? @"A token is saved in the login Keychain." : @"No token is saved.");
+  _save.enabled = _token.stringValue.length > 0 && !_waiting;
+  _forget.enabled = saved && !_waiting;
+  _test.enabled = saved && _link.stringValue.length > 0 && !_waiting;
+  _clear.enabled = figma.frames > 0 && !_waiting;
+  _kept.stringValue = MVFormat(@"%@ frames, %@", @[MVCount(figma.frames), MVNetworkSize(figma.bytes)]);
+  NSString *last = [figma.last[@"said"] isKindOfClass:NSString.class] && [figma.last[@"status"] integerValue] != 200 ? figma.last[@"said"] : nil;
+  _last.stringValue = last ? MVFormat(@"Figma's last answer: %@", @[MVWord(last)]) : @"";
+  _last.hidden = !last;
+  [self showAnswer];
+}
+
+/// What the ask before came to, with a mark that says it in more than colour; or that it is waited on.
+- (void)showAnswer {
+  NSDictionary *answer = _waiting ? nil : MVFigma.shared.answer;
+  if (_waiting) [_spinner startAnimation:nil];
+  else [_spinner stopAnimation:nil];
+  _spinner.hidden = !_waiting;
+  BOOL ok = [answer[@"ok"] boolValue];
+  NSString *said = [answer[@"said"] isKindOfClass:NSString.class] ? answer[@"said"] : nil;
+  _mark.image = said ? MVSymbol(ok ? @"checkmark.circle.fill" : @"xmark.octagon.fill", ok ? MVGreen() : MVRed(), 13, NSFontWeightRegular) : nil;
+  _mark.hidden = !said;
+  NSDictionary<NSString *, NSString *> *waits = @{@"save": @"Saving…", @"scopes": @"Saving…", @"forget": @"Forgetting…", @"test": @"Asking Figma…", @"clear": @"Clearing…"};
+  _answer.stringValue = _waiting ? MVWord(waits[_waiting] ?: @"") : said ? MVCapitalized(MVWord(said))
+                                                                         : @"";
+  _answer.hidden = !_answer.stringValue.length;
+}
+
+- (void)heard:(NSNotification *)note {
+  NSString *to = MVFigma.shared.answer[@"to"];
+  // a status asked as another window showed answers no ask of this pane's
+  if (_waiting && [to isEqual:_waiting]) _waiting = nil;
+  if (_view) [self refresh];
+}
+
+- (void)controlTextDidChange:(NSNotification *)note {
+  [self refresh];
+}
+
+/// The token goes out at once, with the scopes ticked, and the field is emptied at the click: nothing here keeps it.
+- (void)save:(id)sender {
+  NSString *token = _token.stringValue;
+  _token.stringValue = @"";
+  [_token.window makeFirstResponder:nil];
+  if (!token.length) return [self refresh];
+  [self ask:@"save" with:@{@"token": token} scopes:YES];
+}
+
+- (void)forget:(NSButton *)sender {
+  NSAlert *alert = [NSAlert new];
+  alert.messageText = MVWord(@"Forget the saved Figma token?");
+  alert.informativeText = MVWord(@"Appdyno will need a token pasted again to read frames from Figma. The token still works until you revoke it in Figma.");
+  [alert addButtonWithTitle:MVWord(@"Forget")];
+  [alert addButtonWithTitle:MVWord(@"Cancel")];
+  alert.buttons.firstObject.identifier = @"figmaForgetSure";
+  alert.buttons.firstObject.hasDestructiveAction = YES;
+  [alert beginSheetModalForWindow:sender.window
+                completionHandler:^(NSModalResponse answer) {
+                  if (answer == NSAlertFirstButtonReturn) [self ask:@"forget" with:nil scopes:NO];
+                }];
+}
+
+- (void)ticked:(NSButton *)sender {
+  NSString *scope = [sender.identifier substringFromIndex:@"scope:".length];
+  if (sender.state == NSControlStateValueOn) [_ticked addObject:scope];
+  else [_ticked removeObject:scope];
+  // a saved token's are set beside it at once; with none saved they go with the next save
+  if (MVFigma.shared.saved) [self ask:@"scopes" with:nil scopes:YES];
+}
+
+- (void)test:(id)sender {
+  [self ask:@"test" with:@{@"link": _link.stringValue} scopes:NO];
+}
+
+- (void)clear:(id)sender {
+  [self ask:@"clear" with:nil scopes:NO];
+}
+
+- (void)ask:(NSString *)what with:(nullable NSDictionary *)with scopes:(BOOL)scoped {
+  _waiting = what;
+  if (scoped) MVFigmaAskScopes(what, [self tickedScopes], with);
+  else MVFigmaAsk(what, with);
+  [self refresh];
+}
+
+@end

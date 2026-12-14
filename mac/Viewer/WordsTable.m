@@ -313,6 +313,9 @@ const MVWordRow MVWordTable[] = {
     {"%@ is in front: a replay must start there", "Önde %@ var: yeniden oynatma da oradan başlamalı"},
     {"What is in front has no name: a replay must start there", "Öndekinin adı yok: yeniden oynatma da oradan başlamalı"},
     {"A measure restarts the app: stop the recording first", "Ölçüm uygulamayı yeniden başlatır: önce kaydı durdurun"},
+    // before "Saved %@", which would take them
+    {"Saved to %@ and copied", "%@ klasörüne kaydedildi ve kopyalandı"},
+    {"Saved to %@", "%@ klasörüne kaydedildi"},
     {"Saved %@", "Kaydedildi: %@"},
     {"Click a step to name it: a measure keeps its numbers by the name.", "Adlandırmak için bir adıma tıklayın: ölçüm, sayılarını bu adla saklar."},
     {"No steps yet. Press Record, then click the device: each click is a step here.", "Henüz adım yok. Kayda Al'a basın, sonra cihaza tıklayın: her tıklama burada bir adım olur."},

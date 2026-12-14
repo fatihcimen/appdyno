@@ -1,9 +1,8 @@
-// The app's own items in every window's menu, About, Check for Updates and Settings, and Settings' window. Run from the
-// app, its own process looks for releases and installs one, and the hub's window shows what it found; a copy run by npm
-// is updated by `appdyno update`, which the hub runs for a look.
+// The app's own items in every window's menu, About, Check for Updates and Settings, whose window is SettingsWindow.m. Run
+// from the app, its own process looks for releases and installs one, and the hub's window shows what it found; a copy run
+// by npm is updated by `appdyno update`, which the hub runs for a look.
 #import "Settings.h"
 #import "Defaults.h"
-#import "Figma.h"
 #import "HubParts.h"
 #import "Place.h"
 #import "ProblemReport.h"
@@ -13,8 +12,6 @@
 #import <sys/sysctl.h>
 
 static BOOL gByItselfHere = YES;
-/// Settings' width, its margins and the column its controls stand in, and how far a checkbox's title is from its edge.
-static const double kWide = 480, kMargin = 20, kColumn = 320, kBoxIndent = 20;
 /// The project's home, whose pages the Help menu opens.
 static NSString *const kHome = @"https://github.com/fatihcimen/appdyno";
 static NSMutableArray<NSArray *> *gTold;
@@ -66,103 +63,6 @@ NSDictionary *MVAboutOptions(void) {
            NSAboutPanelOptionCredits: [[NSAttributedString alloc] initWithString:MVWord(how) attributes:look]};
 }
 
-@interface MVSettings ()
-@property(nonatomic, readwrite) BOOL noticesOn;
-@end
-
-BOOL MVSettingsHeard(NSDictionary *message) {
-  if ([message[@"figma"] isKindOfClass:NSDictionary.class]) [MVFigma.shared heard:message[@"figma"]];
-  else if ([message[@"notices"] isKindOfClass:NSNumber.class]) MVSettings.shared.noticesOn = [message[@"notices"] boolValue];
-  else return NO;
-  return YES;
-}
-
-@implementation MVSettings {
-  MVOffscreenWindow *_window;
-  NSButton *_byItself;
-}
-
-+ (instancetype)shared {
-  static MVSettings *one;
-  static dispatch_once_t once;
-  dispatch_once(&once, ^{
-    one = [MVSettings new];
-  });
-  return one;
-}
-
-- (instancetype)init {
-  if ((self = [super init])) _noticesOn = YES;
-  return self;
-}
-
-- (NSWindow *)window {
-  return _window;
-}
-
-- (void)show {
-  if (!_window) [self make];
-  _byItself.state = MVUpdatesByItselfOn() ? NSControlStateValueOn : NSControlStateValueOff;
-  MVPresent(_window, MVPlaceIsBehind() ? MVShowBehind : MVShowFocused);
-}
-
-/// Settings as a Mac's own are laid out: each group's name right-aligned before it, its controls in one column after,
-/// and what a control does in small words under it, at the window's standard margins.
-- (void)make {
-  _window = [[MVOffscreenWindow alloc] initWithContentRect:NSMakeRect(0, 0, kWide, 160) styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable backing:NSBackingStoreBuffered defer:NO];
-  _window.title = MVWord(@"Settings");
-  _window.identifier = @"appdynoSettings";
-  _window.releasedWhenClosed = NO;
-  _window.offscreen = MVPlaceIsBehind();
-  _byItself = [NSButton checkboxWithTitle:MVWord(@"Check for updates automatically") target:self action:@selector(byItself:)];
-  _byItself.identifier = @"updatesByItself";
-  _byItself.enabled = MVInTheApp();
-  NSTextField *about = [NSTextField wrappingLabelWithString:MVWord(MVInTheApp() ? @"Appdyno looks for a new release as it opens and once a day, and installs one only when you say so." : @"This copy is updated by appdyno update, in a terminal.")];
-  about.font = [NSFont systemFontOfSize:NSFont.smallSystemFontSize];
-  about.textColor = NSColor.secondaryLabelColor;
-  about.preferredMaxLayoutWidth = kColumn - kBoxIndent;
-  [about.widthAnchor constraintEqualToConstant:kColumn - kBoxIndent].active = YES;
-  NSButton *now = [NSButton buttonWithTitle:MVWord(@"Check Now") target:self action:@selector(checkNow:)];
-  now.identifier = @"checkNow";
-  now.enabled = [MVAppItems.shared canCheck];
-  NSTextField *label = [NSTextField labelWithString:MVWord(@"Updates:")];
-  NSGridView *grid = [NSGridView gridViewWithViews:@[@[label, _byItself], @[NSGridCell.emptyContentView, about], @[NSGridCell.emptyContentView, now]]];
-  grid.columnSpacing = 8;
-  grid.rowSpacing = 6;
-  grid.rowAlignment = NSGridRowAlignmentFirstBaseline;
-  [grid columnAtIndex:0].xPlacement = NSGridCellPlacementTrailing;
-  [grid columnAtIndex:1].width = kColumn;
-  // the words under a box start where its title does, and its button a little lower
-  NSGridCell *under = [grid cellForView:about];
-  under.xPlacement = NSGridCellPlacementNone;
-  under.customPlacementConstraints = @[[about.leadingAnchor constraintEqualToAnchor:_byItself.leadingAnchor constant:kBoxIndent]];
-  [grid rowAtIndex:2].topPadding = 6;
-  grid.translatesAutoresizingMaskIntoConstraints = NO;
-  NSView *content = [NSView new];
-  [content addSubview:grid];
-  [NSLayoutConstraint activateConstraints:@[
-    [grid.topAnchor constraintEqualToAnchor:content.topAnchor
-                                   constant:kMargin],
-    [grid.bottomAnchor constraintEqualToAnchor:content.bottomAnchor
-                                      constant:-kMargin],
-    [grid.centerXAnchor constraintEqualToAnchor:content.centerXAnchor],
-    [content.widthAnchor constraintEqualToConstant:kWide],
-  ]];
-  _window.contentView = content;
-  [_window setContentSize:NSMakeSize(kWide, content.fittingSize.height)];
-  [_window center];
-}
-
-- (void)byItself:(NSButton *)sender {
-  MVSetUpdatesByItself(sender.state == NSControlStateValueOn);
-}
-
-- (void)checkNow:(id)sender {
-  [MVAppItems.shared checkForUpdates:sender];
-}
-
-@end
-
 @implementation MVAppItems {
   __weak MVHub *_hub;
 }
@@ -201,7 +101,24 @@ BOOL MVSettingsHeard(NSDictionary *message) {
                                                              [weak updateBusy:[version isKindOfClass:NSString.class] ? version : nil];
                                                            }];
                                                          }];
+  // the menu bar's item: a device chosen there, shown here, and Settings
+  for (NSString *name in @[MVHubShowDevice, MVHubShowSettings])
+    [NSDistributedNotificationCenter.defaultCenter addObserverForName:name
+                                                               object:nil
+                                                                queue:NSOperationQueue.mainQueue
+                                                           usingBlock:^(NSNotification *note) {
+                                                             [MVAppItems.shared heardMenuBar:note.name info:note.userInfo ?: @{}];
+                                                           }];
   MVTellApp(MVUpdateWindowUp, nil);
+}
+
+- (void)heardMenuBar:(NSString *)name info:(NSDictionary *)info {
+  if ([name isEqual:MVHubShowSettings]) return [MVSettings.shared show];
+  // any process may post it: a serial or nothing
+  id serial = info[@"serial"];
+  if (![name isEqual:MVHubShowDevice] || ![serial isKindOfClass:NSString.class] || !_hub) return;
+  [_hub want:serial];
+  [_hub comeForward];
 }
 
 - (BOOL)canCheck {

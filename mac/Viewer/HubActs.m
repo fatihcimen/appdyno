@@ -100,6 +100,20 @@
   }
 }
 
+- (void)want:(NSString *)serial {
+  _wanted = serial;
+  [self chooseWanted];
+}
+
+- (void)chooseWanted {
+  NSString *serial = _wanted;
+  for (NSDictionary *device in _devices)
+    if ([(device[@"serial"] ?: device[@"id"]) isEqual:serial]) {
+      _wanted = nil;
+      return [self bringForward:serial];
+    }
+}
+
 /// A row's own button: Start where it is shut down, New where its kind has none yet, Stop where one downloads.
 - (void)rowPressed:(MVRow *)row {
   if ([row.key hasPrefix:MVKindKey]) return [self ask:[row.key substringFromIndex:MVKindKey.length]];

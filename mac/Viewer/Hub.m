@@ -183,6 +183,7 @@ static NSString *stateWords(NSDictionary *device) {
   [self sayWhatMoved];
   [self openWaiting];
   [self chooseMade];
+  [self chooseWanted];
   [self welcomeIfWaiting];
   [self offerConnect];
   [self offerTip];

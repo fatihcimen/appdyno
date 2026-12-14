@@ -11,6 +11,17 @@ extern NSNotificationName const MVChoicesChanged;
 id _Nullable MVChoice(NSString *key);
 /// The same, set: said to this process and to the app's others, whose windows follow it.
 void MVSetChoice(NSString *key, id _Nullable value);
+/// A change another of the app's processes said, by its note's `key`, `value` and `pid`: what a test feeds it too.
+void MVChoiceHeard(NSDictionary *info);
+
+/// The device's frame around its screen, in every window: on unless turned off, here or, before Settings, in a window's.
+extern NSString *const MVFrameShownKey;
+BOOL MVFrameShown(void);
+/// Where Save Screenshot saves: the folder a person chose, or nil, the Desktop, and whether it copies too. The hub takes the
+/// folder only where it is one to write to, and says so where it is not.
+extern NSString *const MVScreenshotFolderKey, *const MVScreenshotCopiesKey;
+NSString *_Nullable MVScreenshotFolder(void);
+BOOL MVScreenshotCopies(void);
 
 /// The size of the dense panes' text, Logs, Network and Data, as a person chose it: a Mac has no text size of its own for
 /// them (AX3). Small is each pane's own size.

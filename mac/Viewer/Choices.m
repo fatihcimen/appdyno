@@ -4,12 +4,13 @@
 #import "Choices.h"
 #import "Defaults.h"
 #import "Place.h"
+#import "Updates.h"
 
 NSNotificationName const MVChoicesChanged = @"MVChoicesChanged";
 NSNotificationName const MVPaneFontsChanged = @"MVPaneFontsChanged";
 NSString *const MVPaneTextKey = @"paneTextSize";
-/// Between the app's processes, as a choice changes in one: its key and its value, none where it went back to its default.
-static NSString *const kChanged = @"dev.appdyno.app.choiceChanged";
+NSString *const MVFrameShownKey = @"showsDeviceFrame";
+NSString *const MVScreenshotFolderKey = @"screenshotFolder", *const MVScreenshotCopiesKey = @"screenshotCopies";
 
 /// What this process was told or set before the domain may show it, and all a window kept behind keeps.
 static NSMutableDictionary *gHere;
@@ -20,20 +21,29 @@ static void said(NSString *key) {
   if ([key isEqual:MVPaneTextKey]) [NSNotificationCenter.defaultCenter postNotificationName:MVPaneFontsChanged object:nil];
 }
 
+static void hearOthers(void);
+
+void MVChoiceHeard(NSDictionary *info) {
+  hearOthers();
+  // any process of this Mac may post it: what is not a key and a process's number is no choice
+  NSString *key = info[@"key"];
+  id pid = info[@"pid"];
+  if (![key isKindOfClass:NSString.class] || ![pid isKindOfClass:NSNumber.class] || [pid intValue] == getpid()) return;
+  gHere[key] = info[@"value"] ?: NSNull.null;
+  said(key);
+}
+
 /// Another process's change, with its value: the domain may not show it yet, so it is kept here until this one sets its own.
 static void hearOthers(void) {
   static dispatch_once_t once;
   dispatch_once(&once, ^{
     gHere = [NSMutableDictionary dictionary];
     if (MVPlaceIsBehind()) return;
-    [NSDistributedNotificationCenter.defaultCenter addObserverForName:kChanged
+    [NSDistributedNotificationCenter.defaultCenter addObserverForName:MVChoiceChanged
                                                                object:MVDefaultsDomain()
                                                                 queue:NSOperationQueue.mainQueue
                                                            usingBlock:^(NSNotification *note) {
-                                                             NSString *key = note.userInfo[@"key"];
-                                                             if (![key isKindOfClass:NSString.class] || [note.userInfo[@"pid"] intValue] == getpid()) return;
-                                                             gHere[key] = note.userInfo[@"value"] ?: NSNull.null;
-                                                             said(key);
+                                                             MVChoiceHeard(note.userInfo ?: @{});
                                                            }];
   });
 }
@@ -55,7 +65,7 @@ void MVSetChoice(NSString *key, id _Nullable value) {
     NSMutableDictionary *info = [@{@"key": key,
                                    @"pid": @(getpid())} mutableCopy];
     info[@"value"] = value;
-    [NSDistributedNotificationCenter.defaultCenter postNotificationName:kChanged object:MVDefaultsDomain() userInfo:info deliverImmediately:YES];
+    [NSDistributedNotificationCenter.defaultCenter postNotificationName:MVChoiceChanged object:MVDefaultsDomain() userInfo:info deliverImmediately:YES];
   }
   said(key);
 }
@@ -96,4 +106,20 @@ CGFloat MVLineHeight(NSFont *font) {
     measure = [NSLayoutManager new];
   });
   return ceil([measure defaultLineHeightForFont:font]);
+}
+
+BOOL MVFrameShown(void) {
+  // where a window kept it before Settings, in its own process's domain
+  id chosen = MVChoice(MVFrameShownKey) ?: [MVDefaults() objectForKey:MVFrameShownKey];
+  return [chosen isKindOfClass:NSNumber.class] ? [chosen boolValue] : YES;
+}
+
+NSString *_Nullable MVScreenshotFolder(void) {
+  id folder = MVChoice(MVScreenshotFolderKey);
+  return [folder isKindOfClass:NSString.class] && [folder isAbsolutePath] ? folder : nil;
+}
+
+BOOL MVScreenshotCopies(void) {
+  id copies = MVChoice(MVScreenshotCopiesKey);
+  return [copies isKindOfClass:NSNumber.class] && [copies boolValue];
 }

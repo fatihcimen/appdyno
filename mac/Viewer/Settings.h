@@ -3,13 +3,17 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-/// Settings' window: whether Appdyno looks for releases by itself.
+/// Settings' window, a toolbar of panes, General, Window, Text and Figma: the app's choices, for every one of its windows.
 @interface MVSettings : NSObject
 @property(class, readonly) MVSettings *shared;
 @property(nonatomic, readonly, nullable) NSWindow *window;
+/// The pane shown, or shown last: what the window opens on again.
+@property(nonatomic, readonly) NSString *pane;
 /// Whether a person is told, unasked, that a device waits for them, as the parent last said: on until it says.
 @property(nonatomic, readonly) BOOL noticesOn;
 - (void)show;
+/// A pane by its identifier, as its toolbar item shows it: one not known shows nothing new.
+- (void)showPane:(NSString *)name;
 @end
 
 /// What the parent answered an ask of Settings with, from whichever stage asked: taken here, or no answer of Settings.
@@ -22,6 +26,8 @@ BOOL MVSettingsHeard(NSDictionary *message);
 /// Here is something to ask: the app's process, or the hub's `appdyno update --check`.
 @property(nonatomic, readonly) BOOL canCheck;
 - (void)serveHub:(MVHub *)hub;
+/// What the menu bar's item asks of the hub's window, by its note's name: Settings, or a device, `serial`, chosen.
+- (void)heardMenuBar:(NSString *)name info:(NSDictionary *)info;
 - (void)about:(nullable id)sender;
 - (void)checkForUpdates:(nullable id)sender;
 - (void)settings:(nullable id)sender;
