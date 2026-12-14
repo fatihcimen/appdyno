@@ -1,0 +1,121 @@
+// Settings in the sweep: each pane as it stands, Figma's in each state a person meets, and the Network pane at the
+// largest text size. And how long Settings keeps the main thread as it opens and as a pane is switched to.
+#import "Choices.h"
+#import "Figma.h"
+#import "SelfTest.h"
+#import "SettingsParts.h"
+#import "Window.h"
+
+/// Opening Settings, its window made and its first pane laid out, and a pane switched to the first time and again: what
+/// was measured at -O2, and a fifth more.
+static const double kOpenMs = 100, kFirstPaneMs = 100, kPaneMs = 100;
+
+/// How the parent says Figma stands, for a picture.
+static void figmaTold(NSDictionary *figma) {
+  MVSettingsHeard(@{@"op": @"hub", @"figma": figma});
+}
+
+/// Figma's pane as a person meets it: no token, one saved and tried, one refused, and an ask on its way.
+static void sweepFigma(NSWindow *window) {
+  [MVSettings.shared showPane:MVSettingsFigma];
+  figmaTold(@{@"saved": @NO,
+              @"cache": @{@"frames": @0, @"bytes": @0}});
+  MVSweepLook(window, @"settings: figma, no token");
+  figmaTold(@{@"saved": @YES,
+              @"scopes": @[@"file_content:read", @"file_metadata:read"],
+              @"cache": @{@"frames": @12, @"bytes": @3480000},
+              @"answer": @{@"to": @"test", @"ok": @YES, @"said": @"Figma read the details of “Shop”"}});
+  MVSweepLook(window, @"settings: figma, saved and tried");
+  NSString *refused = @"Figma refused the saved token (403, \"Token expired\"): it has expired";
+  figmaTold(@{@"saved": @YES,
+              @"scopes": @[@"file_content:read", @"file_metadata:read", @"file_comments:write"],
+              @"cache": @{@"frames": @12, @"bytes": @3480000},
+              @"last": @{@"status": @403, @"said": refused, @"at": @0},
+              @"answer": @{@"to": @"test", @"ok": @NO, @"said": refused}});
+  MVSweepLook(window, @"settings: figma, refused");
+  // an ask on its way, as a click on Test leaves it: nothing it says goes out of this sweep
+  MVTapEmits(^(__unused NSDictionary *message){});
+  NSTextField *link = (NSTextField *)MVSettingsShown(@"figmaLink");
+  link.stringValue = @"https://www.figma.com/design/AbC123/Shop?node-id=1-2";
+  [(NSButton *)MVSettingsShown(@"figmaTest") performClick:nil];
+  MVSweepLook(window, @"settings: figma, asking");
+  MVTapEmits(nil);
+  figmaTold(@{@"saved": @NO,
+              @"cache": @{@"frames": @0, @"bytes": @0}});
+}
+
+/// The Network pane's list and a request's card at Large, in a device's window of the size the sweep stands in.
+static void sweepLargeNetwork(NSAppearanceName appearance, NSSize size) {
+  MVSetPaneText(MVPaneTextLarge);
+  MVWindow *window = [MVWindow new];
+  window.behind = YES;
+  window.poses = YES;
+  [window configure:@{@"title": @"emulator-5554",
+                      @"look": @{@"name": @"Pixel 9 Pro XL", @"frame": @{@"model": @"Pixel 9 Pro XL", @"platform": @"android"}, @"controls": @[@"home"]}}];
+  [window setPicture:CGSizeMake(1344, 2992)];
+  window.nsWindow.appearance = [NSAppearance appearanceNamed:appearance];
+  [window showPane:MVPaneNetwork];
+  MVNetworkPane *pane = window.inspector.network;
+  NSMutableArray *entries = [NSMutableArray array];
+  for (NSInteger i = 1; i <= 12; i++) [entries addObject:MVNetworkRequest(i, i % 3 ? @"GET" : @"POST", [NSString stringWithFormat:@"https://api.example.test/v1/items/%ld?page=%ld", (long)i, (long)i], i % 5 ? 200 : 503, 40 + i * 7)];
+  [pane show:@{@"op": @"network",
+               @"capturing": @"probe",
+               @"total": @(entries.count),
+               @"entries": entries}];
+  [window.nsWindow setContentSize:size];
+  MVPump(0.05);
+  MVSweepLook(window.nsWindow, @"window: pane Network, Large text");
+  [pane openWindow:YES];
+  [pane.home setContentSize:NSMakeSize(MAX(size.width, pane.home.contentMinSize.width), MAX(size.height, pane.home.contentMinSize.height))];
+  pane.home.appearance = window.nsWindow.appearance;
+  MVPump(0.05);
+  MVSweepLook(pane.home, @"window: network, Large text");
+  [pane openWindow:NO];
+  [window.nsWindow orderOut:nil];
+  MVSetPaneText(MVPaneTextSmall);
+}
+
+void MVSweepSettings(NSAppearanceName appearance, NSSize size, NSString *variant) {
+  // the Network pane at Large where a pane is at its least and at its most, each in one look and language
+  if ([@[@"en-light-520", @"tr-dark-1600"] containsObject:variant]) sweepLargeNetwork(appearance, size);
+  // Settings has a size of its own, which the sweep's sizes do not change: its panes once a look
+  if (size.width != 520) return;
+  MVSettings *settings = MVSettings.shared;
+  // made anew in each language: its words are set as it is made
+  [settings setValue:nil forKey:@"window"];
+  [settings show];
+  NSWindow *window = settings.window;
+  window.appearance = [NSAppearance appearanceNamed:appearance];
+  for (NSString *pane in @[MVSettingsGeneral, MVSettingsWindow, MVSettingsText]) {
+    [settings showPane:pane];
+    MVSweepLook(window, [@"settings: " stringByAppendingString:pane]);
+  }
+  sweepFigma(window);
+  [window orderOut:nil];
+}
+
+void MVCheckSettingsSpeed(void) {
+  MVSettings *settings = MVSettings.shared;
+  [settings setValue:nil forKey:@"window"];
+  [settings.window close];
+  // from the ask to its window drawn and committed: the window is made in it
+  double start = MVNowMs();
+  [settings show];
+  NSWindow *window = settings.window;
+  MVShownMs(window, ^{});
+  double opened = MVNowMs() - start;
+  NSMutableArray<NSString *> *said = [NSMutableArray array];
+  double first = 0, again = 0;
+  for (int round = 0; round < 2; round++)
+    for (NSString *pane in @[MVSettingsWindow, MVSettingsText, MVSettingsFigma, MVSettingsGeneral]) {
+      double ms = MVShownMs(window, ^{
+        [settings showPane:pane];
+      });
+      if (round) again = MAX(again, ms);
+      else first = MAX(first, ms);
+      [said addObject:[NSString stringWithFormat:@"%@ %.1f", pane, ms]];
+    }
+  [window close];
+  MVJudgeTime(@"speed: Settings opens within a pass a person does not feel", opened < kOpenMs, [NSString stringWithFormat:@"%.1f ms (budget %.0f ms)", opened, kOpenMs]);
+  MVJudgeTime(@"speed: each pane of Settings comes the first time and again within a pass a person does not feel", first < kFirstPaneMs && again < kPaneMs, [NSString stringWithFormat:@"%@; first %.1f ms (budget %.0f ms), again %.1f ms (budget %.0f ms)", [said componentsJoinedByString:@", "], first, kFirstPaneMs, again, kPaneMs]);
+}

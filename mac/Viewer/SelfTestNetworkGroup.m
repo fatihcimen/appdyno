@@ -1,6 +1,7 @@
 // The Network window's list under a row for each host: each host's counted as the parent counted the whole capture, or
 // as listed where a person narrowed it; and with 5,000 requests, a request opened, two compared, a body's shape and
 // the list grouped and back, each in a pass of the main thread a person does not wait through.
+#import "Choices.h"
 #import "Inspector.h"
 #import "NetworkColumns.h"
 #import "NetworkPane.h"
@@ -160,6 +161,16 @@ NSDictionary<NSString *, NSNumber *> *MVNetworkManyTimes(MVNetworkPane *pane, NS
     [pane choose:@"networkByTime"];
   });
   grouped = grouped && list.shown.count == 5000;
+  // Settings' text size chosen with the capture open and a request beside it: rows, cells and its card set again
+  double small = list.tableView.rowHeight;
+  double sized = MVNetworkTimed(home, ^{
+    MVSetPaneText(MVPaneTextLarge);
+  });
+  MVNetworkCell *cell = [list.tableView viewAtColumn:[list.tableView columnWithIdentifier:@"path"] row:list.tableView.selectedRow makeIfNecessary:YES];
+  NSTextStorage *words = [(NSTextView *)[card valueForKey:@"_text"] textStorage];
+  NSFont *set = words.length ? [words attribute:NSFontAttributeName atIndex:0 effectiveRange:NULL] : nil;
+  BOOL large = list.tableView.rowHeight > small * 1.5 && cell.font.pointSize == 24 && set.pointSize == 22;
+  MVSetPaneText(MVPaneTextSmall);
   [list selectKeys:@[]];
   [pane show:MVNetworkProbing(@[])];
   return @{@"opened": @(MAX(opened, MAX(parts, answer))),
@@ -174,6 +185,8 @@ NSDictionary<NSString *, NSNumber *> *MVNetworkManyTimes(MVNetworkPane *pane, NS
            @"compared": @(compared),
            @"byHost": @(byHost),
            @"byTime": @(byTime),
+           @"sized": @(sized),
+           @"large": @(large),
            @"grouped": @(grouped)};
 }
 
@@ -199,6 +212,7 @@ void MVCheckNetworkGroup(MVWindow *window, MVNetworkPane *pane) {
   NSString *passes = nil;
   NSDictionary<NSString *, NSNumber *> *took = MVNetworkManyTimes(pane, &passes);
   MVCheck(@"group: with 5,000 requests a row for each host stands over its own, and the two chosen stay chosen", took[@"grouped"].boolValue, nil);
+  MVCheck(@"network: Settings' Large reaches the open list and the request beside it, its rows as tall as a line of it", took[@"large"].boolValue, took.description);
   double most = MAX(MAX(took[@"opened"].doubleValue, took[@"shape"].doubleValue), MAX(took[@"compared"].doubleValue, MAX(took[@"byHost"].doubleValue, took[@"byTime"].doubleValue)));
   MVJudgeTime(@"network: with 5,000 requests, a request opened, its body's shape, two compared and the list grouped by host and back each hold the main thread under 100 ms", most < 100, [NSString stringWithFormat:@"%@; compared, passes: %@", took, passes]);
   // in windows of their own, after what is timed in this one: a window come and gone leaves this one where a button

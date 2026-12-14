@@ -10,7 +10,6 @@
 #import "SelfTest.h"
 #import "SelfTestSweepRules.h"
 #import "SendPanel.h"
-#import "Settings.h"
 #import "ViewsPane.h"
 #import "WindowParts.h"
 #import "Words.h"
@@ -342,16 +341,6 @@ static void sweepWindow(NSAppearanceName appearance, NSSize size) {
   [window.nsWindow orderOut:nil];
 }
 
-static void sweepSettings(NSAppearanceName appearance) {
-  // made anew in each language: its words are set as it is made
-  [MVSettings.shared setValue:nil forKey:@"window"];
-  [MVSettings.shared show];
-  NSWindow *settings = MVSettings.shared.window;
-  settings.appearance = [NSAppearance appearanceNamed:appearance];
-  look(settings, @"settings");
-  [settings orderOut:nil];
-}
-
 /// How a variant's name says its look.
 static NSString *lookNamed(NSAppearanceName appearance) {
   NSDictionary *names = @{NSAppearanceNameAqua: @"light",
@@ -398,7 +387,7 @@ void MVCheckSweep(NSString *_Nullable fixtures) {
         sweepWindow(appearance, size.sizeValue);
         MVSweepStates(appearance, size.sizeValue);
         MVSweepDesign(appearance, size.sizeValue, gVariant);
-        if (!least) sweepSettings(appearance);
+        if (!least) MVSweepSettings(appearance, size.sizeValue, gVariant);
       }
   }
   MVTestTurkish(NO);
