@@ -343,6 +343,8 @@ const ways = Object.entries(s.ways) as [keyof typeof s.ways, { name: string; hin
   }
   .inside {
     display: grid;
+    /* a file's long line scrolls in its block, and never widens the page */
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--s-3);
     padding-bottom: var(--s-4);
   }
