@@ -2,12 +2,12 @@
 // requests it has and how many failed, the latest few, and the way to the window of its own where they are read whole.
 // The pane stands in that window, so that what it captured stays as either closes; a row clicked here opens the window
 // on it, and Start or Stop is here too, so that a capture needs no window to begin.
+#import "List.h"
 #import "NetworkPane.h"
 #import "Place.h"
 #import "Words.h"
 
 static const NSUInteger kLatest = 6;
-static const double kLine = 28;
 
 @implementation MVNetworkPane (Side)
 
@@ -94,6 +94,10 @@ static const double kLine = 28;
     };
     _latestTall = [_latest.heightAnchor constraintEqualToConstant:0];
     _latestTall.active = YES;
+    // as tall as its rows, which grow with the text size chosen in Settings
+    _latest.onHeights = ^{
+      [weak showPane];
+    };
     _latestCard = MVCardInset(_latest, 4, 0);
     _open = MVPlacePrimary(@"Open Network Window", @"networkOpenWindow", self, @selector(openWindow:));
     _open.toolTip = MVWord(@"Opens the requests and their details in a window of their own");
@@ -171,7 +175,7 @@ static const double kLine = 28;
   _words.hidden = !none || !_words.stringValue.length;
   NSArray<MVRow *> *latest = none ? @[] : [_pane latest:kLatest];
   _heading.hidden = _latestCard.hidden = !latest.count;
-  _latestTall.constant = latest.count * kLine;
+  _latestTall.constant = latest.count * ((NSTableView *)_latest.documentView).rowHeight;
   _latest.rows = latest;
   _open.accessibilityValue = _pane.total ? MVFormat(_pane.total == 1 ? @"%@ request" : @"%@ requests", @[MVCount(_pane.total)]) : nil;
 }

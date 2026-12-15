@@ -1,12 +1,15 @@
 // A list of lines: rows of one line each, set in columns, under headings that stay in sight as the list scrolls. A
-// mark, a status, a method, the row's words and what stands at its end; a heading with how many rows it has and how
-// many failed. Rows read again are drawn again only where they changed, and the row chosen keeps its place.
+// mark, a status, a method, the row's words and what stands at its end; above the pane's own text size the words on a
+// line of their own over the rest. A heading with how many rows it has and how many failed. Rows read again are drawn
+// again only where they changed, and the row chosen keeps its place.
 #import "Choices.h"
 #import "List.h"
 #import "Place.h"
 #import "Words.h"
 
 static const double kLineMark = 17, kLineCode = 28, kLineMethod = 54, kLineWords = 98, kLineEnd = 12;
+/// What a row of two lines has above its words: half of what a line has above and below its text.
+static const double kLineTop = 6;
 /// Where a column of a line starts at the text size chosen: past the mark, which keeps its size, each grows with its text.
 static double from(double at) {
   return kLineCode + (at - kLineCode) * MVPaneTextScale();
@@ -231,6 +234,33 @@ static void setOut(NSTableCellView *cell, NSArray<NSView *> *views, NSArray<NSNu
   }];
 }
 
+/// A row's words on a line of their own, as wide as the row, over its status, method and end in their columns: at a text
+/// size larger than the pane's own, one line left an address no room beside its figures ("/…2").
+static void setOutTwo(NSTableCellView *cell, NSTextField *words, NSArray<NSTextField *> *figures) {
+  NSTextField *code = figures[0], *method = figures[1], *ends = figures[2];
+  for (NSView *view in @[words, code, method, ends]) {
+    view.translatesAutoresizingMaskIntoConstraints = NO;
+    [cell addSubview:view];
+  }
+  [NSLayoutConstraint activateConstraints:@[
+    [words.topAnchor constraintEqualToAnchor:cell.topAnchor
+                                    constant:kLineTop],
+    [words.leadingAnchor constraintEqualToAnchor:cell.leadingAnchor
+                                        constant:kLineCode],
+    [words.trailingAnchor constraintLessThanOrEqualToAnchor:cell.trailingAnchor
+                                                   constant:-kLineEnd],
+    [code.topAnchor constraintEqualToAnchor:words.bottomAnchor],
+    [code.leadingAnchor constraintEqualToAnchor:cell.leadingAnchor
+                                       constant:kLineCode],
+    [method.centerYAnchor constraintEqualToAnchor:code.centerYAnchor],
+    [method.leadingAnchor constraintEqualToAnchor:cell.leadingAnchor
+                                         constant:from(kLineMethod)],
+    [ends.centerYAnchor constraintEqualToAnchor:code.centerYAnchor],
+    [ends.trailingAnchor constraintEqualToAnchor:cell.trailingAnchor
+                                        constant:-kLineEnd],
+  ]];
+}
+
 /// A mark in a square of its own, its middle where every row's mark has it.
 static void setMark(NSTableCellView *cell, NSView *mark, CGFloat side) {
   mark.translatesAutoresizingMaskIntoConstraints = NO;
@@ -351,14 +381,17 @@ static void setMark(NSTableCellView *cell, NSView *mark, CGFloat side) {
   [ends setContentCompressionResistancePriority:NSLayoutPriorityRequired forOrientation:NSLayoutConstraintOrientationHorizontal];
   cell.title = words;
   cell.figures = @[code, method, ends];
-  setOut(cell, @[code, method, words, ends], @[@(kLineCode), @(from(kLineMethod)), @(row.method ? from(kLineWords) : kLineCode), @-1]);
-  [NSLayoutConstraint activateConstraints:@[
-    [method.widthAnchor constraintEqualToConstant:from(kLineWords) - from(kLineMethod) - 2],
-    [ends.trailingAnchor constraintEqualToAnchor:cell.trailingAnchor
-                                        constant:-kLineEnd],
-    [words.trailingAnchor constraintLessThanOrEqualToAnchor:ends.leadingAnchor
-                                                   constant:-8],
-  ]];
+  [method.widthAnchor constraintEqualToConstant:from(kLineWords) - from(kLineMethod) - 2].active = YES;
+  if (MVPaneTextScale() > 1) setOutTwo(cell, words, cell.figures);
+  else {
+    setOut(cell, @[code, method, words, ends], @[@(kLineCode), @(from(kLineMethod)), @(row.method ? from(kLineWords) : kLineCode), @-1]);
+    [NSLayoutConstraint activateConstraints:@[
+      [ends.trailingAnchor constraintEqualToAnchor:cell.trailingAnchor
+                                          constant:-kLineEnd],
+      [words.trailingAnchor constraintLessThanOrEqualToAnchor:ends.leadingAnchor
+                                                     constant:-8],
+    ]];
+  }
   [self name:cell as:row];
   return cell;
 }

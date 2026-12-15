@@ -3,6 +3,8 @@
 #import "Activity.h"
 #import "AppsPane.h"
 #import "AuditPane.h"
+#import "Choices.h"
+#import "List.h"
 #import "Place.h"
 #import "SelfTest.h"
 #import "WindowParts.h"
@@ -118,6 +120,37 @@ static void checkLogs(MVWindow *window) {
           sent.description);
 }
 
+/// At Large the summary's rows give each address a line of its own: whole, or at least 60% of its row where it must be
+/// cut, and the summary as tall as its rows, each in sight. Small puts them back on one line.
+static void checkLargeSummary(MVWindow *window, MVNetworkPane *pane) {
+  NSMutableArray *entries = [NSMutableArray array];
+  for (NSInteger i = 1; i <= 3; i++) [entries addObject:@{@"id": @(i),
+                                                          @"method": @"GET",
+                                                          @"url": [NSString stringWithFormat:@"https://api.example.test/v1/orders/1234%ld/items?page=%ld&size=50", (long)i, (long)i],
+                                                          @"status": @200,
+                                                          @"ms": @(100 + i)}];
+  [pane show:@{@"op": @"network",
+               @"capturing": @"probe",
+               @"ways": @[@"probe"],
+               @"entries": entries}];
+  MVSetPaneText(MVPaneTextLarge);
+  [window.nsWindow layoutIfNeeded];
+  MVList *latest = [pane.side valueForKey:@"_latest"];
+  NSTableView *table = latest.documentView;
+  NSMutableArray<NSString *> *cut = [NSMutableArray array];
+  for (NSInteger at = 0; at < table.numberOfRows; at++) {
+    MVRowCell *cell = [table viewAtColumn:0 row:at makeIfNecessary:YES];
+    NSTextField *path = cell.title;
+    BOOL whole = path.intrinsicContentSize.width <= NSWidth(path.frame) + 0.5;
+    if (!whole && NSWidth(path.frame) < 0.6 * NSWidth(cell.frame)) [cut addObject:[NSString stringWithFormat:@"%@: %.0f of %.0f", path.stringValue, NSWidth(path.frame), NSWidth(cell.frame)]];
+  }
+  BOOL inSight = NSHeight(table.frame) <= NSHeight(latest.contentView.bounds) + 0.5;
+  double tall = table.rowHeight;
+  MVSetPaneText(MVPaneTextSmall);
+  [window.nsWindow layoutIfNeeded];
+  MVCheck(@"network: at Large the summary gives each address a line of its own, whole or at least 60% of its row, every row in sight, and Small one line again", table.numberOfRows == 3 && !cut.count && inSight && table.rowHeight < tall / 2, [NSString stringWithFormat:@"%ld rows, %.0f tall at Large, %.0f at Small, in sight %d; %@", (long)table.numberOfRows, tall, table.rowHeight, inSight, [cut componentsJoinedByString:@"; "]]);
+}
+
 static void checkNetwork(MVWindow *window) {
   MVNetworkPane *pane = window.inspector.network;
   NSMutableArray<NSDictionary *> *sent = heard(pane);
@@ -174,6 +207,7 @@ static void checkNetwork(MVWindow *window) {
   NSString *chosen = [[pane valueForKey:@"_list"] selected].key;
   MVCheck(@"network: a request clicked in the summary opens the window on it, its card beside the list", pane.home.isVisible && [chosen isEqual:@"1"] && pane.detail.length, chosen);
   [pane.home performClose:nil];
+  checkLargeSummary(window, pane);
   [pane show:@{@"op": @"network",
                @"capturing": @NO,
                @"ways": @[@"probe"]}];

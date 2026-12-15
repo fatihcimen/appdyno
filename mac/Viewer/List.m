@@ -12,6 +12,11 @@ static const double kLinePad = 12;
 static CGFloat lineHigh(void) {
   return MVLineHeight(MVPaneFont(13, NSFontWeightRegular)) + kLinePad;
 }
+
+/// A row of a list of lines: larger than the pane's own size, its words take a line of their own over its figures.
+static CGFloat rowHigh(void) {
+  return MVPaneTextScale() > 1 ? lineHigh() + MVLineHeight(MVPaneDigits(11, NSFontWeightRegular)) : lineHigh();
+}
 static const double kHeaderHeight = 30, kTileSide = 26;
 const NSTimeInterval MVListChangeSeconds = 0.2;
 /// What a bar under a row's wait takes beneath its words, in a row a sidebar's height besides.
@@ -131,7 +136,7 @@ static NSString *identityOf(MVRow *row) {
 - (void)useLines {
   _lines = YES;
   _table.style = NSTableViewStylePlain;
-  _table.rowHeight = lineHigh();
+  _table.rowHeight = rowHigh();
   [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(fontsChanged:) name:MVPaneFontsChanged object:nil];
   _table.intercellSpacing = NSZeroSize;
   _table.floatsGroupRows = YES;
@@ -147,10 +152,12 @@ static NSString *identityOf(MVRow *row) {
   };
 }
 
-/// The text size chosen again: a list of lines as tall as a line of it, each row made again in it.
+/// The text size chosen again: a list of lines as tall as a line of it, each row made again in it, and a card as tall as
+/// its rows told.
 - (void)fontsChanged:(NSNotification *)note {
-  _table.rowHeight = lineHigh();
+  _table.rowHeight = rowHigh();
   [_table reloadData];
+  if (self.onHeights) self.onHeights();
 }
 
 - (void)showSelected {
@@ -233,7 +240,7 @@ CGFloat MVWrapWidth(NSTableView *table, MVRow *row) {
 
 - (CGFloat)tableView:(NSTableView *)table heightOfRow:(NSInteger)at {
   MVRow *row = _rows[at];
-  if (_lines) return _table.rowHeight;
+  if (_lines) return row.header ? lineHigh() : _table.rowHeight;
   if (row.header) return kHeaderHeight;
   if (row.waitsPart && row.waitsSince) return table.rowHeight + kBarRoom;
   if (!row.wraps || !row.detail.length) return table.rowHeight;
