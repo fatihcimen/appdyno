@@ -5,7 +5,7 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-@class MVAuditPane, MVDataPane, MVNetworkPane, MVPaneHead, MVRow, MVViewsPane;
+@class MVAuditPane, MVDataPane, MVDesignPane, MVNetworkPane, MVPaneHead, MVRow, MVViewsPane;
 
 /// A pane that wears the one head the Inspector's panes share: a line of what it shows and how it stands, Refresh where
 /// reading again means something, which the Inspector stands on the line of the pane's name, and a band for answers.
@@ -289,6 +289,7 @@ enum { MVPanePerf,
        MVPanePush,
        MVPaneViews,
        MVPaneData,
+       MVPaneDesign,
        MVPanes };
 
 /// The Inspector's tabs: Performance, Network, Logs, Data, Screen, Device and Steps.
@@ -339,9 +340,12 @@ NSMenu *MVInspectorMenu(SEL action);
 @property(nonatomic, readonly) MVAuditPane *audit;
 @property(nonatomic, readonly) MVViewsPane *views;
 @property(nonatomic, readonly) MVDataPane *data;
+@property(nonatomic, readonly) MVDesignPane *design;
 /// What the Flow pane's `onClick` and the Accessibility and Views panes' `onMark` are, whether that pane is made yet or not.
 @property(nonatomic, copy, nullable) void (^onFlowClick)(void);
 @property(nonatomic, copy, nullable) void (^onMark)(NSDictionary *_Nullable rect);
+/// What the Design pane's `onCompare` is: a comparison came for the window to draw, or none.
+@property(nonatomic, copy, nullable) void (^onDesign)(NSDictionary *_Nullable compared);
 /// A pane by the index `showPane:` takes, where it is made: what only reads one, or puts it back, has nothing to do in one
 /// never shown.
 - (nullable NSView *)madePane:(NSInteger)pane;

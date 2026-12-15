@@ -5,6 +5,7 @@
 #import "AppsPane.h"
 #import "AuditPane.h"
 #import "DataPane.h"
+#import "DesignPane.h"
 #import "InspectorParts.h"
 #import "Network.h"
 #import "PaneHead.h"
@@ -119,6 +120,13 @@ static const double kTabsInset = 10, kInset = 16;
     case MVPaneLinks: pane = [MVLinkPane new]; break;
     case MVPanePush: pane = [MVPushPane new]; break;
     case MVPaneData: pane = [MVDataPane new]; break;
+    case MVPaneDesign: {
+      MVDesignPane *design = [MVDesignPane new];
+      design.onMark = _onMark;
+      design.onCompare = _onDesign;
+      pane = design;
+      break;
+    }
     default: {
       MVViewsPane *views = [MVViewsPane new];
       views.onMark = _onMark;
@@ -223,6 +231,15 @@ static const double kTabsInset = 10, kInset = 16;
   return (MVDataPane *)[self paneAt:MVPaneData];
 }
 
+- (MVDesignPane *)design {
+  return (MVDesignPane *)[self paneAt:MVPaneDesign];
+}
+
+- (void)setOnDesign:(nullable void (^)(NSDictionary *_Nullable))onDesign {
+  _onDesign = [onDesign copy];
+  ((MVDesignPane *)_panes[MVPaneDesign]).onCompare = _onDesign;
+}
+
 - (void)setOnFlowClick:(nullable void (^)(void))onFlowClick {
   _onFlowClick = [onFlowClick copy];
   ((MVFlowPane *)_panes[MVPaneFlow]).onClick = _onFlowClick;
@@ -232,6 +249,7 @@ static const double kTabsInset = 10, kInset = 16;
   _onMark = [onMark copy];
   ((MVAuditPane *)_panes[MVPaneAccessibility]).onMark = _onMark;
   ((MVViewsPane *)_panes[MVPaneViews]).onMark = _onMark;
+  ((MVDesignPane *)_panes[MVPaneDesign]).onMark = _onMark;
 }
 
 - (id<MVAsks>)answering:(NSString *)name {
@@ -241,6 +259,7 @@ static const double kTabsInset = 10, kInset = 16;
   if ([name isEqual:@"apps"]) return self.apps;
   if ([name isEqual:@"data"]) return self.data;
   if ([name isEqual:@"accessibility"]) return self.audit;
+  if ([name isEqual:@"design"]) return self.design;
   return [name isEqual:@"push"] ? self.push : self.links;
 }
 
@@ -261,6 +280,7 @@ static const double kTabsInset = 10, kInset = 16;
   ((MVAuditPane *)_panes[MVPaneAccessibility]).watching = _open && _chosen == MVPaneAccessibility;
   ((MVViewsPane *)_panes[MVPaneViews]).watching = _open && _chosen == MVPaneViews;
   ((MVDataPane *)_panes[MVPaneData]).watching = _open && _chosen == MVPaneData;
+  ((MVDesignPane *)_panes[MVPaneDesign]).watching = _open && _chosen == MVPaneDesign;
   // the apps are listed again each time they come into sight: one installed or removed since, by an agent or by Xcode,
   // shows as it is
   // and once for Activity, which names an app by the name they list: Apps lists them again as they change

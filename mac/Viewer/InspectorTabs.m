@@ -19,13 +19,13 @@ static const struct {
     {"tabNetwork", "Network", "network", {MVPaneNetwork, -1, -1}, {NULL}, NO},
     {"tabLogs", "Logs", "text.alignleft", {MVPaneLogs, -1, -1}, {NULL}, NO},
     {"tabData", "Data", "cylinder.split.1x2", {MVPaneData, -1, -1}, {NULL}, NO},
-    {"tabScreen", "Screen", "square.3.layers.3d", {MVPaneAccessibility, MVPaneViews, -1}, {"screenAccessibility", "screenViews"}, YES},
+    {"tabScreen", "Screen", "square.3.layers.3d", {MVPaneAccessibility, MVPaneViews, MVPaneDesign}, {"screenAccessibility", "screenViews", "screenDesign"}, YES},
     {"tabDevice", "Device", "slider.horizontal.3", {MVPaneDevice, MVPaneApps, -1}, {"deviceSettings", "deviceApps"}, NO},
     {"tabSteps", "Steps", "point.topleft.down.to.point.bottomright.curvepath", {MVPaneFlow, MVPaneActivity, -1}, {"stepsRecording", "stepsAIClient"}, NO},
 };
 
 /// A pane's name as its segment says it, and as View › Inspector does; one alone under its tab is the tab's name.
-static NSString *const kPaneTitles[MVPanes] = {@"Performance", @"Flow Recording", @"Apps", @"AI Client", @"Logs", @"Network", @"Accessibility", @"Settings", @"Link", @"Push", @"Views", @"Data"};
+static NSString *const kPaneTitles[MVPanes] = {@"Performance", @"Flow Recording", @"Apps", @"AI Client", @"Logs", @"Network", @"Accessibility", @"Settings", @"Link", @"Push", @"Views", @"Data", @"Design"};
 
 static NSInteger panesIn(NSInteger tab) {
   NSInteger count = 0;
