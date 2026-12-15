@@ -115,7 +115,8 @@ describe.runIf(process.env.APPDYNO_HUB_PLACES)('AI Clients and Help', () => {
     process.env.APPDYNO_STATE_DIR = join(home, 'state');
     const entries = (client: Client, entry: object) =>
       client.format === 'toml'
-        ? `[${client.key}.appdyno]\ncommand = "npx"\nargs = ["-y", "appdyno", "mcp"]\n`
+        ? // a command at a path where nothing is, so its test fails on any Mac: npx finds appdyno on npm now
+          `[${client.key}.appdyno]\ncommand = "${join(home, 'gone', 'appdyno')}"\nargs = ["mcp"]\n`
         : JSON.stringify({ [client.key]: { appdyno: entry } }, null, 2);
     put(
       fileIn(home, connected),
