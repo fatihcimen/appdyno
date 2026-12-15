@@ -192,7 +192,7 @@ void MVCheckFlowSpeed(void) {
   double opened = MVShownMs(window.nsWindow, ^{
     [details performClick:nil];
   });
-  NSPopUpButton *export = (NSPopUpButton *)MVFindControl(pane, @"flowExport");
+  NSButton *export = MVFindControl(pane, @"flowExport");
   MVTapEmits(^(__unused NSDictionary *message){});
   double asked = MVShownMs(window.nsWindow, ^{
     [export.menu performActionForItemAtIndex:[export.menu indexOfItemWithRepresentedObject:@"flowCopyCI"]];

@@ -51,7 +51,8 @@ MVRow *MVFlowRow(NSDictionary *step, NSUInteger i, BOOL replaying) {
   }
   NSMutableArray<NSString *> *help = [@[number, row.title, row.detail] mutableCopy];
   if (found.length && ![row.detail containsString:found]) [help addObject:found];
-  row.help = [help componentsJoinedByString:@"\n"];
+  // why to look at it, whole where its row cuts it: a tooltip is a line or two
+  row.help = note.length && !replaying ? row.detail : [help componentsJoinedByString:@"\n"];
   row.key = @(i + 1).stringValue;
   row.identity = row.key;
   // its name, which the field shows as the step is chosen

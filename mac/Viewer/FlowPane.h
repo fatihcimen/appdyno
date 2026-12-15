@@ -11,6 +11,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (BOOL)replayEnabled;
 /// The Export menu's: a save panel for the YAML, the YAML written to `file` as the panel's choice sends it, and the line
 /// that runs the flow in CI copied.
+- (void)openExport:(nullable id)sender;
 - (void)exportYaml:(nullable id)sender;
 - (void)exportTo:(NSString *)file;
 - (void)copyCI:(nullable id)sender;
@@ -28,8 +29,12 @@ NSString *MVStepWords(NSArray *says);
 MVRow *MVFlowRow(NSDictionary *step, NSUInteger i, BOOL replaying);
 /// Seconds with one decimal, as a step's time is said.
 NSString *MVFlowSeconds(id ms);
-/// The Export menu: Export as Maestro YAML… asks `target` to `exportYaml:`, and Copy CI Command to `copyCI:`.
-NSPopUpButton *MVFlowExportMenu(id target);
+@class MVSymbolButton;
+/// The Export button and its menu, which a click on it opens by `target`'s `openExport:`: Export as Maestro YAML… asks
+/// `target` to `exportYaml:`, and Copy CI Command to `copyCI:`.
+MVSymbolButton *MVFlowExportMenu(id target);
+/// A button's menu, opened under it.
+void MVFlowOpenMenu(NSButton *button);
 /// A save panel on `window` for the YAML of the flow `flow`, beside it by default: `then` takes the file chosen.
 void MVFlowPickYaml(NSWindow *window, NSString *flow, void (^then)(NSString *file));
 

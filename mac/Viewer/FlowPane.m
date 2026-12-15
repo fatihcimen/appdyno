@@ -55,7 +55,7 @@ NSString *MVStepWords(NSArray *says) {
 @implementation MVFlowPane {
   MVAccentButton *_record, *_replay;
   MVSymbolButton *_reveal;
-  NSPopUpButton *_export;
+  MVSymbolButton *_export;
   NSTextField *_state, *_end, *_what, *_kind, *_does, *_contrast;
   /// All a failed replay said, as an agent reads it, under Show Details: where in the file, what the screen showed.
   NSTextField *_detail;
@@ -91,6 +91,9 @@ NSString *MVStepWords(NSArray *says) {
     _export = MVFlowExportMenu(self);
     NSStackView *acts = [NSStackView stackViewWithViews:@[_record, _replay, gap, _export, _reveal]];
     acts.spacing = 8;
+    // the gap holds Replay off the symbols, which stand together as a toolbar's do: Turkish words fit at 272 points
+    [acts setCustomSpacing:0 afterView:_replay];
+    [acts setCustomSpacing:4 afterView:_export];
     _state = MVPaneNote(@"");
     // its time ticks in place
     _state.font = [NSFont monospacedDigitSystemFontOfSize:_state.font.pointSize weight:NSFontWeightRegular];
@@ -103,7 +106,7 @@ NSString *MVStepWords(NSArray *says) {
     _details = MVPlaceButton(@"Show Details", @"replayDetails", self, @selector(showDetails:));
     _detail = MVPaneNote(@"");
     _detail.font = [NSFont monospacedSystemFontOfSize:11 weight:NSFontWeightRegular];
-    // a screen's list may run long: ten lines stand, and all of it is in its tooltip and a selection
+    // a screen's list may run long: ten lines stand, and a selection copies all of it
     _detail.maximumNumberOfLines = 10;
     _detail.cell.truncatesLastVisibleLine = YES;
     _detail.preferredMaxLayoutWidth = kWordsWide;
@@ -263,7 +266,6 @@ NSString *MVStepWords(NSArray *says) {
   // a failure not seen before is shown folded, Show Details a click away
   if (![detail isEqual:_detail.stringValue]) _detail.hidden = YES;
   _detail.stringValue = detail;
-  _detail.toolTip = detail.length ? detail : nil;
   _details.hidden = !detail.length;
   [self sayDetails];
   NSMutableArray<MVRow *> *rows = [NSMutableArray array];
@@ -325,6 +327,10 @@ NSString *MVStepWords(NSArray *says) {
 - (void)replay:(id)sender {
   if (_replaying) return MVEmitFrom(self, @{@"op": @"control", @"name": @"replayStop"});
   if (_file) MVEmitFrom(self, @{@"op": @"control", @"name": @"replayFlow", @"file": _file});
+}
+
+- (void)openExport:(id)sender {
+  MVFlowOpenMenu(_export);
 }
 
 /// A window kept behind opens no panel: its test names the file.
