@@ -171,8 +171,10 @@ static void checkFailedInSight(void) {
 }
 
 void MVCheckFlowSpeed(void) {
-  // the slowest of three runs at -O2 on this Mac and a fifth, rounded up (39.3, 28.2, 4.0, 1.7 ms)
-  const double recordedMs = 48, failedMs = 34, detailsMs = 5, exportMs = 3;
+  // the slowest of three runs at -O2 on this Mac and a fifth, rounded up (39.3, 28.2, 4.0, 1.7 ms). Show Details is 3.6
+  // to 4.2 ms in 18 of 21 runs over four commits and 5.0 to 5.3 in three, a tail three runs had not held: its slowest and
+  // a fifth
+  const double recordedMs = 48, failedMs = 34, detailsMs = 6.4, exportMs = 3;
   MVWindow *window = flowWindow();
   MVFlowPane *pane = window.inspector.flow;
   NSMutableArray *many = [NSMutableArray array];
@@ -201,7 +203,7 @@ void MVCheckFlowSpeed(void) {
   MVJudgeTime(@"speed: the Export menu's Copy CI Command asks for the line", asked < exportMs, [NSString stringWithFormat:@"%.1f ms (budget %.0f ms)", asked, exportMs]);
   MVJudgeTime(@"speed: the Flow Recording pane shows a recording of 500 steps, each saying how it is found", recorded < recordedMs, [NSString stringWithFormat:@"%.1f ms (budget %.0f ms)", recorded, recordedMs]);
   MVJudgeTime(@"speed: a replay failed, its step brought into sight", failed < failedMs, [NSString stringWithFormat:@"%.1f ms (budget %.0f ms)", failed, failedMs]);
-  MVJudgeTime(@"speed: Show Details opens all a failed replay said", opened < detailsMs, [NSString stringWithFormat:@"%.1f ms (budget %.0f ms)", opened, detailsMs]);
+  MVJudgeTime(@"speed: Show Details opens all a failed replay said", opened < detailsMs, [NSString stringWithFormat:@"%.1f ms (budget %.1f ms)", opened, detailsMs]);
   [window showFlow:@{@"on": @NO,
                      @"starting": @NO,
                      @"lines": @[]}];
