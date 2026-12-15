@@ -247,11 +247,13 @@ describe.runIf(serial)("the hub's Inspector, pane by pane", () => {
       {
         tab: 'screenDesign',
         ms: 15_000,
+        // a difference's row says its words and what stands apart beneath them, as one part
         shows: (w) =>
-          w.some((t) => t.startsWith('“Probe” on ')) && w.includes('“Never on this screen”'),
+          w.some((t) => t.startsWith('“Probe” on ')) &&
+          w.some((t) => t.split('\n')[0] === '“Never on this screen”'),
       },
       asked,
     );
-    expect(seen.took, seen.seen.join(' | ')).toBeLessThanOrEqual(15_000);
+    expect(seen.took !== undefined && seen.took <= 15_000 ? [] : seen.seen).toEqual([]);
   }, 60_000);
 });
