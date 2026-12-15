@@ -259,7 +259,7 @@ MVHub *MVOpenHub(BOOL poses);
 /// Return, as the keyboard sends it, to whatever has the window's keyboard.
 void MVPressReturn(NSWindow *window);
 @class MVHub, MVList;
-/// A row of a list by a real click, or, where a table takes none from this test, chosen as that click would: a list's,
+/// A row of a list by a real click, or, where macOS posts no click of this process, chosen as that click would: a list's,
 /// or the Network window's table, which take the same calls.
 void MVPokeListRow(id list, NSString *title);
 /// The same on the hub's sidebar.
@@ -348,7 +348,7 @@ void MVSweepNetworkActs(MVNetworkPane *pane);
 void MVCheckCardAheadStands(void);
 /// Tools, on the hub Connect a Phone's checks leave.
 void MVCheckTools(MVHub *hub);
-/// A check of what a real click on a table's row did: said by name, with why, where a table takes no click from this test.
+/// A check of what a real click on a table's row did: said by name, with why, where macOS posts no click of this process.
 void MVCheckRowClick(NSString *name, BOOL ok, NSString *_Nullable detail);
 /// The same of a real click on a button in a table's row, as an outline's triangle: a control in a row may take a click
 /// this test sends where the row does not.

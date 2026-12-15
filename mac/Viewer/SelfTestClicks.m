@@ -1,5 +1,5 @@
 // The self test's own hand: a real click let come through and be handled, the window's events pumped for a while, and
-// a row of a list by a click where a table takes one from this test.
+// a row of a list by a click, each click's window posed as key as a person's click makes it.
 #import "HubParts.h"
 #import "SelfTest.h"
 #import "WindowParts.h"
@@ -25,17 +25,26 @@ NSString *_Nullable MVClicksRefused(void) {
 /// later and was handled up to 893 ms later, where a check after it pumped a fixed 0.1 or 0.3 s (a hosted runner's AI
 /// Clients from the guide, a loaded Mac's Inspector tab, each read as not done). A control's own tracking takes the
 /// mouse-up while its mouse-down is handled. One that never comes is given up, and what it would have done is not done.
+/// A person's click makes its window key before anything in it sees the click, and a table chooses no row on a click in
+/// a window that is not: a test's window, kept behind and never key, poses as key from its click's down until the click
+/// is handled, and goes back as it was.
 void MVClickHandled(int64_t tag) {
   NSDate *end = [NSDate dateWithTimeIntervalSinceNow:kClickComesSeconds];
-  BOOL (^up)(NSEvent *) = ^BOOL(NSEvent *e) {
-    return e.type == NSEventTypeLeftMouseUp && CGEventGetIntegerValueField(e.CGEvent, kCGEventSourceUserData) == tag;
+  BOOL (^mine)(NSEvent *_Nullable, NSEventType) = ^BOOL(NSEvent *e, NSEventType type) {
+    return e.type == type && CGEventGetIntegerValueField(e.CGEvent, kCGEventSourceUserData) == tag;
   };
+  id<MVKeptBehind> posed = nil;
   while (end.timeIntervalSinceNow > 0) {
     NSEvent *e = [NSApp nextEventMatchingMask:NSEventMaskAny untilDate:[NSDate dateWithTimeIntervalSinceNow:0.02] inMode:NSDefaultRunLoopMode dequeue:YES];
     if (!e) continue;
+    if (!posed && mine(e, NSEventTypeLeftMouseDown) && [e.window conformsToProtocol:@protocol(MVKeptBehind)] && !((id<MVKeptBehind>)e.window).poses) {
+      posed = (id<MVKeptBehind>)e.window;
+      posed.poses = YES;
+    }
     [NSApp sendEvent:e];
-    if (up(e) || up(NSApp.currentEvent)) return;
+    if (mine(e, NSEventTypeLeftMouseUp) || mine(NSApp.currentEvent, NSEventTypeLeftMouseUp)) break;
   }
+  posed.poses = NO;
 }
 
 void MVPump(double seconds) {
@@ -71,47 +80,6 @@ BOOL MVPumpUntilLines(MVActivityPane *pane, NSUInteger lines) {
   });
 }
 
-/// Two rows of a plain table, for the trial below: AppKit's own, so the trial asks the system and not the list under test.
-@interface MVClickTrial : NSObject <NSTableViewDataSource>
-@end
-
-@implementation MVClickTrial
-- (NSInteger)numberOfRowsInTableView:(NSTableView *)tableView {
-  return 2;
-}
-- (id)tableView:(NSTableView *)tableView objectValueForTableColumn:(NSTableColumn *)column row:(NSInteger)row {
-  return row ? @"Two" : @"One";
-}
-@end
-
-/// Whether a table chooses a row on the click this test sends to a window that is not key, as one kept behind never is.
-/// A person's click makes the window key before the table sees it; a test's does not, and a table may choose no row
-/// then, whatever its first mouse says. One is tried once, on a plain table in a window placed as the hub's is, and the
-/// checks that need it go by it. It is the test that cannot click a row then, not a person; a list of the viewer's own
-/// that stops taking a click still fails its checks, as the trial never touched it.
-static BOOL tablesTakeClicks(void) {
-  static int took = -1;
-  if (took >= 0) return took;
-  MVOffscreenWindow *window = [[MVOffscreenWindow alloc] initWithContentRect:NSMakeRect(0, 0, 320, 200) styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO];
-  window.releasedWhenClosed = NO;
-  NSTableView *table = [[NSTableView alloc] initWithFrame:window.contentView.bounds];
-  [table addTableColumn:[[NSTableColumn alloc] initWithIdentifier:@"trial"]];
-  MVClickTrial *rows = [MVClickTrial new];
-  table.dataSource = rows;
-  window.contentView = table;
-  MVPresent(window, MVShowBehind);
-  [table reloadData];
-  [window layoutIfNeeded];
-  [window displayIfNeeded];
-  NSRect second = [table convertRect:[table rectOfRow:1] toView:nil];
-  MVRealClick(window, NSMakePoint(NSMidX(second), NSMidY(second)));
-  // a slow Mac is given a second for the click to come through, where a fixed moment read it as none
-  for (int i = 0; i < 50 && table.selectedRow != 1; i++) MVPump(0.02);
-  took = table.selectedRow == 1;
-  [window close];
-  return took;
-}
-
 void MVCheckClickAnswer(void) {
   MVOffscreenWindow *window = [[MVOffscreenWindow alloc] initWithContentRect:NSMakeRect(0, 0, 200, 100) styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO];
   window.releasedWhenClosed = NO;
@@ -132,9 +100,9 @@ void MVPokeListRow(id list, NSString *title) {
   NSWindow *window = [list window];
   [window layoutIfNeeded];
   [window displayIfNeeded];
-  if (tablesTakeClicks()) return MVRealClick(window, [list pointOfRow:at]);
-  // what a click on a row of a list that chooses none does; the table's own choosing, which its click would have set off;
-  // on the row already chosen, the table's action
+  if (MVMayClick()) return MVRealClick(window, [list pointOfRow:at]);
+  // where macOS posts no click of this process, what a click on a row of a list does; the table's own choosing, which
+  // its click would have set off; on the row already chosen, the table's action
   void (^clicked)(MVRow *) = [list isKindOfClass:MVList.class] ? ((MVList *)list).onClick : nil;
   if (clicked) return clicked(rows[at]);
   void (^chosen)(MVRow *) = [list respondsToSelector:@selector(onClickChosen)] ? [list onClickChosen] : nil;
@@ -147,8 +115,8 @@ void MVPokeRow(MVHub *hub, NSString *title) {
 }
 
 void MVCheckRowClick(NSString *name, BOOL ok, NSString *_Nullable detail) {
-  if (tablesTakeClicks()) MVCheck(name, ok, detail);
-  else MVSkip(name, MVMayClick() ? @"a table here chooses no row on a test's click in a window that is not key, only on a person's" : MVClicksRefusedWhy);
+  if (MVMayClick()) MVCheck(name, ok, detail);
+  else MVSkip(name, MVClicksRefusedWhy);
 }
 
 /// A button in a table's one row, AppKit's own, as an outline's disclosure triangle is: for the trial below.
