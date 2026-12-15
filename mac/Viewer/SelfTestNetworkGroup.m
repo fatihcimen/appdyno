@@ -1,8 +1,10 @@
 // The Network window's list under a row for each host: each host's counted as the parent counted the whole capture, or
 // as listed where a person narrowed it; and with 5,000 requests, a request opened, two compared, a body's shape and
 // the list grouped and back, each in a pass of the main thread a person does not wait through.
+#import "Inspector.h"
 #import "NetworkColumns.h"
 #import "NetworkPane.h"
+#import "Poke.h"
 #import "SelfTest.h"
 #import "Words.h"
 
@@ -116,16 +118,31 @@ NSDictionary<NSString *, NSNumber *> *MVNetworkManyTimes(MVNetworkPane *pane, NS
                                         @"responseBody": body,
                                         @"responseBodySize": @(body.length),
                                         @"responseShape": @"{items: [1 × {id: number, name: string}], next: string}"}};
-  // its parts as they come, then its answer chosen, then its shape: each a pass of its own, as a person sees them
+  // its parts as they come, then its answer chosen by a click as a mouse's comes, then its body's shape: each a pass of
+  // its own, as a person sees them; and each chosen anew by a key's press, as Space gives one, another chosen between
   double parts = MVNetworkTimed(home, ^{
     [pane show:detail];
   });
   MVNetworkDetailView *card = [pane valueForKey:@"_detailView"];
+  MVSegments *sections = [card valueForKey:@"_sections"], *shapes = [card valueForKey:@"_shape"];
+  NSButton *response = MVFindControl(card, @"networkResponse"), *shape = MVFindControl(card, @"networkShape");
+  BOOL was = sections.chosen == response.tag;
   double answer = MVNetworkTimed(home, ^{
-    [MVFindControl(card, @"networkResponse") performClick:nil];
+    MVClickControl(home, response, @"networkResponse");
   });
+  BOOL came = !was && sections.chosen == response.tag;
+  [MVFindControl(card, @"networkHeaders") performClick:nil];
+  double pressed = MVNetworkTimed(home, ^{
+    [response performClick:nil];
+  });
+  was = shapes.chosen == shape.tag;
   double shaped = MVNetworkTimed(home, ^{
-    [MVFindControl(card, @"networkShape") performClick:nil];
+    MVClickControl(home, shape, @"networkShape");
+  });
+  BOOL shapeCame = !was && shapes.chosen == shape.tag;
+  [MVFindControl(card, @"networkBody") performClick:nil];
+  double shapePressed = MVNetworkTimed(home, ^{
+    [shape performClick:nil];
   });
   [MVFindControl(card, @"networkBody") performClick:nil];
   [list selectKeys:@[@"12400", @"12500"]];
@@ -149,7 +166,11 @@ NSDictionary<NSString *, NSNumber *> *MVNetworkManyTimes(MVNetworkPane *pane, NS
            @"chosen": @(opened),
            @"parts": @(parts),
            @"answer": @(answer),
+           @"came": @(came),
+           @"pressed": @(pressed),
            @"shape": @(shaped),
+           @"shapeCame": @(shapeCame),
+           @"shapePressed": @(shapePressed),
            @"compared": @(compared),
            @"byHost": @(byHost),
            @"byTime": @(byTime),

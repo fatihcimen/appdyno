@@ -145,9 +145,9 @@ static double longestPass(NSWindow *window, void (^act)(void)) {
   return longest;
 }
 
-/// A miss held where it stands: said as one whenever it passes.
-static void held(NSString *name, double ms, double at, NSString *more) {
-  MVJudgeTime(name, ms < at, [NSString stringWithFormat:@"%.1f ms, held above budget (budget %.0f ms) at %.0f ms%@", ms, kOftenMs, at, more]);
+/// A miss held where it stands, above `budget`: said as one whenever it passes.
+static void held(NSString *name, double ms, double budget, double at, NSString *more) {
+  MVJudgeTime(name, ms < at, [NSString stringWithFormat:@"%.1f ms, held above budget (budget %.0f ms) at %.0f ms%@", ms, budget, at, more]);
 }
 
 /// The first time an act of that name was timed, as `twice` says it.
@@ -182,7 +182,7 @@ static void checkRoom(MVHub *hub) {
     longest = MAX(longest, ms);
     [said addObject:[NSString stringWithFormat:@"%.1f", ms]];
   }
-  held(@"speed: the first device's room, its longest pass", longest, kRoomHeldMs, [@"; each pass of the main thread, ms: " stringByAppendingString:[said componentsJoinedByString:@", "]]);
+  held(@"speed: the first device's room, its longest pass", longest, kOftenMs, kRoomHeldMs, [@"; each pass of the main thread, ms: " stringByAppendingString:[said componentsJoinedByString:@", "]]);
   // another device chosen after a look through the Inspector, its stream come while the choice's pass still runs, as the
   // parent's attach can: the one before leaves, its panes taken out later, and the next stands with the bar it left
   for (NSInteger pane = 0; pane < MVPanes; pane++) {
@@ -365,16 +365,23 @@ static void checkPanes(void) {
   }
   NSUInteger listed = pane.rows.count;
   // a capture of 5,000: what a person does to it, each by its own budget, what was measured and a fifth more, to the
-  // next whole millisecond. In 21 runs one opened beside the list 44.3 to 52.3 ms, its body's shape 3.6 to 4.3, two
-  // compared 26.7 to 31.2, grouped by host 39.0 to 46.9 and by time 25.8 to 30.5
-  const double openedMs = 63, shapeMs = 6, comparedMs = 38, byHostMs = 57, byTimeMs = 37;
+  // next whole millisecond. In 21 runs one opened beside the list 44.3 to 52.3 ms, grouped by host 39.0 to 46.9 and by
+  // time 25.8 to 30.5. In a window that is key, as a person's is and a click makes it: its body's shape clicked 14.2 to
+  // 14.9 in 3 runs, and two compared 28.2 to 45.7 in 9; in one never key, its shape chosen by a call 3.6 to 4.3 and two
+  // compared 26.7 to 31.2
+  const double openedMs = 63, shapeMs = 18, comparedMs = 55, byHostMs = 57, byTimeMs = 37;
   NSString *passes = nil;
   NSDictionary<NSString *, NSNumber *> *took = MVNetworkManyTimes(pane, &passes);
   NSString * (^stood)(NSString *, double) = ^(NSString *key, double budget) {
     return [NSString stringWithFormat:@"%.1f ms, its longest pass (budget %.0f ms)", took[key].doubleValue, budget];
   };
-  MVJudgeTime(@"speed: with 5,000 requests, one opened beside the list", took[@"opened"].doubleValue < openedMs, [stood(@"opened", openedMs) stringByAppendingFormat:@"; chosen %.1f, its parts %.1f, its answer %.1f ms", took[@"chosen"].doubleValue, took[@"parts"].doubleValue, took[@"answer"].doubleValue]);
-  MVJudgeTime(@"speed: with 5,000 requests, a JSON body read as its shape", took[@"shape"].doubleValue < shapeMs, stood(@"shape", shapeMs));
+  MVJudgeTime(@"speed: with 5,000 requests, one opened beside the list", took[@"opened"].doubleValue < openedMs && took[@"came"].boolValue, [stood(@"opened", openedMs) stringByAppendingFormat:@"; chosen %.1f, its parts %.1f, its answer clicked %.1f ms%@", took[@"chosen"].doubleValue, took[@"parts"].doubleValue, took[@"answer"].doubleValue, took[@"came"].boolValue ? @"" : @", not chosen"]);
+  MVJudgeTime(@"speed: with 5,000 requests, a JSON body read as its shape", took[@"shape"].doubleValue < shapeMs && took[@"shapeCame"].boolValue, [stood(@"shape", shapeMs) stringByAppendingString:took[@"shapeCame"].boolValue ? @"" : @", not chosen"]);
+  // a key's press, as Space gives one, on the answer and on the shape: in a window that is key, as a person's is, AppKit
+  // draws the press and holds the pass till it has, the same for every button of the app. Held where it stands till the
+  // app's keys press without it: in 3 runs 111.4 to 113.6 ms, and a fifth more
+  const double pressHeldMs = 137;
+  held(@"speed: with 5,000 requests, the answer and the shape chosen by a key's press", MAX(took[@"pressed"].doubleValue, took[@"shapePressed"].doubleValue), kStallMs, pressHeldMs, [NSString stringWithFormat:@"; the answer %.1f, the shape %.1f ms: AppKit's press drawn, the app's every button alike", took[@"pressed"].doubleValue, took[@"shapePressed"].doubleValue]);
   MVJudgeTime(@"speed: with 5,000 requests, two compared in a sheet", took[@"compared"].doubleValue < comparedMs, [stood(@"compared", comparedMs) stringByAppendingFormat:@"; passes: %@", passes]);
   MVJudgeTime(@"speed: with 5,000 requests, the list grouped by host and back", took[@"byHost"].doubleValue < byHostMs && took[@"byTime"].doubleValue < byTimeMs, [NSString stringWithFormat:@"by host %.1f ms (budget %.0f ms), by time %.1f ms (budget %.0f ms)", took[@"byHost"].doubleValue, byHostMs, took[@"byTime"].doubleValue, byTimeMs]);
   // the card a request opens on, made in a pass after a capture's first rows show, ahead of the first opened, in a

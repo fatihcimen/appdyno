@@ -310,7 +310,9 @@ void MVCheckNetworkGroup(MVWindow *window, MVNetworkPane *pane);
 /// the process held before and after it (`beforeMb`, `afterMb`).
 NSDictionary<NSString *, NSNumber *> *MVNetworkCardAhead(void);
 /// With 5,000 requests listed, in ms, each its longest pass: a request opened (`opened`, the most of it chosen
-/// `chosen`, its parts come `parts` and its answer chosen `answer`), its body's shape (`shape`),
+/// `chosen`, its parts come `parts` and its answer chosen by a posted click `answer`, `came` whether it was), its body's
+/// shape by a posted click (`shape`, `shapeCame` whether it was), each chosen anew by a key's press (`pressed`,
+/// `shapePressed`),
 /// two compared (`compared`, the sheet's passes in `passes`), the list grouped by host (`byHost`) and back (`byTime`);
 /// and `grouped`, whether a row for each host stood over its own with the two chosen kept.
 NSDictionary<NSString *, NSNumber *> *MVNetworkManyTimes(MVNetworkPane *pane, NSString *_Nullable __autoreleasing *_Nullable passes);
