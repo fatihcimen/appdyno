@@ -370,8 +370,6 @@ static void checkPanes(void) {
   // 14.9 in 3 runs, and two compared 28.2 to 45.7 in 9; in one never key, its shape chosen by a call 3.6 to 4.3 and two
   // compared 26.7 to 31.2
   const double openedMs = 63, shapeMs = 18, comparedMs = 55, byHostMs = 57, byTimeMs = 37;
-  // Settings' text size set to Large with them open: in three runs 18.0 to 18.2 ms
-  const double sizedMs = 22;
   NSString *passes = nil;
   NSDictionary<NSString *, NSNumber *> *took = MVNetworkManyTimes(pane, &passes);
   NSString * (^stood)(NSString *, double) = ^(NSString *key, double budget) {
@@ -385,7 +383,7 @@ static void checkPanes(void) {
   const double pressHeldMs = 137;
   held(@"speed: with 5,000 requests, the answer and the shape chosen by a key's press", MAX(took[@"pressed"].doubleValue, took[@"shapePressed"].doubleValue), kStallMs, pressHeldMs, [NSString stringWithFormat:@"; the answer %.1f, the shape %.1f ms: AppKit's press drawn, the app's every button alike", took[@"pressed"].doubleValue, took[@"shapePressed"].doubleValue]);
   MVJudgeTime(@"speed: with 5,000 requests, two compared in a sheet", took[@"compared"].doubleValue < comparedMs, [stood(@"compared", comparedMs) stringByAppendingFormat:@"; passes: %@", passes]);
-  MVJudgeTime(@"speed: with 5,000 requests, Settings' text size set to Large", took[@"sized"].doubleValue < sizedMs, stood(@"sized", sizedMs));
+  MVJudgeSettingsSized(took);
   MVJudgeTime(@"speed: with 5,000 requests, the list grouped by host and back", took[@"byHost"].doubleValue < byHostMs && took[@"byTime"].doubleValue < byTimeMs, [NSString stringWithFormat:@"by host %.1f ms (budget %.0f ms), by time %.1f ms (budget %.0f ms)", took[@"byHost"].doubleValue, byHostMs, took[@"byTime"].doubleValue, byTimeMs]);
   // the card a request opens on, made in a pass after a capture's first rows show, ahead of the first opened, in a
   // window of its own after those timed in this one: come and gone, it leaves this one where a button pressed by a test

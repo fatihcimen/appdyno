@@ -116,6 +116,8 @@ NSView *_Nullable MVSettingsShown(NSString *name);
 BOOL MVSettingsClick(NSString *name);
 /// Settings opened and each pane switched to, the first time and again, against their budgets.
 void MVCheckSettingsSpeed(void);
+/// Settings' text size set to Large over the 5,000 requests `MVNetworkManyTimes` timed, against its budget.
+void MVJudgeSettingsSized(NSDictionary<NSString *, NSNumber *> *took);
 /// Each pane of Settings, in the look and language the sweep stands in, Figma's in each state; and the Network pane at
 /// the largest text size, in English and light and in Turkish and dark, at 520 pt and at the hub's own size, 1240 pt.
 void MVSweepSettings(NSAppearanceName appearance, NSSize size, NSString *variant);
