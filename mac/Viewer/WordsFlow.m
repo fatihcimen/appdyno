@@ -95,8 +95,8 @@ const MVWordRow MVWordTableFlow[] = {
     {"Exported as %@", "%@ olarak dışa aktarıldı"},
     // how a replay finds what a step acts on
     {"by its words", "sözcükleriyle"},
-    {"by its id %@", "%@ kimliğiyle"},
     {"by its id %@ and its words", "%@ kimliği ve sözcükleriyle"},
+    {"by its id %@", "%@ kimliğiyle"},
     {"by what it is and its place", "ne olduğu ve yeriyle"},
     // under the pointer
     {"Touch", "Dokun"},
@@ -118,8 +118,8 @@ const MVWordRow MVWordTableFlow[] = {
     {"Nothing here to copy", "Burada kopyalanacak bir şey yok"},
     {"A click adds a check that “%@” shows", "Tıklama “%@” göründüğünü doğrulayan bir adım ekler"},
     {"Nothing here to check", "Burada doğrulanacak bir şey yok"},
-    // the most general shapes, tried after every more specific one in any table: "Saved %@" took "Saved as %@", and "%@ s"
-    // a replay's "Passed in %@ s"
+    // the most general shapes, tried after every more specific one in any table: "Saved %@" took "Saved as %@", "%@ s"
+    // a replay's "Passed in %@ s", and a rule's "by %@" a step's "by its id %@"
     {"Saved %@", "Kaydedildi: %@"},
     {"%@ s", "%@ sn"},
     {"%@ and %@", "%1$@ ve %2$@"},
@@ -128,5 +128,6 @@ const MVWordRow MVWordTableFlow[] = {
     {"At %@", "Zamanı: %@"},
     {"Installing %@", "%@ kuruluyor"},
     {"Scroll %@", "Kaydırma %@"},
+    {"by %@", "%@ tarafından"},
 };
 const size_t MVWordCountFlow = sizeof(MVWordTableFlow) / sizeof(MVWordTableFlow[0]);

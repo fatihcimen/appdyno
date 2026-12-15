@@ -263,7 +263,6 @@ const MVWordRow MVWordTablePanes[] = {
     {"%@ rules", "%@ kural"},
     {"Save…", "Kaydet…"},
     {"Stop Without Saving", "Kaydetmeden Durdur"},
-    {"by %@", "%@ tarafından"},
     {"Started by %@", "%@ başlattı"},
     {"Slowed by %@", "%@ yavaşlattı"},
     {"By Host", "Host'a Göre"},
