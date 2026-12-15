@@ -38,6 +38,8 @@ static void sweepFigma(NSWindow *window) {
   MVTapEmits(^(__unused NSDictionary *message){});
   NSTextField *link = (NSTextField *)MVSettingsShown(@"figmaLink");
   link.stringValue = @"https://www.figma.com/design/AbC123/Shop?node-id=1-2";
+  // told as typing tells it, which is what turns Test on
+  [(id<NSTextFieldDelegate>)link.delegate controlTextDidChange:[NSNotification notificationWithName:NSControlTextDidChangeNotification object:link]];
   [(NSButton *)MVSettingsShown(@"figmaTest") performClick:nil];
   MVSweepLook(window, @"settings: figma, asking");
   MVTapEmits(nil);
