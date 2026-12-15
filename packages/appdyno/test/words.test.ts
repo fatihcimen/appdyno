@@ -11,6 +11,7 @@ import {
   capturedNote,
   CREATE_REFUSED,
   DATA_SAY,
+  DESIGN_SAY,
   NO_TOOLS,
   NOTHING_MADE,
   NOT_SHAKEN,
@@ -409,6 +410,10 @@ describe('the table of words', () => {
       `${PHONE_PREFS[0]?.toUpperCase() ?? ''}${PHONE_PREFS.slice(1)}`,
     ];
     expect(said.filter((w) => !known(w))).toEqual([]);
+  });
+
+  it('has what the Design pane is told of a compare and of a comment, and what to do without a token', () => {
+    expect(Object.values(DESIGN_SAY).filter((w) => !known(w))).toEqual([]);
   });
 
   it('has what a check with settings is told, and its steps as check_screen says them, in the words the pane is told', () => {
