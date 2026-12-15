@@ -6,12 +6,12 @@
 #import "WindowParts.h"
 #import "Words.h"
 
-/// The passes of a main thread a person feels as a hitch, and how long a drag and a moving picture are timed.
-static const double kHitchMs = 100, kDragSeconds = 1;
+/// How long a drag and a moving picture are timed.
+static const double kDragSeconds = 1;
 /// A display's frame, at which a drag moves the slider and a live picture comes.
 static const double kFrameSeconds = 1.0 / 60;
-/// What was measured, and a fifth more: replaced by the measures of the release's sweep (mac-speed, three runs).
-static const double kLongListMs = kHitchMs, kDragMs = kHitchMs, kMovingMs = kHitchMs;
+/// What was measured, the longest of six runs at -O2 in two sittings: 69.5, 9.7 and 9.0 ms; and a fifth more.
+static const double kLongListMs = 84, kDragMs = 12, kMovingMs = 11;
 
 /// A mode chosen by a real click on its segment: each segment is as wide as its words and an equal margin.
 static void clickMode(MVWindow *window, MVDesignShow *show, MVDesignMode mode) {
