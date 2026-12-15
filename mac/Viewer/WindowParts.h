@@ -5,6 +5,8 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+@class MVDesignShow;
+
 @interface MVWindow () {
   MVOffscreenWindow *_window;
   BOOL _hosted;
@@ -42,6 +44,8 @@ NS_ASSUME_NONNULL_BEGIN
   /// A person's zoom, or one kept from before: the window may be as narrow as its least, where it opens no narrower than
   /// a toolbar's controls need.
   BOOL _zoomChosen;
+  /// A design compared with the screen, drawn over the device with the compare bar under it, once one is.
+  MVDesignShow *_design;
 }
 - (double)fitZoom;
 - (void)setZoom:(double)zoom;
@@ -116,6 +120,8 @@ NSWindow *_Nullable MVArrowKeyTaker(NSEvent *event);
 @property(nonatomic, copy, nullable) BOOL (^onDrop)(NSString *path);
 /// A drag over it starts, whether it holds a package taken here, or leaves.
 @property(nonatomic, copy, nullable) void (^onOver)(BOOL over);
+/// A Figma link or a frame's file dropped on it, by its link or its path: whether it is taken.
+@property(nonatomic, copy, nullable) BOOL (^onDesign)(NSString *design);
 @end
 
 @interface MVWindow (Drop)
@@ -145,6 +151,49 @@ NSWindow *_Nullable MVArrowKeyTaker(NSEvent *event);
 - (void)keepInspector;
 /// Where the device stands and where the Inspector does, in the window: nothing may stand over a device.
 @property(nonatomic, readonly) NSRect deviceInWindow, inspectorInWindow;
+@end
+
+/// How the compare bar shows a design against the screen.
+typedef NS_ENUM(NSInteger, MVDesignMode) { MVDesignOverlay,
+                                           MVDesignOnion,
+                                           MVDesignBeside,
+                                           MVDesignOff };
+
+/// A comparison the Design pane was told, drawn over a device's picture, with the compare bar under the device: glass, as
+/// a control floating over the content is. Overlay outlines what differs, each with its kind's symbol and word; Onion Skin
+/// lays the frame's own picture over the screen, as clear as the slider says; Side by Side stands it beside the device.
+@interface MVDesignShow : NSObject
+- (instancetype)initOver:(NSView *)screen stage:(NSView *)stage;
+@property(nonatomic, readonly, nullable) NSDictionary *compared;
+@property(nonatomic) MVDesignMode mode;
+/// The bar and its parts, by which a test clicks them.
+@property(nonatomic, readonly) NSView *bar;
+@property(nonatomic, readonly) NSSegmentedControl *modes;
+@property(nonatomic, readonly) NSSlider *opacity;
+@property(nonatomic, readonly) NSButton *close;
+/// The frame's picture over the screen and beside it, once read; and how many outlines Overlay draws.
+@property(nonatomic, readonly) CALayer *picture, *beside;
+@property(nonatomic, readonly) NSUInteger outlined;
+/// The device's room changed: the bar came or went, or a design stands beside it or no longer.
+@property(nonatomic, copy, nullable) void (^onMove)(void);
+/// Shown, in the mode chosen last; nil: the bar closed and nothing drawn.
+- (void)show:(nullable NSDictionary *)compared;
+/// Every part where the screen and the stage stand now.
+- (void)layOut;
+@end
+
+@interface MVWindow (Design)
+/// What the Design pane was told, over the device; nil: none, the bar closed.
+- (void)showDesign:(nullable NSDictionary *)compared;
+@property(nonatomic, readonly, nullable) MVDesignShow *designShow;
+/// A design beside the device takes half the stage, and the bar the room under it.
+@property(nonatomic, readonly) BOOL designBeside;
+@property(nonatomic, readonly) double designRoom;
+- (void)layOutDesign;
+/// Device › Compare with Design…: the Design pane, its field taking the keyboard.
+- (void)compareWithDesign;
+/// A Figma link or a frame's file dropped on the window: compared in the Design pane, which shows.
+- (BOOL)compareDropped:(NSString *)design;
 @end
 
 NS_ASSUME_NONNULL_END

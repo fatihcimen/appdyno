@@ -102,6 +102,9 @@ static NSString *const kFrameDefault = @"showsDeviceFrame";
     _inspector.onMark = ^(NSDictionary *rect) {
       [(MVView *)weak.screenView showMark:rect];
     };
+    _inspector.onDesign = ^(NSDictionary *compared) {
+      [weak showDesign:compared];
+    };
     // its width from the start: a frame of none broke its cards' constraints, and AppKit's log of each held the window
     _hud = [[MVHud alloc] initWithFrame:NSMakeRect(0, 0, MVHudWidth, 0)];
     _hud.hidden = YES;
@@ -160,13 +163,15 @@ static NSString *const kFrameDefault = @"showsDeviceFrame";
   [CATransaction begin];
   [CATransaction setDisableActions:YES];
   double margin = _frame.showsFrame ? kMargin : 0;
-  CGSize room = CGSizeMake(_stage.frame.size.width - 2 * margin, all.size.height - kTop - kBottom);
+  // a design beside the device takes the stage's other half, and the compare bar the room under it
+  double half = self.designBeside ? 2 : 1, below = kBottom + self.designRoom;
+  CGSize room = CGSizeMake(_stage.frame.size.width / half - 2 * margin, all.size.height - kTop - below);
   CGSize body = [_frame bodyFor:_picture];
   double scale = MVFitScale(body, room);
   CGSize screen = CGSizeMake(_picture.width * scale, _picture.height * scale);
   CGSize drawn = [_frame bodyFor:screen];
-  double bottom = kBottom + (room.height - drawn.height) / 2;
-  NSRect place = NSMakeRect(round((_stage.frame.size.width - drawn.width) / 2), round(bottom), drawn.width, drawn.height);
+  double bottom = below + (room.height - drawn.height) / 2;
+  NSRect place = NSMakeRect(round((_stage.frame.size.width / half - drawn.width) / 2), round(bottom), drawn.width, drawn.height);
   [_frame layOutScreen:screen in:place];
   [self showSide];
   // a simulator's picture has its island in it and no notch, and an emulator's has what its device has
@@ -174,6 +179,7 @@ static NSString *const kFrameDefault = @"showsDeviceFrame";
   CGSize portrait = screen.width > screen.height ? CGSizeMake(screen.height, screen.width) : screen;
   [_layers layOut:screen turns:_turns cutout:_frame.showsFrame && !drawsItsOwn ? MVCutoutRect(_frame.spec, portrait) : CGRectZero];
   [CATransaction commit];
+  [self layOutDesign];
 }
 
 - (void)applySpec {
