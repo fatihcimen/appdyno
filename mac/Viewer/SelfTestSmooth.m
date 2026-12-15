@@ -76,6 +76,8 @@ static Times passes(double seconds, void (^act)(void)) {
   act();
   // one pass at the least, which is where AppKit lays out, draws and commits what the act changed
   MVPump(MAX(seconds, 0.001));
+  // and the pass the pump ends in, its run loop not back to sleep: held through the pump's end, it was lost whatever it held
+  slept(NULL, 0, NULL);
   for (NSString *mode in modes) {
     CFRunLoopRemoveObserver(CFRunLoopGetMain(), wake, (__bridge CFStringRef)mode);
     CFRunLoopRemoveObserver(CFRunLoopGetMain(), sleep, (__bridge CFStringRef)mode);
@@ -98,6 +100,19 @@ double MVLongestHold(double seconds, void (^act)(void), NSString *_Nullable __au
   Times t = passes(seconds, act);
   if (said) *said = spread(t);
   return at(t.cpu, 1);
+}
+
+/// The main thread held `ms` of its CPU, as a pass that keeps it does.
+static void hold(double ms) {
+  for (double until = cpuMs() + ms; cpuMs() < until;) continue;
+}
+
+/// The ruler itself: a pass held through the end of what is timed, its run loop never back to sleep, is counted.
+static void checkLastPass(void) {
+  NSString *said = nil;
+  // a pass a timer starts after the pump's first sleep, held till past the pump's end
+  double held = MVLongestHold(0.1, ^{ [NSTimer scheduledTimerWithTimeInterval:0.02 repeats:NO block:^(__unused NSTimer *timer) { hold(150); }]; }, &said);
+  MVCheck(@"smooth: a pass that holds the main thread 150 ms through the end of what is timed is counted, its run loop never back to sleep", held >= 150, said);
 }
 
 /// Of each act's passes, the first, as the frame that shows the act.
@@ -305,6 +320,8 @@ void MVCheckSmooth(NSString *fixtures) {
   [NSApplication sharedApplication];
   MVHub *hub = MVOpenHub(NO);
   [hub.room.window displayIfNeeded];
+  // once the app and a window are: with no app, a pump takes no event and runs no timer, and spins its time through
+  checkLastPass();
   checkScroll(hub);
   checkSearch(hub);
   MVWindow *room = [[MVWindow alloc] initInRoom:hub.room];
