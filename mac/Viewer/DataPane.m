@@ -127,6 +127,8 @@ static NSString *const kParts[] = {@"files", @"prefs", @"sql"};
 - (NSView *)realBox {
   _realBox = [NSButton checkboxWithTitle:MVWord(@"Show Real Values") target:self action:@selector(realChosen:)];
   _realBox.identifier = @"dataReal";
+  // the least a pointer is sure to land on, its row as tall
+  [_realBox.heightAnchor constraintGreaterThanOrEqualToConstant:20].active = YES;
   _realBox.toolTip = MVWord(@"Shows the values hidden as secrets in this window, until the pane hides");
   return _realBox;
 }

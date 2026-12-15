@@ -101,6 +101,8 @@ void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {
     _builds.menu.delegate = self;
     _fresh = [NSButton checkboxWithTitle:MVWord(@"Fresh install: remove its data first") target:nil action:nil];
     _fresh.identifier = @"appFresh";
+    // the least a pointer is sure to land on, its row as tall
+    [_fresh.heightAnchor constraintGreaterThanOrEqualToConstant:20].active = YES;
     _answer = [MVAnswerView new];
     // the room under the list is the list's while it has rows, and the gap's while it has none: both at once, either took it
     _appsGap = [NSView new];
