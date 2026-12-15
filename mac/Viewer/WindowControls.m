@@ -232,6 +232,7 @@ static NSArray<NSString *> *singlesOf(BOOL hosted) {
   // the hub's own stop, by the id it lists a running device by: its serial, which a window of its own is named by
   if ([name isEqual:@"power"]) return MVEmit(@{@"op": @"hub", @"action": @"stop", @"id": [self serial]});
   if ([name isEqual:@"install"]) return [self chooseInstall];
+  if ([name isEqual:@"compareDesign"]) return [self compareWithDesign];
   // a view of the Inspector by its name in View › Inspector
   if ([name hasPrefix:@"pane:"]) {
     NSInteger pane = [_inspector paneNamed:[name substringFromIndex:5]];

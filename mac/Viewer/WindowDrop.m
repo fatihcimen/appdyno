@@ -1,6 +1,7 @@
 // What stands under a device's glass, and a package dropped on it or chosen by File › Install App…: installed on the
-// device by the Apps pane, which opens.
+// device by the Apps pane, which opens. A Figma link or a frame's file dropped there is compared by the Design pane.
 #import "AppsPane.h"
+#import "DesignPane.h"
 #import "WindowParts.h"
 
 @implementation MVRootView
@@ -23,7 +24,7 @@
 - (NSDragOperation)draggingEntered:(id<NSDraggingInfo>)sender {
   BOOL takes = self.onDrop && MVPackageIn(sender.draggingPasteboard);
   if (self.onOver) self.onOver(takes);
-  return takes ? NSDragOperationCopy : NSDragOperationNone;
+  return takes || (self.onDesign && MVDesignIn(sender.draggingPasteboard)) ? NSDragOperationCopy : NSDragOperationNone;
 }
 
 - (void)draggingExited:(id<NSDraggingInfo>)sender {
@@ -35,6 +36,8 @@
 }
 
 - (BOOL)performDragOperation:(id<NSDraggingInfo>)sender {
+  NSString *design = self.onDesign ? MVDesignIn(sender.draggingPasteboard) : nil;
+  if (design) return self.onDesign(design);
   NSString *path = MVPackageIn(sender.draggingPasteboard);
   return path && self.onDrop && self.onDrop(path);
 }
@@ -43,10 +46,13 @@
 @implementation MVWindow (Drop)
 
 - (void)takeDrops {
-  [_root registerForDraggedTypes:@[NSPasteboardTypeFileURL]];
+  [_root registerForDraggedTypes:@[NSPasteboardTypeFileURL, NSPasteboardTypeURL, NSPasteboardTypeString]];
   __weak MVWindow *weak = self;
   _root.onDrop = ^BOOL(NSString *path) {
     return [weak dropped:path];
+  };
+  _root.onDesign = ^BOOL(NSString *design) {
+    return [weak compareDropped:design];
   };
   _root.onOver = ^(BOOL over) {
     [weak dropOver:over];
