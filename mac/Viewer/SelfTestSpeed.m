@@ -370,8 +370,8 @@ static void checkPanes(void) {
   // 14.9 in 3 runs, and two compared 28.2 to 45.7 in 9; in one never key, its shape chosen by a call 3.6 to 4.3 and two
   // compared 26.7 to 31.2
   const double openedMs = 63, shapeMs = 18, comparedMs = 55, byHostMs = 57, byTimeMs = 37;
-  // Settings' text size set to Large with them open: a first budget, of the 100 ms a pass may hold, until it is measured
-  const double sizedMs = 100;
+  // Settings' text size set to Large with them open: in three runs 18.0 to 18.2 ms
+  const double sizedMs = 22;
   NSString *passes = nil;
   NSDictionary<NSString *, NSNumber *> *took = MVNetworkManyTimes(pane, &passes);
   NSString * (^stood)(NSString *, double) = ^(NSString *key, double budget) {

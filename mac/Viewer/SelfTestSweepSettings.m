@@ -6,9 +6,10 @@
 #import "SettingsParts.h"
 #import "Window.h"
 
-/// Opening Settings, its window made and its first pane laid out, and a pane switched to the first time and again: what
-/// was measured at -O2, and a fifth more.
-static const double kOpenMs = 100, kFirstPaneMs = 100, kPaneMs = 100;
+/// Opening Settings, its window made and its first pane laid out, and a pane switched to the first time and again: the
+/// slowest of three runs at -O2 and a fifth more, to the next whole millisecond. In three runs Settings opened in 66.5 to
+/// 67.3 ms, a pane came the first time in 38.3 to 38.5 and again in 14.6 to 14.7.
+static const double kOpenMs = 81, kFirstPaneMs = 47, kPaneMs = 18;
 
 /// How the parent says Figma stands, for a picture.
 static void figmaTold(NSDictionary *figma) {
