@@ -1,4 +1,5 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -227,4 +228,30 @@ describe.runIf(serial)("the hub's Inspector, pane by pane", () => {
         .map((p) => `${p.tab}: ${p.seen.join(' | ')}`),
     ).toEqual([]);
   }, 600_000);
+
+  // a frame whose one text the fixture never shows, compared by the hub as `check_screen` `design` compares it
+  it("compares the screen with a frame's file in the Design pane, and lists what the screen is missing", async () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'appdyno-panes-design-')), 'probe.json');
+    writeFileSync(
+      file,
+      JSON.stringify({
+        frame: { name: 'Probe', width: 393, height: 852 },
+        nodes: [
+          { id: '1:2', type: 'TEXT', x: 24, y: 100, w: 300, h: 34, text: 'Never on this screen' },
+        ],
+      }),
+    );
+    const asked = Date.now();
+    link.send({ op: 'poke', stage: serial, design: file });
+    const seen = await lookFor(
+      {
+        tab: 'screenDesign',
+        ms: 15_000,
+        shows: (w) =>
+          w.some((t) => t.startsWith('“Probe” on ')) && w.includes('“Never on this screen”'),
+      },
+      asked,
+    );
+    expect(seen.took, seen.seen.join(' | ')).toBeLessThanOrEqual(15_000);
+  }, 60_000);
 });

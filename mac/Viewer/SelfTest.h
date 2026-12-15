@@ -1,4 +1,5 @@
 #import "Network.h"
+#import "SelfTestDesign.h"
 #import "Viewer.h"
 
 NS_ASSUME_NONNULL_BEGIN

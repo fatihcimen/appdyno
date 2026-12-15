@@ -1,0 +1,111 @@
+// The compare bar under the device, by real clicks on its modes and its slider, and Esc; and how long a long comparison,
+// the slider dragged and Overlay over a moving picture hold the main thread.
+#import "DesignPane.h"
+#import "Poke.h"
+#import "SelfTest.h"
+#import "WindowParts.h"
+#import "Words.h"
+
+/// The passes of a main thread a person feels as a hitch, and how long a drag and a moving picture are timed.
+static const double kHitchMs = 100, kDragSeconds = 1;
+/// A display's frame, at which a drag moves the slider and a live picture comes.
+static const double kFrameSeconds = 1.0 / 60;
+/// What was measured, and a fifth more: replaced by the measures of the release's sweep (mac-speed, three runs).
+static const double kLongListMs = kHitchMs, kDragMs = kHitchMs, kMovingMs = kHitchMs;
+
+/// A mode chosen by a real click on its segment: each segment is as wide as its words and an equal margin.
+static void clickMode(MVWindow *window, MVDesignShow *show, MVDesignMode mode) {
+  NSSegmentedControl *modes = show.modes;
+  NSDictionary *font = @{NSFontAttributeName: modes.font ?: [NSFont systemFontOfSize:NSFont.systemFontSize]};
+  double words[8] = {0}, sum = 0, x = 0;
+  for (NSInteger i = 0; i < modes.segmentCount && i < 8; i++) sum += (words[i] = [[modes labelForSegment:i] sizeWithAttributes:font].width);
+  double margin = (NSWidth(modes.bounds) - sum) / modes.segmentCount;
+  for (NSInteger i = 0; i < mode; i++) x += words[i] + margin;
+  x += (words[mode] + margin) / 2;
+  MVRealClick(window.nsWindow, [modes convertPoint:NSMakePoint(x, NSMidY(modes.bounds)) toView:nil]);
+}
+
+/// Every outline stands with a symbol and words over it, not its colour alone.
+static BOOL outlinesSay(MVDesignShow *show) {
+  CALayer *outlines = show.picture.superlayer.sublayers.lastObject;
+  NSArray<CALayer *> *layers = outlines.sublayers;
+  if (outlines.hidden || layers.count != 2 * show.outlined) return NO;
+  for (NSUInteger i = 1; i < layers.count; i += 2) {
+    CALayer *mark = layers[i].sublayers.firstObject;
+    CATextLayer *words = (CATextLayer *)layers[i].sublayers.lastObject;
+    if (!mark.contents || ![words isKindOfClass:CATextLayer.class] || ![words.string length]) return NO;
+  }
+  return YES;
+}
+
+void MVCheckDesignBar(MVWindow *window) {
+  MVDesignShow *show = window.designShow;
+  MVDesignPane *pane = window.inspector.design;
+  [pane show:MVDesignSaid(0, MVDesignPicture())];
+  MVPumpUntil(2, ^BOOL {
+    return show.picture.contents != nil;
+  });
+  MVCheck(@"design bar: the frame's picture is read off the main thread, and stands ready", show.picture.contents != nil, nil);
+  MVCheck(@"design bar: Overlay outlines only what differs, each with its kind's symbol and words", show.mode == MVDesignOverlay && outlinesSay(show) && show.picture.hidden, nil);
+  clickMode(window, show, MVDesignOnion);
+  MVCheck(@"design bar: Onion Skin lays the frame's picture over the screen, as clear as the slider says", show.mode == MVDesignOnion && !show.picture.hidden && fabs(show.picture.opacity - show.opacity.doubleValue) < 0.01 && show.opacity.enabled, @(show.mode).stringValue);
+  NSSlider *slider = show.opacity;
+  MVRealClick(window.nsWindow, [slider convertPoint:NSMakePoint(NSWidth(slider.bounds) * 0.15, NSMidY(slider.bounds)) toView:nil]);
+  MVCheck(@"design bar: a click on the slider sets how much of the design shows", slider.doubleValue < 0.35 && fabs(show.picture.opacity - slider.doubleValue) < 0.01, @(slider.doubleValue).stringValue);
+  NSRect device = window.deviceInWindow;
+  clickMode(window, show, MVDesignBeside);
+  NSRect moved = window.deviceInWindow, beside = [show.bar.superview convertRect:show.beside.frame toView:nil];
+  MVCheck(@"design bar: Side by Side stands the frame beside the device, which takes the stage's other half", show.mode == MVDesignBeside && !show.beside.hidden && show.picture.superlayer.hidden && NSMidX(moved) < NSMidX(device) - 1 && NSMinX(beside) > NSMaxX(moved) - 1, NSStringFromRect(beside));
+  clickMode(window, show, MVDesignOff);
+  MVCheck(@"design bar: Off draws nothing over the device, and the bar stays to choose again", show.mode == MVDesignOff && show.picture.superlayer.hidden && show.beside.hidden && !show.bar.hidden, nil);
+  // the keyboard in the window and not on the device, as after a click on the bar's modes
+  [window.nsWindow makeFirstResponder:nil];
+  NSEvent *esc = [NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint modifierFlags:0 timestamp:0 windowNumber:window.nsWindow.windowNumber context:nil characters:@"\e" charactersIgnoringModifiers:@"\e" isARepeat:NO keyCode:53];
+  [window.nsWindow sendEvent:esc];
+  MVCheck(@"design bar: Esc, with the keyboard not on the device, closes it, and the device has its room back", show.bar.hidden && !show.compared && window.designRoom == 0, nil);
+  [pane show:MVDesignSaid(0, nil)];
+  MVCheck(@"design bar: a frame that came with no picture offers its outlines alone", ![show.modes isEnabledForSegment:MVDesignOnion] && ![show.modes isEnabledForSegment:MVDesignBeside] && show.mode != MVDesignOnion && show.mode != MVDesignBeside, nil);
+  show.mode = MVDesignOverlay;
+}
+
+/// The longest pass of `seconds` in which `step` runs at each display frame.
+static double framesHold(double seconds, void (^step)(NSUInteger at), NSString *__autoreleasing *said) {
+  __block NSUInteger at = 0;
+  __block NSTimer *timer;
+  double held = MVLongestHold(seconds + 0.2, ^{ timer = [NSTimer scheduledTimerWithTimeInterval:kFrameSeconds
+                                                                                        repeats:YES
+                                                                                          block:^(NSTimer *t) {
+                                                                                            if (++at * kFrameSeconds > seconds) return [t invalidate];
+                                                                                            step(at);
+                                                                                          }]; }, said);
+  [timer invalidate];
+  return held;
+}
+
+void MVCheckDesignSpeed(void) {
+  MVWindow *window = MVDesignWindow(NSAppearanceNameAqua, NSMakeSize(1240, 820));
+  MVDesignPane *pane = window.inspector.design;
+  pane.onSend = ^(__unused NSDictionary *message) {
+  };
+  NSString *picture = MVDesignPicture(), *said = nil;
+  NSDictionary *many = MVDesignSaid(296, picture);
+  double listed = MVLongestHold(0.3, ^{ [pane show:many]; }, &said);
+  MVJudgeTime(@"speed: a comparison of 300 differences listed and outlined over the device", listed < kLongListMs && pane.rows.count == 303, [NSString stringWithFormat:@"%.1f ms, its longest pass (budget %.0f ms): %@", listed, kLongListMs, said]);
+  MVDesignShow *show = window.designShow;
+  MVPumpUntil(2, ^BOOL {
+    return show.picture.contents != nil;
+  });
+  show.mode = MVDesignOnion;
+  NSSlider *slider = show.opacity;
+  double dragged = framesHold(kDragSeconds, ^(NSUInteger at) {
+    slider.doubleValue = (double)(at % 60) / 60;
+    [slider sendAction:slider.action to:slider.target]; }, &said);
+  MVJudgeTime(@"speed: Onion Skin's slider dragged, a step at each frame", dragged < kDragMs, [NSString stringWithFormat:@"%.1f ms, its longest pass (budget %.0f ms): %@", dragged, kDragMs, said]);
+  show.mode = MVDesignOverlay;
+  CVPixelBufferRef one = MVDesignScreen(0), two = MVDesignScreen(40);
+  double moving = framesHold(kDragSeconds, ^(NSUInteger at) { [window showScreen:at % 2 ? one : two]; }, &said);
+  CVBufferRelease(one);
+  CVBufferRelease(two);
+  MVJudgeTime(@"speed: Overlay's 300 outlines over a picture that moves at each frame", moving < kMovingMs, [NSString stringWithFormat:@"%.1f ms, its longest pass (budget %.0f ms): %@", moving, kMovingMs, said]);
+  [window.nsWindow orderOut:nil];
+}

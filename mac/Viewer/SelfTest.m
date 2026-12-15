@@ -380,6 +380,7 @@ int MVSelfTest(NSString *fixtures) {
   group(^{ MVCheckPanes(); });
   group(^{ MVCheckViews(fixtures); });
   group(^{ MVCheckData(); });
+  group(^{ MVCheckDesign(); });
   group(^{ MVCheckAsk(); });
   group(^{ MVCheckWelcome(fixtures); });
   group(^{ MVCheckRunPage(); });

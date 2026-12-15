@@ -4,6 +4,7 @@
 #import "NetworkPane.h"
 #import "StageParts.h"
 #import "ViewsPane.h"
+#import "WindowParts.h"
 
 @implementation MVStage (Poke)
 
@@ -19,6 +20,7 @@
   if (m[@"control"]) return [_window perform:m[@"control"]];
   if (m[@"link"]) return [_window.inspector.links fill:m[@"link"] app:m[@"app"]];
   if (m[@"push"]) return [_window.inspector.push fill:m[@"push"]];
+  if (m[@"design"]) return (void)[_window compareDropped:[m[@"design"] description]];
   if (m[@"pushState"]) return [self say:_window.inspector.push.state];
   if ([m[@"pushPick"] isKindOfClass:NSDictionary.class]) return [self say:[_window.inspector.push pick:m[@"pushPick"]]];
   if (m[@"condition"]) return [_window.inspector.device set:m[@"condition"] to:m[@"value"] ?: @""];

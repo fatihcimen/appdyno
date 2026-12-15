@@ -20,6 +20,8 @@ export type Poke = {
   link?: string;
   app?: string;
   push?: Record<string, unknown>;
+  /** A frame's file or a Figma link compared in the Design pane, as one dropped on the window is. */
+  design?: string;
   condition?: string;
   value?: string;
   issue?: string | number;

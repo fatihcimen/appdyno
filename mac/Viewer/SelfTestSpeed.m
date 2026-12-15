@@ -423,6 +423,7 @@ void MVCheckSpeed(void) {
   checkHub();
   checkWelcome();
   checkPanes();
+  MVCheckDesignSpeed();
   MVCheckArrowCost();
   checkMenus();
 }

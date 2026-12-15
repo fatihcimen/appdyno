@@ -20,7 +20,7 @@ static NSMutableDictionary<NSString *, NSMutableOrderedSet<NSString *> *> *gCut,
 static BOOL gEnglish;
 static NSString *gVariant;
 /// The panes by the index `showPane:` takes, as the Inspector names them.
-static NSString *const kPanes[MVPanes] = {@"Performance", @"Flows", @"Apps", @"Activity", @"Logs", @"Network", @"Accessibility", @"Device", @"Links", @"Push", @"Views", @"Data"};
+static NSString *const kPanes[MVPanes] = {@"Performance", @"Flows", @"Apps", @"Activity", @"Logs", @"Network", @"Accessibility", @"Device", @"Links", @"Push", @"Views", @"Data", @"Design"};
 
 /// What VoiceOver says a control is, or nothing where it would say nothing: its label, its words, or its symbol's.
 static NSString *heardAs(NSView *view) {
@@ -423,6 +423,7 @@ void MVCheckSweep(NSString *_Nullable fixtures) {
         if (!least) MVSweepFirstRun(appearance, size.sizeValue, [@[@"en-light-1240", @"tr-dark-1240"] containsObject:gVariant] ? movie : nil);
         sweepWindow(appearance, size.sizeValue);
         MVSweepStates(appearance, size.sizeValue);
+        MVSweepDesign(appearance, size.sizeValue, gVariant);
         if (!least) sweepSettings(appearance);
       }
   }
