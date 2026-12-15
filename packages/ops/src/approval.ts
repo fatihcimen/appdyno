@@ -90,10 +90,15 @@ for (const k of Object.keys(DATA_LOSS) as DataLoss[]) {
   byTool.set(tool, [...(byTool.get(tool) ?? []), [action, ONLY[k]].filter(Boolean).join(' ')]);
 }
 
-/** Each, as the server's instructions name them: a tool's name once, before its actions. */
-export const DATA_LOSS_WORDS = [...byTool]
-  .map(([tool, actions]) => `${tool} ${actions.join(', ')}`)
-  .join('; ');
+/** Each of these tools', as the server's instructions name them: a tool's name once, before its actions. */
+export const dataLossWords = (tools: readonly string[]) =>
+  [...byTool]
+    .filter(([tool]) => tools.includes(tool))
+    .map(([tool, actions]) => `${tool} ${actions.join(', ')}`)
+    .join('; ');
+
+/** Every tool's. */
+export const DATA_LOSS_WORDS = dataLossWords([...byTool.keys()]);
 
 /** How a person allows it ahead, as SECURITY.md has it: in what starts the server, which no tool call reaches. */
 const AHEAD =

@@ -95,8 +95,18 @@ export type PathStep = {
   said?: (s: PathState) => string | undefined;
 };
 
-/** `summary`: what it is for, as its prompt says it; `out`: the folder its runs are kept under. */
-export type Path = { id: PathId; title: string; summary: string; out: string; steps: PathStep[] };
+/**
+ * `summary`: what it is for, as its prompt says it; `out`: the folder its runs are kept under; `tools`: every tool its
+ * steps may tell an agent to call, whatever it is measured by, so that its prompt is offered only where each is listed.
+ */
+export type Path = {
+  id: PathId;
+  title: string;
+  summary: string;
+  out: string;
+  tools: readonly OpName[];
+  steps: PathStep[];
+};
 
 /** A note of the step, made after the file it is about last changed. */
 export const noted = (s: PathState, step: string, after = 0) =>

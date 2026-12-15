@@ -1,6 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import { expect, it, vi } from 'vitest';
 import { must } from '@appdyno/core';
+import { INSTRUCTIONS } from '@appdyno/mcp';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { clientOf, recorded, simulator, type Call } from './kit.js';
 import { logLines, TASKS } from './tasks.js';
@@ -49,6 +50,8 @@ it('keeps each task within its calls', { timeout: 120_000 }, async () => {
     );
   }
   const { client } = await clientOf(new FakeDevice());
+  // the instructions measured are those of `appdyno mcp` with every tool
+  expect(client.getInstructions()).toBe(INSTRUCTIONS);
   const list = () =>
     simulator(recorded('driver-apple/test/fixtures/ios-screens/list-under-status-bar.json'));
   const over = () => simulator(recorded('ops/test/fixtures/power/ios-control-center-app.json'));

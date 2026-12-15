@@ -14,12 +14,11 @@ import {
   opsFor,
   projectHidden,
   toolsetsOf,
-  TOOLSET_NAMES,
   secretsOf,
   writeDirsOf,
+  type Op,
   type Policy,
   type ServerContext,
-  type Toolset,
 } from '@appdyno/ops';
 import { endWithClient, handOff, putBack, putBackAfter, PUT_BACK_AFTER } from './lifetime.js';
 import { COMMANDS } from './usage.js';
@@ -213,9 +212,11 @@ export function tokenFromEnv(token = process.env.APPDYNO_HTTP_TOKEN) {
   return token;
 }
 
-/** The goals as prompts, for a server with every group of tools: a goal calls tools of several. */
-export const goalsOf = (ctx: ServerContext, listed: readonly Toolset[]) =>
-  listed.length === TOOLSET_NAMES.length ? goalPrompts(ctx) : undefined;
+/** The goals as prompts, each where the tools it calls are among those `ops` lists: none where no goal's are. */
+export const goalsOf = (ctx: ServerContext, ops: Record<string, Op>) => {
+  const prompts = goalPrompts(ctx, Object.keys(ops));
+  return prompts.list.length > 0 ? prompts : undefined;
+};
 
 /**
  * `appdyno mcp`: the MCP server over stdio, until its client closes stdin or a signal ends it. With `--http`,
@@ -249,9 +250,7 @@ export async function serveCommand(
     // either revision, as the client's first message says
     const ops = inToolsets(opsFor(ctx), listed);
     // the person who started the client is at this Mac: where it cannot ask, the app's own window does
-    serveStdio(() =>
-      createServer(ops, log, undefined, askInApp(ctx, CALL_MS), goalsOf(ctx, listed)),
-    );
+    serveStdio(() => createServer(ops, log, undefined, askInApp(ctx, CALL_MS), goalsOf(ctx, ops)));
     return;
   }
   const listen = listenOn(values.http);
@@ -264,9 +263,10 @@ export async function serveCommand(
     token,
     open: () => {
       const ctx = started(context(values));
+      const ops = inToolsets(opsFor(ctx), listed);
       return {
-        ops: inToolsets(opsFor(ctx), listed),
-        prompts: goalsOf(ctx, listed),
+        ops,
+        prompts: goalsOf(ctx, ops),
         end: () => putBack(ctx, log),
       };
     },

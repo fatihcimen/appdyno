@@ -18,7 +18,8 @@ import {
   type Toolset,
 } from '@appdyno/ops';
 import { assert, expect, it } from 'vitest';
-import { INSTRUCTIONS } from '../src/brand.js';
+import { INSTRUCTIONS, instructionsFor } from '../src/brand.js';
+import type { Prompts } from '../src/prompts.js';
 import { createServer } from '../src/server.js';
 
 /** A client's search reads names and descriptions, and may read only the start: each word here finds its tool there. */
@@ -144,8 +145,34 @@ it('lists the same tools on both revisions, byte for byte, and says the same of 
   assert(was && now);
   expect(JSON.stringify(now.tools)).toBe(JSON.stringify(was.tools));
   expect(modern.getServerVersion()).toEqual(legacy.getServerVersion());
-  expect(modern.getInstructions()).toBe(INSTRUCTIONS);
+  expect(modern.getInstructions()).toBe(legacy.getInstructions());
   expect(modern.getServerCapabilities()).toEqual(legacy.getServerCapabilities());
+});
+
+it('names in its instructions only the tools and prompts it serves, and with them all says the whole', async () => {
+  const ops = opsFor(new ServerContext(DEFAULT_POLICY, []));
+  const said = async (served: typeof ops, prompts?: Prompts) => {
+    const [a, b] = InMemoryTransport.createLinkedPair();
+    await createServer(served, () => undefined, undefined, undefined, prompts).connect(a);
+    const client = new Client({ name: 'test', version: '0' });
+    await client.connect(b);
+    return client.getInstructions();
+  };
+  const goals = (...names: string[]): Prompts => ({
+    list: names.map((name) => ({ name, title: name, description: name, arguments: [] })),
+    get: () => Promise.resolve(''),
+  });
+  expect(await said(ops, goals('reproduce_bug', 'check_slowdown', 'make_regression_test'))).toBe(
+    INSTRUCTIONS,
+  );
+  const core = inToolsets(ops, ['core']);
+  const text = await said(core);
+  expect(text).toBe(instructionsFor(Object.keys(core), []));
+  expect(text).not.toMatch(/manage_app|transfer_files|set_device|read_logs|reproduce_bug|prompt/);
+  expect(text).toContain('one run_steps call');
+  expect(await said(ops, goals('check_slowdown'))).toContain(
+    'the prompt check_slowdown gives its calls in order',
+  );
 });
 
 it('keeps the tool catalog within its budget', async () => {

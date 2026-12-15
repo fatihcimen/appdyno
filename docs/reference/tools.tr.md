@@ -181,7 +181,13 @@ Bir istemci her oturumda araç listesinin tümünü okur. `--toolsets` ile ya da
 | `network`  | `capture_network`                                                                                                                                                                               | 2.668  |
 | `perf`     | `measure_performance`, `compare_performance`                                                                                                                                                    | 4.248  |
 
-Bir grup daha kısa bir listedir, bir izin değildir. Bir sunucunun ne yapabileceğini `--allow-` seçenekleri söyler. [Komut satırı](cli.tr.md) ve [kütüphane](library.tr.md), ne listelenmiş olursa olsun her araca ulaşır; `run_steps` ise `run_steps` ve `run_flow` dışında her araca. Sunucunun yönergeleri her gruptan araçların adını anar; yalnızca `core` listeleyen bir istemci, elinde olmayan bir aracın adını okuyabilir.
+Bir grup daha kısa bir listedir, bir izin değildir. Bir sunucunun ne yapabileceğini `--allow-` seçenekleri söyler. [Komut satırı](cli.tr.md) ve [kütüphane](library.tr.md), ne listelenmiş olursa olsun her araca ulaşır; `run_steps` ise `run_steps` ve `run_flow` dışında her araca. Sunucunun yönergeleri yalnızca sunduğu araçların ve prompt'ların adını anar; bu yüzden daha kısa bir liste onları da kısaltır.
+
+Bir [hedefin prompt'u](../guides/clients.tr.md#hedefler) yalnızca adımlarının çağırdığı her araç listelendiğinde sunulur; bu yüzden daha kısa bir liste bunlardan daha azını sunar. Her biri şu grupları ister:
+
+- `reproduce_bug`: `core`, `device`, `evidence` ve `network`
+- `check_slowdown`: `device`, `evidence` ve `perf`
+- `make_regression_test`: `core`, `device` ve `evidence`
 
 ## Bir işlem ne yanıtlar
 

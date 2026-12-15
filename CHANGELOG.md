@@ -53,6 +53,7 @@
 - A simulator appdyno deletes, as `pool remove` does, no longer leaves its folder of launchd's behind in `/private/var/tmp`, with its log; `pool up` says a stopped copy another lane holds apart from those up, as `ios: 1 up, 1 held by a lease`.
 - An Android screen whose auto-rotate was on goes back to it after a turn, whatever user rotation the system writes beside it, and a turn writes down what it left the device reading, as a set does. The put back was said to fail and stayed on the device's record, and the next session put the old user rotation back on its own, even over a screen another hand had turned since.
 - A device's live numbers that a tool call started go on after that call is cancelled, until their own stop. The cancel ended them under the window they fed, which then stood still, and left an unhandled rejection behind.
+- A server started with `--toolsets` offers each goal as a prompt where it lists every tool the goal calls, and its instructions name only the tools and prompts it serves. It offered no prompt unless every group was listed, so `--toolsets core,device,apps,evidence,perf` gave 27 tools and no prompt while its instructions still pointed to all three goals, and `--toolsets core` named `manage_app`, `transfer_files`, `set_device` and `read_logs`, which it does not list. The first now gives `check_slowdown` and `make_regression_test`, and `reproduce_bug` comes with `network`, for its `capture_network`. With every group the instructions are as they were.
 
 ## 1.5.4 - 2026-12-10
 

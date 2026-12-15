@@ -163,14 +163,19 @@ export async function goalText(ctx: ServerContext, id: string, ask: GoalAsk): Pr
   return stepsText(state, serial, deviceKind(kindOf(listed), s.device.platform), opened);
 }
 
-/** The goals as MCP prompts: their list, and each one's text for this context's device. */
-export const goalPrompts = (ctx: ServerContext) => ({
-  list: paths.map((p) => ({
-    name: p.id,
-    title: p.title,
-    description: p.summary,
-    arguments: argumentsOf(p.id),
-  })),
+/**
+ * The goals as MCP prompts, each where every tool it may call is among the `offered`: their list, and each one's text for
+ * this context's device.
+ */
+export const goalPrompts = (ctx: ServerContext, offered: readonly string[]) => ({
+  list: paths
+    .filter((p) => p.tools.every((t) => offered.includes(t)))
+    .map((p) => ({
+      name: p.id,
+      title: p.title,
+      description: p.summary,
+      arguments: argumentsOf(p.id),
+    })),
   get: (name: string, { new: again, ...args }: Record<string, string>) =>
     goalText(ctx, name, { ...args, new: again === 'yes' || again === 'true' }),
 });

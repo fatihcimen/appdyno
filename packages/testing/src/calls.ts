@@ -9,7 +9,7 @@ import {
 } from '@modelcontextprotocol/client';
 import { createMcpHandler } from '@modelcontextprotocol/server';
 import { must } from '@appdyno/core';
-import { createServer } from '@appdyno/mcp';
+import { createServer, GOALS, type Prompts } from '@appdyno/mcp';
 import { latestRuns, runKeys } from '@appdyno/perf';
 import {
   DEFAULT_POLICY,
@@ -132,6 +132,15 @@ export async function keptBy(
   };
 }
 
+/**
+ * The goals a server with every tool lists, so its instructions are the ones a client of `appdyno mcp` reads. Their
+ * steps are written in the hub, which no package under it imports: one asked for here is refused.
+ */
+const GOAL_PROMPTS: Prompts = {
+  list: GOALS.map((name) => ({ name, title: name, description: name, arguments: [] })),
+  get: (name) => Promise.reject(new Error(`${name}'s steps are not in a test's server`)),
+};
+
 /** The revisions the server serves: the newest of 2025's, and 2026-07-28, where no request goes back to a client. */
 export const REVISIONS = ['2025-11-25', '2026-07-28'] as const;
 export type Revision = (typeof REVISIONS)[number];
@@ -159,14 +168,14 @@ export async function linkedClient(
   if (answer)
     client.setRequestHandler('elicitation/create', (r) => ({ action: answer(r.params.message) }));
   if (revision === '2026-07-28') {
-    const handler = createMcpHandler(() => createServer(ops, log, undefined, inApp));
+    const handler = createMcpHandler(() => createServer(ops, log, undefined, inApp, GOAL_PROMPTS));
     const fetch = (url: string | URL, init?: RequestInit) => handler.fetch(new Request(url, init));
     await client.connect(
       new StreamableHTTPClientTransport(new URL('http://in.process/mcp'), { fetch }),
     );
   } else {
     const [a, b] = InMemoryTransport.createLinkedPair();
-    await createServer(ops, log, undefined, inApp).connect(a);
+    await createServer(ops, log, undefined, inApp, GOAL_PROMPTS).connect(a);
     await client.connect(b);
   }
   return client;

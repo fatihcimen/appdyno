@@ -1,20 +1,95 @@
+import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { describe, expect, it, vi } from 'vitest';
-import { DEFAULT_POLICY, ServerContext, toolsetsOf } from '@appdyno/ops';
+import { paths } from '@appdyno/hub';
+import { GOALS, INSTRUCTIONS, instructionsFor } from '@appdyno/mcp';
+import {
+  DEFAULT_POLICY,
+  inToolsets,
+  opsFor,
+  ServerContext,
+  TOOLSET_NAMES,
+  TOOLSETS,
+  toolsetsOf,
+  type Toolset,
+} from '@appdyno/ops';
+import { linkedClient } from '@appdyno/testing/calls.js';
 import { policyFor } from '../src/allow.js';
 import { allowFlags, goalsOf, ownPaths, policyOf, tokenFromEnv } from '../src/serve.js';
 import { COMMANDS } from '../src/usage.js';
 
-it('offers the goals as prompts with every group of tools, and none with fewer', () => {
+it('offers each goal as a prompt where every tool it calls is listed, and no prompts where none is', () => {
   const ctx = new ServerContext(DEFAULT_POLICY, []);
-  expect(goalsOf(ctx, toolsetsOf(undefined))?.list.map((p) => p.name)).toEqual([
-    'reproduce_bug',
+  const offered = (sets?: string) =>
+    goalsOf(ctx, inToolsets(opsFor(ctx), toolsetsOf(sets)))?.list.map((p) => p.name);
+  expect(offered()).toEqual(['reproduce_bug', 'check_slowdown', 'make_regression_test']);
+  // all but network, as 1.5.4 offered none with: reproduce_bug alone keeps the requests
+  expect(offered('core,device,apps,evidence,perf')).toEqual([
     'check_slowdown',
     'make_regression_test',
   ]);
-  expect(goalsOf(ctx, toolsetsOf('core,evidence'))).toBeUndefined();
+  expect(offered('core,device,evidence,network')).toEqual([
+    'reproduce_bug',
+    'make_regression_test',
+  ]);
+  expect(offered('device,evidence,perf')).toEqual(['check_slowdown']);
+  // ask_person, for the steps that are a person's, is in each one
+  expect(offered('core,apps,evidence,network,perf')).toBeUndefined();
+  expect(offered('core,evidence')).toBeUndefined();
+  for (const one of TOOLSET_NAMES) expect(offered(one)).toBeUndefined();
+  ctx.close();
+});
+
+it("lists in tests' servers the goals it offers with every tool, so what they measure is what a client reads", async () => {
+  const ctx = new ServerContext(DEFAULT_POLICY, []);
+  expect(GOALS).toEqual(goalsOf(ctx, opsFor(ctx))?.list.map((p) => p.name));
+  const client = await linkedClient(ctx);
+  expect((await client.listPrompts()).prompts.map((p) => p.name)).toEqual(GOALS);
+  expect(client.getInstructions()).toBe(INSTRUCTIONS);
+  await client.close();
+  ctx.close();
+});
+
+it('names in its instructions, whatever groups are listed, only the tools and prompts served, in fewer words', () => {
+  const ctx = new ServerContext(DEFAULT_POLICY, []);
+  const names = [...Object.values(TOOLSETS).flat(), ...paths.map((p) => p.id)];
+  const every = TOOLSET_NAMES.reduce<Toolset[][]>(
+    (all, set) => [...all, ...all.map((some) => [...some, set])],
+    [[]],
+  );
+  for (const sets of every.slice(1)) {
+    const ops = inToolsets(opsFor(ctx), sets);
+    const prompts = (goalsOf(ctx, ops)?.list ?? []).map((p) => p.name);
+    const text = instructionsFor(Object.keys(ops), prompts);
+    const served = [...Object.keys(ops), ...prompts];
+    const named = names.filter((n) => new RegExp(`\\b${n}\\b`).test(text));
+    expect(
+      named.filter((n) => !served.includes(n)),
+      sets.join(','),
+    ).toEqual([]);
+    expect(text.length, sets.join(',')).toBeLessThanOrEqual(INSTRUCTIONS.length);
+    if (sets.length === TOOLSET_NAMES.length) expect(text).toBe(INSTRUCTIONS);
+  }
+  ctx.close();
+});
+
+it('says on the tools page, in both languages, the groups each goal is offered with', () => {
+  for (const [page, and] of [
+    ['tools.md', 'and'],
+    ['tools.tr.md', 've'],
+  ] as const) {
+    const text = readFileSync(join(import.meta.dirname, '../../../docs/reference', page), 'utf8');
+    for (const p of paths) {
+      const sets = TOOLSET_NAMES.filter((s) =>
+        p.tools.some((t) => (TOOLSETS[s] as readonly string[]).includes(t)),
+      ).map((s) => `\`${s}\``);
+      expect(text, page).toContain(
+        `- \`${p.id}\`: ${sets.slice(0, -1).join(', ')} ${and} ${sets.slice(-1).join('')}\n`,
+      );
+    }
+  }
 });
 
 it('takes a token that is long enough and fits in a URL, and refuses any other by its fix', () => {

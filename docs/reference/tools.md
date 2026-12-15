@@ -181,7 +181,13 @@ A client reads the whole list of tools in every session. A server started with `
 | `network`  | `capture_network`                                                                                                                                                                               | 2,668  |
 | `perf`     | `measure_performance`, `compare_performance`                                                                                                                                                    | 4,248  |
 
-A group is a shorter list, not a permission. What a server may do is said by its `--allow-` flags. [The command line](cli.md) and [the library](library.md) reach every tool, whatever is listed, and `run_steps` every tool but `run_steps` and `run_flow`. The server's instructions name tools of every group, so a client that lists `core` alone may read of a tool it does not have.
+A group is a shorter list, not a permission. What a server may do is said by its `--allow-` flags. [The command line](cli.md) and [the library](library.md) reach every tool, whatever is listed, and `run_steps` every tool but `run_steps` and `run_flow`. The server's instructions name only the tools and prompts it serves, so a shorter list makes them shorter too.
+
+A [goal's prompt](../guides/clients.md#goals) is offered only where every tool its steps call is listed, so a shorter list offers fewer of them. Each needs these groups:
+
+- `reproduce_bug`: `core`, `device`, `evidence` and `network`
+- `check_slowdown`: `device`, `evidence` and `perf`
+- `make_regression_test`: `core`, `device` and `evidence`
 
 ## What an action answers
 

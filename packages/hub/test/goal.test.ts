@@ -2,12 +2,14 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import type { DeviceProvider } from '@appdyno/core';
-import { DEFAULT_POLICY, ServerContext } from '@appdyno/ops';
+import { DEFAULT_POLICY, ServerContext, TOOLSETS } from '@appdyno/ops';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { goalPrompts, goalText } from '../src/goal.js';
+import { goalPrompts, goalText, type GoalAsk } from '../src/goal.js';
 import { windowContext } from '../src/measures.js';
+import type { PathId } from '../src/path-checks.js';
 import { closePath, pathState } from '../src/path-state.js';
+import { paths } from '../src/paths.js';
 
 const SERIAL = 'emulator-5554';
 let state: string;
@@ -178,12 +180,40 @@ describe('a goal for an agent', () => {
   });
 
   it('is a prompt for each goal, with what each is asked', () => {
-    const { list } = goalPrompts(contextOf());
+    const { list } = goalPrompts(contextOf(), Object.values(TOOLSETS).flat());
     expect(list.map((p) => [p.name, p.arguments.map((a) => a.name)])).toEqual([
       ['reproduce_bug', ['device', 'app', 'new']],
       ['check_slowdown', ['device', 'app', 'measure', 'new']],
       ['make_regression_test', ['device', 'app', 'flow', 'new']],
     ]);
     for (const p of list) expect(p.description.length).toBeGreaterThan(40);
+  });
+
+  it('tells an agent to call every tool its prompt is offered by, and none besides, whatever it measures', async () => {
+    const ctx = contextOf();
+    const every: string[] = Object.values(TOOLSETS).flat();
+    const asks: [PathId, GoalAsk][] = [
+      ['reproduce_bug', {}],
+      ['check_slowdown', { measure: 'launch' }],
+      ['check_slowdown', { measure: 'scroll' }],
+      ['check_slowdown', { measure: 'flows/journey.flow' }],
+      ['make_regression_test', { flow: 'flows/checkout.flow' }],
+    ];
+    const named = new Map<string, Set<string>>();
+    for (const [id, ask] of asks) {
+      const text = await goalText(ctx, id, { ...ask, new: true });
+      const tools = named.get(id) ?? new Set<string>();
+      for (const t of every.filter((t) => new RegExp(`\\b${t}\\b`).test(text))) tools.add(t);
+      named.set(id, tools);
+    }
+    for (const p of paths)
+      expect([...(named.get(p.id) ?? [])].sort(), p.id).toEqual([...p.tools].sort());
+    // one whose tool is left out is not offered
+    const offered = every.filter((t) => t !== 'capture_network');
+    expect(goalPrompts(ctx, offered).list.map((p) => p.name)).toEqual([
+      'check_slowdown',
+      'make_regression_test',
+    ]);
+    ctx.close();
   });
 });

@@ -66,6 +66,7 @@ const reproduceBug: Path = {
   summary:
     'The calls in order to reproduce a bug: a fresh start, the last seconds kept, what is done recorded and replayed, one folder of evidence.',
   out: 'appdyno-repro',
+  tools: ['ask_person', 'launch_app', 'record_session', 'capture_network', 'run_flow'],
   steps: [
     {
       id: 'start',
@@ -182,6 +183,7 @@ const checkSlowdown: Path = {
   summary:
     "The calls in order to tell whether a new build is slower: the build before measured, the new one installed and measured, the gate's verdict and why.",
   out: 'appdyno-perf',
+  tools: ['ask_person', 'measure_performance', 'run_flow', 'compare_performance'],
   steps: [
     {
       id: 'what',
@@ -289,6 +291,7 @@ const makeRegressionTest: Path = {
   summary:
     'The calls in order to make a recorded flow a regression test: in the project, no secrets, no fragile steps, a check at the end, two passes, the command for CI.',
   out: 'appdyno-test',
+  tools: ['ask_person', 'run_flow', 'check_element'],
   steps: [
     {
       id: 'place',
