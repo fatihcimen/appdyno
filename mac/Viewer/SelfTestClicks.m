@@ -95,7 +95,7 @@ void MVSheetPoseKey(NSWindow *sheet, void (^act)(void)) {
   if (!posing) {
     posing = objc_allocateClassPair(was, name.UTF8String, 0);
     Method key = class_getInstanceMethod(was, @selector(isKeyWindow));
-    class_addMethod(posing, @selector(isKeyWindow), imp_implementationWithBlock(^BOOL(id me) {
+    class_addMethod(posing, @selector(isKeyWindow), imp_implementationWithBlock(^BOOL(__unused id me) {
                       return YES;
                     }),
                     method_getTypeEncoding(key));
