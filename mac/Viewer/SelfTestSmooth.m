@@ -39,52 +39,54 @@ static void keep(Times into, Times from, NSUInteger first) {
   [into.wall addObjectsFromArray:[from.wall subarrayWithRange:rest]];
 }
 
-static Times gPasses;
-static double gWoke, gWokeCpu;
-
 static double cpuMs(void) {
   return clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) / 1e6;
 }
 
-static void woke(__unused CFRunLoopObserverRef o, __unused CFRunLoopActivity a, __unused void *i) {
-  gWoke = MVNowMs();
-  gWokeCpu = cpuMs();
-}
-
-static void slept(__unused CFRunLoopObserverRef o, __unused CFRunLoopActivity a, __unused void *i) {
-  if (gWoke > 0) {
-    [gPasses.cpu addObject:@(cpuMs() - gWokeCpu)];
-    [gPasses.wall addObject:@(MVNowMs() - gWoke)];
-  }
-  gWoke = 0;
-}
-
-/// Every pass of the main thread from `act` until `seconds` have run, the act's own first: the first is what a person
-/// waits on to see what they did, and those after are what it animates.
-static Times passes(double seconds, void (^act)(void)) {
-  gPasses = noTimes();
-  CFRunLoopObserverRef wake = CFRunLoopObserverCreate(NULL, kCFRunLoopAfterWaiting, YES, LONG_MIN, woke, NULL);
-  CFRunLoopObserverRef sleep = CFRunLoopObserverCreate(NULL, kCFRunLoopBeforeWaiting, YES, LONG_MAX, slept, NULL);
-  // and the mode AppKit moves a sheet in, a run loop of its own inside the act, a frame a pass
+/// `act` and then `rest`, a pass of the main thread at a time, from its wake to the end of its commit: in the app's modes
+/// and in the one AppKit moves a sheet in, a run loop of its own inside the act that brings it, a frame a pass.
+static Times cut(void (^act)(void), void (^rest)(void)) {
+  Times t = noTimes();
+  __block double woke = MVNowMs(), wokeCpu = cpuMs();
+  void (^slept)(void) = ^{
+    if (woke > 0) {
+      [t.cpu addObject:@(cpuMs() - wokeCpu)];
+      [t.wall addObject:@(MVNowMs() - woke)];
+    }
+    woke = 0;
+  };
+  CFRunLoopObserverRef wake = CFRunLoopObserverCreateWithHandler(NULL, kCFRunLoopAfterWaiting, YES, LONG_MIN, ^(__unused CFRunLoopObserverRef o, __unused CFRunLoopActivity a) {
+    woke = MVNowMs();
+    wokeCpu = cpuMs();
+  });
+  CFRunLoopObserverRef sleep = CFRunLoopObserverCreateWithHandler(NULL, kCFRunLoopBeforeWaiting, YES, LONG_MAX, ^(__unused CFRunLoopObserverRef o, __unused CFRunLoopActivity a) {
+    slept();
+  });
   NSArray *modes = @[(__bridge NSString *)kCFRunLoopCommonModes, @"_NSMoveTimerRunLoopMode"];
   for (NSString *mode in modes) {
     CFRunLoopAddObserver(CFRunLoopGetMain(), wake, (__bridge CFStringRef)mode);
     CFRunLoopAddObserver(CFRunLoopGetMain(), sleep, (__bridge CFStringRef)mode);
   }
-  gWoke = MVNowMs();
-  gWokeCpu = cpuMs();
   act();
-  // one pass at the least, which is where AppKit lays out, draws and commits what the act changed
-  MVPump(MAX(seconds, 0.001));
-  // and the pass the pump ends in, its run loop not back to sleep: held through the pump's end, it was lost whatever it held
-  slept(NULL, 0, NULL);
+  rest();
+  // and the pass `rest` ends in, its run loop not back to sleep: held through its end, it was lost whatever it held
+  slept();
   for (NSString *mode in modes) {
     CFRunLoopRemoveObserver(CFRunLoopGetMain(), wake, (__bridge CFStringRef)mode);
     CFRunLoopRemoveObserver(CFRunLoopGetMain(), sleep, (__bridge CFStringRef)mode);
   }
   CFRelease(wake);
   CFRelease(sleep);
-  return gPasses;
+  return t;
+}
+
+/// Every pass of the main thread from `act` until `seconds` have run, the act's own first: the first is what a person
+/// waits on to see what they did, and those after are what it animates.
+static Times passes(double seconds, void (^act)(void)) {
+  // one pass at the least, which is where AppKit lays out, draws and commits what the act changed
+  return cut(act, ^{
+    MVPump(MAX(seconds, 0.001));
+  });
 }
 
 static double at(NSArray<NSNumber *> *values, double p) {
@@ -94,6 +96,10 @@ static double at(NSArray<NSNumber *> *values, double p) {
 
 static NSString *spread(Times t) {
   return [NSString stringWithFormat:@"%lu, p50 %.1f, p95 %.1f, longest %.1f ms of the main thread's CPU (wall p50 %.1f, p95 %.1f, longest %.1f)", (unsigned long)t.cpu.count, at(t.cpu, 0.5), at(t.cpu, 0.95), at(t.cpu, 1), at(t.wall, 0.5), at(t.wall, 0.95), at(t.wall, 1)];
+}
+
+double MVLongestPassMs(void (^act)(void), void (^rest)(void)) {
+  return at(cut(act, rest).wall, 1);
 }
 
 double MVLongestHold(double seconds, void (^act)(void), NSString *_Nullable __autoreleasing *_Nullable said) {

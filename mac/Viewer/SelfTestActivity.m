@@ -51,31 +51,10 @@ static void pressArrow(NSWindow *window, unichar arrow, BOOL all) {
 }
 
 /// The longest pass of the main thread while `seconds` run or `done` comes, each pass from its wake to its sleep.
-static double gWoke, gLongest;
-
-static void woke(__unused CFRunLoopObserverRef o, __unused CFRunLoopActivity a, __unused void *i) {
-  gWoke = MVNowMs();
-}
-
-static void slept(__unused CFRunLoopObserverRef o, __unused CFRunLoopActivity a, __unused void *i) {
-  if (gWoke > 0) gLongest = MAX(gLongest, MVNowMs() - gWoke);
-  gWoke = 0;
-}
-
 static double longestPass(double seconds, BOOL (^done)(void)) {
-  CFRunLoopObserverRef wakes = CFRunLoopObserverCreate(NULL, kCFRunLoopAfterWaiting, YES, 0, woke, NULL);
-  CFRunLoopObserverRef sleeps = CFRunLoopObserverCreate(NULL, kCFRunLoopBeforeWaiting, YES, 0, slept, NULL);
-  CFRunLoopAddObserver(CFRunLoopGetMain(), wakes, kCFRunLoopCommonModes);
-  CFRunLoopAddObserver(CFRunLoopGetMain(), sleeps, kCFRunLoopCommonModes);
-  gLongest = 0;
-  gWoke = MVNowMs();
-  MVPumpUntil(seconds, done);
-  slept(NULL, 0, NULL);
-  CFRunLoopRemoveObserver(CFRunLoopGetMain(), wakes, kCFRunLoopCommonModes);
-  CFRunLoopRemoveObserver(CFRunLoopGetMain(), sleeps, kCFRunLoopCommonModes);
-  CFRelease(wakes);
-  CFRelease(sleeps);
-  return gLongest;
+  return MVLongestPassMs(^{}, ^{
+    MVPumpUntil(seconds, done);
+  });
 }
 
 /// Runs by their gaps and clients, and the words of a call: what it did, at what, why it failed, never a ref or a tool's name.
