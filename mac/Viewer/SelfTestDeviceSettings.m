@@ -323,9 +323,17 @@ void MVSweepDevice(MVWindow *window) {
   MVDevicePane *pane = window.inspector.device;
   untilWhole(pane);
   NSButton *fold = [pane valueForKey:@"_foldOpen"];
+  NSView *card = [pane valueForKey:@"_foldCard"];
+  NSClipView *clip = card.enclosingScrollView.contentView;
+  NSPoint top = clip.bounds.origin;
   [fold performClick:nil];
+  // the fold stands at the rows' foot: pictured opened where a person scrolls to it, then the rows back at their top
+  [pane layoutSubtreeIfNeeded];
+  [card scrollRectToVisible:card.bounds];
   MVSweepLook(window.nsWindow, @"window: device, what it has none of opened");
   [fold performClick:nil];
+  [clip scrollToPoint:top];
+  [card.enclosingScrollView reflectScrolledClipView:clip];
   NSSearchField *filter = [pane valueForKey:@"_filter"];
   filter.stringValue = MVWord(@"Text");
   [filter sendAction:filter.action to:filter.target];
