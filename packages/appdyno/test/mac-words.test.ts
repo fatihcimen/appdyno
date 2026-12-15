@@ -63,9 +63,9 @@ function patterns(): Pattern[] {
   const tables = new Map(
     readdirSync(viewer)
       .filter((f) => /^Words.*\.m$/.test(f))
-      .map((f) => [read(f).match(/MVWordRow (MVWordTable\w*)\[\]/)?.[1], f]),
+      .map((f) => [/MVWordRow (MVWordTable\w*)\[\]/.exec(read(f))?.[1], f]),
   );
-  const order = read('Words.m').match(/static void eachTable[^{]*\{([\s\S]*?)\n\}/)?.[1] ?? '';
+  const order = /static void eachTable[^{]*\{([\s\S]*?)\n\}/.exec(read('Words.m'))?.[1] ?? '';
   return [...order.matchAll(/^\s*take\((MVWordTable\w*),/gm)].flatMap((m) => {
     const file = tables.get(m[1]) ?? '';
     return [...read(file).matchAll(ROW)]
@@ -84,9 +84,10 @@ function shadowed(all: Pattern[]): string[] {
     ['7', 'a b'].flatMap((sample) => {
       const said = p.en.replaceAll('%@', sample);
       const first = shapes.findIndex((s) => s.test(said));
-      return first === at
-        ? []
-        : [`${p.file}: "${p.en}" taken by ${all[first]?.file}: "${all[first]?.en}"`];
+      if (first === at) return [];
+      const by = all[first];
+      const taken = by ? `taken by ${by.file}: "${by.en}"` : 'matches no pattern';
+      return [`${p.file}: "${p.en}" ${taken}`];
     }),
   );
 }
