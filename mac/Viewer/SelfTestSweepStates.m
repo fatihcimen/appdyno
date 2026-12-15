@@ -77,7 +77,8 @@ static void sweepOverLive(MVWindow *window) {
   [window showMeasure:@{@"op": @"measured",
                         @"ok": @NO,
                         @"title": @"No measure"}];
-  [window sayNote:@"Saved Screenshot 2026-12-09 at 07.12.03.png to the Desktop"];
+  // a note the window says itself, in the Mac's language: no source says a file it saved in a note
+  [window sayNote:@"Click the screen to type"];
   MVPump(0.05);
   MVSweepLook(window.nsWindow, @"state: a note");
 }

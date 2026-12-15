@@ -12,6 +12,8 @@ static NSMutableOrderedSet<NSString *> *gWords;
 static NSMutableOrderedSet<NSString *> *gWaits;
 /// Each picture that is not its window whole, with what it was.
 static NSMutableOrderedSet<NSString *> *gPartial;
+/// Each surface's sentences as its English windows said them, and as its Turkish ones did.
+static NSMutableDictionary<NSString *, NSMutableSet<NSString *> *> *gSaidIn[2];
 
 /// Every control a person clicks that is under 20×20 points, the least a pointer is sure to land on (AX1). A button with
 /// words is clicked on its words too, and is judged with them.
@@ -65,6 +67,37 @@ static void waiting(NSView *view, NSMutableArray<NSString *> *said, BOOL *progre
   for (NSView *child in view.subviews) waiting(child, said, progress);
 }
 
+/// Words a person reads as English: they hold one of the small words English is made of, which a device's, an app's or
+/// the system's name holds none of. A line with `=` in it is code, a rule's or a selector's, written as its file has it.
+static BOOL readsEnglish(NSString *words) {
+  if ([words containsString:@"="]) return NO;
+  static NSSet<NSString *> *small;
+  static dispatch_once_t once;
+  dispatch_once(&once, ^{
+    small = [NSSet setWithArray:@[@"a", @"an", @"and", @"are", @"as", @"at", @"be", @"by", @"can", @"cannot", @"each", @"for", @"from", @"has", @"in", @"is", @"it", @"its", @"no", @"not", @"of", @"on", @"or", @"that", @"the", @"this", @"to", @"what", @"when", @"where", @"which", @"with", @"you", @"your"]];
+  });
+  for (NSString *word in [words.lowercaseString componentsSeparatedByCharactersInSet:NSCharacterSet.letterCharacterSet.invertedSet])
+    if ([small containsObject:word]) return YES;
+  return NO;
+}
+
+/// The sentences of a view and those under it, as a person reads or hears them: a label's, a field's greyed words, a
+/// button's, a tooltip, and what VoiceOver reads of a row that draws its own words. What a person typed, and a text
+/// view's, are not the window's own.
+static void sentences(NSView *view, NSMutableSet<NSString *> *into) {
+  if (view.isHiddenOrHasHiddenAncestor || [view isKindOfClass:NSText.class]) return;
+  // what was sent, as a row's words, an address or what a run said, is marked as that and is no word of the window's,
+  // nor is its tooltip, which says it whole
+  BOOL content = [view respondsToSelector:NSSelectorFromString(@"content")] && [[view valueForKey:@"content"] boolValue];
+  NSMutableArray<NSString *> *all = content ? [NSMutableArray array] : [NSMutableArray arrayWithObjects:view.toolTip ?: @"", view.accessibilityLabel ?: @"", nil];
+  if ([view isKindOfClass:NSTextField.class] && !content) [all addObject:((NSTextField *)view).editable ? ((NSTextField *)view).placeholderString ?: @"" : ((NSTextField *)view).stringValue];
+  if ([view isKindOfClass:NSButton.class] && ![view isKindOfClass:NSPopUpButton.class]) [all addObject:((NSButton *)view).title];
+  if (![view isKindOfClass:NSControl.class] && [view.accessibilityValue isKindOfClass:NSString.class]) [all addObject:view.accessibilityValue];
+  for (NSString *one in all)
+    if (readsEnglish(one)) [into addObject:one];
+  for (NSView *child in view.subviews) sentences(child, into);
+}
+
 /// What said it waited with no progress in sight before 1.6's step on state: each leaves the list as it is fixed.
 static NSSet<NSString *> *knownWaits(void) {
   return [NSSet set];
@@ -108,6 +141,8 @@ void MVRulesBegin(void) {
   gWords = [NSMutableOrderedSet orderedSet];
   gWaits = [NSMutableOrderedSet orderedSet];
   gPartial = [NSMutableOrderedSet orderedSet];
+  gSaidIn[0] = [NSMutableDictionary dictionary];
+  gSaidIn[1] = [NSMutableDictionary dictionary];
 }
 
 void MVRulesLook(NSArray<NSView *> *roots, NSString *surface, BOOL english) {
@@ -117,6 +152,8 @@ void MVRulesLook(NSArray<NSView *> *roots, NSString *surface, BOOL english) {
     small(root, surface);
     if (english) worded(root, surface);
     waiting(root, said, &progress);
+    NSMutableDictionary<NSString *, NSMutableSet<NSString *> *> *by = gSaidIn[english ? 0 : 1];
+    sentences(root, by[surface] ?: (by[surface] = [NSMutableSet set]));
   }
   if (said.count && !progress && english) [gWaits addObject:[NSString stringWithFormat:@"%@: %@", surface, [said componentsJoinedByString:@" | "]]];
 }
@@ -152,8 +189,24 @@ static void checkTriangleOnly(void) {
   MVCheck(@"sweep: an outline's own triangle is let through at its size, and a button as small by another name is not", [found isEqual:@[@"rules trial: NSButton rowOwn"]], [found componentsJoinedByString:@"; "]);
 }
 
+/// What a Turkish window said as its English one does, word for word, before 1.6's Turkish step: a system's own words
+/// stay, each with why; anything else leaves the list as it is said in Turkish.
+static NSSet<NSString *> *knownTwins(void) {
+  return [NSSet setWithArray:@[
+    // what an agent asked a person to do, in its own words: no window puts them in another language
+    @"state: a person asked for: Sign in with the test account on the device, then press I'm Done",
+  ]];
+}
+
 void MVRulesCheck(void) {
   checkTriangleOnly();
+  NSMutableDictionary<NSString *, NSString *> *twins = [NSMutableDictionary dictionary];
+  for (NSString *surface in gSaidIn[1]) {
+    NSMutableSet<NSString *> *both = [gSaidIn[1][surface] mutableCopy];
+    [both intersectSet:gSaidIn[0][surface] ?: [NSSet set]];
+    for (NSString *one in both) twins[[NSString stringWithFormat:@"%@: %@", surface, one]] = [NSString stringWithFormat:@"%@: “%@”", surface, one];
+  }
+  MVCheckKnown(@"sweep: a Turkish window says no sentence in English, but for a device's, an app's or the system's own words", twins, knownTwins());
   NSMutableDictionary<NSString *, NSString *> *sized = [NSMutableDictionary dictionary];
   for (NSString *found in gSmall) sized[found] = [NSString stringWithFormat:@"%@ %@", found, gSmall[found]];
   MVCheckKnown(@"sweep: each control a person clicks is at least 20×20 points, but for those known before 1.6", sized, knownSmall());
