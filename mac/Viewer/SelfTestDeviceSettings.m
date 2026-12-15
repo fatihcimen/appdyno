@@ -57,8 +57,9 @@ static void checkFold(MVWindow *window, MVDevicePane *pane) {
   NSString *seven = MVFormat(@"Not on this simulator (%@)", @[@"7"]);
   BOOL among = NO;
   NSDictionary<NSString *, MVConditionRow *> *rows = [pane valueForKey:@"_rows"];
-  for (NSString *name in @[@"battery", @"wifi", @"call"]) among = among || rows[name].view.window;
-  MVCheck(@"device: what a simulator has none of stands last, closed under a line that counts it, and among the rest not at all", !head.hiddenOrHasHiddenAncestor && card.hidden && [title.stringValue isEqual:seven] && !among, title.stringValue);
+  // a row stands where a person sees it: one hidden in its column stands nowhere, until the column lets it go
+  for (NSString *name in @[@"battery", @"wifi", @"call"]) among = among || (rows[name].view.window && !rows[name].view.hiddenOrHasHiddenAncestor);
+  MVCheck(@"device: what a simulator has none of stands last, closed under a line that counts it, and among the rest not at all", !head.hiddenOrHasHiddenAncestor && card.hidden && [title.stringValue isEqual:seven] && !among, [NSString stringWithFormat:@"%@, its line %@, %@, %@", title.stringValue, head.hiddenOrHasHiddenAncestor ? @"hidden" : @"shown", card.hidden ? @"closed" : @"open", among ? @"one among the rest" : @"none among the rest"]);
   [window pokeClick:@"deviceFold"];
   MVPumpUntil(1, ^BOOL {
     return !card.hidden;
@@ -66,7 +67,8 @@ static void checkFold(MVWindow *window, MVDevicePane *pane) {
   NSStackView *lines = [pane valueForKey:@"_foldLines"];
   NSArray<NSTextField *> *first = (NSArray *)[(NSStackView *)lines.arrangedSubviews.firstObject arrangedSubviews];
   NSString *said = [NSString stringWithFormat:@"%@ | %@", first.firstObject.stringValue, first.lastObject.stringValue];
-  MVCheck(@"device: a real click opens it to each by its title, with why", !card.hiddenOrHasHiddenAncestor && lines.arrangedSubviews.count == 7 && [said isEqual:[NSString stringWithFormat:@"%@ | %@", MVWord(@"Battery"), MVWord(@"A simulator has no battery to set.")]], said);
+  // in the pane's own order, as the rows above stand: Animations is the first of them there
+  MVCheck(@"device: a real click opens it to each by its title, with why", !card.hiddenOrHasHiddenAncestor && lines.arrangedSubviews.count == 7 && [said isEqual:[NSString stringWithFormat:@"%@ | %@", MVWord(@"Animations"), MVWord(@"iOS has no animation speed setting. Use Reduce Motion.")]], said);
   [window pokeClick:@"deviceFold"];
   MVPumpUntil(1, ^BOOL {
     return card.hidden;
