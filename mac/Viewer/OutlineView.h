@@ -9,9 +9,18 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nonatomic) NSUInteger reloads;
 @end
 
+/// A row's words on its line, cut at their end where the row is short.
+@interface MVOutlineLine : NSTextField
+/// They are what was read, an app's, not the window's own: a cut is said whole elsewhere, and no word is put in the
+/// Mac's language, as no line's is.
+@property(nonatomic) BOOL content;
+@end
+
 /// Its symbol, its name, and quieter after it what it holds: the detail is told how the row is drawn, as the name is.
 @interface MVOutlineCell : NSTableCellView
 @property(nonatomic) NSTextField *detail;
+/// Its row's words are what was read, as its lines' are.
+@property(nonatomic) BOOL content;
 /// The detail in the colour its row stands in: quiet on the pane, and the selection's own on a chosen row, key or not.
 - (void)shade;
 @end

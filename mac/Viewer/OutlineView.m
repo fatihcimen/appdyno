@@ -33,6 +33,9 @@ static const NSInteger kDeepest = 8;
 }
 @end
 
+@implementation MVOutlineLine
+@end
+
 @implementation MVOutlineCell
 - (void)setBackgroundStyle:(NSBackgroundStyle)style {
   [super setBackgroundStyle:style];
@@ -82,7 +85,7 @@ NSTableRowView *MVOutlineRowIn(NSTableView *table) {
 }
 
 static NSTextField *lineField(NSColor *color, NSFont *font) {
-  NSTextField *field = [NSTextField labelWithString:@""];
+  NSTextField *field = [MVOutlineLine labelWithString:@""];
   field.font = font;
   field.textColor = color;
   field.lineBreakMode = NSLineBreakByTruncatingTail;

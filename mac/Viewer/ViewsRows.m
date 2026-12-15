@@ -99,6 +99,7 @@ NSArray<MVOutlineRow *> *MVViewsRows(NSArray<NSDictionary *> *views, NSArray<NSD
     NSString *title = shortClass([v[@"class"] description] ?: @"");
     MVOutlineRow *row = [MVOutlineRow rowKeyed:keyOf(over ?: @"", v, counted) title:title detail:MVAboutView(v, NO) symbol:kindOf(title)];
     row.help = [v[@"class"] description];
+    row.content = YES;
     keys[at] = row.key;
     byIndex[at] = row;
     NSMutableArray<MVOutlineRow *> *siblings = top;
@@ -113,7 +114,9 @@ NSArray<MVOutlineRow *> *MVViewsRows(NSArray<NSDictionary *> *views, NSArray<NSD
   MVOutlineRow *heading = [MVOutlineRow rowKeyed:@"widgets" title:MVWord(@"Flutter widgets") detail:nil symbol:@"square.stack.3d.up"];
   NSMutableArray<MVOutlineRow *> *each = [NSMutableArray arrayWithCapacity:widgets.count];
   [widgets enumerateObjectsUsingBlock:^(NSDictionary *w, NSUInteger at, __unused BOOL *stop) {
-    [each addObject:[MVOutlineRow rowKeyed:[NSString stringWithFormat:@"w:%lu", (unsigned long)at] title:[w[@"type"] description] ?: @"" detail:MVAboutWidget(w) symbol:nil]];
+    MVOutlineRow *widget = [MVOutlineRow rowKeyed:[NSString stringWithFormat:@"w:%lu", (unsigned long)at] title:[w[@"type"] description] ?: @"" detail:MVAboutWidget(w) symbol:nil];
+    widget.content = YES;
+    [each addObject:widget];
   }];
   heading.children = each;
   [top addObject:heading];

@@ -2,6 +2,7 @@
 // a person closed stays closed as the screen is read again, and rows told again keep the row chosen and the scroll; a
 // search shows what holds its words under the views they stand in; ⌘F into it; Face Front; the hint under the picture;
 // and the split dragged, the picture keeping its least.
+#import "OutlineView.h"
 #import "SelfTest.h"
 #import "ViewsPane.h"
 #import "WindowParts.h"
@@ -102,9 +103,25 @@ static void checkToldAgain(MVWindow *window, MVViewsPane *pane) {
   [tree selectKey:nil];
 }
 
+/// A row's words are the app's, as read: its lines cut at their end where the row is short, and the row chosen, the card
+/// under the outline holds them whole.
+static void checkWhole(MVWindow *window, MVViewsPane *pane) {
+  NSOutlineView *outline = ((MVOutline *)[pane valueForKey:@"_tree"]).outlineView;
+  [window.nsWindow layoutIfNeeded];
+  MVOutlineCell *cell = [outline viewAtColumn:0 row:3 makeIfNecessary:YES];
+  MVOutlineRow *row = [outline itemAtRow:3];
+  BOOL marked = cell.content && ((MVOutlineLine *)cell.textField).content && ((MVOutlineLine *)cell.detail).content && cell.textField.lineBreakMode == NSLineBreakByTruncatingTail && cell.detail.lineBreakMode == NSLineBreakByTruncatingTail;
+  [outline selectRowIndexes:[NSIndexSet indexSetWithIndex:3] byExtendingSelection:NO];
+  MVPump(0.05);
+  BOOL whole = row.detail.length && [pane.detail containsString:row.detail] && [pane.detail containsString:row.help];
+  MVCheck(@"views: a row's words are the app's as read, its lines cut at their end, and the row chosen, the card under the outline holds them whole", marked && whole, [NSString stringWithFormat:@"marked %d; %@ / %@", marked, row.detail, pane.detail]);
+  [pane choose:-1];
+}
+
 void MVCheckViewsTree(MVWindow *window) {
   MVViewsPane *pane = window.inspector.views;
   checkMany(window, pane);
   checkToldAgain(window, pane);
+  checkWhole(window, pane);
   checkParts(window, pane);
 }

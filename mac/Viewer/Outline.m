@@ -373,6 +373,7 @@ static NSUInteger closedUnder(MVOutlineRow *row, NSSet<NSString *> *open, NSMuta
   cell.imageView.contentTintColor = item.tint ?: NSColor.secondaryLabelColor;
   cell.textField.stringValue = item.title ?: @"";
   cell.detail.stringValue = item.detail ?: @"";
+  cell.content = ((MVOutlineLine *)cell.textField).content = ((MVOutlineLine *)cell.detail).content = item.content;
   cell.toolTip = item.help ?: (item.detail.length ? [NSString stringWithFormat:@"%@\n%@", item.title, item.detail] : item.title);
   // a screen reader hears the row whole, as its line shows it
   cell.accessibilityLabel = item.detail.length ? [NSString stringWithFormat:@"%@, %@", item.title, item.detail] : item.title;

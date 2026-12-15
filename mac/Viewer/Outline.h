@@ -15,6 +15,9 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nonatomic, copy, nullable) NSString *help;
 @property(nonatomic, copy, nullable) NSString *symbol;
 @property(nonatomic, nullable) NSColor *tint;
+/// Its words are what was read, as a view's class and frame, not the window's own: its line cut short, a person reads
+/// them whole under the pointer or where the row is shown when chosen.
+@property(nonatomic) BOOL content;
 /// The rows under it; nil for a row that holds none, as a file, and empty for one that could, as a folder of nothing.
 @property(nonatomic, copy, nullable) NSArray<MVOutlineRow *> *children;
 + (instancetype)rowKeyed:(NSString *)key title:(NSString *)title detail:(nullable NSString *)detail symbol:(nullable NSString *)symbol;
