@@ -53,6 +53,44 @@ static void checkCounts(MVWindow *window, MVNetworkPane *pane) {
   [pane choose:@"networkByTime"];
 }
 
+NSDictionary<NSString *, NSNumber *> *MVNetworkCardAhead(void) {
+  // a pane of its own, its window open, with a capture and no request yet: no card is made for it
+  MVNetworkPane *fresh = [MVNetworkPane new];
+  fresh.onSend = ^(__unused NSDictionary *message) {
+  };
+  [fresh openWindow:YES];
+  [fresh show:MVNetworkProbing(@[])];
+  MVPump(0.2);
+  BOOL none = ![fresh valueForKey:@"_cardAhead"] && ![fresh valueForKey:@"_detailView"];
+  // its first row, laid out and drawn in its own pass: the card is made in a pass after, which is timed
+  NSWindow *home = fresh.home;
+  [fresh show:MVNetworkProbing(@[asked(1, @"a.test", 200)])];
+  [home layoutIfNeeded];
+  [home displayIfNeeded];
+  [CATransaction flush];
+  double before = [[MVStats new].report[@"footprintMb"] doubleValue], ms = -1;
+  for (int pass = 0; pass < 100 && ![fresh valueForKey:@"_cardAhead"]; pass++) {
+    double took = MVNetworkTimed(home, ^{
+      CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.0001, false);
+    });
+    if ([fresh valueForKey:@"_cardAhead"]) ms = took;
+  }
+  double after = [[MVStats new].report[@"footprintMb"] doubleValue];
+  // out of the window till a request opens on it, and then the card it shows
+  MVNetworkDetailView *card = [fresh valueForKey:@"_cardAhead"];
+  BOOL apart = card && !card.window && ![fresh valueForKey:@"_detailView"];
+  MVNetworkTable *list = [fresh valueForKey:@"_list"];
+  [list selectKey:@"1"];
+  list.onSelect(list.selected);
+  BOOL taken = card && [fresh valueForKey:@"_detailView"] == card && card.window == home && !card.hidden;
+  [fresh openWindow:NO];
+  return @{@"none": @(none),
+           @"made": @(apart && taken),
+           @"ms": @(ms),
+           @"beforeMb": @(before),
+           @"afterMb": @(after)};
+}
+
 NSDictionary<NSString *, NSNumber *> *MVNetworkManyTimes(MVNetworkPane *pane, NSString *_Nullable __autoreleasing *_Nullable passes) {
   MVNetworkTable *list = [pane valueForKey:@"_list"];
   NSArray<NSString *> *hosts = @[@"api.test", @"cdn.test", @"pay.test", @"img.test", @"auth.test"];
@@ -142,4 +180,9 @@ void MVCheckNetworkGroup(MVWindow *window, MVNetworkPane *pane) {
   MVCheck(@"group: with 5,000 requests a row for each host stands over its own, and the two chosen stay chosen", took[@"grouped"].boolValue, nil);
   double most = MAX(MAX(took[@"opened"].doubleValue, took[@"shape"].doubleValue), MAX(took[@"compared"].doubleValue, MAX(took[@"byHost"].doubleValue, took[@"byTime"].doubleValue)));
   MVJudgeTime(@"network: with 5,000 requests, a request opened, its body's shape, two compared and the list grouped by host and back each hold the main thread under 100 ms", most < 100, [NSString stringWithFormat:@"%@; compared, passes: %@", took, passes]);
+  // in windows of their own, after what is timed in this one: a window come and gone leaves this one where a button
+  // pressed by a test draws its press, held a tenth of a second
+  MVCheckCardAheadStands();
+  NSDictionary<NSString *, NSNumber *> *ahead = MVNetworkCardAhead();
+  MVCheck(@"network: the request's card is made in a pass after a capture's first rows show, not while it has none, and stays out of the window till a request opens on it", ahead[@"none"].boolValue && ahead[@"made"].boolValue, ahead.description);
 }

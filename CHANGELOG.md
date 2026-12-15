@@ -52,6 +52,7 @@
 - With nothing chosen, the hub's own button starts the newest lean simulator that is shut down, by its name, where it made a new one even when one stood there; else it is New Simulator…, New Emulator… or Connect a Phone, by what this Mac can make, with Connect a Phone a click away under it wherever it does something else. Connect a Phone stands by itself only where this Mac can make neither a simulator nor an emulator.
 - Connect a Phone names Xcode's teams as Xcode does, with each id, says the one in use with a tick, says Looking for a phone… while it looks, and shows a helper app's build as a bar by its steps, with the time it has taken and Stop.
 - A test's click on a row of the hub's sidebar chooses the row, and its answer says whether it did. A table chooses no row on a click in a window that does not have the keyboard, and a test's hub, kept behind, never has it: the window now counts as having it for that click alone, as a person's click gives it first. The answer said the row was found all the same, and the device suites' AI Clients, Connect a Phone and Tools steps waited out their time on the page they had left.
+- The first request opened in the Network window opens beside the list in about 41 ms among 5,000 requests, where it took 59 to 73: its card is made in the pass after the capture's first rows show, and stays out of the window until a request opens on it.
 
 ### Fixed
 

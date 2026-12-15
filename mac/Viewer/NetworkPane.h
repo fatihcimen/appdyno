@@ -30,6 +30,10 @@ static const double kCardWide = 560;
 
 @interface MVNetworkPane () <NSMenuItemValidation, NSMenuDelegate, NSSplitViewDelegate, NSToolbarDelegate, NSWindowDelegate> {
   MVNetworkDetailView *_detailView;
+  /// The card made ahead of the first request opened, as a capture's rows first show: out of the window, and not laid
+  /// out, till that request takes it; and whether it was asked for, once.
+  MVNetworkDetailView *_cardAhead;
+  BOOL _cardAsked;
   NSSplitView *_split;
   /// The parts of the request chosen, as the parent last gave them.
   NSDictionary *_parts;

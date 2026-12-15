@@ -23,7 +23,8 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries) {
 /// while it stood hidden, held its first show for a tenth of a second.
 - (MVNetworkDetailView *)detailView {
   if (_detailView) return _detailView;
-  _detailView = [MVNetworkDetailView new];
+  _detailView = _cardAhead ?: [MVNetworkDetailView new];
+  _cardAhead = nil;
   _detailView.hidden = YES;
   __weak MVNetworkPane *weak = self;
   _detailView.onAct = ^(NSString *name) {
@@ -63,6 +64,21 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries) {
   [self layOut];
   [self showDetail:_list.selected.key];
   [self followRequests];
+  [self makeCardAhead];
+}
+
+/// The card made in the pass after a capture's rows first show in the window, ahead of the first request opened: made
+/// as that one opened, among 5,000 rows, it held that pass 28 ms more. It stays out of the window, and is not laid out,
+/// till that request opens it: laid out hidden where the split held it, its head kept the widths it wrapped at there.
+/// Once, and only once rows show: a window with none has no request to open
+- (void)makeCardAhead {
+  if (_detailView || _cardAsked || !_allRows.count || !_homeShown) return;
+  _cardAsked = YES;
+  __weak MVNetworkPane *weak = self;
+  MVInPasses(@[^{
+    MVNetworkPane *pane = weak;
+    if (pane && !pane->_detailView && pane->_homeShown) pane->_cardAhead = [MVNetworkDetailView new];
+  }]);
 }
 
 /// The rows a person's words leave: each word in a row's method and address, in its figures or in how it stands, in any

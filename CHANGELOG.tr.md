@@ -52,6 +52,7 @@
 - Hiçbir şey seçili değilken hub'ın kendi düğmesi kapalı olan en yeni hafif simulator'ı adıyla başlatır; önceden orada bir tane dururken bile yenisini yapıyordu. Yoksa, bu Mac'in yapabildiğine göre, Yeni Simulator…, Yeni Emulator… ya da Telefon Bağla'dır; başka bir şey yaptığı her yerde Telefon Bağla altında, bir tık uzaktadır. Telefon Bağla kendiliğinden yalnızca bu Mac ne bir simulator ne bir emulator yapabildiğinde durur.
 - Telefon Bağla, Xcode'un ekiplerini Xcode'un adlandırdığı gibi, her birinin kimliğiyle söyler, kullanılanı bir onay işaretiyle söyler, ararken Telefon aranıyor… der ve yardımcı uygulamanın derlemesini, geçen süre ve Durdur ile, adımlarıyla ilerleyen bir çubuk olarak gösterir.
 - Bir testin hub'ın kenar çubuğundaki bir satıra tıklaması satırı seçer ve yanıtı seçip seçmediğini söyler. Bir tablo, klavyesi olmayan bir pencerede bir tıklamayla satır seçmez; arkada tutulan bir testin hub'ının klavyesi de hiç olmaz: pencere artık yalnızca o tıklama boyunca klavyesi varmış gibi sayılır, tıpkı bir kişinin tıklamasının klavyeyi önce vermesi gibi. Yanıt yine de satırın bulunduğunu söylüyordu ve cihaz suite'lerinin Yapay Zekâ İstemcileri, Telefon Bağla ve Araçlar adımları bıraktıkları sayfada süreleri dolana dek bekliyordu.
+- Ağ penceresinde açılan ilk istek, 5.000 istek arasında listenin yanında 59 ile 73 ms yerine yaklaşık 41 ms'de açılır: kartı, yakalamanın ilk satırları göründükten sonraki geçişte yapılır ve bir istek onu açana dek pencerenin dışında bekler.
 
 ### Düzeltilenler
 

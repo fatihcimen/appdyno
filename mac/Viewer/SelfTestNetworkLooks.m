@@ -195,22 +195,65 @@ static void choose(MVNetworkPane *pane, NSArray<NSString *> *keys) {
   MVPump(0.05);
 }
 
+/// The one cut off: its headers, and the lines of its answer that came.
+static NSDictionary *cutOffDetail(void) {
+  return @{@"op": @"network",
+           @"detail": @{@"id": @3,
+                        @"lines": @[],
+                        @"request": cutOff(),
+                        @"kept": @YES,
+                        @"requestHeaders": @[@{@"name": @"Accept", @"value": @"*/*"}],
+                        @"responseHeaders": @[@{@"name": @"Content-Type", @"value": @"application/vnd.apple.mpegurl"}],
+                        @"responseBody": @"#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:6\n#EXTINF:6.0,\nintro-000.ts\n#EXTINF:6.0,\nintro-001.ts\n#EXTINF:6.0,\nintro-0",
+                        @"responseBodySize": @6144}};
+}
+
+/// The long reason's request opened first in a window of a width, its card made ahead as the rows showed or as it
+/// opened: its head's and its well's heights, and whether the card it opened on was the one made for it.
+static NSSize openedFirst(BOOL ahead, CGFloat wide, BOOL *took) {
+  MVNetworkPane *fresh = [MVNetworkPane new];
+  fresh.onSend = ^(__unused NSDictionary *message) {
+  };
+  [fresh openWindow:YES];
+  [fresh.home setContentSize:NSMakeSize(MAX(wide, fresh.home.contentMinSize.width), 820)];
+  showRequests(fresh);
+  // opened in the pass that listed it, the card is made as it opens, before the pass that would make it ahead
+  if (ahead) MVPumpUntil(2, ^BOOL {
+    return [fresh valueForKey:@"_cardAhead"] != nil;
+  });
+  MVNetworkDetailView *made = [fresh valueForKey:@"_cardAhead"];
+  MVNetworkTable *list = [fresh valueForKey:@"_list"];
+  [list selectKeys:@[@"3"]];
+  list.onSelect(list.selected);
+  MVPump(0.05);
+  [fresh show:cutOffDetail()];
+  [fresh.home layoutIfNeeded];
+  MVNetworkDetailView *card = [fresh valueForKey:@"_detailView"];
+  *took = ahead ? made && card == made : !made;
+  NSSize high = NSMakeSize(NSHeight([[card valueForKey:@"_top"] frame]), NSHeight([[card valueForKey:@"_well"] frame]));
+  [fresh openWindow:NO];
+  return high;
+}
+
+void MVCheckCardAheadStands(void) {
+  NSMutableArray<NSString *> *said = [NSMutableArray array];
+  BOOL same = YES;
+  for (NSNumber *wide in @[@1240, @0]) {
+    BOOL tookAhead = NO, tookAsOpened = NO;
+    NSSize ahead = openedFirst(YES, wide.doubleValue, &tookAhead), asOpened = openedFirst(NO, wide.doubleValue, &tookAsOpened);
+    same = same && tookAhead && tookAsOpened && fabs(ahead.width - asOpened.width) <= 1 && fabs(ahead.height - asOpened.height) <= 1;
+    [said addObject:[NSString stringWithFormat:@"%@: head %.0f, well %.0f made ahead%@; head %.0f, well %.0f made as it opened%@", wide.doubleValue ? @"1240" : @"least", ahead.width, ahead.height, tookAhead ? @"" : @" (not the card made ahead)", asOpened.width, asOpened.height, tookAsOpened ? @"" : @" (one was made ahead)"]];
+  }
+  MVCheck(@"network: a long reason's card opened first, made ahead as the rows showed, stands as one made as it opened: its head and its well within a point, at 1240 and at the window's least", same, [said componentsJoinedByString:@"; "]);
+}
+
 void MVSweepNetworkActs(MVNetworkPane *pane) {
   NSWindow *home = pane.home;
   MVNetworkDetailView *card = [pane valueForKey:@"detailView"];
   [pane sectionChosen:0];
   showRequests(pane);
   choose(pane, @[@"3"]);
-  // cut off: its headers, and the lines of its answer that came
-  [pane show:@{@"op": @"network",
-               @"detail": @{@"id": @3,
-                            @"lines": @[],
-                            @"request": cutOff(),
-                            @"kept": @YES,
-                            @"requestHeaders": @[@{@"name": @"Accept", @"value": @"*/*"}],
-                            @"responseHeaders": @[@{@"name": @"Content-Type", @"value": @"application/vnd.apple.mpegurl"}],
-                            @"responseBody": @"#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:6\n#EXTINF:6.0,\nintro-000.ts\n#EXTINF:6.0,\nintro-001.ts\n#EXTINF:6.0,\nintro-0",
-                            @"responseBodySize": @6144}}];
+  [pane show:cutOffDetail()];
   MVSweepLook(home, @"window: network request with a long reason");
   choose(pane, @[@"1"]);
   [pane show:@{@"op": @"network",

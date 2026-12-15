@@ -305,6 +305,10 @@ NSDictionary *MVNetworkRequest(NSInteger number, NSString *method, NSString *url
 NSString *MVNetworkTitles(MVNetworkPane *pane);
 /// Its list under a row for each host, counted; and with 5,000 requests, what a person opens and groups, in time.
 void MVCheckNetworkGroup(MVWindow *window, MVNetworkPane *pane);
+/// A capture's first rows in a pane of its own: whether it made no card while it had none (`none`), and its card made
+/// in a pass after the rows, out of the window till a request opened on it (`made`): that pass in ms (`ms`), and what
+/// the process held before and after it (`beforeMb`, `afterMb`).
+NSDictionary<NSString *, NSNumber *> *MVNetworkCardAhead(void);
 /// With 5,000 requests listed, in ms, each its longest pass: a request opened (`opened`, the most of it chosen
 /// `chosen`, its parts come `parts` and its answer chosen `answer`), its body's shape (`shape`),
 /// two compared (`compared`, the sheet's passes in `passes`), the list grouped by host (`byHost`) and back (`byTime`);
@@ -338,6 +342,8 @@ BOOL MVNetworkOffers(MVNetworkPane *pane, NSString *name);
 /// Its surfaces for the sweep: a long reason on the card, Actions open, a request in its own window, two compared, and
 /// a JSON body's shape.
 void MVSweepNetworkActs(MVNetworkPane *pane);
+/// A long reason's card opened first, made ahead as a capture's rows showed, against one made as it opened.
+void MVCheckCardAheadStands(void);
 /// Tools, on the hub Connect a Phone's checks leave.
 void MVCheckTools(MVHub *hub);
 /// A check of what a real click on a table's row did: said by name, with why, where a table takes no click from this test.
