@@ -338,13 +338,22 @@ void MVSweepDevice(MVWindow *window) {
   NSPopUpButton *presets = [pane valueForKey:@"_presets"];
   // a window too narrow for its Inspector shows no pane, and a popover stands under nothing out of sight
   if (presets.isHiddenOrHasHiddenAncestor || NSIsEmptyRect(presets.visibleRect)) return;
+  // a popover grows in as it shows: its picture waits until it says it stands whole, or it is a part of its window
+  __block BOOL whole = NO;
+  id stood = [NSNotificationCenter.defaultCenter addObserverForName:NSPopoverDidShowNotification
+                                                             object:nil
+                                                              queue:nil
+                                                         usingBlock:^(__unused NSNotification *note) {
+                                                           whole = YES;
+                                                         }];
   [presets.menu performActionForItemAtIndex:[presets.menu indexOfItemWithRepresentedObject:@"devicePresetSaveCurrent"]];
   NSPopover *saving = [pane valueForKey:@"_saving"];
   NSTextField *name = [pane valueForKey:@"_presetName"];
-  if (MVPumpUntil(1, ^BOOL {
-        return saving.shown && name.window;
+  if (MVPumpUntil(2, ^BOOL {
+        return whole && saving.shown && name.window;
       }))
     MVSweepLook(name.window, @"popover: save a device preset");
   else MVSweepMissing(@"popover: save a device preset");
+  [NSNotificationCenter.defaultCenter removeObserver:stood];
   [saving close];
 }
