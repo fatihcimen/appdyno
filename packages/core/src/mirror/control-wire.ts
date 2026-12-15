@@ -1,4 +1,5 @@
 import type { NetworkVia } from '../device-network.js';
+import type { DesignControl } from './design-wire.js';
 import type { PaneControl } from './pane-wire.js';
 
 /** The fields a pane's control gives, by its name: most give none. It joins the viewer's `control` message. */
@@ -84,4 +85,5 @@ export type Control =
   | { name: 'appInstall'; path?: string; fresh?: boolean }
   | { name: 'appBuilds' }
   | { name: 'pushToken'; app?: string; token?: string; kind?: string }
-  | PaneControl;
+  | PaneControl
+  | DesignControl;

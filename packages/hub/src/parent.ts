@@ -20,6 +20,7 @@ import type { PathWindow } from './path-run.js';
 import { windowLogs } from './window-logs.js';
 import { windowNaming } from './window-naming.js';
 import { windowData } from './window-data.js';
+import { windowDesign } from './window-design.js';
 import { windowViews } from './window-views.js';
 import { windowNetwork } from './window-network.js';
 import { windowSends } from './window-sends.js';
@@ -180,6 +181,9 @@ export class Parent {
       measuring: controls.measuring,
       latest: flow.latest,
     });
+    const design = windowDesign(this.ctx, device, () => session, {
+      measuring: controls.measuring,
+    });
     const sweep = windowSweep(device, () => session, sends.call, {
       recording: flow.recording,
       measuring: controls.measuring,
@@ -204,7 +208,7 @@ export class Parent {
     /** Each part takes what is its own, and the controls what is left. */
     const power = windowPower(this.ctx, () => session);
     const settings = windowSettings(() => session);
-    const parts = [flow, sends, logs, network, naming, views, data, sweep, power, settings];
+    const parts = [flow, sends, logs, network, naming, views, data, design, sweep, power, settings];
     const session: MirrorSession = new MirrorSession({
       mirror: device.mirror,
       viewer: this.o.viewer?.(serial) ?? startViewer(this.o.headless, undefined, this.o.behind),
@@ -267,6 +271,7 @@ export class Parent {
         logs.end();
         views.end();
         data.end();
+        await design.end();
         await network.end();
         this.pair?.end(serial);
         this.pair = undefined;
