@@ -9,12 +9,15 @@
 static int gFailed;
 /// When the self test began: each line says how far in it came, so a run its time limit ended says where its time went.
 static uint64_t gBegan;
+/// The check said last in this group: an exception came in the one after it.
+static NSString *_Nullable gLastCheck;
 
 static NSNumber *msIn(void) {
   return @((clock_gettime_nsec_np(CLOCK_UPTIME_RAW) - gBegan) / 1000000);
 }
 
 void MVCheck(NSString *name, BOOL ok, NSString *_Nullable detail) {
+  gLastCheck = name;
   NSString *refused = MVClicksRefused();
   if (!ok && refused) return MVSkip(name, refused);
   if (!ok) gFailed++;
@@ -26,6 +29,7 @@ void MVCheck(NSString *name, BOOL ok, NSString *_Nullable detail) {
 }
 
 void MVSkip(NSString *name, NSString *why) {
+  gLastCheck = name;
   MVEmit(@{@"check": name, @"skipped": why, @"ms": msIn()});
 }
 
@@ -303,23 +307,29 @@ static void checkBroken(void) {
   hangUp(c.agent);
 }
 
-/// A group of checks: one that fails after a click of its own that could not be posted says why, and one that throws
-/// fails in words, never by ending the run, so that the groups after it are still checked. What the group let go of goes
-/// at its end, and so do the windows it left ordered in: held to the run's end, by its pool and the app's list of
+/// A group of checks: one that fails after a click of its own that could not be posted says why, and an exception that
+/// ends one fails by the group's name, with the check it came in, never by ending the run, so that the groups after it
+/// are still checked: a run whose group ended so once said 1 failed, its checks 1,677 of 2,076. What the group let go of
+/// goes at its end, and so do the windows it left ordered in: held to the run's end, by its pool and the app's list of
 /// windows, they and all they held came to 7.6 GB.
-static void group(void (^checks)(void)) {
+static void inGroup(const char *body, void (^checks)(void)) {
   MVClicksAnew();
   @autoreleasepool {
     NSArray<NSWindow *> *before = NSApp.windows ?: @[];
+    gLastCheck = nil;
     @try {
       checks();
     } @catch (NSException *e) {
       MVClicksAnew();
-      MVCheck(@"self test: a group of checks ends with no exception", NO, [NSString stringWithFormat:@"%@: %@", e.name, e.reason]);
+      NSString *name = [@(body) stringByTrimmingCharactersInSet:[NSCharacterSet characterSetWithCharactersInString:@"^{}; "]];
+      NSString *where = gLastCheck ? [NSString stringWithFormat:@"the check after \"%@\"", gLastCheck] : @"its first check";
+      MVCheck([NSString stringWithFormat:@"group %@: ended by an exception", name], NO, [NSString stringWithFormat:@"%@: %@, in %@", e.name, e.reason, where]);
     }
     MVCloseLeft(before);
   }
 }
+/// A group named by what it calls, as written: `group(^{ MVCheckStill(); })` is MVCheckStill().
+#define group(checks) inGroup(#checks, checks)
 
 int MVSelfTest(NSString *fixtures) {
   gBegan = clock_gettime_nsec_np(CLOCK_UPTIME_RAW);
