@@ -3,6 +3,7 @@ import type { Control } from './control-wire.js';
 import type { Need } from './need.js';
 import type { HubStarted, MeasuredTold, NetworkToldMore, PushState } from './pane-wire.js';
 import type { PathAsk, PathTold } from './path-wire.js';
+import type { Poke } from './poke-wire.js';
 import type { PoolAsk } from './pool-wire.js';
 import type { MotionWatch } from './port.js';
 
@@ -185,47 +186,6 @@ export type ViewerMessage = Staged &
     | ({ op: 'watched'; id: string } & MotionWatch)
     | { op: 'zoom'; scale: number }
   );
-
-/** A part of the window as a test clicks, types or chooses it, as a person would: one of these at a time. */
-type Poke = {
-  x?: number;
-  y?: number;
-  x2?: number;
-  y2?: number;
-  seconds?: number;
-  right?: boolean;
-  hover?: boolean;
-  clickOn?: string;
-  clickRow?: string;
-  menu?: string;
-  key?: string;
-  text?: string;
-  button?: string;
-  done?: boolean;
-  pane?: number;
-  journey?: string;
-  control?: string;
-  link?: string;
-  app?: string;
-  push?: Record<string, unknown>;
-  condition?: string;
-  value?: string;
-  issue?: string | number;
-  /** A real click on the Views pane where a point of the screen is drawn, faced straight, at a spread where given. */
-  viewsAt?: { x: number; y: number; spread?: number };
-  click?: string;
-  board?: boolean;
-  ask?: string;
-  fill?: string;
-  folder?: string;
-  press?: string;
-  name?: string;
-  id?: string;
-  /** A page to open as Run Flows' Open does. */
-  page?: string;
-  /** A place of the hub by its title, as Help's links reach one: this macOS gives a table no click a test sends. */
-  place?: string;
-};
 
 /**
  * What a viewer is told, one member for each name with the fields this side gives it. `answer` and `clients` are open
