@@ -40,7 +40,15 @@ export default defineConfig({
   site: SITE,
   trailingSlash: 'always',
   // the mascot's stage is three.js, 0.7 MB in a chunk of its own, which a page asks for only once the mascot is shown
-  vite: { build: { chunkSizeWarningLimit: 800 } },
+  vite: {
+    build: {
+      chunkSizeWarningLimit: 800,
+      // a page's own small stylesheet goes in its HTML, so its first paint waits on no request for it; Starlight's
+      // large one stays a file the docs share; scripts, fonts and pictures keep the default
+      assetsInlineLimit: (file, content) =>
+        file.endsWith('.css') && content.length < 20_000 ? true : undefined,
+    },
+  },
   integrations: [
     starlight({
       title: 'appdyno',
