@@ -30,6 +30,9 @@ void MVTestMotion(void);
 void MVSkip(NSString *name, NSString *why);
 /// A group of checks begins: no click of it was refused yet.
 void MVClicksAnew(void);
+/// Each window of the viewer's a group ordered in and left, not among `before`, closed: a hub's or a device's own, whose
+/// check is done with it. The app's own windows, made once and kept, stand as the group left them.
+void MVCloseLeft(NSArray<NSWindow *> *before);
 /// Why the clicks of this group reach nothing, where one could not be posted; nil where none was refused.
 NSString *_Nullable MVClicksRefused(void);
 
@@ -89,6 +92,8 @@ void MVCheckActivityRecord(void);
 /// The AI Client pane's rows at the text's size chosen: 38 points at the panes' own, taller at once at a larger one.
 void MVCheckActivitySize(void);
 void MVCheckStill(void);
+/// A device quit with every pane and its Network window open: each is freed once its passes of letting go are through.
+void MVCheckFreed(void);
 /// A device that folds: the display the parent names is the one shown, whatever the other presents.
 void MVCheckFold(void);
 /// Devices kept ready in the hub's room: one chosen again stands in the pass of the choice.

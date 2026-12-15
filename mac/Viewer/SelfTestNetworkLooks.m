@@ -231,7 +231,8 @@ static NSSize openedFirst(BOOL ahead, CGFloat wide, BOOL *took) {
   MVNetworkDetailView *card = [fresh valueForKey:@"_detailView"];
   *took = ahead ? made && card == made : !made;
   NSSize high = NSMakeSize(NSHeight([[card valueForKey:@"_top"] frame]), NSHeight([[card valueForKey:@"_well"] frame]));
-  [fresh openWindow:NO];
+  // what a side does as its device goes: a pane of its own has none, and it and its window would hold each other
+  [fresh leaveHome];
   return high;
 }
 

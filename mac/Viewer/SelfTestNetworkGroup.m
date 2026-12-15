@@ -86,7 +86,8 @@ NSDictionary<NSString *, NSNumber *> *MVNetworkCardAhead(void) {
   [list selectKey:@"1"];
   list.onSelect(list.selected);
   BOOL taken = card && [fresh valueForKey:@"_detailView"] == card && card.window == home && !card.hidden;
-  [fresh openWindow:NO];
+  // what a side does as its device goes: a pane of its own has none, and it and its window would hold each other
+  [fresh leaveHome];
   return @{@"none": @(none),
            @"made": @(apart && taken),
            @"ms": @(ms),

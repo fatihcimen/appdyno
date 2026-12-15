@@ -2,7 +2,10 @@
 // a row of a list by a click, each click's window posed as key as a person's click makes it.
 #import "HubParts.h"
 #import "Place.h"
+#import "ProblemReport.h"
+#import "RunPage.h"
 #import "SelfTest.h"
+#import "Settings.h"
 #import "WindowParts.h"
 #import "Words.h"
 #import <objc/runtime.h>
@@ -17,6 +20,17 @@ void MVClickRefused(void) {
 
 void MVClicksAnew(void) {
   gRefused = NO;
+}
+
+void MVCloseLeft(NSArray<NSWindow *> *before) {
+  NSArray *kept = @[MVSettings.shared.window ?: NSNull.null, MVProblemWindow() ?: NSNull.null, MVRunPage.shown.window ?: NSNull.null];
+  for (NSWindow *window in NSApp.windows)
+    if (window.isVisible && [window isKindOfClass:MVOffscreenWindow.class] && ![before containsObject:window] && ![kept containsObject:window]) {
+      // a hub's or a device's own window ends the viewer as it closes: this one only goes
+      window.delegate = nil;
+      window.releasedWhenClosed = NO;
+      [window close];
+    }
 }
 
 NSString *_Nullable MVClicksRefused(void) {

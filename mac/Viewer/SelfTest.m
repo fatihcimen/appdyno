@@ -304,14 +304,20 @@ static void checkBroken(void) {
 }
 
 /// A group of checks: one that fails after a click of its own that could not be posted says why, and one that throws
-/// fails in words, never by ending the run, so that the groups after it are still checked.
+/// fails in words, never by ending the run, so that the groups after it are still checked. What the group let go of goes
+/// at its end, and so do the windows it left ordered in: held to the run's end, by its pool and the app's list of
+/// windows, they and all they held came to 7.6 GB.
 static void group(void (^checks)(void)) {
   MVClicksAnew();
-  @try {
-    checks();
-  } @catch (NSException *e) {
-    MVClicksAnew();
-    MVCheck(@"self test: a group of checks ends with no exception", NO, [NSString stringWithFormat:@"%@: %@", e.name, e.reason]);
+  @autoreleasepool {
+    NSArray<NSWindow *> *before = NSApp.windows ?: @[];
+    @try {
+      checks();
+    } @catch (NSException *e) {
+      MVClicksAnew();
+      MVCheck(@"self test: a group of checks ends with no exception", NO, [NSString stringWithFormat:@"%@: %@", e.name, e.reason]);
+    }
+    MVCloseLeft(before);
   }
 }
 

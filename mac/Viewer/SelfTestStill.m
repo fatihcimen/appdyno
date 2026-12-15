@@ -436,4 +436,5 @@ void MVCheckStill(void) {
   checkHeldAgain();
   MVTapEmits(nil);
   [hub.room.window orderOut:nil];
+  MVCheckFreed();
 }
