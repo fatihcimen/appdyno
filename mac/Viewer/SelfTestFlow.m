@@ -289,7 +289,9 @@ void MVWordsCut(NSView *view, NSView *pane, NSMutableArray<NSString *> *found) {
     NSTextField *field = (NSTextField *)view;
     words = field.stringValue;
     BOOL oneLine = field.maximumNumberOfLines == 1 || !field.cell.wraps;
-    needs = oneLine ? [field.cell cellSizeForBounds:NSMakeRect(0, 0, 10000, 100)].width : 0;
+    // what its cell needs is a frame, which reaches past the words on each side as far as the frame does: by its own
+    // measure, as `at` is, or a label at just its width read as cut by those sides
+    needs = oneLine ? NSWidth([view alignmentRectForFrame:NSMakeRect(0, 0, [field.cell cellSizeForBounds:NSMakeRect(0, 0, 10000, 100)].width, 100)]) : 0;
     // wrapped as the cell lays it out, in its whole frame
     if (!oneLine && [field.cell cellSizeForBounds:NSMakeRect(0, 0, NSWidth(view.frame), 10000)].height > NSHeight(view.frame) + 1) needs = 10000;
   }
