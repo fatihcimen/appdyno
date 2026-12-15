@@ -67,6 +67,7 @@ export default defineConfig({
       components: {
         Footer: './src/components/starlight/Footer.astro',
         SocialIcons: './src/components/starlight/SocialIcons.astro',
+        Sidebar: './src/components/starlight/Sidebar.astro',
       },
       // code stays on a dark ground in both looks, as the site's own terminal does
       expressiveCode: { themes: ['starlight-dark'], styleOverrides: { codeBackground: '#0b0e1f' } },
