@@ -94,11 +94,12 @@ NSDictionary<NSString *, NSNumber *> *MVNetworkCardAhead(void) {
            @"afterMb": @(after)};
 }
 
-/// The open list's row height, the size of the chosen request's path in it and of the first of its card's words.
+/// The open list's row height, the size of the path in its first row in sight and of the first of its card's words: a
+/// chosen row scrolled out of sight as the rows grew has no cell to read.
 static NSArray<NSNumber *> *sizes(MVNetworkTable *list, MVNetworkDetailView *card) {
   NSTableView *table = list.tableView;
-  NSInteger chosen = table.selectedRow;
-  MVNetworkCell *cell = chosen >= 0 ? [table viewAtColumn:[table columnWithIdentifier:@"path"] row:chosen makeIfNecessary:YES] : nil;
+  NSInteger first = (NSInteger)[table rowsInRect:table.visibleRect].location;
+  MVNetworkCell *cell = first < table.numberOfRows ? [table viewAtColumn:[table columnWithIdentifier:@"path"] row:first makeIfNecessary:YES] : nil;
   NSTextStorage *words = [(NSTextView *)[card valueForKey:@"_text"] textStorage];
   NSFont *set = words.length ? [words attribute:NSFontAttributeName atIndex:0 effectiveRange:NULL] : nil;
   return @[@(table.rowHeight), @(cell.font.pointSize), @(set.pointSize)];
