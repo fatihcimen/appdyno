@@ -46,6 +46,8 @@ NSButton *MVSettingsBox(NSString *english, NSString *identifier, id target, SEL 
   NSButton *box = [NSButton checkboxWithTitle:MVWord(english) target:target action:action];
   box.identifier = identifier;
   box.tag = kBoxTag;
+  // the least a pointer is sure to land on, its row as tall
+  [box.heightAnchor constraintGreaterThanOrEqualToConstant:20].active = YES;
   return box;
 }
 

@@ -124,7 +124,6 @@ static NSSet<NSString *> *knownSmall(void) {
     @"hub: send Link: MVBarButton linkApps",
     @"hub: send Link: NSButton linkFresh",
     @"hub: send Push: MVBarButton pushApps",
-    @"settings: NSButton updatesByItself",
     @"window: network rules: NSSwitch networkRuleOn.0",
     @"window: network rules: NSSwitch networkRuleOn.1",
     @"window: pane Apps: NSButton appFresh",
