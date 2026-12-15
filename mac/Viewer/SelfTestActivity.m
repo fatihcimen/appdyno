@@ -386,8 +386,10 @@ static void checkRuns(void) {
 }
 
 void MVCheckActivitySpeed(void) {
-  // the slowest of three runs at -O2 on this Mac and a fifth, rounded up (21, 26.5, 5.0 ms); a frame's for a call
-  const double listedMs = 26, searchedMs = 32, cameMs = 16, sizedMs = 6;
+  // the slowest of three runs at -O2 on this Mac and a fifth, rounded up (21, 26.5, 5.0 ms); a frame's for a call. The
+  // text's size is 6.0 to 6.8 ms in 15 runs over three commits, which three runs at 5.0 had not held: its slowest and a
+  // fifth
+  const double listedMs = 26, searchedMs = 32, cameMs = 16, sizedMs = 8.2;
   MVOffscreenWindow *window;
   MVActivityPane *pane = paneBehind(&window);
   double at = 1700000000000, listed = 0;
@@ -406,7 +408,7 @@ void MVCheckActivitySpeed(void) {
                      MVShownMs(window, ^{
                        MVSetPaneText(MVPaneTextSmall);
                      }));
-  MVJudgeTime(@"speed: the AI Client's text size changed over 5,000 calls", sized < sizedMs, [NSString stringWithFormat:@"%.1f ms, the slower of Large and back (budget %.0f ms)", sized, sizedMs]);
+  MVJudgeTime(@"speed: the AI Client's text size changed over 5,000 calls", sized < sizedMs, [NSString stringWithFormat:@"%.1f ms, the slower of Large and back (budget %.1f ms)", sized, sizedMs]);
   [window close];
 }
 
