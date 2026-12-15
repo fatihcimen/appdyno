@@ -296,8 +296,9 @@ static NSString *tagOf(NSDictionary *row) {
   // the outlines move with the screen's size alone: a pass that keeps it, as each of the window's layouts does, places none
   if (!CGSizeEqualToSize(size, _placedIn)) [self placeIn:size radius:screen.layer.cornerRadius];
   [CATransaction commit];
-  double wide = MIN(_wide, NSWidth(stage.bounds));
-  double x = MAX(0, MIN(NSWidth(stage.bounds) - wide, round(NSMidX(at) - wide / 2)));
+  // under the device's middle, and as far from the stage's sides as from its foot
+  double wide = MIN(_wide, NSWidth(stage.bounds) - 2 * kBarBelow);
+  double x = MAX(kBarBelow, MIN(NSWidth(stage.bounds) - kBarBelow - wide, round(NSMidX(at) - wide / 2)));
   _holder.frame = NSMakeRect(x, kBarBelow, wide, kBarHigh);
 }
 
