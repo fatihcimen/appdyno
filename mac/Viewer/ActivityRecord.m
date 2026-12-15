@@ -15,6 +15,8 @@
   // its time ticks in place
   _recording.font = [NSFont monospacedDigitSystemFontOfSize:_recording.font.pointSize weight:NSFontWeightRegular];
   _recording.maximumNumberOfLines = 0;
+  // its lines at the width Record Flow leaves it: measured at none, it stood one line high and was cut
+  MVWrapsAtItsWidth(_recording, MVInspectorMostWidth);
   [self showRecording:@{}];
   return MVPlaceRow(_recording, @[_record]);
 }
