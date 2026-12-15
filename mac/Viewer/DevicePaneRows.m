@@ -5,7 +5,7 @@
 #import "Place.h"
 #import "Words.h"
 
-static const double kHeadingGap = 18, kCardTall = 8, kCardSide = 12, kRowGap = 10;
+static const double kHeadingGap = 18, kCardTall = 8, kCardSide = 12, kRowGap = 10, kWordsWide = 288;
 
 /// A view, or a row's views, made as they are first wanted.
 static NSView *viewOf(id part) {
@@ -114,7 +114,10 @@ static void addSection(NSStackView *column, NSView *heading, NSView *card) {
     for (NSView *view in rows.arrangedSubviews)
       if (![views containsObject:view]) [rows removeView:view];
     [views enumerateObjectsUsingBlock:^(NSView *view, NSUInteger at, __unused BOOL *stop) {
-      if (at >= rows.arrangedSubviews.count || rows.arrangedSubviews[at] != view) [rows insertArrangedSubview:view atIndex:at];
+      if (at < rows.arrangedSubviews.count && rows.arrangedSubviews[at] == view) return;
+      // as wide as its card, as the column's own add makes it, so that each control stands at one left edge
+      [rows insertArrangedSubview:view atIndex:at];
+      [view.widthAnchor constraintEqualToAnchor:rows.widthAnchor].active = YES;
     }];
   }
   NSView *card = section[@"card"];
@@ -144,7 +147,12 @@ static void addSection(NSStackView *column, NSView *heading, NSView *card) {
   if (![said isEqual:_foldSaid]) {
     _foldSaid = said;
     for (NSView *view in _foldLines.arrangedSubviews) [_foldLines removeView:view];
-    for (NSUInteger at = 0; at + 1 < lines.count; at += 2) [_foldLines addArrangedSubview:MVPlaceColumn(@[MVText(lines[at], MVStyleBody), MVPaneNote(lines[at + 1])], 2)];
+    for (NSUInteger at = 0; at + 1 < lines.count; at += 2) {
+      // wrapped at the width it is given, as the pane's other notes are
+      NSTextField *why = MVPaneNote(lines[at + 1]);
+      MVWrapsAtItsWidth(why, kWordsWide);
+      [_foldLines addArrangedSubview:MVPlaceColumn(@[MVText(lines[at], MVStyleBody), why], 2)];
+    }
   }
   NSString *kind = _phone ? @"Not on this phone (%@)" : [_platform isEqual:@"android"] ? @"Not on this emulator (%@)"
                                                                                        : @"Not on this simulator (%@)";
