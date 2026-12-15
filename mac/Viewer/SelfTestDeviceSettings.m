@@ -20,6 +20,10 @@ static NSDictionary *simulatorRead(void) {
                             @{@"name": @"reduce_motion",
                               @"value": @"off",
                               @"on": @NO},
+                            // a whole read names each condition, one an earlier read said was absent among them
+                            @{@"name": @"reduce_transparency",
+                              @"value": @"off",
+                              @"on": @NO},
                             @{@"name": @"network", @"why": @"A simulator uses the Mac's network. Slow one app's requests in the Network tab, or the whole Mac with Network Link Conditioner."}, @{@"name": @"location"}] mutableCopy];
   for (NSArray *one in none) [rows addObject:@{@"name": one[0],
                                                @"why": one[1],
@@ -270,6 +274,8 @@ void MVSweepDevice(MVWindow *window) {
                @"name": @"device",
                @"presets": @[@{@"name": @"night", @"line": @"dark_mode=on text_size=1.3"}]}];
   NSPopUpButton *presets = [pane valueForKey:@"_presets"];
+  // a window too narrow for its Inspector shows no pane, and a popover stands under nothing out of sight
+  if (presets.isHiddenOrHasHiddenAncestor || NSIsEmptyRect(presets.visibleRect)) return;
   [presets.menu performActionForItemAtIndex:[presets.menu indexOfItemWithRepresentedObject:@"devicePresetSaveCurrent"]];
   NSPopover *saving = [pane valueForKey:@"_saving"];
   NSTextField *name = [pane valueForKey:@"_presetName"];
