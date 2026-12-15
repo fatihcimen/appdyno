@@ -94,6 +94,16 @@ NSDictionary<NSString *, NSNumber *> *MVNetworkCardAhead(void) {
            @"afterMb": @(after)};
 }
 
+/// The open list's row height, the size of the chosen request's path in it and of the first of its card's words.
+static NSArray<NSNumber *> *sizes(MVNetworkTable *list, MVNetworkDetailView *card) {
+  NSTableView *table = list.tableView;
+  NSInteger chosen = table.selectedRow;
+  MVNetworkCell *cell = chosen >= 0 ? [table viewAtColumn:[table columnWithIdentifier:@"path"] row:chosen makeIfNecessary:YES] : nil;
+  NSTextStorage *words = [(NSTextView *)[card valueForKey:@"_text"] textStorage];
+  NSFont *set = words.length ? [words attribute:NSFontAttributeName atIndex:0 effectiveRange:NULL] : nil;
+  return @[@(table.rowHeight), @(cell.font.pointSize), @(set.pointSize)];
+}
+
 NSDictionary<NSString *, NSNumber *> *MVNetworkManyTimes(MVNetworkPane *pane, NSString *_Nullable __autoreleasing *_Nullable passes) {
   MVNetworkTable *list = [pane valueForKey:@"_list"];
   NSArray<NSString *> *hosts = @[@"api.test", @"cdn.test", @"pay.test", @"img.test", @"auth.test"];
@@ -162,15 +172,12 @@ NSDictionary<NSString *, NSNumber *> *MVNetworkManyTimes(MVNetworkPane *pane, NS
   });
   grouped = grouped && list.shown.count == 5000;
   // Settings' text size chosen with the capture open and a request beside it: rows, cells and its card set again
-  double small = list.tableView.rowHeight;
+  NSArray<NSNumber *> *small = sizes(list, card);
   double sized = MVNetworkTimed(home, ^{
     MVSetPaneText(MVPaneTextLarge);
   });
-  NSInteger chosen = list.tableView.selectedRow;
-  MVNetworkCell *cell = chosen >= 0 ? [list.tableView viewAtColumn:[list.tableView columnWithIdentifier:@"path"] row:chosen makeIfNecessary:YES] : nil;
-  NSTextStorage *words = [(NSTextView *)[card valueForKey:@"_text"] textStorage];
-  NSFont *set = words.length ? [words attribute:NSFontAttributeName atIndex:0 effectiveRange:NULL] : nil;
-  BOOL large = list.tableView.rowHeight > small * 1.5 && cell.font.pointSize == 24 && set.pointSize == 22;
+  NSArray<NSNumber *> *big = sizes(list, card);
+  BOOL large = big[0].doubleValue > small[0].doubleValue * 1.5 && small[1].doubleValue > 0 && big[1].doubleValue == small[1].doubleValue * 2 && small[2].doubleValue > 0 && big[2].doubleValue == small[2].doubleValue * 2;
   MVSetPaneText(MVPaneTextSmall);
   [list selectKeys:@[]];
   [pane show:MVNetworkProbing(@[])];
@@ -188,6 +195,12 @@ NSDictionary<NSString *, NSNumber *> *MVNetworkManyTimes(MVNetworkPane *pane, NS
            @"byTime": @(byTime),
            @"sized": @(sized),
            @"large": @(large),
+           @"rowWas": small[0],
+           @"rowIs": big[0],
+           @"pathWas": small[1],
+           @"pathIs": big[1],
+           @"cardWas": small[2],
+           @"cardIs": big[2],
            @"grouped": @(grouped)};
 }
 
