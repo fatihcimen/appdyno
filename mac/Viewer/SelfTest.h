@@ -184,6 +184,8 @@ void MVCheckRunPage(void);
 void MVCheckPool(void);
 /// What a person does to the hub, timed from the act to the window drawn.
 void MVCheckSpeed(void);
+/// The Logs, Data and Views panes with a long session's data, each act against its own budget.
+void MVCheckPanesSpeed(void);
 /// From an act to the window drawn and its layers committed, the main thread's whole part, in ms.
 double MVShownMs(NSWindow *_Nullable window, void (^act)(void));
 /// Lists shown in a process that made and freed many views before, against a new one's (`SelfTestAged.m`).
@@ -283,6 +285,9 @@ void MVCheckData(void);
 @class MVDataPane;
 /// The Data pane with a big app's data, each within a hitch; its search and ⌘F, Copy as CSV, and what a write does.
 void MVCheckDataBig(MVWindow *window, MVDataPane *pane);
+/// A query's 5,000 rows shown and scrolled to the last, then their text made Large and Small again: the main thread's
+/// time for each, in ms, and whether each size reached the grid and the files.
+NSDictionary *MVDataGridTimes(MVWindow *window, MVDataPane *pane);
 /// What a window says to its parent goes to `tap` in place of stdout, until nil; a check's line goes out still.
 void MVTapEmits(void (^_Nullable tap)(NSDictionary *message));
 /// Lets what was sent reach a window kept behind.
@@ -332,6 +337,9 @@ void MVWordsCut(NSView *view, NSView *pane, NSMutableArray<NSString *> *found);
 void MVCheckBusyLog(MVWindow *window);
 /// Its search on 10,000 lines: counted, marked and timed, what was read kept at the top, and ⌘F into it.
 void MVCheckLogFind(MVWindow *window);
+/// A log of 10,000 lines coming, a search of one letter over what it keeps, and its text made Large and Small again: the
+/// longest each held the main thread, in ms, and what the checks of them read.
+NSDictionary<NSString *, NSNumber *> *MVLogTimes(MVWindow *window);
 /// Words typed in the Logs pane's search, until the log made under them shows: the longest the main thread was held.
 double MVLogSearch(MVLogPane *pane, NSString *words);
 /// What `act` does to the Logs pane, until the log it makes shows: the longest the main thread was held.

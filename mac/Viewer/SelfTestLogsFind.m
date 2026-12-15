@@ -26,8 +26,10 @@ static NSUInteger counted(NSArray<NSString *> *lines, NSString *sought) {
   return count;
 }
 
-static double timedMs(NSWindow *window, void (^step)(void)) {
-  return MVShownMs(window, step);
+/// The size of the letters of the log's last line.
+static CGFloat lastSize(NSTextView *text) {
+  NSTextStorage *log = text.textStorage;
+  return log.length > 1 ? ((NSFont *)[log attribute:NSFontAttributeName atIndex:log.length - 2 effectiveRange:NULL]).pointSize : 0;
 }
 
 static BOOL making(MVLogPane *pane) {
@@ -47,23 +49,6 @@ double MVLogSearch(MVLogPane *pane, NSString *words) {
     field.stringValue = words;
     [NSApp sendAction:field.action to:field.target from:field];
   });
-}
-
-/// Settings › Text's size chosen with the log open: its lines made again at it, the line read kept at the top; and back.
-static void checkSize(NSTextView *text, MVLogPane *pane) {
-  CGFloat (^size)(void) = ^CGFloat {
-    return text.textStorage.length ? ((NSFont *)[text.textStorage attribute:NSFontAttributeName atIndex:text.textStorage.length - 2 effectiveRange:NULL]).pointSize : 0;
-  };
-  CGFloat was = size();
-  double grown = MVLogHeld(pane, ^{
-    MVSetPaneText(MVPaneTextLarge);
-  });
-  CGFloat large = size();
-  double back = MVLogHeld(pane, ^{
-    MVSetPaneText(MVPaneTextSmall);
-  });
-  MVCheck(@"text size: Large reaches the open log, its lines made again twice as large, and Small takes them back", was == MVLogFontSize && large == 2 * MVLogFontSize && size() == was, [NSString stringWithFormat:@"%.1f, %.1f at Large, %.1f again", was, large, size()]);
-  MVJudgeTime(@"speed: the text size changed on a log of 2,500 lines kept of 10,000, and back, each holding the main thread within a hitch", grown < 100 && back < 100, [NSString stringWithFormat:@"Large %.1f ms, Small %.1f ms, each its longest pass", grown, back]);
 }
 
 /// Past a tenth of a second, a search says it is under way with a spinner where its count stands, the search beside it;
@@ -92,7 +77,7 @@ static void checkUnderWay(MVLogPane *pane, NSUInteger kept) {
   MVLogSearch(pane, @"");
 }
 
-void MVCheckLogFind(MVWindow *window) {
+NSDictionary<NSString *, NSNumber *> *MVLogTimes(MVWindow *window) {
   MVLogPane *pane = window.inspector.logs;
   [window showPane:MVPaneLogs];
   [window pokeClick:@"logShowLog"];
@@ -101,30 +86,58 @@ void MVCheckLogFind(MVWindow *window) {
                @"app": @"Dev App",
                @"note": @""}];
   NSTextView *text = [pane valueForKey:@"_text"];
-  NSSearchField *field = [pane valueForKey:@"_search"];
-  NSTextField *found = [pane valueForKey:@"_found"];
   // 10,000 lines in five reads, as a very busy app's ten seconds: the pane keeps its newest 2,000 to 2,500
-  double slowest = 0, at = 1795000000000;
+  double coming = 0, at = 1795000000000;
   for (int read = 0, n = 0; read < 5; read++) {
     NSMutableArray *lines = [NSMutableArray array];
     for (int i = 0; i < 2000; i++, n++, at += 3)
       [lines addObject:@{@"text": [NSString stringWithFormat:@"Feed: request %d done, the cell reused, line %d", n % 97, n],
                          @"level": @"info",
                          @"at": @(at)}];
-    slowest = MAX(slowest, timedMs(window.nsWindow, ^{
-                    [pane show:@{@"op": @"logs", @"lines": lines}];
-                  }));
+    coming = MAX(coming, MVShownMs(window.nsWindow, ^{
+                   [pane show:@{@"op": @"logs", @"lines": lines}];
+                 }));
   }
   NSUInteger kept = pane.shownLines.count;
-  MVCheck(@"logs: of 10,000 lines that come, the newest 2,000 to 2,500 stand", kept >= 2000 && kept <= 2500 && [pane.shownLines.lastObject hasSuffix:@"line 9999"], [NSString stringWithFormat:@"%lu kept", (unsigned long)kept]);
-  NSArray<NSString *> *all = pane.shownLines;
   double letter = MVLogSearch(pane, @"E");
+  // Settings › Text's size chosen with the log searched, and back: its lines made again at each
+  CGFloat was = lastSize(text);
+  double large = MVLogHeld(pane, ^{
+    MVSetPaneText(MVPaneTextLarge);
+  });
+  CGFloat grown = lastSize(text);
+  double small = MVLogHeld(pane, ^{
+    MVSetPaneText(MVPaneTextSmall);
+  });
+  return @{@"coming": @(coming),
+           @"kept": @(kept),
+           @"letter": @(letter),
+           @"large": @(large),
+           @"small": @(small),
+           @"was": @(was),
+           @"grown": @(grown),
+           @"back": @(lastSize(text)),
+           @"making": @(making(pane))};
+}
+
+void MVCheckLogFind(MVWindow *window) {
+  NSDictionary<NSString *, NSNumber *> *took = MVLogTimes(window);
+  MVLogPane *pane = window.inspector.logs;
+  NSTextView *text = [pane valueForKey:@"_text"];
+  NSSearchField *field = [pane valueForKey:@"_search"];
+  NSTextField *found = [pane valueForKey:@"_found"];
+  NSUInteger kept = took[@"kept"].unsignedIntegerValue;
+  // each line holds the letter sought: the search shows every line kept
+  NSArray<NSString *> *all = pane.shownLines;
+  MVCheck(@"logs: of 10,000 lines that come, the newest 2,000 to 2,500 stand", kept >= 2000 && kept <= 2500 && [all.lastObject hasSuffix:@"line 9999"], [NSString stringWithFormat:@"%lu kept", (unsigned long)kept]);
   NSUInteger want = counted(all, @"e");
   BOOL said = [found.stringValue isEqual:MVFormat(@"%@ matches", @[MVCount(want)])] && !found.isHiddenOrHasHiddenAncestor;
-  MVCheck(@"logs: a search of one letter in any case counts each time it stands in the lines kept, beside the search", said && pane.shownLines.count == kept, [NSString stringWithFormat:@"%@ for %lu", found.stringValue, (unsigned long)want]);
-  MVJudgeTime(@"speed: a search of one letter over 2,500 lines of a 10,000-line log, and 10,000 lines coming, each holding the main thread within a hitch", letter < 100 && slowest < 100 && !making(pane), [NSString stringWithFormat:@"the search held it %.1f ms at the most, the slowest read of 2,000 %.1f ms", letter, slowest]);
-  MVCheck(@"logs: the count and the marks read alike: the last line's letters are marked where the count found them", [text.textStorage attribute:NSBackgroundColorAttributeName atIndex:[text.string rangeOfString:@"e" options:NSBackwardsSearch].location effectiveRange:NULL] != nil, nil);
-  checkSize(text, pane);
+  MVCheck(@"logs: a search of one letter in any case counts each time it stands in the lines kept, beside the search", said && all.count == kept, [NSString stringWithFormat:@"%@ for %lu", found.stringValue, (unsigned long)want]);
+  MVJudgeTime(@"speed: a search of one letter over 2,500 lines of a 10,000-line log, and 10,000 lines coming, each holding the main thread within a hitch", took[@"letter"].doubleValue < 100 && took[@"coming"].doubleValue < 100 && !took[@"making"].boolValue, [NSString stringWithFormat:@"the search held it %.1f ms at the most, the slowest read of 2,000 %.1f ms", took[@"letter"].doubleValue, took[@"coming"].doubleValue]);
+  MVCheck(@"logs: the count and the marks read alike, the text's size changed since: the last line's letters are marked where the count found them", [text.textStorage attribute:NSBackgroundColorAttributeName atIndex:[text.string rangeOfString:@"e" options:NSBackwardsSearch].location effectiveRange:NULL] != nil, nil);
+  CGFloat was = took[@"was"].doubleValue, grown = took[@"grown"].doubleValue, back = took[@"back"].doubleValue;
+  MVCheck(@"text size: Large reaches the open log, its lines made again twice as large, and Small takes them back", was == MVLogFontSize && grown == 2 * MVLogFontSize && back == was, [NSString stringWithFormat:@"%.1f, %.1f at Large, %.1f again", was, grown, back]);
+  MVJudgeTime(@"speed: the text size changed on a log of 2,500 lines kept of 10,000, and back, each holding the main thread within a hitch", took[@"large"].doubleValue < 100 && took[@"small"].doubleValue < 100, [NSString stringWithFormat:@"Large %.1f ms, Small %.1f ms, each its longest pass", took[@"large"].doubleValue, took[@"small"].doubleValue]);
   // a person scrolled up to read a line: the search narrows the log, and the line, or the first after it that holds what
   // is sought, stands at the top; the search let go, that line stands there still
   MVLogSearch(pane, @"");

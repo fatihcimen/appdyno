@@ -443,6 +443,7 @@ void MVCheckSpeed(void) {
   MVCheckPerfSpeed();
   MVCheckFlowSpeed();
   MVCheckSettingsSpeed();
+  MVCheckPanesSpeed();
   MVCheckArrowCost();
   checkMenus();
 }

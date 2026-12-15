@@ -26,7 +26,12 @@ static NSDictionary *container(NSUInteger folders, NSUInteger files) {
                          @"files": @(files)}];
     for (NSUInteger i = 0; i < files; i++) [entries addObject:@{@"path": [NSString stringWithFormat:@"%@/image %lu.png", folder, (unsigned long)i], @"size": @"10 KB"}];
   }
-  return @{@"op": @"answer", @"name": @"data", @"part": @"files", @"app": @"dev.app", @"appName": @"Dev App", @"entries": entries};
+  return @{@"op": @"answer",
+           @"name": @"data",
+           @"part": @"files",
+           @"app": @"dev.app",
+           @"appName": @"Dev App",
+           @"entries": entries};
 }
 
 static void search(MVDataPane *pane, NSString *words) {
@@ -65,9 +70,7 @@ static void checkBigTree(MVWindow *window, MVDataPane *pane) {
   [window.nsWindow makeFirstResponder:nil];
 }
 
-/// 5,000 rows of six columns shown, and scrolled to the last, each within a hitch; how many, and that they are the
-/// first, under them.
-static void checkBigGrid(MVWindow *window, MVDataPane *pane) {
+NSDictionary *MVDataGridTimes(MVWindow *window, MVDataPane *pane) {
   [pane choosePart:MVDataSql];
   NSMutableArray *rows = [NSMutableArray arrayWithCapacity:5000];
   for (NSUInteger i = 0; i < 5000; i++) [rows addObject:@[@(i).stringValue, [NSString stringWithFormat:@"order %lu", (unsigned long)i], @"2026-12-14T10:00:00Z", @"delivered", @"42.50", [NSString stringWithFormat:@"a note on order %lu, long enough to be cut in its column", (unsigned long)i]]];
@@ -78,35 +81,43 @@ static void checkBigGrid(MVWindow *window, MVDataPane *pane) {
                           @"rows": rows,
                           @"more": @YES};
   MVDataGrid *grid = [pane valueForKey:@"_grid"];
+  MVOutline *tree = [pane valueForKey:@"_tree"];
+  NSTableView *table = grid.tableView;
   double shown = MVShownMs(window.nsWindow, ^{
     [pane show:query];
   });
   double scrolled = MVShownMs(window.nsWindow, ^{
-    [grid.tableView scrollRowToVisible:4999];
+    [table scrollRowToVisible:4999];
   });
-  NSString *count = [[pane valueForKey:@"_gridNote"] stringValue];
-  MVCheck(@"data: a query's 5,000 rows stand under their six columns, said to be its first", grid.tableView.numberOfRows == 5000 && grid.tableView.numberOfColumns == 6 && [count isEqual:MVFormat(@"The first %@ rows", @[MVCount(5000)])], count);
-  MVJudgeTime(@"speed: a query of 5,000 rows shown and scrolled to its last, each within a hitch", shown < 100 && scrolled < 100, [NSString stringWithFormat:@"shown %.1f ms, scrolled %.1f ms", shown, scrolled]);
-}
-
-/// Settings › Text's size chosen with 5,000 rows shown: the grid's rows, its columns and the files' rows grow by it, each
-/// within a hitch, and Small takes them back.
-static void checkSize(MVWindow *window, MVDataPane *pane) {
-  MVDataGrid *grid = [pane valueForKey:@"_grid"];
-  MVOutline *tree = [pane valueForKey:@"_tree"];
-  NSTableView *table = grid.tableView;
-  CGFloat rows = table.rowHeight, files = tree.rowHeight, wide = table.tableColumns[1].width;
-  double grown = MVShownMs(window.nsWindow, ^{
+  // Settings › Text's size chosen with them shown: the grid's rows, its columns and the files' rows grow by it, and back
+  CGFloat high = table.rowHeight, files = tree.rowHeight, wide = table.tableColumns[1].width;
+  double large = MVShownMs(window.nsWindow, ^{
     MVSetPaneText(MVPaneTextLarge);
   });
-  NSString *large = [NSString stringWithFormat:@"grid %.0f pt, rows %.0f, column %.0f; files %.0f pt, rows %.0f", grid.font.pointSize, table.rowHeight, table.tableColumns[1].width, tree.font.pointSize, tree.rowHeight];
-  BOOL grew = grid.font.pointSize == 2 * MVDataGridFontSize && table.rowHeight > rows && table.tableColumns[1].width > wide && tree.font.pointSize == 2 * MVOutlineFontSize && tree.rowHeight > files;
-  double back = MVShownMs(window.nsWindow, ^{
+  NSString *grown = [NSString stringWithFormat:@"grid %.0f pt, rows %.0f, column %.0f; files %.0f pt, rows %.0f", grid.font.pointSize, table.rowHeight, table.tableColumns[1].width, tree.font.pointSize, tree.rowHeight];
+  BOOL grew = grid.font.pointSize == 2 * MVDataGridFontSize && table.rowHeight > high && table.tableColumns[1].width > wide && tree.font.pointSize == 2 * MVOutlineFontSize && tree.rowHeight > files;
+  double small = MVShownMs(window.nsWindow, ^{
     MVSetPaneText(MVPaneTextSmall);
   });
-  BOOL again = table.rowHeight == rows && table.tableColumns[1].width == wide && tree.rowHeight == files && table.numberOfRows == 5000;
-  MVCheck(@"text size: Large reaches the open Data pane, its grid's and files' rows and columns grown, and Small takes them back", grew && again, [NSString stringWithFormat:@"%@; back to rows %.0f and %.0f", large, table.rowHeight, tree.rowHeight]);
-  MVJudgeTime(@"speed: the text size changed with 5,000 rows shown in the Data pane, and back, each within a hitch", grown < 100 && back < 100, [NSString stringWithFormat:@"Large %.1f ms, Small %.1f ms", grown, back]);
+  BOOL back = table.rowHeight == high && table.tableColumns[1].width == wide && tree.rowHeight == files;
+  return @{@"shown": @(shown),
+           @"scrolled": @(scrolled),
+           @"large": @(large),
+           @"small": @(small),
+           @"grew": @(grew && back),
+           @"sizes": [grown stringByAppendingFormat:@"; back to rows %.0f and %.0f", table.rowHeight, tree.rowHeight]};
+}
+
+/// 5,000 rows of six columns shown, and scrolled to the last, each within a hitch, how many and that they are the first
+/// said under them; and the text's size changed with them shown, and back.
+static void checkBigGrid(MVWindow *window, MVDataPane *pane) {
+  NSDictionary *took = MVDataGridTimes(window, pane);
+  MVDataGrid *grid = [pane valueForKey:@"_grid"];
+  NSString *count = [[pane valueForKey:@"_gridNote"] stringValue];
+  MVCheck(@"data: a query's 5,000 rows stand under their six columns, said to be its first", grid.tableView.numberOfRows == 5000 && grid.tableView.numberOfColumns == 6 && [count isEqual:MVFormat(@"The first %@ rows", @[MVCount(5000)])], count);
+  MVCheck(@"text size: Large reaches the open Data pane, its grid's and files' rows and columns grown, and Small takes them back", [took[@"grew"] boolValue], took[@"sizes"]);
+  double shown = [took[@"shown"] doubleValue], scrolled = [took[@"scrolled"] doubleValue], large = [took[@"large"] doubleValue], small = [took[@"small"] doubleValue];
+  MVJudgeTime(@"speed: a query of 5,000 rows shown and scrolled to its last, and the text size changed with them shown and back, each within a hitch", shown < 100 && scrolled < 100 && large < 100 && small < 100, [NSString stringWithFormat:@"shown %.1f ms, scrolled %.1f ms, Large %.1f ms, Small %.1f ms", shown, scrolled, large, small]);
 }
 
 /// Copy as CSV: a field that holds a comma, a quote or a line's end quoted, its quotes doubled, a cell of none empty, a
@@ -151,7 +162,6 @@ static void checkWrites(MVDataPane *pane) {
 void MVCheckDataBig(MVWindow *window, MVDataPane *pane) {
   checkBigTree(window, pane);
   checkBigGrid(window, pane);
-  checkSize(window, pane);
   checkCsv(window, pane);
   checkWrites(pane);
 }
