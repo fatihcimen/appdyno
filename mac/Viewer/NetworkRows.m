@@ -17,7 +17,7 @@ static NSString *howEnglish(NSDictionary *e) {
 static NSString *howWord(NSDictionary *e) {
   NSString *english = howEnglish(e);
   if (!english) return nil;
-  return [english containsString:@"%@"] ? MVFormat(english, @[[e[@"to"] description] ?: @""]) : MVWord(english);
+  return MVFormat(english, @[[e[@"to"] description] ?: @""]);
 }
 
 /// Whether a rule or the throttle ended it with no answer: nothing came back, and none of it is the server's.
