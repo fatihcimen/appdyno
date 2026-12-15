@@ -64,7 +64,9 @@ static NSString *_Nullable linkOf(NSDictionary *_Nullable row) {
                                                                                     [weak copyDifference:nil];
                                                                                     return YES;
                                                                                   }];
-    return linkOf([weak rowAt:row.key]) ? @[open, copy] : @[copy];
+    NSDictionary *at = [weak rowAt:row.key];
+    return !at ? @[] : linkOf(at) ? @[open, copy]
+                                  : @[copy];
   };
 }
 

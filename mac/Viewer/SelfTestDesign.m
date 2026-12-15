@@ -227,7 +227,7 @@ static void checkActs(MVWindow *window, MVDesignPane *pane) {
   NSArray<NSAccessibilityCustomAction *> *onHint = actions(pane.rows[4]), *onSkip = actions(pane.rows[6]);
   [MVPlaceBoard() clearContents];
   BOOL byReader = onHint.lastObject.handler() && [[MVPlaceBoard() stringForType:NSPasteboardTypeString] hasPrefix:@"− \"We never share your email\""];
-  MVCheck(@"design: each row offers Open in Figma and Copy to a secondary click and to a screen reader, Open where it has a node", [offered isEqual:@[MVWord(@"Open in Figma"), MVWord(@"Copy")]] && onHint.count == 2 && onSkip.count == 1 && byReader, offered.description);
+  MVCheck(@"design: each row offers Open in Figma and Copy to a secondary click and to a screen reader, Open where it has a node, and a heading none", [offered isEqual:@[MVWord(@"Open in Figma"), MVWord(@"Copy")]] && onHint.count == 2 && onSkip.count == 1 && !actions(pane.rows[0]).count && byReader, offered.description);
   [pane choose:@"3"];
   MVCheck(@"design: one with no node in Figma cannot be opened there", !((NSButton *)MVFindControl(pane, @"designOpen")).enabled, nil);
 }
