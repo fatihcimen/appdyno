@@ -3,10 +3,15 @@
 #import "AppsPane.h"
 #import "PaneHead.h"
 #import "Place.h"
+#import "Present.h"
 #import "RowCopy.h"
 #import "Wait.h"
 #import "Window.h"
 #import "Words.h"
+
+/// How long an app's click is given to come through: a click posted to this process was handled up to 893 ms later on a
+/// slowed Mac.
+static const double kAppClickSeconds = 3;
 
 /// What `manage_app install` takes, by the name's extension.
 static NSSet<NSString *> *packages(void) {
@@ -195,10 +200,31 @@ void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {
   [self.window displayIfNeeded];
   // a row is found only where a person could click it: a list with no room holds rows nobody sees
   BOOL found = _apps.rows.count > 0 && self.window && NSContainsRect(_apps.visibleRect, [_apps convertRect:[(NSTableView *)_apps.documentView rectOfRow:0] fromView:_apps.documentView]);
-  if (found) MVRealClick(self.window, [_apps pointOfRow:0]);
-  // before macOS 27 a table takes no click a test sends: the row is chosen as that click would have
-  if (found && !_apps.selected) [_apps selectKey:_apps.rows[0].key];
-  MVEmitFrom(self, @{@"op": @"clicked", @"name": app, @"found": @(found)});
+  if (!found) return MVEmitFrom(self, @{@"op": @"clicked", @"name": app, @"found": @NO});
+  // a person's click makes the window key before its table sees it, and a table chooses no row on a click in a window
+  // that is not: a test's window, kept behind and never key, poses as key until the click is answered
+  id<MVKeptBehind> kept = [self.window conformsToProtocol:@protocol(MVKeptBehind)] ? (id<MVKeptBehind>)self.window : nil;
+  BOOL pose = kept && !kept.poses;
+  kept.poses = YES;
+  MVRealClick(self.window, [_apps pointOfRow:0]);
+  void (^answered)(void) = ^{
+    if (pose) kept.poses = NO;
+  };
+  [self answerApp:app key:_apps.rows[0].key until:[NSDate dateWithTimeIntervalSinceNow:kAppClickSeconds] done:answered];
+}
+
+/// Whether the app's row is chosen, said once it is or once its click has had the time to come through, `done` first: an
+/// answer that said found alone let a test go on as if a click that chose nothing had chosen it.
+- (void)answerApp:(NSString *)app key:(NSString *)key until:(NSDate *)until done:(void (^)(void))done {
+  BOOL chosen = [_apps.selected.key isEqual:key];
+  if (!chosen && until.timeIntervalSinceNow > 0) {
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.02 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+      [self answerApp:app key:key until:until done:done];
+    });
+    return;
+  }
+  done();
+  MVEmitFrom(self, MVClickAnswer(@{@"op": @"clicked", @"name": app, @"found": @YES, @"chosen": @(chosen)}));
 }
 
 - (void)launchApp:(id)sender {

@@ -220,12 +220,27 @@ static void wordsIn(NSView *view, NSMutableArray<NSString *> *words) {
   for (NSView *sub in view.subviews) wordsIn(sub, words);
 }
 
+/// An app's row clicked by a real click, as the device suites click it in a window that is never key: what its answer said.
+/// On a Mac that gives no leave to click, the row is chosen as the click would have, for what the checks after it read.
+static NSDictionary *_Nullable clickApp(MVWindow *window, NSString *app) {
+  __block NSDictionary *said;
+  MVTapEmits(^(NSDictionary *message) {
+    if ([message[@"op"] isEqual:@"clicked"]) said = message;
+  });
+  [window.inspector pokeApp:app];
+  MVPumpUntil(4, ^BOOL {
+    return said != nil;
+  });
+  MVTapEmits(nil);
+  if (!MVMayClick()) [(MVList *)[window.inspector.apps valueForKey:@"_apps"] selectKey:app];
+  return said;
+}
+
 /// On a Turkish Mac the iPhone's Watch app was asked to be removed as `Dikkat kaldırılsın mı?`: Watch is a word of the table.
 static void checkRemoveSheet(MVWindow *window) {
   MVTestTurkish(YES);
   [window.inspector showApps:@{@"apps": @[@{@"id": @"com.apple.NanoWatch", @"name": @"Watch"}]}];
-  [window.inspector pokeApp:@"com.apple.NanoWatch"];
-  MVPump(0.2);
+  clickApp(window, @"com.apple.NanoWatch");
   [window pokeClick:@"appRemove"];
   MVPump(0.3);
   NSWindow *sheet = window.nsWindow.attachedSheet;
@@ -253,10 +268,14 @@ static void checkApps(MVWindow *window) {
   [NSFileManager.defaultManager removeItemAtPath:icon error:nil];
   MVCheck(@"apps: an app's icon file stands as its tile, and a missing one leaves the tile", [pictured isKindOfClass:NSImageView.class] && ![none isKindOfClass:NSImageView.class], [NSString stringWithFormat:@"%@ / %@", pictured.className, none.className]);
   MVCheck(@"apps: the person's own come first, then the system's, each under its heading and by its name", [titles isEqual:@[MVWord(@"Your Apps"), @"appdyno fixture", MVWord(@"System Apps"), @"Safari", @"Settings"]], [titles componentsJoinedByString:@" | "]);
-  [window.inspector pokeApp:@"dev.appdyno.fixture"];
-  MVPump(0.2);
+  // the window is kept behind and never key: a table chooses no row on a click there unless the window poses as key, as a
+  // person's click makes it key first; it goes back to how it was found once the click is answered
+  BOOL key = window.nsWindow.isKeyWindow;
+  NSDictionary *said = clickApp(window, @"dev.appdyno.fixture");
   NSButton *quit = MVFindControl(window.nsWindow.contentView, @"appQuit");
-  MVCheckRowClick(@"apps: an app chosen by a real click can be quit", quit.enabled, nil);
+  NSString *clicked = [NSString stringWithFormat:@"%@; Quit %d, key %d, then %d", said, quit.enabled, key, window.nsWindow.isKeyWindow];
+  if (!MVMayClick()) MVSkip(@"apps: a real click on an app's row of a window that is not key chooses it, its answer says so, and Quit can quit it", MVClicksRefusedWhy);
+  else MVCheck(@"apps: a real click on an app's row of a window that is not key chooses it, its answer says so, and Quit can quit it", quit.enabled && [said[@"chosen"] isEqual:@YES] && window.nsWindow.isKeyWindow == key, clicked);
   [window.inspector showApps:@{@"apps": apps, @"note": @"Launched appdyno fixture"}];
   MVCheck(@"apps: and stays chosen as the list comes again after a launch", quit.enabled, nil);
   // the list was asked for once and never again: an app installed since never showed, nor went once removed
