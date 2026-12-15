@@ -54,6 +54,8 @@ static void sweepLargeNetwork(NSAppearanceName appearance, NSSize size) {
                       @"look": @{@"name": @"Pixel 9 Pro XL", @"frame": @{@"model": @"Pixel 9 Pro XL", @"platform": @"android"}, @"controls": @[@"home"]}}];
   [window setPicture:CGSizeMake(1344, 2992)];
   window.nsWindow.appearance = [NSAppearance appearanceNamed:appearance];
+  // sized first, as the sweep sizes a window of its own: a window made narrow with the Inspector open gives it up
+  [window.nsWindow setContentSize:size];
   [window showPane:MVPaneNetwork];
   MVNetworkPane *pane = window.inspector.network;
   NSMutableArray *entries = [NSMutableArray array];
