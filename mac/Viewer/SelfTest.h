@@ -267,8 +267,12 @@ BOOL MVPumpUntilLines(MVActivityPane *pane, NSUInteger lines);
 /// The same until the hub is open, its window whole and its pages made, for 5 s at most.
 void MVPumpUntilOpen(MVHub *hub);
 /// The sheet on `window` once it has slid into place, its frame the same on two passes in a row, for 5 s at most, and
-/// how long that took in `ms`: a click as it slides takes nothing. Nil where none came.
+/// how long that took in `ms`: a click as it slides takes nothing. Nil where none came. It checks that no window of the
+/// app stands on a screen then.
 NSWindow *_Nullable MVSheetIn(NSWindow *window, double *_Nullable ms);
+/// Kept behind, no window of the app stands on a screen, where a person would see it: by its frame on one, and shown
+/// there. `after` says what came before.
+void MVCheckNoneOnScreen(NSString *after);
 /// A hub kept behind, made and open: its open comes in passes of the main thread, and a check reads it whole.
 MVHub *MVOpenHub(BOOL poses);
 /// Return, as the keyboard sends it, to whatever has the window's keyboard.

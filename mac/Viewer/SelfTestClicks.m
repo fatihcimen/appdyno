@@ -1,6 +1,7 @@
 // The self test's own hand: a real click let come through and be handled, the window's events pumped for a while, and
 // a row of a list by a click, each click's window posed as key as a person's click makes it.
 #import "HubParts.h"
+#import "Place.h"
 #import "SelfTest.h"
 #import "WindowParts.h"
 #import "Words.h"
@@ -59,6 +60,18 @@ BOOL MVPumpUntil(double seconds, BOOL (^done)(void)) {
   return done();
 }
 
+void MVCheckNoneOnScreen(NSString *after) {
+  if (!MVPlaceIsBehind()) return;
+  NSMutableArray<NSString *> *shown = [NSMutableArray array];
+  for (NSWindow *each in NSApp.windows)
+    for (NSScreen *screen in NSScreen.screens)
+      if (each.isVisible && (each.occlusionState & NSWindowOcclusionStateVisible) && NSIntersectsRect(each.frame, screen.frame)) {
+        [shown addObject:[NSString stringWithFormat:@"%@ %@", each.className, NSStringFromRect(each.frame)]];
+        break;
+      }
+  MVCheck(@"behind: no window of the app stands on a screen", !shown.count, [NSString stringWithFormat:@"after %@: %@", after, [shown componentsJoinedByString:@"; "]]);
+}
+
 NSWindow *MVSheetIn(NSWindow *window, double *_Nullable ms) {
   double start = MVNowMs();
   NSRect was = NSZeroRect;
@@ -70,8 +83,10 @@ NSWindow *MVSheetIn(NSWindow *window, double *_Nullable ms) {
     was = now;
   }
   if (ms) *ms = MVNowMs() - start;
+  MVCheckNoneOnScreen([@"a sheet on " stringByAppendingString:window.identifier ?: window.title]);
   return window.attachedSheet;
 }
+
 
 void MVPumpUntilOpen(MVHub *hub) {
   MVPumpUntil(5, ^BOOL {

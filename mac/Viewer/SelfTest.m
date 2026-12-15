@@ -334,6 +334,7 @@ int MVSelfTest(NSString *fixtures) {
     } else if (getenv("APPDYNO_SWEEP_LOOK")) MVCheckSweep(fixtures);
     else if (budgets && !strcmp(budgets, "smooth")) MVCheckSmooth(fixtures);
     else MVCheckSpeed();
+    MVCheckNoneOnScreen(@"the run");
     MVEmit(@{@"selftest": @"done",
              @"ok": @(gFailed == 0),
              @"failed": @(gFailed)});
@@ -398,6 +399,7 @@ int MVSelfTest(NSString *fixtures) {
   group(^{ MVCheckHevc444(fixtures); });
   // the one way to a board, not the general board's count: that is the whole Mac's, and anything else copying moves it
   MVCheck(@"pasteboard: a viewer kept behind copies to a board of its own", ![MVPlaceBoard().name isEqual:NSPasteboardNameGeneral], nil);
+  MVCheckNoneOnScreen(@"the run");
   MVEmit(@{@"selftest": @"done",
            @"ok": @(gFailed == 0),
            @"failed": @(gFailed)});
