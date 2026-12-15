@@ -93,6 +93,9 @@ static const NSUInteger kLatest = 6;
       [weak openOn:row.key];
     };
     _latestTall = [_latest.heightAnchor constraintEqualToConstant:0];
+    // under the window's own hold, so that a short window keeps its size and the list scrolls in it: at Large its rows
+    // made a window taller, and one narrower than the Inspector's least shut it
+    _latestTall.priority = NSLayoutPriorityDefaultLow;
     _latestTall.active = YES;
     // as tall as its rows, which grow with the text size chosen in Settings: nothing else of them changes with it
     _latest.onHeights = ^{
