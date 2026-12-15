@@ -145,7 +145,7 @@ describe.runIf(base)('the pool in the hub', () => {
       mkdirSync(flows);
       for (const [file, text] of Object.entries(FLOWS)) writeFileSync(join(flows, file), text);
       // a place a person chose stays, and no device comes to stand in the room by itself; the place by its title, as
-      // this macOS gives the sidebar's table no click a test sends
+      // a suite's window is never key, and the sidebar's table chooses no row on a click posted to a window that is not
       link.send({ op: 'poke', place: 'Tools' });
       let from = sent.length;
       await pool(from, () => true);

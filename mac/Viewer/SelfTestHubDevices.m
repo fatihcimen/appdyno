@@ -71,7 +71,7 @@ static void checkSections(void) {
   MVCheckRowClick(@"devices: folded, it keeps what runs", ![hub.rowTitles containsObject:@"off11"] && [hub.rowTitles containsObject:@"up"], [hub.rowTitles componentsJoinedByString:@"|"]);
   // a search sets the fold aside on the same heading, drawn anew where rows come and go beside it, and leaves it as it was
   MVList *list = [hub valueForKey:@"_list"];
-  // folded as its click folds it, where this macOS takes no click a test sends
+  // folded as its click folds it: a table chooses no row on a click posted to a window that is not key, as a test's is
   if ([hub.rowTitles containsObject:open]) list.onSelect(rowTitled(hub, open));
   NSSearchField *search = [hub valueForKey:@"_search"];
   search.stringValue = @"off1";

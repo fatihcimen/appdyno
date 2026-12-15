@@ -37,6 +37,9 @@ export type Poke = {
   id?: string;
   /** A page to open as Run Flows' Open does. */
   page?: string;
-  /** A place of the hub by its title, as Help's links reach one: this macOS gives a table no click a test sends. */
+  /**
+   * A place of the hub by its title, as Help's links reach one, with no click: a suite's window is never key, and a
+   * table chooses no row on a click posted to a window that is not.
+   */
   place?: string;
 };
