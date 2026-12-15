@@ -38,6 +38,20 @@ NSWindow *_Nullable MVKeyWindow(void) {
   self.personHere = NO;
 }
 
+/// AppKit brings a window onto a screen for the sheet it begins to show on it: one kept off every screen goes back, and
+/// its sheet with it, where a test's alert stood on the person's screen.
+- (void)beginSheet:(NSWindow *)sheet completionHandler:(void (^_Nullable)(NSModalResponse))handler {
+  BOOL kept = self.offscreen;
+  [super beginSheet:sheet completionHandler:handler];
+  if (kept) [self setFrameOrigin:NSMakePoint(MVOffscreenAt, MVOffscreenAt)];
+}
+
+- (void)beginCriticalSheet:(NSWindow *)sheet completionHandler:(void (^_Nullable)(NSModalResponse))handler {
+  BOOL kept = self.offscreen;
+  [super beginCriticalSheet:sheet completionHandler:handler];
+  if (kept) [self setFrameOrigin:NSMakePoint(MVOffscreenAt, MVOffscreenAt)];
+}
+
 /// AppKit says Enter or Exit Full Screen in its own language: the window's words say it in the app's.
 - (BOOL)validateMenuItem:(NSMenuItem *)item {
   BOOL valid = [super validateMenuItem:item];
