@@ -185,7 +185,13 @@ static NSString *symbolOf(NSString *state) {
     [parts addObject:symbol(symbolOf(state), NSColor.whiteColor)];
   }
   [parts addObject:words(MVWord(title ?: state), 14, NSFontWeightSemibold, MVInkColor())];
-  if (fix.length) [parts addObject:words(MVWord(fix), 12, NSFontWeightRegular, MVInkColor())];
+  if (fix.length) {
+    // a stop after its tries says what stopped each, a need's title and its fix: each is in the table on its own
+    NSRange stop = [fix rangeOfString:@". "];
+    NSString *said = MVWord(fix);
+    if ([said isEqual:fix] && stop.location != NSNotFound) said = [NSString stringWithFormat:@"%@. %@", MVWord([fix substringToIndex:stop.location]), MVWord([fix substringFromIndex:NSMaxRange(stop)])];
+    [parts addObject:words(said, 12, NSFontWeightRegular, MVInkColor())];
+  }
   // what no one can wait out alone gets a step of its own
   if ([state isEqual:@"waiting"] || [state isEqual:@"stopped"]) {
     [parts addObject:MVPlacePrimary(@"Try Again", @"tryAgain", self, @selector(tryAgain:))];

@@ -61,7 +61,8 @@ static NSString *shortNote(NSString *note) {
 }
 
 - (nullable NSString *)wholeNote {
-  if (_note) return MVCapitalized(_note);
+  // in the window's language, as its short words are
+  if (_note) return MVCapitalized(MVSentence(_note));
   return self.waitsFor && !self.failing ? MVFormat(@"Waits for you: %@", @[self.waitsFor]) : nil;
 }
 
