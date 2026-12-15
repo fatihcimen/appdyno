@@ -163,8 +163,10 @@ void MVLogShowAtTop(NSTextView *text, NSUInteger at) {
     [text scrollPoint:NSMakePoint(0, y)];
     [viewport layoutViewport];
     CGFloat seen = NSMinY(text.visibleRect);
-    // the end of the text shows: the line stands as high as it can
-    if (fabs(seen - y) > 0.5) return;
+    // short of where it was sent: the end of the text shows, and the line stands as high as it can; or the text was
+    // shorter than its layout has now made it, as after a change of size, and it is sent there again
+    if (fabs(seen - y) > 0.5 && NSMaxY(text.visibleRect) >= NSMaxY(text.bounds) - 0.5) return;
+    if (fabs(seen - y) > 0.5) continue;
     NSTextLayoutFragment *top = [layout textLayoutFragmentForPosition:CGPointMake(0, MAX(0, seen - inset) + 1)];
     NSInteger from = offsetOf(content, top.rangeInElement.location), to = offsetOf(content, top.rangeInElement.endLocation);
     if ((NSInteger)at >= from && (NSInteger)at < to) {
