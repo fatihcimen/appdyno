@@ -3,6 +3,7 @@
 // person asks, and Reveal in Finder, Pull and Push as what the parent is asked: Finder is not opened here, and nothing
 // reaches the Desktop.
 #import "DataPane.h"
+#import "Present.h"
 #import "SelfTest.h"
 #import "WindowParts.h"
 #import "Words.h"
@@ -196,8 +197,7 @@ static void checkSql(MVDataPane *pane, NSMutableArray<NSDictionary *> *sent) {
   MVCheck(@"data: a table chosen shows its rows under their columns' names, and how many", [sent.lastObject isEqual:(@{@"op": @"control", @"name": @"dataTable", @"path": @"databases/fixture.db", @"table": @"notes"})] && [pane.preview isEqual:@"id\ttitle\n1\topened"] && [heads isEqual:@"id|title"] && grid.tableView.numberOfRows == 1 && [count isEqual:MVFormat(@"%@ row", @[@"1"])] && grid.superview && ![[pane valueForKey:@"_gridPart"] isHidden], [NSString stringWithFormat:@"%@ | %@ | %@", pane.preview, heads, count]);
 }
 
-/// A folder by a real click on its row, where this macOS's table takes a click a test sends; an arrow key moves the choice
-/// and opens nothing.
+/// A folder by a real click on its row; an arrow key moves the choice and opens nothing.
 static void checkClicks(MVDataPane *pane) {
   [pane choosePart:MVDataFiles];
   MVOutline *tree = [pane valueForKey:@"_tree"];
@@ -208,9 +208,19 @@ static void checkClicks(MVDataPane *pane) {
   [tree.window displayIfNeeded];
   NSUInteger before = pane.rows.count, library = [titles(pane.rows) indexOfObject:@"Library"];
   NSRect row = [tree.outlineView convertRect:[tree.outlineView rectOfRow:(NSInteger)library] toView:nil];
+  // a table chooses no row on a click posted to a window that is not key, and a test's, kept behind, never is: it poses as
+  // key around the click, as a person's click makes the window key before the outline sees it
+  id<MVKeptBehind> kept = [tree.window conformsToProtocol:@protocol(MVKeptBehind)] ? (id<MVKeptBehind>)tree.window : nil;
+  BOOL pose = kept && !kept.poses;
+  kept.poses = YES;
   MVRealClick(tree.window, NSMakePoint(NSMidX(row), NSMidY(row)));
-  MVPump(0.2);
-  MVCheckRowClick(@"data: a click on a folder chooses it, and Pull names it", [tree.selected.key isEqual:@"f:Library"] && [[[pane valueForKey:@"_pull"] title] isEqual:MVFormat(@"Pull “%@”", @[@"Library"])], tree.selected.key);
+  MVPumpUntil(1, ^BOOL {
+    return [tree.selected.key isEqual:@"f:Library"];
+  });
+  if (pose) kept.poses = NO;
+  NSString *clicked = @"data: a click on a folder chooses it, and Pull names it";
+  if (!MVMayClick()) MVSkip(clicked, MVClicksRefusedWhy);
+  else MVCheck(clicked, [tree.selected.key isEqual:@"f:Library"] && [[[pane valueForKey:@"_pull"] title] isEqual:MVFormat(@"Pull “%@”", @[@"Library"])], tree.selected.key);
   [pane choose:@"f:Library"];
   NSString *up = [NSString stringWithFormat:@"%C", (unichar)NSUpArrowFunctionKey];
   [tree.window makeFirstResponder:tree.outlineView];
