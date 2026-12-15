@@ -27,6 +27,9 @@ BOOL MVSendsFrom(NSInteger pane) {
 - (NSRect)constrainFrameRect:(NSRect)rect toScreen:(nullable NSScreen *)screen {
   return self.offscreen ? rect : [super constrainFrameRect:rect toScreen:screen];
 }
+- (void)setFrame:(NSRect)frame display:(BOOL)display {
+  [super setFrame:self.offscreen ? MVKeptOffFrame(frame) : frame display:display];
+}
 - (BOOL)isKeyWindow {
   return self.poses || super.isKeyWindow;
 }

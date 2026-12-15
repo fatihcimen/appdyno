@@ -38,6 +38,10 @@ NSWindow *_Nullable MVKeyWindow(void) {
   self.personHere = NO;
 }
 
+- (void)setFrame:(NSRect)frame display:(BOOL)display {
+  [super setFrame:self.offscreen ? MVKeptOffFrame(frame) : frame display:display];
+}
+
 /// AppKit brings a window onto a screen for the sheet it begins to show on it: one kept off every screen goes back, and
 /// its sheet with it, where a test's alert stood on the person's screen.
 - (void)beginSheet:(NSWindow *)sheet completionHandler:(void (^_Nullable)(NSModalResponse))handler {
@@ -59,6 +63,12 @@ NSWindow *_Nullable MVKeyWindow(void) {
   return valid;
 }
 @end
+
+NSRect MVKeptOffFrame(NSRect frame) {
+  for (NSScreen *screen in NSScreen.screens)
+    if (NSIntersectsRect(frame, screen.frame)) return (NSRect){{MVOffscreenAt, MVOffscreenAt}, frame.size};
+  return frame;
+}
 
 MVShow MVShowOf(BOOL focus, BOOL behind) {
   if (behind) return MVShowBehind;
