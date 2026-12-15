@@ -58,7 +58,7 @@ const wake = () => {
     .then(({ open }) => open(all))
     // the buttons come with the dragon itself, not before it: until then there is nothing to rest
     .then((opened) => {
-      show(true);
+      show(true, false);
       return opened;
     })
     // no WebGL, or a model that did not come: the picture stays, and there is nothing to send to rest
