@@ -127,8 +127,8 @@ export async function readDesign(given: ReadDesign | { link: Linked }): Promise<
   };
 }
 
-/** The frame's picture as read, or why there is none. */
-type Drawn = { picture?: Picture; refused?: string };
+/** The frame's picture as read, and its PNG; or why there is none. */
+export type Drawn = { picture?: Picture; png?: Buffer; refused?: string };
 
 /**
  * The frame's picture where a check needs one: the one at hand, else Figma's drawn for the frame read, asked alone. A
@@ -143,7 +143,7 @@ async function pictureFor(read: ReadDesign, scale: number): Promise<Drawn> {
       : read.figma && (await figmaPicture(read.figma.at, read.figma.version, scale));
     if (!png) return { refused: `no ${basename(besideOf(read.file ?? 'frame'))} beside the frame` };
     const picture = pictureOf(png);
-    return picture ? { picture } : { refused: 'its PNG could not be read' };
+    return picture ? { picture, png } : { refused: 'its PNG could not be read' };
   } catch (e) {
     if (e instanceof DeviceError)
       return { refused: e.hint ? `${e.message} (${e.hint})` : e.message };
@@ -201,6 +201,105 @@ function keep(
   ];
 }
 
+/** A design compared with the screen shown, with what a picture of it needs. */
+export type DesignCompared = {
+  c: DesignComparison;
+  frame: DesignFrame;
+  read: ReadDesign;
+  /** The answer's first line: the frame, the screen, how one was put on the other, and what was found. */
+  headline: string;
+  /** The device, as that line names it. */
+  device: string;
+  unit: 'pt' | 'dp';
+  /** The screen's size in its units, which every box of a difference is in. */
+  screen: { width: number; height: number };
+  /** The screen's picture, and its pixels to a unit. */
+  image: Image;
+  px: number;
+  /** The frame's own picture, its PNG with it, where one was asked for and is at hand; or why there is none. */
+  drawn: Drawn;
+};
+
+/**
+ * A design's frame against the screen shown: what stands apart, what is missing and what the screen adds, as
+ * `check_screen` `design` finds them. The frame's own picture is read where `picture` asks for it, and where the frame
+ * gives no colours of its own.
+ */
+export async function designCompared(
+  ctx: ServerContext,
+  o: { design: string; node?: string; masks?: z.infer<typeof Mask>[]; picture?: boolean },
+): Promise<DesignCompared> {
+  const given = await designOf(ctx, o.design, o.node);
+  const s = await ctx.session();
+  const read = await readDesign(given);
+  const { frame } = read;
+  await looksStill(s);
+  const screen = await s.read();
+  const { png, image } = await shot(s);
+  const hello = s.device.hello;
+  const taps = screen.window ?? {
+    w: hello?.screen.w ?? image.width,
+    h: hello?.screen.h ?? image.height,
+  };
+  // a screen is read in its tap units, its design in points or dp: on Android a dp is density/160 pixels
+  const { unit, scale: per } = sizeUnitOf(s.device);
+  // the picture's pixels to a unit of the design
+  const k = (image.width / taps.w) * per;
+  const inUnits = (r: ScreenElement['rect']) => ({
+    x: r.x / per,
+    y: r.y / per,
+    width: r.width / per,
+    height: r.height / per,
+  });
+  const band = s.device.platformScreen.statusBand(screen.tree, hello?.screen.density);
+  // what the keyboard covers is the system's on the screen, and hidden of the design
+  const keyboard = screen.list.find((e) => e.ref === KEYBOARD_REF && e.rect.height > 0);
+  const skip = [
+    ...masked(screen.list, o.masks),
+    ...(keyboard ? [keyboard.rect] : []),
+    ...(band > 0 ? [{ x: 0, y: 0, width: taps.w, height: band }] : []),
+  ]
+    .map(inUnits)
+    .map((r) => ({ x: r.x, y: r.y, w: r.width, h: r.height }));
+  const elements = screen.list.map((e) => ({
+    ...e,
+    rect: inUnits(e.rect),
+    x: e.x / per,
+    y: e.y / per,
+  }));
+  const pic = pictureOf(png);
+  // the ground and the ink as the picture shows them, read only for what was paired
+  const coloursOf = (e: ScreenElement) =>
+    pic
+      ? coloursIn(pic, {
+          x: e.rect.x * k,
+          y: e.rect.y * k,
+          w: e.rect.width * k,
+          h: e.rect.height * k,
+        })
+      : undefined;
+  // the frame's own picture, for what draws it and for the colours of a frame that gives none
+  const lacks = frame.lacks.includes('fills');
+  const drawn: Drawn = o.picture || lacks ? await pictureFor(read, pixelsPerUnit(s.device)) : {};
+  const fp = drawn.picture;
+  const fk = fp ? fp.img.width / frame.frame.width : 0;
+  const ofFrame =
+    fp && lacks
+      ? (n: DesignNode) => coloursIn(fp, { x: n.x * fk, y: n.y * fk, w: n.w * fk, h: n.h * fk })
+      : undefined;
+  const [width, height] = [taps.w / per, taps.h / per];
+  const on: DesignScreen = { width, height, unit, elements, skip, coloursOf };
+  const c = compareDesign(frame, on, ofFrame);
+  const device = hello?.model ?? s.device.serial;
+  const headline = designHeadline(c, frame, {
+    name: device,
+    width: Math.round(width),
+    height: Math.round(height),
+    unit,
+  });
+  return { c, frame, read, headline, device, unit, screen: { width, height }, image, px: k, drawn };
+}
+
 /** A design's frame against the screen: what stands apart, what is missing and what the screen adds. */
 export function designOps(ctx: ServerContext) {
   return [
@@ -220,76 +319,15 @@ export function designOps(ctx: ServerContext) {
       run: async ({ design, node, masks, dir }) => {
         // a folder it may not write in is refused before anything is read
         const folder = dir === undefined ? undefined : inside(ctx.policy, dir);
-        const given = await designOf(ctx, design, node);
-        const s = await ctx.session();
-        const read = await readDesign(given);
-        const { frame } = read;
-        await looksStill(s);
-        const screen = await s.read();
-        const { png, image } = await shot(s);
-        const hello = s.device.hello;
-        const taps = screen.window ?? {
-          w: hello?.screen.w ?? image.width,
-          h: hello?.screen.h ?? image.height,
-        };
-        // a screen is read in its tap units, its design in points or dp: on Android a dp is density/160 pixels
-        const { unit, scale: per } = sizeUnitOf(s.device);
-        // the picture's pixels to a unit of the design
-        const k = (image.width / taps.w) * per;
-        const inUnits = (r: ScreenElement['rect']) => ({
-          x: r.x / per,
-          y: r.y / per,
-          width: r.width / per,
-          height: r.height / per,
+        const { c, frame, headline, unit, image, px, drawn } = await designCompared(ctx, {
+          design,
+          ...(node !== undefined && { node }),
+          ...(masks && { masks }),
+          picture: folder !== undefined,
         });
-        const band = s.device.platformScreen.statusBand(screen.tree, hello?.screen.density);
-        // what the keyboard covers is the system's on the screen, and hidden of the design
-        const keyboard = screen.list.find((e) => e.ref === KEYBOARD_REF && e.rect.height > 0);
-        const skip = [
-          ...masked(screen.list, masks),
-          ...(keyboard ? [keyboard.rect] : []),
-          ...(band > 0 ? [{ x: 0, y: 0, width: taps.w, height: band }] : []),
-        ]
-          .map(inUnits)
-          .map((r) => ({ x: r.x, y: r.y, w: r.width, h: r.height }));
-        const elements = screen.list.map((e) => ({
-          ...e,
-          rect: inUnits(e.rect),
-          x: e.x / per,
-          y: e.y / per,
-        }));
-        const pic = pictureOf(png);
-        // the ground and the ink as the picture shows them, read only for what was paired
-        const coloursOf = (e: ScreenElement) =>
-          pic
-            ? coloursIn(pic, {
-                x: e.rect.x * k,
-                y: e.rect.y * k,
-                w: e.rect.width * k,
-                h: e.rect.height * k,
-              })
-            : undefined;
-        // the frame's own picture, for dir's and for the colours of a frame that gives none
-        const lacks = frame.lacks.includes('fills');
-        const drawn: Drawn = folder || lacks ? await pictureFor(read, pixelsPerUnit(s.device)) : {};
         const fp = drawn.picture;
-        const fk = fp ? fp.img.width / frame.frame.width : 0;
-        const ofFrame =
-          fp && lacks
-            ? (n: DesignNode) =>
-                coloursIn(fp, { x: n.x * fk, y: n.y * fk, w: n.w * fk, h: n.h * fk })
-            : undefined;
-        const [width, height] = [taps.w / per, taps.h / per];
-        const on: DesignScreen = { width, height, unit, elements, skip, coloursOf };
-        const c = compareDesign(frame, on, ofFrame);
-        const headline = designHeadline(c, frame, {
-          name: hello?.model ?? s.device.serial,
-          width: Math.round(width),
-          height: Math.round(height),
-          unit,
-        });
         const files = folder
-          ? keep(ctx, folder, { image, px: k, c, frame, unit, ...(fp && { picture: fp }) })
+          ? keep(ctx, folder, { image, px, c, frame, unit, ...(fp && { picture: fp }) })
           : undefined;
         const shown = c.differences.slice(0, MOST_LINES);
         const more = c.differences.length - shown.length;

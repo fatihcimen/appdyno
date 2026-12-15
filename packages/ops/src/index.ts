@@ -136,6 +136,7 @@ export { inToolsets, TOOLSET_NAMES, TOOLSETS, toolsetsOf, type Toolset } from '.
 export { inside, ownReach, readInside } from './writes.js';
 export { ASKED, DATA_LOSS, DATA_LOSS_WORDS, dataLossWords, type DataLoss } from './approval.js';
 export { heldCa, keepCa, readCa, type CaFile } from './certificate.js';
+export { designCompared, type DesignCompared } from './design.js';
 export { powerControlAt } from './power.js';
 export * from './tool.js';
 export { inCall } from '@appdyno/core';
