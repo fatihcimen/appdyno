@@ -34,10 +34,11 @@ static void checkEmptyCard(void) {
     CGFloat needs = ceil([note.cell cellSizeForBounds:NSMakeRect(0, 0, NSWidth(note.frame), CGFLOAT_MAX)].height);
     NSMutableArray<NSString *> *cut = [NSMutableArray array];
     MVWordsCut(card, card, cut);
-    // the card's insets are its own, 10 points over and under its line
-    CGFloat band = NSHeight(card.frame) - 2 * 10 - NSHeight(note.frame);
+    // the card's insets are its own, 10 points over and under its line: as tall as its words, or as its mark where one
+    // line of words is shorter, the words in its middle
+    CGFloat band = NSHeight(card.frame) - 2 * 10 - NSHeight(note.superview.frame);
     ok = ok && fabs(NSHeight(note.frame) - needs) <= 1 && band <= 1 && !cut.count;
-    [said addObject:[NSString stringWithFormat:@"at %@: words %.0f high of %.0f they need, %.0f left under them%@", one[1], NSHeight(note.frame), needs, band, cut.count ? [@", cut: " stringByAppendingString:[cut componentsJoinedByString:@"; "]] : @""]];
+    [said addObject:[NSString stringWithFormat:@"at %@: words %.0f high of %.0f they need, the line %.0f, %.0f left under it%@", one[1], NSHeight(note.frame), needs, NSHeight(note.superview.frame), band, cut.count ? [@", cut: " stringByAppendingString:[cut componentsJoinedByString:@"; "]] : @""]];
     [window close];
   }
   MVCheck(@"empty card: as tall as its lines at the width it is given, one line with no blank band under it, none cut", ok, [said componentsJoinedByString:@" | "]);
