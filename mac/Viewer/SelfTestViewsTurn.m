@@ -112,6 +112,7 @@ static NSArray<NSValue *> *positions(SCNNode *stack) {
 }
 
 /// A turn moves the stack the planes stand in and none of them, and the edges of all are one geometry, drawn at once.
+/// The planes stand in one node of the stack, beside the edges', as they were made apart from the scene and shown at once.
 static void checkTurn(MVViewsScene *scene) {
   NSArray *views = MVViewsMany(2000);
   NSImage *picture = MVViewsPainted(views, CGSizeMake(402, 874));
@@ -120,13 +121,13 @@ static void checkTurn(MVViewsScene *scene) {
   stood = MVNowMs() - stood;
   MVJudgeTime(@"views: 2,000 views stand up within a quarter of a second", stood <= kStandMs, [NSString stringWithFormat:@"%.0f ms", stood]);
   scene.spread = 1;
-  SCNNode *stack = [scene valueForKey:@"_stack"];
-  NSArray<NSValue *> *before = positions(stack);
+  SCNNode *stack = [scene valueForKey:@"_stack"], *all = [scene valueForKey:@"_all"];
+  NSArray<NSValue *> *before = positions(all);
   [scene turnTo:40 pitch:-20];
   SCNGeometry *edges = [[scene valueForKey:@"_edges"] geometry];
   NSUInteger lines = (NSUInteger)edges.geometryElements.firstObject.primitiveCount;
-  MVCheck(@"views: a turn moves no plane, and every edge is drawn at once", [positions(stack) isEqual:before] && stack.childNodes.count == scene.planes + 2 && lines == scene.planes * 4,
-          [NSString stringWithFormat:@"%lu nodes for %lu planes, %lu lines", (unsigned long)stack.childNodes.count, (unsigned long)scene.planes, (unsigned long)lines]);
+  MVCheck(@"views: a turn moves no plane, and every edge is drawn at once", [positions(all) isEqual:before] && all.parentNode == stack && stack.childNodes.count == 3 && all.childNodes.count == scene.planes && lines == scene.planes * 4,
+          [NSString stringWithFormat:@"%lu nodes in the stack, %lu for %lu planes, %lu lines", (unsigned long)stack.childNodes.count, (unsigned long)all.childNodes.count, (unsigned long)scene.planes, (unsigned long)lines]);
 }
 
 void MVCheckViewsTurn(MVViewsScene *scene) {

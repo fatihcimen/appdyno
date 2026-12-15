@@ -42,18 +42,25 @@ static NSEvent *mouse(NSWindow *window, NSEventType type, NSPoint at) {
   return [NSEvent mouseEventWithType:type location:at modifierFlags:0 timestamp:NSProcessInfo.processInfo.systemUptime windowNumber:window.windowNumber context:nil eventNumber:0 clickCount:1 pressure:1];
 }
 
-/// The Inspector's edge drawn `by` points to the left, wider, or to the right, by the events a mouse sends: the split view
-/// tracks them as it would a hand's.
-static void drag(MVWindow *window, double by) {
-  NSWindow *nsWindow = window.nsWindow;
-  NSSplitView *split = splitOf(window.inspector);
-  NSView *last = split.arrangedSubviews.lastObject;
-  NSPoint at = [split convertPoint:NSMakePoint(NSMinX(last.frame) - split.dividerThickness / 2 + 0.5, NSMidY(split.bounds)) toView:nil];
+void MVDragDivider(NSSplitView *split, NSInteger divider, CGFloat by) {
+  NSWindow *window = split.window;
+  NSRect after = split.arrangedSubviews[(NSUInteger)divider + 1].frame;
+  // the divider's middle, not its edge: a thin divider's edge is the first point of the view after it, which takes the mouse
+  CGFloat half = split.dividerThickness / 2;
+  NSPoint from = split.vertical ? NSMakePoint(NSMinX(after) - half, NSMidY(split.bounds)) : NSMakePoint(NSMidX(split.bounds), NSMinY(after) - half);
+  NSPoint at = [split convertPoint:from toView:nil];
+  NSPoint to = [split convertPoint:split.vertical ? NSMakePoint(from.x + by, from.y) : NSMakePoint(from.x, from.y + by) toView:nil];
   for (NSNumber *part in @[@0.5, @1])
-    [NSApp postEvent:mouse(nsWindow, NSEventTypeLeftMouseDragged, NSMakePoint(at.x - by * part.doubleValue, at.y)) atStart:NO];
-  [NSApp postEvent:mouse(nsWindow, NSEventTypeLeftMouseUp, NSMakePoint(at.x - by, at.y)) atStart:NO];
-  [nsWindow sendEvent:mouse(nsWindow, NSEventTypeLeftMouseDown, at)];
+    [NSApp postEvent:mouse(window, NSEventTypeLeftMouseDragged, NSMakePoint(at.x + (to.x - at.x) * part.doubleValue, at.y + (to.y - at.y) * part.doubleValue)) atStart:NO];
+  [NSApp postEvent:mouse(window, NSEventTypeLeftMouseUp, to) atStart:NO];
+  [window sendEvent:mouse(window, NSEventTypeLeftMouseDown, at)];
   MVPump(0.15);
+}
+
+/// The Inspector's edge drawn `by` points to the left, wider, or to the right.
+static void drag(MVWindow *window, double by) {
+  NSSplitView *split = splitOf(window.inspector);
+  MVDragDivider(split, (NSInteger)split.arrangedSubviews.count - 2, -by);
 }
 
 /// Each pane made, then the edge moved a step at a time from 320 to 560 points, a pane of the most controls shown at each:

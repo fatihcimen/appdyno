@@ -22,12 +22,27 @@ NSArray<MVOutlineRow *> *MVViewsRows(NSArray<NSDictionary *> *views, NSArray<NSD
 NSString *MVAboutView(NSDictionary *v, BOOL whole);
 NSString *MVAboutWidget(NSDictionary *w);
 NSString *MVViewsFigure(id value);
+/// When a read was, on this Mac's clock, from its time in milliseconds, as the pane says it.
+NSString *MVViewsReadAt(NSNumber *read);
+
+/// A read's planes made apart from the scene: asked of it on the main thread, made on any, shown at once.
+@interface MVViewsMade : NSObject
+@property(nonatomic, readonly) NSArray<NSDictionary *> *views;
+/// The planes and their edges made, in a node of their own; on any thread, and once.
+- (void)make;
+@end
 
 /// The views as planes, one a view at its frame, each lifted over the views drawn under it, cut from one picture of the
 /// screen. A drag turns them, a click chooses one.
 @interface MVViewsScene : SCNView <SCNSceneRendererDelegate>
 /// The views as the parent gives them, and the picture of the screen they are cut from; none: each a tint of its layer.
 - (void)showViews:(NSArray<NSDictionary *> *)views picture:(nullable NSImage *)picture;
+/// The same in two steps: their planes asked for in the scene's look and spread now, then, made, shown in one go, those
+/// shown before gone; a spread moved meanwhile, where it is now.
+- (MVViewsMade *)planesOf:(NSArray<NSDictionary *> *)views picture:(nullable NSImage *)picture;
+- (void)showMade:(MVViewsMade *)made;
+/// The views shown drawn from a picture taken anew, each plane where it stands, the view chosen still chosen.
+- (void)showPicture:(nullable NSImage *)picture;
 /// How far apart the layers stand, from 0, all in one, to 1.
 @property(nonatomic) double spread;
 /// How far the views are turned, in degrees: about the vertical, then the horizontal.

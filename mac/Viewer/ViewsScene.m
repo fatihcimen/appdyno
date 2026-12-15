@@ -18,27 +18,6 @@ static const CGFloat kSamePlace = 3;
 /// What a plane is, to a hit test: its edges are not.
 static const NSUInteger kPlaneMask = 1 << 1, kEdgeMask = 1 << 2;
 
-NSIndexSet *MVViewsShown(NSArray<NSDictionary *> *views) {
-  NSMutableIndexSet *shown = [NSMutableIndexSet indexSet];
-  [views enumerateObjectsUsingBlock:^(NSDictionary *v, NSUInteger at, __unused BOOL *stop) {
-    NSDictionary *r = v[@"rect"];
-    BOOL drawn = ![v[@"hidden"] boolValue] && (v[@"alpha"] ? [v[@"alpha"] doubleValue] > 0 : YES) && [r[@"width"] doubleValue] > 0 && [r[@"height"] doubleValue] > 0;
-    NSNumber *parent = v[@"parent"];
-    if (drawn && (!parent || [shown containsIndex:parent.unsignedIntegerValue])) [shown addIndex:at];
-  }];
-  return shown;
-}
-
-NSUInteger MVViewDepth(NSArray<NSDictionary *> *views, NSUInteger at) {
-  NSUInteger depth = 0;
-  // a parent comes before its children: one at or after is no parent, and a read that said so ends the count
-  for (NSNumber *parent = views[at][@"parent"]; [parent isKindOfClass:NSNumber.class] && parent.unsignedIntegerValue < at; parent = views[at][@"parent"]) {
-    at = parent.unsignedIntegerValue;
-    depth++;
-  }
-  return depth;
-}
-
 static NSRect rectOf(NSDictionary *view) {
   NSDictionary *r = view[@"rect"];
   return NSMakeRect([r[@"x"] doubleValue], [r[@"y"] doubleValue], [r[@"width"] doubleValue], [r[@"height"] doubleValue]);
@@ -77,8 +56,123 @@ static SCNMaterial *flat(id contents) {
   return m;
 }
 
+/// The screen's size, as the views that stand in no other reach.
+static CGSize screenOf(NSArray<NSDictionary *> *views) {
+  CGSize size = CGSizeZero;
+  for (NSDictionary *v in views)
+    if (!v[@"parent"]) {
+      NSRect r = rectOf(v);
+      size = CGSizeMake(MAX(size.width, NSMaxX(r)), MAX(size.height, NSMaxY(r)));
+    }
+  return size;
+}
+
+/// A plane with no picture, by its layer, in the accent as the view's look gives it: SceneKit draws a colour in the
+/// Mac's own look, whatever the window's or the app's.
+static NSColor *tintOf(NSColor *accent, NSInteger layer, NSInteger deepest) {
+  return [accent colorWithAlphaComponent:0.15 + 0.6 * layer / MAX(1, deepest)];
+}
+
+/// Each plane at its layer's depth, as spread says, in the order drawn within it.
+static void stand(NSDictionary<NSNumber *, SCNNode *> *planes, NSDictionary<NSNumber *, NSNumber *> *layers, NSInteger deepest, double spread) {
+  CGFloat gap = spread * kDeepest / MAX(1, deepest);
+  NSUInteger count = MAX(1, planes.count);
+  for (NSNumber *at in planes) {
+    SCNNode *node = planes[at];
+    SCNVector3 p = node.position;
+    node.position = SCNVector3Make(p.x, p.y, layers[at].integerValue * gap + node.renderingOrder * kOrderStep / count);
+  }
+}
+
+@implementation MVViewsMade {
+@package
+  NSArray<NSDictionary *> *_views;
+  /// The picture the planes are cut from, a CGImage; the accent and spread the scene had as the making was asked.
+  id _image;
+  NSColor *_accent;
+  double _spread;
+  /// The planes in one node, by each one's index in the views shown, each one's layer, and their edges.
+  SCNNode *_node;
+  NSMutableDictionary<NSNumber *, SCNNode *> *_planes;
+  NSMutableDictionary<NSNumber *, NSNumber *> *_layers;
+  NSInteger _deepest;
+  SCNGeometry *_edges;
+}
+
+- (NSArray<NSDictionary *> *)views {
+  return _views;
+}
+
+- (void)make {
+  // apart from any scene, in a transaction of its own: one made on a thread with no run loop to end it was never told
+  [SCNTransaction begin];
+  _node = [SCNNode node];
+  _planes = [NSMutableDictionary dictionary];
+  _layers = [NSMutableDictionary dictionary];
+  NSIndexSet *shown = MVViewsShown(_views);
+  // a view stands over its parent and over every view drawn before it that it covers any of: each one's frame and layer
+  // are read once, where reading them from the views again for each pair held the main thread half a second for 2,000
+  __block NSUInteger before = 0;
+  NSRect *frames = calloc(MAX(1, shown.count), sizeof(NSRect));
+  NSInteger *layers = calloc(MAX(1, shown.count), sizeof(NSInteger));
+  [shown enumerateIndexesUsingBlock:^(NSUInteger at, __unused BOOL *stop) {
+    NSRect r = rectOf(self->_views[at]);
+    NSNumber *parent = self->_views[at][@"parent"];
+    NSInteger layer = parent ? self->_layers[parent].integerValue + 1 : 0;
+    for (NSUInteger i = 0; i < before; i++)
+      if (layers[i] >= layer && NSIntersectsRect(r, frames[i])) layer = layers[i] + 1;
+    frames[before] = r;
+    layers[before++] = layer;
+    self->_layers[@(at)] = @(layer);
+    self->_deepest = MAX(self->_deepest, layer);
+  }];
+  free(frames);
+  free(layers);
+  CGSize screen = screenOf(_views);
+  CGFloat k = screen.height > 0 ? kScreenHigh / screen.height : 0;
+  __block NSInteger order = 0;
+  // one picture holds what a view draws and all in it: a view that holds others draws it only as its outline, or the
+  // whole screen held by a clear view in front, as a bar's, would stand over all the rest
+  NSMutableIndexSet *holding = [NSMutableIndexSet indexSet];
+  [shown enumerateIndexesUsingBlock:^(NSUInteger at, __unused BOOL *stop) {
+    NSNumber *parent = self->_views[at][@"parent"];
+    if (parent) [holding addIndex:parent.unsignedIntegerValue];
+  }];
+  [shown enumerateIndexesUsingBlock:^(NSUInteger at, __unused BOOL *stop) {
+    NSRect r = rectOf(self->_views[at]);
+    SCNPlane *plane = [SCNPlane planeWithWidth:r.size.width * k height:r.size.height * k];
+    NSInteger layer = self->_layers[@(at)].integerValue;
+    // the screen's own view and each that holds no other: its part of the picture, the plane's corners at its frame's.
+    // shortcut: one that holds nothing and is nearly the screen's size is taken for a clear layer, as a bar's container
+    // over the rest is, and drawn as its outline; a read that said what a view paints would tell them apart
+    BOOL whole = r.size.width * r.size.height >= kWholeScreen * screen.width * screen.height;
+    BOOL drawn = !self->_views[at][@"parent"] || (![holding containsIndex:at] && !whole);
+    id ink = self->_image ? self->_image : tintOf(self->_accent, layer, self->_deepest);
+    SCNMaterial *m = flat(drawn ? ink : NSColor.clearColor);
+    m.writesToDepthBuffer = drawn;
+    m.diffuse.contentsTransform = SCNMatrix4Mult(SCNMatrix4MakeScale(r.size.width / screen.width, r.size.height / screen.height, 1), SCNMatrix4MakeTranslation(r.origin.x / screen.width, r.origin.y / screen.height, 0));
+    m.diffuse.wrapS = m.diffuse.wrapT = SCNWrapModeClamp;
+    plane.materials = @[m];
+    SCNNode *node = [SCNNode nodeWithGeometry:plane];
+    node.categoryBitMask = kPlaneMask;
+    node.renderingOrder = order++;
+    node.name = @(at).stringValue;
+    // a clear plane draws nothing and is still there to be clicked: a hit test finds it, hidden
+    node.hidden = !drawn;
+    node.position = SCNVector3Make((NSMidX(r) - screen.width / 2) * k, (screen.height / 2 - NSMidY(r)) * k, 0);
+    self->_planes[@(at)] = node;
+    [self->_node addChildNode:node];
+  }];
+  stand(_planes, _layers, _deepest, _spread);
+  _edges = edgesOf(_planes.allValues);
+  [SCNTransaction commit];
+}
+
+@end
+
 @implementation MVViewsScene {
-  SCNNode *_stack, *_eye;
+  /// The planes, in the node they were made in, apart from the scene and shown at once.
+  SCNNode *_stack, *_eye, *_all;
   /// Each view's plane, by its index in the views shown; and each one's layer.
   NSMutableDictionary<NSNumber *, SCNNode *> *_planes;
   NSMutableDictionary<NSNumber *, NSNumber *> *_layers;
@@ -118,9 +212,6 @@ static SCNMaterial *flat(id contents) {
     _chosenEdges = [SCNNode node];
     _chosenEdges.categoryBitMask = kEdgeMask;
     [_stack addChildNode:_chosenEdges];
-    _planes = [NSMutableDictionary dictionary];
-    _layers = [NSMutableDictionary dictionary];
-    _views = @[];
     _chosen = -1;
     // a picture to a screen reader, as the pane's list says each view in words
     self.accessibilityElement = YES;
@@ -132,13 +223,7 @@ static SCNMaterial *flat(id contents) {
 }
 
 - (CGSize)screen {
-  CGSize size = CGSizeZero;
-  for (NSDictionary *v in _views)
-    if (!v[@"parent"]) {
-      NSRect r = rectOf(v);
-      size = CGSizeMake(MAX(size.width, NSMaxX(r)), MAX(size.height, NSMaxY(r)));
-    }
-  return size;
+  return screenOf(_views);
 }
 
 /// The scene's units of a tap unit: the screen is kScreenHigh tall.
@@ -148,84 +233,66 @@ static SCNMaterial *flat(id contents) {
 }
 
 - (void)showViews:(NSArray<NSDictionary *> *)views picture:(nullable NSImage *)picture {
-  for (SCNNode *n in _planes.allValues) [n removeFromParentNode];
-  [_planes removeAllObjects];
-  [_layers removeAllObjects];
-  _views = [views copy];
-  _chosen = -1;
-  _clicked = NSMakePoint(-1e6, -1e6);
-  _deepest = 0;
-  NSIndexSet *shown = MVViewsShown(_views);
-  // a view stands over its parent and over every view drawn before it that it covers any of: each one's frame and layer
-  // are read once, where reading them from the views again for each pair held the main thread half a second for 2,000
-  __block NSUInteger before = 0;
-  NSRect *frames = calloc(MAX(1, shown.count), sizeof(NSRect));
-  NSInteger *layers = calloc(MAX(1, shown.count), sizeof(NSInteger));
-  [shown enumerateIndexesUsingBlock:^(NSUInteger at, __unused BOOL *stop) {
-    NSRect r = rectOf(self->_views[at]);
-    NSNumber *parent = self->_views[at][@"parent"];
-    NSInteger layer = parent ? self->_layers[parent].integerValue + 1 : 0;
-    for (NSUInteger i = 0; i < before; i++)
-      if (layers[i] >= layer && NSIntersectsRect(r, frames[i])) layer = layers[i] + 1;
-    frames[before] = r;
-    layers[before++] = layer;
-    self->_layers[@(at)] = @(layer);
-    self->_deepest = MAX(self->_deepest, layer);
-  }];
-  free(frames);
-  free(layers);
-  CGSize screen = self.screen;
-  CGFloat k = self.unit;
-  CGImageRef image = [picture CGImageForProposedRect:NULL context:nil hints:nil];
-  __block NSInteger order = 0;
-  // one picture holds what a view draws and all in it: a view that holds others draws it only as its outline, or the
-  // whole screen held by a clear view in front, as a bar's, would stand over all the rest
-  NSMutableIndexSet *holding = [NSMutableIndexSet indexSet];
-  [shown enumerateIndexesUsingBlock:^(NSUInteger at, __unused BOOL *stop) {
-    NSNumber *parent = self->_views[at][@"parent"];
-    if (parent) [holding addIndex:parent.unsignedIntegerValue];
-  }];
-  [shown enumerateIndexesUsingBlock:^(NSUInteger at, __unused BOOL *stop) {
-    NSRect r = rectOf(self->_views[at]);
-    SCNPlane *plane = [SCNPlane planeWithWidth:r.size.width * k height:r.size.height * k];
-    NSInteger layer = self->_layers[@(at)].integerValue;
-    // the screen's own view and each that holds no other: its part of the picture, the plane's corners at its frame's.
-    // shortcut: one that holds nothing and is nearly the screen's size is taken for a clear layer, as a bar's container
-    // over the rest is, and drawn as its outline; a read that said what a view paints would tell them apart
-    BOOL whole = r.size.width * r.size.height >= kWholeScreen * screen.width * screen.height;
-    BOOL drawn = !self->_views[at][@"parent"] || (![holding containsIndex:at] && !whole);
-    SCNMaterial *m = flat(!drawn ? NSColor.clearColor : image ? (__bridge id)image
-                                                              : [self tintAt:layer]);
-    m.writesToDepthBuffer = drawn;
-    m.diffuse.contentsTransform = SCNMatrix4Mult(SCNMatrix4MakeScale(r.size.width / screen.width, r.size.height / screen.height, 1), SCNMatrix4MakeTranslation(r.origin.x / screen.width, r.origin.y / screen.height, 0));
-    m.diffuse.wrapS = m.diffuse.wrapT = SCNWrapModeClamp;
-    plane.materials = @[m];
-    SCNNode *node = [SCNNode nodeWithGeometry:plane];
-    node.categoryBitMask = kPlaneMask;
-    node.renderingOrder = order++;
-    node.name = @(at).stringValue;
-    // a clear plane draws nothing and is still there to be clicked: a hit test finds it, hidden
-    node.hidden = !drawn;
-    node.position = SCNVector3Make((NSMidX(r) - screen.width / 2) * k, (screen.height / 2 - NSMidY(r)) * k, 0);
-    self->_planes[@(at)] = node;
-    [self->_stack addChildNode:node];
-  }];
-  [self place];
-  [self fit];
+  [self showMade:[self planesOf:views picture:picture]];
 }
 
-/// A plane with no picture, by its layer, in the view's look: SceneKit draws a colour in the Mac's own look, whatever
-/// the window's or the app's.
-- (NSColor *)tintAt:(NSInteger)layer {
-  return MVColorIn(self, [MVAccent() colorWithAlphaComponent:0.15 + 0.6 * layer / MAX(1, _deepest)]);
+- (MVViewsMade *)planesOf:(NSArray<NSDictionary *> *)views picture:(nullable NSImage *)picture {
+  MVViewsMade *made = [MVViewsMade new];
+  made->_views = [views copy];
+  made->_image = (__bridge id)[picture CGImageForProposedRect:NULL context:nil hints:nil];
+  made->_accent = MVColorIn(self, MVAccent());
+  made->_spread = _spread;
+  return made;
+}
+
+- (void)showMade:(MVViewsMade *)made {
+  if (!made->_node) [made make];
+  // what was shown goes from the scene here and is let go on a thread of its own: taken out, 3,000 planes cost the pass
+  // 1 ms, let go here 66. The block's hold on them is the last however soon it runs: what the scene puts by in the pool
+  // below, to let go at the pass's end, is let go before the block is sent
+  __block NSArray *gone = _all ? [[NSArray alloc] initWithObjects:_all, _planes, nil] : nil;
+  @autoreleasepool {
+    [SCNTransaction begin];
+    SCNTransaction.animationDuration = 0;
+    [_all removeFromParentNode];
+    _all = made->_node;
+    [_stack addChildNode:_all];
+    _views = made->_views;
+    _planes = made->_planes;
+    _layers = made->_layers;
+    _deepest = made->_deepest;
+    _chosen = -1;
+    _clicked = NSMakePoint(-1e6, -1e6);
+    // the spread moved while they were made: they stand again where it is now
+    if (made->_spread != _spread) stand(_planes, _layers, _deepest, _spread);
+    [self placed:made->_spread == _spread ? made->_edges : nil];
+    [SCNTransaction commit];
+  }
+  [self fit];
+  if (gone) dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+    [SCNTransaction begin];
+    gone = nil;
+    [SCNTransaction commit];
+  });
+}
+
+- (void)showPicture:(nullable NSImage *)picture {
+  CGImageRef image = [picture CGImageForProposedRect:NULL context:nil hints:nil];
+  NSColor *accent = MVColorIn(self, MVAccent());
+  [SCNTransaction begin];
+  SCNTransaction.animationDuration = 0;
+  for (NSNumber *at in _planes)
+    if (!_planes[at].hidden) _planes[at].geometry.firstMaterial.diffuse.contents = image ? (__bridge id)image : tintOf(accent, _layers[at].integerValue, _deepest);
+  [SCNTransaction commit];
 }
 
 - (void)viewDidChangeEffectiveAppearance {
   [super viewDidChangeEffectiveAppearance];
-  _chosenInk.diffuse.contents = MVColorIn(self, MVAccent());
+  NSColor *accent = MVColorIn(self, MVAccent());
+  _chosenInk.diffuse.contents = accent;
   for (NSNumber *at in _planes) {
     SCNMaterial *m = _planes[at].geometry.firstMaterial;
-    if (!_planes[at].hidden && [m.diffuse.contents isKindOfClass:NSColor.class]) m.diffuse.contents = [self tintAt:_layers[at].integerValue];
+    if (!_planes[at].hidden && [m.diffuse.contents isKindOfClass:NSColor.class]) m.diffuse.contents = tintOf(accent, _layers[at].integerValue, _deepest);
   }
 }
 
@@ -240,19 +307,22 @@ static SCNMaterial *flat(id contents) {
 
 /// Each plane at its layer's depth, as spread says, its edges with it, and the views turned about the middle of that depth.
 - (void)place {
-  CGFloat gap = _spread * kDeepest / MAX(1, _deepest);
-  NSUInteger count = MAX(1, _planes.count);
   [SCNTransaction begin];
   SCNTransaction.animationDuration = 0;
-  for (NSNumber *at in _planes) {
-    SCNNode *node = _planes[at];
-    SCNVector3 p = node.position;
-    node.position = SCNVector3Make(p.x, p.y, _layers[at].integerValue * gap + node.renderingOrder * kOrderStep / count);
-  }
-  _stack.pivot = SCNMatrix4MakeTranslation(0, 0, _deepest * gap / 2);
-  [self edge];
-  [self turn];
+  stand(_planes, _layers, _deepest, _spread);
+  [self placed:nil];
   [SCNTransaction commit];
+}
+
+/// The views turned about the middle of their depth, and the planes' edges where they stand: as made, or drawn anew.
+- (void)placed:(nullable SCNGeometry *)edges {
+  _stack.pivot = SCNMatrix4MakeTranslation(0, 0, _deepest * (_spread * kDeepest / MAX(1, _deepest)) / 2);
+  if (edges) {
+    _edges.geometry = edges;
+    _edges.geometry.materials = @[_edgeInk];
+    _chosenEdges.geometry = nil;
+  } else [self edge];
+  [self turn];
 }
 
 /// The planes' edges where they stand, the chosen one's apart.

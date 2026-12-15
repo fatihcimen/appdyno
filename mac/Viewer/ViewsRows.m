@@ -3,6 +3,37 @@
 #import "ViewsPane.h"
 #import "Words.h"
 
+NSIndexSet *MVViewsShown(NSArray<NSDictionary *> *views) {
+  NSMutableIndexSet *shown = [NSMutableIndexSet indexSet];
+  [views enumerateObjectsUsingBlock:^(NSDictionary *v, NSUInteger at, __unused BOOL *stop) {
+    NSDictionary *r = v[@"rect"];
+    BOOL drawn = ![v[@"hidden"] boolValue] && (v[@"alpha"] ? [v[@"alpha"] doubleValue] > 0 : YES) && [r[@"width"] doubleValue] > 0 && [r[@"height"] doubleValue] > 0;
+    NSNumber *parent = v[@"parent"];
+    if (drawn && (!parent || [shown containsIndex:parent.unsignedIntegerValue])) [shown addIndex:at];
+  }];
+  return shown;
+}
+
+NSUInteger MVViewDepth(NSArray<NSDictionary *> *views, NSUInteger at) {
+  NSUInteger depth = 0;
+  // a parent comes before its children: one at or after is no parent, and a read that said so ends the count
+  for (NSNumber *parent = views[at][@"parent"]; [parent isKindOfClass:NSNumber.class] && parent.unsignedIntegerValue < at; parent = views[at][@"parent"]) {
+    at = parent.unsignedIntegerValue;
+    depth++;
+  }
+  return depth;
+}
+
+NSString *MVViewsReadAt(NSNumber *read) {
+  static NSDateFormatter *clock;
+  if (!clock) {
+    clock = [NSDateFormatter new];
+    clock.timeStyle = NSDateFormatterMediumStyle;
+    clock.dateStyle = NSDateFormatterNoStyle;
+  }
+  return MVFormat(@"Read at %@, and again as the screen changes", @[[clock stringFromDate:[NSDate dateWithTimeIntervalSince1970:read.doubleValue / 1000]]]);
+}
+
 /// What kind of view a class is, by its name on either platform, as a symbol before its row: a tree of names alone reads
 /// as a wall of words. The first that the name holds.
 static NSString *const kKinds[][2] = {

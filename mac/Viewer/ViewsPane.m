@@ -13,11 +13,23 @@
 /// The picture's height as the pane first shows, and the least a drag leaves it and the outline; the card of the view
 /// chosen. The list between them had room for two rows at the Inspector's height: the picture and the card give it some
 /// of theirs, and a person drags the split for more.
-static const CGFloat kSceneHigh = 236, kSceneLeast = 120, kListLeast = 88, kDetailHigh = 124;
+static const CGFloat kSceneHigh = 236, kSceneLeast = 120, kListLeast = 160, kDetailHigh = 124;
 /// The picture's size on the planes, past the picture's own: a view turned near, or zoomed in, keeps its detail.
 static const CGFloat kPictureFits = 300;
+/// Past this many views and widgets, a read's planes and rows are made off the main thread: 3,000 held it 200 ms, and
+/// 240 ms read again.
+static const NSUInteger kMadeAside = 500;
 /// How the views stand as the pane first shows them: turned a little, their layers apart, so that they read as layers.
 static const double kFirstYaw = -28, kFirstPitch = 12, kFirstSpread = 0.5;
+
+/// A view's least height, kept as the divider is dragged and let go of for a window too short for all the pane holds; and
+/// under it the floor the window is held to, what the view needs to be used.
+static void least(NSView *view, CGFloat high, CGFloat floor) {
+  NSLayoutConstraint *least = [view.heightAnchor constraintGreaterThanOrEqualToConstant:high];
+  least.priority = NSLayoutPriorityDragThatCannotResizeWindow + 5;
+  least.active = YES;
+  [view.heightAnchor constraintGreaterThanOrEqualToConstant:floor].active = YES;
+}
 
 @implementation MVViewsPane {
   /// What it read, and when: it reads again by itself as the screen changes, and a person sees it did.
@@ -49,6 +61,10 @@ static const double kFirstYaw = -28, kFirstPitch = 12, kFirstSpread = 0.5;
   BOOL _marked;
   /// The views are an Android app's, which a layout's parameters place, not constraints.
   BOOL _android;
+  /// A read's planes and rows being made off the main thread, only the newest shown; a picture taken as it was made.
+  BOOL _making;
+  NSUInteger _generation;
+  NSString *_later;
 }
 
 @synthesize onSend = _onSend, watching = _watching, head = _head;
@@ -68,7 +84,7 @@ static const double kFirstYaw = -28, kFirstPitch = 12, kFirstSpread = 0.5;
     _probe.toolTip = MVWord(@"Restarts the app in front with in-app capture, which reads its views");
     _probe.hidden = YES;
     _scene = [[MVViewsScene alloc] initWithFrame:NSMakeRect(0, 0, 288, kSceneHigh)];
-    [_scene.heightAnchor constraintGreaterThanOrEqualToConstant:kSceneLeast].active = YES;
+    least(_scene, kSceneLeast, kSceneLeast);
     NSLayoutConstraint *high = [_scene.heightAnchor constraintEqualToConstant:kSceneHigh];
     high.priority = NSLayoutPriorityDefaultLow - 1;
     high.active = YES;
@@ -92,7 +108,8 @@ static const double kFirstYaw = -28, kFirstPitch = 12, kFirstSpread = 0.5;
     _tree = [MVOutline new];
     _tree.accessibilityLabel = MVWord(@"Views");
     _tree.outlineView.menu = MVCopyMenu(_tree);
-    [_tree.heightAnchor constraintGreaterThanOrEqualToConstant:kListLeast].active = YES;
+    // the outline a row at the least, under its search
+    least(_tree, kListLeast, _tree.rowHeight);
     _tree.onSelect = ^(MVOutlineRow *row) {
       [weak chooseRow:row];
     };
@@ -134,7 +151,16 @@ static const double kFirstYaw = -28, kFirstPitch = 12, kFirstSpread = 0.5;
   [_split addArrangedSubview:MVPaneStack(@[_search, _tree], 6)];
   [_split setHoldingPriority:NSLayoutPriorityDefaultLow + 10 forSubviewAtIndex:0];
   [_split setHoldingPriority:NSLayoutPriorityDefaultLow forSubviewAtIndex:1];
-  [_split setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
+  // the picture and the outline each fill their side, where a stack left them their least, and the split all the pane
+  // the rest leave it: no height of its own held it at its sides' least, and the divider could not be dragged
+  for (NSStackView *side in _split.arrangedSubviews) side.distribution = NSStackViewDistributionFill;
+  // a split shares its room as its sides stood: the picture at its own height as it first has room, not at its least
+  [picture setFrameSize:picture.fittingSize];
+  // over both sides' holding: under the picture's, its hold was weighed against the split's own height, and a drag down
+  // was given nothing; which side takes what the pane gains is still theirs to say
+  NSLayoutConstraint *tall = [_split.heightAnchor constraintEqualToConstant:1e4];
+  tall.priority = NSLayoutPriorityDefaultLow + 20;
+  tall.active = YES;
   return _split;
 }
 
@@ -169,6 +195,10 @@ static const double kFirstYaw = -28, kFirstPitch = 12, kFirstSpread = 0.5;
   _file = nil;
   _placed = nil;
   _when.stringValue = @"";
+  // and a read being made is not shown
+  _generation++;
+  _making = NO;
+  _later = nil;
   [_scene showViews:_views picture:nil];
   _keys = @[];
   [_seen removeAllObjects];
@@ -198,22 +228,48 @@ static const double kFirstYaw = -28, kFirstPitch = 12, kFirstSpread = 0.5;
     return [self showDetail];
   }
   BOOL ok = [m[@"ok"] boolValue];
-  _views = ok && [m[@"views"] isKindOfClass:NSArray.class] ? m[@"views"] : @[];
+  NSArray *views = ok && [m[@"views"] isKindOfClass:NSArray.class] ? m[@"views"] : @[];
+  NSArray *widgets = ok && [m[@"widgets"] isKindOfClass:NSArray.class] ? m[@"widgets"] : @[];
+  NSString *file = [m[@"picture"] isKindOfClass:NSString.class] ? m[@"picture"] : nil;
+  // a read that comes once the pane has gone keeps no picture: the next show reads again
+  MVViewsMade *made = [_scene planesOf:views picture:file && _watching ? MVPictureFitting(file, NSMakeSize(kPictureFits, kPictureFits), NULL) : nil];
+  NSMutableArray *keys = [NSMutableArray array];
+  __block NSArray<MVOutlineRow *> *rows = nil;
+  void (^making)(void) = ^{ rows = MVViewsRows(views, widgets, keys); };
+  NSUInteger generation = ++_generation;
+  _making = views.count + widgets.count >= kMadeAside;
+  if (!_making) {
+    making();
+    return [self took:m made:made rows:rows keys:keys];
+  }
+  // the planes and the rows at once, each on a thread of its own; what was shown stays until they are
+  dispatch_group_t group = dispatch_group_create();
+  dispatch_queue_t aside = dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0);
+  dispatch_group_async(group, aside, ^{ [made make]; });
+  dispatch_group_async(group, aside, making);
+  __weak MVViewsPane *weak = self;
+  dispatch_group_notify(group, dispatch_get_main_queue(), ^{
+    MVViewsPane *pane = weak;
+    if (pane && generation == pane->_generation) [pane took:m made:made rows:rows keys:keys];
+  });
+}
+
+/// A read with its planes and rows made: shown, and what it read said.
+- (void)took:(NSDictionary *)m made:(MVViewsMade *)made rows:(NSArray<MVOutlineRow *> *)rows keys:(NSArray *)keys {
+  BOOL ok = [m[@"ok"] boolValue];
+  _making = NO;
+  _views = made.views;
   _widgets = ok && [m[@"widgets"] isKindOfClass:NSArray.class] ? m[@"widgets"] : @[];
   _android = [m[@"platform"] isEqual:@"android"];
   NSDictionary *size = [m[@"screen"] isKindOfClass:NSDictionary.class] ? m[@"screen"] : nil;
   _given = CGSizeMake([size[@"w"] doubleValue], [size[@"h"] doubleValue]);
   _probe.hidden = ![m[@"probe"] boolValue];
-  NSString *file = [m[@"picture"] isKindOfClass:NSString.class] ? m[@"picture"] : nil;
-  _file = file;
+  _file = [m[@"picture"] isKindOfClass:NSString.class] ? m[@"picture"] : nil;
   [self mark:-1];
   _placed = nil;
   // shown before it is given its views: a picture hidden as they came drew none once it showed
   [self showParts];
-  // a read that comes once the pane has gone keeps no picture: the next show reads again
-  [_scene showViews:_views picture:file && _watching ? MVPictureFitting(file, NSMakeSize(kPictureFits, kPictureFits), NULL) : nil];
-  NSMutableArray *keys = [NSMutableArray array];
-  NSArray<MVOutlineRow *> *rows = MVViewsRows(_views, _widgets, keys);
+  [_scene showMade:made];
   _keys = keys;
   NSString *count = @(MVViewsShown(_views).count).stringValue;
   [self tellRows:rows];
@@ -226,6 +282,7 @@ static const double kFirstYaw = -28, kFirstPitch = 12, kFirstSpread = 0.5;
   else [_head tell:MVCapitalized(MVSentence([m[@"text"] description] ?: @"")) what:@"" tone:MVAnswerFailed];
   [self showParts];
   [self showDetail];
+  if (_later) [self showPicture:_later];
 }
 
 /// The rows of a read, the choice gone with the views it was of: each row that holds others and was never told stands
@@ -251,26 +308,20 @@ static const double kFirstYaw = -28, kFirstPitch = 12, kFirstSpread = 0.5;
 
 /// The views shown drawn from a picture taken anew, as words a view draws by itself changed: the view chosen stays.
 - (void)showPicture:(id)file {
-  if (![file isKindOfClass:NSString.class] || !_watching || !_views.count) return;
+  if (![file isKindOfClass:NSString.class] || !_watching) return;
+  // the read being made takes it as it shows
+  _later = _making ? file : nil;
+  if (_making || !_views.count) return;
   _file = file;
-  NSInteger chosen = _scene.chosen;
-  [_scene showViews:_views picture:MVPictureFitting(file, NSMakeSize(kPictureFits, kPictureFits), NULL)];
-  _scene.chosen = chosen;
+  [_scene showPicture:MVPictureFitting(file, NSMakeSize(kPictureFits, kPictureFits), NULL)];
 }
 
 /// When the views shown were read, on this Mac's clock: they are read again as the screen changes, with no button.
 - (void)readAt:(id)read {
   if (![read isKindOfClass:NSNumber.class]) return;
-  static NSDateFormatter *clock;
-  if (!clock) {
-    clock = [NSDateFormatter new];
-    clock.timeStyle = NSDateFormatterMediumStyle;
-    clock.dateStyle = NSDateFormatterNoStyle;
-  }
-  _when.stringValue = MVFormat(@"Read at %@, and again as the screen changes", @[[clock stringFromDate:[NSDate dateWithTimeIntervalSince1970:[read doubleValue] / 1000]]]);
+  _when.stringValue = MVViewsReadAt(read);
   _when.hidden = !_views.count && !_widgets.count;
 }
-
 /// Empty cards say nothing: with no views read, the pane is its words alone.
 - (void)showParts {
   BOOL any = _views.count || _widgets.count;
