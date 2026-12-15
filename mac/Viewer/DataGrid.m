@@ -3,6 +3,7 @@
 #import "DataGrid.h"
 #import "Choices.h"
 #import "RowCopy.h"
+#import "Style.h"
 
 const CGFloat MVDataGridFontSize = 11;
 static const CGFloat kRowHigh = 18, kNarrowest = 48, kWidest = 220, kPad = 14;
@@ -111,7 +112,9 @@ static NSString *csvField(NSString *text) {
 - (NSView *)tableView:(NSTableView *)tableView viewForTableColumn:(nullable NSTableColumn *)column row:(NSInteger)row {
   NSTextField *cell = [tableView makeViewWithIdentifier:@"gridCell" owner:nil];
   if (!cell) {
-    cell = [NSTextField labelWithString:@""];
+    // a table's own words, as they were read: cut at their end, each says itself whole under the pointer
+    cell = MVContentText(@"", MVStyleBody);
+    cell.textColor = NSColor.labelColor;
     cell.identifier = @"gridCell";
     cell.lineBreakMode = NSLineBreakByTruncatingTail;
     cell.cell.truncatesLastVisibleLine = YES;

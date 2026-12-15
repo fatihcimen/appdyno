@@ -124,6 +124,9 @@ static void checkCsv(MVWindow *window, MVDataPane *pane) {
   [window.nsWindow displayIfNeeded];
   NSTextField *first = [grid.tableView viewAtColumn:1 row:0 makeIfNecessary:YES];
   MVCheck(@"data: 5,000 rows, then two, stand as the two, drawn from the first", was == 5000 && grid.tableView.numberOfRows == 2 && [first.stringValue hasPrefix:@"milk"] && NSMinY(grid.contentView.bounds) <= 0, [NSString stringWithFormat:@"%ld then %ld, %@", (long)was, (long)grid.tableView.numberOfRows, first.stringValue]);
+  // a cell's words are the table's, as read, never the window's own: cut at their end, and whole under the pointer
+  BOOL content = [[first valueForKey:@"content"] boolValue];
+  MVCheck(@"data: a cell's words are the table's, cut at their end, and whole under the pointer", content && first.lineBreakMode == NSLineBreakByTruncatingTail && first.stringValue.length && [first.toolTip isEqual:first.stringValue], [NSString stringWithFormat:@"content %d, cut %lu, tooltip %@", content, (unsigned long)first.lineBreakMode, first.toolTip]);
   [window pokeClick:@"dataCopyCSV"];
   NSString *copied = [MVPlaceBoard() stringForType:NSPasteboardTypeString];
   NSButton *button = MVFindControl(pane, @"dataCopyCSV");
