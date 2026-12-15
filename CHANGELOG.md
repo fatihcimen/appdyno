@@ -81,6 +81,7 @@
 - In Turkish, the Flow Recording pane says in Turkish every step, how a replay finds what it acts on, and why a replay failed, as Open the app, by its words and Not on the screen: words that named nothing stood in English, while a step that named what it touched was said in Turkish.
 - A `check_screen` with `settings` whose call is cancelled puts back the setting it was under, as it does after a check, where the cancel could cut the put back short and leave the device in dark mode or at a larger text. The put back has its own 30 s; one that takes longer is said not put back, and the call answers. Stopped between settings, the check answers what it checked before the stop, each setting after it `not tried: stopped`.
 - An empty pane's message, as the Apps pane's on a device with none of a person's apps, no longer leaves a blank band under it in an Inspector wider than its least: it was measured at the least width, and took the lines it would have taken there.
+- A first click on a list's row, in an appdyno window while another app is in front, chooses the row wherever it lands, as one on its words did: beside them, or on an app's icon, it only brought appdyno forward. A button, a field or a switch in the row keeps its own click, and the row's menu and tooltip, and what VoiceOver finds on its words, are as they were.
 
 ## 1.5.4 - 2026-12-10
 

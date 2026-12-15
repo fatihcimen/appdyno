@@ -160,6 +160,8 @@ MVWindow *MVPushWindow(NSMutableArray<NSDictionary *> *_Nullable sent);
 /// `answer`, or left where none.
 NSArray<NSString *> *MVSheetSays(MVWindow *window, NSModalResponse answer, NSString *_Nullable *_Nullable cut);
 void MVCheckPanes(void);
+/// A row's first click in a window of an app not in front: anywhere on the row chooses it, its menu and tooltip kept.
+void MVCheckRowFirstClick(MVWindow *window);
 /// The app's own question, a device that waits for a person, and the hub's switch for telling one.
 void MVCheckAsk(void);
 void MVCheckWelcome(NSString *_Nullable fixtures);

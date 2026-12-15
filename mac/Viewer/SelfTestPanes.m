@@ -389,6 +389,7 @@ void MVCheckPanes(void) {
   checkApps(window);
   MVCheckAppsRead(window);
   checkRemoveSheet(window);
+  MVCheckRowFirstClick(window);
   MVCheckInstall(window);
   checkLogs(window);
   MVCheckBusyLog(window);

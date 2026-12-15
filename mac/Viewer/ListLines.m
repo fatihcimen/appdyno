@@ -60,6 +60,15 @@ static const double kFloatAlpha = 0.9, kChosenAlpha = 0.2, kChosenRound = 10, kC
 }
 @end
 
+/// Whether a person acts on a view in a row: a control that does something, a field to edit or select in, a picture to
+/// drop on, or a view with its own tracking or menu. Words and a picture that only stand there are the row's.
+static BOOL actedOn(NSView *view) {
+  if (view.menu || view.trackingAreas.count) return YES;
+  if ([view isKindOfClass:NSTextField.class]) return ((NSTextField *)view).isEditable || ((NSTextField *)view).isSelectable;
+  if ([view isKindOfClass:NSImageView.class]) return ((NSImageView *)view).isEditable;
+  return [view isKindOfClass:NSControl.class];
+}
+
 @implementation MVRowCell {
   BOOL _chosen, _over;
   NSTrackingArea *_hovering;
@@ -76,6 +85,18 @@ static const double kFloatAlpha = 0.9, kChosenAlpha = 0.2, kChosenRound = 10, kC
   [_figures enumerateObjectsUsingBlock:^(NSTextField *figure, NSUInteger at, __unused BOOL *stop) {
     figure.textColor = chosen || (at == 0 && self->_line.strong) ? MVInkColor() : MVQuietColor();
   }];
+}
+
+/// A first click, in a window of an app not in front, chooses the row wherever it lands, as one on its words always did:
+/// beside them, or on its icon, it only brought the app forward. What a person acts on in the row keeps its own click,
+/// and what takes a first click itself, as the words, stays what the pointer finds, for its tooltip and VoiceOver.
+- (BOOL)acceptsFirstMouse:(NSEvent *)event {
+  return YES;
+}
+
+- (NSView *)hitTest:(NSPoint)point {
+  NSView *hit = [super hitTest:point];
+  return !hit || actedOn(hit) || [hit acceptsFirstMouse:nil] ? hit : self;
 }
 
 - (BOOL)accessibilityPerformPress {
