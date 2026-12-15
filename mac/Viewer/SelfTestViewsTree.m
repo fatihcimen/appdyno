@@ -1,6 +1,7 @@
 // The Views pane's outline as a person uses it on a big app: 3,000 views read and shown, all open, within a hitch; a row
-// a person closed stays closed as the screen is read again; a search shows what holds its words under the views they
-// stand in; ⌘F into it; Face Front; the hint under the picture; and the split dragged, the picture keeping its least.
+// a person closed stays closed as the screen is read again, and rows told again keep the row chosen and the scroll; a
+// search shows what holds its words under the views they stand in; ⌘F into it; Face Front; the hint under the picture;
+// and the split dragged, the picture keeping its least.
 #import "SelfTest.h"
 #import "ViewsPane.h"
 #import "WindowParts.h"
@@ -82,8 +83,28 @@ static void checkParts(MVWindow *window, MVViewsPane *pane) {
   MVCheck(@"views: dragged down, the outline keeps its least", NSHeight(tree.frame) >= 88 - 1, [NSString stringWithFormat:@"outline %.0f", NSHeight(tree.frame)]);
 }
 
+/// The same rows told again, with the card closed above still closed, as a read again tells them: the row chosen stays
+/// chosen, and the outline where a person scrolled it.
+static void checkToldAgain(MVWindow *window, MVViewsPane *pane) {
+  MVOutline *tree = [pane valueForKey:@"_tree"];
+  NSOutlineView *outline = tree.outlineView;
+  [window.nsWindow layoutIfNeeded];
+  MVOutlineRow *far = [outline itemAtRow:outline.numberOfRows - 40];
+  [tree selectKey:far.key];
+  [tree.contentView scrollToPoint:NSMakePoint(0, NSMinY([outline rectOfRow:outline.numberOfRows - 60]))];
+  [tree reflectScrolledClipView:tree.contentView];
+  NSPoint was = tree.contentView.bounds.origin;
+  NSMutableArray *keys = [NSMutableArray array];
+  tree.rows = MVViewsRows(MVViewsMany(3000), @[], keys);
+  [window.nsWindow layoutIfNeeded];
+  NSPoint now = tree.contentView.bounds.origin;
+  MVCheck(@"views: rows told again keep the row chosen and where the outline was scrolled", [tree.selected.key isEqual:far.key] && fabs(now.y - was.y) < 1, [NSString stringWithFormat:@"chosen %@ of %@, at %.0f of %.0f", tree.selected.key, far.key, now.y, was.y]);
+  [tree selectKey:nil];
+}
+
 void MVCheckViewsTree(MVWindow *window) {
   MVViewsPane *pane = window.inspector.views;
   checkMany(window, pane);
+  checkToldAgain(window, pane);
   checkParts(window, pane);
 }

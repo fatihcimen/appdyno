@@ -44,6 +44,16 @@ static BOOL allOpen(MVOutlineRow *row, NSSet<NSString *> *open, NSMutableSet<NSS
   return all;
 }
 
+/// The rows under `row`, and it, that hold others and stand closed, each after those it holds, into `closed`: how many
+/// stand open.
+static NSUInteger closedUnder(MVOutlineRow *row, NSSet<NSString *> *open, NSMutableArray<MVOutlineRow *> *closed) {
+  if (!row.children) return 0;
+  NSUInteger opened = 0;
+  for (MVOutlineRow *child in row.children) opened += closedUnder(child, open, closed);
+  if (![open containsObject:row.key]) [closed addObject:row];
+  return opened + [open containsObject:row.key];
+}
+
 @implementation MVOutline {
   MVOutlineView *_outline;
   /// The rows on its lines: all of them, or what the filter keeps.
@@ -118,7 +128,11 @@ static BOOL allOpen(MVOutlineRow *row, NSSet<NSString *> *open, NSMutableSet<NSS
 
 - (void)setRows:(NSArray<MVOutlineRow *> *)rows {
   _rows = [rows copy];
+  // told again, as a screen read again tells them, they stand where a person scrolled them
+  NSRect was = self.contentView.bounds;
   [self tell];
+  [self.contentView scrollToPoint:[self.contentView constrainBoundsRect:was].origin];
+  [self reflectScrolledClipView:self.contentView];
 }
 
 - (void)setFilter:(nullable NSString *)filter {
@@ -147,8 +161,18 @@ static BOOL allOpen(MVOutlineRow *row, NSSet<NSString *> *open, NSMutableSet<NSS
   _telling = NO;
 }
 
-/// What a person left open among `rows`, opened again.
+/// What a person left open among `rows`, opened again. Where fewer stand closed than open, all open at once, as ⌥ opens
+/// them, and those closed closed again, the deepest first: opening 600 open cards of a view tree one by one, around one a
+/// person closed, held 3,000 rows past 100 ms.
 - (void)openAgain:(NSArray<MVOutlineRow *> *)rows {
+  NSMutableArray<MVOutlineRow *> *closed = [NSMutableArray array];
+  NSUInteger opened = 0;
+  for (MVOutlineRow *row in rows) opened += closedUnder(row, _open, closed);
+  if (closed.count < opened) {
+    [_outline expandItem:nil expandChildren:YES];
+    for (MVOutlineRow *row in closed) [_outline collapseItem:row];
+    return;
+  }
   NSMutableSet<NSString *> *whole = [NSMutableSet set];
   for (MVOutlineRow *row in rows) allOpen(row, _open, whole);
   [self openAgain:rows whole:whole];
