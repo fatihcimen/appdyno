@@ -173,7 +173,7 @@ export const en = {
       },
       {
         q: 'Which AI clients can use it?',
-        a: 'Any MCP client that starts a local server. Claude Code, Gemini CLI, opencode and Codex were each connected and tested; Claude Desktop, ChatGPT, Cursor, VS Code, Zed and others should work and were not tried. npx -y appdyno install finds the clients on your Mac and adds appdyno to the ones you pick.',
+        a: 'Any MCP client that starts a local server. {tested} were each connected and tested; {untried} and others should work and were not tried. npx -y appdyno install finds the clients on your Mac and adds appdyno to the ones you pick.',
       },
       {
         q: 'What do I need to run it?',

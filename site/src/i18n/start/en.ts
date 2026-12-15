@@ -3,12 +3,12 @@ export const en = {
   title: 'Get started with appdyno: an AI client, the command line, the library or the Mac app',
   crumb: 'Get started',
   description:
-    'Install appdyno for Claude Code, Codex, Gemini CLI or any MCP client, for the command line, as a TypeScript library or as the Mac app, then get a device ready and check it.',
+    'Install appdyno for {tested} or any MCP client, for the command line, as a TypeScript library or as the Mac app, then get a device ready and check it.',
   heading: 'Get started',
   sub: 'Pick how you will use it. Each way needs a Mac, or Linux for Android alone, and a device to drive.',
   choose: 'How will you use appdyno?',
   ways: {
-    client: { name: 'In an AI client', hint: 'Claude Code, Codex, Gemini CLI or any MCP client' },
+    client: { name: 'In an AI client', hint: '{tested} or any MCP client' },
     cli: { name: 'From the command line', hint: 'appdyno doctor, test, perf and more' },
     library: { name: 'As a library', hint: 'in a TypeScript project' },
     mac: { name: 'With the Mac app', hint: 'every device in one window, no terminal needed' },

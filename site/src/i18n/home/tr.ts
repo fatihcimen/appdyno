@@ -188,7 +188,7 @@ export const tr: HomeWords = {
       },
       {
         q: 'Hangi yapay zekâ istemcileri kullanabilir?',
-        a: 'Yerel bir sunucu başlatan her MCP istemcisi. Claude Code, Gemini CLI, opencode ve Codex tek tek bağlanıp test edildi; Claude Desktop, ChatGPT, Cursor, VS Code, Zed ve diğerleri çalışmalı, denenmedi. npx -y appdyno install Mac’inizdeki istemcileri bulur ve appdyno’yu seçtiklerinize ekler.',
+        a: 'Yerel bir sunucu başlatan her MCP istemcisi. {tested} tek tek bağlanıp test edildi; {untried} ve diğerleri çalışmalı, denenmedi. npx -y appdyno install Mac’inizdeki istemcileri bulur ve appdyno’yu seçtiklerinize ekler.',
       },
       {
         q: 'Çalıştırmak için ne gerekir?',

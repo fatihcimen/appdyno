@@ -5,14 +5,14 @@ export const tr: StartWords = {
   title: 'appdyno ile başlayın: yapay zekâ istemcisi, komut satırı, kütüphane ya da Mac uygulaması',
   crumb: 'Başlayın',
   description:
-    'appdyno’yu Claude Code, Codex, Gemini CLI ya da herhangi bir MCP istemcisi için, komut satırı için, TypeScript kütüphanesi olarak ya da Mac uygulaması olarak kurun; sonra bir cihaz hazırlayıp denetleyin.',
+    'appdyno’yu {tested} ya da herhangi bir MCP istemcisi için, komut satırı için, TypeScript kütüphanesi olarak ya da Mac uygulaması olarak kurun; sonra bir cihaz hazırlayıp denetleyin.',
   heading: 'Başlayın',
   sub: 'Nasıl kullanacağınızı seçin. Her yol bir Mac ister (yalnızca Android için Linux da olur) ve kullanılacak bir cihaz.',
   choose: 'appdyno’yu nasıl kullanacaksınız?',
   ways: {
     client: {
       name: 'Bir yapay zekâ istemcisinde',
-      hint: 'Claude Code, Codex, Gemini CLI ya da herhangi bir MCP istemcisi',
+      hint: '{tested} ya da herhangi bir MCP istemcisi',
     },
     cli: { name: 'Komut satırından', hint: 'appdyno doctor, test, perf ve dahası' },
     library: { name: 'Kütüphane olarak', hint: 'bir TypeScript projesinde' },

@@ -2,6 +2,7 @@
 import { getImage } from 'astro:assets';
 import pkg from '../../../../packages/appdyno/package.json';
 import poster from '../../assets/home/checkout-crash.webp';
+import { withClients } from '../../clients.ts';
 import { words } from '../../i18n/index.ts';
 import { home } from '../../i18n/home/index.ts';
 import Page from '../../layouts/Page.astro';
@@ -21,7 +22,8 @@ interface Props {
 }
 const { lang } = Astro.props;
 const t = words[lang];
-const h = home[lang];
+// the clients the answers name are the README's
+const h = { ...home[lang], faq: { ...home[lang].faq, items: home[lang].faq.items.map((item) => ({ ...item, a: withClients(lang, item.a) })) } };
 const small = await getImage({ src: poster, format: 'webp', width: 640 });
 const large = await getImage({ src: poster, format: 'webp', width: 1240 });
 const sizes = '(max-width: 900px) calc(100vw - 32px), 640px';
