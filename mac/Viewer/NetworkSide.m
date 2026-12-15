@@ -94,9 +94,9 @@ static const NSUInteger kLatest = 6;
     };
     _latestTall = [_latest.heightAnchor constraintEqualToConstant:0];
     _latestTall.active = YES;
-    // as tall as its rows, which grow with the text size chosen in Settings
+    // as tall as its rows, which grow with the text size chosen in Settings: nothing else of them changes with it
     _latest.onHeights = ^{
-      [weak showPane];
+      [weak fitLatest];
     };
     _latestCard = MVCardInset(_latest, 4, 0);
     _open = MVPlacePrimary(@"Open Network Window", @"networkOpenWindow", self, @selector(openWindow:));
@@ -162,6 +162,11 @@ static const NSUInteger kLatest = 6;
   _dot.hidden = !_pane.capturing;
 }
 
+/// The latest requests as tall as their rows.
+- (void)fitLatest {
+  _latestTall.constant = _latest.rows.count * ((NSTableView *)_latest.documentView).rowHeight;
+}
+
 - (void)showPane {
   [self showState];
   NSString *go = _pane.goTitle;
@@ -175,8 +180,8 @@ static const NSUInteger kLatest = 6;
   _words.hidden = !none || !_words.stringValue.length;
   NSArray<MVRow *> *latest = none ? @[] : [_pane latest:kLatest];
   _heading.hidden = _latestCard.hidden = !latest.count;
-  _latestTall.constant = latest.count * ((NSTableView *)_latest.documentView).rowHeight;
   _latest.rows = latest;
+  [self fitLatest];
   _open.accessibilityValue = _pane.total ? MVFormat(_pane.total == 1 ? @"%@ request" : @"%@ requests", @[MVCount(_pane.total)]) : nil;
 }
 
