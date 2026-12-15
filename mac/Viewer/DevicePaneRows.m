@@ -2,6 +2,7 @@
 // filter keeps, ⌘F into it and Esc to clear it; and what the device has none of, folded under one line at the end with
 // why, where it had no row at all.
 #import "DevicePane.h"
+#import "FoldButton.h"
 #import "Place.h"
 #import "Words.h"
 
@@ -67,16 +68,7 @@ static void addSection(NSStackView *column, NSView *heading, NSView *card) {
   }
   _sections = sections;
   // what the device has none of, last: a line that opens to each, with why
-  _foldOpen = [NSButton new];
-  _foldOpen.bezelStyle = NSBezelStyleDisclosure;
-  [_foldOpen setButtonType:NSButtonTypePushOnPushOff];
-  _foldOpen.title = @"";
-  _foldOpen.identifier = @"deviceFold";
-  _foldOpen.target = self;
-  _foldOpen.action = @selector(foldTurned:);
-  // the least a pointer is sure to land on, its triangle in the middle of it
-  [_foldOpen.widthAnchor constraintGreaterThanOrEqualToConstant:20].active = YES;
-  [_foldOpen.heightAnchor constraintGreaterThanOrEqualToConstant:20].active = YES;
+  _foldOpen = [MVFoldButton foldNamed:@"deviceFold" target:self action:@selector(foldTurned:)];
   _foldTitle = MVText(@"", MVStyleHeading);
   NSStackView *head = [NSStackView stackViewWithViews:@[_foldOpen, _foldTitle]];
   head.spacing = 2;

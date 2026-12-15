@@ -2,6 +2,7 @@
 // takes the phone on this Mac's network, the QR whose one-time code pairs the phone that opens it, the steps a person
 // takes on the phone in its own Settings' words, and whom it paired. Paired, it folds to one line of whom, Unpair and its
 // switch, its details a click away. Nothing here sets anything on the phone.
+#import "FoldButton.h"
 #import "NetworkPane.h"
 #import "Place.h"
 #import "Words.h"
@@ -86,17 +87,8 @@ static NSString *_Nullable textOf(id value) {
     _switch.accessibilityLabel = MVWord(@"iPhone over Wi-Fi");
     _switch.target = self;
     _switch.action = @selector(switched:);
-    _fold = [NSButton new];
-    _fold.bezelStyle = NSBezelStyleDisclosure;
-    [_fold setButtonType:NSButtonTypePushOnPushOff];
-    _fold.title = @"";
-    _fold.identifier = @"networkPhoneDetails";
+    _fold = [MVFoldButton foldNamed:@"networkPhoneDetails" target:self action:@selector(folded:)];
     _fold.accessibilityLabel = _fold.toolTip = MVWord(@"Show Details");
-    _fold.target = self;
-    _fold.action = @selector(folded:);
-    // the least a pointer is sure to land on, its triangle in the middle of it
-    [_fold.widthAnchor constraintGreaterThanOrEqualToConstant:20].active = YES;
-    [_fold.heightAnchor constraintGreaterThanOrEqualToConstant:20].active = YES;
     NSStackView *title = [NSStackView stackViewWithViews:@[_fold, MVText(@"iPhone over Wi-Fi", MVStyleStrong)]];
     title.spacing = 2;
     _paired = MVText(@"", MVStyleBody);
