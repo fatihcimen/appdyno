@@ -208,7 +208,6 @@ static void checkTurkish(void) {
   NSDictionary<NSString *, NSString *> *said = @{
     @"Saved to Shots": @"Shots klasörüne kaydedildi",
     @"Saved to Shots and copied": @"Shots klasörüne kaydedildi ve kopyalandı",
-    @"Saved as Login": @"Login adıyla kaydedildi",
     @"Figma refused the saved token (401): it is expired, revoked or no token": @"Figma kayıtlı token'ı reddetti (401): süresi dolmuş, iptal edilmiş ya da token değil",
     @"Figma has no such file for this token, \"Not found\"": @"Figma'da bu token için böyle bir dosya yok, \"Not found\"",
   };
