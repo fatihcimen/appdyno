@@ -25,6 +25,7 @@
 - Ağ panelinin formundaki bir kuralın Ne Yapar'ı, aralarında İsteği Duraklat ve Yanıtı Duraklat da olmak üzere, ne yaptığını seçer; yalnızca o seçimin alanları durur.
 - Yeni Kural'ın yanındaki Senaryo, projenin `appdyno-network/*.rules` dosyalarından birinin kurallarını, bir flow'un `mock from=`'unun yaptığı gibi, önce seçilen senaryonun yerine yakalama için koyar; Yok onları kaldırır.
 - Tüm yakalama aranırken Ağ penceresinin filtresinde bir çark döner.
+- Bir cihazın Denetçi › Ekran › Tasarım paneli ekranı, `check_screen` `design` gibi, bir Figma frame bağlantısıyla ya da bir frame dosyasıyla karşılaştırır: farklı, eksik ve fazla olan, her biri ne kadar emin olduğuyla; seçilen cihazda işaretlenir, Figma'da Aç ve Kopyala ile. Cihazın altındaki bir çubuk çizgileri, frame'in resmini ekranın üstünde kaydırıcının dediği kadar saydam ya da cihazın yanında gösterir. Cihaz › Tasarımla Karşılaştır… ve pencereye bırakılan bir bağlantı ya da frame dosyası onu açar. Figma'da Yorum Yap…, kayıtlı token'da `file_comments:write` varsa, bir kişinin yorumunu farkın node'una iliştirerek gönderir; hiçbir araç yorum göndermez.
 
 ### Değişenler
 

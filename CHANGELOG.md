@@ -25,6 +25,7 @@
 - Scenario, beside New Rule, sets the rules of one of the project's `appdyno-network/*.rules` files for the capture, in place of the scenario chosen before, as a flow's `mock from=` does; None takes them off.
 - A spinner stands in the Network window's filter while the whole capture is searched.
 - Three tips, each once and no more than one a day, under the sidebar's search, at a calm moment: ⌘1 to ⌘8 once two devices are listed, ⌥⌘F once seven are, and File › Open… once a report, a HAR or a flow was written. Esc or the close button puts one away for good, and none takes the keyboard.
+- A device's Inspector › Screen › Design compares the screen with a Figma frame's link or a frame's file, as `check_screen` `design` does: what differs, what is missing and what is extra, each with how sure, a chosen one marked on the device, Open in Figma and Copy. A bar under the device shows the outlines, the frame's picture over the screen as clear as its slider says, or beside the device. Device › Compare with Design… and a link or a frame's file dropped on the window open it. Comment in Figma… posts a person's comment pinned to the difference's node, where the token saved has `file_comments:write`; no tool posts one.
 
 ### Changed
 
