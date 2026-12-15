@@ -108,7 +108,10 @@ static void checkForgetAndClear(NSMutableArray<NSDictionary *> *asked) {
   double slid = 0;
   NSWindow *sheet = MVSheetIn(window, &slid);
   BOOL waits = sheet && asked.count == before;
-  NSDictionary *sure = sheet.contentView ? MVClickControl(sheet, MVFindControl(sheet.contentView, @"figmaForgetSure"), @"figmaForgetSure") : nil;
+  __block NSDictionary *sure = nil;
+  if (sheet.contentView) MVSheetPoseKey(sheet, ^{
+    sure = MVClickControl(sheet, MVFindControl(sheet.contentView, @"figmaForgetSure"), @"figmaForgetSure");
+  });
   // and slides out over passes of its own
   for (int tries = 0; tries < 100 && window.attachedSheet; tries++) MVPump(0.05);
   BOOL forgot = [asked.lastObject[@"do"] isEqual:@"forget"], gone = !window.attachedSheet;

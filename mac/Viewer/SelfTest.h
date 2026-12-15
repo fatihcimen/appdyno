@@ -273,6 +273,10 @@ NSWindow *_Nullable MVSheetIn(NSWindow *window, double *_Nullable ms);
 /// Kept behind, no window of the app stands on a screen, where a person would see it: by its frame on one, and shown
 /// there. `after` says what came before.
 void MVCheckNoneOnScreen(NSString *after);
+/// `act` with `sheet` answering as the key window, as it is under a person's click, and as it was after. An app kept
+/// behind is never active and its sheets never key, and a sheet takes a click while it is not key for one that would make
+/// it key: a real click on its button did nothing.
+void MVSheetPoseKey(NSWindow *sheet, void (^act)(void));
 /// A hub kept behind, made and open: its open comes in passes of the main thread, and a check reads it whole.
 MVHub *MVOpenHub(BOOL poses);
 /// Return, as the keyboard sends it, to whatever has the window's keyboard.

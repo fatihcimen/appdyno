@@ -5,6 +5,7 @@
 #import "SelfTest.h"
 #import "WindowParts.h"
 #import "Words.h"
+#import <objc/runtime.h>
 
 static const double kClickComesSeconds = 3;
 /// A click of this group of checks that could not be posted.
@@ -87,6 +88,23 @@ NSWindow *MVSheetIn(NSWindow *window, double *_Nullable ms) {
   return window.attachedSheet;
 }
 
+void MVSheetPoseKey(NSWindow *sheet, void (^act)(void)) {
+  Class was = object_getClass(sheet);
+  NSString *name = [@"MVKeyPosing_" stringByAppendingString:NSStringFromClass(was)];
+  Class posing = NSClassFromString(name);
+  if (!posing) {
+    posing = objc_allocateClassPair(was, name.UTF8String, 0);
+    Method key = class_getInstanceMethod(was, @selector(isKeyWindow));
+    class_addMethod(posing, @selector(isKeyWindow), imp_implementationWithBlock(^BOOL(id me) {
+                      return YES;
+                    }),
+                    method_getTypeEncoding(key));
+    objc_registerClassPair(posing);
+  }
+  object_setClass(sheet, posing);
+  act();
+  object_setClass(sheet, was);
+}
 
 void MVPumpUntilOpen(MVHub *hub) {
   MVPumpUntil(5, ^BOOL {
