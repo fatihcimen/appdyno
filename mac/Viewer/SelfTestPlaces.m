@@ -196,6 +196,34 @@ static void checkSidebar(MVHub *hub) {
   MVCheck(@"sidebar: a device takes the room back, with its Inspector", hub.placeShown == nil && [hub.chosen isEqual:@"u"] && !inspector.collapsed, hub.chosen);
 }
 
+/// A test's click on a row, as the device suites send it to a hub that is never key: it chooses the row as a person's
+/// does, and the answer says whether it did, which a row of a kind with none does not.
+static void checkRowClick(MVHub *hub) {
+  if (!MVMayClick()) return MVSkip(@"sidebar: a real click on a row of a window that is not key chooses it, and its answer says so", MVClicksRefusedWhy);
+  __block NSDictionary *said;
+  MVTapEmits(^(NSDictionary *message) {
+    if ([message[@"op"] isEqual:@"clicked"]) said = message;
+  });
+  BOOL (^answered)(void) = ^BOOL {
+    return said != nil;
+  };
+  NSWindow *window = [hub valueForKey:@"_window"];
+  BOOL key = window.isKeyWindow;
+  [hub poke:@{@"clickRow": @"Help"}];
+  MVPumpUntil(4, answered);
+  BOOL keyChosen = window.isKeyWindow;
+  MVCheck(@"sidebar: a real click on a row of a window that is not key chooses it, and its answer says so", [said[@"chosen"] isEqual:@YES] && [hub.placeShown isKindOfClass:MVHelpPane.class], said.description);
+  [hub show:@{@"devices": @[],
+              @"kinds": @[@{@"kind": @"emulator"}]}];
+  MVPump(0.3);
+  said = nil;
+  [hub poke:@{@"clickRow": @"No emulator yet"}];
+  MVPumpUntil(4, answered);
+  MVCheck(@"sidebar: a click that leaves its row unchosen answers so", [said[@"found"] isEqual:@YES] && [said[@"chosen"] isEqual:@NO] && [hub.placeShown isKindOfClass:MVHelpPane.class], said.description);
+  MVCheck(@"sidebar: a row's click leaves the window key or not as it found it, whether it chose the row or ran out of time", keyChosen == key && window.isKeyWindow == key, nil);
+  MVTapEmits(nil);
+}
+
 void MVCheckPlaces(void) {
   MVPlaceBehind(YES);
   gAsked = [NSMutableArray array];
@@ -216,5 +244,6 @@ void MVCheckPlaces(void) {
   checkServer(hub);
   checkHelp(hub);
   checkSidebar(hub);
+  checkRowClick(hub);
   MVTapAsks(nil);
 }

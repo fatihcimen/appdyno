@@ -84,7 +84,7 @@ describe.runIf(process.env.APPDYNO_HUB_CONNECT)('Connect a Phone and Tools', () 
     heard.length = 0;
     link.send({ op: 'poke', clickRow: title });
     await until(`row ${title}`, () => heard.some((m) => m.op === 'clicked'));
-    expect(heard.find((m) => m.op === 'clicked')).toMatchObject({ found: true });
+    expect(heard.find((m) => m.op === 'clicked')).toMatchObject({ found: true, chosen: true });
   };
   const seeing = async (text: string, ms = 12_000) => {
     const end = Date.now() + ms;

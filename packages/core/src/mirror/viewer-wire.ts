@@ -145,7 +145,10 @@ export type ViewerMessage = Staged &
     | { op: 'app'; action: 'launch' | 'quit' | 'remove'; id: string }
     | { op: 'board'; text: string }
     | { op: 'button'; name: string }
-    /** `refused`: why macOS posted no click of the viewer's, where it found the control. */
+    /**
+     * `refused`: why macOS posted no click of the viewer's, where it found the control; `chosen`: a row's, whether the
+     * row is the one chosen once its click came through.
+     */
     | {
         op: 'clicked';
         name: string;
@@ -153,6 +156,7 @@ export type ViewerMessage = Staged &
         under?: string;
         isIt?: boolean;
         refused?: string;
+        chosen?: boolean;
       }
     | { op: 'closed' }
     | ({ op: 'control' } & Control)

@@ -45,7 +45,7 @@ describe.runIf(serial)('a client driving a device in the hub', () => {
     heard.length = 0;
     link.send({ op: 'poke', clickRow: title });
     await until(`row ${title}`, () => heard.some((m) => m.op === 'clicked'));
-    expect(heard.find((m) => m.op === 'clicked')).toMatchObject({ found: true });
+    expect(heard.find((m) => m.op === 'clicked')).toMatchObject({ found: true, chosen: true });
   };
   const looked = async (name: string) => {
     await quiet(400);

@@ -81,7 +81,7 @@ describe.runIf(process.env.APPDYNO_HUB_PLACES)('AI Clients and Help', () => {
     heard.length = 0;
     link.send({ op: 'poke', clickRow: title });
     await until(`row ${title}`, () => heard.some((m) => m.op === 'clicked'));
-    expect(heard.find((m) => m.op === 'clicked')).toMatchObject({ found: true });
+    expect(heard.find((m) => m.op === 'clicked')).toMatchObject({ found: true, chosen: true });
   };
   const answer = async (key: string, ms?: number) => {
     await until(`answer ${key}`, () => sent.some((m) => m[key] !== undefined), ms);

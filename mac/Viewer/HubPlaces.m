@@ -7,6 +7,9 @@
 #import "Words.h"
 
 static const double kNoteSeconds = 12, kNoteWide = 420;
+/// How long a row's click is given to come through: a click posted to this process was handled up to 893 ms later on a
+/// slowed Mac.
+static const double kRowClickSeconds = 3;
 
 @implementation MVHub (Places)
 
@@ -233,14 +236,40 @@ static const double kNoteSeconds = 12, kNoteWide = 420;
   MVEmit(@{@"op": @"board", @"text": [MVPlaceBoard() stringForType:NSPasteboardTypeString] ?: @""});
 }
 
-/// A row of the sidebar by what it says, scrolled to and clicked the same way.
+/// Whether the row is the one chosen, said once it is or once its click has had the time to come through, `done` first.
+static void answerRow(MVList *_Nullable list, NSString *identity, NSString *title, NSDate *until, void (^done)(void)) {
+  BOOL chosen = [list.selected.identity isEqual:identity];
+  if (chosen || until.timeIntervalSinceNow <= 0) {
+    done();
+    return MVEmit(MVClickAnswer(@{@"op": @"clicked",
+                                  @"name": title,
+                                  @"found": @YES,
+                                  @"chosen": @(chosen)}));
+  }
+  __weak MVList *weak = list;
+  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.02 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+    answerRow(weak, identity, title, until, done);
+  });
+}
+
+/// A row of the sidebar by what it says, scrolled to and clicked the same way. The answer says whether the click chose
+/// it: a click the window took no part of answered found all the same, and a test went on as if it had chosen.
 - (void)pokeRow:(NSString *)title {
   NSUInteger at = [[_list.rows valueForKey:@"title"] indexOfObject:MVWord(title)];
   if (at == NSNotFound) return MVEmit(@{@"op": @"clicked", @"name": title, @"found": @NO});
   // a row below the sidebar's end is clicked where it stands in sight, not on whatever is drawn at its place
   [_list showRow:at];
-  MVRealClick(_window, [_list pointOfRow:at]);
-  MVEmit(MVClickAnswer(@{@"op": @"clicked", @"name": title, @"found": @YES}));
+  // a person's click makes the window key before its table sees it, and a table chooses no row on a click in a window
+  // that is not: a test's window, which is never key, poses as key until its row's click is answered
+  // shortcut: a row chosen already is answered before its click comes through, which then lands with no pose; wait for
+  // the click itself once a test clicks a chosen row for what that click does
+  MVOffscreenWindow *window = _window;
+  BOOL pose = !window.poses;
+  window.poses = YES;
+  MVRealClick(window, [_list pointOfRow:at]);
+  answerRow(_list, _list.rows[at].identity, title, [NSDate dateWithTimeIntervalSinceNow:kRowClickSeconds], ^{
+    if (pose) window.poses = NO;
+  });
 }
 
 @end

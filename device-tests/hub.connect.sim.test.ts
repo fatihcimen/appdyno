@@ -52,7 +52,7 @@ describe.runIf(sim)('Connect and Tools on a simulator', () => {
     heard.length = 0;
     link.send({ op: 'poke', clickRow: title });
     await until(`row ${title}`, () => heard.some((m) => m.op === 'clicked'));
-    expect(heard.find((m) => m.op === 'clicked')).toMatchObject({ found: true });
+    expect(heard.find((m) => m.op === 'clicked')).toMatchObject({ found: true, chosen: true });
   };
   const picture = async (name: string) => {
     if (!shots) return;

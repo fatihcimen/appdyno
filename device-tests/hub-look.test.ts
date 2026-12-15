@@ -83,7 +83,9 @@ describe.runIf(shots)('the hub, looked at', () => {
       told.slice(from).some((t) => t.op === 'clicked'),
     );
     await quiet(800);
-    return told.slice(from).find((t) => t.op === 'clicked')?.found === true;
+    // a row's click says whether it chose the row
+    const said = told.slice(from).find((t) => t.op === 'clicked');
+    return said?.found === true && said.chosen !== false;
   };
   const looked = async (state: string) => {
     await quiet(1_200);

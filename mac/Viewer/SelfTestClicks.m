@@ -84,10 +84,11 @@ BOOL MVPumpUntilLines(MVActivityPane *pane, NSUInteger lines) {
 }
 @end
 
-/// Whether a table takes the click this test sends: none did before macOS 27 (GitHub's macOS 15 and 26 runners), 27.0 did,
-/// and 27.2 takes none again, so one is tried once, on a plain table in a window placed as the hub's is behind, and the
-/// checks that need one go by it. It is the test that cannot click a row then, not a person; a list of the viewer's own that
-/// stops taking a click still fails its checks, as the trial never touched it.
+/// Whether a table chooses a row on the click this test sends to a window that is not key, as one kept behind never is.
+/// A person's click makes the window key before the table sees it; a test's does not, and a table may choose no row
+/// then, whatever its first mouse says. One is tried once, on a plain table in a window placed as the hub's is, and the
+/// checks that need it go by it. It is the test that cannot click a row then, not a person; a list of the viewer's own
+/// that stops taking a click still fails its checks, as the trial never touched it.
 static BOOL tablesTakeClicks(void) {
   static int took = -1;
   if (took >= 0) return took;
@@ -147,5 +148,5 @@ void MVPokeRow(MVHub *hub, NSString *title) {
 
 void MVCheckRowClick(NSString *name, BOOL ok, NSString *_Nullable detail) {
   if (tablesTakeClicks()) MVCheck(name, ok, detail);
-  else MVSkip(name, MVMayClick() ? @"this macOS gives a table no click a test sends, only a person's" : MVClicksRefusedWhy);
+  else MVSkip(name, MVMayClick() ? @"a table here chooses no row on a test's click in a window that is not key, only on a person's" : MVClicksRefusedWhy);
 }
