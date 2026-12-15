@@ -38,6 +38,23 @@ static BOOL outlinesSay(MVDesignShow *show) {
   return YES;
 }
 
+/// No tag covers another outline, and each stands inside the screen's rounded corners.
+static BOOL tagsClear(MVDesignShow *show) {
+  CALayer *outlines = show.picture.superlayer.sublayers.lastObject, *screen = show.picture.superlayer.superlayer;
+  NSArray<CALayer *> *layers = outlines.sublayers;
+  double radius = MIN(screen.cornerRadius, NSWidth(outlines.bounds) / 2);
+  CGPathRef inside = CGPathCreateWithRoundedRect(outlines.bounds, radius, radius, NULL);
+  BOOL clear = layers.count > 0;
+  for (NSUInteger i = 1; i < layers.count && clear; i += 2) {
+    CGRect tag = layers[i].frame;
+    for (NSUInteger j = 0; j < layers.count && clear; j += 2) clear = j + 1 == i || !CGRectIntersectsRect(tag, layers[j].frame);
+    CGPoint corners[] = {{CGRectGetMinX(tag), CGRectGetMinY(tag)}, {CGRectGetMaxX(tag), CGRectGetMinY(tag)}, {CGRectGetMinX(tag), CGRectGetMaxY(tag)}, {CGRectGetMaxX(tag), CGRectGetMaxY(tag)}};
+    for (int k = 0; k < 4 && clear; k++) clear = CGPathContainsPoint(inside, NULL, corners[k], false);
+  }
+  CGPathRelease(inside);
+  return clear;
+}
+
 void MVCheckDesignBar(MVWindow *window) {
   MVDesignShow *show = window.designShow;
   MVDesignPane *pane = window.inspector.design;
@@ -47,6 +64,7 @@ void MVCheckDesignBar(MVWindow *window) {
   });
   MVCheck(@"design bar: the frame's picture is read off the main thread, and stands ready", show.picture.contents != nil, nil);
   MVCheck(@"design bar: Overlay outlines only what differs, each with its kind's symbol and words", show.mode == MVDesignOverlay && outlinesSay(show) && show.picture.hidden, nil);
+  MVCheck(@"design bar: no tag covers another outline, and none is cut by the screen's rounded corners", tagsClear(show), nil);
   clickMode(window, show, MVDesignOnion);
   MVCheck(@"design bar: Onion Skin lays the frame's picture over the screen, as clear as the slider says", show.mode == MVDesignOnion && !show.picture.hidden && fabs(show.picture.opacity - show.opacity.doubleValue) < 0.01 && show.opacity.enabled, @(show.mode).stringValue);
   NSSlider *slider = show.opacity;

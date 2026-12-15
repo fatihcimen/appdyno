@@ -33,6 +33,31 @@ static NSColor *inkOf(NSString *kind) {
                                                                          : MVAccent();
 }
 
+/// How far in from the screen's sides a tag at `y` stands, for the screen's rounded corners not to cut it.
+static double cornerIn(double y, CGSize size, double radius) {
+  double edge = MIN(y, size.height - y - kTagHigh), from = radius - MAX(0, edge);
+  return edge >= radius ? 0 : radius - sqrt(MAX(0, radius * radius - from * from)) + 2;
+}
+
+/// Where a tag stands: over its outline, else under it, the first in the screen that covers no other outline and no tag
+/// placed before it; over it where neither is free, or inside its top where the screen's top leaves no room.
+static NSRect tagPlace(NSRect box, double wide, CGSize size, double radius, const NSRect *boxes, const NSRect *tags, NSUInteger at, NSUInteger count) {
+  NSRect first = NSZeroRect;
+  for (int i = 0; i < 2; i++) {
+    double y = i ? NSMinY(box) - kTagHigh - 2 : NSMaxY(box) + 2;
+    if (y < 0 || y + kTagHigh > size.height) continue;
+    double in = cornerIn(y, size, radius);
+    NSRect tag = NSMakeRect(MAX(in, MIN(NSMinX(box), size.width - in - wide)), y, wide, kTagHigh);
+    BOOL free = YES;
+    for (NSUInteger j = 0; j < count && free; j++) free = (j == at || !NSIntersectsRect(tag, boxes[j])) && (j >= at || !NSIntersectsRect(tag, tags[j]));
+    if (free) return tag;
+    if (NSIsEmptyRect(first)) first = tag;
+  }
+  if (!NSIsEmptyRect(first)) return first;
+  double y = MAX(0, NSMaxY(box) - kTagHigh - 2), in = cornerIn(y, size, radius);
+  return NSMakeRect(MAX(in, MIN(NSMinX(box), size.width - in - wide)), y, wide, kTagHigh);
+}
+
 static NSString *tagOf(NSDictionary *row) {
   NSString *pattern = kTagWords[0][1];
   for (size_t i = 0; i < sizeof kTagWords / sizeof kTagWords[0]; i++)
@@ -248,17 +273,19 @@ static NSString *tagOf(NSDictionary *row) {
   // beside: the frame at the screen's scale, centred in the stage's other half, level with the screen
   _beside.frame = NSMakeRect(round(NSWidth(stage.bounds) * 0.75 - NSWidth(frame) / 2), NSMinY(at) + NSMinY(frame), NSWidth(frame), NSHeight(frame));
   NSArray<CALayer *> *layers = _outlines.sublayers;
-  [_places enumerateObjectsUsingBlock:^(NSDictionary *one, NSUInteger i, __unused BOOL *stop) {
-    NSRect box = MVMarkFrame(one[@"at"], size);
-    double wide = MIN(size.width, [one[@"wide"] doubleValue] + kTagHigh + 2 * kTagPad);
-    // over the outline, or inside its top where the screen's top leaves no room
-    double y = NSMaxY(box) + kTagHigh + 2 <= size.height ? NSMaxY(box) + 2 : NSMaxY(box) - kTagHigh - 2;
-    layers[2 * i].frame = box;
+  NSUInteger count = _places.count;
+  NSMutableData *rects = [NSMutableData dataWithLength:2 * MAX(count, 1) * sizeof(NSRect)];
+  NSRect *boxes = rects.mutableBytes, *tags = boxes + count;
+  for (NSUInteger i = 0; i < count; i++) boxes[i] = MVMarkFrame(_places[i][@"at"], size);
+  for (NSUInteger i = 0; i < count; i++) {
+    double wide = MIN(size.width, [_places[i][@"wide"] doubleValue] + kTagHigh + 2 * kTagPad);
+    tags[i] = tagPlace(boxes[i], wide, size, screen.layer.cornerRadius, boxes, tags, i, count);
+    layers[2 * i].frame = boxes[i];
     CALayer *tag = layers[2 * i + 1];
-    tag.frame = NSMakeRect(MAX(0, MIN(NSMinX(box), size.width - wide)), MAX(0, y), wide, kTagHigh);
+    tag.frame = tags[i];
     tag.sublayers[0].frame = NSMakeRect(kTagPad, (kTagHigh - kTagMark) / 2, kTagMark, kTagMark);
     tag.sublayers[1].frame = NSMakeRect(kTagPad + kTagMark + 3, 1, wide - kTagMark - kTagPad * 2 - 3, kTagHigh - 2);
-  }];
+  }
   [CATransaction commit];
   double wide = MIN(_wide, NSWidth(stage.bounds));
   double x = MAX(0, MIN(NSWidth(stage.bounds) - wide, round(NSMidX(at) - wide / 2)));
