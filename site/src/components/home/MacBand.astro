@@ -2,6 +2,7 @@
 import type { Words } from '../../i18n/index.ts';
 import type { HomeWords } from '../../i18n/home/index.ts';
 import { RELEASES, pathIn, type Lang } from '../../site.ts';
+import { RECORDINGS } from '../mac/pictures.ts';
 
 interface Props {
   lang: Lang;
@@ -11,7 +12,7 @@ interface Props {
 const { lang, h } = Astro.props;
 const { mac } = h;
 // the hub was pictured in each language, from docs/images, which the site serves at /docs/images
-const hub = `/docs/images/${lang === 'tr' ? 'hub.tr.webp' : 'hub.webp'}`;
+const hub = RECORDINGS.hub.files[lang];
 ---
 
 {/* The Mac app: the hub as it is, what it is for, and where to get it. */}

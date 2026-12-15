@@ -5,7 +5,7 @@ import { mac } from '../../i18n/mac/index.ts';
 import Page from '../../layouts/Page.astro';
 import { RELEASES, pathIn, type Lang } from '../../site.ts';
 import Install from '../site/Install.astro';
-import { PICTURES } from './pictures.ts';
+import { PICTURES, RECORDINGS } from './pictures.ts';
 
 interface Props {
   lang: Lang;
@@ -14,7 +14,7 @@ const { lang } = Astro.props;
 const t = words[lang];
 const m = mac[lang];
 // the hub as the README shows it, served from docs/images
-const hub = `/docs/images/${lang === 'tr' ? 'hub.tr.webp' : 'hub.webp'}`;
+const hub = RECORDINGS.hub.files[lang];
 const sizes = '(max-width: 900px) calc(100vw - 32px), 760px';
 ---
 

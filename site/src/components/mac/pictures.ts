@@ -30,3 +30,22 @@ export const PICTURES = {
   string,
   { surface: string; taken: string; crop: number; files: Record<Lang, unknown> }
 >;
+
+/**
+ * The README's own recordings, which the site shows as they are and does not take: each is taken again on a simulator
+ * when a release is prepared, and where it is shown it says the version it was recorded with.
+ */
+export const RECORDINGS = {
+  checkout: {
+    file: '/docs/images/checkout.webp',
+    shownIn: "the home page's run and its call times, the playground's checkout job",
+    recorded: 'appdyno 1.2, an iPhone 17 Pro simulator on iOS 27.2, 2026-11-13',
+    refresh: 're-record at release',
+  },
+  hub: {
+    files: { en: '/docs/images/hub.webp', tr: '/docs/images/hub.tr.webp' },
+    shownIn: "the home page's Mac band, the Mac page's first picture",
+    recorded: 'a live simulator, as the README shows it',
+    refresh: 're-record at release',
+  },
+} as const;

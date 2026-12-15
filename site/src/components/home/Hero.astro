@@ -4,6 +4,7 @@ import dyno from '../../assets/dyno.webp';
 import type { Words } from '../../i18n/index.ts';
 import type { HomeWords } from '../../i18n/home/index.ts';
 import { INSTALL, RELEASES, pathIn, type Lang } from '../../site.ts';
+import { RECORDINGS } from '../mac/pictures.ts';
 import Install from '../site/Install.astro';
 import Verdict from '../site/Verdict.astro';
 
@@ -73,7 +74,7 @@ const still = await getImage({ src: dyno, format: 'webp', width: 240 });
         alt={h.hero.shot}
         fetchpriority="high"
         decoding="async"
-        data-recording="/docs/images/checkout.webp"
+        data-recording={RECORDINGS.checkout.file}
         data-poster={poster.large}
       />
       <div class="stamp" data-stamp><Verdict t={t} state="crash" /></div>
