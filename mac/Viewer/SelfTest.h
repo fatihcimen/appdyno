@@ -117,7 +117,7 @@ BOOL MVSettingsClick(NSString *name);
 /// Settings opened and each pane switched to, the first time and again, against their budgets.
 void MVCheckSettingsSpeed(void);
 /// Each pane of Settings, in the look and language the sweep stands in, Figma's in each state; and the Network pane at
-/// the largest text size, in English and light at 520 pt and in Turkish and dark at the hub's own size, 1240 pt.
+/// the largest text size, in English and light and in Turkish and dark, at 520 pt and at the hub's own size, 1240 pt.
 void MVSweepSettings(NSAppearanceName appearance, NSSize size, NSString *variant);
 /// Help, Report a Problem: the report asked of the hub, shown whole, copied and opened only by a click.
 void MVCheckProblem(void);

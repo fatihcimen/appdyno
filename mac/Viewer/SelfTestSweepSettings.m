@@ -79,8 +79,8 @@ static void sweepLargeNetwork(NSAppearanceName appearance, NSSize size) {
 }
 
 void MVSweepSettings(NSAppearanceName appearance, NSSize size, NSString *variant) {
-  // the Network pane at Large where a pane is at its least and at the hub's own size, each in one look and language
-  if ([@[@"en-light-520", @"tr-dark-1240"] containsObject:variant]) sweepLargeNetwork(appearance, size);
+  // the Network pane at Large where a pane is at its least and at the hub's own size, in English and in Turkish
+  if ([@[@"en-light-520", @"en-light-1240", @"tr-dark-520", @"tr-dark-1240"] containsObject:variant]) sweepLargeNetwork(appearance, size);
   // Settings has a size of its own, which the sweep's sizes do not change: its panes at the two sizes the book lays out
   if (size.width != 520 && size.width != 1240) return;
   MVSettings *settings = MVSettings.shared;
