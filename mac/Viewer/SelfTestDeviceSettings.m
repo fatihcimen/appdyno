@@ -218,8 +218,9 @@ void MVCheckDeviceSettings(MVWindow *window, MVDevicePane *pane, NSMutableArray<
 }
 
 void MVCheckDeviceSpeed(void) {
-  // a pass's ceiling, until three runs at -O2 on this Mac set each
-  const double filterMs = 100, foldMs = 100;
+  // the slowest of three runs at -O2 on this Mac and a fifth, rounded up (40.9 ms); the fold's a pass's ceiling, as its
+  // first three took 138 to 145 ms, until runs with its fix set it
+  const double filterMs = 50, foldMs = 100;
   MVWindow *window = [MVWindow new];
   window.behind = YES;
   [window configure:@{@"title": @"device speed",

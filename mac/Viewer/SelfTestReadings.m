@@ -150,7 +150,7 @@ void MVSweepPerf(MVWindow *window) {
 
 void MVCheckPerfSpeed(void) {
   // the measurement and a fifth, rounded up
-  const double resultsMs = 100, secondMs = 100;
+  const double resultsMs = 33, secondMs = 8;
   MVWindow *window = perfWindow(@"performance speed");
   [window.nsWindow setContentSize:NSMakeSize(1200, 800)];
   MVPerfPane *pane = window.inspector.perf;

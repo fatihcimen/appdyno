@@ -386,8 +386,8 @@ static void checkRuns(void) {
 }
 
 void MVCheckActivitySpeed(void) {
-  // each a pass's ceiling, a frame's for a call, until three runs at -O2 on this Mac set it
-  const double listedMs = 100, searchedMs = 100, cameMs = 16, sizedMs = 100;
+  // the slowest of three runs at -O2 on this Mac and a fifth, rounded up (21, 26.5, 5.0 ms); a frame's for a call
+  const double listedMs = 26, searchedMs = 32, cameMs = 16, sizedMs = 6;
   MVOffscreenWindow *window;
   MVActivityPane *pane = paneBehind(&window);
   double at = 1700000000000, listed = 0;

@@ -171,8 +171,8 @@ static void checkFailedInSight(void) {
 }
 
 void MVCheckFlowSpeed(void) {
-  // the measurement and a fifth, rounded up
-  const double recordedMs = 100, failedMs = 100, detailsMs = 100, exportMs = 100;
+  // the slowest of three runs at -O2 on this Mac and a fifth, rounded up (39.3, 28.2, 4.0, 1.7 ms)
+  const double recordedMs = 48, failedMs = 34, detailsMs = 5, exportMs = 3;
   MVWindow *window = flowWindow();
   MVFlowPane *pane = window.inspector.flow;
   NSMutableArray *many = [NSMutableArray array];
