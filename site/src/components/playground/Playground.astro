@@ -2,7 +2,7 @@
 import { words } from '../../i18n/index.ts';
 import { playground } from '../../i18n/playground/index.ts';
 import Page from '../../layouts/Page.astro';
-import type { Lang } from '../../site.ts';
+import { pathIn, type Lang } from '../../site.ts';
 import { ENDS } from '../../verdict.ts';
 import Verdict from '../site/Verdict.astro';
 import { STAGES, jobsOf } from './jobs.ts';
@@ -31,6 +31,7 @@ const said = {
   <div class="wrap top">
     <h1>{w.heading}</h1>
     <p class="sub">{w.sub}</p>
+    <p class="more"><a href={pathIn(lang, '/docs/reference/tools/')}>{t.nav.tools} →</a></p>
   </div>
 
   <div class="wrap">

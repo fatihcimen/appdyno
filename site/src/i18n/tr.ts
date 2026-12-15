@@ -42,6 +42,7 @@ export const tr: Words = {
     docs: 'Belgeler',
     github: 'GitHub',
     start: 'Başlayın',
+    tools: '28 aracın tümünü görün',
   },
   install: {
     copy: 'Kopyala',
