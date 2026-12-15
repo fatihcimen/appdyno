@@ -10,8 +10,6 @@
 #import "SendPanel.h"
 #import "Words.h"
 
-/// A pass of the main thread a person feels as a hitch, while a device streams.
-static const double kStallMs = 100;
 /// What is made the first time it is shown may take longer, once.
 static const double kFirstMs = 150;
 /// What a person meets most, the first time: a device's room as its picture comes, Tools, and the panes with most controls.
@@ -426,6 +424,7 @@ void MVCheckSpeed(void) {
   MVCheckDesignSpeed();
   MVCheckActivitySpeed();
   MVCheckDeviceSpeed();
+  MVCheckNetworkPhoneSpeed();
   MVCheckPerfSpeed();
   MVCheckFlowSpeed();
   MVCheckArrowCost();

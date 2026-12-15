@@ -121,6 +121,8 @@ void MVCheckCertificate(MVWindow *window, MVDevicePane *pane, NSMutableArray<NSD
 void MVCheckDeviceSettings(MVWindow *window, MVDevicePane *pane, NSMutableArray<NSDictionary *> *sent);
 /// The Device pane's times against their budgets: every row filtered as a person types, and its fold opened.
 void MVCheckDeviceSpeed(void);
+/// A paired iPhone card's details opened by a click, as fast as a person does not feel.
+void MVCheckNetworkPhoneSpeed(void);
 /// The Device pane's pictures past its first: its fold opened, a filter typed, and Save Current…'s popover.
 void MVSweepDevice(MVWindow *window);
 /// The Performance pane's 30 kept results listed, and a second's readings drawn.
@@ -172,6 +174,8 @@ void MVCheckStats(void);
 NSDictionary *MVAuditOf(NSUInteger count);
 /// A time of this Mac's, judged where APPDYNO_SPEED_BUDGETS asks and the Mac is not busy, and said everywhere else.
 void MVJudgeTime(NSString *name, BOOL ok, NSString *detail);
+/// A pass of the main thread a person feels as a hitch, while a device streams.
+static const double kStallMs = 100;
 /// How smoothly the hub moves as a person moves it, a pass of the main thread at a time.
 void MVCheckSmooth(NSString *_Nullable fixtures);
 /// The longest pass of the main thread, by its CPU time in ms, from `act` until `seconds` have run, a sheet's slide a

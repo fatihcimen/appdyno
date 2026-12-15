@@ -2,6 +2,7 @@
 // is, a filter ⌘F reaches and Esc clears, a change that waits its turn while another is on its way, and the presets in
 // the foot; and their times on every row the pane has.
 #import "DevicePane.h"
+#import "FoldButton.h"
 #import "Place.h"
 #import "SelfTest.h"
 #import "WindowParts.h"
@@ -216,17 +217,60 @@ static void checkPresets(MVDevicePane *pane, NSMutableArray<NSDictionary *> *sen
                @"text": @"Saved preset day: dark_mode=on"}];
 }
 
+/// What a fold's action reached: how many times, from whom, the state it found the fold in, and the state it sets it to
+/// where it sets one.
+@interface MVFoldHeard : NSObject
+@property(nonatomic) NSInteger times, seen, sets;
+@property(nonatomic, weak) id sender;
+@end
+
+@implementation MVFoldHeard
+- (void)turned:(NSButton *)sender {
+  self.times++;
+  self.sender = sender;
+  self.seen = sender.state;
+  if (self.sets >= 0) sender.state = self.sets;
+}
+@end
+
+/// The fold's chevron as a key and VoiceOver press it: each press turns it once and sends once, from itself, heard as it
+/// turned to; one whose target sets its state is not turned past it; disabled or hidden, a press does nothing.
+static void checkFoldPress(void) {
+  MVFoldHeard *heard = [MVFoldHeard new];
+  heard.sets = -1;
+  MVFoldButton *fold = [MVFoldButton foldNamed:@"trialFold" target:heard action:@selector(turned:)];
+  NSWindow *window = [[NSWindow alloc] initWithContentRect:NSMakeRect(MVOffscreenAt, MVOffscreenAt, 100, 100) styleMask:NSWindowStyleMaskBorderless backing:NSBackingStoreBuffered defer:NO];
+  [window.contentView addSubview:fold];
+  BOOL took = [fold accessibilityPerformPress];
+  MVCheck(@"fold button: VoiceOver's press turns it once and sends once, from itself, and it is heard as a disclosure triangle opened", took && heard.times == 1 && heard.sender == fold && fold.state == NSControlStateValueOn && fold.isAccessibilityExpanded && [fold.accessibilityRole isEqual:NSAccessibilityDisclosureTriangleRole], [NSString stringWithFormat:@"%ld sent, state %ld", (long)heard.times, (long)fold.state]);
+  [fold performClick:nil];
+  MVCheck(@"fold button: a key's press turns it back once, heard closed", heard.times == 2 && heard.sender == fold && fold.state == NSControlStateValueOff && !fold.isAccessibilityExpanded, [NSString stringWithFormat:@"%ld sent, state %ld", (long)heard.times, (long)fold.state]);
+  // a target that keeps it closed, as a card told it is folded does
+  heard.sets = NSControlStateValueOff;
+  [fold performClick:nil];
+  MVCheck(@"fold button: one whose target sets its state stands as the target set it, turned once before its action and not after", heard.times == 3 && heard.seen == NSControlStateValueOn && fold.state == NSControlStateValueOff, [NSString stringWithFormat:@"%ld sent, state %ld", (long)heard.times, (long)fold.state]);
+  heard.sets = -1;
+  fold.enabled = NO;
+  [fold performClick:nil];
+  BOOL refused = ![fold accessibilityPerformPress];
+  fold.enabled = YES;
+  fold.hidden = YES;
+  [fold performClick:nil];
+  MVCheck(@"fold button: disabled or hidden, a press does nothing", refused && heard.times == 3 && fold.state == NSControlStateValueOff, [NSString stringWithFormat:@"%ld sent, state %ld", (long)heard.times, (long)fold.state]);
+}
+
 void MVCheckDeviceSettings(MVWindow *window, MVDevicePane *pane, NSMutableArray<NSDictionary *> *sent) {
   checkFold(window, pane);
+  checkFoldPress();
   checkFilter(window, pane);
   checkQueue(pane, sent);
   checkPresets(pane, sent);
 }
 
 void MVCheckDeviceSpeed(void) {
-  // the slowest of three runs at -O2 on this Mac and a fifth, rounded up (40.9 ms); the fold's a pass's ceiling, as its
-  // first three took 138 to 145 ms, until runs with its fix set it
-  const double filterMs = 50, foldMs = 100;
+  // the slowest of three runs at -O2 on this Mac and a fifth, rounded up (40.9 and 20.3 ms): the fold's by a posted
+  // click, which AppKit's disclosure triangle held 170 ms, 145 of them its own press
+  const double filterMs = 50, foldMs = 25;
   MVWindow *window = [MVWindow new];
   window.behind = YES;
   [window configure:@{@"title": @"device speed",
@@ -250,11 +294,27 @@ void MVCheckDeviceSpeed(void) {
     typed = MAX(typed, ms);
     [each addObject:[NSString stringWithFormat:@"“%@” %.1f", words, ms]];
   }
-  double opened = MVShownMs(window.nsWindow, ^{
-    [[pane valueForKey:@"_foldOpen"] performClick:nil];
+  // a person's first click as the other checks post one, the gate and then a down and an up, until the up is handled;
+  // the pane's own pass beside it, its state turned and its action sent, and a key's press, as Space gives one
+  NSWindow *shown = window.nsWindow;
+  NSButton *open = [pane valueForKey:@"_foldOpen"];
+  NSView *card = [pane valueForKey:@"_foldCard"];
+  void (^turn)(void) = ^{
+    [open setNextState];
+    [open sendAction:open.action to:open.target];
+  };
+  double opened = MVShownMs(shown, ^{
+    MVClickControl(shown, open, @"deviceFold");
+  });
+  BOOL came = !card.hidden;
+  turn();
+  double own = MVShownMs(shown, turn);
+  turn();
+  double pressed = MVShownMs(shown, ^{
+    [open performClick:nil];
   });
   MVJudgeTime(@"speed: the Device pane's every row filtered as a person types", typed < filterMs, [NSString stringWithFormat:@"%.1f ms, its slowest (budget %.0f ms): %@", typed, filterMs, [each componentsJoinedByString:@", "]]);
-  MVJudgeTime(@"speed: the Device pane's fold opened to what the device has none of", opened < foldMs, [NSString stringWithFormat:@"%.1f ms (budget %.0f ms)", opened, foldMs]);
+  MVJudgeTime(@"speed: the Device pane's fold opened by a click to what the device has none of", came && opened < foldMs && pressed < kStallMs, [NSString stringWithFormat:@"%.1f ms%@ (budget %.0f ms): its own pass %.1f, a key's press %.1f (at most %.0f)", opened, came ? @"" : @", not opened", foldMs, own, pressed, kStallMs]);
   [window.nsWindow orderOut:nil];
 }
 

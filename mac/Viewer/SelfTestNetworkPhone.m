@@ -160,3 +160,41 @@ void MVCheckNetworkPhone(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
                @"phone": @{@"on": @NO, @"addresses": @[]}}];
   MVCheck(@"phone: with no address of this Mac's to listen on, its switch cannot be turned on", !toggle.enabled && toggle.state == NSControlStateValueOff, nil);
 }
+
+void MVCheckNetworkPhoneSpeed(void) {
+  // the slowest of three runs at -O2 on this Mac and a fifth, rounded up (37.6 ms), its first open by a posted click:
+  // AppKit's disclosure triangle held 145 ms of a press
+  const double foldMs = 46;
+  MVWindow *window = [MVWindow new];
+  window.behind = YES;
+  [window configure:@{@"title": @"phone speed",
+                      @"look": @{@"controls": @[@"home"]}}];
+  [window showPane:MVPaneNetwork];
+  MVNetworkPane *pane = window.inspector.network;
+  pane.onSend = ^(__unused NSDictionary *message) {
+  };
+  [pane openWindow:YES];
+  [pane show:onWith(nil, @"192.0.2.30")];
+  MVPhoneCard *card = [pane valueForKey:@"_phone"];
+  NSButton *fold = [card valueForKey:@"_fold"];
+  NSWindow *shown = pane.home;
+  // a person's first click on its details as the other checks post one; the card's own pass beside it, and a key's press
+  void (^turn)(void) = ^{
+    [fold setNextState];
+    [fold sendAction:fold.action to:fold.target];
+  };
+  BOOL folded = card.folded;
+  double opened = MVShownMs(shown, ^{
+    MVClickControl(shown, fold, @"networkPhoneDetails");
+  });
+  BOOL came = folded && !card.folded;
+  turn();
+  double own = MVShownMs(shown, turn);
+  turn();
+  double pressed = MVShownMs(shown, ^{
+    [fold performClick:nil];
+  });
+  MVJudgeTime(@"speed: the iPhone card's details opened by a click", came && opened < foldMs && pressed < kStallMs, [NSString stringWithFormat:@"%.1f ms%@ (budget %.0f ms): its own pass %.1f, a key's press %.1f (at most %.0f)", opened, came ? @"" : @", not opened", foldMs, own, pressed, kStallMs]);
+  [pane openWindow:NO];
+  [window.nsWindow orderOut:nil];
+}
