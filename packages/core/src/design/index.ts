@@ -6,6 +6,7 @@ export * from './compare.js';
 export * from './delta-e.js';
 export * from './figma-api.js';
 export { lastFigmaAnswer, SAVE_FIGMA_TOKEN, waitWords } from './figma-call.js';
+export { postFigmaComment } from './figma-comment.js';
 export { figmaWays, type FigmaWays } from './figma-given.js';
 export * from './figma-token.js';
 export * from './frame.js';

@@ -126,8 +126,8 @@ async function errorOf(r: Response) {
   }
 }
 
-/** A read by its path and query. */
-type Call = (path: string, query?: Record<string, string>) => Promise<Response>;
+/** A call by its path and query; with a body, a POST of it as JSON, which is never made twice. */
+type Call = (path: string, query?: Record<string, string>, body?: unknown) => Promise<Response>;
 
 /** A call that did not reach Figma, or an answer cut off: in words of its own, as what failed may hold the header. */
 export function unreached() {
@@ -141,16 +141,22 @@ export function unreached() {
 
 /**
  * A call of Figma's API with the token in its header, and no redirect followed: a header goes where a redirect sends
- * it. A 429 with a wait under 10 s is waited and called once more; any other refusal is said, and kept as the last
- * answer.
+ * it. A read refused by a 429 with a wait under 10 s is waited and called once more; any other refusal is said, and kept
+ * as the last answer.
  */
 function caller(token: string, ways: FigmaWays): Call {
   const fetch = ways.fetch ?? globalThis.fetch;
   const wait = ways.wait ?? ((ms: number) => new Promise<void>((done) => setTimeout(done, ms)));
-  const once = async (url: string) => {
+  const once = async (url: string, body?: unknown) => {
     try {
       return await fetch(url, {
-        headers: { 'X-Figma-Token': token },
+        ...(body === undefined
+          ? { headers: { 'X-Figma-Token': token } }
+          : {
+              method: 'POST',
+              headers: { 'X-Figma-Token': token, 'Content-Type': 'application/json' },
+              body: JSON.stringify(body),
+            }),
         redirect: 'error',
         signal: AbortSignal.timeout(CALL_MS),
       });
@@ -158,12 +164,13 @@ function caller(token: string, ways: FigmaWays): Call {
       throw unreached();
     }
   };
-  return async (path, query = {}) => {
+  return async (path, query = {}, body) => {
     const url = new URL(path, API);
     for (const [k, v] of Object.entries(query)) url.searchParams.set(k, v);
-    let r = await once(url.toString());
+    let r = await once(url.toString(), body);
     const after = retryAfter(r.headers);
-    if (r.status === 429 && after !== undefined && after < SHORT_WAIT_S) {
+    // a post is a person's one click: what Figma refused, it is told, and it is never sent twice
+    if (body === undefined && r.status === 429 && after !== undefined && after < SHORT_WAIT_S) {
       await r.body?.cancel();
       await wait(after * 1_000);
       r = await once(url.toString());
@@ -185,7 +192,7 @@ export const jsonOf = async (r: Response) => {
 };
 
 /**
- * The call a read of a frame makes with the saved token, once the file key, and the node id where
+ * The call a read of a frame or a person's comment makes with the saved token, once the file key, and the node id where
  * one is given, are checked: the token in its header alone, to Figma's API alone.
  */
 export async function figmaCaller(key: string, nodeId?: string) {
