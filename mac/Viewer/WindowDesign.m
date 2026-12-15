@@ -69,8 +69,9 @@ static NSString *tagOf(NSDictionary *row) {
   __weak NSView *_screen, *_stage;
   MVDesignBar *_holder;
   CALayer *_over, *_outlines;
-  /// Each outline's place, as fractions of the screen, and its words' width.
+  /// Each outline's place, as fractions of the screen, and its words' width; and the screen's size they were placed in.
   NSArray<NSDictionary *> *_places;
+  CGSize _placedIn;
   /// The frame's picture asked for last: one read after another was asked for is let go.
   NSUInteger _asked;
   /// The bar's width with all it holds: one that let its slider go fits again where the stage widens.
@@ -213,6 +214,7 @@ static NSString *tagOf(NSDictionary *row) {
     [places addObject:@{@"at": place, @"wide": @(wide)}];
   }
   _places = places;
+  _placedIn = CGSizeZero;
   _outlined = places.count;
   [CATransaction begin];
   [CATransaction setDisableActions:YES];
@@ -259,6 +261,25 @@ static NSString *tagOf(NSDictionary *row) {
   [self show:nil];
 }
 
+/// Each outline at its place on a screen of that size, and its tag where it covers no other.
+- (void)placeIn:(CGSize)size radius:(double)radius {
+  _placedIn = size;
+  NSArray<CALayer *> *layers = _outlines.sublayers;
+  NSUInteger count = _places.count;
+  NSMutableData *rects = [NSMutableData dataWithLength:2 * MAX(count, 1) * sizeof(NSRect)];
+  NSRect *boxes = rects.mutableBytes, *tags = boxes + count;
+  for (NSUInteger i = 0; i < count; i++) boxes[i] = MVMarkFrame(_places[i][@"at"], size);
+  for (NSUInteger i = 0; i < count; i++) {
+    double wide = MIN(size.width, [_places[i][@"wide"] doubleValue] + kTagHigh + 2 * kTagPad);
+    tags[i] = tagPlace(boxes[i], wide, size, radius, boxes, tags, i, count);
+    layers[2 * i].frame = boxes[i];
+    CALayer *tag = layers[2 * i + 1];
+    tag.frame = tags[i];
+    tag.sublayers[0].frame = NSMakeRect(kTagPad, (kTagHigh - kTagMark) / 2, kTagMark, kTagMark);
+    tag.sublayers[1].frame = NSMakeRect(kTagPad + kTagMark + 3, 1, wide - kTagMark - kTagPad * 2 - 3, kTagHigh - 2);
+  }
+}
+
 - (void)layOut {
   NSView *screen = _screen, *stage = _stage;
   if (!screen || !stage || !_compared) return;
@@ -272,20 +293,8 @@ static NSString *tagOf(NSDictionary *row) {
   _picture.frame = frame;
   // beside: the frame at the screen's scale, centred in the stage's other half, level with the screen
   _beside.frame = NSMakeRect(round(NSWidth(stage.bounds) * 0.75 - NSWidth(frame) / 2), NSMinY(at) + NSMinY(frame), NSWidth(frame), NSHeight(frame));
-  NSArray<CALayer *> *layers = _outlines.sublayers;
-  NSUInteger count = _places.count;
-  NSMutableData *rects = [NSMutableData dataWithLength:2 * MAX(count, 1) * sizeof(NSRect)];
-  NSRect *boxes = rects.mutableBytes, *tags = boxes + count;
-  for (NSUInteger i = 0; i < count; i++) boxes[i] = MVMarkFrame(_places[i][@"at"], size);
-  for (NSUInteger i = 0; i < count; i++) {
-    double wide = MIN(size.width, [_places[i][@"wide"] doubleValue] + kTagHigh + 2 * kTagPad);
-    tags[i] = tagPlace(boxes[i], wide, size, screen.layer.cornerRadius, boxes, tags, i, count);
-    layers[2 * i].frame = boxes[i];
-    CALayer *tag = layers[2 * i + 1];
-    tag.frame = tags[i];
-    tag.sublayers[0].frame = NSMakeRect(kTagPad, (kTagHigh - kTagMark) / 2, kTagMark, kTagMark);
-    tag.sublayers[1].frame = NSMakeRect(kTagPad + kTagMark + 3, 1, wide - kTagMark - kTagPad * 2 - 3, kTagHigh - 2);
-  }
+  // the outlines move with the screen's size alone: a pass that keeps it, as each of the window's layouts does, places none
+  if (!CGSizeEqualToSize(size, _placedIn)) [self placeIn:size radius:screen.layer.cornerRadius];
   [CATransaction commit];
   double wide = MIN(_wide, NSWidth(stage.bounds));
   double x = MAX(0, MIN(NSWidth(stage.bounds) - wide, round(NSMidX(at) - wide / 2)));
