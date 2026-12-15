@@ -105,18 +105,22 @@ static void checkForgetAndClear(NSMutableArray<NSDictionary *> *asked) {
   NSWindow *window = MVSettings.shared.window;
   NSUInteger before = asked.count;
   BOOL clicked = MVSettingsClick(@"figmaForget");
-  MVPump(0.2);
+  // a sheet slides in, and out, over passes of its own
+  for (int tries = 0; tries < 100 && !window.attachedSheet; tries++) MVPump(0.05);
   NSWindow *sheet = window.attachedSheet;
   BOOL waits = sheet && asked.count == before;
   NSDictionary *sure = MVClickControl(sheet, MVFindControl(sheet.contentView, @"figmaForgetSure"), @"figmaForgetSure");
-  MVPump(0.2);
-  MVCheck(@"figma: Forget asks first, and forgets only on the person's word, both by real clicks", clicked && waits && [sure[@"found"] boolValue] && [asked.lastObject[@"do"] isEqual:@"forget"] && !window.attachedSheet, [asked.lastObject description]);
+  for (int tries = 0; tries < 100 && window.attachedSheet; tries++) MVPump(0.05);
+  BOOL forgot = [asked.lastObject[@"do"] isEqual:@"forget"], gone = !window.attachedSheet;
+  MVCheck(@"figma: Forget asks first, and forgets only on the person's word, both by real clicks", clicked && waits && [sure[@"isIt"] boolValue] && forgot && gone, [NSString stringWithFormat:@"clicked %d, sheet %d, waits %d, sure %@, forgot %d, sheet gone %d", clicked, sheet != nil, waits, sure, forgot, gone]);
+  // a sheet left standing holds every click after it
+  if (window.attachedSheet) [window endSheet:window.attachedSheet];
   told(NO, nil, 12, @{@"to": @"forget",
                       @"ok": @YES,
                       @"said": @"Forgotten"});
   MVCheck(@"figma: the frames kept are said with their size, and Clear is on while there are some", [words(@"figmaKept") isEqual:MVFormat(@"%@ frames, %@", @[MVCount(12), MVNetworkSize(12 * 290000)])] && ((NSButton *)MVSettingsShown(@"figmaClear")).enabled, words(@"figmaKept"));
   clicked = MVSettingsClick(@"figmaClear");
-  MVCheck(@"figma: Clear, by a real click, asks the frames kept to go", clicked && [asked.lastObject[@"do"] isEqual:@"clear"], [asked.lastObject description]);
+  MVCheck(@"figma: Clear, by a real click, asks the frames kept to go", clicked && [asked.lastObject[@"do"] isEqual:@"clear"], [NSString stringWithFormat:@"clicked %d, last asked %@", clicked, asked.lastObject[@"do"]]);
   told(NO, nil, 0, @{@"to": @"clear",
                      @"ok": @YES,
                      @"said": @"Cleared"});
@@ -132,8 +136,10 @@ void MVCheckSettingsFigma(void) {
     if (kept[@"token"]) kept[@"token"] = @([kept[@"token"] isEqual:kStandIn]);
     [asked addObject:kept];
   });
+  // Settings asks how Figma stands each time it shows: a terminal may have saved or forgotten a token meanwhile
   [MVSettings.shared showPane:MVSettingsFigma];
-  MVCheck(@"figma: shown, the pane asks the parent how Figma stands", [asked.lastObject[@"do"] isEqual:@"status"], nil);
+  [MVSettings.shared show];
+  MVCheck(@"figma: shown, Settings asks the parent how Figma stands", [asked.lastObject[@"do"] isEqual:@"status"], [asked.lastObject description]);
   checkSave(asked);
   checkScopes(asked);
   checkTest(asked);
