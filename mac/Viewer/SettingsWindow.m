@@ -137,7 +137,7 @@ BOOL MVSettingsHeard(NSDictionary *message) {
     // a hub started with them off says so as it starts; any window asks its parent as Settings shows
     _noticesOn = ![NSProcessInfo.processInfo.arguments containsObject:@"--notices-off"];
     NSString *last = MVPlaceIsBehind() ? nil : [MVDefaults() stringForKey:kLastPane];
-    _pane = [order() containsObject:last] ? last : MVSettingsGeneral;
+    _pane = last && [order() containsObject:last] ? last : MVSettingsGeneral;
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(chosen:) name:MVChoicesChanged object:nil];
   }
   return self;
