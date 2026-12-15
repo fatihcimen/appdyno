@@ -346,6 +346,14 @@ void MVCheckFlow(void) {
   [pane show:recording(YES)];
   NSArray *titles = [pane.rows valueForKey:@"title"];
   MVCheck(@"flow: each step is said in words, by what it touched", [titles isEqual:@[@"Open the app", @"Tap “Send”", @"Tap a point of the screen"]], [titles componentsJoinedByString:@"|"]);
+  MVTestTurkish(YES);
+  [pane show:recording(YES)];
+  NSArray *turkish = [pane.rows valueForKey:@"title"];
+  NSArray *formatted = @[MVFormat(@"Restore All", @[]), MVFormat(@"Not said by %@ anywhere", @[@"x"])];
+  MVTestTurkish(NO);
+  [pane show:recording(YES)];
+  MVCheck(@"flow: in a Turkish window each step is said in Turkish, one with no name in it as well", [turkish isEqual:@[@"Uygulamayı aç", @"“Send” öğesine dokun", @"Ekranda bir noktaya dokun"]], [turkish componentsJoinedByString:@"|"]);
+  MVCheck(@"words: a row with no place for a value, given to MVFormat, is said in Turkish as MVWord says it, and a pattern the table lacks as it came", [formatted isEqual:@[@"Tümünü Geri Yükle", @"Not said by x anywhere"]], [formatted componentsJoinedByString:@"|"]);
   MVCheck(@"flow: with its number, when it was recorded and how a replay finds what it touched", [pane.rows[1].detail isEqual:@"Step 2 · 1:05 · by its id submit"], pane.rows[1].detail);
   NSString *all = [[[pane.rows valueForKey:@"title"] arrayByAddingObjectsFromArray:[pane.rows valueForKey:@"detail"]] componentsJoinedByString:@"|"];
   MVCheck(@"flow: and no line of the file", [all rangeOfString:@"(\\b(tap|id|text|role)=|!coordinates|\\blaunch\\b)" options:NSRegularExpressionSearch].location == NSNotFound, all);

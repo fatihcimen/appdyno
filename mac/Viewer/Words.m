@@ -220,7 +220,10 @@ NSString *MVFindingWords(NSString *english) {
 }
 
 NSString *MVFormat(NSString *english, NSArray<NSString *> *values) {
-  NSMutableString *out = [(turkish() ? templates()[english] ?: english : english) mutableCopy];
+  // a row with no `%@` is no template: it is said as MVWord says it, and one the table lacks stays as it came
+  NSString *row = turkish() ? templates()[english] : english;
+  if (!row) row = [english containsString:@"%@"] ? english : MVInTurkish(english);
+  NSMutableString *out = [row mutableCopy];
   [values enumerateObjectsUsingBlock:^(NSString *value, NSUInteger at, __unused BOOL *stop) {
     NSRange place = [out rangeOfString:[NSString stringWithFormat:@"%%%lu$@", (unsigned long)at + 1]];
     if (place.location == NSNotFound) place = [out rangeOfString:@"%@"];
