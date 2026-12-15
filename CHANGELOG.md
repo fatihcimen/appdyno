@@ -82,6 +82,7 @@
 - A `check_screen` with `settings` whose call is cancelled puts back the setting it was under, as it does after a check, where the cancel could cut the put back short and leave the device in dark mode or at a larger text. The put back has its own 30 s; one that takes longer is said not put back, and the call answers. Stopped between settings, the check answers what it checked before the stop, each setting after it `not tried: stopped`.
 - An empty pane's message, as the Apps pane's on a device with none of a person's apps, no longer leaves a blank band under it in an Inspector wider than its least: it was measured at the least width, and took the lines it would have taken there.
 - A first click on a list's row, in an appdyno window while another app is in front, chooses the row wherever it lands, as one on its words did: beside them, or on an app's icon, it only brought appdyno forward. A button, a field or a switch in the row keeps its own click, and the row's menu and tooltip, and what VoiceOver finds on its words, are as they were.
+- A search in the Logs pane over a long log no longer holds the window as the log shows again: the log was copied into the one shown, and 2,500 lines held it half a second. It is now made aside and taken whole.
 
 ## 1.5.4 - 2026-12-10
 

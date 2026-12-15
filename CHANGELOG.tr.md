@@ -82,6 +82,7 @@
 - Çağrısı iptal edilen, `settings` ile bir `check_screen`, altında olduğu ayarı bir kontrolden sonra yaptığı gibi geri koyar; iptal geri koymayı yarıda kesip cihazı karanlık modda ya da daha büyük bir yazıda bırakabiliyordu. Geri koymanın kendi 30 sn'si vardır; daha uzun süreni geri konmadı denir ve çağrı yanıt verir. Ayarlar arasında durdurulan kontrol, durdurmadan önce kontrol ettiklerini yanıtlar, ondan sonraki her ayar `not tried: stopped` olur.
 - Boş bir panelin iletisi, kişinin kendi uygulamalarından hiçbiri olmayan bir cihazdaki Uygulamalar paneli gibi, en dar halinden geniş bir Denetçi'de altında boş bir bant bırakmıyor artık: ileti en dar genişlikte ölçülüyor, orada alacağı satırları alıyordu.
 - Başka bir uygulama öndeyken bir appdyno penceresinde bir listenin satırına ilk tıklama, nereye düşerse düşsün satırı seçer, sözcüklerine bir tıklamanın yaptığı gibi: yanlarına ya da bir uygulamanın simgesine bir tıklama yalnızca appdyno'yu öne getiriyordu. Satırdaki bir düğme, alan ya da anahtar kendi tıklamasını korur; satırın menüsü ve ipucu, VoiceOver'ın sözcüklerinde bulduğu da eskisi gibidir.
+- Loglar panelinde uzun bir logda arama, log yeniden gösterilirken pencereyi artık tutmuyor: log gösterilene kopyalanıyordu ve 2.500 satır pencereyi yarım saniye tutuyordu. Artık bir kenarda yapılıp bütün olarak alınıyor.
 
 ## 1.5.4 - 2026-12-10
 
