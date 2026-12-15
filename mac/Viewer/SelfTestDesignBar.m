@@ -10,8 +10,8 @@
 static const double kDragSeconds = 1;
 /// A display's frame, at which a drag moves the slider and a live picture comes.
 static const double kFrameSeconds = 1.0 / 60;
-/// What was measured, the longest of six runs at -O2 in two sittings: 69.5, 9.7 and 9.0 ms; and a fifth more.
-static const double kLongListMs = 84, kDragMs = 12, kMovingMs = 11;
+/// What was measured, the longest of six runs at -O2 in two sittings: 69.5, 9.8 and 4.7 ms; and a fifth more.
+static const double kLongListMs = 84, kDragMs = 12, kMovingMs = 6;
 
 /// A mode chosen by a real click on its segment: each segment is as wide as its words and an equal margin.
 static void clickMode(MVWindow *window, MVDesignShow *show, MVDesignMode mode) {
