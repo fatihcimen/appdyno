@@ -303,7 +303,11 @@ static const double kSpinAfter = 0.1;
   [_shown setArray:done.shown];
   [_hits setArray:done.hits];
   [_made setArray:done.made];
-  [_text.textStorage setAttributedString:done.text];
+  // the storage made aside taken whole: set into the one shown, its runs were copied on the main thread, ahead of those
+  // that stood, and 2,500 lines held it half a second
+  NSTextContentStorage *content = _text.textContentStorage;
+  if (content) content.textStorage = done.text;
+  else [_text.layoutManager replaceTextStorage:done.text];
   if (top == NSNotFound) [_text scrollToEndOfDocument:nil];
   else [self showLineAtTop:top];
   NSArray *later = [_later copy];

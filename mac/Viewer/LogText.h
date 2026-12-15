@@ -33,9 +33,10 @@ NSAttributedString *MVLogLine(NSDictionary *line, MVLogLook *look, NSString *sou
 NSString *MVLogWords(NSDictionary *line);
 
 /// The log made from its lines under a search: its text, how long each line stands in it (none for one the search leaves
-/// out), how many times each holds what is sought, and each line as it reads with no search, where it was made.
+/// out), how many times each holds what is sought, and each line as it reads with no search, where it was made. Its text
+/// is a storage of its own, held by no view, for the pane to take whole.
 @interface MVLogMade : NSObject
-@property(nonatomic, readonly) NSAttributedString *text;
+@property(nonatomic, readonly) NSTextStorage *text;
 @property(nonatomic, readonly) NSArray<NSNumber *> *shown, *hits;
 @property(nonatomic, readonly) NSArray *made;
 @end

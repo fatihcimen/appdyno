@@ -113,7 +113,7 @@ NSAttributedString *MVLogLine(NSDictionary *line, MVLogLook *look, NSString *sou
 }
 
 @interface MVLogMade ()
-@property(nonatomic) NSAttributedString *text;
+@property(nonatomic) NSTextStorage *text;
 @property(nonatomic) NSArray<NSNumber *> *shown, *hits;
 @property(nonatomic) NSArray *made;
 @end
@@ -123,7 +123,8 @@ NSAttributedString *MVLogLine(NSDictionary *line, MVLogLook *look, NSString *sou
 
 MVLogMade *MVLogMake(NSArray<NSDictionary *> *lines, NSArray *made, NSString *sought, MVLogLook *look) {
   BOOL plain = !sought.length;
-  NSMutableAttributedString *all = [NSMutableAttributedString new];
+  NSTextStorage *all = [NSTextStorage new];
+  [all beginEditing];
   NSMutableArray<NSNumber *> *shown = [NSMutableArray arrayWithCapacity:lines.count], *hits = [NSMutableArray arrayWithCapacity:lines.count];
   NSMutableArray *kept = [made mutableCopy];
   for (NSUInteger i = 0; i < lines.count; i++) {
@@ -137,6 +138,7 @@ MVLogMade *MVLogMake(NSArray<NSDictionary *> *lines, NSArray *made, NSString *so
     [shown addObject:@(all.length - before)];
     [hits addObject:@(found)];
   }
+  [all endEditing];
   MVLogMade *done = [MVLogMade new];
   done.text = all;
   done.shown = shown;
