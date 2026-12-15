@@ -78,7 +78,7 @@ test('the latest releases come newest first, each with its date and first line',
 
 test("Markdown's code stays code, a link its words, and nothing else is markup", () => {
   assert.equal(
-    inline('a `x<y` and [the guide](docs/a.md), **bold** <b>'),
+    inline('a `x<y` and [the guide](docs/guides/clients.md), **bold** <b>'),
     'a <code>x&lt;y</code> and the guide, bold &lt;b&gt;',
   );
 });
