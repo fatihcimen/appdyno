@@ -105,14 +105,14 @@ static void checkForgetAndClear(NSMutableArray<NSDictionary *> *asked) {
   NSWindow *window = MVSettings.shared.window;
   NSUInteger before = asked.count;
   BOOL clicked = MVSettingsClick(@"figmaForget");
-  // a sheet slides in, and out, over passes of its own
-  for (int tries = 0; tries < 100 && !window.attachedSheet; tries++) MVPump(0.05);
-  NSWindow *sheet = window.attachedSheet;
+  double slid = 0;
+  NSWindow *sheet = MVSheetIn(window, &slid);
   BOOL waits = sheet && asked.count == before;
-  NSDictionary *sure = MVClickControl(sheet, MVFindControl(sheet.contentView, @"figmaForgetSure"), @"figmaForgetSure");
+  NSDictionary *sure = sheet.contentView ? MVClickControl(sheet, MVFindControl(sheet.contentView, @"figmaForgetSure"), @"figmaForgetSure") : nil;
+  // and slides out over passes of its own
   for (int tries = 0; tries < 100 && window.attachedSheet; tries++) MVPump(0.05);
   BOOL forgot = [asked.lastObject[@"do"] isEqual:@"forget"], gone = !window.attachedSheet;
-  MVCheck(@"figma: Forget asks first, and forgets only on the person's word, both by real clicks", clicked && waits && [sure[@"isIt"] boolValue] && forgot && gone, [NSString stringWithFormat:@"clicked %d, sheet %d, waits %d, sure %@, forgot %d, sheet gone %d", clicked, sheet != nil, waits, sure, forgot, gone]);
+  MVCheck(@"figma: Forget asks first, and forgets only on the person's word, both by real clicks", clicked && waits && [sure[@"isIt"] boolValue] && forgot && gone, [NSString stringWithFormat:@"clicked %d, sheet %d in place after %.0f ms, waits %d, sure %@, forgot %d, sheet gone %d", clicked, sheet != nil, slid, waits, sure, forgot, gone]);
   // a sheet left standing holds every click after it
   if (window.attachedSheet) [window endSheet:window.attachedSheet];
   told(NO, nil, 12, @{@"to": @"forget",

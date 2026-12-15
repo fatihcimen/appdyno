@@ -60,7 +60,7 @@ static NSDictionary *sheetOf(MVWindow *window) {
 
 static void checkQuestion(MVWindow *window, NSMutableArray<NSDictionary *> *said) {
   [window askApproval:question(@"q1")];
-  MVPump(0.3);
+  MVSheetIn(window.nsWindow, NULL);
   NSDictionary *sheet = sheetOf(window);
   NSString *words = sheet[@"words"];
   MVCheck(@"approval: the sheet names the client, the question, what is lost and on which device", [sheet[@"name"] isEqual:@"approval"] && [words containsString:@"Test Client asks you"] && [words containsString:@"Clear the data of dev.app?"] && [words containsString:@"All it keeps there is lost for good."] && [words containsString:@"Asked for manage_app clear on Fake Phone (emulator-5580)"], words);
@@ -86,7 +86,7 @@ static void checkQuestion(MVWindow *window, NSMutableArray<NSDictionary *> *said
                                                                                                           !window.nsWindow.attachedSheet,
           said.description);
   [window askApproval:question(@"q2")];
-  MVPump(0.3);
+  MVSheetIn(window.nsWindow, NULL);
   [window pokeClick:@"approvalDeny"];
   MVPump(0.3);
   MVCheck(@"approval: Deny says no under its id", [said.lastObject isEqual:@{@"op": @"done",
@@ -95,7 +95,7 @@ static void checkQuestion(MVWindow *window, NSMutableArray<NSDictionary *> *said
           said.description);
   [said removeAllObjects];
   [window askApproval:question(@"q3")];
-  MVPump(0.3);
+  MVSheetIn(window.nsWindow, NULL);
   [window askApproval:@{}];
   MVPump(0.3);
   MVCheck(@"approval: a question that goes takes its sheet, which answers nothing", !window.nsWindow.attachedSheet && said.count == 0, said.description);
@@ -104,7 +104,7 @@ static void checkQuestion(MVWindow *window, NSMutableArray<NSDictionary *> *said
 static void checkTurkish(MVWindow *window) {
   MVTestTurkish(YES);
   [window askApproval:question(@"q4")];
-  MVPump(0.3);
+  MVSheetIn(window.nsWindow, NULL);
   NSDictionary *sheet = sheetOf(window);
   [window askApproval:@{}];
   MVPump(0.2);

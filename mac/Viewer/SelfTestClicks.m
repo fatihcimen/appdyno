@@ -59,6 +59,20 @@ BOOL MVPumpUntil(double seconds, BOOL (^done)(void)) {
   return done();
 }
 
+NSWindow *MVSheetIn(NSWindow *window, double *_Nullable ms) {
+  double start = MVNowMs();
+  NSRect was = NSZeroRect;
+  while (MVNowMs() - start < 5000) {
+    MVPump(0.05);
+    NSWindow *sheet = window.attachedSheet;
+    NSRect now = sheet.isVisible ? sheet.frame : NSZeroRect;
+    if (!NSIsEmptyRect(now) && NSEqualRects(now, was)) break;
+    was = now;
+  }
+  if (ms) *ms = MVNowMs() - start;
+  return window.attachedSheet;
+}
+
 void MVPumpUntilOpen(MVHub *hub) {
   MVPumpUntil(5, ^BOOL {
     return hub.opened && !MVPassesDue();
