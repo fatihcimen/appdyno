@@ -1,5 +1,5 @@
-// The Apps pane as a person reads it: a system app's row says no version of the system's, and Install's checkbox
-// stands under Install, at the column's edge.
+// The Apps pane as a person reads it: a system app's row says no version of the system's, Install's checkbox stands
+// under Install, at the column's edge, and ⌘F puts the keyboard in its filter.
 #import "AppsPane.h"
 #import "SelfTest.h"
 #import "Wait.h"
@@ -53,4 +53,11 @@ void MVCheckAppsRead(MVWindow *window) {
   NSView *fresh = MVFindControl(window.inspector.apps, @"appFresh"), *install = MVFindControl(window.inspector.apps, @"appInstall");
   NSRect box = [fresh convertRect:fresh.bounds toView:window.inspector.apps], under = [install convertRect:install.bounds toView:window.inspector.apps];
   MVCheck(@"apps: Fresh install stands under Install, at the column's edge, as wide as its words", fabs(NSMinX(box) - NSMinX(under)) < 2 && NSWidth(box) < NSWidth(window.inspector.apps.bounds) - 20, [NSString stringWithFormat:@"%@ under %@", NSStringFromRect(box), NSStringFromRect(under)]);
+  // Find, from the menu or its key: the keyboard in the filter, as a key typed anywhere else is the device's
+  NSSearchField *filter = [window.inspector.apps valueForKey:@"_filter"];
+  [window.nsWindow makeFirstResponder:nil];
+  [window perform:@"find"];
+  MVPump(0.1);
+  MVCheck(@"find: with Apps shown, ⌘F puts the keyboard in its filter", filter.currentEditor != nil && window.nsWindow.firstResponder == filter.currentEditor, NSStringFromClass([window.nsWindow.firstResponder class]));
+  [window.nsWindow makeFirstResponder:nil];
 }
