@@ -263,7 +263,8 @@ static NSString *stateWords(NSDictionary *m) {
   // two criteria's names and how sure: cut in its middle, the line under lost the end of one and the start of the other.
   // Each part is a chip of its own under the finding's words, as a person reads one at a glance
   row.wraps = row.chips = YES;
-  row.help = [@[row.title, row.detail, MVFormat(@"Finding %@", @[[f[@"id"] description] ?: @""])] componentsJoinedByString:@"\n"];
+  // under the pointer, what the row does not show: its id, as an agent names it. Its words and chips wrap whole
+  row.help = MVFormat(@"Finding %@", @[[f[@"id"] description] ?: @""]);
   row.symbol = kSure[sure][2];
   // a failure that is certain is red; one likely, or a person's to check, is orange: each with a symbol of its own
   row.tint = sure == 0 && [f[@"outcome"] isEqual:@"failed"] ? MVRed() : MVOrange();
