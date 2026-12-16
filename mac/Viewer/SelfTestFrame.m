@@ -339,6 +339,7 @@ static void checkMenuBar(void) {
   NSMenuItem *turn = [device itemAtIndex:[device indexOfItemWithRepresentedObject:@"rotateLeft"]];
   [hub control:turn];
   MVCheck(@"menu bar: with a device chosen, its items go to it, and Start says Shut Down", [hub validateMenuItem:turn] && [window.asked isEqual:@[@"rotateLeft"]] && [hub validateMenuItem:[device itemAtIndex:0]] && [[device itemAtIndex:0].title isEqual:MVWord(@"Shut Down")], [window.asked componentsJoinedByString:@" "]);
+  [window leave];
 }
 
 /// More's items, fired by the menu itself, on a window of its own and on one in a room: no menu opens here, as one would on
@@ -347,7 +348,8 @@ static void checkMenus(void) {
   MVHub *hub = MVOpenHub(NO);
   NSArray *controls = @[@"back", @"home", @"appSwitch", @"lock", @"rotateLeft", @"rotateRight", @"copy"];
   NSArray *names = @[@"rotateLeft", @"rotateRight", @"copy", @"zoomIn"];
-  for (MVAskedWindow *window in @[[MVAskedWindow new], [[MVAskedWindow alloc] initInRoom:hub.room]]) {
+  MVAskedWindow *inRoom = [[MVAskedWindow alloc] initInRoom:hub.room];
+  for (MVAskedWindow *window in @[[MVAskedWindow new], inRoom]) {
     window.asked = [NSMutableArray array];
     window.behind = YES;
     [window configure:@{@"title": @"menus",
@@ -359,6 +361,8 @@ static void checkMenus(void) {
     [frame performActionForItemAtIndex:[frame indexOfItemWithRepresentedObject:@"rotateLeft"]];
     MVCheck(@"menus: and so does an item of the frame's own menu", [window.asked isEqual:@[@"rotateLeft"]], [window.asked componentsJoinedByString:@" "]);
   }
+  // out of the room, as a device's going takes it: left in it, it and its Inspector outlived the hub
+  [inRoom leave];
 }
 
 static void checkHubChoice(void) {

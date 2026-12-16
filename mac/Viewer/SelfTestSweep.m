@@ -162,6 +162,7 @@ static void sweepHub(NSAppearanceName appearance, NSSize size) {
   look(window, @"welcome");
   [hub skipWelcome:nil];
   MVTapEmits(nil);
+  [room leave];
   [window orderOut:nil];
 }
 

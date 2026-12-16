@@ -393,6 +393,7 @@ static void checkBarTitle(NSString *check, NSDictionary *device, NSSize size) {
   NSView *capsule = [window.bar buttonNamed:@"status"];
   double titleEnd = NSMaxX([about convertRect:about.bounds toView:nil]), capsuleStart = NSMinX([capsule convertRect:capsule.bounds toView:nil]);
   MVCheck(check, !cut.count && titleEnd <= capsuleStart, [NSString stringWithFormat:@"%@; the title ends at %.0f, the capsule starts at %.0f", [cut componentsJoinedByString:@"|"], titleEnd, capsuleStart]);
+  [window leave];
   [hub.room.window orderOut:nil];
 }
 

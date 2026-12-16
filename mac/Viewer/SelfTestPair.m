@@ -38,6 +38,7 @@ static void checkRoomPair(void) {
   [one leave];
   [two showSide];
   MVCheck(@"room pair: a device alone says nothing of a side", second.hidden, nil);
+  [two leave];
 }
 
 static void checkPair(void) {

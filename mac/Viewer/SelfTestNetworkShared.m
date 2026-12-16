@@ -426,6 +426,7 @@ static void checkHubCloses(void) {
   MVCheck(@"close: the hub closed, or the app quit, asks before it ends an agent's rule on the window's capture, Tools standing or not, and Cancel keeps all", !closes && !quits && [asked containsObject:@"Stopping also ends 1 rule. Save its requests as a HAR file to keep them."] && [quitting isEqual:asked] && ![[sent valueForKey:@"name"] containsObject:@"networkStop"], [NSString stringWithFormat:@"%d %d %@ / %@", closes, quits, [asked componentsJoinedByString:@" | "], [quitting componentsJoinedByString:@" | "]]);
   [pane show:capture(@[], @{})];
   MVCheck(@"close: and with nothing another made on it, the hub closes at once", [(id<NSWindowDelegate>)hub windowShouldClose:window] && MVCapturesClose(window), nil);
+  [room leave];
   [window orderOut:nil];
 }
 
