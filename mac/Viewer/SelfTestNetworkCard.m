@@ -172,7 +172,7 @@ void MVCheckNetworkKept(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sen
                @"entries": left,
                @"total": @1}];
   [sent removeAllObjects];
-  MVPokeListRow([pane valueForKey:@"_list"], @"GET /kept");
+  MVChooseRowForSetUp([pane valueForKey:@"_list"], @"GET /kept");
   MVPump(0.1);
   [pane choose:@"networkSave"];
   [pane choose:@"networkReal"];

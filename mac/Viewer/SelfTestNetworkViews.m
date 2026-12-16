@@ -285,7 +285,7 @@ void MVCheckNetworkHar(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSD
   MVCheck(@"har: its requests stand in the list, its row named by the file with Close, and nothing of a capture offered", pane.rows.count == 2 && [state.accessibilityLabel isEqual:named] && [go.title isEqual:MVWord(@"Close")] && MVStands(go, MVNetworkTop(pane)) && quiet && !pane.note.length, seen);
   MVCheck(@"har: what the pane knows of the capture under it stands, so that a window that closes still asks before it ends another's rule", [[pane valueForKey:@"_capturing"] isEqual:@"probe"] && [[pane valueForKey:@"_othersRules"] boolValue], nil);
   [sent removeAllObjects];
-  MVPokeListRow([pane valueForKey:@"_list"], @"POST /login");
+  MVChooseRowForSetUp([pane valueForKey:@"_list"], @"POST /login");
   MVPump(0.1);
   NSDictionary *asked = @{@"op": @"control",
                           @"name": @"networkDetail",

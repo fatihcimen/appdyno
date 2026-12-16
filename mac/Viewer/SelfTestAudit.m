@@ -222,8 +222,10 @@ void MVCheckAudit(MVWindow *window, NSMutableArray<NSDictionary *> *sent) {
   MVCheck(@"audit: the platform's guidance and what was not tested open as they are chosen, each criterion by its name", [titles containsObject:MVCapitalized(MVFindingWords(@"30×30 dp"))] && [pane.rows[[titles indexOfObject:MVCapitalized(MVFindingWords(@"30×30 dp"))]].detail hasPrefix:MVCapitalized(MVSentence(@"under 48 dp"))] && [titles containsObject:@"1.2.1 Audio-only and Video-only (Prerecorded)"] && [titles containsObject:@"2.4.2 Page Titled"], [titles componentsJoinedByString:@"|"]);
   NSView *wholeCard = [pane valueForKey:@"_card"];
   MVCheck(@"audit: with none chosen, no card stands under the list", wholeCard.hidden, nil);
-  MVPokeListRow([pane valueForKey:@"_list"], @"“Faint text”");
+  MVList *findings = [pane valueForKey:@"_list"];
+  if (!MVPokeListRow(findings, @"“Faint text”")) MVChooseRowForSetUp(findings, @"“Faint text”");
   MVPump(0.1);
+  MVCheckRowClick(@"audit: a real click on a finding's row chooses it", [findings.selected.title isEqual:MVWord(@"“Faint text”")], findings.selected.title);
   NSString *whole = [NSString stringWithFormat:@"%@\n%@", [[pane valueForKey:@"_cardTitle"] stringValue], [[pane valueForKey:@"_cardWords"] stringValue]];
   NSArray<NSString *> *wholeWants = @[@"1.4.3 Contrast (Minimum)", [NSString stringWithFormat:@"%@ · %@", MVWord(@"Failed"), MVWord(@"Likely")], MVCapitalized(MVFindingWords(@"1.6671:1 #C8C8C8 on #FFFFFF")), MVFormat(@"On the element %@", @[@"“Faint text”"]), MVFormat(@"Search the source for %@", @[@"id/a11y_faint"]), MVFormat(@"Also misses, as advice: %@", @[@"1.4.6 Contrast (Enhanced)"])];
   MVCheck(@"audit: one chosen is marked where it stands on the picture, and said whole under the list: what it fails, how bad, what is wrong, where and what to search the source for", [marked.lastObject isEqual:rect] && !wholeCard.hidden && [[whole componentsSeparatedByString:@"\n"] isEqual:wholeWants], [NSString stringWithFormat:@"%@ / %@", whole, [marked description]]);

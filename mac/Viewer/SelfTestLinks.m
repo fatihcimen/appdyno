@@ -98,8 +98,11 @@ static void checkAnswers(MVLinkPane *pane, NSMutableArray<NSDictionary *> *sent)
   NSRect at = [mark convertRect:mark.bounds toView:pane];
   MVCheck(@"links: an answer reads from the pane's edge, its mark beside its words", NSMinX(at) < 2 && NSWidth(at) < 20, NSStringFromRect(at));
   [sent removeAllObjects];
-  MVPokeListRow([pane valueForKey:@"_recent"], @"https://example.test/item/7");
+  // the one real click the recent links take here; where macOS posts none, the link is chosen for what follows
+  MVList *recent = [pane valueForKey:@"_recent"];
+  if (!MVPokeListRow(recent, @"https://example.test/item/7")) MVChooseRowForSetUp(recent, @"https://example.test/item/7");
   MVPump(0.2);
+  MVCheckRowClick(@"links: a real click on a recent link chooses it", [recent.selected.title isEqual:@"https://example.test/item/7"], recent.selected.title);
   MVPressReturn(pane.window);
   MVCheck(@"links: a recent link chosen opens again with Return", [sent.lastObject[@"url"] isEqual:@"https://example.test/item/7"], [sent.lastObject description]);
   [pane show:@{@"op": @"answer",
@@ -144,7 +147,7 @@ static void checkAnswers(MVLinkPane *pane, NSMutableArray<NSDictionary *> *sent)
   [pane show:@{@"op": @"answer",
                @"name": @"openLink",
                @"suggested": @[@{@"url": @"app://", @"kind": @"scheme"}, @{@"url": @"https://example.test/order*", @"kind": @"filter"}, @{@"url": @"https://example.test", @"kind": @"domain", @"state": @"verified"}]}];
-  MVPokeListRow([pane valueForKey:@"_recent"], @"https://example.test/order*");
+  MVChooseRowForSetUp([pane valueForKey:@"_recent"], @"https://example.test/order*");
   MVPump(0.2);
   NSTextField *field = [pane valueForKey:@"_field"];
   MVCheck(@"links: one chosen stands in the field, a filter's star left for a person to fill", [field.stringValue isEqual:@"https://example.test/order"], field.stringValue);

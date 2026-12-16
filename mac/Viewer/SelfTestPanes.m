@@ -208,11 +208,11 @@ static void checkNetwork(MVWindow *window) {
   MVList *latest = [pane.side valueForKey:@"_latest"];
   NSArray *keys = [latest.rows valueForKey:@"key"];
   MVCheck(@"network: its summary in the Inspector lists the latest requests, the newest first, and reads the device", [keys isEqual:@[@"2", @"1"]] && MVStands(latest, window.inspector) && pane.watching, [keys componentsJoinedByString:@" "]);
-  // as a person clicks its row, or by its action where a test's click reaches no table
-  MVPokeListRow(latest, @"GET /one");
+  // as a person clicks its row; where macOS posts no click, chosen for what comes after
+  if (!MVPokeListRow(latest, @"GET /one")) MVChooseRowForSetUp(latest, @"GET /one");
   MVPump(0.2);
   NSString *chosen = [[pane valueForKey:@"_list"] selected].key;
-  MVCheck(@"network: a request clicked in the summary opens the window on it, its card beside the list", pane.home.isVisible && [chosen isEqual:@"1"] && pane.detail.length, chosen);
+  MVCheckRowClick(@"network: a request clicked in the summary opens the window on it, its card beside the list", pane.home.isVisible && [chosen isEqual:@"1"] && pane.detail.length, chosen);
   [pane.home performClose:nil];
   checkLargeSummary(window, pane);
   [pane show:@{@"op": @"network",
@@ -228,8 +228,17 @@ static void wordsIn(NSView *view, NSMutableArray<NSString *> *words) {
 }
 
 /// An app's row clicked by a real click, as the device suites click it in a window that is never key: what its answer said.
-/// On a Mac that gives no leave to click, the row is chosen as the click would have, for what the checks after it read.
+/// Where macOS posts no click of this process, nil, and the row is chosen by the list for what the checks after it read,
+/// which claim no click: by its key, as an app's name is no word to put in Turkish.
 static NSDictionary *_Nullable clickApp(MVWindow *window, NSString *app) {
+  if (!MVMayClick()) {
+    // the pane's buttons come a pass at a time once it is first in a window: Quit stands once they have come
+    MVPumpUntil(2, ^BOOL {
+      return !MVPassesDue();
+    });
+    [(MVList *)[window.inspector.apps valueForKey:@"_apps"] selectKey:app];
+    return nil;
+  }
   __block NSDictionary *said;
   MVTapEmits(^(NSDictionary *message) {
     if ([message[@"op"] isEqual:@"clicked"]) said = message;
@@ -239,7 +248,6 @@ static NSDictionary *_Nullable clickApp(MVWindow *window, NSString *app) {
     return said != nil;
   });
   MVTapEmits(nil);
-  if (!MVMayClick()) [(MVList *)[window.inspector.apps valueForKey:@"_apps"] selectKey:app];
   return said;
 }
 
@@ -281,8 +289,7 @@ static void checkApps(MVWindow *window) {
   NSDictionary *said = clickApp(window, @"dev.appdyno.fixture");
   NSButton *quit = MVFindControl(window.nsWindow.contentView, @"appQuit");
   NSString *clicked = [NSString stringWithFormat:@"%@; Quit %d, key %d, then %d", said, quit.enabled, key, window.nsWindow.isKeyWindow];
-  if (!MVMayClick()) MVSkip(@"apps: a real click on an app's row of a window that is not key chooses it, its answer says so, and Quit can quit it", MVClicksRefusedWhy);
-  else MVCheck(@"apps: a real click on an app's row of a window that is not key chooses it, its answer says so, and Quit can quit it", quit.enabled && [said[@"chosen"] isEqual:@YES] && window.nsWindow.isKeyWindow == key, clicked);
+  MVCheckRowClick(@"apps: a real click on an app's row of a window that is not key chooses it, its answer says so, and Quit can quit it", quit.enabled && [said[@"chosen"] isEqual:@YES] && window.nsWindow.isKeyWindow == key, clicked);
   [window.inspector showApps:@{@"apps": apps, @"note": @"Launched appdyno fixture"}];
   MVCheck(@"apps: and stays chosen as the list comes again after a launch", quit.enabled, nil);
   // the list was asked for once and never again: an app installed since never showed, nor went once removed

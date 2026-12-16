@@ -71,7 +71,8 @@ static void checkFits(CGFloat wide, NSString *name, NSView * (^make)(void)) {
 }
 
 static void checkPlace(MVHub *hub) {
-  MVPokeRow(hub, @"Goals");
+  // where macOS posts no click, Goals is chosen for what is read of it after
+  if (!MVPokeRow(hub, @"Goals")) MVChooseHubRowForSetUp(hub, @"Goals");
   // the room is taken at once, but past its first goals a card is placed a pass after another: a hosted runner came to
   // the last after a fixed 0.2 s had ended, and the cards and the flow panel after them read as none
   MVPumpUntil(5, ^BOOL {
@@ -164,7 +165,7 @@ static void checkSteps(MVHub *hub) {
   MVCheck(@"steps: Close Goal asks for it, on the device it stands beside", [asked()[@"do"] isEqual:@"close"] && [asked()[@"serial"] isEqual:@"v"], asked().description);
   [hub showPath:@{@"serial": @"v"}];
   MVCheck(@"steps: a device with no goal has no steps beside it", ((MVRoomView *)hub.room).path == nil, nil);
-  MVPokeRow(hub, @"Goals");
+  MVChooseHubRowForSetUp(hub, @"Goals");
   MVPump(0.2);
   [hub showPath:@{@"serial": @"u", @"view": goal(2)}];
   MVCheck(@"steps: a goal told of while a place stands takes no one from it", [hub.placeShown isKindOfClass:MVGoalsPane.class], nil);
@@ -187,7 +188,7 @@ void MVCheckPaths(void) {
   MVCheck(@"goals: a device chosen has no steps beside it until the parent tells of its goal", [hub.chosen isEqual:@"u"] && ((MVRoomView *)hub.room).path == nil, hub.chosen);
   checkPlace(hub);
   checkSteps(hub);
-  MVPokeRow(hub, @"Help");
+  MVChooseHubRowForSetUp(hub, @"Help");
   MVPump(0.2);
   [hub pokeClick:@"followGoal:1"];
   MVPump(0.2);

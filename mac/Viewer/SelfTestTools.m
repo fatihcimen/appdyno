@@ -74,7 +74,8 @@ void MVCheckTools(MVHub *hub) {
     if (![what isEqual:@"list"] && ![what isEqual:@"apps"] && ![what isEqual:@"pool"] && !([what isEqual:@"connect"] && ![message[@"fresh"] boolValue])) [gAsked addObject:message];
   });
   MVToolsPane *tools = hub.toolsPane;
-  MVPokeRow(hub, @"Tools");
+  // where macOS posts no click, Tools is chosen for what is read of it after
+  if (!MVPokeRow(hub, @"Tools")) MVChooseHubRowForSetUp(hub, @"Tools");
   MVPump(0.2);
   MVCheckRowClick(@"tools: a real click on its row takes the room", hub.placeShown == tools, nil);
   [tools chooseApp:@"" folder:@""];

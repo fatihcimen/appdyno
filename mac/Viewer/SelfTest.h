@@ -317,11 +317,18 @@ MVHub *MVOpenHub(BOOL poses);
 /// Return, as the keyboard sends it, to whatever has the window's keyboard.
 void MVPressReturn(NSWindow *window);
 @class MVHub, MVList;
-/// A row of a list by a real click, or, where macOS posts no click of this process, chosen as that click would: a list's,
-/// or the Network window's table, which take the same calls.
-void MVPokeListRow(id list, NSString *title);
+/// A real click on the row of that title, for a check that claims it, read by MVCheckRowClick: in a list, or the Network
+/// window's table, which take the same calls. NO where macOS posts no click of this process, and nothing is chosen; NO,
+/// and a failure, where no row has that title.
+BOOL MVPokeListRow(id list, NSString *title);
 /// The same on the hub's sidebar.
-void MVPokeRow(MVHub *hub, NSString *title);
+BOOL MVPokeRow(MVHub *hub, NSString *title);
+/// The row of that title chosen for what a check reads after it, by the list's own calls and no click: a list whose rows
+/// are pressed, as the hub's are, by its press; any other by its choosing. No check that reads it claims a click. A
+/// failure where no row has that title.
+void MVChooseRowForSetUp(id list, NSString *title);
+/// The same on the hub's sidebar.
+void MVChooseHubRowForSetUp(MVHub *hub, NSString *title);
 /// The hub's window, or the sheet on it, as its parts: each one's words, as a snapshot gives them.
 NSArray<NSDictionary *> *MVHubParts(MVHub *hub);
 @class MVNetworkPane, MVWindow;

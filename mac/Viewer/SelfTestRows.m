@@ -1,5 +1,5 @@
 // A row of a list in a device's window or its Network window, and an item of the Network pane's menu, chosen by a message: in the test build
-// alone, for what looks at a pane with a row chosen in it. A table in a window kept behind takes a test's click on some versions of macOS and not on others.
+// alone, for what looks at a pane with a row chosen in it, by the list's own calls and no click.
 #import "SelfTest.h"
 #import "Viewer.h"
 #import "Window.h"
@@ -49,7 +49,7 @@ static void typeIn(NSView *view, NSString *name, NSString *words) {
   if (!title) return [self pokeOrRow:m];
   // the window's table before the summary's latest, which lists the same
   id list = (network ? listWith(network.contentView, title) : nil) ?: listWith(shown.nsWindow.contentView, title);
-  if (list) MVPokeListRow(list, title);
+  if (list) MVChooseRowForSetUp(list, title);
   MVEmit(@{@"op": @"clicked", @"name": title, @"found": @(list != nil)});
 }
 

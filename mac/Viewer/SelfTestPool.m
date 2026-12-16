@@ -270,7 +270,7 @@ void MVCheckPool(void) {
   MVHub *hub = MVOpenHub(NO);
   [hub show:@{@"devices": @[]}];
   MVPump(0.2);
-  MVPokeRow(hub, @"Tools");
+  MVChooseHubRowForSetUp(hub, @"Tools");
   MVPump(0.2);
   // Tools shows its sections a few a pass, later on a busy Mac: the pool's stands before it is looked for
   NSView *content = hub.room.window.contentView;
@@ -286,7 +286,7 @@ void MVCheckPool(void) {
   checkLanes(hub, tools);
   checkFits(hub);
   [gAsked removeAllObjects];
-  MVPokeRow(hub, @"Help");
+  MVChooseHubRowForSetUp(hub, @"Help");
   MVPump(0.2);
   watch = [gAsked filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"do == 'pool'"]].lastObject;
   MVCheck(@"pool: and to stop once it has left", watch && ![watch[@"watch"] boolValue], watch.description);

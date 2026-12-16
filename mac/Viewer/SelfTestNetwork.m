@@ -235,8 +235,10 @@ static void checkRequest(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
                                    MVNetworkRequest(8, @"POST", @"https://b.test/pay", 500, 9)];
   [pane show:probing(two, @{})];
   [sent removeAllObjects];
-  MVPokeListRow(list, @"GET /x");
+  // the one real click the Network window's table takes here; where macOS posts none, the row is chosen for what follows
+  if (!MVPokeListRow(list, @"GET /x")) MVChooseRowForSetUp(list, @"GET /x");
   MVPump(0.1);
+  MVCheckRowClick(@"request: a real click on its row in the Network window chooses it", [list.selected.key isEqual:@"7"], list.selected.key);
   NSDictionary *asked = @{@"op": @"control",
                           @"name": @"networkDetail",
                           @"id": @7};
@@ -329,7 +331,7 @@ static void checkRequest(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
   MVPump(0.1);
   MVCheck(@"capture: the requests stand first, and the rules in their place when asked for", pane.rules.hidden && !list.hidden, nil);
   // a probe's requests are read again every 3 s; past the most a read holds, the oldest go and every place moves
-  MVPokeListRow(list, @"POST /pay");
+  MVChooseRowForSetUp(list, @"POST /pay");
   MVPump(0.1);
   [pane show:probing(@[MVNetworkRequest(8, @"POST", @"https://b.test/pay", 500, 9), MVNetworkRequest(9, @"GET", @"https://a.test/z", 200, 9)], @{})];
   MVCheck(@"request: the one chosen stays open as requests come and go", [pane.detail hasPrefix:@"POST https://b.test/pay"] && [list.selected.key isEqual:@"8"], pane.detail);
@@ -350,7 +352,7 @@ static void checkStopped(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
   MVCheck(@"stopped: the requests stay with the words that narrow them, and the row says when it stopped and offers Start", pane.rows.count == 2 && MVStands(pane.filter, MVNetworkTop(pane)) && [state.stringValue hasPrefix:MVFormat(@"Stopped at %@", @[@""])] && [state.stringValue hasSuffix:@" · 2 requests"] && [go.title isEqual:MVWord(@"Start")] && MVStands(go, [pane valueForKey:@"_captureRow"]), state.stringValue);
   pane.filter.words = @"pay";
   MVCheck(@"stopped: and those words still narrow the list", [MVNetworkTitles(pane) isEqual:@"POST /pay"], MVNetworkTitles(pane));
-  MVPokeListRow([pane valueForKey:@"_list"], @"POST /pay");
+  MVChooseRowForSetUp([pane valueForKey:@"_list"], @"POST /pay");
   MVPump(0.1);
   [sent removeAllObjects];
   [pane choose:@"networkSave"];

@@ -94,7 +94,7 @@ static void checkRepeat(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
                                @"url": @"https://shop.test/v1/order",
                                @"status": @201,
                                @"ms": @40}]}];
-  MVPokeListRow(list, @"POST /v1/order");
+  MVChooseRowForSetUp(list, @"POST /v1/order");
   MVPump(0.1);
   [sent removeAllObjects];
   [pane choose:@"networkRepeat"];
@@ -193,7 +193,7 @@ void MVCheckNetworkHeld(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
                                                                                                                                 @"answer": @YES}]],
           sent.description);
   [sent removeAllObjects];
-  MVPokeListRow(list, @"POST /v1/charge");
+  MVChooseRowForSetUp(list, @"POST /v1/charge");
   MVPump(0.1);
   NSDictionary *asked = @{@"op": @"control",
                           @"name": @"networkHeld",

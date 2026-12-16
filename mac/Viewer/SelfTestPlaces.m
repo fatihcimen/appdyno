@@ -148,7 +148,8 @@ static void checkServer(MVHub *hub) {
 
 static void checkHelp(MVHub *hub) {
   NSSplitViewItem *inspector = ((MVRoomView *)hub.room).slot.item;
-  MVPokeRow(hub, @"Help");
+  // where macOS posts no click, Help is chosen for what is read of it after
+  if (!MVPokeRow(hub, @"Help")) MVChooseHubRowForSetUp(hub, @"Help");
   MVPump(0.2);
   MVCheckRowClick(@"help: a real click on its row takes the room", [hub.placeShown isKindOfClass:MVHelpPane.class], nil);
   MVCheck(@"help: it has no Inspector beside it", inspector.collapsed, nil);
@@ -191,7 +192,7 @@ static void checkSidebar(MVHub *hub) {
   [hub show:@{@"devices": @[off, up]}];
   MVPump(0.3);
   MVCheck(@"sidebar: a list changing behind a place leaves it standing", hub.placeShown != nil && hub.chosen == nil, nil);
-  MVPokeRow(hub, @"Another Simulator");
+  MVChooseHubRowForSetUp(hub, @"Another Simulator");
   MVPump(0.3);
   MVCheck(@"sidebar: a device takes the room back, with its Inspector", hub.placeShown == nil && [hub.chosen isEqual:@"u"] && !inspector.collapsed, hub.chosen);
 }
@@ -233,7 +234,7 @@ void MVCheckPlaces(void) {
   MVHub *hub = MVOpenHub(NO);
   [hub show:@{@"devices": @[]}];
   MVPump(0.2);
-  MVPokeRow(hub, @"AI Clients");
+  if (!MVPokeRow(hub, @"AI Clients")) MVChooseHubRowForSetUp(hub, @"AI Clients");
   MVPump(0.2);
   MVCheckRowClick(@"clients: a real click on its row takes the room", [hub.placeShown isKindOfClass:MVClientsPane.class], nil);
   [hub showClients:fixture()];

@@ -154,25 +154,42 @@ void MVCheckClickAnswer(void) {
   [window close];
 }
 
-void MVPokeListRow(id list, NSString *title) {
-  NSArray<MVRow *> *rows = [list rows];
-  NSUInteger at = [[rows valueForKey:@"title"] indexOfObject:MVWord(title)];
-  if (at == NSNotFound) return;
+/// The place of the row of that title in `list`; NSNotFound, and a failure that names the list, where none has it.
+static NSUInteger rowTitled(id list, NSString *title) {
+  NSUInteger at = [[[list rows] valueForKey:@"title"] indexOfObject:MVWord(title)];
+  if (at == NSNotFound) MVCheck([NSString stringWithFormat:@"rows: a row titled %@ stands in its list", MVWord(title)], NO, [NSString stringWithFormat:@"no row titled %@ in %@, in %@", MVWord(title), NSStringFromClass([list class]), [list window].title ?: @"no window"]);
+  return at;
+}
+
+BOOL MVPokeListRow(id list, NSString *title) {
+  NSUInteger at = rowTitled(list, title);
+  if (at == NSNotFound || !MVMayClick()) return NO;
   NSWindow *window = [list window];
   [window layoutIfNeeded];
   [window displayIfNeeded];
-  if (MVMayClick()) return MVRealClick(window, [list pointOfRow:at]);
-  // where macOS posts no click of this process, what a click on a row of a list does; the table's own choosing, which
-  // its click would have set off; on the row already chosen, the table's action
-  void (^clicked)(MVRow *) = [list isKindOfClass:MVList.class] ? ((MVList *)list).onClick : nil;
-  if (clicked) return clicked(rows[at]);
-  void (^chosen)(MVRow *) = [list respondsToSelector:@selector(onClickChosen)] ? [list onClickChosen] : nil;
-  if ([[[list selected] key] isEqual:rows[at].key] && chosen) return chosen(rows[at]);
-  [list selectKey:rows[at].key];
+  MVRealClick(window, [list pointOfRow:at]);
+  return YES;
 }
 
-void MVPokeRow(MVHub *hub, NSString *title) {
-  MVPokeListRow([hub valueForKey:@"_list"], title);
+BOOL MVPokeRow(MVHub *hub, NSString *title) {
+  return MVPokeListRow([hub valueForKey:@"_list"], title);
+}
+
+void MVChooseRowForSetUp(id list, NSString *title) {
+  NSUInteger at = rowTitled(list, title);
+  if (at == NSNotFound) return;
+  MVRow *row = [list rows][at];
+  // laid out and drawn as a person would see it first; the keyboard left where it was, as a pane moves it on a choice
+  NSWindow *window = [list window];
+  [window layoutIfNeeded];
+  [window displayIfNeeded];
+  void (^pressed)(MVRow *) = [list isKindOfClass:MVList.class] ? ((MVList *)list).onClick : nil;
+  if (pressed) return pressed(row);
+  [list selectKey:row.key];
+}
+
+void MVChooseHubRowForSetUp(MVHub *hub, NSString *title) {
+  MVChooseRowForSetUp([hub valueForKey:@"_list"], title);
 }
 
 void MVCheckRowClick(NSString *name, BOOL ok, NSString *_Nullable detail) {

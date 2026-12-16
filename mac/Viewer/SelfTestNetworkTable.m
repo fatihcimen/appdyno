@@ -165,7 +165,7 @@ void MVCheckNetworkTable(MVWindow *window, MVNetworkPane *pane) {
   NSMutableArray<NSDictionary *> *many = [NSMutableArray array];
   for (NSInteger i = 0; i < 60; i++) [many addObject:item(100 + i, i, i)];
   [pane show:MVNetworkProbing(many)];
-  MVPokeListRow(list, @"GET /v1/items/40");
+  MVChooseRowForSetUp(list, @"GET /v1/items/40");
   MVPump(0.2);
   [home layoutIfNeeded];
   NSRect chosen = [table rectOfRow:table.selectedRow];
