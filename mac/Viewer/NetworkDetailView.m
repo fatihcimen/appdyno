@@ -102,7 +102,7 @@ static const double kWellRound = 9, kWellInset = 10, kWordsWide = 360;
     scroll.drawsBackground = NO;
     scroll.autohidesScrollers = YES;
     _kind = MVContentText(@"", MVStyleSub);
-    _kind.font = [NSFont monospacedDigitSystemFontOfSize:10 weight:NSFontWeightRegular];
+    _kind.font = MVPaneDigits(11, NSFontWeightRegular);
     _none = MVWrappedText(@"", MVStyleCallout);
     _none.textColor = MVQuietColor();
     _none.alignment = NSTextAlignmentCenter;
@@ -156,6 +156,7 @@ static const double kWellRound = 9, kWellInset = 10, kWordsWide = 360;
 
 /// The text size chosen again: the same words set again in it, which keeping them as they were would not.
 - (void)takeTextSize {
+  _kind.font = MVPaneDigits(11, NSFontWeightRegular);
   [_text.textStorage setAttributedString:[NSAttributedString new]];
   [self fill];
 }

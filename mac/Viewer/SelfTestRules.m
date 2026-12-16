@@ -1,12 +1,11 @@
-// The Mac's own rules the sweep holds each surface to besides whole words and named controls: a control a pointer is sure
-// to land on, words as the Mac writes them, and progress beside what says it waits. What broke a rule before 1.6 is known
-// by name and leaves its list as it is fixed. And a surface's picture, with its labels beside it, where one is asked for.
+// The Mac's own rules the sweep holds each surface to besides whole words and named controls: its sizes, SelfTestSizes.m's,
+// words as the Mac writes them, and progress beside what says it waits. What broke a rule before 1.6 is known by name and
+// leaves its list as it is fixed. And a surface's picture, with its labels beside it, where one is asked for.
 #import "SelfTest.h"
+#import "SelfTestSizes.h"
 #import "Window.h"
 
-/// Each control found under 20×20 points, by its surface and name, with the size it had; each button's words not in
-/// title case and each tooltip over 75 characters, by surface, in English.
-static NSMutableDictionary<NSString *, NSString *> *gSmall;
+/// Each button's words not in title case and each tooltip over 75 characters, by surface, in English.
 static NSMutableOrderedSet<NSString *> *gWords;
 /// Each surface whose words say it waits with no progress in sight, with those words.
 static NSMutableOrderedSet<NSString *> *gWaits;
@@ -14,20 +13,6 @@ static NSMutableOrderedSet<NSString *> *gWaits;
 static NSMutableOrderedSet<NSString *> *gPartial, *gStuck;
 /// Each surface's sentences as its English windows said them, and as its Turkish ones did.
 static NSMutableDictionary<NSString *, NSMutableSet<NSString *> *> *gSaidIn[2];
-
-/// Every control a person clicks that is under 20×20 points, the least a pointer is sure to land on (AX1). A button with
-/// words is clicked on its words too, and is judged with them.
-static void small(NSView *view, NSString *surface) {
-  // a search field's own buttons are the system's, drawn at the size it gives every search field
-  if (view.isHiddenOrHasHiddenAncestor || [view isKindOfClass:NSSearchField.class]) return;
-  // an outline's disclosure triangle is AppKit's own, at AppKit's size: its row is what VoiceOver reads, and ←/→ open it
-  if ([view.identifier isEqual:NSOutlineViewDisclosureButtonKey] && [view.superview isKindOfClass:NSTableRowView.class] && [view.superview.superview isKindOfClass:NSOutlineView.class]) return;
-  BOOL control = [view isKindOfClass:NSButton.class] || [view isKindOfClass:NSSegmentedControl.class] || [view isKindOfClass:NSSwitch.class] || [view isKindOfClass:NSSlider.class];
-  NSSize size = view.frame.size;
-  if (control && (size.width < 20 || size.height < 20))
-    gSmall[[NSString stringWithFormat:@"%@: %@ %@", surface, view.className, view.identifier ?: @"(no name)"]] = [NSString stringWithFormat:@"%.0f×%.0f", size.width, size.height];
-  for (NSView *child in view.subviews) small(child, surface);
-}
 
 /// A button's or a menu item's words as the Mac writes them (WR1): each word capitalised, but for short articles,
 /// conjunctions and prepositions inside, a name written its own way (iPhone, macOS, appdyno, fetch) and what stands in
@@ -108,31 +93,8 @@ static NSSet<NSString *> *knownWords(void) {
   return [NSSet set];
 }
 
-/// What the sweep found under 20×20 points before 1.6 made its controls the least a pointer is sure of: each leaves the
-/// list as it is fixed, and nothing joins it.
-static NSSet<NSString *> *knownSmall(void) {
-  return [NSSet setWithArray:@[
-    @"hub: Tools: MVBarButton appList",
-    @"hub: Tools: MVBarButton index:0",
-    @"hub: Tools: MVBarButton index:1",
-    @"hub: Tools: MVBarButton index:2",
-    @"hub: Tools: MVBarButton index:3",
-    @"hub: Tools: MVBarButton index:4",
-    @"hub: Tools: MVBarButton index:5",
-    @"hub: send Link: MVBarButton linkApps",
-    @"hub: send Link: NSButton linkFresh",
-    @"hub: send Push: MVBarButton pushApps",
-    @"window: network rules: NSSwitch networkRuleOn.0",
-    @"window: network rules: NSSwitch networkRuleOn.1",
-    @"window: send Link: MVBarButton linkApps",
-    @"window: send Link: NSButton linkFresh",
-    @"window: send Push: MVBarButton pushApps",
-    @"window: pane Views: NSSlider viewsSpread"
-  ]];
-}
-
 void MVRulesBegin(void) {
-  gSmall = [NSMutableDictionary dictionary];
+  MVSizesBegin();
   gWords = [NSMutableOrderedSet orderedSet];
   gWaits = [NSMutableOrderedSet orderedSet];
   gPartial = [NSMutableOrderedSet orderedSet];
@@ -145,7 +107,7 @@ void MVRulesLook(NSArray<NSView *> *roots, NSString *surface, BOOL english) {
   NSMutableArray<NSString *> *said = [NSMutableArray array];
   BOOL progress = NO;
   for (NSView *root in roots) {
-    small(root, surface);
+    MVSizesLook(root, surface);
     if (english) worded(root, surface);
     waiting(root, said, &progress);
     NSMutableDictionary<NSString *, NSMutableSet<NSString *> *> *by = gSaidIn[english ? 0 : 1];
@@ -168,23 +130,6 @@ void MVCheckKnown(NSString *name, NSDictionary<NSString *, NSString *> *found, N
   MVCheck([name stringByAppendingString:@": and what is known holds none fixed"], !fixed.count, [[fixed.allObjects sortedArrayUsingSelector:@selector(compare:)] componentsJoinedByString:@"; "]);
 }
 
-/// The triangle let through above is an outline's own alone: a button as small in an outline's row, by any other name, is
-/// still found.
-static void checkTriangleOnly(void) {
-  NSOutlineView *outline = [[NSOutlineView alloc] initWithFrame:NSMakeRect(0, 0, 200, 38)];
-  NSTableRowView *row = [[NSTableRowView alloc] initWithFrame:outline.bounds];
-  [outline addSubview:row];
-  for (NSString *name in @[NSOutlineViewDisclosureButtonKey, @"rowOwn"]) {
-    NSButton *button = [[NSButton alloc] initWithFrame:NSMakeRect(0, 0, 13, 38)];
-    button.identifier = name;
-    [row addSubview:button];
-  }
-  small(outline, @"rules trial");
-  NSArray<NSString *> *found = [[gSmall.allKeys filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"SELF BEGINSWITH 'rules trial: '"]] sortedArrayUsingSelector:@selector(compare:)];
-  [gSmall removeObjectsForKeys:found];
-  MVCheck(@"sweep: an outline's own triangle is let through at its size, and a button as small by another name is not", [found isEqual:@[@"rules trial: NSButton rowOwn"]], [found componentsJoinedByString:@"; "]);
-}
-
 /// What a Turkish window said as its English one does, word for word, before 1.6's Turkish step: a system's own words
 /// stay, each with why; anything else leaves the list as it is said in Turkish.
 static NSSet<NSString *> *knownTwins(void) {
@@ -197,7 +142,6 @@ static NSSet<NSString *> *knownTwins(void) {
 static void checkSeenWhole(void);
 
 void MVRulesCheck(void) {
-  checkTriangleOnly();
   checkSeenWhole();
   NSMutableDictionary<NSString *, NSString *> *twins = [NSMutableDictionary dictionary];
   for (NSString *surface in gSaidIn[1]) {
@@ -206,9 +150,7 @@ void MVRulesCheck(void) {
     for (NSString *one in both) twins[[NSString stringWithFormat:@"%@: %@", surface, one]] = [NSString stringWithFormat:@"%@: “%@”", surface, one];
   }
   MVCheckKnown(@"sweep: a Turkish window says no sentence in English, but for a device's, an app's or the system's own words", twins, knownTwins());
-  NSMutableDictionary<NSString *, NSString *> *sized = [NSMutableDictionary dictionary];
-  for (NSString *found in gSmall) sized[found] = [NSString stringWithFormat:@"%@ %@", found, gSmall[found]];
-  MVCheckKnown(@"sweep: each control a person clicks is at least 20×20 points, but for those known before 1.6", sized, knownSmall());
+  MVSizesCheck();
   MVCheckKnown(@"sweep: each button's words in title case and each tooltip within 75 characters, but for those known before 1.6", MVSaidAsIs(gWords.array), knownWords());
   MVCheckKnown(@"sweep: what says it waits shows progress beside it, but for what was known before 1.6", MVSaidAsIs(gWaits.array), knownWaits());
 }

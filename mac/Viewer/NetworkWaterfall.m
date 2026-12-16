@@ -1,20 +1,26 @@
 // How a request's time was spent, on its card in the Network pane: a row for each phase the session measured, its name,
 // its bar where it began and as long as it took, and its time. A phase the session had none of has no row: a
 // connection that was there already shows the wait and what came, and nothing of a connection made.
+#import "Choices.h"
 #import "Network.h"
 #import "NetworkCard.h"
 #import "Place.h"
 #import "Window.h"
 #import "Words.h"
 
-static const double kRow = 12, kBarHigh = 5, kBarRound = 2.5, kGap = 8, kLeast = 3;
+static const double kBarHigh = 5, kBarRound = 2.5, kGap = 8, kLeast = 3;
 
 static NSDictionary *nameInk(void) {
-  return @{NSFontAttributeName: [NSFont systemFontOfSize:10 weight:NSFontWeightMedium], NSForegroundColorAttributeName: MVQuietColor()};
+  return @{NSFontAttributeName: MVPaneFont(11, NSFontWeightMedium), NSForegroundColorAttributeName: MVQuietColor()};
 }
 
 static NSDictionary *timeInk(void) {
-  return @{NSFontAttributeName: [NSFont monospacedDigitSystemFontOfSize:10 weight:NSFontWeightRegular], NSForegroundColorAttributeName: MVInkColor()};
+  return @{NSFontAttributeName: MVPaneDigits(11, NSFontWeightRegular), NSForegroundColorAttributeName: MVInkColor()};
+}
+
+/// A row: a line of its words, at the text size chosen.
+static CGFloat rowHigh(void) {
+  return MVLineHeight(MVPaneFont(11, NSFontWeightMedium));
 }
 
 /// A time as a person reads it beside its name, its figure and unit kept on one line.
@@ -80,12 +86,12 @@ static NSString *took(double ms) {
 }
 
 - (NSSize)intrinsicContentSize {
-  return NSMakeSize(NSViewNoIntrinsicMetric, _cache ? kRow + 2 : _rows.count * kRow);
+  return NSMakeSize(NSViewNoIntrinsicMetric, _cache ? rowHigh() + 2 : _rows.count * rowHigh());
 }
 
 - (void)drawRect:(NSRect)dirty {
   if (_cache) {
-    [MVWord(@"From the cache") drawAtPoint:NSZeroPoint withAttributes:@{NSFontAttributeName: [NSFont systemFontOfSize:11], NSForegroundColorAttributeName: MVQuietColor()}];
+    [MVWord(@"From the cache") drawAtPoint:NSZeroPoint withAttributes:@{NSFontAttributeName: MVPaneFont(11, NSFontWeightRegular), NSForegroundColorAttributeName: MVQuietColor()}];
     return;
   }
   CGFloat names = 0, times = 0;
@@ -95,8 +101,9 @@ static NSString *took(double ms) {
   }
   CGFloat from = ceil(names) + kGap, room = MAX(NSWidth(self.bounds) - from - ceil(times) - kGap, 1);
   double whole = MAX(_whole, 1);
+  CGFloat high = rowHigh();
   [_rows enumerateObjectsUsingBlock:^(NSArray *row, NSUInteger i, __unused BOOL *stop) {
-    CGFloat y = i * kRow, middle = y + (kRow - kBarHigh) / 2;
+    CGFloat y = i * high, middle = y + (high - kBarHigh) / 2;
     [row[0] drawAtPoint:NSMakePoint(0, y) withAttributes:nameInk()];
     NSString *time = took([row[1] doubleValue]);
     [time drawAtPoint:NSMakePoint(NSWidth(self.bounds) - [time sizeWithAttributes:timeInk()].width, y) withAttributes:timeInk()];

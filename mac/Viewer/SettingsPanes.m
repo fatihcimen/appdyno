@@ -1,6 +1,7 @@
 // Settings' General, Window and Text panes: each control a choice kept for every window of the app, or, for notices, the
 // switch the parent keeps where every server on this Mac reads it.
 #import "Choices.h"
+#import "LogText.h"
 #import "Place.h"
 #import "SettingsParts.h"
 #import "Updates.h"
@@ -161,7 +162,7 @@ static const NSInteger kDesktop = 0;
   [self view];
   [_size selectItemAtIndex:MVPaneTextChosen()];
   // the Logs pane's own size, as the size chosen grows it
-  _sample.font = MVPaneMono(10.5, NSFontWeightRegular);
+  _sample.font = MVPaneMono(MVLogFontSize, NSFontWeightRegular);
 }
 
 - (void)sizeChosen:(NSPopUpButton *)sender {

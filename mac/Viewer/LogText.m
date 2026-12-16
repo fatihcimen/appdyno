@@ -4,7 +4,7 @@
 #import "Place.h"
 #import "Words.h"
 
-const CGFloat MVLogFontSize = 10.5;
+const CGFloat MVLogFontSize = 11;
 static const double kTextInset = 4;
 
 /// A line's time on this Mac's clock, to the millisecond, as a log is read.

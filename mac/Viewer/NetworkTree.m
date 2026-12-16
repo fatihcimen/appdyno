@@ -96,7 +96,7 @@ NSArray<NSMenuItem *> *MVJsonTreeItems(id _Nullable target) {
     _find.delegate = self;
     [_find setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
     _counted = MVText(@"", MVStyleSub);
-    _counted.font = [NSFont monospacedDigitSystemFontOfSize:10 weight:NSFontWeightRegular];
+    _counted.font = MVPaneDigits(11, NSFontWeightRegular);
     [_counted setContentHuggingPriority:NSLayoutPriorityRequired forOrientation:NSLayoutConstraintOrientationHorizontal];
     NSTableColumn *column = [[NSTableColumn alloc] initWithIdentifier:@"value"];
     column.resizingMask = NSTableColumnAutoresizingMask;
@@ -152,6 +152,7 @@ NSArray<NSMenuItem *> *MVJsonTreeItems(id _Nullable target) {
 
 /// Rows as tall as a line at the text size chosen, each drawn in it.
 - (void)takeTextSize {
+  _counted.font = MVPaneDigits(11, NSFontWeightRegular);
   _outline.rowHeight = ceil(kRowHigh * MVPaneTextScale());
   [_outline reloadData];
 }

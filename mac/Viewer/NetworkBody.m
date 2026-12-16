@@ -111,7 +111,7 @@ NSAttributedString *MVNetworkHeadersText(NSArray<NSArray *> *groups) {
   for (NSArray *group in groups) {
     NSArray<NSDictionary *> *headers = [group[1] isKindOfClass:NSArray.class] ? group[1] : @[];
     if (out.length) [out appendAttributedString:[[NSAttributedString alloc] initWithString:@"\n"]];
-    [out appendAttributedString:[[NSAttributedString alloc] initWithString:[group[0] stringByAppendingString:@"\n"] attributes:@{NSFontAttributeName: MVPaneFont(10, NSFontWeightSemibold), NSForegroundColorAttributeName: MVQuietColor()}]];
+    [out appendAttributedString:[[NSAttributedString alloc] initWithString:[group[0] stringByAppendingString:@"\n"] attributes:@{NSFontAttributeName: MVPaneFont(11, NSFontWeightSemibold), NSForegroundColorAttributeName: MVQuietColor()}]];
     if (!headers.count) [out appendAttributedString:[[NSAttributedString alloc] initWithString:[MVWord(@"None") stringByAppendingString:@"\n"] attributes:inked(MVQuietColor(), set)]];
     for (NSDictionary *header in headers) {
       if (![header isKindOfClass:NSDictionary.class]) continue;

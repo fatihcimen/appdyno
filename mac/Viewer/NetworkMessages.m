@@ -29,7 +29,7 @@ static NSString *kindOf(NSDictionary *m) {
 }
 
 NSAttributedString *MVNetworkMessagesText(NSArray *messages) {
-  NSDictionary *head = @{NSFontAttributeName: MVPaneDigits(10, NSFontWeightMedium), NSForegroundColorAttributeName: MVQuietColor()};
+  NSDictionary *head = @{NSFontAttributeName: MVPaneDigits(11, NSFontWeightMedium), NSForegroundColorAttributeName: MVQuietColor()};
   NSDictionary *body = @{NSFontAttributeName: MVPaneMono(11, NSFontWeightRegular), NSForegroundColorAttributeName: MVInkColor()};
   NSMutableAttributedString *all = [NSMutableAttributedString new];
   for (NSDictionary *m in [messages isKindOfClass:NSArray.class] ? messages : @[]) {

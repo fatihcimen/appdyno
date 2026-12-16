@@ -1,4 +1,5 @@
 // The Network pane's views beside a request's text, and a HAR file in its list, each checked in a window kept behind.
+#import "Choices.h"
 #import "NetworkCard.h"
 #import "NetworkPane.h"
 #import "Place.h"
@@ -41,7 +42,7 @@ static void checkWaterfall(MVNetworkDetailView *card) {
                        @"wait": @20,
                        @"receive": @5,
                        @"reused": @YES}];
-  MVCheck(@"waterfall: a connection there already has the wait and what came, and no row for what it did not make", alone.spans.count == 2 && [plain(alone.said) isEqual:@"Wait 20 ms  Receive 5 ms"] && alone.intrinsicContentSize.height == 24, alone.said);
+  MVCheck(@"waterfall: a connection there already has the wait and what came, and no row for what it did not make, each a line of the pane's 11-point words", alone.spans.count == 2 && [plain(alone.said) isEqual:@"Wait 20 ms  Receive 5 ms"] && alone.intrinsicContentSize.height == 2 * MVLineHeight(MVPaneFont(11, NSFontWeightMedium)), alone.said);
   [alone showTimings:@{@"cache": @YES,
                        @"wait": @1}];
   MVCheck(@"waterfall: one from the cache says so in its place", alone.shown && [alone.said isEqual:MVWord(@"From the cache")] && !alone.spans.count, alone.said);
