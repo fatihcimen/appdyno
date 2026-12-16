@@ -2,9 +2,11 @@
 // the scopes ticked, and the field is empty from that click; scopes, Test, Forget and Clear each ask what they name, and
 // each answer is said in words with a mark. The token is a stand-in, never printed: no check says what was sent whole.
 #import "Figma.h"
+#import "Poke.h"
 #import "SelfTest.h"
 #import "SettingsParts.h"
 #import "Words.h"
+#import <objc/message.h>
 
 /// A stand-in token, shaped as no real one is.
 static NSString *const kStandIn = @"stand-in-token-of-the-self-test-0000";
@@ -41,6 +43,26 @@ static void type(NSString *name, NSString *text) {
   MVPump(0.05);
 }
 
+/// What an element a screen reader meets answers when asked, if it is of the kind asked for, or nil: a proxy AppKit
+/// stands in for a cell answers some questions only.
+static id _Nullable answer(id element, SEL question, Class kind) {
+  id said = [element respondsToSelector:question] ? ((id (*)(id, SEL))objc_msgSend)(element, question) : nil;
+  return [said isKindOfClass:kind] ? said : nil;
+}
+
+/// Each element a screen reader meets from `element` on whose words take in `words`: its role and what it hears, and
+/// beside them in `whose` its class.
+static void heardOf(id element, NSString *words, NSMutableArray<NSString *> *found, NSMutableArray<NSString *> *whose) {
+  NSString *heard = answer(element, @selector(accessibilityTitle), NSString.class);
+  if (!heard.length) heard = answer(element, @selector(accessibilityValue), NSString.class);
+  if (!heard.length) heard = answer(element, @selector(accessibilityLabel), NSString.class);
+  if ([heard containsString:words]) {
+    [found addObject:[NSString stringWithFormat:@"%@ “%@”", answer(element, @selector(accessibilityRole), NSString.class), heard]];
+    [whose addObject:[NSString stringWithFormat:@"%@ %@", NSStringFromClass([element class]), found.lastObject]];
+  }
+  for (id child in answer(element, @selector(accessibilityChildren), NSArray.class)) heardOf(child, words, found, whose);
+}
+
 static void checkSave(NSMutableArray<NSDictionary *> *asked) {
   told(NO, nil, 0, nil);
   BOOL none = [words(@"figmaToken") isEqual:@""] && !((NSButton *)MVSettingsShown(@"figmaSave")).enabled && !((NSButton *)MVSettingsShown(@"figmaForget")).enabled && !((NSButton *)MVSettingsShown(@"figmaTest")).enabled;
@@ -69,6 +91,24 @@ static void checkScopes(NSMutableArray<NSDictionary *> *asked) {
                                                                                          @"ok": @YES,
                                                                                          @"said": @"Saved"});
   MVCheck(@"figma: and the ticks stand as the parent says the token's do", ticked(@"file_comments:write") && MVFigma.shared.saved && [MVFigma.shared hasScope:@"file_comments:write"], nil);
+  // Figma's own name stands in the box's title, after its words: a screen reader, walking the window as it does, meets
+  // both in one checkbox and nowhere else
+  NSButton *box = (NSButton *)MVSettingsShown(@"scope:file_comments:write");
+  NSMutableArray<NSString *> *met = [NSMutableArray array], *whose = [NSMutableArray array];
+  heardOf(box.window, @"file_comments:write", met, whose);
+  NSString *one = [NSString stringWithFormat:@"%@ “%@ file_comments:write”", NSAccessibilityCheckBoxRole, MVWord(@"Post comments")];
+  MVCheck(@"figma: a screen reader hears a scope's box by its words and Figma's own name, as one checkbox", [met isEqual:@[one]], [NSString stringWithFormat:@"%@; its cell %@ “%@”", [whose componentsJoinedByString:@" | "], [box.cell accessibilityRole], [box.cell accessibilityTitle]]);
+  NSString *byName = @"figma: a real click on a scope's own name, in its box's title, ticks the box off";
+  if (!MVMayClick()) return MVSkip(byName, MVClicksRefusedWhy);
+  // near the name's end, well past the box's words
+  NSRect drawn = [box.cell titleRectForBounds:box.bounds];
+  MVRealClick(box.window, [box convertPoint:NSMakePoint(NSMinX(drawn) + box.attributedTitle.size.width - 12, NSMidY(drawn)) toView:nil]);
+  MVPump(0.05);
+  NSDictionary *untick = asked.lastObject;
+  MVCheck(byName, !ticked(@"file_comments:write") && [untick[@"do"] isEqual:@"scopes"] && [untick[@"scopes"] count] == 2, untick.description);
+  told(YES, @[@"file_content:read", @"file_metadata:read"], 0, @{@"to": @"scopes",
+                                                                 @"ok": @YES,
+                                                                 @"said": @"Saved"});
 }
 
 static void checkTest(NSMutableArray<NSDictionary *> *asked) {

@@ -66,12 +66,14 @@ static NSStackView *beside(NSArray<NSView *> *views) {
   _boxes = [NSMutableArray array];
   for (NSArray<NSString *> *scope in scopes()) {
     NSButton *box = MVSettingsBox(scope[1], [@"scope:" stringByAppendingString:scope[0]], self, @selector(ticked:));
-    // Figma's own name, as its token's page lists it: the same in every language
-    NSTextField *name = [NSTextField labelWithString:scope[0]];
-    name.font = [NSFont monospacedSystemFontOfSize:NSFont.smallSystemFontSize weight:NSFontWeightRegular];
-    name.textColor = MVQuietColor();
+    // Figma's own name, as its token's page lists it and the same in every language, in the box's title after its words:
+    // a click on it ticks the box, and the row is one control to lay out, where a stack of two was the pane's dearest
+    NSMutableAttributedString *title = [[NSMutableAttributedString alloc] initWithString:[box.title stringByAppendingString:@" "] attributes:@{NSFontAttributeName: box.font}];
+    [title addAttribute:NSKernAttributeName value:@6 range:NSMakeRange(title.length - 1, 1)];
+    [title appendAttributedString:[[NSAttributedString alloc] initWithString:scope[0] attributes:@{NSFontAttributeName: [NSFont monospacedSystemFontOfSize:NSFont.smallSystemFontSize weight:NSFontWeightRegular], NSForegroundColorAttributeName: MVQuietColor()}]];
+    box.attributedTitle = title;
     [_boxes addObject:box];
-    [rows addObject:@[_boxes.count == 1 ? MVSettingsName(@"Scopes:") : NSNull.null, beside(@[box, name])]];
+    [rows addObject:@[_boxes.count == 1 ? MVSettingsName(@"Scopes:") : NSNull.null, box]];
   }
   [rows addObject:@[NSNull.null, MVSettingsNote(@"Tick those you gave the token, as Figma tells no one. Post comments is needed only to comment on a frame from Appdyno.")]];
   _link = field([NSTextField new], @"figmaLink", @"Paste a link to a Figma file", self);
