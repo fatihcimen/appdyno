@@ -1,5 +1,5 @@
 // How a person with no pointer reaches a device's screen: by keys that never hold them on it, and by VoiceOver, which
-// hears the screen as a picture of its device.
+// hears the screen as a picture of its device and each change of its state once.
 #import "HubParts.h"
 #import "Inspector.h"
 #import "SelfTest.h"
@@ -106,6 +106,43 @@ static void checkSpoken(void) {
   MVCheck(@"voiceover: the device's screen is one picture, named for its device, its value how the device is and its help how a click reaches it, in Turkish too", screen.isAccessibilityElement && [english isEqual:@"AXImage | Screen of iPhone 17 Pro Max | Live | Click to control"] && [turkish isEqual:@"AXImage | iPhone 17 Pro Max ekranı | Cihaz kilitli | Denetlemek için tıklayın"], [@[english, turkish] componentsJoinedByString:@" / "]);
 }
 
+/// Each change of the device's state is said once it holds a second: a flap is said as it ends, and one that ends where it
+/// began is not said at all.
+static void checkStatesSaid(void) {
+  MVWindow *window = [MVWindow new];
+  window.behind = YES;
+  [window configure:@{@"title": @"iPhone 17 Pro Max"}];
+  [window setStatus:@{@"state": @"live"}];
+  MVPump(1.2);
+  NSString *mark = @"nothing said since";
+  MVAnnounce(mark);
+  NSDictionary *reconnecting = @{@"state": @"reconnecting", @"title": @"Reconnecting", @"fix": @"try 2"}, *connecting = @{@"state": @"connecting", @"title": @"Connecting"};
+  [window setStatus:reconnecting];
+  MVPump(0.2);
+  [window setStatus:connecting];
+  MVPump(0.2);
+  [window setStatus:reconnecting];
+  MVPump(0.4);
+  NSString *during = MVLastAnnounced();
+  MVPumpUntil(2, ^BOOL {
+    return ![MVLastAnnounced() isEqual:mark];
+  });
+  NSString *ended = MVLastAnnounced();
+  MVAnnounce(mark);
+  [window setStatus:connecting];
+  MVPump(0.2);
+  [window setStatus:reconnecting];
+  MVPump(1.5);
+  NSString *back = MVLastAnnounced();
+  [window setStatus:@{@"state": @"live"}];
+  MVPumpUntil(2, ^BOOL {
+    return ![MVLastAnnounced() isEqual:mark];
+  });
+  NSString *live = MVLastAnnounced();
+  [window.nsWindow orderOut:nil];
+  MVCheck(@"voiceover: a change of the device's state is said once it holds a second, a flap as it ends, one back where it was not at all, and live again once a wait was said", [during isEqual:mark] && [ended isEqual:@"Reconnecting. try 2"] && [back isEqual:mark] && [live isEqual:@"Live"], [@[during ?: @"-", ended ?: @"-", back ?: @"-", live ?: @"-"] componentsJoinedByString:@" | "]);
+}
+
 void MVCheckReach(void) {
   MVHub *hub = MVOpenHub(YES);
   MVWindow *room = roomOf(hub);
@@ -115,4 +152,5 @@ void MVCheckReach(void) {
   ((MVOffscreenWindow *)hub.room.window).poses = ((MVOffscreenWindow *)hub.room.window).personHere = NO;
   [hub.room.window orderOut:nil];
   checkSpoken();
+  checkStatesSaid();
 }

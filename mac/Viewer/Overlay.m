@@ -6,7 +6,8 @@
 #import "Window.h"
 #import "Words.h"
 
-static const double kCardWidth = 264, kInset = 16, kDot = 24, kDotSeconds = 0.3;
+// a state said to VoiceOver once it held this long: connecting and reconnecting in turn were said one over another
+static const double kCardWidth = 264, kInset = 16, kDot = 24, kDotSeconds = 0.3, kSaySeconds = 1;
 
 /// A click on it is the picture's, even with a card showing; only a button is its own.
 @interface MVOverlayCard : MVNoteView
@@ -107,6 +108,15 @@ static id _Nullable orNil(id value) {
   return value == NSNull.null ? nil : value;
 }
 
+/// A state's fix in the window's language: a stop after its tries says what stopped each, a need's title and its fix,
+/// and each is in the table on its own.
+static NSString *fixSaid(NSString *fix) {
+  NSRange stop = [fix rangeOfString:@". "];
+  NSString *said = MVWord(fix);
+  if ([said isEqual:fix] && stop.location != NSNotFound) said = [NSString stringWithFormat:@"%@. %@", MVWord([fix substringToIndex:stop.location]), MVWord([fix substringFromIndex:NSMaxRange(stop)])];
+  return said;
+}
+
 /// What a state of the stream looks like.
 static NSString *symbolOf(NSString *state) {
   if ([state isEqual:@"waiting"] || [state isEqual:@"paused"]) return @"pause.circle";
@@ -120,6 +130,9 @@ static NSString *symbolOf(NSString *state) {
   NSString *_bannerId;
   /// What the card and the banner say now, to be said again over the picture once it comes.
   NSArray *_stateSaid;
+  /// What VoiceOver last heard of the stream's state, nil for live, and the count of changes asked to be said.
+  NSArray *_heard;
+  NSUInteger _sayings;
   NSDictionary *_bannerSaid;
   BOOL _pictured;
 }
@@ -172,8 +185,10 @@ static NSString *symbolOf(NSString *state) {
   _stateCard = nil;
   _stateSaid = nil;
   NSView *view = self.host;
+  NSArray *said = state ? @[state, title ?: NSNull.null, fix ?: NSNull.null] : nil;
+  [self sayState:said];
   if (!state || !view) return;
-  _stateSaid = @[state, title ?: NSNull.null, fix ?: NSNull.null];
+  _stateSaid = said;
   NSMutableArray<NSView *> *parts = [NSMutableArray array];
   if ([state isEqual:@"connecting"] || [state isEqual:@"reconnecting"]) {
     NSProgressIndicator *spin = [NSProgressIndicator new];
@@ -185,13 +200,7 @@ static NSString *symbolOf(NSString *state) {
     [parts addObject:symbol(symbolOf(state), NSColor.whiteColor)];
   }
   [parts addObject:words(MVWord(title ?: state), 14, NSFontWeightSemibold, MVInkColor())];
-  if (fix.length) {
-    // a stop after its tries says what stopped each, a need's title and its fix: each is in the table on its own
-    NSRange stop = [fix rangeOfString:@". "];
-    NSString *said = MVWord(fix);
-    if ([said isEqual:fix] && stop.location != NSNotFound) said = [NSString stringWithFormat:@"%@. %@", MVWord([fix substringToIndex:stop.location]), MVWord([fix substringFromIndex:NSMaxRange(stop)])];
-    [parts addObject:words(said, 12, NSFontWeightRegular, MVInkColor())];
-  }
+  if (fix.length) [parts addObject:words(fixSaid(fix), 12, NSFontWeightRegular, MVInkColor())];
   // what no one can wait out alone gets a step of its own
   if ([state isEqual:@"waiting"] || [state isEqual:@"stopped"]) {
     [parts addObject:MVPlacePrimary(@"Try Again", @"tryAgain", self, @selector(tryAgain:))];
@@ -199,6 +208,25 @@ static NSString *symbolOf(NSString *state) {
   _stateCard = card(parts);
   NSView *over = self.over;
   place(_stateCard, view, over, [_stateCard.centerYAnchor constraintEqualToAnchor:over.centerYAnchor]);
+}
+
+/// A change of the stream's state, said once it held `kSaySeconds`: a flap is said as it ends, and one that ends where it
+/// began is not said at all.
+- (void)sayState:(nullable NSArray *)said {
+  NSUInteger asked = ++_sayings;
+  __weak MVOverlay *weak = self;
+  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kSaySeconds * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+    [weak said:said asked:asked];
+  });
+}
+
+- (void)said:(nullable NSArray *)said asked:(NSUInteger)asked {
+  // live is said only after a wait that was: a window coming up says nothing of it
+  if (asked != _sayings || !_view.window || (said ? [said isEqual:_heard] : !_heard)) return;
+  _heard = said;
+  if (!said) return MVAnnounce(@"Live");
+  NSString *title = MVWord(orNil(said[1]) ?: said[0]), *fix = orNil(said[2]);
+  MVAnnounce(fix.length ? [NSString stringWithFormat:@"%@. %@", title, fixSaid(fix)] : title);
 }
 
 - (void)tryAgain:(id)sender {
