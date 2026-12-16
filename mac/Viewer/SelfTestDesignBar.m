@@ -1,6 +1,7 @@
 // The compare bar under the device, by real clicks on its modes and its slider, and Esc; and how long a long comparison,
-// the slider dragged and Overlay over a moving picture hold the main thread.
+// the slider dragged, Overlay chosen, and Overlay over a moving picture hold the main thread.
 #import "DesignPane.h"
+#import "Passes.h"
 #import "Poke.h"
 #import "SelfTest.h"
 #import "WindowParts.h"
@@ -10,8 +11,9 @@
 static const double kDragSeconds = 1;
 /// A display's frame, at which a drag moves the slider and a live picture comes.
 static const double kFrameSeconds = 1.0 / 60;
-/// What was measured, the longest of six runs at -O2 in two sittings: 69.5, 9.8 and 4.7 ms; and a fifth more.
-static const double kLongListMs = 84, kDragMs = 12, kMovingMs = 6;
+/// What was measured, the longest of six runs at -O2 in two sittings: 69.5, 9.8 and 4.7 ms; and a fifth more. Overlay
+/// chosen over 300 differences, in nine runs: 10.3 to 17.0 ms; and a fifth more.
+static const double kLongListMs = 84, kDragMs = 12, kMovingMs = 6, kOverlayMs = 20.4;
 
 /// A mode chosen by a real click on its segment: each segment is as wide as its words and an equal margin.
 static void clickMode(MVWindow *window, MVDesignShow *show, MVDesignMode mode) {
@@ -119,7 +121,13 @@ void MVCheckDesignSpeed(void) {
     slider.doubleValue = (double)(at % 60) / 60;
     [slider sendAction:slider.action to:slider.target]; }, &said);
   MVJudgeTime(@"speed: Onion Skin's slider dragged, a step at each frame", dragged < kDragMs, [NSString stringWithFormat:@"%.1f ms, its longest pass (budget %.0f ms): %@", dragged, kDragMs, said]);
-  show.mode = MVDesignOverlay;
+  // Overlay chosen over 300 differences, its outlines laid out and drawn, an act of its own; the picture that moves comes
+  // once it has settled
+  double chosen = MVLongestHold(0.3, ^{ show.mode = MVDesignOverlay; }, &said);
+  MVPumpUntil(2, ^BOOL {
+    return !MVPassesDue();
+  });
+  MVJudgeTime(@"speed: Overlay chosen over 300 differences", chosen < kOverlayMs, [NSString stringWithFormat:@"%.1f ms, its longest pass (budget %.1f ms): %@", chosen, kOverlayMs, said]);
   CVPixelBufferRef one = MVDesignScreen(0), two = MVDesignScreen(40);
   double moving = framesHold(kDragSeconds, ^(NSUInteger at) { [window showScreen:at % 2 ? one : two]; }, &said);
   CVBufferRelease(one);
