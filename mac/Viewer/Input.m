@@ -111,6 +111,15 @@ static CALayer *dotLayer(CALayer *parent) {
   return YES;
 }
 
+/// To VoiceOver, one picture: what it is named, how the device is and how a click reaches it come from its window.
+- (BOOL)isAccessibilityElement {
+  return YES;
+}
+
+- (NSAccessibilityRole)accessibilityRole {
+  return NSAccessibilityImageRole;
+}
+
 - (BOOL)acceptsFirstMouse:(NSEvent *)event {
   return YES;
 }

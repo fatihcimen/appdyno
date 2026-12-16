@@ -33,6 +33,11 @@ static NSMutableArray<MVToolbar *> *keptIn(NSView *room) {
                                       : _view.armed      ? nil
                                                          : @"Click to control";
   [_window invalidateCursorRectsForView:_view];
+  // VoiceOver hears the screen as a picture of its device, its value how the device is, its help how a click reaches it
+  NSString *named = _line.name ?: _name;
+  _view.accessibilityLabel = named ? MVFormat(@"Screen of %@", @[named]) : nil;
+  _view.accessibilityValue = MVWord(_line.state ?: @"Connecting");
+  _view.accessibilityHelp = _line.input ? MVWord(_line.input) : nil;
   // a person asked for comes before a recording: the ring says what the device waits on, and first that a package held
   // over it installs there
   NSColor *edge = _dropping ? MVAccent() : _line.failing   ? MVToneColor(MVToneFailed)

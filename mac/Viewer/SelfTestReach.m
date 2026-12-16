@@ -1,4 +1,5 @@
-// How a person with no pointer reaches a device's screen: by keys that never hold them on it.
+// How a person with no pointer reaches a device's screen: by keys that never hold them on it, and by VoiceOver, which
+// hears the screen as a picture of its device.
 #import "HubParts.h"
 #import "Inspector.h"
 #import "SelfTest.h"
@@ -84,6 +85,27 @@ static void checkLeaving(MVHub *hub, MVWindow *room) {
   MVCheck(@"keys: ⇥ is the device's while its screen has the keyboard; ⌃⇥ and ⌃⇧⇥ leave the screen and send nothing, and ⇥ leaves it too before a click", takes && tabSent && forward && back && unarmed, [NSString stringWithFormat:@"takes %d tab %d forward %d back %d unarmed %d", takes, tabSent, forward, back, unarmed]);
 }
 
+static NSString *spoken(NSView *view) {
+  return [NSString stringWithFormat:@"%@ | %@ | %@ | %@", view.accessibilityRole, view.accessibilityLabel, view.accessibilityValue, view.accessibilityHelp];
+}
+
+/// VoiceOver hears the screen as a picture named for its device, its value how the device is and its help how a click
+/// reaches it, in the window's language.
+static void checkSpoken(void) {
+  MVWindow *window = [MVWindow new];
+  window.behind = YES;
+  [window configure:@{@"title": @"iPhone 17 Pro Max", @"input": @"click"}];
+  [window setStatus:@{@"state": @"live"}];
+  NSView *screen = window.screenView;
+  NSString *english = spoken(screen);
+  MVTestTurkish(YES);
+  [window setStatus:@{@"state": @"waiting", @"title": @"The device is locked", @"fix": @"Unlock it. The picture goes on; input stops where it asks for a passcode.", @"need": @"locked"}];
+  NSString *turkish = spoken(screen);
+  MVTestTurkish(NO);
+  [window.nsWindow orderOut:nil];
+  MVCheck(@"voiceover: the device's screen is one picture, named for its device, its value how the device is and its help how a click reaches it, in Turkish too", screen.isAccessibilityElement && [english isEqual:@"AXImage | Screen of iPhone 17 Pro Max | Live | Click to control"] && [turkish isEqual:@"AXImage | iPhone 17 Pro Max ekranı | Cihaz kilitli | Denetlemek için tıklayın"], [@[english, turkish] componentsJoinedByString:@" / "]);
+}
+
 void MVCheckReach(void) {
   MVHub *hub = MVOpenHub(YES);
   MVWindow *room = roomOf(hub);
@@ -92,4 +114,5 @@ void MVCheckReach(void) {
   [room leave];
   ((MVOffscreenWindow *)hub.room.window).poses = ((MVOffscreenWindow *)hub.room.window).personHere = NO;
   [hub.room.window orderOut:nil];
+  checkSpoken();
 }

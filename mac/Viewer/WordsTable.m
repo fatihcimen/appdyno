@@ -9,6 +9,7 @@ const MVWordRow MVWordTable[] = {
     {"picture lags by seconds", "görüntü saniyelerce gecikiyor"},
     {"Connecting", "Bağlanıyor"},
     {"Reconnecting", "Yeniden bağlanıyor"},
+    {"Screen of %@", "%@ ekranı"},
     {"try %@", "%@. deneme"},
     {"Stopped", "Durdu"},
     {"Recording", "Kaydediliyor"},
