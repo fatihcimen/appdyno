@@ -245,7 +245,9 @@ static void checkComment(MVWindow *window, MVDesignPane *pane, NSMutableArray<NS
                           @"scopes": @[@"file_content:read", @"file_comments:write"],
                           @"cache": @{}}];
   MVCheck(@"design: Comment in Figma where it was", !comment.isHiddenOrHasHiddenAncestor, nil);
-  MVClickControl(window.nsWindow, comment, @"designComment");
+  // where macOS posts no click, the sheet is opened by the button's own press, for the checks below that claim none
+  if (MVMayClick()) MVClickControl(window.nsWindow, comment, @"designComment");
+  else [comment performClick:nil];
   MVPumpUntil(1, ^BOOL {
     return pane.commentSheet != nil;
   });

@@ -137,10 +137,13 @@ void MVCheckViews(NSString *fixtures) {
     [marked addObject:rect ?: NSNull.null];
     marks(rect);
   };
-  // Screen's tab, then its Views: a tab's segments stand once it is shown
-  [window pokeClick:@"tabScreen"];
-  MVPump(0.2);
-  [window pokeClick:@"screenViews"];
+  // Screen's tab, then its Views: a tab's segments stand once it is shown. Where macOS posts no click, the pane is shown
+  // without one, for the checks below, which claim none
+  if (MVMayClick()) {
+    [window pokeClick:@"tabScreen"];
+    MVPump(0.2);
+    [window pokeClick:@"screenViews"];
+  } else [window showPane:MVPaneViews];
   MVPump(0.2);
   MVCheck(@"views: shown, it asks for the app's views", [sent.lastObject isEqual:@{@"op": @"paneWatch",
                                                                                    @"pane": @"views",
