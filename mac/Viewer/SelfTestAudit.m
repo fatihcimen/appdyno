@@ -5,6 +5,7 @@
 #import "AuditPane.h"
 #import "DeviceSaid.h"
 #import "Place.h"
+#import "Poke.h"
 #import "SelfTest.h"
 #import "Toast.h"
 #import "Window.h"
@@ -51,6 +52,35 @@ static void chooseMore(MVAuditPane *pane, NSString *name) {
   MVPump(0.1);
 }
 
+/// The question answered by Escape where `button` is nil, a real key, else by Return's button, which must be `button`: nil
+/// once it has gone, else why not. A test's window, kept behind, is never key: posed as key, its sheet takes Escape as a
+/// person's, but AppKit gives Return to the default button only in a window truly key, by every way in. So Return's button
+/// is read where AppKit keeps it, and clicked; a real Return can only be proven on screen, where these checks never are.
+/// One not answered is ended with neither button, so that nothing it would ask is done and the checks after it go on.
+static NSString *_Nullable press(MVWindow *window, NSString *_Nullable button) {
+  NSWindow *sheet = window.nsWindow.attachedSheet;
+  NSString *named = button ? @"Return's button" : @"Escape";
+  if (!sheet) return [NSString stringWithFormat:@"no sheet stood to take %@", named];
+  NSView *returns = sheet.defaultButtonCell.controlView;
+  NSString *why = [NSString stringWithFormat:@"Return's button is %@, not %@", returns.identifier ?: @"none", button];
+  if (!button || [returns.identifier isEqual:button]) {
+    NSEvent *escape = [NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint modifierFlags:0 timestamp:0 windowNumber:sheet.windowNumber context:nil characters:@"\033" charactersIgnoringModifiers:@"\033" isARepeat:NO keyCode:53];
+    MVSheetPoseKey(sheet, ^{
+      if (button) MVClickControl(sheet, returns, button);
+      else if (![sheet performKeyEquivalent:escape]) [sheet sendEvent:escape];
+    });
+    // answered, it slides out over passes of its own
+    if (MVPumpUntil(5, ^BOOL {
+          return window.nsWindow.attachedSheet != sheet;
+        }))
+      return nil;
+    why = [NSString stringWithFormat:@"%@ left the sheet standing", named];
+  }
+  [window.nsWindow endSheet:sheet returnCode:NSModalResponseAbort];
+  MVPump(0.1);
+  return why;
+}
+
 /// Update Baseline… asks the parent what it would write first, then the person, by name, Cancel the default: Cancel
 /// writes nothing, and Update asks to write the file shown, by the standard shown.
 static void checkUpdate(MVWindow *window, MVAuditPane *pane, NSMutableArray<NSDictionary *> *sent, NSString *file) {
@@ -65,15 +95,14 @@ static void checkUpdate(MVWindow *window, MVAuditPane *pane, NSMutableArray<NSDi
                                                                                                                     @"anchor": @"#icon_back"}]}};
   [sent removeAllObjects];
   [pane show:preview];
-  // Return leaves the project's file as it is
-  NSWindow *sheet = window.nsWindow.attachedSheet;
-  BOOL kept = [MVFindControl(sheet.contentView, @"auditBaselineCancel").keyEquivalent isEqual:@"\r"] && [sheet.defaultButtonCell.title isEqual:MVWord(@"Cancel")];
   NSString *cut = nil;
-  NSString *asked = [MVSheetSays(window, NSAlertFirstButtonReturn, &cut) componentsJoinedByString:@"\n"];
+  NSString *asked = [MVSheetSays(window, 0, &cut) componentsJoinedByString:@"\n"];
+  // Return's button leaves the project's file as it is: it is Cancel, which writes nothing
+  NSString *notKept = press(window, @"auditBaselineCancel");
   NSArray<NSString *> *wants = @[MVWord(@"Update the baseline file?"), MVFormat(@"Puts in %@:", @[MVCount(1)]), @"“Faint text” · 1.4.3", MVFormat(@"Takes out %@, no longer found here:", @[MVCount(1)]), @"#icon_back · 1.4.11", [NSString stringWithFormat:@"button: %@\nbutton: %@", MVWord(@"Cancel"), MVWord(@"Update")]];
   BOOL says = YES;
   for (NSString *want in wants) says = says && [asked containsString:want];
-  MVCheck(@"audit: it says what the write puts in and takes out, by name, with Cancel first and Return's, and Cancel writes nothing", says && kept && !cut.length && !sent.count && update.enabled, [NSString stringWithFormat:@"%@ / cut %@; Return's Cancel %d (default %@), sent %lu, Update offered %d", asked, cut, kept, sheet.defaultButtonCell.title, (unsigned long)sent.count, update.enabled]);
+  MVCheck(@"audit: it says what the write puts in and takes out, by name, with Cancel first; Return's button is Cancel, and a click on it writes nothing", says && !notKept && !cut.length && !sent.count && update.enabled, [NSString stringWithFormat:@"%@ / cut %@; %@, sent %lu, Update offered %d", asked, cut, notKept ?: @"Cancel clicked", (unsigned long)sent.count, update.enabled]);
   [pane show:preview];
   MVSheetSays(window, NSAlertSecondButtonReturn, nil);
   MVCheck(@"audit: Update writes the file shown, by the standard shown, and holds itself", [sent.lastObject isEqual:@{@"op": @"control", @"name": @"auditBaselineUpdate", @"file": file, @"standard": @"wcag22-aa"}] && !update.enabled, sent.description);
@@ -240,15 +269,15 @@ void MVCheckAudit(MVWindow *window, NSMutableArray<NSDictionary *> *sent) {
           [NSString stringWithFormat:@"%@ / %@", asked, sent]);
   [sent removeAllObjects];
   chooseMore(pane, @"auditSweep");
-  // Check is Return's and Cancel Escape's: the alert stands Cancel first whichever way they were added
-  NSView *sheet = window.nsWindow.attachedSheet.contentView;
-  BOOL keys = [MVFindControl(sheet, @"auditSweepCheck").keyEquivalent isEqual:@"\r"] && [MVFindControl(sheet, @"auditSweepCancel").keyEquivalent isEqual:@"\033"];
-  asked = [MVSheetSays(window, NSAlertSecondButtonReturn, nil) componentsJoinedByString:@"\n"];
+  // Escape asks for nothing, and Return's button asks for each setting. The alert stands Cancel first whichever way its
+  // buttons were added, and gives them their keys as it shows: they are read by what Escape and Return's button do
+  asked = [MVSheetSays(window, 0, nil) componentsJoinedByString:@"\n"];
+  NSString *notEscaped = press(window, nil);
   NSString *five = [NSString stringWithFormat:@"%@\n%@", MVFormat(@"Changes %@ settings, each restored after.", @[MVCount(5)]), [@[MVWord(@"Largest Text"), MVWord(@"The Other Appearance"), MVWord(@"Increase Contrast"), MVWord(@"Bold Text"), MVWord(@"Landscape")] componentsJoinedByString:@", "]];
-  MVCheck(@"audit: Check With Settings… asks first how many settings it changes, each restored after, by name, and Cancel asks for nothing", [asked containsString:five] && [asked containsString:[@"button: " stringByAppendingString:MVWord(@"Check")]] && [asked containsString:[@"button: " stringByAppendingString:MVWord(@"Cancel")]] && keys && !sent.count, [NSString stringWithFormat:@"%@ / Return's Check, Escape's Cancel %d", asked, keys]);
+  MVCheck(@"audit: Check With Settings… asks first how many settings it changes, each restored after, by name, and Escape, as Cancel, asks for nothing", [asked containsString:five] && [asked containsString:[@"button: " stringByAppendingString:MVWord(@"Check")]] && [asked containsString:[@"button: " stringByAppendingString:MVWord(@"Cancel")]] && !notEscaped && !sent.count, [NSString stringWithFormat:@"%@ / %@, sent %@", asked, notEscaped ?: @"Escape answered it", sent]);
   chooseMore(pane, @"auditSweep");
-  MVSheetSays(window, NSAlertFirstButtonReturn, nil);
-  MVCheck(@"audit: and Check asks for each", [sent.lastObject[@"settings"] isEqual:@[@"text", @"dark", @"contrast", @"bold", @"landscape"]], sent.description);
+  NSString *notReturned = press(window, @"auditSweepCheck");
+  MVCheck(@"audit: Return's button on the sweep question is Check, and a click on it asks for each setting", !notReturned && [sent.lastObject[@"settings"] isEqual:@[@"text", @"dark", @"contrast", @"bold", @"landscape"]], [NSString stringWithFormat:@"%@, sent %@", notReturned ?: @"Check clicked", sent]);
   id<MVAsks> answers = [window.inspector answering:@"accessibility"];
   [answers show:@{@"op": @"answer", @"name": @"accessibility", @"sweep": @"running"}];
   [answers show:@{@"op": @"answer", @"name": @"accessibility", @"line": @"Text 2.0: setting"}];
