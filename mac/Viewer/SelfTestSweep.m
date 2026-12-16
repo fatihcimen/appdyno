@@ -407,5 +407,8 @@ void MVCheckSweep(NSString *_Nullable fixtures) {
   if (pictures) {
     MVPicturesCheck();
     MVStillCheck();
-  } else MVRulesCheck();
+  } else {
+    MVRulesCheck();
+    MVCheckTitleRuns();
+  }
 }
