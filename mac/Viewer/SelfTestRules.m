@@ -244,6 +244,9 @@ static NSString *_Nullable shortOf(NSWindow *window, NSString *png) {
   return NSEqualSizes(want, got) ? nil : [NSString stringWithFormat:@"%.0f×%.0f px of %.0f×%.0f", got.width, got.height, want.width, want.height];
 }
 
+/// The picture `MVWriteWindowPart` writes, Snapshot.m's: its name says, as Core Foundation's do, that the caller lets it go.
+CGImageRef _Nullable MVWindowImageCreate(NSWindow *window, NSRect part) CF_RETURNS_RETAINED;
+
 /// What a popover's notes say of its picture. Its glass is the window server's, which off every screen has nothing to show
 /// through it and draws it dark and opaque, a light popover's words dark on dark; and no window of ours under it, nor its
 /// material set otherwise, changed that. So it is pictured flat: its content on a fill of its window's own colour, over
@@ -261,13 +264,13 @@ static BOOL writtenFlat(NSWindow *popover, NSString *png) {
   [CATransaction flush];
   MVPump(0.05);
   NSRect body = [content convertRect:content.bounds toView:nil];
-  CGImageRef words = MVWindowImage(popover, body);
+  CGImageRef words = MVWindowImageCreate(popover, body);
   content.layer.backgroundColor = (__bridge CGColorRef)was;
   // where it stands over its window, in the window's own points
   NSRect place = NSOffsetRect(popover.frame, -NSMinX(under.frame), -NSMinY(under.frame));
   // held as its own picture is: its spinners stand at one frame
   NSArray *held = MVSweepHold(under);
-  CGImageRef ground = NSContainsRect((NSRect){NSZeroPoint, under.frame.size}, place) ? MVWindowImage(under, place) : NULL;
+  CGImageRef ground = NSContainsRect((NSRect){NSZeroPoint, under.frame.size}, place) ? MVWindowImageCreate(under, place) : NULL;
   MVSweepLetGo(held);
   double scale = popover.backingScaleFactor;
   CGColorSpaceRef space = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);

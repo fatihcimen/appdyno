@@ -92,6 +92,8 @@ NSColor *MVToneColor(MVTone tone);
 @property(nonatomic) BOOL live;
 /// A person has something to do before it can be.
 @property(nonatomic) BOOL stuck;
+/// What holds it up, by the name `NEEDS` has for it.
+@property(nonatomic, copy, nullable) NSString *need;
 /// Frames shown a second, where they move.
 @property(nonatomic) double rate;
 /// How a phone is joined to this Mac.
@@ -129,8 +131,6 @@ NSView *MVGlassGroup(NSView *content);
 /// A window as the window server composites it, to a PNG; NO if it cannot.
 BOOL MVWriteWindow(NSWindow *window, NSString *file);
 BOOL MVWriteWindowPart(NSWindow *window, NSRect part, NSString *file);
-/// The picture `MVWriteWindowPart` writes, for the caller to let go.
-CGImageRef _Nullable MVWindowImage(NSWindow *window, NSRect part) CF_RETURNS_RETAINED;
 /// The same, the main thread held only to take it: written on a queue of its own, which tells `done` whether it was.
 void MVWriteWindowLater(NSWindow *window, NSRect part, NSString *file, void (^done)(BOOL ok));
 /// Every word and symbol a window shows, with where it stands from its top left: how its contrast is read off a picture.

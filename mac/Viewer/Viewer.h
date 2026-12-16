@@ -181,7 +181,7 @@ BOOL MVIsTypedText(NSString *characters, NSEventModifierFlags flags);
 /// The first picture came: what stands over the stage moves over it.
 - (void)pictureCame;
 /// How the stream is, when it is not live; no `state` takes it away.
-- (void)showState:(nullable NSString *)state title:(nullable NSString *)title fix:(nullable NSString *)fix;
+- (void)showState:(nullable NSString *)state title:(nullable NSString *)title fix:(nullable NSString *)fix need:(nullable NSString *)need;
 - (void)showBanner:(NSDictionary *)message;
 - (void)hideBanner;
 /// A ring where a touch landed, at these fractions of the screen.

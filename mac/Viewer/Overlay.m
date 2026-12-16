@@ -43,6 +43,8 @@ static NSImageView *symbol(NSString *name, NSColor *tint) {
   NSImage *image = [NSImage imageWithSystemSymbolName:name accessibilityDescription:nil];
   NSImageView *view = [NSImageView imageViewWithImage:[image imageWithSymbolConfiguration:[NSImageSymbolConfiguration configurationWithPointSize:24 weight:NSFontWeightRegular]]];
   view.contentTintColor = tint;
+  // its name, which a check reads: a symbol's image keeps none
+  view.identifier = name;
   return view;
 }
 
@@ -117,8 +119,9 @@ static NSString *fixSaid(NSString *fix) {
   return said;
 }
 
-/// What a state of the stream looks like.
-static NSString *symbolOf(NSString *state) {
+/// What a state of the stream looks like: what holds it up, where it says.
+static NSString *symbolOf(NSString *state, NSString *_Nullable need) {
+  if (need.length) return MVNeedSymbol(need);
   if ([state isEqual:@"waiting"] || [state isEqual:@"paused"]) return @"pause.circle";
   if ([state isEqual:@"stopped"]) return @"exclamationmark.triangle.fill";
   return @"arrow.triangle.2.circlepath";
@@ -159,7 +162,7 @@ static NSString *symbolOf(NSString *state) {
 - (void)pictureCame {
   if (_pictured) return;
   _pictured = YES;
-  if (_stateCard) [self showState:_stateSaid[0] title:orNil(_stateSaid[1]) fix:orNil(_stateSaid[2])];
+  if (_stateCard) [self showState:_stateSaid[0] title:orNil(_stateSaid[1]) fix:orNil(_stateSaid[2]) need:orNil(_stateSaid[3])];
   if (_banner) [self showBanner:_bannerSaid];
 }
 
@@ -180,12 +183,12 @@ static NSString *symbolOf(NSString *state) {
   });
 }
 
-- (void)showState:(nullable NSString *)state title:(nullable NSString *)title fix:(nullable NSString *)fix {
+- (void)showState:(nullable NSString *)state title:(nullable NSString *)title fix:(nullable NSString *)fix need:(nullable NSString *)need {
   [_stateCard removeFromSuperview];
   _stateCard = nil;
   _stateSaid = nil;
   NSView *view = self.host;
-  NSArray *said = state ? @[state, title ?: NSNull.null, fix ?: NSNull.null] : nil;
+  NSArray *said = state ? @[state, title ?: NSNull.null, fix ?: NSNull.null, need ?: NSNull.null] : nil;
   [self sayState:said];
   if (!state || !view) return;
   _stateSaid = said;
@@ -197,7 +200,7 @@ static NSString *symbolOf(NSString *state) {
     [spin startAnimation:nil];
     [parts addObject:spin];
   } else {
-    [parts addObject:symbol(symbolOf(state), NSColor.whiteColor)];
+    [parts addObject:symbol(symbolOf(state, need), NSColor.whiteColor)];
   }
   [parts addObject:words(MVWord(title ?: state), 14, NSFontWeightSemibold, MVInkColor())];
   if (fix.length) [parts addObject:words(fixSaid(fix), 12, NSFontWeightRegular, MVInkColor())];

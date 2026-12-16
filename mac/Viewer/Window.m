@@ -295,9 +295,10 @@ static const double kOpensWide = 780;
                                                    : state;
   _line.live = live;
   _line.stuck = [state isEqual:@"waiting"] || [state isEqual:@"stopped"];
+  _line.need = live ? nil : message[@"need"];
   [self showState];
   [_layers setDimmed:!live || atomic_load(&_stale)];
-  [_overlay showState:live ? nil : state title:message[@"title"] fix:message[@"fix"]];
+  [_overlay showState:live ? nil : state title:message[@"title"] fix:message[@"fix"] need:_line.need];
 }
 
 - (void)setDriving:(BOOL)driving tool:(NSString *)tool client:(nullable NSString *)client {

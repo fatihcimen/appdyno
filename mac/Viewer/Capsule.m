@@ -136,6 +136,7 @@ NSColor *MVToneColor(MVTone tone) {
   NSStackView *_row;
   CALayer *_bar;
   MVTone _tone;
+  NSString *_symbol;
   BOOL _shown;
 }
 
@@ -209,11 +210,14 @@ NSColor *MVToneColor(MVTone tone) {
   for (NSString *part in [line.stringValue componentsSeparatedByString:@" · "]) [said addObject:MVSentence(part)];
   NSString *words = [said componentsJoinedByString:@" · "];
   MVTone tone = line.tone;
+  // what holds the device up, where it says: a lock, a moon, a cable
+  NSString *symbol = tone == MVToneNeedsYou && line.need ? MVNeedSymbol(line.need) : MVToneSymbol(tone);
   BOOL turned = _shown && tone != _tone;
-  if (!_shown || tone != _tone) {
+  if (!_shown || tone != _tone || ![symbol isEqual:_symbol]) {
     _mark.size = tone == MVToneLive ? kDotMark : kMark;
-    [_mark paint:MVToneSymbol(tone) color:MVToneColor(tone)];
+    [_mark paint:symbol color:MVToneColor(tone)];
     _tone = tone;
+    _symbol = symbol;
   }
   if (turned) MVPulse(_mark, kTurnGrows);
   if ([words isEqual:_words.stringValue]) return [self setProgress:line.progress];

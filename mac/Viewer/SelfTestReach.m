@@ -1,5 +1,6 @@
 // How a person with no pointer reaches a device's screen: by keys that never hold them on it, and by VoiceOver, which
-// hears the screen as a picture of its device and each change of its state once.
+// hears the screen as a picture of its device and each change of its state once; and what a sighted person sees of a
+// state: the symbol of what holds the device up.
 #import "HubParts.h"
 #import "Inspector.h"
 #import "SelfTest.h"
@@ -143,6 +144,25 @@ static void checkStatesSaid(void) {
   MVCheck(@"voiceover: a change of the device's state is said once it holds a second, a flap as it ends, one back where it was not at all, and live again once a wait was said", [during isEqual:mark] && [ended isEqual:@"Reconnecting. try 2"] && [back isEqual:mark] && [live isEqual:@"Live"], [@[during ?: @"-", ended ?: @"-", back ?: @"-", live ?: @"-"] componentsJoinedByString:@" | "]);
 }
 
+/// The card over the screen and the capsule show what holds the device up, where it says.
+static void checkNeeds(void) {
+  MVWindow *window = [MVWindow new];
+  window.behind = YES;
+  [window configure:@{@"title": @"iPhone 17 Pro Max"}];
+  NSDictionary<NSString *, NSString *> *needs = @{@"locked": @"lock.fill", @"asleep": @"moon.zzz.fill", @"not-connected": @"cable.connector.slash", @"not-trusted": @"hand.raised.fill"};
+  NSMutableArray<NSString *> *wrong = [NSMutableArray array];
+  for (NSString *need in needs) {
+    [window setStatus:@{@"state": @"waiting", @"title": need, @"need": need}];
+    NSView *frame = window.nsWindow.contentView.superview;
+    NSString *capsule = [[[window valueForKey:@"_bar"] valueForKey:@"capsule"] valueForKey:@"_symbol"];
+    if (!MVViewNamed(frame, needs[need]) || ![capsule isEqual:needs[need]]) [wrong addObject:[NSString stringWithFormat:@"%@: card %d, capsule %@", need, MVViewNamed(frame, needs[need]) != nil, capsule]];
+  }
+  [window setStatus:@{@"state": @"paused", @"title": @"Paused while measuring"}];
+  BOOL paused = MVViewNamed(window.nsWindow.contentView.superview, @"pause.circle") != nil;
+  [window.nsWindow orderOut:nil];
+  MVCheck(@"state: the card over the screen and the capsule show what holds the device up, a lock, a moon, a cable or a hand, and a pause only where it is paused", !wrong.count && paused, [wrong componentsJoinedByString:@"; "]);
+}
+
 void MVCheckReach(void) {
   MVHub *hub = MVOpenHub(YES);
   MVWindow *room = roomOf(hub);
@@ -153,4 +173,5 @@ void MVCheckReach(void) {
   [hub.room.window orderOut:nil];
   checkSpoken();
   checkStatesSaid();
+  checkNeeds();
 }

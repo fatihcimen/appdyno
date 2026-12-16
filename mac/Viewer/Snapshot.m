@@ -74,7 +74,7 @@ BOOL MVWriteWindowPart(NSWindow *window, NSRect part, NSString *file) {
   return written(captured(window, part), file);
 }
 
-CGImageRef MVWindowImage(NSWindow *window, NSRect part) {
+CGImageRef MVWindowImageCreate(NSWindow *window, NSRect part) {
   return captured(window, part);
 }
 
