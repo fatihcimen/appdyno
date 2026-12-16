@@ -64,15 +64,15 @@ static void checkSections(void) {
   for (int i = 3; i < 12; i++) [devices addObject:device([NSString stringWithFormat:@"off%d", i], @"simulator", @"stopped")];
   [hub show:@{@"devices": devices,
               @"kinds": @[@{@"kind": @"simulator"}]}];
-  NSString *open = [NSString stringWithFormat:@"▾ %@ (13)", MVWord(@"Simulators")];
-  MVCheck(@"devices: a long section says its count, open", [hub.rowTitles containsObject:open] && [hub.rowTitles containsObject:@"off11"], [hub.rowTitles componentsJoinedByString:@"|"]);
+  NSString *open = MVWord(@"Simulators");
+  MVCheck(@"devices: a long section says its count, open", rowTitled(hub, open).count == 13 && !rowTitled(hub, open).closed && [hub.rowTitles containsObject:@"off11"], [hub.rowTitles componentsJoinedByString:@"|"]);
   MVPokeRow(hub, open);
   MVPump(0.2);
   MVCheckRowClick(@"devices: folded, it keeps what runs", ![hub.rowTitles containsObject:@"off11"] && [hub.rowTitles containsObject:@"up"], [hub.rowTitles componentsJoinedByString:@"|"]);
   // a search sets the fold aside on the same heading, drawn anew where rows come and go beside it, and leaves it as it was
   MVList *list = [hub valueForKey:@"_list"];
   // folded as its click folds it: a table chooses no row on a click posted to a window that is not key, as a test's is
-  if ([hub.rowTitles containsObject:open]) list.onSelect(rowTitled(hub, open));
+  if (!rowTitled(hub, open).closed) list.onSelect(rowTitled(hub, open));
   NSSearchField *search = [hub valueForKey:@"_search"];
   search.stringValue = @"off1";
   [NSNotificationCenter.defaultCenter postNotificationName:NSControlTextDidChangeNotification object:search];
@@ -83,7 +83,14 @@ static void checkSections(void) {
   search.stringValue = @"";
   [NSNotificationCenter.defaultCenter postNotificationName:NSControlTextDidChangeNotification object:search];
   MVPump(0.4);
-  MVCheck(@"devices: a search sets a heading's fold aside and draws it so, and leaves it folded", [reads isEqual:MVWord(@"Simulators")] && [hub.rowTitles containsObject:[open stringByReplacingOccurrencesOfString:@"▾" withString:@"▸"]] && ![hub.rowTitles containsObject:@"off11"], [NSString stringWithFormat:@"drawn %@; then %@", reads, [hub.rowTitles componentsJoinedByString:@"|"]]);
+  MVCheck(@"devices: a search sets a heading's fold aside and draws it so, and leaves it folded", [reads isEqual:MVWord(@"Simulators")] && rowTitled(hub, open).closed && rowTitled(hub, open).count == 13 && ![hub.rowTitles containsObject:@"off11"], [NSString stringWithFormat:@"drawn %@; then %@", reads, [hub.rowTitles componentsJoinedByString:@"|"]]);
+  // to VoiceOver a button with its name, count and fold, no triangle read out, and its press opens it
+  heading = [list.rows indexOfObject:rowTitled(hub, open)];
+  drawn = heading == NSNotFound ? nil : [list.documentView viewAtColumn:0 row:(NSInteger)heading makeIfNecessary:YES];
+  NSString *heard = [NSString stringWithFormat:@"%@ | %@ | %@", drawn.accessibilityRole, drawn.accessibilityLabel, drawn.accessibilityValue];
+  [drawn accessibilityPerformPress];
+  MVPump(0.2);
+  MVCheck(@"devices: a heading that folds is a button to VoiceOver, its name and count said and whether it is open, and pressed it opens", [heard isEqual:[NSString stringWithFormat:@"%@ | %@, 13 | %@", NSAccessibilityButtonRole, open, MVWord(@"closed")]] && !rowTitled(hub, open).closed && [hub.rowTitles containsObject:@"off11"], heard);
   // why a kind has none, and what to do, where its tool fails; and that a slow one is still asked
   [hub show:@{@"devices": @[],
               @"kinds": @[@{@"kind": @"simulator",

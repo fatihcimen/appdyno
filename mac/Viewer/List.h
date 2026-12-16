@@ -93,4 +93,9 @@ NSString *MVRowLooks(MVRow *row);
 - (NSView *)lineCell:(MVRow *)row;
 @end
 
+/// A list's headings: one with a key folds the rows under it.
+@interface MVList (Heads)
+- (NSView *)headerCell:(MVRow *)row in:(MVRowCell *)cell;
+@end
+
 NS_ASSUME_NONNULL_END

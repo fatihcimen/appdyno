@@ -154,8 +154,12 @@ static MVRow *sayRow(NSString *kind, NSString *title, NSString *detail, NSString
   }
   NSUInteger count = running.count + off.count;
   BOOL foldable = count > kFoldPast && !words.length, folded = foldable && [_folds containsObject:kind];
-  MVRow *header = [MVRow headerNamed:foldable ? [NSString stringWithFormat:@"%@ %@ (%lu)", folded ? @"▸" : @"▾", MVWord(kindTitle(kind)), (unsigned long)count] : MVWord(kindTitle(kind))];
-  if (foldable) header.key = [MVFoldKey stringByAppendingString:kind];
+  MVRow *header = [MVRow headerNamed:MVWord(kindTitle(kind))];
+  if (foldable) {
+    header.key = [MVFoldKey stringByAppendingString:kind];
+    header.count = count;
+    header.closed = folded;
+  }
   // the same heading as a search sets its fold aside, so its first letter draws it anew in place: one heading faded out and
   // another in, each a row made and laid out, were half that letter's pass
   header.identity = [@"kind heading:" stringByAppendingString:kind];

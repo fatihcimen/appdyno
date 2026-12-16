@@ -285,19 +285,6 @@ CGFloat MVWrapWidth(NSTableView *table, MVRow *row) {
   if (self.onSelect && !_still) self.onSelect(self.selected);
 }
 
-- (NSView *)headerCell:(NSString *)text in:(NSTableCellView *)cell {
-  NSTextField *title = MVContentText(text, MVStyleHeading);
-  title.translatesAutoresizingMaskIntoConstraints = NO;
-  [cell addSubview:title];
-  [NSLayoutConstraint activateConstraints:@[
-    [title.leadingAnchor constraintEqualToAnchor:cell.leadingAnchor
-                                        constant:6],
-    [title.bottomAnchor constraintEqualToAnchor:cell.bottomAnchor
-                                       constant:-4],
-  ]];
-  return cell;
-}
-
 - (NSView *)tableView:(NSTableView *)table viewForTableColumn:(NSTableColumn *)column row:(NSInteger)at {
   MVRow *row = _rows[at];
   if (_lines) return row.header ? [self hostCell:row] : [self lineCell:row];
@@ -329,7 +316,7 @@ CGFloat MVWrapWidth(NSTableView *table, MVRow *row) {
   BOOL sidebar = table.style == NSTableViewStyleSourceList;
   // in a sidebar the whole name, as a long one is cut where the row ends
   if (sidebar && !row.help) cell.toolTip = row.title;
-  if (row.header) return [self headerCell:row.title in:cell];
+  if (row.header) return [self headerCell:row in:cell];
   if (wraps) return wraps;
   NSView *icon = row.tile && row.picture ? MVPictureTile(row.picture, row.tile, kTileSide) : row.tile ? MVTile(row.symbol, row.tile, kTileSide)
                                                                                          : row.symbol ? [[MVInk alloc] initWithSymbol:row.symbol color:row.tint ?: MVInkColor() size:15]
