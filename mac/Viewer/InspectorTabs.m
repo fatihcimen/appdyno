@@ -3,6 +3,7 @@
 // or a tab by ⌥⌘ and its number.
 #import "InspectorParts.h"
 #import "Words.h"
+#import <Carbon/Carbon.h>
 
 static const double kTabHigh = 26, kTabRound = 6, kSegmentsInset = 16, kToolRoom = 36;
 
@@ -123,6 +124,8 @@ NSMenu *MVInspectorMenu(SEL action) {
     tab.identifier = @(kTabs[i].identifier);
     tab.toolTip = MVWord(MVTabTitle(i));
     tab.accessibilityLabel = tab.toolTip;
+    tab.accessibilityRole = NSAccessibilityRadioButtonRole;
+    tab.accessibilitySubrole = NSAccessibilityTabButtonSubrole;
     [tab.heightAnchor constraintEqualToConstant:kTabHigh].active = YES;
     [tabs addObject:tab];
   }
@@ -130,7 +133,22 @@ NSMenu *MVInspectorMenu(SEL action) {
   NSStackView *row = [NSStackView stackViewWithViews:tabs];
   row.distribution = NSStackViewDistributionFillEqually;
   row.spacing = 1;
+  // a tab group, as an NSTabView's is to VoiceOver: "Logs, tab, 3 of 7", and one stop of the keyboard's, ← and → within it
+  row.accessibilityElement = YES;
+  row.accessibilityRole = NSAccessibilityTabGroupRole;
+  row.accessibilityLabel = MVWord(@"Inspector");
+  row.accessibilityTabs = tabs;
   return row;
+}
+
+/// ← and → choose the tab beside the one with the keyboard, and give it the keyboard, as a tab group's arrows do.
+- (void)keyDown:(NSEvent *)event {
+  NSUInteger at = [_tabs indexOfObjectIdenticalTo:(id)self.window.firstResponder];
+  BOOL arrow = event.keyCode == kVK_LeftArrow || event.keyCode == kVK_RightArrow;
+  NSInteger to = (NSInteger)at + (event.keyCode == kVK_LeftArrow ? -1 : 1);
+  if (at == NSNotFound || !arrow || to < 0 || to >= MVTabs) return [super keyDown:event];
+  [self showPane:_kept[to]];
+  [self.window makeFirstResponder:_tabs[(NSUInteger)to]];
 }
 
 /// A tab's segments, made as it is first shown, or a pane of it placed, in the line of its name, which they stand in place
@@ -177,7 +195,9 @@ NSMenu *MVInspectorMenu(SEL action) {
     BOOL on = tab.tag == chosen;
     tab.layer.backgroundColor = on ? MVColorIn(self, [MVAccent() colorWithAlphaComponent:0.22]).CGColor : NSColor.clearColor.CGColor;
     tab.image = MVSymbol(@(kTabs[tab.tag].symbol), on ? MVAccent() : MVQuietColor(), 13, on ? NSFontWeightSemibold : NSFontWeightRegular);
-    tab.accessibilityValue = on ? MVWord(@"selected") : nil;
+    tab.accessibilityValue = @(on);
+    // the group is one stop of Tab's, at its tab chosen
+    tab.refusesFirstResponder = !on;
   }
   [self segmentsOf:chosen];
   for (NSInteger tab = 0; tab < MVTabs; tab++) {

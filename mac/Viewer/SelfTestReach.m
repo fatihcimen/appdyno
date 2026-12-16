@@ -9,8 +9,12 @@
 #import "Words.h"
 #import <Carbon/Carbon.h>
 
+static NSEvent *keyOf(NSWindow *window, unsigned short code, NSString *characters, NSEventModifierFlags held) {
+  return [NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint modifierFlags:held timestamp:0 windowNumber:window.windowNumber context:nil characters:characters charactersIgnoringModifiers:characters isARepeat:NO keyCode:code];
+}
+
 static NSEvent *tab(NSWindow *window, NSEventModifierFlags held) {
-  return [NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint modifierFlags:held timestamp:0 windowNumber:window.windowNumber context:nil characters:@"\t" charactersIgnoringModifiers:@"\t" isARepeat:NO keyCode:kVK_Tab];
+  return keyOf(window, kVK_Tab, @"\t", held);
 }
 
 /// Where `view` stands in the key view loop from `from`, or past its end.
@@ -84,6 +88,28 @@ static void checkLeaving(MVHub *hub, MVWindow *room) {
   screen.armed = YES;
   MVTapEmits(nil);
   MVCheck(@"keys: ⇥ is the device's while its screen has the keyboard; ⌃⇥ and ⌃⇧⇥ leave the screen and send nothing, and ⇥ leaves it too before a click", takes && tabSent && forward && back && unarmed, [NSString stringWithFormat:@"takes %d tab %d forward %d back %d unarmed %d", takes, tabSent, forward, back, unarmed]);
+}
+
+/// The Inspector's tabs are one tab group to VoiceOver, each a radio button of the tab subrole whose value says whether it
+/// is chosen; one stop of Tab's, at the tab chosen; and ← and → choose the tab beside it, and give it the keyboard.
+static void checkTabs(MVWindow *room) {
+  NSArray<NSButton *> *tabs = [room.inspector valueForKey:@"_tabs"];
+  NSView *group = tabs.firstObject.superview;
+  NSWindow *window = room.inspector.window;
+  [room showPane:MVPaneLogs];
+  NSInteger logs = MVTabOf(MVPaneLogs);
+  NSMutableArray<NSString *> *wrong = [NSMutableArray array];
+  for (NSButton *one in tabs) {
+    BOOL on = one.tag == logs;
+    if (![one.accessibilityRole isEqual:NSAccessibilityRadioButtonRole] || ![one.accessibilitySubrole isEqual:NSAccessibilityTabButtonSubrole] || ![one.accessibilityValue isEqual:@(on)] || one.refusesFirstResponder == on) [wrong addObject:one.identifier];
+  }
+  NSString *left = [NSString stringWithFormat:@"%C", (unichar)NSLeftArrowFunctionKey], *right = [NSString stringWithFormat:@"%C", (unichar)NSRightArrowFunctionKey];
+  BOOL took = [window makeFirstResponder:tabs[(NSUInteger)logs]];
+  [room.inspector keyDown:keyOf(window, kVK_RightArrow, right, NSEventModifierFlagFunction)];
+  BOOL onward = MVTabOf(room.inspector.chosen) == logs + 1 && window.firstResponder == tabs[(NSUInteger)logs + 1] && [tabs[(NSUInteger)logs + 1].accessibilityValue isEqual:@YES];
+  [room.inspector keyDown:keyOf(window, kVK_LeftArrow, left, NSEventModifierFlagFunction)];
+  BOOL back = MVTabOf(room.inspector.chosen) == logs && window.firstResponder == tabs[(NSUInteger)logs];
+  MVCheck(@"keys: the Inspector's tabs are one tab group to VoiceOver, each a tab of it that says whether it is chosen, one stop of Tab's, and ← and → move among them", [group.accessibilityRole isEqual:NSAccessibilityTabGroupRole] && [group.accessibilityTabs isEqual:tabs] && !wrong.count && took && onward && back, [NSString stringWithFormat:@"group %@, wrong %@, took %d onward %d back %d", group.accessibilityRole, [wrong componentsJoinedByString:@" "], took, onward, back]);
 }
 
 static NSString *spoken(NSView *view) {
@@ -168,6 +194,7 @@ void MVCheckReach(void) {
   MVWindow *room = roomOf(hub);
   checkLoop(hub, room);
   checkLeaving(hub, room);
+  checkTabs(room);
   [room leave];
   ((MVOffscreenWindow *)hub.room.window).poses = ((MVOffscreenWindow *)hub.room.window).personHere = NO;
   [hub.room.window orderOut:nil];
