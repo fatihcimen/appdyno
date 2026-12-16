@@ -83,6 +83,7 @@
 - An empty pane's message, as the Apps pane's on a device with none of a person's apps, no longer leaves a blank band under it in an Inspector wider than its least: it was measured at the least width, and took the lines it would have taken there.
 - A first click on a list's row, in an appdyno window while another app is in front, chooses the row wherever it lands, as one on its words did: beside them, or on an app's icon, it only brought appdyno forward. A button, a field or a switch in the row keeps its own click, and the row's menu and tooltip, and what VoiceOver finds on its words, are as they were.
 - A search in the Logs pane over a long log no longer holds the window as the log shows again: the log was copied into the one shown, and 2,500 lines held it half a second. It is now made aside and taken whole.
+- A symbol in the outlines of the Data, Views and AI Client panes now stands out from the Inspector at the 3:1 a graphic needs, in each look: it took the system's secondary colour, about 2.5:1 there. It takes its row's detail colour, and the selection's on a chosen row.
 
 ## 1.5.4 - 2026-12-10
 
