@@ -63,6 +63,13 @@ const MVWordRow MVWordTableHelp[] = {
     {"A stream, a recording or a timeline ran during the measure. An encoder at work on the device can move the number, so appdyno does not judge that run.", "Ölçüm sırasında yayın, kayıt ya da zaman çizelgesi çalışıyordu. Cihazda çalışan kodlayıcı sayıyı oynatabilir, bu yüzden appdyno o çalıştırmayı değerlendirmez."},
     {"modelled", "modellenmiş (modelled)"},
     {"An estimate from CPU time and bytes, for a device with no energy reading of its own. It tells runs on one device apart, and is no real figure.", "Kendi enerji ölçümü olmayan cihaz için işlemci süresi ve bayt sayısından yapılan tahmin. Aynı cihazdaki çalıştırmaları ayırt eder, gerçek bir değer değildir."},
+    // its keys
+    {"Keys", "Tuşlar"},
+    {"⌘1 to ⌘8", "⌘1 ile ⌘8"},
+    {"Chooses one of the first eight devices in the sidebar, from any of the app's windows.", "Kenar çubuğundaki ilk sekiz cihazdan birini, uygulamanın herhangi bir penceresinden seçer."},
+    {"Edit › Search Devices. Return chooses the first one found.", "Düzen › Cihazlarda Ara. Return bulunan ilkini seçer."},
+    {"File › Open…: a run's report, a HAR file or a flow.", "Dosya › Aç…: bir çalıştırmanın raporu, bir HAR dosyası ya da bir flow."},
+    {"Leaves the device's screen for the window's next part, or the one before. ⇥ alone goes to the device while it has the keyboard.", "Cihazın ekranından pencerenin sonraki ya da önceki bölümüne geçer. Klavye cihazdayken tek başına ⇥ cihaza gider."},
     // what to do when something fails
     {"When Something Fails", "Bir Şey Çalışmadığında"},
     {"Doctor checks this Mac and says what it lacks, as appdyno doctor does in a terminal.", "Doktor bu Mac'i denetler ve neyin eksik olduğunu söyler; terminaldeki appdyno doctor ile aynıdır."},

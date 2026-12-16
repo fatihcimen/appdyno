@@ -1,4 +1,5 @@
-// What Help says of each word in the hub and of what goes wrong: a list to read, kept apart from how it is laid out.
+// What Help says of each word in the hub, of its keys and of what goes wrong: a list to read, kept apart from how it
+// is laid out.
 #import "HubHelpParts.h"
 #import "Words.h"
 
@@ -26,6 +27,15 @@ NSArray<NSArray<NSString *> *> *MVHelpMeanings(void) {
     @[MVWord(@"noisy"), MVWord(@"The Mac or the device was too busy or too hot while it measured. The run says nothing of your app, and it does not become a baseline.")],
     @[MVWord(@"mirrored"), MVWord(@"A stream, a recording or a timeline ran during the measure. An encoder at work on the device can move the number, so appdyno does not judge that run.")],
     @[MVWord(@"modelled"), MVWord(@"An estimate from CPU time and bytes, for a device with no energy reading of its own. It tells runs on one device apart, and is no real figure.")],
+  ];
+}
+
+NSArray<NSArray<NSString *> *> *MVHelpKeys(void) {
+  return @[
+    @[MVWord(@"⌘1 to ⌘8"), MVWord(@"Chooses one of the first eight devices in the sidebar, from any of the app's windows.")],
+    @[@"⌥⌘F", MVWord(@"Edit › Search Devices. Return chooses the first one found.")],
+    @[@"⌘O", MVWord(@"File › Open…: a run's report, a HAR file or a flow.")],
+    @[@"⌃⇥  ⌃⇧⇥", MVWord(@"Leaves the device's screen for the window's next part, or the one before. ⇥ alone goes to the device while it has the keyboard.")],
   ];
 }
 

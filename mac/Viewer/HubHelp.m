@@ -1,6 +1,6 @@
-// Help: what appdyno is, what to ask an AI client for, what every word in the hub means, and what to do when something
-// fails. It needs no network. A prompt is filled with the device and the app last in front; a client's own notes on it are the
-// parent's, as a client's name is written nowhere here.
+// Help: what appdyno is, what to ask an AI client for, what every word in the hub means, its keys, and what to do when
+// something fails. It needs no network. A prompt is filled with the device and the app last in front; a client's own
+// notes on it are the parent's, as a client's name is written nowhere here.
 #import "HubHelpParts.h"
 #import "Place.h"
 #import "Window.h"
@@ -25,6 +25,13 @@ static NSString *promptOf(NSUInteger card, MVFilled f) {
     default:
       return MVFormat(@"%@, install the two builds %@ that I give you, measure each and tell me which is faster.", @[f.device, f.of]);
   }
+}
+
+/// A card of pairs, each a word in bold over what it says.
+static NSView *pairsCard(NSArray<NSArray<NSString *> *> *pairs) {
+  NSMutableArray<NSView *> *rows = [NSMutableArray array];
+  for (NSArray<NSString *> *pair in pairs) [rows addObject:MVPlaceColumn(@[MVText(pair[0], MVStyleStrong), MVParagraph(pair[1], MVStyleSub)], 1)];
+  return MVCard(MVPlaceColumn(rows, 10), 12);
 }
 
 static MVFilled filled(NSDictionary *_Nullable device, NSString *_Nullable app) {
@@ -84,7 +91,7 @@ static NSArray<NSDictionary *> *cards(void) {
     _cardNotes = [NSMutableArray array];
     _checks = MVPlaceColumn(@[], 6);
     NSView *head = MVPlaceHead(@"questionmark.circle", MVHueTile(5), @"Help", @"What to ask for, what each word means, and what to do when something fails.");
-    NSStackView *column = MVPlaceColumn(@[head, [self about], [self prompts], [self meanings], [self failing]], kBetweenSections);
+    NSStackView *column = MVPlaceColumn(@[head, [self about], [self prompts], [self meanings], [self keys], [self failing]], kBetweenSections);
     // its head, what it is and the first prompts stand in the pass that shows it, and the rest a part a pass after:
     // the whole page in that pass held it past a hitch
     MVPlaceLater(column, 3);
@@ -165,22 +172,18 @@ static NSArray<NSDictionary *> *cards(void) {
 }
 
 - (NSView *)meanings {
-  NSMutableArray<NSView *> *rows = [NSMutableArray array];
-  NSMutableArray<NSView *> *views = [NSMutableArray arrayWithObjects:MVText(@"What Each Panel and Number Means", MVStyleTitle), MVCard(MVPlaceColumn(@[MVParagraph(@"A real device is needed for real measurement. A simulator or an emulator measures this Mac, so its numbers compare only with themselves. Real frame rates, frozen frames, hitches and energy need a phone.", MVStyleStrong)], 0), 12), nil];
-  for (NSArray<NSString *> *pair in MVHelpMeanings()) {
-    [rows addObject:MVPlaceColumn(@[MVText(pair[0], MVStyleStrong), MVParagraph(pair[1], MVStyleSub)], 1)];
-  }
-  [views addObject:MVCard(MVPlaceColumn(rows, 10), 12)];
-  return MVPlaceColumn(views, 8);
+  return MVPlaceColumn(@[MVText(@"What Each Panel and Number Means", MVStyleTitle), MVCard(MVPlaceColumn(@[MVParagraph(@"A real device is needed for real measurement. A simulator or an emulator measures this Mac, so its numbers compare only with themselves. Real frame rates, frozen frames, hitches and energy need a phone.", MVStyleStrong)], 0), 12), pairsCard(MVHelpMeanings())], 8);
+}
+
+- (NSView *)keys {
+  return MVPlaceColumn(@[MVText(@"Keys", MVStyleTitle), pairsCard(MVHelpKeys())], 8);
 }
 
 - (NSView *)failing {
   _doctor = MVPlacePrimary(@"Run Doctor", @"runDoctor", self, @selector(runDoctor:));
   NSStackView *lead = [NSStackView stackViewWithViews:@[MVParagraph(@"Doctor checks this Mac and says what it lacks, as appdyno doctor does in a terminal.", MVStyleCallout)]];
   [lead addView:_doctor inGravity:NSStackViewGravityTrailing];
-  NSMutableArray<NSView *> *rows = [NSMutableArray array];
-  for (NSArray<NSString *> *pair in MVHelpFailures()) [rows addObject:MVPlaceColumn(@[MVText(pair[0], MVStyleStrong), MVParagraph(pair[1], MVStyleSub)], 1)];
-  return MVPlaceColumn(@[MVText(@"When Something Fails", MVStyleTitle), lead, _checks, MVCard(MVPlaceColumn(rows, 10), 12)], 8);
+  return MVPlaceColumn(@[MVText(@"When Something Fails", MVStyleTitle), lead, _checks, pairsCard(MVHelpFailures())], 8);
 }
 
 - (void)runDoctor:(NSButton *)sender {
