@@ -259,7 +259,8 @@ NSString *MVStepWords(NSArray *says) {
   NSString *state = [self stateOf:m steps:steps];
   _state.stringValue = state;
   _state.hidden = !state.length;
-  _state.textColor = [run[@"state"] isEqual:@"failed"] ? MVRed() : MVQuietColor();
+  // a failure in ink, which meets 4.5:1 on the pane in each look as red did not; its words and its step's cross say it
+  _state.textColor = [run[@"state"] isEqual:@"failed"] ? MVInkColor() : MVQuietColor();
   _end.stringValue = [m[@"end"] length] && !ran ? MVSentence([m[@"end"] description]) : @"";
   _end.hidden = !_end.stringValue.length;
   NSString *detail = [run[@"state"] isEqual:@"failed"] && [run[@"detail"] isKindOfClass:NSString.class] ? run[@"detail"] : @"";
