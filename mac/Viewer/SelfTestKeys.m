@@ -7,6 +7,9 @@
 #import "Window.h"
 #import "Words.h"
 
+/// SelfTestReach.m's: how a person with no pointer reaches a device's screen.
+void MVCheckReach(void);
+
 /// What a standard key does: an action by its selector's name, or a title that begins with the words after `title:`.
 static NSDictionary<NSString *, NSArray<NSString *> *> *standardKeys(void) {
   return @{
@@ -289,4 +292,5 @@ void MVCheckKeys(void) {
   MVCheck(@"keys: each key the keyboard step sets stands on its item", !unset(items).count, [unset(items) componentsJoinedByString:@"; "]);
   MVCheck(@"keys: the menus are read", items.count > 20, [NSString stringWithFormat:@"%lu keys", (unsigned long)items.count]);
   MVCheckKnown(@"keys: each standard key keeps its standard meaning, but for the exceptions named and those known before 1.6", broken, knownBroken());
+  MVCheckReach();
 }

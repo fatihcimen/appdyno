@@ -11,8 +11,58 @@ NSWindow *_Nullable MVKeyWindow(void) {
   return NSApp.keyWindow ?: gPosing;
 }
 
+/// The views under `view` a key may stop at, but those already taken: a table is one stop, as its rows are the arrows'.
+static void stopsIn(NSView *view, NSMutableArray<NSView *> *stops, NSMutableSet<NSView *> *taken) {
+  if (view.hidden || [taken containsObject:view]) return;
+  [taken addObject:view];
+  if (view.acceptsFirstResponder || [view isKindOfClass:NSControl.class]) [stops addObject:view];
+  if ([view isKindOfClass:NSTableView.class]) return;
+  for (NSView *sub in view.subviews) stopsIn(sub, stops, taken);
+}
+
+/// The key view loop through `parts` in turn, each part's stops in rows from the top, each row from the left: a row's
+/// controls share a middle, whatever their heights. AppKit skips a stop that cannot take the keyboard now, as a button is
+/// without Full Keyboard Access.
+static void loopKeys(NSArray<NSView *> *parts) {
+  NSMutableArray<NSView *> *all = [NSMutableArray array];
+  NSMutableSet<NSView *> *taken = [NSMutableSet set];
+  for (NSView *part in parts) {
+    NSMutableArray<NSView *> *stops = [NSMutableArray array];
+    stopsIn(part, stops, taken);
+    [stops sortUsingComparator:^NSComparisonResult(NSView *a, NSView *b) {
+      NSRect one = [a convertRect:a.bounds toView:nil], two = [b convertRect:b.bounds toView:nil];
+      double rowOne = round(NSMidY(one) / 4), rowTwo = round(NSMidY(two) / 4);
+      if (rowOne != rowTwo) return rowOne > rowTwo ? NSOrderedAscending : NSOrderedDescending;
+      return [@(NSMinX(one)) compare:@(NSMinX(two))];
+    }];
+    [all addObjectsFromArray:stops];
+  }
+  for (NSUInteger i = 0; i < all.count; i++) all[i].nextKeyView = all[(i + 1) % all.count];
+}
+
 @implementation MVOffscreenWindow
 @synthesize offscreen = _offscreen, poses = _poses;
+
+// the loop is laid again at each key, as a pane changes its parts
+- (void)loopKeys {
+  if ([self.delegate respondsToSelector:@selector(keyParts)]) loopKeys([(id<MVKeyParts>)self.delegate keyParts]);
+}
+- (void)selectNextKeyView:(nullable id)sender {
+  [self loopKeys];
+  [super selectNextKeyView:sender];
+}
+- (void)selectPreviousKeyView:(nullable id)sender {
+  [self loopKeys];
+  [super selectPreviousKeyView:sender];
+}
+- (void)selectKeyViewFollowingView:(NSView *)view {
+  [self loopKeys];
+  [super selectKeyViewFollowingView:view];
+}
+- (void)selectKeyViewPrecedingView:(NSView *)view {
+  [self loopKeys];
+  [super selectKeyViewPrecedingView:view];
+}
 - (void)setPoses:(BOOL)poses {
   _poses = poses;
   if (poses) gPosing = self;

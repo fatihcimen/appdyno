@@ -3,6 +3,7 @@
 #import "Toast.h"
 #import "Window.h"
 #import "Words.h"
+#import <Carbon/Carbon.h>
 
 // the most a paste carries: typed one key at a time, a long text would hold the device for minutes
 static const NSUInteger kPasteLimit = 4096;
@@ -10,6 +11,13 @@ static const NSUInteger kPasteLimit = 4096;
 @implementation MVView (Typing)
 
 - (void)keyDown:(NSEvent *)event {
+  // ⌃⇥ and ⌃⇧⇥ leave the picture, as they leave any view of a Mac's that takes ⇥, and ⇥ too while the device has not the
+  // keyboard: no key holds a person on the picture
+  if (event.keyCode == kVK_Tab && (!self.takesKeys || event.modifierFlags & NSEventModifierFlagControl)) {
+    if (event.modifierFlags & NSEventModifierFlagShift) [self.window selectPreviousKeyView:self];
+    else [self.window selectNextKeyView:self];
+    return;
+  }
   if (!self.takesKeys) return [self sayKeyDropped];
   uint16_t usage = MVUsageOfKeyCode(event.keyCode);
   if (usage && !self.hasMarkedText) {

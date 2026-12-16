@@ -6,6 +6,14 @@
 
 @implementation MVHub (Keys)
 
+/// The keyboard goes through the sidebar, then the device's screen, its Inspector and what else the room shows; with no
+/// device there, through the sidebar and the page shown.
+- (NSArray<NSView *> *)keyParts {
+  MVWindow *holder = [self holder];
+  NSView *sidebar = _sidebarItem.viewController.view;
+  return holder ? @[sidebar, holder.screenView, holder.inspector, _room] : @[sidebar, _room];
+}
+
 /// Edit › Search Devices.
 - (void)searchDevices:(id)sender {
   [_window makeFirstResponder:_search];

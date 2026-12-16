@@ -1,0 +1,95 @@
+// How a person with no pointer reaches a device's screen: by keys that never hold them on it.
+#import "HubParts.h"
+#import "Inspector.h"
+#import "SelfTest.h"
+#import "Style.h"
+#import "Window.h"
+#import "Words.h"
+#import <Carbon/Carbon.h>
+
+static NSEvent *tab(NSWindow *window, NSEventModifierFlags held) {
+  return [NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint modifierFlags:held timestamp:0 windowNumber:window.windowNumber context:nil characters:@"\t" charactersIgnoringModifiers:@"\t" isARepeat:NO keyCode:kVK_Tab];
+}
+
+/// Where `view` stands in the key view loop from `from`, or past its end.
+static NSUInteger placeInLoop(NSView *from, NSView *view) {
+  NSUInteger at = 0;
+  for (NSView *stop = from; stop && at < 5000; stop = stop.nextKeyView, at++)
+    if (stop == view || (at && stop == from)) return stop == view ? at : NSNotFound;
+  return NSNotFound;
+}
+
+/// The first stop past the Inspector's tabs that stands in its pane.
+static NSUInteger firstInPane(NSView *from, MVInspector *inspector, NSArray<NSView *> *tabs) {
+  NSUInteger at = 0;
+  for (NSView *stop = from.nextKeyView; stop && stop != from && at < 5000; stop = stop.nextKeyView, at++)
+    if ([stop isDescendantOf:inspector] && ![tabs containsObject:stop] && ![tabs containsObject:stop.superview]) return at + 1;
+  return NSNotFound;
+}
+
+/// The hub posing as the key window, a person's click given, with a device in its room whose screen has the keyboard.
+static MVWindow *roomOf(MVHub *hub) {
+  [hub show:@{@"devices": @[@{@"id": @"sim", @"serial": @"sim", @"kind": @"simulator", @"state": @"running", @"name": @"iPhone 17 Pro Max", @"platform": @"ios", @"detail": @""}]}];
+  MVWindow *room = [[MVWindow alloc] initInRoom:hub.room];
+  room.behind = YES;
+  [room configure:@{@"title": @"iPhone 17 Pro Max", @"stage": @"sim"}];
+  [room setPicture:CGSizeMake(1320, 2868)];
+  [room setStatus:@{@"state": @"live"}];
+  [room useToolbar];
+  ((MVOffscreenWindow *)hub.room.window).personHere = YES;
+  MVPump(0.2);
+  return room;
+}
+
+/// Tab goes from the sidebar to the device's screen, then its Inspector's tabs, then its pane; ⇧Tab back.
+static void checkLoop(MVHub *hub, MVWindow *room) {
+  NSWindow *window = hub.room.window;
+  NSView *search = [hub valueForKey:@"_search"], *list = ((MVList *)[hub valueForKey:@"_list"]).documentView, *screen = room.screenView;
+  NSArray<NSView *> *tabs = [room.inspector valueForKey:@"_tabs"];
+  [window makeFirstResponder:list];
+  [window selectNextKeyView:nil];
+  BOOL toScreen = window.firstResponder == screen;
+  [window selectPreviousKeyView:nil];
+  BOOL toList = window.firstResponder == list;
+  NSUInteger listAt = placeInLoop(search, list), screenAt = placeInLoop(search, screen), tabAt = placeInLoop(search, tabs.firstObject), paneAt = firstInPane(search, room.inspector, tabs);
+  MVCheck(@"keys: Tab goes from the sidebar to the device's screen, then the Inspector's tabs, then its pane, and ⇧Tab back", toScreen && toList && listAt < screenAt && screenAt < tabAt && tabAt < paneAt && paneAt != NSNotFound, [NSString stringWithFormat:@"to screen %d, back to list %d; in the loop from the search: list %lu, screen %lu, first tab %lu, pane %lu", toScreen, toList, listAt, screenAt, tabAt, paneAt]);
+}
+
+/// ⌃⇥ and ⌃⇧⇥ leave the screen and send the device nothing; ⇥ is the device's while the screen has the keyboard, and
+/// leaves it while it has not.
+static void checkLeaving(MVHub *hub, MVWindow *room) {
+  NSWindow *window = hub.room.window;
+  MVView *screen = (MVView *)room.screenView;
+  NSMutableArray<NSDictionary *> *sent = [NSMutableArray array];
+  MVTapEmits(^(NSDictionary *message) {
+    if ([message[@"op"] isEqual:@"key"]) [sent addObject:message];
+  });
+  [window makeFirstResponder:screen];
+  BOOL takes = screen.takesKeys;
+  [screen keyDown:tab(window, 0)];
+  BOOL tabSent = sent.count == 1 && [sent[0][@"usage"] isEqual:@0x2b] && window.firstResponder == screen;
+  [screen keyUp:tab(window, 0)];
+  [sent removeAllObjects];
+  [screen keyDown:tab(window, NSEventModifierFlagControl)];
+  BOOL forward = window.firstResponder != screen && !sent.count;
+  [window makeFirstResponder:screen];
+  [screen keyDown:tab(window, NSEventModifierFlagControl | NSEventModifierFlagShift)];
+  BOOL back = window.firstResponder != screen && !sent.count;
+  screen.armed = NO;
+  [window makeFirstResponder:screen];
+  [screen keyDown:tab(window, 0)];
+  BOOL unarmed = window.firstResponder != screen && !sent.count;
+  screen.armed = YES;
+  MVTapEmits(nil);
+  MVCheck(@"keys: ⇥ is the device's while its screen has the keyboard; ⌃⇥ and ⌃⇧⇥ leave the screen and send nothing, and ⇥ leaves it too before a click", takes && tabSent && forward && back && unarmed, [NSString stringWithFormat:@"takes %d tab %d forward %d back %d unarmed %d", takes, tabSent, forward, back, unarmed]);
+}
+
+void MVCheckReach(void) {
+  MVHub *hub = MVOpenHub(YES);
+  MVWindow *room = roomOf(hub);
+  checkLoop(hub, room);
+  checkLeaving(hub, room);
+  [room leave];
+  ((MVOffscreenWindow *)hub.room.window).poses = ((MVOffscreenWindow *)hub.room.window).personHere = NO;
+  [hub.room.window orderOut:nil];
+}

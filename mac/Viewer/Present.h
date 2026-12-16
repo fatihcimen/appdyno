@@ -16,6 +16,12 @@ NS_ASSUME_NONNULL_BEGIN
 /// or brings a window on for its sheet, goes back off them at its size. A person's windows are never kept off one.
 NSRect MVKeptOffFrame(NSRect frame);
 
+/// A window's delegate that names its window's parts in the order the keyboard goes through them: Tab and ⌃Tab go
+/// through each in turn, each part from its top left, where AppKit would guess.
+@protocol MVKeyParts <NSObject>
+- (NSArray<NSView *> *)keyParts;
+@end
+
 @interface MVOffscreenWindow : NSWindow <MVKeptBehind>
 /// A person's mouse came down in it since it last had the keyboard, or they asked for it with `--focus`. Being key is not
 /// enough for a device to hear anything: a window may be handed the keyboard by what started it, with a person typing elsewhere.

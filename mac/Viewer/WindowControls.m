@@ -52,6 +52,11 @@ static NSMutableArray<MVToolbar *> *keptIn(NSView *room) {
   [_bar.capsule show:_line];
 }
 
+/// The keyboard goes through the device's screen, then its Inspector, then what else the window shows.
+- (NSArray<NSView *> *)keyParts {
+  return @[_view, _inspector, _window.contentView];
+}
+
 /// The app's other windows list this one by its title, and may ask it forward: the one thing they may ask of it.
 - (void)sayToPeers {
   __weak MVWindow *weak = self;
