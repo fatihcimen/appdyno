@@ -212,7 +212,9 @@ void MVCheckFlowSpeed(void) {
 
 void MVSweepFlow(MVWindow *window) {
   NSMutableDictionary *on = [recording(YES) mutableCopy];
-  on[@"since"] = @((MVNow().timeIntervalSince1970 - 65) * 1000);
+  // from a whole second of the held clock: 65 s taken off a moment that has a fraction, through milliseconds, read
+  // a hair under 65 one run in four, and its line 1:04
+  on[@"since"] = @(floor(MVNow().timeIntervalSince1970) * 1000 - 65000);
   [window showPane:MVPaneFlow];
   [window showFlow:on];
   MVSweepLook(window.nsWindow, @"window: flow, recording, where Stop saves it");
