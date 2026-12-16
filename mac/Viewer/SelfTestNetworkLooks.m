@@ -37,6 +37,8 @@ static NSView *openedMenu(NSPopUpButton *actions) {
     }
     NSTextField *title = MVContentText(item.title, MVStyleBody), *key = MVContentText(keyShown(item), MVStyleBody);
     title.textColor = key.textColor = item.enabled ? NSColor.labelColor : NSColor.tertiaryLabelColor;
+    // the item they draw, whose state the sweep's labels read
+    title.cell.representedObject = key.cell.representedObject = item;
     [title setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
     NSStackView *row = [NSStackView stackViewWithViews:@[title, key]];
     row.edgeInsets = NSEdgeInsetsMake(0, 20, 0, 14);

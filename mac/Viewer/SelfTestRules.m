@@ -236,22 +236,34 @@ static BOOL seenWhole(NSView *view) {
   return YES;
 }
 
+/// Whether a label is the words of a control that is off as it is pictured: a control it stands in, or a menu item its
+/// cell names, whose isEnabled is NO. WCAG 1.4.3 asks nothing of them; how dim a label looks is no part of it.
+static BOOL inactive(NSTextField *field) {
+  NSMenuItem *item = [field.cell.representedObject isKindOfClass:NSMenuItem.class] ? field.cell.representedObject : nil;
+  if (item) return !item.isEnabled;
+  for (NSView *in = field.superview; in; in = in.superview)
+    if ([in isKindOfClass:NSControl.class] && !((NSControl *)in).isEnabled) return YES;
+  return NO;
+}
+
 /// Each label's words, frame and font, for the contrast of the app's own words read from its picture: in points from the
 /// window's top left, as the picture is taken of the whole window. A label a person can't see whole is not read: its
-/// picture is of what clips or covers it.
+/// picture is of what clips or covers it. One of an inactive control says so.
 static void labelsOf(NSView *view, NSWindow *window, NSMutableArray<NSDictionary *> *labels) {
   if (view.isHiddenOrHasHiddenAncestor) return;
   if ([view isKindOfClass:NSTextField.class] && ((NSTextField *)view).stringValue.length && seenWhole(view)) {
     NSTextField *field = (NSTextField *)view;
     NSRect at = [view convertRect:view.bounds toView:nil];
     NSFontWeight weight = [[field.font.fontDescriptor objectForKey:NSFontTraitsAttribute][NSFontWeightTrait] doubleValue];
-    [labels addObject:@{@"text": field.stringValue,
-                        @"x": @(NSMinX(at)),
-                        @"y": @(NSHeight(window.frame) - NSMaxY(at)),
-                        @"w": @(NSWidth(at)),
-                        @"h": @(NSHeight(at)),
-                        @"size": @(field.font.pointSize),
-                        @"bold": @(weight >= NSFontWeightSemibold)}];
+    NSMutableDictionary *label = [@{@"text": field.stringValue,
+                                    @"x": @(NSMinX(at)),
+                                    @"y": @(NSHeight(window.frame) - NSMaxY(at)),
+                                    @"w": @(NSWidth(at)),
+                                    @"h": @(NSHeight(at)),
+                                    @"size": @(field.font.pointSize),
+                                    @"bold": @(weight >= NSFontWeightSemibold)} mutableCopy];
+    if (inactive(field)) label[@"enabled"] = @NO;
+    [labels addObject:label];
   }
   for (NSView *child in view.subviews) labelsOf(child, window, labels);
 }

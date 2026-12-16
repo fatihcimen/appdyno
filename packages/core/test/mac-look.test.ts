@@ -12,7 +12,10 @@ import { judgeTextContrast, pictureOf, readContrast } from '../src/index.js';
 const folder = process.env.APPDYNO_MAC_LOOK ?? '';
 const only = new RegExp(process.env.APPDYNO_MAC_LOOK_ONLY ?? '');
 
-/** A label as the sweep writes it beside its picture: in points from the window's top left. */
+/**
+ * A label as the sweep writes it beside its picture: in points from the window's top left. `enabled: false`: the words
+ * of a control that was off as it was pictured, which 1.4.3 exempts.
+ */
 type Label = {
   text: string;
   x: number;
@@ -21,36 +24,45 @@ type Label = {
   h: number;
   size: number;
   bold: boolean;
+  enabled?: false;
 };
 type Said = { surface: string; variant: string; window: { w: number; h: number }; labels: Label[] };
 
+type Read = { failed: string[]; advisory: string[]; exempt: string[] };
+
 /**
- * Each label's text failed, read from the middle half of its height against the ring just outside it: 1.4.3's failures,
- * and 1.4.6's (AAA, 7:1) where 1.4.3 is met, which are only said.
+ * Each label's text failed, read from the middle half of its height against the ring just outside it: 1.4.3's failures;
+ * 1.4.6's (AAA, 7:1) where 1.4.3 is met, and each label of an inactive control, which are only said.
  */
-function failedIn(png: Buffer, said: Said): { failed: string[]; advisory: string[] } {
+function failedIn(png: Buffer, said: Said): Read {
+  const read: Read = { failed: [], advisory: [], exempt: [] };
   const pic = pictureOf(png);
-  if (!pic)
-    return {
-      failed: [`${said.surface} ${said.variant}: its picture could not be read`],
-      advisory: [],
-    };
+  if (!pic) {
+    read.failed.push(`${said.surface} ${said.variant}: its picture could not be read`);
+    return read;
+  }
   const px = pic.img.width / said.window.w;
-  const failed: string[] = [];
-  const advisory: string[] = [];
   for (const l of said.labels) {
     const frame = { x: (l.x - 2) * px, y: (l.y - 2) * px, w: (l.w + 4) * px, h: (l.h + 4) * px };
     const region = { x: l.x * px, y: (l.y + l.h / 4) * px, w: l.w * px, h: (l.h / 2) * px };
     const m = readContrast(pic, region, frame);
-    if (typeof m === 'string') continue;
     // a bold line from 14 pt is large text, as any from 18 pt is
-    const judged = judgeTextContrast(m, l.bold && l.size >= 14 ? Math.max(l.size, 18) : l.size);
-    if (judged === 'passed' || judged.outcome !== 'failed') continue;
-    const line = `${said.surface} ${said.variant}: “${l.text}” ${judged.message}`;
-    if (judged.criteria?.includes('1.4.3')) failed.push(line);
-    else advisory.push(`1.4.6, advisory: ${line}`);
+    const judged =
+      typeof m === 'string'
+        ? undefined
+        : judgeTextContrast(m, l.bold && l.size >= 14 ? Math.max(l.size, 18) : l.size);
+    const line = `${said.surface} ${said.variant}: “${l.text}”`;
+    if (l.enabled === false) {
+      const how =
+        judged === undefined ? 'not read' : judged === 'passed' ? 'passes' : judged.message;
+      read.exempt.push(`inactive, exempt: ${line} ${how}`);
+      continue;
+    }
+    if (judged === undefined || judged === 'passed' || judged.outcome !== 'failed') continue;
+    if (judged.criteria?.includes('1.4.3')) read.failed.push(`${line} ${judged.message}`);
+    else read.advisory.push(`1.4.6, advisory: ${line} ${judged.message}`);
   }
-  return { failed, advisory };
+  return read;
 }
 
 describe.runIf(folder)(
@@ -68,7 +80,12 @@ describe.runIf(folder)(
         ),
       );
       const advisory = read.flatMap((r) => r.advisory);
-      if (advisory.length) console.log(advisory.join('\n'));
+      const exempt = read.flatMap((r) => r.exempt);
+      console.log(
+        [...advisory, `${exempt.length} labels of inactive controls, exempt:`, ...exempt].join(
+          '\n',
+        ),
+      );
       expect(read.flatMap((r) => r.failed)).toEqual([]);
     });
   },
