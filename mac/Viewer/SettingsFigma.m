@@ -69,7 +69,7 @@ static NSStackView *beside(NSArray<NSView *> *views) {
     // Figma's own name, as its token's page lists it: the same in every language
     NSTextField *name = [NSTextField labelWithString:scope[0]];
     name.font = [NSFont monospacedSystemFontOfSize:NSFont.smallSystemFontSize weight:NSFontWeightRegular];
-    name.textColor = NSColor.secondaryLabelColor;
+    name.textColor = MVQuietColor();
     [_boxes addObject:box];
     [rows addObject:@[_boxes.count == 1 ? MVSettingsName(@"Scopes:") : NSNull.null, beside(@[box, name])]];
   }

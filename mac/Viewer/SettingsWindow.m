@@ -36,7 +36,7 @@ NSTextField *MVSettingsName(NSString *english) {
 NSTextField *MVSettingsNote(NSString *english) {
   NSTextField *note = [NSTextField wrappingLabelWithString:MVWord(english)];
   note.font = [NSFont systemFontOfSize:NSFont.smallSystemFontSize];
-  note.textColor = NSColor.secondaryLabelColor;
+  note.textColor = MVQuietColor();
   note.preferredMaxLayoutWidth = kColumn - kBoxIndent;
   [note.widthAnchor constraintEqualToConstant:kColumn - kBoxIndent].active = YES;
   return note;
