@@ -114,6 +114,8 @@ static const double kCardWide = 560;
   /// An iPhone's card for appdyno's proxy over Wi-Fi, made as the parent first tells of one.
   MVPhoneCard *_phone;
 }
+/// The time gone ticks while a person sees the pane, and is said as they come to.
+- (void)keepTime;
 @end
 
 /// What the pane says: of the capture in its row, in the card where no request is listed, of a speed, and at its foot.

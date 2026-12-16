@@ -116,6 +116,20 @@ static void checkCapture(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
   MVCheck(@"listening: with no request yet the card says it listens, and what the app made that it cannot see", [pane.said containsString:MVWord(@"Listening")] && [pane.said hasSuffix:@"Not seen here: web views: 2, background sessions: 1"] && MVStands(card, pane), pane.said);
   MVLook(window, @"listening");
   MVCheck(@"capture: its row holds Stop and the time gone, and says since when and how many requests to a screen reader", MVStands(go, row) && [go.title isEqual:MVWord(@"Stop")] && ![state.stringValue containsString:@"·"] && [state.stringValue containsString:@":"] && [state.accessibilityLabel hasPrefix:@"Capturing in the app since "] && [state.accessibilityLabel hasSuffix:@", 0 requests"], [NSString stringWithFormat:@"%@ | %@", state.stringValue, state.accessibilityLabel]);
+  // its time gone ticks only where a person sees it: its window ordered out stops it saying nothing, and ordered in again
+  // it is said at once, at the clock's second as the test reads it
+  NSTimer *ticking = [pane valueForKey:@"_tick"];
+  [pane.home orderOut:nil];
+  MVPumpUntil(2, ^BOOL {
+    return !ticking.isValid;
+  });
+  BOOL stopped = ticking && !ticking.isValid && ![pane valueForKey:@"_tick"];
+  MVHoldStill(YES);
+  long gone = (long)[MVNow() timeIntervalSinceDate:[NSDate dateWithTimeIntervalSince1970:1793000000]];
+  NSString *now = gone < 3600 ? [NSString stringWithFormat:@"%02ld:%02ld", gone / 60, gone % 60] : [NSString stringWithFormat:@"%ld:%02ld:%02ld", gone / 3600, gone / 60 % 60, gone % 60];
+  [pane openWindow:YES];
+  MVCheck(@"capture: its time gone ticks only while its window is seen, and reads right at once as it is shown again", stopped && [pane valueForKey:@"_tick"] && [state.stringValue hasPrefix:now], [NSString stringWithFormat:@"%@; %@ for %@", stopped ? @"stopped ordered out" : @"ticked ordered out", state.stringValue, now]);
+  MVHoldStill(NO);
   MVCheck(@"capture: the speed stands in its row, named, with no mark while the network is as it is", MVStands(speed, row) && [speed.titleOfSelectedItem isEqual:MVWord(@"Full Speed")] && tortoise.hidden && [speed.accessibilityLabel isEqual:MVWord(@"Network speed")], speed.titleOfSelectedItem);
   [pane show:probing(@[], @{@"throttle": @"edge"})];
   MVCheck(@"capture: a speed set stands chosen, with the mark of a slowed network beside it", [speed.titleOfSelectedItem isEqual:@"EDGE"] && MVStands(tortoise, row), speed.titleOfSelectedItem);

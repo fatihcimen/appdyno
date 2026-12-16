@@ -2,6 +2,7 @@
 // beside the list has it, its title the request's method and path. It is asked for whole as it opens, and again as real
 // values show or hide; what the parent tells of it comes to it by the request's id; its deeds are the pane's, on it. It
 // closes as the list becomes another's: a HAR opened or closed, a capture begun again, the device gone.
+#import "Choices.h"
 #import "NetworkPane.h"
 #import "Place.h"
 #import "Present.h"
@@ -145,7 +146,10 @@ static const double kWide = 640, kTall = 720, kLeastWide = 480, kLeastTall = 420
     NSWindow *from = _home.isVisible ? _home : nil;
     if (from) [open.window cascadeTopLeftFromPoint:NSMakePoint(NSMinX(from.frame) + kCascade * (CGFloat)_windows.count, NSMaxY(from.frame) - kCascade * (CGFloat)_windows.count)];
   }
-  if (open) MVPresent(open.window, MVPlaceIsBehind() ? MVShowBehind : MVShowFocused);
+  if (!open) return;
+  MVPresent(open.window, MVPlaceIsBehind() ? MVShowBehind : MVShowFocused);
+  // one brought back, from the Dock or from behind, shows a text size chosen meanwhile in its first frame
+  MVTakeTextSizesNow(open.window.contentView);
 }
 
 - (void)tellRequests:(NSDictionary *)m {

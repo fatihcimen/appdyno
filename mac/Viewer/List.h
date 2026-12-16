@@ -1,5 +1,6 @@
 // A list's own parts, for the files it is written in and a pane that asks more of it: its table, its rows' cells, and what
 // one file asks of another.
+#import "Choices.h"
 #import "Window.h"
 
 NS_ASSUME_NONNULL_BEGIN
@@ -39,7 +40,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nonatomic, readonly) BOOL keying;
 @end
 
-@interface MVList () {
+@interface MVList () <MVTakesTextSize> {
   NSArray<MVRow *> *_rows;
   MVKeyTable *_table;
   BOOL _arrives, _lines, _still;

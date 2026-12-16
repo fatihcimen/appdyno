@@ -30,7 +30,7 @@ static const double kWellRound = 9, kWellInset = 10, kWordsWide = 360;
 @end
 
 /// Its messages are sought as a person types, once they pause.
-@interface MVNetworkDetailView () <NSSearchFieldDelegate>
+@interface MVNetworkDetailView () <NSSearchFieldDelegate, MVTakesTextSize>
 @end
 
 @implementation MVNetworkDetailView {
@@ -149,13 +149,13 @@ static const double kWellRound = 9, kWellInset = 10, kWordsWide = 360;
       [card.trailingAnchor constraintEqualToAnchor:self.trailingAnchor],
     ]];
     _live = YES;
-    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(fontsChanged:) name:MVPaneFontsChanged object:nil];
+    MVTakeTextSizes(self);
   }
   return self;
 }
 
 /// The text size chosen again: the same words set again in it, which keeping them as they were would not.
-- (void)fontsChanged:(NSNotification *)note {
+- (void)takeTextSize {
   [_text.textStorage setAttributedString:[NSAttributedString new]];
   [self fill];
 }

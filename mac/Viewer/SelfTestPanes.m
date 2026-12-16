@@ -134,6 +134,10 @@ static void checkLargeSummary(MVWindow *window, MVNetworkPane *pane) {
                @"ways": @[@"probe"],
                @"entries": entries}];
   MVSetPaneText(MVPaneTextLarge);
+  // taken a pass after the one that chose it
+  MVPumpUntil(2, ^BOOL {
+    return !MVPassesDue();
+  });
   [window.nsWindow layoutIfNeeded];
   MVList *latest = [pane.side valueForKey:@"_latest"];
   NSTableView *table = latest.documentView;
@@ -147,6 +151,9 @@ static void checkLargeSummary(MVWindow *window, MVNetworkPane *pane) {
   BOOL inSight = NSHeight(table.frame) <= NSHeight(latest.contentView.bounds) + 0.5;
   double tall = table.rowHeight;
   MVSetPaneText(MVPaneTextSmall);
+  MVPumpUntil(2, ^BOOL {
+    return !MVPassesDue();
+  });
   [window.nsWindow layoutIfNeeded];
   MVCheck(@"network: at Large the summary gives each address a line of its own, whole or at least 60% of its row, every row in sight, and Small one line again", table.numberOfRows == 3 && !cut.count && inSight && table.rowHeight < tall / 2, [NSString stringWithFormat:@"%ld rows, %.0f tall at Large, %.0f at Small, in sight %d; %@", (long)table.numberOfRows, tall, table.rowHeight, inSight, [cut componentsJoinedByString:@"; "]]);
 }

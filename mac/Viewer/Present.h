@@ -45,6 +45,9 @@ NSWindow *_Nullable MVKeyWindow(void);
 
 /// How a window of a device shows itself as it opens. Only a person's `--focus` gives it the keyboard; a click does the rest.
 MVShow MVShowOf(BOOL focus, BOOL behind);
+/// Whether a person sees `view`: not hidden, in a window ordered in and not wholly covered, minimized or on another
+/// Space. One a test keeps behind, off every screen, its test sees.
+BOOL MVSeen(NSView *view);
 /// The one place a window is given the keyboard. One a test keeps behind comes forward for nothing, and stands as key
 /// where it is.
 void MVPresent(NSWindow *window, MVShow how);

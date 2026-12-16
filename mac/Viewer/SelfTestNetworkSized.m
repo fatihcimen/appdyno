@@ -1,0 +1,283 @@
+// Settings' text size chosen with Network panes open: four windows of 5,000 requests each take it in passes of their own,
+// none of them felt, and each ends at it; a pane in no window, closed, or in an Inspector showing another, keeps it, doing
+// nothing, until it is shown, and a request opened as it opens, or as rows come to it, finds it taken. Each way a part of
+// it comes into sight again has its check: the summary chosen again, the window opened, the list as rows come or the
+// rules close, the card opened, the tree switched on, a request's own window opened again, a window uncovered.
+#import "Choices.h"
+#import "Inspector.h"
+#import "List.h"
+#import "Network.h"
+#import "NetworkPane.h"
+#import "Place.h"
+#import "SelfTest.h"
+#import "Window.h"
+
+static NSDictionary *asked(NSInteger number) {
+  return @{@"id": @(number),
+           @"method": @"GET",
+           @"url": [NSString stringWithFormat:@"https://api.test/v1/items/%ld", (long)number],
+           @"status": @200,
+           @"ms": @(number % 300)};
+}
+
+/// `count` requests, numbered from 10,000.
+static NSArray<NSDictionary *> *requests(NSInteger count) {
+  NSMutableArray<NSDictionary *> *many = [NSMutableArray array];
+  for (NSInteger i = 0; i < count; i++) [many addObject:asked(10000 + i)];
+  return many;
+}
+
+/// Each pane the checks made, kept weakly: all are to be gone before the check that comes next.
+static NSHashTable<MVNetworkPane *> *gMade;
+
+/// How many of them are still alive, read in a pool of its own, which would hold them past the read.
+static NSUInteger alive(void) {
+  @autoreleasepool {
+    return gMade.allObjects.count;
+  }
+}
+
+/// A pane of `count` requests, in a window of its own behind or in none.
+static MVNetworkPane *filled(NSInteger count, BOOL shown) {
+  MVNetworkPane *pane = [MVNetworkPane new];
+  [gMade addObject:pane];
+  pane.onSend = ^(__unused NSDictionary *message) {
+  };
+  if (shown) [pane openWindow:YES];
+  [pane show:MVNetworkProbing(requests(count))];
+  MVPumpUntil(5, ^BOOL {
+    return pane.rows.count >= (NSUInteger)count;
+  });
+  return pane;
+}
+
+/// What the pane's list stands at: the height of its rows.
+static CGFloat rowOf(MVNetworkPane *pane) {
+  return ((MVNetworkTable *)[pane valueForKey:@"_list"]).tableView.rowHeight;
+}
+
+/// Request `number` whole, as the capture keeps it: a JSON body came back.
+static NSDictionary *whole(NSInteger number) {
+  NSString *body = @"{\"data\":{\"user\":{\"name\":\"Grace\"}},\"items\":[1,2]}";
+  return @{@"id": @(number),
+           @"request": asked(number),
+           @"kept": @YES,
+           @"responseHeaders": @[@{@"name": @"Content-Type", @"value": @"application/json"}],
+           @"responseBody": body,
+           @"responseBodySize": @(body.length)};
+}
+
+/// What a request's card stands at: the size of its well's words.
+static CGFloat wordsOf(NSView *card) {
+  NSTextStorage *words = [(NSTextView *)[card valueForKey:@"_text"] textStorage];
+  return words.length ? [(NSFont *)[words attribute:NSFontAttributeName atIndex:0 effectiveRange:NULL] pointSize] : 0;
+}
+
+static void taken(void) {
+  MVPumpUntil(3, ^BOOL {
+    return !MVPassesDue();
+  });
+}
+
+/// The size chosen while the Inspector shows Logs: the Network pane's summary takes it as Network is chosen again.
+static void checkChosenAgain(void) {
+  MVTapEmits(^(__unused NSDictionary *message){});
+  MVWindow *window = [MVWindow new];
+  window.behind = YES;
+  [window configure:@{@"title": @"sized",
+                      @"look": @{@"controls": @[@"home"]}}];
+  [window showPane:MVPaneNetwork];
+  taken();
+  MVNetworkPane *pane = window.inspector.network;
+  [pane show:@{@"op": @"network",
+               @"capturing": @"probe",
+               @"ways": @[@"probe"],
+               @"entries": @[asked(1), asked(2), asked(3)]}];
+  taken();
+  NSTableView *summary = ((MVList *)[pane.side valueForKey:@"_latest"]).documentView;
+  CGFloat small = summary.rowHeight;
+  [window showPane:MVPaneLogs];
+  MVSetPaneText(MVPaneTextLarge);
+  taken();
+  CGFloat kept = summary.rowHeight;
+  [window showPane:MVPaneNetwork];
+  taken();
+  CGFloat chosen = summary.rowHeight;
+  MVCheck(@"network: a text size chosen while the Inspector shows another pane reaches the Network pane's summary as it is chosen again", kept == small && chosen > small, [NSString stringWithFormat:@"a row %.0f pt at Small, %.0f while Logs showed, %.0f chosen again", small, kept, chosen]);
+  MVSetPaneText(MVPaneTextSmall);
+  taken();
+  MVTapEmits(nil);
+  // a device's own window closed ends the process
+  [window.nsWindow orderOut:nil];
+}
+
+/// Small chosen with the window closed on a list at Large, then a request opened as the window opens, in one pass, as a
+/// row of its summary opens it: the list takes Small before its columns give the card its room.
+static void checkOpenedOn(void) {
+  MVNetworkPane *pane = filled(50, YES);
+  CGFloat small = rowOf(pane);
+  MVSetPaneText(MVPaneTextLarge);
+  taken();
+  [pane openWindow:NO];
+  MVSetPaneText(MVPaneTextSmall);
+  taken();
+  CGFloat kept = rowOf(pane);
+  [pane openWindow:YES];
+  [(MVNetworkTable *)[pane valueForKey:@"_list"] selectKey:@"10007"];
+  CGFloat room = NSWidth(((NSView *)[pane valueForKey:@"_detailView"]).frame), now = rowOf(pane);
+  MVCheck(@"network: a request opened as its window opens, on a text size chosen while it was closed, stands at that size and the card has its room", kept > small && now == small && room >= 400, [NSString stringWithFormat:@"a row %.0f pt at Small, %.0f kept closed, %.0f opened; the card %.0f wide", small, kept, now, room]);
+  [pane leaveHome];
+}
+
+/// Small chosen while an open window's list stood empty at Large, then its rows shown and one opened in one pass: the
+/// list takes Small before its columns give the card its room.
+static void checkEmptied(void) {
+  MVNetworkPane *pane = filled(50, YES);
+  CGFloat small = rowOf(pane);
+  MVSetPaneText(MVPaneTextLarge);
+  taken();
+  [pane show:MVNetworkProbing(@[])];
+  MVSetPaneText(MVPaneTextSmall);
+  taken();
+  CGFloat kept = rowOf(pane);
+  [pane show:MVNetworkProbing(requests(50))];
+  [(MVNetworkTable *)[pane valueForKey:@"_list"] selectKey:@"10007"];
+  CGFloat room = NSWidth(((NSView *)[pane valueForKey:@"_detailView"]).frame), now = rowOf(pane);
+  MVCheck(@"network: a request opened as rows come to a list left empty at a text size since changed, stands at that size and the card has its room", kept > small && now == small && room >= 400, [NSString stringWithFormat:@"a row %.0f pt at Small, %.0f kept while empty, %.0f opened; the card %.0f wide", small, kept, now, room]);
+  [pane leaveHome];
+}
+
+/// Large chosen while a request's card stood closed on its JSON body, its tree not switched on: opened again, the card
+/// stands at that size at once, and the tree as it is switched on.
+static void checkCardAndTree(void) {
+  MVNetworkPane *pane = filled(3, YES);
+  MVNetworkTable *list = [pane valueForKey:@"_list"];
+  [list selectKey:@"10001"];
+  [pane show:@{@"op": @"network", @"detail": whole(10001)}];
+  NSView *card = [pane valueForKey:@"_detailView"];
+  MVSegments *sections = [card valueForKey:@"_sections"];
+  sections.chosen = 2;
+  sections.onChoose(2);
+  NSOutlineView *tree = [[card valueForKey:@"_tree"] valueForKey:@"_outline"];
+  CGFloat small = wordsOf(card), row = tree.rowHeight;
+  [list selectKey:nil];
+  MVSetPaneText(MVPaneTextLarge);
+  taken();
+  CGFloat kept = wordsOf(card), rowKept = tree.rowHeight;
+  [list selectKey:@"10001"];
+  CGFloat opened = wordsOf(card);
+  MVCheck(@"network: a request's card opened again on a text size chosen while it stood closed stands at that size at once", small > 0 && kept == small && opened > small, [NSString stringWithFormat:@"its words %.1f pt at Small, %.1f kept closed, %.1f opened", small, kept, opened]);
+  NSButton *toggle = MVFindControl(card, @"networkTree");
+  [toggle sendAction:toggle.action to:toggle.target];
+  MVCheck(@"network: a body's tree switched on, on a text size chosen while it stood hidden, stands at that size at once", tree && rowKept == row && tree.rowHeight > row, [NSString stringWithFormat:@"a row %.0f pt at Small, %.0f kept hidden, %.0f switched on", row, rowKept, tree.rowHeight]);
+  MVSetPaneText(MVPaneTextSmall);
+  taken();
+  [pane leaveHome];
+}
+
+/// Large chosen while the rules stood in the list's place: closed, the list stands at that size at once.
+static void checkRulesClosed(void) {
+  MVNetworkPane *pane = filled(50, YES);
+  CGFloat small = rowOf(pane);
+  [pane sectionChosen:1];
+  MVSetPaneText(MVPaneTextLarge);
+  taken();
+  CGFloat kept = rowOf(pane);
+  [pane sectionChosen:0];
+  CGFloat now = rowOf(pane);
+  MVCheck(@"network: the rules closed on a text size chosen while they stood in the list's place, the list stands at that size at once", kept == small && now > small, [NSString stringWithFormat:@"a row %.0f pt at Small, %.0f kept under the rules, %.0f closed", small, kept, now]);
+  MVSetPaneText(MVPaneTextSmall);
+  taken();
+  [pane leaveHome];
+}
+
+/// Large chosen while a request's own window stood ordered out, as one in the Dock: opened again, its card stands at that
+/// size at once.
+static void checkRequestWindow(void) {
+  MVNetworkPane *pane = filled(3, YES);
+  [pane openRequest:@"10001"];
+  [pane show:@{@"op": @"network", @"detail": whole(10001)}];
+  id own = ((NSDictionary *)[pane valueForKey:@"_windows"])[@"10001"];
+  NSView *card = [own valueForKey:@"card"];
+  CGFloat small = wordsOf(card);
+  [(NSWindow *)[own valueForKey:@"window"] orderOut:nil];
+  MVSetPaneText(MVPaneTextLarge);
+  taken();
+  CGFloat kept = wordsOf(card);
+  [pane openRequest:@"10001"];
+  CGFloat opened = wordsOf(card);
+  MVCheck(@"network: a request's own window opened again on a text size chosen while it stood ordered out, its card stands at that size at once", small > 0 && kept == small && opened > small, [NSString stringWithFormat:@"its words %.1f pt at Small, %.1f kept ordered out, %.1f opened", small, kept, opened]);
+  MVSetPaneText(MVPaneTextSmall);
+  taken();
+  [pane leaveHome];
+}
+
+/// Large chosen while a Network window stood unseen, then seen again with no opening of its own, as one uncovered or shown
+/// with the app: AppKit tells of it by the window's occlusion, told here, as a window kept off every screen is covered by
+/// none. Its list takes the size a pass after.
+static void checkUncovered(void) {
+  MVNetworkPane *pane = filled(50, YES);
+  CGFloat small = rowOf(pane);
+  [pane.home orderOut:nil];
+  MVSetPaneText(MVPaneTextLarge);
+  taken();
+  CGFloat kept = rowOf(pane);
+  [pane.home orderBack:nil];
+  [NSNotificationCenter.defaultCenter postNotificationName:NSWindowDidChangeOcclusionStateNotification object:pane.home];
+  taken();
+  CGFloat now = rowOf(pane);
+  MVCheck(@"network: a window seen again, uncovered, takes a text size chosen while it stood unseen", kept == small && now > small, [NSString stringWithFormat:@"a row %.0f pt at Small, %.0f kept unseen, %.0f seen again", small, kept, now]);
+  MVSetPaneText(MVPaneTextSmall);
+  taken();
+  [pane leaveHome];
+}
+
+void MVCheckNetworkSized(void) {
+  gMade = [NSHashTable weakObjectsHashTable];
+  @autoreleasepool {
+    checkChosenAgain();
+    checkOpenedOn();
+    checkEmptied();
+    checkCardAndTree();
+    checkRulesClosed();
+    checkRequestWindow();
+    checkUncovered();
+    MVSetPaneText(MVPaneTextSmall);
+    MVNetworkPane *bare = filled(50, NO);
+    CGFloat small = rowOf(bare);
+    MVSetPaneText(MVPaneTextLarge);
+    taken();
+    CGFloat kept = rowOf(bare);
+    [bare openWindow:YES];
+    taken();
+    CGFloat shown = rowOf(bare);
+    MVCheck(@"network: a pane in no window keeps a text size chosen, and takes it as it is shown", kept == small && shown > small, [NSString stringWithFormat:@"a row %.0f pt at Small, %.0f in no window at Large, %.0f shown", small, kept, shown]);
+    [bare leaveHome];
+    MVSetPaneText(MVPaneTextSmall);
+    taken();
+    NSMutableArray<MVNetworkPane *> *panes = [NSMutableArray array];
+    for (int i = 0; i < 4; i++) [panes addObject:filled(5000, YES)];
+    NSString *said = nil;
+    double held = MVLongestHold(1.5, ^{ MVSetPaneText(MVPaneTextLarge); }, &said);
+    taken();
+    NSMutableArray<NSString *> *rows = [NSMutableArray array];
+    BOOL all = YES;
+    for (MVNetworkPane *pane in panes) {
+      all = all && rowOf(pane) == shown;
+      [rows addObject:[NSString stringWithFormat:@"%.0f", rowOf(pane)]];
+    }
+    MVCheck(@"network: Settings' Large reaches each of four Network windows of 5,000 requests", all, [NSString stringWithFormat:@"rows %@ pt, %.0f at Large", [rows componentsJoinedByString:@", "], shown]);
+    MVJudgeTime(@"speed: four Network windows of 5,000 requests take Settings' text size a pass each, none felt", held < kStallMs, [NSString stringWithFormat:@"%.1f ms, its longest pass (at most %.0f ms): %@", held, kStallMs, said]);
+    MVSetPaneText(MVPaneTextSmall);
+    taken();
+    for (MVNetworkPane *pane in panes) [pane leaveHome];
+  }
+  // what they let go of goes before the next check, a pass at a time: left to the run's pool, four windows of 5,000
+  // requests made the Views pane's next read 30 ms slower and a grid's scroll 3
+  for (int i = 0; i < 60 && alive(); i++) {
+    @autoreleasepool {
+      MVPump(0.05);
+    }
+  }
+  MVCheck(@"network: every Network pane the text size checks made, four of 5,000 requests among them, is freed as it lets go", !alive(), [NSString stringWithFormat:@"%lu still alive", (unsigned long)alive()]);
+}

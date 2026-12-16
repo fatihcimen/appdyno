@@ -137,7 +137,7 @@ static NSString *identityOf(MVRow *row) {
   _lines = YES;
   _table.style = NSTableViewStylePlain;
   _table.rowHeight = rowHigh();
-  [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(fontsChanged:) name:MVPaneFontsChanged object:nil];
+  MVTakeTextSizes(self);
   _table.intercellSpacing = NSZeroSize;
   _table.floatsGroupRows = YES;
   _table.gridStyleMask = NSTableViewGridNone;
@@ -154,10 +154,21 @@ static NSString *identityOf(MVRow *row) {
 
 /// The text size chosen again: a list of lines as tall as a line of it, each row made again in it, and a card as tall as
 /// its rows told.
-- (void)fontsChanged:(NSNotification *)note {
+- (void)takeTextSize {
   _table.rowHeight = rowHigh();
   [_table reloadData];
   if (self.onHeights) self.onHeights();
+}
+
+/// Moved into a window or shown again: a text size it kept comes.
+- (void)viewDidMoveToWindow {
+  [super viewDidMoveToWindow];
+  MVTextSizeMaySee(self);
+}
+
+- (void)viewDidUnhide {
+  [super viewDidUnhide];
+  MVTextSizeMaySee(self);
 }
 
 - (void)showSelected {

@@ -2,6 +2,7 @@
 // doing, the sections and the filter in its toolbar, and the pane filling the rest. Closing it hides it and nothing
 // more: the capture runs on, and what it listed is there as it opens again. The pane reads the device while this window
 // or its summary in the Inspector shows.
+#import "Choices.h"
 #import "Defaults.h"
 #import "NetworkPane.h"
 #import "Place.h"
@@ -136,13 +137,21 @@ static NSArray<NSToolbarItemIdentifier> *items(void) {
   if (!behind && !MVDefaultsAreATest() && !_home.frameAutosaveName.length) _home.frameAutosaveName = [@"network " stringByAppendingString:stage];
   // a person asked for it: to the front, as the one place that takes the keyboard does it
   if (!_home.isVisible || !behind) MVPresent((MVOffscreenWindow *)_home, behind ? MVShowBehind : MVShowFocused);
+  // a text size chosen while it was closed, in what it shows first
+  MVTakeTextSizesNow(self);
   _homeShown = YES;
   [self watchAgain];
+  [self keepTime];
   if (_filter.enabled && !behind) [_home makeFirstResponder:_list.tableView];
 }
 
 - (void)windowDidResize:(NSNotification *)note {
   [self keepColumns];
+}
+
+/// Covered, minimized, hidden with the app or on another Space, and seen again: its time gone stops and starts.
+- (void)windowDidChangeOcclusionState:(NSNotification *)note {
+  [self keepTime];
 }
 
 - (void)windowWillClose:(NSNotification *)note {

@@ -5,8 +5,10 @@
 // at the pane's foot until it is read. The parent offers only the ways this device has, a proxy only where one is set
 // already: no window sets a proxy.
 #import "NetworkPane.h"
+#import "Choices.h"
 #import "Defaults.h"
 #import "Place.h"
+#import "Present.h"
 #import "Toast.h"
 #import "Words.h"
 
@@ -180,18 +182,24 @@ static NSArray<NSString *> *namesOf(id said) {
   [self keepTime];
 }
 
-/// The time gone ticks only while it is looked at, in its window or through its summary: a pane let go of stands nowhere.
+/// The time gone ticks only while a person sees it, in its window, and is said as it comes back to be seen. The
+/// Inspector's summary says since when, which a second does not change: it ticked there, closed or covered, for nothing.
 - (void)keepTime {
-  BOOL ticks = _watching && _capturing && self.superview;
+  BOOL ticks = _watching && _capturing && MVSeen(self);
   if (ticks == (_tick != nil)) return;
   [_tick invalidate];
   __weak MVNetworkPane *weak = self;
   _tick = ticks ? [NSTimer scheduledTimerWithTimeInterval:1
                                                   repeats:YES
                                                     block:^(__unused NSTimer *timer) {
-                                                      [weak sayState];
+                                                      // ordered out with no change of what covers it, as a test's window behind
+                                                      // goes, it stops at its next second, saying nothing
+                                                      MVNetworkPane *pane = weak;
+                                                      if (pane && MVSeen(pane)) [pane sayState];
+                                                      else [pane keepTime];
                                                     }]
                 : nil;
+  if (ticks) [self sayState];
 }
 
 - (void)viewDidMoveToWindow {
@@ -388,6 +396,8 @@ static void stand(NSView *view, NSStackView *stack, NSUInteger at, BOOL wide) {
   (_onRules ? self.rules : _rules).hidden = !_onRules;
   _rulesPlace.hidden = !_onRules;
   _split.hidden = _onRules || !_list.rows.count;
+  // the list shown again takes a text size chosen while it stood hidden, before it is drawn
+  MVTakeTextSizesNow(_split);
   _card.hidden = _onRules || any;
   _cardPlace.hidden = _card.hidden;
   _phone.compact = _capturing != nil;

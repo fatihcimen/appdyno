@@ -1,5 +1,6 @@
 // What the parent tells the Network pane, the list the pane makes of it, and the request chosen in that list; and the
 // rules, made as they first show.
+#import "Choices.h"
 #import "NetworkPane.h"
 #import "Place.h"
 #import "Words.h"
@@ -122,6 +123,9 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries) {
   BOOL opens = _detailView.hidden && e && !_onRules;
   _detailView.hidden = !e || _onRules;
   if (!e) return [_split adjustSubviews];
+  // a text size chosen while the list stood unseen is taken before its columns give the card its room: read before, a
+  // Large kept gave the list the whole window and the card none
+  if (opens) MVTakeTextSizesNow(self);
   if (_keeps && key && ![key isEqual:_askedKey]) {
     _askedKey = key;
     [self askWhole:key];

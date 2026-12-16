@@ -392,7 +392,7 @@ static void checkPanes(void) {
   NSDictionary<NSString *, NSNumber *> *ahead = MVNetworkCardAhead();
   double grew = ahead[@"afterMb"].doubleValue - ahead[@"beforeMb"].doubleValue;
   MVJudgeTime(@"speed: a capture's first rows shown, the card a request opens on made in a pass of its own", ahead[@"made"].boolValue && ahead[@"ms"].doubleValue < aheadMs && grew < aheadMb, [NSString stringWithFormat:@"%.1f ms (budget %.0f ms), %.1f MB more (budget %.0f MB), %.1f MB before", ahead[@"ms"].doubleValue, aheadMs, grew, aheadMb, ahead[@"beforeMb"].doubleValue]);
-  [pane openWindow:NO];
+  [pane leaveHome];
   MVJudgeTime(@"speed: a HAR of 3,000 requests lists within a hitch", listed == many.count && har < kStallMs, [NSString stringWithFormat:@"%.1f ms, its longest pass; %lu rows", har, (unsigned long)listed]);
   // a device's own window closed ends the process too
   [window.nsWindow orderOut:nil];

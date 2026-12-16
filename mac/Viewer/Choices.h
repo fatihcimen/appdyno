@@ -44,4 +44,20 @@ NSFont *MVPaneDigits(CGFloat size, NSFontWeight weight);
 /// The height of a line of `font`, as the text system lays one, in whole points: a row's height is this and its padding.
 CGFloat MVLineHeight(NSFont *font);
 
+/// A view whose rows, columns or words stand at the panes' text size.
+@protocol MVTakesTextSize <NSObject>
+/// The size chosen, set again in it.
+- (void)takeTextSize;
+@end
+
+/// `view` takes each size chosen from now on where a person sees it: in a pass after the one that chose it, a view a pass,
+/// so that windows of thousands of rows each take a pass of their own and never all the same one. One no one sees, in no
+/// window, one ordered out or covered, or hidden, keeps it until it is seen.
+void MVTakeTextSizes(NSView<MVTakesTextSize> *view);
+/// `view` may have come to be seen, moved into a window or shown again: a size it kept is taken, a pass later.
+void MVTextSizeMaySee(NSView<MVTakesTextSize> *view);
+/// What stands under `view` in a window ordered in, not hidden, and kept a size takes it now: for what reads their rows
+/// or columns in the pass that shows them, as a card's room is read off the list's columns.
+void MVTakeTextSizesNow(NSView *view);
+
 NS_ASSUME_NONNULL_END

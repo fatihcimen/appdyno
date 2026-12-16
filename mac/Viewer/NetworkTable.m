@@ -16,6 +16,9 @@ static CGFloat rowHigh(void) {
   return MVLineHeight(MVPaneFont(12, NSFontWeightRegular)) + kRowPad;
 }
 
+@interface MVNetworkTable () <MVTakesTextSize>
+@end
+
 @implementation MVNetworkTable {
   MVNetworkTableView *_table;
   /// The requests told, sorted; and the rows as the table stands, a host's over its requests where grouped.
@@ -70,13 +73,13 @@ static CGFloat rowHigh(void) {
     self.hasHorizontalScroller = YES;
     self.autohidesScrollers = YES;
     self.drawsBackground = NO;
-    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(fontsChanged:) name:MVPaneFontsChanged object:nil];
+    MVTakeTextSizes(self);
   }
   return self;
 }
 
 /// The text size chosen again: rows as tall as a line of it, columns grown as it did, and each cell drawn in it.
-- (void)fontsChanged:(NSNotification *)note {
+- (void)takeTextSize {
   MVNetworkSizeColumns(_table, MVPaneTextScale() / _scale);
   _scale = MVPaneTextScale();
   _table.rowHeight = rowHigh();

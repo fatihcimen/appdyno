@@ -114,6 +114,13 @@ static void loopKeys(NSArray<NSView *> *parts) {
 }
 @end
 
+BOOL MVSeen(NSView *view) {
+  NSWindow *window = view.window;
+  if (!window.isVisible || view.isHiddenOrHasHiddenAncestor) return NO;
+  id<MVKeptBehind> kept = [window conformsToProtocol:@protocol(MVKeptBehind)] ? (id<MVKeptBehind>)window : nil;
+  return kept.offscreen || (window.occlusionState & NSWindowOcclusionStateVisible);
+}
+
 NSRect MVKeptOffFrame(NSRect frame) {
   for (NSScreen *screen in NSScreen.screens)
     if (NSIntersectsRect(frame, screen.frame)) return (NSRect){{MVOffscreenAt, MVOffscreenAt}, frame.size};

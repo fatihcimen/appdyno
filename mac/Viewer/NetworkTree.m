@@ -35,7 +35,7 @@ static NSUInteger counted(MVJsonNode *node) {
   return all;
 }
 
-@interface MVJsonTree () <NSOutlineViewDataSource, NSOutlineViewDelegate, NSSearchFieldDelegate, NSMenuDelegate, NSMenuItemValidation>
+@interface MVJsonTree () <NSOutlineViewDataSource, NSOutlineViewDelegate, NSSearchFieldDelegate, NSMenuDelegate, NSMenuItemValidation, MVTakesTextSize>
 @end
 
 NSArray<NSMenuItem *> *MVJsonTreeItems(id _Nullable target) {
@@ -145,13 +145,13 @@ NSArray<NSMenuItem *> *MVJsonTreeItems(id _Nullable target) {
     NSLayoutConstraint *wide = [_counted.trailingAnchor constraintEqualToAnchor:self.trailingAnchor constant:-kCornerRoom];
     wide.priority = NSLayoutPriorityDefaultLow;
     wide.active = YES;
-    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(fontsChanged:) name:MVPaneFontsChanged object:nil];
+    MVTakeTextSizes(self);
   }
   return self;
 }
 
 /// Rows as tall as a line at the text size chosen, each drawn in it.
-- (void)fontsChanged:(NSNotification *)note {
+- (void)takeTextSize {
   _outline.rowHeight = ceil(kRowHigh * MVPaneTextScale());
   [_outline reloadData];
 }
@@ -173,6 +173,8 @@ NSArray<NSMenuItem *> *MVJsonTreeItems(id _Nullable target) {
   // a body that is not one whole JSON value has its text alone
   _switch.hidden = !_json || (_read && !_root);
   self.hidden = !self.showing;
+  // shown, a text size chosen while it stood hidden is taken before it is drawn
+  MVTakeTextSizesNow(self);
   [_switch paint:_on ? @"text.alignleft" : @"list.bullet.indent" color:MVInkColor()];
   _switch.toolTip = MVWord(_on ? @"Show as Text" : @"Show as Tree");
   _switch.accessibilityLabel = _switch.toolTip;

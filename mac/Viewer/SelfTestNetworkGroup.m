@@ -173,14 +173,19 @@ NSDictionary<NSString *, NSNumber *> *MVNetworkManyTimes(MVNetworkPane *pane, NS
     [pane choose:@"networkByTime"];
   });
   grouped = grouped && list.shown.count == 5000;
-  // Settings' text size chosen with the capture open and a request beside it: rows, cells and its card set again
+  // Settings' text size chosen with the capture open and a request beside it: rows, cells and its card set again, each
+  // in a pass of its own, the longest timed
   NSArray<NSNumber *> *small = sizes(list, card);
-  double sized = MVNetworkTimed(home, ^{
-    MVSetPaneText(MVPaneTextLarge);
+  double sized = MVLongestHold(0.5, ^{ MVSetPaneText(MVPaneTextLarge); }, NULL);
+  MVPumpUntil(2, ^BOOL {
+    return !MVPassesDue();
   });
   NSArray<NSNumber *> *big = sizes(list, card);
   BOOL large = big[0].doubleValue > small[0].doubleValue * 1.5 && small[1].doubleValue > 0 && big[1].doubleValue == small[1].doubleValue * 2 && small[2].doubleValue > 0 && big[2].doubleValue == small[2].doubleValue * 2;
   MVSetPaneText(MVPaneTextSmall);
+  MVPumpUntil(2, ^BOOL {
+    return !MVPassesDue();
+  });
   [list selectKeys:@[]];
   [pane show:MVNetworkProbing(@[])];
   return @{@"opened": @(MAX(opened, MAX(parts, answer))),

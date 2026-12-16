@@ -8,9 +8,10 @@
 
 /// Opening Settings, its window made and its first pane laid out, and a pane switched to the first time and again: the
 /// slowest of three runs at -O2 and a fifth more, to the next whole millisecond. In three runs Settings opened in 66.5 to
-/// 67.3 ms, a pane came the first time in 38.3 to 38.5 and again in 14.6 to 14.7; its text size set to Large over 5,000
-/// requests, one open beside them, in 18.0 to 18.2.
-static const double kOpenMs = 81, kFirstPaneMs = 47, kPaneMs = 18, kSizedMs = 22;
+/// 67.3 ms, a pane came the first time in 38.3 to 38.5 and again in 14.6 to 14.7. Its text size set to Large over 5,000
+/// requests, one open beside them, by its longest pass, as each part takes the size in a pass of its own: in nine runs
+/// 26.1 to 29.7 ms, and a fifth more, to a tenth; all in the one pass that chose it, as before, 43.6 to 45.5.
+static const double kOpenMs = 81, kFirstPaneMs = 47, kPaneMs = 18, kSizedMs = 35.7;
 
 /// How the parent says Figma stands, for a picture.
 static void figmaTold(NSDictionary *figma) {
@@ -125,8 +126,9 @@ void MVCheckSettingsSpeed(void) {
   [window close];
   MVJudgeTime(@"speed: Settings opens within a pass a person does not feel", opened < kOpenMs, [NSString stringWithFormat:@"%.1f ms (budget %.0f ms)", opened, kOpenMs]);
   MVJudgeTime(@"speed: each pane of Settings comes the first time and again within a pass a person does not feel", first < kFirstPaneMs && again < kPaneMs, [NSString stringWithFormat:@"%@; first %.1f ms (budget %.0f ms), again %.1f ms (budget %.0f ms)", [said componentsJoinedByString:@", "], first, kFirstPaneMs, again, kPaneMs]);
+  MVCheckNetworkSized();
 }
 
 void MVJudgeSettingsSized(NSDictionary<NSString *, NSNumber *> *took) {
-  MVJudgeTime(@"speed: with 5,000 requests, Settings' text size set to Large", took[@"sized"].doubleValue < kSizedMs, [NSString stringWithFormat:@"%.1f ms, its longest pass (budget %.0f ms)", took[@"sized"].doubleValue, kSizedMs]);
+  MVJudgeTime(@"speed: with 5,000 requests, Settings' text size set to Large", took[@"sized"].doubleValue < kSizedMs, [NSString stringWithFormat:@"%.1f ms, its longest pass (budget %.1f ms)", took[@"sized"].doubleValue, kSizedMs]);
 }
