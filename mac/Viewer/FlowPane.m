@@ -7,7 +7,7 @@
 
 static const double kBetween = 12;
 // the Inspector's width, less what its pane leaves at the sides
-static const double kWordsWide = 288;
+static const double kWordsWide = 288, kMarkGap = 4;
 
 /// What a click does, by the segment chosen; nil: it touches the device.
 static NSString *clickNamed(NSInteger segment) {
@@ -57,6 +57,9 @@ NSString *MVStepWords(NSArray *says) {
   MVSymbolButton *_reveal;
   MVSymbolButton *_export;
   NSTextField *_state, *_end, *_what, *_kind, *_does, *_contrast;
+  /// A failed replay's cross, as its step has in the list, beside its line: the one state a person must see at a glance.
+  NSImageView *_failed;
+  NSStackView *_stateRow;
   /// All a failed replay said, as an agent reads it, under Show Details: where in the file, what the screen showed.
   NSTextField *_detail;
   NSButton *_details;
@@ -99,6 +102,17 @@ NSString *MVStepWords(NSArray *says) {
     _state.font = [NSFont monospacedDigitSystemFontOfSize:_state.font.pointSize weight:NSFontWeightRegular];
     _state.maximumNumberOfLines = 0;
     _state.preferredMaxLayoutWidth = kWordsWide;
+    _failed = [NSImageView imageViewWithImage:[NSImage imageWithSystemSymbolName:@"xmark.circle.fill" accessibilityDescription:nil]];
+    _failed.symbolConfiguration = [NSImageSymbolConfiguration configurationWithPointSize:_state.font.pointSize weight:NSFontWeightSemibold];
+    _failed.contentTintColor = MVRed();
+    // its line says "failed" to VoiceOver: the cross would say it twice
+    _failed.accessibilityElement = NO;
+    _stateRow = [NSStackView stackViewWithViews:@[_failed, _state]];
+    _stateRow.spacing = kMarkGap;
+    _stateRow.alignment = NSLayoutAttributeFirstBaseline;
+    // the words take the whole width beside the cross, the width they wrap at: at their own they wrapped once more
+    _stateRow.distribution = NSStackViewDistributionFill;
+    [_state setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
     _end = MVPaneNote(@"");
     _end.maximumNumberOfLines = 0;
     _end.preferredMaxLayoutWidth = kWordsWide;
@@ -132,7 +146,7 @@ NSString *MVStepWords(NSArray *says) {
     [_filler setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
     NSView *pointer = [self pointer];
     // what a recording came to, its end's note with it: a hidden view's own spacing goes with it
-    NSStackView *said = MVPaneStack(@[_state, _end, _details, _detail], 6);
+    NSStackView *said = MVPaneStack(@[_stateRow, _end, _details, _detail], 6);
     NSStackView *stack = MVPaneFill(self, @[acts, said, pointer, MVPaneHeading(@"Steps"), _naming, _steps, nameRow, _filler], 6);
     [stack setCustomSpacing:kBetween afterView:said];
     [stack setCustomSpacing:kBetween afterView:pointer];
@@ -258,9 +272,13 @@ NSString *MVStepWords(NSArray *says) {
   [self keepTime];
   NSString *state = [self stateOf:m steps:steps];
   _state.stringValue = state;
-  _state.hidden = !state.length;
-  // a failure in ink, which meets 4.5:1 on the pane in each look as red did not; its words and its step's cross say it
-  _state.textColor = [run[@"state"] isEqual:@"failed"] ? MVInkColor() : MVQuietColor();
+  _state.hidden = _stateRow.hidden = !state.length;
+  // a failure in ink, which meets 4.5:1 on the pane in each look as red did not, its cross in red beside it
+  BOOL fell = [run[@"state"] isEqual:@"failed"];
+  _state.textColor = fell ? MVInkColor() : MVQuietColor();
+  // the line's width is laid anew where the cross comes or goes
+  if (_failed.hidden == fell) self.needsLayout = YES;
+  _failed.hidden = !fell;
   _end.stringValue = [m[@"end"] length] && !ran ? MVSentence([m[@"end"] description]) : @"";
   _end.hidden = !_end.stringValue.length;
   NSString *detail = [run[@"state"] isEqual:@"failed"] && [run[@"detail"] isKindOfClass:NSString.class] ? run[@"detail"] : @"";
@@ -409,6 +427,8 @@ NSString *MVStepWords(NSArray *says) {
   NSArray<NSTextField *> *column = @[_state, _end, _detail, _naming], *card = @[_does, _contrast];
   for (NSTextField *said in [column arrayByAddingObjectsFromArray:card]) {
     CGFloat at = [column containsObject:said] ? wide : wide - 24;
+    // the failed line keeps room for its cross
+    if (said == _state && !_failed.hidden) at -= _failed.intrinsicContentSize.width + kMarkGap;
     if (wide > 24 && said.preferredMaxLayoutWidth != at) said.preferredMaxLayoutWidth = at;
   }
   [super layout];

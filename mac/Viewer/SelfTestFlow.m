@@ -82,6 +82,24 @@ static void checkNaming(MVFlowPane *pane) {
 }
 
 /// A replay as it goes, passes and fails: each step's outcome and time in words, and the button that stops it.
+/// A failed replay's line has its step's red cross beside its first line, in the pane, and VoiceOver hears only its words;
+/// a replay that passed has none.
+static void checkFailedMark(MVFlowPane *pane) {
+  [pane layoutSubtreeIfNeeded];
+  NSImageView *cross = [pane valueForKey:@"_failed"];
+  NSTextField *field = [pane valueForKey:@"_state"];
+  // the words where they stand by their own measure: a label's frame reaches a little past them on each side
+  NSRect at = [cross convertRect:cross.bounds toView:pane], words = [field.superview convertRect:[field alignmentRectForFrame:field.frame] toView:pane];
+  CGFloat line = ceil(field.font.ascender - field.font.descender + field.font.leading);
+  CGFloat first = pane.isFlipped ? NSMinY(words) + line / 2 : NSMaxY(words) - line / 2;
+  BOOL beside = !cross.hidden && NSWidth(at) > 4 && NSMinX(at) >= 0 && NSMaxX(at) <= NSMinX(words) && NSMaxX(words) <= NSWidth(pane.bounds) + 0.5 && fabs(NSMidY(at) - first) <= line / 2;
+  BOOL red = [MVColorParts(cross.contentTintColor) isEqual:MVColorParts(MVRed())];
+  [pane show:replayed(@[@"passed", @"passed", @"passed"], @{@"state": @"passed",
+                                                            @"ms": @4012})];
+  BOOL gone = cross.hidden;
+  MVCheck(@"flow: a failed replay's line has its step's red cross beside its first line, in the pane, kept from VoiceOver, which hears its words; a passed one has none", beside && red && !cross.isAccessibilityElement && gone, [NSString stringWithFormat:@"cross %@, words %@, beside %d red %d spoken %d gone %d", NSStringFromRect(at), NSStringFromRect(words), beside, red, cross.isAccessibilityElement, gone]);
+}
+
 static void checkReplay(MVFlowPane *pane) {
   NSMutableArray<NSDictionary *> *sent = [NSMutableArray array];
   MVTapEmits(^(NSDictionary *message) {
@@ -110,6 +128,7 @@ static void checkReplay(MVFlowPane *pane) {
                                                             @"ms": @9000,
                                                             @"why": @[@"Did not show in %@ s", @"2"]})];
   MVCheck(@"flow: a replay that failed says at which step and why, in words", [pane.stateShown isEqual:@"Replay failed at step 3\nDid not show in 2 s"] && [pane.rows[2].detail isEqual:@"Failed after 3.7 s"] && [pane.rows[2].symbol isEqual:@"xmark.circle.fill"], pane.stateShown);
+  checkFailedMark(pane);
   MVTapEmits(nil);
 }
 
