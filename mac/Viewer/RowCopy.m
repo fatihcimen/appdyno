@@ -64,6 +64,13 @@ BOOL MVCopies(NSMenuItem *item, NSTableView *table) {
 @end
 
 @implementation MVOutline (Copy)
+/// Its rows are its own to copy where its menu is the Copy made for it: a pane that copies them its own way, as Activity
+/// its runs and calls, makes its own menu, and Edit › Copy and ⌘C go on to that pane.
+- (BOOL)respondsToSelector:(SEL)selector {
+  if (selector == @selector(copy:) && self.outlineView.menu.itemArray.firstObject.target != self) return NO;
+  return [super respondsToSelector:selector];
+}
+
 - (void)copy:(id)sender {
   NSOutlineView *outline = self.outlineView;
   MVCopyRows(outline, ^NSString *(NSInteger row) {

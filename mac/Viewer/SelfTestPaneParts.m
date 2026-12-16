@@ -61,8 +61,8 @@ static NSString *copied(NSView *list, NSTableView *table) {
   return [NSString stringWithFormat:@"%d %@ | %@ %d %@", sent, keyed, item.title, valid, menu];
 }
 
-static void checkCopy(void) {
-  NSString *lines = @"Settings  com.apple.Preferences\nPhotos";
+/// Two apps' rows, with the list's Copy menu.
+static MVList *twoApps(void) {
   MVList *list = [MVList new];
   MVRow *settings = [MVRow new], *photos = [MVRow new];
   settings.title = @"Settings";
@@ -73,6 +73,12 @@ static void checkCopy(void) {
   photos.key = @"b";
   list.rows = @[settings, photos];
   list.rowMenu = MVCopyMenu(list);
+  return list;
+}
+
+static void checkCopy(void) {
+  NSString *lines = @"Settings  com.apple.Preferences\nPhotos";
+  MVList *list = twoApps();
   NSTableView *table = (NSTableView *)list.documentView;
   [table selectRowIndexes:[NSIndexSet indexSetWithIndexesInRange:NSMakeRange(0, 2)] byExtendingSelection:NO];
   NSString *want = [NSString stringWithFormat:@"1 %@ | %@ 1 %@", lines, MVWord(@"Copy"), lines];
@@ -96,7 +102,40 @@ static void checkCopy(void) {
   MVCheck(@"copy: with no row chosen, Copy is not offered", ![(id<NSMenuItemValidation>)grid validateMenuItem:item], nil);
 }
 
+/// A row's menu opened on a row not chosen: its Copy copies that row; the menu put away, as AppKit puts it away, and
+/// another chosen, ⌘C copies the one chosen. And an outline whose pane makes its own menu leaves Copy to that pane, as
+/// Activity copies its runs.
+static void checkCopyAfterMenu(void) {
+  MVList *list = twoApps();
+  NSTableView *table = (NSTableView *)list.documentView;
+  [list.heightAnchor constraintEqualToConstant:200].active = YES;
+  NSWindow *window = holding(list, 320);
+  [window layoutIfNeeded];
+  NSRect first = [table rectOfRow:0];
+  NSPoint at = [table convertPoint:NSMakePoint(NSMidX(first), NSMidY(first)) toView:nil];
+  NSMenu *menu = [table menuForEvent:[NSEvent mouseEventWithType:NSEventTypeRightMouseDown location:at modifierFlags:0 timestamp:0 windowNumber:window.windowNumber context:nil eventNumber:0 clickCount:1 pressure:1]];
+  NSInteger opened = table.clickedRow;
+  [MVPlaceBoard() clearContents];
+  [NSApp sendAction:@selector(copy:) to:list from:menu.itemArray.firstObject];
+  NSString *fromMenu = [MVPlaceBoard() stringForType:NSPasteboardTypeString] ?: @"";
+  [NSNotificationCenter.defaultCenter postNotificationName:NSMenuDidEndTrackingNotification object:menu];
+  MVPump(0.05);
+  NSInteger after = table.clickedRow;
+  [table selectRowIndexes:[NSIndexSet indexSetWithIndex:1] byExtendingSelection:NO];
+  [window makeFirstResponder:table];
+  [MVPlaceBoard() clearContents];
+  [window.firstResponder tryToPerform:@selector(copy:) with:nil];
+  NSString *keyed = [MVPlaceBoard() stringForType:NSPasteboardTypeString] ?: @"";
+  [window close];
+  MVCheck(@"copy: a row's menu copies the row it opened on, and put away leaves ⌘C to the row chosen", opened == 0 && [fromMenu isEqual:@"Settings  com.apple.Preferences"] && [keyed isEqual:@"Photos"], [NSString stringWithFormat:@"opened on %ld, menu %@; put away, clicked %ld, ⌘C %@", (long)opened, fromMenu, (long)after, keyed]);
+  MVOutline *own = [MVOutline new], *theirs = [MVOutline new];
+  own.outlineView.menu = MVCopyMenu(own);
+  theirs.outlineView.menu = [NSMenu new];
+  MVCheck(@"copy: an outline copies its rows where its menu is the Copy made for it, and leaves Copy to a pane with its own menu", [own respondsToSelector:@selector(copy:)] && ![theirs respondsToSelector:@selector(copy:)], nil);
+}
+
 void MVCheckPaneParts(void) {
   checkEmptyCard();
   checkCopy();
+  checkCopyAfterMenu();
 }
