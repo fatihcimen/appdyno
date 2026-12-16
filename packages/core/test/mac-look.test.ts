@@ -7,7 +7,8 @@ import { judgeTextContrast, pictureOf, readContrast } from '../src/index.js';
  * The Mac app's own words, read for contrast from the pictures its sweep takes (`APPDYNO_SWEEP_LOOK`), with the code
  * appdyno reads and judges an app's with (a11y-core §3.2, WCAG 1.4.3): the app checks itself as it checks others. Run
  * where a folder of the sweep's pictures is named, as the look book's script names one: `APPDYNO_MAC_LOOK=<folder>`;
- * `APPDYNO_MAC_LOOK_ONLY` takes only the pictures whose names it matches, as `-(520|1240)$` the two widths.
+ * `APPDYNO_MAC_LOOK_ONLY` takes the pictures whose names it matches, as `-(520|1240)$` the two widths, and from the
+ * rest only the words those never read, as a row that only a wider window shows whole.
  */
 const folder = process.env.APPDYNO_MAC_LOOK ?? '';
 const only = new RegExp(process.env.APPDYNO_MAC_LOOK_ONLY ?? '');
@@ -29,6 +30,10 @@ type Label = {
 type Said = { surface: string; variant: string; window: { w: number; h: number }; labels: Label[] };
 
 type Read = { failed: string[]; advisory: string[]; exempt: string[] };
+
+/** A label by its surface, look, language and words, whatever the window's width. */
+const keyOf = (said: Said, l: Label) =>
+  `${said.surface}\n${said.variant.replace(/-\d+$/, '')}\n${l.text}`;
 
 /**
  * Each label's text failed, read from the middle half of its height against the ring just outside it: 1.4.3's failures;
@@ -69,22 +74,31 @@ describe.runIf(folder)(
   "the Mac app's own words, read for contrast from its sweep's pictures",
   () => {
     it('meet WCAG 1.4.3 on every surface, in each look', () => {
-      const files = readdirSync(folder).filter(
-        (f) => f.endsWith('.json') && only.test(f.replace(/\.json$/, '')),
-      );
-      expect(files.length).toBeGreaterThan(0);
-      const read = files.map((f) =>
-        failedIn(
-          readFileSync(join(folder, f.replace(/\.json$/, '.png'))),
-          JSON.parse(readFileSync(join(folder, f), 'utf8')) as Said,
-        ),
+      const all = readdirSync(folder)
+        .filter((f) => f.endsWith('.json'))
+        .map((f) => ({ f, said: JSON.parse(readFileSync(join(folder, f), 'utf8')) as Said }));
+      const chosen = all.filter(({ f }) => only.test(f.replace(/\.json$/, '')));
+      expect(chosen.length).toBeGreaterThan(0);
+      const seen = new Set(chosen.flatMap(({ said }) => said.labels.map((l) => keyOf(said, l))));
+      const rest = all
+        .filter(({ f }) => !only.test(f.replace(/\.json$/, '')))
+        .map(({ f, said }) => ({
+          f,
+          said: { ...said, labels: said.labels.filter((l) => !seen.has(keyOf(said, l))) },
+        }))
+        .filter(({ said }) => said.labels.length);
+      const read = [...chosen, ...rest].map(({ f, said }) =>
+        failedIn(readFileSync(join(folder, f.replace(/\.json$/, '.png'))), said),
       );
       const advisory = read.flatMap((r) => r.advisory);
       const exempt = read.flatMap((r) => r.exempt);
       console.log(
-        [...advisory, `${exempt.length} labels of inactive controls, exempt:`, ...exempt].join(
-          '\n',
-        ),
+        [
+          ...advisory,
+          `${exempt.length} labels of inactive controls, exempt:`,
+          ...exempt,
+          `${rest.reduce((n, { said }) => n + said.labels.length, 0)} words read in ${rest.length} pictures of other widths`,
+        ].join('\n'),
       );
       expect(read.flatMap((r) => r.failed)).toEqual([]);
     });
