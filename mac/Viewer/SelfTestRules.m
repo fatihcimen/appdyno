@@ -213,11 +213,35 @@ void MVRulesCheck(void) {
   MVCheckKnown(@"sweep: what says it waits shows progress beside it, but for what was known before 1.6", MVSaidAsIs(gWaits.array), knownWaits());
 }
 
+/// Whether a material, as a menu's, stands over `middle` in `view` or in a view in it that its bounds hold.
+static BOOL floatsOver(NSView *view, NSPoint middle) {
+  if (view.isHidden || view.alphaValue == 0 || !NSPointInRect(middle, [view convertRect:view.bounds toView:nil])) return NO;
+  if ([view isKindOfClass:NSVisualEffectView.class]) return YES;
+  for (NSView *child in view.subviews)
+    if (floatsOver(child, middle)) return YES;
+  return NO;
+}
+
+/// Whether a person sees all of a label: no scroll view clips it, and no material drawn after it, in a later sibling of
+/// it or of a view it is in, stands over its middle.
+static BOOL seenWhole(NSView *view) {
+  NSRect seen = view.visibleRect, at = [view convertRect:view.bounds toView:nil];
+  if (NSWidth(seen) < NSWidth(view.bounds) - 0.5 || NSHeight(seen) < NSHeight(view.bounds) - 0.5) return NO;
+  NSPoint middle = NSMakePoint(NSMidX(at), NSMidY(at));
+  for (NSView *in = view; in.superview; in = in.superview) {
+    NSArray<NSView *> *siblings = in.superview.subviews;
+    for (NSUInteger i = [siblings indexOfObjectIdenticalTo:in] + 1; i < siblings.count; i++)
+      if (floatsOver(siblings[i], middle)) return NO;
+  }
+  return YES;
+}
+
 /// Each label's words, frame and font, for the contrast of the app's own words read from its picture: in points from the
-/// window's top left, as the picture is taken of the whole window.
+/// window's top left, as the picture is taken of the whole window. A label a person can't see whole is not read: its
+/// picture is of what clips or covers it.
 static void labelsOf(NSView *view, NSWindow *window, NSMutableArray<NSDictionary *> *labels) {
   if (view.isHiddenOrHasHiddenAncestor) return;
-  if ([view isKindOfClass:NSTextField.class] && ((NSTextField *)view).stringValue.length) {
+  if ([view isKindOfClass:NSTextField.class] && ((NSTextField *)view).stringValue.length && seenWhole(view)) {
     NSTextField *field = (NSTextField *)view;
     NSRect at = [view convertRect:view.bounds toView:nil];
     NSFontWeight weight = [[field.font.fontDescriptor objectForKey:NSFontTraitsAttribute][NSFontWeightTrait] doubleValue];
