@@ -47,13 +47,49 @@ static void bodyDrawnAgain(NSWindow *window) {
   [window displayIfNeeded];
 }
 
+/// Where each view under `view` stands, all in one number: a part that moves changes it.
+static double placesOf(NSView *view) {
+  NSRect at = view.frame;
+  double sum = NSMinX(at) + 3 * NSMinY(at) + 5 * NSWidth(at) + 7 * NSHeight(at);
+  for (NSView *child in view.subviews) sum += placesOf(child);
+  return sum;
+}
+
+/// What a window's stand has seen of its views' places, a pass at a time.
+typedef struct {
+  double places, movedAt;
+  int same;
+} MVStanding;
+
+// the longest a part the system moves by itself was seen to stand between two of its steps: the slider's knob, from
+// 107 ms, with a pass of about 20
+static const double kStillSeconds = 0.12;
+
+/// Whether no view of the window moved over the last two passes, a pass a call, nor for `kStillSeconds` once one moved
+/// while it stood. A part the system moves into place by itself moves its frame on a clock of its own, which no
+/// animation of a layer's says: the slider's knob, a view of its own from macOS 26, slides in over 0.3 s as the Design
+/// bar shows, standing up to 107 ms between steps, and its picture caught it short of its place one run in two.
+static BOOL stillNow(NSWindow *window, MVStanding *still) {
+  double now = placesOf(window.contentView.superview);
+  if (now == still->places) still->same++;
+  else {
+    if (!isnan(still->places)) still->movedAt = CACurrentMediaTime();
+    still->same = 0;
+  }
+  still->places = now;
+  return still->same >= 2 && (isnan(still->movedAt) || CACurrentMediaTime() - still->movedAt >= kStillSeconds);
+}
+
 void MVSweepStand(NSWindow *window, NSString *named) {
   // the Inspector's pane stands a pass after it is chosen, and lays itself out by the size its window was given in the
   // passes after that: read right after `setContentSize:`, a trend's tooltip was its width's before, now and then
   [window layoutIfNeeded];
   __block BOOL stood = NO;
+  // still too, where it is pictured: a picture is the one place a part a point off shows
+  BOOL pictured = getenv("APPDYNO_SWEEP_LOOK") != NULL;
+  __block MVStanding still = {NAN, NAN, 0};
   MVPumpUntil(3, ^BOOL {
-    return stood = inspectorsSettled(window.contentView) && !MVPassesDue();
+    return stood = inspectorsSettled(window.contentView) && !MVPassesDue() && (!pictured || stillNow(window, &still));
   });
   bodyDrawnAgain(window);
   if (stood) return;
