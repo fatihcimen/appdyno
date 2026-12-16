@@ -12,6 +12,8 @@ import rulesTr from '../../assets/mac/network-rules.tr.webp';
  * To refresh one: run the viewer's look stack, which writes logs/p160/look-stack/<surface>-<lang>-dark-1240.png at
  * twice its size, then keep the part of the window that holds its content, at that size, which `crop` gives:
  * `cwebp -q 80 -crop 0 0 2480 <crop> <that png> -o site/src/assets/mac/<name>.<lang>.webp`.
+ * A popover's picture is never one of them: off screen its glass is not pictured, so the sweep draws it flat and its
+ * JSON says so.
  */
 export const PICTURES = {
   request: {

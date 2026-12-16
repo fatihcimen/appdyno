@@ -244,21 +244,75 @@ static NSString *_Nullable shortOf(NSWindow *window, NSString *png) {
   return NSEqualSizes(want, got) ? nil : [NSString stringWithFormat:@"%.0f×%.0f px of %.0f×%.0f", got.width, got.height, want.width, want.height];
 }
 
+/// What a popover's notes say of its picture. Its glass is the window server's, which off every screen has nothing to show
+/// through it and draws it dark and opaque, a light popover's words dark on dark; and no window of ours under it, nor its
+/// material set otherwise, changed that. So it is pictured flat: its content on a fill of its window's own colour, over
+/// its window where it stands, and never as the glass it is.
+static NSString *const kDrawnFlat = @"popover drawn flat; glass isn't pictured off screen";
+
+/// A popover's picture drawn flat, as `kDrawnFlat` says, its own size; NO where its content could not be taken.
+static BOOL writtenFlat(NSWindow *popover, NSString *png) {
+  NSWindow *under = popover.parentWindow;
+  NSView *content = popover.contentView;
+  NSColor *fill = MVColorIn(content, NSColor.windowBackgroundColor);
+  id was = (__bridge id)content.layer.backgroundColor;
+  content.layer.backgroundColor = fill.CGColor;
+  [popover displayIfNeeded];
+  [CATransaction flush];
+  MVPump(0.05);
+  NSRect body = [content convertRect:content.bounds toView:nil];
+  CGImageRef words = MVWindowImage(popover, body);
+  content.layer.backgroundColor = (__bridge CGColorRef)was;
+  // where it stands over its window, in the window's own points
+  NSRect place = NSOffsetRect(popover.frame, -NSMinX(under.frame), -NSMinY(under.frame));
+  // held as its own picture is: its spinners stand at one frame
+  NSArray *held = MVSweepHold(under);
+  CGImageRef ground = NSContainsRect((NSRect){NSZeroPoint, under.frame.size}, place) ? MVWindowImage(under, place) : NULL;
+  MVSweepLetGo(held);
+  double scale = popover.backingScaleFactor;
+  CGColorSpaceRef space = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+  CGContextRef drawn = words ? CGBitmapContextCreate(NULL, (size_t)round(NSWidth(popover.frame) * scale), (size_t)round(NSHeight(popover.frame) * scale), 8, 0, space, (CGBitmapInfo)kCGImageAlphaPremultipliedFirst | kCGBitmapByteOrder32Host) : NULL;
+  CGColorSpaceRelease(space);
+  if (drawn) {
+    CGContextScaleCTM(drawn, scale, scale);
+    CGContextSetFillColorWithColor(drawn, fill.CGColor);
+    CGContextFillRect(drawn, (CGRect){CGPointZero, popover.frame.size});
+    if (ground) CGContextDrawImage(drawn, (CGRect){CGPointZero, popover.frame.size}, ground);
+    // its corners round about as its glass's do; the arrow, the glass's own, is left out
+    CGPathRef card = CGPathCreateWithRoundedRect(body, 12, 12, NULL);
+    CGContextAddPath(drawn, card);
+    CGContextClip(drawn);
+    CGPathRelease(card);
+    CGContextDrawImage(drawn, body, words);
+  }
+  CGImageRef whole = drawn ? CGBitmapContextCreateImage(drawn) : NULL;
+  if (drawn) CGContextRelease(drawn);
+  if (words) CGImageRelease(words);
+  if (ground) CGImageRelease(ground);
+  if (!whole) return NO;
+  NSBitmapImageRep *rep = [[NSBitmapImageRep alloc] initWithCGImage:whole];
+  CGImageRelease(whole);
+  return [[rep representationUsingType:NSBitmapImageFileTypePNG properties:@{}] writeToFile:png atomically:YES];
+}
+
 void MVSweepPicture(NSWindow *window, NSString *surface, NSString *variant, NSArray<NSView *> *roots) {
   NSString *folder = NSProcessInfo.processInfo.environment[@"APPDYNO_SWEEP_LOOK"];
   if (!folder.length) return;
   NSString *name = [[surface stringByReplacingOccurrencesOfString:@" " withString:@"-"] stringByReplacingOccurrencesOfString:@":" withString:@""].lowercaseString;
   NSString *file = [folder stringByAppendingPathComponent:[NSString stringWithFormat:@"%@-%@", name, variant]];
   NSString *png = [file stringByAppendingPathExtension:@"png"];
-  NSString *partial = MVWriteWindow(window, png) ? shortOf(window, png) : @"no picture";
+  // a popover is a child of the window it stands over; a sheet is none
+  BOOL flat = window.parentWindow != nil;
+  NSString *partial = (flat ? writtenFlat(window, png) : MVWriteWindow(window, png)) ? shortOf(window, png) : @"no picture";
   if (partial) [gPartial addObject:[NSString stringWithFormat:@"%@ %@: %@", surface, variant, partial]];
   if ([partial isEqual:@"no picture"]) return;
   NSMutableArray<NSDictionary *> *labels = [NSMutableArray array];
   for (NSView *root in roots) labelsOf(root, window, labels);
-  NSDictionary *said = @{@"surface": surface,
-                         @"variant": variant,
-                         @"window": @{@"w": @(NSWidth(window.frame)), @"h": @(NSHeight(window.frame))},
-                         @"labels": labels};
+  NSMutableDictionary *said = [@{@"surface": surface,
+                                 @"variant": variant,
+                                 @"window": @{@"w": @(NSWidth(window.frame)), @"h": @(NSHeight(window.frame))},
+                                 @"labels": labels} mutableCopy];
+  if (flat) said[@"note"] = kDrawnFlat;
   [[NSJSONSerialization dataWithJSONObject:said options:NSJSONWritingSortedKeys error:nil] writeToFile:[file stringByAppendingPathExtension:@"json"] atomically:YES];
 }
 

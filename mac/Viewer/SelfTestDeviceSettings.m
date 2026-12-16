@@ -359,9 +359,13 @@ void MVSweepDevice(MVWindow *window) {
   NSTextField *name = [pane valueForKey:@"_presetName"];
   if (MVPumpUntil(2, ^BOOL {
         return whole && saving.shown && name.window;
-      }))
+      })) {
+    // AppKit keeps a popover within a screen's width, and the window it points from is kept far past one: it stands
+    // over its button again, where a person has it, so that its picture has its window under it
+    NSRect button = [presets.window convertRectToScreen:[presets convertRect:presets.bounds toView:nil]];
+    [name.window setFrameOrigin:NSMakePoint(round(NSMidX(button) - NSWidth(name.window.frame) / 2), NSMinY(name.window.frame))];
     MVSweepLook(name.window, @"popover: save a device preset");
-  else MVSweepMissing(@"popover: save a device preset");
+  } else MVSweepMissing(@"popover: save a device preset");
   [NSNotificationCenter.defaultCenter removeObserver:stood];
   [saving close];
 }

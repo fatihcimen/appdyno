@@ -74,6 +74,10 @@ BOOL MVWriteWindowPart(NSWindow *window, NSRect part, NSString *file) {
   return written(captured(window, part), file);
 }
 
+CGImageRef MVWindowImage(NSWindow *window, NSRect part) {
+  return captured(window, part);
+}
+
 void MVWriteWindowLater(NSWindow *window, NSRect part, NSString *file, void (^done)(BOOL ok)) {
   static dispatch_queue_t queue;
   static dispatch_once_t once;
