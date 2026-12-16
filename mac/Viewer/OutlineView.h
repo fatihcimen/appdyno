@@ -21,7 +21,10 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nonatomic) NSTextField *detail;
 /// Its row's words are what was read, as its lines' are.
 @property(nonatomic) BOOL content;
-/// The detail in the colour its row stands in: quiet on the pane, and the selection's own on a chosen row, key or not.
+/// Its symbol's own colour; none, the detail's.
+@property(nonatomic, nullable) NSColor *tint;
+/// The detail and the symbol in the colour their row stands in: quiet on the pane, or the symbol's own, and the
+/// selection's on a chosen row, key or not.
 - (void)shade;
 @end
 

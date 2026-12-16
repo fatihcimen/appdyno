@@ -370,7 +370,8 @@ static NSUInteger closedUnder(MVOutlineRow *row, NSSet<NSString *> *open, NSMuta
   NSString *made = [NSString stringWithFormat:@"outlineRow%g", _font.pointSize];
   MVOutlineCell *cell = [outlineView makeViewWithIdentifier:made owner:nil] ?: MVNewOutlineCell(_font, made);
   cell.imageView.image = item.symbol ? [NSImage imageWithSystemSymbolName:item.symbol accessibilityDescription:nil] : nil;
-  cell.imageView.contentTintColor = item.tint ?: NSColor.secondaryLabelColor;
+  cell.tint = item.tint;
+  [cell shade];
   cell.textField.stringValue = item.title ?: @"";
   cell.detail.stringValue = item.detail ?: @"";
   cell.content = ((MVOutlineLine *)cell.textField).content = ((MVOutlineLine *)cell.detail).content = item.content;

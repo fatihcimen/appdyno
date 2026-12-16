@@ -51,8 +51,11 @@ static const NSInteger kDeepest = 8;
 - (void)shade {
   NSTableRowView *row = (NSTableRowView *)self.superview;
   BOOL chosen = [row isKindOfClass:NSTableRowView.class] && row.selected;
-  self.detail.textColor = !chosen ? MVQuietColor() : row.emphasized ? NSColor.alternateSelectedControlTextColor
-                                                                    : NSColor.unemphasizedSelectedTextColor;
+  NSColor *ink = !chosen ? MVQuietColor() : row.emphasized ? NSColor.alternateSelectedControlTextColor
+                                                           : NSColor.unemphasizedSelectedTextColor;
+  self.detail.textColor = ink;
+  // the quiet colour holds the detail's 4.5:1 and so the symbol's 3:1, where the system's secondary label colour gave 2.5
+  self.imageView.contentTintColor = self.tint && !chosen ? self.tint : ink;
 }
 @end
 
