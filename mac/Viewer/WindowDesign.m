@@ -8,7 +8,8 @@
 
 static const double kBarHigh = 36, kBarBelow = 10, kBarSpacing = 10, kSliderWide = 120, kSliderHigh = 20;
 /// An outline's line, and the tag of words over it: its height, its symbol's side and its words' size.
-static const double kOutline = 2, kTagHigh = 16, kTagMark = 11, kTagFont = 10, kTagPad = 4;
+static const double kOutline = 2, kTagHigh = 16, kTagMark = 11, kTagPad = 4;
+const CGFloat MVDesignTagFont = 11;
 /// What Onion Skin starts at: the frame and the screen equally.
 static const double kHalf = 0.5;
 static NSString *const kModeWords[] = {@"Overlay", @"Onion Skin", @"Side by Side", @"Off"};
@@ -179,7 +180,7 @@ static NSString *tagOf(NSDictionary *row) {
 /// Each difference with a place outlined there, in its kind's colour, under a tag of its symbol and words.
 - (void)outline {
   NSView *screen = _screen;
-  NSFont *font = [NSFont systemFontOfSize:kTagFont weight:NSFontWeightSemibold];
+  NSFont *font = [NSFont systemFontOfSize:MVDesignTagFont weight:NSFontWeightSemibold];
   NSMutableArray<CALayer *> *layers = [NSMutableArray array];
   NSMutableArray<NSDictionary *> *places = [NSMutableArray array];
   NSMutableDictionary<NSString *, NSImage *> *marks = [NSMutableDictionary dictionary];
@@ -203,7 +204,7 @@ static NSString *tagOf(NSDictionary *row) {
     CATextLayer *words = [CATextLayer layer];
     words.string = tagOf(row);
     words.font = (__bridge CFTypeRef)font;
-    words.fontSize = kTagFont;
+    words.fontSize = MVDesignTagFont;
     words.foregroundColor = NSColor.whiteColor.CGColor;
     words.contentsScale = scale;
     words.truncationMode = kCATruncationEnd;

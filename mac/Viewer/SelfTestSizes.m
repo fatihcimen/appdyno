@@ -2,6 +2,7 @@
 // own small text. A control under its size before 1.6 is known by name and leaves its list as it is fixed.
 #import "SelfTestSizes.h"
 #import "SelfTest.h"
+#import "WindowParts.h"
 
 /// Each control found under 20×20 points, by its surface and name, with the size it had; and words under 11 points, by
 /// the view they stand in, with where and what they said.
@@ -78,6 +79,11 @@ static void checkTriangleOnly(void) {
   MVCheck(@"sweep: an outline's own triangle is let through at its size, and a button as small by another name is not", [found isEqual:@[@"rules trial: NSButton rowOwn"]], [found componentsJoinedByString:@"; "]);
 }
 
+/// Words drawn in a layer or by hand, which no label holds for the rule above to find: each font by its value.
+static NSDictionary<NSString *, NSNumber *> *drawnFonts(void) {
+  return @{@"the design's tags over its outlines": @(MVDesignTagFont)};
+}
+
 void MVSizesBegin(void) {
   gSmall = [NSMutableDictionary dictionary];
   gTiny = [NSMutableDictionary dictionary];
@@ -94,4 +100,9 @@ void MVSizesCheck(void) {
   for (NSString *found in gSmall) sized[found] = [NSString stringWithFormat:@"%@ %@", found, gSmall[found]];
   MVCheckKnown(@"sweep: each control a person clicks is at least 20×20 points, but for those known before 1.6", sized, knownSmall());
   MVCheck(@"sweep: no words are under 11 points", !gTiny.count, [[gTiny.allValues sortedArrayUsingSelector:@selector(compare:)] componentsJoinedByString:@"; "]);
+  NSMutableArray<NSString *> *drawnSmall = [NSMutableArray array];
+  [drawnFonts() enumerateKeysAndObjectsUsingBlock:^(NSString *drawn, NSNumber *size, __unused BOOL *stop) {
+    if (size.doubleValue < 11) [drawnSmall addObject:[NSString stringWithFormat:@"%@ at %@", drawn, size]];
+  }];
+  MVCheck(@"sweep: words drawn in a layer, which no label holds, are 11 points or more", !drawnSmall.count, [drawnSmall componentsJoinedByString:@"; "]);
 }

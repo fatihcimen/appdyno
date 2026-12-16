@@ -162,6 +162,9 @@ typedef NS_ENUM(NSInteger, MVDesignMode) { MVDesignOverlay,
 /// A comparison the Design pane was told, drawn over a device's picture, with the compare bar under the device: glass, as
 /// a control floating over the content is. Overlay outlines what differs, each with its kind's symbol and word; Onion Skin
 /// lays the frame's own picture over the screen, as clear as the slider says; Side by Side stands it beside the device.
+/// The size of a tag's words over an outline, drawn in a layer: the least the Mac's own small text is.
+extern const CGFloat MVDesignTagFont;
+
 @interface MVDesignShow : NSObject
 - (instancetype)initOver:(NSView *)screen stage:(NSView *)stage;
 @property(nonatomic, readonly, nullable) NSDictionary *compared;
