@@ -85,6 +85,10 @@
 - Loglar panelinde uzun bir logda arama, log yeniden gösterilirken pencereyi artık tutmuyor: log gösterilene kopyalanıyordu ve 2.500 satır pencereyi yarım saniye tutuyordu. Artık bir kenarda yapılıp bütün olarak alınıyor.
 - Veri, Görünümler ve Yapay Zekâ İstemcisi panellerinin anahatlarındaki bir simge artık her görünümde, bir grafiğin gerektirdiği 3:1 ile Denetçi'den ayrılıyor: sistemin ikincil rengini alıyordu, orada yaklaşık 2,5:1. Satırının ayrıntı rengini, seçili bir satırda da seçimin rengini alıyor.
 - Denetçi'nin kenarı sürüklenirken sözcükleri yeniden kayan bir Erişilebilirlik bulgusu ya da Tasarım farkı artık satırının ortasında duruyor: simgesi ve sözcükleri, satırın kazandığı ya da yitirdiği yüksekliğin yarısı kadar, bir satır için 7 nokta, Denetçi genişlerken ortanın üstünde, daralırken altında duruyordu.
+- Veri paneli daha kısa bir pencereye sığıyor: listesi ve önizlemesi pencerenin yüksekliğine göre küçülüyor, listenin üç satırına ve önizlemenin ilk satırına ya da bir tablonun başlığına ve ilk satırına dek, ve her birinin geri kalanı kayıyor. Tam yüksekliklerinde pencereyi en az 718 noktada tutuyorlardı; pencere şimdi 504'e dek iniyor.
+- Türkçede Veri panelinin Dosyalar, Tercihler ve Veritabanları düğmeleri ve bir Uygulama Grubu'nun uzun adı Denetçi'yi 320 noktasında bırakıyor: üçü onu 321'de, 41 harflik bir grup adı 459'da tutuyordu. Yer olmadığında grubun adı ortasından kısaltılıyor; ipucunda ve menüsünde tam duruyor.
+- Veri panelinde açılan bir telefon ekranı artık Denetçi'yi en geniş hâline getirmiyor: resim kendi boyutunu istiyordu, bir telefon ekranı için 1.206 nokta genişlik.
+- VoiceOver, Veri panelinin Dosyalar, Tercihler ve Veritabanları düğmelerini tek bir radyo düğmesi grubu olarak, her birini adıyla ve seçili olup olmadığıyla duyuyor. Önceden üç sıradan düğme duyuyordu, hiçbiri seçili değildi.
 
 ## 1.5.4 - 2026-12-10
 

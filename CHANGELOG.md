@@ -85,6 +85,10 @@
 - A search in the Logs pane over a long log no longer holds the window as the log shows again: the log was copied into the one shown, and 2,500 lines held it half a second. It is now made aside and taken whole.
 - A symbol in the outlines of the Data, Views and AI Client panes now stands out from the Inspector at the 3:1 a graphic needs, in each look: it took the system's secondary colour, about 2.5:1 there. It takes its row's detail colour, and the selection's on a chosen row.
 - A finding in the Accessibility pane or a difference in the Design pane whose words wrap again as the Inspector's edge is dragged now stands at its row's middle: its mark and words stood above it as the Inspector widened and below it as it narrowed, by half the height the row gained or lost, 7 points for a line.
+- The Data pane fits a shorter window: its list and preview give way to the window's height, down to three of the list's rows and the preview's first line, or a table's head and first row, and the rest of each scrolls. At their whole heights they held a window at 718 points at its least; it now goes down to 504.
+- In Turkish, the Data pane's Files, Preferences and Databases, and an App Group's long name, leave the Inspector at its 320 points: the three held it at 321, and a group's name of 41 letters at 459. Where there is no room, a group's name is cut in its middle, and it stays whole in its tooltip and its menu.
+- A phone's screen opened in the Data pane no longer widens the Inspector to its widest: the picture asked for its own size, 1,206 points across for a phone's screen.
+- VoiceOver hears the Data pane's Files, Preferences and Databases as one radio group, each by its name and whether it is chosen. It heard three plain buttons, none of them chosen.
 
 ## 1.5.4 - 2026-12-10
 
