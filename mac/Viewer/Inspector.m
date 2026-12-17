@@ -21,6 +21,8 @@ static const double kTabsInset = 10, kInset = 16;
 @implementation MVInspector {
   NSView *_paneTool;
   NSView *_panes[MVPanes];
+  /// Each placed pane's right edge on the Inspector's: held by the pane shown, only wished by each one hidden.
+  NSLayoutConstraint *_paneEnds[MVPanes];
   /// A pane made as it was shown, which stands in the pass after, or as soon as anything asks for it.
   NSView *_unplaced;
   /// What the Performance and Flow panes' rows send to, as they are made.
@@ -171,6 +173,7 @@ static const double kTabsInset = 10, kInset = 16;
   [_panes[pane] removeFromSuperview];
   if (_unplaced == _panes[pane]) _unplaced = nil;
   _panes[pane] = nil;
+  _paneEnds[pane] = nil;
 }
 
 - (MVPerfPane *)perf {
@@ -343,7 +346,10 @@ static const double kTabsInset = 10, kInset = 16;
   } else if (!shown.superview) [self place:shown];
   // the Send panel's are its own to show
   for (int i = 0; i < MVPanes; i++)
-    if (!MVSendsFrom(i)) _panes[i].hidden = i != pane;
+    if (!MVSendsFrom(i)) {
+      _panes[i].hidden = i != pane;
+      holdEnd(_paneEnds[i], i == pane);
+    }
   [self watchPanes];
   if (self.onPane) self.onPane();
   if (pane == MVPaneDevice) [(id<MVSendPane>)shown ask];
@@ -368,6 +374,17 @@ static const double kTabsInset = 10, kInset = 16;
   if (pane && !pane.superview) [self place:pane];
 }
 
+/// Only the pane shown sizes the Inspector: one hidden is as wide as it only where nothing of it asks more, below what
+/// holds the Inspector's width. Held by every pane once shown, Settings' rows in Turkish kept it 6 points wider on Views.
+static void holdEnd(NSLayoutConstraint *_Nullable end, BOOL shown) {
+  NSLayoutPriority want = shown ? NSLayoutPriorityRequired : NSLayoutPriorityDefaultLow - 10;
+  if (!end || end.priority == want) return;
+  // a constraint goes between required and not only while it stands aside
+  end.active = NO;
+  end.priority = want;
+  end.active = YES;
+}
+
 /// A pane stands in the Inspector from the first time it is shown, under its tab's segments or the line of its name: all
 /// ten laid out as it first opened held the window for a quarter of a second.
 - (void)place:(NSView *)pane {
@@ -375,13 +392,15 @@ static const double kTabsInset = 10, kInset = 16;
   while (at < MVPanes && _panes[at] != pane) at++;
   pane.translatesAutoresizingMaskIntoConstraints = NO;
   [self addSubview:pane];
+  NSLayoutConstraint *end = [pane.trailingAnchor constraintEqualToAnchor:self.trailingAnchor constant:-kInset];
+  if (pane.hidden) end.priority = NSLayoutPriorityDefaultLow - 10;
+  if (at < MVPanes) _paneEnds[at] = end;
   [NSLayoutConstraint activateConstraints:@[
     [pane.topAnchor constraintEqualToAnchor:[self headOver:at].bottomAnchor
                                    constant:12],
     [pane.leadingAnchor constraintEqualToAnchor:self.leadingAnchor
                                        constant:kInset],
-    [pane.trailingAnchor constraintEqualToAnchor:self.trailingAnchor
-                                        constant:-kInset],
+    end,
     [pane.bottomAnchor constraintEqualToAnchor:self.bottomAnchor
                                       constant:-kInset],
   ]];

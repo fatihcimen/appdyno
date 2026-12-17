@@ -8,6 +8,7 @@
 #import "SelfTest.h"
 #import "SendPanel.h"
 #import "WindowParts.h"
+#import "Words.h"
 
 static NSString *const kDomain = @"dev.appdyno.selftest.inspector";
 /// A device chosen in the hub, with its width to give back: the choice's own budget.
@@ -125,6 +126,24 @@ static void checkCut(NSUserDefaults *store) {
   [window leave];
 }
 
+/// In Turkish at its least: Settings, whose foot stood 6 points past 320, keeps it there, and Views shown after it too, as a
+/// pane hidden holds none of the Inspector's width.
+static void checkHiddenHold(NSUserDefaults *store) {
+  MVTestTurkish(YES);
+  [store setDouble:MVInspectorWidth forKey:@"inspector.window.tr"];
+  MVWindow *window = opened(@"tr", store);
+  NSMutableArray<NSNumber *> *widths = [NSMutableArray array];
+  for (NSNumber *pane in @[@(MVPaneDevice), @(MVPaneViews)]) {
+    [window showPane:pane.integerValue];
+    MVPump(0.2);
+    [window.nsWindow layoutIfNeeded];
+    [widths addObject:@(round(slotOf(window).width))];
+  }
+  [window leave];
+  MVTestTurkish(NO);
+  MVCheck(@"inspector: in Turkish at 320 points Settings keeps it at 320, and Views shown after it too: a pane hidden holds none of its width", [widths isEqual:(@[@(MVInspectorWidth), @(MVInspectorWidth)])], [widths componentsJoinedByString:@", "]);
+}
+
 /// In the hub: a device with a width kept has it back as it is chosen, in the choice's pass, and one with none stands at 320.
 static void checkHub(NSUserDefaults *store) {
   [store setDouble:480 forKey:@"inspector.hub.kept"];
@@ -237,6 +256,7 @@ void MVCheckInspectorWidth(void) {
   [store removePersistentDomainForName:kDomain];
   checkOwn(store);
   checkCut(store);
+  checkHiddenHold(store);
   checkHub(store);
   checkKept(store);
   checkNarrowData(store);

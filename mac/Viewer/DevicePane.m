@@ -51,7 +51,10 @@ static const double kPassCpuMs = 8;
     _changes.preferredMaxLayoutWidth = kPaneWide;
     // what goes back, by name, on a line of its own, and under it the presets and Restore All at the trailing edge, as a
     // sheet's buttons stand: what a person does to the whole device, in sight however far the rows are scrolled
-    NSView *end = MVPlaceRow([NSView new], @[[self makePresets], _back]);
+    // with no words before them to keep a gap from: in Turkish that gap took the Inspector 6 points past its 320
+    NSStackView *end = [NSStackView new];
+    end.spacing = 8;
+    for (NSView *button in @[[self makePresets], _back]) [end addView:button inGravity:NSStackViewGravityTrailing];
     NSStackView *foot = MVPlaceColumn(@[MVSeparator(), _answer, _changes, end], 8);
     // the filter above the rows, in sight however far they are scrolled, as ⌘F puts the keyboard in it
     for (NSView *part in @[filter, scroll, foot]) {
