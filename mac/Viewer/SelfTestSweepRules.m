@@ -1,7 +1,8 @@
-// The sweep's rule on what a person who hears the window is told: every control it shows has words, its own or its
-// symbol's, but for what AppKit draws and a row says for it. In a file of its own beside the sweep, as the Mac's other
-// rules are SelfTestRules.m's.
+// The sweep's rules on what a person who hears the window is told: every control it shows has words, its own or its
+// symbol's, but for what AppKit draws and a row says for it; and on a fold's triangle. In a file of their own beside the
+// sweep, as the Mac's other rules are SelfTestRules.m's.
 #import "SelfTestSweepRules.h"
+#import <objc/message.h>
 
 /// What VoiceOver says a control is, or nothing where it would say nothing: its label, its words, or its symbol's.
 static NSString *heardAs(NSView *view) {
@@ -38,4 +39,15 @@ void MVSweepUnheard(NSView *view, NSMutableOrderedSet<NSString *> *found) {
   BOOL control = [view isKindOfClass:NSButton.class] || [view isKindOfClass:NSSwitch.class] || [view isKindOfClass:NSSegmentedControl.class] || [view isKindOfClass:NSSlider.class] || field;
   if (control && !heardAs(view).length) [found addObject:[NSString stringWithFormat:@"%@ %@", view.className, view.identifier ?: @"(no name)"]];
   for (NSView *child in view.subviews) MVSweepUnheard(child, found);
+}
+
+void MVSweepTurning(NSView *view, NSString *surface, NSMutableOrderedSet<NSString *> *found) {
+  BOOL outlines = [view.identifier isEqual:NSOutlineViewDisclosureButtonKey] || [view.identifier isEqual:NSOutlineViewShowHideButtonKey];
+  if ([view isKindOfClass:NSButton.class] && ((NSButton *)view).bezelStyle == NSBezelStyleDisclosure && !outlines) [found addObject:[NSString stringWithFormat:@"%@: %@ %@", surface, view.className, view.identifier ?: @"(no name)"]];
+  for (NSView *child in view.subviews) MVSweepTurning(child, surface, found);
+}
+
+id _Nullable MVAnswer(id element, SEL question, Class kind) {
+  id said = [element respondsToSelector:question] ? ((id (*)(id, SEL))objc_msgSend)(element, question) : nil;
+  return [said isKindOfClass:kind] ? said : nil;
 }

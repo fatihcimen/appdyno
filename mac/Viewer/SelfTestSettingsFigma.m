@@ -4,9 +4,9 @@
 #import "Figma.h"
 #import "Poke.h"
 #import "SelfTest.h"
+#import "SelfTestSweepRules.h"
 #import "SettingsParts.h"
 #import "Words.h"
-#import <objc/message.h>
 
 /// A stand-in token, shaped as no real one is.
 static NSString *const kStandIn = @"stand-in-token-of-the-self-test-0000";
@@ -43,24 +43,17 @@ static void type(NSString *name, NSString *text) {
   MVPump(0.05);
 }
 
-/// What an element a screen reader meets answers when asked, if it is of the kind asked for, or nil: a proxy AppKit
-/// stands in for a cell answers some questions only.
-static id _Nullable answer(id element, SEL question, Class kind) {
-  id said = [element respondsToSelector:question] ? ((id (*)(id, SEL))objc_msgSend)(element, question) : nil;
-  return [said isKindOfClass:kind] ? said : nil;
-}
-
 /// Each element a screen reader meets from `element` on whose words take in `words`: its role and what it hears, and
 /// beside them in `whose` its class.
 static void heardOf(id element, NSString *words, NSMutableArray<NSString *> *found, NSMutableArray<NSString *> *whose) {
-  NSString *heard = answer(element, @selector(accessibilityTitle), NSString.class);
-  if (!heard.length) heard = answer(element, @selector(accessibilityValue), NSString.class);
-  if (!heard.length) heard = answer(element, @selector(accessibilityLabel), NSString.class);
+  NSString *heard = MVAnswer(element, @selector(accessibilityTitle), NSString.class);
+  if (!heard.length) heard = MVAnswer(element, @selector(accessibilityValue), NSString.class);
+  if (!heard.length) heard = MVAnswer(element, @selector(accessibilityLabel), NSString.class);
   if ([heard containsString:words]) {
-    [found addObject:[NSString stringWithFormat:@"%@ “%@”", answer(element, @selector(accessibilityRole), NSString.class), heard]];
+    [found addObject:[NSString stringWithFormat:@"%@ “%@”", MVAnswer(element, @selector(accessibilityRole), NSString.class), heard]];
     [whose addObject:[NSString stringWithFormat:@"%@ %@", NSStringFromClass([element class]), found.lastObject]];
   }
-  for (id child in answer(element, @selector(accessibilityChildren), NSArray.class)) heardOf(child, words, found, whose);
+  for (id child in MVAnswer(element, @selector(accessibilityChildren), NSArray.class)) heardOf(child, words, found, whose);
 }
 
 static void checkSave(NSMutableArray<NSDictionary *> *asked) {

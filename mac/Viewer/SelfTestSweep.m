@@ -16,6 +16,8 @@
 
 /// What each surface was found to have wrong, by surface, then by what: in any variant.
 static NSMutableDictionary<NSString *, NSMutableOrderedSet<NSString *> *> *gCut, *gUnnamed;
+/// Each button of any surface drawn as AppKit's disclosure triangle.
+static NSMutableOrderedSet<NSString *> *gTurning;
 /// Whether the variant swept is in English, the language the rules on words are for.
 static BOOL gEnglish;
 static NSString *gVariant;
@@ -59,6 +61,7 @@ static void look(NSWindow *window, NSString *surface) {
                                                        : top,
                cut);
     MVSweepUnheard(root, of(gUnnamed, surface));
+    MVSweepTurning(root, surface, gTurning);
   }
   MVRulesLook(roots, surface, gEnglish);
   for (NSString *one in cut) [of(gCut, surface) addObject:[NSString stringWithFormat:@"%@ (%@)", one, gVariant]];
@@ -360,6 +363,7 @@ void MVCheckSweep(NSString *_Nullable fixtures) {
   MVResetFirstRun();
   gCut = [NSMutableDictionary dictionary];
   gUnnamed = [NSMutableDictionary dictionary];
+  gTurning = [NSMutableOrderedSet orderedSet];
   MVRulesBegin();
   BOOL pictures = getenv("APPDYNO_SWEEP_LOOK") != NULL;
   NSAppearance *was = NSApp.appearance;
@@ -403,6 +407,7 @@ void MVCheckSweep(NSString *_Nullable fixtures) {
     MVCheck([surface stringByAppendingString:@": no word of its own cut, in English and Turkish, small and large"], !gCut[surface].count, [gCut[surface].array componentsJoinedByString:@"; "]);
     MVCheck([surface stringByAppendingString:@": each control has words for a person who hears the window"], !gUnnamed[surface].count, [gUnnamed[surface].array componentsJoinedByString:@"; "]);
   }
+  MVCheck(@"sweep: no button turns as AppKit's disclosure triangle, which holds a key's press as it turns, where the app's fold turns at once", !gTurning.count, [gTurning.array componentsJoinedByString:@"; "]);
   // sizes are judged on the sweep's own sizes and looks, and pictures, which take others, on being whole
   if (pictures) {
     MVPicturesCheck();

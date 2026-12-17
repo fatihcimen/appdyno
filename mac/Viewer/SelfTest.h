@@ -201,8 +201,16 @@ void MVCheckStats(void);
 NSDictionary *MVAuditOf(NSUInteger count);
 /// A time of this Mac's, judged where APPDYNO_SPEED_BUDGETS asks and the Mac is not busy, and said everywhere else.
 void MVJudgeTime(NSString *name, BOOL ok, NSString *detail);
-/// A pass of the main thread a person feels as a hitch, while a device streams.
+/// A pass of the main thread a person feels as a hitch, while a device streams. AppKit's wait as it shows a press by a key
+/// or VoiceOver, up to a tenth of a second for the next event in its tracking mode, is not one: frames keep drawing
+/// through it, a key arriving ends it and a parent's line runs in it. The app's own work in a press is held to 16 ms,
+/// by SelfTestPress.m.
 static const double kStallMs = 100;
+/// A press's own work in ms, its whole less the time the main thread slept in it, in AppKit's waits for the next event as
+/// it shows the press; the whole, and how many times AppKit waited.
+double MVPressOwnMs(void (^press)(void), double *_Nullable whole, NSUInteger *_Nullable waits);
+/// A press by a key and by VoiceOver on each kind of button the app shows.
+void MVCheckPressSpeed(void);
 /// How smoothly the hub moves as a person moves it, a pass of the main thread at a time.
 void MVCheckSmooth(NSString *_Nullable fixtures);
 /// The longest pass of the main thread, by its CPU time in ms, from `act` until `seconds` have run, a sheet's slide a
