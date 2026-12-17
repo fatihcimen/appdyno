@@ -3,6 +3,7 @@
 #import "Choices.h"
 #import "Defaults.h"
 #import "Figma.h"
+#import "Passes.h"
 #import "Place.h"
 #import "SettingsParts.h"
 #import "Words.h"
@@ -71,27 +72,12 @@ void MVSettingsTick(NSButton *box, BOOL on) {
 }
 
 NSView *MVSettingsPage(NSArray<NSArray *> *rows) {
-  NSMutableArray<NSArray<NSView *> *> *cells = [NSMutableArray array];
-  for (NSArray *row in rows) [cells addObject:@[[row.firstObject isKindOfClass:NSView.class] ? row.firstObject : NSGridCell.emptyContentView, row.lastObject]];
-  NSGridView *grid = [NSGridView gridViewWithViews:cells];
+  NSGridView *grid = [NSGridView gridViewWithNumberOfColumns:2 rows:0];
   grid.columnSpacing = 8;
   grid.rowSpacing = 6;
   grid.rowAlignment = NSGridRowAlignmentFirstBaseline;
   [grid columnAtIndex:0].xPlacement = NSGridCellPlacementTrailing;
   [grid columnAtIndex:1].width = kColumn;
-  NSView *before = nil;
-  for (NSUInteger i = 0; i < rows.count; i++) {
-    NSView *control = rows[i].lastObject;
-    // a new group stands apart from the one before; a note under a box starts where the box's title does
-    if ([rows[i].firstObject isKindOfClass:NSView.class] && i) [grid rowAtIndex:i].topPadding = kGroupRoom;
-    BOOL note = [control isKindOfClass:NSTextField.class] && !((NSTextField *)control).isEditable;
-    if (note && before.tag == kBoxTag) {
-      NSGridCell *under = [grid cellForView:control];
-      under.xPlacement = NSGridCellPlacementNone;
-      under.customPlacementConstraints = @[[control.leadingAnchor constraintEqualToAnchor:before.leadingAnchor constant:kBoxIndent]];
-    }
-    before = control;
-  }
   grid.translatesAutoresizingMaskIntoConstraints = NO;
   NSView *page = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, kWide, 100)];
   [page addSubview:grid];
@@ -103,7 +89,26 @@ NSView *MVSettingsPage(NSArray<NSArray *> *rows) {
     [grid.centerXAnchor constraintEqualToAnchor:page.centerXAnchor],
     [page.widthAnchor constraintEqualToConstant:kWide],
   ]];
+  MVSettingsAddRows(page, rows);
   return page;
+}
+
+void MVSettingsAddRows(NSView *page, NSArray<NSArray *> *rows) {
+  NSGridView *grid = page.subviews.firstObject;
+  for (NSArray *row in rows) {
+    NSView *control = row.lastObject;
+    NSView *before = grid.numberOfRows ? [grid cellAtColumnIndex:1 rowIndex:grid.numberOfRows - 1].contentView : nil;
+    BOOL named = [row.firstObject isKindOfClass:NSView.class];
+    NSGridRow *added = [grid addRowWithViews:@[named ? row.firstObject : NSGridCell.emptyContentView, control]];
+    // a new group stands apart from the one before; a note under a box starts where the box's title does
+    if (named && before) added.topPadding = kGroupRoom;
+    BOOL note = [control isKindOfClass:NSTextField.class] && !((NSTextField *)control).isEditable;
+    if (note && before.tag == kBoxTag) {
+      NSGridCell *under = [grid cellForView:control];
+      under.xPlacement = NSGridCellPlacementNone;
+      under.customPlacementConstraints = @[[control.leadingAnchor constraintEqualToAnchor:before.leadingAnchor constant:kBoxIndent]];
+    }
+  }
 }
 
 @interface MVSettings () <NSToolbarDelegate>
@@ -163,6 +168,8 @@ BOOL MVSettingsHeard(NSDictionary *message) {
   MVEmit(@{@"op": @"hub", @"action": @"notices"});
   MVFigmaAsk(@"status", nil);
   MVPresent(_window, MVPlaceIsBehind() ? MVShowBehind : MVShowFocused);
+  // Figma's pane made as Settings stands open, a part a pass, ahead of its first click: made at it, it held 42 to 44 ms
+  MVInPasses([(MVFigmaSettings *)[self paneNamed:MVSettingsFigma] partsAhead]);
 }
 
 - (id<MVSettingsPane>)paneNamed:(NSString *)name {

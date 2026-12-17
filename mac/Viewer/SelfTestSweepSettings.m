@@ -13,6 +13,11 @@
 /// longest pass, as each part takes the size in a pass of its own: in nine runs 26.1 to 29.7 ms, and a fifth more, to a
 /// tenth; all in the one pass that chose it, as before, 43.6 to 45.5.
 static const double kOpenMs = 81, kFirstPaneMs = 55, kPaneMs = 18, kSizedMs = 35.7;
+/// A pass a person cannot feel as Settings stands open, for each part of Figma's pane made ahead of its first click; and
+/// that click a moment after Settings opened: in ten runs with the pane made ahead, each begun on a 1-minute load under
+/// 2.2, 41.9 to 59.0 ms, and a fifth more, 70.8, to the next whole millisecond. Ten made at the click, by turns with
+/// those, took 57.6 to 73.8: the budget holds the click made ahead, and does not tell it from one made at the click.
+static const double kAheadMs = 8, kAheadClickMs = 71;
 
 /// How the parent says Figma stands, for a picture.
 static void figmaTold(NSDictionary *figma) {
@@ -103,6 +108,38 @@ void MVSweepSettings(NSAppearanceName appearance, NSSize size, NSString *variant
   [window orderOut:nil];
 }
 
+/// Settings opened anew and left a moment, as a person's first click comes, where the checks before click at once: Figma's
+/// pane is made meanwhile, a part a pass, and its first click shows it made.
+static void checkFigmaAhead(MVSettings *settings) {
+  [settings.window close];
+  [settings setValue:nil forKey:@"window"];
+  [settings show];
+  NSWindow *window = settings.window;
+  MVShownMs(window, ^{});
+  MVPump(0.3);
+  MVFigmaSettings *figma = [settings valueForKey:@"_made"][MVSettingsFigma];
+  BOOL made = figma && !figma.partsAhead.count;
+  double click = MVShownMs(window, ^{
+    [settings showPane:MVSettingsFigma];
+  });
+  [window close];
+  // each part's own hold of the main thread, a pane's made anew: the moment's longest pass is Settings' own, to 15 ms with
+  // no part made in it. Judged by the wall, as a person feels it, its CPU beside it
+  MVFigmaSettings *fresh = [MVFigmaSettings new];
+  NSMutableArray<NSString *> *parts = [NSMutableArray array];
+  double step = 0;
+  for (dispatch_block_t part in fresh.partsAhead) {
+    double from = MVNowMs(), cpu = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) / 1e6;
+    part();
+    double ms = MVNowMs() - from;
+    cpu = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) / 1e6 - cpu;
+    step = MAX(step, ms);
+    [parts addObject:[NSString stringWithFormat:@"%.1f (CPU %.1f)", ms, cpu]];
+  }
+  MVJudgeTime(@"speed: Settings' Figma pane is made as Settings stands open, a part a pass, each under 8 ms", made && step < kAheadMs, [NSString stringWithFormat:@"made %d; parts %@ ms (budget %.0f ms)", made, [parts componentsJoinedByString:@", "], kAheadMs]);
+  MVJudgeTime(@"speed: Figma's first click a moment after Settings opens comes with its pane made", click < kAheadClickMs, [NSString stringWithFormat:@"%.1f ms (budget %.0f ms)", click, kAheadClickMs]);
+}
+
 void MVCheckSettingsSpeed(void) {
   MVSettings *settings = MVSettings.shared;
   [settings.window close];
@@ -127,6 +164,7 @@ void MVCheckSettingsSpeed(void) {
   [window close];
   MVJudgeTime(@"speed: Settings opens within a pass a person does not feel", opened < kOpenMs, [NSString stringWithFormat:@"%.1f ms (budget %.0f ms)", opened, kOpenMs]);
   MVJudgeTime(@"speed: each pane of Settings comes the first time and again within a pass a person does not feel", first < kFirstPaneMs && again < kPaneMs, [NSString stringWithFormat:@"%@; first %.1f ms (budget %.0f ms), again %.1f ms (budget %.0f ms)", [said componentsJoinedByString:@", "], first, kFirstPaneMs, again, kPaneMs]);
+  checkFigmaAhead(settings);
   MVCheckNetworkSized();
 }
 

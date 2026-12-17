@@ -14,6 +14,10 @@ static NSArray<NSArray<NSString *> *> *scopes(void) {
 
 /// The width of the token's field and the link's.
 static const double kField = 260;
+/// The parts the pane is made in: its token, each scope, its test and the frames kept.
+static NSUInteger parts(void) {
+  return scopes().count + 3;
+}
 
 @interface MVFigmaSettings () <NSTextFieldDelegate>
 @end
@@ -29,6 +33,8 @@ static const double kField = 260;
   /// The ask whose answer is waited on, and the scopes ticked while no token's are known.
   NSString *_waiting;
   NSMutableSet<NSString *> *_ticked;
+  /// How many of its parts are made.
+  NSUInteger _made;
 }
 
 - (instancetype)init {
@@ -55,16 +61,39 @@ static NSStackView *beside(NSArray<NSView *> *views) {
 }
 
 - (NSView *)view {
-  if (_view) return _view;
-  _token = (NSSecureTextField *)field([NSSecureTextField new], @"figmaToken", @"Paste a personal access token", self);
-  _token.accessibilityLabel = MVWord(@"Figma token");
-  _save = MVSettingsButton(@"Save", @"figmaSave", self, @selector(save:));
-  _forget = MVSettingsButton(@"Forget", @"figmaForget", self, @selector(forget:));
-  _saved = MVSettingsNote(@"");
-  NSTextField *make = MVSettingsNote(@"Make one in Figma, in Settings › Security. Figma tokens last at most 90 days.");
-  NSMutableArray<NSArray *> *rows = [@[@[MVSettingsName(@"Token:"), _token], @[NSNull.null, beside(@[_save, _forget])], @[NSNull.null, _saved], @[NSNull.null, make]] mutableCopy];
-  _boxes = [NSMutableArray array];
-  for (NSArray<NSString *> *scope in scopes()) {
+  while (_made < parts()) [self makePart];
+  return _view;
+}
+
+- (NSArray<dispatch_block_t> *)partsAhead {
+  NSMutableArray<dispatch_block_t> *steps = [NSMutableArray array];
+  __weak MVFigmaSettings *weak = self;
+  for (NSUInteger i = _made; i < parts(); i++)
+    [steps addObject:^{
+      MVFigmaSettings *pane = weak;
+      if (!pane || pane->_made == parts()) return;
+      [pane makePart];
+      // as it will show, its words as the choices stand; laid out at its first click: ahead, its constraints and its layout
+      // each held a pass near 20 ms, and a part at a time the grid redid all its rows at each, to 13 ms
+      if (pane->_made == parts()) [pane refresh];
+    }];
+  return steps;
+}
+
+/// The next of the pane's parts, a few controls each: made all at once at its first show, it held that pass 42 to 44 ms.
+- (void)makePart {
+  NSUInteger part = _made++;
+  if (part == 0) {
+    _token = (NSSecureTextField *)field([NSSecureTextField new], @"figmaToken", @"Paste a personal access token", self);
+    _token.accessibilityLabel = MVWord(@"Figma token");
+    _save = MVSettingsButton(@"Save", @"figmaSave", self, @selector(save:));
+    _forget = MVSettingsButton(@"Forget", @"figmaForget", self, @selector(forget:));
+    _saved = MVSettingsNote(@"");
+    NSTextField *make = MVSettingsNote(@"Make one in Figma, in Settings › Security. Figma tokens last at most 90 days.");
+    _view = MVSettingsPage(@[@[MVSettingsName(@"Token:"), _token], @[NSNull.null, beside(@[_save, _forget])], @[NSNull.null, _saved], @[NSNull.null, make]]);
+    _boxes = [NSMutableArray array];
+  } else if (part <= scopes().count) {
+    NSArray<NSString *> *scope = scopes()[part - 1];
     NSButton *box = MVSettingsBox(scope[1], [@"scope:" stringByAppendingString:scope[0]], self, @selector(ticked:));
     // Figma's own name, as its token's page lists it and the same in every language, in the box's title after its words:
     // a click on it ticks the box, and the row is one control to lay out, where a stack of two was the pane's dearest
@@ -73,30 +102,29 @@ static NSStackView *beside(NSArray<NSView *> *views) {
     [title appendAttributedString:[[NSAttributedString alloc] initWithString:scope[0] attributes:@{NSFontAttributeName: [NSFont monospacedSystemFontOfSize:NSFont.smallSystemFontSize weight:NSFontWeightRegular], NSForegroundColorAttributeName: MVQuietColor()}]];
     box.attributedTitle = title;
     [_boxes addObject:box];
-    [rows addObject:@[_boxes.count == 1 ? MVSettingsName(@"Scopes:") : NSNull.null, box]];
+    MVSettingsAddRows(_view, @[@[_boxes.count == 1 ? MVSettingsName(@"Scopes:") : NSNull.null, box]]);
+  } else if (part == scopes().count + 1) {
+    _link = field([NSTextField new], @"figmaLink", @"Paste a link to a Figma file", self);
+    _link.accessibilityLabel = MVWord(@"Figma file link");
+    _test = MVSettingsButton(@"Test", @"figmaTest", self, @selector(test:));
+    _spinner = [NSProgressIndicator new];
+    _spinner.style = NSProgressIndicatorStyleSpinning;
+    _spinner.controlSize = NSControlSizeSmall;
+    _spinner.displayedWhenStopped = NO;
+    _spinner.identifier = @"figmaSpinner";
+    _mark = [NSImageView new];
+    _mark.identifier = @"figmaMark";
+    _answer = MVSettingsNote(@"");
+    _answer.identifier = @"figmaAnswer";
+    _answer.textColor = NSColor.labelColor;
+    _last = MVSettingsNote(@"");
+    MVSettingsAddRows(_view, @[@[NSNull.null, MVSettingsNote(@"Tick those you gave the token, as Figma tells no one. Post comments is needed only to comment on a frame from Appdyno.")], @[MVSettingsName(@"Test:"), _link], @[NSNull.null, beside(@[_test, _spinner, _mark])], @[NSNull.null, _answer], @[NSNull.null, _last]]);
+  } else {
+    _kept = [NSTextField labelWithString:@""];
+    _kept.identifier = @"figmaKept";
+    _clear = MVSettingsButton(@"Clear", @"figmaClear", self, @selector(clear:));
+    MVSettingsAddRows(_view, @[@[MVSettingsName(@"Kept frames:"), beside(@[_kept, _clear])], @[NSNull.null, MVSettingsNote(@"Frames read from Figma are kept on this Mac, so that each is read from Figma once.")]]);
   }
-  [rows addObject:@[NSNull.null, MVSettingsNote(@"Tick those you gave the token, as Figma tells no one. Post comments is needed only to comment on a frame from Appdyno.")]];
-  _link = field([NSTextField new], @"figmaLink", @"Paste a link to a Figma file", self);
-  _link.accessibilityLabel = MVWord(@"Figma file link");
-  _test = MVSettingsButton(@"Test", @"figmaTest", self, @selector(test:));
-  _spinner = [NSProgressIndicator new];
-  _spinner.style = NSProgressIndicatorStyleSpinning;
-  _spinner.controlSize = NSControlSizeSmall;
-  _spinner.displayedWhenStopped = NO;
-  _spinner.identifier = @"figmaSpinner";
-  _mark = [NSImageView new];
-  _mark.identifier = @"figmaMark";
-  _answer = MVSettingsNote(@"");
-  _answer.identifier = @"figmaAnswer";
-  _answer.textColor = NSColor.labelColor;
-  _last = MVSettingsNote(@"");
-  [rows addObjectsFromArray:@[@[MVSettingsName(@"Test:"), _link], @[NSNull.null, beside(@[_test, _spinner, _mark])], @[NSNull.null, _answer], @[NSNull.null, _last]]];
-  _kept = [NSTextField labelWithString:@""];
-  _kept.identifier = @"figmaKept";
-  _clear = MVSettingsButton(@"Clear", @"figmaClear", self, @selector(clear:));
-  [rows addObjectsFromArray:@[@[MVSettingsName(@"Kept frames:"), beside(@[_kept, _clear])], @[NSNull.null, MVSettingsNote(@"Frames read from Figma are kept on this Mac, so that each is read from Figma once.")]]];
-  _view = MVSettingsPage(rows);
-  return _view;
 }
 
 /// The ticks as the saved token's scopes stand where they are known, else as ticked here for the next save.
@@ -146,7 +174,7 @@ static NSStackView *beside(NSArray<NSView *> *views) {
   NSString *to = MVFigma.shared.answer[@"to"];
   // a status asked as another window showed answers no ask of this pane's
   if (_waiting && [to isEqual:_waiting]) _waiting = nil;
-  if (_view) [self refresh];
+  if (_made == parts()) [self refresh];
 }
 
 - (void)controlTextDidChange:(NSNotification *)note {

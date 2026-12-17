@@ -10,6 +10,8 @@ extern NSString *const MVSettingsGeneral, *const MVSettingsWindow, *const MVSett
 /// Each row's name right-aligned before it, its controls in one column after, each group set apart from the one before,
 /// at the window's margins and width. A row whose first view is nil has no name: it is its group's next line.
 NSView *MVSettingsPage(NSArray<NSArray *> *rows);
+/// More rows at the foot of such a page, laid out as its own.
+void MVSettingsAddRows(NSView *page, NSArray<NSArray *> *rows);
 /// A row's name, ending in a colon, right-aligned.
 NSTextField *MVSettingsName(NSString *english);
 /// What a control does, in small words under it, wrapped to the column.
@@ -36,6 +38,8 @@ void MVSettingsTick(NSButton *box, BOOL on);
 @end
 /// Figma's token, saved, tested and forgotten, its scopes and the frames kept, as the parent says they stand.
 @interface MVFigmaSettings : NSObject <MVSettingsPane>
+/// What of its view is still to make, a part a step, for passes of their own ahead of its first show.
+- (NSArray<dispatch_block_t> *)partsAhead;
 @end
 
 NS_ASSUME_NONNULL_END
