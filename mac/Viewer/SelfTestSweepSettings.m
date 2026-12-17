@@ -8,10 +8,11 @@
 
 /// Opening Settings, its window made and its first pane laid out, and a pane switched to the first time and again: the
 /// slowest of three runs at -O2 and a fifth more, to the next whole millisecond. In three runs Settings opened in 66.5 to
-/// 67.3 ms, a pane came the first time in 38.3 to 38.5 and again in 14.6 to 14.7. Its text size set to Large over 5,000
-/// requests, one open beside them, by its longest pass, as each part takes the size in a pass of its own: in nine runs
-/// 26.1 to 29.7 ms, and a fifth more, to a tenth; all in the one pass that chose it, as before, 43.6 to 45.5.
-static const double kOpenMs = 81, kFirstPaneMs = 47, kPaneMs = 18, kSizedMs = 35.7;
+/// 67.3 ms and a pane came again in 14.6 to 14.7; a pane came the first time, Figma's the slowest, in ten runs each begun
+/// on a load under 2.2, in 41.1 to 45.6. Its text size set to Large over 5,000 requests, one open beside them, by its
+/// longest pass, as each part takes the size in a pass of its own: in nine runs 26.1 to 29.7 ms, and a fifth more, to a
+/// tenth; all in the one pass that chose it, as before, 43.6 to 45.5.
+static const double kOpenMs = 81, kFirstPaneMs = 55, kPaneMs = 18, kSizedMs = 35.7;
 
 /// How the parent says Figma stands, for a picture.
 static void figmaTold(NSDictionary *figma) {
