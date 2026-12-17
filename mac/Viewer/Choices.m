@@ -95,7 +95,17 @@ NSFont *MVPaneMono(CGFloat size, NSFontWeight weight) {
 }
 
 NSFont *MVPaneDigits(CGFloat size, NSFontWeight weight) {
-  return [NSFont monospacedDigitSystemFontOfSize:size * MVPaneTextScale() weight:weight];
+  // AppKit makes a font of digits of one width anew each time it is asked, some 4 us, and a list asks a cell at a time;
+  // kept by the size read at each call, a text size chosen takes the next fill with nothing to forget
+  static NSCache<NSArray<NSNumber *> *, NSFont *> *made;
+  static dispatch_once_t once;
+  dispatch_once(&once, ^{
+    made = [NSCache new];
+  });
+  NSArray<NSNumber *> *key = @[@(size * MVPaneTextScale()), @(weight)];
+  NSFont *font = [made objectForKey:key];
+  if (!font) [made setObject:(font = [NSFont monospacedDigitSystemFontOfSize:key[0].doubleValue weight:weight]) forKey:key];
+  return font;
 }
 
 CGFloat MVLineHeight(NSFont *font) {
