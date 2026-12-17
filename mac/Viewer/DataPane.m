@@ -87,6 +87,12 @@ static NSLayoutConstraint *floorOf(NSView *view) {
     // 320. Under a fitting size's own priority, so that the pane's least width is its words'
     sectionRow.distribution = NSStackViewDistributionFill;
     sectionRow.spacing = 4;
+    // one radio group to VoiceOver, each part a radio button by its name that says whether it is chosen, set on the cell:
+    // VoiceOver meets a button's cell, never the button, and heard the three as plain buttons, none of them chosen
+    sectionRow.accessibilityElement = YES;
+    sectionRow.accessibilityRole = NSAccessibilityRadioGroupRole;
+    sectionRow.accessibilityLabel = MVWord(@"Data");
+    for (NSButton *section in _sections) section.cell.accessibilityRole = NSAccessibilityRadioButtonRole;
     for (NSUInteger i = 1; i < _sections.count; i++) {
       NSLayoutConstraint *alike = [_sections[i].widthAnchor constraintEqualToAnchor:_sections[0].widthAnchor];
       alike.priority = NSLayoutPriorityFittingSizeCompression - 1;
@@ -239,7 +245,7 @@ static NSLayoutConstraint *floorOf(NSView *view) {
   for (MVAccentButton *section in _sections) {
     BOOL chosen = section.tag == part;
     section.hue = chosen ? MVAccent() : nil;
-    section.accessibilityValue = chosen ? MVWord(@"selected") : nil;
+    section.cell.accessibilityValue = @(chosen);
   }
   _fileButtons.hidden = part != MVDataFiles;
   _reveal.hidden = ![_told[MVDataFiles][@"reveal"] boolValue];
