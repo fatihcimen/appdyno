@@ -60,7 +60,18 @@ static NSString *const kParts[] = {@"files", @"prefs", @"sql"};
     _picture.hidden = YES;
     _query = MVSendField(@"dataQuery", @"SELECT …", @"A query of the database chosen", self, @selector(queried:));
     // Show Real Values stands under what it reveals, the values the card and the list show
-    _sectionRow = MVPaneRow(_sections);
+    NSStackView *sectionRow = MVPaneRow(_sections);
+    _sectionRow = sectionRow;
+    // as wide as each other where the pane has the room, and where it has not each as wide as its words, 4 points apart:
+    // three as wide as Turkish's "Veritabanları", and as its own widths 6 apart, held the Inspector at 321 points, past its
+    // 320. Under a fitting size's own priority, so that the pane's least width is its words'
+    sectionRow.distribution = NSStackViewDistributionFill;
+    sectionRow.spacing = 4;
+    for (NSUInteger i = 1; i < _sections.count; i++) {
+      NSLayoutConstraint *alike = [_sections[i].widthAnchor constraintEqualToAnchor:_sections[0].widthAnchor];
+      alike.priority = NSLayoutPriorityFittingSizeCompression - 1;
+      alike.active = YES;
+    }
     MVPaneFill(self, @[_head, [self containerChoice], _sectionRow, _search, _tree, _query, _card, _picture, [self gridPart], [self realBox], [self fileButtons], [self editRow]], 8);
     // the note stands over the outline in the pane: in the outline, a scroll view, it was never laid out, 4 points wide
     [self addSubview:_noMatch];
