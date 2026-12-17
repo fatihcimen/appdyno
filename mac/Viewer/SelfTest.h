@@ -200,8 +200,8 @@ void MVCheckSmooth(NSString *_Nullable fixtures);
 /// pass a frame; and all of them said.
 double MVLongestHold(double seconds, void (^act)(void), NSString *_Nullable __autoreleasing *_Nullable said);
 /// The longest pass of the main thread, by its length in ms, from `act` to the end of `rest`, cut as MVLongestHold cuts
-/// them: a sheet's slide a pass a frame. The speed checks' ruler.
-double MVLongestPassMs(void (^act)(void), void (^rest)(void));
+/// them: a sheet's slide a pass a frame. The speed checks' ruler. Each pass's length and CPU are added to `passes`.
+double MVLongestPassMs(NSMutableArray<NSArray<NSNumber *> *> *_Nullable passes, void (^act)(void), void (^rest)(void));
 /// Every surface in both languages and looks, small and large: words whole, controls named, and pictures where asked.
 void MVCheckSweep(NSString *_Nullable fixtures);
 /// A button's or a menu item's words as the Mac writes them: title case, but for short words inside and names.

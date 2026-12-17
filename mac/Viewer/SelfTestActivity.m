@@ -52,7 +52,7 @@ static void pressArrow(NSWindow *window, unichar arrow, BOOL all) {
 
 /// The longest pass of the main thread while `seconds` run or `done` comes, each pass from its wake to its sleep.
 static double longestPass(double seconds, BOOL (^done)(void)) {
-  return MVLongestPassMs(^{}, ^{
+  return MVLongestPassMs(NULL, ^{}, ^{
     MVPumpUntil(seconds, done);
   });
 }

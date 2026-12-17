@@ -98,8 +98,10 @@ static NSString *spread(Times t) {
   return [NSString stringWithFormat:@"%lu, p50 %.1f, p95 %.1f, longest %.1f ms of the main thread's CPU (wall p50 %.1f, p95 %.1f, longest %.1f)", (unsigned long)t.cpu.count, at(t.cpu, 0.5), at(t.cpu, 0.95), at(t.cpu, 1), at(t.wall, 0.5), at(t.wall, 0.95), at(t.wall, 1)];
 }
 
-double MVLongestPassMs(void (^act)(void), void (^rest)(void)) {
-  return at(cut(act, rest).wall, 1);
+double MVLongestPassMs(NSMutableArray<NSArray<NSNumber *> *> *_Nullable passes, void (^act)(void), void (^rest)(void)) {
+  Times t = cut(act, rest);
+  for (NSUInteger i = 0; passes && i < t.wall.count; i++) [passes addObject:@[t.wall[i], t.cpu[i]]];
+  return at(t.wall, 1);
 }
 
 double MVLongestHold(double seconds, void (^act)(void), NSString *_Nullable __autoreleasing *_Nullable said) {

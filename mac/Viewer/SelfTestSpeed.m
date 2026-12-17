@@ -43,17 +43,17 @@ enum { kDevices = 30 };
 static const double kScrollStep = 12;
 
 /// From the act to the window drawn and its layers committed: its longest pass, a sheet's slide cut a frame a pass.
-static double timed(NSWindow *_Nullable window, void (^act)(void)) {
-  return MVLongestPassMs(act, ^{
+static double timedPasses(NSWindow *_Nullable window, NSMutableArray<NSArray<NSNumber *> *> *_Nullable passes, void (^act)(void)) {
+  return MVLongestPassMs(passes, act, ^{
     [window layoutIfNeeded];
     [window displayIfNeeded];
     [CATransaction flush];
   });
 }
 
-double MVShownMs(NSWindow *window, void (^act)(void)) {
-  return timed(window, act);
-}
+static double timed(NSWindow *_Nullable window, void (^act)(void)) { return timedPasses(window, NULL, act); }
+
+double MVShownMs(NSWindow *window, void (^act)(void)) { return timed(window, act); }
 
 static double percentileOf(NSArray<NSNumber *> *values, double p) {
   NSArray<NSNumber *> *sorted = [values sortedArrayUsingSelector:@selector(compare:)];
@@ -135,12 +135,10 @@ static void ranOut(void) {
 }
 
 /// An act and the passes it leaves after its own, a page's sections past its first screen among them, each drawn and
-/// committed: the longest of them, which is what a person feels.
-static double longestPass(NSWindow *window, void (^act)(void)) {
-  double longest = timed(window, act);
-  for (int pass = 0; pass < kActPasses; pass++) longest = MAX(longest, timed(window, ^{
-                                                                ranOut();
-                                                              }));
+/// committed: the longest of them, which is what a person feels; each pass's length and CPU added to `passes`.
+static double longestPass(NSWindow *window, NSMutableArray<NSArray<NSNumber *> *> *_Nullable passes, void (^act)(void)) {
+  double longest = timedPasses(window, passes, act);
+  for (int pass = 0; pass < kActPasses; pass++) longest = MAX(longest, timedPasses(window, passes, ^{ ranOut(); }));
   return longest;
 }
 
@@ -192,7 +190,7 @@ static void checkRoom(MVHub *hub) {
     });
   }
   __block MVWindow *next;
-  double chosen = longestPass(window, ^{
+  double chosen = longestPass(window, NULL, ^{
     [room leave];
     next = [[MVWindow alloc] initInRoom:hub.room];
     [next configure:@{@"title": @"speed 2",
@@ -212,7 +210,8 @@ static void checkRoom(MVHub *hub) {
 /// where all at once and a fit for each part held one pass 71 to 87 ms.
 static void checkNewSheet(MVHub *hub) {
   NSWindow *window = hub.room.window;
-  double shown = longestPass(window, ^{
+  NSMutableArray<NSArray<NSNumber *> *> *passes = [NSMutableArray array];
+  double shown = longestPass(window, passes, ^{
     [hub poke:@{@"ask": @"emulator"}];
   });
   NSMutableArray *systems = [NSMutableArray array];
@@ -231,10 +230,11 @@ static void checkNewSheet(MVHub *hub) {
                                     @"models": @[@"pixel_7"],
                                     @"bytes": @4.5e9}];
   }
-  double filled = longestPass(window, ^{
+  double filled = longestPass(window, NULL, ^{
     [hub show:@{@"choices": @{@"emulator": @{@"models": @[@{@"id": @"pixel_7", @"name": @"Pixel 7"}], @"systems": systems, @"free": @40e9}}}];
   });
-  MVJudgeTime(@"speed: the New sheet, the first time, stands as a window comes up and fills with forty systems in passes a person does not feel", shown < kStallMs && filled < kOftenMs, [NSString stringWithFormat:@"stood in %.1f ms, filled in %.1f ms, each its longest pass", shown, filled]);
+  NSUInteger stood = [passes indexOfObjectPassingTest:^BOOL(NSArray<NSNumber *> *pass, __unused NSUInteger at, __unused BOOL *stop) { return pass[0].doubleValue == shown; }];
+  MVJudgeTime(@"speed: the New sheet, the first time, stands as a window comes up and fills with forty systems in passes a person does not feel", shown < kStallMs && filled < kOftenMs, [NSString stringWithFormat:@"stood in %.1f ms, its CPU %.1f ms, pass %lu of %lu; filled in %.1f ms, each its longest pass", shown, stood < passes.count ? passes[stood][1].doubleValue : -1, (unsigned long)stood, (unsigned long)passes.count, filled]);
   if (window.attachedSheet) [window endSheet:window.attachedSheet];
 }
 
@@ -300,7 +300,7 @@ static void checkHub(void) {
     for (MVRow *one in list.rows)
       if (!row && ([one.title isEqual:MVWord(title)] || [one.title isEqual:title])) row = one;
     if (!row) return INFINITY;
-    return longestPass(window, ^{
+    return longestPass(window, NULL, ^{
       list.onSelect(row);
     });
   });
@@ -327,7 +327,7 @@ static void checkPanes(void) {
   for (NSInteger pane = 0; pane < MVPanes; pane++)
     if (!MVSendsFrom(pane)) [panes addObject:@(pane).stringValue];
   Twice longest = twice(panes, said, ^double(NSString *pane) {
-    return longestPass(window.nsWindow, ^{
+    return longestPass(window.nsWindow, NULL, ^{
       [window showPane:pane.integerValue];
     });
   });
@@ -336,7 +336,7 @@ static void checkPanes(void) {
   double network = firstOf(said, @(MVPaneNetwork).stringValue), device = firstOf(said, @(MVPaneDevice).stringValue);
   MVJudgeTime(@"speed: the Network and Device panes, the first time, within a pass a person does not feel", network < kOftenMs && device < kOftenMs, [NSString stringWithFormat:@"Network %.1f ms, Device %.1f ms, each its longest pass", network, device]);
   // the Send panel, a window of its own made the first time it is asked for
-  double send = longestPass(window.nsWindow, ^{
+  double send = longestPass(window.nsWindow, NULL, ^{
     [window showPane:MVPaneLinks];
   });
   MVJudgeTime(@"speed: the Send panel comes up the first time within a pass a person does not feel", send < kStallMs, [NSString stringWithFormat:@"%.1f ms, its longest pass (budget %.0f ms)", send, kStallMs]);
@@ -352,7 +352,7 @@ static void checkPanes(void) {
   MVNetworkPane *pane = window.inspector.network;
   // in the Network window, where its requests are listed
   [pane openWindow:YES];
-  double har = longestPass(pane.home, ^{
+  double har = longestPass(pane.home, NULL, ^{
     [pane show:@{@"op": @"network", @"har": @"large.har", @"entries": many}];
   });
   // its rows are made off the main thread and come in a pass of their own, which counts as well
@@ -422,7 +422,7 @@ static void checkWelcome(void) {
   NSWindow *window = hub.room.window;
   [window displayIfNeeded];
   [hub welcomeOnce];
-  double shown = longestPass(window, ^{
+  double shown = longestPass(window, NULL, ^{
     [hub show:@{@"devices": @[],
                 @"kinds": @[@{@"kind": @"simulator"}, @{@"kind": @"emulator"}]}];
   });
