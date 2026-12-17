@@ -71,13 +71,19 @@ static void sweepLargeNetwork(NSAppearanceName appearance, NSSize size) {
   MVNetworkPane *pane = window.inspector.network;
   NSMutableArray *entries = [NSMutableArray array];
   for (NSInteger i = 1; i <= 12; i++) [entries addObject:MVNetworkRequest(i, i % 3 ? @"GET" : @"POST", [NSString stringWithFormat:@"https://api.example.test/v1/items/%ld?page=%ld", (long)i, (long)i], i % 5 ? 200 : 503, 40 + i * 7)];
-  [pane show:@{@"op": @"network",
-               @"capturing": @"probe",
-               @"total": @(entries.count),
-               @"entries": entries}];
+  // the pane says since when the capture began, a time of day of its own, the same in every run
+  NSMutableDictionary *shown = [@{@"op": @"network",
+                                  @"capturing": @"probe",
+                                  @"since": @1793000000000,
+                                  @"total": @(entries.count),
+                                  @"entries": entries} mutableCopy];
+  [pane show:shown];
   [window.nsWindow setContentSize:size];
   MVPump(0.05);
   MVSweepLook(window.nsWindow, @"window: pane Network, Large text");
+  // and its window the time gone: begun 90 s before the clock the sweep holds, it reads 01:30, as the other captures do
+  shown[@"since"] = @(floor(MVNow().timeIntervalSince1970) * 1000 - 90000);
+  [pane show:shown];
   [pane openWindow:YES];
   [pane.home setContentSize:NSMakeSize(MAX(size.width, pane.home.contentMinSize.width), MAX(size.height, pane.home.contentMinSize.height))];
   pane.home.appearance = window.nsWindow.appearance;
