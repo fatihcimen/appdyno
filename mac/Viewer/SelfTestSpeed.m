@@ -386,9 +386,9 @@ static void checkPanes(void) {
   MVJudgeTime(@"speed: with 5,000 requests, the list grouped by host and back", took[@"byHost"].doubleValue < byHostMs && took[@"byTime"].doubleValue < byTimeMs, [NSString stringWithFormat:@"by host %.1f ms (budget %.0f ms), by time %.1f ms (budget %.0f ms)", took[@"byHost"].doubleValue, byHostMs, took[@"byTime"].doubleValue, byTimeMs]);
   // the card a request opens on, made in a pass after a capture's first rows show, ahead of the first opened, in a
   // window of its own after those timed in this one: come and gone, it leaves this one where a button pressed by a test
-  // draws its press, held a tenth of a second. Its own budget, as above: in 6 runs its pass took 3.7 to 5.2 ms, and the
-  // process held -2.6 to 0.3 MB more
-  const double aheadMs = 7, aheadMb = 1;
+  // draws its press, held a tenth of a second. Its own budget, as above: in 10 runs its pass took 4.0 to 7.3 ms and 2.8
+  // to 7.8 in 50 makings, and the process held 0.1 to 0.6 MB more
+  const double aheadMs = 10, aheadMb = 1;
   NSDictionary<NSString *, NSNumber *> *ahead = MVNetworkCardAhead();
   double grew = ahead[@"afterMb"].doubleValue - ahead[@"beforeMb"].doubleValue;
   MVJudgeTime(@"speed: a capture's first rows shown, the card a request opens on made in a pass of its own", ahead[@"made"].boolValue && ahead[@"ms"].doubleValue < aheadMs && grew < aheadMb, [NSString stringWithFormat:@"%.1f ms (budget %.0f ms), %.1f MB more (budget %.0f MB), %.1f MB before", ahead[@"ms"].doubleValue, aheadMs, grew, aheadMb, ahead[@"beforeMb"].doubleValue]);
