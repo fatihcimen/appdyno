@@ -106,8 +106,12 @@ static void checkFiles(MVDataPane *pane, NSMutableArray<NSDictionary *> *sent) {
   [pane show:@{@"op": @"answer", @"name": @"data", @"opened": @"Documents/notes.json", @"size": @"26 B", @"text": @"{\"notes\":[\"milk\"]}"}];
   MVCheck(@"data: a file chosen is asked for, and its text shown", [sent.lastObject isEqual:(@{@"op": @"control", @"name": @"dataOpen", @"path": @"Documents/notes.json"})] && [pane.preview hasSuffix:@"{\"notes\":[\"milk\"]}"], pane.preview);
   NSString *file = picture();
+  [pane.window layoutIfNeeded];
+  CGFloat wide = NSWidth(pane.frame);
   [pane show:@{@"op": @"answer", @"name": @"data", @"opened": @"Library/Caches/a.png", @"size": @"2.0 KB", @"picture": file}];
   MVCheck(@"data: a picture shows as itself", [pane.preview isEqual:@"picture: Library/Caches/a.png"], pane.preview);
+  [pane.window layoutIfNeeded];
+  MVCheck(@"data: a phone's screen opened leaves the pane as wide as it stood, where its own width held the Inspector at its widest", fabs(NSWidth(pane.frame) - wide) < 0.5, [NSString stringWithFormat:@"%.0f, then %.0f", wide, NSWidth(pane.frame)]);
   // its pixels as they are held: an image's representation says them at the size it is drawn at
   NSImage *shown = ((NSImageView *)[pane valueForKey:@"_picture"]).image;
   CGImageRef kept = [shown CGImageForProposedRect:NULL context:nil hints:nil];

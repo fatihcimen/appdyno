@@ -57,6 +57,9 @@ static NSString *const kParts[] = {@"files", @"prefs", @"sql"};
     _picture.imageScaling = NSImageScaleProportionallyDown;
     _picture.accessibilityLabel = MVWord(@"The picture");
     [_picture.heightAnchor constraintEqualToConstant:kPreviewHigh].active = YES;
+    // the preview's room, never the picture's own size, 1206 by 2622 for a phone's screen: it held the Inspector at its
+    // widest. Under a fitting size's own priority, which it held too
+    [_picture setContentCompressionResistancePriority:NSLayoutPriorityFittingSizeCompression - 1 forOrientation:NSLayoutConstraintOrientationHorizontal];
     _picture.hidden = YES;
     _query = MVSendField(@"dataQuery", @"SELECT …", @"A query of the database chosen", self, @selector(queried:));
     // Show Real Values stands under what it reveals, the values the card and the list show
