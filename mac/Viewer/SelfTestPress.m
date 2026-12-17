@@ -30,24 +30,29 @@ static NSEvent *_Nullable waited(id app, SEL name, NSEventMask mask, NSDate *_Nu
   return gNext(app, name, mask, until, mode, dequeue);
 }
 
-double MVPressOwnMs(void (^press)(void), double *_Nullable whole, NSUInteger *_Nullable waits) {
+double MVPressOwnMs(void (^press)(void), double *_Nullable whole, NSUInteger *_Nullable waits, double *_Nullable longest) {
   // the main thread asleep in the press, the last thing before it sleeps and the first as it wakes: the time a wait only
   // waited, where what the window lays out and draws in the wait is the app's
-  __block double asleepAt = -1, asleep = 0;
+  __block double asleepAt = -1, asleep = 0, awakeAt = MVNowMs(), awake = 0;
   CFRunLoopObserverRef sleeps = CFRunLoopObserverCreateWithHandler(NULL, kCFRunLoopBeforeWaiting, YES, LONG_MAX, ^(__unused CFRunLoopObserverRef observer, __unused CFRunLoopActivity activity) {
     asleepAt = MVNowMs();
+    if (awakeAt >= 0) awake = MAX(awake, asleepAt - awakeAt);
+    awakeAt = -1;
   });
   CFRunLoopObserverRef wakes = CFRunLoopObserverCreateWithHandler(NULL, kCFRunLoopAfterWaiting, YES, LONG_MIN, ^(__unused CFRunLoopObserverRef observer, __unused CFRunLoopActivity activity) {
     if (asleepAt >= 0) asleep += MVNowMs() - asleepAt;
     asleepAt = -1;
+    awakeAt = MVNowMs();
   });
   for (id each in @[(__bridge id)sleeps, (__bridge id)wakes]) CFRunLoopAddObserver(CFRunLoopGetMain(), (__bridge CFRunLoopObserverRef)each, kCFRunLoopCommonModes);
   Method next = class_getInstanceMethod(NSApplication.class, @selector(nextEventMatchingMask:untilDate:inMode:dequeue:));
   gNext = (MVNextEvent)method_setImplementation(next, (IMP)waited);
   gWaits = 0;
   double began = MVNowMs();
+  awakeAt = began;
   press();
-  double took = MVNowMs() - began;
+  double ended = MVNowMs(), took = ended - began;
+  if (awakeAt >= 0) awake = MAX(awake, ended - awakeAt);
   method_setImplementation(next, (IMP)gNext);
   for (id each in @[(__bridge id)sleeps, (__bridge id)wakes]) CFRunLoopRemoveObserver(CFRunLoopGetMain(), (__bridge CFRunLoopObserverRef)each, kCFRunLoopCommonModes);
   CFRelease(sleeps);
@@ -55,6 +60,7 @@ double MVPressOwnMs(void (^press)(void), double *_Nullable whole, NSUInteger *_N
   gFirstWait = nil;
   if (whole) *whole = took;
   if (waits) *waits = gWaits;
+  if (longest) *longest = awake;
   return took - asleep;
 }
 
@@ -138,7 +144,7 @@ static NSString *pressedTwice(NSControl *control, NSString *_Nullable words, BOO
   [NSRunLoop.mainRunLoop addTimer:frames forMode:NSRunLoopCommonModes];
   double held = 0;
   NSUInteger waits = 0;
-  MVPressOwnMs(^{ pressBy(control, words, voiceover); }, &held, &waits);
+  MVPressOwnMs(^{ pressBy(control, words, voiceover); }, &held, &waits, NULL);
   double end = MVNowMs();
   [frames invalidate];
   MVPump(0.05);
@@ -162,7 +168,7 @@ static NSString *pressedTwice(NSControl *control, NSString *_Nullable words, BOO
   [NSRunLoop.mainRunLoop addTimer:typed forMode:NSRunLoopCommonModes];
   double keyed = 0;
   NSUInteger keyedWaits = 0;
-  double own = MVPressOwnMs(^{ pressBy(control, words, voiceover); }, &keyed, &keyedWaits);
+  double own = MVPressOwnMs(^{ pressBy(control, words, voiceover); }, &keyed, &keyedWaits, NULL);
   // the key kept for after the press, taken here where no other window of the run gets it
   NSEvent *kept = [NSApp nextEventMatchingMask:NSEventMaskKeyDown untilDate:[NSDate dateWithTimeIntervalSinceNow:0.5] inMode:NSDefaultRunLoopMode dequeue:YES];
   [typed invalidate];

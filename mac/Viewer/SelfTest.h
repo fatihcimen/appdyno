@@ -207,8 +207,8 @@ void MVJudgeTime(NSString *name, BOOL ok, NSString *detail);
 /// by SelfTestPress.m.
 static const double kStallMs = 100;
 /// A press's own work in ms, its whole less the time the main thread slept in it, in AppKit's waits for the next event as
-/// it shows the press; the whole, and how many times AppKit waited.
-double MVPressOwnMs(void (^press)(void), double *_Nullable whole, NSUInteger *_Nullable waits);
+/// it shows the press; the whole, how many times AppKit waited, and the longest the main thread stayed awake in it.
+double MVPressOwnMs(void (^press)(void), double *_Nullable whole, NSUInteger *_Nullable waits, double *_Nullable longest);
 /// A press by a key and by VoiceOver on each kind of button the app shows.
 void MVCheckPressSpeed(void);
 /// How smoothly the hub moves as a person moves it, a pass of the main thread at a time.

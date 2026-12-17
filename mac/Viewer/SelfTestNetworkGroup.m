@@ -146,14 +146,15 @@ NSDictionary<NSString *, NSNumber *> *MVNetworkManyTimes(MVNetworkPane *pane, NS
   BOOL came = !was && sections.chosen == response.tag;
   [MVFindControl(card, @"networkHeaders") performClick:nil];
   // by a key's press, the app's own work in it: AppKit's wait for the next event as it shows the press is the system's
-  double pressed = MVPressOwnMs(^{ MVNetworkTimed(home, ^{ [response performClick:nil]; }); }, NULL, NULL);
+  double pressed = MVPressOwnMs(^{ MVNetworkTimed(home, ^{ [response performClick:nil]; }); }, NULL, NULL, NULL);
   was = shapes.chosen == shape.tag;
   double shaped = MVNetworkTimed(home, ^{
     MVClickControl(home, shape, @"networkShape");
   });
   BOOL shapeCame = !was && shapes.chosen == shape.tag;
   [MVFindControl(card, @"networkBody") performClick:nil];
-  double shapePressed = MVPressOwnMs(^{ MVNetworkTimed(home, ^{ [shape performClick:nil]; }); }, NULL, NULL);
+  // the shape's, the longest the main thread stays awake in it
+  double shapeAwake = 0, shapePressed = MVPressOwnMs(^{ MVNetworkTimed(home, ^{ [shape performClick:nil]; }); }, NULL, NULL, &shapeAwake);
   [MVFindControl(card, @"networkBody") performClick:nil];
   [list selectKeys:@[@"12400", @"12500"]];
   NSMutableArray<NSString *> *lines = [NSMutableArray arrayWithObject:@"12400 → 12500: 40 differ"];
@@ -194,6 +195,7 @@ NSDictionary<NSString *, NSNumber *> *MVNetworkManyTimes(MVNetworkPane *pane, NS
            @"shape": @(shaped),
            @"shapeCame": @(shapeCame),
            @"shapePressed": @(shapePressed),
+           @"shapeAwake": @(shapeAwake),
            @"compared": @(compared),
            @"byHost": @(byHost),
            @"byTime": @(byTime),
