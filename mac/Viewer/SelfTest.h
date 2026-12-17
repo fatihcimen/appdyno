@@ -249,6 +249,10 @@ void MVStillCheck(void);
 /// start, and a caret and a floating scroller put away; and let go after it.
 NSArray *MVSweepHold(NSWindow *window);
 void MVSweepLetGo(NSArray *held);
+/// A popover's content as the window server has it on `fill`, its picture's flat ground; NULL, and kept by `name`, where
+/// the fill never stood under it. Its glass, off every screen, is dark: a light popover's words were pictured on it.
+CGImageRef _Nullable MVFlatWordsCreate(NSWindow *popover, NSColor *fill, NSString *name) CF_RETURNS_RETAINED;
+void MVFlatCheck(void);
 /// The rules a surface is held to besides its words and names, begun again for a sweep, looked for on each root of a
 /// surface (its words in `english` only), and checked against what was known before 1.6.
 void MVRulesBegin(void);

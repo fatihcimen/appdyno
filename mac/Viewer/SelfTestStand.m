@@ -186,3 +186,76 @@ void MVSweepLetGo(NSArray *held) {
       layer.timeOffset = [one[2] doubleValue];
     }
 }
+
+/// The picture `MVWriteWindowPart` writes, Snapshot.m's, for the caller to let go.
+CGImageRef _Nullable MVWindowImageCreate(NSWindow *window, NSRect part) CF_RETURNS_RETAINED;
+
+/// Popovers pictured flat; those whose fill never stood under their words; and those whose glass stood in the fill's own
+/// colour already, which no picture tells apart from it.
+static NSUInteger gFlats;
+static NSMutableArray<NSString *> *gUnfilled, *gAlike;
+
+/// The pixel of `image`, a popover's content as the window server has it, 2 points in from its left edge and half way
+/// down, beside its words, in sRGB.
+static void marginOf(CGImageRef image, double scale, uint8_t px[4]) {
+  CGColorSpaceRef space = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+  CGContextRef one = CGBitmapContextCreate(px, 1, 1, 8, 4, space, (CGBitmapInfo)kCGImageAlphaPremultipliedLast);
+  CGColorSpaceRelease(space);
+  if (!one) return;
+  double high = CGImageGetHeight(image);
+  CGContextDrawImage(one, CGRectMake(-round(2 * scale), -floor(high / 2), CGImageGetWidth(image), high), image);
+  CGContextRelease(one);
+}
+
+/// How far apart two colours stand, in levels of 255, on the channel they differ on most.
+static int apart(const uint8_t a[3], const uint8_t b[3]) {
+  return MAX(MAX(abs(a[0] - b[0]), abs(a[1] - b[1])), abs(a[2] - b[2]));
+}
+
+CGImageRef MVFlatWordsCreate(NSWindow *popover, NSColor *fill, NSString *name) {
+  NSView *content = popover.contentView;
+  NSRect body = [content convertRect:content.bounds toView:nil];
+  double scale = popover.backingScaleFactor;
+  NSColor *sRGB = [fill colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
+  uint8_t want[3] = {(uint8_t)round(sRGB.redComponent * 255), (uint8_t)round(sRGB.greenComponent * 255), (uint8_t)round(sRGB.blueComponent * 255)};
+  uint8_t glass[4] = {0}, got[4] = {0};
+  // read as it stands now, not as the last change left the window server: a dark popover pictured just before kept its
+  // fill there, and its glass read as the fill let a picture on the glass pass
+  [popover displayIfNeeded];
+  [CATransaction flush];
+  CGImageRef before = content.layer ? MVWindowImageCreate(popover, body) : NULL;
+  if (before) marginOf(before, scale, glass);
+  if (before) CGImageRelease(before);
+  // a dark look's glass, #191919, stands 5 levels from its fill: the picture is taken where its margin is the fill and
+  // has moved off the glass, and one whose glass is the fill's own colour is counted as such
+  BOOL alike = apart(glass, want) < 2;
+  id was = (__bridge id)content.layer.backgroundColor;
+  CGImageRef words = NULL;
+  gFlats++;
+  // the fill set is taken again until the window server's picture stands on it, a second at most: one popover of a
+  // sweep's 16 light ones was pictured on its glass, its words dark on dark; a content with no layer has no fill to take
+  for (int tries = 0; tries < 20 && content.layer && !words; tries++) {
+    content.layer.backgroundColor = fill.CGColor;
+    [popover displayIfNeeded];
+    [CATransaction flush];
+    MVPump(0.05);
+    words = MVWindowImageCreate(popover, body);
+    if (words) marginOf(words, scale, got);
+    if (words && !(apart(got, want) <= 8 && (alike || apart(got, glass) >= 2))) {
+      CGImageRelease(words);
+      words = NULL;
+    }
+  }
+  content.layer.backgroundColor = (__bridge CGColorRef)was;
+  [popover displayIfNeeded];
+  [CATransaction flush];
+  if (!words) [gUnfilled ?: (gUnfilled = [NSMutableArray array]) addObject:name];
+  else if (alike) [gAlike ?: (gAlike = [NSMutableArray array]) addObject:name];
+  return words;
+}
+
+void MVFlatCheck(void) {
+  MVCheck(@"sweep: a popover is pictured on its window's colour, never on its glass, which off every screen is dark", gFlats && !gUnfilled.count, [NSString stringWithFormat:@"%lu pictured flat; not on their fill: %@; on a glass indistinguishable from their fill, %lu: %@", (unsigned long)gFlats, [gUnfilled componentsJoinedByString:@", "] ?: @"none", (unsigned long)gAlike.count, [gAlike componentsJoinedByString:@", "] ?: @"none"]);
+  gFlats = 0;
+  gUnfilled = gAlike = nil;
+}

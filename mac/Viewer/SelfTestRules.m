@@ -378,14 +378,9 @@ static BOOL writtenFlat(NSWindow *popover, NSString *png) {
   NSWindow *under = popover.parentWindow;
   NSView *content = popover.contentView;
   NSColor *fill = MVColorIn(content, NSColor.windowBackgroundColor);
-  id was = (__bridge id)content.layer.backgroundColor;
-  content.layer.backgroundColor = fill.CGColor;
-  [popover displayIfNeeded];
-  [CATransaction flush];
-  MVPump(0.05);
   NSRect body = [content convertRect:content.bounds toView:nil];
-  CGImageRef words = MVWindowImageCreate(popover, body);
-  content.layer.backgroundColor = (__bridge CGColorRef)was;
+  CGImageRef words = MVFlatWordsCreate(popover, fill, png.lastPathComponent);
+  if (!words) return NO;
   // where it stands over its window, in the window's own points
   NSRect place = NSOffsetRect(popover.frame, -NSMinX(under.frame), -NSMinY(under.frame));
   // held as its own picture is: its spinners stand at one frame
@@ -441,6 +436,7 @@ void MVSweepPicture(NSWindow *window, NSString *surface, NSString *variant, NSAr
 }
 
 void MVPicturesCheck(void) {
+  MVFlatCheck();
   MVCheck(@"sweep: each picture is its window's whole frame at its backing scale", !gPartial.count, [gPartial.array componentsJoinedByString:@"; "]);
   MVCheck(@"sweep: a label left unread for what cuts it is cut at a list's edge or under its edge effect, and comes clear as the list scrolls", !gStuck.count, [gStuck.array componentsJoinedByString:@"; "]);
 }
