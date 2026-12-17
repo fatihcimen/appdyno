@@ -6,8 +6,6 @@
 #import "Window.h"
 #import "Words.h"
 
-static const CGFloat kGridHigh = 170;
-
 @implementation MVDataPane (Acts)
 
 - (NSView *)editRow {
@@ -27,7 +25,6 @@ static const CGFloat kGridHigh = 170;
 - (NSView *)gridPart {
   _grid = [MVDataGrid new];
   _grid.accessibilityLabel = MVWord(@"The rows of the table");
-  [_grid.heightAnchor constraintEqualToConstant:kGridHigh].active = YES;
   _gridNote = MVPaneNote(@"");
   NSButton *copy = MVPlaceButton(@"Copy as CSV", @"dataCopyCSV", self, @selector(copyCSV:));
   _gridPart = MVPaneStack(@[MVCardInset(_grid, 2, 2), MVPaneFoot(@[_gridNote], @[copy])], 6);

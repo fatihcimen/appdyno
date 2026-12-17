@@ -11,10 +11,28 @@
 #import "Window.h"
 #import "Words.h"
 
-/// The files' least room, the filter over them: the two as tall as the list stood alone, and the pane's least as it was,
-/// which a window's least height holds to.
-static const CGFloat kListHigh = 164, kPreviewHigh = 170, kNoteInset = 24;
+/// The files' room as the pane first shows, and the preview's under them. A short window takes the list's first and then
+/// the preview's, down to three of the outline's rows and the preview's first line, or the grid's head and first row,
+/// where the window is held, the rest of each scrolling: held at these heights, a window showing a table's rows was 716
+/// points tall at its least.
+static const CGFloat kListHigh = 164, kPreviewHigh = 170, kNoteInset = 24, kLeastRows = 3;
+/// The room the outline's inset style leaves over its first row.
+static const CGFloat kOverRows = 10;
 static NSString *const kParts[] = {@"files", @"prefs", @"sql"};
+
+/// `view`'s height, held by `relation` to `high` until a short window takes it, the one of lower `priority` first.
+static void giving(NSView *view, NSLayoutRelation relation, CGFloat high, NSLayoutPriority priority) {
+  NSLayoutConstraint *kept = [NSLayoutConstraint constraintWithItem:view attribute:NSLayoutAttributeHeight relatedBy:relation toItem:nil attribute:NSLayoutAttributeNotAnAttribute multiplier:1 constant:high];
+  kept.priority = priority;
+  kept.active = YES;
+}
+
+/// The least `view` keeps, which holds the window: set as the text's size is.
+static NSLayoutConstraint *floorOf(NSView *view) {
+  NSLayoutConstraint *floor = [view.heightAnchor constraintGreaterThanOrEqualToConstant:0];
+  floor.active = YES;
+  return floor;
+}
 
 @implementation MVDataPane
 
@@ -41,7 +59,6 @@ static NSString *const kParts[] = {@"files", @"prefs", @"sql"};
     NSView *card;
     _text = MVReadText(@"dataPreview", @"What the file holds", &card);
     _card = card;
-    [_card.heightAnchor constraintEqualToConstant:kPreviewHigh].active = YES;
     // what to choose, quiet in the card while nothing is: a blank card read as one that failed
     _hint = MVPaneNote(@"");
     _hint.alignment = NSTextAlignmentCenter;
@@ -56,10 +73,10 @@ static NSString *const kParts[] = {@"files", @"prefs", @"sql"};
     _picture = [NSImageView new];
     _picture.imageScaling = NSImageScaleProportionallyDown;
     _picture.accessibilityLabel = MVWord(@"The picture");
-    [_picture.heightAnchor constraintEqualToConstant:kPreviewHigh].active = YES;
     // the preview's room, never the picture's own size, 1206 by 2622 for a phone's screen: it held the Inspector at its
-    // widest. Under a fitting size's own priority, which it held too
+    // widest, and a short window at the preview's full height. Under a fitting size's own priority, which it held too
     [_picture setContentCompressionResistancePriority:NSLayoutPriorityFittingSizeCompression - 1 forOrientation:NSLayoutConstraintOrientationHorizontal];
+    [_picture setContentCompressionResistancePriority:NSLayoutPriorityFittingSizeCompression - 1 forOrientation:NSLayoutConstraintOrientationVertical];
     _picture.hidden = YES;
     _query = MVSendField(@"dataQuery", @"SELECT …", @"A query of the database chosen", self, @selector(queried:));
     // Show Real Values stands under what it reveals, the values the card and the list show
@@ -76,6 +93,13 @@ static NSString *const kParts[] = {@"files", @"prefs", @"sql"};
       alike.active = YES;
     }
     MVPaneFill(self, @[_head, [self containerChoice], _sectionRow, _search, _tree, _query, _card, _picture, [self gridPart], [self realBox], [self fileButtons], [self editRow]], 8);
+    // the list gives way first, as it is the one that takes what room the pane has
+    giving(_tree, NSLayoutRelationGreaterThanOrEqual, kListHigh, NSLayoutPriorityDragThatCannotResizeWindow + 4);
+    for (NSView *preview in @[_card, _picture, _grid]) giving(preview, NSLayoutRelationEqual, kPreviewHigh, NSLayoutPriorityDragThatCannotResizeWindow + 5);
+    _floors[0] = floorOf(_tree);
+    _floors[1] = floorOf(_text.enclosingScrollView);
+    _floors[2] = floorOf(_picture);
+    _floors[3] = floorOf(_grid);
     // the note stands over the outline in the pane: in the outline, a scroll view, it was never laid out, 4 points wide
     [self addSubview:_noMatch];
     [NSLayoutConstraint activateConstraints:@[
@@ -96,6 +120,12 @@ static NSString *const kParts[] = {@"files", @"prefs", @"sql"};
   _tree.font = MVPaneFont(MVOutlineFontSize, NSFontWeightRegular);
   _text.font = MVPaneMono(MVLogFontSize, NSFontWeightRegular);
   _grid.font = MVPaneDigits(MVDataGridFontSize, NSFontWeightRegular);
+  // the floors a short window leaves each, at the size chosen
+  NSOutlineView *outline = _tree.outlineView;
+  NSTableView *table = _grid.tableView;
+  _floors[0].constant = kOverRows + kLeastRows * (outline.rowHeight + outline.intercellSpacing.height);
+  _floors[1].constant = _floors[2].constant = MVLineHeight(_text.font) + 2 * _text.textContainerInset.height;
+  _floors[3].constant = NSHeight(table.headerView.frame) + table.rowHeight + table.intercellSpacing.height;
 }
 
 /// The outline of the part shown, the search that filters it over it, and what it says where the search keeps no row.
@@ -111,7 +141,6 @@ static NSString *const kParts[] = {@"files", @"prefs", @"sql"};
   _tree.outlineView.menu = MVCopyMenu(_tree);
   // the list takes the room the pane has: at a set height a container of a few folders filled it, and the room under
   // the buttons stood empty
-  [_tree.heightAnchor constraintGreaterThanOrEqualToConstant:kListHigh].active = YES;
   [_tree setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
   __weak MVDataPane *weak = self;
   _tree.onSelect = ^(MVOutlineRow *row) {

@@ -204,9 +204,10 @@ static double sized(MVWindow *window, NSSize size) {
   return NSHeight(window.nsWindow.contentView.frame);
 }
 
-/// Data chosen in a window too narrow for its Inspector, as the look's pictures choose it: it shows, the window growing to
-/// its least; made narrower, the window goes without it, and wide again has it back on Data. A window that only grew
-/// taller closed it, and kept the height Data's files had raised it to, 166 points, with the pane gone.
+/// Data chosen in a window too narrow for its Inspector, as the look's pictures choose it: it shows, in the height the
+/// window has, which its list and preview give way to; made narrower, the window goes without it, and wide again has it
+/// back on Data. A window that only grew taller closed it, and kept the height Data's files had raised it to, 166 points,
+/// with the pane gone; and held at their whole heights they raised a window 520 points tall to 650.
 static void checkNarrowData(NSUserDefaults *store) {
   MVWindow *window = opened(@"narrow", store);
   double was = sized(window, NSMakeSize(520, 520));
@@ -227,7 +228,7 @@ static void checkNarrowData(NSUserDefaults *store) {
   BOOL closed = !window.inspecting;
   sized(window, NSMakeSize(1400, 800));
   BOOL back = window.inspecting && window.inspector.chosen == MVPaneData;
-  MVCheck(@"window: Data chosen in a window too narrow for its Inspector shows, the window growing to its least; made narrower it goes, and wide again it is back", gaveWay && shows && grown > was + 0.5 && closed && back, [NSString stringWithFormat:@"gave way at 520 %d; Data shown %d, %.0f tall from %.0f; at 400 closed %d; at 1400 back on Data %d", gaveWay, shows, grown, was, closed, back]);
+  MVCheck(@"window: Data chosen in a window too narrow for its Inspector shows, in the height the window has; made narrower it goes, and wide again it is back", gaveWay && shows && fabs(grown - was) < 0.5 && closed && back, [NSString stringWithFormat:@"gave way at 520 %d; Data shown %d, %.0f tall from %.0f; at 400 closed %d; at 1400 back on Data %d", gaveWay, shows, grown, was, closed, back]);
   [window leave];
 }
 

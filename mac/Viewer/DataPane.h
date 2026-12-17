@@ -72,6 +72,9 @@ NSString *MVDataRowsOf(NSDictionary *table);
   NSString *_chosen, *_app, *_appName;
   /// The app's own container and each of its App Groups, shown where it has any.
   NSPopUpButton *_containers;
+  /// The least the list, the card's text, the picture and the grid keep in a short window: three rows, a line, the head
+  /// and a row.
+  NSLayoutConstraint *_floors[4];
   /// The app's data is one the device lets no one read: the pane says so, and shows nothing a person could not use.
   BOOL _shut;
 }

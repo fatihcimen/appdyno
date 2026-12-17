@@ -159,9 +159,136 @@ static void checkWrites(MVDataPane *pane) {
   MVCheck(@"data: under Value, a key chosen says that a write quits the app, by its name", !writes.isHiddenOrHasHiddenAncestor && [writes.stringValue isEqual:MVFormat(@"Writing quits %@", @[@"Dev App"])], writes.stringValue);
 }
 
+/// The most of a window's height the pane asks, its Inspector's head and foot with it: a window showing a table's rows
+/// stood 684 points tall at its least, past what a 13-inch Mac has room for with the Dock shown.
+static const CGFloat kAsksHigh = 520;
+
+/// Rows of `table` whole in sight.
+static NSInteger wholeRows(NSTableView *table) {
+  NSRect seen = table.visibleRect;
+  NSInteger whole = 0;
+  for (NSInteger i = 0; i < table.numberOfRows; i++) {
+    NSRect row = [table rectOfRow:i];
+    if (NSMinY(row) >= NSMinY(seen) - 0.5 && NSMaxY(row) <= NSMaxY(seen) + 0.5) whole++;
+  }
+  return whole;
+}
+
+/// Every control of `view` that shows and is not whole in sight, a scroll view's own among them: what scrolls in one is
+/// reached by scrolling it.
+static void unseen(NSView *view, NSMutableArray<NSString *> *found) {
+  if (view.isHiddenOrHasHiddenAncestor) return;
+  NSString *name = view.identifier ?: view.accessibilityLabel;
+  // what of it the window shows, its own bounds and its holders' taken together
+  NSRect seen = NSIntersectionRect(view.visibleRect, view.bounds);
+  if (([view isKindOfClass:NSControl.class] || [view isKindOfClass:NSScrollView.class]) && !NSEqualRects(NSIntegralRect(seen), NSIntegralRect(view.bounds)))
+    [found addObject:[NSString stringWithFormat:@"%@ %@ seen %@ of %@", view.className, name, NSStringFromRect(seen), NSStringFromSize(view.bounds.size)]];
+  if (![view isKindOfClass:NSScrollView.class])
+    for (NSView *sub in view.subviews) unseen(sub, found);
+}
+
+/// The window as short as it goes, the pane in the state shown: how tall the window stands, and what a person could not
+/// reach in it, said in `found`: a control not whole in sight, words cut, the list with fewer than three whole rows, the
+/// grid with no whole row under its head, the card with no whole line.
+static CGFloat shortest(MVWindow *window, MVDataPane *pane, NSString *state, NSMutableArray<NSString *> *found) {
+  NSWindow *ns = window.nsWindow;
+  NSRect was = ns.frame;
+  [ns setContentSize:NSMakeSize(NSWidth(ns.contentView.frame), 200)];
+  MVPump(0.05);
+  [ns layoutIfNeeded];
+  CGFloat high = NSHeight(ns.contentView.frame);
+  NSMutableArray<NSString *> *missed = [NSMutableArray array];
+  unseen(pane, missed);
+  MVWordsCut(pane, pane, missed);
+  MVOutline *tree = [pane valueForKey:@"_tree"];
+  MVDataGrid *grid = [pane valueForKey:@"_grid"];
+  NSTextView *text = [pane valueForKey:@"_text"];
+  NSInteger rows = wholeRows(tree.outlineView), gridRows = wholeRows(grid.tableView);
+  if (rows < MIN(3, tree.outlineView.numberOfRows)) [missed addObject:[NSString stringWithFormat:@"the list's whole rows %ld", (long)rows]];
+  if (!grid.isHiddenOrHasHiddenAncestor && gridRows < MIN(1, grid.tableView.numberOfRows)) [missed addObject:@"no whole row of the grid"];
+  CGFloat line = NSHeight(text.enclosingScrollView.contentView.bounds) - 2 * text.textContainerInset.height;
+  if (!text.isHiddenOrHasHiddenAncestor && line < MVLineHeight(text.font) - 0.5) [missed addObject:[NSString stringWithFormat:@"the card's text %.0f high", line]];
+  [found addObject:[NSString stringWithFormat:@"%@: window %.0f, pane %.0f, list %ld whole rows, grid %ld%@%@", state, high, NSHeight(pane.frame), (long)rows, (long)gridRows, missed.count ? @"; not reached: " : @"", [missed componentsJoinedByString:@" | "]]];
+  [ns setFrame:was display:NO];
+  [ns layoutIfNeeded];
+  return missed.count ? INFINITY : high;
+}
+
+/// A window kept behind with Data shown, in the language set: its words are set as it is made.
+static MVWindow *dataWindow(void) {
+  MVWindow *window = [MVWindow new];
+  window.behind = YES;
+  [window configure:@{@"title": @"data",
+                      @"look": @{@"controls": @[@"home"]}}];
+  [window.nsWindow setContentSize:NSMakeSize(1200, 800)];
+  MVDataPane *pane = window.inspector.data;
+  pane.reveals = NO;
+  pane.onSend = ^(__unused NSDictionary *message) {
+  };
+  [window showPane:MVPaneData];
+  MVPump(0.1);
+  return window;
+}
+
+/// The pane's states with most in it, in a window of their own in `turkish` or English: an app in an App Group with its
+/// files in Finder, a key chosen to set, and a table's rows. The tallest the window stands at its least.
+static CGFloat shortestIn(BOOL turkish, NSMutableArray<NSString *> *found) {
+  MVTestTurkish(turkish);
+  MVWindow *window = dataWindow();
+  MVDataPane *pane = window.inspector.data;
+  NSString *lang = turkish ? @"tr" : @"en";
+  NSArray *groups = @[@"group.dev.app"];
+  NSMutableArray *entries = [NSMutableArray array];
+  for (NSString *path in @[@"Documents", @"Library", @"tmp", @"notes.json"]) [entries addObject:@{@"path": path, @"size": @"1 KB"}];
+  [pane show:@{@"op": @"answer",
+               @"name": @"data",
+               @"part": @"files",
+               @"app": @"dev.app",
+               @"reveal": @YES,
+               @"groups": groups,
+               @"entries": entries}];
+  CGFloat most = shortest(window, pane, [lang stringByAppendingString:@" files"], found);
+  [pane choosePart:MVDataPrefs];
+  NSMutableArray *prefs = [NSMutableArray array];
+  for (NSString *key in @[@"greeting", @"onboarding_seen", @"launches"]) [prefs addObject:@{@"key": key, @"type": @"string", @"value": @"1"}];
+  [pane show:@{@"op": @"answer",
+               @"name": @"data",
+               @"part": @"prefs",
+               @"app": @"dev.app",
+               @"groups": groups,
+               @"files": @[@{@"name": @"dev.app", @"prefs": prefs}]}];
+  [pane choose:@"p:dev.app\ngreeting"];
+  most = MAX(most, shortest(window, pane, [lang stringByAppendingString:@" a key"], found));
+  [pane choosePart:MVDataSql];
+  [pane show:@{@"op": @"answer",
+               @"name": @"data",
+               @"part": @"sql",
+               @"app": @"dev.app",
+               @"groups": groups,
+               @"databases": @[]}];
+  [pane show:@{@"op": @"answer",
+               @"name": @"data",
+               @"table": @{@"path": @"orders.db"},
+               @"columns": @[@"id", @"title"],
+               @"rows": @[@[@"1", @"milk"], @[@"2", @"bread"], @[@"3", @"tea"]]}];
+  most = MAX(most, shortest(window, pane, [lang stringByAppendingString:@" a table"], found));
+  [window.nsWindow orderOut:nil];
+  MVTestTurkish(NO);
+  return most;
+}
+
+/// The window as short as it goes with Data shown, in English and Turkish: what it asks of the window's height, and every
+/// control whole in sight at it, the list's three rows, the grid's head and first row and the card's first line.
+static void checkShort(void) {
+  NSMutableArray<NSString *> *found = [NSMutableArray array];
+  CGFloat most = MAX(shortestIn(NO, found), shortestIn(YES, found));
+  MVCheck(@"data: the pane asks no more than 520 pt of height, and every control stays reachable at that height, in English and Turkish", most <= kAsksHigh, [found componentsJoinedByString:@"; "]);
+}
+
 void MVCheckDataBig(MVWindow *window, MVDataPane *pane) {
   checkBigTree(window, pane);
   checkBigGrid(window, pane);
   checkCsv(window, pane);
   checkWrites(pane);
+  checkShort();
 }
