@@ -21,7 +21,8 @@ static const double kTabsInset = 10, kInset = 16;
 @implementation MVInspector {
   NSView *_paneTool;
   NSView *_panes[MVPanes];
-  /// Each placed pane's right edge on the Inspector's: held by the pane shown, only wished by each one hidden.
+  /// Each placed pane's right edge, no further out than the Inspector's: held by the pane shown, only wished by each one
+  /// hidden. None stands short of it.
   NSLayoutConstraint *_paneEnds[MVPanes];
   /// A pane made as it was shown, which stands in the pass after, or as soon as anything asks for it.
   NSView *_unplaced;
@@ -374,8 +375,8 @@ static const double kTabsInset = 10, kInset = 16;
   if (pane && !pane.superview) [self place:pane];
 }
 
-/// Only the pane shown sizes the Inspector: one hidden is as wide as it only where nothing of it asks more, below what
-/// holds the Inspector's width. Held by every pane once shown, Settings' rows in Turkish kept it 6 points wider on Views.
+/// Only the pane shown sizes the Inspector: one hidden may stand wider than it, below what holds the Inspector's width,
+/// and never narrower. Held by every pane once shown, Settings' rows in Turkish kept it 6 points wider on Views.
 static void holdEnd(NSLayoutConstraint *_Nullable end, BOOL shown) {
   NSLayoutPriority want = shown ? NSLayoutPriorityRequired : NSLayoutPriorityDefaultLow - 10;
   if (!end || end.priority == want) return;
@@ -392,10 +393,14 @@ static void holdEnd(NSLayoutConstraint *_Nullable end, BOOL shown) {
   while (at < MVPanes && _panes[at] != pane) at++;
   pane.translatesAutoresizingMaskIntoConstraints = NO;
   [self addSubview:pane];
-  NSLayoutConstraint *end = [pane.trailingAnchor constraintEqualToAnchor:self.trailingAnchor constant:-kInset];
+  NSLayoutConstraint *end = [pane.trailingAnchor constraintLessThanOrEqualToAnchor:self.trailingAnchor constant:-kInset];
   if (pane.hidden) end.priority = NSLayoutPriorityDefaultLow - 10;
   if (at < MVPanes) _paneEnds[at] = end;
   [NSLayoutConstraint activateConstraints:@[
+    // hidden too, as wide as the Inspector at least: one let go narrower wrapped its words there, and kept them so as it
+    // showed again
+    [pane.trailingAnchor constraintGreaterThanOrEqualToAnchor:self.trailingAnchor
+                                                     constant:-kInset],
     [pane.topAnchor constraintEqualToAnchor:[self headOver:at].bottomAnchor
                                    constant:12],
     [pane.leadingAnchor constraintEqualToAnchor:self.leadingAnchor

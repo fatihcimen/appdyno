@@ -4,7 +4,9 @@
 // kept in a domain of the test's own, gone after it.
 #import "DataPane.h"
 #import "Defaults.h"
+#import "DevicePane.h"
 #import "HubParts.h"
+#import "Passes.h"
 #import "SelfTest.h"
 #import "SendPanel.h"
 #import "WindowParts.h"
@@ -126,22 +128,62 @@ static void checkCut(NSUserDefaults *store) {
   [window leave];
 }
 
+/// Settings' rows that have come and show, each one's height by its name.
+static NSDictionary<NSString *, NSNumber *> *rowsTall(MVDevicePane *pane) {
+  NSMutableDictionary<NSString *, NSNumber *> *tall = [NSMutableDictionary dictionary];
+  NSDictionary<NSString *, id> *rows = [pane valueForKey:@"_rows"];
+  for (NSString *name in rows) {
+    NSView *view = [rows[name] valueForKey:@"_view"];
+    if (view.window && !view.isHiddenOrHasHiddenAncestor) tall[name] = @(round(NSHeight(view.frame)));
+  }
+  return tall;
+}
+
 /// In Turkish at its least: Settings, whose foot stood 6 points past 320, keeps it there, and Views shown after it too, as a
-/// pane hidden holds none of the Inspector's width.
+/// pane hidden holds none of the Inspector's width. In Turkish and English a pane hidden stands no narrower than the
+/// Inspector either: one let go narrower wrapped Settings' words there, and kept them so as it showed again, filtered.
 static void checkHiddenHold(NSUserDefaults *store) {
-  MVTestTurkish(YES);
-  [store setDouble:MVInspectorWidth forKey:@"inspector.window.tr"];
-  MVWindow *window = opened(@"tr", store);
   NSMutableArray<NSNumber *> *widths = [NSMutableArray array];
-  for (NSNumber *pane in @[@(MVPaneDevice), @(MVPaneViews)]) {
-    [window showPane:pane.integerValue];
+  NSMutableArray<NSString *> *wrong = [NSMutableArray array];
+  NSUInteger compared = 0;
+  for (NSString *language in @[@"tr", @"en"]) {
+    MVTestTurkish([language isEqual:@"tr"]);
+    [store setDouble:MVInspectorWidth forKey:[@"inspector.window." stringByAppendingString:language]];
+    MVWindow *window = opened(language, store);
+    MVDevicePane *pane = window.inspector.device;
+    NSDictionary<NSString *, NSNumber *> *first = nil;
+    for (NSNumber *shown in @[@(MVPaneDevice), @(MVPaneViews)]) {
+      [window showPane:shown.integerValue];
+      MVPump(0.2);
+      MVPumpUntil(3, ^BOOL {
+        return ![pane valueForKey:@"_later"] && !MVPassesDue();
+      });
+      [window.nsWindow layoutIfNeeded];
+      if ([language isEqual:@"tr"]) [widths addObject:@(round(slotOf(window).width))];
+      first = first ?: rowsTall(pane);
+    }
+    CGFloat least = NSWidth([window.inspector madePane:MVPaneViews].frame);
+    for (NSInteger at = 0; at < MVPanes; at++) {
+      NSView *one = [window.inspector madePane:at];
+      if (one.superview == window.inspector && one.hidden && NSWidth(one.frame) < least - 0.5) [wrong addObject:[NSString stringWithFormat:@"%@: pane %ld hidden %.0f wide of %.0f", language, (long)at, NSWidth(one.frame), least]];
+    }
+    // Settings again, filtered as the sweep pictures it
+    [window showPane:MVPaneDevice];
+    NSSearchField *filter = [pane valueForKey:@"_filter"];
+    filter.stringValue = MVWord(@"Text");
+    [filter sendAction:filter.action to:filter.target];
     MVPump(0.2);
     [window.nsWindow layoutIfNeeded];
-    [widths addObject:@(round(slotOf(window).width))];
+    NSDictionary<NSString *, NSNumber *> *again = rowsTall(pane);
+    for (NSString *name in again) {
+      compared++;
+      if (![again[name] isEqual:first[name]]) [wrong addObject:[NSString stringWithFormat:@"%@: %@ %@ tall, first %@", language, name, again[name], first[name]]];
+    }
+    [window leave];
   }
-  [window leave];
   MVTestTurkish(NO);
   MVCheck(@"inspector: in Turkish at 320 points Settings keeps it at 320, and Views shown after it too: a pane hidden holds none of its width", [widths isEqual:(@[@(MVInspectorWidth), @(MVInspectorWidth)])], [widths componentsJoinedByString:@", "]);
+  MVCheck(@"inspector: a pane hidden stands no narrower than the Inspector, and Settings shown again and filtered has each row as tall as it first stood, in Turkish and English", !wrong.count && compared > 1, [NSString stringWithFormat:@"%lu rows compared; %@", (unsigned long)compared, [wrong componentsJoinedByString:@"; "]]);
 }
 
 /// In the hub: a device with a width kept has it back as it is chosen, in the choice's pass, and one with none stands at 320.
