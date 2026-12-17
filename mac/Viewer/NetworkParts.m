@@ -5,7 +5,7 @@
 #import "Window.h"
 #import "Words.h"
 
-static const double kSymbolSide = 24, kTrack = 0.09, kChipRound = 11, kChipHigh = 22;
+static const double kSymbolSide = 24;
 
 @implementation MVSymbolButton {
   NSString *_symbol;
@@ -73,101 +73,33 @@ static const double kSymbolSide = 24, kTrack = 0.09, kChipRound = 11, kChipHigh 
 
 @end
 
-/// The scope beside a filter: a mark, a word and how many, lit while it narrows the list.
-@interface MVScopeChip : MVBarButton
-@property(nonatomic) BOOL on;
-@property(nonatomic) NSUInteger count;
-@end
-
-@implementation MVScopeChip
-
-- (void)setOn:(BOOL)on {
-  _on = on;
-  self.needsDisplay = YES;
-}
-
-- (void)setCount:(NSUInteger)count {
-  _count = count;
-  [self invalidateIntrinsicContentSize];
-  self.needsDisplay = YES;
-}
-
-- (NSAttributedString *)words {
-  NSMutableAttributedString *words = [[NSMutableAttributedString alloc] initWithString:self.title attributes:@{NSFontAttributeName: [NSFont systemFontOfSize:12 weight:NSFontWeightMedium], NSForegroundColorAttributeName: MVInkColor()}];
-  [words appendAttributedString:[[NSAttributedString alloc] initWithString:[@"  " stringByAppendingString:MVCount(_count)] attributes:@{NSFontAttributeName: [NSFont monospacedDigitSystemFontOfSize:11 weight:NSFontWeightRegular], NSForegroundColorAttributeName: MVQuietColor()}]];
-  return words;
-}
-
-- (void)drawRect:(NSRect)dirty {
-  NSRect box = NSInsetRect(self.bounds, 0.5, (NSHeight(self.bounds) - kChipHigh) / 2 + 0.5);
-  NSBezierPath *shape = [NSBezierPath bezierPathWithRoundedRect:box xRadius:kChipRound yRadius:kChipRound];
-  [(_on ? [MVAccent() colorWithAlphaComponent:0.2] : MVRule(kTrack)) setFill];
-  [shape fill];
-  if (_on || MVStrongContrast()) {
-    [(_on ? MVAccent() : MVRule(0.4)) setStroke];
-    [shape stroke];
-  }
-  NSImage *mark = MVSymbol(@"exclamationmark.triangle.fill", MVRed(), 10, NSFontWeightSemibold);
-  NSAttributedString *words = self.words;
-  NSSize size = words.size;
-  CGFloat left = NSMinX(box) + 8;
-  [mark drawInRect:NSMakeRect(left, round(NSMidY(box) - mark.size.height / 2), mark.size.width, mark.size.height)];
-  [words drawAtPoint:NSMakePoint(left + mark.size.width + 4, round(NSMidY(box) - size.height / 2))];
-}
-
-- (NSSize)intrinsicContentSize {
-  return NSMakeSize(ceil(self.words.size.width) + 8 + 14 + 4 + 8, kChipHigh);
-}
-
-- (NSAccessibilityRole)accessibilityRole {
-  return NSAccessibilityCheckBoxRole;
-}
-
-- (id)accessibilityValue {
-  return @(_on);
-}
-
-- (NSString *)accessibilityLabel {
-  return [NSString stringWithFormat:@"%@, %@", self.title, MVCount(_count)];
-}
-
-@end
-
-@interface MVFilterField () <NSTextFieldDelegate>
-@end
-
+/// The system's search field, with its mark, its button that empties it and Esc that does, and a search field to
+/// VoiceOver; beside it the scope of what failed, the accessory bar's toggle with its mark and how many, on while it
+/// narrows the list.
 @implementation MVFilterField {
-  NSTextField *_field;
-  MVScopeChip *_chip;
-  MVSymbolButton *_clear;
-  NSView *_plate;
-  MVInk *_mark;
+  NSSearchField *_field;
+  NSButton *_chip;
   NSProgressIndicator *_spinner;
 }
 
 - (instancetype)initWithFrame:(NSRect)frame {
   if ((self = [super initWithFrame:frame])) {
-    _field = MVSendField(@"networkFilter", @"Filter", @"Filter by address, method or status", self, @selector(changed:));
-    _field.delegate = self;
-    _field.usesSingleLineMode = YES;
-    _field.lineBreakMode = NSLineBreakByTruncatingTail;
-    _field.toolTip = MVWord(@"Filter by address, method or status");
-    _chip = MVMadeButton(MVScopeChip.class, MVWord(@"Failed"), self, @selector(scoped:));
+    _field = [NSSearchField new];
+    _field.identifier = @"networkFilter";
+    _field.placeholderString = MVWord(@"Filter");
+    _field.accessibilityLabel = _field.toolTip = MVWord(@"Filter by address, method or status");
+    // the list narrows as each word is typed, and the parent is asked past it once typing stops
+    _field.sendsSearchStringImmediately = YES;
+    _field.target = self;
+    _field.action = @selector(changed:);
+    _chip = [NSButton buttonWithTitle:MVWord(@"Failed") image:MVSymbol(@"exclamationmark.triangle.fill", MVRed(), 10, NSFontWeightSemibold) target:self action:@selector(scoped:)];
     _chip.identifier = @"networkFailed";
-    _chip.bordered = NO;
+    _chip.buttonType = NSButtonTypePushOnPushOff;
+    _chip.bezelStyle = NSBezelStyleAccessoryBar;
+    _chip.imagePosition = NSImageLeading;
     _chip.toolTip = MVWord(@"Shows only the requests that failed");
     _chip.hidden = YES;
     [_chip setContentCompressionResistancePriority:NSLayoutPriorityRequired forOrientation:NSLayoutConstraintOrientationHorizontal];
-    _clear = [MVSymbolButton buttonNamed:@"networkFilterClear" symbol:@"xmark.circle.fill" size:12 label:@"Clear the filter" target:self action:@selector(clear:)];
-    [_clear paint:@"xmark.circle.fill" color:MVQuietColor()];
-    _clear.hidden = YES;
-    NSStackView *end = [NSStackView stackViewWithViews:@[_clear, _chip]];
-    end.spacing = 4;
-    _plate = MVFieldPlate(_field, end);
-    // the mark of a filter stands before its words: the plate's own inset, and then the mark's width
-    MVInk *mark = _mark = [[MVInk alloc] initWithSymbol:@"magnifyingglass" color:MVQuietColor() size:12];
-    mark.translatesAutoresizingMaskIntoConstraints = NO;
-    [_plate addSubview:mark];
     _spinner = [NSProgressIndicator new];
     _spinner.style = NSProgressIndicatorStyleSpinning;
     _spinner.controlSize = NSControlSizeSmall;
@@ -175,29 +107,26 @@ static const double kSymbolSide = 24, kTrack = 0.09, kChipRound = 11, kChipHigh 
     _spinner.hidden = YES;
     _spinner.identifier = @"networkSearching";
     _spinner.toolTip = _spinner.accessibilityLabel = MVWord(@"Searching the whole capture");
-    _spinner.translatesAutoresizingMaskIntoConstraints = NO;
-    [_plate addSubview:_spinner];
-    for (NSLayoutConstraint *one in _plate.constraints)
-      if (one.firstItem == _field && one.firstAttribute == NSLayoutAttributeLeading) one.constant = 10 + 14 + 6;
-    _plate.translatesAutoresizingMaskIntoConstraints = NO;
-    [self addSubview:_plate];
+    NSStackView *row = [NSStackView stackViewWithViews:@[_field, _chip]];
+    row.spacing = 6;
+    row.translatesAutoresizingMaskIntoConstraints = NO;
+    [self addSubview:row];
+    [self addSubview:_spinner];
     [NSLayoutConstraint activateConstraints:@[
-      [mark.leadingAnchor constraintEqualToAnchor:_plate.leadingAnchor
-                                         constant:10],
-      [mark.centerYAnchor constraintEqualToAnchor:_plate.centerYAnchor],
-      [mark.widthAnchor constraintEqualToConstant:14],
-      [mark.heightAnchor constraintEqualToConstant:14],
-      [_spinner.centerXAnchor constraintEqualToAnchor:mark.centerXAnchor],
-      [_spinner.centerYAnchor constraintEqualToAnchor:mark.centerYAnchor],
-      [_spinner.widthAnchor constraintEqualToConstant:14],
-      [_spinner.heightAnchor constraintEqualToConstant:14],
-      [_plate.topAnchor constraintEqualToAnchor:self.topAnchor],
-      [_plate.bottomAnchor constraintEqualToAnchor:self.bottomAnchor],
-      [_plate.leadingAnchor constraintEqualToAnchor:self.leadingAnchor],
-      [_plate.trailingAnchor constraintEqualToAnchor:self.trailingAnchor],
+      [row.topAnchor constraintEqualToAnchor:self.topAnchor],
+      [row.bottomAnchor constraintEqualToAnchor:self.bottomAnchor],
+      [row.leadingAnchor constraintEqualToAnchor:self.leadingAnchor],
+      [row.trailingAnchor constraintEqualToAnchor:self.trailingAnchor],
     ]];
   }
   return self;
+}
+
+/// The spinner where the field draws its mark, as the field measures it.
+- (void)layout {
+  [super layout];
+  NSRect mark = [self convertRect:[(NSSearchFieldCell *)_field.cell searchButtonRectForBounds:_field.bounds] fromView:_field];
+  _spinner.frame = NSMakeRect(round(NSMidX(mark) - 7), round(NSMidY(mark) - 7), 14, 14);
 }
 
 - (NSString *)words {
@@ -210,19 +139,21 @@ static const double kSymbolSide = 24, kTrack = 0.09, kChipRound = 11, kChipHigh 
 }
 
 - (BOOL)failedOnly {
-  return _chip.on;
+  return _chip.state == NSControlStateValueOn;
 }
 
 - (void)setFailedOnly:(BOOL)failedOnly {
-  _chip.on = failedOnly;
+  _chip.state = failedOnly ? NSControlStateValueOn : NSControlStateValueOff;
   [self changed:nil];
 }
 
 /// How many failed, of all that are listed: with none, and the scope off, it stays out of the way.
 - (void)setFailed:(NSUInteger)failed {
   _failed = failed;
-  _chip.count = failed;
-  _chip.hidden = failed == 0 && !_chip.on;
+  _chip.title = [NSString stringWithFormat:@"%@  %@", MVWord(@"Failed"), MVCount(failed)];
+  // to VoiceOver its name, and then how many
+  _chip.accessibilityLabel = [NSString stringWithFormat:@"%@, %@", MVWord(@"Failed"), MVCount(failed)];
+  _chip.hidden = failed == 0 && !self.failedOnly;
 }
 
 - (void)focus {
@@ -232,7 +163,9 @@ static const double kSymbolSide = 24, kTrack = 0.09, kChipRound = 11, kChipHigh 
 - (void)setSearching:(BOOL)searching {
   if (searching == _searching) return;
   _searching = searching;
-  _mark.hidden = searching;
+  // the field's own mark gives way to the spinner, in its place
+  ((NSSearchFieldCell *)_field.cell).searchButtonCell.transparent = searching;
+  _field.needsDisplay = YES;
   _spinner.hidden = !searching;
   if (searching) [_spinner startAnimation:nil];
   else [_spinner stopAnimation:nil];
@@ -243,31 +176,14 @@ static const double kSymbolSide = 24, kTrack = 0.09, kChipRound = 11, kChipHigh 
 }
 
 - (void)setEnabled:(BOOL)enabled {
-  _field.enabled = _chip.enabled = _clear.enabled = enabled;
-}
-
-- (void)controlTextDidChange:(NSNotification *)note {
-  [self changed:nil];
-}
-
-/// Esc empties it, as a search field's does.
-- (BOOL)control:(NSControl *)control textView:(NSTextView *)text doCommandBySelector:(SEL)command {
-  if (command != @selector(cancelOperation:) || !_field.stringValue.length) return NO;
-  [self clear:nil];
-  return YES;
-}
-
-- (void)clear:(id)sender {
-  _field.stringValue = @"";
-  [self changed:nil];
+  _field.enabled = _chip.enabled = enabled;
 }
 
 - (void)scoped:(id)sender {
-  self.failedOnly = !_chip.on;
+  [self changed:nil];
 }
 
 - (void)changed:(id)sender {
-  _clear.hidden = !_field.stringValue.length;
   if (self.onChange) self.onChange();
 }
 

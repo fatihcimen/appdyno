@@ -3,6 +3,7 @@
 // a new one, is written under the list in fields with names, and its line beside them. Every change is of that one
 // rule, by the name the parent told it by, so that a rule an agent set meanwhile stays as it is, and one that went from
 // under a person is said to have.
+#import "List.h"
 #import "Network.h"
 #import "Place.h"
 #import "Window.h"
@@ -34,16 +35,13 @@ static NSString *markOf(NSDictionary *rule) {
 }
 
 /// What a row of the list asks of the list it stands in.
-@interface MVNetworkRules (Rows)
-- (void)opened:(NSButton *)sender;
+@interface MVNetworkRules (Rows) <NSTableViewDataSource, NSTableViewDelegate>
 - (void)switched:(NSSwitch *)sender;
 @end
 
-/// One rule of the list: its sentence, what it took, and its switch. A click on its words opens it to be changed.
-@interface MVRuleRow : NSView
-@property(nonatomic, readonly) NSButton *open;
+/// One rule of the list: its sentence, what it took, and its switch. Chosen, it opens under the list to be changed.
+@interface MVRuleRow : NSTableCellView
 @property(nonatomic, readonly) NSSwitch *on;
-@property(nonatomic) BOOL chosen;
 @end
 
 @implementation MVRuleRow
@@ -77,15 +75,10 @@ static NSString *markOf(NSDictionary *rule) {
     _on.target = target;
     _on.action = @selector(switched:);
     _on.accessibilityLabel = says.stringValue;
-    // the whole of its words is what is pressed, under them: a real click finds it by its place in the list
-    _open = [MVBarButton buttonWithTitle:@"" target:target action:@selector(opened:)];
-    _open.identifier = [NSString stringWithFormat:@"networkRule.%lu", (unsigned long)at];
-    _open.tag = (NSInteger)at;
-    _open.bordered = NO;
-    _open.transparent = YES;
-    _open.accessibilityLabel = [NSString stringWithFormat:@"%@, %@", says.stringValue, took.stringValue];
-    // the open button lies over the words, so a click on them is its click whichever way a label answers hit testing
-    for (NSView *part in @[mark, lines, _open, _on]) {
+    // a real click finds it by its place in the list, and VoiceOver hears it whole
+    self.identifier = [NSString stringWithFormat:@"networkRule.%lu", (unsigned long)at];
+    self.accessibilityLabel = [NSString stringWithFormat:@"%@, %@", says.stringValue, took.stringValue];
+    for (NSView *part in @[mark, lines, _on]) {
       part.translatesAutoresizingMaskIntoConstraints = NO;
       [self addSubview:part];
     }
@@ -104,27 +97,9 @@ static NSString *markOf(NSDictionary *rule) {
       [_on.trailingAnchor constraintEqualToAnchor:self.trailingAnchor
                                          constant:-12],
       [_on.centerYAnchor constraintEqualToAnchor:self.centerYAnchor],
-      [_open.topAnchor constraintEqualToAnchor:self.topAnchor],
-      [_open.bottomAnchor constraintEqualToAnchor:self.bottomAnchor],
-      [_open.leadingAnchor constraintEqualToAnchor:self.leadingAnchor],
-      [_open.trailingAnchor constraintEqualToAnchor:_on.leadingAnchor
-                                           constant:-4],
     ]];
   }
   return self;
-}
-
-- (void)setChosen:(BOOL)chosen {
-  _chosen = chosen;
-  self.needsDisplay = YES;
-}
-
-/// The one open under the list wears the house's mark of what is chosen.
-- (void)drawRect:(NSRect)dirty {
-  if (!_chosen) return;
-  NSRect pill = NSInsetRect(self.bounds, 4, 1);
-  [[MVAccent() colorWithAlphaComponent:0.2] setFill];
-  [[NSBezierPath bezierPathWithRoundedRect:pill xRadius:10 yRadius:10] fill];
 }
 
 @end
@@ -157,7 +132,7 @@ static NSScrollView *scrolling(NSView *column) {
 }
 
 @implementation MVNetworkRules {
-  NSStackView *_rows;
+  MVKeyTable *_table;
   NSScrollView *_scroll;
   NSView *_listCard, *_none, *_editCard, *_keeps;
   NSLayoutConstraint *_listHigh;
@@ -181,11 +156,27 @@ static NSScrollView *scrolling(NSView *column) {
 - (instancetype)initWithFrame:(NSRect)frame {
   if ((self = [super initWithFrame:frame])) {
     _rules = @[];
-    _rows = [NSStackView stackViewWithViews:@[]];
-    _rows.orientation = NSUserInterfaceLayoutOrientationVertical;
-    _rows.alignment = NSLayoutAttributeWidth;
-    _rows.spacing = 0;
-    _scroll = scrolling(_rows);
+    // the system's list: the arrow keys choose a rule and open it, Delete takes it out, Esc closes it
+    _table = [MVKeyTable new];
+    [_table addTableColumn:[[NSTableColumn alloc] initWithIdentifier:@"rule"]];
+    _table.headerView = nil;
+    _table.style = NSTableViewStylePlain;
+    _table.rowHeight = kRowHigh;
+    _table.intercellSpacing = NSZeroSize;
+    _table.backgroundColor = NSColor.clearColor;
+    _table.columnAutoresizingStyle = NSTableViewFirstColumnOnlyAutoresizingStyle;
+    _table.accessibilityLabel = MVWord(@"Rules");
+    _table.dataSource = self;
+    _table.delegate = self;
+    __weak MVNetworkRules *keyed = self;
+    _table.onKey = ^BOOL(NSString *key) {
+      return [keyed keyed:key];
+    };
+    _scroll = [NSScrollView new];
+    _scroll.documentView = _table;
+    _scroll.drawsBackground = NO;
+    _scroll.hasVerticalScroller = YES;
+    _scroll.autohidesScrollers = YES;
     _listCard = MVCardInset(_scroll, 4, 0);
     _listHigh = [_scroll.heightAnchor constraintEqualToConstant:kRowHigh];
     _listHigh.active = YES;
@@ -272,9 +263,8 @@ static NSScrollView *scrolling(NSView *column) {
   _editTitle.stringValue = MVWord(at == NSNotFound ? @"New Rule" : @"Change This Rule");
   _save.title = MVWord(at == NSNotFound ? @"Add" : @"Save");
   _remove.hidden = at == NSNotFound;
-  [_rows.arrangedSubviews enumerateObjectsUsingBlock:^(MVRuleRow *row, NSUInteger i, __unused BOOL *stop) {
-    row.chosen = i == at;
-  }];
+  if (at == NSNotFound) [_table deselectAll:nil];
+  else if (_table.selectedRow != (NSInteger)at) [_table selectRowIndexes:[NSIndexSet indexSetWithIndex:at] byExtendingSelection:NO];
 }
 
 /// The parent's rules, each with what it took: the one open stays open as they are read again, with what a person has
@@ -282,13 +272,7 @@ static NSScrollView *scrolling(NSView *column) {
 - (void)show:(NSArray<NSDictionary *> *)rules {
   BOOL had = self.openAt != NSNotFound;
   _rules = rules;
-  for (NSView *old in _rows.arrangedSubviews.copy) [old removeFromSuperview];
-  [rules enumerateObjectsUsingBlock:^(NSDictionary *rule, NSUInteger at, __unused BOOL *stop) {
-    MVRuleRow *row = [[MVRuleRow alloc] initWithRule:rule at:at target:self];
-    [self->_rows addArrangedSubview:row];
-    // as wide as the list, its words taking what its mark and its switch leave
-    [row.widthAnchor constraintEqualToAnchor:self->_rows.widthAnchor].active = YES;
-  }];
+  [_table reloadData];
   if (had && self.openAt == NSNotFound) {
     _moved.hidden = _sent;
     _openId = nil;
@@ -309,8 +293,32 @@ static NSScrollView *scrolling(NSView *column) {
   [self lay];
 }
 
-- (void)opened:(NSButton *)sender {
-  if (sender.tag >= 0 && sender.tag < (NSInteger)_rules.count) [self edit:_rules[(NSUInteger)sender.tag]];
+- (NSInteger)numberOfRowsInTableView:(NSTableView *)table {
+  return (NSInteger)_rules.count;
+}
+
+- (NSView *)tableView:(NSTableView *)table viewForTableColumn:(nullable NSTableColumn *)column row:(NSInteger)row {
+  return [[MVRuleRow alloc] initWithRule:_rules[(NSUInteger)row] at:(NSUInteger)row target:self];
+}
+
+/// The house's mark of the one chosen, as each list of the app wears it.
+- (NSTableRowView *)tableView:(NSTableView *)table rowViewForRow:(NSInteger)row {
+  return [MVRowView new];
+}
+
+/// A rule chosen, by a click or an arrow key, opens under the list; the one open already stays as it was typed in.
+- (void)tableViewSelectionDidChange:(NSNotification *)note {
+  NSInteger row = _table.selectedRow;
+  if (row < 0 || row >= (NSInteger)_rules.count || (row == (NSInteger)self.openAt && _editing)) return;
+  [self edit:_rules[(NSUInteger)row]];
+}
+
+/// Delete takes out the rule open, as Remove does; Esc closes it.
+- (BOOL)keyed:(NSString *)key {
+  if ([key isEqual:@"delete"] && _openId) [self removeRule:nil];
+  else if ([key isEqual:@"escape"] && _editing) [self cancel:nil];
+  else return NO;
+  return YES;
 }
 
 - (void)newRule:(id)sender {
@@ -408,7 +416,7 @@ static NSScrollView *scrolling(NSView *column) {
 
 - (NSArray<NSString *> *)says {
   NSMutableArray<NSString *> *says = [NSMutableArray array];
-  for (MVRuleRow *row in _rows.arrangedSubviews) [says addObject:row.open.accessibilityLabel];
+  for (NSInteger at = 0; at < _table.numberOfRows; at++) [says addObject:[_table viewAtColumn:0 row:at makeIfNecessary:YES].accessibilityLabel ?: @""];
   return says;
 }
 

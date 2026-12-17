@@ -211,10 +211,10 @@ static void checkList(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDi
   filter.words = @"nothing-has-this";
   MVCheck(@"requests: words that leave nothing say so, and the filter stays to be changed", !pane.rows.count && [pane.note isEqual:MVWord(@"No request here matches the filter.")] && MVStands(filter, top), pane.note);
   filter.words = @"";
-  MVCheck(@"requests: what failed is counted beside the filter, one a rule answered not among it", MVStands(failed, top) && [failed.accessibilityLabel hasSuffix:@", 1"] && [failed.accessibilityValue isEqual:@NO], failed.accessibilityLabel);
+  MVCheck(@"requests: what failed is counted beside the filter, one a rule answered not among it", MVStands(failed, top) && [failed.accessibilityLabel hasSuffix:@", 1"] && failed.state == NSControlStateValueOff, failed.accessibilityLabel);
   [window pokeClick:@"networkFailed"];
   MVPump(0.1);
-  MVCheck(@"requests: its scope leaves only what failed, and says it is on", [MVNetworkTitles(pane) isEqual:@"POST /pay"] && [failed.accessibilityValue isEqual:@YES], MVNetworkTitles(pane));
+  MVCheck(@"requests: its scope leaves only what failed, and says it is on", [MVNetworkTitles(pane) isEqual:@"POST /pay"] && failed.state == NSControlStateValueOn, MVNetworkTitles(pane));
   [window pokeClick:@"networkFailed"];
   MVPump(0.1);
   MVSegments *sections = [pane valueForKey:@"_sections"];

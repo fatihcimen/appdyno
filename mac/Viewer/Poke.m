@@ -98,6 +98,9 @@ NSDictionary *MVClickControl(NSWindow *window, NSView *_Nullable button, NSStrin
 
 /// A click on a control where it stands, as a mouse's: through the window's own hit testing, and no shortcut to what it does.
 - (void)pokeClick:(NSString *)name {
+  // laid out first: a list makes the rows it shows as it is laid out, and a click by a row's name finds it made
+  [self.nsWindow layoutIfNeeded];
+  if (self.inspector.networkWindow.isVisible) [self.inspector.networkWindow layoutIfNeeded];
   // a sheet holds the window's clicks while it stands, as it does a person's
   NSWindow *in = self.nsWindow.attachedSheet;
   NSView *button = in ? MVFindControl(in.contentView, name) : nil;

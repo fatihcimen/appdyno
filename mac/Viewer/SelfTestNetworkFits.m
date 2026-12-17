@@ -184,8 +184,7 @@ void MVCheckNetworkFits(MVWindow *window, MVNetworkPane *pane) {
     sections.chosen = 1;
     sections.onChoose(1);
     state(@"rules");
-    NSButton *open = MVFindControl(fresh, @"networkRule.0");
-    [open sendAction:open.action to:open.target];
+    [[fresh.rules valueForKey:@"_table"] selectRowIndexes:[NSIndexSet indexSetWithIndex:0] byExtendingSelection:NO];
     state(@"rule open");
     [fresh show:@{@"op": @"network",
                   @"capturing": @"probe",

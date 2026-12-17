@@ -135,8 +135,9 @@ static void checkMakers(MVWindow *window, MVNetworkPane *pane) {
   NSMutableArray<NSString *> *cut = [NSMutableArray array];
   [pane.window layoutIfNeeded];
   looks(window, @"makers-tr");
-  for (NSView *row in [[pane.rules valueForKey:@"_rows"] arrangedSubviews])
-    for (NSView *part in row.subviews)
+  NSTableView *table = [pane.rules valueForKey:@"_table"];
+  for (NSInteger at = 0; at < table.numberOfRows; at++)
+    for (NSView *part in [table viewAtColumn:0 row:at makeIfNecessary:YES].subviews)
       if ([part isKindOfClass:NSStackView.class])
         for (NSTextField *line in ((NSStackView *)part).arrangedSubviews)
           if ([line.stringValue containsString:@"·"] && [line.cell cellSizeForBounds:NSMakeRect(0, 0, 10000, 100)].width > NSWidth(line.frame) + 1) [cut addObject:line.stringValue];
