@@ -171,8 +171,9 @@ static NSString *pressedTwice(NSControl *control, NSString *_Nullable words, BOO
   [NSRunLoop.mainRunLoop addTimer:typed forMode:NSRunLoopCommonModes];
   double keyed = 0;
   NSUInteger keyedWaits = 0;
-  // the key's timer may fire late: the end is judged from when the key was typed
-  double pressAt = MVNowMs(), own = MVPressOwnMs(^{ pressBy(control, words, voiceover); }, &keyed, &keyedWaits, NULL);
+  // the key's timer may fire late: the end is judged from when the key was typed, both from where the press's length is
+  __block double pressAt = 0;
+  double own = MVPressOwnMs(^{ pressAt = MVNowMs(); pressBy(control, words, voiceover); }, &keyed, &keyedWaits, NULL);
   // the key kept for after the press, taken here where no other window of the run gets it
   NSEvent *kept = [NSApp nextEventMatchingMask:NSEventMaskKeyDown untilDate:[NSDate dateWithTimeIntervalSinceNow:0.5] inMode:NSDefaultRunLoopMode dequeue:YES];
   [typed invalidate];
