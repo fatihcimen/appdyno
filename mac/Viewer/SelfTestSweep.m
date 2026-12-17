@@ -363,6 +363,7 @@ void MVCheckSweep(NSString *_Nullable fixtures) {
   MVResetFirstRun();
   gCut = [NSMutableDictionary dictionary];
   gUnnamed = [NSMutableDictionary dictionary];
+  MVCheckUnheardRule();
   gTurning = [NSMutableOrderedSet orderedSet];
   MVRulesBegin();
   BOOL pictures = getenv("APPDYNO_SWEEP_LOOK") != NULL;

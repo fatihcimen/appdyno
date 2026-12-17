@@ -60,6 +60,7 @@ const MVWordRow MVWordTableConnect[] = {
     {"Build Helper App", "Yardımcı Uygulamayı Derle"},
     {"For measuring. This iPhone is driven with nothing installed: reads and touches work. Measuring needs appdyno's helper app, signed with your team.", "Ölçüm için. Bu iPhone'a hiçbir şey kurulmadan sürülüyor: okuma ve dokunma çalışır. Ölçüm, appdyno'nun ekibinizle imzalanmış yardımcı uygulamasını ister."},
     {"Use This Team", "Bu Ekibi Kullan"},
+    {"Signing Team", "İmzalama Ekibi"},
     {"Using %@", "%@ kullanılıyor"},
     {"Looking for a phone…", "Telefon aranıyor…"},
     // a build of the helper app, a step at a time

@@ -161,6 +161,7 @@ static NSView *named(NSString *label, NSView *control) {
     _fail = [NSPopUpButton new];
     _fail.pullsDown = YES;
     _fail.identifier = @"networkHeldFail";
+    _fail.accessibilityLabel = MVWord(@"Fail");
     [_fail addItemWithTitle:MVWord(@"Fail")];
     for (NSInteger i = 0; i < kHeldFailCount; i++) [_fail addItemWithTitle:MVWord(kHeldFails[i][1])];
     _fail.target = self;

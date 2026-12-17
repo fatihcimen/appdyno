@@ -2,12 +2,16 @@
 // symbol's, but for what AppKit draws and a row says for it; and on a fold's triangle. In a file of their own beside the
 // sweep, as the Mac's other rules are SelfTestRules.m's.
 #import "SelfTestSweepRules.h"
+#import "SelfTest.h"
 #import <objc/message.h>
 
-/// What VoiceOver says a control is, or nothing where it would say nothing: its label, its words, or its symbol's.
+/// What VoiceOver says a control is, or nothing where it would say nothing, by the getters of the control, which carries
+/// the words the app sets, as VoiceOver reads them from another process: its label; a button's words, or its symbol's;
+/// each segment's. A switch, a pop-up, a field and a slider are heard by their label alone: what they hold is their
+/// value, which names nothing.
 static NSString *heardAs(NSView *view) {
   if (view.accessibilityLabel.length) return view.accessibilityLabel;
-  if ([view isKindOfClass:NSPopUpButton.class]) return ((NSPopUpButton *)view).titleOfSelectedItem ?: @"";
+  if ([view isKindOfClass:NSPopUpButton.class]) return @"";
   if ([view isKindOfClass:NSButton.class]) {
     NSButton *button = (NSButton *)view;
     return button.title.length ? button.title : button.image.accessibilityDescription ?
@@ -19,9 +23,6 @@ static NSString *heardAs(NSView *view) {
       if (![segments labelForSegment:i].length && ![segments imageForSegment:i].accessibilityDescription.length) return @"";
     return @"segments";
   }
-  // a search field is heard as one, with its placeholder; another field's placeholder is gone once it holds words
-  if ([view isKindOfClass:NSSearchField.class]) return ((NSSearchField *)view).placeholderString ?: @"";
-  if ([view isKindOfClass:NSTextField.class]) return view.accessibilityTitleUIElement ? @"titled" : @"";
   return @"";
 }
 
@@ -39,6 +40,25 @@ void MVSweepUnheard(NSView *view, NSMutableOrderedSet<NSString *> *found) {
   BOOL control = [view isKindOfClass:NSButton.class] || [view isKindOfClass:NSSwitch.class] || [view isKindOfClass:NSSegmentedControl.class] || [view isKindOfClass:NSSlider.class] || field;
   if (control && !heardAs(view).length) [found addObject:[NSString stringWithFormat:@"%@ %@", view.className, view.identifier ?: @"(no name)"]];
   for (NSView *child in view.subviews) MVSweepUnheard(child, found);
+}
+
+void MVCheckUnheardRule(void) {
+  NSView *view = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 300, 200)];
+  NSPopUpButton *chosen = [NSPopUpButton new], *named = [NSPopUpButton new];
+  for (NSPopUpButton *each in @[chosen, named]) [each addItemWithTitle:@"Small"];
+  chosen.identifier = @"chosen";
+  named.accessibilityLabel = @"Text size";
+  NSSearchField *placed = [NSSearchField new];
+  placed.placeholderString = @"Search";
+  placed.identifier = @"placed";
+  NSSwitch *flip = [NSSwitch new];
+  flip.accessibilityLabel = @"Wi-Fi";
+  NSSlider *slid = [NSSlider sliderWithValue:0.5 minValue:0 maxValue:1 target:nil action:nil];
+  slid.identifier = @"slid";
+  for (NSView *each in @[chosen, named, placed, flip, slid]) [view addSubview:each];
+  NSMutableOrderedSet<NSString *> *found = [NSMutableOrderedSet orderedSet];
+  MVSweepUnheard(view, found);
+  MVCheck(@"sweep: a switch, a pop-up, a field and a slider are heard by the label on the control, not by what they hold", [found.array isEqual:(@[@"NSPopUpButton chosen", @"NSSearchField placed", @"NSSlider slid"])], [found.array componentsJoinedByString:@"; "]);
 }
 
 void MVSweepTurning(NSView *view, NSString *surface, NSMutableOrderedSet<NSString *> *found) {

@@ -116,12 +116,15 @@ NSString *MVSystemName(NSDictionary *row) {
   _name.accessibilityLabel = MVWord(@"Name");
   _model = popUp(@"model");
   _os = popUp(@"system");
+  // heard by the captions beside them, as what they hold names nothing
+  _model.accessibilityLabel = MVWord(@"Model");
+  _os.accessibilityLabel = [kind isEqual:@"simulator"] ? @"iOS" : @"Android";
   _os.target = self;
   _os.action = @selector(systemChosen:);
   NSTextField * (^caption)(NSString *) = ^(NSString *text) {
     return [NSTextField labelWithString:text];
   };
-  NSMutableArray<NSArray<NSView *> *> *rows = [@[@[caption(MVWord(@"Name")), _name], @[caption(MVWord(@"Model")), _model], @[caption([kind isEqual:@"simulator"] ? @"iOS" : @"Android"), _os]] mutableCopy];
+  NSMutableArray<NSArray<NSView *> *> *rows = [@[@[caption(MVWord(@"Name")), _name], @[caption(MVWord(@"Model")), _model], @[caption(_os.accessibilityLabel), _os]] mutableCopy];
   // a simulator or an emulator is made lean unless a person says otherwise, each said in what it leaves out
   _lighterWanted = YES;
   NSString *lighter = [kind isEqual:@"simulator"] ? MVWord(@"Lighter: turns off services a test device does not use") : MVWord(@"Lighter: less memory, no sound, shown in appdyno's window");

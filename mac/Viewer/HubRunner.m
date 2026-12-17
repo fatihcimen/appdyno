@@ -42,6 +42,7 @@ static NSUInteger stepsDone(NSString *said) {
     // where Xcode holds more than one team, the person chooses: none is guessed
     _teams = [NSPopUpButton new];
     _teams.identifier = @"teams";
+    _teams.accessibilityLabel = MVWord(@"Signing Team");
     _teamRow = MVPlaceRow(_teams, @[MVPlaceButton(@"Use This Team", @"run:team", self, @selector(useTeam:))]);
     _noTeam = MVParagraph(@"Add an Apple ID in Xcode, Settings, Accounts. A free one will do.", MVStyleSub);
     // a team's name is a person's or their company's, said as Xcode says it

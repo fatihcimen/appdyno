@@ -35,11 +35,13 @@ static NSButton *tick(NSString *title, NSString *name) {
   _folder = [NSTextField textFieldWithString:folder];
   _folder.placeholderString = MVWord(@"A folder of .flow files");
   _folder.identifier = @"runSheetFolder";
+  _folder.accessibilityLabel = MVWord(@"Folder");
   _folder.delegate = self;
   [_folder.widthAnchor constraintEqualToConstant:kFieldWide].active = YES;
   NSStackView *where = [NSStackView stackViewWithViews:@[_folder, [self button:@"Choose…" name:@"runSheetChoose" action:@selector(chooseFolder:)]]];
   _on = [NSPopUpButton new];
   _on.identifier = @"runSheetOn";
+  _on.accessibilityLabel = MVWord(@"Lanes");
   _on.target = self;
   _on.action = @selector(onChanged:);
   // the pool's kinds it has, then the devices that run
@@ -73,6 +75,7 @@ static NSButton *tick(NSString *title, NSString *name) {
   _shard = [NSTextField textFieldWithString:@""];
   _shard.placeholderString = MVWord(@"None, or i/n as 1/4");
   _shard.identifier = @"runSheetShard";
+  _shard.accessibilityLabel = MVWord(@"Shard");
   _shard.delegate = self;
   _measure = tick(@"Measure the files tagged perf after the lanes", @"runSheetMeasure");
   NSGridView *grid = [NSGridView gridViewWithViews:@[@[MVText(@"Folder", MVStyleBody), where], @[MVText(@"Lanes", MVStyleBody), [NSStackView stackViewWithViews:@[_on, _lanes]]], @[NSGridCell.emptyContentView, _devices], @[MVText(@"Shard", MVStyleBody), _shard], @[NSGridCell.emptyContentView, _measure]]];

@@ -97,6 +97,9 @@ void MVSettingsAddRows(NSView *page, NSArray<NSArray *> *rows) {
   NSGridView *grid = page.subviews.firstObject;
   for (NSArray *row in rows) {
     NSView *control = row.lastObject;
+    // a control that holds a value is heard by the name beside it, which VoiceOver reads on the control alone
+    BOOL value = [control isKindOfClass:NSPopUpButton.class] || [control isKindOfClass:NSSwitch.class] || [control isKindOfClass:NSSlider.class] || ([control isKindOfClass:NSTextField.class] && ((NSTextField *)control).isEditable);
+    if (value && [row.firstObject isKindOfClass:NSTextField.class] && !control.accessibilityLabel.length) control.accessibilityLabel = [((NSTextField *)row.firstObject).stringValue stringByTrimmingCharactersInSet:[NSCharacterSet characterSetWithCharactersInString:@": "]];
     NSView *before = grid.numberOfRows ? [grid cellAtColumnIndex:1 rowIndex:grid.numberOfRows - 1].contentView : nil;
     BOOL named = [row.firstObject isKindOfClass:NSView.class];
     NSGridRow *added = [grid addRowWithViews:@[named ? row.firstObject : NSGridCell.emptyContentView, control]];
