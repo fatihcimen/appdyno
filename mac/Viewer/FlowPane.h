@@ -38,4 +38,10 @@ void MVFlowOpenMenu(NSButton *button);
 /// A save panel on `window` for the YAML of the flow `flow`, beside it by default: `then` takes the file chosen.
 void MVFlowPickYaml(NSWindow *window, NSString *flow, void (^then)(NSString *file));
 
+/// All a failed replay said, as an agent reads it, under Show Details: as tall as its lines at its width, which a short
+/// window takes but for its first two, the rest a scroll away; a selection copies all of it.
+@interface MVFlowDetail : NSScrollView
+@property(nonatomic, copy) NSString *said;
+@end
+
 NS_ASSUME_NONNULL_END

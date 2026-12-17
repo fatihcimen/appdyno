@@ -178,15 +178,72 @@ static void checkFailedInSight(void) {
   [window showFlow:longReplay(4)];
   [window.nsWindow layoutIfNeeded];
   BOOL seen = away && NSIntersectsRect(table.visibleRect, [table rectOfRow:4]);
-  NSTextField *detail = [pane valueForKey:@"_detail"];
+  MVFlowDetail *detail = [pane valueForKey:@"_detail"];
   BOOL folded = detail.isHiddenOrHasHiddenAncestor;
   MVClickControl(window.nsWindow, MVFindControl(pane, @"replayDetails"), @"replayDetails");
   MVPumpUntil(1, ^BOOL {
     return !detail.isHiddenOrHasHiddenAncestor;
   });
   NSButton *details = (NSButton *)MVFindControl(pane, @"replayDetails");
-  MVCheck(@"flow: a replay failed near the top of a long flow has its step in sight, and all the run said of it a real click away", seen && folded && !detail.isHiddenOrHasHiddenAncestor && [detail.stringValue hasSuffix:@"--from 5"] && [details.title isEqual:@"Hide Details"], [NSString stringWithFormat:@"row %@ in %@, folded %d, %@", NSStringFromRect([table rectOfRow:4]), NSStringFromRect(table.visibleRect), folded, details.title]);
+  MVCheck(@"flow: a replay failed near the top of a long flow has its step in sight, and all the run said of it a real click away", seen && folded && !detail.isHiddenOrHasHiddenAncestor && [detail.said hasSuffix:@"--from 5"] && [details.title isEqual:@"Hide Details"], [NSString stringWithFormat:@"row %@ in %@, folded %d, %@", NSStringFromRect([table rectOfRow:4]), NSStringFromRect(table.visibleRect), folded, details.title]);
   [window.nsWindow orderOut:nil];
+}
+
+/// A replay failed with its details open, in the window as short as it goes, in `turkish` or English: the details took
+/// their whole height, and a window 520 points tall squeezed the steps to less than a row, which no scroll brought
+/// clear. The window stands at most 520 points tall, the steps keep a whole row and scroll to their last, and
+/// the details keep two lines and scroll to theirs. While it records, the hint on naming a step gives way, and is back
+/// once it stops: with it, a recording grew the sweep's window, 452 points tall, by 10 in Turkish.
+static void checkShortWindow(BOOL turkish) {
+  MVTestTurkish(turkish);
+  MVWindow *window = flowWindow();
+  MVFlowPane *pane = window.inspector.flow;
+  [window showFlow:longReplay(4)];
+  [(NSButton *)MVFindControl(pane, @"replayDetails") performClick:nil];
+  NSWindow *ns = window.nsWindow;
+  NSTableView *table = ((MVList *)[pane valueForKey:@"_steps"]).documentView;
+  MVFlowDetail *room = [pane valueForKey:@"_detail"];
+  NSTextView *detail = room.documentView;
+  // and with a step chosen, the row that names it in the place of the hint
+  for (NSNumber *chosen in @[@NO, @YES]) {
+    if (chosen.boolValue) [table selectRowIndexes:[NSIndexSet indexSetWithIndex:4] byExtendingSelection:NO];
+    [ns setContentSize:NSMakeSize(NSWidth(ns.contentView.frame), 200)];
+    MVPump(0.05);
+    [ns layoutIfNeeded];
+    CGFloat high = NSHeight(ns.contentView.frame);
+    NSRect seen = table.visibleRect;
+    NSRange shown = [table rowsInRect:seen];
+    NSInteger whole = 0;
+    for (NSUInteger row = shown.location; row < NSMaxRange(shown); row++) whole += NSContainsRect(seen, [table rectOfRow:(NSInteger)row]);
+    CGFloat lines = NSHeight(room.contentView.bounds) / MVLineHeight(detail.font);
+    NSInteger last = table.numberOfRows - 1;
+    [table scrollRowToVisible:last];
+    [detail scrollRangeToVisible:NSMakeRange(detail.string.length, 0)];
+    [ns layoutIfNeeded];
+    BOOL ends = NSContainsRect(table.visibleRect, [table rectOfRow:last]) && NSMaxY(detail.visibleRect) >= NSHeight(detail.frame) - 0.5;
+    NSString *name = [NSString stringWithFormat:@"flow: a replay failed, its details open, in %@, %@, in a window as short as it goes: the window is at most 520 points tall, the steps keep a whole row and scroll to their last, the details two lines and scroll to theirs", turkish ? @"Turkish" : @"English", chosen.boolValue ? @"a step chosen" : @"none chosen"];
+    MVCheck(name, high <= 520 && whole >= 1 && lines >= 1.95 && ends, [NSString stringWithFormat:@"window %.0f tall, %ld whole rows of steps, details %.1f lines, both ends reached %d", high, (long)whole, lines, ends]);
+  }
+  [table deselectAll:nil];
+  [window showFlow:recording(YES)];
+  NSView *naming = [pane valueForKey:@"_naming"];
+  BOOL hidden = naming.isHiddenOrHasHiddenAncestor;
+  [ns setContentSize:NSMakeSize(NSWidth(ns.contentView.frame), 200)];
+  MVPump(0.05);
+  [ns layoutIfNeeded];
+  CGFloat high = NSHeight(ns.contentView.frame);
+  // stopped, as Stop leaves it: saved, its line one, and the hint back
+  NSMutableDictionary *saved = [recording(NO) mutableCopy];
+  saved[@"file"] = @"/x/a b.flow";
+  [window showFlow:saved];
+  [ns setContentSize:NSMakeSize(NSWidth(ns.contentView.frame), 200)];
+  MVPump(0.05);
+  [ns layoutIfNeeded];
+  CGFloat stopped = NSHeight(ns.contentView.frame);
+  NSString *name = [NSString stringWithFormat:@"flow: while it records, in %@, the hint on naming a step gives way to its line and is back once it stops, and the window as short as it goes is at most 520 points tall in each", turkish ? @"Turkish" : @"English"];
+  MVCheck(name, hidden && !naming.isHiddenOrHasHiddenAncestor && high <= 520 && stopped <= 520, [NSString stringWithFormat:@"hidden %d, back %d, window %.0f tall recording, %.0f stopped", hidden, !naming.isHiddenOrHasHiddenAncestor, high, stopped]);
+  [ns orderOut:nil];
+  MVTestTurkish(NO);
 }
 
 void MVCheckFlowSpeed(void) {
@@ -237,66 +294,19 @@ void MVSweepFlow(MVWindow *window) {
   [window showPane:MVPaneFlow];
   [window showFlow:on];
   MVSweepLook(window.nsWindow, @"window: flow, recording, where Stop saves it");
+  // stopped: where it saved, and the hint on naming a step, which gives way while it records
+  NSMutableDictionary *saved = [on mutableCopy];
+  saved[@"on"] = @NO;
+  saved[@"file"] = @"/x/a b.flow";
+  [window showFlow:saved];
+  MVSweepLook(window.nsWindow, @"window: flow, saved, the hint on naming a step");
   [window showFlow:longReplay(4)];
   [(NSButton *)MVFindControl(window.inspector.flow, @"replayDetails") performClick:nil];
   MVSweepLook(window.nsWindow, @"window: flow, a replay failed, its details open");
+  MVCheckDetailsRead(@"window: flow, a replay failed, its details open");
   [window showFlow:@{@"on": @NO,
                      @"starting": @NO,
                      @"lines": @[]}];
-}
-
-/// What is under the pointer: its words, what it is, what a click does, its contrast; nothing a tool writes.
-static void checkElement(MVFlowPane *pane) {
-  [pane showElement:@{@"role": @"button",
-                      @"label": @"Send",
-                      @"ref": @"@k3f9",
-                      @"id": @"submit",
-                      @"tap": @"tap id=submit",
-                      @"contrast": @[@"text contrast 2.1:1"]}];
-  NSString *shown = pane.elementShown;
-  MVCheck(@"flow: an element says its words, what it is and what a click does to it", [shown hasPrefix:@"Send | Button · submit | A click taps “Send” | "] && [shown containsString:@"2.1:1"], shown);
-  MVCheck(@"flow: and no ref or line a tool writes", ![shown containsString:@"@k3f9"] && ![shown containsString:@"tap id="], shown);
-  [pane chooseClick:@"copy"];
-  MVCheck(@"flow: a click to copy says what it copies", [pane.elementShown containsString:@"A click copies how to find “Send”"], pane.elementShown);
-  [pane chooseClick:@"touch"];
-  [pane showElement:@{@"role": @"image",
-                      @"label": @"",
-                      @"id": @"logo",
-                      @"tap": @"tap id=logo",
-                      @"contrast": @[],
-                      @"contrastNote": @"the target app is not in front"}];
-  MVCheck(@"flow: an element with no words is named by its id, and a note is said as a sentence", [pane.elementShown isEqual:@"logo | Image | A click taps “logo” | The target app is not in front"], pane.elementShown);
-  [pane showElement:@{@"role": @"text",
-                      @"label": @"Total",
-                      @"tap": @"tap text=Total",
-                      @"contrast": @[],
-                      @"contrastNote": @"Reading contrast"}];
-  MVCheck(@"flow: contrast not yet read says so, and is no pass", [pane.elementShown hasSuffix:@"Reading contrast"], pane.elementShown);
-  [pane showElement:@{@"tap": @"tap x=1 y=2 !coordinates"}];
-  MVCheck(@"flow: a place nothing names says what a click there does", [pane.elementShown isEqual:@"Nothing named here |  | A click taps this point of the screen | "], pane.elementShown);
-}
-
-void MVWordsCut(NSView *view, NSView *pane, NSMutableArray<NSString *> *found) {
-  if (view.isHiddenOrHasHiddenAncestor || [view isKindOfClass:NSTableView.class]) return;
-  // where it stands by its own measure: a label's frame reaches a little past its words on each side
-  NSRect at = view.superview ? [view.superview convertRect:[view alignmentRectForFrame:view.frame] toView:pane] : view.bounds;
-  NSString *words = nil;
-  CGFloat needs = 0;
-  if ([view isKindOfClass:NSButton.class]) {
-    words = ((NSButton *)view).title;
-    needs = view.intrinsicContentSize.width;
-  } else if ([view isKindOfClass:NSTextField.class] && !((NSTextField *)view).editable) {
-    NSTextField *field = (NSTextField *)view;
-    words = field.stringValue;
-    BOOL oneLine = field.maximumNumberOfLines == 1 || !field.cell.wraps;
-    // what its cell needs is a frame, which reaches past the words on each side as far as the frame does: by its own
-    // measure, as `at` is, or a label at just its width read as cut by those sides
-    needs = oneLine ? NSWidth([view alignmentRectForFrame:NSMakeRect(0, 0, [field.cell cellSizeForBounds:NSMakeRect(0, 0, 10000, 100)].width, 100)]) : 0;
-    // wrapped as the cell lays it out, in its whole frame
-    if (!oneLine && [field.cell cellSizeForBounds:NSMakeRect(0, 0, NSWidth(view.frame), 10000)].height > NSHeight(view.frame) + 1) needs = 10000;
-  }
-  if (words.length && (needs > NSWidth(at) + 1 || NSMinX(at) < -0.5 || NSMaxX(at) > NSWidth(pane.bounds) + 0.5)) [found addObject:[NSString stringWithFormat:@"%@ (%.0f of %.0f at %.0f)", words, NSWidth(at), needs, NSMinX(at)]];
-  for (NSView *child in view.subviews) MVWordsCut(child, pane, found);
 }
 
 /// The pane `wide` points wide in each of its states: what is cut in each goes in `found`.
@@ -393,11 +403,13 @@ void MVCheckFlow(void) {
   checkNaming(pane);
   checkReplay(pane);
   checkFailedInSight();
+  checkShortWindow(NO);
+  checkShortWindow(YES);
   [pane show:@{@"on": @NO,
                @"starting": @YES,
                @"lines": @[]}];
   MVCheck(@"flow: a start can't be pressed twice", ![pane.recordTitle isEqual:@"Record"], pane.recordTitle);
-  checkElement(pane);
+  MVCheckFlowElement(pane);
   checkFits();
 
   // a long recording is set and laid out in less than a frame's budget of the main thread

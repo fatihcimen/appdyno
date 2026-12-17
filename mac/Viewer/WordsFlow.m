@@ -62,6 +62,7 @@ const MVWordRow MVWordTableFlow[] = {
     {"Wait for the replay to end, or stop it", "Yeniden oynatmanın bitmesini bekleyin ya da durdurun"},
     {"Stop the recording first", "Önce kaydı durdurun"},
     {"No replay here", "Burada yeniden oynatma yok"},
+    {"What the replay said", "Yeniden oynatmanın söyledikleri"},
     {"Not run on this platform", "Bu platformda çalıştırılmadı"},
     {"Not run", "Çalıştırılmadı"},
     {"Passed in %@ s", "%@ sn'de geçti"},

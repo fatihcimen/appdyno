@@ -61,13 +61,14 @@ NSString *MVStepWords(NSArray *says) {
   NSImageView *_failed;
   NSStackView *_stateRow;
   /// All a failed replay said, as an agent reads it, under Show Details: where in the file, what the screen showed.
-  NSTextField *_detail;
+  MVFlowDetail *_detail;
   NSButton *_details;
   /// While it records, where Stop saves it, in the parent's words.
   NSString *_saves;
   MVSegments *_clicks;
   NSInteger _clickChosen;
   MVList *_steps;
+  NSLayoutConstraint *_stepsLeast;
   NSTextField *_naming, *_name;
   NSView *_nameRow, *_filler;
   /// The file the steps are of, once saved: a name is written there, and a replay runs it.
@@ -118,16 +119,8 @@ NSString *MVStepWords(NSArray *says) {
     _end.preferredMaxLayoutWidth = kWordsWide;
     _end.textColor = MVOrange();
     _details = MVPlaceButton(@"Show Details", @"replayDetails", self, @selector(showDetails:));
-    _detail = MVPaneNote(@"");
-    _detail.font = [NSFont monospacedSystemFontOfSize:11 weight:NSFontWeightRegular];
-    // a screen's list may run long: ten lines stand, and a selection copies all of it
-    _detail.maximumNumberOfLines = 10;
-    _detail.cell.truncatesLastVisibleLine = YES;
-    _detail.preferredMaxLayoutWidth = kWordsWide;
-    _detail.selectable = YES;
+    _detail = [MVFlowDetail new];
     _detail.hidden = YES;
-    // the run's own words, with the file's path and lines: said as it said them
-    MVHoldContent(_detail);
     _steps = [MVList new];
     _steps.accessibilityLabel = MVWord(@"Steps");
     __weak MVFlowPane *weak = self;
@@ -151,6 +144,7 @@ NSString *MVStepWords(NSArray *says) {
     [stack setCustomSpacing:kBetween afterView:said];
     [stack setCustomSpacing:kBetween afterView:pointer];
     [_steps setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
+    (_stepsLeast = [_steps.heightAnchor constraintGreaterThanOrEqualToConstant:0]).active = YES;
     [self show:@{}];
   }
   return self;
@@ -283,8 +277,8 @@ NSString *MVStepWords(NSArray *says) {
   _end.hidden = !_end.stringValue.length;
   NSString *detail = [run[@"state"] isEqual:@"failed"] && [run[@"detail"] isKindOfClass:NSString.class] ? run[@"detail"] : @"";
   // a failure not seen before is shown folded, Show Details a click away
-  if (![detail isEqual:_detail.stringValue]) _detail.hidden = YES;
-  _detail.stringValue = detail;
+  if (![detail isEqual:_detail.said]) _detail.hidden = YES;
+  _detail.said = detail;
   _details.hidden = !detail.length;
   [self sayDetails];
   NSMutableArray<MVRow *> *rows = [NSMutableArray array];
@@ -308,6 +302,15 @@ NSString *MVStepWords(NSArray *says) {
   // the step a replay failed at stands in sight
   if (failed != NSNotFound) [(NSTableView *)_steps.documentView scrollRowToVisible:(NSInteger)failed];
   [self chose:_steps.selected];
+  [self holdSteps];
+}
+
+/// A row of the steps whole, the least the list keeps in a short window, the rest a scroll away: unheld, a replay's
+/// details squeezed it to less than a row in a window 520 points tall, and no scroll brought one clear. Two held a window
+/// 554 points tall with a step chosen, and grew one 452 points tall as a recording showed.
+- (void)holdSteps {
+  CGFloat least = _steps.rows.count ? ceil(NSMaxY([(NSTableView *)_steps.documentView rectOfRow:0])) : 0;
+  if (_stepsLeast.constant != least) _stepsLeast.constant = least;
 }
 
 /// A step chosen is one to name: its field holds the name it has as it is chosen, and what a person types stays while
@@ -315,7 +318,8 @@ NSString *MVStepWords(NSArray *says) {
 - (void)chose:(nullable MVRow *)row {
   // with no step yet, what makes one; with steps, how to name one
   _naming.stringValue = MVWord(_steps.rows.count ? @"Click a step to name it: a measure keeps its numbers by the name." : @"No steps yet. Press Record, then click the device: each click is a step here.");
-  _naming.hidden = _steps.rows.count && (row != nil || _replaying);
+  // one instruction a state: while it records, its line says what Stop does; a failure's details open take its room
+  _naming.hidden = _steps.rows.count && (row != nil || _replaying || _on || !_detail.hidden);
   // an empty list takes no room: what makes a step stands under the heading
   _steps.hidden = !_steps.rows.count;
   _filler.hidden = !_steps.hidden;
@@ -327,8 +331,9 @@ NSString *MVStepWords(NSArray *says) {
 }
 
 - (void)showDetails:(id)sender {
-  _detail.hidden = !_detail.hidden || !_detail.stringValue.length;
+  _detail.hidden = !_detail.hidden || !_detail.said.length;
   [self sayDetails];
+  [self chose:_steps.selected];
 }
 
 - (void)sayDetails {
@@ -424,13 +429,14 @@ NSString *MVStepWords(NSArray *says) {
 /// them, is narrower than 288 points, and words wrapped at 288 there were cut.
 - (void)layout {
   CGFloat wide = NSWidth(self.bounds);
-  NSArray<NSTextField *> *column = @[_state, _end, _detail, _naming], *card = @[_does, _contrast];
+  NSArray<NSTextField *> *column = @[_state, _end, _naming], *card = @[_does, _contrast];
   for (NSTextField *said in [column arrayByAddingObjectsFromArray:card]) {
     CGFloat at = [column containsObject:said] ? wide : wide - 24;
     // the failed line keeps room for its cross
     if (said == _state && !_failed.hidden) at -= _failed.intrinsicContentSize.width + kMarkGap;
     if (wide > 24 && said.preferredMaxLayoutWidth != at) said.preferredMaxLayoutWidth = at;
   }
+  [self holdSteps];
   [super layout];
 }
 
@@ -440,9 +446,4 @@ NSString *MVStepWords(NSArray *says) {
 NSRect MVMarkFrame(NSDictionary *rect, CGSize size) {
   double x = [rect[@"x"] doubleValue], y = [rect[@"y"] doubleValue], w = [rect[@"w"] doubleValue], h = [rect[@"h"] doubleValue];
   return NSMakeRect(x * size.width, (1 - y - h) * size.height, w * size.width, h * size.height);
-}
-
-void MVCopyText(NSString *text, NSPasteboard *board) {
-  [board clearContents];
-  [board setString:text forType:NSPasteboardTypeString];
 }

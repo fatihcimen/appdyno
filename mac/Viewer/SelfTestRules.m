@@ -285,6 +285,7 @@ static BOOL inactive(NSTextField *field) {
 static void labelsOf(NSView *view, NSWindow *window, NSMutableArray<NSDictionary *> *labels, NSMutableArray<NSString *> *stuck) {
   if (view.isHiddenOrHasHiddenAncestor) return;
   if ([view isKindOfClass:NSButton.class] && seenWhole(view)) MVTitleRunLabels((NSButton *)view, window, labels);
+  if ([view isKindOfClass:NSScrollView.class] && seenWhole(view)) MVDetailLabels((NSScrollView *)view, window, labels, stuck);
   BOOL words = [view isKindOfClass:NSTextField.class] && ((NSTextField *)view).stringValue.length;
   if (words && !uncut(view, YES)) [stuck addObject:((NSTextField *)view).stringValue];
   if (words && seenWhole(view)) {

@@ -83,3 +83,8 @@ BOOL MVCopies(NSMenuItem *item, NSTableView *table) {
   return MVCopies(item, self.outlineView);
 }
 @end
+
+void MVCopyText(NSString *text, NSPasteboard *board) {
+  [board clearContents];
+  [board setString:text forType:NSPasteboardTypeString];
+}

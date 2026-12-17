@@ -1,6 +1,8 @@
 // A button's title drawn partly in a colour of the app's own, as a scope's box in Settings' Figma pane says Figma's name
 // after its words: each such run a label of its own beside the sweep's picture, read for contrast as a field's words
-// are. A title wholly in one colour, as each AppKit makes is, is AppKit's to draw, and is not read, as none was.
+// are. A title wholly in one colour, as each AppKit makes is, is AppKit's to draw, and is not read, as none was. And
+// the lines of the Flow pane's details, a text view, read as a label's words are.
+#import "FlowPane.h"
 #import "SelfTest.h"
 
 void MVTitleRunLabels(NSButton *button, NSWindow *window, NSMutableArray<NSDictionary *> *labels) {
@@ -36,6 +38,31 @@ void MVTitleRunLabels(NSButton *button, NSWindow *window, NSMutableArray<NSDicti
                    if (!button.isEnabled) label[@"enabled"] = @NO;
                    [labels addObject:label];
                  }];
+}
+
+void MVDetailLabels(NSScrollView *scroll, NSWindow *window, NSMutableArray<NSDictionary *> *labels, NSMutableArray<NSString *> *stuck) {
+  if (![scroll isKindOfClass:MVFlowDetail.class]) return;
+  NSTextView *text = scroll.documentView;
+  NSLayoutManager *layout = text.layoutManager;
+  NSRect seen = NSInsetRect(text.visibleRect, -0.5, -0.5);
+  CGFloat room = NSHeight(scroll.contentView.bounds);
+  [layout enumerateLineFragmentsForGlyphRange:[layout glyphRangeForTextContainer:text.textContainer]
+                                   usingBlock:^(__unused NSRect rect, NSRect used, __unused NSTextContainer *box, NSRange glyphs, __unused BOOL *stop) {
+                                     NSString *words = [[text.string substringWithRange:[layout characterRangeForGlyphRange:glyphs actualGlyphRange:NULL]] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+                                     NSRect line = NSOffsetRect(used, text.textContainerOrigin.x, text.textContainerOrigin.y);
+                                     if (!words.length) return;
+                                     // taller than the details' room, no scroll of theirs brings it clear
+                                     if (NSHeight(line) > room + 0.5) [stuck addObject:words];
+                                     if (!NSContainsRect(seen, line)) return;
+                                     NSRect at = [text convertRect:line toView:nil];
+                                     [labels addObject:@{@"text": words,
+                                                         @"x": @(NSMinX(at)),
+                                                         @"y": @(NSHeight(window.frame) - NSMaxY(at)),
+                                                         @"w": @(NSWidth(at)),
+                                                         @"h": @(NSHeight(at)),
+                                                         @"size": @(text.font.pointSize),
+                                                         @"bold": @NO}];
+                                   }];
 }
 
 /// A box whose title says its words and then a run in red: the run alone is a label, and every red point drawn stands

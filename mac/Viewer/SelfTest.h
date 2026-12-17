@@ -270,6 +270,13 @@ void MVRulesCheck(void);
 void MVSweepPicture(NSWindow *window, NSString *surface, NSString *variant, NSArray<NSView *> *roots);
 /// Each run of a button's title in a colour of the app's own, as a label of its own beside a picture; and its trial.
 void MVTitleRunLabels(NSButton *button, NSWindow *window, NSMutableArray<NSDictionary *> *labels);
+/// The Flow pane's details, a text view that a person sees as words: each line a label as a field's words are, read for
+/// contrast where it shows whole, and in `stuck` where no scroll of the details brings it clear. No other scroll view's.
+void MVDetailLabels(NSScrollView *scroll, NSWindow *window, NSMutableArray<NSDictionary *> *labels, NSMutableArray<NSString *> *stuck);
+/// The Flow pane's details, a replay failed, met as labels in the picture of `surface` the sweep has just written.
+void MVCheckDetailsRead(NSString *surface);
+/// What is under the pointer in the Flow pane: its words, what it is, what a click does, its contrast; nothing a tool writes.
+void MVCheckFlowElement(MVFlowPane *pane);
 void MVCheckTitleRuns(void);
 /// Each of those pictures its window whole, at its backing scale.
 void MVPicturesCheck(void);
