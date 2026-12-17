@@ -84,6 +84,7 @@
 - Başka bir uygulama öndeyken bir appdyno penceresinde bir listenin satırına ilk tıklama, nereye düşerse düşsün satırı seçer, sözcüklerine bir tıklamanın yaptığı gibi: yanlarına ya da bir uygulamanın simgesine bir tıklama yalnızca appdyno'yu öne getiriyordu. Satırdaki bir düğme, alan ya da anahtar kendi tıklamasını korur; satırın menüsü ve ipucu, VoiceOver'ın sözcüklerinde bulduğu da eskisi gibidir.
 - Loglar panelinde uzun bir logda arama, log yeniden gösterilirken pencereyi artık tutmuyor: log gösterilene kopyalanıyordu ve 2.500 satır pencereyi yarım saniye tutuyordu. Artık bir kenarda yapılıp bütün olarak alınıyor.
 - Veri, Görünümler ve Yapay Zekâ İstemcisi panellerinin anahatlarındaki bir simge artık her görünümde, bir grafiğin gerektirdiği 3:1 ile Denetçi'den ayrılıyor: sistemin ikincil rengini alıyordu, orada yaklaşık 2,5:1. Satırının ayrıntı rengini, seçili bir satırda da seçimin rengini alıyor.
+- Denetçi'nin kenarı sürüklenirken sözcükleri yeniden kayan bir Erişilebilirlik bulgusu ya da Tasarım farkı artık satırının ortasında duruyor: simgesi ve sözcükleri, satırın kazandığı ya da yitirdiği yüksekliğin yarısı kadar, bir satır için 7 nokta, Denetçi genişlerken ortanın üstünde, daralırken altında duruyordu.
 
 ## 1.5.4 - 2026-12-10
 
