@@ -200,6 +200,10 @@ static CGFloat shortest(MVWindow *window, MVDataPane *pane, NSString *state, NSM
   NSMutableArray<NSString *> *missed = [NSMutableArray array];
   unseen(pane, missed);
   MVWordsCut(pane, pane, missed);
+  // the App Group's choice gives way, cut in its middle, as checkLongGroup has it: the walk reads it as cut words
+  NSPopUpButton *box = [pane valueForKey:@"_containers"];
+  NSString *choice = [box.titleOfSelectedItem stringByAppendingString:@" ("];
+  if (box.lineBreakMode == NSLineBreakByTruncatingMiddle && [box.toolTip isEqual:box.titleOfSelectedItem]) [missed filterUsingPredicate:[NSPredicate predicateWithFormat:@"NOT SELF BEGINSWITH %@", choice]];
   MVOutline *tree = [pane valueForKey:@"_tree"];
   MVDataGrid *grid = [pane valueForKey:@"_grid"];
   NSTextView *text = [pane valueForKey:@"_text"];
@@ -285,10 +289,35 @@ static void checkShort(void) {
   MVCheck(@"data: the pane asks no more than 520 pt of height, and every control stays reachable at that height, in English and Turkish", most <= kAsksHigh, [found componentsJoinedByString:@"; "]);
 }
 
+/// In Turkish, an app in an App Group of a long name: the Inspector keeps its least width, the choice's title giving way, and
+/// the name is whole under the pointer and in its menu.
+static void checkLongGroup(void) {
+  MVTestTurkish(YES);
+  MVWindow *window = dataWindow();
+  MVDataPane *pane = window.inspector.data;
+  NSString *group = @"group.com.example.shopping.widgets.shared";
+  [pane show:@{@"op": @"answer",
+               @"name": @"data",
+               @"part": @"files",
+               @"app": @"dev.app",
+               @"groups": @[group],
+               @"entries": @[]}];
+  NSPopUpButton *box = [pane valueForKey:@"_containers"];
+  [box selectItemAtIndex:1];
+  [box sendAction:box.action to:box.target];
+  [window.nsWindow layoutIfNeeded];
+  NSString *whole = MVFormat(@"App Group %@", @[group]);
+  CGFloat wide = NSWidth(window.inspector.frame);
+  MVCheck(@"data: in Turkish, an app in an App Group of a long name leaves the Inspector at 320 points, the name whole under the pointer and in the menu", wide <= MVInspectorWidth + 0.5 && [box.toolTip isEqual:whole] && [box.itemTitles containsObject:whole] && !box.isHiddenOrHasHiddenAncestor, [NSString stringWithFormat:@"Inspector %.0f, choice %.0f of %.0f; tooltip %@; menu %@", wide, NSWidth(box.frame), box.intrinsicContentSize.width, box.toolTip, [box.itemTitles componentsJoinedByString:@" | "]]);
+  [window.nsWindow orderOut:nil];
+  MVTestTurkish(NO);
+}
+
 void MVCheckDataBig(MVWindow *window, MVDataPane *pane) {
   checkBigTree(window, pane);
   checkBigGrid(window, pane);
   checkCsv(window, pane);
   checkWrites(pane);
   checkShort();
+  checkLongGroup();
 }

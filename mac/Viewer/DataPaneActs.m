@@ -196,6 +196,11 @@
   _containers.target = self;
   _containers.action = @selector(containerChosen:);
   _containers.hidden = YES;
+  // a group's long name gives way to the Inspector's width, cut in its middle, its ends being what tells one from another,
+  // and whole under the pointer and in the menu: in Turkish, "Uygulama Grubu" and a name of 41 letters held the Inspector
+  // at 459 points
+  _containers.lineBreakMode = NSLineBreakByTruncatingMiddle;
+  [_containers setContentCompressionResistancePriority:NSLayoutPriorityFittingSizeCompression - 1 forOrientation:NSLayoutConstraintOrientationHorizontal];
   return _containers;
 }
 
@@ -210,9 +215,11 @@
     _containers.lastItem.representedObject = group;
   }
   [_containers selectItemAtIndex:MAX(0, [_containers indexOfItemWithRepresentedObject:m[@"app"]])];
+  _containers.toolTip = _containers.titleOfSelectedItem;
 }
 
 - (void)containerChosen:(NSPopUpButton *)sender {
+  sender.toolTip = sender.titleOfSelectedItem;
   MVPaneSend(self, @{@"op": @"control", @"name": @"dataRead", @"part": @[@"files", @"prefs", @"sql"][self.part], @"group": sender.selectedItem.representedObject ?: @""});
 }
 
