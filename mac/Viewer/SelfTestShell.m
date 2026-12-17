@@ -419,6 +419,9 @@ static void checkBareTitle(void) {
   [hub.room.window orderOut:nil];
 }
 
+/// A choice's sections: SelfTestSegments.m's.
+void MVCheckSegments(void);
+
 void MVCheckShell(void) {
   checkStoppedWords();
   checkOneName();
@@ -431,6 +434,7 @@ void MVCheckShell(void) {
   checkLine();
   MVCheckActivity();
   checkTabs();
+  MVCheckSegments();
   checkPlaces();
   checkGoneAnotherWay();
 }

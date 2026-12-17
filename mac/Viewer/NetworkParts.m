@@ -1,11 +1,11 @@
-// Small parts of the Network pane, each a control of the house: a button that is a symbol, a choice of one section among
-// a few, and the field that narrows a list with its scope beside it. Each is found by a name a real click finds, says
-// what it is to a screen reader, and keeps its own ink in a window behind others.
+// Small parts of the Network pane, each a control of the house: a button that is a symbol, and the field that narrows a
+// list with its scope beside it. Each is found by a name a real click finds, says what it is to a screen reader, and
+// keeps its own ink in a window behind others.
 #import "Place.h"
 #import "Window.h"
 #import "Words.h"
 
-static const double kBand = 28, kSmallBand = 24, kSymbolSide = 24, kTrack = 0.09, kChipRound = 11, kChipHigh = 22;
+static const double kSymbolSide = 24, kTrack = 0.09, kChipRound = 11, kChipHigh = 22;
 
 @implementation MVSymbolButton {
   NSString *_symbol;
@@ -69,132 +69,6 @@ static const double kBand = 28, kSmallBand = 24, kSymbolSide = 24, kTrack = 0.09
 
 - (NSSize)intrinsicContentSize {
   return NSMakeSize(kSymbolSide, kSymbolSide);
-}
-
-@end
-
-/// One section of a choice: its name, and how many it holds where that is known.
-@interface MVSegmentButton : MVBarButton
-@property(nonatomic) BOOL chosen, small;
-@property(nonatomic, copy, nullable) NSString *count;
-@end
-
-@implementation MVSegmentButton
-
-- (void)setChosen:(BOOL)chosen {
-  _chosen = chosen;
-  self.needsDisplay = YES;
-}
-
-- (void)setCount:(NSString *)count {
-  _count = [count copy];
-  self.needsDisplay = YES;
-}
-
-- (NSAttributedString *)words {
-  CGFloat size = _small ? 12 : 13;
-  NSMutableAttributedString *words = [[NSMutableAttributedString alloc] initWithString:self.title attributes:@{NSFontAttributeName: [NSFont systemFontOfSize:size weight:_chosen ? NSFontWeightSemibold : NSFontWeightMedium], NSForegroundColorAttributeName: _chosen ? MVInkColor() : MVQuietColor()}];
-  if (_count.length) [words appendAttributedString:[[NSAttributedString alloc] initWithString:[@"  " stringByAppendingString:_count] attributes:@{NSFontAttributeName: [NSFont monospacedDigitSystemFontOfSize:11 weight:NSFontWeightRegular], NSForegroundColorAttributeName: MVQuietColor()}]];
-  return words;
-}
-
-- (void)drawRect:(NSRect)dirty {
-  if (_chosen) {
-    NSRect pill = NSInsetRect(self.bounds, 2, 2);
-    [[NSColor colorWithWhite:1 alpha:MVIsDark(self.effectiveAppearance) ? 0.16 : 0.8] setFill];
-    [[NSBezierPath bezierPathWithRoundedRect:pill xRadius:NSHeight(pill) / 2 yRadius:NSHeight(pill) / 2] fill];
-  }
-  NSAttributedString *words = self.words;
-  NSSize size = words.size;
-  [words drawAtPoint:NSMakePoint(round(NSMidX(self.bounds) - size.width / 2), round(NSMidY(self.bounds) - size.height / 2))];
-}
-
-- (NSSize)intrinsicContentSize {
-  return NSMakeSize(ceil(self.words.size.width) + 16, _small ? kSmallBand : kBand);
-}
-
-- (NSAccessibilityRole)accessibilityRole {
-  return NSAccessibilityRadioButtonRole;
-}
-
-- (id)accessibilityValue {
-  return @(_chosen);
-}
-
-- (NSString *)accessibilityLabel {
-  return _count.length ? [NSString stringWithFormat:@"%@, %@", self.title, _count] : self.title;
-}
-
-@end
-
-@implementation MVSegments {
-  NSArray<MVSegmentButton *> *_buttons;
-}
-
-- (instancetype)initWithNames:(NSArray<NSString *> *)names titles:(NSArray<NSString *> *)titles small:(BOOL)small {
-  if ((self = [super initWithFrame:NSZeroRect])) {
-    NSMutableArray<MVSegmentButton *> *buttons = [NSMutableArray array];
-    [names enumerateObjectsUsingBlock:^(NSString *name, NSUInteger at, __unused BOOL *stop) {
-      MVSegmentButton *button = MVMadeButton(MVSegmentButton.class, MVWord(titles[at]), self, @selector(pressed:));
-      button.identifier = name;
-      button.bordered = NO;
-      button.tag = (NSInteger)at;
-      button.small = small;
-      button.chosen = at == 0;
-      [buttons addObject:button];
-    }];
-    _buttons = buttons;
-    NSStackView *row = [NSStackView stackViewWithViews:buttons];
-    row.distribution = NSStackViewDistributionFillEqually;
-    row.spacing = 0;
-    // as wide as the pane gives it, each section an equal share
-    [row setHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
-    for (NSView *button in buttons) [button setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
-    row.translatesAutoresizingMaskIntoConstraints = NO;
-    [self addSubview:row];
-    self.wantsLayer = YES;
-    self.layer.cornerRadius = (small ? kSmallBand : kBand) / 2;
-    [NSLayoutConstraint activateConstraints:@[
-      [self.heightAnchor constraintEqualToConstant:small ? kSmallBand : kBand],
-      [row.topAnchor constraintEqualToAnchor:self.topAnchor],
-      [row.bottomAnchor constraintEqualToAnchor:self.bottomAnchor],
-      [row.leadingAnchor constraintEqualToAnchor:self.leadingAnchor],
-      [row.trailingAnchor constraintEqualToAnchor:self.trailingAnchor],
-    ]];
-    self.accessibilityRole = NSAccessibilityRadioGroupRole;
-  }
-  return self;
-}
-
-- (BOOL)wantsUpdateLayer {
-  return YES;
-}
-
-- (void)updateLayer {
-  self.layer.backgroundColor = MVRule(kTrack).CGColor;
-}
-
-- (BOOL)isAccessibilityElement {
-  return YES;
-}
-
-- (void)setChosen:(NSInteger)chosen {
-  _chosen = chosen;
-  for (MVSegmentButton *button in _buttons) button.chosen = button.tag == chosen;
-}
-
-- (void)setCount:(nullable NSString *)count at:(NSInteger)at {
-  if (at >= 0 && at < (NSInteger)_buttons.count) _buttons[(NSUInteger)at].count = count;
-}
-
-- (void)setShown:(BOOL)shown at:(NSInteger)at {
-  if (at >= 0 && at < (NSInteger)_buttons.count) _buttons[(NSUInteger)at].hidden = !shown;
-}
-
-- (void)pressed:(NSButton *)sender {
-  if (sender.tag == _chosen) return;
-  self.chosen = sender.tag;
-  if (self.onChoose) self.onChoose(sender.tag);
 }
 
 @end
