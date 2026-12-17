@@ -87,7 +87,14 @@ void MVCheckTips(void) {
     return hub.tipShown != nil;
   });
   MVCheck(@"tips: a report written, the tip of Open… waits out a sheet, then stands", held && came && [hub.tipShown isEqual:@"open"], [NSString stringWithFormat:@"sheet %d, held %d, %@", sheet, held, hub.tipShown]);
-  [hub closeTip:nil];
+  // VoiceOver meets its close button's cell, which carries its role, its words and its press as read from another process
+  close = MVFindControl(window.contentView, @"tipClose");
+  NSCell *heard = close.cell;
+  BOOL named = [heard.accessibilityRole isEqual:NSAccessibilityButtonRole] && [heard.accessibilityLabel isEqual:MVWord(@"Close Tip")];
+  NSString *both = [NSString stringWithFormat:@"its cell %@ “%@”, the control %@ “%@”", heard.accessibilityRole, heard.accessibilityLabel, close.accessibilityRole, close.accessibilityLabel];
+  [heard accessibilityPerformPress];
+  MVCheck(@"tips: VoiceOver hears its close button as a button named Close Tip, and its press puts it away for good", named && !hub.tipShown && !MVTipMayShow(@"open"), [NSString stringWithFormat:@"%@; shown after its press: %@", both, hub.tipShown]);
+  if (hub.tipShown) [hub closeTip:nil];
   MVFirstRunToday(day(3));
   [hub show:@{@"devices": devices(8)}];
   MVPump(0.2);
