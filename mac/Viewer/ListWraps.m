@@ -271,16 +271,26 @@ static NSDictionary *beneathAttributes(void) {
 
 /// A line beneath that wraps takes the lines its column's width gives it: a list told its rows before it stood, as a pane
 /// told what it shows before it first shows, measured each at AppKit's first width, 112 points, and kept 200 findings'
-/// rows seven lines too tall. Each is asked its height again as the width changes, and a row shown is made anew, as its
-/// words wrap at the width of when it was made.
+/// rows seven lines too tall. Each is asked its height again as the width changes, and a row shown keeps its cell, told
+/// the width its words wrap at now: made anew here, the cell took its row's new height while the row still stood at the
+/// old, and the row's resize then carried it by the difference, its mark and words 7 points off the row's middle.
 - (void)tableViewColumnDidResize:(NSNotification *)notification {
   NSTableView *table = _table;
-  NSIndexSet *wrapping = _lines ? nil : [_rows indexesOfObjectsPassingTest:^BOOL(MVRow *row, __unused NSUInteger at, __unused BOOL *stop) {
+  NSArray<MVRow *> *rows = _rows;
+  NSIndexSet *wrapping = _lines ? nil : [rows indexesOfObjectsPassingTest:^BOOL(MVRow *row, __unused NSUInteger at, __unused BOOL *stop) {
     return row.wraps && row.detail.length;
   }];
   if (!wrapping.count) return;
-  NSIndexSet *made = [wrapping indexesPassingTest:^BOOL(NSUInteger at, __unused BOOL *stop) {
-    return [table viewAtColumn:0 row:(NSInteger)at makeIfNecessary:NO] != nil;
+  NSMutableIndexSet *made = [NSMutableIndexSet indexSet];
+  [wrapping enumerateIndexesUsingBlock:^(NSUInteger at, __unused BOOL *stop) {
+    NSView *cell = [table viewAtColumn:0 row:(NSInteger)at makeIfNecessary:NO];
+    // one with a button, a dot or a tile is its fields, laid out for the width of when it was made: made anew
+    if (![cell isKindOfClass:MVWrapCell.class]) {
+      if (cell) [made addIndex:at];
+      return;
+    }
+    ((MVWrapCell *)cell).wrapWide = MVWrapWidth(table, rows[at]);
+    cell.needsDisplay = YES;
   }];
   [NSAnimationContext beginGrouping];
   NSAnimationContext.currentContext.duration = 0;
