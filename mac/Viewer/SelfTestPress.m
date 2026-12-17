@@ -88,14 +88,12 @@ double MVPressOwnMs(void (^press)(void), double *_Nullable whole, NSUInteger *_N
 }
 @end
 
-/// What VoiceOver meets for `control`, walking from its window: the control or its cell, or the segment with `words`.
-static id _Nullable metFor(id element, NSControl *control, NSString *_Nullable words) {
-  NSString *title = MVAnswer(element, @selector(accessibilityTitle), NSString.class) ?: MVAnswer(element, @selector(accessibilityLabel), NSString.class);
-  if (words ? [title isEqual:words] && element != control && element != control.cell : element == control || element == control.cell) return element;
-  for (id child in MVAnswer(element, @selector(accessibilityChildren), NSArray.class)) {
-    id met = metFor(child, control, words);
-    if (met) return met;
-  }
+/// What VoiceOver presses for `control`: the control, a fold's own press among what it carries; or the segment with
+/// `words`, which its cell carries, where the window's walk meets it.
+static id _Nullable pressedOf(NSControl *control, NSString *_Nullable words) {
+  if (!words) return control;
+  for (id child in MVAnswer(control.cell, @selector(accessibilityChildren), NSArray.class))
+    if ([(MVAnswer(child, @selector(accessibilityTitle), NSString.class) ?: MVAnswer(child, @selector(accessibilityLabel), NSString.class)) isEqual:words]) return child;
   return nil;
 }
 
@@ -114,8 +112,8 @@ static NSEvent *space(NSWindow *window, NSEventType type) {
 static void pressBy(NSControl *control, NSString *_Nullable words, BOOL voiceover) {
   NSWindow *window = control.window;
   if (voiceover) {
-    id met = metFor(window, control, words);
-    if ([met respondsToSelector:@selector(accessibilityPerformPress)]) ((BOOL (*)(id, SEL))objc_msgSend)(met, @selector(accessibilityPerformPress));
+    id pressed = pressedOf(control, words);
+    if ([pressed respondsToSelector:@selector(accessibilityPerformPress)]) ((BOOL (*)(id, SEL))objc_msgSend)(pressed, @selector(accessibilityPerformPress));
     return;
   }
   [window makeFirstResponder:control];
@@ -144,7 +142,12 @@ static NSString *pressedTwice(NSControl *control, NSString *_Nullable words, BOO
   [NSRunLoop.mainRunLoop addTimer:frames forMode:NSRunLoopCommonModes];
   double held = 0;
   NSUInteger waits = 0;
+  BOOL wasOpen = control.isAccessibilityExpanded;
   MVPressOwnMs(^{ pressBy(control, words, voiceover); }, &held, &waits, NULL);
+  // a fold is heard as a triangle that turns, as read from another process: its role and its turning carried by the
+  // control, its subrole by its cell
+  BOOL fold = [control isKindOfClass:MVFoldButton.class], turned = control.isAccessibilityExpanded != wasOpen;
+  BOOL heard = !fold || ([control.accessibilityRole isEqual:NSAccessibilityDisclosureTriangleRole] && [control.cell.accessibilitySubrole isEqual:NSAccessibilityToggleSubrole] && turned);
   double end = MVNowMs();
   [frames invalidate];
   MVPump(0.05);
@@ -178,8 +181,8 @@ static NSString *pressedTwice(NSControl *control, NSString *_Nullable words, BOO
   BOOL ended = came && (!keyedWaits || keyed < typedAt - pressAt + kKeyEndsMs);
   // sent at least once: a section chosen again is not chosen anew
   BOOL acted = ground.sent > sent;
-  *ok = *ok && acted && shown && gap < kFrameGapMs && ended && own < kPressOwnMs;
-  return [NSString stringWithFormat:@"%@%@ %@: sent %lu, AppKit waited %lu times in %.1f ms, %@, %lu frames, %.1f ms apart at most; a key typed at %.1f ms ended it in %.1f ms, kept and taken %.1f ms after it came; its own work %.1f ms", NSStringFromClass(control.class), words ? [@" " stringByAppendingString:words] : @"", voiceover ? @"VoiceOver" : @"key", (unsigned long)(ground.sent - sent), (unsigned long)waits, held, shown ? @"shown" : @"not shown", (unsigned long)tick.drawn.count, gap, typedAt - pressAt, keyed, took, own];
+  *ok = *ok && acted && shown && heard && gap < kFrameGapMs && ended && own < kPressOwnMs;
+  return [NSString stringWithFormat:@"%@%@ %@:%@ sent %lu, AppKit waited %lu times in %.1f ms, %@, %lu frames, %.1f ms apart at most; a key typed at %.1f ms ended it in %.1f ms, kept and taken %.1f ms after it came; its own work %.1f ms", NSStringFromClass(control.class), words ? [@" " stringByAppendingString:words] : @"", voiceover ? @"VoiceOver" : @"key", fold ? [NSString stringWithFormat:@" heard as %@ %@, its cell %@ %@, %@;", control.accessibilityRole, control.accessibilitySubrole, control.cell.accessibilityRole, control.cell.accessibilitySubrole, turned ? @"turned" : @"not turned"] : @"", (unsigned long)(ground.sent - sent), (unsigned long)waits, held, shown ? @"shown" : @"not shown", (unsigned long)tick.drawn.count, gap, typedAt - pressAt, keyed, took, own];
 }
 
 /// Each kind of button, as the app makes it, sending to `ground`, and after them the words VoiceOver finds a segment by.
@@ -237,9 +240,6 @@ void MVCheckPressSpeed(void) {
       BOOL ok = YES;
       NSMutableArray<NSString *> *said = [NSMutableArray array];
       for (NSControl *control in controls) {
-        // open: VoiceOver's press on the fold is not shown. It meets the fold's cell, which AppKit holds a tenth of a
-        // second before it turns, drawing nothing; it comes back into this check with the fix
-        if (voiceover.boolValue && [control isKindOfClass:MVFoldButton.class]) continue;
         if (![control isKindOfClass:NSControl.class]) {
           ok = NO;
           [said addObject:@"one not made"];
