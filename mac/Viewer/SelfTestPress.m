@@ -16,7 +16,7 @@
 static const double kPressOwnMs = 16;
 /// Frames keep drawing through AppKit's wait: none further apart than two of a 60 Hz display's.
 static const double kFrameGapMs = 2000.0 / 60;
-/// A key typed this long into a press, which ends AppKit's wait within `kKeyEndsMs`.
+/// A key typed this long into a press, which ends AppKit's wait within `kKeyEndsMs` of when it is typed.
 static const double kKeyAtMs = 30, kKeyEndsMs = 10;
 
 typedef NSEvent *_Nullable (*MVNextEvent)(id, SEL, NSEventMask, NSDate *_Nullable, NSRunLoopMode, BOOL);
@@ -168,17 +168,18 @@ static NSString *pressedTwice(NSControl *control, NSString *_Nullable words, BOO
   [NSRunLoop.mainRunLoop addTimer:typed forMode:NSRunLoopCommonModes];
   double keyed = 0;
   NSUInteger keyedWaits = 0;
-  double own = MVPressOwnMs(^{ pressBy(control, words, voiceover); }, &keyed, &keyedWaits, NULL);
+  // the key's timer may fire late: the end is judged from when the key was typed
+  double pressAt = MVNowMs(), own = MVPressOwnMs(^{ pressBy(control, words, voiceover); }, &keyed, &keyedWaits, NULL);
   // the key kept for after the press, taken here where no other window of the run gets it
   NSEvent *kept = [NSApp nextEventMatchingMask:NSEventMaskKeyDown untilDate:[NSDate dateWithTimeIntervalSinceNow:0.5] inMode:NSDefaultRunLoopMode dequeue:YES];
   [typed invalidate];
   BOOL came = [kept.characters isEqual:@"a"];
   double took = came ? MVNowMs() - typedAt : -1;
-  BOOL ended = came && (!keyedWaits || keyed < kKeyAtMs + kKeyEndsMs);
+  BOOL ended = came && (!keyedWaits || keyed < typedAt - pressAt + kKeyEndsMs);
   // sent at least once: a section chosen again is not chosen anew
   BOOL acted = ground.sent > sent;
   *ok = *ok && acted && shown && gap < kFrameGapMs && ended && own < kPressOwnMs;
-  return [NSString stringWithFormat:@"%@%@ %@: sent %lu, AppKit waited %lu times in %.1f ms, %@, %lu frames, %.1f ms apart at most; a key ended it in %.1f ms, kept and taken %.1f ms after it came; its own work %.1f ms", NSStringFromClass(control.class), words ? [@" " stringByAppendingString:words] : @"", voiceover ? @"VoiceOver" : @"key", (unsigned long)(ground.sent - sent), (unsigned long)waits, held, shown ? @"shown" : @"not shown", (unsigned long)tick.drawn.count, gap, keyed, took, own];
+  return [NSString stringWithFormat:@"%@%@ %@: sent %lu, AppKit waited %lu times in %.1f ms, %@, %lu frames, %.1f ms apart at most; a key typed at %.1f ms ended it in %.1f ms, kept and taken %.1f ms after it came; its own work %.1f ms", NSStringFromClass(control.class), words ? [@" " stringByAppendingString:words] : @"", voiceover ? @"VoiceOver" : @"key", (unsigned long)(ground.sent - sent), (unsigned long)waits, held, shown ? @"shown" : @"not shown", (unsigned long)tick.drawn.count, gap, typedAt - pressAt, keyed, took, own];
 }
 
 /// Each kind of button, as the app makes it, sending to `ground`, and after them the words VoiceOver finds a segment by.
