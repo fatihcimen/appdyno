@@ -58,6 +58,8 @@ describe('a parallel run', () => {
     // a shell's own, as a person's may name a file that is gone: the run's lanes go by what the run was given
     vi.stubEnv('APPDYNO_SECRETS_FILE', join(dir, 'not-there'));
     vi.stubEnv('APPDYNO_SECRETS', '');
+    // a run on GitHub's runners writes its failures as annotations too, the last line among them
+    vi.stubEnv('GITHUB_ACTIONS', '');
     given = [];
     out = [];
     vi.spyOn(console, 'log').mockImplementation((line: string) => out.push(line));

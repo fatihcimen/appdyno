@@ -12,6 +12,7 @@ import {
 import { DEFAULT_POLICY, ServerContext } from '@appdyno/ops';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { SCREENS } from '@appdyno/testing/fake-screens.js';
+import { asHost } from '@appdyno/testing/fake-host.js';
 import { DESIGN_SAY, windowDesign } from '../src/window-design.js';
 
 /** A login frame in dp: a title, a button whose words stand inside it, and a link under it. */
@@ -31,6 +32,9 @@ SCREENS['design-window'] = [
   { c: 'android.widget.Button', t: 'Sign in', b: [72, 1854, 1008, 2004] },
   { t: 'Forgot password?', b: [72, 2100, 672, 2160] },
 ];
+
+// a token is kept in a Mac's Keychain alone: the pane is the Mac's, wherever its test runs
+asHost('darwin');
 
 const KEY = 'AbCdEf1234567890';
 const TOKEN = 'figd_test-token-of-this-window-0123456789';

@@ -14,6 +14,8 @@ function shell() {
         if (e) reject(new Error(e.message, { cause: e }));
         else resolve(out);
       });
+      // a command that reads nothing may be gone before its input is written, as Linux's quick sh is
+      child.stdin?.on('error', () => undefined);
       child.stdin?.end(input ?? '');
     });
   return {
