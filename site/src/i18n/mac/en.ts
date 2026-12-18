@@ -12,7 +12,7 @@ export const en = {
   download: 'Download for Mac',
   needs: 'Apple silicon, macOS 13.5 or newer. It carries its own Node.',
   clients: 'Then choose Add to All AI Clients in its menu bar, and restart the client.',
-  hub: 'The hub in its dark look: an iPhone 17 Pro simulator live in the shop example’s list while an AI client scrolls it, AI client driving in its toolbar, and the Performance pane reading the picture at 56 frames a second, CPU at 57 % and memory at 57 MB.',
+  hub: 'The hub in its dark look: an iPhone 17 Pro simulator live in the shop example’s list while an AI client scrolls it, AI client driving in its toolbar, and the Performance pane reading the picture at 59 frames a second, CPU at 37 % and memory at 56 MB.',
   hubSource: 'The hub as the README shows it, taken on a live simulator.',
   network: {
     title: 'The app’s network, a request at a time',

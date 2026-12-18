@@ -14,7 +14,7 @@ export const tr: MacWords = {
   download: 'Mac için indirin',
   needs: 'Apple silicon, macOS 13.5 ya da daha yenisi. Kendi Node’unu taşır.',
   clients: 'Sonra menü çubuğundan Add to All AI Clients’ı seçin ve istemciyi yeniden başlatın.',
-  hub: 'Hub karanlık görünümünde: bir yapay zekâ istemcisi kaydırırken alışveriş örneğinin listesinde canlı bir iPhone 17 Pro simulator’ı, araç çubuğunda Yapay zekâ yönetiyor; Performans paneli görüntüyü saniyede 43 karede, CPU’yu %25’te, belleği 56 MB’ta okuyor.',
+  hub: 'Hub karanlık görünümünde: bir yapay zekâ istemcisi kaydırırken alışveriş örneğinin listesinde canlı bir iPhone 17 Pro simulator’ı, araç çubuğunda Yapay zekâ yönetiyor; Performans paneli görüntüyü saniyede 46 karede, CPU’yu %39’da, belleği 56 MB’ta okuyor.',
   hubSource: 'README’nin gösterdiği hub, canlı bir simulator’da alındı.',
   network: {
     title: 'Uygulamanın ağı, istek istek',

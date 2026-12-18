@@ -50,7 +50,7 @@ export const RECORDINGS = {
   hub: {
     files: { en: '/docs/images/hub.webp', tr: '/docs/images/hub.tr.webp' },
     shownIn: "the home page's Mac band, the Mac page's first picture",
-    recorded: 'appdyno 1.6.0, an iPhone 17 Pro simulator on iOS 27.2, 2026-12-18',
+    recorded: 'appdyno 1.6.0, an iPhone 17 Pro simulator on iOS 27.2, 2026-12-19',
     refresh: 're-record at release',
   },
 } as const;

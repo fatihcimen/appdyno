@@ -119,7 +119,7 @@ Her türün her cihazdaki durumu ve neyin nerede denendiği: [Push bildirimleri]
 
 ### Canlı pencere ve hub
 
-<img src="docs/images/hub.tr.webp" width="100%" alt="Karanlık görünümüyle hub: bir yapay zekâ istemcisi kaydırırken alışveriş örneğinin listesinde canlı bir iPhone 17 Pro simulator'ı, araç çubuğunda Yapay zekâ yönetiyor; Performans paneli görüntüyü saniyede 43 kare, CPU'yu %25, belleği 56 MB olarak okuyor">
+<img src="docs/images/hub.tr.webp" width="100%" alt="Karanlık görünümüyle hub: bir yapay zekâ istemcisi kaydırırken alışveriş örneğinin listesinde canlı bir iPhone 17 Pro simulator'ı, araç çubuğunda Yapay zekâ yönetiyor; Performans paneli görüntüyü saniyede 46 kare, CPU'yu %39, belleği 56 MB olarak okuyor">
 
 `appdyno hub`, bu Mac'teki bütün cihazları tek pencerede açar. Ajan bir cihazı kullanırken siz de fare ve klavyeyle kullanabilirsiniz. Performans paneli kareleri, CPU'yu ve belleği anında okur. Yapay Zekâ İstemcileri, bu Mac'teki her MCP istemcisini gerçek durumuyla gösterir ve appdyno'yu ona ekler. Telefon kabloyla bağlanır; `appdyno pair` ile bir kez eşleştirildikten sonra Wi-Fi ile de. Ayrıntılar: [Pencere ve hub](docs/reference/mirror.tr.md).
 

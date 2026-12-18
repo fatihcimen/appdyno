@@ -119,7 +119,7 @@ Until APNs is set up, a real iPhone takes no push, and the answer says so. FCM's
 
 ### The live window and the hub
 
-<img src="docs/images/hub.webp" width="100%" alt="The hub in its dark look: an iPhone 17 Pro simulator live in the shop example's list while an AI client scrolls it, AI client driving in its toolbar, and the Performance pane reading the picture at 56 frames a second, CPU at 57 % and memory at 57 MB">
+<img src="docs/images/hub.webp" width="100%" alt="The hub in its dark look: an iPhone 17 Pro simulator live in the shop example's list while an AI client scrolls it, AI client driving in its toolbar, and the Performance pane reading the picture at 59 frames a second, CPU at 37 % and memory at 56 MB">
 
 `appdyno hub` opens every device on this Mac in one window, driven by mouse and keyboard while an agent drives it too. Its Performance pane reads frames, CPU and memory as they happen. AI Clients shows each MCP client on this Mac as it truly stands, and adds appdyno to it. A phone joins by cable, or by Wi-Fi once paired with `appdyno pair`. See [The window and the hub](docs/reference/mirror.md).
 
