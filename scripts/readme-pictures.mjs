@@ -15,7 +15,8 @@
 //   site      the site's pictures of the Network window (site/src/components/mac/pictures.ts), from the viewer's own
 //             sweep: from APPDYNO_SWEEP_LOOK where it names one already made, else made into <folder>/sweep
 //   social    the repository's card and the site's share cards, drawn from the new hub picture
-//   delete    the simulator, by its id in <folder>/udid
+//   delete    the simulator the device step made in this same run, by the id simctl gave it: one an earlier run made
+//             is kept, and its id said
 // Each step that starts a device or builds goes through the Mac's heavy slot where there is one. A picture taken over
 // a 1-minute load of 8 is taken again; the load each was taken at is in its JSON. What changes then is read by eye: the
 // READMEs' alt text, the site's words for the hub and the shop's calls (site/src/shop.ts, which the cut step prints),
@@ -125,9 +126,14 @@ function build() {
   ]);
 }
 
+/** The simulator this run made: the one alone its delete step deletes. */
+let made = '';
+
 function device() {
-  if (!existsSync(udidFile))
-    writeFileSync(udidFile, run('xcrun', ['simctl', 'create', NAME, TYPE, RUNTIME]));
+  if (!existsSync(udidFile)) {
+    made = run('xcrun', ['simctl', 'create', NAME, TYPE, RUNTIME]).trim();
+    writeFileSync(udidFile, made);
+  }
   const id = udid();
   const state = run('xcrun', ['simctl', 'list', 'devices', id]);
   if (!state.includes('(Booted)')) run('xcrun', ['simctl', 'boot', id]);
@@ -339,13 +345,16 @@ function social() {
 }
 
 function remove() {
-  const id = udid();
+  if (!made || made !== udid()) {
+    console.log(`kept ${udid()}: an earlier run made it, not this one`);
+    return;
+  }
   // shut down already, where a step ended so
-  const booted = run('xcrun', ['simctl', 'list', 'devices', 'booted']).includes(id);
-  if (booted) run('xcrun', ['simctl', 'shutdown', id]);
-  run('xcrun', ['simctl', 'delete', id]);
+  const booted = run('xcrun', ['simctl', 'list', 'devices', 'booted']).includes(made);
+  if (booted) run('xcrun', ['simctl', 'shutdown', made]);
+  run('xcrun', ['simctl', 'delete', made]);
   unlinkSync(udidFile);
-  console.log(`deleted ${id}`);
+  console.log(`deleted ${made}`);
 }
 
 /** @type {Record<string, () => void>} */

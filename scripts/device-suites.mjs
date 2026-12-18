@@ -52,6 +52,7 @@ export const MEASURING = [
   'mirror.record',
   'perf',
   'perf-compare',
+  'readme-pictures',
   'start-info',
   'timeline',
   'vitals',
