@@ -6,6 +6,7 @@
 #import "DataPane.h"
 #import "FirstRun.h"
 #import "HubParts.h"
+#import "List.h"
 #import "Place.h"
 #import "SelfTest.h"
 #import "SelfTestSweepRules.h"
@@ -164,6 +165,24 @@ static void sweepHub(NSAppearanceName appearance, NSSize size) {
   MVPump(0.1);
   look(window, @"welcome");
   [hub skipWelcome:nil];
+  // devices an agent holds, as the hub stands while one drives them: who holds each is the window's own words, in a row
+  // whose other words are the device's, and judged whole as the window's own are
+  NSMutableDictionary *sim = [devices[0] mutableCopy], *phone = [devices[3] mutableCopy];
+  sim[@"held"] = @{@"by": @"appdyno mcp"};
+  phone[@"held"] = @{@"by": @"appdyno mcp",
+                     @"as": @"android",
+                     @"selected": @YES};
+  [hub show:@{@"devices": @[sim, devices[1], devices[2], phone],
+              @"kinds": @[@{@"kind": @"simulator"}, @{@"kind": @"emulator"}]}];
+  MVPump(0.05);
+  MVList *list = [hub valueForKey:@"_list"];
+  NSTableView *table = [list valueForKey:@"_table"];
+  for (NSInteger at = 0; at < table.numberOfRows; at++) {
+    MVRowCell *cell = [table viewAtColumn:0 row:at makeIfNecessary:YES];
+    NSView *beneath = [cell isKindOfClass:MVRowCell.class] ? ((NSStackView *)cell.title.superview).arrangedSubviews.lastObject : nil;
+    if ([@[@"sim", @"phone"] containsObject:list.rows[(NSUInteger)at].key ?: @""] && [beneath respondsToSelector:NSSelectorFromString(@"content")]) [beneath setValue:@NO forKey:@"content"];
+  }
+  look(window, @"hub: devices an agent holds");
   MVTapEmits(nil);
   [room leave];
   [window orderOut:nil];

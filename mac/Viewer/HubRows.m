@@ -42,7 +42,10 @@ static NSString *_Nullable heldWords(NSDictionary *device) {
   BOOL selected = [held[@"selected"] boolValue];
   if (as) return MVFormat(selected ? @"In use by an agent as %@, its default" : @"In use by an agent as %@", @[as]);
   if (selected) return MVWord(@"In use by an agent, its default");
-  return MVFormat(@"In use by %@", @[[held[@"by"] isKindOfClass:NSString.class] ? held[@"by"] : @""]);
+  NSString *by = [held[@"by"] isKindOfClass:NSString.class] ? held[@"by"] : @"";
+  // an agent's server holds it by the name of a command no person typed: an agent, as the rows above say
+  if ([by isEqual:@"appdyno mcp"]) return MVWord(@"In use by an agent");
+  return MVFormat(@"In use by %@", @[by]);
 }
 
 /// How a device stands, in words, first on its line in the sidebar: a dot's colour alone said nothing to VoiceOver, nor to
@@ -54,19 +57,24 @@ static NSString *_Nullable stateWords(NSDictionary *device) {
   return MVWord([device[@"state"] isEqual:@"running"] ? @"Running" : @"Shut down");
 }
 
-MVRow *MVDeviceRow(NSDictionary *device) {
-  MVRow *row = [MVRow new];
-  // one name everywhere: what it was named, then its system and its model. A simulator went by its model, so two iPhone
-  // 17 Pro read alike and the name typed in New Simulator seemed lost
-  NSArray<NSString *> *parts = MVNamedParts(device[@"name"] ?: @"");
-  NSString *model = device[@"model"], *own = parts[0];
-  row.title = own;
+/// What a row says of a device beneath its name `own`: its system, its model, what else it said and how it is driven.
+static NSMutableArray<NSString *> *aboutOf(NSDictionary *device, NSString *own) {
+  NSString *model = device[@"model"], *system = MVNamedParts(device[@"name"] ?: @"")[1];
   NSMutableArray<NSString *> *about = [NSMutableArray array];
-  if ([parts[1] length]) [about addObject:parts[1]];
+  if (system.length) [about addObject:system];
   if (model.length && ![model isEqual:own]) [about addObject:model];
   if ([device[@"detail"] length] && ![device[@"detail"] isEqual:model]) [about addObject:device[@"detail"]];
   NSString *drive = @{@"bare": @"Driven with nothing installed", @"runner": @"Driven by appdyno's helper app"}[device[@"drive"] ?: @""];
   if (drive) [about addObject:MVWord(drive)];
+  return about;
+}
+
+MVRow *MVDeviceRow(NSDictionary *device) {
+  MVRow *row = [MVRow new];
+  // one name everywhere: what it was named, then its system and its model. A simulator went by its model, so two iPhone
+  // 17 Pro read alike and the name typed in New Simulator seemed lost
+  row.title = MVNamedParts(device[@"name"] ?: @"")[0];
+  NSMutableArray<NSString *> *about = aboutOf(device, row.title);
   NSString *held = heldWords(device);
   if (held) [about addObject:held];
   row.detail = [about componentsJoinedByString:@" · "];
@@ -82,9 +90,15 @@ MVRow *MVDeviceRow(NSDictionary *device) {
 
 MVRow *MVListedRow(NSDictionary *device) {
   MVRow *row = MVDeviceRow(device);
-  NSString *state = stateWords(device);
-  if (!state) return row;
-  row.detail = row.detail.length ? [NSString stringWithFormat:@"%@ · %@", state, row.detail] : state;
+  NSString *state = stateWords(device), *held = heldWords(device);
+  if (!state && !held) return row;
+  NSMutableArray<NSString *> *line = aboutOf(device, row.title);
+  if (state) [line insertObject:state atIndex:0];
+  row.detail = [line componentsJoinedByString:@" · "];
+  // who holds it on a line of its own, the row as high as its lines: after how it stands, the 162 points the sidebar has
+  // at the window's first size cut it in its middle, "Running · iOS…appdyno mcp"
+  if (held) row.detail = row.detail.length ? [NSString stringWithFormat:@"%@\n%@", row.detail, held] : held;
+  row.wraps = held != nil;
   row.help = [NSString stringWithFormat:@"%@\n%@", row.title, row.detail];
   return row;
 }

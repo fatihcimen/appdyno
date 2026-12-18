@@ -324,8 +324,9 @@ CGFloat MVWrapWidth(NSTableView *table, MVRow *row) {
   // a row may have no line beneath, as a note where a list would stand has none: a label of nothing is refused
   NSTextField *title = MVContentText(row.title ?: @"", MVStyleBody);
   cell.title = title;
-  // and one line beneath at most: a second, as a tool's failure brings, stood over the next row
-  NSTextField *detail = MVContentText([row.detail ?: @"" stringByReplacingOccurrencesOfString:@"\n" withString:@" "], MVStyleSub);
+  // and one line beneath at most, but in a row that wraps, as high as its lines: a second, as a tool's failure brings,
+  // stood over the next row
+  NSTextField *detail = MVContentText([row.detail ?: @"" stringByReplacingOccurrencesOfString:@"\n" withString:row.wraps ? @"\n" : @" "], MVStyleSub);
   detail.lineBreakMode = NSLineBreakByTruncatingMiddle;
   if (row.wraps) {
     detail.lineBreakMode = NSLineBreakByWordWrapping;

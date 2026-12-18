@@ -125,6 +125,7 @@ const MVWordRow MVWordTable[] = {
     {"In use by an agent as %@, its default", "Bir ajan %@ adıyla kullanıyor, varsayılanı bu"},
     {"In use by an agent as %@", "Bir ajan %@ adıyla kullanıyor"},
     {"In use by an agent, its default", "Bir ajan kullanıyor, varsayılanı bu"},
+    {"In use by an agent", "Bir ajan kullanıyor"},
     {"Side by Side", "Yan Yana"},
     {"Each device in use in a window of its own, in a row", "Kullanımdaki her cihaz kendi penceresinde, yan yana"},
     {"No two running devices are in use", "Kullanımda olan çalışan iki cihaz yok"},
