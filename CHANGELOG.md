@@ -2,7 +2,9 @@
 
 [Türkçe](CHANGELOG.tr.md)
 
-## Unreleased
+## 1.6.0 - 2026-12-19
+
+appdyno 1.6.0 remakes the Mac app at its root, as a Mac app by Apple's guidelines: a hub whose sidebar, Inspector, menus, keys, Settings and Help work as macOS's own do, each part named to VoiceOver. It does more with an app's network: a flow slows it by a throttle's name, `appdyno test` writes a passing run's answers to a HAR, runs each file in each scenario of rules and asks what the app does when its server fails, and a rule can pause a request or its answer while a person edits it. `check_screen` `design` compares the screen with a Figma frame, by its link or from a file, and the simulators and emulators appdyno makes are lean.
 
 ### Added
 

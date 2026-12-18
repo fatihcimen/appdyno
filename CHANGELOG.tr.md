@@ -2,7 +2,9 @@
 
 [English](CHANGELOG.md)
 
-## Yayımlanmamış
+## 1.6.0 - 2026-12-19
+
+appdyno 1.6.0 Mac uygulamasını kökünden, Apple'ın yönergelerine göre bir Mac uygulaması olarak yeniden yapar: kenar çubuğu, Denetçi'si, menüleri, tuşları, Ayarlar'ı ve Yardım'ı macOS'unkiler gibi çalışan, her parçası VoiceOver'a adıyla söylenen bir hub. Bir uygulamanın ağıyla daha fazlasını yapar: bir flow ağı bir throttle'ın adıyla yavaşlatır, `appdyno test` geçen bir koşunun yanıtlarını bir HAR'a yazar, her dosyayı her kural senaryosunda çalıştırır ve sunucusu başarısız olduğunda uygulamanın ne yaptığını sorar; bir kural da bir kişi düzenlerken bir isteği ya da yanıtını bekletebilir. `check_screen` `design` ekranı bir Figma çerçevesiyle, bağlantısından ya da bir dosyadan karşılaştırır; appdyno'nun yaptığı simulator ve emulator'lar da hafiftir.
 
 ### Eklenenler
 
