@@ -380,10 +380,17 @@ describe.runIf(folder && udid && parts.has('windows'))(
       execFileSync('xcrun', ['simctl', 'openurl', udid, 'appdyno-fixture://open/push']);
       await quiet(2_000);
       await agent.call('answer_alert', { answer: 'Open' });
-      const asked = await agent.call('tap_screen', { selector: { id: 'ask_notifications' } });
+      // the fixture comes up from the switcher's slide, slower on a device just booted
+      const ask = { selector: { id: 'ask_notifications' } };
+      await agent.call('check_element', { ...ask, timeoutMs: 15_000 });
+      const asked = await agent.call('tap_screen', ask);
       expect(asked.error, asked.text).toBe(false);
-      await quiet(2_000);
-      await agent.call('answer_alert', { answer: 'Allow' });
+      // the prompt comes seconds after the ask on a device just booted, and never again on one that answered it
+      await until(
+        'the notification prompt answered',
+        async () => !(await agent.call('answer_alert', { answer: 'Allow' })).error,
+        30_000,
+      ).catch(() => undefined);
       await agent.client.close();
     }, FIRST_MS + 120_000);
 
