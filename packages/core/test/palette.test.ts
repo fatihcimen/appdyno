@@ -87,6 +87,31 @@ describe('the page and the viewer', () => {
           expect(distance(state, colour), `${colour} beside ${state}`).toBeGreaterThanOrEqual(12);
     });
 
+    it(`reads a state's colour at 4.5:1 on a card's solid ground under Increase Contrast, ${look}`, () => {
+      // Increase Contrast fills a card with the surface, and brings a state's colour nearer the ink by kStrongMark
+      expect(palette).toMatch(
+        /MVSTATE\(MVGreen, good\)\nMVSTATE\(MVOrange, watch\)\nMVSTATE\(MVRed, bad\)/,
+      );
+      const mark = Number(must(/kStrongMark = ([0-9.]+)/.exec(palette)?.[1], 'kStrongMark'));
+      const toward = (from: string, to: string) =>
+        `#${[1, 3, 5]
+          .map((at) => {
+            const [f, t] = [from, to].map((c) => Number.parseInt(c.slice(at, at + 2), 16)) as [
+              number,
+              number,
+            ];
+            return Math.round(f * (1 - mark) + t * mark)
+              .toString(16)
+              .padStart(2, '0');
+          })
+          .join('')}`;
+      for (const state of ['good', 'watch', 'bad'])
+        expect(
+          contrast(toward(one(block, state), one(block, 'ink')), one(block, 'surface')),
+          state,
+        ).toBeGreaterThanOrEqual(4.5);
+    });
+
     it(`holds a white symbol on every tile and on the accent's fill, ${look}`, () => {
       for (const colour of [
         ...many(block, 'tiles', 6),

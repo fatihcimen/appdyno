@@ -136,9 +136,18 @@ MVPLAIN(MVFillFrom, fillFrom)
 MVPLAIN(MVFillTo, fillTo)
 MVPLAIN(MVSurface, surface)
 MVPLAIN(MVGroundColor, ground)
-MVPLAIN(MVGreen, good)
-MVPLAIN(MVOrange, watch)
-MVPLAIN(MVRed, bad)
+// a state's colour, under Increase Contrast, as a mark is: nearer the ink, so it reads at 4.5:1 on a card's solid ground
+#define MVSTATE(name, field)                                                                                      \
+  NSColor *name(void) {                                                                                           \
+    return byLook(^NSColor *(const MVSide *side) {                                                                \
+      NSColor *state = hex(side->field, 1);                                                                       \
+      return MVStrongContrast() ? [state blendedColorWithFraction:kStrongMark ofColor:hex(side->ink, 1)] : state; \
+    });                                                                                                           \
+  }
+
+MVSTATE(MVGreen, good)
+MVSTATE(MVOrange, watch)
+MVSTATE(MVRed, bad)
 MVPLAIN(MVAgent, agent)
 
 NSColor *MVQuietColor(void) {
