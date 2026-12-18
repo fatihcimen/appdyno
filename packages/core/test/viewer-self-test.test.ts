@@ -11,10 +11,11 @@ const built = compiled();
 /**
  * A hang is a self test that says nothing: its longest silence is the sweep's, 42 s on a quiet Mac, before the lines of
  * all its surfaces. Its whole time is no hang: it took 227 s on a quiet Mac and 279 s on a hosted one, and grows with
- * its checks, so that a limit on it alone ended a run that was going on.
+ * its checks, so that a limit on it alone ended a run that was going on. 1.6's sweep of every surface, in two languages
+ * at each width, took it near 9 minutes here and past 10 on a hosted Mac, where 600 s ended one still saying its lines.
  */
 const SILENT_MS = 120_000;
-const WHOLE_MS = 600_000;
+const WHOLE_MS = 1_800_000;
 
 const REFUSED_ANSWER =
   "clicks: a click's answer says it was refused, and why, where macOS posts no click of this process, and only there";

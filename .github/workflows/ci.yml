@@ -67,8 +67,8 @@ jobs:
   # times this Mac's, past their budgets, as the runner's three cores went to them as well
   viewer-self-test:
     runs-on: macos-latest
-    # 7 to 10 minutes beside the others: a hang ends here
-    timeout-minutes: 30
+    # 7 to 10 minutes in 1.5, past 10 in 1.6: a hang ends by the test's silence first, and here
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
