@@ -342,6 +342,8 @@ NSView *MVEmptyCard(NSString *symbol, NSString *words) {
   MVInk *mark = [[MVInk alloc] initWithSymbol:symbol color:MVQuietColor() size:16];
   [mark.widthAnchor constraintEqualToConstant:kMarkWide].active = YES;
   NSTextField *note = MVPaneNote(words);
+  // whole in as many lines as it takes: three cut Activity's in Turkish at the Inspector's least, "…en yenisi"
+  note.maximumNumberOfLines = 0;
   // the room beside the mark in a pane of the Inspector at its least, until the line is laid out at the width it has
   note.preferredMaxLayoutWidth = MVInspectorWidth - 2 * kPaneInset - 2 * kCardInset - kMarkWide - kMarkGap;
   // and the card as wide as the pane, however short its words

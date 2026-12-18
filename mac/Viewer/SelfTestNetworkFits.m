@@ -42,8 +42,12 @@ static void cut(NSView *view, NSView *pane, NSMutableArray<NSString *> *found) {
     words = own ? field.stringValue : nil;
     BOOL oneLine = field.maximumNumberOfLines == 1 || field.cell.usesSingleLineMode || !field.cell.wraps;
     needs = oneLine ? [field.cell cellSizeForBounds:NSMakeRect(0, 0, 10000, 100)].width : 0;
-    // words that wrap are cut where they need more lines than they have
+    // words that wrap are cut where they need more lines than they have, measured with no cap on its lines: a cell asked
+    // under a cap may say only what the cap holds
+    NSInteger cap = field.maximumNumberOfLines;
+    if (!oneLine && cap > 0) field.maximumNumberOfLines = 0;
     if (!oneLine && words.length && [field.cell cellSizeForBounds:NSMakeRect(0, 0, NSWidth(view.frame), 10000)].height > NSHeight(view.frame) + 1) needs = 10000;
+    if (!oneLine && cap > 0) field.maximumNumberOfLines = cap;
   }
   if (words.length && (needs > NSWidth(view.frame) + 1 || NSMinX(at) < -0.5 || NSMaxX(at) > NSWidth(pane.bounds) + 0.5)) [found addObject:[NSString stringWithFormat:@"%@ (%.0f of %.0f at %.0f)", words, NSWidth(at), needs, NSMinX(at)]];
   for (NSView *child in view.subviews) cut(child, pane, found);

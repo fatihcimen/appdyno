@@ -30,7 +30,8 @@ static NSString *const kReasons[][2] = {
 @implementation MVTrend
 @end
 
-/// A figure and its minute on a card of their own. What it cannot say stands in the same card, and the card keeps its height.
+/// A figure and its minute on a card of their own. What it cannot say stands in the same card, whole in as many lines as
+/// it takes: two cut the frame rate's in Turkish after "Ölç'ten sonra", its last word lost.
 static MVTrend *trendOf(const MVTrendRow *row, NSInteger hue) {
   MVTrend *trend = [MVTrend new];
   trend.field = @(row->field);
@@ -66,7 +67,7 @@ static MVTrend *trendOf(const MVTrendRow *row, NSInteger hue) {
   judged.hidden = YES;
   trend.judged = judged;
   trend.why = MVWrappedText(@"", MVStyleSub);
-  trend.why.maximumNumberOfLines = 2;
+  trend.why.maximumNumberOfLines = 0;
   trend.why.preferredMaxLayoutWidth = kWhyWide;
   MVInk *note = [[MVInk alloc] initWithSymbol:@"info.circle" color:MVQuietColor() size:11];
   NSStackView *reason = [NSStackView stackViewWithViews:@[note, trend.why]];

@@ -146,6 +146,14 @@ void MVSweepPerf(MVWindow *window) {
   [window showPane:MVPanePerf];
   homeInFront(window.inspector.perf);
   MVSweepLook(window.nsWindow, @"window: performance, no app of yours in front");
+  // an app of the person's in front, read a few seconds, its frames not counted until Measure Scroll restarts it: the
+  // picture's rate stands for them, and its card says why beneath its last minute
+  MVPerfPane *pane = window.inspector.perf;
+  [pane setPictureRate:60];
+  for (NSNumber *cpu in @[@12, @14, @13]) [pane show:sample(@"dev.appdyno.fixture", @{@"cpuPercent": cpu,
+                                                                                      @"memoryMb": @64,
+                                                                                      @"absent": @{@"fps": @"dev.appdyno.fixture runs without the frame probe"}})];
+  MVSweepLook(window.nsWindow, @"window: performance, an app's frames not yet counted");
 }
 
 void MVCheckPerfSpeed(void) {
