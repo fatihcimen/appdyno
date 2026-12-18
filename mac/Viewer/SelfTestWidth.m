@@ -186,6 +186,29 @@ static void checkHiddenHold(NSUserDefaults *store) {
   MVCheck(@"inspector: a pane hidden stands no narrower than the Inspector, and Settings shown again and filtered has each row as tall as it first stood, in Turkish and English", !wrong.count && compared > 1, [NSString stringWithFormat:@"%lu rows compared; %@", (unsigned long)compared, [wrong componentsJoinedByString:@"; "]]);
 }
 
+/// An Inspector let go of while a pane showed, its panes taken out as its device stood aside (WindowInspector), shows
+/// another before the one it showed stands again: that one's end, between views no longer in one window, threw on a hosted
+/// Mac, where the pass that puts the chosen pane back came after the next pane's show.
+static void checkLetGo(NSUserDefaults *store) {
+  MVWindow *window = opened(@"let-go", store);
+  [window showPane:MVPaneDevice];
+  MVPump(0.2);
+  for (NSInteger at = 0; at < MVPanes; at++) [[window.inspector madePane:at] removeFromSuperview];
+  NSString *thrown = nil;
+  @try {
+    [window showPane:MVPaneViews];
+    MVPump(0.2);
+    [window showPane:MVPaneDevice];
+    MVPump(0.2);
+    [window.nsWindow layoutIfNeeded];
+  } @catch (NSException *e) {
+    thrown = e.reason;
+  }
+  NSView *device = [window.inspector madePane:MVPaneDevice];
+  MVCheck(@"inspector: one let go of while a pane showed, its panes taken out, shows another and then that one again, standing in it", !thrown && device.superview == window.inspector && !device.hidden && NSWidth(device.frame) > 0, thrown);
+  [window leave];
+}
+
 /// In the hub: a device with a width kept has it back as it is chosen, in the choice's pass, and one with none stands at 320.
 static void checkHub(NSUserDefaults *store) {
   [store setDouble:480 forKey:@"inspector.hub.kept"];
@@ -335,6 +358,7 @@ void MVCheckInspectorWidth(void) {
   checkOwn(store);
   checkCut(store);
   checkHiddenHold(store);
+  checkLetGo(store);
   checkHub(store);
   checkKept(store);
   checkNarrowData(store);

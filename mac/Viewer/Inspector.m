@@ -379,7 +379,9 @@ static const double kTabsInset = 10, kInset = 16;
 /// and never narrower. Held by every pane once shown, Settings' rows in Turkish kept it 6 points wider on Views.
 static void holdEnd(NSLayoutConstraint *_Nullable end, BOOL shown) {
   NSLayoutPriority want = shown ? NSLayoutPriorityRequired : NSLayoutPriorityDefaultLow - 10;
-  if (!end || end.priority == want) return;
+  // a pane an Inspector let go of while another device's stood (WindowInspector) is placed again with an end of its own:
+  // its old one, held between views no longer in one window, would throw as it came back
+  if (!end || end.priority == want || [(NSView *)end.firstItem superview] != end.secondItem) return;
   // a constraint goes between required and not only while it stands aside
   end.active = NO;
   end.priority = want;
