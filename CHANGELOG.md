@@ -99,6 +99,7 @@
 - A replay that failed says so on the Flow Recording pane in ink, beside its step's red cross, where its red line stood at 3.3 to 4.3:1 on the pane's ground, under the 4.5:1 WCAG asks, in each look.
 - A setting's name in the Device pane, put on two lines while the Inspector stood narrower, stands on one line again once the Inspector widens. It kept its two lines at half its width, "Language and Region" at 67.5 points where it needs 135.
 - In the hub's sidebar, a device an agent holds says so on a line of its own beneath how it stands, whole in English and Turkish at the window's first size, its row as tall as its lines: **In use by an agent**. It said "In use by appdyno mcp", the name of a command, on the line of how it stands, which the sidebar cut in its middle: "Running · iOS…appdyno mcp". VoiceOver hears both lines.
+- A card's note stands whole, in as many lines as it takes: in the Performance pane, why a reading is not read, and the Activity pane's note while it has nothing yet. In Turkish, the frame rate's, that it shows after Measure Scroll, needs three lines and was cut at two, "…Ölç'ten sonra", and Activity's needs four and was cut at three, "…en yenisi".
 
 ### Security
 

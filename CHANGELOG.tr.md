@@ -99,6 +99,7 @@
 - Başarısız olan bir yeniden oynatma bunu Flow Kaydı panelinde, adımının kırmızı çarpısının yanında mürekkep rengiyle söyler; kırmızı satırı panelin zemininde her görünümde 3,3 ile 4,3:1'de, WCAG'in istediği 4,5:1'in altında duruyordu.
 - Cihaz panelinde Denetçi daha darken iki satıra bölünen bir ayar adı, Denetçi genişleyince yeniden tek satırda duruyor. Önceden iki satırını genişliğinin yarısında koruyordu: İngilizcede "Language and Region" 135 nokta isterken 67,5 noktada duruyordu.
 - Hub'ın kenar çubuğunda, bir ajanın tuttuğu bir cihaz bunu, nasıl durduğunun altında kendi satırında, pencerenin ilk boyutunda İngilizcede ve Türkçede tam olarak söylüyor; satırı, satırları kadar yüksek: **Bir ajan kullanıyor**. Önceden bir komutun adıyla "appdyno mcp kullanıyor" diyordu, nasıl durduğuyla aynı satırda; kenar çubuğu bunu ortasından kesiyordu. VoiceOver iki satırı da duyuyor.
+- Bir kartın notu gerektiği kadar satırda tam duruyor: Performans panelinde bir okumanın neden okunmadığı, Etkinlik panelinde de henüz bir şey yokken söylediği. Türkçede kare hızının, Kaydırmayı Ölç'ten sonra görüneceğini söyleyen notu üç satır istiyor ve iki satırda "…Ölç'ten sonra" diye kesiliyordu; Etkinlik'inki dört satır istiyor ve üçte "…en yenisi" diye kesiliyordu.
 
 ### Güvenlik
 
