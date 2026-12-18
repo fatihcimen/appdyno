@@ -210,6 +210,14 @@ static void checkList(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDi
   MVCheck(@"requests: `failed` and `başarısız` find what failed in a Turkish window and an English one, in capitals and without the marks", [turkish isEqual:@"POST /pay POST /pay POST /pay POST /pay POST /pay POST /pay"] && [mocked isEqual:@"GET /x GET /x GET /x GET /x"] && [english isEqual:@"POST /pay POST /pay POST /pay GET /x POST /pay"], [NSString stringWithFormat:@"%@ ; %@ ; %@", turkish, mocked, english]);
   filter.words = @"nothing-has-this";
   MVCheck(@"requests: words that leave nothing say so, and the filter stays to be changed", !pane.rows.count && [pane.note isEqual:MVWord(@"No request here matches the filter.")] && MVStands(filter, top), pane.note);
+  // searched for in the whole capture with the window behind, as a person gone to another window leaves it: macOS draws
+  // its toolbar's fields and buttons dimmed there, and the sweep's contrast only says so; what is the app's stays its own
+  filter.searching = YES;
+  MVPump(0.1);
+  NSSearchField *words = [filter valueForKey:@"_field"];
+  BOOL ink = !words.textColor || [@[NSColor.labelColor, NSColor.controlTextColor, NSColor.textColor] containsObject:words.textColor];
+  MVCheck(@"requests: words that match nothing, searched for with the window behind, stand enabled in the system's ink, and Failed's mark its own red", words.enabled && failed.enabled && ink && failed.image && !failed.image.isTemplate && !pane.home.isKeyWindow, [NSString stringWithFormat:@"words %d in %@, Failed %d, its mark %@, key %d", words.enabled, words.textColor, failed.enabled, failed.image.isTemplate ? @"a template" : (failed.image ? @"its own" : @"none"), pane.home.isKeyWindow]);
+  filter.searching = NO;
   filter.words = @"";
   MVCheck(@"requests: what failed is counted beside the filter, one a rule answered not among it", MVStands(failed, top) && [failed.accessibilityLabel hasSuffix:@", 1"] && failed.state == NSControlStateValueOff, failed.accessibilityLabel);
   [window pokeClick:@"networkFailed"];
