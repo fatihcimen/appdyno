@@ -12,10 +12,10 @@ export const tr: HomeWords = {
     demo: 'Çalıştırmayı izleyin',
     pause: 'Çalıştırmayı durdur',
     play: 'Çalıştırmayı oynat',
-    shot: 'Gerçek bir çalıştırma: bir MCP istemcisi, appdyno hub’ındaki bir iPhone simulator’ında Shop örneğinin ödeme adımlarından geçiyor; sepete üç paket kahve çekirdeği koyup Place order’a geliyor ve uygulama çöküyor. Altındaki terminal her çağrıyı süresiyle ve son yanıtı gösteriyor: APP_NOT_RUNNING, Fatal error: Index out of range.',
+    shot: 'Gerçek bir çalıştırma: bir MCP istemcisi, appdyno hub’ındaki bir iPhone simulator’ında Shop örneğinin ödeme adımlarından geçiyor; sepete üç paket kahve çekirdeği koyup Place order’a geliyor ve uygulama çöküyor. Altında çağrılardan çizilen bir şerit her çağrıyı süresiyle ve son yanıtı gösteriyor: APP_NOT_RUNNING, Fatal error: Index out of range.',
     caption:
       'Gerçek bir çalıştırma, bir maket değil: bir MCP istemcisi Shop örneğini hub’da bir iPhone 17 Pro simulator’ında (iOS 27.2) kullanıyor. Her çağrının süresi, çalıştırmanın ölçtüğü süredir. Hub’ın dili İngilizce.',
-    recorded: 'appdyno 1.2 ile kaydedildi; araçların adı o zaman screen ve tap idi.',
+    recorded: 'appdyno 1.6.0 ile kaydedildi.',
   },
   loop: {
     title: 'Tek bir istekten, hatayı dışarıda tutan bir teste.',
@@ -37,7 +37,7 @@ export const tr: HomeWords = {
     fix: 'Düzeltme: discounts[min(quantity, discounts.count - 1)]',
     placed: 'Order placed: $41.33',
     times:
-      'Çağrı süreleri, README’deki kaydın terminalinin gösterdiği gibi: appdyno 1.2, iOS 27.2’de bir iPhone 17 Pro simulator’ı, 2026-11-13. Karelerinden okundu, bu sayfada ölçülmedi.',
+      'Çağrı süreleri, README’deki kaydın altındaki şeridin gösterdiği gibi: appdyno 1.6.0, iOS 27.2’de bir iPhone 17 Pro simulator’ı, 2026-12-18. O çalıştırmada ölçüldü, bu sayfada değil.',
   },
   outcomes: {
     title: 'Hata ayıklayın, test edin, ölçün, otomatikleştirin.',

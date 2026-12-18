@@ -45,7 +45,7 @@ export const tr: PlaygroundWords = {
   },
   sources: {
     recording:
-      'Bir kayıt. Çağrı süreleri, README’deki kaydın terminalinin gösterdiği gibidir; karelerinden okundu, bu sayfada ölçülmedi: appdyno 1.2 (araçların adı o zaman screen ve tap idi), iOS 27.2’de bir iPhone 17 Pro simulator’ı, 2026-11-13.',
+      'Bir kayıt. Çağrı süreleri, README’deki kaydın altındaki şeridin gösterdiği gibidir; o çalıştırmada ölçüldü, bu sayfada değil: appdyno 1.6.0, iOS 27.2’de bir iPhone 17 Pro simulator’ı, 2026-12-18.',
     example:
       'Shop örneğinin kendi dosyalarından oynatılır: flow’u, düzeltmesi ve flow’un denetlediği toplam. Kayıt değildir, süre gösterilmez.',
     illustrative:

@@ -65,7 +65,7 @@
 - The Views pane's picture stands over an outline of the views, each under the view it is in, with a search, which ⌘F goes to, and a split a person drags, the outline taking what the pane gains; the picture says what a drag and a click again do, and Face Front turns the views back as the screen shows them. A read of 500 views or more is laid out off the window's thread, what was shown standing until it is whole: 3,000 views held the window 200 ms as they came, and 240 ms read again.
 - The Apps pane says Reading apps… until its first list, where it said there were none, a filter that finds none says so with its words, and a device with none of a person's own apps says to drop a build on the pane or choose Install….
 - The card over a device's screen and its capsule in the toolbar show the symbol of what holds the device up, as the hub's room does: a lock, a moon, a cable struck through or a raised hand. Both showed a pause or a warning whatever held it, so a locked, asleep or untrusted device looked alike until its words were read.
-- The README's and the site's pictures of the Mac app are of 1.6: the hub, a device's own window and its Send panel, the Network window and the share cards. `node scripts/readme-pictures.mjs` takes them again.
+- The README's and the site's pictures of the Mac app are of 1.6: the hub, a device's own window and its Send panel, the Network window, the shop example's checkout and the share cards. `node scripts/readme-pictures.mjs` takes them again.
 
 ### Fixed
 

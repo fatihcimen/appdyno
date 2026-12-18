@@ -28,9 +28,9 @@ npx -y appdyno install     # appdyno'yu bu Mac'teki MCP istemcilerine ekler, han
 
 Node 22 ya da daha yenisi kurulu bir Mac'te. İlk çalıştırma [Hızlı başlangıç](#hızlı-başlangıç) bölümünde; [Mac uygulaması](#kurulum) terminal gerektirmez.
 
-![Gerçek bir çalıştırma: bir terminaldeki MCP araç çağrıları, appdyno hub'ındaki bir iPhone simulator'ında alışveriş örneğinin ödemesinden geçiyor; sepete üç paket kahve çekirdeği koyup Place order'a geliyor, bu da uygulamayı çökertiyor ve yanıt öldüğünü son log satırıyla söylüyor: Fatal error: Index out of range](docs/images/checkout.webp)
+![Gerçek bir çalıştırma: bir MCP istemcisi, appdyno hub'ındaki bir iPhone simulator'ında alışveriş örneğinin ödemesinden geçiyor; sepete üç paket kahve çekirdeği koyup Place order'a geliyor, bu da uygulamayı çökertiyor. Hub'ın altında çağrılardan çizilen bir şerit her çağrıyı sürdüğü süreyle sıralıyor ve yanıt uygulamanın öldüğünü son log satırıyla söylüyor: Fatal error: Index out of range](docs/images/checkout.webp)
 
-<p align="center"><sub>Kurgu değil, gerçek bir çalıştırma: çağrıları terminalde bir MCP istemcisi gerçek süreleriyle yapıyor, hub ise telefonu gösteriyor ve okuyor.</sub></p>
+<p align="center"><sub>Kurgu değil, gerçek bir çalıştırma: çağrıları bir MCP istemcisi yapıyor, hub ise telefonu gösteriyor ve okuyor. Altındaki şerit o çağrılardan çiziliyor; her biri gerçekte sürdüğü süreyle.</sub></p>
 
 Ajan ekranı öğeler halinde okur; dokunur, yazar, kaydırır. Push bildirimi gönderir, deep link açar, uygulamanın nasıl açıldığını, nasıl kaydığını ve ne kadar bellek tuttuğunu ölçer. Her işlem, ekran durulduktan sonraki haliyle yanıt verir: ajan yaptığı işin sonucunu aynı çağrıda görür. Siz de aynı cihazı canlı bir pencerede izleyip elle kullanabilirsiniz. Hepsi Mac'inizde çalışır; bulut yok, telemetri yok.
 
@@ -46,13 +46,13 @@ npx -y appdyno install     # appdyno'yu bu Mac'teki MCP istemcilerine ekler, han
 
 > Uygulamamı aç, ödeme adımlarından geç ve neyin bozulduğunu söyle.
 
-Her adım, cihazın gösterdiğiyle yanıt verir. Bir dokunuş uygulamayı çökertirse aynı yanıt bunu crash'le ve uygulamanın son log satırlarıyla birlikte söyler. Bu deponun [alışveriş örneğinden](docs/examples/shop/README.tr.md), bir iPhone simulator'ında alınmış gerçek bir yanıt; bir üründen üç tane alınınca sipariş verirken uygulama çöküyor:
+Her adım, cihazın gösterdiğiyle yanıt verir. Bir dokunuş uygulamayı çökertirse aynı yanıt bunu uygulamanın son log satırlarıyla birlikte söyler; sistem crash raporunu o ana dek yazdıysa crash'i de. Bu deponun [alışveriş örneğinden](docs/examples/shop/README.tr.md), bir iPhone simulator'ında alınmış gerçek bir yanıt; bir üründen üç tane alınınca sipariş verirken uygulama çöküyor:
 
 ```text
-APP_NOT_RUNNING: tapped @7rwa "Place order"; the app died: EXC_BREAKPOINT SIGTRAP Trace/BPT trap: 5 (~/Library/Logs/DiagnosticReports/Shop-….ips)
+APP_NOT_RUNNING: tapped @7rwa "Place order"; the app died: its process is gone, and no crash report says why yet
 its last log lines:
-2026-11-13 15:04:41.624 Df Shop[46315:14884fe] (libswiftCore.dylib) Swift/ContiguousArrayBuffer.swift:695: Fatal error: Index out of range
-  launch_app starts it again; why it died is above, with its last log lines, and read_logs with source crashes has the whole report
+2026-12-18 11:21:59.937 Df Shop[38800:9cb750] (libswiftCore.dylib) Swift/ContiguousArrayBuffer.swift:695: Fatal error: Index out of range
+hint: launch_app starts it again, and read_logs with source crashes says why it died once the system has written its report, which can take a minute
 ```
 
 Ardından `source: crashes` ile `read_logs` fonksiyonun adını verir, `discount(forQuantity:)`; aynı ödeme bir flow olarak kaydedildiğinde de hata düzeltilene kadar CI'da başarısız olur.

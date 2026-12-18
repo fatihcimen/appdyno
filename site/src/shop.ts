@@ -7,23 +7,24 @@ import { repoFile } from './repo.ts';
 
 const shop = (file: string) => repoFile(`docs/examples/shop/${file}`);
 
-/** A call as a recording's terminal shows it: the tool, what it was given, and the time the run measured. */
+/** A call as the strip under a recording shows it: the tool, what it was given, and the time the run measured. */
 export type Call = { tool: string; args: string; ms: number };
 
 /**
- * The calls of the run docs/images/checkout.webp records, as its terminal shows them. Read from its frames: an MCP
- * client on an iPhone 17 Pro simulator, iOS 27.2, with appdyno 1.2, whose tools were named screen and tap.
+ * The calls of the run docs/images/checkout.webp records, as the strip drawn under it shows them: an MCP client on an
+ * iPhone 17 Pro simulator, iOS 27.2, with appdyno 1.6. `node scripts/readme-pictures.mjs <folder> checkout cut` records
+ * it again and prints these.
  */
 export const RECORDED: { calls: Call[]; died: string } = {
   calls: [
-    { tool: 'screen', args: '', ms: 153 },
-    { tool: 'tap', args: '{"selector":{"text":"Coffee beans"}}', ms: 1378 },
-    { tool: 'tap', args: '{"selector":{"text":"Add to cart"}}', ms: 1650 },
-    { tool: 'tap', args: '{"selector":{"text":"Add to cart"}}', ms: 1771 },
-    { tool: 'tap', args: '{"selector":{"text":"Add to cart"}}', ms: 1613 },
-    { tool: 'tap', args: '{"selector":{"text":"Cart (3)"}}', ms: 654 },
-    { tool: 'tap', args: '{"selector":{"text":"Checkout"}}', ms: 1096 },
-    { tool: 'tap', args: '{"selector":{"text":"Place order"}}', ms: 6886 },
+    { tool: 'read_screen', args: '', ms: 161 },
+    { tool: 'tap_screen', args: '{"selector":{"text":"Coffee beans"}}', ms: 1326 },
+    { tool: 'tap_screen', args: '{"selector":{"text":"Add to cart"}}', ms: 1593 },
+    { tool: 'tap_screen', args: '{"selector":{"text":"Add to cart"}}', ms: 1538 },
+    { tool: 'tap_screen', args: '{"selector":{"text":"Add to cart"}}', ms: 1533 },
+    { tool: 'tap_screen', args: '{"selector":{"text":"Cart (3)"}}', ms: 1196 },
+    { tool: 'tap_screen', args: '{"selector":{"text":"Checkout"}}', ms: 976 },
+    { tool: 'tap_screen', args: '{"selector":{"text":"Place order"}}', ms: 5273 },
   ],
   died: 'APP_NOT_RUNNING: the app died: its process is gone · Fatal error: Index out of range',
 };

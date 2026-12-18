@@ -10,10 +10,10 @@ export const en = {
     demo: 'Watch the run',
     pause: 'Pause the run',
     play: 'Play the run',
-    shot: 'A real run: an MCP client taps through the checkout of the shop example on an iPhone simulator in the appdyno hub, three bags of coffee beans into the cart and on to Place order, which takes the app down. The terminal under it shows each call with its time, and the last answer: APP_NOT_RUNNING, Fatal error: Index out of range.',
+    shot: 'A real run: an MCP client taps through the checkout of the shop example on an iPhone simulator in the appdyno hub, three bags of coffee beans into the cart and on to Place order, which takes the app down. A strip under it, drawn from the calls, lists each with its time, and the last answer: APP_NOT_RUNNING, Fatal error: Index out of range.',
     caption:
       'A real run, not a mock-up: an MCP client drives the shop example on an iPhone 17 Pro simulator (iOS 27.2) in the hub. Each call’s time is the one the run measured.',
-    recorded: 'Recorded with appdyno 1.2, whose tools were named screen and tap.',
+    recorded: 'Recorded with appdyno 1.6.0.',
   },
   loop: {
     title: 'From one prompt to a test that keeps the bug out.',
@@ -35,7 +35,7 @@ export const en = {
     fix: 'The fix: discounts[min(quantity, discounts.count - 1)]',
     placed: 'Order placed: $41.33',
     times:
-      'Call times as the terminal in the README’s recording shows them: appdyno 1.2, an iPhone 17 Pro simulator on iOS 27.2, 2026-11-13. Read from its frames, not timed on this page.',
+      'Call times as the strip under the README’s recording shows them: appdyno 1.6.0, an iPhone 17 Pro simulator on iOS 27.2, 2026-12-18. Timed in that run, not on this page.',
   },
   outcomes: {
     title: 'Debug, test, measure, automate.',

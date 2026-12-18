@@ -44,7 +44,7 @@ export const RECORDINGS = {
   checkout: {
     file: '/docs/images/checkout.webp',
     shownIn: "the home page's run and its call times, the playground's checkout job",
-    recorded: 'appdyno 1.2, an iPhone 17 Pro simulator on iOS 27.2, 2026-11-13',
+    recorded: 'appdyno 1.6.0, an iPhone 17 Pro simulator on iOS 27.2, 2026-12-18',
     refresh: 're-record at release',
   },
   hub: {

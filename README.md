@@ -28,9 +28,9 @@ npx -y appdyno install     # adds appdyno to the MCP clients on this Mac, asking
 
 On a Mac with Node 22 or newer. [Quick start](#quick-start) has the first run, and the [Mac app](#install) needs no terminal.
 
-![A real run: a terminal of MCP tool calls goes through the checkout of the shop example on an iPhone simulator in the appdyno hub, three bags of coffee beans into the cart and on to Place order, which takes the app down, and the answer says it died, with its last log line: Fatal error: Index out of range](docs/images/checkout.webp)
+![A real run: an MCP client goes through the checkout of the shop example on an iPhone simulator in the appdyno hub, three bags of coffee beans into the cart and on to Place order, which takes the app down. A strip under the hub, drawn from the calls, lists each with the time it took, and the answer says the app died, with its last log line: Fatal error: Index out of range](docs/images/checkout.webp)
 
-<p align="center"><sub>A real run, not a mock-up: an MCP client makes the calls in the terminal, with their real times, while the hub shows the phone and reads it.</sub></p>
+<p align="center"><sub>A real run, not a mock-up: an MCP client makes the calls while the hub shows the phone and reads it. The strip under it is drawn from those calls, each with the time it really took.</sub></p>
 
 An agent reads the screen as elements, taps, types and swipes. It sends a push, opens a deep link, and measures how the app starts, scrolls and holds its memory. Every action answers with the screen once it has settled, so the agent sees what it did in the same call. You can watch and touch the same device in a live window. It all runs on your Mac, with no cloud and no telemetry.
 
@@ -46,13 +46,13 @@ Restart the client, start a simulator or an emulator or connect a phone, and ask
 
 > Open my app, go through checkout, and tell me what breaks.
 
-Each step answers with what the device showed. When a tap takes the app down, that same answer says so, with the crash and the app's last log lines. A real one, from this repository's [shop example](docs/examples/shop/README.md) on an iPhone simulator, where three of one product take the order down:
+Each step answers with what the device showed. When a tap takes the app down, that same answer says so, with the app's last log lines, and with the crash where the system has written its report by then. A real one, from this repository's [shop example](docs/examples/shop/README.md) on an iPhone simulator, where three of one product take the order down:
 
 ```text
-APP_NOT_RUNNING: tapped @7rwa "Place order"; the app died: EXC_BREAKPOINT SIGTRAP Trace/BPT trap: 5 (~/Library/Logs/DiagnosticReports/Shop-….ips)
+APP_NOT_RUNNING: tapped @7rwa "Place order"; the app died: its process is gone, and no crash report says why yet
 its last log lines:
-2026-11-13 15:04:41.624 Df Shop[46315:14884fe] (libswiftCore.dylib) Swift/ContiguousArrayBuffer.swift:695: Fatal error: Index out of range
-  launch_app starts it again; why it died is above, with its last log lines, and read_logs with source crashes has the whole report
+2026-12-18 11:21:59.937 Df Shop[38800:9cb750] (libswiftCore.dylib) Swift/ContiguousArrayBuffer.swift:695: Fatal error: Index out of range
+hint: launch_app starts it again, and read_logs with source crashes says why it died once the system has written its report, which can take a minute
 ```
 
 `read_logs` with `source: crashes` then names the function, `discount(forQuantity:)`, and the same checkout saved as a flow fails in CI until the bug is fixed.

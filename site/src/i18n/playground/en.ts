@@ -43,7 +43,7 @@ export const en = {
   },
   sources: {
     recording:
-      'A recording. Call times are as the terminal in the README’s recording shows them, read from its frames, not timed on this page: appdyno 1.2, whose tools were named screen and tap, on an iPhone 17 Pro simulator with iOS 27.2, 2026-11-13.',
+      'A recording. Call times are as the strip under the README’s recording shows them, timed in that run, not on this page: appdyno 1.6.0 on an iPhone 17 Pro simulator with iOS 27.2, 2026-12-18.',
     example:
       'Played from the shop example’s own files: its flow, its fix and the total the flow checks. Not a recording, and no time is shown.',
     illustrative:
