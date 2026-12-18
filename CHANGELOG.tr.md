@@ -97,6 +97,7 @@
 - VoiceOver cihazın ekranını cihazın adını taşıyan tek bir resim olarak duyar, "iPhone 17 Pro Max ekranı": değeri cihazın nasıl olduğu, Canlı ya da "Cihaz kilitli" gibi, yardımı bir tıklamanın cihaza nasıl ulaştığıdır. Ekranı atlıyordu; onu göremeyen biri ne bir cihaz ne bir durum duyuyordu. Bu durumdaki her değişiklik bir saniye sürünce yapılacak şeyle birlikte söylenir, bir bekleme bitince de Canlı; sırayla bağlanma ve yeniden bağlanma bittiğinde bir kez söylenir.
 - Başarısız olan bir yeniden oynatma bunu Flow Kaydı panelinde, adımının kırmızı çarpısının yanında mürekkep rengiyle söyler; kırmızı satırı panelin zemininde her görünümde 3,3 ile 4,3:1'de, WCAG'in istediği 4,5:1'in altında duruyordu.
 - Cihaz panelinde Denetçi daha darken iki satıra bölünen bir ayar adı, Denetçi genişleyince yeniden tek satırda duruyor. Önceden iki satırını genişliğinin yarısında koruyordu: İngilizcede "Language and Region" 135 nokta isterken 67,5 noktada duruyordu.
+- Hub'ın kenar çubuğunda, bir ajanın tuttuğu bir cihaz bunu, nasıl durduğunun altında kendi satırında, pencerenin ilk boyutunda İngilizcede ve Türkçede tam olarak söylüyor; satırı, satırları kadar yüksek: **Bir ajan kullanıyor**. Önceden bir komutun adıyla "appdyno mcp kullanıyor" diyordu, nasıl durduğuyla aynı satırda; kenar çubuğu bunu ortasından kesiyordu. VoiceOver iki satırı da duyuyor.
 
 ### Güvenlik
 

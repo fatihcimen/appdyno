@@ -97,6 +97,7 @@
 - VoiceOver hears the device's screen as one picture named for its device, "Screen of iPhone 17 Pro Max", its value how the device is, as Live or "The device is locked", and its help how a click reaches it. It passed over the screen, so a person who can't see it heard no device and no state. Each change of that state is said once it has held a second, with what to do, and Live when a wait ends; connecting and reconnecting in turn are said once, as they end.
 - A replay that failed says so on the Flow Recording pane in ink, beside its step's red cross, where its red line stood at 3.3 to 4.3:1 on the pane's ground, under the 4.5:1 WCAG asks, in each look.
 - A setting's name in the Device pane, put on two lines while the Inspector stood narrower, stands on one line again once the Inspector widens. It kept its two lines at half its width, "Language and Region" at 67.5 points where it needs 135.
+- In the hub's sidebar, a device an agent holds says so on a line of its own beneath how it stands, whole in English and Turkish at the window's first size, its row as tall as its lines: **In use by an agent**. It said "In use by appdyno mcp", the name of a command, on the line of how it stands, which the sidebar cut in its middle: "Running · iOS…appdyno mcp". VoiceOver hears both lines.
 
 ### Security
 
