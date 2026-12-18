@@ -221,9 +221,16 @@ static BOOL inactive(NSTextField *field) {
   return NO;
 }
 
+/// Whether a label is the words of a field a person types in, in the toolbar of a window that is not the active app's
+/// key window, out of its content: macOS draws it dimmed there, as each window the sweep pictures stands. One posing as
+/// key is drawn by the app's state, which under a test is never active.
+static BOOL dimmedBehind(NSTextField *field, NSWindow *window) {
+  return field.isEditable && window.toolbar && !(NSApp.isActive && window.isKeyWindow) && ![field isDescendantOf:window.contentView];
+}
+
 /// Each label's words, frame and font, for the contrast of the app's own words read from its picture: in points from the
 /// window's top left, as the picture is taken of the whole window. A label a person can't see whole is not read: its
-/// picture is of what clips or covers it. One of an inactive control says so.
+/// picture is of what clips or covers it. One of an inactive control says so, and one macOS dims behind.
 static void labelsOf(NSView *view, NSWindow *window, NSMutableArray<NSDictionary *> *labels, NSMutableArray<NSString *> *stuck) {
   if (view.isHiddenOrHasHiddenAncestor) return;
   if ([view isKindOfClass:NSButton.class] && seenWhole(view)) MVTitleRunLabels((NSButton *)view, window, labels);
@@ -242,6 +249,7 @@ static void labelsOf(NSView *view, NSWindow *window, NSMutableArray<NSDictionary
                                     @"size": @(field.font.pointSize),
                                     @"bold": @(weight >= NSFontWeightSemibold)} mutableCopy];
     if (inactive(field)) label[@"enabled"] = @NO;
+    if (dimmedBehind(field, window)) label[@"inactive"] = @"window";
     [labels addObject:label];
   }
   for (NSView *child in view.subviews) labelsOf(child, window, labels, stuck);

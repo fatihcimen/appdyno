@@ -15,7 +15,8 @@ const only = new RegExp(process.env.APPDYNO_MAC_LOOK_ONLY ?? '');
 
 /**
  * A label as the sweep writes it beside its picture: in points from the window's top left. `enabled: false`: the words
- * of a control that was off as it was pictured, which 1.4.3 exempts.
+ * of a control that was off as it was pictured, which 1.4.3 exempts. `inactive: 'window'`: the words of a field in the
+ * toolbar of a window that is not key, as the sweep pictures each, which macOS draws dimmed there.
  */
 type Label = {
   text: string;
@@ -26,6 +27,7 @@ type Label = {
   size: number;
   bold: boolean;
   enabled?: false;
+  inactive?: 'window';
 };
 type Said = { surface: string; variant: string; window: { w: number; h: number }; labels: Label[] };
 
@@ -37,7 +39,8 @@ const keyOf = (said: Said, l: Label) =>
 
 /**
  * Each label's text failed, read from the middle half of its height against the ring just outside it: 1.4.3's failures;
- * 1.4.6's (AAA, 7:1) where 1.4.3 is met, and each label of an inactive control, which are only said.
+ * 1.4.6's (AAA, 7:1) where 1.4.3 is met, and each label of an inactive control, which are only said; and one macOS
+ * dims in a toolbar behind, said as 1.4.6's are, with why.
  */
 function failedIn(png: Buffer, said: Said): Read {
   const read: Read = { failed: [], advisory: [], exempt: [] };
@@ -64,6 +67,12 @@ function failedIn(png: Buffer, said: Said): Read {
       continue;
     }
     if (judged === undefined || judged === 'passed' || judged.outcome !== 'failed') continue;
+    if (l.inactive === 'window') {
+      read.advisory.push(
+        `window behind, advisory: ${line} ${judged.message}; a toolbar's field, which macOS dims in a window that is not key`,
+      );
+      continue;
+    }
     if (judged.criteria?.includes('1.4.3')) read.failed.push(`${line} ${judged.message}`);
     else read.advisory.push(`1.4.6, advisory: ${line} ${judged.message}`);
   }
