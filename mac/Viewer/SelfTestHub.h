@@ -17,5 +17,7 @@ MVWaitView *_Nullable MVHubWaitIn(NSView *view);
 /// The sheet that makes a device, and a system it downloads.
 void MVCheckHubSheet(void);
 void MVCheckHubDownload(void);
+/// What the hub's rows say of a device an agent holds, whole, and Side by Side for those it holds.
+void MVCheckHubHeld(void);
 
 NS_ASSUME_NONNULL_END

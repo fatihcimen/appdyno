@@ -1,0 +1,67 @@
+// What the hub's rows say of a device an agent holds: in use, by whom and as what, whole on a line of its own, and Side by
+// Side asking for the windows of those it holds.
+#import "HubParts.h"
+#import "List.h"
+#import "SelfTest.h"
+#import "SelfTestHub.h"
+#import "Words.h"
+
+/// What a row says of a device an agent holds, and Side by Side, which asks for the windows of those that run.
+static void checkHeld(void) {
+  MVHub *hub = MVOpenHub(NO);
+  NSMutableDictionary *ios = [MVHubDevice(@"sim", @"simulator", @"running") mutableCopy], *android = [MVHubDevice(@"emu", @"emulator", @"running") mutableCopy];
+  ios[@"held"] = @{@"by": @"appdyno mcp",
+                   @"as": @"ios",
+                   @"selected": @YES};
+  android[@"held"] = @{@"by": @"appdyno mcp", @"as": @"android"};
+  [hub show:@{@"devices": @[ios, android, MVHubDevice(@"other", @"simulator", @"running")],
+              @"kinds": @[@{@"kind": @"emulator"}, @{@"kind": @"simulator"}]}];
+  NSString *said = MVHubRowTitled(hub, @"sim").detail;
+  MVCheck(@"held: a device an agent holds says it is in use, the name it gave it, and which is its default", [said containsString:MVFormat(@"In use by an agent as %@, its default", @[@"ios"])] && [MVHubRowTitled(hub, @"emu").detail containsString:MVFormat(@"In use by an agent as %@", @[@"android"])] && ![MVHubRowTitled(hub, @"other").detail containsString:MVFormat(@"In use by %@", @[@""])], said);
+  NSArray<NSDictionary *> *kept = MVHubKeepSaid();
+  [hub sideBySide:nil];
+  NSArray *serials = [MVHubAsked(@"side").lastObject objectForKey:@"serials"];
+  MVCheck(@"held: Side by Side asks for the windows of the devices an agent holds, and of no other", [serials isEqual:@[@"emu", @"sim"]] || [serials isEqual:@[@"sim", @"emu"]], [kept description]);
+  MVTapEmits(nil);
+}
+
+/// Who holds a device stands on a line of its own beneath how it stands, whole at the window's first size in each language,
+/// an agent's server said as an agent; VoiceOver hears both, read where they are carried, the line's own text field.
+static void checkHeldWhole(void) {
+  NSMutableArray<NSString *> *said = [NSMutableArray array], *wrong = [NSMutableArray array];
+  for (NSNumber *turkish in @[@NO, @YES]) {
+    MVTestTurkish(turkish.boolValue);
+    MVHub *hub = MVOpenHub(NO);
+    NSMutableDictionary *plain = [MVHubDevice(@"iPhone 17 Pro Max (iOS 27.2)", @"simulator", @"running") mutableCopy], *named = [MVHubDevice(@"Pixel 9 Pro XL", @"emulator", @"running") mutableCopy];
+    plain[@"held"] = @{@"by": @"appdyno mcp"};
+    named[@"held"] = @{@"by": @"appdyno mcp",
+                       @"as": @"android",
+                       @"selected": @YES};
+    [hub show:@{@"devices": @[plain, named],
+                @"kinds": @[@{@"kind": @"simulator"}, @{@"kind": @"emulator"}]}];
+    [hub.room.window setContentSize:NSMakeSize(1240, 820)];
+    [hub.room.window layoutIfNeeded];
+    MVPump(0.2);
+    MVList *list = [hub valueForKey:@"_list"];
+    NSTableView *table = [list valueForKey:@"_table"];
+    for (NSDictionary *one in @[plain, named]) {
+      NSInteger at = (NSInteger)[list.rows indexOfObject:MVHubRowTitled(hub, MVNamedParts(one[@"name"])[0])];
+      MVRowCell *cell = at < table.numberOfRows ? [table viewAtColumn:0 row:at makeIfNecessary:YES] : nil;
+      NSTextField *beneath = ((NSStackView *)cell.title.superview).arrangedSubviews.lastObject;
+      NSString *heard = beneath.accessibilityValue, *how = MVWord(@"Running"), *who = one == plain ? MVWord(@"In use by an agent") : MVFormat(@"In use by an agent as %@, its default", @[@"android"]);
+      NSMutableArray<NSString *> *wide = [NSMutableArray array];
+      for (NSString *line in [heard componentsSeparatedByString:@"\n"]) [wide addObject:[NSString stringWithFormat:@"%.0f", [line sizeWithAttributes:@{NSFontAttributeName: beneath.font}].width]];
+      BOOL inside = NSContainsRect(NSInsetRect(cell.bounds, -0.5, -0.5), [beneath convertRect:beneath.bounds toView:cell]) && [beneath.cell cellSizeForBounds:NSMakeRect(0, 0, NSWidth(beneath.frame), 10000)].height <= NSHeight(beneath.frame) + 1;
+      if (!inside || ![heard containsString:how] || ![heard hasSuffix:[@"\n" stringByAppendingString:who]] || [heard containsString:@"appdyno mcp"]) [wrong addObject:heard ?: @"none"];
+      [said addObject:[NSString stringWithFormat:@"%@ “%@” as %@, lines %@ pt in %.0f of a row %.0f by %.0f", beneath.accessibilityRole, heard, inside ? @"whole" : @"cut", [wide componentsJoinedByString:@" and "], NSWidth(beneath.frame), NSWidth(cell.frame), NSHeight(cell.frame)]];
+    }
+    [hub.room.window orderOut:nil];
+  }
+  MVTestTurkish(NO);
+  MVCheck(@"held: who holds a device stands whole on a line of its own at the window's first size, in English and Turkish, and VoiceOver hears how it stands and who holds it", !wrong.count && said.count == 4, [said componentsJoinedByString:@"; "]);
+}
+
+void MVCheckHubHeld(void) {
+  checkHeld();
+  checkHeldWhole();
+}
