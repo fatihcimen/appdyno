@@ -293,7 +293,43 @@ static void checkNarrowData(NSUserDefaults *store) {
   [window leave];
 }
 
+/// A name that wraps at its width, as a Device row's does, given 60 points and then 300 stands as one given 300 from the
+/// start: on one line, as wide as its words.
+static void checkWrapsAgain(void) {
+  MVOffscreenWindow *window = [[MVOffscreenWindow alloc] initWithContentRect:NSMakeRect(0, 0, 400, 200) styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO];
+  window.releasedWhenClosed = NO;
+  NSMutableArray<NSString *> *stood = [NSMutableArray array];
+  for (NSNumber *first in @[@300, @60]) {
+    NSView *room = [NSView new];
+    NSTextField *name = MVContentText(@"Language and Region", MVStyleBody);
+    [name setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
+    name.usesSingleLineMode = NO;
+    name.cell.wraps = YES;
+    name.lineBreakMode = NSLineBreakByWordWrapping;
+    name.maximumNumberOfLines = 2;
+    MVWrapsAtItsWidth(name, 280);
+    room.translatesAutoresizingMaskIntoConstraints = name.translatesAutoresizingMaskIntoConstraints = NO;
+    [window.contentView addSubview:room];
+    [room addSubview:name];
+    NSLayoutConstraint *wide = [room.widthAnchor constraintEqualToConstant:first.doubleValue];
+    [NSLayoutConstraint activateConstraints:@[
+      wide, [room.topAnchor constraintEqualToAnchor:window.contentView.topAnchor],
+      [room.leadingAnchor constraintEqualToAnchor:window.contentView.leadingAnchor],
+      [name.leadingAnchor constraintEqualToAnchor:room.leadingAnchor],
+      [name.trailingAnchor constraintLessThanOrEqualToAnchor:room.trailingAnchor],
+      [name.topAnchor constraintEqualToAnchor:room.topAnchor], [name.bottomAnchor constraintEqualToAnchor:room.bottomAnchor]
+    ]];
+    [window.contentView layoutSubtreeIfNeeded];
+    wide.constant = 300;
+    [window.contentView layoutSubtreeIfNeeded];
+    [stood addObject:NSStringFromSize(name.frame.size)];
+    [room removeFromSuperview];
+  }
+  MVCheck(@"inspector: a name that wraps at its width, given less room and then more, stands as one given the more from the start", [stood[0] isEqual:stood[1]], [stood componentsJoinedByString:@" | "]);
+}
+
 void MVCheckInspectorWidth(void) {
+  checkWrapsAgain();
   NSUserDefaults *store = [[NSUserDefaults alloc] initWithSuiteName:kDomain];
   [store removePersistentDomainForName:kDomain];
   checkOwn(store);

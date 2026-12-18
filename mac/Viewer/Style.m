@@ -15,7 +15,11 @@ static const double kPulseSeconds = 0.16, kPulseBounce = 0.2;
 @property(nonatomic) CGFloat widest;
 @end
 
-@implementation MVLabel
+@implementation MVLabel {
+  /// As wide as its words asked at `widest`, as last measured there.
+  CGFloat _wide;
+}
+
 - (BOOL)allowsVibrancy {
   return NO;
 }
@@ -23,7 +27,17 @@ static const double kPulseSeconds = 0.16, kPulseBounce = 0.2;
 /// The window's own words are put in the Mac's language here, where every word on a pane passes; content never is.
 - (void)setStringValue:(NSString *)value {
   [super setStringValue:self.content ? value : MVWord(value)];
-  // words of another length are measured again from the most they may have
+  [self measureAgain];
+}
+
+- (void)setFont:(NSFont *)font {
+  [super setFont:font];
+  [self measureAgain];
+}
+
+/// Words of another length or size, measured again from the most they may have.
+- (void)measureAgain {
+  _wide = 0;
   if (self.widest > 0 && self.preferredMaxLayoutWidth != self.widest) {
     self.preferredMaxLayoutWidth = self.widest;
     [self invalidateIntrinsicContentSize];
@@ -37,6 +51,15 @@ static const double kPulseSeconds = 0.16, kPulseBounce = 0.2;
   if (self.widest <= 0 || size.width < 1 || fabs(self.preferredMaxLayoutWidth - MIN(size.width, self.widest)) < 0.5) return;
   self.preferredMaxLayoutWidth = MIN(size.width, self.widest);
   [self invalidateIntrinsicContentSize];
+}
+
+/// As tall as its words wrap where it stands, and as wide as they asked at the most it may have, by the field's own
+/// measure: one given less once then asked only that, and kept its words wrapped there as the room came back.
+- (NSSize)intrinsicContentSize {
+  NSSize size = super.intrinsicContentSize;
+  if (self.widest <= 0) return size;
+  if (self.preferredMaxLayoutWidth >= self.widest - 0.5) _wide = size.width;
+  return NSMakeSize(MAX(size.width, _wide), size.height);
 }
 @end
 
