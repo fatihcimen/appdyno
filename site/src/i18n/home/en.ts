@@ -135,7 +135,7 @@ export const en = {
       ['Your AI clients', 'It adds appdyno to each MCP client on this Mac.'],
     ],
     more: 'See the Mac app',
-    shot: 'The hub in its dark look: an iPhone simulator live in Settings while an AI client scrolls it, and the Performance pane reading the picture at 84 frames a second, CPU and memory',
+    shot: 'The hub in its dark look: an iPhone 17 Pro simulator live in the shop example’s list while an AI client scrolls it, AI client driving in its toolbar, and the Performance pane reading the picture at 56 frames a second, CPU at 57 % and memory at 57 MB',
   },
   trust: {
     title: 'Measured, local, open.',

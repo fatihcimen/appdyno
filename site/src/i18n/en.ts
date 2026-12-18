@@ -13,17 +13,17 @@ export const en = {
     landing: {
       kind: '',
       lines: ['Let an AI agent drive, test and', 'measure your iOS and Android app.'],
-      alt: 'The appdyno dragon and name beside the hub: an iPhone simulator live in Settings, with the Performance pane reading frames, CPU and memory',
+      alt: 'The appdyno dragon and name beside the hub: an iPhone simulator live in the shop example’s list while an AI client scrolls it, with the Performance pane reading frames, CPU and memory',
     },
     guides: {
       kind: 'Guides',
       lines: ['Connect a client, drive a device,', 'replay flows and gate in CI.'],
-      alt: 'The appdyno dragon and name over the word Guides, beside the hub: an iPhone simulator live in Settings, with the Performance pane reading frames, CPU and memory',
+      alt: 'The appdyno dragon and name over the word Guides, beside the hub: an iPhone simulator live in the shop example’s list while an AI client scrolls it, with the Performance pane reading frames, CPU and memory',
     },
     reference: {
       kind: 'Reference',
       lines: ['Every tool, command and call,', 'and what each device can do.'],
-      alt: 'The appdyno dragon and name over the word Reference, beside the hub: an iPhone simulator live in Settings, with the Performance pane reading frames, CPU and memory',
+      alt: 'The appdyno dragon and name over the word Reference, beside the hub: an iPhone simulator live in the shop example’s list while an AI client scrolls it, with the Performance pane reading frames, CPU and memory',
     },
   },
   nav: {

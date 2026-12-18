@@ -150,7 +150,7 @@ export const tr: HomeWords = {
       ['Yapay zekâ istemcileriniz', 'appdyno’yu bu Mac’teki her MCP istemcisine ekler.'],
     ],
     more: 'Mac uygulamasına bakın',
-    shot: 'Hub karanlık görünümünde: bir yapay zekâ istemcisi Ayarlar’ı kaydırırken canlı bir iPhone simulator’ı; Performans paneli görüntüyü saniyede 84 karede, CPU’yu ve belleği okuyor',
+    shot: 'Hub karanlık görünümünde: bir yapay zekâ istemcisi kaydırırken alışveriş örneğinin listesinde canlı bir iPhone 17 Pro simulator’ı, araç çubuğunda Yapay zekâ yönetiyor; Performans paneli görüntüyü saniyede 43 karede, CPU’yu %25’te, belleği 56 MB’ta okuyor',
   },
   trust: {
     title: 'Ölçülmüş, yerel, açık.',

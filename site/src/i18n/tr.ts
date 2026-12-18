@@ -17,17 +17,17 @@ export const tr: Words = {
         'Android uygulamanızı kullansın,',
         'test etsin, ölçsün.',
       ],
-      alt: 'appdyno ejderhası ve adı, yanında hub: Ayarlar’da canlı bir iPhone simulator’ı; Performans paneli kareleri, CPU’yu ve belleği okuyor',
+      alt: 'appdyno ejderhası ve adı, yanında hub: bir yapay zekâ istemcisi kaydırırken alışveriş örneğinin listesinde canlı bir iPhone simulator’ı; Performans paneli kareleri, CPU’yu ve belleği okuyor',
     },
     guides: {
       kind: 'Rehberler',
       lines: ['İstemci bağlayın, cihazı kullanın,', 'flow çalıştırın, CI’da denetleyin.'],
-      alt: 'appdyno ejderhası ve adı, altında Rehberler sözü, yanında hub: Ayarlar’da canlı bir iPhone simulator’ı; Performans paneli kareleri, CPU’yu ve belleği okuyor',
+      alt: 'appdyno ejderhası ve adı, altında Rehberler sözü, yanında hub: bir yapay zekâ istemcisi kaydırırken alışveriş örneğinin listesinde canlı bir iPhone simulator’ı; Performans paneli kareleri, CPU’yu ve belleği okuyor',
     },
     reference: {
       kind: 'Başvuru',
       lines: ['Her araç, komut ve çağrı;', 'her cihazın neler yapabildiği.'],
-      alt: 'appdyno ejderhası ve adı, altında Başvuru sözü, yanında hub: Ayarlar’da canlı bir iPhone simulator’ı; Performans paneli kareleri, CPU’yu ve belleği okuyor',
+      alt: 'appdyno ejderhası ve adı, altında Başvuru sözü, yanında hub: bir yapay zekâ istemcisi kaydırırken alışveriş örneğinin listesinde canlı bir iPhone simulator’ı; Performans paneli kareleri, CPU’yu ve belleği okuyor',
     },
   },
   nav: {

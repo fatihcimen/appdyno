@@ -119,16 +119,16 @@ Until APNs is set up, a real iPhone takes no push, and the answer says so. FCM's
 
 ### The live window and the hub
 
-<img src="docs/images/hub.webp" width="100%" alt="The hub in its dark look: an iPhone simulator live in Settings while an AI client scrolls it, and the Performance pane reading the picture at 84 frames a second, CPU and memory">
+<img src="docs/images/hub.webp" width="100%" alt="The hub in its dark look: an iPhone 17 Pro simulator live in the shop example's list while an AI client scrolls it, AI client driving in its toolbar, and the Performance pane reading the picture at 56 frames a second, CPU at 57 % and memory at 57 MB">
 
 `appdyno hub` opens every device on this Mac in one window, driven by mouse and keyboard while an agent drives it too. Its Performance pane reads frames, CPU and memory as they happen. AI Clients shows each MCP client on this Mac as it truly stands, and adds appdyno to it. A phone joins by cable, or by Wi-Fi once paired with `appdyno pair`. See [The window and the hub](docs/reference/mirror.md).
 
 <p>
-  <img src="docs/images/window.webp" width="49.5%" alt="A simulator's own window in its light look, with a test app's push on the home screen">
-  <img src="docs/images/window-push.webp" width="49.5%" alt="A simulator's own window in its dark look, with its Push pane open: the app's id, the type Alert and what it sends, and a title, a body and data filled in">
+  <img src="docs/images/window.webp" width="40.8%" alt="An iPhone simulator's own window in its light look, with the push it just sent on the home screen: Order 42 shipped, Arriving today">
+  <img src="docs/images/window-push.webp" width="58.2%" alt="An iPhone simulator's own window in its dark look with a test app open, and its Send panel beside it on Push: the app, the type Alert and what it is, the types a simulator takes only from Apple's servers, and a title, a body and data filled in">
 </p>
 
-<p align="center"><sub>A device's own window, light and dark. Its Push pane sends by <code>send_push</code>, as an agent does, with the types this device takes.</sub></p>
+<p align="center"><sub>A device's own window, light and dark. Its Send panel sends a push by <code>send_push</code>, as an agent does, with the types this device takes.</sub></p>
 
 ### A person approves what loses data
 

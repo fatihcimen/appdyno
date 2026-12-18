@@ -119,16 +119,16 @@ Her türün her cihazdaki durumu ve neyin nerede denendiği: [Push bildirimleri]
 
 ### Canlı pencere ve hub
 
-<img src="docs/images/hub.tr.webp" width="100%" alt="Karanlık görünümüyle hub: bir yapay zekâ istemcisi kaydırırken Ayarlar'da canlı bir iPhone simulator'ı; Performans paneli görüntüyü saniyede 89 kare olarak, CPU'yu ve belleği okuyor">
+<img src="docs/images/hub.tr.webp" width="100%" alt="Karanlık görünümüyle hub: bir yapay zekâ istemcisi kaydırırken alışveriş örneğinin listesinde canlı bir iPhone 17 Pro simulator'ı, araç çubuğunda Yapay zekâ yönetiyor; Performans paneli görüntüyü saniyede 43 kare, CPU'yu %25, belleği 56 MB olarak okuyor">
 
 `appdyno hub`, bu Mac'teki bütün cihazları tek pencerede açar. Ajan bir cihazı kullanırken siz de fare ve klavyeyle kullanabilirsiniz. Performans paneli kareleri, CPU'yu ve belleği anında okur. Yapay Zekâ İstemcileri, bu Mac'teki her MCP istemcisini gerçek durumuyla gösterir ve appdyno'yu ona ekler. Telefon kabloyla bağlanır; `appdyno pair` ile bir kez eşleştirildikten sonra Wi-Fi ile de. Ayrıntılar: [Pencere ve hub](docs/reference/mirror.tr.md).
 
 <p>
-  <img src="docs/images/window.tr.webp" width="49.5%" alt="Bir simulator'ın kendi penceresi, açık görünümüyle; ana ekranda bir test uygulamasının push'u">
-  <img src="docs/images/window-push.tr.webp" width="49.5%" alt="Bir simulator'ın kendi penceresi, koyu görünümüyle; Bildirim paneli açık: uygulamanın kimliği, Uyarı türü ve ne gönderdiği, doldurulmuş başlık, metin ve veri">
+  <img src="docs/images/window.tr.webp" width="40.8%" alt="Bir iPhone simulator'ının kendi penceresi, açık görünümüyle; az önce gönderdiği push ana ekranda: Order 42 shipped, Arriving today">
+  <img src="docs/images/window-push.tr.webp" width="58.2%" alt="Bir iPhone simulator'ının kendi penceresi, koyu görünümüyle, içinde bir test uygulaması; yanında Gönder paneli Bildirim'de: uygulama, Uyarı türü ve ne olduğu, simulator'ın yalnızca Apple'ın sunucularından aldığı türler, doldurulmuş başlık, metin ve veri">
 </p>
 
-<p align="center"><sub>Bir cihazın kendi penceresi, açık ve koyu görünümüyle. Bildirim paneli, bir ajanın yaptığı gibi <code>send_push</code> ile gönderir; bu cihazın kabul ettiği türlerle.</sub></p>
+<p align="center"><sub>Bir cihazın kendi penceresi, açık ve koyu görünümüyle. Gönder paneli, bir ajanın yaptığı gibi <code>send_push</code> ile push gönderir; bu cihazın kabul ettiği türlerle.</sub></p>
 
 ### Veri kaybettiren işi kişi onaylar
 

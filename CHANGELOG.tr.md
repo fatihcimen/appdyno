@@ -65,6 +65,7 @@
 - Görünümler panelinin görüntüsü, her biri içinde durduğu görünümün altında olan görünümlerin anahattının üstünde durur; anahattın bir araması vardır, ⌘F ona gider, aradaki bölme de sürüklenir; panelin kazandığı yeri anahat alır. Görüntü bir sürüklemenin ve yeniden tıklamanın ne yaptığını söyler; Önden Göster görünümleri ekranın gösterdiği gibi geri çevirir. 500 ya da daha çok görünümlü bir okuma pencerenin iş parçacığının dışında hazırlanır, o bütünleşene dek gösterilen yerinde durur: 3.000 görünüm pencereyi gelişlerinde 200 ms, yeniden okunduklarında 240 ms bekletiyordu.
 - Uygulamalar paneli ilk listesine dek Uygulamalar okunuyor… der, önceden hiç olmadığını söylüyordu; hiçbirini bulamayan bir filtre bunu sözcükleriyle söyler, kişinin kendi uygulamalarından hiçbiri olmayan bir cihaz da panele bir derleme bırakmayı ya da Kur… düğmesini söyler.
 - Bir cihazın ekranının üstündeki kart ve araç çubuğundaki kapsülü, cihazı neyin tuttuğunun simgesini hub'ın odası gibi gösterir: bir kilit, bir ay, üstü çizili bir kablo ya da kalkmış bir el. İkisi de onu ne tutarsa tutsun bir duraklatma ya da bir uyarı gösteriyordu; bu yüzden kilitli, uykudaki ya da güvenilmeyen bir cihaz, sözleri okunana dek birbirine benziyordu.
+- README'deki ve sitedeki Mac uygulaması resimleri 1.6'nın: hub, bir cihazın kendi penceresi ve Gönder paneli, Ağ penceresi ve paylaşım kartları. `node scripts/readme-pictures.mjs` onları yeniden çeker.
 
 ### Düzeltilenler
 

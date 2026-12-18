@@ -225,8 +225,11 @@ export function logo(letters = INK) {
 }
 
 /** A repository's preview, 1280 by 640, with the README's line: what a shared link shows first. */
-/** The hub's picture on the social card: its stage and Inspector, left of the sidebar, in pixels of docs/images/hub.webp. */
-const SHOT = { from: 244, width: 1240, height: 820, x: 628, y: 64, shown: 612 };
+/**
+ * The hub's picture on the social card: its stage and Inspector, past the sidebar's edge at 267, in pixels of
+ * docs/images/hub.webp.
+ */
+const SHOT = { from: 270, width: 1240, height: 820, x: 628, y: 64, shown: 612 };
 
 /** The README's first line, as the card breaks it. */
 const FIRST_LINE = ['Let an AI agent drive, test and', 'measure your iOS and Android app.'];
