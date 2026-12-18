@@ -337,8 +337,11 @@ export type ViewerOrder = Staged &
     | { op: 'recording'; on: boolean }
     | { op: 'recordStop' }
     | { op: 'results'; results: unknown[]; app?: string; notYours?: string }
-    /** A window of the viewer's by its identifier, `appdynoNetwork:<serial>` a device's Network window; the main one where none. */
-    | { op: 'snapshot'; file: string; window?: string }
+    /**
+     * A window of the viewer's by its identifier, `appdynoNetwork:<serial>` a device's Network window; the main one where
+     * none. `screen`: a device's window, the device's screen alone.
+     */
+    | { op: 'snapshot'; file: string; window?: string; screen?: boolean }
     | { op: 'status'; state: string; title?: string; fix?: string; need?: Need }
     /** `fold`: one appdyno sends goes out now, and a foldable simulator's window holds its picture through the wipe. */
     | { op: 'tick'; w?: number; h?: number; seq?: number; turns?: number; fold?: boolean }

@@ -20,6 +20,8 @@ export type Poke = {
   link?: string;
   app?: string;
   push?: Record<string, unknown>;
+  /** A picture of the device's Send panel to this file, as it stands beside its window: in the test build alone. */
+  sendPanel?: string;
   /** A frame's file or a Figma link compared in the Design pane, as one dropped on the window is. */
   design?: string;
   condition?: string;

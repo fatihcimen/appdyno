@@ -2,6 +2,7 @@
 // key, a pane chosen or filled, and the device touched at a point of its picture.
 #import "AuditPane.h"
 #import "NetworkPane.h"
+#import "SendPanel.h"
 #import "StageParts.h"
 #import "ViewsPane.h"
 #import "WindowParts.h"
@@ -22,6 +23,10 @@
   if (m[@"push"]) return [_window.inspector.push fill:m[@"push"]];
   if (m[@"design"]) return (void)[_window compareDropped:[m[@"design"] description]];
   if (m[@"pushState"]) return [self say:_window.inspector.push.state];
+#ifdef MV_SELFTEST
+  // the Send panel as it stands beside its window, which a snapshot of the window leaves out: the README pictures both
+  if (m[@"sendPanel"]) return [self pictureSendPanel:[m[@"sendPanel"] description]];
+#endif
   if ([m[@"pushPick"] isKindOfClass:NSDictionary.class]) return [self say:[_window.inspector.push pick:m[@"pushPick"]]];
   if (m[@"condition"]) return [_window.inspector.device set:m[@"condition"] to:m[@"value"] ?: @""];
   if (m[@"issue"]) return [_window.inspector.audit choose:[m[@"issue"] description]];
@@ -38,5 +43,16 @@
   if (m[@"seconds"]) return [_window pokeX:x y:y toX:[(m[@"x2"] ?: m[@"x"]) doubleValue] toY:[(m[@"y2"] ?: m[@"y"]) doubleValue] seconds:[m[@"seconds"] doubleValue]];
   [_window pokeX:x y:y right:[m[@"right"] boolValue]];
 }
+
+#ifdef MV_SELFTEST
+- (void)pictureSendPanel:(NSString *)file {
+  NSPanel *panel = _window.inspector.send.shown ? _window.inspector.send.panel : nil;
+  void (^said)(BOOL) = ^(BOOL ok) {
+    [self say:@{@"op": @"snapped", @"file": file, @"ok": @(ok)}];
+  };
+  if (!panel) return said(NO);
+  MVWriteWindowLater(panel, NSZeroRect, file, said);
+}
+#endif
 
 @end

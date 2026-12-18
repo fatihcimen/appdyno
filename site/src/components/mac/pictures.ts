@@ -9,9 +9,11 @@ import rulesTr from '../../assets/mac/network-rules.tr.webp';
  * None was taken of a window on a screen: each is drawn by the viewer's own self-test, off screen, with fixture
  * requests to example.test hosts. The hub's own picture is docs/images/hub.webp, which the README shows too.
  *
- * To refresh one: run the viewer's look stack, which writes logs/p160/look-stack/<surface>-<lang>-dark-1240.png at
- * twice its size, then keep the part of the window that holds its content, at that size, which `crop` gives:
- * `cwebp -q 80 -crop 0 0 2480 <crop> <that png> -o site/src/assets/mac/<name>.<lang>.webp`.
+ * To refresh them: `node scripts/readme-pictures.mjs <folder> site` runs the viewer's sweep for pictures
+ * (`APPDYNO_SWEEP_LOOK`), which writes <surface>-<lang>-dark-1240.png at twice its size, or takes one already made where
+ * APPDYNO_SWEEP_LOOK names its folder, then keeps the part of the window that holds its content, at that size, which
+ * `crop` gives: `cwebp -q 80 -crop 0 0 2480 <crop> <that png> -o site/src/assets/mac/network-<name>.<lang>.webp`.
+ * The same script takes the README's again, with the hub's.
  * A popover's picture is never one of them: off screen its glass is not pictured, so the sweep draws it flat and its
  * JSON says so.
  */
@@ -35,7 +37,8 @@ export const PICTURES = {
 
 /**
  * The README's own recordings, which the site shows as they are and does not take: each is taken again on a simulator
- * when a release is prepared, and where it is shown it says the version it was recorded with.
+ * when a release is prepared, by `node scripts/readme-pictures.mjs <folder>`, and where it is shown it says the version
+ * it was recorded with.
  */
 export const RECORDINGS = {
   checkout: {
