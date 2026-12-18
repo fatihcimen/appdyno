@@ -126,7 +126,11 @@ void MVCheckNetworkRules(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
   [window pokeClick:@"networkRule.0"];
   MVPump(0.1);
   NSButton *save = control(@"networkRuleSave");
-  MVCheck(@"rules: one clicked opens under the list in fields with names, filled from it", rules.editing && [form.fields isEqual:first[@"fields"]] && [save.title isEqual:MVWord(@"Save")] && !control(@"networkRuleRemove").isHiddenOrHasHiddenAncestor, form.fields.description);
+  // where the click went, should it open nothing: only a hosted Mac's run has opened none
+  NSView *row = [table viewAtColumn:0 row:0 makeIfNecessary:NO];
+  NSPoint mid = [row convertPoint:NSMakePoint(NSMidX(row.bounds), NSMidY(row.bounds)) toView:nil];
+  NSString *went = [NSString stringWithFormat:@"%@; editing %d, chosen %ld, row 0 at %@ in %@ on %@, %@ under it, key %@", form.fields.description, rules.editing, (long)table.selectedRow, NSStringFromPoint(mid), NSStringFromRect(row.window.frame), NSStringFromRect(row.window.screen.frame), [row.window.contentView.superview hitTest:mid].className, NSApp.keyWindow.className];
+  MVCheck(@"rules: one clicked opens under the list in fields with names, filled from it", rules.editing && [form.fields isEqual:first[@"fields"]] && [save.title isEqual:MVWord(@"Save")] && !control(@"networkRuleRemove").isHiddenOrHasHiddenAncestor, went);
   [pane.home layoutIfNeeded];
   NSRect stands = [rules convertRect:rules.bounds toView:nil], whole = pane.home.contentView.bounds;
   NSView *listCard = [rules valueForKey:@"_listCard"], *editCard = [rules valueForKey:@"_editCard"];
