@@ -72,15 +72,16 @@ const LEFT_MINUTES = 60;
 
 /**
  * Takes away in `dir` what earlier starts left, as each build pushes its own and a host that died leaves its recording:
- * every agent build but `keep` and those an agent still runs from, and each recording no file of which was written in
- * the last hour.
+ * every agent build but `keep` and those an agent still runs from, each recording no file of which was written in the
+ * last hour, and each token file as old: an agent reads and deletes its own as it starts, and a start cut short before
+ * left one no agent will read.
  */
 export const leftovers = (keep: string, dir = REMOTE_DIR) =>
   `cd ${shq(dir)} || exit 0; used=" ${keep} "; ` +
   `for p in $(pgrep -f '[d]ev.appdyno.agent.Main'); do ` +
   `used="$used$(tr '\\0' '\\n' < /proc/$p/environ 2>/dev/null | sed -n 's|^CLASSPATH=.*/||p') "; done; ` +
   `for f in agent-*.apk; do case "$used" in *" $f "*) ;; *) rm -f "$f" ;; esac; done; ` +
-  `for d in video-*; do [ -d "$d" ] && [ -z "$(find "$d" -mmin -${String(LEFT_MINUTES)})" ] && rm -rf "$d"; done; true`;
+  `for d in video-* *.token; do [ -e "$d" ] && [ -z "$(find "$d" -mmin -${String(LEFT_MINUTES)})" ] && rm -rf "$d"; done; true`;
 
 const State = z.object({
   socket: z.string(),

@@ -150,22 +150,29 @@ describe('an agent that holds a device and that this host has no state of', () =
 });
 
 describe('what earlier starts left on a device', () => {
-  it('goes, but for this build and a recording written to within the hour', () => {
+  it('goes, but for this build and a recording or a token file written to within the hour', () => {
     const dir = mkdtempSync(join(tmpdir(), 'appdyno-left-'));
-    for (const f of ['agent-0000000000000001.apk', 'agent-0000000000000002.apk', 'agent.log'])
+    for (const f of [
+      'agent-0000000000000001.apk',
+      'agent-0000000000000002.apk',
+      'agent.log',
+      'appdyno_old.token',
+      'appdyno_now.token',
+    ])
       writeFileSync(join(dir, f), 'x');
     for (const d of ['video-old', 'video-now']) {
       mkdirSync(join(dir, d));
       writeFileSync(join(dir, d, 'seg1.mp4'), 'x');
     }
     const hoursAgo = new Date(Date.now() - 2 * 3_600_000);
-    for (const p of ['video-old/seg1.mp4', 'video-old'])
+    for (const p of ['video-old/seg1.mp4', 'video-old', 'appdyno_old.token'])
       utimesSync(join(dir, p), hoursAgo, hoursAgo);
     const run = spawnSync('sh', ['-c', leftovers('agent-0000000000000001.apk', dir)]);
     expect(run.status).toBe(0);
     expect(readdirSync(dir).sort()).toEqual([
       'agent-0000000000000001.apk',
       'agent.log',
+      'appdyno_now.token',
       'video-now',
     ]);
     // a folder that is not there takes nothing away elsewhere
