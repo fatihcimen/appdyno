@@ -68,7 +68,7 @@ export class MirrorSession {
   constructor(private readonly o: MirrorSessionOptions) {
     this.clock = o.clock ?? realClock;
     this.since = this.clock.now();
-    this.input = new InputQueue((e) => o.mirror.input(e));
+    this.input = new InputQueue((e) => o.mirror.input(e), this.clock);
   }
 
   get status(): MirrorStatus {

@@ -1,11 +1,17 @@
 import type { InputEvent } from './port.js';
 import type { MirrorSessionOptions } from './session-options.js';
+import { realClock, type MirrorClock } from './state.js';
 import type { ViewerSaid } from './viewer-wire.js';
 
 /** A device that falls behind this much gets the newest of a drag, and every finger down and up. */
 const MAX_QUEUED = 64;
+/** The longest of a person's pauses a device that fell behind is given again: a longer one is where it catches up. */
+const PAUSE_KEPT_MS = 1_000;
 
 const isMove = (e: InputEvent | undefined) => e?.kind === 'touch' && e.p === 1;
+
+/** An input, and when the person gave it. */
+type Given = { e: InputEvent; at: number };
 
 /** A person's input as the viewer says it. */
 export function inputOf(m: ViewerSaid<'touch' | 'key' | 'text' | 'button'>): InputEvent {
@@ -33,12 +39,15 @@ export function inputOf(m: ViewerSaid<'touch' | 'key' | 'text' | 'button'>): Inp
  * still waiting, so that a slow device follows the finger and never replays its path.
  */
 export class InputQueue {
-  private readonly queue: InputEvent[] = [];
+  private readonly queue: Given[] = [];
   private running = false;
   dropped = 0;
   failed = 0;
 
-  constructor(private readonly send: (e: InputEvent) => Promise<void>) {}
+  constructor(
+    private readonly send: (e: InputEvent) => Promise<void>,
+    private readonly clock: MirrorClock = realClock,
+  ) {}
 
   /**
    * A person's input, dropped unless the stream is live: what a pair of windows sends on itself, or a press of what is
@@ -58,26 +67,38 @@ export class InputQueue {
   }
 
   add(e: InputEvent) {
-    if (isMove(e) && isMove(this.queue[this.queue.length - 1])) {
-      this.queue[this.queue.length - 1] = e;
+    const given = { e, at: this.clock.now() };
+    if (isMove(e) && isMove(this.queue[this.queue.length - 1]?.e)) {
+      this.queue[this.queue.length - 1] = given;
       this.dropped++;
     } else if (this.queue.length >= MAX_QUEUED) {
-      const move = this.queue.findIndex(isMove);
+      const move = this.queue.findIndex((g) => isMove(g.e));
       if (move >= 0) this.queue.splice(move, 1);
       else this.queue.shift();
       this.dropped++;
-      this.queue.push(e);
+      this.queue.push(given);
     } else {
-      this.queue.push(e);
+      this.queue.push(given);
     }
     if (!this.running) void this.pump();
   }
 
+  /**
+   * What waited goes no sooner after the one before it than the person gave it, a pause up to `PAUSE_KEPT_MS`: a
+   * simulator held while its keyboard was given a language took the keys typed meanwhile and the click after them at
+   * once, and iOS put the click first, so that keys it had not typed yet went into the field clicked.
+   */
   private async pump() {
     this.running = true;
-    for (let e = this.queue.shift(); e; e = this.queue.shift()) {
+    let last: { at: number; sent: number } | undefined;
+    for (let g = this.queue.shift(); g; g = this.queue.shift()) {
+      if (last && !isMove(g.e)) {
+        const wait = Math.min(g.at - last.at, PAUSE_KEPT_MS) - (this.clock.now() - last.sent);
+        if (wait > 0) await new Promise<void>((r) => this.clock.after(wait, r));
+      }
+      last = { at: g.at, sent: this.clock.now() };
       try {
-        await this.send(e);
+        await this.send(g.e);
       } catch {
         this.failed++;
       }
