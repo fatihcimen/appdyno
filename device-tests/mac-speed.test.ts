@@ -189,6 +189,20 @@ const until = untilWithin(60_000);
 const run = promisify(execFile);
 const probeDir = mkdtempSync(join(tmpdir(), 'appdyno-speed-'));
 afterAll(() => rmSync(probeDir, { recursive: true, force: true }));
+/** The files of the checks MVCheckSpeed runs, which APPDYNO_SPEED_BUDGETS judges: the rest only say their times. */
+const SPEED_SOURCES = [
+  'SelfTestSpeed.m',
+  'SelfTestSpeedPanes.m',
+  'SelfTestActivity.m',
+  'SelfTestDesignBar.m',
+  'SelfTestDeviceSettings.m',
+  'SelfTestFlow.m',
+  'SelfTestNetworkPhone.m',
+  'SelfTestNetworkSized.m',
+  'SelfTestPress.m',
+  'SelfTestReadings.m',
+  'SelfTestSweepSettings.m',
+];
 
 describe.runIf(UDID || SERIAL)('the Mac app against its budgets', () => {
   it('opens the hub, lists thirty devices, scrolls them and shows each place and pane within its time', async ({
@@ -218,14 +232,27 @@ describe.runIf(UDID || SERIAL)('the Mac app against its budgets', () => {
     // a line the self-test skipped, as on a busy Mac, judged nothing and counts for none of them
     const left = lines.find((l) => l.check?.startsWith('speed:') && l.skipped !== undefined);
     if (left) skip(`${String(left.check)} was not judged: ${String(left.skipped)}`);
-    // every check the self-test's sources have, so one added is asked for with it and one lost fails
-    const asked = ['SelfTestSpeed.m', 'SelfTestSpeedPanes.m'].flatMap(
-      (file) =>
-        readFileSync(new URL(`../mac/Viewer/${file}`, import.meta.url), 'utf8').match(
-          /@"speed: /g,
-        ) ?? [],
+    // every check the sources of the run have, so one added is asked for with it and one lost fails; a name made with
+    // %@, as each press's is, stands for every check so named. One judged that no name here is fails too: its file is
+    // asked for here with it
+    const asked = SPEED_SOURCES.flatMap((file) =>
+      [
+        ...readFileSync(new URL(`../mac/Viewer/${file}`, import.meta.url), 'utf8').matchAll(
+          /@"(speed: [^"]*)"/g,
+        ),
+      ].map(
+        ([, name]) =>
+          new RegExp(
+            `^${String(name)
+              .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+              .replace(/%@/g, '.+')}$`,
+          ),
+      ),
     );
-    expect(judged.length).toBe(asked.length);
+    const names = judged.map((l) => String(l.check));
+    expect(names.filter((n) => !asked.some((a) => a.test(n)))).toEqual([]);
+    expect(asked.filter((a) => !names.some((n) => a.test(n))).map(String)).toEqual([]);
+    expect(new Set(names).size).toBe(names.length);
   }, 180_000);
 
   it('shows a moving stream on the glass at its rate, and a click within its time, with no stall', async ({
