@@ -53,20 +53,20 @@ static void chooseMore(MVAuditPane *pane, NSString *name) {
 }
 
 /// The question answered by Escape where `button` is nil, a real key, else by Return's button, which must be `button`: nil
-/// once it has gone, else why not. A test's window, kept behind, is never key: posed as key, its sheet takes Escape as a
-/// person's, but AppKit gives Return to the default button only in a window truly key, by every way in. So Return's button
-/// is read where AppKit keeps it, and clicked; a real Return can only be proven on screen, where these checks never are.
-/// One not answered is ended with neither button, so that nothing it would ask is done and the checks after it go on.
+/// once gone, else why not. A test's window, kept behind, is never key: posed so, its sheet takes Escape as a person's,
+/// but AppKit gives Return to the default button only in a window truly key: that button is read where AppKit keeps it,
+/// and clicked once the sheet stands (a hosted Mac's, posted as it slid in, came to nothing). One unanswered is ended.
 static NSString *_Nullable press(MVWindow *window, NSString *_Nullable button) {
   NSWindow *sheet = window.nsWindow.attachedSheet;
-  NSString *named = button ? @"Return's button" : @"Escape";
-  if (!sheet) return [NSString stringWithFormat:@"no sheet stood to take %@", named];
   NSView *returns = sheet.defaultButtonCell.controlView;
-  NSString *why = [NSString stringWithFormat:@"Return's button is %@, not %@", returns.identifier ?: @"none", button];
+  NSString *named = button ? @"Return's button" : @"Escape", *why = [NSString stringWithFormat:@"Return's button is %@, not %@", returns.identifier ?: @"none", button];
+  if (!sheet) return [NSString stringWithFormat:@"no sheet stood to take %@", named];
   if (!button || [returns.identifier isEqual:button]) {
     NSEvent *escape = [NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint modifierFlags:0 timestamp:0 windowNumber:sheet.windowNumber context:nil characters:@"\033" charactersIgnoringModifiers:@"\033" isARepeat:NO keyCode:53];
+    if (button) MVSheetIn(window.nsWindow, NULL);
+    __block NSDictionary *clicked = nil;
     MVSheetPoseKey(sheet, ^{
-      if (button) MVClickControl(sheet, returns, button);
+      if (button) clicked = MVClickControl(sheet, returns, button);
       else if (![sheet performKeyEquivalent:escape]) [sheet sendEvent:escape];
     });
     // answered, it slides out over passes of its own
@@ -74,7 +74,7 @@ static NSString *_Nullable press(MVWindow *window, NSString *_Nullable button) {
           return window.nsWindow.attachedSheet != sheet;
         }))
       return nil;
-    why = [NSString stringWithFormat:@"%@ left the sheet standing", named];
+    why = [NSString stringWithFormat:@"%@ left the sheet standing%@", named, clicked ? [NSString stringWithFormat:@", its click on %@", clicked[@"under"]] : @""];
   }
   [window.nsWindow endSheet:sheet returnCode:NSModalResponseAbort];
   MVPump(0.1);
