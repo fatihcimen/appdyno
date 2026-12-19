@@ -103,6 +103,7 @@ appdyno 1.6.0 Mac uygulamasını kökünden, Apple'ın yönergelerine göre bir 
 - Hub'ın kenar çubuğunda, bir ajanın tuttuğu bir cihaz bunu, nasıl durduğunun altında kendi satırında, pencerenin ilk boyutunda İngilizcede ve Türkçede tam olarak söylüyor; satırı, satırları kadar yüksek: **Bir ajan kullanıyor**. Önceden bir komutun adıyla "appdyno mcp kullanıyor" diyordu, nasıl durduğuyla aynı satırda; kenar çubuğu bunu ortasından kesiyordu. VoiceOver iki satırı da duyuyor.
 - Bir kartın notu gerektiği kadar satırda tam duruyor: Performans panelinde bir okumanın neden okunmadığı, Etkinlik panelinde de henüz bir şey yokken söylediği. Türkçede kare hızının, Kaydırmayı Ölç'ten sonra görüneceğini söyleyen notu üç satır istiyor ve iki satırda "…Ölç'ten sonra" diye kesiliyordu; Etkinlik'inki dört satır istiyor ve üçte "…en yenisi" diye kesiliyordu.
 - Kontrastı Artır açıkken bir durumun rengi, İyi'nin yeşili, Dikkat'in turuncusu ve bir hatanın kırmızısı, mürekkebe daha yakın duruyor; sözcükleri bir kartın düz zemininde en az 4,5:1 okunuyor, İyi'nin yeşili ise 4,1:1 okunuyordu.
+- Bir Android cihazda `/data/local/tmp/appdyno` içinde, ajan okumadan yarıda kesilen bir başlatmanın bıraktığı token dosyası, bir saati geçince sonraki bir başlatmada siliniyor; oradaki eski derlemeler ve kayıtlar da böyle siliniyor. Ajan kendi dosyasını başlarken siliyor, hiçbir ajanın okumayacağı bir dosyayı ise silen yoktu.
 
 ### Güvenlik
 

@@ -103,6 +103,7 @@ appdyno 1.6.0 remakes the Mac app at its root, as a Mac app by Apple's guideline
 - In the hub's sidebar, a device an agent holds says so on a line of its own beneath how it stands, whole in English and Turkish at the window's first size, its row as tall as its lines: **In use by an agent**. It said "In use by appdyno mcp", the name of a command, on the line of how it stands, which the sidebar cut in its middle: "Running · iOS…appdyno mcp". VoiceOver hears both lines.
 - A card's note stands whole, in as many lines as it takes: in the Performance pane, why a reading is not read, and the Activity pane's note while it has nothing yet. In Turkish, the frame rate's, that it shows after Measure Scroll, needs three lines and was cut at two, "…Ölç'ten sonra", and Activity's needs four and was cut at three, "…en yenisi".
 - With Increase Contrast on, a state's colour, Good's green, Watch's orange and a failure's red, stands nearer the ink, so its words read at 4.5:1 or more on a card's solid ground, where Good's green read at 4.1:1.
+- A token file in `/data/local/tmp/appdyno` on an Android device, left by an agent's start cut short before the agent read it, now goes at a later start once it is an hour old, as the old builds and recordings there do. The agent deletes its own file as it starts, and nothing took away one no agent would read.
 
 ### Security
 
