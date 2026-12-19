@@ -21,6 +21,36 @@ static void keyed(NSWindow *window, unichar character, unsigned short code) {
   [window sendEvent:[NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint modifierFlags:arrow timestamp:0 windowNumber:window.windowNumber context:nil characters:typed charactersIgnoringModifiers:typed isARepeat:NO keyCode:code]];
 }
 
+/// A rule opens on a click anywhere on its row, as on its words: between its two lines and past where its words end. A
+/// hosted Mac's click came between the lines, and its row's stack took it with the list choosing nothing.
+static void checkClickAnywhere(MVNetworkPane *pane) {
+  MVNetworkRules *rules = pane.rules;
+  NSTableView *table = [rules valueForKey:@"_table"];
+  [pane.home layoutIfNeeded];
+  [pane.home displayIfNeeded];
+  NSView *row = [table viewAtColumn:0 row:1 makeIfNecessary:YES];
+  NSStackView *lines = nil;
+  for (NSView *part in row.subviews)
+    if ([part isKindOfClass:NSStackView.class]) lines = (NSStackView *)part;
+  NSRect says = lines.arrangedSubviews.firstObject.frame, took = lines.arrangedSubviews.lastObject.frame;
+  BOOL down = NSMinY(says) < NSMinY(took);
+  double between = down ? (NSMaxY(says) + NSMinY(took)) / 2 : (NSMinY(says) + NSMaxY(took)) / 2;
+  NSDictionary<NSString *, NSValue *> *places = @{@"between its lines": [NSValue valueWithPoint:NSMakePoint(NSMinX(says) + 4, between)],
+                                                  @"past its words": [NSValue valueWithPoint:NSMakePoint(NSMaxX(lines.bounds) - 2, NSMidY(says))]};
+  NSButton *cancel = [rules valueForKey:@"_cancel"];
+  NSMutableArray<NSString *> *missed = [NSMutableArray array];
+  for (NSString *place in places) {
+    NSPoint at = [lines convertPoint:places[place].pointValue toView:nil];
+    NSString *under = [pane.home.contentView.superview hitTest:at].className;
+    MVRealClick(pane.home, at);
+    MVPump(0.1);
+    if (!rules.editing || table.selectedRow != 1) [missed addObject:[NSString stringWithFormat:@"%@ (%@ under it): chosen %ld", place, under, (long)table.selectedRow]];
+    [cancel sendAction:cancel.action to:cancel.target];
+    MVPump(0.1);
+  }
+  MVCheck(@"rules: a click anywhere on a rule's row opens it, between its two lines and past their words as on them", !missed.count, [missed componentsJoinedByString:@"; "]);
+}
+
 /// Does, in a rule's form: what a rule does chosen, each with its own fields and none of another's, a pause among them.
 static void checkDoes(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
   MVNetworkRuleForm *form = pane.rules.form;
@@ -126,7 +156,7 @@ void MVCheckNetworkRules(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
   [window pokeClick:@"networkRule.0"];
   MVPump(0.1);
   NSButton *save = control(@"networkRuleSave");
-  // where the click went, should it open nothing: only a hosted Mac's run has opened none
+  // where the click went, should it open nothing: a hosted Mac's came between the row's two lines, which took none then
   NSView *row = [table viewAtColumn:0 row:0 makeIfNecessary:NO];
   NSPoint mid = [row convertPoint:NSMakePoint(NSMidX(row.bounds), NSMidY(row.bounds)) toView:nil];
   NSString *went = [NSString stringWithFormat:@"%@; editing %d, chosen %ld, row 0 at %@ in %@ on %@, %@ under it, key %@", form.fields.description, rules.editing, (long)table.selectedRow, NSStringFromPoint(mid), NSStringFromRect(row.window.frame), NSStringFromRect(row.window.screen.frame), [row.window.contentView.superview hitTest:mid].className, NSApp.keyWindow.className];
@@ -227,6 +257,7 @@ void MVCheckNetworkRules(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
   MVCheck(@"rules: a sentence is Turkish in a Turkish window, the rule's own words as they are", [rules.says.firstObject isEqual:@"a.test/y → Çevrimdışı, Kapalı · 0 istek aldı"], rules.says.firstObject);
   MVTestTurkish(NO);
   [pane show:holding(@[first, second], @{})];
+  checkClickAnywhere(pane);
   checkDoes(window, pane, sent);
   checkScenarios(window, pane, sent);
   [pane show:holding(@[first, second], @{})];

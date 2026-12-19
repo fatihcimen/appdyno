@@ -102,6 +102,13 @@ static NSString *markOf(NSDictionary *rule) {
   return self;
 }
 
+/// A click anywhere on the row but its switch is the row's, and the list chooses it: one between its two lines went to
+/// their stack, and the list chose nothing.
+- (nullable NSView *)hitTest:(NSPoint)point {
+  NSView *hit = [super hitTest:point];
+  return hit && hit != _on && ![hit isDescendantOf:_on] ? self : hit;
+}
+
 @end
 
 /// What scrolls in it starts at its top, as a page does.
