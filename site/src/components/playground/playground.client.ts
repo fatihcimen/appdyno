@@ -1,3 +1,4 @@
+import { ENDS } from '../../verdict.ts';
 import type { Job, Line, Step } from './jobs.ts';
 
 /**
@@ -40,7 +41,8 @@ if (data && panel) {
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   const setVerdict = (state: string) => {
-    if (!verdict) return;
+    // the page's own data names the state, and only a state it draws goes into a link
+    if (!verdict || ![...ENDS, 'running', 'idle'].includes(state)) return;
     verdict.dataset['state'] = state;
     verdict.querySelector('use')?.setAttribute('href', `#v-${state}`);
     const word = verdict.querySelector('.word');
@@ -124,7 +126,7 @@ if (data && panel) {
     const next = $('[data-next]');
     const link = $<HTMLAnchorElement>('[data-next-link]');
     if (next && link && after) {
-      link.href = `#${after.id}`;
+      link.hash = after.id;
       link.textContent = `${nextWord}: ${after.name} →`;
       next.hidden = false;
     }
