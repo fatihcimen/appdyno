@@ -171,7 +171,7 @@ const queryOf = (e: NetworkEntry) => {
     return {};
   }
 };
-const placeOf = (e: NetworkEntry) => `${e.method ?? 'GET'} ${(e.url ?? '').replace(/\?.*$/, '')}`;
+const placeOf = (e: NetworkEntry) => `${e.method ?? 'GET'} ${(e.url ?? '').split('?')[0] ?? ''}`;
 
 /**
  * What differs between two requests, the earlier first: their address and status, their queries, and their bodies by

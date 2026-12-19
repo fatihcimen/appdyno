@@ -57,7 +57,7 @@ export const heldText = (name: string, h: Claim, now = Date.now()) =>
 
 /** A text with `heldText` in it, as a person reads it: the holder named by its command, with no process id or time. */
 export const heldSaid = (text: string) =>
-  text.replace(/ is held by pid \d+ \(([^)]+)\)(?: since [^,\s]+)?/, ' is in use by $1');
+  text.replace(/ is held by pid \d+ \(([^()]+)\)(?: since [^,\s]+)?/, ' is in use by $1');
 
 /**
  * This process takes the device for one more holder, or is refused with who holds it. A put-back's hold is waited out,
