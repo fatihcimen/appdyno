@@ -40,7 +40,7 @@
 - `appdyno doctor` now says when adb's server does not start or simulators cannot be listed, with what the tool said.
 - Each card in Goals now has a button that says what it does, such as **Measure Launch Time** or **Make the Test**. All three said **Open**.
 - In Logs, **Copy** now says how many lines it takes, and whether they are the lines chosen or all that show. **Clear View** says that it empties the view, not the device's log.
-- The pool in Tools now reads `Target 1 · Running 0`. It said `1 up` next to "The pool has no device yet".
+- The pool in Tools now reads **Target 1 · Running 0**. It said **1 up** next to "The pool has no device yet".
 - File › **Open…** (⌘O) now says in its name what the window in front can open: a report, a HAR file or a flow. With no device chosen in the hub, its panel says that a HAR file or a flow needs one.
 - The Accessibility pane now says when the screen keeps changing, as with a clock or a video on it, and shows **Check Now**. It went on saying that it waited for the screen to settle.
 - In the Accessibility pane, every part of a finding can be read again. All but the first were drawn as black blocks, white ones in the dark.

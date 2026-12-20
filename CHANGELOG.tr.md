@@ -40,7 +40,7 @@
 - `appdyno doctor`, adb sunucusu başlamadığında ya da simulator'lar listelenemediğinde bunu artık aracın verdiği yanıtla birlikte yazıyor.
 - Hedefler'deki her kartın düğmesi artık yapacağı işi söylüyor: **Açılış Süresini Ölç** ya da **Testi Hazırla** gibi. Önceden üçünde de **Aç** yazıyordu.
 - Loglar'daki **Kopyala** düğmesi artık kaç satır alacağını ve bunların seçili satırlar mı, görünenlerin hepsi mi olduğunu söylüyor. **Görünümü Temizle** de cihazın logunu değil, görünümü boşalttığını adıyla belirtiyor.
-- Araçlar'daki pool artık `Hedef 1 · Çalışan 0` biçiminde yazıyor. Önceden "Pool'da henüz cihaz yok" yazısının yanında `1 açık` diyordu.
+- Araçlar'daki pool artık **Hedef 1 · Çalışan 0** biçiminde yazıyor. Önceden "Pool'da henüz cihaz yok" yazısının yanında **1 açık** diyordu.
 - Dosya › **Aç…** (⌘O) artık adında öndeki pencerenin neyi açabildiğini yazıyor: rapor, HAR dosyası ya da flow. Hub'da cihaz seçili değilken paneli, HAR dosyası ve flow için önce cihaz seçmek gerektiğini söylüyor.
 - Erişilebilirlik paneli, ekran sürekli değiştiğinde (üzerinde bir saat ya da video varken) artık bunu söylüyor ve **Şimdi Denetle** düğmesini gösteriyor. Önceden ekranın durmasını beklediğini yazıp öylece kalıyordu.
 - Erişilebilirlik panelinde bir bulgunun bütün etiketleri artık okunuyor. Önceden ilkinden sonrakiler siyah, koyu görünümde beyaz bloklar hâlinde çıkıyordu.
