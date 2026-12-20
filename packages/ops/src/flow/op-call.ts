@@ -3,7 +3,7 @@ import { dirname, join, resolve } from 'node:path';
 import { BASELINE_FILE } from '@appdyno/core';
 import { dropOf, maskOf, stepLine, throttleWords, type FlowStep } from '@appdyno/flows';
 import { LOCALE_SETTINGS } from '@appdyno/protocol';
-import { HAR_DIR } from '../network-answer.js';
+import { HAR_DIR } from '../network-save.js';
 import { LONG_PRESS_MS } from '../step-schemas.js';
 import { ToolError } from '../tool.js';
 import { HIDE_KEYBOARD } from '../touch.js';

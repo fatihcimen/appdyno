@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { basename, dirname, extname, join, relative, resolve } from 'node:path';
 import type { Timings } from '@appdyno/flows';
-import { HAR_DIR } from '../network-answer.js';
+import { HAR_DIR } from '../network-save.js';
 import type { Policy } from '../policy.js';
 import { ToolError } from '../tool.js';
 import { readInside } from '../writes.js';

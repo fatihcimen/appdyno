@@ -877,7 +877,7 @@ A body whose type is protobuf is read with no schema and shown as rows, the way 
 
 `read` and `check` with `har` read a HAR file. A request's id is its place in the file, from 0. `id` gives that request's line alone. Its headers and bodies are in the file, which is JSON, and no tool repeats them, so `has`, `path`, `shape` and `diff` are refused. `check` looks once and does not wait: `absent` fails where a request fits, and `count` where the number differs. A request that got no answer shows the reason the file gives, or `no answer came`, and `status: failed` lists these. A GraphQL answer with errors is marked next to its status: `POST /graphql · GetCart, GraphQL errors 200`.
 
-`save` writes what was asked for as HAR 1.2, cleaned the same way; a name with no folder goes to `appdyno-network/`.
+`save` writes what was asked for as HAR 1.2, cleaned the same way; a name with no folder goes to `appdyno-network/`. It goes with `read`, with `id` for one request, and with `stop`; other actions refuse it. From a HAR file it keeps each request's start, duration, headers, query, bodies, types and error, hides credentials, and never writes over the file it reads. A body that is not text is left out, and the answer counts these.
 
 ### What is hidden
 

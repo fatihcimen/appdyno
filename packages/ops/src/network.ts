@@ -283,6 +283,8 @@ export function networkOps(ctx: ServerContext) {
             'INVALID_ARGUMENT',
             action === 'mock' ? 'from makes rules of a HAR file' : undefined,
           );
+        if (asked.save !== undefined && action !== 'read' && action !== 'stop')
+          throw new ToolError('save goes with read and stop', 'INVALID_ARGUMENT');
         if (action === 'check' && id !== undefined)
           throw new ToolError(
             'id goes with read: a check looks for a request by contains, method, status and has',
@@ -300,8 +302,7 @@ export function networkOps(ctx: ServerContext) {
         if (action !== 'mock' && (from ?? unmatched ?? rule) !== undefined)
           throw new ToolError('from, unmatched and rule go with mock', 'INVALID_ARGUMENT');
         if (action === 'mock' || action === 'throttle') {
-          const { save: _, ...rest } = asked;
-          const left = await apartFromRules(s, now, (c, end) => answer(s, c, end, rest, c.via));
+          const left = await apartFromRules(s, now, (c, end) => answer(s, c, end, asked, c.via));
           return setting(
             s,
             left,
@@ -325,9 +326,8 @@ export function networkOps(ctx: ServerContext) {
               'INVALID_ARGUMENT',
             );
           if (target) checkApp(ctx.policy, target);
-          const { save: _, ...rest } = asked;
           const ended =
-            now && (await endedOnItsOwn(s, now, (end) => answer(s, now, end, rest, now.via)));
+            now && (await endedOnItsOwn(s, now, (end) => answer(s, now, end, asked, now.via)));
           const told = (t: string) => reply(ended ? `${t}\n${ended}` : t, { done: t });
           if (via === 'proxy') {
             const was = await proxyNow(s);
@@ -418,7 +418,7 @@ export function networkOps(ctx: ServerContext) {
           return answer(s, now, found.read, found.asked, source);
         }
         const cut = { path, shape, diff };
-        return readOne(now, read, detailOf(s, now), id, cut, asked, answers);
+        return readOne(s, now, read, detailOf(s, now), id, cut, asked, answers);
       },
     }),
   ];

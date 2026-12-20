@@ -6,7 +6,6 @@ import {
   type NetworkEntry,
   type NetworkTimings,
 } from '@appdyno/core';
-import { isAbsolute, join } from 'node:path';
 import type { ServerContext } from './context.js';
 import { WINDOW } from './context-options.js';
 import { boundLines } from './diagnose.js';
@@ -20,11 +19,8 @@ import { heldData, heldLines } from './network-hold.js';
 import { ruleHits, unreadRules } from './network-rules.js';
 import { redact, redactNetwork } from './policy.js';
 import type { Session } from './session.js';
-import { writeInside } from './writes.js';
+import { saveHar, savePath, type Save } from './network-save.js';
 import { reply, ToolError } from './tool.js';
-
-/** Where a HAR named with no folder is written, under the folder this server runs in: one line keeps it out of git. */
-export const HAR_DIR = 'appdyno-network';
 
 /** The requests a list gives where `limit` does not say: with `id`, a socket gives its last 10 messages. */
 const DEFAULT_ENTRIES = 50;
@@ -246,12 +242,11 @@ export function detailLines(
 }
 
 /** What an answer shows of a capture: the requests asked for, to a limit, and a file to write them to. */
-export type Asked = Filter & {
-  /** The most requests listed: 50 where it is not said. */
-  limit?: number | undefined;
-  save?: string | undefined;
-  overwrite?: boolean | undefined;
-};
+export type Asked = Filter &
+  Save & {
+    /** The most requests listed: 50 where it is not said. */
+    limit?: number | undefined;
+  };
 
 /** A save's requests still being read, by device, with the start of the capture they are of. */
 const saving = new Map<string, { since: number; work: Promise<Map<number, NetworkDetail>> }>();
@@ -312,18 +307,10 @@ export function networkAnswers(ctx: ServerContext) {
   ) => {
     if (!asked.save) return undefined;
     const hits = entries.map(shownOf).filter((e) => e.url && !e.inFlight && fits(e, asked));
-    const name = /\.har$/i.test(asked.save) ? asked.save : `${asked.save}.har`;
+    const to = savePath(ctx.policy, asked.save);
     const ids = hits.flatMap((e) => (e.id === undefined ? [] : [e.id]));
     const har = await harOf(hits, await detailsFor(s, c, ids), clean);
-    const bodies = har.log.entries.filter((e) => e.response.content.text !== undefined).length;
-    const file = writeInside(
-      ctx.policy,
-      isAbsolute(name) ? name : join(HAR_DIR, name),
-      JSON.stringify(har),
-      asked.overwrite,
-    );
-    // cleaned of what names a credential, and still what a server said of a person
-    return `saved ${hits.length} requests as HAR 1.2 in ${file}${bodies > 0 ? `; it holds ${bodies} response ${bodies === 1 ? 'body' : 'bodies'}: keep it out of git` : ''}`;
+    return saveHar(to, har.log.entries, asked.overwrite);
   };
 
   const answer = async (
@@ -431,10 +418,19 @@ export function networkAnswers(ctx: ServerContext) {
   };
 
   /** One request whole, as its lines; a socket's or a stream's messages in their parts too, to a person's window. */
-  const whole = (e: NetworkEntry, d: NetworkDetail | undefined, asked: Asked, source: string) => {
+  const whole = (
+    e: NetworkEntry,
+    d: NetworkDetail | undefined,
+    asked: Asked,
+    source: string,
+    saved?: string,
+  ) => {
     const lines = detailLines(e, d, clean, asked);
-    const data = { entries: [e], source, detail: lines };
-    return reply(lines.join('\n'), { ...data, ...windowMessages(e, d, clean, asked) });
+    const data = { entries: [e], source, detail: lines, ...(saved && { saved }) };
+    return reply([...lines, ...(saved ? [saved] : [])].join('\n'), {
+      ...data,
+      ...windowMessages(e, d, clean, asked),
+    });
   };
 
   return { clean, shownOf, detailOf, exportHar, answer, controlAnswer, whole };

@@ -1,13 +1,15 @@
-import { line, type Asked, type networkAnswers } from './network-answer.js';
+import { fits, line, type Asked, type networkAnswers } from './network-answer.js';
 import { partLines } from './network-body.js';
 import { byOwnProxy, type Capture } from './network-capture.js';
 import { checkedIn, type Detail, type HowMany } from './network-check.js';
+import { harAgain } from './network-har-again.js';
 import { openHar } from './network-har-file.js';
+import { saveHar, savePath } from './network-save.js';
 import type { Policy } from './policy.js';
 import type { Session } from './session.js';
 import { reply, ToolError } from './tool.js';
 import { readInside } from './writes.js';
-import type { NetworkAnswer } from '@appdyno/core';
+import type { NetworkAnswer, NetworkEntry } from '@appdyno/core';
 
 type Answers = ReturnType<typeof networkAnswers>;
 
@@ -18,24 +20,33 @@ type Cuts = {
   diff?: number | undefined;
 };
 
-/** One request of a capture whole, or the parts of its bodies asked for. */
+/** One request of a capture whole, or the parts of its bodies asked for; with `save`, that request in a HAR too. */
 export async function readOne(
+  s: Session,
   now: Capture,
   { entries }: NetworkAnswer,
   detail: Detail,
   id: number,
   { path, shape, diff }: Cuts,
   asked: Asked,
-  { clean, shownOf, whole }: Answers,
+  { clean, shownOf, whole, exportHar }: Answers,
 ) {
   const one = entries.find((e) => e.id === id);
   if (!one)
     throw new ToolError(`no request ${id}: this capture has ${entries.length}`, 'NOT_FOUND');
+  if (asked.save !== undefined && one.inFlight)
+    throw new ToolError(
+      `request ${id} has not ended, and a HAR holds what has`,
+      'INVALID_ARGUMENT',
+      'the same call saves it once it has',
+    );
   const shown = shownOf(one);
   const d = await detail(id);
+  const { save, overwrite } = asked;
+  const saved = () => exportHar(s, now, [one], { save, overwrite });
   // a socket's messages by their text, as many as asked
   if (path === undefined && shape !== true && diff === undefined)
-    return whole(shown, d, asked, now.via);
+    return whole(shown, d, asked, now.via, await saved());
   if (!now.bodies)
     throw new ToolError(
       'path, shape and diff read a body, and this capture keeps none: start with bodies: true',
@@ -46,8 +57,14 @@ export async function readOne(
   const was =
     other && diff !== undefined ? { e: shownOf(other), d: await detail(diff) } : undefined;
   const parts = partLines({ e: shown, d }, { path, shape }, was, clean);
+  const to = await saved();
   const lines = [line(shown, true), ...parts];
-  return reply(lines.join('\n'), { entries: [shown], source: now.via, detail: lines });
+  return reply([...lines, ...(to ? [to] : [])].join('\n'), {
+    entries: [shown],
+    source: now.via,
+    detail: lines,
+    ...(to && { saved: to }),
+  });
 }
 
 /**
@@ -64,13 +81,26 @@ export async function readHar(
   asked: Asked,
   answers: Answers,
 ) {
-  const { entries: all, named, lacks } = await openHar(readInside(policy, har));
+  const file = readInside(policy, har);
+  const to = asked.save === undefined ? undefined : savePath(policy, asked.save, file);
+  const { entries: all, named, lacks } = await openHar(file);
+  const save = async (some: NetworkEntry[]) => {
+    if (to === undefined) return undefined;
+    const places = new Set(some.flatMap((e) => (e.id === undefined ? [] : [e.id])));
+    const { entries, left } = await harAgain(file, places, answers.clean);
+    return saveHar(to, entries, asked.overwrite, left);
+  };
   if (id !== undefined) {
     const one = all[id];
     if (!one) throw new ToolError(`no request ${id}: ${har} has ${all.length}`, 'NOT_FOUND');
     const shown = answers.shownOf(one);
-    const t = [line(shown, true), `its headers and bodies are in ${har}, which is JSON`];
-    return reply(t.join('\n'), { entries: [shown], source: har });
+    const saved = await save([one]);
+    const t = [
+      line(shown, true),
+      `its headers and bodies are in ${har}, which is JSON`,
+      ...(saved ? [saved] : []),
+    ];
+    return reply(t.join('\n'), { entries: [shown], source: har, ...(saved && { saved }) });
   }
   const since = now?.via === 'proxy' && !byOwnProxy(now) ? now.since : undefined;
   const entries = all.filter(
@@ -87,5 +117,13 @@ export async function readHar(
       { absent, count },
       answers,
     );
-  return answers.answer(s, undefined, { entries, named }, asked, har);
+  const saved = await save(entries.filter((e) => fits(answers.shownOf(e), asked)));
+  return answers.answer(
+    s,
+    undefined,
+    { entries, named },
+    { ...asked, save: undefined },
+    har,
+    saved,
+  );
 }

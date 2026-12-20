@@ -22,41 +22,52 @@ export type HarEntry = {
     url?: string;
     httpVersion?: string;
     headers?: HarHeader[];
+    headersSize?: number;
     bodySize?: number;
-    postData?: { mimeType?: string; text?: string };
+    postData?: { mimeType?: string; text?: string; params?: HarHeader[] };
   };
   response?: {
     _error?: unknown;
     status?: number;
+    statusText?: string;
+    httpVersion?: string;
+    redirectURL?: string;
+    headersSize?: number;
     bodySize?: number;
     headers?: HarHeader[];
     content?: { size?: number; mimeType?: string; text?: string; encoding?: string };
   };
-  timings?: { dns?: number; connect?: number; ssl?: number; wait?: number; receive?: number };
+  timings?: Partial<Record<(typeof PHASES)[number], number>>;
   /** Why it failed, and what a rule did to it: no part of the format, and written by Chrome and by appdyno. */
   _error?: unknown;
   _how?: unknown;
+  /** A WebSocket's messages, as Chrome writes them. */
+  _webSocketMessages?: { type?: string; time?: number; opcode?: number; data?: string }[];
 };
+
+/** The phases a HAR times. */
+export const PHASES = ['blocked', 'dns', 'connect', 'ssl', 'send', 'wait', 'receive'] as const;
 
 /** What a request that got no answer is said to have failed of, where its file gives no reason. */
 const NO_ANSWER = 'no answer came';
 /** A reason past this is a trace of the program that wrote it. */
 const MAX_REASON = 200;
 
-/** Why a request of a HAR got no answer, by the first line of what its file says of it: no status is made of it. */
-function errorOf({ _error, response }: HarEntry) {
+/** Why a request of a HAR failed, by the first line of what its file says of it; none where it says nothing. */
+export function reasonOf({ _error, response }: HarEntry) {
   const said = [_error, response?._error].find((v) => typeof v === 'string' && v.trim() !== '');
-  if (typeof said === 'string')
-    return said
-      .trim()
-      .split(/[\r\n]/)[0]
-      ?.slice(0, MAX_REASON);
-  return (response?.status ?? 0) > 0 ? undefined : NO_ANSWER;
+  return typeof said === 'string'
+    ? said
+        .trim()
+        .split(/[\r\n]/)[0]
+        ?.slice(0, MAX_REASON)
+    : undefined;
 }
 
 /** A request of a HAR as a capture's list has one, its time when it began, as a HAR writes it. */
 export const toEntry = (e: HarEntry): NetworkEntry => {
-  const error = errorOf(e);
+  // no status is made up for one that got no answer
+  const error = reasonOf(e) ?? ((e.response?.status ?? 0) > 0 ? undefined : NO_ANSWER);
   return {
     ...(e.startedDateTime && { at: e.startedDateTime }),
     ...(e.request?.method && { method: e.request.method }),
@@ -280,11 +291,14 @@ export const cleanHeaders = (clean: (text: string) => string, headers: Record<st
 
 /** The revision of what this writes, which a HAR names its maker by. */
 const HAR_WRITER = '1';
+export const harLog = <E>(entries: E[]) => ({
+  log: { version: '1.2', creator: { name: 'appdyno', version: HAR_WRITER }, entries },
+});
 
 const typeOf = (headers: Record<string, string> | undefined) =>
   Object.entries(headers ?? {}).find(([name]) => /^content-type$/i.test(name))?.[1] ?? '';
 
-const queryOf = (url: string) => {
+export const queryOf = (url: string) => {
   try {
     return [...new URL(url).searchParams].map(([name, value]) => ({ name, value }));
   } catch {
@@ -361,7 +375,5 @@ export async function harOf(
       };
     }),
   );
-  return {
-    log: { version: '1.2', creator: { name: 'appdyno', version: HAR_WRITER }, entries: list },
-  };
+  return harLog(list);
 }

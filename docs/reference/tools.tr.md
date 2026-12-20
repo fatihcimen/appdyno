@@ -877,7 +877,7 @@ Türü protobuf olan bir gövde şema olmadan okunur ve bir soketin mesajları g
 
 `har` ile `read` ve `check` bir HAR dosyasını okur. Her isteğin id'si dosyadaki sırasıdır ve 0'dan başlar. `id` yalnızca o isteğin satırını verir. Başlıklar ve gövdeler JSON olan dosyanın içindedir, araçlar bunları yinelemez; bu yüzden `has`, `path`, `shape` ve `diff` reddedilir. `check` dosyaya bir kez bakar ve beklemez: uyan bir istek varsa `absent`, sayı tutmuyorsa `count` başarısız olur. Yanıt alamayan istek, dosyada yazıyorsa nedenini, yazmıyorsa `no answer came` metnini gösterir; `status: failed` bu istekleri listeler. Hata içeren GraphQL yanıtı durum kodunun yanında işaretlenir: `POST /graphql · GetCart, GraphQL errors 200`.
 
-`save`, isteneni aynı biçimde temizlenmiş olarak HAR 1.2 biçiminde yazar; klasörsüz bir ad `appdyno-network/` altına gider.
+`save`, isteneni aynı biçimde temizlenmiş olarak HAR 1.2 biçiminde yazar; klasörsüz bir ad `appdyno-network/` altına gider. `read` ile, tek istek için `id` de verilerek, ve `stop` ile kullanılır; diğer eylemler reddeder. Bir HAR dosyasından kaydederken her isteğin başlangıcını, süresini, başlıklarını, sorgusunu, gövdelerini, türlerini ve hatasını korur, kimlik bilgilerini gizler ve okuduğu dosyanın üzerine hiçbir zaman yazmaz. Metin olmayan gövdeler dışarıda kalır, yanıt bunların sayısını söyler.
 
 ### Neler gizlenir
 

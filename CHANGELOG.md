@@ -8,6 +8,8 @@
 
 - `capture_network` `check` now fails on a HAR file when a count is wrong or a request that must be absent is there. Both used to pass. `read` with `id` returns only that request.
 - A HAR request that got no answer now shows its reason, such as a timeout, and counts as failed. A GraphQL answer with errors is marked next to its 200.
+- Saving a HAR file as another keeps bodies, headers, start times and durations. They used to be lost. Credentials stay hidden, and the source file is never written over.
+- `save` now works with `read` and `id`, for one request, and is refused where nothing would be written. It used to be ignored.
 
 ## 1.6.0 - 2026-12-19
 

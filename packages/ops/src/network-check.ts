@@ -96,7 +96,9 @@ const named = (es: NetworkEntry[], clean: (text: string) => string) =>
   es.map((e) => `${shortLine(e, clean)} (id ${e.id ?? 0})`).join('; ');
 
 const readHint = (w: Wanted) =>
-  `capture_network read ${w.file === undefined ? '' : 'har '}id gives it whole`;
+  w.file === undefined
+    ? 'capture_network read id gives it whole'
+    : 'the file, which is JSON, has its headers and bodies';
 
 /**
  * Looks at the capture until `enough` requests fit all a check asks, or its time has passed, and gives the last look:

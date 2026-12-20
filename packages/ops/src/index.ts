@@ -98,7 +98,8 @@ export {
 } from './network-capture.js';
 export { pairedNow, phonePairing, type PhoneCard } from './network-pair.js';
 export { ruleId, ruleLine, ruleStep, ruleSwitched, unreadRules } from './network-rules.js';
-export { detailLines, HAR_DIR, wentWrong } from './network-answer.js';
+export { detailLines, wentWrong } from './network-answer.js';
+export { HAR_DIR } from './network-save.js';
 export { ruleFromRequest } from './network-from.js';
 export { cleanHeaders, harEntries, harIds, harRequest } from './network-har.js';
 export { diffLines, shapeOf } from './network-body.js';
