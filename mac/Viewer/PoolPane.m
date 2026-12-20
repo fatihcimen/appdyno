@@ -174,7 +174,7 @@ static NSString *kindOf(NSString *platform) {
 }
 
 - (void)sayCount:(NSString *)platform {
-  _countWords[platform].stringValue = MVFormat(@"%@ up", @[@(_counts[platform].integerValue).stringValue]);
+  _countWords[platform].stringValue = MVFormat(@"Target %@ · Running %@", @[@(_counts[platform].integerValue).stringValue, @([self of:platform running:YES]).stringValue]);
 }
 
 /// A kind's count, where Boot brings any up, and what its first is copied from, where the pool has none of it.

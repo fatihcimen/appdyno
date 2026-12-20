@@ -40,6 +40,7 @@
 - `appdyno doctor`, adb sunucusu başlamadığında ya da simulator'lar listelenemediğinde bunu artık aracın verdiği yanıtla birlikte yazıyor.
 - Hedefler'deki her kartın düğmesi artık yapacağı işi söylüyor: **Açılış Süresini Ölç** ya da **Testi Hazırla** gibi. Önceden üçünde de **Aç** yazıyordu.
 - Loglar'daki kopyalama düğmesi artık kaç satır alacağını ve bunların seçili satırlar mı, görünenlerin hepsi mi olduğunu söylüyor. **Görünümü Temizle** de cihazın logunu değil, görünümü boşalttığını adıyla belirtiyor.
+- Araçlar'daki pool artık `Hedef 1 · Çalışan 0` biçiminde yazıyor. Önceden "Pool'da henüz cihaz yok" yazısının yanında `1 açık` diyordu.
 - Pencereler ve rapor sayfaları artık açık ve koyu görünümde nötre yakın zeminler kullanıyor; yazıların arkasındaki renk azaldı.
 
 ## 1.6.0 - 2026-12-19

@@ -90,6 +90,7 @@ static void checkStatus(MVHub *hub) {
   NSString *said = wordsOf(hub), *tips = tipsIn(hub.room.window.contentView);
   MVCheck(@"pool: each device, how it stands and who holds it, its process id under the pointer and not in the words", [said containsString:@"appdyno-pool-1"] && [said containsString:MVFormat(@"In use by %@ since %@", @[@"appdyno test", @"10:02"])] && [tips containsString:MVFormat(@"Process ID %@", @[@"4121"])] && ![said containsString:@"4121"] && [said containsString:MVWord(@"Free")] && [said containsString:MVWord(@"Shut down")], said);
   MVCheck(@"pool: who waits, in line, and this Mac's room", [said containsString:MVFormat(@"Waiting for %@: %@, since %@", @[@"pool:ios", @"appdyno mcp", @"10:05"])] && [tips containsString:MVFormat(@"Process ID %@", @[@"4130"])] && ![said containsString:@"4130"] && [said containsString:[NSString localizedStringWithFormat:@"%.1f GB", 18.0]], said);
+  MVCheck(@"pool: a kind says how many Boot brings it to apart from how many run", [said containsString:MVFormat(@"Target %@ · Running %@", @[@"2", @"1"])], said);
   MVCheck(@"pool: it says that Xcode lists its simulators", [said containsString:MVWord(@"Xcode and xcrun simctl list show the pool's simulators, named appdyno-pool-N.")], said);
   NSDictionary *boot = clicked(hub, @"run:pool-up");
   // the pool has simulators, so none is copied; it has no emulator, so none is asked for
@@ -102,6 +103,7 @@ static void checkBoot(MVHub *hub, MVToolsPane *tools) {
   [tools showPool:empty()];
   MVPump(0.1);
   MVCheck(@"pool: with none, it says so, and Shut Down and Remove need a pool", [wordsOf(hub) containsString:MVWord(@"The pool has no device yet.")] && [wordsOf(hub) containsString:MVWord(@"Needs a pool")] && !clicked(hub, @"run:pool-remove"), wordsOf(hub));
+  MVCheck(@"pool: an empty pool's count is what Boot would bring up, never what is up", [wordsOf(hub) containsString:MVFormat(@"Target %@ · Running %@", @[@"1", @"0"])], wordsOf(hub));
   MVCheck(@"pool: that Xcode will list its simulators is said before the first Boot", [wordsOf(hub) containsString:MVWord(@"Xcode and xcrun simctl list show the pool's simulators, named appdyno-pool-N.")], wordsOf(hub));
   NSDictionary *boot = clicked(hub, @"run:pool-up");
   MVCheck(@"pool: a first Boot copies the device chosen, where it can be copied", [boot[@"ios"] isEqual:@"1"] && [boot[@"iosFrom"] isEqual:kBase] && !boot[@"android"], boot.description);

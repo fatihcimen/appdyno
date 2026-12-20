@@ -31,7 +31,7 @@ const MVWordRow MVWordTablePool[] = {
     {"Process ID %@", "Süreç kimliği %@"},
     {"This Mac: %@ free, load %@, at most %@ devices up for its %@ cores", "Bu Mac: %1$@ boş, yük %2$@, %4$@ çekirdeği için en çok %3$@ cihaz açık"},
     {"Xcode and xcrun simctl list show the pool's simulators, named appdyno-pool-N.", "Xcode ve xcrun simctl list, pool'un simulator'larını appdyno-pool-N adıyla gösterir."},
-    {"%@ up", "%@ açık"},
+    {"Target %@ · Running %@", "Hedef %1$@ · Çalışan %2$@"},
     {"Copied from", "Kopyalandığı cihaz"},
     {"Lanes", "Lane'ler"},
     // the sheet a run in lanes starts from
