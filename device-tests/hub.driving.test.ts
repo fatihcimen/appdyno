@@ -28,6 +28,18 @@ const client = CLIENTS.find((c) => c.ownFile);
 assert(client, 'a client with a file of its own');
 /** As it names itself. */
 const said = client.says.source;
+/** As `simctl` has it, whatever the window says. */
+const simulatorName = (udid: string) => {
+  const all = execFileSync('xcrun', ['simctl', 'list', 'devices', '-j'], { encoding: 'utf8' });
+  const { devices } = JSON.parse(all) as {
+    devices: Record<string, { udid: string; name: string }[]>;
+  };
+  const found = Object.values(devices)
+    .flat()
+    .find((d) => d.udid === udid);
+  assert(found, `no simulator ${udid}`);
+  return found.name;
+};
 
 describe.runIf(serial)('a client driving a device in the hub', () => {
   const heard: ViewerMessage[] = [];
@@ -37,7 +49,8 @@ describe.runIf(serial)('a client driving a device in the hub', () => {
   let done: Promise<number>;
   let agent: Client;
   let front: string;
-  let model: string;
+  /** As the sidebar and Help name it: a simulator's own name, which need not be its model's. */
+  let shown: string;
 
   const quiet = (ms: number) => new Promise((r) => setTimeout(r, ms));
   const until = untilWithin(60_000);
@@ -112,10 +125,14 @@ describe.runIf(serial)('a client driving a device in the hub', () => {
     const results = sent.find((m) => m.op === 'results' && m.app);
     assert(results);
     front = String(results.app);
-    const { devices } = sent.find((m) => m.devices) as { devices: { model: string }[] };
-    const [first] = devices;
-    assert(first);
-    model = first.model;
+    const { devices } = sent.find((m) => m.devices) as {
+      devices: { serial: string; name: string }[];
+    };
+    const listed = devices.find((d) => d.serial === serial);
+    assert(listed);
+    shown = simulatorName(serial);
+    // the list has its system after its name, which a row and Help set beside it
+    expect(listed.name.replace(/ \([^()]*\)$/, '')).toBe(shown);
   }, 300_000);
 
   afterAll(async () => {
@@ -136,16 +153,18 @@ describe.runIf(serial)('a client driving a device in the hub', () => {
         env: process.env as Record<string, string>,
       }),
     );
+    // a call on the device: one that only lists devices drives none, and names nobody on it
     const driving = (async () => {
       for (let i = 0; i < 12; i++) {
-        await agent.callTool({ name: 'list_devices', arguments: { selected: true } });
+        const read = await agent.callTool({ name: 'read_screen', arguments: {} });
+        expect(read.isError, JSON.stringify(read.content).slice(0, 400)).toBeFalsy();
         await quiet(300);
       }
     })();
     await until('the client on the device', () => sent.some((m) => m.op === 'agent' && m.driving));
     const told = sent.find((m) => m.op === 'agent' && m.driving);
     assert(told);
-    expect(told.client).toBe(client.name);
+    expect(told).toMatchObject({ client: client.name, tool: 'read_screen' });
     const words = await looked('driving');
     expect(words).toContain(
       language === 'tr' ? `${client.name} yönetiyor` : `${client.name} driving`,
@@ -165,9 +184,17 @@ describe.runIf(serial)('a client driving a device in the hub', () => {
   it('fills Help with the device last chosen, and gives the room back', async () => {
     await clickRow('Help');
     const words = await looked('help-filled');
-    expect(words).toContain(language === 'tr' ? `${model} cihazında` : `On ${model}`);
-    expect(words).toContain(language === 'tr' ? `${front} uygulamasının` : `of ${front}`);
-    await clickRow(model);
+    expect(words).toContain(
+      language === 'tr'
+        ? `${shown} cihazında ${front} uygulamasında girişi dene`
+        : `On ${shown}, try sign-in in ${front}`,
+    );
+    expect(words).toContain(
+      language === 'tr'
+        ? `${shown} cihazında ${front} uygulamasının cold launch'unu ölç`
+        : `On ${shown}, measure a cold launch of ${front}`,
+    );
+    await clickRow(shown);
     await until('the stream again', () => heard.some((m) => m.op === 'first'), 90_000);
     await looked('back');
   });
