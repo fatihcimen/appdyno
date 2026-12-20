@@ -57,6 +57,20 @@ NSDictionary *MVAuditOf(NSUInteger count) {
            @"names": @{@"1.4.3": @"Contrast (Minimum)", @"1.4.6": @"Contrast (Enhanced)", @"4.1.2": @"Name, Role, Value"}};
 }
 
+/// How much of a row's chips is ink: its words', and no more. A chip filled in the ink its words are drawn in is a black
+/// block, as each after the first once was.
+static double inkOf(NSView *row) {
+  NSRect chips = [[row valueForKey:@"beneathRect"] rectValue];
+  NSBitmapImageRep *picture = [row bitmapImageRepForCachingDisplayInRect:row.bounds];
+  [row cacheDisplayInRect:row.bounds toBitmapImageRep:picture];
+  double scale = picture.pixelsWide / NSWidth(row.bounds);
+  NSInteger ink = 0, all = 0;
+  for (NSInteger y = (NSInteger)(NSMinY(chips) * scale); y < (NSInteger)(NSMaxY(chips) * scale); y++)
+    for (NSInteger x = (NSInteger)(NSMinX(chips) * scale); x < (NSInteger)(NSMaxX(chips) * scale); x++, all++)
+      if ([picture colorAtX:x y:y].alphaComponent > 0.5) ink++;
+  return all ? (double)ink / all : 1;
+}
+
 /// At the Inspector's width, and at what it leaves beside scroll bars that always show, in both of the window's
 /// languages: no word of its own is cut, its head and the finding chosen said whole; and a long list of findings, 300,
 /// is shown in less than a frame's budget of the main thread, and drawn within a hitch. The head once stood beside its
@@ -92,6 +106,9 @@ static void checkAuditFits(void) {
   double again = MVShownMs(window, ^{
     [shown show:many];
   });
+  NSTableView *table = [[shown valueForKey:@"_list"] valueForKey:@"_table"];
+  double ink = inkOf([table viewAtColumn:0 row:1 makeIfNecessary:YES]);
+  MVCheck(@"audit: each chip of a finding is a quiet fill under its words, never a block of their ink", ink > 0.02 && ink < 0.3, [NSString stringWithFormat:@"%.2f of them is ink", ink]);
   MVJudgeTime(@"speed: 300 findings, each with its chips, drawn in the Accessibility pane and drawn again, each within a hitch", first < 100 && again < 100, [NSString stringWithFormat:@"%.0f ms, again %.0f ms", first, again]);
   [window close];
 }

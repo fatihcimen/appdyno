@@ -143,9 +143,11 @@ static NSDictionary *beneathAttributes(void) {
   NSArray<NSValue *> *placed = chipsPlaced(self.beneath, NSWidth(beneath), &high);
   NSArray<NSString *> *parts = [self.beneath componentsSeparatedByString:@" · "];
   NSDictionary *ink = @{NSFontAttributeName: [NSFont systemFontOfSize:11], NSForegroundColorAttributeName: MVInkColor()};
-  [[NSColor.labelColor colorWithAlphaComponent:0.08] setFill];
+  NSColor *quiet = [NSColor.labelColor colorWithAlphaComponent:0.08];
   for (NSUInteger i = 0; i < placed.count && i < parts.count; i++) {
     NSRect chip = NSOffsetRect(placed[i].rectValue, NSMinX(beneath), NSMinY(beneath));
+    // set for each: words drawn leave their ink as the fill
+    [quiet setFill];
     [[NSBezierPath bezierPathWithRoundedRect:chip xRadius:4 yRadius:4] fill];
     [parts[i] drawWithRect:NSInsetRect(chip, kChipPadX, kChipPadY) options:NSStringDrawingUsesLineFragmentOrigin attributes:ink];
   }
