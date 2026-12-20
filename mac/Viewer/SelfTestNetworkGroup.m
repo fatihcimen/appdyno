@@ -4,9 +4,9 @@
 #import "Choices.h"
 #import "Inspector.h"
 #import "NetworkColumns.h"
-#import "NetworkPane.h"
 #import "Poke.h"
 #import "SelfTest.h"
+#import "SelfTestNetworkCompare.h"
 #import "Words.h"
 
 static NSDictionary *asked(NSInteger number, NSString *host, NSInteger status) {
@@ -157,11 +157,11 @@ NSDictionary<NSString *, NSNumber *> *MVNetworkManyTimes(MVNetworkPane *pane, NS
   double shapeAwake = 0, shapePressed = MVPressOwnMs(^{ MVNetworkTimed(home, ^{ [shape performClick:nil]; }); }, NULL, NULL, &shapeAwake);
   [MVFindControl(card, @"networkBody") performClick:nil];
   [list selectKeys:@[@"12400", @"12500"]];
-  NSMutableArray<NSString *> *lines = [NSMutableArray arrayWithObject:@"12400 → 12500: 40 differ"];
-  for (NSInteger i = 0; i < 40; i++) [lines addObject:[NSString stringWithFormat:@"response.items[%ld].price: %ld → %ld", (long)i, (long)i, (long)i + 1]];
+  NSDictionary *compare = MVNetworkComparison(many[2400], many[2500], 40);
   // shown as a person gets it, its sheet sliding in: each frame of the slide a pass of the main thread, the longest held
   double compared = MVLongestHold(0.5, ^{ [pane show:@{@"op": @"network",
-                                                       @"compare": @{@"id": @12500, @"diff": @12400, @"lines": lines}}]; }, passes);
+                                                       @"compare": compare}]; }, passes);
+  NSInteger rows = MVNetworkComparedRows(pane);
   if (home.attachedSheet) [home endSheet:home.attachedSheet];
   double byHost = MVNetworkTimed(home, ^{
     [pane choose:@"networkByHost"];
@@ -197,6 +197,7 @@ NSDictionary<NSString *, NSNumber *> *MVNetworkManyTimes(MVNetworkPane *pane, NS
            @"shapePressed": @(shapePressed),
            @"shapeAwake": @(shapeAwake),
            @"compared": @(compared),
+           @"comparedRows": @(rows),
            @"byHost": @(byHost),
            @"byTime": @(byTime),
            @"sized": @(sized),

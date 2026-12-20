@@ -1,8 +1,9 @@
 // Two requests chosen in the Network window, compared: a button where two are chosen, which was first and how each ended,
 // the places they differ with what each was beside it, a field not there told from a null, their headers counted apart,
 // and Esc back to the same two rows.
+#import "SelfTestNetworkCompare.h"
 #import "NetworkCompare.h"
-#import "NetworkPane.h"
+#import "Passes.h"
 #import "Place.h"
 #import "SelfTest.h"
 #import "Words.h"
@@ -43,6 +44,26 @@ static MVCompareTable *_Nullable tableIn(NSView *view) {
   return nil;
 }
 
+NSDictionary *MVNetworkComparison(NSDictionary *was, NSDictionary *now, NSInteger count) {
+  NSMutableArray<NSDictionary *> *differ = [NSMutableArray array];
+  for (NSInteger i = 0; i < count; i++) [differ addObject:@{@"in": @"response",
+                                                            @"at": [NSString stringWithFormat:@"items[%ld].price", (long)i],
+                                                            @"was": @(i).stringValue,
+                                                            @"now": @(i + 1).stringValue}];
+  return @{@"id": now[@"id"],
+           @"diff": was[@"id"],
+           @"was": was,
+           @"now": now,
+           @"differ": differ,
+           @"unlike": @[],
+           @"unsure": @[],
+           @"headers": @[]};
+}
+
+NSInteger MVNetworkComparedRows(MVNetworkPane *pane) {
+  return tableIn(pane.home.attachedSheet.contentView).outline.numberOfRows;
+}
+
 static NSString *wordsIn(NSView *view) {
   NSMutableArray<NSString *> *words = [NSMutableArray array];
   if ([view isKindOfClass:NSTextField.class] && !view.hiddenOrHasHiddenAncestor) [words addObject:((NSTextField *)view).stringValue];
@@ -52,6 +73,9 @@ static NSString *wordsIn(NSView *view) {
 
 static void showIn(MVNetworkPane *pane, NSDictionary *compare) {
   [pane show:@{@"op": @"network", @"compare": compare}];
+  MVPumpUntil(2, ^BOOL {
+    return !MVPassesDue();
+  });
 }
 
 static void checkRows(MVNetworkPane *pane) {
@@ -98,7 +122,13 @@ void MVCheckNetworkCompare(MVWindow *window, MVNetworkPane *pane, NSMutableArray
                                                                                                         @"id": @9,
                                                                                                         @"diff": @8})],
           sent.description);
+  // told twice before it comes down, as two presses tell it: one sheet, the later's
+  NSMutableDictionary *before = [compared() mutableCopy];
+  before[@"differ"] = @[];
+  [pane show:@{@"op": @"network",
+               @"compare": before}];
   showIn(pane, compared());
+  MVCheck(@"compare: told twice, one sheet comes, the later's", pane.home.sheets.count == 1 && MVNetworkComparedRows(pane) > 3, [NSString stringWithFormat:@"%lu sheets, %ld rows", (unsigned long)pane.home.sheets.count, (long)MVNetworkComparedRows(pane)]);
   MVLook(window, @"compare");
   checkRows(pane);
   NSWindow *sheet = pane.home.attachedSheet;

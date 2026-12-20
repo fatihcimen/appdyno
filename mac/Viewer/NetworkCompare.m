@@ -7,6 +7,7 @@
 #import "Choices.h"
 #import "NetworkColumns.h"
 #import "NetworkPane.h"
+#import "Passes.h"
 #import "Place.h"
 #import "RowCopy.h"
 #import "Words.h"
@@ -207,15 +208,12 @@ static NSFont *fontOf(MVCompareRow *row, NSString *column) {
     field.cell.truncatesLastVisibleLine = YES;
     // a long value has no spaces to wrap at
     field.lineBreakMode = NSLineBreakByCharWrapping;
-    field.translatesAutoresizingMaskIntoConstraints = NO;
+    // by its frame, its words from the top: constraints in each of a hundred cells took half the pass that shows the sheet
+    cell.frame = NSMakeRect(0, 0, kValueWide, 2 * kCellInset);
+    field.frame = NSMakeRect(0, 0, kValueWide, kCellInset);
+    field.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
     [cell addSubview:field];
     cell.textField = field;
-    [NSLayoutConstraint activateConstraints:@[
-      [field.leadingAnchor constraintEqualToAnchor:cell.leadingAnchor],
-      [field.trailingAnchor constraintEqualToAnchor:cell.trailingAnchor],
-      [field.topAnchor constraintEqualToAnchor:cell.topAnchor
-                                      constant:kCellInset],
-    ]];
   }
   NSString *text = [self textOf:row in:name];
   BOOL value = !row.held && ([name isEqual:@"was"] ? row.was : [name isEqual:@"now"] ? row.now
@@ -223,7 +221,6 @@ static NSFont *fontOf(MVCompareRow *row, NSString *column) {
   cell.textField.stringValue = text ?: @"";
   cell.textField.font = fontOf(row, name);
   cell.textField.textColor = value || (row.held && [name isEqual:@"place"]) ? MVInkColor() : MVQuietColor();
-  cell.textField.preferredMaxLayoutWidth = NSWidth([outline rectOfColumn:[outline columnWithIdentifier:name]]) - 2 * kCellInset;
   cell.toolTip = row.help ?: value ? text
                                    : nil;
   return cell;
@@ -342,9 +339,6 @@ static NSString *notesOf(NSDictionary *compared) {
 }
 
 - (void)showCompare:(NSDictionary *)compare {
-  NSWindow *home = self.home;
-  // one at a time: a new answer takes the place of the one before
-  if ([home.attachedSheet.identifier isEqual:kSheet]) [home endSheet:home.attachedSheet];
   MVCompareSheet *sheet = [[MVCompareSheet alloc] initWithContentRect:NSMakeRect(0, 0, kWide, kTall) styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskResizable backing:NSBackingStoreBuffered defer:YES];
   sheet.identifier = kSheet;
   sheet.title = MVWord(@"Differences");
@@ -363,6 +357,22 @@ static NSString *notesOf(NSDictionary *compared) {
   column.edgeInsets = NSEdgeInsetsMake(kInset, kInset, kInset, kInset);
   sheet.contentView = column;
   sheet.initialFirstResponder = table.outline;
+  // laid out here and shown in a pass of its own: together they held the main thread for what a person sees as a hitch
+  [column layoutSubtreeIfNeeded];
+  _comparing = sheet;
+  __weak MVNetworkPane *weak = self;
+  MVInPasses(@[^{
+    MVNetworkPane *pane = weak;
+    // another told meanwhile comes in its place, and a window closed meanwhile takes none
+    if (pane && pane->_comparing == sheet && pane->_homeShown) [pane showCompareSheet:sheet];
+  }]);
+}
+
+- (void)showCompareSheet:(NSWindow *)sheet {
+  NSWindow *home = self.home;
+  _comparing = nil;
+  // one at a time: a new answer takes the place of the one before
+  if ([home.attachedSheet.identifier isEqual:kSheet]) [home endSheet:home.attachedSheet];
   [home beginSheet:sheet completionHandler:nil];
 }
 

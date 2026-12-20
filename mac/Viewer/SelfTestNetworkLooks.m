@@ -4,8 +4,9 @@
 // iPhone over Wi-Fi card once paired, and over a capture's list. A menu kept off every screen opens on
 // none, so Actions open is drawn from the menu's own items where it opens: each by its words and its key, greyed where
 // it does not act now, as the menu draws them.
-#import "NetworkPane.h"
+#import "Passes.h"
 #import "SelfTest.h"
+#import "SelfTestNetworkCompare.h"
 #import "Window.h"
 #import "Words.h"
 
@@ -284,9 +285,32 @@ void MVSweepNetworkActs(MVNetworkPane *pane) {
   [pane closeRequests];
   choose(pane, @[@"1", @"2"]);
   [pane show:@{@"op": @"network",
-               @"compare": @{@"id": @2, @"diff": @1, @"lines": @[@"1 → 2: 3 differ", @"request.query.page: \"2\" → \"3\"", @"response.page: 2 → 3", @"response.next: ••• → •••"]}}];
+               @"compare": @{@"id": @2,
+                             @"diff": @1,
+                             @"was": [(MVNetworkTable *)[pane valueForKey:@"_list"] rows][0].entry,
+                             @"now": [(MVNetworkTable *)[pane valueForKey:@"_list"] rows][1].entry,
+                             @"differ": @[@{@"in": @"query",
+                                            @"at": @"page",
+                                            @"was": @"\"2\"",
+                                            @"now": @"\"3\""},
+                                          @{@"in": @"response",
+                                            @"at": @"page",
+                                            @"was": @"2",
+                                            @"now": @"3"},
+                                          @{@"in": @"response",
+                                            @"at": @"next",
+                                            @"was": @"•••",
+                                            @"now": @"•••"}],
+                             @"unlike": @[],
+                             @"unsure": @[],
+                             @"headers": @[]}}];
+  MVPumpUntil(2, ^BOOL {
+    return !MVPassesDue();
+  });
   NSWindow *sheet = home.attachedSheet;
-  if (sheet) MVSweepLook(sheet, @"sheet: network requests compared");
+  // its heads and each place: one with no row in it pictured nothing a person compares
+  NSInteger rows = MVNetworkComparedRows(pane);
+  if (rows >= 5) MVSweepLook(sheet, @"sheet: network requests compared");
   else MVSweepMissing(@"sheet: network requests compared");
   if (sheet) [home endSheet:sheet];
   choose(pane, @[]);

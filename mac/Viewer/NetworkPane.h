@@ -70,6 +70,8 @@ static NSString *const kHarOnly = @"HAR files are read-only. You can copy addres
   MVSegments *_group;
   NSView *_grouping, *_listHead;
   NSButton *_compare;
+  /// Two compared, laid out and about to come down.
+  NSWindow *_comparing;
   NSLayoutConstraint *_captureWide, *_filterWide;
   MVFilterField *_filter;
   MVSymbolButton *_more;
