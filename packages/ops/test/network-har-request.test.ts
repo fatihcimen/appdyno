@@ -4,7 +4,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { NetworkDetail, NetworkEntry } from '@appdyno/core';
 import { namedHidden } from '../src/hidden-values.js';
-import { harEntries, harOf, harRequest } from '../src/network-har.js';
+import { openHar } from '../src/network-har-file.js';
+import { harEntries, harOf } from '../src/network-har.js';
 import { DEFAULT_POLICY, redactNetwork } from '../src/policy.js';
 
 const file = (entries: object[]) => {
@@ -12,6 +13,8 @@ const file = (entries: object[]) => {
   writeFileSync(path, JSON.stringify({ log: { entries } }));
   return path;
 };
+
+const harRequest = async (har: string, id: number) => (await openHar(har)).whole(id);
 
 describe('one request of a HAR file', () => {
   it("reads appdyno's own save back as it was written: a failed request, a mocked one, a time with no phases", async () => {

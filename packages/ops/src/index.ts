@@ -101,8 +101,8 @@ export { ruleId, ruleLine, ruleStep, ruleSwitched, unreadRules } from './network
 export { detailLines, wentWrong } from './network-answer.js';
 export { HAR_DIR } from './network-save.js';
 export { ruleFromRequest } from './network-from.js';
-export { cleanHeaders, CUT_SHORT, harEntries, harIds, harRequest } from './network-har.js';
-export { openHar } from './network-har-file.js';
+export { cleanHeaders, CUT_SHORT, harEntries } from './network-har.js';
+export { openHar, type HarFile } from './network-har-file.js';
 export { GRAPHQL_ERRORS, heardOperations } from './network-graphql.js';
 export { harFind } from './network-har-find.js';
 export { shapeOf } from './network-body.js';

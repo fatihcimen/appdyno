@@ -23,6 +23,7 @@
 - Ağ penceresi, açılan HAR dosyası yarım kalmışsa bunu artık belirtiyor.
 - Ağ penceresindeki **Karşılaştır** artık iki isteği yan yana gösteriyor: farklı olan her alan, isteklerin saatleri, aralarındaki süre farkı ve değişen başlık sayısı. Düğmesi, iki istek seçilince listenin üzerinde çıkıyor. Önceden karşılaştırmanın bir bölümü Türkçe pencerede de İngilizceydi.
 - İki istek karşılaştırılırken bir gövdenin yalnızca bir bölümü kayıtlıysa artık "fark yok" denmiyor; hangi gövdenin bütün olarak karşılaştırılmadığı yazıyor. Bu, `diff` ile `read` için de geçerli.
+- Ağ penceresi, bir HAR dosyasındaki istek açılırken ya da karşılaştırılırken dosyayı artık her seferinde baştan okumuyor. 10.000 istekli bir dosyada son isteğin okunması yaklaşık 75 ms sürüyordu, artık 1 ms'nin altında.
 - Zaman aşımına uğrayan bir isteğin ne kadar beklediği artık ayrıntıda olduğu gibi satırında da yazıyor. Önceden satırda yalnızca tire vardı.
 - Dar bir Ağ penceresinde bir istek açıkken liste yerini artık yola bırakıyor: Tür sütunu çekiliyor, saatler saniyeye kadar yazılıyor. Satır şeritleri son istekte bitiyor.
 - Cihaz penceresi bağlanırken artık siyah kalmıyor. Bir kart baştan bağlandığını söylüyor, 8 saniye sonra da **Yeniden Dene** düğmesini gösteriyor.

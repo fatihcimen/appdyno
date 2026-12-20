@@ -1,7 +1,14 @@
 import { statSync } from 'node:fs';
 import { basename } from 'node:path';
 import type { ViewerTold } from '@appdyno/core';
-import { CUT_SHORT, harFind, harRequest, openHar, redactNetwork, type Policy } from '@appdyno/ops';
+import {
+  CUT_SHORT,
+  harFind,
+  openHar,
+  redactNetwork,
+  type HarFile,
+  type Policy,
+} from '@appdyno/ops';
 import { toldApart } from './window-network-apart.js';
 import { NO_REQUEST, shownEntry, type networkTools } from './window-network-tools.js';
 
@@ -25,7 +32,7 @@ export function paneHar(
   answer: (m: Record<string, unknown>) => void,
   tools: Pick<ReturnType<typeof networkTools>, 'showWhole' | 'showCompared'>,
 ) {
-  let open: { file: string; stamp: string } | undefined;
+  let open: { file: string; stamp: string; whole: HarFile['whole'] } | undefined;
   /** The search asked last, which any later one, and the file's close, puts an end to. */
   let search: object | undefined;
   /** What says a file is as it was: its size and when it changed; none where it is gone. */
@@ -44,9 +51,11 @@ export function paneHar(
   const read = async (ids: number[]) => {
     const of = unchanged();
     if (!of) return [];
-    const found = await Promise.all(ids.map((id) => harRequest(of.file, id)));
+    const found = await Promise.all(ids.map((id) => of.whole(id).catch(() => undefined)));
     // read for a file that closed meanwhile: another's request, or the capture's, goes by the same number
     if (open !== of) return [];
+    // and one that changed as it was read gave what now lies there
+    if (!unchanged()) return [];
     if (found.some((one) => !one)) {
       answer({ ok: false, text: NO_REQUEST });
       return [];
@@ -78,7 +87,7 @@ export function paneHar(
         answer({ ok: false, text: note ?? HAR_EMPTY });
         return;
       }
-      open = { file, stamp };
+      open = { file, stamp, whole: read.whole };
       search = undefined;
       answer({ ok: true, text: HAR_OPENED });
       tell({

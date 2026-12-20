@@ -95,12 +95,13 @@ export const CUT_SHORT = 'the file ends before its list of requests does';
 
 /**
  * Each request of a HAR file once, in its order, parsed one at a time: a proxy's session reaches hundreds of megabytes,
- * past what a string may hold. `take` answering true ends the walk there. Why its list is not whole, where the file
- * ends before the list does or holds a request too long to read; nothing where all of it was read.
+ * past what a string may hold. `take` has each with the bytes of the file it lies in, and ends the walk by answering
+ * true. Why its list is not whole, where the file ends before the list does or holds a request too long to read; nothing
+ * where all of it was read.
  */
 export async function eachEntry(
   file: string,
-  take: (e: HarEntry) => boolean,
+  take: (e: HarEntry, from: number, to: number) => boolean,
 ): Promise<string | undefined> {
   let found = false;
   let closed = false;
@@ -110,7 +111,8 @@ export async function eachEntry(
   let parts: Buffer[] = [];
   let size = 0;
   let tooLong = 0;
-  const finish = () => {
+  let read = 0;
+  const finish = (end: number) => {
     if (size > MAX_ENTRY_BYTES) {
       tooLong++;
       return false;
@@ -123,13 +125,14 @@ export async function eachEntry(
       if (seen.has(same)) return false;
       seen.add(same);
     }
-    return take(e);
+    return take(e, end - size, end);
   };
   const seen = new Set<string>();
   let tail = Buffer.alloc(0);
   try {
     for await (const chunk of createReadStream(file) as AsyncIterable<Buffer>) {
       let b = chunk;
+      read += chunk.length;
       if (!found) {
         const joined = Buffer.concat([tail, b]);
         const at = joined.indexOf(ENTRIES);
@@ -154,7 +157,7 @@ export async function eachEntry(
           if (--depth === 0) {
             parts.push(b.subarray(from, i + 1));
             size += i + 1 - from;
-            const done = finish();
+            const done = finish(read - b.length + i + 1);
             parts = [];
             size = 0;
             from = -1;
@@ -189,16 +192,6 @@ export async function harEntries(file: string, since?: number): Promise<NetworkE
     return false;
   });
   return out;
-}
-
-/** Each request's `_id` by its place from 0, as `harEntries` lists them: a capture's own id, in a HAR appdyno wrote. */
-export async function harIds(file: string): Promise<unknown[]> {
-  const ids: unknown[] = [];
-  await eachEntry(file, (e) => {
-    ids.push(e._id);
-    return false;
-  });
-  return ids;
 }
 
 /** Headers as a capture keeps them, by name: one a file gives twice, with both values. */
@@ -266,21 +259,12 @@ function timingsOf(e: HarEntry) {
   };
 }
 
-/**
- * One request of a HAR file whole, by its place from 0 as `harEntries` lists them: its line, its headers and bodies as
- * a capture keeps them, and its phases where the file has them. None where the file has no request there.
- */
-export async function harRequest(file: string, id: number) {
-  const found: { e?: HarEntry } = {};
-  let at = 0;
-  await eachEntry(file, (e) => {
-    if (at++ !== id) return false;
-    found.e = e;
-    return true;
-  });
-  const { e } = found;
-  return e && { entry: { ...toEntry(e), id }, detail: detailOf(e), timings: timingsOf(e) };
-}
+/** A request of a HAR whole: its line, its headers and bodies as a capture keeps them, and its phases where it has them. */
+export const wholeOf = (e: HarEntry, id: number) => ({
+  entry: { ...toEntry(e), id },
+  detail: detailOf(e),
+  timings: timingsOf(e),
+});
 
 /**
  * Headers with what names a credential hidden, by the rules a log is read with: each goes through them as the line a

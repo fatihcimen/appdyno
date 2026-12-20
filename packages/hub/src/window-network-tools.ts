@@ -8,13 +8,13 @@ import {
   cleanHeaders,
   wayOf,
   detailLines,
-  harIds,
-  harRequest,
+  openHar,
   redactNetwork,
   ruleFromRequest,
   ruleLine,
   shapeOf,
   whatDiffers,
+  type HarFile,
   type Policy,
 } from '@appdyno/ops';
 
@@ -43,7 +43,7 @@ function keptCapture(serial: string) {
   let kept:
     | {
         bodies: boolean;
-        ids: unknown[];
+        file: HarFile | undefined;
         listed: Map<number, NetworkEntry>;
         places: Map<number, number>;
       }
@@ -53,7 +53,7 @@ function keptCapture(serial: string) {
     /** One of its requests whole: its line as the list had it, with the phases its HAR holds where that had none. */
     whole: async (id: number): Promise<Whole | undefined> => {
       const at = kept?.places.get(id);
-      const one = at === undefined ? undefined : await harRequest(keptFile, at);
+      const one = at === undefined ? undefined : await kept?.file?.whole(at);
       const listed = kept?.listed.get(id);
       return (
         one &&
@@ -65,18 +65,20 @@ function keptCapture(serial: string) {
     /** What the stop wrote to `keptFile`, kept with the list it told: its requests stay whole, and Save HAR saves them. */
     keep: async (data: Record<string, unknown>, entries: NetworkEntry[], bodies: boolean) => {
       if (!data.saved) return;
-      const ids = await harIds(keptFile).catch(() => []);
+      const file = await openHar(keptFile).catch(() => undefined);
       kept = {
         bodies,
-        ids,
+        file,
         listed: new Map(entries.flatMap((e) => (e.id === undefined ? [] : [[e.id, e] as const]))),
         places: new Map(
-          ids.flatMap((id, at) => (typeof id === 'number' ? [[id, at] as const] : [])),
+          (file?.ids ?? []).flatMap((id, at) =>
+            typeof id === 'number' ? [[id, at] as const] : [],
+          ),
         ),
       };
     },
     /** The file it is kept in, and the id of the request at each place there, where it has headers and bodies. */
-    keptSearch: () => (kept?.bodies ? { file: keptFile, ids: kept.ids } : undefined),
+    keptSearch: () => (kept?.bodies ? { file: keptFile, ids: kept.file?.ids ?? [] } : undefined),
     /** Whether a stopped capture is kept, and with its headers and bodies. */
     kept: () => kept && { bodies: kept.bodies },
     /**
