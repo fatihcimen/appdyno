@@ -23,17 +23,45 @@ export function queryOperation(url: string | undefined) {
   }
 }
 
+/** Whether a GraphQL answer holds errors: it may come with a 200, and is no failure of HTTP. */
+function holdsErrors(body: string | undefined) {
+  if (!body?.includes('"errors"')) return false;
+  const json = jsonOf(body)?.value;
+  const errors =
+    json !== null && typeof json === 'object' && !Array.isArray(json)
+      ? (json as Record<string, unknown>).errors
+      : undefined;
+  return Array.isArray(errors) && errors.length > 0;
+}
+
+/**
+ * What a list says of a GraphQL request beside its address: the operation it names, and that its answer holds errors,
+ * which its status does not say. None of a request that names no operation and whose path does not say graphql; `got`
+ * is asked for of one that is.
+ */
+export function graphqlSaid(
+  url: string | undefined,
+  sent: string | undefined,
+  got: () => string | undefined,
+) {
+  const op = bodyOperation(sent) ?? queryOperation(url);
+  if (op === undefined && !/graphql/i.test(pathOf(url))) return undefined;
+  const said = [op, holdsErrors(got()) ? 'GraphQL errors' : undefined];
+  return said.filter((w) => w !== undefined).join(', ') || undefined;
+}
+
 /** The requests read for their operation in one answer: the latest, and the rest at the reads after it. */
 const MAX_READ = 100;
 
 /** The operation each request of a device's capture was found to name, or none, kept until another capture begins. */
 const known = new Map<string, { since: number; names: Map<number, string | undefined> }>();
 
-const placeOf = (e: NetworkEntry) => (e.url ?? '').replace(/[?#].*$/, '');
+const pathOf = (url = '') => url.replace(/[?#].*$/, '');
+const placeOf = (e: NetworkEntry) => pathOf(e.url);
 
 /**
- * The GraphQL operation each request names, for a list that folds by it: from its query, which costs nothing, and from
- * its body where the capture keeps bodies. A body is read from the capture, so only a POST that the list would fold
+ * The GraphQL operation each request names, and whether its answer held errors, for a list that folds by it: from its
+ * query, which costs nothing, and from its bodies where the capture keeps them. A body is read from the capture, so only a POST that the list would fold
  * with another at its address, or whose path says graphql, is read, each once, however often the list is asked for.
  */
 export async function operations(
@@ -58,9 +86,15 @@ export async function operations(
     .filter((e) => (places.get(placeOf(e)) ?? 0) > 1 || /graphql/i.test(placeOf(e)))
     .flatMap((e) => (e.id === undefined || names.has(e.id) ? [] : [e.id]))
     .slice(-MAX_READ);
+  const urls = new Map(posts.map((e) => [e.id, e.url]));
   const got = unread.length > 0 ? await detail.many?.(unread) : undefined;
   // one after another: a capture's folder reads its log for each
-  for (const id of unread)
-    names.set(id, bodyOperation((got ? got.get(id) : await detail(id))?.requestBody));
-  return (e) => byQuery(e) ?? (e.id === undefined ? undefined : names.get(e.id));
+  for (const id of unread) {
+    const d = got ? got.get(id) : await detail(id);
+    names.set(
+      id,
+      graphqlSaid(urls.get(id), d?.requestBody, () => d?.responseBody),
+    );
+  }
+  return (e) => (e.id === undefined ? undefined : names.get(e.id)) ?? byQuery(e);
 }

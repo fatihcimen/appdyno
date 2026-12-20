@@ -26,24 +26,49 @@ export type HarEntry = {
     postData?: { mimeType?: string; text?: string };
   };
   response?: {
+    _error?: unknown;
     status?: number;
     bodySize?: number;
     headers?: HarHeader[];
     content?: { size?: number; mimeType?: string; text?: string; encoding?: string };
   };
   timings?: { dns?: number; connect?: number; ssl?: number; wait?: number; receive?: number };
+  /** Why it failed, and what a rule did to it: no part of the format, and written by Chrome and by appdyno. */
+  _error?: unknown;
+  _how?: unknown;
 };
 
+/** What a request that got no answer is said to have failed of, where its file gives no reason. */
+const NO_ANSWER = 'no answer came';
+/** A reason past this is a trace of the program that wrote it. */
+const MAX_REASON = 200;
+
+/** Why a request of a HAR got no answer, by the first line of what its file says of it: no status is made of it. */
+function errorOf({ _error, response }: HarEntry) {
+  const said = [_error, response?._error].find((v) => typeof v === 'string' && v.trim() !== '');
+  if (typeof said === 'string')
+    return said
+      .trim()
+      .split(/[\r\n]/)[0]
+      ?.slice(0, MAX_REASON);
+  return (response?.status ?? 0) > 0 ? undefined : NO_ANSWER;
+}
+
 /** A request of a HAR as a capture's list has one, its time when it began, as a HAR writes it. */
-export const toEntry = (e: HarEntry): NetworkEntry => ({
-  ...(e.startedDateTime && { at: e.startedDateTime }),
-  ...(e.request?.method && { method: e.request.method }),
-  ...(e.request?.url && { url: e.request.url }),
-  ...(e.response?.status !== undefined && { status: e.response.status }),
-  ...(e.time !== undefined && { ms: Math.round(e.time) }),
-  ...(e.response?.content?.size !== undefined && { bytes: e.response.content.size }),
-  body: !!e.response?.content?.text,
-});
+export const toEntry = (e: HarEntry): NetworkEntry => {
+  const error = errorOf(e);
+  return {
+    ...(e.startedDateTime && { at: e.startedDateTime }),
+    ...(e.request?.method && { method: e.request.method }),
+    ...(e.request?.url && { url: e.request.url }),
+    ...(e.response?.status !== undefined && { status: e.response.status }),
+    ...(e.time !== undefined && { ms: Math.round(e.time) }),
+    ...(e.response?.content?.size !== undefined && { bytes: e.response.content.size }),
+    body: !!e.response?.content?.text,
+    ...(error !== undefined && { error }),
+    ...(typeof e._how === 'string' && /^[a-z]{1,20}$/.test(e._how) && { how: e._how }),
+  };
+};
 
 /** Above this one entry is not parsed: a string cannot hold much more, and it is a body anyway. */
 const MAX_ENTRY_BYTES = 256 * 1024 * 1024;
@@ -189,7 +214,7 @@ function bodyOf(
 }
 
 /** One request of a HAR whole, as a capture's detail holds one: each body's text to 64 kB, or to `cap`. */
-function detailOf(e: HarEntry, cap = BODY_CAP): NetworkDetail {
+export function detailOf(e: HarEntry, cap = BODY_CAP): NetworkDetail {
   const content = e.response?.content;
   const sent = bodyOf(e.request?.postData?.text, undefined, e.request?.postData?.mimeType, cap);
   const got = bodyOf(content?.text, content?.encoding, content?.mimeType, cap);

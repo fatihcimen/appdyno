@@ -6,7 +6,8 @@
 
 ### Düzeltilenler
 
-- `har` ile `capture_network` `check` öne sürdüğünü sınıyor: bir dosyada `absent`, `count` ve bulunması gereken bir istek düşüyor, denetim geçmiş gibi dosyanın listesiyle yanıtlıyordu. `har` ve `id` ile `read` bütün listeyi vermek yerine o isteğin satırını veriyor; dosyayla birlikte kullanılamayan seçenekler reddediliyor.
+- HAR dosyalarında hatalı adet ve yokluk kontrolleri artık hata döndürüyor; önceden ikisi de geçiyordu. `id` ile `read` yalnızca istenen kaydı getiriyor.
+- HAR dosyasında yanıt alamayan istekler artık zaman aşımı gibi nedeniyle görünüyor ve başarısız sayılıyor. Hata içeren GraphQL yanıtları 200 durumunun yanında işaretleniyor.
 
 ## 1.6.0 - 2026-12-19
 

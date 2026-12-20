@@ -113,3 +113,67 @@ describe('one request of a HAR file by its id', () => {
     expect(after.data.entries?.map((e) => e.id)).toEqual([9]);
   });
 });
+
+describe('what went wrong in a HAR file', () => {
+  it('keeps a request that got no answer apart from one a server refused', async () => {
+    const { network } = shop();
+    const failed = await network({ action: 'read', status: 'failed' });
+    expect(failed.data.entries).toMatchObject([
+      { id: 10, status: 0, ms: 5000, error: 'The request timed out' },
+    ]);
+    const one = await network({ action: 'read', id: 10 });
+    expect(one.text).toMatch(
+      /^10 GET \S+\/v1\/delivery 5000 ms 0 B failed: The request timed out$/m,
+    );
+    const refused = await network({ action: 'read', status: '4xx' });
+    expect(refused.data.entries?.map((e) => e.status)).toEqual([401, 429]);
+    expect(refused.data.entries?.every((e) => e.error === undefined)).toBe(true);
+  });
+
+  it('says only that no answer came where the file gives no reason, and nothing of an empty answer', async () => {
+    const one = (id: number, response: object | undefined, more: object = {}) => ({
+      startedDateTime: `2026-01-01T00:00:0${id}.000Z`,
+      time: 5,
+      request: { method: 'GET', url: `https://a.test/${id}` },
+      ...(response && { response }),
+      ...more,
+    });
+    const { network } = shop(
+      JSON.stringify({
+        log: {
+          entries: [
+            one(0, { status: 0 }),
+            one(1, undefined),
+            one(2, { status: 204, content: { size: 0 } }),
+            one(3, { status: 0, _error: 'net::ERR_ABORTED' }),
+            one(4, { status: -1 }, { _error: `${'x'.repeat(400)}\nat line 2` }),
+            one(5, { status: 0 }, { _error: 'no route to https://a.test/?token=abc123' }),
+            one(6, { status: 500 }, { _error: '' }),
+          ],
+        },
+      }),
+    );
+    const { data, text } = await network({ action: 'read', contains: 'a.test' });
+    expect(data.entries?.map((e) => e.error?.slice(0, 30))).toEqual([
+      'no answer came',
+      'no answer came',
+      undefined,
+      'net::ERR_ABORTED',
+      'x'.repeat(30),
+      'no route to https://a.test/?to',
+      undefined,
+    ]);
+    expect(data.entries?.[4]?.error).toHaveLength(200);
+    expect(text).not.toContain('abc123');
+  });
+
+  it("marks a GraphQL answer's errors beside its 200, by its operation, and calls it no failure", async () => {
+    const { network } = shop();
+    const list = await network({ action: 'read' });
+    expect(list.text).toMatch(/^ {2}5 POST \/graphql · GetCart 200 96 ms 29 B$/m);
+    expect(list.text).toMatch(/^ {2}6 POST \/graphql · GetProfile 200/m);
+    expect(list.text).toMatch(/^ {2}15 POST \/graphql · GetCart, GraphQL errors 200 96 ms 59 B$/m);
+    expect(list.data.entries?.at(-1)).toMatchObject({ id: 15, status: 200 });
+    expect(list.data.entries?.at(-1)?.error).toBeUndefined();
+  });
+});

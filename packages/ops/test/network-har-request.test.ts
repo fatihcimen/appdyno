@@ -35,9 +35,9 @@ describe('one request of a HAR file', () => {
       (t) => t,
     );
     const har = file(saved.log.entries);
-    expect((await harEntries(har)).map((e) => [e.method, e.url, e.status])).toEqual([
-      ['GET', 'https://a.test/down', 0],
-      ['POST', 'https://a.test/pay', 503],
+    expect(await harEntries(har)).toMatchObject([
+      { method: 'GET', url: 'https://a.test/down', status: 0, error: 'offline' },
+      { method: 'POST', url: 'https://a.test/pay', status: 503, how: 'mocked' },
     ]);
     const pay = await harRequest(har, 1);
     expect(pay?.detail).toEqual({ ...details[1], requestBodySize: 7 });

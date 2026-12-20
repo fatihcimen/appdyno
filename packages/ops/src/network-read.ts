@@ -64,7 +64,7 @@ export async function readHar(
   asked: Asked,
   answers: Answers,
 ) {
-  const { entries: all, lacks } = await openHar(readInside(policy, har));
+  const { entries: all, named, lacks } = await openHar(readInside(policy, har));
   if (id !== undefined) {
     const one = all[id];
     if (!one) throw new ToolError(`no request ${id}: ${har} has ${all.length}`, 'NOT_FOUND');
@@ -87,5 +87,5 @@ export async function readHar(
       { absent, count },
       answers,
     );
-  return answers.answer(s, undefined, { entries }, asked, har);
+  return answers.answer(s, undefined, { entries, named }, asked, har);
 }

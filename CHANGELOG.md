@@ -6,7 +6,8 @@
 
 ### Fixed
 
-- `capture_network` `check` with `har` holds what it asserts: `absent`, `count` and a request that must be there were dropped for a file, and the check answered with the file's list as if it had passed. `read` with `har` and `id` gives that request's line, where it gave the whole list, and what does not go with a file is refused.
+- `capture_network` `check` now fails on a HAR file when a count is wrong or a request that must be absent is there. Both used to pass. `read` with `id` returns only that request.
+- A HAR request that got no answer now shows its reason, such as a timeout, and counts as failed. A GraphQL answer with errors is marked next to its 200.
 
 ## 1.6.0 - 2026-12-19
 

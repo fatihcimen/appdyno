@@ -1,6 +1,6 @@
 import { must, type NetworkDetail, type NetworkEntry } from '@appdyno/core';
 import { describe, expect, it } from 'vitest';
-import { bodyOperation, operations, queryOperation } from '../src/network-graphql.js';
+import { bodyOperation, graphqlSaid, operations, queryOperation } from '../src/network-graphql.js';
 import { compactList } from '../src/network-list.js';
 
 const asking = (operationName: string) =>
@@ -40,6 +40,35 @@ const sent = (requestBody: string): NetworkDetail => ({
   requestHeaders: {},
   responseHeaders: {},
   requestBody,
+});
+
+describe("a GraphQL answer's errors", () => {
+  const url = 'https://api.test/graphql';
+  const errors = '{"data":null,"errors":[{"message":"sold out"}]}';
+
+  it('are said beside its operation, as its status does not say them', async () => {
+    expect(graphqlSaid(url, asking('GetCart'), () => errors)).toBe('GetCart, GraphQL errors');
+    expect(graphqlSaid(url, '{"query":"{ me }"}', () => errors)).toBe('GraphQL errors');
+    expect(graphqlSaid(`${url}?operationName=Me`, undefined, () => errors)).toBe(
+      'Me, GraphQL errors',
+    );
+    // a capture that keeps bodies says the same as a file
+    const capture = { since: 1_000, bodies: true };
+    const detail = () => Promise.resolve({ ...sent(asking('GetCart')), responseBody: errors });
+    const one = post(0, url);
+    expect((await operations('graphql-errors', capture, [one], detail))(one)).toBe(
+      'GetCart, GraphQL errors',
+    );
+  });
+
+  it('are none of an answer with an empty list, of a text, or of an API that is no GraphQL', () => {
+    for (const got of ['{"data":{},"errors":[]}', '{"errors":"none"}', 'its "errors" page', ''])
+      expect(
+        graphqlSaid(url, asking('GetCart'), () => got),
+        got,
+      ).toBe('GetCart');
+    expect(graphqlSaid('https://api.test/v1/pay', '{"n":1}', () => errors)).toBeUndefined();
+  });
 });
 
 describe('the operations of a capture', () => {

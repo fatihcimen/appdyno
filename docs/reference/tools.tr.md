@@ -875,7 +875,7 @@ Türü protobuf olan bir gövde şema olmadan okunur ve bir soketin mesajları g
 
 `id` ile `read` tek bir isteğin tamamını verir: oturumun ölçtüğü protokol, adres ve aşamalar (uygulamanın değil, probe'un kendi bağlantısı), ardından başlıklar ve gövdeler; Authorization, Cookie, Set-Cookie ile kimlik bilgisi adı taşıyan başlıklar ve alanlar gizlenir.
 
-Bir HAR dosyasını `har` ile `read` ve `check` okur; her isteğin id'si, dosyadaki 0'dan başlayan yeridir. `id` onun satırını verir: başlıkları ve gövdeleri dosyadadır, dosya da JSON'dur, hiçbir araç onları yinelemez; bu yüzden `has`, `path`, `shape` ve `diff` reddedilir. Bir `check` bir kez bakar, çünkü dosyada beklenecek bir şey yoktur, ve yalnızca dosyanın tuttuğuyla geçer: uyan bir istek varsa `absent`, daha çoğu ya da daha azı uyuyorsa `count` başarısız olur.
+`har` ile `read` ve `check` bir HAR dosyasını okur. Her isteğin id'si dosyadaki sırasıdır ve 0'dan başlar. `id` yalnızca o isteğin satırını verir. Başlıklar ve gövdeler JSON olan dosyanın içindedir, araçlar bunları yinelemez; bu yüzden `has`, `path`, `shape` ve `diff` reddedilir. `check` dosyaya bir kez bakar ve beklemez: uyan bir istek varsa `absent`, sayı tutmuyorsa `count` başarısız olur. Yanıt alamayan istek, dosyada yazıyorsa nedenini, yazmıyorsa `no answer came` metnini gösterir; `status: failed` bu istekleri listeler. Hata içeren GraphQL yanıtı durum kodunun yanında işaretlenir: `POST /graphql · GetCart, GraphQL errors 200`.
 
 `save`, isteneni aynı biçimde temizlenmiş olarak HAR 1.2 biçiminde yazar; klasörsüz bir ad `appdyno-network/` altına gider.
 
