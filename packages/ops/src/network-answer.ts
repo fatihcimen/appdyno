@@ -344,8 +344,8 @@ export function networkAnswers(ctx: ServerContext) {
     const hits = held.filter((e) => fits(e, asked));
     const under = entries.map(shownOf).filter((e) => e.inFlight && !streams(e));
     const flying = flightLine(under);
-    // a Flutter app's list holds each request's headers, its bodies kept or not: read with id gives them
-    const ids = c?.bodies === true || c?.via === 'dart';
+    // a Flutter app's list holds each request's headers, its bodies kept or not: read with id gives them, as a file's
+    const ids = !c || c.bodies === true || c.via === 'dart';
     // asked for by a part of an address, a method, a status or what a body holds, each request has its own line,
     // whole; a read of all of them is as few lines as tell them apart, and counts what the lines it has room for stand for
     const sifted = asked.contains ?? asked.method ?? asked.status ?? asked.among;
@@ -363,17 +363,17 @@ export function networkAnswers(ctx: ServerContext) {
     const last = hits.at(-1)?.id;
     const withBody = list.filter((e) => e.body).length;
     // a stop's answer is the last: bodies go with the capture, but for the HAR its save writes
-    const bodies = ids
-      ? c.bodies !== true
-        ? "bodies: not kept: start with bodies keeps them; read with id gives one request's headers"
-        : stopped
-          ? saved
-            ? 'bodies: in the HAR'
-            : 'bodies: gone with the capture: stop with save keeps them in a HAR'
-          : 'bodies: read with id gives one request whole'
-      : list.some((e) => e.url) && list.some((e) => e.body !== undefined)
-        ? `bodies: ${withBody} of ${list.length} in the export`
-        : takesRules(c) || c?.via === 'trace'
+    const bodies = !c
+      ? `bodies: ${withBody} of ${list.length} in the export`
+      : ids
+        ? c.bodies !== true
+          ? "bodies: not kept: start with bodies keeps them; read with id gives one request's headers"
+          : stopped
+            ? saved
+              ? 'bodies: in the HAR'
+              : 'bodies: gone with the capture: stop with save keeps them in a HAR'
+            : 'bodies: read with id gives one request whole'
+        : takesRules(c) || c.via === 'trace'
           ? 'bodies: not kept: start with bodies keeps them'
           : 'bodies: not by this way';
     const head = [

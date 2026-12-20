@@ -128,7 +128,9 @@ describe('a proxy export', () => {
     const text = r.blocks.map((b) => (b.type === 'text' ? b.text : '')).join('\n');
     // the host's own line, then the first of its paths the limit has room for, each query by its names
     expect(text).toMatch(/^2 of 10 from .*: contains, method, status or after narrows it\n/);
-    expect(text).toContain('\na.test:\n  GET /0?token 201 12 ms 3 B\n  GET /1?token 201 12 ms 3 B');
+    expect(text).toContain(
+      '\na.test:\n  0 GET /0?token 201 12 ms 3 B\n  1 GET /1?token 201 12 ms 3 B',
+    );
     expect(text).not.toContain('/2?token');
     expect(text).not.toContain('abc');
     const narrowed = await op.handler(

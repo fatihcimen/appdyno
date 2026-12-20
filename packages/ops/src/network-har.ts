@@ -11,7 +11,8 @@ import { harMessages } from './network-messages.js';
 import { ToolError } from './tool.js';
 
 type HarHeader = { name?: string; value?: string };
-type HarEntry = {
+/** What a HAR file holds of a request: each part as a file may lack it. */
+export type HarEntry = {
   _id?: unknown;
   startedDateTime?: string;
   time?: number;
@@ -33,7 +34,8 @@ type HarEntry = {
   timings?: { dns?: number; connect?: number; ssl?: number; wait?: number; receive?: number };
 };
 
-const toEntry = (e: HarEntry): NetworkEntry => ({
+/** A request of a HAR as a capture's list has one, its time when it began, as a HAR writes it. */
+export const toEntry = (e: HarEntry): NetworkEntry => ({
   ...(e.startedDateTime && { at: e.startedDateTime }),
   ...(e.request?.method && { method: e.request.method }),
   ...(e.request?.url && { url: e.request.url }),
@@ -48,29 +50,43 @@ const MAX_ENTRY_BYTES = 256 * 1024 * 1024;
 const ENTRIES = Buffer.from('"entries"');
 const OPEN = 0x7b;
 const CLOSE = 0x7d;
+const END = 0x5d;
 const QUOTE = 0x22;
 const BACKSLASH = 0x5c;
 
 /**
  * Each request of a HAR file once, in its order, parsed one at a time: a proxy's session reaches hundreds of megabytes,
- * past what a string may hold. `take` answering true ends the walk there.
+ * past what a string may hold. `take` answering true ends the walk there. Why its list is not whole, where the file
+ * ends before the list does or holds a request too long to read; nothing where all of it was read.
  */
-async function eachEntry(file: string, take: (e: HarEntry) => boolean): Promise<void> {
+export async function eachEntry(
+  file: string,
+  take: (e: HarEntry) => boolean,
+): Promise<string | undefined> {
   let found = false;
+  let closed = false;
   let depth = 0;
   let inString = false;
   let escaped = false;
   let parts: Buffer[] = [];
   let size = 0;
+  let tooLong = 0;
   const finish = () => {
-    if (size > MAX_ENTRY_BYTES) return false;
+    if (size > MAX_ENTRY_BYTES) {
+      tooLong++;
+      return false;
+    }
     const e = JSON.parse(Buffer.concat(parts).toString('utf8')) as HarEntry;
-    // a proxy's whole-session export lists a request once per group it falls in
-    if (e._id !== undefined && seen.has(e._id)) return false;
-    if (e._id !== undefined) seen.add(e._id);
+    // a proxy's whole-session export lists a request once per group it falls in; two files put together may give two
+    // requests one number, and those are two
+    if (e._id !== undefined) {
+      const same = JSON.stringify([e._id, e.startedDateTime, e.request?.method, e.request?.url]);
+      if (seen.has(same)) return false;
+      seen.add(same);
+    }
     return take(e);
   };
-  const seen = new Set<unknown>();
+  const seen = new Set<string>();
   let tail = Buffer.alloc(0);
   try {
     for await (const chunk of createReadStream(file) as AsyncIterable<Buffer>) {
@@ -103,10 +119,15 @@ async function eachEntry(file: string, take: (e: HarEntry) => boolean): Promise<
             parts = [];
             size = 0;
             from = -1;
-            if (done) return;
-          } else if (depth < 0) return; // the end of `log`
+            if (done) return undefined;
+          }
+        } else if (c === END && depth === 0) {
+          // the list's own end: what follows it in `log` is no request
+          closed = true;
+          break;
         }
       }
+      if (closed) break;
       if (depth > 0 && from >= 0 && (size += b.length - from) <= MAX_ENTRY_BYTES)
         parts.push(b.subarray(from));
     }
@@ -114,6 +135,10 @@ async function eachEntry(file: string, take: (e: HarEntry) => boolean): Promise<
     throw new ToolError(`not a HAR file: ${(e as Error).message}`, 'INVALID_ARGUMENT');
   }
   if (!found) throw new ToolError(`not a HAR file: it has no entries`, 'INVALID_ARGUMENT');
+  if (!closed) return 'the file ends before its list of requests does';
+  return tooLong > 0
+    ? `${tooLong} of its requests ${tooLong === 1 ? 'is' : 'are'} too long to read`
+    : undefined;
 }
 
 /** The requests of a HAR file (what a debugging proxy exports) from `since` on. */
@@ -147,21 +172,27 @@ const headersOf = (list: HarHeader[] | undefined) => {
   return out;
 };
 
-/** A body of a HAR as a capture keeps one: its text to 64 kB, a picture whole within that, else nothing but its size. */
-function bodyOf(text: string | undefined, encoding: string | undefined, type: string | undefined) {
+/** A body of a HAR as a capture keeps one: its text to `cap`, a picture whole within 64 kB, else nothing but its size. */
+function bodyOf(
+  text: string | undefined,
+  encoding: string | undefined,
+  type: string | undefined,
+  cap: number,
+) {
   if (!text) return {};
   const bytes = encoding === 'base64' ? Buffer.from(text, 'base64') : Buffer.from(text);
   if (isImage(type))
     return encoding === 'base64' && bytes.length <= BODY_CAP ? { image: text } : {};
   if (encoding === 'base64' && !isText(type)) return {};
-  return { text: new TextDecoder().decode(bytes.subarray(0, BODY_CAP)).replace(/�+$/, '') };
+  if (bytes.length <= cap) return { text: new TextDecoder().decode(bytes) };
+  return { text: new TextDecoder().decode(bytes.subarray(0, cap)).replace(/�+$/, '') };
 }
 
-/** One request of a HAR whole, as a capture's detail holds one. */
-function detailOf(e: HarEntry): NetworkDetail {
+/** One request of a HAR whole, as a capture's detail holds one: each body's text to 64 kB, or to `cap`. */
+function detailOf(e: HarEntry, cap = BODY_CAP): NetworkDetail {
   const content = e.response?.content;
-  const sent = bodyOf(e.request?.postData?.text, undefined, e.request?.postData?.mimeType);
-  const got = bodyOf(content?.text, content?.encoding, content?.mimeType);
+  const sent = bodyOf(e.request?.postData?.text, undefined, e.request?.postData?.mimeType, cap);
+  const got = bodyOf(content?.text, content?.encoding, content?.mimeType, cap);
   const sentSize = e.request?.bodySize ?? -1;
   const gotSize = content?.size ?? -1;
   return {

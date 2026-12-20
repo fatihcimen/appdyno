@@ -13,7 +13,6 @@ import { WINDOW } from './context-options.js';
 import {
   endedLines,
   flightLine,
-  line,
   networkAnswers,
   windowCounts,
   type Asked,
@@ -32,11 +31,10 @@ import {
   VIA,
   type Capture,
 } from './network-capture.js';
-import { partLines } from './network-body.js';
 import { checked, searched } from './network-check.js';
+import { readHar, readOne } from './network-read.js';
 import { tieByTime } from './network-ties.js';
 import { notRead } from './network-watch.js';
-import { harEntries } from './network-har.js';
 import { hostPort, ownProxyStarted, SEES_OWN } from './network-own.js';
 import { ownProxyRefusal, proxyNow, startOwnProxyCapture } from './network-own-start.js';
 import { pairedNow } from './network-pair.js';
@@ -57,7 +55,6 @@ import {
   ToolError,
   type ToolResult,
 } from './tool.js';
-import { readInside } from './writes.js';
 
 const SEES_PROXY =
   'a proxy you run, for the apps that keep the system proxy: HTTPS by its host unless the proxy decrypts it with its own CA on the device (none installed here); bodies only in its export. Not pinned apps';
@@ -244,7 +241,7 @@ async function stopped(
 
 export function networkOps(ctx: ServerContext) {
   const answers = networkAnswers(ctx);
-  const { clean, shownOf, detailOf, answer, whole } = answers;
+  const { clean, detailOf, answer } = answers;
 
   const setting = networkSetting(ctx, answers);
 
@@ -280,6 +277,17 @@ export function networkOps(ctx: ServerContext) {
           throw new ToolError('edit goes with release and send', 'INVALID_ARGUMENT');
         if ((absent ?? count) !== undefined && action !== 'check')
           throw new ToolError('absent and count go with check', 'INVALID_ARGUMENT');
+        if (har !== undefined && action !== 'read' && action !== 'check')
+          throw new ToolError(
+            'har goes with read and check',
+            'INVALID_ARGUMENT',
+            action === 'mock' ? 'from makes rules of a HAR file' : undefined,
+          );
+        if (action === 'check' && id !== undefined)
+          throw new ToolError(
+            'id goes with read: a check looks for a request by contains, method, status and has',
+            'INVALID_ARGUMENT',
+          );
         if (action === 'release') return release(s, ctx.policy, now, id, edit, clean);
         if (action === 'send') return sendAgain(s, ctx.policy, now, { id, edit }, clean);
         if (action === 'paths') {
@@ -377,13 +385,11 @@ export function networkOps(ctx: ServerContext) {
           if (!now) throw new ToolError(`no capture runs on ${serial}`, 'NOT_FOUND');
           return stopped(s, now, asked, answers);
         }
-        // read
+        // a client names the file, and what it holds comes back in the answer
         if (har) {
           if (has !== undefined)
             throw new ToolError("has reads a capture's bodies, not a file's", 'INVALID_ARGUMENT');
-          // a client names the file, and what it holds comes back in the answer
-          const entries = await harEntries(readInside(ctx.policy, har), now?.since);
-          return answer(s, undefined, { entries }, asked, har);
+          return readHar(s, ctx.policy, now, har, { action, id, absent, count }, asked, answers);
         }
         if (!now)
           throw new ToolError(
@@ -411,30 +417,8 @@ export function networkOps(ctx: ServerContext) {
           const source = now.via === 'proxy' ? 'the proxy' : now.via;
           return answer(s, now, found.read, found.asked, source);
         }
-        const one = read.entries.find((e) => e.id === id);
-        if (!one)
-          throw new ToolError(
-            `no request ${id}: this capture has ${read.entries.length}`,
-            'NOT_FOUND',
-          );
-        const shown = shownOf(one);
-        const detail = await detailOf(s, now)(id);
-        // a socket's messages by their text, as many as asked
-        if (!cuts) return whole(shown, detail, asked, now.via);
-        if (!now.bodies)
-          throw new ToolError(
-            'path, shape and diff read a body, and this capture keeps none: start with bodies: true',
-            'INVALID_ARGUMENT',
-          );
-        const other = diff === undefined ? undefined : read.entries.find((e) => e.id === diff);
-        if (diff !== undefined && !other) throw new ToolError(`no request ${diff}`, 'NOT_FOUND');
-        const was =
-          other && diff !== undefined
-            ? { e: shownOf(other), d: await detailOf(s, now)(diff) }
-            : undefined;
-        const parts = partLines({ e: shown, d: detail }, { path, shape }, was, clean);
-        const lines = [line(shown, true), ...parts];
-        return reply(lines.join('\n'), { entries: [shown], source: now.via, detail: lines });
+        const cut = { path, shape, diff };
+        return readOne(now, read, detailOf(s, now), id, cut, asked, answers);
       },
     }),
   ];
