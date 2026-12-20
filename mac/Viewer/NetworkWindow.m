@@ -9,6 +9,8 @@
 #import "Words.h"
 
 static const double kWide = 1180, kTall = 760, kLeastWide = 1100, kLeastTall = 480, kInset = 14;
+/// No most, as AppKit itself says a window that may grow as it likes.
+static const double kNoMost = 100000;
 /// The capture's row and the filter in the toolbar, and what a HAR's row gives the filter of its own.
 static const double kCaptureWide = 290, kFilterWide = 210, kHarGives = 84;
 
@@ -66,6 +68,10 @@ static NSArray<NSToolbarItemIdentifier> *items(void) {
   home.releasedWhenClosed = NO;
   // its toolbar's items whole, and a request open beside a list whose columns all stand in sight, in its language
   home.contentMinSize = NSMakeSize(MAX(kLeastWide, self.leastWide + 2 * kInset), kLeastTall);
+  // what a half of a full screen may hold of it, said: unsaid, AppKit worked out the same by all the window's constraints
+  // after each event it took as key, most of the pass of a click in it
+  home.minFullScreenContentSize = home.contentMinSize;
+  home.maxFullScreenContentSize = NSMakeSize(kNoMost, kNoMost);
   home.tabbingMode = NSWindowTabbingModeDisallowed;
   // its cards are the Inspector's, which stand out of a ground and not of a white window
   home.backgroundColor = MVGroundColor();

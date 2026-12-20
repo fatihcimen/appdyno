@@ -67,6 +67,9 @@ static void checkNarrow(MVNetworkPane *pane, NSArray *told) {
   NSRect last = [table rectOfRow:table.numberOfRows - 1];
   BOOL rows = painted(table, NSMakeRect(0, 0, 8, NSMaxY(last))), past = painted(table, NSMakeRect(0, NSMaxY(last), 8, 200));
   MVCheck(@"apart: the stripes end with the last request", rows && !past, [NSString stringWithFormat:@"rows %d, past %d", rows, past]);
+  // said, so that AppKit works it out by no constraint at each event: its own answer was the same width
+  NSSize half = home.minFullScreenContentSize, most = home.maxFullScreenContentSize;
+  MVCheck(@"apart: half of a full screen holds the window as narrow as its least, and as wide as it likes", half.width == home.contentMinSize.width && most.width >= 10000, [NSString stringWithFormat:@"%.0f of %.0f, to %.0f", half.width, home.contentMinSize.width, most.width]);
   [home setContentSize:home.contentMinSize];
   [pane chooseRequest:@"15"];
   MVPump(0.1);
