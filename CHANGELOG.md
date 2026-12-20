@@ -45,6 +45,7 @@
 - The Accessibility pane now says when the screen keeps changing, as with a clock or a video on it, and shows **Check Now**. It went on saying that it waited for the screen to settle.
 - In the Accessibility pane, every part of a finding can be read again. All but the first were drawn as black blocks, white ones in the dark.
 - In the Design pane, **Compare** is dimmed until a Figma link or a frame's file is given, and says so under the pointer. Pressed with nothing given, it did nothing and did not say why.
+- Goals and their steps now say in plain words what to do, as in "remove sensitive values, fix unreliable steps and end with a check". The steps an agent is given say the same.
 - Windows and report pages now stand on near neutral surfaces, with less colour behind text, in light and dark.
 
 ## 1.6.0 - 2026-12-19

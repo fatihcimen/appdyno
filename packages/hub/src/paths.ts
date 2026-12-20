@@ -71,8 +71,8 @@ const reproduceBug: Path = {
     {
       id: 'start',
       title: 'Start from a known place',
-      why: 'A bug that shows from a fresh start is one anyone can follow.',
-      doneWhen: 'the app was started after the path began',
+      why: 'Anyone can repeat a bug that shows after a fresh start.',
+      doneWhen: 'the app was started after the goal began',
       calls: (c) => [{ tool: 'launch_app', args: { ...app(c), restart: true } }],
       pane: 'apps',
       act: 'Start It Again',
@@ -87,7 +87,7 @@ const reproduceBug: Path = {
     {
       id: 'keep',
       title: 'Keep the last seconds',
-      why: 'The flight recorder keeps the screen, frames and log from before the moment, and a network capture keeps the requests.',
+      why: 'The flight recorder keeps the screen, frames and log from just before the bug. A network capture keeps the requests.',
       doneWhen: 'a flight recorder runs on this device',
       calls: (c) => [
         { tool: 'record_session', args: { kind: 'flight', action: 'start', dir: c.dir } },
@@ -100,7 +100,7 @@ const reproduceBug: Path = {
     {
       id: 'record',
       title: 'Record what you do',
-      why: 'The steps become a flow that replays.',
+      why: 'The steps become a flow you can replay.',
       doneWhen: 'a recording is open',
       calls: () => [{ tool: 'run_flow', args: { action: 'record' } }],
       pane: 'flow',
@@ -110,8 +110,8 @@ const reproduceBug: Path = {
     },
     {
       id: 'do',
-      title: 'Do it',
-      why: 'By hand on the live window, or by the agent: the recording takes either.',
+      title: 'Make the bug happen',
+      why: 'Use the live window yourself, or let the agent do it. Both are recorded.',
       doneWhen: 'the recording holds a step',
       person: true,
       done: (s) => (s.recording?.steps ?? s.flow?.parsed?.steps.length ?? 0) > 0,
@@ -119,8 +119,8 @@ const reproduceBug: Path = {
     {
       id: 'happened',
       title: 'It happened',
-      why: 'A crash or a stall saves itself; anything else is saved when you say so.',
-      doneWhen: 'a flight page was saved after the recording began',
+      why: 'A crash or a stall is saved by itself. Any other bug is saved when you say that it happened.',
+      doneWhen: 'the flight recorder saved a page after the recording began',
       calls: () => [{ tool: 'record_session', args: { kind: 'flight', action: 'write' } }],
       act: 'It Happened',
       needs: 'flight',
@@ -130,7 +130,7 @@ const reproduceBug: Path = {
     {
       id: 'save',
       title: 'Save the steps',
-      why: 'The flow is what someone else runs to see it.',
+      why: 'Anyone can run this flow to see the bug.',
       doneWhen: 'repro.flow is in the folder and reads as a flow',
       calls: (c) => [{ tool: 'run_flow', args: { action: 'stop', file: repro(c) } }],
       pane: 'flow',
@@ -141,7 +141,7 @@ const reproduceBug: Path = {
     {
       id: 'replay',
       title: 'Does it happen again?',
-      why: 'A replay that passes is a finding too: the folder says it did not reproduce.',
+      why: 'If the replay passes, the bug did not happen again, and the folder says so.',
       doneWhen: 'a replay of repro.flow ran after it was saved',
       calls: (c) => [
         { tool: 'launch_app', args: { ...app(c), restart: true } },
@@ -166,7 +166,7 @@ const reproduceBug: Path = {
     {
       id: 'bundle',
       title: 'Review and share',
-      why: 'One page of the folder: what happened, the replay, the device and build, the steps, the moment, the log and the crash. Show what it holds before it goes to anyone.',
+      why: 'One page shows what happened, the replay, the device and build, the steps, the log and the crash. Look through it before you send it to anyone.',
       doneWhen: 'the folder has its index.html',
       calls: (c) => [
         { tool: 'record_session', args: { kind: 'report', action: 'write', dir: c.dir } },
@@ -188,23 +188,23 @@ const checkSlowdown: Path = {
     {
       id: 'what',
       title: 'What to measure',
-      why: 'A launch, a list scrolled, or a flow: the same before and after.',
+      why: 'Choose a launch, scrolling or a flow. Both builds are measured the same way.',
       doneWhen: 'a measure is chosen',
       person: true,
       done: (s) => s.open.measure !== undefined,
     },
     {
       id: 'before',
-      title: 'The build before',
-      why: 'A kept baseline of an older build saves measuring it again.',
+      title: 'The old build',
+      why: 'With a baseline already saved, the old build need not be measured again.',
       doneWhen: 'the installed build was read, or a baseline is kept',
       pane: 'perf',
       done: (s) => s.open.found?.build !== undefined || s.perf?.baseline === true,
     },
     {
       id: 'measure-before',
-      title: 'Measure the build before',
-      why: 'Three runs make the baseline the next build is compared with.',
+      title: 'Measure the old build',
+      why: 'Three runs make the baseline that the new build is compared with.',
       doneWhen: 'a baseline is kept for this scenario',
       calls: (c) => measuring(c, true),
       pane: 'perf',
@@ -213,9 +213,9 @@ const checkSlowdown: Path = {
     },
     {
       id: 'install',
-      title: 'Install the build after',
-      why: "By hand, or by your agent with the build's file: the goal sees the new build by itself.",
-      doneWhen: 'the installed build differs from the one the path found',
+      title: 'Install the new build',
+      why: "Install it yourself, or give your agent the build's file. The goal notices the new build by itself.",
+      doneWhen: 'the installed build differs from the one the goal found',
       calls: (c) => [
         {
           tool: 'ask_person',
@@ -232,8 +232,8 @@ const checkSlowdown: Path = {
     },
     {
       id: 'measure-after',
-      title: 'Measure the build after',
-      why: 'The same scenario on the same device.',
+      title: 'Measure the new build',
+      why: 'The same measure on the same device.',
       doneWhen: 'a run is kept after the new build was seen',
       calls: (c) => measuring(c, false),
       pane: 'perf',
@@ -242,9 +242,9 @@ const checkSlowdown: Path = {
     },
     {
       id: 'verdict',
-      title: 'The verdict',
-      why: 'Slower, fine, or could not decide, and why.',
-      doneWhen: 'the gate answered after the new run',
+      title: 'The result',
+      why: 'Says whether the app got slower, or why that cannot be decided.',
+      doneWhen: 'the new runs were compared with the baseline',
       // the goal's app alone: another app's runs of the scenario, with no baseline of theirs, would leave it undecided
       calls: (c) => [
         {
@@ -267,8 +267,8 @@ const checkSlowdown: Path = {
     {
       id: 'why',
       title: 'Find why',
-      why: 'Only when it is slower: what the time went to.',
-      doneWhen: 'a why answer is kept after the new build was seen',
+      why: 'Only if it got slower: shows where the time goes.',
+      doneWhen: 'a cause was looked for after the new build was seen',
       calls: (c) => [
         {
           tool: 'compare_performance',
@@ -295,8 +295,8 @@ const makeRegressionTest: Path = {
   steps: [
     {
       id: 'place',
-      title: 'Put it in the project',
-      why: 'A test lives beside the code it tests.',
+      title: 'Add it to the project',
+      why: 'Keep the test in the same repository as the code it tests.',
       doneWhen: "the flow is in a git repository's folder and reads as a flow",
       calls: (c, s) =>
         s?.flow ? [] : [{ tool: 'run_flow', args: { action: 'save', file: flowOf(c) } }],
@@ -306,17 +306,17 @@ const makeRegressionTest: Path = {
     },
     {
       id: 'secrets',
-      title: 'No secrets in the file',
-      why: 'Typed into a password field, a literal is a secret in the repository.',
-      doneWhen: 'no step types a literal that looks like a secret',
+      title: 'Remove sensitive values',
+      why: 'A password written in the flow can be read by everyone with the repository. Put a variable in its place.',
+      doneWhen: 'no step types a value that looks like a secret',
       person: true,
       done: (s) => s.flow?.parsed !== undefined && looksSecret(s.flow.parsed).length === 0,
       said: (s) => s.flow?.parsed && looksSecret(s.flow.parsed).join(', '),
     },
     {
       id: 'fragile',
-      title: 'No fragile steps',
-      why: 'A step picked by index, coordinates or a running app breaks on the next layout.',
+      title: 'Fix unreliable steps',
+      why: "A step that depends on coordinates, an item's order or an app already open can fail next time. Change it, or keep it if you are sure.",
       doneWhen: 'no step is flagged, or each one kept was kept after the last change',
       pane: 'flow',
       act: 'Keep Them',
@@ -327,10 +327,10 @@ const makeRegressionTest: Path = {
     },
     {
       id: 'check',
-      title: 'It checks something',
-      why: 'A flow with no check passes whatever the app shows: find what proves it worked, and write it as an assert line at the end.',
+      title: 'End with a check',
+      why: 'A flow with no check passes whatever the app shows. Find what proves that it worked, and write it as an assert line at the end.',
       toAgent:
-        'A flow with no check passes whatever the app shows: find what proves it worked with check_element, and write it as an assert line at the end.',
+        'A flow with no check passes whatever the app shows. Find what proves that it worked with check_element, and write it as an assert line at the end.',
       doneWhen: 'an assert or a visual step comes after the last action',
       pane: 'flow',
       needs: 'drive',
@@ -338,7 +338,7 @@ const makeRegressionTest: Path = {
     },
     {
       id: 'clean',
-      title: 'Start and end clean',
+      title: 'Start from a clean state',
       why: 'A flow that starts signed in needs a setup file, or a fresh line.',
       doneWhen: 'the flow has a fresh or setup line, or this was looked at',
       optional: true,
@@ -351,8 +351,8 @@ const makeRegressionTest: Path = {
     },
     {
       id: 'twice',
-      title: 'It passes twice',
-      why: 'Nothing is a test until it passed twice from a cold start.',
+      title: 'Pass twice in a row',
+      why: 'Run the test twice and confirm that both runs pass.',
       doneWhen: 'the last two runs since the flow changed both passed',
       calls: (c) =>
         [1, 2].map((n) => ({
@@ -370,9 +370,9 @@ const makeRegressionTest: Path = {
     },
     {
       id: 'ci',
-      title: 'Hand it to CI',
-      why: 'The same command a pipeline runs.',
-      doneWhen: 'the command was taken',
+      title: 'Add it to CI',
+      why: 'Copy the command, and run it in your pipeline.',
+      doneWhen: 'the command was copied',
       command: (c) => [
         'appdyno',
         'test',

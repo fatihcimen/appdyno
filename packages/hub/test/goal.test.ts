@@ -48,7 +48,7 @@ describe('a goal for an agent', () => {
       `record_session {"kind":"flight","action":"start","dir":"${relative(process.cwd(), String(open?.dir))}"}`,
     );
     expect(text).toContain('the flight recorder: verified on an emulator, 2026-11-17.');
-    expect(text).toContain('4. Do it (person):');
+    expect(text).toContain('4. Make the bug happen (person):');
     ctx.close();
   });
 
@@ -57,7 +57,7 @@ describe('a goal for an agent', () => {
     const opened = await goalText(ctx, 'make_regression_test', { flow: 'flows/checkout.flow' });
     // an agent reads the tool a step with nothing to call is done by, which the window names to no person
     expect(opened).toContain(
-      'It checks something: A flow with no check passes whatever the app shows: find what proves it worked with check_element,',
+      'End with a check: A flow with no check passes whatever the app shows. Find what proves that it worked with check_element,',
     );
     expect(await goalText(ctx, 'make_regression_test', {})).toMatch(
       /Gone on with, since .*: 0 of 7 done/,

@@ -45,6 +45,7 @@
 - Erişilebilirlik paneli, ekran sürekli değiştiğinde (üzerinde bir saat ya da video varken) artık bunu söylüyor ve **Şimdi Denetle** düğmesini gösteriyor. Önceden ekranın durmasını beklediğini yazıp öylece kalıyordu.
 - Erişilebilirlik panelinde bir bulgunun bütün etiketleri artık okunuyor. Önceden ilkinden sonrakiler siyah, koyu görünümde beyaz bloklar hâlinde çıkıyordu.
 - Tasarım panelinde **Karşılaştır**, bir Figma bağlantısı ya da çerçeve dosyası verilene kadar artık soluk duruyor ve nedenini imleç altında söylüyor. Önceden boşken basılınca neden belirtmeden hiçbir şey yapmıyordu.
+- Hedefler ve adımları artık ne yapılacağını açık sözlerle anlatıyor: "hassas değerleri kaldırın, güvenilir olmayan adımları düzeltin ve sonuna bir denetim koyun" gibi. Ajana verilen adımlar da aynısını söylüyor.
 - Pencereler ve rapor sayfaları artık açık ve koyu görünümde nötre yakın zeminler kullanıyor; yazıların arkasındaki renk azaldı.
 
 ## 1.6.0 - 2026-12-19

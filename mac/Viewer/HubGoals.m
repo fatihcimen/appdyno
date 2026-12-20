@@ -15,16 +15,16 @@ static NSArray<NSDictionary *> *goals(void) {
       @"title": @"Reproduce a bug",
       @"symbol": @"ladybug",
       @"open": @"Reproduce the Bug",
-      @"about": @"Do it by hand on the live window, and get one folder: the steps as a flow that replays, the last seconds, the log and the crash."},
+      @"about": @"Make the bug happen in the live window. The steps, the seconds before it, the log and any crash are saved in one folder, the steps as a flow you can replay."},
     @{@"path": kSlowdown,
       @"title": @"Did this change slow it down?",
       @"symbol": @"gauge.with.dots.needle.33percent",
-      @"about": @"Measure the build before, install the new one and measure it: slower, fine or could not decide, and why."},
+      @"about": @"Measure the old build, install the new one and measure it the same way. The result says whether the app got slower, or why that cannot be decided."},
     @{@"path": kTest,
       @"title": @"Turn this flow into a regression test",
       @"symbol": @"checkmark.seal",
       @"open": @"Make the Test",
-      @"about": @"Get a recorded flow ready for CI: in the project, no secrets, no fragile steps, a check at the end, two passes in a row."},
+      @"about": @"Add the flow to your project, remove sensitive values, fix unreliable steps and end with a check. Then confirm that the test passes twice in a row, and copy its command for CI."},
   ];
 }
 
@@ -68,10 +68,10 @@ static NSString *titleOf(NSString *path) {
     _notes = [NSMutableDictionary dictionary];
     _flows = [NSMutableDictionary dictionary];
     _measure = @"launch";
-    _on = MVParagraph(@"Choose a running device first: a goal is followed on one.", MVStyleCallout);
+    _on = MVParagraph(@"Choose a running device to start a goal.", MVStyleCallout);
     _choice = MVDeviceChoice(self, @selector(deviceChosen:));
     NSStackView *device = [NSStackView stackViewWithViews:@[MVText(@"Device", MVStyleStrong), _choice]];
-    NSMutableArray<NSView *> *views = [NSMutableArray arrayWithObjects:MVPlaceHead(@"flag.checkered", MVHueTile(2), @"Goals", @"Follow a goal from start to end on a device: each step ticks by what is really there, never by a click."), device, _on, nil];
+    NSMutableArray<NSView *> *views = [NSMutableArray arrayWithObjects:MVPlaceHead(@"flag.checkered", MVHueTile(2), @"Goals", @"Work through a goal on a device, one step at a time. appdyno checks each step and ticks it once it is done."), device, _on, nil];
     [goals() enumerateObjectsUsingBlock:^(NSDictionary *goal, NSUInteger at, __unused BOOL *stop) {
       [views addObject:[self card:goal at:at]];
     }];
