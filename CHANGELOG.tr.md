@@ -10,6 +10,7 @@
 - HAR dosyasında yanıt alamayan istekler artık zaman aşımı gibi nedeniyle görünüyor ve başarısız sayılıyor. Hata içeren GraphQL yanıtları 200 durumunun yanında işaretleniyor.
 - Bir HAR dosyası başka bir adla kaydedilirken gövdeler, başlıklar, başlangıç saatleri ve süreler artık korunuyor; önceden kayboluyordu. Kimlik bilgileri gizli kalıyor, kaynak dosyanın üzerine yazılmıyor.
 - `save` artık `id` ile `read` çağrısında tek isteği kaydediyor, dosya yazılmayacak eylemlerde ise reddediliyor. Önceden yok sayılıyordu.
+- Yarım kalmış HAR dosyalarında kaç isteğin okunabildiği yazıyor. Eksik bir dosya artık bir isteğin hiç yapılmadığına kanıt sayılmıyor.
 
 ## 1.6.0 - 2026-12-19
 

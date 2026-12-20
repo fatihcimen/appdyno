@@ -172,7 +172,7 @@ describe('a HAR file saved as another', () => {
     expect(JSON.stringify(one)).not.toContain('base64');
   });
 
-  it('says what it leaves out: a body that is no text', async () => {
+  it('says what it leaves out: a body that is no text, and what a file cut short lacks', async () => {
     const zip = (id: number) => ({
       startedDateTime: '2026-01-01T00:00:00.000Z',
       time: 1,
@@ -189,6 +189,12 @@ describe('a HAR file saved as another', () => {
     expect(entriesOf(join(dir, 'zips.har'))[0]).toMatchObject({
       response: { content: { size: 3, mimeType: 'application/zip' } },
     });
+    const cut = shop(SHOP.slice(0, -100));
+    const part = await cut.network({ action: 'read', save: join(cut.dir, 'part.har') });
+    expect(part.data.saved).toContain('saved 15 requests');
+    expect(part.data.note).toBe(
+      '15 requests could be read, and the file ends before its list of requests does',
+    );
   });
 });
 

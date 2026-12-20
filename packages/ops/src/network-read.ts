@@ -90,9 +90,14 @@ export async function readHar(
     const { entries, left } = await harAgain(file, places, answers.clean);
     return saveHar(to, entries, asked.overwrite, left);
   };
+  const part = lacks && `${all.length} requests could be read, and ${lacks}`;
   if (id !== undefined) {
     const one = all[id];
-    if (!one) throw new ToolError(`no request ${id}: ${har} has ${all.length}`, 'NOT_FOUND');
+    if (!one)
+      throw new ToolError(
+        `no request ${id}: ${har} has ${all.length}${lacks ? `, and ${lacks}` : ''}`,
+        'NOT_FOUND',
+      );
     const shown = answers.shownOf(one);
     const saved = await save([one]);
     const t = [
@@ -106,6 +111,11 @@ export async function readHar(
   const entries = all.filter(
     (e) => since === undefined || e.at === undefined || !(Date.parse(e.at) < since),
   );
+  const before = all.length - entries.length;
+  const from =
+    since !== undefined && before > 0
+      ? `${before} from before ${new Date(since).toISOString()}, when the capture began, left out`
+      : undefined;
   if (action === 'check')
     return checkedIn(
       {
@@ -113,15 +123,16 @@ export async function readHar(
         detail: () => Promise.resolve(undefined),
         source: har,
       },
-      { ...asked, file: har, lacks },
+      { ...asked, file: from ? `${har} (${from})` : har, lacks },
       { absent, count },
       answers,
     );
+  const note = [part, from].filter(Boolean).join('; ');
   const saved = await save(entries.filter((e) => fits(answers.shownOf(e), asked)));
   return answers.answer(
     s,
     undefined,
-    { entries, named },
+    { entries, named, ...(note && { note }) },
     { ...asked, save: undefined },
     har,
     saved,

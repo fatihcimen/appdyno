@@ -1,5 +1,8 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { shop } from './shop-har.js';
+import { captures } from '../src/network-capture.js';
+import { SHOP, shop } from './shop-har.js';
 
 describe('a check of a HAR file', () => {
   it('fails where the file holds a request that must be absent, and names it', async () => {
@@ -145,5 +148,83 @@ describe('what went wrong in a HAR file', () => {
     expect(list.text).toMatch(/^ {2}15 POST \/graphql · GetCart, GraphQL errors 200 96 ms 59 B$/m);
     expect(list.data.entries?.at(-1)).toMatchObject({ id: 15, status: 200 });
     expect(list.data.entries?.at(-1)?.error).toBeUndefined();
+  });
+});
+
+describe('a HAR file that is not whole, or not of one session', () => {
+  const at = (n: number) => `2026-01-01T00:00:${String(n).padStart(2, '0')}.000Z`;
+  const one = (n: number, more: object = {}) => ({
+    startedDateTime: at(n),
+    time: 1,
+    request: { method: 'GET', url: `https://a.test/${n}` },
+    response: { status: 200, content: { size: 2, mimeType: 'application/json', text: '{}' } },
+    ...more,
+  });
+  const har = (entries: object[]) => JSON.stringify({ log: { entries } });
+
+  it('gives what can be read of a file cut short, says so, and lets none of it prove that nothing came', async () => {
+    const { network } = shop(SHOP.slice(0, -100));
+    const list = await network({ action: 'read' });
+    expect(list.data.entries).toHaveLength(15);
+    expect(list.data.note).toBe(
+      '15 requests could be read, and the file ends before its list of requests does',
+    );
+    expect(list.text).toContain(list.data.note);
+    for (const asked of [{ absent: true }, { count: 0 }, { count: 1 }]) {
+      const contains = asked.count === 1 ? 'delivery' : 'not-in-this-file';
+      const r = await network({ action: 'check', contains, ...asked });
+      expect(r, JSON.stringify(asked)).toMatchObject({
+        error: true,
+        data: { code: 'CHECK_FAILED' },
+      });
+      expect(r.text).toContain('the file ends before its list of requests does');
+    }
+    // one that is there is there, whatever the rest holds
+    expect((await network({ action: 'check', contains: 'delivery' })).error).toBe(false);
+    expect((await network({ action: 'read', id: 15 })).text).toContain('the file ends before');
+  });
+
+  it('says nothing of a whole file, an empty one too', async () => {
+    expect((await shop().network({ action: 'read' })).data.note).toBeUndefined();
+    const none = await shop(har([])).network({ action: 'check', contains: 'a', absent: true });
+    expect(none.error).toBe(false);
+  });
+
+  it('tells two sources that give one number from one request written twice', async () => {
+    const twice = one(1, { _id: 7 });
+    const { network } = shop(har([twice, one(2, { _id: 7 }), twice, one(3), one(3)]));
+    const { data } = await network({ action: 'read', contains: 'a.test' });
+    expect(data.entries?.map((e) => e.url)).toEqual([1, 2, 3, 3].map((n) => `https://a.test/${n}`));
+  });
+
+  it('reads letters and braces that fall across the parts a file is read in', async () => {
+    // 64 kB a part: each shift puts another byte of the text on the border
+    for (const shift of [0, 1, 2, 3]) {
+      const body = `${'x'.repeat(65_536 - 260 + shift)}${'ğ{"\\😀}'.repeat(60)}`;
+      const entry = one(1, {
+        response: { status: 200, content: { size: 1, mimeType: 'text/plain', text: body } },
+      });
+      const { network, dir } = shop(har([entry, one(2)]));
+      const save = join(dir, 'again.har');
+      const r = await network({ action: 'read', contains: 'a.test', save });
+      expect(r.data.entries).toHaveLength(2);
+      const written = JSON.parse(readFileSync(save, 'utf8')) as {
+        log: { entries: { response: { content: { text: string } } }[] };
+      };
+      expect(written.log.entries[0]?.response.content.text).toBe(body);
+    }
+  });
+
+  it('is read whole beside a capture that began after it, but where it is that proxy’s export, which says what it leaves out', async () => {
+    const { network, device } = shop(har([one(1), one(2), one(9)]));
+    const since = Date.parse(at(5));
+    captures.write(device.serial, { via: 'probe', since, handle: {} });
+    expect((await network({ action: 'read' })).data.entries).toHaveLength(3);
+    captures.write(device.serial, { via: 'proxy', since, proxy: '10.0.0.2:8888' });
+    const r = await network({ action: 'read' });
+    expect(r.data.entries?.map((e) => e.id)).toEqual([2]);
+    expect(r.data.note).toBe(`2 from before ${at(5)}, when the capture began, left out`);
+    const none = await network({ action: 'check', contains: '/1', absent: true });
+    expect(none.text).toContain(r.data.note);
   });
 });
