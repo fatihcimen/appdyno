@@ -98,6 +98,54 @@ static void checkStatus(MVHub *hub) {
   MVCheck(@"pool: Shut Down asks pool down", [clicked(hub, @"run:pool-down")[@"name"] isEqual:@"pool-down"], lastRun().description);
 }
 
+/// Before the pool is told, and where this Mac has nothing to copy for one, no target stands: Boot waits and says for
+/// what, where it once pointed at counts above it that were not there and asked for none.
+static void checkNoTarget(MVHub *hub, MVToolsPane *tools) {
+  [tools showPool:@{}];
+  MVPump(0.1);
+  NSString *unread = wordsOf(hub);
+  BOOL waits = !clicked(hub, @"run:pool-up");
+  MVCheck(@"pool: not read yet, it says so, and never that it has no device", [unread containsString:MVWord(@"Reading the pool")] && ![unread containsString:MVWord(@"The pool has no device yet.")] && waits, unread);
+  NSMutableDictionary *bare = [empty() mutableCopy];
+  bare[@"bases"] = @[];
+  [tools showPool:bare];
+  MVPump(0.1);
+  NSString *none = wordsOf(hub);
+  MVCheck(@"pool: with nothing to copy, it says what a first device needs, and Boot waits for it", [none containsString:MVWord(@"To add one, this Mac needs a simulator or an emulator that is shut down, to copy.")] && [none containsString:MVWord(@"Nothing to copy")] && !clicked(hub, @"run:pool-up"), none);
+  [tools showPool:empty()];
+  MVPump(0.1);
+  NSStepper *count = [tools.poolPane valueForKey:@"_counts"][@"ios"];
+  NSInteger was = count.integerValue;
+  count.integerValue = 0;
+  [count sendAction:count.action to:count.target];
+  MVCheck(@"pool: with every target at none, Boot waits for one", [wordsOf(hub) containsString:MVWord(@"Set a target")] && !clicked(hub, @"run:pool-up"), wordsOf(hub));
+  count.integerValue = was;
+  [count sendAction:count.action to:count.target];
+  MVCheck(@"pool: what Boot does names the targets, wherever they stand", [wordsOf(hub) containsString:MVWord(@"Bring each kind up to its target: the pool's own devices first, then new copies.")] && clicked(hub, @"run:pool-up"), wordsOf(hub));
+}
+
+/// What the tools run on is said as a sentence under the fields: the app and the device chosen, what is still to choose,
+/// and an app seen in front that is not the one chosen, which changes nothing by itself.
+static void checkTarget(MVHub *hub, MVToolsPane *tools) {
+  NSString *kept = MVFrontApp(), *keptId = MVFrontAppId();
+  [tools fillDevice:nil];
+  [tools chooseApp:@"" folder:@""];
+  NSString *none = wordsOf(hub);
+  [tools fillDevice:@{@"id": kBase, @"serial": kBase, @"name": @"iPhone 17 (iOS 27.2)", @"kind": @"simulator", @"state": @"running"}];
+  NSString *device = wordsOf(hub);
+  MVNoteFrontApp(@"Shop", @"dev.shop");
+  [tools chooseApp:@"dev.shop" folder:@""];
+  NSString *both = wordsOf(hub);
+  [tools chooseApp:@"dev.other" folder:@""];
+  NSString *other = wordsOf(hub);
+  MVCheck(@"tools: with nothing chosen, what to choose first is said", [none containsString:MVWord(@"Choose the app and the device these tools work on. The pool has devices of its own.")], none);
+  MVCheck(@"tools: with a device alone, the app is what is missing", [device containsString:MVFormat(@"Device: %@. Choose an app too.", @[@"iPhone 17"])], device);
+  MVCheck(@"tools: the app and the device chosen are said as what the tools work on", [both containsString:MVFormat(@"These tools work on %@, on %@. The pool has devices of its own.", @[@"dev.shop", @"iPhone 17"])], both);
+  MVCheck(@"tools: another app last seen in front is said, and the app chosen stays", [other containsString:MVFormat(@"These tools work on %@, on %@, though %@ was last seen in front.", @[@"dev.other", @"iPhone 17", @"dev.shop"])], other);
+  MVNoteFrontApp(kept, keptId);
+  [tools chooseApp:@"" folder:@""];
+}
+
 static void checkBoot(MVHub *hub, MVToolsPane *tools) {
   [tools fillDevice:@{@"id": kBase, @"serial": kBase, @"name": @"iPhone 17 (iOS 27.2)", @"kind": @"simulator", @"state": @"stopped"}];
   [tools showPool:empty()];
@@ -282,6 +330,8 @@ void MVCheckPool(void) {
   MVCheck(@"pool: Tools asks the hub to tell it the pool while it shows", [watch[@"watch"] boolValue], watch.description);
   MVCheck(@"pool: a section of its own in Tools' index", MVFindControl(hub.room.window.contentView, @"index:2") && MVFindControl(hub.room.window.contentView, @"run:pool-up"), nil);
   checkStatus(hub);
+  checkNoTarget(hub, tools);
+  checkTarget(hub, tools);
   checkBoot(hub, tools);
   checkRemove(hub, tools);
   checkSheet(hub, tools);

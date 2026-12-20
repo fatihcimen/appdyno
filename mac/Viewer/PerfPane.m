@@ -351,7 +351,7 @@ static const double kWordsWide = 288;
   [_kept filterUsingPredicate:[NSPredicate predicateWithFormat:@"NOT (ok == YES AND kept == YES)"]];
   // the app's name is its own, in any language
   _app.stringValue = app ? MVFormat(@"Measuring restarts %@, or the app a flow names.", @[app]) : MVWord(@"Open an app, then measure it. It restarts.");
-  if (app) MVNoteFrontApp(app);
+  if (app) MVNoteFrontApp(app, message[@"appId"]);
   [self listResults];
   // only a measure just made is news: a window opening on an old regression has nothing to announce
   if (_measured && [_past.firstObject[@"verdict"] isEqual:@"regression"]) {

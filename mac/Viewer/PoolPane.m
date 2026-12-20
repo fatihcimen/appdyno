@@ -72,7 +72,11 @@ static NSString *kindOf(NSString *platform) {
   _pool = [pool isKindOfClass:NSDictionary.class] ? pool : @{};
   for (NSView *view in _devices.arrangedSubviews) [view removeFromSuperview];
   NSArray *devices = [_pool[@"devices"] isKindOfClass:NSArray.class] ? _pool[@"devices"] : @[];
-  if (!devices.count) [_devices addArrangedSubview:MVParagraph(@"The pool has no device yet.", MVStyleBody)];
+  if (!_pool.count) [_devices addArrangedSubview:MVParagraph(@"Reading the pool", MVStyleBody)];
+  else if (!devices.count) {
+    [_devices addArrangedSubview:MVParagraph(@"The pool has no device yet.", MVStyleBody)];
+    if (![_pool[@"bases"] count]) [_devices addArrangedSubview:MVParagraph(@"To add one, this Mac needs a simulator or an emulator that is shut down, to copy.", MVStyleSub)];
+  }
   for (NSDictionary *d in devices) [_devices addArrangedSubview:[self lineOf:d]];
   for (NSDictionary *w in _pool[@"waiting"]) {
     NSTextField *line = MVParagraph(MVFormat(@"Waiting for %@: %@, since %@", @[w[@"for"] ?: @"", w[@"tool"] ?: @"", w[@"since"] ?: @""]), MVStyleSub);
@@ -171,6 +175,13 @@ static NSString *kindOf(NSString *platform) {
   NSString *platform = [sender.identifier substringFromIndex:@"poolCount:".length];
   [_touched addObject:platform];
   [self sayCount:platform];
+  if (self.onCount) self.onCount();
+}
+
+- (nullable NSString *)lacks {
+  if (!_pool.count) return @"Reading the pool";
+  if (!_counts.count) return @"Nothing to copy";
+  return self.asked.count ? nil : @"Set a target";
 }
 
 - (void)sayCount:(NSString *)platform {

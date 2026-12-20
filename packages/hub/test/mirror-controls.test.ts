@@ -730,12 +730,19 @@ describe("a window's measures", () => {
         const results = () => told.filter((m) => m.op === 'results');
         controls.onWindow({ op: 'perfWatch', on: true });
         await vi.waitFor(
-          () => expect(results()).toEqual([{ op: 'results', results: [], app: 'App' }]),
+          // by its name for a person and by its id for a command, which finds what was kept by the id alone
+          () =>
+            expect(results()).toEqual([
+              { op: 'results', results: [], app: 'App', appId: 'dev.app' },
+            ]),
           WAIT,
         );
         foreground.mockResolvedValue('dev.other');
         vi.advanceTimersByTime(5_000);
-        await vi.waitFor(() => expect(results().at(-1)).toMatchObject({ app: 'Other' }), WAIT);
+        await vi.waitFor(
+          () => expect(results().at(-1)).toMatchObject({ app: 'Other', appId: 'dev.other' }),
+          WAIT,
+        );
         expect(measures.history).toHaveBeenLastCalledWith('dev.other');
         // what is the system's has no name: the pane asks for an app again, and shows its numbers as no app's of theirs
         foreground.mockResolvedValue('com.android.launcher');

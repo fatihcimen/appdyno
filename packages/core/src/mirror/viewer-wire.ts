@@ -338,7 +338,8 @@ export type ViewerOrder = Staged &
     | { op: 'record'; file: string }
     | { op: 'recording'; on: boolean }
     | { op: 'recordStop' }
-    | { op: 'results'; results: unknown[]; app?: string; notYours?: string }
+    /** `app`: the app in front by its own name, which a person reads; `appId`: what a command takes. */
+    | { op: 'results'; results: unknown[]; app?: string; appId?: string; notYours?: string }
     /**
      * A window of the viewer's by its identifier, `appdynoNetwork:<serial>` a device's Network window; the main one where
      * none. `screen`: a device's window, the device's screen alone.

@@ -46,6 +46,8 @@
 - In the Accessibility pane, every part of a finding can be read again. All but the first were drawn as black blocks, white ones in the dark.
 - In the Design pane, **Compare** is dimmed until a Figma link or a frame's file is given, and says so under the pointer. Pressed with nothing given, it did nothing and did not say why.
 - Goals and their steps now say in plain words what to do, as in "remove sensitive values, fix unreliable steps and end with a check". The steps an agent is given say the same.
+- Tools now says which app and device its tools work on. It fills the app in by its id: filled in by its name, **Save as Baseline**, **Compare with Baseline** and the report of **Measure Everything** did not find the app's measures.
+- **Boot the Pool** in Tools waits until the pool is read, there is a device to copy and a target is set, and says which it waits for. It pointed at counts that were not shown yet.
 - Windows and report pages now stand on near neutral surfaces, with less colour behind text, in light and dark.
 
 ## 1.6.0 - 2026-12-19

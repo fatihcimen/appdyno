@@ -29,7 +29,7 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
         @[@"baseline", @"Save as Baseline", @"Keep the newest runs as what later ones are compared with.", @"a", @"Save"],
         @[@"compare", @"Compare with Baseline", @"Say whether the newest runs got worse.", @"a", @"Compare"],
         @[@"why", @"Find Out Why", @"Find a regression's cause on the device.", @"a", @"Find Out"],
-        @[@"survey", @"Measure Everything", @"Run every measure on the device in turn, then write the page.", @"ad", @"Start"],
+        @[@"survey", @"Measure Everything", @"Run each performance measure on the device in turn, then gather the results in one report page. The app restarts.", @"ad", @"Start"],
       ]},
     @{@"title": @"Flows",
       @"symbol": @"arrow.triangle.branch",
@@ -41,7 +41,7 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
       @"hue": @5,
       @"pool": @YES,
       @"rows": @[
-        @[@"pool-up", @"Boot the Pool", @"Bring the pool to the counts above: its stopped devices first, then copies.", @"", @"Boot"],
+        @[@"pool-up", @"Boot the Pool", @"Bring each kind up to its target: the pool's own devices first, then new copies.", @"t", @"Boot"],
         @[@"pool-down", @"Shut Down the Pool", @"Shut down what the pool booted, and keep its copies to boot again.", @"p", @"Shut Down"],
         @[@"pool-remove", @"Remove the Pool", @"Delete the pool's devices and what their apps hold, after you say yes.", @"p", @"Remove…"],
         @[@"lanes", @"Run Flows in Lanes", @"Share a folder's flows among devices, a lane each, and open one page at the end.", @"", @"Run…"],
@@ -74,7 +74,7 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
   NSMutableDictionary<NSString *, MVToolRow *> *_rows;
   /// Each section by its place in the index, null until it is made.
   NSMutableArray *_sectionViews;
-  NSTextField *_app, *_folder;
+  NSTextField *_app, *_folder, *_target;
   NSPopUpButton *_device;
   NSArray<NSString *> *_apps;
   NSStackView *_column, *_index;
@@ -114,6 +114,10 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
       [_page.bottomAnchor constraintEqualToAnchor:self.bottomAnchor],
     ]];
     _pool = [MVPoolPane new];
+    __weak MVToolsPane *weak = self;
+    _pool.onCount = ^{
+      [weak refreshRows];
+    };
     [self build];
   }
   return self;
@@ -187,8 +191,8 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
 /// What the rows run on: one app, one device and one folder, chosen once for all of them.
 - (NSView *)subjectCard {
   NSString *kept = _app.stringValue;
-  _app = [NSTextField textFieldWithString:kept ?: MVFrontApp() ?
-                                                               : @""];
+  _app = [NSTextField textFieldWithString:kept ?: MVFrontAppId() ?
+                                                                 : @""];
   _app.identifier = @"app";
   _app.placeholderString = MVWord(@"Choose an app, or type its id");
   // heard by the name beside it, as the placeholder is gone once an app is in it
@@ -227,7 +231,10 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
     [grid.leadingAnchor constraintEqualToAnchor:held.leadingAnchor],
     [grid.trailingAnchor constraintLessThanOrEqualToAnchor:held.trailingAnchor],
   ]];
-  return MVCard(held, 12);
+  _target = MVParagraph(@"", MVStyleSub);
+  // an app's id and a device's name are their own
+  MVHoldContent(_target);
+  return MVCard(MVPlaceColumn(@[held, _target], 8), 12);
 }
 
 - (NSView *)rowFor:(NSArray<NSString *> *)about hue:(NSInteger)hue {
@@ -309,12 +316,13 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
   if ([row.needs containsString:@"d"] && !_shownDevice) return @"Needs a device";
   if ([row.needs containsString:@"f"] && !_folder.stringValue.length) return @"Needs a folder";
   if ([row.needs containsString:@"p"] && !_pool.size) return @"Needs a pool";
-  return nil;
+  return [row.needs containsString:@"t"] ? _pool.lacks : nil;
 }
 
 /// A row says for itself what it lacks.
 - (void)refreshRows {
   for (MVToolRow *row in _rows.allValues) [row needs:row.running ? nil : [self lackOf:row]];
+  _target.stringValue = MVToolTarget(_app.stringValue, _shownDevice ? MVDeviceRow(_shownDevice).title : nil, MVFrontAppId());
 }
 
 - (void)controlTextDidChange:(NSNotification *)notification {

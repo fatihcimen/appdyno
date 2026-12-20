@@ -6,14 +6,19 @@
 
 static const double kPageWide = 660, kMargin = 28, kCardRound = 16, kCardInset = 14;
 static const double kCopiedSeconds = 1.5, kRuleAlpha = 0.1, kPlateAlpha = 0.07, kPlateEdge = 0.16, kPlateRound = 9, kPlateHigh = 30, kPlateInset = 10;
-static NSString *gFrontApp;
+static NSString *gFrontApp, *gFrontAppId;
 
-void MVNoteFrontApp(NSString *name) {
+void MVNoteFrontApp(NSString *name, NSString *appId) {
   gFrontApp = name;
+  gFrontAppId = appId;
 }
 
 NSString *_Nullable MVFrontApp(void) {
   return gFrontApp;
+}
+
+NSString *_Nullable MVFrontAppId(void) {
+  return gFrontAppId;
 }
 
 @interface MVPageView : NSView

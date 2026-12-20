@@ -5,7 +5,11 @@
 const MVWordRow MVWordTablePool[] = {
     {"Pool", "Pool"},
     {"Boot the Pool", "Pool'u Başlat"},
-    {"Bring the pool to the counts above: its stopped devices first, then copies.", "Pool'u yukarıdaki sayılara getirin: önce kapalı cihazları, sonra kopyalar."},
+    {"Bring each kind up to its target: the pool's own devices first, then new copies.", "Her türden hedef sayıda cihaz başlatır: önce pool'un kendi cihazlarını, yetmezse yeni kopyaları."},
+    {"Reading the pool", "Pool okunuyor"},
+    {"Nothing to copy", "Kopyalanacak cihaz yok"},
+    {"Set a target", "Hedef sayı gerekli"},
+    {"To add one, this Mac needs a simulator or an emulator that is shut down, to copy.", "Eklemek için bu Mac'te kopyalanacak, kapalı bir simulator ya da emulator gerekiyor."},
     {"Boot", "Başlat"},
     {"Boot Anyway", "Yine de Başlat"},
     {"Shut Down the Pool", "Pool'u Kapat"},

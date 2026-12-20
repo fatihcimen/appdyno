@@ -46,6 +46,8 @@
 - Erişilebilirlik panelinde bir bulgunun bütün etiketleri artık okunuyor. Önceden ilkinden sonrakiler siyah, koyu görünümde beyaz bloklar hâlinde çıkıyordu.
 - Tasarım panelinde **Karşılaştır**, bir Figma bağlantısı ya da çerçeve dosyası verilene kadar artık soluk duruyor ve nedenini imleç altında söylüyor. Önceden boşken basılınca neden belirtmeden hiçbir şey yapmıyordu.
 - Hedefler ve adımları artık ne yapılacağını açık sözlerle anlatıyor: "hassas değerleri kaldırın, güvenilir olmayan adımları düzeltin ve sonuna bir denetim koyun" gibi. Ajana verilen adımlar da aynısını söylüyor.
+- Araçlar artık hangi uygulamayla ve hangi cihazda çalışacağını yazıyor. Uygulama, kimliğiyle dolduruluyor: adıyla doldurulduğunda **Baseline Olarak Kaydet**, **Baseline ile Karşılaştır** ve **Her Şeyi Ölç**'ün raporu uygulamanın ölçümlerini bulamıyordu.
+- Araçlar'daki **Pool'u Başlat** artık pool okunana, kopyalanacak bir cihaz bulunana ve hedef sayı verilene kadar bekliyor ve neyi beklediğini yazıyor. Önceden henüz görünmeyen sayılara gönderme yapıyordu.
 - Pencereler ve rapor sayfaları artık açık ve koyu görünümde nötre yakın zeminler kullanıyor; yazıların arkasındaki renk azaldı.
 
 ## 1.6.0 - 2026-12-19

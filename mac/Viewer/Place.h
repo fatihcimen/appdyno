@@ -148,8 +148,10 @@ void MVAskClients(NSString *what, NSDictionary *more);
 /// A self test hears those words itself, as it has no parent.
 void MVTapAsks(void (^_Nullable tap)(NSDictionary *message));
 /// The app last named as in front of a device: a place stands where no device does, and a prompt still needs its name.
-void MVNoteFrontApp(NSString *name);
+void MVNoteFrontApp(NSString *_Nullable name, NSString *_Nullable appId);
 NSString *_Nullable MVFrontApp(void);
+/// The same app by its id, as a command takes it: what was measured is kept by the id, and by a name nothing is found.
+NSString *_Nullable MVFrontAppId(void);
 /// Text as it is typed or stored, to be read exactly and selected.
 NSTextField *MVCodeText(NSString *text);
 /// A picture, from its file's path or its bytes, decoded no larger than a view of `points` draws it on this Mac's
@@ -243,6 +245,10 @@ NSString *MVSaid(NSDictionary *said);
 - (void)armAs:(NSString *)title;
 @end
 
+/// What the tools work on, as a sentence: the app by its id and the device by its name, what is still to choose, and `front`,
+/// the app last seen in front, where it is another than the one chosen.
+NSString *MVToolTarget(NSString *app, NSString *_Nullable device, NSString *_Nullable front);
+
 /// The pool in Tools: its devices and who holds them, how many of each kind Boot brings up, and a run's lanes as they go.
 @interface MVPoolPane : NSObject
 @property(nonatomic, readonly) NSView *view;
@@ -252,6 +258,10 @@ NSString *MVSaid(NSDictionary *said);
 @property(nonatomic, readonly) NSUInteger size;
 /// The device chosen last, by its id: what a kind's first is copied from, where it is one this Mac can copy.
 @property(nonatomic, copy, nullable) NSString *chosen;
+/// A person set a kind's target anew.
+@property(nonatomic, copy, nullable) dispatch_block_t onCount;
+/// What Boot waits for, in a word: the pool to be read, something to copy, or a target; nil once it can run.
+@property(nonatomic, readonly, nullable) NSString *lacks;
 /// What Boot asks with: each kind's count, and what its first is copied from where the pool has none of it.
 - (NSDictionary *)asked;
 /// A run in lanes as it goes.

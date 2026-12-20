@@ -48,6 +48,13 @@ static NSString *durationOf(double seconds) {
   return MVWord(all < 60 ? [NSString stringWithFormat:@"%d s", all] : [NSString stringWithFormat:@"%d min %d s", all / 60, all % 60]);
 }
 
+NSString *MVToolTarget(NSString *app, NSString *device, NSString *front) {
+  if (!device) return MVWord(@"Choose the app and the device these tools work on. The pool has devices of its own.");
+  if (!app.length) return MVFormat(@"Device: %@. Choose an app too.", @[device]);
+  if (front && ![front isEqual:app]) return MVFormat(@"These tools work on %@, on %@, though %@ was last seen in front.", @[app, device, front]);
+  return MVFormat(@"These tools work on %@, on %@. The pool has devices of its own.", @[app, device]);
+}
+
 @implementation MVToolRow {
   NSTextField *_title, *_hint, *_result, *_meta, *_log;
   MVInk *_mark;

@@ -173,7 +173,7 @@ export function windowPerf(parts: WindowParts, measures: WindowMeasures) {
     session().tell({
       op: 'results',
       results: app ? await measures.history(app) : [],
-      ...(name && { app: name }),
+      ...(name && { app: name, appId: app }),
       ...(app && known && !known.some((a) => a.id === app) && { notYours: app }),
     });
   };
