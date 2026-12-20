@@ -49,6 +49,7 @@
 - Tools now says which app and device its tools work on. It fills the app in by its id: filled in by its name, **Save as Baseline**, **Compare with Baseline** and the report of **Measure Everything** did not find the app's measures.
 - **Boot the Pool** in Tools waits until the pool is read, there is a device to copy and a target is set, and says which it waits for. It pointed at counts that were not shown yet.
 - Where a pane opened in a small window leaves the device little room, the connecting card shows its spinner and a whole **Try Again** button. Its words and the button were cut.
+- The line under a device's name over its picture now says first who is using the device. In a narrow window that part was cut.
 - Windows and report pages now stand on near neutral surfaces, with less colour behind text, in light and dark.
 
 ## 1.6.0 - 2026-12-19

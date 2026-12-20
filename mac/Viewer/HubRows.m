@@ -75,7 +75,7 @@ MVRow *MVDeviceRow(NSDictionary *device) {
   row.title = MVNamedParts(device[@"name"] ?: @"")[0];
   NSMutableArray<NSString *> *about = aboutOf(device, row.title);
   NSString *held = heldWords(device);
-  if (held) [about addObject:held];
+  if (held) [about insertObject:held atIndex:0];
   row.detail = [about componentsJoinedByString:@" · "];
   // whole where its Start leaves the line too little room
   row.help = row.detail.length ? [NSString stringWithFormat:@"%@\n%@", row.title, row.detail] : row.title;

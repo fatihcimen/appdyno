@@ -49,6 +49,7 @@
 - Araçlar artık hangi uygulamayla ve hangi cihazda çalışacağını yazıyor. Uygulama, kimliğiyle dolduruluyor: adıyla doldurulduğunda **Baseline Olarak Kaydet**, **Baseline ile Karşılaştır** ve **Her Şeyi Ölç**'ün raporu uygulamanın ölçümlerini bulamıyordu.
 - Araçlar'daki **Pool'u Başlat** artık pool okunana, kopyalanacak bir cihaz bulunana ve hedef sayı verilene kadar bekliyor ve neyi beklediğini yazıyor. Önceden henüz görünmeyen sayılara gönderme yapıyordu.
 - Küçük bir pencerede açılan bölme cihaza az yer bıraktığında bağlanma kartı artık ilerleme simgesini ve **Yeniden Dene** düğmesini eksiksiz gösteriyor. Önceden yazılar ve düğme kesiliyordu.
+- Görüntünün üstünde, cihazın adının altındaki satır artık önce cihazı kimin kullandığını yazıyor. Önceden dar pencerede bu kısım kesiliyordu.
 - Pencereler ve rapor sayfaları artık açık ve koyu görünümde nötre yakın zeminler kullanıyor; yazıların arkasındaki renk azaldı.
 
 ## 1.6.0 - 2026-12-19

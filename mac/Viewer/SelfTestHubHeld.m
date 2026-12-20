@@ -18,6 +18,10 @@ static void checkHeld(void) {
               @"kinds": @[@{@"kind": @"emulator"}, @{@"kind": @"simulator"}]}];
   NSString *said = MVHubRowTitled(hub, @"sim").detail;
   MVCheck(@"held: a device an agent holds says it is in use, the name it gave it, and which is its default", [said containsString:MVFormat(@"In use by an agent as %@, its default", @[@"ios"])] && [MVHubRowTitled(hub, @"emu").detail containsString:MVFormat(@"In use by an agent as %@", @[@"android"])] && ![MVHubRowTitled(hub, @"other").detail containsString:MVFormat(@"In use by %@", @[@""])], said);
+  // the bar's line is cut at its end where the window is small: who holds the device is said first, its system after
+  ios[@"name"] = @"iPhone 17 Pro Max (iOS 27.2)";
+  NSString *line = MVDeviceRow(ios).detail;
+  MVCheck(@"held: the bar over a device says who holds it before its system and model", [line hasPrefix:MVFormat(@"In use by an agent as %@, its default", @[@"ios"])] && [line containsString:@"iOS 27.2"], line);
   NSArray<NSDictionary *> *kept = MVHubKeepSaid();
   [hub sideBySide:nil];
   NSArray *serials = [MVHubAsked(@"side").lastObject objectForKey:@"serials"];
