@@ -287,6 +287,10 @@ static void checkApps(MVWindow *window) {
   // person's click makes it key first; it goes back to how it was found once the click is answered
   BOOL key = window.nsWindow.isKeyWindow;
   NSDictionary *said = clickApp(window, @"dev.appdyno.fixture");
+  // a click may be answered before the pane's buttons have come, a pass at a time: Quit then comes on for the app chosen
+  MVPumpUntil(2, ^BOOL {
+    return !MVPassesDue();
+  });
   NSButton *quit = MVFindControl(window.nsWindow.contentView, @"appQuit");
   NSString *clicked = [NSString stringWithFormat:@"%@; Quit %d, key %d, then %d", said, quit.enabled, key, window.nsWindow.isKeyWindow];
   MVCheckRowClick(@"apps: a real click on an app's row of a window that is not key chooses it, its answer says so, and Quit can quit it", quit.enabled && [said[@"chosen"] isEqual:@YES] && window.nsWindow.isKeyWindow == key, clicked);
