@@ -362,6 +362,28 @@ static void checkHeard(MVDataPane *pane) {
   MVCheck(@"data: VoiceOver meets Files, Preferences and Databases as one radio group, each a radio button by its name that says whether it is chosen", [files isEqual:partsHeard(0)] && [prefs isEqual:partsHeard(1)], [NSString stringWithFormat:@"%@ | then %@", files, prefs]);
 }
 
+/// Another app in front: what a person asked to see of the one before, real values and an open file, is not carried to it.
+static void checkMoved(MVDataPane *pane) {
+  for (NSString *part in @[@"files", @"closed"]) {
+    [pane show:filesSaid()];
+    [pane choosePart:MVDataFiles];
+    [pane choose:@"f:Documents/notes.json"];
+    [pane showReal:YES];
+    [pane show:@{@"op": @"answer", @"name": @"data", @"opened": @"Documents/notes.json", @"text": @"fixture-not-a-secret"}];
+    MVPump(0.05);
+    // copied: what a text view gives is its own string, which changes as it does
+    NSString *before = [pane.preview copy];
+    NSMutableDictionary *other = [filesSaid() mutableCopy];
+    other[@"app"] = @"dev.other";
+    other[@"part"] = part;
+    [pane show:other];
+    MVPump(0.05);
+    BOOL real = pane.real;
+    NSString *after = pane.preview, *chosen = [pane valueForKey:@"_chosen"];
+    MVCheck([NSString stringWithFormat:@"data: another app's %@ start hidden, with nothing chosen and none of the last app's file", part], [before containsString:@"fixture-not-a-secret"] && !real && !chosen && ![after containsString:@"fixture-not-a-secret"], [NSString stringWithFormat:@"%@ | %d %@ %@", before, real, chosen, after]);
+  }
+}
+
 void MVCheckData(void) {
   MVWindow *window = [MVWindow new];
   window.behind = YES;
@@ -402,5 +424,6 @@ void MVCheckData(void) {
   MVCheck(@"data: shown again, no real value it read before stands, and it asks anew", pane.rows.count == 0 && [sent.lastObject isEqual:(@{@"op": @"control", @"name": @"dataRead", @"part": @"prefs"})], titles(pane.rows).description);
   MVCheckDataBig(window, pane);
   checkShut(pane);
+  checkMoved(pane);
   [window.nsWindow orderOut:nil];
 }

@@ -188,6 +188,21 @@ describe("a window's Data pane", () => {
     pane.end();
   });
 
+  it('hides the values of an app that came in front after real ones were asked for another', async () => {
+    const { pane, said, control, front } = paneOn();
+    control({ name: 'dataRead', part: 'files' });
+    await said('part');
+    control({ name: 'dataReal', on: true });
+    control({ name: 'dataRead', part: 'prefs' });
+    expect(await said('part')).toMatchObject({ app: 'dev.app', hidden: 0 });
+    front.app = 'dev.other';
+    control({ name: 'dataRead', part: 'prefs' });
+    expect(await said('part')).toMatchObject({ app: 'dev.other', hidden: 1 });
+    control({ name: 'dataOpen', path: 'Documents/notes.json' });
+    expect((await said('opened')).text).toContain('•••');
+    pane.end();
+  });
+
   it('sets the key of the app it shows, though another app came in front since it read', async () => {
     const { data, said, control, front } = paneOn();
     control({ name: 'dataRead', part: 'prefs' });

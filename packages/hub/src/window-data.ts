@@ -244,7 +244,12 @@ export function windowData(
   /** The app in front where it is a person's own, else the one shown before, and the App Group asked for. */
   const choose = async (group?: string) => {
     const front = await frontApp(device).catch(() => undefined);
-    if (front?.mine && front.app) [app, appName] = [checkApp(policy, front.app), nameOf(front)];
+    if (front?.mine && front.app) {
+      const now = checkApp(policy, front.app);
+      // real values were asked for of the app shown then: another's stay hidden until they are asked for
+      if (app && app !== now) real = false;
+      [app, appName] = [now, nameOf(front)];
+    }
     return app ? groups.follow(app, group).then(held) : held();
   };
   /** The app the pane shows, or its App Group: what it opens, sets or pushes is that one's, whatever is in front since. */

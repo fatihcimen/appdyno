@@ -288,8 +288,10 @@ static NSLayoutConstraint *floorOf(NSView *view) {
   [self showFound];
 }
 
-/// Another app's rows: what stood open and was chosen of the one before goes.
+/// Another app's rows: what stood open and was chosen of the one before goes, and its real values, which the parent hides
+/// again for the app that came.
 - (void)forgetTree {
+  _realBox.state = NSControlStateValueOff;
   for (NSInteger k = 0; k < 3; k++) _told[k] = nil;
   [_opened removeAllObjects];
   _tree.expanded = [NSSet set];
@@ -365,6 +367,7 @@ static NSLayoutConstraint *floorOf(NSView *view) {
     _lasting = MVFormat(@"The data of %@", @[app]);
     [_head say:_lasting];
     [_head tell:MVFormat(@"%@'s data opens only from a debuggable build. Install a debuggable build of yours to see its files, preferences and databases here.", @[app]) what:@"" tone:MVAnswerCaution];
+    [self showText:@""];
     return [self shut:YES];
   }
   for (NSInteger i = 0; i < 3; i++)
