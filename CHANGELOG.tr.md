@@ -38,6 +38,7 @@
 - adb ya da simulator servisi çalışmadığında `list_devices` artık bütünüyle başarısız olmuyor. Diğer platformun cihazlarını listeliyor, eksiklerin nedenini ve ne yapılacağını yazıyor. `appdyno devices` ve menü çubuğu önceden boş liste gösteriyordu; artık nedenini söylüyorlar. Listelenecek başka cihaz yoksa `appdyno devices` 1 ile çıkıyor.
 - adb çalışmazken hub'ın kenar çubuğu ve `appdyno mirror --all --watch` simulator'ları artık izlemeyi sürdürüyor; önceden ikisi de duruyordu. Simulator servisi kısa süre yanıt vermediğinde kullandığınız simulator hub'da açık kalıyor, kapattığınız pencere de yeniden açılmıyor.
 - `appdyno doctor`, adb sunucusu başlamadığında ya da simulator'lar listelenemediğinde bunu artık aracın verdiği yanıtla birlikte yazıyor.
+- Hedefler'deki her kartın düğmesi artık yapacağı işi söylüyor: **Açılış Süresini Ölç** ya da **Testi Hazırla** gibi. Önceden üçünde de **Aç** yazıyordu.
 - Pencereler ve rapor sayfaları artık açık ve koyu görünümde nötre yakın zeminler kullanıyor; yazıların arkasındaki renk azaldı.
 
 ## 1.6.0 - 2026-12-19

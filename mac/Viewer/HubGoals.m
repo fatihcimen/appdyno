@@ -14,6 +14,7 @@ static NSArray<NSDictionary *> *goals(void) {
     @{@"path": @"reproduce_bug",
       @"title": @"Reproduce a bug",
       @"symbol": @"ladybug",
+      @"open": @"Reproduce the Bug",
       @"about": @"Do it by hand on the live window, and get one folder: the steps as a flow that replays, the last seconds, the log and the crash."},
     @{@"path": kSlowdown,
       @"title": @"Did this change slow it down?",
@@ -22,6 +23,7 @@ static NSArray<NSDictionary *> *goals(void) {
     @{@"path": kTest,
       @"title": @"Turn this flow into a regression test",
       @"symbol": @"checkmark.seal",
+      @"open": @"Make the Test",
       @"about": @"Get a recorded flow ready for CI: in the project, no secrets, no fragile steps, a check at the end, two passes in a row."},
   ];
 }
@@ -31,6 +33,12 @@ static NSStackView *buttons(NSArray<NSView *> *views) {
   NSStackView *row = [NSStackView stackViewWithViews:views];
   row.spacing = 6;
   return row;
+}
+
+/// What a slowdown's button says: what is measured by the choice made.
+static NSString *measuresBy(NSString *measure) {
+  if ([measure hasSuffix:@".flow"]) return @"Measure the Flow";
+  return [measure isEqual:@"scroll"] ? @"Measure Scrolling" : @"Measure Launch Time";
 }
 
 static NSString *titleOf(NSString *path) {
@@ -81,7 +89,7 @@ static NSString *titleOf(NSString *path) {
 
 - (NSView *)card:(NSDictionary *)goal at:(NSUInteger)at {
   NSString *path = goal[@"path"];
-  MVAccentButton *open = MVPlacePrimary(@"Open", [@"goal:" stringByAppendingString:path], self, @selector(openClicked:));
+  MVAccentButton *open = MVPlacePrimary(goal[@"open"] ?: measuresBy(_measure), [@"goal:" stringByAppendingString:path], self, @selector(openClicked:));
   _opens[path] = open;
   NSStackView *head = [NSStackView stackViewWithViews:@[MVTile(goal[@"symbol"], MVHueTile((NSInteger)at), kCardTile), MVParagraph(goal[@"title"], MVStyleStrong)]];
   head.spacing = 10;
@@ -104,7 +112,7 @@ static NSString *titleOf(NSString *path) {
 /// What a slowdown is measured by: a launch, a list scrolled on the screen it is on, or a flow.
 - (NSView *)measureChoice {
   NSMutableArray<MVAccentButton *> *choices = [NSMutableArray array];
-  for (NSArray<NSString *> *one in @[@[@"launch", @"A Launch"], @[@"scroll", @"A Scroll"], @[@"flow", @"A Flow…"]]) [choices addObject:(MVAccentButton *)MVPlaceButton(one[1], [@"measure:" stringByAppendingString:one[0]], self, @selector(measureClicked:))];
+  for (NSArray<NSString *> *one in @[@[@"launch", @"Launch Time"], @[@"scroll", @"Scrolling"], @[@"flow", @"A Flow…"]]) [choices addObject:(MVAccentButton *)MVPlaceButton(one[1], [@"measure:" stringByAppendingString:one[0]], self, @selector(measureClicked:))];
   _measures = choices;
   NSStackView *row = buttons(choices);
   row.accessibilityLabel = MVWord(@"What to measure");
@@ -158,6 +166,7 @@ static BOOL followable(NSDictionary *device) {
     choice.hue = chosen ? MVAccent() : nil;
     choice.accessibilityValue = chosen ? MVWord(@"selected") : nil;
   }
+  _opens[kSlowdown].title = MVWord(measuresBy(_measure));
   _files[kSlowdown].stringValue = [_measure hasSuffix:@".flow"] ? _measure : @"";
   _files[kSlowdown].hidden = ![_measure hasSuffix:@".flow"];
   _files[kTest].stringValue = _flows[kTest] ?: MVWord(@"No flow chosen");

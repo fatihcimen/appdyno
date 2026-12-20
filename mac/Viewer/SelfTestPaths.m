@@ -84,10 +84,20 @@ static void checkPlace(MVHub *hub) {
   NSButton *test = MVFindControl(goals, @"goal:make_regression_test");
   MVCheck(@"goals: three cards, each with its Open", MVFindControl(goals, @"goal:reproduce_bug") && MVFindControl(goals, @"goal:check_slowdown") && test, nil);
   MVCheck(@"goals: a test is made of a flow, and opens only once one is chosen", !test.enabled, nil);
+  NSButton *slower = MVFindControl(goals, @"goal:check_slowdown");
+  NSMutableArray<NSString *> *named = [NSMutableArray arrayWithObjects:MVFindControl(goals, @"goal:reproduce_bug").title ?: @"", test.title ?: @"", slower.title ?: @"", nil];
+  [goals chooseFlow:@"/x/pay.flow" for:@"check_slowdown"];
+  [named addObject:slower.title ?: @""];
+  MVCheck(@"goals: each card's button says what comes of it, a slowdown's by what it measures, and no two say the same", [named isEqual:@[MVWord(@"Reproduce the Bug"), MVWord(@"Make the Test"), MVWord(@"Measure Launch Time"), MVWord(@"Measure the Flow")]], [named componentsJoinedByString:@"|"]);
   [hub pokeClick:@"measure:flow"];
   MVPump(0.1);
   MVCheck(@"goals: a flow is picked in a panel, which a window kept behind does not open", [MVLastOpened() isEqual:@"flow panel"], MVLastOpened());
   [hub pokeClick:@"measure:scroll"];
+  // left for another page and come back to, it stands as it was filled in
+  [hub goTo:@"Help"];
+  [hub goTo:@"Goals"];
+  MVPump(0.1);
+  MVCheck(@"goals: left and come back to, the goal's choice stands as it was made", [slower.title isEqual:MVWord(@"Measure Scrolling")] && slower.enabled, slower.title);
   [hub pokeClick:@"goal:check_slowdown"];
   MVPump(0.1);
   NSDictionary *slow = asked();
