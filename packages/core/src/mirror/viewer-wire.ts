@@ -6,6 +6,7 @@ import type {
   FlowTold,
   HubStarted,
   MeasuredTold,
+  NetworkCompared,
   NetworkToldMore,
   PushState,
 } from './pane-wire.js';
@@ -322,8 +323,8 @@ export type ViewerOrder = Staged &
         /** A request as code that makes it again, for the window to copy; and a rule made of a request's answer, for its field. */
         copy?: string;
         rule?: string;
-        /** What differs between two requests, as `networkCompare` asked: the lines an agent's `diff=` gives. */
-        compare?: { id: number; diff: number; lines: string[] };
+        /** What differs between two requests, as `networkCompare` asked. */
+        compare?: NetworkCompared;
         /** That rule's parts, for a window's fields. */
         fields?: Record<string, string>;
       } & NetworkToldMore)
