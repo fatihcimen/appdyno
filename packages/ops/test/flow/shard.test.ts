@@ -2,7 +2,9 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { RunRecord } from '@appdyno/flows';
 import { shardOf } from '../../src/index.js';
+import { readRun } from '../../src/flow/share.js';
 import { inShard } from '../../src/flow/shard.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { flowsFor, flowHelpers } from './harness.js';
@@ -159,5 +161,27 @@ describe('a part of a test run', () => {
     expect(device.calls).toEqual([]);
     expect(existsSync(join(r.artifacts, 'run.json'))).toBe(true);
     expect(r.xml).toContain('<testsuites name="shard 4/4" tests="0"');
+    expect(readFileSync(join(r.artifacts, 'verdict.txt'), 'utf8')).toContain(
+      'NOTE no file fell to shard 4/4: the others have all 3\n',
+    );
+  });
+
+  it('keeps what it has left to run in its record, so that one that is killed is no pass', async () => {
+    const kept: RunRecord[] = [];
+    const send = device.openUrl.bind(device);
+    // what is on the disk as a file goes, which is all a killed run leaves
+    device.openUrl = async (...words) => {
+      const file = join(dir, 'part-1', 'run.json');
+      if (existsSync(file)) kept.push(readRun(join(dir, 'part-1')));
+      return send(...words);
+    };
+    const { record } = await run(1, 2);
+    expect(kept.at(-1)).toMatchObject({
+      verdict: 'FAIL',
+      why: [`stopped before c.flow on ${device.serial}`],
+      left: [`c.flow on ${device.serial}`],
+      split: ['a/smoke.flow', 'b/smoke.flow', 'c.flow'],
+    });
+    expect(record).toMatchObject({ verdict: 'PASS', why: [], left: [] });
   });
 });

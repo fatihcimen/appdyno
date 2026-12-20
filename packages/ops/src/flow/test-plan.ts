@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { basename, dirname, extname, join, relative, resolve } from 'node:path';
-import type { Timings } from '@appdyno/flows';
+import { noFileFell, type Timings } from '@appdyno/flows';
 import { HAR_DIR } from '../network-save.js';
 import type { Policy } from '../policy.js';
 import { ToolError } from '../tool.js';
@@ -120,7 +120,7 @@ export function scenariosOf(names: string[]): Scenario[] {
 /**
  * The files a run takes, its shard's and then its phase's by the measure tag, each named by its path under the folder
  * all of `files` share: the same in a parallel run's parent and in each of its lanes. `items` are what runs: each file
- * in each scenario, `file@scenario`, or each file alone where the run names none.
+ * in each scenario, `file@scenario`, or each file alone where the run names none. `split` is of a shard's run alone.
  */
 export function planOf(
   o: {
@@ -140,12 +140,19 @@ export function planOf(
   const files =
     tag === undefined ? part : part.filter((f) => holds(policy, f, tag) === !!o.iterations);
   const scenarios = o.scenarios ? scenariosOf(o.scenarios) : [undefined];
-  const items = files.flatMap((file) =>
-    scenarios.map((sc): RunItem => ({
-      file,
-      label: sc ? `${labelOf(file)}@${sc.name}` : labelOf(file),
-      ...(sc && { scenario: sc }),
-    })),
-  );
-  return { part, files, labelOf, items };
+  const itemsOf = (some: string[]) =>
+    some.flatMap((file) =>
+      scenarios.map((sc): RunItem => ({
+        file,
+        label: sc ? `${labelOf(file)}@${sc.name}` : labelOf(file),
+        ...(sc && { scenario: sc }),
+      })),
+    );
+  /** What a shard's record keeps of the split, for a merge to hold the shards against it. */
+  const split = o.shard && {
+    shard: o.shard,
+    split: itemsOf(o.files).map((i) => i.label),
+    ...(part.length === 0 && { notes: [noFileFell(o.shard, o.files.length)] }),
+  };
+  return { part, files, labelOf, items: itemsOf(files), split };
 }

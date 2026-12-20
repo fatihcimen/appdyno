@@ -7,10 +7,12 @@ import {
   type RunRecord,
   type TestSuite,
   type Timings,
+  deviceSuites,
   driftLines,
   faultLines,
   gateLines,
   isFlaky,
+  noteLines,
   stepsInOrder,
   suitesOf,
   unmeasured,
@@ -181,7 +183,8 @@ export function endOf(
   const { page } = writeRun(o.artifacts, r, o);
   const suites = suitesOf(r, (under) => under);
   const flaky = suites.flatMap((x) => x.cases.filter(isFlaky).map((c) => `${x.name}/${c.name}`));
-  const all = suites.flatMap((x) => x.cases);
+  // what failed the run with no case of its own is no file of the count
+  const all = deviceSuites(r, (under) => under).flatMap((x) => x.cases);
   const notRun = r.cases.filter((c) => c.outcome === 'not_run').length;
   // a file that did not run is a JUnit failure too, and is said apart; one a busy host kept from being measured is
   // skipped, as a gate that could not decide is, and neither is a pass
@@ -196,7 +199,8 @@ export function endOf(
     log(
       `${o.failOnFlaky ? 'failed by --fail-on-flaky: ' : ''}flaky, passed only on a retry: ${flaky.join(', ')}`,
     );
-  for (const line of [...gateLines(r), ...driftLines(r), ...faultLines(r.cases)]) log(line);
+  for (const line of [...noteLines(r), ...gateLines(r), ...driftLines(r), ...faultLines(r.cases)])
+    log(line);
   return { passed: r.verdict === 'PASS', flaky, suites, record: r, ...(page && { page }) };
 }
 
@@ -260,7 +264,7 @@ export async function runTests(
   checkTest(o);
   const log = o.log ?? (() => undefined);
   const reads = readsOf(ctx, o);
-  const { part, files, labelOf, items } = planOf(o, reads);
+  const { part, files, labelOf, items, split } = planOf(o, reads);
   const timed = o.timings && o.files.filter((f) => Object.hasOwn(o.timings ?? {}, labelOf(f)));
   if (o.shard)
     log(
@@ -277,22 +281,34 @@ export async function runTests(
   const cases: RunCase[] = [];
   /** Why the run failed beside its cases: a lane that opened no device ran none of what it was there for. */
   const also: string[] = [];
-  const record = (): RunRecord => ({
-    ...start,
-    ended: new Date().toISOString(),
-    ...verdictOf(cases, { failOnFlaky: o.failOnFlaky === true, also }),
-    ...(o.shard && { shard: o.shard }),
-    host,
-    devices,
-    cases,
-    contents: contentsOf(o.artifacts, cases, ctx.policy.secrets.length),
-  });
+  /** Each device by the name its cases go under, once it is known. */
+  const names = o.devices.length > 0 ? [...o.devices] : ['device'];
+  /** The files with no case yet: a lane cannot say, as another may take them. */
+  const leftNow = () => {
+    const ran = new Set(cases.map((c) => `${c.label} on ${c.device}`));
+    return names.flatMap((n) => items.map((i) => `${i.label} on ${n}`)).filter((l) => !ran.has(l));
+  };
+  const record = (): RunRecord => {
+    const left = o.lane ? undefined : leftNow();
+    return {
+      ...start,
+      ended: new Date().toISOString(),
+      ...verdictOf(cases, { failOnFlaky: o.failOnFlaky === true, also, ...(left && { left }) }),
+      ...split,
+      host,
+      devices,
+      cases,
+      ...(left && { left }),
+      contents: contentsOf(o.artifacts, cases, ctx.policy.secrets.length),
+    };
+  };
   const tool = ctx.options.tool ?? 'appdyno';
   // a functional run keeps a measure off this Mac while it runs, and steps aside before a file while another measures
   const busy = o.iterations ? undefined : functionalRun(tool);
   try {
     // a part with no file opens no device
-    for (const device of files.length === 0 ? [] : o.devices.length > 0 ? o.devices : [undefined]) {
+    const asked = files.length === 0 ? [] : o.devices.length > 0 ? o.devices : [undefined];
+    for (const [at, device] of asked.entries()) {
       let s: Session | undefined;
       let openError: Error | undefined;
       try {
@@ -308,6 +324,7 @@ export async function runTests(
       const serial =
         s?.device.serial ?? device ?? (await ctx.defaultSerial().catch(() => undefined));
       const name = serial ?? 'device';
+      names[at] = name;
       log(`${name}:`);
       // a lane takes its files from its platform's queue: one with no device takes none, and the others run them
       const shares = o.lane && !o.eachDevice ? o.lane : undefined;

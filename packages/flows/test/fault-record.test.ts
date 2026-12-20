@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { faultLines, RunRecord, suitesOf, verdictText, type FaultCase } from '../src/index.js';
-import { aCase, aRecord, failed } from './record-fixture.js';
+import { aCase, aRecord, failed } from '@appdyno/testing/run-records.js';
 
 describe("the sweep's table", () => {
   const row = (fault: FaultCase, shot?: string) => ({

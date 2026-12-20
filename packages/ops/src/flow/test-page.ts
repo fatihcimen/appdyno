@@ -8,9 +8,12 @@ import {
   holdsLines,
   needsLine,
   notable,
+  noteLines,
   saidOf,
   unmeasured,
   verdictLine,
+  unsureOf,
+  verdictSaid,
   verdictWord,
   wordOf,
   type Evidence,
@@ -141,9 +144,10 @@ export function testPage(r: RunRecord) {
   const passed = r.cases.filter((c) => !look.includes(c));
   const body = [
     `<header class="bar"><h1>${PAGE_MARK}appdyno <span>test report</span></h1></header>`,
-    `<p class="verdict${{ FAIL: ' fail', INCONCLUSIVE: ' undecided', PASS: '' }[verdictWord(r)]}">${verdictWord(r)}</p>`,
-    `<p class="facts">${esc(verdictLine(r))}</p>`,
+    `<p class="verdict${{ FAIL: ' fail', INCONCLUSIVE: ' undecided', PASS: unsureOf(r) ? ' undecided' : '' }[verdictWord(r)]}">${verdictSaid(r)}</p>`,
     ...(r.why.length > 0 ? [`<p class="bad">${esc(r.why.join('; '))}</p>`] : []),
+    ...noteLines(r).map((l) => `<p class="flaky">${esc(l)}</p>`),
+    `<p class="facts">${esc(verdictLine(r))}</p>`,
     ...[...gateLines(r), ...driftLines(r)].map((l) => `<p class="facts">${esc(l)}</p>`),
     // the sweep's table, its columns lined up as the terminal shows them
     ...[faultLines(r.cases).join('\n')].flatMap((t) => (t ? [`<pre>${esc(t)}</pre>`] : [])),
@@ -173,5 +177,5 @@ export function testPage(r: RunRecord) {
     ),
     '</details>',
   ];
-  return reportPage(`appdyno test ${r.verdict}`, body.join('\n'), STYLE);
+  return reportPage(`appdyno test ${verdictSaid(r)}`, body.join('\n'), STYLE);
 }

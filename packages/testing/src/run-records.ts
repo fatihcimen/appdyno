@@ -1,4 +1,6 @@
-import type { RunCase, RunRecord } from '../src/index.js';
+import type { RunRecord } from '@appdyno/ops';
+
+type RunCase = RunRecord['cases'][number];
 
 /** A case of a record, passed unless told otherwise. */
 export const aCase = (label: string, over: Partial<RunCase> = {}): RunCase => ({

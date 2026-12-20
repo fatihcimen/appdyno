@@ -26,6 +26,7 @@ function partIn(dir: string, i: number, n: number, videos = 0) {
     why: [],
     command: ['appdyno', 'test', 'flows', '--shard', `${i}/${n}`],
     shard: { i, n },
+    left: [],
     tool: { version: '1.3.0' },
     host: { os: 'darwin 25.6.0', arch: 'arm64', load1: 1 },
     repo: { commit: 'c'.repeat(40), dirty: false },
@@ -167,6 +168,21 @@ describe('appdyno test, of runs that are already there', () => {
     );
     expect(read('c', 'junit.xml')).toContain('<skipped message="inconclusive: x"/>');
     expect(read('c', 'junit.xml')).not.toContain('<failure');
+  });
+
+  it('exits 1 where a part stopped before a file of its own, and says of an older part that it cannot tell', async () => {
+    const [one, two] = [partIn(dir, 1, 2), partIn(dir, 2, 2)];
+    const file = join(one, 'run.json');
+    const { left: _left, ...old } = JSON.parse(readFileSync(file, 'utf8')) as { left?: string[] };
+    writeFileSync(file, JSON.stringify(old));
+    expect(await run('merge', one, two, '--out', join(dir, 'old'))).toBe(0);
+    expect(out[0]).toContain(
+      '\nNOTE shard 1/2 may have files that did not run: recorded by an earlier version, which does not say',
+    );
+    writeFileSync(file, JSON.stringify({ ...old, left: ['f3.flow on emulator-5554'] }));
+    expect(await run('merge', one, two, '--out', join(dir, 'short'))).toBe(1);
+    expect(out.join('\n')).toContain('because: shard 1/2 stopped before f3.flow on emulator-5554');
+    expect(readFileSync(join(dir, 'short', 'junit.xml'), 'utf8')).toContain('<failure ');
   });
 
   it('takes --inconclusive as test does: an undecided merge exits 1 or 0 by it, one a busy host kept from running stays 3 under pass', async () => {

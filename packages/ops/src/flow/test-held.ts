@@ -100,6 +100,7 @@ export async function runHeld(
       failOnFlaky: o.failOnFlaky === true,
       also: [...new Set([...besideCases(merged.why), ...why])],
     }),
+    left: merged.left ?? [],
     host: { ...merged.host, ...(Object.keys(tools).length > 0 && { tools }) },
     contents: contentsOf(o.artifacts, merged.cases, ctx.policy.secrets.length),
   };

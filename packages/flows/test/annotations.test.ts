@@ -1,7 +1,7 @@
 import type { RunAudit, RunFinding } from '@appdyno/core';
 import { describe, expect, it } from 'vitest';
 import { ANNOTATIONS_MOST, escapeData, escapeProperty, githubAnnotations } from '../src/index.js';
-import { aCase, aRecord, failed } from './record-fixture.js';
+import { aCase, aRecord, failed } from '@appdyno/testing/run-records.js';
 
 const asIs = (file: string) => file;
 

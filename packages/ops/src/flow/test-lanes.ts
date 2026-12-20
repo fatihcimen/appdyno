@@ -305,7 +305,9 @@ export async function runLanes(ctx: ServerContext, runner: FlowRunner, o: LaneRu
   const r: RunRecord = {
     ...merged,
     ...verdictOf(cases, { failOnFlaky: o.failOnFlaky === true, also: reasons }),
-    ...(o.shard && { shard: o.shard }),
+    ...plan.split,
+    // a file no lane ran is a case of its own by now
+    left: [],
     host: { ...merged.host, ...(Object.keys(tools).length > 0 && { tools }) },
     // a device the lanes and the measured files both ran on is one device
     devices: merged.devices.filter(

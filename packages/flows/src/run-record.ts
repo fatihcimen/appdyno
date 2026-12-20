@@ -171,11 +171,22 @@ export const RunRecord = z.object({
     .optional(),
   devices: z.array(Device),
   cases: z.array(Case),
+  /**
+   * The files it had left to run as it was written, each `cart.flow on emulator-5554`: none once it has ended. A record
+   * of an earlier version has no such list, and cannot say whether its run ended.
+   */
+  left: z.array(z.string()).optional(),
+  /** Every file a split was made of, by its label, whichever shard it fell to. */
+  split: z.array(z.string()).optional(),
+  /** The measured files the gate could not decide, which the verdict alone does not say: none where it could. */
+  undecided: z.array(z.string()).optional(),
+  /** What is said beside the verdict, which stays what it was. */
+  notes: z.array(z.string()).optional(),
   contents: Contents,
 });
 export type RunRecord = z.infer<typeof RunRecord>;
 
-const FLAKY_FAILS = 'failed by --fail-on-flaky';
+export const FLAKY_FAILS = 'failed by --fail-on-flaky';
 
 /** A run whose file was refused what it would do, as a person's no to a fresh clear: it ran nothing it was there for. */
 export const refusedRun = (r: RunRecord) =>
@@ -205,14 +216,18 @@ export const tally = (cases: RunCase[]) => {
   };
 };
 
+/** The files a run ended before, as a reason says them: the first by name, as `left` in the record has every one. */
+export const stoppedBefore = ([first = 'its first file', ...rest]: string[]) =>
+  `stopped before ${first}${rest.length > 0 ? ` and ${rest.length} more` : ''}`;
+
 /**
  * A run's verdict: FAIL for a case that failed or did not run, a flaky one under `failOnFlaky`, a teardown or a cleanup
- * that failed (the next file started from what it left), a measured file the gate calls slower, or any of `also`, as a
- * shard that never ran. A measured file a busy host kept from running fails nothing: the gate could not decide it.
+ * that failed (the next file started from what it left), a measured file the gate calls slower, a file `left` to run, or
+ * any of `also`, as a shard that never ran. A measured file a busy host kept from running fails nothing: the gate could not decide it.
  */
 export function verdictOf(
   cases: RunCase[],
-  { failOnFlaky = false, also = [] as string[] } = {},
+  { failOnFlaky = false, also = [] as string[], left = [] as string[] } = {},
 ): Pick<RunRecord, 'verdict' | 'why'> {
   const t = tally(cases);
   const notRun = t.notRun - cases.filter(unmeasured).length;
@@ -224,105 +239,23 @@ export function verdictOf(
     ...(failOnFlaky && t.flaky > 0 ? [`${FLAKY_FAILS}: ${t.flaky} flaky`] : []),
     ...(t.teardowns > 0 ? [`${t.teardowns} teardown failed`] : []),
     ...(t.cleanups > 0 ? [`${t.cleanups} cleanup failed`] : []),
+    ...(left.length > 0 ? [stoppedBefore(left)] : []),
     ...also,
   ];
   return { verdict: why.length > 0 ? 'FAIL' : 'PASS', why };
 }
 
+/** The measured files the gate could not decide, as a reason names a file. */
+export const undecidedIn = (cases: RunCase[]) =>
+  cases
+    .filter((c) => c.measured?.outcome === 'inconclusive')
+    .map((c) => `${c.label} on ${c.device}`);
+
 /** A reason of a verdict that its cases give, which a merge says again of all the cases it holds. */
 const OF_CASES = /^\d+ (?:failed|not run|measured slower|teardown failed|cleanup failed)$/;
-/** A shard that never ran, as a verdict says it. */
-const UNRUN_SHARD = /^shard (\d+)\/(\d+) did not run$/;
-
 /** The reasons of a verdict beside its cases, as a shard or a lane that never ran: a merge keeps them. */
 export const besideCases = (why: string[]) =>
   why.filter((w) => !OF_CASES.test(w) && !w.startsWith(FLAKY_FAILS));
-
-/** The shards a run answers for: its own, or a merged run's split but those it says did not run. */
-function shardsOf(r: RunRecord): { i: number; n: number }[] {
-  if (r.shard) return [r.shard];
-  const unrun = r.why.flatMap((w) => {
-    const m = UNRUN_SHARD.exec(w);
-    return m ? [{ i: Number(m[1]), n: Number(m[2]) }] : [];
-  });
-  const n = unrun[0]?.n;
-  return n === undefined
-    ? []
-    : Array.from({ length: n }, (_, k) => ({ i: k + 1, n })).filter(
-        (s) => !unrun.some((u) => u.i === s.i),
-      );
-}
-
-export class MergeError extends Error {}
-
-/**
- * Several runs' records as one: lanes of one run or shards of one suite, whichever they are. Two that hold the same file
- * on the same device are refused, and so are two of different commits unless `allowMixed`. A shard of the `n` that is
- * not among them fails the whole, as what never ran is no pass.
- */
-export function mergeRecords(parts: RunRecord[], { allowMixed = false } = {}): RunRecord {
-  const [first] = parts;
-  if (!first) throw new MergeError('nothing to merge: name the folders of the runs');
-  const seen = new Set<string>();
-  for (const c of parts.flatMap((p) => p.cases)) {
-    const key = `${c.device}/${c.label}`;
-    if (seen.has(key)) throw new MergeError(`two of the runs hold ${c.label} on ${c.device}`);
-    seen.add(key);
-  }
-  const commits = [...new Set(parts.map((p) => p.repo?.commit ?? 'no commit'))];
-  if (commits.length > 1 && !allowMixed)
-    throw new MergeError(
-      `the runs are of different commits (${commits.map((c) => c.slice(0, 12)).join(', ')}): --allow-mixed merges them all the same`,
-    );
-  // a merged run keeps no shard of its own: what it says did not run tells which of its split it holds
-  const shards = parts.flatMap(shardsOf);
-  const sizes = [...new Set(shards.map((s) => s.n))];
-  if (sizes.length > 1)
-    throw new MergeError(`the runs are shards of different splits: of ${sizes.join(' and of ')}`);
-  const n = sizes[0] ?? 0;
-  const twice = shards.find((s, k) => shards.findIndex((x) => x.i === s.i) !== k);
-  if (twice) throw new MergeError(`two of the runs are shard ${twice.i}/${n}`);
-  const missing = Array.from({ length: n }, (_, k) => k + 1).filter(
-    (i) => !shards.some((s) => s.i === i),
-  );
-  const cases = parts.flatMap((p) => p.cases);
-  const devices = parts
-    .flatMap((p) => p.devices)
-    .filter((d, k, all) => all.findIndex((x) => JSON.stringify(x) === JSON.stringify(d)) === k);
-  const sum = (of: (c: Contents) => number) => parts.reduce((t, p) => t + of(p.contents), 0);
-  const { shard: _one, ...whole } = first;
-  return {
-    ...whole,
-    began: parts.map((p) => p.began).sort()[0] ?? first.began,
-    ended:
-      parts
-        .map((p) => p.ended)
-        .sort()
-        .at(-1) ?? first.ended,
-    ...verdictOf(cases, {
-      failOnFlaky: parts.some((p) => p.why.some((w) => w.startsWith(FLAKY_FAILS))),
-      also: [
-        ...new Set([
-          ...parts.flatMap((p) => besideCases(p.why).filter((w) => !UNRUN_SHARD.test(w))),
-          ...missing.map((i) => `shard ${i}/${n} did not run`),
-        ]),
-      ],
-    }),
-    devices,
-    cases,
-    contents: {
-      shots: sum((c) => c.shots),
-      painted: sum((c) => c.painted),
-      videos: sum((c) => c.videos),
-      trees: sum((c) => c.trees),
-      logs: sum((c) => c.logs),
-      crashes: sum((c) => c.crashes),
-      hars: sum((c) => c.hars),
-      bytes: sum((c) => c.bytes),
-      secretsListed: Math.max(...parts.map((p) => p.contents.secretsListed)),
-    },
-  };
-}
 
 /** What each file took on an earlier run, in ms, by its name in the run: what a split by time reads. */
 export const Timings = z.record(z.string(), z.number().nonnegative());
@@ -365,24 +298,32 @@ function gateCase(c: RunCase): TestCase[] {
 /**
  * The record as JUnit takes it: a suite per device, a case per file, one more each for a teardown and a cleanup that
  * failed, and one for a measured file's gate that did not pass. A file that did not run fails with why. A file a busy
- * host kept from being measured is skipped, not failed: the gate could not decide it. A shard that did not run fails as a
- * case of a suite of its own, `shards`. `pathOf` turns a path under the run's folder into the one a CI system finds the
+ * host kept from being measured is skipped, not failed: the gate could not decide it. What else failed the run, with no
+ * case of its own, fails as one: a shard that did not run or did not end in a suite `shards`, and the rest, as a file
+ * `--fail-on-flaky` met, in a suite `run`. `pathOf` turns a path under the run's folder into the one a CI system finds the
  * file by.
  */
 export function suitesOf(r: RunRecord, pathOf: (under: string) => string): TestSuite[] {
-  // what never ran holds no case of its own: a shard that did not run fails as one, as it fails the verdict
-  const unrun = r.why.filter((w) => UNRUN_SHARD.test(w));
-  const failure = (w: string) => ({ message: w, detail: w });
+  const beside = r.why.filter((w) => !OF_CASES.test(w));
+  const suite = (name: string, why: string[]) =>
+    why.length > 0
+      ? [{ name, cases: why.map((w) => ({ name: w, ms: 0, failure: { message: w, detail: w } })) }]
+      : [];
   return [
-    ...(unrun.length
-      ? [{ name: 'shards', cases: unrun.map((w) => ({ name: w, ms: 0, failure: failure(w) })) }]
-      : []),
+    ...suite(
+      'shards',
+      beside.filter((w) => w.startsWith('shard ')),
+    ),
+    ...suite(
+      'run',
+      beside.filter((w) => !w.startsWith('shard ')),
+    ),
     ...deviceSuites(r, pathOf),
   ];
 }
 
 /** A suite per device, a case per file and those beside it. */
-function deviceSuites(r: RunRecord, pathOf: (under: string) => string): TestSuite[] {
+export function deviceSuites(r: RunRecord, pathOf: (under: string) => string): TestSuite[] {
   const names = [...new Set(r.cases.map((c) => c.device))];
   return names.map((device) => ({
     name: device,

@@ -11,7 +11,7 @@ import {
   type RunCase,
   type RunRecord,
 } from '../src/index.js';
-import { aCase, aRecord, failed } from './record-fixture.js';
+import { aCase, aRecord, failed } from '@appdyno/testing/run-records.js';
 
 /** A path as the repository names it: the record's own, which the fixture writes from its root. */
 const asIs = (file: string) => file;

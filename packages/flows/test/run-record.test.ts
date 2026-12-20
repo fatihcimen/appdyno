@@ -8,7 +8,7 @@ import {
   timingsOf,
   verdictOf,
 } from '../src/index.js';
-import { aCase, aRecord, failed } from './record-fixture.js';
+import { aCase, aRecord, failed } from '@appdyno/testing/run-records.js';
 
 describe("a run's verdict", () => {
   it('passes when every case passed, a flaky one too', () => {

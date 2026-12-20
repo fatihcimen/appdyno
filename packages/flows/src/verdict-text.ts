@@ -1,5 +1,13 @@
 import { faultLines } from './fault-record.js';
-import { gateSaid, tally, type Contents, type RunCase, type RunRecord } from './run-record.js';
+import { unsureOf } from './run-merge.js';
+import {
+  besideCases,
+  gateSaid,
+  tally,
+  type Contents,
+  type RunCase,
+  type RunRecord,
+} from './run-record.js';
 
 /** How many cases a verdict names before it sends its reader to the page. */
 const MAX_CASE_LINES = 30;
@@ -20,6 +28,46 @@ export const verdictWord = (r: RunRecord) =>
   r.verdict === 'PASS' && r.cases.some((c) => c.measured?.outcome === 'inconclusive')
     ? 'INCONCLUSIVE'
     : r.verdict;
+
+/** The verdict as each report opens with it: a pass that may not be whole says so there, and not below alone. */
+export const verdictSaid = (r: RunRecord) =>
+  `${verdictWord(r)}${r.verdict === 'PASS' && unsureOf(r) ? ', but may be incomplete' : ''}`;
+
+/**
+ * What a run came to, for one who reads no log. `All passed` is said of a run that did all it was there for and had
+ * nothing left to decide, and of no other: cases that all passed may be half of it.
+ */
+export function cameTo(r: RunRecord) {
+  const t = tally(r.cases);
+  const failed = t.failed + t.teardowns + t.cleanups > 0;
+  if (r.verdict === 'FAIL') {
+    if (failed) return 'Some failed';
+    if (t.notRun > 0 || besideCases(r.why).length > 0) return 'Run incomplete';
+    if (r.cases.some((c) => c.measured?.outcome === 'regression')) return 'Measured slower';
+    return t.flaky > 0 ? 'Some passed only on a retry' : 'Some failed';
+  }
+  if (verdictWord(r) === 'INCONCLUSIVE') return 'Measurement inconclusive';
+  if (r.cases.length === 0) return 'No file to run';
+  if (unsureOf(r)) return 'Passed, but may be incomplete';
+  return t.flaky > 0 ? 'Some passed only on a retry' : 'All passed';
+}
+
+/** A reason a run's counts give by themselves, or its gate in its own words. */
+const COUNTED = /^\d+ (?:failed|not run|measured slower)$/;
+
+/** Why a run is no plain pass, in the first reason that its counts do not give: none where they say all of it. */
+export const becauseOf = (r: RunRecord): string | undefined => {
+  const by = (outcome: string) => r.cases.find((c) => c.measured?.outcome === outcome);
+  const gate = by('regression') ?? by('inconclusive');
+  return (
+    r.why.find((w) => !COUNTED.test(w)) ??
+    (gate?.measured && `${gate.label}: ${gateSaid(gate.measured)}`) ??
+    r.notes?.[0]
+  );
+};
+
+/** What a run says beside its verdict, a line each. */
+export const noteLines = (r: RunRecord) => (r.notes ?? []).map((n) => `NOTE ${n}`);
 
 /**
  * What the gate said of each measured file that ran and did not pass, or passed only once measured again, a line each:
@@ -45,7 +93,7 @@ export function verdictLine(r: RunRecord) {
   const t = tally(r.cases);
   const devices = new Set(r.cases.map((c) => c.device)).size || r.devices.length;
   return [
-    `${verdictWord(r)}: ${t.passed} passed, ${t.flaky} flaky, ${t.failed} failed`,
+    `${verdictSaid(r)}: ${t.passed} passed, ${t.flaky} flaky, ${t.failed} failed`,
     ...(t.notRun > 0 ? [`, ${t.notRun} not run`] : []),
     ` on ${count(devices, 'device')} in ${took(Date.parse(r.ended) - Date.parse(r.began))}`,
     ...(r.shard ? [`, shard ${r.shard.i}/${r.shard.n}`] : []),
@@ -113,6 +161,7 @@ export function verdictText(r: RunRecord, pathOf: (under: string) => string) {
   return [
     verdictLine(r),
     ...(r.why.length > 0 ? [`because: ${r.why.join('; ')}`] : []),
+    ...noteLines(r),
     ...gateLines(r),
     ...driftLines(r),
     ...faultLines(r.cases),
@@ -191,9 +240,9 @@ export function prBody(r: RunRecord) {
   const cases = notable(r);
   const shown = cases.slice(0, MAX_CASE_LINES);
   const needs = needsLine([...new Set(shown.flatMap((c) => c.needs ?? []))]);
-  const said = [...gateLines(r), ...driftLines(r)];
+  const said = [...noteLines(r), ...gateLines(r), ...driftLines(r)];
   return [
-    `## appdyno test: ${verdictWord(r)}`,
+    `## appdyno test: ${verdictSaid(r)}`,
     '',
     verdictLine(r),
     ...(r.why.length > 0 ? ['', `Because: ${r.why.join('; ')}.`] : []),

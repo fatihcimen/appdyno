@@ -9,7 +9,7 @@ import {
   verdictText,
   verdictWord,
 } from '../src/index.js';
-import { aCase, aRecord, failed } from './record-fixture.js';
+import { aCase, aRecord, failed } from '@appdyno/testing/run-records.js';
 
 const under = (path: string) => `appdyno-artifacts/${path}`;
 

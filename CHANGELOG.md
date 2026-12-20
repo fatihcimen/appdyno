@@ -11,8 +11,9 @@
 - Saving a HAR file as another keeps bodies, headers, start times and durations. They used to be lost. Credentials stay hidden, and the source file is never written over.
 - `save` now works with `read` and `id`, for one request, and is refused where nothing would be written. It used to be ignored.
 - A HAR file cut short says how many requests could be read. An incomplete file no longer proves that a request was never made.
-- Rules made from a HAR now tell each recorded body apart, the last one too. A request that matches none gets the answer of the one nothing sets apart, where it got the last answer, so a new attempt no longer gets another attempt's success.
+- Rules made from a HAR now match each recorded body on its own, the last one too. A body that was never recorded no longer gets another body's success.
 - `appdyno test --replay-network` now refuses a recording in which one request got different answers in turn, such as 401 and then 201. It used to give the last answer from the start, so a run could pass without the first. The message names each request; a `mock` line at the start of the flow sets its answer. `mock from=` still gives the last answer, and now names the requests whose earlier answers differed.
+- `appdyno test merge` now fails when a shard stopped before all its files ran, or when no shard ran a file. Both used to pass. Where an earlier version recorded a shard, the verdict reads `PASS, but may be incomplete`. A run that is killed leaves a FAIL in `run.json`, with the files it had left.
 
 ## 1.6.0 - 2026-12-19
 

@@ -16,6 +16,7 @@ import {
   prBody,
   sarifOf,
   suitesOf,
+  undecidedIn,
   verdictText,
   type Contents,
   type RunCase,
@@ -365,7 +366,10 @@ export type RunFiles = {
 
 /** The record alone, as a run keeps it after each case: a run that is killed leaves what it finished. */
 export function saveRecord(dir: string, r: RunRecord) {
-  put(join(dir, 'run.json'), `${JSON.stringify(r, null, 1)}\n`);
+  const { undecided: _old, ...kept } = r;
+  const undecided = undecidedIn(r.cases);
+  const whole = { ...kept, ...(undecided.length > 0 && { undecided }) };
+  put(join(dir, 'run.json'), `${JSON.stringify(whole, null, 1)}\n`);
 }
 
 /**
