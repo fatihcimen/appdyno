@@ -102,6 +102,7 @@ export { detailLines, wentWrong } from './network-answer.js';
 export { HAR_DIR } from './network-save.js';
 export { ruleFromRequest } from './network-from.js';
 export { cleanHeaders, harEntries, harIds, harRequest } from './network-har.js';
+export { harFind } from './network-har-find.js';
 export { diffLines, shapeOf } from './network-body.js';
 export { answerWatches } from './watch.js';
 export {

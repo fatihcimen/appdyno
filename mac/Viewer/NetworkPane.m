@@ -129,8 +129,7 @@ static NSArray<NSString *> *namesOf(id said) {
     [_split addSubview:_listCard];
     [_split setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
     // with no list, what is left goes under it all, and the answer stands at the pane's foot
-    _slack = [NSView new];
-    [_slack setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
+    _slack = [self makeNone];
     _rulesSaid = @[];
     [self makeMenu];
     // what the capture is doing, the sections and the filter stand in the window's toolbar; the card that starts one,
@@ -275,6 +274,7 @@ static NSArray<NSString *> *namesOf(id said) {
   }
   // a HAR's requests hold the list in place of the capture's, which the next whole state takes back
   if ([m[@"har"] isKindOfClass:NSString.class]) return [self showHarList:m];
+  if ([m[@"inside"] isKindOfClass:NSArray.class]) return [self showInside:m];
   if (m[@"capturing"]) [self showHar:nil];
   NSString *capturing = [m[@"capturing"] isKindOfClass:NSString.class] ? m[@"capturing"] : nil;
   if (m[@"capturing"]) _kept = !capturing && [m[@"kept"] boolValue];
@@ -366,7 +366,7 @@ static NSArray<NSString *> *namesOf(id said) {
 }
 
 - (NSString *)note {
-  return _note.hidden ? @"" : _note.stringValue;
+  return _none.isHiddenOrHasHiddenAncestor ? _note.hidden ? @"" : _note.stringValue : _noneWords.stringValue;
 }
 
 - (MVFilterField *)filter {

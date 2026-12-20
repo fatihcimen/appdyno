@@ -71,6 +71,16 @@ const MVWordRow MVWordTableNetwork[] = {
     {"HAR file", "HAR dosyası"},
     {"Close HAR", "HAR'ı Kapat"},
     {"A HAR file is read only: its addresses can be copied, and nothing is mocked or sent again from it", "HAR dosyası salt okunurdur: adresleri kopyalanabilir, hiçbir isteği sahtelenmez ya da yeniden gönderilmez"},
+    // a search in a file's headers and bodies, and the part that held what was looked for
+    {"Searching headers and bodies", "Başlıklarda ve gövdelerde aranıyor"},
+    {"Its headers and bodies were searched too.", "Başlıklarda ve gövdelerde de arandı."},
+    {"Requests whose bodies the file left out: %@", "Gövdesi dosyada bulunmayan istek: %@"},
+    {"Clear Filter", "Süzgeci Temizle"},
+    {"Filter by address, method or status, or by what headers and bodies hold", "Adrese, yönteme, duruma ya da başlık ve gövdelerdeki metne göre süz"},
+    {"in the request headers", "istek başlıklarında"},
+    {"in the request body", "istek gövdesinde"},
+    {"in the response headers", "yanıt başlıklarında"},
+    {"in the response body", "yanıt gövdesinde"},
     // why an item of a request's menu is off, under the pointer
     {"Choose a request first", "Önce bir istek seçin"},
     {"Choose two requests to compare", "Karşılaştırmak için iki istek seçin"},

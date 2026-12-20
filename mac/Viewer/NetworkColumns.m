@@ -243,6 +243,7 @@ void MVNetworkFillCell(MVNetworkCell *cell, NSString *key, MVRow *row, NSString 
   if ([key isEqual:@"status"]) font = statusFont(row.strong);
   [cell showWords:text ink:ink font:font mark:mark];
   cell.theirs = theirs;
+  if ([key isEqual:@"path"]) cell.aside = row.aside;
   // all of an address that a column cuts, where the pointer rests, and all of a type its server named
   NSString *tip = [key isEqual:@"path"] || [key isEqual:@"host"] ? [e[@"url"] description] : theirs ? told
                                                                                                     : nil;

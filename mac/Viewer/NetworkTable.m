@@ -160,8 +160,10 @@ static CGFloat rowHigh(void) {
       if ([group isKindOfClass:MVNetworkGroupCell.class]) [group show:row];
       return;
     }
-    if ([filled[row.key] isEqual:row.entry]) return;
+    // what a search found of it is no part of its entry
+    BOOL same = [filled[row.key] isEqual:row.entry];
     for (NSUInteger c = 0; c < columns.count && (NSInteger)c < view.numberOfColumns; c++) {
+      if (same && ![columns[c].identifier isEqual:@"path"]) continue;
       MVNetworkCell *cell = [view viewAtColumn:(NSInteger)c];
       if ([cell isKindOfClass:MVNetworkCell.class]) [self fill:cell key:columns[c].identifier row:row];
     }

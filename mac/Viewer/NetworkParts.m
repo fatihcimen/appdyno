@@ -179,6 +179,19 @@ static const double kSymbolSide = 24;
   _field.enabled = _chip.enabled = enabled;
 }
 
+- (void)clear {
+  _field.stringValue = @"";
+  _chip.state = NSControlStateValueOff;
+  [self changed:nil];
+}
+
+- (void)setLooksInside:(BOOL)looksInside {
+  if (looksInside == _looksInside) return;
+  _looksInside = looksInside;
+  _field.accessibilityLabel = _field.toolTip = MVWord(looksInside ? @"Filter by address, method or status, or by what headers and bodies hold" : @"Filter by address, method or status");
+  _spinner.toolTip = _spinner.accessibilityLabel = MVWord(looksInside ? @"Searching headers and bodies" : @"Searching the whole capture");
+}
+
 - (void)scoped:(id)sender {
   [self changed:nil];
 }

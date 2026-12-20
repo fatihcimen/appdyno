@@ -139,7 +139,11 @@ export function windowNetwork(
     },
     networkRead: capture.read,
     networkPhone: (m: ViewerControl<'networkPhone'>) => phone.control(m),
-    networkFind: ({ words, failed }: ViewerControl<'networkFind'>) => capture.find(words, failed),
+    networkFind: ({ words, failed }: ViewerControl<'networkFind'>) => {
+      // a capture that runs is asked by the op; a file, a HAR or what a stopped one is kept in, is looked in here
+      const kept = har.isOpen() || captures.read(serial) ? undefined : tools.keptSearch();
+      return har.isOpen() || kept ? har.find(words, kept) : capture.find(words, failed);
+    },
     networkDetail: (m: ViewerControl<'networkDetail'>) =>
       har.isOpen() ? har.detail(m.id, m.real) : tools.detail(m.id, m.real),
     networkMessages: (m: ViewerControl<'networkMessages'>) => tools.messages(m.id, m.words),

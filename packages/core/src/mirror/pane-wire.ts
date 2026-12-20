@@ -84,6 +84,12 @@ export type NetworkToldMore = {
   repeat?: unknown;
   /** The HAR file the list holds, by its name, in place of a capture's requests. */
   har?: string;
+  /**
+   * What a search found in the headers and bodies of an open HAR's requests: for each word of `sought`, in their order,
+   * the part that holds it by the request's id; and how many requests the file left a body out of.
+   */
+  inside?: Record<string, string>[];
+  bare?: number;
   /** An iPhone's card for appdyno's proxy over Wi-Fi: off, or where it listens, the QR's address, and whom it paired. */
   phone?: unknown;
   /** What a person's search looked for in this read, for the window to know its search is done. */

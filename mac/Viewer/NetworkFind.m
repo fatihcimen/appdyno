@@ -8,6 +8,22 @@
 /// How long after a person's last key the op is asked.
 static const double kSeekSeconds = 0.3;
 
+static const double kNoneWide = 420;
+
+/// Whether words only go on from others, each from its own: what held the longer held the shorter.
+static BOOL continues(NSString *words, NSString *from) {
+  NSArray<NSString *> *now = [words componentsSeparatedByString:@" "], *was = [from componentsSeparatedByString:@" "];
+  if (now.count < was.count) return NO;
+  for (NSUInteger i = 0; i < was.count; i++)
+    if (![now[i] hasPrefix:was[i]]) return NO;
+  return YES;
+}
+
+/// The part of a request that held a word, by the parent's name for it.
+static NSString *partNamed(NSString *part) {
+  return @{@"sentHeaders": @"in the request headers", @"sent": @"in the request body", @"gotHeaders": @"in the response headers"}[part] ?: @"in the response body";
+}
+
 @implementation MVNetworkPane (Finds)
 
 /// The words and the scope a person set, asked of the parent once they stop typing, and only where they changed: a read
@@ -16,8 +32,16 @@ static const double kSeekSeconds = 0.3;
   [_seeking invalidate];
   _seeking = nil;
   NSString *words = [_filter.words stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
-  NSString *key = [NSString stringWithFormat:@"%d %@", _filter.failedOnly, words];
-  if ([key isEqual:_soughtKey ?: @"0 "] || !MVNetworkLists(_capturing) || _har) return;
+  BOOL file = self.ofFile;
+  // what failed in a file is in its rows, all of which stand here: only words are looked for past them
+  NSString *key = [NSString stringWithFormat:@"%d %@", !file && _filter.failedOnly, words];
+  if (file && _insideFor && ![words isEqual:_insideFor] && !continues(words, _insideFor)) _inside = nil;
+  if (file) {
+    // asked or about to be, nothing is said to match or not till it is answered
+    _filter.searching = words.length && ![words isEqual:_insideFor];
+    if (!words.length) _soughtKey = _insideFor = nil;
+  }
+  if ([key isEqual:_soughtKey ?: @"0 "] || !(file || MVNetworkLists(_capturing))) return;
   __weak MVNetworkPane *weak = self;
   _seeking = [NSTimer scheduledTimerWithTimeInterval:kSeekSeconds
                                              repeats:NO
@@ -27,7 +51,7 @@ static const double kSeekSeconds = 0.3;
                                                  pane->_soughtKey = key;
                                                  NSMutableDictionary *m = [@{@"op": @"control", @"name": @"networkFind"} mutableCopy];
                                                  if (words.length) m[@"words"] = words;
-                                                 if (pane->_filter.failedOnly) m[@"failed"] = @YES;
+                                                 if (!file && pane->_filter.failedOnly) m[@"failed"] = @YES;
                                                  MVPaneSend(pane, m);
                                                  // looked for in the whole capture, which may take a while
                                                  pane->_filter.searching = YES;
@@ -37,11 +61,113 @@ static const double kSeekSeconds = 0.3;
 /// A list told: the search asked last is done where the parent read it for the same words and scope, as it says, or
 /// where nothing is read for one any more.
 - (void)searched:(NSDictionary *)m {
-  if (!_filter.searching) return;
+  if (!_filter.searching || self.ofFile) return;
   NSDictionary *sought = [m[@"sought"] isKindOfClass:NSDictionary.class] ? m[@"sought"] : @{};
   NSString *words = [sought[@"words"] isKindOfClass:NSString.class] ? [sought[@"words"] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet] : @"";
   NSString *key = [NSString stringWithFormat:@"%d %@", [sought[@"failed"] boolValue], words];
-  if ([key isEqual:_soughtKey] || !MVNetworkLists(_capturing) || _har) _filter.searching = NO;
+  if ([key isEqual:_soughtKey] || !MVNetworkLists(_capturing)) _filter.searching = NO;
+}
+
+- (BOOL)ofFile {
+  return _har != nil || (_kept && _keeps);
+}
+
+/// What the parent found for the words that stand now: an answer to words typed over since is another search's.
+- (void)showInside:(NSDictionary *)m {
+  NSDictionary *sought = [m[@"sought"] isKindOfClass:NSDictionary.class] ? m[@"sought"] : @{};
+  NSString *words = [sought[@"words"] isKindOfClass:NSString.class] ? sought[@"words"] : @"";
+  if (!self.ofFile || ![words isEqual:_filter.words]) return;
+  _inside = [m[@"inside"] filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"self isKindOfClass: %@", NSDictionary.class]];
+  _insideFor = words;
+  _bare = [m[@"bare"] isKindOfClass:NSNumber.class] ? [m[@"bare"] unsignedIntegerValue] : 0;
+  _filter.searching = NO;
+  [self relist];
+  [self layOut];
+  [self showDetail:_list.selected.key];
+}
+
+/// The list is another source's now: what was looked for in the one before is asked of this one, where words still stand.
+- (void)forgetSearch {
+  [_seeking invalidate];
+  _seeking = nil;
+  _inside = nil;
+  _soughtKey = _insideFor = nil;
+  _filter.searching = NO;
+  // another source's requests go by the same numbers
+  _hidden = nil;
+  _narrowed = NO;
+}
+
+- (void)relist {
+  BOOL narrow = _filter.words.length || _filter.failedOnly, widens = _narrowed && !narrow;
+  if (narrow && !_narrowed) _widePlace = _list.contentView.bounds.origin;
+  _narrowed = narrow;
+  NSArray<NSString *> *had = _list.selectedKeys;
+  // one chosen since among what the filter left is the choice now
+  if (had.count && ![[NSSet setWithArray:had] isSubsetOfSet:[NSSet setWithArray:_hidden ?: @[]]]) _hidden = nil;
+  [self listRows];
+  if (!_hidden && had.count > _list.selectedKeys.count) _hidden = had;
+  if (_hidden) [_list selectKeys:_hidden];
+  if (!widens) return;
+  _hidden = nil;
+  [_list layoutSubtreeIfNeeded];
+  [_list.contentView scrollToPoint:_widePlace];
+  [_list reflectScrolledClipView:_list.contentView];
+  [_list showSelected];
+}
+
+- (BOOL)finds:(MVRow *)row words:(NSArray<NSString *> *)words {
+  NSString *all = MVFolded([NSString stringWithFormat:@"%@ %@ %@", row.title, row.detail, row.finds ?: @""]);
+  for (NSUInteger i = 0; i < words.count; i++) {
+    if ([all containsString:words[i]]) continue;
+    NSString *part = i < _inside.count && row.key ? _inside[i][row.key] : nil;
+    if (!part) return NO;
+    if (!row.aside) row.aside = MVWord(partNamed(part));
+  }
+  return YES;
+}
+
+/// In place of the list, in the middle of its room: a search's mark, why nothing stands, and what brings it back.
+- (NSView *)makeNone {
+  NSView *room = [NSView new];
+  [room setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
+  _noneWords = MVText(@"", MVStyleCallout);
+  _noneWords.alignment = NSTextAlignmentCenter;
+  _noneWords.maximumNumberOfLines = 0;
+  _noneWords.lineBreakMode = NSLineBreakByWordWrapping;
+  _noneWords.preferredMaxLayoutWidth = kNoneWide;
+  NSStackView *all = [NSStackView stackViewWithViews:@[[[MVInk alloc] initWithSymbol:@"magnifyingglass" color:MVQuietColor() size:26], _noneWords, MVPlaceButton(@"Clear Filter", @"networkUnfilter", self, @selector(unfilter:))]];
+  all.orientation = NSUserInterfaceLayoutOrientationVertical;
+  all.spacing = 12;
+  all.identifier = @"networkNone";
+  all.translatesAutoresizingMaskIntoConstraints = NO;
+  all.hidden = YES;
+  _none = all;
+  [room addSubview:all];
+  [NSLayoutConstraint activateConstraints:@[
+    [all.centerXAnchor constraintEqualToAnchor:room.centerXAnchor],
+    [all.centerYAnchor constraintEqualToAnchor:room.centerYAnchor],
+    [all.widthAnchor constraintLessThanOrEqualToAnchor:room.widthAnchor],
+    [all.topAnchor constraintGreaterThanOrEqualToAnchor:room.topAnchor],
+  ]];
+  return room;
+}
+
+- (void)unfilter:(id)sender {
+  [_filter clear];
+  [_filter focus];
+}
+
+/// Why no row stands: still looked for, or nowhere in what was looked in, with how much the file had nothing of.
+- (void)sayNone:(BOOL)none {
+  _none.hidden = !none;
+  if (!none) return;
+  NSMutableArray<NSString *> *says = [NSMutableArray arrayWithObject:MVWord(_filter.searching && self.ofFile ? @"Searching headers and bodies" : @"No request here matches the filter.")];
+  if (!_filter.searching && _insideFor.length && _filter.words.length) {
+    [says addObject:MVWord(@"Its headers and bodies were searched too.")];
+    if (_bare) [says addObject:MVFormat(@"Requests whose bodies the file left out: %@", @[MVCount(_bare)])];
+  }
+  _noneWords.stringValue = [says componentsJoinedByString:@"\n"];
 }
 
 /// The requests told, and those the op found past them, each once: found ones that are older stand by when they began.
@@ -67,7 +193,11 @@ static const double kSeekSeconds = 0.3;
 /// What the note says of the list where it is the latest of more: how many it shows, or how many of the whole match
 /// what a person looks for, the op's count where it was asked all they said.
 - (nullable NSString *)cutSays:(NSUInteger)shown narrowed:(BOOL)narrowed {
-  if (!_latest) return nil;
+  if (!narrowed && !_latest) return nil;
+  if (narrowed && !shown) return nil;
+  if (narrowed && _filter.searching && self.ofFile) return MVWord(@"Searching headers and bodies");
+  // every request stands here: what the rows leave is all that match
+  if (narrowed && !_latest) return MVFormat(@"%@ of %@ match", @[MVCount(shown), MVCount(_total)]);
   if (!narrowed) return MVFormat(@"Showing the latest %@ of %@ requests", @[MVCount(_latest), MVCount(_total)]);
   NSUInteger matched = MAX(shown, _matched.unsignedIntegerValue);
   return MVFormat(@"%@ of %@ match", @[MVCount(matched), MVCount(_total)]);

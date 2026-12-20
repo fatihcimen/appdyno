@@ -239,9 +239,9 @@ NSColor *MVMarkRed(void);
 /// A heading over the rows beneath it, which cannot be chosen.
 @property(nonatomic) BOOL header;
 /// A row of one line, as a list of lines draws it: its status and its method before `line`, the words it shows in place
-/// of its title, and what stands at its end, such as how long it took. `strong` sets its status in the main ink, `spins`
+/// of its title, `aside` in quiet ink after them, and what stands at its end, such as how long it took. `strong` sets its status in the main ink, `spins`
 /// says it is under way, `bad` that it failed, and `says` is the whole of it for a screen reader, whose eyes its mark is not.
-@property(nonatomic, copy, nullable) NSString *code, *method, *line, *ends, *says;
+@property(nonatomic, copy, nullable) NSString *code, *method, *line, *aside, *ends, *says;
 @property(nonatomic) BOOL strong, spins, bad;
 /// A heading of such a list: how many rows stand under it, how many of them failed, and whether it is closed over them;
 /// and of any row, how deep in a tree it stands, as a folder's file or a view's child, which a list draws as an indent.

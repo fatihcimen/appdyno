@@ -85,6 +85,8 @@ NSString *MVNetworkRuleSentence(NSDictionary *rule);
 @property(nonatomic, readonly, copy) NSString *words;
 @property(nonatomic, readonly) NSFont *font;
 @property(nonatomic, readonly, nullable) NSImage *mark;
+/// What stands after its words in quiet ink, whole while they have the room, and in no more than its part where not.
+@property(nonatomic, copy, nullable) NSString *aside;
 /// Words its server sent where the window's own stand, which the column may cut as it cuts an address.
 @property(nonatomic) BOOL theirs;
 @end

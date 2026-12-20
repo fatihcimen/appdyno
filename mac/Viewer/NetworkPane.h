@@ -69,6 +69,7 @@ static NSString *const kHarOnly = @"A HAR file is read only: its addresses can b
   /// The list as each began, or under a row for each host: over the list at its end, with its name, beside its note.
   MVSegments *_group;
   NSView *_grouping, *_listHead;
+  NSLayoutConstraint *_captureWide, *_filterWide;
   MVFilterField *_filter;
   MVSymbolButton *_more;
   NSMenu *_menu;
@@ -81,6 +82,9 @@ static NSString *const kHarOnly = @"A HAR file is read only: its addresses can b
   NSStackView *_column;
   MVNetworkTable *_list;
   NSView *_card, *_slack;
+  /// In place of a list a search left empty: why, and the way back.
+  NSView *_none;
+  NSTextField *_noneWords;
   NSTimer *_tick;
   NSArray<MVRow *> *_allRows;
   /// Each list told, counted: rows made off the main thread stand only where no list was told after theirs.
@@ -113,6 +117,15 @@ static NSString *const kHarOnly = @"A HAR file is read only: its addresses can b
   /// What was last asked of the op for a person's words, and the wait after their last key.
   NSString *_soughtKey;
   NSTimer *_seeking;
+  /// What the parent found in the headers and bodies of a file's requests for the words it was asked: for each word, the
+  /// part that holds it by the request's key; and how many requests the file left a body out of.
+  NSArray<NSDictionary<NSString *, NSString *> *> *_inside;
+  NSString *_insideFor;
+  NSUInteger _bare;
+  /// The requests chosen that the filter hid, chosen again as it lets them back, and where the whole list was scrolled.
+  NSArray<NSString *> *_hidden;
+  NSPoint _widePlace;
+  BOOL _narrowed;
   /// The HAR file the list holds in place of the capture's requests, by its name; nil while it holds the capture's.
   NSString *_har;
   /// An iPhone's card for appdyno's proxy over Wi-Fi, made as the parent first tells of one.
@@ -234,6 +247,16 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 @interface MVNetworkPane (Finds)
 - (void)seek;
 - (void)searched:(NSDictionary *)m;
+/// The list is of a file, a HAR or a capture kept past its stop, whose headers and bodies a search looks in too.
+@property(nonatomic, readonly) BOOL ofFile;
+- (void)showInside:(NSDictionary *)m;
+/// The list by a filter that changed, what a person had chosen and where they stood kept for when it lets them back.
+- (void)relist;
+- (void)forgetSearch;
+/// Whether each word is in what the row says or in a part of its request, which its aside then names.
+- (BOOL)finds:(MVRow *)row words:(NSArray<NSString *> *)words;
+- (NSView *)makeNone;
+- (void)sayNone:(BOOL)none;
 - (void)join;
 - (nullable NSString *)cutSays:(NSUInteger)shown narrowed:(BOOL)narrowed;
 @end

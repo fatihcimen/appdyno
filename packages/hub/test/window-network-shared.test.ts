@@ -277,6 +277,31 @@ describe('the Network pane and an agent on one capture', () => {
     await expect.poll(() => p.answered()).toMatchObject({ ok: false, text: NO_REQUEST });
   });
 
+  it('looks for words in the headers and bodies of a capture it kept, by the ids its list has', async () => {
+    const p = pane([
+      // of no address, so in no HAR: what comes after it is one place further back there than its id
+      { host: 'a.test', packets: 2 },
+      { method: 'POST', url: 'https://a.test/pay', status: 500, ms: 4 },
+      { method: 'POST', url: 'https://a.test/pay', status: 201, ms: 4 },
+    ]);
+    const serial = p.t.device.serial;
+    captures.write(serial, { ...must(captures.read(serial), 'the capture'), bodies: true });
+    Object.assign(p.source, {
+      detail: (_: unknown, id: number) =>
+        Promise.resolve({
+          requestHeaders: {},
+          responseHeaders: { 'X-Trace': `trace-${id}` },
+          responseBody: id === 2 ? '{"ok":true}' : '{"code":"CARD_DECLINED"}',
+        }),
+    });
+    p.control({ name: 'networkStop' });
+    await expect.poll(() => p.answered()).toMatchObject({ ok: true, text: 'Capture stopped' });
+    p.control({ name: 'networkFind', words: 'card_declined trace-2' });
+    await expect
+      .poll(() => p.said.find((m) => 'inside' in m))
+      .toMatchObject({ inside: [{ 1: 'got' }, { 2: 'gotHeaders' }] });
+  });
+
   it("keeps a Flutter app's own capture it stopped as it keeps a probe's: the pane lists its requests too", async () => {
     const p = pane([{ method: 'GET', url: 'https://a.test/menu', status: 200, ms: 3 }], 'dart');
     p.control({ name: 'networkStop' });

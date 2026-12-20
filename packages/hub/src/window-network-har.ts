@@ -1,7 +1,7 @@
 import { statSync } from 'node:fs';
 import { basename } from 'node:path';
 import type { ViewerTold } from '@appdyno/core';
-import { harEntries, harRequest, redactNetwork, type Policy } from '@appdyno/ops';
+import { harEntries, harFind, harRequest, redactNetwork, type Policy } from '@appdyno/ops';
 import { NO_REQUEST, type networkTools } from './window-network-tools.js';
 
 export const HAR_OPENED = 'The HAR file is open';
@@ -23,21 +23,27 @@ export function paneHar(
   tools: Pick<ReturnType<typeof networkTools>, 'showWhole' | 'showCompared'>,
 ) {
   let open: { file: string; stamp: string } | undefined;
+  /** The search asked last, which any later one, and the file's close, puts an end to. */
+  let search: object | undefined;
   /** What says a file is as it was: its size and when it changed; none where it is gone. */
   const stampOf = (file: string) => {
     const s = statSync(file, { throwIfNoEntry: false });
     return s ? `${s.size} ${s.mtimeMs}` : undefined;
   };
   const clean = (text: string) => redactNetwork(policy, text);
+  /** The file open, as it was opened; none, with why said, where it changed since: its places are other requests'. */
+  const unchanged = () => {
+    if (!open || stampOf(open.file) === open.stamp) return open;
+    answer({ ok: false, text: HAR_CHANGED });
+    return undefined;
+  };
   /** Its requests by their places, each whole; none, with why said, where the file changed or one is not in it. */
   const read = async (ids: number[]) => {
-    if (!open) return [];
-    if (stampOf(open.file) !== open.stamp) {
-      answer({ ok: false, text: HAR_CHANGED });
-      return [];
-    }
-    const file = open.file;
-    const found = await Promise.all(ids.map((id) => harRequest(file, id)));
+    const of = unchanged();
+    if (!of) return [];
+    const found = await Promise.all(ids.map((id) => harRequest(of.file, id)));
+    // read for a file that closed meanwhile: another's request, or the capture's, goes by the same number
+    if (open !== of) return [];
     if (found.some((one) => !one)) {
       answer({ ok: false, text: NO_REQUEST });
       return [];
@@ -65,6 +71,7 @@ export function paneHar(
         return;
       }
       open = { file, stamp };
+      search = undefined;
       answer({ ok: true, text: HAR_OPENED });
       tell({
         har: basename(file),
@@ -86,8 +93,34 @@ export function paneHar(
       if (was && now) tools.showCompared(id, diff, was, now, real);
     },
 
+    /**
+     * What a person looks for, in the headers and bodies no line of the list holds: which requests hold each word, and
+     * in which part, for the window to list beside those its lines find.
+     */
+    async find(words = '', kept?: { file: string; ids: unknown[] }) {
+      const asked = words.trim().split(/\s+/).filter(Boolean);
+      const mine = (search = asked.length > 0 ? {} : undefined);
+      if (!mine) return;
+      const of = kept ?? unchanged();
+      const found =
+        of && (await harFind(of.file, asked, clean, () => search === mine).catch(() => undefined));
+      if (search !== mine) return;
+      // a kept capture's requests go by their own ids, which their places in its file are not
+      const idAt = (place: string) => {
+        const id = kept?.ids[Number(place)];
+        return typeof id === 'number' ? String(id) : place;
+      };
+      tell({
+        inside: (found?.inside ?? []).map((held) =>
+          Object.fromEntries(Object.entries(held).map(([at, part]) => [idAt(at), part])),
+        ),
+        ...(found?.bare && { bare: found.bare }),
+        sought: { words },
+      });
+    },
+
     close: () => {
-      open = undefined;
+      open = search = undefined;
     },
   };
 }

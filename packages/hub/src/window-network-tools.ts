@@ -41,7 +41,13 @@ type Called = { answer: { ok: boolean; text: string }; data: Record<string, unkn
 function keptCapture(serial: string) {
   const keptFile = join(stateDir(), 'exports', `kept ${serial.replace(/[^\w.-]/g, '_')}.har`);
   let kept:
-    { bodies: boolean; listed: Map<number, NetworkEntry>; places: Map<number, number> } | undefined;
+    | {
+        bodies: boolean;
+        ids: unknown[];
+        listed: Map<number, NetworkEntry>;
+        places: Map<number, number>;
+      }
+    | undefined;
   return {
     keptFile,
     /** One of its requests whole: its line as the list had it, with the phases its HAR holds where that had none. */
@@ -62,12 +68,15 @@ function keptCapture(serial: string) {
       const ids = await harIds(keptFile).catch(() => []);
       kept = {
         bodies,
+        ids,
         listed: new Map(entries.flatMap((e) => (e.id === undefined ? [] : [[e.id, e] as const]))),
         places: new Map(
           ids.flatMap((id, at) => (typeof id === 'number' ? [[id, at] as const] : [])),
         ),
       };
     },
+    /** The file it is kept in, and the id of the request at each place there, where it has headers and bodies. */
+    keptSearch: () => (kept?.bodies ? { file: keptFile, ids: kept.ids } : undefined),
     /** Whether a stopped capture is kept, and with its headers and bodies. */
     kept: () => kept && { bodies: kept.bodies },
     /**
@@ -314,6 +323,7 @@ export function networkTools(
     keptFile: stopped.keptFile,
     keep: stopped.keep,
     kept: stopped.kept,
+    keptSearch: stopped.keptSearch,
     forget: stopped.forget,
 
     /**

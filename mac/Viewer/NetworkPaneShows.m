@@ -90,15 +90,12 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries) {
   NSNumber *failed = [_counts[@"failed"] isKindOfClass:NSNumber.class] ? _counts[@"failed"] : nil;
   _filter.failed = failed ? failed.unsignedIntegerValue : MVNetworkBad(_allRows);
   BOOL scoped = _filter.failedOnly, narrowed = scoped || _filter.words.length;
-  // no words, no row's words folded: a file of thousands opened folded each of them in the pass that showed it
-  NSArray<MVRow *> *left = !scoped && !words.count ? _allRows : [_allRows filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(MVRow *row, __unused NSDictionary *bindings) {
-                                                                            if (scoped && !row.bad) return NO;
-                                                                            if (!words.count) return YES;
-                                                                            NSString *all = MVFolded([NSString stringWithFormat:@"%@ %@ %@", row.title, row.detail, row.finds ?: @""]);
-                                                                            for (NSString *word in words)
-                                                                              if (![all containsString:word]) return NO;
-                                                                            return YES;
-                                                                          }]];
+  NSMutableArray<MVRow *> *left = [NSMutableArray arrayWithCapacity:_allRows.count];
+  for (MVRow *row in _allRows) {
+    row.aside = nil;
+    // no words, no row's words folded: a file of thousands opened folded each of them in the pass that showed it
+    if ((!scoped || row.bad) && (!words.count || [self finds:row words:words])) [left addObject:row];
+  }
   _cutSays = [self cutSays:left.count narrowed:narrowed];
   // in the order of the column a person sorts by: as each began, the newest last, until they choose another; each host's
   // row counts the whole capture's of it, as the parent counted them, until a person narrows the list
@@ -110,7 +107,7 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries) {
 /// The filter changed: the list again, and the request chosen as it stands in it; the op is asked past it once typing stops.
 - (void)sifted {
   [self seek];
-  [self listRows];
+  [self relist];
   [self layOut];
   [self showDetail:_list.selected.key];
 }

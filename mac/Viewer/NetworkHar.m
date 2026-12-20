@@ -36,6 +36,7 @@
     _parts = nil;
     [_detailView forget];
     [self closeRequests];
+    [self forgetSearch];
   }
   _har = [har copy];
 }
@@ -54,6 +55,8 @@
   _total = _told.count;
   _latest = 0;
   [self showTold];
+  // words that narrowed the list before it are looked for in the file's requests too
+  [self seek];
 }
 
 @end

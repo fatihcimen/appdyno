@@ -9,6 +9,8 @@
 #import "Words.h"
 
 static const double kWide = 1180, kTall = 760, kLeastWide = 1100, kLeastTall = 480, kInset = 14;
+/// The capture's row and the filter in the toolbar, and what a HAR's row gives the filter of its own.
+static const double kCaptureWide = 290, kFilterWide = 210, kHarGives = 84;
 
 /// The window's own view, which names the device the pane's messages are of: its summary's, in that device's Inspector.
 @interface MVNetworkRoot : NSView <MVStaged>
@@ -46,9 +48,11 @@ static NSArray<NSToolbarItemIdentifier> *items(void) {
   // the capture's row has room for its time and its count beside its buttons, the sections for their names and counts,
   // and the filter for a few words: each as wide at any size of the window, which at its least has room for them all, so
   // that none goes into the toolbar's overflow
-  [_captureRow.widthAnchor constraintEqualToConstant:290].active = YES;
+  _captureWide = [_captureRow.widthAnchor constraintEqualToConstant:kCaptureWide];
+  _captureWide.active = YES;
   [_sections.widthAnchor constraintEqualToConstant:250].active = YES;
-  [_filter.widthAnchor constraintEqualToConstant:210].active = YES;
+  _filterWide = [_filter.widthAnchor constraintEqualToConstant:kFilterWide];
+  _filterWide.active = YES;
   // the room a window is given goes to the list: a note above it is as tall as its lines, and grows no window
   [_note setContentHuggingPriority:NSLayoutPriorityDefaultHigh forOrientation:NSLayoutConstraintOrientationVertical];
   [_note setContentCompressionResistancePriority:NSLayoutPriorityWindowSizeStayPut - 1 forOrientation:NSLayoutConstraintOrientationVertical];
@@ -108,6 +112,11 @@ static NSArray<NSToolbarItemIdentifier> *items(void) {
 
 /// A toolbar item stands only where what it holds does: an empty one is no control to press.
 - (void)showBar {
+  // a HAR's row has Close HAR and a count alone: what a capture's has beside them is the search's, which is what a file
+  // is opened for
+  CGFloat gives = _har ? kHarGives : 0;
+  _captureWide.constant = kCaptureWide - gives;
+  _filterWide.constant = kFilterWide + gives;
   if (@available(macOS 15, *))
     for (NSToolbarItem *item in _home.toolbar.items)
       if (item.view) item.hidden = item.view.hidden;

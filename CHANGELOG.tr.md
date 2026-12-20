@@ -16,6 +16,7 @@
 - `appdyno test merge`, bir shard bütün dosyalarını çalıştırmadan durduysa ya da bir dosyayı hiçbir shard çalıştırmadıysa artık başarısız oluyor; önceden ikisi de geçiyordu. Shard'ı eski bir sürüm kaydettiyse karar `PASS, but may be incomplete` olarak yazılıyor. Yarıda kesilen bir çalıştırma, `run.json` dosyasına FAIL kararını ve kalan dosyaları yazıyor.
 - Çalıştırma sayfası eksik, ölçümü sonuçsuz ya da `--fail-on-flaky` nedeniyle başarısız çalıştırmalar için artık "Hepsi geçti" demiyor; durumu ve nedenini yazıyor. Sayfa başlığı, JUnit ve karar artık aynı sonucu veriyor.
 - HAR dosyası açıkken Ağ penceresinin başlığında dosyanın adı yazıyor; **HAR'ı Kapat** uygulamanın isteklerini geri getiriyor. Önceki yakalamanın uyarısı artık dosyanın üzerinde durmuyor. Kullanılamayan öğeler nedenini söylüyor.
+- Ağ penceresindeki süzgeç artık açık bir HAR'ın ya da durdurulmuş bir yakalamanın başlıklarında ve gövdelerinde de arıyor. Hata kodu ya da trace ID'si hangi bölümdeyse satırda yazıyor, kaç isteğin eşleştiği görünüyor. Sonuç yoksa nerelerde arandığı yazıyor ve **Süzgeci Temizle** düğmesi çıkıyor.
 - Ağ penceresinde durdurulan bir yakalamanın istekleri artık cURL, `fetch` ve URLSession olarak kopyalanabiliyor. Önceden bunun için yakalamanın sürmesi gerekiyordu.
 
 ## 1.6.0 - 2026-12-19

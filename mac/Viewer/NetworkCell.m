@@ -1,6 +1,10 @@
 // A cell of the Network window's list that draws its words, and the mark of the path's column, itself: no field of its
 // own, so that a screen of rows is made and drawn in a few milliseconds.
 #import "Network.h"
+#import "Window.h"
+
+/// What an aside takes at most of a cell whose words need the room, and what parts the two.
+static const CGFloat kAsidePart = 0.45, kAsideGap = 8;
 
 @implementation MVNetworkCell {
   NSFont *_font;
@@ -74,13 +78,32 @@
     left = 18;
   }
   if (!_words.length) return;
-  NSColor *ink = self.backgroundStyle == NSBackgroundStyleEmphasized ? NSColor.alternateSelectedControlTextColor : _ink;
-  CGFloat high = ceil(_font.ascender - _font.descender + _font.leading);
-  NSRect line = NSMakeRect(left, floor((NSHeight(bounds) - high) / 2), NSWidth(bounds) - left, high);
-  [_words drawWithRect:line
-               options:NSStringDrawingUsesLineFragmentOrigin | NSStringDrawingTruncatesLastVisibleLine
-            attributes:@{NSFontAttributeName: _font, NSForegroundColorAttributeName: ink, NSParagraphStyleAttributeName: _style}
-               context:nil];
+  BOOL chosen = self.backgroundStyle == NSBackgroundStyleEmphasized;
+  CGFloat high = ceil(_font.ascender - _font.descender + _font.leading), wide = NSWidth(bounds) - left;
+  NSRect line = NSMakeRect(left, floor((NSHeight(bounds) - high) / 2), wide, high);
+  if (_aside.length) {
+    // the words give way first, cut as their column cuts them, until the aside has had its part of the cell
+    CGFloat asks = ceil([_aside sizeWithAttributes:@{NSFontAttributeName: _font}].width), words = self.needs;
+    CGFloat takes = MIN(asks, MAX(wide * kAsidePart, wide - words - kAsideGap));
+    line.size.width = MAX(0, MIN(words, wide - takes - kAsideGap));
+    [self draw:_aside in:NSMakeRect(NSMaxX(line) + kAsideGap, NSMinY(line), takes, high) ink:chosen ? NSColor.alternateSelectedControlTextColor : MVQuietColor() cut:NSLineBreakByTruncatingTail];
+  }
+  [self draw:_words in:line ink:chosen ? NSColor.alternateSelectedControlTextColor : _ink cut:_style.lineBreakMode];
+}
+
+- (void)draw:(NSString *)words in:(NSRect)line ink:(NSColor *)ink cut:(NSLineBreakMode)cut {
+  NSMutableParagraphStyle *style = [_style mutableCopy];
+  style.lineBreakMode = cut;
+  [words drawWithRect:line
+              options:NSStringDrawingUsesLineFragmentOrigin | NSStringDrawingTruncatesLastVisibleLine
+           attributes:@{NSFontAttributeName: _font, NSForegroundColorAttributeName: ink, NSParagraphStyleAttributeName: style}
+              context:nil];
+}
+
+- (void)setAside:(nullable NSString *)aside {
+  if (aside == _aside || [aside isEqual:_aside]) return;
+  _aside = [aside copy];
+  self.needsDisplay = YES;
 }
 
 /// What a screen reader reads of the cell: its words, as of a field.
@@ -93,7 +116,7 @@
 }
 
 - (nullable id)accessibilityValue {
-  return _words;
+  return _aside.length ? [NSString stringWithFormat:@"%@, %@", _words, _aside] : _words;
 }
 
 @end
