@@ -1,10 +1,14 @@
 import type { NetworkDetail, NetworkEntry } from '@appdyno/core';
 import { jsonOf, type PathKey } from '@appdyno/flows';
-import { isObject, shown, SIDES, type Clean, type Side } from './network-body.js';
+import { cut, isObject, shown, SIDES, type Clean, type Side } from './network-body.js';
 import { bodyOf } from './network-check.js';
+import { cleanHeaders } from './network-har.js';
 
 /** The lines a comparison gives: the rest are counted. */
 const MAX_DIFFS = 20;
+/** What a window lists of one, and how much of a value: a person scrolls it, and reads a long one whole. */
+const MAX_LISTED = 200;
+const LISTED_CHARS = 400;
 
 type Whole = { e: NetworkEntry; d: NetworkDetail | undefined };
 type Part = 'address' | 'status' | 'query' | Side;
@@ -98,4 +102,59 @@ export function diffLines(was: Whole, now: Whole, clean: Clean) {
     ...(places.length > MAX_DIFFS ? [`${places.length - MAX_DIFFS} more differ`] : []),
     ...bodies.map(bodyLine),
   ];
+}
+
+/** The headers of one side that differ by name in any case, each value as a window may show it. */
+function headersDiffer(was: Whole, now: Whole, side: Side, clean: Clean) {
+  const of = ({ d }: Whole) => {
+    const headers = (side === 'request' ? d?.requestHeaders : d?.responseHeaders) ?? {};
+    const raw = Object.values(headers);
+    return new Map(
+      cleanHeaders(clean, headers).map(
+        (h, i) => [h.name.toLowerCase(), { ...h, raw: raw[i] }] as const,
+      ),
+    );
+  };
+  const [a, b] = [of(was), of(now)];
+  return [...new Set([...a.keys(), ...b.keys()])].flatMap((name) => {
+    const [x, y] = [a.get(name), b.get(name)];
+    if (x?.raw === y?.raw) return [];
+    return [
+      {
+        in: side,
+        at: (x ?? y)?.name ?? name,
+        ...(x && { was: cut(x.value, LISTED_CHARS) }),
+        ...(y && { now: cut(y.value, LISTED_CHARS) }),
+      },
+    ];
+  });
+}
+
+/**
+ * The same comparison in its parts, for a window to set out and name in its own language: a place that one of the two
+ * lacks has no value there, which a JSON null is not. With it the headers that differ, which an agent's lines leave out.
+ */
+export function whatDiffers(was: Whole, now: Whole, clean: Clean) {
+  const { places, bodies } = compared(was, now);
+  const value = (x: Differs, v: unknown) => shown(x.key, v, clean, LISTED_CHARS);
+  const bytes = (text: string | undefined, size: number | undefined) =>
+    size ?? (text === undefined ? undefined : Buffer.byteLength(text));
+  return {
+    differ: places.slice(0, MAX_LISTED).map((x) => ({
+      in: x.in,
+      ...(x.at && { at: x.at.replace(/^\./, '') }),
+      ...(x.was !== undefined && { was: value(x, x.was) }),
+      ...(x.now !== undefined && { now: value(x, x.now) }),
+    })),
+    ...(places.length > MAX_LISTED && { more: places.length - MAX_LISTED }),
+    unlike: bodies
+      .filter((b) => b.unlike)
+      .map((b) => ({
+        in: b.side,
+        was: bytes(b.was, b.sizes[0]),
+        now: bytes(b.now, b.sizes[1]),
+      })),
+    unsure: bodies.filter((b) => !b.unlike).map((b) => b.side),
+    headers: SIDES.flatMap((side) => headersDiffer(was, now, side, clean)),
+  };
 }

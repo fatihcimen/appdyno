@@ -101,7 +101,9 @@ static NSArray<NSString *> *namesOf(id said) {
     _grouping = [NSStackView stackViewWithViews:@[MVText(@"Group", MVStyleCallout), _group]];
     // as wide in either language, the note's lines taking the rest
     [_group.widthAnchor constraintEqualToConstant:120].active = YES;
-    _listHead = MVPlaceRow(_note, @[_grouping]);
+    _compare = [NSButton buttonWithTitle:MVWord(@"Compare") target:self action:@selector(compareChosen:)];
+    _compare.identifier = @"networkCompareChosen";
+    _listHead = MVPlaceRow(_note, @[_compare, _grouping]);
     // the row takes the column's width as a view's own priority, which outlasts its leaving the column and coming back
     [_note setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
     [self makeCard];
@@ -109,6 +111,7 @@ static NSArray<NSString *> *namesOf(id said) {
     _list = [MVNetworkTable new];
     _list.onSelect = ^(MVRow *row) {
       [weak showDetail:row.key];
+      [weak sayCompare];
     };
     _list.onKey = ^(NSString *key) {
       if ([key isEqual:@"escape"]) [weak leave];

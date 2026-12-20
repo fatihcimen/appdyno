@@ -425,6 +425,7 @@ void MVCheckNetworkFind(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
 /// agent's op takes it, a request in a window of its own, two compared, a JSON body's shape, and File's HAR items; in
 /// time with 2,000 requests listed.
 void MVCheckNetworkActs(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent);
+void MVCheckNetworkCompare(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent);
 /// A capture by the probe that keeps headers and bodies, with these requests, as the parent tells it.
 NSDictionary *MVNetworkProbing(NSArray<NSDictionary *> *entries);
 /// How long `step` takes, drawn, in milliseconds.

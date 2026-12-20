@@ -78,6 +78,7 @@ static void stand(NSView *view, NSStackView *stack, NSUInteger at, BOOL wide) {
   _more.hidden = NO;
   _more.enabled = YES;
   if (!probe) _more.toolTip = over && !_kept ? MVWord(@"You can still search. Copying, mocking and saving require an active capture.") : MVWord(@"More");
+  [self sayCompare];
   [self showBar];
   [self nameHome];
   [_side showPane];

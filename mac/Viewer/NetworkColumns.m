@@ -63,7 +63,7 @@ static NSString *pathOf(MVRow *row) {
   return url.path.length ? url.path : @"/";
 }
 
-static NSString *clockOf(NSString *at, BOOL brief) {
+NSString *MVNetworkClock(NSString *at, BOOL brief) {
   static NSISO8601DateFormatter *read;
   static NSDateFormatter *write, *seconds;
   if (!read) {
@@ -298,14 +298,14 @@ void MVNetworkFillCell(MVNetworkCell *cell, NSString *key, MVRow *row, NSString 
   else if ([key isEqual:@"type"]) text = MVNetworkTypeOf(e, told, &theirs);
   else if ([key isEqual:@"size"]) text = [e[@"bytes"] doubleValue] > 0 ? MVNetworkSize([e[@"bytes"] doubleValue]) : @"";
   else if ([key isEqual:@"ms"]) text = row.ends ?: @"";
-  else text = clockOf(e[@"at"], brief);
+  else text = MVNetworkClock(e[@"at"], brief);
   if (![key isEqual:@"status"] && ![key isEqual:@"path"]) ink = MVQuietColor();
   if ([key isEqual:@"status"]) font = statusFont(row.strong);
   [cell showWords:text ink:ink font:font mark:mark];
   cell.theirs = theirs;
   if ([key isEqual:@"path"]) cell.aside = row.aside;
   // all of an address that a column cuts, where the pointer rests, and all of a type its server named
-  NSString *tip = [key isEqual:@"path"] || [key isEqual:@"host"] ? [e[@"url"] description] : [key isEqual:@"at"] && brief ? clockOf(e[@"at"], NO)
+  NSString *tip = [key isEqual:@"path"] || [key isEqual:@"host"] ? [e[@"url"] description] : [key isEqual:@"at"] && brief ? MVNetworkClock(e[@"at"], NO)
                                                                                          : theirs                         ? (told ?: [e[@"mime"] description])
                                                                                                                           : nil;
   if (!(tip == cell.toolTip || [tip isEqual:cell.toolTip])) cell.toolTip = tip;

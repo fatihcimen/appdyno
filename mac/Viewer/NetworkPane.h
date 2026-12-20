@@ -69,6 +69,7 @@ static NSString *const kHarOnly = @"HAR files are read-only. You can copy addres
   /// The list as each began, or under a row for each host: over the list at its end, with its name, beside its note.
   MVSegments *_group;
   NSView *_grouping, *_listHead;
+  NSButton *_compare;
   NSLayoutConstraint *_captureWide, *_filterWide;
   MVFilterField *_filter;
   MVSymbolButton *_more;
@@ -229,6 +230,9 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 /// Two requests chosen, compared by the parent as an agent's `diff=` compares them, and the difference in a sheet.
 @interface MVNetworkPane (Compare)
 - (void)compareChosen;
+- (void)compareChosen:(id)sender;
+/// Compare over the list, there while two are chosen.
+- (void)sayCompare;
 - (void)showCompare:(NSDictionary *)compare;
 @end
 

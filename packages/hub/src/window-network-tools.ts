@@ -8,13 +8,13 @@ import {
   cleanHeaders,
   wayOf,
   detailLines,
-  diffLines,
   harIds,
   harRequest,
   redactNetwork,
   ruleFromRequest,
   ruleLine,
   shapeOf,
+  whatDiffers,
   type Policy,
 } from '@appdyno/ops';
 
@@ -115,6 +115,27 @@ const shapes = (d: NetworkDetail) => {
     ...(got && { responseShape: shapeOf(got.value) }),
   };
 };
+
+/**
+ * Two requests compared as the op's `diff=` compares them, in parts for a window. The one made first is what was, by
+ * their times where a file lists them in another order.
+ */
+function compared(
+  was: Whole & { id: number },
+  now: Whole & { id: number },
+  show: (text: string) => string,
+): Record<string, unknown> {
+  const madeAt = ({ entry }: Whole) => Date.parse(entry.at ?? '');
+  if (madeAt(now) < madeAt(was)) return compared(now, was, show);
+  const [e, f] = [shownEntry(was.entry, show), shownEntry(now.entry, show)];
+  return {
+    id: now.id,
+    diff: was.id,
+    was: e,
+    now: f,
+    ...whatDiffers({ e, d: was.detail }, { e: f, d: now.detail }, show),
+  };
+}
 
 /**
  * One request in its parts, for a window to set out and name in its own language: what the list says of it, what
@@ -264,18 +285,10 @@ export function networkTools(
     });
   };
 
-  /** What differs between two requests whole, as the op's `diff=` says it, or why it cannot. */
+  /** What differs between two requests whole, or why it cannot be said. */
   const showCompared = (id: number, diff: number, was: Whole, now: Whole, real: boolean) => {
-    if (!was.detail || !now.detail) {
-      answer({ ok: false, text: NOT_KEPT });
-      return;
-    }
-    const show = as(real);
-    const shown = (w: Whole, at: number) => ({
-      e: { ...shownEntry(w.entry, show), id: at },
-      d: w.detail,
-    });
-    tell({ compare: { id, diff, lines: diffLines(shown(was, diff), shown(now, id), show) } });
+    if (!was.detail || !now.detail) answer({ ok: false, text: NOT_KEPT });
+    else tell({ compare: compared({ id: diff, ...was }, { id, ...now }, as(real)) });
   };
 
   return {
@@ -299,8 +312,8 @@ export function networkTools(
       }),
 
     /**
-     * What differs between two requests, the earlier first, in the lines an agent's `read` `diff=` gives: of their
-     * headers and bodies as kept, each value hidden unless the person asked otherwise.
+     * What differs between two requests, the earlier first, as an agent's `read` `diff=` finds it and their headers with
+     * it: each value hidden unless the person asked otherwise.
      */
     compare: async (id: number, diff: number, real = false) => {
       const [was, now] = await Promise.all([whole(diff), whole(id)]);

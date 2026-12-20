@@ -150,24 +150,29 @@ describe('a request copied from the Network pane', () => {
 });
 
 describe('two requests compared in the Network pane', () => {
-  it("gives the lines an agent's read with diff gives, a hidden value hidden unless the person asked", async () => {
+  it("finds what an agent's read with diff finds, a hidden value hidden unless the person asked", async () => {
     const p = await pane();
+    type Place = { in: string; at?: string; was?: string; now?: string };
+    const places = () => (p.last('compare') as { differ: Place[] } | undefined)?.differ;
+    const line = (x: Place) =>
+      `${x.in === 'query' ? 'request.query' : x.in}${x.at ? `.${x.at}` : ''}: ${x.was ?? 'none'} → ${x.now ?? 'none'}`;
     p.control({ name: 'networkCompare', id: 1, diff: 0 });
-    await expect.poll(() => p.last('compare')).toBeDefined();
+    await expect.poll(places).toBeDefined();
     const { data } = await p.call('capture_network', 'capture_network', {
       action: 'read',
       id: 1,
       diff: 0,
     });
-    const agent = (data?.detail as string[]).slice(1);
-    expect(p.last('compare')).toEqual({ id: 1, diff: 0, lines: agent });
-    const lines = (p.last('compare') as { lines: string[] }).lines;
+    const lines = places()?.map(line) ?? [];
+    expect([`0 → 1: ${lines.length} differ`, ...lines]).toEqual(
+      (data?.detail as string[]).slice(1),
+    );
     expect(lines).toContain('response.token: ••• → •••');
     expect(lines).toContain('request.user: "grace" → "ada"');
-    for (const secret of SECRETS) expect(lines.join('\n')).not.toContain(secret);
+    for (const secret of SECRETS) expect(JSON.stringify(p.last('compare'))).not.toContain(secret);
     p.control({ name: 'networkCompare', id: 1, diff: 0, real: true });
     await expect
-      .poll(() => (p.last('compare') as { lines: string[] }).lines)
+      .poll(() => places()?.map(line))
       .toContain('response.token: "tok-0042" → "tok-0043"');
     // one whose bodies were not kept is refused, as the op refuses a diff of a capture that keeps none
     p.control({ name: 'networkCompare', id: 2, diff: 0 });

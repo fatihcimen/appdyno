@@ -38,5 +38,7 @@ id MVNetworkSortValue(MVRow *row, NSString *key, NSString *_Nullable told);
 /// A cell of a column, made once and used again; and filled with a row's words as it stands now.
 MVNetworkCell *MVNetworkMakeCell(NSString *key);
 void MVNetworkFillCell(MVNetworkCell *cell, NSString *key, MVRow *row, NSString *_Nullable told, BOOL brief);
+/// When a request began, by this Mac's clock: to the millisecond, or to the second where `brief`.
+NSString *MVNetworkClock(NSString *_Nullable at, BOOL brief);
 
 NS_ASSUME_NONNULL_END

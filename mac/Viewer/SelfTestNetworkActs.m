@@ -120,33 +120,6 @@ static void checkReason(MVWindow *window, MVNetworkPane *pane) {
   MVCheck(@"card: a long reason stands whole on lines of its own, with nothing cut", [card.head containsString:lost] && !cut.count, [cut componentsJoinedByString:@" | "]);
 }
 
-/// Two requests chosen are compared by the parent, as an agent's `diff=` does, and the lines stand in a sheet.
-static void checkCompare(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
-  MVNetworkTable *list = [pane valueForKey:@"_list"];
-  choose(pane, @"7");
-  BOOL one = MVNetworkOffers(pane, @"networkCompare");
-  [list selectKeys:@[@"8", @"7"]];
-  [sent removeAllObjects];
-  [pane choose:@"networkCompare"];
-  MVCheck(@"compare: two chosen are compared, the earlier as what was, and one alone is not", !one && [sent.lastObject isEqual:(@{@"op": @"control",
-                                                                                                                                  @"name": @"networkCompare",
-                                                                                                                                  @"id": @8,
-                                                                                                                                  @"diff": @7})],
-          sent.description);
-  NSArray *lines = @[@"7 → 8: 3 differ", @"address: \"GET https://a.test/x\" → \"POST https://b.test/pay\"", @"status: 200 → 500", @"response.token: \"•••\" → \"•••\""];
-  [pane show:@{@"op": @"network",
-               @"compare": @{@"id": @8, @"diff": @7, @"lines": lines}}];
-  NSWindow *sheet = pane.home.attachedSheet;
-  NSTextView *text = MVFindText(sheet.contentView, @"networkCompareLines");
-  MVLook(window, @"compare");
-  NSString *want = [NSString stringWithFormat:@"%@\n\n%@\n", lines[0], [[lines subarrayWithRange:NSMakeRange(1, lines.count - 1)] componentsJoinedByString:@"\n"]];
-  MVCheck(@"compare: the lines stand in a sheet on the window, as the parent gave them", [sheet.identifier isEqual:@"networkCompare"] && [text.string isEqual:want], text.string);
-  [window pokeClick:@"networkCompareDone"];
-  MVPump(0.1);
-  MVCheck(@"compare: Done closes it", !pane.home.attachedSheet, nil);
-  choose(pane, @"7");
-}
-
 /// A JSON body as it was sent or as its shape, a person's choice that holds from one request to the next.
 static void checkShape(MVWindow *window, MVNetworkPane *pane) {
   MVNetworkDetailView *card = [pane valueForKey:@"_detailView"];
@@ -265,7 +238,9 @@ void MVCheckNetworkActs(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
   MVPump(0.1);
   checkOneList(pane, sent);
   checkReason(window, pane);
-  checkCompare(window, pane, sent);
+  MVCheckNetworkCompare(window, pane, sent);
+  [pane show:MVNetworkProbing(@[request(7, @"GET", @"https://a.test/x", 200), request(8, @"POST", @"https://b.test/pay", 500)])];
+  choose(pane, @"7");
   checkShape(window, pane);
   checkOwnWindow(pane, sent);
   checkFile(pane, sent);
