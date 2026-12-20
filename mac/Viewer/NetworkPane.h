@@ -250,10 +250,9 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 - (void)showPhone:(NSDictionary *)phone;
 @end
 
-/// What the pane says and offers, from what it was last told; and the time gone, kept only while it is looked at.
+/// What the pane says and offers, from what it was last told.
 @interface MVNetworkPane (Lays)
 - (void)layOut;
-- (void)keepTime;
 @end
 
 NS_ASSUME_NONNULL_END
