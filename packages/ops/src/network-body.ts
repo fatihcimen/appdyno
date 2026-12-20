@@ -1,19 +1,17 @@
-import type { NetworkDetail, NetworkEntry } from '@appdyno/core';
+import type { NetworkDetail } from '@appdyno/core';
 import { jsonOf, pathKeys, valueAt, type PathKey } from '@appdyno/flows';
 import { bodyOf, keyed, sideOf } from './network-check.js';
 import { ToolError } from './tool.js';
 
 /** A shape or a value in an answer to here: past it the body itself is what to read. */
 const MAX_CHARS = 2_000;
-/** The lines a comparison gives: the rest are counted. */
-const MAX_DIFFS = 20;
 const VALUE_CHARS = 80;
 /** The kinds a list's elements are told by, before the rest are left to a word. */
 const MAX_KINDS = 4;
 
-type Clean = (text: string) => string;
-type Side = 'request' | 'response';
-const SIDES: readonly Side[] = ['request', 'response'];
+export type Clean = (text: string) => string;
+export type Side = 'request' | 'response';
+export const SIDES: readonly Side[] = ['request', 'response'];
 
 export const isObject = (v: unknown): v is Record<string, unknown> =>
   v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -89,11 +87,11 @@ export function shapePaths(values: unknown[], at: string): Record<string, string
   return shape;
 }
 
-const cut = (text: string, most = VALUE_CHARS) =>
+export const cut = (text: string, most = VALUE_CHARS) =>
   text.length > most ? `${text.slice(0, most)}…` : text;
 
 /** A value as an answer shows it: hidden where its key names a credential, which the value alone cannot tell. */
-function shown(key: PathKey | undefined, value: unknown, clean: Clean, most = VALUE_CHARS) {
+export function shown(key: PathKey | undefined, value: unknown, clean: Clean, most = VALUE_CHARS) {
   if (value === undefined) return 'none';
   const whole = keyed(key, value);
   if (isObject(value) || Array.isArray(value)) return cut(clean(JSON.stringify(value)), most);
@@ -136,71 +134,12 @@ export const shapeLines = (d: NetworkDetail | undefined) =>
     return side === 'request' && d?.requestBody === undefined ? [] : [unread(d, side)];
   });
 
-type Whole = { e: NetworkEntry; d: NetworkDetail | undefined };
-
-/** The parts of one request a read asks for: a value by its path, its bodies' shapes, what differs from `was`. */
+/** The parts of one request a read asks for: a value by its path, and its bodies' shapes. */
 export const partLines = (
-  now: Whole,
+  d: NetworkDetail | undefined,
   asked: { path?: string | undefined; shape?: boolean | undefined },
-  was: Whole | undefined,
   clean: Clean,
 ) => [
-  ...(asked.path === undefined ? [] : [valueLine(now.d, asked.path, clean)]),
-  ...(asked.shape ? shapeLines(now.d) : []),
-  ...(was ? diffLines(was, now, clean) : []),
+  ...(asked.path === undefined ? [] : [valueLine(d, asked.path, clean)]),
+  ...(asked.shape ? shapeLines(d) : []),
 ];
-
-/** Each place two JSON values differ, by its path, an element of a list against the one of its index. */
-function differences(was: unknown, now: unknown, at: string, key: PathKey | undefined): Differs[] {
-  if (Array.isArray(was) && Array.isArray(now))
-    return Array.from({ length: Math.max(was.length, now.length) }, (_, i) =>
-      differences(was[i], now[i], `${at}[${i}]`, i),
-    ).flat();
-  if (isObject(was) && isObject(now))
-    return [...new Set([...Object.keys(was), ...Object.keys(now)])].flatMap((k) =>
-      differences(was[k], now[k], `${at}.${k}`, k),
-    );
-  return JSON.stringify(was) === JSON.stringify(now) ? [] : [{ at, key, was, now }];
-}
-type Differs = { at: string; key: PathKey | undefined; was: unknown; now: unknown };
-
-const queryOf = (e: NetworkEntry) => {
-  try {
-    return Object.fromEntries(new URL(e.url ?? '').searchParams);
-  } catch {
-    return {};
-  }
-};
-const placeOf = (e: NetworkEntry) => `${e.method ?? 'GET'} ${(e.url ?? '').split('?')[0] ?? ''}`;
-
-/**
- * What differs between two requests, the earlier first: their address and status, their queries, and their bodies by
- * path where both are JSON. A few lines stand for two bodies that need not be read.
- */
-export function diffLines(was: Whole, now: Whole, clean: Clean) {
-  const all: Differs[] = [
-    ...differences(placeOf(was.e), placeOf(now.e), 'address', undefined),
-    ...differences(was.e.status, now.e.status, 'status', undefined),
-    ...differences(queryOf(was.e), queryOf(now.e), 'request.query', undefined),
-  ];
-  const notes: string[] = [];
-  for (const side of SIDES) {
-    const [a, b] = [bodyOf(was.d, side), bodyOf(now.d, side)];
-    const [ja, jb] = [jsonOf(a), jsonOf(b)];
-    if (ja && jb) all.push(...differences(ja.value, jb.value, side, undefined));
-    else if (a !== b)
-      notes.push(
-        `${side} body: differs, ${a === undefined ? 'none' : `${a.length} characters`} → ${b === undefined ? 'none' : `${b.length} characters`}, not both JSON`,
-      );
-  }
-  const lines = all
-    .slice(0, MAX_DIFFS)
-    .map((x) => `${x.at}: ${shown(x.key, x.was, clean)} → ${shown(x.key, x.now, clean)}`);
-  const id = (e: NetworkEntry) => e.id ?? 0;
-  return [
-    `${id(was.e)} → ${id(now.e)}: ${all.length + notes.length === 0 ? 'no difference in address, status, query or bodies' : `${all.length + notes.length} differ`}`,
-    ...lines,
-    ...(all.length > MAX_DIFFS ? [`${all.length - MAX_DIFFS} more differ`] : []),
-    ...notes,
-  ];
-}

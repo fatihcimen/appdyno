@@ -21,6 +21,7 @@
 - The Network window now hides credentials quoted in the reason a request failed.
 - Network rows now tell requests of one path apart: the query values that differ, the GraphQL operation and its errors, or the reason no answer came. The Type column fills in for a HAR file without opening each request.
 - The Network window now says when an open HAR file is cut short.
+- Comparing two requests no longer says that nothing differs when only part of a body was saved, in the Network window or in `read` with `diff`. It says which body was not compared whole.
 - A request that timed out now shows how long it waited, in its row as in its details. The row used to show a dash.
 - With a request open in a narrow Network window, the list now gives its room to the path: the Type column steps aside and times are shown to the second. The stripes end with the last request.
 - A device's window no longer stays black while it connects. A card says so from the start, and after 8 seconds offers **Try Again**.

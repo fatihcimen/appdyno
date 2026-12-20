@@ -105,7 +105,8 @@ export { cleanHeaders, CUT_SHORT, harEntries, harIds, harRequest } from './netwo
 export { openHar } from './network-har-file.js';
 export { GRAPHQL_ERRORS, heardOperations } from './network-graphql.js';
 export { harFind } from './network-har-find.js';
-export { diffLines, shapeOf } from './network-body.js';
+export { shapeOf } from './network-body.js';
+export { diffLines } from './network-diff.js';
 export { answerWatches } from './watch.js';
 export {
   MARKS,

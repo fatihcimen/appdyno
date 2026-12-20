@@ -3,6 +3,7 @@ import { partLines } from './network-body.js';
 import { byOwnProxy, type Capture } from './network-capture.js';
 import { checkedIn, type Detail, type HowMany } from './network-check.js';
 import { harAgain } from './network-har-again.js';
+import { diffLines } from './network-diff.js';
 import { openHar } from './network-har-file.js';
 import { saveHar, savePath } from './network-save.js';
 import type { Policy } from './policy.js';
@@ -56,7 +57,10 @@ export async function readOne(
   if (diff !== undefined && !other) throw new ToolError(`no request ${diff}`, 'NOT_FOUND');
   const was =
     other && diff !== undefined ? { e: shownOf(other), d: await detail(diff) } : undefined;
-  const parts = partLines({ e: shown, d }, { path, shape }, was, clean);
+  const parts = [
+    ...partLines(d, { path, shape }, clean),
+    ...(was ? diffLines(was, { e: shown, d }, clean) : []),
+  ];
   const to = await saved();
   const lines = [line(shown, true), ...parts];
   return reply([...lines, ...(to ? [to] : [])].join('\n'), {

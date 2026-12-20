@@ -21,6 +21,7 @@
 - Ağ penceresi, bir isteğin başarısızlık nedeninde geçen kimlik bilgilerini artık gizliyor.
 - Ağ listesindeki satırlar aynı yola giden istekleri artık ayırıyor: sorgunun farklı değerleri, GraphQL işlemi ve hataları ya da yanıtın neden gelmediği satırda yazıyor. HAR dosyalarında Tür sütunu, istekler tek tek açılmadan doluyor.
 - Ağ penceresi, açılan HAR dosyası yarım kalmışsa bunu artık belirtiyor.
+- İki istek karşılaştırılırken bir gövdenin yalnızca bir bölümü kayıtlıysa artık "fark yok" denmiyor; hangi gövdenin bütün olarak karşılaştırılmadığı yazıyor. Bu, `diff` ile `read` için de geçerli.
 - Zaman aşımına uğrayan bir isteğin ne kadar beklediği artık ayrıntıda olduğu gibi satırında da yazıyor. Önceden satırda yalnızca tire vardı.
 - Dar bir Ağ penceresinde bir istek açıkken liste yerini artık yola bırakıyor: Tür sütunu çekiliyor, saatler saniyeye kadar yazılıyor. Satır şeritleri son istekte bitiyor.
 - Cihaz penceresi bağlanırken artık siyah kalmıyor. Bir kart baştan bağlandığını söylüyor, 8 saniye sonra da **Yeniden Dene** düğmesini gösteriyor.

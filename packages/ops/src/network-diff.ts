@@ -1,0 +1,101 @@
+import type { NetworkDetail, NetworkEntry } from '@appdyno/core';
+import { jsonOf, type PathKey } from '@appdyno/flows';
+import { isObject, shown, SIDES, type Clean, type Side } from './network-body.js';
+import { bodyOf } from './network-check.js';
+
+/** The lines a comparison gives: the rest are counted. */
+const MAX_DIFFS = 20;
+
+type Whole = { e: NetworkEntry; d: NetworkDetail | undefined };
+type Part = 'address' | 'status' | 'query' | Side;
+type Differs = { in: Part; at: string; key: PathKey | undefined; was: unknown; now: unknown };
+
+/** Each place two JSON values of a part differ, by its path, an element of a list against the one of its index. */
+function differences(part: Part, was: unknown, now: unknown, at = '', key?: PathKey): Differs[] {
+  if (Array.isArray(was) && Array.isArray(now))
+    return Array.from({ length: Math.max(was.length, now.length) }, (_, i) =>
+      differences(part, was[i], now[i], `${at}[${i}]`, i),
+    ).flat();
+  if (isObject(was) && isObject(now))
+    return [...new Set([...Object.keys(was), ...Object.keys(now)])].flatMap((k) =>
+      differences(part, was[k], now[k], `${at}.${k}`, k),
+    );
+  return JSON.stringify(was) === JSON.stringify(now) ? [] : [{ in: part, at, key, was, now }];
+}
+
+const queryOf = (e: NetworkEntry) => {
+  try {
+    return Object.fromEntries(new URL(e.url ?? '').searchParams);
+  } catch {
+    return {};
+  }
+};
+const placeOf = (e: NetworkEntry) => `${e.method ?? 'GET'} ${(e.url ?? '').split('?')[0] ?? ''}`;
+const sizeOf = (d: NetworkDetail | undefined, side: Side) =>
+  side === 'request' ? d?.requestBodySize : d?.responseBodySize;
+
+/**
+ * Two bodies that are not both JSON: `unlike`, or `unsure` where they are alike in what was kept of each and more of
+ * them was not. `was` and `now` are the text kept, the sizes what each was whole.
+ */
+type Bodies = {
+  side: Side;
+  unlike: boolean;
+  was: string | undefined;
+  now: string | undefined;
+  sizes: [number | undefined, number | undefined];
+};
+
+/**
+ * What differs between two requests, the earlier first: their address and status, their queries, and their bodies by
+ * path where both are JSON, as whole ones where they are not.
+ */
+function compared(was: Whole, now: Whole) {
+  const places: Differs[] = [
+    ...differences('address', placeOf(was.e), placeOf(now.e)),
+    ...differences('status', was.e.status, now.e.status),
+    ...differences('query', queryOf(was.e), queryOf(now.e)),
+  ];
+  const bodies: Bodies[] = [];
+  for (const side of SIDES) {
+    const [a, b] = [bodyOf(was.d, side), bodyOf(now.d, side)];
+    const [ja, jb] = [jsonOf(a), jsonOf(b)];
+    if (ja && jb) {
+      places.push(...differences(side, ja.value, jb.value));
+      continue;
+    }
+    const sizes: Bodies['sizes'] = [sizeOf(was.d, side), sizeOf(now.d, side)];
+    const unlike = a !== b || (sizes[0] ?? 0) !== (sizes[1] ?? 0);
+    if (unlike || (sizes[0] ?? 0) > Buffer.byteLength(a ?? ''))
+      bodies.push({ side, unlike, was: a, now: b, sizes });
+  }
+  return { places, bodies };
+}
+
+/** A line of two bodies that are not both JSON. */
+function bodyLine({ side, unlike, was, now, sizes: [a = 0, b = 0] }: Bodies) {
+  const chars = (text: string | undefined) =>
+    text === undefined ? 'none' : `${text.length} characters`;
+  if (was !== now) return `${side} body: differs, ${chars(was)} → ${chars(now)}, not both JSON`;
+  if (unlike) return `${side} body: differs, ${a} B → ${b} B, past what was kept`;
+  return was === undefined
+    ? `${side} body: no text of its ${a} B was kept, so it is not compared`
+    : `${side} body: the first ${Buffer.byteLength(was)} of ${a} B were kept, the rest is not compared`;
+}
+
+/** What differs between two requests in a few lines, which stand for two bodies that need not be read. */
+export function diffLines(was: Whole, now: Whole, clean: Clean) {
+  const { places, bodies } = compared(was, now);
+  const count = places.length + bodies.filter((b) => b.unlike).length;
+  const none = bodies.length > 0 ? 'what was kept' : 'address, status, query or bodies';
+  const at = (x: Differs) => `${x.in === 'query' ? 'request.query' : x.in}${x.at}`;
+  const id = (e: NetworkEntry) => e.id ?? 0;
+  return [
+    `${id(was.e)} → ${id(now.e)}: ${count === 0 ? `no difference in ${none}` : `${count} differ`}`,
+    ...places
+      .slice(0, MAX_DIFFS)
+      .map((x) => `${at(x)}: ${shown(x.key, x.was, clean)} → ${shown(x.key, x.now, clean)}`),
+    ...(places.length > MAX_DIFFS ? [`${places.length - MAX_DIFFS} more differ`] : []),
+    ...bodies.map(bodyLine),
+  ];
+}
