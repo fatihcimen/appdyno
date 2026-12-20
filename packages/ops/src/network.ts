@@ -261,10 +261,6 @@ export function networkOps(ctx: ServerContext) {
         const { strict, has, timeoutMs, from, unmatched, path, shape, diff, rule, edit, ...more } =
           given;
         const { absent, count, ...asked } = more;
-        const s = await ctx.session();
-        const serial = s.device.serial;
-        const now = captures.read(serial);
-        const target = app ?? s.appId;
         if (asked.status && !STATUS.test(asked.status))
           throw new ToolError(
             `status: 404, 4xx or failed, not ${asked.status}`,
@@ -290,6 +286,23 @@ export function networkOps(ctx: ServerContext) {
             'id goes with read: a check looks for a request by contains, method, status and has',
             'INVALID_ARGUMENT',
           );
+        const setsOnly = () => {
+          if (strict !== undefined && !SETS.includes(action))
+            throw new ToolError('strict goes with start, mock or throttle', 'INVALID_ARGUMENT');
+          if (action !== 'mock' && (from ?? unmatched ?? rule) !== undefined)
+            throw new ToolError('from, unmatched and rule go with mock', 'INVALID_ARGUMENT');
+        };
+        // a client names the file, and what it holds comes back in the answer: no device has a part in it
+        if (har && (action === 'read' || action === 'check')) {
+          setsOnly();
+          if (has !== undefined)
+            throw new ToolError("has reads a capture's bodies, not a file's", 'INVALID_ARGUMENT');
+          return readHar(ctx, har, { action, id, absent, count }, asked, answers);
+        }
+        const s = await ctx.session();
+        const serial = s.device.serial;
+        const now = captures.read(serial);
+        const target = app ?? s.appId;
         if (action === 'release') return release(s, ctx.policy, now, id, edit, clean);
         if (action === 'send') return sendAgain(s, ctx.policy, now, { id, edit }, clean);
         if (action === 'paths') {
@@ -297,10 +310,7 @@ export function networkOps(ctx: ServerContext) {
           const t = ways.map((p) => `${p.via}: ${p.sees ?? `no: ${String(p.refused)}`}`).join('\n');
           return reply(clean(t), { paths: ways });
         }
-        if (strict !== undefined && !SETS.includes(action))
-          throw new ToolError('strict goes with start, mock or throttle', 'INVALID_ARGUMENT');
-        if (action !== 'mock' && (from ?? unmatched ?? rule) !== undefined)
-          throw new ToolError('from, unmatched and rule go with mock', 'INVALID_ARGUMENT');
+        setsOnly();
         if (action === 'mock' || action === 'throttle') {
           const left = await apartFromRules(s, now, (c, end) => answer(s, c, end, asked, c.via));
           return setting(
@@ -384,12 +394,6 @@ export function networkOps(ctx: ServerContext) {
         if (action === 'stop') {
           if (!now) throw new ToolError(`no capture runs on ${serial}`, 'NOT_FOUND');
           return stopped(s, now, asked, answers);
-        }
-        // a client names the file, and what it holds comes back in the answer
-        if (har) {
-          if (has !== undefined)
-            throw new ToolError("has reads a capture's bodies, not a file's", 'INVALID_ARGUMENT');
-          return readHar(s, ctx.policy, now, har, { action, id, absent, count }, asked, answers);
         }
         if (!now)
           throw new ToolError(

@@ -1,12 +1,12 @@
 import { fits, line, type Asked, type networkAnswers } from './network-answer.js';
 import { partLines } from './network-body.js';
-import { byOwnProxy, type Capture } from './network-capture.js';
+import type { ServerContext } from './context.js';
+import { byOwnProxy, captures, type Capture } from './network-capture.js';
 import { checkedIn, type Detail, type HowMany } from './network-check.js';
 import { harAgain } from './network-har-again.js';
 import { diffLines } from './network-diff.js';
 import { openHar } from './network-har-file.js';
 import { saveHar, savePath } from './network-save.js';
-import type { Policy } from './policy.js';
 import type { Session } from './session.js';
 import { reply, ToolError } from './tool.js';
 import { readInside } from './writes.js';
@@ -71,22 +71,36 @@ export async function readOne(
   });
 }
 
+/** A capture whose traffic goes through a proxy a person runs, which is that proxy's to export. */
+const byTheirs = (c: Capture | undefined) => (c?.via === 'proxy' && !byOwnProxy(c) ? c : undefined);
+
+/**
+ * When the capture began that a file may be the export of: on the device in use, else on the only one there is. A file
+ * needs no device: none is opened for it, none is looked for where no such capture is kept, and none found changes nothing.
+ */
+async function exportedSince(ctx: ServerContext) {
+  const known = ctx.selected;
+  if (known !== undefined) return byTheirs(captures.read(known))?.since;
+  // a pool name is asked for no device either: that would lease one
+  if (ctx.options.device !== undefined || !captures.all().some(byTheirs)) return undefined;
+  const only = await ctx.defaultSerial().catch(() => undefined);
+  return only === undefined ? undefined : byTheirs(captures.read(only))?.since;
+}
+
 /**
  * A read or a check of a HAR file: its list, the line of one request by its place from 0, or whether it holds what
  * was asked for. A file is whole as it stands, and nothing of it is waited for. Where a person's own proxy captures
  * for the device, the file is that proxy's export, and what came before the capture is left out.
  */
 export async function readHar(
-  s: Session,
-  policy: Policy,
-  now: Capture | undefined,
+  ctx: ServerContext,
   har: string,
   { action, id, absent, count }: { action: 'read' | 'check'; id?: number | undefined } & HowMany,
   asked: Asked,
   answers: Answers,
 ) {
-  const file = readInside(policy, har);
-  const to = asked.save === undefined ? undefined : savePath(policy, asked.save, file);
+  const file = readInside(ctx.policy, har);
+  const to = asked.save === undefined ? undefined : savePath(ctx.policy, asked.save, file);
   const { entries: all, named, lacks } = await openHar(file);
   const save = async (some: NetworkEntry[]) => {
     if (to === undefined) return undefined;
@@ -111,7 +125,7 @@ export async function readHar(
     ];
     return reply(t.join('\n'), { entries: [shown], source: har, ...(saved && { saved }) });
   }
-  const since = now?.via === 'proxy' && !byOwnProxy(now) ? now.since : undefined;
+  const since = await exportedSince(ctx);
   const entries = all.filter(
     (e) => since === undefined || e.at === undefined || !(Date.parse(e.at) < since),
   );
@@ -134,7 +148,7 @@ export async function readHar(
   const note = [part, from].filter(Boolean).join('; ');
   const saved = await save(entries.filter((e) => fits(answers.shownOf(e), asked)));
   return answers.answer(
-    s,
+    undefined,
     undefined,
     { entries, named, ...(note && { note }) },
     { ...asked, save: undefined },

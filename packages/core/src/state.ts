@@ -5,6 +5,7 @@ import {
   fsyncSync,
   mkdirSync,
   openSync,
+  readdirSync,
   readFileSync,
   renameSync,
   rmdirSync,
@@ -131,6 +132,12 @@ export function deviceState<T>(folder: string, schema: Parser<T>) {
   const fileOf = (serial: string) => deviceStateFile(folder, serial);
   return {
     read: (serial: string) => readState(fileOf(serial), schema),
+    /** What is kept of every device. */
+    all(): T[] {
+      const dir = join(stateDir(), folder);
+      const files = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.json')) : [];
+      return files.flatMap((f) => readState(join(dir, f), schema) ?? []);
+    },
     // what the schema would not read back is refused here, not lost silently at the next read
     write: (serial: string, value: T) => writeState(fileOf(serial), schema.parse(value)),
     update: (serial: string, change: (now: T | undefined) => T | undefined) =>

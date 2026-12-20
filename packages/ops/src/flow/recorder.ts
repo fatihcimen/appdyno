@@ -311,9 +311,10 @@ export function flowRecorder(ctx: ServerContext) {
       return {
         ...op,
         handler: async (args): Promise<ToolResult> => {
-          // no device: the op itself says what is wrong; Metro needs none, so none is opened for it
+          // no device: the op itself says what is wrong; Metro and a HAR file need none, so none is opened for them
           const s =
-            op.name === 'inspect_app' && String(args.action).startsWith('rn_')
+            (op.name === 'inspect_app' && String(args.action).startsWith('rn_')) ||
+            (op.name === 'capture_network' && args.har !== undefined)
               ? undefined
               : await (
                   op.name === 'launch_app'

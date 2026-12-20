@@ -314,7 +314,8 @@ export function networkAnswers(ctx: ServerContext) {
   };
 
   const answer = async (
-    s: Session,
+    /** None for a file, which names its own and is saved by its reader. */
+    s: Session | undefined,
     c: Capture | undefined,
     { entries, note, unseen, unread, ...file }: NetworkAnswer & Pick<Partial<HarFile>, 'named'>,
     asked: Asked,
@@ -323,7 +324,7 @@ export function networkAnswers(ctx: ServerContext) {
     /** The capture ended with this answer: what ended with it comes first. */
     stopped = false,
   ) => {
-    saved ??= await exportHar(s, c, entries, asked);
+    saved ??= s && (await exportHar(s, c, entries, asked));
     const limit = asked.limit ?? DEFAULT_ENTRIES;
     // a socket or a stream is listed open, as its messages come while it is; what a filter leaves of them, `hits`
     const held = entries
@@ -339,7 +340,7 @@ export function networkAnswers(ctx: ServerContext) {
     const sifted = asked.contains ?? asked.method ?? asked.status ?? asked.among;
     const folded = sifted === undefined && hits.some((e) => e.url);
     const named = folded
-      ? (file.named ?? (await operations(s.device.serial, c, hits, detailOf(s, c))))
+      ? (file.named ?? (s && (await operations(s.device.serial, c, hits, detailOf(s, c)))))
       : undefined;
     const all = folded ? compactList(hits, (e) => line(e, true), howOf, named) : [];
     const { kept, dropped } = folded
