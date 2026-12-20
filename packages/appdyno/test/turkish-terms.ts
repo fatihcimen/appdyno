@@ -17,9 +17,3 @@ export const KEPT_IN_ENGLISH = [
   'simulator',
   'emulator',
 ];
-
-/** The two headings of the hub's groups, plurals a person reads alone: no other word of the window leaves the terms. */
-export const TURKISH_HEADINGS = new Map([
-  ['Simulators', 'Simülatörler'],
-  ['Emulators', 'Emülatörler'],
-]);
