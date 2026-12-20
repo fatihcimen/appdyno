@@ -15,6 +15,8 @@
 - `appdyno test --replay-network` now refuses a recording in which one request got different answers in turn, such as 401 and then 201. It used to give the last answer from the start, so a run could pass without the first. The message names each request; a `mock` line at the start of the flow sets its answer. `mock from=` still gives the last answer, and now names the requests whose earlier answers differed.
 - `appdyno test merge` now fails when a shard stopped before all its files ran, or when no shard ran a file. Both used to pass. Where an earlier version recorded a shard, the verdict reads `PASS, but may be incomplete`. A run that is killed leaves a FAIL in `run.json`, with the files it had left.
 - The run page no longer says "All passed" for a run that is incomplete, inconclusive or failed by `--fail-on-flaky`. It says which, and why. The page's title, JUnit and the verdict now agree.
+- The Network window goes by the name of the HAR file open in it, and **Close HAR** brings the app's requests back. It no longer shows the notice of an earlier capture over the file. An item that does nothing now says why.
+- A capture stopped in the Network window can still copy its requests as cURL, `fetch` and URLSession. That needed a capture that runs.
 
 ## 1.6.0 - 2026-12-19
 

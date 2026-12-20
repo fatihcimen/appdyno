@@ -56,7 +56,7 @@ static NSString *const kBodiesKept = @"networkBodies";
   if (item.action == @selector(openDocument:)) return YES;
   NSString *name = item.identifier;
   // a row's menu acts on the row it opened on; the menu bar's on the request chosen
-  if ([MVNetworkDeedNames() containsObject:name]) return MVNetworkDeedValid(item, [self allows:name on:item.menu == _list.rowMenu ? _menuKey : _list.selected.key], _real);
+  if ([MVNetworkDeedNames() containsObject:name]) return MVNetworkDeedValid(item, [self whyOff:name on:item.menu == _list.rowMenu ? _menuKey : _list.selected.key], _real);
   BOOL on = [name isEqual:@"networkReal"] ? _real : [name isEqual:@"networkByTime"] ? !_list.byHost
                                                                                     : [name isEqual:@"networkByHost"] && _list.byHost;
   item.state = on ? NSControlStateValueOn : NSControlStateValueOff;
@@ -149,24 +149,28 @@ static NSString *const kBodiesKept = @"networkBodies";
   [self showDetail:nil];
 }
 
-/// A deed on a request listed, or held in a window of its own: off where it needs a capture that runs, a request and
-/// not a socket, one that was answered, or two chosen to compare.
-- (BOOL)allows:(NSString *)name on:(nullable NSString *)key {
-  return [self allows:name entry:[self entryOf:key] ?: [self openedEntry:key]];
+/// Why a deed on a request listed, or held in a window of its own, is off, or nil where it acts. One place decides it
+/// for the card's Actions, a row's menu, the menu bar and its keys, so that none offers what another refuses.
+- (nullable NSString *)whyOff:(NSString *)name on:(nullable NSString *)key {
+  return [self whyOff:name entry:[self entryOf:key] ?: [self openedEntry:key]];
 }
 
 /// The same, of a request already found: a row's are asked as each row is made, of thousands listed.
-- (BOOL)allows:(NSString *)name entry:(nullable NSDictionary *)e {
-  if (!e) return NO;
+- (nullable NSString *)whyOff:(NSString *)name entry:(nullable NSDictionary *)e {
   // what is compared is read from the parts a capture or a file keeps
-  if ([name isEqual:@"networkCompare"]) return _list.selectedKeys.count == 2 && _keeps;
-  if ([@[@"networkRequestWindow", @"networkCopyUrl", @"networkOnlyHost"] containsObject:name]) return YES;
+  if ([name isEqual:@"networkCompare"]) return _list.selectedKeys.count != 2 ? @"Choose two requests to compare" : _keeps ? nil
+                                                                                                                          : @"Their headers and bodies were not kept";
+  if (!e) return @"Choose a request first";
+  if ([@[@"networkRequestWindow", @"networkCopyUrl", @"networkOnlyHost"] containsObject:name]) return nil;
+  if (_har) return kHarOnly;
   // a host passed unread has no request to copy or answer to make a rule of
-  if (!self.probing || [e[@"how"] isEqual:@"passed"]) return NO;
-  BOOL socket = [e[@"kind"] isKindOfClass:NSString.class];
-  if ([name isEqual:@"networkMockFrom"]) return !socket;
-  if ([name isEqual:@"networkRepeat"] || [name isEqual:@"networkEditRepeat"]) return !socket && ![e[@"inFlight"] boolValue];
-  return YES;
+  if ([e[@"how"] isEqual:@"passed"]) return @"Only its host was seen";
+  BOOL copies = [@[@"networkCurl", @"networkFetch", @"networkUrlSession"] containsObject:name];
+  // a capture kept past its stop holds each request whole; a rule, or one sent again, needs the capture itself
+  if (!self.probing) return copies && _kept ? nil : @"This needs a capture that runs";
+  BOOL repeats = [name isEqual:@"networkRepeat"] || [name isEqual:@"networkEditRepeat"];
+  if ((repeats || [name isEqual:@"networkMockFrom"]) && [e[@"kind"] isKindOfClass:NSString.class]) return @"A WebSocket or a stream cannot be sent again or mocked";
+  return repeats && [e[@"inFlight"] boolValue] ? @"It has not been answered yet" : nil;
 }
 
 - (void)act:(NSString *)name on:(nullable NSString *)key {
@@ -176,7 +180,7 @@ static NSString *const kBodiesKept = @"networkBodies";
 /// What is done to one request, by the name the parent takes it by, or here where the window can do it alone: its
 /// address copied, the list narrowed to its host, the request in a window of its own, and the two chosen compared.
 - (void)act:(NSString *)name on:(nullable NSString *)key in:(nullable NSWindow *)window {
-  if (![self allows:name on:key]) return;
+  if ([self whyOff:name on:key]) return;
   NSDictionary *e = [self entryOf:key] ?: [self openedEntry:key];
   NSURL *url = [NSURL URLWithString:[e[@"url"] description] ?: @""];
   if ([name isEqual:@"networkRequestWindow"]) return [self openRequest:key];
@@ -208,11 +212,11 @@ static NSString *const kBodiesKept = @"networkBodies";
   NSString *key = row.key;
   NSDictionary *e = row.entry ?: [self entryOf:key];
   for (NSString *name in MVNetworkDeedNames())
-    if ([self allows:name entry:e]) [actions addObject:[[NSAccessibilityCustomAction alloc] initWithName:MVNetworkDeedTitle(name, _real)
-                                                                                                 handler:^BOOL {
-                                                                                                   [weak act:name on:key];
-                                                                                                   return YES;
-                                                                                                 }]];
+    if (![self whyOff:name entry:e]) [actions addObject:[[NSAccessibilityCustomAction alloc] initWithName:MVNetworkDeedTitle(name, _real)
+                                                                                                  handler:^BOOL {
+                                                                                                    [weak act:name on:key];
+                                                                                                    return YES;
+                                                                                                  }]];
   return actions;
 }
 

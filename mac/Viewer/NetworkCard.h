@@ -76,7 +76,7 @@ NSString *MVNetworkMeasured(NSDictionary *timings);
 - (void)showEntry:(NSDictionary *)entry;
 /// A deed of its Actions was chosen, by its name; and whether one acts now, as the pane says.
 @property(nonatomic, copy, nullable) void (^onDeed)(NSString *name);
-@property(nonatomic, copy, nullable) BOOL (^allows)(NSString *name);
+@property(nonatomic, copy, nullable) NSString *_Nullable (^whyOff)(NSString *name);
 /// Real values show, which a copy's words say.
 @property(nonatomic) BOOL real;
 /// What acts on a capture is off while none runs, with why: the capture ended where `why` is nil.

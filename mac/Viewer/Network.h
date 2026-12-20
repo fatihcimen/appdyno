@@ -135,7 +135,7 @@ NSArray<NSString *> *MVNetworkTypeWords(void);
 NSArray<NSString *> *MVNetworkDeedNames(void);
 NSMenu *MVNetworkDeedsMenu(NSString *title, id _Nullable target, SEL action);
 NSString *MVNetworkDeedTitle(NSString *name, BOOL real);
-BOOL MVNetworkDeedValid(NSMenuItem *item, BOOL allowed, BOOL real);
+BOOL MVNetworkDeedValid(NSMenuItem *item, NSString *_Nullable whyOff, BOOL real);
 /// The Network window's own items in a menu bar while it is key, and out of it as it is not: the Network menu, of each
 /// deed aimed at `target`, which takes `deedChosen:`, `menuChosen:` and `fileChosen:`, then More's and a JSON tree's
 /// copies; and in File, Save HAR….
@@ -173,8 +173,8 @@ NSSearchField *MVNetworkMessagesFind(id target, SEL action);
 - (void)forget;
 /// A deed of its Actions was chosen, by its name, or its messages are asked for: `networkCurl`, `networkMessages`.
 @property(nonatomic, copy, nullable) void (^onAct)(NSString *name);
-/// Whether a deed of its Actions acts on the request it shows now, as the pane says.
-@property(nonatomic, copy, nullable) BOOL (^allows)(NSString *name);
+/// Why a deed of its Actions does not act on the request it shows now, as the pane says; nil where it does.
+@property(nonatomic, copy, nullable) NSString *_Nullable (^whyOff)(NSString *name);
 /// A request a rule holds: its parts as the parent gives them, to edit; and what it is let go with, or failed by.
 - (void)showHeld:(NSDictionary *)held;
 @property(nonatomic, copy, nullable) void (^onHeld)(NSDictionary *control);
@@ -240,8 +240,9 @@ NSSearchField *MVNetworkMessagesFind(id target, SEL action);
 /// Whether its summary shows in the Inspector: the pane reads the device while that or its window shows.
 @property(nonatomic) BOOL summaryShown;
 - (void)watchAgain;
-/// The toolbar's items where what they hold stands.
+/// The toolbar's items where what they hold stands; and the window's title, by what its list is of.
 - (void)showBar;
+- (void)nameHome;
 @end
 
 /// The Network pane's place in the Inspector: how the capture stands, the latest requests, and the way to the window

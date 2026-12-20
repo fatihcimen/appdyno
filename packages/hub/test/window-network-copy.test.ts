@@ -118,6 +118,19 @@ describe('a request copied from the Network pane', () => {
     await p.network.end();
   });
 
+  it('from a capture this window stopped as from one that runs, with nothing hidden given back', async () => {
+    const p = await pane();
+    const running = await copied(p, { name: 'networkCurl', id: 0 });
+    p.control({ name: 'networkStop' });
+    await expect.poll(() => p.last('kept')).toBe(true);
+    for (const real of [false, true]) {
+      const kept = await copied(p, { name: 'networkCurl', id: 0, ...(real && { real }) });
+      expect(kept).toBe(running);
+      for (const secret of SECRETS) expect(kept).not.toContain(secret);
+    }
+    await p.network.end();
+  });
+
   it("writes what each form's strings cannot hold as they are in that form's own way", () => {
     const body = 'it\'s "quoted", a \\ back\nand a tab\t\u0001';
     const sent = { method: 'PUT', url: 'https://a.test/x', headers: [], body };

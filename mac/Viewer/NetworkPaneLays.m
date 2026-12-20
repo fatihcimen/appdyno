@@ -28,11 +28,11 @@ static void stand(NSView *view, NSStackView *stack, NSUInteger at, BOOL wide) {
   [_sections setCount:any || probe ? MVCount(_total) : nil at:0];
   [_sections setCount:_rulesSaid.count ? MVCount(_rulesSaid.count) : nil at:1];
   // Start stands in the card while nothing has been captured, with the way where the device has more than one; then in
-  // the capture's row, as Stop, and as Start again beside the list a capture left; as Close beside a HAR's, on any device
+  // the capture's row, as Stop, and as Start again beside the list a capture left; a HAR's has Close HAR in its place
   stand(_go, starts ? _cardRows : _captureRow, starts ? NSUIntegerMax : 0, starts);
-  _go.title = MVWord(_har ? @"Close" : _capturing ? @"Stop"
-                                                  : @"Start");
-  _go.hidden = !_capturing && !_ways.count && !_har;
+  _go.title = MVWord(_capturing ? @"Stop" : @"Start");
+  _go.hidden = _har || (!_capturing && !_ways.count);
+  _shut.hidden = !_har;
   // a pop-up or a box stands in the pane once it first shows: hidden, its first layout, SwiftUI's, held the pane's first show
   _way.hidden = _capturing || _har || _ways.count < 2;
   if (!_way.hidden) stand(_way, starts ? _cardRows : _captureRow, starts ? 2 : NSUIntegerMax, starts);
@@ -62,7 +62,9 @@ static void stand(NSView *view, NSStackView *stack, NSUInteger at, BOOL wide) {
   // the list is the latest of more; and what a capture that ended can no longer do, with why
   NSMutableArray<NSString *> *notes = [NSMutableArray array];
   if (_cutSays) [notes addObject:_cutSays];
-  if (left && _wasProbe) [notes addObject:MVWord(@"The capture has ended. Its requests can still be searched; copying, mocking and saving need a capture that runs.")];
+  // a HAR's list is the file's, whatever the capture under it came to
+  BOOL over = left && _wasProbe && !_har;
+  if (over) [notes addObject:MVWord(_kept ? @"The capture has ended, and this window keeps it: read, copy and save its requests until another starts." : @"The capture has ended. Its requests can still be searched; copying, mocking and saving need a capture that runs.")];
   if (any && !_list.rows.count) [notes addObject:MVWord(@"No request here matches the filter.")];
   _note.stringValue = [notes componentsJoinedByString:@"\n"];
   _note.hidden = _onRules || !notes.count;
@@ -73,8 +75,9 @@ static void stand(NSView *view, NSStackView *stack, NSUInteger at, BOOL wide) {
   // and a HAR is opened from it wherever the pane is
   _more.hidden = NO;
   _more.enabled = YES;
-  if (!probe) _more.toolTip = left && _wasProbe ? MVWord(@"The capture ended: search still works; copy, mock and save need it running") : MVWord(@"More");
+  if (!probe) _more.toolTip = over && !_kept ? MVWord(@"The capture ended: search still works; copy, mock and save need it running") : MVWord(@"More");
   [self showBar];
+  [self nameHome];
   [_side showPane];
 }
 

@@ -265,4 +265,5 @@ void MVCheckNetworkMessages(MVWindow *window, MVNetworkPane *pane, NSMutableArra
   checkFits();
   // a HAR file a person opens, after a capture by appdyno's proxy: it takes the list over a capture that runs
   MVCheckNetworkHar(window, pane, sent);
+  MVCheckNetworkSource(pane, sent);
 }

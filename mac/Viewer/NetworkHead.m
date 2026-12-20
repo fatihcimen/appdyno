@@ -89,7 +89,7 @@ static NSTextField *wrapping(MVStyle style, NSInteger most, NSLineBreakMode cut)
 }
 
 - (BOOL)validateMenuItem:(NSMenuItem *)item {
-  return MVNetworkDeedValid(item, self.allows && self.allows(item.identifier), _real);
+  return MVNetworkDeedValid(item, self.whyOff ? self.whyOff(item.identifier) : @"", _real);
 }
 
 /// While no capture runs, what reads or acts on one is off in Actions, and the pull-down says why under the pointer.

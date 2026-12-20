@@ -31,9 +31,9 @@ static const double kWide = 640, kTall = 720, kLeastWide = 480, kLeastTall = 420
     _card.onAct = ^(NSString *name) {
       [weak act:name];
     };
-    _card.allows = ^BOOL(NSString *name) {
+    _card.whyOff = ^NSString *(NSString *name) {
       MVNetworkRequestWindow *own = weak;
-      return ![name isEqual:@"networkRequestWindow"] && [own.pane allows:name on:own.key];
+      return [name isEqual:@"networkRequestWindow"] || !own.pane ? @"It is open in this window" : [own.pane whyOff:name on:own.key];
     };
     NSWindowStyleMask style = NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable | NSWindowStyleMaskResizable;
     _window = [[MVOffscreenWindow alloc] initWithContentRect:NSMakeRect(0, 0, kWide, kTall) styleMask:style backing:NSBackingStoreBuffered defer:YES];
@@ -117,7 +117,7 @@ static const double kWide = 640, kTall = 720, kLeastWide = 480, kLeastTall = 420
 
 - (BOOL)validateMenuItem:(NSMenuItem *)item {
   if (![MVNetworkDeedNames() containsObject:item.identifier]) return [_pane validateMenuItem:item];
-  return MVNetworkDeedValid(item, _card.allows(item.identifier), _pane.real);
+  return MVNetworkDeedValid(item, _card.whyOff(item.identifier), _pane.real);
 }
 
 /// Let go of once its window has closed, not while it closes.

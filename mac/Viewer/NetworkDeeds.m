@@ -75,7 +75,9 @@ NSMenu *MVNetworkDeedsMenu(NSString *title, id _Nullable target, SEL action) {
   return menu;
 }
 
-BOOL MVNetworkDeedValid(NSMenuItem *item, BOOL allowed, BOOL real) {
+/// An item that does nothing now says why under the pointer, as the pane does: greyed alone, it read as broken.
+BOOL MVNetworkDeedValid(NSMenuItem *item, NSString *_Nullable whyOff, BOOL real) {
   if (deedNamed(item.identifier)) item.title = MVNetworkDeedTitle(item.identifier, real);
-  return allowed;
+  item.toolTip = whyOff ? MVWord(whyOff) : nil;
+  return !whyOff;
 }

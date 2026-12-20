@@ -180,9 +180,9 @@ static const double kWellRound = 9, kWellInset = 10, kWordsWide = 360;
   ]];
 }
 
-- (void)setAllows:(nullable BOOL (^)(NSString *))allows {
-  _allows = [allows copy];
-  _top.allows = allows;
+- (void)setWhyOff:(NSString *_Nullable (^_Nullable)(NSString *))whyOff {
+  _whyOff = [whyOff copy];
+  _top.whyOff = whyOff;
 }
 
 /// The messages are asked for again: their tab chosen, or the words they are sought by changed.

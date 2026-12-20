@@ -16,7 +16,8 @@ static const NSUInteger kLatest = 6;
 }
 
 - (nullable NSString *)goTitle {
-  return _go.hidden ? nil : _go.title;
+  return _har ? _shut.title : _go.hidden ? nil
+                                         : _go.title;
 }
 
 - (NSString *)cardTitle {

@@ -411,6 +411,8 @@ void MVCheckNetworkPhone(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
 /// What the card shows beside its text: how the time was spent, a JSON body as a tree, a picture; and a HAR opened.
 void MVCheckNetworkViews(MVWindow *window, MVNetworkPane *pane, NSDictionary *parts);
 void MVCheckNetworkHar(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent);
+/// What the window says and offers by where its list came from: a capture kept or not past its stop, and a HAR over one.
+void MVCheckNetworkSource(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent);
 /// What is done to one request, by the same list in its card's Actions, a row's menu and the menu bar: each sent as an
 /// agent's op takes it, a request in a window of its own, two compared, a JSON body's shape, and File's HAR items; in
 /// time with 2,000 requests listed.

@@ -49,6 +49,8 @@ static NSArray<NSString *> *namesOf(id said) {
     _windows = [NSMutableDictionary dictionary];
     __weak MVNetworkPane *weak = self;
     _go = MVPlacePrimary(@"Start", @"networkGo", self, @selector(go:));
+    _shut = MVPlaceButton(@"Close HAR", @"networkHarClose", self, @selector(closeHar));
+    _shut.hidden = YES;
     _again = MVPlaceButton(@"Refresh", @"networkRead", self, @selector(readAgain:));
     _dot = [[MVInk alloc] initWithSymbol:@"circle.fill" color:MVGreen() size:8];
     _state = MVText(@"", MVStyleCallout);
@@ -71,11 +73,11 @@ static NSArray<NSString *> *namesOf(id said) {
     _way.accessibilityLabel = MVWord(@"Way to capture");
     _way.target = self;
     _way.action = @selector(wayChosen:);
-    for (NSView *sized in @[_dot, _tortoise, _throttle, _again, _go]) [sized setContentHuggingPriority:NSLayoutPriorityRequired forOrientation:NSLayoutConstraintOrientationHorizontal];
+    for (NSView *sized in @[_dot, _tortoise, _throttle, _again, _go, _shut]) [sized setContentHuggingPriority:NSLayoutPriorityRequired forOrientation:NSLayoutConstraintOrientationHorizontal];
     [_throttle setContentCompressionResistancePriority:NSLayoutPriorityRequired forOrientation:NSLayoutConstraintOrientationHorizontal];
     [_dot.widthAnchor constraintEqualToConstant:10].active = YES;
     [_tortoise.widthAnchor constraintEqualToConstant:18].active = YES;
-    _captureRow = [NSStackView stackViewWithViews:@[_go, _again, _dot, _state, _tortoise]];
+    _captureRow = [NSStackView stackViewWithViews:@[_go, _shut, _again, _dot, _state, _tortoise]];
     _captureRow.spacing = 6;
     [_captureRow.heightAnchor constraintEqualToConstant:kBand].active = YES;
     _sections = [[MVSegments alloc] initWithNames:@[@"networkShowRequests", @"networkShowRules"] titles:@[@"Requests", @"Rules"] small:NO];
@@ -261,7 +263,7 @@ static NSArray<NSString *> *namesOf(id said) {
   if ([m[@"compare"] isKindOfClass:NSDictionary.class]) return [self showCompare:m[@"compare"]];
   if ([m[@"copy"] isKindOfClass:NSString.class]) {
     MVCopyText(m[@"copy"], MVPlaceBoard());
-    MVToast(_copyIn ?: _home, MVWord(@"Copied"), nil, nil);
+    MVToast(_copyIn ?: _home, MVWord(_keeps ? @"Copied" : @"Copied without its headers and body, which were not kept"), nil, nil);
     return;
   }
   // a rule made of a request's answer stands in the rules' field, for a person to set

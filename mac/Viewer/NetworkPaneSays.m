@@ -170,7 +170,9 @@ NSString *MVNetworkWayTitle(NSString *via) {
   for (NSView *other in _captureRow.arrangedSubviews)
     if (other != _state && !other.hidden) room -= other.fittingSize.width + _captureRow.spacing;
   BOOL fits = room <= 0 || [whole sizeWithAttributes:@{NSFontAttributeName: _state.font}].width + 6 <= room;
-  NSString *shown = lists && !self.probing && fits ? whole : first;
+  // the window's title names a HAR, which its row need not say again beside Close HAR
+  NSString *shown = _har ? count : lists && !self.probing && fits ? whole
+                                                                  : first;
   if (![_state.stringValue isEqual:shown]) _state.stringValue = shown;
   NSString *spoken = _capturing && !_har && chosen >= 0 ? MVFormat(kCapturing[chosen], @[timeOf(_since ?: NSDate.date)]) : first;
   _state.accessibilityLabel = lists ? [NSString stringWithFormat:@"%@, %@", spoken, count] : spoken;

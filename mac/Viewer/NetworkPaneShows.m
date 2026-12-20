@@ -31,9 +31,9 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries) {
   _detailView.onAct = ^(NSString *name) {
     [weak detailAct:name];
   };
-  _detailView.allows = ^BOOL(NSString *name) {
+  _detailView.whyOff = ^NSString *(NSString *name) {
     MVNetworkPane *pane = weak;
-    return [pane allows:name on:pane->_list.selected.key];
+    return pane ? [pane whyOff:name on:pane->_list.selected.key] : @"";
   };
   _detailView.onHeld = ^(NSDictionary *control) {
     [weak heldSent:control];
@@ -160,7 +160,8 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries) {
 }
 
 - (void)dress:(MVNetworkDetailView *)card {
-  card.offWhy = _har ? MVWord(@"A HAR file is read only: nothing is copied, mocked or sent again from it") : nil;
+  card.offWhy = _har ? MVWord(kHarOnly) : _kept ? MVWord(@"The capture ended: copying still works; mocking, pausing and repeating need one that runs")
+                                                : nil;
   card.live = self.probing;
   card.why = !_keeps && (self.probing || _kept) ? MVWord(@"Its headers and bodies were not kept. Start a capture with them kept to read them.") : !_capturing && _wasProbe && !_kept ? MVWord(@"The capture has ended, and the headers and bodies it kept went with it.")
                                                                                                                                                                                      : nil;

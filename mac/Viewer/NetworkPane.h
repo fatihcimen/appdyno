@@ -8,6 +8,9 @@ NS_ASSUME_NONNULL_BEGIN
 /// The width a card in the pane's middle is read at: the one that starts a capture, and the iPhone's under it.
 static const double kCardWide = 560;
 
+/// What a HAR file does not take, said where a deed on one of its requests is off.
+static NSString *const kHarOnly = @"A HAR file is read only: its addresses can be copied, and nothing is mocked or sent again from it";
+
 /// The iPhone over Wi-Fi card: a switch, where appdyno's proxy takes the phone on this Mac's network, the QR that pairs
 /// it with the steps a person takes on it, and whom it paired. What it asks goes to the pane's parent.
 @interface MVPhoneCard : NSObject
@@ -57,7 +60,8 @@ static const double kCardWide = 560;
   MVAnswerView *_answer;
   NSStackView *_captureRow, *_cardRows;
   MVAccentButton *_go;
-  NSButton *_again, *_bodies;
+  /// What closes a HAR: no main button, as what the window is for while one is open is reading it.
+  NSButton *_again, *_bodies, *_shut;
   MVInk *_dot, *_tortoise;
   NSTextField *_state, *_note, *_cardTitle, *_cardWords;
   NSPopUpButton *_way, *_throttle;
@@ -154,9 +158,9 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 
 /// What a person does in it.
 @interface MVNetworkPane (Acts)
-/// Whether a deed acts now on the request of that key; and a deed done on it, asked from a window, which hears what
-/// is copied.
-- (BOOL)allows:(NSString *)name on:(nullable NSString *)key;
+/// Why a deed does not act now on the request of that key, in English, or nil where it does: what every menu, key and
+/// button asks; and a deed done on it, asked from a window, which hears what is copied.
+- (nullable NSString *)whyOff:(NSString *)name on:(nullable NSString *)key;
 - (void)act:(NSString *)name on:(nullable NSString *)key in:(nullable NSWindow *)window;
 /// An item of the menu bar's Network menu, on the request chosen; and one of File's.
 - (void)deedChosen:(NSMenuItem *)item;

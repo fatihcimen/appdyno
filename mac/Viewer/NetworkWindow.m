@@ -63,7 +63,6 @@ static NSArray<NSToolbarItemIdentifier> *items(void) {
   // its toolbar's items whole, and a request open beside a list whose columns all stand in sight, in its language
   home.contentMinSize = NSMakeSize(MAX(kLeastWide, self.leastWide + 2 * kInset), kLeastTall);
   home.tabbingMode = NSWindowTabbingModeDisallowed;
-  home.title = MVWord(@"Network");
   // its cards are the Inspector's, which stand out of a ground and not of a white window
   home.backgroundColor = MVGroundColor();
   home.delegate = self;
@@ -79,6 +78,14 @@ static NSArray<NSToolbarItemIdentifier> *items(void) {
   home.toolbarStyle = NSWindowToolbarStyleUnified;
   _home = home;
   [self showBar];
+  [self nameHome];
+}
+
+/// What the window lists, in its title: a HAR by its file's name, and the app's requests by the device they are of.
+- (void)nameHome {
+  _home.title = _har ?: MVWord(@"Network");
+  _home.subtitle = _har ? MVWord(@"HAR file") : _side.deviceName ?
+                                                                 : @"";
 }
 
 - (NSArray<NSToolbarItemIdentifier> *)toolbarDefaultItemIdentifiers:(NSToolbar *)toolbar {
@@ -131,7 +138,7 @@ static NSArray<NSToolbarItemIdentifier> *items(void) {
   [self home];
   NSString *stage = MVStageOf(self) ?: @"";
   _home.identifier = [@"appdynoNetwork:" stringByAppendingString:stage];
-  _home.subtitle = _side.deviceName ?: @"";
+  [self nameHome];
   BOOL behind = MVPlaceIsBehind();
   // a test's run keeps no frame, and one kept behind has none to keep
   if (!behind && !MVDefaultsAreATest() && !_home.frameAutosaveName.length) _home.frameAutosaveName = [@"network " stringByAppendingString:stage];

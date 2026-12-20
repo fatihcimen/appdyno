@@ -278,12 +278,12 @@ void MVCheckNetworkHar(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSD
                                @"status": @200,
                                @"ms": @9}]}];
   NSTextField *state = [pane valueForKey:@"_state"];
-  NSButton *go = [pane valueForKey:@"_go"];
+  NSButton *go = [pane valueForKey:@"_go"], *shut = [pane valueForKey:@"_shut"];
   MVLook(window, @"har");
   NSString *named = [@"ci run.har, " stringByAppendingString:MVFormat(@"%@ requests", @[@"2"])];
   BOOL quiet = [[pane valueForKey:@"_sections"] isHidden] && [[pane valueForKey:@"_throttle"] isHidden] && [[pane valueForKey:@"_again"] isHidden] && [[pane valueForKey:@"_dot"] isHidden] && !MVNetworkOffers(pane, @"networkSave");
-  NSString *seen = [NSString stringWithFormat:@"%lu | %@ | %@ | %d %d | %@", (unsigned long)pane.rows.count, state.accessibilityLabel, go.title, MVStands(go, MVNetworkTop(pane)), quiet, pane.note];
-  MVCheck(@"har: its requests stand in the list, its row named by the file with Close, and nothing of a capture offered", pane.rows.count == 2 && [state.accessibilityLabel isEqual:named] && [go.title isEqual:MVWord(@"Close")] && MVStands(go, MVNetworkTop(pane)) && quiet && !pane.note.length, seen);
+  NSString *seen = [NSString stringWithFormat:@"%lu | %@ | %@ | %d %d | %@", (unsigned long)pane.rows.count, state.accessibilityLabel, shut.title, MVStands(shut, MVNetworkTop(pane)), quiet, pane.note];
+  MVCheck(@"har: its requests stand in the list, its row named by the file with Close HAR, and nothing of a capture offered", pane.rows.count == 2 && [state.accessibilityLabel isEqual:named] && MVStands(shut, MVNetworkTop(pane)) && go.hidden && quiet && !pane.note.length, seen);
   MVCheck(@"har: what the pane knows of the capture under it stands, so that a window that closes still asks before it ends another's rule", [[pane valueForKey:@"_capturing"] isEqual:@"probe"] && [[pane valueForKey:@"_othersRules"] boolValue], nil);
   [sent removeAllObjects];
   MVChooseRowForSetUp([pane valueForKey:@"_list"], @"POST /login");
@@ -308,10 +308,9 @@ void MVCheckNetworkHar(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSD
   MVNetworkDetailView *card = [pane valueForKey:@"_detailView"];
   MVWaterfall *fall = [card valueForKey:@"_fall"];
   NSButton *actions = MVFindControl(card, @"networkActions");
-  NSString *readOnly = MVWord(@"A HAR file is read only: nothing is copied, mocked or sent again from it");
+  NSString *readOnly = MVWord(@"A HAR file is read only: its addresses can be copied, and nothing is mocked or sent again from it");
   MVCheck(@"har: its request's card is a capture's, its phases as the file has them, and nothing acts on it, with why", [card.shown isEqual:@"{\n  \"ok\": true\n}"] && fall.spans.count == 5 && [fall.toolTip isEqual:[NSString stringWithFormat:@"HTTP/2\n%@", MVWord(@"As the HAR file has them")]] && !MVNetworkOffers(pane, @"networkCurl") && [actions.toolTip isEqual:readOnly], fall.toolTip);
-  // a name as long as the one Save HAR gives: Close stands whole beside it, and the name, the person's, is cut in its
-  // middle where the row has no room for it, and said whole to a screen reader and in its tooltip
+  // a name as long as the one Save HAR gives is the window's title, and takes no room from Close HAR and the count
   NSString *saved = @"appdyno network 2026-11-22-04-55-12.har";
   NSMutableArray<NSString *> *cut = [NSMutableArray array];
   [cut addObjectsFromArray:cutIn(^(MVNetworkPane *fresh) {
@@ -324,10 +323,10 @@ void MVCheckNetworkHar(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSD
                                        @"ms": @3}]}];
          [fresh.home layoutIfNeeded];
          NSTextField *line = [fresh valueForKey:@"_state"];
-         BOOL told = line.lineBreakMode == NSLineBreakByTruncatingMiddle && [line.toolTip isEqual:saved] && [line.accessibilityLabel hasPrefix:saved];
-         if (!told || !MVStands([fresh valueForKey:@"_go"], MVNetworkTop(fresh))) [cut addObject:[NSString stringWithFormat:@"%@ (%@)", line.stringValue, line.accessibilityLabel]];
+         BOOL told = [fresh.home.title isEqual:saved] && [line.accessibilityLabel hasPrefix:saved];
+         if (!told || !MVStands([fresh valueForKey:@"_shut"], MVNetworkTop(fresh))) [cut addObject:[NSString stringWithFormat:@"%@ (%@)", line.stringValue, line.accessibilityLabel]];
        })];
-  MVCheck(@"har: its row has Close whole beside the file's name in the window at its least size, the name said whole, in English and Turkish", !cut.count, [cut componentsJoinedByString:@" | "]);
+  MVCheck(@"har: its row has Close HAR and the count whole in the window at its least size, the file's name its title, in English and Turkish", !cut.count, [cut componentsJoinedByString:@" | "]);
   NSMutableArray<NSDictionary *> *many = [NSMutableArray array];
   for (int i = 0; i < 3000; i++) [many addObject:@{@"id": @(i),
                                                    @"method": i % 4 ? @"GET" : @"POST",
@@ -355,7 +354,7 @@ void MVCheckNetworkHar(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSD
   // a file opened is listed as a window comes up, once; what a person types narrows it within a hitch at each key
   MVJudgeTime(@"speed: a HAR of 3,000 requests lists as a window comes up, and narrows by words within a hitch", listed < 1000 && narrowed < 100, [NSString stringWithFormat:@"listed in %.1f ms, narrowed in %.1f ms", listed, narrowed]);
   [sent removeAllObjects];
-  [window pokeClick:@"networkGo"];
+  [window pokeClick:@"networkHarClose"];
   MVPump(0.1);
   NSDictionary *close = @{@"op": @"control", @"name": @"networkHar"};
   [pane show:@{@"op": @"network",
@@ -367,7 +366,7 @@ void MVCheckNetworkHar(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSD
                                @"url": @"https://live.test/a",
                                @"status": @200,
                                @"ms": @3}]}];
-  MVCheck(@"har: Close asks the parent for the capture again, which takes the list back, nothing of the file kept", [sent.firstObject isEqual:close] && [go.title isEqual:MVWord(@"Stop")] && pane.rows.count == 1 && ![pane.detail containsString:@"api.test"], [NSString stringWithFormat:@"%@ | %@ | %lu | %@", sent.firstObject, go.title, (unsigned long)pane.rows.count, pane.detail]);
+  MVCheck(@"har: Close HAR asks the parent for the capture again, which takes the list back, nothing of the file kept", [sent.firstObject isEqual:close] && [go.title isEqual:MVWord(@"Stop")] && pane.rows.count == 1 && ![pane.detail containsString:@"api.test"], [NSString stringWithFormat:@"%@ | %@ | %lu | %@", sent.firstObject, go.title, (unsigned long)pane.rows.count, pane.detail]);
 }
 
 void MVCheckNetworkViews(MVWindow *window, MVNetworkPane *pane, NSDictionary *parts) {
