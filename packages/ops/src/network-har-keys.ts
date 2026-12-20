@@ -144,7 +144,60 @@ const safeDecode = (part: string) => {
   }
 };
 
-type Seen = Answered & { keys: string[]; at: number; sent: string | undefined };
+type Seen = Answered & {
+  keys: string[];
+  at: number;
+  sent: string | undefined;
+  /** The answers that gave way to this one, as one rule gives one. */
+  gone: Seen[];
+};
+
+/** An answer's body without what is new in each, as `onceOnly` knows it: two alike but for a time are one answer. */
+const steady = (body: string | undefined) => {
+  const json = jsonOf(body);
+  return json
+    ? JSON.stringify(json.value, (name, v: unknown) =>
+        name !== '' && (typeof v === 'string' || typeof v === 'number') && onceOnly(name, `${v}`)
+          ? null
+          : v,
+      )
+    : (body ?? '');
+};
+const alike = (a: Answered, b: Answered) =>
+  a.status === b.status && steady(a.body) === steady(b.body);
+
+/** A request that was answered in more than one way, which nothing in it tells apart: each answer, in their order. */
+export type InTurn = { request: string; answers: { at: number; status: number }[] };
+
+/** The requests whose answers gave way to another than theirs, and what they were answered in turn. */
+const inTurnOf = (all: Seen[], clean: (text: string) => string): InTurn[] =>
+  all.flatMap((s) => {
+    const others = s.gone.filter((g) => !alike(g, s));
+    if (others.length === 0) return [];
+    const { method, query, op, url } = s;
+    const at = clean(`${requestOf(new URL(url))}${query ? `?${query}` : ''}`);
+    return [
+      {
+        request: [method, at, op].filter(Boolean).join(' '),
+        answers: [...others, s]
+          .sort((a, b) => a.at - b.at)
+          .map(({ at: place, status }) => ({ at: place, status })),
+      },
+    ];
+  });
+
+/** The most requests answered in turn a message names. */
+const MAX_NAMED = 5;
+
+/** Requests answered in turn as a message names them, each answer by its place in the file, as `read` `har` has it. */
+export function inTurnSaid(requests: InTurn[]) {
+  const said = requests.slice(0, MAX_NAMED).map(({ request, answers }) => {
+    const each = answers.map(({ at, status }) => `request ${at}: ${status}`);
+    return `${request} (${[...each.slice(0, -1), `last, ${each.at(-1) ?? ''}`].join('; ')})`;
+  });
+  const more = requests.length - said.length;
+  return [...said, ...(more > 0 ? [`${more} more`] : [])].join('; ');
+}
 
 /**
  * Within the answers to one request, its address, query and operation alike, what tells each from the others: values
@@ -170,9 +223,10 @@ function toldApart(same: Seen[]): Seen[] {
         alike = left[best] ?? [];
       }
       return { ...s, has: alike.length === 0 ? has : [] };
-    })
-    .filter((s) => s.has.length > 0);
-  return [...told, last];
+    });
+  const apart = told.filter((s) => s.has.length > 0);
+  const gone = told.filter((s) => s.has.length === 0).flatMap((s) => [...s.gone, s]);
+  return [...apart, { ...last, gone: [...last.gone, ...gone] }];
 }
 
 /**
@@ -181,7 +235,8 @@ function toldApart(same: Seen[]): Seen[] {
  * GraphQL operation its body named, and then what its body held (`bodyKeys`), the one answered last of each kept. A
  * request that names its operation comes before one that does not, one with more of its query before one with less,
  * and one told apart by its body before the one that is not, as the first rule that takes a request wins. `fits`
- * narrows them; `binary` counts the bodies that are no text.
+ * narrows them; `binary` counts the bodies that are no text, `silent` the requests no answer came to, and `inTurn` has
+ * those whose other answers no rule gives.
  */
 export function answersOf(
   entries: HarEntry[],
@@ -189,6 +244,7 @@ export function answersOf(
   fits: (r: { method: string; url: string; status: number }) => boolean,
 ) {
   let binary = 0;
+  let silent = 0;
   const seen = new Map<string, Seen>();
   for (const [at, { request, response }] of entries.entries()) {
     const r = {
@@ -196,7 +252,11 @@ export function answersOf(
       url: request?.url ?? '',
       status: response?.status ?? 0,
     };
-    if (!/^https?:\/\//i.test(r.url) || r.status < 100 || !fits(r)) continue;
+    if (!/^https?:\/\//i.test(r.url) || !fits(r)) continue;
+    if (r.status < 100) {
+      silent++;
+      continue;
+    }
     const content = response?.content;
     const text = content?.encoding === undefined ? content?.text : undefined;
     if (content?.encoding !== undefined && content.text) binary++;
@@ -206,8 +266,10 @@ export function answersOf(
     const keys = bodyKeys(sent, clean);
     const query = queryKeys(u, clean);
     const key = JSON.stringify([r.method, requestOf(u), query, op, keys]);
+    const was = seen.get(key);
+    const gone = was ? [...was.gone, was] : [];
     // asked twice, it is answered as it was last, in the place it was first
-    seen.set(key, { ...r, type: content?.mimeType, body: text, op, query, keys, at, sent });
+    seen.set(key, { ...r, type: content?.mimeType, body: text, op, query, keys, at, sent, gone });
   }
   const groups = new Map<string, Seen[]>();
   for (const s of seen.values()) {
@@ -217,7 +279,7 @@ export function answersOf(
   const all = [...groups.values()].flatMap(toldApart);
   const place = (s: Pick<Seen, 'method' | 'url'>) => `${s.method} ${requestOf(new URL(s.url))}`;
   const answers = all
-    .map(({ keys: _, at: __, sent: ___, ...s }) => ({
+    .map(({ keys: _, at: __, sent: ___, gone: ____, ...s }) => ({
       ...s,
       // a query tells one apart only where another answer shares its address
       query: all.filter((o) => place(o) === place(s)).length > 1 ? s.query : undefined,
@@ -228,5 +290,5 @@ export function answersOf(
         (b.query?.length ?? 0) - (a.query?.length ?? 0) ||
         (b.has?.length ?? 0) - (a.has?.length ?? 0),
     );
-  return { answers, binary };
+  return { answers, binary, silent, inTurn: inTurnOf(all, clean) };
 }

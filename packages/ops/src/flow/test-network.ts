@@ -1,14 +1,15 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
 import type { NetworkEntry } from '@appdyno/core';
-import type { RunResult } from '@appdyno/flows';
+import { mockRule, parseFlow, stepsInOrder, type RunResult } from '@appdyno/flows';
 import type { ServerContext } from '../context.js';
 import { networkAnswers } from '../network-answer.js';
 import { captures, readCapture } from '../network-capture.js';
 import { requestsFrom } from '../network-check.js';
 import { harOf } from '../network-har.js';
-import { answersOf } from '../network-har-keys.js';
+import { answersOf, inTurnSaid, type HarEntry } from '../network-har-keys.js';
 import { MAX_RULES } from '../network-rules.js';
+import { RuleBook } from '../proxy/rules.js';
 import type { Session } from '../session.js';
 import { ToolError } from '../tool.js';
 import { inside, writeInside } from '../writes.js';
@@ -33,13 +34,59 @@ export const served = (e: NetworkEntry) =>
   (e.status ?? 0) >= 100 &&
   (e.how === undefined || e.how === 'delayed');
 
+/** The requests of a HAR file; none of one that is no HAR, as the step that makes rules of it says so. */
+function entriesIn(text: string): HarEntry[] {
+  try {
+    return (JSON.parse(text) as { log?: { entries?: HarEntry[] } }).log?.entries ?? [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * The rules of the `mock` lines a file begins with: each holds from the first request on, and wins over what was
+ * recorded. One that runs out or is off leaves requests to the recording.
+ */
+function firstRules(file: string) {
+  const steps = stepsInOrder(parseFlow(readFileSync(file, 'utf8')));
+  const acts = steps.findIndex((st) => st.action !== 'mock' && st.action !== 'network');
+  const rules = steps
+    .slice(0, acts < 0 ? undefined : acts)
+    .filter((st) => st.args.request !== undefined)
+    .map(mockRule);
+  return new RuleBook(
+    rules.filter((r) => r.times === undefined && !r.off),
+    new Map(),
+  );
+}
+
+/**
+ * Why a replay of a file's recording would give a wrong answer: a rule gives one answer, and a request answered in turn
+ * gets the last from the first time on. `times=` is no order here, as its count begins again where the app starts anew
+ * and goes on from one go to the next. None where the file's own first rules answer those requests.
+ */
+function undue(file: string, entries: HarEntry[], clean: (text: string) => string) {
+  if (answersOf(entries, clean, () => true).inTurn.length === 0) return undefined;
+  const own = firstRules(file);
+  const left = entries.filter(({ request }) => {
+    const { method = 'GET', url = '', postData } = request ?? {};
+    const asked = { method, header: () => undefined, body: postData?.text };
+    return !URL.canParse(url) || !own.take({ ...asked, url: new URL(url) });
+  });
+  const { inTurn } = answersOf(left, clean, () => true);
+  return inTurn.length > 0
+    ? `a replay cannot tell which answer is due: ${inTurnSaid(inTurn)}`
+    : undefined;
+}
+
 /**
  * A go at a file as `mode` has it. `replay`: the go starts with the rules of the file's recording, `login.har` beside
- * `login.flow`, and what no rule takes fails, as `mock from=login.har unmatched=fail` first in the file would do; a
- * file with no recording fails before its first step, and one whose recording holds no request fails each it makes. `record`: the go starts a capture by the probe that keeps bodies
- * where none runs, and a go that passed writes the server's own answers to it as that HAR, cleaned as an export is,
- * in place of the one there; a go that failed writes nothing, nor does one whose requests a replay could not hold
- * beside the file's own `mock` lines (a flow it runs has its own, not counted).
+ * `login.flow`, and what no rule takes fails, as `mock from=login.har unmatched=fail` first in the file would do. A
+ * file with no recording fails before its first step, as does one whose recording answers a request in turn (`undue`);
+ * one whose recording holds no request fails each it makes. `record`: the go starts a capture by the probe that keeps
+ * bodies where none runs, and a go that passed writes the server's own answers to it as that HAR, cleaned as an export
+ * is, in place of the one there. A go that failed writes nothing, nor does one a replay would refuse, or whose requests
+ * it could not hold beside the file's own `mock` lines (a flow it runs has its own, not counted).
  */
 export async function withNetwork(
   ctx: ServerContext,
@@ -53,6 +100,7 @@ export async function withNetwork(
   if (!mode) return run(o);
   const har = recordingOf(file);
   const shown = relative(process.cwd(), har);
+  const { clean, detailOf } = networkAnswers(ctx);
   if (mode === 'replay') {
     if (!existsSync(har))
       throw new ToolError(
@@ -60,8 +108,16 @@ export async function withNetwork(
         'NOT_FOUND',
         'appdyno test --record-network runs it against its server and writes it',
       );
+    const text = readFileSync(har, 'utf8');
+    const why = undue(file, entriesIn(text), clean);
+    if (why)
+      throw new ToolError(
+        `${shown}: ${why}`,
+        'UNSUPPORTED',
+        'a mock line first in the flow gives such a request the answer it is to get',
+      );
     // a file that made no request has a recording of none: each request it makes now fails
-    const none = /"entries"\s*:\s*\[\s*\]/.test(readFileSync(har, 'utf8'));
+    const none = /"entries"\s*:\s*\[\s*\]/.test(text);
     return run({ ...o, network: { ...(!none && { from: har }), unmatched: 'fail' } });
   }
   const policy = readsOf(ctx, o);
@@ -78,7 +134,6 @@ export async function withNetwork(
   const read = c?.handle ? await readCapture(s, c, true) : undefined;
   const after = from?.() ?? -1;
   const ours = (read?.entries ?? []).filter((e) => (e.id ?? -1) > after && served(e));
-  const { clean, detailOf } = networkAnswers(ctx);
   const detail = detailOf(s, c);
   const many = await detail.many(ours.flatMap((e) => (e.id === undefined ? [] : [e.id])));
   // an answer the capture kept only in part, past its cap, is written so
@@ -96,6 +151,11 @@ export async function withNetwork(
     },
     clean,
   );
+  const why = undue(file, recorded.log.entries, clean);
+  if (why) {
+    log(`  ${shown}: not written: ${why}`);
+    return result;
+  }
   const { answers } = answersOf(recorded.log.entries, clean, () => true);
   // a replay holds the file's own rules beside the recording's, as its `mock` steps add them
   const own = (readFileSync(file, 'utf8').match(/^\s*mock\s+(?!from=)/gm) ?? []).length;

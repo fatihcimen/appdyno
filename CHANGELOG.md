@@ -11,6 +11,7 @@
 - Saving a HAR file as another keeps bodies, headers, start times and durations. They used to be lost. Credentials stay hidden, and the source file is never written over.
 - `save` now works with `read` and `id`, for one request, and is refused where nothing would be written. It used to be ignored.
 - A HAR file cut short says how many requests could be read. An incomplete file no longer proves that a request was never made.
+- `appdyno test --replay-network` now refuses a recording in which one request got different answers in turn, such as 401 and then 201. It used to give the last answer from the start, so a run could pass without the first. The message names each request; a `mock` line at the start of the flow sets its answer. `mock from=` still gives the last answer, and now names the requests whose earlier answers differed.
 
 ## 1.6.0 - 2026-12-19
 

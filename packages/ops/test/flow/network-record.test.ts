@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { NetworkDetail, NetworkEntry } from '@appdyno/core';
 import { describe, expect, it } from 'vitest';
@@ -95,6 +95,58 @@ describe("a test run's network, recorded and replayed", () => {
     expect(at.probe.told?.rules).toEqual([]);
     expect(at.probe.told?.unmatched).toBeUndefined();
     expect(r.record.cases[0]?.rerun).toMatch(/ --replay-network$/);
+  });
+
+  /** One address answered 401, then 201, with nothing in the request that tells the two apart. */
+  const inTurn = () => {
+    at.probe.entries = [
+      { ...CART, url: 'https://api.test/pay', status: 401 },
+      { ...CART, url: 'https://api.test/pay', status: 201 },
+    ];
+    at.probe.details = {};
+  };
+
+  it('records no run whose requests got answers in turn, as a replay could not tell which is due', async () => {
+    at.flowFile(OTHER);
+    inTurn();
+    const { r, lines } = await testRun('record');
+    expect(r.passed).toBe(true);
+    expect(existsSync(har())).toBe(false);
+    expect(lines).toContain(
+      '  flows/a.har: not written: a replay cannot tell which answer is due: POST api.test/pay (request 0: 401; last, request 1: 201)',
+    );
+  });
+
+  it('refuses to replay such a recording before the first step, with no request let out', async () => {
+    const answer = (status: number) => ({
+      request: { method: 'POST', url: 'https://api.test/pay' },
+      response: { status, content: { size: 0 } },
+    });
+    at.flowFile(OTHER);
+    writeFileSync(har(), JSON.stringify({ log: { entries: [answer(401), answer(201)] } }));
+    const { r } = await testRun('replay');
+    expect(r.passed).toBe(false);
+    expect(JSON.stringify(r.record.cases[0])).toContain(
+      'a replay cannot tell which answer is due: POST api.test/pay',
+    );
+    expect(at.probe.started).toEqual([]);
+  });
+
+  it('goes by the mock line a file begins with for such a request, and by none further on', async () => {
+    at.flowFile('mock api.test/pay method=POST status=201');
+    inTurn();
+    expect((await testRun('record')).lines).toContain(
+      '  flows/a.har: 2 requests recorded, 1 rules on a replay',
+    );
+    expect((await testRun('replay')).r.passed).toBe(true);
+    for (const own of [
+      'mock api.test/pay method=POST status=201 times=1',
+      'wait ms=1\nmock api.test/pay method=POST status=201',
+      'mock api.test/pay method=GET status=201',
+    ]) {
+      at.flowFile(own);
+      expect((await testRun('replay')).r.passed, own).toBe(false);
+    }
   });
 
   it('fails a file with no recording before its first step, and refuses a measured run on one', async () => {

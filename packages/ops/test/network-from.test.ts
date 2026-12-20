@@ -1,12 +1,13 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { mockRule } from '@appdyno/flows';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bodiesOf, rulesFromHar } from '../src/network-from.js';
 import { ruleStep } from '../src/network-rules.js';
 import { DEFAULT_POLICY } from '../src/policy.js';
 import { RuleBook } from '../src/proxy/rules.js';
+import { shop } from './shop-har.js';
 
 const asking = (operationName: string) =>
   JSON.stringify({ operationName, query: `query ${operationName} { me { id } }`, variables: {} });
@@ -109,6 +110,50 @@ describe('rules from a HAR of requests one address answered apart', () => {
     expect(taken('GET', 'https://api.test/v1/users/42/cart')).toBe(202);
     // what was never asked has no rule, which `unmatched=fail` fails
     expect(taken('GET', 'https://api.test/v1/other')).toBeUndefined();
+  });
+});
+
+describe('rules from a HAR whose requests were answered more than once', () => {
+  const { dir, har } = shop();
+  // the bodies go to a folder of the one the run started in
+  beforeEach(() => void vi.spyOn(process, 'cwd').mockReturnValue(realpathSync(dir)));
+  afterEach(() => void vi.restoreAllMocks());
+  const made = (asked = {}) =>
+    rulesFromHar({ ...DEFAULT_POLICY, writeDirs: [dir] }, har, asked, (t) => t);
+
+  it('give the last answer of each, and say which requests it stands for', () => {
+    const { lines, notes } = made({ contains: 'checkout' });
+    expect(lines.map((l) => ruleStep(l).args)).toMatchObject([
+      { has: ['attempt=2'], status: 500 },
+      { status: 201 },
+    ]);
+    expect(notes).toContain(
+      'a rule gives one answer, the last, and these got others before it: POST api.shop.test/v1/checkout (request 7: 401; last, request 9: 201)',
+    );
+  });
+
+  it('say so of one query, of one GraphQL operation, and of a request no answer came to', () => {
+    const { notes } = made();
+    expect(notes.join('\n')).toContain(
+      'GET api.shop.test/v1/cart?market=34 (request 2: 200; last, request 4: 200)',
+    );
+    expect(notes.join('\n')).toContain(
+      'POST api.shop.test/graphql GetCart (request 5: 200; last, request 15: 200)',
+    );
+    expect(notes).toContain('1 request got no answer and has no rule');
+  });
+
+  it('say nothing where each was answered alike, but for a time or an id of the answer', () => {
+    const answer = (n: number) => ({
+      request: { method: 'GET', url: 'https://a.test/poll' },
+      response: {
+        status: 200,
+        content: { text: JSON.stringify({ state: 'on', requestId: `r-${n}`, at: 1765530000 + n }) },
+      },
+    });
+    const same = shop(JSON.stringify({ log: { entries: [answer(1), answer(2), answer(3)] } }));
+    const policy = { ...DEFAULT_POLICY, writeDirs: [same.dir] };
+    expect(rulesFromHar(policy, same.har, {}, (t) => t).notes).toHaveLength(1);
   });
 });
 

@@ -8,7 +8,13 @@ import { defined } from './flow/shared.js';
 import { fits, type Filter } from './network-answer.js';
 import { HAR_DIR } from './network-save.js';
 import { bodyOperation } from './network-graphql.js';
-import { answersOf, requestOf, type Answered, type HarEntry } from './network-har-keys.js';
+import {
+  answersOf,
+  inTurnSaid,
+  requestOf,
+  type Answered,
+  type HarEntry,
+} from './network-har-keys.js';
 import { fileInside, MAX_RULES, placed, ruleStep } from './network-rules.js';
 import type { Policy } from './policy.js';
 import { ToolError } from './tool.js';
@@ -170,7 +176,7 @@ export function rulesFromHar(
   } catch (e) {
     throw new ToolError(`${file} is no HAR: ${(e as Error).message}`, 'INVALID_ARGUMENT');
   }
-  const { answers, binary } = answersOf(har.log?.entries ?? [], clean, (r) =>
+  const { answers, binary, silent, inTurn } = answersOf(har.log?.entries ?? [], clean, (r) =>
     fits(r, { contains: asked.contains, method: asked.method, status: asked.status }),
   );
   if (answers.length === 0)
@@ -194,6 +200,16 @@ export function rulesFromHar(
       ...(binary > 0 ? [`${binary} bodies are no text: those rules answer with none`] : []),
       ...(answers.some((r) => r.body?.includes('•••'))
         ? ['what was hidden when it was saved (•••) is answered as it is written']
+        : []),
+      ...(inTurn.length > 0
+        ? [
+            `a rule gives one answer, the last, and these got others before it: ${inTurnSaid(inTurn)}`,
+          ]
+        : []),
+      ...(silent > 0
+        ? [
+            `${silent} request${silent === 1 ? '' : 's'} got no answer and ha${silent === 1 ? 's' : 've'} no rule`,
+          ]
         : []),
     ],
   };

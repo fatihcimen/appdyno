@@ -11,6 +11,7 @@
 - Bir HAR dosyası başka bir adla kaydedilirken gövdeler, başlıklar, başlangıç saatleri ve süreler artık korunuyor; önceden kayboluyordu. Kimlik bilgileri gizli kalıyor, kaynak dosyanın üzerine yazılmıyor.
 - `save` artık `id` ile `read` çağrısında tek isteği kaydediyor, dosya yazılmayacak eylemlerde ise reddediliyor. Önceden yok sayılıyordu.
 - Yarım kalmış HAR dosyalarında kaç isteğin okunabildiği yazıyor. Eksik bir dosya artık bir isteğin hiç yapılmadığına kanıt sayılmıyor.
+- `appdyno test --replay-network`, aynı isteğin sırayla farklı yanıtlar aldığı kayıtları artık reddediyor; örneğin önce 401, sonra 201. Önceden baştan son yanıtı veriyor, ilk yanıt hiç görülmeden test geçebiliyordu. Hata mesajı bu istekleri tek tek yazıyor; flow'un başına eklenen bir `mock` satırı yanıtı belirliyor. `mock from=` yine son yanıtı veriyor, ama önceki yanıtları farklı olan istekleri artık belirtiyor.
 
 ## 1.6.0 - 2026-12-19
 
