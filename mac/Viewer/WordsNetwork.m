@@ -78,8 +78,8 @@ const MVWordRow MVWordTableNetwork[] = {
     {"GraphQL errors", "GraphQL hatası"},
     {"Headers and bodies were searched too.", "Başlıklarda ve gövdelerde de arandı."},
     {"Requests without a saved body: %@", "Gövdesi kaydedilmemiş istek: %@"},
-    {"Clear Filter", "Süzgeci Temizle"},
-    {"Filter by address, method, status, headers or body", "Adres, yöntem, durum, başlık ya da gövdeye göre süz"},
+    {"Clear Filter", "Filtreyi Temizle"},
+    {"Filter by address, method, status, headers or body", "Adres, yöntem, durum, başlık ya da gövdeye göre filtrele"},
     {"in the request headers", "istek başlıklarında"},
     {"in the request body", "istek gövdesinde"},
     {"in the response headers", "yanıt başlıklarında"},
@@ -126,7 +126,7 @@ const MVWordRow MVWordTableNetwork[] = {
     {"Copy as fetch with Real Values", "Gerçek Değerlerle fetch Olarak Kopyala"},
     {"Copy as URLSession with Real Values", "Gerçek Değerlerle URLSession Olarak Kopyala"},
     // a JSON body's shape, as an agent reads it
-    {"Shape", "Şekil"},
+    {"Shape", "Yapı"},
     {"Body or its shape", "Metin ya da şekli"},
     // two requests compared
     {"What differs between #%@ and #%@", "#%1$@ ile #%2$@ arasında farklı olanlar"},

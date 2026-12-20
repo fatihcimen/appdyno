@@ -118,7 +118,7 @@ const MVWordRow MVWordTableDevice[] = {
     {"Sets the device's conditions, such as dark mode, text size, its network and where it is, and puts them back when the device leaves the window.", "Cihazın koşullarını, örneğin karanlık modu, metin boyutunu, ağını ve konumunu ayarlar; cihaz pencereden ayrıldığında bunları geri alır."},
     {"Restore All", "Tümünü Geri Yükle"},
     // its filter, and what the device has none of, folded under the kind of device it is
-    {"Filter settings", "Ayarları süz"},
+    {"Filter settings", "Ayarları filtrele"},
     {"No setting matches “%@”", "“%@” ile eşleşen ayar yok"},
     {"Not on this simulator (%@)", "Bu simulator'da yok (%@)"},
     {"Not on this emulator (%@)", "Bu emulator'da yok (%@)"},
