@@ -66,7 +66,7 @@ static const double kTabsInset = 10, kInset = 16;
       [rule.leadingAnchor constraintEqualToAnchor:self.leadingAnchor],
       [rule.trailingAnchor constraintEqualToAnchor:self.trailingAnchor],
       [head.topAnchor constraintEqualToAnchor:rule.bottomAnchor
-                                     constant:12],
+                                     constant:10],
       [head.leadingAnchor constraintEqualToAnchor:self.leadingAnchor
                                          constant:kInset],
       [head.trailingAnchor constraintEqualToAnchor:self.trailingAnchor

@@ -186,6 +186,12 @@ static void checkFailedInSight(void) {
   });
   NSButton *details = (NSButton *)MVFindControl(pane, @"replayDetails");
   MVCheck(@"flow: a replay failed near the top of a long flow has its step in sight, and all the run said of it a real click away", seen && folded && !detail.isHiddenOrHasHiddenAncestor && [detail.said hasSuffix:@"--from 5"] && [details.title isEqual:@"Hide Details"], [NSString stringWithFormat:@"row %@ in %@, folded %d, %@", NSStringFromRect([table rectOfRow:4]), NSStringFromRect(table.visibleRect), folded, details.title]);
+  // a step chosen is named once the details are folded again: open, they take its room
+  [table selectRowIndexes:[NSIndexSet indexSetWithIndex:4] byExtendingSelection:NO];
+  NSView *naming = MVFindControl(pane, @"nameStep");
+  BOOL gives = naming.isHiddenOrHasHiddenAncestor;
+  [details performClick:nil];
+  MVCheck(@"flow: a step chosen is named once a failure's details are folded, which take its room while open", gives && !naming.isHiddenOrHasHiddenAncestor, nil);
   [window.nsWindow orderOut:nil];
 }
 

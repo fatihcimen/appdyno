@@ -323,7 +323,7 @@ NSString *MVStepWords(NSArray *says) {
   // an empty list takes no room: what makes a step stands under the heading
   _steps.hidden = !_steps.rows.count;
   _filler.hidden = !_steps.hidden;
-  _nameRow.hidden = row == nil || _replaying;
+  _nameRow.hidden = row == nil || _replaying || !_detail.hidden;
   BOOL same = [row.key isEqual:_nameOf];
   _nameOf = row.key;
   if (!row || same) return;

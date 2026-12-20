@@ -168,7 +168,7 @@ NSMenu *MVInspectorMenu(SEL action) {
   [self addSubview:segments];
   [NSLayoutConstraint activateConstraints:@[
     [segments.topAnchor constraintEqualToAnchor:_paneOf.bottomAnchor
-                                       constant:8],
+                                       constant:6],
     [segments.leadingAnchor constraintEqualToAnchor:self.leadingAnchor
                                            constant:kSegmentsInset],
     [segments.trailingAnchor constraintEqualToAnchor:self.trailingAnchor
