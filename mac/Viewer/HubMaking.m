@@ -148,7 +148,7 @@ static MVRow *makingRow(MVMaking *making) {
       [_makings removeObjectForKey:making.ask];
       continue;
     }
-    BOOL found = !words.length || [making.title rangeOfString:words options:NSCaseInsensitiveSearch].location != NSNotFound;
+    BOOL found = MVHoldsWords(making.title, words);
     if ([making.kind isEqual:kind] && found) [rows addObject:makingRow(making)];
   }
   return rows;

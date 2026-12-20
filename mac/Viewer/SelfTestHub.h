@@ -19,5 +19,7 @@ void MVCheckHubSheet(void);
 void MVCheckHubDownload(void);
 /// What the hub's rows say of a device an agent holds, whole, and Side by Side for those it holds.
 void MVCheckHubHeld(void);
+/// The sidebar's search: its words, what it says where nothing fits, and the device shown beside it.
+void MVCheckHubSearch(void);
 
 NS_ASSUME_NONNULL_END

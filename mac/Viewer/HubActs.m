@@ -116,6 +116,12 @@
 
 /// A row's own button: Start where it is shut down, New where its kind has none yet, Stop where one downloads.
 - (void)rowPressed:(MVRow *)row {
+  if ([row.key hasPrefix:MVSearchKey]) {
+    _search.stringValue = @"";
+    [self listDevices];
+    // the button goes with its row, and the keyboard would go to nothing
+    return (void)[_window makeFirstResponder:_search];
+  }
   if ([row.key hasPrefix:MVKindKey]) return [self ask:[row.key substringFromIndex:MVKindKey.length]];
   if ([row.key hasPrefix:MVMakingKey]) return [self stopMaking:[row.key substringFromIndex:MVMakingKey.length]];
   NSDictionary *device = [self deviceKeyed:row.key];

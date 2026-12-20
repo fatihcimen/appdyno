@@ -248,6 +248,13 @@ NSString *MVFolded(NSString *text) {
   return [plain stringByReplacingOccurrencesOfString:@"ı" withString:@"i"];
 }
 
+BOOL MVHoldsWords(NSString *text, NSString *words) {
+  NSString *all = MVFolded(text);
+  for (NSString *word in [MVFolded(words) componentsSeparatedByCharactersInSet:NSCharacterSet.whitespaceCharacterSet])
+    if (word.length && ![all containsString:word]) return NO;
+  return YES;
+}
+
 NSString *MVFigure(double value, int decimals) {
   return [[NSString alloc] initWithFormat:@"%.*f" locale:locale(), decimals, value];
 }

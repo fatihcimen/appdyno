@@ -1,6 +1,6 @@
 // The first run's pictures, in each look and language the sweep takes: the welcome and the room under it by what this Mac
 // holds, nothing, a simulator made lean and shut down, an emulator so, one that runs with an AI client that called; a tip
-// under the sidebar's search; and Connect a Phone looking for a phone, with one found, and building appdyno's helper
+// under the sidebar's search, and what that search says where it finds nothing or leaves out the device shown; and Connect a Phone looking for a phone, with one found, and building appdyno's helper
 // app. Each sets the first run it shows, so that no picture hangs on what this Mac's defaults met.
 #import "FirstRun.h"
 #import "HubParts.h"
@@ -91,7 +91,7 @@ void MVSweepFirstRun(NSAppearanceName appearance, NSSize size, NSURL *_Nullable 
   NSMutableDictionary *other = [simulator(@"stopped", YES) mutableCopy];
   other[@"id"] = @"other";
   other[@"serial"] = @"other";
-  other[@"name"] = @"iPhone 17 (iOS 27.2)";
+  other[@"name"] = @"iPhone Duo (iOS 27.2)";
   [hub show:@{@"devices": @[simulator(@"running", NO), other],
               @"kinds": kinds}];
   MVPump(0.2);
@@ -99,6 +99,13 @@ void MVSweepFirstRun(NSAppearanceName appearance, NSSize size, NSURL *_Nullable 
   [hub closeTip:nil];
   MVTipsBehind(NO);
   MVFirstRunToday(nil);
+  NSSearchField *search = [hub valueForKey:@"_search"];
+  for (NSArray<NSString *> *one in @[@[@"Pixel 99", @"hub: a search that finds nothing"], @[@"27.2 duo", @"hub: a search that leaves out the device shown"], @[@"", @""]]) {
+    search.stringValue = one[0];
+    [NSNotificationCenter.defaultCenter postNotificationName:NSControlTextDidChangeNotification object:search];
+    MVPump(0.1);
+    if (one[1].length) MVSweepLook(window, one[1]);
+  }
   MVResetFirstRun();
   [hub show:@{@"devices": @[],
               @"kinds": kinds}];

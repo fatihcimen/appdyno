@@ -30,6 +30,7 @@
 - The Network window now says before a capture starts what that capture cannot see. The editor of a repeated request says that this Mac sends it, so its session and cookies may not be the device's.
 - A request that timed out now shows how long it waited, in its row as in its details. The row used to show a dash.
 - With a request open in a narrow Network window, the list now gives its room to the path: the Type column steps aside and times are shown to the second. The stripes end with the last request.
+- The hub's search now finds a device by words in any order, over its name, model and system: `Duo 27.3` and `27.3 Duo` list the same devices. Where nothing matches it says so, with **Clear** beside it and no empty headings, and it names the device on screen when the search leaves that one out.
 - A device's window no longer stays black while it connects. A card says so from the start, and after 8 seconds offers **Try Again**.
 - The Inspector always shows its pane's name, the device and the state of the stream. Tabs with more than one view used to show no name.
 - The frame rate of the mirror is now called that, and no longer reads as the app's.

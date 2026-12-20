@@ -11,6 +11,8 @@ extern NSString *const MVFoldKey;
 extern NSString *const MVKindKey;
 extern NSString *const MVMakingKey;
 extern NSString *const MVPlaceKey;
+/// A line about the search itself, which is no device.
+extern NSString *const MVSearchKey;
 
 /// What a device is: the name it was given, and beneath it its system and model, as the bar over it says.
 MVRow *MVDeviceRow(NSDictionary *device);

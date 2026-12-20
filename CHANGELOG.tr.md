@@ -30,6 +30,7 @@
 - Ağ penceresi, bir yakalamanın neleri göremediğini artık başlatmadan önce söylüyor. Yinelenen isteğin düzenleyicisi de isteği bu Mac'in gönderdiğini, oturumunun ve çerezlerinin cihazdakiyle aynı olmayabileceğini belirtiyor.
 - Zaman aşımına uğrayan bir isteğin ne kadar beklediği artık ayrıntıda olduğu gibi satırında da yazıyor. Önceden satırda yalnızca tire vardı.
 - Dar bir Ağ penceresinde bir istek açıkken liste yerini artık yola bırakıyor: Tür sütunu çekiliyor, saatler saniyeye kadar yazılıyor. Satır şeritleri son istekte bitiyor.
+- Hub'ın araması artık cihazları adında, modelinde ve sisteminde geçen sözcüklerle buluyor, sözcüklerin sırası önemli değil: `Duo 27.3` ve `27.3 Duo` aynı cihazları listeliyor. Eşleşme yoksa bunu söylüyor, yanında **Temizle** duruyor, boş başlık kalmıyor. Ekrandaki cihaz aramaya uymuyorsa adını yazıyor.
 - Cihaz penceresi bağlanırken artık siyah kalmıyor. Bir kart baştan bağlandığını söylüyor, 8 saniye sonra da **Yeniden Dene** düğmesini gösteriyor.
 - Denetçi artık her zaman panelin adını, cihazı ve yayının durumunu gösteriyor. Önceden birden çok görünümü olan sekmelerde ad yazmıyordu.
 - Yansıtmanın kare hızı artık bu adla yazıyor, uygulamanın kare hızıyla karışmıyor.

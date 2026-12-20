@@ -6,6 +6,7 @@
 NSString *const MVFoldKey = @"fold:";
 NSString *const MVKindKey = @"kind:";
 NSString *const MVPlaceKey = @"place:";
+NSString *const MVSearchKey = @"search:";
 
 static const double kPlaceSeconds = 0.18;
 
@@ -20,9 +21,7 @@ NSString *MVDeviceSymbol(NSDictionary *device) {
 }
 
 static BOOL matches(NSDictionary *device, NSString *words) {
-  if (!words.length) return YES;
-  NSString *all = [NSString stringWithFormat:@"%@ %@", device[@"name"] ?: @"", device[@"detail"] ?: @""];
-  return [all rangeOfString:words options:NSCaseInsensitiveSearch].location != NSNotFound;
+  return MVHoldsWords([NSString stringWithFormat:@"%@ %@ %@", device[@"name"] ?: @"", device[@"model"] ?: @"", device[@"detail"] ?: @""], words);
 }
 
 /// A simulator's name, and the system it holds, which it carries in brackets.
@@ -167,6 +166,12 @@ static MVRow *sayRow(NSString *kind, NSString *title, NSString *detail, NSString
     [up ? running : off addObject:row];
   }
   NSUInteger count = running.count + off.count;
+  // what is being made first, under the heading, folded or not: a kind with one under way has one coming
+  NSArray<MVRow *> *making = [self makingRowsOf:kind words:words];
+  BOOL empty = !count && !making.count;
+  NSDictionary *problem = [about[@"problem"] isKindOfClass:NSDictionary.class] ? about[@"problem"] : nil;
+  // a heading over nothing says a search found something there
+  if (words.length && empty && !problem && ![about[@"waiting"] boolValue]) return;
   BOOL foldable = count > kFoldPast && !words.length, folded = foldable && [_folds containsObject:kind];
   MVRow *header = [MVRow headerNamed:MVWord(kindTitle(kind))];
   if (foldable) {
@@ -178,11 +183,7 @@ static MVRow *sayRow(NSString *kind, NSString *title, NSString *detail, NSString
   // another in, each a row made and laid out, were half that letter's pass
   header.identity = [@"kind heading:" stringByAppendingString:kind];
   [rows addObject:header];
-  // what is being made first, under the heading, folded or not: a kind with one under way has one coming
-  NSArray<MVRow *> *making = [self makingRowsOf:kind words:words];
   [rows addObjectsFromArray:making];
-  BOOL empty = !count && !making.count;
-  NSDictionary *problem = [about[@"problem"] isKindOfClass:NSDictionary.class] ? about[@"problem"] : nil;
   if (problem) {
     // its head on the line, as a line is cut where the sidebar ends; the rest and what to do wrap beneath
     NSString *said = MVSentence(problem[@"said"] ?: @""), *fix = MVCapitalized(MVSentence(problem[@"fix"] ?: @""));
@@ -200,6 +201,29 @@ static MVRow *sayRow(NSString *kind, NSString *title, NSString *detail, NSString
   }
   [rows addObjectsFromArray:running];
   if (!folded) [rows addObjectsFromArray:off];
+}
+
+/// A line about the search itself, under what it found.
+static MVRow *searchRow(NSString *title, NSString *detail, NSString *symbol) {
+  MVRow *row = sayRow(@"", MVWord(title), detail, symbol);
+  row.key = [MVSearchKey stringByAppendingString:title];
+  return row;
+}
+
+/// What a search leaves unsaid by its rows alone: that nothing fits, with the way back, and which device is on screen where
+/// the search leaves that one out, as it changes what is listed and never what is shown.
+- (void)listSearch:(NSString *)words into:(NSMutableArray<MVRow *> *)rows {
+  if (![words stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet].length) return;
+  BOOL none = YES;
+  for (MVRow *row in rows)
+    if (!row.header && ![row.key hasPrefix:MVPlaceKey] && ![row.key hasPrefix:MVKindKey] && ![row.key isEqual:_left[@"id"]]) none = NO;
+  if (none) {
+    MVRow *row = searchRow(@"No matching devices", @"", @"magnifyingglass");
+    row.button = @"Clear";
+    [rows addObject:row];
+  }
+  // a row of its own: beside the button its words had no room
+  if (_shown && !_placeShown && !matches(_shown, words)) [rows addObject:searchRow(@"On Screen", MVFormat(@"%@, left out by the search", @[MVDeviceRow(_shown).title]), MVDeviceSymbol(_shown))];
 }
 
 /// The kinds the hub said it has, simulators first; a list that named none has those its devices are of, and those being
@@ -251,6 +275,7 @@ static MVRow *sayRow(NSString *kind, NSString *title, NSString *detail, NSString
   if (phones.count) [rows addObject:[MVRow headerNamed:MVWord(@"Phones")]];
   [rows addObjectsFromArray:phones];
   for (NSDictionary *kind in [self kindsListed]) [self listKind:kind[@"kind"] about:kind into:rows words:words];
+  [self listSearch:words into:rows];
   _list.rows = rows;
   [_list selectKey:_placeKey ?: _shown[@"id"]];
   [self sayDevices];
