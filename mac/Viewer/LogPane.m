@@ -83,8 +83,7 @@ static const double kSpinAfter = 0.1;
   // symbols on the line of what the pane follows, as a Mac's own log windows have them: the log keeps the room
   _pause = [MVSymbolButton buttonNamed:@"logPause" symbol:@"pause.fill" size:13 label:@"Pause" target:self action:@selector(pause:)];
   _copy = [MVSymbolButton buttonNamed:@"logCopy" symbol:@"doc.on.doc" size:13 label:@"Copy" target:self action:@selector(copyLines:)];
-  _copy.toolTip = MVWord(@"Copies the lines chosen, or all that show");
-  MVSymbolButton *clear = [MVSymbolButton buttonNamed:@"logClear" symbol:@"trash" size:13 label:@"Clear" target:self action:@selector(clear:)];
+  MVSymbolButton *clear = [MVSymbolButton buttonNamed:@"logClear" symbol:@"trash" size:13 label:@"Clear View" target:self action:@selector(clear:)];
   clear.toolTip = MVWord(@"Empties this view: the device keeps its log");
   NSStackView *buttons = [NSStackView stackViewWithViews:@[_pause, _copy, clear]];
   buttons.spacing = 10;
@@ -122,6 +121,7 @@ static const double kSpinAfter = 0.1;
   NSView *card;
   _text = MVReadText(@"logText", @"The app's log", &card);
   _logCard = card;
+  [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(sayCopy) name:NSTextViewDidChangeSelectionNotification object:_text];
   _empty = MVPaneNote(@"");
   _empty.alignment = NSTextAlignmentCenter;
   _waiting = MVNewWait(MVStyleSub, kWaitWide);
@@ -205,6 +205,20 @@ static const double kSpinAfter = 0.1;
   [self render];
 }
 
+/// What Copy would take now, in its name: the lines a selection touches, else each one that shows.
+- (void)sayCopy {
+  NSRange chosen = _text.selectedRange;
+  NSUInteger lines = 0, at = 0;
+  for (NSNumber *chars in _shown) {
+    NSUInteger end = at + chars.unsignedIntegerValue;
+    if (end > at && (!chosen.length || (at < NSMaxRange(chosen) && end > chosen.location))) lines++;
+    at = end;
+  }
+  NSString *many = chosen.length ? @"Copy the %@ lines chosen" : @"Copy all %@ lines shown", *one = chosen.length ? @"Copy the line chosen" : @"Copy the one line shown";
+  _copy.toolTip = _copy.accessibilityLabel = lines == 1 ? MVWord(one) : MVFormat(many, @[MVCount(lines)]);
+  _copy.enabled = lines > 0;
+}
+
 /// The whole lines a selection touches, else every line that shows.
 - (void)copyLines:(id)sender {
   NSString *all = _text.string;
@@ -243,6 +257,7 @@ static const double kSpinAfter = 0.1;
   _waiting.hidden = !waits;
   _empty.hidden = any || !_lines.count;
   _empty.stringValue = sought.length ? MVFormat(@"No line holds “%@”", @[sought]) : @"";
+  [self sayCopy];
 }
 
 /// The line that stands at the top of what shows, by its place in what is kept; none where the end of the log shows, as

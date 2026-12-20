@@ -4,6 +4,7 @@
 // the search.
 #import "Choices.h"
 #import "LogText.h"
+#import "Place.h"
 #import "SelfTest.h"
 #import "WindowParts.h"
 #import "Words.h"
@@ -120,7 +121,33 @@ NSDictionary<NSString *, NSNumber *> *MVLogTimes(MVWindow *window) {
            @"making": @(making(pane))};
 }
 
+/// Copy says what it would take and how much of it: of 100 lines narrowed to 3, all 3, and with one of them chosen, that
+/// one alone, which is what it then copies. Clear says it is of this view.
+static void checkCopy(void) {
+  MVLogPane *pane = [[MVLogPane alloc] initWithFrame:NSMakeRect(0, 0, 320, 600)];
+  NSButton *copy = MVFindControl(pane, @"logCopy"), *clear = MVFindControl(pane, @"logClear");
+  [pane show:@{@"op": @"logs",
+               @"reset": @YES,
+               @"app": @"Dev App"}];
+  BOOL held = !copy.enabled;
+  NSMutableArray *lines = [NSMutableArray array];
+  for (int i = 0; i < 100; i++) [lines addObject:@{@"text": i % 40 == 7 ? [NSString stringWithFormat:@"checkout %d", i] : [NSString stringWithFormat:@"plain %d", i]}];
+  [pane show:@{@"op": @"logs", @"lines": lines}];
+  NSString *all = copy.accessibilityLabel;
+  MVLogSearch(pane, @"checkout");
+  NSString *three = copy.accessibilityLabel;
+  NSTextView *text = [pane valueForKey:@"_text"];
+  text.selectedRange = [text.string rangeOfString:@"47"];
+  NSString *one = copy.accessibilityLabel;
+  [copy performClick:nil];
+  NSString *copied = [MVPlaceBoard() stringForType:NSPasteboardTypeString];
+  text.selectedRange = NSMakeRange(0, 0);
+  MVCheck(@"logs: Copy says how many lines it takes, all that show or those chosen, and takes just those", held && copy.enabled && [all isEqual:MVFormat(@"Copy all %@ lines shown", @[@"100"])] && [three isEqual:MVFormat(@"Copy all %@ lines shown", @[@"3"])] && [one isEqual:MVWord(@"Copy the line chosen")] && [copied containsString:@"checkout 47"] && ![copied containsString:@"checkout 7"] && ![copied containsString:@"87"] && [copy.accessibilityLabel isEqual:three] && [copy.toolTip isEqual:three], [NSString stringWithFormat:@"%@; %@; %@; copied “%@”", all, three, one, copied]);
+  MVCheck(@"logs: Clear is named for what it clears, this view", [clear.accessibilityLabel isEqual:MVWord(@"Clear View")], clear.accessibilityLabel);
+}
+
 void MVCheckLogFind(MVWindow *window) {
+  checkCopy();
   NSDictionary<NSString *, NSNumber *> *took = MVLogTimes(window);
   MVLogPane *pane = window.inspector.logs;
   NSTextView *text = [pane valueForKey:@"_text"];
