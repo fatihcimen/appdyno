@@ -86,7 +86,7 @@ NSFont *MVRoundedFont(CGFloat size, NSFontWeight weight) {
 
 /// One measure: its name and state on a line, a large number, its last minute.
 @interface MVMeasureCard : NSObject
-@property(nonatomic) NSTextField *number, *state, *why;
+@property(nonatomic) NSTextField *title, *number, *state, *why;
 @property(nonatomic) NSImageView *mark;
 @property(nonatomic) MVSpark *spark;
 @property(nonatomic, copy) NSString *field, *unit;
@@ -158,7 +158,8 @@ static MVMeasureCard *cardOf(const MVMeasureRow *row) {
   card.mark = [NSImageView new];
   NSView *gap = [NSView new];
   [gap setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
-  NSStackView *head = [NSStackView stackViewWithViews:@[icon, small(@(row->title)), gap, card.mark, card.state]];
+  card.title = small(@(row->title));
+  NSStackView *head = [NSStackView stackViewWithViews:@[icon, card.title, gap, card.mark, card.state]];
   head.spacing = 4;
   card.number = [NSTextField labelWithString:@"–"];
   card.number.font = MVRoundedFont(24, NSFontWeightSemibold);
@@ -300,6 +301,8 @@ static MVMeasureCard *cardOf(const MVMeasureRow *row) {
   BOOL stutter = [sample[@"worstFrameMs"] doubleValue] >= kStutterMs;
   for (MVMeasureCard *card in _cards) {
     NSNumber *value = MVReadingOf(sample, card.field, _pictureRate);
+    // the rate is the app's where the device counts it, else the mirror's, as the Performance pane names the two
+    if ([card.field isEqual:@"fps"]) card.title.stringValue = MVWord([sample[@"fps"] isKindOfClass:NSNumber.class] || !value ? @"Frame rate" : @"Mirror frame rate");
     // what a source says of a reading, as the Performance pane says it: a tool's words for its parts are not a person's
     NSString *why = MVReasonOf(sample, card.field);
     if (!value) {

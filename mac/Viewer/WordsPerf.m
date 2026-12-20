@@ -23,8 +23,8 @@ const MVWordRow MVWordTablePerf[] = {
     // Performance
     {"Frame rate", "Kare hızı"},
     {"App frame rate", "Uygulamanın kare hızı"},
-    {"Picture frame rate", "Görüntünün kare hızı"},
-    {"Picture %@ fps", "Görüntü %@ fps"},
+    {"Mirror frame rate", "Yansıtma kare hızı"},
+    {"Mirror %@ fps", "Yansıtma %@ fps"},
     {"Waiting for the first readings", "İlk ölçümler bekleniyor"},
     {"Waiting for the first readings…", "İlk ölçümler bekleniyor…"},
     {"Readings wait while a measure runs", "Bir ölçüm sürerken okumalar bekler"},

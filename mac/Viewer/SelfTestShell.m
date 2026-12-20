@@ -135,7 +135,7 @@ static void checkLine(void) {
   line.live = YES;
   line.rate = 60;
   line.link = @"USB";
-  MVCheck(@"capsule: live says its rate and how it is joined", [line.stringValue isEqual:@"Live · Picture 60 fps · USB"], line.stringValue);
+  MVCheck(@"capsule: live says its rate and how it is joined", [line.stringValue isEqual:@"Live · Mirror 60 fps · USB"], line.stringValue);
   line.tool = @"tap";
   MVCheck(@"capsule: an agent with no name is still said, in purple", [line.stringValue isEqual:@"AI client driving"] && line.tone == MVToneAgent, line.stringValue);
   line.client = @"Some Client";
@@ -170,7 +170,7 @@ static void checkLine(void) {
   MVTestTurkish(YES);
   [capsule show:live];
   MVTestTurkish(NO);
-  MVCheck(@"capsule: each of its own words is said in Turkish", [capsule.words isEqual:@"Canlı · Görüntü 60 fps · USB"], capsule.words);
+  MVCheck(@"capsule: each of its own words is said in Turkish", [capsule.words isEqual:@"Canlı · Yansıtma 60 fps · USB"], capsule.words);
   // a source's long note, as an emulator with no gRPC port sends: its words stand inside the capsule, cut at its end
   NSView *holder = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 900, 28)];
   capsule.translatesAutoresizingMaskIntoConstraints = NO;

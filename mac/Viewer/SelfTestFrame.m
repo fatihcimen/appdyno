@@ -241,7 +241,7 @@ static void checkRates(void) {
   MVCheck(@"performance: a rate the device counts is the app's, and says so", [title.stringValue isEqual:@"App frame rate"], title.stringValue);
   [pane setPictureRate:29];
   [pane show:@{@"sample": @{@"at": @2}}];
-  MVCheck(@"performance: one it does not is the picture's, as the capsule's is", [title.stringValue isEqual:@"Picture frame rate"] && [[pane shownFor:@"fps"] isEqual:@"29 fps"], title.stringValue);
+  MVCheck(@"performance: one it does not is the mirror's, as the capsule's is", [title.stringValue isEqual:@"Mirror frame rate"] && [[pane shownFor:@"fps"] isEqual:@"29 fps"], title.stringValue);
 }
 
 /// w30, e16 and w29: a sheet's raw system names, a card with room under one row, and an Inspector that said to choose a

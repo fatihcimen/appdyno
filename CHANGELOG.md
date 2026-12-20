@@ -25,6 +25,7 @@
 - With a request open in a narrow Network window, the list now gives its room to the path: the Type column steps aside and times are shown to the second. The stripes end with the last request.
 - A device's window no longer stays black while it connects. A card says so from the start, and after 8 seconds offers **Try Again**.
 - The Inspector always shows its pane's name, the device and the state of the stream. Tabs with more than one view used to show no name.
+- The frame rate of the mirror is now called that, and no longer reads as the app's.
 
 ## 1.6.0 - 2026-12-19
 
