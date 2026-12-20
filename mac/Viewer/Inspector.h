@@ -28,6 +28,8 @@ NS_ASSUME_NONNULL_BEGIN
 - (NSString *)shownFor:(NSString *)field;
 /// Measure Again stands under the results, and nothing measures now: the menu bar's item may act.
 - (BOOL)offersAgain;
+/// What the panel that asks for a flow to measure says: which app it starts again.
+- (NSString *)journeyAsks;
 /// A measure runs: the Measure menu's Stop Measuring may act, and its measures wait.
 @property(nonatomic, readonly) BOOL measuring;
 @end

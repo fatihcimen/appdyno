@@ -31,6 +31,7 @@
 - A device's window no longer stays black while it connects. A card says so from the start, and after 8 seconds offers **Try Again**.
 - The Inspector always shows its pane's name, the device and the state of the stream. Tabs with more than one view used to show no name.
 - The frame rate of the mirror is now called that, and no longer reads as the app's.
+- The Performance pane now says above its buttons which app a measure restarts. **Measure Journey…** says it too, when it asks for the flow.
 - Windows and report pages now stand on near neutral surfaces, with less colour behind text, in light and dark.
 
 ## 1.6.0 - 2026-12-19

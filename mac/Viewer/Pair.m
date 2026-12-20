@@ -65,7 +65,7 @@ NSPoint MVRowOrigin(NSRect room, NSSize size, NSInteger at, NSInteger of) {
 
 - (void)askJourney {
   NSView *screen = self.screenView;
-  MVChooseFile(self.nsWindow, self.look[@"pair"] ? @"A flow to run on both devices, one after the other" : @"A flow to run and measure", @[@"flow"], ^(NSString *file) {
+  MVChooseFile(self.nsWindow, self.look[@"pair"] ? @"Choose a flow to measure on both devices, one after the other. It restarts its app on each." : self.inspector.perf.journeyAsks, @[@"flow"], ^(NSString *file) {
     MVEmitFrom(screen, @{@"op": @"control", @"name": @"journey", @"file": file});
   });
 }

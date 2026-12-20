@@ -96,7 +96,10 @@ static const double kWordsWide = 288;
     NSButton *dashboard = MVPlaceButton(@"Open Dashboard", @"dashboard", target, @selector(control:));
     dashboard.toolTip = MVWord(@"Write one page of what was measured, and open it.");
     NSView *results = MVPlaceRow(MVPaneHeading(@"Results"), @[dashboard]);
-    [all addObjectsFromArray:@[MVPaneHeading(@"Measure"), measures, _progress, _app, results, _none, _resultsCard, _againCard, _slack]];
+    // what a measure does to the app is read before one is pressed
+    NSStackView *measure = MVPaneStack(@[MVPaneHeading(@"Measure"), _app, measures, _progress], 8);
+    for (NSView *line in @[_app, measures, _progress]) [line.widthAnchor constraintEqualToAnchor:measure.widthAnchor].active = YES;
+    [all addObjectsFromArray:@[measure, results, _none, _resultsCard, _againCard, _slack]];
     NSStackView *stack = [NSStackView stackViewWithViews:all];
     stack.orientation = NSUserInterfaceLayoutOrientationVertical;
     stack.alignment = NSLayoutAttributeLeading;
@@ -105,7 +108,7 @@ static const double kWordsWide = 288;
     [stack setCustomSpacing:kBetween afterView:_head];
     [stack setCustomSpacing:kBetween afterView:lines.lastObject];
     [stack setCustomSpacing:kBetween afterView:_away];
-    [stack setCustomSpacing:kBetween afterView:_app];
+    [stack setCustomSpacing:kBetween afterView:measure];
     [_resultsCard setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
     // as tall as its rows, where the slack under it would take the room as well as it and leave the card bare; and shorter, its
     // rows scrolling, before anything over it gives way
@@ -347,7 +350,7 @@ static const double kWordsWide = 288;
   // a line the Mac kept stands in for this session's own: one it has no number of to keep stays
   [_kept filterUsingPredicate:[NSPredicate predicateWithFormat:@"NOT (ok == YES AND kept == YES)"]];
   // the app's name is its own, in any language
-  _app.stringValue = app ? MVFormat(@"A measure restarts %@.", @[app]) : MVWord(@"Open an app, then measure it. It restarts.");
+  _app.stringValue = app ? MVFormat(@"Measuring restarts %@, or the app a flow names.", @[app]) : MVWord(@"Open an app, then measure it. It restarts.");
   if (app) MVNoteFrontApp(app);
   [self listResults];
   // only a measure just made is news: a window opening on an old regression has nothing to announce
@@ -356,6 +359,10 @@ static const double kWordsWide = 288;
     MVPulse(_results, kNewsGrows);
   }
   _measured = NO;
+}
+
+- (NSString *)journeyAsks {
+  return _shownApp ? MVFormat(@"Choose a flow to measure. It restarts the app it names, or %@ where it names none.", @[_shownApp]) : MVWord(@"Choose a flow to measure. It restarts the app it names.");
 }
 
 - (NSString *)shownFor:(NSString *)field {

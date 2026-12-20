@@ -271,7 +271,29 @@ static void checkShortHud(void) {
   [window close];
 }
 
+/// Which app a measure starts again is read over the measures, before one is pressed, and in the panel that asks for a
+/// flow: under them, it was read after.
+static void checkRestarts(void) {
+  NSWindow *window;
+  MVPerfPane *pane = paneIn(&window, 900);
+  NSString *none = pane.journeyAsks;
+  NSMutableArray<NSString *> *wrong = [NSMutableArray array];
+  for (NSNumber *turkish in @[@NO, @YES]) {
+    MVTestTurkish(turkish.boolValue);
+    [pane showHistory:@{@"app": @"dev.app",
+                        @"results": @[]}];
+    [window display];
+    NSTextField *note = [pane valueForKey:@"_app"];
+    NSView *first = MVFindControl(pane, @"measureLaunch");
+    if (![note.stringValue containsString:@"dev.app"] || note.hidden || NSMinY([note convertRect:note.bounds toView:nil]) < NSMaxY([first convertRect:first.bounds toView:nil])) [wrong addObject:note.stringValue];
+    if (![pane.journeyAsks containsString:@"dev.app"]) [wrong addObject:pane.journeyAsks];
+  }
+  MVTestTurkish(NO);
+  MVCheck(@"performance: the app a measure restarts is named over the measures, and where a flow to measure is asked for", !wrong.count && [none containsString:@"restarts the app"], [wrong componentsJoinedByString:@" | "]);
+}
+
 void MVCheckReadings(void) {
+  checkRestarts();
   checkShortHud();
   checkScale();
   checkWhose();
