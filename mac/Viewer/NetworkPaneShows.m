@@ -92,7 +92,7 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries) {
   BOOL scoped = _filter.failedOnly, narrowed = scoped || _filter.words.length;
   NSMutableArray<MVRow *> *left = [NSMutableArray arrayWithCapacity:_allRows.count];
   for (MVRow *row in _allRows) {
-    row.aside = nil;
+    row.aside = MVNetworkAside(row.entry);
     // no words, no row's words folded: a file of thousands opened folded each of them in the pass that showed it
     if ((!scoped || row.bad) && (!words.count || [self finds:row words:words])) [left addObject:row];
   }

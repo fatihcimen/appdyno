@@ -90,6 +90,9 @@ const END = 0x5d;
 const QUOTE = 0x22;
 const BACKSLASH = 0x5c;
 
+/** What is said of a file whose end is missing. */
+export const CUT_SHORT = 'the file ends before its list of requests does';
+
 /**
  * Each request of a HAR file once, in its order, parsed one at a time: a proxy's session reaches hundreds of megabytes,
  * past what a string may hold. `take` answering true ends the walk there. Why its list is not whole, where the file
@@ -171,7 +174,7 @@ export async function eachEntry(
     throw new ToolError(`not a HAR file: ${(e as Error).message}`, 'INVALID_ARGUMENT');
   }
   if (!found) throw new ToolError(`not a HAR file: it has no entries`, 'INVALID_ARGUMENT');
-  if (!closed) return 'the file ends before its list of requests does';
+  if (!closed) return CUT_SHORT;
   return tooLong > 0
     ? `${tooLong} of its requests ${tooLong === 1 ? 'is' : 'are'} too long to read`
     : undefined;

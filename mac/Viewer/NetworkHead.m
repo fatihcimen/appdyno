@@ -111,6 +111,7 @@ static NSTextField *wrapping(MVStyle style, NSInteger most, NSLineBreakMode cut)
   else if ([entry[@"error"] length]) [says addObject:[entry[@"error"] description]];
   // the system calls 200 "no error", which reads as if one had been looked for
   else if (status > 0) [says addObject:status == 200 ? @"OK" : [NSHTTPURLResponse localizedStringForStatusCode:status].capitalizedString];
+  if ([entry[@"graphqlErrors"] boolValue]) [says addObject:MVWord(@"GraphQL errors")];
   if (entry[@"ms"] && ![entry[@"inFlight"] boolValue] && [entry[@"ms"] doubleValue] > 0) [says addObject:MVNetworkTook([entry[@"ms"] doubleValue])];
   if ([entry[@"bytes"] doubleValue] > 0) [says addObject:MVNetworkSize([entry[@"bytes"] doubleValue])];
   _reason.stringValue = [says componentsJoinedByString:@" · "];

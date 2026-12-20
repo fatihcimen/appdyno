@@ -19,6 +19,8 @@
 - The Network filter now also searches headers and bodies in an open HAR file or a stopped capture, so an error code or a trace ID finds its request. The row says where it matched, and the window shows how many requests match. **Clear Filter** restores the list.
 - Requests of a capture stopped in the Network window can now be copied as cURL, `fetch` or URLSession. Previously, copying required an active capture.
 - The Network window now hides credentials quoted in the reason a request failed.
+- Network rows now tell requests of one path apart: the query values that differ, the GraphQL operation and its errors, or the reason no answer came. The Type column fills in for a HAR file without opening each request.
+- The Network window now says when an open HAR file is cut short.
 
 ## 1.6.0 - 2026-12-19
 

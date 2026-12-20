@@ -58,6 +58,16 @@ NSString *MVNetworkKey(NSDictionary *e, NSUInteger at) {
   return [e[@"id"] isKindOfClass:NSNumber.class] ? [e[@"id"] stringValue] : @(at).stringValue;
 }
 
+NSString *MVNetworkAside(NSDictionary *e) {
+  NSMutableArray<NSString *> *parts = [NSMutableArray array];
+  // an operation names its request better than the query that carried it
+  NSString *asked = [e[@"operation"] isKindOfClass:NSString.class] ? e[@"operation"] : e[@"apart"];
+  if ([asked isKindOfClass:NSString.class] && asked.length) [parts addObject:asked];
+  if ([e[@"graphqlErrors"] boolValue]) [parts addObject:MVWord(@"GraphQL errors")];
+  if ([e[@"error"] isKindOfClass:NSString.class] && [e[@"error"] length] && ![e[@"status"] integerValue] && !endedHere(e)) [parts addObject:e[@"error"]];
+  return parts.count ? [parts componentsJoinedByString:@" · "] : nil;
+}
+
 /// The mark of how a request stands, and its colour: none for the dull majority that went well.
 static void mark(MVRow *row, NSDictionary *e) {
   NSInteger status = [e[@"status"] integerValue];
@@ -93,6 +103,10 @@ static void mark(MVRow *row, NSDictionary *e) {
     row.tint = MVOrange();
   } else if (status >= 300) {
     row.symbol = @"arrow.turn.down.right";
+  } else if ([e[@"graphqlErrors"] boolValue]) {
+    // answered well by its status, with the errors inside what it says
+    row.symbol = @"exclamationmark.bubble.fill";
+    row.tint = MVOrange();
   }
 }
 
@@ -129,15 +143,20 @@ MVRow *MVNetworkRow(NSDictionary *e, NSUInteger at) {
   // one that never had an answer has no time of its own to show
   row.ends = here || (!flying && [e[@"error"] length] && status == 0) ? @"—" : took(e);
   mark(row, e);
+  row.aside = MVNetworkAside(e);
   // the op's own words for how a request stands, in English and in Turkish whatever the window speaks: a person
   // types `failed`, `başarısız`, `5xx` or `mocked` as an agent's `status` takes them, and `#12` for the request an agent named
   NSMutableArray<NSString *> *finds = [NSMutableArray arrayWithObjects:url, [@"#" stringByAppendingString:row.key], nil];
   if (status >= 100) [finds addObject:[NSString stringWithFormat:@"%ldxx", (long)(status / 100)]];
   for (NSString *word in @[row.bad ? @"failed" : @"", flying ? @"in flight" : @"", [e[@"how"] isKindOfClass:NSString.class] ? e[@"how"] : @""])
     if (word.length) [finds addObjectsFromArray:@[word, MVInTurkish(word)]];
+  if ([e[@"graphqlErrors"] boolValue]) [finds addObjectsFromArray:@[@"GraphQL errors", MVInTurkish(@"GraphQL errors")]];
+  if (row.aside) [finds addObject:row.aside];
   row.finds = [finds componentsJoinedByString:@" "];
   // what a screen reader says of the row: how it stands in words, as its mark is no word
   NSMutableArray<NSString *> *says = [NSMutableArray arrayWithObject:row.title];
+  // a reason is said with the figures below
+  if (row.aside && !row.bad) [says addObject:[row.aside stringByReplacingOccurrencesOfString:@" · " withString:@", "]];
   if (row.bad) [says addObject:MVWord(@"failed")];
   if (row.detail.length) [says addObject:[row.detail stringByReplacingOccurrencesOfString:@" · " withString:@", "]];
   row.says = [says componentsJoinedByString:@", "];
@@ -166,12 +185,13 @@ NSArray<NSString *> *MVNetworkTypeWords(void) {
   return [@[@"WebSocket", @"SSE", MVWord(@"Form"), MVWord(@"Text")] arrayByAddingObjectsFromArray:knownKinds().allObjects];
 }
 
-/// The kind of what came back, in its usual short name: from its headers where they were read, else from its address.
+/// The kind of what came back, in its usual short name: from its headers where they were read, else from
+/// what its file says of it, else from its address.
 NSString *MVNetworkTypeOf(NSDictionary *e, NSString *_Nullable told, BOOL *_Nullable theirs) {
   if (theirs) *theirs = NO;
   if ([e[@"kind"] isEqual:@"ws"]) return @"WebSocket";
   if ([e[@"kind"] isEqual:@"sse"]) return @"SSE";
-  NSString *type = told.lowercaseString;
+  NSString *type = (told ?: [e[@"mime"] description]).lowercaseString;
   if (type.length) {
     type = [type componentsSeparatedByString:@";"].firstObject;
     NSString *sub = [type componentsSeparatedByString:@"/"].lastObject;

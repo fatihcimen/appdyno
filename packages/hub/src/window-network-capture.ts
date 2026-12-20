@@ -9,6 +9,7 @@ import {
   wentWrong,
   type Capture,
 } from '@appdyno/ops';
+import { capturedApart } from './window-network-apart.js';
 import { madeBy, type heldBy, type Named } from './window-network-rules.js';
 import { frontApp } from './controls.js';
 import type { windowSends } from './window-sends.js';
@@ -264,7 +265,7 @@ export function paneCapture(
       if (at !== turn) again = true;
       else {
         const echo = asked.words !== undefined || asked.failed === true ? { sought: asked } : {};
-        tell({ ...list, ...found, ...holds, ...echo });
+        tell({ ...list, ...found, ...holds, ...echo, ...capturedApart(serial, c, list, found) });
         shown = c;
         // a hold rule set or taken out since the pane began to look changes how often it is read
         const want = holding(c) ? HOLD_LOOK_MS : PROBE_LOOK_MS;
@@ -354,7 +355,7 @@ export function paneCapture(
     tell({
       capturing: false,
       ...(was && { was: was.via, ...owned(was) }),
-      entries,
+      ...capturedApart(serial, was, { entries }),
       total: totalOf(data),
       ...(data.counts ? { counts: data.counts } : {}),
       ...(data.note ? { note: capturedNote(data.note) } : {}),

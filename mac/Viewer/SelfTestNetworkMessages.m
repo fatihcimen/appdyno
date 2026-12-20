@@ -267,4 +267,5 @@ void MVCheckNetworkMessages(MVWindow *window, MVNetworkPane *pane, NSMutableArra
   MVCheckNetworkHar(window, pane, sent);
   MVCheckNetworkSource(pane, sent);
   MVCheckNetworkFind(window, pane, sent);
+  MVCheckNetworkApart(pane);
 }

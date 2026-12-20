@@ -277,6 +277,38 @@ describe('the Network pane and an agent on one capture', () => {
     await expect.poll(() => p.answered()).toMatchObject({ ok: false, text: NO_REQUEST });
   });
 
+  it("says what tells a capture's requests of one path apart, as it says a file's, with each body read once", async () => {
+    const p = pane([
+      { method: 'GET', url: 'https://a.test/cart?market=34', status: 200, ms: 1 },
+      { method: 'GET', url: 'https://a.test/cart?market=06', status: 200, ms: 1 },
+      { method: 'POST', url: 'https://a.test/graphql', status: 200, ms: 1 },
+    ]);
+    const serial = p.t.device.serial;
+    captures.write(serial, { ...must(captures.read(serial), 'the capture'), bodies: true });
+    const read: number[] = [];
+    Object.assign(p.source, {
+      detail: (_: unknown, id: number) => {
+        read.push(id);
+        return Promise.resolve({
+          requestHeaders: {},
+          responseHeaders: {},
+          requestBody: '{"operationName":"GetCart","query":"{ cart }"}',
+          responseBody: '{"errors":[{"message":"sold out"}]}',
+        });
+      },
+    });
+    p.network.onWindow({ op: 'paneWatch', pane: 'network', on: true });
+    const listed = [
+      { apart: 'market=34' },
+      { apart: 'market=06' },
+      { operation: 'GetCart', graphqlErrors: true },
+    ];
+    await expect.poll(() => p.last()).toMatchObject({ capturing: 'probe', entries: listed });
+    expect(read).toEqual([2]);
+    p.control({ name: 'networkStop' });
+    await expect.poll(() => p.last()).toMatchObject({ capturing: false, entries: listed });
+  });
+
   it('looks for words in the headers and bodies of a capture it kept, by the ids its list has', async () => {
     const p = pane([
       // of no address, so in no HAR: what comes after it is one place further back there than its id

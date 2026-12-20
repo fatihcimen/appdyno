@@ -118,11 +118,14 @@ static NSString *partNamed(NSString *part) {
 
 - (BOOL)finds:(MVRow *)row words:(NSArray<NSString *> *)words {
   NSString *all = MVFolded([NSString stringWithFormat:@"%@ %@ %@", row.title, row.detail, row.finds ?: @""]);
+  BOOL placed = NO;
   for (NSUInteger i = 0; i < words.count; i++) {
     if ([all containsString:words[i]]) continue;
     NSString *part = i < _inside.count && row.key ? _inside[i][row.key] : nil;
     if (!part) return NO;
-    if (!row.aside) row.aside = MVWord(partNamed(part));
+    if (placed) continue;
+    placed = YES;
+    row.aside = row.aside ? [NSString stringWithFormat:@"%@ · %@", row.aside, MVWord(partNamed(part))] : MVWord(partNamed(part));
   }
   return YES;
 }

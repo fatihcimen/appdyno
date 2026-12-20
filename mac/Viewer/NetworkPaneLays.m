@@ -63,6 +63,7 @@ static void stand(NSView *view, NSStackView *stack, NSUInteger at, BOOL wide) {
   // the list is the latest of more; and what a capture that ended can no longer do, with why
   NSMutableArray<NSString *> *notes = [NSMutableArray array];
   if (_cutSays) [notes addObject:_cutSays];
+  if (_har && _noteSaid.length) [notes addObject:MVWord(_noteSaid)];
   // a HAR's list is the file's, whatever the capture under it came to
   BOOL over = left && _wasProbe && !_har;
   if (over) [notes addObject:MVWord(_kept ? @"Capture stopped. You can read, copy and save its requests here until a new one starts." : @"The capture has ended. You can still search its requests. Copying, mocking and saving require an active capture.")];

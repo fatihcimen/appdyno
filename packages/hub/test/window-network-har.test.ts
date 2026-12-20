@@ -5,7 +5,7 @@ import { captureFolder, writeControl } from '@appdyno/core';
 import { captures } from '@appdyno/ops';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
-import { HAR_CHANGED, HAR_EMPTY, HAR_UNREAD } from '../src/window-network-har.js';
+import { HAR_CHANGED, HAR_CUT, HAR_EMPTY, HAR_UNREAD } from '../src/window-network-har.js';
 import { windowNetwork } from '../src/window-network.js';
 import { windowSends } from '../src/window-sends.js';
 import { setup } from './window-setup.js';
@@ -151,6 +151,29 @@ describe('a HAR file opened in the Network pane', () => {
     writeFileSync(file, JSON.stringify({ log: { entries: HAR.log.entries.slice(1) } }));
     p.control({ name: 'networkDetail', id: 0 });
     await expect.poll(() => p.answered().text).toBe(HAR_CHANGED);
+    await p.network.end();
+  });
+
+  it('says of a file cut short that requests may be missing, and not that it holds none', async () => {
+    const p = pane();
+    const entry = {
+      request: { method: 'GET', url: 'https://a.test/x' },
+      response: { status: 200 },
+    };
+    const whole = JSON.stringify({ log: { entries: [entry, entry] } });
+    const cut = join(state, 'cut.har');
+    writeFileSync(cut, whole.slice(0, -20));
+    p.control({ name: 'networkHar', file: cut });
+    await expect.poll(() => p.told('har')).toMatchObject({ total: 1, note: HAR_CUT });
+    const bare = join(state, 'bare-cut.har');
+    writeFileSync(bare, whole.slice(0, 40));
+    p.control({ name: 'networkHar', file: bare });
+    await expect.poll(() => p.answered()).toMatchObject({ ok: false, text: HAR_CUT });
+    const full = join(state, 'whole.har');
+    writeFileSync(full, whole);
+    p.control({ name: 'networkHar', file: full });
+    await expect.poll(() => p.told('har').total).toBe(2);
+    expect(p.told('har')).not.toHaveProperty('note');
     await p.network.end();
   });
 

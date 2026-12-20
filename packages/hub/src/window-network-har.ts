@@ -1,12 +1,15 @@
 import { statSync } from 'node:fs';
 import { basename } from 'node:path';
 import type { ViewerTold } from '@appdyno/core';
-import { harEntries, harFind, harRequest, redactNetwork, type Policy } from '@appdyno/ops';
+import { CUT_SHORT, harFind, harRequest, openHar, redactNetwork, type Policy } from '@appdyno/ops';
+import { toldApart } from './window-network-apart.js';
 import { NO_REQUEST, shownEntry, type networkTools } from './window-network-tools.js';
 
 export const HAR_OPENED = 'The HAR file is open';
 export const HAR_EMPTY = 'That HAR file holds no request';
 export const HAR_UNREAD = 'That file could not be read as a HAR';
+export const HAR_CUT = 'The file is incomplete. Some requests may be missing.';
+export const HAR_LONG = 'Some requests are too long to show.';
 export const HAR_CHANGED = 'The HAR file changed since it was opened. Open it again';
 
 /**
@@ -60,14 +63,19 @@ export function paneHar(
      */
     async show(file: string) {
       const stamp = stampOf(file);
-      const entries =
-        stamp === undefined ? undefined : await harEntries(file).catch(() => undefined);
-      if (stamp === undefined || !entries) {
+      const read = stamp === undefined ? undefined : await openHar(file).catch(() => undefined);
+      if (stamp === undefined || !read) {
         answer({ ok: false, text: HAR_UNREAD });
         return;
       }
+      const { named, typed, lacks } = read;
+      const note = lacks && (lacks === CUT_SHORT ? HAR_CUT : HAR_LONG);
+      const entries = read.entries.map((e) => {
+        const mime = typed(e);
+        return { ...shownEntry(e, clean), ...(mime && { mime }) };
+      });
       if (entries.length === 0) {
-        answer({ ok: false, text: HAR_EMPTY });
+        answer({ ok: false, text: note ?? HAR_EMPTY });
         return;
       }
       open = { file, stamp };
@@ -75,8 +83,9 @@ export function paneHar(
       answer({ ok: true, text: HAR_OPENED });
       tell({
         har: basename(file),
-        entries: entries.map((e, id) => ({ ...shownEntry(e, clean), id })),
+        entries: toldApart(entries, named),
         total: entries.length,
+        ...(note && { note }),
       });
     },
 

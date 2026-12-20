@@ -10,6 +10,9 @@ NS_ASSUME_NONNULL_BEGIN
 /// choice of it is kept by.
 MVRow *MVNetworkRow(NSDictionary *entry, NSUInteger at);
 NSString *MVNetworkFigures(NSDictionary *entry);
+/// What a row says after its path to tell it from others of the same: its GraphQL operation, or what of its query differs;
+/// the errors inside an answer whose status is good; and why one never had an answer.
+NSString *_Nullable MVNetworkAside(NSDictionary *entry);
 NSString *MVNetworkKey(NSDictionary *entry, NSUInteger at);
 /// How many of the rows failed.
 NSUInteger MVNetworkBad(NSArray<MVRow *> *rows);

@@ -48,6 +48,7 @@
   [self showHar:m[@"har"]];
   _state.toolTip = nil;
   _keeps = YES;
+  _noteSaid = [m[@"note"] isKindOfClass:NSString.class] ? m[@"note"] : nil;
   _told = [m[@"entries"] isKindOfClass:NSArray.class] ? m[@"entries"] : @[];
   _found = @[];
   _matched = nil;

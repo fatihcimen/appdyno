@@ -23,6 +23,19 @@ type Call = ReturnType<typeof windowSends>['call'];
 const MOST = 200;
 export const NO_PROBE = 'Start an in-app capture first';
 
+/** A capture that runs is asked by the op; a file, a HAR or what a stopped one is kept in, is looked in here. */
+const finding =
+  (
+    serial: string,
+    har: ReturnType<typeof paneHar>,
+    tools: ReturnType<typeof networkTools>,
+    capture: ReturnType<typeof paneCapture>,
+  ) =>
+  ({ words, failed }: ViewerControl<'networkFind'>) => {
+    const kept = har.isOpen() || captures.read(serial) ? undefined : tools.keptSearch();
+    return har.isOpen() || kept ? har.find(words, kept) : capture.find(words, failed);
+  };
+
 /**
  * A window's Network pane: the capture `capture_network` keeps for the device, read by that op so an agent's and the pane's are
  * one, and the ways the device has. A proxy is offered only where the device already goes through one: no window sets one.
@@ -48,6 +61,7 @@ export function windowNetwork(
   const tell = (m: ViewerTold<'network'>) => session().tell({ op: 'network', ...m });
   const answer = (m: Record<string, unknown>) =>
     session().tell({ op: 'answer', name: 'network', ...m });
+  const broke = (e: unknown) => answer({ ok: false, text: (e as Error).message });
   const read = (args: Record<string, unknown>) =>
     call('network', 'capture_network', { ...args, limit: MOST });
   // what changes the capture lands in a recording where the person made it; a read writes nothing, and waits on nothing,
@@ -139,11 +153,7 @@ export function windowNetwork(
     },
     networkRead: capture.read,
     networkPhone: (m: ViewerControl<'networkPhone'>) => phone.control(m),
-    networkFind: ({ words, failed }: ViewerControl<'networkFind'>) => {
-      // a capture that runs is asked by the op; a file, a HAR or what a stopped one is kept in, is looked in here
-      const kept = har.isOpen() || captures.read(serial) ? undefined : tools.keptSearch();
-      return har.isOpen() || kept ? har.find(words, kept) : capture.find(words, failed);
-    },
+    networkFind: finding(serial, har, tools, capture),
     networkDetail: (m: ViewerControl<'networkDetail'>) =>
       har.isOpen() ? har.detail(m.id, m.real) : tools.detail(m.id, m.real),
     networkMessages: (m: ViewerControl<'networkMessages'>) => tools.messages(m.id, m.words),
@@ -205,16 +215,13 @@ export function windowNetwork(
           controls as Record<string, (m: ViewerSaid<'control'>) => Promise<unknown>>
         )[m.name];
         if (!pressed) return false;
-        void pressed(m).catch((e: unknown) => answer({ ok: false, text: (e as Error).message }));
+        void pressed(m).catch(broke);
         return true;
       }
       if (m.op !== 'paneWatch' || m.pane !== 'network') return false;
       wanted = m.on;
       if (wanted) void phone.show();
-      if (wanted && !har.isOpen())
-        void capture
-          .look()
-          .catch((e: unknown) => answer({ ok: false, text: (e as Error).message }));
+      if (wanted && !har.isOpen()) void capture.look().catch(broke);
       else capture.quiet();
       return true;
     },

@@ -229,7 +229,8 @@ void MVNetworkFillCell(MVNetworkCell *cell, NSString *key, MVRow *row, NSString 
     text = row.code ?: @"";
     if (!row.code && [e[@"inFlight"] boolValue]) text = @"…";
     else if (!row.code && [e[@"error"] length]) text = MVWord(@"Failed");
-    if (row.bad || row.tint) ink = row.tint ?: MVMarkRed();
+    // a GraphQL answer's own errors are its mark's to say: its status is the good one it is
+    if (row.bad || (row.tint && ![e[@"graphqlErrors"] boolValue])) ink = row.tint ?: MVMarkRed();
   } else if ([key isEqual:@"path"]) {
     text = pathOf(row);
     mark = row.symbol ? MVSymbol(row.symbol, row.tint ?: MVQuietColor(), 11, NSFontWeightSemibold) : nil;
@@ -245,7 +246,7 @@ void MVNetworkFillCell(MVNetworkCell *cell, NSString *key, MVRow *row, NSString 
   cell.theirs = theirs;
   if ([key isEqual:@"path"]) cell.aside = row.aside;
   // all of an address that a column cuts, where the pointer rests, and all of a type its server named
-  NSString *tip = [key isEqual:@"path"] || [key isEqual:@"host"] ? [e[@"url"] description] : theirs ? told
+  NSString *tip = [key isEqual:@"path"] || [key isEqual:@"host"] ? [e[@"url"] description] : theirs ? (told ?: [e[@"mime"] description])
                                                                                                     : nil;
   if (!(tip == cell.toolTip || [tip isEqual:cell.toolTip])) cell.toolTip = tip;
 }

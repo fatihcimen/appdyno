@@ -257,6 +257,8 @@ static const double kWellRound = 9, kWellInset = 10, kWordsWide = 360;
   if ([parts[@"request"] isKindOfClass:NSDictionary.class]) {
     NSMutableDictionary *entry = [parts[@"request"] mutableCopy];
     entry[@"id"] = parts[@"id"];
+    // what its answer held, which the list alone heard
+    if ([[_entry[@"id"] description] isEqual:[parts[@"id"] description]]) entry[@"graphqlErrors"] = _entry[@"graphqlErrors"];
     _entry = entry;
   }
   [self fill];

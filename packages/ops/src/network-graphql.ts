@@ -34,6 +34,9 @@ function holdsErrors(body: string | undefined) {
   return Array.isArray(errors) && errors.length > 0;
 }
 
+/** What a list says of a GraphQL answer that holds errors. */
+export const GRAPHQL_ERRORS = 'GraphQL errors';
+
 /**
  * What a list says of a GraphQL request beside its address: the operation it names, and that its answer holds errors,
  * which its status does not say. None of a request that names no operation and whose path does not say graphql; `got`
@@ -46,7 +49,7 @@ export function graphqlSaid(
 ) {
   const op = bodyOperation(sent) ?? queryOperation(url);
   if (op === undefined && !/graphql/i.test(pathOf(url))) return undefined;
-  const said = [op, holdsErrors(got()) ? 'GraphQL errors' : undefined];
+  const said = [op, holdsErrors(got()) ? GRAPHQL_ERRORS : undefined];
   return said.filter((w) => w !== undefined).join(', ') || undefined;
 }
 
@@ -55,6 +58,14 @@ const MAX_READ = 100;
 
 /** The operation each request of a device's capture was found to name, or none, kept until another capture begins. */
 const known = new Map<string, { since: number; names: Map<number, string | undefined> }>();
+
+/** What a capture's reads found its requests to name, with nothing read for it: a list told again costs no body. */
+export function heardOperations(serial: string, since: number) {
+  const was = known.get(serial);
+  return (e: NetworkEntry) =>
+    (was?.since === since && e.id !== undefined ? was.names.get(e.id) : undefined) ??
+    queryOperation(e.url);
+}
 
 const pathOf = (url = '') => url.replace(/[?#].*$/, '');
 const placeOf = (e: NetworkEntry) => pathOf(e.url);
