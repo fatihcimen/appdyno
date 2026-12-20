@@ -9,6 +9,7 @@
 - HAR dosyalarında hatalı adet ve yokluk kontrolleri artık hata döndürüyor; önceden ikisi de geçiyordu. `id` ile `read` yalnızca istenen kaydı getiriyor.
 - HAR dosyasında yanıt alamayan istekler artık zaman aşımı gibi nedeniyle görünüyor ve başarısız sayılıyor. Hata içeren GraphQL yanıtları 200 durumunun yanında işaretleniyor.
 - HAR dosyalarını okumak ve denetlemek için artık cihaz gerekmiyor, `--locked` sunucuda da. Önceden bağlı cihaz yoksa bu çağrıların hepsi reddediliyordu; başarısız olması gereken bir denetim de bu yüzden başka bir nedenle başarısız oluyordu.
+- HAR dosyasında başarısız olan bir `check` artık uyan bütün istekleri sayıyor ve ilk beşini yazıyor. Önceden sınır aşılınca duruyor, dosyada 3 istek varken 1 istek diyordu.
 - Bir HAR dosyası başka bir adla kaydedilirken gövdeler, başlıklar, başlangıç saatleri ve süreler artık korunuyor; önceden kayboluyordu. Kimlik bilgileri gizli kalıyor, kaynak dosyanın üzerine yazılmıyor.
 - `save` artık `id` ile `read` çağrısında tek isteği kaydediyor, dosya yazılmayacak eylemlerde ise reddediliyor. Önceden yok sayılıyordu.
 - Yarım kalmış HAR dosyalarında kaç isteğin okunabildiği yazıyor. Eksik bir dosya artık bir isteğin hiç yapılmadığına kanıt sayılmıyor.

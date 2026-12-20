@@ -91,9 +91,15 @@ const askedOf = (w: Wanted, clean: (text: string) => string) => {
 const within = (w: Wanted) => w.file ?? `${w.timeoutMs ?? CHECK_WAIT_MS} ms`;
 const sinceOf = (w: Wanted) => (w.after === undefined ? '' : ` after id ${w.after}`);
 
+/** The most requests a check's refusal names: the rest are counted. */
+const MOST_NAMED = 5;
+
 /** Requests by their place and their ids, as a check's answer names what it saw. */
 const named = (es: NetworkEntry[], clean: (text: string) => string) =>
-  es.map((e) => `${shortLine(e, clean)} (id ${e.id ?? 0})`).join('; ');
+  [
+    ...es.slice(0, MOST_NAMED).map((e) => `${shortLine(e, clean)} (id ${e.id ?? 0})`),
+    ...(es.length > MOST_NAMED ? [`and ${es.length - MOST_NAMED} more`] : []),
+  ].join('; ');
 
 const readHint = (w: Wanted) =>
   w.file === undefined
@@ -216,7 +222,9 @@ async function awaitCount(
   n: number,
   clean: (text: string) => string,
 ): Promise<NetworkEntry[]> {
-  const { scoped, fit } = await lookFor(read, detail, w, n + 1);
+  // one too many is enough of a capture that goes on; a file is there whole, and so is its count
+  const enough = w.file === undefined ? n + 1 : Infinity;
+  const { scoped, fit } = await lookFor(read, detail, w, enough);
   const asked = askedOf(w, clean);
   const some = (k: number) => `${k} request${k === 1 ? '' : 's'}`;
   if (fit.length > n)

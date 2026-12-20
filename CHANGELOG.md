@@ -9,6 +9,7 @@
 - `capture_network` `check` now fails on a HAR file when a count is wrong or a request that must be absent is there. Both used to pass. `read` with `id` returns only that request.
 - A HAR request that got no answer now shows its reason, such as a timeout, and counts as failed. A GraphQL answer with errors is marked next to its 200.
 - Reading and checking a HAR file no longer needs a device, on a `--locked` server too. With none connected, every such call used to be refused, so a check that should fail failed for another reason.
+- A failed `check` of a HAR file now counts every request that fits and names the first five. It used to stop at one too many, and so said 1 request where the file held 3.
 - Saving a HAR file as another keeps bodies, headers, start times and durations. They used to be lost. Credentials stay hidden, and the source file is never written over.
 - `save` now works with `read` and `id`, for one request, and is refused where nothing would be written. It used to be ignored.
 - A HAR file cut short says how many requests could be read. An incomplete file no longer proves that a request was never made.

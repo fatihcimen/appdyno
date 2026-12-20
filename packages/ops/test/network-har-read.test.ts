@@ -8,7 +8,14 @@ describe('a check of a HAR file', () => {
   it('fails where the file holds a request that must be absent, and names it', async () => {
     const r = await shop().network({ action: 'check', contains: 'checkout', absent: true });
     expect(r).toMatchObject({ error: true, data: { code: 'CHECK_FAILED' } });
+    // a file is there whole: all that fit are counted, and a few named
+    expect(r.text).toContain('3 requests checkout came, where none may');
     expect(r.text).toContain('(id 7)');
+    const any = await shop().network({ action: 'check', contains: 'api.shop.test', absent: true });
+    expect(any.text).toMatch(
+      /^CHECK_FAILED: \d+ requests .* came, where none may: .*; and \d+ more$/m,
+    );
+    expect(any.text.match(/\(id /g)).toHaveLength(5);
   });
 
   it.each([

@@ -47,6 +47,14 @@ describe('a file a tool writes where its caller says', () => {
     vi.restoreAllMocks();
   });
 
+  it('says on a locked server to put the file where it reads, as no folder can be added there', async () => {
+    const { call } = await connect(new FakeDevice(), { policy: { writeDirs: [], locked: true } });
+    const r = await call('take_screenshot', { file: join(out, 'a.png') });
+    expect(r.text).toContain('POLICY_DENIED');
+    expect(r.text).toContain('a locked server takes no other: put the file there');
+    expect(r.text).not.toContain('--allow-write');
+  });
+
   it('is refused outside the folders the server writes in, by every such tool, and none is read-only', async () => {
     const { call, ctx } = await connect(new FakeDevice(), { policy: { writeDirs: [] } });
     const ops = opsFor(ctx);

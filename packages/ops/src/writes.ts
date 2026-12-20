@@ -40,7 +40,7 @@ function projectFolder() {
   return cwd === parse(cwd).root || real(cwd) === real(homedir()) ? undefined : cwd;
 }
 
-type Folders = Pick<Policy, 'writeDirs'>;
+type Folders = Pick<Policy, 'writeDirs' | 'locked'>;
 
 /**
  * The state folder's folders for what tools make, as a call may name them: the rest of it is appdyno's own, as its
@@ -115,7 +115,11 @@ export function inside(policy: Folders, path: string, itself = false, byReal = f
     throw new ToolError(
       `${to} is outside the folders this server reads and writes in`,
       'POLICY_DENIED',
-      `give a path inside ${foldersOf(policy, [join(stateDir(), `{${OUTPUT_FOLDERS.join(',')}}`)]).join(' or ')}; ${byPerson('by starting it with --allow-write and that folder (APPDYNO_ALLOW_WRITE)')}`,
+      `give a path inside ${foldersOf(policy, [join(stateDir(), `{${OUTPUT_FOLDERS.join(',')}}`)]).join(' or ')}; ${
+        policy.locked
+          ? 'a locked server takes no other: put the file there'
+          : byPerson('by starting it with --allow-write and that folder (APPDYNO_ALLOW_WRITE)')
+      }`,
     );
   return to;
 }
