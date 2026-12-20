@@ -109,6 +109,25 @@ const percentChange = (d: number, base: number) =>
 const r3 = (x: number) => Math.round(x * 1000) / 1000;
 
 /**
+ * What a small change passed on, where that is little: it is `ok` by its size alone, and one sample or a loaded machine
+ * read the same as five on a quiet one.
+ */
+function doubtOf(n: Comparison['n'], noise: Noise[], base: BaselineMetric) {
+  const loud = [...new Set([...blocks(noise), ...base.runs.flatMap((r) => blocks(r.noise))])];
+  const few = n.current < MIN_SAMPLES || n.baseline < MIN_SAMPLES;
+  if (!few && !loud.length) return {};
+  const said = [
+    ...(loud.length ? [`measured with ${loud.join(', ')}`] : []),
+    ...(few
+      ? [
+          `with ${n.current} ${n.current === 1 ? 'sample' : 'samples'} against ${n.baseline}: too few to rule a larger change out`,
+        ]
+      : []),
+  ];
+  return { note: `under the floor, ${said.join(', ')}` };
+}
+
+/**
  * A change counts when it passes all of three: a rank test (p < ALPHA, current run against every baseline
  * sample), a practical floor by unit, and the baseline's own run-to-run movement. The last is what a rank
  * test on samples cannot see: samples of one run share its load and heat, so two runs of an unchanged app
@@ -196,7 +215,8 @@ export function compareMetric(
   // a worse change past the unit's floor and under the runs' alone is judged on: how far the runs move apart hides a
   // change as well as it allows one (an iPhone's launch medians of 533, 1,600 and 1,071 ms let +467 ms through as ok)
   const withinRuns = worse && Math.abs(moved) > least;
-  if (Math.abs(moved) <= floor && !withinRuns) return { ...stats, verdict: 'ok' };
+  if (Math.abs(moved) <= floor && !withinRuns)
+    return { ...stats, verdict: 'ok', ...doubtOf(n, current.noise, base) };
   if (base.runs.length < MIN_BASELINE_RUNS)
     return {
       ...stats,

@@ -154,6 +154,34 @@ describe('compare', () => {
     expect(c.note).toMatch(/1 of the 3 runs/);
   });
 
+  it('a small change still passes on one sample or under load, and says what it was judged on', () => {
+    const base = metric([
+      [990, 1000, 1000, 1000, 1010],
+      [995, 1000, 1000, 1000, 1005],
+      [990, 1000, 1000, 1000, 1010],
+    ]);
+    const one = compareMetric('launch', current([1010]), base, 'ms', 'lower');
+    expect(one.verdict).toBe('ok');
+    expect(one.note).toBe(
+      'under the floor, with 1 sample against 15: too few to rule a larger change out',
+    );
+    const steady = [1005, 1010, 1010, 1010, 1015];
+    const loaded = compareMetric(
+      'launch',
+      { ...current(steady), noise: ['high-host-load', 'mirrored'] },
+      base,
+      'ms',
+      'lower',
+    );
+    expect(loaded.verdict).toBe('ok');
+    expect(loaded.note).toBe('under the floor, measured with high-host-load, mirrored');
+    // enough samples on a quiet Mac have nothing to say, and the change's size alone decides as it did
+    expect(compareMetric('launch', current(steady), base, 'ms', 'lower').note).toBeUndefined();
+    expect(compareMetric('launch', current([1350]), base, 'ms', 'lower').verdict).toBe(
+      'few-samples',
+    );
+  });
+
   it('too few samples never alarm', () => {
     const c = compareMetric(
       'x',
