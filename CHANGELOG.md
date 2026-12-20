@@ -28,6 +28,7 @@ appdyno 1.6.1 makes a check fail where it should: a check of a HAR file counts w
 - **Compare** in the Network window now sets two requests side by side: each field that differs, when each was made, how much longer one took, and how many headers changed. Its button appears over the list when two requests are selected. The comparison used to be partly in English in the Turkish window.
 - Comparing two requests no longer says that nothing differs when only part of a body was saved, in the Network window or in `read` with `diff`. It says which body was not compared whole.
 - The Network window no longer reads a HAR file from its start each time a request in it is opened or compared. With 10,000 requests, reading the last one took about 75 ms and now takes under 1 ms.
+- With 5,000 requests in the Network window, opening a comparison now holds the window for under 40 ms at a time. It used to be about 60 ms.
 - Editing a paused or repeated request now refuses a header line without a colon, and an empty method, address or status. Such a line used to be skipped, which removed its header without a word.
 - The Network window now says before a capture starts what that capture cannot see. The editor of a repeated request says that this Mac sends it, so its session and cookies may not be the device's.
 - A request that timed out now shows how long it waited, in its row as in its details. The row used to show a dash.
@@ -56,6 +57,7 @@ appdyno 1.6.1 makes a check fail where it should: a check of a HAR file counts w
 - The Data pane hides secret values again when another app comes in front. With **Show Real Values** on, the next app's secrets showed too.
 - With **Copy** or **Assert** chosen in Steps, a right click now does the same as a click. It pressed and held on the device, and a recording took it as a step.
 - The Device pane says what value a changed setting goes back to, as in "Text Size, was 100%".
+- A screen that already stood in the direction asked for is no longer listed as changed. Giving a simulator the `orientation` it had left one more thing to put back, in the Device pane and for `restore`.
 - The performance gate says when a small change passed on too few samples or under load.
 - Results in the Performance pane say how many samples a past measure is of and whether its Mac or device was loaded.
 - A fault sweep knows an error screen in Turkish, or by the id of its line or button, and no longer takes words the screen always had for one.

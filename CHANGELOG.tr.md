@@ -28,6 +28,7 @@ appdyno 1.6.1'de denetimler gerektiğinde başarısız oluyor: HAR dosyasının 
 - Ağ penceresindeki **Karşılaştır** artık iki isteği yan yana gösteriyor: farklı olan her alan, isteklerin saatleri, aralarındaki süre farkı ve değişen başlık sayısı. Düğmesi, iki istek seçilince listenin üzerinde çıkıyor. Önceden karşılaştırmanın bir bölümü Türkçe pencerede de İngilizceydi.
 - İki istek karşılaştırılırken bir gövdenin yalnızca bir bölümü kayıtlıysa artık "fark yok" denmiyor; hangi gövdenin bütün olarak karşılaştırılmadığı yazıyor. Bu, `diff` ile `read` için de geçerli.
 - Ağ penceresi, bir HAR dosyasındaki istek açılırken ya da karşılaştırılırken dosyayı artık her seferinde baştan okumuyor. 10.000 istekli bir dosyada son isteğin okunması yaklaşık 75 ms sürüyordu, artık 1 ms'nin altında.
+- Ağ penceresinde 5.000 istek varken karşılaştırma açmak artık pencereyi bir seferde 40 ms'den kısa süre bekletiyor. Önceden bu süre yaklaşık 60 ms'ydi.
 - Duraklatılan ya da yinelenen bir istek düzenlenirken iki noktası olmayan başlık satırları, boş yöntem, adres ve durum artık reddediliyor. Önceden böyle bir satır atlanıyor, başlığı haber verilmeden siliniyordu.
 - Ağ penceresi, bir yakalamanın neleri göremediğini artık başlatmadan önce söylüyor. Yinelenen isteğin düzenleyicisi de isteği bu Mac'in gönderdiğini, oturumunun ve çerezlerinin cihazdakiyle aynı olmayabileceğini belirtiyor.
 - Zaman aşımına uğrayan bir isteğin ne kadar beklediği artık ayrıntıda olduğu gibi satırında da yazıyor. Önceden satırda yalnızca tire vardı.
@@ -56,6 +57,7 @@ appdyno 1.6.1'de denetimler gerektiğinde başarısız oluyor: HAR dosyasının 
 - Veri paneli, öne başka bir uygulama geldiğinde gizli değerleri yeniden gizliyor. Önceden **Gerçek Değerleri Göster** açıkken sonraki uygulamanın gizli değerleri de görünüyordu.
 - Adımlar'da **Kopyala** ya da **Doğrula** seçiliyken sağ tıklama artık tıklamayla aynı işi yapıyor. Önceden cihazda uzun basıyor, kayda da adım olarak giriyordu.
 - Cihaz paneli, değiştirilen ayarın hangi değere döneceğini de yazıyor: "Metin Boyutu, önceden %100" gibi.
+- Zaten istenen yönde duran bir ekran artık değiştirilmiş sayılmıyor. Bir simulator'a bulunduğu `orientation` verildiğinde, Cihaz panelinde ve `restore` için geri alınacak bir ayar daha kalıyordu.
 - Performans kapısı, küçük bir değişikliği az örnekle ya da yük altında geçirdiyse bunu satırında yazıyor.
 - Performans panelindeki Sonuçlar, geçmiş bir ölçümün kaç örnekten çıktığını ve Mac'in ya da cihazın o sırada yoğun olup olmadığını yazıyor.
 - Hata taraması, Türkçe bir hata ekranını da tanıyor; satırın ya da düğmenin kimliğinden de anlıyor. Ekranda zaten duran sözcükleri artık hata saymıyor.
