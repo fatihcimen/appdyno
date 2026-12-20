@@ -18,9 +18,12 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import {
   editWords,
+  EMPTIED,
   HELD_MOST,
   HIDDEN_SENT,
+  NOT_HEADER,
   NOT_HELD,
+  NOT_URL,
   OWN_HOST,
   type HeldForm,
 } from '../src/window-network-hold.js';
@@ -77,6 +80,26 @@ describe("the edits a person's editor makes of a held request", () => {
     expect(() => editWords(SHOWN, { headers: 'Authorization: Bearer •••x' })).toThrow(HIDDEN_SENT);
     expect(() => editWords(SHOWN, { url: 'https://other.test/v1/pay' })).toThrow(OWN_HOST);
     expect(editWords(SHOWN, { url: 'https://api.test/v2/pay' })).toEqual(['path=/v2/pay']);
+  });
+
+  it('are refused where a line is no header, which taken as none would take one out unsaid', () => {
+    expect(() =>
+      editWords(SHOWN, { headers: 'Authorization •••\nContent-Type: application/json' }),
+    ).toThrow(NOT_HEADER);
+    expect(() => editWords(SHOWN, { headers: 'Authorization: •••\n: text/plain' })).toThrow(
+      NOT_HEADER,
+    );
+    // an empty line is none
+    const spaced = 'Authorization: •••\n\n  \nContent-Type: application/json\n';
+    expect(editWords(SHOWN, { headers: spaced })).toEqual([]);
+  });
+
+  it('are refused where a field is emptied, which sent as it was is not what the editor shows', () => {
+    expect(() => editWords(SHOWN, { url: ' ' })).toThrow(NOT_URL);
+    expect(() => editWords(SHOWN, { method: '' })).toThrow(EMPTIED);
+    expect(() => editWords({ ...SHOWN, at: 'answer', status: 200 }, { status: '' })).toThrow(
+      EMPTIED,
+    );
   });
 });
 

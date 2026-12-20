@@ -15,6 +15,8 @@ export const OWN_HOST =
   'A paused request goes only to its own host. A rule with to= sends requests elsewhere.';
 export const HIDDEN_SENT = 'Hidden values cannot be sent. Turn on Show Real Values to edit them.';
 export const NOT_URL = 'That address is not a URL';
+export const NOT_HEADER = 'Each header is a line of its own, as Name: value';
+export const EMPTIED = 'The method and the status cannot be empty';
 export const HELD_MOST = 'A request is paused for 10 minutes at most';
 
 /** What hides a value in what a window is shown, which a person's edit must not send for one. */
@@ -48,7 +50,8 @@ const said = (text: string) => Object.assign(new Error(text), { said: true });
 
 /**
  * The op's edits that make what a person's editor holds of what it was shown: each part that differs, a header given
- * no line taken out. A value still hidden is refused where it would be sent, and an address on another host.
+ * no line taken out. A value still hidden is refused where it would be sent, as are an address on another host, a
+ * field emptied, and a line that is no header: passed over, it would send what the editor does not show.
  */
 export function editWords(shown: HeldForm, form: HeldEdit): string[] {
   const words: string[] = [];
@@ -57,23 +60,27 @@ export function editWords(shown: HeldForm, form: HeldEdit): string[] {
     return text;
   };
   const method = form.method?.trim().toUpperCase();
+  const status = form.status?.trim();
+  if (method === '' || status === '') throw said(EMPTIED);
   if (method && method !== shown.method) words.push(`method=${method}`);
   const url = form.url?.trim();
-  if (url && url !== shown.url) {
+  if (url !== undefined && url !== shown.url) {
     if (!URL.canParse(sent(url))) throw said(NOT_URL);
     const to = new URL(url);
     if (to.origin !== new URL(shown.url).origin) throw said(OWN_HOST);
     words.push(`path=${to.pathname}${to.search}`);
   }
-  const status = form.status?.trim();
   if (status && Number(status) !== shown.status) words.push(`status=${status}`);
   if (form.headers !== undefined) {
-    const lines = form.headers.split('\n').flatMap((l) => {
-      const colon = l.indexOf(':');
-      return colon > 0
-        ? [{ name: l.slice(0, colon).trim(), value: l.slice(colon + 1).trim() }]
-        : [];
-    });
+    const lines = form.headers
+      .split('\n')
+      .filter((l) => l.trim())
+      .map((l) => {
+        const colon = l.indexOf(':');
+        const name = l.slice(0, Math.max(colon, 0)).trim();
+        if (!name) throw said(NOT_HEADER);
+        return { name, value: l.slice(colon + 1).trim() };
+      });
     const was = (name: string) =>
       shown.headers.find((h) => h.name.toLowerCase() === name.toLowerCase());
     for (const h of lines)

@@ -119,7 +119,7 @@ static void checkRepeat(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
                             @"body": @"{\"n\":1}",
                             @"size": @7,
                             @"until": @0}}];
-  MVCheck(@"repeat: its editor opens on its parts, to send again", MVStands(editor, pane) && [editor.said isEqual:MVWord(@"Edit it, then send it again from this Mac.")], editor.said);
+  MVCheck(@"repeat: its editor opens on its parts, to send again", MVStands(editor, pane) && [editor.said isEqual:MVWord(@"This Mac sends it, so its session and cookies may not be the device's.")], editor.said);
   MVCheck(@"repeat: its editor has no Show Real Values, which would not ask for its parts again", MVFindControl(pane, @"networkHeldReal").isHiddenOrHasHiddenAncestor, nil);
   [sent removeAllObjects];
   body.string = @"{\"n\":2}";

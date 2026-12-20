@@ -323,7 +323,7 @@ static NSView *named(NSString *label, NSView *control) {
     else _pausedAt = nil;
   }
   NSString *count = @(MAX(0, (NSInteger)ceil(left))).stringValue;
-  NSString *said = _repeating ? MVWord(@"Edit it, then send it again from this Mac.") : MVFormat(self.answer ? @"Its answer is paused. It continues as it was in %@ s." : @"Its request is paused. It continues as it was in %@ s.", @[count]);
+  NSString *said = _repeating ? MVWord(@"This Mac sends it, so its session and cookies may not be the device's.") : MVFormat(self.answer ? @"Its answer is paused. It continues as it was in %@ s." : @"Its request is paused. It continues as it was in %@ s.", @[count]);
   if (_pausedAt) said = [said stringByAppendingFormat:@" %@", MVWord(@"Its time waits while you edit.")];
   if (atMost) said = [said stringByAppendingFormat:@" %@.", MVWord(@"A request is paused for 10 minutes at most")];
   if (!_held) said = [said stringByAppendingFormat:@" %@", MVWord(@"Reading what it holds")];

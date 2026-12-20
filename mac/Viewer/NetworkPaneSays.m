@@ -27,7 +27,7 @@ enum { kSpeedCount = sizeof kSpeeds / sizeof kSpeeds[0] };
 
 /// Each way by its name, as a person reads it, what a capture by it is called, and what it shows.
 static NSString *const kWays[][4] = {
-    {@"probe", @"In-App Capture (Restarts the App)", @"See this app's requests", @"Restarts the app with in-app capture, then lists each request it makes through URLSession: method, address, status, time and size. While it is in, the app's own certificate check (pinning) is not asked."},
+    {@"probe", @"In-App Capture (Restarts the App)", @"See this app's requests", @"Restarts the app with in-app capture, then lists each request it makes through URLSession: method, address, status, time and size. Background sessions and Network.framework are not captured. While it is in, the app's own certificate check (pinning) is not asked."},
     {@"proxy", @"Proxy", @"See what goes through the proxy", @"Lists what goes through the proxy this device already uses, where this tool can read the proxy's list. HTTPS shows only its host unless the proxy decrypts it."},
     {@"bytes", @"Data Totals", @"Count what this app sends and receives", @"Counts what the app sends and receives, with no addresses."},
     {@"packets", @"Packets by Port", @"Count this app's packets", @"Counts the app's packets by port when the capture stops, with no addresses."},
@@ -38,9 +38,9 @@ static NSString *const kWays[][4] = {
 enum { kWayCount = sizeof kWays / sizeof kWays[0] };
 
 /// appdyno's own proxy, offered for an iPhone its card paired: the proxy a person set on the phone, which this tool runs.
-static NSString *const kOwnProxy = @"Lists each request of the apps on this iPhone that go through appdyno's proxy on this Mac: method, address, status, time and size. HTTPS is read whole once the iPhone trusts the CA its QR installed, else by its host.";
+static NSString *const kOwnProxy = @"Lists each request of the apps on this iPhone that go through appdyno's proxy on this Mac: method, address, status, time and size. HTTPS is read whole once the iPhone trusts the CA its QR installed, else by its host. An app that does not use the proxy is not listed.";
 
-static NSString *const kAndroidProbe = @"Restarts a debug build of the app with in-app capture, then lists each request it makes through the system's proxy, as HttpURLConnection and OkHttp do: method, address, status, time and size. A request to a host the app pins a certificate for fails while it is in.";
+static NSString *const kAndroidProbe = @"Restarts a debug build of the app with in-app capture, then lists each request it makes through the system's proxy, as HttpURLConnection and OkHttp do: method, address, status, time and size. Requests that go around that proxy are not captured. A request to a host the app pins a certificate for fails while it is in.";
 
 /// What a capture by this way is doing, from a time: what a screen reader is told of the line that shows the time gone.
 static NSString *const kCapturing[kWayCount] = {@"Capturing in the app since %@", @"Capturing through the proxy since %@", @"Counting bytes since %@", @"Counting packets since %@", @"Recording a trace since %@", @"Capturing from the Dart VM service since %@"};

@@ -24,6 +24,8 @@
 - **Compare** in the Network window now sets two requests side by side: each field that differs, when each was made, how much longer one took, and how many headers changed. Its button appears over the list when two requests are selected. The comparison used to be partly in English in the Turkish window.
 - Comparing two requests no longer says that nothing differs when only part of a body was saved, in the Network window or in `read` with `diff`. It says which body was not compared whole.
 - The Network window no longer reads a HAR file from its start each time a request in it is opened or compared. With 10,000 requests, reading the last one took about 75 ms and now takes under 1 ms.
+- Editing a paused or repeated request now refuses a header line without a colon, and an empty method, address or status. Such a line used to be skipped, which removed its header without a word.
+- The Network window now says before a capture starts what that capture cannot see. The editor of a repeated request says that this Mac sends it, so its session and cookies may not be the device's.
 - A request that timed out now shows how long it waited, in its row as in its details. The row used to show a dash.
 - With a request open in a narrow Network window, the list now gives its room to the path: the Type column steps aside and times are shown to the second. The stripes end with the last request.
 - A device's window no longer stays black while it connects. A card says so from the start, and after 8 seconds offers **Try Again**.

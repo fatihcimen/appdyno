@@ -32,11 +32,13 @@ const MVWordRow MVWordTableNetwork[] = {
     {"A paused request goes only to its own host. A rule with to= sends requests elsewhere.", "Duraklatılan bir istek yalnızca kendi host'una gider. to= içeren bir kural istekleri başka bir yere gönderir."},
     {"Hidden values cannot be sent. Turn on Show Real Values to edit them.", "Gizli değerler gönderilemez. Düzenlemek için Gerçek Değerleri Göster'i açın."},
     {"That address is not a URL", "Bu adres bir URL değil"},
+    {"Each header is a line of its own, as Name: value", "Her başlık Ad: değer biçiminde, ayrı bir satırda olmalı"},
+    {"The method and the status cannot be empty", "Yöntem ve durum boş bırakılamaz"},
     // a request sent again from this Mac, from its card, and the question a method that may change things asks
     {"Repeat", "Yinele"},
     {"Edit and Repeat", "Düzenle ve Yinele"},
     {"Send Again", "Yeniden Gönder"},
-    {"Edit it, then send it again from this Mac.", "Düzenleyin, sonra bu Mac'ten yeniden gönderin."},
+    {"This Mac sends it, so its session and cookies may not be the device's.", "İsteği bu Mac gönderir; oturumu ve çerezleri cihazdakiyle aynı olmayabilir."},
     {"Sent again from this Mac", "Bu Mac'ten yeniden gönderildi"},
     // a request a rule's set= changed on its way, and what of the rule it could not set, in the op's words
     {"Changed by a rule", "Bir kural değiştirdi"},
@@ -157,7 +159,7 @@ const MVWordRow MVWordTableNetwork[] = {
     {"Open Network Window", "Ağ Penceresini Aç"},
     {"Opens the requests and their details in a window of their own", "İstekleri ve ayrıntılarını kendi penceresinde açar"},
     {"See what goes through appdyno's proxy", "appdyno'nun proxy'sinden geçenleri görün"},
-    {"Lists each request of the apps on this iPhone that go through appdyno's proxy on this Mac: method, address, status, time and size. HTTPS is read whole once the iPhone trusts the CA its QR installed, else by its host.", "Bu iPhone'da, bu Mac'teki appdyno proxy'sinden geçen uygulamaların her isteğini listeler: yöntem, adres, durum, süre ve boyut. HTTPS, iPhone QR'ın yüklediği CA'ya güvendiğinde bütünüyle okunur, yoksa host'uyla."},
+    {"Lists each request of the apps on this iPhone that go through appdyno's proxy on this Mac: method, address, status, time and size. HTTPS is read whole once the iPhone trusts the CA its QR installed, else by its host. An app that does not use the proxy is not listed.", "Bu iPhone'da, bu Mac'teki appdyno proxy'sinden geçen uygulamaların her isteğini listeler: yöntem, adres, durum, süre ve boyut. HTTPS, iPhone QR'ın yüklediği CA'ya güvendiğinde bütünüyle okunur, yoksa host'uyla. Proxy'yi kullanmayan uygulamalar listelenmez."},
     // how the list is grouped, over it
     {"Group", "Grupla"},
     {"Lists the requests as each began, or under a row for each host", "İstekleri her biri başladığı sırayla ya da her host için bir satırın altında listeler"},
