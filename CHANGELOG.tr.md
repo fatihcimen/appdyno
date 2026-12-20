@@ -6,7 +6,7 @@
 
 ### Düzeltilenler
 
-- HAR dosyalarında hatalı adet ve yokluk kontrolleri artık hata döndürüyor; önceden ikisi de geçiyordu. `id` ile `read` yalnızca istenen kaydı getiriyor.
+- `capture_network` `check`, HAR dosyalarında hatalı adet ve yokluk kontrollerinde artık hata döndürüyor; önceden ikisi de geçiyordu. `id` ile `read` yalnızca istenen kaydı getiriyor.
 - HAR dosyasında yanıt alamayan istekler artık zaman aşımı gibi nedeniyle görünüyor ve başarısız sayılıyor. Hata içeren GraphQL yanıtları 200 durumunun yanında işaretleniyor.
 - HAR dosyalarını okumak ve denetlemek için artık cihaz gerekmiyor, `--locked` sunucuda da. Önceden bağlı cihaz yoksa bu çağrıların hepsi reddediliyordu; başarısız olması gereken bir denetim de bu yüzden başka bir nedenle başarısız oluyordu.
 - HAR dosyasında başarısız olan bir `check` artık uyan bütün istekleri sayıyor ve ilk beşini yazıyor. Önceden sınır aşılınca duruyor, dosyada 3 istek varken 1 istek diyordu.
@@ -39,7 +39,7 @@
 - adb çalışmazken hub'ın kenar çubuğu ve `appdyno mirror --all --watch` simulator'ları artık izlemeyi sürdürüyor; önceden ikisi de duruyordu. Simulator servisi kısa süre yanıt vermediğinde kullandığınız simulator hub'da açık kalıyor, kapattığınız pencere de yeniden açılmıyor.
 - `appdyno doctor`, adb sunucusu başlamadığında ya da simulator'lar listelenemediğinde bunu artık aracın verdiği yanıtla birlikte yazıyor.
 - Hedefler'deki her kartın düğmesi artık yapacağı işi söylüyor: **Açılış Süresini Ölç** ya da **Testi Hazırla** gibi. Önceden üçünde de **Aç** yazıyordu.
-- Loglar'daki kopyalama düğmesi artık kaç satır alacağını ve bunların seçili satırlar mı, görünenlerin hepsi mi olduğunu söylüyor. **Görünümü Temizle** de cihazın logunu değil, görünümü boşalttığını adıyla belirtiyor.
+- Loglar'daki **Kopyala** düğmesi artık kaç satır alacağını ve bunların seçili satırlar mı, görünenlerin hepsi mi olduğunu söylüyor. **Görünümü Temizle** de cihazın logunu değil, görünümü boşalttığını adıyla belirtiyor.
 - Araçlar'daki pool artık `Hedef 1 · Çalışan 0` biçiminde yazıyor. Önceden "Pool'da henüz cihaz yok" yazısının yanında `1 açık` diyordu.
 - Dosya › **Aç…** (⌘O) artık adında öndeki pencerenin neyi açabildiğini yazıyor: rapor, HAR dosyası ya da flow. Hub'da cihaz seçili değilken paneli, HAR dosyası ve flow için önce cihaz seçmek gerektiğini söylüyor.
 - Erişilebilirlik paneli, ekran sürekli değiştiğinde (üzerinde bir saat ya da video varken) artık bunu söylüyor ve **Şimdi Denetle** düğmesini gösteriyor. Önceden ekranın durmasını beklediğini yazıp öylece kalıyordu.
@@ -48,18 +48,18 @@
 - Hedefler ve adımları artık ne yapılacağını açık sözlerle anlatıyor: "hassas değerleri kaldırın, güvenilir olmayan adımları düzeltin ve sonuna bir denetim koyun" gibi. Ajana verilen adımlar da aynısını söylüyor.
 - Araçlar artık hangi uygulamayla ve hangi cihazda çalışacağını yazıyor. Uygulama, kimliğiyle dolduruluyor: adıyla doldurulduğunda **Baseline Olarak Kaydet**, **Baseline ile Karşılaştır** ve **Her Şeyi Ölç**'ün raporu uygulamanın ölçümlerini bulamıyordu.
 - Araçlar'daki **Pool'u Başlat** artık pool okunana, kopyalanacak bir cihaz bulunana ve hedef sayı verilene kadar bekliyor ve neyi beklediğini yazıyor. Önceden henüz görünmeyen sayılara gönderme yapıyordu.
-- Küçük bir pencerede açılan bölme cihaza az yer bıraktığında bağlanma kartı artık ilerleme simgesini ve **Yeniden Dene** düğmesini eksiksiz gösteriyor. Önceden yazılar ve düğme kesiliyordu.
+- Küçük bir pencerede açılan panel cihaza az yer bıraktığında bağlanma kartı artık ilerleme simgesini ve **Yeniden Dene** düğmesini eksiksiz gösteriyor. Önceden yazılar ve düğme kesiliyordu.
 - Görüntünün üstünde, cihazın adının altındaki satır artık önce cihazı kimin kullandığını yazıyor. Önceden dar pencerede bu kısım kesiliyordu.
 - Yapay Zekâ İstemcileri artık istemcinin son çağrısının ne zaman olduğunu yazıyor, günler önceki bir çağrı için **Bağlı** demiyor. Liste okunana kadar da boş kartlar yerine istemcilerin arandığını yazıyor.
-- Veri bölmesi, öne başka bir uygulama geldiğinde gizli değerleri yeniden gizliyor. Önceden **Gerçek Değerleri Göster** açıkken sonraki uygulamanın gizli değerleri de görünüyordu.
+- Veri paneli, öne başka bir uygulama geldiğinde gizli değerleri yeniden gizliyor. Önceden **Gerçek Değerleri Göster** açıkken sonraki uygulamanın gizli değerleri de görünüyordu.
 - Adımlar'da **Kopyala** ya da **Doğrula** seçiliyken sağ tıklama artık tıklamayla aynı işi yapıyor. Önceden cihazda uzun basıyor, kayda da adım olarak giriyordu.
-- Cihaz bölmesi, değiştirilen ayarın hangi değere döneceğini de yazıyor: "Metin Boyutu, önceden %100" gibi.
+- Cihaz paneli, değiştirilen ayarın hangi değere döneceğini de yazıyor: "Metin Boyutu, önceden %100" gibi.
 - Performans kapısı, küçük bir değişikliği az örnekle ya da yük altında geçirdiyse bunu satırında yazıyor.
-- Performans bölmesindeki Sonuçlar, geçmiş bir ölçümün kaç örnekten çıktığını ve Mac'in ya da cihazın o sırada yoğun olup olmadığını yazıyor.
+- Performans panelindeki Sonuçlar, geçmiş bir ölçümün kaç örnekten çıktığını ve Mac'in ya da cihazın o sırada yoğun olup olmadığını yazıyor.
 - Hata taraması, Türkçe bir hata ekranını da tanıyor; satırın ya da düğmenin kimliğinden de anlıyor. Ekranda zaten duran sözcükleri artık hata saymıyor.
 - Taramanın tablosu, hata göstermeyen ekranları ayrı sayıyor ve o ekranlarda yeni olan yazıları belirtiyor.
 - Hata taraması, denediği uç noktaları ve dışarıda bıraktıklarını nedeniyle yazıyor; istekleri okunamayan bir dosyayı başarısız sayıyor.
-- Yardım, açık bıraktığınız bölmeyle başlıyor: ne işe yaradığını ve yapay zekâ istemcinize sorabileceğiniz bir örneği gösteriyor.
+- Yardım, açık bıraktığınız panelle başlıyor: ne işe yaradığını ve yapay zekâ istemcinize sorabileceğiniz bir örneği gösteriyor.
 - VoiceOver, Yardım'daki her istemin ve Yapay Zekâ İstemcileri'ndeki her istemcinin düğmelerini ayrı ayrı okuyor.
 - Pencereler ve rapor sayfaları artık açık ve koyu görünümde nötre yakın zeminler kullanıyor; yazıların arkasındaki renk azaldı.
 
