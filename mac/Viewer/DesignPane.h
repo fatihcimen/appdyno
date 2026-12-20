@@ -20,7 +20,7 @@ NSString *_Nullable MVDesignIn(NSPasteboard *board);
 /// said whole under the list, with Open in Figma, Copy, and Comment in Figma… where the token has the scope to comment. A
 /// link compared with no token saved says where to save one; a frame's file needs none. The parent compares; this pane
 /// lists what it was told, and the window draws it over the device by the compare bar.
-@interface MVDesignPane : NSView <MVAsks, MVHeaded>
+@interface MVDesignPane : NSView <MVAsks, MVHeaded, NSTextFieldDelegate>
 @property(nonatomic, copy, nullable) void (^onMark)(NSDictionary *_Nullable rect);
 /// A comparison came: the window draws it over the device; nil, none.
 @property(nonatomic, copy, nullable) void (^onCompare)(NSDictionary *_Nullable compared);

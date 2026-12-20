@@ -109,8 +109,15 @@ static void accessibilityStates(MVWindow *window, NSSize size) {
   NSMutableDictionary *audit = [MVAuditOf(4) mutableCopy];
   audit[@"baselineFile"] = file;
   audit[@"baseline"] = [NSString stringWithFormat:@"against %@: new 4; known 0; waived 0", file];
+  audit[@"at"] = @1790000000000;
   [pane show:audit];
   MVSweepLook(window.nsWindow, @"window: accessibility, findings and their chips");
+  [pane show:@{@"op": @"audit",
+               @"state": @"moving",
+               @"standard": @"wcag22-aa",
+               @"issues": @[]}];
+  MVSweepLook(window.nsWindow, @"window: accessibility, a screen that keeps changing");
+  [pane show:audit];
   id<MVAsks> answers = [window.inspector answering:@"accessibility"];
   [answers show:@{@"op": @"answer", @"name": @"accessibility", @"sweep": @"running"}];
   [answers show:@{@"op": @"answer", @"name": @"accessibility", @"line": @"Text 2.0: checking"}];

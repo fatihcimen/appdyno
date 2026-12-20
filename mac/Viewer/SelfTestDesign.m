@@ -168,11 +168,31 @@ static NSArray<NSString *> *titles(MVDesignPane *pane) {
   return [pane.rows valueForKey:@"title"];
 }
 
+static void typed(NSTextField *field, NSString *words) {
+  field.stringValue = words;
+  [NSNotificationCenter.defaultCenter postNotificationName:NSControlTextDidChangeNotification object:field];
+}
+
+/// With nothing typed there is nothing to compare: Compare is dimmed and says what it waits for, and so is Refresh, which
+/// compares the same frame again, until one was compared.
+static void checkEmpty(MVDesignPane *pane) {
+  NSTextField *field = found(pane, @"designFrame");
+  NSButton *compare = (NSButton *)MVFindControl(pane, @"designCompare"), *again = pane.head.refresh;
+  BOOL held = !compare.enabled && !again.enabled && [compare.toolTip isEqual:MVWord(@"Paste a Figma link or choose a frame's file first")];
+  typed(field, @"   ");
+  held = held && !compare.enabled;
+  typed(field, kFile);
+  BOOL offered = compare.enabled && !again.enabled && [compare.toolTip isEqual:MVWord(@"Compares the screen shown with the frame")];
+  typed(field, @"");
+  MVCheck(@"design: with no frame named, Compare and Refresh are dimmed, and Compare says what it waits for", held && !compare.enabled, compare.toolTip);
+  MVCheck(@"design: Compare is offered as soon as a frame is named", offered, nil);
+}
+
 /// A link typed and Compare clicked: the parent is asked, and with no token saved it says where to save one.
 static void checkLink(MVWindow *window, MVDesignPane *pane, NSMutableArray<NSDictionary *> *sent) {
   NSString *link = [kFile stringByAppendingString:@"?node-id=1-1"];
   NSTextField *field = found(pane, @"designFrame");
-  field.stringValue = link;
+  typed(field, link);
   [sent removeAllObjects];
   MVClickControl(window.nsWindow, MVFindControl(pane, @"designCompare"), @"designCompare");
   MVCheck(@"design: Compare asks the parent to compare the screen with the link typed, once", [sent isEqual:@[@{@"op": @"control", @"name": @"designCompare", @"design": link}]], sent.description);
@@ -426,6 +446,7 @@ void MVCheckDesign(void) {
   MVCheck(@"design: nothing is said of a token before the parent has said how it stands", !MVStands(MVFindControl(pane, @"designSettings"), pane) || MVFigma.shared.known, nil);
   [MVFigma.shared heard:@{@"saved": @NO,
                           @"cache": @{}}];
+  checkEmpty(pane);
   checkLink(window, pane, sent);
   checkList(window, pane);
   checkActs(window, pane);

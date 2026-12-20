@@ -44,6 +44,7 @@
 - File › **Open…** (⌘O) now says in its name what the window in front can open: a report, a HAR file or a flow. With no device chosen in the hub, its panel says that a HAR file or a flow needs one.
 - The Accessibility pane now says when the screen keeps changing, as with a clock or a video on it, and shows **Check Now**. It went on saying that it waited for the screen to settle.
 - In the Accessibility pane, every part of a finding can be read again. All but the first were drawn as black blocks, white ones in the dark.
+- In the Design pane, **Compare** is dimmed until a Figma link or a frame's file is given, and says so under the pointer. Pressed with nothing given, it did nothing and did not say why.
 - Windows and report pages now stand on near neutral surfaces, with less colour behind text, in light and dark.
 
 ## 1.6.0 - 2026-12-19

@@ -9,6 +9,7 @@ const MVWordRow MVWordTableDesign[] = {
     {"Paste a Figma frame link, or drop a frame file", "Figma çerçevesinin bağlantısı ya da dosyası"},
     {"Figma frame link or frame file", "Figma çerçeve bağlantısı ya da çerçeve dosyası"},
     {"Compares the screen shown with the frame", "Gösterilen ekranı çerçeveyle karşılaştırır"},
+    {"Paste a Figma link or choose a frame's file first", "Önce bir Figma bağlantısı yapıştırın ya da bir çerçeve dosyası seçin"},
     {"Choose a Frame File…", "Bir Çerçeve Dosyası Seç…"},
     {"Compares the screen shown with the same frame again", "Gösterilen ekranı aynı çerçeveyle yeniden karşılaştırır"},
     {"Chooses a frame's file: Figma's JSON or XML, or appdyno's own JSON", "Çerçeve dosyası seçer: Figma'nın JSON'u ya da XML'i, appdyno'nun JSON'u"},

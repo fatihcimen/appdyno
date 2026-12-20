@@ -70,10 +70,10 @@ NSString *MVDesignIn(NSPasteboard *board) {
     _head = [[MVPaneHead alloc] initSaying:@"Compare the screen with a design's frame" refresh:@"designAgain" target:self action:@selector(again:)];
     _head.refresh.toolTip = MVWord(@"Compares the screen shown with the same frame again");
     _field = MVSendField(@"designFrame", @"Paste a Figma frame link, or drop a frame file", @"Figma frame link or frame file", self, @selector(compareTyped:));
+    _field.delegate = self;
     _choose = [MVSymbolButton buttonNamed:@"designChoose" symbol:@"folder" size:14 label:@"Choose a Frame File…" target:self action:@selector(chooseFile:)];
     _choose.toolTip = MVWord(@"Chooses a frame's file: Figma's JSON or XML, or appdyno's own JSON");
     _compare = MVPlaceButton(@"Compare", @"designCompare", self, @selector(compareTyped:));
-    _compare.toolTip = MVWord(@"Compares the screen shown with the frame");
     _settings = MVPlaceButton(@"Open Settings…", @"designSettings", self, @selector(openSettings:));
     NSTextField *needs = MVPaneNote(@"A Figma link needs a token, saved in Settings › Figma. A frame's file needs none.");
     _token = MVPaneStack(@[needs, MVPaneFoot(@[], @[_settings])], 6);
@@ -108,6 +108,7 @@ NSString *MVDesignIn(NSPasteboard *board) {
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(fontsChanged:) name:MVPaneFontsChanged object:nil];
     [self fontsChanged:nil];
     [self enableActs];
+    [self enableCompare];
   }
   return self;
 }
@@ -128,6 +129,19 @@ NSString *MVDesignIn(NSPasteboard *board) {
   [self.window makeFirstResponder:_field];
 }
 
+/// Nothing named is nothing to compare: Compare waits for a frame, Refresh for one that was compared.
+- (void)enableCompare {
+  BOOL named = [_field.stringValue stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet].length > 0;
+  _compare.enabled = named;
+  _compare.toolTip = MVWord(named ? @"Compares the screen shown with the frame" : @"Paste a Figma link or choose a frame's file first");
+  if (!_head.refresh.busy) _head.refresh.enabled = _asked != nil;
+}
+
+- (void)controlTextDidChange:(NSNotification *)note {
+  [self enableCompare];
+  [self sayToken];
+}
+
 - (void)compareTyped:(id)sender {
   [self compare:_field.stringValue];
 }
@@ -137,6 +151,7 @@ NSString *MVDesignIn(NSPasteboard *board) {
   if (!asked.length) return [self focus];
   _field.stringValue = asked;
   _asked = asked;
+  [self enableCompare];
   [_head.band sending:MVWord(@"Comparing with the design")];
   _head.refresh.busy = YES;
   [self sayToken];
