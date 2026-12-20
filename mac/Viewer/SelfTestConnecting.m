@@ -21,6 +21,7 @@ static NSString *_Nullable cardOf(MVWindow *window) {
   if (!card) return nil;
   NSMutableArray<NSString *> *says = [NSMutableArray array];
   for (NSView *part in ((NSStackView *)card.subviews.firstObject).arrangedSubviews) {
+    if (part.hidden) continue;
     if ([part isKindOfClass:NSTextField.class]) [says addObject:((NSTextField *)part).stringValue];
     if ([part isKindOfClass:NSButton.class]) [says addObject:[NSString stringWithFormat:@"[%@]", ((NSButton *)part).title]];
     if ([part isKindOfClass:NSProgressIndicator.class]) [says addObject:@"(spins)"];
@@ -72,6 +73,39 @@ static void checkCard(void) {
   MVCheck(@"connecting: the card it began with stays over an empty bezel, and goes as a picture is drawn", [bezel isEqual:first] && !over, [NSString stringWithFormat:@"%@ | %@", bezel, over]);
 }
 
+/// With the Inspector open in a window made small, the device has some 60 points: the card's button was four wide, its
+/// words over the picture and cut.
+static void checkNarrow(void) {
+  MVTestSlowConnect(0.2);
+  MVWindow *window = windowOf(@{@"state": @"connecting", @"title": @"Connecting"});
+  [window setPicture:CGSizeMake(1344, 2992)];
+  [window.nsWindow setContentSize:NSMakeSize(380, 420)];
+  MVPump(0.1);
+  [window showPane:MVPaneDevice];
+  MVPumpUntil(3, ^BOOL {
+    return MVViewNamed(window.nsWindow.contentView.superview, @"tryAgain") != nil;
+  });
+  MVPump(0.2);
+  NSView *card = [[window valueForKey:@"_overlay"] valueForKey:@"_stateCard"];
+  NSMutableArray<NSString *> *wrong = [NSMutableArray array];
+  NSUInteger buttons = 0;
+  for (NSView *part in ((NSStackView *)card.subviews.firstObject).arrangedSubviews) {
+    if (part.hidden) continue;
+    NSSize needs = [part isKindOfClass:NSTextField.class] ? NSMakeSize(40, 0) : part.fittingSize;
+    if (NSWidth(part.frame) + 1 < needs.width) [wrong addObject:[NSString stringWithFormat:@"%@ %.0f of %.0f", part.identifier ?: part.className, NSWidth(part.frame), needs.width]];
+    if (![part isKindOfClass:NSButton.class]) continue;
+    buttons++;
+    if (![part.accessibilityLabel isEqual:MVWord(@"Try Again")] || ![part.toolTip isEqual:MVWord(@"Try Again")]) [wrong addObject:@"a button with no name"];
+  }
+  MVCheck(@"connecting: beside an open Inspector in a small window its way out is whole, and goes by its name", buttons == 1 && !wrong.count, [NSString stringWithFormat:@"%lu in a card %.0f wide: %@", buttons, NSWidth(card.frame), [wrong componentsJoinedByString:@"; "]]);
+  [window.nsWindow setContentSize:NSMakeSize(900, 700)];
+  MVPump(0.2);
+  NSString *wide = cardOf(window);
+  MVCheck(@"connecting: with the room back its words are", [wide containsString:MVWord(@"This is taking longer than usual.")] && [wide containsString:[NSString stringWithFormat:@"[%@]", MVWord(@"Try Again")]], wide);
+  [window.nsWindow orderOut:nil];
+  MVTestSlowConnect(0);
+}
+
 static void checkHead(void) {
   MVWindow *window = windowOf(@{@"state": @"connecting", @"title": @"Connecting"});
   [window openInspector:YES];
@@ -94,5 +128,10 @@ static void checkHead(void) {
 
 void MVCheckConnecting(void) {
   checkCard();
+  for (NSNumber *turkish in @[@NO, @YES]) {
+    MVTestTurkish(turkish.boolValue);
+    checkNarrow();
+  }
+  MVTestTurkish(NO);
   checkHead();
 }

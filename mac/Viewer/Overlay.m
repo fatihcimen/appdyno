@@ -1,5 +1,6 @@
 // What sits over the picture, for a person's eyes: how the stream is, and a request for a person. None of it
 // touches the device, and a click anywhere but on its button goes to the picture.
+#import "Inspector.h"
 #import "Place.h"
 #import "Toast.h"
 #import "Viewer.h"
@@ -7,7 +8,7 @@
 #import "Words.h"
 
 // a state said to VoiceOver once it held this long: connecting and reconnecting in turn were said one over another
-static const double kCardWidth = 264, kInset = 16, kDot = 24, kDotSeconds = 0.3, kSaySeconds = 1;
+static const double kCardWidth = 264, kInset = 16, kNarrowInset = 4, kLeastWords = 88, kDot = 24, kBrief = 15, kDotSeconds = 0.3, kSaySeconds = 1;
 // connecting past this long is no flap: a first picture took 0.3 s on a quiet Mac, and 2 to 7 s where a window had to
 // wait for a device to answer first
 static const double kSlowSeconds = 8;
@@ -15,6 +16,9 @@ static double gSlowSeconds = kSlowSeconds;
 
 /// A click on it is the picture's, even with a card showing; only a button is its own.
 @interface MVOverlayCard : MVNoteView
+/// Its button by a symbol alone, hidden while the card has room for its words.
+@property(nonatomic, nullable) MVSymbolButton *brief;
+@property(nonatomic) NSArray<NSLayoutConstraint *> *insets;
 @end
 
 @implementation MVOverlayCard
@@ -27,7 +31,9 @@ static double gSlowSeconds = kSlowSeconds;
 /// that width needs and cut them.
 - (void)layout {
   [super layout];
-  BOOL again = NO;
+  BOOL again = [self fitWords];
+  if (again) [super layout];
+  again = NO;
   for (NSView *part in ((NSStackView *)self.subviews.firstObject).arrangedSubviews) {
     if (![part isKindOfClass:NSTextField.class]) continue;
     NSTextField *field = (NSTextField *)part;
@@ -40,6 +46,26 @@ static double gSlowSeconds = kSlowSeconds;
     }
   }
   if (again) [super layout];
+}
+
+/// A pane opened in a window made small leaves the device some 60 points: the words stood over it cut and the button was
+/// four wide. There the card is its symbol and its button's, and the Inspector beside it says the state in words.
+- (BOOL)fitWords {
+  if (!_brief || NSWidth(self.bounds) <= 0) return NO;
+  NSStackView *stack = (NSStackView *)self.subviews.firstObject;
+  CGFloat needs = kLeastWords;
+  for (NSView *part in stack.arrangedSubviews)
+    if (part != _brief && [part isKindOfClass:NSButton.class]) needs = MAX(needs, part.intrinsicContentSize.width);
+  BOOL narrow = NSWidth(self.bounds) < needs + 2 * kInset, offers = NO, changed = NO;
+  for (NSView *part in stack.arrangedSubviews) {
+    if (part == _brief || ![part isKindOfClass:NSControl.class] || [part isKindOfClass:NSImageView.class]) continue;
+    offers |= [part isKindOfClass:NSButton.class];
+    changed |= part.hidden != narrow;
+    part.hidden = narrow;
+  }
+  _brief.hidden = !narrow || !offers;
+  for (NSLayoutConstraint *inset in _insets) inset.constant = (inset.constant < 0 ? -1 : 1) * (narrow ? kNarrowInset : kInset);
+  return changed;
 }
 @end
 
@@ -81,11 +107,14 @@ static MVOverlayCard *card(NSArray<NSView *> *parts) {
   // words as wide as the card, centred in it, so that they wrap at its width whatever it is
   for (NSView *part in parts)
     if ([part isKindOfClass:NSTextField.class]) [part.widthAnchor constraintEqualToAnchor:stack.widthAnchor].active = YES;
-  [NSLayoutConstraint activateConstraints:@[
+  box.insets = @[
     [stack.leadingAnchor constraintEqualToAnchor:box.leadingAnchor
                                         constant:kInset],
     [stack.trailingAnchor constraintEqualToAnchor:box.trailingAnchor
                                          constant:-kInset],
+  ];
+  [NSLayoutConstraint activateConstraints:box.insets];
+  [NSLayoutConstraint activateConstraints:@[
     [stack.topAnchor constraintEqualToAnchor:box.topAnchor
                                     constant:kInset],
     [stack.bottomAnchor constraintEqualToAnchor:box.bottomAnchor
@@ -258,7 +287,11 @@ void MVTestSlowConnect(double seconds) {
   if (slow || [state isEqual:@"waiting"] || [state isEqual:@"stopped"]) {
     [parts addObject:MVPlacePrimary(@"Try Again", @"tryAgain", self, @selector(tryAgain:))];
   }
+  MVSymbolButton *brief = [MVSymbolButton buttonNamed:@"tryAgainBrief" symbol:@"arrow.clockwise" size:kBrief label:@"Try Again" target:self action:@selector(tryAgain:)];
+  brief.hidden = YES;
+  [parts addObject:brief];
   _stateCard = card(parts);
+  _stateCard.brief = brief;
   NSView *over = self.over;
   place(_stateCard, view, over, [_stateCard.centerYAnchor constraintEqualToAnchor:over.centerYAnchor]);
   if (waits && !slow) [self showSlowAfter:left];
