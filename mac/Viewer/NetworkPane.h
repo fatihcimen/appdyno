@@ -9,7 +9,7 @@ NS_ASSUME_NONNULL_BEGIN
 static const double kCardWide = 560;
 
 /// What a HAR file does not take, said where a deed on one of its requests is off.
-static NSString *const kHarOnly = @"A HAR file is read only: its addresses can be copied, and nothing is mocked or sent again from it";
+static NSString *const kHarOnly = @"HAR files are read-only. You can copy addresses, but not mock or repeat requests.";
 
 /// The iPhone over Wi-Fi card: a switch, where appdyno's proxy takes the phone on this Mac's network, the QR that pairs
 /// it with the steps a person takes on it, and whom it paired. What it asks goes to the pane's parent.

@@ -262,7 +262,7 @@ static NSArray<NSString *> *namesOf(id said) {
   if ([m[@"compare"] isKindOfClass:NSDictionary.class]) return [self showCompare:m[@"compare"]];
   if ([m[@"copy"] isKindOfClass:NSString.class]) {
     MVCopyText(m[@"copy"], MVPlaceBoard());
-    MVToast(_copyIn ?: _home, MVWord(_keeps ? @"Copied" : @"Copied without its headers and body, which were not kept"), nil, nil);
+    MVToast(_copyIn ?: _home, MVWord(_keeps ? @"Copied" : @"Copied without headers or body. They were not saved."), nil, nil);
     return;
   }
   // a rule made of a request's answer stands in the rules' field, for a person to set

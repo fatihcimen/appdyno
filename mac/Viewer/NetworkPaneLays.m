@@ -65,7 +65,7 @@ static void stand(NSView *view, NSStackView *stack, NSUInteger at, BOOL wide) {
   if (_cutSays) [notes addObject:_cutSays];
   // a HAR's list is the file's, whatever the capture under it came to
   BOOL over = left && _wasProbe && !_har;
-  if (over) [notes addObject:MVWord(_kept ? @"The capture has ended, and this window keeps it: read, copy and save its requests until another starts." : @"The capture has ended. Its requests can still be searched; copying, mocking and saving need a capture that runs.")];
+  if (over) [notes addObject:MVWord(_kept ? @"Capture stopped. You can read, copy and save its requests here until a new one starts." : @"The capture has ended. You can still search its requests. Copying, mocking and saving require an active capture.")];
   _note.stringValue = [notes componentsJoinedByString:@"\n"];
   _note.hidden = _onRules || !notes.count;
   _listHead.hidden = _note.hidden && _grouping.hidden;
@@ -76,7 +76,7 @@ static void stand(NSView *view, NSStackView *stack, NSUInteger at, BOOL wide) {
   // and a HAR is opened from it wherever the pane is
   _more.hidden = NO;
   _more.enabled = YES;
-  if (!probe) _more.toolTip = over && !_kept ? MVWord(@"The capture ended: search still works; copy, mock and save need it running") : MVWord(@"More");
+  if (!probe) _more.toolTip = over && !_kept ? MVWord(@"You can still search. Copying, mocking and saving require an active capture.") : MVWord(@"More");
   [self showBar];
   [self nameHome];
   [_side showPane];

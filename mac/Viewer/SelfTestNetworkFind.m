@@ -79,7 +79,7 @@ void MVCheckNetworkFind(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
   told(pane, @"nowhere", @[@{}], 2);
   NSString *said = pane.note;
   NSButton *clear = MVFindControl(pane, @"networkUnfilter");
-  BOOL whole = [said containsString:MVWord(@"No request here matches the filter.")] && [said containsString:MVWord(@"Its headers and bodies were searched too.")] && [said containsString:MVFormat(@"Requests whose bodies the file left out: %@", @[@"2"])];
+  BOOL whole = [said containsString:MVWord(@"No matching requests.")] && [said containsString:MVWord(@"Headers and bodies were searched too.")] && [said containsString:MVFormat(@"Requests without a saved body: %@", @[@"2"])];
   MVCheck(@"find: nothing found says what was looked in and what could not be, with Clear Filter beside it", whole && MVStands(none, pane) && MVStands(clear, pane), said);
   MVLook(window, @"find none");
   [sent removeAllObjects];

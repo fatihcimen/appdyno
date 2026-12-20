@@ -159,18 +159,18 @@ static NSString *const kBodiesKept = @"networkBodies";
 - (nullable NSString *)whyOff:(NSString *)name entry:(nullable NSDictionary *)e {
   // what is compared is read from the parts a capture or a file keeps
   if ([name isEqual:@"networkCompare"]) return _list.selectedKeys.count != 2 ? @"Choose two requests to compare" : _keeps ? nil
-                                                                                                                          : @"Their headers and bodies were not kept";
+                                                                                                                          : @"Headers and bodies were not saved";
   if (!e) return @"Choose a request first";
   if ([@[@"networkRequestWindow", @"networkCopyUrl", @"networkOnlyHost"] containsObject:name]) return nil;
   if (_har) return kHarOnly;
   // a host passed unread has no request to copy or answer to make a rule of
-  if ([e[@"how"] isEqual:@"passed"]) return @"Only its host was seen";
+  if ([e[@"how"] isEqual:@"passed"]) return @"Only the host is known";
   BOOL copies = [@[@"networkCurl", @"networkFetch", @"networkUrlSession"] containsObject:name];
   // a capture kept past its stop holds each request whole; a rule, or one sent again, needs the capture itself
-  if (!self.probing) return copies && _kept ? nil : @"This needs a capture that runs";
+  if (!self.probing) return copies && _kept ? nil : @"Requires an active capture";
   BOOL repeats = [name isEqual:@"networkRepeat"] || [name isEqual:@"networkEditRepeat"];
-  if ((repeats || [name isEqual:@"networkMockFrom"]) && [e[@"kind"] isKindOfClass:NSString.class]) return @"A WebSocket or a stream cannot be sent again or mocked";
-  return repeats && [e[@"inFlight"] boolValue] ? @"It has not been answered yet" : nil;
+  if ((repeats || [name isEqual:@"networkMockFrom"]) && [e[@"kind"] isKindOfClass:NSString.class]) return @"WebSockets and streams cannot be repeated or mocked";
+  return repeats && [e[@"inFlight"] boolValue] ? @"No response yet" : nil;
 }
 
 - (void)act:(NSString *)name on:(nullable NSString *)key {

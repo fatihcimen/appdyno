@@ -2,7 +2,7 @@ import { statSync } from 'node:fs';
 import { basename } from 'node:path';
 import type { ViewerTold } from '@appdyno/core';
 import { harEntries, harFind, harRequest, redactNetwork, type Policy } from '@appdyno/ops';
-import { NO_REQUEST, type networkTools } from './window-network-tools.js';
+import { NO_REQUEST, shownEntry, type networkTools } from './window-network-tools.js';
 
 export const HAR_OPENED = 'The HAR file is open';
 export const HAR_EMPTY = 'That HAR file holds no request';
@@ -75,7 +75,7 @@ export function paneHar(
       answer({ ok: true, text: HAR_OPENED });
       tell({
         har: basename(file),
-        entries: entries.map((e, id) => ({ ...e, id, ...(e.url && { url: clean(e.url) }) })),
+        entries: entries.map((e, id) => ({ ...shownEntry(e, clean), id })),
         total: entries.length,
       });
     },

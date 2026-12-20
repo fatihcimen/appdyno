@@ -100,6 +100,13 @@ const moveFile = (from: string, to: string) => {
   }
 };
 
+/** A request's line as a window shows it: its address, its query with it, and why it failed, which may quote it. */
+export const shownEntry = (e: NetworkEntry, show: (text: string) => string): NetworkEntry => ({
+  ...e,
+  ...(e.url && { url: show(e.url) }),
+  ...(e.error && { error: show(e.error) }),
+});
+
 /** What a body that is JSON is made of, as an agent's `shape` says it; none of a body that is not. */
 const shapes = (d: NetworkDetail) => {
   const [sent, got] = [jsonOf(d.requestBody), jsonOf(d.responseBody)];
@@ -246,7 +253,7 @@ export function networkTools(
     more: Record<string, unknown> = {},
   ) => {
     const show = as(real);
-    const shown = { ...entry, ...(entry.url && { url: show(entry.url) }) };
+    const shown = shownEntry(entry, show);
     tell({
       detail: {
         id,
@@ -265,7 +272,7 @@ export function networkTools(
     }
     const show = as(real);
     const shown = (w: Whole, at: number) => ({
-      e: { ...w.entry, id: at, ...(w.entry.url && { url: show(w.entry.url) }) },
+      e: { ...shownEntry(w.entry, show), id: at },
       d: w.detail,
     });
     tell({ compare: { id, diff, lines: diffLines(shown(was, diff), shown(now, id), show) } });

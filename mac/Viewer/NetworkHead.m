@@ -95,7 +95,7 @@ static NSTextField *wrapping(MVStyle style, NSInteger most, NSLineBreakMode cut)
 /// While no capture runs, what reads or acts on one is off in Actions, and the pull-down says why under the pointer.
 - (void)showLive:(BOOL)live why:(nullable NSString *)why {
   _actions.toolTip = live ? nil : why ?
-                                      : MVWord(@"The capture ended: search still works; copy, mock and save need it running");
+                                      : MVWord(@"You can still search. Copying, mocking and saving require an active capture.");
 }
 
 - (void)showEntry:(NSDictionary *)entry {

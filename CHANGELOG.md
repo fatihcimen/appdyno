@@ -15,9 +15,10 @@
 - `appdyno test --replay-network` now refuses a recording in which one request got different answers in turn, such as 401 and then 201. It used to give the last answer from the start, so a run could pass without the first. The message names each request; a `mock` line at the start of the flow sets its answer. `mock from=` still gives the last answer, and now names the requests whose earlier answers differed.
 - `appdyno test merge` now fails when a shard stopped before all its files ran, or when no shard ran a file. Both used to pass. Where an earlier version recorded a shard, the verdict reads `PASS, but may be incomplete`. A run that is killed leaves a FAIL in `run.json`, with the files it had left.
 - The run page no longer says "All passed" for a run that is incomplete, inconclusive or failed by `--fail-on-flaky`. It says which, and why. The page's title, JUnit and the verdict now agree.
-- The Network window goes by the name of the HAR file open in it, and **Close HAR** brings the app's requests back. It no longer shows the notice of an earlier capture over the file. An item that does nothing now says why.
-- The Network window's filter now also finds an error code or a trace ID in the headers and bodies of an open HAR or a stopped capture, and says which part holds it. It shows how many requests match. An empty result says what was searched and offers **Clear Filter**.
-- A capture stopped in the Network window can still copy its requests as cURL, `fetch` and URLSession. That needed a capture that runs.
+- The Network window's title shows the name of an open HAR file, and **Close HAR** returns to the app's requests. The notice of an earlier capture no longer appears over the file. Unavailable menu items say why.
+- The Network filter now also searches headers and bodies in an open HAR file or a stopped capture, so an error code or a trace ID finds its request. The row says where it matched, and the window shows how many requests match. **Clear Filter** restores the list.
+- Requests of a capture stopped in the Network window can now be copied as cURL, `fetch` or URLSession. Previously, copying required an active capture.
+- The Network window now hides credentials quoted in the reason a request failed.
 
 ## 1.6.0 - 2026-12-19
 

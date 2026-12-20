@@ -187,7 +187,7 @@ static void checkOwn(MVWindow *window, MVNetworkPane *pane) {
                @"own": @YES,
                @"ways": @[@"bytes"],
                @"entries": socketCapture(@"proxy", YES, 2, 1)[@"entries"]}];
-  MVCheck(@"own: once it ends its list stays, searched and ordered, with why nothing else can be done", !more.hidden && [pane.note containsString:MVWord(@"The capture has ended. Its requests can still be searched; copying, mocking and saving need a capture that runs.")], pane.note);
+  MVCheck(@"own: once it ends its list stays, searched and ordered, with why nothing else can be done", !more.hidden && [pane.note containsString:MVWord(@"The capture has ended. You can still search its requests. Copying, mocking and saving require an active capture.")], pane.note);
   [list selectKey:nil];
   list.onSelect(nil);
 }

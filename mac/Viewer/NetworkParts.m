@@ -188,7 +188,7 @@ static const double kSymbolSide = 24;
 - (void)setLooksInside:(BOOL)looksInside {
   if (looksInside == _looksInside) return;
   _looksInside = looksInside;
-  _field.accessibilityLabel = _field.toolTip = MVWord(looksInside ? @"Filter by address, method or status, or by what headers and bodies hold" : @"Filter by address, method or status");
+  _field.accessibilityLabel = _field.toolTip = MVWord(looksInside ? @"Filter by address, method, status, headers or body" : @"Filter by address, method or status");
   _spinner.toolTip = _spinner.accessibilityLabel = MVWord(looksInside ? @"Searching headers and bodies" : @"Searching the whole capture");
 }
 

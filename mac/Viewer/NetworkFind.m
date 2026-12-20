@@ -162,10 +162,10 @@ static NSString *partNamed(NSString *part) {
 - (void)sayNone:(BOOL)none {
   _none.hidden = !none;
   if (!none) return;
-  NSMutableArray<NSString *> *says = [NSMutableArray arrayWithObject:MVWord(_filter.searching && self.ofFile ? @"Searching headers and bodies" : @"No request here matches the filter.")];
+  NSMutableArray<NSString *> *says = [NSMutableArray arrayWithObject:MVWord(_filter.searching && self.ofFile ? @"Searching headers and bodies" : @"No matching requests.")];
   if (!_filter.searching && _insideFor.length && _filter.words.length) {
-    [says addObject:MVWord(@"Its headers and bodies were searched too.")];
-    if (_bare) [says addObject:MVFormat(@"Requests whose bodies the file left out: %@", @[MVCount(_bare)])];
+    [says addObject:MVWord(@"Headers and bodies were searched too.")];
+    if (_bare) [says addObject:MVFormat(@"Requests without a saved body: %@", @[MVCount(_bare)])];
   }
   _noneWords.stringValue = [says componentsJoinedByString:@"\n"];
 }

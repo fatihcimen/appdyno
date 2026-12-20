@@ -33,7 +33,7 @@ static const double kWide = 640, kTall = 720, kLeastWide = 480, kLeastTall = 420
     };
     _card.whyOff = ^NSString *(NSString *name) {
       MVNetworkRequestWindow *own = weak;
-      return [name isEqual:@"networkRequestWindow"] || !own.pane ? @"It is open in this window" : [own.pane whyOff:name on:own.key];
+      return [name isEqual:@"networkRequestWindow"] || !own.pane ? @"Already open in this window" : [own.pane whyOff:name on:own.key];
     };
     NSWindowStyleMask style = NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable | NSWindowStyleMaskResizable;
     _window = [[MVOffscreenWindow alloc] initWithContentRect:NSMakeRect(0, 0, kWide, kTall) styleMask:style backing:NSBackingStoreBuffered defer:YES];

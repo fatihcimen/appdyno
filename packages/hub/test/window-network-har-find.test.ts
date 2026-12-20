@@ -85,6 +85,29 @@ describe('a search in a HAR file open in the Network pane', () => {
     await p.network.end();
   });
 
+  it('hides a credential in a query and in why a request failed, in the list and on its card', async () => {
+    const file = join(state, 'failed.har');
+    const request = { method: 'GET', url: 'https://api.test/pay?token=abc123secret&page=2' };
+    const _error = 'connect failed: https://api.test/pay?token=abc123secret';
+    writeFileSync(
+      file,
+      harOf([
+        { request, _error },
+        { request, response: { status: 200 } },
+      ]),
+    );
+    const p = await opened(file);
+    p.control({ name: 'networkDetail', id: 0 });
+    await expect.poll(() => p.said.some((m) => 'detail' in m)).toBe(true);
+    p.control({ name: 'networkCompare', id: 1, diff: 0 });
+    await expect.poll(() => p.said.some((m) => 'compare' in m)).toBe(true);
+    const told = JSON.stringify(p.said);
+    expect(told).toContain('connect failed');
+    expect(told).toContain('page=2');
+    expect(told).not.toContain('abc123secret');
+    await p.network.end();
+  });
+
   it('counts the requests whose bodies the file left out, as nothing in those could be looked in', async () => {
     const file = join(state, 'bare.har');
     const request = { method: 'GET', url: 'https://api.test/a' };
