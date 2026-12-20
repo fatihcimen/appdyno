@@ -345,6 +345,26 @@ void MVCheckKeyboard(void) {
   screen.clickDoes = @"assert";
   NSString *picks = opened.line.stringValue;
   NSCursor *picking = screen.shownCursor;
+  // a right click is a long press, and a step of the recording: where a click checks or copies, it does the same
+  [opened setPicture:CGSizeMake(1320, 2868)];
+  MVPump(0.1);
+  NSMutableArray<NSDictionary *> *sent = [NSMutableArray array];
+  MVTapEmits(^(NSDictionary *message) {
+    [sent addObject:message];
+  });
+  // the window puts back what its Recording pane says of a click, as the picture's size comes
+  screen.clickDoes = @"assert";
+  screen.armed = YES;
+  NSPoint middle = [screen convertPoint:NSMakePoint(NSMidX(screen.bounds), NSMidY(screen.bounds)) toView:nil];
+  for (NSNumber *type in @[@(NSEventTypeLeftMouseDown), @(NSEventTypeRightMouseDown)]) {
+    NSEvent *event = [NSEvent mouseEventWithType:type.unsignedIntegerValue location:middle modifierFlags:0 timestamp:0 windowNumber:opened.nsWindow.windowNumber context:nil eventNumber:0 clickCount:1 pressure:1];
+    if (event.type == NSEventTypeLeftMouseDown) [screen mouseDown:event];
+    else [screen rightMouseDown:event];
+  }
+  MVPump(0.8);
+  MVTapEmits(nil);
+  NSArray *did = [sent valueForKey:@"op"];
+  MVCheck(@"input: a click or a right click that asserts reaches no device", did.count && [[NSSet setWithArray:did] isEqual:[NSSet setWithObject:@"pick"]], [did componentsJoinedByString:@", "]);
   screen.clickDoes = nil;
   screen.inputOn = NO;
   MVCheck(@"input: a click that asserts an element says so beside the state, and the pointer is a crosshair, then not allowed where a window takes no input", [picks hasSuffix:@" · Click asserts an element"] && picking == NSCursor.crosshairCursor && screen.shownCursor == NSCursor.operationNotAllowedCursor && [opened.line.stringValue hasSuffix:@" · View only"], picks);

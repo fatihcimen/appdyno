@@ -230,13 +230,17 @@ static CALayer *dotLayer(CALayer *parent) {
   [CATransaction commit];
 }
 
+/// Where a click copies or checks an element, either button does, and neither touches the device.
+- (BOOL)picks:(NSEvent *)event {
+  if (!self.clickDoes) return NO;
+  double x, y;
+  if ([self fractionOf:event x:&x y:&y]) MVEmitFrom(self, @{@"op": @"pick", @"x": @(x), @"y": @(y), @"as": self.clickDoes});
+  return YES;
+}
+
 - (void)mouseDown:(NSEvent *)event {
   if (self.onTouched) self.onTouched();
-  if (self.clickDoes) {
-    double x, y;
-    if ([self fractionOf:event x:&x y:&y]) MVEmitFrom(self, @{@"op": @"pick", @"x": @(x), @"y": @(y), @"as": self.clickDoes});
-    return;
-  }
+  if ([self picks:event]) return;
   if (self.inputOn && !self.armed) {
     self.armed = YES;
     return;
@@ -257,6 +261,7 @@ static CALayer *dotLayer(CALayer *parent) {
 
 /// A long press, however short the click: the finger lifts when it has been down long enough.
 - (void)rightMouseDown:(NSEvent *)event {
+  if ([self picks:event]) return;
   if (self.inputOn && !self.armed) {
     self.armed = YES;
     return;

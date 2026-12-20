@@ -52,6 +52,7 @@
 - The line under a device's name over its picture now says first who is using the device. In a narrow window that part was cut.
 - AI Clients now says when a client last made a call, and no longer calls it **Connected** days after. Until the list is read, it says that it is looking for clients, where it showed empty cards.
 - The Data pane hides secret values again when another app comes in front. With **Show Real Values** on, the next app's secrets showed too.
+- With **Copy** or **Assert** chosen in Steps, a right click now does the same as a click. It pressed and held on the device, and a recording took it as a step.
 - Windows and report pages now stand on near neutral surfaces, with less colour behind text, in light and dark.
 
 ## 1.6.0 - 2026-12-19

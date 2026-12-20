@@ -52,6 +52,7 @@
 - Görüntünün üstünde, cihazın adının altındaki satır artık önce cihazı kimin kullandığını yazıyor. Önceden dar pencerede bu kısım kesiliyordu.
 - Yapay Zekâ İstemcileri artık istemcinin son çağrısının ne zaman olduğunu yazıyor, günler önceki bir çağrı için **Bağlı** demiyor. Liste okunana kadar da boş kartlar yerine istemcilerin arandığını yazıyor.
 - Veri bölmesi, öne başka bir uygulama geldiğinde gizli değerleri yeniden gizliyor. Önceden **Gerçek Değerleri Göster** açıkken sonraki uygulamanın gizli değerleri de görünüyordu.
+- Adımlar'da **Kopyala** ya da **Doğrula** seçiliyken sağ tıklama artık tıklamayla aynı işi yapıyor. Önceden cihazda uzun basıyor, kayda da adım olarak giriyordu.
 - Pencereler ve rapor sayfaları artık açık ve koyu görünümde nötre yakın zeminler kullanıyor; yazıların arkasındaki renk azaldı.
 
 ## 1.6.0 - 2026-12-19
