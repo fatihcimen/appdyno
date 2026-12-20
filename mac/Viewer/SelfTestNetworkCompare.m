@@ -131,6 +131,9 @@ void MVCheckNetworkCompare(MVWindow *window, MVNetworkPane *pane, NSMutableArray
   MVCheck(@"compare: told twice, one sheet comes, the later's", pane.home.sheets.count == 1 && MVNetworkComparedRows(pane) > 3, [NSString stringWithFormat:@"%lu sheets, %ld rows", (unsigned long)pane.home.sheets.count, (long)MVNetworkComparedRows(pane)]);
   MVLook(window, @"compare");
   checkRows(pane);
+  NSOutlineView *outline = tableIn(pane.home.attachedSheet.contentView).outline;
+  double ends = NSMaxX([outline rectOfColumn:outline.numberOfColumns - 1]), room = NSWidth(outline.enclosingScrollView.contentView.bounds);
+  MVCheck(@"compare: the later request's values end inside the list", ends > 0 && ends <= room + 0.5, [NSString stringWithFormat:@"%.0f in %.0f", ends, room]);
   NSWindow *sheet = pane.home.attachedSheet;
   pressEscape(sheet);
   MVPump(0.1);

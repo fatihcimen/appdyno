@@ -152,6 +152,8 @@ static NSTableColumn *columnNamed(NSString *name, NSString *title, double wide) 
     scroll.hasVerticalScroller = YES;
     scroll.autohidesScrollers = YES;
     [self addSubview:scroll];
+    // the columns and what stands between them were wider than the list, whose right edge cut the later request's values
+    [_outline sizeToFit];
     [_outline reloadData];
     for (MVCompareRow *part in _rows)
       if (part != _rows.lastObject) [_outline expandItem:part];
