@@ -12,7 +12,7 @@ static const double kDragSeconds = 1;
 /// A display's frame, at which a drag moves the slider and a live picture comes.
 static const double kFrameSeconds = 1.0 / 60;
 /// What was measured, the longest of six runs at -O2 in two sittings: 69.5, 9.8 and 4.7 ms; and a fifth more. Overlay
-/// chosen over 300 differences, in nine runs: 10.3 to 17.0 ms; and a fifth more.
+/// chosen over 300 differences, in nine runs: 10.3 to 17.0 ms; and a fifth more. Onion Skin chosen is held to the same.
 static const double kLongListMs = 84, kDragMs = 12, kMovingMs = 6, kOverlayMs = 20.4;
 
 /// A mode chosen by a real click on its segment: each segment is as wide as its words and an equal margin.
@@ -115,7 +115,12 @@ void MVCheckDesignSpeed(void) {
   MVPumpUntil(2, ^BOOL {
     return show.picture.contents != nil;
   });
-  show.mode = MVDesignOnion;
+  // Onion Skin chosen, its slider laid out, an act of its own as Overlay's is below; a drag moves once that has settled
+  double laid = MVLongestHold(0.3, ^{ show.mode = MVDesignOnion; }, &said);
+  MVPumpUntil(2, ^BOOL {
+    return !MVPassesDue();
+  });
+  MVJudgeTime(@"speed: Onion Skin chosen over 300 differences", laid < kOverlayMs, [NSString stringWithFormat:@"%.1f ms, its longest pass (budget %.1f ms): %@", laid, kOverlayMs, said]);
   NSSlider *slider = show.opacity;
   double dragged = framesHold(kDragSeconds, ^(NSUInteger at) {
     slider.doubleValue = (double)(at % 60) / 60;
