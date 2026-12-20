@@ -47,7 +47,9 @@ const PANES: readonly Pane[] = [
   {
     tab: 'tabPerformance',
     ms: 5_000,
-    shows: (w) => w.includes(`A measure restarts ${LABEL}.`) && w.some((t) => /^\d+ MB$/.test(t)),
+    shows: (w) =>
+      w.includes(`Measuring restarts ${LABEL}, or the app a flow names.`) &&
+      w.some((t) => /^\d+ MB$/.test(t)),
   },
   // read, and none of the other platform's rows: its first ask opens the window's session, which starts the device agent
   {
