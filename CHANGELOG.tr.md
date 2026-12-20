@@ -61,6 +61,7 @@
 - Hata taraması, denediği uç noktaları ve dışarıda bıraktıklarını nedeniyle yazıyor; istekleri okunamayan bir dosyayı başarısız sayıyor.
 - Yardım, açık bıraktığınız panelle başlıyor: ne işe yaradığını ve yapay zekâ istemcinize sorabileceğiniz bir örneği gösteriyor.
 - VoiceOver, Yardım'daki her istemin ve Yapay Zekâ İstemcileri'ndeki her istemcinin düğmelerini ayrı ayrı okuyor.
+- Henüz ölçüm yokken `compare_performance` artık önce `measure_performance` çalıştırmayı söylüyor.
 - Pencereler ve rapor sayfaları artık açık ve koyu görünümde nötre yakın zeminler kullanıyor; yazıların arkasındaki renk azaldı.
 
 ## 1.6.0 - 2026-12-19

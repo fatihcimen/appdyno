@@ -220,6 +220,20 @@ function measuredKeys(
   return { keys, besides };
 }
 
+/** Nothing is kept of what was asked for: under another class of device, where `classes` has some, or none at all. */
+const noRuns = (asked: string | undefined, classes: string[]) =>
+  classes.length > 0
+    ? new ToolError(
+        `no runs of device class ${String(asked)}: they are under ${[...new Set(classes)].join(', ')}`,
+        'NOT_FOUND',
+        'give one of those as deviceClass, or leave deviceClass out',
+      )
+    : new ToolError(
+        'no measured runs: measure_performance keeps them, by its scenario',
+        'NOT_FOUND',
+        "run measure_performance with metric launch and the app's id, then call this again",
+      );
+
 /** A budget kept where no run is yet, which the next one is held to. */
 const heldToNothing = (set: { line: string; file: string }) =>
   reply(`${set.line}\nno run is kept yet to hold to it: it holds from the next one`, {
@@ -337,11 +351,9 @@ export function perfCompareOp(ctx: ServerContext, runner: FlowRunner) {
         const others = deviceClass
           ? await runKeys(dir, { ...(app && { app }), ...(scenario && { scenario }) })
           : [];
-        throw new ToolError(
-          others.length > 0
-            ? `no runs of device class ${String(deviceClass)}: they are under ${[...new Set(others.map((k) => k.deviceClass))].join(', ')}`
-            : 'no measured runs: measure_performance keeps them, by its scenario',
-          'NOT_FOUND',
+        throw noRuns(
+          deviceClass,
+          others.map((k) => k.deviceClass),
         );
       }
       if (action === 'reference') {

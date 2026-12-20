@@ -424,9 +424,13 @@ describe('the gate', () => {
 
   it('says when there is nothing measured', async () => {
     const ops = context({ ms: 1 }, fresh(), fresh());
-    await expect(ops.gate.handler({ action: 'compare', format: 'text', last: 1 })).rejects.toThrow(
-      /no measured runs/,
-    );
+    await expect(
+      ops.gate.handler({ action: 'compare', format: 'text', last: 1 }),
+    ).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+      message: expect.stringMatching(/no measured runs/) as string,
+      hint: expect.stringMatching(/^run measure_performance /) as string,
+    });
   });
 
   it('keeps context with a run: the kind of device, the build, the source', async () => {

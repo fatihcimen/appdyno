@@ -61,6 +61,7 @@
 - A fault sweep names the endpoints it takes and those it leaves out, with why, and fails a file whose requests it could not read.
 - Help opens with the pane you had open: what it is for, and an example to ask your AI client.
 - A screen reader tells the buttons of each prompt in Help and of each client in AI Clients apart.
+- `compare_performance` with nothing measured yet now says to run `measure_performance` first.
 - Windows and report pages now stand on near neutral surfaces, with less colour behind text, in light and dark.
 
 ## 1.6.0 - 2026-12-19

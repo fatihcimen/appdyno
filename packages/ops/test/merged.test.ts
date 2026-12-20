@@ -119,7 +119,7 @@ describe('a tool of several parts', () => {
       Promise.resolve({ meta: { w: 2, h: 2, format: 'png', bytes: png.length }, data: png });
     const { call } = await connect(d);
     expect((await call('compare_performance', {})).text).toBe(
-      'NOT_FOUND: no measured runs: measure_performance keeps them, by its scenario',
+      "NOT_FOUND: no measured runs: measure_performance keeps them, by its scenario\nhint: run measure_performance with metric launch and the app's id, then call this again",
     );
     expect((await call('check_screen', { check: 'visual', name: 'home' })).text).toMatch(
       /^NOT_FOUND: no baseline .*home\.png: save one with check visual_baseline$/,
