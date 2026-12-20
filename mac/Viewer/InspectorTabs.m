@@ -100,6 +100,11 @@ NSMenu *MVInspectorMenu(SEL action) {
   return tab >= 0 && ([name isEqual:MVTabTitle(tab)] || (panesIn(tab) > 1 && [name isEqual:MVPaneTitle(self.chosen)]));
 }
 
+- (void)sayState:(NSString *)state {
+  _state = [state copy];
+  [self sayOf];
+}
+
 @end
 
 @implementation MVInspector (Tabs)
@@ -194,11 +199,6 @@ NSMenu *MVInspectorMenu(SEL action) {
   line.lineBreakMode = NSLineBreakByTruncatingMiddle;
   [line setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
   return line;
-}
-
-- (void)sayState:(NSString *)state {
-  _state = [state copy];
-  [self sayOf];
 }
 
 - (void)sayOf {

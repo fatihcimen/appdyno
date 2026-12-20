@@ -281,7 +281,8 @@ static const double kOpensWide = 780;
 
 - (BOOL)takeImage:(CVImageBufferRef)image {
   BOOL shown = [_layers showImage:image];
-  if (atomic_exchange(&_stale, false) | atomic_exchange(&_awaited, false)) dispatch_async(dispatch_get_main_queue(), ^{ [self pictureCame]; });
+  bool stale = atomic_exchange(&_stale, false), awaited = atomic_exchange(&_awaited, false);
+  if (stale || awaited) dispatch_async(dispatch_get_main_queue(), ^{ [self pictureCame]; });
   return shown;
 }
 
