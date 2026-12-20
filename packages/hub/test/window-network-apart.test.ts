@@ -54,10 +54,7 @@ describe('what tells requests of one method and path apart in a list', () => {
   });
 
   it('reads an address that is none, and a request that went to none, as they are', () => {
-    expect(apart(get('not an address'), { host: 'a.test' })).toEqual([
-      undefined,
-      undefined,
-    ]);
+    expect(apart(get('not an address'), { host: 'a.test' })).toEqual([undefined, undefined]);
   });
 });
 
