@@ -73,7 +73,39 @@ static void checkKeptVerdicts(void) {
   MVCheck(@"performance: a kept run judged faster has a green arrow down, and one that could not be judged a journey's orange question mark", green && [undecided.symbol isEqual:@"questionmark.circle.fill"] && [MVColorParts(undecided.tint) isEqual:MVColorParts(MVOrange())], [NSString stringWithFormat:@"%@, %@", faster.symbol, undecided.symbol]);
 }
 
+/// A kept run nothing was called of said its number and when alone: how many samples it is of, and that its Mac was loaded,
+/// are read whole under it, in a narrow pane too.
+static void checkKeptSays(void) {
+  MVPerfPane *pane = untold();
+  NSWindow *window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 320, 1100) styleMask:NSWindowStyleMaskBorderless backing:NSBackingStoreBuffered defer:NO];
+  double now = NSDate.date.timeIntervalSince1970 * 1000;
+  pane.frame = NSMakeRect(0, 0, 276, 1000);
+  [window.contentView addSubview:pane];
+  MVTestTurkish(YES);
+  [pane showHistory:@{@"results": @[@{@"ok": @YES,
+                                      @"title": @"Cold launch",
+                                      @"value": @"404 ms",
+                                      @"detail": @"median of 1, loaded Mac, hot device",
+                                      @"flagged": @NO,
+                                      @"at": @(now - 185000)},
+                                    @{@"ok": @YES,
+                                      @"title": @"Regression +550 ms",
+                                      @"value": @"",
+                                      @"detail": @"Cold launch 951 ms, median of 5",
+                                      @"verdict": @"regression",
+                                      @"flagged": @YES,
+                                      @"at": @(now - 3605000)}],
+                      @"app": @"appdyno fixture"}];
+  NSArray<MVRow *> *rows = ((MVList *)[pane valueForKey:@"_results"]).rows;
+  MVTestTurkish(NO);
+  MVPump(0.2);
+  [window layoutIfNeeded];
+  NSString *said = [[rows valueForKey:@"detail"] componentsJoinedByString:@" | "];
+  MVCheck(@"performance: a kept run says how many samples it is of and what stood behind it, whole", rows.count == 2 && rows[0].wraps && [rows[0].detail isEqual:@"1 ölçümün ortancası, Mac yoğun, cihaz sıcak · 3 dakika önce"] && [rows[1].detail isEqual:@"Cold launch 951 ms, 5 ölçümün ortancası · 1 saat önce"], said);
+}
+
 void MVCheckPerfVerdicts(void) {
   checkJourneyVerdicts();
+  checkKeptSays();
   checkKeptVerdicts();
 }

@@ -8,8 +8,15 @@ import {
   type Device,
   type MirrorSession,
 } from '@appdyno/core';
-import { loud, NO_BASELINE, writeDashboard, type Noise, type Outcome } from '@appdyno/perf';
-import { measureHistory, VIRTUAL_CAUTION, type PastMeasure } from './history.js';
+import { NO_BASELINE, writeDashboard, type Noise, type Outcome } from '@appdyno/perf';
+import {
+  measureHistory,
+  NOISE,
+  readWith,
+  roundsOf,
+  VIRTUAL_CAUTION,
+  type PastMeasure,
+} from './history.js';
 import { scenarioOf } from './path-checks.js';
 import { pathOn } from './path-state.js';
 import {
@@ -110,25 +117,13 @@ export const PERSON_HINTS = new Map([
   ],
 ]);
 
-/** What may stand behind a number, as the dashboard marks it. */
-const NOISE: Record<string, string> = {
-  mirrored: 'stream running',
-  'high-host-load': 'loaded Mac',
-  'high-device-load': 'loaded device',
-  'hot-device': 'hot device',
-  'debuggable-build': 'debug build',
-  'device-state-unread': 'device state unread',
-  'host-load-unread': 'Mac load unread',
-};
-
 /** Whether a number is one to judge by: a line for the pane, and all of it for a look closer. */
 const judged = (app: string, runs: string, data: { virtualDevice: boolean; noise: string[] }) => {
   // a mark is said where all of it is, and is no alarm on a line of its own, as on the dashboard
   const marks = data.noise.map((n) => NOISE[n] ?? n);
-  const alarms = loud(data.noise as Noise[]).map((n) => NOISE[n] ?? n);
   const relative = data.virtualDevice ? [VIRTUAL_CAUTION] : [];
   return {
-    detail: [runs, ...alarms].join(', '),
+    detail: readWith(runs, data.noise as Noise[]),
     why: [app, runs, ...relative, ...marks].join(', '),
   };
 };
@@ -293,14 +288,12 @@ export function windowMeasures(
       const ran = out.rounds.length;
       // a list that stopped moving ends the rounds early, after progress said each one asked for
       const asked = typeof input.repeats === 'number' ? input.repeats : ran;
-      const rounds =
-        ran < asked ? `${ran} of ${asked} rounds` : `${ran} round${ran === 1 ? '' : 's'}`;
       return {
         title: 'Scroll',
         value:
           jank === undefined ? 'too few frames' : `${Math.round(jank)}% jank, ${out.frozen} frozen`,
         flagged: out.findings.length > 0,
-        ...judged(app, rounds, out),
+        ...judged(app, roundsOf(ran, asked), out),
       };
     },
     // measured once, as a pair of builds measures in turns

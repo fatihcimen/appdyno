@@ -29,6 +29,25 @@ export type PastMeasure = {
   verdict?: 'regression' | 'improvement' | 'inconclusive';
 };
 
+/** What may stand behind a number, as the dashboard marks it. */
+export const NOISE: Record<string, string> = {
+  mirrored: 'stream running',
+  'high-host-load': 'loaded Mac',
+  'high-device-load': 'loaded device',
+  'hot-device': 'hot device',
+  'debuggable-build': 'debug build',
+  'device-state-unread': 'device state unread',
+  'host-load-unread': 'Mac load unread',
+};
+
+/** How many samples a number is of, and what on the line of its own could make it another: a mark that is no alarm stays off it. */
+export const readWith = (runs: string, noise: Noise[]) =>
+  [runs, ...loud(noise).map((n) => NOISE[n] ?? n)].join(', ');
+
+/** The rounds a list was scrolled, of those asked for. */
+export const roundsOf = (ran: number, asked = ran) =>
+  ran < asked ? `${ran} of ${asked} rounds` : `${ran} round${ran === 1 ? '' : 's'}`;
+
 const RUNS_READ = 30;
 const SHOWN = 20;
 
@@ -40,12 +59,14 @@ const MAINS = [
     title: 'Cold launch',
     kind: /^launch\.(ttid|first_frame|until)_ms$/,
     value: (v: number) => `${Math.round(v)} ms`,
+    runs: (n: number) => `median of ${n}`,
   },
   {
     scenario: /^scroll-/,
     title: 'Scroll',
     kind: /^frames\.jank_percent$/,
     value: (v: number) => `${Math.round(v)}% jank`,
+    runs: (n: number) => roundsOf(n),
   },
 ];
 
@@ -86,13 +107,16 @@ function judged(
   }
 }
 
-const lineOf = (main: PerfRecord, title: string, value: string, c: Comparison): PastMeasure => {
+const lineOf = (main: PerfRecord, shape: (typeof MAINS)[number], c: Comparison): PastMeasure => {
   const { words, ...verdict } = judged(c, main.noise);
+  const { title } = shape;
+  const value = shape.value(main.value);
+  const read = readWith(shape.runs(main.samples.length), main.noise);
   return {
     ok: true,
     title: words ?? title,
     value: words ? '' : value,
-    detail: words ? `${title} ${value}` : '',
+    detail: words ? `${title} ${value}, ${read}` : read,
     at: Date.parse(main.at),
     // the caution the measure's own line gave, kept where this line takes its place
     ...(main.device.virtual && { why: VIRTUAL_CAUTION }),
@@ -115,12 +139,11 @@ export async function measureHistory(dir: string, app: string, serial: string) {
     for (const records of runs) {
       const main = records.find((r) => shape.kind.test(r.kind));
       if (!main) continue;
-      const { samples, build, compile, noise, at, kind, unit, better, value } = main;
+      const { samples, build, compile, noise, at, kind, unit, better } = main;
       const alike = before.filter((r) => r.build === build && r.compile === compile);
       const base = alike.length ? { unit, better, runs: alike } : undefined;
       const compared = compareMetric(kind, { samples, build, compile, noise }, base, unit, better);
-      if (main.device.serial === serial)
-        lines.push({ at, line: lineOf(main, shape.title, shape.value(value), compared) });
+      if (main.device.serial === serial) lines.push({ at, line: lineOf(main, shape, compared) });
       if (loud(noise).length === 0)
         before.push({ at, samples, build, ...(compile && { compile }), noise });
     }

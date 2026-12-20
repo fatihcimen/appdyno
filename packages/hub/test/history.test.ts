@@ -71,7 +71,7 @@ describe('what a window says of past measures', () => {
       title: 'Cold launch',
       value: '400 ms',
       flagged: false,
-      detail: '',
+      detail: 'median of 5',
     });
     expect(line?.at).toBe(Date.parse('2026-11-05T10:00:00Z'));
     // a phone's number needs no caution, and the time is no tooltip
@@ -94,7 +94,7 @@ describe('what a window says of past measures', () => {
     const lines = await measureHistory(d, 'dev.app', phone.serial);
     expect(lines[0]).toMatchObject({ verdict: 'regression', flagged: true });
     expect(lines[0]?.title).toMatch(/^Regression \+55\d ms$/);
-    expect(lines[0]?.detail).toBe('Cold launch 951 ms');
+    expect(lines[0]?.detail).toBe('Cold launch 951 ms, median of 5');
     expect(lines[1]?.title).toBe('Cold launch');
   });
 
@@ -144,6 +144,30 @@ describe('what a window says of past measures', () => {
     expect(line).toMatchObject({ title: 'Cold launch', value: '951 ms', flagged: false });
   });
 
+  it('says how many samples a number is of and what stood behind it, though nothing is called of it', async () => {
+    const d = dir();
+    await fourDays(d);
+    await saveRun(d, run('one', late, [404], phone, { thermal: 3 }));
+    const scrolls = run('list', '2026-11-05T12:00:00Z', [4, 4, 5], phone, {
+      scenario: 'scroll-list',
+      load: { host: [1, 1, 1], hostCpus: 10, mirrored: true },
+    }).map((r) => ({ ...r, kind: 'frames.jank_percent', unit: 'percent' as const }));
+    await saveRun(d, scrolls);
+    const [scrolled, launched] = await measureHistory(d, 'dev.app', phone.serial);
+    expect(scrolled).toMatchObject({
+      title: 'Scroll',
+      value: '4% jank',
+      flagged: false,
+      detail: '3 rounds, stream running',
+    });
+    expect(launched).toMatchObject({
+      title: 'Cold launch',
+      value: '404 ms',
+      flagged: false,
+      detail: 'median of 1, hot device',
+    });
+  });
+
   it('calls a first number of a build a first number, with nothing of its kind to judge by', async () => {
     const d = dir();
     await fourDays(d);
@@ -189,7 +213,7 @@ describe('what a window says of past measures', () => {
     expect(line).toMatchObject({
       verdict: 'improvement',
       flagged: false,
-      detail: 'Cold launch 200 ms',
+      detail: 'Cold launch 200 ms, median of 5',
     });
     expect(line?.title).toMatch(/^Improvement -20\d ms$/);
   });

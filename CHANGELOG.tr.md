@@ -55,6 +55,7 @@
 - Adımlar'da **Kopyala** ya da **Doğrula** seçiliyken sağ tıklama artık tıklamayla aynı işi yapıyor. Önceden cihazda uzun basıyor, kayda da adım olarak giriyordu.
 - Cihaz bölmesi, değiştirilen ayarın hangi değere döneceğini de yazıyor: "Metin Boyutu, önceden %100" gibi.
 - Performans kapısı, küçük bir değişikliği az örnekle ya da yük altında geçirdiyse bunu satırında yazıyor.
+- Performans bölmesindeki Sonuçlar, geçmiş bir ölçümün kaç örnekten çıktığını ve Mac'in ya da cihazın o sırada yoğun olup olmadığını yazıyor.
 - Pencereler ve rapor sayfaları artık açık ve koyu görünümde nötre yakın zeminler kullanıyor; yazıların arkasındaki renk azaldı.
 
 ## 1.6.0 - 2026-12-19
