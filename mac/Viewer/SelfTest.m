@@ -376,6 +376,7 @@ int MVSelfTest(NSString *fixtures) {
   group(^{ MVCheckFlow(); });
   group(^{ MVCheckFlowExport(); });
   group(^{ MVCheckShell(); });
+  group(^{ MVCheckConnecting(); });
   group(^{ MVCheckInspectorWidth(); });
   group(^{ MVCheckStill(); });
   group(^{ MVCheckFold(); });

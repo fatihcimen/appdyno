@@ -202,6 +202,7 @@ const MVWordRow MVWordTable[] = {
     {"A web address the app claims", "Uygulamanın sahiplendiği bir web adresi"},
     {"Named in the app's manifest", "Uygulamanın manifestinde adı geçiyor"},
     {"Opening %@", "%@ açılıyor"},
+    {"This is taking longer than usual.", "Bağlanmak normalden uzun sürüyor."},
     {"Connecting to %@", "%@ cihazına bağlanılıyor"},
     {"Push", "Bildirim"},
     {"Send Push…", "Bildirim Gönder…"},

@@ -36,6 +36,8 @@ NS_ASSUME_NONNULL_BEGIN
   NSPopover *_numbers;
   /// Its picture is one from before it was kept, until the next is taken, on any thread: it stands dimmed until then.
   atomic_bool _stale;
+  /// No picture was drawn yet, and no state told: an empty bezel says that it connects until either.
+  atomic_bool _awaited;
   dispatch_block_t _onPicture;
   /// The Inspector a person left for this device was put back, as the window first held it.
   BOOL _keptBack;
@@ -140,6 +142,8 @@ NSWindow *_Nullable MVArrowKeyTaker(NSEvent *event);
 - (void)comeBack;
 /// Dimmed until its next picture, which `then` hears of, on the main thread.
 - (void)dimUntilPicture:(dispatch_block_t)then;
+/// The card an empty window opens with, until its first picture.
+- (void)expectPicture;
 - (void)pictureCame;
 @end
 

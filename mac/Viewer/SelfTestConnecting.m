@@ -1,0 +1,76 @@
+// A device's window before its first picture: a card from the first, with a way out once it takes long.
+#import "Place.h"
+#import "SelfTest.h"
+#import "SelfTestDesign.h"
+#import "WindowParts.h"
+#import "Words.h"
+
+static MVWindow *windowOf(NSDictionary *_Nullable status) {
+  MVWindow *window = [MVWindow new];
+  window.behind = YES;
+  [window configure:@{@"title": @"iPhone 17 Pro Max",
+                      @"look": @{@"name": @"iPhone 17 Pro Max"}}];
+  if (status) [window setStatus:status];
+  return window;
+}
+
+/// What the card over the device says, its words a line each; nil with no card.
+static NSString *_Nullable cardOf(MVWindow *window) {
+  NSView *card = [[window valueForKey:@"_overlay"] valueForKey:@"_stateCard"];
+  if (!card) return nil;
+  NSMutableArray<NSString *> *says = [NSMutableArray array];
+  for (NSView *part in ((NSStackView *)card.subviews.firstObject).arrangedSubviews) {
+    if ([part isKindOfClass:NSTextField.class]) [says addObject:((NSTextField *)part).stringValue];
+    if ([part isKindOfClass:NSButton.class]) [says addObject:[NSString stringWithFormat:@"[%@]", ((NSButton *)part).title]];
+    if ([part isKindOfClass:NSProgressIndicator.class]) [says addObject:@"(spins)"];
+  }
+  return [says componentsJoinedByString:@"\n"];
+}
+
+static void checkCard(void) {
+  MVTestSlowConnect(0.6);
+  MVWindow *window = windowOf(nil);
+  NSString *first = cardOf(window);
+  MVCheck(@"connecting: a window told nothing yet says it connects over the device, and not only in its bar", [first isEqual:[@"(spins)\n" stringByAppendingString:MVWord(@"Connecting")]], first);
+  MVPumpUntil(3, ^BOOL {
+    return [cardOf(window) containsString:@"["];
+  });
+  NSString *slow = cardOf(window);
+  NSString *long_ = [NSString stringWithFormat:@"(spins)\n%@\n%@\n[%@]", MVWord(@"Connecting"), MVWord(@"This is taking longer than usual."), MVWord(@"Try Again")];
+  MVCheck(@"connecting: one that takes long says so, still under way, and offers to try again", [slow isEqual:long_], slow);
+  // another try is the same wait: what it offered stays, and the try's own words stand with it
+  [window setStatus:@{@"state": @"reconnecting", @"title": @"Reconnecting", @"fix": @"try 2"}];
+  NSString *again = cardOf(window);
+  MVCheck(@"connecting: a try after it keeps the way out", [again containsString:MVWord(@"Reconnecting")] && [again containsString:MVWord(@"try 2")] && [again containsString:@"["], again);
+  __block NSDictionary *sent;
+  MVTapEmits(^(NSDictionary *message) { sent = message; });
+  [(NSButton *)MVViewNamed(window.nsWindow.contentView.superview, @"tryAgain") performClick:nil];
+  MVTapEmits(nil);
+  MVCheck(@"connecting: Try Again asks the parent for a new stream", [sent[@"name"] isEqual:@"reconnect"], sent.description);
+  [window setStatus:@{@"state": @"live"}];
+  MVPump(0.8);
+  NSString *live = cardOf(window);
+  [window setStatus:@{@"state": @"connecting", @"title": @"Connecting"}];
+  NSString *anew = cardOf(window);
+  MVCheck(@"connecting: none over a live picture, and a wait after it counts anew", !live && ![anew containsString:@"["], [NSString stringWithFormat:@"%@ | %@", live, anew]);
+  [window.nsWindow orderOut:nil];
+  // the picture's size comes ahead of it, and its bezel stands black till then: the card stays over it, and goes with the
+  // first picture drawn, though no word of it came
+  window = windowOf(nil);
+  [window setPicture:CGSizeMake(1320, 2868)];
+  NSString *bezel = cardOf(window);
+  CVPixelBufferRef screen = MVDesignScreen(0);
+  [window showImage:screen];
+  CVPixelBufferRelease(screen);
+  MVPumpUntil(1, ^BOOL {
+    return cardOf(window) == nil;
+  });
+  NSString *over = cardOf(window);
+  [window.nsWindow orderOut:nil];
+  MVTestSlowConnect(0);
+  MVCheck(@"connecting: the card it began with stays over an empty bezel, and goes as a picture is drawn", [bezel isEqual:first] && !over, [NSString stringWithFormat:@"%@ | %@", bezel, over]);
+}
+
+void MVCheckConnecting(void) {
+  checkCard();
+}

@@ -148,6 +148,7 @@ static const double kOpensWide = 780;
   NSDictionary *row = _room.rowOf ? _room.rowOf(_root.stage ?: @"") : nil;
   _line.name = row[@"title"] ?: _look[@"name"] ?
                                                : _name;
+  if (!_line.state) [self expectPicture];
   [self showState];
   [_window makeFirstResponder:_view];
   if (!_hosted) MVPresent(_window, MVShowOf([attach[@"focus"] boolValue], self.behind));
@@ -280,7 +281,7 @@ static const double kOpensWide = 780;
 
 - (BOOL)takeImage:(CVImageBufferRef)image {
   BOOL shown = [_layers showImage:image];
-  if (atomic_exchange(&_stale, false)) dispatch_async(dispatch_get_main_queue(), ^{ [self pictureCame]; });
+  if (atomic_exchange(&_stale, false) | atomic_exchange(&_awaited, false)) dispatch_async(dispatch_get_main_queue(), ^{ [self pictureCame]; });
   return shown;
 }
 

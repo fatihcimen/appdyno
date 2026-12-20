@@ -23,6 +23,7 @@
 - Ağ penceresi, açılan HAR dosyası yarım kalmışsa bunu artık belirtiyor.
 - Zaman aşımına uğrayan bir isteğin ne kadar beklediği artık ayrıntıda olduğu gibi satırında da yazıyor. Önceden satırda yalnızca tire vardı.
 - Dar bir Ağ penceresinde bir istek açıkken liste yerini artık yola bırakıyor: Tür sütunu çekiliyor, saatler saniyeye kadar yazılıyor. Satır şeritleri son istekte bitiyor.
+- Cihaz penceresi bağlanırken artık siyah kalmıyor. Bir kart baştan bağlandığını söylüyor, 8 saniye sonra da **Yeniden Dene** düğmesini gösteriyor.
 
 ## 1.6.0 - 2026-12-19
 

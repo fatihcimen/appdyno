@@ -8,6 +8,10 @@
 
 // a state said to VoiceOver once it held this long: connecting and reconnecting in turn were said one over another
 static const double kCardWidth = 264, kInset = 16, kDot = 24, kDotSeconds = 0.3, kSaySeconds = 1;
+// connecting past this long is no flap: a first picture took 0.3 s on a quiet Mac, and 2 to 7 s where a window had to
+// wait for a device to answer first
+static const double kSlowSeconds = 8;
+static double gSlowSeconds = kSlowSeconds;
 
 /// A click on it is the picture's, even with a card showing; only a button is its own.
 @interface MVOverlayCard : MVNoteView
@@ -127,6 +131,12 @@ static NSString *symbolOf(NSString *state, NSString *_Nullable need) {
   return @"arrow.triangle.2.circlepath";
 }
 
+#ifdef MV_SELFTEST
+void MVTestSlowConnect(double seconds) {
+  gSlowSeconds = seconds > 0 ? seconds : kSlowSeconds;
+}
+#endif
+
 @implementation MVOverlay {
   __weak NSView *_view, *_stage;
   MVOverlayCard *_stateCard, *_banner;
@@ -137,7 +147,10 @@ static NSString *symbolOf(NSString *state, NSString *_Nullable need) {
   NSArray *_heard;
   NSUInteger _sayings;
   NSDictionary *_bannerSaid;
-  BOOL _pictured;
+  BOOL _pictured, _assumed;
+  /// When the wait for a picture began, 0 with none, through every try of it; and the count of cards shown.
+  double _waitsSince;
+  NSUInteger _cards;
 }
 
 - (instancetype)initInView:(NSView *)view stage:(NSView *)stage {
@@ -162,7 +175,7 @@ static NSString *symbolOf(NSString *state, NSString *_Nullable need) {
 - (void)pictureCame {
   if (_pictured) return;
   _pictured = YES;
-  if (_stateCard) [self showState:_stateSaid[0] title:orNil(_stateSaid[1]) fix:orNil(_stateSaid[2]) need:orNil(_stateSaid[3])];
+  if (_stateCard) [self sayAgain];
   if (_banner) [self showBanner:_bannerSaid];
 }
 
@@ -183,17 +196,53 @@ static NSString *symbolOf(NSString *state, NSString *_Nullable need) {
   });
 }
 
+- (void)expectPicture {
+  if (_pictured || _stateSaid) return;
+  [self showState:@"connecting" title:@"Connecting" fix:nil need:nil];
+  _assumed = YES;
+}
+
+- (void)pictureDrawn {
+  if (_assumed) [self showState:nil title:nil fix:nil need:nil];
+}
+
+/// The card as it was told, or assumed, made again: over the picture, once its size came, or with what it offers by now.
+- (void)sayAgain {
+  BOOL assumed = _assumed;
+  [self showState:_stateSaid[0] title:orNil(_stateSaid[1]) fix:orNil(_stateSaid[2]) need:orNil(_stateSaid[3])];
+  _assumed = assumed;
+}
+
+/// The card again once the wait has been long, if it still waits: what it says then is said to a screen reader too.
+- (void)showSlowAfter:(double)seconds {
+  NSUInteger card = _cards;
+  __weak MVOverlay *weak = self;
+  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(MAX(seconds, 0) * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+    MVOverlay *overlay = weak;
+    if (!overlay || overlay->_cards != card) return;
+    [overlay sayAgain];
+    if (overlay->_view.window) MVAnnounce(MVWord(@"This is taking longer than usual."));
+  });
+}
+
 - (void)showState:(nullable NSString *)state title:(nullable NSString *)title fix:(nullable NSString *)fix need:(nullable NSString *)need {
   [_stateCard removeFromSuperview];
   _stateCard = nil;
   _stateSaid = nil;
+  _assumed = NO;
+  _cards++;
+  BOOL waits = [state isEqual:@"connecting"] || [state isEqual:@"reconnecting"];
+  if (!waits) _waitsSince = 0;
+  else if (_waitsSince <= 0) _waitsSince = MVNowMs();
+  double left = gSlowSeconds - (MVNowMs() - _waitsSince) / 1000;
+  BOOL slow = waits && left <= 0;
   NSView *view = self.host;
   NSArray *said = state ? @[state, title ?: NSNull.null, fix ?: NSNull.null, need ?: NSNull.null] : nil;
   [self sayState:said];
   if (!state || !view) return;
   _stateSaid = said;
   NSMutableArray<NSView *> *parts = [NSMutableArray array];
-  if ([state isEqual:@"connecting"] || [state isEqual:@"reconnecting"]) {
+  if (waits) {
     NSProgressIndicator *spin = [NSProgressIndicator new];
     spin.style = NSProgressIndicatorStyleSpinning;
     spin.controlSize = NSControlSizeSmall;
@@ -204,13 +253,15 @@ static NSString *symbolOf(NSString *state, NSString *_Nullable need) {
   }
   [parts addObject:words(MVWord(title ?: state), 14, NSFontWeightSemibold, MVInkColor())];
   if (fix.length) [parts addObject:words(fixSaid(fix), 12, NSFontWeightRegular, MVInkColor())];
+  if (slow) [parts addObject:words(MVWord(@"This is taking longer than usual."), 12, NSFontWeightRegular, MVInkColor())];
   // what no one can wait out alone gets a step of its own
-  if ([state isEqual:@"waiting"] || [state isEqual:@"stopped"]) {
+  if (slow || [state isEqual:@"waiting"] || [state isEqual:@"stopped"]) {
     [parts addObject:MVPlacePrimary(@"Try Again", @"tryAgain", self, @selector(tryAgain:))];
   }
   _stateCard = card(parts);
   NSView *over = self.over;
   place(_stateCard, view, over, [_stateCard.centerYAnchor constraintEqualToAnchor:over.centerYAnchor]);
+  if (waits && !slow) [self showSlowAfter:left];
 }
 
 /// A change of the stream's state, said once it held `kSaySeconds`: a flap is said as it ends, and one that ends where it
@@ -233,6 +284,11 @@ static NSString *symbolOf(NSString *state, NSString *_Nullable need) {
 }
 
 - (void)tryAgain:(id)sender {
+  if (_waitsSince > 0) {
+    // asked for anew: the wait is counted from now, and the card shows that it goes on
+    _waitsSince = MVNowMs();
+    [self sayAgain];
+  }
   MVEmitFrom(_view, @{@"op": @"control", @"name": @"reconnect"});
 }
 

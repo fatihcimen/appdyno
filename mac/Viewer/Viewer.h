@@ -178,8 +178,11 @@ BOOL MVIsTypedText(NSString *characters, NSEventModifierFlags flags);
 @interface MVOverlay : NSObject
 /// Over the picture `view`; until its first picture, which leaves it with no size, over the `stage` it stands in.
 - (instancetype)initInView:(NSView *)view stage:(NSView *)stage;
-/// The first picture came: what stands over the stage moves over it.
+/// The picture's size came, and its bezel with it: what stands over the stage moves over it.
 - (void)pictureCame;
+/// No state told yet: a card says it connects, until a state is told or a picture is drawn.
+- (void)expectPicture;
+- (void)pictureDrawn;
 /// How the stream is, when it is not live; no `state` takes it away.
 - (void)showState:(nullable NSString *)state title:(nullable NSString *)title fix:(nullable NSString *)fix need:(nullable NSString *)need;
 - (void)showBanner:(NSDictionary *)message;

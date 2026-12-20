@@ -9,6 +9,7 @@
 #import "List.h"
 #import "Place.h"
 #import "SelfTest.h"
+#import "SelfTestDesign.h"
 #import "SelfTestSweepRules.h"
 #import "SendPanel.h"
 #import "ViewsPane.h"
@@ -136,6 +137,10 @@ static void sweepHub(NSAppearanceName appearance, NSSize size) {
   [room configure:@{@"title": @"sim",
                     @"look": @{@"name": @"iPhone 17 Pro Max", @"frame": @{@"model": @"iPhone 17 Pro Max", @"platform": @"ios"}, @"controls": @[@"back", @"home", @"appSwitch", @"lock", @"rotateLeft", @"rotateRight"]}}];
   [room setPicture:CGSizeMake(1320, 2868)];
+  CVPixelBufferRef screen = MVDesignScreen(0);
+  [room showImage:screen];
+  CVPixelBufferRelease(screen);
+  [room setStatus:@{@"state": @"live"}];
   [room useToolbar];
   // after the device came, as a device's coming fits the window to it
   [window setContentSize:size];

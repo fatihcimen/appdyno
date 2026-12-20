@@ -30,8 +30,14 @@
   [_layers setDimmed:YES];
 }
 
+- (void)expectPicture {
+  atomic_store(&_awaited, true);
+  [self.overlay expectPicture];
+}
+
 - (void)pictureCame {
-  [_layers setDimmed:!_line.live];
+  [self.overlay pictureDrawn];
+  if (_line.state) [_layers setDimmed:!_line.live];
   dispatch_block_t then = _onPicture;
   _onPicture = nil;
   if (then) then();
