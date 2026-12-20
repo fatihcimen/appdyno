@@ -2,6 +2,7 @@
 // capture and on one request, each by the name the parent takes it by.
 #import "Defaults.h"
 #import "NetworkPane.h"
+#import "Open.h"
 #import "Place.h"
 #import "Toast.h"
 #import "Words.h"
@@ -53,7 +54,10 @@ static NSString *const kBodiesKept = @"networkBodies";
 
 - (BOOL)validateMenuItem:(NSMenuItem *)item {
   // File › Open…, which a file read only needs no capture for
-  if (item.action == @selector(openDocument:)) return YES;
+  if (item.action == @selector(openDocument:)) {
+    item.title = MVOpenName(MVHarKinds());
+    return YES;
+  }
   NSString *name = item.identifier;
   // a row's menu acts on the row it opened on; the menu bar's on the request chosen
   if ([MVNetworkDeedNames() containsObject:name]) return MVNetworkDeedValid(item, [self whyOff:name on:item.menu == _list.rowMenu ? _menuKey : _list.selected.key], _real);

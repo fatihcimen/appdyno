@@ -3,6 +3,7 @@
 #import "Choices.h"
 #import "Defaults.h"
 #import "Network.h"
+#import "Open.h"
 #import "Peers.h"
 #import "SendPanel.h"
 #import "WindowParts.h"
@@ -306,6 +307,7 @@ void MVKeepArrowKeys(void) {
 
 - (BOOL)validateUserInterfaceItem:(id<NSValidatedUserInterfaceItem>)item {
   if (item.action == @selector(toggleBar:)) return MVValidateBarItem(item, _window);
+  if (item.action == @selector(openDocument:) && [(id)item isKindOfClass:NSMenuItem.class]) ((NSMenuItem *)item).title = MVOpenName(MVOpenKinds(YES));
   if (item.action != @selector(control:)) return YES;
   if (MVArrowKeyHeld([(id)item isKindOfClass:NSMenuItem.class] ? (NSMenuItem *)item : nil, NSApp.currentEvent)) return NO;
   id object = [(id)item respondsToSelector:@selector(representedObject)] ? [(id)item representedObject] : nil;

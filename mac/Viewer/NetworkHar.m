@@ -13,7 +13,7 @@
 - (void)pickHarOn:(nullable NSWindow *)window {
   if (MVPlaceIsBehind() || !window) return;
   __weak MVNetworkPane *weak = self;
-  MVChooseFile(window, @"Choose a run's report or a HAR file.", @[@"html", @"har"], ^(NSString *file) {
+  MVChooseFile(window, @"Choose a run's report or a HAR file.", MVHarKinds(), ^(NSString *file) {
     if ([file.pathExtension.lowercaseString isEqual:@"har"]) [weak openHar:file];
     else MVOpenPage(file);
   });

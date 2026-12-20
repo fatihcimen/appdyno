@@ -8,6 +8,10 @@ void MVChooseFile(NSWindow *window, NSString *message, NSArray<NSString *> *kind
 
 /// The kinds Open… takes: a run's report anywhere; a HAR file and a flow where a device takes them.
 NSArray<NSString *> *MVOpenKinds(BOOL device);
+/// The same in the Network window: a run's report and a HAR file.
+NSArray<NSString *> *MVHarKinds(void);
+/// Open…'s name in the menu bar where a window takes those kinds: what it opens there.
+NSString *MVOpenName(NSArray<NSString *> *kinds);
 
 @interface MVWindow (Open)
 /// File › Open…: a run's report, a HAR file or a flow, chosen in one panel on the window.

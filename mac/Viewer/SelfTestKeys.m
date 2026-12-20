@@ -263,7 +263,38 @@ static NSArray<NSString *> *unset(NSArray<NSMenuItem *> *items) {
   return missing;
 }
 
+/// What File › Open… opens hangs on the window that takes it, and its name says so before a person is in its panel.
+static void checkOpenNamed(void) {
+  NSMenuItem *opens = [[NSMenuItem alloc] initWithTitle:MVWord(@"Open…") action:@selector(openDocument:) keyEquivalent:@"o"];
+  MVHub *hub = MVOpenHub(NO);
+  NSMutableArray<NSString *> *said = [NSMutableArray array];
+  BOOL (^named)(id) = ^(id taker) {
+    BOOL on = [taker respondsToSelector:@selector(validateMenuItem:)] ? [taker validateMenuItem:opens] : [(id<NSUserInterfaceValidations>)taker validateUserInterfaceItem:opens];
+    [said addObject:opens.title];
+    return on;
+  };
+  BOOL on = named(hub);
+  [hub show:@{@"devices": @[@{@"id": @"SIM", @"serial": @"SIM", @"kind": @"simulator", @"state": @"running", @"name": @"SIM"}],
+              @"kinds": @[@{@"kind": @"simulator"}]}];
+  [hub choose:@"SIM"];
+  MVWindow *room = [[MVWindow alloc] initInRoom:hub.room];
+  [room configure:@{@"title": @"SIM",
+                    @"look": @{}}];
+  [room useToolbar];
+  on = named(hub) && on;
+  [room leave];
+  MVWindow *own = [MVWindow new];
+  own.behind = YES;
+  [own configure:@{@"title": @"R5C",
+                   @"source": @{@"kind": @"adb"},
+                   @"look": @{}}];
+  on = named(own) && named(own.inspector.network) && on;
+  [own leave];
+  MVCheck(@"menus: Open… says what opens here: a report in the hub with no device, a HAR file and a flow too with one, a HAR file or a report in the Network window", on && [said isEqual:@[MVWord(@"Open Report…"), MVWord(@"Open Report, HAR or Flow…"), MVWord(@"Open Report, HAR or Flow…"), MVWord(@"Open HAR or Report…")]], [said componentsJoinedByString:@"|"]);
+}
+
 void MVCheckKeys(void) {
+  checkOpenNamed();
   NSArray<NSMenu *> *menus = allMenus();
   checkCase(menus);
   checkParity(menus);

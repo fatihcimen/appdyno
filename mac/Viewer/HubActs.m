@@ -165,7 +165,7 @@
   if (MVPlaceIsBehind()) return MVOpenOutside(@"open panel");
   MVWindow *holder = [self holder];
   __weak MVHub *weak = self;
-  MVChooseFile(_window, holder ? @"Choose a run's report, a HAR file or a flow." : @"Choose a run's report.", MVOpenKinds(holder != nil), ^(NSString *file) {
+  MVChooseFile(_window, holder ? @"Choose a run's report, a HAR file or a flow." : @"Choose a run's report. For a HAR file or a flow, choose a device in the hub first.", MVOpenKinds(holder != nil), ^(NSString *file) {
     MVWindow *now = [weak holder];
     if (now) [now openFile:file];
     else MVOpenPage(file);
@@ -208,6 +208,7 @@
 - (BOOL)validateMenuItem:(NSMenuItem *)item {
   if (item.action == @selector(toggleBar:)) return MVValidateBarItem(item, _window);
   // the sidebar's search stands whatever is chosen, and Find goes there where the pane shown has none
+  if (item.action == @selector(openDocument:)) item.title = MVOpenName(MVOpenKinds([self holder] != nil));
   if (item.action == @selector(searchDevices:) || item.action == @selector(openDocument:)) return YES;
   if (item.action == @selector(control:) && [item.representedObject isEqual:@"find"]) return YES;
   if (item.action == @selector(control:)) {

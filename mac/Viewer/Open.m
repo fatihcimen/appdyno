@@ -26,6 +26,16 @@ NSArray<NSString *> *MVOpenKinds(BOOL device) {
   return device ? @[@"html", @"har", @"flow"] : @[@"html"];
 }
 
+NSArray<NSString *> *MVHarKinds(void) {
+  return @[@"html", @"har"];
+}
+
+NSString *MVOpenName(NSArray<NSString *> *kinds) {
+  BOOL flow = [kinds containsObject:@"flow"], har = [kinds containsObject:@"har"];
+  return MVWord(flow ? @"Open Report, HAR or Flow…" : har ? @"Open HAR or Report…"
+                                                          : @"Open Report…");
+}
+
 @implementation MVWindow (Open)
 
 /// A window kept behind opens no panel: its test names the file.
