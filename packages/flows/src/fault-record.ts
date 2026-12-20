@@ -10,7 +10,7 @@ export type Fault = (typeof FAULTS)[number];
 /**
  * What a go with a fault came to, against the file's clean go. Broken: the app died, a screen did not settle, the
  * screen listed nothing, or the step that called the endpoint changed nothing on it and nothing showed the failure.
- * Else the failure was shown, by an alert, a dialog or an error's words; the flow failed with no error shown; the flow
+ * Else the failure was shown, by an alert, a dialog, an id or an error's words; the flow failed with no error shown; the flow
  * held; or the go could not run.
  */
 export const FAULT_OUTCOMES = [
@@ -38,7 +38,10 @@ export const FaultCase = z.object({
   outcome: z.enum(FAULT_OUTCOMES),
   /** The step it came at: the one that did not settle or changed nothing, or the one that failed. */
   step: z.number().int().optional(),
-  /** What the screen showed of the failure: an alert's or a dialog's words, or a line with an error's. */
+  /**
+   * What the screen showed of the failure: an alert's or a dialog's words, or a line with an error's, and the button that
+   * asks again; or, where none is known as a failure's, what the clean go's screens never had.
+   */
   shows: z.string().optional(),
 });
 export type FaultCase = z.infer<typeof FaultCase>;
@@ -68,6 +71,8 @@ export function faultLines(
   const swept = cases.flatMap((c) => (c.fault ? [{ ...c, f: c.fault }] : []));
   if (swept.length === 0) return [];
   const broken = swept.filter(({ f }) => BROKEN.has(f.outcome)).length;
+  // apart from those that showed it: that nothing broke says nothing of whether a person was told
+  const untold = swept.filter(({ f }) => f.outcome === 'no error shown').length;
   const rows = swept.map(({ label, f, attempts }) => {
     const shot = BROKEN.has(f.outcome) ? attempts.at(-1)?.evidence.shot : undefined;
     return [fileOf(label, f), f.endpoint, f.kind, `${said(f)}${shot ? `, ${shot}` : ''}`];
@@ -75,7 +80,7 @@ export function faultLines(
   const files = new Set(swept.map(({ device, label, f }) => `${device} ${fileOf(label, f)}`)).size;
   const widths = [0, 1, 2].map((i) => Math.max(...rows.map((r) => r[i]?.length ?? 0)));
   return [
-    `faults: ${swept.length} goes on ${files} ${files === 1 ? 'file' : 'files'}, ${broken} broken`,
+    `faults: ${swept.length} goes on ${files} ${files === 1 ? 'file' : 'files'}, ${broken} broken${untold ? `, ${untold} with no error shown` : ''}`,
     ...rows.map(
       (r) =>
         `  ${r

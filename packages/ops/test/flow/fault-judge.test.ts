@@ -4,7 +4,7 @@ import type { Screen } from '@appdyno/core';
 import type { Tree } from '@appdyno/protocol';
 import type { RunResult, StepResult } from '@appdyno/flows';
 import { describe, expect, it } from 'vitest';
-import { judged, shownFailure } from '../../src/flow/fault-judge.js';
+import { judged, linesOf, shownFailure } from '../../src/flow/fault-judge.js';
 
 /** A step as a run left it: settled and changed unless said. */
 const step = (n: number, o: Partial<StepResult> = {}): StepResult => ({
@@ -24,9 +24,11 @@ const failedAt = (n: number, steps: StepResult[], code?: string): RunResult => (
 });
 
 const PHONE = [0, 0, 1080, 2400] as [number, number, number, number];
+/** A line of a screen: its words, or a button's, or with an id of its own. */
+type Line = string | { label: string; id?: string; button?: true };
 /** A screen as a read gives it: its lines, its nodes, its windows. */
 const screen = (
-  lines: string[],
+  lines: Line[],
   o: {
     nodes?: Partial<Screen['tree']['nodes'][number]>[];
     windows?: Screen['tree']['windows'];
@@ -41,17 +43,20 @@ const screen = (
       hash: 'h',
     },
     elements: [],
-    list: lines.map((label, i) => ({
-      ref: `e${i}`,
-      role: 'text',
-      label,
-      name: label,
-      nameKind: 'label',
-      rect: { x: 0, y: 0, width: 10, height: 10 },
-      x: 5,
-      y: 5,
-      flags: [],
-    })),
+    list: lines
+      .map((l) => (typeof l === 'string' ? { label: l } : l))
+      .map((l: Exclude<Line, string>, i) => ({
+        ref: `e${i}`,
+        role: l.button ? 'button' : 'text',
+        label: l.label,
+        ...(l.id && { id: l.id }),
+        name: l.label,
+        nameKind: 'label',
+        rect: { x: 0, y: 0, width: 10, height: 10 },
+        x: 5,
+        y: 5,
+        flags: l.button ? ['clickable'] : [],
+      })),
     hash: 'h',
   }) as unknown as Screen;
 
@@ -109,9 +114,94 @@ describe("a fault's go, judged against the clean go", () => {
       step: 3,
       shows: 'The request timed out.',
     });
-    // what that costs: a dead tap on a screen whose words of a failure were there before is taken as handled too, as
-    // the screen at the failure is all the go has to tell them apart
-    expect(judged(clean, go, 2, screen(['Items', 'Retry'])).outcome).toBe('handled');
+    // a dead tap on a screen that had such words in the clean go too shows nothing of the fault
+    const had = linesOf(screen(['Items', 'Retry']));
+    expect(judged(clean, go, 2, screen(['Items', 'Retry']), had)).toEqual({
+      outcome: 'unchanged',
+      step: 2,
+    });
+  });
+
+  it('judges a screen in Turkish as it does one in English, its way to try again beside it', () => {
+    const changed = failedAt(3, [step(1), step(2)]);
+    const still = failedAt(3, [step(1), step(2, { changed: false })]);
+    const had = linesOf(screen(['Sepet', 'Sipariş özeti']));
+    for (const go of [changed, still]) {
+      for (const [line, again] of [
+        ['No connection', 'Try again'],
+        ['Bağlantı yok', 'Tekrar dene'],
+        ['BAĞLANTI YOK', 'TEKRAR DENE'],
+      ] as const)
+        expect(
+          judged(clean, go, 2, screen(['Sepet', line, { label: again, button: true }]), had),
+        ).toEqual({ outcome: 'handled', step: 3, shows: `${line}, with "${again}" to try again` });
+      expect(judged(clean, go, 2, screen(['Sepet', 'Bağlantı yok. Tekrar dene']), had)).toEqual({
+        outcome: 'handled',
+        step: 3,
+        shows: 'Bağlantı yok. Tekrar dene',
+      });
+    }
+    // a screen that says nothing of a failure, as the clean go had it: the go alone says which it is
+    expect(judged(clean, changed, 2, screen(['Sepet', 'Sipariş özeti']), had)).toEqual({
+      outcome: 'no error shown',
+      step: 3,
+    });
+    expect(judged(clean, still, 2, screen(['Sepet', 'Sipariş özeti']), had)).toEqual({
+      outcome: 'unchanged',
+      step: 2,
+    });
+  });
+
+  it('goes by an id that names an error or a retry, whatever the language of its words', () => {
+    const go = failedAt(3, [step(1), step(2, { changed: false })]);
+    const had = linesOf(screen(['Cart']));
+    expect(
+      judged(
+        clean,
+        go,
+        2,
+        screen([
+          'Cart',
+          { label: 'Brak połączenia', id: 'cartErrorText' },
+          { label: 'Ponów', id: 'retry_button', button: true },
+        ]),
+        had,
+      ),
+    ).toEqual({
+      outcome: 'handled',
+      step: 3,
+      shows: 'Brak połączenia, with "Ponów" to try again',
+    });
+    // a part of a word names nothing
+    expect(
+      judged(clean, go, 2, screen(['Cart', { label: 'Nowe', id: 'terrorist_row' }]), had).outcome,
+    ).toBe('unchanged');
+  });
+
+  it('says what is new on a screen it cannot read, and makes no verdict of it', () => {
+    const changed = failedAt(3, [step(1), step(2)]);
+    const still = failedAt(3, [step(1), step(2, { changed: false })]);
+    const had = linesOf(screen(['Cart', 'Updated 12:30']));
+    const lines: Line[] = ['Cart', 'Updated 12:31', 'Brak połączenia'];
+    expect(judged(clean, changed, 2, screen(lines), had)).toEqual({
+      outcome: 'no error shown',
+      step: 3,
+      shows: 'new on the screen: "Brak połączenia"',
+    });
+    // nothing a person could go on with came after the step that changed nothing
+    expect(judged(clean, still, 2, screen(lines), had)).toEqual({
+      outcome: 'unchanged',
+      step: 2,
+      shows: 'new on the screen: "Brak połączenia"',
+    });
+    // a button the clean go never had came: the screen did change, though with no words known as an error's
+    expect(
+      judged(clean, still, 2, screen([...lines, { label: 'Ponów', button: true }]), had),
+    ).toEqual({
+      outcome: 'no error shown',
+      step: 3,
+      shows: 'new on the screen: "Brak połączenia", "Ponów"',
+    });
   });
 
   it('is handled where an alert, a dialog or an error’s words show the failure', () => {
@@ -168,7 +258,34 @@ describe('what a screen shows of a failure', () => {
       'Retry',
     ])
       expect(shownFailure(screen(['Title', said])), said).toBe(said);
-    for (const not of ['Terrorist', 'Retrying soon', 'Unavailability', 'Failedness'])
+    for (const said of [
+      'Bir hata oluştu',
+      'Sunucu hatası',
+      'İşlem başarısız',
+      'Ürünler yüklenemedi',
+      'Sunucuya ulaşılamıyor',
+      'Siparişiniz gönderilemedi',
+      'Bağlantı kurulamadı',
+      'İnternet bağlantısı yok',
+      'ÇEVRİMDIŞI',
+      'İstek zaman aşımına uğradı',
+      'Bir sorun oluştu',
+      'Bir şeyler ters gitti',
+      'Lütfen yeniden deneyin',
+    ])
+      expect(shownFailure(screen(['Başlık', said])), said).toBe(said);
+    for (const not of [
+      'Terrorist',
+      'Retrying soon',
+      'Unavailability',
+      'Failedness',
+      'Sipariş özeti',
+      'Hatay',
+      'Sonuç bulunamadı',
+      'Henüz başlamadı',
+      'Bağlantılarım',
+      'Deneme sürümü',
+    ])
       expect(shownFailure(screen([not])), not).toBeUndefined();
   });
 

@@ -56,6 +56,8 @@
 - The Device pane says what value a changed setting goes back to, as in "Text Size, was 100%".
 - The performance gate says when a small change passed on too few samples or under load.
 - Results in the Performance pane say how many samples a past measure is of and whether its Mac or device was loaded.
+- A fault sweep knows an error screen in Turkish, or by the id of its line or button, and no longer takes words the screen always had for one.
+- The sweep's table counts screens with no error shown apart, and names what was new on them.
 - Windows and report pages now stand on near neutral surfaces, with less colour behind text, in light and dark.
 
 ## 1.6.0 - 2026-12-19

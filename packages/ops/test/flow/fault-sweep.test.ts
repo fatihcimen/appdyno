@@ -29,22 +29,24 @@ const T0 = Date.UTC(2026, 0, 1);
  */
 class KeepingApp extends FakeDevice {
   shown: string[] = [];
+  /** What it says where the items could not load: nothing, where this is none. */
+  failure: string | undefined = "Couldn't load the items";
+  /** The lines it shows whatever became of them. */
+  always: string[] = [];
   rules: () => NetworkRule[] = () => [];
   override current(): Tree {
     const load: Node = { c: 'android.widget.Button', t: 'Load', b: [0, 100, 1080, 200], f: 19 };
-    const lines = this.shown.map((t, i): Node => ({
+    const lines = [...this.always, ...this.shown].map((t, i): Node => ({
       t,
       b: [0, 300 + i * 100, 1080, 400 + i * 100],
     }));
     return tree([load, ...lines], 'dev.app', this.shown.join('|'));
   }
   override act(action: ActParams, opts?: ActOptions) {
-    if (action.kind === 'tap')
-      this.shown.push(
-        this.rules().some((r) => r.path?.includes('items'))
-          ? "Couldn't load the items"
-          : 'Items: a, b',
-      );
+    if (action.kind === 'tap') {
+      const failed = this.rules().some((r) => r.path?.includes('items'));
+      this.shown.push(...(failed ? [this.failure ?? []].flat() : ['Items: a, b']));
+    }
     return super.act(action, opts);
   }
   override terminate(pkg: string) {
@@ -294,6 +296,44 @@ describe('a fault sweep', () => {
     expect(r.record.cases).toHaveLength(1);
     expect(lines).toContain('  a.flow: not swept, as its clean go failed');
     expect(lines.some((l) => l.startsWith('sweeping'))).toBe(false);
+  });
+
+  const ran = async (faults = 3) => {
+    const ctx = context();
+    const lines: string[] = [];
+    const r = await flowsFor(ctx).test({
+      files: flowFiles(ANYWHERE, [join(at.dir, 'flows')]),
+      devices: [],
+      artifacts: join(at.dir, 'artifacts'),
+      faults,
+      log: (l) => lines.push(l),
+    });
+    await callerOf(ctx)('capture_network', { action: 'stop' }).catch(() => undefined);
+    return { r, lines };
+  };
+
+  it('tells what a fault shows from what its screen always held, in the words of the app', async () => {
+    const app = new KeepingApp();
+    app.rules = () => at.probe.told?.rules ?? [];
+    Object.assign(app, { network: at.probe });
+    at.device = app;
+    const start = at.probe.start;
+    at.probe.start = (via, pkg, bodies) => {
+      app.running = true;
+      return start(via, pkg, bodies);
+    };
+    at.flowFile('tap text=Load\nassert text="Items: a, b" timeoutMs=200');
+    at.probe.entries = [asked('https://api.test/v1/items', 1)];
+    const outcomes = async () =>
+      [...new Set((await ran()).r.record.cases.flatMap((c) => c.fault ?? []))].map(
+        ({ outcome, shows }) => ({ outcome, shows }),
+      );
+    app.failure = 'Ürünler yüklenemedi';
+    expect((await outcomes())[0]).toEqual({ outcome: 'handled', shows: 'Ürünler yüklenemedi' });
+    // the same words, there before the fault as after it, show nothing of it
+    app.always = ['Çevrimdışı mod'];
+    app.failure = undefined;
+    expect((await outcomes())[0]).toEqual({ outcome: 'unchanged', shows: undefined });
   });
 
   it('is refused with another network, a measure, more than one device, or a budget out of range', () => {

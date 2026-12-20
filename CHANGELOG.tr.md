@@ -56,6 +56,8 @@
 - Cihaz bölmesi, değiştirilen ayarın hangi değere döneceğini de yazıyor: "Metin Boyutu, önceden %100" gibi.
 - Performans kapısı, küçük bir değişikliği az örnekle ya da yük altında geçirdiyse bunu satırında yazıyor.
 - Performans bölmesindeki Sonuçlar, geçmiş bir ölçümün kaç örnekten çıktığını ve Mac'in ya da cihazın o sırada yoğun olup olmadığını yazıyor.
+- Hata taraması, Türkçe bir hata ekranını da tanıyor; satırın ya da düğmenin kimliğinden de anlıyor. Ekranda zaten duran sözcükleri artık hata saymıyor.
+- Taramanın tablosu, hata göstermeyen ekranları ayrı sayıyor ve o ekranlarda yeni olan yazıları belirtiyor.
 - Pencereler ve rapor sayfaları artık açık ve koyu görünümde nötre yakın zeminler kullanıyor; yazıların arkasındaki renk azaldı.
 
 ## 1.6.0 - 2026-12-19

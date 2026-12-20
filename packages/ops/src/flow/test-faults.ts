@@ -20,7 +20,7 @@ import { placeOf } from '../network-list.js';
 import { addressOf, startOf, stepOfAction, tieByTime, tiesOf } from '../network-ties.js';
 import type { Session } from '../session.js';
 import { ToolError } from '../tool.js';
-import { judged, type Judged } from './fault-judge.js';
+import { judged, linesOf, type Judged } from './fault-judge.js';
 import { countedOf } from './lane.js';
 import type { FlowRunner, ReplayOptions } from './runner.js';
 import { fileRunner, type Around, type FileOptions, type FileRun } from './test-file.js';
@@ -95,7 +95,14 @@ export type Endpoint = {
 type Span = { n: number; began: number; at: number };
 
 /** A go of a sweep: the endpoint, the fault, its rule, and the clean go it is judged against. */
-export type FaultItem = { endpoint: Endpoint; kind: Fault; rule: string; clean: RunResult };
+export type FaultItem = {
+  endpoint: Endpoint;
+  kind: Fault;
+  rule: string;
+  clean: RunResult;
+  /** The lines of the clean go's screens: what stood there with no fault shows nothing of one. */
+  had: readonly string[];
+};
 
 /**
  * The endpoints of a server's own answers among `entries`, in the order they were first called: none a rule made, no
@@ -200,6 +207,7 @@ type Learned = {
   label: string;
   ms: number;
   clean: RunResult;
+  had: readonly string[];
   endpoints: Endpoint[];
   more: number;
 };
@@ -233,6 +241,7 @@ export function faultSweep(
       (s: Session, file: string, label: string): Around =>
       async (go, run) => {
         const spans: Span[] = [];
+        const had = new Set<string>();
         const from = await requestsFrom(s).catch(() => undefined);
         const onStep = async (e: StepEvent) => {
           if (e.phase === 'before') spans.push({ n: e.n, began: Date.now(), at: Infinity });
@@ -240,6 +249,8 @@ export function faultSweep(
             const span = spans.findLast((x) => x.n === e.n);
             if (span) span.at = Date.now();
           }
+          // the screen the step was read on, as it was read: no read of the device is made for it
+          for (const line of s.fresh ? linesOf(s.fresh) : []) had.add(line);
           await go.onStep?.(e);
         };
         const t0 = Date.now();
@@ -260,7 +271,7 @@ export function faultSweep(
           unswept.set(label, "its clean go called no server's own endpoint");
         else {
           unswept.delete(label);
-          learned.push({ file, label, ms, clean, ...seen });
+          learned.push({ file, label, ms, clean, had: [...had], ...seen });
         }
         return clean;
       },
@@ -295,7 +306,7 @@ export function faultSweep(
               file: l.file,
               label,
               scenario: { name: `${kind} ${endpoint.key}`, from },
-              fault: { endpoint, kind, rule, clean: l.clean },
+              fault: { endpoint, kind, rule, clean: l.clean, had: l.had },
             };
           }),
         ),
@@ -307,7 +318,7 @@ export function faultSweep(
       if (/^\s+(?:CLEANUP|TEARDOWN) FAILED /.test(line)) log(line);
     }),
 
-    watch({ endpoint, kind, rule, clean }: FaultItem) {
+    watch({ endpoint, kind, rule, clean, had }: FaultItem) {
       let result: RunResult | undefined;
       let screen: Screen | undefined;
       const around: Around = async (go: ReplayOptions, run) =>
@@ -320,7 +331,7 @@ export function faultSweep(
         }));
       const judge = (ran: FileRun, label: string): FileRun => {
         const j: Judged = result
-          ? judged(clean, result, endpoint.step, screen)
+          ? judged(clean, result, endpoint.step, screen, had)
           : { outcome: 'not run' };
         const fault: FaultCase = {
           endpoint: endpoint.key,

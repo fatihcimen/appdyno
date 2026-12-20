@@ -31,6 +31,13 @@ describe("the sweep's table", () => {
       '  list.flow  GET api.test/v1/items  offline  handled at step 4: Try again',
     ]);
     expect(faultLines([])).toEqual([]);
+    // a go that fails nothing though its screen said nothing is counted apart from one that showed its failure
+    expect(
+      faultLines([
+        row({ endpoint: 'GET a/b', kind: '500', rule: 'r', outcome: 'no error shown', step: 2 }),
+        row({ endpoint: 'GET a/b', kind: 'offline', rule: 'r', outcome: 'held' }),
+      ])[0],
+    ).toBe('faults: 2 goes on 1 file, 0 broken, 1 with no error shown');
   });
 });
 
