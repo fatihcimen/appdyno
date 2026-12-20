@@ -229,9 +229,10 @@ export async function turning(s: Session, turn: (kept: boolean) => Promise<void>
     }
     if (!held) return;
     // what the turn left it reading, as a set writes down: a later session finds it still reads that unless another
-    // hand turned it since, and puts back only then
+    // hand turned it since, and puts back only then. One that stood so already is not left written down
     const now = await getting(s, 'orientation').catch(() => undefined);
-    if (now !== undefined)
+    if (held.first && same(held.now, now)) await forget(s, 'orientation');
+    else if (now !== undefined)
       await keep(s, (all) => {
         const kept = all?.orientation;
         return kept ? { ...all, orientation: { ...kept, set: now } } : all;

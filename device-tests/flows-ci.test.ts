@@ -240,16 +240,12 @@ for (const [platform, serial] of targets)
         expect(existsSync(join(kept('b-fails.flow'), 'after.png'))).toBe(true);
         expect(existsSync(join(kept('b-fails.flow'), 'attempt-2', 'screen.jpg'))).toBe(true);
         if (platform === 'ios') {
-          // a simulator has no rotation lock to write down, so its turn is not put back, and with the home screen
-          // in front, as the teardown leaves it, the list reads rotation 0 turned or not: upright again, for what
-          // runs next
-          const upright = [
-            '--device',
-            serial,
-            '--json',
-            '{"name":"orientation","value":"portrait"}',
-          ];
-          expect((await appdyno('set-device', ...upright)).code).toBe(0);
+          // the turn a-steps made was put back here too, but with the home screen in front, as the teardown leaves it,
+          // the list reads rotation 0 turned or not: asked to stand upright, it stands so already, and nothing is left
+          // written down for what runs next
+          const set = (json: string) => appdyno('set-device', '--device', serial, '--json', json);
+          expect((await set('{"name":"orientation","value":"portrait"}')).code).toBe(0);
+          expect((await set('{"name":"restore"}')).out).toContain('nothing was changed');
         } else {
           // the turn a-steps made was put back once the file had run
           const info = await appdyno(

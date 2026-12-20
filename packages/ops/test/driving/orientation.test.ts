@@ -349,6 +349,23 @@ describe("a simulator's turn", () => {
     expect(await ctx.end()).toEqual([]);
     expect(d.turns).toBe(1);
   });
+
+  it('is not written down where the device stood so already: nothing turned, so nothing goes back', async () => {
+    const d = new Simulator('sim-upright');
+    d.turns = 0;
+    const { call } = await connect(d);
+    await call('set_device', { name: 'orientation', value: 'portrait', read: 'none' });
+    expect([d.turns, conditions.read(d.serial)]).toEqual([0, undefined]);
+    expect((await call('set_device', { name: 'restore' })).text).toBe('nothing was changed');
+    // one that turns is, and stays so through a second turn back to where it stood, which restore makes sure of
+    await call('set_device', { name: 'orientation', value: 'landscape_left', read: 'none' });
+    expect(conditions.read(d.serial)?.orientation).toMatchObject({
+      was: 'portrait',
+      set: 'landscape_left',
+    });
+    await call('set_device', { name: 'orientation', value: 'portrait', read: 'none' });
+    expect(conditions.read(d.serial)?.orientation).toMatchObject({ was: 'portrait' });
+  });
 });
 
 describe("an Android rotation lock's put back", () => {
