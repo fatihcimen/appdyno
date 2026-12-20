@@ -24,10 +24,15 @@ void MVNetworkSizeColumns(NSTableView *table, double grown);
 /// Beside a request open in a narrow window the path has the room of what matters least there: the type, which the card
 /// says too, goes, and the time is told to the second.
 void MVNetworkNarrowColumns(NSTableView *table);
+/// Before the table is squeezed to a narrow list's width: each column but the path to come to its own room there at once.
+/// Set one at a time, each moved every cell after it, in every row held.
+void MVNetworkReadyNarrow(NSTableView *table);
 /// The least a narrow list takes, the same however its columns stand as it is asked.
 double MVNetworkNarrowWide(NSTableView *table);
 /// And as they were, by the widths taken before.
 NSDictionary<NSString *, NSNumber *> *MVNetworkColumnWidths(NSTableView *table);
+/// Widths kept at one text size, at one `grown` times as large.
+NSDictionary<NSString *, NSNumber *> *MVNetworkGrownWidths(NSDictionary<NSString *, NSNumber *> *widths, double grown);
 void MVNetworkWidenColumns(NSTableView *table, NSDictionary<NSString *, NSNumber *> *widths);
 /// A request's host, with the port its address names, as its column and its group show it.
 NSString *MVNetworkHostOf(MVRow *row);

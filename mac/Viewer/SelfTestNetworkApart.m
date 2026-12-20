@@ -22,6 +22,16 @@ static NSString *shownColumns(NSTableView *table) {
   return [keys componentsJoinedByString:@" "];
 }
 
+/// Each column's least width, and its own.
+static NSArray<NSDictionary *> *roomOfColumns(NSTableView *table) {
+  NSMutableDictionary *least = [NSMutableDictionary dictionary], *wide = [NSMutableDictionary dictionary];
+  for (NSTableColumn *column in table.tableColumns) {
+    least[column.identifier] = @(round(column.minWidth));
+    wide[column.identifier] = @(round(column.width));
+  }
+  return @[least, wide];
+}
+
 /// Whether anything is drawn of the table's own ground at a point of it.
 static BOOL painted(NSTableView *table, NSRect box) {
   NSBitmapImageRep *rep = [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:NULL pixelsWide:8 pixelsHigh:(NSInteger)NSHeight(box) bitsPerSample:8 samplesPerPixel:4 hasAlpha:YES isPlanar:NO colorSpaceName:NSDeviceRGBColorSpace bytesPerRow:0 bitsPerPixel:0];
@@ -68,6 +78,19 @@ static void checkNarrow(MVNetworkPane *pane, NSArray *told) {
   [home setContentSize:NSMakeSize(1500, 700)];
   MVPump(0.1);
   MVCheck(@"apart: and the columns are as they were once there is room", [shownColumns(table) isEqual:wide], shownColumns(table));
+  // in a window of its own size the request takes the list's room: columns wider than their words, as a person left them
+  [home setContentSize:NSMakeSize(1100, 700)];
+  MVPump(0.1);
+  [table tableColumnWithIdentifier:@"method"].width = 70;
+  [table tableColumnWithIdentifier:@"size"].width = 80;
+  [table sizeToFit];
+  NSArray<NSDictionary *> *room = roomOfColumns(table);
+  [pane chooseRequest:@"15"];
+  MVPump(0.1);
+  narrow = shownColumns(table);
+  [pane chooseRequest:@""];
+  MVPump(0.1);
+  MVCheck(@"apart: a request opened and left gives each column back the width a person left it, and how narrow it may be", ![narrow containsString:@"type"] && [roomOfColumns(table) isEqual:room], [NSString stringWithFormat:@"%@ | %@ | %@", narrow, room, roomOfColumns(table)]);
   [home setFrame:was display:NO];
   MVPump(0.05);
 }

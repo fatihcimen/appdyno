@@ -78,6 +78,15 @@ NSString *MVNetworkClock(NSString *at, BOOL brief) {
   return when ? [brief ? seconds : write stringFromDate:when] : @"";
 }
 
+/// The least a column may be at the text size chosen: a status's and a kind's words whole at it, which a width a person
+/// saved is held to.
+static double leastOf(NSUInteger i) {
+  NSString *key = @(kColumns[i].key);
+  double words = [key isEqual:@"status"] ? roomOf(@[@"000", @"…", MVWord(@"Failed")], statusFont(YES)) : [key isEqual:@"type"] ? roomOf(MVNetworkTypeWords(), cellFont(key))
+                                                                                                                               : 0;
+  return MAX(kColumns[i].least * MVPaneTextScale(), words);
+}
+
 /// The path's room in a narrow list, at the pane's own text size: a path of two or three parts and what tells it apart.
 static const double kPathRoom = 200;
 
@@ -105,13 +114,21 @@ double MVNetworkNarrowWide(NSTableView *table) {
   return wide + MAX(NSWidth(table.frame) - stands, 0);
 }
 
+void MVNetworkReadyNarrow(NSTableView *table) {
+  for (NSTableColumn *column in table.tableColumns) {
+    double wide = narrowWide(column);
+    if (wide > 0 && wide <= column.width && ![column.identifier isEqual:@"path"]) column.minWidth = wide;
+  }
+  table.columnAutoresizingStyle = NSTableViewReverseSequentialColumnAutoresizingStyle;
+}
+
 void MVNetworkNarrowColumns(NSTableView *table) {
-  [table tableColumnWithIdentifier:@"type"].hidden = YES;
   for (NSTableColumn *column in table.tableColumns) {
     double wide = narrowWide(column);
     if ([column.identifier isEqual:@"at"]) column.minWidth = MIN(column.minWidth, wide);
-    if (wide > 0) column.width = wide;
+    if (wide > 0 && ![column.identifier isEqual:@"path"]) column.width = wide;
   }
+  [table tableColumnWithIdentifier:@"type"].hidden = YES;
   // the path has what is left
   table.columnAutoresizingStyle = NSTableViewFirstColumnOnlyAutoresizingStyle;
   [table sizeToFit];
@@ -123,15 +140,28 @@ NSDictionary<NSString *, NSNumber *> *MVNetworkColumnWidths(NSTableView *table) 
   return widths;
 }
 
+NSDictionary<NSString *, NSNumber *> *MVNetworkGrownWidths(NSDictionary<NSString *, NSNumber *> *widths, double grown) {
+  NSMutableDictionary<NSString *, NSNumber *> *now = [NSMutableDictionary dictionary];
+  for (NSString *key in widths) now[key] = @(widths[key].doubleValue * grown);
+  return now;
+}
+
 void MVNetworkWidenColumns(NSTableView *table, NSDictionary<NSString *, NSNumber *> *widths) {
+  // all the list has now, which the path took as it grew: each other column has its own width back, the path the rest
+  double left = 0;
+  for (NSTableColumn *column in table.tableColumns)
+    if (!column.hidden) left += column.width + table.intercellSpacing.width;
+  [table tableColumnWithIdentifier:@"type"].hidden = NO;
+  NSTableColumn *path = [table tableColumnWithIdentifier:@"path"];
   for (NSUInteger i = 0; i < kColumnCount; i++) {
     NSTableColumn *column = [table tableColumnWithIdentifier:@(kColumns[i].key)];
-    column.hidden = NO;
-    if ([column.identifier isEqual:@"at"]) column.minWidth = kColumns[i].least * MVPaneTextScale();
-    column.width = widths[column.identifier].doubleValue;
+    column.minWidth = leastOf(i);
+    if (column != path) column.width = widths[column.identifier].doubleValue;
+    if (column != path) left -= column.width + table.intercellSpacing.width;
   }
+  path.width = MAX(left - table.intercellSpacing.width, path.minWidth);
   table.columnAutoresizingStyle = NSTableViewUniformColumnAutoresizingStyle;
-  [table sizeToFit];
+  if (left - table.intercellSpacing.width < path.minWidth) [table sizeToFit];
 }
 
 NSString *MVNetworkTypeKey(MVRow *row) {
@@ -247,9 +277,7 @@ void MVNetworkSizeColumns(NSTableView *table, double grown) {
   for (NSUInteger i = 0; i < kColumnCount; i++) {
     NSString *key = @(kColumns[i].key);
     NSTableColumn *column = [table tableColumnWithIdentifier:key];
-    // a status's and a kind's words whole at the least the window gives them, which a width a person saved is held to
-    double least = MAX(kColumns[i].least * scale, [key isEqual:@"status"] ? roomOf(@[@"000", @"…", MVWord(@"Failed")], statusFont(YES)) : [key isEqual:@"type"] ? roomOf(MVNetworkTypeWords(), cellFont(key))
-                                                                                                                                                                : 0);
+    double least = leastOf(i);
     double width = column.width * grown;
     column.minWidth = 0;
     column.maxWidth = MAX(kColumns[i].most * scale, least);
