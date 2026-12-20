@@ -16,8 +16,8 @@ import { untilWithin } from './until.js';
  * fixture makes to a server here stands in its list, by its path and its status, within its time of the screen saying
  * it was answered; chosen, its answer's body and headers show beside the list within theirs. Judged by the words the
  * window shows and where, as its snapshot with no file says them: nothing of the screen is captured. Closed and opened
- * again, the window still lists it. Made twice, the two compared stand in a sheet as an agent's read with diff gives
- * them. APPDYNO_NETWINDOW_SHOTS names a folder for a picture of each state and the times.
+ * again, the window still lists it. Made again for another state, the two compared stand side by side in a sheet, with
+ * what an agent's read with diff gives. APPDYNO_NETWINDOW_SHOTS names a folder for a picture of each state and the times.
  */
 const serial = process.env.APPDYNO_ANDROID_SERIAL ?? process.env.APPDYNO_IOS_UDID ?? '';
 const android = !!process.env.APPDYNO_ANDROID_SERIAL;
@@ -33,6 +33,7 @@ const PATH = '/v1/orders/4217';
 const until = untilWithin(60_000);
 const quiet = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+type Place = { in: string; at: string; was: string; now: string };
 type Part = { text: string; kind: string; x: number; y: number; w: number; h: number };
 
 describe.runIf(serial)('the Network window, with the fixture’s own requests', () => {
@@ -85,6 +86,20 @@ describe.runIf(serial)('the Network window, with the fixture’s own requests', 
       parts.some((p) => p.text === text && Math.abs(p.y + p.h / 2 - (path.y + path.h / 2)) < 4);
     return beside('GET') && beside('200');
   };
+  /** Whether these texts stand on one line of the window, each after the one before it. */
+  const inRow = (parts: Part[], texts: string[]) =>
+    parts.some((first) => {
+      if (first.text !== texts[0]) return false;
+      let x = first.x;
+      return texts.slice(1).every((text) => {
+        const next = parts.find(
+          (p) =>
+            p.text === text && p.x > x && Math.abs(p.y + p.h / 2 - (first.y + first.h / 2)) < 4,
+        );
+        x = next?.x ?? x;
+        return !!next;
+      });
+    });
   const lines = (parts: Part[]) =>
     parts
       .filter((p) => p.kind === 'lines')
@@ -154,7 +169,7 @@ describe.runIf(serial)('the Network window, with the fixture’s own requests', 
         120_000,
       );
       const host = android ? '10.0.2.2' : '127.0.0.1';
-      const url = `http://${host}:${String(web.port)}${PATH}`;
+      const url = `http://${host}:${String(web.port)}${PATH}?state=open`;
       expect((await screenSays(ok, url, 'fetch', /fetched 200 \d+/)).said).toMatch(/^fetched 200/);
       const answered = Date.now();
       const tookToList = await within('the request in the list', LISTED_MS, answered, listed);
@@ -172,8 +187,6 @@ describe.runIf(serial)('the Network window, with the fixture’s own requests', 
       const tookToOpen = await within('its body', OPENED_MS, chosen, (p) =>
         /"ok"\s*:\s*true/.test(lines(p)),
       );
-      // what its answer said it was, in the list's column of types
-      expect((await shown()).some((p) => p.text === 'json')).toBe(true);
       await shown('body');
       await click('networkHeaders');
       await within('its headers', OPENED_MS, Date.now(), (p) =>
@@ -181,29 +194,57 @@ describe.runIf(serial)('the Network window, with the fixture’s own requests', 
       );
       await shown('headers');
 
-      // the same request made again, and the two compared from the menu as an agent's read with diff compares them
-      expect((await screenSays(ok, url, 'fetch', /fetched 200 \d+/)).said).toMatch(/^fetched 200/);
+      // what its answer said it was, in the list's column of types, which gives its room to the path while one is open
+      poke({ request: '' });
+      await within('its type, the request left', OPENED_MS, Date.now(), (p) =>
+        inRow(p, [PATH, 'GET', '200', 'json']),
+      );
+
+      // the same path asked for another state, and the two compared from the menu as an agent's read with diff has them
+      const other = url.replace('open', 'paid');
+      expect((await screenSays(ok, other, 'fetch', /fetched 200 \d+/)).said).toMatch(
+        /^fetched 200/,
+      );
       const ids = () =>
         sent
           .filter((m) => m.op === 'network' && m.stage === serial && Array.isArray(m.entries))
           .flatMap((m) => m.entries as Entry[])
-          .flatMap((e) => (e.url === url && typeof e.id === 'number' ? [e.id] : []));
-      await until('the request made again, listed', () => new Set(ids()).size > 1, LISTED_MS);
+          .flatMap((e) =>
+            [url, other].includes(e.url ?? '') && typeof e.id === 'number' ? [e.id] : [],
+          );
+      await until('the second request, listed', () => new Set(ids()).size > 1, LISTED_MS);
       const [was = 0, now = 0] = [...new Set(ids())].sort((a, b) => a - b);
       const from = sent.length;
       poke({ request: `${String(was)},${String(now)}` });
       poke({ choose: 'networkCompare' });
       const compared = () =>
         sent.slice(from).find((m) => m.op === 'network' && m.compare) as
-          { compare: { id: number; diff: number; lines: string[] } } | undefined;
+          { compare: { id: number; diff: number; differ: Place[] } } | undefined;
       await until('the two compared', () => !!compared(), OPENED_MS);
       const agent = await ok('capture_network', { action: 'read', id: now, diff: was });
-      const differs = compared()?.compare.lines ?? [];
+      const differ = compared()?.compare.differ ?? [];
       expect(compared()?.compare).toMatchObject({ id: now, diff: was });
-      expect(differs).toEqual((agent.data.detail ?? []).slice(1));
-      // its first lines: a snapshot reads a text view's first 500 characters
-      await within('the sheet of what differs', OPENED_MS, Date.now(), (p) =>
-        differs.slice(0, 2).every((l) => lines(p).includes(l)),
+      expect(differ).toEqual([
+        { in: 'query', at: 'state', was: '"open"', now: '"paid"' },
+        { in: 'response', at: 'state', was: '"open"', now: '"paid"' },
+      ]);
+      // place by place what the agent is told
+      expect((agent.data.detail ?? []).slice(1)).toEqual([
+        `${String(was)} → ${String(now)}: 2 differ`,
+        ...differ.map(
+          (d) => `${d.in === 'query' ? 'request.query' : d.in}.${d.at}: ${d.was} → ${d.now}`,
+        ),
+      ]);
+      // the same values in the sheet's own cells, each on its field's line, the earlier request's first
+      await within('what differs, side by side', OPENED_MS, Date.now(), (p) =>
+        [
+          ['Earlier Request', `GET ${PATH}`, '200'],
+          ['Later Request', `GET ${PATH}`, '200'],
+          ['Status and bodies', '1 difference'],
+          ['Response · state', '"open"', '"paid"'],
+          ['Query', '1 difference'],
+          ['state', '"open"', '"paid"'],
+        ].every((row) => inRow(p, row)),
       );
       await shown('compared');
       await click('networkCompareDone');

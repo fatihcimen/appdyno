@@ -63,8 +63,10 @@ export async function talkServer() {
       res.writeHead(200, { 'Content-Type': 'text/plain', 'Content-Length': '200000' });
       return res.end('x'.repeat(200_000));
     }
+    // a request that names a state in its query is answered with it, so that two of one path differ by a value
+    const state = new URL(req.url ?? '/', 'http://here').searchParams.get('state');
     res.setHeader('Content-Type', 'application/json');
-    res.end('{"ok":true}');
+    res.end(JSON.stringify({ ok: true, ...(state !== null && { state }) }));
   });
   web.on('upgrade', (req, socket: Socket) => {
     seen.push(`UPGRADE ${req.url ?? ''}`);
