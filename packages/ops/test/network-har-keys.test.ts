@@ -78,7 +78,7 @@ describe('what tells one recorded request from another', () => {
         list({ page: 1, size: 10, sort: 'a', id: 7 }, 200),
         list({ page: 1, size: 10, sort: 'a', id: 8 }, 201),
         list({ page: 2, size: 20, sort: 'b', id: 9 }, 202),
-        // a form's field is found as text, so q=tea is no key where q=teapot was sent too
+        // a form's field is found as text, so q=tea is no key where q=teapot was sent too: it takes what that one does not
         sent('POST', 'https://api.test/v1/find', 'q=tea', 203),
         sent('POST', 'https://api.test/v1/find', 'q=teapot', 204),
         sent('POST', 'https://api.test/v1/note', { text: 'one\ntwo' }, 205),
@@ -90,9 +90,11 @@ describe('what tells one recorded request from another', () => {
     expect(answers.map((a) => [a.status, a.has])).toEqual([
       [200, ['id=7']],
       [201, ['id=8']],
+      [204, ['q=teapot']],
+      [206, ['text=three']],
       [202, undefined],
-      [204, undefined],
-      [206, undefined],
+      [203, undefined],
+      [205, undefined],
     ]);
   });
 

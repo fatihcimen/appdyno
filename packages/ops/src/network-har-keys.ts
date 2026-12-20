@@ -202,31 +202,33 @@ export function inTurnSaid(requests: InTurn[]) {
 /**
  * Within the answers to one request, its address, query and operation alike, what tells each from the others: values
  * of its own body, as `has=` reads a body, each the one that the most of the others still alike do not hold, the
- * body's order first among equals, until none is alike; at most `MAX_HAS`. The one answered last has none, and takes
- * what the others do not, as a request with a body none was recorded with is answered as that address last was;
- * another that nothing tells apart from all the rest gives way to it.
+ * body's order first among equals, until none is alike; at most `MAX_HAS`. One goes without, and takes what the others
+ * do not: the one that nothing tells apart, so that a body none was recorded with is given no answer another body
+ * got; the last of several such, which the others of them give way to; or, where each is told apart, the one answered
+ * last, as a request for a new id is answered as that address last was.
  */
 function toldApart(same: Seen[]): Seen[] {
   if (same.length === 1) return same;
-  const last = same.reduce((a, b) => (b.at > a.at ? b : a));
-  const told = same
-    .filter((s) => s !== last)
-    .map((s) => {
-      let alike = same.filter((o) => o !== s);
-      const has: string[] = [];
-      while (alike.length > 0 && has.length < MAX_HAS) {
-        const left = s.keys.map((key) => alike.filter((o) => bodyHas(o.sent, bodyMatch(key))));
-        const best = left.reduce((b, rest, i) => (rest.length < (left[b]?.length ?? 0) ? i : b), 0);
-        const key = s.keys[best];
-        if (key === undefined || left[best]?.length === alike.length) break;
-        has.push(key);
-        alike = left[best] ?? [];
-      }
-      return { ...s, has: alike.length === 0 ? has : [] };
-    });
-  const apart = told.filter((s) => s.has.length > 0);
-  const gone = told.filter((s) => s.has.length === 0).flatMap((s) => [...s.gone, s]);
-  return [...apart, { ...last, gone: [...last.gone, ...gone] }];
+  const told = same.map((s) => {
+    let alike = same.filter((o) => o !== s);
+    const has: string[] = [];
+    while (alike.length > 0 && has.length < MAX_HAS) {
+      const left = s.keys.map((key) => alike.filter((o) => bodyHas(o.sent, bodyMatch(key))));
+      const best = left.reduce((b, rest, i) => (rest.length < (left[b]?.length ?? 0) ? i : b), 0);
+      const key = s.keys[best];
+      if (key === undefined || left[best]?.length === alike.length) break;
+      has.push(key);
+      alike = left[best] ?? [];
+    }
+    return { ...s, has: alike.length === 0 ? has : undefined };
+  });
+  const untold = told.filter((s) => s.has === undefined);
+  const rest = (untold.length > 0 ? untold : told).reduce((a, b) => (b.at > a.at ? b : a));
+  const gone = untold.filter((s) => s !== rest).flatMap((s) => [...s.gone, s]);
+  return [
+    ...told.filter((s) => s !== rest && s.has !== undefined),
+    { ...rest, has: undefined, gone: [...rest.gone, ...gone] },
+  ];
 }
 
 /**

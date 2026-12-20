@@ -121,19 +121,30 @@ describe('rules from a HAR whose requests were answered more than once', () => {
   const made = (asked = {}) =>
     rulesFromHar({ ...DEFAULT_POLICY, writeDirs: [dir] }, har, asked, (t) => t);
 
-  it('give the last answer of each, and say which requests it stands for', () => {
+  it('answer each body as it was answered, and one never sent as the only one nothing tells apart', () => {
     const { lines, notes } = made({ contains: 'checkout' });
-    expect(lines.map((l) => ruleStep(l).args)).toMatchObject([
-      { has: ['attempt=2'], status: 500 },
-      { status: 201 },
-    ]);
-    expect(notes).toContain(
-      'a rule gives one answer, the last, and these got others before it: POST api.shop.test/v1/checkout (request 7: 401; last, request 9: 201)',
+    const book = new RuleBook(
+      lines.map((l) => mockRule(ruleStep(l))),
+      new Map(),
     );
+    const url = new URL('https://api.shop.test/v1/checkout');
+    const pay = (body: object) =>
+      book.take({ method: 'POST', url, header: () => undefined, body: JSON.stringify(body) })
+        ?.status;
+    expect(pay({ cartId: 42 })).toBe(401);
+    expect(pay({ cartId: 42, attempt: 2 })).toBe(500);
+    expect(pay({ cartId: 42, attempt: 3 })).toBe(201);
+    // a fourth try was never answered: it is given no success another body got
+    expect(pay({ cartId: 42, attempt: 4 })).toBe(401);
+    expect(notes).toHaveLength(1);
   });
 
   it('say so of one query, of one GraphQL operation, and of a request no answer came to', () => {
     const { notes } = made();
+    expect(notes.join('\n')).toContain(
+      'a rule gives one answer, the last, and these got others before it: ',
+    );
+    expect(notes.join('\n')).not.toContain('/v1/checkout');
     expect(notes.join('\n')).toContain(
       'GET api.shop.test/v1/cart?market=34 (request 2: 200; last, request 4: 200)',
     );

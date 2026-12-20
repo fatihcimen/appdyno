@@ -132,6 +132,32 @@ describe("a test run's network, recorded and replayed", () => {
     expect(at.probe.started).toEqual([]);
   });
 
+  it('replays one whose bodies tell its answers apart, the first with nothing of its own', async () => {
+    const answer = (status: number, body: object) => ({
+      request: {
+        method: 'POST',
+        url: 'https://api.test/pay',
+        postData: { text: JSON.stringify(body) },
+      },
+      response: { status, content: { size: 0 } },
+    });
+    at.flowFile(OTHER);
+    const entries = [
+      answer(401, { cartId: 42 }),
+      answer(500, { cartId: 42, attempt: 2 }),
+      answer(201, { cartId: 42, attempt: 3 }),
+    ];
+    writeFileSync(har(), JSON.stringify({ log: { entries } }));
+    expect((await testRun('replay')).r.passed).toBe(true);
+    const during = at.probe.controls.findLast((c) => c.unmatched === 'fail');
+    expect(during?.rules.map((r) => [r.status, r.has?.map((h) => h.text)])).toEqual([
+      [204, undefined],
+      [500, ['attempt=2']],
+      [201, ['attempt=3']],
+      [401, undefined],
+    ]);
+  });
+
   it('goes by the mock line a file begins with for such a request, and by none further on', async () => {
     at.flowFile('mock api.test/pay method=POST status=201');
     inTurn();
