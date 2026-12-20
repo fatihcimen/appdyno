@@ -432,9 +432,9 @@ static NSTextField *plated(NSTextField *field, double wide, NSMutableArray<NSVie
   [self view];
   if (_kind == MVRowSwitch) return MVWord([value isEqual:@"on"] ? @"On" : @"Off");
   if (_kind == MVRowSlider) return MVPercent(round(value.doubleValue * 100));
-  NSPopUpButton *choice = _kind == MVRowChoice ? (NSPopUpButton *)_control : nil;
-  NSInteger at = [choice indexOfItemWithRepresentedObject:value];
-  return choice && at >= 0 ? ([_name isEqual:@"locale"] ? MVLocaleShort(value) : [choice itemAtIndex:at].title) : value;
+  for (NSMenuItem *item in _kind == MVRowChoice ? ((NSPopUpButton *)_control).itemArray : @[])
+    if ([item.representedObject isKindOfClass:NSString.class] && sameChoice(item.representedObject, value, NO)) return [_name isEqual:@"locale"] ? MVLocaleShort(value) : item.title;
+  return [_name isEqual:@"text_size"] && value.doubleValue > 0 ? MVScalePercent(value) : nowOf(value);
 }
 
 - (NSString *)shown {

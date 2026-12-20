@@ -18,6 +18,7 @@ static NSDictionary *listSaid(void) {
                @"on": @NO},
              @{@"name": @"text_size",
                @"value": @"1.3",
+               @"was": @"1.0",
                @"changed": @YES},
              @{@"name": @"reduce_transparency",
                @"why": @"Android has no Reduce Transparency setting.",
@@ -175,7 +176,21 @@ void MVCheckDevice(void) {
   MVCheck(@"device: and what it has none of has no row at all", [[pane shown:@"reduce_transparency"] isEqual:@"absent"] && viewSaying(pane, MVWord(@"Reduce Transparency")).hiddenOrHasHiddenAncestor, [pane shown:@"reduce_transparency"]);
   MVCheck(@"device: a location has nothing to read, and can be set", ![[pane shown:@"location"] hasPrefix:@"disabled"], [pane shown:@"location"]);
   NSTextField *changes = [pane valueForKey:@"_changes"];
-  MVCheck(@"device: Restore All stands ready where something was changed here, and names what goes back", MVFindControl(window.nsWindow.contentView, @"deviceBack").enabled && [changes.stringValue isEqual:MVFormat(@"Changed here: %@", @[MVWord(@"Text Size")])], changes.stringValue);
+  MVCheck(@"device: Restore All stands ready where something was changed here, and names what goes back and to what", MVFindControl(window.nsWindow.contentView, @"deviceBack").enabled && [changes.stringValue isEqual:MVFormat(@"Changed here: %@", @[MVFormat(@"%@, was %@", @[MVWord(@"Text Size"), MVPercent(100)])])], changes.stringValue);
+  NSMutableDictionary *more = [listSaid() mutableCopy];
+  more[@"conditions"] = @[@{@"name": @"dark_mode",
+                            @"value": @"on",
+                            @"on": @YES,
+                            @"changed": @YES,
+                            @"was": @"off"},
+                          @{@"name": @"network",
+                            @"value": @"lte",
+                            @"changed": @YES,
+                            @"was": @"full (-1)"}];
+  [pane show:more];
+  NSString *each = changes.toolTip;
+  MVCheck(@"device: more than one is named in the line, and each with what it goes back to under the pointer", [changes.stringValue isEqual:MVFormat(@"Changed here: %@", @[MVFormat(@"%@ and %@ more", @[MVWord(@"Dark Mode"), @"2"])])] && [each containsString:MVFormat(@"%@, was %@", @[MVWord(@"Dark Mode"), MVWord(@"Off")])] && [each containsString:MVFormat(@"%@, was %@", @[MVWord(@"Text Size"), MVPercent(100)])] && ![each containsString:@"(-1)"], [NSString stringWithFormat:@"%@ | %@", changes.stringValue, each]);
+  [pane show:listSaid()];
   // an answer leaves a row that reads as it did as it stands, a foldable's menu its items and all, and sets one that changed
   // whole: what it reads, and that it cannot be changed
   NSDictionary * (^folded)(NSDictionary *) = ^(NSDictionary *network) {

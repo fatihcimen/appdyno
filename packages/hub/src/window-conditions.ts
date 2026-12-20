@@ -251,7 +251,14 @@ export function conditionSends(
   /** What a restore here would put back: what this process, a command line or a process now gone changed. */
   const changed = (name: string) => {
     const held = conditions.read(device.serial)?.[name];
-    return !!held && !heldElsewhere(held.owner);
+    return held && !heldElsewhere(held.owner) ? held : undefined;
+  };
+  /** What a changed row goes back to, a switch as on or off. */
+  const changedRow = (name: string) => {
+    const was = changed(name)?.was;
+    if (was === undefined) return {};
+    const on = SWITCHES.includes(name) ? switchOf(name, was) : undefined;
+    return { changed: true, was: on === undefined ? was : on ? 'on' : 'off' };
   };
 
   /**
@@ -276,7 +283,7 @@ export function conditionSends(
   /** A condition's row: as `read` says it where an op just read it back, else as the device reads it now. */
   const row = async (name: SettingName, read?: string) => {
     const also = {
-      ...(changed(name) && { changed: true }),
+      ...changedRow(name),
       ...(phone && CUTS.includes(name) && { why: CUTS_WHY }),
     };
     const settings = device.settings;

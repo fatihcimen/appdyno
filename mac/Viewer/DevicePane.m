@@ -198,19 +198,25 @@ static const double kPassCpuMs = 8;
 /// Each row takes a change but the one on its way and those queued behind it, which wait with a spinner of their own;
 /// what goes back, by name, beside Restore All.
 - (void)enable:(BOOL)on {
-  NSMutableArray<NSString *> *changed = [NSMutableArray array];
+  NSMutableArray<NSString *> *changed = [NSMutableArray array], *back = [NSMutableArray array];
   for (MVConditionRow *row in _ordered) {
     [row enable:on && !row.pending];
-    if (row.changed) [changed addObject:row.title];
+    if (!row.changed) continue;
+    NSString *was = [row.said[@"was"] isKindOfClass:NSString.class] ? row.said[@"was"] : @"";
+    [changed addObject:row.title];
+    [back addObject:was.length ? MVFormat(@"%@, was %@", @[row.title, [row titleFor:was]]) : row.title];
   }
   [_certificate enable:on];
-  if (_certificate.held) [changed addObject:MVWord(@"Certificate")];
+  if (_certificate.held) {
+    [changed addObject:MVWord(@"Certificate")];
+    [back addObject:changed.lastObject];
+  }
   _back.enabled = on && changed.count;
-  // two by name at most, in the two lines beside the button, and every one under the pointer
-  NSString *all = [changed componentsJoinedByString:@", "];
-  NSString *named = changed.count > 2 ? MVFormat(@"%@ and %@ more", @[changed.firstObject, @(changed.count - 1).stringValue]) : all;
+  // one with what it goes back to, two by name, in the two lines beside the button, and every one whole under the pointer
+  NSString *named = changed.count > 2 ? MVFormat(@"%@ and %@ more", @[changed.firstObject, @(changed.count - 1).stringValue]) : changed.count == 2 ? [changed componentsJoinedByString:@", "]
+                                                                                                                                                   : back.firstObject;
   _changes.stringValue = changed.count ? MVFormat(@"Changed here: %@", @[named]) : MVWord(@"Nothing is changed here");
-  _changes.toolTip = changed.count > 2 ? all : nil;
+  _changes.toolTip = changed.count > 1 ? [back componentsJoinedByString:@"\n"] : nil;
   _presets.enabled = on;
 }
 

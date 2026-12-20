@@ -53,6 +53,7 @@
 - Yapay Zekâ İstemcileri artık istemcinin son çağrısının ne zaman olduğunu yazıyor, günler önceki bir çağrı için **Bağlı** demiyor. Liste okunana kadar da boş kartlar yerine istemcilerin arandığını yazıyor.
 - Veri bölmesi, öne başka bir uygulama geldiğinde gizli değerleri yeniden gizliyor. Önceden **Gerçek Değerleri Göster** açıkken sonraki uygulamanın gizli değerleri de görünüyordu.
 - Adımlar'da **Kopyala** ya da **Doğrula** seçiliyken sağ tıklama artık tıklamayla aynı işi yapıyor. Önceden cihazda uzun basıyor, kayda da adım olarak giriyordu.
+- Cihaz bölmesi, değiştirilen ayarın hangi değere döneceğini de yazıyor: "Metin Boyutu, önceden %100" gibi.
 - Pencereler ve rapor sayfaları artık açık ve koyu görünümde nötre yakın zeminler kullanıyor; yazıların arkasındaki renk azaldı.
 
 ## 1.6.0 - 2026-12-19

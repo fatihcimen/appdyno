@@ -265,6 +265,7 @@ describe("a window's Device pane", () => {
       value: 'on',
       on: true,
       changed: true,
+      was: 'off',
     });
     expect(conditions.read(device.serial)?.dark_mode).toMatchObject({
       was: 'off',
@@ -491,8 +492,14 @@ describe("a window's Device pane", () => {
       value: 'on',
       on: true,
       changed: true,
+      was: 'off',
     });
-    expect(rowOf(done, 'text_size')).toEqual({ name: 'text_size', value: '1.3', changed: true });
+    expect(rowOf(done, 'text_size')).toEqual({
+      name: 'text_size',
+      value: '1.3',
+      changed: true,
+      was: '1.0',
+    });
     const saved = await said('deviceSet', { args: { name: 'preset', title: 'night' } });
     expect(saved).toMatchObject({
       ok: true,
