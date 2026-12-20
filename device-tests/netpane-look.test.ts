@@ -83,9 +83,9 @@ describe.runIf(udid && shots)('the Network pane, looked at', () => {
   };
   const poke = (m: Record<string, unknown>) => link.send({ op: 'poke', stage: udid, ...m });
   /** A real click on a control of the window, by its name: it must be found, and be what stands there. */
-  const click = async (name: string) => {
+  const click = async (name: string, by: 'clickOn' | 'press' = 'clickOn') => {
     const from = told.length;
-    poke({ clickOn: name });
+    poke({ [by]: name });
     await until(`a click on ${name}`, () => told.slice(from).some((m) => m.op === 'clicked'));
     expect(told.slice(from).find((m) => m.op === 'clicked')?.found, name).toBeTruthy();
     await quiet(500);
@@ -298,7 +298,7 @@ describe.runIf(udid && shots)('the Network pane, looked at', () => {
       // the rules end with it, and are another's: Stop asks first
       await click('networkGo');
       await looked('stop-asks');
-      await click('networkStopNow');
+      await click('networkStopNow', 'press');
       await until('the capture to stop', () =>
         sent.slice(stopping).some((m) => m.op === 'network' && m.capturing === false),
       );

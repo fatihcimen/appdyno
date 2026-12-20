@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, assert, beforeAll, describe, expect, it } from 'vitest';
 import { viewerTestBinary, ViewerProcess, type ViewerMessage } from '../packages/core/src/index.js';
 import { simulatorProvider } from '../packages/driver-apple/src/index.js';
 import { captures, DEFAULT_POLICY, ServerContext } from '../packages/ops/src/index.js';
@@ -19,8 +19,9 @@ import { untilWithin } from './until.js';
  * The Network pane and an agent on one capture, on a simulator (APPDYNO_NETPANE_SIM): the hub's real window kept off
  * every screen changes one rule by its fields while an agent, an MCP server of its own process as a client starts one,
  * adds another at the same moment. Neither change is lost, round after round, and the agent takes its rule out by its id.
- * Then the fixture asks past the most a read lists, a server here refusing one in ten: the pane counts the whole, finds
- * request 12 and what failed by the op, names the agent's rule as its, and the agent's stop says what ended with it.
+ * Then the fixture asks past the most a read lists, a server here refusing one in ten: the pane counts the whole, and a
+ * person who types a number, words or presses Failed in its window has the early request it holds no more come to a row
+ * of the list; it names the agent's rule as its, and the agent's stop says what ended with it.
  */
 const udid = process.env.APPDYNO_NETPANE_SIM ?? '';
 const APP = 'dev.appdyno.fixture';
@@ -28,8 +29,21 @@ const main = join(import.meta.dirname, '../packages/appdyno/dist/main.js');
 const ROUNDS = 50;
 const LIVE_MS = 180_000;
 const PERSON = 'w1.test/person';
-/** More requests than a read lists, the most it does being 200. */
+/** More requests than a read lists, the most it does being 200; and the one before them, by what only its path says. */
 const MANY = 250;
+const FIRST = 'first-of-all';
+
+type Found = { id: number; status: number; at: string };
+/** A word the window shows, and where it stands from its top. */
+type Part = { text: string; y: number; h: number };
+
+/** When a request began, as its row says it: to the second in a list beside a request open. */
+const clockOf = (at: string, seconds = false) => {
+  const d = new Date(at);
+  const two = (n: number) => String(n).padStart(2, '0');
+  const time = [d.getHours(), d.getMinutes(), d.getSeconds()].map(two).join(':');
+  return seconds ? time : `${time}.${String(d.getMilliseconds()).padStart(3, '0')}`;
+};
 
 const until = untilWithin(30_000);
 const quiet = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -54,6 +68,32 @@ describe.runIf(udid)('the Network pane and an agent, changing rules at once', ()
     // what it opens is laid out before the next is looked for
     await quiet(300);
   };
+  /** Words typed in a field of the window, by its name: one that shows none fails here, not as a search with no answer. */
+  const typeIn = async (field: string, value: string) => {
+    const from = told.length;
+    poke({ field, value });
+    const taken = () => told.slice(from).find((m) => m.op === 'clicked' && m.name === field);
+    await until(`words for ${field}`, () => taken() !== undefined);
+    expect(taken(), field).toMatchObject({ found: true });
+  };
+  /** Every word the Network window shows, and where. */
+  const parts = async () => {
+    const from = told.length;
+    link.send({ op: 'snapshot', file: '', window: `appdynoNetwork:${udid}` });
+    await until('a snapshot', () => told.slice(from).some((m) => m.op === 'snapped'));
+    return (told.slice(from).find((m) => m.op === 'snapped') as unknown as { parts: Part[] }).parts;
+  };
+  /** A row of the window's list that says all of these, on one line. */
+  const inList = async (...texts: string[]) => {
+    const all = await parts();
+    return all.some((p) => {
+      const line = all
+        .filter((o) => Math.abs(o.y + o.h / 2 - (p.y + p.h / 2)) < 4)
+        .map((o) => o.text);
+      return texts.every((t) => line.some((l) => l.includes(t)));
+    });
+  };
+  const found = () => (lastTold().found as Found[] | undefined) ?? [];
   /** The rules the pane was last told of, each as its line. */
   const shown = () =>
     (
@@ -171,7 +211,7 @@ describe.runIf(udid)('the Network pane and an agent, changing rules at once', ()
         const theirs = `w1.test/agent${String(i)} status=200`;
         await click('networkRule.0');
         await quiet(300);
-        poke({ field: 'networkRuleStatus', value: status });
+        await typeIn('networkRuleStatus', status);
         await quiet(200);
         // the agent's call and the window's save leave together
         const adding = mcp('capture_network', { action: 'mock', rules: [theirs], add: true });
@@ -228,16 +268,20 @@ describe.runIf(udid)('the Network pane and an agent, changing rules at once', ()
         });
         expect(added.error, added.text).toBe(false);
         await ok('open_link', { url: 'appdyno-fixture://open/network' });
-        await ok('type_text', {
-          selector: { id: 'url_input' },
-          text: `http://127.0.0.1:${String(port)}/feed`,
-          replace: true,
-        });
-        for (let i = 0; i < MANY; i++) await ok('tap_screen', { selector: { id: 'fetch' } });
+        const ask = async (path: string, times: number) => {
+          await ok('type_text', {
+            selector: { id: 'url_input' },
+            text: `http://127.0.0.1:${String(port)}/${path}`,
+            replace: true,
+          });
+          for (let i = 0; i < times; i++) await ok('tap_screen', { selector: { id: 'fetch' } });
+        };
+        await ask(FIRST, 1);
+        await ask('feed', MANY);
         const whole = () => lastTold().counts as { total: number; failed: number } | undefined;
         await until(
-          `the whole of ${String(MANY)} counted`,
-          () => (whole()?.total ?? 0) >= MANY,
+          `the whole of ${String(MANY + 1)} counted`,
+          () => (whole()?.total ?? 0) > MANY,
           60_000,
         );
         const failed = Math.floor(asked / 10);
@@ -246,17 +290,36 @@ describe.runIf(udid)('the Network pane and an agent, changing rules at once', ()
         // who made the rule, by the name the agent's client gave itself; nothing of the window's capture
         expect(lastTold().rules).toEqual([expect.objectContaining({ by: 'netshared-test' })]);
         expect(lastTold()).not.toHaveProperty('by');
-        // request 12, of the start of the run, found by the op as a person types its number
-        poke({ field: 'networkFilter', value: '#12' });
-        await until('request 12 found', () =>
-          ((lastTold().found as { id: number }[] | undefined) ?? []).some((e) => e.id === 12),
-        );
-        poke({ field: 'networkFilter', value: '' });
+        const latest = lastTold().entries as Found[];
+        expect(latest.some((e) => e.id === 12)).toBe(false);
+        // request 12, of the start of the run, found by the op as a person types its number, and its row in their list
+        await typeIn('networkFilter', '#12');
+        await until('request 12 found', () => found().some((e) => e.id === 12));
+        const twelfth = found().find((e) => e.id === 12);
+        assert(twelfth);
+        await until('the row of request 12', () => inList('/feed', clockOf(twelfth.at)));
+        // words only the first one's address has
+        await typeIn('networkFilter', FIRST);
+        await until(`${FIRST} found`, () => found().length === 1 && lastTold().matched === 1);
+        await until(`the row of ${FIRST}`, () => inList(`/${FIRST}`, 'GET', '200'));
+        expect((await parts()).map((p) => p.text)).toContain(`1 of ${String(asked)} match`);
+        // and all that failed, the earliest among them
+        await typeIn('networkFilter', '');
         await click('networkFailed');
         await until('what failed found', () => lastTold().matched === failed);
-        const found = (lastTold().found as { id: number; status: number }[] | undefined) ?? [];
-        expect(found.length).toBe(failed);
-        expect(found.every((e) => e.status === 500)).toBe(true);
+        expect(found().length).toBe(failed);
+        expect(found().every((e) => e.status === 500)).toBe(true);
+        await until('how many failed, in the window', async () =>
+          (await parts()).some((p) => p.text === `${String(failed)} of ${String(asked)} match`),
+        );
+        const [earliest] = found().sort((a, b) => a.id - b.id);
+        assert(earliest);
+        expect(earliest.id).toBeLessThan(Math.min(...latest.map((e) => e.id)));
+        poke({ request: String(earliest.id) });
+        await until('the row of the first that failed', () =>
+          inList('/feed', '500', clockOf(earliest.at, true)),
+        );
+        poke({ request: '' });
         await click('networkFailed');
         const stopped = await mcp('capture_network', { action: 'stop' });
         expect(stopped.text.split('\n')[0]).toBe('stopped; 1 rule ended with it');

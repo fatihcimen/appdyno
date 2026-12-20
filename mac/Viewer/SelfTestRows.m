@@ -16,13 +16,31 @@ static id _Nullable listWith(NSView *view, NSString *title) {
   return nil;
 }
 
-/// The field of that name under a view takes those words, and says it changed, as typing in it would.
-static void typeIn(NSView *view, NSString *name, NSString *words) {
-  if ([view isKindOfClass:NSTextField.class] && [view.identifier isEqual:name]) {
-    ((NSTextField *)view).stringValue = words;
-    [NSNotificationCenter.defaultCenter postNotificationName:NSControlTextDidChangeNotification object:view];
+/// The field of that name a window shows, in its toolbar as well as in what it holds, its sheet's before its own.
+static NSTextField *_Nullable fieldUnder(NSView *view, NSString *name) {
+  if (view.hidden) return nil;
+  if ([view isKindOfClass:NSTextField.class] && [view.identifier isEqual:name]) return (NSTextField *)view;
+  for (NSView *child in view.subviews) {
+    NSTextField *found = fieldUnder(child, name);
+    if (found) return found;
   }
-  for (NSView *child in view.subviews) typeIn(child, name, words);
+  return nil;
+}
+
+static NSTextField *_Nullable fieldIn(NSWindow *_Nullable window, NSString *name) {
+  NSWindow *in = window.attachedSheet ?: window;
+  return in ? fieldUnder(in.contentView.superview ?: in.contentView, name) : nil;
+}
+
+/// Words typed over what a field says, by its editor as a person's keys do: its delegate hears of them, and a search field
+/// acts on them, which a word set in it and said to have changed does not.
+static BOOL typeOver(NSTextField *_Nullable field, NSString *words) {
+  if (!field.editable || ![field.window makeFirstResponder:field]) return NO;
+  NSTextView *editor = (NSTextView *)field.currentEditor;
+  [editor selectAll:nil];
+  if (words.length) [editor insertText:words replacementRange:NSMakeRange(NSNotFound, 0)];
+  else [editor deleteBackward:nil];
+  return [field.stringValue isEqual:words];
 }
 
 @implementation MVStage (Rows)
@@ -31,7 +49,8 @@ static void typeIn(NSView *view, NSString *name, NSString *words) {
   method_exchangeImplementations(class_getInstanceMethod(self, @selector(poke:)), class_getInstanceMethod(self, @selector(pokeOrRow:)));
 }
 
-/// `row` names a row by what it says; every other poke is the stage's own.
+/// `row` names a row by what it says, `field` a field and `press` a button of a question; every other poke is the stage's
+/// own.
 - (void)pokeOrRow:(NSDictionary *)m {
   MVWindow *shown = [self valueForKey:@"_window"];
   // an item of the Network pane's own menu, by its name: a menu opened in a window kept behind would open on a person's screen
@@ -40,9 +59,17 @@ static void typeIn(NSView *view, NSString *name, NSString *words) {
   // the device's window, and its Network window where that shows
   NSWindow *network = shown.inspector.networkWindow.isVisible ? shown.inspector.networkWindow : nil;
   if ([m[@"field"] isKindOfClass:NSString.class]) {
-    typeIn(shown.nsWindow.contentView, m[@"field"], [m[@"value"] description] ?: @"");
-    if (network) typeIn(network.contentView, m[@"field"], [m[@"value"] description] ?: @"");
-    return;
+    NSTextField *field = fieldIn(network, m[@"field"]) ?: fieldIn(shown.nsWindow, m[@"field"]);
+    // a test is told whether its words stand there: typed nowhere, they looked like a search that found nothing
+    BOOL typed = typeOver(field, [m[@"value"] description] ?: @"");
+    return MVEmit(@{@"op": @"clicked", @"name": m[@"field"], @"found": @(typed)});
+  }
+  if ([m[@"press"] isKindOfClass:NSString.class]) {
+    // a button of the system's own question: in a window kept behind it is never key, and takes no first click
+    NSButton *button = (NSButton *)MVFindControl((network.attachedSheet ?: shown.nsWindow.attachedSheet).contentView, m[@"press"]);
+    BOOL asked = button.enabled;
+    [button performClick:nil];
+    return MVEmit(@{@"op": @"clicked", @"name": m[@"press"], @"found": @(asked)});
   }
   NSString *title = [m[@"row"] isKindOfClass:NSString.class] ? m[@"row"] : nil;
   // exchanged at load: this is the stage's own `poke:`

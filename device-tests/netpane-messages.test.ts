@@ -53,8 +53,9 @@ describe.runIf(device && shots)("a socket's messages and a CA, in the hub's wind
   const click = async (name: string) => {
     const from = told.length;
     poke({ clickOn: name });
-    await until(`a click on ${name}`, () => told.slice(from).some((m) => m.op === 'clicked'));
-    expect(told.slice(from).find((m) => m.op === 'clicked')?.found, name).toBeTruthy();
+    const answer = () => told.slice(from).find((m) => m.op === 'clicked' && m.name === name);
+    await until(`a click on ${name}`, () => answer() !== undefined);
+    expect(answer(), name).toMatchObject({ found: true });
     await quiet(500);
   };
   const toPane = (op: string, more: (m: Record<string, unknown>) => boolean) =>
