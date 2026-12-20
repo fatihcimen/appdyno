@@ -18,13 +18,17 @@ import okio.ByteString.Companion.toByteString
 import java.net.URL
 import java.util.concurrent.TimeUnit
 
+/** What stands before a gRPC message: whether it is compressed, in a byte, and its length, in four. */
+private const val GRPC_HEAD = 5
+
 /**
  * Requests as apps make them, each taking the system proxy: Fetch through the platform's own client, at once for the
  * link's `url`, else what is typed; OkHttp through OkHttp; Pin by OkHttp with the host pinned to a key no server has, as
  * an app that pins refuses all but its own; Socket opens a WebSocket there, sends a text and three bytes, and counts what
  * comes back; Events reads a stream of server-sent events as they come; Burst makes two requests on one tap, one of them
- * twice, as a screen that fetches the same thing again does, and logs a line as it sends each. A failure names its
- * exception's class, which tells one kind from another.
+ * twice, as a screen that fetches the same thing again does, and logs a line as it sends each; gRPC calls the method at
+ * the address by OkHttp, and says the status of its trailers and how many bytes the answer's message has. A failure names
+ * its exception's class, which tells one kind from another.
  */
 class NetworkActivity : Activity() {
     private val client by lazy { OkHttpClient() }
@@ -69,6 +73,8 @@ class NetworkActivity : Activity() {
             button("Socket", R.id.socket) { socket(url.text.toString(), ::say) }
             button("Events", R.id.events) { events(url.text.toString(), ::say, ::failed) }
             button("Burst", R.id.burst) { burst(url.text.toString(), ::say, ::failed) }
+            // read as its name is written, which a button's capitals would change
+            button("gRPC", R.id.grpc) { grpc(url.text.toString(), ::say, ::failed) }.isAllCaps = false
             result.id = R.id.fetch_result
             addView(result)
             intent.data?.getQueryParameter("url")?.let(::fetch)
@@ -113,6 +119,21 @@ class NetworkActivity : Activity() {
         }
         say("burst sent 3")
     }
+
+    /** One gRPC call with a message of two bytes, framed as gRPC does: not compressed, its length in four bytes, itself. */
+    private fun grpc(address: String, say: (String) -> Unit, failed: (Exception) -> String) = Thread {
+        try {
+            val message = byteArrayOf(0, 0, 0, 0, 2, 8, 1).toRequestBody("application/grpc".toMediaType())
+            val request = Request.Builder().url(address).header("TE", "trailers").post(message).build()
+            client.newCall(request).execute().use { r ->
+                val frame = r.body?.bytes() ?: byteArrayOf()
+                // the trailers stand once the body is read to its end
+                say("grpc ${r.trailers()["grpc-status"] ?: "-1"} ${maxOf(frame.size - GRPC_HEAD, 0)}")
+            }
+        } catch (e: Exception) {
+            say(failed(e))
+        }
+    }.start()
 
     /** A stream of server-sent events, each `data:` line counted as it comes, until the server ends it. */
     private fun events(address: String, say: (String) -> Unit, failed: (Exception) -> String) = Thread {

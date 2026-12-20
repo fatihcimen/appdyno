@@ -45,6 +45,7 @@
     <item name="socket" type="id" />
     <item name="events" type="id" />
     <item name="burst" type="id" />
+    <item name="grpc" type="id" />
     <item name="faults_base" type="id" />
     <item name="faults_load" type="id" />
     <item name="faults_list" type="id" />
