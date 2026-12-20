@@ -24,7 +24,7 @@ static const double kWellRound = 9, kWellInset = 10, kWordsWide = 360;
 
 - (void)updateLayer {
   BOOL dark = MVIsDark(self.effectiveAppearance);
-  self.layer.backgroundColor = (dark ? [NSColor colorWithSRGBRed:0x0A / 255.0 green:0x0E / 255.0 blue:0x2E / 255.0 alpha:0.45] : [NSColor colorWithWhite:1 alpha:0.55]).CGColor;
+  self.layer.backgroundColor = (dark ? [NSColor colorWithWhite:0 alpha:0.22] : [NSColor colorWithWhite:1 alpha:0.55]).CGColor;
   self.layer.borderColor = MVRule(0.16).CGColor;
 }
 @end

@@ -10,7 +10,7 @@ enum { kMoodColumns = 5,
 static const double kBackdropSeconds = 2;
 static const double kPlaceSeconds = 0.24;
 // how far a picture's colour reaches and how strongly, how much colour in a picture counts as all of it, and its light in each look
-static const double kMoodReach = 0.3, kMoodStrength = 0.9, kMoodFull = 60, kMoodDark = 0.66, kMoodLight = 0.68, kMoodSeconds = 0.3, kMoodSame = 0.02, kMoodLeft = 0.32;
+static const double kMoodReach = 0.3, kMoodStrength = 0.3, kMoodFull = 60, kMoodDark = 0.66, kMoodLight = 0.68, kMoodSeconds = 0.3, kMoodSame = 0.02, kMoodLeft = 0.32;
 static const float kMoodY = 0.56;
 
 typedef struct {

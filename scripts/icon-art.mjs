@@ -8,10 +8,11 @@
  * as the chest turns to a smudge there. On macOS 26 and later the system draws mac/App/appdyno.icon at every size.
  */
 
-/** From the hub's palette, mac/Viewer/Palette.m, as `brand.test.ts` holds them. */
+/** The accents are the hub's, from mac/Viewer/Palette.m, as `brand.test.ts` holds them. */
 const BLUE = '#3F6BFF';
 const VIOLET = '#7A3DF0';
 const PINK = '#FF7FD0';
+/** The night and the type on it are the pictures' own: a window stands on a near neutral ground, as it holds text. */
 const NIGHT = '#0A0E2E';
 const SURFACE = '#1A2460';
 const INK = '#12163A';

@@ -112,6 +112,30 @@ describe('the page and the viewer', () => {
         ).toBeGreaterThanOrEqual(4.5);
     });
 
+    it(`reads a state's colour, and quiet text, at 4.5:1 on solid grounds without Increase Contrast, ${look}`, () => {
+      // Reduce Transparency alone fills a card with the surface, and leaves every colour as it is
+      expect(palette).toContain('MVSolidGrounds() || MVStrongContrast() ? hex(side->surface, 1)');
+      for (const text of ['good', 'watch', 'bad', 'quiet', 'ink'])
+        for (const under of ['surface', 'ground'])
+          expect(
+            contrast(one(block, text), one(block, under)),
+            `${text} on the ${under}`,
+          ).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it(`stands text on a ground near neutral, its glows a tint and no more, ${look}`, () => {
+      for (const field of ['ground', 'surface'])
+        expect(Math.hypot(...oklab(one(block, field)).slice(1)), field).toBeLessThan(0.02);
+      const blooms = [
+        ...block
+          .slice(block.indexOf('.blooms = '))
+          .matchAll(/\{[0-9.]+, [0-9.]+, [0-9.]+, ([0-9.]+), 0x/g),
+      ];
+      expect(blooms).toHaveLength(4);
+      for (const [bloom, strength] of blooms)
+        expect(Number(strength), bloom).toBeLessThanOrEqual(0.16);
+    });
+
     it(`holds a white symbol on every tile and on the accent's fill, ${look}`, () => {
       for (const colour of [
         ...many(block, 'tiles', 6),

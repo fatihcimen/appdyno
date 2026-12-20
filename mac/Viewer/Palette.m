@@ -1,5 +1,6 @@
 // Every colour of the hub, by look, in one place. What stands behind the glass is a ground painted from these: the system's
-// glass has no colour of its own, so a window is as rich as what it stands on, whatever a device shows. The dashboard's page
+// glass has no colour of its own, so a window is as rich as what it stands on, whatever a device shows. The ground is near
+// neutral and its glows a tint: text stands over both, and the strongest colour in a window is a state's or the device's. The dashboard's page
 // wears the same colours, and `packages/core/test/palette.test.ts` holds the two together.
 #import "Style.h"
 #import "Window.h"
@@ -28,8 +29,8 @@ typedef struct {
 } MVSide;
 
 static const MVSide kDark = {
-    .ink = 0xF4F6FF,
-    .quiet = 0xD0D6F2,
+    .ink = 0xF2F3F7,
+    .quiet = 0xC6CAD6,
     .accent = 0x7EA2FF,
     .fillFrom = 0x3F6BFF,
     .fillTo = 0x7A3DF0,
@@ -38,37 +39,37 @@ static const MVSide kDark = {
     .watch = 0xFFBE3D,
     .bad = 0xFF6B5E,
     .agent = 0xC29BFF,
-    .ground = 0x0A0E2E,
-    .surface = 0x1A2460,
+    .ground = 0x1C1D22,
+    .surface = 0x2A2C33,
     .card = 0xFFFFFF,
     .edge = 0xFFFFFF,
     .cardAlpha = 0.07,
     .edgeAlpha = 0.13,
     .hues = {0x7EA2FF, 0xB79CFF, 0xFF8AD8, 0x5FD0F7, 0x9FB2FF, 0xE0A6FF},
     .tiles = {0x3358F0, 0x7B3DEB, 0xC92AA0, 0x0E86C9, 0x4A55D8, 0x9A35D0},
-    .blooms = {{0.98, 0.04, 0.34, 0.86, 0x1F3FD6}, {0.0, 1.0, 0.36, 0.86, 0x5B1FC4}, {0.94, 1.04, 0.24, 0.66, 0xB81C68}, {0.02, 0.0, 0.2, 0.5, 0x0B6DBD}},
+    .blooms = {{0.98, 0.04, 0.34, 0.1, 0x1F3FD6}, {0.0, 1.0, 0.36, 0.09, 0x5B1FC4}, {0.94, 1.04, 0.24, 0.05, 0xB81C68}, {0.02, 0.0, 0.2, 0.05, 0x0B6DBD}},
 };
 
 static const MVSide kLight = {
-    .ink = 0x12163A,
-    .quiet = 0x434A78,
+    .ink = 0x1A1C24,
+    .quiet = 0x4B5062,
     .accent = 0x2447E0,
     .fillFrom = 0x2F52F0,
     .fillTo = 0x7A2EE0,
-    .rule = 0x1A2050,
-    .good = 0x0B7A3E,
+    .rule = 0x1A1C24,
+    .good = 0x0B733C,
     .watch = 0x8A4C00,
     .bad = 0xC4201A,
     .agent = 0x6A32C8,
-    .ground = 0xEEF0FF,
-    .surface = 0xD9DFFF,
+    .ground = 0xF2F3F6,
+    .surface = 0xE4E6EC,
     .card = 0xFFFFFF,
     .edge = 0xFFFFFF,
     .cardAlpha = 0.62,
     .edgeAlpha = 0.8,
     .hues = {0x2447E0, 0x6A32C8, 0xA8189A, 0x0B6FA8, 0x3A4FC0, 0x7F2AC0},
     .tiles = {0x3358F0, 0x7B3DEB, 0xC92AA0, 0x0E86C9, 0x4A55D8, 0x9A35D0},
-    .blooms = {{0.98, 0.04, 0.42, 1.0, 0xA6B8FF}, {0.0, 1.0, 0.44, 1.0, 0xD3AFFF}, {0.94, 1.04, 0.3, 0.92, 0xFFB3D1}, {0.02, 0.0, 0.26, 0.8, 0xA8DEFF}},
+    .blooms = {{0.98, 0.04, 0.42, 0.15, 0xA6B8FF}, {0.0, 1.0, 0.44, 0.14, 0xD3AFFF}, {0.94, 1.04, 0.3, 0.1, 0xFFB3D1}, {0.02, 0.0, 0.26, 0.1, 0xA8DEFF}},
 };
 
 /// What stands out on the accent's own gradient, in either look.

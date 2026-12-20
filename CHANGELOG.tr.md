@@ -26,6 +26,7 @@
 - Cihaz penceresi bağlanırken artık siyah kalmıyor. Bir kart baştan bağlandığını söylüyor, 8 saniye sonra da **Yeniden Dene** düğmesini gösteriyor.
 - Denetçi artık her zaman panelin adını, cihazı ve yayının durumunu gösteriyor. Önceden birden çok görünümü olan sekmelerde ad yazmıyordu.
 - Yansıtmanın kare hızı artık bu adla yazıyor, uygulamanın kare hızıyla karışmıyor.
+- Pencereler ve rapor sayfaları artık açık ve koyu görünümde nötre yakın zeminler kullanıyor; yazıların arkasındaki renk azaldı.
 
 ## 1.6.0 - 2026-12-19
 

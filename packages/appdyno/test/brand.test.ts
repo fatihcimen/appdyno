@@ -71,12 +71,14 @@ describe('the icon', () => {
     ]);
   });
 
-  it('wears the colours of the hub', () => {
+  it('wears the accents of the hub', () => {
     const palette = readFileSync(join(root, 'mac/Viewer/Palette.m'), 'utf8');
     const source = readFileSync(join(root, 'scripts/icon-art.mjs'), 'utf8');
-    for (const [, name, value] of source.matchAll(/^const (\w+) = '#([0-9A-F]{6})';$/gm)) {
-      if (name !== 'WHITE') expect(palette).toContain(`0x${String(value)}`);
-    }
+    const colours = new Map(
+      [...source.matchAll(/^const (\w+) = '#([0-9A-F]{6})';$/gm)].map((m) => [m[1], m[2]]),
+    );
+    for (const name of ['BLUE', 'VIOLET', 'PINK'])
+      expect(palette, name).toContain(`0x${String(colours.get(name))}`);
   });
 
   it("shows Dyno's head alone at 64 px and below: the chest turns to a smudge there", () => {
