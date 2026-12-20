@@ -262,6 +262,7 @@ function countOf(name: string, said: string) {
     ];
     return {
       passed: passed + flaky,
+      ...(flaky > 0 && { flaky }),
       failed: failed + notRun,
       all: passed + flaky + failed + notRun,
     };

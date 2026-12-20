@@ -1,7 +1,7 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { readRun, shareLines } from '@appdyno/ops';
+import { readRun, shareLines, type RunRecord } from '@appdyno/ops';
 import { describe, expect, it } from 'vitest';
 import { runPageOf } from '../src/window-run.js';
 
@@ -60,6 +60,7 @@ describe("the run page's facts", () => {
     expect(runPageOf(folder)).toEqual({
       folder,
       verdict: 'FAIL',
+      said: 'Some failed',
       passed: 1,
       all: 2,
       cases: [
@@ -69,6 +70,36 @@ describe("the run page's facts", () => {
       holds: shareLines(readRun(folder)),
       // the video the record never named is counted, as it would go in a copy
       kinds: { video: 1, logs: 1, trees: 1 },
+    });
+  });
+
+  it('say why, where every file it holds passed and the run still did not', () => {
+    const folder = runIn();
+    const file = join(folder, 'run.json');
+    const r = JSON.parse(readFileSync(file, 'utf8')) as RunRecord;
+    const write = (over: Partial<RunRecord>) =>
+      writeFileSync(file, JSON.stringify({ ...r, cases: r.cases.slice(0, 1), ...over }));
+    const half = ['shard 2/2 did not run'];
+    write({ why: half });
+    expect(runPageOf(folder)).toMatchObject({
+      verdict: 'FAIL',
+      said: 'Run incomplete',
+      because: half[0],
+      passed: 1,
+      all: 1,
+    });
+    write({ why: ['failed by --fail-on-flaky: 1 flaky'] });
+    expect(runPageOf(folder)).toMatchObject({
+      because: 'The run was set to fail on a flaky file.',
+    });
+    write({
+      verdict: 'PASS',
+      why: [],
+      notes: ['dev.app is not one build on ios: 1 (2) and 1 (3)'],
+    });
+    expect(runPageOf(folder)).toMatchObject({
+      said: 'All passed',
+      because: 'dev.app is not one build on ios: 1 (2) and 1 (3)',
     });
   });
 

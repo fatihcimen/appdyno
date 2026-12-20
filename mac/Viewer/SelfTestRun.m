@@ -21,6 +21,7 @@ static NSArray<NSString *> *holds(void) {
 static NSDictionary *factsOf(NSString *folder) {
   return @{@"folder": folder,
            @"verdict": @"FAIL",
+           @"said": @"Some failed",
            @"passed": @1,
            @"all": @2,
            @"cases": @[@{@"n": @1,
@@ -130,6 +131,56 @@ static void checkWaitShown(NSWindow *window, NSString *words, BOOL stops) {
   NSTextField *time = [wait valueForKey:@"_time"];
   MVCheck([NSString stringWithFormat:@"run page: %@ says how long it has taken once past 3 s", words], [wait.elapsed isEqual:MVFormat(@"%@ s", @[@"12"])] && [time.stringValue isEqual:wait.elapsed] && !time.hiddenOrHasHiddenAncestor && wait.ticking, wait.elapsed);
   wait.since = began;
+}
+
+/// What the head says of a run whose every file passed, where the run is no plain pass: never that all passed. Each as the
+/// hub tells it, then what stands beside the verdict and why, in English and in Turkish.
+static NSArray<NSArray *> *noPlainPasses(void) {
+  return @[
+    @[@"FAIL", @"Run incomplete", @"shard 2/2 did not run", @"Run incomplete · 1 of 1 flows passed.", @"Çalıştırma eksik · 1 flow'dan 1 tanesi geçti.", @"shard 2/2 çalışmadı"],
+    @[@"FAIL", @"Run incomplete", @"shard 1/2 stopped before c.flow on emulator-5554 and 2 more", @"Run incomplete · 1 of 1 flows passed.", @"Çalıştırma eksik · 1 flow'dan 1 tanesi geçti.", @"shard 1/2, c.flow on emulator-5554 ve 2 dosya daha çalışmadan durdu"],
+    @[@"FAIL", @"Run incomplete", @"no shard ran d.flow", @"Run incomplete · 1 of 1 flows passed.", @"Çalıştırma eksik · 1 flow'dan 1 tanesi geçti.", @"d.flow hiçbir shard'da çalışmadı"],
+    @[@"FAIL", @"Some passed only on a retry", @"The run was set to fail on a flaky file.", @"Some passed only on a retry · 1 of 1 flows passed.", @"Bazıları ancak yeniden denemede geçti · 1 flow'dan 1 tanesi geçti.", @"Çalıştırma, kararsız bir dosyada başarısız olacak şekilde ayarlanmış."],
+    @[@"FAIL", @"Some failed", @"1 teardown failed", @"1 of 1 flows passed.", @"1 flow'dan 1 tanesi geçti.", @"1 teardown başarısız"],
+    @[@"INCONCLUSIVE", @"Measurement inconclusive", @"cart.flow: launch: too few samples", @"Measurement inconclusive · 1 of 1 flows passed.", @"Ölçüm sonuçsuz · 1 flow'dan 1 tanesi geçti.", @"cart.flow: launch: too few samples"],
+    @[@"PASS", @"Passed, but may be incomplete", @"shard 1/2 may have files that did not run: recorded by an earlier version, which does not say", @"Passed, but may be incomplete · 1 of 1 flows passed.", @"Geçti, ama eksik olabilir · 1 flow'dan 1 tanesi geçti.", @"shard 1/2 eksik olabilir: kaydı, bunu belirtmeyen eski bir sürüm yazmış"],
+  ];
+}
+
+static void checkHeads(MVRunPage *shown, NSString *page, NSString *folder) {
+  NSMutableArray<NSString *> *wrong = [NSMutableArray array];
+  NSTextField *counted = [shown valueForKey:@"_counted"];
+  void (^say)(NSDictionary *) = ^(NSDictionary *over) {
+    NSMutableDictionary *facts = [factsOf(folder) mutableCopy];
+    facts[@"passed"] = facts[@"all"] = @1;
+    [facts addEntriesFromDictionary:over];
+    MVRunPagePoke(@{@"page": page});
+    MVRunPageHeard(@{@"runPage": facts});
+    MVPump(0.05);
+  };
+  for (NSNumber *turkish in @[@NO, @YES]) {
+    MVTestTurkish(turkish.boolValue);
+    for (NSArray<NSString *> *row in noPlainPasses()) {
+      say(@{@"verdict": row[0],
+            @"said": row[1],
+            @"because": row[2]});
+      NSString *head = turkish.boolValue ? row[4] : row[3], *why = turkish.boolValue ? row[5] : row[2], *cut = cutOf(shown.window);
+      if (![counted.stringValue isEqual:head] || ![shown.status isEqual:why] || cut.length) [wrong addObject:[@[counted.stringValue, shown.status, cut] componentsJoinedByString:@" | "]];
+      // green is for a plain pass alone
+      BOOL green = [[[[[shown valueForKey:@"_verdict"] valueForKey:@"color"] colorUsingColorSpace:NSColorSpace.sRGBColorSpace] description] isEqual:[[MVGreen() colorUsingColorSpace:NSColorSpace.sRGBColorSpace] description]];
+      if (green) [wrong addObject:[row[1] stringByAppendingString:@" is green"]];
+      if ([row[1] isEqual:@"Run incomplete"] || [row[0] isEqual:@"PASS"]) look(shown.window, [@[@"run-page", row[0], turkish.boolValue ? @"tr" : @"en"] componentsJoinedByString:@"-"]);
+    }
+    say(@{@"verdict": @"PASS", @"said": @"All passed"});
+    if (![counted.stringValue isEqual:turkish.boolValue ? @"Hepsi geçti" : @"All passed"] || shown.status.length) [wrong addObject:counted.stringValue];
+    say(@{@"verdict": @"PASS",
+          @"said": @"No file to run",
+          @"passed": @0,
+          @"all": @0});
+    if (![counted.stringValue isEqual:turkish.boolValue ? @"Çalıştırılacak dosya yok" : @"No file to run"]) [wrong addObject:counted.stringValue];
+  }
+  MVTestTurkish(NO);
+  MVCheck(@"run page: its head says all passed of a whole, decided pass alone, and of any other what is missing and why, in both languages, none cut", !wrong.count, [wrong componentsJoinedByString:@"\n"]);
 }
 
 void MVCheckRunPage(void) {
@@ -254,6 +305,7 @@ void MVCheckRunPage(void) {
   MVRunPageHeard(@{@"run": @{@"name": @"share", @"code": @0, @"file": @"/tmp/appdyno-artifacts.zip"}});
   MVCheck(@"run page: the copy goes to the system's share sheet, which a window kept behind only notes", [MVLastOpened() isEqual:@"share /tmp/appdyno-artifacts.zip"], MVLastOpened());
 
+  checkHeads(shown, page, folder);
   for (NSString *name in @[NSAppearanceNameAqua, NSAppearanceNameDarkAqua]) {
     window.appearance = [NSAppearance appearanceNamed:name];
     MVTestTurkish(YES);

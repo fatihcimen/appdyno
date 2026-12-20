@@ -32,7 +32,7 @@ static NSString *sentenceOf(NSDictionary *run) {
   if (flows && code == 3) return @"Could not judge";
   if (flows && [count[@"failed"] intValue]) return [NSString stringWithFormat:@"%@ of %@ flows passed.", count[@"passed"], count[@"all"]];
   if (code) return code == 1 && flows ? @"Some failed" : @"It failed. Show Details says why.";
-  if (flows) return @"All passed";
+  if (flows) return [count[@"flaky"] intValue] ? @"Some passed only on a retry" : @"All passed";
   if ([name isEqual:@"timeline"] && count[@"frames"]) return [NSString stringWithFormat:@"Timeline saved, with %@ frames.", count[@"frames"]];
   NSDictionary *done = @{@"baseline": @"Baseline saved.", @"survey": @"Every measure ran.", @"timeline": @"Timeline saved.", @"flight": @"Flight recorder ended.", @"dashboard": @"Dashboard written.", @"tools": @"Trace tools are here.", @"clients-preview": @"These lines go into your clients.", @"clients": @"Added to your clients.", @"path-on": @"On the PATH.", @"path-off": @"Off the PATH.", @"update-check": @"Checked. Show Details says what it found.", @"update": @"Updated.", @"pool-up": @"The pool is up.", @"pool-down": @"The pool is shut down.", @"pool-remove": @"The pool is removed."};
   return done[name] ?: @"Done";

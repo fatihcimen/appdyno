@@ -182,9 +182,20 @@ static MVRunPage *gShown;
   MVAskClients(@"runPage", @{@"folder": self.folder});
 }
 
+/// What stands beside the verdict: what the run came to, by the hub's word, and how many of the files it holds passed. That
+/// every one of them did is no word on the run, which may hold half of its files, or a measure nothing was decided of.
+static NSString *headOf(NSDictionary *facts) {
+  NSString *said = facts[@"said"], *all = [facts[@"all"] stringValue];
+  if ([said isEqual:@"All passed"] || [all isEqual:@"0"]) return MVWord(said);
+  NSString *count = MVFormat(@"%@ of %@ flows passed.", @[[facts[@"passed"] stringValue], all]);
+  return !said || [said isEqual:@"Some failed"] ? count : [@[MVWord(said), count] componentsJoinedByString:@" · "];
+}
+
 - (void)showVerdict:(nullable NSDictionary *)facts {
   NSString *word = facts[@"verdict"];
-  BOOL pass = [word isEqual:@"PASS"], undecided = [word isEqual:@"INCONCLUSIVE"];
+  // a pass that may not be whole is no green one
+  BOOL unsure = [facts[@"said"] isEqual:@"Passed, but may be incomplete"];
+  BOOL pass = [word isEqual:@"PASS"] && !unsure, undecided = unsure || [word isEqual:@"INCONCLUSIVE"];
   NSView *chip = word ? MVChip(pass ? @"checkmark.circle.fill" : undecided ? @"exclamationmark.triangle.fill"
                                                                            : @"xmark.octagon.fill",
                                word, pass ? MVGreen() : undecided ? MVOrange()
@@ -193,9 +204,7 @@ static MVRunPage *gShown;
   [_words insertArrangedSubview:chip atIndex:0];
   [_verdict removeFromSuperview];
   _verdict = chip;
-  int passed = [facts[@"passed"] intValue], all = [facts[@"all"] intValue];
-  _counted.stringValue = !word ? @"" : passed == all ? @"All passed"
-                                                     : MVFormat(@"%@ of %@ flows passed.", @[@(passed).stringValue, @(all).stringValue]);
+  _counted.stringValue = word ? headOf(facts) : @"";
 }
 
 /// What the hub read of the folder shown: the verdict, Run Again's list with the files to look at first, and Share.
@@ -204,6 +213,8 @@ static MVRunPage *gShown;
   if (![facts[@"folder"] isEqual:self.folder]) return;
   _facts = facts;
   if (facts[@"error"]) [self tell:MVSentence(facts[@"error"])];
+  // not over a Share or a Run Again under way, or what one came to
+  else if (facts[@"because"] && !_running && !_said.stringValue.length) [self tell:MVSentence(facts[@"because"])];
   [self showVerdict:facts[@"error"] ? nil : facts];
   [_cases removeAllItems];
   BOOL looked = NO;

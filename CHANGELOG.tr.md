@@ -14,6 +14,7 @@
 - HAR'dan oluşturulan kurallar artık sonuncusu dahil her gövdeyi ayrı eşleştiriyor. Kayıtta bulunmayan bir gövde başka bir gövdenin başarı yanıtını almıyor.
 - `appdyno test --replay-network`, aynı isteğin sırayla farklı yanıtlar aldığı kayıtları artık reddediyor; örneğin önce 401, sonra 201. Önceden baştan son yanıtı veriyor, ilk yanıt hiç görülmeden test geçebiliyordu. Hata mesajı bu istekleri tek tek yazıyor; flow'un başına eklenen bir `mock` satırı yanıtı belirliyor. `mock from=` yine son yanıtı veriyor, ama önceki yanıtları farklı olan istekleri artık belirtiyor.
 - `appdyno test merge`, bir shard bütün dosyalarını çalıştırmadan durduysa ya da bir dosyayı hiçbir shard çalıştırmadıysa artık başarısız oluyor; önceden ikisi de geçiyordu. Shard'ı eski bir sürüm kaydettiyse karar `PASS, but may be incomplete` olarak yazılıyor. Yarıda kesilen bir çalıştırma, `run.json` dosyasına FAIL kararını ve kalan dosyaları yazıyor.
+- Çalıştırma sayfası eksik, ölçümü sonuçsuz ya da `--fail-on-flaky` nedeniyle başarısız çalıştırmalar için artık "Hepsi geçti" demiyor; durumu ve nedenini yazıyor. Sayfa başlığı, JUnit ve karar artık aynı sonucu veriyor.
 
 ## 1.6.0 - 2026-12-19
 
