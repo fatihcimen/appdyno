@@ -331,7 +331,8 @@ describe.skipIf(!udid)('the network probe on a simulator', () => {
       har: join(dir, 'appdyno-network/capture.har'),
     });
     console.log(back.text);
-    expect(back.text).toMatch(/\n127\.0\.0\.1:\d+:\n {2}POST \/echo\?token 200/);
+    // by its number in the file, as `id` takes it
+    expect(back.text).toMatch(/\n127\.0\.0\.1:\d+:\n {2}0 POST \/echo\?token 200/);
     expect(back.text).toMatch(/^(\d+) of \1 from/);
   });
 
