@@ -58,13 +58,36 @@ NSString *MVNetworkKey(NSDictionary *e, NSUInteger at) {
   return [e[@"id"] isKindOfClass:NSNumber.class] ? [e[@"id"] stringValue] : @(at).stringValue;
 }
 
+/// A failure's reason in a row's few words: by the transport's number, else by the words a file or this tool gives it.
+/// One not known stands as it came, and the card and the search have each whole.
+static NSString *reason(NSDictionary *e) {
+  static const struct {
+    NSInteger code;
+    NSString *__unsafe_unretained words, *__unsafe_unretained says;
+  } known[] = {
+      {-1001, @"the request timed out", @"Timed out"},
+      {-1003, @"a server with the specified hostname could not be found", @"Server not found"},
+      {-1004, @"could not connect to the server", @"Could not connect"},
+      {-1005, @"the network connection was lost", @"Connection lost"},
+      {-1009, @"the internet connection appears to be offline", @"No internet connection"},
+      {-1200, @"an ssl error has occurred", @"No secure connection"},
+      {-999, @"cancelled", @"Cancelled"},
+      {0, @"the app ended before it did", @"The app ended first"},
+  };
+  NSString *error = e[@"error"];
+  NSInteger code = [e[@"code"] isKindOfClass:NSNumber.class] ? [e[@"code"] integerValue] : 0;
+  for (size_t i = 0; i < sizeof known / sizeof known[0]; i++)
+    if ((code && code == known[i].code) || [error.lowercaseString hasPrefix:known[i].words]) return MVWord(known[i].says);
+  return error;
+}
+
 NSString *MVNetworkAside(NSDictionary *e) {
   NSMutableArray<NSString *> *parts = [NSMutableArray array];
   // an operation names its request better than the query that carried it
   NSString *asked = [e[@"operation"] isKindOfClass:NSString.class] ? e[@"operation"] : e[@"apart"];
   if ([asked isKindOfClass:NSString.class] && asked.length) [parts addObject:asked];
   if ([e[@"graphqlErrors"] boolValue]) [parts addObject:MVWord(@"GraphQL errors")];
-  if ([e[@"error"] isKindOfClass:NSString.class] && [e[@"error"] length] && ![e[@"status"] integerValue] && !endedHere(e)) [parts addObject:e[@"error"]];
+  if ([e[@"error"] isKindOfClass:NSString.class] && [e[@"error"] length] && ![e[@"status"] integerValue] && !endedHere(e)) [parts addObject:reason(e)];
   return parts.count ? [parts componentsJoinedByString:@" · "] : nil;
 }
 
@@ -152,6 +175,7 @@ MVRow *MVNetworkRow(NSDictionary *e, NSUInteger at) {
     if (word.length) [finds addObjectsFromArray:@[word, MVInTurkish(word)]];
   if ([e[@"graphqlErrors"] boolValue]) [finds addObjectsFromArray:@[@"GraphQL errors", MVInTurkish(@"GraphQL errors")]];
   if (row.aside) [finds addObject:row.aside];
+  if (row.bad && [e[@"error"] isKindOfClass:NSString.class]) [finds addObject:e[@"error"]];
   row.finds = [finds componentsJoinedByString:@" "];
   // what a screen reader says of the row: how it stands in words, as its mark is no word
   NSMutableArray<NSString *> *says = [NSMutableArray arrayWithObject:row.title];

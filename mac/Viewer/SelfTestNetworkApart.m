@@ -91,7 +91,17 @@ void MVCheckNetworkApart(MVNetworkPane *pane) {
   MVCheck(@"apart: a query's differing value and an operation stand after the path", [rows[@"2"].aside isEqual:@"market=34"] && [rows[@"3"].aside isEqual:@"market=06"] && [rows[@"5"].aside isEqual:@"GetCart"], [NSString stringWithFormat:@"%@ | %@ | %@", rows[@"2"].aside, rows[@"3"].aside, rows[@"5"].aside]);
   MVRow *wrong = rows[@"15"];
   MVCheck(@"apart: a GraphQL answer's errors are marked beside its 200, said to a screen reader, and not counted as failed", [wrong.aside isEqual:[@"GetCart · " stringByAppendingString:errors]] && [wrong.code isEqual:@"200"] && wrong.symbol.length && !wrong.bad && [wrong.says containsString:errors] && pane.filter.failed == 1, [NSString stringWithFormat:@"%@ | %@ | %@ | %lu", wrong.aside, wrong.symbol, wrong.says, (unsigned long)pane.filter.failed]);
-  MVCheck(@"apart: one that never had an answer says why where the others say what they asked", [rows[@"16"].aside isEqual:@"The request timed out."], rows[@"16"].aside);
+  NSDictionary *late = rows[@"16"].entry;
+  NSMutableArray<NSString *> *why = [NSMutableArray array];
+  for (NSNumber *turkish in @[@NO, @YES]) {
+    MVTestTurkish(turkish.boolValue);
+    for (NSDictionary *one in @[late, with(late, @{@"error": @"Ein Fehler",
+                                                   @"code": @-1009}),
+                                with(late, @{@"error": @"socket hang up"})]) [why addObject:MVNetworkRow(one, 0).aside ?: @""];
+  }
+  MVTestTurkish(NO);
+  MVCheck(@"apart: one that never had an answer says why in a few words where the others say what they asked, by the transport's number or its words, in Turkish too; one not known as it came", [why isEqual:@[@"Timed out", @"No internet connection", @"socket hang up", @"Zaman aşımı", @"İnternet bağlantısı yok", @"socket hang up"]], [why componentsJoinedByString:@" | "]);
+  MVCheck(@"apart: the search and the card have the reason whole, as it came", [rows[@"16"].finds containsString:@"The request timed out."] && [rows[@"16"].detail containsString:@"The request timed out."], rows[@"16"].finds);
   NSMutableArray<NSString *> *types = [NSMutableArray array];
   for (NSInteger at = 0; at < list.tableView.numberOfRows; at++) [types addObject:((MVNetworkCell *)[list.tableView viewAtColumn:[list.tableView columnWithIdentifier:@"type"] row:at makeIfNecessary:YES]).words];
   MVCheck(@"apart: each answer's type stands in its column with no request opened", [types isEqual:(@[@"json", @"json", @"json", @"json", @"json", @""])], [types componentsJoinedByString:@"|"]);

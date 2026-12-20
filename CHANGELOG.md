@@ -19,7 +19,7 @@
 - The Network filter now also searches headers and bodies in an open HAR file or a stopped capture, so an error code or a trace ID finds its request. The row says where it matched, and the window shows how many requests match. **Clear Filter** restores the list.
 - Requests of a capture stopped in the Network window can now be copied as cURL, `fetch` or URLSession. Previously, copying required an active capture.
 - The Network window now hides credentials quoted in the reason a request failed.
-- Network rows now tell requests of one path apart: the query values that differ, the GraphQL operation and its errors, or the reason no answer came. The Type column fills in for a HAR file without opening each request.
+- Network rows now tell requests of one path apart: the query values that differ, the GraphQL operation and its errors, or a short reason why no answer came, such as a timeout. The Type column fills in for a HAR file without opening each request.
 - The Network window now says when an open HAR file is cut short.
 - **Compare** in the Network window now sets two requests side by side: each field that differs, when each was made, how much longer one took, and how many headers changed. Its button appears over the list when two requests are selected. The comparison used to be partly in English in the Turkish window.
 - Comparing two requests no longer says that nothing differs when only part of a body was saved, in the Network window or in `read` with `diff`. It says which body was not compared whole.

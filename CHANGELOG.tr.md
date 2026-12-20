@@ -19,7 +19,7 @@
 - Ağ filtresi artık açık bir HAR dosyasının ya da durdurulmuş bir yakalamanın başlıklarında ve gövdelerinde de arıyor; hata kodu ya da trace ID'si ile istek bulunabiliyor. Satır nerede eşleştiğini, pencere kaç isteğin eşleştiğini gösteriyor. **Filtreyi Temizle** listeyi geri getiriyor.
 - Ağ penceresinde durdurulan bir yakalamanın istekleri artık cURL, `fetch` ya da URLSession olarak kopyalanabiliyor. Önceden kopyalamak için etkin bir yakalama gerekiyordu.
 - Ağ penceresi, bir isteğin başarısızlık nedeninde geçen kimlik bilgilerini artık gizliyor.
-- Ağ listesindeki satırlar aynı yola giden istekleri artık ayırıyor: sorgunun farklı değerleri, GraphQL işlemi ve hataları ya da yanıtın neden gelmediği satırda yazıyor. HAR dosyalarında Tür sütunu, istekler tek tek açılmadan doluyor.
+- Ağ listesindeki satırlar aynı yola giden istekleri artık ayırıyor: sorgunun farklı değerleri, GraphQL işlemi ve hataları ya da yanıtın neden gelmediği, örneğin zaman aşımı, satırda kısaca yazıyor. HAR dosyalarında Tür sütunu, istekler tek tek açılmadan doluyor.
 - Ağ penceresi, açılan HAR dosyası yarım kalmışsa bunu artık belirtiyor.
 - Ağ penceresindeki **Karşılaştır** artık iki isteği yan yana gösteriyor: farklı olan her alan, isteklerin saatleri, aralarındaki süre farkı ve değişen başlık sayısı. Düğmesi, iki istek seçilince listenin üzerinde çıkıyor. Önceden karşılaştırmanın bir bölümü Türkçe pencerede de İngilizceydi.
 - İki istek karşılaştırılırken bir gövdenin yalnızca bir bölümü kayıtlıysa artık "fark yok" denmiyor; hangi gövdenin bütün olarak karşılaştırılmadığı yazıyor. Bu, `diff` ile `read` için de geçerli.

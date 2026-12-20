@@ -39,6 +39,15 @@ const MVWordRow MVWordTableNetwork[] = {
     {"Edit and Repeat", "Düzenle ve Yinele"},
     {"Send Again", "Yeniden Gönder"},
     {"This Mac sends it, so its session and cookies may not be the device's.", "İsteği bu Mac gönderir; oturumu ve çerezleri cihazdakiyle aynı olmayabilir."},
+    // why a request had no answer, in its row's few words: its card has the system's own
+    {"Timed out", "Zaman aşımı"},
+    {"Server not found", "Sunucu bulunamadı"},
+    {"Could not connect", "Bağlanılamadı"},
+    {"Connection lost", "Bağlantı koptu"},
+    {"No internet connection", "İnternet bağlantısı yok"},
+    {"No secure connection", "Güvenli bağlantı kurulamadı"},
+    {"Cancelled", "İptal edildi"},
+    {"The app ended first", "Uygulama önce kapandı"},
     {"Sent again from this Mac", "Bu Mac'ten yeniden gönderildi"},
     // a request a rule's set= changed on its way, and what of the rule it could not set, in the op's words
     {"Changed by a rule", "Bir kural değiştirdi"},

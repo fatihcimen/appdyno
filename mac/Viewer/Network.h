@@ -92,8 +92,6 @@ NSString *MVNetworkRuleSentence(NSDictionary *rule);
 @property(nonatomic, copy, nullable) NSString *aside;
 /// Words its server sent where the window's own stand, which the column may cut as it cuts an address.
 @property(nonatomic) BOOL theirs;
-/// Its aside holds the system's own reason a request failed, said in the system's language whatever the window's.
-@property(nonatomic) BOOL content;
 @end
 
 /// The Network window's requests, a row to each, in columns a person sorts by: the same few calls a list takes, so that
