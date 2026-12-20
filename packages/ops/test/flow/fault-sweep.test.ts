@@ -142,6 +142,7 @@ describe('a fault sweep', () => {
       asked('https://api.test/v1/items/7', 2),
       asked('https://api.test/v1/me', 3),
       asked('https://api.test/v1/own', 3, { status: 204, how: 'mocked' }),
+      asked('https://api.test/v1/logo.png', 4),
     ];
     at.probe.details = {
       0: { requestHeaders: {}, responseHeaders: { 'content-type': 'application/vnd.api+json' } },
@@ -169,11 +170,21 @@ describe('a fault sweep', () => {
     expect(lines.find((l) => l.startsWith('sweeping'))).toMatch(
       /^sweeping 1 file: 2 endpoints × 4 faults, 8 more goes, at least \d+s at the clean go's pace; 1 more past the budget of 2 a file, which --fault-budget raises$/,
     );
+    // which it takes and which it leaves, with why, before the first go
+    const plan = lines.findIndex((l) => l.startsWith('sweeping'));
+    expect(lines.slice(plan + 1, plan + 5)).toEqual([
+      '  a.flow: GET api.test/v1/items, GET api.test/v1/items/{id}',
+      '  a.flow: not swept, past the budget: GET api.test/v1/me',
+      '  a.flow: not swept, a rule answered it: GET api.test/v1/own',
+      '  a.flow: not swept, a picture: GET api.test/v1/logo.png',
+    ]);
     // what the rest may take, once the first is done, and what they all took
     const said = lines.filter((l) => /^ {2}about |^swept /.test(l));
     expect(said).toEqual([
       expect.stringMatching(/^ {2}about \d+s more for the 7 goes left, at the first go's pace$/),
-      expect.stringMatching(/^swept 8 goes in \d+s$/),
+      expect.stringMatching(
+        /^swept 8 goes in \d+s; past the budget, and not swept: GET api\.test\/v1\/me$/,
+      ),
     ]);
     expect(lines.indexOf(said[0] ?? '')).toBe(lines.findIndex((l) => l.includes('a.flow@500')) + 1);
     const labels = r.record.cases.map((c) => c.label);
@@ -311,6 +322,34 @@ describe('a fault sweep', () => {
     await callerOf(ctx)('capture_network', { action: 'stop' }).catch(() => undefined);
     return { r, lines };
   };
+
+  it('fails a file whose requests it could not read, as that is no file with nothing to sweep', async () => {
+    at.device = new KeepingApp();
+    Object.assign(at.device, { network: at.probe });
+    at.flowFile('assert text=Load');
+    at.probe.read = () => Promise.reject(new Error('the probe did not answer'));
+    const { r, lines } = await ran();
+    expect(r.passed).toBe(false);
+    expect(lines).toContain(
+      '  FAIL a.flow: its clean go passed, and the requests it made could not be read, so no fault was tried: the probe did not answer',
+    );
+  });
+
+  it('says what a file called where none of it can be swept, which fails nothing', async () => {
+    at.flowFile('mock api.test/v1/own status=204');
+    at.probe.entries = [
+      asked('https://api.test/v1/own', 1, { status: 204, how: 'mocked' }),
+      asked('https://api.test/v1/feed', 2, { inFlight: true }),
+      { ...asked('https://api.test/v1/me', 3), error: 'connection reset' },
+    ];
+    const { r, lines } = await ran();
+    expect(r.passed).toBe(true);
+    expect(lines).toContain(
+      "  a.flow: not swept, as its clean go called no server's own endpoint that ended",
+    );
+    expect(lines).toContain('  a.flow: not swept, still open: GET api.test/v1/feed');
+    expect(lines).toContain('  a.flow: not swept, failed in the clean go: GET api.test/v1/me');
+  });
 
   it('tells what a fault shows from what its screen always held, in the words of the app', async () => {
     const app = new KeepingApp();

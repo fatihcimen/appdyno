@@ -21,6 +21,7 @@ import { addressOf, startOf, stepOfAction, tieByTime, tiesOf } from '../network-
 import type { Session } from '../session.js';
 import { ToolError } from '../tool.js';
 import { judged, linesOf, type Judged } from './fault-judge.js';
+import { leftOut, named } from './fault-scope.js';
 import { countedOf } from './lane.js';
 import type { FlowRunner, ReplayOptions } from './runner.js';
 import { fileRunner, type Around, type FileOptions, type FileRun } from './test-file.js';
@@ -165,7 +166,10 @@ const sentBy = (e: Endpoint, kind: Fault) =>
         ? 'failed as with no network'
         : `no answer: held ${TIMEOUT_HOLD_MS / 1_000} s at least, then timed out`;
 
-/** The endpoints the clean go called, past the request `after`, by the capture its run started or found. */
+/**
+ * The endpoints the clean go called, past the request `after`, by the capture its run started or found, and what it
+ * called besides. Its requests not read is an error, as a file that called nothing to sweep reads the same without it.
+ */
 async function calledBy(
   ctx: ServerContext,
   s: Session,
@@ -175,19 +179,25 @@ async function calledBy(
 ) {
   const { serial } = s.device;
   const c = captures.read(serial);
-  const read = c?.handle ? await readCapture(s, c, true).catch(() => undefined) : undefined;
-  if (!c || !read) return { endpoints: [], more: 0 };
+  const unread = (why: string) =>
+    new ToolError(
+      `its clean go passed, and the requests it made could not be read, so no fault was tried: ${why}`,
+      'AGENT_UNAVAILABLE',
+      'run it again; capture_network list says whether a capture runs',
+    );
+  if (!c?.handle) throw unread('no capture ran at its end');
+  const read = await readCapture(s, c, true).catch((e: unknown) => {
+    throw unread((e as Error).message);
+  });
+  if (!read) throw unread("another appdyno server keeps this device's capture");
   tieByTime(serial, c.since, read.entries);
   const began = new Map(
     tiesOf(serial)
       .filter((t) => t.since === c.since)
       .flatMap((t) => t.requests.map((r) => [r.id, t.began] as const)),
   );
-  const all = endpointsOf(
-    read.entries.filter((e) => (e.id ?? -1) > (after ?? -1)),
-    began,
-    spans,
-  );
+  const own = read.entries.filter((e) => (e.id ?? -1) > (after ?? -1));
+  const all = endpointsOf(own, began, spans);
   const detail = networkAnswers(ctx).detailOf(s, c);
   const endpoints = await Promise.all(
     all.slice(0, budget).map(async ({ id, ...e }): Promise<Endpoint> => {
@@ -198,7 +208,11 @@ async function calledBy(
       return type ? { ...e, type } : e;
     }),
   );
-  return { endpoints, more: Math.max(0, all.length - budget) };
+  return {
+    endpoints,
+    past: all.slice(budget).map((e) => e.key),
+    left: leftOut(own, new Set(all.map((e) => e.key))),
+  };
 }
 
 /** A file whose clean go passed, as the sweep keeps it until its goes run. */
@@ -209,7 +223,10 @@ type Learned = {
   clean: RunResult;
   had: readonly string[];
   endpoints: Endpoint[];
-  more: number;
+  /** Those it called past the budget. */
+  past: string[];
+  /** What it called that no sweep takes, a line each reason. */
+  left: string[];
 };
 
 /** A judgement as a line says it. */
@@ -233,9 +250,9 @@ export function faultSweep(
 ) {
   let learned: Learned[] = [];
   /** The goes the plan said, how many are done, and when the first began: what the rest may take, said once. */
-  let pace: { goes: number; done: number; began: number } | undefined;
-  /** Why a file that ran is not swept, by its label: a retry that passed takes its out. */
-  const unswept = new Map<string, string>();
+  let pace: { goes: number; done: number; began: number; past: string[] } | undefined;
+  /** Why a file that ran is not swept, by its label, and what it called: a retry that passed takes its out. */
+  const unswept = new Map<string, { why: string; left: string[] }>();
   return {
     learn:
       (s: Session, file: string, label: string): Around =>
@@ -263,12 +280,15 @@ export function faultSweep(
         });
         const ms = Date.now() - t0;
         if (!clean.passed) {
-          unswept.set(label, 'its clean go failed');
+          unswept.set(label, { why: 'its clean go failed', left: [] });
           return clean;
         }
         const seen = await calledBy(ctx, s, from?.(), spans, o.budget);
         if (seen.endpoints.length === 0)
-          unswept.set(label, "its clean go called no server's own endpoint");
+          unswept.set(label, {
+            why: "its clean go called no server's own endpoint that ended",
+            left: seen.left,
+          });
         else {
           unswept.delete(label);
           learned.push({ file, label, ms, clean, had: [...had], ...seen });
@@ -279,18 +299,29 @@ export function faultSweep(
     items(device: string): (RunItem & { fault: FaultItem })[] {
       const now = learned;
       learned = [];
-      for (const [label, why] of unswept) log(`  ${label}: not swept, as ${why}`);
+      for (const [label, { why, left }] of unswept) {
+        log(`  ${label}: not swept, as ${why}`);
+        for (const line of left) log(`  ${label}: not swept, ${line}`);
+      }
       unswept.clear();
       if (now.length === 0) return [];
       const endpoints = now.reduce((n, l) => n + l.endpoints.length, 0);
       const goes = endpoints * FAULTS.length;
       // the clean go's time, its start's included, is the least a go takes: one that fails waits on its step besides
       const ms = now.reduce((n, l) => n + l.ms * l.endpoints.length * FAULTS.length, 0);
-      const more = now.reduce((n, l) => n + l.more, 0);
+      const past = now.flatMap((l) => l.past);
       log(
-        `sweeping ${now.length} ${now.length === 1 ? 'file' : 'files'}: ${endpoints} ${endpoints === 1 ? 'endpoint' : 'endpoints'} × ${FAULTS.length} faults, ${goes} more goes, at least ${took(ms)} at the clean ${now.length === 1 ? "go's" : "goes'"} pace${more > 0 ? `; ${more} more past the budget of ${o.budget} a file, which --fault-budget raises` : ''}`,
+        `sweeping ${now.length} ${now.length === 1 ? 'file' : 'files'}: ${endpoints} ${endpoints === 1 ? 'endpoint' : 'endpoints'} × ${FAULTS.length} faults, ${goes} more goes, at least ${took(ms)} at the clean ${now.length === 1 ? "go's" : "goes'"} pace${past.length > 0 ? `; ${past.length} more past the budget of ${o.budget} a file, which --fault-budget raises` : ''}`,
       );
-      pace = { goes, done: 0, began: Date.now() };
+      for (const l of now) {
+        log(`  ${l.label}: ${named(l.endpoints.map((e) => e.key))}`);
+        for (const line of [
+          ...(l.past.length ? [`past the budget: ${named(l.past)}`] : []),
+          ...l.left,
+        ])
+          log(`  ${l.label}: not swept, ${line}`);
+      }
+      pace = { goes, done: 0, began: Date.now(), past: [...new Set(past)] };
       return now.flatMap((l) =>
         l.endpoints.flatMap((endpoint) =>
           FAULTS.map((kind) => {
@@ -346,14 +377,17 @@ export function faultSweep(
           `  ${broken ? 'BROKEN' : j.outcome === 'not run' ? 'NOT RUN' : 'ok'} ${label}: ${saidOf(j)}`,
         );
         if (pace) {
-          const { goes, began } = pace;
+          const { goes, began, past } = pace;
           const left = goes - ++pace.done;
           const ms = Date.now() - began;
           if (pace.done === 1 && left > 0)
             log(
               `  about ${took(ms * left)} more for the ${left} ${left === 1 ? 'go' : 'goes'} left, at the first go's pace`,
             );
-          if (left === 0) log(`swept ${goes} goes in ${took(ms)}`);
+          if (left === 0)
+            log(
+              `swept ${goes} goes in ${took(ms)}${past.length ? `; past the budget, and not swept: ${named(past)}` : ''}`,
+            );
         }
         // a go that could not run keeps its own failure: the sweep could not judge it
         if (!result) return { ...ran, fault };
