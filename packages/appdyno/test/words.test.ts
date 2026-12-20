@@ -41,7 +41,7 @@ import {
   SAVED_WHERE,
 } from '@appdyno/hub';
 import { doctorSaid, TRIED } from '../src/hub-services.js';
-import { KEPT_IN_ENGLISH, REPLACED_IN_TURKISH } from './turkish-terms.js';
+import { KEPT_IN_ENGLISH, REPLACED_IN_TURKISH, TURKISH_HEADINGS } from './turkish-terms.js';
 
 const viewer = join(import.meta.dirname, '../../../mac/Viewer');
 const source = (file: string) => readFileSync(join(viewer, file), 'utf8');
@@ -100,12 +100,15 @@ describe('the table of words', () => {
 
   it('keeps in Turkish the terms the docs keep in English, as CONTRIBUTING lists them', () => {
     const said = (text: string, term: string) => new RegExp(`\\b${term}`, 'i').test(text);
+    const headings = rows.filter((r) => TURKISH_HEADINGS.has(r.en));
+    expect(new Map(headings.map((r) => [r.en, r.tr]))).toEqual(TURKISH_HEADINGS);
+    const held = rows.filter((r) => !headings.includes(r));
     expect(
-      rows
+      held
         .filter((r) => KEPT_IN_ENGLISH.some((term) => said(r.en, term) && !said(r.tr, term)))
         .map((r) => r.en),
     ).toEqual([]);
-    expect(rows.filter((r) => REPLACED_IN_TURKISH.test(r.tr)).map((r) => r.tr)).toEqual([]);
+    expect(held.filter((r) => REPLACED_IN_TURKISH.test(r.tr)).map((r) => r.tr)).toEqual([]);
   });
 
   it('writes Turkish with all its letters', () => {
