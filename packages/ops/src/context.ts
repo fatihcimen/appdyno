@@ -3,6 +3,8 @@ import { join, parse } from 'node:path';
 import {
   DeviceQueue,
   kindOf,
+  listAll,
+  noneListed,
   readState,
   reportProgress,
   stateDir,
@@ -132,9 +134,11 @@ export class ServerContext {
       );
   }
 
-  /** The devices of every provider. */
+  /** The devices of every driver that could list them: a refusal only where none is listed and a driver could not say. */
   async devices() {
-    return (await Promise.all(this.providers.map((p) => p.list()))).flat();
+    const { listed, failed } = await listAll(this.providers);
+    if (!listed.length && failed.length) throw noneListed(failed);
+    return listed;
   }
 
   /** What stands in the way of driving a listed device, and its fix; a read that fails says nothing. */
@@ -404,11 +408,12 @@ export class ServerContext {
   async defaultSerial(): Promise<string> {
     if (this.selected) return this.selected;
     if (isPoolName(this.options.device)) return this.holdings.pooled(this.options.device, false);
-    const ready = (await this.devices().catch(refused)).filter(
-      (d) => d.ready && this.allowed(d.serial),
-    );
+    const { listed, failed } = await listAll(this.providers).catch(refused);
+    const ready = listed.filter((d) => d.ready && this.allowed(d.serial));
     const [only, other] = ready;
     if (only && !other) return only.serial;
+    if (failed.length && !listed.some((d) => this.allowed(d.serial)))
+      return refused(noneListed(failed));
     if (!only)
       throw new ToolError(
         'no connected device this server may drive (list_devices)',

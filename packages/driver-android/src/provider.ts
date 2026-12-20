@@ -13,7 +13,7 @@ import { queryTrace } from './perf/perfetto.js';
 import { linuxChecks } from './linux-checks.js';
 import { traceProcessorCheck } from './tools.js';
 import { wirelessCheck } from './wireless.js';
-import { kindOf, must, run } from '@appdyno/core';
+import { kindOf, must, run, unlisted } from '@appdyno/core';
 
 /**
  * What this machine (and, with `serial`, that device) needs: adb, the agent build; on the device the agent
@@ -65,7 +65,17 @@ export async function androidChecks(adb: Adb, serial?: string): Promise<Check[]>
     });
   }
   checks.push(traceProcessorCheck());
-  const listed = await adb.devices().catch(() => []);
+  const listed = await adb.devices().catch((e: unknown) => {
+    checks.push({
+      name: 'adb server',
+      ok: false,
+      warn: true,
+      blocks: true,
+      detail: saidWhole(e),
+      fix: (e as DeviceError).hint ?? 'run `adb devices` in a terminal: it says why',
+    });
+    return [];
+  });
   checks.push(
     await wirelessCheck(
       adb,
@@ -85,7 +95,7 @@ export async function androidChecks(adb: Adb, serial?: string): Promise<Check[]>
       }),
     });
   if (!serial) return checks;
-  const dev = (await adb.devices()).find((d) => d.serial === serial);
+  const dev = listed.find((d) => d.serial === serial);
   if (dev?.state !== 'device') {
     checks.push({
       name: `device ${serial}`,
@@ -214,7 +224,18 @@ async function adbTools(adb: Adb): Promise<Record<string, string>> {
 /** A Mac set up for iOS alone has no adb, which is no failure of the list. */
 const noAdbNoDevices = (e: unknown): never[] => {
   if (e instanceof DeviceError && e.code === 'UNSUPPORTED') return [];
-  throw e;
+  throw unlisted('Android devices', e, 'run `adb devices` in a terminal: it says why', 'adb: ');
+};
+
+/** All a failed list said, on one line: a person who asks doctor is after why. */
+const saidWhole = (e: unknown) => {
+  const { cause, message } = e as Error;
+  const said = typeof cause === 'string' ? cause : cause instanceof Error ? cause.message : message;
+  return said
+    .trim()
+    .split(/\s*\n\s*/)
+    .join(' | ')
+    .slice(0, 1_000);
 };
 
 export function androidProvider(

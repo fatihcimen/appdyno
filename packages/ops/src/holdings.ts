@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
+import { listAll } from '@appdyno/core';
 import { markClaim, release } from './claims.js';
 import type { ServerContext } from './context.js';
 import { deviceNamed } from './device-names.js';
@@ -148,9 +149,11 @@ export class Holdings {
   async reach(said: string): Promise<string> {
     const serial = this.heldSerial(said);
     if (serial) return serial;
-    const listed = await this.ctx.devices().catch(refused);
-    if (!listed.some((d) => d.serial === said)) throw this.notHeld(said);
-    return said;
+    const { listed, unread } = await listAll(this.ctx.providers).catch(refused);
+    if (listed.some((d) => d.serial === said)) return said;
+    const why = unread(said);
+    if (why) return refused(why);
+    throw this.notHeld(said);
   }
 
   /** First uses one after another: two sent at once are counted against the most a session holds one at a time. */

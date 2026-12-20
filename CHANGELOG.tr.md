@@ -32,6 +32,9 @@
 - Denetçi artık her zaman panelin adını, cihazı ve yayının durumunu gösteriyor. Önceden birden çok görünümü olan sekmelerde ad yazmıyordu.
 - Yansıtmanın kare hızı artık bu adla yazıyor, uygulamanın kare hızıyla karışmıyor.
 - Performans paneli, ölçümün hangi uygulamayı yeniden başlatacağını artık düğmelerin üzerinde yazıyor. **Akışı Ölç…** de flow'u sorarken bunu belirtiyor.
+- adb ya da simulator servisi çalışmadığında `list_devices` artık bütünüyle başarısız olmuyor. Diğer platformun cihazlarını listeliyor, eksiklerin nedenini ve ne yapılacağını yazıyor. `appdyno devices` ve menü çubuğu önceden boş liste gösteriyordu; artık nedenini söylüyorlar. Listelenecek başka cihaz yoksa `appdyno devices` 1 ile çıkıyor.
+- adb çalışmazken hub'ın kenar çubuğu ve `appdyno mirror --all --watch` simulator'ları artık izlemeyi sürdürüyor; önceden ikisi de duruyordu. Simulator servisi kısa süre yanıt vermediğinde kullandığınız simulator hub'da açık kalıyor, kapattığınız pencere de yeniden açılmıyor.
+- `appdyno doctor`, adb sunucusu başlamadığında ya da simulator'lar listelenemediğinde bunu artık aracın verdiği yanıtla birlikte yazıyor.
 - Pencereler ve rapor sayfaları artık açık ve koyu görünümde nötre yakın zeminler kullanıyor; yazıların arkasındaki renk azaldı.
 
 ## 1.6.0 - 2026-12-19

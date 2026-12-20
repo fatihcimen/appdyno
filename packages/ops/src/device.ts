@@ -2,8 +2,10 @@ import {
   hostCan,
   kindOf,
   lastCallText,
+  listAll,
   must,
   needsMac,
+  noneListed,
   osName,
   poolDevices,
   LYING,
@@ -25,7 +27,7 @@ import { endLocation, fixLocation, locationNow, placeOf } from './location-fixed
 import { readCondition, setCondition, turning } from './settings.js';
 import type { Session } from './session.js';
 import { Read } from './step-schemas.js';
-import { ACT, defineOp, definePart, READ, reply, ToolError } from './tool.js';
+import { ACT, defineOp, definePart, READ, refused, reply, ToolError } from './tool.js';
 
 /** Shapes, a quarter turn each, in the order of a phone's own rotations, which a tablet wide as it stands has at others. */
 
@@ -144,9 +146,8 @@ export function deviceOps(ctx: ServerContext, { info, changing, afterChange }: A
           };
         };
         // each driver's blocks are read once that driver has listed, not once the slowest has
-        const devices = (
-          await Promise.all(ctx.providers.map(async (p) => Promise.all((await p.list()).map(row))))
-        ).flat();
+        const { listed: devices, failed } = await listAll(ctx.providers, row).catch(refused);
+        if (!devices.length && failed.length) return refused(noneListed(failed));
         const lines =
           devices.length > 0
             ? devices.map(
@@ -160,7 +161,8 @@ export function deviceOps(ctx: ServerContext, { info, changing, afterChange }: A
               ];
         // elsewhere than a Mac no iOS device is listed, and the answer says why, once
         const elsewhere = hostCan('iOS') ? [] : [needsMac('iOS')];
-        return reply([...lines, ...elsewhere].join('\n'), { devices });
+        const unread = failed.map((f) => `${f.message}${f.hint ? ` (fix: ${f.hint})` : ''}`);
+        return reply([...lines, ...unread, ...elsewhere].join('\n'), { devices });
       },
     }),
     defineOp({

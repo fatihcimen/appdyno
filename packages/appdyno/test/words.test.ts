@@ -271,6 +271,15 @@ describe('the table of words', () => {
       'Shaken: the reading is back',
       'the Android emulator is not installed',
       "Android Studio's SDK Manager installs it, under SDK Tools",
+      // a driver that could not list: what it lists, which the menu bar says alone, why, and what to do
+      'Android devices could not be listed',
+      'Simulators could not be listed',
+      'iPhones could not be listed',
+      "adb's server did not start",
+      'run `adb start-server` in a terminal: it says why',
+      'run `adb devices` in a terminal: it says why',
+      'run `xcrun simctl list devices` in a terminal: it says why',
+      'restart this Mac: its USB service lists the iPhones on a cable',
     ];
     expect(said.filter((w) => !known(w))).toEqual([]);
   });

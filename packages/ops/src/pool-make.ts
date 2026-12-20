@@ -6,6 +6,7 @@ import {
   changePool,
   exclusively,
   holder,
+  listAll,
   must,
   noteInAnswer,
   poolDevices,
@@ -43,7 +44,11 @@ const kept = (ctx: ServerContext, d: PoolDevice) => !!virtualOf(ctx, d.platform)
  * runs its AVD, where the driver says what runs: once it ends, another emulator may start on its port.
  */
 export async function upIn(ctx: ServerContext, of: PoolDevice[]) {
-  const up = new Set((await ctx.devices()).flatMap((d) => (d.ready ? [d.serial] : [])));
+  const { listed: all, unread } = await listAll(ctx.providers);
+  // read as down while its driver cannot say, an instance that keeps nothing would be forgotten as it runs
+  const why = of.map((d) => unread(d.serial)).find((e) => e);
+  if (why) throw why;
+  const up = new Set(all.flatMap((d) => (d.ready ? [d.serial] : [])));
   const listed = of.filter((d) => up.has(d.serial));
   if (listed.every((d) => kept(ctx, d) || !virtualOf(ctx, d.platform))) return listed;
   const runs = new Map(

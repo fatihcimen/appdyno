@@ -1,11 +1,12 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DeviceError } from '@appdyno/protocol';
 import { describe, expect, it } from 'vitest';
 import { Adb } from '../src/adb.js';
 import type { AdbDevice } from '../src/adb-wire.js';
-import { androidNeed, androidProvider } from '../src/provider.js';
+import { androidChecks, androidNeed, androidProvider } from '../src/provider.js';
 
 const withAdb = (devices: Adb['devices']) => androidProvider({ devices } as Adb);
 
@@ -22,6 +23,38 @@ describe('the devices of a Mac', () => {
       return Promise.reject(new DeviceError('DEVICE_GONE', 'the adb server went away'));
     }).list();
     await expect(list).rejects.toThrow(/went away/);
+  });
+
+  it('a server that does not start is said in a sentence with what to do, its log left to doctor', async () => {
+    // a stand-in adb that says what the real one did where its server could not listen
+    const log = [
+      '* daemon not running; starting now at tcp:5037',
+      "ADB server didn't ACK",
+      'Full server startup log: /tmp/adb.501.log',
+      'could not install *smartsocket* listener: Operation not permitted',
+      '* failed to start daemon',
+    ];
+    const bin = join(mkdtempSync(join(tmpdir(), 'appdyno-adb-')), 'adb');
+    const lines = log.map((l) => `echo "${l}" >&2`).join('\n');
+    writeFileSync(
+      bin,
+      `#!/bin/sh\n[ "$1" = version ] && echo 'Version 37' && exit 0\n${lines}\nexit 1\n`,
+    );
+    chmodSync(bin, 0o755);
+    const port = await new Promise<number>((r) => {
+      const s = createServer().listen(0, '127.0.0.1', () => {
+        const at = (s.address() as { port: number }).port;
+        s.close(() => r(at));
+      });
+    });
+    const adb = new Adb({ bin, port });
+    await expect(androidProvider(adb).list()).rejects.toMatchObject({
+      message: "Android devices could not be listed: adb's server did not start",
+      hint: 'run `adb start-server` in a terminal: it says why',
+    });
+    const check = (await androidChecks(adb)).find((c) => c.name === 'adb server');
+    expect(check).toMatchObject({ ok: false, warn: true });
+    expect(check?.detail).toContain('could not install *smartsocket* listener');
   });
 
   it('only a device adb calls `device` can be driven', async () => {

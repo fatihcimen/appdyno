@@ -14,7 +14,7 @@ import {
   takeOffPath,
   update,
 } from '@appdyno/cli';
-import { run, type DeviceProvider } from '@appdyno/core';
+import { listAll, run, type DeviceProvider } from '@appdyno/core';
 import {
   Adb,
   emulatorBin,
@@ -102,18 +102,37 @@ export async function toolsCommand(args: string[], err: (line: string) => void):
   return 0;
 }
 
-/** `devices`: a line each, or for the menu bar what it lists, whether adb is here at all, and an emulator. */
-export async function devicesCommand(args: string[], providers: DeviceProvider[]) {
+/**
+ * `devices`: a line each, or for the menu bar what it lists, whether adb is here at all, and an emulator. A driver that
+ * could not list is said on stderr, and with nothing listed beside it the list is no answer: it exits 1.
+ */
+export async function devicesCommand(
+  args: string[],
+  providers: DeviceProvider[],
+  err: (line: string) => void,
+) {
   const { values } = parseArgs({ args, options: COMMANDS.devices.flags });
-  const found = (await Promise.all(providers.map((p) => p.list().catch(() => [])))).flat();
+  const { listed: found, failed } = await listAll(providers);
+  for (const { message, hint } of failed) {
+    err(message);
+    if (hint) err(`     fix: ${hint}`);
+  }
   if (values.json) {
     const adb = await run(new Adb().bin, ['version']).then(
       () => true,
       () => false,
     );
-    out(JSON.stringify({ devices: found, adb, emulator: existsSync(emulatorBin()) }));
+    const why = failed.map(({ message, hint }) => ({ said: message, ...(hint && { fix: hint }) }));
+    out(
+      JSON.stringify({
+        devices: found,
+        adb,
+        emulator: existsSync(emulatorBin()),
+        ...(why.length > 0 && { failed: why }),
+      }),
+    );
   } else for (const d of found) out(`${d.serial}\t${d.state}\t${d.model ?? ''}`);
-  return 0;
+  return !found.length && failed.length ? 1 : 0;
 }
 
 /** `path`: only the app has a command to put there. */

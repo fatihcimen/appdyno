@@ -1,3 +1,4 @@
+import { listAll } from '@appdyno/core';
 import { POOL_PREFIX, poolStatus, type ServerContext } from '@appdyno/ops';
 
 /**
@@ -20,7 +21,8 @@ export async function hubPool(ctx: ServerContext) {
           : [],
       ),
     ),
-    ctx.devices(),
+    // a driver that could not list leaves what the others can copy and run
+    listAll(ctx.providers).then((all) => all.listed),
   ]);
   const virtual = found.flat();
   const ours = new Set(status.devices.map((d) => d.serial));

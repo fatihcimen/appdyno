@@ -1,3 +1,4 @@
+import { listAll, type ListedDevice } from '@appdyno/core';
 import { deviceNamed, FOCUS_SIGNAL, type ServerContext } from '@appdyno/ops';
 import { type MirrorRun, Parent } from './parent.js';
 
@@ -21,10 +22,10 @@ export async function runMirrors(ctx: ServerContext, o: MirrorRun): Promise<numb
         if (refusals.get(serial) !== why) o.log(`${serial}: ${why}`);
         refusals.set(serial, why);
       });
-  const ready = async () =>
-    (await ctx.devices()).filter((d) => d.ready && ctx.allowed(d.serial)).map((d) => d.serial);
+  const readyOf = (all: ListedDevice[]) =>
+    all.filter((d) => d.ready && ctx.allowed(d.serial)).map((d) => d.serial);
   const serials = o.all
-    ? await ready()
+    ? readyOf(await ctx.devices())
     : o.serials.length
       ? o.serials
       : [await ctx.defaultSerial()];
@@ -42,9 +43,12 @@ export async function runMirrors(ctx: ServerContext, o: MirrorRun): Promise<numb
   const known = new Set(serials);
   const watcher = watching
     ? setInterval(() => {
-        void ready()
-          .then(async (now) => {
-            for (const serial of known) if (!now.includes(serial)) known.delete(serial);
+        void listAll(ctx.providers)
+          .then(async ({ listed, unread }) => {
+            const now = readyOf(listed);
+            // one whose own driver could not say has not gone, and another driver's failure keeps none here
+            for (const serial of known)
+              if (!now.includes(serial) && !unread(serial)) known.delete(serial);
             for (const serial of now) {
               if (known.has(serial) || parent.sessions.has(serial)) continue;
               if (parent.sessions.size >= o.max || parent.stopping) break;

@@ -32,6 +32,9 @@
 - The Inspector always shows its pane's name, the device and the state of the stream. Tabs with more than one view used to show no name.
 - The frame rate of the mirror is now called that, and no longer reads as the app's.
 - The Performance pane now says above its buttons which app a measure restarts. **Measure Journey…** says it too, when it asks for the flow.
+- `list_devices` no longer fails as a whole when adb or the simulator service does. It lists the other platform's devices and says why the rest are missing, with one thing to do. `appdyno devices` and the menu bar used to show an empty list instead; they now say why, and `appdyno devices` exits 1 where nothing else is listed.
+- While adb fails, the hub's sidebar and `appdyno mirror --all --watch` now keep following the simulators; both used to stand still. When the simulator service fails for a moment, a simulator in use stays open in the hub, and a window you closed is not opened again.
+- `appdyno doctor` now says when adb's server does not start or simulators cannot be listed, with what the tool said.
 - Windows and report pages now stand on near neutral surfaces, with less colour behind text, in light and dark.
 
 ## 1.6.0 - 2026-12-19

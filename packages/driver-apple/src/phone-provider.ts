@@ -1,4 +1,4 @@
-import { deviceState, type Check, type DeviceProvider, type Need } from '@appdyno/core';
+import { deviceState, unlisted, type Check, type DeviceProvider, type Need } from '@appdyno/core';
 import { z } from 'zod';
 import { Devicectl, phoneFacts } from './devicectl.js';
 import { iphoneGuide } from './guide.js';
@@ -9,6 +9,8 @@ import type { GivenSigning } from './signing.js';
 import { xcodeTools } from './simctl.js';
 import { listPhones, sameUdid, type UsbAttach } from './usbmux.js';
 import { pairedPhones } from './wifi-paired.js';
+
+const USBMUX_FIX = 'restart this Mac: its USB service lists the iPhones on a cable';
 
 /** The runner's deployment target. */
 const RUNNER_MIN_IOS = 17;
@@ -101,7 +103,7 @@ export function iphoneProvider(
     /** What a phone needs before it is driven, read from it. */
     readiness?: (udid: string) => Promise<Check[]>;
   } = {
-    phones: () => listPhones().catch(() => []),
+    phones: listPhones,
     paired: pairedPhones,
   },
   /** What signs the runner for the phones opened here, in place of what the environment names. */
@@ -119,7 +121,9 @@ export function iphoneProvider(
   const readiness = connected.readiness ?? ((udid) => phoneReadiness(new Devicectl(udid)));
   return {
     list: async () => {
-      const attached = await connected.phones();
+      const attached = await connected.phones().catch((e: unknown) => {
+        throw unlisted('iPhones', e, USBMUX_FIX, '');
+      });
       const phones = attached.map((p) => p.udid);
       return [
         ...(await Promise.all(
@@ -151,7 +155,8 @@ export function iphoneProvider(
     handles: (serial) => PHONE_ID.test(serial),
     need: async ({ serial, state }) => {
       if (state === 'network') return undefined;
-      const plugIn = (await connected.phones()).find((p) => sameUdid(p.udid, serial));
+      const plugged = await connected.phones().catch(() => []);
+      const plugIn = plugged.find((p) => sameUdid(p.udid, serial));
       return usbPhoneNeed(serial, plugIn?.deviceId, devicectl(serial));
     },
     guide: iphoneGuide,

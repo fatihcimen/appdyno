@@ -23,6 +23,11 @@ export const NOT_READY: [RegExp, string, string][] = [
   ],
 ];
 
+/** Whether this Mac has no Xcode in use at all, as one set up for Android alone. */
+export const noXcode = (e: unknown) =>
+  e instanceof DeviceError &&
+  (e.message === NOT_READY[0]?.[1] || /invalid active developer path|\bENOENT\b/.test(e.message));
+
 /**
  * Each of these fails every simulator alike, so a list that met one is no empty list: said as that. Undefined for
  * anything else.

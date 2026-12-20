@@ -352,7 +352,7 @@ async function main(): Promise<number> {
       return 0;
     }
     case 'devices':
-      return devicesCommand(rest, providers());
+      return devicesCommand(rest, providers(), err);
     case 'path':
       return pathCommand(rest, root, err);
     case 'tools':

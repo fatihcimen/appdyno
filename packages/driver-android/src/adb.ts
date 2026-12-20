@@ -302,8 +302,7 @@ export class Adb {
       this.started ??= this.run(['start-server'], 30_000)
         .then(() => undefined)
         .finally(() => (this.started = undefined));
-      await this.started;
-      return this.dial();
+      return await this.started.then(() => this.dial()).catch(serverDown);
     }
   }
 
@@ -318,6 +317,19 @@ export class Adb {
       s.once('error', reject);
     });
   }
+}
+
+/** adb's server that did not start, in a sentence: the log it wrote instead is the cause, for doctor to say. */
+function serverDown(e: unknown): never {
+  const known = e instanceof DeviceError ? e : undefined;
+  // no adb at all, or a call its client gave up, is no failure of the server
+  if (known?.code === 'UNSUPPORTED' || known?.code === 'CANCELLED') throw e;
+  throw new DeviceError(
+    known?.code ?? 'INTERNAL',
+    "adb's server did not start",
+    'run `adb start-server` in a terminal: it says why',
+    { cause: known?.cause ?? e },
+  );
 }
 
 function defaultAdb(): string {

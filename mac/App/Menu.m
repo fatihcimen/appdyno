@@ -61,6 +61,8 @@ static void Ask(NSArray<NSString *> *words, void (^done)(int code, NSString *sai
   NSTask *_hub;
   BOOL _behind;
   NSArray<NSDictionary *> *_devices;
+  /// Why each list that could not be read was not, with what to do.
+  NSArray<NSDictionary *> *_failed;
   BOOL _noAdb, _noEmulator;
   /// The release offered now, which is all an Install from the window may install, and what was said of it.
   NSString *_update;
@@ -307,6 +309,7 @@ static void Ask(NSArray<NSString *> *words, void (^done)(int code, NSString *sai
     NSData *data = [last dataUsingEncoding:NSUTF8StringEncoding];
     NSDictionary *read = data ? [NSJSONSerialization JSONObjectWithData:data options:0 error:NULL] : nil;
     self->_devices = read[@"devices"] ?: @[];
+    self->_failed = read[@"failed"];
     self->_noAdb = ![read[@"adb"] boolValue];
     self->_noEmulator = [read[@"emulator"] isEqual:@NO];
     done();
@@ -330,7 +333,15 @@ static void Ask(NSArray<NSString *> *words, void (^done)(int code, NSString *sai
   [menu removeAllItems];
   [self add:@"Open Hub" to:menu action:@selector(openHub)];
   [menu addItem:NSMenuItem.separatorItem];
-  if (!_devices.count) [menu addItemWithTitle:MVWord(_devices ? @"No devices" : @"Looking for devices…") action:nil keyEquivalent:@""];
+  // none is there only where every list was read: one that was not says so, with why under the pointer
+  if (!_devices.count && !_failed.count) [menu addItemWithTitle:MVWord(_devices ? @"No devices" : @"Looking for devices…") action:nil keyEquivalent:@""];
+  for (NSDictionary *one in _failed) {
+    NSString *said = one[@"said"], *fix = MVCapitalized(MVWord(one[@"fix"] ?: @""));
+    NSRange colon = [said rangeOfString:@": "];
+    NSString *head = colon.location == NSNotFound ? said : [said substringToIndex:colon.location];
+    NSString *why = colon.location == NSNotFound ? @"" : [MVCapitalized(MVWord([said substringFromIndex:NSMaxRange(colon)])) stringByAppendingString:@"\n"];
+    [menu addItemWithTitle:MVWord(head) action:nil keyEquivalent:@""].toolTip = [why stringByAppendingString:fix];
+  }
   for (NSDictionary *device in _devices) {
     NSString *name = device[@"model"] ?: device[@"serial"];
     NSMenuItem *item = [menu addItemWithTitle:name action:@selector(openDevice:) keyEquivalent:@""];

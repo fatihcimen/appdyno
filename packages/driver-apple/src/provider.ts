@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { run, stateDir, type Check, type DeviceProvider } from '@appdyno/core';
+import { run, stateDir, unlisted, type Check, type DeviceProvider } from '@appdyno/core';
 import { firstLaunchCheck } from './first-launch.js';
 import { IosSimulatorDevice } from './simulator.js';
 import { Simulators } from './simulators.js';
@@ -15,6 +15,7 @@ import { WatchSimulatorDevice } from './sim-watch.js';
 import { queryTraceFile } from './trace.js';
 import { listPhones } from './usbmux.js';
 import { PHONE_ID } from './phone-provider.js';
+import { noXcode } from './xcode-said.js';
 
 const RUNNER_NOT_BUILT =
   "at first use a simulator's is fetched or built, and an iPhone's built (a few minutes); or now: appdyno ios build";
@@ -88,12 +89,18 @@ export async function directChecks(udid: string, direct = new DirectSim(udid)): 
   ];
 }
 
-/** Booted simulators (none when Xcode is missing). */
-const bootedSimulators = (): Promise<Simulator[]> =>
-  new Simctl()
-    .list()
-    .then((l) => l.filter((d) => d.state === 'Booted'))
-    .catch(() => []);
+/** What `list` gives, and none where Xcode is missing: a Mac set up for Android alone has no simulator to list. */
+export const listedOrNone = (list: () => Promise<Simulator[]>) => () =>
+  list().catch((e: unknown) => {
+    if (noXcode(e)) return [];
+    throw e;
+  });
+
+const bootedSimulators = listedOrNone(async () =>
+  (await new Simctl().list()).filter((d) => d.state === 'Booted'),
+);
+
+const SIMCTL_FIX = 'run `xcrun simctl list devices` in a terminal: it says why';
 
 /** Booted simulators. Xcode's checks, which iPhones stand on too, are this driver's: it is the first of the two. */
 export function simulatorProvider(
@@ -103,7 +110,11 @@ export function simulatorProvider(
   return {
     // a lean one is said so, as launchd's own store has it, in words that cost no field of their own
     list: async () =>
-      (await booted()).map((d) => ({
+      (
+        await booted().catch((e: unknown) => {
+          throw unlisted('Simulators', e, SIMCTL_FIX, 'simctl list: ');
+        })
+      ).map((d) => ({
         serial: d.udid,
         state: 'booted',
         ready: true,
@@ -118,11 +129,23 @@ export function simulatorProvider(
         : new IosSimulatorDevice(serial, undefined, undefined, opts),
     doctor: async (serial) => [
       ...(await iosChecks()),
-      ...(await booted()).map((s) => ({
-        name: `simulator ${s.udid}`,
-        ok: true,
-        detail: `${s.name}, booted`,
-      })),
+      ...(await booted().then(
+        (all) =>
+          all.map((s) => ({
+            name: `simulator ${s.udid}`,
+            ok: true,
+            detail: `${s.name}, booted`,
+          })),
+        (e: unknown) => [
+          {
+            name: 'simulators',
+            ok: false,
+            warn: true,
+            detail: (e as Error).message,
+            fix: (e as { hint?: string }).hint ?? SIMCTL_FIX,
+          },
+        ],
+      )),
       // a named simulator only: the helpers run inside it
       ...(serial ? await directChecks(serial) : []),
     ],

@@ -1,12 +1,13 @@
 import type {
   DeviceHardware,
+  ListedDevice,
   Need,
   Startable,
   ViewerOrder,
   VirtualCatalog,
   VirtualDevices,
 } from '@appdyno/core';
-import { clientCalls, NEEDS, promptTried, sleep } from '@appdyno/core';
+import { clientCalls, listAll, NEEDS, promptTried, sleep } from '@appdyno/core';
 import type { Platform } from '@appdyno/protocol';
 import { checkCreate, holder, liveMirrors, type ServerContext } from '@appdyno/ops';
 
@@ -125,6 +126,7 @@ export async function hubDevices(
         : [],
     ),
   ),
+  connected: Promise<ListedDevice[]> = listAll(ctx.providers).then((all) => all.listed),
 ): Promise<HubDevice[]> {
   // what stands in the hub's own room is the hub's
   const mirrored = new Set(
@@ -133,7 +135,7 @@ export async function hubDevices(
       .map((m) => m.serial),
   );
   // each list is a tool of its own, asked at once
-  const [startable, listed] = await Promise.all([lists, ctx.devices()]);
+  const [startable, listed] = await Promise.all([lists, connected]);
   const virtual: HubDevice[] = startable.flatMap(({ driver, found }) =>
     found.map((d) => ({
       id: d.id,
@@ -217,6 +219,7 @@ export async function hubChoices(ctx: ServerContext, kind: string) {
 export class HubList {
   private readonly known = new Map<string, DeviceHardware | undefined>();
   private told = '';
+  private listed: ListedDevice[] = [];
   private readonly names = new Map<string, string>();
   private readonly kinds = new Map<string, HubDevice['kind']>();
   private readonly asking = new Map<VirtualDevices, Promise<Listed>>();
@@ -272,7 +275,12 @@ export class HubList {
           const problem = found.length ? undefined : await this.emptyBecause(driver);
           return { driver, found, ...(problem && { problem }) };
         },
-        (e: unknown) => ({ driver, found: [], problem: problemOf(e) }),
+        // what it found last stands beside why it cannot say now: a device in use would leave its room for a moment's failure
+        (e: unknown) => ({
+          driver,
+          found: this.answered.get(driver)?.found ?? [],
+          problem: problemOf(e),
+        }),
       );
       this.asking.set(driver, asking);
     }
@@ -298,11 +306,17 @@ export class HubList {
     this.told = '';
   }
 
+  /** What each driver lists, or listed last where it cannot say: a phone it did not see has not been unplugged. */
+  private async connected() {
+    const { listed, unread } = await listAll(this.ctx.providers);
+    return (this.listed = [...listed, ...this.listed.filter((d) => unread(d.serial))]);
+  }
+
   async refresh() {
     const lists = Promise.all(
       this.ctx.providers.flatMap(({ virtual }) => (virtual ? [this.listOf(virtual)] : [])),
     );
-    const devices = await hubDevices(this.ctx, this.hardware, lists);
+    const devices = await hubDevices(this.ctx, this.hardware, lists, this.connected());
     const kinds: HubKind[] = (await lists).map(({ driver, problem, waiting }) => ({
       kind: driver.kind,
       ...(problem && { problem }),
