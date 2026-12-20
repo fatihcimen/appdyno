@@ -1,6 +1,5 @@
 import {
   APP_SETTINGS,
-  heldElsewhere,
   LANGUAGE_AT_START,
   SETTINGS,
   type Device,
@@ -18,29 +17,13 @@ import {
   type Session,
 } from '@appdyno/ops';
 import { certificateNow } from './window-certificate.js';
+import { changedRow, switchOf, SWITCHES, wasHere } from './window-changed.js';
 
 /** What a phone's way to this Mac may go through: its Wi-Fi, adb over Wi-Fi, a proxy between. */
 const CUTS: readonly string[] = ['wifi', 'airplane', 'mobile_data', 'proxy'];
 export const CUTS_WHY =
   'On a phone, this could cut its connection to this Mac. Change it on the phone.';
 const EVENTS: readonly DeviceEvent[] = ['biometric', 'call', 'sms'];
-const SWITCHES: readonly string[] = [
-  'dark_mode',
-  'reduce_motion',
-  'increase_contrast',
-  'bold_text',
-  'reduce_transparency',
-  'animations',
-  'voiceover',
-  'airplane',
-  'wifi',
-  'mobile_data',
-  'status_bar',
-  'show_borders',
-  'standby',
-  'doze',
-  'battery_saver',
-];
 /** Why a row read in an iPhone's Settings app stands unread: that read drives the app, as a person's hands would. */
 export const IN_SETTINGS_WHY =
   'On an iPhone, appdyno reads this in its Settings app, which it opens only when an agent asks.';
@@ -51,22 +34,6 @@ const ROWS = SETTINGS.filter((n) => !APP_SETTINGS.includes(n));
  * core of a Mac busy, the hub's window among what waited.
  */
 const READS_AT_ONCE = 4;
-
-/**
- * A switch as it stands, where it reads as one: `default (now on)` is on, and Android's animations read as three scales,
- * reduce motion being all three still. None where it reads otherwise.
- */
-export function switchOf(name: string, value: string) {
-  // `off (now IDLE)` is off, with its state of the moment after it
-  const head = /^(on|off) \(/.exec(value)?.[1];
-  const now = head ?? /\(now (\w+)\)$/.exec(value)?.[1] ?? value;
-  if (now === 'on' || now === 'off') return now === 'on';
-  const scales = now.split(',');
-  if (scales.length !== 3) return undefined;
-  // a scale never set is `null`, the system's own 1
-  const still = scales.every((x) => Number(x) === 0);
-  return name === 'reduce_motion' ? still : !still;
-}
 
 /**
  * Why a device cannot change a condition, in a person's words: a driver says it to whoever calls its tool, and here that
@@ -248,19 +215,6 @@ export function conditionSends(
   tell: (name: string, m: Record<string, unknown>) => void,
 ) {
   const phone = !device.virtual;
-  /** What a restore here would put back: what this process, a command line or a process now gone changed. */
-  const changed = (name: string) => {
-    const held = conditions.read(device.serial)?.[name];
-    return held && !heldElsewhere(held.owner) ? held : undefined;
-  };
-  /** What a changed row goes back to, a switch as on or off. */
-  const changedRow = (name: string) => {
-    const was = changed(name)?.was;
-    if (was === undefined) return {};
-    const on = SWITCHES.includes(name) ? switchOf(name, was) : undefined;
-    return { changed: true, was: on === undefined ? was : on ? 'on' : 'off' };
-  };
-
   /**
    * What the device reads of a condition. A simulator's and an emulator's are read by simctl, devicectl and adb, which
    * need no session: its opening starts the device's helper or agent, 1 to 9 s on a busy Mac, and the iOS runner, built
@@ -283,7 +237,7 @@ export function conditionSends(
   /** A condition's row: as `read` says it where an op just read it back, else as the device reads it now. */
   const row = async (name: SettingName, read?: string) => {
     const also = {
-      ...changedRow(name),
+      ...changedRow(device.serial, name),
       ...(phone && CUTS.includes(name) && { why: CUTS_WHY }),
     };
     const settings = device.settings;
@@ -337,7 +291,10 @@ export function conditionSends(
     return read.filter(Boolean);
   };
   /** A location has nothing to read: only whether one fixed here is written down to go back. */
-  const location = () => ({ name: 'location', ...(changed('location') && { changed: true }) });
+  const location = () => ({
+    name: 'location',
+    ...(wasHere(device.serial, 'location') !== undefined && { changed: true }),
+  });
 
   return {
     deviceList: async () => {

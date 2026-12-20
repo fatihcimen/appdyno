@@ -18,7 +18,8 @@ import { answerOf, followDevice } from '../src/follow.js';
 import { windowSends } from '../src/window-sends.js';
 import { Adb, AndroidDevice } from '@appdyno/driver-android';
 import { IosPhoneDevice, IosSimulatorDevice } from '@appdyno/driver-apple';
-import { CUTS_WHY, noneOfIt, personal, STARTS_AGAIN, switchOf } from '../src/window-conditions.js';
+import { CUTS_WHY, noneOfIt, personal, STARTS_AGAIN } from '../src/window-conditions.js';
+import { switchOf } from '../src/window-changed.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 
 /** A device that reads back what was set, and refuses what its platform has not got. */

@@ -201,6 +201,13 @@ async function readOrShut(
   }
 }
 
+/** The apps' data as the device reads it, where it can. */
+function dataOf(device: Device): AppData {
+  const own = device.apps.data;
+  if (!own) throw new Error(DATA_SAY.unsupported);
+  return own;
+}
+
 /**
  * A window's Data pane: the files, preferences and databases of the app it shows, the app in front where it is a
  * person's own, read as `transfer_files` reads them and hidden as an agent is given them until the person asks for
@@ -218,10 +225,8 @@ export function windowData(
    */
   o: { recording(): boolean; measuring(): boolean; latest?: () => Screen | undefined },
 ) {
-  /** The app the pane shows: chosen as it shows, and kept while that app stops for a write. */
-  let app: string | undefined;
-  /** Its name, as a person knows it, where the device gives one. */
-  let appName: string | undefined;
+  /** The app the pane shows: chosen as it shows, and kept while that app stops for a write; and its name, if it has one. */
+  let app: string | undefined, appName: string | undefined;
   const groups = appGroups(() => data());
   const owner = (pkg: string) => ({ app: pkg, ...(appName && { appName }), ...groups.told() });
   let real = false;
@@ -235,11 +240,11 @@ export function windowData(
   const shown = (key: string, value: string) =>
     real || !hiddenPref(policy, key, value) ? cut(value) : '•••';
 
-  const data = (): AppData => {
-    const own = device.apps.data;
-    if (!own) throw new Error(DATA_SAY.unsupported);
-    return own;
+  const refused = (e: unknown) => {
+    tell({ ok: false, text: e instanceof Error ? e.message : String(e) });
   };
+
+  const data = () => dataOf(device);
 
   /** The app in front where it is a person's own, else the one shown before, and the App Group asked for. */
   const choose = async (group?: string) => {
@@ -312,10 +317,7 @@ export function windowData(
   };
   const screens = settledScreens(
     o.latest,
-    () =>
-      void read(shownPart, true).catch((e: unknown) => {
-        tell({ ok: false, text: e instanceof Error ? e.message : String(e) });
-      }),
+    () => void read(shownPart, true).catch(refused),
     () => reading || o.recording() || o.measuring(),
   );
 
@@ -400,9 +402,7 @@ export function windowData(
       if (watched && !m.on) real = false;
       if (watched) screens.on(m.on);
       const done = watched ? (m.on ? read('files') : Promise.resolve()) : act?.(m);
-      void done?.catch((e: unknown) => {
-        tell({ ok: false, text: e instanceof Error ? e.message : String(e) });
-      });
+      void done?.catch(refused);
       return true;
     },
 

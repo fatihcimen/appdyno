@@ -6,6 +6,8 @@ NS_ASSUME_NONNULL_BEGIN
 /// The Design pane and the compare bar, in a window kept behind, on the sign-up frame of the repo's tests.
 void MVCheckDesign(void);
 void MVCheckDesignBar(MVWindow *window);
+/// A row whose words wrap anew as the Inspector's edge is dragged.
+void MVCheckDesignWraps(void);
 /// The parent's answer of that frame compared with the screen, with `more` differences besides its own four, and the
 /// frame's picture where one is given.
 NSDictionary *MVDesignSaid(NSUInteger more, NSString *_Nullable picture);

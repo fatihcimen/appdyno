@@ -97,6 +97,19 @@ function assertion(screen: Screen, e: ScreenElement): { step: FlowStep; aim: Aim
   return { step: stepOf('assert', aim, check), aim };
 }
 
+/** What the last audit found of an element's contrast, where it was of this screen. */
+function contrastOf(o: InspectPort, audit: Audit | undefined, screen: Screen, e: ScreenElement) {
+  if (o.recording()) return { contrast: [], contrastNote: NOT_WHILE_RECORDING };
+  const read = audit?.screen.hash === screen.hash ? audit : undefined;
+  const types: readonly string[] = o.device.platformScreen.contrastAudits;
+  // the findings, not what the device measured: a text the rules pass is no issue here either
+  const found = read?.scan?.issues.filter((f) => types.includes(f.type) && isOf(f, e)) ?? [];
+  return {
+    contrast: found.map(pointerWords),
+    ...(!read?.scan && { contrastNote: read?.why ?? 'Reading contrast' }),
+  };
+}
+
 /** The element under a person's pointer, by what a tool reads and what a tap there would write. No read of its own. */
 export function windowInspector(o: InspectPort) {
   let audit: Audit | undefined;
@@ -113,7 +126,6 @@ export function windowInspector(o: InspectPort) {
   let standard: Standard = STANDARDS[0];
   let held = false;
 
-  const contrastTypes = (): readonly string[] => o.device.platformScreen.contrastAudits;
   const reading = () => !!audit && !audit.scan && !audit.why;
   const judge = windowScans(o);
 
@@ -183,19 +195,6 @@ export function windowInspector(o: InspectPort) {
     check(screen);
   };
 
-  const words = (screen: Screen, e: ScreenElement) => {
-    if (o.recording()) return { contrast: [], contrastNote: NOT_WHILE_RECORDING };
-    const read = audit?.screen.hash === screen.hash ? audit : undefined;
-    // the findings, not what the device measured: a text the rules pass is no issue here either
-    return {
-      contrast:
-        read?.scan?.issues
-          .filter((f) => contrastTypes().includes(f.type) && isOf(f, e))
-          .map(pointerWords) ?? [],
-      ...(!read?.scan && { contrastNote: read?.why ?? 'Reading contrast' }),
-    };
-  };
-
   function hover(at: { x: number; y: number }) {
     last = at;
     clearTimeout(resting);
@@ -225,7 +224,7 @@ export function windowInspector(o: InspectPort) {
         w: e.rect.width / size.w,
         h: e.rect.height / size.h,
       },
-      ...words(screen, e),
+      ...contrastOf(o, audit, screen, e),
     });
   }
 
