@@ -1,4 +1,5 @@
-// A device's window before its first picture: a card from the first, with a way out once it takes long.
+// A device's window before its first picture, and what it says of the stream: a card from the first, with a way out once
+// it takes long; the Inspector's name, its device and the stream's state in a line; and the rate named for the mirror's.
 #import "Place.h"
 #import "SelfTest.h"
 #import "SelfTestDesign.h"
@@ -71,6 +72,27 @@ static void checkCard(void) {
   MVCheck(@"connecting: the card it began with stays over an empty bezel, and goes as a picture is drawn", [bezel isEqual:first] && !over, [NSString stringWithFormat:@"%@ | %@", bezel, over]);
 }
 
+static void checkHead(void) {
+  MVWindow *window = windowOf(@{@"state": @"connecting", @"title": @"Connecting"});
+  [window openInspector:YES];
+  MVInspector *inspector = window.inspector;
+  NSMutableArray<NSString *> *wrong = [NSMutableArray array];
+  for (NSNumber *pane in @[@(MVPanePerf), @(MVPaneAccessibility), @(MVPaneDevice), @(MVPaneFlow)]) {
+    [inspector showPane:pane.integerValue];
+    MVPump(0.05);
+    NSTextField *name = [inspector valueForKey:@"_paneName"];
+    if (name.hidden || ![name.stringValue isEqual:MVWord(MVTabTitle(MVTabOf(pane.integerValue)))]) [wrong addObject:[NSString stringWithFormat:@"%@: %@", pane, name.hidden ? @"hidden" : name.stringValue]];
+  }
+  MVCheck(@"inspector: each pane stands under its tab's name, one with segments too", !wrong.count, [wrong componentsJoinedByString:@"; "]);
+  NSTextField *of = (NSTextField *)MVViewNamed(inspector, @"inspectorOf");
+  NSString *connecting = of.stringValue;
+  [window setStatus:@{@"state": @"live"}];
+  NSString *live = of.stringValue;
+  [window.nsWindow orderOut:nil];
+  MVCheck(@"inspector: it names the device it reads and how its stream stands, as that changes", [connecting isEqual:[@"iPhone 17 Pro Max · " stringByAppendingString:MVWord(@"Connecting")]] && [live isEqual:[@"iPhone 17 Pro Max · " stringByAppendingString:MVWord(@"Live")]], [NSString stringWithFormat:@"%@ | %@", connecting, live]);
+}
+
 void MVCheckConnecting(void) {
   checkCard();
+  checkHead();
 }

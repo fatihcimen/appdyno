@@ -337,6 +337,8 @@ NSMenu *MVInspectorMenu(SEL action);
 @property(nonatomic, weak, nullable) id<MVStaged> of;
 /// The device's name as its window says it, for a window of a pane's own.
 @property(nonatomic, copy, nullable) NSString *deviceName;
+/// How the device's stream stands, as its window's bar says it.
+- (void)sayState:(NSString *)state;
 /// The Network pane's own window, where it was made: it is made as it is first opened.
 @property(nonatomic, readonly, nullable) NSWindow *networkWindow;
 @property(nonatomic, readonly) MVPerfPane *perf;

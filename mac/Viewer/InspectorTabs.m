@@ -5,24 +5,22 @@
 #import "Words.h"
 #import <Carbon/Carbon.h>
 
-static const double kTabHigh = 26, kTabRound = 6, kSegmentsInset = 16, kToolRoom = 36;
+static const double kTabHigh = 26, kTabRound = 6, kSegmentsInset = 16;
 
 /// Each tab: the name a click finds it by, its name and symbol, and the panes it holds, the first shown first; a tab of
-/// one pane has no segments. Room is left for a third segment. `tool`: a pane of it has a Refresh at the end of the line
-/// its segments stand in.
+/// one pane has no segments. Room is left for a third segment.
 static const struct {
   const char *identifier, *title, *symbol;
   NSInteger panes[3];
   const char *segments[3];
-  BOOL tool;
 } kTabs[MVTabs] = {
-    {"tabPerformance", "Performance", "gauge.with.dots.needle.67percent", {MVPanePerf, -1, -1}, {NULL}, NO},
-    {"tabNetwork", "Network", "network", {MVPaneNetwork, -1, -1}, {NULL}, NO},
-    {"tabLogs", "Logs", "text.alignleft", {MVPaneLogs, -1, -1}, {NULL}, NO},
-    {"tabData", "Data", "cylinder.split.1x2", {MVPaneData, -1, -1}, {NULL}, NO},
-    {"tabScreen", "Screen", "square.3.layers.3d", {MVPaneAccessibility, MVPaneViews, MVPaneDesign}, {"screenAccessibility", "screenViews", "screenDesign"}, YES},
-    {"tabDevice", "Device", "slider.horizontal.3", {MVPaneDevice, MVPaneApps, -1}, {"deviceSettings", "deviceApps"}, NO},
-    {"tabSteps", "Steps", "point.topleft.down.to.point.bottomright.curvepath", {MVPaneFlow, MVPaneActivity, -1}, {"stepsRecording", "stepsAIClient"}, NO},
+    {"tabPerformance", "Performance", "gauge.with.dots.needle.67percent", {MVPanePerf, -1, -1}, {NULL}},
+    {"tabNetwork", "Network", "network", {MVPaneNetwork, -1, -1}, {NULL}},
+    {"tabLogs", "Logs", "text.alignleft", {MVPaneLogs, -1, -1}, {NULL}},
+    {"tabData", "Data", "cylinder.split.1x2", {MVPaneData, -1, -1}, {NULL}},
+    {"tabScreen", "Screen", "square.3.layers.3d", {MVPaneAccessibility, MVPaneViews, MVPaneDesign}, {"screenAccessibility", "screenViews", "screenDesign"}},
+    {"tabDevice", "Device", "slider.horizontal.3", {MVPaneDevice, MVPaneApps, -1}, {"deviceSettings", "deviceApps"}},
+    {"tabSteps", "Steps", "point.topleft.down.to.point.bottomright.curvepath", {MVPaneFlow, MVPaneActivity, -1}, {"stepsRecording", "stepsAIClient"}},
 };
 
 /// A pane's name as its segment says it, and as View › Inspector does; one alone under its tab is the tab's name.
@@ -151,8 +149,8 @@ NSMenu *MVInspectorMenu(SEL action) {
   [self.window makeFirstResponder:_tabs[(NSUInteger)to]];
 }
 
-/// A tab's segments, made as it is first shown, or a pane of it placed, in the line of its name, which they stand in place
-/// of, with room left at their end for a pane's Refresh: a choice then only hides and shows them.
+/// A tab's segments, made as it is first shown, or a pane of it placed, under the lines of its name: a choice then only
+/// hides and shows them.
 - (nullable MVSegments *)segmentsOf:(NSInteger)tab {
   if (tab < 0 || panesIn(tab) < 2 || _segments[tab]) return tab < 0 ? nil : _segments[tab];
   NSMutableArray *names = [NSMutableArray array], *titles = [NSMutableArray array];
@@ -169,11 +167,12 @@ NSMenu *MVInspectorMenu(SEL action) {
   segments.translatesAutoresizingMaskIntoConstraints = NO;
   [self addSubview:segments];
   [NSLayoutConstraint activateConstraints:@[
-    [segments.centerYAnchor constraintEqualToAnchor:_paneName.centerYAnchor],
+    [segments.topAnchor constraintEqualToAnchor:_paneOf.bottomAnchor
+                                       constant:8],
     [segments.leadingAnchor constraintEqualToAnchor:self.leadingAnchor
                                            constant:kSegmentsInset],
     [segments.trailingAnchor constraintEqualToAnchor:self.trailingAnchor
-                                            constant:-kSegmentsInset - (kTabs[tab].tool ? kToolRoom : 0)],
+                                            constant:-kSegmentsInset],
   ]];
   _segments[tab] = segments;
   return segments;
@@ -183,9 +182,31 @@ NSMenu *MVInspectorMenu(SEL action) {
   [self showPane:_kept[sender.tag]];
 }
 
-/// What a pane stands under: its tab's segments, or the line of its name.
 - (NSView *)headOver:(NSInteger)pane {
-  return [self segmentsOf:MVTabOf(pane)] ?: _paneName;
+  return [self segmentsOf:MVTabOf(pane)] ?: _paneOf;
+}
+
+- (NSTextField *)makeOf {
+  NSTextField *line = MVContentText(@"", MVStyleSub);
+  line.identifier = @"inspectorOf";
+  line.textColor = MVQuietColor();
+  // a long name gives way, and how the stream stands stays in sight
+  line.lineBreakMode = NSLineBreakByTruncatingMiddle;
+  [line setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
+  return line;
+}
+
+- (void)sayState:(NSString *)state {
+  _state = [state copy];
+  [self sayOf];
+}
+
+- (void)sayOf {
+  NSMutableArray<NSString *> *says = [NSMutableArray array];
+  if (self.deviceName.length) [says addObject:self.deviceName];
+  if (_state.length) [says addObject:MVWord(_state)];
+  _paneOf.stringValue = [says componentsJoinedByString:@" · "];
+  _paneOf.toolTip = _paneOf.stringValue;
 }
 
 /// Its tab, its segment and its name say which pane is chosen, and the tab shows it again as it comes back.
@@ -206,7 +227,6 @@ NSMenu *MVInspectorMenu(SEL action) {
       if (kTabs[tab].panes[at] == pane) _segments[tab].chosen = at;
   }
   _paneName.stringValue = MVWord(MVTabTitle(chosen));
-  _paneName.hidden = panesIn(chosen) > 1;
   _kept[chosen] = pane;
   self.chosen = pane;
 }

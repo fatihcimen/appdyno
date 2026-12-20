@@ -49,6 +49,7 @@ static NSMutableArray<MVToolbar *> *keptIn(NSView *room) {
   [_frame setEdge:edge];
   [self showSide];
   _inspector.deviceName = _line.name;
+  [_inspector sayState:_line.state ?: @"Connecting"];
   if (_window.toolbar != _toolbar) return;
   _window.title = _line.name ?: @"";
   if (!_hosted) [self sayToPeers];

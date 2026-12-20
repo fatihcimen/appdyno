@@ -31,10 +31,10 @@ static void checkSegments(MVWindow *window) {
   NSView *segment = MVFindControl(window.inspector, @"screenViews"), *pane = [window.inspector madePane:MVPaneViews];
   NSTextField *name = [window.inspector valueForKey:@"_paneName"];
   NSRect over = [segment convertRect:segment.bounds toView:nil], under = [pane convertRect:pane.bounds toView:nil], line = [name convertRect:name.bounds toView:nil];
-  BOOL stands = !segment.isHiddenOrHasHiddenAncestor && name.hidden && fabs(NSMidY(line) - NSMidY(over)) < 1 && NSMinY(over) >= NSMaxY(under) && [name.stringValue isEqual:MVWord(@"Screen")];
+  BOOL stands = !segment.isHiddenOrHasHiddenAncestor && !name.hidden && NSMinY(line) >= NSMaxY(over) && NSMinY(over) >= NSMaxY(under) && [name.stringValue isEqual:MVWord(@"Screen")];
   [window showPane:MVPaneLogs];
   MVPump(0.1);
-  MVCheck(@"inspector: Screen's segments stand in the line of its name, in its place, over its pane, and Logs shows its name and no segments", stands && !name.hidden && segment.isHiddenOrHasHiddenAncestor && MVFindControl(window.inspector, @"deviceApps").isHiddenOrHasHiddenAncestor, NSStringFromRect(over));
+  MVCheck(@"inspector: Screen's segments stand under its name, over its pane, and Logs shows its name and no segments", stands && !name.hidden && segment.isHiddenOrHasHiddenAncestor && MVFindControl(window.inspector, @"deviceApps").isHiddenOrHasHiddenAncestor, NSStringFromRect(over));
 }
 
 static void checkTabs(void) {

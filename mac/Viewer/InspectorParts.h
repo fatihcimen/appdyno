@@ -6,7 +6,8 @@ NS_ASSUME_NONNULL_BEGIN
 @interface MVInspector () {
 @package
   NSArray<NSButton *> *_tabs;
-  NSTextField *_paneName;
+  NSTextField *_paneName, *_paneOf;
+  NSString *_state;
   /// Each tab's segments, where it holds more than one pane.
   MVSegments *_segments[MVTabs];
   /// The pane each tab shows as it is chosen: the one it showed last, in this window.
@@ -20,7 +21,10 @@ NS_ASSUME_NONNULL_BEGIN
 - (NSStackView *)makeTabs;
 /// Its tab, its segment and the line of its name say which pane is chosen, and the tab shows it again as it comes back.
 - (void)mark:(NSInteger)pane;
-/// What a pane stands under: its tab's segments, or the line of its name.
+/// The line under the pane's name: the device it reads, and how that one's stream stands.
+- (NSTextField *)makeOf;
+- (void)sayOf;
+/// What a pane stands under: its tab's segments, or the line of what it reads.
 - (NSView *)headOver:(NSInteger)pane;
 @end
 

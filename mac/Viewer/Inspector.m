@@ -45,7 +45,8 @@ static const double kTabsInset = 10, kInset = 16;
     NSStackView *row = [self makeTabs];
     NSView *rule = MVSeparator();
     _paneName = MVText(@"", MVStyleTitle);
-    for (NSView *part in @[row, rule, _paneName]) {
+    _paneOf = [self makeOf];
+    for (NSView *part in @[row, rule, _paneName, _paneOf]) {
       part.translatesAutoresizingMaskIntoConstraints = NO;
       [self addSubview:part];
     }
@@ -70,6 +71,10 @@ static const double kTabsInset = 10, kInset = 16;
                                          constant:kInset],
       [head.trailingAnchor constraintEqualToAnchor:self.trailingAnchor
                                           constant:-kInset],
+      [_paneOf.topAnchor constraintEqualToAnchor:head.bottomAnchor
+                                        constant:1],
+      [_paneOf.leadingAnchor constraintEqualToAnchor:head.leadingAnchor],
+      [_paneOf.trailingAnchor constraintEqualToAnchor:head.trailingAnchor],
     ]];
     [NSLayoutConstraint activateConstraints:rules];
     // the pane stands a pass after the Inspector: a device's room is its picture and its bar first, so that neither that
@@ -231,6 +236,7 @@ static const double kTabsInset = 10, kInset = 16;
 
 - (void)setDeviceName:(nullable NSString *)deviceName {
   _deviceName = [deviceName copy];
+  [self sayOf];
   [_send retitle];
 }
 

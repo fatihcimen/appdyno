@@ -413,7 +413,7 @@ void MVCheckNetworkViews(MVWindow *window, MVNetworkPane *pane, NSDictionary *pa
 void MVCheckNetworkHar(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent);
 /// What the window says and offers by where its list came from: a capture kept or not past its stop, and a HAR over one.
 void MVCheckNetworkSource(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent);
-/// Before the first picture: the card over the device, its way out once it takes long.
+/// Before the first picture: the card over the device, its way out once it takes long, and what the Inspector names.
 void MVCheckConnecting(void);
 /// How long a wait for a picture is long, for a check; 0 for the window's own.
 void MVTestSlowConnect(double seconds);

@@ -24,6 +24,7 @@
 - A request that timed out now shows how long it waited, in its row as in its details. The row used to show a dash.
 - With a request open in a narrow Network window, the list now gives its room to the path: the Type column steps aside and times are shown to the second. The stripes end with the last request.
 - A device's window no longer stays black while it connects. A card says so from the start, and after 8 seconds offers **Try Again**.
+- The Inspector always shows its pane's name, the device and the state of the stream. Tabs with more than one view used to show no name.
 
 ## 1.6.0 - 2026-12-19
 
