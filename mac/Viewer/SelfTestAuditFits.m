@@ -118,7 +118,64 @@ static void checkContrastFigures(void) {
   MVCheck(@"audit: a contrast is said in a person's figures, what it needs and its range in words, in either language", [said isEqual:(@[@"6.3:1 #54595D on #F3F3F2, needs 4.5:1; 2.5:1 to 6.4:1 over what is behind it", @"6.3:1, #F3F3F2 üzerinde #54595D, 4.5:1 gerekir; arkasındakine göre 2.5:1 ile 6.4:1 arası"])], [said componentsJoinedByString:@" | "]);
 }
 
+static NSButton *buttonIn(NSView *view, NSString *name) {
+  if ([view.identifier isEqual:name] && [view isKindOfClass:NSButton.class]) return (NSButton *)view;
+  for (NSView *under in view.subviews) {
+    NSButton *found = buttonIn(under, name);
+    if (found) return found;
+  }
+  return nil;
+}
+
+/// A screen that never stays the same, as with a clock on it: the pane says so, where it once waited for good without a
+/// word of why, with Check Now in sight; and over a check made before, when that was, with its findings kept and saved.
+static void checkRestless(void) {
+  NSMutableArray<NSString *> *said = [NSMutableArray array], *cut = [NSMutableArray array];
+  NSDictionary *moving = @{@"op": @"audit",
+                           @"state": @"moving",
+                           @"standard": @"wcag22-aa",
+                           @"issues": @[]};
+  BOOL pressed = YES, kept = YES;
+  for (NSNumber *turkish in @[@NO, @YES]) {
+    MVTestTurkish(turkish.boolValue);
+    MVAuditPane *pane = [[MVAuditPane alloc] initWithFrame:NSMakeRect(0, 0, 272, 900)];
+    NSMutableArray<NSDictionary *> *sent = [NSMutableArray array];
+    pane.onSend = ^(NSDictionary *m) {
+      [sent addObject:m];
+    };
+    NSButton *now = buttonIn(pane, @"auditNow");
+    BOOL hidden = now.isHiddenOrHasHiddenAncestor;
+    [pane show:moving];
+    [pane layoutSubtreeIfNeeded];
+    MVWordsCut(pane, pane, cut);
+    [said addObject:pane.said];
+    pressed = pressed && now && hidden && !now.isHiddenOrHasHiddenAncestor;
+    [now performClick:nil];
+    pressed = pressed && [sent.lastObject[@"name"] isEqual:@"auditAgain"];
+    NSMutableDictionary *ended = [MVAuditOf(2) mutableCopy];
+    ended[@"at"] = @1790000000000;
+    [pane show:ended];
+    pressed = pressed && now.isHiddenOrHasHiddenAncestor;
+    [pane show:moving];
+    [pane layoutSubtreeIfNeeded];
+    MVWordsCut(pane, pane, cut);
+    NSArray<NSString *> *lines = [pane.said componentsSeparatedByString:@"\n"];
+    [said addObject:lines.lastObject];
+    NSButton *export = buttonIn(pane, @"auditExport");
+    kept = kept && pane.rows.count == 3 && export.enabled && [lines.firstObject isEqual:@"WCAG 2.2 AA"] && !now.isHiddenOrHasHiddenAncestor;
+  }
+  MVTestTurkish(NO);
+  NSRegularExpression *clock = [NSRegularExpression regularExpressionWithPattern:@"[0-9]{1,2}[:.][0-9]{2}[:.][0-9]{2}( [AP]M)?" options:0 error:nil];
+  NSString *all = [said componentsJoinedByString:@" | "];
+  NSString *plain = [clock stringByReplacingMatchesInString:all options:0 range:NSMakeRange(0, all.length) withTemplate:@"T"];
+  MVCheck(@"audit: a screen that keeps changing is said as one, and so is when the findings shown were read", [plain isEqual:@"The screen keeps changing, so it is not checked by itself | Checked at T. The screen has kept changing since | Ekran sürekli değiştiği için kendiliğinden denetlenmiyor | T saatinde denetlendi. Ekran o zamandan beri değişiyor"], all);
+  MVCheck(@"audit: Check Now stands while the screen keeps changing, and only then", pressed, nil);
+  MVCheck(@"audit: the findings of the last check stay, and can be exported, while the screen keeps changing", kept, nil);
+  MVCheck(@"audit: nothing is cut where the screen keeps changing", !cut.count, [cut componentsJoinedByString:@", "]);
+}
+
 void MVCheckAuditFits(void) {
   checkAuditFits();
+  checkRestless();
   checkContrastFigures();
 }

@@ -5,6 +5,7 @@
 // marked on the device's picture, as the element under the pointer is, and said whole under the list: how sure, what is
 // wrong, where to look in the source and how to fix it.
 #import "AuditPane.h"
+#import "Activity.h"
 #import "RowCopy.h"
 #import "Words.h"
 
@@ -98,11 +99,16 @@ static NSString *wholeOf(NSDictionary *f, NSDictionary *names) {
   return [lines componentsJoinedByString:@"\n"];
 }
 
-/// What the pane says of where an audit stands, by the parent's word for it, and once done the head of the tool's answer.
-static NSString *stateWords(NSDictionary *m) {
+/// What the pane says of where an audit stands, by the parent's word for it, and once done the head of the tool's answer;
+/// `told`: the last check that ended, whose findings stay under a screen that has changed ever since.
+static NSString *stateWords(NSDictionary *m, NSDictionary *told) {
   NSString *state = [m[@"state"] description] ?: @"";
   // why it failed is the band's, whole, as the device named it
   if ([state isEqual:@"failed"]) return MVWord(@"The screen was not checked");
+  if ([state isEqual:@"moving"]) {
+    if (![told[@"summary"] length]) return MVWord(@"The screen keeps changing, so it is not checked by itself");
+    return [NSString stringWithFormat:@"%@\n%@", stateWords(told, nil), MVFormat(@"Checked at %@. The screen has kept changing since", @[MVClockOf([told[@"at"] doubleValue])])];
+  }
   if (![state isEqual:@"done"]) {
     NSDictionary *said = @{@"waiting": @"Waiting for the screen to settle", @"reading": @"Auditing the screen shown", @"recording": @"Not read while recording", @"held": @"Waits for the picture, and for a measure to end"};
     return MVWord(said[state] ?: @"");
@@ -140,6 +146,8 @@ static NSString *stateWords(NSDictionary *m) {
     _export.enabled = NO;
     _reveal = [MVSymbolButton buttonNamed:@"auditReveal" symbol:@"folder" size:14 label:@"Show in Finder" target:self action:@selector(reveal:)];
     _reveal.hidden = YES;
+    _now = MVPaneFoot(@[], @[MVPlaceButton(@"Check Now", @"auditNow", self, @selector(again:))]);
+    _now.hidden = YES;
     // the standard at its own width, with ⋯ at the row's end, over what it judges; Export, the pane's primary action, at
     // its foot and trailing, with the folder it last wrote beside it
     NSArray<NSView *> *acts = [self acts];
@@ -172,7 +180,7 @@ static NSString *stateWords(NSDictionary *m) {
       });
       [pane mark:row.key];
     };
-    NSStackView *stack = MVPaneFill(self, [[@[_head, standard] arrayByAddingObjectsFromArray:acts] arrayByAddingObjectsFromArray:@[_none, _list, _card, MVPaneGap(), foot]], 10);
+    NSStackView *stack = MVPaneFill(self, [[@[_head, _now, standard] arrayByAddingObjectsFromArray:acts] arrayByAddingObjectsFromArray:@[_none, _list, _card, MVPaneGap(), foot]], 10);
     [_card.widthAnchor constraintEqualToAnchor:stack.widthAnchor].active = YES;
   }
   return self;
@@ -363,6 +371,7 @@ static NSString *stateWords(NSDictionary *m) {
     }
   }
   _list.alphaValue = reading ? 0.5 : 1;
+  _now.hidden = ![state isEqual:@"moving"];
   [self sayState];
   [self enableActs];
   // a re-check runs by itself as the screen changes: Refresh shows it reads, and waits for it
@@ -376,7 +385,7 @@ static NSString *stateWords(NSDictionary *m) {
 }
 
 - (void)sayState {
-  [_head say:stateWords(_audit)];
+  [_head say:stateWords(_audit, _told)];
 }
 
 - (NSArray<MVRow *> *)rows {

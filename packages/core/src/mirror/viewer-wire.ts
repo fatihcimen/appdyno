@@ -208,6 +208,8 @@ export type ViewerOrder = Staged &
     | {
         op: 'audit';
         state: string;
+        /** When the check it tells of ended, in ms since 1970. */
+        at?: number;
         standard: string;
         issues: unknown[];
         summary?: string;

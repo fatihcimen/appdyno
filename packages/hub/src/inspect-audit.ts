@@ -36,6 +36,8 @@ export type Audit = {
   scan?: A11yScan;
   was?: A11yFinding[];
   why?: string;
+  /** When it ended. */
+  at?: number;
   /** Which audit of the device it is: judged again under another standard, it is never compared with itself. */
   n?: number;
   /** The baseline file chosen for its app, and why it could not be read. */
@@ -207,6 +209,7 @@ export function auditMessage(
     ...(a?.baseline?.why && { baselineWhy: a.baseline.why }),
     ...(scan?.truncated && { truncated: true }),
     ...(a?.why && { why: a.why }),
+    ...(a?.at && { at: a.at }),
   };
 }
 

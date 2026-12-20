@@ -42,6 +42,7 @@
 - Loglar'daki kopyalama düğmesi artık kaç satır alacağını ve bunların seçili satırlar mı, görünenlerin hepsi mi olduğunu söylüyor. **Görünümü Temizle** de cihazın logunu değil, görünümü boşalttığını adıyla belirtiyor.
 - Araçlar'daki pool artık `Hedef 1 · Çalışan 0` biçiminde yazıyor. Önceden "Pool'da henüz cihaz yok" yazısının yanında `1 açık` diyordu.
 - Dosya › **Aç…** (⌘O) artık adında öndeki pencerenin neyi açabildiğini yazıyor: rapor, HAR dosyası ya da flow. Hub'da cihaz seçili değilken paneli, HAR dosyası ve flow için önce cihaz seçmek gerektiğini söylüyor.
+- Erişilebilirlik paneli, ekran sürekli değiştiğinde (üzerinde bir saat ya da video varken) artık bunu söylüyor ve **Şimdi Denetle** düğmesini gösteriyor. Önceden ekranın durmasını beklediğini yazıp öylece kalıyordu.
 - Pencereler ve rapor sayfaları artık açık ve koyu görünümde nötre yakın zeminler kullanıyor; yazıların arkasındaki renk azaldı.
 
 ## 1.6.0 - 2026-12-19

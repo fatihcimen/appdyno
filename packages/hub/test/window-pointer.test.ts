@@ -313,6 +313,7 @@ describe('the Accessibility pane', () => {
     expect(t.audit.mock.calls[0]?.[0]?.types).toBeUndefined();
     expect(t.audits().map((m) => m.state)).toEqual(['waiting', 'reading', 'done']);
     const done = t.audits().at(-1);
+    expect(Date.now() - Number(done?.at)).toBeLessThan(2_000);
     // WCAG's failures first, certain before likely, then good practice; the title at 5.2:1 is no finding
     expect(done?.issues).toHaveLength(3);
     expect(done).toMatchObject({
@@ -351,6 +352,52 @@ describe('the Accessibility pane', () => {
     // the same screen is not audited again
     await vi.advanceTimersByTimeAsync(3_000);
     expect(t.audit).toHaveBeenCalledTimes(1);
+  });
+
+  /** The device's screen reads as another each time, as with a clock on it, until `still`. */
+  const restless = (t: ReturnType<typeof shown>) => {
+    const tree = t.device.tree.bind(t.device);
+    const at = { still: false, reads: 0 };
+    t.device.tree = async () => {
+      const r = await tree();
+      return at.still ? r : { ...r, hash: `${r.hash}-${++at.reads}` };
+    };
+    return at;
+  };
+
+  it('says that a screen keeps changing, once, and audits it when asked or once it stays the same', async () => {
+    const t = shown();
+    const screen = restless(t);
+    await vi.advanceTimersByTimeAsync(12_000);
+    expect(t.audit).not.toHaveBeenCalled();
+    expect(t.audits().map((m) => m.state)).toEqual(['waiting', 'moving']);
+    // asked for, it is audited as it is
+    t.flow.onWindow({ op: 'control', name: 'auditAgain' });
+    await vi.advanceTimersByTimeAsync(100);
+    expect(t.audit).toHaveBeenCalledTimes(1);
+    expect(t.audits().map((m) => m.state)).toEqual(['waiting', 'moving', 'reading', 'done']);
+    // the result stands for a while before it is said to be of a screen that has moved on
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(t.audits().at(-1)?.state).toBe('done');
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(t.audits().at(-1)?.state).toBe('moving');
+    screen.still = true;
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(t.audit).toHaveBeenCalledTimes(2);
+    expect(t.audits().at(-1)?.state).toBe('done');
+  });
+
+  it('says the check of a screen that moved on and came back as it was', async () => {
+    const t = shown();
+    await vi.advanceTimersByTimeAsync(2_500);
+    expect(t.audits().at(-1)?.state).toBe('done');
+    const screen = restless(t);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(t.audits().at(-1)?.state).toBe('moving');
+    screen.still = true;
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(t.audit).toHaveBeenCalledTimes(1);
+    expect(t.audits().at(-1)).toMatchObject({ state: 'done', issues: [{}, {}, {}] });
   });
 
   it('lists findings that say the same at one place once, with how many', async () => {

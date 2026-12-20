@@ -53,6 +53,8 @@ const OBSERVED_MAX = 200;
 const REST_MS = 300;
 /** How long a screen stays the same before the Accessibility pane audits it: one still moving is audited for nothing. */
 const SETTLED_MS = 1_000;
+/** How long a screen may keep changing before the pane says so: a clock or a film on it, and it is never still. */
+const MOVING_MS = 5_000;
 const NOT_WHILE_RECORDING = 'Not read while recording';
 
 /** A finding is of the element that holds its middle: an audit names a label inside a button. */
@@ -105,6 +107,8 @@ export function windowInspector(o: InspectPort) {
   let auditing = false;
   let watching: NodeJS.Timeout | undefined;
   let settled: { hash: string; at: number } | undefined;
+  /** Since when no screen has stayed the same long enough to be audited. */
+  let moving: number | undefined;
   let stated: string | undefined;
   let standard: Standard = STANDARDS[0];
   let held = false;
@@ -124,6 +128,7 @@ export function windowInspector(o: InspectPort) {
   const read = async (screen: Screen, all: boolean) => {
     const run: Audit = { screen, all };
     audit = run;
+    moving = undefined;
     if (all) tellAudit('reading');
     try {
       const types = all ? undefined : o.device.platformScreen.contrastAudits;
@@ -137,6 +142,7 @@ export function windowInspector(o: InspectPort) {
     } catch (e) {
       run.why = (e as Error).message;
     }
+    run.at = Date.now();
     if (audit !== run) return;
     if (last) hover(last);
     if (auditing && all) tellAudit(run.why ? 'failed' : 'done', run);
@@ -160,12 +166,20 @@ export function windowInspector(o: InspectPort) {
   const look = () => {
     const screen = o.latest();
     if (!screen) return;
+    const now = Date.now();
     if (screen.hash !== settled?.hash) {
-      settled = { hash: screen.hash, at: Date.now() };
+      settled = { hash: screen.hash, at: now };
+      moving ??= now;
+      if (now - moving >= MOVING_MS && !reading() && !o.recording() && !held) tellAudit('moving');
       return;
     }
-    if (Date.now() - settled.at < SETTLED_MS || reading()) return;
-    if (audit?.all && audit.screen.hash === screen.hash) return;
+    if (now - settled.at < SETTLED_MS || reading()) return;
+    moving = undefined;
+    if (audit?.all && audit.screen.hash === screen.hash) {
+      // it came back to the screen checked: what was found there is of the screen shown again
+      if (stated === 'moving') tellAudit(audit.why ? 'failed' : 'done', audit);
+      return;
+    }
     check(screen);
   };
 
@@ -238,7 +252,7 @@ export function windowInspector(o: InspectPort) {
       auditing = on;
       clearInterval(watching);
       watching = undefined;
-      stated = undefined;
+      stated = moving = undefined;
       if (!on) return;
       watching = setInterval(look, REST_MS);
       watching.unref();

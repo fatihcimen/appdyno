@@ -42,6 +42,7 @@
 - In Logs, **Copy** now says how many lines it takes, and whether they are the lines chosen or all that show. **Clear View** says that it empties the view, not the device's log.
 - The pool in Tools now reads `Target 1 · Running 0`. It said `1 up` next to "The pool has no device yet".
 - File › **Open…** (⌘O) now says in its name what the window in front can open: a report, a HAR file or a flow. With no device chosen in the hub, its panel says that a HAR file or a flow needs one.
+- The Accessibility pane now says when the screen keeps changing, as with a clock or a video on it, and shows **Check Now**. It went on saying that it waited for the screen to settle.
 - Windows and report pages now stand on near neutral surfaces, with less colour behind text, in light and dark.
 
 ## 1.6.0 - 2026-12-19
