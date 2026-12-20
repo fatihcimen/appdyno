@@ -264,9 +264,15 @@ static void checkRequest(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
                           @"responseBodySize": @16};
   [pane show:@{@"op": @"network", @"detail": parts}];
   NSString *inEnglish = pane.detail;
+  NSWindow *home = pane.window;
+  NSRect stood = home.frame;
+  // a narrow list leaves its Type column out
+  [home setContentSize:NSMakeSize(1600, 800)];
+  [home layoutIfNeeded];
   NSInteger typeColumn = [list.tableView columnWithIdentifier:@"type"];
   NSString *type = ((MVNetworkCell *)[list.tableView viewAtColumn:typeColumn row:list.tableView.selectedRow makeIfNecessary:YES]).words;
   MVCheck(@"request: its type in the list is what its answer said it was, once its headers come", [type isEqual:@"json"], type);
+  [home setFrame:stood display:NO];
   MVTestTurkish(YES);
   [pane show:@{@"op": @"network", @"detail": parts}];
   NSString *inTurkish = pane.detail;

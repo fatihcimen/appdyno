@@ -11,6 +11,8 @@
 
 /// What a row has above and below its line of text: 22 pt at the pane's own size.
 static const double kRowPad = 7;
+/// The list's width under which a path beside all eight columns is cut, at the pane's own text size.
+static const double kNarrow = 760;
 
 static CGFloat rowHigh(void) {
   return MVLineHeight(MVPaneFont(12, NSFontWeightRegular)) + kRowPad;
@@ -29,6 +31,9 @@ static CGFloat rowHigh(void) {
   BOOL _quiet;
   /// The text size the columns stand at.
   CGFloat _scale;
+  /// The columns stand as a narrow list has them, and as wide as each was before.
+  BOOL _narrow;
+  NSDictionary<NSString *, NSNumber *> *_widths;
 }
 
 - (instancetype)initWithFrame:(NSRect)frame {
@@ -80,10 +85,52 @@ static CGFloat rowHigh(void) {
 
 /// The text size chosen again: rows as tall as a line of it, columns grown as it did, and each cell drawn in it.
 - (void)takeTextSize {
+  if (_narrow) [self widen];
   MVNetworkSizeColumns(_table, MVPaneTextScale() / _scale);
   _scale = MVPaneTextScale();
   _table.rowHeight = rowHigh();
+  if ([self narrowAt:NSWidth(self.frame)]) {
+    [self keepWidths];
+    [self narrow];
+  }
   [_table reloadData];
+}
+
+/// As wide as each column is, and no width saved until the list is wide again: these are the window's, not a person's.
+- (void)keepWidths {
+  _widths = MVNetworkColumnWidths(_table);
+  _table.autosaveTableColumns = NO;
+}
+
+- (void)narrow {
+  _narrow = YES;
+  MVNetworkNarrowColumns(_table);
+}
+
+- (void)widen {
+  _narrow = NO;
+  MVNetworkWidenColumns(_table, _widths);
+  if (!_table.autosaveName.length) return;
+  // what was saved is read again as this is set, and the order of sorting chosen since stays
+  NSArray<NSSortDescriptor *> *sorted = _table.sortDescriptors;
+  _table.autosaveTableColumns = YES;
+  _table.sortDescriptors = sorted;
+}
+
+- (BOOL)narrowAt:(double)wide {
+  return wide > 0 && wide < kNarrow * MVPaneTextScale();
+}
+
+/// The columns as the list's width has room for them, set only as it passes from wide to narrow or back.
+- (void)setFrameSize:(NSSize)size {
+  BOOL narrow = _table && [self narrowAt:size.width], turns = _table && narrow != _narrow;
+  // kept before the table squeezes them into the new width
+  if (turns && narrow) [self keepWidths];
+  [super setFrameSize:size];
+  if (!turns) return;
+  if (narrow) [self narrow];
+  else [self widen];
+  if (_shown.count) [_table reloadDataForRowIndexes:[NSIndexSet indexSetWithIndexesInRange:NSMakeRange(0, _shown.count)] columnIndexes:[NSIndexSet indexSetWithIndex:(NSUInteger)[_table columnWithIdentifier:@"at"]]];
 }
 
 - (NSArray<MVRow *> *)rows {
@@ -284,7 +331,7 @@ static CGFloat rowHigh(void) {
 
 /// A row's cell in a column, as it stands now.
 - (void)fill:(MVNetworkCell *)cell key:(NSString *)key row:(MVRow *)row {
-  MVNetworkFillCell(cell, key, row, _types[MVNetworkTypeKey(row)]);
+  MVNetworkFillCell(cell, key, row, _types[MVNetworkTypeKey(row)], _narrow);
 }
 
 - (NSTableRowView *)tableView:(NSTableView *)table rowViewForRow:(NSInteger)at {

@@ -54,7 +54,7 @@ void MVCheckNetworkRows(MVWindow *window, MVNetworkPane *pane) {
   NSString * (^line)(MVRow *) = ^(MVRow *row) {
     return [@[row.symbol ?: @"-", row.code ?: @"-", row.method ?: @"-", row.line ?: @"-", row.ends ?: @"-"] componentsJoinedByString:@" "];
   };
-  NSArray<NSString *> *want = @[@"- 200 GET /v1/items 23 ms", @"arrow.turn.down.right 304 GET /assets/hero.png 37.3 s", @"exclamationmark.circle.fill 404 DELETE /v1/coupons/SPRING 12 ms", @"exclamationmark.triangle.fill 500 POST /v1/pay 8 ms", @"wifi.slash - GET /v1/health \u2014", @"arrow.triangle.turn.up.right.diamond.fill 200 GET /v1/profile 1 ms", @"xmark.diamond.fill - GET /v1/ads/banner \u2014", @"hourglass - GET /v1/feed 1.7 s"];
+  NSArray<NSString *> *want = @[@"- 200 GET /v1/items 23 ms", @"arrow.turn.down.right 304 GET /assets/hero.png 37.3 s", @"exclamationmark.circle.fill 404 DELETE /v1/coupons/SPRING 12 ms", @"exclamationmark.triangle.fill 500 POST /v1/pay 8 ms", @"wifi.slash - GET /v1/health 8 ms", @"arrow.triangle.turn.up.right.diamond.fill 200 GET /v1/profile 1 ms", @"xmark.diamond.fill - GET /v1/ads/banner \u2014", @"hourglass - GET /v1/feed 1.7 s"];
   NSMutableArray<NSString *> *got = [NSMutableArray array];
   for (MVRow *row in rows) [got addObject:line(row)];
   MVCheck(@"rows: each is one line of a mark, a status, a method, a path and how long it took, in seconds past a second", [got isEqual:want], [got componentsJoinedByString:@" | "]);

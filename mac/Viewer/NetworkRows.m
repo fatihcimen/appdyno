@@ -140,8 +140,8 @@ MVRow *MVNetworkRow(NSDictionary *e, NSUInteger at) {
   // a connection's words stand where a status would: it has none of a request's
   if (status > 0 && !tunnel) row.code = @(status).stringValue;
   row.strong = status >= 400 || [e[@"how"] isKindOfClass:NSString.class];
-  // one that never had an answer has no time of its own to show
-  row.ends = here || (!flying && [e[@"error"] length] && status == 0) ? @"—" : took(e);
+  // one a rule ended took no time of its own; one that timed out took all it waited
+  row.ends = here || (!flying && [e[@"error"] length] && status == 0 && [e[@"ms"] doubleValue] <= 0) ? @"—" : took(e);
   mark(row, e);
   row.aside = MVNetworkAside(e);
   // the op's own words for how a request stands, in English and in Turkish whatever the window speaks: a person

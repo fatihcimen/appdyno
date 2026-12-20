@@ -63,17 +63,75 @@ static NSString *pathOf(MVRow *row) {
   return url.path.length ? url.path : @"/";
 }
 
-static NSString *clockOf(NSString *at) {
+static NSString *clockOf(NSString *at, BOOL brief) {
   static NSISO8601DateFormatter *read;
-  static NSDateFormatter *write;
+  static NSDateFormatter *write, *seconds;
   if (!read) {
     read = [NSISO8601DateFormatter new];
     read.formatOptions = NSISO8601DateFormatWithInternetDateTime | NSISO8601DateFormatWithFractionalSeconds;
     write = [NSDateFormatter new];
     write.dateFormat = @"HH:mm:ss.SSS";
+    seconds = [NSDateFormatter new];
+    seconds.dateFormat = @"HH:mm:ss";
   }
   NSDate *when = [at isKindOfClass:NSString.class] ? [read dateFromString:at] : nil;
-  return when ? [write stringFromDate:when] : @"";
+  return when ? [brief ? seconds : write stringFromDate:when] : @"";
+}
+
+/// The path's room in a narrow list, at the pane's own text size: a path of two or three parts and what tells it apart.
+static const double kPathRoom = 200;
+
+/// As wide as a column is in a narrow list: its longest words whole, and a host cut as it is at its least.
+static double narrowWide(NSTableColumn *column) {
+  NSString *key = column.identifier;
+  if ([key isEqual:@"type"]) return 0;
+  if ([key isEqual:@"path"]) return kPathRoom * MVPaneTextScale();
+  if ([key isEqual:@"at"]) return roomOf(@[@"00:00:00"], cellFont(key));
+  NSArray<NSString *> *words = @{@"method": @[@"DELETE"],
+                                 @"size": @[@"999.9 KB"],
+                                 @"ms": @[@"99.9 s", @"999 ms"]}[key];
+  return MAX(column.minWidth, words ? roomOf(words, cellFont(key)) : 0);
+}
+
+double MVNetworkNarrowWide(NSTableView *table) {
+  double wide = 0, stands = 0;
+  for (NSTableColumn *column in table.tableColumns) {
+    double own = narrowWide(column);
+    if (own > 0) wide += own + table.intercellSpacing.width;
+    if (!column.hidden) stands += column.width + table.intercellSpacing.width;
+  }
+  // and the room its style keeps at each row's ends, which no call names: read off the table as it was last laid out,
+  // its columns filling it
+  return wide + MAX(NSWidth(table.frame) - stands, 0);
+}
+
+void MVNetworkNarrowColumns(NSTableView *table) {
+  [table tableColumnWithIdentifier:@"type"].hidden = YES;
+  for (NSTableColumn *column in table.tableColumns) {
+    double wide = narrowWide(column);
+    if ([column.identifier isEqual:@"at"]) column.minWidth = MIN(column.minWidth, wide);
+    if (wide > 0) column.width = wide;
+  }
+  // the path has what is left
+  table.columnAutoresizingStyle = NSTableViewFirstColumnOnlyAutoresizingStyle;
+  [table sizeToFit];
+}
+
+NSDictionary<NSString *, NSNumber *> *MVNetworkColumnWidths(NSTableView *table) {
+  NSMutableDictionary<NSString *, NSNumber *> *widths = [NSMutableDictionary dictionary];
+  for (NSTableColumn *column in table.tableColumns) widths[column.identifier] = @(column.width);
+  return widths;
+}
+
+void MVNetworkWidenColumns(NSTableView *table, NSDictionary<NSString *, NSNumber *> *widths) {
+  for (NSUInteger i = 0; i < kColumnCount; i++) {
+    NSTableColumn *column = [table tableColumnWithIdentifier:@(kColumns[i].key)];
+    column.hidden = NO;
+    if ([column.identifier isEqual:@"at"]) column.minWidth = kColumns[i].least * MVPaneTextScale();
+    column.width = widths[column.identifier].doubleValue;
+  }
+  table.columnAutoresizingStyle = NSTableViewUniformColumnAutoresizingStyle;
+  [table sizeToFit];
 }
 
 NSString *MVNetworkTypeKey(MVRow *row) {
@@ -91,8 +149,9 @@ NSString *MVNetworkTypeKey(MVRow *row) {
 /// Every other row faintly striped over the card, which shows through: the system's stripes are a solid grey of their own.
 - (void)drawBackgroundInClipRect:(NSRect)clip {
   CGFloat high = self.rowHeight + self.intercellSpacing.height;
-  [MVRule(0.05) setFill];
-  for (NSInteger row = (NSInteger)floor(NSMinY(clip) / high); row * high < NSMaxY(clip); row++)
+  [MVRule(0.04) setFill];
+  // past the last row the card is left plain: stripes with nothing in them read as rows that did not load
+  for (NSInteger row = (NSInteger)floor(NSMinY(clip) / high); row * high < NSMaxY(clip) && row < self.numberOfRows; row++)
     if (row % 2) NSRectFillUsingOperation(NSMakeRect(NSMinX(clip), row * high, NSWidth(clip), high), NSCompositingOperationSourceOver);
 }
 
@@ -218,7 +277,7 @@ MVNetworkCell *MVNetworkMakeCell(NSString *key) {
   return [[MVNetworkCell alloc] initWithKey:key font:font alignment:alignment cut:cut marked:[key isEqual:@"path"]];
 }
 
-void MVNetworkFillCell(MVNetworkCell *cell, NSString *key, MVRow *row, NSString *_Nullable told) {
+void MVNetworkFillCell(MVNetworkCell *cell, NSString *key, MVRow *row, NSString *_Nullable told, BOOL brief) {
   NSDictionary *e = row.entry;
   NSImage *mark = nil;
   NSFont *font = cellFont(key);
@@ -239,14 +298,15 @@ void MVNetworkFillCell(MVNetworkCell *cell, NSString *key, MVRow *row, NSString 
   else if ([key isEqual:@"type"]) text = MVNetworkTypeOf(e, told, &theirs);
   else if ([key isEqual:@"size"]) text = [e[@"bytes"] doubleValue] > 0 ? MVNetworkSize([e[@"bytes"] doubleValue]) : @"";
   else if ([key isEqual:@"ms"]) text = row.ends ?: @"";
-  else text = clockOf(e[@"at"]);
+  else text = clockOf(e[@"at"], brief);
   if (![key isEqual:@"status"] && ![key isEqual:@"path"]) ink = MVQuietColor();
   if ([key isEqual:@"status"]) font = statusFont(row.strong);
   [cell showWords:text ink:ink font:font mark:mark];
   cell.theirs = theirs;
   if ([key isEqual:@"path"]) cell.aside = row.aside;
   // all of an address that a column cuts, where the pointer rests, and all of a type its server named
-  NSString *tip = [key isEqual:@"path"] || [key isEqual:@"host"] ? [e[@"url"] description] : theirs ? (told ?: [e[@"mime"] description])
-                                                                                                    : nil;
+  NSString *tip = [key isEqual:@"path"] || [key isEqual:@"host"] ? [e[@"url"] description] : [key isEqual:@"at"] && brief ? clockOf(e[@"at"], NO)
+                                                                                         : theirs                         ? (told ?: [e[@"mime"] description])
+                                                                                                                          : nil;
   if (!(tip == cell.toolTip || [tip isEqual:cell.toolTip])) cell.toolTip = tip;
 }

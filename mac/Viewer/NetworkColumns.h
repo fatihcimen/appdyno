@@ -21,6 +21,14 @@ void MVNetworkAddColumns(NSTableView *table);
 /// Each column's least, most and width at the text size chosen, its width grown by `grown`: a width a person set grows as
 /// its text did.
 void MVNetworkSizeColumns(NSTableView *table, double grown);
+/// Beside a request open in a narrow window the path has the room of what matters least there: the type, which the card
+/// says too, goes, and the time is told to the second.
+void MVNetworkNarrowColumns(NSTableView *table);
+/// The least a narrow list takes, the same however its columns stand as it is asked.
+double MVNetworkNarrowWide(NSTableView *table);
+/// And as they were, by the widths taken before.
+NSDictionary<NSString *, NSNumber *> *MVNetworkColumnWidths(NSTableView *table);
+void MVNetworkWidenColumns(NSTableView *table, NSDictionary<NSString *, NSNumber *> *widths);
 /// A request's host, with the port its address names, as its column and its group show it.
 NSString *MVNetworkHostOf(MVRow *row);
 /// What a request's type is kept by: its key and its address, as a new capture or a HAR numbers its own from 1.
@@ -29,6 +37,6 @@ NSString *MVNetworkTypeKey(MVRow *row);
 id MVNetworkSortValue(MVRow *row, NSString *key, NSString *_Nullable told);
 /// A cell of a column, made once and used again; and filled with a row's words as it stands now.
 MVNetworkCell *MVNetworkMakeCell(NSString *key);
-void MVNetworkFillCell(MVNetworkCell *cell, NSString *key, MVRow *row, NSString *_Nullable told);
+void MVNetworkFillCell(MVNetworkCell *cell, NSString *key, MVRow *row, NSString *_Nullable told, BOOL brief);
 
 NS_ASSUME_NONNULL_END

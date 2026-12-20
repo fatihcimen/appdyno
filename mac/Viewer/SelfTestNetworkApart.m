@@ -15,6 +15,63 @@ static NSDictionary<NSString *, MVRow *> *byKey(MVNetworkPane *pane) {
   return [NSDictionary dictionaryWithObjects:pane.rows forKeys:[pane.rows valueForKey:@"key"]];
 }
 
+static NSString *shownColumns(NSTableView *table) {
+  NSMutableArray<NSString *> *keys = [NSMutableArray array];
+  for (NSTableColumn *column in table.tableColumns)
+    if (!column.hidden) [keys addObject:column.identifier];
+  return [keys componentsJoinedByString:@" "];
+}
+
+/// Whether anything is drawn of the table's own ground at a point of it.
+static BOOL painted(NSTableView *table, NSRect box) {
+  NSBitmapImageRep *rep = [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:NULL pixelsWide:8 pixelsHigh:(NSInteger)NSHeight(box) bitsPerSample:8 samplesPerPixel:4 hasAlpha:YES isPlanar:NO colorSpaceName:NSDeviceRGBColorSpace bytesPerRow:0 bitsPerPixel:0];
+  [NSGraphicsContext saveGraphicsState];
+  NSGraphicsContext.currentContext = [NSGraphicsContext graphicsContextWithBitmapImageRep:rep];
+  NSAffineTransform *to = [NSAffineTransform transform];
+  [to translateXBy:-NSMinX(box) yBy:-NSMinY(box)];
+  [to concat];
+  [table drawBackgroundInClipRect:box];
+  [NSGraphicsContext restoreGraphicsState];
+  for (NSInteger y = 0; y < rep.pixelsHigh; y++)
+    if ([rep colorAtX:4 y:y].alphaComponent > 0) return YES;
+  return NO;
+}
+
+/// A request open beside a narrow list: the path and what tells it apart have the room, and the list is as it was after.
+static void checkNarrow(MVNetworkPane *pane, NSArray *told) {
+  MVNetworkTable *list = [pane valueForKey:@"_list"];
+  NSTableView *table = list.tableView;
+  NSWindow *home = pane.window;
+  NSRect was = home.frame;
+  [pane show:@{@"op": @"network", @"har": @"shop.har", @"entries": told}];
+  [pane chooseRequest:@""];
+  [home setContentSize:NSMakeSize(1500, 700)];
+  MVPump(0.1);
+  NSString *wide = shownColumns(table);
+  MVNetworkCell * (^cell)(NSString *, NSString *) = ^(NSString *key, NSString *column) {
+    NSInteger row = (NSInteger)[[list.shown valueForKey:@"key"] indexOfObject:key];
+    return (MVNetworkCell *)[table viewAtColumn:[table columnWithIdentifier:column] row:row makeIfNecessary:YES];
+  };
+  NSString *lasted = cell(@"16", @"ms").words;
+  MVCheck(@"apart: a request that timed out says how long it waited", [lasted isEqual:MVNetworkTook(10000)], lasted);
+  NSRect last = [table rectOfRow:table.numberOfRows - 1];
+  BOOL rows = painted(table, NSMakeRect(0, 0, 8, NSMaxY(last))), past = painted(table, NSMakeRect(0, NSMaxY(last), 8, 200));
+  MVCheck(@"apart: the stripes end with the last request", rows && !past, [NSString stringWithFormat:@"rows %d, past %d", rows, past]);
+  [home setContentSize:home.contentMinSize];
+  [pane chooseRequest:@"15"];
+  MVPump(0.1);
+  NSString *narrow = shownColumns(table);
+  double path = [table tableColumnWithIdentifier:@"path"].width;
+  NSString *clock = cell(@"15", @"at").words;
+  MVCheck(@"apart: beside a request open in a narrow window the path has the Type column's room and the time's milliseconds", [wide containsString:@"type"] && ![narrow containsString:@"type"] && [narrow containsString:@"status"] && [narrow containsString:@"ms"] && path >= 180 && clock.length == 8, [NSString stringWithFormat:@"%@ | %@ | path %.0f | %@", wide, narrow, path, clock]);
+  [pane chooseRequest:@""];
+  [home setContentSize:NSMakeSize(1500, 700)];
+  MVPump(0.1);
+  MVCheck(@"apart: and the columns are as they were once there is room", [shownColumns(table) isEqual:wide], shownColumns(table));
+  [home setFrame:was display:NO];
+  MVPump(0.05);
+}
+
 void MVCheckNetworkApart(MVNetworkPane *pane) {
   NSDictionary *json = @{@"mime": @"application/json; charset=utf-8"};
   NSArray *told = @[
@@ -23,7 +80,8 @@ void MVCheckNetworkApart(MVNetworkPane *pane) {
     with(MVNetworkRequest(5, @"POST", @"https://a.test/graphql", 200, 96), with(json, @{@"operation": @"GetCart"})),
     with(MVNetworkRequest(6, @"POST", @"https://b.test/graphql", 200, 96), with(json, @{@"operation": @"GetProfile"})),
     with(MVNetworkRequest(15, @"POST", @"https://a.test/graphql", 200, 96), with(json, @{@"operation": @"GetCart",
-                                                                                         @"graphqlErrors": @YES})),
+                                                                                         @"graphqlErrors": @YES,
+                                                                                         @"at": @"2026-12-19T16:00:06.225Z"})),
     with(MVNetworkRequest(16, @"GET", @"https://a.test/v1/delivery", 0, 10000), @{@"error": @"The request timed out."}),
   ];
   [pane show:@{@"op": @"network", @"har": @"shop.har", @"entries": told}];
@@ -71,6 +129,7 @@ void MVCheckNetworkApart(MVNetworkPane *pane) {
   NSString *noted = pane.note;
   [pane show:@{@"op": @"network", @"har": @"shop.har", @"entries": told}];
   MVCheck(@"apart: a file cut short says requests may be missing, and the next file does not", [noted isEqual:MVWord(cut)] && !pane.note.length, [NSString stringWithFormat:@"%@ | %@", noted, pane.note]);
+  checkNarrow(pane, told);
   // read again with no more to say, nothing of a row moves
   NSRect where = [list.tableView rectOfRow:3];
   [list setType:@"application/json" ofKey:@"6"];

@@ -1,6 +1,7 @@
 // What the parent tells the Network pane, the list the pane makes of it, and the request chosen in that list; and the
 // rules, made as they first show.
 #import "Choices.h"
+#import "NetworkColumns.h"
 #import "NetworkPane.h"
 #import "Place.h"
 #import "Words.h"
@@ -211,14 +212,8 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries) {
 
 - (CGFloat)listLeast {
   NSTableView *table = _list.tableView;
-  CGFloat wide = _list.scrollerStyle == NSScrollerStyleLegacy ? [NSScroller scrollerWidthForControlSize:NSControlSizeRegular scrollerStyle:NSScrollerStyleLegacy] : 0, now = 0;
-  for (NSTableColumn *column in table.tableColumns) {
-    wide += column.minWidth + table.intercellSpacing.width;
-    now += column.width + table.intercellSpacing.width;
-  }
-  // and the room its style keeps at each row's ends, which no call names: read off the table as it was last laid out,
-  // its columns filling it
-  return MAX(wide + MAX(NSWidth(table.frame) - now, 0), kListLeast);
+  CGFloat scroller = _list.scrollerStyle == NSScrollerStyleLegacy ? [NSScroller scrollerWidthForControlSize:NSControlSizeRegular scrollerStyle:NSScrollerStyleLegacy] : 0;
+  return MAX(MVNetworkNarrowWide(table) + scroller, kListLeast);
 }
 
 - (CGFloat)leastWide {
