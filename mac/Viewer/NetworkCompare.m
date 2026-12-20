@@ -23,9 +23,17 @@ static const double kPlaceWide = 190, kValueWide = 230, kCellInset = 4, kMostLin
 @property(nonatomic, copy, nullable) NSArray<MVCompareRow *> *held;
 /// How many more differ than are listed.
 @property(nonatomic) NSInteger more;
+/// Each column's words as they stand unwrapped in its font, measured once: a column made wider or narrower asks every
+/// row's height.
+@property(nonatomic, readonly) NSMutableDictionary<NSArray *, NSValue *> *unwrapped;
 @end
 
 @implementation MVCompareRow
+- (instancetype)init {
+  if ((self = [super init])) _unwrapped = [NSMutableDictionary dictionary];
+  return self;
+}
+
 - (NSString *)count {
   NSUInteger all = self.held.count + (NSUInteger)self.more;
   return !all ? MVWord(@"No difference") : all == 1 ? MVWord(@"1 difference")
@@ -232,13 +240,19 @@ static NSFont *fontOf(MVCompareRow *row, NSString *column) {
 - (CGFloat)outlineView:(NSOutlineView *)outline heightOfRowByItem:(MVCompareRow *)row {
   double most = 0;
   for (NSTableColumn *column in outline.tableColumns) {
-    NSFont *font = fontOf(row, column.identifier);
+    NSString *name = column.identifier, *text = [self textOf:row in:name] ?: @"";
+    NSFont *font = fontOf(row, name);
     double line = ceil(font.ascender - font.descender + font.leading);
-    double room = column.width - ([column.identifier isEqual:@"place"] ? 2 * outline.indentationPerLevel : 0) - 2 * kCellInset;
-    NSMutableParagraphStyle *wraps = [NSMutableParagraphStyle new];
-    wraps.lineBreakMode = NSLineBreakByCharWrapping;
-    double high = NSHeight([[self textOf:row in:column.identifier] ?: @"" boundingRectWithSize:NSMakeSize(room, CGFLOAT_MAX) options:NSStringDrawingUsesLineFragmentOrigin attributes:@{NSFontAttributeName: font, NSParagraphStyleAttributeName: wraps}]);
-    most = MAX(most, MIN(ceil(high), line * kMostLines));
+    double room = column.width - ([name isEqual:@"place"] ? 2 * outline.indentationPerLevel : 0) - 2 * kCellInset;
+    NSArray *key = @[name, font];
+    NSSize whole = row.unwrapped[key] ? row.unwrapped[key].sizeValue : [text sizeWithAttributes:@{NSFontAttributeName: font}];
+    row.unwrapped[key] = @(whole);
+    if (whole.width > room) {
+      NSMutableParagraphStyle *wraps = [NSMutableParagraphStyle new];
+      wraps.lineBreakMode = NSLineBreakByCharWrapping;
+      whole = [text boundingRectWithSize:NSMakeSize(room, CGFLOAT_MAX) options:NSStringDrawingUsesLineFragmentOrigin attributes:@{NSFontAttributeName: font, NSParagraphStyleAttributeName: wraps}].size;
+    }
+    most = MAX(most, MIN(ceil(whole.height), line * kMostLines));
   }
   return most + 2 * kCellInset;
 }
@@ -316,6 +330,29 @@ static NSString *notesOf(NSDictionary *compared) {
   return [notes componentsJoinedByString:@"\n"];
 }
 
+/// The sheet with the two, what no row says, their differences and Done, laid out and not yet shown.
+static NSWindow *sheetOf(NSDictionary *compare, MVCompareTable *table) {
+  MVCompareSheet *sheet = [[MVCompareSheet alloc] initWithContentRect:NSMakeRect(0, 0, kWide, kTall) styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskResizable backing:NSBackingStoreBuffered defer:YES];
+  sheet.identifier = kSheet;
+  sheet.title = MVWord(@"Differences");
+  sheet.releasedWhenClosed = NO;
+  sheet.contentMinSize = NSMakeSize(560, 320);
+  [table setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
+  NSTextField *notes = MVContentText(notesOf(compare), MVStyleCallout);
+  notes.textColor = MVQuietColor();
+  notes.hidden = !notes.stringValue.length;
+  NSButton *done = [NSButton buttonWithTitle:MVWord(@"Done") target:sheet action:@selector(done:)];
+  done.identifier = @"networkCompareDone";
+  done.keyEquivalent = @"\r";
+  NSStackView *foot = [NSStackView stackViewWithViews:@[[NSView new], done]];
+  NSStackView *column = MVPaneStack(@[bothOf(compare), notes, table, foot], 12);
+  column.edgeInsets = NSEdgeInsetsMake(kInset, kInset, kInset, kInset);
+  sheet.contentView = column;
+  sheet.initialFirstResponder = table.outline;
+  [column layoutSubtreeIfNeeded];
+  return sheet;
+}
+
 @implementation MVNetworkPane (Compare)
 
 /// Compare stands over the list while two are chosen, off with why where a capture kept nothing to compare.
@@ -340,34 +377,19 @@ static NSString *notesOf(NSDictionary *compared) {
   MVPaneSend(self, m);
 }
 
+/// Its rows here, the sheet they stand in laid out in a pass of its own, and shown in another: in one pass they held the
+/// main thread for what a person sees as a hitch.
 - (void)showCompare:(NSDictionary *)compare {
-  MVCompareSheet *sheet = [[MVCompareSheet alloc] initWithContentRect:NSMakeRect(0, 0, kWide, kTall) styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskResizable backing:NSBackingStoreBuffered defer:YES];
-  sheet.identifier = kSheet;
-  sheet.title = MVWord(@"Differences");
-  sheet.releasedWhenClosed = NO;
-  sheet.contentMinSize = NSMakeSize(560, 320);
   MVCompareTable *table = [[MVCompareTable alloc] initWithCompared:compare];
-  [table setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
-  NSTextField *notes = MVContentText(notesOf(compare), MVStyleCallout);
-  notes.textColor = MVQuietColor();
-  notes.hidden = !notes.stringValue.length;
-  NSButton *done = [NSButton buttonWithTitle:MVWord(@"Done") target:sheet action:@selector(done:)];
-  done.identifier = @"networkCompareDone";
-  done.keyEquivalent = @"\r";
-  NSStackView *foot = [NSStackView stackViewWithViews:@[[NSView new], done]];
-  NSStackView *column = MVPaneStack(@[bothOf(compare), notes, table, foot], 12);
-  column.edgeInsets = NSEdgeInsetsMake(kInset, kInset, kInset, kInset);
-  sheet.contentView = column;
-  sheet.initialFirstResponder = table.outline;
-  // laid out here and shown in a pass of its own: together they held the main thread for what a person sees as a hitch
-  [column layoutSubtreeIfNeeded];
-  _comparing = sheet;
+  _comparing = table;
+  __block NSWindow *sheet;
   __weak MVNetworkPane *weak = self;
-  MVInPasses(@[^{
+  // another told meanwhile comes in its place, and a window closed meanwhile takes none
+  BOOL (^wanted)(void) = ^BOOL {
     MVNetworkPane *pane = weak;
-    // another told meanwhile comes in its place, and a window closed meanwhile takes none
-    if (pane && pane->_comparing == sheet && pane->_homeShown) [pane showCompareSheet:sheet];
-  }]);
+    return pane && pane->_comparing == table && pane->_homeShown;
+  };
+  MVInPasses(@[^{ if (wanted()) sheet = sheetOf(compare, table); }, ^{ if (wanted() && sheet) [weak showCompareSheet:sheet]; }]);
 }
 
 - (void)showCompareSheet:(NSWindow *)sheet {

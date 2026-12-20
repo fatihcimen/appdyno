@@ -91,6 +91,14 @@ static void checkRows(MVNetworkPane *pane) {
   id headers = [outline itemAtRow:outline.numberOfRows - 1];
   [outline expandItem:headers];
   MVCheck(@"compare: the headers open under their count", [[table.lines subarrayWithRange:NSMakeRange(7, table.lines.count - 7)] isEqual:(@[@"Headers  2 differences", @"Request · X-Fixture: fx-09 → fx-10", @"Response · X-Request-Id: trace-09 → trace-10"])], [table.lines componentsJoinedByString:@"\n"]);
+  // a column dragged narrower, and back: its words are measured once, and wrap at the width they are given
+  NSTableColumn *was = [outline tableColumnWithIdentifier:@"was"];
+  double wide = was.width, first = NSHeight([outline rectOfRow:3]), brief = NSHeight([outline rectOfRow:2]);
+  was.width = was.minWidth;
+  double wrapped = NSHeight([outline rectOfRow:3]), beside = NSHeight([outline rectOfRow:2]);
+  was.width = wide;
+  double again = NSHeight([outline rectOfRow:3]);
+  MVCheck(@"compare: a row is as tall as its words at the width its column has", wrapped > first * 1.4 && beside == brief && again == first, [NSString stringWithFormat:@"%.0f, %.0f narrow, %.0f again; a short one %.0f, %.0f", first, wrapped, again, brief, beside]);
   // a person copies the rows chosen, as everywhere rows are
   [outline selectRowIndexes:[NSIndexSet indexSetWithIndex:3] byExtendingSelection:NO];
   [sheet makeFirstResponder:outline];
