@@ -17,7 +17,7 @@ NSDictionary *MVTestClients(void) {
         @"check": @{@"en": @"Type `one`.", @"tr": @"`one` yazın."}},
       @{@"name": @"Two", @"state": @"added", @"file": @"/x/two"},
       @{@"name": @"Three", @"state": @"open", @"file": @"/x/three"},
-      @{@"name": @"Four", @"state": @"refused", @"file": @"/x/four", @"why": @"not JSON"},
+      @{@"name": @"Four", @"state": @"refused", @"file": @"/x/four", @"why": @"not JSON: Unexpected end of JSON input"},
       @{@"name": @"Five", @"state": @"absent"},
       @{@"name": @"Six", @"state": @"browser"},
       @{@"name": @"Seven",
@@ -67,10 +67,21 @@ static NSDictionary *clicked(MVHub *hub, NSString *name) {
   return gAsked.lastObject;
 }
 
+static NSProgressIndicator *spinnerIn(NSView *view) {
+  if ([view isKindOfClass:NSProgressIndicator.class] && !view.hiddenOrHasHiddenAncestor) return (NSProgressIndicator *)view;
+  for (NSView *sub in view.subviews) {
+    NSProgressIndicator *found = spinnerIn(sub);
+    if (found) return found;
+  }
+  return nil;
+}
+
 /// Before the parent's first answer the page stood with an empty card under On This Mac and another under Not on This Mac.
 static void checkLooking(MVHub *hub) {
   NSString *words = wordsOf(hub);
   MVCheck(@"clients: till the first answer the page says it looks, and names no group that would stand empty", [words containsString:MVWord(@"Looking for AI clients on this Mac…")] && ![words containsString:MVWord(@"Not on This Mac")] && ![words containsString:MVWord(@"In a Browser")], words);
+  NSProgressIndicator *spins = spinnerIn(hub.placeShown);
+  MVCheck(@"clients: a spinner stands beside those words, and is heard as them", [spins.accessibilityLabel isEqual:MVWord(@"Looking for AI clients on this Mac…")], spins.accessibilityLabel);
   [hub showClients:MVTestClients()];
   MVPump(0.1);
   words = wordsOf(hub);
@@ -81,7 +92,7 @@ static void checkStates(MVHub *hub) {
   for (NSString *name in @[@"test:One", @"remove:One", @"test:Two", @"remove:Two", @"add:Three", @"test:Six", @"add:Seven"]) MVCheck([@"clients: a row offers " stringByAppendingString:name], has(hub, name), nil);
   for (NSString *name in @[@"add:One", @"add:Two", @"test:Three", @"remove:Three", @"add:Four", @"remove:Four", @"test:Four", @"add:Five", @"test:Five", @"add:Six", @"remove:Six"]) MVCheck([@"clients: a row does not offer " stringByAppendingString:name], !has(hub, name), nil);
   NSString *words = wordsOf(hub);
-  for (NSString *said in @[@"Last call 2 minutes ago", @"Added, restart it", @"Not added", @"Its settings file cannot be edited", @"not JSON", @"Runs in a browser: nothing to add here", @"Five"]) MVCheck([@"clients: says " stringByAppendingString:said], [words containsString:MVWord(said)], words);
+  for (NSString *said in @[@"Last call 2 minutes ago", @"Added, restart it", @"Not added", @"Its settings file cannot be edited", @"Runs in a browser: nothing to add here", @"Five"]) MVCheck([@"clients: says " stringByAppendingString:said], [words containsString:MVWord(said)], words);
 }
 
 static void checkChange(MVHub *hub) {
@@ -167,6 +178,11 @@ static void checkServer(MVHub *hub) {
                      @"server": @{}}];
   MVCheck(@"clients: a client of no name, or of a letter two units long, still gets its row", has(hub, @"add:") && has(hub, @"add:\U0001F98A Fox"), wordsOf(hub));
   [hub showClients:MVTestClients()];
+  MVTestTurkish(YES);
+  [hub showClients:@{@"rows": @[@{@"name": @"Four", @"state": @"refused", @"file": @"/x/four", @"why": @"not JSON: Unexpected end of JSON input"}]}];
+  MVCheck(@"clients: why a settings file cannot be edited is said in Turkish, with what the file's reader said", [wordsOf(hub) containsString:@"JSON değil: Unexpected end of JSON input"], wordsOf(hub));
+  MVTestTurkish(NO);
+  [hub showClients:MVTestClients()];
   NSArray<NSString *> *alike = heardAlike(hub.placeShown);
   MVCheck(@"clients: a screen reader tells each client's buttons from the others'", !alike.count, [alike componentsJoinedByString:@", "]);
   MVCheck(@"server: why it could not start outlasts the next look", [wordsOf(hub) containsString:@"no port free"], wordsOf(hub));
@@ -230,6 +246,9 @@ static void checkHelpOfOpen(MVHub *hub) {
   [window configure:@{@"title": @"Another Simulator",
                       @"look": @{}}];
   [window useToolbar];
+  // the app a check before this one saw in front, which a prompt would name
+  NSString *kept = MVFrontApp(), *keptId = MVFrontAppId();
+  MVNoteFrontApp(nil, nil);
   for (NSNumber *turkish in @[@NO, @YES]) {
     MVTestTurkish(turkish.boolValue);
     MVChooseHubRowForSetUp(hub, @"Another Simulator");
@@ -252,6 +271,7 @@ static void checkHelpOfOpen(MVHub *hub) {
   }
   MVTestTurkish(NO);
   [window leave];
+  MVNoteFrontApp(kept, keptId);
   // another page is no pane: Help says nothing of one left before it
   MVChooseHubRowForSetUp(hub, @"Goals");
   MVPump(0.3);

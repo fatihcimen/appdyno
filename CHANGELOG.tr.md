@@ -50,7 +50,7 @@
 - Araçlar'daki **Pool'u Başlat** artık pool okunana, kopyalanacak bir cihaz bulunana ve hedef sayı verilene kadar bekliyor ve neyi beklediğini yazıyor. Önceden henüz görünmeyen sayılara gönderme yapıyordu.
 - Küçük bir pencerede açılan panel cihaza az yer bıraktığında bağlanma kartı artık ilerleme simgesini ve **Yeniden Dene** düğmesini eksiksiz gösteriyor. Önceden yazılar ve düğme kesiliyordu.
 - Görüntünün üstünde, cihazın adının altındaki satır artık önce cihazı kimin kullandığını yazıyor. Önceden dar pencerede bu kısım kesiliyordu.
-- Yapay Zekâ İstemcileri artık istemcinin son çağrısının ne zaman olduğunu yazıyor, günler önceki bir çağrı için **Bağlı** demiyor. Liste okunana kadar da boş kartlar yerine istemcilerin arandığını yazıyor.
+- Yapay Zekâ İstemcileri artık istemcinin son çağrısının ne zaman olduğunu yazıyor, günler önceki bir çağrı için **Bağlı** demiyor. Liste okunana kadar da boş kartlar yerine istemcilerin arandığını yazıyor. Türkçe pencere, bir istemcinin ayar dosyasının neden düzenlenemediğini de artık Türkçe söylüyor.
 - Veri paneli, öne başka bir uygulama geldiğinde gizli değerleri yeniden gizliyor. Önceden **Gerçek Değerleri Göster** açıkken sonraki uygulamanın gizli değerleri de görünüyordu.
 - Adımlar'da **Kopyala** ya da **Doğrula** seçiliyken sağ tıklama artık tıklamayla aynı işi yapıyor. Önceden cihazda uzun basıyor, kayda da adım olarak giriyordu.
 - Cihaz paneli, değiştirilen ayarın hangi değere döneceğini de yazıyor: "Metin Boyutu, önceden %100" gibi.

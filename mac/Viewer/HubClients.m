@@ -1,12 +1,13 @@
 // AI Clients: every client of the parent's list as it truly stands, what would change before it does, and a way back. All
 // that a row knows comes from the parent; the words a client alone has, its name and how to check it, come from there too.
 #import "Place.h"
+#import "Wait.h"
 #import "Window.h"
 #import "Words.h"
 
 // while this place shows, for a client that connects with nobody touching the window; nothing runs while it does not
 static const double kListSeconds = 2;
-static const double kRowHigh = 52, kTileSide = 32, kLookingInset = 12, kShowSeconds = 0.2;
+static const double kRowHigh = 52, kTileSide = 32, kLookingInset = 12, kLookingWide = 480, kShowSeconds = 0.2;
 // a symbol and the gap after it: what a row says of itself stands under its name
 static const double kUnderName = 44;
 
@@ -70,7 +71,9 @@ static NSString *shownName(NSDictionary *row) {
     _told = [NSMutableDictionary dictionary];
     _stateLines = [NSMutableDictionary dictionary];
     _trying = [NSMutableSet set];
-    NSStackView *looking = MVPlaceColumn(@[MVParagraph(@"Looking for AI clients on this Mac…", MVStyleBody)], 0);
+    MVWaitView *wait = MVNewWait(MVStyleBody, kLookingWide);
+    wait.words = MVWord(@"Looking for AI clients on this Mac…");
+    NSStackView *looking = MVPlaceColumn(@[wait], 0);
     looking.edgeInsets = NSEdgeInsetsMake(kLookingInset, 0, kLookingInset, 0);
     _here = MVPlaceColumn(@[looking], 0);
     _awayNames = MVParagraph(@"", MVStyleBody);
@@ -245,7 +248,7 @@ static NSString *shownName(NSDictionary *row) {
   NSMutableArray<NSView *> *below = [NSMutableArray array];
   if ([_preview[@"client"] isEqual:name]) [below addObject:[self previewOf:_preview]];
   if (_told[name]) [below addObject:[self toldOf:_told[name] row:row]];
-  if (row[@"why"]) [below addObject:line(row[@"why"], MVStyleSub)];
+  if (row[@"why"]) [below addObject:line(MVSentence(row[@"why"]), MVStyleSub)];
   if (below.count) {
     NSView *more = MVIndented(MVPlaceColumn(below, 6), kUnderName);
     [parts addObject:more];
