@@ -2,11 +2,12 @@
 #import "HubParts.h"
 #import "Place.h"
 #import "SelfTest.h"
+#import "SelfTestSweepRules.h"
 #import "Words.h"
 
 static NSMutableArray<NSDictionary *> *gAsked;
 
-static NSDictionary *fixture(void) {
+NSDictionary *MVTestClients(void) {
   return @{
     @"rows": @[
       @{@"name": @"One",
@@ -50,11 +51,21 @@ static NSDictionary *clicked(MVHub *hub, NSString *name) {
   return gAsked.lastObject;
 }
 
+/// Before the parent's first answer the page stood with an empty card under On This Mac and another under Not on This Mac.
+static void checkLooking(MVHub *hub) {
+  NSString *words = wordsOf(hub);
+  MVCheck(@"clients: till the first answer the page says it looks, and names no group that would stand empty", [words containsString:MVWord(@"Looking for AI clients on this Mac…")] && ![words containsString:MVWord(@"Not on This Mac")] && ![words containsString:MVWord(@"In a Browser")], words);
+  [hub showClients:MVTestClients()];
+  MVPump(0.1);
+  words = wordsOf(hub);
+  MVCheck(@"clients: the answer takes its place", ![words containsString:MVWord(@"Looking for AI clients on this Mac…")] && [words containsString:MVWord(@"Not on This Mac")] && [words containsString:MVWord(@"In a Browser")], words);
+}
+
 static void checkStates(MVHub *hub) {
   for (NSString *name in @[@"test:One", @"remove:One", @"test:Two", @"remove:Two", @"add:Three", @"test:Six", @"add:Seven"]) MVCheck([@"clients: a row offers " stringByAppendingString:name], has(hub, name), nil);
   for (NSString *name in @[@"add:One", @"add:Two", @"test:Three", @"remove:Three", @"add:Four", @"remove:Four", @"test:Four", @"add:Five", @"test:Five", @"add:Six", @"remove:Six"]) MVCheck([@"clients: a row does not offer " stringByAppendingString:name], !has(hub, name), nil);
   NSString *words = wordsOf(hub);
-  for (NSString *said in @[@"Connected · last call 2 minutes ago", @"Added, restart it", @"Not added", @"Its settings file cannot be edited", @"not JSON", @"Runs in a browser: nothing to add here", @"Five"]) MVCheck([@"clients: says " stringByAppendingString:said], [words containsString:MVWord(said)], words);
+  for (NSString *said in @[@"Last call 2 minutes ago", @"Added, restart it", @"Not added", @"Its settings file cannot be edited", @"not JSON", @"Runs in a browser: nothing to add here", @"Five"]) MVCheck([@"clients: says " stringByAppendingString:said], [words containsString:MVWord(said)], words);
 }
 
 static void checkChange(MVHub *hub) {
@@ -73,7 +84,7 @@ static void checkChange(MVHub *hub) {
   [hub showClients:@{@"preview": preview}];
   NSDictionary *change = clicked(hub, @"apply:Three");
   MVCheck(@"clients: the second click makes the change", [change[@"do"] isEqual:@"change"] && [change[@"client"] isEqual:@"Three"] && ![change[@"remove"] boolValue], nil);
-  NSMutableArray *rows = [fixture()[@"rows"] mutableCopy];
+  NSMutableArray *rows = [MVTestClients()[@"rows"] mutableCopy];
   rows[2] = @{@"name": @"Three",
               @"state": @"added",
               @"file": @"/x/three",
@@ -83,7 +94,7 @@ static void checkChange(MVHub *hub) {
                      @"done": @{@"client": @"Three", @"did": @"added", @"backup": @"/x/three.backup"}}];
   MVCheck(@"clients: what was done says so, with a way back", has(hub, @"undo:Three") && [wordsOf(hub) containsString:@"/x/three.backup"], wordsOf(hub));
   MVCheck(@"clients: Undo asks for it", [clicked(hub, @"undo:Three")[@"do"] isEqual:@"undo"], nil);
-  [hub showClients:fixture()];
+  [hub showClients:MVTestClients()];
   clicked(hub, @"remove:Two");
   [hub showClients:@{@"preview": @{@"client": @"Two", @"remove": @YES, @"file": @"/x/two", @"did": @"removed", @"lines": @[@"- the line"]}}];
   MVCheck(@"clients: Remove goes by the lines too", [clicked(hub, @"apply:Two")[@"remove"] boolValue], nil);
@@ -103,13 +114,13 @@ static void checkTest(MVHub *hub) {
   NSDictionary *fix = clicked(hub, @"add:One");
   MVCheck(@"clients: a test that Update fixes offers it there, and it shows the lines first", [fix[@"do"] isEqual:@"preview"] && [fix[@"client"] isEqual:@"One"], [fix description]);
   button = MVFindControl(hub.room.window.contentView, @"test:Two");
-  NSMutableArray *rows = [fixture()[@"rows"] mutableCopy];
+  NSMutableArray *rows = [MVTestClients()[@"rows"] mutableCopy];
   NSMutableDictionary *later = [rows[0] mutableCopy];
   later[@"lastSaid"] = @"3 minutes ago";
   rows[0] = later;
   [hub showClients:@{@"rows": rows,
                      @"browser": @[@"Six"]}];
-  MVCheck(@"clients: time going by draws no row again, and takes no button from a pointer", button.window != nil && [wordsOf(hub) containsString:MVWord(@"Connected · last call 3 minutes ago")], nil);
+  MVCheck(@"clients: time going by draws no row again, and takes no button from a pointer", button.window != nil && [wordsOf(hub) containsString:MVWord(@"Last call 3 minutes ago")], nil);
 }
 
 static void checkServer(MVHub *hub) {
@@ -124,7 +135,7 @@ static void checkServer(MVHub *hub) {
                      @"concealed": @YES}];
   MVCheck(@"server: a copied token is on the board, marked not to be kept", [[MVPlaceBoard() stringForType:NSPasteboardTypeString] isEqual:@"the-token"] && [MVPlaceBoard() stringForType:@"org.nspasteboard.ConcealedType"] != nil && ![wordsOf(hub) containsString:@"the-token"], nil);
   MVCheck(@"server: Start asks for it", [clicked(hub, @"serverPower")[@"do"] isEqual:@"start"], nil);
-  [hub showClients:@{@"rows": fixture()[@"rows"],
+  [hub showClients:@{@"rows": MVTestClients()[@"rows"],
                      @"browser": @[@"Six"],
                      @"server": @{@"address": @"http://127.0.0.1:1/mcp"}}];
   MVCheck(@"server: it says where it listens, in a window behind others too", [wordsOf(hub) containsString:MVWord(@"Listening on http://127.0.0.1:1/mcp")], wordsOf(hub));
@@ -134,15 +145,15 @@ static void checkServer(MVHub *hub) {
   MVCheck(@"server: Copy Address copies it", [[MVPlaceBoard() stringForType:NSPasteboardTypeString] isEqual:@"http://127.0.0.1:1/mcp"], nil);
   MVCheck(@"server: Stop asks for that", [clicked(hub, @"serverPower")[@"do"] isEqual:@"stop"], nil);
   [hub showClients:@{@"serverFailed": @"no port free"}];
-  [hub showClients:fixture()];
+  [hub showClients:MVTestClients()];
   [hub showClients:@{@"rows": @[@{@"name": @"", @"state": @"open", @"file": @"/x/none"}, @{@"name": @"\U0001F98A Fox", @"state": @"open", @"file": @"/x/fox"}],
                      @"browser": @[],
                      @"server": @{}}];
   MVCheck(@"clients: a client of no name, or of a letter two units long, still gets its row", has(hub, @"add:") && has(hub, @"add:\U0001F98A Fox"), wordsOf(hub));
-  [hub showClients:fixture()];
+  [hub showClients:MVTestClients()];
   MVCheck(@"server: why it could not start outlasts the next look", [wordsOf(hub) containsString:@"no port free"], wordsOf(hub));
   MVCheck(@"server: and goes with the next try", [clicked(hub, @"serverPower")[@"do"] isEqual:@"start"], nil);
-  [hub showClients:fixture()];
+  [hub showClients:MVTestClients()];
   MVCheck(@"server: nothing of it stands in a window that is gone", window != nil, nil);
 }
 
@@ -166,7 +177,7 @@ static void checkHelp(MVHub *hub) {
   [hub pokeClick:@"copyPrompt:2"];
   MVPump(0.1);
   MVCheck(@"help: with no device a prompt still reads", [[MVPlaceBoard() stringForType:NSPasteboardTypeString] containsString:MVWord(@"of my app")], nil);
-  [hub showClients:fixture()];
+  [hub showClients:MVTestClients()];
   NSString *words = wordsOf(hub);
   MVCheck(@"help: a client's own note stands on the cards it touches", [words containsString:MVSaid(@{@"en": @"It has 120 seconds.", @"tr": @"120 saniyesi var."})], words);
   for (NSString *word in @[@"could not judge", @"noisy", @"mirrored", @"modelled"]) MVCheck([@"help: says what this means: " stringByAppendingString:word], [words containsString:MVWord(word)], nil);
@@ -237,8 +248,7 @@ void MVCheckPlaces(void) {
   if (!MVPokeRow(hub, @"AI Clients")) MVChooseHubRowForSetUp(hub, @"AI Clients");
   MVPump(0.2);
   MVCheckRowClick(@"clients: a real click on its row takes the room", [hub.placeShown isKindOfClass:MVClientsPane.class], nil);
-  [hub showClients:fixture()];
-  MVPump(0.1);
+  checkLooking(hub);
   checkStates(hub);
   checkChange(hub);
   checkTest(hub);

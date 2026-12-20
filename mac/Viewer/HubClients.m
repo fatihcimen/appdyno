@@ -6,10 +6,11 @@
 
 // while this place shows, for a client that connects with nobody touching the window; nothing runs while it does not
 static const double kListSeconds = 2;
-static const double kRowHigh = 52, kTileSide = 32, kShowSeconds = 0.2;
+static const double kRowHigh = 52, kTileSide = 32, kLookingInset = 12, kShowSeconds = 0.2;
 // a symbol and the gap after it: what a row says of itself stands under its name
 static const double kUnderName = 44;
 
+// `connected` is a call on record, however long ago: no process is watched, so no line says that it is connected now
 /// A state is a symbol and a word as well as a colour.
 static NSString *symbolOf(NSString *state) {
   return @{@"connected": @"checkmark.circle.fill", @"added": @"arrow.clockwise.circle.fill", @"refused": @"exclamationmark.triangle.fill", @"absent": @"minus.circle", @"browser": @"globe"}[state] ?: @"circle";
@@ -22,7 +23,7 @@ static NSColor *colorOf(NSString *state) {
 
 static NSString *stateWords(NSDictionary *row) {
   NSString *state = row[@"state"];
-  if ([state isEqual:@"connected"]) return [row[@"lastSaid"] length] ? [NSString stringWithFormat:@"Connected · last call %@", row[@"lastSaid"]] : @"Connected";
+  if ([state isEqual:@"connected"]) return [row[@"lastSaid"] length] ? [NSString stringWithFormat:@"Last call %@", row[@"lastSaid"]] : @"Has called a tool";
   NSDictionary *words = @{@"added": @"Added, restart it", @"open": @"Not added", @"refused": @"Its settings file cannot be edited", @"absent": @"Not installed on this Mac", @"browser": @"Runs in a browser: nothing to add here"};
   return words[state] ?: @"";
 }
@@ -53,6 +54,7 @@ static NSString *shownName(NSDictionary *row) {
   MVInk *_serverMark;
   NSButton *_power, *_showToken, *_copyToken, *_copyAddress;
   NSTimer *_timer;
+  /// nil till the parent first answers: a Mac with no client and one not looked at yet are told apart.
   NSArray<NSDictionary *> *_rows;
   NSArray<NSString *> *_browserNames;
   NSDictionary *_preview;
@@ -68,8 +70,9 @@ static NSString *shownName(NSDictionary *row) {
     _told = [NSMutableDictionary dictionary];
     _stateLines = [NSMutableDictionary dictionary];
     _trying = [NSMutableSet set];
-    _rows = @[];
-    _here = MVPlaceColumn(@[], 0);
+    NSStackView *looking = MVPlaceColumn(@[MVParagraph(@"Looking for AI clients on this Mac…", MVStyleBody)], 0);
+    looking.edgeInsets = NSEdgeInsetsMake(kLookingInset, 0, kLookingInset, 0);
+    _here = MVPlaceColumn(@[looking], 0);
     _awayNames = MVParagraph(@"", MVStyleBody);
     // a client's name is its own
     MVHoldContent(_awayNames);
@@ -77,6 +80,7 @@ static NSString *shownName(NSDictionary *row) {
     _awayGroup = MVPlaceColumn(@[MVText(@"Not on This Mac", MVStyleHeading), MVCard(MVPlaceColumn(@[_awayNames, MVParagraph(@"Open one once, and it comes up above.", MVStyleSub)], 2), 10)], 6);
     _hereGroup = [self group:@"On This Mac" rows:_here];
     _browserGroup = [self group:@"In a Browser" rows:_browser];
+    _awayGroup.hidden = _browserGroup.hidden = YES;
     NSStackView *column = MVPlaceColumn(@[MVPlaceHead(@"sparkles", MVHueTile(4), @"AI Clients", @"Connect an AI app, and it can see and drive your devices."), _hereGroup, _awayGroup, _browserGroup, [self serverCard]], 8);
     [column setCustomSpacing:16 afterView:column.arrangedSubviews[0]];
     for (NSView *group in @[_hereGroup, _awayGroup, _browserGroup]) [column setCustomSpacing:16 afterView:group];
@@ -163,6 +167,7 @@ static NSString *shownName(NSDictionary *row) {
 
 /// Rows are made again only when what they say changed: a look at the parent must not take a button from under a pointer.
 - (void)drawRows {
+  if (!_rows) return;
   NSData *now = [self drawing];
   if ([now isEqual:_drawn]) {
     for (NSDictionary *row in _rows) _stateLines[row[@"name"]].stringValue = stateWords(row);

@@ -157,6 +157,10 @@ static void sweepHub(NSAppearanceName appearance, NSSize size) {
     MVPump(0.05);
     look(window, [@"hub: " stringByAppendingString:place]);
   }
+  [hub goTo:@"AI Clients"];
+  [hub showClients:MVTestClients()];
+  MVPump(0.05);
+  look(window, @"hub: AI Clients, as they stand");
   for (NSString *kind in @[@"simulator", @"emulator"]) {
     [hub poke:@{@"ask": kind}];
     [hub show:@{@"choices": @{kind: catalog([kind isEqual:@"emulator"])}}];

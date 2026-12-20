@@ -15,4 +15,7 @@ id _Nullable MVAnswer(id element, SEL question, Class kind);
 /// press 138 ms as it turns, and sends its action only then, where MVFoldButton turns at once.
 void MVSweepTurning(NSView *view, NSString *surface, NSMutableOrderedSet<NSString *> *found);
 
+/// AI Clients as the parent lists them, a client of each state.
+NSDictionary *MVTestClients(void);
+
 NS_ASSUME_NONNULL_END
