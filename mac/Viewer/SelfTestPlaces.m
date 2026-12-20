@@ -1,5 +1,5 @@
 // AI Clients and Help with no parent: what each real click asks of it, and what its answers show. A device run has the parent.
-#import "HubParts.h"
+#import "HubHelpParts.h"
 #import "Place.h"
 #import "SelfTest.h"
 #import "SelfTestSweepRules.h"
@@ -33,6 +33,22 @@ NSDictionary *MVTestClients(void) {
 
 NSArray<NSDictionary *> *MVHubParts(MVHub *hub) {
   return MVWindowParts([hub windowNamed:nil]);
+}
+
+/// Every button of a page that says the same word as another is heard apart: six of Help's said Copy, and no more.
+static NSArray<NSString *> *heardAlike(NSView *view) {
+  NSCountedSet<NSString *> *heard = [NSCountedSet set];
+  NSMutableArray<NSView *> *left = [NSMutableArray arrayWithObject:view];
+  while (left.count) {
+    NSView *at = left.lastObject;
+    [left removeLastObject];
+    if ([at isKindOfClass:NSButton.class] && !at.hiddenOrHasHiddenAncestor) [heard addObject:at.accessibilityLabel ?: ((NSButton *)at).title];
+    [left addObjectsFromArray:at.subviews];
+  }
+  NSMutableArray<NSString *> *alike = [NSMutableArray array];
+  for (NSString *one in heard)
+    if ([heard countForObject:one] > 1) [alike addObject:one];
+  return alike;
 }
 
 static NSString *wordsOf(MVHub *hub) {
@@ -151,6 +167,8 @@ static void checkServer(MVHub *hub) {
                      @"server": @{}}];
   MVCheck(@"clients: a client of no name, or of a letter two units long, still gets its row", has(hub, @"add:") && has(hub, @"add:\U0001F98A Fox"), wordsOf(hub));
   [hub showClients:MVTestClients()];
+  NSArray<NSString *> *alike = heardAlike(hub.placeShown);
+  MVCheck(@"clients: a screen reader tells each client's buttons from the others'", !alike.count, [alike componentsJoinedByString:@", "]);
   MVCheck(@"server: why it could not start outlasts the next look", [wordsOf(hub) containsString:@"no port free"], wordsOf(hub));
   MVCheck(@"server: and goes with the next try", [clicked(hub, @"serverPower")[@"do"] isEqual:@"start"], nil);
   [hub showClients:MVTestClients()];
@@ -173,6 +191,10 @@ static void checkHelp(MVHub *hub) {
     MVCheck([NSString stringWithFormat:@"help: card %d copies its prompt, with the device in it", card], [copied containsString:@"A Phone, Blue"], copied);
     if (card) MVCheck([NSString stringWithFormat:@"help: card %d names the app too", card], [copied containsString:@"Some, App"], copied);
   }
+  [help fillOpen:MVPaneNetwork];
+  NSArray<NSString *> *alike = heardAlike(help);
+  MVCheck(@"help: a screen reader tells each of its buttons from the others", !alike.count, [alike componentsJoinedByString:@", "]);
+  [help fillOpen:-1];
   [help fillDevice:nil app:nil];
   [hub pokeClick:@"copyPrompt:2"];
   MVPump(0.1);
@@ -196,6 +218,54 @@ static void checkHelp(MVHub *hub) {
   MVCheck(@"help: command-? opens it", [item.keyEquivalent isEqual:@"?"] && item.action == @selector(openHelp:), nil);
 }
 
+static void wordsUnder(NSView *view, NSMutableArray<NSString *> *into) {
+  if ([view isKindOfClass:NSTextField.class]) [into addObject:((NSTextField *)view).stringValue];
+  for (NSView *sub in view.subviews) wordsUnder(sub, into);
+}
+
+/// Help began with what appdyno is, whatever a person had open as they asked for it: the pane they left leads it, with
+/// what it is for and one thing to ask of it.
+static void checkHelpOfOpen(MVHub *hub) {
+  MVWindow *window = [[MVWindow alloc] initInRoom:hub.room];
+  [window configure:@{@"title": @"Another Simulator",
+                      @"look": @{}}];
+  [window useToolbar];
+  for (NSNumber *turkish in @[@NO, @YES]) {
+    MVTestTurkish(turkish.boolValue);
+    MVChooseHubRowForSetUp(hub, @"Another Simulator");
+    MVPump(0.3);
+    [hub.holder showPane:MVPaneNetwork];
+    MVPump(0.1);
+    [hub openHelp:nil];
+    MVPump(0.3);
+    MVHelpPane *help = (MVHelpPane *)hub.placeShown;
+    NSView *open = MVViewNamed(help, @"helpOpen"), *prompts = MVFindControl(help, @"copyPrompt:0");
+    NSMutableArray<NSString *> *read = [NSMutableArray array];
+    if (open) wordsUnder(open, read);
+    NSString *words = [read componentsJoinedByString:@"\n"];
+    NSString *asked = MVFormat(@"%@, list the requests that failed %@ and what each was answered.", @[MVFormat(@"On %@", @[@"Another Simulator"]), MVWord(@"in my app")]);
+    BOOL first = open && prompts && NSMinY([open convertRect:open.bounds toView:nil]) > NSMaxY([prompts convertRect:prompts.bounds toView:nil]);
+    MVCheck([NSString stringWithFormat:@"help: the pane left open leads it, with what it is for and a thing to ask, in %@", turkish.boolValue ? @"Turkish" : @"English"], first && !open.hidden && [words containsString:MVWord(@"Network")] && [words containsString:MVWord(@"The app's requests as it makes them. Where this device cannot show them, it says what it needs.")] && [words containsString:asked], words);
+    [hub pokeClick:@"copyPrompt:open"];
+    MVPump(0.1);
+    MVCheckRowClick(@"help: and its thing to ask is copied as it is read", [[MVPlaceBoard() stringForType:NSPasteboardTypeString] isEqual:asked], nil);
+  }
+  MVTestTurkish(NO);
+  [window leave];
+  // another page is no pane: Help says nothing of one left before it
+  MVChooseHubRowForSetUp(hub, @"Goals");
+  MVPump(0.3);
+  [hub openHelp:nil];
+  MVPump(0.3);
+  MVCheck(@"help: opened from another page it leads with no pane", MVViewNamed(hub.placeShown, @"helpOpen").hiddenOrHasHiddenAncestor, nil);
+  NSMutableArray<NSString *> *unsaid = [NSMutableArray array];
+  for (NSInteger pane = 0; pane < MVPanes; pane++)
+    if ([MVHelpMeanings() indexOfObjectPassingTest:^BOOL(NSArray<NSString *> *pair, __unused NSUInteger at, __unused BOOL *stop) {
+          return [pair.firstObject isEqual:MVWord(MVPaneTitle(pane))];
+        }] == NSNotFound) [unsaid addObject:MVPaneTitle(pane)];
+  MVCheck(@"help: says what each of the Inspector's panes is for", !unsaid.count, [unsaid componentsJoinedByString:@", "]);
+}
+
 static void checkSidebar(MVHub *hub) {
   NSSplitViewItem *inspector = ((MVRoomView *)hub.room).slot.item;
   NSDictionary *off = @{@"id": @"s", @"serial": @"s", @"kind": @"simulator", @"state": @"stopped", @"name": @"A Simulator"};
@@ -206,6 +276,7 @@ static void checkSidebar(MVHub *hub) {
   MVChooseHubRowForSetUp(hub, @"Another Simulator");
   MVPump(0.3);
   MVCheck(@"sidebar: a device takes the room back, with its Inspector", hub.placeShown == nil && [hub.chosen isEqual:@"u"] && !inspector.collapsed, hub.chosen);
+  checkHelpOfOpen(hub);
 }
 
 /// A test's click on a row, as the device suites send it to a hub that is never key: it chooses the row as a person's

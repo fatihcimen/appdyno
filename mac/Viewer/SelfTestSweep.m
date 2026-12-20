@@ -152,7 +152,8 @@ static void sweepHub(NSAppearanceName appearance, NSSize size) {
     look(window, [NSString stringWithFormat:@"hub: pane %@", kPanes[pane]]);
   }
   lookAtSend(room, window, @"hub");
-  for (NSString *place in @[@"Connect a Phone", @"Goals", @"Tools", @"AI Clients", @"Help"]) {
+  [room showPane:MVPaneNetwork];
+  for (NSString *place in @[@"Help", @"Connect a Phone", @"Goals", @"Tools", @"AI Clients"]) {
     [hub goTo:place];
     MVPump(0.05);
     look(window, [@"hub: " stringByAppendingString:place]);

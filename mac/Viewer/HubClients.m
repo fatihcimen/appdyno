@@ -239,7 +239,7 @@ static NSString *shownName(NSDictionary *row) {
   [words setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
   [top setHuggingPriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
   [top addView:[NSView new] inGravity:NSStackViewGravityTrailing];
-  for (NSButton *button in [self buttonsOf:row browser:browser]) [top addView:button inGravity:NSStackViewGravityTrailing];
+  for (NSButton *button in [self buttonsOf:row browser:browser]) [top addView:MVSaidOf(button, shownName(row)) inGravity:NSStackViewGravityTrailing];
   [top.heightAnchor constraintGreaterThanOrEqualToConstant:kRowHigh].active = YES;
   NSMutableArray<NSView *> *parts = [NSMutableArray arrayWithObject:top];
   NSMutableArray<NSView *> *below = [NSMutableArray array];

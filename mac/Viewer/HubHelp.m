@@ -8,10 +8,6 @@
 
 static const double kBetweenSections = 24, kShowSeconds = 0.2, kCardTile = 28;
 
-typedef struct {
-  NSString *device, *of, *in, *object;
-} MVFilled;
-
 static NSString *promptOf(NSUInteger card, MVFilled f) {
   switch (card) {
     case 0:
@@ -25,6 +21,11 @@ static NSString *promptOf(NSUInteger card, MVFilled f) {
     default:
       return MVFormat(@"%@, install the two builds %@ that I give you, measure each and tell me which is faster.", @[f.device, f.of]);
   }
+}
+
+NSButton *MVSaidOf(NSButton *button, NSString *what) {
+  button.accessibilityLabel = [NSString stringWithFormat:@"%@, %@", button.title, what];
+  return button;
 }
 
 /// A card of pairs, each a word in bold over what it says.
@@ -81,7 +82,10 @@ static NSArray<NSDictionary *> *cards(void) {
   NSMutableArray<NSTextField *> *_prompts;
   NSMutableArray<NSStackView *> *_cardNotes;
   NSArray<NSDictionary *> *_notes;
-  NSStackView *_checks;
+  NSStackView *_checks, *_open;
+  NSTextField *_openAsked;
+  NSInteger _openPane;
+  MVFilled _filled;
   NSButton *_doctor;
 }
 
@@ -90,11 +94,15 @@ static NSArray<NSDictionary *> *cards(void) {
     _prompts = [NSMutableArray array];
     _cardNotes = [NSMutableArray array];
     _checks = MVPlaceColumn(@[], 6);
+    _open = MVPlaceColumn(@[], 8);
+    _open.identifier = @"helpOpen";
+    _open.hidden = YES;
+    _openPane = -1;
     NSView *head = MVPlaceHead(@"questionmark.circle", MVHueTile(5), @"Help", @"What to ask for, what each word means, and what to do when something fails.");
-    NSStackView *column = MVPlaceColumn(@[head, [self about], [self prompts], [self meanings], [self keys], [self failing]], kBetweenSections);
+    NSStackView *column = MVPlaceColumn(@[head, _open, [self about], [self prompts], [self meanings], [self keys], [self failing]], kBetweenSections);
     // its head, what it is and the first prompts stand in the pass that shows it, and the rest a part a pass after:
     // the whole page in that pass held it past a hitch
-    MVPlaceLater(column, 3);
+    MVPlaceLater(column, 4);
     NSScrollView *page = MVPlacePage(column);
     page.frame = self.bounds;
     page.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
@@ -106,6 +114,36 @@ static NSArray<NSDictionary *> *cards(void) {
 
 - (void)viewDidMoveToWindow {
   if (self.window) MVAskClients(@"list", @{});
+}
+
+- (void)fillOpen:(NSInteger)pane {
+  _openPane = pane;
+  _openAsked = nil;
+  for (NSView *view in _open.arrangedSubviews) [view removeFromSuperview];
+  _open.hidden = pane < 0;
+  if (pane < 0) return;
+  NSString *title = MVWord(MVPaneTitle(pane));
+  NSMutableArray<NSView *> *lines = [NSMutableArray array];
+  for (NSArray<NSString *> *pair in MVHelpMeanings())
+    if ([pair.firstObject isEqual:title]) [lines addObject:MVParagraph(pair.lastObject, MVStyleBody)];
+  NSStackView *head = [NSStackView stackViewWithViews:@[MVText(title, MVStyleStrong)]];
+  [head addView:[NSView new] inGravity:NSStackViewGravityTrailing];
+  [lines insertObject:head atIndex:0];
+  NSString *asked = MVHelpAsked(pane, _filled);
+  if (asked) {
+    _openAsked = MVParagraph(asked, MVStyleCallout);
+    MVHoldContent(_openAsked);
+    _openAsked.selectable = YES;
+    [head addView:MVSaidOf(MVPlaceButton(@"Copy", @"copyPrompt:open", self, @selector(copyOpen:)), title) inGravity:NSStackViewGravityTrailing];
+    [lines addObject:MVPlaceColumn(@[MVText(@"To ask your AI client:", MVStyleSub), _openAsked], 1)];
+  }
+  [_open addArrangedSubview:MVText(@"What You Have Open", MVStyleTitle)];
+  [_open addArrangedSubview:MVCard(MVPlaceColumn(lines, 6), 12)];
+}
+
+- (void)copyOpen:(NSButton *)sender {
+  MVCopyText(_openAsked.stringValue, MVPlaceBoard());
+  MVSayCopied(sender);
 }
 
 - (NSView *)about {
@@ -129,8 +167,8 @@ static NSArray<NSDictionary *> *cards(void) {
   copy.hue = MVHue((NSInteger)at);
   [head addView:[NSView new] inGravity:NSStackViewGravityTrailing];
   // a prompt that is a goal of Goals leads there too, for a person to follow it step by step
-  if (card[@"follow"]) [head addView:MVPlaceButton(@"Follow the Goal", [NSString stringWithFormat:@"followGoal:%lu", (unsigned long)at], self, @selector(followGoal:)) inGravity:NSStackViewGravityTrailing];
-  [head addView:copy inGravity:NSStackViewGravityTrailing];
+  if (card[@"follow"]) [head addView:MVSaidOf(MVPlaceButton(@"Follow the Goal", [NSString stringWithFormat:@"followGoal:%lu", (unsigned long)at], self, @selector(followGoal:)), card[@"goal"]) inGravity:NSStackViewGravityTrailing];
+  [head addView:MVSaidOf(copy, card[@"goal"]) inGravity:NSStackViewGravityTrailing];
   NSTextField *prompt = MVParagraph(@"", MVStyleBody);
   // a prompt is said whole where it is made, with the device's and the app's names as they are
   MVHoldContent(prompt);
@@ -148,7 +186,8 @@ static NSArray<NSDictionary *> *cards(void) {
 }
 
 - (void)fillDevice:(nullable NSDictionary *)device app:(nullable NSString *)app {
-  MVFilled words = filled(device, app);
+  MVFilled words = _filled = filled(device, app);
+  if (_openAsked) _openAsked.stringValue = MVHelpAsked(_openPane, words) ?: @"";
   [_prompts enumerateObjectsUsingBlock:^(NSTextField *field, NSUInteger at, __unused BOOL *stop) {
     field.stringValue = promptOf(at, words);
   }];

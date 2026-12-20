@@ -59,6 +59,8 @@
 - A fault sweep knows an error screen in Turkish, or by the id of its line or button, and no longer takes words the screen always had for one.
 - The sweep's table counts screens with no error shown apart, and names what was new on them.
 - A fault sweep names the endpoints it takes and those it leaves out, with why, and fails a file whose requests it could not read.
+- Help opens with the pane you had open: what it is for, and an example to ask your AI client.
+- A screen reader tells the buttons of each prompt in Help and of each client in AI Clients apart.
 - Windows and report pages now stand on near neutral surfaces, with less colour behind text, in light and dark.
 
 ## 1.6.0 - 2026-12-19

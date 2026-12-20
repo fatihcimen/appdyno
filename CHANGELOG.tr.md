@@ -59,6 +59,8 @@
 - Hata taraması, Türkçe bir hata ekranını da tanıyor; satırın ya da düğmenin kimliğinden de anlıyor. Ekranda zaten duran sözcükleri artık hata saymıyor.
 - Taramanın tablosu, hata göstermeyen ekranları ayrı sayıyor ve o ekranlarda yeni olan yazıları belirtiyor.
 - Hata taraması, denediği uç noktaları ve dışarıda bıraktıklarını nedeniyle yazıyor; istekleri okunamayan bir dosyayı başarısız sayıyor.
+- Yardım, açık bıraktığınız bölmeyle başlıyor: ne işe yaradığını ve yapay zekâ istemcinize sorabileceğiniz bir örneği gösteriyor.
+- VoiceOver, Yardım'daki her istemin ve Yapay Zekâ İstemcileri'ndeki her istemcinin düğmelerini ayrı ayrı okuyor.
 - Pencereler ve rapor sayfaları artık açık ve koyu görünümde nötre yakın zeminler kullanıyor; yazıların arkasındaki renk azaldı.
 
 ## 1.6.0 - 2026-12-19

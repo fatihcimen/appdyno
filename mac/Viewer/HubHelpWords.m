@@ -6,7 +6,7 @@
 NSArray<NSArray<NSString *> *> *MVHelpMeanings(void) {
   return @[
     @[MVWord(@"Performance"), MVWord(@"How the screen moves, what the app in front uses, and what was measured on this device before.")],
-    @[MVWord(@"Network"), MVWord(@"The app's requests, by the way this device has to see them, or what a person needs where it has none.")],
+    @[MVWord(@"Network"), MVWord(@"The app's requests as it makes them. Where this device cannot show them, it says what it needs.")],
     @[MVWord(@"Logs"), MVWord(@"The log of the app in front as it comes, and its crash reports. It reads only while it shows.")],
     @[MVWord(@"Accessibility"), MVWord(@"What an audit finds on the screen shown: failures first, then what a person must check, and what was not tested. One chosen is marked on the device's picture.")],
     @[MVWord(@"Views"), MVWord(@"The app's own views in 3D, and what places the one chosen.")],
@@ -16,6 +16,8 @@ NSArray<NSArray<NSString *> *> *MVHelpMeanings(void) {
     @[MVWord(@"AI Client"), MVWord(@"What an AI client did on this device, as runs of work that open to each step.")],
     @[MVWord(@"Link"), MVWord(@"Opens a link on the device, a web link, a universal link or an app's own scheme, and lists the links an app takes.")],
     @[MVWord(@"Push"), MVWord(@"Sends the app a push of each kind the device takes.")],
+    @[MVWord(@"Data"), MVWord(@"The app's own files, preferences and databases. A value that looks secret stays hidden until you ask for real values.")],
+    @[MVWord(@"Design"), MVWord(@"The screen beside its frame in Figma, with what differs marked on both.")],
     @[MVWord(@"Frame rate"), MVWord(@"New pictures the device sends each second. A still screen sends none, and that is no fault.")],
     @[MVWord(@"CPU"), MVWord(@"What the app in front uses of the device's processor, read with a stream running, which costs the device too.")],
     @[MVWord(@"Memory"), MVWord(@"What the app in front holds on the device.")],
@@ -30,11 +32,42 @@ NSArray<NSArray<NSString *> *> *MVHelpMeanings(void) {
   ];
 }
 
+NSString *_Nullable MVHelpAsked(NSInteger pane, MVFilled f) {
+  switch (pane) {
+    case MVPanePerf:
+      return MVFormat(@"%@, scroll the list %@ and tell me how much of it was jank.", @[f.device, f.in]);
+    case MVPaneFlow:
+      return MVFormat(@"%@, sign in %@ and record it as a flow I can run again.", @[f.device, f.in]);
+    case MVPaneApps:
+      return MVFormat(@"%@, tell me which version %@ is installed.", @[f.device, f.of]);
+    case MVPaneActivity:
+      return MVFormat(@"%@, tell me what you changed and whether it is back as it was.", @[f.device]);
+    case MVPaneLogs:
+      return MVFormat(@"%@, show the last errors in the log %@.", @[f.device, f.of]);
+    case MVPaneNetwork:
+      return MVFormat(@"%@, list the requests that failed %@ and what each was answered.", @[f.device, f.in]);
+    case MVPaneAccessibility:
+      return MVFormat(@"%@, what is on the screen? Check it for accessibility problems and list the three worst.", @[f.device]);
+    case MVPaneDevice:
+      return MVFormat(@"%@, turn on dark mode and the largest text, then tell me what is cut off %@.", @[f.device, f.in]);
+    case MVPaneLinks:
+      return MVFormat(@"%@, list the links %@ and open the first one.", @[f.device, f.of]);
+    case MVPanePush:
+      return MVFormat(@"%@, send a test push %@ and show me what it opens.", @[f.device, f.in]);
+    case MVPaneViews:
+      return MVFormat(@"%@, tell me which views make up this screen %@ and what places each.", @[f.device, f.in]);
+    case MVPaneData:
+      return MVFormat(@"%@, list the preferences %@. Keep secret values hidden.", @[f.device, f.of]);
+    default:
+      return nil;
+  }
+}
+
 NSArray<NSArray<NSString *> *> *MVHelpKeys(void) {
   return @[
     @[MVWord(@"⌘1 to ⌘8"), MVWord(@"Chooses one of the first eight devices in the sidebar, from any of the app's windows.")],
     @[@"⌥⌘F", MVWord(@"Edit › Search Devices. Return chooses the first one found.")],
-    @[@"⌘O", MVWord(@"File › Open…: a run's report, a HAR file or a flow.")],
+    @[@"⌘O", MVWord(@"File › Open…: a run's report, and with a device open a HAR file or a flow too.")],
     @[@"⌃⇥  ⌃⇧⇥", MVWord(@"Leaves the device's screen for the window's next part, or the one before. ⇥ alone goes to the device while it has the keyboard.")],
   ];
 }

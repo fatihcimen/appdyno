@@ -293,6 +293,8 @@ static MVRow *searchRow(NSString *title, NSString *detail, NSString *symbol) {
   if (place.view == _placeShown) return;
   _placeByItself = NO;
   NSSplitViewItem *inspector = ((MVRoomView *)_room).slot.item;
+  // Help is asked for over the pane a person has open, and leads with it: another page is none of the Inspector's
+  NSInteger open = !_placeShown && self.holder && !inspector.collapsed ? self.holder.inspector.chosen : -1;
   if (!_placeShown) _inspectorWasOpen = !inspector.collapsed;
   // a page no row names, as the welcome
   NSUInteger listed = [_places indexOfObject:place];
@@ -327,6 +329,7 @@ static MVRow *searchRow(NSString *title, NSString *detail, NSString *symbol) {
   [_bare setName:@"" about:nil];
   [((MVRoomView *)_room).backdrop showPlace:listed == NSNotFound ? 0 : (NSInteger)listed + 1];
   [_help fillDevice:_lastDevice app:MVFrontApp()];
+  if (place.view == _help) [_help fillOpen:open];
   [_tools fillDevice:_lastDevice];
   [_goals fillDevice:_lastDevice];
 }

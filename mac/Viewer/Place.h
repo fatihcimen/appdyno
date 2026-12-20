@@ -125,6 +125,8 @@ id MVMadeButton(Class kind, NSString *title, id _Nullable target, SEL _Nullable 
 NSButton *MVCheckbox(NSString *title, id target, SEL action);
 /// The one button of a row or card a person came for.
 MVAccentButton *MVPlacePrimary(NSString *title, NSString *name, id target, SEL action);
+/// The button as a screen reader says it, with what it is of, where a page has several of one word.
+NSButton *MVSaidOf(NSButton *button, NSString *what);
 /// A quiet ground for what belongs together, `tall` above and below what it holds: no glass, as that is for controls.
 NSView *MVCard(NSView *content, CGFloat tall);
 /// The same, with `wide` at its sides.
@@ -183,6 +185,8 @@ NSString *MVSaid(NSDictionary *said);
 @interface MVHelpPane : NSView
 /// The prompts' device and app; nil for each that is not known.
 - (void)fillDevice:(nullable NSDictionary *)device app:(nullable NSString *)app;
+/// The Inspector's pane that stood open as Help was asked for, which leads the page; -1 for none.
+- (void)fillOpen:(NSInteger)pane;
 - (void)showNotes:(NSArray<NSDictionary *> *)notes;
 - (void)showDoctor:(NSArray<NSDictionary *> *)checks;
 /// A prompt's own goal, by the title of its place.
