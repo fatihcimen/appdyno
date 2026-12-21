@@ -20,70 +20,9 @@ static NSString *const kHeldFails[][2] = {
     {@"cut", @"Cut Off Half Way"},
 };
 enum { kHeldFailCount = sizeof kHeldFails / sizeof kHeldFails[0] };
-/// What stands for a hidden value in what the parent shows.
-static NSString *const kHidden = @"•••";
 /// How much time to add, in ms; and how often its time is asked for while a person types, in seconds,
 /// each second where little of it is left.
 static const double kLonger = 30000, kPauseStep = 5, kPauseShort = 6;
-
-NSString *_Nullable MVHoldIdentity(NSDictionary *_Nullable entry) {
-  NSDictionary *hold = entry[@"holding"];
-  if (![hold isKindOfClass:NSDictionary.class]) return nil;
-  return [NSString stringWithFormat:@"%@/%@/%@", entry[@"id"], hold[@"at"], hold[@"key"]];
-}
-
-/// The values `cleaned` hides of `real`, in their order: what stands in `real` where `cleaned` has its mark, found by the
-/// words around each. None where `real` is not `cleaned` with them, or where two marks stand together.
-static NSArray<NSString *> *_Nullable hiddenOf(NSString *real, NSString *cleaned) {
-  NSArray<NSString *> *pieces = [cleaned componentsSeparatedByString:kHidden];
-  // an empty string is no prefix or suffix to Foundation: a hidden value at either end has none to match
-  if (pieces[0].length && ![real hasPrefix:pieces[0]]) return nil;
-  NSMutableArray<NSString *> *values = [NSMutableArray array];
-  NSUInteger at = pieces[0].length;
-  for (NSUInteger i = 1; i < pieces.count; i++) {
-    BOOL last = i + 1 == pieces.count;
-    if (!last && !pieces[i].length) return nil;
-    NSUInteger end = last ? real.length - MIN(real.length, pieces[i].length) : [real rangeOfString:pieces[i] options:0 range:NSMakeRange(at, real.length - at)].location;
-    if (end == NSNotFound || end < at || (last && pieces[i].length && ![real hasSuffix:pieces[i]])) return nil;
-    [values addObject:[real substringWithRange:NSMakeRange(at, end - at)]];
-    at = end + pieces[i].length;
-  }
-  return values;
-}
-
-NSString *MVKeptEdit(NSString *typed, NSString *was, NSString *now) {
-  if ([typed isEqual:was]) return now;
-  BOOL hid = [was containsString:kHidden], hides = [now containsString:kHidden];
-  if (hid && !hides) {
-    // real values come: each hidden one a person left stands as it really is
-    NSArray<NSString *> *values = hiddenOf(now, was), *mine = [typed componentsSeparatedByString:kHidden];
-    if (!values || mine.count != values.count + 1) return typed;
-    NSMutableString *out = [mine[0] mutableCopy];
-    for (NSUInteger i = 0; i < values.count; i++) [out appendFormat:@"%@%@", values[i], mine[i + 1]];
-    return out;
-  }
-  if (!hid && hides) {
-    // real values go: each is hidden again in what was typed, and an edit they cannot be told in goes with them
-    NSArray<NSString *> *values = hiddenOf(was, now);
-    if (!values) return now;
-    NSString *out = typed;
-    for (NSString *value in values)
-      if (value.length) out = [out stringByReplacingOccurrencesOfString:value withString:kHidden];
-    return out;
-  }
-  return typed;
-}
-
-/// What the editor shows of a held request, field by field: its method, address and status, its headers a line each,
-/// and its body, or what it is where it is no text to edit.
-static NSArray<NSString *> *textsOf(NSDictionary *held) {
-  NSMutableArray<NSString *> *lines = [NSMutableArray array];
-  for (NSDictionary *h in [held[@"headers"] isKindOfClass:NSArray.class] ? held[@"headers"] : @[]) [lines addObject:[NSString stringWithFormat:@"%@: %@", h[@"name"], h[@"value"]]];
-  BOOL text = [held[@"body"] isKindOfClass:NSString.class];
-  NSString *body = text ? held[@"body"] : [held[@"size"] integerValue] == 0 ? @""
-                                                                            : MVFormat(@"%@, not text: it goes as it came", @[MVNetworkSize([held[@"size"] doubleValue])]);
-  return @[[held[@"method"] description] ?: @"", [held[@"url"] description] ?: @"", held[@"status"] ? [held[@"status"] description] : @"", [lines componentsJoinedByString:@"\n"], body];
-}
 
 /// The editor's parts, top down, in a card however short: they scroll under what lets it go.
 @interface MVHeldPage : NSView
@@ -94,20 +33,6 @@ static NSArray<NSString *> *textsOf(NSDictionary *held) {
   return YES;
 }
 @end
-
-/// Method and header names share HTTP's token alphabet. The parent still checks the actual edits and their policy.
-static BOOL isToken(NSString *word) {
-  static NSCharacterSet *invalid;
-  static dispatch_once_t once;
-  dispatch_once(&once, ^{
-    invalid = [NSCharacterSet characterSetWithCharactersInString:@"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!#$%&'*+-.^_`|~"].invertedSet;
-  });
-  return word.length && [word rangeOfCharacterFromSet:invalid].location == NSNotFound;
-}
-
-static NSString *trim(NSString *s) {
-  return [s stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
-}
 
 @interface MVNetworkHeldView () <NSTextFieldDelegate, NSTextViewDelegate>
 @end
@@ -299,7 +224,7 @@ static NSView *named(NSString *label, NSView *control) {
   // the same side of the same request again, as Show Real Values asks for it while its time runs: what a person typed
   // stays, with what was hidden in it shown
   BOOL again = _held && [[_held[@"id"] description] isEqual:[held[@"id"] description]] && [_held[@"at"] isEqual:held[@"at"]];
-  NSArray<NSString *> *was = again ? textsOf(_held) : nil, *now = textsOf(held);
+  NSArray<NSString *> *was = again ? MVHeldTexts(_held) : nil, *now = MVHeldTexts(held);
   _held = held;
   _method.enabled = _url.enabled = _status.enabled = YES;
   _headers.editable = YES;
@@ -450,31 +375,18 @@ static NSView *named(NSString *label, NSView *control) {
 
 - (BOOL)readyToSend {
   if (self.answer) {
-    NSString *code = trim(_status.stringValue);
-    if (code.length != 3 || [code rangeOfCharacterFromSet:[NSCharacterSet characterSetWithCharactersInString:@"0123456789"].invertedSet].location != NSNotFound || code.integerValue < 100 || code.integerValue > 599)
-      return [self warn:MVWord(@"Enter an HTTP status from 100 to 599.") in:_status];
+    if (!MVHeldStatusValid(_status.stringValue)) return [self warn:MVWord(@"Enter an HTTP status from 100 to 599.") in:_status];
   } else {
-    if (!isToken(trim(_method.stringValue))) return [self warn:MVWord(@"Enter an HTTP method, like GET or POST.") in:_method];
-    NSString *address = trim(_url.stringValue);
-    if (![address isEqual:_held[@"url"]]) {
-      NSURLComponents *parts = [NSURLComponents componentsWithString:address];
-      if (!parts.scheme.length || !parts.host.length) return [self warn:MVWord(@"Enter a full URL, including the host.") in:_url];
-    }
+    if (!MVHeldMethodValid(_method.stringValue)) return [self warn:MVWord(@"Enter an HTTP method, like GET or POST.") in:_method];
+    if (!MVHeldAddressValid(_url.stringValue, _held[@"url"])) return [self warn:MVWord(@"Enter a full URL, including the host.") in:_url];
   }
-  NSString *headers = _headers.string;
-  NSUInteger offset = 0, number = 0;
-  for (NSString *line in [headers componentsSeparatedByString:@"\n"]) {
-    number++;
-    if (trim(line).length) {
-      NSRange colon = [line rangeOfString:@":"];
-      if (colon.location == NSNotFound || !isToken(trim([line substringToIndex:colon.location]))) {
-        [self warn:MVFormat(@"Use Name: value on header line %@.", @[@(number).stringValue]) in:_headers];
-        _headers.selectedRange = NSMakeRange(offset, line.length);
-        [_headers scrollRangeToVisible:_headers.selectedRange];
-        return NO;
-      }
-    }
-    offset += line.length + 1;
+  NSRange bad;
+  NSUInteger line = MVHeldInvalidHeader(_headers.string, &bad);
+  if (line) {
+    [self warn:MVFormat(@"Use Name: value on header line %@.", @[@(line).stringValue]) in:_headers];
+    _headers.selectedRange = bad;
+    [_headers scrollRangeToVisible:bad];
+    return NO;
   }
   return YES;
 }

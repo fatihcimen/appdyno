@@ -35,4 +35,11 @@ NSString *_Nullable MVHoldIdentity(NSDictionary *_Nullable entry);
 /// in as real values come, and each real value in it hidden again as they go.
 NSString *MVKeptEdit(NSString *typed, NSString *was, NSString *now);
 
+NSArray<NSString *> *MVHeldTexts(NSDictionary *held);
+BOOL MVHeldMethodValid(NSString *method);
+BOOL MVHeldStatusValid(NSString *status);
+BOOL MVHeldAddressValid(NSString *value, NSString *_Nullable original);
+/// One-based line number and range to select, or zero if every header is well formed.
+NSUInteger MVHeldInvalidHeader(NSString *headers, NSRange *bad);
+
 NS_ASSUME_NONNULL_END
