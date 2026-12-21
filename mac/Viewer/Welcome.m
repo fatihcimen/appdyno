@@ -15,13 +15,13 @@ static const double kSide = 24, kBetween = 12, kStepsFrom = 24;
 
 @implementation MVWelcomePage {
   __weak MVHub *_hub;
-@public
   MVWelcomeStage *_stage;
   MVStepper *_steps;
   NSView *_card;
   MVAccentButton *_first, *_clients, *_prompts;
-  NSButton *_skip, *_phone;
-  /// The first step's end: the room's own button, and Connect a Phone under it wherever that does something else.
+  NSButton *_skip, *_other, *_phone;
+  NSString *_otherKind;
+  /// Return follows the room's default. The other available platform and a phone stay a click away.
   NSStackView *_firstEnd;
 }
 
@@ -33,9 +33,10 @@ static const double kSide = 24, kBetween = 12, kStepsFrom = 24;
     _clients = MVPlacePrimary(@"AI Clients", @"welcomeClients", self, @selector(chose:));
     _prompts = MVPlacePrimary(@"Open Help", @"welcomePrompts", self, @selector(chose:));
     _skip = MVPlaceButton(@"Skip", @"welcomeSkip", self, @selector(skip:));
+    _other = MVPlaceButton(@"New Emulator…", @"welcomeOther", self, @selector(chose:));
     _phone = MVPlaceButton(@"Connect a Phone", @"welcomePhone", self, @selector(chose:));
     // under it, so that the step's words keep their room in a narrow window
-    _firstEnd = [NSStackView stackViewWithViews:@[_first, _phone]];
+    _firstEnd = [NSStackView stackViewWithViews:@[_first, _other, _phone]];
     _firstEnd.orientation = NSUserInterfaceLayoutOrientationVertical;
     _firstEnd.alignment = NSLayoutAttributeTrailing;
     _firstEnd.spacing = 6;
@@ -69,9 +70,18 @@ static const double kSide = 24, kBetween = 12, kStepsFrom = 24;
 }
 
 /// The steps, ticked; the one to do now has the accent and Return, and a step done has its button no more.
-- (void)tick:(NSArray<NSDictionary *> *)items first:(NSString *)first phone:(BOOL)phone {
-  _first.title = first;
-  _phone.hidden = !phone;
+- (void)tick {
+  MVHub *hub = _hub;
+  NSArray<NSDictionary *> *items = [hub startedItems:@[_firstEnd, _clients, _prompts] detailed:YES];
+  NSString *first = hub.primaryTitle;
+  if (![_first.title isEqual:first]) _first.title = first;
+  _otherKind = hub.otherDeviceKind;
+  _other.hidden = !_otherKind;
+  if (_otherKind) {
+    NSString *title = MVWord([_otherKind isEqual:@"emulator"] ? @"New Emulator…" : @"New Simulator…");
+    if (![_other.title isEqual:title]) _other.title = title;
+  }
+  _phone.hidden = hub.primaryConnects;
   NSArray<NSString *> *details = [items valueForKey:@"detail"];
   [@[_first, _clients, _prompts] enumerateObjectsUsingBlock:^(MVAccentButton *button, NSUInteger at, __unused BOOL *stop) {
     BOOL now = [items[at][@"state"] isEqual:@"now"];
@@ -84,6 +94,10 @@ static const double kSide = 24, kBetween = 12, kStepsFrom = 24;
 }
 
 - (void)chose:(NSButton *)sender {
+  if (sender == _other) {
+    if ([_otherKind isEqual:_hub.otherDeviceKind]) [_hub welcomeChose:_otherKind];
+    return;
+  }
   NSString *step = @{@"welcomeFirst": @"first", @"welcomePhone": @"Connect a Phone", @"welcomeClients": @"AI Clients", @"welcomePrompts": @"Help"}[sender.identifier];
   if (step) [_hub welcomeChose:step];
 }
@@ -150,6 +164,7 @@ static const double kSide = 24, kBetween = 12, kStepsFrom = 24;
 - (void)standWelcome {
   MVFirstRunMeet(@"welcomed");
   if (!_welcome) _welcome = [[MVWelcomePage alloc] initWithHub:self];
+  [self tickWelcome];
   // asked for again where it stands: it plays again
   if (_placeShown == _welcome) [(MVWelcomePage *)_welcome stand];
   else {
@@ -158,12 +173,10 @@ static const double kSide = 24, kBetween = 12, kStepsFrom = 24;
     place.view = _welcome;
     [self choosePlace:place];
   }
-  [self tickWelcome];
 }
 
 - (void)tickWelcome {
-  MVWelcomePage *page = (MVWelcomePage *)_welcome;
-  if (page) [page tick:[self startedItems:@[page->_firstEnd, page->_clients, page->_prompts] detailed:YES] first:[self primaryTitle] phone:!self.primaryConnects];
+  [(MVWelcomePage *)_welcome tick];
 }
 
 - (nullable NSView *)welcomePage {
@@ -184,6 +197,7 @@ static const double kSide = 24, kBetween = 12, kStepsFrom = 24;
   if (!_window.offscreen) MVPresent(_window, MVShowFocused);
   [self leaveWelcome];
   if ([step isEqual:@"first"]) [self doPrimary:nil];
+  else if ([step isEqual:@"simulator"] || [step isEqual:@"emulator"]) [self ask:step];
   else [self goTo:step];
 }
 

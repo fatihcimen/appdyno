@@ -9,9 +9,9 @@
 /// Each step: what it is called, what it says under that in the welcome, and what is kept once it is done.
 static NSArray<NSArray<NSString *> *> *steps(void) {
   return @[
-    @[@"Run a device", @"A simulator, an emulator or a phone: it shows here, live.", @"ran"],
+    @[@"Run a device", @"See your iOS simulator, Android emulator or phone here in real time.", @"ran"],
     @[@"Connect your AI client", @"So it can see and drive your devices.", @"client"],
-    @[@"Try a prompt", @"Help has prompts to copy into your AI client, each filled in for your device.", @"tried"],
+    @[@"Try a prompt", @"Copy a prompt for your device from Help and paste it into your AI client.", @"tried"],
   ];
 }
 
@@ -50,15 +50,27 @@ static NSArray<NSArray<NSString *> *> *steps(void) {
   return NO;
 }
 
+- (nullable NSString *)newDeviceKind {
+  if ([self makes:@"simulator"]) return @"simulator";
+  if ([self makes:@"emulator"]) return @"emulator";
+  return nil;
+}
+
+- (nullable NSString *)otherDeviceKind {
+  NSString *primary = [self leanToStart][@"kind"] ?: self.newDeviceKind;
+  NSString *other = [primary isEqual:@"simulator"] ? @"emulator" : @"simulator";
+  return [self makes:other] ? other : nil;
+}
+
 - (BOOL)primaryConnects {
-  return ![self leanToStart] && ![self makes:@"simulator"] && ![self makes:@"emulator"];
+  return ![self leanToStart] && !self.newDeviceKind;
 }
 
 - (NSString *)primaryTitle {
   NSDictionary *lean = [self leanToStart];
   if (lean) return MVFormat(@"Start %@", @[MVNamedParts(lean[@"name"] ?: @"")[0]]);
-  if ([self makes:@"simulator"]) return MVWord(@"New Simulator…");
-  if ([self makes:@"emulator"]) return MVWord(@"New Emulator…");
+  NSString *kind = self.newDeviceKind;
+  if (kind) return MVWord([kind isEqual:@"simulator"] ? @"New Simulator…" : @"New Emulator…");
   return MVWord(@"Connect a Phone");
 }
 
@@ -68,8 +80,8 @@ static NSArray<NSArray<NSString *> *> *steps(void) {
     [self showDevice:lean];
     return [self start:lean];
   }
-  if ([self makes:@"simulator"]) return [self ask:@"simulator"];
-  if ([self makes:@"emulator"]) return [self ask:@"emulator"];
+  NSString *kind = self.newDeviceKind;
+  if (kind) return [self ask:kind];
   [self goTo:@"Connect a Phone"];
 }
 

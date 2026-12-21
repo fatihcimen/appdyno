@@ -124,12 +124,12 @@ const MVWordRow MVWordTableHelp[] = {
     {"The call from %@ ended", "%@ numarasından gelen arama bitti"},
     // the first run's welcome in the hub's room, which Help plays again, and the room's own button
     {"Welcome", "Hoş geldiniz"},
-    {"Three things to do first", "Önce yapılacak üç şey"},
+    {"Three things to do first", "Üç adımda başlayın"},
     {"Run a device", "Bir cihaz çalıştırın"},
-    {"A simulator, an emulator or a phone: it shows here, live.", "Bir simulator, bir emulator ya da bir telefon: burada canlı görünür."},
+    {"See your iOS simulator, Android emulator or phone here in real time.", "iOS Simulator, Android Emulator veya telefon ekranını burada canlı izleyin."},
     {"Connect your AI client", "Yapay zekâ istemcinizi bağlayın"},
     {"So it can see and drive your devices.", "Cihazlarınızı görebilsin ve yönetebilsin."},
-    {"Help has prompts to copy into your AI client, each filled in for your device.", "Yardım'da yapay zekâ istemcinize kopyalayacağınız, her biri cihazınıza göre doldurulmuş istemler var."},
+    {"Copy a prompt for your device from Help and paste it into your AI client.", "Yardım’dan cihazınıza uygun bir istem kopyalayıp yapay zekâ istemcinize yapıştırın."},
     {"Skip", "Atla"},
     {"Start %@", "%@ Cihazını Başlat"},
     // the hub's tips, each once

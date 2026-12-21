@@ -169,6 +169,14 @@ static void checkStands(void) {
   NSButton *first = control(hub, @"welcomeFirst");
   MVCheck(@"welcome: its first step's button is the room's, with Return", [first.title isEqual:MVWord(@"New Simulator…")] && [first.keyEquivalent isEqual:@"\r"], first.title);
   MVCheck(@"welcome: and Connect a Phone under it, a click away", !control(hub, @"welcomePhone").isHiddenOrHasHiddenAncestor, nil);
+  NSButton *other = control(hub, @"welcomeOther");
+  MVCheck(@"welcome: Android is available alongside iOS without taking Return", other && !other.isHiddenOrHasHiddenAncestor && [other.title isEqual:MVWord(@"New Emulator…")] && !other.keyEquivalent.length, other.title);
+  [hub show:@{@"devices": @[],
+              @"kinds": MVTestKinds(NO, YES)}];
+  MVCheck(@"welcome: with just Android the emulator becomes the only creation action", other.isHiddenOrHasHiddenAncestor && [first.title isEqual:MVWord(@"New Emulator…")] && [first.keyEquivalent isEqual:@"\r"], first.title);
+  [hub show:@{@"devices": @[],
+              @"kinds": MVTestKinds(NO, NO)}];
+  MVCheck(@"welcome: with neither platform there is only one way to connect a phone", [first.title isEqual:MVWord(@"Connect a Phone")] && other.isHiddenOrHasHiddenAncestor && control(hub, @"welcomePhone").isHiddenOrHasHiddenAncestor, first.title);
   NSDictionary *ran = simulator(@"Ran", @"running", NO, 0);
   [hub show:@{@"devices": @[ran],
               @"kinds": MVTestKinds(YES, YES)}];
@@ -261,7 +269,15 @@ static void checkTurkish(void) {
   MVCheck(@"welcome: says its first step's button in the Mac's language, the device's name as it is", [first isEqual:@"iPhone 17 Pro Cihazını Başlat"], first);
   NSString *help = control(hub, @"welcomeClients").accessibilityHelp;
   MVCheck(@"welcome: a button says what it is for to VoiceOver, in the Mac's language", [help isEqual:@"Cihazlarınızı görebilsin ve yönetebilsin."], help);
-  [hub skipWelcome:nil];
+  NSMutableArray *emitted = [NSMutableArray array];
+  MVTapEmits(^(NSDictionary *message) {
+    [emitted addObject:message];
+  });
+  NSButton *other = control(hub, @"welcomeOther");
+  [other performClick:nil];
+  BOOL sheet = sheetStands(hub);
+  MVCheck(@"welcome: the secondary action opens the other platform's sheet without starting the default device", [other.title isEqual:MVWord(@"New Emulator…")] && sheet && !hub.welcomePage && [emitted containsObject:@{@"op": @"hub", @"action": @"choices", @"kind": @"emulator"}] && ![[emitted valueForKey:@"action"] containsObject:@"start"], emitted.description);
+  MVTapEmits(nil);
   MVTestTurkish(NO);
   MVPump(0.2);
   MVResetFirstRun();

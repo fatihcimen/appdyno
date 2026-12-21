@@ -252,6 +252,8 @@ NSString *MVProblemWords(NSDictionary *problem);
 /// The room's button says what it does now: Start the newest lean simulator or else emulator, New Simulator…, New
 /// Emulator… or Connect a Phone. A device chosen says its own.
 - (NSString *)primaryTitle;
+/// The other platform available on this Mac, if any, for the welcome's secondary action.
+@property(nonatomic, readonly, nullable) NSString *otherDeviceKind;
 /// The room's button connects a phone: this Mac has no lean simulator shut down and can make no device.
 @property(nonatomic, readonly) BOOL primaryConnects;
 - (void)doPrimary:(nullable id)sender;

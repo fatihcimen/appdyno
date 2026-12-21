@@ -165,6 +165,9 @@ static const double kPulseSeconds = 1.4, kPulses = 3, kPulseGrows = 1.7, kPassed
     // the line that joins the marks runs the row's whole height
     [mark.heightAnchor constraintEqualToAnchor:line.heightAnchor].active = YES;
     NSView *row = MVPlaceRow(line, item[@"end"] ? @[item[@"end"]] : @[]);
+    // A column of actions can be taller than the text. Keep the marker
+    // aligned to the title and its connecting line continuous across rows.
+    [line.heightAnchor constraintEqualToAnchor:row.heightAnchor].active = YES;
     [self addArrangedSubview:row];
     [row.widthAnchor constraintEqualToAnchor:self.widthAnchor].active = YES;
   }];
