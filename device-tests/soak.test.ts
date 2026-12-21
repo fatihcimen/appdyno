@@ -78,7 +78,10 @@ function agentPid(file: string) {
 
 /** The runner ended as a crash of it would end it: its xcodebuild killed, the runner app with it. Why not, if not. */
 async function endRunner(): Promise<string | undefined> {
-  const pid = agentPid(`ios-${DEVICE}.json`);
+  const file = `ios-${DEVICE}.json`;
+  // The helper can finish typing while the runner is still starting, with reconnect first in the shuffle.
+  await until(() => !!agentPid(file));
+  const pid = agentPid(file);
   if (!pid) return 'no runner in the state file';
   const { stdout } = await exec('ps', ['-o', 'command=', '-p', String(pid)]).catch(() => ({
     stdout: '',
