@@ -8,6 +8,9 @@ appdyno 1.6.1 makes a check fail where it should: a check of a HAR file counts w
 
 ### Fixed
 
+- The Network editor points to an invalid method, address, status or header before sending. It keeps the selection when unchanged text refreshes. An edited body starting with `@` is rejected to prevent a file read.
+- If a transfer fails after the HTTP headers arrive, the request list shows the reason beside the path and keeps the status code. The Inspector distinguishes a live device from an inactive network capture.
+- Welcome makes it clearer that connecting an AI client is optional.
 - `capture_network` `check` now fails on a HAR file when a count is wrong or a request that must be absent is there. Both used to pass. `read` with `id` returns only that request.
 - A HAR request that got no answer now shows its reason, such as a timeout, and counts as failed. A GraphQL answer with errors is marked next to its 200.
 - Reading and checking a HAR file no longer needs a device, on a `--locked` server too. With none connected, every such call used to be refused, so a check that should fail failed for another reason.

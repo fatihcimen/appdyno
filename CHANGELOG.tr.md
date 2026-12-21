@@ -8,6 +8,9 @@ appdyno 1.6.1'de denetimler gerektiğinde başarısız oluyor: HAR dosyasının 
 
 ### Düzeltilenler
 
+- Ağ düzenleyicisi göndermeden önce hatalı yöntem, adres, durum kodu veya başlığı gösteriyor. Metin değişmeden yenilenirse seçim korunuyor. Düzenlenen gövde `@` ile başlarsa dosya okunmasını önlemek için reddediliyor.
+- HTTP başlıkları geldikten sonra aktarım kesilirse istek listesi durum kodunu koruyup nedeni yolun yanında gösteriyor. Denetçi, cihazın canlı olmasıyla ağ kaydının kapalı olmasını ayırt ediyor.
+- Karşılama ekranı yapay zekâ istemcisi bağlamanın isteğe bağlı olduğunu daha açık belirtiyor.
 - `capture_network` `check`, HAR dosyalarında hatalı adet ve yokluk kontrollerinde artık hata döndürüyor; önceden ikisi de geçiyordu. `id` ile `read` yalnızca istenen kaydı getiriyor.
 - HAR dosyasında yanıt alamayan istekler artık zaman aşımı gibi nedeniyle görünüyor ve başarısız sayılıyor. Hata içeren GraphQL yanıtları 200 durumunun yanında işaretleniyor.
 - HAR dosyalarını okumak ve denetlemek için artık cihaz gerekmiyor, `--locked` sunucuda da. Önceden bağlı cihaz yoksa bu çağrıların hepsi reddediliyordu; başarısız olması gereken bir denetim de bu yüzden başka bir nedenle başarısız oluyordu.
