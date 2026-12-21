@@ -43,6 +43,7 @@ const UDID = process.env.APPDYNO_IOS_UDID ?? '';
 const PAIR = process.env.APPDYNO_PAIR?.split(',') ?? [];
 const SERIAL = process.env.APPDYNO_ANDROID_SERIAL ?? '';
 const FIXTURE = 'dev.appdyno.fixture';
+const SELF_TEST = ['--selftest', join(import.meta.dirname, '../mac/Viewer/fixtures')];
 const LOAD_LIMIT = 60;
 const MOVING_MS = 8_000;
 const CLICKS = 8;
@@ -213,7 +214,7 @@ describe.runIf(UDID || SERIAL)('the Mac app against its budgets', () => {
     let lines: { check?: string; ok?: boolean; skipped?: string; detail?: string }[] = [];
     for (let i = 0; i < TRIES && (i === 0 || lines.some((l) => l.ok === false)); i++) {
       // a budget broken ends it with exit 1, and its lines say which
-      const { stdout } = await run(binary, ['--selftest'], {
+      const { stdout } = await run(binary, SELF_TEST, {
         env: { ...process.env, APPDYNO_SPEED_BUDGETS: '1' },
         timeout: 120_000,
       }).catch((e: unknown) => ({ stdout: (e as { stdout: string }).stdout }));
@@ -471,7 +472,7 @@ describe.runIf(UDID || SERIAL)('the Mac app against its budgets', () => {
     let lines: { check?: string; ok?: boolean; skipped?: string; detail?: string }[] = [];
     // in a process of its own, as each warms the other's first times
     for (let i = 0; i < TRIES && (i === 0 || lines.some((l) => l.ok === false)); i++) {
-      const { stdout } = await run(binary, ['--selftest'], {
+      const { stdout } = await run(binary, SELF_TEST, {
         env: { ...process.env, APPDYNO_SPEED_BUDGETS: 'smooth' },
         timeout: 120_000,
       }).catch((e: unknown) => ({ stdout: (e as { stdout: string }).stdout }));
