@@ -1,11 +1,31 @@
 // Small parts of the Network pane, each a control of the house: a button that is a symbol, and the field that narrows a
 // list with its scope beside it. Each is found by a name a real click finds, says what it is to a screen reader, and
 // keeps its own ink in a window behind others.
+#import "Network.h"
 #import "Place.h"
 #import "Window.h"
 #import "Words.h"
 
 static const double kSymbolSide = 24;
+
+NSTextView *MVNetworkEditor(NSString *label, NSString *identifier, NSView *__strong *well) {
+  NSScrollView *scroll = [NSTextView scrollableTextView];
+  NSTextView *text = scroll.documentView;
+  text.identifier = identifier;
+  text.accessibilityLabel = MVWord(label);
+  text.richText = NO;
+  text.allowsUndo = YES;
+  // Smart punctuation and spelling corrections can change JSON or a header value.
+  text.automaticQuoteSubstitutionEnabled = text.automaticDashSubstitutionEnabled = NO;
+  text.automaticTextReplacementEnabled = text.automaticSpellingCorrectionEnabled = NO;
+  text.font = [NSFont monospacedSystemFontOfSize:12 weight:NSFontWeightRegular];
+  text.textColor = text.insertionPointColor = MVInkColor();
+  text.textContainerInset = NSMakeSize(5, 8);
+  text.drawsBackground = NO;
+  scroll.autohidesScrollers = YES;
+  *well = MVEditorPlate(scroll);
+  return text;
+}
 
 @implementation MVSymbolButton {
   NSString *_symbol;

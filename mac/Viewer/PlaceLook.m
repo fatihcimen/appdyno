@@ -182,6 +182,26 @@ NSView *MVLetterTile(NSString *letter, NSColor *color, CGFloat side) {
   return tile;
 }
 
+@interface MVRuleView : NSView
+@end
+
+@implementation MVRuleView
+- (BOOL)wantsUpdateLayer {
+  return YES;
+}
+
+- (void)updateLayer {
+  self.layer.backgroundColor = MVRule(0.1).CGColor;
+}
+@end
+
+NSView *MVSeparator(void) {
+  NSView *line = [MVRuleView new];
+  line.wantsLayer = YES;
+  [line.heightAnchor constraintEqualToConstant:1].active = YES;
+  return line;
+}
+
 @interface MVChipView : NSView
 @property(nonatomic) NSColor *color;
 @end

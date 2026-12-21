@@ -4,6 +4,9 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+/// Plain HTTP text shared by the rule and pause editors. The caller sizes the enclosing view.
+NSTextView *MVNetworkEditor(NSString *label, NSString *identifier, NSView *_Nonnull __strong *_Nonnull well);
+
 /// The rules the probe holds for the app's requests, as `network` `mock` lists them: one added, changed, turned off
 /// and on, or removed here is set by that op.
 /// A request's row in the pane's list, and one still under way as that; its figures in a line; and the key a person's

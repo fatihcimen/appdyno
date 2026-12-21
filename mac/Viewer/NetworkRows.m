@@ -38,7 +38,7 @@ static NSString *took(NSDictionary *e) {
 }
 
 NSString *MVNetworkFigures(NSDictionary *e) {
-  if ([e[@"holding"] isKindOfClass:NSDictionary.class]) return MVWord([e[@"holding"][@"at"] isEqual:@"answer"] ? @"Its answer is paused" : @"Paused before it goes");
+  if ([e[@"holding"] isKindOfClass:NSDictionary.class]) return MVWord([e[@"holding"][@"at"] isEqual:@"answer"] ? @"Response paused" : @"Request paused");
   if ([e[@"inFlight"] boolValue]) return MVFormat(@"In flight for %@", @[took(e) ?: @""]);
   NSMutableArray<NSString *> *parts = [NSMutableArray array];
   BOOL here = endedHere(e);

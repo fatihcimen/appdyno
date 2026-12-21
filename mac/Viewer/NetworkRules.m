@@ -18,7 +18,7 @@ NSString *MVNetworkRuleSentence(NSDictionary *rule) {
   NSMutableArray<NSString *> *does = [NSMutableArray array];
   if ([f[@"fail"] length]) [does addObject:MVNetworkFailWord(f[@"fail"])];
   if ([f[@"to"] length]) [does addObject:f[@"to"]];
-  if ([f[@"hold"] length]) [does addObject:MVWord([f[@"hold"] isEqual:@"answer"] ? @"Its answer is paused" : @"Paused before it goes")];
+  if ([f[@"hold"] length]) [does addObject:MVWord([f[@"hold"] isEqual:@"answer"] ? @"Response paused" : @"Request paused")];
   if ([f[@"status"] length]) [does addObject:f[@"status"]];
   if ([f[@"body"] length]) [does addObject:[f[@"body"] length] > 24 ? [[f[@"body"] substringToIndex:23] stringByAppendingString:@"…"] : f[@"body"]];
   if ([f[@"delayMs"] length]) [does addObject:MVFormat(@"after %@", @[MVNetworkTook([f[@"delayMs"] doubleValue])])];

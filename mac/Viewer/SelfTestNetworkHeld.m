@@ -1,5 +1,5 @@
 // A request a rule holds, in the Network pane of a window kept behind: its row, its parts asked for once, its editor on
-// the card, and what Continue and Fail send.
+// the card, and what the send and failure actions emit.
 #import "NetworkHeld.h"
 #import "Place.h"
 #import "Present.h"
@@ -27,7 +27,7 @@ static NSView *_Nullable MVFindNamed(NSView *view, NSString *name) {
   return nil;
 }
 
-/// More time for a held request: Keep Paused by a real click; its time standing still while a field, clicked, has the
+/// More time for a held request: Add 30 s by a real click; its time standing still while a field, clicked, has the
 /// keyboard, its holder asked for the seconds typed; and none past the longest a pause is.
 static void checkLonger(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent, MVNetworkHeldView *editor, NSDictionary *entry) {
   NSISO8601DateFormatter *iso = [NSISO8601DateFormatter new];
@@ -50,7 +50,7 @@ static void checkLonger(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
                            @"name": @"networkHoldLonger",
                            @"id": @12,
                            @"ms": @30000};
-  MVCheck(@"held: Keep Paused, clicked, asks its holder for 30 s more", [sent isEqual:@[longer]], sent.description);
+  MVCheck(@"held: Add 30 s, clicked, asks its holder for 30 s more", [sent isEqual:@[longer]], sent.description);
   // a field clicked has the keyboard: the seconds shown stand, and its holder is asked each second for one more. Its
   // window poses as the one in use, as a person's click into it makes it
   id<MVKeptBehind> home = [editor.window conformsToProtocol:@protocol(MVKeptBehind)] ? (id<MVKeptBehind>)editor.window : nil;
@@ -69,14 +69,14 @@ static void checkLonger(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
   home.poses = posed;
   MVPump(1.1);
   NSString *goes = editor.said;
-  MVCheck(@"held: a field clicked, its time stands still and says so, its holder asked for each second typed; it runs again as the field is left", clicked && [froze containsString:MVWord(@"Its time waits while you edit.")] && [still isEqual:froze] && asked.count >= 2 && ![goes isEqual:froze] && ![goes containsString:MVWord(@"Its time waits while you edit.")], [NSString stringWithFormat:@"clicked %d; %@ | %@ | %@; %@", clicked, froze, still, goes, sent]);
+  MVCheck(@"held: a field clicked, its time stands still and says so, its holder asked for each second typed; it runs again as the field is left", clicked && [froze containsString:MVWord(@"The timer stops while you edit.")] && [still isEqual:froze] && asked.count >= 2 && ![goes isEqual:froze] && ![goes containsString:MVWord(@"The timer stops while you edit.")], [NSString stringWithFormat:@"clicked %d; %@ | %@ | %@; %@", clicked, froze, still, goes, sent]);
   // held as long as a pause can be: no more is given, and it says why
   NSDate *last = [NSDate dateWithTimeIntervalSinceNow:20];
   [pane show:heldUntil(last)];
   [pane show:@{@"op": @"network",
                @"held": @{@"id": @12, @"at": @"request", @"method": @"POST", @"url": @"https://pay.test/v1/charge", @"headers": @[], @"size": @0, @"until": @0, @"most": @(last.timeIntervalSince1970 * 1000)}}];
   NSButton *more = MVFindControl(pane, @"networkHoldLonger");
-  MVCheck(@"held: at the longest a pause is, Keep Paused is off and the editor says why", !more.enabled && [editor.said containsString:MVWord(@"A request is paused for 10 minutes at most")], editor.said);
+  MVCheck(@"held: at the longest a pause is, Add 30 s is off and the editor says why", !more.enabled && [editor.said containsString:MVWord(@"A request is paused for 10 minutes at most")], editor.said);
   MVLook(window, @"held-most");
 }
 
@@ -163,7 +163,37 @@ static void checkRepeat(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
   MVCheck(@"repeat: what came back is a row of its own, sent again from this Mac", [pane.rows.firstObject.symbol isEqual:@"arrow.clockwise.circle.fill"] && [pane.rows.firstObject.detail containsString:MVWord(@"Sent again from this Mac")], pane.rows.firstObject.detail);
 }
 
+/// Exercise the editor independently of permissions to post mouse events.
+static void checkEditorSize(void) {
+  MVNetworkHeldView *editor = [[MVNetworkHeldView alloc] initWithFrame:NSMakeRect(0, 0, 400, 240)];
+  [editor showEntry:@{@"id": @"7",
+                      @"holding": @{@"at": @"request", @"key": @"1-7"}}];
+  [editor showHeld:@{@"id": @7,
+                     @"at": @"request",
+                     @"method": @"GET",
+                     @"url": @"https://example.test",
+                     @"size": @0}];
+  NSButton *go = MVFindControl(editor, @"networkRelease");
+  NSTextView *body = (NSTextView *)MVFindNamed(editor, @"networkHeldBody");
+  [editor layoutSubtreeIfNeeded];
+  CGFloat shortBody = NSHeight(body.enclosingScrollView.bounds);
+  BOOL actions = MVStands(go, editor) && MVStands(MVFindControl(editor, @"networkHoldLonger"), editor);
+  [editor setFrameSize:NSMakeSize(540, 640)];
+  [editor layoutSubtreeIfNeeded];
+  CGFloat tallBody = NSHeight(body.enclosingScrollView.bounds);
+  MVCheck(@"held: the actions stay in a short card and the body editor grows in a tall one", actions && shortBody >= 80 && tallBody >= shortBody + 150, [NSString stringWithFormat:@"body %.0f to %.0f pt, actions %d", shortBody, tallBody, actions]);
+  NSMutableArray *sent = [NSMutableArray array];
+  editor.onSend = ^(NSDictionary *message) {
+    [sent addObject:message];
+  };
+  NSTextField *url = (NSTextField *)MVFindNamed(editor, @"networkHeldUrl");
+  [go sendAction:go.action to:go.target];
+  [url sendAction:url.action to:url.target];
+  MVCheck(@"held: Return in a field cannot submit again while the first send is pending", sent.count == 1 && !go.enabled, sent.description);
+}
+
 void MVCheckNetworkHeld(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
+  checkEditorSize();
   // as the parent writes a time, to the millisecond
   NSISO8601DateFormatter *iso = [NSISO8601DateFormatter new];
   iso.formatOptions = NSISO8601DateFormatWithInternetDateTime | NSISO8601DateFormatWithFractionalSeconds;
@@ -182,7 +212,7 @@ void MVCheckNetworkHeld(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
   MVRow *row = pane.rows.firstObject;
   // the capture's total is what ended, as the parent counts it: a held request is under way, in the list and its count
   MVCheck(@"held: a held request is counted with the requests it stands among", [[pane valueForKey:@"_total"] integerValue] == 1, [[pane valueForKey:@"_total"] description]);
-  MVCheck(@"held: its row stands still with a pause mark, and says it is paused", [row.symbol isEqual:@"pause.circle.fill"] && !row.spins && [row.detail isEqual:MVWord(@"Paused before it goes")], row.detail);
+  MVCheck(@"held: its row stands still with a pause mark, and says it is paused", [row.symbol isEqual:@"pause.circle.fill"] && !row.spins && [row.detail isEqual:MVWord(@"Request paused")], row.detail);
   MVNetworkTable *list = [pane valueForKey:@"_list"];
   [sent removeAllObjects];
   for (NSAccessibilityCustomAction *act in list.rowActions(row))
@@ -205,7 +235,7 @@ void MVCheckNetworkHeld(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
     MVCheck(@"held: its card has the editor of a held request", NO, nil);
     return;
   }
-  MVCheck(@"held: its card says its time left, and lets nothing go before its parts are read", MVStands(editor, pane) && [editor.said hasPrefix:MVFormat(@"Its request is paused. It continues as it was in %@ s.", @[@"25"])] && !go.enabled, editor.said);
+  MVCheck(@"held: its card says its time left, and lets nothing go before its parts are read", MVStands(editor, pane) && [editor.said hasPrefix:MVFormat(@"The original request will be sent in %@ s.", @[@"25"])] && [go.title isEqual:MVWord(@"Send Request")] && !go.enabled, editor.said);
   NSDictionary *hidden = @{@"id": @12,
                            @"at": @"request",
                            @"method": @"POST",
@@ -217,6 +247,32 @@ void MVCheckNetworkHeld(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
   [pane show:@{@"op": @"network", @"held": hidden}];
   NSTextView *headers = (NSTextView *)MVFindNamed(pane, @"networkHeldHeaders"), *body = (NSTextView *)MVFindNamed(pane, @"networkHeldBody");
   MVCheck(@"held: its headers stand a line each, a hidden one hidden, and its body to edit", [headers.string isEqual:@"Authorization: •••\nContent-Type: application/json"] && [body.string isEqual:@"{\"amount\":5}"] && body.editable && go.enabled, headers.string);
+  body.string = @"{\"amount\":9}";
+  headers.string = @"Authorization: •••\nContent-Type: text/plain";
+  // The next read may already hold the response, without an intervening unpaused row.
+  NSMutableDictionary *next = [held mutableCopy];
+  NSString *later = [iso stringFromDate:[NSDate dateWithTimeIntervalSinceNow:55]];
+  void (^refresh)(NSString *) = ^(NSString *side) {
+    next[@"holding"] = @{@"at": side, @"until": later, @"key": @"9-3"};
+    [pane show:@{@"op": @"network",
+                 @"capturing": @"probe",
+                 @"since": @1793000000000,
+                 @"bodies": @YES,
+                 @"entries": @[[next copy]]}];
+  };
+  [sent removeAllObjects];
+  refresh(@"request");
+  MVCheck(@"held: extending the deadline keeps edits without asking for the same form again", ![sent containsObject:asked] && [body.string isEqual:@"{\"amount\":9}"], sent.description);
+  refresh(@"answer");
+  refresh(@"answer");
+  [pane show:@{@"op": @"network", @"held": hidden}];
+  NSArray *reads = [sent filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"name == 'networkHeld'"]];
+  MVCheck(@"held: a response on the same request asks once and ignores a late request form", [reads isEqual:@[asked]] && !go.enabled && !body.string.length && !headers.string.length && [go.title isEqual:MVWord(@"Send Response")], sent.description);
+  [pane show:@{@"op": @"network",
+               @"held": @{@"id": @12, @"at": @"answer", @"status": @201, @"headers": @[], @"body": @"created", @"size": @7}}];
+  MVCheck(@"held: the response is ready only when its own form arrives", go.enabled && [body.string isEqual:@"created"] && [((NSTextField *)MVFindNamed(pane, @"networkHeldStatus")).stringValue isEqual:@"201"], body.string);
+  refresh(@"request");
+  [pane show:@{@"op": @"network", @"held": hidden}];
   body.string = @"{\"amount\":9}";
   headers.string = @"Authorization: •••\nContent-Type: text/plain";
   // a hidden value cannot be sent, and the refusal says to show real values, which the editor has in sight: what was
@@ -255,7 +311,7 @@ void MVCheckNetworkHeld(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
                         @"headers": @"Authorization: Bearer t0k\nContent-Type: text/plain",
                         @"body": @"{\"amount\":9}",
                         @"real": @YES};
-  MVCheck(@"held: Continue sends what the editor holds, once", [sent isEqual:@[let]] && !go.enabled, sent.description);
+  MVCheck(@"held: Send Request sends what the editor holds, once", [sent isEqual:@[let]] && !go.enabled, sent.description);
   // while it waits, what another act was answered, a capture's start, is not its answer: it waits on, for its own
   [pane show:@{@"op": @"answer",
                @"name": @"network",
@@ -267,8 +323,8 @@ void MVCheckNetworkHeld(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
                @"ok": @NO,
                @"text": @"That address is not a URL",
                @"id": @12}];
-  MVCheck(@"held: refused, what was typed stands, and Continue is there to send it again", go.enabled && [body.string isEqual:@"{\"amount\":9}"] && [headers.string isEqual:@"Authorization: Bearer t0k\nContent-Type: text/plain"], body.string);
-  MVCheck(@"held: while Continue waits, an answer to another act leaves it waiting, and its own request's refusal still comes to it", waitsOn && go.enabled, nil);
+  MVCheck(@"held: refused, what was typed stands, and Send Request is there to send it again", go.enabled && [body.string isEqual:@"{\"amount\":9}"] && [headers.string isEqual:@"Authorization: Bearer t0k\nContent-Type: text/plain"], body.string);
+  MVCheck(@"held: while Send Request waits, an answer to another act leaves it waiting, and its own request's refusal still comes to it", waitsOn && go.enabled, nil);
   [pane choose:@"networkReal"];
   [pane show:@{@"op": @"network", @"held": hidden}];
   MVCheck(@"held: real values turned off are hidden again in what was typed, which stays", [headers.string isEqual:@"Authorization: •••\nContent-Type: text/plain"] && [body.string isEqual:@"{\"amount\":9}"], headers.string);

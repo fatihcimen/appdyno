@@ -5,7 +5,7 @@
 #import "Words.h"
 
 static const double kPageWide = 660, kMargin = 28, kCardRound = 16, kCardInset = 14;
-static const double kCopiedSeconds = 1.5, kRuleAlpha = 0.1, kPlateAlpha = 0.07, kPlateEdge = 0.16, kPlateRound = 9, kPlateHigh = 30, kPlateInset = 10;
+static const double kCopiedSeconds = 1.5, kPlateAlpha = 0.07, kPlateEdge = 0.16, kPlateRound = 9, kPlateHigh = 30, kPlateInset = 10;
 static NSString *gFrontApp, *gFrontAppId;
 
 void MVNoteFrontApp(NSString *name, NSString *appId) {
@@ -182,12 +182,7 @@ NSView *MVCard(NSView *content, CGFloat tall) {
   return MVCardInset(content, tall, kCardInset);
 }
 
-NSView *MVCardInset(NSView *content, CGFloat tall, CGFloat wide) {
-  NSView *card = [MVCardView new];
-  card.wantsLayer = YES;
-  card.layer.cornerRadius = kCardRound;
-  card.layer.cornerCurve = kCACornerCurveContinuous;
-  card.layer.borderWidth = 1;
+static NSView *insetContent(NSView *card, NSView *content, CGFloat tall, CGFloat wide) {
   content.translatesAutoresizingMaskIntoConstraints = NO;
   [card addSubview:content];
   [NSLayoutConstraint activateConstraints:@[
@@ -201,6 +196,15 @@ NSView *MVCardInset(NSView *content, CGFloat tall, CGFloat wide) {
                                            constant:-wide],
   ]];
   return card;
+}
+
+NSView *MVCardInset(NSView *content, CGFloat tall, CGFloat wide) {
+  NSView *card = [MVCardView new];
+  card.wantsLayer = YES;
+  card.layer.cornerRadius = kCardRound;
+  card.layer.cornerCurve = kCACornerCurveContinuous;
+  card.layer.borderWidth = 1;
+  return insetContent(card, content, tall, wide);
 }
 
 @implementation MVNoteView
@@ -290,6 +294,21 @@ NSView *MVPlaceRow(NSView *words, NSArray<NSView *> *ends) {
 }
 @end
 
+static NSView *fieldPlate(void) {
+  NSView *plate = [MVPlateView new];
+  plate.wantsLayer = YES;
+  plate.layer.cornerRadius = kPlateRound;
+  plate.layer.cornerCurve = kCACornerCurveContinuous;
+  plate.layer.borderWidth = 1;
+  return plate;
+}
+
+NSView *MVEditorPlate(NSScrollView *scroll) {
+  scroll.drawsBackground = NO;
+  scroll.borderType = NSNoBorder;
+  return insetContent(fieldPlate(), scroll, 1, 1);
+}
+
 NSView *MVFieldPlate(NSTextField *field, NSView *_Nullable end) {
   field.bezeled = NO;
   field.bordered = NO;
@@ -297,11 +316,7 @@ NSView *MVFieldPlate(NSTextField *field, NSView *_Nullable end) {
   field.focusRingType = NSFocusRingTypeNone;
   field.textColor = MVInkColor();
   if (field.placeholderString) field.placeholderAttributedString = [[NSAttributedString alloc] initWithString:field.placeholderString attributes:@{NSForegroundColorAttributeName: MVQuietColor(), NSFontAttributeName: field.font}];
-  NSView *plate = [MVPlateView new];
-  plate.wantsLayer = YES;
-  plate.layer.cornerRadius = kPlateRound;
-  plate.layer.cornerCurve = kCACornerCurveContinuous;
-  plate.layer.borderWidth = 1;
+  NSView *plate = fieldPlate();
   field.translatesAutoresizingMaskIntoConstraints = NO;
   [plate addSubview:field];
   [NSLayoutConstraint activateConstraints:@[
@@ -356,26 +371,6 @@ NSView *MVEmptyCard(NSString *symbol, NSString *words) {
   NSStackView *line = [MVEmptyLine stackViewWithViews:@[mark, note]];
   line.spacing = kMarkGap;
   return MVCard(line, 10);
-}
-
-@interface MVRuleView : NSView
-@end
-
-@implementation MVRuleView
-- (BOOL)wantsUpdateLayer {
-  return YES;
-}
-
-- (void)updateLayer {
-  self.layer.backgroundColor = MVRule(kRuleAlpha).CGColor;
-}
-@end
-
-NSView *MVSeparator(void) {
-  NSView *line = [MVRuleView new];
-  line.wantsLayer = YES;
-  [line.heightAnchor constraintEqualToConstant:1].active = YES;
-  return line;
 }
 
 static void (^gAskTap)(NSDictionary *);

@@ -2,6 +2,7 @@
 // rules, made as they first show.
 #import "Choices.h"
 #import "NetworkColumns.h"
+#import "NetworkHeld.h"
 #import "NetworkPane.h"
 #import "Place.h"
 #import "Words.h"
@@ -128,15 +129,16 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries) {
     _askedKey = key;
     [self askWhole:key];
   }
-  // a request a rule holds has its parts asked for once, to edit, as real or not as the pane shows
-  NSString *heldKey = [e[@"holding"] isKindOfClass:NSDictionary.class] ? [key stringByAppendingString:_real ? @" real" : @""] : nil;
-  if (heldKey && ![heldKey isEqual:_heldAsked]) MVPaneSend(self, _real ? @{@"op": @"control", @"name": @"networkHeld", @"id": @(key.integerValue), @"real": @YES} : @{@"op": @"control", @"name": @"networkHeld", @"id": @(key.integerValue)});
-  _heldAsked = heldKey;
   BOOL has = _parts && [key isEqual:_wholeKey];
   NSMutableDictionary *entry = [e mutableCopy];
   entry[@"id"] = key;
   [self dress:_detailView];
   [_detailView showEntry:entry reading:_keeps && !has];
+  // Ask once per pause. Changing Show Real Values clears _heldAsked.
+  NSString *heldKey = MVHoldIdentity(entry);
+  BOOL ask = heldKey && ![heldKey isEqual:_heldAsked];
+  _heldAsked = heldKey;
+  if (ask) [self heldSent:@{@"op": @"control", @"name": @"networkHeld", @"id": @(key.integerValue)}];
   if (has) [_detailView showParts:_parts];
   // what its answer said it was, in the list's column of types, as its headers come
   if (has && key && [_parts[@"responseHeaders"] isKindOfClass:NSArray.class])
