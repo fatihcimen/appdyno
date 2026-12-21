@@ -145,7 +145,7 @@ describe.runIf(udid || serial)("a window's live numbers", () => {
       await until('the answer to the click', () => heard.some((m) => m.op === 'clicked'));
       const clicked = heard.find((m) => m.op === 'clicked');
       // one that landed turned the numbers on, which the next case must find off
-      if (clicked?.found) control('hud');
+      if (clicked?.found && !clicked.refused) control('hud');
       expect(clicked).toMatchObject({ name: 'hud', found: false });
     },
   );
