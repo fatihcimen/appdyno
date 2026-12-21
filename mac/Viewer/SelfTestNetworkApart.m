@@ -118,6 +118,8 @@ void MVCheckNetworkApart(MVNetworkPane *pane) {
   MVRow *wrong = rows[@"15"];
   MVCheck(@"apart: a GraphQL answer's errors are marked beside its 200, said to a screen reader, and not counted as failed", [wrong.aside isEqual:[@"GetCart · " stringByAppendingString:errors]] && [wrong.code isEqual:@"200"] && wrong.symbol.length && !wrong.bad && [wrong.says containsString:errors] && pane.filter.failed == 1, [NSString stringWithFormat:@"%@ | %@ | %@ | %lu", wrong.aside, wrong.symbol, wrong.says, (unsigned long)pane.filter.failed]);
   NSDictionary *late = rows[@"16"].entry;
+  MVRow *partial = MVNetworkRow(with(late, @{@"status": @200}), 0);
+  MVCheck(@"apart: a response that timed out after the headers keeps its HTTP status and explains the failure beside its path", partial.bad && [partial.code isEqual:@"200"] && [partial.aside isEqual:MVWord(@"Timed out")] && [partial.finds containsString:partial.aside], partial.says);
   NSMutableArray<NSString *> *why = [NSMutableArray array];
   for (NSNumber *turkish in @[@NO, @YES]) {
     MVTestTurkish(turkish.boolValue);

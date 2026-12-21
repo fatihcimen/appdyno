@@ -364,7 +364,7 @@ static NSArray<NSString *> *namesOf(id said) {
 }
 
 - (NSString *)said {
-  NSString *state = _captureRow.hidden ? MVWord(@"Not capturing") : _state.accessibilityLabel;
+  NSString *state = _captureRow.hidden ? MVWord(@"Network capture is off") : _state.accessibilityLabel;
   return _card.hidden || _cardWords.hidden ? state : [NSString stringWithFormat:@"%@\n%@\n%@", state, _cardTitle.stringValue, _cardWords.stringValue];
 }
 

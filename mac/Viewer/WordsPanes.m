@@ -102,7 +102,7 @@ const MVWordRow MVWordTablePanes[] = {
     {"Counting bytes since %@", "%@ saatinden beri baytlar sayılıyor"},
     {"Counting packets since %@", "%@ saatinden beri paketler sayılıyor"},
     {"Recording a trace since %@", "%@ saatinden beri iz kaydediliyor"},
-    {"Not capturing", "Yakalanmıyor"},
+    {"Network capture is off", "Ağ kaydı kapalı"},
     {"Failed", "Başarısız"},
     {"%@ failed", "%@ başarısız"},
     {"open", "açık"},

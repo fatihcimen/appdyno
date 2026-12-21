@@ -87,7 +87,8 @@ NSString *MVNetworkAside(NSDictionary *e) {
   NSString *asked = [e[@"operation"] isKindOfClass:NSString.class] ? e[@"operation"] : e[@"apart"];
   if ([asked isKindOfClass:NSString.class] && asked.length) [parts addObject:asked];
   if ([e[@"graphqlErrors"] boolValue]) [parts addObject:MVWord(@"GraphQL errors")];
-  if ([e[@"error"] isKindOfClass:NSString.class] && [e[@"error"] length] && ![e[@"status"] integerValue] && !endedHere(e)) [parts addObject:reason(e)];
+  // The headers can arrive before a transfer fails. Keep the HTTP status and explain the broken transfer beside the path.
+  if ([e[@"error"] isKindOfClass:NSString.class] && [e[@"error"] length] && !endedHere(e)) [parts addObject:reason(e)];
   return parts.count ? [parts componentsJoinedByString:@" · "] : nil;
 }
 

@@ -164,7 +164,7 @@ NSString *MVNetworkWayTitle(NSString *via) {
   NSString *count = MVFormat(_total == 1 ? @"%@ request" : @"%@ requests", @[MVCount(_total)]);
   NSString *first = _har ?: _capturing ? elapsed(_since ?: NSDate.date)
                         : _stopped     ? MVFormat(@"Stopped at %@", @[timeOf(_stopped)])
-                                       : MVWord(@"Not capturing");
+                                       : MVWord(@"Network capture is off");
   NSString *whole = [NSString stringWithFormat:@"%@ · %@", first, count];
   CGFloat room = NSWidth(_captureRow.bounds);
   for (NSView *other in _captureRow.arrangedSubviews)

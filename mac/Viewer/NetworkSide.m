@@ -12,7 +12,7 @@ static const NSUInteger kLatest = 6;
 @implementation MVNetworkPane (Side)
 
 - (NSString *)stateSaid {
-  return _state.accessibilityLabel.length ? _state.accessibilityLabel : MVWord(@"Not capturing");
+  return _state.accessibilityLabel.length ? _state.accessibilityLabel : MVWord(@"Network capture is off");
 }
 
 - (nullable NSString *)goTitle {
