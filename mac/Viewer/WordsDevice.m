@@ -305,10 +305,12 @@ const MVWordRow MVWordTableDevice[] = {
     {"Download stopped", "İndirme durduruldu"},
     {"%@: the download goes on in the sidebar", "%@: indirme kenar çubuğunda sürüyor"},
     {"%@ is made, and starts", "%@ oluşturuldu ve başlıyor"},
-    // the New Simulator sheet's checkbox, on by default
-    {"Lighter: turns off services a test device does not use", "Daha hafif: Test cihazının kullanmadığı hizmetleri kapatır"},
-    // the New Emulator sheet's, on by default
-    {"Lighter: less memory, no sound, shown in appdyno's window", "Daha hafif: Daha az bellek, ses yok, appdyno'nun penceresinde gösterilir"},
+    {"Lighter", "Daha hafif"},
+    {"This system version only supports standard mode.", "Bu sistem sürümü yalnızca standart modu destekliyor."},
+    {"Turns off background services like Siri on this simulator.", "Bu simulator'da Siri gibi arka plan servislerini kapatır."},
+    {"Keeps the standard iOS services available.", "Standart iOS servisleri kullanılabilir."},
+    {"Uses less memory. Runs without sound in the appdyno window.", "Daha az bellek kullanır. appdyno penceresinde sessiz çalışır."},
+    {"Uses the standard emulator settings for memory, sound and display.", "Emulator'ın standart bellek, ses ve görüntü ayarlarını kullanır."},
 };
 
 const size_t MVWordCountDevice = sizeof MVWordTableDevice / sizeof MVWordTableDevice[0];

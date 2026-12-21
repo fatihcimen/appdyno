@@ -54,7 +54,7 @@ static NSString *systemTitle(NSDictionary *row);
 @implementation MVNewDevice {
   NSPanel *_sheet;
   NSStackView *_stack;
-  NSTextField *_name, *_status, *_why, *_fetch, *_title, *_here;
+  NSTextField *_name, *_status, *_why, *_fetch, *_title, *_here, *_lighterNote;
   NSPopUpButton *_model, *_os;
   NSProgressIndicator *_spin, *_bar;
   NSButton *_create, *_again, *_lighter;
@@ -127,13 +127,22 @@ NSString *MVSystemName(NSDictionary *row) {
   NSMutableArray<NSArray<NSView *> *> *rows = [@[@[caption(MVWord(@"Name")), _name], @[caption(MVWord(@"Model")), _model], @[caption(_os.accessibilityLabel), _os]] mutableCopy];
   // a simulator or an emulator is made lean unless a person says otherwise, each said in what it leaves out
   _lighterWanted = YES;
-  NSString *lighter = [kind isEqual:@"simulator"] ? MVWord(@"Lighter: turns off services a test device does not use") : MVWord(@"Lighter: less memory, no sound, shown in appdyno's window");
-  _lighter = [NSButton checkboxWithTitle:lighter target:self action:@selector(lighterChosen:)];
+  _lighter = [NSButton checkboxWithTitle:MVWord(@"Lighter") target:self action:@selector(lighterChosen:)];
   _lighter.identifier = @"newLighter";
   _lighter.state = NSControlStateValueOn;
   // the least a pointer is sure to land on, its row as tall
   [_lighter.heightAnchor constraintGreaterThanOrEqualToConstant:20].active = YES;
-  [rows addObject:@[NSGridCell.emptyContentView, _lighter]];
+  _lighterNote = MVWrappedText(@"", MVStyleSub);
+  _lighterNote.identifier = @"newLighterNote";
+  _lighterNote.maximumNumberOfLines = 0;
+  _lighterNote.preferredMaxLayoutWidth = 260;
+  NSStackView *note = [NSStackView stackViewWithViews:@[_lighterNote]];
+  note.edgeInsets = NSEdgeInsetsMake(0, 20, 0, 0);
+  NSStackView *mode = [NSStackView stackViewWithViews:@[_lighter, note]];
+  mode.orientation = NSUserInterfaceLayoutOrientationVertical;
+  mode.alignment = NSLayoutAttributeLeading;
+  mode.spacing = 3;
+  [rows addObject:@[NSGridCell.emptyContentView, mode]];
   NSGridView *grid = [NSGridView gridViewWithViews:rows];
   grid.rowSpacing = 12;
   grid.columnSpacing = 8;
@@ -142,7 +151,7 @@ NSString *MVSystemName(NSDictionary *row) {
   [grid columnAtIndex:0].xPlacement = NSGridCellPlacementTrailing;
   // one edge for the field and both menus, as wide as the widest of them
   [grid columnAtIndex:1].xPlacement = NSGridCellPlacementFill;
-  [grid cellForView:_lighter].xPlacement = NSGridCellPlacementLeading;
+  [grid cellForView:mode].xPlacement = NSGridCellPlacementLeading;
   NSButton *cancel = [NSButton buttonWithTitle:MVWord(@"Cancel") target:self action:@selector(cancel:)];
   cancel.keyEquivalent = @"\e";
   cancel.identifier = @"cancel";
@@ -388,10 +397,21 @@ NSString *MVProblemWords(NSDictionary *problem) {
   BOOL lean = !system || [system[@"lean"] isEqual:@YES];
   _lighter.enabled = open && lean;
   _lighter.state = lean && _lighterWanted ? NSControlStateValueOn : NSControlStateValueOff;
+  NSString *note = @"";
+  if (!lean) note = MVWord(@"This system version only supports standard mode.");
+  else if (system) {
+    if ([_kind isEqual:@"simulator"]) note = _lighterWanted ? MVWord(@"Turns off background services like Siri on this simulator.") : MVWord(@"Keeps the standard iOS services available.");
+    else note = _lighterWanted ? MVWord(@"Uses less memory. Runs without sound in the appdyno window.") : MVWord(@"Uses the standard emulator settings for memory, sound and display.");
+  }
+  _lighterNote.stringValue = note;
+  _lighterNote.superview.hidden = !note.length;
+  _lighter.accessibilityHelp = note;
 }
 
 - (void)lighterChosen:(id)sender {
   _lighterWanted = _lighter.state == NSControlStateValueOn;
+  [self sayLighter:_os.enabled];
+  [self fit];
 }
 
 - (void)failed:(nullable NSDictionary *)problem {

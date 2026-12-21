@@ -8,6 +8,7 @@ appdyno 1.6.1'de denetimler gerektiğinde başarısız oluyor: HAR dosyasının 
 
 ### Düzeltilenler
 
+- Yeni Simulator ve Yeni Emulator pencereleri, Daha hafif seçeneğinin neleri değiştirdiğini ve bazı sistemlerde neden yalnızca standart modun kullanılabildiğini açıklıyor.
 - Ağ düzenleyicisi göndermeden önce hatalı yöntem, adres, durum kodu veya başlığı gösteriyor. Metin değişmeden yenilenirse seçim korunuyor. Düzenlenen gövde `@` ile başlarsa dosya okunmasını önlemek için reddediliyor.
 - HTTP başlıkları geldikten sonra aktarım kesilirse istek listesi durum kodunu koruyup nedeni yolun yanında gösteriyor. Denetçi, cihazın canlı olmasıyla ağ kaydının kapalı olmasını ayırt ediyor.
 - Karşılama ekranı yapay zekâ istemcisi bağlamanın isteğe bağlı olduğunu daha açık belirtiyor.

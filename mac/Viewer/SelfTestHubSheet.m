@@ -82,7 +82,12 @@ void MVCheckHubSheet(void) {
   MVCheck(@"sheet: filled, it is as tall as its rows, its buttons as far from its foot as its title from its head", NSMinY(pressed) < 26, [NSString stringWithFormat:@"%.0f under Create", NSMinY(pressed)]);
   MVCheck(@"sheet: a system of a name another has is a row of its own, and the last is chosen", system.numberOfItems == 3 && system.indexOfSelectedItem == 2 && create.enabled, [NSString stringWithFormat:@"%ld rows, %ld chosen", (long)system.numberOfItems, (long)system.indexOfSelectedItem]);
   NSButton *lighter = MVFindControl(sheet, @"newLighter");
+  NSTextField *note = (NSTextField *)MVViewNamed(sheet, @"newLighterNote");
   MVCheck(@"sheet: Lighter stands checked for a system with a lean list", lighter.enabled && lighter.state == NSControlStateValueOn, lighter.title);
+  MVCheck(@"sheet: Lighter explains the services it turns off, also to VoiceOver", [note.stringValue isEqual:MVWord(@"Turns off background services like Siri on this simulator.")] && [note.stringValue isEqual:lighter.accessibilityHelp] && !note.isHiddenOrHasHiddenAncestor, note.stringValue);
+  [lighter performClick:nil];
+  MVCheck(@"sheet: choosing standard changes the explanation", lighter.state == NSControlStateValueOff && [note.stringValue isEqual:MVWord(@"Keeps the standard iOS services available.")], note.stringValue);
+  [lighter performClick:nil];
   [model selectItemAtIndex:1];
   [system selectItemAtIndex:1];
   [system sendAction:system.action to:system.target];
@@ -91,6 +96,7 @@ void MVCheckHubSheet(void) {
   [system sendAction:system.action to:system.target];
   MVCheck(@"sheet: and where it does not run it, the first it does", model.numberOfItems == 1 && [model.selectedItem.representedObject isEqual:@"a"], [model.itemTitles componentsJoinedByString:@"|"]);
   MVCheck(@"sheet: Lighter is off and cannot be chosen for a system with no lean list, made full", !lighter.enabled && lighter.state == NSControlStateValueOff, nil);
+  MVCheck(@"sheet: a system without a lean profile says why Lighter is off", [note.stringValue isEqual:MVWord(@"This system version only supports standard mode.")], note.stringValue);
   NSMutableSet<NSNumber *> *edges = [NSMutableSet set];
   [sheet layoutSubtreeIfNeeded];
   addEdges(sheet, edges);
@@ -134,7 +140,8 @@ void MVCheckHubSheet(void) {
   NSTextField *refused = (NSTextField *)MVViewNamed(sheet, @"newRefused");
   MVCheck(@"sheet: a sheet that can make none says why, whole, and cannot be sent", [refused.stringValue isEqual:MVWord(why)] && !refused.hidden && NSHeight(refused.frame) > 20 && !MVFindControl(sheet, @"create").enabled, refused.stringValue);
   lighter = MVFindControl(sheet, @"newLighter");
-  MVCheck(@"sheet: New Emulator has its Lighter, in its own words, checked for a system that can be lean", [lighter.title isEqual:MVWord(@"Lighter: less memory, no sound, shown in appdyno's window")] && lighter.state == NSControlStateValueOn, lighter.title);
+  note = (NSTextField *)MVViewNamed(sheet, @"newLighterNote");
+  MVCheck(@"sheet: New Emulator has its Lighter, in its own words, checked for a system that can be lean", [lighter.title isEqual:MVWord(@"Lighter")] && lighter.state == NSControlStateValueOn && [note.stringValue isEqual:MVWord(@"Uses less memory. Runs without sound in the appdyno window.")], note.stringValue);
   if (window.attachedSheet) [window endSheet:window.attachedSheet];
   MVPump(0.2);
   MVTapEmits(nil);
