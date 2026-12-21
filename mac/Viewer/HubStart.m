@@ -9,9 +9,9 @@
 /// Each step: what it is called, what it says under that in the welcome, and what is kept once it is done.
 static NSArray<NSArray<NSString *> *> *steps(void) {
   return @[
-    @[@"Run a device", @"See your iOS simulator, Android emulator or phone here in real time.", @"ran"],
-    @[@"Connect your AI client", @"So it can see and drive your devices.", @"client"],
-    @[@"Try a prompt", @"Copy a prompt for your device from Help and paste it into your AI client.", @"tried"],
+    @[@"Run a device", @"Pick a device and see your app in action.", @"ran"],
+    @[@"Connect your AI client", @"Optional. Let your client see and control the device.", @"client"],
+    @[@"Try a prompt", @"Find a prompt in Help and try it in your client.", @"tried"],
   ];
 }
 

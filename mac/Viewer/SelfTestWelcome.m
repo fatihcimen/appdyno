@@ -268,7 +268,7 @@ static void checkTurkish(void) {
   NSString *first = control(hub, @"welcomeFirst").title;
   MVCheck(@"welcome: says its first step's button in the Mac's language, the device's name as it is", [first isEqual:@"iPhone 17 Pro Cihazını Başlat"], first);
   NSString *help = control(hub, @"welcomeClients").accessibilityHelp;
-  MVCheck(@"welcome: a button says what it is for to VoiceOver, in the Mac's language", [help isEqual:@"Cihazlarınızı görebilsin ve yönetebilsin."], help);
+  MVCheck(@"welcome: a button says what it is for to VoiceOver, in the Mac's language", [help isEqual:@"İsterseniz istemciniz de cihazı görüp yönetebilir."], help);
   NSMutableArray *emitted = [NSMutableArray array];
   MVTapEmits(^(NSDictionary *message) {
     [emitted addObject:message];
