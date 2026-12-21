@@ -17,6 +17,7 @@ NS_ASSUME_NONNULL_BEGIN
 /// Its title is its own: as a cell's `textField` the table would take over its colour.
 @interface MVRowCell : NSTableCellView
 @property(nonatomic) NSTextField *title;
+@property(nonatomic, nullable) NSTextField *subtitle;
 /// A row of one line: the row itself, its mark and its figures, which all turn to the main ink where the row is chosen.
 @property(nonatomic, nullable) MVRow *line;
 @property(nonatomic, nullable) NSView *mark;
@@ -81,7 +82,7 @@ NSString *MVRowLooks(MVRow *row);
 @interface MVList (Changes)
 /// Each row whose looks differ from the row it was, by its identity in `was`, drawn anew and its height asked again.
 - (void)redrawWhereDiffers:(NSDictionary<NSString *, MVRow *> *)was;
-/// The same rows, in an order of their own: moved, and only those that differ drawn anew; NO where they are not the same.
+/// Update changed rows, moves or insertions and removals. Return NO if the table needs a full reload.
 - (BOOL)changeWhereDiffers:(NSArray<MVRow *> *)rows;
 @end
 

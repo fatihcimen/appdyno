@@ -28,6 +28,38 @@ static const double kIndent = 12, kDeepest = 8;
 /// The most a row's wait says on a line, a sidebar's width less its row's own margins and mark.
 static const double kWaitWide = 240;
 
+/// Fixed-height sidebar rows share the same insets. Only the space at the trailing edge
+/// changes on hover, so scrolling them into view needs no stack views or constraint updates.
+@interface MVSidebarCell : MVRowCell
+@end
+
+@implementation MVSidebarCell
+- (BOOL)isFlipped {
+  return YES;
+}
+
+- (void)layout {
+  [super layout];
+  CGFloat mid = NSMidY(self.bounds), end = NSWidth(self.bounds);
+  self.mark.frame = NSMakeRect(8, floor(mid - kTileSide / 2), kTileSide, kTileSide);
+  if (self.press && !self.press.hidden) {
+    end -= 6 + 22;
+    self.press.frame = NSMakeRect(end, floor(mid - 11), 22, 22);
+  } else if (self.rest) {
+    end -= 8 + 14;
+    self.rest.frame = NSMakeRect(end, floor(mid - 7), 14, 14);
+  }
+  CGFloat x = NSMaxX(self.mark.frame) + 10, wide = MAX(0, end - x - 4);
+  NSSize title = self.title.intrinsicContentSize;
+  NSSize detail = self.subtitle.hidden ? NSZeroSize : self.subtitle.intrinsicContentSize;
+  // NSTextField draws inside its frame. Align the text itself with wrapped
+  // rows, whose stack uses the same alignment rects.
+  CGFloat y = mid - (title.height + (detail.height ? detail.height + 1 : 0)) / 2;
+  self.title.frame = [self.title frameForAlignmentRect:NSMakeRect(x, y, MIN(wide, title.width), title.height)];
+  if (detail.height) self.subtitle.frame = [self.subtitle frameForAlignmentRect:NSMakeRect(x, y + title.height + 1, MIN(wide, detail.width), detail.height)];
+}
+@end
+
 @class MVRow;
 static NSString *identityOf(MVRow *row);
 
@@ -83,33 +115,6 @@ static NSString *identityOf(MVRow *row);
 
 static NSString *identityOf(MVRow *row) {
   return row.key ?: row.title;
-}
-
-/// What comes opens and what goes closes, where nothing else moved: a device arriving is a state changing. A row kept
-/// whose looks changed, as a heading a search sets its fold aside on, is drawn anew.
-- (BOOL)changeTo:(NSArray<MVRow *> *)rows {
-  NSArray *before = [_rows valueForKey:@"identity"], *after = [rows valueForKey:@"identity"];
-  NSIndexSet *gone = [before indexesOfObjectsPassingTest:^BOOL(id one, __unused NSUInteger i, __unused BOOL *stop) {
-    return ![after containsObject:one];
-  }];
-  NSIndexSet *come = [after indexesOfObjectsPassingTest:^BOOL(id one, __unused NSUInteger i, __unused BOOL *stop) {
-    return ![before containsObject:one];
-  }];
-  NSMutableArray *kept = [before mutableCopy], *still = [after mutableCopy];
-  [kept removeObjectsAtIndexes:gone];
-  [still removeObjectsAtIndexes:come];
-  if (![kept isEqual:still] || (!gone.count && !come.count)) return NO;
-  NSDictionary<NSString *, MVRow *> *was = [NSDictionary dictionaryWithObjects:_rows forKeys:before];
-  _rows = [rows copy];
-  [NSAnimationContext runAnimationGroup:^(NSAnimationContext *context) {
-    context.duration = MVListChangeSeconds;
-    [self->_table beginUpdates];
-    [self->_table removeRowsAtIndexes:gone withAnimation:NSTableViewAnimationEffectFade];
-    [self->_table insertRowsAtIndexes:come withAnimation:NSTableViewAnimationEffectFade | NSTableViewAnimationSlideDown];
-    [self->_table endUpdates];
-  }];
-  [self redrawWhereDiffers:was];
-  return YES;
 }
 
 - (void)setOnClick:(nullable void (^)(MVRow *))onClick {
@@ -177,7 +182,6 @@ static NSString *identityOf(MVRow *row) {
 
 - (void)setRows:(NSArray<MVRow *> *)rows {
   if (_lines) return [self setLines:rows];
-  if (_arrives && MVMoves() && _rows.count && [self changeTo:rows]) return;
   if ([self changeWhereDiffers:rows]) return;
   _rows = [rows copy];
   [_table reloadData];
@@ -311,9 +315,11 @@ CGFloat MVWrapWidth(NSTableView *table, MVRow *row) {
 /// A row's cell, as it shows its row now.
 - (NSView *)cellFor:(MVRow *)row in:(NSTableView *)table {
   MVRowCell *wraps = [self wrapCell:row in:table indent:6 + MIN(row.level, kDeepest) * kIndent];
-  MVRowCell *cell = wraps ?: [MVRowCell new];
-  cell.toolTip = row.help;
   BOOL sidebar = table.style == NSTableViewStyleSourceList;
+  BOOL pointed = row.button && row.buttonWhenPointed && sidebar;
+  BOOL fixed = sidebar && row.tile && !row.level && !row.header && !row.wraps && !row.waitsSince && (!row.button || pointed);
+  MVRowCell *cell = wraps ?: (fixed ? [MVSidebarCell new] : [MVRowCell new]);
+  cell.toolTip = row.help;
   // in a sidebar the whole name, as a long one is cut where the row ends
   if (sidebar && !row.help) cell.toolTip = row.title;
   if (row.header) return [self headerCell:row in:cell];
@@ -334,6 +340,7 @@ CGFloat MVWrapWidth(NSTableView *table, MVRow *row) {
     detail.preferredMaxLayoutWidth = MVWrapWidth(table, row);
   }
   detail.hidden = !row.detail.length;
+  cell.subtitle = detail;
   NSView *beneath = detail;
   // a row that waits says so as every wait does, its time counted from when it began, whatever cell it is drawn in
   if (row.waitsSince && row.detail.length) {
@@ -350,29 +357,14 @@ CGFloat MVWrapWidth(NSTableView *table, MVRow *row) {
     }
     beneath = wait;
   }
-  NSStackView *lines = [NSStackView stackViewWithViews:@[title, beneath]];
-  lines.orientation = NSUserInterfaceLayoutOrientationVertical;
-  lines.alignment = NSLayoutAttributeLeading;
-  lines.spacing = 1;
-  [lines setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
-  NSStackView *stack = [NSStackView stackViewWithViews:@[icon, lines]];
-  stack.spacing = row.tile ? 10 : 8;
   NSString *pressName = [NSString stringWithFormat:@"%@:%@", row.button, row.key ?: @""];
-  BOOL pointed = row.button && row.buttonWhenPointed && sidebar;
   NSButton *press = nil;
   // a Start in words cut iPhone 18 Pro Max to read as the iPhone 18 Pro above it: a symbol leaves the name its room
   if (pointed) press = [MVSymbolButton buttonNamed:pressName symbol:@"play.fill" size:13 label:row.button target:self action:@selector(rowButton:)];
   else if (row.button) press = MVPlaceButton(row.button, pressName, self, @selector(rowButton:));
   MVInk *dot = nil;
   if (press) {
-    press.translatesAutoresizingMaskIntoConstraints = NO;
     [cell addSubview:press];
-    [NSLayoutConstraint activateConstraints:@[
-      [press.trailingAnchor constraintEqualToAnchor:cell.trailingAnchor
-                                           constant:-6],
-      [press.centerYAnchor constraintEqualToAnchor:cell.centerYAnchor],
-    ]];
-    if (pointed) [NSLayoutConstraint activateConstraints:@[[press.widthAnchor constraintEqualToConstant:22], [press.heightAnchor constraintEqualToConstant:22]]];
     __weak MVList *weak = self;
     cell.accessibilityCustomActions = @[[[NSAccessibilityCustomAction alloc] initWithName:MVWord(row.button)
                                                                                   handler:^BOOL {
@@ -385,8 +377,36 @@ CGFloat MVWrapWidth(NSTableView *table, MVRow *row) {
   if (row.dot && (!press || pointed)) {
     // a dot says what it says by its colour: a person who asked for more than colour gets a mark to read
     dot = [[MVInk alloc] initWithSymbol:MVWithoutColor() ? row.dotShape ?: @"circle.fill" : @"circle.fill" color:row.dot size:MVWithoutColor() ? 12 : 8];
-    dot.translatesAutoresizingMaskIntoConstraints = NO;
     [cell addSubview:dot];
+  }
+  if (fixed) {
+    cell.mark = icon;
+    cell.press = press;
+    cell.rest = dot;
+    [cell addSubview:icon];
+    [cell addSubview:title];
+    [cell addSubview:detail];
+    [cell choose:NO];
+    return cell;
+  }
+  NSStackView *lines = [NSStackView stackViewWithViews:@[title, beneath]];
+  lines.orientation = NSUserInterfaceLayoutOrientationVertical;
+  lines.alignment = NSLayoutAttributeLeading;
+  lines.spacing = 1;
+  [lines setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
+  NSStackView *stack = [NSStackView stackViewWithViews:@[icon, lines]];
+  stack.spacing = row.tile ? 10 : 8;
+  if (press) {
+    press.translatesAutoresizingMaskIntoConstraints = NO;
+    [NSLayoutConstraint activateConstraints:@[
+      [press.trailingAnchor constraintEqualToAnchor:cell.trailingAnchor
+                                           constant:-6],
+      [press.centerYAnchor constraintEqualToAnchor:cell.centerYAnchor],
+    ]];
+    if (pointed) [NSLayoutConstraint activateConstraints:@[[press.widthAnchor constraintEqualToConstant:22], [press.heightAnchor constraintEqualToConstant:22]]];
+  }
+  if (dot) {
+    dot.translatesAutoresizingMaskIntoConstraints = NO;
     [NSLayoutConstraint activateConstraints:@[
       [dot.trailingAnchor constraintEqualToAnchor:cell.trailingAnchor
                                          constant:-8],

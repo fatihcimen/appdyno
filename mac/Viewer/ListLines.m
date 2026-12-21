@@ -31,8 +31,13 @@ static const double kFloatAlpha = 0.9, kChosenAlpha = 0.2, kChosenRound = 10, kC
 - (void)weigh {
   for (NSView *view in self.subviews)
     if ([view isKindOfClass:MVRowCell.class] && !((MVRowCell *)view).line.header) {
-      ((MVRowCell *)view).title.font = [NSFont systemFontOfSize:NSFont.systemFontSize weight:self.selected ? NSFontWeightSemibold : NSFontWeightRegular];
-      [(MVRowCell *)view choose:self.selected];
+      MVRowCell *cell = (MVRowCell *)view;
+      NSFont *font = [NSFont systemFontOfSize:NSFont.systemFontSize weight:self.selected ? NSFontWeightSemibold : NSFontWeightRegular];
+      if (cell.title && ![cell.title.font isEqual:font]) {
+        cell.title.font = font;
+        cell.needsLayout = YES;
+      }
+      [cell choose:self.selected];
     }
 }
 
@@ -108,9 +113,11 @@ static BOOL actedOn(NSView *view) {
 - (void)standPress {
   if (!_press) return;
   BOOL shown = _chosen || _over;
+  if (_press.hidden == !shown) return;
   _press.hidden = !shown;
   _rest.hidden = shown;
   _clearOfPress.active = shown;
+  self.needsLayout = YES;
 }
 
 - (void)hover:(BOOL)over {

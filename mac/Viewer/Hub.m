@@ -39,7 +39,7 @@ static NSString *stateWords(NSDictionary *device) {
     _window.poses = poses;
     _window.titlebarAppearsTransparent = YES;
     _window.titleVisibility = NSWindowTitleHidden;
-    _window.contentMinSize = NSMakeSize(kContentLeast, 520);
+    [_window allowContentFrom:NSMakeSize(kContentLeast, 520)];
     _window.offscreen = how == MVShowBehind;
     _folds = [NSMutableSet setWithArray:how == MVShowBehind ? @[] : [MVDefaults() stringArrayForKey:kFoldsKept] ?
                                                                                                                 : @[]];
@@ -238,8 +238,10 @@ static NSString *stateWords(NSDictionary *device) {
   _about.hidden = waits;
   _start.title = !device ? [self primaryTitle] : MVWord(elsewhere ? @"Close That Window" : @"Start");
   [((MVRoomView *)_room).slot sayEmpty:elsewhere ? @"Its numbers are in its own window." : @"Choose a running device to see its numbers."];
-  if (device) [_bare setName:MVDeviceRow(device).title about:MVDeviceRow(device).detail];
-  else [_bare setName:@"appdyno" about:nil];
+  if (device) {
+    MVRow *row = MVDeviceRow(device);
+    [_bare setName:row.title about:row.detail];
+  } else [_bare setName:@"appdyno" about:nil];
   _start.hidden = (running && !elsewhere) || starting || [device[@"kind"] isEqual:@"phone"];
   _phone.hidden = device || self.primaryConnects;
 }

@@ -43,6 +43,14 @@ static void loopKeys(NSArray<NSView *> *parts) {
 @implementation MVOffscreenWindow
 @synthesize offscreen = _offscreen, poses = _poses;
 
+// Without explicit bounds AppKit derives the Split View limits from the entire
+// constraint tree after events in the key window, even when its size hasn't changed.
+- (void)allowContentFrom:(NSSize)minimum {
+  self.contentMinSize = minimum;
+  self.minFullScreenContentSize = minimum;
+  self.maxFullScreenContentSize = NSMakeSize(100000, 100000);
+}
+
 // the loop is laid again at each key, as a pane changes its parts
 - (void)loopKeys {
   if ([self.delegate respondsToSelector:@selector(keyParts)]) loopKeys([(id<MVKeyParts>)self.delegate keyParts]);

@@ -38,6 +38,7 @@ static NSString *groupLabel(NSString *group) {
 
 @implementation MVTitleLines {
   id _watch;
+  BOOL _pending;
 }
 
 - (void)viewDidMoveToWindow {
@@ -57,7 +58,11 @@ static NSString *groupLabel(NSString *group) {
 
 /// A turn later, as the bar has laid its items out by then.
 - (void)sayRoom {
+  // Both the window and the content beneath this title can resize in the same pass.
+  if (_pending || !self.onRoom) return;
+  _pending = YES;
   dispatch_async(dispatch_get_main_queue(), ^{
+    self->_pending = NO;
     if (self.onRoom) self.onRoom();
   });
 }
@@ -121,7 +126,11 @@ static NSString *groupLabel(NSString *group) {
   if (_groups.count) [names addObjectsFromArray:@[@"status", NSToolbarFlexibleSpaceItemIdentifier]];
   for (NSString *group in barGroups())
     if (_groups[group]) [names addObject:[@"group." stringByAppendingString:group]];
-  if (@available(macOS 14, *)) [names addObject:NSToolbarInspectorTrackingSeparatorItemIdentifier];
+  // The hub already tracks its sidebar. Keeping a single toolbar across the
+  // room and Inspector leaves the controls in place as the Inspector folds.
+  if (@available(macOS 14, *)) {
+    if (![_kind isEqual:@"hub"]) [names addObject:NSToolbarInspectorTrackingSeparatorItemIdentifier];
+  }
   [names addObjectsFromArray:@[NSToolbarFlexibleSpaceItemIdentifier, @"inspector"]];
   return names;
 }
@@ -237,6 +246,13 @@ static NSString *groupLabel(NSString *group) {
 /// As wide as its words, up to the room the bar leaves before the capsule's widest, which stands in the bar's middle.
 - (void)fitTitle {
   CGFloat needs = ceil(MAX(_name.intrinsicContentSize.width, _about.hidden ? 0 : _about.intrinsicContentSize.width));
+  // A short name fits at every width. Measuring the other toolbar items can
+  // force a second layout while AppKit is moving them into the overflow menu.
+  if (needs <= kTitleWidest) {
+    CGFloat width = MAX(kTitleNarrowest, needs);
+    if (_titleWide.constant != width) _titleWide.constant = width;
+    return;
+  }
   CGFloat room = kTitleWidest;
   if (_lines.window && _capsule.window == _lines.window && !_capsule.isHiddenOrHasHiddenAncestor && NSWidth(_capsule.frame) > 0) {
     NSRect title = [_lines convertRect:_lines.bounds toView:nil], capsule = [_capsule convertRect:_capsule.bounds toView:nil];
@@ -249,7 +265,8 @@ static NSString *groupLabel(NSString *group) {
     if (inspector.window && !inspector.isHiddenOrHasHiddenAncestor) end = MIN(end, NSMinX([inspector convertRect:inspector.bounds toView:nil]));
     room = MAX(kTitleWidest, end - kTitleGap - NSMinX(title));
   }
-  _titleWide.constant = MIN(room, MAX(kTitleNarrowest, needs));
+  CGFloat width = MIN(room, needs);
+  if (_titleWide.constant != width) _titleWide.constant = width;
 }
 
 - (void)setWithin:(nullable NSView *)within {
@@ -327,6 +344,8 @@ static NSString *groupLabel(NSString *group) {
   for (NSString *control in names) [items addObject:[self itemNamed:control held:flag]];
   NSToolbarItemGroup *group = [[NSToolbarItemGroup alloc] initWithItemIdentifier:name];
   group.subitems = items;
+  // In a narrow hub, make room for the device controls and More together.
+  if ([_kind isEqual:@"hub"] && [name isEqual:@"group.capture"]) group.visibilityPriority = NSToolbarItemVisibilityPriorityLow;
   group.label = groupLabel([name substringFromIndex:6]);
   group.paletteLabel = group.label;
   return group;

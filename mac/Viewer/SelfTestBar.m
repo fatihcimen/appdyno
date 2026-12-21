@@ -51,6 +51,11 @@ static void closeBar(MVToolbar *bar) {
 /// on a bar of the other kind; what the app inserts by itself writes nothing.
 static void checkKeptSet(NSUserDefaults *store) {
   MVToolbar *first = barIn(@"window", NO, store), *hub = barIn(@"hub", NO, store);
+  NSMutableDictionary<NSString *, NSNumber *> *priorities = [NSMutableDictionary dictionary];
+  for (NSToolbarItem *item in hub.toolbar.items) priorities[item.itemIdentifier] = @(item.visibilityPriority);
+  NSNumber *capture = priorities[@"group.capture"];
+  BOOL fits = capture && priorities[@"group.device"] && priorities[@"group.view"] && capture.integerValue < priorities[@"group.device"].integerValue && capture.integerValue < priorities[@"group.view"].integerValue;
+  MVCheck(@"toolbar: the hub keeps device controls and More in reach when Capture goes to overflow", fits, priorities.description);
   NSToolbar *bar = first.toolbar;
   BOOL made = [itemsOf(first) isEqual:[first defaults]];
   [bar removeItemAtIndex:(NSInteger)[itemsOf(first) indexOfObject:@"group.capture"]];

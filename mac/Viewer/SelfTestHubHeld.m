@@ -51,7 +51,7 @@ static void checkHeldWhole(void) {
     for (NSDictionary *one in @[plain, named]) {
       NSInteger at = (NSInteger)[list.rows indexOfObject:MVHubRowTitled(hub, MVNamedParts(one[@"name"])[0])];
       MVRowCell *cell = at < table.numberOfRows ? [table viewAtColumn:0 row:at makeIfNecessary:YES] : nil;
-      NSTextField *beneath = ((NSStackView *)cell.title.superview).arrangedSubviews.lastObject;
+      NSTextField *beneath = cell.subtitle;
       NSString *heard = beneath.accessibilityValue, *how = MVWord(@"Running"), *who = one == plain ? MVWord(@"In use by an agent") : MVFormat(@"In use by an agent as %@, its default", @[@"android"]);
       NSMutableArray<NSString *> *wide = [NSMutableArray array];
       for (NSString *line in [heard componentsSeparatedByString:@"\n"]) [wide addObject:[NSString stringWithFormat:@"%.0f", [line sizeWithAttributes:@{NSFontAttributeName: beneath.font}].width]];

@@ -23,6 +23,8 @@ NSRect MVKeptOffFrame(NSRect frame);
 @end
 
 @interface MVOffscreenWindow : NSWindow <MVKeptBehind>
+/// Use the same minimum in a window and in Split View.
+- (void)allowContentFrom:(NSSize)minimum;
 /// A person's mouse came down in it since it last had the keyboard, or they asked for it with `--focus`. Being key is not
 /// enough for a device to hear anything: a window may be handed the keyboard by what started it, with a person typing elsewhere.
 @property(nonatomic) BOOL personHere;

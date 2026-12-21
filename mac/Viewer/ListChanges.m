@@ -12,7 +12,7 @@ static NSString *drawnColor(NSColor *_Nullable color) {
 /// All a row of a title and a line beneath shows: two that are alike here are drawn alike. A dot is drawn by its own mark
 /// for a person who asked for more than colour, so a row kept from before that is no longer the row they see.
 NSString *MVRowLooks(MVRow *row) {
-  return [@[row.title ?: @"", row.detail ?: @"", row.help ?: @"", row.symbol ?: @"", row.picture ?: @"", drawnColor(row.tint), drawnColor(row.tile), drawnColor(row.dot), row.dotShape ?: @"", row.button ?: @"", @(row.wraps), @(row.header), @(row.waitsSince.timeIntervalSinceReferenceDate), row.waitsPart ?: @-1, @(MVWithoutColor()), @(row.count), @(row.closed)] componentsJoinedByString:@"\x1f"];
+  return [@[row.title ?: @"", row.detail ?: @"", row.help ?: @"", row.symbol ?: @"", row.picture ?: @"", drawnColor(row.tint), drawnColor(row.tile), drawnColor(row.dot), row.dotShape ?: @"", row.button ?: @"", @(row.buttonWhenPointed), @(row.level), @(row.wraps), @(row.header), @(row.waitsSince.timeIntervalSinceReferenceDate), row.waitsPart ?: @-1, @(MVWithoutColor()), @(row.count), @(row.closed)] componentsJoinedByString:@"\x1f"];
 }
 
 /// Each row whose looks differ from the row it was is drawn anew, and its height asked again: a line beneath that wraps
@@ -33,15 +33,50 @@ NSString *MVRowLooks(MVRow *row) {
   [NSAnimationContext endGrouping];
 }
 
+/// Insert and remove rows together only when the surviving rows keep their order.
+- (BOOL)changeMembership:(NSArray<MVRow *> *)rows before:(NSArray *)before after:(NSArray *)after was:(NSDictionary *)was next:(NSSet *)next {
+  NSIndexSet *gone = [before indexesOfObjectsPassingTest:^BOOL(id one, __unused NSUInteger i, __unused BOOL *stop) {
+    return ![next containsObject:one];
+  }];
+  NSIndexSet *come = [after indexesOfObjectsPassingTest:^BOOL(id one, __unused NSUInteger i, __unused BOOL *stop) {
+    return was[one] == nil;
+  }];
+  NSMutableArray *kept = [before mutableCopy], *still = [after mutableCopy];
+  [kept removeObjectsAtIndexes:gone];
+  [still removeObjectsAtIndexes:come];
+  if (![kept isEqual:still]) return NO;
+  _rows = [rows copy];
+  [NSAnimationContext runAnimationGroup:^(NSAnimationContext *context) {
+    context.duration = MVListChangeSeconds;
+    [self->_table beginUpdates];
+    [self->_table removeRowsAtIndexes:gone withAnimation:NSTableViewAnimationEffectFade];
+    [self->_table insertRowsAtIndexes:come withAnimation:NSTableViewAnimationEffectFade | NSTableViewAnimationSlideDown];
+    [self->_table endUpdates];
+  }];
+  [self redrawWhereDiffers:was];
+  return YES;
+}
+
 /// The same rows told again: one that moved is moved, and only those that differ are drawn anew. A list of thirty devices
 /// told again as one of them started laid all thirty out again, for a twentieth of a second.
 - (BOOL)changeWhereDiffers:(NSArray<MVRow *> *)rows {
   NSArray *before = [_rows valueForKey:@"identity"], *after = [rows valueForKey:@"identity"];
-  NSSet *same = [NSSet setWithArray:after];
-  if (!_rows.count || before.count != after.count || same.count != after.count || ![same isEqualToSet:[NSSet setWithArray:before]]) return NO;
+  if (!before.count) return NO;
   NSDictionary<NSString *, MVRow *> *was = [NSDictionary dictionaryWithObjects:_rows forKeys:before];
-  NSMutableArray *order = [before mutableCopy];
+  if (was.count != before.count) return NO;
+  if ([before isEqual:after]) {
+    _rows = [rows copy];
+    [self redrawWhereDiffers:was];
+    return YES;
+  }
+  NSSet *next = [NSSet setWithArray:after];
+  if (next.count != after.count) return NO;
+  if (![next isEqualToSet:[NSSet setWithArray:before]]) {
+    if (!_arrives || !MVMoves()) return NO;
+    return [self changeMembership:rows before:before after:after was:was next:next];
+  }
   _rows = [rows copy];
+  NSMutableArray *order = [before mutableCopy];
   // a move is a jump unless rows that come and go are shown coming and going
   [NSAnimationContext beginGrouping];
   NSAnimationContext.currentContext.duration = _arrives && MVMoves() ? MVListChangeSeconds : 0;

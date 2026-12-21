@@ -189,7 +189,7 @@ static void sweepHub(NSAppearanceName appearance, NSSize size) {
   NSTableView *table = [list valueForKey:@"_table"];
   for (NSInteger at = 0; at < table.numberOfRows; at++) {
     MVRowCell *cell = [table viewAtColumn:0 row:at makeIfNecessary:YES];
-    NSView *beneath = [cell isKindOfClass:MVRowCell.class] ? ((NSStackView *)cell.title.superview).arrangedSubviews.lastObject : nil;
+    NSView *beneath = [cell isKindOfClass:MVRowCell.class] ? cell.subtitle : nil;
     if ([@[@"sim", @"phone"] containsObject:list.rows[(NSUInteger)at].key ?: @""] && [beneath respondsToSelector:NSSelectorFromString(@"content")]) [beneath setValue:@NO forKey:@"content"];
   }
   look(window, @"hub: devices an agent holds");

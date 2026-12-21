@@ -12,7 +12,9 @@
 
 - (void)setFrameSize:(NSSize)size {
   [super setFrameSize:size];
-  if (self.onResize) self.onResize();
+  // The split view can set the size several times before the safe area settles.
+  // Lay out the screen, bezel and controls together on the ensuing layout pass.
+  self.needsLayout = YES;
 }
 
 /// A sidebar or an Inspector that opens or closes moves the insets, and no frame.
