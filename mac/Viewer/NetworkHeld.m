@@ -95,8 +95,27 @@ static NSArray<NSString *> *textsOf(NSDictionary *held) {
 }
 @end
 
+/// Method and header names share HTTP's token alphabet. The parent still checks the actual edits and their policy.
+static BOOL isToken(NSString *word) {
+  static NSCharacterSet *invalid;
+  static dispatch_once_t once;
+  dispatch_once(&once, ^{
+    invalid = [NSCharacterSet characterSetWithCharactersInString:@"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!#$%&'*+-.^_`|~"].invertedSet;
+  });
+  return word.length && [word rangeOfCharacterFromSet:invalid].location == NSNotFound;
+}
+
+static NSString *trim(NSString *s) {
+  return [s stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+}
+
+@interface MVNetworkHeldView () <NSTextFieldDelegate, NSTextViewDelegate>
+@end
+
 @implementation MVNetworkHeldView {
-  NSTextField *_say, *_method, *_url, *_status;
+  NSTextField *_say, *_method, *_url, *_status, *_issue, *_bodyTitle;
+  MVInk *_clock;
+  NSView *_warning;
   NSTextView *_headers, *_body;
   NSView *_requestRow, *_statusRow;
   NSPopUpButton *_fail;
@@ -125,6 +144,7 @@ static NSView *named(NSString *label, NSView *control) {
 
 - (NSTextField *)field:(NSString *)name holding:(NSString *)placeholder {
   NSTextField *field = MVSendField(name, placeholder, placeholder, self, @selector(letGo:));
+  field.delegate = self;
   field.usesSingleLineMode = YES;
   field.lineBreakMode = NSLineBreakByTruncatingMiddle;
   field.font = [NSFont monospacedSystemFontOfSize:11 weight:NSFontWeightRegular];
@@ -135,16 +155,26 @@ static NSView *named(NSString *label, NSView *control) {
   if ((self = [super initWithFrame:frame])) {
     _say = MVWrappedText(@"", MVStyleCallout);
     MVHoldContent(_say);
+    _clock = [[MVInk alloc] initWithSymbol:@"timer" color:MVQuietColor() size:13];
+    _issue = MVWrappedText(@"", MVStyleCallout);
+    _issue.identifier = @"networkHeldIssue";
+    MVHoldContent(_issue);
+    _warning = [NSStackView stackViewWithViews:@[[[MVInk alloc] initWithSymbol:@"exclamationmark.triangle.fill" color:MVOrange() size:13], _issue]];
+    _warning.hidden = YES;
     _method = [self field:@"networkHeldMethod" holding:@"GET"];
     [_method.widthAnchor constraintEqualToConstant:72].active = YES;
     _url = [self field:@"networkHeldUrl" holding:@"https://"];
     _status = [self field:@"networkHeldStatus" holding:@"200"];
     [_status.widthAnchor constraintEqualToConstant:72].active = YES;
+    _method.accessibilityLabel = MVWord(@"Method");
+    _url.accessibilityLabel = MVWord(@"Address");
+    _status.accessibilityLabel = MVWord(@"Status");
     _requestRow = [NSStackView stackViewWithViews:@[named(@"Method", MVFieldPlate(_method, nil)), named(@"Address", MVFieldPlate(_url, nil))]];
     _statusRow = named(@"Status", MVFieldPlate(_status, nil));
     NSView *headers, *body;
     _headers = MVNetworkEditor(@"Headers (one per line)", @"networkHeldHeaders", &headers);
-    _body = MVNetworkEditor(@"Message Body", @"networkHeldBody", &body);
+    _body = MVNetworkEditor(@"Request Body", @"networkHeldBody", &body);
+    _headers.delegate = _body.delegate = self;
     _go = MVPlacePrimary(@"Send Request", @"networkRelease", self, @selector(letGo:));
     _fail = [NSPopUpButton new];
     _fail.pullsDown = YES;
@@ -166,12 +196,16 @@ static NSView *named(NSString *label, NSView *control) {
     // the least a pointer is sure to land on, its row as tall
     [_shows.heightAnchor constraintGreaterThanOrEqualToConstant:20].active = YES;
     // its time and more of it; then what lets it go, beside the switch a refusal sends a person to
-    NSView *saying = MVPlaceRow(_say, @[_longer]), *acting = MVPlaceRow(_shows, @[_go, _fail, _again, _cancel]);
-    NSStackView *top = MVPaneStack(@[saying, acting], 8);
+    NSStackView *timing = [NSStackView stackViewWithViews:@[_clock, _say]];
+    NSView *saying = MVPlaceRow(timing, @[_longer]), *acting = MVPlaceRow(_shows, @[_go, _fail, _again, _cancel]);
+    NSStackView *top = MVPaneStack(@[saying, acting, _warning], 8);
     // each row the editor's width, its words from its leading edge
-    for (NSView *row in @[saying, acting]) [row.widthAnchor constraintEqualToAnchor:top.widthAnchor].active = YES;
-    NSStackView *fields = MVPaneStack(@[_requestRow, _statusRow, named(@"Headers (one per line)", headers), named(@"Message Body", body)], 12);
-    for (NSView *wide in @[headers, body]) [wide.widthAnchor constraintEqualToAnchor:fields.widthAnchor].active = YES;
+    for (NSView *row in @[saying, acting, _warning]) [row.widthAnchor constraintEqualToAnchor:top.widthAnchor].active = YES;
+    NSView *headerTitle = MVPlaceRow(MVText(@"Headers", MVStyleHeading), @[MVText(@"One per line", MVStyleSub)]);
+    _bodyTitle = MVText(@"Request Body", MVStyleHeading);
+    MVHoldContent(_bodyTitle);
+    NSStackView *fields = MVPaneStack(@[_requestRow, _statusRow, MVPaneStack(@[headerTitle, headers], 5), MVPaneStack(@[_bodyTitle, body], 5)], 12);
+    for (NSView *wide in @[headerTitle, headers, body]) [wide.widthAnchor constraintEqualToAnchor:fields.widthAnchor].active = YES;
     NSScrollView *scroll = [NSScrollView new];
     scroll.drawsBackground = NO;
     scroll.hasVerticalScroller = YES;
@@ -191,7 +225,7 @@ static NSView *named(NSString *label, NSView *control) {
       fill,
       share,
       [headers.heightAnchor constraintGreaterThanOrEqualToConstant:68],
-      [headers.heightAnchor constraintLessThanOrEqualToConstant:176],
+      [headers.heightAnchor constraintLessThanOrEqualToConstant:144],
       [body.heightAnchor constraintGreaterThanOrEqualToConstant:84],
       [page.topAnchor constraintEqualToAnchor:clip.topAnchor],
       [page.leadingAnchor constraintEqualToAnchor:clip.leadingAnchor],
@@ -228,6 +262,7 @@ static NSView *named(NSString *label, NSView *control) {
   BOOL same = (hold || previous) ? [hold isEqual:previous] : [[entry[@"id"] description] isEqual:[_entry[@"id"] description]];
   _entry = entry;
   if (!same) {
+    _warning.hidden = YES;
     _held = nil;
     _waiting = NO;
     _waitingFor = nil;
@@ -241,6 +276,9 @@ static NSView *named(NSString *label, NSView *control) {
   // a request sent again has its parts asked for once, as they are shown: real values turned on do not ask again
   _go.hidden = _fail.hidden = _shows.hidden = _longer.hidden = _repeating;
   _again.hidden = _cancel.hidden = !_repeating;
+  NSString *section = MVWord(self.answer ? @"Response Body" : @"Request Body");
+  if (![_bodyTitle.stringValue isEqual:section]) _bodyTitle.stringValue = section;
+  if (![_body.accessibilityLabel isEqual:section]) _body.accessibilityLabel = section;
   _requestRow.hidden = self.answer;
   _statusRow.hidden = !self.answer;
   // nothing to let go until its parts are read: a person's edit is always of what they were shown
@@ -266,9 +304,16 @@ static NSView *named(NSString *label, NSView *control) {
   _method.enabled = _url.enabled = _status.enabled = YES;
   _headers.editable = YES;
   NSArray<NSTextField *> *fields = @[_method, _url, _status];
-  for (NSUInteger i = 0; i < fields.count; i++) fields[i].stringValue = was ? MVKeptEdit(fields[i].stringValue, was[i], now[i]) : now[i];
-  _headers.string = was ? MVKeptEdit(_headers.string, was[3], now[3]) : now[3];
-  _body.string = was ? MVKeptEdit(_body.string, was[4], now[4]) : now[4];
+  // Reassigning identical text resets the selection and scroll position while a person edits.
+  for (NSUInteger i = 0; i < fields.count; i++) {
+    NSString *value = was ? MVKeptEdit(fields[i].stringValue, was[i], now[i]) : now[i];
+    if (![value isEqual:fields[i].stringValue]) fields[i].stringValue = value;
+  }
+  for (NSTextView *view in @[_headers, _body]) {
+    NSUInteger i = view == _headers ? 3 : 4;
+    NSString *value = was ? MVKeptEdit(view.string, was[i], now[i]) : now[i];
+    if (![value isEqual:view.string]) view.string = value;
+  }
   // a body that is no text, or past what a hold keeps, goes as it was: it is shown so, and not edited
   _body.editable = [held[@"body"] isKindOfClass:NSString.class] || [held[@"size"] integerValue] == 0;
   _go.enabled = _fail.enabled = _again.enabled = !_waiting;
@@ -315,8 +360,8 @@ static NSView *named(NSString *label, NSView *control) {
   double left = MAX(0, until.timeIntervalSinceNow), most = [_held[@"most"] doubleValue];
   // held as long as a pause can be: no more is given, and its time runs whatever a person does
   BOOL atMost = !_repeating && most > 0 && until.timeIntervalSince1970 * 1000 >= most - 500;
-  _longer.enabled = _held && !atMost;
-  BOOL editing = !_repeating && _held && !atMost && left > 0 && self.editing;
+  _longer.enabled = _held && !atMost && !_waiting;
+  BOOL editing = !_waiting && !_repeating && _held && !atMost && left > 0 && self.editing;
   if (editing && !_pausedAt) {
     _pausedAt = [NSDate date];
     _pausedLeft = left;
@@ -339,12 +384,20 @@ static NSView *named(NSString *label, NSView *control) {
   if (_pausedAt) said = [said stringByAppendingFormat:@" %@", MVWord(@"The timer stops while you edit.")];
   if (atMost) said = [said stringByAppendingFormat:@" %@.", MVWord(@"A request is paused for 10 minutes at most")];
   if (!_held) said = [said stringByAppendingFormat:@" %@", MVWord(@"Loading content…")];
-  if (![_say.stringValue isEqual:said]) _say.stringValue = said;
+  if (_waiting) said = MVWord(@"Sending…");
+  if (![_say.stringValue isEqual:said]) {
+    _say.stringValue = said;
+    BOOL urgent = !_repeating && !_pausedAt && left < kPauseShort;
+    [_clock paint:_waiting ? @"paperplane.fill" : _repeating ? @"desktopcomputer"
+                                              : _pausedAt    ? @"pause.circle"
+                                                             : @"timer"
+            color:urgent ? MVOrange() : MVQuietColor()];
+  }
 }
 
 /// Its holder holds it `ms` longer: the list says its new time as the holder takes it.
 - (void)askLonger:(double)ms {
-  if (self.onSend && _held && !_repeating) self.onSend(@{@"op": @"control", @"name": @"networkHoldLonger", @"id": _held[@"id"], @"ms": @(ms)});
+  if (self.onSend && _held && !_repeating && !_waiting) self.onSend(@{@"op": @"control", @"name": @"networkHoldLonger", @"id": _held[@"id"], @"ms": @(ms)});
 }
 
 - (void)longer:(id)sender {
@@ -355,7 +408,10 @@ static NSView *named(NSString *label, NSView *control) {
   if (!_waiting || ![[key description] isEqual:_waitingFor]) return NO;
   _waiting = NO;
   // refused: what was typed stands, to be changed and sent again
-  if (!ok && _held) _go.enabled = _fail.enabled = _again.enabled = YES;
+  if (!ok && _held) {
+    _go.enabled = _fail.enabled = _again.enabled = YES;
+    [self tickNow];
+  }
   return YES;
 }
 
@@ -367,11 +423,65 @@ static NSView *named(NSString *label, NSView *control) {
   _go.enabled = _fail.enabled = _again.enabled = NO;
   _waiting = YES;
   _waitingFor = [_held[@"id"] description];
+  _warning.hidden = YES;
+  [self tickNow];
   self.onSend(m);
+}
+
+- (void)controlTextDidChange:(NSNotification *)note {
+  _warning.hidden = YES;
+}
+
+- (void)textDidChange:(NSNotification *)note {
+  _warning.hidden = YES;
+}
+
+/// Bring the invalid field into view even on a short card. Only the correction, never the field's content, is announced.
+- (BOOL)warn:(NSString *)words in:(NSView *)field {
+  _issue.stringValue = words;
+  _warning.hidden = NO;
+  [self layoutSubtreeIfNeeded];
+  [self.window makeFirstResponder:field];
+  NSView *target = field == _headers ? _headers.enclosingScrollView : field;
+  [target scrollRectToVisible:target.bounds];
+  MVAnnounce(words);
+  return NO;
+}
+
+- (BOOL)readyToSend {
+  if (self.answer) {
+    NSString *code = trim(_status.stringValue);
+    if (code.length != 3 || [code rangeOfCharacterFromSet:[NSCharacterSet characterSetWithCharactersInString:@"0123456789"].invertedSet].location != NSNotFound || code.integerValue < 100 || code.integerValue > 599)
+      return [self warn:MVWord(@"Enter an HTTP status from 100 to 599.") in:_status];
+  } else {
+    if (!isToken(trim(_method.stringValue))) return [self warn:MVWord(@"Enter an HTTP method, like GET or POST.") in:_method];
+    NSString *address = trim(_url.stringValue);
+    if (![address isEqual:_held[@"url"]]) {
+      NSURLComponents *parts = [NSURLComponents componentsWithString:address];
+      if (!parts.scheme.length || !parts.host.length) return [self warn:MVWord(@"Enter a full URL, including the host.") in:_url];
+    }
+  }
+  NSString *headers = _headers.string;
+  NSUInteger offset = 0, number = 0;
+  for (NSString *line in [headers componentsSeparatedByString:@"\n"]) {
+    number++;
+    if (trim(line).length) {
+      NSRange colon = [line rangeOfString:@":"];
+      if (colon.location == NSNotFound || !isToken(trim([line substringToIndex:colon.location]))) {
+        [self warn:MVFormat(@"Use Name: value on header line %@.", @[@(number).stringValue]) in:_headers];
+        _headers.selectedRange = NSMakeRange(offset, line.length);
+        [_headers scrollRangeToVisible:_headers.selectedRange];
+        return NO;
+      }
+    }
+    offset += line.length + 1;
+  }
+  return YES;
 }
 
 /// Continue with what the editor holds: the parent sends on only what changed.
 - (void)letGo:(id)sender {
+  if (!_held || _waiting || !self.readyToSend) return;
   NSMutableDictionary *form = [@{@"headers": _headers.string} mutableCopy];
   if (_body.editable) form[@"body"] = _body.string;
   if (self.answer && !_repeating) form[@"status"] = _status.stringValue;

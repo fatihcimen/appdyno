@@ -187,9 +187,48 @@ static void checkEditorSize(void) {
     [sent addObject:message];
   };
   NSTextField *url = (NSTextField *)MVFindNamed(editor, @"networkHeldUrl");
+  NSTextField *method = (NSTextField *)MVFindNamed(editor, @"networkHeldMethod");
+  NSTextField *issue = (NSTextField *)MVFindNamed(editor, @"networkHeldIssue");
+  NSTextView *headers = (NSTextView *)MVFindNamed(editor, @"networkHeldHeaders");
+  body.string = @"test";
+  body.selectedRange = NSMakeRange(2, 1);
+  [editor showHeld:@{@"id": @7,
+                     @"at": @"request",
+                     @"method": @"GET",
+                     @"url": @"https://example.test",
+                     @"size": @0}];
+  MVCheck(@"held: a refresh leaves the selection in the edited body alone", [body.string isEqual:@"test"] && NSEqualRanges(body.selectedRange, NSMakeRange(2, 1)), NSStringFromRange(body.selectedRange));
+  method.stringValue = @"G ET";
+  [go sendAction:go.action to:go.target];
+  BOOL badMethod = [issue.stringValue isEqual:MVWord(@"Enter an HTTP method, like GET or POST.")];
+  method.stringValue = @"GET";
+  url.stringValue = @"https://";
+  [url sendAction:url.action to:url.target];
+  MVCheck(@"held: an invalid method or an incomplete address stops both the button and Return before anything is sent", badMethod && [issue.stringValue isEqual:MVWord(@"Enter a full URL, including the host.")] && !sent.count, issue.stringValue);
+  url.stringValue = @"https://example.test";
+  headers.string = @"X-Tag: a:b\n\nBad Header: test";
+  [go sendAction:go.action to:go.target];
+  NSString *why = MVFormat(@"Use Name: value on header line %@.", @[@"3"]);
+  MVCheck(@"held: a malformed header is selected by line, with no value in the warning and no lost body", !sent.count && [issue.stringValue isEqual:why] && [[headers.string substringWithRange:headers.selectedRange] isEqual:@"Bad Header: test"] && [body.string isEqual:@"test"] && go.enabled, issue.stringValue);
+  headers.string = @"X-Tag: a:b\nAccept: */*";
   [go sendAction:go.action to:go.target];
   [url sendAction:url.action to:url.target];
-  MVCheck(@"held: Return in a field cannot submit again while the first send is pending", sent.count == 1 && !go.enabled, sent.description);
+  MVCheck(@"held: Return in a field cannot submit again while the first send is pending", sent.count == 1 && !go.enabled && [editor.said isEqual:MVWord(@"Sending…")] && issue.isHiddenOrHasHiddenAncestor, sent.description);
+  [editor showEntry:@{@"id": @7,
+                      @"holding": @{@"at": @"answer", @"key": @"1-8"}}];
+  [editor showHeld:@{@"id": @7,
+                     @"at": @"answer",
+                     @"status": @201,
+                     @"size": @0}];
+  NSTextField *status = (NSTextField *)MVFindNamed(editor, @"networkHeldStatus");
+  for (NSString *invalid in @[@"99", @"200x", @"600", @"2e2"]) {
+    status.stringValue = invalid;
+    [status sendAction:status.action to:status.target];
+  }
+  MVCheck(@"held: a status is three decimal digits in range", sent.count == 1 && [issue.stringValue isEqual:MVWord(@"Enter an HTTP status from 100 to 599.")] && go.enabled, issue.stringValue);
+  status.stringValue = @"503";
+  [status sendAction:status.action to:status.target];
+  MVCheck(@"held: a corrected response can be sent immediately", sent.count == 2 && [sent.lastObject[@"status"] isEqual:@"503"] && !sent.lastObject[@"method"], sent.description);
 }
 
 void MVCheckNetworkHeld(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {

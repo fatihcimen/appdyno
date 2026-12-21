@@ -19,6 +19,7 @@ import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import {
   editWords,
   EMPTIED,
+  FILE_BODY,
   HELD_MOST,
   HIDDEN_SENT,
   NOT_HEADER,
@@ -54,6 +55,12 @@ const SHOWN: HeldForm = {
 };
 
 describe("the edits a person's editor makes of a held request", () => {
+  it('never treats text typed into the body as a file to read', () => {
+    expect(() => editWords(SHOWN, { body: '@example.txt' })).toThrow(FILE_BODY);
+    expect(editWords({ ...SHOWN, body: '@text' }, { body: '@text' })).toEqual([]);
+    expect(editWords(SHOWN, { body: 'test@example.test' })).toEqual(['body=test@example.test']);
+  });
+
   it('are what changed, a header with no line taken out', () => {
     expect(
       editWords(SHOWN, {

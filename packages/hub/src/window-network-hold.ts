@@ -15,6 +15,7 @@ export const OWN_HOST =
   'A paused request goes only to its own host. A rule with to= sends requests elsewhere.';
 export const HIDDEN_SENT = 'Hidden values cannot be sent. Turn on Show Real Values to edit them.';
 export const NOT_URL = 'That address is not a URL';
+export const FILE_BODY = 'An edited body cannot start with @. The editor accepts text only.';
 export const NOT_HEADER = 'Each header is a line of its own, as Name: value';
 export const EMPTIED = 'The method and the status cannot be empty';
 export const HELD_MOST = 'A request is paused for 10 minutes at most';
@@ -89,8 +90,11 @@ export function editWords(shown: HeldForm, form: HeldEdit): string[] {
       if (!lines.some((l) => l.name.toLowerCase() === h.name.toLowerCase()))
         words.push(`${h.name}:`);
   }
-  if (form.body !== undefined && form.body !== (shown.body ?? ''))
+  if (form.body !== undefined && form.body !== (shown.body ?? '')) {
+    // A typed body must never become the command line's instruction to read a file.
+    if (form.body.startsWith('@')) throw said(FILE_BODY);
     words.push(`body=${sent(form.body)}`);
+  }
   return words;
 }
 

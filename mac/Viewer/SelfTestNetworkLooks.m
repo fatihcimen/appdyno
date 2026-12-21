@@ -160,6 +160,12 @@ static void sweepMore(MVNetworkPane *pane) {
                           @"until": @(until.timeIntervalSince1970 * 1000),
                           @"most": @(until.timeIntervalSince1970 * 1000 + 570000)}}];
   MVSweepLook(home, @"window: network request paused, in its editor");
+  NSButton *send = MVFindControl(pane, @"networkRelease");
+  NSTextView *headers = [send.target valueForKey:@"_headers"];
+  headers.string = @"Authorization: •••\nContent-Type application/json";
+  [send sendAction:send.action to:send.target];
+  [home.contentView layoutSubtreeIfNeeded];
+  MVSweepLook(home, @"window: network request with an invalid header");
   [(MVNetworkTable *)[pane valueForKey:@"_list"] selectKeys:@[]];
   [pane sectionChosen:1];
   // the rule opened in its form before, which the list told since no longer holds, put away
