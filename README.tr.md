@@ -59,6 +59,21 @@ Ardından `source: crashes` ile `read_logs` fonksiyonun adını verir, `discount
 
 Ajandan uygulamanıza bir push göndermesini, uygulamanızın açtığı her bağlantıyı açmasını ya da cold launch'ını ölçüp baseline olarak saklamasını da isteyebilirsiniz. `npx -y appdyno doctor` bu Mac'te neyin eksik olduğunu söyler; [Kurulum](#kurulum) telefonu, Mac uygulamasını ve diğer istemcileri anlatır.
 
+## HAR dosyasındaki HTTP trafiğini inceleyin
+
+Ödeme neden üçüncü denemede tamamlandı? [Örnek HAR dosyasını](packages/testing/src/fixtures/shop.har) [Mac uygulamasının Ağ penceresinde](docs/reference/mirror.tr.md#ağ) **⌘O** ile açın, `checkout` sözcüğünü filtreleyin ve istekleri karşılaştırın. Sunucu sırasıyla **401**, **500** ve **201** döndürdü.
+
+Aynı dosyayı cihaz bağlamadan MCP üzerinden denetlemek için appdyno’yu depo kökünde başlatın ve `capture_network` aracını aşağıdaki parametrelerle çağırın. Denetim dosyayı yerel olarak okur ve istek sayısı değişirse başarısız olur. Ağa istek göndermez.
+
+```json
+{
+  "action": "check",
+  "har": "packages/testing/src/fixtures/shop.har",
+  "contains": "checkout",
+  "count": 3
+}
+```
+
 ## 1.5'te yeni
 
 - **WCAG'e göre değerlendirilen erişilebilirlik.** Her bulgu hangi ölçütü karşılamadığını, ne kadar emin olduğunu, neyin ölçüldüğünü, öğeyi çizen araç takımını ve orada değiştirilecek API'yi söyler. Bir metnin kontrastı bir kişinin gördüğü gibi okunur ve hiçbir yanıt uygunluk iddia etmez: [Erişilebilirlik standartları](docs/reference/tools.tr.md#erişilebilirlik-standartları).

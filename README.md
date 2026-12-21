@@ -59,6 +59,21 @@ hint: launch_app starts it again, and read_logs with source crashes says why it 
 
 Ask it as well to send your app a push, to open each link your app opens, or to measure its cold launch and keep it as a baseline. `npx -y appdyno doctor` says what this Mac is missing, and [Install](#install) covers a phone, the Mac app and any other client.
 
+## Inspect HTTP traffic from a HAR file
+
+Why did checkout take three tries? Open the [sample HAR](packages/testing/src/fixtures/shop.har) in the [Mac app’s Network window](docs/reference/mirror.md#network) with **⌘O**, filter for `checkout` and compare the requests. The server returned **401**, then **500**, then **201**.
+
+To check the same file over MCP without a device, start appdyno in the repository root and call `capture_network` with these arguments. The check reads the file locally and fails if the count changes. It sends no requests.
+
+```json
+{
+  "action": "check",
+  "har": "packages/testing/src/fixtures/shop.har",
+  "contains": "checkout",
+  "count": 3
+}
+```
+
 ## New in 1.5
 
 - **Accessibility, judged by WCAG.** Each finding names the criterion it fails, how sure it is, what was measured, the toolkit that drew the element and the API to change there. A text's contrast is read as a person sees it, and no answer claims conformance: [Accessibility standards](docs/reference/tools.md#accessibility-standards).

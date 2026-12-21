@@ -28,7 +28,9 @@ appdyno 1.6.1 makes a check fail where it should: a check of a HAR file counts w
 - **Compare** in the Network window now sets two requests side by side: each field that differs, when each was made, how much longer one took, and how many headers changed. Its button appears over the list when two requests are selected. The comparison used to be partly in English in the Turkish window.
 - Comparing two requests no longer says that nothing differs when only part of a body was saved, in the Network window or in `read` with `diff`. It says which body was not compared whole.
 - The Network window no longer reads a HAR file from its start each time a request in it is opened or compared. With 10,000 requests, reading the last one took about 75 ms and now takes under 1 ms.
-- With 5,000 requests in the Network window, opening a comparison now holds the window for under 40 ms at a time. It used to be about 60 ms.
+- With 5,000 requests in the Network window, the median pause when opening a comparison fell from about 57 ms to 37 ms across six runs.
+- When a request and its response pause in sequence, the editor now loads the response separately. A late request can no longer overwrite the response. The send button names the side being edited, and the body editor expands with the window.
+- Welcome now shows both device options when this Mac can create iOS simulators and Android emulators. Return still activates the default action.
 - Editing a paused or repeated request now refuses a header line without a colon, and an empty method, address or status. Such a line used to be skipped, which removed its header without a word.
 - The Network window now says before a capture starts what that capture cannot see. The editor of a repeated request says that this Mac sends it, so its session and cookies may not be the device's.
 - A request that timed out now shows how long it waited, in its row as in its details. The row used to show a dash.

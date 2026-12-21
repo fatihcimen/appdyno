@@ -28,7 +28,9 @@ appdyno 1.6.1'de denetimler gerektiğinde başarısız oluyor: HAR dosyasının 
 - Ağ penceresindeki **Karşılaştır** artık iki isteği yan yana gösteriyor: farklı olan her alan, isteklerin saatleri, aralarındaki süre farkı ve değişen başlık sayısı. Düğmesi, iki istek seçilince listenin üzerinde çıkıyor. Önceden karşılaştırmanın bir bölümü Türkçe pencerede de İngilizceydi.
 - İki istek karşılaştırılırken bir gövdenin yalnızca bir bölümü kayıtlıysa artık "fark yok" denmiyor; hangi gövdenin bütün olarak karşılaştırılmadığı yazıyor. Bu, `diff` ile `read` için de geçerli.
 - Ağ penceresi, bir HAR dosyasındaki istek açılırken ya da karşılaştırılırken dosyayı artık her seferinde baştan okumuyor. 10.000 istekli bir dosyada son isteğin okunması yaklaşık 75 ms sürüyordu, artık 1 ms'nin altında.
-- Ağ penceresinde 5.000 istek varken karşılaştırma açmak artık pencereyi bir seferde 40 ms'den kısa süre bekletiyor. Önceden bu süre yaklaşık 60 ms'ydi.
+- Ağ penceresinde 5.000 istekle yapılan altı ölçümde, karşılaştırma açılırken ortanca bekleme süresi yaklaşık 57 ms’den 37 ms’ye düştü.
+- İstek ve yanıt art arda duraklatıldığında düzenleyici artık yanıtı ayrı yüklüyor. Geciken istek verileri yanıtın üzerine yazılmıyor. Gönderme düğmesi neyin gönderileceğini belirtiyor ve gövde alanı pencereyle birlikte büyüyor.
+- Mac hem iOS simülatörü hem de Android emülatörü oluşturabiliyorsa karşılama ekranında iki seçenek de görünüyor. Return tuşu varsayılan işlemi çalıştırmaya devam ediyor.
 - Duraklatılan ya da yinelenen bir istek düzenlenirken iki noktası olmayan başlık satırları, boş yöntem, adres ve durum artık reddediliyor. Önceden böyle bir satır atlanıyor, başlığı haber verilmeden siliniyordu.
 - Ağ penceresi, bir yakalamanın neleri göremediğini artık başlatmadan önce söylüyor. Yinelenen isteğin düzenleyicisi de isteği bu Mac'in gönderdiğini, oturumunun ve çerezlerinin cihazdakiyle aynı olmayabileceğini belirtiyor.
 - Zaman aşımına uğrayan bir isteğin ne kadar beklediği artık ayrıntıda olduğu gibi satırında da yazıyor. Önceden satırda yalnızca tire vardı.
