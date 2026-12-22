@@ -56,9 +56,19 @@ export function jsonOf(body: string | undefined): { value: unknown } | undefined
 }
 
 /** Whether a body holds what was asked of it. */
-export function bodyHas(body: string | undefined, m: BodyMatch): boolean {
+export const bodyHas = (body: string | undefined, m: BodyMatch): boolean =>
+  bodyHolds(body, m.path ? jsonOf(body) : undefined, m);
+
+/**
+ * Whether a body holds what was asked of it, as `bodyHas` has it, by the body read as JSON already (`json`, none where
+ * it is no JSON): what asks many matches of one body reads it once.
+ */
+export function bodyHolds(
+  body: string | undefined,
+  json: { value: unknown } | undefined,
+  m: BodyMatch,
+): boolean {
   if (body === undefined) return false;
-  const json = m.path ? jsonOf(body) : undefined;
   if (!json || !m.path) return body.includes(m.text);
   const found = valueAt(json.value, m.path);
   return found !== undefined && valueText(found) === m.equals;

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   answersOf,
   bodyKeys,
@@ -162,6 +162,44 @@ describe('what tells one recorded request from another', () => {
     );
     expect(requestOf(new URL('https://api.test:8443/v1/users/42/cart'))).toBe(
       'api.test:8443/v1/users/42/cart',
+    );
+  });
+});
+
+describe('what is made of a long recording', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('costs in proportion to its requests: each body read once, each address once', () => {
+    // one operation asked 80 times, each with its own id, and 300 addresses asked once each
+    const asked = Array.from({ length: 80 }, (_, i) => sent('POST', GRAPHQL, product(`${i}`), 200));
+    const once = Array.from({ length: 300 }, (_, i) =>
+      sent('GET', `https://api.test/v1/items/${i}`, undefined, 200),
+    );
+    const parsed = vi.spyOn(JSON, 'parse');
+    let addresses = 0;
+    vi.stubGlobal(
+      'URL',
+      class extends URL {
+        constructor(...a: ConstructorParameters<typeof URL>) {
+          super(...a);
+          addresses++;
+        }
+      },
+    );
+    const { answers } = answersOf([...asked, ...once], plain, all);
+    const entries = asked.length + once.length;
+    expect(parsed.mock.calls.length).toBeLessThan(entries * 5);
+    expect(addresses).toBeLessThan(entries * 5);
+    // each told apart by its id, but the last, which takes any other
+    expect(answers.slice(0, 80).map((a) => a.has)).toEqual([
+      ...asked.slice(0, -1).map((_, i) => [`variables.id=${i}`]),
+      undefined,
+    ]);
+    expect(answers.slice(80).map((a) => [a.url, a.query])).toEqual(
+      once.map((e) => [e.request?.url, undefined]),
     );
   });
 });
