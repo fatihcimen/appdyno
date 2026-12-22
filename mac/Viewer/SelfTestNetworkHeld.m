@@ -58,16 +58,28 @@ static void checkLonger(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
   home.poses = YES;
   [sent removeAllObjects];
   [window pokeClick:@"networkHeldUrl"];
-  MVPump(1.1);
+  // its clock's next tick, a second on at most, stops its time
+  NSString *stops = MVWord(@"The timer stops while you edit.");
+  MVPumpUntil(3, ^BOOL {
+    return [[editor valueForKey:@"editing"] boolValue] && [editor.said containsString:stops];
+  });
   BOOL clicked = [[editor valueForKey:@"editing"] boolValue];
   NSString *froze = editor.said;
   MVLook(window, @"held-typing");
+  // what it says stands for all of 2.1 s, and its holder is asked twice in that time or a little after, once a tick
+  NSPredicate *eachSecond = [NSPredicate predicateWithFormat:@"name == 'networkHoldLonger' AND ms == 1000"];
   MVPump(2.1);
+  MVPumpUntil(2, ^BOOL {
+    return [sent filteredArrayUsingPredicate:eachSecond].count >= 2;
+  });
   NSString *still = editor.said;
-  NSArray *asked = [sent filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"name == 'networkHoldLonger' AND ms == 1000"]];
+  NSArray *asked = [sent filteredArrayUsingPredicate:eachSecond];
   [editor.window makeFirstResponder:nil];
   home.poses = posed;
-  MVPump(1.1);
+  // and runs again from the tick after the field is left
+  MVPumpUntil(3, ^BOOL {
+    return ![editor.said isEqual:froze] && ![editor.said containsString:stops];
+  });
   NSString *goes = editor.said;
   MVCheck(@"held: a field clicked, its time stands still and says so, its holder asked for each second typed; it runs again as the field is left", clicked && [froze containsString:MVWord(@"The timer stops while you edit.")] && [still isEqual:froze] && asked.count >= 2 && ![goes isEqual:froze] && ![goes containsString:MVWord(@"The timer stops while you edit.")], [NSString stringWithFormat:@"clicked %d; %@ | %@ | %@; %@", clicked, froze, still, goes, sent]);
   // held as long as a pause can be: no more is given, and it says why
