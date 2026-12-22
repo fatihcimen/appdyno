@@ -258,7 +258,6 @@ const MVWordRow MVWordTableDevice[] = {
     {"No emulator yet", "Emulator yok"},
     {"New…", "Yeni…"},
     {"Asking for them…", "Liste isteniyor…"},
-    {"No matching devices", "Eşleşen cihaz yok"},
     {"On Screen", "Ekrandaki Cihaz"},
     {"%@, left out by the search", "%@, aramaya uymuyor"},
     {"Starting %@…", "%@ başlıyor…"},

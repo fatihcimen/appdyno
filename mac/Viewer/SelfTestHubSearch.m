@@ -59,16 +59,37 @@ static void checkWords(void) {
   MVCheck(@"search: a name with Turkish letters is found by its plain ones", [plain isEqual:@"i"], plain);
 }
 
+/// Where the row that says nothing fits is cut, what it was cut to; nil where it stands whole beside its button.
+static NSString *_Nullable nothingCut(MVHub *hub) {
+  [hub.room.window layoutIfNeeded];
+  NSTableView *table = [[hub valueForKey:@"_list"] valueForKey:@"_table"];
+  NSInteger at = (NSInteger)[hub.rowTitles indexOfObject:MVWord(@"No matches")];
+  MVRowCell *cell = at < 0 || at >= table.numberOfRows ? nil : [table viewAtColumn:0 row:at makeIfNecessary:YES];
+  [cell layoutSubtreeIfNeeded];
+  if (!cell) return @"no row";
+  // what AppKit draws cut short it would show whole under the pointer: an expansion frame
+  NSTextField *title = cell.title;
+  BOOL cut = !NSIsEmptyRect([title.cell expansionFrameWithFrame:title.bounds inView:title]);
+  return cut ? [NSString stringWithFormat:@"%@: cut at %.1f pt", title.stringValue, NSWidth(title.frame)] : nil;
+}
+
 static void checkNothingFits(void) {
   MVHub *hub = searched();
   [hub choose:@"shown"];
   NSString *before = hub.chosen;
   type(hub, @"Fold 99");
   NSArray<NSString *> *titles = hub.rowTitles;
-  MVRow *none = MVHubRowTitled(hub, MVWord(@"No matching devices"));
+  MVRow *none = MVHubRowTitled(hub, MVWord(@"No matches"));
   MVCheck(@"search: where nothing fits it says so, with no heading left over nothing", none && ![titles containsObject:MVWord(@"Simulators")] && ![titles containsObject:MVWord(@"Emulators")] && [titles containsObject:MVWord(@"Help")], [titles componentsJoinedByString:@"|"]);
   MVCheck(@"search: the device shown stays shown, and is named where the search hides it", before && [hub.chosen isEqual:before] && [MVHubRowTitled(hub, MVWord(@"On Screen")).detail containsString:@"Checkout"], [hub.rowTitles componentsJoinedByString:@"|"]);
   MVCheck(@"search: the way back stands beside it, in sight with no pointer over it", [none.button isEqual:@"Clear"] && !none.buttonWhenPointed, none.button);
+  NSString *englishCut = nothingCut(hub);
+  MVTestTurkish(YES);
+  MVHub *turkish = searched();
+  type(turkish, @"Fold 99");
+  NSString *turkishCut = nothingCut(turkish);
+  MVTestTurkish(NO);
+  MVCheck(@"search: what it says where nothing fits stands whole beside its button, in English and in Turkish", !englishCut && !turkishCut, englishCut ?: turkishCut);
   if (none) ((MVList *)[hub valueForKey:@"_list"]).onButton(none);
   MVPump(0.3);
   MVCheck(@"search: its button empties the search and every device is back", ![[hub valueForKey:@"_search"] stringValue].length && [listed(hub) isEqual:@"shown,duo-a,duo-b,duo-old"] && [hub.chosen isEqual:before], listed(hub));

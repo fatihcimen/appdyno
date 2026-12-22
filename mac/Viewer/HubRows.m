@@ -218,7 +218,7 @@ static MVRow *searchRow(NSString *title, NSString *detail, NSString *symbol) {
   for (MVRow *row in rows)
     if (!row.header && ![row.key hasPrefix:MVPlaceKey] && ![row.key hasPrefix:MVKindKey] && ![row.key isEqual:_left[@"id"]]) none = NO;
   if (none) {
-    MVRow *row = searchRow(@"No matching devices", @"", @"magnifyingglass");
+    MVRow *row = searchRow(@"No matches", @"", @"magnifyingglass");
     row.button = @"Clear";
     [rows addObject:row];
   }
