@@ -492,7 +492,11 @@ describe.runIf(UDID || SERIAL)('the Mac app against its budgets', () => {
     // a line the self-test skipped, as on a busy Mac, judged nothing and counts for none of them
     const left = lines.find((l) => l.check?.startsWith('smooth:') && l.skipped !== undefined);
     if (left) skip(`${String(left.check)} was not judged: ${String(left.skipped)}`);
-    expect(judged.length).toBe(7);
+    // The seven timing checks and two checks of the probe and the search must each run once.
+    const source = readFileSync(new URL('../mac/Viewer/SelfTestSmooth.m', import.meta.url), 'utf8');
+    const asked = [...source.matchAll(/@"(smooth: [^"]*)"/g)].map(([, name]) => String(name));
+    expect(new Set(asked).size).toBeGreaterThanOrEqual(9);
+    expect(judged.map((l) => String(l.check)).sort()).toEqual(asked.sort());
   }, 400_000);
 });
 
