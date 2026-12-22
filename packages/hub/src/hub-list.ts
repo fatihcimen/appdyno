@@ -312,7 +312,32 @@ export class HubList {
     return (this.listed = [...listed, ...this.listed.filter((d) => unread(d.serial))]);
   }
 
-  async refresh() {
+  /**
+   * The sidebar listed again and told where it changed, one list at a time: two at once would each write what they
+   * found as they end, the slower last, older or not. One asked meanwhile runs once after it, for all who asked then,
+   * as each wants a list begun after its ask, of a device it has just made.
+   */
+  refresh(): Promise<void> {
+    if (this.listing) {
+      this.next ??= this.listing.then(this.again, this.again);
+      return this.next;
+    }
+    const listing = this.listAgain().finally(() => {
+      this.listing = undefined;
+    });
+    this.listing = listing;
+    return listing;
+  }
+
+  private listing: Promise<void> | undefined;
+  /** The list asked while one runs, for all who asked then. */
+  private next: Promise<void> | undefined;
+  private readonly again = () => {
+    this.next = undefined;
+    return this.refresh();
+  };
+
+  private async listAgain() {
     const lists = Promise.all(
       this.ctx.providers.flatMap(({ virtual }) => (virtual ? [this.listOf(virtual)] : [])),
     );
