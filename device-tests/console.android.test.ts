@@ -8,6 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { endWhatOutlives, server } from '../scripts/mcp-stdio.mjs';
 import { Adb, androidProvider, KEPT_DIR, must } from './workspace.js';
 import { opsOn, type Answer, type Call } from './helpers.js';
+import { takeAwayEvents } from './emulator-events.js';
 
 /**
  * An emulator's conditions as an app reads them, on the fixture's conditions screen (APPDYNO_ANDROID_SERIAL, an
@@ -246,12 +247,20 @@ describe.skipIf(!EMULATOR)("an emulator's conditions, as the app reads them", ()
       }
       return now;
     };
-    ok(await set(call, 'call', '5551234'));
-    expect(await state('RINGING')).toBe('RINGING');
-    expect(ok(await set(call, 'call', 'accept 5551234')).text).toContain('was answered');
-    expect(await state('ACTIVE')).toBe('ACTIVE');
-    ok(await set(call, 'call', 'end 5551234'));
-    expect(await state()).toBeUndefined();
+    let ended = false;
+    try {
+      ok(await set(call, 'call', '5551234'));
+      expect(await state('RINGING')).toBe('RINGING');
+      expect(ok(await set(call, 'call', 'accept 5551234')).text).toContain('was answered');
+      expect(await state('ACTIVE')).toBe('ACTIVE');
+      ok(await set(call, 'call', 'end 5551234'));
+      ended = true;
+      expect(await state()).toBeUndefined();
+    } finally {
+      // a call left ringing rings on over the next suite's screen, which restore does not end; its log row goes too
+      if (!ended) await set(call, 'call', 'end 5551234');
+      await takeAwayEvents(new Adb(), serial, { sms: '5551234', calls: '5551234' });
+    }
     ok(await call('press_key', { key: 'home' }));
   });
 
