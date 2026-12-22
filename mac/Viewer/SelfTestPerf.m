@@ -231,10 +231,13 @@ static void checkAgoMovesOn(void) {
     return ((MVList *)[pane valueForKey:@"_results"]).rows.firstObject;
   };
   NSString *then = first().detail ?: @"";
-  MVPump(2.2);
-  // the pane's own clock, as it fires while it shows; none is no row said again
+  // the pane's own clock, as it fires while it shows, until what the row says moves on, as a count rounded to the second
+  // does from 1.5 s; none is no row said again
   Ivar ago = class_getInstanceVariable(MVPerfPane.class, "_ago");
-  [(NSTimer *)(ago ? object_getIvar(pane, ago) : nil) fire];
+  MVPumpUntil(5, ^BOOL {
+    [(NSTimer *)(ago ? object_getIvar(pane, ago) : nil) fire];
+    return ![first().detail ?: @"" isEqual:then];
+  });
   NSString *later = first().detail ?: @"";
   MVCheck(@"performance: a kept run's \"ago\" moves on while the pane shows, with nothing sent again", [then isEqual:MVWord(@"1 second ago")] && [later hasSuffix:@"seconds ago"] && ![later isEqual:then], [NSString stringWithFormat:@"%@ → %@", then, later]);
 }
