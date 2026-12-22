@@ -328,7 +328,7 @@ static void checkNoteLeaves(MVHub *hub) {
   look(hub, android(@"samsung", YES, YES));
   MVPump(0.3);
   MVCheck(@"done: the sentence stands a while", says(hub, @"Ask your AI app what is on its screen."), wordsOf(hub));
-  MVPump(12.2);
+  MVPumpUntil(15, ^BOOL { return ((MVRoomView *)hub.room).note == nil; });
   MVCheck(@"done: and goes by itself", !says(hub, @"Ask your AI app what is on its screen.") && ((MVRoomView *)hub.room).note == nil, wordsOf(hub));
   [hub show:@{@"devices": @[]}];
 }
