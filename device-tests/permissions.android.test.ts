@@ -34,6 +34,9 @@ describe.skipIf(!SERIAL)('permissions and App Links on Android', () => {
   let call: Call;
   let ctx: ReturnType<typeof opsOn>['ctx'];
   beforeAll(() => {
+    // a page of Settings on the app comes in front as a revoke ends it, and has the system read its permissions between
+    // the revokes of its two locations: once, the prompt after showed that state, with only the precise one taken back
+    adb('am force-stop com.android.settings');
     const o = opsOn(androidProvider(new Adb()), SERIAL, APP);
     call = o.call;
     ctx = o.ctx;
@@ -83,6 +86,7 @@ describe.skipIf(!SERIAL)('permissions and App Links on Android', () => {
     });
     for (const p of LOCATION)
       adb(`pm revoke ${APP} ${p}; pm clear-permission-flags ${APP} ${p} user-set user-fixed`);
+    expect(location()).not.toContain('granted=true');
     // the person's own answer, by the prompt's button for it
     adb(
       `am start -S -W -a android.intent.action.VIEW -d 'appdyno-fixture://open/permission' ${APP}`,

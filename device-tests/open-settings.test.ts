@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -109,6 +110,10 @@ describe.skipIf(!ANDROID)('Settings on Android', () => {
   beforeAll(() => {
     vi.stubEnv('APPDYNO_STATE_DIR', mkdtempSync(join(tmpdir(), 'appdyno-settings-')));
     call = opsOn(androidProvider(new Adb()), ANDROID, APP).call;
+  });
+  // the pages go with the suite: one left on an app's own reads its permissions again each time that app ends
+  afterAll(() => {
+    execFileSync('adb', ['-s', ANDROID, 'shell', 'am force-stop com.android.settings']);
   });
 
   it.each([
