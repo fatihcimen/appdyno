@@ -226,15 +226,16 @@ export function windowNetwork(
       return true;
     },
 
-    /** The window closed: a capture it started ends with it, as a movie does, and its card listens no more. */
-    async end() {
+    /** The window closed: a capture it started ends with it, and why it did not stop is the hub's to log. */
+    async end(): Promise<string | undefined> {
       wanted = false;
       capture.quiet();
       har.close();
       tools.forget();
       await phone.end();
-      if (capture.ours() && captures.read(serial))
-        await op({ action: 'stop' }).catch(() => undefined);
+      if (!capture.ours() || !captures.read(serial)) return undefined;
+      const said = await op({ action: 'stop' }).then((r) => r.answer, String);
+      return typeof said === 'string' ? said : said.ok ? undefined : said.text;
     },
   };
 }
