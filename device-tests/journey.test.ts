@@ -93,6 +93,7 @@ for (const t of targets)
 
       // a number under load is left out and said to be; the step that is timed on the device stays in. A run measured on
       // a busy Mac is not added, and is measured again until the baseline can call a regression
+      let baseline: { data: { exitCode?: number }; text: string } | undefined;
       for (let tries = 0; tries < 8; tries++) {
         await quietHost();
         const m = await measure();
@@ -102,8 +103,11 @@ for (const t of targets)
         console.log(m.text, `\nhost load ${load.toFixed(0)} on ${cpus().length} cores`);
         const b = await ops.call('compare_performance', { action: 'baseline', scenario });
         console.log(b.text);
+        baseline = b;
         if (b.data.exitCode === 0) break;
       }
+      // every try refused leaves no baseline, and the checks after would be against none
+      expect(baseline?.data.exitCode, baseline?.text).toBe(0);
 
       const same = await measure();
       expect(same.error, same.text).toBe(false);

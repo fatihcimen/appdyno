@@ -151,6 +151,7 @@ for (const t of targets)
         await new Simctl().launch(t.serial, APP).catch(() => undefined);
       await t.clear(t.serial);
       // a run measured under load is refused; another is measured in its place
+      let exit: unknown;
       for (let tries = 0; tries < 12; tries++) {
         await launch();
         const b = await op('compare_performance').handler({
@@ -158,8 +159,11 @@ for (const t of targets)
           format: 'text',
           last: 1,
         });
-        if (b.data.exitCode === 0) break;
+        exit = b.data.exitCode;
+        if (exit === 0) break;
       }
+      // every try refused leaves no baseline, and every verdict after would be against none
+      expect(exit, 'a baseline that can call a regression').toBe(0);
       const verdicts: Comparison[] = [];
       for (let i = 0; i < UNCHANGED_RUNS; i++) {
         await launch();

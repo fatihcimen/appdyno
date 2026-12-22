@@ -196,13 +196,17 @@ for (const t of targets)
     };
     /** `baseline` exits 0 once what it holds can call a regression. */
     const baselined = async (measure: () => Promise<unknown>, scenario: string) => {
+      let baseline: { data: { exitCode?: number }; text: string } | undefined;
       for (let tries = 0; tries < 24; tries++) {
         await settled();
         await measure();
         const b = await ops.call('compare_performance', { action: 'baseline', scenario });
         note(`${t.name} ${scenario} baseline, ${load()}\n${b.text}`);
+        baseline = b;
         if (b.data.exitCode === 0) break;
       }
+      // every try refused leaves no baseline, and the reference and the gate would read against none
+      expect(baseline?.data.exitCode, baseline?.text).toBe(0);
       await reference(scenario);
     };
 
