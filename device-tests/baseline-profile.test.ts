@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, assert, beforeAll, describe, expect, it } from 'vitest';
@@ -21,9 +21,13 @@ const OUT = join(import.meta.dirname, '../android/fixture/build/outputs/apk');
 const RELEASE = join(OUT, 'release/fixture-release.apk');
 const DM_FOR_THIS_API = join(OUT, 'release/baselineProfiles/0/fixture-release.dm');
 const DM_FOR_OLDER = join(OUT, 'release/baselineProfiles/1/fixture-release.dm');
+const DEBUG = join(OUT, 'debug/fixture-debug.apk');
+/** The debug build put back by adb where the operation did not: a phone that asks a person to allow it waits for good. */
+const BACK_MS = 120_000;
 
+// bounded: one that never answers would hold the event loop, and the teardown's fallback with it
 const adb = (...words: string[]) =>
-  execFileSync('adb', ['-s', SERIAL, ...words], { encoding: 'utf8' });
+  execFileSync('adb', ['-s', SERIAL, ...words], { encoding: 'utf8', timeout: 60_000 });
 const state = () =>
   /status=[\w-]+\] \[reason=[\w-]+/.exec(adb('shell', 'pm', 'art', 'dump', APP))?.[0];
 
@@ -59,12 +63,30 @@ describe.skipIf(!SERIAL)('a Baseline Profile', { timeout: 300_000 }, () => {
     call = opsOn(androidProvider(new Adb()), SERIAL, APP).call;
   });
   afterAll(async () => {
-    await installed(join(OUT, 'debug/fixture-debug.apk'));
-    grantAsInstalled(SERIAL);
-  });
+    let back = false;
+    try {
+      await installed(DEBUG);
+      grantAsInstalled(SERIAL);
+      back = true;
+    } finally {
+      // this suite comes first on the emulator, and every suite after it drives the debug fixture: one this left out or
+      // ungranted goes back as the sweep installs it, and what failed above is still the error said. The release build
+      // is signed with the debug key, so -r takes it over one left behind
+      if (!back && existsSync(DEBUG)) {
+        const r = spawnSync('adb', ['-s', SERIAL, 'install', '-r', '-g', DEBUG], {
+          encoding: 'utf8',
+          timeout: BACK_MS,
+        });
+        if (r.status !== 0)
+          process.stderr.write(
+            `the debug fixture did not go back: ${r.stderr || String(r.error)}\n`,
+          );
+      }
+    }
+  }, 180_000 + BACK_MS);
 
   it('refuses a debuggable build: it stays at verify whatever is asked', async () => {
-    await installed(join(OUT, 'debug/fixture-debug.apk'));
+    await installed(DEBUG);
     const r = await call('measure_performance', {
       metric: 'launch',
       baselineProfile: true,
