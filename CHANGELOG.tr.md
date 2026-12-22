@@ -12,6 +12,7 @@
 - Yavaş bir listeleme yenisinden sonra bittiğinde hub'ın kenar çubuğu artık eski cihaz listesine dönmüyor. Bu arada takılan ya da oluşturulan cihaz listede kalıyor.
 - Android ajanını aynı anda başlatan iki appdyno süreci artık birbirinin ajanını değiştirmiyor. İkincisi birincisini bekliyor ve onun ajanını kullanıyor.
 - `from`'da bir HAR dosyası alan `capture_network` `mock` ile `--record-network` ya da `--replay-network` alan `appdyno test`, artık her isteğin gövdesini bir kez okuyor ve her adrese bir kez bakıyor; her diğer istek için yeniden değil. Çok istek içeren bir kayıt çok daha kısa sürüyor.
+- Bir klasör gibi okunamayan bir HAR dosyası ve isteklerinden biri okunduktan sonra çıkan bir hata artık "not a HAR file" olarak bildirilmiyor; hata, dosyanın okunamadığını ve nedenini ya da neyin başarısız olduğunu söylüyor. Ağ panelinde açık HAR dosyasını okuyamayan bir arama artık "O dosya bir HAR olarak okunamadı" da diyor; önceden eşleşmesi olmayan bir arama gibi görünüyordu.
 - Ağ panelinde bir HAR dosyasında arama, aranamayan ikili gövdeleri, örneğin yazı tiplerini ve arşivleri, artık çözmüyor.
 
 ## 1.6.1 - 2026-12-20

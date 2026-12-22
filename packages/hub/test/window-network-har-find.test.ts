@@ -1,10 +1,17 @@
-import { copyFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { must } from '@appdyno/core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
-import { HAR_CHANGED } from '../src/window-network-har.js';
+import { HAR_CHANGED, HAR_UNREAD } from '../src/window-network-har.js';
 import { windowNetwork } from '../src/window-network.js';
 import { windowSends } from '../src/window-sends.js';
 import { setup } from './window-setup.js';
@@ -139,6 +146,23 @@ describe('a search in a HAR file open in the Network pane', () => {
     writeFileSync(file, harOf([]));
     expect((await p.find('trace-09')).inside).toEqual([]);
     expect(p.said.filter((m) => m.op === 'answer').at(-1)).toMatchObject({ text: HAR_CHANGED });
+    await p.network.end();
+  });
+
+  it('says a search that could not read the file, rather than that nothing matched', async () => {
+    const file = join(state, 'shop.har');
+    copyFileSync(SHOP, file);
+    // a whole second, as the file is written again in the same one and its size kept: it reads as unchanged
+    const then = new Date(2026, 0, 1);
+    utimesSync(file, then, then);
+    const p = await opened(file);
+    writeFileSync(file, readFileSync(file, 'utf8').replace('"method": ', '"method"; '));
+    utimesSync(file, then, then);
+    expect((await p.find('trace-09')).inside).toEqual([]);
+    expect(p.said.filter((m) => m.op === 'answer').at(-1)).toMatchObject({
+      ok: false,
+      text: HAR_UNREAD,
+    });
     await p.network.end();
   });
 
