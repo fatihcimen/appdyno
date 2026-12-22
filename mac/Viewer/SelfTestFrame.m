@@ -144,7 +144,7 @@ static void checkMeasures(void) {
   MVCheck(@"performance: readings stand as the cards say them", [[pane shownFor:@"memoryMb"] isEqual:@"123 MB"] && [[pane shownFor:@"cpuPercent"] isEqual:@"9.2 %"], [pane shownFor:@"cpuPercent"]);
   MVCheck(@"performance: a reading a device cannot give is a dash", [[pane shownFor:@"fps"] isEqual:@"\u2013"], [pane shownFor:@"fps"]);
   [pane showMeasuring:@"round 1 of 3"];
-  MVCheck(@"performance: no second measure over the first", !MVFindControl(pane, @"measureScroll").enabled, nil);
+  MVCheck(@"performance: no second measure over the first", [MVFoundAs(MVFindControl(pane, @"measureScroll"), pane) isEqual:@"waits"], MVFoundAs(MVFindControl(pane, @"measureScroll"), pane));
   [pane showMeasured:@{@"ok": @YES,
                        @"title": @"Cold launch",
                        @"value": @"412 ms",

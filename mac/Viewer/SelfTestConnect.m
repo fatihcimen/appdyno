@@ -221,7 +221,7 @@ static void checkAdb(MVHub *hub) {
   MVCheck(@"adb: Accept runs it, and only then", [get[@"do"] isEqual:@"run"] && [get[@"name"] isEqual:@"adb"], nil);
   [hub showClients:@{@"run": @{@"name": @"adb", @"started": @YES, @"command": @"appdyno tools install adb --accept-license"}}];
   MVPump(0.1);
-  MVCheck(@"adb: it says so while it comes, and takes no second click", !MVFindControl(hub.room.window.contentView, @"getAdb").enabled, nil);
+  MVCheck(@"adb: it says so while it comes, and takes no second click", [MVFoundAs(MVFindControl(hub.room.window.contentView, @"getAdb"), hub.room.window.contentView) isEqual:@"waits"], MVFoundAs(MVFindControl(hub.room.window.contentView, @"getAdb"), hub.room.window.contentView));
   [hub showClients:@{@"run": @{@"name": @"adb", @"text": @"no network"}}];
   [gAsked removeAllObjects];
   [hub showClients:@{@"run": @{@"name": @"adb", @"code": @1}}];

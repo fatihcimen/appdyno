@@ -152,7 +152,8 @@ void MVCheckTools(MVHub *hub) {
   [hub showClients:@{@"run": @{@"name": @"measure", @"started": @YES, @"command": @"appdyno measure --until-stopped"}}];
   [hub showClients:@{@"run": @{@"name": @"measure", @"code": @0, @"stopped": @YES, @"file": @"/x/measure/index.html"}}];
   MVPump(0.1);
-  MVCheck(@"tools: a measure stopped with its page says it measured", says(hub, @"Measured. Open shows what the app did.") && !MVFindControl(hub.room.window.contentView, @"open:measure").hidden, wordsOf(hub));
+  NSString *opens = MVFoundAs(MVFindControl(hub.room.window.contentView, @"open:measure"), hub.room.window.contentView);
+  MVCheck(@"tools: a measure stopped with its page says it measured", says(hub, @"Measured. Open shows what the app did.") && [opens isEqual:@"stands"], [NSString stringWithFormat:@"Open %@: %@", opens, wordsOf(hub)]);
   [hub showClients:@{@"run": @{@"name": @"measure", @"started": @YES, @"command": @"appdyno measure --until-stopped"}}];
   [hub showClients:@{@"run": @{@"name": @"measure", @"code": @0, @"stopped": @YES}}];
   MVPump(0.1);

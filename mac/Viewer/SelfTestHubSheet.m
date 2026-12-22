@@ -70,7 +70,8 @@ void MVCheckHubSheet(void) {
   [hub show:@{@"choices": @{@"simulator": @{@"problem": @{@"said": @"No iOS runtime is installed", @"fix": @"Xcode, Settings, Components: get iOS, then try again"}}}}];
   MVPump(0.1);
   NSString *status = ((NSTextField *)MVViewNamed(sheet, @"newStatus")).stringValue;
-  MVCheck(@"sheet: what failed is said in it, with what to do and Try Again", [status hasPrefix:MVSentence(@"No iOS runtime is installed")] && !MVFindControl(sheet, @"newRetry").hidden && !create.enabled, status);
+  NSString *retry = MVFoundAs(MVFindControl(sheet, @"newRetry"), sheet), *creates = MVFoundAs(create, sheet);
+  MVCheck(@"sheet: what failed is said in it, with what to do and Try Again", [status hasPrefix:MVSentence(@"No iOS runtime is installed")] && [retry isEqual:@"stands"] && [creates isEqual:@"waits"], [NSString stringWithFormat:@"%@; Try Again %@, Create %@", status, retry, creates]);
   MVClickControl(panel, MVFindControl(sheet, @"newRetry"), @"newRetry");
   MVPump(0.1);
   MVCheck(@"sheet: Try Again asks again", MVHubAsked(@"choices").count == 2, kept.description);

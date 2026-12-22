@@ -54,7 +54,7 @@ static void checkCard(void) {
   NSString *live = cardOf(window);
   [window setStatus:@{@"state": @"connecting", @"title": @"Connecting"}];
   NSString *anew = cardOf(window);
-  MVCheck(@"connecting: none over a live picture, and a wait after it counts anew", !live && ![anew containsString:@"["], [NSString stringWithFormat:@"%@ | %@", live, anew]);
+  MVCheck(@"connecting: none over a live picture, and a wait after it counts anew", !live && [anew isEqual:first], [NSString stringWithFormat:@"%@ | %@", live, anew]);
   [window.nsWindow orderOut:nil];
   // the picture's size comes ahead of it, and its bezel stands black till then: the card stays over it, and goes with the
   // first picture drawn, though no word of it came

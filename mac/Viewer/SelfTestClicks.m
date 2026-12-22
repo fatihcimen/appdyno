@@ -75,6 +75,14 @@ BOOL MVPumpUntil(double seconds, BOOL (^done)(void)) {
   return done();
 }
 
+// a control gone reads NO for all it is asked, so a check of what it does not do passed where it was not there at all
+NSString *MVFoundAs(NSView *_Nullable control, NSView *within) {
+  if (!control) return @"gone";
+  if (![control isDescendantOf:within]) return @"elsewhere";
+  if (control.isHiddenOrHasHiddenAncestor) return @"hidden";
+  return [control isKindOfClass:NSControl.class] && !((NSControl *)control).enabled ? @"waits" : @"stands";
+}
+
 void MVCheckNoneOnScreen(NSString *after) {
   if (!MVPlaceIsBehind()) return;
   NSMutableArray<NSString *> *shown = [NSMutableArray array];

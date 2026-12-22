@@ -201,7 +201,8 @@ void MVCheckRunPage(void) {
   MVCheck(@"run page: it asks the hub what the folder holds, by its whole path, a space in it", [asked.lastObject[@"do"] isEqual:@"runPage"] && [asked.lastObject[@"folder"] isEqual:folder], asked.lastObject.description);
   for (int i = 0; i < 100 && ![shown.pageURL.path isEqual:page]; i++) MVPump(0.1);
   MVCheck(@"run page: WebKit shows the page from a folder whose name has a space", [shown.pageURL.path isEqual:page], shown.pageURL.path);
-  MVCheck(@"run page: Share and Run Again wait for what the hub says", !MVFindControl(window.contentView, @"pageShare").enabled && !MVFindControl(window.contentView, @"pageAgain").enabled, nil);
+  NSString *shareStands = MVFoundAs(MVFindControl(window.contentView, @"pageShare"), window.contentView), *againStands = MVFoundAs(MVFindControl(window.contentView, @"pageAgain"), window.contentView);
+  MVCheck(@"run page: Share and Run Again wait for what the hub says", [shareStands isEqual:@"waits"] && [againStands isEqual:@"waits"], [NSString stringWithFormat:@"Share %@, Run Again %@", shareStands, againStands]);
   MVRunPageHeard(@{@"runPage": factsOf(@"/another/folder")});
   MVCheck(@"run page: an answer for a folder it no longer shows changes nothing", shown.facts == nil, nil);
   MVRunPageHeard(@{@"runPage": factsOf(folder)});

@@ -32,7 +32,7 @@ static void checkJourneyVerdicts(void) {
   MVCheck(@"performance: a journey the gate could not decide says why, whole, in orange", [shown().symbol isEqual:@"questionmark.circle.fill"] && [MVColorParts(shown().tint) isEqual:MVColorParts(MVOrange())] && shown().wraps && [shown().detail isEqual:@"Karar verilemedi: örnek çok az, 5 ölçümün ortancası, Mac yoğun"], shown().detail);
   MVCheck(@"performance: and offers one more go", !again.hidden && MVFindControl(pane, @"measureAgain") != nil, nil);
   [pane showMeasuring:@"Measuring journey 1 of 5"];
-  MVCheck(@"performance: which waits while a measure runs", !MVFindControl(pane, @"measureAgain").enabled, nil);
+  MVCheck(@"performance: which waits while a measure runs", [MVFoundAs(MVFindControl(pane, @"measureAgain"), pane) isEqual:@"waits"], MVFoundAs(MVFindControl(pane, @"measureAgain"), pane));
   [pane showMeasured:@{@"ok": @YES,
                        @"title": @"Journey",
                        @"value": @"1910 ms",

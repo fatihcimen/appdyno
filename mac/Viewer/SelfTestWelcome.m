@@ -168,7 +168,7 @@ static void checkStands(void) {
   MVCheck(@"welcome: a first run's empty room has it, a pass after the list, its three steps there at once", waited && hub.welcomePage && MVWelcomeStepsStand(hub) && MVFirstRunMet(@"welcomed"), nil);
   NSButton *first = control(hub, @"welcomeFirst");
   MVCheck(@"welcome: its first step's button is the room's, with Return", [first.title isEqual:MVWord(@"New Simulator…")] && [first.keyEquivalent isEqual:@"\r"], first.title);
-  MVCheck(@"welcome: and Connect a Phone under it, a click away", !control(hub, @"welcomePhone").isHiddenOrHasHiddenAncestor, nil);
+  MVCheck(@"welcome: and Connect a Phone under it, a click away", [MVFoundAs(control(hub, @"welcomePhone"), hub.room.window.contentView) isEqual:@"stands"], MVFoundAs(control(hub, @"welcomePhone"), hub.room.window.contentView));
   NSButton *other = control(hub, @"welcomeOther");
   MVCheck(@"welcome: Android is available alongside iOS without taking Return", other && !other.isHiddenOrHasHiddenAncestor && [other.title isEqual:MVWord(@"New Emulator…")] && !other.keyEquivalent.length, other.title);
   [hub show:@{@"devices": @[],
