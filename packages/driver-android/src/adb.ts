@@ -302,7 +302,9 @@ export class Adb {
       this.started ??= this.run(['start-server'], 30_000)
         .then(() => undefined)
         .finally(() => (this.started = undefined));
-      return await this.started.then(() => this.dial()).catch(serverDown);
+      await this.started.catch(serverDown);
+      // started, as adb said: a dial that fails now is no start that failed, and says what it met
+      return await this.dial().catch(unreached);
     }
   }
 
@@ -329,6 +331,17 @@ function serverDown(e: unknown): never {
     "adb's server did not start",
     'run `adb start-server` in a terminal: it says why',
     { cause: known?.cause ?? e },
+  );
+}
+
+/** adb's server that started and still could not be reached: what the dial met, in its own words. */
+function unreached(e: unknown): never {
+  if (e instanceof DeviceError) throw e;
+  throw new DeviceError(
+    'INTERNAL',
+    e instanceof Error ? e.message : String(e),
+    'run `adb devices` in a terminal: it says why',
+    { cause: e },
   );
 }
 
