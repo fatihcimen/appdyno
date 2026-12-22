@@ -106,6 +106,13 @@ describe("a test run's network, recorded and replayed", () => {
     at.probe.details = {};
   };
 
+  /** The refusal of a replay of such a recording, before the first step. */
+  const UNDUE = {
+    code: 'UNSUPPORTED',
+    message:
+      'flows/a.har: a replay cannot tell which answer is due: POST api.test/pay (request 0: 401; last, request 1: 201)',
+  };
+
   it('records no run whose requests got answers in turn, as a replay could not tell which is due', async () => {
     at.flowFile(OTHER);
     inTurn();
@@ -124,10 +131,12 @@ describe("a test run's network, recorded and replayed", () => {
     });
     at.flowFile(OTHER);
     writeFileSync(har(), JSON.stringify({ log: { entries: [answer(401), answer(201)] } }));
-    const { r } = await testRun('replay');
+    const { r, lines } = await testRun('replay');
     expect(r.passed).toBe(false);
-    expect(JSON.stringify(r.record.cases[0])).toContain(
-      'a replay cannot tell which answer is due: POST api.test/pay',
+    expect(r.record.cases[0]?.attempts.at(-1)?.failure).toMatchObject(UNDUE);
+    // what to do next, as an agent is told it
+    expect(lines).toContain(
+      '       hint: a mock line first in the flow gives such a request the answer it is to get',
     );
     expect(at.probe.started).toEqual([]);
   });
@@ -167,11 +176,13 @@ describe("a test run's network, recorded and replayed", () => {
     expect((await testRun('replay')).r.passed).toBe(true);
     for (const own of [
       'mock api.test/pay method=POST status=201 times=1',
-      'wait ms=1\nmock api.test/pay method=POST status=201',
+      'wait 1\nmock api.test/pay method=POST status=201',
       'mock api.test/pay method=GET status=201',
     ]) {
       at.flowFile(own);
-      expect((await testRun('replay')).r.passed, own).toBe(false);
+      const { r } = await testRun('replay');
+      expect(r.passed, own).toBe(false);
+      expect(r.record.cases[0]?.attempts.at(-1)?.failure, own).toMatchObject(UNDUE);
     }
   });
 
