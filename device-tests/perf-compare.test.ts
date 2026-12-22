@@ -8,6 +8,7 @@ import { Adb, androidProvider, iphoneProvider, simulatorProvider, Simctl } from 
 import { latestRuns, loud, rankTest, runKeys, type Comparison } from '@appdyno/perf';
 import { DEFAULT_POLICY, ServerContext } from '@appdyno/ops';
 import { checkedOps } from '@appdyno/testing/calls.js';
+import { notJudged } from './helpers.js';
 
 /**
  * The gate's two acceptance tests on a device, through the operations: no false alarm across repeated runs
@@ -17,6 +18,10 @@ import { checkedOps } from '@appdyno/testing/calls.js';
 const APP = 'dev.appdyno.fixture';
 const REPEATS = Number(process.env.APPDYNO_GATE_REPEATS ?? 6);
 const UNCHANGED_RUNS = Number(process.env.APPDYNO_GATE_RUNS ?? 6);
+/** Unchanged runs measured again where the gate could not call one, at most, as the baseline's tries. */
+const AGAIN = 12;
+/** What the gate calls a run, where it judged it: a false alarm is one of these, and "noisy" none. */
+const CALLS: readonly Comparison['verdict'][] = ['ok', 'regression', 'improvement'];
 const run = promisify(execFile);
 // as gate-why does: without it the simulator's tools keep a copy of the environment, and a slow start set here is not seen
 process.env.DEVELOPER_DIR ??= execFileSync('xcode-select', ['-p'], { encoding: 'utf8' }).trim();
@@ -146,7 +151,9 @@ for (const t of targets)
       ctx.close();
     });
 
-    it('no false alarm across repeated runs, and an injected slow start is caught', async () => {
+    it('no false alarm across repeated runs, and an injected slow start is caught', async (context) => {
+      // the runs measured again have half the case's time: the injected start keeps the rest
+      const againUntil = Date.now() + context.task.timeout / 2;
       if (t.name === 'ios simulator')
         await new Simctl().launch(t.serial, APP).catch(() => undefined);
       await t.clear(t.serial);
@@ -165,7 +172,14 @@ for (const t of targets)
       // every try refused leaves no baseline, and every verdict after would be against none
       expect(exit, 'a baseline that can call a regression').toBe(0);
       const verdicts: Comparison[] = [];
-      for (let i = 0; i < UNCHANGED_RUNS; i++) {
+      const called = () => verdicts.filter((c) => CALLS.includes(c.verdict)).length;
+      // a run the gate could not call is measured again, as its answer asks: none called would pass with nothing checked
+      for (
+        let i = 0;
+        i < UNCHANGED_RUNS ||
+        (called() < UNCHANGED_RUNS && i < UNCHANGED_RUNS + AGAIN && Date.now() < againUntil);
+        i++
+      ) {
         await launch();
         const { c, code } = await compare();
         verdicts.push(c);
@@ -175,6 +189,14 @@ for (const t of targets)
         // a run the gate could not judge is no pass, and no false alarm
         expect(code).toBe(c.verdict === 'noisy' ? 3 : 0);
       }
+      // a false alarm fails whatever else was not called
+      const alarms = verdicts.filter(
+        (c) => c.verdict === 'regression' || c.verdict === 'improvement',
+      );
+      expect(alarms).toEqual([]);
+      const uncalled =
+        called() < UNCHANGED_RUNS &&
+        `the gate called ${String(called())} of ${String(verdicts.length)} unchanged runs (${verdicts.map((c) => c.verdict).join(' ')}), ${String(UNCHANGED_RUNS)} needed, load ${lastMinute().toFixed(1)} on ${String(cpus().length)} cores: run it on a quieter Mac`;
 
       const [key] = await runKeys(dir, { app: APP });
       assert(key !== undefined);
@@ -229,13 +251,11 @@ for (const t of targets)
       );
       note(caught.text);
 
-      const alarms = verdicts.filter(
-        (c) => c.verdict === 'regression' || c.verdict === 'improvement',
-      );
-      expect(alarms).toEqual([]);
       expect(caught.c.verdict).toBe('regression');
       expect(caught.code).toBe(1);
       assert(caught.c.shift !== undefined);
       expect(Math.abs(caught.c.shift - t.injectMs)).toBeLessThan(t.injectMs * 0.5);
+      // last, so that a slow start missed still fails: too few unchanged runs called is no pass of the first half
+      if (uncalled) notJudged(context, uncalled);
     }, 3_600_000);
   });
