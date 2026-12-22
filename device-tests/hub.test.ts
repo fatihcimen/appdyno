@@ -1,4 +1,4 @@
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { afterAll, assert, beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -7,7 +7,7 @@ import {
   ViewerProcess,
   type ViewerMessage,
 } from '../packages/core/src/index.js';
-import { simulatorProvider } from '../packages/driver-apple/src/index.js';
+import { Simctl, simulatorProvider } from '../packages/driver-apple/src/index.js';
 import { DEFAULT_POLICY, ServerContext } from '../packages/ops/src/index.js';
 import { runHub } from '../packages/hub/src/index.js';
 import { liveMirror } from '../packages/ops/src/mirror-state.js';
@@ -26,12 +26,20 @@ const MADE = 'appdyno-hub-made';
 /** Only ours, unless a picture is to show the Mac's whole list: nothing else here is pressed. */
 const WHOLE = process.env.APPDYNO_HUB_ALL === '1';
 
+/**
+ * A quick simctl answer, as a list: execFileSync's wait holds the event loop, and with it every timeout of vitest's and
+ * each `until`'s, so one that never came held the sweep for good. Past this it is an error.
+ */
+const ASK_MS = 30_000;
+
 const until = untilWithin(30_000);
+const simctl = new Simctl();
 
 const booted = () =>
-  execFileSync('xcrun', ['simctl', 'list', 'devices', 'booted'], { encoding: 'utf8' }).includes(
-    udid,
-  );
+  execFileSync('xcrun', ['simctl', 'list', 'devices', 'booted'], {
+    encoding: 'utf8',
+    timeout: ASK_MS,
+  }).includes(udid);
 
 describe.runIf(udid)('the hub', () => {
   const told: ViewerMessage[] = [];
@@ -58,7 +66,7 @@ describe.runIf(udid)('the hub', () => {
   beforeAll(async () => {
     wasBooted = booted();
     if (wasBooted) {
-      execFileSync('xcrun', ['simctl', 'shutdown', udid]);
+      await simctl.shutdown(udid);
       await until('a stopped simulator', () => !booted(), BOOT_MS);
     }
     const look = process.env.APPDYNO_HUB_LOOK ?? 'dark';
@@ -88,23 +96,32 @@ describe.runIf(udid)('the hub', () => {
       if (left && left.pid !== process.pid) process.kill(left.pid);
       // as it was found: a sweep's later suites need it booted
       if (!wasBooted) {
-        if (booted()) execFileSync('xcrun', ['simctl', 'shutdown', udid]);
+        if (booted()) await simctl.shutdown(udid);
         return;
       }
       // booted again until it stays so: one booted here went off once more some seconds later, and the suite after
       // it then booted it in its own time, and measured in that boot's load
       const end = Date.now() + BOOT_MS;
+      let said = '';
+      // each ask ends with the time left, where a bootstatus that never returned held the sweep for good
+      const ask = (args: string[]) =>
+        simctl.exec(args, Math.max(end - Date.now(), 1_000)).catch((e: unknown) => {
+          said = e instanceof Error ? e.message : String(e);
+        });
       for (let stood = 0; stood < 20_000 && Date.now() < end;) {
         if (booted()) stood += 2_000;
         else {
           stood = 0;
           // one still shutting down refuses a boot: the next turn asks again
-          spawnSync('xcrun', ['simctl', 'boot', udid], { stdio: 'ignore' });
-          spawnSync('xcrun', ['simctl', 'bootstatus', udid, '-b'], { stdio: 'ignore' });
+          await ask(['boot', udid]);
+          await ask(['bootstatus', udid, '-b']);
         }
         await new Promise((r) => setTimeout(r, 2_000));
       }
-      expect(booted(), 'the simulator booted again as it was found').toBe(true);
+      expect(
+        booted(),
+        `the simulator booted again as it was found; ${said || 'simctl refused nothing'}`,
+      ).toBe(true);
       // no wait for the boot's load here: only suites that restart a device come after this one in a sweep, and each
       // that measures waits for a quiet Mac itself, as lifecycle's boot anew does next (scripts/device-suites.mjs)
     },
@@ -148,9 +165,10 @@ describe.runIf(udid)('the hub', () => {
     'makes a new simulator from what this Mac has, by its sheet',
     async () => {
       const named = () =>
-        execFileSync('xcrun', ['simctl', 'list', 'devices', '-j'], { encoding: 'utf8' }).includes(
-          MADE,
-        );
+        execFileSync('xcrun', ['simctl', 'list', 'devices', '-j'], {
+          encoding: 'utf8',
+          timeout: ASK_MS,
+        }).includes(MADE);
       expect(named()).toBe(false);
       link.send({ op: 'poke', ask: 'simulator' });
       await new Promise((r) => setTimeout(r, 2_000));
@@ -159,7 +177,8 @@ describe.runIf(udid)('the hub', () => {
       try {
         await until('the new simulator', named, WINDOW_MS);
       } finally {
-        if (named()) execFileSync('xcrun', ['simctl', 'delete', MADE], { stdio: 'ignore' });
+        if (named())
+          execFileSync('xcrun', ['simctl', 'delete', MADE], { stdio: 'ignore', timeout: BOOT_MS });
       }
       expect(named()).toBe(false);
     },

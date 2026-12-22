@@ -146,7 +146,7 @@ for (const { platform, from } of halves)
         if (platform === 'ios')
           for (const step of ['shutdown', 'delete'])
             // one already shut down fails its shutdown, and is deleted all the same
-            spawnSync('xcrun', ['simctl', step, serial], { stdio: 'ignore' });
+            spawnSync('xcrun', ['simctl', step, serial], { stdio: 'ignore', timeout: 60_000 });
         else await new Adb().run(['-s', serial, 'emu', 'kill'], 30_000).catch(() => undefined);
       rmSync(root, { recursive: true, force: true });
     }, RUN_MS);
