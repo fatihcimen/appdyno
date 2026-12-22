@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
-import { readdirSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { hostCan } from '../src/host.js';
@@ -26,10 +27,13 @@ function selfTest(
   args: string[],
   env: Record<string, string> = {},
 ): Promise<{ stdout: string; ended: string }> {
+  // its own preferences, in a folder deleted as it ends: macOS keeps a domain by the app's id, so two runs at once read and
+  // took away each other's, and a run kept what it chose for the next
+  const kept = mkdtempSync(join(tmpdir(), 'viewer-self-test-'));
   return new Promise((resolve) => {
     const child = spawn(binary, args, {
       stdio: ['ignore', 'pipe', 'pipe'],
-      env: { ...process.env, ...env },
+      env: { ...process.env, APPDYNO_DEFAULTS: join(kept, 'defaults'), ...env },
     });
     let stdout = '';
     let stderr = '';
@@ -50,6 +54,7 @@ function selfTest(
     child.on('close', (code, signal) => {
       clearTimeout(silent);
       clearTimeout(whole);
+      rmSync(kept, { recursive: true, force: true });
       // past its verdict the lines say which check failed: what stderr held last was AppKit's, and read as the cause
       const verdict = stdout.includes('"selftest":"done"');
       // a line cut as it ended is no line

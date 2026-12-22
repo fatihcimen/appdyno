@@ -12,7 +12,11 @@
 #import "WindowParts.h"
 #import "Words.h"
 
-static NSString *const kDomain = @"dev.appdyno.selftest.inspector";
+/// The test's own domain, by its process, a file in the temporary folder: two runs at once kept one, the start of one took
+/// away what the other had just kept, and one by its name alone stayed among this Mac's preferences for good.
+static NSString *domain(void) {
+  return [NSTemporaryDirectory() stringByAppendingPathComponent:[NSString stringWithFormat:@"dev.appdyno.selftest.inspector.%d", getpid()]];
+}
 /// A device chosen in the hub, with its width to give back: the choice's own budget.
 static const double kChosenMs = 45;
 /// A step of a person's drag of the edge, each pane made: a pass a person does not feel.
@@ -105,9 +109,11 @@ static void checkOwn(NSUserDefaults *store) {
   [window showPane:MVPaneLogs];
   [window leave];
   MVPump(0.2);
+  // what the window opened again has to read: a width never kept, one taken away since, and one not read say apart
+  id stored = [store objectForKey:@"inspector.window.wide"];
   MVWindow *again = opened(@"wide", store), *other = opened(@"other", store);
   double back = slotOf(again).width, apart = slotOf(other).width;
-  MVCheck(@"inspector: the device's window opened again has its width back, and another device's window its own", fabs(back - kept) < 2 && fabs(apart - MVInspectorWidth) < 1 && ![store objectForKey:@"inspector.window.other"], [NSString stringWithFormat:@"%.0f, %.0f", back, apart]);
+  MVCheck(@"inspector: the device's window opened again has its width back, and another device's window its own", fabs(back - kept) < 2 && fabs(apart - MVInspectorWidth) < 1 && ![store objectForKey:@"inspector.window.other"], [NSString stringWithFormat:@"kept %.0f, stored %@, back %.0f, apart %.0f, the other's %@", kept, stored ?: @"none", back, apart, [store objectForKey:@"inspector.window.other"] ?: @"none"]);
   [again leave];
   [other leave];
 }
@@ -353,8 +359,8 @@ static void checkWrapsAgain(void) {
 
 void MVCheckInspectorWidth(void) {
   checkWrapsAgain();
-  NSUserDefaults *store = [[NSUserDefaults alloc] initWithSuiteName:kDomain];
-  [store removePersistentDomainForName:kDomain];
+  NSUserDefaults *store = [[NSUserDefaults alloc] initWithSuiteName:domain()];
+  [store removePersistentDomainForName:domain()];
   checkOwn(store);
   checkCut(store);
   checkHiddenHold(store);
@@ -362,5 +368,5 @@ void MVCheckInspectorWidth(void) {
   checkHub(store);
   checkKept(store);
   checkNarrowData(store);
-  [store removePersistentDomainForName:kDomain];
+  [store removePersistentDomainForName:domain()];
 }
