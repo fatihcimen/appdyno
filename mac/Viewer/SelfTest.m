@@ -1,7 +1,9 @@
 // The viewer tested as it runs, with no device and no window: real frames through the real reader and
 // decoder, bad input, and the arithmetic a window depends on. One JSON line per check, then the verdict.
 #import "SelfTest.h"
+#import "Choices.h"
 #import "Place.h"
+#import "Words.h"
 #import <arpa/inet.h>
 #import <sys/socket.h>
 #import <sys/stat.h>
@@ -307,6 +309,18 @@ static void checkBroken(void) {
   hangUp(c.agent);
 }
 
+/// What a group may set for its checks, as the run began: an exception that ended one left them on for every group after
+/// it, Turkish for English and its own size of text, and a tap left on by the last took the verdict's own line.
+static void switchesBack(void) {
+  MVTestTurkish(NO);
+  MVTestSlowConnect(0);
+  MVTestWithoutColor(-1);
+  MVTestStrongContrast(-1);
+  MVHoldStill(NO);
+  MVTapEmits(nil);
+  MVSetPaneText(MVPaneTextSmall);
+}
+
 /// A group of checks: one that fails after a click of its own that could not be posted says why, and an exception that
 /// ends one fails by the group's name, with the check it came in, never by ending the run, so that the groups after it
 /// are still checked: a run whose group ended so once said 1 failed, its checks 1,677 of 2,076. What the group let go of
@@ -327,6 +341,8 @@ static void inGroup(const char *body, void (^checks)(void)) {
     }
     MVCloseLeft(before);
   }
+  // ended or thrown, once its windows are gone: a size of text set again lays out every pane still standing
+  switchesBack();
 }
 /// A group named by what it calls, as written: `group(^{ MVCheckStill(); })` is MVCheckStill().
 #define group(checks) inGroup(#checks, checks)
