@@ -113,6 +113,8 @@ describe.skipIf(!udid)("a run's network from files, on a simulator", () => {
       pages(2, 3);
       const lacked = await job('lacked', '--replay-network');
       expect(lacked.code).toBe(1);
+      // the third page's check, line 10, and no other: the second's, which the recording holds, passed before it
+      expect(lacked.out).toMatch(/FAIL pages\.flow: line 10, step 8: /);
       expect(readFileSync(join(project, 'lacked', 'junit.xml'), 'utf8')).toContain('<failure');
     },
     3 * LONG_MS,
