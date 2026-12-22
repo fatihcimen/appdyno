@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { loadavg, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
-import { afterAll, assert, describe, expect, it } from 'vitest';
+import { afterAll, assert, describe, expect, it, type TestContext } from 'vitest';
 import {
   MirrorSession,
   must,
@@ -28,6 +28,7 @@ import {
   readProbe,
   stalls,
 } from '../packages/appdyno/scripts/mirror-bench-probe.mjs';
+import { notJudged } from './helpers.js';
 import { noClickRefused, untilWithin } from './until.js';
 
 /**
@@ -234,13 +235,63 @@ const SPEED_SOURCES = [
   'SelfTestSweepSettings.m',
 ];
 
+/** Numbers of a busy Mac are judged by no budget: not judged, and said so, where a return read as a pass. */
+const unlessBusy = (ctx: TestContext) => {
+  if (load() > LOAD_LIMIT)
+    notJudged(
+      ctx,
+      `a busy Mac, load ${load().toFixed(0)} over ${String(LOAD_LIMIT)}: run it later`,
+    );
+};
+
+/** A line of the self test: a check judged, or skipped and why. */
+type Line = { check?: string; ok?: boolean; skipped?: string; detail?: string };
+
+/** A time taken on a busy Mac and judged by no budget (MVJudgeTime): any other skip is of a run set up wrong. */
+const BUSY = /^the Mac is busy, load \d+: /;
+
+/** The checks of a kind its sources name: a name made with %@, as each press's is, stands for every check so named. */
+const checksIn = (files: string[], kind: string) =>
+  files.flatMap((file) =>
+    [
+      ...readFileSync(new URL(`../mac/Viewer/${file}`, import.meta.url), 'utf8').matchAll(
+        new RegExp(`@"(${kind}: [^"]*)"`, 'g'),
+      ),
+    ].map(
+      ([, name]) =>
+        new RegExp(
+          `^${String(name)
+            .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+            .replace(/%@/g, '.+')}$`,
+        ),
+    ),
+  );
+
+/**
+ * A kind's lines against what its sources ask: none failed, and every check said once, judged or skipped, so one added
+ * is asked for with it and one lost or renamed fails whatever was skipped; one said that no name there is fails too.
+ * Then a skip, which judged nothing: a busy Mac's leaves the test not judged, and any other, as a movie missing or a
+ * click refused, fails as the run's own.
+ */
+function allJudged(ctx: TestContext, lines: Line[], kind: string, asked: RegExp[]) {
+  expect(lines.filter((l) => l.ok === false)).toEqual([]);
+  const ours = lines.filter((l) => l.check?.startsWith(`${kind}:`));
+  const names = ours.map((l) => String(l.check));
+  expect(names.filter((n) => !asked.some((a) => a.test(n)))).toEqual([]);
+  expect(asked.filter((a) => !names.some((n) => a.test(n))).map(String)).toEqual([]);
+  expect(new Set(names).size).toBe(names.length);
+  const left = ours.filter((l) => l.skipped !== undefined);
+  const said = (l: Line) => `${String(l.check)}: ${String(l.skipped)}`;
+  expect(left.filter((l) => !BUSY.test(String(l.skipped))).map(said)).toEqual([]);
+  const [first] = left;
+  if (first) notJudged(ctx, `${String(first.check)} was not judged: ${String(first.skipped)}`);
+}
+
 describe.runIf(UDID || SERIAL)('the Mac app against its budgets', () => {
-  it('opens the hub, lists thirty devices, scrolls them and shows each place and pane within its time', async ({
-    annotate,
-    skip,
-  }) => {
+  it('opens the hub, lists thirty devices, scrolls them and shows each place and pane within its time', async (ctx) => {
+    const { annotate } = ctx;
     const binary = await viewerTestBinary();
-    let lines: { check?: string; ok?: boolean; skipped?: string; detail?: string }[] = [];
+    let lines: Line[] = [];
     for (let i = 0; i < TRIES && (i === 0 || lines.some((l) => l.ok === false)); i++) {
       // a budget broken ends it with exit 1, and its lines say which
       const { stdout } = await run(binary, SELF_TEST, {
@@ -250,45 +301,19 @@ describe.runIf(UDID || SERIAL)('the Mac app against its budgets', () => {
       lines = stdout
         .trim()
         .split('\n')
-        .map((l) => JSON.parse(l) as (typeof lines)[number]);
+        .map((l) => JSON.parse(l) as Line);
       for (const l of lines.filter((l) => l.check?.startsWith('speed:'))) {
         const said = `run ${String(i + 1)}: ${String(l.check)}: ${String(l.skipped ?? l.detail)}`;
         console.log(said);
         await annotate(said, 'notice');
       }
     }
-    expect(lines.filter((l) => l.ok === false)).toEqual([]);
-    const judged = lines.filter((l) => l.check?.startsWith('speed:') && l.skipped === undefined);
-    // a line the self-test skipped, as on a busy Mac, judged nothing and counts for none of them
-    const left = lines.find((l) => l.check?.startsWith('speed:') && l.skipped !== undefined);
-    if (left) skip(`${String(left.check)} was not judged: ${String(left.skipped)}`);
-    // every check the sources of the run have, so one added is asked for with it and one lost fails; a name made with
-    // %@, as each press's is, stands for every check so named. One judged that no name here is fails too: its file is
-    // asked for here with it
-    const asked = SPEED_SOURCES.flatMap((file) =>
-      [
-        ...readFileSync(new URL(`../mac/Viewer/${file}`, import.meta.url), 'utf8').matchAll(
-          /@"(speed: [^"]*)"/g,
-        ),
-      ].map(
-        ([, name]) =>
-          new RegExp(
-            `^${String(name)
-              .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-              .replace(/%@/g, '.+')}$`,
-          ),
-      ),
-    );
-    const names = judged.map((l) => String(l.check));
-    expect(names.filter((n) => !asked.some((a) => a.test(n)))).toEqual([]);
-    expect(asked.filter((a) => !names.some((n) => a.test(n))).map(String)).toEqual([]);
-    expect(new Set(names).size).toBe(names.length);
+    // every check the sources of the run have: one said that no name there is fails, and its file is asked for here
+    allJudged(ctx, lines, 'speed', checksIn(SPEED_SOURCES, 'speed'));
   }, 180_000);
 
-  it('shows a moving stream on the glass at its rate, and a click within its time, with no stall', async ({
-    annotate,
-    skip,
-  }) => {
+  it('shows a moving stream on the glass at its rate, and a click within its time, with no stall', async (ctx) => {
+    const { annotate } = ctx;
     const adb = new Adb();
     const device: Device = UDID ? new IosSimulatorDevice(UDID) : new AndroidDevice(SERIAL, adb);
     const probe = join(probeDir, 'probe.jsonl');
@@ -371,9 +396,7 @@ describe.runIf(UDID || SERIAL)('the Mac app against its budgets', () => {
       // the numbers themselves, read in a sweep's log as well as in its report
       console.log(said);
       await annotate(said, 'notice');
-      // numbers of a busy Mac are judged by no budget: skipped, and said so, where a return read as a pass
-      if (load() > LOAD_LIMIT)
-        skip(`a busy Mac, load ${load().toFixed(0)} over ${String(LOAD_LIMIT)}: run it later`);
+      unlessBusy(ctx);
       if (!UDID && !SERIAL.startsWith('emulator-')) return;
       expect(moving.displayHz, 'a display that ticks').toBeGreaterThan(0);
       expect(moving.perSecond, said).toBeGreaterThanOrEqual(BUDGET.glassPerSecond);
@@ -394,10 +417,8 @@ describe.runIf(UDID || SERIAL)('the Mac app against its budgets', () => {
     }
   }, 300_000);
 
-  it("opens a device's room in the hub, then each pane and Tools, with no pass of the main thread past its budget", async ({
-    annotate,
-    skip,
-  }) => {
+  it("opens a device's room in the hub, then each pane and Tools, with no pass of the main thread past its budget", async (context) => {
+    const { annotate } = context;
     const target = UDID || SERIAL;
     const probe = join(probeDir, 'hub.jsonl');
     const binary = await viewerTestBinary();
@@ -470,9 +491,7 @@ describe.runIf(UDID || SERIAL)('the Mac app against its budgets', () => {
       const said = `load ${load().toFixed(0)}: ${JSON.stringify({ room, tools, panes, wall, onPlace, onDevice })}`;
       console.log(said);
       await annotate(said, 'notice');
-      // numbers of a busy Mac are judged by no budget: skipped, and said so, where a return read as a pass
-      if (load() > LOAD_LIMIT)
-        skip(`a busy Mac, load ${load().toFixed(0)} over ${String(LOAD_LIMIT)}: run it later`);
+      unlessBusy(context);
       expect(room, `the room, held above budget (budget 50 ms): ${said}`).toBeLessThan(
         BUDGET.roomHeld,
       );
@@ -496,12 +515,10 @@ describe.runIf(UDID || SERIAL)('the Mac app against its budgets', () => {
     }
   }, 300_000);
 
-  it('moves smoothly: a scroll, a search typed, a resize, the Inspector, a sheet and a place, a frame a pass', async ({
-    annotate,
-    skip,
-  }) => {
+  it('moves smoothly: a scroll, a search typed, a resize, the Inspector, a sheet and a place, a frame a pass', async (ctx) => {
+    const { annotate } = ctx;
     const binary = await viewerTestBinary();
-    let lines: { check?: string; ok?: boolean; skipped?: string; detail?: string }[] = [];
+    let lines: Line[] = [];
     // in a process of its own, as each warms the other's first times
     for (let i = 0; i < TRIES && (i === 0 || lines.some((l) => l.ok === false)); i++) {
       const { stdout } = await run(binary, SELF_TEST, {
@@ -511,7 +528,7 @@ describe.runIf(UDID || SERIAL)('the Mac app against its budgets', () => {
       lines = stdout
         .trim()
         .split('\n')
-        .map((l) => JSON.parse(l) as (typeof lines)[number]);
+        .map((l) => JSON.parse(l) as Line);
       for (const l of lines.filter((l) => l.check?.startsWith('smooth:'))) {
         const said = `run ${String(i + 1)}: ${String(l.check)}: ${String(l.skipped ?? l.detail)}`;
         // the numbers themselves, read in a sweep's log as well as in its report
@@ -519,26 +536,18 @@ describe.runIf(UDID || SERIAL)('the Mac app against its budgets', () => {
         await annotate(said, 'notice');
       }
     }
-    expect(lines.filter((l) => l.ok === false)).toEqual([]);
-    const judged = lines.filter((l) => l.check?.startsWith('smooth:') && l.skipped === undefined);
-    // a line the self-test skipped, as on a busy Mac, judged nothing and counts for none of them
-    const left = lines.find((l) => l.check?.startsWith('smooth:') && l.skipped !== undefined);
-    if (left) skip(`${String(left.check)} was not judged: ${String(left.skipped)}`);
     // The seven timing checks and two checks of the probe and the search must each run once.
-    const source = readFileSync(new URL('../mac/Viewer/SelfTestSmooth.m', import.meta.url), 'utf8');
-    const asked = [...source.matchAll(/@"(smooth: [^"]*)"/g)].map(([, name]) => String(name));
-    expect(new Set(asked).size).toBeGreaterThanOrEqual(9);
-    expect(judged.map((l) => String(l.check)).sort()).toEqual(asked.sort());
+    const asked = checksIn(['SelfTestSmooth.m'], 'smooth');
+    expect(new Set(asked.map(String)).size).toBeGreaterThanOrEqual(9);
+    allJudged(ctx, lines, 'smooth', asked);
   }, 400_000);
 });
 
 // its own memory, which the resident size is not: that counts the system's shared pages, and the same steps read it
 // 216 MB in one run and 311 in the next
 describe.runIf(PAIR.length === 2)("the Mac app's memory", () => {
-  it('holds two devices, with every pane of each shown, within its memory', async ({
-    annotate,
-    skip,
-  }) => {
+  it('holds two devices, with every pane of each shown, within its memory', async (context) => {
+    const { annotate } = context;
     const [a = '', b = ''] = PAIR;
     const binary = await viewerTestBinary();
     let link: ViewerProcess | undefined;
@@ -601,9 +610,7 @@ describe.runIf(PAIR.length === 2)("the Mac app's memory", () => {
       const said = `load ${load().toFixed(0)}: footprint ${String(footprint)} MB`;
       console.log(said);
       await annotate(said, 'notice');
-      // numbers of a busy Mac are judged by no budget: skipped, and said so, where a return read as a pass
-      if (load() > LOAD_LIMIT)
-        skip(`a busy Mac, load ${load().toFixed(0)} over ${String(LOAD_LIMIT)}: run it later`);
+      unlessBusy(context);
       noClickRefused();
       expect(cardClicks, "each device's Network card stood, its answer as a tree").toEqual([
         true,
