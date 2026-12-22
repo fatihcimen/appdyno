@@ -409,7 +409,13 @@ describe('the gate', () => {
         format: 'text',
         last: 1,
       }),
-    ).rejects.toThrow(/no runs of device class nope: they are under \S+/);
+    ).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+      message: expect.stringMatching(
+        /^no runs of device class nope: they are under \S+$/,
+      ) as unknown,
+      hint: 'give one of those as deviceClass, or leave deviceClass out',
+    });
   });
 
   it('adds no run measured with noise to a baseline', async () => {
