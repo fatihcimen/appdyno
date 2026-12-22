@@ -272,7 +272,8 @@ export class Parent {
         views.end();
         data.end();
         await design.end();
-        await network.end();
+        const unstopped = await network.end();
+        if (unstopped) this.o.log(`${serial}: the network capture did not stop: ${unstopped}`);
         this.pair?.end(serial);
         this.pair = undefined;
         this.sides.length = 0;

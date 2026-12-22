@@ -197,6 +197,16 @@ describe('the Network pane and an agent on one capture', () => {
     expect(captures.read(p.t.device.serial)).toBeUndefined();
   });
 
+  it('says why the capture it started did not stop as its window closed, for the hub to log', async () => {
+    const p = pane([{ method: 'GET', url: 'https://a.test/x', status: 200, ms: 1 }]);
+    p.control({ name: 'networkStop' });
+    await expect.poll(() => captures.read(p.t.device.serial)).toBeUndefined();
+    p.control({ name: 'networkStart', via: 'probe' });
+    await expect.poll(() => captures.read(p.t.device.serial)?.via).toBe('probe');
+    p.source.stop = () => Promise.reject(new Error('the device stopped answering'));
+    expect(await p.network.end()).toContain('the device stopped answering');
+  });
+
   it('tells the pane a capture an agent stopped has ended, keeping the list it read', async () => {
     const p = pane([{ method: 'GET', url: 'https://a.test/x', status: 200, ms: 1 }]);
     p.control({ name: 'networkRead' });
