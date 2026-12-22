@@ -10,7 +10,7 @@ import {
   simulatorProvider,
   type DeviceProvider,
 } from './workspace.js';
-import { opsOn, SIM_FIXTURE, type Answer, type Call } from './helpers.js';
+import { ok, opsOn, SIM_FIXTURE, type Answer, type Call } from './helpers.js';
 
 /**
  * The fixture's files, preferences and database, read and written as an agent does: a value the app has just written
@@ -25,11 +25,6 @@ const ANDROID = process.env.APPDYNO_ANDROID_SERIAL ?? '';
 const IPHONE = process.env.APPDYNO_IPHONE_UDID ?? '';
 // what it writes down to put back is its own, never a person's state folder's
 process.env.APPDYNO_STATE_DIR = mkdtempSync(join(tmpdir(), 'appdyno-browse-'));
-
-const ok = <A extends Answer>(r: A) => {
-  expect(r.error ? r.text : '').toBe('');
-  return r;
-};
 
 /** A value no run before this one wrote. */
 const unique = (what: string) => `${what}${String(Date.now() % 1_000_000)}`;

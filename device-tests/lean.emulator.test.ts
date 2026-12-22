@@ -2,7 +2,7 @@ import { mkdtempSync, existsSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { opsOn, type Answer } from './helpers.js';
+import { opsOn, ok } from './helpers.js';
 import {
   Adb,
   AndroidEmulators,
@@ -34,11 +34,6 @@ const system = RUN
 if (RUN && !system) console.log('lean.emulator skips: no Android image here has a lean profile');
 /** The RAM its profile keeps, in MB, which the emulator raises otherwise. */
 const RAM = LEAN_PROFILES[apiOf(system?.id ?? '')]?.ram ?? 0;
-
-const ok = <A extends Answer>(r: A) => {
-  expect(r.error ? r.text : '').toBe('');
-  return r;
-};
 
 describe.skipIf(!system)('a lean emulator', () => {
   const shots = mkdtempSync(join(tmpdir(), 'appdyno-lean-'));

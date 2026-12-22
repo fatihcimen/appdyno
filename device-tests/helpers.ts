@@ -3,14 +3,20 @@ import { generateKeyPairSync } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { cpus, homedir, loadavg, tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { assert, type TestContext } from 'vitest';
+import { assert, expect, type TestContext } from 'vitest';
 import { Adb, iphoneProvider, Devicectl, IosPhoneDevice } from './workspace.js';
 import type { DeviceProvider } from '@appdyno/core';
 import { DEFAULT_POLICY, ServerContext, writeDirsOf } from '@appdyno/ops';
-import { checkedOps, opCaller } from '@appdyno/testing/calls.js';
+import { checkedOps, opCaller, type Answer } from '@appdyno/testing/calls.js';
 import type { Client } from '@modelcontextprotocol/client';
 
 export { opCaller, type Answer, type Call } from '@appdyno/testing/calls.js';
+
+/** The answer, which must be no error: one that is fails the case with its words. */
+export const ok = <A extends Answer>(r: A) => {
+  expect(r.error ? r.text : '').toBe('');
+  return r;
+};
 
 /**
  * Skips a case that ran and could not judge what it measured, as on a busy Mac, and says so in its meta: vitest counts

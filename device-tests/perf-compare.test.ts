@@ -8,7 +8,7 @@ import { Adb, androidProvider, iphoneProvider, simulatorProvider, Simctl } from 
 import { latestRuns, loud, rankTest, runKeys, type Comparison } from '@appdyno/perf';
 import { DEFAULT_POLICY, ServerContext } from '@appdyno/ops';
 import { checkedOps } from '@appdyno/testing/calls.js';
-import { notJudged } from './helpers.js';
+import { notJudged, quietHost } from './helpers.js';
 
 /**
  * The gate's two acceptance tests on a device, through the operations: no false alarm across repeated runs
@@ -22,6 +22,8 @@ const UNCHANGED_RUNS = Number(process.env.APPDYNO_GATE_RUNS ?? 6);
 const AGAIN = 12;
 /** What the gate calls a run, where it judged it: a false alarm is one of these, and "noisy" none. */
 const CALLS: readonly Comparison['verdict'][] = ['ok', 'regression', 'improvement'];
+/** Waits out other agents' builds: under high load the gate is right to say "noisy", and proves nothing. */
+const QUIET_MS = 15 * 60_000;
 const run = promisify(execFile);
 // as gate-why does: without it the simulator's tools keep a copy of the environment, and a slow start set here is not seen
 process.env.DEVELOPER_DIR ??= execFileSync('xcode-select', ['-p'], { encoding: 'utf8' }).trim();
@@ -101,13 +103,6 @@ const lastMinute = () => {
   return one;
 };
 
-/** Waits out other agents' builds: under high load the gate is right to say "noisy", and proves nothing. */
-const quiet = async () => {
-  const end = Date.now() + 15 * 60_000;
-  while (lastMinute() > cpus().length * 0.7 && Date.now() < end)
-    await new Promise((r) => setTimeout(r, 15_000));
-};
-
 for (const t of targets)
   describe.skipIf(!t.serial)(`the gate on ${t.name}`, () => {
     const dir = mkdtempSync(join(tmpdir(), 'appdyno-gate-runs-'));
@@ -127,7 +122,7 @@ for (const t of targets)
     // `am start -W` reports is its own
     const ownNumbers = t.name === 'android' && !t.serial.startsWith('emulator-');
     const launch = async () => {
-      if (!ownNumbers) await quiet();
+      if (!ownNumbers) await quietHost(QUIET_MS);
       await op('measure_performance').handler({
         metric: 'launch',
         mode: 'cold',

@@ -9,15 +9,7 @@ import { HID_FIRST_ANSWER_MS, startSimHid } from '../packages/driver-apple/src/s
 import { usageOf } from '../packages/driver-apple/src/simtouch.js';
 import { clipboardShared } from '../packages/driver-android/src/clipboard.js';
 import { Adb, androidProvider, IosDevice, simulatorProvider, Simctl } from './workspace.js';
-import {
-  type Answer,
-  type Call,
-  IPHONE,
-  NO_DIRECT,
-  onIphone,
-  opsOn,
-  SIM_FIXTURE,
-} from './helpers.js';
+import { ok, type Call, IPHONE, NO_DIRECT, onIphone, opsOn, SIM_FIXTURE } from './helpers.js';
 
 /**
  * What a keyboard does in a real field, read back from it, on the emulator APPDYNO_ANDROID_SERIAL names and the
@@ -29,11 +21,6 @@ const SIMULATOR = process.env.APPDYNO_IOS_UDID ?? '';
 const FIELD = 'name_input';
 // a keyboard's left shift, as a person holds it for @
 const SHIFT = 0xe1;
-
-const ok = <A extends Answer>(r: A) => {
-  expect(r.error ? r.text : '').toBe('');
-  return r;
-};
 
 /** `synced`: whether a copy there would reach this Mac's clipboard, a person's, as a simulator's or an emulator's may. */
 function keysOf(get: () => Call, synced = () => Promise.resolve(false)) {

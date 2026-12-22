@@ -16,7 +16,7 @@ import {
   ViewerProcess,
 } from './workspace.js';
 import { untilWithin } from './until.js';
-import { opsOn, SIM_FIXTURE, type Answer, type Call } from './helpers.js';
+import { opsOn, SIM_FIXTURE, ok, type Call } from './helpers.js';
 
 /**
  * A fold as the device and an app see it, on the fixture's fold screen, which shows its own window, size class and
@@ -38,10 +38,6 @@ const FOLDABLE =
   ANDROID.startsWith('emulator-') &&
   adb('cmd device_state print-states 2>&1 || true').includes("name='CLOSED'");
 
-const ok = <A extends Answer>(r: A) => {
-  expect(r.error ? r.text : '').toBe('');
-  return r;
-};
 const shows = async (call: Call, id: string, text: string) =>
   ok(await call('check_element', { selector: { id, text }, timeoutMs: 8_000 })).data.met;
 const labelOf = async (call: Call, id: string) =>
