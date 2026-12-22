@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { DeviceError, type Hello } from '@appdyno/protocol';
 import { z } from 'zod';
 import {
+  exclusively,
   sleep,
   greet,
   inCheckout,
@@ -20,6 +21,7 @@ import {
   stateDir,
   must,
   writeStateFile,
+  type Owner,
   type RpcClient,
 } from '@appdyno/core';
 import { type Adb, assertSerial, cableSerial, shq } from './adb.js';
@@ -39,6 +41,10 @@ const NO_PROCESS_MS = 5_000;
 const POLL_MS = 100;
 /** How many times a removal looks again for a connection that is closing: one left after it is another host's. */
 const REMOVE_LOOKS = 8;
+/** How often a host that waits for another's start looks for the agent it starts. */
+const ELSEWHERE_POLL_MS = 250;
+/** How long a host waits for another's start: as long as the three starts one may make, a retry and a takeover's. */
+const ELSEWHERE_MS = 3 * START_MS;
 /** One line of `/proc/net/unix`: its state, its inode and its path. */
 const CONNECTED_SOCKET = / 03 \d+ @appdyno_/;
 
@@ -91,6 +97,16 @@ const State = z.object({
 });
 type State = z.infer<typeof State>;
 
+/** A client connected to the agent, and whether this host started it. */
+type Connected = { rpc: RpcClient; hello: Hello; started: boolean };
+
+/** Another process of this tool starts this device's agent now: it is waited for, and not started twice. */
+class StartingElsewhere extends Error {
+  constructor(readonly holder: Owner) {
+    super(`pid ${holder.pid} starts the Android agent`);
+  }
+}
+
 /**
  * Starts, finds again and stops the Android agent of one device. The agent outlives the host process
  * (a new host reconnects in one round trip): its socket name and launch token are kept in a state file
@@ -115,21 +131,64 @@ export class AndroidAgentLauncher {
     return join(stateDir(), `android-${safeName(this.phone)}.json`);
   }
 
-  /** A connected client to a running agent of this build: the one already there, else a new one. */
-  async connect(): Promise<{ rpc: RpcClient; hello: Hello; started: boolean }> {
+  /** Held while a process of this tool starts the phone's agent, as two at once would each end the other's. */
+  private get startPath() {
+    return join(stateDir(), `android-${safeName(this.phone)}.starting`);
+  }
+
+  /**
+   * A connected client to a running agent of this build: the one already there, else a new one, started by one process
+   * at a time. A host that finds another starting it waits for that agent, for as long as a start may take.
+   */
+  async connect(): Promise<Connected> {
     const apk = await agentApk();
-    const found = async () =>
+    const foundIn = (state: State | undefined) =>
       sharedAgent(
         this.phone,
-        await this.readState(),
+        state,
         apk.sha256,
         (s, helloMs) => this.tryConnect(s, helloMs),
         (s) => this.running(s.socket),
         olderThan(AGENT_MINOR),
       );
-    const running = await found();
-    if (running) return running;
+    let waitEnds: number | undefined;
+    for (;;) {
+      const running = await foundIn(await this.readState());
+      if (running) return running;
+      try {
+        const busy = (holder: Owner) => new StartingElsewhere(holder);
+        return await exclusively(this.startPath, 'an Android agent start', busy, () =>
+          this.startHeld(apk, foundIn),
+        );
+      } catch (e) {
+        if (!(e instanceof StartingElsewhere)) throw e;
+        if (waitEnds === undefined) {
+          reportProgress(`waiting for pid ${e.holder.pid} to start the Android agent`);
+          waitEnds = Date.now() + ELSEWHERE_MS;
+        }
+        if (Date.now() >= waitEnds)
+          throw new DeviceError(
+            'AGENT_UNAVAILABLE',
+            `pid ${e.holder.pid} did not start the Android agent within ${ELSEWHERE_MS} ms`,
+            'close that process, or try again',
+          );
+        await sleep(ELSEWHERE_POLL_MS);
+      }
+    }
+  }
+
+  /**
+   * The agent started while this host holds the start: one another host started just before is taken as it is, and
+   * only the process of the state that found none is ended, as a state written since is another start's.
+   */
+  private async startHeld(
+    apk: { path: string; sha256: string },
+    foundIn: (state: State | undefined) => Promise<Connected | undefined>,
+  ): Promise<Connected> {
+    const found = async () => foundIn(await this.readState());
     const state = await this.readState();
+    const running = await foundIn(state);
+    if (running) return running;
     if (state?.pid) await this.kill(state.pid);
     const start = async () => ({ ...(await this.start(apk)), started: true });
     const unlessConflict = (e: unknown): DeviceError => {

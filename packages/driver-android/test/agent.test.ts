@@ -13,6 +13,7 @@ import { join } from 'node:path';
 import { must, olderThan } from '@appdyno/core';
 import { DeviceError, type Hello } from '@appdyno/protocol';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { fakeAgentStream, HELLO } from '@appdyno/testing/fake-agent.js';
 import { fakeTimed } from '@appdyno/testing/fake-time.js';
 import type { Adb } from '../src/adb.js';
 import { AGENT_MINOR, AndroidAgentLauncher, agentApk, leftovers } from '../src/agent.js';
@@ -265,4 +266,89 @@ describe('an agent that ends before it is ready', () => {
       });
     }),
   );
+});
+
+describe('two hosts that find no agent at once', () => {
+  let state: string;
+
+  beforeEach(() => {
+    state = mkdtempSync(join(tmpdir(), 'appdyno-agent-'));
+    process.env.APPDYNO_STATE_DIR = state;
+    process.env.APPDYNO_ANDROID_AGENT = join(state, 'agent.apk');
+    writeFileSync(process.env.APPDYNO_ANDROID_AGENT, 'an agent');
+  });
+  afterEach(() => {
+    delete process.env.APPDYNO_ANDROID_AGENT;
+    rmSync(state, { recursive: true, force: true });
+  });
+
+  /**
+   * A device whose agent answers its socket a moment after its start, as a JVM takes a moment to start; `missed` hears
+   * each socket that did not answer.
+   */
+  const device = async (missed: (socket: string) => void = () => undefined) => {
+    const { sha256 } = await agentApk();
+    const starts: string[] = [];
+    const killed: string[] = [];
+    const ready = new Set<string>();
+    const adb = {
+      exec: (_: string, command: string) => {
+        if (command.startsWith('sha256sum')) return Promise.resolve(`${sha256} agent.apk`);
+        if (command.includes('&& kill ')) killed.push(command);
+        return Promise.resolve(command.includes('echo yes') ? 'yes\n' : '');
+      },
+      execIn: () => Promise.resolve(),
+      startDetached: (_: string, command: string) => {
+        const socket = must(/--socket (\S+)/.exec(command)?.[1], 'its socket');
+        starts.push(socket);
+        setTimeout(() => ready.add(socket), 150);
+        return Promise.resolve({ close: () => undefined });
+      },
+      open: (_: string, where: string) => {
+        const socket = where.replace('localabstract:', '');
+        if (!ready.has(socket)) {
+          missed(socket);
+          return Promise.reject(new Error('no such socket'));
+        }
+        const agent = fakeAgentStream({
+          hello: () => ({ result: { ...HELLO, platform: 'android', pid: 4242 } }),
+        });
+        return Promise.resolve({ socket: agent.host, rest: Buffer.alloc(0) });
+      },
+    } as unknown as Adb;
+    return { adb, starts, killed, ready };
+  };
+
+  it('start one: the other waits for it and uses it, and ends nothing', async () => {
+    const { adb, starts, killed } = await device();
+    const both = await Promise.all([
+      new AndroidAgentLauncher(adb, SERIAL).connect(),
+      new AndroidAgentLauncher(adb, SERIAL).connect(),
+    ]);
+    for (const { rpc } of both) rpc.close();
+    expect(starts).toHaveLength(1);
+    expect(both.map((c) => c.started).sort()).toEqual([false, true]);
+    expect(killed).toEqual([]);
+  });
+
+  it('take the agent the other started as this one found the last gone, and end only a process of the state it found', async () => {
+    const { sha256 } = await agentApk();
+    const agent = (socket: string, pid: number) =>
+      writeFileSync(
+        join(state, `android-${SERIAL}.json`),
+        JSON.stringify({ socket, token: 't'.repeat(48), sha256, pid }),
+      );
+    const { adb, starts, killed, ready } = await device((socket) => {
+      if (socket !== 'appdyno_old') return;
+      // the other host's start has just ended: its agent answers, and the state is its own
+      ready.add('appdyno_new');
+      agent('appdyno_new', 9999);
+    });
+    agent('appdyno_old', 1111);
+    const c = await new AndroidAgentLauncher(adb, SERIAL).connect();
+    c.rpc.close();
+    expect(killed.filter((k) => k.includes('9999'))).toEqual([]);
+    expect(starts).toEqual([]);
+    expect(c.started).toBe(false);
+  });
 });
