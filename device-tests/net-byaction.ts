@@ -53,11 +53,11 @@ export async function burstTold(call: Call, url: string, out: (line: string) => 
   // three lines is, and so one mark of the page's
   const sent = page.logs.marks.flatMap((l) => l.text.match(/burst: sending/g)?.map(() => l) ?? []);
   out(`BURST log: ${page.logs.absent ?? sent.map((l) => `${l.at} ${l.text}`).join(' | ')}`);
-  if (page.logs.absent === undefined) {
-    expect(sent).toHaveLength(3);
-    // each line within a second of a request's start, as `read`'s `log:` would take it
-    for (const l of sent) expect(marks.some((m) => Math.abs(m.at - l.at) <= 1_000)).toBe(true);
-  }
+  // both fixtures log each send: a page with no lines would pass the checks of them unread
+  expect(page.logs.absent, 'the log beside the requests').toBeUndefined();
+  expect(sent).toHaveLength(3);
+  // each line within a second of a request's start, as `read`'s `log:` would take it
+  for (const l of sent) expect(marks.some((m) => Math.abs(m.at - l.at) <= 1_000)).toBe(true);
 
   const one = await ok('capture_network', { action: 'read', id: ids[0] });
   out(`BURST read: ${one.text}`);
