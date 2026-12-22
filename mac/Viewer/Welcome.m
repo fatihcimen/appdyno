@@ -42,7 +42,7 @@ static const double kSide = 24, kBetween = 12, kStepsFrom = 24;
     _firstEnd.spacing = 6;
     _steps = MVNewStepper();
     _card = MVCard(_steps, 8);
-    NSStackView *column = MVPlaceColumn(@[_stage, MVText(@"Three things to do first", MVStyleHeading), _card, MVPlaceRow([NSView new], @[_skip])], kBetween);
+    NSStackView *column = MVPlaceColumn(@[_stage, MVText(@"Get started in three steps", MVStyleHeading), _card, MVPlaceRow([NSView new], @[_skip])], kBetween);
     column.translatesAutoresizingMaskIntoConstraints = NO;
     [self addSubview:column];
     NSLayoutConstraint *wide = [column.widthAnchor constraintEqualToConstant:MVWelcomeWide];

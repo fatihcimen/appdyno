@@ -124,7 +124,7 @@ const MVWordRow MVWordTableHelp[] = {
     {"The call from %@ ended", "%@ numarasından gelen arama bitti"},
     // the first run's welcome in the hub's room, which Help plays again, and the room's own button
     {"Welcome", "Hoş geldiniz"},
-    {"Three things to do first", "Üç adımda başlayın"},
+    {"Get started in three steps", "Üç adımda başlayın"},
     {"Run a device", "Bir cihaz çalıştırın"},
     {"Pick a device and see your app in action.", "Bir cihaz seçin, uygulamanızı çalışırken görün."},
     {"Connect your AI client", "Yapay zekâ istemcinizi bağlayın"},
