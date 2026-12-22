@@ -21,6 +21,9 @@ measuring step was postponed, as what never ran is no pass. It needs zsh, and `m
 | a step for each file                                | with `--all-on <serial>`: every suite that device can take                                                                                                                                                                                                                                                                                                                                                                               |
 | soak-fixture, soak                                  | with `--release-evidence` and `--all-on`: the fixture again, then 30 minutes of soak on that device and 20 minutes of one MCP server on it, not on an iPhone                                                                                                                                                                                                                                                                             |
 | fixture-install, smoke-android, smoke-summary       | with `--smoke-android <serial>` alone, none of the steps above: the fixture, the Android smoke's suites, its `device-summary.md`                                                                                                                                                                                                                                                                                                         |
+| format, lint, typecheck, rules                      | with `--quick` alone, none of the steps above but these: prettier, eslint and tsc as above, then the rule tests (`QUICK_RULES` in `scripts/ci-lib.sh`), its record in `.ci/quick`                                                                                                                                                                                                                                                        |
+
+**Before a commit**, `scripts/ci.sh --quick` checks what fails a change most often, with no `install`, `lint-native`, `unit`, `build` and no device: the format, the lint and the types as the steps of those names check them, then the rule tests, which hold every file to the repository's rules (`structure`, `function-size`, `words`, `mac-words`, `docs`, `platforms`, `host`) and `ci.sh` and its parts to what they do. It goes with no other option. Its record is kept in `.ci/quick` and never in `.ci/runs`, as a release's sweep takes the last run there that ran the steps before the devices for its commit's gates, and a quick run passed few of them. A plain `scripts/ci.sh` runs them all, and is the run a release's sweep takes.
 
 **Which suites run where.** No device suite runs by itself: each gates on a variable, and every one a run must take has to be named.
 
@@ -111,6 +114,7 @@ its log, and the run exits 3. A device is never chosen by default: `--device` na
 
 ```sh
 scripts/ci.sh                                      # no device
+scripts/ci.sh --quick                              # before a commit: format, lint, types, the rule tests
 scripts/ci.sh --device emulator-5580               # + device suites
 scripts/ci.sh --device emulator-5580 --nightly     # + latency history and gate
 scripts/ci.sh --ios <simulator id>                 # + iOS simulator
