@@ -6,11 +6,47 @@
 #import "SelfTestHub.h"
 #import "Words.h"
 
+/// Each search whose rows the sidebar did not draw as its list holds them, and what it drew.
+static NSMutableArray<NSString *> *gApart;
+
+/// The first words drawn in a view: a heading's are in a field of its own, not its cell's title, and a row that wraps
+/// draws its own, its title first.
+static NSString *_Nullable firstWords(NSView *view) {
+  if ([view conformsToProtocol:@protocol(MVShowsWords)]) return [((id<MVShowsWords>)view).shownWords componentsSeparatedByString:@"\n"].firstObject;
+  if ([view isKindOfClass:NSTextField.class]) return ((NSTextField *)view).stringValue;
+  for (NSView *child in view.subviews) {
+    NSString *found = firstWords(child);
+    if (found) return found;
+  }
+  return nil;
+}
+
+/// Where the sidebar draws other rows than its list holds, the first: a search's rows come and go with a move of their
+/// own, and what a person reads is what the table draws, not the list.
+static NSString *_Nullable drawnApart(MVHub *hub) {
+  [hub.room.window layoutIfNeeded];
+  MVList *list = [hub valueForKey:@"_list"];
+  NSTableView *table = [list valueForKey:@"_table"];
+  NSArray<MVRow *> *rows = list.rows;
+  if (table.numberOfRows != (NSInteger)rows.count) return [NSString stringWithFormat:@"%ld rows drawn of %lu", (long)table.numberOfRows, (unsigned long)rows.count];
+  for (NSInteger at = 0; at < table.numberOfRows; at++) {
+    NSView *view = [table viewAtColumn:0 row:at makeIfNecessary:NO];
+    if (!view) continue;
+    MVRow *row = rows[(NSUInteger)at];
+    NSString *drawn = [view isKindOfClass:MVRowCell.class] && ((MVRowCell *)view).title ? ((MVRowCell *)view).title.stringValue : firstWords(view);
+    // a heading that folds says its count after its name
+    if (!(row.header ? [drawn hasPrefix:row.title] : [drawn isEqual:row.title])) return [NSString stringWithFormat:@"row %ld draws %@ for %@", (long)at, drawn, row.title];
+  }
+  return nil;
+}
+
 static void type(MVHub *hub, NSString *words) {
   NSSearchField *search = [hub valueForKey:@"_search"];
   search.stringValue = words;
   [NSNotificationCenter.defaultCenter postNotificationName:NSControlTextDidChangeNotification object:search];
   MVPump(0.3);
+  NSString *apart = drawnApart(hub);
+  if (apart) [gApart addObject:[NSString stringWithFormat:@"'%@': %@", words, apart]];
 }
 
 static NSDictionary *named(NSString *id, NSString *name, NSString *model, NSString *state) {
@@ -92,6 +128,8 @@ static void checkNothingFits(void) {
   MVCheck(@"search: what it says where nothing fits stands whole beside its button, in English and in Turkish", !englishCut && !turkishCut, englishCut ?: turkishCut);
   if (none) ((MVList *)[hub valueForKey:@"_list"]).onButton(none);
   MVPump(0.3);
+  NSString *cleared = drawnApart(hub);
+  if (cleared) [gApart addObject:[@"cleared: " stringByAppendingString:cleared]];
   MVCheck(@"search: its button empties the search and every device is back", ![[hub valueForKey:@"_search"] stringValue].length && [listed(hub) isEqual:@"shown,duo-a,duo-b,duo-old"] && [hub.chosen isEqual:before], listed(hub));
   // some fit and the one shown does not: what is shown is still said
   type(hub, @"duo 27.3");
@@ -115,7 +153,9 @@ static void checkWhyStays(void) {
 }
 
 void MVCheckHubSearch(void) {
+  gApart = [NSMutableArray array];
   checkWords();
   checkNothingFits();
   checkWhyStays();
+  MVCheck(@"search: the sidebar draws the rows a search leaves, each in its place, after every search typed and cleared", !gApart.count, [gApart componentsJoinedByString:@"; "]);
 }
