@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Adb, androidProvider, simulatorProvider } from './workspace.js';
-import { type Answer, opsOn } from './helpers.js';
+import { ok, opsOn } from './helpers.js';
 
 /**
  * A React Native debug build under Metro, on the emulator APPDYNO_RN_ANDROID_SERIAL names and the simulator
@@ -67,11 +67,6 @@ const SUITES = [
     provider: simulatorProvider,
   },
 ];
-
-const ok = <A extends Answer>(r: A) => {
-  expect(r.error ? r.text : '').toBe('');
-  return r;
-};
 
 const status = (port: number) =>
   fetch(`http://localhost:${String(port)}/status`, { signal: AbortSignal.timeout(2_000) })

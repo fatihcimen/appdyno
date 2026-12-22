@@ -1,7 +1,7 @@
 import { createServer, type Server } from 'node:http';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Adb, androidProvider, simulatorProvider } from './workspace.js';
-import { type Answer, opsOn } from './helpers.js';
+import { ok, opsOn } from './helpers.js';
 
 /**
  * A Flutter debug build's own widgets, its dart:io requests and a platform view beside them, on the emulator
@@ -36,11 +36,6 @@ const SUITES = [
     provider: simulatorProvider,
   },
 ];
-
-const ok = <A extends Answer>(r: A) => {
-  expect(r.error ? r.text : '').toBe('');
-  return r;
-};
 
 /** What the fixture's Fetch asks: GET /hello answers JSON, POST /echo what it was sent. */
 const serve = () =>

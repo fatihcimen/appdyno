@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { Adb, androidProvider } from './workspace.js';
-import { type Answer, type Call, opsOn } from './helpers.js';
+import { ok, type Call, opsOn } from './helpers.js';
 
 /**
  * `screen views` on the emulator or phone APPDYNO_ANDROID_SERIAL names: a screen of the fixture for each framework it
@@ -13,11 +13,6 @@ const APP = 'dev.appdyno.fixture';
 const ANDROID = process.env.APPDYNO_ANDROID_SERIAL ?? '';
 /** One for the file: a describe in a folder of its own finds no agent there, and the one it starts ends the last. */
 const STATE = mkdtempSync(join(tmpdir(), 'appdyno-views-'));
-
-const ok = <A extends Answer>(r: A) => {
-  expect(r.error ? r.text : '').toBe('');
-  return r;
-};
 
 describe.skipIf(!ANDROID)('the native views on Android', () => {
   let o: ReturnType<typeof opsOn>;

@@ -10,7 +10,7 @@ import {
   pause,
   Simctl,
 } from './workspace.js';
-import { type Answer, type Call, IPHONE, onIphone, opsOn, SIM_FIXTURE } from './helpers.js';
+import { ok, type Call, IPHONE, onIphone, opsOn, SIM_FIXTURE } from './helpers.js';
 import { Parent } from '../packages/hub/src/parent.js';
 import { liveMirror } from '../packages/ops/src/mirror-state.js';
 import type { ServerContext } from '../packages/ops/src/context.js';
@@ -20,11 +20,6 @@ const APP = 'dev.appdyno.fixture';
 const ANDROID = process.env.APPDYNO_ANDROID_SERIAL ?? '';
 const SIMULATOR = process.env.APPDYNO_IOS_UDID ?? '';
 const WATCH_MS = 3_000;
-
-const ok = <A extends Answer>(r: A) => {
-  expect(r.error ? r.text : '').toBe('');
-  return r;
-};
 
 function watchOf(get: () => Call, ctx: () => ServerContext, serial: string) {
   const call: Call = (n, a) => get()(n, a);

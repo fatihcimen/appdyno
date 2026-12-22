@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync } from 'node:fs';
 import { loadavg, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { opsOn, SIM_FIXTURE, type Answer } from './helpers.js';
+import { opsOn, SIM_FIXTURE, ok } from './helpers.js';
 import { launchdFiles, leanListOf, must, Simctl, simulatorProvider } from './workspace.js';
 
 /**
@@ -57,11 +57,6 @@ async function newestLean(): Promise<{ runtime?: string; why: string }> {
 const LEAN = RUN ? await newestLean() : { why: 'APPDYNO_IOS_UDID is not set' };
 // said in the run's output too: a reporter lists no reason for a skip in a file that passed
 if (RUN && !LEAN.runtime) console.log(`lean.simulator skips: ${LEAN.why}`);
-
-const ok = <A extends Answer>(r: A) => {
-  expect(r.error ? r.text : '').toBe('');
-  return r;
-};
 
 describe.skipIf(!LEAN.runtime)('a lean simulator', () => {
   const simctl = new Simctl();

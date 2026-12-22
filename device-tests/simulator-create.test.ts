@@ -1,17 +1,12 @@
 import { afterAll, assert, describe, expect, it } from 'vitest';
 import { simulatorProvider, Simctl } from './workspace.js';
-import { type Answer, opsOn } from './helpers.js';
+import { ok, opsOn } from './helpers.js';
 
 /**
  * Creates a simulator of a model and starts it, with APPDYNO_IOS_UDID set for a Mac that has simulators at all: what
  * it makes is deleted again, and nothing else is touched.
  */
 const SIMULATOR = process.env.APPDYNO_IOS_UDID ?? '';
-
-const ok = <A extends Answer>(r: A) => {
-  expect(r.error ? r.text : '').toBe('');
-  return r;
-};
 
 describe.skipIf(!SIMULATOR)('a simulator of a model', () => {
   const simctl = new Simctl();

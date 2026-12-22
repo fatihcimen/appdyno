@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, assert, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { Adb, androidProvider, imageSize, simulatorProvider, Simctl } from './workspace.js';
-import { type Answer, type Call, IPHONE, onIphone, opsOn, SIM_FIXTURE } from './helpers.js';
+import { ok, type Call, IPHONE, onIphone, opsOn, SIM_FIXTURE } from './helpers.js';
 
 /**
  * The small arguments, each against what the device says, on the devices the variables name. On a phone what was set
@@ -18,11 +18,6 @@ const LISTENS_MS = 12_000;
 const SIMULATOR = process.env.APPDYNO_IOS_UDID ?? '';
 /** One for the file: a describe in a folder of its own finds no agent there, and the one it starts ends the last. */
 const STATE = mkdtempSync(join(tmpdir(), 'appdyno-small-'));
-
-const ok = <A extends Answer>(r: A) => {
-  expect(r.error ? r.text : '').toBe('');
-  return r;
-};
 
 describe.skipIf(!ANDROID)('small tools on Android', () => {
   const shell = (...words: string[]) =>

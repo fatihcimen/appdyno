@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { FIRST_CONTENT_MS, NOTHING_LISTED } from '../packages/ops/src/noticed.js';
 import { Adb, androidProvider } from './workspace.js';
-import { type Answer, type Call, opsOn } from './helpers.js';
+import { ok, type Call, opsOn } from './helpers.js';
 
 /**
  * What comes late on the emulator or phone APPDYNO_ANDROID_SERIAL names: the fixture's web screen whose page joins the
@@ -17,10 +17,6 @@ const ANDROID = process.env.APPDYNO_ANDROID_SERIAL ?? '';
 const STATE = mkdtempSync(join(tmpdir(), 'appdyno-page-late-'));
 const LOADING = 'the web page was still loading';
 
-const ok = <A extends Answer>(r: A) => {
-  expect(r.error ? r.text : '').toBe('');
-  return r;
-};
 const firstContentIn = (ms: number | undefined) =>
   execFileSync('adb', [
     '-s',

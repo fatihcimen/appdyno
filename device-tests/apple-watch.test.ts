@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { simulatorProvider, Simctl } from './workspace.js';
-import { type Answer, type Call, opsOn } from './helpers.js';
+import { ok, type Call, opsOn } from './helpers.js';
 import { WatchSimulatorDevice, xcodeEnv } from '../packages/driver-apple/src/index.js';
 
 /**
@@ -15,11 +15,6 @@ import { WatchSimulatorDevice, xcodeEnv } from '../packages/driver-apple/src/ind
 const WATCH = process.env.APPDYNO_WATCH_UDID ?? '';
 const APP = 'dev.appdyno.fixture.watch';
 const SOURCES = join(import.meta.dirname, '../ios/FixtureWatch');
-
-const ok = <A extends Answer>(r: A) => {
-  expect(r.error ? r.text : '').toBe('');
-  return r;
-};
 
 /** The fixture's watch app, compiled for the watch simulator and signed to run there. */
 function watchFixture() {

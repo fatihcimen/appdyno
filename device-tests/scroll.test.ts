@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, assert, beforeAll, describe, expect, it, vi } from 'vitest';
 import { Adb, androidProvider, simulatorProvider, Simctl } from './workspace.js';
-import { type Answer, type Call, IPHONE, onIphone, opsOn, SIM_FIXTURE } from './helpers.js';
+import { ok, type Call, IPHONE, onIphone, opsOn, SIM_FIXTURE } from './helpers.js';
 
 /**
  * `swipe exact` against what the fixture's list shows, on the emulator APPDYNO_ANDROID_SERIAL names and the simulator
@@ -14,11 +14,6 @@ const ANDROID = process.env.APPDYNO_ANDROID_SERIAL ?? '';
 const SIMULATOR = process.env.APPDYNO_IOS_UDID ?? '';
 /** Tap units: a row's place rounds to a whole one at both ends. */
 const CLOSE = 4;
-
-const ok = <A extends Answer>(r: A) => {
-  expect(r.error ? r.text : '').toBe('');
-  return r;
-};
 
 function scrollOf(get: () => Call) {
   const call: Call = (n, a) => get()(n, a);

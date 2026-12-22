@@ -14,7 +14,7 @@ import {
   viewerBinary,
   ViewerProcess,
 } from './workspace.js';
-import { type Answer, type Call, IPHONE, onIphone, opsOn, SIM_FIXTURE } from './helpers.js';
+import { ok, type Call, IPHONE, onIphone, opsOn, SIM_FIXTURE } from './helpers.js';
 
 /**
  * A prompt only a person can answer, said by the call that met it with nothing asked: on the simulator APPDYNO_IOS_UDID
@@ -26,11 +26,6 @@ const ANDROID = process.env.APPDYNO_ANDROID_SERIAL ?? '';
 const EMULATOR = ANDROID.startsWith('emulator-');
 const SIMULATOR = process.env.APPDYNO_IOS_UDID ?? '';
 const PIN = '1234';
-
-const ok = <A extends Answer>(r: A) => {
-  expect(r.error ? r.text : '').toBe('');
-  return r;
-};
 
 /** Each notification the person got, and when: none reaches this Mac's screen. */
 type Told = [number, string][];

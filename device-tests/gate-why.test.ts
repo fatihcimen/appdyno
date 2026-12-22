@@ -13,7 +13,7 @@ import { promisify } from 'node:util';
 import { afterAll, assert, beforeAll, describe, expect, it } from 'vitest';
 import { Adb, androidProvider, simulatorProvider, Devicectl } from './workspace.js';
 import { gateAnswers, writeComment, type Comparison, type GateAnswer } from '@appdyno/perf';
-import { IPHONE_FIXTURE, opsOn, runnerPhones } from './helpers.js';
+import { IPHONE_FIXTURE, opsOn, quietHost, runnerPhones } from './helpers.js';
 
 /**
  * The gate finding the cause by itself, against what was put there on purpose: a baseline of three runs, a reference,
@@ -44,12 +44,8 @@ const lastMinute = () => {
   return one;
 };
 
-/** Under high load the gate is right to say "noisy", which proves nothing: this waits, and says what it waited at. */
-const quiet = async () => {
-  const end = Date.now() + 15 * 60_000;
-  while (lastMinute() > cpus().length * 0.7 && Date.now() < end)
-    await new Promise((r) => setTimeout(r, 15_000));
-};
+/** Under high load the gate is right to say "noisy", which proves nothing: a run waits this long for a quiet Mac. */
+const QUIET_MS = 15 * 60_000;
 
 type Target = {
   name: string;
@@ -163,7 +159,7 @@ for (const t of targets)
       await restart();
       await link(`appdyno-fixture://open/${screen}`);
     };
-    const settled = () => (t.phone ? undefined : quiet());
+    const settled = () => (t.phone ? undefined : quietHost(QUIET_MS));
     const load = () => `host load ${lastMinute().toFixed(0)} on ${cpus().length} cores`;
     const asked = async (scenario: string, last = 1) => {
       const r = await ops.call('compare_performance', { action: 'why', scenario, last, ...named });

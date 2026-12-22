@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { androidProvider, simulatorProvider } from './workspace.js';
-import { type Answer, grantAsInstalled, opsOn, SIM_FIXTURE } from './helpers.js';
+import { ok, grantAsInstalled, opsOn, SIM_FIXTURE } from './helpers.js';
 
 /**
  * Every package `manage_app install` takes, the fixture each time, on the simulator APPDYNO_IOS_UDID names and the Android
@@ -21,11 +21,6 @@ const SERIAL = process.env.APPDYNO_ANDROID_SERIAL ?? '';
 const OUT = join(import.meta.dirname, '../android/fixture/build/outputs');
 const APK = join(OUT, 'apk/debug/fixture-debug.apk');
 const AAB = join(OUT, 'bundle/debug/fixture-debug.aab');
-
-const ok = <A extends Answer>(r: A) => {
-  expect(r.error ? r.text : '').toBe('');
-  return r;
-};
 
 /** A folder of the run's own, with the simulator's fixture in it as `to` lays it out. */
 function laidOut(to: string) {

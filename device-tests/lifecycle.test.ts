@@ -10,7 +10,7 @@ import {
   simulatorProvider,
   type DeviceProvider,
 } from './workspace.js';
-import { opsOn, quietHost, SIM_FIXTURE, type Answer, type Call } from './helpers.js';
+import { opsOn, quietHost, SIM_FIXTURE, ok, type Call } from './helpers.js';
 
 /**
  * What the system tells an app, counted by the fixture's lifecycle screen itself: one memory warning and one shake a
@@ -29,11 +29,6 @@ const ANDROID = process.env.APPDYNO_ANDROID_SERIAL ?? '';
 const EMULATOR = ANDROID.startsWith('emulator-') ? ANDROID : '';
 const SIMULATOR = process.env.APPDYNO_IOS_UDID ?? '';
 const PICTURES = '/storage/emulated/0/Pictures/appdyno';
-
-const ok = <A extends Answer>(r: A) => {
-  expect(r.error ? r.text : '').toBe('');
-  return r;
-};
 
 /** Whether the fixture's element of that id shows those words, within a few seconds. */
 const shows = async (call: Call, id: string, text: string) =>
