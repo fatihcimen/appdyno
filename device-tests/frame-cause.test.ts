@@ -61,6 +61,9 @@ describe.skipIf(!serial)('why a slow frame was slow', () => {
 
   it('a smooth run names no cause', async () => {
     const r = await traced('frames=120');
+    // the frames counted and their causes read, as a run that read neither names no cause either
+    expect(r.data.frames).toBeGreaterThanOrEqual(100);
+    expect(r.data.slowFrames).toBeDefined();
     expect(r.data.slowBecause).toBeUndefined();
     expect(r.text).not.toContain('why the');
   }, 120_000);

@@ -132,6 +132,8 @@ describe.skipIf(!serial)('a timeline of a journey', () => {
         'tap id=cpu_stall',
         'wait_for text="Taps: 1"',
       ]);
+      // a row of none would read -Infinity, under any bound
+      expect(page.frames.marks.length, 'frames on the page').toBeGreaterThan(0);
       const longest = Math.max(...page.frames.marks.map((f) => f.ms));
       console.log('longest frame', longest, 'stalls', JSON.stringify(page.stalls.marks));
       // what every frame source says of it
