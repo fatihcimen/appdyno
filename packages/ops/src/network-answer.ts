@@ -60,6 +60,13 @@ export const line = (e: NetworkEntry, ids = false) =>
       ? `${ids && e.id !== undefined ? `${e.id} ` : ''}${e.method ?? 'GET'} ${e.url}${e.status ? ` ${e.status}` : ''}${e.ms !== undefined ? ` ${e.ms} ms` : ''}${e.bytes !== undefined ? ` ${e.bytes} B` : ''}${streamPart(e)}${e.body ? ' (body in the export)' : ''}${e.error ? ` failed: ${e.error}` : ''}${howOf(e)}`
       : `${e.direction ?? ''} ${e.host ?? ''}: ${e.packets !== undefined ? `${e.packets} packets, ` : ''}${e.bytes ?? 0} B`.trim();
 
+/** A request's line as it is shown: its address, its query with it, and why it failed, which may quote it. */
+export const shownEntry = (e: NetworkEntry, show: (text: string) => string): NetworkEntry => ({
+  ...e,
+  ...(e.url && { url: show(e.url) }),
+  ...(e.error && { error: show(e.error) }),
+});
+
 export type Filter = {
   /** Only what started after the request of this id: what is new since a read that ended with it. */
   after?: number | undefined;
@@ -292,11 +299,7 @@ export function networkAnswers(ctx: ServerContext) {
     return (id: number) => Promise.resolve(got.get(id) ?? more?.get(id));
   };
 
-  const shownOf = (e: NetworkEntry) => ({
-    ...e,
-    ...(e.url && { url: clean(e.url) }),
-    ...(e.error && { error: clean(e.error) }),
-  });
+  const shownOf = (e: NetworkEntry) => shownEntry(e, clean);
 
   /** Every request asked for, past what an answer shows, as a HAR file: where it was written. */
   const exportHar = async (
