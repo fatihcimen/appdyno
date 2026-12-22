@@ -38,7 +38,8 @@ class FrozenActivity : Activity() {
         when (cause) {
             "lock" -> synchronized(monitor) {}
             "binder" -> remote?.transact(1, android.os.Parcel.obtain(), android.os.Parcel.obtain(), 0)
-            "gc" -> while (!over()) kept = ByteArray(4 shl 20)
+            // small enough that the wait for the collector is most of it: at 4 MB zeroing the arrays took as long
+            "gc" -> while (!over()) kept = ByteArray(1 shl 20)
             "busy" -> while (!over()) Unit
         }
     }
