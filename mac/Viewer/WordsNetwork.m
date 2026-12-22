@@ -22,7 +22,7 @@ const MVWordRow MVWordTableNetwork[] = {
     {"Sending…", "Gönderiliyor…"},
     {"Enter an HTTP status from 100 to 599.", "100 ile 599 arasında bir HTTP durum kodu girin."},
     {"Enter an HTTP method, like GET or POST.", "GET veya POST gibi bir HTTP yöntemi girin."},
-    {"Enter a full URL, including the host.", "Host adını içeren tam URL’yi girin."},
+    {"Enter a full URL, including the host.", "Host adını içeren tam URL'yi girin."},
     {"Use Name: value on header line %@.", "Başlıkların %@. satırını “Ad: değer” biçiminde yazın."},
     {"Send Response", "Yanıtı İlet"},
     {"Fail", "Başarısız Kıl"},
