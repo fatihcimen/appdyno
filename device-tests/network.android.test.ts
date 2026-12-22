@@ -89,7 +89,10 @@ describe.skipIf(!serial)('the network probe on Android', () => {
         action: 'read',
         har: join(s.dir, 'appdyno-network/probe.har'),
       });
-      expect(back.text).toMatch(/^(\d+) of \1 from/);
+      // every request of the file, each by its number in it as `id` takes it: none read would be 0 of 0
+      const n = har.log.entries.length;
+      expect(back.text).toMatch(new RegExp(`^${n} of ${n} from`));
+      expect(back.text).toMatch(/^ {2}\d+ GET \/tls 200 /m);
     } finally {
       process.chdir(cwd);
     }
