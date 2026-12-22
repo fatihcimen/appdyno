@@ -2,7 +2,7 @@ import { execFile, execFileSync, spawn, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
-import { afterAll, assert, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, assert, beforeAll, describe, expect, it, onTestFinished } from 'vitest';
 import { agentMayGo } from './one-agent.js';
 import {
   decodePng,
@@ -84,6 +84,9 @@ function start(mirror: Mirror) {
     title: 'a test',
     onChange: (s) => seen.push(s),
   });
+  // a test that failed half way leaves its stream running, which reads as a failure of the test after it: stopped at
+  // its end, whatever came of it, as a stop is safe twice
+  onTestFinished(() => session.stop('the test ended'));
   return { session, seen, viewerPid: () => viewer?.pid };
 }
 
