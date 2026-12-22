@@ -3,7 +3,7 @@ import { generateKeyPairSync } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { cpus, homedir, loadavg, tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { assert } from 'vitest';
+import { assert, type TestContext } from 'vitest';
 import { Adb, iphoneProvider, Devicectl, IosPhoneDevice } from './workspace.js';
 import type { DeviceProvider } from '@appdyno/core';
 import { DEFAULT_POLICY, ServerContext, writeDirsOf } from '@appdyno/ops';
@@ -11,6 +11,16 @@ import { checkedOps, opCaller } from '@appdyno/testing/calls.js';
 import type { Client } from '@modelcontextprotocol/client';
 
 export { opCaller, type Answer, type Call } from '@appdyno/testing/calls.js';
+
+/**
+ * Skips a case that ran and could not judge what it measured, as on a busy Mac, and says so in its meta: vitest counts
+ * it skipped as it does one its gate kept from running, and 1.6.0's evidence took a rerun so skipped for a pass.
+ */
+export function notJudged(ctx: TestContext, why: string): never {
+  // vitest's report keeps a case's meta, skipped as it is: release-evidence-rules.mjs reads `notJudged` there
+  Object.assign(ctx.task.meta, { notJudged: why });
+  return ctx.skip(why);
+}
 
 /**
  * Lets the device keep the report of the next crash: Android keeps 6 of an app in 10 minutes, then 1 in 20 of one that

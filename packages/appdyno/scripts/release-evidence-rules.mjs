@@ -37,10 +37,10 @@ export const AFTER_RUN =
  * device and this Mac are, and what this keeps of a run.
  * @typedef {{ step: string; exit: number | null; seconds?: number; postponed?: boolean }} Step
  * @typedef {{ stamp: string; steps: Step[]; head?: string; clean?: boolean; facts?: Facts | null }} RunRecord
- * @typedef {{ numPassedTests: number; numFailedTests: number; numPendingTests: number; numTodoTests?: number; testResults: { assertionResults: { status: string; fullName: string }[] }[] }} Report
+ * @typedef {{ numPassedTests: number; numFailedTests: number; numPendingTests: number; numTodoTests?: number; testResults: { assertionResults: { status: string; fullName: string; meta?: { notJudged?: string } }[] }[] }} Report
  * @typedef {{ minutes: number; seed: number; threshold: number; startedAt: string; endedAt: string; leftBehind?: string[]; summary: { ratePct: number; calls: number; failedCalls: number; passed: boolean; mismatches: unknown[]; budgets?: { what: string; early?: number; late?: number; passed?: boolean }[] } }} SoakFile
  * @typedef {{ kind: string; device: string; os: string; host: { macOS: string; xcode: string; node: string } }} Facts
- * @typedef {{ file: string; exit: number | null; postponed?: boolean; passed: number; failed: number; skipped: number; seconds: number; failures: string[] }} Suite
+ * @typedef {{ file: string; exit: number | null; postponed?: boolean; passed: number; failed: number; skipped: number; seconds: number; failures: string[]; unjudged?: string[] }} Suite
  * @typedef {{ minutes: number; asked: number; seed: number; threshold: number; ratePct: number; calls: number; failedCalls: number; mismatches: number; passed: boolean }} Soak
  * @typedef {Soak & { judged: number; over: number; serverMb?: [number, number]; agentMb?: [number, number]; leftBehind: number }} Mcp
  * @typedef {{ at: string; commit: string; clean: boolean; steps: Step[] }} Gate
@@ -77,6 +77,13 @@ export function runOf(record, reportOf, soak, facts, mcp) {
     const failed = r?.testResults.flatMap((t) =>
       t.assertionResults.filter((a) => a.status === 'failed'),
     );
+    // a case that ran and could not judge what it measured, as on a busy Mac, says so in its meta: vitest counts it
+    // skipped, as it does one its gate kept from running
+    const unjudged = (r?.testResults ?? []).flatMap((t) =>
+      t.assertionResults.flatMap((a) =>
+        a.meta?.notJudged ? [`${a.fullName}: ${a.meta.notJudged}`] : [],
+      ),
+    );
     suites.push({
       file,
       exit,
@@ -88,6 +95,7 @@ export function runOf(record, reportOf, soak, facts, mcp) {
       failures: r
         ? (failed ?? []).map((a) => a.fullName)
         : ['no report: its run ended before vitest wrote one'],
+      ...(unjudged.length && { unjudged }),
     });
   }
   const at = atOf(record.stamp);
@@ -253,6 +261,9 @@ function suiteProblem(s, idle) {
   if (s.postponed) return `${s.file} was postponed on a busy host, and measured nothing`;
   if (s.failed > 0 || (s.exit !== 0 && s.exit !== 3))
     return `${s.file} failed${s.failures[0] ? `: ${s.failures[0]}` : ` (exit ${String(s.exit)})`}`;
+  // 1.6.0's smoothness check failed in its sweep and was run again into a skip of what it could not judge: no pass
+  const unjudged = s.unjudged?.[0];
+  if (unjudged) return `${s.file} judged nothing of ${unjudged}`;
   if (s.passed === 0 && !idle.includes(s.file))
     return `${s.file} ran nothing, ${s.skipped} skipped: here ${idle.length ? `only ${idle.join(', ')}` : 'no suite'} may`;
   return undefined;

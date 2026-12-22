@@ -35,6 +35,24 @@ const report = (failed = false) => ({
   testResults: failed ? [{ assertionResults: [{ status: 'failed', fullName: 'reads low' }] }] : [],
 });
 type Report = NonNullable<ReturnType<Parameters<typeof runOf>[1]>>;
+/** A suite whose smoothness check ran and could not judge on a busy Mac, and whose other case its gate kept back. */
+const BUSY: Report = {
+  numPassedTests: 3,
+  numFailedTests: 0,
+  numPendingTests: 2,
+  testResults: [
+    {
+      assertionResults: [
+        {
+          status: 'skipped',
+          fullName: 'scrolls smoothly',
+          meta: { notJudged: 'the host was busy' },
+        },
+        { status: 'skipped', fullName: 'with a second simulator' },
+      ],
+    },
+  ],
+};
 const FAILED_SOAK = { ratePct: 98.5, passed: false };
 const SOAK = ['soak-fixture', 'soak'];
 
@@ -42,12 +60,12 @@ const SOAK = ['soak-fixture', 'soak'];
  * A simulator's sweep as ci.sh records it, two suites and the soak: with its own gates or with none, and one of the
  * three failed where it is named.
  */
-const swept = (o: { gates?: string[]; failing?: string; stamp?: string } = {}) => {
+const swept = (o: { gates?: string[]; failing?: string; stamp?: string; busy?: string } = {}) => {
   const failed = (name: string) => name === o.failing || name === `${String(o.failing)}.test`;
   const steps = [...(o.gates ?? GATES), 'ios-build', 'ios.test', 'ios-perf.test', ...SOAK];
   return runOf(
     { stamp: o.stamp ?? stampOf(START), steps: steps.map((s) => step(s, failed(s) ? 1 : 0)) },
-    (s) => report(failed(s)),
+    (s) => (s === `${String(o.busy)}.test` ? BUSY : report(failed(s))),
     soakFile(o.failing === 'soak' ? FAILED_SOAK : {}),
     SIMULATOR,
   );
@@ -228,6 +246,22 @@ describe('a failed suite, run again alone', () => {
     // a case its gate kept from running, as in the sweep, takes nothing from a pass
     const gated = { ...report(), numPendingTests: 1 };
     expect(held(withRuns(failed, again('ios-perf', { report: gated })))).toEqual([]);
+  });
+
+  it('takes a case that ran and could not judge what it measured for no pass, swept or run again', () => {
+    const busy = swept({ busy: 'ios-perf' });
+    const BUSY_SAID = 'ios-perf judged nothing of scrolls smoothly: the host was busy';
+    expect(held(evidence(busy))).toEqual(on(BUSY_SAID));
+    expect(rerunRefusal(evidence(busy), '1.4.0', COMMIT, SIMULATOR, 'ios-perf')).toBeUndefined();
+    expect(held(withRuns(busy, again('ios-perf', { report: BUSY })))).toEqual(
+      on(BUSY_SAID, `run again alone, ${BUSY_SAID}`),
+    );
+    expect(held(withRuns(busy, again('ios-perf')))).toEqual([]);
+    // a case its gate kept from running is no case that ran
+    expect(swept({ busy: 'ios-perf' }).suites.find((s) => s.file === 'ios-perf')).toMatchObject({
+      skipped: 2,
+      unjudged: ['scrolls smoothly: the host was busy'],
+    });
   });
 
   it('is run again once: a second rerun is refused before it runs, and by the check', () => {
