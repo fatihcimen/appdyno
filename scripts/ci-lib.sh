@@ -207,6 +207,30 @@ before_sweep() { # variable, id
   esac
 }
 
+# a release's sweep of a commit whose checks before the devices failed is evidence no release takes: it stops there,
+# before hours of device suites, rather than at the release's check. It reads ci.sh's evidence and failed, and sets its
+# stopped
+gates_failed() {
+  ((evidence && failed)) || return 1
+  stopped="a step before the devices failed"
+  echo "$stopped, and a release's sweep stops here, before its device suites: it goes on from a commit whose checks passed, in its own run or in a plain scripts/ci.sh" >&2
+}
+
+# the run's record, each step's exit and seconds, and why it stopped before its end where it did, which no evidence is
+# written of. The tree as committed, at the start and at the end: a later sweep of this commit takes this run's gates
+# only then. It reads ci.sh's own: stamp, began, clean, serial, nightly, results, stopped, facts
+keep_record() {
+  [[ $(git rev-parse HEAD) == $began ]] && git diff --quiet HEAD -- . ':!docs/reference/evidence' || clean=false
+  local why=null
+  [[ -n $stopped ]] && why="\"$stopped\""
+  {
+    printf '{"stamp":"%s","commit":"%s","head":"%s","clean":%s,"device":"%s","nightly":%s,"steps":[%s],"stopped":%s,"facts":%s}\n' \
+      "$stamp" "$(git rev-parse --short HEAD)" "$began" "$clean" "$serial" \
+      "$( ((nightly)) && echo true || echo false)" "${(j:,:)results}" "$why" "$facts"
+  } >.ci/runs/$stamp.json
+  echo "run: .ci/runs/$stamp.json"
+}
+
 # the run's exit: 1 when a step failed, and 3 when none did and something was postponed
 verdict() {
   if ((failed)); then return 1; fi

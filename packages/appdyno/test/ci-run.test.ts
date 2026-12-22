@@ -118,3 +118,67 @@ describe('a quick check before a commit', () => {
     expect(runs).toBeLessThan(text.indexOf('\nvariable=""\n'));
   });
 });
+
+/** git as the end of a run asks it: this commit, its short name, and a tree as committed. */
+const GIT = `case "$*" in
+  "rev-parse --short HEAD") echo 1234567 ;;
+  "rev-parse HEAD") echo 1234567890abcdef ;;
+esac`;
+/** The record keep_record writes with ci.sh's own as given, git answered, in a folder of its own. */
+const recorded = (own: string) => {
+  const cwd = mkdtempSync(join(tmpdir(), 'appdyno-record-'));
+  const r = lib(
+    [
+      'stamp=T began=1234567890abcdef clean=true serial= nightly=0 facts=null stopped=',
+      `results=('{"step":"lint","exit":1,"seconds":3}') waits=()`,
+      own,
+      'mkdir -p .ci/runs',
+      'keep_record',
+    ].join('\n'),
+    { PATH: `${toolsOf({ git: GIT })}:${BARE.PATH}` },
+    cwd,
+  );
+  return {
+    ...r,
+    record: JSON.parse(readFileSync(join(cwd, '.ci/runs/T.json'), 'utf8')) as unknown,
+  };
+};
+
+describe("a release's sweep after a check before the devices failed", () => {
+  it('stops before its device suites, and says why', () => {
+    const asked = (own: string) => lib(`${own}\ngates_failed && print -r -- "stopped: $stopped"`);
+    const stop = asked('evidence=1 failed=1 stopped=');
+    expect(stop.status).toBe(0);
+    expect(stop.stdout).toBe('stopped: a step before the devices failed\n');
+    expect(stop.stderr).toContain(
+      "a step before the devices failed, and a release's sweep stops here, before its device suites",
+    );
+    for (const own of ['evidence=0 failed=1 stopped=', 'evidence=1 failed=0 stopped='])
+      expect([own, asked(own).status, asked(own).stderr]).toEqual([own, 1, '']);
+  });
+
+  it('keeps its record with why it stopped, ends 1, and writes nothing into the evidence', () => {
+    const text = ciText();
+    const stop = text.indexOf('\nif gates_failed; then\n  keep_record\n  exit 1\nfi\n');
+    // after the last check, before anything a device is asked
+    expect(stop).toBeGreaterThan(text.indexOf('step runner-core '));
+    expect(stop).toBeLessThan(text.indexOf('\ninstall_fixture() {'));
+    // the evidence is written after the run's last record alone
+    expect(text.indexOf('release-evidence.mjs add ')).toBeGreaterThan(
+      text.lastIndexOf('\nkeep_record\n'),
+    );
+    const { record } = recorded("stopped='a step before the devices failed'");
+    expect(record).toEqual({
+      stamp: 'T',
+      commit: '1234567',
+      head: '1234567890abcdef',
+      clean: true,
+      device: '',
+      nightly: false,
+      steps: [{ step: 'lint', exit: 1, seconds: 3 }],
+      stopped: 'a step before the devices failed',
+      facts: null,
+    });
+    expect(recorded('').record).toMatchObject({ stopped: null });
+  });
+});
