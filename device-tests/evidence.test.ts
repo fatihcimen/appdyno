@@ -263,7 +263,7 @@ for (const { platform, serial, provider } of targets)
       const SECRET = 'gizli-kod-9911';
       const PASSWORD = 'p4ss-w0rd-7788';
 
-      it('is one folder with the steps, a screen and an image after each, and hides secrets', async () => {
+      it('is one folder with the steps, a screen and an image after each, and hides secrets', async (ctx) => {
         const folder = file('report');
         await h.ok('record_session', { kind: 'report', action: 'start', dir: folder });
         // the query makes the link a new intent: one equal to the task's root only brings the task to front
@@ -314,7 +314,9 @@ for (const { platform, serial, provider } of targets)
 
         // the video is in the folder, and plays
         const video = /<video controls src="([^"]+)"/.exec(html)?.[1];
-        if (noRecorder) return;
+        // skipped as the record cases are, once all the rest is checked: a phone with no recorder has no video to play
+        if (noRecorder)
+          return ctx.skip('this phone records no video, so the report has none to check');
         assert(video);
         assertPlayable(join(folder, video), 0.05);
       }, 240_000);
