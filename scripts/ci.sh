@@ -165,6 +165,7 @@ results=()
 failed=0
 postponed=0
 sweeping=0
+waits=()
 stopped=""
 gated=()
 ran() { # report name, test files…: exit 3 for a run that skipped all it holds, which vitest calls a pass
