@@ -15,7 +15,10 @@ subscribe('appdyno.agent.lost', (m) => {
   else lost.push(m);
 });
 
-/** This test ends an agent on purpose: the next one found gone is what it did, however late that is found. */
+/**
+ * This test ends an agent on purpose: the next one found gone before it ends is what it did. A stop of this process's
+ * own (`stopAgent`) is no loss, and is heard as none: it needs no word here.
+ */
 export const agentMayGo = () => {
   meant++;
 };
@@ -26,5 +29,7 @@ export const takeAgentsLost = () => lost.splice(0).length;
 afterEach(() => {
   const gone = lost;
   lost = [];
+  // a test's word it did not use goes with it: kept, it would hide the next real loss in the file
+  meant = 0;
   expect(gone, 'an agent stopped and a retry hid it').toEqual([]);
 });

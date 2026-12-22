@@ -2,7 +2,6 @@ import { execFileSync } from 'node:child_process';
 import { beforeAll, describe, expect, it, onTestFinished } from 'vitest';
 import { Adb, androidProvider, LANGUAGE_AT_START, simulatorProvider } from './workspace.js';
 import { opsOn, type Call } from './helpers.js';
-import { agentMayGo } from './one-agent.js';
 import { untilWithin } from './until.js';
 
 /**
@@ -104,8 +103,8 @@ describe.skipIf(!EMULATOR)('conditions on an emulator', () => {
     const { device } = await ctx.session();
     await device.setOrientation(1);
     expect(lock()).toEqual(['0', '1']);
-    // at once, as a phone's session end takes the agent off: no release, which waits 2 s for a host to come back
-    agentMayGo();
+    // at once, as a phone's session end takes the agent off: no release, which waits 2 s for a host to come back. A
+    // stop of this process's own is no loss, and is heard as none
     await device.stopAgent();
     await until('the rotation back', () => lock().join() === was.join());
   });
