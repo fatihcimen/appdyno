@@ -133,7 +133,8 @@ describe.runIf(base)('the pool in the hub', () => {
     const made = poolDevices().map((d) => d.serial);
     for (const serial of made)
       for (const step of ['shutdown', 'delete'])
-        spawnSync('xcrun', ['simctl', step, serial], { stdio: 'ignore' });
+        // in its time: a sync wait holds the event loop, and the hook's timeout with it
+        spawnSync('xcrun', ['simctl', step, serial], { stdio: 'ignore', timeout: 50_000 });
     changePool((ds) => ds.filter((d) => !made.includes(d.serial)));
     rmSync(root, { recursive: true, force: true });
   }, 120_000);

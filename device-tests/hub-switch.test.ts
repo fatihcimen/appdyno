@@ -4,7 +4,7 @@ import { cpus, loadavg, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { viewerBinary, ViewerProcess, type ViewerMessage } from '../packages/core/src/index.js';
-import { simulatorProvider } from '../packages/driver-apple/src/index.js';
+import { Simctl, simulatorProvider } from '../packages/driver-apple/src/index.js';
 import { DEFAULT_POLICY, ServerContext } from '../packages/ops/src/index.js';
 import { runHub } from '../packages/hub/src/index.js';
 import { liveMirror } from '../packages/ops/src/mirror-state.js';
@@ -30,13 +30,34 @@ const AGAIN_MS = 100;
 const POKE_MS = 1_000;
 /** Past the 5 s a stream left before its picture waits for its stage's goodbye. */
 const STANDS_MS = 12_000;
+/**
+ * A quick simctl answer, as a list or a look: execFileSync's wait holds the event loop, and with it every timeout of
+ * vitest's and each `until`'s, so one that never came held the sweep for good. Past this it is an error.
+ */
+const ASK_MS = 30_000;
 const until = untilWithin(30_000);
+const sims = new Simctl();
 const booted = (id: string) =>
-  execFileSync('xcrun', ['simctl', 'list', 'devices', 'booted'], { encoding: 'utf8' }).includes(id);
+  execFileSync('xcrun', ['simctl', 'list', 'devices', 'booted'], {
+    encoding: 'utf8',
+    timeout: ASK_MS,
+  }).includes(id);
+/** Booted and done booting within BOOT_MS, as READY_MS counts it, else failed by the simulator's name. */
+const boot = async (id: string) => {
+  const end = Date.now() + BOOT_MS;
+  try {
+    await sims.exec(['boot', id], BOOT_MS);
+    await sims.exec(['bootstatus', id, '-b'], Math.max(end - Date.now(), 1_000));
+  } catch (e) {
+    throw new Error(`${id} not booted: ${e instanceof Error ? e.message : String(e)}`, {
+      cause: e,
+    });
+  }
+};
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const load = () => `host load ${(loadavg()[0] ?? 0).toFixed(1)} on ${String(cpus().length)} cores`;
 const simctl = (...args: string[]) =>
-  execFileSync('xcrun', ['simctl', ...args], { encoding: 'utf8' }).trim();
+  execFileSync('xcrun', ['simctl', ...args], { encoding: 'utf8', timeout: ASK_MS }).trim();
 /** How bright a picture is, 0 to 255: sips makes it 8 by 8 pixels of BMP, which holds its bytes as they are. */
 const brightness = (png: string) => {
   const bmp = `${png}.bmp`;
@@ -118,8 +139,7 @@ describe.runIf(ids.every(Boolean) && ids[0] !== ids[1])(
       for (const id of ids)
         if (!booted(id)) {
           bootedHere.push(id);
-          execFileSync('xcrun', ['simctl', 'boot', id]);
-          execFileSync('xcrun', ['simctl', 'bootstatus', id, '-b'], { stdio: 'ignore' });
+          await boot(id);
         }
       link = new ViewerProcess(await viewerBinary(), ['--hub', '--behind', '--appearance', 'dark']);
       link.onMessage((m) => told.push({ ...m, at: Date.now() }));
@@ -150,7 +170,8 @@ describe.runIf(ids.every(Boolean) && ids[0] !== ids[1])(
       // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- unset where beforeAll failed
       link?.kill();
       await done;
-      for (const id of bootedHere) execFileSync('xcrun', ['simctl', 'shutdown', id]);
+      // Simctl's own, each step of it bounded in time
+      for (const id of bootedHere) await sims.shutdown(id);
     }, BOOT_MS);
 
     it("shows a device's first choice within its time", async () => {

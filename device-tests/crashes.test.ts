@@ -32,6 +32,8 @@ const APP = 'dev.appdyno.fixture';
 const ANDROID = process.env.APPDYNO_ANDROID_SERIAL ?? '';
 const SIMULATOR = process.env.APPDYNO_IOS_UDID ?? '';
 const RELEASE = process.env.APPDYNO_IOS_RELEASE_BUILD;
+/** An install in a hook, inside the hook's 180 s with the rest of it. */
+const INSTALL_MS = 120_000;
 const LIBS = join(
   import.meta.dirname,
   '../android/fixture/build/intermediates/merged_native_libs/debug/mergeDebugNativeLibs/out/lib',
@@ -122,7 +124,10 @@ describe.skipIf(!SIMULATOR || !RELEASE)('a crash on a simulator', () => {
   beforeAll(() => {
     expect(existsSync(join(build, 'FixtureRelease.app.dSYM'))).toBe(true);
     keepSimulatorCrashReports();
-    execFileSync('xcrun', ['simctl', 'install', SIMULATOR, join(build, 'FixtureRelease.app')]);
+    // in its time, as each install here: a sync wait holds the event loop, and the hook's timeout with it
+    execFileSync('xcrun', ['simctl', 'install', SIMULATOR, join(build, 'FixtureRelease.app')], {
+      timeout: INSTALL_MS,
+    });
     // a real dSYM of another binary: what a stale one looks like
     const source = join(dir, 'other.c');
     writeFileSync(source, 'int main(void) { return 0; }\n');
@@ -135,7 +140,7 @@ describe.skipIf(!SIMULATOR || !RELEASE)('a crash on a simulator', () => {
   });
   afterAll(() => {
     if (existsSync(SIM_FIXTURE))
-      execFileSync('xcrun', ['simctl', 'install', SIMULATOR, SIM_FIXTURE]);
+      execFileSync('xcrun', ['simctl', 'install', SIMULATOR, SIM_FIXTURE], { timeout: INSTALL_MS });
   });
 
   it('finds a crash, and only the dSYM with its UUID names the function', async () => {

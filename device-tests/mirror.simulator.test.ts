@@ -204,7 +204,8 @@ describe.runIf(udid && process.env.APPDYNO_MIRROR_RESTART === '1')(
       await session.start();
       try {
         await until('picture', () => session.status.state === 'live');
-        execFileSync('xcrun', ['simctl', 'shutdown', udid]);
+        // bounded as the boot below is: execFileSync's wait holds the event loop, and vitest's timeout with it
+        execFileSync('xcrun', ['simctl', 'shutdown', udid], { timeout: 120_000 });
         await until(
           'its need',
           () => session.status.state === 'waiting' && session.status.need === 'simulator-off',

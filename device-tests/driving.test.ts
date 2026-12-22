@@ -382,8 +382,10 @@ describe.skipIf(!android)('driving on Android', () => {
       back = true;
       expect(ok(await h.call('manage_app', { action: 'state' })).data.state).toBe('stopped');
     } finally {
-      // the rest of the file drives the fixture: one this case left out goes back, granted as the sweep installs it
-      if (!back) execFileSync('adb', ['-s', android, 'install', '-r', '-g', apk]);
+      // the rest of the file drives the fixture: one this case left out goes back, granted as the sweep installs it,
+      // in its time, as a phone that asks a person to allow the install would hold the sweep for good
+      if (!back)
+        execFileSync('adb', ['-s', android, 'install', '-r', '-g', apk], { timeout: 120_000 });
     }
     expect((await h.call('manage_app', { action: 'install', path: '/tmp/none.apk' })).error).toBe(
       true,
