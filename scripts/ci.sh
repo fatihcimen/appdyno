@@ -161,6 +161,7 @@ results=()
 failed=0
 postponed=0
 sweeping=0
+stopped=""
 gated=()
 ran() { # report name, test files…: exit 3 for a run that skipped all it holds, which vitest calls a pass
   local report=.ci/logs/$stamp-$1.json
@@ -191,6 +192,10 @@ if [[ -z $smoke && -z $rerun && -z $gate_run ]]; then
   if [[ -d $xcode ]]; then
     step runner-core env DEVELOPER_DIR=$xcode zsh -c 'cd ios/RunnerCore && swift test -j 2'
   fi
+fi
+if gates_failed; then
+  keep_record
+  exit 1
 fi
 
 # the fixture, then the other apps named after the serial: the push fixture push.test.ts sends to, which the Android
@@ -274,13 +279,7 @@ if [[ -n $all_on ]]; then
   fi
 fi
 
-[[ $(git rev-parse HEAD) == $began ]] && git diff --quiet HEAD -- . ':!docs/reference/evidence' || clean=false
-{
-  printf '{"stamp":"%s","commit":"%s","head":"%s","clean":%s,"device":"%s","nightly":%s,"steps":[%s],"facts":%s}\n' \
-    "$stamp" "$(git rev-parse --short HEAD)" "$began" "$clean" "$serial" \
-    "$( ((nightly)) && echo true || echo false)" "${(j:,:)results}" "$facts"
-} >.ci/runs/$stamp.json
-echo "run: .ci/runs/$stamp.json"
+keep_record
 # what ran, passed or not, as a release is checked against it
 if ((evidence)); then
   if [[ -n $rerun ]]; then

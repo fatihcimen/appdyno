@@ -251,8 +251,10 @@ describe('ci.sh', () => {
     expect(facts).toBeGreaterThan(text.indexOf('\n  preflight $variable $all_on $$ || exit 2\n'));
     expect(facts).toBeGreaterThan(text.indexOf('\nmkdir -p .ci/runs .ci/logs\n'));
     expect(facts).toBeLessThan(text.indexOf('\n  step install '));
-    expect(text).toContain('"steps":[%s],"facts":%s}');
-    expect(text).toContain('"${(j:,:)results}" "$facts"\n');
+    // in the record ci-lib.sh's keep_record writes
+    const kept = readFileSync(join(root, 'scripts/ci-lib.sh'), 'utf8');
+    expect(kept).toContain('"steps":[%s],"stopped":%s,"facts":%s}');
+    expect(kept).toContain('"${(j:,:)results}" "$why" "$facts"\n');
   });
 
   it('runs the steps before the devices once a commit, and none of them for a suite run again alone', () => {
@@ -265,7 +267,9 @@ describe('ci.sh', () => {
       '\nif [[ -z $smoke && -z $rerun && -z $gate_run ]]; then\n  step install ',
     );
     // a later sweep takes a run's gates by its whole commit and its tree as committed, which its record says
-    expect(text).toContain('{"stamp":"%s","commit":"%s","head":"%s","clean":%s,');
+    expect(readFileSync(join(root, 'scripts/ci-lib.sh'), 'utf8')).toContain(
+      '{"stamp":"%s","commit":"%s","head":"%s","clean":%s,',
+    );
   });
 
   it('runs one suite again only into the evidence of a sweep, and asks whether it may before it runs anything', () => {
