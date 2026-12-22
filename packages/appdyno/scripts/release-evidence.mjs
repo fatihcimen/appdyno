@@ -9,7 +9,8 @@
 //   node packages/appdyno/scripts/release-evidence.mjs facts <id>
 //     the device's model and OS as JSON, which ci.sh keeps in a sweep's record before its first step
 //   node packages/appdyno/scripts/release-evidence.mjs add <run.json> <id> <commit> [<gate.json>]
-//     that run's sweep and soak, in place of the same device's, with the run whose gates it took
+//     that run's sweep and soak, in place of the same device's, with the run whose gates it took: exit 1 with what the
+//     check would refuse of it, which is kept all the same
 //   node packages/appdyno/scripts/release-evidence.mjs rerun <suite> <id> <commit> [<run.json> [<gate.json>]]
 //     exit 2 where that suite, or `soak`, may not be run again; with a run, its result beside the sweep's own
 //   node packages/appdyno/scripts/release-evidence.mjs regate
@@ -39,6 +40,7 @@ import {
   problems,
   rerunRefusal,
   runOf,
+  runProblems,
   withRerun,
 } from './release-evidence-rules.mjs';
 
@@ -146,12 +148,22 @@ function ranOn(recordFile, serial) {
   );
 }
 
+/**
+ * The suites a release needs of a kind of device, by the names a sweep's steps give them: an iPhone's are not held.
+ * @param {string} kind
+ */
+const expectedOf = (kind) =>
+  NEEDED.includes(kind)
+    ? suitesOf(kind).map((f) => f.replace(/^device-tests\/|\.test\.ts$/g, ''))
+    : [];
+
 /** @param {string | undefined} gateFile */
 const gateIn = (gateFile) =>
   gateFile ? gateOf(/** @type {RunRecord} */ (read(gateFile))) : undefined;
 
 /**
- * This run's sweep and soak, into this version's evidence, with the run whose gates it took where it ran none.
+ * This run's sweep and soak, into this version's evidence, with the run whose gates it took where it ran none, and what
+ * the check of a tag will refuse of it, said now: it is kept all the same, for a rerun to mend.
  * @param {string} recordFile
  * @param {string} serial
  * @param {string} commit
@@ -175,7 +187,9 @@ function add(recordFile, serial, commit, gateFile) {
     );
   written(e);
   console.log(`${FOLDER}/${version}.json: ${run.device}, ${String(run.suites.length)} suites`);
-  return 0;
+  const said = runProblems(run, since, Date.now(), expectedOf(run.kind));
+  for (const line of said) console.error(`release evidence: ${run.device}: ${line}`);
+  return said.length ? 1 : 0;
 }
 
 /**
@@ -242,12 +256,7 @@ function check(version) {
     version,
     now: Date.now(),
     since: sinceTo(git('rev-parse', 'HEAD')),
-    expected: Object.fromEntries(
-      NEEDED.map((kind) => [
-        kind,
-        suitesOf(kind).map((f) => f.replace(/^device-tests\/|\.test\.ts$/g, '')),
-      ]),
-    ),
+    expected: Object.fromEntries(NEEDED.map((kind) => [kind, expectedOf(kind)])),
   });
   if (e) {
     const text = page(e);

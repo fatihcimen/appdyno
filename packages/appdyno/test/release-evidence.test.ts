@@ -560,18 +560,16 @@ describe('the command, in a repository of its own', () => {
     );
   });
 
+  const PASSED = { numPassedTests: 7, numFailedTests: 0, numPendingTests: 1, testResults: [] };
   /** A run's record as ci.sh leaves it, with its suite's report and its soak's file: the record's path. */
-  const ranOn = (r: ReturnType<typeof repoOf>) => {
+  const ranOn = (r: ReturnType<typeof repoOf>, report: Sweep['reports'][string] = PASSED) => {
     const stamp = stampOf(Date.now() - 3_600_000);
     const steps = [...GATES, 'fixture-install', 'android.test', 'soak-fixture', 'soak'];
     r.write(
       '.ci/runs/run.json',
       JSON.stringify({ stamp, steps: steps.map((step) => ({ step, exit: 0, seconds: 2 })) }),
     );
-    r.write(
-      `.ci/logs/${stamp}-android.test.json`,
-      JSON.stringify({ numPassedTests: 7, numFailedTests: 0, numPendingTests: 1, testResults: [] }),
-    );
+    r.write(`.ci/logs/${stamp}-android.test.json`, JSON.stringify(report));
     r.write(`.ci/logs/${stamp}-soak/soak.json`, JSON.stringify(soakFile()));
     r.write(`.ci/logs/${stamp}-soak/soak-mcp.json`, JSON.stringify(mcpFile()));
     return '.ci/runs/run.json';
@@ -611,6 +609,36 @@ describe('the command, in a repository of its own', () => {
     expect([check.status, check.stderr]).toEqual([
       1,
       'release evidence: no sweep of a simulator\n',
+    ]);
+  });
+
+  it('says as it adds a sweep what the check will refuse of it, and keeps it for a rerun to mend', () => {
+    const r = repoOf({ adb: ADB });
+    const nothing = { ...PASSED, numPassedTests: 0, numPendingTests: 4 };
+    const add = r.run('add', ranOn(r, nothing), 'emulator-5554', r.first);
+    expect([add.status, add.stdout, add.stderr]).toEqual([
+      1,
+      `${FILE}: sdk_gphone64_arm64 emulator, 1 suites\n`,
+      'release evidence: sdk_gphone64_arm64 emulator: android ran nothing, 4 skipped: here only flutter, fold, mirror.window.android may\n',
+    ]);
+    expect(JSON.parse(readFileSync(join(r.dir, FILE), 'utf8'))).toMatchObject({
+      commit: r.first,
+      runs: [{ suites: [{ file: 'android', passed: 0, skipped: 4 }] }],
+    });
+    const busy = {
+      ...PASSED,
+      testResults: [
+        {
+          assertionResults: [
+            { status: 'skipped', fullName: 'scrolls', meta: { notJudged: 'the host was busy' } },
+          ],
+        },
+      ],
+    };
+    const judged = r.run('add', ranOn(r, busy), 'emulator-5554', r.first);
+    expect([judged.status, judged.stderr]).toEqual([
+      1,
+      'release evidence: sdk_gphone64_arm64 emulator: android judged nothing of scrolls: the host was busy\n',
     ]);
   });
 

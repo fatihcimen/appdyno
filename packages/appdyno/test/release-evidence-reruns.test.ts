@@ -592,7 +592,12 @@ describe('the command, of gates run once and a suite run again', () => {
       'emulator-5554',
       r.first,
     );
-    expect([add.status, add.stderr]).toEqual([0, '']);
+    // kept, and said at once to lack its soak, as the check would say it
+    const lacks = (p: string) => `release evidence: ${EMULATOR.device}: ${p}\n`;
+    expect([add.status, add.stderr]).toEqual([
+      1,
+      lacks('no soak') + lacks("no MCP soak: the soak's step ran no 20 minutes of one server"),
+    ]);
     expect(kept(r).runs).toMatchObject([{ device: EMULATOR.device, os: EMULATOR.os }]);
     // booted again, it answers
     const live = `#!/bin/sh\n${ADB}\n`;
