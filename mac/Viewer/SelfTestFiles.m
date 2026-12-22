@@ -364,7 +364,8 @@ void MVCheckKeyboard(void) {
   MVPump(0.8);
   MVTapEmits(nil);
   NSArray *did = [sent valueForKey:@"op"];
-  MVCheck(@"input: a click or a right click that asserts reaches no device", did.count && [[NSSet setWithArray:did] isEqual:[NSSet setWithObject:@"pick"]], [did componentsJoinedByString:@", "]);
+  // each button's pick, both: one of them alone passed where the other did nothing at all
+  MVCheck(@"input: a click or a right click that asserts reaches no device", [did isEqual:(@[@"pick", @"pick"])] && [[sent valueForKey:@"as"] isEqual:(@[@"assert", @"assert"])], [did componentsJoinedByString:@", "]);
   screen.clickDoes = nil;
   screen.inputOn = NO;
   MVCheck(@"input: a click that asserts an element says so beside the state, and the pointer is a crosshair, then not allowed where a window takes no input", [picks hasSuffix:@" · Click asserts an element"] && picking == NSCursor.crosshairCursor && screen.shownCursor == NSCursor.operationNotAllowedCursor && [opened.line.stringValue hasSuffix:@" · View only"], picks);
