@@ -64,8 +64,8 @@ describe.skipIf(!serial)('start info', () => {
     await costs();
     const plain = await onCreate();
     await costs(COST_MS);
-    const slow = await onCreate();
-    await costs();
+    // taken off however the reads end: the starts of the cases after it would carry it
+    const slow = await onCreate().finally(() => costs());
     console.log('oncreate_to_first_frame', plain, slow);
     // an emulator's own start work runs alongside a sleep, which shows only in part there (docs/reference/perf-evidence.md)
     if (serial.startsWith('emulator-')) expect(slow).toBeGreaterThan(plain + COST_MS * 0.3);

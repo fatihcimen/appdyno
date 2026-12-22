@@ -124,11 +124,15 @@ describe.skipIf(!serial)("Android against Play's definitions", () => {
 
   it("a slow start would count by the day's longest, and still does once it is fast again", async () => {
     await costs('startup_ms', 5_200);
-    const slow = await t.call('measure_performance', { metric: 'launch', repeats: 1 });
-    console.log(slow.text);
-    expect(slow.text).toContain('this session would count as a slow cold start');
-    expect(slow.data.excessive).toBe(true);
-    await costs('startup_ms');
+    try {
+      const slow = await t.call('measure_performance', { metric: 'launch', repeats: 1 });
+      console.log(slow.text);
+      expect(slow.text).toContain('this session would count as a slow cold start');
+      expect(slow.data.excessive).toBe(true);
+    } finally {
+      // a start left slow would slow every launch after it in the file
+      await costs('startup_ms');
+    }
     const fast = await t.call('measure_performance', { metric: 'launch', repeats: 1 });
     console.log(fast.text);
     expect(fast.data.medianMs).toBeLessThan(5_000);
