@@ -329,9 +329,11 @@ describe.skipIf(!EMULATOR)('conditions on an emulator', () => {
 
 describe.skipIf(!SIMULATOR)('conditions on a simulator', () => {
   let call: Call;
+  let ctx: ReturnType<typeof opsOn>['ctx'];
   beforeAll(() => {
     const o = opsOn(simulatorProvider(), SIMULATOR, APP);
     call = o.call;
+    ctx = o.ctx;
     return async () => {
       await o.ctx.end();
       o.ctx.close();
@@ -354,6 +356,16 @@ describe.skipIf(!SIMULATOR)('conditions on a simulator', () => {
   });
 
   it('answers a prompt for a face', async () => {
+    // from none enrolled, where devicectl reads it (Xcode 27): a face found enrolled is kept as found, and its restore
+    // would prove nothing. One taken off here goes back on after; an Xcode before it enrols by what nothing reads back
+    const { settings } = (await ctx.session()).device;
+    const had = await settings.get('enrolment').catch(() => undefined);
+    if (had === 'on') {
+      await settings.set('enrolment', 'off');
+      onTestFinished(async () => {
+        await settings.set('enrolment', 'on');
+      });
+    }
     await set(call, 'biometric', 'enroll');
     await call('open_link', { url: 'appdyno-fixture://open/biometric' });
     await call('tap_screen', { selector: { id: 'authenticate' } });
@@ -371,7 +383,8 @@ describe.skipIf(!SIMULATOR)('conditions on a simulator', () => {
     expect(await result(call, 'Authenticated')).toBe(true);
     // Xcode 27 enrols by devicectl, written down: restore takes off what was enrolled here, and nothing else
     const back = await call('set_device', { name: 'restore' });
-    expect(back.text).toMatch(/^(nothing was changed|restored enrolment: off)$/);
+    expect(back.text).toBe(had === undefined ? 'nothing was changed' : 'restored enrolment: off');
+    if (had !== undefined) expect(await settings.get('enrolment')).toBe('off');
   });
 
   it('holds one app in a language for its launches, or with app "" the whole simulator', async () => {

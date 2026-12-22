@@ -1,4 +1,4 @@
-import { assert, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { assert, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { spawn } from 'node:child_process';
 import { IosSimulatorDevice, Simctl, buildScreen, stoppable, type Screen } from './workspace.js';
 import { PROTOCOL, type Tree } from '@appdyno/protocol';
@@ -156,6 +156,15 @@ describe.skipIf(!udid)('ios runner on a simulator', () => {
   });
 
   it('says a Face ID sheet as a read does, which brings the runner an app not in front needs', async () => {
+    // a face enrolled here goes again where the simulator had none: settings.test.ts then proves restore takes its own
+    // off, where one left on here has it find the face there and change nothing. Unread before Xcode 27: nothing to undo
+    const had = await d.settings.get('enrolment').catch(() => undefined);
+    onTestFinished(async () => {
+      if (had !== 'off') return;
+      // the app's sheet first, which a change of enrolment under it would answer
+      await d.terminate(APP);
+      await d.settings.set('enrolment', 'off');
+    });
     await d.events.biometric('enroll');
     await home();
     await d.openUrl('appdyno-fixture://open/biometric', APP);
