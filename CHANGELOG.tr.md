@@ -10,6 +10,7 @@
 - `has` ile `capture_network` `check`, kayıtlı bir gövde ya da yakalamanın günlüğü okunamazsa artık başarısız oluyor. Önceden gövde boş sayılıyordu; bir token'ın hiç gönderilmediğini sınayan bir denetim, gövde okunmadan geçebiliyordu.
 - Bir yakalamayı HAR olarak kaydetmek ve `has` ile `read` ya da `check`, yakalamanın günlüğünü artık her istek için değil, bir kez okuyor. Probe ya da appdyno'nun proxy'siyle yapılan uzun bir yakalama bunları artık yavaşlatmıyor.
 - Yavaş bir listeleme yenisinden sonra bittiğinde hub'ın kenar çubuğu artık eski cihaz listesine dönmüyor. Bu arada takılan ya da oluşturulan cihaz listede kalıyor.
+- Android ajanını aynı anda başlatan iki appdyno süreci artık birbirinin ajanını değiştirmiyor. İkincisi birincisini bekliyor ve onun ajanını kullanıyor.
 
 ## 1.6.1 - 2026-12-20
 
