@@ -53,6 +53,8 @@ describe.skipIf(!udid)("a web view's requests on a simulator", () => {
     };
     return async () => {
       await call('capture_network', { action: 'stop' });
+      // the session's end takes back a CA a failed case left trusted, which a close alone keeps on the simulator
+      await ctx.end();
       ctx.close();
       close();
     };
@@ -90,6 +92,8 @@ describe.skipIf(!udid)("a web view's requests on a simulator", () => {
       // the fixture keeps App Transport Security: WebKit's own check refuses a CA the simulator does not trust
       await fetchFromWeb(`https://refused.test/before/${go}`);
       const refused = await lineOf('CONNECT https://refused.test');
+      // judged before the CA is trusted: a refusal that is not there leaves nothing to take back
+      expect(refused).toContain("the app did not accept appdyno's certificate");
       const trusted = await inCall({ ask: () => Promise.resolve(true) }, () =>
         call('set_device', { name: 'certificate', value: 'appdyno' }),
       );
@@ -100,7 +104,6 @@ describe.skipIf(!udid)("a web view's requests on a simulator", () => {
       out(
         `web ${go}: untrusted ${refused.trim()}; trusted ${line.trim()}; the server got ${got.slice(before).join(', ')}`,
       );
-      expect(refused).toContain("the app did not accept appdyno's certificate");
       expect(line).toMatch(/GET \/from-web\/\d+ 200 .*\[sent to 127\.0\.0\.1:\d+\]/);
       expect(got.slice(before)).toContain(`GET /from-web/${go}`);
       const id = Number(/^\s*(\d+) GET/.exec(line)?.[1]);
