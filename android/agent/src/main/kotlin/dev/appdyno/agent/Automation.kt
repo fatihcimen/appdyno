@@ -120,7 +120,7 @@ class Automation private constructor(private val looper: Looper) {
         } else if (beforeTurn == null) {
             val was = rotation()
             beforeTurn = was
-            val back = SettingsScript.restoreTurn(ROTATION.zip(was))
+            val back = SettingsScript.undoTurn(ROTATION.zip(was))
             turnWatch = ProcessBuilder("sh", "-c", SettingsScript.watch(android.os.Process.myPid(), back)).start()
         }
     }
@@ -138,10 +138,14 @@ class Automation private constructor(private val looper: Looper) {
         // the system puts back the rotation it found when the automation last connected, which may be a turn: a turn a
         // host wrote down stays, and that host puts it back; any other goes back to how it was before, as a person's turn
         // in a window does
-        val turn = if (keepTurn) rotation() else beforeTurn
+        val after = if (keepTurn) {
+            SettingsScript.restoreTurn(ROTATION.zip(rotation()))
+        } else {
+            beforeTurn?.let { SettingsScript.undoTurn(ROTATION.zip(it)) }
+        }
         forgetTurn()
         conn?.let { unreleased.keep(ua to it) }
-        if (turn != null) sh("sh", "-c", SettingsScript.restoreTurn(ROTATION.zip(turn)))
+        if (after != null) sh("sh", "-c", after)
     }
 
     /** Lets go of a connection: true once the system holds nothing of it. */

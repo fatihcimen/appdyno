@@ -66,6 +66,7 @@ appdyno 1.6.1 makes a check fail where it should: a check of a HAR file counts w
 - With **Copy** or **Assert** chosen in Steps, a right click now does the same as a click. It pressed and held on the device, and a recording took it as a step.
 - The Device pane says what value a changed setting goes back to, as in "Text Size, was 100%".
 - A screen that already stood in the direction asked for is no longer listed as changed. Giving a simulator the `orientation` it had left one more thing to put back, in the Device pane and for `restore`.
+- An Android screen a person keeps locked stays upright once appdyno has put a turn back. Where the home screen was in front, as after a flow whose teardown stops the app, Android 14 and later turned the screen to landscape again as the next app opened, though `restore` had read the setting as put back.
 - The performance gate says when a small change passed on too few samples or under load.
 - Results in the Performance pane say how many samples a past measure is of and whether its Mac or device was loaded.
 - A fault sweep knows an error screen in Turkish, or by the id of its line or button, and no longer takes words the screen always had for one.

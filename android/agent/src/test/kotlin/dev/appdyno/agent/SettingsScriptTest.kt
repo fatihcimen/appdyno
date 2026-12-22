@@ -33,6 +33,38 @@ class SettingsScriptTest {
         assertEquals("settings put system user_rotation 1; settings put system accelerometer_rotation 0", script)
     }
 
+    /** Runs a script as the device's shell would, each of its commands a stand-in that says what was asked of it. */
+    private fun ran(script: String, front: String, sdk: Int = 37): List<String> {
+        val fakes = """
+            getprop() { echo $sdk; }
+            dumpsys() { echo "  mFocusedApp=ActivityRecord{202050692 u0 $front t13068}"; }
+            cmd() { echo priority=0; echo com.oem.home/.Launcher; }
+            settings() { echo "settings ${'$'}*" >&3; }
+            am() { echo "am ${'$'}1" >&3; }
+            input() { echo "input ${'$'}*" >&3; }
+        """.trimIndent()
+        val p = ProcessBuilder("sh", "-c", "exec 3>&1\n$fakes\n$script").start()
+        val out = p.inputStream.bufferedReader().readLines()
+        p.waitFor()
+        return out
+    }
+
+    @Test
+    fun aLockedTurnUndoneUnderTheHomeScreenLeavesItForAMoment() {
+        val back = SettingsScript.undoTurn(listOf("user_rotation" to "0", "accelerometer_rotation" to "0"))
+        val puts = listOf("settings put system user_rotation 0", "settings put system accelerometer_rotation 0")
+        val left = listOf("settings put system accelerometer_rotation 1", "am start")
+        assertEquals(left + puts + "input keyevent HOME", ran(back, "com.oem.home/.Launcher"))
+        assertEquals(puts, ran(back, "dev.appdyno.fixture/.ListActivity"))
+        assertEquals(puts, ran(back, "com.oem.home/.Launcher", sdk = 33))
+    }
+
+    @Test
+    fun aTurnUndoneToTheSensorIsPutBackAsBefore() {
+        val turn = listOf("user_rotation" to "0", "accelerometer_rotation" to "1")
+        assertEquals(SettingsScript.restoreTurn(turn), SettingsScript.undoTurn(turn))
+    }
+
     @Test
     fun anythingButANumberIsLeftAlone() {
         assertEquals("true", SettingsScript.restore("global", listOf("a" to "1; reboot")))
