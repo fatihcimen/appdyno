@@ -3,6 +3,8 @@
 # its JSON history and a regression gate. Each step's exit code and time go to .ci/runs/<stamp>.json.
 #
 #   scripts/ci.sh                         unit gates only (format, lint, native lint, typecheck, unit, agent unit, build)
+#   scripts/ci.sh --quick                 before a commit, in minutes: format, lint, typecheck and the rule tests, its
+#                                           record in .ci/quick, which no sweep takes for this commit's gates
 #   scripts/ci.sh --device emulator-5580  + install the fixture, device suites (contract, stdio, perf)
 #   scripts/ci.sh --device … --nightly    + latency suite into .ci/history.jsonl, gate against recent runs
 #   scripts/ci.sh --ios <simulator id>    + the iOS runner build and the simulator suites (contract, perf, stdio)
@@ -40,9 +42,14 @@ evidence=0
 rerun=""
 gate_run=""
 smoke=""
+quick=0
 facts=null
 while (($#)); do
   case $1 in
+    --quick)
+      quick=1
+      shift
+      ;;
     --device)
       serial=$2
       shift 2
@@ -81,6 +88,11 @@ while (($#)); do
       ;;
   esac
 done
+# what a commit is checked by before it is made: no device, no sweep and no evidence go with it
+if ((quick)) && [[ -n $serial$ios$iphone$all_on$smoke$rerun ]] || ((quick && (evidence || nightly))); then
+  echo "--quick goes alone: it checks the format, the lint, the types and the rule tests, with no device and no evidence" >&2
+  exit 2
+fi
 if [[ -n $iphone && -z ${APPDYNO_IPHONE_FIXTURE_APP:-} ]]; then
   echo "--iphone needs APPDYNO_IPHONE_FIXTURE_APP: with no fixture its measures skip, and the step reads ok" >&2
   exit 2
@@ -96,6 +108,10 @@ mx=()
 if [[ -n $rerun ]] && ((! evidence)); then
   echo "--rerun goes with --release-evidence --all-on <serial>: it runs again one suite of that device's sweep" >&2
   exit 2
+fi
+if ((quick)); then
+  quick_checks
+  exit $?
 fi
 variable=""
 if [[ -n $all_on ]]; then

@@ -1,18 +1,11 @@
 import { spawnSync } from 'node:child_process';
-import {
-  chmodSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  writeFileSync,
-} from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { must, onMac } from '@appdyno/core';
 import { describe, expect, it } from 'vitest';
+import { BARE, lib, root, sdkWith, toolsOf } from './ci-shell.js';
 
-const root = join(import.meta.dirname, '../../..');
 const SCRIPT = join(root, 'scripts/device-suites.mjs');
 const suites = join(root, 'device-tests');
 
@@ -228,26 +221,6 @@ describe('a run of a suite', () => {
     expect(report({ numPassedTests: 0, numFailedTests: 1, numTotalTests: 21 }).status).toBe(0);
   });
 });
-
-/** An SDK folder for ANDROID_HOME: empty, or with an adb that is this shell script. */
-const sdkWith = (adb?: string) => {
-  const sdk = mkdtempSync(join(tmpdir(), 'appdyno-sdk-'));
-  if (adb !== undefined) {
-    mkdirSync(join(sdk, 'platform-tools'));
-    writeFileSync(join(sdk, 'platform-tools/adb'), `#!/bin/sh\n${adb}\n`);
-    chmodSync(join(sdk, 'platform-tools/adb'), 0o755);
-  }
-  return sdk;
-};
-/** None of this Mac's own tools: no adb, no mise, no node. */
-const BARE = { PATH: '/usr/bin:/bin', HOME: tmpdir(), DEVELOPER_DIR: '/none' };
-/** What ci.sh is made of, sourced by itself: `script` runs after it. */
-const lib = (script: string, env: Record<string, string> = {}) =>
-  spawnSync('zsh', ['-c', `source ${join(root, 'scripts/ci-lib.sh')} || exit 99\n${script}`], {
-    encoding: 'utf8',
-    cwd: mkdtempSync(join(tmpdir(), 'appdyno-ci-')),
-    env: { ...BARE, ...env },
-  });
 
 describe('ci.sh', () => {
   const ci = join(root, 'scripts/ci.sh');
@@ -472,16 +445,6 @@ describe('what ci.sh asks of adb before an Android run', () => {
     }
   });
 });
-
-/** A folder for the PATH with a tool for each name, each this shell script: what ci.sh asks of this Mac, answered. */
-const toolsOf = (scripts: Record<string, string>) => {
-  const dir = mkdtempSync(join(tmpdir(), 'appdyno-tools-'));
-  for (const [name, script] of Object.entries(scripts)) {
-    writeFileSync(join(dir, name), `#!/bin/sh\n${script}\n`);
-    chmodSync(join(dir, name), 0o755);
-  }
-  return dir;
-};
 
 describe('what ci.sh asks of this Mac before a sweep', () => {
   const ME = 500;
@@ -730,9 +693,7 @@ describe("ci.sh's steps and its exit", () => {
 describe('what a sweep puts in place before its suites', () => {
   /** `before_sweep` as ci.sh calls it, its builds and installs faked and xcodebuild this shell script. */
   const before = (variable: string, id: string, xcodebuild = 'echo "xcodebuild $*"') => {
-    const tools = mkdtempSync(join(tmpdir(), 'appdyno-tools-'));
-    writeFileSync(join(tools, 'xcodebuild'), `#!/bin/sh\n${xcodebuild}\n`);
-    chmodSync(join(tools, 'xcodebuild'), 0o755);
+    const tools = toolsOf({ xcodebuild });
     return lib(
       [
         'stamp=T results=() failed=0 postponed=0 sweeping=0',

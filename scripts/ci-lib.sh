@@ -216,3 +216,23 @@ verdict() {
   fi
   return 0
 }
+
+# the tests that hold every file to the repository's rules, and ci.sh and its parts to what they do
+QUICK_RULES=(
+  packages/appdyno/test/{structure,function-size,words,mac-words,docs,platforms,device-suites,ci-run}.test.ts
+  packages/core/test/host.test.ts
+)
+# what a commit is checked by before it is made, in minutes: the format, the lint and the types as the full run checks
+# them, and the rule tests, with no install, native lint, unit suite, build nor device. Its record goes to .ci/quick and
+# never to .ci/runs, where a release's sweep looks for the run that passed this commit's gates: this passed few of them
+quick_checks() {
+  stamp=$(date -u +%Y%m%dT%H%M%SZ) results=() failed=0 postponed=0 sweeping=0
+  mkdir -p .ci/quick .ci/logs
+  step format mise exec -- pnpm exec prettier --check .
+  step lint mise exec -- pnpm lint
+  step typecheck mise exec -- pnpm typecheck
+  step rules mise exec -- pnpm exec vitest run --maxWorkers=2 $QUICK_RULES
+  print -r -- "{\"stamp\":\"$stamp\",\"quick\":true,\"steps\":[${(j:,:)results}]}" >.ci/quick/$stamp.json
+  echo "run: .ci/quick/$stamp.json"
+  verdict
+}
