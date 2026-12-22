@@ -29,11 +29,12 @@ const NOW = START + DAY;
 const step = (name: string, exit: number | null = 0) => ({ step: name, exit, seconds: 1 });
 /** A suite's report as vitest writes it, with one test failed where asked. */
 const report = (failed = false) => ({
-  numPassedTests: 3,
+  numPassedTests: failed ? 2 : 3,
   numFailedTests: failed ? 1 : 0,
   numPendingTests: 0,
   testResults: failed ? [{ assertionResults: [{ status: 'failed', fullName: 'reads low' }] }] : [],
 });
+type Report = NonNullable<ReturnType<Parameters<typeof runOf>[1]>>;
 const FAILED_SOAK = { ratePct: 98.5, passed: false };
 const SOAK = ['soak-fixture', 'soak'];
 
@@ -61,14 +62,17 @@ const ANDROID = runOf(
   EMULATOR,
 );
 /** A suite of that sweep, or its soak, run again alone hours after it, as the evidence keeps it. */
-const again = (of: string, o: { failed?: boolean; after?: number; build?: number } = {}) => {
+const again = (
+  of: string,
+  o: { failed?: boolean; after?: number; build?: number; report?: Report } = {},
+) => {
   const steps =
     of === 'soak'
       ? [step('ios-build', o.build), step('soak-fixture'), step('soak', o.failed ? 1 : 0)]
       : [step('ios-build', o.build), step(`${of}.test`, o.failed ? 1 : 0)];
   const run = runOf(
     { stamp: stampOf(START + (o.after ?? 3) * HOUR), steps },
-    () => report(o.failed),
+    () => o.report ?? report(o.failed),
     of === 'soak' ? soakFile(o.failed ? FAILED_SOAK : {}) : undefined,
     SIMULATOR,
   );
@@ -215,6 +219,17 @@ describe('a failed suite, run again alone', () => {
     );
   });
 
+  it('passes only where it passed what its sweep tried: a case it skipped there is no pass', () => {
+    // 1.6.0's smoothness check, failed in the sweep, then skipped in its rerun for a pass
+    const skipped = { ...report(), numPassedTests: 2, numPendingTests: 1 };
+    expect(held(withRuns(failed, again('ios-perf', { report: skipped })))).toEqual(
+      on(SAID, 'run again alone, ios-perf passed 2 of the 3 its sweep ran'),
+    );
+    // a case its gate kept from running, as in the sweep, takes nothing from a pass
+    const gated = { ...report(), numPendingTests: 1 };
+    expect(held(withRuns(failed, again('ios-perf', { report: gated })))).toEqual([]);
+  });
+
   it('is run again once: a second rerun is refused before it runs, and by the check', () => {
     const may = rerunRefusal(evidence(failed), '1.4.0', COMMIT, SIMULATOR, 'ios-perf');
     expect(may).toBeUndefined();
@@ -282,7 +297,7 @@ describe('a failed suite, run again alone', () => {
     expect(text).toContain(
       'The steps before the devices passed on this commit in the run of 2026-11-17T14:00:00Z.',
     );
-    expect(text).toContain('| ios-perf | 3 | 1 | 0 | 1 |');
+    expect(text).toContain('| ios-perf | 2 | 1 | 0 | 1 |');
     expect(text).toContain(
       [
         '| run again | at | result | seconds |',

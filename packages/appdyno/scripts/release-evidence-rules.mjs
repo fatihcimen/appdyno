@@ -294,10 +294,16 @@ const rerunProblem = (x) =>
  * @param {string[]} said the problems of one suite, or of the soak
  * @param {Rerun | undefined} x
  * @param {Run} r
+ * @param {Suite} [s] the suite as the sweep ran it: run again, it passes at least what it tried there
  */
-function afterRerun(said, x, r) {
+function afterRerun(said, x, r, s) {
   if (!said.length || !x) return said;
-  const again = rerunProblem(x);
+  const tried = s ? s.passed + s.failed : 0;
+  const again =
+    rerunProblem(x) ??
+    (x.suite && x.suite.passed < tried
+      ? `${x.of} passed ${x.suite.passed} of the ${tried} its sweep ran`
+      : undefined);
   if (again) return [...said, `run again alone, ${again}`];
   if (!(Date.parse(x.at) > Date.parse(r.at)))
     return [...said, `the rerun of ${x.of} is not later than its sweep`];
@@ -334,7 +340,7 @@ function runProblems(r, commit, now, expected) {
   const idle = MAY_RUN_NOTHING[r.kind] ?? [];
   for (const s of r.suites) {
     const said = suiteProblem(s, idle);
-    out.push(...afterRerun(said ? [said] : [], again(s.file), r));
+    out.push(...afterRerun(said ? [said] : [], again(s.file), r, s));
   }
   if (r.kind === 'iphone') return out;
   out.push(...afterRerun(soakProblems(r.steps, r.soak), again('soak'), r));
