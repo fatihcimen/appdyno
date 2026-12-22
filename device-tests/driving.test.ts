@@ -373,11 +373,18 @@ describe.skipIf(!android)('driving on Android', () => {
     ok(await h.call('manage_app', { action: 'clear' }));
     const apk = join(ROOT, 'android/fixture/build/outputs/apk/debug/fixture-debug.apk');
     expect(existsSync(apk)).toBe(true);
-    ok(await h.call('manage_app', { action: 'uninstall' }));
-    expect(ok(await h.call('manage_app', { action: 'state' })).data.state).toBe('not_installed');
-    ok(await h.call('manage_app', { action: 'install', path: apk }));
-    grantAsInstalled(android);
-    expect(ok(await h.call('manage_app', { action: 'state' })).data.state).toBe('stopped');
+    let back = false;
+    try {
+      ok(await h.call('manage_app', { action: 'uninstall' }));
+      expect(ok(await h.call('manage_app', { action: 'state' })).data.state).toBe('not_installed');
+      ok(await h.call('manage_app', { action: 'install', path: apk }));
+      grantAsInstalled(android);
+      back = true;
+      expect(ok(await h.call('manage_app', { action: 'state' })).data.state).toBe('stopped');
+    } finally {
+      // the rest of the file drives the fixture: one this case left out goes back, granted as the sweep installs it
+      if (!back) execFileSync('adb', ['-s', android, 'install', '-r', '-g', apk]);
+    }
     expect((await h.call('manage_app', { action: 'install', path: '/tmp/none.apk' })).error).toBe(
       true,
     );
@@ -592,10 +599,17 @@ describe.skipIf(!ios)('driving on a simulator', () => {
     ok(await h.call('launch_app', { args: ['-mode', 'test'], env: { FIXTURE_VAR: '1' } }));
     ok(await h.call('manage_app', { action: 'clear' }));
     expect(ok(await h.call('manage_app', { action: 'state' })).data.state).toBe('stopped');
-    ok(await h.call('manage_app', { action: 'uninstall' }));
-    expect(ok(await h.call('manage_app', { action: 'state' })).data.state).toBe('not_installed');
-    ok(await h.call('manage_app', { action: 'install', path: SIM_FIXTURE }));
-    expect(ok(await h.call('manage_app', { action: 'state' })).data.state).toBe('stopped');
+    let back = false;
+    try {
+      ok(await h.call('manage_app', { action: 'uninstall' }));
+      expect(ok(await h.call('manage_app', { action: 'state' })).data.state).toBe('not_installed');
+      ok(await h.call('manage_app', { action: 'install', path: SIM_FIXTURE }));
+      back = true;
+      expect(ok(await h.call('manage_app', { action: 'state' })).data.state).toBe('stopped');
+    } finally {
+      // the rest of the file drives the fixture: one this case left out goes back
+      if (!back) await simctl.install(ios, SIM_FIXTURE);
+    }
     expect((await h.call('manage_app', { action: 'install', path: '/tmp/none.app' })).error).toBe(
       true,
     );
@@ -747,17 +761,23 @@ describe.skipIf(!ios)('simulator lifecycle', () => {
   it('lists, shuts down the one named, and boots it again', async () => {
     vi.stubEnv('APPDYNO_STATE_DIR', mkdtempSync(join(tmpdir(), 'appdyno-life-')));
     const h = harness(ios, simulatorProvider());
-    expect(ok(await h.call('manage_simulator', { action: 'list' })).text).toContain(ios);
-    expect(ok(await h.call('manage_simulator', { action: 'shutdown' })).text).toContain(
-      'none to shut down',
-    );
-    expect(await new Simctl().state(ios)).toBe('Booted');
-    ok(await h.call('manage_simulator', { action: 'shutdown', name: ios }));
-    expect(await new Simctl().state(ios)).toBe('Shutdown');
-    ok(await h.call('manage_simulator', { action: 'boot', name: ios }));
-    expect(await new Simctl().state(ios)).toBe('Booted');
-    ok(await h.call('manage_simulator', { action: 'shutdown' }));
-    expect(await new Simctl().state(ios)).toBe('Shutdown');
-    ok(await h.call('manage_simulator', { action: 'boot', name: ios }));
+    try {
+      expect(ok(await h.call('manage_simulator', { action: 'list' })).text).toContain(ios);
+      expect(ok(await h.call('manage_simulator', { action: 'shutdown' })).text).toContain(
+        'none to shut down',
+      );
+      expect(await new Simctl().state(ios)).toBe('Booted');
+      ok(await h.call('manage_simulator', { action: 'shutdown', name: ios }));
+      expect(await new Simctl().state(ios)).toBe('Shutdown');
+      ok(await h.call('manage_simulator', { action: 'boot', name: ios }));
+      expect(await new Simctl().state(ios)).toBe('Booted');
+      ok(await h.call('manage_simulator', { action: 'shutdown' }));
+      expect(await new Simctl().state(ios)).toBe('Shutdown');
+      ok(await h.call('manage_simulator', { action: 'boot', name: ios }));
+    } finally {
+      h.ctx.close();
+      // every suite after this one drives the simulator: one this case left shut down is booted again
+      await new Simctl().boot(ios);
+    }
   }, 400_000);
 });
