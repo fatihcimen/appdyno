@@ -226,22 +226,32 @@ describe.runIf(udid)('the run page', () => {
     'stops a run in the middle of a file, and what it changed goes back',
     async () => {
       const was = await appearance();
-      const flows = folderOf('Stop Run', { 'c-waits.flow': WAITS });
-      const from = sent.length;
-      await ask({ name: 'flows', folder: flows, device: udid });
-      // asked every 2 s, as each ask starts simctl; a run that ended before it is said at once
-      await watching('flows', from, 'dark mode', async () => {
-        if (runsOf('flows', from).some((r) => r.code !== undefined))
-          throw new Error('the run ended before its dark mode');
-        await new Promise((r) => setTimeout(r, 2_000));
-        return (await appearance()) === 'dark';
-      });
-      await ask({ name: 'flows', stop: true });
-      const stopped = await ended('flows', from, 60_000);
-      expect(stopped).toMatchObject({ code: 130, stopped: true });
-      // a stopped run wrote no page of its own to open
-      expect(stopped).not.toHaveProperty('file');
-      expect(await appearance()).toBe(was);
+      // from light: on a simulator dark already, the run's dark mode would show before it was set, and a run that put
+      // nothing back would leave it as it found it
+      await sh('xcrun', ['simctl', 'ui', udid, 'appearance', 'light']);
+      try {
+        expect(await appearance()).toBe('light');
+        const flows = folderOf('Stop Run', { 'c-waits.flow': WAITS });
+        const from = sent.length;
+        await ask({ name: 'flows', folder: flows, device: udid });
+        // asked every 2 s, as each ask starts simctl; a run that ended before it is said at once
+        await watching('flows', from, 'dark mode', async () => {
+          if (runsOf('flows', from).some((r) => r.code !== undefined))
+            throw new Error('the run ended before its dark mode');
+          await new Promise((r) => setTimeout(r, 2_000));
+          return (await appearance()) === 'dark';
+        });
+        await ask({ name: 'flows', stop: true });
+        const stopped = await ended('flows', from, 60_000);
+        expect(stopped).toMatchObject({ code: 130, stopped: true });
+        // a stopped run wrote no page of its own to open
+        expect(stopped).not.toHaveProperty('file');
+        expect(await appearance()).toBe('light');
+      } finally {
+        // the look the simulator had, for the suites after this one, whatever the run left
+        if (was === 'light' || was === 'dark')
+          await sh('xcrun', ['simctl', 'ui', udid, 'appearance', was]);
+      }
     },
     RUN_MS * 2,
   );
