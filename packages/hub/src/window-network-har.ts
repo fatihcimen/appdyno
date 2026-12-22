@@ -120,9 +120,12 @@ export function paneHar(
       const mine = (search = asked.length > 0 ? {} : undefined);
       if (!mine) return;
       const of = kept ?? unchanged();
+      // null where the file could not be read, which is not that nothing in it matches
       const found =
-        of && (await harFind(of.file, asked, clean, () => search === mine).catch(() => undefined));
+        of && (await harFind(of.file, asked, clean, () => search === mine).catch(() => null));
       if (search !== mine) return;
+      // said as a search in a file that changed says it, and the search ends as that one does
+      if (found === null) answer({ ok: false, text: HAR_UNREAD });
       // a kept capture's requests go by their own ids, which their places in its file are not
       const idAt = (place: string) => {
         const id = kept?.ids[Number(place)];
