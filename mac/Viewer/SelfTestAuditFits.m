@@ -1,5 +1,6 @@
 // The Accessibility pane's words at the Inspector's width, in both of the window's languages, none cut; 300 findings
 // shown within a frame's budget; and a contrast said in a person's figures.
+#import "Activity.h"
 #import "AuditPane.h"
 #import "SelfTest.h"
 #import "Words.h"
@@ -182,9 +183,10 @@ static void checkRestless(void) {
     kept = kept && pane.rows.count == 3 && export.enabled && [lines.firstObject isEqual:@"WCAG 2.2 AA"] && !now.isHiddenOrHasHiddenAncestor;
   }
   MVTestTurkish(NO);
-  NSRegularExpression *clock = [NSRegularExpression regularExpressionWithPattern:@"[0-9]{1,2}[:.][0-9]{2}[:.][0-9]{2}( [AP]M)?" options:0 error:nil];
+  // the time of the check as this Mac says it: a twelve-hour clock puts a narrow space before PM, which a pattern missed
+  NSString *at = MVClockOf(1790000000000);
   NSString *all = [said componentsJoinedByString:@" | "];
-  NSString *plain = [clock stringByReplacingMatchesInString:all options:0 range:NSMakeRange(0, all.length) withTemplate:@"T"];
+  NSString *plain = [all stringByReplacingOccurrencesOfString:at withString:@"T"];
   MVCheck(@"audit: a screen that keeps changing is said as one, and so is when the findings shown were read", [plain isEqual:@"The screen keeps changing, so it is not checked by itself | Checked at T. The screen has kept changing since | Ekran sürekli değiştiği için kendiliğinden denetlenmiyor | T saatinde denetlendi. Ekran o zamandan beri değişiyor"], all);
   MVCheck(@"audit: Check Now stands while the screen keeps changing, and only then", pressed, nil);
   MVCheck(@"audit: the findings of the last check stay, and can be exported, while the screen keeps changing", kept, nil);
