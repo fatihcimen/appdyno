@@ -25,10 +25,15 @@ describe.skipIf(!SIMULATOR)('a simulator of a model', () => {
   }, 240_000);
 
   it('is created on a runtime that runs it, and started', async () => {
-    const r = ok(
-      await call('manage_simulator', { action: 'create', name: 'iPhone SE (3rd generation)' }),
-    );
-    made = r.data.serial;
+    const r = await call('manage_simulator', {
+      action: 'create',
+      name: 'iPhone SE (3rd generation)',
+    });
+    // one made that did not start stays on this Mac, its id only in the refusal's words: it is deleted all the same
+    made =
+      r.data.serial ??
+      /([0-9A-F]{8}(?:-[0-9A-F]{4}){3}-[0-9A-F]{12}) did not start/.exec(r.text)?.[1];
+    ok(r);
     assert(made);
     expect(await simctl.state(made)).toBe('Booted');
     expect(ok(await call('list_devices', { selected: true })).data.serial).toBe(made);

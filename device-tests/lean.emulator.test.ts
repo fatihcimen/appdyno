@@ -50,7 +50,8 @@ describe.skipIf(!system)('a lean emulator', () => {
     rmSync(join(avdDir(), `${avd}.ini`), { force: true });
   };
   afterAll(async () => {
-    if (serial) await emulators.shutdown(serial).catch(() => undefined);
+    // by the AVD's name where its boot never answered: the emulator it started runs on, detached, with no serial here
+    await emulators.shutdown(serial || name('lean')).catch(() => undefined);
     for (const avd of made) gone(avd);
   }, 120_000);
   const make = async (kind: 'lean' | 'full') => {
