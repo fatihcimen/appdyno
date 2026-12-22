@@ -19,7 +19,7 @@ import { windowControls, windowLook } from '../packages/hub/src/controls.js';
 import { windowFlow } from '../packages/hub/src/flow.js';
 import { windowSends } from '../packages/hub/src/window-sends.js';
 import { windowMeasures } from '../packages/hub/src/measures.js';
-import { pushTypesOf } from './helpers.js';
+import { notJudged, pushTypesOf } from './helpers.js';
 import { untilWithin } from './until.js';
 
 /**
@@ -55,6 +55,8 @@ const STILL_IPHONE_MS = 2_500;
 const ADDED_MS = 30;
 /** Above this a Mac's own load is what is measured. */
 const LOAD_LIMIT = 60;
+/** A list coasts for seconds after a finger leaves it: what still moves after this comes to no rest. */
+const REST_MS = 60_000;
 
 const home = mkdtempSync(join(tmpdir(), 'appdyno-record-'));
 mkdirSync(join(home, 'Desktop'));
@@ -227,6 +229,7 @@ const focusIsFixture = () =>
 
 /** Where an element came to rest, as a fraction of the screen. */
 const restingPlace = async (device: Device, id: string) => {
+  const end = Date.now() + REST_MS;
   let was = '';
   for (;;) {
     const now = buildScreen(await device.tree(), { port: device.platformScreen, appId: APP });
@@ -238,6 +241,8 @@ const restingPlace = async (device: Device, id: string) => {
       return { x: hit.x / w, y: hit.y / h };
     }
     was = place ?? '';
+    if (Date.now() > end)
+      throw new Error(`${id} came to no rest in ${REST_MS} ms: ${was || 'not on the screen'}`);
     await pause(400);
   }
 };
@@ -325,11 +330,13 @@ const checkForm = (file: string) => {
 
 /** A list a finger has left coasts for a while: a click aims at where things came to rest. */
 const atRest = async (w: Awaited<ReturnType<typeof windowOn>>) => {
+  const end = Date.now() + REST_MS;
   let was = '';
   for (;;) {
     const now = (await w.screen()).list.map((e) => `${e.label} ${e.y}`).join();
     if (now === was) return;
     was = now;
+    if (Date.now() > end) throw new Error(`the list came to no rest in ${REST_MS} ms`);
     await pause(400);
   }
 };
@@ -543,7 +550,7 @@ describe.each(kinds)('a flow recorded in a window on $name', ({ name, serial, de
 
   it.runIf(serial)(
     "adds little to a click's time",
-    async () => {
+    async (ctx) => {
       // the place is read on a connection of its own: a window with no recording holds no UI automation, and pays for none
       const android = name === 'Android';
       // a list's first Add may lie under a phone's status bar: the bench's button is clear of it, and draws each frame for 2 s
@@ -566,11 +573,12 @@ describe.each(kinds)('a flow recorded in a window on $name', ({ name, serial, de
         );
         expect(off.length).toBeGreaterThan(TAPS / 2);
         expect(on.length).toBeGreaterThan(TAPS / 2);
-        if (Number(now) < LOAD_LIMIT) {
-          const [offMs, onMs] = [median(off), median(on)];
-          assert(offMs !== undefined && onMs !== undefined, 'the medians');
-          expect(onMs - offMs).toBeLessThan(ADDED_MS);
-        }
+        // the clicks are said either way; a busy Mac's are judged by no budget, and marked so, where a pass read as judged
+        if (Number(now) >= LOAD_LIMIT)
+          notJudged(ctx, `a busy Mac, load ${now} over ${String(LOAD_LIMIT)}: run it later`);
+        const [offMs, onMs] = [median(off), median(on)];
+        assert(offMs !== undefined && onMs !== undefined, 'the medians');
+        expect(onMs - offMs).toBeLessThan(ADDED_MS);
         await w.stopRecording();
       } finally {
         await w.close();
