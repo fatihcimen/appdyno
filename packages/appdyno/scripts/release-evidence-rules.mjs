@@ -344,12 +344,13 @@ function afterRerun(said, x, r, s) {
 }
 
 /**
+ * What one device's run lacks, each problem a line, as the check of a tag says it after the device's name.
  * @param {Run} r
  * @param {Since} since what changed from a commit to the one at hand
  * @param {number} now
  * @param {string[]} expected
  */
-function runProblems(r, since, now, expected) {
+export function runProblems(r, since, now, expected) {
   const out = [];
   const age = (now - Date.parse(r.at)) / 86_400_000;
   if (!(age <= DAYS)) out.push(`run ${r.at.slice(0, 10)}, over ${DAYS} days ago`);
