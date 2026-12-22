@@ -101,6 +101,28 @@ describe("the run page's facts", () => {
       said: 'All passed',
       because: 'dev.app is not one build on ios: 1 (2) and 1 (3)',
     });
+    // a measured file the gate could not decide, or called slower, by its first reason
+    const gated = (outcome: string, reason: string) =>
+      r.cases.slice(0, 1).map((c) => ({
+        ...c,
+        measured: { scenario: 'journey-cart', outcome, reasons: [reason] },
+      }));
+    write({ verdict: 'PASS', why: [], cases: gated('inconclusive', 'launch: too few samples') });
+    expect(runPageOf(folder)).toMatchObject({
+      verdict: 'INCONCLUSIVE',
+      said: 'Measurement inconclusive',
+      because: 'a.flow: launch: too few samples',
+    });
+    write({
+      verdict: 'FAIL',
+      why: ['1 measured slower'],
+      cases: gated('regression', 'launch: 412 ms against 300 ms'),
+    });
+    expect(runPageOf(folder)).toMatchObject({
+      verdict: 'FAIL',
+      said: 'Measured slower',
+      because: 'a.flow: launch: 412 ms against 300 ms',
+    });
   });
 
   it("name a reproduction's videos alone as what a copy may leave out: its page goes whole", () => {

@@ -91,6 +91,17 @@ describe("two of a file's requests compared in the Network window", () => {
     expect(text.unlike).toEqual([{ in: 'response', was: 10, now: 5 }]);
   });
 
+  it('says where only the part of two bodies that was kept could be compared', async () => {
+    const file = join(state, 'part.har');
+    const entry = () => ({
+      request: { method: 'GET', url: 'https://a.test/x', headers: [] },
+      response: { status: 200, headers: [], content: { size: 900, text: 'start' } },
+    });
+    writeFileSync(file, har([entry(), entry()]));
+    const told = await compared(file, 1, 0);
+    expect(told).toMatchObject({ differ: [], unlike: [], unsure: ['response'] });
+  });
+
   it('takes the one made first as the earlier, wherever the file lists it', async () => {
     const file = join(state, 'late.har');
     const entry = (startedDateTime: string, status: number) => ({

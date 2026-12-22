@@ -206,10 +206,13 @@ describe('the Network pane on a request a rule holds', () => {
     await expect.poll(() => p.answered()).toMatchObject({ ok: false, text: NOT_HELD });
   });
 
-  it('fails it, and refuses an edit that would send what it hides', async () => {
+  it('fails it, and refuses an edit that would send what it hides, or a file it names', async () => {
     const p = pane();
     p.control({ name: 'networkRelease', id: 0, headers: 'Authorization: Bearer •••x' });
     await expect.poll(() => p.answered()).toMatchObject({ ok: false, text: HIDDEN_SENT, id: 0 });
+    // what goes on next is the fail, so neither refusal let it go
+    p.control({ name: 'networkRelease', id: 0, body: '@/etc/hosts' });
+    await expect.poll(() => p.answered()).toMatchObject({ ok: false, text: FILE_BODY, id: 0 });
     p.control({ name: 'networkRelease', id: 0, fail: 'offline' });
     expect(await p.went).toMatchObject({ fail: 'offline' });
     await expect.poll(() => p.answered()).toMatchObject({ ok: true, text: 'Failed it', id: 0 });
@@ -309,6 +312,7 @@ describe('the Network pane sending a request again from this Mac', () => {
     const control = (m: Record<string, unknown>) =>
       network.onWindow({ op: 'control', ...m } as Parameters<typeof network.onWindow>[0]);
     const told = (has: string) => said.filter((m) => m.op === 'network' && has in m).at(-1) ?? {};
+    const answered = () => said.filter((m) => m.op === 'answer').at(-1);
     control({ name: 'networkRepeatForm', id: 0 });
     await expect
       .poll(() => told('repeat').repeat)
@@ -321,6 +325,10 @@ describe('the Network pane sending a request again from this Mac', () => {
         ],
         body: '{"n":1}',
       });
+    // a typed body that would name a file is refused before anything is asked or sent: the one question and the one
+    // request below are the next edit's
+    control({ name: 'networkRepeat', id: 0, body: '@/etc/hosts' });
+    await expect.poll(() => answered()).toMatchObject({ ok: false, text: FILE_BODY, id: 0 });
     control({
       name: 'networkRepeat',
       id: 0,
