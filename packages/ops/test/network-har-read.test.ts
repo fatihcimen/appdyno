@@ -5,12 +5,18 @@ import { captures } from '../src/network-capture.js';
 import { SHOP, shop } from './shop-har.js';
 
 describe('a check of a HAR file', () => {
+  const MISSED = 'no request not-in-this-file in ';
+
   it('fails where the file holds a request that must be absent, and names it', async () => {
     const r = await shop().network({ action: 'check', contains: 'checkout', absent: true });
     expect(r).toMatchObject({ error: true, data: { code: 'CHECK_FAILED' } });
     // a file is there whole: all that fit are counted, and a few named
     expect(r.text).toContain('3 requests checkout came, where none may');
     expect(r.text).toContain('(id 7)');
+    // a file has no capture to read one from: its own JSON holds the rest
+    expect(r.text.split('\n').at(-1)).toBe(
+      'hint: the file, which is JSON, has its headers and bodies',
+    );
     const any = await shop().network({ action: 'check', contains: 'api.shop.test', absent: true });
     expect(any.text).toMatch(
       /^CHECK_FAILED: \d+ requests .* came, where none may: .*; and \d+ more$/m,
@@ -19,13 +25,23 @@ describe('a check of a HAR file', () => {
   });
 
   it.each([
-    ['one that is not there', { contains: 'not-in-this-file', count: 1 }],
-    ['fewer than it holds', { contains: 'checkout', count: 2 }],
-    ['more than it holds', { contains: 'checkout', count: 4 }],
-    ['any, where none fits', { contains: 'not-in-this-file' }],
-  ])('fails on a count of %s', async (_, asked) => {
+    ['one that is not there', { contains: 'not-in-this-file', count: 1 }, MISSED],
+    [
+      'fewer than it holds',
+      { contains: 'checkout', count: 2 },
+      '3 requests checkout came, where only 2 may: ',
+    ],
+    ['more than it holds', { contains: 'checkout', count: 4 }, 'only 3 requests checkout in '],
+    ['any, where none fits', { contains: 'not-in-this-file' }, MISSED],
+    [
+      'none, where it holds three',
+      { contains: 'checkout', count: 0 },
+      '3 requests checkout came, where none may: ',
+    ],
+  ])('fails on a count of %s', async (_, asked, said) => {
     const r = await shop().network({ action: 'check', ...asked });
     expect(r).toMatchObject({ error: true, data: { code: 'CHECK_FAILED' } });
+    expect(r.text).toContain(`CHECK_FAILED: ${said}`);
   });
 
   it('passes on what the file holds, by its ids, and waits for nothing', async () => {
@@ -60,6 +76,12 @@ describe('what does not go with a HAR file', () => {
     const r = await shop().network(args);
     expect(r).toMatchObject({ error: true, data: { code: 'INVALID_ARGUMENT' } });
   });
+
+  it('names what makes rules of a file, where a rule is asked of it', async () => {
+    expect((await shop().network({ action: 'mock' })).text).toBe(
+      'INVALID_ARGUMENT: har goes with read and check\nhint: from makes rules of a HAR file',
+    );
+  });
 });
 
 describe('one request of a HAR file by its id', () => {
@@ -78,10 +100,13 @@ describe('one request of a HAR file by its id', () => {
     ]);
   });
 
-  it('refuses one past its end', async () => {
-    const r = await shop().network({ action: 'read', id: 51 });
-    expect(r).toMatchObject({ error: true, data: { code: 'NOT_FOUND' } });
-    expect(r.text).toContain('has 16');
+  it.each([16, 51])('refuses %i, past its end', async (id) => {
+    const { network, har } = shop();
+    expect(await network({ action: 'read', id })).toMatchObject({
+      error: true,
+      data: { code: 'NOT_FOUND' },
+      text: `NOT_FOUND: no request ${id}: ${har} has 16`,
+    });
   });
 
   it('gives the ids a read of one takes in its list', async () => {
@@ -145,6 +170,15 @@ describe('what went wrong in a HAR file', () => {
     ]);
     expect(data.entries?.[4]?.error).toHaveLength(200);
     expect(text).not.toContain('abc123');
+    // read by its id, and named by a check that fails on it, it is hidden as the list hides it
+    const read = await network({ action: 'read', id: 5 });
+    expect(read.data.entries?.[0]?.error).toMatch(/^no route to https:\/\/a\.test\/\?token=/);
+    expect(JSON.stringify(read)).not.toContain('abc123');
+    for (const asked of [{ absent: true }, { status: '2xx' }]) {
+      const r = await network({ action: 'check', contains: 'a.test/5', ...asked });
+      expect(r.text, JSON.stringify(asked)).toContain('failed: no route to https://a.test/?token=');
+      expect(JSON.stringify(r), JSON.stringify(asked)).not.toContain('abc123');
+    }
   });
 
   it("marks a GraphQL answer's errors beside its 200, by its operation, and calls it no failure", async () => {
@@ -170,7 +204,7 @@ describe('a HAR file that is not whole, or not of one session', () => {
   const har = (entries: object[]) => JSON.stringify({ log: { entries } });
 
   it('gives what can be read of a file cut short, says so, and lets none of it prove that nothing came', async () => {
-    const { network } = shop(SHOP.slice(0, -100));
+    const { network, har: file } = shop(SHOP.slice(0, -100));
     const list = await network({ action: 'read' });
     expect(list.data.entries).toHaveLength(15);
     expect(list.data.note).toBe(
@@ -185,16 +219,27 @@ describe('a HAR file that is not whole, or not of one session', () => {
         data: { code: 'CHECK_FAILED' },
       });
       expect(r.text).toContain('the file ends before its list of requests does');
+      expect(r.text).toContain(`${asked.count === 1 ? 1 : 'none'} cannot be told of it`);
+      expect(r.text.split('\n').at(-1)).toBe('hint: export the session again and check that file');
     }
     // one that is there is there, whatever the rest holds
     expect((await network({ action: 'check', contains: 'delivery' })).error).toBe(false);
-    expect((await network({ action: 'read', id: 15 })).text).toContain('the file ends before');
+    expect(await network({ action: 'read', id: 15 })).toMatchObject({
+      error: true,
+      data: { code: 'NOT_FOUND' },
+      text: `NOT_FOUND: no request 15: ${file} has 15, and the file ends before its list of requests does`,
+    });
   });
 
   it('says nothing of a whole file, an empty one too', async () => {
     expect((await shop().network({ action: 'read' })).data.note).toBeUndefined();
-    const none = await shop(har([])).network({ action: 'check', contains: 'a', absent: true });
+    const empty = shop(har([]));
+    const none = await empty.network({ action: 'check', contains: 'a', absent: true });
     expect(none.error).toBe(false);
+    // and one asked for is not there, with nothing nearer to name
+    expect((await empty.network({ action: 'check', contains: 'a' })).text).toBe(
+      `CHECK_FAILED: no request a in ${empty.har}: it holds none`,
+    );
   });
 
   it('tells two sources that give one number from one request written twice', async () => {

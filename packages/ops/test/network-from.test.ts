@@ -5,7 +5,7 @@ import { mockRule } from '@appdyno/flows';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bodiesOf, rulesFromHar } from '../src/network-from.js';
 import { ruleStep } from '../src/network-rules.js';
-import { DEFAULT_POLICY } from '../src/policy.js';
+import { DEFAULT_POLICY, redactNetwork } from '../src/policy.js';
 import { RuleBook } from '../src/proxy/rules.js';
 import { shop } from './shop-har.js';
 
@@ -165,6 +165,24 @@ describe('rules from a HAR whose requests were answered more than once', () => {
     const same = shop(JSON.stringify({ log: { entries: [answer(1), answer(2), answer(3)] } }));
     const policy = { ...DEFAULT_POLICY, writeDirs: [same.dir] };
     expect(rulesFromHar(policy, same.har, {}, (t) => t).notes).toHaveLength(1);
+  });
+
+  it.each([
+    // a link's code is hidden in what is said of it, whether or not the rule keeps it as a key
+    ["a link's code", 'code=s3cr3t1x', /GET api\.test\/pay(\?code=•••)? /],
+    ['a token by its name', 'token=s3cr3t-x', /GET api\.test\/pay /],
+  ])('name one answered in turn with %s hidden', (_, query, request) => {
+    const pay = (status: number) => ({
+      request: { method: 'GET', url: `https://api.test/pay?${query}` },
+      response: { status, content: { size: 0 } },
+    });
+    const one = shop(JSON.stringify({ log: { entries: [pay(401), pay(201)] } }));
+    const policy = { ...DEFAULT_POLICY, writeDirs: [one.dir] };
+    const { notes } = rulesFromHar(policy, one.har, {}, (t) => redactNetwork(policy, t));
+    const said = notes.find((n) => n.startsWith('a rule gives one answer, the last'));
+    expect(said).toMatch(request);
+    expect(said).toMatch(/\(request 0: 401; last, request 1: 201\)$/);
+    expect(notes.join('\n')).not.toContain('s3cr3t');
   });
 });
 

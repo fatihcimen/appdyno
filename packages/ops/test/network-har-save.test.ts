@@ -41,14 +41,19 @@ describe('a HAR file saved as another', () => {
     symlinkSync(har, link);
     const hard = join(dir, 'hard.har');
     linkSync(har, hard);
-    for (const save of [har, har.replace(/\.har$/, ''), link, hard])
-      expect(await network({ action: 'read', save, overwrite: true }), save).toMatchObject({
-        error: true,
-        data: { code: 'INVALID_ARGUMENT' },
-      });
+    for (const save of [har, har.replace(/\.har$/, ''), link, hard]) {
+      const r = await network({ action: 'read', save, overwrite: true });
+      expect(r, save).toMatchObject({ error: true, data: { code: 'INVALID_ARGUMENT' } });
+      expect(r.text, save).toMatch(
+        / is the file being read: a save never writes over it\nhint: give save another name$/,
+      );
+    }
     const other = join(dir, 'other.har');
     writeFileSync(other, 'mine');
-    expect(await network({ action: 'read', id: 8, save: other })).toMatchObject({ error: true });
+    expect(await network({ action: 'read', id: 8, save: other })).toMatchObject({
+      error: true,
+      text: `INVALID_ARGUMENT: ${other} exists: overwrite true replaces it`,
+    });
     expect(readFileSync(other, 'utf8')).toBe('mine');
     expect(readFileSync(har, 'utf8')).toBe(SHOP);
   });
@@ -241,7 +246,10 @@ describe('save, where a call gives it', () => {
     expect(r.text).toContain(`saved 1 request as HAR 1.2 in ${part}`);
     expect(entriesOf(part)).toHaveLength(1);
     const open = join(dir, 'open.har');
-    expect(await read({ id: 2, save: open })).toMatchObject({ error: true });
+    expect(await read({ id: 2, save: open })).toMatchObject({
+      error: true,
+      text: 'INVALID_ARGUMENT: request 2 has not ended, and a HAR holds what has\nhint: the same call saves it once it has',
+    });
     expect(existsSync(open)).toBe(false);
   });
 

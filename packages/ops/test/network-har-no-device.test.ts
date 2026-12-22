@@ -36,7 +36,10 @@ describe.each([
     const { asked, open, call } = server(list);
     const three = textOf((await call({ action: 'read', contains: 'checkout' })).blocks);
     expect(three.match(/POST .*\/v1\/checkout/g)).toHaveLength(3);
-    expect(textOf((await call({ action: 'read', id: 8 })).blocks)).toContain('500');
+    expect(textOf((await call({ action: 'read', id: 8 })).blocks).split('\n')).toEqual([
+      expect.stringMatching(/^8 POST https:\/\/api\.shop\.test\/v1\/checkout 500 /),
+      `its headers and bodies are in ${har}, which is JSON`,
+    ]);
     expect(asked).not.toHaveBeenCalled();
     expect(open).not.toHaveBeenCalled();
   });
@@ -66,5 +69,29 @@ describe.each([
       await expect(call({ action: 'read', ...wrong })).rejects.toMatchObject({
         code: 'INVALID_ARGUMENT',
       });
+  });
+});
+
+describe('a HAR file read on a server started with no device, beside the one device there is', () => {
+  it('leaves out what came before a capture by a person’s proxy began on it, as that proxy’s export', async () => {
+    captures.write('R58M', {
+      via: 'proxy',
+      since: Date.parse('2026-12-19T16:00:03.000Z'),
+      proxy: '10.0.0.2:8888',
+    });
+    const { asked, open, call } = server(() =>
+      Promise.resolve([{ serial: 'R58M', state: 'device', ready: true }]),
+    );
+    const { data } = await call({ action: 'read' });
+    const note = '8 from before 2026-12-19T16:00:03.000Z, when the capture began, left out';
+    expect(data).toMatchObject({ note });
+    expect((data as { entries: { id: number }[] }).entries.map((e) => e.id)).toEqual([
+      8, 9, 10, 11, 12, 13, 14, 15,
+    ]);
+    // the first request came before the capture, so it is not there for a check, which says what it left out
+    const none = await call({ action: 'check', contains: 'bootstrap', absent: true });
+    expect(textOf(none.blocks)).toContain(note);
+    expect(asked).toHaveBeenCalled();
+    expect(open).not.toHaveBeenCalled();
   });
 });
