@@ -2,6 +2,8 @@
 // decoder, bad input, and the arithmetic a window depends on. One JSON line per check, then the verdict.
 #import "SelfTest.h"
 #import "Choices.h"
+#import "FirstRun.h"
+#import "HubParts.h"
 #import "Place.h"
 #import "Words.h"
 #import <arpa/inet.h>
@@ -318,6 +320,9 @@ static void switchesBack(void) {
   MVTestStrongContrast(-1);
   MVHoldStill(NO);
   MVTapEmits(nil);
+  MVTapAsks(nil);
+  MVTipsBehind(NO);
+  MVFirstRunToday(nil);
   MVSetPaneText(MVPaneTextSmall);
 }
 
