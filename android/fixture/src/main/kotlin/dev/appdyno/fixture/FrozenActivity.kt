@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.width
  * Shares of frames of a known size: `frames` frames one after another, each drawn in `draw` ms, and `stalls` of them
  * evenly apart taking 800 ms. Says "done" at its end. `cause` gives each frame about 100 ms of a known slowness: `lock`
  * waits on a monitor another thread holds, `binder` waits on a call to another process, `gc` allocates so the collector
- * runs, `busy` spins.
+ * runs, 1 MB at a time, as zeroing 4 MB took as long as the wait for the collector, `busy` spins.
  */
 class FrozenActivity : Activity() {
     private val monitor = Object()
@@ -38,7 +38,6 @@ class FrozenActivity : Activity() {
         when (cause) {
             "lock" -> synchronized(monitor) {}
             "binder" -> remote?.transact(1, android.os.Parcel.obtain(), android.os.Parcel.obtain(), 0)
-            // small enough that the wait for the collector is most of it: at 4 MB zeroing the arrays took as long
             "gc" -> while (!over()) kept = ByteArray(1 shl 20)
             "busy" -> while (!over()) Unit
         }
