@@ -24,8 +24,10 @@
 #                                           it: no gate above, the fixture, the contract suite whole, keys, flows
 #                                           replayed and a run's report, and their device-summary.md in .ci/smoke-android
 #
-# Exits 1 when a step failed, and 3 when none did and something was postponed: what never ran is no pass. A sweep is
-# refused, exit 2, before its first step: on a disk nearly full, beside another run, on a busy host, on a device not up.
+# Exits 1 when a step failed, and 3 when none did and something was postponed: what never ran is no pass. With
+# --release-evidence it exits 1 too where the release's check would refuse the run it kept, a postponed suite among
+# them, as release-evidence.mjs add says each. A sweep is refused, exit 2, before its first step: on a disk nearly full,
+# beside another run, on a busy host, on a device not up.
 #
 # A measuring step (device-perf, ios-perf, latency) has this Mac to itself under appdyno's host gate, as every measure
 # of appdyno's does: it waits while another appdyno process measures or runs flow files unmeasured, and is postponed
@@ -177,7 +179,7 @@ measured() { # report name, test files…: as ran, with this Mac to itself under
 
 # the smoke runs on what its job built and checked, a rerun on what its sweep built, and a sweep with the commit's
 # gates passed on what that run built
-[[ -n $gate_run ]] && echo "gate: $gate_run passed on this commit, and its steps are not run again"
+[[ -n $gate_run ]] && echo "gate: $gate_run passed this commit's gates, and its steps are not run again"
 if [[ -z $smoke && -z $rerun && -z $gate_run ]]; then
   step install mise exec -- pnpm install --frozen-lockfile
   step format mise exec -- pnpm exec prettier --check .

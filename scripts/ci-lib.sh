@@ -280,7 +280,8 @@ sweep() {
   return 0
 }
 
-# the run's exit: 1 when a step failed, and 3 when none did and something was postponed
+# the run's exit: 1 when a step failed, or a release's evidence of it would be refused, and 3 when neither and
+# something was postponed
 verdict() {
   if ((failed)); then return 1; fi
   if ((postponed)); then
