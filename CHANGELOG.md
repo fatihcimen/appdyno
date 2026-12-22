@@ -9,7 +9,7 @@ appdyno 1.6.1 makes a check fail where it should: a check of a HAR file counts w
 ### Fixed
 
 - New Simulator and New Emulator explain what Lighter changes, and why some systems only support standard mode.
-- The Network editor points to an invalid method, address, status or header before sending. It keeps the selection when unchanged text refreshes. An edited body starting with `@` is rejected to prevent a file read.
+- The Network editor points to an invalid method, address, status or header before sending. It keeps the selection when unchanged text refreshes. An edited body starting with `@` is rejected to prevent a file read, and the editor points to the body.
 - If a transfer fails after the HTTP headers arrive, the request list shows the reason beside the path and keeps the status code. The Inspector distinguishes a live device from an inactive network capture.
 - Welcome makes it clearer that connecting an AI client is optional.
 - `capture_network` `check` now fails on a HAR file when a count is wrong or a request that must be absent is there. Both used to pass. `read` with `id` returns only that request.

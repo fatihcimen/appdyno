@@ -367,7 +367,7 @@ static NSView *named(NSString *label, NSView *control) {
   _warning.hidden = NO;
   [self layoutSubtreeIfNeeded];
   [self.window makeFirstResponder:field];
-  NSView *target = field == _headers ? _headers.enclosingScrollView : field;
+  NSView *target = [field isKindOfClass:NSTextView.class] ? field.enclosingScrollView : field;
   [target scrollRectToVisible:target.bounds];
   MVAnnounce(words);
   return NO;
@@ -388,6 +388,9 @@ static NSView *named(NSString *label, NSView *control) {
     [_headers scrollRangeToVisible:bad];
     return NO;
   }
+  // the parent reads a changed body that starts with @ as a file to send: said here, at the body, as the fields above
+  BOOL fileBody = _body.editable && [_body.string hasPrefix:@"@"] && ![_body.string isEqual:MVHeldTexts(_held)[4]];
+  if (fileBody) return [self warn:MVWord(@"An edited body cannot start with @. The editor accepts text only.") in:_body];
   return YES;
 }
 

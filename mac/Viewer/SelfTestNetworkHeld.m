@@ -211,6 +211,11 @@ static void checkEditorSize(void) {
   NSString *why = MVFormat(@"Use Name: value on header line %@.", @[@"3"]);
   MVCheck(@"held: a malformed header is selected by line, with no value in the warning and no lost body", !sent.count && [issue.stringValue isEqual:why] && [[headers.string substringWithRange:headers.selectedRange] isEqual:@"Bad Header: test"] && [body.string isEqual:@"test"] && go.enabled, issue.stringValue);
   headers.string = @"X-Tag: a:b\nAccept: */*";
+  body.string = @"@notes.txt";
+  [go sendAction:go.action to:go.target];
+  BOOL fileBody = !sent.count && [issue.stringValue isEqual:MVWord(@"An edited body cannot start with @. The editor accepts text only.")] && [body.string isEqual:@"@notes.txt"] && go.enabled;
+  MVCheck(@"held: an edited body that starts with @ is stopped at the body, as the parent would refuse it", fileBody, issue.stringValue);
+  body.string = @"test";
   [go sendAction:go.action to:go.target];
   [url sendAction:url.action to:url.target];
   MVCheck(@"held: Return in a field cannot submit again while the first send is pending", sent.count == 1 && !go.enabled && [editor.said isEqual:MVWord(@"Sending…")] && issue.isHiddenOrHasHiddenAncestor, sent.description);
