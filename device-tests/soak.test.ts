@@ -192,7 +192,9 @@ it.skipIf(!DEVICE)(
         };
       }
       const outcome = { ...got, ms: Math.round(performance.now() - t) };
-      const wrong = outcome.ok || o.injected ? o.check?.(outcome) : outcome.text;
+      // a refusal with no message is still one
+      const wrong =
+        outcome.ok || o.injected ? o.check?.(outcome) : outcome.text || outcome.code || 'refused';
       const code = outcome.code ?? (wrong ? 'UNEXPECTED' : undefined);
       record({
         tool,
@@ -246,6 +248,16 @@ it.skipIf(!DEVICE)(
         );
         const ref = /found (@[\w-]+)/.exec(found.text)?.[1];
         if (ref) await call('tap_screen', { ref });
+        // found, and named by no ref: the tap cannot be made, and is a failed call. One not found failed already
+        else if (found.passed)
+          record({
+            tool: 'tap_screen',
+            injected: false,
+            ok: false,
+            ms: 0,
+            code: 'UNEXPECTED',
+            note: `the swipe named no ref: ${found.text.slice(0, 200)}`,
+          });
       },
       dialog: async () => {
         await link('dialog');
@@ -294,14 +306,18 @@ it.skipIf(!DEVICE)(
         // Android starts a crashed app again with its task, unless it crashed a short while before: there the app may
         // be back in front, and only the tap can have said so
         const restarted = platform === 'android' && tap.code === 'APP_NOT_RUNNING';
-        // the tap said so, or the next read must: the app is not the one in front
+        // the tap said so, or the next read must: the app is not the one in front. A read refused for any reason but
+        // the app's absence says neither, where its empty answer read as an app away
         await call(
           'read_screen',
           {},
           {
             injected: true,
-            check: (o) =>
-              o.data.foreground !== APP || restarted ? undefined : 'the app read in front',
+            check: (o) => {
+              if (!o.ok)
+                return o.code === 'APP_NOT_RUNNING' ? undefined : `refused with ${o.code ?? ''}`;
+              return o.data.foreground !== APP || restarted ? undefined : 'the app read in front';
+            },
           },
         );
         const back = await call(
