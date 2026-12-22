@@ -203,7 +203,8 @@ describe.runIf(udid || serial)("a window's live numbers", () => {
       };
       for (const [name, value] of [
         ['measureLaunch', /\d+ ms/],
-        ['measureScroll', /jank|too few frames/],
+        // a reading, not the "too few frames" of a scroll that measured nothing
+        ['measureScroll', /^\d+% jank, \d+ frozen$/],
       ] as const) {
         let said = await measure(name);
         if (udid && name === 'measureScroll') {
