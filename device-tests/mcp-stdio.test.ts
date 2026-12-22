@@ -106,13 +106,15 @@ for (const revision of REVISIONS)
       });
 
       it('refuses another device and an unsafe link, each refusal its code first and its hint last', async () => {
-        for (const r of [
-          await call('use_device', { device: 'another-device' }),
-          await call('open_link', { url: 'file:///sdcard/x' }),
-          await call('launch_app', { app: 'com.android.settings' }),
-          await call('tap_screen', { selector: { text: 'nothing like it' } }),
-        ]) {
+        // each by its own code: a device no one has is not found, a file link and an app off the list are refused
+        for (const [r, code] of [
+          [await call('use_device', { device: 'another-device' }), 'NOT_FOUND'],
+          [await call('open_link', { url: 'file:///sdcard/x' }), 'POLICY_DENIED'],
+          [await call('launch_app', { app: 'com.android.settings' }), 'POLICY_DENIED'],
+          [await call('tap_screen', { selector: { text: 'nothing like it' } }), 'NOT_FOUND'],
+        ] as const) {
           expect(r.error).toBe(true);
+          expect(r.data.code, r.text).toBe(code);
           expect(r.text.startsWith(`${String(r.data.code)}: `)).toBe(true);
           if (typeof r.data.hint === 'string') expect(r.text.endsWith(r.data.hint)).toBe(true);
           expect(r.data.text).toBe(r.text);
