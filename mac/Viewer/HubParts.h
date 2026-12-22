@@ -7,6 +7,9 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+NSString *MVSystemTitle(NSDictionary *row);
+NSString *MVInstalledSystems(NSDictionary *choices, NSArray<NSDictionary *> *systems);
+
 extern NSString *const MVFoldKey;
 extern NSString *const MVKindKey;
 extern NSString *const MVMakingKey;

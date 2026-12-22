@@ -7,8 +7,6 @@
 /// items, and forty at once held the pass that filled the sheet past a hitch.
 static const NSUInteger kSystemsAtOnce = 8, kSystemsAPass = 8;
 
-static NSString *systemTitle(NSDictionary *row);
-
 /// A pop-up as wide as the widest of the titles it will hold, measured as text, so that it keeps its width as they come.
 @interface MVTitlesPopUp : NSPopUpButton
 @property(nonatomic, copy) NSArray<NSString *> *titles;
@@ -82,29 +80,6 @@ static NSPopUpButton *popUp(NSString *name) {
   NSPopUpButton *button = [MVTitlesPopUp new];
   button.identifier = name;
   return button;
-}
-
-/// An Android system image as a person reads it: `system-images;android-36;google_apis_playstore;arm64-v8a` is Android 16
-/// (API 36), Google Play. An iOS runtime's name is that already.
-NSString *MVSystemName(NSDictionary *row) {
-  NSArray<NSString *> *parts = [[row[@"id"] description] componentsSeparatedByString:@";"];
-  if (parts.count < 3 || ![parts[1] hasPrefix:@"android-"]) return row[@"name"] ?: @"";
-  NSInteger api = [parts[1] substringFromIndex:8].integerValue;
-  NSDictionary<NSNumber *, NSString *> *versions = @{@26: @"8.0",
-                                                     @27: @"8.1",
-                                                     @28: @"9",
-                                                     @29: @"10",
-                                                     @30: @"11",
-                                                     @31: @"12",
-                                                     @32: @"12L",
-                                                     @33: @"13",
-                                                     @34: @"14",
-                                                     @35: @"15",
-                                                     @36: @"16",
-                                                     @37: @"17"};
-  NSDictionary<NSString *, NSString *> *tags = @{@"google_apis_playstore": @"Google Play", @"google_apis": @"Google APIs", @"default": @"AOSP", @"google_atd": @"Google ATD", @"aosp_atd": @"AOSP ATD"};
-  NSString *tag = tags[parts[2]] ?: parts[2], *version = versions[@(api)];
-  return version ? [NSString stringWithFormat:@"Android %@ (API %ld), %@", version, (long)api, tag] : [NSString stringWithFormat:@"API %ld, %@", (long)api, tag];
 }
 
 - (void)askIn:(NSWindow *)window kind:(NSString *)kind {
@@ -272,7 +247,7 @@ NSString *MVSystemName(NSDictionary *row) {
   dispatch_async(dispatch_get_main_queue(), ^{
     if (filling != self->_filling) return;
     NSUInteger from = self->_systemsFrom > kSystemsAPass ? self->_systemsFrom - kSystemsAPass : 0;
-    for (NSUInteger at = self->_systemsFrom; at > from; at--) [self->_os.menu insertItemWithTitle:systemTitle(self->_systems[at - 1]) action:nil keyEquivalent:@"" atIndex:0];
+    for (NSUInteger at = self->_systemsFrom; at > from; at--) [self->_os.menu insertItemWithTitle:MVSystemTitle(self->_systems[at - 1]) action:nil keyEquivalent:@"" atIndex:0];
     self->_systemsFrom = from;
     [self addEarlierSystems:filling];
   });
@@ -295,22 +270,6 @@ NSString *MVSystemName(NSDictionary *row) {
   _title.stringValue = MVWord(apple ? @"New Simulator" : fetch ? @"Create an Android Emulator"
                                                                : @"New Emulator");
   [self fit];
-}
-
-/// A system as its menu names it: one to download says so, with its size.
-static NSString *systemTitle(NSDictionary *row) {
-  NSDictionary *fetch = [row[@"fetch"] isKindOfClass:NSDictionary.class] ? row[@"fetch"] : nil;
-  return fetch ? MVFormat(@"%@, %@ GB to download", @[MVSystemName(row), MVDecimal([fetch[@"bytes"] doubleValue] / 1e9)]) : MVSystemName(row);
-}
-
-/// What is on this Mac of this kind, each with the disk it takes, under the disk left; nothing where the hub read no disk.
-static NSString *hereWords(NSDictionary *choices, NSArray<NSDictionary *> *systems) {
-  NSNumber *free = [choices[@"free"] isKindOfClass:NSNumber.class] ? choices[@"free"] : nil;
-  if (!free) return @"";
-  NSMutableArray<NSString *> *lines = [NSMutableArray arrayWithObject:MVFormat(@"On this Mac, %@ GB free:", @[MVDecimal(free.doubleValue / 1e9)])];
-  for (NSDictionary *row in systems)
-    if (!row[@"fetch"] && [row[@"bytes"] isKindOfClass:NSNumber.class]) [lines addObject:[NSString stringWithFormat:@"%@  %@ GB", MVSystemName(row), MVDecimal([row[@"bytes"] doubleValue] / 1e9)]];
-  return [lines componentsJoinedByString:@"\n"];
 }
 
 /// How far along it is: a download fills the bar, and what has no measure, as unpacking, turns the wheel.
@@ -350,12 +309,12 @@ NSString *MVProblemWords(NSDictionary *problem) {
   // the newest stand at once, chosen, and those before them come above, a few a pass, the menu as wide as all of them
   _systemsFrom = _systems.count > kSystemsAtOnce ? _systems.count - kSystemsAtOnce : 0;
   fill(_os, [_systems subarrayWithRange:NSMakeRange(_systemsFrom, _systems.count - _systemsFrom)], ^(NSDictionary *row) {
-    return systemTitle(row);
+    return MVSystemTitle(row);
   });
   NSMutableArray<NSString *> *titles = [NSMutableArray array];
-  for (NSDictionary *row in _systems) [titles addObject:systemTitle(row)];
+  for (NSDictionary *row in _systems) [titles addObject:MVSystemTitle(row)];
   ((MVTitlesPopUp *)_os).titles = titles;
-  _here.stringValue = hereWords(mine, _systems);
+  _here.stringValue = MVInstalledSystems(mine, _systems);
   _here.hidden = !_here.stringValue.length;
   // the newest comes last, and is the one a newest model runs on
   if (_systems.count) [_os selectItemAtIndex:_os.numberOfItems - 1];
