@@ -145,11 +145,46 @@ static void checkSections(void) {
   MVCheck(@"devices: one chosen by a message under the fold of a long list is brought into view", under && [((MVList *)[tall valueForKey:@"_list"]).selected.title isEqual:@"far"] && NSContainsRect(table.visibleRect, far), [NSString stringWithFormat:@"%@ in %@", NSStringFromRect(far), NSStringFromRect(table.visibleRect)]);
 }
 
+/// A name that needs the room a Start takes: iPhone 18 Pro Max fits beside a Start, so it read the same whether its row
+/// gave it the room or not.
+static NSString *const kRoomy = @"iPhone 18 Pro Max Big Text";
+
+/// Whether a label draws all its words: what AppKit draws cut short it would show whole under the pointer.
+static BOOL drawnWhole(NSTextField *field) {
+  return NSIsEmptyRect([field.cell expansionFrameWithFrame:field.bounds inView:field]);
+}
+
+/// Where a label's words stand in `view`: its frame holds a margin at each side where none are drawn.
+static NSRect wordsIn(NSTextField *field, NSView *view) {
+  return [field.superview convertRect:[field alignmentRectForFrame:field.frame] toView:view];
+}
+
+/// At rest a shut-down row's name has the room its Start would take, and needs it: whole, its words past where Start
+/// stands. Where the pointer is they stand clear of Start, narrower, and leaving gives the room back.
+static void checkNameRoom(NSWindow *window) {
+  NSButton *start = MVFindControl(window.contentView, [@"Start:" stringByAppendingString:kRoomy]), *shorter = MVFindControl(window.contentView, @"Start:iPhone 18 Pro Max");
+  MVRowCell *cell = (MVRowCell *)start.superview;
+  NSTextField *name = cell.title;
+  [cell layoutSubtreeIfNeeded];
+  NSRect atRest = wordsIn(name, cell), framed = name.frame;
+  BOOL whole = drawnWhole(name) && drawnWhole(((MVRowCell *)shorter.superview).title) && start.hidden && [cell.toolTip hasPrefix:kRoomy];
+  [cell hover:YES];
+  [window layoutIfNeeded];
+  NSRect hovered = wordsIn(name, cell), stands = start.frame;
+  BOOL clear = !start.hidden && NSWidth(stands) >= 22 && NSMaxX(hovered) <= NSMinX(stands) - 4 && NSWidth(hovered) < NSWidth(atRest);
+  [cell hover:NO];
+  [window layoutIfNeeded];
+  BOOL back = NSEqualRects(framed, name.frame) && drawnWhole(name);
+  NSString *room = [NSString stringWithFormat:@"needs %.1f, given %.1f at rest to %.1f, %.1f beside Start at %.1f", name.intrinsicContentSize.width, NSWidth(atRest), NSMaxX(atRest), NSWidth(hovered), NSMinX(stands)];
+  MVCheck(@"devices: a name has the room a Start took, whole, and the whole name is its row's tooltip", whole && NSMaxX(atRest) > NSMinX(stands) - 4, room);
+  MVCheck(@"devices: hovering keeps the name clear of Start and leaving restores its width", clear && back, [NSString stringWithFormat:@"%@; hovered %@, then %@", room, NSStringFromRect(hovered), NSStringFromRect(name.frame)]);
+}
+
 /// A Start at a row's end cut iPhone 18 Pro Max to iPhone 18 Pro… in Turkish, which then read as the row above: it stands
 /// only where the pointer is or the row is chosen, the row's dot in its place, and a name too long is cut in its middle.
 /// Return on the row chosen presses it, and a screen reader has it as an action of every row that has one.
 static void checkStartAtRest(void) {
-  NSArray *devices = @[device(@"up", @"simulator", @"running"), device(@"iPhone 18 Pro Max", @"simulator", @"stopped"), device(@"off", @"simulator", @"stopped")];
+  NSArray *devices = @[device(@"up", @"simulator", @"running"), device(@"iPhone 18 Pro Max", @"simulator", @"stopped"), device(kRoomy, @"simulator", @"stopped"), device(@"off", @"simulator", @"stopped")];
   MVHub *hub = MVOpenHub(NO);
   [hub show:@{@"devices": devices}];
   NSWindow *window = hub.room.window;
@@ -158,19 +193,8 @@ static void checkStartAtRest(void) {
   NSButton *start = MVFindControl(window.contentView, @"Start:off");
   MVRowCell *cell = (MVRowCell *)start.superview;
   MVCheck(@"devices: a shut-down row not chosen shows no Start", start.hidden && (!cell.rest || !cell.rest.hidden), nil);
+  checkNameRoom(window);
   NSButton *longStart = MVFindControl(window.contentView, @"Start:iPhone 18 Pro Max");
-  MVRowCell *longCell = (MVRowCell *)longStart.superview;
-  NSTextField *name = longCell.title;
-  NSRect named = [name convertRect:name.bounds toView:longStart.superview];
-  BOOL whole = name.attributedStringValue.size.width <= NSWidth(named) + 0.5;
-  MVCheck(@"devices: a name has the room a Start took, whole, and the whole name is its row's tooltip", whole && longStart.hidden && [longCell.toolTip hasPrefix:@"iPhone 18 Pro Max"], [NSString stringWithFormat:@"%@ by %@", NSStringFromRect(named), NSStringFromRect(longStart.frame)]);
-  [longCell hover:YES];
-  [window layoutIfNeeded];
-  NSRect overName = [name convertRect:name.bounds toView:longCell];
-  BOOL clear = !longStart.hidden && NSWidth(longStart.frame) >= 22 && NSMaxX(overName) <= NSMinX(longStart.frame) - 4;
-  [longCell hover:NO];
-  [window layoutIfNeeded];
-  MVCheck(@"devices: hovering keeps the name clear of Start and leaving restores its width", clear && NSEqualRects(named, [name convertRect:name.bounds toView:longCell]), [NSString stringWithFormat:@"%@ by %@", NSStringFromRect(overName), NSStringFromRect(longStart.frame)]);
   MVCheck(@"devices: its Start is a symbol, said and shown as Start", [longStart isKindOfClass:MVSymbolButton.class] && [longStart.accessibilityLabel isEqual:MVWord(@"Start")] && [longStart.toolTip isEqual:MVWord(@"Start")], longStart.className);
   [cell hover:YES];
   BOOL over = !start.hidden && (!cell.rest || cell.rest.hidden);
