@@ -15,6 +15,7 @@
 - Bir klasör gibi okunamayan bir HAR dosyası ve isteklerinden biri okunduktan sonra çıkan bir hata artık "not a HAR file" olarak bildirilmiyor; hata, dosyanın okunamadığını ve nedenini ya da neyin başarısız olduğunu söylüyor. Ağ panelinde açık HAR dosyasını okuyamayan bir arama artık "O dosya bir HAR olarak okunamadı" da diyor; önceden eşleşmesi olmayan bir arama gibi görünüyordu.
 - Ağ panelinde bir HAR dosyasında arama, aranamayan ikili gövdeleri, örneğin yazı tiplerini ve arşivleri, artık çözmüyor.
 - `appdyno test --replay-network`, 64 MB'tan büyük bir kaydı artık okumadan, `capture_network` `mock` `from` ile aynı sözlerle reddediyor. Önceden dosyanın tamamını önce okuyordu.
+- Ölen bir sürecin kilitli bıraktığı bir durum dosyasını bulan bir appdyno süreci, 2 sn sonra "could not lock" hatasıyla başarısız olmak yerine artık kilit eskiyene dek bekleyip onu devralıyor. En fazla 6 sn bekliyor.
 
 ## 1.6.1 - 2026-12-20
 

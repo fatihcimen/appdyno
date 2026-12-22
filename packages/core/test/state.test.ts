@@ -11,7 +11,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import {
   deviceState,
@@ -30,6 +30,10 @@ describe('state files', () => {
   beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), 'appdyno-state-'));
     file = join(dir, 'deep', 'er', 'a.json');
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
   });
 
   it('reads back what it wrote, only this user can read it, and it leaves nothing beside it', () => {
@@ -90,11 +94,39 @@ describe('state files', () => {
     expect(readState(file, Counter)).toEqual({ n: 1 });
   });
 
-  it('will not go past a lock another process holds, and changes nothing', () => {
+  /** A waiter's time, gone on by `step` at each of its waits, which take none of the test's; `meanwhile` at each. */
+  const waits = (step: number, meanwhile = () => undefined) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.spyOn(Atomics, 'wait').mockImplementation(() => {
+      vi.setSystemTime(Date.now() + step);
+      meanwhile();
+      return 'timed-out';
+    });
+  };
+
+  it('will not go past a lock others keep taking, and changes nothing', () => {
     writeState(file, { n: 1 });
-    mkdirSync(`${file}.lock`);
+    const lock = `${file}.lock`;
+    mkdirSync(lock);
+    // taken again as soon as it is let go: never as old as a lock a dead process left
+    waits(500, () => {
+      const now = new Date();
+      utimesSync(lock, now, now);
+    });
     expect(() => updateState(file, Counter, () => ({ n: 2 }))).toThrow('could not lock');
     expect(readState(file, Counter)).toEqual({ n: 1 });
+  });
+
+  it('waits out a lock a dead process left a moment ago, and takes it over once it is that old', () => {
+    writeState(file, { n: 1 });
+    const lock = `${file}.lock`;
+    mkdirSync(lock);
+    const then = new Date(Date.now() - 2_500);
+    utimesSync(lock, then, then);
+    waits(250);
+    updateState(file, Counter, () => ({ n: 2 }));
+    expect(readState(file, Counter)).toEqual({ n: 2 });
+    expect(readdirSync(dirname(file))).toEqual(['a.json']);
   });
 
   it('takes over a lock a dead process left long ago', () => {

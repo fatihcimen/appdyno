@@ -17,8 +17,10 @@ import { dirname, join } from 'node:path';
 import { DeviceError } from '@appdyno/protocol';
 import { userDir } from './host.js';
 
+/** A lock older than this was left by a process that died holding it: a change is a read and a write of one small file. */
 const LOCK_STALE_MS = 5_000;
-const LOCK_WAIT_MS = 2_000;
+/** How long a change waits for a lock: past the time it takes to be stale, so a dead process's is broken, not given up on. */
+const LOCK_WAIT_MS = LOCK_STALE_MS + 1_000;
 
 /** This machine's state: agent tokens, downloaded tools, measurements. */
 export const stateDir = () => process.env.APPDYNO_STATE_DIR ?? join(userDir('state'), 'appdyno');
@@ -84,7 +86,30 @@ export function writeWhole(file: string, text: string, { mode = 0o600, durable =
 /** Only this user may read it: some hold an agent's token. */
 export const writeState = (file: string, value: unknown) => writeWhole(file, JSON.stringify(value));
 
-/** Two processes checking and writing at once: only one may be between the two. */
+/** Whether a lock was left by a process that died holding it, by when it was taken. */
+const stale = (taken: { mtimeMs: number }) => Date.now() - taken.mtimeMs > LOCK_STALE_MS;
+
+/**
+ * A lock a dead process left, taken out: moved aside first, so that of two that found it stale one moves it, and one
+ * another took in its place meanwhile, which a move keeps as new as it was, is put back rather than removed.
+ */
+function breakStale(lock: string) {
+  const aside = `${lock}.${process.pid}.stale`;
+  try {
+    renameSync(lock, aside);
+  } catch {
+    // another moved it first
+    return;
+  }
+  if (stale(statSync(aside))) rmSync(aside, { recursive: true, force: true });
+  else renameSync(aside, lock);
+}
+
+/**
+ * Two processes checking and writing at once: only one may be between the two. A process that finds another's lock
+ * waits for it, its own thread held as its callers are synchronous, as long as one left by a dead process takes to be
+ * stale.
+ */
 function locked<T>(file: string, body: () => T): T {
   const lock = `${file}.lock`;
   mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
@@ -94,14 +119,14 @@ function locked<T>(file: string, body: () => T): T {
       mkdirSync(lock);
       break;
     } catch {
-      const age = (() => {
+      const held = (() => {
         try {
-          return Date.now() - statSync(lock).mtimeMs;
+          return statSync(lock);
         } catch {
-          return 0;
+          return undefined;
         }
       })();
-      if (age > LOCK_STALE_MS) rmSync(lock, { recursive: true, force: true });
+      if (held && stale(held)) breakStale(lock);
       else if (Date.now() > end) throw new DeviceError('INTERNAL', `could not lock ${file}`);
       else Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20);
     }
