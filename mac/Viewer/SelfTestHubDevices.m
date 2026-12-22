@@ -204,7 +204,7 @@ static void checkStartAtRest(void) {
   [table selectRowIndexes:[NSIndexSet indexSetWithIndex:at] byExtendingSelection:NO];
   MVPump(0.1);
   start = MVFindControl(window.contentView, @"Start:off");
-  MVCheck(@"devices: and where the row is chosen", !start.hidden, nil);
+  MVCheck(@"devices: and where the row is chosen", start && !start.hidden, MVFoundAs(start, window.contentView));
   NSMutableArray<NSString *> *unsaid = [NSMutableArray array];
   [hub.rowTitles enumerateObjectsUsingBlock:^(NSString *title, NSUInteger row, __unused BOOL *stop) {
     NSString *button = rowTitled(hub, title).button;
@@ -260,7 +260,7 @@ static void checkStarting(void) {
   BOOL spins = room.indicator.style == NSProgressIndicatorStyleSpinning && !room.indicator.hidden;
   MVCheck(@"devices: one starting shows a spinner where it stands, and says it starts by its name", [[hubAsked(@"start").lastObject objectForKey:@"id"] isEqual:@"iPhone 17 Pro"] && !room.hiddenOrHasHiddenAncestor && [room.words isEqual:words] && spins && [[hub valueForKey:@"_about"] isHidden], room.words);
   MVWaitView *listed = MVHubWaitIn(list);
-  MVCheck(@"devices: and its row says Starting… beside a spinner of its own", rowTitled(hub, @"iPhone 17 Pro").waitsSince && [listed.words isEqual:MVWord(@"Starting…")] && !listed.indicator.hidden, listed.words);
+  MVCheck(@"devices: and its row says Starting… beside a spinner of its own", rowTitled(hub, @"iPhone 17 Pro").waitsSince && [listed.words isEqual:MVWord(@"Starting…")] && listed.indicator && !listed.indicator.hidden, listed.words);
   // the hub lists its devices every few seconds, a start under way among them
   [hub setValue:[NSDate dateWithTimeIntervalSinceNow:-12] forKey:@"_startingSince"];
   [hub show:@{@"devices": devices}];
@@ -292,7 +292,7 @@ static void checkStartStopped(void) {
   MVCheck(@"devices: the room's Stop is a button by its name, in the Mac's words, and asks the hub to stop that device", stop && stop == room.stop && [stop.title isEqual:MVWord(@"Stop")] && [[hubAsked(@"stop").lastObject objectForKey:@"id"] isEqual:@"iPhone 17 Pro"], kept.description);
   NSTextField *about = [hub valueForKey:@"_about"];
   NSButton *start = [hub valueForKey:@"_start"];
-  MVCheck(@"devices: and the room says at once it is shut down, its wait gone and its Start back", room.hiddenOrHasHiddenAncestor && !room.ticking && [about.stringValue isEqual:MVWord(@"Shut down")] && !about.hidden && !start.hidden && !rowTitled(hub, @"iPhone 17 Pro").waitsSince, about.stringValue);
+  MVCheck(@"devices: and the room says at once it is shut down, its wait gone and its Start back", room.hiddenOrHasHiddenAncestor && !room.ticking && [about.stringValue isEqual:MVWord(@"Shut down")] && !about.hidden && start && !start.hidden && !rowTitled(hub, @"iPhone 17 Pro").waitsSince, about.stringValue);
   MVTapEmits(nil);
   [hub.room.window orderOut:nil];
 }

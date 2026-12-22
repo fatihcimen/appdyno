@@ -178,7 +178,7 @@ static void typed(NSTextField *field, NSString *words) {
 static void checkEmpty(MVDesignPane *pane) {
   NSTextField *field = found(pane, @"designFrame");
   NSButton *compare = (NSButton *)MVFindControl(pane, @"designCompare"), *again = pane.head.refresh;
-  BOOL held = !compare.enabled && !again.enabled && [compare.toolTip isEqual:MVWord(@"Paste a Figma link or choose a frame's file first")];
+  BOOL held = again && !compare.enabled && !again.enabled && [compare.toolTip isEqual:MVWord(@"Paste a Figma link or choose a frame's file first")];
   typed(field, @"   ");
   held = held && !compare.enabled;
   typed(field, kFile);
@@ -250,7 +250,8 @@ static void checkActs(MVWindow *window, MVDesignPane *pane) {
   BOOL byReader = onHint.lastObject.handler() && [[MVPlaceBoard() stringForType:NSPasteboardTypeString] hasPrefix:@"− \"We never share your email\""];
   MVCheck(@"design: each row offers Open in Figma and Copy to a secondary click and to a screen reader, Open where it has a node, and a heading none", [offered isEqual:@[MVWord(@"Open in Figma"), MVWord(@"Copy")]] && onHint.count == 2 && onSkip.count == 1 && !actions(pane.rows[0]).count && byReader, offered.description);
   [pane choose:@"3"];
-  MVCheck(@"design: one with no node in Figma cannot be opened there", !((NSButton *)MVFindControl(pane, @"designOpen")).enabled, nil);
+  NSButton *open = MVFindControl(pane, @"designOpen");
+  MVCheck(@"design: one with no node in Figma cannot be opened there", open && !open.enabled, MVFoundAs(open, pane));
 }
 
 /// Comment in Figma… only where the token was saved with the scope to comment; Post sends the words once, a refusal
@@ -265,7 +266,7 @@ static void checkComment(MVWindow *window, MVDesignPane *pane, NSMutableArray<NS
   [MVFigma.shared heard:@{@"saved": @YES,
                           @"scopes": @[@"file_content:read", @"file_comments:write"],
                           @"cache": @{}}];
-  MVCheck(@"design: Comment in Figma where it was", !comment.isHiddenOrHasHiddenAncestor, nil);
+  MVCheck(@"design: Comment in Figma where it was", comment && !comment.isHiddenOrHasHiddenAncestor, MVFoundAs(comment, pane));
   // where macOS posts no click, the sheet is opened by the button's own press, for the checks below that claim none
   if (MVMayClick()) MVClickControl(window.nsWindow, comment, @"designComment");
   else [comment performClick:nil];

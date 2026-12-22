@@ -109,7 +109,7 @@ static void checkIphone(MVHub *hub) {
   MVCheck(@"connect: an iPhone is asked for Trust and its passcode", says(hub, @"Unlock the phone, tap Trust, then enter your passcode."), wordsOf(hub));
   MVCheck(@"connect: and told what appdyno's helper app needs", says(hub, @"To drive an iPhone by its screen, appdyno puts a small helper app on it. That takes Xcode and a signing team.") && [wordsOf(hub) containsString:@"Xcode 27"], wordsOf(hub));
   MVAccentButton *runner = (MVAccentButton *)MVFindControl(hub.room.window.contentView, @"run:runner");
-  MVCheck(@"connect: Build Helper App has the colour where nothing else asks for it", !runner.quiet, nil);
+  MVCheck(@"connect: Build Helper App has the colour where nothing else asks for it", [runner isKindOfClass:MVAccentButton.class] && !runner.quiet, MVFoundAs(runner, hub.room.window.contentView));
   NSDictionary *build = clicked(hub, @"run:runner");
   MVCheck(@"connect: and can build one from here", [build[@"do"] isEqual:@"run"] && [build[@"name"] isEqual:@"runner"], nil);
   look(hub, @{@"hand": @"ios",
