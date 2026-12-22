@@ -4,6 +4,9 @@
 sdk=${ANDROID_HOME:-$HOME/$([[ $OSTYPE == darwin* ]] && echo Library/Android/sdk || echo Android/Sdk)}
 # the device suites call adb by its name: with none on the caller's PATH, 30 Android suites failed on ENOENT
 export PATH=$sdk/platform-tools:$PATH
+# Gradle finds the SDK by ANDROID_HOME, or by an android/local.properties no worktree has: with neither, a run's
+# lint-native and agent steps failed on "SDK location not found" 13 minutes in
+[[ -z ${ANDROID_HOME:-} && -d $sdk ]] && export ANDROID_HOME=$sdk
 need_adb() {
   whence -p adb >/dev/null && return
   echo "no adb in $sdk/platform-tools, nor on the PATH: install the SDK's platform-tools, or name the SDK in ANDROID_HOME" >&2

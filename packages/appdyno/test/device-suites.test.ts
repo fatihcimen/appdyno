@@ -589,6 +589,16 @@ describe('an Android run of ci.sh with no adb', () => {
     expect(lib('need_adb', { ANDROID_HOME: sdkWith('exit 0') }).status).toBe(0);
   });
 
+  it('names to Gradle and the suites the SDK it found where the caller named none', () => {
+    const home = mkdtempSync(join(tmpdir(), 'appdyno-home-'));
+    const named = 'printenv ANDROID_HOME || echo none';
+    expect(lib(named, { HOME: home }).stdout).toBe('none\n');
+    const sdk = join(home, process.platform === 'darwin' ? 'Library/Android/sdk' : 'Android/Sdk');
+    mkdirSync(sdk, { recursive: true });
+    expect(lib(named, { HOME: home }).stdout).toBe(`${sdk}\n`);
+    expect(lib(named, { HOME: home, ANDROID_HOME: '/elsewhere' }).stdout).toBe('/elsewhere\n');
+  });
+
   it('ends before its first step, whichever option named the device', () => {
     // node, by which --all-on learns the kind of its device
     const PATH = `${dirname(process.execPath)}:${BARE.PATH}`;
