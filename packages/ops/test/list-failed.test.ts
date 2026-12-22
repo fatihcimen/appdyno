@@ -79,6 +79,17 @@ describe('a driver that could not list its devices', () => {
     await expect(chosen(adbDown, has())).rejects.toMatchObject(refusal);
   });
 
+  it('leaves the devices the server reads for itself to the drivers that could list them', async () => {
+    const devices = (...providers: DeviceProvider[]) =>
+      new ServerContext(DEFAULT_POLICY, providers).devices();
+    expect((await devices(adbDown, simulator)).map((d) => d.serial)).toEqual(['SIM-1']);
+    await expect(devices(adbDown, has())).rejects.toMatchObject({
+      code: 'INTERNAL',
+      message: ADB,
+      hint: ADB_FIX,
+    });
+  });
+
   it("leaves a listed phone's own reason to list_devices, which says both", async () => {
     const phone = has({ serial: 'R58M', state: 'unauthorized', ready: false });
     await expect(chosen(phone, simctlDown)).rejects.toMatchObject({

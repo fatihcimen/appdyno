@@ -45,10 +45,14 @@ function driver(handles: DeviceProvider['handles'], ...serials: string[]) {
   return { state, provider };
 }
 
-/** A watch of every device, with windows a test counts and closes as a person does. */
-async function watching() {
+/**
+ * A watch of every device, with windows a test counts and closes as a person does. `androidDown`: adb cannot list from
+ * the start.
+ */
+async function watching(androidDown = false) {
   // as the real ones stand: the first takes any serial, and the last that takes one has it
   const android = driver(() => true, PHONE);
+  android.state.down = androidDown;
   const simulators = driver((serial) => serial.startsWith('SIM'), SIM);
   const opened: string[] = [];
   const closes = new Map<string, () => void>();
@@ -88,7 +92,7 @@ async function watching() {
   /** Long enough for the watch to look a few times. */
   const looks = () => vi.advanceTimersByTimeAsync(7_000);
   await looks();
-  expect(opened.toSorted()).toEqual([PHONE, SIM]);
+  expect(opened.toSorted()).toEqual(androidDown ? [SIM] : [PHONE, SIM]);
   return {
     android: android.state,
     simulators: simulators.state,
@@ -116,6 +120,15 @@ describe('--all --watch, where one driver cannot list its devices', () => {
     await w.looks();
     await w.looks();
     expect(w.times(SIM)).toBe(2);
+    await w.end();
+  });
+
+  it("opens the other driver's devices where one cannot list from the start, and its own once it can", async () => {
+    const w = await watching(true);
+    expect(w.times(PHONE)).toBe(0);
+    w.android.down = false;
+    await w.looks();
+    expect(w.times(PHONE)).toBe(1);
     await w.end();
   });
 
