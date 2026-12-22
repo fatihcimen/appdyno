@@ -16,6 +16,7 @@
 - Ağ panelinde bir HAR dosyasında arama, aranamayan ikili gövdeleri, örneğin yazı tiplerini ve arşivleri, artık çözmüyor.
 - `appdyno test --replay-network`, 64 MB'tan büyük bir kaydı artık okumadan, `capture_network` `mock` `from` ile aynı sözlerle reddediyor. Önceden dosyanın tamamını önce okuyordu.
 - Ölen bir sürecin kilitli bıraktığı bir durum dosyasını bulan bir appdyno süreci, 2 sn sonra "could not lock" hatasıyla başarısız olmak yerine artık kilit eskiyene dek bekleyip onu devralıyor. En fazla 6 sn bekliyor.
+- adb sunucusu başladığı hâlde appdyno ona bağlanamadığında, hata artık "adb's server did not start" yerine neyin başarısız olduğunu söylüyor.
 
 ## 1.6.1 - 2026-12-20
 

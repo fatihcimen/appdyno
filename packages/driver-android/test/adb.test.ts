@@ -459,12 +459,12 @@ describe('adb helpers', () => {
 });
 
 describe('adb server', () => {
-  it('starts the server again after each outage (kill-server between calls)', async () => {
+  /** A stand-in adb that writes down each start-server it is asked, by `script`; nothing listens, so every dial fails. */
+  const standIn = async (script: (count: string) => string) => {
     const dir = mkdtempSync(join(tmpdir(), 'appdyno-adb-'));
     const count = join(dir, 'starts');
-    // a stand-in adb whose start-server is only counted; nothing listens, so every dial fails
     const bin = join(dir, 'adb');
-    writeFileSync(bin, `#!/bin/sh\necho "$1" >> ${count}\n`);
+    writeFileSync(bin, script(count));
     chmodSync(bin, 0o755);
     const free = await new Promise<number>((r) => {
       const s = createServer().listen(0, '127.0.0.1', () => {
@@ -472,13 +472,29 @@ describe('adb server', () => {
         s.close(() => r(port));
       });
     });
-    const adb = new Adb({ bin, port: free });
+    return { adb: new Adb({ bin, port: free }), count };
+  };
+
+  it('starts the server again after each outage (kill-server between calls)', async () => {
+    const { adb, count } = await standIn((to) => `#!/bin/sh\necho "$1" >> ${to}\n`);
     await expect(adb.devices()).rejects.toThrow();
     await expect(adb.devices()).rejects.toThrow();
     expect(readFileSync(count, 'utf8').trim().split('\n')).toEqual([
       'start-server',
       'start-server',
     ]);
+  });
+
+  it('says its server did not start only where its start failed, and what failed after it otherwise', async () => {
+    // started, as adb said: the call to it failed, and says so itself
+    const started = await standIn(() => '#!/bin/sh\nexit 0\n');
+    await expect(started.adb.devices()).rejects.toMatchObject({
+      code: 'INTERNAL',
+      message: expect.stringMatching(/^connect ECONNREFUSED/) as string,
+      hint: 'run `adb devices` in a terminal: it says why',
+    });
+    const refused = await standIn(() => '#!/bin/sh\necho "could not bind"\nexit 1\n');
+    await expect(refused.adb.devices()).rejects.toThrow("adb's server did not start");
   });
 });
 

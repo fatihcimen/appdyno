@@ -16,6 +16,7 @@
 - Searching a HAR file in the Network pane no longer decodes binary bodies it cannot search, such as fonts and archives.
 - `appdyno test --replay-network` now refuses a recording over 64 MB before reading it, in the words `capture_network` `mock` `from` uses. It read the whole file first.
 - An appdyno process that finds a state file locked by a process that died now waits until the lock is stale and takes it over, instead of failing with "could not lock" after 2 s. It waits up to 6 s.
+- When adb's server starts but appdyno then cannot connect to it, the error now says what failed instead of "adb's server did not start".
 
 ## 1.6.1 - 2026-12-20
 
