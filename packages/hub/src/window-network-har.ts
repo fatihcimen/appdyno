@@ -6,11 +6,12 @@ import {
   harFind,
   openHar,
   redactNetwork,
+  shownEntry,
   type HarFile,
   type Policy,
 } from '@appdyno/ops';
 import { toldApart } from './window-network-apart.js';
-import { NO_REQUEST, shownEntry, type networkTools } from './window-network-tools.js';
+import { NO_REQUEST, type networkTools } from './window-network-tools.js';
 
 export const HAR_OPENED = 'The HAR file is open';
 export const HAR_EMPTY = 'That HAR file holds no request';

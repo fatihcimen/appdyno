@@ -13,6 +13,7 @@ import {
   ruleFromRequest,
   ruleLine,
   shapeOf,
+  shownEntry,
   whatDiffers,
   type HarFile,
   type Policy,
@@ -101,13 +102,6 @@ const moveFile = (from: string, to: string) => {
     rmSync(from, { force: true });
   }
 };
-
-/** A request's line as a window shows it: its address, its query with it, and why it failed, which may quote it. */
-export const shownEntry = (e: NetworkEntry, show: (text: string) => string): NetworkEntry => ({
-  ...e,
-  ...(e.url && { url: show(e.url) }),
-  ...(e.error && { error: show(e.error) }),
-});
 
 /** What a body that is JSON is made of, as an agent's `shape` says it; none of a body that is not. */
 const shapes = (d: NetworkDetail) => {
