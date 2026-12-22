@@ -49,6 +49,8 @@ describe.runIf(serial)("the hub's Device pane", () => {
   let link: ViewerProcess;
   let done: Promise<number>;
   let device: Device;
+  /** Dark mode and the text size as the test found them: what the end sets back where the hub left them otherwise. */
+  let found: { dark: string; size: string } | undefined;
   const quiet = (ms: number) => new Promise((r) => setTimeout(r, ms));
   const picture = async (name: string) => {
     if (!shots) return;
@@ -67,6 +69,20 @@ describe.runIf(serial)("the hub's Device pane", () => {
     return answers(from).find((m) => 'ok' in m);
   };
   const read = (name: 'dark_mode' | 'text_size') => device.settings.get(name);
+  /** What of `was` the device reads otherwise now, each set back to it. */
+  const setBack = async (was: { dark: string; size: string }) => {
+    const left: string[] = [];
+    for (const [name, value] of [
+      ['dark_mode', was.dark],
+      ['text_size', was.size],
+    ] as const) {
+      const now = await read(name);
+      if (now === value) continue;
+      left.push(`${name}: ${now}, was ${value}`);
+      await device.settings.set(name, value);
+    }
+    return left;
+  };
 
   beforeAll(async () => {
     const binary = await viewerBinary();
@@ -112,7 +128,11 @@ describe.runIf(serial)("the hub's Device pane", () => {
       // none rings where it was ended
       if (android) await device.events.call(CALLER, 'end').catch(() => undefined);
       await done;
+      // the hub puts back what its window changed as it ends: a test that failed on the way may leave it otherwise, under
+      // every suite after this one, so it is set back here, and said
+      const left = found ? await setBack(found) : [];
       device.close();
+      expect(left, 'conditions the hub left changed, set back here').toEqual([]);
     } finally {
       // the call and the two SMS the pane's controls brought in, from the sender its SMS has when none is named
       if (serial.startsWith('emulator-'))
@@ -124,6 +144,7 @@ describe.runIf(serial)("the hub's Device pane", () => {
     'reads each condition, sets two by its own controls, and puts them back as the window closes',
     async () => {
       const was = { dark: await read('dark_mode'), size: await read('text_size') };
+      found = was;
       let from = sent.length;
       poke({ pane: PANES.indexOf('device') });
       // the rows come as each is read, and the last message says all were
