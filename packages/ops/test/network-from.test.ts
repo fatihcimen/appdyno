@@ -1,9 +1,9 @@
-import { mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, realpathSync, truncateSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { mockRule } from '@appdyno/flows';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { bodiesOf, rulesFromHar } from '../src/network-from.js';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { bodiesOf, rulesFromHar, type Made } from '../src/network-from.js';
 import { ruleStep } from '../src/network-rules.js';
 import { DEFAULT_POLICY, redactNetwork } from '../src/policy.js';
 import { RuleBook } from '../src/proxy/rules.js';
@@ -34,7 +34,10 @@ describe('rules from a HAR with GraphQL in it', () => {
       },
     }),
   );
-  const made = rulesFromHar({ ...DEFAULT_POLICY, writeDirs: [dir] }, file, {}, (t) => t);
+  let made: Made;
+  beforeAll(async () => {
+    made = await rulesFromHar({ ...DEFAULT_POLICY, writeDirs: [dir] }, file, {}, (t) => t);
+  });
 
   it('have a rule for each operation at one address, as it was last answered, the named ones first', () => {
     expect(made.lines.map((l) => ruleStep(l).args)).toEqual([
@@ -89,11 +92,15 @@ describe('rules from a HAR of requests one address answered apart', () => {
       },
     }),
   );
-  const made = rulesFromHar({ ...DEFAULT_POLICY, writeDirs: [dir] }, file, {}, (t) => t);
-  const book = new RuleBook(
-    made.lines.map((l) => mockRule(ruleStep(l))),
-    new Map(),
-  );
+  let made: Made;
+  let book: RuleBook;
+  beforeAll(async () => {
+    made = await rulesFromHar({ ...DEFAULT_POLICY, writeDirs: [dir] }, file, {}, (t) => t);
+    book = new RuleBook(
+      made.lines.map((l) => mockRule(ruleStep(l))),
+      new Map(),
+    );
+  });
   const taken = (method: string, url: string, body?: string) =>
     book.take({ method, url: new URL(url), header: () => undefined, body })?.status;
 
@@ -121,8 +128,8 @@ describe('rules from a HAR whose requests were answered more than once', () => {
   const made = (asked = {}) =>
     rulesFromHar({ ...DEFAULT_POLICY, writeDirs: [dir] }, har, asked, (t) => t);
 
-  it('answer each body as it was answered, and one never sent as the only one nothing tells apart', () => {
-    const { lines, notes } = made({ contains: 'checkout' });
+  it('answer each body as it was answered, and one never sent as the only one nothing tells apart', async () => {
+    const { lines, notes } = await made({ contains: 'checkout' });
     const book = new RuleBook(
       lines.map((l) => mockRule(ruleStep(l))),
       new Map(),
@@ -139,8 +146,8 @@ describe('rules from a HAR whose requests were answered more than once', () => {
     expect(notes).toHaveLength(1);
   });
 
-  it('say so of one query, of one GraphQL operation, and of a request no answer came to', () => {
-    const { notes } = made();
+  it('say so of one query, of one GraphQL operation, and of a request no answer came to', async () => {
+    const { notes } = await made();
     expect(notes.join('\n')).toContain(
       'a rule gives one answer, the last, and these got others before it: ',
     );
@@ -154,7 +161,7 @@ describe('rules from a HAR whose requests were answered more than once', () => {
     expect(notes).toContain('1 request got no answer and has no rule');
   });
 
-  it('say nothing where each was answered alike, but for a time or an id of the answer', () => {
+  it('say nothing where each was answered alike, but for a time or an id of the answer', async () => {
     const answer = (n: number) => ({
       request: { method: 'GET', url: 'https://a.test/poll' },
       response: {
@@ -164,25 +171,37 @@ describe('rules from a HAR whose requests were answered more than once', () => {
     });
     const same = shop(JSON.stringify({ log: { entries: [answer(1), answer(2), answer(3)] } }));
     const policy = { ...DEFAULT_POLICY, writeDirs: [same.dir] };
-    expect(rulesFromHar(policy, same.har, {}, (t) => t).notes).toHaveLength(1);
+    expect((await rulesFromHar(policy, same.har, {}, (t) => t)).notes).toHaveLength(1);
   });
 
   it.each([
     // a link's code is hidden in what is said of it, whether or not the rule keeps it as a key
     ["a link's code", 'code=s3cr3t1x', /GET api\.test\/pay(\?code=•••)? /],
     ['a token by its name', 'token=s3cr3t-x', /GET api\.test\/pay /],
-  ])('name one answered in turn with %s hidden', (_, query, request) => {
+  ])('name one answered in turn with %s hidden', async (_, query, request) => {
     const pay = (status: number) => ({
       request: { method: 'GET', url: `https://api.test/pay?${query}` },
       response: { status, content: { size: 0 } },
     });
     const one = shop(JSON.stringify({ log: { entries: [pay(401), pay(201)] } }));
     const policy = { ...DEFAULT_POLICY, writeDirs: [one.dir] };
-    const { notes } = rulesFromHar(policy, one.har, {}, (t) => redactNetwork(policy, t));
+    const { notes } = await rulesFromHar(policy, one.har, {}, (t) => redactNetwork(policy, t));
     const said = notes.find((n) => n.startsWith('a rule gives one answer, the last'));
     expect(said).toMatch(request);
     expect(said).toMatch(/\(request 0: 401; last, request 1: 201\)$/);
     expect(notes.join('\n')).not.toContain('s3cr3t');
+  });
+});
+
+describe('rules from a HAR past what is read whole', () => {
+  it('are refused once the file is waited for, with none of it read', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'appdyno-long-'));
+    const file = join(dir, 'session.har');
+    writeFileSync(file, '');
+    // as long as a proxy's session, with nothing of it written
+    truncateSync(file, 65 * 1024 * 1024);
+    const made = rulesFromHar({ ...DEFAULT_POLICY, writeDirs: [dir] }, file, {}, (t) => t);
+    await expect(made).rejects.toThrow(/session\.har is over 64 MB: save the part to replay$/);
   });
 });
 

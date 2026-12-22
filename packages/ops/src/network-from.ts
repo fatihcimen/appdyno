@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, statSync } from 'node:fs';
+import { readFile, stat } from 'node:fs/promises';
 import { join, relative, resolve, sep } from 'node:path';
 import type { NetworkDetail, NetworkEntry } from '@appdyno/core';
 import { mockRule, stepLine } from '@appdyno/flows';
@@ -22,6 +23,16 @@ import { inside, writeInside } from './writes.js';
 
 /** A HAR read whole to make rules of: past this it is a proxy's session, and a part of it is what a run replays. */
 const MAX_HAR_BYTES = 64 * 1024 * 1024;
+
+/** A HAR's text to make rules of, read as the process goes on: one past `MAX_HAR_BYTES` is refused, none of it read. */
+export async function harText(file: string) {
+  if ((await stat(file)).size > MAX_HAR_BYTES)
+    throw new ToolError(
+      `${file} is over ${MAX_HAR_BYTES / 1024 / 1024} MB: save the part to replay`,
+      'UNSUPPORTED',
+    );
+  return readFile(file, 'utf8');
+}
 
 /** Rules made of answers, each as its line, and what is to be known of them. */
 export type Made = { lines: string[]; notes: string[] };
@@ -158,21 +169,17 @@ export const bodiesOf = (file: string) => {
  * and each body that held other values where a request was sent with several. The bodies go to a folder of the file's
  * name, written where they changed, as a flow that replays it runs more than once.
  */
-export function rulesFromHar(
+export async function rulesFromHar(
   policy: Policy,
   name: string,
   asked: Filter,
   clean: (text: string) => string,
-): Made {
+): Promise<Made> {
   const file = fileInside(policy, harName(name));
-  if (statSync(file).size > MAX_HAR_BYTES)
-    throw new ToolError(
-      `${file} is over ${MAX_HAR_BYTES / 1024 / 1024} MB: save the part to replay`,
-      'UNSUPPORTED',
-    );
+  const text = await harText(file);
   let har: HarFile;
   try {
-    har = JSON.parse(readFileSync(file, 'utf8')) as HarFile;
+    har = JSON.parse(text) as HarFile;
   } catch (e) {
     throw new ToolError(`${file} is no HAR: ${(e as Error).message}`, 'INVALID_ARGUMENT');
   }

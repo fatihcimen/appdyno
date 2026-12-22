@@ -6,6 +6,7 @@ import type { ServerContext } from '../context.js';
 import { networkAnswers } from '../network-answer.js';
 import { captures, readCapture } from '../network-capture.js';
 import { requestsFrom } from '../network-check.js';
+import { harText } from '../network-from.js';
 import { harOf } from '../network-har.js';
 import { answersOf, inTurnSaid, type HarEntry } from '../network-har-keys.js';
 import { MAX_RULES } from '../network-rules.js';
@@ -82,11 +83,12 @@ function undue(file: string, entries: HarEntry[], clean: (text: string) => strin
 /**
  * A go at a file as `mode` has it. `replay`: the go starts with the rules of the file's recording, `login.har` beside
  * `login.flow`, and what no rule takes fails, as `mock from=login.har unmatched=fail` first in the file would do. A
- * file with no recording fails before its first step, as does one whose recording answers a request in turn (`undue`);
- * one whose recording holds no request fails each it makes. `record`: the go starts a capture by the probe that keeps
- * bodies where none runs, and a go that passed writes the server's own answers to it as that HAR, cleaned as an export
- * is, in place of the one there. A go that failed writes nothing, nor does one a replay would refuse, or whose requests
- * it could not hold beside the file's own `mock` lines (a flow it runs has its own, not counted).
+ * file with no recording fails before its first step, as does one whose recording is past what `mock from=` reads or
+ * answers a request in turn (`undue`); one whose recording holds no request fails each it makes. `record`: the go
+ * starts a capture by the probe that keeps bodies where none runs, and a go that passed writes the server's own answers
+ * to it as that HAR, cleaned as an export is, in place of the one there. A go that failed writes nothing, nor does one
+ * a replay would refuse, or whose requests it could not hold beside the file's own `mock` lines (a flow it runs has its
+ * own, not counted).
  */
 export async function withNetwork(
   ctx: ServerContext,
@@ -108,7 +110,8 @@ export async function withNetwork(
         'NOT_FOUND',
         'appdyno test --record-network runs it against its server and writes it',
       );
-    const text = readFileSync(har, 'utf8');
+    // read as `mock from=` reads it, so that one past what that reads is refused here, before the first step, unread
+    const text = await harText(har);
     const why = undue(file, entriesIn(text), clean);
     if (why)
       throw new ToolError(

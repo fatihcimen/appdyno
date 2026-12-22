@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, truncateSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { NetworkDetail, NetworkEntry } from '@appdyno/core';
 import { describe, expect, it } from 'vitest';
@@ -139,6 +139,27 @@ describe("a test run's network, recorded and replayed", () => {
       '       hint: a mock line first in the flow gives such a request the answer it is to get',
     );
     expect(at.probe.started).toEqual([]);
+  });
+
+  it('refuses to replay a recording past what a replay reads, before the first step, by none of what it holds', async () => {
+    at.flowFile(OTHER);
+    const answer = {
+      request: { method: 'GET', url: 'https://api.test/pay' },
+      response: { status: 200, content: { size: 0 } },
+    };
+    // one that begins as a recording of no request is no such recording either
+    for (const entries of [[answer], []]) {
+      writeFileSync(har(), JSON.stringify({ log: { entries } }));
+      // as long as a proxy's session, with nothing of it written
+      truncateSync(har(), 65 * 1024 * 1024);
+      const { r } = await testRun('replay');
+      expect(r.passed).toBe(false);
+      expect(r.record.cases[0]?.attempts.at(-1)?.failure).toMatchObject({
+        code: 'UNSUPPORTED',
+        message: expect.stringMatching(/a\.har is over 64 MB: save the part to replay$/) as string,
+      });
+      expect(at.probe.started).toEqual([]);
+    }
   });
 
   it('replays one whose bodies tell its answers apart, the first with nothing of its own', async () => {

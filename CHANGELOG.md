@@ -14,6 +14,7 @@
 - `capture_network` `mock` with `from` a HAR file, and `appdyno test` with `--record-network` or `--replay-network`, now read each request's body once and look up each address once, not again for each other request. A recording with many requests takes far less time.
 - A HAR file that cannot be read, such as a folder, and a failure after one of its requests was read are no longer reported as "not a HAR file": the error says the file could not be read and why, or what failed. In the Network pane, a search that cannot read the open HAR file now also says "That file could not be read as a HAR", where it looked like a search with no matches.
 - Searching a HAR file in the Network pane no longer decodes binary bodies it cannot search, such as fonts and archives.
+- `appdyno test --replay-network` now refuses a recording over 64 MB before reading it, in the words `capture_network` `mock` `from` uses. It read the whole file first.
 
 ## 1.6.1 - 2026-12-20
 
