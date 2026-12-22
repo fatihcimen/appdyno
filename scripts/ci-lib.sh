@@ -94,6 +94,14 @@ device_ready() { # variable, id
 }
 
 # what a sweep is refused on before its first step, each with its reason: hours of it are void on any of these
+# whether macOS refuses this process the clicks the window suites make, asked as the viewer asks it (mac/Viewer/Poke.m):
+# Accessibility is the app's that started the sweep, and a child asks as it would. A swift that cannot run answers
+# neither way, and the suites say so themselves
+clicks_refused() {
+  swift - <<<'import CoreGraphics; exit(CGPreflightPostEventAccess() ? 0 : 7)' >/dev/null 2>&1
+  (($? == 7))
+}
+
 preflight() { # variable, id, this run's pid
   local others=$(other_runs $3)
   if [[ -n $others ]]; then
@@ -103,6 +111,10 @@ preflight() { # variable, id, this run's pid
   local free=$(free_gb $HOME)
   if ((free < MIN_FREE_GB)); then
     echo "$free GB free where $HOME is, under $MIN_FREE_GB: a sweep's traces in ~/Library/Caches/appdyno take GBs" >&2
+    return 2
+  fi
+  if clicks_refused; then
+    echo "macOS refuses this process's clicks, and the window suites click: run the sweep from an app that has Accessibility (System Settings, Privacy & Security)" >&2
     return 2
   fi
   device_ready $1 $2 || return 2

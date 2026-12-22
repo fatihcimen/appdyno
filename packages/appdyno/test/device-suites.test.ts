@@ -513,6 +513,7 @@ describe('what ci.sh asks of this Mac before a sweep', () => {
     xcrun: `echo "== Devices =="\necho "    iPhone 18 Pro (${SIMULATOR}) (Booted)"`,
     sysctl: 'echo "{ 2.00 3.00 4.00 }"',
     getconf: 'echo 8',
+    swift: 'exit 0',
   };
   const asked = (script: string, tools: Record<string, string> = {}, adb?: string) =>
     lib(`QUIET_WAIT=0\n${script}`, {
@@ -576,6 +577,16 @@ describe('what ci.sh asks of this Mac before a sweep', () => {
     expect(asked('quiet_host 0 perf', { sysctl: 'echo "{ 5.70 1.00 1.00 }"' }).status).toBe(1);
     expect(readFileSync(join(root, 'scripts/ci-lib.sh'), 'utf8')).toContain(
       'LC_ALL=C sysctl -n vm.loadavg',
+    );
+  });
+
+  it('refuses a sweep whose clicks macOS refuses, as the viewer asks it, and not one swift cannot ask', () => {
+    const r = sweep({ swift: 'exit 7' });
+    expect(r.status).toBe(2);
+    expect(r.stderr).toContain("macOS refuses this process's clicks, and the window suites click");
+    expect(sweep({ swift: 'exit 1' }).status).toBe(0);
+    expect(readFileSync(join(root, 'scripts/ci-lib.sh'), 'utf8')).toContain(
+      'exit(CGPreflightPostEventAccess() ? 0 : 7)',
     );
   });
 });
