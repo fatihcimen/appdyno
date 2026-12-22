@@ -4,6 +4,7 @@ import {
   doneInTime,
   Folder,
   folderDetail,
+  folderDetails,
   probeEntries,
   readLog,
   reportProgress,
@@ -155,6 +156,8 @@ export class PhoneTraceNetwork implements NetworkSource {
   }
 
   detail = folderDetail;
+
+  detailMany = folderDetails;
 
   endedAt(h: NetworkHandle): Promise<number | undefined> {
     return Promise.resolve(recordings.get(String(h.dir))?.endedAt);

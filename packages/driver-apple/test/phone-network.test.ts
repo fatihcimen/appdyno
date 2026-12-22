@@ -131,6 +131,9 @@ describe("an iPhone app's requests by a trace", () => {
       requestBody: '{"user":"fixture","password":"fixture-pass-77"}',
       responseBody: '<!doctype html><title>Fixture</title>',
     });
+    // a save reads them all with one read of the log
+    const all = await network.detailMany(h, [0, 1, 2]);
+    expect(all.get(1)?.requestBody).toBe('{"user":"fixture","password":"fixture-pass-77"}');
     await network.stop(h);
     expect(existsSync(String(h.dir))).toBe(false);
   });

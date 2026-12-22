@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -83,5 +83,56 @@ describe("a capture's log with messages in it", () => {
       lines({ begin: 1, at: 1, url: 'ws://a' }, { msg: 1, at: 2, said: '../x' }),
     );
     expect(await folderDetail(h, 0)).toBeUndefined();
+  });
+});
+
+describe('a capture folder that cannot be read', () => {
+  /** A folder whose log ends request 0 with its detail kept in `7-1.json`, and opens socket 1 with its messages kept. */
+  const folder = () => {
+    const dir = mkdtempSync(join(tmpdir(), 'appdyno-folder-'));
+    mkdirSync(join(dir, 'bodies'));
+    const h = { dir, log: join(dir, 'log.jsonl') };
+    const log = lines(
+      { begin: 1, at: 1_000, method: 'POST', url: 'https://api.test/pay' },
+      { at: 1_100, method: 'POST', url: 'https://api.test/pay', status: 200, n: 1, detail: '7-1' },
+      { begin: 2, at: 1_200, method: 'GET', url: 'ws://api.test/s', kind: 'ws' },
+      { msg: 2, at: 1_300, dir: 'in', type: 'text', said: '7-2' },
+    );
+    return { h, log };
+  };
+  // a folder where a file should be is a file that cannot be read, as root too
+  const unreadable = (file: string) => mkdirSync(file);
+
+  it('refuses a log it cannot read, rather than taking it for no request', async () => {
+    const { h } = folder();
+    unreadable(h.log);
+    await expect(folderDetail(h, 0)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+
+  it("refuses a request's kept detail or a socket's messages it cannot read, rather than taking them for none", async () => {
+    const { h, log } = folder();
+    writeFileSync(h.log, log);
+    unreadable(join(h.dir, 'bodies', '7-1.json'));
+    unreadable(join(h.dir, 'bodies', '7-2.messages.jsonl'));
+    await expect(folderDetail(h, 0)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(folderDetail(h, 1)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+
+  it('refuses a folder gone, as a stop takes it, rather than taking it for no request', async () => {
+    const { h, log } = folder();
+    writeFileSync(h.log, log);
+    rmSync(h.dir, { recursive: true });
+    await expect(folderDetail(h, 0)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+      message: expect.stringContaining('folder is gone') as unknown,
+    });
+  });
+
+  it('takes only a file that is not there for nothing kept', async () => {
+    const { h, log } = folder();
+    expect(await folderDetail(h, 0)).toBeUndefined();
+    writeFileSync(h.log, log);
+    expect(await folderDetail(h, 0)).toBeUndefined();
+    expect(await folderDetail(h, 1)).toBeUndefined();
   });
 });

@@ -6,6 +6,7 @@ import {
   safeName,
   stateDir,
   folderDetail,
+  folderDetails,
   probeEntries,
   probeUnseen,
   readLog,
@@ -127,7 +128,9 @@ const read = async (h: NetworkHandle): Promise<NetworkAnswer> => {
  * where this process runs it; where another does, the folder gone ends it there. The log is read before, as a request
  * the close cuts would read as failed, and a log that cannot be read is said after, ending nothing less.
  */
-export const ownProxy: Required<Pick<NetworkSource, 'read' | 'stop' | 'control' | 'detail'>> = {
+export const ownProxy: Required<
+  Pick<NetworkSource, 'read' | 'stop' | 'control' | 'detail' | 'detailMany'>
+> = {
   read,
   async stop(h) {
     const answer = await read(h).catch(unreadLog);
@@ -137,4 +140,5 @@ export const ownProxy: Required<Pick<NetworkSource, 'read' | 'stop' | 'control' 
   },
   control: (h, control) => writeControl(String(h.dir), control),
   detail: folderDetail,
+  detailMany: folderDetails,
 };

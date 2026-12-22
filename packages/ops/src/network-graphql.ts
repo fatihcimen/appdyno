@@ -98,14 +98,19 @@ export async function operations(
     .flatMap((e) => (e.id === undefined || names.has(e.id) ? [] : [e.id]))
     .slice(-MAX_READ);
   const urls = new Map(posts.map((e) => [e.id, e.url]));
-  const got = unread.length > 0 ? await detail.many?.(unread) : undefined;
-  // one after another: a capture's folder reads its log for each
-  for (const id of unread) {
-    const d = got ? got.get(id) : await detail(id);
-    names.set(
-      id,
-      graphqlSaid(urls.get(id), d?.requestBody, () => d?.responseBody),
-    );
+  try {
+    const got = unread.length > 0 ? await detail.many?.(unread) : undefined;
+    // one after another, where the way reads each by itself
+    for (const id of unread) {
+      const d = got ? got.get(id) : await detail(id);
+      names.set(
+        id,
+        graphqlSaid(urls.get(id), d?.requestBody, () => d?.responseBody),
+      );
+    }
+  } catch {
+    // a name is a label: bodies that cannot be read, as a stop takes them, leave it to the query, and are read again
+    // at the next list
   }
   return (e) => (e.id === undefined ? undefined : names.get(e.id)) ?? byQuery(e);
 }

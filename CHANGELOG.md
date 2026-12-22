@@ -3,6 +3,14 @@
 [Türkçe](CHANGELOG.tr.md)
 
 ## 1.6.1 - 2026-12-24
+## Unreleased
+
+### Fixed
+
+- `capture_network` `check` with `has` now fails when a kept body or the capture's log cannot be read. The body used to count as empty, so a check that a token is never sent could pass without reading it.
+- Saving a capture as HAR, and a `read` or `check` with `has`, now read the capture's log once, not once for each request. A long capture by the probe or appdyno's proxy no longer slows them down.
+
+## 1.6.1 - 2026-12-20
 
 appdyno 1.6.1 makes a check fail where it should: a check of a HAR file counts what the file holds, a replay refuses a recording it cannot follow, and a test run that did not finish no longer reads as passed. The Network window finds and compares requests in a HAR file or a stopped capture, and the Mac app says more plainly what is open, what it waits for and why something cannot be done.
 

@@ -67,7 +67,7 @@ export async function searched<A extends Filter>(
   const ids = looked.flatMap((e) => (e.id === undefined ? [] : [e.id]));
   const got = await detail.many?.(ids);
   const among = new Set<number>();
-  // one after another: a capture's folder reads its log for each
+  // one after another, where the way reads each by itself
   for (const e of looked) {
     const id = e.id ?? 0;
     const d = got ? got.get(id) : await detail(id);
@@ -124,6 +124,8 @@ async function lookFor(
     if (!body || !match) return true;
     const d =
       e.id === undefined ? undefined : ended.has(e.id) ? ended.get(e.id) : await detail(e.id);
+    // what has ended is kept as it is now, where the way reads one at a time too
+    if (e.id !== undefined && !e.inFlight) ended.set(e.id, d);
     return textsOf(e, d, bodyOf(d, body.side)).some((t) => bodyHas(t, match));
   };
   const end = Date.now() + (w.file === undefined ? (w.timeoutMs ?? CHECK_WAIT_MS) : 0);
