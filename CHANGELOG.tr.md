@@ -2,6 +2,13 @@
 
 [English](CHANGELOG.md)
 
+## Yayımlanmamış
+
+### Düzeltilenler
+
+- `has` ile `capture_network` `check`, kayıtlı bir gövde ya da yakalamanın günlüğü okunamazsa artık başarısız oluyor. Önceden gövde boş sayılıyordu; bir token'ın hiç gönderilmediğini sınayan bir denetim, gövde okunmadan geçebiliyordu.
+- Bir yakalamayı HAR olarak kaydetmek ve `has` ile `read` ya da `check`, yakalamanın günlüğünü artık her istek için değil, bir kez okuyor. Probe ya da appdyno'nun proxy'siyle yapılan uzun bir yakalama bunları artık yavaşlatmıyor.
+
 ## 1.6.1 - 2026-12-20
 
 appdyno 1.6.1'de denetimler gerektiğinde başarısız oluyor: HAR dosyasının denetimi dosyadaki istekleri doğru sayıyor, replay izleyemeyeceği kaydı reddediyor, yarım kalan bir test çalıştırması geçmiş görünmüyor. Ağ penceresi, bir HAR dosyasındaki ya da durdurulmuş bir yakalamadaki istekleri buluyor ve karşılaştırıyor. Mac uygulaması neyin açık olduğunu, neyi beklediğini ve bir işin neden yapılamadığını daha açık söylüyor.

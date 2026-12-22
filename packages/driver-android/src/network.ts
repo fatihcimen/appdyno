@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import {
   DartHttp,
   folderDetail,
+  folderDetails,
   must,
   run,
   pause,
@@ -145,7 +146,7 @@ export class AndroidNetwork implements NetworkSource {
     h.via === 'dart' ? this.dart.detail(h, id) : folderDetail(h, id);
 
   detailMany = (h: NetworkHandle, ids: number[]) =>
-    h.via === 'dart' ? this.dart.detailMany(h, ids) : undefined;
+    h.via === 'dart' ? this.dart.detailMany(h, ids) : folderDetails(h, ids);
 
   private async uid(app: string) {
     const out = await this.sh(`cmd package list packages -U ${shq(assertPkg(app))}`);

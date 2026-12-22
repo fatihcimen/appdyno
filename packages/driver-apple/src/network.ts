@@ -5,6 +5,7 @@ import {
   captureFolder,
   DartHttp,
   folderDetail,
+  folderDetails,
   probeEntries,
   probeUnseen,
   readLog,
@@ -122,7 +123,7 @@ export class SimulatorNetwork implements NetworkSource {
   }
 
   detailMany(h: NetworkHandle, ids: number[]) {
-    return h.via === 'dart' ? this.dart.detailMany(h, ids) : undefined;
+    return h.via === 'dart' ? this.dart.detailMany(h, ids) : folderDetails(h, ids);
   }
 
   async read(h: NetworkHandle, bare = false): Promise<NetworkAnswer> {

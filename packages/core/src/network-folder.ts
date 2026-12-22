@@ -32,20 +32,26 @@ export function writeControl(dir: string, control: NetworkControl) {
 }
 
 /**
- * A capture's log, as the simulator's probe and appdyno's proxy write it: none yet, in the capture's folder, is no
- * request yet. A folder gone or a log that cannot be read is refused, as a list read as empty would pass what no one
- * checked.
+ * A file of a capture's folder `dir`: none, in the folder, is nothing kept yet. A folder gone or a file that cannot be
+ * read is refused, as what was not read, taken for nothing, would pass what no one checked.
  */
-export const readLog = (h: NetworkHandle) =>
-  readFile(String(h.log), 'utf8').catch((e: unknown) => {
-    const dir = dirname(String(h.log));
+const folderFile = (dir: string, file: string) =>
+  readFile(file, 'utf8').catch((e: unknown) => {
     const gone = (e as NodeJS.ErrnoException).code === 'ENOENT';
-    if (gone && existsSync(dir)) return '';
+    if (gone && existsSync(dir)) return undefined;
     throw new DeviceError(
       'NOT_FOUND',
       gone ? `the capture's folder is gone: ${dir}` : (e as Error).message,
     );
   });
+
+/**
+ * A capture's log, as the simulator's probe and appdyno's proxy write it: none yet, in the capture's folder, is no
+ * request yet. A folder gone or a log that cannot be read is refused, as a list read as empty would pass what no one
+ * checked.
+ */
+export const readLog = async (h: NetworkHandle) =>
+  (await folderFile(dirname(String(h.log)), String(h.log))) ?? '';
 
 /** What a stop answers where it could not read the log: no list, and why, said once all it took back is back. */
 export const unreadLog = (e: unknown): NetworkAnswer => ({
@@ -56,24 +62,54 @@ export const unreadLog = (e: unknown): NetworkAnswer => ({
 /** The most messages of one socket or stream a detail gives: its latest. */
 const MESSAGES_KEPT = 200;
 
-/** A file of the capture's own making in its `bodies` folder, by a name a line gave: nothing that leaves the folder. */
+/**
+ * A file of the capture's own making in its `bodies` folder, by a name a line gave: nothing that leaves the folder. One
+ * that cannot be read is refused, as a body taken for none would pass a check that it never holds a word.
+ */
 const bodiesFile = (h: NetworkHandle, name: string | undefined, suffix: string) =>
   name && /^[\d-]+$/.test(name)
-    ? readFile(join(String(h.dir), 'bodies', `${name}${suffix}`), 'utf8').catch(() => undefined)
+    ? folderFile(String(h.dir), join(String(h.dir), 'bodies', `${name}${suffix}`))
     : Promise.resolve(undefined);
+
+/** How many requests' files a read of many has open at once: a capture of thousands would open them all. */
+const READ_AT_ONCE = 8;
+
+/**
+ * Many requests' headers and bodies at once, their log read once for all of them, as `folderDetail` gives each; a
+ * request with nothing kept is not in the map.
+ */
+export async function folderDetails(
+  h: NetworkHandle,
+  ids: number[],
+): Promise<Map<number, NetworkDetail>> {
+  if (ids.length === 0) return new Map<number, NetworkDetail>();
+  const byId = new Map(probeEntries(await readLog(h)).map((e) => [e.id, e]));
+  const got = new Map<number, NetworkDetail>();
+  const left = [...ids];
+  const reader = async () => {
+    while (left.length > 0) {
+      const id = Number(left.shift());
+      const d = await keptDetail(h, byId.get(id));
+      if (d) got.set(id, d);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(READ_AT_ONCE, ids.length) }, reader));
+  return got;
+}
 
 /**
  * One request's headers and bodies, as its last line names the file they were kept in, a protobuf body as the rows
  * its bytes print to; and a socket's or a stream's last messages, as its message lines name theirs, there before it
  * ends.
  */
-export async function folderDetail(
+export const folderDetail = async (h: NetworkHandle, id: number) =>
+  (await folderDetails(h, [id])).get(id);
+
+/** What the files a request's lines name hold of it. */
+async function keptDetail(
   h: NetworkHandle,
-  id: number,
+  e: Probed | undefined,
 ): Promise<NetworkDetail | undefined> {
-  const e = probeEntries(await readFile(String(h.log), 'utf8').catch(() => '')).find(
-    (e) => e.id === id,
-  );
   const [text, said] = await Promise.all([
     bodiesFile(h, e?.detail, '.json'),
     bodiesFile(h, e?.said, '.messages.jsonl'),

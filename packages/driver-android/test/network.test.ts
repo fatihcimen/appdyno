@@ -1,3 +1,6 @@
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { Adb } from '../src/adb.js';
 import { AndroidNetwork, packetEntries, registersPackets, uidBytes } from '../src/network.js';
@@ -109,5 +112,35 @@ describe('a packet trace that may have ended by itself', () => {
     const bytes = { via: 'bytes', uid: 10_193, rx: 0, tx: 0, packets: 0 };
     await expect(net.endedAt(bytes)).resolves.toBeUndefined();
     expect(asked).toEqual([]);
+  });
+});
+
+describe("a capture kept in a folder on this Mac, the probe's through appdyno's proxy", () => {
+  it("reads many requests' headers and bodies at once, as a save does", async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'appdyno-folder-'));
+    mkdirSync(join(dir, 'bodies'));
+    const h = { via: 'probe', dir, log: join(dir, 'log.jsonl') };
+    writeFileSync(
+      h.log,
+      [
+        { begin: 1, at: 1_000, method: 'POST', url: 'https://api.test/pay' },
+        {
+          at: 1_100,
+          method: 'POST',
+          url: 'https://api.test/pay',
+          status: 200,
+          n: 1,
+          detail: '7-1',
+        },
+      ]
+        .map((l) => JSON.stringify(l))
+        .join('\n'),
+    );
+    writeFileSync(
+      join(dir, 'bodies', '7-1.json'),
+      JSON.stringify({ requestHeaders: {}, responseHeaders: {}, requestBody: 'amount=1' }),
+    );
+    const net = new AndroidNetwork({} as Adb, 'R58M');
+    expect((await net.detailMany(h, [0])).get(0)?.requestBody).toBe('amount=1');
   });
 });

@@ -138,6 +138,17 @@ describe('the operations of a capture', () => {
     expect(read).toEqual([]);
   });
 
+  it('are those of the queries where the bodies cannot be read, as a stop took them, and are read again at the next list', async () => {
+    const gone = new Error("the capture's folder is gone");
+    const unread = Object.assign(() => Promise.reject(gone), { many: () => Promise.reject(gone) });
+    const capture = { since: 1_000, bodies: true };
+    const named = await operations('graphql-e', capture, entries, unread);
+    expect(entries.flatMap((e) => named(e) ?? [])).toEqual(['Me']);
+    const { read, detail } = reading();
+    await operations('graphql-e', capture, entries, detail);
+    expect(read).toEqual([0, 1, 2, 3, 5, 8]);
+  });
+
   it('are read many at once where the way reads many so, the latest of more than it reads in one answer', async () => {
     const many = Array.from({ length: 130 }, (_, i) => post(i, 'https://api.test/graphql'));
     const asked: number[][] = [];
