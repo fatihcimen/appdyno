@@ -147,7 +147,7 @@ static void checkTest(MVHub *hub) {
   rows[0] = later;
   [hub showClients:@{@"rows": rows,
                      @"browser": @[@"Six"]}];
-  MVCheck(@"clients: time going by draws no row again, and takes no button from a pointer", button.window != nil && [wordsOf(hub) containsString:MVWord(@"Last call 3 minutes ago")], nil);
+  MVCheck(@"clients: time going by draws no row again, and takes no button from a pointer", button.window != nil && [wordsOf(hub) containsString:MVWord(@"Last call 3 minutes ago")], [NSString stringWithFormat:@"Test still in its window %d: %@", button.window != nil, wordsOf(hub)]);
 }
 
 static void checkServer(MVHub *hub) {

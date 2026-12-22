@@ -153,9 +153,11 @@ static void checkRestless(void) {
                            @"state": @"moving",
                            @"standard": @"wcag22-aa",
                            @"issues": @[]};
-  BOOL pressed = YES, kept = YES;
+  // each part that fails by its language and name: two languages of four or five parts each read as one false
+  NSMutableArray<NSString *> *unpressed = [NSMutableArray array], *unkept = [NSMutableArray array];
   for (NSNumber *turkish in @[@NO, @YES]) {
     MVTestTurkish(turkish.boolValue);
+    NSString *in = turkish.boolValue ? @"Turkish" : @"English";
     MVAuditPane *pane = [[MVAuditPane alloc] initWithFrame:NSMakeRect(0, 0, 272, 900)];
     NSMutableArray<NSDictionary *> *sent = [NSMutableArray array];
     pane.onSend = ^(NSDictionary *m) {
@@ -167,20 +169,25 @@ static void checkRestless(void) {
     [pane layoutSubtreeIfNeeded];
     MVWordsCut(pane, pane, cut);
     [said addObject:pane.said];
-    pressed = pressed && now && hidden && !now.isHiddenOrHasHiddenAncestor;
+    if (!now) [unpressed addObject:[in stringByAppendingString:@": no Check Now"]];
+    if (!hidden) [unpressed addObject:[in stringByAppendingString:@": Check Now stood before it changed"]];
+    if (now.isHiddenOrHasHiddenAncestor) [unpressed addObject:[in stringByAppendingString:@": Check Now hidden while it changes"]];
     [now performClick:nil];
-    pressed = pressed && [sent.lastObject[@"name"] isEqual:@"auditAgain"];
+    if (![sent.lastObject[@"name"] isEqual:@"auditAgain"]) [unpressed addObject:[in stringByAppendingString:@": its click asked no check"]];
     NSMutableDictionary *ended = [MVAuditOf(2) mutableCopy];
     ended[@"at"] = @1790000000000;
     [pane show:ended];
-    pressed = pressed && now.isHiddenOrHasHiddenAncestor;
+    if (!now.isHiddenOrHasHiddenAncestor) [unpressed addObject:[in stringByAppendingString:@": Check Now stood once checked"]];
     [pane show:moving];
     [pane layoutSubtreeIfNeeded];
     MVWordsCut(pane, pane, cut);
     NSArray<NSString *> *lines = [pane.said componentsSeparatedByString:@"\n"];
     [said addObject:lines.lastObject];
     NSButton *export = buttonIn(pane, @"auditExport");
-    kept = kept && pane.rows.count == 3 && export.enabled && [lines.firstObject isEqual:@"WCAG 2.2 AA"] && !now.isHiddenOrHasHiddenAncestor;
+    if (pane.rows.count != 3) [unkept addObject:[NSString stringWithFormat:@"%@: %lu findings", in, (unsigned long)pane.rows.count]];
+    if (!export.enabled) [unkept addObject:[in stringByAppendingString:@": no Export to click"]];
+    if (![lines.firstObject isEqual:@"WCAG 2.2 AA"]) [unkept addObject:[NSString stringWithFormat:@"%@: headed %@", in, lines.firstObject]];
+    if (now.isHiddenOrHasHiddenAncestor) [unkept addObject:[in stringByAppendingString:@": Check Now hidden over them"]];
   }
   MVTestTurkish(NO);
   // the time of the check as this Mac says it: a twelve-hour clock puts a narrow space before PM, which a pattern missed
@@ -188,8 +195,8 @@ static void checkRestless(void) {
   NSString *all = [said componentsJoinedByString:@" | "];
   NSString *plain = [all stringByReplacingOccurrencesOfString:at withString:@"T"];
   MVCheck(@"audit: a screen that keeps changing is said as one, and so is when the findings shown were read", [plain isEqual:@"The screen keeps changing, so it is not checked by itself | Checked at T. The screen has kept changing since | Ekran sürekli değiştiği için kendiliğinden denetlenmiyor | T saatinde denetlendi. Ekran o zamandan beri değişiyor"], all);
-  MVCheck(@"audit: Check Now stands while the screen keeps changing, and only then", pressed, nil);
-  MVCheck(@"audit: the findings of the last check stay, and can be exported, while the screen keeps changing", kept, nil);
+  MVCheck(@"audit: Check Now stands while the screen keeps changing, and only then", !unpressed.count, [unpressed componentsJoinedByString:@"; "]);
+  MVCheck(@"audit: the findings of the last check stay, and can be exported, while the screen keeps changing", !unkept.count, [unkept componentsJoinedByString:@"; "]);
   MVCheck(@"audit: nothing is cut where the screen keeps changing", !cut.count, [cut componentsJoinedByString:@", "]);
 }
 

@@ -368,7 +368,7 @@ void MVCheckNetworkHeld(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
                @"text": @"That address is not a URL",
                @"id": @12}];
   MVCheck(@"held: refused, what was typed stands, and Send Request is there to send it again", go.enabled && [body.string isEqual:@"{\"amount\":9}"] && [headers.string isEqual:@"Authorization: Bearer t0k\nContent-Type: text/plain"], body.string);
-  MVCheck(@"held: while Send Request waits, an answer to another act leaves it waiting, and its own request's refusal still comes to it", waitsOn && go.enabled, nil);
+  MVCheck(@"held: while Send Request waits, an answer to another act leaves it waiting, and its own request's refusal still comes to it", waitsOn && go.enabled, [NSString stringWithFormat:@"waits on through another's answer %d, takes a click once refused %d", waitsOn, go.enabled]);
   [pane choose:@"networkReal"];
   [pane show:@{@"op": @"network", @"held": hidden}];
   MVCheck(@"held: real values turned off are hidden again in what was typed, which stays", [headers.string isEqual:@"Authorization: •••\nContent-Type: text/plain"] && [body.string isEqual:@"{\"amount\":9}"], headers.string);

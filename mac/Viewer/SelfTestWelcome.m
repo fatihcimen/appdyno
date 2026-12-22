@@ -111,7 +111,7 @@ static void checkPrimary(void) {
   MVPump(0.2);
   MVCheck(@"room: where Xcode makes none, it makes a new emulator", [start.title isEqual:MVWord(@"New Emulator…")], start.title);
   MVClickControl(hub.room.window, start, @"start");
-  MVCheck(@"room: and its click asks what to make", sheetStands(hub), nil);
+  MVCheck(@"room: and its click asks what to make, where Xcode makes none", sheetStands(hub), nil);
   [hub show:@{@"devices": @[three[2]],
               @"kinds": MVTestKinds(NO, NO)}];
   MVPump(0.2);

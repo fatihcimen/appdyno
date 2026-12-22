@@ -191,7 +191,7 @@ static void checkFailedInSight(void) {
   NSView *naming = MVFindControl(pane, @"nameStep");
   BOOL gives = naming.isHiddenOrHasHiddenAncestor;
   [details performClick:nil];
-  MVCheck(@"flow: a step chosen is named once a failure's details are folded, which take its room while open", gives && !naming.isHiddenOrHasHiddenAncestor, nil);
+  MVCheck(@"flow: a step chosen is named once a failure's details are folded, which take its room while open", gives && !naming.isHiddenOrHasHiddenAncestor, [NSString stringWithFormat:@"its name field %@, hidden while open %d, shown once folded %d", naming ? @"there" : @"gone", gives, !naming.isHiddenOrHasHiddenAncestor]);
   [window.nsWindow orderOut:nil];
 }
 
