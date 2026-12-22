@@ -605,7 +605,7 @@ describe('what ci.sh asks of this Mac before a sweep', () => {
       2,
       "unset APPDYNO_SOAK_MCP_MINUTES: a release's sweep runs as ci.sh sets it\n",
     ]);
-    for (const second of [{}, { APPDYNO_IOS_UDID_2: SIMULATOR }]) {
+    for (const second of [{}, { APPDYNO_IOS_UDID_2: SIMULATOR }] as Record<string, string>[]) {
       const r = ran(sim, second);
       expect([r.status, r.stderr]).toEqual([
         2,
