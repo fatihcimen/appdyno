@@ -50,7 +50,15 @@ static void checkCard(void) {
   MVTapEmits(nil);
   MVCheck(@"connecting: Try Again asks the parent for a new stream", [sent[@"name"] isEqual:@"reconnect"], sent.description);
   [window setStatus:@{@"state": @"live"}];
-  MVPump(0.8);
+  // past the long wait Try Again counted from, and after the timer it set, on the main queue as that is: a wait after live
+  // counted from the one before says at once that it takes long, and a timer on a host under load fires late
+  __block BOOL past = NO;
+  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.8 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+    past = YES;
+  });
+  MVPumpUntil(5, ^BOOL {
+    return past;
+  });
   NSString *live = cardOf(window);
   [window setStatus:@{@"state": @"connecting", @"title": @"Connecting"}];
   NSString *anew = cardOf(window);
