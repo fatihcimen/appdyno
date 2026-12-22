@@ -117,6 +117,7 @@ if ((evidence)); then
   if [[ $all_on == emulator-* ]]; then
     hardware_gpu $all_on || exit 2
   fi
+  release_env $variable $all_on || exit 2
   head=$(git rev-parse HEAD)
   # asked before anything runs: a suite that passed, one run again already and one this device's sweep has not are refused
   if [[ -n $rerun ]]; then

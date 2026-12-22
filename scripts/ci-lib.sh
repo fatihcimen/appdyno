@@ -102,6 +102,29 @@ clicks_refused() {
   (($? == 7))
 }
 
+# what a release's sweep runs with: ci.sh's own settings, and of the caller's only the second simulator hub-switch
+# takes, which no default names. A soak cut short, the helpers turned off or a measure repeated fewer times each read
+# as a pass, and a hub-switch with no second simulator ran nothing three hours in. An iPhone signs with the caller's
+# team and installs the caller's fixture
+release_env() { # variable, id
+  [[ $1 == APPDYNO_IPHONE_UDID ]] && return
+  local own=(${(k)parameters[(I)APPDYNO_*]})
+  local caller=(${own:#APPDYNO_IOS_UDID_2})
+  if ((${#caller})); then
+    echo "unset ${caller}: a release's sweep runs as ci.sh sets it" >&2
+    return 2
+  fi
+  [[ $1 == APPDYNO_IOS_UDID ]] || return 0
+  local second=${APPDYNO_IOS_UDID_2:-}
+  if [[ -z $second || $second == $2 ]]; then
+    echo "hub-switch goes between two simulators: name another than $2 in APPDYNO_IOS_UDID_2" >&2
+    return 2
+  fi
+  xcrun simctl list devices 2>/dev/null | grep -q "($second)" && return
+  echo "no simulator $second on this Mac, which APPDYNO_IOS_UDID_2 names" >&2
+  return 2
+}
+
 preflight() { # variable, id, this run's pid
   local others=$(other_runs $3)
   if [[ -n $others ]]; then

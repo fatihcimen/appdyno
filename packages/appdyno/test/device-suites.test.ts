@@ -589,6 +589,40 @@ describe('what ci.sh asks of this Mac before a sweep', () => {
       'exit(CGPreflightPostEventAccess() ? 0 : 7)',
     );
   });
+
+  it("runs a release's sweep as ci.sh sets it, a second simulator named for hub-switch", () => {
+    const SECOND = '00000000-0000-4000-8000-000000000002';
+    const PATH = `${toolsOf({ xcrun: `echo "    iPhone 17 (${SECOND}) (Shutdown)"` })}:${BARE.PATH}`;
+    const ran = (variable: string, extra: Record<string, string> = {}) =>
+      lib(`release_env ${variable}`, { PATH, ...extra });
+    const sim = `APPDYNO_IOS_UDID ${SIMULATOR}`;
+    expect(ran(sim, { APPDYNO_IOS_UDID_2: SECOND }).status).toBe(0);
+    expect(ran('APPDYNO_ANDROID_SERIAL emulator-5554', { APPDYNO_IOS_UDID_2: SECOND }).status).toBe(
+      0,
+    );
+    const soak = ran('APPDYNO_ANDROID_SERIAL emulator-5554', { APPDYNO_SOAK_MCP_MINUTES: '0' });
+    expect([soak.status, soak.stderr]).toEqual([
+      2,
+      "unset APPDYNO_SOAK_MCP_MINUTES: a release's sweep runs as ci.sh sets it\n",
+    ]);
+    for (const second of [{}, { APPDYNO_IOS_UDID_2: SIMULATOR }]) {
+      const r = ran(sim, second);
+      expect([r.status, r.stderr]).toEqual([
+        2,
+        `hub-switch goes between two simulators: name another than ${SIMULATOR} in APPDYNO_IOS_UDID_2\n`,
+      ]);
+    }
+    const gone = ran(sim, { APPDYNO_IOS_UDID_2: SECOND.replace(/2$/, '3') });
+    expect(gone.stderr).toBe(
+      `no simulator ${SECOND.replace(/2$/, '3')} on this Mac, which APPDYNO_IOS_UDID_2 names\n`,
+    );
+    // an iPhone signs with the caller's team and installs the caller's fixture
+    expect(ran(`APPDYNO_IPHONE_UDID ${IPHONE}`, { APPDYNO_IOS_TEAM: 'T' }).status).toBe(0);
+    const text = readFileSync(join(root, 'scripts/ci.sh'), 'utf8');
+    const asked = text.indexOf('\n  release_env $variable $all_on || exit 2\n');
+    expect(asked).toBeGreaterThan(text.indexOf('release-evidence.mjs ready || exit 2'));
+    expect(asked).toBeLessThan(text.indexOf('\n  head=$(git rev-parse HEAD)\n'));
+  });
 });
 
 describe('an Android run of ci.sh with no adb', () => {
