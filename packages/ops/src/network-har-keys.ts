@@ -1,4 +1,4 @@
-import { bodyHas, bodyMatch, jsonOf } from '@appdyno/flows';
+import { bodyHolds, bodyMatch, jsonOf } from '@appdyno/flows';
 import { bodyOperation } from './network-graphql.js';
 
 /** What a HAR file holds of each request and its answer, as far as a rule is made of it. */
@@ -211,11 +211,14 @@ export function inTurnSaid(requests: InTurn[]) {
  */
 function toldApart(same: Seen[]): Seen[] {
   if (same.length === 1) return same;
+  // each body is read once, and each key made a match once, however many of the others it is held to
+  const read = new Map(same.map((o) => [o, jsonOf(o.sent)]));
   const told = same.map((s) => {
+    const asked = s.keys.map(bodyMatch);
     let alike = same.filter((o) => o !== s);
     const has: string[] = [];
     while (alike.length > 0 && has.length < MAX_HAS) {
-      const left = s.keys.map((key) => alike.filter((o) => bodyHas(o.sent, bodyMatch(key))));
+      const left = asked.map((m) => alike.filter((o) => bodyHolds(o.sent, read.get(o), m)));
       const best = left.reduce((b, rest, i) => (rest.length < (left[b]?.length ?? 0) ? i : b), 0);
       const key = s.keys[best];
       if (key === undefined || left[best]?.length === alike.length) break;
@@ -271,22 +274,32 @@ export function answersOf(
     const query = queryKeys(u, clean);
     const key = JSON.stringify([r.method, requestOf(u), query, op, keys]);
     const was = seen.get(key);
-    const gone = was ? [...was.gone, was] : [];
-    // asked twice, it is answered as it was last, in the place it was first
+    // asked twice, it is answered as it was last, in the place it was first; those it took the place of are one list,
+    // added to and not copied, as a request a session asks a thousand times would copy it a thousand times
+    const gone = was?.gone ?? [];
+    if (was) gone.push({ ...was, gone: [] });
     seen.set(key, { ...r, type: content?.mimeType, body: text, op, query, keys, at, sent, gone });
   }
   const groups = new Map<string, Seen[]>();
   for (const s of seen.values()) {
     const group = JSON.stringify([s.method, requestOf(new URL(s.url)), s.query, s.op]);
-    groups.set(group, [...(groups.get(group) ?? []), s]);
+    const same = groups.get(group);
+    if (same) same.push(s);
+    else groups.set(group, [s]);
   }
   const all = [...groups.values()].flatMap(toldApart);
-  const place = (s: Pick<Seen, 'method' | 'url'>) => `${s.method} ${requestOf(new URL(s.url))}`;
-  const answers = all
-    .map(({ keys: _, at: __, sent: ___, gone: ____, ...s }) => ({
+  // a query tells one apart only where another answer shares its address: each address counted once, not by each
+  // answer against all the others
+  const shared = new Map<string, number>();
+  const placed = all.map((s) => {
+    const place = `${s.method} ${requestOf(new URL(s.url))}`;
+    shared.set(place, (shared.get(place) ?? 0) + 1);
+    return { s, place };
+  });
+  const answers = placed
+    .map(({ s: { keys: _, at: __, sent: ___, gone: ____, ...s }, place }) => ({
       ...s,
-      // a query tells one apart only where another answer shares its address
-      query: all.filter((o) => place(o) === place(s)).length > 1 ? s.query : undefined,
+      query: (shared.get(place) ?? 0) > 1 ? s.query : undefined,
     }))
     .sort(
       (a, b) =>

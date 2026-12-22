@@ -10,6 +10,7 @@
 - Saving a capture as HAR, and a `read` or `check` with `has`, now read the capture's log once, not once for each request. A long capture by the probe or appdyno's proxy no longer slows them down.
 - The hub's sidebar no longer goes back to an older device list when a slow listing ends after a newer one. A device plugged in or made meanwhile stays listed.
 - Two appdyno processes that start the Android agent at once no longer replace each other's agent. The second waits for the first and uses its agent.
+- `capture_network` `mock` with `from` a HAR file, and `appdyno test` with `--record-network` or `--replay-network`, now read each request's body once and look up each address once, not again for each other request. A recording with many requests takes far less time.
 
 ## 1.6.1 - 2026-12-20
 
