@@ -10,7 +10,7 @@ import {
   type ViewerLink,
 } from '../packages/core/src/index.js';
 import { IosSimulatorDevice, Simctl } from '../packages/driver-apple/src/index.js';
-import { SIM_FIXTURE } from './helpers.js';
+import { NO_DIRECT, SIM_FIXTURE } from './helpers.js';
 import { untilWithin } from './until.js';
 
 /**
@@ -117,9 +117,11 @@ describe.runIf(udid)('mirror on a simulator', () => {
     expect(session.status.state).toBe('live');
   }, 90_000);
 
-  it('a second connection to the input helper leaves the first one working', async () => {
-    const hid = await device.direct.probe().catch(() => undefined);
-    expect(hid?.input === undefined || hid.input === 'ok').toBe(true);
+  it('a second connection to the input helper leaves the first one working', async (ctx) => {
+    // with no helpers there is no second connection to make: a probe that threw proved nothing of one
+    if (NO_DIRECT) return ctx.skip(NO_DIRECT);
+    const hid = await device.direct.probe();
+    expect(hid.input).toBe('ok');
     session.send({ kind: 'touch', p: 0, x: 0.5, y: 0.5 });
     session.send({ kind: 'touch', p: 2, x: 0.5, y: 0.5 });
     await new Promise((r) => setTimeout(r, 500));
