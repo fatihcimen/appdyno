@@ -182,3 +182,157 @@ describe("a release's sweep after a check before the devices failed", () => {
     expect(recorded('').record).toMatchObject({ stopped: null });
   });
 });
+
+/** What a sweep did, in order: each suite it ran, each wait for a quiet Mac, each time it asked swift of the clicks. */
+type Swept = { order: string[]; said: string; status: number | null; stderr: string };
+/**
+ * `sweep` as ci.sh calls it, on these suites of a simulator: each run, waited for and installed by a stand-in that says
+ * so, swift this shell script, refusing from its `refuseAt`th question on, and ci.sh's own as `own` sets them.
+ */
+const swept = (o: {
+  suites: string[];
+  measuring?: string[];
+  windows?: string[];
+  restarting?: string[];
+  own?: string;
+  swift?: string;
+  refuseAt?: number;
+}): Swept => {
+  const cwd = mkdtempSync(join(tmpdir(), 'appdyno-sweep-'));
+  const swift = `echo asked >> order\nn=$(($(cat asked 2>/dev/null || echo 0) + 1)); echo $n > asked\n${
+    o.swift ?? `[ $n -ge ${String(o.refuseAt ?? 99)} ] && exit 7; exit 0`
+  }`;
+  const r = lib(
+    [
+      'stamp=T results=() failed=0 postponed=0 sweeping=0 waits=() stopped=',
+      `evidence=1 rerun= variable=APPDYNO_IOS_UDID all_on=${SIMULATOR}`,
+      'mkdir -p .ci/logs',
+      `suites=(${o.suites.map((s) => `device-tests/${s}.test.ts`).join(' ')})`,
+      `measuring=(${(o.measuring ?? []).join(' ')}) windows=(${(o.windows ?? []).join(' ')})`,
+      `restarting=(${(o.restarting ?? []).join(' ')})`,
+      'ran() { echo "ran $1" >> order }',
+      'quiet_host() { echo "quiet $2" >> order }',
+      'xcrun() { echo "install $*" >> order }',
+      o.own ?? '',
+      'sweep',
+      'print -r -- "exit=$? failed=$failed stopped=$stopped"',
+    ].join('\n'),
+    { PATH: `${toolsOf({ swift })}:${BARE.PATH}` },
+    cwd,
+  );
+  const order = existsSync(join(cwd, 'order')) ? readFileSync(join(cwd, 'order'), 'utf8') : '';
+  return {
+    order: order.trim().split('\n').filter(Boolean),
+    said: must(r.stdout.trim().split('\n').at(-1), 'its exit'),
+    status: r.status,
+    stderr: r.stderr,
+  };
+};
+
+describe('a sweep whose clicks macOS refuses on the way', () => {
+  const script = join(root, 'scripts/device-suites.mjs');
+  const listed = spawnSync(process.execPath, [script, 'windows'], { encoding: 'utf8' });
+  const windows = listed.stdout.trim().split('\n');
+  const all = readdirSync(join(root, 'device-tests'))
+    .filter((f) => f.endsWith('.test.ts'))
+    .map((f) => f.replace(/\.test\.ts$/, ''));
+  const text = (name: string) => readFileSync(join(root, `device-tests/${name}.test.ts`), 'utf8');
+
+  it('asks before each suite that opens a window of the Mac app, by its text starting the viewer or the hub', () => {
+    expect(windows).toEqual(
+      expect.arrayContaining([
+        'ask-person',
+        'hub',
+        'hub-switch',
+        'hub.panes',
+        'mac-speed',
+        'mac-use',
+        'mirror.iphone',
+        'mirror.window',
+        'netpane-look',
+        'person-prompts',
+        'window.sends',
+      ]),
+    );
+    // its clicks are the device's web view's, and its screens the device's own
+    for (const name of ['evidence', 'ios', 'perf', 'keys', 'driving'])
+      expect(windows).not.toContain(name);
+    // what else tells a window: a suite that runs the hub or drives a window by its pokes is among them
+    const driven = all.filter((n) =>
+      /from '\.\.\/packages\/hub\/src\/index\.js'|op: 'poke'/.test(text(n)),
+    );
+    expect(driven.length).toBeGreaterThan(20);
+    expect(driven.filter((n) => !windows.includes(n))).toEqual([]);
+    expect(windows.filter((n) => !all.includes(n))).toEqual([]);
+  });
+
+  it('stops before the first window suite whose clicks are refused, failed, and runs nothing after it', () => {
+    const s = swept({
+      suites: ['m1', 'p1', 'w1', 'p2', 'w2', 'p3'],
+      measuring: ['m1'],
+      windows: ['w1', 'w2'],
+      refuseAt: 2,
+    });
+    expect(s.order).toEqual([
+      'quiet m1',
+      'ran m1.test',
+      'ran p1.test',
+      'asked',
+      'ran w1.test',
+      'ran p2.test',
+      'asked',
+    ]);
+    expect(s.said).toBe("exit=2 failed=1 stopped=macOS refused this process's clicks before w2");
+    expect(s.stderr).toContain("macOS refuses this process's clicks, and the window suites click");
+    expect(s.stderr).toContain(
+      'the sweep stops before w2, as every window suite after it would fail: run it again from an app that has Accessibility',
+    );
+  });
+
+  it('asks before the wait for a quiet Mac, as swift loads it too, and goes on where swift answers neither', () => {
+    const s = swept({
+      suites: ['mac-use', 'w1'],
+      measuring: ['mac-use'],
+      windows: ['mac-use', 'w1'],
+      swift: 'exit 1',
+      own: 'evidence=0',
+    });
+    expect(s.order).toEqual(['asked', 'quiet mac-use', 'ran mac-use.test', 'asked', 'ran w1.test']);
+    expect(s.said).toBe('exit=0 failed=0 stopped=');
+  });
+
+  it('ends 0 where it ran to its end, whatever its suites did: their failures are the run’s', () => {
+    const s = swept({ suites: ['p1'], own: 'ran() { return 1 }' });
+    expect(s.said).toBe('exit=0 failed=1 stopped=');
+  });
+
+  it('keeps the record of a sweep it stopped, ends 1, and writes nothing into the evidence', () => {
+    const text = ciText();
+    expect(text).toContain(
+      '\n  windows=("${(@f)$($mx node scripts/device-suites.mjs windows)}")\n',
+    );
+    const stop = text.indexOf('\n  if ! sweep; then\n    keep_record\n    exit 1\n  fi\n');
+    expect(stop).toBeGreaterThan(text.indexOf('before_sweep $variable $all_on'));
+    expect(stop).toBeLessThan(text.lastIndexOf('\nkeep_record\n'));
+  });
+});
+
+describe('the order of a sweep in ci.sh', () => {
+  it('waits for a quiet Mac before each measuring suite, and no other', () => {
+    const s = swept({ suites: ['m1', 'p1', 'm2'], measuring: ['m1', 'm2'], own: 'evidence=0' });
+    expect(s.order).toEqual(['quiet m1', 'ran m1.test', 'ran p1.test', 'quiet m2', 'ran m2.test']);
+    expect(ciText()).toContain(
+      '\n  measuring=("${(@f)$($mx node scripts/device-suites.mjs measuring)}")\n',
+    );
+  });
+
+  it("holds a release's soak to its rate on a quiet Mac, on the fixture put back", () => {
+    const s = swept({ suites: ['p1'] });
+    expect(s.order).toEqual([
+      'ran p1.test',
+      'quiet soak',
+      `install simctl install ${SIMULATOR} ios/.derived/Build/Products/Debug-iphonesimulator/Fixture.app`,
+      'ran soak',
+    ]);
+  });
+});
