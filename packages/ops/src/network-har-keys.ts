@@ -116,9 +116,11 @@ export function bodyKeys(body: string | undefined, clean: (text: string) => stri
 
 /** The pairs of a query that tell one request from another on a replay, as `query=` takes them; none where none do. */
 export function queryKeys(u: URL, clean: (text: string) => string) {
+  // a pair as an address holds it, after its `?`: the redaction hides some there, a `code` of any length among them
+  const inAddress = (text: string) => clean(`?${text}`).slice(1);
   return (
     [...u.searchParams]
-      .filter(([k, v]) => keeps(k, v, clean))
+      .filter(([k, v]) => keeps(k, v, inAddress))
       .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
       .join('&') || undefined
   );

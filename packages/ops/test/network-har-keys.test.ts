@@ -7,6 +7,7 @@ import {
   requestOf,
   type HarEntry,
 } from '../src/network-har-keys.js';
+import { DEFAULT_POLICY, redactNetwork } from '../src/policy.js';
 
 const plain = (t: string) => t;
 /** As an answer's redaction does: a field that names a credential is hidden. */
@@ -145,6 +146,13 @@ describe('what tells one recorded request from another', () => {
     const u = new URL('https://a.test/x?_=1765530000000&page=2&ts=5&sig=abc&q=tea%20cup');
     expect(queryKeys(u, plain)).toBe('page=2&q=tea%20cup');
     expect(queryKeys(new URL('https://a.test/x?cb=1'), plain)).toBeUndefined();
+  });
+
+  it("keeps no pair of a query the address's redaction hides, however short its value", () => {
+    const clean = (t: string) => redactNetwork(DEFAULT_POLICY, t);
+    const u = new URL('https://api.test/oauth/callback?code=ab12cd34&state=x1');
+    expect(clean(u.href)).toContain('code=•••');
+    expect(queryKeys(u, clean)).toBe('state=x1');
   });
 
   it('takes a part of a path the recording hid as any, as the live request carries the real one', () => {
