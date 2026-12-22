@@ -122,6 +122,7 @@ if [[ -n $all_on ]]; then
   shift suites
   measuring=("${(@f)$($mx node scripts/device-suites.mjs measuring)}")
   windows=("${(@f)$($mx node scripts/device-suites.mjs windows)}")
+  restarting=("${(@f)$($mx node scripts/device-suites.mjs restarting)}")
 fi
 # with no adb every Android suite fails on ENOENT, one by one: the run ends here
 if [[ -n $serial || -n $smoke || $variable == APPDYNO_ANDROID_SERIAL ]]; then

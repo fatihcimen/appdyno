@@ -327,6 +327,35 @@ describe('the order of a sweep in ci.sh', () => {
     );
   });
 
+  it("runs a release's soak once, before the first suite that restarts a device, as a boot loads the Mac for minutes", () => {
+    const s = swept({
+      suites: ['p1', 'r1', 'r2'],
+      restarting: ['r1', 'r2'],
+      own: 'xcrun() { }\nran() { echo "ran $1${APPDYNO_SOAK_DEVICE:+ on the soak\'s device}" >> order }',
+    });
+    // the soak's own variables are the soak's alone: the suites after it are run as the sweep sets them
+    expect(s.order).toEqual([
+      'ran p1.test',
+      'quiet soak',
+      "ran soak on the soak's device",
+      'ran r1.test',
+      'ran r2.test',
+    ]);
+    expect(ciText()).toContain(
+      '\n  restarting=("${(@f)$($mx node scripts/device-suites.mjs restarting)}")\n',
+    );
+  });
+
+  it('runs the soak alone where it is what runs again, and none for another suite or an iPhone', () => {
+    const of = (own: string) =>
+      swept({ suites: ['p1', 'r1'], restarting: ['r1'], own: `xcrun() { }\n${own}` }).order;
+    expect(of('rerun=soak')).toEqual(['quiet soak', 'ran soak']);
+    expect(of('rerun=r1')).toEqual(['ran r1.test']);
+    expect(of('rerun=p1')).toEqual(['ran p1.test']);
+    expect(of('variable=APPDYNO_IPHONE_UDID')).toEqual(['ran p1.test', 'ran r1.test']);
+    expect(of('evidence=0')).toEqual(['ran p1.test', 'ran r1.test']);
+  });
+
   it("holds a release's soak to its rate on a quiet Mac, on the fixture put back", () => {
     const s = swept({ suites: ['p1'] });
     expect(s.order).toEqual([
