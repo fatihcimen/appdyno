@@ -4,6 +4,7 @@
 //   node scripts/device-suites.mjs of <serial>         its variable, then a suite a line: each file that reads it,
 //                                                      in the order a sweep runs them
 //   node scripts/device-suites.mjs measuring           the suites that measure, a name a line
+//   node scripts/device-suites.mjs windows             the suites that open a window of the Mac app, a name a line
 //   node scripts/device-suites.mjs check <report>      exit 3 where a vitest JSON report ran nothing, each test named
 import { readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
@@ -75,6 +76,20 @@ export const RESTARTING = [
   'simulator-create',
 ];
 
+/**
+ * What a suite's text says where it opens a window of the Mac app: it starts the viewer, or the hub, which starts one. A
+ * sweep asks before each such suite whether macOS still lets it click, as Accessibility taken from the app mid-sweep
+ * failed every window suite after it.
+ */
+const OPENS_WINDOW = /\bViewerProcess\b|\bviewerBinary\b|\brunHub\(/;
+
+/** The suites that open a window of the Mac app, a name each. */
+const windowSuites = () =>
+  readdirSync(SUITES)
+    .filter((f) => f.endsWith('.test.ts'))
+    .filter((f) => OPENS_WINDOW.test(readFileSync(join(SUITES, f), 'utf8')))
+    .map((f) => f.replace(/\.test\.ts$/, ''));
+
 /** Where a sweep runs a suite, by its file: the measuring ones, the rest, then the restarting ones. */
 /** @param {string} file */
 const place = (file) => {
@@ -107,6 +122,8 @@ function main() {
     console.log(MEASURING.join('\n'));
   } else if (command === 'restarting') {
     console.log(RESTARTING.join('\n'));
+  } else if (command === 'windows') {
+    console.log(windowSuites().join('\n'));
   } else if (command === 'check' && argument) {
     /** @type {unknown} */
     const report = JSON.parse(readFileSync(argument, 'utf8'));
@@ -127,7 +144,7 @@ function main() {
     }
   } else {
     console.error(
-      'usage: device-suites.mjs of <serial> | measuring | restarting | check <report.json>',
+      'usage: device-suites.mjs of <serial> | measuring | restarting | windows | check <report.json>',
     );
     process.exit(2);
   }

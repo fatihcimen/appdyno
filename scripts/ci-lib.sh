@@ -95,11 +95,22 @@ device_ready() { # variable, id
 
 # what a sweep is refused on before its first step, each with its reason: hours of it are void on any of these
 # whether macOS refuses this process the clicks the window suites make, asked as the viewer asks it (mac/Viewer/Poke.m):
-# Accessibility is the app's that started the sweep, and a child asks as it would. A swift that cannot run answers
-# neither way, and the suites say so themselves
-clicks_refused() {
-  swift - <<<'import CoreGraphics; exit(CGPreflightPostEventAccess() ? 0 : 7)' >/dev/null 2>&1
-  (($? == 7))
+# Accessibility is the app's that started the sweep, and a child asks as it would. Refused, with the reason, on a no;
+# and before the sweep on a Mac where swift answers neither yes nor no, as the window suites build the viewer with the
+# same tools: a sweep is refused for nothing, where a sweep stopped for a hiccup is lost. Before a suite, such an answer
+# leaves the suite to say what it meets. Where there is no swift, as off a Mac, nothing is asked
+clicks_refused() { # before what: the sweep, or a suite
+  whence -p swift >/dev/null || return 1
+  local said code
+  said=$(swift - <<<'import CoreGraphics; exit(CGPreflightPostEventAccess() ? 0 : 7)' 2>&1)
+  code=$?
+  if ((code == 7)); then
+    echo "macOS refuses this process's clicks, and the window suites click: run the sweep from an app that has Accessibility (System Settings, Privacy & Security)" >&2
+    return 0
+  fi
+  ((code == 0)) && return 1
+  [[ $1 == sweep && $OSTYPE == darwin* ]] || return 1
+  echo "swift answers neither yes nor no to whether macOS lets this process click (exit $code), and the window suites click: it said\n$said" >&2
 }
 
 # what a release's sweep runs with: ci.sh's own settings, and of the caller's only the second simulator hub-switch
@@ -136,10 +147,7 @@ preflight() { # variable, id, this run's pid
     echo "$free GB free where $HOME is, under $MIN_FREE_GB: a sweep's traces in ~/Library/Caches/appdyno take GBs" >&2
     return 2
   fi
-  if clicks_refused; then
-    echo "macOS refuses this process's clicks, and the window suites click: run the sweep from an app that has Accessibility (System Settings, Privacy & Security)" >&2
-    return 2
-  fi
+  clicks_refused sweep && return 2
   device_ready $1 $2 || return 2
   if ! quiet_host $QUIET_WAIT 'the sweep'; then
     echo "the host stayed busy for $QUIET_WAIT s, at a load of $(host_load): a sweep's measures read low on it" >&2
@@ -229,6 +237,47 @@ keep_record() {
       "$( ((nightly)) && echo true || echo false)" "${(j:,:)results}" "$why" "$facts"
   } >.ci/runs/$stamp.json
   echo "run: .ci/runs/$stamp.json"
+}
+
+# a release's soak, on the fixture put back as the suites build it: an iPhone has none, and a rerun of another suite none
+release_soak() {
+  ((evidence)) && [[ $variable != APPDYNO_IPHONE_UDID ]] && [[ -z $rerun || $rerun == soak ]] || return 0
+  # the suites before it boot a device: half an hour held to a rate starts on a quiet Mac, as a measure does
+  quiet_host $QUIET_WAIT soak
+  case $variable in
+    APPDYNO_ANDROID_SERIAL) step soak-fixture install_fixture $all_on ;;
+    APPDYNO_IOS_UDID) step soak-fixture xcrun simctl install $all_on ios/.derived/Build/Products/Debug-iphonesimulator/Fixture.app ;;
+  esac
+  export APPDYNO_SOAK_DEVICE=$all_on APPDYNO_SOAK_OUT=$PWD/.ci/logs/$stamp-soak
+  # the library's session with its faults, then one MCP server's with none: each held to its memory and its times
+  step soak ran soak device-tests/soak.test.ts device-tests/soak-mcp.test.ts
+}
+
+# a sweep's suites, a step each in the order device-suites.mjs gives, then a release's soak. It reads ci.sh's own:
+# suites, measuring, windows, rerun and what release_soak reads. Exit 2, its stopped set and the run failed, where it
+# stopped before its end; 0 where it ran to it, as each step's failure is the run's
+sweep() {
+  local file name
+  for file in $suites; do
+    name=${file:t:r:r}
+    [[ -n $rerun && $rerun != $name ]] && continue
+    # Accessibility taken from the app mid-sweep failed every window suite after it, three sweeps in all: asked again
+    # before each, and before its wait for a quiet Mac, as swift loads the Mac too
+    if [[ " $windows " == *" $name "* ]] && clicks_refused $name; then
+      stopped="macOS refused this process's clicks before $name"
+      echo "the sweep stops before $name, as every window suite after it would fail: run it again from an app that has Accessibility" >&2
+      failed=1
+      return 2
+    fi
+    # a measure waits for a quiet Mac, and past 5 minutes runs on the one it has: its own cases say what they met
+    [[ " $measuring " == *" $name "* ]] && quiet_host $QUIET_WAIT $name
+    # a file with a gate of its own reads `none`, and fails nothing: this sweeps, where a suite named above is asked for
+    sweeping=1
+    step ${file:t:r} ran ${file:t:r} $file
+    sweeping=0
+  done
+  release_soak
+  return 0
 }
 
 # the run's exit: 1 when a step failed, and 3 when none did and something was postponed

@@ -169,19 +169,7 @@ describe('the order of a sweep', () => {
     expect(reads.length).toBeGreaterThan(8);
     expect(reads.filter((n) => place(n) === 1)).toEqual([]);
   });
-
-  it('waits for a quiet Mac before each measuring suite of a sweep, and no other', () => {
-    expect(readFileSync(join(root, 'scripts/ci.sh'), 'utf8')).toContain(
-      [
-        '    [[ " $measuring " == *" $name "* ]] && quiet_host $QUIET_WAIT $name',
-        '    step ${file:t:r} ran ${file:t:r} $file',
-      ].join('\n'),
-    );
-    // the soak follows the suites that boot a device, and is held to its rate in what they left
-    expect(readFileSync(join(root, 'scripts/ci.sh'), 'utf8')).toMatch(
-      /\n {4}quiet_host \$QUIET_WAIT soak\n {4}case \$variable in\n[^\n]*step soak-fixture /,
-    );
-  });
+  // the waits for a quiet Mac before the measuring suites and the soak: ci-run.test.ts, which runs a sweep
 });
 
 describe('a run of a suite', () => {
@@ -242,7 +230,9 @@ describe('ci.sh', () => {
     expect(r.stderr).toContain('--release-evidence takes --all-on <serial>');
     // its soak goes through the same check as every suite, and its run into the evidence, passed or not
     const text = readFileSync(ci, 'utf8');
-    expect(text).toContain('step soak ran soak device-tests/soak.test.ts');
+    expect(readFileSync(join(root, 'scripts/ci-lib.sh'), 'utf8')).toContain(
+      'step soak ran soak device-tests/soak.test.ts',
+    );
     expect(text).toMatch(
       /\n +mise exec -- node \S+release-evidence\.mjs add \.ci\/runs\/\$stamp\.json \$all_on \$head \$gate_run /,
     );
@@ -283,9 +273,10 @@ describe('ci.sh', () => {
     const asked = text.indexOf('release-evidence.mjs rerun $rerun $all_on $head || exit 2');
     expect(asked).toBeGreaterThan(0);
     expect(asked).toBeLessThan(text.indexOf('preflight $variable $all_on $$ || exit 2'));
-    expect(text).toContain('    [[ -n $rerun && $rerun != $name ]] && continue\n');
+    const swept = readFileSync(join(root, 'scripts/ci-lib.sh'), 'utf8');
+    expect(swept).toContain('    [[ -n $rerun && $rerun != $name ]] && continue\n');
     // its soak is run again whole, and with no suite
-    expect(text).toContain('[[ -z $rerun || $rerun == soak ]]; then');
+    expect(swept).toContain('[[ -z $rerun || $rerun == soak ]] || return 0');
     expect(text).toMatch(
       /release-evidence\.mjs rerun \$rerun \$all_on \$head \.ci\/runs\/\$stamp\.json \$gate_run /,
     );
@@ -547,11 +538,21 @@ describe('what ci.sh asks of this Mac before a sweep', () => {
     );
   });
 
-  it('refuses a sweep whose clicks macOS refuses, as the viewer asks it, and not one swift cannot ask', () => {
+  it('refuses a sweep whose clicks macOS refuses, as the viewer asks it, or that a swift on a Mac cannot ask', () => {
     const r = sweep({ swift: 'exit 7' });
     expect(r.status).toBe(2);
     expect(r.stderr).toContain("macOS refuses this process's clicks, and the window suites click");
-    expect(sweep({ swift: 'exit 1' }).status).toBe(0);
+    // the window suites build the viewer with the same tools, and hours of them hung on a toolchain that ran nothing
+    const none = sweep({ swift: 'echo "error: no such module CoreGraphics" >&2; exit 1' });
+    expect(none.status).toBe(onMac() ? 2 : 0);
+    if (onMac()) {
+      expect(none.stderr).toContain(
+        'swift answers neither yes nor no to whether macOS lets this process click (exit 1)',
+      );
+      expect(none.stderr).toContain('error: no such module CoreGraphics');
+    }
+    // where there is no swift nothing is asked, as off a Mac
+    expect(asked(`path=(${toolsOf({})})\nclicks_refused sweep`).status).toBe(1);
     expect(readFileSync(join(root, 'scripts/ci-lib.sh'), 'utf8')).toContain(
       'exit(CGPreflightPostEventAccess() ? 0 : 7)',
     );

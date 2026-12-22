@@ -119,6 +119,7 @@ if [[ -n $all_on ]]; then
   variable=$suites[1]
   shift suites
   measuring=("${(@f)$($mx node scripts/device-suites.mjs measuring)}")
+  windows=("${(@f)$($mx node scripts/device-suites.mjs windows)}")
 fi
 # with no adb every Android suite fails on ENOENT, one by one: the run ends here
 if [[ -n $serial || -n $smoke || $variable == APPDYNO_ANDROID_SERIAL ]]; then
@@ -255,27 +256,10 @@ if [[ -n $all_on ]]; then
   # a case that fails leaves the device's screen, and on a simulator the runner's and the system's logs, by its name
   export APPDYNO_SMOKE_OUT=$PWD/.ci/logs/$stamp-failed
   mkdir -p $APPDYNO_SMOKE_OUT
-  # a file with a gate of its own reads `none`, and fails nothing: this sweeps, where a suite named above is asked for
-  sweeping=1
-  for file in $suites; do
-    name=${file:t:r:r}
-    [[ -n $rerun && $rerun != $name ]] && continue
-    # a measure waits for a quiet Mac, and past 5 minutes runs on the one it has: its own cases say what they met
-    [[ " $measuring " == *" $name "* ]] && quiet_host $QUIET_WAIT $name
-    step ${file:t:r} ran ${file:t:r} $file
-  done
-  sweeping=0
-  # a release's soak, on the fixture put back as the suites build it: an iPhone has none
-  if ((evidence)) && [[ $variable != APPDYNO_IPHONE_UDID ]] && [[ -z $rerun || $rerun == soak ]]; then
-    # the suites before it boot a device: half an hour held to a rate starts on a quiet Mac, as a measure does
-    quiet_host $QUIET_WAIT soak
-    case $variable in
-      APPDYNO_ANDROID_SERIAL) step soak-fixture install_fixture $all_on ;;
-      APPDYNO_IOS_UDID) step soak-fixture xcrun simctl install $all_on ios/.derived/Build/Products/Debug-iphonesimulator/Fixture.app ;;
-    esac
-    export APPDYNO_SOAK_DEVICE=$all_on APPDYNO_SOAK_OUT=$PWD/.ci/logs/$stamp-soak
-    # the library's session with its faults, then one MCP server's with none: each held to its memory and its times
-    step soak ran soak device-tests/soak.test.ts device-tests/soak-mcp.test.ts
+  # a sweep stopped on the way is no sweep a release takes: its record is kept, and nothing is written into the evidence
+  if ! sweep; then
+    keep_record
+    exit 1
   fi
 fi
 
