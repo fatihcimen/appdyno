@@ -85,7 +85,7 @@ describe('a compile', () => {
       writeFileSync(sources[2] ?? '', 'int two(void) { return 2; }\n');
       const binary = await nativeBinary({ name: 'parts', sources, flags: ['clang', '-O2'] });
       expect(execFileSync(binary, { encoding: 'utf8' })).toBe('42');
-      // what each was compiled into is gone with the link
+      // the program's folder holds it alone: what each source was compiled into is kept apart, for the next build
       expect(readdirSync(dirname(binary))).toEqual(['parts']);
     },
   );

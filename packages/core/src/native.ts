@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
-import { chmod, mkdir, mkdtemp, readFile, rename, rm } from 'node:fs/promises';
+import { chmod, link, mkdir, mkdtemp, readdir, readFile, rename, rm } from 'node:fs/promises';
 import { availableParallelism } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -85,9 +85,10 @@ export type NativeBuild = {
 export async function nativeBinary(build: NativeBuild): Promise<string> {
   const helpers = process.env.APPDYNO_HELPERS;
   if (helpers && existsSync(join(helpers, build.name))) return join(helpers, build.name);
+  const bytes: Buffer[] = [];
+  for (const file of [...build.sources, ...(build.headers ?? [])]) bytes.push(await readFile(file));
   const hash = createHash('sha256');
-  for (const file of [...build.sources, ...(build.headers ?? [])])
-    hash.update(await readFile(file));
+  for (const b of bytes) hash.update(b);
   const id = hash.update(build.flags.join(' ')).digest('hex').slice(0, 16);
   // whatever the state directory: a build is the same build for every one of them
   const root = process.env.APPDYNO_NATIVE_DIR ?? join(userDir('cache'), 'appdyno/native');
@@ -99,7 +100,7 @@ export async function nativeBinary(build: NativeBuild): Promise<string> {
   const opts = { ...(build.env && { env: build.env }), timeout: COMPILE_MS };
   await (
     build.sources.length > 1
-      ? compiledApart(build, tmp, opts)
+      ? compiledApart(build, tmp, opts, await keptFor(build, bytes, root))
       : run('xcrun', [...build.flags, '-o', tmp, ...build.sources], opts)
   ).catch((e: unknown) => {
     if (e instanceof Error && /ENOENT|invalid active developer path|xcrun: error/.test(e.message))
@@ -111,45 +112,129 @@ export async function nativeBinary(build: NativeBuild): Promise<string> {
   return binary;
 }
 
+/** A source's words past the build's own: a link's words name frameworks that a compile does not use. */
+const COMPILE_ONLY = ['-Wno-unused-command-line-argument', '-c'];
+/** What the compiler reads of its environment that changes what it makes: which Xcode, which SDK, the oldest macOS. */
+const COMPILER_ENV = ['DEVELOPER_DIR', 'SDKROOT', 'MACOSX_DEPLOYMENT_TARGET'];
+
+/**
+ * xcrun's questions of what it compiles with, as lint-native.sh keys its passes by: which SDK, of which version and
+ * build, and which clang. A program was always built by one compiler, and its objects must be too.
+ */
+const TOOLCHAIN = [
+  ['--show-sdk-path'],
+  ['--show-sdk-version'],
+  ['--show-sdk-build-version'],
+  ['clang', '--version'],
+];
+
+/**
+ * Where a build's objects are kept and by what names, asked of xcrun only once there is something to compile. None
+ * where xcrun does not say what it compiles with: the build then compiles every source, and keeps nothing.
+ */
+async function keptFor(build: NativeBuild, bytes: Buffer[], root: string) {
+  // the words before `clang`, as `--sdk iphonesimulator`, are xcrun's own, and choose the SDK
+  const at = build.flags.indexOf('clang');
+  const chooses = at > 0 ? build.flags.slice(0, at) : [];
+  const opts = { ...(build.env && { env: build.env }), timeout: 30_000 };
+  try {
+    const said = await Promise.all(TOOLCHAIN.map((q) => run('xcrun', [...chooses, ...q], opts)));
+    const toolchain = said.map((r) => `${r.stdout}${r.stderr}`);
+    return { dir: join(root, 'objects', build.name), names: objectNames(build, bytes, toolchain) };
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The name each source's object is kept by, made of all that can change that object: the source, every header, each by
+ * its name and bytes, the compiler's words, what xcrun says it compiles with and what the compiler reads of its
+ * environment. No folder is in it, so a checkout shares the objects of another's same files.
+ */
+function objectNames(build: NativeBuild, bytes: Buffer[], toolchain: string[]): string[] {
+  const sum = (b: Buffer | string) => createHash('sha256').update(b).digest('hex');
+  const named = (files: string[], from: number) =>
+    files.map((f, i) => `${basename(f)} ${sum(bytes[from + i] ?? '')}`);
+  const env = build.env ?? process.env;
+  const shared = sum(
+    JSON.stringify([
+      build.flags,
+      COMPILE_ONLY,
+      toolchain,
+      COMPILER_ENV.map((k) => env[k] ?? ''),
+      named(build.headers ?? [], build.sources.length),
+    ]),
+  );
+  return named(build.sources, 0).map((s) => `${sum(`${shared} ${s}`).slice(0, 32)}.o`);
+}
+
+/**
+ * Whether `to` is now a hard link of `from`: not where either is none, `from` is missing, `to` is there already or the
+ * disk has none.
+ */
+async function linked(from: string | undefined, to: string | undefined) {
+  if (from === undefined || to === undefined) return false;
+  try {
+    await link(from, to);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Each source compiled on a core of its own, then all linked: in one clang, the viewer's 120 files took 80 s of a single
- * core the first time a person opened its window.
+ * core the first time a person opened its window. Each object is kept in `kept.dir` under its name, and a later build
+ * compiles only the sources it has none of: a change to one of the viewer's 200 sources compiled them all again. With no
+ * `kept`, every source is compiled and nothing is kept.
  */
 async function compiledApart(
   build: NativeBuild,
   out: string,
   opts: { env?: NodeJS.ProcessEnv; timeout: number },
+  kept: { dir: string; names: string[] } | undefined,
 ) {
+  if (kept) await mkdir(kept.dir, { recursive: true, mode: 0o700 });
   const objects = await mkdtemp(`${out}-`);
   try {
     const made = build.sources.map((s, i) => join(objects, `${String(i)}-${basename(s)}.o`));
+    const keptAt = (i: number) => kept && join(kept.dir, kept.names[i] ?? '');
+    // taken by a hard link into this build's own folder: another build's removal cannot take it from under the link
+    const had = await Promise.all(made.map((m, i) => linked(keptAt(i), m)));
+    const todo = made.flatMap((_, i) => (had[i] ? [] : [i]));
     let next = 0;
     let failed = false;
     // a source that fails stops the rest from starting; those running end before their folder goes
     const one = async () => {
-      while (!failed && next < made.length) {
-        const i = next++;
-        const flags = [
-          ...build.flags,
-          '-Wno-unused-command-line-argument',
-          '-c',
-          '-o',
-          made[i] ?? '',
-        ];
+      while (!failed && next < todo.length) {
+        const i = todo[next++] ?? 0;
+        const flags = [...build.flags, ...COMPILE_ONLY, '-o', made[i] ?? ''];
         await run('xcrun', [...flags, build.sources[i] ?? ''], opts).catch((e: unknown) => {
           failed = true;
           throw e;
         });
+        // whole, as the compiler has ended: a link's name appears at once, and one another build linked first is the same
+        await linked(made[i], keptAt(i));
       }
     };
-    const cores = Math.min(availableParallelism(), made.length);
+    const cores = Math.min(availableParallelism(), todo.length);
     const ended = await Promise.allSettled(Array.from({ length: cores }, one));
     const bad = ended.find((r) => r.status === 'rejected');
     if (bad) throw bad.reason;
     await run('xcrun', [...build.flags, '-o', out, ...made], opts);
+    if (kept) await keepOnly(kept);
   } finally {
     await rm(objects, { recursive: true, force: true });
   }
+}
+
+/** The objects of another build of this name go, so that what is kept is one program's; one that stays costs no program. */
+async function keepOnly(kept: { dir: string; names: string[] }) {
+  const now = new Set(kept.names);
+  const other = (await readdir(kept.dir).catch(() => [])).filter((f) => !now.has(f));
+  await Promise.all(
+    other.map((f) => rm(join(kept.dir, f), { force: true }).catch(() => undefined)),
+  );
 }
 
 /** Whether this Mac can compile a helper: Command Line Tools are enough. */
