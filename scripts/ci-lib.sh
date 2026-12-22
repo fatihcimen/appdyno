@@ -57,6 +57,13 @@ quiet_host() { # seconds, what waits
   done
   return 0
 }
+# such a wait outside a step, kept in the run's record with its seconds, as a sweep's time holds them too, and whether
+# the Mac was quiet by then: past the wait the step runs on the Mac it has. It adds to ci.sh's own waits
+waited() { # what waits
+  local t0=$SECONDS quiet=true
+  quiet_host $QUIET_WAIT $1 || quiet=false
+  waits+=("{\"for\":\"$1\",\"seconds\":$((SECONDS - t0)),\"quiet\":$quiet}")
+}
 
 # another run of ci.sh, or of the device suites, by ps: not this run, what started it, nor what it started
 other_runs() { # this run's pid
@@ -224,17 +231,18 @@ gates_failed() {
   echo "$stopped, and a release's sweep stops here, before its device suites: it goes on from a commit whose checks passed, in its own run or in a plain scripts/ci.sh" >&2
 }
 
-# the run's record, each step's exit and seconds, and why it stopped before its end where it did, which no evidence is
-# written of. The tree as committed, at the start and at the end: a later sweep of this commit takes this run's gates
-# only then. It reads ci.sh's own: stamp, began, clean, serial, nightly, results, stopped, facts
+# the run's record, each step's exit and seconds, each wait for a quiet Mac outside a step, and why it stopped before
+# its end where it did, which no evidence is written of. The tree as committed, at the start and at the end: a later
+# sweep of this commit takes this run's gates only then. It reads ci.sh's own: stamp, began, clean, serial, nightly,
+# results, waits, stopped, facts
 keep_record() {
   [[ $(git rev-parse HEAD) == $began ]] && git diff --quiet HEAD -- . ':!docs/reference/evidence' || clean=false
   local why=null
   [[ -n $stopped ]] && why="\"$stopped\""
   {
-    printf '{"stamp":"%s","commit":"%s","head":"%s","clean":%s,"device":"%s","nightly":%s,"steps":[%s],"stopped":%s,"facts":%s}\n' \
+    printf '{"stamp":"%s","commit":"%s","head":"%s","clean":%s,"device":"%s","nightly":%s,"steps":[%s],"waits":[%s],"stopped":%s,"facts":%s}\n' \
       "$stamp" "$(git rev-parse --short HEAD)" "$began" "$clean" "$serial" \
-      "$( ((nightly)) && echo true || echo false)" "${(j:,:)results}" "$why" "$facts"
+      "$( ((nightly)) && echo true || echo false)" "${(j:,:)results}" "${(j:,:)waits}" "$why" "$facts"
   } >.ci/runs/$stamp.json
   echo "run: .ci/runs/$stamp.json"
 }
@@ -243,7 +251,7 @@ keep_record() {
 release_soak() {
   ((evidence)) && [[ $variable != APPDYNO_IPHONE_UDID ]] && [[ -z $rerun || $rerun == soak ]] || return 0
   # half an hour held to a rate starts on a quiet Mac, as a measure does
-  quiet_host $QUIET_WAIT soak
+  waited soak
   case $variable in
     APPDYNO_ANDROID_SERIAL) step soak-fixture install_fixture $all_on ;;
     APPDYNO_IOS_UDID) step soak-fixture xcrun simctl install $all_on ios/.derived/Build/Products/Debug-iphonesimulator/Fixture.app ;;
@@ -278,7 +286,7 @@ sweep() {
       return 2
     fi
     # a measure waits for a quiet Mac, and past 5 minutes runs on the one it has: its own cases say what they met
-    [[ " $measuring " == *" $name "* ]] && quiet_host $QUIET_WAIT $name
+    [[ " $measuring " == *" $name "* ]] && waited $name
     # a file with a gate of its own reads `none`, and fails nothing: this sweeps, where a suite named above is asked for
     sweeping=1
     step ${file:t:r} ran ${file:t:r} $file

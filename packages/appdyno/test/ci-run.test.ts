@@ -177,6 +177,7 @@ describe("a release's sweep after a check before the devices failed", () => {
       device: '',
       nightly: false,
       steps: [{ step: 'lint', exit: 1, seconds: 3 }],
+      waits: [],
       stopped: 'a step before the devices failed',
       facts: null,
     });
@@ -364,5 +365,47 @@ describe('the order of a sweep in ci.sh', () => {
       `install simctl install ${SIMULATOR} ios/.derived/Build/Products/Debug-iphonesimulator/Fixture.app`,
       'ran soak',
     ]);
+  });
+});
+
+describe('the waits for a quiet Mac outside a step', () => {
+  it('are each kept with what waited, its seconds and whether the Mac was quiet by then', () => {
+    const r = lib(
+      [
+        'waits=()',
+        'quiet_host() { sleep 1 }',
+        'waited perf',
+        'quiet_host() { return 1 }',
+        'waited soak',
+        'print -r -- "[${(j:,:)waits}]"',
+      ].join('\n'),
+    );
+    expect(JSON.parse(r.stdout)).toEqual([
+      { for: 'perf', seconds: expect.any(Number) as number, quiet: true },
+      { for: 'soak', seconds: 0, quiet: false },
+    ]);
+    expect((JSON.parse(r.stdout) as { seconds: number }[])[0]?.seconds).toBeGreaterThanOrEqual(1);
+  });
+
+  it("are a sweep's before each measure and before the soak, and go into the run's record", () => {
+    const cwd = mkdtempSync(join(tmpdir(), 'appdyno-waits-'));
+    const r = lib(
+      [
+        'stamp=T results=() failed=0 postponed=0 sweeping=0 waits=() stopped=',
+        `evidence=1 rerun= variable=APPDYNO_ANDROID_SERIAL all_on=emulator-5554`,
+        'mkdir -p .ci/logs',
+        'suites=(device-tests/m1.test.ts device-tests/p1.test.ts) measuring=(m1) windows=() restarting=()',
+        'ran() { : }; install_fixture() { : }; quiet_host() { : }',
+        'sweep',
+        'print -r -- "[${(j:,:)waits}]"',
+      ].join('\n'),
+      {},
+      cwd,
+    );
+    expect(
+      (JSON.parse(r.stdout.trim().split('\n').at(-1) ?? '') as { for: string }[]).map((w) => w.for),
+    ).toEqual(['m1', 'soak']);
+    const { record } = recorded(`waits=('{"for":"perf","seconds":95,"quiet":true}')`);
+    expect(record).toMatchObject({ waits: [{ for: 'perf', seconds: 95, quiet: true }] });
   });
 });
