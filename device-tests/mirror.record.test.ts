@@ -254,10 +254,17 @@ const replay = async (device: Device, file: string) => {
     device: device.serial,
     app: APP,
   });
-  await restart(device);
-  const r = await flowsFor(ctx).replay(file, { params: { PASSWORD_INPUT: PASSWORD } });
-  expect(r.failure?.message).toBeUndefined();
-  return r;
+  try {
+    await restart(device);
+    const r = await flowsFor(ctx).replay(file, { params: { PASSWORD_INPUT: PASSWORD } });
+    expect(r.failure?.message).toBeUndefined();
+    return r;
+  } finally {
+    // what a step set, as a turn, stays written down on the device until a session's end puts it back: left there, the
+    // next suite's session puts it back and says so, which reads as that suite's own change
+    await ctx.end();
+    ctx.close();
+  }
 };
 
 /** A pointer resting on an element, moved a little as a hand does: a hover answers by what was last read. */
