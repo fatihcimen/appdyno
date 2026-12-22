@@ -115,7 +115,9 @@ describe.skipIf(!SIMULATOR)('the settings sweep on a simulator', () => {
     const r = await t.call('check_screen', { check: 'accessibility', settings: ['landscape'] });
     expect(r.error, r.text).toBe(false);
     expect(sweepOf(r.data).sweep).toMatchObject({ notRestored: [] });
-    const size = (await t.call('read_screen', {})).data as { screen?: { w: number; h: number } };
-    if (size.screen) expect(size.screen.w).toBeLessThan(size.screen.h);
+    // the device's own turn, read apart from the sweep's word for it: portrait, or tall where it does not say which way
+    const turn = await t.call('set_device', { name: 'orientation' });
+    expect(turn.error ? turn.text : '').toBe('');
+    expect(turn.text).toMatch(/^orientation: portrait/);
   }, 180_000);
 });
