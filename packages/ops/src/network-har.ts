@@ -1,12 +1,5 @@
 import { createReadStream } from 'node:fs';
-import {
-  BODY_CAP,
-  isImage,
-  isText,
-  must,
-  type NetworkDetail,
-  type NetworkEntry,
-} from '@appdyno/core';
+import { BODY_CAP, isImage, isText, type NetworkDetail, type NetworkEntry } from '@appdyno/core';
 import { harMessages } from './network-messages.js';
 import { ToolError } from './tool.js';
 
@@ -90,6 +83,27 @@ const END = 0x5d;
 const QUOTE = 0x22;
 const BACKSLASH = 0x5c;
 
+/** One request of a HAR by its bytes: what does not parse there is a file that is no HAR, and is called so. */
+function entryOf(bytes: Buffer) {
+  try {
+    return JSON.parse(bytes.toString('utf8')) as HarEntry;
+  } catch (e) {
+    throw new ToolError(`not a HAR file: ${(e as Error).message}`, 'INVALID_ARGUMENT');
+  }
+}
+
+/**
+ * A file's bytes, in the chunks it is read in: what fails in the reading says the file could not be read, and why, and
+ * nothing a reader of the chunks does is taken for it.
+ */
+async function* chunksOf(file: string) {
+  try {
+    for await (const chunk of createReadStream(file) as AsyncIterable<Buffer>) yield chunk;
+  } catch (e) {
+    throw new ToolError(`${file} could not be read: ${(e as Error).message}`, 'INVALID_ARGUMENT');
+  }
+}
+
 /** What is said of a file whose end is missing. */
 export const CUT_SHORT = 'the file ends before its list of requests does';
 
@@ -117,7 +131,7 @@ export async function eachEntry(
       tooLong++;
       return false;
     }
-    const e = JSON.parse(Buffer.concat(parts).toString('utf8')) as HarEntry;
+    const e = entryOf(Buffer.concat(parts));
     // a proxy's whole-session export lists a request once per group it falls in; two files put together may give two
     // requests one number, and those are two
     if (e._id !== undefined) {
@@ -129,52 +143,49 @@ export async function eachEntry(
   };
   const seen = new Set<string>();
   let tail = Buffer.alloc(0);
-  try {
-    for await (const chunk of createReadStream(file) as AsyncIterable<Buffer>) {
-      let b = chunk;
-      read += chunk.length;
-      if (!found) {
-        const joined = Buffer.concat([tail, b]);
-        const at = joined.indexOf(ENTRIES);
-        if (at < 0) {
-          tail = joined.subarray(Math.max(0, joined.length - ENTRIES.length));
-          continue;
-        }
-        found = true;
-        b = joined.subarray(at + ENTRIES.length);
+  for await (const chunk of chunksOf(file)) {
+    let b = chunk;
+    read += chunk.length;
+    if (!found) {
+      const joined = Buffer.concat([tail, b]);
+      const at = joined.indexOf(ENTRIES);
+      if (at < 0) {
+        tail = joined.subarray(Math.max(0, joined.length - ENTRIES.length));
+        continue;
       }
-      let from = depth > 0 ? 0 : -1;
-      for (let i = 0; i < b.length; i++) {
-        const c = must(b[i], 'a byte');
-        if (inString) {
-          if (escaped) escaped = false;
-          else if (c === BACKSLASH) escaped = true;
-          else if (c === QUOTE) inString = false;
-        } else if (c === QUOTE) inString = depth > 0;
-        else if (c === OPEN) {
-          if (depth++ === 0) from = i;
-        } else if (c === CLOSE) {
-          if (--depth === 0) {
-            parts.push(b.subarray(from, i + 1));
-            size += i + 1 - from;
-            const done = finish(read - b.length + i + 1);
-            parts = [];
-            size = 0;
-            from = -1;
-            if (done) return undefined;
-          }
-        } else if (c === END && depth === 0) {
-          // the list's own end: what follows it in `log` is no request
-          closed = true;
-          break;
-        }
-      }
-      if (closed) break;
-      if (depth > 0 && from >= 0 && (size += b.length - from) <= MAX_ENTRY_BYTES)
-        parts.push(b.subarray(from));
+      found = true;
+      b = joined.subarray(at + ENTRIES.length);
     }
-  } catch (e) {
-    throw new ToolError(`not a HAR file: ${(e as Error).message}`, 'INVALID_ARGUMENT');
+    let from = depth > 0 ? 0 : -1;
+    for (let i = 0; i < b.length; i++) {
+      // within the bounds the loop keeps to: a call for each byte would be one for each of hundreds of millions
+      const c = b[i] ?? 0;
+      if (inString) {
+        if (escaped) escaped = false;
+        else if (c === BACKSLASH) escaped = true;
+        else if (c === QUOTE) inString = false;
+      } else if (c === QUOTE) inString = depth > 0;
+      else if (c === OPEN) {
+        if (depth++ === 0) from = i;
+      } else if (c === CLOSE) {
+        if (--depth === 0) {
+          parts.push(b.subarray(from, i + 1));
+          size += i + 1 - from;
+          const done = finish(read - b.length + i + 1);
+          parts = [];
+          size = 0;
+          from = -1;
+          if (done) return undefined;
+        }
+      } else if (c === END && depth === 0) {
+        // the list's own end: what follows it in `log` is no request
+        closed = true;
+        break;
+      }
+    }
+    if (closed) break;
+    if (depth > 0 && from >= 0 && (size += b.length - from) <= MAX_ENTRY_BYTES)
+      parts.push(b.subarray(from));
   }
   if (!found) throw new ToolError(`not a HAR file: it has no entries`, 'INVALID_ARGUMENT');
   if (!closed) return CUT_SHORT;
@@ -212,10 +223,12 @@ function bodyOf(
   cap: number,
 ) {
   if (!text) return {};
-  const bytes = encoding === 'base64' ? Buffer.from(text, 'base64') : Buffer.from(text);
-  if (isImage(type))
-    return encoding === 'base64' && bytes.length <= BODY_CAP ? { image: text } : {};
-  if (encoding === 'base64' && !isText(type)) return {};
+  const coded = encoding === 'base64';
+  // what none of is kept is not decoded: a search reads every body of a file
+  if (!coded && isImage(type)) return {};
+  if (coded && !isImage(type) && !isText(type)) return {};
+  const bytes = coded ? Buffer.from(text, 'base64') : Buffer.from(text);
+  if (isImage(type)) return bytes.length <= BODY_CAP ? { image: text } : {};
   if (bytes.length <= cap) return { text: new TextDecoder().decode(bytes) };
   return { text: new TextDecoder().decode(bytes.subarray(0, cap)).replace(/�+$/, '') };
 }

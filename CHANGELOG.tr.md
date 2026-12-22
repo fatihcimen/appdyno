@@ -11,6 +11,7 @@
 - Yavaş bir listeleme yenisinden sonra bittiğinde hub'ın kenar çubuğu artık eski cihaz listesine dönmüyor. Bu arada takılan ya da oluşturulan cihaz listede kalıyor.
 - Android ajanını aynı anda başlatan iki appdyno süreci artık birbirinin ajanını değiştirmiyor. İkincisi birincisini bekliyor ve onun ajanını kullanıyor.
 - `from`'da bir HAR dosyası alan `capture_network` `mock` ile `--record-network` ya da `--replay-network` alan `appdyno test`, artık her isteğin gövdesini bir kez okuyor ve her adrese bir kez bakıyor; her diğer istek için yeniden değil. Çok istek içeren bir kayıt çok daha kısa sürüyor.
+- Ağ panelinde bir HAR dosyasında arama, aranamayan ikili gövdeleri, örneğin yazı tiplerini ve arşivleri, artık çözmüyor.
 
 ## 1.6.1 - 2026-12-20
 

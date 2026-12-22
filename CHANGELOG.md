@@ -11,6 +11,7 @@
 - The hub's sidebar no longer goes back to an older device list when a slow listing ends after a newer one. A device plugged in or made meanwhile stays listed.
 - Two appdyno processes that start the Android agent at once no longer replace each other's agent. The second waits for the first and uses its agent.
 - `capture_network` `mock` with `from` a HAR file, and `appdyno test` with `--record-network` or `--replay-network`, now read each request's body once and look up each address once, not again for each other request. A recording with many requests takes far less time.
+- Searching a HAR file in the Network pane no longer decodes binary bodies it cannot search, such as fonts and archives.
 
 ## 1.6.1 - 2026-12-20
 

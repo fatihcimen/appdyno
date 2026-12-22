@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { captures } from '../src/network-capture.js';
@@ -75,6 +75,19 @@ describe('what does not go with a HAR file', () => {
   ])('is refused, as %s', async (_, args) => {
     const r = await shop().network(args);
     expect(r).toMatchObject({ error: true, data: { code: 'INVALID_ARGUMENT' } });
+  });
+
+  it('refuses a folder given as the file, saying it could not be read and why, not that it is no HAR', async () => {
+    const { dir, network } = shop();
+    const folder = join(dir, 'folder.har');
+    mkdirSync(folder);
+    expect(await network({ action: 'read', har: folder })).toMatchObject({
+      error: true,
+      data: { code: 'INVALID_ARGUMENT' },
+      text: expect.stringMatching(
+        /^INVALID_ARGUMENT: \S*folder\.har could not be read: EISDIR/,
+      ) as string,
+    });
   });
 
   it('names what makes rules of a file, where a rule is asked of it', async () => {

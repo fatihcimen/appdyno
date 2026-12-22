@@ -2,10 +2,10 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { must, type NetworkSource } from '@appdyno/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ServerContext } from '../src/context.js';
 import { captures } from '../src/network-capture.js';
-import { harEntries } from '../src/network-har.js';
+import { detailOf, eachEntry, harEntries } from '../src/network-har.js';
 import { DEFAULT_POLICY, redactLog, type Policy } from '../src/policy.js';
 import { textOf } from '../src/tool.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
@@ -92,6 +92,41 @@ describe('a proxy export', () => {
   it('calls a file that is no export what it is', async () => {
     await expect(harEntries(file('not json'))).rejects.toThrow(/not a HAR file/);
     await expect(harEntries(file('{"log":{"entries":[{"a"'))).resolves.toEqual([]);
+    await expect(harEntries(file('{"log":{"entries":[{"a";1}]}}'))).rejects.toThrow(
+      /^not a HAR file: /,
+    );
+  });
+
+  it('lets what failed in reading it, or in what was done with a request, say so itself', async () => {
+    const missing = join(dir, 'gone.har');
+    await expect(harEntries(missing)).rejects.toThrow(/gone\.har could not be read: ENOENT/);
+    const one = har([entry('2026-01-01T00:00:00Z', 'hey')]);
+    const broke = eachEntry(one, () => {
+      throw new Error('the reader broke');
+    });
+    await expect(broke).rejects.toThrow(/^the reader broke$/);
+  });
+
+  it('decodes no body that is neither text nor a picture, as none of it is kept', () => {
+    const bytes = Buffer.from([0, 1, 2, 250, 251, 252]).toString('base64');
+    const answered = (mimeType: string, text = bytes) => ({
+      request: { method: 'GET', url: 'https://a.test/b' },
+      response: { status: 200, content: { mimeType, encoding: 'base64', text } },
+    });
+    const from = vi.spyOn(Buffer, 'from');
+    try {
+      expect(detailOf(answered('application/octet-stream'), Infinity)).not.toHaveProperty(
+        'responseBody',
+      );
+      const decoded = (from.mock.calls as unknown[][]).filter(([, coded]) => coded === 'base64');
+      expect(decoded).toEqual([]);
+      // a picture and a text in base64 are still read
+      expect(detailOf(answered('image/png'))).toMatchObject({ responseImage: bytes });
+      const tea = Buffer.from('tea').toString('base64');
+      expect(detailOf(answered('text/plain', tea)).responseBody).toBe('tea');
+    } finally {
+      from.mockRestore();
+    }
   });
 
   it('is read on any device, bounded, with credentials hidden, from where a tool reads alone', async () => {
