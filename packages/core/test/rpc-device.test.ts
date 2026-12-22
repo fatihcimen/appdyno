@@ -10,7 +10,7 @@ import {
 } from '@appdyno/protocol';
 import { agentLeft } from '../src/agent-hosts.js';
 import { namingDevices, noting } from '../src/call.js';
-import { readStateFile, writeStateFile } from '../src/state.js';
+import { deviceStateFile, readStateFile, writeStateFile } from '../src/state.js';
 import { pastPasscode, typingPasscode } from '../src/passcode-span.js';
 import { assertLatLon, RpcDevice } from '../src/rpc-device.js';
 import { greet, type RpcClient } from '../src/rpc.js';
@@ -166,6 +166,35 @@ describe('an agent that stops under a device', () => {
       expect(said).toHaveBeenCalledExactlyOnceWith(
         'the agent on restarted stopped (stuck: a call and a quick look after it went unanswered, so it was restarted), and another took its place\n',
       );
+    }),
+  );
+
+  it(
+    'is written down for the other hosts by what the driver keeps its agent by, where that is not the serial',
+    fakeTimed(async () => {
+      vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
+      class ByPhone extends TestDevice {
+        protected override async startAgent() {
+          return { ...(await super.startAgent()), keptBy: 'the-phone' };
+        }
+        protected override restartStuck() {
+          this.rpc = undefined;
+          return Promise.resolve(undefined);
+        }
+      }
+      const never = () => new Promise<never>(() => undefined);
+      const d = new ByPhone(
+        [{ 'tree.get': never, 'app.foreground': never }, { 'tree.get': tree }],
+        'by-the-network',
+        [10, 20],
+      );
+      await expect(d.tree()).rejects.toMatchObject({ code: 'TIMEOUT' });
+      const Ended = z.object({ pid: z.number(), by: z.number() });
+      const ended = (key: string) => readStateFile(deviceStateFile('agent-ended', key), Ended);
+      await expect(ended('the-phone')).resolves.toEqual({ pid: 10, by: process.pid });
+      await expect(ended('by-the-network')).resolves.toBeUndefined();
+      await d.tree();
+      expect(heard).toEqual([{ serial: 'the-phone', was: 10, pid: 20 }]);
     }),
   );
 

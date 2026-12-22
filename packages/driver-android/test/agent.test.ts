@@ -10,13 +10,14 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { must, olderThan } from '@appdyno/core';
+import { deviceStateFile, must, olderThan } from '@appdyno/core';
 import { DeviceError, type Hello } from '@appdyno/protocol';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { fakeAgentStream, HELLO } from '@appdyno/testing/fake-agent.js';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fakeAgentStream, HELLO, TOKEN, wireTree } from '@appdyno/testing/fake-agent.js';
 import { fakeTimed } from '@appdyno/testing/fake-time.js';
 import type { Adb } from '../src/adb.js';
 import { AGENT_MINOR, AndroidAgentLauncher, agentApk, leftovers } from '../src/agent.js';
+import { AndroidDevice } from '../src/device.js';
 
 const SERIAL = 'emulator-5640';
 const LISTENING = '0000: 00000002 00000000 00010000 0001 01 138017 @appdyno_f40fc8831e0ed474\n';
@@ -32,6 +33,80 @@ describe('a phone in its two ways in', () => {
     );
     const network = new AndroidAgentLauncher({} as Adb, 'adb-R68-Ab._adb-tls-connect._tcp');
     await expect(network.address()).resolves.toMatchObject({ socket: 'appdyno_a' });
+    rmSync(state, { recursive: true, force: true });
+  });
+
+  /**
+   * A device reached by the network name of phone R68, whose agent the phone's state file finds: the one of each pid in
+   * turn, the first of which closes its connection under a read.
+   */
+  const byNetwork = async (pids: number[]) => {
+    const state = mkdtempSync(join(tmpdir(), 'appdyno-agent-'));
+    process.env.APPDYNO_STATE_DIR = state;
+    process.env.APPDYNO_ANDROID_AGENT = join(state, 'agent.apk');
+    writeFileSync(process.env.APPDYNO_ANDROID_AGENT, 'an agent');
+    const { sha256 } = await agentApk();
+    const keep = () =>
+      writeFileSync(
+        join(state, 'android-R68.json'),
+        JSON.stringify({ socket: 'appdyno_a', token: TOKEN, sha256, pid: 10 }),
+      );
+    keep();
+    const agents = pids.map((pid, n) =>
+      fakeAgentStream({
+        hello: () => ({ result: { ...HELLO, platform: 'android', pid } }),
+        'tree.get': () =>
+          n === 0
+            ? { error: 'AGENT_UNAVAILABLE', message: 'the agent closed the connection' }
+            : { result: wireTree([{ t: 'Merhaba' }]) },
+      }),
+    );
+    const adb = {
+      open: () => {
+        const agent = agents.shift();
+        return agent
+          ? Promise.resolve({ socket: agent.host, rest: Buffer.alloc(0) })
+          : Promise.reject(new Error('no such socket'));
+      },
+      exec: () => Promise.resolve(''),
+    } as unknown as Adb;
+    const said = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
+    const d = new AndroidDevice('adb-R68-Ab._adb-tls-connect._tcp', adb);
+    return { d, state, keep, said };
+  };
+  afterEach(() => {
+    vi.restoreAllMocks();
+    delete process.env.APPDYNO_ANDROID_AGENT;
+  });
+
+  it('says who ended its agent by the network, as the host that did wrote it under the phone', async () => {
+    const { d, state, said } = await byNetwork([10, 20]);
+    // another host of this Mac, on the cable or by the network, replaced the agent this one has
+    const why = 'it was of protocol 2.1, where 2.3 is needed';
+    mkdirSync(join(state, 'agent-ended'));
+    writeFileSync(
+      deviceStateFile('agent-ended', 'R68'),
+      JSON.stringify({ pid: 10, by: process.pid + 1, why }),
+    );
+    await d.open();
+    await d.tree();
+    d.close();
+    expect(said).toHaveBeenCalledWith(
+      `the agent on R68 stopped (pid ${String(process.pid + 1)} ended it: ${why}), and another took its place\n`,
+    );
+    rmSync(state, { recursive: true, force: true });
+  });
+
+  it('takes the agent after one it stopped by the network for no news', async () => {
+    const { d, state, keep, said } = await byNetwork([10, 20]);
+    await d.open();
+    await d.stopAgent();
+    said.mockClear();
+    // another host started the next
+    keep();
+    await d.open();
+    d.close();
+    expect(said.mock.calls.map(String).filter((l) => l.includes('stopped'))).toEqual([]);
     rmSync(state, { recursive: true, force: true });
   });
 });
