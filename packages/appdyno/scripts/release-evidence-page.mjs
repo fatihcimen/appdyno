@@ -55,8 +55,12 @@ export function page(e) {
     ]),
     ...e.runs.flatMap((r) => [
       `## ${r.device}, ${r.os}`,
+      // a run of a later commit whose changes since are in the docs alone
+      ...(r.commit && r.commit !== e.commit ? [`Run on commit \`${r.commit}\`.`] : []),
       ...(r.gate
-        ? [`The steps before the devices passed on this commit in the run of ${r.gate.at}.`]
+        ? [
+            `The steps before the devices passed on ${r.gate.commit === (r.commit ?? e.commit) ? 'this commit' : `commit \`${r.gate.commit}\``} in the run of ${r.gate.at}.`,
+          ]
         : []),
       table([
         ['suite', 'passed', 'failed', 'skipped', 'seconds'],
