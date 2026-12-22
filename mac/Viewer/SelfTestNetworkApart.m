@@ -168,8 +168,27 @@ void MVCheckNetworkApart(MVNetworkPane *pane) {
   [pane show:@{@"op": @"network", @"har": @"shop.har", @"entries": told}];
   MVCheck(@"apart: a file cut short says requests may be missing, and the next file does not", [noted isEqual:MVWord(cut)] && !pane.note.length, [NSString stringWithFormat:@"%@ | %@", noted, pane.note]);
   checkNarrow(pane, told);
-  // read again with no more to say, nothing of a row moves
-  NSRect where = [list.tableView rectOfRow:3];
+  // its type as the request's headers name it, said once and then again with no more to say: the second moves nothing of
+  // a row, not the rows' order, what is chosen or scrolled to, nor a cell drawn, its Type among them. Its place alone was
+  // no sign: every row is as high as the next, and the type had come but once
+  NSTableView *table = list.tableView;
   [list setType:@"application/json" ofKey:@"6"];
-  MVCheck(@"apart: a type that comes again moves no row", NSEqualRects(where, [list.tableView rectOfRow:3]), NSStringFromRect(where));
+  NSInteger at = (NSInteger)[[list.shown valueForKey:@"key"] indexOfObject:@"6"], chosen = table.selectedRow;
+  NSString *order = [[pane.rows valueForKey:@"key"] componentsJoinedByString:@" "];
+  NSPoint scrolled = table.enclosingScrollView.contentView.bounds.origin;
+  NSView *path = [table viewAtColumn:[table columnWithIdentifier:@"path"] row:at makeIfNecessary:NO];
+  MVNetworkCell *type = [table viewAtColumn:[table columnWithIdentifier:@"type"] row:at makeIfNecessary:NO];
+  NSRect where = [table rectOfRow:at], pathAt = path.frame;
+  NSString *typed = type.words, *tip = type.toolTip, *mark = NSUUID.UUID.UUIDString;
+  // a cell said again is the same cell, filled anew, and reads as it read: a mark left on it stays only where nothing said
+  // it again
+  type.toolTip = mark;
+  [list setType:@"application/json" ofKey:@"6"];
+  NSView *pathAfter = [table viewAtColumn:[table columnWithIdentifier:@"path"] row:at makeIfNecessary:NO];
+  MVNetworkCell *typeAfter = [table viewAtColumn:[table columnWithIdentifier:@"type"] row:at makeIfNecessary:NO];
+  NSString *orderAfter = [[pane.rows valueForKey:@"key"] componentsJoinedByString:@" "];
+  BOOL unsaid = [typeAfter.toolTip isEqual:mark];
+  type.toolTip = tip;
+  BOOL still = path && type && [orderAfter isEqual:order] && table.selectedRow == chosen && NSEqualPoints(scrolled, table.enclosingScrollView.contentView.bounds.origin) && NSEqualRects(where, [table rectOfRow:at]) && pathAfter == path && NSEqualRects(pathAt, pathAfter.frame) && typeAfter == type && [typeAfter.words isEqual:typed] && unsaid;
+  MVCheck(@"apart: a type that comes again moves no row", still, [NSString stringWithFormat:@"%@ then %@; chosen %ld then %ld; scrolled to %@ then %@; path's cell %p at %@ then %p at %@; Type's %p '%@' then %p '%@', said again %d", order, orderAfter, (long)chosen, (long)table.selectedRow, NSStringFromPoint(scrolled), NSStringFromPoint(table.enclosingScrollView.contentView.bounds.origin), path, NSStringFromRect(pathAt), pathAfter, NSStringFromRect(pathAfter.frame), type, typed, typeAfter, typeAfter.words, !unsaid]);
 }
