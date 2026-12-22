@@ -85,15 +85,17 @@ export async function quietHost(maxMs = 5 * 60_000) {
  * notification, or on Android 17 cannot reach this Mac at all.
  */
 export function grantAsInstalled(serial: string, app = 'dev.appdyno.fixture') {
+  // each bounded: a sync wait holds the event loop, so one that never answered held a teardown for good
   const said = execFileSync('adb', ['-s', serial, 'shell', 'dumpsys', 'package', app], {
     encoding: 'utf8',
+    timeout: 60_000,
   });
   // what the app asks for: right after a fresh install Android 17 lists none of its runtime permissions yet, as granted
   // or not, so each one not granted is granted, and one no grant takes (a permission of install time) is let be
   const asked = /requested permissions:\n((?:\s+[\w.]+\n)+)/.exec(said)?.[1] ?? '';
   for (const name of asked.split(/\s+/).filter(Boolean))
     if (!said.includes(`${name}: granted=true`))
-      spawnSync('adb', ['-s', serial, 'shell', 'pm', 'grant', app, name]);
+      spawnSync('adb', ['-s', serial, 'shell', 'pm', 'grant', app, name], { timeout: 60_000 });
 }
 
 /** A fixture signed for the iPhone APPDYNO_IPHONE_UDID names. */
