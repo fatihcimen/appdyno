@@ -181,7 +181,7 @@ describe.runIf(hostCan('window'))('the viewer, compiled by its first-use path', 
     expect(named).toContain(
       'keys: each standard key keeps its standard meaning, but for the exceptions named and those known before 1.6',
     );
-  }, 620_000); // WHOLE_MS and 20 s for the test to say why
+  }, 1_820_000); // WHOLE_MS and 20 s for the test to say why
 
   it('says where this Mac gives it no leave to click, skips what clicks with why, and ends in words', async () => {
     // as a sweep started by launchd met, under a tool with no Accessibility: every click came to nothing, and the
