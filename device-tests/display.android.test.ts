@@ -77,8 +77,14 @@ describe.skipIf(!SERIAL)('compat, the display and the status bar on Android', ()
   it.each(['tablet', '1600x2560, 320 dpi'])(
     'types and taps where it means to on a display of %s, the status bar still',
     async (display) => {
-      await call('set_device', { name: 'display', value: display });
-      await call('set_device', { name: 'status_bar', value: 'on' });
+      // each set as asked: a refused one would leave the taps on the display the device had
+      for (const [name, value] of [
+        ['display', display],
+        ['status_bar', 'on'],
+      ]) {
+        const r = await call('set_device', { name, value });
+        expect(r.error ? r.text : '', name).toBe('');
+      }
       front();
       await call('type_text', { selector: { id: 'name_input' }, text: 'resized' });
       await call('tap_screen', { selector: { id: 'submit' }, read: 'none' });
