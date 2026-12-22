@@ -165,6 +165,8 @@ describe.skipIf(!ANDROID)('--allow-apps on an Android emulator', () => {
       `pm revoke ${APP} android.permission.ACCESS_FINE_LOCATION; pm revoke ${APP} android.permission.ACCESS_COARSE_LOCATION; pm clear-permission-flags ${APP} android.permission.ACCESS_FINE_LOCATION user-set user-fixed; pm clear-permission-flags ${APP} android.permission.ACCESS_COARSE_LOCATION user-set user-fixed; am force-stop ${APP}`,
     ),
   );
+  // the location prompt answered, where a test failed before it was
+  afterAll(() => noAlertLeft(androidProvider(new Adb(), {}), ANDROID));
   suite(
     () => ({ provider: androidProvider(new Adb(), {}), serial: ANDROID }),
     /Phone|Chrome|Search/,
