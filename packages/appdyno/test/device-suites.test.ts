@@ -9,7 +9,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { must } from '@appdyno/core';
+import { must, onMac } from '@appdyno/core';
 import { describe, expect, it } from 'vitest';
 
 const root = join(import.meta.dirname, '../../..');
@@ -638,7 +638,7 @@ describe('an Android run of ci.sh with no adb', () => {
     const home = mkdtempSync(join(tmpdir(), 'appdyno-home-'));
     const named = 'printenv ANDROID_HOME || echo none';
     expect(lib(named, { HOME: home }).stdout).toBe('none\n');
-    const sdk = join(home, process.platform === 'darwin' ? 'Library/Android/sdk' : 'Android/Sdk');
+    const sdk = join(home, onMac() ? 'Library/Android/sdk' : 'Android/Sdk');
     mkdirSync(sdk, { recursive: true });
     expect(lib(named, { HOME: home }).stdout).toBe(`${sdk}\n`);
     expect(lib(named, { HOME: home, ANDROID_HOME: '/elsewhere' }).stdout).toBe('/elsewhere\n');
