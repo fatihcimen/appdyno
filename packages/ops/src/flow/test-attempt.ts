@@ -35,6 +35,16 @@ export const leftBy = (file: string, { result }: Attempt) =>
       `teardown ${basename(f.file ?? file)} line ${f.line}, step ${f.n}: ${firstLine(f.message)}`,
   );
 
+/**
+ * What kept a go from its first step, whole: its words, and what to do next on a line of its own, as the log and a
+ * client's refusal say it; once, where the words end with it.
+ */
+const refusedBefore = (error: Error | undefined) => {
+  const said = error?.message ?? '';
+  const hint = (error as { hint?: string } | undefined)?.hint;
+  return hint && !said.endsWith(hint) ? `${said}\nhint: ${hint}` : said;
+};
+
 export const failureOf = (
   runner: FlowRunner,
   file: string,
@@ -46,7 +56,7 @@ export const failureOf = (
       ? `${f.file ? `${basename(f.file)} ` : ''}line ${f.line}, step ${f.n}: ${firstLine(f.message)}`
       : firstLine(error?.message ?? 'failed'),
     // the files it left are the record's to name, by where the run's folder is read
-    detail: f ? runner.failureText(file, f) : (error?.message ?? ''),
+    detail: f ? runner.failureText(file, f) : refusedBefore(error),
   };
 };
 
