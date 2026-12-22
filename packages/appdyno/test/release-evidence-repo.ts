@@ -110,7 +110,7 @@ export function repoOf(o: { git?: string; adb?: string } = {}) {
     return git('rev-parse', 'HEAD');
   };
   for (const f of [
-    ...['', '-facts', '-page', '-rules'].map(
+    ...['', '-commits', '-facts', '-page', '-rules'].map(
       (m) => `packages/appdyno/scripts/release-evidence${m}.mjs`,
     ),
     'scripts/device-suites.mjs',

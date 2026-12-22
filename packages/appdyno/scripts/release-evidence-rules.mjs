@@ -1,5 +1,6 @@
 // What a release's evidence is held to, and how a run of ci.sh becomes a device's part of it: no file and no tool is
 // read here. release-evidence.mjs reads and writes them.
+import { answers, drift, drifted, only } from './release-evidence-commits.mjs';
 
 export const FOLDER = 'docs/reference/evidence';
 /** What a release is held to: a sweep of each, and a soak of each, each this young and this long, at this rate. */
@@ -28,15 +29,9 @@ export const MAY_RUN_NOTHING = {
   android: ['flutter', 'fold', 'mirror.window.android'],
 };
 /**
- * What may change after the run and before the tag: nothing that ships, or that a suite runs. Of the docs, the suites
- * read the examples' flows and one picture, which are held as code is: release-evidence.test.ts looks for others.
- */
-export const AFTER_RUN =
-  /^docs\/(?!examples\/|images\/social\.png$)|^site\/|^(CHANGELOG|README)(\.tr)?\.md$/;
-
-/**
  * A step of `scripts/ci.sh`'s run record, a vitest JSON report as far as this reads it, the soak's soak.json, what a
- * device and this Mac are, and what this keeps of a run.
+ * device and this Mac are, and what this keeps of a run. A run and a rerun name the commit each ran on: in a file of
+ * before they did, a run's is the evidence's, and a rerun's its run's.
  * @typedef {{ step: string; exit: number | null; seconds?: number; postponed?: boolean }} Step
  * @typedef {{ stamp: string; steps: Step[]; head?: string; clean?: boolean; facts?: Facts | null }} RunRecord
  * @typedef {{ numPassedTests: number; numFailedTests: number; numPendingTests: number; numTodoTests?: number; testResults: { assertionResults: { status: string; fullName: string; meta?: { notJudged?: string } }[] }[] }} Report
@@ -46,9 +41,10 @@ export const AFTER_RUN =
  * @typedef {{ minutes: number; asked: number; seed: number; threshold: number; ratePct: number; calls: number; failedCalls: number; mismatches: number; passed: boolean }} Soak
  * @typedef {Soak & { judged: number; over: number; serverMb?: [number, number]; agentMb?: [number, number]; leftBehind: number }} Mcp
  * @typedef {{ at: string; commit: string; clean: boolean; steps: Step[] }} Gate
- * @typedef {{ of: string; at: string; steps: Step[]; suite?: Suite; soak?: Soak; mcp?: Mcp }} Rerun
- * @typedef {Facts & { at: string; steps: Step[]; suites: Suite[]; soak?: Soak; mcp?: Mcp; gate?: Gate; reruns?: Rerun[] }} Run
+ * @typedef {{ of: string; at: string; commit?: string; steps: Step[]; suite?: Suite; soak?: Soak; mcp?: Mcp }} Rerun
+ * @typedef {Facts & { at: string; commit?: string; steps: Step[]; suites: Suite[]; soak?: Soak; mcp?: Mcp; gate?: Gate; reruns?: Rerun[] }} Run
  * @typedef {{ schema: number; version: string; commit: string; runs: Run[] }} Evidence
+ * @typedef {import('./release-evidence-commits.mjs').Since} Since
  */
 
 /** A suite's step is its file's name, as ci.sh's sweep names it: `ios.test` for device-tests/ios.test.ts. */
@@ -117,18 +113,20 @@ const atOf = (/** @type {string} */ stamp) =>
 
 /**
  * The run that answers for a commit's gates, of ci.sh's records: the last that ran any of them, as what is built now
- * is what it built, and only where it ran on that commit, the tree as committed, each gate passed, within the week.
+ * is what it built, and only where it ran on that commit or one whose changes since are the docs', the tree as
+ * committed, each gate passed, within the week. `since` is what changed from a commit to that one.
  * @param {RunRecord[]} records
  * @param {string} commit
  * @param {number} now
+ * @param {Since} [since]
  * @returns {RunRecord | undefined}
  */
-export function gateRun(records, commit, now) {
+export function gateRun(records, commit, now, since = only(commit)) {
   const last = records
     .filter((r) => Array.isArray(r.steps) && r.steps.some((s) => STATIC.includes(s.step)))
     .sort((a, b) => (a.stamp < b.stamp ? -1 : 1))
     .at(-1);
-  return last && !gateProblems(gateOf(last), commit, now).length ? last : undefined;
+  return last && !gateProblems(gateOf(last), since, now).length ? last : undefined;
 }
 
 /**
@@ -145,13 +143,12 @@ export const gateOf = (record) => ({
 
 /**
  * @param {Gate} g
- * @param {string} commit
+ * @param {Since} since
  * @param {number} now
  */
-function gateProblems(g, commit, now) {
-  const out = [];
-  if (g.commit !== commit)
-    out.push(`its gates ran on ${g.commit.slice(0, 12) || 'no commit it names'}, not this one`);
+function gateProblems(g, since, now) {
+  const moved = drift('its gates', g.commit, since(g.commit));
+  const out = moved ? [moved] : [];
   if (!g.clean) out.push('its gates ran on a tree with a change not committed');
   if (!((now - Date.parse(g.at)) / 86_400_000 <= DAYS))
     out.push(`its gates ran ${g.at.slice(0, 10)}, over ${DAYS} days ago`);
@@ -210,46 +207,46 @@ const mcpOf = (s) => {
 };
 
 /**
- * The evidence with this run in it: in place of the same device's on the same commit, and alone on another commit.
+ * The evidence with this run of `commit` in it: in place of the same device's, beside each other device's that answers
+ * for this commit, and alone where none does. `since` is what changed from a commit to this one. Each run names its
+ * commit, and the evidence the oldest of them, as each kept run's is one before the next's.
  * @param {Evidence | undefined} was
  * @param {string} version
  * @param {string} commit
  * @param {Run} run
+ * @param {Since} [since]
  * @returns {Evidence}
  */
-export function merged(was, version, commit, run) {
+export function merged(was, version, commit, run, since = only(commit)) {
   const same = sameAs(run);
   const kept =
-    was?.commit === commit && was.version === version ? was.runs.filter((r) => !same(r)) : [];
-  return { schema: 1, version, commit, runs: [...kept, run] };
+    was?.version === version
+      ? was.runs
+          .map((r) => ({ ...r, commit: r.commit ?? was.commit }))
+          .filter((r) => !same(r) && answers(r, r.commit, since))
+      : [];
+  const runs = [...kept, { ...run, commit }];
+  return { schema: 1, version, commit: kept[0]?.commit ?? commit, runs };
 }
 
 /**
- * What a tag lacks, by this evidence: each problem a line. `changed` is what changed since its commit, none where that
- * commit is not an ancestor; `now` is the time of the check, as a commit's own time never grows old; `expected` each kind's suites, as device-suites lists them.
+ * What a tag lacks, by this evidence: each problem a line. `since` is what changed from a commit to the one tagged;
+ * `now` is the time of the check, as a commit's own time never grows old; `expected` each kind's suites, as
+ * device-suites lists them.
  * @param {Evidence | undefined} e
- * @param {{ version: string; now: number; changed: string[] | undefined; expected: Partial<Record<string, string[]>> }} o
+ * @param {{ version: string; now: number; since: Since; expected: Partial<Record<string, string[]>> }} o
  */
-export function problems(e, { version, now, changed, expected }) {
+export function problems(e, { version, now, since, expected }) {
   if (!e)
     return [`no ${FOLDER}/${version}.json: run scripts/ci.sh --release-evidence on this commit`];
   if (e.schema !== 1 || e.version !== version)
     return [`${FOLDER}/${version}.json is of ${e.version}, schema ${String(e.schema)}`];
-  const at = e.commit.slice(0, 12);
-  const out = [];
-  if (!changed) out.push(`it ran on ${at}, which is not this commit nor one before it`);
-  const shipped = (changed ?? []).filter((f) => !AFTER_RUN.test(f));
-  if (shipped.length)
-    out.push(
-      `since ${at}, ${shipped.length} files changed that ship or are tested: ${shipped.slice(0, 5).join(', ')}`,
-    );
+  const out = drifted(e, since);
   for (const kind of NEEDED)
     if (!e.runs.some((r) => r.kind === kind))
       out.push(`no sweep of ${kind === 'android' ? 'an Android device' : `a ${kind}`}`);
   for (const r of e.runs)
-    out.push(
-      ...runProblems(r, e.commit, now, expected[r.kind] ?? []).map((p) => `${r.device}: ${p}`),
-    );
+    out.push(...runProblems(r, since, now, expected[r.kind] ?? []).map((p) => `${r.device}: ${p}`));
   return out;
 }
 
@@ -348,11 +345,11 @@ function afterRerun(said, x, r, s) {
 
 /**
  * @param {Run} r
- * @param {string} commit
+ * @param {Since} since what changed from a commit to the one at hand
  * @param {number} now
  * @param {string[]} expected
  */
-function runProblems(r, commit, now, expected) {
+function runProblems(r, since, now, expected) {
   const out = [];
   const age = (now - Date.parse(r.at)) / 86_400_000;
   if (!(age <= DAYS)) out.push(`run ${r.at.slice(0, 10)}, over ${DAYS} days ago`);
@@ -362,7 +359,7 @@ function runProblems(r, commit, now, expected) {
     (s) => !SOAK_STEPS.includes(s.step) && !(gate && STATIC.includes(s.step)),
   );
   out.push(...stepProblems(held));
-  out.push(...(gate ? gateProblems(gate, commit, now) : absentGates(r.steps, 'run')));
+  out.push(...(gate ? gateProblems(gate, since, now) : absentGates(r.steps, 'run')));
   const ran = new Set(r.suites.map((s) => s.file));
   const missing = expected.filter((f) => !ran.has(f));
   if (missing.length)
@@ -385,16 +382,19 @@ function runProblems(r, commit, now, expected) {
 
 /**
  * Why a suite, or `soak`, may not be run again alone into this evidence, where it may not: there is one rerun a suite,
- * of one its device's sweep on this commit did not pass.
+ * of one its device's sweep did not pass, where that sweep answers for this commit. `since` is what changed from a
+ * commit to this one.
  * @param {Evidence | undefined} e
  * @param {string} version
  * @param {string} commit
  * @param {Facts} facts
  * @param {string} of
+ * @param {Since} [since]
  */
-export function rerunRefusal(e, version, commit, facts, of) {
-  const on = e?.version === version && e.commit === commit ? e.runs : [];
-  const r = on.find(sameAs(facts));
+export function rerunRefusal(e, version, commit, facts, of, since = only(commit)) {
+  const same = sameAs(facts);
+  const on = e?.version === version ? e.runs : [];
+  const r = on.find((x) => same(x) && answers(x, x.commit ?? e?.commit ?? '', since));
   if (!r) return `no sweep of ${facts.device} on this commit to run ${of} again in: a sweep first`;
   if (r.reruns?.some((x) => x.of === of))
     return `${of} was run again once already: a suite has one rerun, and then a sweep`;

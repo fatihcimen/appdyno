@@ -27,6 +27,7 @@ import {
 } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { suitesOf } from '../../../scripts/device-suites.mjs';
+import { drifted } from './release-evidence-commits.mjs';
 import { factsOf, read, repo } from './release-evidence-facts.mjs';
 import { page } from './release-evidence-page.mjs';
 import {
@@ -41,10 +42,10 @@ import {
   withRerun,
 } from './release-evidence-rules.mjs';
 
+export { AFTER_RUN } from './release-evidence-commits.mjs';
 export { factsOf } from './release-evidence-facts.mjs';
 export { page } from './release-evidence-page.mjs';
 export {
-  AFTER_RUN,
   FOLDER,
   gateOf,
   gateRun,
@@ -62,6 +63,7 @@ export {
  * @typedef {import('./release-evidence-rules.mjs').Report} Report
  * @typedef {import('./release-evidence-rules.mjs').RunRecord} RunRecord
  * @typedef {import('./release-evidence-rules.mjs').SoakFile} SoakFile
+ * @typedef {import('./release-evidence-commits.mjs').Since} Since
  */
 
 /**
@@ -73,6 +75,19 @@ const git = (...args) =>
 
 /** @param {string} command @param {...string} args */
 const holds = (command, ...args) => spawnSync(command, args, { cwd: repo }).status === 0;
+
+/**
+ * What changed from a commit to `to`, none where it is no whole commit, or neither `to` nor one before it. A file moved
+ * into the docs is one taken from the code: both of its paths.
+ * @param {string} to
+ * @returns {Since}
+ */
+const sinceTo = (to) => (from) => {
+  if (!/^[0-9a-f]{40}$/.test(from)) return undefined;
+  if (from === to) return [];
+  if (!holds('git', 'merge-base', '--is-ancestor', from, to)) return undefined;
+  return git('diff', '--name-only', '--no-renames', from, to).split('\n').filter(Boolean);
+};
 
 /**
  * What in the tree differs from its commit, but the evidence itself: before a run, files not tracked too, as a stray
@@ -110,7 +125,7 @@ function gateHere(commit) {
   const records = (existsSync(dir) ? readdirSync(dir) : [])
     .filter((f) => f.endsWith('.json'))
     .map((f) => /** @type {RunRecord} */ (read(join(dir, f))));
-  return gateRun(records, commit, Date.now());
+  return gateRun(records, commit, Date.now(), sinceTo(commit));
 }
 
 /**
@@ -151,11 +166,14 @@ function add(recordFile, serial, commit, gateFile) {
   const run = { ...ranOn(recordFile, serial), ...(gate && { gate }) };
   const version = versionHere();
   const was = evidenceOf(version);
-  if (was && was.commit !== commit)
+  const since = sinceTo(commit);
+  const e = merged(was, version, commit, run, since);
+  // another device's run stays where it answers for this commit, its changes since in the docs alone
+  if (was && was.commit !== commit && e.runs.length === 1)
     console.log(
       `${FOLDER}/${version}.json held ${was.commit}: it starts again with this commit's run`,
     );
-  written(merged(was, version, commit, run));
+  written(e);
   console.log(`${FOLDER}/${version}.json: ${run.device}, ${String(run.suites.length)} suites`);
   return 0;
 }
@@ -177,7 +195,7 @@ function rerun(of, serial, commit, recordFile, gateFile) {
   const e = evidenceOf(version);
   const run = recordFile ? ranOn(recordFile, serial) : undefined;
   const facts = run ?? factsOf(serial);
-  const refusal = rerunRefusal(e, version, commit, facts, of);
+  const refusal = rerunRefusal(e, version, commit, facts, of, sinceTo(commit));
   if (!e || refusal) {
     console.error(`release evidence: ${String(refusal)}`);
     return 2;
@@ -186,7 +204,7 @@ function rerun(of, serial, commit, recordFile, gateFile) {
   const suite = run.suites.find((s) => s.file === of);
   const { at, steps, soak, mcp } = run;
   const again = of === 'soak' && { ...(soak && { soak }), ...(mcp && { mcp }) };
-  const x = { of, at, steps, ...(suite && { suite }), ...again };
+  const x = { of, at, commit, steps, ...(suite && { suite }), ...again };
   written(withRerun(e, facts, x, gateIn(gateFile)));
   console.log(`${FOLDER}/${version}.json: ${run.device}, ${of} run again`);
   return 0;
@@ -197,7 +215,7 @@ function regate() {
   const version = versionHere();
   const e = evidenceOf(version);
   const head = git('rev-parse', 'HEAD');
-  if (e?.commit !== head) {
+  if (!e || drifted(e, sinceTo(head)).length) {
     console.error('release evidence: no evidence of this commit to name its gates in');
     return 2;
   }
@@ -220,16 +238,10 @@ function regate() {
  */
 function check(version) {
   const e = evidenceOf(version);
-  const ran = e?.commit ?? '';
-  const ancestor =
-    /^[0-9a-f]{40}$/.test(ran) && holds('git', 'merge-base', '--is-ancestor', ran, 'HEAD');
   const p = problems(e, {
     version,
     now: Date.now(),
-    // a file moved into the docs is one taken from the code: both of its paths
-    changed: ancestor
-      ? git('diff', '--name-only', '--no-renames', ran, 'HEAD').split('\n').filter(Boolean)
-      : undefined,
+    since: sinceTo(git('rev-parse', 'HEAD')),
     expected: Object.fromEntries(
       NEEDED.map((kind) => [
         kind,

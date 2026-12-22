@@ -115,7 +115,7 @@ const held = (e: Parameters<typeof problems>[0], now = NOW) =>
   problems(e, {
     version: '1.4.0',
     now,
-    changed: [],
+    since: (c) => (c === COMMIT ? [] : undefined),
     expected: { simulator: ['ios', 'ios-perf'], android: ['android'] },
   });
 const on = (...said: string[]) => said.map((p) => `iPhone 18 Pro simulator: ${p}`);
@@ -173,7 +173,7 @@ describe("a commit's gates, run once", () => {
     const said = (o: Parameters<typeof gates>[0], now = NOW) =>
       held(evidence({ ...none, gate: gateOf(gates(o)) }), now);
     expect(said({ head: 'b'.repeat(40) })).toEqual(
-      on('its gates ran on bbbbbbbbbbbb, not this one'),
+      on('its gates ran on bbbbbbbbbbbb, which is not this commit nor one before it'),
     );
     expect(said({ clean: false })).toEqual(
       on('its gates ran on a tree with a change not committed'),
@@ -218,7 +218,7 @@ describe('a failed suite, run again alone', () => {
       expect.objectContaining({ of: 'ios-perf', at: '2026-11-17T18:00:00Z' }),
     ]);
     expect(simulator?.reruns?.[0]?.suite).toMatchObject({ file: 'ios-perf', passed: 3, failed: 0 });
-    expect(android).toBe(ANDROID);
+    expect(android).toEqual({ ...ANDROID, commit: COMMIT });
   });
 
   it('passes nothing where it failed again, ran nothing, lost a step of its own or is not later', () => {
@@ -355,41 +355,139 @@ describe('a failed suite, run again alone', () => {
   });
 });
 
-describe('the command, of gates run once and a suite run again', () => {
-  const FILE = 'docs/reference/evidence/1.4.0.json';
-  const ADB =
-    'case "$*" in *ro.product.model*) echo sdk_gphone64_arm64 ;; *version.release*) echo 16 ;; *version.sdk*) echo 36 ;; esac';
-  type Repo = ReturnType<typeof repoOf>;
-  /** A run's record as ci.sh leaves it, so many hours ago: its path. */
-  const record = (r: Repo, hours: number, steps: ReturnType<typeof step>[], more = {}) => {
-    const stamp = stampOf(Date.now() - hours * HOUR);
-    r.write(`.ci/runs/${stamp}.json`, JSON.stringify({ stamp, steps, ...more }));
-    return { stamp, file: `.ci/runs/${stamp}.json` };
+describe('a commit whose changes since are in the docs alone', () => {
+  // DOCS and CODE each follow COMMIT: one changed the docs and the changelog, the other a source too
+  const DOCS = 'd'.repeat(40);
+  const CODE = 'c'.repeat(40);
+  const CHANGED: Partial<Record<string, string[]>> = {
+    [`${COMMIT}..${DOCS}`]: ['CHANGELOG.md', 'docs/reference/evidence/1.4.0.json'],
+    [`${COMMIT}..${CODE}`]: ['CHANGELOG.md', 'packages/core/src/device.ts'],
   };
-  type Ran = { gates?: boolean; failed?: boolean; soak?: boolean; facts?: typeof EMULATOR };
-  /**
-   * An Android sweep's or rerun's record, with its suite's report and, where it soaked, the soak's file; with `facts`,
-   * the device as ci.sh read it before the first step.
-   */
-  const ran = (r: Repo, hours: number, o: Ran) => {
-    const steps = [
-      ...(o.gates ? GATES : []),
-      'fixture-install',
-      'android.test',
-      ...(o.soak === false ? [] : SOAK),
-    ].map((s) => step(s, o.failed && s === 'android.test' ? 1 : 0));
-    const { stamp, file } = record(r, hours, steps, o.facts && { facts: o.facts });
-    r.write(`.ci/logs/${stamp}-android.test.json`, JSON.stringify(report(o.failed)));
-    if (o.soak !== false) {
-      r.write(`.ci/logs/${stamp}-soak/soak.json`, JSON.stringify(soakFile()));
-      r.write(`.ci/logs/${stamp}-soak/soak-mcp.json`, JSON.stringify(mcpFile()));
-    }
-    return file;
-  };
-  const kept = (r: Repo) =>
-    JSON.parse(readFileSync(join(r.dir, FILE), 'utf8')) as ReturnType<typeof merged>;
-  const SIMULATOR_ONLY = 'release evidence: no sweep of a simulator\n';
+  /** What changed from a commit to `to`, as git would say it: none where it is not `to` nor one before it. */
+  const since = (to: string) => (from: string) => (from === to ? [] : CHANGED[`${from}..${to}`]);
+  const SAID = 'since it ran on aaaaaaaaaaaa, 1 files changed that ship or are tested:';
+  const checked = (e: Parameters<typeof problems>[0], head: string) =>
+    problems(e, {
+      version: '1.4.0',
+      now: NOW,
+      since: since(head),
+      expected: { simulator: ['ios', 'ios-perf'], android: ['android'] },
+    });
 
+  it("keeps another device's sweep, each run with the commit it ran on, and drops it where code changed", () => {
+    const first = merged(undefined, '1.4.0', COMMIT, swept());
+    const docs = merged(first, '1.4.0', DOCS, ANDROID, since(DOCS));
+    expect(docs.commit).toBe(COMMIT);
+    expect(docs.runs.map((r) => [r.kind, r.commit])).toEqual([
+      ['simulator', COMMIT],
+      ['android', DOCS],
+    ]);
+    expect(checked(docs, DOCS)).toEqual([]);
+    expect(page(docs)).toContain(
+      `## sdk_gphone64_arm64 emulator, Android 16 (API 36)\n\nRun on commit \`${DOCS}\`.\n`,
+    );
+    expect(page(docs)).not.toContain(`Run on commit \`${COMMIT}\``);
+    // the tag of a commit after both, by code, holds each to what changed since it
+    expect(checked(docs, CODE)).toEqual([
+      `${SAID} packages/core/src/device.ts`,
+      'it ran on dddddddddddd, which is not this commit nor one before it',
+    ]);
+    const code = merged(first, '1.4.0', CODE, ANDROID, since(CODE));
+    expect([code.commit, code.runs.map((r) => r.kind)]).toEqual([CODE, ['android']]);
+    // with nothing said of what changed, another commit is other code
+    expect(merged(first, '1.4.0', DOCS, ANDROID).runs.map((r) => r.kind)).toEqual(['android']);
+  });
+
+  it('drops it for a change of anything else: code, a test, a script, a config, a fixture, the lockfile', () => {
+    const first = merged(undefined, '1.4.0', COMMIT, swept());
+    for (const file of [
+      'packages/core/src/device.ts',
+      'packages/core/test/device.test.ts',
+      'device-tests/ios.test.ts',
+      'device-tests/helpers.ts',
+      'scripts/ci.sh',
+      'vitest.device.config.ts',
+      'pnpm-lock.yaml',
+      'android/fixture/src/main/AndroidManifest.xml',
+      'mac/Viewer/SelfTest.m',
+      'docs/examples/vitest/flows/form.flow',
+    ]) {
+      const e = merged(first, '1.4.0', DOCS, ANDROID, () => ['CHANGELOG.md', file]);
+      expect([e.commit, e.runs.map((r) => r.kind)], file).toEqual([DOCS, ['android']]);
+    }
+  });
+
+  it("takes a commit's gates from a run of them before a change of the docs alone", () => {
+    expect(gateRun([gates()], DOCS, NOW, since(DOCS))).toEqual(gates());
+    expect(gateRun([gates()], CODE, NOW, since(CODE))).toBeUndefined();
+    const none = swept({ gates: [] });
+    const gate = gateOf(gates());
+    const at = (commit: string) =>
+      merged(merged(undefined, '1.4.0', commit, { ...none, gate }), '1.4.0', commit, ANDROID);
+    expect(checked(at(DOCS), DOCS)).toEqual([]);
+    expect(page(at(DOCS))).toContain(
+      `The steps before the devices passed on commit \`${COMMIT}\` in the run of 2026-11-17T14:00:00Z.`,
+    );
+    expect(checked(at(CODE), CODE)).toEqual(
+      on(
+        'since its gates ran on aaaaaaaaaaaa, 1 files changed that ship or are tested: packages/core/src/device.ts',
+      ),
+    );
+  });
+
+  it('runs a failed suite again on such a commit, and holds the rerun to the commit it ran on', () => {
+    const failed = evidence(swept({ failing: 'ios-perf' }));
+    const asked = (head: string) =>
+      rerunRefusal(failed, '1.4.0', head, SIMULATOR, 'ios-perf', since(head));
+    expect(asked(DOCS)).toBeUndefined();
+    expect(asked(CODE)).toBe(
+      'no sweep of iPhone 18 Pro simulator on this commit to run ios-perf again in: a sweep first',
+    );
+    const rerun = (commit: string) =>
+      withRerun(failed, SIMULATOR, { ...again('ios-perf'), commit });
+    expect(checked(rerun(DOCS), DOCS)).toEqual([]);
+    // a rerun of other code passes nothing, though its sweep's commit is this one
+    expect(checked(rerun(CODE), COMMIT)).toEqual([
+      'it ran on cccccccccccc, which is not this commit nor one before it',
+    ]);
+  });
+});
+
+const FILE = 'docs/reference/evidence/1.4.0.json';
+const ADB =
+  'case "$*" in *ro.product.model*) echo sdk_gphone64_arm64 ;; *version.release*) echo 16 ;; *version.sdk*) echo 36 ;; esac';
+type Repo = ReturnType<typeof repoOf>;
+/** A run's record as ci.sh leaves it, so many hours ago: its path. */
+const record = (r: Repo, hours: number, steps: ReturnType<typeof step>[], more = {}) => {
+  const stamp = stampOf(Date.now() - hours * HOUR);
+  r.write(`.ci/runs/${stamp}.json`, JSON.stringify({ stamp, steps, ...more }));
+  return { stamp, file: `.ci/runs/${stamp}.json` };
+};
+type Ran = { gates?: boolean; failed?: boolean; soak?: boolean; facts?: typeof EMULATOR };
+/**
+ * An Android sweep's or rerun's record, with its suite's report and, where it soaked, the soak's file; with `facts`,
+ * the device as ci.sh read it before the first step.
+ */
+const ran = (r: Repo, hours: number, o: Ran) => {
+  // a simulator's sweep builds before its suite, as an Android device's puts the fixture on it
+  const [before, suite] =
+    o.facts === SIMULATOR ? ['ios-build', 'ios.test'] : ['fixture-install', 'android.test'];
+  const steps = [...(o.gates ? GATES : []), before, suite, ...(o.soak === false ? [] : SOAK)].map(
+    (s) => step(s, o.failed && s === suite ? 1 : 0),
+  );
+  const { stamp, file } = record(r, hours, steps, o.facts && { facts: o.facts });
+  r.write(`.ci/logs/${stamp}-${suite}.json`, JSON.stringify(report(o.failed)));
+  if (o.soak !== false) {
+    r.write(`.ci/logs/${stamp}-soak/soak.json`, JSON.stringify(soakFile()));
+    r.write(`.ci/logs/${stamp}-soak/soak-mcp.json`, JSON.stringify(mcpFile()));
+  }
+  return file;
+};
+const kept = (r: Repo) =>
+  JSON.parse(readFileSync(join(r.dir, FILE), 'utf8')) as ReturnType<typeof merged>;
+const SIMULATOR_ONLY = 'release evidence: no sweep of a simulator\n';
+
+describe('the command, of gates run once and a suite run again', () => {
   it("finds the run that passed a commit's gates, and none for another commit or a tree with a change", () => {
     const r = repoOf();
     const none = r.run('gate', r.first);
@@ -549,5 +647,72 @@ describe('the command, of gates run once and a suite run again', () => {
     expect(kept(r).runs[0]?.gate).toMatchObject({ commit: r.first, clean: true });
     const check = r.run('check');
     expect([check.status, check.stderr]).toEqual([1, SIMULATOR_ONLY]);
+  });
+});
+
+describe('the command, on a commit whose changes since are in the docs alone', () => {
+  it("keeps the simulator's sweep where only the docs changed before the emulator's, and starts again where code did", () => {
+    const UDID = '8F1C2D3E-4A5B-4C6D-8E7F-0A1B2C3D4E5F';
+    const between = (file: string) => {
+      const r = repoOf({ adb: ADB });
+      const sim = r.run('add', ran(r, 3, { gates: true, facts: SIMULATOR }), UDID, r.first);
+      expect([sim.status, sim.stderr]).toEqual([0, '']);
+      r.write(file, 'export const changed = 1;\n');
+      const head = r.commit('the evidence of the simulator, and a change');
+      return { r, head, add: r.run('add', ran(r, 2, { gates: true }), 'emulator-5554', head) };
+    };
+    const docs = between('docs/guides/flows.md');
+    expect([docs.add.status, docs.add.stdout, docs.add.stderr]).toEqual([
+      0,
+      `${FILE}: sdk_gphone64_arm64 emulator, 1 suites\n`,
+      '',
+    ]);
+    expect(kept(docs.r)).toMatchObject({
+      commit: docs.r.first,
+      runs: [
+        { kind: 'simulator', commit: docs.r.first },
+        { kind: 'android', commit: docs.head },
+      ],
+    });
+    docs.r.commit('the evidence');
+    const passed = docs.r.run('check');
+    expect([passed.status, passed.stderr]).toEqual([0, '']);
+    const code = between('packages/appdyno/src/main.ts');
+    expect(code.add.stdout).toBe(
+      `${FILE} held ${code.r.first}: it starts again with this commit's run\n${FILE}: sdk_gphone64_arm64 emulator, 1 suites\n`,
+    );
+    expect(kept(code.r)).toMatchObject({ commit: code.head, runs: [{ kind: 'android' }] });
+    code.r.commit('the evidence');
+    expect(code.r.run('check').stderr).toBe(SIMULATOR_ONLY);
+  });
+
+  it('takes the gates, a rerun and a regate on a commit whose changes since are in the docs alone', () => {
+    const r = repoOf({ adb: ADB });
+    const ok = GATES.map((s) => step(s));
+    const gate = record(r, 5, ok, { head: r.first, clean: true });
+    r.run('add', ran(r, 4, { failed: true }), 'emulator-5554', r.first, gate.file);
+    r.write('docs/guides/flows.md', 'words\n');
+    const docs = r.commit('the evidence, and the docs');
+    expect(r.run('gate', docs).stdout).toBe(`${gate.file}\n`);
+    expect(r.run('rerun', 'android', 'emulator-5554', docs).status).toBe(0);
+    const rerun = ['rerun', 'android', 'emulator-5554', docs, ran(r, 1, { soak: false })];
+    const done = r.run(...rerun, gate.file);
+    expect([done.status, done.stderr]).toEqual([0, '']);
+    expect(kept(r).runs[0]?.reruns).toMatchObject([{ of: 'android', commit: docs }]);
+    expect(r.run('check').stderr).toBe(SIMULATOR_ONLY);
+    record(r, 0.5, ok, { head: docs, clean: true });
+    const regate = r.run('regate');
+    expect([regate.status, regate.stderr]).toEqual([0, '']);
+    expect(kept(r).runs[0]?.gate).toMatchObject({ commit: docs });
+    // a change of the code after them: its gates, a rerun and a regate are those of other code
+    r.write('packages/appdyno/src/main.ts', 'export const changed = 1;\n');
+    const code = r.commit('the evidence, and the code');
+    expect(r.run('gate', code).status).toBe(1);
+    expect(r.run('regate').stderr).toBe(
+      'release evidence: no evidence of this commit to name its gates in\n',
+    );
+    expect(r.run('rerun', 'soak', 'emulator-5554', code).stderr).toBe(
+      'release evidence: no sweep of sdk_gphone64_arm64 emulator on this commit to run soak again in: a sweep first\n',
+    );
   });
 });

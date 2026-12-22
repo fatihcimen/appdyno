@@ -62,7 +62,8 @@ const held = (e: Parameters<typeof problems>[0], o: Partial<Parameters<typeof pr
   problems(e, {
     version: '1.4.0',
     now: START + 86_400_000,
-    changed: ['docs/reference/evidence/1.4.0.json', 'CHANGELOG.md'],
+    since: (c) =>
+      c === COMMIT ? ['docs/reference/evidence/1.4.0.json', 'CHANGELOG.md'] : undefined,
     expected: { simulator: filesOf('simulator'), android: filesOf('android') },
     ...o,
   });
@@ -320,12 +321,11 @@ describe('what a tag is held to', () => {
       .map((m) => String(m[1]));
     expect(read.length).toBeGreaterThanOrEqual(2);
     expect(read.filter((f) => AFTER_RUN.test(f))).toEqual([]);
-    expect(held(e, { changed: ['docs/guides/flows.md', 'packages/appdyno/package.json'] })).toEqual(
-      [
-        `since ${COMMIT.slice(0, 12)}, 1 files changed that ship or are tested: packages/appdyno/package.json`,
-      ],
-    );
-    expect(held(e, { changed: undefined })).toEqual([
+    const code = ['docs/guides/flows.md', 'packages/appdyno/package.json'];
+    expect(held(e, { since: () => code })).toEqual([
+      `since it ran on ${COMMIT.slice(0, 12)}, 1 files changed that ship or are tested: packages/appdyno/package.json`,
+    ]);
+    expect(held(e, { since: () => undefined })).toEqual([
       `it ran on ${COMMIT.slice(0, 12)}, which is not this commit nor one before it`,
     ]);
   });
@@ -655,7 +655,7 @@ describe('the command, in a repository of its own', () => {
     r.commit('moved');
     const check = r.run('check');
     expect(check.stderr).toContain(
-      `release evidence: since ${r.first.slice(0, 12)}, 1 files changed that ship or are tested: packages/appdyno/src/main.ts`,
+      `release evidence: since it ran on ${r.first.slice(0, 12)}, 1 files changed that ship or are tested: packages/appdyno/src/main.ts`,
     );
     expect(check.status).toBe(1);
   });
