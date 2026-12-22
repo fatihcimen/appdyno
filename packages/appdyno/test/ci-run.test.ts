@@ -90,6 +90,7 @@ describe('a quick check before a commit', () => {
         ),
         'packages/appdyno/test/device-suites.test.ts',
         'packages/appdyno/test/ci-run.test.ts',
+        'packages/appdyno/test/lint-native.test.ts',
         'packages/core/test/host.test.ts',
       ]),
     );

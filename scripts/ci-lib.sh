@@ -292,7 +292,7 @@ verdict() {
 
 # the tests that hold every file to the repository's rules, and ci.sh and its parts to what they do
 QUICK_RULES=(
-  packages/appdyno/test/{structure,function-size,words,mac-words,docs,platforms,device-suites,ci-run}.test.ts
+  packages/appdyno/test/{structure,function-size,words,mac-words,docs,platforms,device-suites,ci-run,lint-native}.test.ts
   packages/core/test/host.test.ts
 )
 # what a commit is checked by before it is made, in minutes: the format, the lint and the types as the full run checks

@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
 # The linters of all that is not TypeScript, at the versions .mise.toml pins (`mise install`), with this Mac's
 # Xcode and a JDK: the shell scripts, the workflows, the cask, the Swift, the Kotlin and Android Lint, and the
-# Objective-C's format, warnings and static analysis. Exits 1 when any of them finds something.
+# Objective-C's format, warnings and static analysis. Exits 1 when any of them finds something. Each check says its
+# time: a whole run took 15 minutes, and which check took them was not said.
 set -u
 cd "$(dirname "$0")/.." || exit 2
 failed=0
 check() { # name, command…
-  local name=$1
+  local name=$1 t0=$SECONDS
   shift
-  if "$@"; then echo "ok   $name"; else
-    echo "FAIL $name"
+  if "$@"; then echo "ok   $name ($((SECONDS - t0))s)"; else
+    echo "FAIL $name ($((SECONDS - t0))s)"
     failed=1
   fi
 }
@@ -71,10 +72,132 @@ for f in mac/Viewer/*.m; do
   viewer_test+=("$f")
   case ${f##*/} in SelfTest* | Fixtures*) ;; *) viewer+=("$f") ;; esac
 done
-compiles() { # name, xcrun's words…
-  local name=$1
+
+# Each file of a check by itself, 2 at a time as every build here runs (Gradle's workers, xcodebuild's -jobs, vitest's
+# workers), which leaves a shared Mac's other cores to what else runs on it: the analyzer of 300 files one after another
+# took most of the 15 minutes. And none whose clean pass is kept in .ci/cache/lint-native under all that could change
+# what clang says of it: the file, every header a file here can include, this script with its flags, the exact command,
+# clang's version and the SDK. A file that said anything is never kept. What each file said comes in the files' order.
+parallel=2
+cache=.ci/cache/lint-native
+mkdir -p "$cache"
+digest() { if command -v sha256sum >/dev/null; then sha256sum "$@"; else shasum -a 256 "$@"; fi; }
+sha() { digest | cut -c1-64; }
+headers=$(digest scripts/lint-native.sh mac/Viewer/*.h ios/SimHelper/*.h | sha)
+toolchain() { # xcrun's words that choose an SDK: which SDK it is, of which build, and which clang
+  {
+    xcrun "$@" --show-sdk-path && xcrun "$@" --show-sdk-version && xcrun "$@" --show-sdk-build-version &&
+      xcrun "$@" clang --version
+  } 2>&1 | sha
+}
+macos_tools=$(toolchain)
+simulator_tools=$(toolchain --sdk iphonesimulator)
+queue=()
+queued() { # xcrun's words for one file's pass
+  local IFS=$'\x1f'
+  queue+=("$*")
+}
+running=()
+slot() { # waits for one of the $parallel to be free
+  local p alive
+  while :; do
+    alive=()
+    for p in ${running[@]+"${running[@]}"}; do kill -0 "$p" 2>/dev/null && alive+=("$p"); done
+    running=(${alive[@]+"${alive[@]}"})
+    [ ${#running[@]} -lt $parallel ] && return
+    sleep 0.05
+  done
+}
+# one file's pass, in the background: what it said into $said/<n>, and pass or fail into $said/<n>.verdict. One that
+# said nothing at all is kept in its entry under its key: a file with any finding is passed again the next time
+pass() { # n, how it is judged (syntax by its exit, analyzer by a warning too), its key, its entry, xcrun's words…
+  local n=$1 judged=$2 key=$3 entry=$4 out code
+  shift 4
+  out=$(xcrun "$@" 2>&1)
+  code=$?
+  [ -n "$out" ] && printf '%s\n' "$out" >"$said/$n"
+  if [ $code -ne 0 ] || { [ "$judged" = analyzer ] && [[ $out == *warning:* ]]; }; then
+    echo fail >"$said/$n.verdict"
+    return
+  fi
+  echo pass >"$said/$n.verdict"
+  [ -z "$out" ] && printf '%s\n' "$key" >"$entry.new" && mv "$entry.new" "$entry"
+}
+passes() { # name, how a pass is judged: the queued passes as one check
+  local name=$1 judged=$2 t0=$SECONDS n kept=0 bad=0 job w words file files=() hashed=() sums=() sum
+  local pattern last="" phash tools key entry have verdict verdicts=()
+  said=$(mktemp -d)
+  for job in "${queue[@]}"; do
+    IFS=$'\x1f' read -r -a words <<<"$job"
+    for w in "${words[@]}"; do
+      case $w in *.m) file=$w ;; esac
+    done
+    files+=("$file")
+    [ -f "$file" ] && hashed+=("$file")
+  done
+  # what each file holds, read in one go: a file that is not there has nothing kept
+  while read -r sum; do sums+=("$sum"); done < <(digest ${hashed[@]+"${hashed[@]}"} | cut -c1-64)
+  hashed=()
+  for ((n = 0; n < ${#queue[@]}; n++)); do
+    file=${files[n]}
+    sum=missing
+    if [ -f "$file" ]; then
+      sum=${sums[${#hashed[@]}]:-missing}
+      hashed+=("$file")
+    fi
+    IFS=$'\x1f' read -r -a words <<<"${queue[n]}"
+    # the command but its file, and the SDK and clang its words choose: the same for a check's files, asked once
+    pattern=${queue[n]/"$file"/\{\}}
+    if [ "$pattern" != "$last" ]; then
+      last=$pattern
+      phash=$(printf '%s' "$pattern" | sha)
+      tools=$macos_tools
+      if [ "${words[0]}" = --sdk ]; then
+        tools=$simulator_tools
+        [ "${words[1]}" = iphonesimulator ] || tools=$(toolchain --sdk "${words[1]}")
+      fi
+    fi
+    key="$headers $tools $phash $file $sum"
+    entry=$cache/${phash:0:16}-${file//\//_}
+    if [ -f "$entry" ] && read -r have <"$entry" && [ "$have" = "$key" ]; then
+      verdicts[n]=kept
+      kept=$((kept + 1))
+      continue
+    fi
+    slot
+    pass $n "$judged" "$key" "$entry" "${words[@]}" &
+    running+=($!)
+  done
+  wait
+  for ((n = 0; n < ${#queue[@]}; n++)); do
+    verdict=${verdicts[n]:-}
+    [ -n "$verdict" ] || read -r verdict 2>/dev/null <"$said/$n.verdict" || verdict=fail
+    [ "$verdict" = fail ] && bad=1
+    # all a compile said, as its check printed it whole; of the analyzer, what it said of a file it failed
+    if [ -s "$said/$n" ] && { [ "$judged" = syntax ] || [ "$verdict" = fail ]; }; then cat "$said/$n"; fi
+  done
+  rm -rf "$said"
+  local line="$name ($((SECONDS - t0))s"
+  ((kept)) && line+=", $kept of ${#queue[@]} unchanged"
+  queue=()
+  if ((bad)); then
+    echo "FAIL $line)"
+    failed=1
+  else
+    echo "ok   $line)"
+  fi
+}
+
+compiles() { # name, xcrun's words with the files among them: each file a pass of its own, with the words around it
+  local name=$1 w f words=()
   shift
-  check "$name" xcrun "$@" -fsyntax-only "${warnings[@]}"
+  for w in "$@"; do
+    case $w in *.m) ;; *) words+=("$w") ;; esac
+  done
+  for f in "$@"; do
+    case $f in *.m) queued "${words[@]}" "$f" -fsyntax-only "${warnings[@]}" ;; esac
+  done
+  passes "$name" syntax
 }
 compiles viewer "${macos[@]}" "${viewer[@]}"
 compiles viewer-test "${macos[@]}" -DMV_SELFTEST "${viewer_test[@]}"
@@ -85,21 +208,15 @@ compiles sim-presents clang -fobjc-arc ios/SimHelper/SimPresents.m
 compiles sim-energy clang ios/SimHelper/SimEnergy.m
 compiles sim-helpers "${simulator[@]}" ios/SimHelper/{SimAX,SimOpen,SimAccess,SimProbe,NetProbe,ViewProbe}.m
 
-found=0
+# a finding is a warning, and leaves the exit code at 0
 analyzed() { # xcrun's words…, then one file
-  local said
-  # a finding is a warning, and leaves the exit code at 0
-  if said=$(xcrun "$@" --analyze -Xanalyzer -analyzer-output=text -o /dev/null 2>&1) && [[ $said != *warning:* ]]; then
-    return
-  fi
-  echo "$said"
-  found=1
+  queued "$@" --analyze -Xanalyzer -analyzer-output=text -o /dev/null
 }
 for f in "${viewer_test[@]}" mac/App/Menu.m mac/TextScan/TextScan.m; do analyzed "${macos[@]}" -DMV_SELFTEST "$f"; done
 analyzed clang -fobjc-arc ios/SimHelper/SimHID.m
 analyzed clang -fobjc-arc ios/SimHelper/SimPresents.m
 analyzed clang ios/SimHelper/SimEnergy.m
 for f in ios/SimHelper/{SimAX,SimOpen,SimAccess,SimProbe,NetProbe,ViewProbe}.m; do analyzed "${simulator[@]}" "$f"; done
-check analyzer test "$found" = 0
+passes analyzer analyzer
 
 exit $failed
