@@ -165,7 +165,7 @@ describe("a release's sweep after a check before the devices failed", () => {
     expect(stop).toBeGreaterThan(text.indexOf('step runner-core '));
     expect(stop).toBeLessThan(text.indexOf('\ninstall_fixture() {'));
     // the evidence is written after the run's last record alone
-    expect(text.indexOf('release-evidence.mjs add ')).toBeGreaterThan(
+    expect(text.indexOf('release-evidence.mjs add .ci/runs/')).toBeGreaterThan(
       text.lastIndexOf('\nkeep_record\n'),
     );
     const { record } = recorded("stopped='a step before the devices failed'");
