@@ -84,7 +84,10 @@ static void checkPictureClock(void) {
   CVPixelBufferCreate(NULL, 16, 16, kCVPixelFormatType_32BGRA, NULL, &image);
   [layers showImage:image];
   double shown = CMTimebaseGetRate(video.controlTimebase);
-  MVPump(0.8);
+  // it stops half a second after the last picture, off the main thread
+  MVPumpUntil(3, ^BOOL {
+    return CMTimebaseGetRate(video.controlTimebase) == 0;
+  });
   double still = CMTimebaseGetRate(video.controlTimebase);
   [layers showImage:image];
   double again = CMTimebaseGetRate(video.controlTimebase);
@@ -110,7 +113,9 @@ static void checkFreed(MVHub *hub, NSDictionary *attach) {
     [stage handle:@"quit" message:@{}];
   }
   // what a pass still holds of it, as the stage's follow does for half a second
-  MVPump(0.8);
+  MVPumpUntil(3, ^BOOL {
+    return gone == nil;
+  });
   MVCheck(@"a device's window that quit is freed, with its bar and its Inspector", gone == nil, nil);
 }
 
@@ -197,7 +202,9 @@ static void checkLetGoLater(NSDictionary *attach) {
   }
   MVPump(0.1);
   BOOL outlived = gone != nil && pane != nil;
-  MVPump(0.9);
+  MVPumpUntil(3, ^BOOL {
+    return !gone && !pane && ![app stageNamed:@"let-go"];
+  });
   MVCheck(@"a device chosen away from: its panes and window go from half a second on, in passes of their own and not the choice's, though its stage is held", outlived && !gone && !pane && ![app stageNamed:@"let-go"], [NSString stringWithFormat:@"outlived its quit's pass %d, window freed %d, pane freed %d", outlived, gone == nil, pane == nil]);
   held = nil;
   [[[app valueForKey:@"_hub"] room].window orderOut:nil];
