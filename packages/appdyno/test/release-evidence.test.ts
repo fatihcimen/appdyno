@@ -36,7 +36,8 @@ const sweep = (kind: string): Sweep =>
 
 const runFrom = (kind: 'simulator' | 'android', soak = soakFile()) => {
   const s = sweep(kind);
-  return runOf(s.run, (step) => s.reports[step], soak, kind === 'simulator' ? SIMULATOR : EMULATOR);
+  const facts = kind === 'simulator' ? SIMULATOR : EMULATOR;
+  return runOf(s.run, (step) => s.reports[step], soak, facts, mcpFile());
 };
 /** A run of the same suites with each one passed, as a release needs. */
 const passing = (kind: 'simulator' | 'android') => {
@@ -453,6 +454,30 @@ describe('what a tag is held to', () => {
     expect(said(soakFile({ faults: 2, passed: false }))).toEqual(
       on('soak failed: 100 % of 1312 calls, 2 faults not reported as they should be'),
     );
+  });
+
+  it("holds the soak's one MCP server to 20 minutes, 99 %, a budget judged, none over, nothing left", () => {
+    const { mcp: _was, ...rest } = passing('android');
+    const mcpOf = (file: ReturnType<typeof mcpFile>) =>
+      runOf({ stamp: '20261117T141500Z', steps: [] }, () => undefined, undefined, EMULATOR, file)
+        .mcp;
+    const said = (file?: ReturnType<typeof mcpFile>) =>
+      held(evidence(passing('simulator'), { ...rest, ...(file && { mcp: mcpOf(file) }) }));
+    const on = (p: string) => [`sdk_gphone64_arm64 emulator: ${p}`];
+    expect(said(mcpFile())).toEqual([]);
+    // APPDYNO_SOAK_MCP_MINUTES at 0 skips its file, and the soak's step passes
+    expect(said()).toEqual(on("no MCP soak: the soak's step ran no 20 minutes of one server"));
+    expect(said(mcpFile({ ran: 12 }))).toEqual(on('MCP soak of 12 min, under 20'));
+    expect(said({ ...mcpFile(), threshold: 90 })).toEqual(on('MCP soak held to 90 %, under 99'));
+    const failed = (judged: number, over: number, left: number) =>
+      on(
+        `MCP soak failed: 1312 calls, ${judged} budgets judged, ${over} over, ${left} left behind`,
+      );
+    expect(said(mcpFile({ over: true }))).toEqual(failed(3, 1, 0));
+    expect(said(mcpFile({ left: ['adb forward tcp:1 tcp:2'] }))).toEqual(failed(3, 1, 1));
+    // one whose budgets all lacked samples judged no memory
+    const idle = mcpFile();
+    expect(said({ ...idle, summary: { ...idle.summary, budgets: [] } })).toEqual(failed(0, 0, 0));
   });
 
   it('says what is missing where there is no evidence, or it is of another version', () => {

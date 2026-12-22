@@ -16,6 +16,7 @@ import {
   DAY,
   EMULATOR,
   GATES,
+  mcpFile,
   repoOf,
   SIMULATOR,
   soakFile,
@@ -68,6 +69,7 @@ const swept = (o: { gates?: string[]; failing?: string; stamp?: string; busy?: s
     (s) => (s === `${String(o.busy)}.test` ? BUSY : report(failed(s))),
     soakFile(o.failing === 'soak' ? FAILED_SOAK : {}),
     SIMULATOR,
+    mcpFile(),
   );
 };
 const ANDROID = runOf(
@@ -78,6 +80,7 @@ const ANDROID = runOf(
   () => report(),
   soakFile(),
   EMULATOR,
+  mcpFile(),
 );
 /** A suite of that sweep, or its soak, run again alone hours after it, as the evidence keeps it. */
 const again = (
@@ -93,6 +96,7 @@ const again = (
     () => o.report ?? report(o.failed),
     of === 'soak' ? soakFile(o.failed ? FAILED_SOAK : {}) : undefined,
     SIMULATOR,
+    of === 'soak' ? mcpFile() : undefined,
   );
   const suite = run.suites.find((s) => s.file === of);
   return {
@@ -101,6 +105,7 @@ const again = (
     steps: run.steps,
     ...(suite && { suite }),
     ...(run.soak && { soak: run.soak }),
+    ...(run.mcp && { mcp: run.mcp }),
   };
 };
 type Run = ReturnType<typeof swept>;
@@ -321,6 +326,11 @@ describe('a failed suite, run again alone', () => {
     );
     // a rerun of a suite answers for no soak
     expect(held(withRuns(soaked, again('ios-perf')))).toEqual(on(...said));
+    // nor one with no MCP server's long run beside it
+    const { mcp: _mcp, ...alone } = again('soak');
+    expect(held(withRuns(soaked, alone))).toEqual(
+      on(...said, "run again alone, no MCP soak: the soak's step ran no 20 minutes of one server"),
+    );
   });
 
   it('is listed on the page beside its sweep, with the run its gates are of', () => {
@@ -370,7 +380,10 @@ describe('the command, of gates run once and a suite run again', () => {
     ].map((s) => step(s, o.failed && s === 'android.test' ? 1 : 0));
     const { stamp, file } = record(r, hours, steps, o.facts && { facts: o.facts });
     r.write(`.ci/logs/${stamp}-android.test.json`, JSON.stringify(report(o.failed)));
-    if (o.soak !== false) r.write(`.ci/logs/${stamp}-soak/soak.json`, JSON.stringify(soakFile()));
+    if (o.soak !== false) {
+      r.write(`.ci/logs/${stamp}-soak/soak.json`, JSON.stringify(soakFile()));
+      r.write(`.ci/logs/${stamp}-soak/soak-mcp.json`, JSON.stringify(mcpFile()));
+    }
     return file;
   };
   const kept = (r: Repo) =>
@@ -517,6 +530,7 @@ describe('the command, of gates run once and a suite run again', () => {
     );
     r.write(`.ci/logs/${sweep.stamp}-android.test.json`, JSON.stringify(report()));
     r.write(`.ci/logs/${sweep.stamp}-soak/soak.json`, JSON.stringify(soakFile()));
+    r.write(`.ci/logs/${sweep.stamp}-soak/soak-mcp.json`, JSON.stringify(mcpFile()));
     r.run('add', sweep.file, 'emulator-5554', r.first);
     expect(r.run('check').stderr).toContain(
       'sdk_gphone64_arm64 emulator: step unit failed (exit 1)',

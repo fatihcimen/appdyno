@@ -27,8 +27,8 @@ export const soakFile = (
   },
 });
 /** One MCP server's long run as it writes its file: the soak's, with its budgets and what it left behind. */
-export const mcpFile = (o: { over?: boolean; left?: string[] } = {}) => {
-  const soak = soakFile({ ran: 20.1 });
+export const mcpFile = (o: { over?: boolean; left?: string[]; ran?: number } = {}) => {
+  const soak = soakFile({ ran: o.ran ?? 20.1 });
   const budgets = [
     { what: 'the MCP server, resident', early: 212.2, late: 215.2, passed: true },
     { what: "the device's agent", early: 345.6, late: o.over ? 900 : 345.6, passed: !o.over },
@@ -159,6 +159,7 @@ export function repoOf(o: { git?: string; adb?: string } = {}) {
           }),
           soakFile(),
           facts,
+          mcpFile(),
         );
       const e = merged(
         merged(undefined, '1.4.0', commit_, run(SIMULATOR, 'ios')),

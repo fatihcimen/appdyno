@@ -7,6 +7,8 @@ export const NEEDED = ['simulator', 'android'];
 const DAYS = 7;
 const SOAK_MINUTES = 30;
 const SOAK_RATE = 99;
+/** The minutes of one MCP server's long run that the soak's step makes beside the soak, with no fault put in. */
+const MCP_MINUTES = 20;
 /** The gates a run of ci.sh makes before its devices, by their steps' names: `--smoke-android` runs none of them. */
 const GATES = ['install', 'format', 'lint', 'lint-native', 'typecheck', 'unit', 'agent', 'build'];
 /** Those and the runner's core, which a Mac with no Xcode leaves out: the steps one passed run answers for a commit. */
@@ -287,6 +289,29 @@ function soakProblems(steps, k) {
 }
 
 /**
+ * What one MCP server's long run lacks: the soak's step passes where its file skipped, as it does with
+ * APPDYNO_SOAK_MCP_MINUTES at 0, or ran short, which judges no memory.
+ * @param {Mcp | undefined} m
+ */
+function mcpProblems(m) {
+  if (!m) return [`no MCP soak: the soak's step ran no ${MCP_MINUTES} minutes of one server`];
+  const out = [];
+  if (m.minutes < MCP_MINUTES) out.push(`MCP soak of ${m.minutes} min, under ${MCP_MINUTES}`);
+  if (m.threshold < SOAK_RATE) out.push(`MCP soak held to ${m.threshold} %, under ${SOAK_RATE}`);
+  if (!m.passed || m.calls === 0 || m.judged === 0 || m.over > 0 || m.leftBehind > 0)
+    out.push(
+      `MCP soak failed: ${m.calls} calls, ${m.judged} budgets judged, ${m.over} over, ${m.leftBehind} left behind`,
+    );
+  return out;
+}
+
+/**
+ * What a device's long runs lack, the soak's and its MCP server's.
+ * @param {Step[]} steps @param {Soak | undefined} k @param {Mcp | undefined} m
+ */
+const longProblems = (steps, k, m) => [...soakProblems(steps, k), ...mcpProblems(m)];
+
+/**
  * What a rerun lacks: a step of its own that failed, then what its suite or its soak does. A suite run again alone
  * has no gate left to keep it from running: one that ran nothing passed nothing.
  * @param {Rerun} x
@@ -294,7 +319,7 @@ function soakProblems(steps, k) {
 const rerunProblem = (x) =>
   stepProblems(x.steps)[0] ??
   (x.of === 'soak'
-    ? soakProblems([], x.soak)[0]
+    ? longProblems([], x.soak, x.mcp)[0]
     : x.suite
       ? suiteProblem(x.suite, [])
       : `${x.of} left no result`);
@@ -354,7 +379,7 @@ function runProblems(r, commit, now, expected) {
     out.push(...afterRerun(said ? [said] : [], again(s.file), r, s));
   }
   if (r.kind === 'iphone') return out;
-  out.push(...afterRerun(soakProblems(r.steps, r.soak), again('soak'), r));
+  out.push(...afterRerun(longProblems(r.steps, r.soak, r.mcp), again('soak'), r));
   return out;
 }
 
@@ -377,7 +402,7 @@ export function rerunRefusal(e, version, commit, facts, of) {
   if (of !== 'soak' && !suite) return `${of} is no suite of that sweep, nor its soak`;
   const said = suite
     ? suiteProblem(suite, MAY_RUN_NOTHING[r.kind] ?? [])
-    : soakProblems(r.steps, r.soak)[0];
+    : longProblems(r.steps, r.soak, r.mcp)[0];
   return said ? undefined : `${of} passed in that sweep: only what failed is run again`;
 }
 
