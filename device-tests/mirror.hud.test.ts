@@ -146,7 +146,9 @@ describe.runIf(udid || serial)("a window's live numbers", () => {
       const clicked = heard.find((m) => m.op === 'clicked');
       // one that landed turned the numbers on, which the next case must find off
       if (clicked?.found && !clicked.refused) control('hud');
-      expect(clicked).toMatchObject({ name: 'hud', found: false });
+      const rates = heard.flatMap((m) => (m.op === 'stats' ? [String(m.shown)] : [])).join(' ');
+      console.log(`the capsule's rates before the click: ${rates}`);
+      expect(clicked, `at the rates ${rates}`).toMatchObject({ name: 'hud', found: false });
     },
   );
 

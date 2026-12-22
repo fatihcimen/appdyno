@@ -67,6 +67,7 @@ appdyno 1.6.1'de denetimler gerektiğinde başarısız oluyor: HAR dosyasının 
 - Cihaz paneli, değiştirilen ayarın hangi değere döneceğini de yazıyor: "Metin Boyutu, önceden %100" gibi.
 - Zaten istenen yönde duran bir ekran artık değiştirilmiş sayılmıyor. Bir simulator'a bulunduğu `orientation` verildiğinde, Cihaz panelinde ve `restore` için geri alınacak bir ayar daha kalıyordu.
 - Dönüşü kilitli bir Android ekranı, appdyno bir döndürmeyi geri aldıktan sonra artık dik kalıyor. Önde ana ekran varken, örneğin teardown adımı uygulamayı durduran bir flow'dan sonra, Android 14 ve sonrası bir sonraki uygulama açılınca ekranı yeniden yatay çeviriyordu; oysa `restore` ayarı geri alınmış okumuştu.
+- Görüntünün hızı değişirken cihaz penceresinin üstündeki düğmeler artık yerinde kalıyor. Dar bir pencerede hız 10 fps'nin altına inip yeniden yükseldikçe **Performansı Göster**, çubuğun **»** menüsünden çıkıp geri giriyordu.
 - Performans kapısı, küçük bir değişikliği az örnekle ya da yük altında geçirdiyse bunu satırında yazıyor.
 - Performans panelindeki Sonuçlar, geçmiş bir ölçümün kaç örnekten çıktığını ve Mac'in ya da cihazın o sırada yoğun olup olmadığını yazıyor.
 - Hata taraması, Türkçe bir hata ekranını da tanıyor; satırın ya da düğmenin kimliğinden de anlıyor. Ekranda zaten duran sözcükleri artık hata saymıyor.
