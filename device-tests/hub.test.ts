@@ -74,7 +74,8 @@ describe.runIf(udid)('the hub', () => {
       mirrorCommand: [process.execPath, main, 'mirror'],
     });
     done = runHub(ctx, { focus: false, behind: true, log: () => undefined, viewer: () => link });
-    await new Promise((r) => setTimeout(r, 3_000));
+    // a press on a device the window does not list yet lands nowhere, and the boot it asked for is waited for in vain
+    await until('the hub to list it', () => listed() !== undefined);
   }, BOOT_MS + 60_000);
 
   afterAll(
