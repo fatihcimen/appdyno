@@ -167,7 +167,7 @@ A tag publishes, as [the CI reference](docs/reference/ci.md#release) says, and n
 
 The Homebrew tap rests on a key pair, made once: its public half is a deploy key of `fatihcimen/homebrew-appdyno` with write access, under that repository's Settings, Deploy keys, and its private half is this repository's secret `HOMEBREW_TAP_DEPLOY_KEY`. It can write to the tap and to nothing else, and `release.yml` gives it only to the step that checks the tap out on a tag.
 
-A release goes in this order, as the workflow checks each step: the version raised in every package and the changelog's heading dated as `## 1.4.0 - 2026-11-20`, in both languages, and committed; `scripts/ci.sh --release-evidence --all-on <id>` on a simulator, then on an Android emulator, on that commit; `docs/reference/evidence/<version>.json`, which those runs wrote, committed; then the tag. A patch release adds nothing to the tools and takes nothing from them, and a minor one takes nothing. [Release](docs/reference/ci.md#release) says what each check holds.
+A release goes in this order, as the workflow checks each step: the version raised in every package and the changelog's heading dated as `## 1.4.0 - 2026-11-20`, in both languages, and committed; `scripts/ci.sh --release-evidence --all-on <id>` on a simulator, then on an Android emulator, on that commit or a later one that changes only the docs; `docs/reference/evidence/<version>.json`, which those runs wrote, committed; then the tag. A patch release adds nothing to the tools and takes nothing from them, and a minor one takes nothing. [Release](docs/reference/ci.md#release) says what each check holds.
 
 ## The site
 
