@@ -140,7 +140,7 @@ export class AndroidAgentLauncher {
    * A connected client to a running agent of this build: the one already there, else a new one, started by one process
    * at a time. A host that finds another starting it waits for that agent, for as long as a start may take.
    */
-  async connect(): Promise<Connected> {
+  async connect(): Promise<Connected & { keptBy: string }> {
     const apk = await agentApk();
     const foundIn = (state: State | undefined) =>
       sharedAgent(
@@ -154,12 +154,13 @@ export class AndroidAgentLauncher {
     let waitEnds: number | undefined;
     for (;;) {
       const running = await foundIn(await this.readState());
-      if (running) return running;
+      if (running) return { ...running, keptBy: this.phone };
       try {
         const busy = (holder: Owner) => new StartingElsewhere(holder);
-        return await exclusively(this.startPath, 'an Android agent start', busy, () =>
+        const started = await exclusively(this.startPath, 'an Android agent start', busy, () =>
           this.startHeld(apk, foundIn),
         );
+        return { ...started, keptBy: this.phone };
       } catch (e) {
         if (!(e instanceof StartingElsewhere)) throw e;
         if (waitEnds === undefined) {
@@ -244,7 +245,7 @@ export class AndroidAgentLauncher {
 
   /** Stops this device's agent (and forgets it). */
   async stop(): Promise<void> {
-    agentLeft(this.serial);
+    agentLeft(this.phone);
     const state = await this.readState();
     if (state?.pid) await this.kill(state.pid);
     await rm(this.statePath, { force: true });

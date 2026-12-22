@@ -16,6 +16,7 @@
 - `appdyno test --replay-network`, 64 MB'tan büyük bir kaydı artık okumadan, `capture_network` `mock` `from` ile aynı sözlerle reddediyor. Önceden dosyanın tamamını önce okuyordu.
 - Ölen bir sürecin kilitli bıraktığı bir durum dosyasını bulan bir appdyno süreci, 2 sn sonra "could not lock" hatasıyla başarısız olmak yerine artık kilit eskiyene dek bekleyip onu devralıyor. En fazla 6 sn bekliyor.
 - adb sunucusu başladığı hâlde appdyno ona bağlanamadığında, hata artık "adb's server did not start" yerine neyin başarısız olduğunu söylüyor.
+- Başka bir appdyno süreci, adb'nin ağ adıyla (`adb-…._adb-tls-connect._tcp`) listelediği bir Android telefonun ajanını yeniden başlattığında ya da değiştirdiğinde, ajanın durduğunu söyleyen satır artık kabloda olduğu gibi onu hangi sürecin sonlandırdığını ve nedenini söylüyor. Satır telefonu seri numarasıyla anıyor.
 
 ## 1.6.1 - 2026-12-20
 

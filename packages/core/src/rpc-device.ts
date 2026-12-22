@@ -95,8 +95,18 @@ export abstract class RpcDevice extends DeviceActions {
 
   /** Read-only requests are retried once on a fresh connection when the agent went away. */
   protected abstract readonly retrySafe: ReadonlySet<Method>;
-  /** Starts or finds the agent, ready for the commands of this device. */
-  protected abstract startAgent(): Promise<{ rpc: RpcClient; hello: Hello; started: boolean }>;
+  /**
+   * Starts or finds the agent, ready for the commands of this device. `keptBy`: what the hosts of this Mac keep that agent
+   * by, where it is not the serial, as a phone's one agent is on its cable and by the network.
+   */
+  protected abstract startAgent(): Promise<{
+    rpc: RpcClient;
+    hello: Hello;
+    started: boolean;
+    keptBy?: string;
+  }>;
+  /** What the last start said the agent is kept by. */
+  private keptBy: string | undefined;
   /** An agent whose work lane stays stuck: stopped, so the next call starts a new one. */
   /** Ends an agent stuck on a job; what held it up, where the device can tell. */
   protected abstract restartStuck(rpc: RpcClient): Promise<string | undefined>;
@@ -157,7 +167,7 @@ export abstract class RpcDevice extends DeviceActions {
 
   private async connect() {
     const closes = this.closes;
-    const { rpc, hello, started } = await this.startAgent();
+    const { rpc, hello, started, keptBy } = await this.startAgent();
     if (closes !== this.closes) {
       rpc.close();
       throw closedHere();
@@ -165,7 +175,8 @@ export abstract class RpcDevice extends DeviceActions {
     this.rpc = rpc;
     this.helloInfo = hello;
     this.lastStartWasCold = started;
-    agentMet(this.serial, hello.pid, this.goneWhy);
+    this.keptBy = keptBy;
+    agentMet(keptBy ?? this.serial, hello.pid, this.goneWhy);
     this.goneWhy = undefined;
     return rpc;
   }
@@ -256,7 +267,7 @@ export abstract class RpcDevice extends DeviceActions {
     this.stuckInARow++;
     this.goneWhy = STUCK_WHY;
     // the other hosts of this agent lose it with no word: they read why where they find another in its place
-    agentEnded(this.serial, this.helloInfo?.pid, STUCK_WHY);
+    agentEnded(this.keptBy ?? this.serial, this.helloInfo?.pid, STUCK_WHY);
     return this.restartStuck(rpc);
   }
 
