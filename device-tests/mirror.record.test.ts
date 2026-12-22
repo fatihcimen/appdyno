@@ -470,6 +470,7 @@ describe.each(kinds)('a flow recorded in a window on $name', ({ name, serial, de
       const written = (line: RegExp) => () =>
         w.flowSaid()?.lines.some((l) => line.test(l)) === true;
       let file: string;
+      let turned = false;
       try {
         await w.startRecording();
         // Android's fixture takes a push a tap opens, with no Firebase; a simulator's code an alert in front
@@ -479,6 +480,7 @@ describe.each(kinds)('a flow recorded in a window on $name', ({ name, serial, de
             : { type: 'alert', title: 'Order 42' },
         );
         await until('the push written', written(/^push /));
+        turned = true;
         w.poke({ button: 'rotateLeft' });
         await until('the turn written', written(/^setting orientation landscape/));
         w.poke({ button: 'rotateRight' });
@@ -489,7 +491,10 @@ describe.each(kinds)('a flow recorded in a window on $name', ({ name, serial, de
         await until('the drag written', written(/^drag /));
         file = await w.stopRecording();
       } finally {
-        await w.close();
+        // a device left on its side fails the suites after this one, and a window's close turns nothing back; one never
+        // turned is let be, as a turn back would start a simulator's runner and hold an Android device's rotation
+        if (turned) await d.setOrientation(0).finally(() => w.close());
+        else await w.close();
       }
       const text = readFileSync(file, 'utf8');
       console.log(`${name}, load ${load()}:\n${text}`);
