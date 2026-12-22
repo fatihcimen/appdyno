@@ -90,11 +90,21 @@ const windowSuites = () =>
     .filter((f) => OPENS_WINDOW.test(readFileSync(join(SUITES, f), 'utf8')))
     .map((f) => f.replace(/\.test\.ts$/, ''));
 
+/**
+ * Within its part a sweep runs a suite by its file's name, but these two. mac-use keeps every core but two busy while
+ * it runs, and a measure after it would wait out the load it leaves: it is the last of the measures. hub-switch waits
+ * for a quiet Mac before it times a choice, and waited some 5 minutes for one after driving's reboots: it is the first of
+ * the suites that restart a device, which a release's soak runs just before.
+ */
+const LAST_MEASURE = 'mac-use';
+const FIRST_RESTART = 'hub-switch';
+
 /** Where a sweep runs a suite, by its file: the measuring ones, the rest, then the restarting ones. */
 /** @param {string} file */
 const place = (file) => {
   const name = file.replace(/\.test\.ts$/, '');
-  return RESTARTING.includes(name) ? 2 : MEASURING.includes(name) ? 0 : 1;
+  const part = RESTARTING.includes(name) ? 2 : MEASURING.includes(name) ? 0 : 1;
+  return part * 3 + (name === FIRST_RESTART ? 0 : name === LAST_MEASURE ? 2 : 1);
 };
 
 /** @param {string} variable */

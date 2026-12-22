@@ -242,7 +242,7 @@ keep_record() {
 # a release's soak, on the fixture put back as the suites build it: an iPhone has none, and a rerun of another suite none
 release_soak() {
   ((evidence)) && [[ $variable != APPDYNO_IPHONE_UDID ]] && [[ -z $rerun || $rerun == soak ]] || return 0
-  # the suites before it boot a device: half an hour held to a rate starts on a quiet Mac, as a measure does
+  # half an hour held to a rate starts on a quiet Mac, as a measure does
   quiet_host $QUIET_WAIT soak
   case $variable in
     APPDYNO_ANDROID_SERIAL) step soak-fixture install_fixture $all_on ;;
@@ -251,16 +251,24 @@ release_soak() {
   export APPDYNO_SOAK_DEVICE=$all_on APPDYNO_SOAK_OUT=$PWD/.ci/logs/$stamp-soak
   # the library's session with its faults, then one MCP server's with none: each held to its memory and its times
   step soak ran soak device-tests/soak.test.ts device-tests/soak-mcp.test.ts
+  # the soak's alone: the suites that restart a device run after it, as the sweep sets them
+  unset APPDYNO_SOAK_DEVICE APPDYNO_SOAK_OUT
 }
 
-# a sweep's suites, a step each in the order device-suites.mjs gives, then a release's soak. It reads ci.sh's own:
-# suites, measuring, windows, rerun and what release_soak reads. Exit 2, its stopped set and the run failed, where it
-# stopped before its end; 0 where it ran to it, as each step's failure is the run's
+# a sweep's suites, a step each in the order device-suites.mjs gives, and a release's soak before the first that
+# restarts a device: a boot loads this Mac for minutes after it says booted, and the soak's wait for a quiet one waited
+# them out. It reads ci.sh's own: suites, measuring, windows, restarting, rerun and what release_soak reads. Exit 2, its
+# stopped set and the run failed, where it stopped before its end; 0 where it ran to it, as each step's failure is the
+# run's
 sweep() {
-  local file name
+  local file name soaked=0
   for file in $suites; do
     name=${file:t:r:r}
     [[ -n $rerun && $rerun != $name ]] && continue
+    if ((! soaked)) && [[ " $restarting " == *" $name "* ]]; then
+      soaked=1
+      release_soak
+    fi
     # Accessibility taken from the app mid-sweep failed every window suite after it, three sweeps in all: asked again
     # before each, and before its wait for a quiet Mac, as swift loads the Mac too
     if [[ " $windows " == *" $name "* ]] && clicks_refused $name; then
@@ -276,7 +284,7 @@ sweep() {
     step ${file:t:r} ran ${file:t:r} $file
     sweeping=0
   done
-  release_soak
+  ((soaked)) || release_soak
   return 0
 }
 

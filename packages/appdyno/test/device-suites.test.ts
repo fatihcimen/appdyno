@@ -133,6 +133,21 @@ describe('the order of a sweep', () => {
   const place = (name: string) =>
     RESTARTING.includes(name) ? 2 : MEASURING.includes(name) ? 0 : 1;
 
+  it('names to ci.sh each suite that restarts a device, as a release runs its soak before the first of them', () => {
+    const listed = run('restarting');
+    expect(listed.status).toBe(0);
+    const restarting = listed.stdout.trim().split('\n');
+    expect(restarting).toEqual(RESTARTING);
+    expect(restarting).toContain('hub-switch');
+    for (const serial of ['emulator-5612', SIMULATOR, IPHONE]) {
+      const restarts = named(serial).filter((n) => place(n) === 2);
+      expect(
+        restarts.filter((n) => !restarting.includes(n)),
+        serial,
+      ).toEqual([]);
+    }
+  });
+
   it('has the measuring suites first and the ones that restart a device last', () => {
     for (const serial of ['emulator-5612', SIMULATOR, IPHONE]) {
       const places = named(serial).map(place);
@@ -151,6 +166,28 @@ describe('the order of a sweep', () => {
     expect(at(android, 'android')).toBeLessThan(at(android, 'lifecycle'));
     expect(place(must(simulator.at(0), 'its first'))).toBe(0);
     expect(place(must(simulator.at(-1), 'its last'))).toBe(2);
+  });
+
+  it('runs mac-use last of the measures, hub-switch first of those that restart, and each part else by name', () => {
+    const byFile = (names: string[]) =>
+      [...names].sort((a, b) => (`${a}.test.ts` < `${b}.test.ts` ? -1 : 1));
+    const but = (names: string[], one: string) => names.filter((n) => n !== one);
+    for (const serial of ['emulator-5612', SIMULATOR, IPHONE]) {
+      const names = named(serial);
+      const [measures, others, restarts] = [0, 1, 2].map((p) =>
+        names.filter((n) => place(n) === p),
+      );
+      expect(names, serial).toEqual([
+        ...byFile(but(must(measures, 'its measures'), 'mac-use')),
+        ...must(measures, 'its measures').filter((n) => n === 'mac-use'),
+        ...byFile(must(others, 'the rest')),
+        ...must(restarts, 'its restarts').filter((n) => n === 'hub-switch'),
+        ...byFile(but(must(restarts, 'its restarts'), 'hub-switch')),
+      ]);
+    }
+    const simulator = named(SIMULATOR);
+    expect(simulator.filter((n) => place(n) === 0).at(-1)).toBe('mac-use');
+    expect(simulator.find((n) => place(n) === 2)).toBe('hub-switch');
   });
 
   it('names a suite in one list alone, and only suites there are', () => {
