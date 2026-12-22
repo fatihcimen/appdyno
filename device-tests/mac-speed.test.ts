@@ -145,7 +145,7 @@ const load = () => loadavg()[0] ?? 0;
 /**
  * The share of a core this process and every one under it took over `seconds`. Each one's own CPU time is read every
  * 200 ms and the most seen of each kept: a helper that lives less than a sample of `top` is counted, and a reaped one's
- * last row, whose time reads 0, takes nothing back.
+ * last row, whose time reads 0, takes nothing back. A simulator's runner, its xcodebuild, is in the total and said apart.
  */
 async function treeCpu(seconds: number) {
   const clock = (t: string) => t.split(':').reduce((a, v) => a * 60 + Number(v), 0);
@@ -183,10 +183,39 @@ async function treeCpu(seconds: number) {
     .sort((a, b) => b[1] - a[1])
     .slice(0, 3)
     .map(([name, t]) => `${name} ${share(t)}`);
-  return { total: share(Object.values(by).reduce((a, b) => a + b, 0)), most: most3.join(', ') };
+  // ps names one on its way out in brackets
+  const runner = Object.entries(by).reduce(
+    (a, [name, t]) => (/^\(?xcodebuild\)?$/.test(name) ? a + t : a),
+    0,
+  );
+  return {
+    total: share(Object.values(by).reduce((a, b) => a + b, 0)),
+    most: most3.join(', '),
+    xcodebuild: share(runner),
+  };
 }
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const until = untilWithin(60_000);
+/** How long a runner's start is waited out before the hub is counted at rest. */
+const SETTLE_MS = 60_000;
+/** The runner's xcodebuild at rest, % of a core: a start under way takes more. */
+const RUNNER_AT_REST = 1;
+
+/**
+ * A simulator's runner up, by a picture only it takes, and its xcodebuild back at rest: the hub's first reads start it
+ * behind them, and its install is a first use's, which a person meets once. A start under way is waited for; what the
+ * runner still takes after `SETTLE_MS` is counted with the hub, and said.
+ */
+async function runnerSettled() {
+  const sim = new IosSimulatorDevice(UDID);
+  try {
+    await sim.screenshot();
+  } finally {
+    sim.close();
+  }
+  const end = Date.now() + SETTLE_MS;
+  while (Date.now() < end && (await treeCpu(2)).xcodebuild > RUNNER_AT_REST) await pause(1_000);
+}
 const run = promisify(execFile);
 const probeDir = mkdtempSync(join(tmpdir(), 'appdyno-speed-'));
 afterAll(() => rmSync(probeDir, { recursive: true, force: true }));
@@ -412,6 +441,9 @@ describe.runIf(UDID || SERIAL)('the Mac app against its budgets', () => {
       expect(await clicked, 'Tools stands in the room').toBe(true);
       noClickRefused();
       const passes = actionPasses(readProbe(probe));
+      // here, once the passes are read: a person's room opens beside the runner's start too, and only the hub at rest
+      // waits it out
+      if (UDID) await runnerSettled();
       // at rest on a place, and on the device with its Performance pane's readings, every helper of the hub counted
       const onPlace = await treeCpu(REST_SECONDS);
       poke({ id: target });
