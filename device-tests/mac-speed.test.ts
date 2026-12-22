@@ -201,17 +201,37 @@ const until = untilWithin(60_000);
 const SETTLE_MS = 60_000;
 /** The runner's xcodebuild at rest, % of a core: a start under way takes more. */
 const RUNNER_AT_REST = 1;
+/** What the room's case may still do once the runner is up: its settling, two rests, the waits between and the quit. */
+const AFTER_RUNNER_MS = SETTLE_MS + 2 * REST_SECONDS * 1_000 + 25_000;
 
 /**
  * A simulator's runner up, by a picture only it takes, and its xcodebuild back at rest: the hub's first reads start it
- * behind them, and its install is a first use's, which a person meets once. A start under way is waited for; what the
- * runner still takes after `SETTLE_MS` is counted with the hub, and said.
+ * behind them, and its install is a first use's, which a person meets once. A start under way is waited for, until
+ * what is left of the case by `ends` is what must follow it; what the runner still takes after `SETTLE_MS` is counted
+ * with the hub, and said.
  */
-async function runnerSettled() {
+async function runnerSettled(ends: number) {
   const sim = new IosSimulatorDevice(UDID);
+  const upMs = Math.max(ends - AFTER_RUNNER_MS - Date.now(), 0);
+  let timer: NodeJS.Timeout | undefined;
   try {
-    await sim.screenshot();
+    const shot = sim.screenshot();
+    // one that answers after its time is closed with the device: what it says then is no one's
+    shot.catch(() => undefined);
+    await Promise.race([
+      shot,
+      new Promise((_, reject) => {
+        timer = setTimeout(() => {
+          reject(
+            new Error(
+              `the iOS runner on ${UDID} took no picture in ${String(upMs)} ms: its start is stuck, and the hub at rest is timed after it`,
+            ),
+          );
+        }, upMs);
+      }),
+    ]);
   } finally {
+    clearTimeout(timer);
     sim.close();
   }
   const end = Date.now() + SETTLE_MS;
@@ -418,6 +438,8 @@ describe.runIf(UDID || SERIAL)('the Mac app against its budgets', () => {
   }, 300_000);
 
   it("opens a device's room in the hub, then each pane and Tools, with no pass of the main thread past its budget", async (context) => {
+    // the runner's start shares the case's time with what is counted after it
+    const ends = Date.now() + context.task.timeout;
     const { annotate } = context;
     const target = UDID || SERIAL;
     const probe = join(probeDir, 'hub.jsonl');
@@ -464,7 +486,7 @@ describe.runIf(UDID || SERIAL)('the Mac app against its budgets', () => {
       const passes = actionPasses(readProbe(probe));
       // here, once the passes are read: a person's room opens beside the runner's start too, and only the hub at rest
       // waits it out
-      if (UDID) await runnerSettled();
+      if (UDID) await runnerSettled(ends);
       // at rest on a place, and on the device with its Performance pane's readings, every helper of the hub counted
       const onPlace = await treeCpu(REST_SECONDS);
       poke({ id: target });
