@@ -162,6 +162,14 @@ static NSSplitView *_Nullable splitOf(NSView *view) {
 
 @implementation MVWindow (Inspector)
 
+/// Its split moved: the picture's insets follow it a turn later.
+- (void)splitResized:(NSNotification *)note {
+  __weak MVWindow *weak = self;
+  dispatch_async(dispatch_get_main_queue(), ^{
+    [weak layoutPicture];
+  });
+}
+
 /// A window of its own: the device, and the Inspector beside it, closed until asked for.
 - (void)splitAround:(NSView *)root {
   // a window of its own: its ground is its root's to paint again, where a room paints its own
@@ -178,16 +186,9 @@ static NSSplitView *_Nullable splitOf(NSView *view) {
   [split addSplitViewItem:_slot.item];
   _window.contentViewController = split;
   // running on under the Inspector, the stage's frame stays as it is while the Inspector moves: only its insets change, and the
-  // picture must leave them, as nothing may stand over it. The insets follow the split a turn later
-  __weak MVWindow *weak = self;
-  [NSNotificationCenter.defaultCenter addObserverForName:NSSplitViewDidResizeSubviewsNotification
-                                                  object:split.splitView
-                                                   queue:NSOperationQueue.mainQueue
-                                              usingBlock:^(__unused NSNotification *note) {
-                                                dispatch_async(dispatch_get_main_queue(), ^{
-                                                  [weak layoutPicture];
-                                                });
-                                              }];
+  // picture must leave them, as nothing may stand over it. The window itself hears it, and macOS forgets it as the window
+  // is freed: a block heard it before, and the block, never taken away, outlived the window and its split
+  [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(splitResized:) name:NSSplitViewDidResizeSubviewsNotification object:split.splitView];
 }
 
 /// What is read for the Inspector runs while it shows: the slot says when that changed, for this device or by the window's size.
