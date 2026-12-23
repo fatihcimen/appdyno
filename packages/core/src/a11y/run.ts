@@ -51,7 +51,7 @@ export const RunAudit = z.object({
   /** The screen's layout digest: one screen audited at two steps is one screen. */
   screen: z.string(),
   ms: z.number(),
-  /** The gate its step held it to, `certain` where the step names none: none for an audit that fails no step. */
+  /** The gate its step held it to, `all` where the step names none: none for an audit that fails no step. */
   gate: AuditGate.optional(),
   standard: Standard,
   issues: z.array(RunFinding),
