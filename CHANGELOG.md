@@ -7,6 +7,7 @@
 ### Fixed
 
 - `assert` in a flow, and `check_element`, now refuse `equals` without `check=text` or `check=count`. `assert id=result equals="Sent"` only checked that the element was there and passed whatever it read. A flow with such a line now stops at it: add `check=text`.
+- `appdyno perf budget`, and `compare_performance` `budget`, no longer say `PASS` when no rule holds for what was measured. They are `INCONCLUSIVE` and exit 3, as `perf compare` is with nothing to judge by. A rule in `budgets.json` with no `max` or `min`, or of a kind no measure keeps, is refused by its place in the list.
 - `capture_network` `check` with `has` now fails when a kept body or the capture's log cannot be read. The body used to count as empty, so a check that a token is never sent could pass without reading it.
 - Saving a capture as HAR, and a `read` or `check` with `has`, now read the capture's log once, not once for each request. A long capture by the probe or appdyno's proxy no longer slows them down.
 - The hub's sidebar no longer goes back to an older device list when a slow listing ends after a newer one. A device plugged in or made meanwhile stays listed.

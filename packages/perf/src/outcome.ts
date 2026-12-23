@@ -84,9 +84,12 @@ export const judged = (r: KeyReport) => {
     : r.comparisons;
 };
 
-/** A key with numbers and neither a baseline nor a budget was judged by nothing: that is no pass either. */
+/**
+ * A key with numbers and neither a baseline nor a budget was judged by nothing: that is no pass either, nor is a check
+ * of budgets that held none of them to a limit.
+ */
 export const unjudged = (r: KeyReport) =>
-  !r.baselined && r.budgets.length === 0 && r.comparisons.length > 0;
+  !!r.unheld || (!r.baselined && r.budgets.length === 0 && r.comparisons.length > 0);
 
 /** How a baseline is kept, by the tool and at a terminal: a hint goes to an agent and to a person alike. */
 export const KEEP_BASELINE = 'compare_performance baseline, or appdyno perf baseline';
@@ -95,6 +98,12 @@ export const NEW_BASELINE =
   'compare_performance baseline with replace, or appdyno perf baseline --replace';
 
 export const NO_BASELINE = `no baseline and no budget, so nothing judged it: keep one with ${KEEP_BASELINE}`;
+
+const NO_BUDGET =
+  'no rule in budgets.json holds for its numbers, so nothing was checked: set one with compare_performance budget, or appdyno perf budget --kind K --max N';
+
+/** What a key that nothing judged lacks. */
+export const whyUnjudged = (r: KeyReport) => (r.unheld ? NO_BUDGET : NO_BASELINE);
 
 /** What the gate says of a key: the most severe thing any of its numbers, its budgets or its lack of both says. */
 export function statusOf(r: KeyReport): GateStatus {
@@ -145,7 +154,7 @@ export function reasonsOf(reports: KeyReport[]): string[] {
           ]
         : []),
       ...(unjudged(r)
-        ? [{ status: 'no-baseline' as const, text: `${where}: ${NO_BASELINE}` }]
+        ? [{ status: 'no-baseline' as const, text: `${where}: ${whyUnjudged(r)}` }]
         : []),
     ];
   });

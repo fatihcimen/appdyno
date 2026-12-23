@@ -6,7 +6,7 @@ import { COMPILE_MODES } from '@appdyno/core';
 import { z } from 'zod';
 import type { GateAnswer, Reference } from './answer.js';
 import type { Baseline, BudgetRule } from './compare.js';
-import { keyName, type MeasureId, type PerfRecord } from './record.js';
+import { isKind, keyName, type MeasureId, type PerfRecord } from './record.js';
 
 export const newId = (prefix: string) => `${prefix}-${randomBytes(4).toString('hex')}`;
 
@@ -199,6 +199,15 @@ export async function loadAnswer(dir: string, k: RunKey): Promise<GateAnswer | u
   return existsSync(file) ? (JSON.parse(await readFile(file, 'utf8')) as GateAnswer) : undefined;
 }
 
+/** Why a rule written by hand would hold for every run, if it would. */
+function badRule({ kind, max, min }: { kind: string; max?: unknown; min?: unknown }) {
+  if (!isKind(kind)) return `: no kind ${kind}`;
+  const limits = [max, min].filter((v) => v !== undefined);
+  return limits.length > 0 && limits.every((v) => typeof v === 'number')
+    ? undefined
+    : `, ${kind}: needs "max" or "min", a number`;
+}
+
 /** A project's limits: `budgets.json`, a list of rules; none is fine. */
 export async function loadBudgets(projectDir: string): Promise<BudgetRule[]> {
   const file = join(projectDir, 'budgets.json');
@@ -209,6 +218,10 @@ export async function loadBudgets(projectDir: string): Promise<BudgetRule[]> {
     rules.some((r: { kind?: unknown } | null) => typeof r?.kind !== 'string')
   )
     throw new Error(`${file}: expected a list of rules, each with a "kind"`);
+  for (const [i, rule] of (rules as BudgetRule[]).entries()) {
+    const bad = badRule(rule);
+    if (bad) throw new Error(`${file}: rule ${i + 1}${bad}`);
+  }
   return rules as BudgetRule[];
 }
 

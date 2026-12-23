@@ -387,7 +387,7 @@ export function perfCompareOp(ctx: ServerContext, runner: FlowRunner) {
       }
       const rules = await loadBudgets(project);
       const kinds = new Set<string>();
-      const reports: KeyReport[] = await Promise.all(
+      const judged: KeyReport[] = await Promise.all(
         keys.map(async (k) => {
           const r = reportKey(
             k,
@@ -396,9 +396,13 @@ export function perfCompareOp(ctx: ServerContext, runner: FlowRunner) {
             rules,
           );
           for (const c of r.comparisons) kinds.add(c.kind);
-          return action === 'budget' ? { ...r, comparisons: [] } : r;
+          return r;
         }),
       );
+      // budgets alone: with no rule for any of what was measured, nothing was checked, and that is no pass
+      const unheld = judged.every((r) => r.budgets.length === 0) && { unheld: true as const };
+      const reports =
+        action === 'budget' ? judged.map((r) => ({ ...r, comparisons: [], ...unheld })) : judged;
       const code = exitCode(reports);
       const said = {
         failed: code !== 0,
