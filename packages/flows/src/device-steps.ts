@@ -94,7 +94,7 @@ export const AUDIT_GATES = ['certain', 'likely', 'all'];
  * What a team accepted is kept in its baseline file, and `gate=` narrows a step. A recording writes it, so that its
  * count stays the count of the gate it was made with.
  */
-export const AUDIT_GATE = 'all';
+export const AUDIT_GATE = 'all' as const;
 
 const whole = (v: unknown) => typeof v === 'number' && Number.isInteger(v) && v >= 0;
 

@@ -12,7 +12,7 @@ import {
   type RunAudit,
   type Swept,
 } from '@appdyno/core';
-import { stepsInOrder, type Flow, type FlowStep, type RunResult } from '@appdyno/flows';
+import { AUDIT_GATE, stepsInOrder, type Flow, type FlowStep, type RunResult } from '@appdyno/flows';
 import type { AuditType, Standard, SweepVariant } from '@appdyno/protocol';
 import { keptAsIs } from '../a11y-sweep.js';
 import { evaluatedOf, lastAudit, OBSERVED_MAX } from '../audit-scan.js';
@@ -66,7 +66,7 @@ function keep(s: Session, st: FlowStep, at: Place, t0: number, after?: number) {
       ...(after !== undefined && { after }),
       screen,
       ms: Date.now() - t0,
-      gate: AuditGate.catch('certain').parse(st.args.gate),
+      gate: AuditGate.catch(AUDIT_GATE).parse(st.args.gate),
     }),
   );
 }

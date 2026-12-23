@@ -225,7 +225,7 @@ describe("a flow's accessibility audits", () => {
     };
     expect(kept.audits.map((a) => [a.line, a.gate, a.sweep?.ran[0]?.setting])).toEqual([
       [3, 'likely', undefined],
-      [4, 'certain', undefined],
+      [4, 'all', undefined],
       // the run again right to left: compared after, and held to no gate
       [3, undefined, 'rtl'],
       [4, undefined, 'rtl'],
