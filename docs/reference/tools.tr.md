@@ -451,7 +451,7 @@ Bir saniyeden uzun süren bir işlemde uygulamanın süreci izlenir ve süreç g
 
 ### Beklemeler ve seçiciler
 
-`check_element`, açıklamasının söylediği gibi, bir çağrıda en fazla 15000 ms bekler; bir argümanın sınırını aşan bir sayı, ipucunda sınırıyla reddedilir. `check` `moves`, öğeyi ya da öğe verilmezse bütün ekranı `timeoutMs` boyunca, verilmezse 2000 ms, izler ve `expect: false` ile yalnızca kıpırdamadığında geçer; `equals`, bir `text` denetiminin beklediği metindir, `expect: false` ise her denetimin tersini ister.
+`check_element`, açıklamasının söylediği gibi, bir çağrıda en fazla 15000 ms bekler; bir argümanın sınırını aşan bir sayı, ipucunda sınırıyla reddedilir. `check` `moves`, öğeyi ya da öğe verilmezse bütün ekranı `timeoutMs` boyunca, verilmezse 2000 ms, izler ve `expect: false` ile yalnızca kıpırdamadığında geçer; `equals`, bir `text` denetiminin beklediği metindir ve başka bir denetimle reddedilir, `expect: false` ise her denetimin tersini ister.
 
 Bir öğenin görünmesini bekleyen bir bekleme, öğe durulmanın sessiz penceresi olan 200 ms'den sonra, önde aynı pencerelerle ve Android'de kayan bir pencere olmadan hâlâ oradaysa geçer: gelmekte ya da gitmekte olan bir ekranın bir karesi hiçbir beklemeyi geçirmez. Duran bir ekranda bu, sessiz pencereyi ve bir bekleme ya da okuma ekler: 2026-11-18'de tek başına bir bekleme, bir API 36 emulator'ünde önce 13 ms sürerken 226 ms, bir iOS 26.5 simulator'ünde önce 20 ms sürerken 251 ms sürdü, host load 10 ile 24 arasındaydı. Öğesinin yerleşmeden gittiğini gören bir bekleme bunu söyler: `it was shown, then the screen changed to "Details"`. İçeriği durmadan kıpırdayan bir ekran, bir banner gibi, öğe kaldıkça yerleşmiş sayılır.
 

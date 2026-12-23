@@ -6,6 +6,7 @@
 
 ### Düzeltilenler
 
+- Bir flow'daki `assert` ve `check_element`, `check=text` ya da `check=count` olmadan verilen `equals`'ı artık reddediyor. `assert id=result equals="Sent"` yalnızca öğenin ekranda olduğuna bakıyor, metni ne olursa olsun geçiyordu. Böyle bir satırı olan flow artık o satırda duruyor: `check=text` ekleyin.
 - `has` ile `capture_network` `check`, kayıtlı bir gövde ya da yakalamanın günlüğü okunamazsa artık başarısız oluyor. Önceden gövde boş sayılıyordu; bir token'ın hiç gönderilmediğini sınayan bir denetim, gövde okunmadan geçebiliyordu.
 - Bir yakalamayı HAR olarak kaydetmek ve `has` ile `read` ya da `check`, yakalamanın günlüğünü artık her istek için değil, bir kez okuyor. Probe ya da appdyno'nun proxy'siyle yapılan uzun bir yakalama bunları artık yavaşlatmıyor.
 - Yavaş bir listeleme yenisinden sonra bittiğinde hub'ın kenar çubuğu artık eski cihaz listesine dönmüyor. Bu arada takılan ya da oluşturulan cihaz listede kalıyor.

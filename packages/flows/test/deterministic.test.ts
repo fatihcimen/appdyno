@@ -125,6 +125,9 @@ describe('the checks a run makes itself', () => {
     no('assert id=row check=count min=1.5', 'min and max are whole numbers');
     no('assert id=row check=count equals=3 expect=false', 'takes no expect');
     no('assert id=row min=1', 'min and max are for check=count');
+    no('assert id=result equals="Sent: Ada"', 'equals is for check=text or check=count');
+    no('assert id=result check=enabled equals=yes', 'equals is for check=text or check=count');
+    expect(parseFlow('assert id=result check=text equals="Sent: Ada"\n').steps).toHaveLength(1);
     no('assert id=row check=count equals=3 timeoutMs=60000', 'timeoutMs is 0 to 15000');
     expect(parseFlow('param N\nassert id=row check=count equals="${N}"\n').steps).toHaveLength(1);
   });

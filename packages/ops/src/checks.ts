@@ -160,6 +160,12 @@ export function checksFor({
 
   /** A check on a fresh read, given `timeoutMs` to come true; a refusal when it does not. */
   const checkNow = async (s: Session, a: Judged & { timeoutMs: number }) => {
+    if (a.equals !== undefined && a.check !== 'text')
+      throw new ToolError(
+        `equals is for check text, and check ${a.check} does not read it`,
+        'INVALID_ARGUMENT',
+        'give check: text with equals, or leave equals out',
+      );
     if (a.check === 'moves') return movesNow(s, a);
     if (!a.ref && !selectorOf(a.selector))
       throw new ToolError(
