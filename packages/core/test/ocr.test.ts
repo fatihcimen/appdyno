@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
   chmodSync,
@@ -15,7 +16,13 @@ import { assert, beforeEach, describe, expect, it, vi } from 'vitest';
 import { onHost } from '@appdyno/testing/fake-host.js';
 import { hostCan } from '../src/host.js';
 import { must } from '../src/must.js';
-import { fastWords, PICTURE_TEXT, readPicture, withPictureText } from '../src/ocr.js';
+import {
+  fastWords,
+  PICTURE_TEXT,
+  pictureReader,
+  readPicture,
+  withPictureText,
+} from '../src/ocr.js';
 
 /** The first use compiles it, on a Mac that may be busy. */
 const COMPILE_MS = 300_000;
@@ -125,6 +132,34 @@ printf '${ACCURATE}' "$3" > "$2/accurate.json"
     expect(existsSync(inFolder('accurate.json'))).toBe(false);
     expect(existsSync(inFolder('picture'))).toBe(false);
   }, 15_000);
+
+  it('leaves nothing waiting once the words are read', async () => {
+    const scan = scanner(0);
+    expect((await readPicture(Buffer.from('a'), scan, 30)).level).toBe('accurate');
+    const waiting = () =>
+      execFileSync('ps', ['-A', '-o', 'args='], { encoding: 'utf8' })
+        .split('\n')
+        .filter((l) => l.includes(scan));
+    await vi.waitFor(() => expect(waiting()).toEqual([]), { timeout: 5_000 });
+  }, 15_000);
+
+  it('are not read again of a picture that has not changed, by the one who read it', async () => {
+    const asked: string[] = [];
+    let level: 'accurate' | 'fast' = 'fast';
+    const read = pictureReader((image) => {
+      asked.push(image.toString());
+      return Promise.resolve({ words: [], level });
+    });
+    // the accurate level's are still to come
+    expect((await read(Buffer.from('a'))).level).toBe('fast');
+    level = 'accurate';
+    expect((await read(Buffer.from('a'))).level).toBe('accurate');
+    await read(Buffer.from('a'));
+    expect(asked).toEqual(['a', 'a']);
+    await read(Buffer.from('b'));
+    await read(Buffer.from('a'));
+    expect(asked).toEqual(['a', 'a', 'b', 'a']);
+  });
 
   it('takes them away unread after a while, with nothing else running', async () => {
     await left(1);
