@@ -1,7 +1,6 @@
 import { type ChildProcess, spawn } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:net';
-import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import {
   type NewDevice,
@@ -14,13 +13,12 @@ import {
   onMac,
   pause,
   run,
-  studioSdk,
 } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import type { Adb } from './adb.js';
+import { avdDir, avdNames, emulatorBin, runningAvds, sdkDir } from './avds.js';
 import {
   apiOfAvd,
-  fetchable,
   fetchedEmulator,
   fetchedSdk,
   fetchImage,
@@ -35,10 +33,7 @@ import { listedImages } from './image-list.js';
 import { sizeOf } from './sizes.js';
 import { ON_DISK } from './settings.js';
 
-export const sdkDir = () => process.env.ANDROID_HOME ?? process.env.ANDROID_SDK_ROOT ?? studioSdk();
-
-/** The AVDs' folder: ANDROID_AVD_HOME, where both `avdmanager` and the emulator look when it is set. */
-export const avdDir = () => process.env.ANDROID_AVD_HOME ?? join(homedir(), '.android/avd');
+export { avdDir, avdNames, emulatorBin, sdkDir } from './avds.js';
 
 /** When an AVD was made, by its folder's birth: undefined where the folder is not there to say. */
 const madeAt = (avd: string) => {
@@ -55,11 +50,6 @@ const END_MS = 5_000;
 
 const AVD_NAME = /^[\w.-]+$/;
 export const avdmanager = () => join(sdkDir(), 'cmdline-tools/latest/bin/avdmanager');
-/** The SDK's emulator, or where it has none, the one appdyno fetched, once there is one. */
-export const emulatorBin = () => {
-  const own = join(sdkDir(), 'emulator/emulator');
-  return existsSync(own) || !existsSync(fetchedEmulator()) ? own : fetchedEmulator();
-};
 /** Of the many profiles `avdmanager` has, what a person making a phone or a tablet would pick. */
 const PROFILE = /^(pixel_|medium_|small_phone)/;
 const profileName = (id: string) =>
@@ -130,29 +120,6 @@ export const defaultArgs = (avd: string, bin = emulatorBin()) => [
   '-no-boot-anim',
   ...guestAngle(bin, avd),
 ];
-
-/** The AVDs the emulator lists, which are those it can start: none yet where it is not here but can be fetched. */
-export const avdNames = () =>
-  new Promise<string[]>((resolve, reject) => {
-    if (!existsSync(emulatorBin()) && fetchable()) {
-      resolve([]);
-      return;
-    }
-    const p = spawn(emulatorBin(), ['-list-avds'], { stdio: ['ignore', 'pipe', 'ignore'] });
-    let out = '';
-    p.stdout.on('data', (b: Buffer) => (out += b.toString()));
-    p.on('error', () =>
-      reject(
-        new DeviceError(
-          'UNSUPPORTED',
-          // which file was missing says nothing a person can act on
-          'the Android emulator is not installed',
-          "Android Studio's SDK Manager installs it, under SDK Tools",
-        ),
-      ),
-    );
-    p.on('close', () => resolve(out.split(/\r?\n/).filter((l) => /^[\w.-]+$/.test(l))));
-  });
 
 /** The system images of the SDK at `sdk`, by the ids avdmanager takes, each with its folder. */
 function imagesIn(sdk: string) {
@@ -313,22 +280,9 @@ export class AndroidEmulators implements VirtualDevices {
     return `rm -r ${avd}.avd ${avd}.ini`;
   }
 
-  private async running() {
-    const avds = new Map<string, string>();
-    for (const d of await this.adb.devices()) {
-      if (!d.serial.startsWith('emulator-')) continue;
-      const name = await this.adb
-        .run(['-s', d.serial, 'emu', 'avd', 'name'], 10_000)
-        .catch(() => '');
-      const avd = name.split(/\r?\n/)[0]?.trim();
-      if (avd) avds.set(d.serial, avd);
-    }
-    return avds;
-  }
-
   async startable(): Promise<Startable[]> {
     const names = await avdNames();
-    const running = await this.running();
+    const running = await runningAvds(this.adb);
     for (const [serial, avd] of running) this.lastSerial.set(avd, serial);
     const withModel = (avd: string) => {
       const model = avdModel(avd);
@@ -433,7 +387,7 @@ export class AndroidEmulators implements VirtualDevices {
     if (starting) return endChild(starting, { graceMs: END_MS, group: true });
     if (!id.startsWith('emulator-')) {
       // a Stop that comes as its start ends names the AVD, which by then runs as a serial: that one is shut down
-      const serial = [...(await this.running())].find(([, avd]) => avd === id)?.[0];
+      const serial = [...(await runningAvds(this.adb))].find(([, avd]) => avd === id)?.[0];
       return serial ? this.shutdown(serial) : undefined;
     }
     await this.adb.exec(id, ON_DISK).catch(() => undefined);
