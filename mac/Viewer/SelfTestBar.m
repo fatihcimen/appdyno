@@ -9,12 +9,6 @@
 #import "WindowParts.h"
 #import "Words.h"
 
-/// The test's own domain, by its process, a file in the temporary folder: two runs at once kept one, the start of one took
-/// away what the other had just kept, and one by its name alone stayed among this Mac's preferences for good.
-static NSString *domain(void) {
-  return [NSTemporaryDirectory() stringByAppendingPathComponent:[NSString stringWithFormat:@"dev.appdyno.selftest.bar.%d", getpid()]];
-}
-
 static NSArray<NSString *> *itemsOf(MVToolbar *bar) {
   return [bar.toolbar.items valueForKey:@"itemIdentifier"];
 }
@@ -244,12 +238,12 @@ static void checkDropRing(void) {
 }
 
 void MVCheckBar(void) {
-  NSUserDefaults *store = [[NSUserDefaults alloc] initWithSuiteName:domain()];
-  [store removePersistentDomainForName:domain()];
+  NSUserDefaults *store = [[NSUserDefaults alloc] initWithSuiteName:MVTestDomain(@"bar")];
+  [store removePersistentDomainForName:MVTestDomain(@"bar")];
   checkNames();
   checkKeptSet(store);
   checkHidden(store);
-  [store removePersistentDomainForName:domain()];
+  [store removePersistentDomainForName:MVTestDomain(@"bar")];
   checkPalette();
   checkMenus();
   checkDropRing();

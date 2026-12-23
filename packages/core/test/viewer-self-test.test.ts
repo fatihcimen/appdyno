@@ -1,6 +1,6 @@
-import { spawn } from 'node:child_process';
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { spawn, spawnSync } from 'node:child_process';
+import { readdirSync, readFileSync, rmSync } from 'node:fs';
+import { userInfo } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { hostCan } from '../src/host.js';
@@ -21,19 +21,35 @@ const WHOLE_MS = 1_800_000;
 const REFUSED_ANSWER =
   "clicks: a click's answer says it was refused, and why, where macOS posts no click of this process, and only there";
 
+/** The self tests started here, each with preferences of its own. */
+let runs = 0;
+
+/**
+ * Takes a run's preferences away, and those of its groups beside them (`MVTestDomain`). By name, as a person's are: by
+ * a path macOS reads one file as this user's and as every user's, and what is taken away comes back from the second.
+ */
+function forget(domain: string): void {
+  const folder = join(userInfo().homedir, 'Library/Preferences');
+  for (const file of readdirSync(folder).filter((f) => f.startsWith(`${domain}.`))) {
+    // the word to macOS first, which keeps the domain in its memory; it leaves an empty file
+    spawnSync('/usr/bin/defaults', ['delete', file.replace(/\.plist$/, '')]);
+    rmSync(join(folder, file), { force: true });
+  }
+}
+
 /** What the self test said, and how it ended where no verdict came: by its silence, its time, a signal or an exit. */
 function selfTest(
   binary: string,
   args: string[],
   env: Record<string, string> = {},
 ): Promise<{ stdout: string; ended: string }> {
-  // its own preferences, in a folder deleted as it ends: macOS keeps a domain by the app's id, so two runs at once read and
-  // took away each other's, and a run kept what it chose for the next
-  const kept = mkdtempSync(join(tmpdir(), 'viewer-self-test-'));
+  // its own preferences, deleted as it ends: macOS keeps a domain by the app's id, so two runs at once read and took away
+  // each other's, and a run kept what it chose for the next
+  const domain = `dev.appdyno.selftest.${String(process.pid)}.${String((runs += 1))}`;
   return new Promise((resolve) => {
     const child = spawn(binary, args, {
       stdio: ['ignore', 'pipe', 'pipe'],
-      env: { ...process.env, APPDYNO_DEFAULTS: join(kept, 'defaults'), ...env },
+      env: { ...process.env, APPDYNO_DEFAULTS: domain, ...env },
     });
     let stdout = '';
     let stderr = '';
@@ -54,7 +70,7 @@ function selfTest(
     child.on('close', (code, signal) => {
       clearTimeout(silent);
       clearTimeout(whole);
-      rmSync(kept, { recursive: true, force: true });
+      forget(domain);
       // past its verdict the lines say which check failed: what stderr held last was AppKit's, and read as the cause
       const verdict = stdout.includes('"selftest":"done"');
       // a line cut as it ended is no line

@@ -1,5 +1,6 @@
 // The self test's own hand: a real click let come through and be handled, the window's events pumped for a while, and
-// a row of a list by a click, each click's window posed as key as a person's click makes it.
+// a row of a list by a click, each click's window posed as key as a person's click makes it. And its own preferences.
+#import "Defaults.h"
 #import "HubParts.h"
 #import "Place.h"
 #import "ProblemReport.h"
@@ -13,6 +14,12 @@
 static const double kClickComesSeconds = 3;
 /// A click of this group of checks that could not be posted.
 static BOOL gRefused;
+
+NSString *MVTestDomain(NSString *group) {
+  // a run started by hand names none, and two at once would take away what the other keeps
+  NSString *run = MVDefaultsAreATest() ? MVDefaultsDomain() : [NSString stringWithFormat:@"dev.appdyno.selftest.%d", getpid()];
+  return [@[run, group] componentsJoinedByString:@"."];
+}
 
 void MVClickRefused(void) {
   gRefused = YES;

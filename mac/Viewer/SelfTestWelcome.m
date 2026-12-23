@@ -284,6 +284,10 @@ static void checkTurkish(void) {
 }
 
 void MVCheckWelcome(NSString *fixtures) {
+  // by a path macOS reads one file as this user's and as every user's: a mark taken away came back from the second, and the
+  // first step stood done in each room after it, on GitHub's Macs alone
+  NSString *kept = [@[MVDefaultsDomain(), MVTestDomain(@"group")] componentsJoinedByString:@", "];
+  MVCheck(@"preferences: a run's go by a name and by no path, so that what is taken away is gone", ![kept containsString:@"/"], kept);
   MVPlaceBehind(YES);
   checkPrimary();
   checkTicks();

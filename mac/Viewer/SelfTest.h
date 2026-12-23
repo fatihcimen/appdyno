@@ -120,7 +120,7 @@ void MVCheckPush(void);
 /// Return begins a line in the Push form's Body and Data, and ⌘Return sends from any field.
 void MVCheckPushLines(void);
 void MVCheckDevice(void);
-@class MVDevicePane, MVHub, MVWindow;
+@class MVDevicePane, MVHub, MVList, MVNetworkPane, MVWindow;
 /// The Device pane's Trust a Certificate: its row, its sheets, its badge.
 void MVCheckCertificate(MVWindow *window, MVDevicePane *pane, NSMutableArray<NSDictionary *> *sent);
 /// The Device pane's fold, filter, queue and presets, on the same pane.
@@ -295,6 +295,8 @@ void MVCheckDataBig(MVWindow *window, MVDataPane *pane);
 /// A query's 5,000 rows shown and scrolled to the last, then their text made Large and Small again: the main thread's
 /// time for each, in ms, and whether each size reached the grid and the files.
 NSDictionary *MVDataGridTimes(MVWindow *window, MVDataPane *pane);
+/// The preferences of a group's own beside the run's, by name, which whoever started the run takes away with them.
+NSString *MVTestDomain(NSString *group);
 /// What a window says to its parent goes to `tap` in place of stdout, until nil; a check's line goes out still.
 void MVTapEmits(void (^_Nullable tap)(NSDictionary *message));
 /// Lets what was sent reach a window kept behind.
@@ -323,7 +325,6 @@ void MVSheetPoseKey(NSWindow *sheet, void (^act)(void));
 MVHub *MVOpenHub(BOOL poses);
 /// Return, as the keyboard sends it, to whatever has the window's keyboard.
 void MVPressReturn(NSWindow *window);
-@class MVHub, MVList;
 /// A real click on the row of that title, for a check that claims it, read by MVCheckRowClick: in a list, or the Network
 /// window's table, which take the same calls. NO where macOS posts no click of this process, and nothing is chosen; NO,
 /// and a failure, where no row has that title.
@@ -338,7 +339,6 @@ void MVChooseRowForSetUp(id list, NSString *title);
 void MVChooseHubRowForSetUp(MVHub *hub, NSString *title);
 /// The hub's window, or the sheet on it, as its parts: each one's words, as a snapshot gives them.
 NSArray<NSDictionary *> *MVHubParts(MVHub *hub);
-@class MVNetworkPane, MVWindow;
 /// The whole of the Network pane's window, its toolbar with it.
 NSView *MVNetworkTop(MVNetworkPane *pane);
 /// The Accessibility pane, shown: its states, its findings and what it asks of the parent, which `sent` holds.
