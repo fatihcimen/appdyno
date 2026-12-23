@@ -7,7 +7,7 @@ import { refused, reply, ToolError } from '../tool.js';
 import type { FlowRunner, ReplayOptions } from './runner.js';
 import { readFlow, stepsOf } from './shared.js';
 import { under } from './test-lanes.js';
-import { contentsOf } from './test-record.js';
+import { clearReports, contentsOf } from './test-record.js';
 import { checkTest, endOf, recordOf, runTests, type TestOptions } from './test-run.js';
 
 /**
@@ -75,6 +75,7 @@ export async function runHeld(
   const log = o.log ?? (() => undefined);
   const dirOf = (serial: string) => safeName(ctx.holdings.nameOf(serial) ?? serial);
   const base = recordOf(ctx, o);
+  clearReports(o.artifacts, o);
   const ends = await onEach(ctx, serials, (serial) =>
     runTests(ctx, runner, {
       ...o,

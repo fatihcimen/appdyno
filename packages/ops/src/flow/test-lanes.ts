@@ -13,7 +13,7 @@ import type { FlowRunner } from './runner.js';
 import { readRun } from './share.js';
 import { readsOf } from './shared.js';
 import { fileRunner } from './test-file.js';
-import { contentsOf, rerunOf } from './test-record.js';
+import { clearReports, contentsOf, rerunOf } from './test-record.js';
 import { planOf } from './test-plan.js';
 import { checkTest, endOf, recordOf, runTests, type TestOptions } from './test-run.js';
 
@@ -243,6 +243,7 @@ export async function runLanes(ctx: ServerContext, runner: FlowRunner, o: LaneRu
   for (const f of existsSync(o.artifacts) ? readdirSync(o.artifacts) : [])
     if (/^(lane-\d+|\.taken|measured)$/.test(f))
       rmSync(join(o.artifacts, f), { recursive: true, force: true });
+  clearReports(o.artifacts, o);
   // the lanes' files, as each lane plans them: the run's part, the measured files left out
   const plan = planOf({ ...o, measureTag: tag, iterations: undefined }, readsOf(ctx, o));
   const host: Host = { start: loadavg()[0] ?? 0, peak: loadavg()[0] ?? 0, lowestMb: freeMb() };

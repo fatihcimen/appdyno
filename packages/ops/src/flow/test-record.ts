@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, realpathSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, realpathSync, rmSync, statSync } from 'node:fs';
 import { arch, loadavg, release } from 'node:os';
 import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import {
@@ -370,6 +370,18 @@ export function saveRecord(dir: string, r: RunRecord) {
   const undecided = undecidedIn(r.cases);
   const whole = { ...kept, ...(undecided.length > 0 && { undecided }) };
   put(join(dir, 'run.json'), `${JSON.stringify(whole, null, 1)}\n`);
+}
+
+/** What a run writes at its end alone, in its folder and where it was told to. */
+const AT_ITS_END = ['verdict.txt', 'junit.xml', 'a11y.json', 'index.html', 'pr.md'];
+
+/**
+ * As a run begins, what an earlier one wrote at its end goes: a run stopped midway writes none of it, and the last one's
+ * PASS would be read as its own. The record stays, as it is what a run of the failed files alone is made from.
+ */
+export function clearReports(dir: string, { junit, sarif, prBody }: RunFiles) {
+  for (const f of [...AT_ITS_END.map((x) => join(dir, x)), junit, sarif, prBody])
+    if (f) rmSync(f, { force: true });
 }
 
 /**

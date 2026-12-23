@@ -6,6 +6,7 @@
 
 ### Düzeltilenler
 
+- Bir test koşusu başlarken önceki koşunun raporlarını klasöründen kaldırıyor: sonuç, JUnit, sayfa, pull request metni ve denetimler. Önceden yarıda kesilen bir koşu, dünkü PASS sonucunu orada bırakıyor, CI da onu bu koşununmuş gibi yüklüyordu.
 - Bir değerin `text`, `id`, `role`, `contains`, `has` alanını ya da bir isteğin adresini boş bıraktığı flow adımı, örneğin tanımlanmamış bir CI gizli değeriyle, artık başarısız oluyor ve değerin adını söylüyor. Önceden adım her şeyde geçiyordu: `assert id=title text="${NAME}"` her başlıkta.
 - `network strict`, altında bir istek başarısız olduğunda artık `wait` adımını ve sayı, pano ya da bildirim denetimini de başarısız sayıyor. Bu dördü hiç bakmıyordu.
 - `assert check=count equals=0`, metinleri okunamayan bir ekranda artık geçmiyor; `check=absent` zaten geçmiyordu.
