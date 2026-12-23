@@ -70,6 +70,17 @@ public func sameField(was: FieldMark, now: FieldMark?) -> Bool {
     return now.frame.intersects(was.frame) || (named && now.label == was.label && now.placeholder == was.placeholder)
 }
 
+/// A tap at a field, sent once: by the synthesizer, and by XCUI only where that took none of it. One the synthesizer
+/// gave no word of may have landed all the same, which the field's focus then says, and a second would be one too many.
+public func tapOnce(synthesized: () throws -> Bool, byXCUI: () -> Void) throws {
+    do {
+        if try synthesized() { return }
+    } catch let error as AgentError where error.code == "TIMEOUT" {
+        return
+    }
+    byXCUI()
+}
+
 /// Whether the field holds the keyboard focus as keys go to it: one that let go of it is tapped once and waited for,
 /// `waitS` at most. XCUI's typing into a field without the focus records a failure that ends the runner's test, and
 /// the synthesizer's keys go to another field or nowhere: a hosted Mac's field lost it before its text was cleared.

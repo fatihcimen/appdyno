@@ -340,6 +340,22 @@ final class ErrorTests: XCTestCase {
         XCTAssertThrowsError(try synthesized(nil, "a tap")) { XCTAssertEqual(($0 as? AgentError)?.code, "TIMEOUT") }
     }
 
+    func testATapAtAFieldGoesOnceAndByXCUIOnlyWhereTheSynthesizerTookNoneOfIt() throws {
+        var byXCUI = 0
+        try tapOnce(synthesized: { try synthesized(true, "a tap") }, byXCUI: { byXCUI += 1 })
+        XCTAssertEqual(byXCUI, 0)
+        // no word of it: it may have landed, which the field's focus says, and a second tap would be one too many
+        try tapOnce(synthesized: { try synthesized(nil, "a tap") }, byXCUI: { byXCUI += 1 })
+        XCTAssertEqual(byXCUI, 0)
+        try tapOnce(synthesized: { try synthesized(false, "a tap") }, byXCUI: { byXCUI += 1 })
+        XCTAssertEqual(byXCUI, 1)
+        // what is no answer of the synthesizer's stays an error
+        XCTAssertThrowsError(try tapOnce(synthesized: { throw AgentError("CANCELLED", "") }, byXCUI: { byXCUI += 1 })) {
+            XCTAssertEqual(($0 as? AgentError)?.code, "CANCELLED")
+        }
+        XCTAssertEqual(byXCUI, 1)
+    }
+
     func testAQuestionXCTestFailedHasNoAnswerAndItsIssueGoesNoFurther() {
         _ = IssueTrap.take()
         var kept = true

@@ -68,6 +68,7 @@ appdyno 1.6.1 makes a check fail where it should: a check of a HAR file counts w
 - A screen that already stood in the direction asked for is no longer listed as changed. Giving a simulator the `orientation` it had left one more thing to put back, in the Device pane and for `restore`.
 - An Android screen a person keeps locked stays upright once appdyno has put a turn back. Where the home screen was in front, as after a flow whose teardown stops the app, Android 14 and later turned the screen to landscape again as the next app opened, though `restore` had read the setting as put back.
 - The buttons at the top of a device's window keep their places as the picture's rate changes. In a narrow window, **Show Performance** came out of the bar's **»** menu and went back as the rate fell under 10 fps and rose again.
+- Typing into a field on iOS no longer runs out of its time where XCTest does not say that the tap on the field is done. The tap is waited for 5 seconds at most, and the field then says whether it took the focus. On a slow Mac the text could fail after 48 seconds.
 - The performance gate says when a small change passed on too few samples or under load.
 - Results in the Performance pane say how many samples a past measure is of and whether its Mac or device was loaded.
 - A fault sweep knows an error screen in Turkish, or by the id of its line or button, and no longer takes words the screen always had for one.
