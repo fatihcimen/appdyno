@@ -2,7 +2,7 @@
 
 [Türkçe](CHANGELOG.tr.md)
 
-## 1.6.1 - 2026-12-23
+## 1.6.1 - 2026-12-24
 
 appdyno 1.6.1 makes a check fail where it should: a check of a HAR file counts what the file holds, a replay refuses a recording it cannot follow, and a test run that did not finish no longer reads as passed. The Network window finds and compares requests in a HAR file or a stopped capture, and the Mac app says more plainly what is open, what it waits for and why something cannot be done.
 
