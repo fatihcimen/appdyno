@@ -191,6 +191,15 @@ class Input(private val automation: Automation) {
         }
     }
 
+    /** A person's finger whose window went before it was lifted, cancelled: an up would tap or drop what it held. */
+    @Synchronized
+    fun cancelLive() {
+        val fingers = liveFingers
+        if (fingers == 0) return
+        liveFingers = 0
+        automation.injectLive(multi(liveDownAt, SystemClock.uptimeMillis(), MotionEvent.ACTION_CANCEL, fingers, liveProps, liveCoords, MotionEvent.FLAG_CANCELED))
+    }
+
     /** A press, with `held` going down before it: a text field selects by the Shift key it saw, not by a flag on the arrow. */
     fun key(code: Int, held: List<Held> = emptyList()) {
         val now = SystemClock.uptimeMillis()

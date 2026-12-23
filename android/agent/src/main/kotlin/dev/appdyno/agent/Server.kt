@@ -25,6 +25,7 @@ class Server(private val opts: Options, private val handlers: Handlers) {
 
     /** The connections that asked for the animations off. */
     private val animationsOff = HashSet<LocalSocket>()
+    private val finger = LiveFinger()
 
     @Volatile
     private var lastActivity = SystemClock.uptimeMillis()
@@ -97,7 +98,9 @@ class Server(private val opts: Options, private val handlers: Handlers) {
 
                         // on this thread, not the work lane: a person's finger and a stream wait for nothing
                         "touch" -> {
-                            handlers.touch(TouchRequest.from(params))
+                            val touch = TouchRequest.from(params)
+                            finger.phase(touch.phase, socket)
+                            handlers.touch(touch)
                             writer.json(resultJson(id, JSONObject()))
                         }
 
@@ -141,6 +144,11 @@ class Server(private val opts: Options, private val handlers: Handlers) {
             jobs.cancelAll()
             // the display and the codec go with the host, however it went
             stream?.let { streams.end(it) }
+            try {
+                if (finger.leftBy(socket)) handlers.cancelTouch()
+            } catch (t: Throwable) {
+                System.err.println("a finger left down was not lifted: $t")
+            }
             try {
                 socket.close()
             } catch (_: Throwable) {

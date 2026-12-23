@@ -138,6 +138,22 @@ describe.runIf(serial)('the agent stream', () => {
     await session.stop('the test ended');
   }, 120_000);
 
+  it('a window that goes with a finger down leaves none on the screen', async () => {
+    // the first is now; one after it is of the last app that did not respond
+    const touched = async () =>
+      !(await adb.exec(serial, 'dumpsys input | grep -m1 TouchStatesByDisplay')).includes(
+        '<no displays',
+      );
+    expect(await touched()).toBe(false);
+    const { session } = start(stream);
+    await session.start();
+    await until('picture', () => session.status.state === 'live');
+    session.send({ kind: 'touch', p: 0, x: 0.5, y: 0.5 });
+    await untilWithin(10_000)('the finger down', touched);
+    await session.stop('the test ended');
+    await untilWithin(10_000)('the finger let go', async () => !(await touched()));
+  }, 120_000);
+
   it('the ladder: an encoder that fails is restarted, and each step is said', async () => {
     const { session } = start(asking({ failFirst: 2 }));
     await session.start();

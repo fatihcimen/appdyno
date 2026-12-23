@@ -39,6 +39,8 @@ class Handlers(private val automation: Automation, private val token: String) {
     /** A person's finger on a mirror's window: one event, now, with no settle. On a connection's thread. */
     fun touch(r: TouchRequest) = input.liveTouch(r.phase, r.x, r.y, r.x2, r.y2)
 
+    fun cancelTouch() = input.cancelLive()
+
     fun ping(): JSONObject {
         val now = java.time.Instant.now()
         return JSONObject()
