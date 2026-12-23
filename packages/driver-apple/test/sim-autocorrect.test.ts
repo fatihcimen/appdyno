@@ -6,7 +6,7 @@ import { SimulatorSettings } from '../src/sim-settings.js';
 const SIM = 'AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE';
 
 /** A simulator's `defaults`, as `simctl spawn` runs it: a key not set is an error to read; `notifyutil` is heard. */
-const simulator = (set: Record<string, string> = {}) => {
+const simulator = (set: Record<string, string> = {}, failing?: string) => {
   const store = new Map(Object.entries(set));
   const told: string[] = [];
   const simctl = {
@@ -16,6 +16,7 @@ const simulator = (set: Record<string, string> = {}) => {
       if (tool !== 'defaults') return Promise.resolve('');
       const at = `${domain} ${key}`;
       if (verb === 'read') {
+        if (failing) return Promise.reject(new Error(failing));
         const v = store.get(at);
         return v === undefined
           ? Promise.reject(new Error('does not exist'))
@@ -50,6 +51,14 @@ describe("a simulator keyboard's corrections", () => {
     expect(await settings.get('autocorrect')).toBe('off');
     await settings.set('autocorrect', 'default');
     expect(store.size).toBe(0);
+  });
+
+  it('takes a read that failed for no answer, and never for a key that is not set, which the put back would delete', async () => {
+    const own = { 'com.apple.keyboard.preferences KeyboardAutocorrection': '1' };
+    const { settings, store } = simulator(own, 'Unable to lookup in current state: Shutting Down');
+    for (const name of ['autocorrect', 'locale', 'reduce_motion', 'reduce_transparency'] as const)
+      await expect(settings.get(name), name).rejects.toThrow('Unable to lookup in current state');
+    expect(Object.fromEntries(store)).toEqual(own);
   });
 
   it('puts back what a person set by hand as it was, and leaves unset what they never set', async () => {
