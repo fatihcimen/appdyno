@@ -146,9 +146,18 @@ static void checkRowsWait(MVApp *app, MVHub *hub) {
     for (int pass = 0; pass < 2000 && ![[pane valueForKey:@"_steps"] integerValue]; pass++) CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.001, false);
     NSInteger steps = [[pane valueForKey:@"_steps"] integerValue];
     BOOL midway = steps == 1 && !MVFindControl(pane, @"sms:send").window;
+    NSDate *left = NSDate.date;
     [hub choose:other];
     MVPump(away);
-    BOOL waited = [[pane valueForKey:@"_steps"] integerValue] == steps && !MVFindControl(pane, @"sms:send").window && (pane.window == nil) == (away > 0.5);
+    // its Inspector goes half a second after it, and a pass each for its panes: on a hosted Mac the moment itself took that
+    // long, and an Inspector gone in its time read as rows that came
+    BOOL due = -left.timeIntervalSinceNow >= 0.5;
+    if (away > 0.5)
+      MVPumpUntil(5, ^BOOL {
+        return pane.window == nil;
+      });
+    BOOL gone = pane.window == nil;
+    BOOL waited = [[pane valueForKey:@"_steps"] integerValue] == steps && !MVFindControl(pane, @"sms:send").window && (away > 0.5 ? gone : !gone || due);
     // what the parent read of it meanwhile
     NSArray *read = @[@{@"name": @"dark_mode",
                         @"value": @"on",
@@ -165,7 +174,7 @@ static void checkRowsWait(MVApp *app, MVHub *hub) {
     NSButton *dark = MVFindControl(pane, @"condition:dark_mode");
     BOOL whole = MVFindControl(pane, @"sms:send").window && dark.window && dark.state == NSControlStateValueOn && [[pane shown:@"dark_mode"] isEqual:@"on"];
     MVCheck([NSString stringWithFormat:@"kept: a device chosen away from as its Device pane's rows come, %@, adds none meanwhile, and chosen again stands with them all, as the device reads", away > 0.5 ? @"past its Inspector's going" : @"for a moment"], midway && waited && whole,
-            [NSString stringWithFormat:@"midway %d (%ld passes), waited %d, whole %d (Send %d, Dark Mode %@), in a window %d", midway, (long)steps, waited, whole, MVFindControl(pane, @"sms:send").window != nil, [pane shown:@"dark_mode"], pane.window != nil]);
+            [NSString stringWithFormat:@"midway %d (%ld passes), waited %d (its Inspector gone %d), whole %d (Send %d, Dark Mode %@), in a window %d", midway, (long)steps, waited, gone, whole, MVFindControl(pane, @"sms:send").window != nil, [pane shown:@"dark_mode"], pane.window != nil]);
   }
 }
 
