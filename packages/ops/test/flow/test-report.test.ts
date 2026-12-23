@@ -67,6 +67,28 @@ describe("a test run's report", () => {
     return { ...r, artifacts, bad, read, kept: `${device.serial}/b-bad.flow` };
   };
 
+  it("takes an earlier run's reports out as it begins, so that one stopped midway leaves none of them for its own", async () => {
+    const artifacts = join(dir, 'artifacts');
+    mkdirSync(artifacts);
+    const [junit, sarif, prBody] = ['ci.xml', 'ci.sarif', 'ci.md'].map((f) => join(dir, f));
+    const reports = [
+      ...['verdict.txt', 'junit.xml', 'index.html', 'pr.md', 'a11y.json'].map((f) =>
+        join(artifacts, f),
+      ),
+      ...[junit, sarif, prBody].map((f) => must(f, 'a file')),
+    ];
+    for (const f of [...reports, join(artifacts, 'mine.txt')]) writeFileSync(f, 'PASS');
+    let left: string[] | undefined;
+    // its first word of a device, before any file runs
+    const log = (line: string) => {
+      if (line === `${device.serial}:`) left ??= reports.filter((f) => existsSync(f));
+    };
+    await run({ log, ...(junit && { junit }), ...(sarif && { sarif }), ...(prBody && { prBody }) });
+    expect(left).toEqual([]);
+    expect(existsSync(join(artifacts, 'mine.txt'))).toBe(true);
+    expect(existsSync(join(artifacts, 'verdict.txt'))).toBe(true);
+  });
+
   it('keeps one record of the run, which says what failed and how to run it alone', async () => {
     const { read, bad, kept, record } = await run();
     const r = RunRecord.parse(JSON.parse(read('run.json')));

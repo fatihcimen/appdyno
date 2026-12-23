@@ -37,6 +37,7 @@ import { planOf, scenariosOf, type RunItem } from './test-plan.js';
 import {
   appFacts,
   changedOn,
+  clearReports,
   contentsOf,
   deviceFacts,
   rerunOf,
@@ -305,6 +306,7 @@ export async function runTests(
   const tool = ctx.options.tool ?? 'appdyno';
   // a functional run keeps a measure off this Mac while it runs, and steps aside before a file while another measures
   const busy = o.iterations ? undefined : functionalRun(tool);
+  clearReports(o.artifacts, o);
   try {
     // a part with no file opens no device
     const asked = files.length === 0 ? [] : o.devices.length > 0 ? o.devices : [undefined];
