@@ -95,6 +95,19 @@ describe('the screen reader and the colour filter on Android', () => {
       'deuteranopia',
     );
     await expect(sight.setFilter('sepia')).rejects.toThrow(/grayscale, protanopia/);
+    // a correction with no name here, as a colour space simulated from Developer options leaves, goes back as it read
+    const other: Record<string, string> = {
+      accessibility_display_daltonizer_enabled: '1',
+      accessibility_display_daltonizer: '2',
+    };
+    const simulated = device(other);
+    const was = await simulated.filter();
+    await simulated.setFilter('grayscale');
+    await simulated.setFilter(was);
+    expect(other).toEqual({
+      accessibility_display_daltonizer_enabled: '1',
+      accessibility_display_daltonizer: '2',
+    });
   });
 });
 

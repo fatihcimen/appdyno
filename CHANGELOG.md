@@ -6,6 +6,7 @@
 
 ### Fixed
 
+- `set_device color_filter` puts back a correction it has no name for, as a colour space simulated from Developer options. The screen stayed grey, and each `restore` failed.
 - A phone listed twice, by its cable and by the name adb found it by on the network, is held as one. A second client could take it by its other name, with no word that another drove it.
 - `--faults` reports a go as `not run` when the app never asked for the endpoint in it, as where it kept the clean go's answer. It said `held` for a fault that never happened.
 - **Failed** with words in the filter finds the failures from the start of a long capture too. It looked for them among the latest 200 requests with those words, and could say "No matching requests."
