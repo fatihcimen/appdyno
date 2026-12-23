@@ -200,14 +200,18 @@ const readsAs = (s: Session, name: SettingName, value?: string, app?: string, un
 const readsAsItWas = (s: Session, name: SettingName, app?: string) =>
   readsAs(s, name, conditions.read(s.device.serial)?.[name]?.was, app);
 
-/** `during` changes a condition for its time and puts it back itself: only a process dying meanwhile leaves it. */
+/**
+ * `during` changes a condition for its time and puts it back itself. A process dying meanwhile leaves it, and so does a
+ * device lost before the put back: it stays written down until the device reads as it was, for `restore` or the
+ * session's end.
+ */
 export async function holdingCondition<T>(s: Session, name: SettingName, during: () => Promise<T>) {
   const settings = s.device.settings;
   const { first } = await s.conditions.run(() => writeDown(s, settings, name));
   try {
     return await during();
   } finally {
-    if (first) await forget(s, name);
+    if (first && (await readsAsItWas(s, name))) await forget(s, name);
   }
 }
 
