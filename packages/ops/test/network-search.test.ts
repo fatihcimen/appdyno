@@ -263,3 +263,20 @@ describe('words of an address as it was shown', () => {
     await expect(gone).rejects.not.toThrow(/s3cr3t/);
   });
 });
+
+describe('an argument of another action', () => {
+  it.each([
+    [{ action: 'read', rules: ['/cart status=500'] }, 'rules, add do not go with read'],
+    [{ action: 'check', rules: ['/cart status=500'] }, 'rules does not go with check'],
+    [{ action: 'start', via: 'probe', throttle: '3g' }, 'throttle does not go with start'],
+    [{ action: 'mock', throttle: '3g' }, 'throttle does not go with mock'],
+    [{ action: 'throttle', rules: ['/cart status=500'] }, 'rules does not go with throttle'],
+  ])('is refused, as nothing would be done with it: %j', async (args, said) => {
+    const { call } = capture('STRAY-1', [post(0, '/cart')], {});
+    const given = said.includes('add') ? { ...args, add: true } : args;
+    await expect(call(given)).rejects.toMatchObject({
+      code: 'INVALID_ARGUMENT',
+      message: said,
+    });
+  });
+});
