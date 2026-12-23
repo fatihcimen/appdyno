@@ -6,6 +6,7 @@
 
 ### Fixed
 
+- On iOS a key or text whose call was cancelled or ran out of time while the app was busy no longer goes out after it. Asked again, a form could be sent twice.
 - On a loaded Mac, a simulator's autocorrection, languages, Reduce Motion or Reduce Transparency that could not be read is said to be so. It was taken for not set, and the put back then deleted a person's own value.
 - After an iPhone's cable was pulled with a network or thermal condition on, its conditions can be read and set again. Each call failed after 5 s until the server was started anew.
 - An iPhone that does not answer a clipboard call ends it with `TIMEOUT` after 60 s, as every other call, and a refusal is said in `devicectl`'s own words. It held that phone's calls without a limit.

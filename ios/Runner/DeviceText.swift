@@ -183,8 +183,9 @@ extension Device {
 
     /// Keys by the synthesizer, which records no failure whatever has the focus. shortcut: with the synthesizer gone
     /// XCUI's typing writes plain text into the test's log and result bundle, and goes only to a field that holds the
-    /// focus, as with none it records a failure that ends the runner's test.
+    /// focus, as with none it records a failure that ends the runner's test. None go once the caller no longer waits.
     private func type(_ text: String, into input: FieldInput, perSecond: UInt64) throws {
+        try input.job.stillWaited(before: "the text was typed")
         if try !EventShim.type(text, orientation: input.turn, perSecond: perSecond) {
             guard holdsFocus(input) else { throw Device.lostFocus }
             input.field.typeText(text)
@@ -264,6 +265,7 @@ extension Device {
         // XCUI's typing with no element reporting the focus records a failure that ends the runner's test
         let noFocus = AgentError("NO_FOCUS", "no text field took the focus", hint: "tap the field first")
         let before = fieldTexts(app)
+        try job.stillWaited(before: "the text was typed")
         if try !EventShim.type(request.text, orientation: orientation) {
             guard app.keyboards.firstMatch.exists, focusedField(app) != nil else { throw noFocus }
             app.typeText(request.text)
@@ -376,6 +378,7 @@ extension Device {
             keyboardUp(app, job: job, tapped: false)
         }
         let focusMs = Int(Date().timeIntervalSince(start) * 1000)
+        try job.stillWaited(before: "the text was typed")
         guard try EventShim.type(request.text, orientation: Device.keysOrientation()) else {
             throw AgentError("UNSUPPORTED", "this Xcode's event synthesizer takes no text")
         }

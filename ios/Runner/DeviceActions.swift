@@ -171,13 +171,13 @@ extension Device {
         }
         let app = front().0
         guard Device.readsKeys else {
-            try send(name, Set(modifiers), in: app)
+            try send(name, Set(modifiers), in: app, job: job)
             return (nil, false)
         }
         // the first read is the one before the key
         var focused: Bool?
         let pressed = try pressSeen(name, Set(modifiers), waitS: Device.echoWaitS, PressProbe(
-            send: { key, held in try self.send(key, held, in: app) },
+            send: { key, held in try self.send(key, held, in: app, job: job) },
             read: {
                 let (field, state) = self.keyState(app)
                 focused = focused ?? field
@@ -201,10 +201,12 @@ extension Device {
     #endif
 
     /// One key: a plain letter or digit as typed text where keys are read back and a field has the focus, Enter, delete
-    /// and tab by XCTest's synthesizer, any other by its keyboard.
-    private func send(_ name: String, _ modifiers: Set<String>, in app: XCUIApplication) throws {
+    /// and tab by XCTest's synthesizer, any other by its keyboard. None goes to a caller that left during a look at the
+    /// focus, which a busy app holds for long: told that it is over, it may press again.
+    private func send(_ name: String, _ modifiers: Set<String>, in app: XCUIApplication, job: Job) throws {
         let flags = modifiers.reduce(into: XCUIElement.KeyModifierFlags()) { $0.formUnion(Device.held[$1] ?? []) }
         let typed = Device.readsKeys && flags.isEmpty && name.count == 1 && focusedField(app) != nil
+        try job.stillWaited(before: "the key")
         if typed, try EventShim.type(name, orientation: Device.keysOrientation()) { return }
         if !flags.isEmpty || name.count == 1
             || ["escape", "space", "arrowUp", "arrowDown", "arrowLeft", "arrowRight"].contains(name) {
@@ -218,6 +220,7 @@ extension Device {
         }
         // nothing takes delete or tab with no field focused and no keyboard up (a hidden code field has the keyboard)
         guard focusedField(app) != nil || app.keyboards.firstMatch.exists else { throw Device.noFocus }
+        try job.stillWaited(before: "the key")
         let text = name == "tab" ? "\t" : XCUIKeyboardKey.delete.rawValue
         if try !EventShim.type(text, orientation: Device.keysOrientation()) { try typeFocused(text, app) }
     }
