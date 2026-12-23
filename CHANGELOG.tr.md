@@ -2,7 +2,7 @@
 
 [English](CHANGELOG.md)
 
-## 1.6.1 - 2026-12-20
+## 1.6.1 - 2026-12-23
 
 appdyno 1.6.1'de denetimler gerektiğinde başarısız oluyor: HAR dosyasının denetimi dosyadaki istekleri doğru sayıyor, replay izleyemeyeceği kaydı reddediyor, yarım kalan bir test çalıştırması geçmiş görünmüyor. Ağ penceresi, bir HAR dosyasındaki ya da durdurulmuş bir yakalamadaki istekleri buluyor ve karşılaştırıyor. Mac uygulaması neyin açık olduğunu, neyi beklediğini ve bir işin neden yapılamadığını daha açık söylüyor.
 
