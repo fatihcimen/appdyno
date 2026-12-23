@@ -69,6 +69,7 @@ appdyno 1.6.1'de denetimler gerektiğinde başarısız oluyor: HAR dosyasının 
 - Dönüşü kilitli bir Android ekranı, appdyno bir döndürmeyi geri aldıktan sonra artık dik kalıyor. Önde ana ekran varken, örneğin teardown adımı uygulamayı durduran bir flow'dan sonra, Android 14 ve sonrası bir sonraki uygulama açılınca ekranı yeniden yatay çeviriyordu; oysa `restore` ayarı geri alınmış okumuştu.
 - Görüntünün hızı değişirken cihaz penceresinin üstündeki düğmeler artık yerinde kalıyor. Dar bir pencerede hız 10 fps'nin altına inip yeniden yükseldikçe **Performansı Göster**, çubuğun **»** menüsünden çıkıp geri giriyordu.
 - iOS'ta bir alana yazarken XCTest alana yapılan dokunmanın bittiğini bildirmezse yazma artık süresini tüketmiyor. Yanıt en çok 5 saniye bekleniyor, ardından alanın odağı alıp almadığına bakılıyor. Yavaş bir Mac'te yazma 48 saniye sonra hata verebiliyordu.
+- Bir cihaza dönüp hemen yeniden ayrıldığınızda, o cihazın Denetçi'si artık sonraki cihaz açılırken sökülmüyor.
 - Performans kapısı, küçük bir değişikliği az örnekle ya da yük altında geçirdiyse bunu satırında yazıyor.
 - Performans panelindeki Sonuçlar, geçmiş bir ölçümün kaç örnekten çıktığını ve Mac'in ya da cihazın o sırada yoğun olup olmadığını yazıyor.
 - Hata taraması, Türkçe bir hata ekranını da tanıyor; satırın ya da düğmenin kimliğinden de anlıyor. Ekranda zaten duran sözcükleri artık hata saymıyor.

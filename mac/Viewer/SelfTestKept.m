@@ -178,6 +178,24 @@ static void checkRowsWait(MVApp *app, MVHub *hub) {
   }
 }
 
+/// A device left, chosen again and left again at once: its Inspector goes half a second after the last time, not as the
+/// wait of the first ends, which is in the passes of the next device's choice.
+static void checkLeftTwice(MVApp *app, MVHub *hub) {
+  MVInspector *inspector = windowOf(app, @"kept-b").inspector;
+  [hub choose:@"kept-b"];
+  MVPump(0.1);
+  [hub choose:@"kept-a"];
+  MVPump(0.3);
+  [hub choose:@"kept-b"];
+  double left = MVNowMs();
+  [hub choose:@"kept-a"];
+  BOOL went = MVPumpUntil(5, ^BOOL {
+    return inspector.window == nil;
+  });
+  double after = MVNowMs() - left;
+  MVCheck(@"kept: a device left, chosen again and left again has its Inspector until half a second after the last", went && after >= 500, [NSString stringWithFormat:@"gone %d, after %.0f ms", went, after]);
+}
+
 /// A device left while its stream opened: it comes kept, and chosen it stands as one kept after it was shown.
 static void checkFromStart(MVApp *app, MVHub *hub) {
   NSView *room = hub.room;
@@ -273,6 +291,7 @@ void MVCheckKept(void) {
   MVCheck(@"kept: chosen again, the window tells the parent its choice and that a picture stands, and nothing else of it",
           chose(said, @"kept-a") && [ofIt containsObject:@"first"] && ![ofIt containsObject:@"closed"] && ![ofIt containsObject:@"lost"], [ofIt componentsJoinedByString:@"|"]);
   checkRowsWait(app, hub);
+  checkLeftTwice(app, hub);
   checkTold(app, hub, said, b);
   checkFromStart(app, hub);
   checkPhone(app, hub, said);
