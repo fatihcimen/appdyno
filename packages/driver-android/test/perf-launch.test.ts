@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { stoppable, type CompileMode } from '@appdyno/core';
+import { stoppable, throwIfCancelled, type CompileMode } from '@appdyno/core';
+import { DeviceError } from '@appdyno/protocol';
 import { fakeTimed } from '@appdyno/testing/fake-time.js';
 import { launch } from '../src/perf/launch.js';
 import type { PerfDevice } from '../src/perf/shared.js';
@@ -113,6 +114,67 @@ describe('launches cancelled', () => {
         stoppable(stop.signal, () => launch(d, 'dev.app', { repeats: 5 })),
       ).rejects.toMatchObject({ code: 'CANCELLED' });
       expect(launched).toBe(2);
+    }),
+  );
+
+  const compiling = (o: { signal: AbortController; reset: () => string }) => {
+    const sent: string[] = [];
+    let launched = 0;
+    const d = {
+      readyToMeasure: () => Promise.resolve(),
+      ensureAwake: () => Promise.resolve({ woke: false, unlocked: false, locked: false }),
+      shell: (command: string) => {
+        throwIfCancelled('the shell');
+        sent.push(command);
+        if (command.includes('resolve-activity')) return Promise.resolve('dev.app/.Main\n');
+        // compiled as it was installed, with its .dm, until the measure compiles it
+        if (command.includes('dumpsys package dexopt'))
+          return Promise.resolve(
+            sent.some((c) => c.includes('compile'))
+              ? '[status=verify] [reason=cmdline]'
+              : '[status=speed-profile] [reason=install-dm]',
+          );
+        if (command.includes('--reset')) return Promise.resolve().then(o.reset);
+        if (!command.includes('am start -W')) return Promise.resolve('');
+        if (++launched === 2) o.signal.abort();
+        return Promise.resolve('LaunchState: COLD\nTotalTime: 400\n');
+      },
+    } as unknown as PerfDevice;
+    const run = () =>
+      stoppable(o.signal.signal, () =>
+        launch(d, 'dev.app', { repeats: 5, compile: 'verify' as CompileMode }),
+      );
+    return { run, sent };
+  };
+
+  it(
+    'leave the app compiled as its install left it, by every step of the reset',
+    fakeTimed(async () => {
+      const { run, sent } = compiling({ signal: new AbortController(), reset: () => 'Success' });
+      await expect(run()).rejects.toMatchObject({ code: 'CANCELLED' });
+      expect(sent.flatMap((c) => /cmd package compile.*/.exec(c)?.[0] ?? [])).toEqual([
+        'cmd package compile -m verify -f dev.app',
+        'cmd package compile --reset dev.app',
+        'cmd package compile -m speed-profile -f dev.app',
+      ]);
+    }),
+  );
+
+  it(
+    'say what the app was left at where the reset could not be made',
+    fakeTimed(async () => {
+      const { run } = compiling({
+        signal: new AbortController(),
+        reset: () => {
+          throw new DeviceError('DEVICE_GONE', 'R58M is gone');
+        },
+      });
+      await expect(run()).rejects.toMatchObject({
+        code: 'DEVICE_GONE',
+        message:
+          'dev.app is left compiled as the measure asked, not as its install left it: R58M is gone',
+        hint: 'adb shell cmd package compile --reset dev.app',
+      });
     }),
   );
 });
