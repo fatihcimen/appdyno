@@ -10,6 +10,7 @@
 - After an iPhone's cable was pulled with a network or thermal condition on, its conditions can be read and set again. Each call failed after 5 s until the server was started anew.
 - An iPhone that does not answer a clipboard call ends it with `TIMEOUT` after 60 s, as every other call, and a refusal is said in `devicectl`'s own words. It held that phone's calls without a limit.
 - An iPhone app started for its log runs after 10 s at the latest, though its log never begins. It could stay frozen on its first picture.
+- An iPhone's live numbers leave no connection to it open where its services cannot be read, `read_logs` with `source: crashes` no longer fails where macOS moves a report away meanwhile, and a foldable simulator whose displays could not be listed is no longer said to have one display.
 - `set_device color_filter` puts back a correction it has no name for, as a colour space simulated from Developer options. The screen stayed grey, and each `restore` failed.
 - `record start` cut short on an Android device, by a cancel or a lost connection, stops what it began. The device went on recording to its limit, half an hour by default, with nothing to stop it by.
 - `measure_performance launch` with `compile`, cancelled, leaves the app compiled as its install left it. Only the first step of the reset was sent; where it cannot be made, the error now says so and gives the command.

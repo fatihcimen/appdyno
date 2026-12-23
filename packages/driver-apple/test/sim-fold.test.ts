@@ -168,6 +168,23 @@ describe("a foldable simulator's fold", () => {
     // asked once: a window reads this row each time its pane shows
     expect(asked).toBe(1);
   });
+
+  it('says devicectl could not tell its displays, never that it has one, and asks again the next time', async () => {
+    let answers: SimDisplay[] = [];
+    const fold = new SimulatorFold(
+      'DUO',
+      () => Promise.resolve(answers),
+      () => Promise.reject(new Error('never sent')),
+    );
+    const refused = {
+      code: 'UNSUPPORTED',
+      message: expect.stringMatching(/^devicectl listed no display/) as unknown,
+    };
+    await expect(fold.get()).rejects.toMatchObject(refused);
+    await expect(fold.set('open')).rejects.toMatchObject(refused);
+    answers = displaysOf(answer(true));
+    expect(await fold.get()).toBe('open');
+  });
 });
 
 describe('the display a foldable simulator shows', () => {

@@ -10,6 +10,7 @@
 - Ağ ya da termal koşul açıkken kablosu çekilen iPhone'un koşulları yeniden okunup ayarlanabiliyor. Önceden sunucu yeniden başlatılana kadar her çağrı 5 saniye sonra başarısız oluyordu.
 - Pano çağrısına yanıt vermeyen iPhone'da çağrı, diğerleri gibi 60 saniye sonra `TIMEOUT` ile bitiyor; ret ise `devicectl`'in kendi sözleriyle söyleniyor. Önceden bu çağrı, telefonun diğer çağrılarını süresiz bekletiyordu.
 - Logu için başlatılan iPhone uygulaması, log hiç başlamasa da en geç 10 saniye sonra çalışıyor. Önceden ilk görüntüsünde donuk kalabiliyordu.
+- iPhone'un servisleri okunamadığında canlı sayılar açık bağlantı bırakmıyor, macOS bir raporu o sırada taşıdığında `source: crashes` ile `read_logs` başarısız olmuyor ve ekranları listelenemeyen katlanabilir simulator'a artık tek ekranlı denmiyor.
 - `set_device color_filter`, adını bilmediği bir düzeltmeyi, örneğin geliştirici seçeneklerinden simüle edilen bir renk uzayını da geri koyuyor. Önceden ekran gri kalıyor, her `restore` başarısız oluyordu.
 - Android'de iptalle ya da kopan bağlantıyla yarıda kalan `record start`, başlattığı kaydı artık durduruyor. Önceden cihaz, durduracak bir yol olmadan sınırına kadar, varsayılan olarak yarım saat kaydetmeyi sürdürüyordu.
 - `compile` ile çalışan `measure_performance launch` iptal edildiğinde uygulamayı kurulumun bıraktığı derleme durumunda bırakıyor. Önceden sıfırlamanın yalnızca ilk adımı gönderiliyordu; artık yapılamadığında hata bunu söylüyor ve komutu veriyor.
