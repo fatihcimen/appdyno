@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import {
+  inCall,
   must,
   joinVideos,
   moveFile,
@@ -67,6 +68,12 @@ export const HOLD_RECORDINGS =
   'n=0; while pgrep -x screenrecord >/dev/null && [ $n -lt 50 ]; do sleep 0.1; n=$((n+1)); done; ' +
   'pgrep -x screenrecord >/dev/null && echo still || echo held';
 
+/** A recording that nobody will ask for, ended and taken off the device: its loop too, where that only begins now. */
+const discard = (dir: string) =>
+  `mkdir -p ${dir} && cd ${dir}; touch stop; n=0; while [ ! -e done ] && [ $n -lt 25 ]; do ` +
+  `p=$(cat pid 2>/dev/null); [ -n "$p" ] && grep -q screenrecord /proc/$p/cmdline 2>/dev/null && kill -INT $p; ` +
+  `sleep 0.2; n=$((n+1)); done; cd /; rm -rf ${dir}`;
+
 /** Every held recording let go, the hole it leaves written down after its last segment. */
 export const FREE_RECORDINGS =
   `for d in ${REMOTE_DIR}/video-*; do [ -e "$d/hold" ] || continue; ` +
@@ -123,15 +130,18 @@ export class AndroidRecorder implements ScreenRecorder {
           madeAt ??= Date.now();
           if (Date.now() - madeAt >= FIRST_FRAME_MS) return { dir, file };
         }
-        if (said.trim() || Date.now() > end) {
-          await this.sh(`rm -rf ${dir}`);
+        if (said.trim() || Date.now() > end)
           throw new DeviceError(
             'UNSUPPORTED',
             `screenrecord did not start: ${said.trim().slice(0, 300) || `no file after ${START_MS} ms`}`,
           );
-        }
         await pause(150);
       }
+    } catch (e) {
+      // nobody holds what a start cut short began: it is stopped, though the call was cancelled, and not left to record
+      // to its limit
+      await inCall({}, () => this.sh(discard(dir))).catch(() => undefined);
+      throw e;
     } finally {
       session.close();
     }

@@ -1,7 +1,7 @@
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { must, readVideo } from '@appdyno/core';
+import { must, readVideo, stoppable, throwIfCancelled } from '@appdyno/core';
 import { fakeVideo } from '@appdyno/testing/fake-video.js';
 import { describe, expect, it, vi } from 'vitest';
 import type { Adb } from '../src/adb.js';
@@ -45,6 +45,32 @@ describe('a recording that starts', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('a recording whose start is cut short', () => {
+  it('is stopped and taken off the device, as nobody holds it to stop it', async () => {
+    const stop = new AbortController();
+    const sent: string[] = [];
+    const r = new AndroidRecorder(
+      {
+        startDetached: () => {
+          stop.abort();
+          return Promise.resolve({ close: () => undefined });
+        },
+        exec: (_serial: string, command: string) => {
+          throwIfCancelled('the command');
+          sent.push(command);
+          return Promise.resolve('');
+        },
+      } as unknown as Adb,
+      'R58M',
+    );
+    await expect(stoppable(stop.signal, () => started(r))).rejects.toMatchObject({
+      code: 'CANCELLED',
+    });
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatch(/video-[0-9a-f]{8}; touch stop; .*rm -rf .*video-[0-9a-f]{8}$/);
   });
 });
 

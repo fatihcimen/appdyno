@@ -7,6 +7,7 @@
 ### Düzeltilenler
 
 - `set_device color_filter`, adını bilmediği bir düzeltmeyi, örneğin geliştirici seçeneklerinden simüle edilen bir renk uzayını da geri koyuyor. Önceden ekran gri kalıyor, her `restore` başarısız oluyordu.
+- Android'de iptalle ya da kopan bağlantıyla yarıda kalan `record start`, başlattığı kaydı artık durduruyor. Önceden cihaz, durduracak bir yol olmadan sınırına kadar, varsayılan olarak yarım saat kaydetmeyi sürdürüyordu.
 - Hem kablosuyla hem de adb'nin onu ağda bulduğu adla iki kez listelenen bir telefon artık tek cihaz olarak ayrılıyor. Önceden ikinci bir istemci, onu başkasının kullandığına dair hiçbir uyarı almadan öteki adıyla alabiliyordu.
 - `--faults`, uygulama o denemede uç noktaya hiç istek yapmadığında, örneğin temiz çalışmanın yanıtını sakladığında, denemeyi artık `not run` olarak bildiriyor. Önceden hiç yaşanmamış bir hata için `held` diyordu.
 - Filtrede sözcük varken **Başarısız**, uzun bir yakalamanın başındaki hataları da buluyor. Önceden bu sözcükleri içeren son 200 istek arasında arıyor, "Eşleşen istek yok." diyebiliyordu.
