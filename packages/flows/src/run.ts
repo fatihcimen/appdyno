@@ -1,5 +1,6 @@
 import { must, type RunAudit } from '@appdyno/core';
 import {
+  emptied,
   fillStep,
   givesOf,
   mapStrings,
@@ -170,6 +171,8 @@ export async function runSteps(
           `no value for ${unfilled.join(', ')}: the step that gives it did not run to its end`,
         );
       const step = fillStep(written, values);
+      const empty = emptied(written, step);
+      if (empty) throw new Error(empty);
       await exec.prepare?.(step);
       await hook?.({ phase: 'before', n, total, step: written });
       progress?.('before');

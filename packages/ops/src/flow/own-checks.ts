@@ -8,6 +8,7 @@ import {
 } from '@appdyno/core';
 import type { BaselineSummary } from '@appdyno/protocol';
 import { AUDIT_GATE, selectorLine, type FlowStep } from '@appdyno/flows';
+import { refuseUnread } from '../checks.js';
 import { notificationsOf } from '../notifications.js';
 import { noApp } from '../policy.js';
 import type { Session } from '../session.js';
@@ -84,7 +85,10 @@ export async function checkHere(
     const { screen } = await s.until((x) => countFits(a, selectIn(x.list, sel).length), ms);
     if (!screen) throw new ToolError('the screen could not be read to count on', 'CHECK_FAILED');
     const hits = selectIn(screen.list, sel);
-    if (countFits(a, hits.length)) return;
+    if (countFits(a, hits.length)) {
+      if (hits.length === 0) refuseUnread(s, selectorLine(sel));
+      return;
+    }
     throw new ToolError(
       clean(
         `${hits.length} elements match ${selectorLine(sel)}, not ${countWanted(a)}${

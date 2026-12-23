@@ -267,7 +267,8 @@ export function flowRunner(
     }
     if (checkedHere(st)) {
       await checkHere(s, st, clean, steps.line);
-      return { actMs: Date.now() - t0 };
+      const failed = await failedSince(s, t0, '', clean, false);
+      return { actMs: Date.now() - t0, ...(failed.length > 0 && { warnings: failed }) };
     }
     const [name, given] = opCall(st, at);
     // in another language, each start of the app is in it
