@@ -6,6 +6,7 @@
 
 ### Düzeltilenler
 
+- `capture_network`; `rules`, `add` ve `throttle` ile hiçbir şey yapmayan bir eylemde bunları artık reddediyor. Önceden `rules` verilen `start`, `capturing…` diyor ama hiçbir şeyi mock'lamıyordu; uygulama gerçek sunucuya karşı test ediliyordu.
 - Bir JSON gövdesinde e-posta adresi ya da kart numarası olan bir anahtar, gövdenin yapısında ve karşılaştırmada artık gizleniyor; `capture_network` yanıtlarında da Mac uygulamasının Network panosunda da. Değerler zaten gizleniyordu.
 - Android'de `appdyno measure`, log akışı kesildiğinde, örneğin kablo çekildiğinde ya da adb sunucusu yeniden başladığında, uygulamanın logunu yeniden izliyor. Önceden log orada sessizce duruyor, sonraki her aralık `errors: 0` diyordu. Log son satırından devam ediyor; eksik satır olabilecek yerde rapor bunu söylüyor.
 - Enerji ölçümü sırasında bağlantısı kopan bir telefon artık "takılı değil" durumunda kalmıyor. Mac, pili eski hâline getirmesi gerektiğini unutuyor, telefon yeniden başlatılana kadar donmuş bir seviye gösteriyordu. Pil artık oturum bitince ya da `set_device restore` ile eski hâline dönüyor.

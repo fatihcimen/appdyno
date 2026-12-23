@@ -50,6 +50,7 @@ import {
   beyond,
   defineOp,
   DESTRUCTIVE,
+  refuseGiven,
   reply,
   textOf,
   ToolError,
@@ -286,6 +287,9 @@ export function networkOps(ctx: ServerContext) {
             'id goes with read: a check looks for a request by contains, method, status and has',
             'INVALID_ARGUMENT',
           );
+        if (action !== 'mock') refuseGiven({ rules, add }, action, 'rules and add go with mock');
+        if (action !== 'throttle')
+          refuseGiven({ throttle }, action, 'throttle goes with the action throttle');
         const setsOnly = () => {
           if (strict !== undefined && !SETS.includes(action))
             throw new ToolError('strict goes with start, mock or throttle', 'INVALID_ARGUMENT');
