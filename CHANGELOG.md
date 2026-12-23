@@ -6,6 +6,7 @@
 
 ### Fixed
 
+- `appdyno run-flow test` exits 1 when the run's verdict is FAIL, as `appdyno test` does. It exited 0, so a script went on past failed flows.
 - A test run takes the reports of the run before it out of its folder as it begins: the verdict, JUnit, the page, the pull request's text and the audits. A run stopped midway left yesterday's PASS there, for a CI job to upload as its own.
 - A flow step that looks for a `text`, `id`, `role`, `contains`, `has` or a request's address left empty by a value, as by a CI secret that is not set, now fails and names the value. The step passed on anything: `assert id=title text="${NAME}"` on any title.
 - `network strict` also fails a `wait`, and a check of a count, the clipboard or a notification, when a request failed under it. These four never looked.
