@@ -111,7 +111,8 @@ export class AndroidSight {
 
   // shortcut: none turns correction off and leaves its number as the last filter set, not as a person had chosen it
   async setFilter(value: string) {
-    const n = DALTONIZER[colorFilterOf(value)];
+    // a number `filter` had no name for goes back as it was read
+    const n = /^daltonizer (\d+)$/.exec(value)?.[1] ?? DALTONIZER[colorFilterOf(value)];
     await this.sh(
       n === undefined
         ? 'settings put secure accessibility_display_daltonizer_enabled 0'
