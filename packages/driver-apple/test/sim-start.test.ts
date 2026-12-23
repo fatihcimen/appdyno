@@ -31,6 +31,18 @@ describe("a simulator's runner, started behind the helper", () => {
     expect(ensure).toHaveBeenCalledTimes(1);
   });
 
+  it('does not start for one who only looks, as a window that shows what is on the screen does', async () => {
+    const read = vi.fn(() => Promise.resolve({ busy: false, copies: false, tree }));
+    const { d } = device({ read, front: () => Promise.resolve(APP) });
+    const ensure = vi.fn(() => new Promise(() => undefined));
+    Object.assign(d, { ensure, helloInfo: { screen: { w: 402, h: 874 } } });
+    await d.tree({ asItIs: true });
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(ensure).not.toHaveBeenCalled();
+    await d.tree();
+    expect(ensure).toHaveBeenCalledTimes(1);
+  });
+
   it('does not start behind a command that ends with its answer, which would wait for it', async () => {
     const read = vi.fn(() => Promise.resolve({ busy: false, copies: false, tree }));
     const d = new IosSimulatorDevice(
