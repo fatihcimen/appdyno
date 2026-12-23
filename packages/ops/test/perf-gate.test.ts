@@ -206,6 +206,24 @@ describe('the gate', () => {
     ).rejects.toThrow('kind, max and min set a budget');
   });
 
+  it('takes a check of budgets that held no number to a limit for no pass, in every format', async () => {
+    const project = fresh();
+    const ops = context({ ms: 900 }, fresh(), project);
+    await ops.launch.handler({ mode: 'cold', repeats: 5 });
+    const check = (format: 'text' | 'json' | 'junit') =>
+      ops.gate.handler({ action: 'budget', format, last: 1 });
+    const none = await check('text');
+    expect(text(none).split('\n')[0]).toMatch(/^INCONCLUSIVE: /);
+    expect(none.data).toMatchObject({ outcome: 'inconclusive', exitCode: 3 });
+    expect(gateJson(await check('json'))).toMatchObject({ failed: true, outcome: 'inconclusive' });
+    // a rule for another scenario holds nothing here
+    const rule = { action: 'budget', format: 'text', last: 1, kind: 'launch.ttid_ms' } as const;
+    await ops.gate.handler({ ...rule, scenario: 'login', max: 2_000 });
+    expect((await check('text')).data.exitCode).toBe(3);
+    await ops.gate.handler({ ...rule, max: 2_000 });
+    expect((await check('text')).data).toMatchObject({ outcome: 'pass', exitCode: 0 });
+  });
+
   it('counts a run once, however often it is asked for', async () => {
     const ops = context({ ms: 500 }, fresh(), fresh());
     const runs = (b: { data: { baselines?: string[] } }) =>

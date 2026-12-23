@@ -17,10 +17,10 @@ import {
   EXIT,
   gateOutcome,
   judged,
-  NO_BASELINE,
   outcomeLine,
   reasonsOf,
   unjudged,
+  whyUnjudged,
   verdictOutcome,
 } from './outcome.js';
 
@@ -33,6 +33,8 @@ export type KeyReport = RunKey & {
   noise: Noise[];
   comparisons: Comparison[];
   budgets: BudgetResult[];
+  /** A check of budgets alone in which no rule held for any number of any key: nothing was checked. */
+  unheld?: true;
   /** Why the steps kept by their place are not judged: they moved since the baseline. */
   stepsChanged?: string;
 };
@@ -135,7 +137,8 @@ export function toText(reports: KeyReport[]): string {
     ...reports
       .filter(unjudged)
       .map(
-        (r) => `the gate could not judge ${r.app} ${r.scenario}: ${NO_BASELINE}, this is no pass`,
+        (r) =>
+          `the gate could not judge ${r.app} ${r.scenario}: ${whyUnjudged(r)}, this is no pass`,
       ),
   ].join('\n');
 }
@@ -187,7 +190,7 @@ export function toJUnit(reports: KeyReport[]): string {
       ),
       ...(unjudged(r)
         ? [
-            `<testcase classname="${name}" name="baseline"><skipped message="${xmlText(`inconclusive: ${NO_BASELINE}`)}"/></testcase>`,
+            `<testcase classname="${name}" name="baseline"><skipped message="${xmlText(`inconclusive: ${whyUnjudged(r)}`)}"/></testcase>`,
           ]
         : []),
       ...(r.stepsChanged
