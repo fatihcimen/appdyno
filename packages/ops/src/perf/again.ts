@@ -29,7 +29,8 @@ const NOT_AGAIN = 'not measured again: more samples decide none of its reasons';
  * it, and while the gate could not decide it for a reason more samples cure, measured again by `go`, as `remeasure`
  * bounds it: each time once this Mac and the device are as quiet as the last go's noise asks, and with the host to
  * itself, and none begun later than this context waits for a host, a minute at least and 10 at most, after the first
- * was judged. A go that `passed` turns down ends it, as `failed`: what it kept is not judged. `last` is the go to show.
+ * was judged. A go that `passed` turns down ends it, as `failed`: what it kept is not judged. One that kept no number
+ * ends it too, as the newest run is then the go's before it. `last` is the go to show.
  */
 export async function judgedAgain<T>(
   ctx: ServerContext,
@@ -44,6 +45,7 @@ export async function judgedAgain<T>(
   let last = o.first;
   let failed: T | undefined;
   let marks = run.flatMap((r) => r.noise);
+  let judgedRun = run[0]?.run;
   const judged: Remeasured = o.passed(o.first)
     ? await remeasure({
         key,
@@ -71,8 +73,10 @@ export async function judgedAgain<T>(
             failed = go;
             return undefined;
           }
-          last = go;
           const kept = await newest();
+          if (kept[0]?.run === judgedRun) return [];
+          judgedRun = kept[0]?.run;
+          last = go;
           marks = kept.flatMap((r) => r.noise);
           return kept;
         },

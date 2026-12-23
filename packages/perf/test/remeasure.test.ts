@@ -225,4 +225,19 @@ describe('deciding on recorded histories', () => {
       'not measured again: 10 minutes passed',
     ]);
   });
+
+  it('ends at a go that kept no number, and says so', async () => {
+    const base = baselineOf(quietAndroid);
+    const key = keyOf(android);
+    const loudRun = slower(at(android, 5), 1_500);
+    const judged = { key, run: loudRun, baseline: base, rules: [], times: 3 };
+    const none = await remeasure({ ...judged, ...goes([[]]) });
+    expect([none.goes, none.says]).toEqual([1, 'measured again: that go kept no number']);
+    const second = goes([slower(at(android, 6), 1_500), []]);
+    const r = await remeasure({ ...judged, ...second });
+    expect([second.measured, r.goes]).toEqual([2, 2]);
+    expect(r.says).toMatch(
+      /^measured again once in 80 s: still few-samples .*; and again: that go kept no number$/,
+    );
+  });
 });
