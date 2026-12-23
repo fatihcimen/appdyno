@@ -1,5 +1,5 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { must } from '@appdyno/core';
 import { latestRuns, runKeys, type Comparison, type PerfRecord } from '@appdyno/perf';
 import { RunRecord } from '@appdyno/flows';
@@ -60,6 +60,26 @@ describe('a journey as a performance scenario', () => {
     const names = device.calls.map((c) => c.name);
     expect(names.filter((n) => n === 'perf.reset')).toHaveLength(15);
     expect(names.filter((n) => n === 'launch')).toHaveLength(6);
+  });
+
+  it.each([
+    ['its warm-up', 1, 1],
+    ['an iteration', 2, 2],
+  ])('ends at a teardown that failed after %s, and says so', async (_, at, launches) => {
+    const { call, device } = phone();
+    const file = flowFile();
+    writeFileSync(join(dirname(file), '_teardown.flow'), 'open_link "app://clean"\n');
+    let cleaned = 0;
+    device.openUrl = () =>
+      ++cleaned === at
+        ? Promise.reject(new Error('basket not emptied'))
+        : Promise.resolve(undefined);
+    const e = await call('run_flow', { action: 'run', file, iterations: 5 }).then(
+      (r) => r.text,
+      (x: unknown) => (x as Error).message,
+    );
+    expect(e).toContain('basket not emptied');
+    expect(device.calls.filter((c) => c.name === 'launch')).toHaveLength(launches);
   });
 
   it('names the step that got slower through the gate, and leaves the others alone', async () => {

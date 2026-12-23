@@ -122,7 +122,8 @@ const medianOf = (held: Map<Kind, Held>, kind: Kind) => {
 /**
  * A flow as a performance scenario: `iterations` times after a first one left out, as a measured launch leaves out its
  * warm-up, a time and what the device reads in a moment for each step, all kept as one run the gate compares. An
- * iteration that fails ends it: what passed before it is kept, and the failure is the answer.
+ * iteration that fails ends it, as does one whose teardown failed: what passed until then is kept, and the failure is
+ * the answer.
  */
 export async function measureJourney(
   ctx: ServerContext,
@@ -150,7 +151,7 @@ export async function measureJourney(
   const { last, failed, gate } = await judgedAgain(ctx, s, key, {
     first,
     go,
-    passed: (g) => g.result.passed,
+    passed: (g) => wentWell(g.result),
     times,
   });
   const shown = failed ?? last;
@@ -164,6 +165,9 @@ export async function measureJourney(
   };
 }
 
+/** A pass that left the app as it found it: what a teardown could not clean up is where the next iteration would start. */
+const wentWell = (r: RunResult) => r.passed && r.teardown?.ok !== false && !r.cleanup?.length;
+
 /** The iterations of one go of `measureJourney`, read and kept. */
 async function measured(
   ctx: ServerContext,
@@ -176,7 +180,7 @@ async function measured(
   runnerOnly(s, 'run_flow measured');
   const { iterations, scenario, ...replay } = o;
   const warmUp = await runner.run(s, flow, file, replay);
-  if (!warmUp.passed) return { result: warmUp };
+  if (!wentWell(warmUp)) return { result: warmUp };
   const app = checkApp(ctx.policy, s.appId ?? '');
   const reader = journeyReader(s);
   let passed = 0;
@@ -204,6 +208,7 @@ async function measured(
         (r) => stepTime(must(flow.steps[r.n - 1], `step ${r.n}`).action, r).throughHost,
       ),
     );
+    if (!wentWell(result)) break;
   }
   if (passed === 0) return { result };
   const ran = (result.passed ? result : warmUp).steps;

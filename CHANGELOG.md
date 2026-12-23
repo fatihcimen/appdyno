@@ -9,6 +9,7 @@
 - A flow step that looks for a `text`, `id`, `role`, `contains`, `has` or a request's address left empty by a value, as by a CI secret that is not set, now fails and names the value. The step passed on anything: `assert id=title text="${NAME}"` on any title.
 - `network strict` also fails a `wait`, and a check of a count, the clipboard or a notification, when a request failed under it. These four never looked.
 - `assert check=count equals=0` no longer passes on a screen whose words could not be read, as `check=absent` never did.
+- A measured flow (`--measure`, `iterations`) stops at the first teardown that fails and reports it. Only the last iteration's was reported, so the others were timed from what it had left behind.
 - `capture_network` refuses `rules`, `add` and `throttle` with an action that does nothing with them. `start` with `rules` answered `capturing…` and mocked nothing, so an app was tested against the real server.
 - A key of a JSON body that is an e-mail address or a card number is now hidden in the body's shape and in a comparison, in `capture_network` answers and in the Mac app's Network pane. Values already were.
 - `appdyno measure` on Android follows the app's log again when its stream ends, as when the cable is pulled or the adb server restarts. The log stopped there without a word, and every later span said `errors: 0`. The log goes on from its last line, and the report says so where lines may be missing.
