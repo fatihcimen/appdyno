@@ -84,27 +84,29 @@ export async function devicectlJson(
     );
     return JSON.parse(stdout) as Record<string, unknown>;
   } catch (e) {
-    const err = e as { stdout?: string; stderr?: string; message: string; killed?: boolean };
-    if (err.killed)
-      throw new DeviceError(
-        'TIMEOUT',
-        `devicectl ${args.slice(0, 3).join(' ')} took over ${timeoutMs} ms`,
-      );
-    const detail = (() => {
-      try {
-        const j = JSON.parse(err.stdout ?? '') as {
-          error?: { userInfo?: { NSLocalizedDescription?: { string?: string } } };
-        };
-        return j.error?.userInfo?.NSLocalizedDescription?.string;
-      } catch {
-        return undefined;
-      }
-    })();
-    throw new DeviceError(
-      'INTERNAL',
-      `devicectl ${args.slice(0, 3).join(' ')}: ${(detail ?? err.stderr ?? err.message).trim().slice(0, 300)}`,
-    );
+    throw failed(e, args, timeoutMs);
   }
+}
+
+/** What a devicectl run failed with, by the words of its JSON, else of its error stream. */
+function failed(e: unknown, args: string[], timeoutMs: number) {
+  const err = e as { stdout?: string; stderr?: string; message: string; killed?: boolean };
+  const asked = `devicectl ${args.slice(0, 3).join(' ')}`;
+  if (err.killed) return new DeviceError('TIMEOUT', `${asked} took over ${timeoutMs} ms`);
+  const detail = (() => {
+    try {
+      const j = JSON.parse(err.stdout ?? '') as {
+        error?: { userInfo?: { NSLocalizedDescription?: { string?: string } } };
+      };
+      return j.error?.userInfo?.NSLocalizedDescription?.string;
+    } catch {
+      return undefined;
+    }
+  })();
+  return new DeviceError(
+    'INTERNAL',
+    `${asked}: ${(detail ?? err.stderr ?? err.message).trim().slice(0, 300)}`,
+  );
 }
 
 /** Xcode's device tool for one phone; JSON results. */
@@ -179,26 +181,28 @@ export class Devicectl {
   }
 
   /** The text on the phone's pasteboard, '' with none. */
-  async readPasteboard() {
-    await devicectlReady();
-    const { stdout } = await this.pasteboard('paste');
+  async readPasteboard(timeoutMs?: number) {
+    const stdout = await this.pasteboard('paste', undefined, timeoutMs);
     // with no text there, the tool says so on the same stream
     return stdout.startsWith('No text content') ? '' : stdout;
   }
 
-  async writePasteboard(text: string) {
-    await devicectlReady();
-    const copying = this.pasteboard('copy');
-    copying.child.stdin?.end(text);
-    await copying;
+  async writePasteboard(text: string, timeoutMs?: number) {
+    await this.pasteboard('copy', text, timeoutMs);
   }
 
-  private pasteboard(action: 'copy' | 'paste') {
+  private async pasteboard(action: 'copy' | 'paste', text?: string, timeoutMs = 60_000) {
     const env = xcodeEnv();
-    return run(
-      ...xcodeTool('devicectl', ['device', 'pasteboard', action, '--device', this.udid], env),
-      { env },
-    );
+    await devicectlReady(env);
+    const args = ['device', 'pasteboard', action, '--device', this.udid];
+    const running = run(...xcodeTool('devicectl', args, env), { env, timeout: timeoutMs });
+    // one that ended before it read its text says why by its own end
+    running.child.stdin?.on('error', () => undefined);
+    if (text !== undefined) running.child.stdin?.end(text);
+    const { stdout } = await running.catch((e: unknown) => {
+      throw failed(e, args, timeoutMs);
+    });
+    return stdout;
   }
 
   /**
