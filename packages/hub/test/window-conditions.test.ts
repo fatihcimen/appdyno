@@ -629,6 +629,8 @@ describe("a window's Device pane", () => {
       expect(noneOfIt("doze is Android's: iOS has none to set")).toBe(true);
       expect(noneOfIt('iOS has no animations setting: use reduce_motion')).toBe(true);
       expect(noneOfIt('a simulator has no telephony: it cannot take a call')).toBe(true);
+      // an Xcode with no word of a simulator's displays says so of each of them, foldable or not
+      expect(noneOfIt('devicectl listed no display of this simulator, so its fold')).toBe(true);
       expect(noneOfIt('a phone has no calls: only an emulator console has')).toBe(false);
       expect(noneOfIt('this device has no TalkBack installed')).toBe(false);
       // an iPhone's Settings app holds these: on the others they are no row
