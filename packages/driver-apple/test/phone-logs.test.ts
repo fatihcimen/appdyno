@@ -11,7 +11,9 @@ const T0 = new Date(2026, 10, 18, 10, 42, 7).getTime();
 const clock = (ms: number) => localTime(ms).slice(11);
 
 /** A phone with its relay: its processes, and each follow it was asked for, which a test feeds lines to. */
-function phone(options: { pids?: number[]; developer?: boolean; refuse?: string } = {}) {
+function phone(
+  options: { pids?: number[]; developer?: boolean; refuse?: string; hangs?: boolean } = {},
+) {
   let pids = options.pids ?? [];
   const order: string[] = [];
   const follows: {
@@ -35,6 +37,7 @@ function phone(options: { pids?: number[]; developer?: boolean; refuse?: string 
     ) => {
       if (options.refuse) return Promise.reject(new Error(options.refuse));
       order.push(`follow ${pid}`);
+      if (options.hangs) return new Promise<() => void>(() => undefined);
       const stop = vi.fn();
       follows.push({
         pid,
@@ -128,6 +131,19 @@ describe("an iPhone's app log, followed from its launch", () => {
 });
 
 describe("reading an iPhone's app log", () => {
+  it('runs a stopped app though its follow never comes back, as with a phone gone off its cable', async () => {
+    vi.useFakeTimers();
+    try {
+      const { logs, order } = phone({ hangs: true });
+      const up = logs.launch(APP);
+      await vi.advanceTimersByTimeAsync(10_000);
+      await up;
+      expect(order).toEqual(['launch stopped', 'follow 100', 'resume 100']);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('waits a second at a first read, and says from when the log is kept', async () => {
     const p = phone({ pids: [7] });
     const began = Date.now();

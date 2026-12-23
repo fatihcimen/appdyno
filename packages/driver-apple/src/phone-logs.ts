@@ -25,6 +25,8 @@ const MOST_BYTES = 8 * 1024 * 1024;
 const KEPT_AFTER = 0.9;
 /** How long a read that begins a follow waits for lines: the relay sends none from before it asks. */
 const FIRST_WAIT_MS = 1_000;
+/** How long a follow may take to begin: an app started stopped for it stands on its first picture until then. */
+const BEGIN_MS = 10_000;
 
 /** As a simulator's compact log names a level. */
 const LETTER: Record<PhoneLogLine['level'], string> = {
@@ -242,13 +244,22 @@ export class PhoneLogs {
     const followed: Followed = { pid, ...(was && { mark: gap(was, pid, at) }) };
     log.followed = followed;
     const owner = log;
+    const begun = stream.log(
+      this.ctl.udid,
+      pid,
+      (l) => this.take(owner, followed, l),
+      (why) => (followed.ended = { at: this.now(), why }),
+    );
+    let timer: NodeJS.Timeout | undefined;
+    const late = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        reject(new Error(`the phone's log did not begin in ${BEGIN_MS / 1000} s`));
+        // one that begins after all is not wanted any more: the next read begins its own
+        void begun.then((stop) => stop()).catch(() => undefined);
+      }, BEGIN_MS);
+    });
     try {
-      followed.stop = await stream.log(
-        this.ctl.udid,
-        pid,
-        (l) => this.take(owner, followed, l),
-        (why) => (followed.ended = { at: this.now(), why }),
-      );
+      followed.stop = await Promise.race([begun, late]).finally(() => clearTimeout(timer));
     } catch (e) {
       followed.ended = { at, why: (e as Error).message };
       throw e;
