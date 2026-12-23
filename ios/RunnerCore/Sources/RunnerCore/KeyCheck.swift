@@ -163,10 +163,12 @@ private func once(_ seen: KeyState, waitS: Double, _ p: PressProbe) throws -> Pr
  * reached no app now and then (⌘A selected nothing, so the delete after it took one letter; a letter after an arrow
  * went nowhere), and watched for the first coming late (`once`). One gone in as its plain key is taken back
  * (`takeBack`) and sent once more. Not seen then, or with the field letting go of the focus, it is said so. A key
- * whose doing cannot be read is sent once.
+ * whose doing cannot be read is sent once. None goes once the caller no longer waits.
  */
 public func pressSeen(_ key: String, _ modifiers: Set<String>, waitS: Double, _ p: PressProbe) throws -> Pressed {
     guard let before = p.read(), let takes = keyTakes(key, modifiers, from: before) else {
+        // a busy app holds that read for long, and a caller told meanwhile that it is over may press again
+        guard !p.over() else { return Pressed(seen: nil, sent: 0) }
         try p.send(key, modifiers)
         return Pressed(seen: nil, sent: 1)
     }

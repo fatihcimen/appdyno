@@ -306,6 +306,16 @@ final class PressSeenTests: XCTestCase {
         XCTAssertEqual(field.sent.count, 1)
     }
 
+    func testNoKeyGoesWhereTheCallerLeftDuringTheReadBeforeIt() {
+        // a busy app holds the read for up to 30 s and then gives none: the caller was told, and may press again
+        let field = KeyField("ab")
+        var left = false
+        let probe = PressProbe(send: field.press, read: { left = true; return nil },
+                               clock: { field.now }, pause: { field.now += $0 }, over: { left })
+        XCTAssertEqual(try pressSeen("enter", [], waitS: 1.5, probe), Pressed(seen: nil, sent: 0))
+        XCTAssertEqual(field.sent, [])
+    }
+
     /// A lock screen's keypad as iOS lays it out, each key labelled as `label` makes it.
     private func keypad(_ label: (Character) -> String = { String($0) }) -> [PadKey] {
         let digits = Array("1234567890").enumerated().map { at, digit in
