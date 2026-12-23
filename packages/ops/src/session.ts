@@ -5,7 +5,7 @@ import {
   opStartedAt,
   pause,
   settleBy,
-  readPicture,
+  pictureReader,
   SLIDE_DROPS_TOUCH,
   TRANSITION_MS,
   waitUntil,
@@ -268,7 +268,7 @@ export class Session {
   /** The level that read such a screen's picture. */
   pictureLevel: PictureWords['level'] | undefined;
   /** Reads a picture's words: a test has its own. */
-  readWords = readPicture;
+  readWords = pictureReader();
 
   /** A tree as a screen, with the words of its picture where it has none of its own. */
   async seen(tree: Tree, again = () => this.device.tree()): Promise<Screen> {

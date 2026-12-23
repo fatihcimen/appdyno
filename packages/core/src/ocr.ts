@@ -22,10 +22,12 @@ const ACCURATE_LIVES_S = 600;
 const KEPT_S = 300;
 /**
  * Run in the folder, with how long the words stay as its first argument and the scan after it: however the scan ends, by
- * itself, by its limit or by a crash, its marks go, and then its words. Nothing is put in the script's own text.
+ * itself, by its limit or by a crash, its marks go, and then its words, once their time is over if no one read them.
+ * Nothing is put in the script's own text.
  */
-const AFTER_SCAN =
-  'umask 077; kept=$1; shift; "$@"; rm -f running picture; sleep "$kept"; rm -f accurate.json';
+const AFTER_SCAN = `umask 077; kept=$1; shift; "$@"; rm -f running picture
+while [ -e accurate.json ] && [ "$kept" -gt 0 ]; do sleep 1; kept=$((kept - 1)); done
+rm -f accurate.json`;
 
 /** A run of words on a picture, in fractions of it from its top left corner. */
 export type PictureText = {
@@ -138,6 +140,21 @@ export async function readPicture(
     if (words) return { words, level: 'accurate' };
   }
   return { words: await fastWords(image, scan), level: 'fast' };
+}
+
+/**
+ * `readPicture` for one who looks again and again: a picture that has not changed keeps the accurate level's words, in
+ * memory alone. Those on disk go once read, and each look at a still game would scan it anew.
+ */
+export function pictureReader(read: (image: Buffer) => Promise<PictureWords> = readPicture) {
+  let last: { key: string; found: PictureWords } | undefined;
+  return async (image: Buffer): Promise<PictureWords> => {
+    const key = createHash('sha256').update(image).digest('hex');
+    if (last?.key === key) return last.found;
+    const found = await read(image);
+    last = found.level === 'accurate' ? { key, found } : undefined;
+    return found;
+  };
 }
 
 /**
