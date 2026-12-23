@@ -21,6 +21,8 @@ import { untilWithin } from './until.js';
 const udid = process.env.APPDYNO_IOS_UDID ?? '';
 const main = join(import.meta.dirname, '../packages/appdyno/dist/main.js');
 const BOOT_MS = 180_000;
+/** A simctl that hangs ends here, not with the sweep. */
+const BOUNDED = { stdio: 'ignore', timeout: BOOT_MS } as const;
 const WINDOW_MS = 120_000;
 const MADE = 'appdyno-hub-made';
 /** Only ours, unless a picture is to show the Mac's whole list: nothing else here is pressed. */
@@ -177,8 +179,7 @@ describe.runIf(udid)('the hub', () => {
       try {
         await until('the new simulator', named, WINDOW_MS);
       } finally {
-        if (named())
-          execFileSync('xcrun', ['simctl', 'delete', MADE], { stdio: 'ignore', timeout: BOOT_MS });
+        if (named()) execFileSync('xcrun', ['simctl', 'delete', MADE], BOUNDED);
       }
       expect(named()).toBe(false);
     },

@@ -42,7 +42,7 @@ const OWN: [string, RegExp][] = [
   ['scripts/readme-pictures.mjs', /^run\('xcrun', \['simctl', 'delete', made\]\);$/],
   [
     'device-tests/hub.test.ts',
-    /^if \(named\(\)\) execFileSync\('xcrun', \['simctl', 'delete', MADE\], \{ stdio: 'ignore' \}\);$/,
+    /^if \(named\(\)\) execFileSync\('xcrun', \['simctl', 'delete', MADE\], BOUNDED\);$/,
   ],
 ];
 
