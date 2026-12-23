@@ -389,6 +389,25 @@ assert id=greeting check=text equals="\${CODE}" timeoutMs=300
       expect(device.calls.filter((c) => c.name === 'launch')).toHaveLength(1);
     });
 
+    it.each([
+      ['assert id=title text="${NAME}"', 'text= is empty, as NAME is'],
+      ['tap id="${NAME}" text="Form"', 'id= is empty, as NAME is'],
+      ['clipboard contains="${NAME}"', 'contains= is empty, as NAME is'],
+      ['request "${NAME}" status=200', 'the address is empty, as NAME is'],
+      ['request "/pay" method="${NAME}"', 'method= is empty, as NAME is'],
+    ])('fails a step that an empty value would make fit anything: %s', async (step, why) => {
+      const file = flowFile(`param NAME\n${step}\n`);
+      const r = await flowsFor(context()).replay(file, { params: { NAME: '' } });
+      expect(r.failure?.message).toBe(`${why}: it would fit anything`);
+      expect(device.calls.filter((c) => c.name === 'act')).toEqual([]);
+    });
+
+    it('types an empty value, which asks for nothing', async () => {
+      const file = flowFile('param NAME\ntap text="Form"\ntype "${NAME}" id=name\n');
+      const r = await flowsFor(context()).replay(file, { params: { NAME: '' } });
+      expect(r.failure).toBeUndefined();
+    });
+
     it('refuses coordinates on a screen of another size, and takes them on their own', async () => {
       const file = flowFile('tap x=500 y=350 screen=720x1280 !coordinates\n');
       const e = await refusal(callerOf(context())('run_flow', { action: 'run', file }));

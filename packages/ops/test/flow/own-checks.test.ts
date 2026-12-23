@@ -12,6 +12,7 @@ import type { AppNotification, Device } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
+import { tree } from '@appdyno/testing/fake-screens.js';
 import { callerOf, CERTAIN_CONTRAST, flowHelpers, SECRET } from './harness.js';
 
 describe('the steps a replay judges', () => {
@@ -78,6 +79,15 @@ describe('the steps a replay judges', () => {
     expect(few.message).toContain('not at least 3');
     const none = await refusal(run(context(), 'assert id=nope check=count min=1 timeoutMs=300'));
     expect(none.message).toContain('0 elements match id=nope, not at least 1');
+  });
+
+  it('passes no count of none on a screen whose words could not be read', async () => {
+    device.fixture = tree([]);
+    const e = await refusal(
+      run(context(), 'assert text="Error" check=count equals=0 timeoutMs=300'),
+    );
+    expect(e.code).toBe('CHECK_FAILED');
+    expect(e.message).toContain('cannot tell that text="Error" is not on the screen');
   });
 
   it('waits for a count to come true, as an assert does', async () => {

@@ -35,6 +35,18 @@ async function held(s: Session, first: Screen, there: (x: Screen) => boolean, en
   return { held: there(now) && same && !now.tree.moving, screen: now };
 }
 
+/**
+ * "Not on the screen", said of a screen whose words come from its picture where that read failed: not known, and no
+ * pass.
+ */
+export function refuseUnread(s: Session, what: string) {
+  if (s.pictureFailed)
+    throw new ToolError(
+      `cannot tell that ${what} is not on the screen: its tree has no words, and its picture could not be read: ${s.pictureFailed}`,
+      'CHECK_FAILED',
+    );
+}
+
 /** A selector that names something: its words, with no key set to nothing. */
 export const selectorOf = (a: SelectorOf | undefined): SelectorOf | undefined =>
   a && (a.text || a.id || a.role)
@@ -146,18 +158,6 @@ export function checksFor({
     return { screen, done: `check passed: ${said}` };
   };
 
-  /**
-   * "Not on the screen", said of a screen whose words come from its picture where that read failed: not known, and
-   * no pass.
-   */
-  const unread = (s: Session, what: string) => {
-    if (s.pictureFailed)
-      throw new ToolError(
-        `cannot tell that ${what} is not on the screen: its tree has no words, and its picture could not be read: ${s.pictureFailed}`,
-        'CHECK_FAILED',
-      );
-  };
-
   /** A check on a fresh read, given `timeoutMs` to come true; a refusal when it does not. */
   const checkNow = async (s: Session, a: Judged & { timeoutMs: number }) => {
     if (a.equals !== undefined && a.check !== 'text')
@@ -183,7 +183,7 @@ export function checksFor({
         v.many ? PICK_ONE : undefined,
       );
     if ((a.check === 'absent') === a.expect && (a.check === 'absent' || a.check === 'exists'))
-      unread(s, a.ref ?? showSelector(selectorOf(a.selector) ?? {}));
+      refuseUnread(s, a.ref ?? showSelector(selectorOf(a.selector) ?? {}));
     return { screen, done: `check passed: ${v.why}` };
   };
 
@@ -221,7 +221,7 @@ export function checksFor({
           'NOT_FOUND',
           UNREAD,
         );
-      if (a.gone && met) unread(s, a.ref ?? showSelector(must(sel, 'a selector')));
+      if (a.gone && met) refuseUnread(s, a.ref ?? showSelector(must(sel, 'a selector')));
       if (!met || a.gone || !hold) return { screen, met, found: found(screen), seen };
       const now = await held(s, screen, (x) => !!found(x), end);
       // at the end of the time one still there counts: a window that never rests is no reason to fail

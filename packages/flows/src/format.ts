@@ -357,6 +357,24 @@ export function mapStrings(st: FlowStep, f: (value: string) => string): FlowStep
 export const fillStep = (st: FlowStep, values: Record<string, string>) =>
   mapStrings(st, (v) => fill(v, values));
 
+/** What a step looks for beside its selector: empty, it is found in anything. */
+const LOOKED_FOR = ['contains', 'has', 'part', 'method'];
+
+/**
+ * Why a step filled as `filled` cannot be carried out: a name left a word of its selector, or of what it looks for,
+ * empty, which asks for nothing, so a check of it would pass on anything and a tap pick by the rest alone.
+ */
+export function emptied(written: FlowStep, filled: FlowStep) {
+  const words = [
+    ...SELECTOR_KEYS.map((k) => [k, written.selector?.[k], filled.selector?.[k]] as const),
+    ...LOOKED_FOR.map((k) => [k, written.args[k], filled.args[k]] as const),
+  ];
+  for (const [key, was, now] of words)
+    if (now === '' && typeof was === 'string' && was !== '')
+      return `${key === 'part' ? 'the address' : `${key}=`} is empty, as ${namesIn(was, written.line).join(' and ')} is: it would fit anything`;
+  return undefined;
+}
+
 /** A name a placeholder may have: `param` and `secret` take only these. */
 export const isName = (name: string) => NAME.test(name);
 

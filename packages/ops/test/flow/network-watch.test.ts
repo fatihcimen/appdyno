@@ -150,12 +150,22 @@ describe('a request that failed under an action', () => {
     afterStrict();
     const looks = await flows.replay(at.flowFile('network strict\nassert text="Ana sayfa"'));
     expect(looks.failure?.message).toBe('network strict: POST api.test/v1/pay 500 (id 1)');
+    // a check the run makes itself, with no tool, is a step as any
+    for (const [i, step] of ['wait 1', 'assert text="Ana sayfa" check=count min=1'].entries()) {
+      at.probe.entries.push(later());
+      afterStrict();
+      const own = await flows.replay(at.flowFile(`network strict\n${step}`));
+      expect([own.failure?.n, own.failure?.message]).toEqual([
+        2,
+        `network strict: POST api.test/v1/pay 500 (id ${i + 2})`,
+      ]);
+    }
     // with strict off the same request is a warning of its step, and the flow passes
     at.probe.entries.push(later());
     afterStrict();
     const lax = await flows.replay(at.flowFile('network strict off\nassert text="Ana sayfa"'));
     expect(lax.passed).toBe(true);
-    expect(lax.steps[1]?.warnings).toEqual(['network: POST api.test/v1/pay 500 (id 2)']);
+    expect(lax.steps[1]?.warnings).toEqual(['network: POST api.test/v1/pay 500 (id 4)']);
   });
 
   it('fails an action under strict when the capture cannot be read, and says so where strict is off', async () => {
