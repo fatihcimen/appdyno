@@ -7,6 +7,7 @@
 ### Düzeltilenler
 
 - `scenario` verilen `measure_performance`, yeni çalıştırma hiç sayı tutmadığında, örneğin her açılış `UNKNOWN` olarak ölçüldüğünde, artık eski bir çalıştırmayı değerlendirmiyor. Önceden dünkü çalıştırma için `the gate: PASS` diyordu. Yeniden ölçülüp sayı tutmayan bir çalıştırma da artık kendisiyle birleştirilmiyor; bu, kararsız bir sonucu gerilemeye çevirebiliyordu.
+- iPhone'da bir uygulamayı durdurma, uygulama hâlâ çalışıyorsa artık nedeniyle reddediliyor. Önceden durduruldu deniyordu; bu yüzden uygulama çalışırken verileri değiştirilebiliyor, zaten açık olan uygulamada soğuk açılış ölçülebiliyordu.
 - Bir flow'daki `assert` ve `check_element`, `check=text` ya da `check=count` olmadan verilen `equals`'ı artık reddediyor. `assert id=result equals="Sent"` yalnızca öğenin ekranda olduğuna bakıyor, metni ne olursa olsun geçiyordu. Böyle bir satırı olan flow artık o satırda duruyor: `check=text` ekleyin.
 - Ölçülenler için geçerli bir kural yoksa `appdyno perf budget` ve `compare_performance` `budget` artık `PASS` demiyor. Karşılaştıracak bir şey bulamayan `perf compare` gibi `INCONCLUSIVE` diyor ve 3 ile çıkıyor. `budgets.json` içinde `max` ya da `min` taşımayan ya da hiçbir ölçümün tutmadığı türden bir kural, listedeki sırasıyla reddediliyor.
 - `has` ile `capture_network` `check`, kayıtlı bir gövde ya da yakalamanın günlüğü okunamazsa artık başarısız oluyor. Önceden gövde boş sayılıyordu; bir token'ın hiç gönderilmediğini sınayan bir denetim, gövde okunmadan geçebiliyordu.

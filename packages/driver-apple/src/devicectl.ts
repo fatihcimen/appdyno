@@ -8,6 +8,9 @@ import { xcodeEnv, xcodeTool, assertBundle, notRunning } from './simctl.js';
 /** An app's own arguments: what starts with a dash is the app's, not this tool's. */
 const andArgs = (args: string[]) => (args.length > 0 ? ['--', ...args] : []);
 
+/** How long an app told to stop has to go. */
+const STOP_MS = 5_000;
+
 const PHONE_UDID = /^[0-9A-F]{8}-[0-9A-F]{16}$|^[0-9a-f]{40}$/;
 
 export const assertPhoneUdid = (u: string) => {
@@ -274,9 +277,14 @@ export class Devicectl {
     await this.json([...args, '--kill']);
   }
 
-  /** Stops the app and waits until it is gone: a launch right after must not bring the dying one forward. */
+  /**
+   * Stops the app and waits until it is gone: a launch right after must not bring the dying one forward. Refused where
+   * it still runs, with what the tool said of it: its data is replaced next, and a cold start timed, as if it had ended.
+   */
   async terminate(bundle: string) {
     const pids = await this.pids(bundle);
+    let why: unknown;
+    const kept = (e: unknown) => void (why = e);
     for (const pid of pids)
       await this.json([
         'device',
@@ -286,11 +294,18 @@ export class Devicectl {
         this.udid,
         '--pid',
         String(pid),
-      ]).catch(() => undefined);
-    const end = Date.now() + 5_000;
-    while (pids.length && Date.now() < end) {
-      const left = await this.pids(bundle).catch(() => [] as number[]);
-      if (!left.some((p) => pids.includes(p))) break;
+      ]).catch(kept);
+    const end = Date.now() + STOP_MS;
+    while (pids.length > 0) {
+      // a look that failed saw nothing: it is no word of the app being gone
+      const left = await this.pids(bundle).catch(kept);
+      if (left && !left.some((p) => pids.includes(p))) return;
+      if (Date.now() >= end)
+        throw new DeviceError(
+          'INTERNAL',
+          `${bundle} still runs${why instanceof Error ? `: ${why.message}` : ` ${STOP_MS / 1_000} s after it was told to stop`}`,
+          'close it on the iPhone, then ask again',
+        );
     }
   }
 }
