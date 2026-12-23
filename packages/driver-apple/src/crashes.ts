@@ -115,9 +115,11 @@ export async function reportsIn(
   }
   const files = names
     .filter((n) => n.endsWith('.ips'))
-    .map((n) => {
+    .flatMap((n) => {
       const file = join(dir, n);
-      return { file, mtime: statSync(file).mtimeMs };
+      // one moved away since the listing is no report to read
+      const mtime = statSync(file, { throwIfNoEntry: false })?.mtimeMs;
+      return mtime === undefined ? [] : [{ file, mtime }];
     })
     // a file is written after its crash and only touched since: one older than `since` holds none newer
     .filter((f) => !q.since || f.mtime >= q.since)

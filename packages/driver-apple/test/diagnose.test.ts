@@ -1,4 +1,11 @@
-import { mkdirSync, mkdtempSync, readdirSync, utimesSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  symlinkSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, assert, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -153,6 +160,9 @@ describe('crash reports', () => {
     expect(named(await simulatorCrashes(UDID, q, dir))).toEqual(['new.ips', 'old.ips']);
     const since = await simulatorCrashes(UDID, { ...q, since: Date.now() - 10_000 }, dir);
     expect(named(since)).toEqual(['new.ips']);
+    expect(await reportsIn(dir, { ...q, limit: 1 })).toHaveLength(1);
+    // one the system moves away between the listing and the look at it, as it does with an old one, is not a failure
+    symlinkSync(join(dir, 'gone.ips'), join(dir, 'moved.ips'));
     expect(await reportsIn(dir, { ...q, limit: 1 })).toHaveLength(1);
     expect((await simulatorCrashes(UDID, q, join(dir, 'none'))).reports).toEqual([]);
   });

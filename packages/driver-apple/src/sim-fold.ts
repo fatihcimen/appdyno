@@ -258,6 +258,11 @@ export class SimulatorFold {
     const displays = this.single ? [] : await this.displays();
     const active = displays.find((d) => d.active);
     this.single ||= displays.length === 1;
+    if (!this.single && !displays.length)
+      throw new DeviceError(
+        'UNSUPPORTED',
+        "devicectl listed no display of this simulator, so its fold pose cannot be told: ask again, and a foldable's needs Xcode 27.1 or later",
+      );
     if (displays.length < 2 || !active) throw new DeviceError('UNSUPPORTED', SIM_CANNOT.fold);
     return active;
   }
