@@ -6,6 +6,7 @@
 
 ### Düzeltilenler
 
+- Filtrede sözcük varken **Başarısız**, uzun bir yakalamanın başındaki hataları da buluyor. Önceden bu sözcükleri içeren son 200 istek arasında arıyor, "Eşleşen istek yok." diyebiliyordu.
 - `appdyno run-flow test`, koşunun sonucu FAIL olduğunda `appdyno test` gibi artık 1 ile çıkıyor. Önceden 0 ile çıkıyor, betikler başarısız flow'ların üzerinden devam ediyordu.
 - Bir test koşusu başlarken önceki koşunun raporlarını klasöründen kaldırıyor: sonuç, JUnit, sayfa, pull request metni ve denetimler. Önceden yarıda kesilen bir koşu, dünkü PASS sonucunu orada bırakıyor, CI da onu bu koşununmuş gibi yüklüyordu.
 - Bir değerin `text`, `id`, `role`, `contains`, `has` alanını ya da bir isteğin adresini boş bıraktığı flow adımı, örneğin tanımlanmamış bir CI gizli değeriyle, artık başarısız oluyor ve değerin adını söylüyor. Önceden adım her şeyde geçiyordu: `assert id=title text="${NAME}"` her başlıkta.
