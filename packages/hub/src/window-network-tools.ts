@@ -104,11 +104,11 @@ const moveFile = (from: string, to: string) => {
 };
 
 /** What a body that is JSON is made of, as an agent's `shape` says it; none of a body that is not. */
-const shapes = (d: NetworkDetail) => {
+const shapes = (d: NetworkDetail, show: (text: string) => string) => {
   const [sent, got] = [jsonOf(d.requestBody), jsonOf(d.responseBody)];
   return {
-    ...(sent && { requestShape: shapeOf(sent.value) }),
-    ...(got && { responseShape: shapeOf(got.value) }),
+    ...(sent && { requestShape: shapeOf(sent.value, show) }),
+    ...(got && { responseShape: shapeOf(got.value, show) }),
   };
 };
 
@@ -166,7 +166,7 @@ const parts = (e: NetworkEntry, d: NetworkDetail | undefined, show: (text: strin
     ...(d.requestImage !== undefined && { requestImage: d.requestImage }),
     ...(d.responseImage !== undefined && { responseImage: d.responseImage }),
     // a JSON body's keys and their types, as `read` `shape` gives an agent them: of the body as it was, with no value
-    ...shapes(d),
+    ...shapes(d, show),
   }),
   // a socket's or a stream's messages, before it ends as after
   ...(d?.messages && {

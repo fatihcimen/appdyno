@@ -6,6 +6,7 @@
 
 ### Düzeltilenler
 
+- Bir JSON gövdesinde e-posta adresi ya da kart numarası olan bir anahtar, gövdenin yapısında ve karşılaştırmada artık gizleniyor; `capture_network` yanıtlarında da Mac uygulamasının Network panosunda da. Değerler zaten gizleniyordu.
 - Android'de `appdyno measure`, log akışı kesildiğinde, örneğin kablo çekildiğinde ya da adb sunucusu yeniden başladığında, uygulamanın logunu yeniden izliyor. Önceden log orada sessizce duruyor, sonraki her aralık `errors: 0` diyordu. Log son satırından devam ediyor; eksik satır olabilecek yerde rapor bunu söylüyor.
 - Enerji ölçümü sırasında bağlantısı kopan bir telefon artık "takılı değil" durumunda kalmıyor. Mac, pili eski hâline getirmesi gerektiğini unutuyor, telefon yeniden başlatılana kadar donmuş bir seviye gösteriyordu. Pil artık oturum bitince ya da `set_device restore` ile eski hâline dönüyor.
 - `capture_network` `check` artık bir isteği, adresinin `read` çağrısında göründüğü hâliyle de buluyor: gizlenen değerin yerinde `•••` ile. Önceden `contains: "/reset?token=•••"` hiçbir şey bulmuyor, `absent: true` da gönderilmiş bir istek için geçiyordu. `has` verilen `read` de böyle bir adresi buluyor.

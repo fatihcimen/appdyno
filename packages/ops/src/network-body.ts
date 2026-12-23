@@ -16,17 +16,20 @@ export const SIDES: readonly Side[] = ['request', 'response'];
 export const isObject = (v: unknown): v is Record<string, unknown> =>
   v !== null && typeof v === 'object' && !Array.isArray(v);
 
+const asItIs: Clean = (text) => text;
+
 /** What several values are, as one: objects by all their keys, one in not all of them marked `?`. */
-function shapeOfAll(values: unknown[]): string {
+function shapeOfAll(values: unknown[], clean: Clean): string {
   if (values.length > 0 && values.every(isObject)) {
     const keys = [...new Set(values.flatMap((v) => Object.keys(v)))];
     const parts = keys.map((k) => {
       const held = values.filter((v) => Object.hasOwn(v, k));
-      return `${k}${held.length < values.length ? '?' : ''}: ${shapeOfAll(held.map((v) => v[k]))}`;
+      const all = held.map((v) => v[k]);
+      return `${clean(k)}${held.length < values.length ? '?' : ''}: ${shapeOfAll(all, clean)}`;
     });
     return `{${parts.join(', ')}}`;
   }
-  const kinds = [...new Set(values.map(shapeOf))];
+  const kinds = [...new Set(values.map((v) => shapeOf(v, clean)))];
   return kinds.length > MAX_KINDS
     ? `${kinds.slice(0, MAX_KINDS).join(' | ')} | …`
     : kinds.join(' | ');
@@ -34,12 +37,13 @@ function shapeOfAll(values: unknown[]): string {
 
 /**
  * What a JSON value is made of and none of what it holds: each key with its type, a list with how many it holds and
- * what they are. A reader that pays for each character learns where a value is before it asks for it.
+ * what they are. A reader that pays for each character learns where a value is before it asks for it. `clean` hides a key
+ * that is a value itself, as in a map keyed by e-mail addresses.
  */
-export function shapeOf(v: unknown): string {
+export function shapeOf(v: unknown, clean = asItIs): string {
   if (v === null) return 'null';
-  if (Array.isArray(v)) return v.length === 0 ? '[]' : `[${v.length} × ${shapeOfAll(v)}]`;
-  return isObject(v) ? shapeOfAll([v]) : typeof v;
+  if (Array.isArray(v)) return v.length === 0 ? '[]' : `[${v.length} × ${shapeOfAll(v, clean)}]`;
+  return isObject(v) ? shapeOfAll([v], clean) : typeof v;
 }
 
 /** A name for one thing and not a kind of thing: a number, a UUID or a long hex, as ids are written. */
@@ -122,15 +126,15 @@ export function valueLine(d: NetworkDetail | undefined, words: string, clean: Cl
   if (!json) return unread(d, side);
   const value = valueAt(json.value, keys);
   return value === undefined
-    ? `the ${side} body has no ${rest}: its shape is ${cut(shapeOf(json.value), MAX_CHARS)}`
+    ? `the ${side} body has no ${rest}: its shape is ${cut(shapeOf(json.value, clean), MAX_CHARS)}`
     : `${side} ${rest}: ${shown(keys.at(-1), value, clean, MAX_CHARS)}`;
 }
 
 /** The shape of each body of a request that is JSON, and of one that is not why. */
-export const shapeLines = (d: NetworkDetail | undefined) =>
+export const shapeLines = (d: NetworkDetail | undefined, clean: Clean) =>
   SIDES.flatMap((side) => {
     const json = jsonOf(bodyOf(d, side));
-    if (json) return [`${side} body shape: ${cut(shapeOf(json.value), MAX_CHARS)}`];
+    if (json) return [`${side} body shape: ${cut(shapeOf(json.value, clean), MAX_CHARS)}`];
     return side === 'request' && d?.requestBody === undefined ? [] : [unread(d, side)];
   });
 
@@ -141,5 +145,5 @@ export const partLines = (
   clean: Clean,
 ) => [
   ...(asked.path === undefined ? [] : [valueLine(d, asked.path, clean)]),
-  ...(asked.shape ? shapeLines(d) : []),
+  ...(asked.shape ? shapeLines(d, clean) : []),
 ];
