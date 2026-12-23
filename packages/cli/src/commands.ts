@@ -279,8 +279,9 @@ export function commandsFor(ops: Record<string, Op>): Record<string, Command> {
           }
           // what an answer gives only as data, the tree of `read-screen --raw`, a command line prints after its text
           if (Array.isArray(data.nodes)) for (const n of data.nodes) io.out(JSON.stringify(n));
-          // a gate says so with its exit code
-          return typeof data.exitCode === 'number' ? data.exitCode : 0;
+          // a gate says so with its exit code, and a test run by its verdict: a job goes on past a 0
+          if (typeof data.exitCode === 'number') return data.exitCode;
+          return data.verdict === 'FAIL' ? 1 : 0;
         } catch (e) {
           if (!(e instanceof ToolError)) throw e;
           io.err(`${e.code}: ${e.message}`);

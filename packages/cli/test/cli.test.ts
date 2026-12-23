@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, existsSync } from 'node:fs';
+import { mkdtempSync, readFileSync, existsSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PassThrough } from 'node:stream';
@@ -62,6 +62,18 @@ describe('commands from the operations', () => {
     expect((await run('manage-app', 'launch')).err.join('')).toMatch(
       /--action: manage_app has no launch: launch_app starts an app, and with restart: true starts it fresh/,
     );
+  });
+
+  it("exits 1 where a test run's verdict is FAIL, and 0 where it passed", async () => {
+    const dir = madeFiles(['good.flow', 'bad.flow']);
+    writeFileSync(join(dir, 'good.flow'), 'app dev.app\nassert text="Form"\n');
+    writeFileSync(join(dir, 'bad.flow'), 'app dev.app\nassert text="Nowhere" timeoutMs=1\n');
+    const test = (file: string) =>
+      run('run-flow', 'test', join(dir, file), '--to', join(dir, 'artifacts'));
+    const good = await test('good.flow');
+    expect([good.code, good.out.join('')]).toEqual([0, expect.stringMatching(/^PASS/)]);
+    const bad = await test('bad.flow');
+    expect([bad.code, bad.out.join('')]).toEqual([1, expect.stringMatching(/^FAIL/)]);
   });
 
   it('has one command per operation, named with dashes', () => {
