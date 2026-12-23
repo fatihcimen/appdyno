@@ -17,7 +17,6 @@ import {
 } from '@appdyno/core';
 import { DEFAULT_TRACE_LIMIT_GB } from '@appdyno/perf';
 import { z } from 'zod';
-import { calledOn, holder } from './claims.js';
 import { endSession, leftHere, sweep, type Taken } from './leftovers.js';
 import { anotherDevice, letGo } from './replaced.js';
 import { inputGuard } from './apps-guard.js';
@@ -277,7 +276,7 @@ export class ServerContext {
     await this.holdings.claim(serial, share);
     const tool = this.options.tool ?? 'appdyno';
     // a holder's first call, once it holds the device: one that never says it made a call keeps none
-    if (this.options.claims) calledOn(serial);
+    if (this.options.claims) this.holdings.called(serial);
     const owner = this.options.storage?.remember ? undefined : thisOwner(tool);
     const s: Session = new Session(
       // a replay, a test run and a survey ask for a session outside any op
@@ -318,7 +317,7 @@ export class ServerContext {
    */
   private async openOn(serial: string): Promise<{ s?: Session; app?: string; anew?: true }> {
     const s = this.sessions.get(serial);
-    if (s && this.options.claims) calledOn(serial);
+    if (s && this.options.claims) this.holdings.called(serial);
     const was = this.identities.get(serial);
     const now = s && (await anotherDevice(s, was));
     if (!s || !now || was === undefined) return { s };
@@ -332,7 +331,7 @@ export class ServerContext {
 
   /** Who holds a device, when this server keeps to claims. */
   heldBy(serial: string) {
-    return this.options.claims ? holder(serial) : undefined;
+    return this.options.claims ? this.holdings.holderOf(serial) : undefined;
   }
 
   /**

@@ -1235,7 +1235,7 @@ Bütün dil bir simulator'unki gibi okunur, `tr_TR (languages tr-TR, en-TR)`; b�
 
 ## Bir cihazı paylaşmak
 
-Bir cihazı yöneten süreç onu tutar: durum klasöründe pid'ini ve başlangıç zamanını taşıyan bir dosya. Ölü bir sahibin talebi geçersizdir. İkinci bir süreç, paylaşmak istemedikçe sahibin pid'i ve adıyla `DEVICE_CLAIMED` olarak reddedilir: `share: true` ile `use_device`, iki komut satırından birinde `--share` ya da `APPDYNO_SHARE=1`.
+Bir cihazı yöneten süreç onu tutar: durum klasöründe pid'ini ve başlangıç zamanını taşıyan bir dosya. Ölü bir sahibin talebi geçersizdir. İkinci bir süreç, paylaşmak istemedikçe sahibin pid'i ve adıyla `DEVICE_CLAIMED` olarak reddedilir: `share: true` ile `use_device`, iki komut satırından birinde `--share` ya da `APPDYNO_SHARE=1`. adb'nin ağda bulduğu adla tutulan bir telefon, kablosundaki seri numarasıyla da tutulmuş sayılır; tersi de geçerlidir. `192.168.1.5:5555` gibi bir adresle ulaşılan telefonun aynı telefon olduğu bilinmez.
 
 Ret ve `list_devices`, tutanın cihazda son çağrısını ne zaman yaptığını söyler; tutan bunu en çok dakikada bir yazar, böylece istemcisi günlerce açık bırakılmış bir sunucu öyle görünür: `held by pid 41022 (appdyno mcp) since 2026-11-14T09:30:00Z, its last call 4 days ago`. 1.3.3'ten önceki bir tutan hiçbirini tutmadı ve hiçbiri söylenmez. Çalışan bir tutan, ne kadar beklerse beklesin cihazı tutar, çünkü bir kişi bir ekranı bir saat okuyabilir: onu durdurun ya da paylaşın. İstemcisi gitmiş bir sunucu, stdin'i kapanınca ya da stdout'u kırılınca kendiliğinden biter: istemcisi gittikten sonra bir yanıt yazan bir sunucu stdin'i okumayı bırakıyor ve öldürülene kadar cihazını tutuyordu. Kitaplığı çağıran bir program gibi bir çağrı yaptığını hiç söylemeyen bir tutan hiçbirini tutmaz.
 

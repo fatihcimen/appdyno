@@ -1235,7 +1235,7 @@ The whole language reads as a simulator's does, `tr_TR (languages tr-TR, en-TR)`
 
 ## Sharing a device
 
-A process that drives a device holds it: a file in the state folder with its pid and start time. A dead owner's claim is free. A second process is refused `DEVICE_CLAIMED`, with the owner's pid and name, unless it asks to share: `use_device` with `share: true`, `--share` on either command line, or `APPDYNO_SHARE=1`.
+A process that drives a device holds it: a file in the state folder with its pid and start time. A dead owner's claim is free. A second process is refused `DEVICE_CLAIMED`, with the owner's pid and name, unless it asks to share: `use_device` with `share: true`, `--share` on either command line, or `APPDYNO_SHARE=1`. A phone held by the name adb found it by on the network is held by its cable's serial too, and the other way round; one reached by an address, as `192.168.1.5:5555`, is not known for the same phone.
 
 The refusal and `list_devices` say when the holder last made a call on the device, which it writes down at most once a minute, so that a server whose client was left open for days shows as one: `held by pid 41022 (appdyno mcp) since 2026-11-14T09:30:00Z, its last call 4 days ago`. A holder before 1.3.3 kept none, and none is said. A live holder keeps the device however long it waits, as a person may read a screen for an hour: stop it, or share. A server whose client has gone ends by itself, as its stdin closes or its stdout breaks: one that wrote an answer after its client had gone stopped reading stdin, and held its device until it was killed. A holder that never says it made a call, as a program that calls the library, keeps none.
 

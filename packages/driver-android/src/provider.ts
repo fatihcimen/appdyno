@@ -268,6 +268,7 @@ export function androidProvider(
       });
     },
     handles: () => true,
+    onCable: cableSerial,
     need: (d) => androidNeed(adb, d),
     guide: androidGuide,
     virtual: new PoolEmulators(adb),

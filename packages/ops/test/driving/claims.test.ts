@@ -9,14 +9,19 @@ import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { connect } from './shared.js';
 
 describe('device claims', () => {
-  const claimOf = (pid: number, tool = 'other agent', lastCall?: string) => {
+  const claimOf = (
+    pid: number,
+    tool = 'other agent',
+    lastCall?: string,
+    serial = 'emulator-5580',
+  ) => {
     const started = execFileSync('ps', ['-o', 'lstart=', '-p', String(pid)], {
       encoding: 'utf8',
     }).trim();
     const dir = join(must(process.env.APPDYNO_STATE_DIR, 'APPDYNO_STATE_DIR'), 'claims');
     mkdirSync(dir, { recursive: true });
     writeFileSync(
-      join(dir, 'emulator-5580.json'),
+      join(dir, `${serial}.json`),
       JSON.stringify({ pid, started, tool, since: '2026-11-03T00:00:00Z', lastCall }),
     );
   };
@@ -143,6 +148,39 @@ describe('device claims', () => {
     expect(
       must((await second.call('list_devices')).data.devices?.[0], 'the device').heldBy,
     ).toBeUndefined();
+  });
+
+  it('holds one phone once, by whichever of its two ways in: its cable, or the network adb found it on', async () => {
+    // an address, as 192.168.1.5:5555, says nothing of the cable: a phone reached by one is not known for the same
+    const onCable = (serial: string) => /^adb-(.+)-[^-]+\._adb-tls-connect/.exec(serial)?.[1];
+    const child = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)']);
+    const pid = must(child.pid, "the child's pid");
+    const d = new FakeDevice('adb-S1-abcdef._adb-tls-connect._tcp');
+    try {
+      claimOf(pid, 'other agent', undefined, 'S1');
+      const { call, ctx } = await connect(d, {
+        onCable,
+        defaults: { claims: { share: false } },
+      });
+      const r = await call('use_device', { device: d.serial });
+      expect(r.data.code).toBe('DEVICE_CLAIMED');
+      expect(r.text).toContain(`S1 is held by pid ${pid}`);
+      expect(holder(d.serial)).toBeUndefined();
+      expect((await call('list_devices')).data.devices?.[0]?.heldBy?.pid).toBe(pid);
+      ctx.close();
+    } finally {
+      child.kill('SIGKILL');
+      await new Promise((r) => child.once('exit', r));
+    }
+    // and held by the network, its cable is held with it, until it is let go
+    const { call, ctx } = await connect(d, { onCable, defaults: { claims: { share: false } } });
+    expect((await call('use_device', { device: d.serial })).error).toBe(false);
+    expect(holder('S1')).toMatchObject({ pid: process.pid });
+    expect(holder(d.serial)).toMatchObject({ pid: process.pid });
+    // its last call too, for the refusal of one who asks for the cable
+    expect(holder('S1')?.lastCall).toBeDefined();
+    ctx.close();
+    expect([holder('S1'), holder(d.serial)]).toEqual([undefined, undefined]);
   });
 
   it('stays held by this process until its last holder lets go, so one session’s end leaves another’s hold', async () => {
