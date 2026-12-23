@@ -304,14 +304,18 @@ export async function checkedIn(
   if (absent && count !== undefined)
     throw new ToolError('absent is count: 0: give one of them', 'INVALID_ARGUMENT');
   const { detail, source } = from;
+  // words copied from an answer hold `•••` where the address kept has the value: they are looked for as it was shown
+  const read = w.contains?.includes('•••')
+    ? async () => (await from.read()).map(shownOf)
+    : from.read;
   const n = absent ? 0 : count;
   if (n === undefined) {
-    const { scoped, fit } = await lookFor(from.read, detail, w, 1);
+    const { scoped, fit } = await lookFor(read, detail, w, 1);
     const found = shownOf(fit[0] ?? (await missed(scoped, detail, w, clean)));
     const t = `found: ${line(found, true)}`;
     return reply(t, { done: t, entries: [found], source });
   }
-  const found = (await awaitCount(from.read, detail, w, n, clean)).map(shownOf);
+  const found = (await awaitCount(read, detail, w, n, clean)).map(shownOf);
   const t =
     n === 0
       ? `none: no request${askedOf(w, clean)} in ${within(w)}${sinceOf(w)}`

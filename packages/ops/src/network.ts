@@ -417,7 +417,12 @@ export function networkOps(ctx: ServerContext) {
           const found =
             has === undefined
               ? { read, asked }
-              : await searched(read, detailOf(s, now), asked, has);
+              : await searched(
+                  { ...read, entries: read.entries.map(answers.shownOf) },
+                  detailOf(s, now),
+                  asked,
+                  has,
+                );
           const source = now.via === 'proxy' ? 'the proxy' : now.via;
           return answer(s, now, found.read, found.asked, source);
         }
