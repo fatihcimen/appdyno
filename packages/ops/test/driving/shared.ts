@@ -30,6 +30,8 @@ export async function connect(
   o: {
     policy?: Partial<Policy>;
     virtual?: VirtualDevices;
+    /** The serial a phone found on the network has on its cable. */
+    onCable?: DeviceProvider['onCable'];
     defaults?: ConstructorParameters<typeof ServerContext>[2];
   } = {},
 ) {
@@ -39,6 +41,7 @@ export async function connect(
     handles: () => true,
     open: () => device,
     ...(o.virtual && { virtual: o.virtual }),
+    ...(o.onCable && { onCable: o.onCable }),
   };
   const ctx = new ServerContext(
     { ...DEFAULT_POLICY, writeDirs: [tmpdir()], ...o.policy },

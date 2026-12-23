@@ -409,6 +409,8 @@ export type DeviceProvider = {
   /** `state` is the driver's own word; `ready` says whether the device can be driven now. */
   list(): Promise<ListedDevice[]>;
   handles(serial: string): boolean;
+  /** The serial a phone has on its cable, where this one names a way to it by the network: who holds one holds both. */
+  onCable?(serial: string): string | undefined;
   /** What a person must do before a listed device can be driven, by reads that change nothing. */
   need?(device: { serial: string; state: string }): Promise<Need | undefined>;
   open(serial: string): Device;

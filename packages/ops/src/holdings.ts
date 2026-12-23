@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { listAll } from '@appdyno/core';
-import { markClaim, release } from './claims.js';
+import { calledOn, holder, markClaim, release } from './claims.js';
 import type { ServerContext } from './context.js';
 import { deviceNamed } from './device-names.js';
 import { claimNamed, isPoolName, leasePool, sharedPool } from './pool.js';
@@ -233,12 +233,43 @@ export class Holdings {
     return serial;
   }
 
+  /** The serials a device is claimed by: a phone reached by the network is claimed by the one it has on its cable too. */
+  private claimedAs(serial: string) {
+    const cable = this.ctx.providers.findLast((p) => p.handles(serial))?.onCable?.(serial);
+    return cable ? [cable, serial] : [serial];
+  }
+
+  /** Who holds a device, by either of a phone's serials. */
+  holderOf(serial: string) {
+    const [first, ...rest] = this.claimedAs(serial).map((name) => holder(name));
+    return first ?? rest.find((h) => h !== undefined);
+  }
+
+  /** A call was made on a device: its claim says when. */
+  called(serial: string) {
+    for (const name of this.claimedAs(serial)) calledOn(name);
+  }
+
   /** `serial` claimed for a session about to open, unless this server shares it or leased it already. */
   async claim(serial: string, share: boolean) {
     const { claims } = this.ctx.options;
     if (!claims || share || claims.share || this.claimed.has(serial)) return;
-    const queuedMs = await claimNamed(serial, this.waiter(this.ctx.options.waitMs ?? 0));
-    if (queuedMs !== undefined) this.queued.set(serial, queuedMs);
+    const taken: string[] = [];
+    const waited: number[] = [];
+    for (const name of this.claimedAs(serial)) {
+      const w = this.waiter(this.ctx.options.waitMs ?? 0);
+      const queuedMs = await claimNamed(name, w).catch((e: unknown) => {
+        for (const had of taken) release(had);
+        throw e;
+      });
+      taken.push(name);
+      if (queuedMs !== undefined) waited.push(queuedMs);
+    }
+    if (waited.length > 0)
+      this.queued.set(
+        serial,
+        waited.reduce((a, b) => a + b),
+      );
     this.claimed.add(serial);
     // claimed first, so that two who name it boot it once
     const bootMs = await wakePooled(this.ctx, serial).catch((e: unknown) => {
@@ -251,12 +282,13 @@ export class Holdings {
   /** Each device this context claimed says on its claim the name it is held by, and the selected one that it is. */
   mark() {
     for (const serial of this.claimed)
-      markClaim(serial, { as: this.nameOf(serial), selected: serial === this.ctx.selection });
+      for (const name of this.claimedAs(serial))
+        markClaim(name, { as: this.nameOf(serial), selected: serial === this.ctx.selection });
   }
 
   /** What this context held of `serial`, by a claim, a lease or a name, goes. */
   letGo(serial: string) {
-    if (this.claimed.delete(serial)) release(serial);
+    if (this.claimed.delete(serial)) for (const name of this.claimedAs(serial)) release(name);
     for (const [key, leased] of this.leased) if (leased === serial) this.leased.delete(key);
     this.unname(serial);
   }
