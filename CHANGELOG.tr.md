@@ -9,6 +9,7 @@
 - Bir değerin `text`, `id`, `role`, `contains`, `has` alanını ya da bir isteğin adresini boş bıraktığı flow adımı, örneğin tanımlanmamış bir CI gizli değeriyle, artık başarısız oluyor ve değerin adını söylüyor. Önceden adım her şeyde geçiyordu: `assert id=title text="${NAME}"` her başlıkta.
 - `network strict`, altında bir istek başarısız olduğunda artık `wait` adımını ve sayı, pano ya da bildirim denetimini de başarısız sayıyor. Bu dördü hiç bakmıyordu.
 - `assert check=count equals=0`, metinleri okunamayan bir ekranda artık geçmiyor; `check=absent` zaten geçmiyordu.
+- Ölçülen bir flow (`--measure`, `iterations`), başarısız olan ilk teardown'da duruyor ve bunu bildiriyor. Önceden yalnızca son yinelemeninki bildiriliyor, ötekiler geride kalanın üstünden ölçülüyordu.
 - `capture_network`; `rules`, `add` ve `throttle` ile hiçbir şey yapmayan bir eylemde bunları artık reddediyor. Önceden `rules` verilen `start`, `capturing…` diyor ama hiçbir şeyi mock'lamıyordu; uygulama gerçek sunucuya karşı test ediliyordu.
 - Bir JSON gövdesinde e-posta adresi ya da kart numarası olan bir anahtar, gövdenin yapısında ve karşılaştırmada artık gizleniyor; `capture_network` yanıtlarında da Mac uygulamasının Network panosunda da. Değerler zaten gizleniyordu.
 - Android'de `appdyno measure`, log akışı kesildiğinde, örneğin kablo çekildiğinde ya da adb sunucusu yeniden başladığında, uygulamanın logunu yeniden izliyor. Önceden log orada sessizce duruyor, sonraki her aralık `errors: 0` diyordu. Log son satırından devam ediyor; eksik satır olabilecek yerde rapor bunu söylüyor.
