@@ -105,6 +105,9 @@ function checkOwnStep(st: FlowStep, line: number) {
   const ranged = a.min !== undefined || a.max !== undefined;
   if (st.action === 'assert' && a.check !== 'count') {
     if (ranged) throw no('min and max are for check=count');
+    // read by no other check, so a step that gives it passed whatever the element says
+    if (a.equals !== undefined && a.check !== 'text')
+      throw no('equals is for check=text or check=count');
     return;
   }
   if (a.timeoutMs !== undefined && !(whole(a.timeoutMs) && Number(a.timeoutMs) <= MAX_WAIT_MS))

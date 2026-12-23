@@ -451,7 +451,7 @@ An action still running after a second has its app's process watched, and is ref
 
 ### Waits and selectors
 
-`check_element` waits 15000 ms at most a call, as its description says, and a number past an argument's limit is refused with the limit in the hint. `check` `moves` watches the element, or the whole screen, for `timeoutMs`, 2000 ms unless given, and with `expect: false` passes only where it keeps still; `equals` is the text a `text` check wants, and `expect: false` asks the opposite of any check.
+`check_element` waits 15000 ms at most a call, as its description says, and a number past an argument's limit is refused with the limit in the hint. `check` `moves` watches the element, or the whole screen, for `timeoutMs`, 2000 ms unless given, and with `expect: false` passes only where it keeps still; `equals` is the text a `text` check wants and is refused with any other, and `expect: false` asks the opposite of any check.
 
 A wait for an element to show passes once the element is still there after the settle's quiet window, 200 ms, with the same windows in front and, on Android, none sliding: a frame of a screen on its way in or out passes no wait. On a still screen that adds the quiet window and a wait or read: on 2026-11-18 a wait alone took 226 ms where it took 13 ms before on an API 36 emulator, and 251 ms where it took 20 ms on an iOS 26.5 simulator, at host load 10 to 24. A wait that saw its element go before it held says so: `it was shown, then the screen changed to "Details"`. A screen whose content keeps moving, as a banner, holds while the element stays.
 

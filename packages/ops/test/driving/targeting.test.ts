@@ -534,6 +534,16 @@ describe('find and assert', () => {
       equals: 'No',
     });
     expect(text.text).toContain('reads "Agree", not "No"');
+    // words no check reads are refused, not passed over: the text on the screen is another
+    for (const check of [undefined, 'enabled', 'absent']) {
+      const unread = await call('check_element', {
+        selector: { text: 'Agree' },
+        ...(check && { check }),
+        equals: 'No',
+      });
+      expect(unread.data.code).toBe('INVALID_ARGUMENT');
+      expect(unread.text).toContain('equals is for check text');
+    }
     // each of the four: the text it reads or another, wanted or not
     const reads = (equals: string, want: boolean) =>
       call('check_element', { selector: { text: 'Agree' }, check: 'text', equals, expect: want });
