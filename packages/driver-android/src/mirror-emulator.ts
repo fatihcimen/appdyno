@@ -63,7 +63,12 @@ export class EmulatorMirror implements Mirror {
   wake = () => this.phone.wake();
   input = (e: InputEvent) => this.phone.input(e);
   keyOf = (usage: number) => this.phone.keyOf(usage);
-  inSight = (on: boolean) => this.phone.inSight(on);
+  /** Kept ready out of sight, its turns wait: each ask would take back the agent that the phone's part lets go of. */
+  private hidden = false;
+  inSight = (on: boolean) => {
+    this.hidden = !on;
+    this.phone.inSight(on);
+  };
 
   async open(
     opts: MirrorOptions,
@@ -101,6 +106,7 @@ export class EmulatorMirror implements Mirror {
   private untilSized(size: string) {
     clearInterval(this.turnsTimer);
     this.turnsTimer = setInterval(() => {
+      if (this.hidden) return;
       void this.sizeNow().then(
         (now) => {
           if (now === size) return;
@@ -228,6 +234,7 @@ export class EmulatorMirror implements Mirror {
     });
     // a turn of the guest brings no message of its own, and the picture must still turn
     this.turnsTimer = setInterval(() => {
+      if (this.hidden) return;
       void this.phone.status().then(
         (now) => {
           const { rotation } = now;

@@ -6,6 +6,7 @@
 
 ### Düzeltilenler
 
+- Hub'da başka bir cihaz gösterilirken hazır tutulan emulator'a yönü artık saniyede iki kez sorulmuyor. Bu sorgu, kişinin kendi testleri için az önce bırakılan agent'ı da geri alıyordu.
 - iOS'ta uygulama meşgulken iptal edilen ya da süresi dolan bir çağrının tuşu veya metni artık sonradan gönderilmiyor. Önceden çağrı yinelendiğinde form iki kez gönderilebiliyordu.
 - Yüklü bir Mac'te simulator'ın otomatik düzeltme, dil, Hareketi Azalt ya da Saydamlığı Azalt ayarı okunamadığında bu artık söyleniyor. Önceden ayar hiç yapılmamış sayılıyor, geri koyma da kişinin kendi değerini siliyordu.
 - Ağ ya da termal koşul açıkken kablosu çekilen iPhone'un koşulları yeniden okunup ayarlanabiliyor. Önceden sunucu yeniden başlatılana kadar her çağrı 5 saniye sonra başarısız oluyordu.

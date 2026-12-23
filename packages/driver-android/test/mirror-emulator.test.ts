@@ -194,6 +194,8 @@ const phone = (
   screen: { w: number; h: number; rotation: number } = { w: 1080, h: 2400, rotation: 0 },
 ) => {
   const mocks = {
+    status: vi.fn(() => Promise.resolve(screen)),
+    inSight: vi.fn(),
     input: vi.fn(() => Promise.resolve()),
     close: vi.fn(() => Promise.resolve()),
     sourceWith: vi.fn((_o: unknown, start: object) =>
@@ -208,7 +210,6 @@ const phone = (
     ),
   };
   const fake = {
-    status: vi.fn(() => Promise.resolve(screen)),
     check: vi.fn(() => Promise.resolve({ ok: true, routes: ['agent'] })),
     keyframe: vi.fn(() => Promise.resolve()),
     wake: vi.fn(() => Promise.resolve()),
@@ -298,6 +299,31 @@ describe('an emulator mirror', () => {
     Object.assign(screen, { w: 1080, h: 2400, rotation: 0 });
     await until(() => ticks.length === 2);
     expect(ticks[1]).toMatchObject({ w: 1080, h: 2400, turns: 0 });
+    await mirror.close();
+  });
+
+  it('asks nothing of its turns while no window shows it, and tells a turn made meanwhile once one does', async () => {
+    const emulator = await fakeEmulator((s) => {
+      s.respond({ ':status': 200 });
+      s.write(grpcFrame(image(1080, 2400, 1)));
+    });
+    close = emulator.close;
+    const screen = { w: 1080, h: 2400, rotation: 0 };
+    const ticks: Record<string, unknown>[] = [];
+    const guest = phone(screen);
+    const mirror = new EmulatorMirror('emulator-5720', guest, () => ({ port: emulator.port }));
+    await mirror.open({ quality: 'auto' }, signal, (m) => ticks.push(m));
+    await until(() => ticks.length === 1);
+    // each ask took back the agent that the phone's part had just let go of
+    mirror.inSight(false);
+    expect(guest.mocks.inSight).toHaveBeenLastCalledWith(false);
+    const asked = guest.mocks.status.mock.calls.length;
+    Object.assign(screen, { w: 2400, h: 1080, rotation: 1 });
+    await new Promise((r) => setTimeout(r, 1_300));
+    expect(guest.mocks.status.mock.calls.length).toBe(asked);
+    mirror.inSight(true);
+    await until(() => ticks.length === 2);
+    expect(ticks[1]).toMatchObject({ turns: 1 });
     await mirror.close();
   });
 

@@ -6,6 +6,7 @@
 
 ### Fixed
 
+- An emulator kept ready in the hub while another device is shown is no longer asked for its turn twice a second, which also took back the agent it had just let go of for a person's own tests.
 - On iOS a key or text whose call was cancelled or ran out of time while the app was busy no longer goes out after it. Asked again, a form could be sent twice.
 - On a loaded Mac, a simulator's autocorrection, languages, Reduce Motion or Reduce Transparency that could not be read is said to be so. It was taken for not set, and the put back then deleted a person's own value.
 - After an iPhone's cable was pulled with a network or thermal condition on, its conditions can be read and set again. Each call failed after 5 s until the server was started anew.
