@@ -113,6 +113,19 @@ export class SimulatorSettings implements DeviceSettings {
     (await this.simctl.exec(['ui', this.udid, ...words])).trim();
   private spawn = (...words: string[]) => this.simctl.exec(['spawn', this.udid, ...words]);
   /**
+   * What `defaults` holds for a key, undefined where it is not set. A read that failed otherwise, as on a busy Mac, is
+   * thrown: taken for not set, it was written down as the state to put back, which deletes a person's own value.
+   */
+  private read = (...key: string[]) =>
+    this.spawn('defaults', 'read', ...key).then(
+      (v) => v.trim(),
+      (e: unknown) => {
+        if (e instanceof Error && /Could not find key|does not exist/.test(e.message))
+          return undefined;
+        throw e;
+      },
+    );
+  /**
    * VoiceOver, a colour filter or Bold Text, as a helper inside the simulator reads it after any change; an iOS without
    * its call refuses.
    */
@@ -133,14 +146,12 @@ export class SimulatorSettings implements DeviceSettings {
    */
   private async wholeLocale() {
     const [locale, list] = await Promise.all([
-      this.spawn('defaults', 'read', '-g', 'AppleLocale').then(
-        (v) => v.trim(),
-        () => '',
-      ),
+      this.read('-g', 'AppleLocale').then((v) => v ?? ''),
       // an old-style plist: each language on its line, in quotes where it has a hyphen
-      this.spawn('defaults', 'read', '-g', 'AppleLanguages').then(
-        (v) => [...v.matchAll(/"([^"]*)"|([\w-]+)/g)].map((m) => m[1] ?? m[2] ?? ''),
-        () => undefined,
+      this.read('-g', 'AppleLanguages').then((v) =>
+        v === undefined
+          ? undefined
+          : [...v.matchAll(/"([^"]*)"|([\w-]+)/g)].map((m) => m[1] ?? m[2] ?? ''),
       ),
     ]);
     const made = languagesOf(locale);
@@ -154,13 +165,7 @@ export class SimulatorSettings implements DeviceSettings {
    * no list of its own.
    */
   private async keyboards() {
-    const said = await this.spawn('defaults', 'read', '-g', 'AppleKeyboards').catch(
-      (e: unknown) => {
-        if (e instanceof Error && /Could not find key|does not exist/.test(e.message))
-          return undefined;
-        throw e;
-      },
-    );
+    const said = await this.read('-g', 'AppleKeyboards');
     if (said === undefined) return 'none';
     return [...said.matchAll(/"([^"]*)"|([^\s(),"]+)/g)].map((m) => m[1] ?? m[2]).join(', ');
   }
@@ -201,19 +206,14 @@ export class SimulatorSettings implements DeviceSettings {
         // simctl reads extra-small back as extra-Small
         return (await this.ui('content_size')).toLowerCase();
       case 'reduce_motion': {
-        const v = await this.spawn(
-          'defaults',
-          'read',
-          'com.apple.Accessibility',
-          'ReduceMotionEnabled',
-        ).catch(() => '0');
-        return v.trim() === '1' ? 'on' : 'off';
+        const v = await this.read('com.apple.Accessibility', 'ReduceMotionEnabled');
+        return v === '1' ? 'on' : 'off';
       }
       case 'increase_contrast':
         return (await this.ui('increase_contrast')) === 'enabled' ? 'on' : 'off';
       case 'reduce_transparency': {
-        const v = await this.spawn('defaults', 'read', ...TRANSPARENCY).catch(() => '0');
-        return v.trim() === '1' ? 'on' : 'off';
+        const v = await this.read(...TRANSPARENCY);
+        return v === '1' ? 'on' : 'off';
       }
       case 'voiceover':
       case 'color_filter':
@@ -394,12 +394,7 @@ export class SimulatorSettings implements DeviceSettings {
   /** The corrections as they are set: `default` where none is, `off`, or each by its key, `-` for one not set. */
   private async corrections() {
     const read = await Promise.all(
-      CORRECTIONS.map(([domain, key]) =>
-        this.spawn('defaults', 'read', domain, key).then(
-          (v) => v.trim(),
-          () => '-',
-        ),
-      ),
+      CORRECTIONS.map(async ([domain, key]) => (await this.read(domain, key)) ?? '-'),
     );
     if (read.every((v) => v === '-')) return 'default';
     if (read.every((v) => v === '0')) return 'off';

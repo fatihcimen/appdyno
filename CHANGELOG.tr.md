@@ -6,6 +6,7 @@
 
 ### Düzeltilenler
 
+- Yüklü bir Mac'te simulator'ın otomatik düzeltme, dil, Hareketi Azalt ya da Saydamlığı Azalt ayarı okunamadığında bu artık söyleniyor. Önceden ayar hiç yapılmamış sayılıyor, geri koyma da kişinin kendi değerini siliyordu.
 - `set_device color_filter`, adını bilmediği bir düzeltmeyi, örneğin geliştirici seçeneklerinden simüle edilen bir renk uzayını da geri koyuyor. Önceden ekran gri kalıyor, her `restore` başarısız oluyordu.
 - Android'de iptalle ya da kopan bağlantıyla yarıda kalan `record start`, başlattığı kaydı artık durduruyor. Önceden cihaz, durduracak bir yol olmadan sınırına kadar, varsayılan olarak yarım saat kaydetmeyi sürdürüyordu.
 - `compile` ile çalışan `measure_performance launch` iptal edildiğinde uygulamayı kurulumun bıraktığı derleme durumunda bırakıyor. Önceden sıfırlamanın yalnızca ilk adımı gönderiliyordu; artık yapılamadığında hata bunu söylüyor ve komutu veriyor.
