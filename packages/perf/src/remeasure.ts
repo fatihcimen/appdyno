@@ -60,13 +60,16 @@ export type Remeasured = {
   says?: string;
 };
 
+/** What is said of a go whose every start or step was timed as something else. */
+const NO_NUMBER = 'that go kept no number';
+
 const timesWord = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
 
 /**
  * A key's run judged, and while it is `curable`, measured again and judged on every go pooled, newest first: at most
  * `times` more goes (`REMEASURE`), all within `withinMs`. `measure` is the caller's: within the time it is given, it
- * waits for a quiet Mac and a cool device, measures the same again, keeps the run and gives back its records, or
- * gives back none where its wait ran out.
+ * waits for a quiet Mac and a cool device, measures the same again, keeps the run and gives back its records, an
+ * empty list where it kept no number, or nothing where its wait ran out.
  */
 export async function remeasure(o: {
   key: RunKey;
@@ -86,11 +89,13 @@ export async function remeasure(o: {
   const judge = () => reportKey(o.key, pooled(goes), o.baseline, o.rules);
   let report = judge();
   let late = false;
+  let empty = false;
   while (goes.length <= times && curable(report, o.baseline)) {
     const leftMs = withinMs - (now() - start);
     const run = leftMs > 0 ? await o.measure(leftMs) : undefined;
     late = !run;
-    if (!run) break;
+    empty = run?.length === 0;
+    if (!run?.length) break;
     goes.unshift(run);
     report = judge();
   }
@@ -98,7 +103,12 @@ export async function remeasure(o: {
   const minutes = Math.round(withinMs / 60_000);
   const passed = `${minutes} ${minutes === 1 ? 'minute' : 'minutes'} passed`;
   if (again === 0)
-    return { report, goes: 1, ...(late && { says: `not measured again: ${passed}` }) };
+    return {
+      report,
+      goes: 1,
+      ...(late && { says: `not measured again: ${passed}` }),
+      ...(empty && { says: `measured again: ${NO_NUMBER}` }),
+    };
   const outcome = outcomeOf(report);
   const end =
     outcome === 'inconclusive'
@@ -107,6 +117,6 @@ export async function remeasure(o: {
   return {
     report,
     goes: goes.length,
-    says: `measured again ${timesWord(again)} in ${Math.round((now() - start) / 1000)} s: ${end}${late ? `; not again: ${passed}` : ''}`,
+    says: `measured again ${timesWord(again)} in ${Math.round((now() - start) / 1000)} s: ${end}${late ? `; not again: ${passed}` : empty ? `; and again: ${NO_NUMBER}` : ''}`,
   };
 }

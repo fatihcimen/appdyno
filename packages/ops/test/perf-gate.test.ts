@@ -21,7 +21,7 @@ const fresh = () => mkdtempSync(join(tmpdir(), 'appdyno-gate-'));
 
 /** Launches of a set length, as a device's measure would answer them, counted, of a build that can be changed. */
 function context(
-  startup: { ms: number },
+  startup: { ms: number; state?: string },
   measurements: string,
   perf: string,
   vitals: Record<string, unknown> = {},
@@ -45,7 +45,7 @@ function context(
             mode: 'cold',
             samples: Array.from({ length: samples }, (_, i) => ({
               totalMs: startup.ms + i,
-              state: 'COLD',
+              state: startup.state ?? 'COLD',
             })),
             medianMs: startup.ms,
           },
@@ -479,7 +479,7 @@ describe('a run kept under a scenario', () => {
   const said = (r: Parameters<typeof text>[0]) => r.blocks.map((b) => b.text ?? '').join('\n');
 
   /** Three runs of three starts each as the baseline, and a counter of the starts measured. */
-  const based = async (startup: { ms: number }) => {
+  const based = async (startup: { ms: number; state?: string }) => {
     const ops = context(startup, fresh(), fresh(), {}, 3);
     for (let i = 0; i < 3; i++) await ops.launch.handler({ mode: 'cold', repeats: 3 });
     await ops.gate.handler({ action: 'baseline', format: 'text', last: 3 });
@@ -511,6 +511,39 @@ describe('a run kept under a scenario', () => {
     expect(said(again)).toMatch(
       /\nkept as launch-cold; the gate: REGRESSION: regression launch\.ttid_ms in .*\nmeasured again once in \d+ s: regression/,
     );
+  });
+
+  it('is judged by no older run where every start was timed as another state, and none of it was kept', async () => {
+    const startup: { ms: number; state?: string } = { ms: 500 };
+    const ops = await based(startup);
+    await ops.launch.handler({ mode: 'cold', repeats: 3, scenario: 'launch-cold' });
+    startup.state = 'UNKNOWN';
+    const none = await ops.launch.handler({ mode: 'cold', repeats: 3, scenario: 'launch-cold' });
+    expect(said(none)).toContain('of 0 of the 3 starts');
+    expect(none.data).not.toHaveProperty('gate');
+    expect(said(none)).not.toContain('the gate:');
+  });
+
+  it('is not pooled with itself where the go measured again kept no number', async () => {
+    // the first go's three starts are timed as asked, the next go's as another state: a chooser came in front
+    let cold = Infinity;
+    const startup = {
+      ms: 500,
+      get state() {
+        return cold-- > 0 ? 'COLD' : 'UNKNOWN';
+      },
+    };
+    const ops = await based(startup);
+    startup.ms = 900;
+    cold = 3;
+    const r = await ops.launch.handler({ mode: 'cold', repeats: 3, scenario: 'launch-cold' });
+    expect(r.data.gate).toMatchObject({
+      outcome: 'inconclusive',
+      remeasured: 'measured again: that go kept no number',
+    });
+    expect(r.data.gate).not.toHaveProperty('goes');
+    // the answer is of the go that was kept and judged
+    expect(said(r)).not.toContain('of 0 of the 3 starts');
   });
 
   it('is judged under the key it was kept by: a first snapshot is judged by nothing, and says so', async () => {

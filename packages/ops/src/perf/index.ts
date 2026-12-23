@@ -28,6 +28,7 @@ const alone = <P extends Pick<Part, 'handler'>>(ctx: ServerContext, p: P): P => 
     if (a.scenario === undefined && a.baseline !== true) return p.handler(a);
     const s = await ctx.session();
     const once = () => windowPaused(s.device.serial, () => p.handler(a));
+    const began = Date.now();
     const first = await measuredAlone(ctx, once);
     if (a.baseline === true || typeof a.scenario !== 'string') return first;
     const key = {
@@ -35,9 +36,9 @@ const alone = <P extends Pick<Part, 'handler'>>(ctx: ServerContext, p: P): P => 
       scenario: a.scenario,
       deviceClass: deviceClass(deviceInfo(s)),
     };
-    // a part that kept nothing under that key has nothing for the gate: none of it reads as a pass
-    const [kept = []] = await latestRuns(ctx.measurementsDir, key, 1);
-    if (kept.length === 0) return first;
+    // a part that kept nothing under that key has nothing for the gate: an older run's pass would read as its own
+    const [[kept] = []] = await latestRuns(ctx.measurementsDir, key, 1);
+    if (!kept || Date.parse(kept.at) < began) return first;
     // a go refused is the end of it: what the first kept is still the answer
     const go = (): Promise<ToolResult | Error> => once().catch((e: unknown) => e as Error);
     const { last, failed, gate } = await judgedAgain<ToolResult | Error>(ctx, s, key, {
