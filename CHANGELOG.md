@@ -6,6 +6,7 @@
 
 ### Fixed
 
+- `--faults` reports a go as `not run` when the app never asked for the endpoint in it, as where it kept the clean go's answer. It said `held` for a fault that never happened.
 - **Failed** with words in the filter finds the failures from the start of a long capture too. It looked for them among the latest 200 requests with those words, and could say "No matching requests."
 - `appdyno run-flow test` exits 1 when the run's verdict is FAIL, as `appdyno test` does. It exited 0, so a script went on past failed flows.
 - A test run takes the reports of the run before it out of its folder as it begins: the verdict, JUnit, the page, the pull request's text and the audits. A run stopped midway left yesterday's PASS there, for a CI job to upload as its own.

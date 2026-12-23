@@ -135,8 +135,25 @@ describe("a fault's rule", () => {
 describe('a fault sweep', () => {
   const at = probeSetup();
   const { context } = at.helpers;
+  /** The app asks again, in each go, for what has one of these in its path: the go's rule answers it. */
+  const asksAgain = (...paths: string[]) => {
+    at.probe.read = () =>
+      Promise.resolve({
+        entries: [
+          ...at.probe.entries,
+          ...at.probe.controls.flatMap((c) =>
+            c.rules
+              .filter((r) => paths.some((p) => r.path?.includes(p)))
+              .map((r) =>
+                asked(`https://api.test${r.path ?? ''}`, 9, { rule: r.id, how: 'mocked' }),
+              ),
+          ),
+        ].map((e, id) => ({ ...e, id })),
+      });
+  };
   const sweep = async (budget: number) => {
     at.flowFile('mock api.test/v1/own status=204');
+    asksAgain('items');
     at.probe.entries = [
       asked('https://api.test/v1/items', 1),
       asked('https://api.test/v1/items/7', 2),
@@ -250,6 +267,7 @@ describe('a fault sweep', () => {
       };
       at.flowFile('tap text=Load\nassert text="Items: a, b" timeoutMs=200');
       at.probe.entries = [asked(first, 1), asked(then, 2)];
+      asksAgain('items', 'me');
       const ctx = context();
       const r = await flowsFor(ctx).test({
         files: flowFiles(ANYWHERE, [join(at.dir, 'flows')]),
@@ -287,6 +305,26 @@ describe('a fault sweep', () => {
       // each go stopped the app before its rule was set, and each fault's started it after: the probe started the clean's
       expect([went.stops, went.launches]).toEqual([9, 8]);
     }
+  });
+
+  it('says a fault did not run where the app never asked for its endpoint in that go', async () => {
+    at.flowFile('mock api.test/v1/own status=204');
+    at.probe.entries = [
+      asked('https://api.test/v1/items', 1),
+      // kept on the phone for a day, as a feature list is: no later go asks for it
+      asked('https://api.test/v1/config', 2),
+    ];
+    asksAgain('items');
+    const { r, lines } = await ran();
+    const of = (endpoint: string) =>
+      r.record.cases.flatMap((c) => (c.fault?.endpoint === endpoint ? [c.fault.outcome] : []));
+    expect(of('GET api.test/v1/items')).toEqual(['held', 'held', 'held', 'held']);
+    expect(of('GET api.test/v1/config')).toEqual(['not run', 'not run', 'not run', 'not run']);
+    expect(lines).toContain(
+      '  NOT RUN a.flow@500 GET api.test/v1/config: not run: the app did not ask for it in this go',
+    );
+    expect(r.passed).toBe(true);
+    expect(lines).toContain('faults: 8 goes on 1 file, 0 broken, 4 not run');
   });
 
   it('sweeps nothing of a file whose clean go failed', async () => {

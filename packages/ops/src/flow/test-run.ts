@@ -375,7 +375,7 @@ export async function runTests(
         // a lane says which file it took, for one who watches the lanes go
         if (o.lane && !stopped) log(`  starting ${label}`);
         // a go of the sweep is judged against its file's clean go, which learns what the file called
-        const watch = fault && sweep?.watch(fault);
+        const watch = fault && sweep?.watch(fault, s);
         const go = () =>
           (watch && sweep ? sweep.run : run)(
             s,

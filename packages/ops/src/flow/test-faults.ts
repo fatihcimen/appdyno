@@ -16,6 +16,7 @@ import { networkAnswers } from '../network-answer.js';
 import { ONE } from '../network-body.js';
 import { captures, readCapture } from '../network-capture.js';
 import { requestsFrom } from '../network-check.js';
+import { ruleId } from '../network-rules.js';
 import { placeOf } from '../network-list.js';
 import { addressOf, startOf, stepOfAction, tieByTime, tiesOf } from '../network-ties.js';
 import type { Session } from '../session.js';
@@ -229,6 +230,20 @@ type Learned = {
   left: string[];
 };
 
+/**
+ * Why a flow that held says nothing of its fault: no request since `after` met its rule, as an answer the app kept from
+ * the clean go is not asked for again. None where one did.
+ */
+async function unmet(s: Session, after: number | undefined, rule: string) {
+  const c = captures.read(s.device.serial);
+  const read = c?.handle && (await readCapture(s, c, true).catch(() => undefined));
+  if (!read) return "this go's requests could not be read";
+  const id = ruleId(rule);
+  return read.entries.some((e) => e.rule === id && (e.id ?? -1) > (after ?? -1))
+    ? undefined
+    : 'the app did not ask for it in this go';
+}
+
 /** A judgement as a line says it. */
 const saidOf = (j: Judged) =>
   `${j.outcome}${j.step === undefined ? '' : ` at step ${j.step}`}${j.shows ? `: ${j.shows}` : ''}`;
@@ -349,21 +364,28 @@ export function faultSweep(
       if (/^\s+(?:CLEANUP|TEARDOWN) FAILED /.test(line)) log(line);
     }),
 
-    watch({ endpoint, kind, rule, clean, had }: FaultItem) {
+    watch({ endpoint, kind, rule, clean, had }: FaultItem, s: Session | undefined) {
       let result: RunResult | undefined;
       let screen: Screen | undefined;
-      const around: Around = async (go: ReplayOptions, run) =>
-        (result = await run({
+      let missed: string | undefined;
+      const around: Around = async (go: ReplayOptions, run) => {
+        const from = s && (await requestsFrom(s).catch(() => undefined));
+        result = await run({
           ...go,
           startFresh: true,
           failedOn: (_f, left) => {
             screen = left;
           },
-        }));
+        });
+        if (s && result.passed) missed = await unmet(s, from?.(), rule);
+        return result;
+      };
       const judge = (ran: FileRun, label: string): FileRun => {
-        const j: Judged = result
+        const came: Judged = result
           ? judged(clean, result, endpoint.step, screen, had)
           : { outcome: 'not run' };
+        const j: Judged =
+          came.outcome === 'held' && missed ? { outcome: 'not run', shows: missed } : came;
         const fault: FaultCase = {
           endpoint: endpoint.key,
           kind,
