@@ -6,6 +6,7 @@
 
 ### Fixed
 
+- A build of the Mac app's window from the npm package no longer fails for good after a part it kept was damaged, as a loss of power can leave one: the part is compiled again.
 - An emulator kept ready in the hub while another device is shown is no longer asked for its turn twice a second, which also took back the agent it had just let go of for a person's own tests.
 - A window that only shows a simulator's screen, its elements or its accessibility no longer starts the iOS runner, 341 MB of memory; the first read or touch of a test or an agent does.
 - A screen with no words of its own, such as a game, has its picture read for text again only once it changes, and no process waits on for five minutes after each read.

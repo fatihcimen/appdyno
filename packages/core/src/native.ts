@@ -182,17 +182,22 @@ async function linked(from: string | undefined, to: string | undefined) {
   }
 }
 
+/** What the linker says of sources that do not go together: no object is at fault. */
+const OWN_FAULT = /Undefined symbols|duplicate symbol/;
+
 /**
  * Each source compiled on a core of its own, then all linked: in one clang, the viewer's 120 files took 80 s of a single
  * core the first time a person opened its window. Each object is kept in `kept.dir` under its name, and a later build
  * compiles only the sources it has none of: a change to one of the viewer's 200 sources compiled them all again. With no
- * `kept`, every source is compiled and nothing is kept.
+ * `kept`, every source is compiled and nothing is kept. A kept object that does not link, as one that a loss of power
+ * cut short, goes, and the build is made `once` more: it failed each later build for good.
  */
 async function compiledApart(
   build: NativeBuild,
   out: string,
   opts: { env?: NodeJS.ProcessEnv; timeout: number },
   kept: { dir: string; names: string[] } | undefined,
+  once = true,
 ) {
   if (kept) await mkdir(kept.dir, { recursive: true, mode: 0o700 });
   const objects = await mkdtemp(`${out}-`);
@@ -221,7 +226,15 @@ async function compiledApart(
     const ended = await Promise.allSettled(Array.from({ length: cores }, one));
     const bad = ended.find((r) => r.status === 'rejected');
     if (bad) throw bad.reason;
-    await run('xcrun', [...build.flags, '-o', out, ...made], opts);
+    try {
+      await run('xcrun', [...build.flags, '-o', out, ...made], opts);
+    } catch (e) {
+      const taken = had.flatMap((h, i) => (h ? [keptAt(i) ?? ''] : []));
+      if (!once || !taken.length || OWN_FAULT.test(String(e))) throw e;
+      await Promise.all(taken.map((f) => rm(f, { force: true })));
+      await compiledApart(build, out, opts, kept, false);
+      return;
+    }
     if (kept) await keepOnly(kept);
   } finally {
     await rm(objects, { recursive: true, force: true });
