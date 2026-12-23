@@ -11,7 +11,7 @@ export type Fault = (typeof FAULTS)[number];
  * What a go with a fault came to, against the file's clean go. Broken: the app died, a screen did not settle, the
  * screen listed nothing, or the step that called the endpoint changed nothing on it and nothing showed the failure.
  * Else the failure was shown, by an alert, a dialog, an id or an error's words; the flow failed with no error shown; the flow
- * held; or the go could not run.
+ * held; or the go could not run, or ran and the app never asked for the endpoint, so that no fault happened.
  */
 export const FAULT_OUTCOMES = [
   'crash',
@@ -40,7 +40,8 @@ export const FaultCase = z.object({
   step: z.number().int().optional(),
   /**
    * What the screen showed of the failure: an alert's or a dialog's words, or a line with an error's, and the button that
-   * asks again; or, where none is known as a failure's, what the clean go's screens never had.
+   * asks again; or, where none is known as a failure's, what the clean go's screens never had. Of a go that is `not run`
+   * though its flow ran, why no fault happened.
    */
   shows: z.string().optional(),
 });
@@ -73,6 +74,8 @@ export function faultLines(
   const broken = swept.filter(({ f }) => BROKEN.has(f.outcome)).length;
   // apart from those that showed it: that nothing broke says nothing of whether a person was told
   const untold = swept.filter(({ f }) => f.outcome === 'no error shown').length;
+  // and from those that held: a fault that never happened says nothing of the app
+  const unrun = swept.filter(({ f }) => f.outcome === 'not run').length;
   const rows = swept.map(({ label, f, attempts }) => {
     const shot = BROKEN.has(f.outcome) ? attempts.at(-1)?.evidence.shot : undefined;
     return [fileOf(label, f), f.endpoint, f.kind, `${said(f)}${shot ? `, ${shot}` : ''}`];
@@ -80,7 +83,7 @@ export function faultLines(
   const files = new Set(swept.map(({ device, label, f }) => `${device} ${fileOf(label, f)}`)).size;
   const widths = [0, 1, 2].map((i) => Math.max(...rows.map((r) => r[i]?.length ?? 0)));
   return [
-    `faults: ${swept.length} goes on ${files} ${files === 1 ? 'file' : 'files'}, ${broken} broken${untold ? `, ${untold} with no error shown` : ''}`,
+    `faults: ${swept.length} goes on ${files} ${files === 1 ? 'file' : 'files'}, ${broken} broken${untold ? `, ${untold} with no error shown` : ''}${unrun ? `, ${unrun} not run` : ''}`,
     ...rows.map(
       (r) =>
         `  ${r

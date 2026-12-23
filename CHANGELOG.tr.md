@@ -6,6 +6,7 @@
 
 ### Düzeltilenler
 
+- `--faults`, uygulama o denemede uç noktaya hiç istek yapmadığında, örneğin temiz çalışmanın yanıtını sakladığında, denemeyi artık `not run` olarak bildiriyor. Önceden hiç yaşanmamış bir hata için `held` diyordu.
 - Filtrede sözcük varken **Başarısız**, uzun bir yakalamanın başındaki hataları da buluyor. Önceden bu sözcükleri içeren son 200 istek arasında arıyor, "Eşleşen istek yok." diyebiliyordu.
 - `appdyno run-flow test`, koşunun sonucu FAIL olduğunda `appdyno test` gibi artık 1 ile çıkıyor. Önceden 0 ile çıkıyor, betikler başarısız flow'ların üzerinden devam ediyordu.
 - Bir test koşusu başlarken önceki koşunun raporlarını klasöründen kaldırıyor: sonuç, JUnit, sayfa, pull request metni ve denetimler. Önceden yarıda kesilen bir koşu, dünkü PASS sonucunu orada bırakıyor, CI da onu bu koşununmuş gibi yüklüyordu.

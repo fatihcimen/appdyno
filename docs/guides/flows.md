@@ -361,7 +361,7 @@ The run says its plan before the first go, with the least the goes take, the cle
 
 - **crash**: the app died.
 - **stuck**: from the step that first called the endpoint, a step's screen did not settle where the clean go's did.
-- **held**: the flow passed.
+- **held**: the flow passed, and the fault's rule answered a request in it. Where the app asked for none, as it kept the clean go's answer, no fault happened: the go is **not run**, with why, and fails nothing. The table counts these apart.
 - **blank**: the screen the failure left lists nothing.
 - **handled**: the screen shows the failure: an alert or a sheet on iOS, or a dialog on Android, the app's top window narrower than the screen or smaller than another of its own, whatever its words; else a line whose id names an error or a retry, as `cartErrorText` or `retry_button`, whatever the app's language; else a line with an error's words in English or Turkish, whole and in any case, as `error`, `couldn't`, `try again`, `offline`, `no connection` or `timed out`, and "hata", "yüklenemedi", "tekrar dene", "çevrimdışı", "bağlantı yok" or "zaman aşımı". A line the clean go's screens had too shows nothing of the fault. Where a button asks again, it is named beside the failure: `No connection, with "Try again" to try again`.
 - **unchanged**: nothing on the screen shows the failure, and the step that first called the endpoint changed nothing on it, where the clean go's did. A failure the app shows only after that step settled, as a timeout's with no spinner before it, is handled though the step changed nothing.
