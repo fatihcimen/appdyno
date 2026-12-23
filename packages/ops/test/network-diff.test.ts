@@ -1,6 +1,8 @@
 import type { NetworkDetail } from '@appdyno/core';
 import { describe, expect, it } from 'vitest';
-import { diffLines } from '../src/network-diff.js';
+import { partLines } from '../src/network-body.js';
+import { diffLines, whatDiffers } from '../src/network-diff.js';
+import { DEFAULT_POLICY, redactNetwork } from '../src/policy.js';
 
 const GET = { method: 'GET', url: 'https://a.test/x', status: 200 };
 const got = (id: number, more: Partial<NetworkDetail>) => ({
@@ -42,6 +44,29 @@ describe('what differs between two requests whose bodies were not kept whole', (
     const whole = { responseBody: '{"ok":true}', responseBodySize: 11 };
     expect(lines(whole, whole)).toEqual([
       '0 → 1: no difference in address, status, query or bodies',
+    ]);
+  });
+});
+
+describe('a body keyed by what a capture hides', () => {
+  const clean = (text: string) => redactNetwork(DEFAULT_POLICY, text);
+  const kept = (n: number) => ({
+    responseBody: JSON.stringify({ users: { 'alice@corp.com': { n, access_token: 'a' } } }),
+  });
+
+  it('gives its shape and a path it lacks with the key hidden, and every other key as it is', () => {
+    const { d } = got(0, kept(1));
+    expect(partLines(d, { shape: true, path: 'total' }, clean)).toEqual([
+      'the response body has no total: its shape is {users: {•••: {n: number, access_token: string}}}',
+      'response body shape: {users: {•••: {n: number, access_token: string}}}',
+    ]);
+  });
+
+  it('is compared with the key hidden, in an answer and in the window', () => {
+    const [was, now] = [got(0, kept(1)), got(1, kept(2))];
+    expect(diffLines(was, now, clean)).toEqual(['0 → 1: 1 differ', 'response.users.•••.n: 1 → 2']);
+    expect(whatDiffers(was, now, clean).differ).toEqual([
+      { in: 'response', at: 'users.•••.n', was: '1', now: '2' },
     ]);
   });
 });

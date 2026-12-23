@@ -6,6 +6,7 @@
 
 ### Fixed
 
+- A key of a JSON body that is an e-mail address or a card number is now hidden in the body's shape and in a comparison, in `capture_network` answers and in the Mac app's Network pane. Values already were.
 - `appdyno measure` on Android follows the app's log again when its stream ends, as when the cable is pulled or the adb server restarts. The log stopped there without a word, and every later span said `errors: 0`. The log goes on from its last line, and the report says so where lines may be missing.
 - A phone lost during an energy reading is no longer left "unplugged". The Mac forgot that it had to put the battery back, so the phone kept a frozen level until a reboot. The battery now goes back when the session ends, or by `set_device restore`.
 - `capture_network` `check` now finds a request by its address as `read` shows it, with `•••` where a value is hidden. `contains: "/reset?token=•••"` found nothing, so `absent: true` passed for a request that was sent. `read` with `has` finds such an address too.

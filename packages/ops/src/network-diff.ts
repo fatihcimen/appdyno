@@ -14,17 +14,29 @@ type Whole = { e: NetworkEntry; d: NetworkDetail | undefined };
 type Part = 'address' | 'status' | 'query' | Side;
 type Differs = { in: Part; at: string; key: PathKey | undefined; was: unknown; now: unknown };
 
-/** Each place two JSON values of a part differ, by its path, an element of a list against the one of its index. */
-function differences(part: Part, was: unknown, now: unknown, at = '', key?: PathKey): Differs[] {
-  if (Array.isArray(was) && Array.isArray(now))
-    return Array.from({ length: Math.max(was.length, now.length) }, (_, i) =>
-      differences(part, was[i], now[i], `${at}[${i}]`, i),
-    ).flat();
-  if (isObject(was) && isObject(now))
-    return [...new Set([...Object.keys(was), ...Object.keys(now)])].flatMap((k) =>
-      differences(part, was[k], now[k], `${at}.${k}`, k),
-    );
-  return JSON.stringify(was) === JSON.stringify(now) ? [] : [{ in: part, at, key, was, now }];
+/**
+ * Each place two JSON values of a part differ, by its path, an element of a list against the one of its index. A key
+ * stands in the path as `clean` shows it, as one can be a value itself.
+ */
+function differencesBy(clean: Clean) {
+  const differences = (
+    part: Part,
+    was: unknown,
+    now: unknown,
+    at = '',
+    key?: PathKey,
+  ): Differs[] => {
+    if (Array.isArray(was) && Array.isArray(now))
+      return Array.from({ length: Math.max(was.length, now.length) }, (_, i) =>
+        differences(part, was[i], now[i], `${at}[${i}]`, i),
+      ).flat();
+    if (isObject(was) && isObject(now))
+      return [...new Set([...Object.keys(was), ...Object.keys(now)])].flatMap((k) =>
+        differences(part, was[k], now[k], `${at}.${clean(k)}`, k),
+      );
+    return JSON.stringify(was) === JSON.stringify(now) ? [] : [{ in: part, at, key, was, now }];
+  };
+  return differences;
 }
 
 const queryOf = (e: NetworkEntry) => {
@@ -54,7 +66,8 @@ type Bodies = {
  * What differs between two requests, the earlier first: their address and status, their queries, and their bodies by
  * path where both are JSON, as whole ones where they are not.
  */
-function compared(was: Whole, now: Whole) {
+function compared(was: Whole, now: Whole, clean: Clean) {
+  const differences = differencesBy(clean);
   const places: Differs[] = [
     ...differences('address', placeOf(was.e), placeOf(now.e)),
     ...differences('status', was.e.status, now.e.status),
@@ -89,7 +102,7 @@ function bodyLine({ side, unlike, was, now, sizes: [a = 0, b = 0] }: Bodies) {
 
 /** What differs between two requests in a few lines, which stand for two bodies that need not be read. */
 export function diffLines(was: Whole, now: Whole, clean: Clean) {
-  const { places, bodies } = compared(was, now);
+  const { places, bodies } = compared(was, now, clean);
   const count = places.length + bodies.filter((b) => b.unlike).length;
   const none = bodies.length > 0 ? 'what was kept' : 'address, status, query or bodies';
   const at = (x: Differs) => `${x.in === 'query' ? 'request.query' : x.in}${x.at}`;
@@ -135,7 +148,7 @@ function headersDiffer(was: Whole, now: Whole, side: Side, clean: Clean) {
  * lacks has no value there, which a JSON null is not. With it the headers that differ, which an agent's lines leave out.
  */
 export function whatDiffers(was: Whole, now: Whole, clean: Clean) {
-  const { places, bodies } = compared(was, now);
+  const { places, bodies } = compared(was, now, clean);
   const value = (x: Differs, v: unknown) => shown(x.key, v, clean, LISTED_CHARS);
   const bytes = (text: string | undefined, size: number | undefined) =>
     size ?? (text === undefined ? undefined : Buffer.byteLength(text));
