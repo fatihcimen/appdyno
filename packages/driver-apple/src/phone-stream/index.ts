@@ -109,12 +109,9 @@ async function live(
   onSample: (s: LiveSample) => void,
 ): Promise<() => void> {
   const { stack, rsdPort } = await tunnelTo(udid);
-  const reader = await LiveReader.open(
-    stack,
-    await readServices(stack, rsdPort),
-    app,
-    onSample,
-  ).catch((e: unknown) => {
+  const open = async () =>
+    LiveReader.open(stack, await readServices(stack, rsdPort), app, onSample);
+  const reader = await open().catch((e: unknown) => {
     onSample(unreadable(e instanceof Error ? e.message : String(e), app));
   });
   if (reader === null) onSample(unreadable(NO_HUB, app));
@@ -316,6 +313,11 @@ async function induce(udid: string, condition?: { id: string; profile: string })
       return;
     }
     holding.set(udid, opened);
+    // what it held went with it, and asked again it would never answer
+    opened.inducer.onEnded(() => {
+      if (holding.get(udid) === opened) holding.delete(udid);
+      opened.close();
+    });
   } finally {
     if (!holding.has(udid)) opened.close();
   }

@@ -7,6 +7,7 @@
 ### Fixed
 
 - On a loaded Mac, a simulator's autocorrection, languages, Reduce Motion or Reduce Transparency that could not be read is said to be so. It was taken for not set, and the put back then deleted a person's own value.
+- After an iPhone's cable was pulled with a network or thermal condition on, its conditions can be read and set again. Each call failed after 5 s until the server was started anew.
 - `set_device color_filter` puts back a correction it has no name for, as a colour space simulated from Developer options. The screen stayed grey, and each `restore` failed.
 - `record start` cut short on an Android device, by a cancel or a lost connection, stops what it began. The device went on recording to its limit, half an hour by default, with nothing to stop it by.
 - `measure_performance launch` with `compile`, cancelled, leaves the app compiled as its install left it. Only the first step of the reset was sent; where it cannot be made, the error now says so and gives the command.

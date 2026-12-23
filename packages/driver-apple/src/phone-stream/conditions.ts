@@ -63,6 +63,11 @@ export class ConditionInducer {
     await this.dtx.callOn(CHANNEL, 'disableActiveCondition');
   }
 
+  /** Told once the phone ended it, or its tunnel did, as with the cable pulled. */
+  onEnded(listener: () => void) {
+    this.connection.onClose(listener);
+  }
+
   close() {
     this.connection.close();
   }
