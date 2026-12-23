@@ -4,7 +4,8 @@ import { join } from 'node:path';
 import type { DeviceSettings, SettingName } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { conditions } from '../../src/settings.js';
+import { Session } from '../../src/session.js';
+import { conditions, holdingCondition } from '../../src/settings.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { connect } from './shared.js';
 
@@ -97,5 +98,25 @@ describe('what holds only on battery', () => {
     const none = await connect(charged().device, { defaults: { app: '' } });
     const r = await none.call('set_device', { name: 'background', value: 'restricted' });
     expect([r.error, r.text]).toEqual([true, expect.stringContaining('give app')]);
+  });
+});
+
+describe('a measure that unplugs the device for its time', () => {
+  it('keeps the charger written down where the device was lost before it could be put back', async () => {
+    const { device, values } = charged();
+    const s = new Session(device, 'dev.app');
+    const lost = holdingCondition(s, 'battery', () => {
+      values.battery = '100';
+      device.settings.get = () => Promise.reject(new DeviceError('DEVICE_GONE', 'offline'));
+      return Promise.reject(new DeviceError('DEVICE_GONE', 'offline'));
+    });
+    await expect(lost).rejects.toThrow('offline');
+    expect(conditions.read(device.serial)?.battery?.was).toBe('default (now 100)');
+  });
+
+  it('leaves nothing written down once the device reads as before', async () => {
+    const { device } = charged();
+    await holdingCondition(new Session(device, 'dev.app'), 'battery', () => Promise.resolve());
+    expect(conditions.read(device.serial)).toBeUndefined();
   });
 });

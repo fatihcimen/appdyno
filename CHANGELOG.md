@@ -7,6 +7,7 @@
 ### Fixed
 
 - `appdyno measure` on Android follows the app's log again when its stream ends, as when the cable is pulled or the adb server restarts. The log stopped there without a word, and every later span said `errors: 0`. The log goes on from its last line, and the report says so where lines may be missing.
+- A phone lost during an energy reading is no longer left "unplugged". The Mac forgot that it had to put the battery back, so the phone kept a frozen level until a reboot. The battery now goes back when the session ends, or by `set_device restore`.
 - `capture_network` `check` now finds a request by its address as `read` shows it, with `•••` where a value is hidden. `contains: "/reset?token=•••"` found nothing, so `absent: true` passed for a request that was sent. `read` with `has` finds such an address too.
 - A flow now fails when the app died before or during a step that only looks or waits: `assert`, `wait_for`, `wait`, and the `clipboard` and `notification` checks. A `wait_for … gone` or a `check=absent` passed on the launcher, and the flow with it. The failure is `APP_NOT_RUNNING` with the crash's reason, as after a tap.
 - `measure_performance` with a `scenario` no longer judges an older run when the new one kept no number, as when every start was timed as `UNKNOWN`. It said `the gate: PASS` of yesterday's run. A run measured again that keeps no number is no longer pooled with itself, which could turn an undecided result into a regression.
