@@ -84,6 +84,9 @@ mkdir -p "$cache"
 digest() { if command -v sha256sum >/dev/null; then sha256sum "$@"; else shasum -a 256 "$@"; fi; }
 sha() { digest | cut -c1-64; }
 headers=$(digest scripts/lint-native.sh mac/Viewer/*.h ios/SimHelper/*.h | sha)
+# a sum that cannot be made tells no change: no file is then taken for unchanged, nor kept as clean
+summed=1
+[ ${#headers} -eq 64 ] || summed=""
 toolchain() { # xcrun's words that choose an SDK: which SDK it is, of which build, and which clang
   {
     xcrun "$@" --show-sdk-path && xcrun "$@" --show-sdk-version && xcrun "$@" --show-sdk-build-version &&
@@ -121,7 +124,7 @@ pass() { # n, how it is judged (syntax by its exit, analyzer by a warning too), 
     return
   fi
   echo pass >"$said/$n.verdict"
-  [ -z "$out" ] && printf '%s\n' "$key" >"$entry.new" && mv "$entry.new" "$entry"
+  [ -z "$out" ] && [ -n "$key" ] && printf '%s\n' "$key" >"$entry.new" && mv "$entry.new" "$entry"
 }
 passes() { # name, how a pass is judged: the queued passes as one check
   local name=$1 judged=$2 t0=$SECONDS n kept=0 bad=0 job w words file files=() hashed=() sums=() sum
@@ -137,6 +140,7 @@ passes() { # name, how a pass is judged: the queued passes as one check
   done
   # what each file holds, read in one go: a file that is not there has nothing kept
   while read -r sum; do sums+=("$sum"); done < <(digest ${hashed[@]+"${hashed[@]}"} | cut -c1-64)
+  [ ${#sums[@]} -eq ${#hashed[@]} ] || summed=""
   hashed=()
   for ((n = 0; n < ${#queue[@]}; n++)); do
     file=${files[n]}
@@ -157,9 +161,9 @@ passes() { # name, how a pass is judged: the queued passes as one check
         [ "${words[1]}" = iphonesimulator ] || tools=$(toolchain --sdk "${words[1]}")
       fi
     fi
-    key="$headers $tools $phash $file $sum"
+    key=${summed:+"$headers $tools $phash $file $sum"}
     entry=$cache/${phash:0:16}-${file//\//_}
-    if [ -f "$entry" ] && read -r have <"$entry" && [ "$have" = "$key" ]; then
+    if [ -n "$key" ] && [ -f "$entry" ] && read -r have <"$entry" && [ "$have" = "$key" ]; then
       verdicts[n]=kept
       kept=$((kept + 1))
       continue

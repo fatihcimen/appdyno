@@ -212,6 +212,18 @@ describe('lint-native', () => {
     expect(linted(dir, { CLANG: '2', SDK: '/sdk2', BUILD: '27C2' }).calls).toHaveLength(all);
   });
 
+  it('takes no file for unchanged where its sum cannot be made', () => {
+    const dir = tree();
+    const fails = 'case "$*" in *.m*) exit 1 ;; esac; exec /usr/bin/shasum';
+    const none = toolsOf({ shasum: `${fails} "$@"`, sha256sum: `${fails} -a 256 "$@"` });
+    const PATH = `${none}:${TOOLS}:/usr/bin:/bin`;
+    const all = linted(dir, { PATH }).calls.length;
+    writeFileSync(join(dir, 'mac/Viewer/Beta.m'), '// changed\n');
+    const again = linted(dir, { PATH });
+    expect(again.calls).toHaveLength(all);
+    expect(again.out).not.toContain('unchanged');
+  });
+
   it('fails on a finding, prints all the file said, and never keeps it as clean', () => {
     const dir = tree();
     const found = linted(dir, { FIND: 'Beta.m', FIND_ANALYZER: 'Alpha.m' });
