@@ -157,10 +157,8 @@ async function finding(
 ) {
   const { words, failed } = sought;
   const counts = data.counts as { failed?: number } | undefined;
-  if (!words)
-    return failed
-      ? { found: (data.failing as unknown[] | undefined) ?? [], matched: counts?.failed }
-      : {};
+  const failing = failed ? ((data.failing as NetworkEntry[] | undefined) ?? []) : [];
+  if (!words) return failed ? { found: failing, matched: counts?.failed } : {};
   const { asked, exact } = soughtOf(words);
   const { data: hit } = await op({
     action: 'read',
@@ -168,7 +166,10 @@ async function finding(
     ...(cleared !== undefined && { after: cleared }),
   });
   const listed = (hit?.entries as NetworkEntry[] | undefined) ?? [];
-  const found = listed.filter((e) => typeof e.id === 'number' && (!failed || wentWrong(e)));
+  // the op's latest with the words may hold none that failed, so what failed goes with them: the window matches the
+  // words in it by itself
+  const hits = listed.filter((e) => typeof e.id === 'number' && (!failed || wentWrong(e)));
+  const found = [...new Map([...failing, ...hits].map((e) => [e.id, e])).values()];
   const all = asked.id === undefined ? Number(hit?.dropped ?? 0) + listed.length : listed.length;
   return { found, ...(exact && !failed && { matched: all }) };
 }

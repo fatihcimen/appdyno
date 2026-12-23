@@ -143,6 +143,12 @@ describe('the Network pane and an agent on one capture', () => {
     p.control({ name: 'networkFind', words: 'item/12 mocked' });
     await expect.poll(() => p.last()).not.toHaveProperty('matched');
     expect(p.last().found).toHaveLength(111);
+    // narrowed by a word, what failed early in the run stays: the op's latest with that word hold none of it
+    p.control({ name: 'networkFind', words: 'a.test', failed: true });
+    await expect.poll(() => p.last().sought).toEqual({ words: 'a.test', failed: true });
+    const failing = (p.last().found as { id: number }[]).map((e) => e.id);
+    expect(failing).toHaveLength(15);
+    expect(failing.slice(0, 2)).toEqual([12, 212]);
     p.control({ name: 'networkFind' });
     await expect.poll(() => p.last()).not.toHaveProperty('found');
     expect(p.last()).not.toHaveProperty('sought');
