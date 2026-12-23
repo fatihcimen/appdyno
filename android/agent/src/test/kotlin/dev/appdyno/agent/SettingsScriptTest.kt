@@ -40,8 +40,7 @@ class SettingsScriptTest {
             dumpsys() { echo "  mFocusedApp=ActivityRecord{202050692 u0 $front t13068}"; }
             cmd() { echo priority=0; echo com.oem.home/.Launcher; }
             settings() { echo "settings ${'$'}*" >&3; }
-            timeout() { echo "timeout ${'$'}1" >&3; shift; "${'$'}@"; }
-            am() { echo "am ${'$'}1 ${'$'}2" >&3; }
+            am() { echo "am ${'$'}1" >&3; }
             input() { echo "input ${'$'}*" >&3; }
         """.trimIndent()
         val p = ProcessBuilder("sh", "-c", "exec 3>&1\n$fakes\n$script").start()
@@ -54,10 +53,7 @@ class SettingsScriptTest {
     fun aLockedTurnUndoneUnderTheHomeScreenLeavesItForAMoment() {
         val back = SettingsScript.undoTurn(listOf("user_rotation" to "0", "accelerometer_rotation" to "0"))
         val puts = listOf("settings put system user_rotation 0", "settings put system accelerometer_rotation 0")
-        // waited for, as the system writes the rotation it kept once the page is in front, for no longer than 5 s, and
-        // twice, as it now and then misses that the home screen was left
-        val page = listOf("timeout 5", "am start -W")
-        val left = listOf("settings put system accelerometer_rotation 1") + page + page
+        val left = listOf("settings put system accelerometer_rotation 1", "am start")
         assertEquals(left + puts + "input keyevent HOME", ran(back, "com.oem.home/.Launcher"))
         assertEquals(puts, ran(back, "dev.appdyno.fixture/.ListActivity"))
         assertEquals(puts, ran(back, "com.oem.home/.Launcher", sdk = 33))
