@@ -19,7 +19,7 @@ import { nativeBinary, type NativeBuild } from '../src/native.js';
  * a line of CALLS.tools, and the question that has FAIL in it fails. Each other call is a line of CALLS, and the file
  * after `-o` holds the files after it, so an object holds its source and a program the objects it was linked from. A
  * source that says `broken` fails, as clang can, after its output was begun; one that says `held back` waits for the
- * file GO, at most 10 s.
+ * file GO, at most 10 s. A link of an empty object fails, as one of a source that says `calls nothing` does.
  */
 const XCRUN = `#!/bin/sh
 case "$*" in
@@ -35,11 +35,16 @@ case "$*" in
     exit 0 ;;
 esac
 printf '%s\\n' "$*" >> "$CALLS"
+case " $* " in *' -c '*) links= ;; *) links=1 ;; esac
 while [ "$1" != -o ]; do shift; done
 out=$2
 shift 2
 if grep -q 'held back' "$@"; then
   for i in $(seq 1 200); do [ -e "$GO" ] && break; sleep 0.05; done
+fi
+if [ "$links" ]; then
+  for o in "$@"; do [ -s "$o" ] || { echo "ld: file is empty in '$o'" >&2; exit 1; }; done
+  if grep -q 'calls nothing' "$@"; then echo 'Undefined symbols for architecture arm64:' >&2; exit 1; fi
 fi
 cat "$@" > "$out"
 if grep -q broken "$@"; then echo "error: broken" >&2; exit 1; fi
@@ -223,6 +228,32 @@ describe('a build of many sources', () => {
     expect(readFileSync(await held, 'utf8')).toBe(
       `// ${b.sources[0] ?? ''}\n// one, held back\n// ${b.sources[2] ?? ''}\n`,
     );
+  });
+
+  it('compiles again what it kept where a kept object is damaged, and keeps it whole', async () => {
+    const b = build();
+    await nativeBinary(b);
+    // as a Mac that lost its power just after the build can leave them
+    for (const f of kept()) writeFileSync(join(dir, 'built', 'objects', 'parts', f), '');
+    asked();
+    writeFileSync(b.sources[1] ?? '', '// one, changed\n');
+    const binary = await nativeBinary(b);
+    expect(readFileSync(binary, 'utf8')).toBe(
+      `// ${b.sources[0] ?? ''}\n// one, changed\n// ${b.sources[2] ?? ''}\n`,
+    );
+    expect(asked()).toEqual({ compiled: ['main.m', 'one.m', 'two.m'], links: 2 });
+    writeFileSync(b.sources[1] ?? '', '// one, changed again\n');
+    await nativeBinary(b);
+    expect(asked()).toEqual({ compiled: ['one.m'], links: 1 });
+  });
+
+  it('compiles nothing again where the sources themselves do not link', async () => {
+    const b = build();
+    await nativeBinary(b);
+    asked();
+    writeFileSync(b.sources[1] ?? '', '// one calls nothing\n');
+    await expect(nativeBinary(b)).rejects.toThrow('Undefined symbols');
+    expect(asked()).toEqual({ compiled: ['one.m'], links: 1 });
   });
 
   it('made twice at once, gives both the one program, and keeps each object once', async () => {
