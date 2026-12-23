@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { processAlive, stoppable } from '@appdyno/core';
@@ -66,6 +66,53 @@ describe('an emulator started', () => {
         made: expect.any(Number) as number,
       },
     ]);
+    vi.unstubAllEnvs();
+  });
+});
+
+describe('emulators listed again and again, as the hub does every 2 s', () => {
+  it('starts no process for what cannot have changed: the AVDs of a folder as it was, the AVD of a process that runs', async () => {
+    const home = mkdtempSync(join(tmpdir(), 'appdyno-home-'));
+    const running = join(home, 'Library/Caches/TemporaryItems/avd/running');
+    const avds = join(home, 'avd');
+    const sdk = join(home, 'sdk');
+    for (const dir of [running, avds, join(sdk, 'emulator')]) mkdirSync(dir, { recursive: true });
+    const log = join(home, 'listed');
+    writeFileSync(log, '');
+    writeFileSync(join(sdk, 'emulator/emulator'), `#!/bin/sh\necho x >> ${log}\necho Pixel_34\n`, {
+      mode: 0o755,
+    });
+    vi.stubEnv('HOME', home);
+    vi.stubEnv('ANDROID_HOME', sdk);
+    vi.stubEnv('ANDROID_AVD_HOME', avds);
+    const asked: string[] = [];
+    const adb = {
+      devices: () => Promise.resolve([{ serial: 'emulator-5554', state: 'device' }]),
+      run: (args: string[]) => {
+        asked.push(args.join(' '));
+        return Promise.resolve('Pixel_34\nOK');
+      },
+    };
+    const emulators = new AndroidEmulators(adb as unknown as Adb);
+    const run = (pid: number) => join(running, `pid_${pid}.ini`);
+    writeFileSync(run(process.pid), 'port.serial=5554\n');
+    const look = async () => {
+      expect((await emulators.startable()).map((d) => d.id)).toEqual(['emulator-5554']);
+      return [readFileSync(log, 'utf8').length / 2, asked.length];
+    };
+    expect(await look()).toEqual([1, 1]);
+    expect(await look()).toEqual([1, 1]);
+    // another process on the same port may be another AVD's
+    rmSync(run(process.pid));
+    writeFileSync(run(process.ppid), 'port.serial=5554\n');
+    expect(await look()).toEqual([1, 2]);
+    // an AVD made or removed changes the folder
+    writeFileSync(join(avds, 'New.ini'), '');
+    expect(await look()).toEqual([2, 2]);
+    // with no file of the process, as on Linux, it is asked each time
+    rmSync(run(process.ppid));
+    expect(await look()).toEqual([2, 3]);
+    expect(await look()).toEqual([2, 4]);
     vi.unstubAllEnvs();
   });
 });
