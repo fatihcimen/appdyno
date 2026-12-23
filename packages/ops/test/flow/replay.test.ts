@@ -6,7 +6,7 @@ import { type StepEvent } from '@appdyno/flows';
 import { DeviceError } from '@appdyno/protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeDevice, WithKeyboard } from '@appdyno/testing/fake-device.js';
-import { SCREENS } from '@appdyno/testing/fake-screens.js';
+import { SCREENS, tree } from '@appdyno/testing/fake-screens.js';
 import { callerOf, flowsFor, SECRET, flowHelpers } from './harness.js';
 
 describe('flows', () => {
@@ -450,6 +450,48 @@ assert id=greeting check=text equals="\${CODE}" timeoutMs=300
       expect(e.message).toContain(
         '\nthe app died: IllegalStateException: fixture crash, by step 2\n',
       );
+    });
+
+    it.each([
+      ['a check of what is not there', 'assert text="Kaydet" check=absent'],
+      ['a wait for it to go', 'wait_for text="Kaydet" gone'],
+      ['a count of none', 'assert text="Kaydet" check=count equals=0'],
+      ['a pause', 'wait 300'],
+    ])(
+      'fails %s with the death of an app that died under it, where it would pass',
+      async (_, step) => {
+        device.pid = '100';
+        device.appPid = device.fakePid;
+        const file = flowFile(`tap text="Form"\n${step}\n`);
+        const flows = flowsFor(context());
+        expect((await flows.replay(file)).passed).toBe(true);
+        device.screen = 'home';
+        const dies = (e: StepEvent) => {
+          if (e.n > 1 || e.phase === 'before') return;
+          device.pid = undefined;
+          device.crashReports = [{ at: 'now', reason: 'IllegalStateException: fixture crash' }];
+        };
+        const r = await flows.replay(file, { onStep: dies });
+        expect(r.passed).toBe(false);
+        expect(r.failure).toMatchObject({ n: 2, code: 'APP_NOT_RUNNING' });
+        expect(r.failure?.message).toContain('the app died: IllegalStateException: fixture crash');
+      },
+    );
+
+    it('passes such a check where the flow left the app itself, whatever became of its process', async () => {
+      device.pid = '100';
+      device.appPid = device.fakePid;
+      const file = flowFile('press_key home\nassert text="Kaydet" check=absent\n');
+      const r = await flowsFor(context()).replay(file, {
+        onStep: (e) => {
+          if (e.n > 1) return;
+          // the launcher comes as the key goes, and the system ends the app behind it
+          if (e.phase === 'before')
+            device.fixture = tree([{ t: 'Phone', b: [0, 100, 200, 300] }], 'com.android.launcher3');
+          else device.pid = undefined;
+        },
+      });
+      expect([r.passed, r.failure]).toEqual([true, undefined]);
     });
 
     it('says a device failure while a step waits for its target, with no op around it', async () => {

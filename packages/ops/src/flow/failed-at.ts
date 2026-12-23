@@ -1,9 +1,18 @@
 import { selectIn } from '@appdyno/core';
 import type { FlowStep, RunFailure } from '@appdyno/flows';
 import type { Answers } from '../answers.js';
-import { diedHint, diedLine, diedUnder, type asStepBegan } from '../app-death.js';
+import {
+  appDeath,
+  AppDied,
+  diedHint,
+  diedLine,
+  diedUnder,
+  type asStepBegan,
+} from '../app-death.js';
 import type { ServerContext } from '../context.js';
 import type { Session } from '../session.js';
+import { LOOKS_ONLY } from '../step-schemas.js';
+import { checkedHere } from './own-checks.js';
 import { keepEvidence } from './test-evidence.js';
 
 /**
@@ -15,6 +24,17 @@ export type Was = ReturnType<typeof asStepBegan> & {
   began: number;
   step?: FlowStep;
 };
+
+/**
+ * After a step that only looked, or waited, and passed: refused for the app's death where it died under the step or since
+ * the one before. A step that acts asks this of its own answer. The launcher has no spinner and no error either, so a
+ * wait for one to go passed on it, and the flow with it.
+ */
+export async function stillUp(s: Session, st: FlowStep, was: Was, clean: Answers['clean']) {
+  if (!(LOOKS_ONLY.has(st.action) || checkedHere(st)) || !was.up || s.leftApp) return;
+  const died = await appDeath(s, was.app, s.fresh?.foreground, was.pid, was.since, clean, true);
+  if (died) throw new AppDied(diedLine(died), 'APP_NOT_RUNNING', diedHint(died));
+}
 
 /**
  * The failure's own moment, read before a teardown changes the screen it left: its screen, the app's death, the

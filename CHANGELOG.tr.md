@@ -6,6 +6,7 @@
 
 ### Düzeltilenler
 
+- Uygulama, yalnızca bakan ya da bekleyen bir adımdan önce ya da o adım sırasında ölürse flow artık başarısız oluyor: `assert`, `wait_for`, `wait` ile `clipboard` ve `notification` denetimleri. Önceden `wait_for … gone` ya da `check=absent` ana ekranda geçiyor, flow da başarılı sayılıyordu. Hata, bir dokunuştan sonraki gibi çöküşün nedenini taşıyan `APP_NOT_RUNNING`.
 - `scenario` verilen `measure_performance`, yeni çalıştırma hiç sayı tutmadığında, örneğin her açılış `UNKNOWN` olarak ölçüldüğünde, artık eski bir çalıştırmayı değerlendirmiyor. Önceden dünkü çalıştırma için `the gate: PASS` diyordu. Yeniden ölçülüp sayı tutmayan bir çalıştırma da artık kendisiyle birleştirilmiyor; bu, kararsız bir sonucu gerilemeye çevirebiliyordu.
 - iPhone'da bir uygulamayı durdurma, uygulama hâlâ çalışıyorsa artık nedeniyle reddediliyor. Önceden durduruldu deniyordu; bu yüzden uygulama çalışırken verileri değiştirilebiliyor, zaten açık olan uygulamada soğuk açılış ölçülebiliyordu.
 - Bir flow'daki `assert` ve `check_element`, `check=text` ya da `check=count` olmadan verilen `equals`'ı artık reddediyor. `assert id=result equals="Sent"` yalnızca öğenin ekranda olduğuna bakıyor, metni ne olursa olsun geçiyordu. Böyle bir satırı olan flow artık o satırda duruyor: `check=text` ekleyin.

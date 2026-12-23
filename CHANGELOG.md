@@ -6,6 +6,7 @@
 
 ### Fixed
 
+- A flow now fails when the app died before or during a step that only looks or waits: `assert`, `wait_for`, `wait`, and the `clipboard` and `notification` checks. A `wait_for … gone` or a `check=absent` passed on the launcher, and the flow with it. The failure is `APP_NOT_RUNNING` with the crash's reason, as after a tap.
 - `measure_performance` with a `scenario` no longer judges an older run when the new one kept no number, as when every start was timed as `UNKNOWN`. It said `the gate: PASS` of yesterday's run. A run measured again that keeps no number is no longer pooled with itself, which could turn an undecided result into a regression.
 - On an iPhone, stopping an app is now refused with the reason when the app still runs. It was reported as stopped, so its data could be replaced while it ran, and a cold launch could be timed on an app that was already open.
 - `assert` in a flow, and `check_element`, now refuse `equals` without `check=text` or `check=count`. `assert id=result equals="Sent"` only checked that the element was there and passed whatever it read. A flow with such a line now stops at it: add `check=text`.

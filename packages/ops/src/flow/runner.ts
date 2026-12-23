@@ -42,7 +42,7 @@ import { dropRules, heldNow } from '../network-capture.js';
 import { requestsFrom } from '../network-check.js';
 import { failedSince } from '../network-watch.js';
 import { mockLine, opCall, REPLAY_WAIT_MS, SHOTS_DIR, type StepPlace } from './op-call.js';
-import { seenAsItFailed, type Was } from './failed-at.js';
+import { seenAsItFailed, stillUp, type Was } from './failed-at.js';
 import { freshen, startedAgain } from './fresh.js';
 import { readerAsTheFlowSays } from './reader.js';
 import { afterMock, beforeMock, firstNetwork, stepOp, type FirstNetwork } from './run-network.js';
@@ -311,7 +311,11 @@ export function flowRunner(
       });
       return prepareStep(steps, s, st).catch(refused);
     },
-    act: (st) => act(s, st, at).catch(refused),
+    act: async (st) => {
+      const outcome = await act(s, st, at).catch(refused);
+      await stillUp(s, st, was, clean);
+      return outcome;
+    },
   });
 
   /**

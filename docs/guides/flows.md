@@ -93,7 +93,7 @@ secret typed into a plain field can be seen in it.
 A replay runs each step through the same operation an agent calls, with its settle: the wait until the screen has held still for 200 ms, at most 3 s. A target must hold its
 place for 300 ms before it is touched, because a list still coasting takes a touch as "stop". A target gets 10 s to
 come, an `assert` 10 s to hold (`timeoutMs=` changes it); then the run stops. A second try or a near match would be a guess. A failure gives `file:line`, the step number, the nearest candidates and the screen. Several
-matches refuse too. A step during which the app died fails with the crash's reason. A flow's lines are all
+matches refuse too. A step during which the app died fails with the crash's reason, one that only looks or waits too, unless the flow left the app itself. A flow's lines are all
 checked before its first step acts, and a missing value is refused by name before anything runs. Each step's
 time from action to settled is in the answer and the report: the device's own time for a tap or a key, all of
 the step for `launch`, `open_link` and `scroll_to`.

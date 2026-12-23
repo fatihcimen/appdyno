@@ -93,7 +93,7 @@ düz bir alana yazılmış bir gizli değer onda görülebilir.
 Bir yeniden oynatma her adımı, bir ajanın çağırdığı işlemin aynısıyla, onun durulmasıyla çalıştırır: ekranın 200 ms durgun kalmasını, en çok 3 s bekler. Bir hedef dokunulmadan önce
 300 ms boyunca yerinde durmalıdır, çünkü hâlâ kayan bir liste dokunuşu "dur" olarak alır. Bir hedefin gelmesi için
 10 s, bir `assert`'ün tutması için 10 s vardır (`timeoutMs=` bunu değiştirir); sonra çalıştırma durur. İkinci bir deneme ya da yakın bir eşleşme bir tahmin olurdu. Bir hata `file:line`'ı, adım numarasını, en yakın adayları ve ekranı verir. Birden çok
-eşleşme de reddedilir. Uygulamanın sırasında öldüğü bir adım, crash'in nedeniyle başarısız olur. Bir flow'un bütün satırları
+eşleşme de reddedilir. Uygulamanın sırasında öldüğü bir adım, crash'in nedeniyle başarısız olur; yalnızca bakan ya da bekleyen bir adım da öyle, yeter ki uygulamadan flow'un kendisi çıkmış olmasın. Bir flow'un bütün satırları
 ilk adım iş yapmadan önce denetlenir ve eksik bir değer, hiçbir şey çalışmadan önce adıyla reddedilir. Her adımın
 işlemden durulmaya kadarki süresi yanıtta ve raporda yer alır: bir dokunuş ya da bir tuş için cihazın kendi süresi,
 `launch`, `open_link` ve `scroll_to` için adımın tamamı.
