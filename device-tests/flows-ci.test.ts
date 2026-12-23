@@ -1,4 +1,4 @@
-import { execFile } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
@@ -220,6 +220,15 @@ for (const [platform, serial] of targets)
           'open_link "appdyno-fixture://open/list"',
           'assert id=add_button check=count equals=0 timeoutMs=500',
         );
+        const adb = (...words: string[]) =>
+          execFileSync('adb', ['-s', serial, 'shell', ...words], { encoding: 'utf8' }).trim();
+        // by the sensor, the system writes the rotation the screen shows: only a locked one is the person's
+        const lock = () => {
+          if (platform !== 'android') return '';
+          if (adb('settings', 'get', 'system', 'accelerometer_rotation') === '1') return 'auto';
+          return `locked at ${adb('settings', 'get', 'system', 'user_rotation')}`;
+        };
+        const found = lock();
         const r = await job('phases', suite, '--retries', '1');
         expect(r.code).toBe(1);
         expect(r.out).toContain("prepare seed runs the project's own command:");
@@ -252,6 +261,11 @@ for (const [platform, serial] of targets)
             ...['list-devices', '--device', serial, '--json', '{"selected":true}'],
           );
           expect(info.out).toContain('rotation 0');
+          // and holds once an app opens: the home screen, which the teardown leaves in front, stands upright whatever
+          // the lock says
+          const list = ['-d', 'appdyno-fixture://open/list', APP];
+          adb('am', 'start', '-W', '-a', 'android.intent.action.VIEW', ...list);
+          expect(lock()).toBe(found);
         }
       },
       LONG_MS,

@@ -5,6 +5,7 @@ import { AndroidCertificates } from './certificate.js';
 import { AndroidBattery } from './battery.js';
 import { EmulatorSensors } from './console-conditions.js';
 import { AndroidFold } from './fold.js';
+import { putUnderHome } from './home-turn.js';
 import { AndroidLocale } from './locale.js';
 import { isOwn, ownParts } from './own-settings.js';
 import { AndroidPower } from './power.js';
@@ -366,7 +367,8 @@ export class AndroidSettings implements DeviceSettings {
         const [, lock, turn] = was;
         const put = (k: string, v = '') =>
           v === 'null' ? `settings delete system ${k}` : `settings put system ${k} ${v}`;
-        await this.sh(`${put('user_rotation', turn)}; ${put('accelerometer_rotation', lock)}`);
+        const puts = `${put('user_rotation', turn)}; ${put('accelerometer_rotation', lock)}`;
+        await (lock === '0' ? putUnderHome(this.sh, puts) : this.sh(puts));
         // a Xiaomi answers a new user rotation with a lock of its own, a moment after ours: asked again until it holds
         for (let i = 0; i < ROTATION_ASKS; i++) {
           await sleep(ROTATION_HOLDS_MS);

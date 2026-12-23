@@ -130,6 +130,12 @@ NSColor *MVToneColor(MVTone tone) {
   }
 }
 
+/// The words by the room they take: a number of one digit as wide as one of two. A rate that fell under 10 and came back
+/// moved a button of the bar out of its overflow and in again.
+static NSString *roomOf(NSString *words) {
+  return [words stringByReplacingOccurrencesOfString:@"(?<!\\d)\\d(?!\\d)" withString:@"00" options:NSRegularExpressionSearch range:NSMakeRange(0, words.length)];
+}
+
 @implementation MVCapsule {
   MVInk *_mark;
   NSTextField *_words;
@@ -138,6 +144,8 @@ NSColor *MVToneColor(MVTone tone) {
   MVTone _tone;
   NSString *_symbol;
   BOOL _shown;
+  /// Never shown: the words at the room they take, measured as the field that shows them is.
+  NSTextField *_room;
 }
 
 - (instancetype)initWithFrame:(NSRect)frame {
@@ -148,6 +156,9 @@ NSColor *MVToneColor(MVTone tone) {
     self.wantsLayer = YES;
     _mark = [[MVInk alloc] initWithSymbol:MVToneSymbol(MVToneBusy) color:MVToneColor(MVToneBusy) size:kMark];
     _words = MVContentText(@"", MVStyleCallout);
+    _room = MVContentText(@"", MVStyleCallout);
+    // each digit as wide as another, as the panes' numbers are
+    _words.font = _room.font = [NSFont monospacedDigitSystemFontOfSize:_words.font.pointSize weight:NSFontWeightRegular];
     _words.wantsLayer = YES;
     // a note longer than the capsule is cut at its end, whole in the tooltip: it stood over the bar's every control
     _words.lineBreakMode = NSLineBreakByTruncatingTail;
@@ -173,9 +184,9 @@ NSColor *MVToneColor(MVTone tone) {
   return self;
 }
 
-/// As wide as what it says, and no wider than a bar can spare.
+/// As wide as what it says takes, whatever its numbers read, and no wider than a bar can spare.
 - (NSSize)intrinsicContentSize {
-  return NSMakeSize(MIN(_row.fittingSize.width + 2 * kInset, kWidest), kHigh);
+  return NSMakeSize(MIN(kMark + 2 + _row.spacing + ceil(_room.intrinsicContentSize.width) + 2 * kInset, kWidest), kHigh);
 }
 
 - (void)setProgress:(double)part {
@@ -224,6 +235,7 @@ NSColor *MVToneColor(MVTone tone) {
   // a state that changed crosses over, and a reading that changed is a number, once a second, and only changes
   if (turned) MVCrossfade(_words.layer, @"words", kWordsSeconds);
   _words.stringValue = words;
+  _room.stringValue = roomOf(words);
   [self invalidateIntrinsicContentSize];
   _shown = YES;
   // a note is said short, and whole where the pointer rests and to VoiceOver

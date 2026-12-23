@@ -146,9 +146,18 @@ static void checkRowsWait(MVApp *app, MVHub *hub) {
     for (int pass = 0; pass < 2000 && ![[pane valueForKey:@"_steps"] integerValue]; pass++) CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.001, false);
     NSInteger steps = [[pane valueForKey:@"_steps"] integerValue];
     BOOL midway = steps == 1 && !MVFindControl(pane, @"sms:send").window;
+    NSDate *left = NSDate.date;
     [hub choose:other];
     MVPump(away);
-    BOOL waited = [[pane valueForKey:@"_steps"] integerValue] == steps && !MVFindControl(pane, @"sms:send").window && (pane.window == nil) == (away > 0.5);
+    // its Inspector goes half a second after it, and a pass each for its panes: on a hosted Mac the moment itself took that
+    // long, and an Inspector gone in its time read as rows that came
+    BOOL due = -left.timeIntervalSinceNow >= 0.5;
+    if (away > 0.5)
+      MVPumpUntil(5, ^BOOL {
+        return pane.window == nil;
+      });
+    BOOL gone = pane.window == nil;
+    BOOL waited = [[pane valueForKey:@"_steps"] integerValue] == steps && !MVFindControl(pane, @"sms:send").window && (away > 0.5 ? gone : !gone || due);
     // what the parent read of it meanwhile
     NSArray *read = @[@{@"name": @"dark_mode",
                         @"value": @"on",
@@ -165,8 +174,26 @@ static void checkRowsWait(MVApp *app, MVHub *hub) {
     NSButton *dark = MVFindControl(pane, @"condition:dark_mode");
     BOOL whole = MVFindControl(pane, @"sms:send").window && dark.window && dark.state == NSControlStateValueOn && [[pane shown:@"dark_mode"] isEqual:@"on"];
     MVCheck([NSString stringWithFormat:@"kept: a device chosen away from as its Device pane's rows come, %@, adds none meanwhile, and chosen again stands with them all, as the device reads", away > 0.5 ? @"past its Inspector's going" : @"for a moment"], midway && waited && whole,
-            [NSString stringWithFormat:@"midway %d (%ld passes), waited %d, whole %d (Send %d, Dark Mode %@), in a window %d", midway, (long)steps, waited, whole, MVFindControl(pane, @"sms:send").window != nil, [pane shown:@"dark_mode"], pane.window != nil]);
+            [NSString stringWithFormat:@"midway %d (%ld passes), waited %d (its Inspector gone %d), whole %d (Send %d, Dark Mode %@), in a window %d", midway, (long)steps, waited, gone, whole, MVFindControl(pane, @"sms:send").window != nil, [pane shown:@"dark_mode"], pane.window != nil]);
   }
+}
+
+/// A device left, chosen again and left again at once: its Inspector goes half a second after the last time, not as the
+/// wait of the first ends, which is in the passes of the next device's choice.
+static void checkLeftTwice(MVApp *app, MVHub *hub) {
+  MVInspector *inspector = windowOf(app, @"kept-b").inspector;
+  [hub choose:@"kept-b"];
+  MVPump(0.1);
+  [hub choose:@"kept-a"];
+  MVPump(0.3);
+  [hub choose:@"kept-b"];
+  double left = MVNowMs();
+  [hub choose:@"kept-a"];
+  BOOL went = MVPumpUntil(5, ^BOOL {
+    return inspector.window == nil;
+  });
+  double after = MVNowMs() - left;
+  MVCheck(@"kept: a device left, chosen again and left again has its Inspector until half a second after the last", went && after >= 500, [NSString stringWithFormat:@"gone %d, after %.0f ms", went, after]);
 }
 
 /// A device left while its stream opened: it comes kept, and chosen it stands as one kept after it was shown.
@@ -264,6 +291,7 @@ void MVCheckKept(void) {
   MVCheck(@"kept: chosen again, the window tells the parent its choice and that a picture stands, and nothing else of it",
           chose(said, @"kept-a") && [ofIt containsObject:@"first"] && ![ofIt containsObject:@"closed"] && ![ofIt containsObject:@"lost"], [ofIt componentsJoinedByString:@"|"]);
   checkRowsWait(app, hub);
+  checkLeftTwice(app, hub);
   checkTold(app, hub, said, b);
   checkFromStart(app, hub);
   checkPhone(app, hub, said);

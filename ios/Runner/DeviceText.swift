@@ -83,20 +83,20 @@ extension Device {
     static var ownsPasteboard: Bool { UIPasteboard.general.changeCount == pasteboardMark }
     static func markPasteboard() { pasteboardMark = UIPasteboard.general.changeCount }
 
+    /// Taps the field there, and says so: not one that has the focus already, as each event costs about 350 ms.
+    private func tapUnfocused(_ x: Double, _ y: Double, in app: XCUIApplication, job: Job) throws -> Bool {
+        guard focusedField(app)?.snap.frame.contains(CGPoint(x: x, y: y)) != true else { return false }
+        _ = animationsOver(x, y)
+        try job.stillWaited(before: "the field was tapped")
+        try tapField(x, y)
+        return true
+    }
+
     func setText(_ request: TextRequest, job: Job) throws -> [String: Any] {
         let text = request.text
         let start = Date()
         let app = front().0
-        if let (x, y) = request.at {
-            // a field that already has the focus there is not tapped again (each event costs about 350 ms)
-            if focusedField(app)?.snap.frame.contains(CGPoint(x: x, y: y)) != true {
-                _ = animationsOver(x, y)
-                try job.stillWaited(before: "the field was tapped")
-                // XCUI's own, which returns once the app is idle: keys typed after a synthesized tap went in while the
-                // keyboard came up, and a formatting field lost some ("(599) 999" of 5999999900, 3 of 3)
-                point(x, y).tap()
-            }
-        }
+        let tapped = try request.at.map { try tapUnfocused($0.x, $0.y, in: app, job: job) } ?? false
         let timeout = Double(request.focusTimeoutMs) / 1000
         var found = focusedField(app)
         while found == nil, Date().timeIntervalSince(start) < timeout, !job.over {
@@ -114,7 +114,7 @@ extension Device {
         let holds = { (now: String) in holdsText(now, before: before, text: text, replace: replace) }
         // keys, not a paste: a paste the user did not make brings up iOS's "Allow Paste" alert, which no one
         // answers here and which holds the text up (a timeout, or text doubled once it goes)
-        keyboardUp(app, job: job)
+        keyboardUp(app, job: job, tapped: tapped)
         try job.stillWaited(before: "the text was typed")
         var verified: Bool? = false
         var input = FieldInput(field: field, snap: snap, app: app, job: job, focusS: timeout,
@@ -222,12 +222,12 @@ extension Device {
             tap: {
                 NSLog("appdyno runner: the field let go of the keyboard focus: it is tapped again")
                 try input.job.stillWaited(before: "the field was tapped again")
-                self.point(frame.midX, frame.midY).tap()
+                try self.tapField(frame.midX, frame.midY)
                 tapped = true
             },
             clock: { Date().timeIntervalSince1970 }, pause: { Thread.sleep(forTimeInterval: $0) },
             over: { input.over }))
-        if held, tapped { keyboardUp(input.app, job: input.job) }
+        if held, tapped { keyboardUp(input.app, job: input.job, tapped: true) }
         return held
     }
 
@@ -319,7 +319,7 @@ extension Device {
                 NSLog("appdyno runner: the deletes left text: the field is tapped at its end, for its caret")
                 // where it stands now: a search field narrows for its Cancel button, which its old end would tap
                 let frame = self.now(input)?.frame ?? input.snap.frame
-                self.point(frame.maxX - min(8, frame.width / 4), frame.midY).tap()
+                try self.tapField(frame.maxX - min(8, frame.width / 4), frame.midY)
                 guard input.over || self.holdsFocus(input) else { throw Device.lostFocus }
             }))
         let ms = Int(Date().timeIntervalSince(began) * 1000)
@@ -339,11 +339,22 @@ extension Device {
                   pause: { Thread.sleep(forTimeInterval: $0) }, over: { input.over })
     }
 
-    /// A field that just took the focus may not take key commands before its keyboard is up.
-    private func keyboardUp(_ app: XCUIApplication, job: Job) {
+    /// A field that just took the focus may not take key commands before its keyboard is up, and after a tap of ours
+    /// until it stands: of keys typed while it came up a formatting field lost some ("(599) 999" of 5999999900).
+    private func keyboardUp(_ app: XCUIApplication, job: Job, tapped: Bool) {
         let keyboard = app.keyboards.firstMatch
         let end = Date().addingTimeInterval(1)
         while !keyboard.exists, Date() < end, !job.over { Thread.sleep(forTimeInterval: 0.05) }
+        if tapped, !job.over { _ = IdleShim.waitForAnimations(of: app, within: Device.animationWaitS) }
+    }
+
+    /// A tap that gives a field the focus, or its caret a place, by the synthesizer, whose word is waited for 5 s at
+    /// most. XCUI's own tap stood for 43 s and for over 48 on GitHub's Macs, its touch long in the app, and the text
+    /// ran out of its time there.
+    private func tapField(_ x: Double, _ y: Double) throws {
+        try tapOnce(synthesized: {
+            try touchOrientation() == 1 && EventShim.tap(CGPoint(x: x, y: y), orientation: 1)
+        }, byXCUI: { point(x, y).tap() })
     }
 
     /**
@@ -362,7 +373,7 @@ extension Device {
                 }
                 Thread.sleep(forTimeInterval: 0.15)
             }
-            keyboardUp(app, job: job)
+            keyboardUp(app, job: job, tapped: false)
         }
         let focusMs = Int(Date().timeIntervalSince(start) * 1000)
         guard try EventShim.type(request.text, orientation: Device.keysOrientation()) else {

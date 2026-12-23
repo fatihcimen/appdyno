@@ -18,7 +18,7 @@
 - When adb's server starts but appdyno then cannot connect to it, the error now says what failed instead of "adb's server did not start".
 - When another appdyno process restarts or replaces the agent of an Android phone that adb lists by its network name (`adb-…._adb-tls-connect._tcp`), the line that says the agent stopped now says which process ended it and why, as it does over a cable. The line names the phone by its serial.
 
-## 1.6.1 - 2026-12-20
+## 1.6.1 - 2026-12-23
 
 appdyno 1.6.1 makes a check fail where it should: a check of a HAR file counts what the file holds, a replay refuses a recording it cannot follow, and a test run that did not finish no longer reads as passed. The Network window finds and compares requests in a HAR file or a stopped capture, and the Mac app says more plainly what is open, what it waits for and why something cannot be done.
 
@@ -82,6 +82,10 @@ appdyno 1.6.1 makes a check fail where it should: a check of a HAR file counts w
 - With **Copy** or **Assert** chosen in Steps, a right click now does the same as a click. It pressed and held on the device, and a recording took it as a step.
 - The Device pane says what value a changed setting goes back to, as in "Text Size, was 100%".
 - A screen that already stood in the direction asked for is no longer listed as changed. Giving a simulator the `orientation` it had left one more thing to put back, in the Device pane and for `restore`.
+- An Android screen a person keeps locked stays upright once appdyno has put a turn back. Where the home screen was in front, as after a flow whose teardown stops the app, Android 14 and later turned the screen to landscape again as the next app opened, though `restore` had read the setting as put back.
+- The buttons at the top of a device's window keep their places as the picture's rate changes. In a narrow window, **Show Performance** came out of the bar's **»** menu and went back as the rate fell under 10 fps and rose again.
+- Typing into a field on iOS no longer runs out of its time where XCTest does not say that the tap on the field is done. The tap is waited for 5 seconds at most, and the field then says whether it took the focus. On a slow Mac the text could fail after 48 seconds.
+- Going back to a device and leaving it again at once no longer takes its Inspector apart while the next device comes up.
 - The performance gate says when a small change passed on too few samples or under load.
 - Results in the Performance pane say how many samples a past measure is of and whether its Mac or device was loaded.
 - A fault sweep knows an error screen in Turkish, or by the id of its line or button, and no longer takes words the screen always had for one.

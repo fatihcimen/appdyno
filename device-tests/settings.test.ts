@@ -84,6 +84,44 @@ describe.skipIf(!EMULATOR)('conditions on an emulator', () => {
     expect(lock()).toEqual(was);
   });
 
+  it('puts a turn back so that it holds once an app opens, where the person locks the screen and the home screen is in front', async () => {
+    const lock = () =>
+      ['accelerometer_rotation', 'user_rotation'].map((k) => adb('settings', 'get', 'system', k));
+    await call('read_screen');
+    const [found = 'null'] = lock();
+    onTestFinished(() => {
+      if (found === 'null') adb('settings', 'delete', 'system', 'accelerometer_rotation');
+      else adb('settings', 'put', 'system', 'accelerometer_rotation', found);
+    });
+    const VIEW = 'android.intent.action.VIEW';
+    const opened = () =>
+      adb('am', 'start', '-W', '-a', VIEW, '-d', 'appdyno-fixture://open/list', APP);
+    // once the app is in front: what an earlier turn left with the home screen is written as it opens
+    opened();
+    adb('settings', 'put', 'system', 'accelerometer_rotation', '0');
+    adb('settings', 'put', 'system', 'user_rotation', '0');
+    expect(lock()).toEqual(['0', '0']);
+    // by a condition written down, then as the hub's Rotate turns it, which the agent puts back itself
+    await call('set_device', { name: 'orientation', value: 'landscape_left', read: 'none' });
+    expect(lock()).toEqual(['0', '1']);
+    adb('input', 'keyevent', 'HOME');
+    await new Promise((r) => setTimeout(r, 1_500));
+    const back = await call('set_device', { name: 'restore' });
+    expect(back.data.notRestored).toBeUndefined();
+    opened();
+    expect(lock()).toEqual(['0', '0']);
+    const { device } = await ctx.session();
+    await device.setOrientation(1);
+    expect(lock()).toEqual(['0', '1']);
+    adb('input', 'keyevent', 'HOME');
+    await new Promise((r) => setTimeout(r, 1_500));
+    device.close();
+    // the agent lets go 2 s after its last host
+    await new Promise((r) => setTimeout(r, 4_000));
+    opened();
+    expect(lock()).toEqual(['0', '0']);
+  });
+
   it('leaves a turn no condition wrote down to UI automation, which puts the rotation back when it is let go', async () => {
     const lock = () =>
       ['accelerometer_rotation', 'user_rotation'].map((k) => adb('settings', 'get', 'system', k));

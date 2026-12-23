@@ -22,6 +22,8 @@ void MVGiveWay(NSSplitViewItem *item, BOOL narrow, BOOL *gaveWay) {
   BOOL _gaveWay;
   /// The window's width as it was last fitted.
   double _fitted;
+  /// Each pane that left and is still to be taken out, with a mark of that leaving.
+  NSMapTable<NSView *, NSObject *> *_leaving;
   /// Where a width is kept: the app's, or a test's own.
   NSUserDefaults *_store;
 }
@@ -36,6 +38,7 @@ static NSSplitView *_Nullable splitOf(NSView *view) {
   if ((self = [super init])) {
     _holder = [NSViewController new];
     _holder.view = [NSView new];
+    _leaving = [NSMapTable weakToStrongObjectsMapTable];
     _item = [NSSplitViewItem inspectorWithViewController:_holder];
     _item.minimumThickness = MVInspectorWidth;
     _item.maximumThickness = MVInspectorMostWidth;
@@ -114,6 +117,11 @@ static NSSplitView *_Nullable splitOf(NSView *view) {
   MVGiveWay(_item, wide < least, &_gaveWay);
 }
 
+/// Whether that leaving of the pane still stands: not held since, nor left once more.
+- (BOOL)isLeaving:(nullable NSView *)pane by:(NSObject *)leaving {
+  return pane && [_leaving objectForKey:pane] == leaving;
+}
+
 - (void)hold:(nullable NSView *)pane onMove:(nullable void (^)(void))onMove {
   NSView *was = _pane;
   _pane = pane;
@@ -123,19 +131,26 @@ static NSSplitView *_Nullable splitOf(NSView *view) {
   // the one held before hides now and is taken out from half a second on, its panes a pass each and then itself: an
   // Inspector that had shown six panes held the pass of a choice 19 ms more, and on its own, all at once, 57 ms. Each is
   // held weakly: a wait holds what it holds until libdispatch lets go of the wait, later and in another pass. One held
-  // again puts back the pane it shows, and each other as it is shown
+  // again puts back the pane it shows, and each other as it is shown; left again, it goes by that leaving's wait, as the
+  // first one's took it out in the passes of the next choice
+  if (pane) [_leaving removeObjectForKey:pane];
   if (was && was != pane) {
     was.hidden = YES;
     if ([was isKindOfClass:MVInspector.class]) [(MVInspector *)was closeSend];
     __weak MVInspectorSlot *weak = self;
     __weak NSView *gone = was;
+    NSObject *leaving = [NSObject new];
+    [_leaving setObject:leaving forKey:was];
+    BOOL (^goes)(void) = ^BOOL {
+      return gone.hidden && [weak isLeaving:gone by:leaving];
+    };
     NSMutableArray<dispatch_block_t> *steps = [NSMutableArray array];
     for (NSInteger at = 0; [was isKindOfClass:MVInspector.class] && at < MVPanes; at++)
       if ([(MVInspector *)was madePane:at]) [steps addObject:^{
-        if (weak.pane != gone && gone.hidden) [[(MVInspector *)gone madePane:at] removeFromSuperview];
+        if (goes()) [[(MVInspector *)gone madePane:at] removeFromSuperview];
       }];
     [steps addObject:^{
-      if (weak.pane != gone && gone.hidden) [gone removeFromSuperview];
+      if (goes()) [gone removeFromSuperview];
     }];
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
       MVInPasses(steps);

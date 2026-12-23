@@ -12,11 +12,6 @@
 #import "WindowParts.h"
 #import "Words.h"
 
-/// The test's own domain, by its process, a file in the temporary folder: two runs at once kept one, the start of one took
-/// away what the other had just kept, and one by its name alone stayed among this Mac's preferences for good.
-static NSString *domain(void) {
-  return [NSTemporaryDirectory() stringByAppendingPathComponent:[NSString stringWithFormat:@"dev.appdyno.selftest.inspector.%d", getpid()]];
-}
 /// A device chosen in the hub, with its width to give back: the choice's own budget.
 static const double kChosenMs = 45;
 /// A step of a person's drag of the edge, each pane made: a pass a person does not feel.
@@ -359,8 +354,8 @@ static void checkWrapsAgain(void) {
 
 void MVCheckInspectorWidth(void) {
   checkWrapsAgain();
-  NSUserDefaults *store = [[NSUserDefaults alloc] initWithSuiteName:domain()];
-  [store removePersistentDomainForName:domain()];
+  NSUserDefaults *store = [[NSUserDefaults alloc] initWithSuiteName:MVTestDomain(@"inspector")];
+  [store removePersistentDomainForName:MVTestDomain(@"inspector")];
   checkOwn(store);
   checkCut(store);
   checkHiddenHold(store);
@@ -368,5 +363,5 @@ void MVCheckInspectorWidth(void) {
   checkHub(store);
   checkKept(store);
   checkNarrowData(store);
-  [store removePersistentDomainForName:domain()];
+  [store removePersistentDomainForName:MVTestDomain(@"inspector")];
 }

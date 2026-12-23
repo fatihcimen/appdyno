@@ -171,6 +171,13 @@ static void checkLine(void) {
   [capsule show:live];
   MVTestTurkish(NO);
   MVCheck(@"capsule: each of its own words is said in Turkish", [capsule.words isEqual:@"Canlı · Yansıtma 60 fps · USB"], capsule.words);
+  NSMutableSet *wide = [NSMutableSet set];
+  for (NSNumber *rate in @[@9, @11, @60]) {
+    live.rate = rate.doubleValue;
+    [capsule show:live];
+    [wide addObject:@(capsule.intrinsicContentSize.width)];
+  }
+  MVCheck(@"capsule: a rate that falls under 10 and comes back takes the same room, and moves no button of the bar", wide.count == 1, wide.description);
   // a source's long note, as an emulator with no gRPC port sends: its words stand inside the capsule, cut at its end
   NSView *holder = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 900, 28)];
   capsule.translatesAutoresizingMaskIntoConstraints = NO;
