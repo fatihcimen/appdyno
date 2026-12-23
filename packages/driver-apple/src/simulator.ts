@@ -154,7 +154,7 @@ export class IosSimulatorDevice extends IosDevice {
     if (app) this.simctl.appContainer(this.serial, app).catch(() => undefined);
   }
 
-  /** The runner, started behind the helper at the first read or touch: at the choice it slowed a launch 3.4 s. */
+  /** The runner, 341 MB, started behind the helper at a first read or touch: at the choice it slowed a launch 3.4 s. */
   private startBehind() {
     if (this.behind || !this.helloInfo || this.opts.behind === false) return;
     this.behind = true;
@@ -243,7 +243,7 @@ export class IosSimulatorDevice extends IosDevice {
   }
 
   override async tree({ asItIs, ...limits }: TreeOptions = {}): Promise<Tree> {
-    this.startBehind();
+    if (!asItIs) this.startBehind();
     if (!asItIs) await this.wake();
     if (limits.maxDepth !== undefined || limits.maxNodes !== undefined) return super.tree(limits);
     const { tree } = await this.queue.run(() => this.readNow());
