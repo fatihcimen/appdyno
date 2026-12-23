@@ -6,6 +6,7 @@
 
 ### Düzeltilenler
 
+- Android'de `appdyno measure`, log akışı kesildiğinde, örneğin kablo çekildiğinde ya da adb sunucusu yeniden başladığında, uygulamanın logunu yeniden izliyor. Önceden log orada sessizce duruyor, sonraki her aralık `errors: 0` diyordu. Log son satırından devam ediyor; eksik satır olabilecek yerde rapor bunu söylüyor.
 - `capture_network` `check` artık bir isteği, adresinin `read` çağrısında göründüğü hâliyle de buluyor: gizlenen değerin yerinde `•••` ile. Önceden `contains: "/reset?token=•••"` hiçbir şey bulmuyor, `absent: true` da gönderilmiş bir istek için geçiyordu. `has` verilen `read` de böyle bir adresi buluyor.
 - Uygulama, yalnızca bakan ya da bekleyen bir adımdan önce ya da o adım sırasında ölürse flow artık başarısız oluyor: `assert`, `wait_for`, `wait` ile `clipboard` ve `notification` denetimleri. Önceden `wait_for … gone` ya da `check=absent` ana ekranda geçiyor, flow da başarılı sayılıyordu. Hata, bir dokunuştan sonraki gibi çöküşün nedenini taşıyan `APP_NOT_RUNNING`.
 - `scenario` verilen `measure_performance`, yeni çalıştırma hiç sayı tutmadığında, örneğin her açılış `UNKNOWN` olarak ölçüldüğünde, artık eski bir çalıştırmayı değerlendirmiyor. Önceden dünkü çalıştırma için `the gate: PASS` diyordu. Yeniden ölçülüp sayı tutmayan bir çalıştırma da artık kendisiyle birleştirilmiyor; bu, kararsız bir sonucu gerilemeye çevirebiliyordu.

@@ -99,10 +99,33 @@ export function keepNewest(lines: string[], kept = KEPT_LINES) {
   return [...lines.slice(0, cut).filter((l) => l.includes(MARK)), ...lines.slice(cut)];
 }
 
+/** Where a user id's log has come to: the time of its newest line, as logcat writes it, and the lines of that moment. */
+type Reached = {
+  time: string;
+  last: string[];
+  open: boolean;
+  /** The time it broke off at, where none of `last` came once more as it was followed again: the device had dropped them. */
+  gap?: string | undefined;
+};
+
+/**
+ * What a log followed lacks, so that no count of its errors is taken for the whole run's. A stream opened again gives
+ * the last line once more where the device still holds it, and then nothing between was lost.
+ */
+function lackOf({ time, last, open, gap }: Reached) {
+  const broke = (at: string) => `it broke off after ${new Date(Number(at) * 1000).toISOString()}`;
+  if (!open)
+    return `${last.length > 0 ? broke(time) : 'it broke off before its first line'} and could not be followed again: errors after that are not in it`;
+  return gap === undefined
+    ? undefined
+    : `${broke(gap)}, and the device had dropped lines by the time it was followed again: errors may be missing`;
+}
+
 /**
  * The app's log from `fromMs` (the device's clock), by its user id: every process of it, whatever pid each had, and
  * from a stream, as a ring of a few MB does not hold a long run. A user id that comes later, or changes as the app is
- * installed again, is followed too, from the same time.
+ * installed again, is followed too, from the same time; and a stream that ends, as its cable is pulled or the adb
+ * server restarts, is opened again from its last line.
  */
 async function followLog(
   adb: Adb,
@@ -112,37 +135,85 @@ async function followLog(
 ): Promise<Following<LogsAnswer>> {
   assertPkg(pkg);
   let lines: string[] = [];
-  const streams: Socket[] = [];
-  const seen = new Set<string>();
+  const streams = new Set<Socket>();
+  const followed = new Map<string, Reached>();
+  let stopped = false;
   const follow = async (uid: string) => {
-    seen.add(uid);
+    const at: Reached = followed.get(uid) ?? {
+      time: (fromMs / 1000).toFixed(3),
+      last: [],
+      open: false,
+    };
     const { socket, rest } = await adb.open(
       serial,
-      `exec:logcat --uid=${uid} -v threadtime -v epoch -T ${(fromMs / 1000).toFixed(3)} '*:I'`,
+      `exec:logcat --uid=${uid} -v threadtime -v epoch -T ${at.time} '*:I'`,
     );
-    streams.push(socket);
+    if (stopped) {
+      socket.destroy();
+      return;
+    }
+    streams.add(socket);
+    followed.set(uid, at);
+    at.open = true;
+    const from = at.time;
+    const again = new Set(at.last);
+    if (again.size > 0) at.gap ??= at.time;
+    const isNew = (l: string) => {
+      if (again.has(l)) {
+        if (at.gap === from) at.gap = undefined;
+        return false;
+      }
+      const time = /^\s*(\d+\.\d{3})\s/.exec(l)?.[1];
+      if (time === at.time) at.last.push(l);
+      else if (time !== undefined && Number(time) > Number(at.time))
+        Object.assign(at, { time, last: [l] });
+      return true;
+    };
     let part = '';
     const take = (b: Buffer) => {
       const read = (part + b.toString('utf8')).split(/\r?\n/);
       part = read.pop() ?? '';
-      lines.push(...read.filter((l) => l && !l.startsWith('--------- beginning of')));
+      lines.push(...read.filter((l) => l && !l.startsWith('--------- beginning of') && isNew(l)));
       lines = keepNewest(lines);
     };
-    if (rest.length) take(rest);
     socket.on('data', take);
     socket.on('error', () => undefined);
+    socket.on('close', () => {
+      streams.delete(socket);
+      at.open = false;
+    });
+    if (rest.length) take(rest);
     socket.resume();
   };
+  let newest: string | undefined;
   const look = async () => {
     const uid = await uidOf(adb, serial, pkg);
-    if (uid && !seen.has(uid)) await follow(uid);
+    if (!uid) return;
+    newest = uid;
+    if (!followed.get(uid)?.open) await follow(uid);
   };
   await look();
-  const timer = setInterval(() => void look().catch(() => undefined), UID_LOOK_MS);
+  let looking = false;
+  const timer = setInterval(() => {
+    // a look at a device that answers late is not joined by the next one, which would open a second stream
+    if (looking) return;
+    looking = true;
+    void look()
+      .catch(() => undefined)
+      .finally(() => (looking = false));
+  }, UID_LOOK_MS);
   timer.unref();
   return {
     stop: () => {
+      stopped = true;
       clearInterval(timer);
+      const at = newest === undefined ? undefined : followed.get(newest);
+      const note =
+        newest === undefined
+          ? `${pkg} was not installed while the run lasted`
+          : at
+            ? lackOf(at)
+            : 'it could not be followed: no error of the app is in it';
       for (const s of streams) s.destroy();
       const placed = placedLines(messagesOf(lines));
       // two user ids' streams each in order, merged by time
@@ -150,8 +221,8 @@ async function followLog(
       return Promise.resolve({
         lines: order.map((o) => placed.lines[o.i] ?? ''),
         marks: order.map((o) => o.m),
-        source: `logcat --uid=${[...seen].join(',')}`,
-        ...(seen.size === 0 && { note: `${pkg} was not installed while the run lasted` }),
+        source: `logcat --uid=${[...followed.keys()].join(',')}`,
+        ...(note && { note }),
       });
     },
   };

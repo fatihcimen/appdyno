@@ -1,5 +1,5 @@
 import { EventEmitter } from 'node:events';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Adb } from '../src/adb.js';
 import { androidPassive, keepNewest } from '../src/passive.js';
 
@@ -96,6 +96,80 @@ describe("an Android app's log, followed with nothing on the device", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  describe('whose stream ends while the run goes on', () => {
+    beforeEach(() => void vi.useFakeTimers());
+    afterEach(() => void vi.useRealTimers());
+    const begun = async () => {
+      const fake = fakeAdb({ now: '10207' });
+      const following = await androidPassive(fake.adb, 'emulator-5590').log('dev.appdyno.fixture');
+      const emit = (i: number, text: string) =>
+        fake.streams[i]?.stream.emit('data', Buffer.from(text));
+      return { ...fake, following, emit };
+    };
+    const FIRST = line('1794960001.000', 100, 'first');
+    const LAST = line('1794960002.500', 100, 'last before', 'E');
+
+    it('is followed again from its last line, which is counted once', async () => {
+      const { streams, following, emit } = await begun();
+      emit(0, FIRST + LAST);
+      streams[0]?.stream.emit('close');
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(streams.map((s) => s.service)).toEqual([
+        "exec:logcat --uid=10207 -v threadtime -v epoch -T 1794960000.123 '*:I'",
+        "exec:logcat --uid=10207 -v threadtime -v epoch -T 1794960002.500 '*:I'",
+      ]);
+      // the same moment holds one more, which had not come before the loss
+      emit(
+        1,
+        LAST + line('1794960002.500', 200, 'new', 'E') + line('1794960009.000', 100, 'after', 'E'),
+      );
+      const log = await following.stop();
+      expect(log.lines.map((l) => l.split(': ')[1])).toEqual([
+        'first',
+        'last before',
+        'new',
+        'after',
+      ]);
+      expect(log).not.toHaveProperty('note');
+      expect(log.source).toBe('logcat --uid=10207');
+    });
+
+    it('says that lines may be missing where the device no longer holds the last one', async () => {
+      const { streams, following, emit } = await begun();
+      emit(0, FIRST + LAST);
+      streams[0]?.stream.emit('close');
+      await vi.advanceTimersByTimeAsync(5_000);
+      emit(1, line('1794960030.000', 100, 'after'));
+      expect((await following.stop()).note).toBe(
+        'it broke off after 2026-11-18T00:00:02.500Z, and the device had dropped lines by the time it was followed again: errors may be missing',
+      );
+    });
+
+    it('says from when it has nothing where it could not be followed again', async () => {
+      const { adb, streams, following, emit } = await begun();
+      emit(0, FIRST + LAST);
+      const open = adb.open.bind(adb);
+      let refusals = 0;
+      Object.assign(adb, {
+        open: () => {
+          refusals++;
+          return Promise.reject(new Error('device offline'));
+        },
+      });
+      streams[0]?.stream.emit('close');
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(refusals).toBe(2);
+      // one that could not be opened is tried again at the next look
+      Object.assign(adb, { open });
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(streams).toHaveLength(2);
+      streams[1]?.stream.emit('close');
+      expect((await following.stop()).note).toBe(
+        'it broke off after 2026-11-18T00:00:02.500Z and could not be followed again: errors after that are not in it',
+      );
+    });
   });
 
   it('says so of an app that was never installed while it ran', async () => {
