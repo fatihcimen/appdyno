@@ -7,6 +7,7 @@ import {
   type CompileMode,
   type Measured,
   type StartupAnalysis,
+  inCall,
   run,
   reportProgress,
   throwIfCancelled,
@@ -213,10 +214,21 @@ export async function launch(
  * and compiles nothing with it, leaving at verify an app the `.dm` had compiled, so that one is compiled with it again.
  */
 export async function resetCompile(d: PerfDevice, pkg: string, before: string | undefined) {
-  await sh(d, `cmd package compile --reset ${pkg}`, 300_000);
+  const reset = `cmd package compile --reset ${pkg}`;
   const compiled = (s: string | undefined) => (s ?? '').includes('status=speed-profile');
-  if (compiled(before) && !compiled(parseCompileStatus(await dexoptState(d, pkg))))
-    await sh(d, `cmd package compile -m speed-profile -f ${pkg}`, 300_000);
+  // every step of it, though the call that measured was cancelled
+  await inCall({}, async () => {
+    await sh(d, reset, 300_000);
+    if (compiled(before) && !compiled(parseCompileStatus(await dexoptState(d, pkg))))
+      await sh(d, `cmd package compile -m speed-profile -f ${pkg}`, 300_000);
+  }).catch((e: unknown) => {
+    // no later session puts it back, and an app left at another filter starts at another speed
+    throw new DeviceError(
+      e instanceof DeviceError ? e.code : 'UNSUPPORTED',
+      `${pkg} is left compiled as the measure asked, not as its install left it: ${(e as Error).message}`,
+      `adb shell ${reset}`,
+    );
+  });
 }
 
 /** What the device says about the app's compiled code; both formats name status and reason. */

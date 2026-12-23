@@ -8,6 +8,7 @@
 
 - `set_device color_filter` puts back a correction it has no name for, as a colour space simulated from Developer options. The screen stayed grey, and each `restore` failed.
 - `record start` cut short on an Android device, by a cancel or a lost connection, stops what it began. The device went on recording to its limit, half an hour by default, with nothing to stop it by.
+- `measure_performance launch` with `compile`, cancelled, leaves the app compiled as its install left it. Only the first step of the reset was sent; where it cannot be made, the error now says so and gives the command.
 - A phone listed twice, by its cable and by the name adb found it by on the network, is held as one. A second client could take it by its other name, with no word that another drove it.
 - `--faults` reports a go as `not run` when the app never asked for the endpoint in it, as where it kept the clean go's answer. It said `held` for a fault that never happened.
 - **Failed** with words in the filter finds the failures from the start of a long capture too. It looked for them among the latest 200 requests with those words, and could say "No matching requests."
