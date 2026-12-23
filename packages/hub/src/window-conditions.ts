@@ -51,6 +51,7 @@ export const PERSON_REASONS: readonly (readonly [RegExp, string])[] = [
   [/^a phone's charger, state and health/, 'A phone takes only a battery level from here.'],
   [/^a simulator has no radios/, "A simulator has no radios. It uses the Mac's network."],
   [/^simctl has no fold pose/, 'A simulator does not fold.'],
+  [/^devicectl listed no display/, "This simulator's fold state cannot be read."],
   [
     /^a simulator has no thermal state/,
     'A simulator has no thermal state. Only an iPhone has one.',
@@ -155,6 +156,8 @@ const NONE_OF_IT: readonly RegExp[] = [
   /^this tool sets no thermal state on Android/,
   /^a simulator has no (battery|sensors|radios|thermal state|telephony|Web Inspector|Auto-Lock|AssistiveTouch)/,
   /^simctl has no fold pose/,
+  // told of every simulator by an Xcode before 27.1, whose devicectl lists none: a row on each would say nothing
+  /^devicectl listed no display/,
   /^this device (does not fold|has no fold states)/,
   /^an iPhone folds only/,
   /^an iPhone or iPad has no \w+ switch/,

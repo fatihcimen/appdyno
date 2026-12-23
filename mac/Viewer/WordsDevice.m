@@ -164,6 +164,7 @@ const MVWordRow MVWordTableDevice[] = {
     {"A phone takes only a battery level from here.", "Bir telefon buradan yalnızca bir pil düzeyi alır."},
     {"A simulator has no radios. It uses the Mac's network.", "Simulator'ın telsizleri yok. Mac'in ağını kullanır."},
     {"A simulator does not fold.", "Simulator katlanmaz."},
+    {"This simulator's fold state cannot be read.", "Bu simulator'ın katlanma durumu okunamıyor."},
     {"A simulator has no thermal state. Only an iPhone has one.", "Simulator'ın ısıl durumu yok. Yalnızca iPhone'da olur."},
     {"A simulator uses the Mac's proxy. Change it on the Mac.", "Simulator Mac'in proxy'sini kullanır. Mac'te değiştirin."},
     {"A simulator cannot take calls.", "Simulator arama alamaz."},
