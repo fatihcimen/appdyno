@@ -15,6 +15,8 @@ import {
   type LiveMetrics,
   type LiveSample,
   type ScreenRecorder,
+  type LogsAnswer,
+  type LogsQuery,
 } from '@appdyno/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeVideo } from '@appdyno/testing/fake-video.js';
@@ -196,9 +198,20 @@ class FlightDevice extends FakeDevice {
   frameGate: Promise<void> | undefined;
   /** What its trace leaves on this Mac. */
   tracePath: string | undefined;
+  /** Set, its log tells a stall no frame shows: each read of it takes the next, and none is left after the last. */
+  logReads: (() => Promise<LogsAnswer>)[] | undefined;
+  /** The time each read of the log began from. */
+  logsSince: (number | undefined)[] = [];
+  override logs(q: LogsQuery) {
+    // the page's own read of its seconds is no look
+    if (!this.logReads || q.maxLines !== 200) return super.logs(q);
+    this.logsSince.push(q.since);
+    return this.logReads.shift()?.() ?? Promise.resolve({ lines: [], source: 'fake', marks: [] });
+  }
   override get measure() {
     return {
       ...super.measure,
+      ...(this.logReads && { logTellsStalls: true }),
       frameMarks: async (_a: string, _s: number, during: () => Promise<unknown>) => {
         this.frameRuns++;
         await this.frameGate;
@@ -296,6 +309,30 @@ describe('the flight recorder', () => {
     d.tell({ at: Date.now(), worstFrameMs: 950 });
     await vi.advanceTimersByTimeAsync(5_000);
     expect(saved()).toHaveLength(1);
+    await call('record_session', { kind: 'report', action: 'stop' });
+  });
+
+  it('keeps a stall only its log tells, though the look before could not read the log', async () => {
+    const d = new FlightDevice();
+    const stalled = () =>
+      Promise.resolve({
+        lines: ['I Choreographer: Skipped 90 frames!'],
+        marks: [{ at: Date.now() }],
+        source: 'fake',
+      });
+    d.logReads = [refused, stalled];
+    const { call } = connect(d, 20);
+    await call('record_session', { kind: 'flight', action: 'start' });
+    const armedAt = Date.now();
+    for (let look = 1; look <= 2; look++) {
+      await vi.advanceTimersByTimeAsync(5_500);
+      d.tell({ at: Date.now() });
+      await until(() => d.logsSince.length >= look);
+    }
+    // the second look begins where the one that failed did: what the app wrote before it is not passed over
+    expect(d.logsSince[1]).toBe(d.logsSince[0]);
+    expect(Math.abs((d.logsSince[0] ?? 0) - armedAt)).toBeLessThan(1_000);
+    await until(() => saved().length === 1);
     await call('record_session', { kind: 'report', action: 'stop' });
   });
 

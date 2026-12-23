@@ -6,6 +6,7 @@
 
 ### Fixed
 
+- The flight recorder on Android no longer passes over a stall when a read of the app's log fails. It reads the same stretch again at its next look.
 - A build of the Mac app's window from the npm package no longer fails for good after a part it kept was damaged, as a loss of power can leave one: the part is compiled again.
 - An emulator kept ready in the hub while another device is shown is no longer asked for its turn twice a second, which also took back the agent it had just let go of for a person's own tests.
 - A window that only shows a simulator's screen, its elements or its accessibility no longer starts the iOS runner, 341 MB of memory; the first read or touch of a test or an agent does.

@@ -332,11 +332,14 @@ export async function startFlight(
   const stallInLog = async (a: Armed) => {
     if (!measure.logTellsStalls) return undefined;
     const since = logsReadTo;
-    logsReadTo = Date.now() + a.first.offsetMs;
+    const upTo = Date.now() + a.first.offsetMs;
     const logs = await device
       .logs({ app, level: 'info', since, maxLines: 200, timed: true, ...(a.pid && { pid: a.pid }) })
       .catch(() => undefined);
-    const stopped = logs && stallsIn(logs, []).some((x) => x.ms >= FROZEN_FRAME_MS);
+    // a log that was not read is read from there at the next look: a stall in it was passed over without a word
+    if (!logs) return undefined;
+    logsReadTo = upTo;
+    const stopped = stallsIn(logs, []).some((x) => x.ms >= FROZEN_FRAME_MS);
     return stopped ? 'a stall of its main thread' : undefined;
   };
 
