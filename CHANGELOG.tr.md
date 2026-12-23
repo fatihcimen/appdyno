@@ -8,6 +8,7 @@
 
 - Android'de uçuş kaydedicisi, uygulamanın log'u okunamadığında bir takılmayı artık atlamıyor. Bir sonraki bakışında aynı aralığı yeniden okuyor.
 - npm paketinden derlenen Mac penceresi, saklanan bir parçası örneğin elektrik kesintisinde bozulduğunda artık sürekli hata vermiyor. Bozulan parça yeniden derleniyor.
+- Android cihazın penceresinde basılı tutulan parmak, pencere kapanınca, ölçüm için duraklayınca ya da görüntü akışı kesilince bırakılıyor. Uygulama artık bitmeyen bir uzun basış görmüyor.
 - Hub'da başka bir cihaz gösterilirken hazır tutulan emulator'a yönü artık saniyede iki kez sorulmuyor. Bu sorgu, kişinin kendi testleri için az önce bırakılan agent'ı da geri alıyordu.
 - Simulator'ın yalnızca ekranını, öğelerini ya da erişilebilirliğini gösteren pencere artık 341 MB bellek kullanan iOS runner'ı başlatmıyor. Runner, bir testin ya da ajanın ilk okumasında veya dokunuşunda başlıyor.
 - Oyun gibi kendi metni olmayan ekranlarda görüntüdeki yazılar yalnızca görüntü değişince yeniden okunuyor ve her okumadan sonra beş dakika bekleyen süreçler kalmıyor.
