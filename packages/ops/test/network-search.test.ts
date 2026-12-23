@@ -219,3 +219,47 @@ describe('a request whose body is protobuf', () => {
     expect(textOf(checked)).toMatch(/^found: 0 POST https:\/\/api\.test\/pkg\.Shop\/GetCart 200/);
   });
 });
+
+describe('words of an address as it was shown', () => {
+  const reset = [
+    post(0, '/reset?token=abc123&step=1'),
+    post(1, '/users/s3cr3t/orders'),
+    post(2, '/cart'),
+  ];
+  const of = (serial: string) =>
+    capture(
+      serial,
+      reset,
+      Object.fromEntries(reset.map((_, i) => [i, kept('{"user":"Ada"}', '{}')])),
+    );
+  const check = (serial: string, args: Record<string, unknown>) =>
+    of(serial).call({ action: 'check', timeoutMs: 1, ...args });
+
+  it.each(['/reset?token=•••', '/users/•••/orders'])(
+    'are found by a check, which passes no absence of a request that came: %s',
+    async (contains) => {
+      const read = await of('MASK-1').call({ action: 'read', contains });
+      expect(textOf(read)).toContain(contains);
+      expect(textOf(await check('MASK-2', { contains }))).toContain(`found: `);
+      await expect(check('MASK-3', { contains, absent: true })).rejects.toMatchObject({
+        code: 'CHECK_FAILED',
+      });
+      expect(textOf(await check('MASK-4', { contains, count: 1 }))).toContain('found 1');
+    },
+  );
+
+  it('are looked in by a read with has', async () => {
+    const r = await of('MASK-5').call({
+      action: 'read',
+      contains: '/reset?token=•••',
+      has: 'user=Ada',
+    });
+    expect(textOf(r)).toContain('0 POST https://api.test/reset?token=•••&step=1');
+  });
+
+  it('pass no absence by the value itself either, as a flow gives it, and never show it', async () => {
+    const gone = check('MASK-6', { contains: '/users/s3cr3t/orders', absent: true });
+    await expect(gone).rejects.toMatchObject({ code: 'CHECK_FAILED' });
+    await expect(gone).rejects.not.toThrow(/s3cr3t/);
+  });
+});
