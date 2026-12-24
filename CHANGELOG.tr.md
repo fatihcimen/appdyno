@@ -6,6 +6,7 @@
 
 ### Düzeltilenler
 
+- `capture_network` `mock` `from`, HAR dosyasındaki bir isteği yanıttan kopyalanan, gizli değeri ••• olarak görünen adresiyle de buluyor. Önceden noktaları dosyanın kendisinde arıyor ve uyan istek olmadığını söylüyordu.
 - Ağ penceresindeki **Düzenle ve Yinele**, içinde gizli değer olan bir isteği düzenlendikten sonra da gönderebiliyor: **Gerçek Değerleri Göster** artık düzenleyicinin içinde. Önceden ret iletisi düzenleyicide olmayan bu düğmeye yönlendiriyor, düğme **Diğer** menüsünden açıldığında da sonraki her deneme reddediliyordu. Düzenleyici, klavye adres alanındayken açılıyor; Esc ile kapanıyor.
 - Bir isteği kartından gönderen, başarısız kılan ya da yineleyen düğmeler dar bir kartta Türkçe olarak da bütün görünüyor. Önceden sonuncusu pencerenin kenarından 54 puntoya kadar taşıyordu.
 - appdyno'nun proxy'sine elle yönlendirilen iki telefonun her biri, bir yakalamadan ötekine kendi portunu koruyor. Hatırlanan port ikinci telefonun yakalamasıyla değişiyordu; ilk telefonun sonraki yakalaması başka bir portu dinliyor, Wi-Fi ayarı da boşa gidiyordu.

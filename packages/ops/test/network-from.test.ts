@@ -294,6 +294,27 @@ describe('rules from a HAR whose requests were answered more than once', () => {
   });
 });
 
+describe('rules from a HAR another tool saved, its values unhidden', () => {
+  it('are found by an address copied from an answer, as by one as it was sent', async () => {
+    const dir = realpathSync(mkdtempSync(join(tmpdir(), 'appdyno-masked-')));
+    const file = join(dir, 'other.har');
+    const url = (path: string) => `https://api.test/${path}?token=s3cr3t-9f8e7d6c5b4a&page=1`;
+    const entries = ['orders', 'cart'].map((path) => ({
+      request: { method: 'GET', url: url(path) },
+      response: { status: 200, content: { size: 0 } },
+    }));
+    writeFileSync(file, JSON.stringify({ log: { entries } }));
+    const clean = (t: string) => redactNetwork(DEFAULT_POLICY, t);
+    const made = (contains: string) =>
+      rulesFromHar({ ...DEFAULT_POLICY, writeDirs: [dir] }, file, { contains }, clean);
+    const shown = clean(url('orders')).replace('https://', '');
+    expect(shown).toContain('•••');
+    expect((await made(shown)).lines).toHaveLength(1);
+    expect((await made('orders?token=s3cr3t')).lines).toHaveLength(1);
+    await expect(made(shown.replace('orders', 'refunds'))).rejects.toThrow('that fits');
+  });
+});
+
 describe('rules from a HAR past what is read whole', () => {
   it('are refused once the file is waited for, with none of it read', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'appdyno-long-'));
