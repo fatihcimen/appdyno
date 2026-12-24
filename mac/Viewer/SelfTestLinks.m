@@ -191,6 +191,8 @@ void MVCheckLinks(void) {
   MVPump(0.3);
   NSTextField *field = [pane valueForKey:@"_field"];
   MVSendPanel *send = window.inspector.send;
+  NSView *both = ((NSView *)[send valueForKey:@"_segments"]);
+  MVCheck(@"send: Link and Push stand as tall as the Inspector's own pairs", both.fittingSize.height == 24, @(both.fittingSize.height).stringValue);
   NSWindow *panel = pane.window;
   MVCheck(@"links: Open Link in More shows the Send panel on Link, its field taking the keyboard, and leaves the Inspector as it was", send.shown && panel == send.panel && send.chosen == MVPaneLinks && !window.inspecting && typesInto(panel, field), NSStringFromClass([panel.firstResponder class]));
   MVCheck(@"links: the panel names its device, floats over the app's windows, and a click on its buttons takes no keyboard", [panel.title isEqual:MVFormat(@"Send to %@", @[@"links"])] && send.panel.floatingPanel && send.panel.becomesKeyOnlyIfNeeded, panel.title);

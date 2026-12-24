@@ -155,16 +155,21 @@ static NSLayoutConstraint *floorOf(NSView *view) {
   _noMatch.translatesAutoresizingMaskIntoConstraints = NO;
 }
 
-/// Push and Pull side by side at the pane's foot, Pull, its primary act, trailing; Reveal in Finder over them where the
+/// Add File and Save side by side at the pane's foot, Save, its primary act, trailing; Reveal in Finder over them where the
 /// container is on this Mac: three in a row would cut their words in Turkish.
 - (NSView *)fileButtons {
   _reveal = MVPlaceButton(@"Reveal in Finder", @"dataReveal", self, @selector(reveal:));
-  _pull = MVPlaceButton(@"Pull All Data", @"dataPull", self, @selector(pull:));
-  _push = MVPlaceButton(@"Push a File…", @"dataPush", self, @selector(push:));
-  // a long name is cut in its middle, its ends being what tells one file from another
+  _pull = MVPlaceButton(@"Save All to Desktop", @"dataPull", self, @selector(pull:));
+  _push = MVPlaceButton(@"Add File…", @"dataPush", self, @selector(push:));
+  // a long name is cut in its middle, its ends being what tells one file from another, and widens no Inspector for it
   _pull.lineBreakMode = NSLineBreakByTruncatingMiddle;
+  [_pull setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
   [self nameTargets];
-  _fileButtons = MVPaneStack(@[_reveal, MVPaneRow(@[_push, _pull])], 8);
+  // Save has the room Add File's words leave: at half the row each, its Turkish words made the Inspector wider
+  NSStackView *row = MVPaneRow(@[_push, _pull]);
+  row.distribution = NSStackViewDistributionFill;
+  [_push setContentHuggingPriority:NSLayoutPriorityRequired forOrientation:NSLayoutConstraintOrientationHorizontal];
+  _fileButtons = MVPaneStack(@[_reveal, row], 8);
   return _fileButtons;
 }
 
@@ -297,7 +302,7 @@ static NSLayoutConstraint *floorOf(NSView *view) {
   return [_chosen hasPrefix:@"f:"] && [self isFolder:[_chosen substringFromIndex:2]];
 }
 
-/// A row a person chose, by a click or an arrow key; none leaves Pull and Push to the whole data.
+/// A row a person chose, by a click or an arrow key; none leaves Save and Add File to the whole data.
 - (void)selected:(nullable MVOutlineRow *)row {
   if (row) return [self chose:row.key];
   _chosen = nil;
@@ -314,7 +319,7 @@ static NSLayoutConstraint *floorOf(NSView *view) {
 - (void)nameTargets {
   NSString *path = [_chosen hasPrefix:@"f:"] ? [_chosen substringFromIndex:2] : nil;
   NSString *folder = self.chosenFolder;
-  _pull.title = path.length ? MVFormat(@"Pull “%@”", @[path.lastPathComponent]) : MVWord(@"Pull All Data");
+  _pull.title = path.length ? MVFormat(@"Save “%@”", @[path.lastPathComponent]) : MVWord(@"Save All to Desktop");
   _pull.toolTip = path.length ? MVFormat(@"Copies %@ to a new folder on the Desktop", @[path]) : MVWord(@"Copies all the app's data to a new folder on the Desktop");
   _push.toolTip = folder.length ? MVFormat(@"Puts a file of this Mac in %@", @[folder]) : MVWord(@"Puts a file of this Mac in the top folder of the app's data");
 }
@@ -324,8 +329,8 @@ static NSLayoutConstraint *floorOf(NSView *view) {
   [self chose:key];
 }
 
-/// What a row chosen does: a file shows, a table shows its rows, a key is to edit; a folder or a database is what Pull,
-/// Push and a query act on, and opens as its triangle or a double-click opens it.
+/// What a row chosen does: a file shows, a table shows its rows, a key is to edit; a folder or a database is what Save,
+/// Add File and a query act on, and opens as its triangle or a double-click opens it.
 - (void)chose:(NSString *)key {
   NSString *what = key.length > 2 ? [key substringFromIndex:2] : @"";
   _chosen = key;

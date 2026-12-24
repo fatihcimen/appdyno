@@ -350,6 +350,8 @@ static NSTextField *formNote(void) {
 - (void)showRows {
   NSDictionary *entry = self.chosen;
   NSArray *takes = entry[@"route"] && [entry[@"fields"] isKindOfClass:NSArray.class] ? entry[@"fields"] : @[];
+  // a menu with nothing in it, while the device is asked, has nothing to choose
+  [_form rowAtIndex:kRowType].hidden = _type.numberOfItems == 0;
   [_form rowAtIndex:kRowHow].hidden = !_how.stringValue.length;
   [_form rowAtIndex:kRowCannot].hidden = !_cannot.stringValue.length;
   [_form rowAtIndex:kRowToken].hidden = _kind.numberOfItems == 0;

@@ -60,7 +60,7 @@ static const double kSpinAfter = 0.1;
   for (int i = 0; i < MVLogLevelCount; i++) [_level addItemWithTitle:MVWord(MVLogLevels[i][1])];
   [_level selectItemAtIndex:kInfo];
   _level.identifier = @"logLevel";
-  _level.accessibilityLabel = MVWord(@"Lowest level shown");
+  _level.accessibilityLabel = _level.toolTip = MVWord(@"Lowest level shown");
   _level.target = self;
   _level.action = @selector(levelChosen:);
   [_level setContentHuggingPriority:NSLayoutPriorityRequired forOrientation:NSLayoutConstraintOrientationHorizontal];

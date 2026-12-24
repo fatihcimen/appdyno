@@ -130,6 +130,12 @@ static void checkHudWaits(void) {
   waits.since = [NSDate dateWithTimeIntervalSinceNow:-12];
   MVCheck(@"hud: past 3 s it says how long it has waited, and has no Stop, as hiding it is what stops it", [waits.elapsed isEqual:MVFormat(@"%@ s", @[@"12"])] && !waits.stop, waits.elapsed);
   [hud show:@{@"sample": @{@"at": @1, @"fps": @30}}];
+  [hud show:@{@"sample": @{@"at": @2, @"fps": @30, @"app": @"dev.app"},
+              @"noise": @[@"mirrored"]}];
+  [window.contentView layoutSubtreeIfNeeded];
+  NSTextField *noise = [hud valueForKey:@"_noise"];
+  BOOL whole = [noise.cell cellSizeForBounds:NSMakeRect(0, 0, NSWidth(noise.frame), 1000)].height <= NSHeight(noise.frame) + 1;
+  MVCheck(@"hud: under the numbers it says the mirror costs the device a little too, whole", [noise.stringValue isEqual:@"dev.app\nThe mirror is on, and costs the device a little too."] && whole, [NSString stringWithFormat:@"%@ in %@", noise.stringValue, NSStringFromRect(noise.frame)]);
   MVCheck(@"hud: its first reading takes the wait away, and its clock", waits.hiddenOrHasHiddenAncestor && !waits.ticking && [[hud shownFor:@"fps"] isEqual:@"30 fps"], [hud shownFor:@"fps"]);
   hud.hidden = YES;
   hud.hidden = NO;

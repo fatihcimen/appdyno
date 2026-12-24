@@ -309,6 +309,21 @@ static void checkLongGroup(void) {
   NSString *whole = MVFormat(@"App Group %@", @[group]);
   CGFloat wide = NSWidth(window.inspector.frame);
   MVCheck(@"data: in Turkish, an app in an App Group of a long name leaves the Inspector at 320 points, the name whole under the pointer and in the menu", wide <= MVInspectorWidth + 0.5 && [box.toolTip isEqual:whole] && [box.itemTitles containsObject:whole] && !box.isHiddenOrHasHiddenAncestor, [NSString stringWithFormat:@"Inspector %.0f, choice %.0f of %.0f; tooltip %@; menu %@", wide, NSWidth(box.frame), box.intrinsicContentSize.width, box.toolTip, [box.itemTitles componentsJoinedByString:@" | "]]);
+  // and a file of a long name, chosen, as what Save names
+  NSString *file = @"com.example.shopping.widgets.shared-2026-12-24T18-30-00.sqlite3-journal";
+  [pane show:@{@"op": @"answer",
+               @"name": @"data",
+               @"part": @"files",
+               @"app": @"dev.app",
+               @"entries": @[@{@"path": file,
+                               @"bytes": @12}]}];
+  NSButton *save = [pane valueForKey:@"_pull"], *add = [pane valueForKey:@"_push"];
+  [window.nsWindow layoutIfNeeded];
+  CGFloat all = NSWidth(window.inspector.frame), saveAll = NSWidth(save.frame) - save.intrinsicContentSize.width, addWhole = NSWidth(add.frame) - add.intrinsicContentSize.width;
+  [pane choose:[@"f:" stringByAppendingString:file]];
+  [window.nsWindow layoutIfNeeded];
+  wide = NSWidth(window.inspector.frame);
+  MVCheck(@"data: in Turkish its two buttons are whole at 320 points, and a file of a long name, chosen, is cut in Save's middle and widens nothing", all <= MVInspectorWidth + 0.5 && saveAll > -1 && addWhole > -1 && wide <= MVInspectorWidth + 0.5, [NSString stringWithFormat:@"Inspector %.0f, Save %+.0f, Add %+.0f; a long name chosen, Inspector %.0f", all, saveAll, addWhole, wide]);
   [window.nsWindow orderOut:nil];
   MVTestTurkish(NO);
 }

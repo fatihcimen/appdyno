@@ -42,6 +42,19 @@ void MVSweepUnheard(NSView *view, NSMutableOrderedSet<NSString *> *found) {
   for (NSView *child in view.subviews) MVSweepUnheard(child, found);
 }
 
+void MVSweepHints(NSView *view, NSMutableArray<NSString *> *cut) {
+  if (view.isHiddenOrHasHiddenAncestor) return;
+  NSTextField *field = [view isKindOfClass:NSTextField.class] && ((NSTextField *)view).editable ? (NSTextField *)view : nil;
+  NSString *hint = field.placeholderAttributedString.string ?: field.placeholderString;
+  if (hint.length && !field.stringValue.length && !field.cell.wraps) {
+    BOOL searches = [field isKindOfClass:NSSearchField.class];
+    CGFloat room = NSWidth(searches ? [(NSSearchFieldCell *)field.cell searchTextRectForBounds:field.bounds] : field.bounds) - 4;
+    CGFloat needs = ceil([hint sizeWithAttributes:@{NSFontAttributeName: field.font}].width);
+    if (needs > room + 0.5) [cut addObject:[NSString stringWithFormat:@"hint of %@: %@ (%.0f of %.0f)", field.identifier ?: @"(no name)", hint, room, needs]];
+  }
+  for (NSView *child in view.subviews) MVSweepHints(child, cut);
+}
+
 void MVCheckUnheardRule(void) {
   NSView *view = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 300, 200)];
   NSPopUpButton *chosen = [NSPopUpButton new], *named = [NSPopUpButton new];

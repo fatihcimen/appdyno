@@ -401,6 +401,7 @@ void MVCheckFlow(void) {
   NSString *all = [[[pane.rows valueForKey:@"title"] arrayByAddingObjectsFromArray:[pane.rows valueForKey:@"detail"]] componentsJoinedByString:@"|"];
   MVCheck(@"flow: and no line of the file", [all rangeOfString:@"(\\b(tap|id|text|role)=|!coordinates|\\blaunch\\b)" options:NSRegularExpressionSearch].location == NSNotFound, all);
   MVCheck(@"flow: a step to look at says why, in words as well as a colour", [pane.rows[2].detail hasPrefix:@"Nothing named this spot"] && [pane.rows[2].symbol isEqual:@"exclamationmark.triangle.fill"], pane.rows[2].detail);
+  MVCheck(@"flow: and says it whole, on as many lines as it takes: its middle, which says why, was cut", pane.rows[2].wraps && !pane.rows[1].wraps, nil);
   NSMutableDictionary *checked = [recording(YES) mutableCopy];
   checked[@"steps"] = @[@{@"says": @[@"Tap “%@”", @"Send"]}, @{@"says": @[@"Check that “%@” shows", @"Paid"],
                                                                @"by": @[@"by its words"]}];

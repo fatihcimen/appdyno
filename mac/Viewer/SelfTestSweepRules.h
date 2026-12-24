@@ -6,7 +6,9 @@ NS_ASSUME_NONNULL_BEGIN
 
 /// Every control under a view that shows and that a person who hears the window would hear nothing of.
 void MVSweepUnheard(NSView *view, NSMutableOrderedSet<NSString *> *found);
-/// The rule above finds a switch, a pop-up, a field and a slider with no label on the control, whatever they hold.
+/// Every field under a view whose hint is wider than its room for it: a hint that ends in an ellipsis hints at half.
+void MVSweepHints(NSView *view, NSMutableArray<NSString *> *cut);
+/// The first rule finds a switch, a pop-up, a field and a slider with no label on the control, whatever they hold.
 void MVCheckUnheardRule(void);
 /// What an element VoiceOver meets answers when asked, if it is of the kind asked for, or nil: a proxy AppKit stands in
 /// for a cell answers some questions only.

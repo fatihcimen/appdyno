@@ -42,6 +42,8 @@ MVRow *MVFlowRow(NSDictionary *step, NSUInteger i, BOOL replaying) {
     }
   } else if (note.length) {
     row.detail = MVSentence(note);
+    // its middle says why, which a line cut there kept to itself
+    row.wraps = YES;
     row.symbol = @"exclamationmark.triangle.fill";
     row.tint = MVOrange();
   } else {
