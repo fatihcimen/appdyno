@@ -1293,6 +1293,8 @@ Measured on this Mac, an iPhone 17 Pro of iOS 27.2 each, two simulators made for
 | CPU in the 5 minutes after the first boot settled | 102.1 s                 | 6.4 s                 |
 | CPU later, at idle, over 5 minutes                | 6.6 s                   | 5.5 s                 |
 
+Most of each column is one fault of this Mac's system, macOS 26.7.3: each process of an iOS 27 simulator keeps its own copy of a part of the system's libraries that all of them should share, 89 MB in `sharingd` alone. macOS 27.2 was measured to do the same, and macOS 27.3 and an iOS 26 simulator not to. So the answer that boots such a simulator, and `appdyno doctor --serial <udid>` of one that runs, say: "On this macOS, iOS 27 simulators use several times the memory. macOS 27.3 or an iOS 26 simulator avoids it." It is read from the simulator's own `mobiletimerd`, by `footprint`, never from the version of macOS, and nothing is said where it cannot be read. appdyno has no lean list for iOS 26, so a simulator of it is a full one.
+
 A full one is made with Lighter unchecked in the hub's New Simulator, with `--full` on a command line (`appdyno manage-simulator create --name "iPhone 17 Pro" --full`), and by a server with `APPDYNO_FULL_SIMULATORS=1` in its environment, for every simulator it makes.
 
 `appdyno simulator lean <udid|name>` turns the list off on any simulator, one of yours too, and `--undo` turns exactly the jobs of the list on again, no other; each says which jobs it changed. A simulator shut down has its store written; a booted one is told by its own `launchctl`, and runs as it did until it is shut down and booted again. Nothing does either by itself.
