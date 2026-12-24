@@ -395,8 +395,8 @@ static void checkContent(MVWindow *window) {
                                @"apps": @[@{@"id": @"com.example.small", @"name": @"Small"}],
                                @"note": @"Launched Small"}];
   NSArray<NSString *> *apps = drawn([window.inspector.apps valueForKey:@"_apps"]);
-  NSTextField *note = [window.inspector.apps valueForKey:@"_appsNote"];
-  MVCheck(@"content: an app's name stands as it is in the list and in what was done to it", [apps containsObject:@"Small"] && [note.stringValue isEqual:@"Small başlatıldı"], [NSString stringWithFormat:@"%@ / %@", [apps componentsJoinedByString:@"|"], note.stringValue]);
+  MVAnswerView *note = [window.inspector.apps valueForKey:@"_answer"];
+  MVCheck(@"content: an app's name stands as it is in the list and in what was done to it", [apps containsObject:@"Small"] && [note.said isEqual:@"Small başlatıldı"], [NSString stringWithFormat:@"%@ / %@", [apps componentsJoinedByString:@"|"], note.said]);
   [window.inspector.flow showElement:@{@"role": @"button", @"label": @"Continue", @"ref": @"@e3", @"tap": @"tap text=\"Settings\""}];
   MVCheck(@"content: the element under the pointer stands as the app names it", [window.inspector.flow.elementShown hasPrefix:@"Continue | Düğme | Tıklama “Continue” öğesine dokunur"], window.inspector.flow.elementShown);
   // iOS names a Settings cell and its value with a comma between: `Bluetooth, On` read `Bluetooth öğesine dokunuldu, Açık`
