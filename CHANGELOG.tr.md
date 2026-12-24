@@ -6,6 +6,7 @@
 
 ### Düzeltilenler
 
+- `has` ile `absent` ya da `count` verilen `capture_network` `check` ve flow'lardaki `request none` ile `count=`, tamamına bakılamayan bir istek olduğunda artık başarısız oluyor: 64 kB'ı aşan, metin olmayan ya da sıkıştırılıp gönderilen bir gövde veya saklanmamış soket mesajları. Önceden geri kalanı boşmuş gibi geçiyordu.
 - Android'de uçuş kaydedicisi, uygulamanın log'u okunamadığında bir takılmayı artık atlamıyor. Bir sonraki bakışında aynı aralığı yeniden okuyor.
 - npm paketinden derlenen Mac penceresi, saklanan bir parçası örneğin elektrik kesintisinde bozulduğunda artık sürekli hata vermiyor. Bozulan parça yeniden derleniyor.
 - Android cihazın penceresinde basılı tutulan parmak, pencere kapanınca, ölçüm için duraklayınca ya da görüntü akışı kesilince bırakılıyor. Uygulama artık bitmeyen bir uzun basış görmüyor.
@@ -77,7 +78,6 @@ appdyno 1.6.1'de denetimler gerektiğinde başarısız oluyor: HAR dosyasının 
 - Bir HAR dosyası başka bir adla kaydedilirken gövdeler, başlıklar, başlangıç saatleri ve süreler artık korunuyor; önceden kayboluyordu. Kimlik bilgileri gizli kalıyor, kaynak dosyanın üzerine yazılmıyor.
 - `save` artık `id` ile `read` çağrısında tek isteği kaydediyor, dosya yazılmayacak eylemlerde ise reddediliyor. Önceden yok sayılıyordu.
 - Yarım kalmış HAR dosyalarında kaç isteğin okunabildiği yazıyor. Eksik bir dosya artık bir isteğin hiç yapılmadığına kanıt sayılmıyor.
-- HAR'dan oluşturulan kurallar artık sonuncusu dahil her gövdeyi ayrı eşleştiriyor. Kayıtta bulunmayan bir gövde başka bir gövdenin başarı yanıtını almıyor.
 - HAR'dan oluşturulan bir kural, adresteki kısa bir `code` değerini artık açık yazmıyor. Adreste gizli görünen değer kuralın `query=` kısmında açık kalıyordu.
 - `appdyno test --replay-network`, aynı isteğin sırayla farklı yanıtlar aldığı kayıtları artık reddediyor; örneğin önce 401, sonra 201. Önceden baştan son yanıtı veriyor, ilk yanıt hiç görülmeden test geçebiliyordu. Hata mesajı bu istekleri tek tek yazıyor; flow'un başına eklenen bir `mock` satırı yanıtı belirliyor. `mock from=` yine son yanıtı veriyor, ama önceki yanıtları farklı olan istekleri artık belirtiyor.
 - İlk adımından önce durdurulan bir test çalıştırması, örneğin hangi yanıtın sırada olduğunu bilemeyen bir replay, ne yapılacağını artık `run.json`, JUnit ve çalıştırma sayfasında da yazıyor. Önceden bunu yalnız log söylüyordu.

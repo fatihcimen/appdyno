@@ -6,6 +6,7 @@
 
 ### Fixed
 
+- `capture_network` `check` with `has` and `absent` or `count`, and a flow's `request none` and `count=`, fail where a request could not be looked in whole: a body past 64 kB, one that is no text or was sent compressed, or a socket's messages that were not kept. They passed as if the rest held nothing.
 - The flight recorder on Android no longer passes over a stall when a read of the app's log fails. It reads the same stretch again at its next look.
 - A build of the Mac app's window from the npm package no longer fails for good after a part it kept was damaged, as a loss of power can leave one: the part is compiled again.
 - A finger held down in a window on an Android device is let go as the window closes, is paused for a measure or loses its stream. The app under it no longer goes on seeing a long press.
@@ -77,7 +78,6 @@ appdyno 1.6.1 makes a check fail where it should: a check of a HAR file counts w
 - Saving a HAR file as another keeps bodies, headers, start times and durations. They used to be lost. Credentials stay hidden, and the source file is never written over.
 - `save` now works with `read` and `id`, for one request, and is refused where nothing would be written. It used to be ignored.
 - A HAR file cut short says how many requests could be read. An incomplete file no longer proves that a request was never made.
-- Rules made from a HAR now match each recorded body on its own, the last one too. A body that was never recorded no longer gets another body's success.
 - A rule made from a HAR no longer writes a short `code` from the address in plain text. The address showed it hidden, but the rule's `query=` kept the value.
 - `appdyno test --replay-network` now refuses a recording in which one request got different answers in turn, such as 401 and then 201. It used to give the last answer from the start, so a run could pass without the first. The message names each request; a `mock` line at the start of the flow sets its answer. `mock from=` still gives the last answer, and now names the requests whose earlier answers differed.
 - A test run stopped before its first step, as by a replay that cannot tell which answer is due, now keeps what to do next in `run.json`, JUnit and the run page. Before, only the log said it.
