@@ -136,12 +136,7 @@ static NSLayoutConstraint *floorOf(NSView *view) {
 
 /// The outline of the part shown, the search that filters it over it, and what it says where the search keeps no row.
 - (void)makeTree {
-  _search = [NSSearchField new];
-  _search.identifier = @"dataSearch";
-  _search.placeholderString = MVWord(@"Filter");
-  _search.accessibilityLabel = MVWord(@"Filter");
-  _search.target = self;
-  _search.action = @selector(searched:);
+  _search = MVPaneFilter(@"dataSearch", @"Filter", self, @selector(searched:));
   _tree = [MVOutline new];
   _tree.accessibilityLabel = MVWord(@"The app's data");
   _tree.outlineView.menu = MVCopyMenu(_tree);

@@ -5,6 +5,7 @@
 #import "Activity.h"
 #import "Choices.h"
 #import "Outline.h"
+#import "PaneHead.h"
 #import "Place.h"
 #import "Toast.h"
 #import "Window.h"
@@ -47,12 +48,7 @@ static const double kQuietMs = 20000;
   if ((self = [super initWithFrame:frame])) {
     _calls = [NSMutableArray array];
     _runs = [NSMutableArray array];
-    _search = [NSSearchField new];
-    _search.identifier = @"activitySearch";
-    _search.placeholderString = MVWord(@"Search");
-    _search.accessibilityLabel = MVWord(@"Search the calls");
-    _search.target = self;
-    _search.action = @selector(searched:);
+    _search = MVPaneFilter(@"activitySearch", @"Search the calls", self, @selector(searched:));
     _none = MVEmptyCard(@"clock.arrow.circlepath", @"Nothing yet. Ask an AI client to use this device: each thing it does is listed here, newest first.");
     _noMatch = MVPaneNote(@"");
     MVHoldContent(_noMatch);

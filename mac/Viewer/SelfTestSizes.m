@@ -51,12 +51,10 @@ static NSSet<NSString *> *knownSmall(void) {
     @"hub: Tools: MVBarButton index:4",
     @"hub: Tools: MVBarButton index:5",
     @"hub: send Link: MVBarButton linkApps",
-    @"hub: send Link: NSButton linkFresh",
     @"hub: send Push: MVBarButton pushApps",
     @"window: network rules: NSSwitch networkRuleOn.0",
     @"window: network rules: NSSwitch networkRuleOn.1",
     @"window: send Link: MVBarButton linkApps",
-    @"window: send Link: NSButton linkFresh",
     @"window: send Push: MVBarButton pushApps",
     @"window: pane Views: NSSlider viewsSpread"
   ]];

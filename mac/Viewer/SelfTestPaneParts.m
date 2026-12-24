@@ -6,6 +6,7 @@
 #import "Place.h"
 #import "RowCopy.h"
 #import "SelfTest.h"
+#import "WindowParts.h"
 #import "Words.h"
 
 /// A window never shown, its content `wide` points across, holding `view` from its top edge to edge.
@@ -134,7 +135,48 @@ static void checkCopyAfterMenu(void) {
   MVCheck(@"copy: an outline copies its rows where its menu is the Copy made for it, and leaves Copy to a pane with its own menu", [own respondsToSelector:@selector(copy:)] && ![theirs respondsToSelector:@selector(copy:)], nil);
 }
 
+/// The field that narrows a pane's list is one part: it says Filter in each, in the panes' own quiet ink, where two said
+/// Search and the system's placeholder gave 3.64:1.
+static void checkFilters(void) {
+  MVWindow *window = [MVWindow new];
+  window.behind = YES;
+  NSArray *fields = @[@[window.inspector.logs, @"_search"], @[window.inspector.data, @"_search"], @[window.inspector.views, @"_search"], @[window.inspector.apps, @"_filter"], @[window.inspector.device, @"_filter"], @[window.inspector.activity, @"_search"]];
+  NSMutableArray<NSString *> *wrong = [NSMutableArray array];
+  for (NSArray *one in fields) {
+    NSSearchField *field = [one[0] valueForKey:one[1]];
+    NSAttributedString *says = field.placeholderAttributedString;
+    NSColor *ink = says.length ? [says attribute:NSForegroundColorAttributeName atIndex:0 effectiveRange:NULL] : nil;
+    if (![says.string isEqual:MVWord(@"Filter")] || !ink || ![MVColorParts(ink) isEqual:MVColorParts(MVQuietColor())] || !field.accessibilityLabel.length) [wrong addObject:[NSString stringWithFormat:@"%@: %@ in %@", [one[0] className], says.string ?: field.placeholderString, ink]];
+  }
+  MVCheck(@"panes: each filter says Filter in the panes' quiet ink, and has words of its own to VoiceOver", !wrong.count, [wrong componentsJoinedByString:@"; "]);
+  // what is as wide as its words starts where the column does, in the column that stretches the rest
+  NSView *box = [NSButton checkboxWithTitle:@"One" target:nil action:nil];
+  NSView *column = MVPaneStack(@[MVText(@"A line over it", MVStyleSub), MVPaneOwnWidth(box)], 6);
+  NSWindow *holder = holding(column, 300);
+  NSRect at = [box convertRect:box.bounds toView:column];
+  MVCheck(@"panes: a check box or a wait in a column starts at its leading edge, as wide as its words", NSMinX(at) < 3 && NSWidth(at) < 100, NSStringFromRect(at));
+  [holder close];
+  // the rows stand apart by lines, and none is drawn where no row is
+  MVDataGrid *grid = [[MVDataGrid alloc] initWithFrame:NSMakeRect(0, 0, 200, 200)];
+  [grid showColumns:@[@"id"] rows:@[@[@"1"], @[@"2"]]];
+  [grid layoutSubtreeIfNeeded];
+  NSTableView *table = grid.tableView;
+  [table setFrameSize:NSMakeSize(200, 160)];
+  // each row draws its own lines, and this the lines of the room no row takes
+  NSBitmapImageRep *drawn = [table bitmapImageRepForCachingDisplayInRect:table.bounds];
+  [NSGraphicsContext saveGraphicsState];
+  NSGraphicsContext.currentContext = [NSGraphicsContext graphicsContextWithBitmapImageRep:drawn];
+  [table drawGridInClipRect:table.bounds];
+  [NSGraphicsContext restoreGraphicsState];
+  CGFloat under = 0;
+  for (NSInteger x = 0; x < drawn.pixelsWide; x++)
+    for (NSInteger y = 0; y < drawn.pixelsHigh; y++) under = MAX(under, [drawn colorAtX:x y:y].alphaComponent);
+  BOOL lined = table.gridStyleMask & NSTableViewSolidHorizontalGridLineMask;
+  MVCheck(@"data: the grid parts its rows by lines, and draws no line and no stripe in the empty room under the last", !table.usesAlternatingRowBackgroundColors && lined && under == 0, [NSString stringWithFormat:@"lined %d, %.2f under", lined, under]);
+}
+
 void MVCheckPaneParts(void) {
+  checkFilters();
   checkEmptyCard();
   checkCopy();
   checkCopyAfterMenu();

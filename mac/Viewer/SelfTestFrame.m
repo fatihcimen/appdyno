@@ -141,7 +141,7 @@ static void checkMeasures(void) {
   MVPerfPane *pane = [[MVPerfPane alloc] initWithFrame:NSMakeRect(0, 0, 276, 600) target:NSNull.null];
   MVCheck(@"performance: a measure's control is the table's", MVFindControl(pane, @"measureLaunch") != nil && MVFindControl(pane, @"dashboard") != nil, nil);
   [pane show:@{@"sample": @{@"at": @1, @"memoryMb": @123, @"cpuPercent": @9.25, @"absent": @{@"fps": @"cannot count frames here"}}}];
-  MVCheck(@"performance: readings stand as the cards say them", [[pane shownFor:@"memoryMb"] isEqual:@"123 MB"] && [[pane shownFor:@"cpuPercent"] isEqual:@"9.2 %"], [pane shownFor:@"cpuPercent"]);
+  MVCheck(@"performance: readings stand as the cards say them", [[pane shownFor:@"memoryMb"] isEqual:@"123 MB"] && [[pane shownFor:@"cpuPercent"] isEqual:@"9.2%"], [pane shownFor:@"cpuPercent"]);
   MVCheck(@"performance: a reading a device cannot give is a dash", [[pane shownFor:@"fps"] isEqual:@"\u2013"], [pane shownFor:@"fps"]);
   [pane showMeasuring:@"round 1 of 3"];
   MVCheck(@"performance: no second measure over the first", [MVFoundAs(MVFindControl(pane, @"measureScroll"), pane) isEqual:@"waits"], MVFoundAs(MVFindControl(pane, @"measureScroll"), pane));

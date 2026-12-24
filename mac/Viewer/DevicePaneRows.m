@@ -3,6 +3,7 @@
 // why, where it had no row at all.
 #import "DevicePane.h"
 #import "FoldButton.h"
+#import "PaneHead.h"
 #import "Place.h"
 #import "Words.h"
 
@@ -34,12 +35,7 @@ static void addSection(NSStackView *column, NSView *heading, NSView *card) {
 @implementation MVDevicePane (Rows)
 
 - (NSSearchField *)makeFilter {
-  _filter = [NSSearchField new];
-  _filter.identifier = @"deviceFilter";
-  _filter.placeholderString = MVWord(@"Filter");
-  _filter.accessibilityLabel = MVWord(@"Filter settings");
-  _filter.target = self;
-  _filter.action = @selector(filtered:);
+  _filter = MVPaneFilter(@"deviceFilter", @"Filter settings", self, @selector(filtered:));
   _none = MVPaneNote(@"");
   _none.hidden = YES;
   return _filter;

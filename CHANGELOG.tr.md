@@ -6,6 +6,8 @@
 
 ### Düzeltilenler
 
+- Panellerin ortak parçaları artık aynı görünüyor: listeyi daraltan her alanda, açık görünümde de koyu görünümde de okunan bir renkle "Filtrele" yazıyor; Veri ve Görünümler'de seçili satırın adı değeri kadar belirgin; veri tablosu son satırının altına çizgili boş satırlar çizmiyor. Önceden iki alanda "Ara" yazıyordu, yazıları panelde 3,6:1 karşıtlıktaydı ve seçili satırda soluk kalan, addı.
+- **Görünümler** resmini filtresinden boşlukla ayırıyor; önceden koyu görünümde panelin içinden siyah bir çizgi geçiyordu. "Uygulamalar okunuyor…" yazısı ile gönderilecek bağlantının onay kutusu da artık sol kenardan başlıyor; önceden sağda duruyorlardı.
 - Cihaz penceresinden flow kaydedilirken düğme artık tek, kırmızı bir el ve üzerinde **Flow Kaydını Durdur** yazıyor; durum da "Flow kaydediliyor", ekran videosunda "Ekran kaydediliyor" diyor. Önceden düğme üst üste çizilmiş iki eldi ve hâlâ kaydı başlatacağını söylüyordu; Denetçi kapalıyken flow kaydedildiğini hiçbir şey söylemiyordu.
 - Dar bir cihaz penceresinde kısayoluyla, bir ölçümle ya da flow ile panel açıldığında pencere genişliyor. Önceden cihaz 13 punto genişliğinde bir şeride sıkışıyordu.
 - Dar cihaz penceresinin araç çubuğunda olup biten artık görünür kalıyor: ajanın yönettiği ya da kaydın sürdüğü, kaydı durduran düğme ve Denetçi açıkken cihazın adı. Önceden bunlar hep birlikte » arkasına gidiyor, geriye yalnızca renkli bir çerçeve kalıyordu.

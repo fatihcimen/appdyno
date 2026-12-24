@@ -134,7 +134,7 @@ static void checkCapture(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
   [pane show:probing(@[], @{@"throttle": @"edge"})];
   MVCheck(@"capture: a speed set stands chosen, with the mark of a slowed network beside it", [speed.titleOfSelectedItem isEqual:@"EDGE"] && MVStands(tortoise, row), speed.titleOfSelectedItem);
   [pane show:probing(@[], @{@"throttle": @"delayMs=300 loss=5"})];
-  MVCheck(@"capture: a speed an agent set in its own words stands as a person reads it", [speed.titleOfSelectedItem isEqual:@"300 ms, 5 % lost"] && [speed.selectedItem.toolTip isEqual:@"delayMs=300 loss=5"], speed.titleOfSelectedItem);
+  MVCheck(@"capture: a speed an agent set in its own words stands as a person reads it", [speed.titleOfSelectedItem isEqual:@"300 ms, 5% lost"] && [speed.selectedItem.toolTip isEqual:@"delayMs=300 loss=5"], speed.titleOfSelectedItem);
   [sent removeAllObjects];
   [speed selectItemAtIndex:1];
   [speed sendAction:speed.action to:speed.target];
