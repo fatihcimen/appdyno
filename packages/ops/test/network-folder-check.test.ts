@@ -240,7 +240,7 @@ describe('a check of a body kept only in part', () => {
     const detail = () => Promise.resolve(cut);
     const { read } = await searched({ entries: [entry] }, detail, {}, 'attempt=3');
     expect(read.note).toBe(
-      '1 of the 1 looked in was kept only in part or not at all, and may have it: id 1',
+      "1 of the 1 looked in was kept only in part or not at all, and may have it: id 1; has looked in the requests' bodies, not in headers; response: before it looks in the answers'",
     );
   });
 });

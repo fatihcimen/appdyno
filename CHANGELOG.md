@@ -6,6 +6,8 @@
 
 ### Fixed
 
+- `capture_network` `start` without `bodies` says that they are not kept and what needs them. A model found out only when a `read` with `has` or `path` was refused, with the requests already made.
+- `capture_network` `read` says where it did not look: `contains` in the addresses alone, `has` in one side's bodies and never in headers, `diff` in no header, and the hosts read by their host only. A `diff` with a request whose bodies were not kept, and `shape` of a request body not kept, say so. Each read as if there was nothing there.
 - A request that `capture_network` `check` finds among those already there is given with how long before the check it came, and with the `after` that waits for a newer one. An old request passed for the one just made, with nothing to tell them apart.
 - `capture_network` `check` with `absent` or `count`, and a flow's `request none` and `count=`, fail where the capture may lack a request: the app runs as a process the probe is not in, a Flutter app started again, or the host asked for is read by its host only. They passed, as if the app had made none. What else the capture cannot see, as a web view, is said beside the answer, and a check of `packets` or `bytes`, which list no requests, is refused.
 - Each tool says when another one is the right one, what it changes and whether that is put back, what it needs first and what comes back. 22 of the 28 left some of it out, so a model could take the wrong tool or expect a change to be undone.

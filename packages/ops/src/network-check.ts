@@ -99,7 +99,12 @@ export async function searched<A extends Filter>(
     partly.length > 0
       ? `${partly.length} of the ${looked.length} looked in ${partly.length === 1 ? 'was' : 'were'} kept only in part or not at all, and may have it: id ${some}${partly.length > MOST_NAMED ? ' the latest' : ''}`
       : undefined;
-  const note = [read.note, cut, unsure].filter(Boolean).join('; ');
+  const where =
+    side === 'request'
+      ? "the requests' bodies, not in headers; response: before it looks in the answers'"
+      : "the answers' bodies, not in headers; without response: it looks in the requests'";
+  const none = among.size === 0 && looked.length > 0 ? `has looked in ${where}` : undefined;
+  const note = [read.note, cut, unsure, none].filter(Boolean).join('; ');
   return { read: { ...read, ...(note && { note }) }, asked: { ...asked, among } };
 }
 

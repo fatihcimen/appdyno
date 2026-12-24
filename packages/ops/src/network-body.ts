@@ -135,7 +135,10 @@ export const shapeLines = (d: NetworkDetail | undefined, clean: Clean) =>
   SIDES.flatMap((side) => {
     const json = jsonOf(bodyOf(d, side));
     if (json) return [`${side} body shape: ${cut(shapeOf(json.value, clean), MAX_CHARS)}`];
-    return side === 'request' && d?.requestBody === undefined ? [] : [unread(d, side)];
+    // one that sent no body has none to say it of; one whose body was not kept has
+    return side === 'request' && d && d.requestBody === undefined && !d.requestBodySize
+      ? []
+      : [unread(d, side)];
   });
 
 /** The parts of one request a read asks for: a value by its path, and its bodies' shapes. */

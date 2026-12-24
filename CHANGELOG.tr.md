@@ -6,6 +6,8 @@
 
 ### Düzeltilenler
 
+- `bodies` verilmeyen `capture_network` `start`, gövdelerin saklanmadığını ve nelerin onlara ihtiyaç duyduğunu artık söylüyor. Önceden model bunu, istekler yapıldıktan sonra `has` ya da `path` ile bir `read` reddedilince öğreniyordu.
+- `capture_network` `read` artık nereye bakmadığını söylüyor: `contains` yalnızca adreslere, `has` tek bir tarafın gövdelerine bakıyor, başlıklara hiç bakmıyor; `diff` başlıkları karşılaştırmıyor, bazı host'lar da yalnızca adıyla okunuyor. Gövdeleri saklanmamış bir istekle yapılan `diff` ve saklanmamış bir istek gövdesinin `shape`'i de bunu söylüyor. Önceden hepsi, orada bir şey yokmuş gibi okunuyordu.
 - `capture_network` `check`, zaten orada olan bir istek bulduğunda artık onun denetimden ne kadar önce geldiğini ve daha yenisini bekleyen `after` değerini söylüyor. Önceden eski bir istek, yeni yapılmış olandan ayırt edilemeden geçiyordu.
 - `absent` ya da `count` verilen `capture_network` `check` ve flow'lardaki `request none` ile `count=`, yakalamada bir istek eksik olabilecekse artık başarısız oluyor: uygulama probe'un içinde olmadığı bir süreç olarak çalışıyorsa, bir Flutter uygulaması yeniden başladıysa ya da sorulan host yalnızca adıyla okunuyorsa. Önceden uygulama hiç istek yapmamış gibi geçiyordu. Yakalamanın göremediği diğer şeyler, örneğin bir web görünümü, yanıtta söyleniyor; istek listelemeyen `packets` ve `bytes` için denetim reddediliyor.
 - Her araç artık hangi durumda başka bir aracın doğru olduğunu, neyi değiştirdiğini, bunun geri konup konmadığını, önce neyin gerektiğini ve ne döndürdüğünü söylüyor. Önceden 28 aracın 22'si bunların bir kısmını söylemiyordu; model yanlış aracı seçebiliyor ya da bir değişikliğin geri alınacağını sanabiliyordu.

@@ -164,9 +164,12 @@ describe('two requests compared in the Network pane', () => {
       diff: 0,
     });
     const lines = places()?.map(line) ?? [];
-    expect([`0 → 1: ${lines.length} differ`, ...lines]).toEqual(
-      (data?.detail as string[]).slice(1),
-    );
+    // the agent's says too that it left the headers out, which the pane lists
+    expect([
+      `0 → 1: ${lines.length} differ`,
+      ...lines,
+      'headers are not compared: read with each id gives them',
+    ]).toEqual((data?.detail as string[]).slice(1));
     expect(lines).toContain('response.token: ••• → •••');
     expect(lines).toContain('request.user: "grace" → "ada"');
     for (const secret of SECRETS) expect(JSON.stringify(p.last('compare'))).not.toContain(secret);
