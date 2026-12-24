@@ -188,6 +188,9 @@ const MVWordRow MVWordTableMenus[] = {
     {"Shaken: %@", "Sallandı: %@"},
     {"Only an Android emulator can be shaken from here", "Buradan yalnızca bir Android emulator sallanabilir"},
     // the run page, and what `test share` says a run's folder holds
+    {"%@: Run", "%@: Çalıştırma"},
+    {"Passed", "Geçti"},
+    {"Undecided", "Kararsız"},
     {"Run Again", "Yeniden Çalıştır"},
     {"Share…", "Paylaş…"},
     {"Share This Run", "Bu Çalıştırmayı Paylaş"},

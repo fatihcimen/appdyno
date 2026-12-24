@@ -148,6 +148,15 @@ static NSArray<NSArray *> *noPlainPasses(void) {
   ];
 }
 
+/// The chip of the run shown, as a person reads it: nothing where none shows.
+static NSString *chipOf(MVRunPage *shown) {
+  NSView *chip = [shown valueForKey:@"_verdict"];
+  if (chip.hiddenOrHasHiddenAncestor) return @"";
+  for (NSView *part in ((NSStackView *)chip.subviews.firstObject).arrangedSubviews)
+    if ([part isKindOfClass:NSTextField.class]) return ((NSTextField *)part).stringValue;
+  return @"";
+}
+
 static void checkHeads(MVRunPage *shown, NSString *page, NSString *folder) {
   NSMutableArray<NSString *> *wrong = [NSMutableArray array];
   NSTextField *counted = [shown valueForKey:@"_counted"];
@@ -167,6 +176,9 @@ static void checkHeads(MVRunPage *shown, NSString *page, NSString *folder) {
             @"because": row[2]});
       NSString *head = turkish.boolValue ? row[4] : row[3], *why = turkish.boolValue ? row[5] : row[2], *cut = cutOf(shown.window);
       if (![counted.stringValue isEqual:head] || ![shown.status isEqual:why] || cut.length) [wrong addObject:[@[counted.stringValue, shown.status, cut] componentsJoinedByString:@" | "]];
+      NSString *chip = @{@"FAIL": turkish.boolValue ? @"Başarısız" : @"Failed", @"PASS": turkish.boolValue ? @"Geçti" : @"Passed", @"INCONCLUSIVE": turkish.boolValue ? @"Kararsız" : @"Undecided"}[row[0]];
+      BOOL filled = !((MVAccentButton *)MVFindControl(shown.window.contentView, @"pageAgain")).quiet;
+      if (![chipOf(shown) isEqual:chip] || filled == [row[0] isEqual:@"PASS"]) [wrong addObject:[NSString stringWithFormat:@"%@: %@, Run Again %@", row[1], chipOf(shown), filled ? @"filled" : @"quiet"]];
       // green is for a plain pass alone
       BOOL green = [[[[[shown valueForKey:@"_verdict"] valueForKey:@"color"] colorUsingColorSpace:NSColorSpace.sRGBColorSpace] description] isEqual:[[MVGreen() colorUsingColorSpace:NSColorSpace.sRGBColorSpace] description]];
       if (green) [wrong addObject:[row[1] stringByAppendingString:@" is green"]];
@@ -182,6 +194,26 @@ static void checkHeads(MVRunPage *shown, NSString *page, NSString *folder) {
   }
   MVTestTurkish(NO);
   MVCheck(@"run page: its head says all passed of a whole, decided pass alone, and of any other what is missing and why, in both languages, none cut", !wrong.count, [wrong componentsJoinedByString:@"\n"]);
+}
+
+/// The window's name is its project's, whose folder keeps each kind of run under one of appdyno's own names, and the
+/// folder itself is behind the title; a run kept elsewhere has its own folder's name. In both languages.
+static void checkNames(NSString *root, NSString *back) {
+  NSMutableArray<NSString *> *wrong = [NSMutableArray array];
+  NSDictionary<NSString *, NSString *> *names = @{@"Shop/appdyno-artifacts": @"Shop", @"Shop/appdyno-again": @"Shop", @"Shop/appdyno-repro/2026-12-24-0910": @"Shop", @"Shop/appdyno-test/2026-12-24-0910": @"Shop", @"nightly/run 42": @"run 42"};
+  NSWindow *window = MVRunPage.shown.window;
+  for (NSNumber *turkish in @[@YES, @NO]) {
+    MVTestTurkish(turkish.boolValue);
+    for (NSString *at in names) {
+      NSString *folder = [root stringByAppendingPathComponent:at], *page = runIn(folder);
+      record(page);
+      MVOpenPage(page);
+      NSString *want = [names[at] stringByAppendingString:turkish.boolValue ? @": Çalıştırma" : @": Run"];
+      if (![window.title isEqual:want] || window.subtitle.length || ![window.representedURL.path isEqual:folder]) [wrong addObject:[NSString stringWithFormat:@"%@: %@, %@, %@", at, window.title, window.subtitle, window.representedURL.path]];
+    }
+  }
+  MVOpenPage(back);
+  MVCheck(@"run page: the window is named by the run's project, its folder behind the title, in both languages", !wrong.count, [wrong componentsJoinedByString:@"\n"]);
 }
 
 void MVCheckRunPage(void) {
@@ -211,6 +243,8 @@ void MVCheckRunPage(void) {
   NSArray<NSString *> *titles = [shown.cases.itemArray valueForKey:@"title"];
   MVCheck(@"run page: Run Again lists the file that failed first, then the rest apart", [titles isEqual:@[@"b.flow on S: failed", @"", @"a.flow on S: passed"]], titles.description);
   MVCheck(@"run page: its head says the verdict and the count", [shown.facts[@"verdict"] isEqual:@"FAIL"] && MVFindControl(window.contentView, @"pageShare").enabled, nil);
+  MVAccentButton *again = (MVAccentButton *)MVFindControl(window.contentView, @"pageAgain"), *share = (MVAccentButton *)MVFindControl(window.contentView, @"pageShare");
+  MVCheck(@"run page: after a failure the one filled button is Run Again, and the chip says it in a word", !again.quiet && share.quiet && [chipOf(shown) isEqual:@"Failed"], [NSString stringWithFormat:@"%@, Run Again %@, Share %@", chipOf(shown), again.quiet ? @"quiet" : @"filled", share.quiet ? @"quiet" : @"filled"]);
   // a link on the page opens outside, and the page stays
   MVOpenOutside(@"");
   // clicked once, when the page has its link, as its load may still be under way: a click sent again while one is on
@@ -249,19 +283,25 @@ void MVCheckRunPage(void) {
   NSButton *stop = MVFindControl(window.contentView, @"pageStop");
   MVCheck(@"run page: a run under way says so, has Stop, and takes no other", [shown.status isEqual:@"Running again…"] && !stop.hiddenOrHasHiddenAncestor && !MVFindControl(window.contentView, @"pageShare").enabled, shown.status);
   checkWaitShown(window, @"Running again…", YES);
+  NSTextField *counted = [shown valueForKey:@"_counted"];
+  MVCheck(@"run page: a run under way again takes the last verdict and its count away", !chipOf(shown).length && counted.hiddenOrHasHiddenAncestor, [NSString stringWithFormat:@"%@ %@", chipOf(shown), counted.stringValue]);
   NSString *narrow = cutOf(window);
   look(window, @"run-page-running");
   MVCheck(@"run page: at its narrowest, no word of its own is cut", !narrow.length, narrow);
   [asked removeAllObjects];
   poke(@"pageStop");
   MVCheck(@"run page: Stop stops the run again", [lastRun(asked)[@"stop"] boolValue] && [lastRun(asked)[@"name"] isEqual:@"again"], lastRun(asked).description);
-  NSString *again = runIn([root stringByAppendingPathComponent:@"My Flows/appdyno-again"]);
-  record(again);
+  // stopped, it wrote no page: the run shown is the one before it, with its verdict
+  MVRunPageHeard(@{@"run": @{@"name": @"again", @"code": @130, @"stopped": @YES}});
+  MVCheck(@"run page: a run again stopped gives the last verdict and its count back", [chipOf(shown) isEqual:@"Failed"] && !counted.hiddenOrHasHiddenAncestor, chipOf(shown));
+  MVRunPageHeard(@{@"run": @{@"name": @"again", @"started": @YES, @"command": @"appdyno test"}});
+  NSString *anew = runIn([root stringByAppendingPathComponent:@"My Flows/appdyno-again"]);
+  record(anew);
   [asked removeAllObjects];
-  MVRunPageHeard(@{@"run": @{@"name": @"again", @"code": @1, @"file": again}});
+  MVRunPageHeard(@{@"run": @{@"name": @"again", @"code": @1, @"file": anew}});
   MVPump(0.1);
   NSDictionary *read = [asked filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"do == 'runPage'"]].lastObject;
-  MVCheck(@"run page: a run again ends in a sentence, its page shown in the page's place", [shown.status isEqual:@"Failed again."] && [shown.file isEqual:again] && [read[@"folder"] isEqual:again.stringByDeletingLastPathComponent], shown.status);
+  MVCheck(@"run page: a run again ends in a sentence, its page shown in the page's place", [shown.status isEqual:@"Failed again."] && [shown.file isEqual:anew] && [read[@"folder"] isEqual:anew.stringByDeletingLastPathComponent], shown.status);
   MVWaitView *ended = [shown valueForKey:@"_wait"];
   MVCheck(@"run page: a run ended takes its wait away, its clock and its Stop with it", ended.hiddenOrHasHiddenAncestor && !ended.ticking && MVFindControl(window.contentView, @"pageStop").hiddenOrHasHiddenAncestor, nil);
   MVRunPageHeard(@{@"run": @{@"name": @"again", @"code": @2, @"line": @"again: the run named a.flow by a path relative to the folder it ran in"}});
@@ -304,10 +344,12 @@ void MVCheckRunPage(void) {
   MVRunPageHeard(@{@"run": @{@"name": @"share", @"started": @YES, @"command": @"appdyno test share"}});
   MVCheck(@"run page: packing says so", [shown.status isEqual:@"Packing…"], shown.status);
   checkWaitShown(window, @"Packing…", NO);
+  MVCheck(@"run page: a copy being packed leaves the verdict", [chipOf(shown) isEqual:@"Failed"], chipOf(shown));
   MVRunPageHeard(@{@"run": @{@"name": @"share", @"code": @0, @"file": @"/tmp/appdyno-artifacts.zip"}});
   MVCheck(@"run page: the copy goes to the system's share sheet, which a window kept behind only notes", [MVLastOpened() isEqual:@"share /tmp/appdyno-artifacts.zip"], MVLastOpened());
 
   checkHeads(shown, page, folder);
+  checkNames(root, page);
   for (NSString *name in @[NSAppearanceNameAqua, NSAppearanceNameDarkAqua]) {
     window.appearance = [NSAppearance appearanceNamed:name];
     MVTestTurkish(YES);
