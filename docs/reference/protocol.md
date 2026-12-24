@@ -425,6 +425,10 @@ size. An encoder that ran 10 s and then failed keeps its step. `failFirst: n` ma
 **Backpressure**: three frames wait at most. With the socket full a frame is dropped, and every frame up to the next
 keyframe, which is asked for: the picture freezes for a moment and is never wrong.
 
+**A keyframe of a still screen**, asked for by `stream.sync` as by a drop, is a new encoder's first frame. The ask marks the
+next frame an encoder is given, and a still screen gives it none: with no frame for 300 ms the agent starts another, and
+the keyframe is there after 445 to 489 ms on an emulator, where it did not come in 5 s.
+
 An emulator's guest encoder runs as this does, and lags by seconds: see [mirror.md](mirror.md).
 
 ### A phone's screen goes off
