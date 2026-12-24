@@ -74,7 +74,7 @@ export function visualOps(ctx: ServerContext) {
           name: z.string().regex(/^[\w.-]{1,100}$/, 'letters, digits, dot, dash and underscore'),
           dir: z.string().max(1_000).optional(),
           tolerance: z.number().min(0).max(100).default(DEFAULT_TOLERANCE),
-          masks: z.array(Mask).max(50).optional().describe('not compared'),
+          masks: z.array(Mask).max(50).optional(),
         })
         .strict(),
       output: VisualOut,

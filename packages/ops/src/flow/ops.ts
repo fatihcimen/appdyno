@@ -153,6 +153,22 @@ const wholeRuns = <T extends Op>(op: T): T => ({
     a.action === 'run' || a.action === 'test' ? waitsWhole(() => op.handler(a)) : op.handler(a),
 });
 
+/** What run_flow's inputs are, each with the actions that take it. */
+const FLOW_WORDS = {
+  action: 'save: write one stopped with no file; export: Maestro YAML',
+  file: 'the .flow; test: or a folder of them',
+  to: 'test: report folder, default appdyno-artifacts; export: a .yaml',
+  from: 'run: the step to begin at, from 1',
+  params: 'NAME=value: recorded, the value becomes ${NAME}; run, test fill it',
+  envFile: 'run, test: params as NAME=value lines',
+  overwrite: 'replace an existing file',
+  iterations: 'run: 1 to 50 times, for compare_performance',
+  remeasure: 'with iterations: up to 3 more while undecided',
+  retries: 'test: reruns of a failed flow, 0 to 5',
+  tags: 'test: only flows with any of these',
+  devices: 'run, test: on several at once, by serial or held name',
+};
+
 export function flowOps(ctx: ServerContext, runner: FlowRunner) {
   const done = (t: string, data: Record<string, unknown> = {}) => reply(t, { done: t, ...data });
   return [
@@ -160,7 +176,8 @@ export function flowOps(ctx: ServerContext, runner: FlowRunner) {
       name: 'run_flow',
       title: 'Record and replay a flow',
       description:
-        'Record your calls as a repeatable test, a .flow file replayed with no model: record, then stop to write it to file (save: later). run replays file (from: a step; iterations: per step for compare_performance). test: a file or folder to one verdict, report in to; tags pick flows; retries reruns failures; devices: on several at once, by serial or held name; export: Maestro YAML. params NAME=value: recorded, a value becomes ${NAME}; run fills it. One-off calls: run_steps. Returns the steps, times or verdict.',
+        "Record your calls as a repeatable test, a .flow file, and replay it with no model. record, do the steps by the other tools, then stop with file. run replays one file; test runs a file or a folder to one verdict, with a report. A few actions now are run_steps'; with no server, give capture_network mock from a .har first. A replay acts on the device again, ends at the first step that fails and still runs the flow's teardown. Returns the steps, times or verdict; a failed run says which step, and why.",
+      words: FLOW_WORDS,
       input: z
         .object({
           action: z.enum(['record', 'stop', 'save', 'run', 'test', 'export']),

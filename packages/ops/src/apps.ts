@@ -110,6 +110,15 @@ const linkSaid =
     return `${same ? 'sent' : 'opened'} ${href}${other ? ` in another app: ${other} does not open it` : ''}${said.answered ? `, answering the system's "Open in …?" for ${said.answered} on the way` : ''}${fresh}${same && said.toFront ? TO_FRONT : ''}`;
   };
 
+/** What open_link's inputs are. */
+const LINK_WORDS = {
+  url: 'https://… or myapp://cart/3',
+  settings: "a page, as privacy; app or an app's id: its page",
+  links: "an app's id: list its links",
+  verify: 'links, Android: check its App Links again',
+  restart: 'url: end the app first, for a cold start',
+};
+
 export function appOps(ctx: ServerContext, { changing, afterChange }: Answers, { one }: Steps) {
   const policy = ctx.policy;
 
@@ -218,7 +227,8 @@ export function appOps(ctx: ServerContext, { changing, afterChange }: Answers, {
       name: 'open_link',
       title: 'Open link',
       description:
-        "Open a deep link, universal link, App Link or web URL, or a Settings page. Give one of url, settings or links. url opens in the selected app if any; an unknown scheme or a call link asks the person first, and restart: true stops the app first, for a cold start. settings: a Settings page (about, privacy) or an app's own (its id, or app). links: an app's id, lists the links it opens; verify checks its App Links again. An app by id: launch_app. Returns the screen after, or the links.",
+        "Open a deep link, universal link, App Link or web URL, or a page of Settings. Give one of url, settings or links. Use it to reach a screen without tapping there; an app's first screen is launch_app's. The selected app takes it if it can, else a web link goes to the browser. An unknown scheme or a link that calls a number asks the person first. links opens nothing: it lists the links an app takes. Returns the screen after, or that list; fails with NOT_FOUND when no app opens the link.",
+      words: LINK_WORDS,
       input: z
         .object({
           url: z.string().min(3).max(2_000).optional(),
@@ -346,7 +356,14 @@ function launchOp(
     name: 'launch_app',
     title: 'Launch app',
     description:
-      'Launch an app by its id or the name manage_app list gives, to the front on the screen it was on if it runs. restart: start it fresh, as args (Android: key=value extras), env (iOS), language (tr, pt-BR; en-XA long, ar-XB right to left) and probe do. probe: true puts in the view probe read_screen views reads. By URL: open_link; to stop it: manage_app. Returns the screen after; NOT_FOUND if not installed.',
+      "Launch an app by its id, or the name manage_app list gives. One that runs comes to the front on the screen it was on. restart: true ends it first, so it starts on its first screen and what it held only in memory is lost; its saved data stays. args, env, language and probe start it fresh too. A screen by its link is open_link's; to stop or install an app, manage_app. Returns the screen once the app is in front and still; fails with NOT_FOUND if it is not installed.",
+    words: {
+      restart: 'end it first if it runs, start it fresh',
+      args: 'launch arguments; Android: key=value extras',
+      env: 'iOS: environment, { NAME: value }',
+      language: 'tr, pt-BR; en-XA: long words, ar-XB: right to left',
+      probe: 'put in the view probe of read_screen views',
+    },
     input: z
       .object({
         app: App,

@@ -12,6 +12,9 @@ export const listDevices = ({
     title: 'List devices',
     description:
       "List connected phones, simulators and emulators. Returns each one's serial, state, model, whether this server may drive it, who holds it, what blocks it and the fix. selected: true: only the device in use, with OS, screen, agent version and the app in front. To pick one: use_device; one not running: manage_simulator.",
+    words: {
+      selected: 'only the device in use, in full',
+    },
     input: z.object({ selected: z.boolean().optional() }).strict(),
     annotations: READ,
     parts: [all, one],
@@ -31,7 +34,11 @@ export const setDevice = ({
     name: 'set_device',
     title: 'Device conditions',
     description:
-      "Read or set a device condition: dark mode, orientation (landscape), GPS location, clipboard, Face ID, fingerprint, memory warning, shake, text size, locale, slow network, airplane mode and the rest name lists. No value reads it; restore, shake, unlock, memory_warning act. App permissions: manage_app; photos: transfer_files; the device to drive: use_device. Returns the value; orientation the screen too. What it sets is put back at the session's end or by restore, except the clipboard and one-shots.",
+      "Set or read a device condition: dark mode, landscape, GPS location, clipboard, Face ID or fingerprint, memory warning, shake, text size, locale, slow network, battery. With no value it reads, but restore, shake, unlock and memory_warning act. What it sets goes back at the session's end or by restore; the clipboard and one-time acts, as a call, do not. App permissions are manage_app's, the device to drive use_device's. Returns the value; orientation the screen too.",
+    words: {
+      name: 'restore: put all back; preset: several at once',
+      title: 'sms: the sender; preset: the name to save it by',
+    },
     input: z
       .object({
         name: z.enum([

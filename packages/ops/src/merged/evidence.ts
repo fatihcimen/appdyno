@@ -12,7 +12,13 @@ export const readLogs = ({
     name: 'read_logs',
     title: 'Logs and crashes',
     description:
-      "Read the app's log, or with source crashes its crash, ANR and exit reports, or notifications those it posted (Android). The log: the app's own lines (logcat on Android), newest last, secrets redacted; level, contains, limit (200). Crashes: a bounded summary and each report's file; limit (5), symbols. Use it when the app misbehaves; its requests: capture_network. Returns the lines or reports.",
+      "Read what the app left when it misbehaved, as after a crash, a freeze or a failed step: its log (logcat on Android), its crash, ANR and exit reports, or the notifications it posted, by source. The log holds the app's own lines since the last action, newest last, with secrets hidden; since reaches further back. A crash is a bounded summary with the path of its whole report. What is on the screen is read_screen's, its web requests capture_network's. Returns the lines or reports.",
+    words: {
+      source: 'app: the log; crashes: with ANRs, exits; notifications: Android',
+      level: 'the log: this level and worse',
+      contains: 'the log, notifications: with these words, any case',
+      limit: 'how many of the newest: default 200, crashes 5',
+    },
     input: z
       .object({
         source: z.enum(['app', 'crashes', 'notifications']).default('app'),
@@ -47,7 +53,20 @@ export const checkScreen = ({
     name: 'check_screen',
     title: 'Check the whole screen',
     description:
-      "Check the whole screen: an accessibility audit (WCAG 2.2), visual regression or a Figma frame. accessibility of it, or of design's frame: findings failed or for a person, ids, exact values, what's untested; settings: again under each (text ~200%), put back. visual: vs name's image in dir, CHECK_FAILED, diff past tolerance (% of pixels); visual_baseline saves it. design: against design's frame. dir keeps all. One element: check_element. Returns findings, a diff or what differs.",
+      "Check the whole screen: an accessibility audit (WCAG 2.2), a visual regression against a saved image, or its differences from a Figma frame. One element is check_element's, reading it read_screen's. It touches nothing in the app; a device setting an audit changes is put back, and it writes files only for a baseline or with dir. Returns what fails, what a person must judge and what was not tested, or what differs; visual fails with CHECK_FAILED past tolerance.",
+    words: {
+      check:
+        'accessibility_baseline: write findings to baseline as known; visual_baseline: save the image visual compares; design: a Figma frame',
+      name: 'visual: the image, as login',
+      dir: 'visual: the folder of images, default appdyno-baselines; else where details go',
+      tolerance: 'visual: percent of pixels that may differ',
+      masks: 'visual, design: not compared: boxes, or elements by text, id, role',
+      types: 'accessibility: only these kinds of finding',
+      maxIssues: 'accessibility: how many to list',
+      standard: 'accessibility: default wcag22-aa',
+      settings: 'accessibility: audit again under each (text ~200%), then put back',
+      node: "design: the frame's id, where there are several",
+    },
     input: z
       .object({
         check: z.enum([
@@ -100,19 +119,22 @@ export const recordSession = ({
     name: 'record_session',
     title: 'Video and report',
     description:
-      "Keep evidence as files: start a kind, then stop it. video: the screen, one per device. report: a test report, index.html of steps, video, logs, crashes, measures, secrets hidden; write too. timeline: timeline.html of the journey's video, touches, frames, requests, log, memory on one clock. flight: the last seconds, kept on a crash or stall; start, stop. measure: spans, crashes, app busy time while tests run anywhere; nothing on the device. One image: take_screenshot; replays: run_flow. Returns the file.",
+      'Keep evidence as files: a video of the screen, a test report, a timeline, or the last seconds before a crash, by kind, for a person to see. Call start, do the steps, then stop; what came before start is not in it, and a stop with none started fails. One video runs at a time on a device. Secrets are hidden in text, not in pictures. For one image use take_screenshot, for a test to replay run_flow. Returns the files, in a place it names unless file or dir says.',
+    words: {
+      kind: 'report: a page of steps, video, logs, crashes; timeline: video, touches, frames, requests, log on one clock; flight: the last seconds, kept on a crash or stall, or now by write; measure: crashes, spans, busy time as tests run; bug: write, a problem report, never sent',
+      action: 'write: a report so far, the flight now, a bug',
+      file: 'video: .mp4 or .mov, as the device records',
+      overwrite: 'video: replace an existing file',
+      dir: 'all but video: a folder for it',
+      maxSeconds: 'video: stops itself after this, 3600 at most',
+    },
     input: z
       .object({
-        kind: z
-          .enum(['video', 'report', 'timeline', 'flight', 'measure', 'bug'])
-          .describe(
-            'bug: write, a problem report to read; nothing is sent. flight: write keeps them now. video: to file; the rest: in dir',
-          ),
+        kind: z.enum(['video', 'report', 'timeline', 'flight', 'measure', 'bug']),
         action: z.enum(['start', 'stop', 'write']),
         ...record.input.omit({ action: true }).shape,
         ...report.input.omit({ action: true }).shape,
         ...measure.input.omit({ action: true, dir: true }).shape,
-        maxSeconds: record.input.shape.maxSeconds.describe('video: stops itself after this'),
       })
       .strict(),
     annotations: DESTRUCTIVE,

@@ -191,7 +191,10 @@ describe('steps across screens', () => {
 
   it("says a touch's target goes in selector, and shows a step that put it at the top in the right shape", async () => {
     const { call, ctx } = await connect(new FakeDevice());
-    expect(must(opsFor(ctx).run_steps, 'run_steps').description).toContain(
+    // beside the input it is the form of, where a model fills it
+    const { steps } =
+      must(opsFor(ctx).run_steps, 'run_steps').input.toJSONSchema().properties ?? {};
+    expect((steps as { description?: string }).description).toContain(
       '{ tool: tap_screen, selector: { text: OK } }',
     );
     const r = await call('run_steps', {

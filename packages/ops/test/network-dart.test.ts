@@ -92,7 +92,9 @@ describe("capture_network of a Flutter app's own requests", () => {
     expect(await call({ action: 'paths' })).toMatch(
       /^dart: a Flutter debug or profile build's dart:io requests/m,
     );
-    expect(await call({ action: 'start', via: 'dart', bodies: true })).toBe('capturing by dart');
+    expect(await call({ action: 'start', via: 'dart', bodies: true })).toBe(
+      "capturing by dart\nan action's answer does not name its requests this way: read with after lists them",
+    );
     expect(captures.read(device.serial)).toMatchObject({ via: 'dart', bodies: true });
     const read = await call({ action: 'read' });
     expect(read.split('\n').slice(1)).toEqual([
@@ -135,13 +137,13 @@ describe("capture_network of a Flutter app's own requests", () => {
   it('waits for a request it is asked for, and saves them as HAR at the stop, credentials hidden', async () => {
     vi.spyOn(process, 'cwd').mockReturnValue(dir);
     await call({ action: 'start', via: 'dart', bodies: true });
-    expect(await call({ action: 'check', contains: 'echo' })).toBe(
-      'found: 1 POST http://10.0.2.2:8765/echo 200 9 ms',
+    expect(await call({ action: 'check', contains: 'echo' })).toMatch(
+      /^found: 1 POST http:\/\/10\.0\.2\.2:8765\/echo 200 9 ms, .*before this check; after: 1 waits for a newer one$/,
     );
     // one by what its body holds: what has ended is read at once, not a request at a time
     asked.one = asked.many = 0;
-    expect(await call({ action: 'check', has: 'request: password' })).toBe(
-      'found: 1 POST http://10.0.2.2:8765/echo 200 9 ms',
+    expect(await call({ action: 'check', has: 'request: password' })).toMatch(
+      /^found: 1 POST http:\/\/10\.0\.2\.2:8765\/echo 200 9 ms, .*before this check; after: 1 waits for a newer one$/,
     );
     expect(asked).toEqual({ one: 0, many: 1 });
     const stopped = await call({ action: 'stop', save: 'flutter' });

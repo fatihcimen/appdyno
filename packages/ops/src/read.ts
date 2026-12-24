@@ -195,6 +195,33 @@ const ScreenIn = z
   })
   .strict();
 
+const ShotIn = z
+  .object({
+    points: z.boolean().optional(),
+    width: z.number().int().min(64).max(8_192).optional(),
+    watchMs: z.number().int().min(200).max(10_000).optional(),
+    strip: z.boolean().optional(),
+    file: z.string().max(1_000).optional(),
+    overwrite: z.boolean().optional(),
+    inline: z.boolean().optional(),
+    ref: Ref.optional(),
+    marks: z.boolean().optional(),
+  })
+  .strict();
+
+/** What take_screenshot's inputs are. */
+const SHOT_WORDS = {
+  points: '1 pixel is 1 tap unit',
+  width: 'pixels, 64 to 8192',
+  watchMs: 'ms, 200 to 10000: says what moves, no image',
+  strip: 'with watchMs: up to 8 frames',
+  file: 'save full size: .png, .jpg or a folder',
+  overwrite: 'replace an existing file',
+  inline: 'false, with file: leave the image out',
+  ref: 'crop to it, a ref of read_screen',
+  marks: 'draw the refs on it',
+};
+
 export function readOps(
   ctx: ServerContext,
   { clean, noticed, header, show, shorter }: Answers,
@@ -314,20 +341,9 @@ export function readOps(
     defineOp({
       name: 'take_screenshot',
       title: 'Screenshot',
-      description: `An image of the screen, for a visual judgement only: read_screen is cheaper and gives refs. Returns it (at most ${SHOT_PX} px unless width) with its scale to tap units; points: 1 pixel is 1 unit. watchMs: no image, what moved (way, speed, jumps); strip: then up to 8 timed frames. file: full size to a .png, .jpg or folder; inline: false hides it; overwrite. ref: crop to it; marks: refs drawn. An unchanged screen is refused a second image. Visual diffs: check_screen; video: record_session.`,
-      input: z
-        .object({
-          points: z.boolean().optional(),
-          width: z.number().int().min(64).max(8_192).optional(),
-          watchMs: z.number().int().min(200).max(10_000).optional(),
-          strip: z.boolean().optional(),
-          file: z.string().max(1_000).optional(),
-          overwrite: z.boolean().optional(),
-          inline: z.boolean().optional(),
-          ref: Ref.optional(),
-          marks: z.boolean().optional(),
-        })
-        .strict(),
+      description: `An image of the screen, for a visual judgement only: read_screen is cheaper and gives refs. Returns it, at most ${SHOT_PX} px unless width, with its scale to tap units; file saves it full size. With watchMs it returns no image but what moved: way, speed and jumps, as for an animation. An unchanged screen is refused a second image, but not a crop to ref or one with marks. Visual diffs: check_screen; video: record_session.`,
+      words: SHOT_WORDS,
+      input: ShotIn,
       output: ScreenshotOut,
       annotations: SAVES,
       run: async (asked) => {

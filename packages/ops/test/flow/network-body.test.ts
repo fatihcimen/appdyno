@@ -132,6 +132,7 @@ describe('a body of a request, read in part', () => {
       'response.data.items[1]: {"id":2,"name":"Shoe","price":21,"sale":true} → none',
       'response.data.next: null → •••',
       'request body: differs, 33 characters → none, not both JSON',
+      'headers are not compared: read with each id gives them',
     ]);
     expect((await read({ id: 0, diff: 0 }))[1]).toBe(
       '0 → 0: no difference in address, status, query or bodies',

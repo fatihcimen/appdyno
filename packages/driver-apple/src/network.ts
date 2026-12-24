@@ -132,13 +132,19 @@ export class SimulatorNetwork implements NetworkSource {
     const entries = probeEntries(text);
     const unseen = probeUnseen(text);
     if (bare) return { entries, ...unseen };
+    const lacks = h.app ? await this.outside(String(h.app), text) : undefined;
     const notes = [
       ...(!entries.some((e) => !e.inFlight)
         ? ['no request has finished in the app since the probe went in']
         : []),
-      ...(h.app ? [await this.outside(String(h.app), text)] : []),
-    ].filter(Boolean);
-    return { entries, ...(notes.length > 0 && { note: notes.join('; ') }), ...unseen };
+      ...(lacks ? [lacks] : []),
+    ];
+    return {
+      entries,
+      ...(notes.length > 0 && { note: notes.join('; ') }),
+      ...(lacks && { lacks }),
+      ...unseen,
+    };
   }
 
   /** What a read says where the app runs as another process than the one the probe last went into. */

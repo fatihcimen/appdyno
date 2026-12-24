@@ -183,7 +183,7 @@ it('keeps the tool catalog within its budget', async () => {
   await client.connect(b);
   const { tools } = await client.listTools();
   expect(tools).toHaveLength(Object.keys(opsFor(ctx)).length);
-  expect(JSON.stringify({ tools }).length).toBeLessThanOrEqual(34_232);
+  expect(JSON.stringify({ tools }).length).toBeLessThanOrEqual(46_700);
   expect(JSON.stringify(tools)).not.toMatch(
     /\$schema|taskSupport|"additionalProperties":false|"(minimum|maximum)":|propertyNames/,
   );
@@ -239,18 +239,42 @@ it('keeps the tool catalog within its budget', async () => {
   ]);
 });
 
+it('says of every input what it is, as a model may be shown no more than the list', async () => {
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  await createServer(opsFor(new ServerContext(DEFAULT_POLICY, [])), () => undefined).connect(a);
+  const client = new Client({ name: 'test', version: '0' });
+  await client.connect(b);
+  const { tools } = await client.listTools();
+  const inputs = tools.flatMap((t) =>
+    Object.entries(t.inputSchema.properties ?? {}).map(([name, p]) => ({
+      at: `${t.name} ${name}`,
+      name,
+      words: (p as { description?: string }).description?.trim() ?? '',
+    })),
+  );
+  // the list is read, not an empty one passed over
+  expect(inputs.length).toBeGreaterThan(200);
+  expect(inputs.filter((i) => !i.words).map((i) => i.at)).toEqual([]);
+  // its own name again says nothing of it
+  const plain = (words: string) => words.toLowerCase().replace(/^(the|an?) |[^a-z]/g, '');
+  expect(inputs.filter((i) => plain(i.words) === plain(i.name)).map((i) => i.at)).toEqual([]);
+});
+
 it("says what a model got wrong by its words: appdyno's own proxy, a devices entry, a flight recorder's actions", () => {
   const ops = opsFor(new ServerContext(DEFAULT_POLICY, []));
   const said = (op: string) => ops[op]?.description ?? '';
-  expect(said('capture_network')).toContain("start (via proxy: appdyno's own or proxy host:port;");
-  expect(said('run_flow')).toContain('devices: on several at once, by serial or held name;');
-  expect(said('record_session')).toContain(
-    'flight: the last seconds, kept on a crash or stall; start, stop.',
-  );
-  const kind = ops.record_session?.input.toJSONSchema().properties?.kind as {
-    description?: string;
+  // each beside the input it is about, where a model fills it
+  const of = (op: string, input: string) => {
+    const p = ops[op]?.input.toJSONSchema().properties?.[input] as { description?: string };
+    return p.description;
   };
-  expect(kind.description).toContain('flight: write keeps them now');
+  expect(of('capture_network', 'via')).toContain(
+    "start: probe: restarts a debuggable app; proxy: appdyno's own or proxy host:port;",
+  );
+  expect(of('run_flow', 'devices')).toBe('run, test: on several at once, by serial or held name');
+  expect(of('record_session', 'kind')).toContain(
+    'flight: the last seconds, kept on a crash or stall, or now by write',
+  );
   // the instructions say it, and an action the app died under says it again
   expect(said('read_logs')).not.toContain('An action the app died under');
   expect(INSTRUCTIONS).toContain('an action its app died under already says what is known of why');
@@ -295,8 +319,7 @@ it('names every tool verb_noun, and says of each what it does, what comes back a
     expect(op.name).toMatch(/^[a-z]+(_[a-z]+)+$/);
     expect(op.description, op.name).toMatch(/Returns|fails with/);
     const others = ops.filter((o) => o !== op && op.description.includes(o.name));
-    // a push has no neighbour to be taken for
-    expect(others.length > 0, op.name).toBe(op.name !== 'send_push');
+    expect(others, op.name).not.toEqual([]);
   }
 });
 
@@ -352,14 +375,14 @@ it('has every tool in one group, and lists a group at the size it was measured',
   for (const set of TOOLSET_NAMES) sizes[set] = await sizeOf([set]);
   // tools, then characters as the budget above counts them; each list is 12 characters of its own
   expect(sizes).toEqual({
-    core: [13, 12_174],
-    device: [4, 4_762],
-    apps: [4, 4_729],
-    evidence: [4, 5_652],
-    network: [1, 2_668],
-    perf: [2, 4_248],
+    core: [13, 16_297],
+    device: [4, 5_522],
+    apps: [4, 6_636],
+    evidence: [4, 7_738],
+    network: [1, 4_238],
+    perf: [2, 6_256],
   });
-  expect(await sizeOf(['core', 'network', 'perf'])).toEqual([16, 19_068]);
+  expect(await sizeOf(['core', 'network', 'perf'])).toEqual([16, 26_769]);
 });
 
 /** A page of the repository, as a reader is given it. */

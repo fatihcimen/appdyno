@@ -4,7 +4,6 @@ import {
   type NetworkAnswer,
   type NetworkDetail,
   type NetworkEntry,
-  type NetworkTimings,
 } from '@appdyno/core';
 import type { ServerContext } from './context.js';
 import { WINDOW } from './context-options.js';
@@ -12,6 +11,8 @@ import { boundLines } from './diagnose.js';
 import { readCapture, takesRules, wayOf, type Capture } from './network-capture.js';
 import { cleanHeaders, harOf } from './network-har.js';
 import type { HarFile } from './network-har-file.js';
+import { hostOnly, hostsUnread, unreadLine } from './network-kept.js';
+import { bodyLines, timingLine } from './network-whole.js';
 import { operations } from './network-graphql.js';
 import { compactList } from './network-list.js';
 import { messageLines, streamPart, streams, windowMessages } from './network-messages.js';
@@ -27,9 +28,6 @@ const DEFAULT_ENTRIES = 50;
 
 /** The most requests an answer's data holds: the latest. */
 const MAX_LISTED = 200;
-
-/** A body in an answer to here: the rest is in the export. */
-const BODY_CHARS = 4_000;
 
 /** What a rule or the throttle did to a request, as its line says it. */
 const HOW: Record<string, (e: NetworkEntry) => string> = {
@@ -50,7 +48,7 @@ const HOW: Record<string, (e: NetworkEntry) => string> = {
 export const howOf = (e: NetworkEntry) => (e.how ? ` [${HOW[e.how]?.(e) ?? e.how}]` : '');
 
 /** How long a request has been under way, as a person says it. */
-const since = (ms = 0) => (ms < 10_000 ? `${ms} ms` : `${Math.round(ms / 1000)} s`);
+export const since = (ms = 0) => (ms < 10_000 ? `${ms} ms` : `${Math.round(ms / 1000)} s`);
 
 /** A request, or a count, as one line; a request whose headers and bodies can be asked for starts with its id. */
 export const line = (e: NetworkEntry, ids = false) =>
@@ -149,18 +147,6 @@ export function endedLines(c: Capture) {
   return parts.length > 0 ? [`stopped; ${parts.join(' and ')} ended with it`] : [];
 }
 
-const body = (what: string, text: string | undefined, size: number | undefined, rows = false) =>
-  text === undefined
-    ? size
-      ? [
-          `${what} body: ${size} B, ${rows ? 'protobuf, read as the messages below' : 'not text or not kept'}`,
-        ]
-      : []
-    : [
-        `${what} body (${size ?? text.length} B${text.length > BODY_CHARS ? `, its first ${BODY_CHARS} characters` : ''}):`,
-        text.slice(0, BODY_CHARS),
-      ];
-
 /** The requests that have started and not ended, as an answer's last line: one that hangs; a socket is listed, open. */
 export function flightLine(entries: NetworkEntry[]) {
   const flying = entries.filter((e) => e.inFlight && !streams(e) && !e.holding);
@@ -187,29 +173,6 @@ export const unseenLine = (unseen: Record<string, number> = {}) => {
   return parts.length > 0 ? [`not seen here: ${parts.join(', ')}`] : [];
 };
 
-const phase = (name: string, ms: number) => (ms >= 0 ? [`${name} ${Math.round(ms)} ms`] : []);
-
-/**
- * What the session measured of a request, in a line. Its connection and protocol are the probe's session's, and say
- * nothing of how the app keeps its own connections: the line says so.
- */
-export function timingLine(t: NetworkTimings | undefined) {
-  if (!t) return [];
-  if (t.cache) return ['from the cache'];
-  const parts = [
-    ...(t.proto ? [t.proto] : []),
-    `connection ${t.reused ? 'reused' : 'new'}`,
-    ...phase('dns', t.dns),
-    ...phase('connect', t.connect),
-    ...phase('tls', t.tls),
-    ...phase('wait', t.wait),
-    ...phase('receive', t.receive),
-    ...(t.wire > 0 ? [`${t.wire} B on the wire`] : []),
-    ...(t.ip ? [t.ip] : []),
-  ];
-  return [`${parts.join(', ')} (the probe's own connection, not the app's)`];
-}
-
 /**
  * One request whole: its line, then its headers and bodies as they were kept, cleaned; a socket's or a stream's last
  * messages after them, `asked` narrowing them, which come before it ends, as its headers do not.
@@ -219,6 +182,8 @@ export function detailLines(
   d: NetworkDetail | undefined,
   clean: (text: string) => string,
   asked?: { contains?: string | undefined; limit?: number | undefined },
+  /** The capture keeps bodies: a request with none kept is not one that `bodies: true` would have kept. */
+  keeping = false,
 ) {
   const said = messageLines(e, d, clean, asked);
   if (!d || e.inFlight)
@@ -227,7 +192,9 @@ export function detailLines(
       ...timingLine(e.timings),
       e.inFlight
         ? 'it has not ended: its headers and bodies are kept when it does'
-        : 'its headers and bodies were not kept: start with bodies: true',
+        : hostOnly(e)
+          ? 'it passed unread: its host is all that is known of it'
+          : `its headers and bodies were not kept${keeping ? '' : ': start with bodies: true'}`,
       ...said,
     ];
   const headers = (h: Record<string, string>) =>
@@ -239,10 +206,15 @@ export function detailLines(
     ...timingLine(e.timings),
     'request headers:',
     ...headers(d.requestHeaders),
-    ...body('request', d.requestBody && clean(d.requestBody), d.requestBodySize, rows('out')),
+    ...bodyLines('request', d.requestBody && clean(d.requestBody), d.requestBodySize, rows('out')),
     'response headers:',
     ...headers(d.responseHeaders),
-    ...body('response', d.responseBody && clean(d.responseBody), d.responseBodySize, rows('in')),
+    ...bodyLines(
+      'response',
+      d.responseBody && clean(d.responseBody),
+      d.responseBodySize,
+      rows('in'),
+    ),
     ...(d.note ? [d.note] : []),
     ...said,
   ];
@@ -384,22 +356,28 @@ export function networkAnswers(ctx: ServerContext) {
     const window = callClient() === WINDOW;
     const whole = window ? windowCounts(held) : undefined;
     const holds = heldLines(under);
-    return reply(
-      [...head, ...holds, ...kept, ...flying, ...unseenLine(unseen), ...rules].join('\n'),
-      {
-        entries: list,
-        dropped: folded ? hits.length - list.length : dropped,
-        source,
-        bodies,
-        ...(saved && { saved }),
-        ...(note && { note }),
-        ...(unseen && { unseen }),
-        ...(under.length > 0 && { inFlight: under.slice(-MAX_LISTED) }),
-        ...(holds.length > 0 && { held: heldData(under) }),
-        ...whole,
-        ...(window && unread && { unread }),
-      },
-    );
+    // none found is no proof of none: where it looked, and the hosts whose requests no list has
+    const { contains, after } = asked;
+    const looked =
+      contains !== undefined && !held.some((e) => fits(e, { contains }))
+        ? [`contains looked in the addresses alone${c ? ': has looks in a body' : ''}`]
+        : [];
+    const unlisted =
+      sifted === undefined || hits.length > 0 ? [] : unreadLine(hostsUnread(entries, after));
+    const beside = [...unseenLine(unseen), ...looked, ...unlisted];
+    return reply([...head, ...holds, ...kept, ...flying, ...beside, ...rules].join('\n'), {
+      entries: list,
+      dropped: folded ? hits.length - list.length : dropped,
+      source,
+      bodies,
+      ...(saved && { saved }),
+      ...(note && { note }),
+      ...(unseen && { unseen }),
+      ...(under.length > 0 && { inFlight: under.slice(-MAX_LISTED) }),
+      ...(holds.length > 0 && { held: heldData(under) }),
+      ...whole,
+      ...(window && unread && { unread }),
+    });
   };
 
   /** What the capture's rules are and what each took, and its throttle: what `mock` and `throttle` answer with. */
@@ -426,11 +404,11 @@ export function networkAnswers(ctx: ServerContext) {
     e: NetworkEntry,
     d: NetworkDetail | undefined,
     asked: Asked,
-    source: string,
+    { via, bodies }: Pick<Capture, 'via' | 'bodies'>,
     saved?: string,
   ) => {
-    const lines = detailLines(e, d, clean, asked);
-    const data = { entries: [e], source, detail: lines, ...(saved && { saved }) };
+    const lines = detailLines(e, d, clean, asked, bodies);
+    const data = { entries: [e], source: via, detail: lines, ...(saved && { saved }) };
     return reply([...lines, ...(saved ? [saved] : [])].join('\n'), {
       ...data,
       ...windowMessages(e, d, clean, asked),

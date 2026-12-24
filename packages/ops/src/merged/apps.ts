@@ -13,7 +13,21 @@ export const manageApp = ({
     name: 'manage_app',
     title: 'Manage apps',
     description:
-      'Install and manage apps: list (all: system apps too), state, install (path, fresh; files: an .apk with its .dm or split APKs), uninstall, clear (data), stop (background: as the system ends it, state kept), suspend, resume, signal (args), await_exit (these four: iPhone), grant, revoke, reset_permission, run_job (Android), build_and_run (path: Xcode project or Gradle folder; scheme or module; configuration or variant; args, env). Starting one: launch_app; its data: transfer_files. Returns what was done.',
+      "Install, stop, reset and list the apps of a device, set their permissions, or build one and run it. Starting an app is launch_app's, its files and preferences transfer_files'. uninstall and clear delete the app's data for good, so they ask the person first, as do revoke, a build and install with fresh: true. An install over the app, and stop, keep them. Returns the list, the state or what was done; build_and_run the screen after.",
+    words: {
+      action:
+        'clear: its data; suspend, resume, signal, await_exit: on an iPhone; run_job: Android, a job now',
+      path: 'install: .apk .aab .ipa .zip…, none: builds found; build_and_run: an Xcode or Gradle project',
+      files: 'install: an .apk with its .dm, or split APKs',
+      fresh: 'install: uninstall it first, with its data',
+      service: 'location, photos… or a job id; a wrong word lists them',
+      scheme: 'build_and_run: the scheme, or Gradle module',
+      configuration: 'build_and_run: as Debug, or a Gradle variant',
+      args: 'build_and_run: launch arguments; signal: as SIGTERM',
+      env: "build_and_run: the app's, { NAME: value }",
+      all: 'list: system apps too',
+      background: 'stop: end it as the system does, state kept',
+    },
     input: z
       .object({
         action: z.enum(
@@ -31,11 +45,6 @@ export const manageApp = ({
           },
         ),
         ...app.input.omit({ action: true }).shape,
-        // the packages install takes are more than its description has room for: the rest are in the docs
-        path: app.input.shape.path.describe('.apk .aab .ipa .zip…; none: builds found'),
-        service: app.input.shape.service.describe(
-          'location, photos… or a job id; a wrong word lists them',
-        ),
         ...stop.input.shape,
       })
       .strict(),
@@ -58,7 +67,15 @@ export const transferFiles = ({
     name: 'transfer_files',
     title: 'Transfer files',
     description:
-      "File transfer between this Mac and the device. pull: download an app's data to folder path (app: or an App Group, group.…). push: upload folder path as its data, replacing it (stops the app; asks). media: photos, videos, vCards (simulator) at path, Android: undone at the end. list: files, sizes under path, value levels. prefs: preferences; key, value set one, null removes (asks), undone at the end. sql: SQLite tables; value: a SELECT on a copy. An .apk, .ipa: manage_app. Returns what moved or was read.",
+      "File transfer between this Mac and a device: download or upload an app's data, look into a part of it, or add photos. push replaces all the app's data and stops it, so it asks the person first: pull before it if the old data matters. For one value or table, prefs and sql are quicker. A preference set here goes back at the session's end, as media on Android does. app may be an App Group, group.… Installing an .apk or .ipa is manage_app's. Returns what moved or was read.",
+    words: {
+      action:
+        'pull: all data to folder path; push: folder path in its place; media: photos, videos, vCards at path; list: files, sizes; prefs; sql: tables',
+      path: "pull: a new or empty folder; list, prefs, sql: in the app's data",
+      key: 'prefs: the one to read or set',
+      value:
+        'prefs: to set, null removes (asks); sql: a SELECT, on a copy; list: levels, default 2',
+    },
     input: z
       .object({
         action: z.enum(['pull', 'push', 'media', 'list', 'prefs', 'sql']),
@@ -95,7 +112,19 @@ export const inspectApp = ({
     name: 'inspect_app',
     title: 'Inside an app',
     description:
-      "Reach inside an app where read_screen cannot: a web view, React Native, or an iPhone with no runner. Web view (simulator, debuggable Android): web_pages, web_elements (the DOM, at tap coordinates), web_click (selector: CSS), web_measure (boxes, style), web_eval (runs js in the page); page: id or part of a title or URL. Metro: rn_targets, rn_logs (the JS console for ms), rn_reload, rn_dev_menu. The iPhone's accessibility service: ax_list, ax_press (name; asks). Returns the listing or what was done.",
+      "Reach inside an app where read_screen cannot see: a web view's page, a React Native app's console, or an iPhone with no test runner. web_ is for web views of a simulator or a debuggable Android app, rn_ for a debug app by Metro on this Mac, ax_ for an iPhone by its accessibility service. A native element is tap_screen's. web_click, web_eval, rn_reload and ax_press act on the app, and nothing puts that back. Returns the listing, the value or what was done.",
+    words: {
+      action:
+        'web_elements: the DOM, at tap coordinates; web_measure: box, style; rn_logs: the JS console; ax_press: asks the person',
+      app: 'web_: default the selected app',
+      page: 'web_: its id, or part of its title or URL; default the one shown',
+      selector: 'web_click, web_measure: CSS, as #buy',
+      js: 'web_eval: code to run; its value comes back',
+      metro: "rn_: Metro's address on this Mac",
+      target: 'rn_logs: an id of rn_targets, if several',
+      ms: 'rn_logs: ms to listen, 100 to 40000',
+      name: "ax_press: the element's words or id, from ax_list",
+    },
     input: z
       .object({
         action: z.enum([

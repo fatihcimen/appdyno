@@ -212,7 +212,10 @@ export class DartHttp {
         Math.abs(startTime - Number(h.vm)) > RESTARTED_MS
           ? `the app started again at ${new Date(startTime).toISOString()}: what it sent before went with its process, and what it sent until this read is not seen`
           : undefined;
-      return { entries: requests.map((r, i) => entryOf(r, i, now)), ...(again && { note: again }) };
+      return {
+        entries: requests.map((r, i) => entryOf(r, i, now)),
+        ...(again && { note: again, lacks: again }),
+      };
     });
   }
 

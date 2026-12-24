@@ -50,7 +50,7 @@ function folder(n: number) {
       join(dir, 'bodies', `7-${i + 1}.json`),
       JSON.stringify({ requestHeaders: {}, responseHeaders: {}, requestBody: `amount=${i}` }),
     );
-  const read = async () => probeEntries(await readLog(h));
+  const read = async () => ({ entries: probeEntries(await readLog(h)) });
   return { h, dir, read };
 }
 
@@ -77,7 +77,7 @@ describe('a check of a capture kept in a folder', () => {
 
   it('reads its log once for many requests, not once for each', async () => {
     const { h, read } = folder(5);
-    const entries = await read();
+    const { entries } = await read();
     // as `capture_network` reads appdyno's proxy's capture: many at once where the way reads many so
     const detail = Object.assign((id: number) => ownProxy.detail(h, id), {
       many: (ids: number[]) => ownProxy.detailMany(h, ids),
@@ -108,7 +108,7 @@ describe('a check that waits', () => {
       });
     };
     await checkedIn(
-      { read: () => Promise.resolve(entries), detail, source: 'probe' },
+      { read: () => Promise.resolve({ entries }), detail, source: 'probe' },
       { has: 'token=s3cr3t', timeoutMs: 600 },
       { absent: true },
       told,
@@ -137,7 +137,7 @@ describe('a check of a body kept only in part', () => {
   ) =>
     checkedIn(
       {
-        read: () => Promise.resolve([{ ...entry, ...of }]),
+        read: () => Promise.resolve({ entries: [{ ...entry, ...of }] }),
         detail: () => Promise.resolve(detail),
         source: 'probe',
       },
@@ -240,7 +240,7 @@ describe('a check of a body kept only in part', () => {
     const detail = () => Promise.resolve(cut);
     const { read } = await searched({ entries: [entry] }, detail, {}, 'attempt=3');
     expect(read.note).toBe(
-      '1 of the 1 looked in was kept only in part or not at all, and may have it: id 1',
+      "1 of the 1 looked in was kept only in part or not at all, and may have it: id 1; has looked in the requests' bodies, not in headers; response: before it looks in the answers'",
     );
   });
 });

@@ -38,9 +38,10 @@ import { notRead } from './network-watch.js';
 import { hostPort, ownProxyStarted, SEES_OWN } from './network-own.js';
 import { ownProxyRefusal, proxyNow, startOwnProxyCapture } from './network-own-start.js';
 import { pairedNow } from './network-pair.js';
-import { NetworkIn, NetworkOut } from './network-schemas.js';
+import { NETWORK_WORDS, NetworkIn, NetworkOut } from './network-schemas.js';
 import { release } from './network-hold.js';
 import { sendAgain } from './network-send.js';
+import { startedBy } from './network-started.js';
 import { networkSetting, STRICT_ON } from './network-set.js';
 import { appInFront } from './apps-guard.js';
 import { checkApp, NO_APP_HINT, type Policy } from './policy.js';
@@ -63,12 +64,6 @@ const SEES_PROXY =
 const OWN_PROXY = "leave proxy out for appdyno's own";
 /** The actions that take `strict`: each starts the probe's capture, or changes what it does. */
 const SETS: readonly string[] = ['start', 'mock', 'throttle'];
-/** What a start by a way that restarts the app says of it. */
-const STARTED: Partial<Record<string, (app: string) => string>> = {
-  probe: (app) => `: ${app} was restarted with it`,
-  trace: (app) =>
-    `: ${app} was launched again under the recording; stop ends both and lists its requests, in about a minute`,
-};
 /** The ways whose stop lists what they saw: read only then, or as counts by host. */
 const AT_STOP: readonly string[] = ['trace', 'packets', 'bytes'];
 /**
@@ -251,7 +246,8 @@ export function networkOps(ctx: ServerContext) {
       name: 'capture_network',
       title: 'Network traffic',
       description:
-        "Capture, mock and throttle an app's network traffic. paths: what each way sees; start (via proxy: appdyno's own or proxy host:port; probe: restarts the app, strict; bodies); read (id: one request whole; har: export; save: .har); check: awaits a request (absent: none; count: exactly n); mock (rules; add); throttle; release (id, edit): a held one; send (id, edit): again from this Mac, or new by url=; stop. Whole device: set_device network. Returns requests, bounded; installs no certificate.",
+        "Capture, mock and throttle an app's network traffic: read its requests, wait for one, answer or slow them. Call paths first for what each way sees on this device, then start; requests made before start are not there. It runs until stop, which takes back rules, throttle and proxy and drops what was not saved. What a way cannot see is said beside the answer. mock from a .har lets a flow run with no server. The whole device's network is set_device's. It installs no certificate. Returns requests, bounded.",
+      words: NETWORK_WORDS,
       input: NetworkIn,
       output: NetworkOut,
       // it stands between the app and the hosts it talks to
@@ -392,7 +388,7 @@ export function networkOps(ctx: ServerContext) {
           await startOwn(s, via, into, bodies === true);
           if (strict !== undefined) await setKept(s, into, { strict });
           return told(
-            `capturing by ${via}${STARTED[via]?.(String(into)) ?? ''}${strict ? `; ${STRICT_ON}` : ''}`,
+            startedBy(via, String(into), strict ? `; ${STRICT_ON}` : '', bodies === true),
           );
         }
         if (action === 'stop') {
