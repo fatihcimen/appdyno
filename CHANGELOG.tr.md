@@ -6,6 +6,7 @@
 
 ### Düzeltilenler
 
+- Simulator'ın klavye düzeltmeleri, `set_device restore` ya da Cihaz bölmesindeki **Tümünü Geri Yükle** onları geri açtıktan sonraki ilk yazmada yeniden kapanıyor. Oturumun kalanında açık kalıyor, iOS yazılan metni değiştiriyordu.
 - Token'ı farklı olan iki istek karşılaştırıldığında artık bu söyleniyor: değer ikisinde de gizli olduğu için aynı görünen satırın altında **Farklı, ama gizli** yazıyor, nasıl görüleceği de imlecin altında.
 - Bir cihazda yeni açılan Ağ bölmesi artık cihazda neyin yakalanabileceğine bakıldığını söylüyor. Cihaz yanıt verene kadar gösterilecek istek olmadığını söylüyordu.
 - Mac uygulamasının Türkçesi her pencerede cihaza "cihaz", log'a "log", uygulamayla birlikte biten ağ kaydına da "ağ yakalaması" diyor.

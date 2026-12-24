@@ -41,6 +41,25 @@ describe("a simulator keyboard's corrections, while appdyno types", () => {
     expect(conditions.read(k.device.serial)?.autocorrect).toBeUndefined();
   });
 
+  it('go off again at the first typing after a restore put them back', async () => {
+    const k = keyboard();
+    const { ctx, call } = await connect(k.device);
+    await call('type_text', { text: 'Grace Hopper' });
+    expect((await call('set_device', { name: 'restore' })).text).toContain('autocorrect: default');
+    expect(k.now()).toBe('default');
+    expect((await call('type_text', { text: 'Grace Hopper' })).text).toContain(
+      "the keyboard's autocorrection and smart punctuation are off",
+    );
+    expect(k.now()).toBe('off');
+    expect(conditions.read(k.device.serial)?.autocorrect?.was).toBe('default');
+    // and once: what is written down still says that they are off
+    await call('type_text', { text: 'Ada' });
+    expect(k.done).toHaveLength(3);
+    await ctx.end();
+    ctx.close();
+    expect(k.now()).toBe('default');
+  });
+
   it("keeps a person's own values, and leaves alone a device that has none to set or has them off", async () => {
     const own = 'KeyboardAutocorrection=1 HWKeyboardAutocorrection=- KeyboardPrediction=0';
     const mine = keyboard({ was: own });
