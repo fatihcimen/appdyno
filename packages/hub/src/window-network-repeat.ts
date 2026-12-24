@@ -42,6 +42,7 @@ export function repeatControls(
       size: d.requestBodySize ?? 0,
       until: 0,
       most: 0,
+      ...(real && { real }),
     };
   };
 

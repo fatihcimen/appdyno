@@ -104,6 +104,10 @@ void MVWelcomeMovie(NSURL *_Nullable movie);
 void MVOpenOutside(NSString *where);
 NSString *_Nullable MVLastOpened(void);
 
+/// What a scroll view scrolls, laid out from its top down.
+@interface MVPageView : NSView
+@end
+
 /// A page of one column, as wide as it reads well, that scrolls in what room it has.
 NSScrollView *MVPlacePage(NSView *column);
 /// A column's views past its first `shown`, each added in a pass of its own once the column is first in a window: a

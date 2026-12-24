@@ -6,6 +6,8 @@
 
 ### Fixed
 
+- **Edit and Repeat** in the Network window can send a request that has a hidden value again once it is edited: **Show Real Values** stands in its editor. The refusal sent a person to that switch, which the editor did not have, and turned on in the **More** menu it had every later try refused too. The editor opens with the keyboard in its address, and Esc closes it.
+- The buttons that send, fail or repeat a request from its card are whole on a narrow card in Turkish. The last of them stood up to 54 points past the window's edge.
 - Two phones pointed at appdyno's proxy by hand each keep a port of their own from one capture to the next. A capture on the second took over the port remembered, so the first phone's next capture listened elsewhere, and its Wi-Fi setting led nowhere.
 - A mock rule that asks what a request's body holds says so where it could not look: a body over 64 kB, compressed or of no stated length. The request's line, the rule's and the Network window name it. The rule passed such a request over in silence, and read as one that does not work.
 - A simulator's keyboard corrections go off again at the first typing after `set_device restore`, or the Device pane's **Restore All**, put them back. The rest of the session typed with them on, and iOS rewrote what was typed.

@@ -342,6 +342,15 @@ describe('the Network pane sending a request again from this Mac', () => {
         ],
         body: '{"n":1}',
       });
+    // asked for as it was sent, it says so, as what is edited from it must
+    expect(told('repeat').repeat).not.toHaveProperty('real');
+    control({ name: 'networkRepeatForm', id: 0, real: true });
+    await expect
+      .poll(() => told('repeat').repeat)
+      .toMatchObject({
+        headers: [{ name: 'Authorization', value: 'Bearer real-88' }, { name: 'Content-Type' }],
+        real: true,
+      });
     // a typed body that would name a file is refused before anything is asked or sent: the one question and the one
     // request below are the next edit's
     control({ name: 'networkRepeat', id: 0, body: '@/etc/hosts' });
