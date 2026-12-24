@@ -21,6 +21,7 @@ import {
   AndroidMirror,
 } from '../packages/driver-android/src/index.js';
 import { AndroidAgentLauncher } from '../packages/driver-android/src/agent.js';
+import { encodeJson, FRAME_VIDEO, PROTOCOL } from '../packages/protocol/src/index.js';
 import { expectSamePicture, shownByWindow } from './window-picture.js';
 import { untilWithin } from './until.js';
 
@@ -90,6 +91,34 @@ function start(mirror: Mirror) {
   return { session, seen, viewerPid: () => viewer?.pid };
 }
 
+/** The agent's stream on a connection of its own, as a viewer has it: when its last frame came, and each key frame. */
+async function framesFrom(adb: Adb, serial: string, to: { socket: string; token: string }) {
+  const { socket, rest } = await adb.open(serial, `localabstract:${to.socket}`);
+  const send = (id: number, method: string, params: object) =>
+    socket.write(encodeJson({ jsonrpc: '2.0', id, method, params }));
+  send(1, 'hello', { token: to.token, protocol: PROTOCOL.major });
+  send(2, 'stream.start', { quality: 'auto' });
+  const keys: number[] = [];
+  let last = Date.now();
+  let left = Buffer.alloc(0);
+  const take = (chunk: Buffer) => {
+    left = Buffer.concat([left, chunk]);
+    while (left.length >= 5 && left.length >= 5 + left.readUInt32BE(0)) {
+      const end = 5 + left.readUInt32BE(0);
+      if (left[4] === FRAME_VIDEO) {
+        last = Date.now();
+        // its flags stand after the two times: 1 is a key frame
+        if (left.readUInt32BE(5 + 16) & 1) keys.push(last);
+      }
+      left = left.subarray(end);
+    }
+  };
+  take(rest);
+  socket.on('data', take);
+  socket.resume();
+  return { keys, at: () => last, end: () => socket.destroy() };
+}
+
 describe.runIf(serial)('the agent stream', () => {
   const adb = new Adb();
   const launcher = new AndroidAgentLauncher(adb, serial);
@@ -122,6 +151,31 @@ describe.runIf(serial)('the agent stream', () => {
     expect(String(session.status.stats?.mode)).toMatch(/top|smaller/);
     await session.stop('the test ended');
     await noneLeft(adb, serial);
+  }, 120_000);
+
+  // a window back in sight decodes nothing until a key frame comes, so a still screen must give it one
+  it('gives a key frame when one is asked for, on a screen that has stood still', async () => {
+    await stream.sourceWith({ quality: 'auto' }, {});
+    const address = await launcher.address();
+    assert(address);
+    const frames = await framesFrom(adb, serial, address);
+    try {
+      await until('a first key frame', () => frames.keys.length > 0);
+      for (let n = 0; n < 3; n++) {
+        await until('a still screen', () => Date.now() - frames.at() > 2_000, 30_000);
+        const asked = Date.now();
+        const had = frames.keys.length;
+        await stream.keyframe();
+        await untilWithin(5_000)('a key frame', () => frames.keys.length > had).catch(
+          () => undefined,
+        );
+        const took = (frames.keys[had] ?? Infinity) - asked;
+        console.log(`a key frame of a still screen: ${took} ms`);
+        expect(took).toBeLessThan(1_000);
+      }
+    } finally {
+      frames.end();
+    }
   }, 120_000);
 
   it('a person tap reaches the device, in fractions of its screen', async () => {
@@ -284,7 +338,7 @@ describe.runIf(serial)('the agent stream', () => {
       expect(Math.min(...seen.map((s) => longest(s.picture) || 9999))).toBeGreaterThanOrEqual(1024);
     } finally {
       await session.stop('the test ended');
-      await adb.exec(serial, 'input keyevent KEYCODE_HOME');
+      await adb.exec(serial, 'input keyevent KEYCODE_HOME; am force-stop com.android.settings');
     }
   }, 240_000);
 

@@ -72,6 +72,7 @@
 - With macOS in Turkish, what macOS itself writes in the app is Turkish too, as Open in a file panel, and System Settings › Language & Region can give Appdyno a language of its own. It was English, as the app never told macOS that it speaks Turkish.
 - The arrow that lists the apps in Send and Tools, and Send's check box, take a click over at least 20 points. The arrow took it over 13 by 8, and a click just beside it did nothing.
 - VoiceOver says that a simulator or an emulator started or shut down. It said that it was connected or unplugged, as a phone is.
+- An Android phone's window that comes back in sight, or is chosen again in the hub, shows the screen as it is within about half a second also where the screen stands still. It could show the picture from before it was covered until something on the screen moved.
 - Closing a simulator's window turns the simulator's accessibility and automation switches off again if the window turned them on, and so does the end of an appdyno that was killed. They stayed on, so its apps went on answering accessibility in the measures made after.
 - The frame probe a measure puts in a simulator's app stops as the session ends, and its file goes. It went on writing a line for every frame, about 9 MB an hour, for as long as the app ran.
 - Booting an iOS 27 simulator says so where this Mac's macOS makes it use several times the memory, as does `appdyno doctor --serial`: macOS 27.3 or an iOS 26 simulator avoids it. Nothing said why one simulator took 12 GB.
