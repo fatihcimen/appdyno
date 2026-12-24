@@ -90,6 +90,8 @@ export function androidState(said: string): State | undefined {
   for (const [key, off] of Object.entries(OFF)) if (state[key] === off) state[key] = UNSET;
   // by the sensor the system writes the rotation the screen shows: only a locked one is anyone's
   if (state.accelerometer_rotation === '1') delete state.user_rotation;
+  // the system's own word for an agent's reading connected now, and gone with it, where no service is on
+  if (state.enabled_accessibility_services === UNSET) delete state.accessibility_enabled;
   // which colours a filter that is off would change
   if (state.accessibility_display_daltonizer_enabled !== '1')
     delete state.accessibility_display_daltonizer;
