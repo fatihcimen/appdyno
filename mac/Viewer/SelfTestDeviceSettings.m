@@ -2,6 +2,7 @@
 // is, a filter ⌘F reaches and Esc clears, a change that waits its turn while another is on its way, and the presets in
 // the foot; and their times on every row the pane has.
 #import "DevicePane.h"
+#import "DeviceSaid.h"
 #import "FoldButton.h"
 #import "Place.h"
 #import "SelfTest.h"
@@ -114,6 +115,14 @@ static void checkFilter(MVWindow *window, MVDevicePane *pane) {
   NSView *card = [pane valueForKey:@"_foldCard"];
   NSTextField *title = [pane valueForKey:@"_foldTitle"];
   MVCheck(@"device: one the fold holds comes open, counted alone", !card.hidden && [title.stringValue isEqual:MVFormat(@"Not on this simulator (%@)", @[@"1"])], title.stringValue);
+  // in capitals: a heading, a row and one the fold holds, each with an i, which Turkish's own rules keep from an I
+  BOOL (^capitals)(NSString *, NSView *) = ^BOOL(NSString *words, NSView *found) {
+    filter.stringValue = words.uppercaseString;
+    [filter sendAction:filter.action to:filter.target];
+    return found.window && !found.hiddenOrHasHiddenAncestor;
+  };
+  BOOL heading = capitals(MVWord(@"Accessibility"), motion.view), row = capitals(MVConditionTitle(@"location"), [[pane valueForKey:@"_rows"][@"location"] view]), folded = capitals(MVConditionTitle(@"wifi"), card);
+  MVCheck(@"device: a heading, a row and one the fold holds are found in capitals too", heading && row && folded, [NSString stringWithFormat:@"heading %d, row %d, fold %d", heading, row, folded]);
   // Doze, an emulator's row, stands hidden on a simulator: its section stands with nothing to show
   filter.stringValue = MVWord(@"Doze");
   [filter sendAction:filter.action to:filter.target];

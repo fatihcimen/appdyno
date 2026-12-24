@@ -193,7 +193,7 @@ void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {
   NSMutableArray<NSDictionary *> *apps = [NSMutableArray array];
   for (NSDictionary *app in _appList) {
     NSString *name = app[@"name"] ?: app[@"id"];
-    if (!needle.length || [name localizedStandardContainsString:needle] || [app[@"id"] localizedStandardContainsString:needle]) [apps addObject:app];
+    if (!needle.length || MVHoldsWords(name, needle) || MVHoldsWords(app[@"id"], needle)) [apps addObject:app];
   }
   [apps sortUsingComparator:^NSComparisonResult(NSDictionary *a, NSDictionary *b) {
     BOOL ownA = [a[@"own"] boolValue], ownB = [b[@"own"] boolValue];

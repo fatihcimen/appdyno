@@ -6,6 +6,7 @@
 
 ### Fixed
 
+- Filters and searches in the Inspector find a word in any case whatever the Mac's language and region: in a log, Data and Views, Settings and Apps. By Turkish's own rules "info" would have missed "INFO", as a capital I there is a dotless one's.
 - While the Inspector reads a device's settings one spinner says so, and each setting shows a dash until its value comes. About twelve spinners turned for that one wait, with the words standing still over them.
 - The card over the device says what comes next: a pause while an app is measured says that the picture comes back when the measure ends, a phone not paired for Wi-Fi is sent to **Pair for Wi-Fi** in the hub and not to a command in Terminal, and what waits for a person is "Waits for you" on the card as it is in the toolbar.
 - The marks on a design's tags read in light mode: the dark look's inks in both looks, and a dark edge around each outline. In light mode they stood at 1.7:1 on their dark tags, and in dark mode an amber outline at 1.7:1 on a white screen.

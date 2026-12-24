@@ -146,7 +146,17 @@ static void checkCopy(void) {
   MVCheck(@"logs: Clear is named for what it clears, this view", [clear.accessibilityLabel isEqual:MVWord(@"Clear View")], clear.accessibilityLabel);
 }
 
+/// A search finds a word in any case whatever the Mac's language and region: by Turkish's own rules a capital I is a
+/// dotless one's, and `info` no longer found `INFO`. A list's search leaves marks aside too; a log's says where in the
+/// line it stands, and so keeps to case.
+static void checkAnyLocale(void) {
+  NSUInteger inLog = MVFoundIn(@"INFO Info info", @"info") + MVFoundIn(@"info", @"INFO");
+  BOOL inList = MVHoldsWords(@"INFO", @"info") && MVHoldsWords(@"info", @"INFO") && MVHoldsWords(@"IŞIK", @"ışık") && MVHoldsWords(@"ışık", @"IŞIK") && MVHoldsWords(@"Café", @"cafe") && !MVHoldsWords(@"INFO", @"error");
+  MVCheck(@"search: a log's and a list's find a word in any case by any language's rules, a list's its marks aside", inLog == 4 && inList, [NSString stringWithFormat:@"%lu in the log, list %d", (unsigned long)inLog, inList]);
+}
+
 void MVCheckLogFind(MVWindow *window) {
+  checkAnyLocale();
   checkCopy();
   NSDictionary<NSString *, NSNumber *> *took = MVLogTimes(window);
   MVLogPane *pane = window.inspector.logs;

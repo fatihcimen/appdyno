@@ -6,6 +6,7 @@
 
 ### Düzeltilenler
 
+- Denetçi'deki süzgeçler ve aramalar, Mac'in dili ve bölgesi ne olursa olsun bir sözü büyük küçük harf ayırmadan buluyor: logda, Veri'de, Görünümler'de, Ayarlar'da ve Uygulamalar'da. Türkçenin kendi kurallarıyla, büyük I noktasız ı'nın büyüğü olduğundan, "info" araması "INFO" sözünü kaçırırdı.
 - Denetçi bir cihazın ayarlarını okurken bunu artık tek bir dönen simge söylüyor, her ayar da değeri gelene kadar bir çizgi gösteriyor. Önceden bu tek bekleyiş için on iki kadar simge dönüyor, sözler üstlerinde hareketsiz duruyordu.
 - Cihazın üstündeki kart sırada ne olduğunu artık söylüyor: uygulama ölçülürken verilen ara, ölçüm bitince görüntünün geri geleceğini söylüyor; Wi-Fi için eşleştirilmemiş bir telefon Terminal'deki bir komuta değil, hub'daki **Wi-Fi için Eşleştir** düğmesine yönlendiriliyor; İngilizcede de bir kişiyi bekleyen iş, araç çubuğundaki gibi kartta da "Waits for you" oluyor.
 - Tasarım etiketlerindeki işaretler açık görünümde artık okunuyor: iki görünümde de koyu görünümün renkleri kullanılıyor ve her çerçevenin koyu bir kenarı var. Önceden açık görünümde koyu etiketin üstünde 1,7:1, koyu görünümde ise sarı çerçeve beyaz ekranın üstünde 1,7:1 karşıtlıktaydı.
