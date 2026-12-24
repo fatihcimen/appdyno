@@ -30,8 +30,8 @@ export const MAY_RUN_NOTHING = {
 };
 /**
  * A step of `scripts/ci.sh`'s run record, a vitest JSON report as far as this reads it, the soak's soak.json, what a
- * device and this Mac are, and what this keeps of a run. A run and a rerun name the commit each ran on: in a file of
- * before they did, a run's is the evidence's, and a rerun's its run's.
+ * device and this Mac are, and what this keeps of a run. A run and a rerun name the commit each ran on, and the hash of
+ * its content (`tree`): in a file of before they did, a run's commit is the evidence's, and a rerun's its run's.
  * @typedef {{ step: string; exit: number | null; seconds?: number; postponed?: boolean }} Step
  * @typedef {{ stamp: string; steps: Step[]; head?: string; clean?: boolean; facts?: Facts | null }} RunRecord
  * @typedef {{ numPassedTests: number; numFailedTests: number; numPendingTests: number; numTodoTests?: number; testResults: { assertionResults: { status: string; fullName: string; meta?: { notJudged?: string } }[] }[] }} Report
@@ -40,9 +40,9 @@ export const MAY_RUN_NOTHING = {
  * @typedef {{ file: string; exit: number | null; postponed?: boolean; passed: number; failed: number; skipped: number; seconds: number; failures: string[]; unjudged?: string[] }} Suite
  * @typedef {{ minutes: number; asked: number; seed: number; threshold: number; ratePct: number; calls: number; failedCalls: number; mismatches: number; passed: boolean }} Soak
  * @typedef {Soak & { judged: number; over: number; serverMb?: [number, number]; agentMb?: [number, number]; leftBehind: number }} Mcp
- * @typedef {{ at: string; commit: string; clean: boolean; steps: Step[] }} Gate
- * @typedef {{ of: string; at: string; commit?: string; steps: Step[]; suite?: Suite; soak?: Soak; mcp?: Mcp }} Rerun
- * @typedef {Facts & { at: string; commit?: string; steps: Step[]; suites: Suite[]; soak?: Soak; mcp?: Mcp; gate?: Gate; reruns?: Rerun[] }} Run
+ * @typedef {{ at: string; commit: string; tree?: string; clean: boolean; steps: Step[] }} Gate
+ * @typedef {{ of: string; at: string; commit?: string; tree?: string; steps: Step[]; suite?: Suite; soak?: Soak; mcp?: Mcp }} Rerun
+ * @typedef {Facts & { at: string; commit?: string; tree?: string; steps: Step[]; suites: Suite[]; soak?: Soak; mcp?: Mcp; gate?: Gate; reruns?: Rerun[] }} Run
  * @typedef {{ schema: number; version: string; commit: string; runs: Run[] }} Evidence
  * @typedef {import('./release-evidence-commits.mjs').Since} Since
  */
@@ -147,7 +147,7 @@ export const gateOf = (record) => ({
  * @param {number} now
  */
 function gateProblems(g, since, now) {
-  const moved = drift('its gates', g.commit, since(g.commit));
+  const moved = drift('its gates', g.commit, since(g.commit, g.tree));
   const out = moved ? [moved] : [];
   if (!g.clean) out.push('its gates ran on a tree with a change not committed');
   if (!((now - Date.parse(g.at)) / 86_400_000 <= DAYS))

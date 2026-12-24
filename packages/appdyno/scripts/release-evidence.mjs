@@ -1,8 +1,9 @@
 // What a release was run on: every suite a simulator and an Android device take, swept one file at a time, and half an
 // hour of soak on each, made on a Mac by `scripts/ci.sh --release-evidence --all-on <id>`, one device a run, and kept by
 // version in docs/reference/evidence/<version>.json with the commit it ran on. `.github/workflows/release.yml` refuses a
-// tag with none for its commit, or for an earlier one whose changes since touch only the docs, the site and the
-// changelog. It names the device by its model and OS, never by its serial, and no path of this Mac.
+// tag with none for its commit, for an earlier one whose changes since touch only the docs, the site and the changelog,
+// or for one of the same content but those in a history written anew. It names the device by its model and OS, never by
+// its serial, and no path of this Mac.
 //   node packages/appdyno/scripts/release-evidence.mjs ready                          exit 2 where the tree holds a change
 //   node packages/appdyno/scripts/release-evidence.mjs gate <commit>
 //     the record of the run that passed that commit's gates, exit 1 with none
@@ -17,7 +18,6 @@
 //     the gates HEAD passed in a run of their own, in place of each run's
 //   node packages/appdyno/scripts/release-evidence.mjs check [<version>]              exit 1 with what a tag of this commit lacks
 //   node packages/appdyno/scripts/release-evidence.mjs show [<version>]               the file as a page a person reads
-import { execFileSync, spawnSync } from 'node:child_process';
 import {
   appendFileSync,
   existsSync,
@@ -30,6 +30,7 @@ import { dirname, join } from 'node:path';
 import { suitesOf } from '../../../scripts/device-suites.mjs';
 import { drifted } from './release-evidence-commits.mjs';
 import { factsOf, read, repo } from './release-evidence-facts.mjs';
+import { contentOf, git, sinceTo } from './release-evidence-git.mjs';
 import { page } from './release-evidence-page.mjs';
 import {
   FOLDER,
@@ -65,31 +66,7 @@ export {
  * @typedef {import('./release-evidence-rules.mjs').Report} Report
  * @typedef {import('./release-evidence-rules.mjs').RunRecord} RunRecord
  * @typedef {import('./release-evidence-rules.mjs').SoakFile} SoakFile
- * @typedef {import('./release-evidence-commits.mjs').Since} Since
  */
-
-/**
- * What git says of this repository. It throws where git fails: nothing said would read as nothing changed.
- * @param {...string} args
- */
-const git = (...args) =>
-  execFileSync('git', args, { cwd: repo, encoding: 'utf8', timeout: 60_000 }).trimEnd();
-
-/** @param {string} command @param {...string} args */
-const holds = (command, ...args) => spawnSync(command, args, { cwd: repo }).status === 0;
-
-/**
- * What changed from a commit to `to`, none where it is no whole commit, or neither `to` nor one before it. A file moved
- * into the docs is one taken from the code: both of its paths.
- * @param {string} to
- * @returns {Since}
- */
-const sinceTo = (to) => (from) => {
-  if (!/^[0-9a-f]{40}$/.test(from)) return undefined;
-  if (from === to) return [];
-  if (!holds('git', 'merge-base', '--is-ancestor', from, to)) return undefined;
-  return git('diff', '--name-only', '--no-renames', from, to).split('\n').filter(Boolean);
-};
 
 /**
  * What in the tree differs from its commit, but the evidence itself: before a run, files not tracked too, as a stray
@@ -157,9 +134,21 @@ const expectedOf = (kind) =>
     ? suitesOf(kind).map((f) => f.replace(/^device-tests\/|\.test\.ts$/g, ''))
     : [];
 
+/** The hash of a commit's content, to be named beside it: git has the commit now, and may not where a tag is checked. */
+const treeOf = (/** @type {string} */ commit) => {
+  const tree = contentOf(commit);
+  return tree ? { tree } : {};
+};
+
+/** A run's gates as the evidence names them, with the content they ran on. */
+const gateHeld = (/** @type {RunRecord} */ record) => {
+  const gate = gateOf(record);
+  return { ...gate, ...treeOf(gate.commit) };
+};
+
 /** @param {string | undefined} gateFile */
 const gateIn = (gateFile) =>
-  gateFile ? gateOf(/** @type {RunRecord} */ (read(gateFile))) : undefined;
+  gateFile ? gateHeld(/** @type {RunRecord} */ (read(gateFile))) : undefined;
 
 /**
  * This run's sweep and soak, into this version's evidence, with the run whose gates it took where it ran none, and what
@@ -175,7 +164,7 @@ function add(recordFile, serial, commit, gateFile) {
     return 2;
   }
   const gate = gateIn(gateFile);
-  const run = { ...ranOn(recordFile, serial), ...(gate && { gate }) };
+  const run = { ...ranOn(recordFile, serial), ...treeOf(commit), ...(gate && { gate }) };
   const version = versionHere();
   const was = evidenceOf(version);
   const since = sinceTo(commit);
@@ -218,7 +207,7 @@ function rerun(of, serial, commit, recordFile, gateFile) {
   const suite = run.suites.find((s) => s.file === of);
   const { at, steps, soak, mcp } = run;
   const again = of === 'soak' && { ...(soak && { soak }), ...(mcp && { mcp }) };
-  const x = { of, at, commit, steps, ...(suite && { suite }), ...again };
+  const x = { of, at, commit, ...treeOf(commit), steps, ...(suite && { suite }), ...again };
   written(withRerun(e, facts, x, gateIn(gateFile)));
   console.log(`${FOLDER}/${version}.json: ${run.device}, ${of} run again`);
   return 0;
@@ -240,7 +229,7 @@ function regate() {
     );
     return 2;
   }
-  const gate = gateOf(record);
+  const gate = gateHeld(record);
   written({ ...e, runs: e.runs.map((r) => ({ ...r, gate })) });
   console.log(`${FOLDER}/${version}.json: the gates of the run of ${gate.at}`);
   return 0;
