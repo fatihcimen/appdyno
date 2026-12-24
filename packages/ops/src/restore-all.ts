@@ -3,7 +3,7 @@ import { prefsBack } from './data-prefs.js';
 import { mediaRestored } from './media.js';
 import { capturingApp } from './network-capture.js';
 import type { Session } from './session.js';
-import { restoreConditions } from './settings.js';
+import { restoreConditions } from './conditions-change.js';
 import { reply } from './tool.js';
 
 /**

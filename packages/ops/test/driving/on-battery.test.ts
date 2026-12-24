@@ -5,7 +5,8 @@ import type { DeviceSettings, SettingName } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Session } from '../../src/session.js';
-import { conditions, holdingCondition } from '../../src/settings.js';
+import { holdingCondition } from '../../src/conditions-change.js';
+import { conditions } from '../../src/conditions-kept.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { connect } from './shared.js';
 

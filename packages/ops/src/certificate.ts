@@ -9,7 +9,7 @@ import { captures, proxyCa } from './network-capture.js';
 import { fileInside } from './network-rules.js';
 import { checkLocked, type Policy } from './policy.js';
 import type { Session } from './session.js';
-import { restoreCondition, whenBack } from './settings.js';
+import { restoreCondition, whenBack } from './conditions-change.js';
 import { reply, ToolError } from './tool.js';
 
 /** A CA certificate as a person is asked about it: what it is, who issued it, until when, and its SHA-256. */

@@ -16,7 +16,7 @@ import { checkRules, checkSentTo, ruleId, ruleLine, rulesOf, withRule } from './
 import type { Policy } from './policy.js';
 import { Handle } from './schemas.js';
 import type { Session } from './session.js';
-import { restoreCondition } from './settings.js';
+import { restoreCondition } from './conditions-change.js';
 import { ToolError } from './tool.js';
 
 export const VIA = ['proxy', 'probe', 'packets', 'bytes', 'trace', 'dart'] as const;

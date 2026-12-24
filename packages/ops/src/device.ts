@@ -24,7 +24,7 @@ import { DeviceOut, DevicesOut, ActionOut, DoneOut } from './schemas.js';
 import { waitingFor } from './pool.js';
 import { playRoute, readRoute } from './route.js';
 import { endLocation, fixLocation, locationNow, placeOf } from './location-fixed.js';
-import { readCondition, setCondition, turning } from './settings.js';
+import { readCondition, setCondition, turning } from './conditions-change.js';
 import type { Session } from './session.js';
 import { Read } from './step-schemas.js';
 import { ACT, defineOp, definePart, READ, refused, reply, ToolError } from './tool.js';

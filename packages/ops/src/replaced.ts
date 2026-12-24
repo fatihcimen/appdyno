@@ -3,7 +3,7 @@ import type { ServerContext } from './context.js';
 import { forgetPrefs } from './data-prefs.js';
 import { endSession } from './leftovers.js';
 import type { Session } from './session.js';
-import { conditions } from './settings.js';
+import { conditions } from './conditions-kept.js';
 
 /**
  * The device now behind a session's serial, where it is not the one the session opened on (`was`), as an AVD booted on

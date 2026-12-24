@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import type { DeviceSettings, SettingName } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { conditions } from '../../src/settings.js';
+import { conditions } from '../../src/conditions-kept.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { connect } from './shared.js';
 

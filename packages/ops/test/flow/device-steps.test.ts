@@ -14,7 +14,7 @@ import { parseFlow } from '@appdyno/flows';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { flowFiles } from '../../src/index.js';
 import { LOOK } from '../../src/flow/still.js';
-import { conditions } from '../../src/settings.js';
+import { conditions } from '../../src/conditions-kept.js';
 import { ANYWHERE, callerOf, flowsFor, flowHelpers } from './harness.js';
 
 const W = 108;

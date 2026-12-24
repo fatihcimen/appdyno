@@ -32,7 +32,7 @@ import {
 import { ActionOut, DoneOut } from './schemas.js';
 import type { Session } from './session.js';
 import { askLanguage } from './power.js';
-import { setCondition } from './settings.js';
+import { setCondition } from './conditions-change.js';
 import { App, Read } from './step-schemas.js';
 import type { Steps } from './steps.js';
 import { ACT, beyond, defineOp, definePart, DESTRUCTIVE, reply, ToolError } from './tool.js';

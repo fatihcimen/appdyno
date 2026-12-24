@@ -5,7 +5,7 @@ import { ownProxy, startOwnProxy } from './network-own.js';
 import { PAIR_HINT, pairedNow } from './network-pair.js';
 import type { Policy } from './policy.js';
 import type { Session } from './session.js';
-import { setCondition } from './settings.js';
+import { setCondition } from './conditions-change.js';
 import { ToolError } from './tool.js';
 
 /** The device's proxy, or why this tool can neither read nor set it, as an iPhone's in its Wi-Fi settings; any other fault is thrown. */

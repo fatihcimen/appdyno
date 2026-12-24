@@ -11,7 +11,7 @@ import { z } from 'zod';
 import { keyed } from './network-check.js';
 import { redactLog, type Policy } from './policy.js';
 import type { Session } from './session.js';
-import type { Whose } from './settings.js';
+import type { Whose } from './conditions-change.js';
 import { ToolError } from './tool.js';
 
 /** A value as a caller gives it, in JSON's own kinds. */

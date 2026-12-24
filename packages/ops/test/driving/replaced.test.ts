@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { linkedClient } from '@appdyno/testing/calls.js';
 import { DEFAULT_POLICY, ServerContext } from '../../src/index.js';
-import { conditions } from '../../src/settings.js';
+import { conditions } from '../../src/conditions-kept.js';
 import type { Result } from './shared.js';
 
 beforeEach(() => {

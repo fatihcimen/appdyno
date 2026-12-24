@@ -16,7 +16,7 @@ import { sizeText, treeLines, treeOf } from './data-tree.js';
 import { checkApp, noApp, type Policy } from './policy.js';
 import { AppOut } from './schemas.js';
 import type { Session } from './session.js';
-import { whenBack } from './settings.js';
+import { whenBack } from './conditions-change.js';
 import { definePart, DESTRUCTIVE, reply, ToolError } from './tool.js';
 
 /** How deep a list goes where it is not told. */
