@@ -80,6 +80,7 @@ appdyno 1.6.1 makes a check fail where it should: a check of a HAR file counts w
 - Saving a HAR file as another keeps bodies, headers, start times and durations. They used to be lost. Credentials stay hidden, and the source file is never written over.
 - `save` now works with `read` and `id`, for one request, and is refused where nothing would be written. It used to be ignored.
 - A HAR file cut short says how many requests could be read. An incomplete file no longer proves that a request was never made.
+- Rules made from a HAR now match each recorded body on its own. A body that was never recorded gets the answer of the one that nothing sets apart, or else the last one's; 1.6.2 ends the second on a replay.
 - A rule made from a HAR no longer writes a short `code` from the address in plain text. The address showed it hidden, but the rule's `query=` kept the value.
 - `appdyno test --replay-network` now refuses a recording in which one request got different answers in turn, such as 401 and then 201. It used to give the last answer from the start, so a run could pass without the first. The message names each request; a `mock` line at the start of the flow sets its answer. `mock from=` still gives the last answer, and now names the requests whose earlier answers differed.
 - A test run stopped before its first step, as by a replay that cannot tell which answer is due, now keeps what to do next in `run.json`, JUnit and the run page. Before, only the log said it.
