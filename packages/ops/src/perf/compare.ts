@@ -1,8 +1,6 @@
-import { must, stateDir, type CpuProfile } from '@appdyno/core';
+import { must, stateDir } from '@appdyno/core';
 import {
   answerText,
-  functionDiff,
-  loadMeasurement,
   pinBaseline,
   writeDashboard,
   runKeys,
@@ -41,6 +39,7 @@ import { defined } from '../flow/shared.js';
 import { CompareOut } from './schemas.js';
 import { counted, DESTRUCTIVE, definePart, reply, ToolError } from '../tool.js';
 import { measuredLast, pruneNow, rewriteDashboard } from './keep-run.js';
+import { movedFunctions } from './moved.js';
 import { Scenario } from './shared.js';
 import { gateLooks } from './why.js';
 
@@ -309,32 +308,7 @@ export function perfCompareOp(ctx: ServerContext, runner: FlowRunner) {
       const dir = ctx.measurementsDir;
       const project = ctx.perfDir;
       if (action === 'prune') return pruneReply(ctx, limitGb, dryRun);
-      if (action === 'functions') {
-        const profile = async (id: string | undefined) => {
-          const held = id ? await loadMeasurement(dir, id) : undefined;
-          if (held?.kind !== 'cpu-profile')
-            throw new ToolError(
-              `give from and to: the ids measure_performance cpu answered${id ? `; ${id} is no profile kept here` : ''}`,
-              'NOT_FOUND',
-            );
-          return held.value as CpuProfile;
-        };
-        const functions = functionDiff(await profile(from), await profile(to));
-        return reply(
-          [
-            `functions, ms of CPU in each second, ${String(from)} to ${String(to)}:`,
-            ...(functions.length
-              ? functions
-                  .slice(0, 15)
-                  .map(
-                    (f) =>
-                      `${f.changeMs > 0 ? '+' : ''}${f.changeMs} ${f.symbol} (${f.beforeMs} to ${f.afterMs})`,
-                  )
-              : ['no function moved past the floor of 20 ms a second and a quarter of itself']),
-          ].join('\n'),
-          { failed: false, exitCode: 0, reports: [], functions: functions.slice(0, 50) },
-        );
-      }
+      if (action === 'functions') return movedFunctions(dir, from, to);
       if (action === 'dashboard') {
         const file = await writeDashboard(dir, project, app ? { app } : {});
         return reply(`dashboard: ${file}`, { failed: false, exitCode: 0, reports: [], file });
