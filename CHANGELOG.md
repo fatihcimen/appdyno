@@ -6,6 +6,7 @@
 
 ### Fixed
 
+- Each tool says when another one is the right one, what it changes and whether that is put back, what it needs first and what comes back. 22 of the 28 left some of it out, so a model could take the wrong tool or expect a change to be undone.
 - The list of tools says of every argument what it is, what it goes with, its unit and its default. 177 of 258 had a name alone, so a model filled them by guess.
 - A rule made of a GET's answer takes GETs alone: from a HAR file, by `capture_network` `mock` `from`, and by the Network window's **Mock This Answer** and pause. It named no method, so a POST to the same address got the GET's answer, and a replay passed on it.
 - `appdyno test --replay-network`, and `mock from=` a HAR file with `unmatched=fail`, give no answer to a body the recording does not have. It got the answer that came last at its address, so a try that was never recorded could succeed. Without `unmatched=fail` it still gets that answer, and `mock` now says so.

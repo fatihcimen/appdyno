@@ -6,6 +6,7 @@
 
 ### Düzeltilenler
 
+- Her araç artık hangi durumda başka bir aracın doğru olduğunu, neyi değiştirdiğini, bunun geri konup konmadığını, önce neyin gerektiğini ve ne döndürdüğünü söylüyor. Önceden 28 aracın 22'si bunların bir kısmını söylemiyordu; model yanlış aracı seçebiliyor ya da bir değişikliğin geri alınacağını sanabiliyordu.
 - Araç listesi artık her argümanın ne olduğunu, neyle birlikte verildiğini, birimini ve varsayılanını söylüyor. Önceden 258 argümanın 177'sinin yalnızca adı vardı; model onları tahminle dolduruyordu.
 - Bir GET yanıtından yapılan kural artık yalnızca GET isteklerini karşılıyor: HAR dosyasından, `capture_network` `mock` `from` ile ve Ağ penceresindeki **Bu Yanıtı Sahtele** ile duraklatmadan yapılanlar da. Önceden kural yöntem adlandırmıyordu; aynı adrese giden bir POST, GET'in yanıtını alıyor ve yeniden oynatma bununla geçiyordu.
 - `appdyno test --replay-network` ve `unmatched=fail` verilen `mock from=` HAR dosyası, kayıtta olmayan bir gövdeye artık yanıt vermiyor. Önceden adresindeki en son yanıtı alıyordu, bu yüzden hiç kaydedilmemiş bir deneme başarılı olabiliyordu. `unmatched=fail` olmadan bu yanıtı yine alıyor, `mock` da artık bunu söylüyor.
