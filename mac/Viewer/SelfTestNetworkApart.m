@@ -1,6 +1,7 @@
 // Rows of one method and path told apart without opening them: by what of their queries differs, by the GraphQL operation
 // and its errors beside a 200, and by why one never had an answer; each request's type there from the first.
 #import "NetworkPane.h"
+#import "NetworkWidths.h"
 #import "Place.h"
 #import "SelfTest.h"
 #import "Words.h"
@@ -75,8 +76,7 @@ static void checkNarrow(MVNetworkPane *pane, NSArray *told) {
   MVPump(0.1);
   NSString *narrow = shownColumns(table);
   double path = [table tableColumnWithIdentifier:@"path"].width;
-  NSString *clock = cell(@"15", @"at").words;
-  MVCheck(@"apart: beside a request open in a narrow window the path has the Type column's room and the time's milliseconds", [wide containsString:@"type"] && ![narrow containsString:@"type"] && [narrow containsString:@"status"] && [narrow containsString:@"ms"] && path >= 180 && clock.length == 8, [NSString stringWithFormat:@"%@ | %@ | path %.0f | %@", wide, narrow, path, clock]);
+  MVCheck(@"apart: beside a request open in a narrow window the path has the room of the number, the host, the start and the size", [wide isEqual:@"mark id status method path host at ms size"] && [narrow isEqual:@"mark status method path ms"] && path >= 180, [NSString stringWithFormat:@"%@ | %@ | path %.0f", wide, narrow, path]);
   [pane chooseRequest:@""];
   [home setContentSize:NSMakeSize(1500, 700)];
   MVPump(0.1);
@@ -86,14 +86,13 @@ static void checkNarrow(MVNetworkPane *pane, NSArray *told) {
   MVPump(0.1);
   [table tableColumnWithIdentifier:@"method"].width = 70;
   [table tableColumnWithIdentifier:@"size"].width = 80;
-  [table sizeToFit];
   NSArray<NSDictionary *> *room = roomOfColumns(table);
   [pane chooseRequest:@"15"];
   MVPump(0.1);
   narrow = shownColumns(table);
   [pane chooseRequest:@""];
   MVPump(0.1);
-  MVCheck(@"apart: a request opened and left gives each column back the width a person left it, and how narrow it may be", ![narrow containsString:@"type"] && [roomOfColumns(table) isEqual:room], [NSString stringWithFormat:@"%@ | %@ | %@", narrow, room, roomOfColumns(table)]);
+  MVCheck(@"apart: a request opened and left gives each column back the width a person left it, and how narrow it may be", ![narrow containsString:@"size"] && [roomOfColumns(table) isEqual:room], [NSString stringWithFormat:@"%@ | %@ | %@", narrow, room, roomOfColumns(table)]);
   [home setFrame:was display:NO];
   MVPump(0.05);
 }
@@ -130,6 +129,9 @@ void MVCheckNetworkApart(MVNetworkPane *pane) {
   MVTestTurkish(NO);
   MVCheck(@"apart: one that never had an answer says why in a few words where the others say what they asked, by the transport's number or its words, in Turkish too; one not known as it came", [why isEqual:@[@"Timed out", @"No internet connection", @"socket hang up", @"Zaman aşımı", @"İnternet bağlantısı yok", @"socket hang up"]], [why componentsJoinedByString:@" | "]);
   MVCheck(@"apart: the search and the card have the reason whole, as it came", [rows[@"16"].finds containsString:@"The request timed out."] && [rows[@"16"].detail containsString:@"The request timed out."], rows[@"16"].finds);
+  // the type has a column once a person asks for it
+  MVNetworkWidths *widths = [list valueForKey:@"_widths"];
+  [widths turn:@"type"];
   NSMutableArray<NSString *> *types = [NSMutableArray array];
   for (NSInteger at = 0; at < list.tableView.numberOfRows; at++) [types addObject:((MVNetworkCell *)[list.tableView viewAtColumn:[list.tableView columnWithIdentifier:@"type"] row:at makeIfNecessary:YES]).words];
   MVCheck(@"apart: each answer's type stands in its column with no request opened", [types isEqual:(@[@"json", @"json", @"json", @"json", @"json", @""])], [types componentsJoinedByString:@"|"]);
@@ -167,7 +169,12 @@ void MVCheckNetworkApart(MVNetworkPane *pane) {
   NSString *noted = pane.note;
   [pane show:@{@"op": @"network", @"har": @"shop.har", @"entries": told}];
   MVCheck(@"apart: a file cut short says requests may be missing, and the next file does not", [noted isEqual:MVWord(cut)] && !pane.note.length, [NSString stringWithFormat:@"%@ | %@", noted, pane.note]);
+  // with no request open beside it: in a narrow list its name would ask for it in any
+  [pane chooseRequest:@""];
+  MVPump(0.05);
+  [widths turn:@"type"];
   checkNarrow(pane, told);
+  [widths turn:@"type"];
   // its type as the request's headers name it, said once and then again with no more to say: the second moves nothing of
   // a row, not the rows' order, what is chosen or scrolled to, nor a cell drawn, its Type among them. Its place alone was
   // no sign: every row is as high as the next, and the type had come but once
@@ -191,4 +198,5 @@ void MVCheckNetworkApart(MVNetworkPane *pane) {
   type.toolTip = tip;
   BOOL still = path && type && [orderAfter isEqual:order] && table.selectedRow == chosen && NSEqualPoints(scrolled, table.enclosingScrollView.contentView.bounds.origin) && NSEqualRects(where, [table rectOfRow:at]) && pathAfter == path && NSEqualRects(pathAt, pathAfter.frame) && typeAfter == type && [typeAfter.words isEqual:typed] && unsaid;
   MVCheck(@"apart: a type that comes again moves no row", still, [NSString stringWithFormat:@"%@ then %@; chosen %ld then %ld; scrolled to %@ then %@; path's cell %p at %@ then %p at %@; Type's %p '%@' then %p '%@', said again %d", order, orderAfter, (long)chosen, (long)table.selectedRow, NSStringFromPoint(scrolled), NSStringFromPoint(table.enclosingScrollView.contentView.bounds.origin), path, NSStringFromRect(pathAt), pathAfter, NSStringFromRect(pathAfter.frame), type, typed, typeAfter, typeAfter.words, !unsaid]);
+  [widths turn:@"type"];
 }

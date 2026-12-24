@@ -1,6 +1,7 @@
 // The Network pane in a window kept behind: what it says where nothing is captured, what a capture's row holds, the
 // list and what narrows it, what is done to the capture and to one request, and what is left when a capture ends.
 #import "NetworkScope.h"
+#import "NetworkWidths.h"
 #import "Place.h"
 #import "SelfTest.h"
 #import "WindowParts.h"
@@ -269,12 +270,15 @@ static void checkRequest(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
   NSString *inEnglish = pane.detail;
   NSWindow *home = pane.window;
   NSRect stood = home.frame;
-  // a narrow list leaves its Type column out
+  // a person asks for the Type column, which a list has not at first
+  MVNetworkWidths *widths = [list valueForKey:@"_widths"];
+  [widths turn:@"type"];
   [home setContentSize:NSMakeSize(1600, 800)];
   [home layoutIfNeeded];
   NSInteger typeColumn = [list.tableView columnWithIdentifier:@"type"];
   NSString *type = ((MVNetworkCell *)[list.tableView viewAtColumn:typeColumn row:list.tableView.selectedRow makeIfNecessary:YES]).words;
   MVCheck(@"request: its type in the list is what its answer said it was, once its headers come", [type isEqual:@"json"], type);
+  [widths turn:@"type"];
   [home setFrame:stood display:NO];
   MVTestTurkish(YES);
   [pane show:@{@"op": @"network", @"detail": parts}];

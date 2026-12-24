@@ -18,6 +18,8 @@ void MVCheckNetworkRepeat(MVWindow *window, MVNetworkPane *pane, NSMutableArray<
 void MVCheckNetworkLayout(void);
 /// The scope bar over the list: its chips, its menus, the hosts hidden, and its room in either language.
 void MVCheckNetworkScope(void);
+/// The list's columns by its width and by a person's choice.
+void MVCheckNetworkColumns(void);
 /// A view by its name under another.
 NSView *_Nullable MVFindNamed(NSView *view, NSString *name);
 /// Two requests as the list has them, the earlier first, whose answers differ in the prices of `count` items.

@@ -1,14 +1,14 @@
-// A cell of the Network window's list that draws its words, and the mark of the path's column, itself: no field of its
+// A cell of the Network window's list that draws its words, or the mark of how a request stands, itself: no field of its
 // own, so that a screen of rows is made and drawn in a few milliseconds.
 #import "Network.h"
 #import "Window.h"
 
 /// What an aside takes at most of a cell whose words need the room, and what parts the two.
 static const CGFloat kAsidePart = 0.45, kAsideGap = 8;
+/// The least room a query is begun in.
+static const CGFloat kQueryLeast = 24;
 /// A chip: how high, how round, what it has at each side of its words, and how much of its hue its ground is.
 static const CGFloat kChipHigh = 16, kChipRound = 4, kChipSide = 5, kChipAlpha = 0.1;
-/// The room a mark takes before the words.
-static const CGFloat kMarkRoom = 18;
 
 /// A mark in one ink, its shape kept.
 static NSImage *inked(NSImage *mark, NSColor *ink) {
@@ -45,7 +45,7 @@ static NSImage *inked(NSImage *mark, NSColor *ink) {
     _words = @"";
     _marked = marked;
     // a status, a type and the figures are the window's words; a path, a host and a method are what the app sent
-    _own = [@[@"status", @"type", @"size", @"ms", @"at"] containsObject:key];
+    _own = [@[@"id", @"status", @"type", @"size", @"ms", @"at"] containsObject:key];
     _chips = [key isEqual:@"status"];
     NSMutableParagraphStyle *style = [NSMutableParagraphStyle new];
     style.alignment = alignment;
@@ -74,8 +74,7 @@ static NSImage *inked(NSImage *mark, NSColor *ink) {
 
 /// What stands before the words: a mark's room, or a chip's side, which a status with none keeps so that all stand in a line.
 - (CGFloat)before {
-  return _marked ? kMarkRoom : _chips ? kChipSide
-                                      : 0;
+  return _chips ? kChipSide : 0;
 }
 
 - (BOOL)cut {
@@ -108,7 +107,7 @@ static NSImage *inked(NSImage *mark, NSColor *ink) {
   NSColor *over = self.over;
   if (_marked && _mark.size.width > 0) {
     NSSize size = _mark.size;
-    [over ? inked(_mark, over) : _mark drawInRect:NSMakeRect(floor((16 - size.width) / 2), floor((NSHeight(bounds) - size.height) / 2), size.width, size.height) fromRect:NSZeroRect operation:NSCompositingOperationSourceOver fraction:1 respectFlipped:YES hints:nil];
+    [over ? inked(_mark, over) : _mark drawInRect:NSMakeRect(floor((NSWidth(bounds) - size.width) / 2), floor((NSHeight(bounds) - size.height) / 2), size.width, size.height) fromRect:NSZeroRect operation:NSCompositingOperationSourceOver fraction:1 respectFlipped:YES hints:nil];
   }
   if (!_words.length) return;
   CGFloat left = self.before, high = ceil(_font.ascender - _font.descender + _font.leading), wide = NSWidth(bounds) - left - (_chip ? kChipSide : 0);
@@ -122,6 +121,9 @@ static NSImage *inked(NSImage *mark, NSColor *ink) {
     [self draw:_aside in:NSMakeRect(NSMaxX(line) + kAsideGap, NSMinY(line), takes, high) ink:over ?: MVQuietColor() cut:NSLineBreakByTruncatingTail];
   }
   [self draw:_words in:line ink:over ?: _ink cut:_style.lineBreakMode];
+  // a query stands in no more than the words leave: cut with the path, its end stood in sight and the file's name not
+  CGFloat ends = left + self.needs;
+  if (_query.length && !_aside.length && left + wide - ends > kQueryLeast) [self draw:_query in:NSMakeRect(ends, NSMinY(line), left + wide - ends, high) ink:over ?: MVQuietColor() cut:NSLineBreakByTruncatingTail];
 }
 
 /// The one ink of a row chosen: the selection's own in a window in front, the main ink on the grey of one behind.
@@ -159,6 +161,12 @@ static NSImage *inked(NSImage *mark, NSColor *ink) {
   self.needsDisplay = YES;
 }
 
+- (void)setQuery:(nullable NSString *)query {
+  if (query == _query || [query isEqual:_query]) return;
+  _query = [query copy];
+  self.needsDisplay = YES;
+}
+
 /// What a screen reader reads of the cell: its words, as of a field.
 - (BOOL)isAccessibilityElement {
   return YES;
@@ -169,7 +177,7 @@ static NSImage *inked(NSImage *mark, NSColor *ink) {
 }
 
 - (nullable id)accessibilityValue {
-  return _aside.length ? [NSString stringWithFormat:@"%@, %@", _words, _aside] : _words;
+  return _aside.length ? [NSString stringWithFormat:@"%@, %@", _words, _aside] : [_words stringByAppendingString:_query ?: @""];
 }
 
 @end

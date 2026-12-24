@@ -231,9 +231,8 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries) {
 }
 
 - (CGFloat)listLeast {
-  NSTableView *table = _list.tableView;
   CGFloat scroller = _list.scrollerStyle == NSScrollerStyleLegacy ? [NSScroller scrollerWidthForControlSize:NSControlSizeRegular scrollerStyle:NSScrollerStyleLegacy] : 0;
-  return MAX(MVNetworkNarrowWide(table) + scroller, kListLeast);
+  return MAX(_list.leastWide + scroller, kListLeast);
 }
 
 - (CGFloat)leastWide {
