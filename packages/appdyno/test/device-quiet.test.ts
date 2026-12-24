@@ -1,8 +1,20 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { quietNow } from '../../../device-tests/quiet.js';
 import { root } from './ci-shell.js';
+
+/** This Mac as the wait reads it, or a test's in its place. */
+type Mac = {
+  cores: number;
+  load(): number;
+  now(): number;
+  pause(ms: number): Promise<unknown>;
+};
+/** A device suite's own, reached by its path as a script is: it is no part of any package. */
+const QUIET = new URL('../../../device-tests/quiet.ts', import.meta.url).href;
+const { quietNow } = (await import(QUIET)) as {
+  quietNow: (maxMs?: number, mac?: Mac) => Promise<boolean>;
+};
 
 const CORES = 10;
 /** Under 0.7 a core, as every wait for a quiet Mac takes it. */
