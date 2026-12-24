@@ -12,6 +12,7 @@ const repo = join(import.meta.dirname, '../../..');
 
 /** Every job of ci.yml, by the name GitHub lists it under: hosted-run.test.ts holds them to the workflow. */
 export const JOBS = [
+  'linux-first',
   'check (26)',
   'check (22)',
   'viewer-self-test',
