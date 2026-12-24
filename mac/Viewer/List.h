@@ -8,6 +8,8 @@ NS_ASSUME_NONNULL_BEGIN
 @interface MVRow ()
 /// How far along its wait is, from 0 to 1, which a bar under its words shows: a download's, beside its Stop.
 @property(nonatomic, copy, nullable) NSNumber *waitsPart;
+/// A row of one line that stands lower than the others of its sidebar, its tile smaller: a place's, over the devices.
+@property(nonatomic) BOOL low;
 @end
 
 /// A row of a list: the chosen one wears the house's mark, its title weighed, and a heading held at the top has a ground.

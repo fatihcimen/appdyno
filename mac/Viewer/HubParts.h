@@ -36,6 +36,8 @@ NSSet<NSString *> *MVHubActions(NSMenu *menu, id hub);
 @interface MVRoomView ()
 /// A page just left: hidden, however the room lays out, until it is taken out a pass or two later.
 @property(nonatomic, weak, nullable) NSView *gone;
+/// What its window is called while no device has the bar.
+@property(nonatomic, copy, nullable) NSString *title;
 @end
 
 /// A device chosen again in the hub stands at once as it was last seen, until the parent attaches its stream.
@@ -168,8 +170,8 @@ NSString *MVProblemWords(NSDictionary *problem);
   NSMutableArray<dispatch_block_t> *_waiting;
   BOOL _opened;
   BOOL _sidebarGaveWay;
-  NSSet<NSString *> *_seen;
-  NSDictionary<NSString *, NSString *> *_seenNames;
+  /// The devices that ran at the last list, by id: who came and who left is said against them.
+  NSDictionary<NSString *, NSDictionary *> *_seen;
   /// The welcome, a page of the room's own that no row of the sidebar names, while it stands.
   NSView *_welcome;
   /// The welcome waits for the first list: where a device runs then, the room is the device's.
@@ -181,6 +183,8 @@ NSString *MVProblemWords(NSDictionary *problem);
   NSView *_tip;
 }
 - (void)showDevice:(nullable NSDictionary *)device;
+/// The window named by what it shows, and the app's other windows told where that turned.
+- (void)sayTitle:(NSString *)title;
 /// A row of the sidebar chosen, as a click chooses it.
 - (void)chose:(nullable MVRow *)row;
 /// The parent told once of the device to stream, or of none.

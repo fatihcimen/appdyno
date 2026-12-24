@@ -18,6 +18,8 @@ static CGFloat rowHigh(void) {
   return MVPaneTextScale() > 1 ? lineHigh() + MVLineHeight(MVPaneDigits(11, NSFontWeightRegular)) : lineHigh();
 }
 static const double kHeaderHeight = 30, kTileSide = 26;
+/// A low row's height, the Mac's own for a sidebar of one line and its tile's room, and its tile.
+static const double kLowHeight = 30, kLowTile = 20;
 const NSTimeInterval MVListChangeSeconds = 0.2;
 /// What a bar under a row's wait takes beneath its words, in a row a sidebar's height besides.
 static const double kBarRoom = 14;
@@ -31,6 +33,7 @@ static const double kWaitWide = 240;
 /// Fixed-height sidebar rows share the same insets. Only the space at the trailing edge
 /// changes on hover, so scrolling them into view needs no stack views or constraint updates.
 @interface MVSidebarCell : MVRowCell
+@property(nonatomic) CGFloat tile;
 @end
 
 @implementation MVSidebarCell
@@ -41,7 +44,8 @@ static const double kWaitWide = 240;
 - (void)layout {
   [super layout];
   CGFloat mid = NSMidY(self.bounds), end = NSWidth(self.bounds);
-  self.mark.frame = NSMakeRect(8, floor(mid - kTileSide / 2), kTileSide, kTileSide);
+  // a low row's tile stands in the middle of the others' column, and its name in line with theirs
+  self.mark.frame = NSMakeRect(8 + (kTileSide - self.tile) / 2, floor(mid - self.tile / 2), self.tile, self.tile);
   if (self.press && !self.press.hidden) {
     end -= 6 + 22;
     self.press.frame = NSMakeRect(end, floor(mid - 11), 22, 22);
@@ -49,7 +53,7 @@ static const double kWaitWide = 240;
     end -= 8 + 14;
     self.rest.frame = NSMakeRect(end, floor(mid - 7), 14, 14);
   }
-  CGFloat x = NSMaxX(self.mark.frame) + 10, wide = MAX(0, end - x - 4);
+  CGFloat x = 8 + kTileSide + 10, wide = MAX(0, end - x - 4);
   NSSize title = self.title.intrinsicContentSize;
   NSSize detail = self.subtitle.hidden ? NSZeroSize : self.subtitle.intrinsicContentSize;
   // NSTextField draws inside its frame. Align the text itself with wrapped
@@ -257,6 +261,7 @@ CGFloat MVWrapWidth(NSTableView *table, MVRow *row) {
   MVRow *row = _rows[at];
   if (_lines) return row.header ? lineHigh() : _table.rowHeight;
   if (row.header) return kHeaderHeight;
+  if (row.low) return kLowHeight;
   if (row.waitsPart && row.waitsSince) return table.rowHeight + kBarRoom;
   if (!row.wraps || !row.detail.length) return table.rowHeight;
   return [self wrappedHeight:at lowest:MIN(table.rowHeight, kHeaderHeight)];
@@ -324,11 +329,13 @@ CGFloat MVWrapWidth(NSTableView *table, MVRow *row) {
   if (sidebar && !row.help) cell.toolTip = row.title;
   if (row.header) return [self headerCell:row in:cell];
   if (wraps) return wraps;
-  NSView *icon = row.tile && row.picture ? MVPictureTile(row.picture, row.tile, kTileSide) : row.tile ? MVTile(row.symbol, row.tile, kTileSide)
+  NSView *icon = row.tile && row.picture ? MVPictureTile(row.picture, row.tile, kTileSide) : row.tile ? MVTile(row.symbol, row.tile, row.low ? kLowTile : kTileSide)
                                                                                          : row.symbol ? [[MVInk alloc] initWithSymbol:row.symbol color:row.tint ?: MVInkColor() size:15]
                                                                                                       : [NSView new];
   // a row may have no line beneath, as a note where a list would stand has none: a label of nothing is refused
   NSTextField *title = MVContentText(row.title ?: @"", MVStyleBody);
+  // two phones are often told apart by their last word alone
+  if (sidebar) title.lineBreakMode = NSLineBreakByTruncatingMiddle;
   cell.title = title;
   // and one line beneath at most, but in a row that wraps, as high as its lines: a second, as a tool's failure brings,
   // stood over the next row
@@ -381,6 +388,7 @@ CGFloat MVWrapWidth(NSTableView *table, MVRow *row) {
   }
   if (fixed) {
     cell.mark = icon;
+    ((MVSidebarCell *)cell).tile = row.low ? kLowTile : kTileSide;
     cell.press = press;
     cell.rest = dot;
     [cell addSubview:icon];

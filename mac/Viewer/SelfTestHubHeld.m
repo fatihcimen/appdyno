@@ -6,6 +6,22 @@
 #import "SelfTestHub.h"
 #import "Words.h"
 
+/// The same colour as drawn: one that follows the look is a new object each time it is asked for.
+static BOOL same(NSColor *one, NSColor *other) {
+  return [[one colorUsingColorSpace:NSColorSpace.sRGBColorSpace] isEqual:[other colorUsingColorSpace:NSColorSpace.sRGBColorSpace]];
+}
+
+/// The agent's own colour, as over a device it drives, on one that runs and that an agent holds; one another command holds,
+/// one shut down and one free keep theirs, and a person who asks for more than colour reads the agent's mark.
+static void checkDots(NSDictionary *held) {
+  NSMutableDictionary *command = [held mutableCopy], *off = [held mutableCopy], *free = [held mutableCopy];
+  command[@"held"] = @{@"by": @"appdyno test"};
+  off[@"state"] = @"stopped";
+  free[@"held"] = nil;
+  MVRow *agent = MVDeviceRow(held);
+  MVCheck(@"held: a device an agent holds has the agent's colour and mark, one another command holds and one free the green of one that runs", same(agent.dot, MVAgent()) && !same(MVAgent(), MVGreen()) && [agent.dotShape isEqual:@"sparkles"] && same(MVDeviceRow(command).dot, MVGreen()) && same(MVDeviceRow(free).dot, MVGreen()) && !MVDeviceRow(off).dot, agent.dotShape);
+}
+
 /// What a row says of a device an agent holds, and Side by Side, which asks for the windows of those that run.
 static void checkHeld(void) {
   MVHub *hub = MVOpenHub(NO);
@@ -17,11 +33,14 @@ static void checkHeld(void) {
   [hub show:@{@"devices": @[ios, android, MVHubDevice(@"other", @"simulator", @"running")],
               @"kinds": @[@{@"kind": @"emulator"}, @{@"kind": @"simulator"}]}];
   NSString *said = MVHubRowTitled(hub, @"sim").detail;
-  MVCheck(@"held: a device an agent holds says it is in use, the name it gave it, and which is its default", [said containsString:MVFormat(@"In use by an agent as %@, its default", @[@"ios"])] && [MVHubRowTitled(hub, @"emu").detail containsString:MVFormat(@"In use by an agent as %@", @[@"android"])] && ![MVHubRowTitled(hub, @"other").detail containsString:MVFormat(@"In use by %@", @[@""])], said);
+  MVCheck(@"held: a device an agent holds says it is in use, the name it gave it, and which is its default", [said containsString:MVFormat(@"Agent: %@ (default)", @[@"ios"])] && [MVHubRowTitled(hub, @"emu").detail containsString:MVFormat(@"Agent: %@", @[@"android"])] && ![MVHubRowTitled(hub, @"other").detail containsString:MVFormat(@"In use by %@", @[@""])], said);
+  NSString *help = MVHubRowTitled(hub, @"sim").help;
+  MVCheck(@"held: under the pointer the row says it in whole words", [help containsString:MVFormat(@"In use by an agent as %@, its default", @[@"ios"])], help);
+  checkDots(ios);
   // the bar's line is cut at its end where the window is small: who holds the device is said first, its system after
   ios[@"name"] = @"iPhone 17 Pro Max (iOS 27.2)";
   NSString *line = MVDeviceRow(ios).detail;
-  MVCheck(@"held: the bar over a device says who holds it before its system and model", [line hasPrefix:MVFormat(@"In use by an agent as %@, its default", @[@"ios"])] && [line containsString:@"iOS 27.2"], line);
+  MVCheck(@"held: the bar over a device says who holds it before its system and model", [line hasPrefix:MVFormat(@"Agent: %@ (default)", @[@"ios"])] && [line containsString:@"iOS 27.2"], line);
   NSArray<NSDictionary *> *kept = MVHubKeepSaid();
   [hub sideBySide:nil];
   NSArray *serials = [MVHubAsked(@"side").lastObject objectForKey:@"serials"];
@@ -52,7 +71,7 @@ static void checkHeldWhole(void) {
       NSInteger at = (NSInteger)[list.rows indexOfObject:MVHubRowTitled(hub, MVNamedParts(one[@"name"])[0])];
       MVRowCell *cell = at < table.numberOfRows ? [table viewAtColumn:0 row:at makeIfNecessary:YES] : nil;
       NSTextField *beneath = cell.subtitle;
-      NSString *heard = beneath.accessibilityValue, *how = MVWord(@"Running"), *who = one == plain ? MVWord(@"In use by an agent") : MVFormat(@"In use by an agent as %@, its default", @[@"android"]);
+      NSString *heard = beneath.accessibilityValue, *how = MVWord(@"Running"), *who = one == plain ? MVWord(@"In use by an agent") : MVFormat(@"Agent: %@ (default)", @[@"android"]);
       NSMutableArray<NSString *> *wide = [NSMutableArray array];
       for (NSString *line in [heard componentsSeparatedByString:@"\n"]) [wide addObject:[NSString stringWithFormat:@"%.0f", [line sizeWithAttributes:@{NSFontAttributeName: beneath.font}].width]];
       BOOL inside = NSContainsRect(NSInsetRect(cell.bounds, -0.5, -0.5), [beneath convertRect:beneath.bounds toView:cell]) && [beneath.cell cellSizeForBounds:NSMakeRect(0, 0, NSWidth(beneath.frame), 10000)].height <= NSHeight(beneath.frame) + 1;

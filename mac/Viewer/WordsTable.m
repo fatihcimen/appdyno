@@ -126,6 +126,8 @@ const MVWordRow MVWordTable[] = {
     {"Show Beside This One", "Bunun Yanında Göster"},
     {"Open in New Window", "Yeni Pencerede Aç"},
     // a device in use beside the hub, by an agent or another command, and their windows in a row
+    {"Agent: %@ (default)", "Ajan: %@ (varsayılan)"},
+    {"Agent: %@", "Ajan: %@"},
     {"In use by an agent as %@, its default", "Bir ajan %@ adıyla kullanıyor, varsayılanı bu"},
     {"In use by an agent as %@", "Bir ajan %@ adıyla kullanıyor"},
     {"In use by an agent, its default", "Bir ajan kullanıyor, varsayılanı bu"},
@@ -256,6 +258,9 @@ const MVWordRow MVWordTable[] = {
     {"Launched %@", "%@ başlatıldı"},
     {"Quit %@", "%@ kapatıldı"},
     {"%@ closed as it started", "%@ başlarken kapandı"},
+    // after the longer one above, which it would take
+    {"%@ started", "%@ başladı"},
+    {"%@ shut down", "%@ kapandı"},
     {"An iPhone's installed app is not read from here: list the links of its build on a simulator", "Bir iPhone'a kurulu uygulama buradan okunmaz: derlemesinin bağlantılarını bir simulator'da listeleyin"},
     {"The display, not the app: a mirror alone keeps it near 20", "Uygulamanın değil ekranın hızı: tek başına bir yansıtma onu 20 dolayında tutar"},
     {"Push token", "Bildirim belirteci"},

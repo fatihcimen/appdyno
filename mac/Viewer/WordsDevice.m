@@ -251,6 +251,8 @@ const MVWordRow MVWordTableDevice[] = {
     {"Waits for a profile", "Bir profil bekliyor"},
     {"Waits for a purchase", "Bir satın alma bekliyor"},
     {"Choose a Device", "Bir Cihaz Seçin"},
+    {"No Devices Yet", "Henüz Cihaz Yok"},
+    {"Make a simulator or an emulator, or connect a phone.", "Bir simulator ya da emulator oluşturun veya bir telefon bağlayın."},
     {"Start a simulator or an emulator in the list, or connect a phone.", "Listeden bir simulator ya da emulator başlatın veya bir telefon bağlayın."},
     {"Phones", "Telefonlar"},
     {"Simulators", "Simulator'lar"},
