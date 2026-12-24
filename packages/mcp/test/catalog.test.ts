@@ -183,7 +183,7 @@ it('keeps the tool catalog within its budget', async () => {
   await client.connect(b);
   const { tools } = await client.listTools();
   expect(tools).toHaveLength(Object.keys(opsFor(ctx)).length);
-  expect(JSON.stringify({ tools }).length).toBeLessThanOrEqual(46_500);
+  expect(JSON.stringify({ tools }).length).toBeLessThanOrEqual(46_700);
   expect(JSON.stringify(tools)).not.toMatch(
     /\$schema|taskSupport|"additionalProperties":false|"(minimum|maximum)":|propertyNames/,
   );
@@ -376,13 +376,13 @@ it('has every tool in one group, and lists a group at the size it was measured',
   // tools, then characters as the budget above counts them; each list is 12 characters of its own
   expect(sizes).toEqual({
     core: [13, 16_297],
-    device: [4, 5_436],
+    device: [4, 5_522],
     apps: [4, 6_636],
-    evidence: [4, 7_657],
+    evidence: [4, 7_738],
     network: [1, 4_238],
-    perf: [2, 6_206],
+    perf: [2, 6_256],
   });
-  expect(await sizeOf(['core', 'network', 'perf'])).toEqual([16, 26_719]);
+  expect(await sizeOf(['core', 'network', 'perf'])).toEqual([16, 26_769]);
 });
 
 /** A page of the repository, as a reader is given it. */

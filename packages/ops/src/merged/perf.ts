@@ -23,7 +23,7 @@ export const measurePerformance = (
     name: 'measure_performance',
     title: 'Measure performance',
     description:
-      "Measure an app's performance by metric: startup time, jank and slow frames, CPU, or memory leaks. Use it to find what is slow, or to keep runs that compare_performance judges. Open the screen to measure first. launch starts the app anew, so it ends on its first screen; scroll swipes its list; the others record it as it is, or scrolling with direction. Returns numbers, findings and a trace's path; under a scenario it also judges the run.",
+      "Measure an app's performance by metric: startup time, jank and slow frames, CPU, or memory leaks. Use it to find what is slow, or to keep runs that compare_performance judges; a whole journey is timed by run_flow, iterations. Open the screen to measure first. launch starts the app anew, so it ends on its first screen; scroll swipes its list; the others record it as it is, or scrolling with direction. Returns numbers, findings and a trace's path; under a scenario it also judges the run.",
     words: {
       metric:
         'scroll: jank of a list; frames: why they were slow, hangs (what); cpu: top functions; heap: leaks, or a dump; snapshot: CPU, memory, frames now (also)',
