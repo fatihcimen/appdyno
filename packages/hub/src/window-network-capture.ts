@@ -353,6 +353,9 @@ export function paneCapture(
     if (!save) answer({ ok: true, text: 'Capture stopped' });
     const entries = numbered(data) as NetworkEntry[];
     await saved?.(data, entries);
+    const able = await ways();
+    // the next capture began while this one was put away: the pane has that one, which this one's end would hide
+    if (captures.read(serial)) return data;
     tell({
       capturing: false,
       ...(was && { was: was.via, ...owned(was) }),
@@ -360,7 +363,7 @@ export function paneCapture(
       total: totalOf(data),
       ...(data.counts ? { counts: data.counts } : {}),
       ...(data.note ? { note: capturedNote(data.note) } : {}),
-      ...(await ways()),
+      ...able,
     });
     return data;
   };
