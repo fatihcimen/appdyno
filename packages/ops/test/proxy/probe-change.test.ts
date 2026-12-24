@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -21,6 +21,12 @@ int main(int argc, const char *argv[]) {
     for (int i = 1; i < argc; i++) {
       NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:@(argv[i])]];
       [request setValue:@"mine" forHTTPHeaderField:@"X-Plan"];
+      // an address that ends in ?pad=<n> is posted, with as many bytes beside its user
+      NSInteger pad = [[@(argv[i]) componentsSeparatedByString:@"?pad="].lastObject integerValue];
+      if ([@(argv[i]) containsString:@"?pad="]) {
+        request.HTTPMethod = @"POST";
+        request.HTTPBody = [[NSString stringWithFormat:@"{\"user\":{\"id\":7},\"pad\":\"%@\"}", [@"" stringByPaddingToLength:pad withString:@"x" startingAtIndex:0]] dataUsingEncoding:NSUTF8StringEncoding];
+      }
       dispatch_semaphore_t done = dispatch_semaphore_create(0);
       [[session dataTaskWithRequest:request completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
         NSHTTPURLResponse *answer = (NSHTTPURLResponse *)response;
@@ -139,6 +145,26 @@ describe.runIf(onMac())("the simulator's probe, by a rule that changes what it t
       [200, 'changed', 'its body has no data.team.name'],
       [200, 'changed', 'a stream of events is not changed'],
       [200, 'changed', 'its body is over 4 MB'],
+    ]);
+  });
+
+  it('names a rule that asks what a body holds, where that body could not be read', async () => {
+    const lines = ['127.0.0.1/json has=user.id=7 status=203'];
+    const [rule] = rulesOf(lines.map(ruleLine));
+    const before = existsSync(join(dir, 'log.jsonl')) ? probeEntries(log(dir)).length : 0;
+    writeFileSync(join(dir, 'control.json'), JSON.stringify({ bodies: false, rules: [rule] }));
+    await promisify(execFile)(
+      client,
+      ['json?pad=10', `json?pad=${String(70 * 1024)}`, 'text?pad=70000'].map(
+        (p) => `http://127.0.0.1:${String(port)}/${p}`,
+      ),
+      { env: { ...process.env, APPDYNO_NET_DIR: dir }, timeout: 30_000 },
+    );
+    const seen = probeEntries(log(dir)).slice(before);
+    expect(seen.map((e) => [e.status, e.how, e.rule, e.unasked])).toEqual([
+      [203, 'mocked', rule?.id, undefined],
+      [200, undefined, undefined, rule?.id],
+      [200, undefined, undefined, undefined],
     ]);
   });
 

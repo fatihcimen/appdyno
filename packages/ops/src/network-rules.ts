@@ -152,6 +152,7 @@ export function ruleHits(lines: string[], entries: NetworkEntry[]) {
   return lines.map((line) => {
     const rule = mockRule(ruleStep(line));
     const taken = entries.filter((e) => e.rule === rule.id);
+    const unasked = entries.filter((e) => e.unasked === rule.id).length;
     const unset = [...new Set(taken.flatMap((e) => (e.unset ? [e.unset] : [])))];
     return {
       rule: line,
@@ -159,6 +160,7 @@ export function ruleHits(lines: string[], entries: NetworkEntry[]) {
       hits: taken.length,
       ...(rule.set && { set: taken.filter((e) => e.how === 'changed' && !e.unset).length }),
       ...(unset.length > 0 && { unset }),
+      ...(unasked > 0 && { unasked }),
       ...(rule.off && { off: true }),
     };
   });

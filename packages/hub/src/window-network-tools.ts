@@ -149,6 +149,7 @@ const parts = (e: NetworkEntry, d: NetworkDetail | undefined, show: (text: strin
     ...(e.code !== undefined && { code: e.code }),
     ...(e.how && { how: e.how }),
     ...(e.unset && { unset: e.unset }),
+    ...(e.unasked && { unasked: e.unasked }),
     ...(e.to && { to: e.to }),
     ...(e.inFlight && { inFlight: true }),
     ...(e.kind && { kind: e.kind, messages: e.messages ?? { in: 0, out: 0 } }),

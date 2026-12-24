@@ -154,6 +154,7 @@ const MVWordRow MVWordTableNetwork[] = {
     {"Shape", "Yapı"},
     {"Body or its shape", "Gövde ya da yapısı"},
     {"Different, but hidden", "Farklı, ama gizli"},
+    {"A rule could not look in its body: over 64 KB, compressed or of no stated length", "Bir kural gövdesine bakamadı: 64 KB'tan büyük, sıkıştırılmış ya da uzunluğu belirtilmemiş"},
     {"To see both, close this, turn on Show Real Values in More and compare again", "İkisini de görmek için bunu kapatın, Diğer'de Gerçek Değerleri Göster'i açın ve yeniden karşılaştırın"},
     // two requests compared
     {"Differences", "Farklar"},

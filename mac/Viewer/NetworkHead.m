@@ -120,6 +120,7 @@ static NSTextField *wrapping(MVStyle style, NSInteger most, NSLineBreakMode cut)
   if ([entry[@"graphqlErrors"] boolValue]) [says addObject:MVWord(@"GraphQL errors")];
   if (entry[@"ms"] && ![entry[@"inFlight"] boolValue] && [entry[@"ms"] doubleValue] > 0) [says addObject:MVNetworkTook([entry[@"ms"] doubleValue])];
   if ([entry[@"bytes"] doubleValue] > 0) [says addObject:MVNetworkSize([entry[@"bytes"] doubleValue])];
+  if (entry[@"unasked"]) [says addObject:MVNetworkFigures(@{@"unasked": entry[@"unasked"]})];
   _reason.stringValue = [says componentsJoinedByString:@" · "];
   NSMutableAttributedString *address = [[NSMutableAttributedString alloc] initWithString:[[(entry[@"method"] ?: @"GET") description].uppercaseString stringByAppendingString:@"  "] attributes:@{NSFontAttributeName: MVPaneFont(11, NSFontWeightSemibold), NSForegroundColorAttributeName: MVNetworkMethodInk([entry[@"method"] description])}];
   [address appendAttributedString:[[NSAttributedString alloc] initWithString:[entry[@"url"] description] ?: @"" attributes:@{NSFontAttributeName: MVPaneMono(11, NSFontWeightRegular), NSForegroundColorAttributeName: MVInkColor()}]];

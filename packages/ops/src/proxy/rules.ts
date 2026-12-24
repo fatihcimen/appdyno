@@ -78,23 +78,38 @@ export class RuleBook {
     return true;
   }
 
+  /** Whether a rule takes a request by all it asks but what its body holds. */
+  private takesBut(r: Compiled, q: Asked) {
+    return (
+      !r.off &&
+      (!r.method || r.method.toUpperCase() === q.method.toUpperCase()) &&
+      this.hostTakes(r, q.url) &&
+      (!r.pathRe || r.pathRe.test(q.url.pathname || '/')) &&
+      (r.query ?? []).every(([k, v]) => q.url.searchParams.getAll(k).includes(v)) &&
+      r.whenRe.every(([name, re]) => {
+        const value = q.header(name);
+        return value !== undefined && re.test(value);
+      })
+    );
+  }
+
   /** The first rule that takes this request, one use of it counted. */
   take(q: Asked): NetworkRule | undefined {
-    const path = q.url.pathname || '/';
     return this.rules.find(
       (r) =>
-        !r.off &&
-        (!r.method || r.method.toUpperCase() === q.method.toUpperCase()) &&
-        this.hostTakes(r, q.url) &&
-        (!r.pathRe || r.pathRe.test(path)) &&
-        (r.query ?? []).every(([k, v]) => q.url.searchParams.getAll(k).includes(v)) &&
-        r.whenRe.every(([name, re]) => {
-          const value = q.header(name);
-          return value !== undefined && re.test(value);
-        }) &&
+        this.takesBut(r, q) &&
         (r.has ?? []).every((m) => bodyHas(q.body || undefined, m)) &&
         this.counted(r),
     );
+  }
+
+  /**
+   * Of a request whose body could not be read: the rule whose turn it was and that asks what the body holds, by its id.
+   * It may have been the one to take it, so its line says that it did not look.
+   */
+  unasked(q: Asked): string | undefined {
+    const first = this.rules.find((r) => this.takesBut(r, q) && !this.spent(r));
+    return first?.has?.length ? first.id : undefined;
   }
 
   /**

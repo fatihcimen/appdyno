@@ -45,7 +45,10 @@ const HOW: Record<string, (e: NetworkEntry) => string> = {
       : `sent again from this Mac, of request ${e.again}`,
   held: (e) => (e.held?.startsWith('not held') ? e.held : `held, ${e.held ?? 'let go'}`),
 };
-export const howOf = (e: NetworkEntry) => (e.how ? ` [${HOW[e.how]?.(e) ?? e.how}]` : '');
+/** Why a rule that asks what a body holds did not look in it. */
+const UNREAD_BODY = 'a body over 64 kB, compressed or of no stated length is not read';
+export const howOf = (e: NetworkEntry) =>
+  `${e.how ? ` [${HOW[e.how]?.(e) ?? e.how}]` : ''}${e.unasked ? ` [rule ${e.unasked} did not look in its body: ${UNREAD_BODY}]` : ''}`;
 
 /** How long a request has been under way, as a person says it. */
 export const since = (ms = 0) => (ms < 10_000 ? `${ms} ms` : `${Math.round(ms / 1000)} s`);
@@ -129,7 +132,7 @@ export function controlLines(c: Capture | undefined, entries: NetworkEntry[]) {
   return [
     ...hits.map(
       (h) =>
-        `rule ${h.id}${h.off ? ' (off)' : ''}: ${h.rule} (${h.hits} taken${h.set === undefined ? '' : `, ${h.set} set`}${h.unset ? `; not set: ${h.unset.join('; ')}` : ''}${unread.has(h.id) ? `; ${UNREAD_HOST}` : ''})`,
+        `rule ${h.id}${h.off ? ' (off)' : ''}: ${h.rule} (${h.hits} taken${h.set === undefined ? '' : `, ${h.set} set`}${h.unset ? `; not set: ${h.unset.join('; ')}` : ''}${h.unasked ? `; ${h.unasked} not looked in: ${UNREAD_BODY}` : ''}${unread.has(h.id) ? `; ${UNREAD_HOST}` : ''})`,
     ),
     ...(c?.throttle ? [`throttle: ${c.throttle}`] : []),
     ...(c?.strict ? ['strict: on'] : []),

@@ -33,6 +33,11 @@ export type NetworkEntry = {
   unset?: string;
   /** The rule that took it. */
   rule?: string;
+  /**
+   * The rule whose turn it was and that asks what its body holds, which could not be read: over 64 kB, compressed or of
+   * no stated length. It went on to the rules after, as if the body held none of it.
+   */
+  unasked?: string;
   to?: string;
   /** It has started and not ended: `ms` is how long ago. */
   inFlight?: boolean;
