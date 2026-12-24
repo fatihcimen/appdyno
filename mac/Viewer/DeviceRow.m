@@ -1,5 +1,6 @@
 // A row of the Device pane: a condition by the op's name for it, its control, and what the parent last said of it, the
 // device's state or why it cannot change it. What a person does with a control goes to the pane, which sends it.
+#import "DevicePane.h"
 #import "DeviceSaid.h"
 #import "Place.h"
 #import "Window.h"
@@ -77,33 +78,10 @@ static NSTextField *plated(NSTextField *field, double wide, NSMutableArray<NSVie
   return field;
 }
 
-/// A choice as wide as its row gives it: its height alone is its own, asked of the system once. On macOS 26 a pop-up's size is
-/// a layout of SwiftUI's, five milliseconds each, which a width set in advance does not spare.
-@interface MVFixedChoice : NSPopUpButton
-@end
-
-@implementation MVFixedChoice
-- (NSSize)intrinsicContentSize {
-  static double high;
-  if (!high) high = super.intrinsicContentSize.height;
-  return NSMakeSize(NSViewNoIntrinsicMetric, high);
-}
-@end
-
-/// A switch whose size is asked of the system once: every switch's is the same, and each ask a layout of SwiftUI's.
-@interface MVSizedSwitch : NSSwitch
-@end
-
-@implementation MVSizedSwitch
-- (NSSize)intrinsicContentSize {
-  static NSSize size;
-  if (!size.width) size = super.intrinsicContentSize;
-  return size;
-}
-@end
-
 @interface MVConditionRow ()
 @property(nonatomic) NSTextField *label, *note, *amount;
+/// What stands at the line's end until the device is read.
+@property(nonatomic) NSTextField *dash;
 @property(nonatomic) MVInk *mark;
 @property(nonatomic) NSProgressIndicator *spin;
 /// The label's line, which a spinner joins the first time a change of this row is on its way.
@@ -348,7 +326,7 @@ static NSTextField *plated(NSTextField *field, double wide, NSMutableArray<NSVie
   if (_kind == MVRowField) _field.placeholderString = _can ? MVWord(_hint) : nil;
   _label.textColor = _can || self.unread ? MVInkColor() : MVQuietColor();
   _mark.hidden = !self.changed;
-  // until it is read, a spinner where its control will stand: a switch drawn off would read as the device's own
+  // until it is read, a dash where its control will stand: a switch drawn off would read as the device's own
   for (NSView *end in _ends) end.hidden = self.unread && _kind < MVRowLocation;
   [self turnSpin];
   if (!value) return;
@@ -402,19 +380,26 @@ static NSTextField *plated(NSTextField *field, double wide, NSMutableArray<NSVie
   [self turnSpin];
 }
 
-/// A spinner at the line's end while it is read, and beside its control while a change of it is on its way: made the
-/// first time it is wanted, as one for each row made with the pane held its first show some 9 ms longer.
+/// A quiet dash at the line's end until it is read, as the pane says the one wait of all its rows, and a spinner beside its
+/// control while a change of it is on its way. Each is made the first time it is wanted, as one for each row made with the
+/// pane held its first show some 9 ms longer.
 - (void)turnSpin {
-  BOOL on = _pending || (self.unread && _kind < MVRowLocation);
-  if (on && !_spin && _line) {
+  BOOL unread = self.unread && _kind < MVRowLocation && !_pending;
+  if (unread && !_dash && _line) {
+    _dash = MVText(@"–", MVStyleSub);
+    _dash.accessibilityLabel = MVWord(@"Reading");
+    [_line addArrangedSubview:_dash];
+  }
+  _dash.hidden = !unread;
+  if (_pending && !_spin && _line) {
     _spin = [NSProgressIndicator new];
     _spin.style = NSProgressIndicatorStyleSpinning;
     _spin.controlSize = NSControlSizeSmall;
+    _spin.accessibilityLabel = MVWord(@"Changing");
     [_line insertArrangedSubview:_spin atIndex:3];
   }
-  _spin.accessibilityLabel = MVWord(_pending ? @"Changing" : @"Reading");
-  _spin.hidden = !on;
-  if (on) [_spin startAnimation:nil];
+  _spin.hidden = !_pending;
+  if (_pending) [_spin startAnimation:nil];
   else [_spin stopAnimation:nil];
 }
 

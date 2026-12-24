@@ -32,6 +32,22 @@ static void addSection(NSStackView *column, NSView *heading, NSView *card) {
   [column setCustomSpacing:6 afterView:heading];
 }
 
+@implementation MVFixedChoice
+- (NSSize)intrinsicContentSize {
+  static double high;
+  if (!high) high = super.intrinsicContentSize.height;
+  return NSMakeSize(NSViewNoIntrinsicMetric, high);
+}
+@end
+
+@implementation MVSizedSwitch
+- (NSSize)intrinsicContentSize {
+  static NSSize size;
+  if (!size.width) size = super.intrinsicContentSize;
+  return size;
+}
+@end
+
 @implementation MVDevicePane (Rows)
 
 - (NSSearchField *)makeFilter {
