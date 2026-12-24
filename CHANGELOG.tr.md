@@ -6,6 +6,10 @@
 
 ### Düzeltilenler
 
+- Cihaz penceresinden flow kaydedilirken düğme artık tek, kırmızı bir el ve üzerinde **Flow Kaydını Durdur** yazıyor; durum da "Flow kaydediliyor", ekran videosunda "Ekran kaydediliyor" diyor. Önceden düğme üst üste çizilmiş iki eldi ve hâlâ kaydı başlatacağını söylüyordu; Denetçi kapalıyken flow kaydedildiğini hiçbir şey söylemiyordu.
+- Dar bir cihaz penceresinde kısayoluyla, bir ölçümle ya da flow ile panel açıldığında pencere genişliyor. Önceden cihaz 13 punto genişliğinde bir şeride sıkışıyordu.
+- Dar cihaz penceresinin araç çubuğunda olup biten artık görünür kalıyor: ajanın yönettiği ya da kaydın sürdüğü, kaydı durduran düğme ve Denetçi açıkken cihazın adı. Önceden bunlar hep birlikte » arkasına gidiyor, geriye yalnızca renkli bir çerçeve kalıyordu.
+- Cihazın üzerine getirilen uygulama ya da tasarım, bırakınca ne olacağını söylüyor: "Kurmak için bırakın" ya da "Karşılaştırmak için bırakın". Önceden uygulamada yazısız mavi bir çerçeve vardı, tasarımda o da yoktu.
 - Bir GET yanıtından yapılan kural artık yalnızca GET isteklerini karşılıyor: HAR dosyasından, `capture_network` `mock` `from` ile ve Ağ penceresindeki **Bu Yanıtı Sahtele** ile duraklatmadan yapılanlar da. Önceden kural yöntem adlandırmıyordu; aynı adrese giden bir POST, GET'in yanıtını alıyor ve yeniden oynatma bununla geçiyordu.
 - `appdyno test --replay-network` ve `unmatched=fail` verilen `mock from=` HAR dosyası, kayıtta olmayan bir gövdeye artık yanıt vermiyor. Önceden adresindeki en son yanıtı alıyordu, bu yüzden hiç kaydedilmemiş bir deneme başarılı olabiliyordu. `unmatched=fail` olmadan bu yanıtı yine alıyor, `mock` da artık bunu söylüyor.
 - `has` ile `absent` ya da `count` verilen `capture_network` `check` ve flow'lardaki `request none` ile `count=`, tamamına bakılamayan bir istek olduğunda artık başarısız oluyor: 64 kB'ı aşan, metin olmayan ya da sıkıştırılıp gönderilen bir gövde veya saklanmamış soket mesajları. Önceden geri kalanı boşmuş gibi geçiyordu.

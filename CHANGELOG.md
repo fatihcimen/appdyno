@@ -6,6 +6,10 @@
 
 ### Fixed
 
+- While a flow is recorded from a device's window, its button is one red hand that says **Stop Recording Flow**, and the status says "Recording flow", or "Recording screen" for a movie. The button was two hands drawn over each other and still said that it starts one, and with the Inspector closed nothing said a flow was recorded.
+- A pane asked for in a narrow device window, by its key, a measure or a flow, widens the window. It squeezed the device to a sliver 13 points wide.
+- A narrow device window keeps on its toolbar what goes on: that an agent drives or a recording runs, the button that stops a recording and, beside the Inspector, the device's name. They went behind » together, and only a coloured ring was left.
+- An app or a design held over the device says what letting go does: "Drop to install" or "Drop to compare". An app had a blue ring and no word, and a design had neither.
 - A rule made of a GET's answer takes GETs alone: from a HAR file, by `capture_network` `mock` `from`, and by the Network window's **Mock This Answer** and pause. It named no method, so a POST to the same address got the GET's answer, and a replay passed on it.
 - `appdyno test --replay-network`, and `mock from=` a HAR file with `unmatched=fail`, give no answer to a body the recording does not have. It got the answer that came last at its address, so a try that was never recorded could succeed. Without `unmatched=fail` it still gets that answer, and `mock` now says so.
 - `capture_network` `check` with `has` and `absent` or `count`, and a flow's `request none` and `count=`, fail where a request could not be looked in whole: a body past 64 kB, one that is no text or was sent compressed, or a socket's messages that were not kept. They passed as if the rest held nothing.

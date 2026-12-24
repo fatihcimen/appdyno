@@ -223,6 +223,92 @@ static void checkMenus(void) {
   MVCheck(@"menus: with a simulator chosen, the hub's Device menu shuts it down and shows each other running device beside it", [hub validateMenuItem:shut] && [shut.title isEqual:MVWord(@"Shut Down")] && [others isEqual:@[@"iPad Air"]], [others componentsJoinedByString:@", "]);
 }
 
+/// The symbol a button of the bar shows, as its ink holds it.
+static BOOL shows(NSButton *button, NSString *symbol, NSColor *color) {
+  NSImage *drawn;
+  for (NSView *each in button.subviews)
+    if ([each isKindOfClass:MVInk.class]) drawn = [each valueForKey:@"_image"];
+  return [drawn.TIFFRepresentation isEqual:MVSymbol(symbol, color, 14, NSFontWeightRegular).TIFFRepresentation];
+}
+
+/// While the screen or a flow is recorded its button is one red symbol that says Stop, to the pointer and to VoiceOver,
+/// and the capsule says which of the two: Record Flow was two hands over each other, and said it starts one.
+static void checkRecordingOnBar(void) {
+  MVWindow *window = [MVWindow new];
+  window.behind = YES;
+  [window configure:@{@"title": @"recording",
+                      @"look": @{@"controls": @[@"home"]}}];
+  [window setPicture:CGSizeMake(1206, 2622)];
+  [window.nsWindow setContentSize:NSMakeSize(1200, 800)];
+  [window setStatus:@{@"state": @"live"}];
+  MVPump(0.1);
+  NSButton *flow = [window.bar buttonNamed:@"recordFlow"], *screen = [window.bar buttonNamed:@"record"];
+  NSImage *none = flow.image;
+  [window showFlow:@{@"on": @YES}];
+  BOOL red = shows(flow, @"hand.tap.fill", MVRed()) && flow.image == none, named = [flow.toolTip isEqual:MVWord(@"Stop Recording Flow")] && [flow.accessibilityLabel isEqual:MVWord(@"Stop Recording Flow")];
+  NSString *said = window.bar.capsule.words;
+  MVCheck(@"toolbar: while a flow is recorded its button is one red hand that says Stop Recording Flow, and the capsule says so", red && named && [said isEqual:@"Recording flow"] && window.line.tone == MVToneBad, [NSString stringWithFormat:@"%d %@ %@ | %@", red, flow.toolTip, flow.accessibilityLabel, said]);
+  [window showFlow:@{@"on": @NO}];
+  BOOL back = shows(flow, @"hand.tap", MVInkColor()) && flow.image == none && [flow.toolTip isEqual:MVControlTitle(@"recordFlow")] && [flow.accessibilityLabel isEqual:MVControlTitle(@"recordFlow")];
+  [window setRecording:YES];
+  NSString *stops = screen.toolTip, *of = window.bar.capsule.words;
+  [window setRecording:NO];
+  MVCheck(@"toolbar: and after it the button records again; a recording of the screen says Stop too, and that it is of the screen", back && [stops isEqual:MVWord(@"Stop Recording")] && [of isEqual:@"Recording screen"] && [screen.toolTip isEqual:MVControlTitle(@"record")] && [window.bar.capsule.words isEqual:@"Live"], [NSString stringWithFormat:@"%d %@ | %@", back, stops, of]);
+  [window.nsWindow orderOut:nil];
+}
+
+/// Whether a view of the bar stands in the window's bar, none of it in the overflow.
+static BOOL onBar(NSView *view, NSWindow *window) {
+  return view.window == window && !view.isHiddenOrHasHiddenAncestor && NSMaxX([view convertRect:view.bounds toView:nil]) <= NSWidth(window.frame);
+}
+
+/// In a window as narrow as they go, what stops a recording and what says one runs, or that an agent drives, stay on the
+/// bar: at 520 points the buttons that record left it together, and at 380 the capsule did, a ring of colour left alone.
+/// Beside an open Inspector the device's name stays, whole or 96 points of it, and the state with it.
+static void checkNarrowBar(void) {
+  for (NSNumber *turkish in @[@NO, @YES]) {
+    MVTestTurkish(turkish.boolValue);
+    MVWindow *window = [MVWindow new];
+    window.behind = YES;
+    [window configure:@{@"title": @"narrow",
+                        @"look": @{@"name": @"iPhone 17 Pro Max", @"frame": @{@"model": @"iPhone 17 Pro Max", @"platform": @"ios"}, @"controls": @[@"home", @"lock"]}}];
+    [window setPicture:CGSizeMake(1320, 2868)];
+    [window setStatus:@{@"state": @"live"}];
+    NSMutableArray<NSString *> *away = [NSMutableArray array];
+    NSTextField *title = [window.bar valueForKey:@"_name"];
+    void (^look)(double, NSString *, NSArray<NSString *> *) = ^(double wide, NSString *as, NSArray<NSString *> *names) {
+      [window.nsWindow setContentSize:NSMakeSize(wide, 520)];
+      MVPump(0.2);
+      for (NSString *name in names) {
+        NSView *part = [name isEqual:@"title"] ? title : [window.bar buttonNamed:name];
+        BOOL stands = onBar(part, window.nsWindow) && (part != title || NSWidth(part.frame) >= MIN(96, part.intrinsicContentSize.width));
+        if (!stands) [away addObject:[NSString stringWithFormat:@"%@, %@ at %.0f", name, as, wide]];
+      }
+      // a plain live state may stand by its symbol, for the name's sake; what goes on is said in words
+      if ([as isEqual:@"live"] || [as hasSuffix:@"Inspector"]) return;
+      if (((NSView *)[window.bar.capsule valueForKey:@"_words"]).hidden) [away addObject:[NSString stringWithFormat:@"no words, %@ at %.0f", as, wide]];
+    };
+    NSArray<NSString *> *state = @[@"status"], *both = @[@"title", @"status"];
+    look(520, @"live", both);
+    look(380, @"live", both);
+    [window setRecording:YES];
+    look(520, @"recording the screen", @[@"status", @"record"]);
+    look(380, @"recording the screen", state);
+    [window setRecording:NO];
+    [window setDriving:YES tool:@"tap" client:@"Acme Test Agent"];
+    look(380, @"an agent driving", state);
+    [window openInspector:YES];
+    look(700, @"an agent driving beside the Inspector", both);
+    [window setDriving:NO tool:@"tap" client:nil];
+    look(701, @"live beside the Inspector", both);
+    [window setRecording:YES];
+    look(702, @"recording beside the Inspector", both);
+    MVCheck([NSString stringWithFormat:@"toolbar: in a narrow window what stops a recording, what says what goes on and, beside the Inspector, the device's name stay on the bar, in %@", turkish.boolValue ? @"Turkish" : @"English"], window.inspecting && !away.count, [away componentsJoinedByString:@"; "]);
+    [window.nsWindow orderOut:nil];
+  }
+  MVTestTurkish(NO);
+}
+
 /// A package held over the device rings it in the accent's colour, and the ring goes with the drag.
 static void checkDropRing(void) {
   MVWindow *window = [MVWindow new];
@@ -230,10 +316,10 @@ static void checkDropRing(void) {
   [window configure:@{@"title": @"drop",
                       @"look": @{@"controls": @[@"home"]}}];
   CAShapeLayer *ring = [[window valueForKey:@"_frame"] valueForKey:@"_ring"];
-  [window dropOver:YES];
+  [window dropOver:MVDropInstalls];
   BOOL ringed = !ring.hidden && CGColorEqualToColor(ring.strokeColor, MVAccent().CGColor);
-  [window dropOver:NO];
-  MVCheck(@"drop: a package held over the device rings it, and the ring goes with the drag", ringed && ![[window valueForKey:@"_dropping"] boolValue], @"");
+  [window dropOver:nil];
+  MVCheck(@"drop: a package held over the device rings it, and the ring goes with the drag", ringed && !ring.opacity, @"");
   [window leave];
 }
 
@@ -247,4 +333,6 @@ void MVCheckBar(void) {
   checkPalette();
   checkMenus();
   checkDropRing();
+  checkRecordingOnBar();
+  checkNarrowBar();
 }

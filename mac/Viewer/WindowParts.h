@@ -43,8 +43,6 @@ NS_ASSUME_NONNULL_BEGIN
   dispatch_block_t _onPicture;
   /// The Inspector a person left for this device was put back, as the window first held it.
   BOOL _keptBack;
-  /// A package a drop would install is held over the device.
-  BOOL _dropping;
   /// A person's zoom, or one kept from before: the window may be as narrow as its least, where it opens no narrower than
   /// a toolbar's controls need.
   BOOL _zoomChosen;
@@ -57,6 +55,14 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)toggleInspector;
 - (void)layoutPicture;
 - (void)toggleHud;
+@end
+
+/// What only its window tells the line.
+@interface MVStatusLine ()
+/// The device's flow is recorded.
+@property(nonatomic) BOOL flow;
+/// What letting go of what is held over the device does, while something it takes is.
+@property(nonatomic, copy, nullable) NSString *over;
 @end
 
 /// A device's bar, kept by the room it leaves for the next device with the same controls.
@@ -86,6 +92,11 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nonatomic, readonly) BOOL current;
 /// Its clicks go to `target` now, and what was said or painted on it for the device before is as the bar was made.
 - (void)serve:(id)target;
+/// `name`'s recording runs or ended: while it runs its button is `symbol` in red and says `stop`, and stays on a narrow bar.
+- (void)setRecording:(NSString *)name symbol:(NSString *)symbol says:(NSString *)stop on:(BOOL)on;
+/// In a window of its own, `wide` over its device, with the Inspector open beside it or not: what narrow room its name
+/// and its state share. Said again as what the state says changes.
+- (void)fitOver:(double)wide beside:(BOOL)inspector;
 /// As the bar stands for a person who never changed it.
 - (NSArray<NSToolbarItemIdentifier> *)defaults;
 @end
@@ -121,17 +132,20 @@ NSWindow *_Nullable MVArrowKeyTaker(NSEvent *event);
 @interface MVRootView ()
 /// A package dropped on it, by its path: whether it is taken.
 @property(nonatomic, copy, nullable) BOOL (^onDrop)(NSString *path);
-/// A drag over it starts, whether it holds a package taken here, or leaves.
-@property(nonatomic, copy, nullable) void (^onOver)(BOOL over);
+/// A drag over it starts, by what letting go does here, or leaves: nil, as for one that holds nothing taken here.
+@property(nonatomic, copy, nullable) void (^onOver)(NSString *_Nullable does);
 /// A Figma link or a frame's file dropped on it, by its link or its path: whether it is taken.
 @property(nonatomic, copy, nullable) BOOL (^onDesign)(NSString *design);
 @end
 
+/// What letting go does to a package and to a design held over the device, as the capsule says it.
+extern NSString *const MVDropInstalls, *const MVDropCompares;
+
 @interface MVWindow (Drop)
 /// A package dropped on the device installs it, by the Apps pane, which opens.
 - (void)takeDrops;
-/// A package held over the device, or no longer.
-- (void)dropOver:(BOOL)over;
+/// What is held over the device, by what letting go of it does; nil: nothing it takes.
+- (void)dropOver:(nullable NSString *)does;
 /// A package to install, chosen in an open panel.
 - (void)chooseInstall;
 @end
@@ -154,6 +168,8 @@ NSWindow *_Nullable MVArrowKeyTaker(NSEvent *event);
 - (void)splitAround:(NSView *)root;
 - (void)holdInspector;
 - (void)letGoOfInspector;
+/// What its bar keeps where the window is narrow, as its room or the Inspector beside it changes.
+- (void)fitBar;
 - (void)openInspector:(BOOL)open;
 - (void)keepInspector;
 /// Where the device stands and where the Inspector does, in the window: nothing may stand over a device.

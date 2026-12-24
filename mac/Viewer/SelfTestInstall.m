@@ -22,6 +22,12 @@ static MVTestDrop *dropOf(NSString *path, NSMutableArray<NSPasteboard *> *boards
   return drop;
 }
 
+/// Whether a colour stands around the device: one that goes fades to none.
+static BOOL ringed(MVWindow *window) {
+  CAShapeLayer *ring = [[window valueForKey:@"_frame"] valueForKey:@"_ring"];
+  return !ring.hidden && ring.opacity > 0;
+}
+
 /// A device in the hub's room takes a drop as one in a window of its own does: an app, an .ipa and an .apk held over it
 /// are taken, with its edge ringed, and a text file is not.
 static void checkRoomDrop(NSMutableArray<NSPasteboard *> *boards) {
@@ -37,10 +43,18 @@ static void checkRoomDrop(NSMutableArray<NSPasteboard *> *boards) {
   NSMutableArray<NSString *> *taken = [NSMutableArray array];
   for (NSString *path in @[@"/tmp/builds/Shop.app", @"/tmp/builds/Shop.ipa", @"/tmp/builds/Shop.apk"]) {
     BOOL takes = [root draggingEntered:(id<NSDraggingInfo>)dropOf(path, boards)] == NSDragOperationCopy;
-    if (takes && [[room valueForKey:@"_dropping"] boolValue]) [taken addObject:path.pathExtension];
+    if (takes && ringed(room)) [taken addObject:path.pathExtension];
     [root draggingExited:(id<NSDraggingInfo>)dropOf(path, boards)];
   }
-  BOOL text = [root draggingEntered:(id<NSDraggingInfo>)dropOf(@"/tmp/builds/notes.txt", boards)] != NSDragOperationNone || [[room valueForKey:@"_dropping"] boolValue];
+  // what a drop does there is said too, a colour alone being no word: a design compares
+  [root draggingEntered:(id<NSDraggingInfo>)dropOf(@"/tmp/builds/Shop.apk", boards)];
+  NSString *installs = room.line.stringValue;
+  [root draggingEntered:(id<NSDraggingInfo>)dropOf(@"/tmp/designs/home.json", boards)];
+  NSString *compares = room.line.stringValue;
+  BOOL both = ringed(room);
+  [root draggingExited:(id<NSDraggingInfo>)dropOf(@"/tmp/designs/home.json", boards)];
+  MVCheck(@"drop: a package or a design held over the device says what letting go does, and the ring stands for both", [installs isEqual:@"Drop to install"] && [compares isEqual:@"Drop to compare"] && both && !ringed(room) && ![room.line.stringValue containsString:@"Drop"], [NSString stringWithFormat:@"%@ | %@ | %d", installs, compares, both]);
+  BOOL text = [root draggingEntered:(id<NSDraggingInfo>)dropOf(@"/tmp/builds/notes.txt", boards)] != NSDragOperationNone || ringed(room);
   MVCheck(@"install: a device in the hub's room takes an app, an .ipa and an .apk held over it, its edge ringed, and no text file", taken.count == 3 && !text, taken.description);
   [room leave];
   [hub.room.window orderOut:nil];
