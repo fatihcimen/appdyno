@@ -1,15 +1,8 @@
 import type { Device, NetworkEntry, NetworkPath, NetworkVia, ViewerTold } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
-import {
-  byOwnProxy,
-  captures,
-  pairedNow,
-  takesRules,
-  wayOf,
-  wentWrong,
-  type Capture,
-} from '@appdyno/ops';
+import { byOwnProxy, captures, pairedNow, takesRules, wayOf, type Capture } from '@appdyno/ops';
 import { capturedApart } from './window-network-apart.js';
+import type { paneFind } from './window-network-find.js';
 import { madeBy, type heldBy, type Named } from './window-network-rules.js';
 import { frontApp } from './controls.js';
 import type { windowSends } from './window-sends.js';
@@ -67,24 +60,6 @@ const numbered = (data: Record<string, unknown>) =>
     ...e,
     id: typeof e.id === 'number' ? e.id : Number(data.dropped ?? 0) + i,
   }));
-
-/**
- * What the op is asked for a person's words, past the latest the list holds: `#12` is that request, a status or a class
- * of one is its status, and the first other word a part of its address. `exact` where that is all the words say.
- */
-export function soughtOf(words: string) {
-  const asked: { id?: number; status?: string; contains?: string } = {};
-  let exact = true;
-  for (const word of words.trim().split(/\s+/).filter(Boolean)) {
-    const id = /^#(\d+)$/.exec(word)?.[1];
-    if (id !== undefined && asked.id === undefined) asked.id = Number(id);
-    else if (/^[1-5](\d\d|xx)$/i.test(word) && asked.status === undefined)
-      asked.status = word.toLowerCase();
-    else if (asked.contains === undefined) asked.contains = word;
-    else exact = false;
-  }
-  return { asked, exact };
-}
 
 /** A capture by appdyno's own proxy, which takes rules, a throttle and bodies as the probe's does, is said to be. */
 const owned = (c: Capture | undefined) => (byOwnProxy(c) ? { own: true } : {});
@@ -144,36 +119,6 @@ async function waysOf(device: Device) {
   };
 }
 
-/**
- * What a person's words or the scope of what failed find of the whole capture, by the op: the latest of them, past those
- * the list holds, from where a person cleared it, and how many match where the op was asked all the words say. None
- * while neither is on.
- */
-async function finding(
-  op: (args: Record<string, unknown>) => Promise<Called>,
-  sought: { words?: string; failed?: boolean },
-  cleared: number | undefined,
-  data: Record<string, unknown>,
-) {
-  const { words, failed } = sought;
-  const counts = data.counts as { failed?: number } | undefined;
-  const failing = failed ? ((data.failing as NetworkEntry[] | undefined) ?? []) : [];
-  if (!words) return failed ? { found: failing, matched: counts?.failed } : {};
-  const { asked, exact } = soughtOf(words);
-  const { data: hit } = await op({
-    action: 'read',
-    ...asked,
-    ...(cleared !== undefined && { after: cleared }),
-  });
-  const listed = (hit?.entries as NetworkEntry[] | undefined) ?? [];
-  // the op's latest with the words may hold none that failed, so what failed goes with them: the window matches the
-  // words in it by itself
-  const hits = listed.filter((e) => typeof e.id === 'number' && (!failed || wentWrong(e)));
-  const found = [...new Map([...failing, ...hits].map((e) => [e.id, e])).values()];
-  const all = asked.id === undefined ? Number(hit?.dropped ?? 0) + listed.length : listed.length;
-  return { found, ...(exact && !failed && { matched: all }) };
-}
-
 /** What the pane is told of a capture it read: its list, what is still under way among it, each by its own id. */
 function listOf(c: Capture, data: Record<string, unknown>, by: string | undefined) {
   const entries = [...numbered(data), ...((data.inFlight as unknown[] | undefined) ?? [])];
@@ -202,6 +147,7 @@ type Saved = (data: Record<string, unknown>, entries: NetworkEntry[]) => Promise
 export function paneCapture(
   device: Device,
   held: ReturnType<typeof heldBy>,
+  finds: ReturnType<typeof paneFind>,
   tell: (m: ViewerTold<'network'>) => void,
   answer: (m: Record<string, unknown>) => void,
   op: (args: Record<string, unknown>) => Promise<Called>,
@@ -214,8 +160,6 @@ export function paneCapture(
   let reading = false;
   /** A read asked for while one was under way: it runs once that one ends, with what was asked meanwhile. */
   let again = false;
-  /** What a person looks for, by words or by what failed, which the op is asked for past the latest. */
-  let sought: { words?: string; failed?: boolean } = {};
   /** The last request a person cleared the list to: a read gives what came after it. */
   let cleared: number | undefined;
   let looking: NodeJS.Timeout | undefined;
@@ -256,15 +200,15 @@ export function paneCapture(
         return;
       }
       const list = listOf(c, data, madeBy(c.by, o.named));
-      // what this read looked for, said with what it found: the window's search is done once it hears its own
-      const asked = sought;
-      const found = await finding(op, asked, cleared, data);
+      // what this read looked for is said with what it found: the window's search is done once it hears its own
+      const found = await finds.among(c, data, cleared);
       const holds = takesRules(c) ? await held.now(list.entries as NetworkEntry[]) : {};
       // a start or a stop came while this was read: it read a capture the pane no longer shows, so it is read again
       if (at !== turn) again = true;
       else {
-        const echo = asked.words !== undefined || asked.failed === true ? { sought: asked } : {};
-        tell({ ...list, ...found, ...holds, ...echo, ...capturedApart(serial, c, list, found) });
+        tell({ ...list, ...found, ...holds, ...capturedApart(serial, c, list, found) });
+        // some of it is still to be looked in: at once, not when the list is next read
+        if (found.searching) again = true;
         shown = c;
         // a hold rule set or taken out since the pane began to look changes how often it is read
         const want = holding(c) ? HOLD_LOOK_MS : PROBE_LOOK_MS;
@@ -323,7 +267,7 @@ export function paneCapture(
     // a new capture numbers its requests from the start, holds nothing yet for anyone to have changed, and is looked
     // in for what the pane asks of it
     cleared = undefined;
-    sought = {};
+    finds.forget();
     held.forget();
     turn += 1;
     await look();
@@ -386,7 +330,7 @@ export function paneCapture(
     clear,
     /** What a person now looks for: the list is read again for it at once. */
     find: (words: string | undefined, failed: boolean | undefined) => {
-      sought = { ...(words?.trim() && { words }), ...(failed && { failed }) };
+      finds.ask(words, failed);
       return read();
     },
     /** The probe's requests are read no more: the pane hid, or the window closed. */

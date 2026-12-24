@@ -6,6 +6,11 @@
 
 appdyno 1.6.2 stops more checks from passing on what they could not see: a capture with a gap in it, a body that could not be read whole, a step whose app had died. The Network window works from the keyboard and is easier to read, the Mac app says plainly what each window does, and each tool tells an AI client when to use it and what it changes. A simulator made with **Lighter** takes 5.4 to 5.5 GB of memory where it took 6.4 to 8.0 GB, and what no one looks at costs the Mac less.
 
+### Added
+
+- The Network window's search looks in the headers, the bodies and a socket's messages of a capture that runs, and says which part held the word. They could be searched only once the capture had stopped, which also ended its rules, so a trace ID or an error's code was found too late to repeat its request.
+- `#12` in that search is request 12 alone. It found 120 to 129 too.
+
 ### Fixed
 
 - Auto-rotate on an Android device comes back after a turn made in its window, also where an agent or a flow turned the screen after it. The agent forgot how it had found the device as that second turn came, so the screen stayed locked once the window had closed.

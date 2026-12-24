@@ -109,7 +109,7 @@ static NSString *const kHarOnly = @"HAR files are read-only. You can copy addres
   /// What the list holds: the requests told, and those a search found past them. And how many of those told ended.
   NSArray<NSDictionary *> *_entries, *_told, *_found;
   NSUInteger _latest;
-  /// How many match of the whole where the op was asked all a person's words, and the whole counted, each host's too.
+  /// How many match of the whole where the parent knows all a person's words, and the whole counted, each host's too.
   NSNumber *_matched;
   NSDictionary *_counts;
   /// Who started the capture and who set its speed, where not this window; whether a rule is another's.
@@ -117,15 +117,15 @@ static NSString *const kHarOnly = @"HAR files are read-only. You can copy addres
   BOOL _othersRules;
   /// A stop asked for as the window closes, which closes it once answered.
   BOOL _closing;
-  /// What was last asked of the op for a person's words, and the wait after their last key.
+  /// What was last asked of the parent for a person's words, and the wait after their last key.
   NSString *_soughtKey;
   NSTimer *_seeking;
-  /// What the parent found in the headers and bodies of a file's requests for the words it was asked: for each word, the
-  /// part that holds it by the request's key; and how many requests the file left a body out of.
+  /// What the parent found in the headers and bodies for the words it was asked: for each word, the part that holds it by
+  /// the request's key; how many requests a file left a body out of, and how many a capture keeps only in part.
   NSArray<NSDictionary<NSString *, NSString *> *> *_inside;
   NSString *_insideFor;
-  NSUInteger _bare;
-  /// The file could not be looked in for those words: it changed, or could not be read.
+  NSUInteger _bare, _partly;
+  /// The headers and bodies could not be looked in for those words: the file changed, or none could be read.
   BOOL _unlooked;
   /// When the capture began whose requests the list was last told: one chosen in it is no request of another.
   NSDate *_listSince;

@@ -6,7 +6,8 @@ import type {
   ViewerTold,
   WindowControl,
 } from '@appdyno/core';
-import { captures, ruleId, takesRules, type Policy } from '@appdyno/ops';
+import { captures, redactNetwork, ruleId, takesRules, type Policy } from '@appdyno/ops';
+import { paneFind } from './window-network-find.js';
 import { paneCapture } from './window-network-capture.js';
 import { paneHar } from './window-network-har.js';
 import { heldBy, RULE_MOVED, ruleControls, type Named } from './window-network-rules.js';
@@ -90,7 +91,8 @@ export function windowNetwork(
     // the project's scenarios with each list, and the one whose rules hold
     if (!har.isOpen()) tell(m.entries ? { ...told, ...scenarios.said() } : told);
   };
-  const capture = paneCapture(device, held, live, answer, op, {
+  const finds = paneFind(device, (text) => redactNetwork(policy, text));
+  const capture = paneCapture(device, held, finds, live, answer, op, {
     wanted: () => wanted,
     recording: () => o.recording(),
     measuring: () => o.measuring(),

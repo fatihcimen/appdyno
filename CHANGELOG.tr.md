@@ -6,6 +6,11 @@
 
 appdyno 1.6.2, göremediği bir şeyi geçmiş sayan denetimleri düzeltiyor: arada boşluk kalan bir yakalama, tamamı okunamayan bir gövde ya da uygulaması kapanmış bir adım artık geçmiyor. Ağ penceresi klavyeyle kullanılabiliyor ve daha rahat okunuyor, Mac uygulaması her pencerenin ne yaptığını açıkça söylüyor, her araç da bir yapay zekâ istemcisine ne zaman kullanılacağını ve neyi değiştirdiğini anlatıyor. **Daha hafif** ile oluşturulan bir simulator 6,4-8,0 GB yerine 5,4-5,5 GB bellek kullanıyor ve kimsenin bakmadığı şeyler Mac'e daha az yük oluyor.
 
+### Eklenenler
+
+- Ağ penceresindeki arama, süren bir yakalamanın başlıklarına, gövdelerine ve soket mesajlarına da bakıyor ve sözcüğü hangi parçanın tuttuğunu söylüyor. Bunlar yalnızca yakalama durunca aranabiliyordu; durdurmak kuralları da bitirdiği için bir trace ID ya da hata kodu, isteği yinelemek için geç bulunuyordu.
+- Bu aramada `#12` yalnızca 12 numaralı istektir. Önceden 120 ile 129 arasını da buluyordu.
+
 ### Düzeltilenler
 
 - Bir Android cihazın otomatik döndürmesi, penceresinden yapılan bir döndürmenin ardından geri geliyor; ekranı sonra bir ajan ya da akış döndürse de. Ajan, o ikinci döndürme gelince cihazı nasıl bulduğunu unutuyordu; pencere kapandığında ekran kilitli kalıyordu.
