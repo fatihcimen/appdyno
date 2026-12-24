@@ -131,6 +131,11 @@ NSButton *MVSaidOf(NSButton *button, NSString *what);
 NSView *MVCard(NSView *content, CGFloat tall);
 /// The same, with `wide` at its sides.
 NSView *MVCardInset(NSView *content, CGFloat tall, CGFloat wide);
+/// A card. Solid, it stands on the window's own ground, as what holds a log or a file does: on a card's film over the
+/// glows behind it a failed line read at 3.6:1 in the dark look.
+@interface MVCardView : NSView
+@property(nonatomic) BOOL solid;
+@end
 /// What belongs to the row above it.
 NSView *MVIndented(NSView *view, CGFloat left);
 /// What lies over a device for a moment, on a solid ground of its own.

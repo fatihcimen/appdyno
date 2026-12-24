@@ -175,7 +175,38 @@ static void checkFilters(void) {
   MVCheck(@"data: the grid parts its rows by lines, and draws no line and no stripe in the empty room under the last", !table.usesAlternatingRowBackgroundColors && lined && under == 0, [NSString stringWithFormat:@"lined %d, %.2f under", lined, under]);
 }
 
+/// How bright a colour is, as WCAG weighs it for contrast.
+static double brightness(NSColor *color) {
+  NSColor *plain = [color colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
+  double parts[3] = {plain.redComponent, plain.greenComponent, plain.blueComponent}, all = 0, weights[3] = {0.2126, 0.7152, 0.0722};
+  for (int i = 0; i < 3; i++) all += weights[i] * (parts[i] <= 0.04045 ? parts[i] / 12.92 : pow((parts[i] + 0.055) / 1.055, 2.4));
+  return all;
+}
+
+/// What holds a log, a crash report, a file or a view's lines stands on a ground of its own: on a card's film over the
+/// window's glows a failed line read at 3.6:1 in the dark look.
+static void checkReadGround(void) {
+  NSView *card = nil;
+  (void)MVReadText(@"selfTestRead", @"The app's log", &card);
+  NSMutableArray<NSString *> *faint = [NSMutableArray array];
+  for (NSAppearanceName name in @[NSAppearanceNameAqua, NSAppearanceNameDarkAqua]) {
+    card.appearance = [NSAppearance appearanceNamed:name];
+    [card.effectiveAppearance performAsCurrentDrawingAppearance:^{
+      [card updateLayer];
+      NSColor *ground = [NSColor colorWithCGColor:card.layer.backgroundColor];
+      if (ground.alphaComponent < 1) [faint addObject:[NSString stringWithFormat:@"%@: what is behind shows through, %.2f solid", name, ground.alphaComponent]];
+      NSDictionary<NSString *, NSColor *> *inks = @{@"error": MVRed(), @"warning": MVOrange(), @"time": MVQuietColor(), @"words": MVInkColor()};
+      for (NSString *ink in inks) {
+        double a = brightness(inks[ink]), b = brightness(ground), ratio = (MAX(a, b) + 0.05) / (MIN(a, b) + 0.05);
+        if (ratio < 4.5) [faint addObject:[NSString stringWithFormat:@"%@: %@ %.2f:1", name, ink, ratio]];
+      }
+    }];
+  }
+  MVCheck(@"read card: a log or a file stands on a solid ground, each of its inks at 4.5:1 or more in either look", !faint.count, [faint componentsJoinedByString:@"; "]);
+}
+
 void MVCheckPaneParts(void) {
+  checkReadGround();
   checkFilters();
   checkEmptyCard();
   checkCopy();

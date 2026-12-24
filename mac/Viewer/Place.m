@@ -164,16 +164,13 @@ MVAccentButton *MVPlacePrimary(NSString *title, NSString *name, id target, SEL a
   return buttonNamed(title, name, target, action);
 }
 
-@interface MVCardView : NSView
-@end
-
 @implementation MVCardView
 - (BOOL)wantsUpdateLayer {
   return YES;
 }
 
 - (void)updateLayer {
-  self.layer.backgroundColor = MVCardFill().CGColor;
+  self.layer.backgroundColor = (_solid ? MVGroundColor() : MVCardFill()).CGColor;
   self.layer.borderColor = MVCardEdge().CGColor;
 }
 @end
