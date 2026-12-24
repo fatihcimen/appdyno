@@ -267,6 +267,29 @@ describe.skipIf(!serial)('the flight recorder', () => {
     return t.call('tap_screen', { selector: { id } });
   };
 
+  /** How many times the app's process said it skipped frames. */
+  const skips = async () =>
+    Number(
+      (await adb(`logcat -d --pid=$(pidof ${APP}) | grep -c 'Skipped [0-9]* frames' || true`))
+        .stdout,
+    );
+  /**
+   * A stall its log tells: Android writes the line only where a frame was waiting as the thread stopped, which a tap does
+   * not always leave. One it wrote nothing of is nothing for the recorder to find, so it is made again, at most twice.
+   */
+  const stallItsLogTells = async () => {
+    const before = await skips();
+    for (let tries = 0; tries < 3; tries++) {
+      await tapById('cpu_stall');
+      const end = Date.now() + 4_000;
+      while (Date.now() < end) {
+        if ((await skips()) > before) return;
+        await pause(500);
+      }
+    }
+    throw new Error('Android wrote no "Skipped frames" of three stalls of 1.5 s');
+  };
+
   it('keeps a real crash, with the screen and the log up to it', async () => {
     await open('crash');
     const page = await flying(async () => {
@@ -323,7 +346,7 @@ describe.skipIf(!serial)('the flight recorder', () => {
       await open('cpu');
       const page = await flying(async () => {
         await pause(5_000);
-        await tapById('cpu_stall');
+        await stallItsLogTells();
         await pause(WATCHED_MS);
       });
       console.log(page.reason, JSON.stringify(page.stalls.marks));
