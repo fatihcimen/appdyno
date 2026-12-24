@@ -32,6 +32,7 @@ import { fileURLToPath } from 'node:url';
 import { buildDiskImage } from './build-dmg.mjs';
 import { buildGlassIcon, buildIcns, buildMenuGlyph } from './build-icons.mjs';
 import { download } from './download.mjs';
+import { infoPlist } from './info-plist.mjs';
 import { wholeMain } from '../packages/appdyno/scripts/bundling.mjs';
 
 /** The runtime, as nodejs.org publishes its digest: the long-term release in active support, which asks no newer macOS. */
@@ -186,59 +187,6 @@ function icon() {
 }
 
 /**
- * No Dock icon of its own: a window's process takes one, and gives it up with the window. `folder`: a bundle's name
- * where it is not the app's. macOS shows a bundle by its folder's name where that differs from the name the bundle
- * gives, as one a person renamed: a device's window read "Appdyno Window". A display name localized
- * from one that is the folder's is taken whole, as the system's own apps' are.
- * @param {string} to
- * @param {string} identifier
- * @param {string} executable
- * @param {string} [folder]
- */
-function infoPlist(to, identifier, executable, folder) {
-  if (folder) {
-    mkdirSync(join(to, 'Resources/en.lproj'), { recursive: true });
-    writeFileSync(
-      join(to, 'Resources/en.lproj/InfoPlist.strings'),
-      `CFBundleDisplayName = "${NAME}";\n`,
-    );
-  }
-  const keys = {
-    CFBundleDevelopmentRegion: 'en',
-    CFBundleDisplayName: folder ?? NAME,
-    CFBundleExecutable: executable,
-    CFBundleIconFile: ICON,
-    CFBundleIconName: ICON,
-    CFBundleIdentifier: identifier,
-    CFBundleInfoDictionaryVersion: '6.0',
-    CFBundleName: NAME,
-    CFBundlePackageType: 'APPL',
-    CFBundleShortVersionString: version,
-    CFBundleVersion: version,
-    LSApplicationCategoryType: 'public.app-category.developer-tools',
-    LSMinimumSystemVersion: MIN_MACOS,
-  };
-  const entries = Object.entries(keys).map(
-    ([k, v]) => `  <key>${k}</key>\n  <string>${v}</string>`,
-  );
-  writeFileSync(
-    join(to, 'Info.plist'),
-    `<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-${entries.join('\n')}${folder ? '\n  <key>LSHasLocalizedDisplayName</key>\n  <true/>' : ''}
-  <key>LSUIElement</key>
-  <true/>
-  <key>NSHighResolutionCapable</key>
-  <true/>
-</dict>
-</plist>
-`,
-  );
-}
-
-/**
  * What runs a package: its command line built whole in one file, as the app loads it, and nothing of its types or its
  * library, which no Mac app reads.
  */
@@ -264,8 +212,10 @@ function assemble() {
   for (const d of [macos, helpers, join(resources, 'bin'), join(resources, 'no-tools')])
     mkdirSync(d, { recursive: true });
   mkdirSync(join(resources, 'licenses'));
-  infoPlist(contents, 'dev.appdyno.app', NAME);
-  infoPlist(join(helper, 'Contents'), 'dev.appdyno.window', 'appdyno-viewer', WINDOW);
+  const about = { name: NAME, version, icon: ICON, minMacos: MIN_MACOS };
+  infoPlist(contents, { ...about, identifier: 'dev.appdyno.app', executable: NAME });
+  const window = { identifier: 'dev.appdyno.window', executable: 'appdyno-viewer', folder: WINDOW };
+  infoPlist(join(helper, 'Contents'), { ...about, ...window });
   copyFileSync(join(repo, 'THIRD_PARTY_NOTICES'), join(resources, 'licenses/third-party.txt'));
   copyFileSync(join(repo, 'mac/App/appdyno'), join(resources, 'bin/appdyno'));
   for (const tool of ['xcrun', 'xcodebuild']) {

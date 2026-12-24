@@ -34,3 +34,14 @@ NSUserDefaults *MVAppDefaults(void) {
 NSString *MVDefaultsDomain(void) {
   return testDomain() ?: MVAppDomain;
 }
+
+void MVTakeLanguages(BOOL windowless) {
+  NSString *const key = @"AppleLanguages";
+  NSUserDefaults *mine = NSUserDefaults.standardUserDefaults;
+  NSMutableDictionary *given = [[mine volatileDomainForName:NSArgumentDomain] mutableCopy];
+  id languages = windowless ? @[@"en"] : [mine persistentDomainForName:MVDefaultsDomain()][key];
+  // what the command line says goes before a choice kept, and nothing is written: the next start asks again
+  if ((given[key] && !windowless) || ![languages isKindOfClass:NSArray.class]) return;
+  given[key] = languages;
+  [mine setVolatileDomain:given forName:NSArgumentDomain];
+}

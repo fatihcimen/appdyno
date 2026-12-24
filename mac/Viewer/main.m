@@ -7,6 +7,7 @@
 //   appdyno-viewer --hub [--focus] [--notices-off]   the window of `appdyno hub`, whose stages stand in its room
 //   appdyno-viewer --selftest [fixtures dir]        a test build only, as what follows
 //   appdyno-viewer --encode <h264|hevc> <frames>
+#import "Defaults.h"
 #import "HubParts.h"
 #ifdef MV_SELFTEST
 #import "SelfTest.h"
@@ -344,6 +345,8 @@ int main(__unused int argc, __unused char **argv) {
   @autoreleasepool {
     signal(SIGPIPE, SIG_IGN);
     NSArray<NSString *> *args = NSProcessInfo.processInfo.arguments;
+    BOOL headless = [args containsObject:@"--headless"];
+    MVTakeLanguages(headless);
 #ifdef MV_SELFTEST
     if ([args containsObject:@"--selftest"]) {
       NSUInteger at = [args indexOfObject:@"--selftest"];
@@ -351,7 +354,6 @@ int main(__unused int argc, __unused char **argv) {
     }
     if ([args containsObject:@"--encode"] && argc == 4) return MVEncodeFixture(args[2], args[3].intValue);
 #endif
-    BOOL headless = [args containsObject:@"--headless"];
     MVApp *app = [[MVApp alloc] initWithWindow:!headless];
     gApp = app;
     endOnSignals();
