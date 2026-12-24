@@ -44,12 +44,12 @@ extension Device {
         case let .doubleTap(x, y):
             let waited = animationsOver(x, y)
             try job.stillWaited(before: touch)
-            point(x, y).doubleTap()
+            try send(doubleTapTouches(x: x, y: y)) { point(x, y).doubleTap() }
             return waited
         case let .longPress(x, y, ms):
             let waited = animationsOver(x, y)
             try job.stillWaited(before: touch)
-            point(x, y).press(forDuration: ms / 1000)
+            try press(x, y, ms: ms)
             return waited
         case let .swipe(fromX, fromY, toX, toY, ms):
             let waited = animationsOver(fromX, fromY)
@@ -73,7 +73,7 @@ extension Device {
             let waited = animationsOver(fromX, fromY)
             try job.stillWaited(before: "the touch")
             if fromX == toX, fromY == toY {
-                point(fromX, fromY).press(forDuration: ms / 1000)
+                try press(fromX, fromY, ms: ms)
             } else {
                 try drag(fromX, fromY, toX, toY, ms: ms)
             }
@@ -100,7 +100,8 @@ extension Device {
         }
         let waited = animationsOver(fromX, fromY)
         try job.stillWaited(before: "the gesture")
-        guard try EventShim.gesture(plan.fingers, liftAt: plan.liftAt, orientation: turn) else {
+        let touches = plan.fingers.map { FingerTouch(path: $0, liftAt: plan.liftAt) }
+        guard try EventShim.gesture(touches, orientation: turn) else {
             throw AgentError(
                 "UNSUPPORTED",
                 "XCTest's event synthesizer refused a gesture of \(pointers.count) fingers and \(path.count) samples"
@@ -116,11 +117,26 @@ extension Device {
         )
     }
 
+    /// Touches sent once, with a time limit where the screen stands upright: XCUI's own (`byXCUI`) held a call for as
+    /// long as the app was busy, and the host then ended the runner though the touch had landed.
+    private func send(_ touches: [FingerTouch], byXCUI: () -> Void) throws {
+        let upright = standsUpright(device: XCUIDevice.shared.orientation.rawValue,
+                                    app: appFrame.map { (w: Double($0.width), h: Double($0.height)) },
+                                    pad: UIDevice.current.userInterfaceIdiom == .pad)
+        try touchOnce(upright: upright, synthesized: { try EventShim.gesture(touches, orientation: 1) }, byXCUI: byXCUI)
+    }
+
+    private func press(_ x: Double, _ y: Double, ms: Double) throws {
+        try send([pressTouch(x: x, y: y, ms: ms)]) { point(x, y).press(forDuration: ms / 1000) }
+    }
+
     private func drag(_ fromX: Double, _ fromY: Double, _ toX: Double, _ toY: Double, ms: Double) throws {
-        let distance = hypot(toX - fromX, toY - fromY)
-        let velocity = XCUIGestureVelocity(max(1, distance / max(0.02, ms / 1000)))
-        point(fromX, fromY).press(forDuration: 0.05, thenDragTo: point(toX, toY), withVelocity: velocity,
-                                  thenHoldForDuration: 0)
+        try send([dragTouch(from: (x: fromX, y: fromY), to: (x: toX, y: toY), ms: ms)]) {
+            let distance = hypot(toX - fromX, toY - fromY)
+            let velocity = XCUIGestureVelocity(max(1, distance / max(0.02, ms / 1000)))
+            point(fromX, fromY).press(forDuration: 0.05, thenDragTo: point(toX, toY), withVelocity: velocity,
+                                      thenHoldForDuration: 0)
+        }
     }
 
     /// A key of a hardware keyboard, by XCTest's words for it.
