@@ -90,20 +90,24 @@ describe('evidence of a commit replayed with the same content', () => {
       ['a file renamed', (r) => void r.git('mv', MAIN, 'packages/appdyno/src/other.ts')],
       ['a mode', (r) => chmodSync(join(r.dir, MAIN), 0o755)],
     ];
-    for (const [what, change] of changes) {
-      const r = repoOf({ adb: ADB });
-      const { was } = replay(r);
+    const r = repoOf({ adb: ADB });
+    const { was, head } = replay(r);
+    const refused = (what: string) => {
+      const check = r.run('check');
+      const said = check.stderr.includes(elsewhere(was));
+      expect([what, check.status, said]).toEqual([what, 1, true]);
+    };
+    // each its own branch of one commit on the first, refused with the old commit in git, and then without it
+    for (const [i, [what, change]] of changes.entries()) {
+      r.git('checkout', '-q', '-B', `case-${String(i)}`, head);
       change(r);
       replayed(r);
-      const known = r.run('check');
-      forget(r, was);
-      const gone = r.run('check');
-      for (const check of [known, gone])
-        expect([what, check.status, check.stderr.includes(elsewhere(was))]).toEqual([
-          what,
-          1,
-          true,
-        ]);
+      refused(what);
+    }
+    forget(r, was);
+    for (const [i, [what]] of changes.entries()) {
+      r.git('checkout', '-q', `case-${String(i)}`);
+      refused(`${what}, the old commit gone`);
     }
   });
 
