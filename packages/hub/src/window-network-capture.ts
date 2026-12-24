@@ -224,8 +224,6 @@ export function paneCapture(
   /** How often it is read while the pane shows: faster while a rule holds requests. */
   let every = PROBE_LOOK_MS;
 
-  const ways = () => waysOf(device);
-
   /** What the capture has seen so far, by the op an agent reads it with. */
   const read = async () => {
     const c = captures.read(serial);
@@ -233,7 +231,7 @@ export function paneCapture(
       // stopped elsewhere: the list the pane read stays, as after its own stop, and Start is offered again
       const was = shown;
       shown = undefined;
-      if (was) tell({ capturing: false, was: was.via, ...owned(was), ...(await ways()) });
+      if (was) tell({ capturing: false, was: was.via, ...owned(was), ...(await waysOf(device)) });
       return;
     }
     // a trace has nothing to read until it stops, and a read would refuse
@@ -290,7 +288,7 @@ export function paneCapture(
     looking = undefined;
     const c = captures.read(serial);
     if (!c) {
-      tell({ capturing: false, ...(await ways()) });
+      tell({ capturing: false, ...(await waysOf(device)) });
       return;
     }
     tell({ capturing: c.via, ...owned(c), since: c.since });
@@ -347,13 +345,13 @@ export function paneCapture(
     if (!data || unread) {
       answer(unread ? { ok: false, text: unread } : said);
       if (was && !captures.read(serial))
-        tell({ capturing: false, was: was.via, ...owned(was), ...(await ways()) });
+        tell({ capturing: false, was: was.via, ...owned(was), ...(await waysOf(device)) });
       return data;
     }
     if (!save) answer({ ok: true, text: 'Capture stopped' });
     const entries = numbered(data) as NetworkEntry[];
     await saved?.(data, entries);
-    const able = await ways();
+    const able = await waysOf(device);
     // the next capture began while this one was put away: the pane has that one, which this one's end would hide
     if (captures.read(serial)) return data;
     tell({
