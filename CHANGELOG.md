@@ -63,6 +63,7 @@
 - Edit has **Delete**, Show Sidebar stands before Enter Full Screen, File's **Connect a Phone** has the name of its page, and Help's **Report a Problem…** has one name in every window. Show Sidebar stood alone at the end of View, and a device's window said "Report an Issue…".
 - A run's page offers **Run Again** first after a run that did not pass, and takes the old verdict away while the run goes again. Share was the filled button, and a red FAIL stood beside "Running again…".
 - A run's window is named by its project, as "Shop: Run", opens where you left it, and says Passed, Failed or Undecided in your language. Every one was named "appdyno-artifacts" with a long path, and said PASS or FAIL in Turkish too.
+- A command that fails on the hub's Tools page opens its details, where the reason is. It said "Show Details says why" and left them closed.
 - VoiceOver says that a simulator or an emulator started or shut down. It said that it was connected or unplugged, as a phone is.
 - A rule made of a GET's answer takes GETs alone: from a HAR file, by `capture_network` `mock` `from`, and by the Network window's **Mock This Answer** and pause. It named no method, so a POST to the same address got the GET's answer, and a replay passed on it.
 - `appdyno test --replay-network`, and `mock from=` a HAR file with `unmatched=fail`, give no answer to a body the recording does not have. It got the answer that came last at its address, so a try that was never recorded could succeed. Without `unmatched=fail` it still gets that answer, and `mock` now says so.

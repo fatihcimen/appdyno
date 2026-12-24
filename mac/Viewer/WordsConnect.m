@@ -163,7 +163,7 @@ const MVWordRow MVWordTableConnect[] = {
     {"Show Details", "Ayrıntıları Göster"},
     {"Hide Details", "Ayrıntıları Gizle"},
     {"Getting adb failed.", "adb alınamadı."},
-    {"It failed. Show Details says why.", "Başarısız oldu. Nedeni Ayrıntıları Göster'de."},
+    {"It failed.", "Başarısız oldu."},
     {"Stopped, and what it kept is saved.", "Durduruldu, sakladıkları kaydedildi."},
     {"Measured. Open shows what the app did.", "Ölçüldü. Aç, uygulamanın ne yaptığını gösterir."},
     {"Baseline saved.", "Baseline kaydedildi."},
