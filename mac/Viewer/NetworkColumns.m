@@ -6,26 +6,52 @@
 #import "Window.h"
 #import "Words.h"
 
-/// Each column: the key it sorts by, its name, how wide it starts, may become and may grow, and whether its figures stand
-/// right. The path comes first, with the mark of how the request stands, as a file's name does in a Finder list; what
-/// the window gives or takes back is shared by all, and past their figures' room goes to the path and the host. A host
-/// with its port and a time to the millisecond keep their room beside a request open.
+/// Each column: the key it sorts by, its name, how wide it starts, may become and may grow, whether its figures stand
+/// right, and where it shows. The mark of how a request stands leads, then what tells it apart at a glance: its number,
+/// how it was answered, and where it went, the path with whatever room the others leave.
 static const struct {
   const char *key, *title;
   double wide, least, most;
   BOOL right;
+  MVNetworkColumnShow show;
 } kColumns[] = {
-    {"path", "Path", 260, 110, 10000, NO},
-    {"method", "Method", 62, 46, 80, NO},
-    {"status", "Status", 58, 44, 70, NO},
-    {"host", "Host", 150, 100, 280, NO},
-    {"type", "Type", 58, 40, 80, NO},
-    {"size", "Size", 64, 44, 90, YES},
-    {"ms", "Duration", 72, 52, 100, YES},
-    {"at", "Time", 92, 86, 110, YES},
+    {"mark", "", 22, 22, 22, NO, MVNetworkColumnAlways},
+    {"id", "ID", 40, 36, 90, YES, MVNetworkColumnWide},
+    {"status", "Status", 52, 44, 120, NO, MVNetworkColumnAlways},
+    {"method", "Method", 58, 46, 120, NO, MVNetworkColumnAlways},
+    {"path", "Path", 260, 160, 10000, NO, MVNetworkColumnAlways},
+    {"host", "Host", 150, 100, 400, NO, MVNetworkColumnWide},
+    {"at", "Started", 84, 80, 140, YES, MVNetworkColumnWide},
+    {"ms", "Duration", 72, 52, 140, YES, MVNetworkColumnAlways},
+    {"size", "Size", 64, 44, 140, YES, MVNetworkColumnWide},
+    {"type", "Type", 58, 40, 200, NO, MVNetworkColumnAsked},
 };
 
 enum { kColumnCount = sizeof kColumns / sizeof kColumns[0] };
+
+static NSUInteger indexOf(NSString *key) {
+  for (NSUInteger i = 0; i < kColumnCount; i++)
+    if ([key isEqual:@(kColumns[i].key)]) return i;
+  return 0;
+}
+
+NSArray<NSString *> *MVNetworkColumnKeys(void) {
+  NSMutableArray<NSString *> *keys = [NSMutableArray array];
+  for (NSUInteger i = 0; i < kColumnCount; i++) [keys addObject:@(kColumns[i].key)];
+  return keys;
+}
+
+MVNetworkColumnShow MVNetworkColumnShows(NSString *key) {
+  return kColumns[indexOf(key)].show;
+}
+
+double MVNetworkColumnStart(NSString *key) {
+  return kColumns[indexOf(key)].wide;
+}
+
+BOOL MVNetworkColumnStays(NSString *key) {
+  return [key isEqual:@"mark"] || [key isEqual:@"path"];
+}
 
 /// How much of the ink every other row's ground has, and a host's heading's.
 static const double kStripeAlpha = 0.04, kBandAlpha = 0.08;
@@ -41,7 +67,7 @@ static NSFont *statusFont(BOOL chip) {
 
 /// A cell's words at the text size chosen: an address and a figure are what was sent, never words of the window's own.
 static NSFont *cellFont(NSString *key) {
-  return [@[@"status", @"size", @"ms", @"at"] containsObject:key] ? MVPaneDigits(12, NSFontWeightRegular) : MVPaneFont(12, NSFontWeightRegular);
+  return [@[@"id", @"status", @"size", @"ms", @"at"] containsObject:key] ? MVPaneDigits(12, NSFontWeightRegular) : MVPaneFont(12, NSFontWeightRegular);
 }
 
 /// The room the widest of a column's own words takes in the window's language: cut, "Başarısız" read "Başarı…", its opposite.
@@ -63,7 +89,6 @@ NSString *MVNetworkHostOf(MVRow *row) {
 }
 
 /// Its path, which ends in its file's name, as the pane's list has it, or a count's words where it went to no address.
-/// What it asks is in its address, under the pointer: after the path, a middle cut kept the query's end in sight.
 static NSString *pathOf(MVRow *row) {
   NSURL *url = urlOf(row);
   if (!url.host) return row.title ?: @"";
@@ -72,17 +97,17 @@ static NSString *pathOf(MVRow *row) {
 
 NSString *MVNetworkClock(NSString *at, BOOL brief) {
   static NSISO8601DateFormatter *read;
-  static NSDateFormatter *write, *seconds;
+  static NSDateFormatter *write, *tenths;
   if (!read) {
     read = [NSISO8601DateFormatter new];
     read.formatOptions = NSISO8601DateFormatWithInternetDateTime | NSISO8601DateFormatWithFractionalSeconds;
     write = [NSDateFormatter new];
     write.dateFormat = @"HH:mm:ss.SSS";
-    seconds = [NSDateFormatter new];
-    seconds.dateFormat = @"HH:mm:ss";
+    tenths = [NSDateFormatter new];
+    tenths.dateFormat = @"HH:mm:ss.S";
   }
   NSDate *when = [at isKindOfClass:NSString.class] ? [read dateFromString:at] : nil;
-  return when ? [brief ? seconds : write stringFromDate:when] : @"";
+  return when ? [brief ? tenths : write stringFromDate:when] : @"";
 }
 
 /// The least a column may be at the text size chosen: a status's and a kind's words whole at it, which a width a person
@@ -92,83 +117,6 @@ static double leastOf(NSUInteger i) {
   double words = [key isEqual:@"status"] ? roomOf(@[@"000", MVWord(@"Failed"), MVWord(@"Paused")], statusFont(YES)) + kChipSides : [key isEqual:@"type"] ? roomOf(MVNetworkTypeWords(), cellFont(key))
                                                                                                                                                          : 0;
   return MAX(kColumns[i].least * MVPaneTextScale(), words);
-}
-
-/// The path's room in a narrow list, at the pane's own text size: a path of two or three parts and what tells it apart.
-static const double kPathRoom = 200;
-
-/// As wide as a column is in a narrow list: its longest words whole, and a host cut as it is at its least.
-static double narrowWide(NSTableColumn *column) {
-  NSString *key = column.identifier;
-  if ([key isEqual:@"type"]) return 0;
-  if ([key isEqual:@"path"]) return kPathRoom * MVPaneTextScale();
-  if ([key isEqual:@"at"]) return roomOf(@[@"00:00:00"], cellFont(key));
-  NSArray<NSString *> *words = @{@"method": @[@"DELETE"],
-                                 @"size": @[@"999.9 KB"],
-                                 @"ms": @[@"99.9 s", @"999 ms"]}[key];
-  return MAX(column.minWidth, words ? roomOf(words, cellFont(key)) : 0);
-}
-
-double MVNetworkNarrowWide(NSTableView *table) {
-  double wide = 0, stands = 0;
-  for (NSTableColumn *column in table.tableColumns) {
-    double own = narrowWide(column);
-    if (own > 0) wide += own + table.intercellSpacing.width;
-    if (!column.hidden) stands += column.width + table.intercellSpacing.width;
-  }
-  // and the room its style keeps at each row's ends, which no call names: read off the table as it was last laid out,
-  // its columns filling it
-  return wide + MAX(NSWidth(table.frame) - stands, 0);
-}
-
-void MVNetworkReadyNarrow(NSTableView *table) {
-  for (NSTableColumn *column in table.tableColumns) {
-    double wide = narrowWide(column);
-    if (wide > 0 && wide <= column.width && ![column.identifier isEqual:@"path"]) column.minWidth = wide;
-  }
-  table.columnAutoresizingStyle = NSTableViewReverseSequentialColumnAutoresizingStyle;
-}
-
-void MVNetworkNarrowColumns(NSTableView *table) {
-  for (NSTableColumn *column in table.tableColumns) {
-    double wide = narrowWide(column);
-    if ([column.identifier isEqual:@"at"]) column.minWidth = MIN(column.minWidth, wide);
-    if (wide > 0 && ![column.identifier isEqual:@"path"]) column.width = wide;
-  }
-  [table tableColumnWithIdentifier:@"type"].hidden = YES;
-  // the path has what is left
-  table.columnAutoresizingStyle = NSTableViewFirstColumnOnlyAutoresizingStyle;
-  [table sizeToFit];
-}
-
-NSDictionary<NSString *, NSNumber *> *MVNetworkColumnWidths(NSTableView *table) {
-  NSMutableDictionary<NSString *, NSNumber *> *widths = [NSMutableDictionary dictionary];
-  for (NSTableColumn *column in table.tableColumns) widths[column.identifier] = @(column.width);
-  return widths;
-}
-
-NSDictionary<NSString *, NSNumber *> *MVNetworkGrownWidths(NSDictionary<NSString *, NSNumber *> *widths, double grown) {
-  NSMutableDictionary<NSString *, NSNumber *> *now = [NSMutableDictionary dictionary];
-  for (NSString *key in widths) now[key] = @(widths[key].doubleValue * grown);
-  return now;
-}
-
-void MVNetworkWidenColumns(NSTableView *table, NSDictionary<NSString *, NSNumber *> *widths) {
-  // all the list has now, which the path took as it grew: each other column has its own width back, the path the rest
-  double left = 0;
-  for (NSTableColumn *column in table.tableColumns)
-    if (!column.hidden) left += column.width + table.intercellSpacing.width;
-  [table tableColumnWithIdentifier:@"type"].hidden = NO;
-  NSTableColumn *path = [table tableColumnWithIdentifier:@"path"];
-  for (NSUInteger i = 0; i < kColumnCount; i++) {
-    NSTableColumn *column = [table tableColumnWithIdentifier:@(kColumns[i].key)];
-    column.minWidth = leastOf(i);
-    if (column != path) column.width = widths[column.identifier].doubleValue;
-    if (column != path) left -= column.width + table.intercellSpacing.width;
-  }
-  path.width = MAX(left - table.intercellSpacing.width, path.minWidth);
-  table.columnAutoresizingStyle = NSTableViewUniformColumnAutoresizingStyle;
-  if (left - table.intercellSpacing.width < path.minWidth) [table sizeToFit];
 }
 
 NSString *MVNetworkTypeKey(MVRow *row) {
@@ -283,10 +231,11 @@ void MVNetworkAddColumns(NSTableView *table) {
   for (NSUInteger i = 0; i < kColumnCount; i++) {
     NSString *key = @(kColumns[i].key);
     NSTableColumn *column = [[NSTableColumn alloc] initWithIdentifier:key];
-    column.title = MVWord(@(kColumns[i].title));
+    column.title = kColumns[i].title[0] ? MVWord(@(kColumns[i].title)) : @"";
     column.width = kColumns[i].wide;
-    column.resizingMask = NSTableColumnAutoresizingMask | NSTableColumnUserResizingMask;
-    column.sortDescriptorPrototype = [NSSortDescriptor sortDescriptorWithKey:key ascending:![@[@"size", @"ms"] containsObject:key]];
+    // the path alone follows the list's width: the others stand as wide as a person left them
+    column.resizingMask = [key isEqual:@"mark"] ? NSTableColumnNoResizing : NSTableColumnUserResizingMask | ([key isEqual:@"path"] ? NSTableColumnAutoresizingMask : 0);
+    if (![key isEqual:@"mark"]) column.sortDescriptorPrototype = [NSSortDescriptor sortDescriptorWithKey:key ascending:![@[@"size", @"ms"] containsObject:key]];
     if (kColumns[i].right) column.headerCell.alignment = NSTextAlignmentRight;
     [table addTableColumn:column];
   }
@@ -333,43 +282,70 @@ id MVNetworkSortValue(MVRow *row, NSString *key, NSString *_Nullable told) {
 MVNetworkCell *MVNetworkMakeCell(NSString *key) {
   NSFont *font = cellFont(key);
   NSLineBreakMode cut = [key isEqual:@"path"] || [key isEqual:@"host"] ? NSLineBreakByTruncatingMiddle : NSLineBreakByTruncatingTail;
-  NSTextAlignment alignment = [@[@"size", @"ms", @"at"] containsObject:key] ? NSTextAlignmentRight : NSTextAlignmentLeft;
-  return [[MVNetworkCell alloc] initWithKey:key font:font alignment:alignment cut:cut marked:[key isEqual:@"path"]];
+  NSTextAlignment alignment = kColumns[indexOf(key)].right ? NSTextAlignmentRight : NSTextAlignmentLeft;
+  return [[MVNetworkCell alloc] initWithKey:key font:font alignment:alignment cut:cut marked:[key isEqual:@"mark"]];
 }
 
-void MVNetworkFillCell(MVNetworkCell *cell, NSString *key, MVRow *row, NSString *_Nullable told, BOOL brief) {
+/// What a column says of a request, and whether those are its server's words and not the window's own.
+static NSString *wordsOf(NSString *key, MVRow *row, NSString *_Nullable told, BOOL *theirs) {
   NSDictionary *e = row.entry;
-  NSImage *mark = nil;
-  NSFont *font = cellFont(key);
-  NSString *text = @"";
-  NSColor *ink = MVInkColor(), *hue = nil;
-  BOOL theirs = NO;
-  if ([key isEqual:@"status"]) {
-    hue = MVNetworkStatusHue(e);
-    ink = hue ?: ink;
-    text = row.code ?: @"";
-    if ([e[@"holding"] isKindOfClass:NSDictionary.class]) text = MVWord(@"Paused");
-    else if (!row.code && [e[@"inFlight"] boolValue]) text = @"…";
-    else if (!row.code && [e[@"error"] length]) text = MVWord(@"Failed");
-  } else if ([key isEqual:@"path"]) {
-    text = pathOf(row);
-    mark = row.symbol ? MVSymbol(row.symbol, row.tint ?: MVQuietColor(), 11, NSFontWeightSemibold) : nil;
-  } else if ([key isEqual:@"method"]) text = row.method ?: @"";
-  else if ([key isEqual:@"host"]) text = MVNetworkHostOf(row);
-  else if ([key isEqual:@"type"]) text = MVNetworkTypeOf(e, told, &theirs);
-  else if ([key isEqual:@"size"]) text = [e[@"bytes"] doubleValue] > 0 ? MVNetworkSize([e[@"bytes"] doubleValue]) : @"";
-  else if ([key isEqual:@"ms"]) text = row.ends ?: @"";
-  else text = MVNetworkClock(e[@"at"], brief);
-  if ([key isEqual:@"method"]) ink = MVNetworkMethodInk(row.method);
-  else if (![key isEqual:@"status"] && ![key isEqual:@"path"]) ink = MVQuietColor();
-  if ([key isEqual:@"status"]) font = statusFont(hue != nil);
-  [cell showWords:text ink:ink font:font mark:mark];
+  if ([key isEqual:@"mark"]) return @"";
+  if ([key isEqual:@"id"]) return row.key.length && !row.header ? [@"#" stringByAppendingString:row.key] : @"";
+  if ([key isEqual:@"path"]) return pathOf(row);
+  if ([key isEqual:@"method"]) return row.method ?: @"";
+  if ([key isEqual:@"host"]) return MVNetworkHostOf(row);
+  if ([key isEqual:@"type"]) return MVNetworkTypeOf(e, told, theirs);
+  if ([key isEqual:@"size"]) return [e[@"bytes"] doubleValue] > 0 ? MVNetworkSize([e[@"bytes"] doubleValue]) : @"";
+  if ([key isEqual:@"ms"]) return row.ends ?: @"";
+  if ([key isEqual:@"at"]) return MVNetworkClock(e[@"at"], YES);
+  if (MVNetworkPaused(e)) return MVWord(@"Paused");
+  if (row.code) return row.code;
+  return [e[@"inFlight"] boolValue] ? @"…" : [e[@"error"] length] ? MVWord(@"Failed")
+                                                                  : @"";
+}
+
+void MVNetworkFillCell(MVNetworkCell *cell, NSString *key, MVRow *row, NSString *_Nullable told) {
+  NSDictionary *e = row.entry;
+  BOOL theirs = NO, path = [key isEqual:@"path"], status = [key isEqual:@"status"], mark = [key isEqual:@"mark"];
+  NSString *text = wordsOf(key, row, told, &theirs);
+  NSColor *hue = status ? MVNetworkStatusHue(e) : nil;
+  NSColor *ink = status ? hue ?: MVInkColor() : path                  ? MVInkColor()
+                                            : [key isEqual:@"method"] ? MVNetworkMethodInk(row.method)
+                                                                      : MVQuietColor();
+  [cell showWords:text ink:ink font:status ? statusFont(hue != nil) : cellFont(key) mark:mark && row.symbol ? MVSymbol(row.symbol, row.tint ?: MVQuietColor(), 11 * MVPaneTextScale(), NSFontWeightSemibold) : nil];
   cell.chip = hue && text.length;
   cell.theirs = theirs;
-  if ([key isEqual:@"path"]) cell.aside = row.aside;
-  // all of an address that a column cuts, where the pointer rests, and all of a type its server named
-  NSString *tip = [key isEqual:@"path"] || [key isEqual:@"host"] ? [e[@"url"] description] : [key isEqual:@"at"] && brief ? MVNetworkClock(e[@"at"], NO)
-                                                                                         : theirs                         ? (told ?: [e[@"mime"] description])
-                                                                                                                          : nil;
+  if (path) {
+    cell.aside = row.aside;
+    // what it asked, where nothing that tells it apart is said there
+    NSString *query = row.aside.length ? nil : urlOf(row).query;
+    cell.query = query.length ? [@"?" stringByAppendingString:query] : nil;
+  }
+  // all of an address that a column cuts, where the pointer rests, all of a type its server named, and a time to the
+  // millisecond
+  NSString *tip = path || [key isEqual:@"host"] ? [e[@"url"] description] : [key isEqual:@"at"] ? MVNetworkClock(e[@"at"], NO)
+                                                                        : theirs                ? (told ?: [e[@"mime"] description])
+                                                                                                : nil;
   if (!(tip == cell.toolTip || [tip isEqual:cell.toolTip])) cell.toolTip = tip;
+}
+
+/// How many of a column's longest words are measured: letters are not each as wide, and measuring thousands of rows
+/// would hold the main thread for what a person sees.
+static const NSUInteger kMeasured = 24;
+
+double MVNetworkFitWide(NSTableColumn *column, NSArray<MVRow *> *rows, NSString *_Nullable (^told)(MVRow *row)) {
+  NSString *key = column.identifier;
+  NSMutableSet<NSString *> *all = [NSMutableSet set];
+  for (MVRow *row in rows) {
+    BOOL theirs = NO;
+    NSString *words = row.header ? @"" : wordsOf(key, row, told(row), &theirs);
+    if ([key isEqual:@"path"] && row.aside.length) words = [words stringByAppendingFormat:@"  %@", row.aside];
+    if (words.length) [all addObject:words];
+  }
+  NSArray<NSString *> *longest = [all.allObjects sortedArrayUsingComparator:^NSComparisonResult(NSString *a, NSString *b) {
+    return [@(b.length) compare:@(a.length)];
+  }];
+  BOOL status = [key isEqual:@"status"];
+  double words = roomOf([longest subarrayWithRange:NSMakeRange(0, MIN(longest.count, kMeasured))], status ? statusFont(YES) : cellFont(key)) + (status ? kChipSides : 0);
+  return MIN(MAX(MAX(words, column.headerCell.cellSize.width), column.minWidth), column.maxWidth);
 }

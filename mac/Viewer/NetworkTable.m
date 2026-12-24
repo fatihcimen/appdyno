@@ -12,6 +12,8 @@
 
 /// What a row has above and below its line of text: 22 pt at the pane's own size.
 static const double kRowPad = 7;
+/// Where a person's columns are kept.
+static NSString *const kColumnsKept = @"networkColumns";
 
 static CGFloat rowHigh(void) {
   return MVLineHeight(MVPaneFont(12, NSFontWeightRegular)) + kRowPad;
@@ -44,7 +46,6 @@ static CGFloat rowHigh(void) {
     // two chosen are compared
     _table.allowsMultipleSelection = YES;
     _table.allowsEmptySelection = YES;
-    _table.allowsColumnReordering = NO;
     // a host's row scrolls with its requests: one that floated over the first of them would hide it from a click
     _table.floatsGroupRows = NO;
     _table.columnAutoresizingStyle = NSTableViewUniformColumnAutoresizingStyle;
@@ -53,11 +54,6 @@ static CGFloat rowHigh(void) {
     MVNetworkAddColumns(_table);
     // as each began, the newest last
     _table.sortDescriptors = @[[NSSortDescriptor sortDescriptorWithKey:@"at" ascending:YES]];
-    // a person's widths and order of sorting stand for the next window; a test's run keeps none
-    if (!MVDefaultsAreATest() && !MVPlaceIsBehind()) {
-      _table.autosaveName = @"networkRequests";
-      _table.autosaveTableColumns = YES;
-    }
     _table.dataSource = self;
     _table.delegate = self;
     _table.target = self;
@@ -68,6 +64,16 @@ static CGFloat rowHigh(void) {
     };
     self.documentView = _table;
     _widths = [[MVNetworkWidths alloc] initWithTable:_table];
+    // a person's columns, widths and order of sorting stand for the next window; a test's run keeps none
+    if (!MVDefaultsAreATest() && !MVPlaceIsBehind()) {
+      NSDictionary *kept = [MVDefaults() dictionaryForKey:kColumnsKept];
+      if (kept) _widths.chosen = kept;
+      MVNetworkWidths *widths = _widths;
+      __weak MVNetworkWidths *weakly = widths;
+      widths.onChoose = ^{
+        [MVDefaults() setObject:weakly.chosen forKey:kColumnsKept];
+      };
+    }
     self.hasVerticalScroller = YES;
     // where even the path is at its least, the columns past the window's edge are scrolled to
     self.hasHorizontalScroller = YES;
@@ -83,22 +89,11 @@ static CGFloat rowHigh(void) {
   [_widths takeTextSizeAt:NSWidth(self.frame) rowHeight:rowHigh()];
 }
 
-/// The columns as the list's width has room for them; where that turns, each time is told anew, in a narrow list to the
-/// second.
+/// The columns as the list's width has room for them.
 - (void)setFrameSize:(NSSize)size {
   // set first as the scroll view is made, before it has a table
   if (!_widths) return [super setFrameSize:size];
-  if ([_widths wide:size.width set:^{ [super setFrameSize:size]; }]) [self refill:@"at"];
-}
-
-/// A column's cells filled again in the rows the table holds; the rest are filled as they come into sight.
-- (void)refill:(NSString *)key {
-  NSInteger column = [_table columnWithIdentifier:key];
-  [_table enumerateAvailableRowViewsUsingBlock:^(NSTableRowView *view, NSInteger at) {
-    if (at < 0 || (NSUInteger)at >= self->_shown.count || self->_shown[(NSUInteger)at].header || column >= view.numberOfColumns) return;
-    MVNetworkCell *cell = [view viewAtColumn:column];
-    if ([cell isKindOfClass:MVNetworkCell.class]) [self fill:cell key:key row:self->_shown[(NSUInteger)at]];
-  }];
+  [_widths wide:size.width set:^{ [super setFrameSize:size]; }];
 }
 
 - (NSArray<MVRow *> *)rows {
@@ -112,6 +107,7 @@ static CGFloat rowHigh(void) {
 - (void)setByHost:(BOOL)byHost {
   if (byHost == _byHost) return;
   _byHost = byHost;
+  _widths.grouped = byHost;
   self.rows = _requests;
   [self showSelected];
 }
@@ -256,6 +252,7 @@ static CGFloat rowHigh(void) {
 - (void)tableView:(NSTableView *)table sortDescriptorsDidChange:(NSArray<NSSortDescriptor *> *)old {
   self.rows = _requests;
   [self showSelected];
+  [_widths moved];
 }
 
 - (NSString *)sortKey {
@@ -303,7 +300,7 @@ static CGFloat rowHigh(void) {
 
 /// A row's cell in a column, as it stands now.
 - (void)fill:(MVNetworkCell *)cell key:(NSString *)key row:(MVRow *)row {
-  MVNetworkFillCell(cell, key, row, _types[MVNetworkTypeKey(row)], _widths.narrow);
+  MVNetworkFillCell(cell, key, row, _types[MVNetworkTypeKey(row)]);
 }
 
 - (NSTableRowView *)tableView:(NSTableView *)table rowViewForRow:(NSInteger)at {
@@ -319,6 +316,26 @@ static CGFloat rowHigh(void) {
 - (void)label:(NSTableRowView *)view row:(MVRow *)row {
   view.accessibilityLabel = row.says ?: row.title;
   if (self.rowActions && !row.header) view.accessibilityCustomActions = self.rowActions(row);
+}
+
+/// The mark leads the row wherever a person moves the others.
+- (BOOL)tableView:(NSTableView *)table shouldReorderColumn:(NSInteger)from toColumn:(NSInteger)to {
+  return from > 0 && to != 0;
+}
+
+- (void)tableViewColumnDidMove:(NSNotification *)note {
+  [_widths moved];
+}
+
+- (void)tableViewColumnDidResize:(NSNotification *)note {
+  [_widths resized:note.userInfo[@"NSTableColumn"]];
+}
+
+/// A double click on a column's edge: as wide as its widest words.
+- (CGFloat)tableView:(NSTableView *)table sizeToFitWidthOfColumn:(NSInteger)at {
+  return MVNetworkFitWide(table.tableColumns[(NSUInteger)at], _shown, ^NSString *(MVRow *row) {
+    return self->_types[MVNetworkTypeKey(row)];
+  });
 }
 
 - (void)tableViewSelectionDidChange:(NSNotification *)note {
@@ -412,6 +429,14 @@ static CGFloat rowHigh(void) {
 - (nullable NSString *)clickedKey {
   NSInteger at = _table.clickedRow;
   return at >= 0 && at < (NSInteger)_shown.count && !_shown[(NSUInteger)at].header ? _shown[(NSUInteger)at].key : nil;
+}
+
+- (double)leastWide {
+  return _widths.least;
+}
+
+- (NSMenu *)columnMenu {
+  return _widths.menu;
 }
 
 - (NSTableView *)tableView {

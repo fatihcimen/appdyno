@@ -2,6 +2,7 @@
 // as the list is read again; the latest 200 a capture tells are read again as each comes, and a HAR's thousands scroll,
 // each in a time a person does not wait through, by the few rows that stand in sight.
 #import "NetworkPane.h"
+#import "NetworkWidths.h"
 #import "Place.h"
 #import "SelfTest.h"
 #import "Words.h"
@@ -41,12 +42,17 @@ static NSDictionary *asked(NSInteger number, NSString *method, NSString *path, N
            @"ms": @(number * 10)};
 }
 
+/// What tells one request from another in a row: read by the columns' keys, as a person may move them.
+static NSArray<NSString *> *told(void) {
+  return @[@"path", @"method", @"status", @"host"];
+}
+
 /// The path, method, status and host each row shows as it is drawn, a row a line.
 static NSString *drawn(NSTableView *table) {
   NSMutableArray<NSString *> *rows = [NSMutableArray array];
   for (NSInteger at = 0; at < table.numberOfRows; at++) {
     NSMutableArray<NSString *> *words = [NSMutableArray array];
-    for (NSInteger c = 0; c < 4; c++) [words addObject:((MVNetworkCell *)[table viewAtColumn:c row:at makeIfNecessary:YES]).words ?: @""];
+    for (NSString *key in told()) [words addObject:((MVNetworkCell *)[table viewAtColumn:[table columnWithIdentifier:key] row:at makeIfNecessary:YES]).words ?: @""];
     [rows addObject:[words componentsJoinedByString:@"|"]];
   }
   return [rows componentsJoinedByString:@" ; "];
@@ -60,7 +66,7 @@ static NSArray<NSString *> *heldWrong(NSTableView *table, NSString * (^want)(NSI
   [table enumerateAvailableRowViewsUsingBlock:^(NSTableRowView *view, NSInteger at) {
     count++;
     NSMutableArray<NSString *> *words = [NSMutableArray array];
-    for (NSInteger c = 0; c < 4 && c < view.numberOfColumns; c++) [words addObject:((MVNetworkCell *)[view viewAtColumn:c]).words ?: @""];
+    for (NSString *key in told()) [words addObject:((MVNetworkCell *)[view viewAtColumn:[table columnWithIdentifier:key]]).words ?: @""];
     NSString *line = [words componentsJoinedByString:@"|"];
     if (![line isEqual:want(at)]) [wrong addObject:[NSString stringWithFormat:@"%ld: %@", (long)at, line]];
   }];
@@ -133,7 +139,7 @@ static BOOL rereads(MVNetworkPane *pane, double *mean, double *slowest) {
   }
   *mean = all / 60;
   BOOL follows = NSIntersectsRect(table.visibleRect, [table rectOfRow:table.numberOfRows - 1]);
-  NSString *newest = ((MVNetworkCell *)[table viewAtColumn:0 row:table.numberOfRows - 1 makeIfNecessary:NO]).words;
+  NSString *newest = ((MVNetworkCell *)[table viewAtColumn:[table columnWithIdentifier:@"path"] row:table.numberOfRows - 1 makeIfNecessary:NO]).words;
   return follows && [newest isEqual:@"/v1/items/259"];
 }
 
@@ -148,11 +154,15 @@ static void checkKinds(MVNetworkPane *pane) {
   [list setType:named ofKey:@"2"];
   [pane.home layoutIfNeeded];
   [pane.home displayIfNeeded];
+  // the type shows once a person asks for its column
+  MVNetworkWidths *widths = [list valueForKey:@"_widths"];
+  [widths turn:@"type"];
   NSInteger column = [table columnWithIdentifier:@"type"];
   NSArray *keys = [list.rows valueForKey:@"key"];
   MVNetworkCell *playlist = [table viewAtColumn:column row:(NSInteger)[keys indexOfObject:@"1"] makeIfNecessary:YES];
   MVNetworkCell *theirs = [table viewAtColumn:column row:(NSInteger)[keys indexOfObject:@"2"] makeIfNecessary:YES];
   MVCheck(@"rows: a playlist is m3u8 once its headers come, as its address said, its own word; the last part of a type its server named is the server's, cut as an address is, all of it under the pointer", [playlist.words isEqual:@"m3u8"] && !playlist.theirs && !playlist.cut && theirs.theirs && !theirs.cut && theirs.needs > NSWidth(theirs.bounds) && [theirs.toolTip isEqual:named], [NSString stringWithFormat:@"%@ | %@ in %.0f of %.0f, under the pointer %@", playlist.words, theirs.words, NSWidth(theirs.bounds), theirs.needs, theirs.toolTip]);
+  [widths turn:@"type"];
 }
 
 void MVCheckNetworkTable(MVWindow *window, MVNetworkPane *pane) {

@@ -100,6 +100,8 @@ NSString *MVNetworkRuleSentence(NSDictionary *rule);
 @property(nonatomic, readonly, nullable) NSImage *mark;
 /// What stands after its words in quiet ink, whole while they have the room, and in no more than its part where not.
 @property(nonatomic, copy, nullable) NSString *aside;
+/// What a request asked, right after its path in quiet ink, in no more room than the path leaves it.
+@property(nonatomic, copy, nullable) NSString *query;
 /// Words its server sent where the window's own stand, which the column may cut as it cuts an address.
 @property(nonatomic) BOOL theirs;
 /// Its words on a small ground of their own hue, for a status that is more than a figure; an outline on a row chosen.
@@ -135,6 +137,9 @@ NSString *MVNetworkRuleSentence(NSDictionary *rule);
 @property(nonatomic, readonly) NSArray<NSString *> *selectedKeys;
 - (void)selectKeys:(NSArray<NSString *> *)keys;
 @property(nonatomic, readonly) NSTableView *tableView;
+/// The least a narrow list takes with every column of it in sight; and the menu of its columns' names.
+@property(nonatomic, readonly) double leastWide;
+@property(nonatomic, readonly) NSMenu *columnMenu;
 /// The column the rows are sorted by, by its key: `at` as each began, `host`, `status` and the rest.
 @property(nonatomic, readonly) NSString *sortKey;
 - (void)sortBy:(NSString *)key;
