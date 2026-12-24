@@ -119,12 +119,12 @@ void MVCheckHubBar(void) {
   [room useToolbar];
   NSSplitViewItem *inspector = ((NSSplitViewController *)window.contentViewController).splitViewItems[2];
   NSString *folder = NSProcessInfo.processInfo.environment[@"APPDYNO_BAR_LOOK"];
-  NSMutableArray<NSString *> *astray = [NSMutableArray array], *lost = [NSMutableArray array], *said = [NSMutableArray array];
+  NSMutableArray<NSString *> *astray = [NSMutableArray array], *lost = [NSMutableArray array], *said = [NSMutableArray array], *cut = [NSMutableArray array];
   for (NSNumber *turkish in @[@NO, @YES]) {
     MVTestTurkish(turkish.boolValue);
     for (NSString *state in @[@"phone", @"agent", @"pair"]) {
       pose(room, state);
-      for (NSNumber *wide in @[@788, @1108, @1240, @1600])
+      for (NSNumber *wide in @[@788, @1108, @1240, @1280, @1600])
         for (NSNumber *folded in @[@YES, @NO]) {
           inspector.collapsed = YES;
           [window setContentSize:NSMakeSize(wide.doubleValue, 820)];
@@ -149,6 +149,9 @@ void MVCheckHubBar(void) {
             if (!at[name] && !(tight && [room.bar.groups[@"capture"] containsObject:name])) [line addObject:name];
           if (line.count) [lost addObject:[NSString stringWithFormat:@"%@: %@", when, [line componentsJoinedByString:@" "]]];
           NSRect capsule = at[@"status"].rectValue;
+          NSTextField *words = [room.bar.capsule valueForKey:@"_words"];
+          double shown = NSWidth([words alignmentRectForFrame:words.frame]), takes = words.intrinsicContentSize.width;
+          if (shown < takes - 0.1) [cut addObject:[NSString stringWithFormat:@"%@: “%@” has %.1f of %.1f", when, words.stringValue, shown, takes]];
           [said addObject:[NSString stringWithFormat:@"%@: the room %.0f to %.0f, “%@” %.0f to %.0f", when, NSMinX(over), NSMaxX(over), room.bar.capsule.words, NSMinX(capsule), NSMaxX(capsule)]];
           if (folder.length) MVWriteWindow(window, [folder stringByAppendingPathComponent:[[@"bar-" stringByAppendingString:[when stringByReplacingOccurrencesOfString:@" " withString:@"-"]] stringByAppendingString:@".png"]]);
         }
@@ -157,6 +160,7 @@ void MVCheckHubBar(void) {
   MVTestTurkish(NO);
   MVCheck(@"toolbar: in the hub, what acts on the device stands over it, and over the Inspector only its switch, at each width its columns come and go", !astray.count, [astray.count ? astray : said componentsJoinedByString:@"; "]);
   MVCheck(@"toolbar: there every control is in reach at each of those widths, with a phone's rate, an agent's name or a pair in the capsule, but for Capture beside the last two in the narrowest room", !lost.count, [lost componentsJoinedByString:@"; "]);
+  MVCheck(@"toolbar: and what the capsule says there is whole, in the room Capture leaves where it goes", !cut.count, [cut componentsJoinedByString:@"; "]);
   MVTapEmits(nil);
   [room leave];
   [window orderOut:nil];

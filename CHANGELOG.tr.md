@@ -6,6 +6,9 @@
 
 ### Düzeltilenler
 
+- Hub'ın araç çubuğundaki kapsülün sözü her genişlikte bütün okunur: Yakalama düğmeleri » arkasına geçince yerlerini söz alır, uzun söz de kesilmeden önce kısa söylenir. "Yalnızca burada", yanında boş yer varken üç noktayla bitiyordu.
+- **Yapay Zekâ İstemcileri**, düzenlenemeyen ayar dosyasının adını verir ve dosya düzeltilince Appdyno'nun eklenebileceğini söyler. Yalnızca dosyadaki hatayı söylüyordu; oysa her istemci dosyasını başka bir gizli klasörde tutar.
+- **Ayarlar** › **Figma** bir reddi bir kez söyler. Aynı söz altında bir de Figma'nın son yanıtı olarak duruyordu.
 - `capture_network` `mock` `from`, HAR dosyasındaki bir isteği yanıttan kopyalanan, gizli değeri ••• olarak görünen adresiyle de buluyor. Önceden noktaları dosyanın kendisinde arıyor ve uyan istek olmadığını söylüyordu.
 - Ağ penceresindeki **Düzenle ve Yinele**, içinde gizli değer olan bir isteği düzenlendikten sonra da gönderebiliyor: **Gerçek Değerleri Göster** artık düzenleyicinin içinde. Önceden ret iletisi düzenleyicide olmayan bu düğmeye yönlendiriyor, düğme **Diğer** menüsünden açıldığında da sonraki her deneme reddediliyordu. Düzenleyici, klavye adres alanındayken açılıyor; Esc ile kapanıyor.
 - Bir isteği kartından gönderen, başarısız kılan ya da yineleyen düğmeler dar bir kartta Türkçe olarak da bütün görünüyor. Önceden sonuncusu pencerenin kenarından 54 puntoya kadar taşıyordu.

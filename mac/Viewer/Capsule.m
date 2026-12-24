@@ -200,7 +200,7 @@ static NSString *roomOf(NSString *words) {
       _end = [_row.trailingAnchor constraintLessThanOrEqualToAnchor:self.trailingAnchor
                                                            constant:-kInset],
     ]];
-    _most = kWidest;
+    _most = CGFLOAT_MAX;
     _whole = _brief = @"";
     _bar = [CALayer layer];
     _bar.anchorPoint = CGPointZero;
@@ -209,22 +209,27 @@ static NSString *roomOf(NSString *words) {
   return self;
 }
 
-/// The room words take in it, whatever their numbers read, and no more than a bar can spare.
+/// The room words take in it, whatever their numbers read.
 - (double)wideFor:(NSString *)words {
   _measure.stringValue = roomOf(words);
-  return MIN(kMark + 2 + _row.spacing + ceil(_measure.intrinsicContentSize.width) + 2 * kInset, kWidest);
+  return kMark + 2 + _row.spacing + ceil(_measure.intrinsicContentSize.width) + 2 * kInset;
 }
 
+/// No more than a bar can spare a note, whose end is cut.
 - (NSSize)intrinsicContentSize {
-  return NSMakeSize(_needs <= _most ? _needs : _words.hidden ? MVCapsuleLeast
-                                                             : MIN(_briefNeeds, MAX(_most, _least)),
-                    kHigh);
+  double stands = _needs <= _most ? _needs : MIN(_briefNeeds, MAX(_most, _least));
+  return NSMakeSize(_words.hidden ? MVCapsuleLeast : MIN(stands, kWidest), kHigh);
 }
 
 - (void)setMost:(double)most {
-  most = MIN(most, kWidest);
   if (most == _most) return;
   _most = most;
+  [self fitWords];
+}
+
+- (void)setLeast:(double)least {
+  if (least == _least) return;
+  _least = least;
   [self fitWords];
 }
 

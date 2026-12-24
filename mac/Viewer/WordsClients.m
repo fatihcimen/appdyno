@@ -16,6 +16,7 @@ const MVWordRow MVWordTableClients[] = {
     {"Added, restart it", "Eklendi, yeniden başlatın"},
     {"Not added", "Eklenmedi"},
     {"Its settings file cannot be edited", "Ayar dosyası düzenlenemiyor"},
+    {"Correct %@, and Appdyno can be added here.", "%@ dosyasını düzeltin; Appdyno sonra buradan eklenebilir."},
     // why it cannot, as the parent read the file: what the reader of its JSON or TOML said of a line stays as it said it
     {"not JSON: %@", "JSON değil: %@"},
     {"not a JSON object", "JSON nesnesi değil"},

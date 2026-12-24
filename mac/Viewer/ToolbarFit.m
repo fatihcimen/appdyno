@@ -7,6 +7,9 @@
 // a title is as wide as its words, up to the room the bar leaves before the capsule at its widest; it has 150 points
 // wherever that room is less, narrow enough that what the capsule says while a measure runs folds no control away
 static const double kTitleWidest = 150, kTitleGap = 12, kControlWide = 36, kBarGaps = 48;
+// the least the capsule's words keep over the hub's column, where Capture goes into the overflow before them; and what the
+// overflow's button takes there
+static const double kHubSays = 124, kHubOverflow = 36;
 
 // over a device in a window of its own narrower than `kNarrow`, where a bar's items no longer all fit: where the title
 // starts, past the window's buttons; what the overflow's button, the Inspector's and Capture take; the room beside each
@@ -61,7 +64,7 @@ static const double kNarrow = 720, kTitleStarts = 101, kOverflowTakes = 48, kSwi
 - (void)fitTitle {
   if (_over && _over < kNarrow) return [self fitNarrow];
   if (_over) {
-    self.capsule.most = MVCapsuleWidest;
+    self.capsule.most = CGFLOAT_MAX;
     [self keepName:YES];
   }
   CGFloat needs = self.nameNeeds;
@@ -102,6 +105,7 @@ static const double kNarrow = 720, kTitleStarts = 101, kOverflowTakes = 48, kSwi
     if ([item isKindOfClass:NSToolbarItemGroup.class]) room -= ((NSToolbarItemGroup *)item).subitems.count * kControlWide;
     else if ([self.singles containsObject:item.itemIdentifier]) room -= kControlWide;
   self.capsule.most = MAX(room, 0);
+  self.capsule.least = MAX(room + _groups[@"capture"].count * kControlWide - kHubOverflow, kHubSays);
 }
 
 @end
