@@ -30,8 +30,14 @@ static NSString *const kTagWords[][2] = {{@"differs", @"Differs: %@"}, {@"missin
 
 /// A kind's colour, beside its symbol and its words.
 static NSColor *inkOf(NSString *kind) {
-  return [kind isEqual:@"missing"] ? MVRed() : [kind isEqual:@"differs"] ? MVOrange()
-                                                                         : MVAccent();
+  NSColor *color = [kind isEqual:@"missing"] ? MVRed() : [kind isEqual:@"differs"] ? MVOrange()
+                                                                                   : MVAccent();
+  // the dark look's in either: it stands on a tag that is dark in both, where the light look's own inks were 1.7:1
+  __block NSColor *ink = color;
+  [[NSAppearance appearanceNamed:NSAppearanceNameDarkAqua] performAsCurrentDrawingAppearance:^{
+    ink = [NSColor colorWithCGColor:color.CGColor] ?: color;
+  }];
+  return ink;
 }
 
 /// How far in from the screen's sides a tag at `y` stands, for the screen's rounded corners not to cut it.
@@ -189,11 +195,16 @@ static NSString *tagOf(NSDictionary *row) {
     NSDictionary *place = [row isKindOfClass:NSDictionary.class] ? MVDesignPlaceOf(row) : nil;
     if (!place) continue;
     NSString *kind = [row[@"kind"] description] ?: @"";
-    NSColor *ink = MVColorIn(screen, inkOf(kind));
+    NSColor *ink = inkOf(kind);
     CALayer *box = [CALayer layer];
     box.borderWidth = kOutline;
     box.cornerRadius = 3;
     box.borderColor = ink.CGColor;
+    // a dark edge of its own, for a screen as light as the ink
+    box.shadowColor = NSColor.blackColor.CGColor;
+    box.shadowOpacity = 0.7F;
+    box.shadowRadius = 1;
+    box.shadowOffset = CGSizeZero;
     // the tag stands dark whatever the picture, its words white and its symbol in the kind's colour
     CALayer *tag = [CALayer layer];
     tag.backgroundColor = [NSColor colorWithWhite:0 alpha:0.78].CGColor;

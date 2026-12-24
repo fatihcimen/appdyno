@@ -40,6 +40,35 @@ static BOOL outlinesSay(MVDesignShow *show) {
   return YES;
 }
 
+/// A colour's light, by which WCAG weighs two.
+static double lightOf(NSColor *color) {
+  NSColor *rgb = [color colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
+  double parts[] = {rgb.redComponent, rgb.greenComponent, rgb.blueComponent}, light = 0;
+  const double weighs[] = {0.2126, 0.7152, 0.0722};
+  for (int i = 0; i < 3; i++) light += weighs[i] * (parts[i] <= 0.04045 ? parts[i] / 12.92 : pow((parts[i] + 0.055) / 1.055, 2.4));
+  return light;
+}
+
+/// How far the worst mark's ink stands from its tag's ground over a white screen, in a window of this look: 3 is the
+/// least for a mark. 0 where an outline has no dark edge of its own to stand by on a white screen.
+static double marksStand(MVWindow *window, NSAppearanceName look) {
+  NSAppearance *was = window.nsWindow.appearance;
+  window.nsWindow.appearance = [NSAppearance appearanceNamed:look];
+  MVDesignShow *show = window.designShow;
+  [window.inspector.design show:MVDesignSaid(0, nil)];
+  NSArray<CALayer *> *layers = show.picture.superlayer.sublayers.lastObject.sublayers;
+  double worst = layers.count ? 21 : 0;
+  for (NSUInteger i = 1; i < layers.count; i += 2) {
+    CALayer *box = layers[i - 1];
+    if (!box.shadowColor || lightOf([NSColor colorWithCGColor:box.shadowColor]) > 0 || box.shadowOpacity < 0.69 || box.shadowRadius <= 0) worst = 0;
+    double ground = lightOf([NSColor colorWithSRGBRed:1 - CGColorGetAlpha(layers[i].backgroundColor) green:1 - CGColorGetAlpha(layers[i].backgroundColor) blue:1 - CGColorGetAlpha(layers[i].backgroundColor) alpha:1]);
+    double ink = lightOf([NSColor colorWithCGColor:box.borderColor]);
+    worst = MIN(worst, (MAX(ink, ground) + 0.05) / (MIN(ink, ground) + 0.05));
+  }
+  window.nsWindow.appearance = was;
+  return worst;
+}
+
 /// No tag covers another outline, and each stands inside the screen's rounded corners.
 static BOOL tagsClear(MVDesignShow *show) {
   CALayer *outlines = show.picture.superlayer.sublayers.lastObject, *screen = show.picture.superlayer.superlayer;
@@ -67,6 +96,12 @@ void MVCheckDesignBar(MVWindow *window) {
   MVCheck(@"design bar: the frame's picture is read off the main thread, and stands ready", show.picture.contents != nil, nil);
   MVCheck(@"design bar: Overlay outlines only what differs, each with its kind's symbol and words", show.mode == MVDesignOverlay && outlinesSay(show) && show.picture.hidden, nil);
   MVCheck(@"design bar: no tag covers another outline, and none is cut by the screen's rounded corners", tagsClear(show), nil);
+  double light = marksStand(window, NSAppearanceNameAqua), dark = marksStand(window, NSAppearanceNameDarkAqua);
+  MVCheck(@"design bar: each mark stands off its tag, and each outline off a white screen, in the light look as in the dark", light >= 3 && dark >= 3, [NSString stringWithFormat:@"light %.2f, dark %.2f", light, dark]);
+  [pane show:MVDesignSaid(0, MVDesignPicture())];
+  MVPumpUntil(2, ^BOOL {
+    return show.picture.contents != nil;
+  });
   clickMode(window, show, MVDesignOnion);
   MVCheck(@"design bar: Onion Skin lays the frame's picture over the screen, as clear as the slider says", show.mode == MVDesignOnion && !show.picture.hidden && fabs(show.picture.opacity - show.opacity.doubleValue) < 0.01 && show.opacity.enabled, @(show.mode).stringValue);
   NSSlider *slider = show.opacity;

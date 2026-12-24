@@ -6,6 +6,7 @@
 
 ### Düzeltilenler
 
+- Tasarım etiketlerindeki işaretler açık görünümde artık okunuyor: iki görünümde de koyu görünümün renkleri kullanılıyor ve her çerçevenin koyu bir kenarı var. Önceden açık görünümde koyu etiketin üstünde 1,7:1, koyu görünümde ise sarı çerçeve beyaz ekranın üstünde 1,7:1 karşıtlıktaydı.
 - Uygulamalar panelinde bir uygulama artık kendi satırından açılıyor, kapatılıyor ve kaldırılıyor: satırın menüsünden, çift tıklayarak ya da Return ile. Önceden bunu yalnızca alttaki üç düğme yapıyordu, satırın menüsünde ise tek başına **Kopyala** vardı.
 - Uygulamalar panelinde bir uygulamaya yapılan iş artık **Kur…** düğmesinin altında, kurulum sonucunun yerinde ve onun işaretiyle söyleniyor; açılır açılmaz kapanan uygulama uyarı işareti alıyor. Önceden ikisini de düğmelerin üstündeki soluk satır aynı biçimde söylüyordu.
 - Performans paneli **Gösterge Panelini Aç** düğmesini artık açılacak bir sonuç olunca gösteriyor. Önceden "Henüz sonuç yok." yazısının üstünde panelin en belirgin düğmesiydi.
