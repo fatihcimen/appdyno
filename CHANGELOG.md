@@ -28,6 +28,7 @@
 - **Failed** with words in the filter finds the failures from the start of a long capture too. It looked for them among the latest 200 requests with those words, and could say "No matching requests."
 - The Network window says how many requests match only where the whole capture was counted, else "At least 4 of 3,000 match". It gave the count of the latest 200 as the whole capture's.
 - A search in the Network window says "No matching requests." only after it looked, and says what it did not look in: headers and bodies while the capture runs, or a HAR file that could not be read. It said that a file it could not read had been searched.
+- A request on a simulator whose app gave up while a rule held or paced its answer is listed as failed, with the app's own reason. It stood as in flight for as long as the app ran.
 - `appdyno run-flow test` exits 1 when the run's verdict is FAIL, as `appdyno test` does. It exited 0, so a script went on past failed flows.
 - A test run takes the reports of the run before it out of its folder as it begins: the verdict, JUnit, the page, the pull request's text and the audits. A run stopped midway left yesterday's PASS there, for a CI job to upload as its own.
 - A flow step that looks for a `text`, `id`, `role`, `contains`, `has` or a request's address left empty by a value, as by a CI secret that is not set, now fails and names the value. The step passed on anything: `assert id=title text="${NAME}"` on any title.

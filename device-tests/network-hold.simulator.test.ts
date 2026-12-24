@@ -164,6 +164,24 @@ describe.skipIf(!udid)('a hold on a simulator', () => {
     }
   }, 600_000);
 
+  it('ends the line of a request whose app gave up while its answer was held', async () => {
+    for (let go = 1; go <= REPEATS; go++) {
+      await ok('capture_network', { action: 'start', via: 'probe', bodies: true });
+      await ok('capture_network', { action: 'mock', rules: [`${web.at}/given-up* hold=answer`] });
+      await typed(`http://${web.at}/given-up/${go}`);
+      // a session of the app's own that waits two seconds
+      await ok('tap_screen', { selector: { id: 'config' } });
+      await heldId();
+      const s = await said();
+      const read = (await ok('capture_network', { action: 'read', contains: '/given-up' })).text;
+      out(`given up ${go}: ${s}: ${read}`);
+      expect(s).toMatch(/^failed: The request timed out/);
+      expect(read).toContain(`/given-up/${go}`);
+      expect(read).not.toContain('in flight');
+      await ok('capture_network', { action: 'stop' });
+    }
+  }, 600_000);
+
   it('lets a request go as it was once its time runs out, and says so', async () => {
     for (let go = 1; go <= REPEATS; go++) {
       await ok('capture_network', { action: 'start', via: 'probe', bodies: true });
