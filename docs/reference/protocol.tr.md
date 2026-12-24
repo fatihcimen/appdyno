@@ -425,10 +425,9 @@ Viewer bunların hepsini ajanla, aralarında host olmadan, kendisi konuşur; bu 
 **Geri basınç**: en çok üç kare bekler. Soket doluyken bir kare atılır ve bir sonraki keyframe'e kadar her kare de;
 o keyframe istenir: görüntü bir an donar ve asla yanlış olmaz.
 
-**Hareketsiz bir ekranın keyframe'i**, `stream.sync` ile ya da bir kare atılınca istendiğinde, yeni bir kodlayıcının ilk
-karesidir. İstek, kodlayıcıya verilen bir sonraki kareyi işaretler; hareketsiz ekran ise ona kare vermez: 300 ms boyunca
-kare gelmezse ajan yeni bir kodlayıcı başlatır. Keyframe bir emulator'da 445-489 ms sonra gelir; önceden 5 s içinde
-gelmiyordu.
+**Hareketsiz bir ekranın keyframe'i**, `stream.sync` ile ya da bir kare atılınca istendiğinde, yeni bir kodlayıcının ilk karesidir.
+İstek, kodlayıcıya verilen sonraki kareyi işaretler; hareketsiz ekran ona kare vermez: 300 ms boyunca kare gelmezse ajan yeni bir
+kodlayıcı başlatır ve keyframe bir emulator'da 445-489 ms sonra gelir; önceden 5 s içinde gelmiyordu.
 
 Bir emulator'ın konuk kodlayıcısı bunun gibi çalışır ve saniyelerce geride kalır: bkz. [mirror.md](mirror.tr.md).
 
