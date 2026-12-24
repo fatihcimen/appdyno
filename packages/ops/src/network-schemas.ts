@@ -49,12 +49,21 @@ export const NetworkIn = z
     edit: z
       .array(z.string())
       .optional()
-      .describe('method= url= path= query= body= status= fail= Name: value a.b=value'),
+      .describe(
+        'release, send: what to change: method= url= path= query= body= status= fail= Name: value a.b=value',
+      ),
     timeoutMs: z.number().int().min(0).max(60_000).optional(),
     absent: z.boolean().optional(),
     count: z.number().int().min(0).max(MAX_COUNT).optional(),
-    from: z.string().max(1_000).optional().describe('rules: request id, .har or .rules'),
-    unmatched: z.enum(['pass', 'fail']).optional().describe('a request no rule takes'),
+    from: z
+      .string()
+      .max(1_000)
+      .optional()
+      .describe('mock: rules made of answers: of a request by id, of a .har, or a .rules file'),
+    unmatched: z
+      .enum(['pass', 'fail'])
+      .optional()
+      .describe('mock: a request no rule takes: fail lets none out'),
     strict: z.boolean().optional().describe('a 5xx or failed request fails the action'),
     throttle: z
       .string()
@@ -77,13 +86,13 @@ export const NETWORK_WORDS = {
   id: "read, release, send: a request's, as read lists it",
   path: "read id: a value of its body, data.items[0].id; not the address's path",
   shape: 'read id: keys and types of its bodies',
-  diff: 'read id: what differs from this id; headers are not compared',
+  diff: 'read id: what differs from this id, headers aside',
   after: 'read, check: only past this id; without it, check may take an old one',
   contains: 'part of the address, not of headers or bodies',
   method: 'GET, POST…',
   status: '404, 4xx, failed (no answer came)',
   limit: 'read: how many, 1 to 200, default 50; save is not cut',
-  save: 'read, stop: the .har to write, all that match',
+  save: "read, stop: the .har to write: all that match, or id's alone",
   overwrite: 'save: replace an existing file',
   add: 'mock: beside the rules there',
   rule: 'mock: the id of the rule that rules replaces, or [] removes',
