@@ -5,7 +5,7 @@ import { NOT_TRUSTED } from './proxy/tunnel.js';
  * A connection appdyno's proxy passes on unread, any number of requests in it, as the app takes no certificate of the
  * capture: its host is known and nothing else.
  */
-const hostOnly = (e: NetworkEntry) =>
+export const hostOnly = (e: NetworkEntry) =>
   e.method === 'CONNECT' &&
   (!!e.inFlight || e.how === 'passed' || e.how === 'sent' || e.error === NOT_TRUSTED);
 

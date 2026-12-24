@@ -47,7 +47,7 @@ export async function readOne(
   const saved = () => exportHar(s, now, [one], { save, overwrite });
   // a socket's messages by their text, as many as asked
   if (path === undefined && shape !== true && diff === undefined)
-    return whole(shown, d, asked, now.via, await saved());
+    return whole(shown, d, asked, now, await saved());
   if (!now.bodies)
     throw new ToolError(
       'path, shape and diff read a body, and this capture keeps none: start with bodies: true',

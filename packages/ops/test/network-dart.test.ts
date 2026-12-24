@@ -92,7 +92,9 @@ describe("capture_network of a Flutter app's own requests", () => {
     expect(await call({ action: 'paths' })).toMatch(
       /^dart: a Flutter debug or profile build's dart:io requests/m,
     );
-    expect(await call({ action: 'start', via: 'dart', bodies: true })).toBe('capturing by dart');
+    expect(await call({ action: 'start', via: 'dart', bodies: true })).toBe(
+      "capturing by dart\nan action's answer does not name its requests this way: read with after lists them",
+    );
     expect(captures.read(device.serial)).toMatchObject({ via: 'dart', bodies: true });
     const read = await call({ action: 'read' });
     expect(read.split('\n').slice(1)).toEqual([

@@ -41,6 +41,7 @@ import { pairedNow } from './network-pair.js';
 import { NETWORK_WORDS, NetworkIn, NetworkOut } from './network-schemas.js';
 import { release } from './network-hold.js';
 import { sendAgain } from './network-send.js';
+import { startedBy } from './network-started.js';
 import { networkSetting, STRICT_ON } from './network-set.js';
 import { appInFront } from './apps-guard.js';
 import { checkApp, NO_APP_HINT, type Policy } from './policy.js';
@@ -63,12 +64,6 @@ const SEES_PROXY =
 const OWN_PROXY = "leave proxy out for appdyno's own";
 /** The actions that take `strict`: each starts the probe's capture, or changes what it does. */
 const SETS: readonly string[] = ['start', 'mock', 'throttle'];
-/** What a start by a way that restarts the app says of it. */
-const STARTED: Partial<Record<string, (app: string) => string>> = {
-  probe: (app) => `: ${app} was restarted with it`,
-  trace: (app) =>
-    `: ${app} was launched again under the recording; stop ends both and lists its requests, in about a minute`,
-};
 /** The ways whose stop lists what they saw: read only then, or as counts by host. */
 const AT_STOP: readonly string[] = ['trace', 'packets', 'bytes'];
 /**
@@ -393,7 +388,7 @@ export function networkOps(ctx: ServerContext) {
           await startOwn(s, via, into, bodies === true);
           if (strict !== undefined) await setKept(s, into, { strict });
           return told(
-            `capturing by ${via}${STARTED[via]?.(String(into)) ?? ''}${strict ? `; ${STRICT_ON}` : ''}`,
+            startedBy(via, String(into), strict ? `; ${STRICT_ON}` : '', bodies === true),
           );
         }
         if (action === 'stop') {

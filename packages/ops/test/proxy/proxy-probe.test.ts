@@ -84,7 +84,7 @@ describe("an Android probe through appdyno's proxy", () => {
     Object.assign(device, { network: probeOnProxy().network });
     const call = callerOf(none());
     expect((await call('capture_network', { action: 'start', via: 'probe' })).text).toBe(
-      'capturing by probe: dev.app was restarted with it',
+      'capturing by probe: dev.app was restarted with it\nbodies are not kept: stop, then start with bodies: true, to read them or to use has, path, shape and diff',
     );
     await call('capture_network', { action: 'stop' });
     // a launcher in front is no app to restart with the probe

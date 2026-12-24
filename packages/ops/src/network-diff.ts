@@ -102,9 +102,19 @@ function bodyLine({ side, unlike, was, now, sizes: [a = 0, b = 0] }: Bodies) {
 
 /** What differs between two requests in a few lines, which stand for two bodies that need not be read. */
 export function diffLines(was: Whole, now: Whole, clean: Clean) {
-  const { places, bodies } = compared(was, now, clean);
+  const all = compared(was, now, clean);
+  // a request with nothing kept has bodies no one knows, which is not to have none
+  const lacking = [was, now].filter((x) => !x.d).map((x) => x.e.id ?? 0);
+  const isBody = (x: Differs) => SIDES.some((side) => side === x.in);
+  const places = lacking.length > 0 ? all.places.filter((x) => !isBody(x)) : all.places;
+  const bodies = lacking.length > 0 ? [] : all.bodies;
   const count = places.length + bodies.filter((b) => b.unlike).length;
-  const none = bodies.length > 0 ? 'what was kept' : 'address, status, query or bodies';
+  const none =
+    lacking.length > 0
+      ? 'address, status or query'
+      : bodies.length > 0
+        ? 'what was kept'
+        : 'address, status, query or bodies';
   const at = (x: Differs) => `${x.in === 'query' ? 'request.query' : x.in}${x.at}`;
   const id = (e: NetworkEntry) => e.id ?? 0;
   return [
@@ -114,6 +124,10 @@ export function diffLines(was: Whole, now: Whole, clean: Clean) {
       .map((x) => `${at(x)}: ${shown(x.key, x.was, clean)} → ${shown(x.key, x.now, clean)}`),
     ...(places.length > MAX_DIFFS ? [`${places.length - MAX_DIFFS} more differ`] : []),
     ...bodies.map(bodyLine),
+    ...(lacking.length > 0
+      ? [`the bodies of ${lacking.join(' and ')} were not kept, so none is compared`]
+      : []),
+    'headers are not compared: read with each id gives them',
   ];
 }
 

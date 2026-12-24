@@ -9,8 +9,13 @@ const got = (id: number, more: Partial<NetworkDetail>) => ({
   e: { ...GET, id },
   d: { requestHeaders: {}, responseHeaders: {}, ...more },
 });
-const lines = (was: Partial<NetworkDetail>, now: Partial<NetworkDetail>) =>
-  diffLines(got(0, was), got(1, now), (text) => text);
+/** What every comparison ends with: the headers are left out of it, and it says so. */
+const HEADERS = 'headers are not compared: read with each id gives them';
+const lines = (was: Partial<NetworkDetail>, now: Partial<NetworkDetail>) => {
+  const all = diffLines(got(0, was), got(1, now), (text) => text);
+  expect(all.at(-1)).toBe(HEADERS);
+  return all.slice(0, -1);
+};
 
 describe('what differs between two requests whose bodies were not kept whole', () => {
   it('is their size, where what was kept of both is the same', () => {
@@ -64,7 +69,11 @@ describe('a body keyed by what a capture hides', () => {
 
   it('is compared with the key hidden, in an answer and in the window', () => {
     const [was, now] = [got(0, kept(1)), got(1, kept(2))];
-    expect(diffLines(was, now, clean)).toEqual(['0 → 1: 1 differ', 'response.users.•••.n: 1 → 2']);
+    expect(diffLines(was, now, clean)).toEqual([
+      '0 → 1: 1 differ',
+      'response.users.•••.n: 1 → 2',
+      HEADERS,
+    ]);
     expect(whatDiffers(was, now, clean).differ).toEqual([
       { in: 'response', at: 'users.•••.n', was: '1', now: '2' },
     ]);
