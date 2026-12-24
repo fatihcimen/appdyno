@@ -5,7 +5,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PROTOCOL } from '@appdyno/protocol';
 import { clipboardShared } from '../packages/driver-android/src/clipboard.js';
-import { grantAsInstalled } from './helpers.js';
 import { agentMayGo } from './one-agent.js';
 import {
   Adb,
@@ -133,11 +132,7 @@ describe.skipIf(!serial)('android agent on a device', () => {
     await d.shell(
       'settings put global window_animation_scale 1; settings put global transition_animation_scale 1',
     );
-    return () => {
-      d.close();
-      // the prompt's case is answered for one time, which the system takes back once the fixture is left
-      grantAsInstalled(serial);
-    };
+    return () => d.close();
   });
 
   it('says hello with the device and the protocol', () => {
@@ -650,62 +645,6 @@ describe.skipIf(!serial)('android agent on a device', () => {
     }
     expect(await wide(false)).toBe(true);
   });
-
-  const lock = async () => (await d.shell('settings get system accelerometer_rotation')).trim();
-  const put = (v: string) => d.shell(`settings put system accelerometer_rotation ${v}`);
-  const bound = async () => (await d.shell('dumpsys accessibility')).includes('Ui Automation[');
-  /** The agent let go, and with it a turn before this one undone, which writes auto-rotate for 3 s more. */
-  const letGo = async () => {
-    d.close();
-    await expect.poll(bound, { timeout: 10_000 }).toBe(false);
-    await new Promise((r) => setTimeout(r, 4_000));
-  };
-
-  it('leaves auto-rotate as it was changed while an agent was connected, by a person or an agent before it', async () => {
-    await letGo();
-    const was = await lock();
-    try {
-      for (const [found, then] of [
-        // an agent killed after a turn has it undone within a second, which may be after the next one connected
-        ['0', '1'],
-        ['1', '0'],
-      ] as const) {
-        await put(found);
-        await d.tree();
-        await put(then);
-        // the agent lets its automation go 2 s after its last host, and the system puts back the lock it found
-        d.close();
-        await expect.poll(bound, { timeout: 10_000 }).toBe(false);
-        await expect.poll(lock, { timeout: 5_000 }).toBe(then);
-        await new Promise((r) => setTimeout(r, 4_000));
-      }
-    } finally {
-      await put(was);
-    }
-  }, 60_000);
-
-  it('puts back the auto-rotate a turn in a window found, where a session turned the screen after it', async () => {
-    await letGo();
-    const was = await lock();
-    try {
-      await put('1');
-      // a person's turn, which no host writes down, and a session's, which writes down what it found and puts that back
-      await d.setOrientation(1);
-      const found = await d.settings.get('orientation');
-      expect(found).toBe('auto-rotate 0, rotation 1');
-      await d.setOrientation(0, true);
-      await d.settings.set('orientation', found);
-      await letGo();
-      expect(await lock()).toBe('1');
-      // one the session has not put back yet stands: that session does it
-      await d.setOrientation(1);
-      await d.setOrientation(0, true);
-      await letGo();
-      expect(await lock()).toBe('0');
-    } finally {
-      await put(was);
-    }
-  }, 90_000);
 
   it("reaches the form's Send button in landscape by scrolling, where a small screen leaves it out", async () => {
     await open('FORM');

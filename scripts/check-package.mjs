@@ -22,7 +22,6 @@ import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import { CARRIED, must, NATIVE_PARTS, nativeId, scannerBuild, viewerBuild } from '@appdyno/core';
 import { checkAsStranger, EXAMPLES } from '../packages/appdyno/scripts/stranger.mjs';
-import { stopRunner } from './stop-runner.mjs';
 
 const { values: flags } = parseArgs({
   options: {
@@ -163,10 +162,7 @@ async function drive(device, app, keys) {
     await call('launch_app', { app });
     const screen = textOf(await call('read_screen'));
     // Settings' rows may all be tappable, without a button among them
-    // a run of them says its role once, over them
-    const ref =
-      /^(@\S+) (?:button|tappable) /m.exec(screen) ??
-      /^(?:button|tappable) .*: ref .*\n(@\S+) /m.exec(screen);
+    const ref = /^(@\S+) button /m.exec(screen) ?? /^(@\S+) tappable /m.exec(screen);
     if (!ref) throw new Error(`nothing to tap on the screen:\n${screen}`);
     await call('tap_screen', { ref: ref[1] });
     for (const key of keys) await call('press_key', { key });
@@ -174,6 +170,22 @@ async function drive(device, app, keys) {
     if (!shot.content.some((c) => c.type === 'image' && c.data)) throw new Error('no image');
     console.log(`     ${notifications} progress notifications`);
   });
+}
+
+/**
+ * A runner outlives its server: stopped here, or it would run on from files about to go.
+ * @param {string} udid
+ */
+function stopRunner(udid) {
+  const state = join(HOME, 'Library/Caches/appdyno', `ios-${udid}.json`);
+  if (!existsSync(state)) return;
+  try {
+    /** @type {unknown} */
+    const runner = JSON.parse(readFileSync(state, 'utf8'));
+    process.kill(/** @type {{ pid: number }} */ (runner).pid, 'SIGTERM');
+  } catch {
+    /* gone already */
+  }
 }
 
 try {
@@ -309,7 +321,7 @@ try {
 } finally {
   if (flags.keep) console.log(`kept ${temp}`);
   else {
-    if (flags.ios) stopRunner(HOME, flags.ios);
+    if (flags.ios) stopRunner(flags.ios);
     rmSync(temp, { recursive: true, force: true });
   }
 }

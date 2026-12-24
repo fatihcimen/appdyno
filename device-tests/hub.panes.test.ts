@@ -87,38 +87,22 @@ const PANES: readonly Pane[] = [
     tab: 'tabScreen',
     segment: 'screenAccessibility',
     ms: 15_000,
-    // the head of check_screen's own answer, in the pane's words
+    // the head of check_screen's own answer, as the pane says it
     shows: (w) =>
-      w.includes('WCAG 2.2 AA') &&
-      w.some((t) => /^\d+ of 55 criteria tested\. Not a conformance result\.$/.test(t)) &&
-      w.some((t) => /^\d+ failed, \d+ to check by hand$/.test(t)),
+      w.some((t) =>
+        /^WCAG 2\.2 AA, this screen: \d+ failed, \d+ for a person; \d+ of 55 criteria tested, \d+ not\./.test(
+          t,
+        ),
+      ),
   },
   // after Accessibility, which its tab shows first
   {
     tab: 'tabScreen',
     segment: 'screenViews',
     ms: 20_000,
-    shows: (w) => w.some((t) => /^\d+ views( drawn$|\. Most are drawn by )/.test(t)),
+    shows: (w) => w.some((t) => /^\d+ views? drawn/.test(t)),
   },
 ];
-
-type Part = { text: string; x: number; y: number; h: number };
-/** The Inspector's tabs, each a button of a symbol alone, and how far in from its left edge they begin. */
-const TABS = 7;
-const TABS_INSET = 10;
-/**
- * The Inspector's left edge, by its row of tabs: its width is a person's to drag, 320 to 560 points, and a cut at one
- * width left out what a wider one shows at its edge. Without the row there is no Inspector, and no word of it.
- */
-const inspectorEdge = (parts: Part[]) => {
-  const rows = new Map<string, number[]>();
-  for (const p of parts.filter((one) => one.text === 'Button')) {
-    const row = `${String(p.y)} ${String(p.h)}`;
-    rows.set(row, [...(rows.get(row) ?? []), p.x]);
-  }
-  const tabs = [...rows.values()].find((row) => row.length === TABS);
-  return tabs ? Math.min(...tabs) - TABS_INSET : Infinity;
-};
 
 const until = untilWithin(60_000);
 const quiet = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -137,18 +121,18 @@ describe.runIf(serial)("the hub's Inspector, pane by pane", () => {
     expect(r.error ? r.text : '').toBe('');
     return r;
   };
-  /** The words the window shows in its Inspector, as its snapshot with no file says them. */
+  /** The words the window shows at its Inspector's side, as its snapshot with no file says them. */
   const words = async () => {
     const from = told.length;
     link.send({ op: 'snapshot', file: '' });
     await until('a snapshot', () => told.slice(from).some((m) => m.op === 'snapped'));
     const parts = (
       told.slice(from).find((m) => m.op === 'snapped') as unknown as {
-        parts: Part[];
+        parts: { text: string; x: number; w: number }[];
       }
     ).parts;
-    const edge = inspectorEdge(parts);
-    return parts.filter((p) => p.x >= edge && p.text).map((p) => p.text);
+    const right = Math.max(...parts.map((p) => p.x + p.w));
+    return parts.filter((p) => p.x >= right - 330 && p.text).map((p) => p.text);
   };
   /** From `asked` to the first look that shows its content: its time, or none where it never did. */
   const lookFor = async ({ tab: clicked, segment, ms, shows }: Pane, asked: number) => {

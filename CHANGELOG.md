@@ -2,9 +2,7 @@
 
 [Türkçe](CHANGELOG.tr.md)
 
-## 1.6.2 - 2026-12-26
-
-appdyno 1.6.2 stops more checks from passing on what they could not see: a capture with a gap in it, a body that could not be read whole, a step whose app had died. The Network window works from the keyboard and is easier to read, the Mac app says plainly what each window does, and each tool tells an AI client when to use it and what it changes. A simulator made with **Lighter** takes 5.4 to 5.5 GB of memory where it took 6.4 to 8.0 GB, and what no one looks at costs the Mac less.
+## Unreleased
 
 ### Added
 
@@ -14,11 +12,6 @@ appdyno 1.6.2 stops more checks from passing on what they could not see: a captu
 
 ### Fixed
 
-- Auto-rotate on an Android device comes back after a turn made in its window, also where an agent or a flow turned the screen after it. The agent forgot how it had found the device as that second turn came, so the screen stayed locked once the window had closed.
-- Auto-rotate on Android stays as it was set while appdyno was connected. As appdyno's agent let go of UI automation, Android put back the lock the agent had found when it connected, so auto-rotate that a person had turned on meanwhile went off again.
-- **AI Clients** and the clients guide say what a client answers in a folder you have not told it to trust, `Not checked`, and what to do: start the client there once and trust it. They said only that it should say Connected.
-- The README and the clients guide name the versions of the MCP clients connected to appdyno 1.6.1 on 25 December, and how long a new install takes to read its first screen: 1.5 s on a simulator and 834 ms on an emulator. They named those of 1.5.1. `scripts/try-clients.mjs` does it again after each release and writes the tables itself.
-- The iOS runner rests while nothing is asked of it, and starts on a request as it comes. It looked for one every 10 ms: at rest on a simulator it took 1.1 % of a core, now 0.03 %, and a request waited up to 10 ms before it began.
 - What the capsule on the hub's toolbar says is whole at every width: where Capture goes behind », the words take its room, and long ones are said short before they are cut. "Yalnızca burada" ended in three dots beside an empty place.
 - **AI Clients** names the settings file that cannot be edited and says that Appdyno can be added once it is correct. It said only what is wrong in it, and each client keeps its file in another hidden folder.
 - **Settings** › **Figma** says a refusal once. It stood a second time under itself as Figma's last answer.
@@ -51,7 +44,7 @@ appdyno 1.6.2 stops more checks from passing on what they could not see: a captu
 - The card over the device says what comes next: a pause while an app is measured says that the picture comes back when the measure ends, a phone not paired for Wi-Fi is sent to **Pair for Wi-Fi** in the hub and not to a command in Terminal, and what waits for a person is "Waits for you" on the card as it is in the toolbar.
 - The marks on a design's tags read in light mode: the dark look's inks in both looks, and a dark edge around each outline. In light mode they stood at 1.7:1 on their dark tags, and in dark mode an amber outline at 1.7:1 on a white screen.
 - The panes say in plain words what a control does. The log's level menu says "Info and above" where it said "Info"; **Data** has **Add File…** and **Save All to Desktop**, where it had adb's Push and Pull; **Design** says that a Figma link may be dropped on the device; a flow's heading is "Recorded steps", under the tab Steps; and the numbers beside the device say that the mirror costs it a little too.
-- What was cut is whole: a recorded step's warning, whose middle said why; the hints of a location, a phone number and a design's frame; and in Turkish those of an app. A location and a phone number have a field as wide as the others, also where scroll bars always show. A file with a long name, chosen in **Data**, no longer widens the Inspector to 560 points.
+- What was cut is whole: a recorded step's warning, whose middle said why; the hints of a location, a phone number and a design's frame; and in Turkish those of an app. A file with a long name, chosen in **Data**, no longer widens the Inspector to 560 points.
 - **Views** says who drew most of the views in Turkish too, where "UIKit inside SwiftUI" stood in English; and small parts are as the Mac has them: Accessibility's ⋯ has no second arrow, **Link** and **Push** are as tall as the Inspector's own pairs, **Type** waits until the device has said what it takes, and **Post** looks like its sheet's main button.
 - An app's row in the Apps pane launches, quits and removes it: from its menu, by a double click and by Return. Only the three buttons at the foot did, and the row's menu had **Copy** alone.
 - What the Apps pane did to an app is said under **Install…**, with the mark and in the place an install's outcome has, and an app that closed as it started has a caution's mark. A quiet line over the buttons said both alike.
@@ -85,17 +78,6 @@ appdyno 1.6.2 stops more checks from passing on what they could not see: a captu
 - With macOS in Turkish, what macOS itself writes in the app is Turkish too, as Open in a file panel, and System Settings › Language & Region can give Appdyno a language of its own. It was English, as the app never told macOS that it speaks Turkish.
 - The arrow that lists the apps in Send and Tools, and Send's check box, take a click over at least 20 points. The arrow took it over 13 by 8, and a click just beside it did nothing.
 - VoiceOver says that a simulator or an emulator started or shut down. It said that it was connected or unplugged, as a phone is.
-- `open_link` opens a page of Settings on a simulator made with **Lighter** in 9 s where it took 28 s, and the iOS runner no longer fails to start meanwhile. Settings waited 22 s for Screen Time's service, which was off. `appdyno simulator lean` turns it on again on one made before.
-- A simulator made with **Lighter** takes 5.4 to 5.5 GB of memory where it took 6.4 to 8.0 GB: its widgets, Live Activities and gallery of wallpapers are off too, and the answer says so. Six services whose absence broke starts and boots elsewhere, Game Center's among them, are on again. `appdyno simulator lean` brings one made lean before to the new list.
-- The first text typed on a new iOS 27 simulator goes in. It was refused with `Domain 'com.apple.keyboard.predictive' not found`, and so was each one after it, until something else had written that setting.
-- A double tap, a long press and a swipe on an iPhone held upright have a time limit: one XCTest gives no answer for fails 5 s after its own length. XCTest could hold one without end, though the app had been touched: the runner was ended after about 38 s, and a second try touched the app twice.
-- An Android 17 (API 37) emulator made by Android Studio can be made lean: `appdyno emulator lean` starts it with 3 GB of RAM, its settings untouched. It was refused, and ran with the 4 GB the emulator raises it to.
-- An emulator the hub makes of a model other than the Pixel 7 draws on this Mac's GPU. With no window it drew on the CPU: a moving screen took 82 to 84 s of CPU a minute, and takes 15 to 20 s now. `appdyno doctor` says what an emulator really draws by; it said “unknown” of each one appdyno started.
-- An Android phone's window that comes back in sight, or is chosen again in the hub, shows the screen as it is within about half a second also where the screen stands still. It could show the picture from before it was covered until something on the screen moved.
-- Closing a simulator's window turns the simulator's accessibility and automation switches off again if the window turned them on, and so does the end of an appdyno that was killed. They stayed on, so its apps went on answering accessibility in the measures made after.
-- The frame probe a measure puts in a simulator's app stops as the session ends, and its file goes. It went on writing a line for every frame, about 9 MB an hour, for as long as the app ran.
-- A network capture on Android goes on after the cable was pulled or the device restarted: its next `read` leads the device to appdyno's proxy again and says that requests failed meanwhile. A `check` with `absent` or `count` does not pass on that gap, unless its `after` came later. Every request of the device's apps failed until the capture was stopped, and nothing said why.
-- Booting an iOS 27 simulator says so where this Mac's macOS makes it use several times the memory, as does `appdyno doctor --serial`: macOS 27.3 or an iOS 26 simulator avoids it. Nothing said why one simulator took 12 GB.
 - A rule made of a GET's answer takes GETs alone: from a HAR file, by `capture_network` `mock` `from`, and by the Network window's **Mock This Answer** and pause. It named no method, so a POST to the same address got the GET's answer, and a replay passed on it.
 - `appdyno test --replay-network`, and `mock from=` a HAR file with `unmatched=fail`, give no answer to a body the recording does not have. It got the answer that came last at its address, so a try that was never recorded could succeed. Without `unmatched=fail` it still gets that answer, and `mock` now says so.
 - `capture_network` `check` with `has` and `absent` or `count`, and a flow's `request none` and `count=`, fail where a request could not be looked in whole: a body past 64 kB, one that is no text or was sent compressed, or a socket's messages that were not kept. They passed as if the rest held nothing.

@@ -81,27 +81,6 @@ object SettingsScript {
         ).joinToString("; ")
     }
 
-    /**
-     * A turn undone only where the screen stands as `found`: as the host that turned it after found it, and leaves it once
-     * it put its own turn back. One of that host's that still stands is left to it.
-     */
-    fun undoTurnOver(found: List<Pair<String, String>>, old: List<Pair<String, String>>): String {
-        if (found.any { (_, v) -> !Regex("[0-9]+|null").matches(v) }) return "true"
-        val stands = found.joinToString(" && ") { (k, v) -> "[ \"\$(settings get system $k)\" = $v ]" }
-        return "if $stands; then ${undoTurn(old)}; fi"
-    }
-
-    /**
-     * A turn as it stood before the automation was let go, where that changed it: the system puts back the lock it found
-     * when the automation connected, over a person's own since, and over an earlier agent's undone turn. None where the
-     * lock is as it was, with its rotation: by the sensor the system writes the rotation the screen shows.
-     */
-    fun keepTurn(stood: List<Pair<String, String>>, now: List<Pair<String, String>>): String? {
-        val lock = "accelerometer_rotation"
-        val sameLock = stood.toMap()[lock] == now.toMap()[lock]
-        return if (stood == now || (sameLock && stood.toMap()[lock] == "1")) null else restoreTurn(stood)
-    }
-
     /** Runs `then` once the process `pid` has ended, however it ended. */
     fun watch(pid: Int, then: String) = "while kill -0 $pid 2>/dev/null; do sleep 1; done; $then"
 }

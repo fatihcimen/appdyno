@@ -57,9 +57,8 @@ const asks = async (call: Call) => {
 describe.skipIf(!SIMULATOR)('a prompt on a simulator', () => {
   let o: ReturnType<typeof opsOn>;
   const told: Told = [];
-  const began = mkdtempSync(join(tmpdir(), 'appdyno-person-'));
   beforeAll(async () => {
-    vi.stubEnv('APPDYNO_STATE_DIR', began);
+    vi.stubEnv('APPDYNO_STATE_DIR', mkdtempSync(join(tmpdir(), 'appdyno-person-')));
     await new Simctl().install(SIMULATOR, SIM_FIXTURE);
     o = opsOn(simulatorProvider(), SIMULATOR, APP, {
       alertPerson: (line) => told.push([Date.now(), line]),
@@ -68,12 +67,7 @@ describe.skipIf(!SIMULATOR)('a prompt on a simulator', () => {
     });
     ok(await o.call('set_device', { name: 'biometric', value: 'enroll' }));
   }, 300_000);
-  afterAll(async () => {
-    // the face enrolled for the cases is written down in the first folder of state, and goes as the session ends there
-    vi.stubEnv('APPDYNO_STATE_DIR', began);
-    await o.ctx.end();
-    o.ctx.close();
-  });
+  afterAll(() => o.ctx.close());
 
   const passes = async () => {
     ok(await o.call('set_device', { name: 'biometric', value: 'match' }));
@@ -231,8 +225,6 @@ describe.skipIf(!EMULATOR)('a prompt on an emulator', () => {
   }, 120_000);
   afterAll(() => {
     if (ours) adb('locksettings', 'clear', '--old', PIN);
-    // the pages the last cases open
-    adb('am', 'force-stop', 'com.android.settings');
     o.ctx.close();
   });
 

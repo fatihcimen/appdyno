@@ -1,7 +1,7 @@
 import { createServer, type Server } from 'node:http';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Adb, androidProvider, simulatorProvider } from './workspace.js';
-import { endSession, ok, opsOn } from './helpers.js';
+import { ok, opsOn } from './helpers.js';
 
 /**
  * A Flutter debug build's own widgets, its dart:io requests and a platform view beside them, on the emulator
@@ -67,7 +67,7 @@ for (const s of SUITES)
     }, 300_000);
     afterAll(async () => {
       await t.call('capture_network', { action: 'stop' });
-      await endSession(t.ctx);
+      t.ctx.close();
       await new Promise((done) => server.close(done));
     });
 
