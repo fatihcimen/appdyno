@@ -1,0 +1,106 @@
+import { must } from '@appdyno/core';
+import { describe, expect, it } from 'vitest';
+import { jobsOf, keyOf, needsOf, valueOf, workflow } from './workflow-text.js';
+
+const release = jobsOf(workflow('release.yml'));
+const job = (name: string) => must(release[name], `the job ${name}`);
+const RESULTS = ['success', 'failure', 'cancelled', 'skipped'];
+
+/** Whether a job of the release runs, by its own `if`, on these results of what it needs. */
+const runs = (
+  name: string,
+  o: Partial<Record<'passed' | 'gate' | 'checks' | 'publish', string>> & {
+    run?: string;
+    cancelled?: boolean;
+  },
+) => {
+  const needs = {
+    passed: { result: o.passed ?? 'success', outputs: { run: o.run ?? '' } },
+    gate: { result: o.gate, outputs: {} },
+    checks: { result: o.checks ?? 'success', outputs: {} },
+    publish: { result: o.publish, outputs: {} },
+  };
+  const said = keyOf(job(name), 'if');
+  return !!valueOf(must(said, `the condition of ${name}`), {
+    needs,
+    cancelled: () => o.cancelled ?? false,
+  });
+};
+
+describe("a release's gate", () => {
+  it("runs whenever main's own run of the commit was not found, whatever kept it from being", () => {
+    expect(needsOf(job('gate'))).toEqual(['passed']);
+    expect(runs('gate', { run: '' })).toBe(true);
+    expect(runs('gate', { run: '183' })).toBe(false);
+    // the look itself failed, was cut or never ran: what it said last counts for nothing
+    for (const passed of ['failure', 'cancelled', 'skipped'])
+      for (const run of ['', '183'])
+        expect([passed, run, runs('gate', { passed, run })]).toEqual([passed, run, true]);
+    expect(runs('gate', { run: '', cancelled: true })).toBe(false);
+  });
+
+  it('publishes on its own pass, or on a run of main found in its place, and on nothing else', () => {
+    expect(needsOf(job('publish'))).toEqual(['passed', 'gate', 'checks']);
+    const published: unknown[] = [];
+    for (const gate of RESULTS)
+      for (const passed of RESULTS)
+        for (const run of ['', '183'])
+          for (const checks of RESULTS)
+            for (const cancelled of [false, true])
+              if (runs('publish', { gate, passed, run, checks, cancelled }))
+                published.push([gate, passed, run, checks, cancelled]);
+    expect(published).toEqual([
+      // the gate ran here and passed, whatever came of the look for another run
+      ...RESULTS.flatMap((passed) =>
+        ['', '183'].map((run) => ['success', passed, run, 'success', false]),
+      ),
+      // or it was left out for a run of main that was found
+      ['skipped', 'success', '183', 'success', false],
+    ]);
+  });
+
+  it('leaves the tap a condition of its own: a job after one left out is left out too, unless it says otherwise', () => {
+    expect(needsOf(job('tap'))).toEqual(['publish']);
+    for (const publish of RESULTS)
+      expect([publish, runs('tap', { publish })]).toEqual([publish, publish === 'success']);
+    expect(runs('tap', { publish: 'success', cancelled: true })).toBe(false);
+  });
+
+  it("takes the smokes' summaries from the run that passed: main's where the gate was left out, else its own", () => {
+    const steps = job('publish').split(/^ {6}(?=- )/m);
+    const downloads = steps.filter((s) => s.includes('uses: actions/download-artifact@'));
+    expect(downloads).toHaveLength(2);
+    for (const step of downloads) {
+      const on = (run: string) =>
+        ['run-id', 'github-token'].map((key) =>
+          valueOf(must(keyOf(step, key, 10), key), {
+            needs: { passed: { outputs: { run } } },
+            github: { run_id: '900', token: 'a token' },
+          }),
+        );
+      expect(on('183')).toEqual(['183', 'a token']);
+      // with no token the action reads its own run, as it did before
+      expect(on('')).toEqual(['900', '']);
+    }
+    expect(job('publish')).toMatch(/\n {6}actions: read\n/);
+  });
+
+  it('gives the look and the gate the right to read the runs, which a called workflow may not ask for beyond its caller', () => {
+    const rights = (text: string) =>
+      [
+        ...(/^ {4}permissions:\n((?: {6}.+\n)+)/m.exec(text)?.[1] ?? '').matchAll(
+          /^ {6}([\w-]+): (\w+)$/gm,
+        ),
+      ].map((m) => `${String(m[1])}: ${String(m[2])}`);
+    expect(rights(job('passed'))).toEqual(['contents: read', 'actions: read']);
+    const asked = Object.values(jobsOf(workflow('ci.yml'))).flatMap(rights);
+    expect(asked).toContain('contents: read');
+    expect(asked.filter((right) => !rights(job('gate')).includes(right))).toEqual([]);
+  });
+
+  it('writes what the look found as its output', () => {
+    const line = must(/run: (node .*hosted-run\.mjs.*)\n/.exec(job('passed'))?.[1], 'the look');
+    expect(line).toBe('node packages/appdyno/scripts/hosted-run.mjs main >>"$GITHUB_OUTPUT"');
+    expect(job('passed')).toContain('run: ${{ steps.main.outputs.run }}');
+  });
+});
