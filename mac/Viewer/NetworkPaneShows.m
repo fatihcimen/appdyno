@@ -8,7 +8,7 @@
 #import "Words.h"
 
 /// The card of the request chosen takes this much of the width as it opens; the list and the card keep at least these.
-static const double kDetailShare = 0.46, kListLeast = 340, kDetailLeast = 400, kRulesWide = 760;
+static const double kDetailShare = 0.46, kListLeast = 340, kDetailLeast = 400, kRulesWide = 760, kRulesInset = 14;
 /// A list this long has its rows made off the main thread: a HAR of 3,000 made there held it over 100 ms.
 static const NSUInteger kRowsApart = 500;
 
@@ -191,15 +191,18 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries) {
   place.hidden = YES;
   _rules.translatesAutoresizingMaskIntoConstraints = NO;
   [place addSubview:_rules];
-  NSLayoutConstraint *fill = [_rules.widthAnchor constraintEqualToAnchor:place.widthAnchor];
+  NSLayoutConstraint *fill = [_rules.widthAnchor constraintEqualToAnchor:place.widthAnchor constant:-2 * kRulesInset];
   // under what keeps the window's size: above it, the window would shrink to the form's widest
   fill.priority = NSLayoutPriorityWindowSizeStayPut - 1;
   [NSLayoutConstraint activateConstraints:@[
-    [_rules.topAnchor constraintEqualToAnchor:place.topAnchor],
-    [_rules.bottomAnchor constraintEqualToAnchor:place.bottomAnchor],
+    [_rules.topAnchor constraintEqualToAnchor:place.topAnchor
+                                     constant:kRulesInset],
+    [_rules.bottomAnchor constraintEqualToAnchor:place.bottomAnchor
+                                        constant:-kRulesInset],
     [_rules.centerXAnchor constraintEqualToAnchor:place.centerXAnchor],
     [_rules.widthAnchor constraintLessThanOrEqualToConstant:kRulesWide],
-    [_rules.widthAnchor constraintLessThanOrEqualToAnchor:place.widthAnchor],
+    [_rules.widthAnchor constraintLessThanOrEqualToAnchor:place.widthAnchor
+                                                 constant:-2 * kRulesInset],
     fill,
   ]];
   _rulesPlace = place;

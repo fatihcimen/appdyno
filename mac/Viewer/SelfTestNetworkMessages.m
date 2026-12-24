@@ -4,6 +4,7 @@
 // or look.
 #import "Place.h"
 #import "SelfTest.h"
+#import "SelfTestNetworkCompare.h"
 #import "WindowParts.h"
 #import "Words.h"
 
@@ -268,4 +269,5 @@ void MVCheckNetworkMessages(MVWindow *window, MVNetworkPane *pane, NSMutableArra
   MVCheckNetworkSource(pane, sent);
   MVCheckNetworkFind(window, pane, sent);
   MVCheckNetworkApart(pane);
+  MVCheckNetworkInk(pane);
 }

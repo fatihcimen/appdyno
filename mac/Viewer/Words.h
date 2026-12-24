@@ -16,6 +16,9 @@ extern const size_t MVWordCountInspector;
 
 /// Words in the Mac's language: English comes back as it went in, and so does anything the table does not have, such as a name.
 NSString *MVWord(NSString *english);
+/// A word whose Turkish depends on what it is of, which its row names after it: the body of a `request` is no
+/// notification's.
+NSString *MVWordFor(NSString *english, NSString *where);
 /// The same whatever the Mac's language.
 NSString *MVInTurkish(NSString *english);
 /// A sentence the parent or a device sent whole, in the Mac's language, with what changes in it kept as it came: an app's

@@ -184,10 +184,10 @@ static NSScrollView *scrolling(NSView *column) {
     _scroll.drawsBackground = NO;
     _scroll.hasVerticalScroller = YES;
     _scroll.autohidesScrollers = YES;
-    _listCard = MVCardInset(_scroll, 4, 0);
+    _listCard = MVGroupBox(_scroll, 4);
     _listHigh = [_scroll.heightAnchor constraintEqualToConstant:kRowHigh];
     _listHigh.active = YES;
-    _none = MVEmptyCard(@"arrow.triangle.turn.up.right.diamond", @"No rules. A rule answers, fails, delays or sends elsewhere the app's requests that fit it, until the capture stops.");
+    _none = MVEmptyBox(@"arrow.triangle.turn.up.right.diamond", @"No rules. A rule answers, fails, delays or sends elsewhere the app's requests that fit it, until the capture stops.");
     _new = MVPlaceButton(@"New Rule", @"networkRuleNew", self, @selector(newRule:));
     _scenarios = @[];
     _scenario = [NSPopUpButton new];
@@ -223,7 +223,7 @@ static NSScrollView *scrolling(NSView *column) {
     NSLayoutConstraint *whole = [_formScroll.heightAnchor constraintEqualToAnchor:_form.heightAnchor];
     whole.priority = NSLayoutPriorityDefaultLow;
     whole.active = YES;
-    _editCard = MVCard(MVPaneStack(@[_editTitle, _moved, _formScroll, buttons], 10), 12);
+    _editCard = MVGroupBox(MVPaneStack(@[_editTitle, _moved, _formScroll, buttons], 10), 12);
     _editCard.hidden = YES;
     _strict = MVCheckbox(MVWord(@"Fail an action when a request fails"), self, @selector(keep:));
     _strict.identifier = @"networkStrict";

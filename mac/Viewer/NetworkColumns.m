@@ -27,9 +27,14 @@ static const struct {
 
 enum { kColumnCount = sizeof kColumns / sizeof kColumns[0] };
 
-/// A status's figures, in the weight of one that failed where it is strong.
-static NSFont *statusFont(BOOL strong) {
-  return MVPaneDigits(12, strong ? NSFontWeightSemibold : NSFontWeightRegular);
+/// How much of the ink every other row's ground has, and a host's heading's.
+static const double kStripeAlpha = 0.04, kBandAlpha = 0.08;
+/// What a status's chip has beside its words, on both sides.
+static const double kChipSides = 10;
+
+/// A status's figures, or a chip's words.
+static NSFont *statusFont(BOOL chip) {
+  return chip ? MVPaneDigits(11, NSFontWeightSemibold) : MVPaneDigits(12, NSFontWeightRegular);
 }
 
 /// A cell's words at the text size chosen: an address and a figure are what was sent, never words of the window's own.
@@ -82,8 +87,8 @@ NSString *MVNetworkClock(NSString *at, BOOL brief) {
 /// saved is held to.
 static double leastOf(NSUInteger i) {
   NSString *key = @(kColumns[i].key);
-  double words = [key isEqual:@"status"] ? roomOf(@[@"000", @"…", MVWord(@"Failed")], statusFont(YES)) : [key isEqual:@"type"] ? roomOf(MVNetworkTypeWords(), cellFont(key))
-                                                                                                                               : 0;
+  double words = [key isEqual:@"status"] ? roomOf(@[@"000", MVWord(@"Failed"), MVWord(@"Paused")], statusFont(YES)) + kChipSides : [key isEqual:@"type"] ? roomOf(MVNetworkTypeWords(), cellFont(key))
+                                                                                                                                                         : 0;
   return MAX(kColumns[i].least * MVPaneTextScale(), words);
 }
 
@@ -176,13 +181,18 @@ NSString *MVNetworkTypeKey(MVRow *row) {
   [super keyDown:event];
 }
 
-/// Every other row faintly striped over the card, which shows through: the system's stripes are a solid grey of their own.
+/// Every other row faintly striped over the page, and a host's heading on a band: each where the table has the row, as a
+/// heading is not as high as a request. Past the last one the page is left plain: stripes with nothing in them read as
+/// rows that did not load.
 - (void)drawBackgroundInClipRect:(NSRect)clip {
-  CGFloat high = self.rowHeight + self.intercellSpacing.height;
-  [MVRule(0.04) setFill];
-  // past the last row the card is left plain: stripes with nothing in them read as rows that did not load
-  for (NSInteger row = (NSInteger)floor(NSMinY(clip) / high); row * high < NSMaxY(clip) && row < self.numberOfRows; row++)
-    if (row % 2) NSRectFillUsingOperation(NSMakeRect(NSMinX(clip), row * high, NSWidth(clip), high), NSCompositingOperationSourceOver);
+  NSRange rows = [self rowsInRect:clip];
+  for (NSUInteger row = rows.location; row < NSMaxRange(rows); row++) {
+    BOOL heads = [self.delegate respondsToSelector:@selector(tableView:isGroupRow:)] && [self.delegate tableView:self isGroupRow:(NSInteger)row];
+    if (!heads && row % 2 == 0) continue;
+    [MVRule(heads ? kBandAlpha : kStripeAlpha) setFill];
+    NSRect box = [self rectOfRow:(NSInteger)row];
+    NSRectFillUsingOperation(NSMakeRect(NSMinX(clip), NSMinY(box), NSWidth(clip), NSHeight(box)), NSCompositingOperationSourceOver);
+  }
 }
 
 - (void)cancelOperation:(id)sender {
@@ -310,14 +320,15 @@ void MVNetworkFillCell(MVNetworkCell *cell, NSString *key, MVRow *row, NSString 
   NSImage *mark = nil;
   NSFont *font = cellFont(key);
   NSString *text = @"";
-  NSColor *ink = MVInkColor();
+  NSColor *ink = MVInkColor(), *hue = nil;
   BOOL theirs = NO;
   if ([key isEqual:@"status"]) {
+    hue = MVNetworkStatusHue(e);
+    ink = hue ?: ink;
     text = row.code ?: @"";
-    if (!row.code && [e[@"inFlight"] boolValue]) text = @"…";
+    if ([e[@"holding"] isKindOfClass:NSDictionary.class]) text = MVWord(@"Paused");
+    else if (!row.code && [e[@"inFlight"] boolValue]) text = @"…";
     else if (!row.code && [e[@"error"] length]) text = MVWord(@"Failed");
-    // a GraphQL answer's own errors are its mark's to say: its status is the good one it is
-    if (row.bad || (row.tint && ![e[@"graphqlErrors"] boolValue])) ink = row.tint ?: MVMarkRed();
   } else if ([key isEqual:@"path"]) {
     text = pathOf(row);
     mark = row.symbol ? MVSymbol(row.symbol, row.tint ?: MVQuietColor(), 11, NSFontWeightSemibold) : nil;
@@ -327,9 +338,11 @@ void MVNetworkFillCell(MVNetworkCell *cell, NSString *key, MVRow *row, NSString 
   else if ([key isEqual:@"size"]) text = [e[@"bytes"] doubleValue] > 0 ? MVNetworkSize([e[@"bytes"] doubleValue]) : @"";
   else if ([key isEqual:@"ms"]) text = row.ends ?: @"";
   else text = MVNetworkClock(e[@"at"], brief);
-  if (![key isEqual:@"status"] && ![key isEqual:@"path"]) ink = MVQuietColor();
-  if ([key isEqual:@"status"]) font = statusFont(row.strong);
+  if ([key isEqual:@"method"]) ink = MVNetworkMethodInk(row.method);
+  else if (![key isEqual:@"status"] && ![key isEqual:@"path"]) ink = MVQuietColor();
+  if ([key isEqual:@"status"]) font = statusFont(hue != nil);
   [cell showWords:text ink:ink font:font mark:mark];
+  cell.chip = hue && text.length;
   cell.theirs = theirs;
   if ([key isEqual:@"path"]) cell.aside = row.aside;
   // all of an address that a column cuts, where the pointer rests, and all of a type its server named

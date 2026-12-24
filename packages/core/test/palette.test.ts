@@ -55,6 +55,45 @@ const [light, dark] = PAGE_BASE.split('@media screen and (prefers-color-scheme:d
 const css = (rules: string, name: string) =>
   new RegExp(`--${name}:(#[0-9a-f]{6})`).exec(rules)?.[1];
 
+/** One colour over another at an alpha, as the viewer draws a chip's ground. */
+const over = (top: string, ground: string, alpha: number) =>
+  `#${[1, 3, 5]
+    .map((at) =>
+      Math.round(
+        Number.parseInt(top.slice(at, at + 2), 16) * alpha +
+          Number.parseInt(ground.slice(at, at + 2), 16) * (1 - alpha),
+      )
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('')}`;
+
+describe('the flat grounds a list and its words stand on', () => {
+  for (const [look, block] of [
+    ['light', side('kLight')],
+    ['dark', side('kDark')],
+  ] as const) {
+    const states = ['accent', 'good', 'watch', 'bad', 'agent'] as const;
+
+    it(`hold every ink at 4.5:1, on the ground and on its stripe, ${look}`, () => {
+      const low = ['page', 'group'].flatMap((ground) =>
+        ['ink', 'quiet', ...states]
+          .filter((ink) => contrast(one(block, ink), one(block, ground)) < 4.5)
+          .map((ink) => `${ink} on ${ground}`),
+      );
+      expect(low).toEqual([]);
+    });
+
+    it(`hold a chip's word at 4.5:1 on its own hue at a tenth, ${look}`, () => {
+      const page = one(block, 'page');
+      const low = states.filter(
+        (ink) => contrast(one(block, ink), over(one(block, ink), page, 0.1)) < 4.5,
+      );
+      expect(low).toEqual([]);
+    });
+  }
+});
+
 describe('the page and the viewer', () => {
   for (const [look, block, rules] of [
     ['light', side('kLight'), light],

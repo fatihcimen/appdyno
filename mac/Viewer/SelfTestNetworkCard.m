@@ -81,7 +81,7 @@ static void checkEnds(MVWindow *window, MVNetworkPane *pane, NSDictionary *parts
 void MVCheckNetworkCard(MVWindow *window, MVNetworkPane *pane, NSDictionary *parts) {
   MVNetworkDetailView *card = [pane valueForKey:@"_detailView"];
   MVNetworkTable *list = [pane valueForKey:@"_list"];
-  NSView *row = [pane valueForKey:@"_captureRow"], *listCard = [pane valueForKey:@"_listCard"];
+  NSView *row = [pane valueForKey:@"_captureRow"], *listCard = [pane valueForKey:@"_list"];
   [pane show:@{@"op": @"network", @"detail": parts}];
   // a figure and its unit stay on one line, by a space that does not break
   NSString *plain = [card.head stringByReplacingOccurrencesOfString:@"\u00A0" withString:@" "];

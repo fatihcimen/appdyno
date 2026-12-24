@@ -211,20 +211,19 @@ NSDictionary<NSString *, NSNumber *> *MVNetworkManyTimes(MVNetworkPane *pane, NS
            @"grouped": @(grouped)};
 }
 
-/// A request opened and closed again: the list takes back the room its card had, its edge under Group's.
+/// A request opened and closed again: the list takes back the room its card had, to the window's edge.
 static void checkEdge(MVNetworkPane *pane) {
   MVNetworkTable *list = [pane valueForKey:@"_list"];
-  NSView *card = [pane valueForKey:@"_listCard"], *grouping = [pane valueForKey:@"_grouping"];
   [pane show:MVNetworkProbing(@[asked(1, @"a.test", 200), asked(2, @"b.test", 200)])];
   [list selectKey:@"1"];
   list.onSelect(list.selected);
   [pane.home layoutIfNeeded];
-  CGFloat opened = NSMaxX([card convertRect:card.bounds toView:pane]);
+  CGFloat opened = NSMaxX([list convertRect:list.bounds toView:pane]);
   [list selectKeys:@[]];
   list.onSelect(list.selected);
   [pane.home layoutIfNeeded];
-  CGFloat closed = NSMaxX([card convertRect:card.bounds toView:pane]), group = NSMaxX([grouping convertRect:grouping.bounds toView:pane]);
-  MVCheck(@"group: a request opened and closed again, the list takes back its card's room, its edge under Group's", opened < closed && fabs(closed - group) < 0.5, [NSString stringWithFormat:@"list ends at %.1f opened, %.1f closed, Group at %.1f", opened, closed, group]);
+  CGFloat closed = NSMaxX([list convertRect:list.bounds toView:pane]);
+  MVCheck(@"group: a request opened and closed again, the list takes back its card's room, to the window's edge", opened < closed && fabs(closed - NSMaxX(pane.bounds)) < 0.5, [NSString stringWithFormat:@"list ends at %.1f opened, %.1f closed, the pane at %.1f", opened, closed, NSMaxX(pane.bounds)]);
 }
 
 void MVCheckNetworkGroup(MVWindow *window, MVNetworkPane *pane) {

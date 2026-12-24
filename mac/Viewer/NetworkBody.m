@@ -1,7 +1,7 @@
 // What a request's detail sets in its well: headers as names and values, and a body as it was sent, set out to be read
-// where it is JSON. One colour beside the inks: a key and a string are the main ink, the marks between them quiet,
-// a number, true, false and null the accent, and a value that was hidden quiet too. Nothing is parsed into objects and
-// written again, so a body keeps the order of its keys and every character it came with.
+// where it is JSON: a key is blue, a string the main ink, a number purple, true, false and null amber, and the marks
+// between them and a value that was hidden quiet; red is left to what failed. Nothing is parsed into objects and written
+// again, so a body keeps the order of its keys and every character it came with.
 #import "Choices.h"
 #import "Place.h"
 #import "Window.h"
@@ -34,13 +34,21 @@ NSString *MVNetworkBodyKind(NSString *text) {
   return looksJson(text) ? @"JSON" : MVWord(@"Text");
 }
 
+NSColor *MVJsonInk(NSString *value) {
+  if ([value isEqual:@"\"•••\""] || !value.length) return MVQuietColor();
+  unichar first = [value characterAtIndex:0];
+  if (first == '"') return MVInkColor();
+  return first == '-' || [NSCharacterSet.decimalDigitCharacterSet characterIsMember:first] ? MVAgent() : MVOrange();
+}
+
 /// JSON one value to a line, two spaces in for each level, in its colours.
 static NSAttributedString *jsonSetOut(NSString *text) {
   NSMutableAttributedString *out = [NSMutableAttributedString new];
   NSMutableParagraphStyle *set = [NSMutableParagraphStyle new];
   set.minimumLineHeight = set.maximumLineHeight = grown(kLine);
   set.lineBreakMode = NSLineBreakByCharWrapping;
-  NSDictionary *ink = inked(MVInkColor(), set), *quiet = inked(MVQuietColor(), set), *accent = inked(MVAccent(), set);
+  NSDictionary *quiet = inked(MVQuietColor(), set), *key = inked(MVAccent(), set);
+  NSCharacterSet *space = NSCharacterSet.whitespaceAndNewlineCharacterSet;
   void (^add)(NSString *, NSDictionary *) = ^(NSString *s, NSDictionary *how) {
     [out appendAttributedString:[[NSAttributedString alloc] initWithString:s attributes:how]];
   };
@@ -54,12 +62,14 @@ static NSAttributedString *jsonSetOut(NSString *text) {
       NSUInteger end = i + 1;
       while (end < n && [text characterAtIndex:end] != '"') end += [text characterAtIndex:end] == '\\' ? 2 : 1;
       NSString *string = [text substringWithRange:NSMakeRange(i, MIN(end, n - 1) - i + 1)];
-      // a value hidden by the tool, as it hides one everywhere
-      add(string, [string isEqual:@"\"•••\""] ? quiet : ink);
       i = MIN(end, n - 1);
+      // a string is a key where a colon follows it, its spaces passed over
+      NSUInteger next = i + 1;
+      while (next < n && [space characterIsMember:[text characterAtIndex:next]]) next++;
+      add(string, next < n && [text characterAtIndex:next] == ':' ? key : inked(MVJsonInk(string), set));
     } else if (c == '{' || c == '[') {
       NSUInteger next = i + 1;
-      while (next < n && [NSCharacterSet.whitespaceAndNewlineCharacterSet characterIsMember:[text characterAtIndex:next]]) next++;
+      while (next < n && [space characterIsMember:[text characterAtIndex:next]]) next++;
       BOOL empty = next < n && [text characterAtIndex:next] == (c == '{' ? '}' : ']');
       add([NSString stringWithCharacters:&c length:1], quiet);
       if (empty) {
@@ -76,10 +86,11 @@ static NSAttributedString *jsonSetOut(NSString *text) {
       add(line(depth), quiet);
     } else if (c == ':') {
       add(@": ", quiet);
-    } else if (![NSCharacterSet.whitespaceAndNewlineCharacterSet characterIsMember:c]) {
+    } else if (![space characterIsMember:c]) {
       NSUInteger end = i;
       while (end < n && ![@",}] \n\r\t" containsString:[text substringWithRange:NSMakeRange(end, 1)]]) end++;
-      add([text substringWithRange:NSMakeRange(i, end - i)], accent);
+      NSString *value = [text substringWithRange:NSMakeRange(i, end - i)];
+      add(value, inked(MVJsonInk(value), set));
       i = end - 1;
     }
   }

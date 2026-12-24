@@ -305,7 +305,7 @@ static CGFloat rowHigh(void) {
 - (NSTableRowView *)tableView:(NSTableView *)table rowViewForRow:(NSInteger)at {
   // used again, with the cells in it, as a row scrolls out of sight or the list is read again
   NSString *kind = _shown[(NSUInteger)at].header ? @"networkGroupRow" : @"networkRow";
-  NSTableRowView *view = [table makeViewWithIdentifier:kind owner:self] ?: [NSTableRowView new];
+  NSTableRowView *view = [table makeViewWithIdentifier:kind owner:self] ?: [MVNetworkRowView new];
   view.identifier = kind;
   [self label:view row:_shown[(NSUInteger)at]];
   return view;

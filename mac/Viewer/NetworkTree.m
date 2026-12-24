@@ -1,8 +1,7 @@
 // A JSON body as a tree in the card of the Network pane, beside its text: a switch in the corner of the well, and in the
 // text's place a row for each value, its key and what it holds, an object or a list opened and closed by its arrow.
 // Words narrow the rows to those that hold them, the rows above them and what they hold, opened. A row's menu copies its
-// value, or its path as an agent's `read` `path` takes it. The colours are the text's: a key and a string in the main
-// ink, the marks and a hidden value quiet, a number, true, false and null the accent.
+// value, or its path as an agent's `read` `path` takes it. The colours are the text's, by the same rule.
 #import "Choices.h"
 #import "NetworkCard.h"
 #import "Place.h"
@@ -10,7 +9,7 @@
 #import "Words.h"
 
 /// What the well's corner holds beside the tree's own words: its switch, the body's Body and Shape, and what the body is.
-static const double kRowHigh = 17, kIndent = 14, kInset = 10, kCornerRoom = 232;
+static const double kRowHigh = 17, kIndent = 14, kInset = 14, kCornerRoom = 232;
 
 /// Whether a value holds every word, in its key or its text, in any case and with or without the marks on a letter.
 static BOOL holds(MVJsonNode *node, NSArray<NSString *> *words) {
@@ -262,10 +261,9 @@ NSArray<NSMenuItem *> *MVJsonTreeItems(id _Nullable target) {
   NSFont *font = MVPaneMono(11, NSFontWeightRegular);
   MVJsonNode *parent = [outline parentForItem:item] ?: _root;
   BOOL listed = [parent.text hasPrefix:@"["];
-  BOOL string = [node.text hasPrefix:@"\""], hidden = [node.text isEqual:@"\"•••\""];
-  NSColor *ink = node.children || hidden ? MVQuietColor() : string ? MVInkColor()
-                                                                   : MVAccent();
-  NSMutableAttributedString *row = [[NSMutableAttributedString alloc] initWithString:node.key attributes:@{NSFontAttributeName: font, NSForegroundColorAttributeName: listed ? MVQuietColor() : MVInkColor()}];
+  // the chosen row's ground is the accent, where only its own ink is read
+  NSColor *ink = node.children ? MVQuietColor() : MVJsonInk(node.text);
+  NSMutableAttributedString *row = [[NSMutableAttributedString alloc] initWithString:node.key attributes:@{NSFontAttributeName: font, NSForegroundColorAttributeName: listed ? MVQuietColor() : MVAccent()}];
   [row appendAttributedString:[[NSAttributedString alloc] initWithString:@": " attributes:@{NSFontAttributeName: font, NSForegroundColorAttributeName: MVQuietColor()}]];
   [row appendAttributedString:[[NSAttributedString alloc] initWithString:node.text attributes:@{NSFontAttributeName: font, NSForegroundColorAttributeName: ink}]];
   return row;

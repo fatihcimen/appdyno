@@ -21,6 +21,10 @@ NSString *MVNetworkKey(NSDictionary *entry, NSUInteger at);
 NSUInteger MVNetworkBad(NSArray<MVRow *> *rows);
 /// Whether a request failed: refused by its server or lost on its way, and not by a rule's doing.
 BOOL MVNetworkFailed(NSDictionary *entry);
+/// The hue of a status that is more than a figure: what failed, what a rule answered, what waits for a person; none for
+/// the rest. And a method's ink, blue where it writes.
+NSColor *_Nullable MVNetworkStatusHue(NSDictionary *entry);
+NSColor *MVNetworkMethodInk(NSString *_Nullable method);
 /// How long and how much, as a person reads them: ms, then seconds, then minutes; B, KB, MB to three figures.
 NSString *MVNetworkTook(double ms);
 NSString *MVNetworkSize(double bytes);
@@ -95,6 +99,14 @@ NSString *MVNetworkRuleSentence(NSDictionary *rule);
 @property(nonatomic, copy, nullable) NSString *aside;
 /// Words its server sent where the window's own stand, which the column may cut as it cuts an address.
 @property(nonatomic) BOOL theirs;
+/// Its words on a small ground of their own hue, for a status that is more than a figure; an outline on a row chosen.
+@property(nonatomic) BOOL chip;
+@property(nonatomic, readonly) NSColor *ink;
+@end
+
+/// A row of it, which draws its cells again as it is chosen: in a window behind others the selection is grey, where the
+/// hues are too faint, and no cell is told.
+@interface MVNetworkRowView : NSTableRowView
 @end
 
 /// The Network window's requests, a row to each, in columns a person sorts by: the same few calls a list takes, so that

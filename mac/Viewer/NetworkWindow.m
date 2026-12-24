@@ -8,7 +8,7 @@
 #import "Place.h"
 #import "Words.h"
 
-static const double kWide = 1180, kTall = 760, kLeastWide = 1100, kLeastTall = 480, kInset = 14;
+static const double kWide = 1180, kTall = 760, kLeastWide = 1100, kLeastTall = 480;
 /// The capture's row and the filter in the toolbar, and what a HAR's row gives the filter of its own.
 static const double kCaptureWide = 290, kFilterWide = 210, kHarGives = 84;
 
@@ -36,14 +36,10 @@ static NSArray<NSToolbarItemIdentifier> *items(void) {
   self.translatesAutoresizingMaskIntoConstraints = NO;
   [root addSubview:self];
   [NSLayoutConstraint activateConstraints:@[
-    [self.topAnchor constraintEqualToAnchor:root.topAnchor
-                                   constant:kInset],
-    [self.bottomAnchor constraintEqualToAnchor:root.bottomAnchor
-                                      constant:-kInset],
-    [self.leadingAnchor constraintEqualToAnchor:root.leadingAnchor
-                                       constant:kInset],
-    [self.trailingAnchor constraintEqualToAnchor:root.trailingAnchor
-                                        constant:-kInset],
+    [self.topAnchor constraintEqualToAnchor:root.topAnchor],
+    [self.bottomAnchor constraintEqualToAnchor:root.bottomAnchor],
+    [self.leadingAnchor constraintEqualToAnchor:root.leadingAnchor],
+    [self.trailingAnchor constraintEqualToAnchor:root.trailingAnchor],
   ]];
   // the capture's row has room for its time and its count beside its buttons, the sections for their names and counts,
   // and the filter for a few words: each as wide at any size of the window, which at its least has room for them all, so
@@ -65,10 +61,10 @@ static NSArray<NSToolbarItemIdentifier> *items(void) {
   MVOffscreenWindow *home = [[MVOffscreenWindow alloc] initWithContentRect:NSMakeRect(200, 140, kWide, kTall) styleMask:style backing:NSBackingStoreBuffered defer:YES];
   home.releasedWhenClosed = NO;
   // its toolbar's items whole, and a request open beside a list whose columns all stand in sight, in its language
-  [home allowContentFrom:NSMakeSize(MAX(kLeastWide, self.leastWide + 2 * kInset), kLeastTall)];
+  [home allowContentFrom:NSMakeSize(MAX(kLeastWide, self.leastWide), kLeastTall)];
   home.tabbingMode = NSWindowTabbingModeDisallowed;
-  // its cards are the Inspector's, which stand out of a ground and not of a white window
-  home.backgroundColor = MVGroundColor();
+  // one flat ground for the list and what it opens, as a person reads them closely
+  home.backgroundColor = MVPageColor();
   home.delegate = self;
   home.contentView = _root;
   // one of its own: toolbars of one name follow each other's items, and each device's holds its own pane's views. Named

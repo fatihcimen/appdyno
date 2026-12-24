@@ -5,13 +5,36 @@
 
 /// What an aside takes at most of a cell whose words need the room, and what parts the two.
 static const CGFloat kAsidePart = 0.45, kAsideGap = 8;
+/// A chip: how high, how round, what it has at each side of its words, and how much of its hue its ground is.
+static const CGFloat kChipHigh = 16, kChipRound = 4, kChipSide = 5, kChipAlpha = 0.1;
+/// The room a mark takes before the words.
+static const CGFloat kMarkRoom = 18;
+
+/// A mark in one ink, its shape kept.
+static NSImage *inked(NSImage *mark, NSColor *ink) {
+  return [NSImage imageWithSize:mark.size
+                        flipped:NO
+                 drawingHandler:^BOOL(NSRect box) {
+                   [mark drawInRect:box];
+                   [ink set];
+                   NSRectFillUsingOperation(box, NSCompositingOperationSourceAtop);
+                   return YES;
+                 }];
+}
+
+@implementation MVNetworkRowView
+- (void)setSelected:(BOOL)selected {
+  super.selected = selected;
+  for (NSView *cell in self.subviews) cell.needsDisplay = YES;
+}
+@end
 
 @implementation MVNetworkCell {
   NSFont *_font;
   NSColor *_ink;
   NSImage *_mark;
   NSParagraphStyle *_style;
-  BOOL _marked, _own;
+  BOOL _marked, _own, _chips;
 }
 
 - (instancetype)initWithKey:(NSString *)key font:(NSFont *)font alignment:(NSTextAlignment)alignment cut:(NSLineBreakMode)cut marked:(BOOL)marked {
@@ -23,6 +46,7 @@ static const CGFloat kAsidePart = 0.45, kAsideGap = 8;
     _marked = marked;
     // a status, a type and the figures are the window's words; a path, a host and a method are what the app sent
     _own = [@[@"status", @"type", @"size", @"ms", @"at"] containsObject:key];
+    _chips = [key isEqual:@"status"];
     NSMutableParagraphStyle *style = [NSMutableParagraphStyle new];
     style.alignment = alignment;
     style.lineBreakMode = cut;
@@ -48,8 +72,20 @@ static const CGFloat kAsidePart = 0.45, kAsideGap = 8;
   return _words.length ? ceil([_words sizeWithAttributes:@{NSFontAttributeName: _font}].width) : 0;
 }
 
+/// What stands before the words: a mark's room, or a chip's side, which a status with none keeps so that all stand in a line.
+- (CGFloat)before {
+  return _marked ? kMarkRoom : _chips ? kChipSide
+                                      : 0;
+}
+
 - (BOOL)cut {
-  return _own && !_theirs && self.needs > NSWidth(self.bounds) - (_marked ? 18 : 0);
+  return _own && !_theirs && self.needs > NSWidth(self.bounds) - self.before - (_chip ? kChipSide : 0);
+}
+
+- (void)setChip:(BOOL)chip {
+  if (chip == _chip) return;
+  _chip = chip;
+  self.needsDisplay = YES;
 }
 
 - (BOOL)isFlipped {
@@ -69,26 +105,43 @@ static const CGFloat kAsidePart = 0.45, kAsideGap = 8;
 
 - (void)drawRect:(NSRect)dirty {
   NSRect bounds = self.bounds;
-  CGFloat left = 0;
-  if (_marked) {
-    if (_mark.size.width > 0) {
-      NSSize size = _mark.size;
-      [_mark drawInRect:NSMakeRect(floor((16 - size.width) / 2), floor((NSHeight(bounds) - size.height) / 2), size.width, size.height) fromRect:NSZeroRect operation:NSCompositingOperationSourceOver fraction:1 respectFlipped:YES hints:nil];
-    }
-    left = 18;
+  NSColor *over = self.over;
+  if (_marked && _mark.size.width > 0) {
+    NSSize size = _mark.size;
+    [over ? inked(_mark, over) : _mark drawInRect:NSMakeRect(floor((16 - size.width) / 2), floor((NSHeight(bounds) - size.height) / 2), size.width, size.height) fromRect:NSZeroRect operation:NSCompositingOperationSourceOver fraction:1 respectFlipped:YES hints:nil];
   }
   if (!_words.length) return;
-  BOOL chosen = self.backgroundStyle == NSBackgroundStyleEmphasized;
-  CGFloat high = ceil(_font.ascender - _font.descender + _font.leading), wide = NSWidth(bounds) - left;
+  CGFloat left = self.before, high = ceil(_font.ascender - _font.descender + _font.leading), wide = NSWidth(bounds) - left - (_chip ? kChipSide : 0);
+  if (_chip) [self drawChip:over];
   NSRect line = NSMakeRect(left, floor((NSHeight(bounds) - high) / 2), wide, high);
   if (_aside.length) {
     // the words give way first, cut as their column cuts them, until the aside has had its part of the cell
     CGFloat asks = ceil([_aside sizeWithAttributes:@{NSFontAttributeName: _font}].width), words = self.needs;
     CGFloat takes = MIN(asks, MAX(wide * kAsidePart, wide - words - kAsideGap));
     line.size.width = MAX(0, MIN(words, wide - takes - kAsideGap));
-    [self draw:_aside in:NSMakeRect(NSMaxX(line) + kAsideGap, NSMinY(line), takes, high) ink:chosen ? NSColor.alternateSelectedControlTextColor : MVQuietColor() cut:NSLineBreakByTruncatingTail];
+    [self draw:_aside in:NSMakeRect(NSMaxX(line) + kAsideGap, NSMinY(line), takes, high) ink:over ?: MVQuietColor() cut:NSLineBreakByTruncatingTail];
   }
-  [self draw:_words in:line ink:chosen ? NSColor.alternateSelectedControlTextColor : _ink cut:_style.lineBreakMode];
+  [self draw:_words in:line ink:over ?: _ink cut:_style.lineBreakMode];
+}
+
+/// The one ink of a row chosen: the selection's own in a window in front, the main ink on the grey of one behind.
+- (nullable NSColor *)over {
+  if (self.backgroundStyle == NSBackgroundStyleEmphasized) return NSColor.alternateSelectedControlTextColor;
+  NSView *row = self.superview;
+  return [row isKindOfClass:NSTableRowView.class] && ((NSTableRowView *)row).selected ? MVInkColor() : nil;
+}
+
+- (void)drawChip:(nullable NSColor *)over {
+  CGFloat high = MAX(kChipHigh, ceil(_font.ascender - _font.descender) + 2), wide = MIN(self.needs + 2 * kChipSide, NSWidth(self.bounds));
+  NSRect box = NSMakeRect(0, floor((NSHeight(self.bounds) - high) / 2), wide, high);
+  if (!over) {
+    [[_ink colorWithAlphaComponent:kChipAlpha] setFill];
+    [[NSBezierPath bezierPathWithRoundedRect:box xRadius:kChipRound yRadius:kChipRound] fill];
+  }
+  // on a row chosen, and for a person who asked for shapes beside colours, its edge says it
+  if (!over && !MVWithoutColor() && !MVStrongContrast()) return;
+  [over ?: _ink setStroke];
+  [[NSBezierPath bezierPathWithRoundedRect:NSInsetRect(box, 0.5, 0.5) xRadius:kChipRound yRadius:kChipRound] stroke];
 }
 
 - (void)draw:(NSString *)words in:(NSRect)line ink:(NSColor *)ink cut:(NSLineBreakMode)cut {

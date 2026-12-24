@@ -99,9 +99,9 @@ static NSView *named(NSString *label, NSView *control) {
     NSView *path = [self field:@"path" name:@"networkRulePath" holding:@"/v1/items*" called:@"Path" into:texts];
     NSView *match = [self field:@"match" name:@"networkRuleMatch" holding:@"query=\"page=2\" has=name=Ada when=\"X-Api: 2*\"" called:@"Also Matches" into:texts];
     NSView *status = [self field:@"status" name:@"networkRuleStatus" holding:@"200" called:@"Status" into:texts];
-    NSView *delay = [self field:@"delayMs" name:@"networkRuleDelay" holding:@"ms" called:@"Delay" into:texts];
+    NSView *delay = [self field:@"delayMs" name:@"networkRuleDelay" holding:@"0" called:@"Delay (ms)" into:texts];
     NSView *to = [self field:@"to" name:@"networkRuleTo" holding:@"staging.example.com" called:@"Another Host" into:texts];
-    NSView *pause = [self field:@"holdMs" name:@"networkRuleHoldMs" holding:@"ms" called:@"Pause For" into:texts];
+    NSView *pause = [self field:@"holdMs" name:@"networkRuleHoldMs" holding:@"60000" called:@"Pause For (ms)" into:texts];
     _texts = texts;
     NSView *well;
     _body = MVNetworkEditor(@"Answer Body", @"networkRuleBody", &well);

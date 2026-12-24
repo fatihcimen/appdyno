@@ -201,6 +201,10 @@ NSString *MVWord(NSString *english) {
   return turkish() ? MVInTurkish(english) : english;
 }
 
+NSString *MVWordFor(NSString *english, NSString *where) {
+  return turkish() ? exact()[[NSString stringWithFormat:@"%@ (%@)", english, where]] ?: MVInTurkish(english) : english;
+}
+
 NSString *MVSentence(NSString *english) {
   return turkish() ? say(english, YES) : english;
 }

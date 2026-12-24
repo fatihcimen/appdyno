@@ -11,21 +11,16 @@
 #import "Window.h"
 #import "Words.h"
 
-static const double kWellRound = 9, kWellInset = 10, kWordsWide = 360;
+static const double kInset = 14, kTop = 12, kWellTop = 10, kKindTop = 12, kWordsWide = 360;
 
-/// The calmest ground of the pane, for what is read closely: lighter than its card in the light look, darker in the dark.
+/// Where what was sent and what came back is read: the window's own ground, from edge to edge, under one line.
 @interface MVWellView : NSView
 @end
 
 @implementation MVWellView
-- (BOOL)wantsUpdateLayer {
-  return YES;
-}
-
-- (void)updateLayer {
-  BOOL dark = MVIsDark(self.effectiveAppearance);
-  self.layer.backgroundColor = (dark ? [NSColor colorWithWhite:0 alpha:0.22] : [NSColor colorWithWhite:1 alpha:0.55]).CGColor;
-  self.layer.borderColor = MVRule(0.16).CGColor;
+- (void)drawRect:(NSRect)dirty {
+  [MVRule(0.12) setFill];
+  NSRectFillUsingOperation(NSMakeRect(0, NSMaxY(self.bounds) - 1, NSWidth(self.bounds), 1), NSCompositingOperationSourceOver);
 }
 @end
 
@@ -50,7 +45,7 @@ static const double kWellRound = 9, kWellInset = 10, kWordsWide = 360;
   NSSearchField *_find;
   /// How many messages there are and match, beside the words they are sought by: over the well, it would hide one.
   NSTextField *_count;
-  NSStackView *_findRow, *_rows;
+  NSStackView *_findRow, *_rows, *_all;
   /// A request a rule holds is edited here in place of its well, made as the first is shown.
   MVNetworkHeldView *_held;
   NSTextView *_text;
@@ -98,7 +93,7 @@ static const double kWellRound = 9, kWellInset = 10, kWordsWide = 360;
     _text.selectable = YES;
     _text.drawsBackground = NO;
     _text.usesFindBar = YES;
-    _text.textContainerInset = NSMakeSize(kWellInset - 5, kWellInset);
+    _text.textContainerInset = NSMakeSize(kInset - 5, kWellTop);
     scroll.drawsBackground = NO;
     scroll.autohidesScrollers = YES;
     _kind = MVContentText(@"", MVStyleSub);
@@ -109,45 +104,34 @@ static const double kWellRound = 9, kWellInset = 10, kWordsWide = 360;
     _none.maximumNumberOfLines = 0;
     MVHoldContent(_none);
     _well = [MVWellView new];
-    _well.wantsLayer = YES;
-    _well.layer.cornerRadius = kWellRound;
-    _well.layer.cornerCurve = kCACornerCurveContinuous;
-    _well.layer.borderWidth = 1;
-    _well.layer.masksToBounds = YES;
     for (NSView *part in @[scroll, _kind, _none]) {
       part.translatesAutoresizingMaskIntoConstraints = NO;
       [_well addSubview:part];
     }
     [NSLayoutConstraint activateConstraints:@[
-      [scroll.topAnchor constraintEqualToAnchor:_well.topAnchor],
+      [scroll.topAnchor constraintEqualToAnchor:_well.topAnchor
+                                       constant:1],
       [scroll.bottomAnchor constraintEqualToAnchor:_well.bottomAnchor],
       [scroll.leadingAnchor constraintEqualToAnchor:_well.leadingAnchor],
       [scroll.trailingAnchor constraintEqualToAnchor:_well.trailingAnchor],
       [_kind.topAnchor constraintEqualToAnchor:_well.topAnchor
-                                      constant:6],
+                                      constant:kKindTop],
       [_kind.trailingAnchor constraintEqualToAnchor:_well.trailingAnchor
-                                           constant:-kWellInset],
+                                           constant:-kInset],
       [_none.centerYAnchor constraintEqualToAnchor:_well.centerYAnchor],
       [_none.leadingAnchor constraintEqualToAnchor:_well.leadingAnchor
-                                          constant:kWellInset],
+                                          constant:kInset],
       [_none.trailingAnchor constraintEqualToAnchor:_well.trailingAnchor
-                                           constant:-kWellInset],
+                                           constant:-kInset],
       [_well.heightAnchor constraintGreaterThanOrEqualToConstant:44],
     ]];
     [self makeShape];
     [_well setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
-    NSStackView *rows = _rows = MVPaneStack(@[_top, _fall, _sections, _findRow, _well], 8);
-    // as wide as the card, whatever it holds: a text view asks for no width of its own
-    [_well.widthAnchor constraintEqualToAnchor:rows.widthAnchor].active = YES;
-    NSView *card = MVCard(rows, 12);
-    card.translatesAutoresizingMaskIntoConstraints = NO;
-    [self addSubview:card];
-    [NSLayoutConstraint activateConstraints:@[
-      [card.topAnchor constraintEqualToAnchor:self.topAnchor],
-      [card.bottomAnchor constraintEqualToAnchor:self.bottomAnchor],
-      [card.leadingAnchor constraintEqualToAnchor:self.leadingAnchor],
-      [card.trailingAnchor constraintEqualToAnchor:self.trailingAnchor],
-    ]];
+    _rows = MVPaneStack(@[_top, _fall, _sections, _findRow], 8);
+    NSView *head = MVInsetIn([NSView new], _rows, NSEdgeInsetsMake(kTop, kInset, 0, kInset));
+    _all = MVPaneFill(self, @[head, _well], 10);
+    // each as wide as the card, whatever it holds: a text view asks for no width of its own, nor a holder of what it holds
+    for (NSView *part in @[head, _well]) [part.widthAnchor constraintEqualToAnchor:_all.widthAnchor].active = YES;
     _live = YES;
     MVTakeTextSizes(self);
   }
@@ -163,7 +147,7 @@ static const double kWellRound = 9, kWellInset = 10, kWordsWide = 360;
 
 /// Body or Shape, in the well's corner beside what it says of the body: a JSON body's switch, which its tree's stands beside.
 - (void)makeShape {
-  _shape = [[MVSegments alloc] initWithNames:@[@"networkBody", @"networkShape"] titles:@[@"Body", @"Shape"] small:YES];
+  _shape = [[MVSegments alloc] initWithNames:@[@"networkBody", @"networkShape"] titles:@[MVWordFor(@"Body", @"request"), @"Shape"] small:YES];
   _shape.hidden = YES;
   _shape.accessibilityLabel = MVWord(@"Body or its shape");
   __weak MVNetworkDetailView *weak = self;
@@ -321,6 +305,7 @@ static const double kWellRound = 9, kWellInset = 10, kWordsWide = 360;
   }
   _held.hidden = !holding;
   _sections.hidden = _well.hidden = holding;
+  _all.edgeInsets = NSEdgeInsetsMake(0, 0, holding ? kInset : 0, 0);
   if (holding) {
     _findRow.hidden = YES;
     [_held showEntry:_entry];
@@ -388,8 +373,8 @@ static const double kWellRound = 9, kWellInset = 10, kWordsWide = 360;
   _picture.hidden = !pictured;
   scroll.hidden = none != nil || _tree.showing || pictured;
   // what the well's corner says of it stands over the text, not on its first line
-  _text.textContainerInset = NSMakeSize(kWellInset - 5, shaped ? kWellInset + 20 : kind.length ? kWellInset + 14
-                                                                                               : kWellInset);
+  _text.textContainerInset = NSMakeSize(kInset - 5, shaped ? kKindTop + 28 : kind.length ? kKindTop + 18
+                                                                                         : kWellTop);
   // the same words again keep what a person selected in them, and where they had scrolled to
   // by their letters: two colours made apart are never one to the text's own comparison
   if (![_text.string isEqual:text.string]) {

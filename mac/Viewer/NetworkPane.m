@@ -12,20 +12,23 @@
 #import "Toast.h"
 #import "Words.h"
 
-static const double kBand = 28;
+/// What the parts over and under the list have at their sides: the list and what it opens reach the window's edges.
+static const double kBand = 28, kInset = 14;
 
 static NSString *const kBodiesKept = @"networkBodies";
 
-/// A split whose line is room and no rule: the two cards it parts are apart by what parts every band of the pane.
+/// The list and what it opens, on one ground: one line parts them, of the ink that parts everything on it.
 @interface MVPaneSplit : NSSplitView
 @end
 
 @implementation MVPaneSplit
-- (CGFloat)dividerThickness {
-  return 8;
+- (NSColor *)dividerColor {
+  return MVRule(0.14);
 }
 
+/// None where nothing is open beside the list: AppKit draws a hidden divider where it stood last, over the rows.
 - (void)drawDividerInRect:(NSRect)rect {
+  if (!self.subviews.lastObject.hidden && self.subviews.count > 1) [super drawDividerInRect:rect];
 }
 @end
 
@@ -61,7 +64,7 @@ static NSArray<NSString *> *namesOf(id said) {
     [_state setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
     _tortoise = [[MVInk alloc] initWithSymbol:@"tortoise.fill" color:MVOrange() size:12];
     _tortoise.toolTip = MVWord(@"The app's network is slowed");
-    _throttle = [NSPopUpButton new];
+    _throttle = [MVBarPopUp new];
     _throttle.identifier = @"networkThrottle";
     _throttle.accessibilityLabel = MVWord(@"Network speed");
     _throttle.toolTip = MVWord(@"Network speed");
@@ -103,11 +106,12 @@ static NSArray<NSString *> *namesOf(id said) {
     [_group.widthAnchor constraintEqualToConstant:120].active = YES;
     _compare = [NSButton buttonWithTitle:MVWord(@"Compare") target:self action:@selector(compareChosen:)];
     _compare.identifier = @"networkCompareChosen";
-    _listHead = MVPlaceRow(_note, @[_compare, _grouping]);
+    _listHead = MVInsetIn([NSView new], MVPlaceRow(_note, @[_compare, _grouping]), NSEdgeInsetsMake(10, kInset, 0, kInset));
     // the row takes the column's width as a view's own priority, which outlasts its leaving the column and coming back
     [_note setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
     [self makeCard];
     _answer = [MVAnswerView new];
+    _answer.edgeInsets = NSEdgeInsetsMake(0, kInset, kInset, kInset);
     _list = [MVNetworkTable new];
     _list.onSelect = ^(MVRow *row) {
       [weak showDetail:row.key];
@@ -122,14 +126,14 @@ static NSArray<NSString *> *namesOf(id said) {
     };
     _list.rowMenu = [NSMenu new];
     _list.rowMenu.delegate = self;
-    _listCard = MVCardInset(_list, 4, 0);
-    [_listCard setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
     // the list beside what is open of the request chosen, the line between them a person's to move
     _split = [MVPaneSplit new];
     _split.vertical = YES;
     _split.dividerStyle = NSSplitViewDividerStyleThin;
     _split.delegate = self;
-    [_split addSubview:_listCard];
+    // in a view of its own, which the split moves more than once as a request opens: the list, its columns and their cells
+    // take the last of those widths alone
+    [_split addSubview:MVInsetIn([NSView new], _list, NSEdgeInsetsZero)];
     [_split setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
     // with no list, what is left goes under it all, and the answer stands at the pane's foot
     _slack = [self makeNone];
@@ -151,7 +155,7 @@ static NSArray<NSString *> *namesOf(id said) {
   _cardWords = MVWrappedText(@"", MVStyleCallout);
   _cardWords.textColor = MVQuietColor();
   _cardWords.maximumNumberOfLines = 0;
-  _cardWords.preferredMaxLayoutWidth = kCardWide - 2 * 14;
+  _cardWords.preferredMaxLayoutWidth = kCardWide - 2 * kInset;
   MVHoldContent(_cardWords);
   _bodies = MVCheckbox(MVWord(@"Keep headers and bodies"), self, @selector(bodiesChosen:));
   _bodies.identifier = @"networkBodies";
@@ -161,11 +165,11 @@ static NSArray<NSString *> *namesOf(id said) {
   // on unless a person turned it off: a request's detail is what one opens it for
   _bodies.state = [MVDefaults() objectForKey:kBodiesKept] && ![MVDefaults() boolForKey:kBodiesKept] ? NSControlStateValueOff : NSControlStateValueOn;
   _cardRows = MVPaneStack(@[_cardTitle, _cardWords], 8);
-  _card = MVCard(_cardRows, 14);
+  _card = MVGroupBox(_cardRows, kInset);
   // at a width to read, in the middle of what the window gives it
   NSStackView *place = MVPaneStack(@[_card], 0);
   place.alignment = NSLayoutAttributeCenterX;
-  place.edgeInsets = NSEdgeInsetsMake(24, 0, 0, 0);
+  place.edgeInsets = NSEdgeInsetsMake(38, kInset, 0, kInset);
   [_card.widthAnchor constraintEqualToConstant:kCardWide].active = YES;
   _cardPlace = place;
 }

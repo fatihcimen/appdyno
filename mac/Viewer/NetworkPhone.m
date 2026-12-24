@@ -9,7 +9,7 @@
 #import <CoreImage/CoreImage.h>
 
 /// The QR's side in points, and its plate's white margin, which a camera finds it by on a dark card.
-static const CGFloat kQrSide = 148, kQrMargin = 8;
+static const CGFloat kQrSide = 148, kQrMargin = 8, kInset = 14;
 
 /// Each step on the phone; the profile's name and the CA's go in the third and the fourth.
 static NSString *const kSteps[] = {
@@ -136,13 +136,14 @@ static NSString *_Nullable textOf(id value) {
     _fresh = MVPlaceButton(@"New QR", @"networkPhoneFresh", self, @selector(fresh:));
     _buttons = [NSStackView stackViewWithViews:@[_fresh]];
     _buttons.spacing = 6;
-    _card = MVCard(MVPlaceColumn(@[head, _about, _where, _qrRow, _note, _steps, _buttons], 8), 12);
+    _card = MVGroupBox(MVPlaceColumn(@[head, _about, _where, _qrRow, _note, _steps, _buttons], 8), 12);
     // under the card that starts a capture, its edges under that card's; over a capture's list, as wide as the list
     NSStackView *place = [MVPhonePlace stackViewWithViews:@[_card]];
     place.orientation = NSUserInterfaceLayoutOrientationVertical;
     place.alignment = NSLayoutAttributeCenterX;
+    place.edgeInsets = NSEdgeInsetsMake(kInset, kInset, 0, kInset);
     _narrow = [_card.widthAnchor constraintEqualToConstant:kCardWide];
-    _full = [_card.widthAnchor constraintEqualToAnchor:place.widthAnchor];
+    _full = [_card.widthAnchor constraintEqualToAnchor:place.widthAnchor constant:-2 * kInset];
     _narrow.active = YES;
     _view = place;
     [self show:@{}];

@@ -120,7 +120,8 @@ void MVCheckNetworkPhone(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
   BOOL compact = stepsField.isHiddenOrHasHiddenAncestor && MVStands(card.view, pane);
   [pane.window layoutIfNeeded];
   NSView *split = [pane valueForKey:@"_split"];
-  MVCheck(@"phone: while a capture runs it stands as wide as the list under it", MVStands(split, pane) && sameEdges(drawn, split), [NSString stringWithFormat:@"%@ over %@", NSStringFromRect([drawn convertRect:drawn.bounds toView:nil]), NSStringFromRect([split convertRect:split.bounds toView:nil])]);
+  NSRect box = [drawn convertRect:drawn.bounds toView:nil], under = [split convertRect:split.bounds toView:nil];
+  MVCheck(@"phone: while a capture runs it stands over the list, as far in from its edges on each side", MVStands(split, pane) && NSMinX(box) - NSMinX(under) > 0 && fabs(NSMinX(box) - NSMinX(under) - (NSMaxX(under) - NSMaxX(box))) < 0.5 && NSWidth(under) - NSWidth(box) < 40, [NSString stringWithFormat:@"%@ over %@", NSStringFromRect([drawn convertRect:drawn.bounds toView:nil]), NSStringFromRect([split convertRect:split.bounds toView:nil])]);
   NSView *group = [pane valueForKey:@"_listHead"];
   NSRect cardAt = [drawn convertRect:drawn.bounds toView:nil], groupAt = [group convertRect:group.bounds toView:nil], listAt = [split convertRect:split.bounds toView:nil];
   CGFloat gap = [(NSStackView *)[pane valueForKey:@"_column"] spacing];
