@@ -61,8 +61,11 @@ object SettingsScript {
     /**
      * A turn undone, so that it holds. The home screen stands upright whatever the lock says: as it comes in front,
      * Android 14 and later keep the lock's rotation, and write it over any put since once an app opens. A locked screen's
-     * goes back from a page of Settings opened for a moment, in a task of its own that no person sees and that is gone
-     * once left, with auto-rotate on meanwhile: the system writes what it kept only over a locked screen.
+     * goes back from a page of Settings opened for most of a second, in a task of its own that is out of Recents and gone
+     * once left, with auto-rotate on meanwhile: the system writes what it kept only over a locked screen. The page is
+     * waited for, 5 s at most, as the system writes it once the page is in front, which may be after a put that did not
+     * wait. It is opened twice, as the system now and then misses that the home screen was left, and looks again at each
+     * page.
      */
     fun undoTurn(old: List<Pair<String, String>>): String {
         if (old.none { (k, v) -> k == "accelerometer_rotation" && v == "0" }) return restoreTurn(old)
@@ -72,7 +75,7 @@ object SettingsScript {
             "if [ \"\$(getprop ro.build.version.sdk)\" -ge 34 ]; then " +
                 "case \"\$(dumpsys window displays 2>/dev/null | grep -m 1 mFocusedApp)\" in *\" \${home%%/*}/\"*) under=1;; esac; fi",
             "if [ \"\$under\" ]; then settings put system accelerometer_rotation 1; " +
-                "am start -f 0x58810000 -a android.settings.DATE_SETTINGS >/dev/null 2>&1; fi",
+                "for n in 1 2; do timeout 5 am start -W -f 0x58810000 -a android.settings.DATE_SETTINGS >/dev/null 2>&1; done; fi",
             restoreTurn(old),
             "if [ \"\$under\" ]; then input keyevent HOME; fi",
         ).joinToString("; ")

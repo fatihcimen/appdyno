@@ -30,7 +30,7 @@
 - Filtrede sözcük varken **Başarısız**, uzun bir yakalamanın başındaki hataları da buluyor. Önceden bu sözcükleri içeren son 200 istek arasında arıyor, "Eşleşen istek yok." diyebiliyordu.
 - Ağ penceresi, kaç isteğin eşleştiğini yalnızca tüm yakalama sayıldığında kesin söylüyor; yoksa "3.000 istekten en az 4 tanesi eşleşiyor" diyor. Önceden son 200 isteğin sayısını tüm yakalamanınmış gibi gösteriyordu.
 - Ağ penceresindeki arama, "Eşleşen istek yok." cümlesini artık yalnızca aradıktan sonra söylüyor ve nereye bakmadığını belirtiyor: yakalama sürerken başlıklar ve gövdeler ya da okunamayan bir HAR dosyası. Önceden okuyamadığı dosyada arama yaptığını söylüyordu.
-- Simülatörde bir kural yanıtını bekletirken ya da yavaşlatırken uygulamanın vazgeçtiği istek, artık uygulamanın kendi nedeniyle başarısız olarak listeleniyor. Önceden uygulama çalıştığı sürece sürüyor görünüyordu.
+- Simulator'da bir kural yanıtını bekletirken ya da yavaşlatırken uygulamanın vazgeçtiği istek, artık uygulamanın kendi nedeniyle başarısız olarak listeleniyor. Önceden uygulama çalıştığı sürece sürüyor görünüyordu.
 - `appdyno run-flow test`, koşunun sonucu FAIL olduğunda `appdyno test` gibi artık 1 ile çıkıyor. Önceden 0 ile çıkıyor, betikler başarısız flow'ların üzerinden devam ediyordu.
 - Bir test koşusu başlarken önceki koşunun raporlarını klasöründen kaldırıyor: sonuç, JUnit, sayfa, pull request metni ve denetimler. Önceden yarıda kesilen bir koşu, dünkü PASS sonucunu orada bırakıyor, CI da onu bu koşununmuş gibi yüklüyordu.
 - Bir değerin `text`, `id`, `role`, `contains`, `has` alanını ya da bir isteğin adresini boş bıraktığı flow adımı, örneğin tanımlanmamış bir CI gizli değeriyle, artık başarısız oluyor ve değerin adını söylüyor. Önceden adım her şeyde geçiyordu: `assert id=title text="${NAME}"` her başlıkta.
@@ -60,7 +60,7 @@
 - adb sunucusu başladığı hâlde appdyno ona bağlanamadığında, hata artık "adb's server did not start" yerine neyin başarısız olduğunu söylüyor.
 - Başka bir appdyno süreci, adb'nin ağ adıyla (`adb-…._adb-tls-connect._tcp`) listelediği bir Android telefonun ajanını yeniden başlattığında ya da değiştirdiğinde, ajanın durduğunu söyleyen satır artık kabloda olduğu gibi onu hangi sürecin sonlandırdığını ve nedenini söylüyor. Satır telefonu seri numarasıyla anıyor.
 
-## 1.6.1 - 2026-12-23
+## 1.6.1 - 2026-12-24
 
 appdyno 1.6.1'de denetimler gerektiğinde başarısız oluyor: HAR dosyasının denetimi dosyadaki istekleri doğru sayıyor, replay izleyemeyeceği kaydı reddediyor, yarım kalan bir test çalıştırması geçmiş görünmüyor. Ağ penceresi, bir HAR dosyasındaki ya da durdurulmuş bir yakalamadaki istekleri buluyor ve karşılaştırıyor. Mac uygulaması neyin açık olduğunu, neyi beklediğini ve bir işin neden yapılamadığını daha açık söylüyor.
 
@@ -124,7 +124,7 @@ appdyno 1.6.1'de denetimler gerektiğinde başarısız oluyor: HAR dosyasının 
 - Adımlar'da **Kopyala** ya da **Doğrula** seçiliyken sağ tıklama artık tıklamayla aynı işi yapıyor. Önceden cihazda uzun basıyor, kayda da adım olarak giriyordu.
 - Cihaz paneli, değiştirilen ayarın hangi değere döneceğini de yazıyor: "Metin Boyutu, önceden %100" gibi.
 - Zaten istenen yönde duran bir ekran artık değiştirilmiş sayılmıyor. Bir simulator'a bulunduğu `orientation` verildiğinde, Cihaz panelinde ve `restore` için geri alınacak bir ayar daha kalıyordu.
-- Dönüşü kilitli bir Android ekranı, appdyno bir döndürmeyi geri aldıktan sonra artık dik kalıyor. Önde ana ekran varken, örneğin teardown adımı uygulamayı durduran bir flow'dan sonra, Android 14 ve sonrası bir sonraki uygulama açılınca ekranı yeniden yatay çeviriyordu; oysa `restore` ayarı geri alınmış okumuştu.
+- Dönüşü kilitli bir Android ekranı, appdyno bir döndürmeyi geri aldıktan sonra artık dik kalıyor. Önde ana ekran varken, örneğin teardown adımı uygulamayı durduran bir flow'dan sonra, Android 14 ve sonrası bir sonraki uygulama açılınca ekranı yeniden yatay çeviriyordu; oysa `restore` ayarı geri alınmış okumuştu. Bunun için bir Settings sayfası kısa bir an görünür.
 - Görüntünün hızı değişirken cihaz penceresinin üstündeki düğmeler artık yerinde kalıyor. Dar bir pencerede hız 10 fps'nin altına inip yeniden yükseldikçe **Performansı Göster**, çubuğun **»** menüsünden çıkıp geri giriyordu.
 - iOS'ta bir alana yazarken XCTest alana yapılan dokunmanın bittiğini bildirmezse yazma artık süresini tüketmiyor. Yanıt en çok 5 saniye bekleniyor, ardından alanın odağı alıp almadığına bakılıyor. Yavaş bir Mac'te yazma 48 saniye sonra hata verebiliyordu.
 - Bir cihaza dönüp hemen yeniden ayrıldığınızda, o cihazın Denetçi'si artık sonraki cihaz açılırken sökülmüyor.
