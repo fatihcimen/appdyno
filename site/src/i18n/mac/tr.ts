@@ -20,12 +20,12 @@ export const tr: MacWords = {
   network: {
     title: 'Uygulamanın ağı, istek istek',
     text: 'Her istek başlıkları, gövdesi ve süresinin nasıl geçtiğiyle. Seçtiğiniz biri kendi penceresinde açılır, bir başkasıyla karşılaştırılır, cURL, fetch ya da URLSession olarak kopyalanır, sahte bir yanıtla yanıtlanır ya da olduğu gibi veya düzenlenerek yeniden gönderilir.',
-    shot: 'Ağ penceresi: example.test sunucularına dört istek, biri seçili, JSON gövdesi gösteriliyor ve eylem menüsü açık: Pencerede Aç, cURL Olarak Kopyala, Bu Yanıtı Sahtele, Yinele, Bunun Gibi İstekleri Duraklat ve dahası.',
+    shot: 'Ağ penceresi: example.test sunucularına dört istek, biri seçili, JSON gövdesi gösteriliyor ve eylem menüsü açık: Adresi Kopyala, cURL Olarak Kopyala, Yalnızca Bu Host’u Göster, Yinele, Düzenle ve Yinele, Bu Yanıtı Sahtele, Bunun Gibi İstekleri Duraklat ve dahası.',
   },
   rules: {
     title: 'Yanıtlayan, başarısız kılan, duraklatan ya da yavaşlatan kurallar',
     text: 'Bir kural istekleri yöntemine, sunucusuna, yoluna ve başka neye uymaları gerektiğine göre alır; sonra bir durum ve gövdeyle yanıtlar, seçtiğiniz bir biçimde başarısız kılar, başka yere gönderir ya da düzenlemeniz için duraklatır. Bir ajanın kurduğu kuralların aynısıdır; hız menüsünde de ajanın adını verdiği kısıtlamalar vardır.',
-    shot: 'Ağ penceresinin Kuralları: pay.example.test’e bir POST, bir ajanın kurduğu kuralla 503 ile yanıtlanıyor, bir feed isteği çevrimdışı; kural düzenleyicisinde açık.',
+    shot: 'Ağ penceresinin Kuralları: pay.example.test’e bir POST’u 503 ile yanıtlayan, bir ajanın kurduğu kural düzenleyicisinde açık; bir feed isteğini çevrimdışı bırakan kural kapalı.',
   },
   selfTest:
     'Uygulamanın kendi öz testinden; example.test sunucularına yapılmış örnek isteklerle çizildi: gerçek trafik yok.',
