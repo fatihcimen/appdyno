@@ -6,6 +6,8 @@
 
 ### Düzeltilenler
 
+- Android Studio'nun yaptığı bir Android 17 (API 37) emulator'ı artık hafif yapılabiliyor: `appdyno emulator lean` onu ayarlarına dokunmadan 3 GB RAM ile başlatıyor. Önceden bunu reddediyordu, emulator da kendisinin yükselttiği 4 GB ile çalışıyordu.
+- Hub'ın Pixel 7 dışındaki bir modelden yaptığı emulator artık bu Mac'in GPU'sunda çiziyor. Önceden penceresiz çalışırken CPU'da çiziyordu: hareketli bir ekran dakikada 82-84 sn CPU harcıyordu, şimdi 15-20 sn harcıyor. `appdyno doctor` da bir emulator'ın gerçekte neyle çizdiğini söylüyor; önceden appdyno'nun başlattığı her biri için “unknown” diyordu.
 - Bir Android telefonunun penceresi yeniden göründüğünde ya da hub'da yeniden seçildiğinde, ekran hareketsiz olsa bile artık yaklaşık yarım saniye içinde ekranın o anki hâlini gösteriyor. Önceden ekranda bir şey hareket edene kadar kapanmadan önceki görüntüde kalabiliyordu.
 - Bir simulator penceresi kapanınca, simulator'ın erişilebilirlik ve otomasyon anahtarlarını pencere açtıysa artık yeniden kapatıyor; öldürülen bir appdyno'nun ardından da öyle. Önceden açık kalıyorlardı, bu yüzden uygulamalar sonraki ölçümlerde de erişilebilirliğe yanıt vermeyi sürdürüyordu.
 - Bir ölçümün simulator'daki uygulamaya koyduğu kare probe'u, oturum bitince artık duruyor ve dosyası siliniyor. Önceden uygulama çalıştığı sürece her kare için bir satır, saatte yaklaşık 9 MB yazmayı sürdürüyordu.

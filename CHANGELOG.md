@@ -6,6 +6,8 @@
 
 ### Fixed
 
+- An Android 17 (API 37) emulator made by Android Studio can be made lean: `appdyno emulator lean` starts it with 3 GB of RAM, its settings untouched. It was refused, and ran with the 4 GB the emulator raises it to.
+- An emulator the hub makes of a model other than the Pixel 7 draws on this Mac's GPU. With no window it drew on the CPU: a moving screen took 82 to 84 s of CPU a minute, and takes 15 to 20 s now. `appdyno doctor` says what an emulator really draws by; it said “unknown” of each one appdyno started.
 - An Android phone's window that comes back in sight, or is chosen again in the hub, shows the screen as it is within about half a second also where the screen stands still. It could show the picture from before it was covered until something on the screen moved.
 - Closing a simulator's window turns the simulator's accessibility and automation switches off again if the window turned them on, and so does the end of an appdyno that was killed. They stayed on, so its apps went on answering accessibility in the measures made after.
 - The frame probe a measure puts in a simulator's app stops as the session ends, and its file goes. It went on writing a line for every frame, about 9 MB an hour, for as long as the app ran.
