@@ -5,6 +5,7 @@
 #import "FirstRun.h"
 #import "HubParts.h"
 #import "Place.h"
+#import "SelfTestParts.h"
 #import "Words.h"
 #import <arpa/inet.h>
 #import <sys/socket.h>
@@ -332,6 +333,7 @@ static void switchesBack(void) {
 /// goes at its end, and so do the windows it left ordered in: held to the run's end, by its pool and the app's list of
 /// windows, they and all they held came to 7.6 GB.
 static void inGroup(const char *body, void (^checks)(void)) {
+  if (!MVPartTakes()) return;
   MVClicksAnew();
   @autoreleasepool {
     NSArray<NSWindow *> *before = NSApp.windows ?: @[];
@@ -372,9 +374,7 @@ int MVSelfTest(NSString *fixtures) {
     else if (budgets && !strcmp(budgets, "smooth")) MVCheckSmooth(fixtures);
     else MVCheckSpeed();
     MVCheckNoneOnScreen(@"the run");
-    MVEmit(@{@"selftest": @"done",
-             @"ok": @(gFailed == 0),
-             @"failed": @(gFailed)});
+    MVPartDone(gFailed);
     return gFailed ? 1 : 0;
   }
   group(^{ checkNals(); });
@@ -420,6 +420,7 @@ int MVSelfTest(NSString *fixtures) {
   group(^{ MVCheckPush(); });
   group(^{ MVCheckPushLines(); });
   group(^{ MVCheckDevice(); });
+  MVPartBegins(2);
   group(^{ MVCheckPanes(); });
   group(^{ MVCheckViews(fixtures); });
   group(^{ MVCheckOutline(); });
@@ -431,6 +432,7 @@ int MVSelfTest(NSString *fixtures) {
   group(^{ MVCheckPool(); });
   group(^{ MVCheckSpeed(); });
   group(^{ MVCheckSmooth(fixtures); });
+  MVPartBegins(3);
   group(^{ MVCheckSweep(fixtures); });
   group(^{ checkBroken(); });
   group(^{ checkCodec(NO); });
@@ -439,8 +441,6 @@ int MVSelfTest(NSString *fixtures) {
   // the one way to a board, not the general board's count: that is the whole Mac's, and anything else copying moves it
   MVCheck(@"pasteboard: a viewer kept behind copies to a board of its own", ![MVPlaceBoard().name isEqual:NSPasteboardNameGeneral], nil);
   MVCheckNoneOnScreen(@"the run");
-  MVEmit(@{@"selftest": @"done",
-           @"ok": @(gFailed == 0),
-           @"failed": @(gFailed)});
+  MVPartDone(gFailed);
   return gFailed ? 1 : 0;
 }

@@ -1,6 +1,6 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync, rmSync } from 'node:fs';
-import { userInfo } from 'node:os';
+import { availableParallelism, userInfo } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { hostCan } from '../src/host.js';
@@ -17,6 +17,13 @@ const built = compiled();
  */
 const SILENT_MS = 120_000;
 const WHOLE_MS = 1_800_000;
+
+/**
+ * The self test's parts (`SelfTestParts.h`), each a process of its own beside the others: 8 and a half minutes one after
+ * another here, near 3 at once. A Mac of few cores, as GitHub's, runs all in one process: side by side its parts would
+ * wait on one another, and what they time would be the wait.
+ */
+const PARTS = availableParallelism() >= 8 ? ['1', '2', '3'] : [''];
 
 const REFUSED_ANSWER =
   "clicks: a click's answer says it was refused, and why, where macOS posts no click of this process, and only there";
@@ -102,31 +109,48 @@ describe.runIf(hostCan('window'))('the viewer, compiled by its first-use path', 
     annotate,
   }) => {
     // a failed check exits 1, and it is the lines that say which; one that ends them early is a crash, which says how
-    const { stdout, ended } = await selfTest(built.testBinary, [
-      '--selftest',
-      join(VIEWER, 'fixtures'),
-    ]);
-    const lines = stdout
-      .trim()
-      .split('\n')
-      .map((l) => JSON.parse(l) as Record<string, unknown>);
-    // where the time went, each check since the line before it: a hosted Mac takes most of the limit
-    // a check's line, not one of the viewer's own messages, which an `ms` of their own may be in
-    const timed = lines.filter((l) => 'check' in l && typeof l.ms === 'number');
-    const slowest = timed
-      .map((l, i) => ({ check: String(l.check), ms: Number(l.ms) - Number(timed[i - 1]?.ms ?? 0) }))
+    const parts = await Promise.all(
+      PARTS.map(async (part) => {
+        const { stdout, ended } = await selfTest(
+          built.testBinary,
+          ['--selftest', join(VIEWER, 'fixtures')],
+          part ? { APPDYNO_SELFTEST_PART: part } : {},
+        );
+        const lines = stdout
+          .trim()
+          .split('\n')
+          .map((l) => JSON.parse(l) as Record<string, unknown>);
+        // where the time went, each check since the line before it: a hosted Mac takes most of the limit
+        // a check's line, not one of the viewer's own messages, which an `ms` of their own may be in
+        const timed = lines.filter((l) => 'check' in l && typeof l.ms === 'number');
+        const took = timed.map((l, i) => ({
+          check: String(l.check),
+          ms: Number(l.ms) - Number(timed[i - 1]?.ms ?? 0),
+        }));
+        const why = ended && `${ended}; the last done: ${String(lines.at(-1)?.check)}`;
+        return { lines, took, why };
+      }),
+    );
+    const lines = parts.flatMap((p) => p.lines);
+    const slowest = parts
+      .flatMap((p) => p.took)
       .sort((a, b) => b.ms - a.ms)
       .slice(0, 5)
       .map((c) => `${c.check}: ${String(c.ms)} ms`)
       .join('; ');
     await annotate(`slowest: ${slowest}`, 'notice');
-    const why =
-      ended && `${ended}; the last done: ${String(lines.at(-1)?.check)}; slowest: ${slowest}`;
+    const why = parts.flatMap((p) => (p.why ? [`${p.why}; slowest: ${slowest}`] : [])).join('\n');
     expect(
       lines.filter((l) => l.ok === false),
       why,
     ).toEqual([]);
-    expect(lines.at(-1), why).toMatchObject({ selftest: 'done', failed: 0 });
+    const verdicts = parts.map((p) => p.lines.at(-1));
+    for (const verdict of verdicts)
+      expect(verdict, why).toMatchObject({ selftest: 'done', failed: 0 });
+    // every group ran, and in one part alone
+    const ran = verdicts.reduce((sum, v) => sum + Number(v?.ran), 0);
+    expect(verdicts.map((v) => v?.groups)).toEqual(PARTS.map(() => ran));
+    expect(ran).toBeGreaterThan(50);
     // what this Mac cannot run is said by name, with why: a check not run never reads as one passed
     for (const l of lines.filter((l) => l.skipped))
       await annotate(`not run here: ${String(l.check)}: ${String(l.skipped)}`, 'notice');
