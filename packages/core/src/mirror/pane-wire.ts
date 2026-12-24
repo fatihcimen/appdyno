@@ -11,10 +11,10 @@ export type PaneControl =
    */
   | { name: 'deviceCaRead' | 'deviceCaTrust' | 'deviceCaBack'; args: Record<string, unknown> }
   /**
-   * The Views pane's: the app's views read again, with a picture of the screen; the app in front started again with the
-   * view probe in it, then read; and the constraints of one view, by its index in the views it was told.
+   * The Views pane's: the app in front started again with the view probe in it, then read; and the constraints of one
+   * view, by its index in the views it was told.
    */
-  | { name: 'viewsRead' | 'viewsProbe' }
+  | { name: 'viewsProbe' }
   | { name: 'viewsPick'; at: number }
   /**
    * The Data pane's: a part of the app's data read, `files`, `prefs` or `sql`, of one of its App Groups by `group`, ""

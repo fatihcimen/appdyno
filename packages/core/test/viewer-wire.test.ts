@@ -133,6 +133,53 @@ describe("the fields of the viewer's wire", () => {
   });
 });
 
+/** The names a `control` may have, of the wire's type. */
+function controlNames(): string[] {
+  const file = join(root, 'packages/core/src/mirror/control-wire.ts');
+  const program = ts.createProgram([file], {
+    module: ts.ModuleKind.NodeNext,
+    moduleResolution: ts.ModuleResolutionKind.NodeNext,
+    strict: true,
+    noEmit: true,
+    types: [],
+  });
+  const checker = program.getTypeChecker();
+  const declared = must(program.getSourceFile(file), 'the controls').statements.find(
+    (s): s is ts.TypeAliasDeclaration => ts.isTypeAliasDeclaration(s) && s.name.text === 'Control',
+  );
+  const type = checker.getTypeAtLocation(must(declared, 'Control').name);
+  const names = (type.isUnion() ? type.types : [type]).flatMap((member) => {
+    const name = checker.getTypeOfSymbol(must(member.getProperty('name'), 'its name'));
+    return (name.isUnion() ? name.types : [name]).map((n) => (n as ts.StringLiteralType).value);
+  });
+  return [...new Set(names)].sort();
+}
+
+describe('the controls of the wire', () => {
+  const known = controlNames();
+  /** Every word a source writes as a string or as a key, by which a control is sent, and taken. */
+  const hub = readdirSync(join(root, 'packages/hub/src'))
+    .filter((f) => f.endsWith('.ts'))
+    .map((f) => read(`packages/hub/src/${f}`))
+    .join('\n');
+
+  it('names each the viewer writes', () => {
+    const written = found(viewer, /@"op":\s*@"control",\s*@"name":\s*@"(\w+)"/g);
+    expect(written.length).toBeGreaterThan(40);
+    expect(written.filter((name) => !known.includes(name))).toEqual([]);
+  });
+
+  it('names none that no button of the viewer sends', () => {
+    expect(known.length).toBeGreaterThan(60);
+    expect(known.filter((name) => !viewer.includes(`@"${name}"`))).toEqual([]);
+  });
+
+  it('names none the hub does not take', () => {
+    const taken = (name: string) => new RegExp(`'${name}'|\\b${name}(?::|,|\\()`).test(hub);
+    expect(known.filter((name) => !taken(name))).toEqual([]);
+  });
+});
+
 describe('a step of Connect a Phone', () => {
   it('has words in the hub, and the hub has none for what is no step', () => {
     const table = /wordsOf\([^]*?all = @\{([^]*?)\n\s*\};/.exec(read('mac/Viewer/HubConnect.m'));
