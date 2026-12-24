@@ -10,7 +10,9 @@
 - npm paketinden derlenen Mac penceresi, saklanan bir parçası örneğin elektrik kesintisinde bozulduğunda artık sürekli hata vermiyor. Bozulan parça yeniden derleniyor.
 - Android cihazın penceresinde basılı tutulan parmak, pencere kapanınca, ölçüm için duraklayınca ya da görüntü akışı kesilince bırakılıyor. Uygulama artık bitmeyen bir uzun basış görmüyor.
 - Hub'da başka bir cihaz gösterilirken hazır tutulan emulator'a yönü artık saniyede iki kez sorulmuyor. Bu sorgu, kişinin kendi testleri için az önce bırakılan agent'ı da geri alıyordu.
+- Üstü kapalı ya da simge durumundaki pencere, gösterdiği panel için cihazı artık okumuyor. Log, öğeler, görünümler, dosyalar ve erişilebilirlik, pencere yeniden görününce okunuyor. Kaydedilen akışın okunması ise sürüyor.
 - Simulator'ın yalnızca ekranını, öğelerini ya da erişilebilirliğini gösteren pencere artık 341 MB bellek kullanan iOS runner'ı başlatmıyor. Runner, bir testin ya da ajanın ilk okumasında veya dokunuşunda başlıyor.
+- Duran bir ekranı gösteren paneller onu artık saniyede altı kez değil, yaklaşık bir kez okuyor. Ekran değiştiğinde ya da ekrana dokunulduğunda hemen sık okumaya dönülüyor; akış kaydedilirken hep sık okunuyor.
 - Oyun gibi kendi metni olmayan ekranlarda görüntüdeki yazılar yalnızca görüntü değişince yeniden okunuyor ve her okumadan sonra beş dakika bekleyen süreçler kalmıyor.
 - iOS'ta uygulama meşgulken iptal edilen ya da süresi dolan bir çağrının tuşu veya metni artık sonradan gönderilmiyor. Önceden çağrı yinelendiğinde form iki kez gönderilebiliyordu.
 - Yüklü bir Mac'te simulator'ın otomatik düzeltme, dil, Hareketi Azalt ya da Saydamlığı Azalt ayarı okunamadığında bu artık söyleniyor. Önceden ayar hiç yapılmamış sayılıyor, geri koyma da kişinin kendi değerini siliyordu.

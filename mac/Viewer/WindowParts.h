@@ -20,6 +20,8 @@ NS_ASSUME_NONNULL_BEGIN
   MVHud *_hud;
   NSTextField *_sideName;
   BOOL _hudding, _reading, _recording, _waitingForPerson;
+  /// The network is read for what this window shows; and no one can see it, which its parent was told.
+  BOOL _readsNetwork, _unseen;
   __weak MVRoomView *_room;
   MVRootView *_root;
   MVBackdrop *_backdrop;
@@ -54,7 +56,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)setFrameShown:(BOOL)shown;
 - (void)toggleInspector;
 - (void)layoutPicture;
-- (void)watchReadings;
 - (void)toggleHud;
 @end
 
@@ -148,6 +149,8 @@ NSWindow *_Nullable MVArrowKeyTaker(NSEvent *event);
 @end
 
 @interface MVWindow (Inspector)
+/// What reads the device for this window runs while something shows it and a person can see it.
+- (void)watchReadings;
 - (void)splitAround:(NSView *)root;
 - (void)holdInspector;
 - (void)letGoOfInspector;

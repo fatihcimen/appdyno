@@ -292,7 +292,27 @@ static void checkRestarts(void) {
   MVCheck(@"performance: the app a measure restarts is named over the measures, and where a flow to measure is asked for", !wrong.count && [none containsString:@"restarts the app"], [wrong componentsJoinedByString:@" | "]);
 }
 
+/// A window no one can see, covered or minimised, says so once, and once more as it is seen again: what its panes read
+/// goes on for no one else. AppKit's word of it is told here, as a test's window stands off every screen.
+static void checkSight(void) {
+  MVWindow *window = perfWindow(@"sight");
+  NSMutableArray<NSDictionary *> *sent = [NSMutableArray array];
+  MVTapEmits(^(NSDictionary *message) {
+    if ([message[@"op"] isEqual:@"sight"]) [sent addObject:@{@"on": message[@"on"]}];
+  });
+  void (^told)(BOOL) = ^(BOOL behind) {
+    window.behind = behind;
+    [NSNotificationCenter.defaultCenter postNotificationName:NSWindowDidChangeOcclusionStateNotification object:window.nsWindow];
+  };
+  // one behind for a test is seen by its test; without that it is on no screen, as one that is covered
+  for (NSNumber *behind in @[@YES, @NO, @NO, @YES, @YES]) told(behind.boolValue);
+  MVTapEmits(nil);
+  MVCheck(@"window: covered, it says once that no one can see it, and once that it is seen again", [sent isEqual:@[@{@"on": @NO}, @{@"on": @YES}]], sent.description);
+  [window.nsWindow orderOut:nil];
+}
+
 void MVCheckReadings(void) {
+  checkSight();
   checkRestarts();
   checkShortHud();
   checkScale();

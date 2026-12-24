@@ -20,10 +20,7 @@ static const CGSize kSmallest = {380, 420};
 // and the bar folds into its own menu
 static const double kOpensWide = 780;
 
-@implementation MVWindow {
-  /// The network is read for what this window shows.
-  BOOL _readsNetwork;
-}
+@implementation MVWindow
 
 - (MVOffscreenWindow *)ownWindow {
   NSRect frame = NSMakeRect(80, 80, 440, 760);
@@ -337,21 +334,6 @@ static const double kOpensWide = 780;
   if (MVSendsFrom(pane)) return [_inspector.send show:pane focus:NO];
   if (!self.inspecting) [self openInspector:YES];
   [_inspector showPane:pane];
-}
-
-/// A source runs only while something shows it: what it reads costs the device.
-- (void)watchReadings {
-  _inspector.open = self.inspecting;
-  // nothing is read for a window no one can see, hidden, minimized or covered: a reading costs the device and this Mac.
-  // One kept behind for a test is seen by its test
-  BOOL seen = self.behind || (_window.occlusionState & NSWindowOcclusionStateVisible);
-  BOOL wanted = seen && (_hudding || (self.inspecting && _inspector.readings));
-  // the network's figure is the numbers' beside the device alone, and on a simulator its reader costs this Mac most
-  BOOL network = wanted && _hudding;
-  if (wanted == _reading && network == _readsNetwork) return;
-  _reading = wanted;
-  _readsNetwork = network;
-  MVEmitFrom(_view, @{@"op": @"perfWatch", @"on": @(wanted), @"network": @(network)});
 }
 
 /// In a room the numbers are the Inspector's, on Performance; a window of its own has them beside the device too.

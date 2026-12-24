@@ -86,6 +86,7 @@ export const VIEWER_OPS = {
     'ready',
     'recorded',
     'refused',
+    'sight',
     'sleep',
     'snapped',
     'stats',
@@ -146,6 +147,8 @@ export type ViewerMessage = Staged &
     | { op: 'ready' }
     | { op: 'recorded'; frames: number; seconds?: number; dropped?: number; why?: string }
     | { op: 'refused'; need: Need }
+    /** Whether a person can see the window: covered or minimised, what only it shows is read no more. */
+    | { op: 'sight'; on: boolean }
     | { op: 'sleep' }
     | { op: 'snapped'; file: string; ok: boolean; parts?: unknown }
     | ({ op: 'stats'; decoded: number } & Record<string, string | number>)

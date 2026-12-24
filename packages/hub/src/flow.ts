@@ -124,6 +124,7 @@ function fromPane(m: ViewerSaid<'app'>): FlowStep | undefined {
 function windowFollower(
   read: () => Promise<Screen>,
   may: () => boolean,
+  closely: () => boolean,
   say: (text: string) => void,
 ) {
   let failing: string | undefined;
@@ -134,6 +135,7 @@ function windowFollower(
       return screen;
     },
     may,
+    closely,
     failed: (e) => {
       if (failing !== e.message) say(`The screen could not be read: ${e.message}`);
       failing = e.message;
@@ -161,6 +163,7 @@ export function windowFlow(
   let stopping = false;
   let inspecting = false;
   let auditing = false;
+  let inSight = true;
   /** The panes that read again as the screen settles, which want the follower while they show. */
   const following = new Set<string>();
   let ours = false;
@@ -178,9 +181,12 @@ export function windowFlow(
       return screen;
     },
     () => session().status.state === 'live' && !measuring(),
+    () => recording,
     say,
   );
-  const wanted = () => follow.want(recording || inspecting || auditing || following.size > 0);
+  // a covered or minimised window shows no one what it reads, but a recording takes what an agent does under it
+  const wanted = () =>
+    follow.want(recording || (inSight && (inspecting || auditing || following.size > 0)));
   const sizeOf = (screen: Screen) => shownSize(device.hello?.screen, screen.window);
 
   const tellFlow = (r: Recording | undefined, extra: Record<string, unknown> = {}) =>
@@ -205,6 +211,7 @@ export function windowFlow(
     device,
     fileName: () => `${fileName(device, hardware)} ${stamp()}`,
     latest: follow.latest,
+    moved: () => follow.changed(),
     sizeOf,
     tell: (m) => session().tell(m),
     say,
@@ -290,6 +297,11 @@ export function windowFlow(
 
     /** What is the flow's of what the window says; false: it is another's. */
     onWindow(m: WindowControl): boolean {
+      if (m.op === 'sight') {
+        inSight = m.on;
+        wanted();
+        return false;
+      }
       const accessibility = m.op === 'paneWatch' && m.pane === 'accessibility';
       if (m.op === 'inspect' || accessibility) {
         if (accessibility) auditing = m.on;

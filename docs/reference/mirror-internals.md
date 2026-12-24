@@ -316,6 +316,7 @@ What it says:
 | `ready`     | The process is up.                                      |
 | `recorded`  | The answer to `recordStop`.                             |
 | `refused`   | It cannot open, and what it needs.                      |
+| `sight`     | A person can see the window, or no longer.              |
 | `sleep`     | The Mac goes to sleep.                                  |
 | `snapped`   | The answer to `snapshot`.                               |
 | `stats`     | The stream's numbers, once a second.                    |

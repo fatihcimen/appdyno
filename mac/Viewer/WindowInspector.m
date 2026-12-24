@@ -206,6 +206,25 @@ static NSSplitView *_Nullable splitOf(NSView *view) {
   [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(splitResized:) name:NSSplitViewDidResizeSubviewsNotification object:split.splitView];
 }
 
+/// A source runs only while something shows it: what it reads costs the device.
+- (void)watchReadings {
+  _inspector.open = self.inspecting;
+  // nothing is read for a window no one can see, hidden, minimized or covered: a reading costs the device and this Mac.
+  // One kept behind for a test is seen by its test
+  BOOL seen = self.behind || (_window.occlusionState & NSWindowOcclusionStateVisible);
+  BOOL wanted = seen && (_hudding || (self.inspecting && _inspector.readings));
+  // the network's figure is the numbers' beside the device alone, and on a simulator its reader costs this Mac most
+  BOOL network = wanted && _hudding;
+  // and the panes' readers are told, which keep what they show: a window not on a screen yet is no covered one
+  BOOL unseen = _window && !seen;
+  if (unseen != _unseen) MVEmitFrom(_view, @{@"op": @"sight", @"on": @(!unseen)});
+  _unseen = unseen;
+  if (wanted == _reading && network == _readsNetwork) return;
+  _reading = wanted;
+  _readsNetwork = network;
+  MVEmitFrom(_view, @{@"op": @"perfWatch", @"on": @(wanted), @"network": @(network)});
+}
+
 /// What is read for the Inspector runs while it shows: the slot says when that changed, for this device or by the window's size.
 - (void)holdInspector {
   // one kept out of its room has another device's Inspector in the slot

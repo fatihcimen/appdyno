@@ -31,6 +31,8 @@ export type InspectPort = {
   /** How the window's files are named: the device, then the time. */
   fileName(): string;
   latest(): Screen | undefined;
+  /** An audit may have moved the screen, so the newest read is asked for: `latest` may be from before it. */
+  moved(): void;
   sizeOf(screen: Screen): Size | undefined;
   tell(message: ViewerOrder): void;
   say(note: string): void;
@@ -155,6 +157,9 @@ export function windowInspector(o: InspectPort) {
       run.why = (e as Error).message;
     }
     run.at = Date.now();
+    // and that newest read must stand a while of its own before it counts as a new screen to audit
+    settled = undefined;
+    o.moved();
     if (audit !== run) return;
     if (last) hover(last);
     if (auditing && all) tellAudit(run.why ? 'failed' : 'done', run);

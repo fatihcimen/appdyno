@@ -73,6 +73,27 @@ describe('the element under the pointer', () => {
   };
   const element = (t: ReturnType<typeof setup>) => t.told.filter((m) => m.op === 'element').at(-1);
 
+  it('is read of no screen a covered or minimised window shows, unless a flow is recorded', async () => {
+    const t = await opened();
+    t.flow.onWindow({ op: 'paneWatch', pane: 'views', on: true });
+    const reads = async (ms: number) => {
+      const before = t.device.calls.filter((c) => c.name === 'tree').length;
+      await vi.advanceTimersByTimeAsync(ms);
+      return t.device.calls.filter((c) => c.name === 'tree').length - before;
+    };
+    expect(await reads(5_000)).toBeGreaterThanOrEqual(4);
+    expect(t.flow.onWindow({ op: 'sight', on: false })).toBe(false);
+    await t.settle();
+    expect(await reads(60_000)).toBe(0);
+    await t.toggle();
+    expect(await reads(5_000)).toBeGreaterThanOrEqual(20);
+    await t.toggle();
+    await t.settle();
+    expect(await reads(60_000)).toBe(0);
+    t.flow.onWindow({ op: 'sight', on: true });
+    expect(await reads(2_000)).toBeGreaterThanOrEqual(1);
+  });
+
   it('asks of an audit only what the platform has', async () => {
     const t = setup();
     const audit = vi.fn(() => Promise.resolve(issue([100, 310, 200, 340])));
