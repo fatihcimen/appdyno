@@ -11,7 +11,9 @@ import {
 } from '@appdyno/core';
 import { describe, expect, it, vi } from 'vitest';
 import { checkedIn, searched } from '../src/network-check.js';
+import { readCapture, type Capture } from '../src/network-capture.js';
 import { ownProxy } from '../src/network-own.js';
+import type { Session } from '../src/session.js';
 
 /** Each file read, by its path, as a capture's log is read once for many requests. */
 const reads = vi.hoisted(() => [] as string[]);
@@ -242,5 +244,34 @@ describe('a check of a body kept only in part', () => {
     expect(read.note).toBe(
       "1 of the 1 looked in was kept only in part or not at all, and may have it: id 1; has looked in the requests' bodies, not in headers; response: before it looks in the answers'",
     );
+  });
+});
+
+describe("a read of a capture by appdyno's own proxy", () => {
+  it('has the device find the proxy again where it lost its way there, and says it, but for a bare read', async () => {
+    const { h } = folder(2);
+    const asked: string[] = [];
+    let lost: string | undefined = 'the device lost its way';
+    const settings = {
+      proxyAgain: (proxy: string) => {
+        asked.push(proxy);
+        return Promise.resolve(lost);
+      },
+    };
+    const s = { device: { serial: 'R58M', settings } } as unknown as Session;
+    const c: Capture = {
+      via: 'proxy',
+      since: 1,
+      handle: { ...h, port: 8080 },
+      proxy: '127.0.0.1:8080',
+    };
+    const read = await readCapture(s, c);
+    expect(read?.entries).toHaveLength(2);
+    expect(read?.note).toBe('the device lost its way');
+    expect(asked).toEqual(['127.0.0.1:8080']);
+    expect((await readCapture(s, c, true))?.note).toBeUndefined();
+    expect(asked).toHaveLength(1);
+    lost = undefined;
+    expect((await readCapture(s, c))?.note).toBeUndefined();
   });
 });
