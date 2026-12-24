@@ -3,7 +3,7 @@
 #import "WindowParts.h"
 #import "Words.h"
 
-static const double kHigh = 28, kMark = 12, kDotMark = 8, kBar = 2, kStepSeconds = 0.15, kWordsSeconds = 0.15, kNoteSeconds = 4, kWidest = MVCapsuleWidest, kLeast = 124, kInset = 12, kTurnGrows = 1.4;
+static const double kHigh = 28, kMark = 12, kDotMark = 8, kBar = 2, kStepSeconds = 0.15, kWordsSeconds = 0.15, kNoteSeconds = 4, kWidest = MVCapsuleWidest, kLeast = 124, kInset = 12, kInsetTight = 8, kTurnGrows = 1.4;
 
 @interface MVStatusLine ()
 /// The note it says now, whole, capitalised; nil where it says none.
@@ -171,6 +171,7 @@ static NSString *roomOf(NSString *words) {
   /// All it has to say, and the same in fewer words, each with the width it takes.
   NSString *_whole, *_brief;
   double _wholeWide, _briefWide;
+  NSLayoutConstraint *_start, *_end;
 }
 
 - (instancetype)initWithFrame:(NSRect)frame {
@@ -198,10 +199,10 @@ static NSString *roomOf(NSString *words) {
       [_mark.widthAnchor constraintEqualToConstant:kMark + 2],
       [_row.centerXAnchor constraintEqualToAnchor:self.centerXAnchor],
       [_row.centerYAnchor constraintEqualToAnchor:self.centerYAnchor],
-      [_row.leadingAnchor constraintGreaterThanOrEqualToAnchor:self.leadingAnchor
-                                                      constant:kInset],
-      [_row.trailingAnchor constraintLessThanOrEqualToAnchor:self.trailingAnchor
-                                                    constant:-kInset],
+      _start = [_row.leadingAnchor constraintGreaterThanOrEqualToAnchor:self.leadingAnchor
+                                                               constant:kInset],
+      _end = [_row.trailingAnchor constraintLessThanOrEqualToAnchor:self.trailingAnchor
+                                                           constant:-kInset],
     ]];
     _most = kWidest;
     _whole = _brief = @"";
@@ -225,7 +226,7 @@ static NSString *roomOf(NSString *words) {
 
 /// As wide as what it says takes, and no wider than a bar can spare.
 - (NSSize)intrinsicContentSize {
-  return NSMakeSize(MIN(self.saysAll ? _wholeWide : _briefWide, MAX(_spare, kLeast)), kHigh);
+  return NSMakeSize(MIN(self.saysAll ? _wholeWide : _briefWide - 2 * (kInset - kInsetTight), MAX(_spare, kLeast)), kHigh);
 }
 
 - (void)setSpare:(double)spare {
@@ -238,6 +239,9 @@ static NSString *roomOf(NSString *words) {
 - (void)fitWords {
   NSString *words = (self.saysAll ? _whole : _brief) ?: @"";
   if (![words isEqual:_words.stringValue]) _words.stringValue = words;
+  // where the room is short its ends are too: a word a letter longer in one language kept a control out of the bar
+  _start.constant = self.saysAll ? kInset : kInsetTight;
+  _end.constant = -_start.constant;
   [self invalidateIntrinsicContentSize];
 }
 

@@ -142,9 +142,9 @@ void MVCheckHubBar(void) {
             // the switch folds the Inspector from over it, and brings it back from the bar's end
             if ([name isEqual:@"inspector"] ? !folded.boolValue && inside : !inside) [astray addObject:[NSString stringWithFormat:@"%@: %@ at %.0f, the room %.0f to %.0f", when, name, NSMinX(stands), NSMinX(over), NSMaxX(over)]];
           }
-          // the narrowest room does not hold every control beside each name and state: there Capture goes into the overflow
-          // menu, and nothing else
-          BOOL tight = NSWidth(over) < 530;
+          // the narrowest room does not hold every control beside an agent's name or a pair's words: there Capture goes into
+          // the overflow menu, and nothing else
+          BOOL tight = NSWidth(over) < 530 && ![state isEqual:@"phone"];
           for (NSString *name in @[@"back", @"home", @"appSwitch", @"lock", @"screenshot", @"record", @"recordFlow", @"more", @"inspector"])
             if (!at[name] && !(tight && [room.bar.groups[@"capture"] containsObject:name])) [line addObject:name];
           if (line.count) [lost addObject:[NSString stringWithFormat:@"%@: %@", when, [line componentsJoinedByString:@" "]]];
@@ -156,7 +156,7 @@ void MVCheckHubBar(void) {
   }
   MVTestTurkish(NO);
   MVCheck(@"toolbar: in the hub, what acts on the device stands over it, and over the Inspector only its switch, at each width its columns come and go", !astray.count, [astray.count ? astray : said componentsJoinedByString:@"; "]);
-  MVCheck(@"toolbar: there every control is in reach at each of those widths, with a phone's rate, an agent's name or a pair in the capsule, but for Capture in the narrowest room", !lost.count, [lost componentsJoinedByString:@"; "]);
+  MVCheck(@"toolbar: there every control is in reach at each of those widths, with a phone's rate, an agent's name or a pair in the capsule, but for Capture beside the last two in the narrowest room", !lost.count, [lost componentsJoinedByString:@"; "]);
   MVTapEmits(nil);
   [room leave];
   [window orderOut:nil];
