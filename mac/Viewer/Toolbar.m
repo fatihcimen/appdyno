@@ -6,7 +6,7 @@
 
 // a title is as wide as its words, up to the room the bar leaves before the capsule at its widest; it has 150 points
 // wherever that room is less, narrow enough that what the capsule says while a measure runs folds no control away
-static const double kSymbolSize = 14, kButtonWide = 28, kTitleWidest = 150, kTitleNarrowest = 40, kTitleGap = 12;
+static const double kSymbolSize = 14, kButtonWide = 28, kTitleWidest = 150, kTitleNarrowest = 40, kTitleGap = 12, kControlWide = 36, kBarGaps = 48;
 
 // over a device in a window of its own narrower than `kNarrow`, where a bar's items no longer all fit: where the title
 // starts, past the window's buttons; what the overflow's button, the Inspector's and Capture take; the room beside each
@@ -82,7 +82,7 @@ static NSString *groupLabel(NSString *group) {
   NSTextField *_name, *_about;
   MVTitleLines *_lines;
   NSLayoutConstraint *_titleWide;
-  id _watchWithin;
+  id _watchWithin, _watchSplit;
   /// What was painted on it since it was made, to be put back for a device that takes it over.
   NSMutableSet<NSString *> *_painted;
   /// What AppKit gives a button that shows only an image where none is set: a pixel of nothing.
@@ -137,11 +137,8 @@ static NSString *groupLabel(NSString *group) {
   if (_groups.count) [names addObjectsFromArray:@[@"status", NSToolbarFlexibleSpaceItemIdentifier]];
   for (NSString *group in barGroups())
     if (_groups[group]) [names addObject:[@"group." stringByAppendingString:group]];
-  // The hub already tracks its sidebar. Keeping a single toolbar across the
-  // room and Inspector leaves the controls in place as the Inspector folds.
-  if (@available(macOS 14, *)) {
-    if (![_kind isEqual:@"hub"]) [names addObject:NSToolbarInspectorTrackingSeparatorItemIdentifier];
-  }
+  // what acts on the device stands over it, and only the Inspector's switch over the Inspector
+  if (@available(macOS 14, *)) [names addObject:NSToolbarInspectorTrackingSeparatorItemIdentifier];
   [names addObjectsFromArray:@[NSToolbarFlexibleSpaceItemIdentifier, @"inspector"]];
   return names;
 }
@@ -224,6 +221,7 @@ static NSString *groupLabel(NSString *group) {
   __weak MVToolbar *weak = self;
   lines.onRoom = ^{
     [weak fitTitle];
+    [weak fitCapsule];
   };
   lines.orientation = NSUserInterfaceLayoutOrientationVertical;
   lines.alignment = NSLayoutAttributeLeading;
@@ -326,6 +324,22 @@ static NSString *groupLabel(NSString *group) {
   if (_titleWide.constant != width) _titleWide.constant = width;
 }
 
+/// The capsule's room: what the device's column leaves beside its name and its controls. Those stand over the device
+/// alone, so a narrow one has the capsule say less before a control goes into the overflow menu.
+- (void)fitCapsule {
+  NSView *over = self.within;
+  if (!_groups.count || !_lines.window || over.window != _lines.window) return;
+  double end = NSMaxX([over convertRect:over.safeAreaRect toView:nil]);
+  // folded, the Inspector leaves its switch at the end of the same column
+  NSView *inspector = _buttons[@"inspector"];
+  if (inspector.window == over.window) end = MIN(end, NSMinX([inspector convertRect:inspector.bounds toView:nil]) - kTitleGap);
+  double room = end - NSMaxX([_lines convertRect:_lines.bounds toView:nil]) - kBarGaps;
+  for (NSToolbarItem *item in _made.items)
+    if ([item isKindOfClass:NSToolbarItemGroup.class]) room -= ((NSToolbarItemGroup *)item).subitems.count * kControlWide;
+    else if ([_singles containsObject:item.itemIdentifier]) room -= kControlWide;
+  _capsule.spare = MAX(room, 0);
+}
+
 - (void)setWithin:(nullable NSView *)within {
   _within = within;
   if (_watchWithin) [NSNotificationCenter.defaultCenter removeObserver:_watchWithin];
@@ -338,6 +352,15 @@ static NSString *groupLabel(NSString *group) {
                                                              usingBlock:^(__unused NSNotification *note) {
                                                                [[weak titleLines] sayRoom];
                                                              }];
+  // and where it runs on under the Inspector, as the hub's room does, only the split's own word says so
+  if (_watchSplit) [NSNotificationCenter.defaultCenter removeObserver:_watchSplit];
+  _watchSplit = [NSNotificationCenter.defaultCenter addObserverForName:NSSplitViewDidResizeSubviewsNotification
+                                                                object:nil
+                                                                 queue:NSOperationQueue.mainQueue
+                                                            usingBlock:^(NSNotification *note) {
+                                                              MVToolbar *bar = weak;
+                                                              if ([bar.within isDescendantOf:note.object]) [[bar titleLines] sayRoom];
+                                                            }];
 }
 
 - (nullable MVTitleLines *)titleLines {
@@ -346,6 +369,7 @@ static NSString *groupLabel(NSString *group) {
 
 - (void)dealloc {
   if (_watchWithin) [NSNotificationCenter.defaultCenter removeObserver:_watchWithin];
+  if (_watchSplit) [NSNotificationCenter.defaultCenter removeObserver:_watchSplit];
   [self stopWatch];
 }
 

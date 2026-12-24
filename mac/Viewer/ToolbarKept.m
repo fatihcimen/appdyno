@@ -65,6 +65,14 @@ BOOL MVValidateBarItem(id<NSValidatedUserInterfaceItem> item, NSWindow *window) 
       if ([items containsObject:group]) at = MIN(at, [items indexOfObject:group]);
     [items insertObject:@"group.pair" atIndex:at];
   }
+  // a hub's bar kept before it had the line between its columns: before the Inspector's switch and the space it has, as made
+  if (@available(macOS 14, *)) {
+    if ([self.kind isEqual:@"hub"] && ![items containsObject:NSToolbarInspectorTrackingSeparatorItemIdentifier]) {
+      NSUInteger at = MIN([items indexOfObject:@"inspector"], items.count);
+      if (at < items.count && at > 0 && [items[at - 1] isEqual:NSToolbarFlexibleSpaceItemIdentifier]) at--;
+      [items insertObject:NSToolbarInspectorTrackingSeparatorItemIdentifier atIndex:at];
+    }
+  }
   return items;
 }
 
