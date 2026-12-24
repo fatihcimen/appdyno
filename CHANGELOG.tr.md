@@ -6,6 +6,7 @@
 
 ### Düzeltilenler
 
+- appdyno'nun proxy'sine elle yönlendirilen iki telefonun her biri, bir yakalamadan ötekine kendi portunu koruyor. Hatırlanan port ikinci telefonun yakalamasıyla değişiyordu; ilk telefonun sonraki yakalaması başka bir portu dinliyor, Wi-Fi ayarı da boşa gidiyordu.
 - Bir isteğin gövdesinde ne olduğunu soran sahte yanıt kuralı, gövdeye bakamadığında artık bunu söylüyor: 64 kB'ı aşan, sıkıştırılmış ya da uzunluğu belirtilmemiş bir gövde. İsteğin satırı, kuralın satırı ve Ağ penceresi bunu gösteriyor. Kural böyle bir isteği sessizce atlıyor, çalışmıyor gibi görünüyordu.
 - Simulator'ın klavye düzeltmeleri, `set_device restore` ya da Cihaz bölmesindeki **Tümünü Geri Yükle** onları geri açtıktan sonraki ilk yazmada yeniden kapanıyor. Oturumun kalanında açık kalıyor, iOS yazılan metni değiştiriyordu.
 - Bir erişilebilirlik taramasının simulator'da bulduğu yazı boyutu, Apple'ın denetimi sürerken artık kayda geçiyor; bu denetim başka boyutları deneyebiliyor. Süreç o sırada sonlanırsa boyut değişmiş kalıyordu.

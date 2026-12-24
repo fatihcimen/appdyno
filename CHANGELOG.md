@@ -6,6 +6,7 @@
 
 ### Fixed
 
+- Two phones pointed at appdyno's proxy by hand each keep a port of their own from one capture to the next. A capture on the second took over the port remembered, so the first phone's next capture listened elsewhere, and its Wi-Fi setting led nowhere.
 - A mock rule that asks what a request's body holds says so where it could not look: a body over 64 kB, compressed or of no stated length. The request's line, the rule's and the Network window name it. The rule passed such a request over in silence, and read as one that does not work.
 - A simulator's keyboard corrections go off again at the first typing after `set_device restore`, or the Device pane's **Restore All**, put them back. The rest of the session typed with them on, and iOS rewrote what was typed.
 - The text size an accessibility sweep found on a simulator is written down while Apple's audit runs, which can step through other sizes. A process that died in it left the size changed.

@@ -223,8 +223,16 @@ function urlOf(p: ProxyState, req: IncomingMessage) {
 
 const listening = (server: Server, port: number, host: string) =>
   new Promise<number>((resolve, reject) => {
-    server.once('error', reject);
-    server.listen(port, host, () => resolve((server.address() as { port: number }).port));
+    // each try lets go of its own two: 20 of them, waiting for a port, are more than Node takes for a leak
+    const refused = (e: Error) => {
+      server.off('listening', listens);
+      reject(e);
+    };
+    const listens = () => {
+      server.off('error', refused);
+      resolve((server.address() as { port: number }).port);
+    };
+    server.once('error', refused).once('listening', listens).listen(port, host);
   });
 
 /**

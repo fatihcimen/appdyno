@@ -22,10 +22,10 @@ import { CA_PATH, startProxy, type RunningProxy } from './proxy/server.js';
 const running = new Map<string, RunningProxy>();
 
 /**
- * The port a device a person points at the proxy is pointed at, the first capture's for it, kept for this server's
- * life: the person's Wi-Fi setting then holds from one capture to the next.
+ * The port each device a person points at the proxy is pointed at, by its id: the last capture's for it, kept for this
+ * server's life, so that the person's Wi-Fi setting holds from one capture to the next, whatever captured between them.
  */
-let personPort: number | undefined;
+const personPorts = new Map<string, number>();
 
 /** Where the CA kept for a device a person points at the proxy is, in the state folder, by the device's id. */
 export const keptCaHome = (serial: string) => join(stateDir(), 'network-ca', safeName(serial));
@@ -65,11 +65,11 @@ export async function startOwnProxy(o: {
       emulator: o.emulator,
       numbersFrom: o.numbersFrom,
       gate: o.gate,
-      ...(o.kept && { port: personPort, caHome: keptCaHome(o.kept) }),
+      ...(o.kept && { port: personPorts.get(o.kept), caHome: keptCaHome(o.kept) }),
     });
     running.set(dir, p);
     void p.closed.then(() => running.delete(dir));
-    if (o.kept) personPort = p.port;
+    if (o.kept) personPorts.set(o.kept, p.port);
     const caUrl = o.kept && o.address && `http://${hostPort(o.address, p.port)}${CA_PATH}`;
     return {
       via: 'proxy',
