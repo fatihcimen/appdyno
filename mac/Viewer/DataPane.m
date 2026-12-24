@@ -47,14 +47,14 @@ static NSLayoutConstraint *floorOf(NSView *view) {
     // for finds what the read the screen brings does not
     _lasting = MVWord(@"Shows the app's data once it is read");
     _head = [[MVPaneHead alloc] initSaying:_lasting refresh:@"dataRead" target:self action:@selector(refresh:)];
-    NSMutableArray *sections = [NSMutableArray array];
-    NSString *titles[] = {@"Files", @"Preferences", @"Databases"};
-    for (NSInteger i = 0; i < 3; i++) {
-      MVAccentButton *section = (MVAccentButton *)MVPlaceButton(titles[i], [@"dataShow_" stringByAppendingString:kParts[i]], self, @selector(sectionChosen:));
-      section.tag = i;
-      [sections addObject:section];
-    }
-    _sections = sections;
+    NSMutableArray<NSString *> *names = [NSMutableArray array];
+    for (NSInteger i = 0; i < 3; i++) [names addObject:[@"dataShow_" stringByAppendingString:kParts[i]]];
+    _sections = [[MVSegments alloc] initWithNames:names titles:@[@"Files", @"Preferences", @"Databases"] small:YES];
+    _sections.accessibilityLabel = MVWord(@"Data");
+    __weak MVDataPane *weak = self;
+    _sections.onChoose = ^(NSInteger at) {
+      [weak choosePart:at];
+    };
     [self makeTree];
     NSView *card;
     _text = MVReadText(@"dataPreview", @"What the file holds", &card);
@@ -80,25 +80,7 @@ static NSLayoutConstraint *floorOf(NSView *view) {
     _picture.hidden = YES;
     _query = MVSendField(@"dataQuery", @"SELECT …", @"A query of the database chosen", self, @selector(queried:));
     // Show Real Values stands under what it reveals, the values the card and the list show
-    NSStackView *sectionRow = MVPaneRow(_sections);
-    _sectionRow = sectionRow;
-    // as wide as each other where the pane has the room, and where it has not each as wide as its words, 4 points apart:
-    // three as wide as Turkish's "Veritabanları", and as its own widths 6 apart, held the Inspector at 321 points, past its
-    // 320. Under a fitting size's own priority, so that the pane's least width is its words'
-    sectionRow.distribution = NSStackViewDistributionFill;
-    sectionRow.spacing = 4;
-    // one radio group to VoiceOver, each part a radio button by its name that says whether it is chosen, set on the cell:
-    // VoiceOver meets a button's cell, never the button, and heard the three as plain buttons, none of them chosen
-    sectionRow.accessibilityElement = YES;
-    sectionRow.accessibilityRole = NSAccessibilityRadioGroupRole;
-    sectionRow.accessibilityLabel = MVWord(@"Data");
-    for (NSButton *section in _sections) section.cell.accessibilityRole = NSAccessibilityRadioButtonRole;
-    for (NSUInteger i = 1; i < _sections.count; i++) {
-      NSLayoutConstraint *alike = [_sections[i].widthAnchor constraintEqualToAnchor:_sections[0].widthAnchor];
-      alike.priority = NSLayoutPriorityFittingSizeCompression - 1;
-      alike.active = YES;
-    }
-    MVPaneFill(self, @[_head, [self containerChoice], _sectionRow, _search, _tree, _query, _card, _picture, [self gridPart], [self realBox], [self fileButtons], [self editRow]], 8);
+    MVPaneFill(self, @[_head, [self containerChoice], _sections, _search, _tree, _query, _card, _picture, [self gridPart], [self realBox], [self fileButtons], [self editRow]], 8);
     // the list gives way first, as it is the one that takes what room the pane has
     giving(_tree, NSLayoutRelationGreaterThanOrEqual, kListHigh, NSLayoutPriorityDragThatCannotResizeWindow + 4);
     for (NSView *preview in @[_card, _picture, _grid]) giving(preview, NSLayoutRelationEqual, kPreviewHigh, NSLayoutPriorityDragThatCannotResizeWindow + 5);
@@ -222,10 +204,6 @@ static NSLayoutConstraint *floorOf(NSView *view) {
   [self ask];
 }
 
-- (void)sectionChosen:(NSButton *)sender {
-  [self choosePart:sender.tag];
-}
-
 - (void)choosePart:(MVDataPart)part {
   [self showPart:part];
   if (!_told[part]) [self ask];
@@ -235,18 +213,14 @@ static NSLayoutConstraint *floorOf(NSView *view) {
 /// is what a person can do; its parts, the card and the buttons go, and come back for an app it reads.
 - (void)shut:(BOOL)shut {
   _shut = shut;
-  for (NSView *view in @[_sectionRow, _search, _tree, _card, _realBox]) view.hidden = shut;
+  for (NSView *view in @[_sections, _search, _tree, _card, _realBox]) view.hidden = shut;
   if (!shut) return [self showPart:_part];
   _noMatch.hidden = _query.hidden = _picture.hidden = _gridPart.hidden = _fileButtons.hidden = _editRow.hidden = _containers.hidden = YES;
 }
 
 - (void)showPart:(MVDataPart)part {
   _part = part;
-  for (MVAccentButton *section in _sections) {
-    BOOL chosen = section.tag == part;
-    section.hue = chosen ? MVAccent() : nil;
-    section.cell.accessibilityValue = @(chosen);
-  }
+  _sections.chosen = part;
   _fileButtons.hidden = part != MVDataFiles;
   _reveal.hidden = ![_told[MVDataFiles][@"reveal"] boolValue];
   _query.hidden = part != MVDataSql;

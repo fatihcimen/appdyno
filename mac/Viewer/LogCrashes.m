@@ -43,8 +43,7 @@ static const double kCrashList = 150;
   if (!note.length && !rows.count) note = @"No crash reports of this app.";
   _crashNote.stringValue = MVSentence(note);
   _crashNote.hidden = !note.length;
-  NSString *label = rows.count ? [NSString stringWithFormat:@"Crashes: %lu", (unsigned long)rows.count] : @"Crashes";
-  _sections[1].title = MVWord(label);
+  [_sections setCount:rows.count ? MVCount(rows.count) : nil at:1];
   [self showReport:nil];
 }
 

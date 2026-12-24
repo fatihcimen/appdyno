@@ -48,7 +48,6 @@ const MVWordRow MVWordTablePanes[] = {
     // Logs, with its crashes
     {"Log", "Log"},
     {"Crashes", "Crash'ler"},
-    {"Crashes: %@", "Crash'ler: %@"},
     {"Everything", "Her şey"},
     {"Debug and above", "Hata ayıklama ve üstü"},
     {"Info and above", "Bilgi ve üstü"},

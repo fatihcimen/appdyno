@@ -48,7 +48,7 @@ NSString *MVDataRowsOf(NSDictionary *table);
   MVPaneHead *_head;
   /// What the head says once a part is read, said again after a line of progress or an act's answer.
   NSString *_lasting;
-  NSArray<MVAccentButton *> *_sections;
+  MVSegments *_sections;
   MVOutline *_tree;
   /// What filters the part shown, and what the outline says where it keeps no row.
   NSSearchField *_search;
@@ -60,7 +60,7 @@ NSString *MVDataRowsOf(NSDictionary *table);
   /// Under Value: that a write quits the app first.
   NSTextField *_writes;
   NSTextView *_text;
-  NSView *_card, *_fileButtons, *_editRow, *_sectionRow;
+  NSView *_card, *_fileButtons, *_editRow;
   NSImageView *_picture;
   NSTextField *_value, *_query;
   NSButton *_reveal, *_realBox, *_pull, *_push;

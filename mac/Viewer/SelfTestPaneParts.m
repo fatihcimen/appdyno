@@ -1,6 +1,7 @@
 // Parts the panes share, each checked by itself: an empty card as tall as its lines at the width it is given, and Copy
 // of a list's, an outline's and a grid's rows, by ⌘C as Edit › Copy routes it and by a row's own menu.
 #import "DataGrid.h"
+#import "DataPane.h"
 #import "Outline.h"
 #import "PaneHead.h"
 #import "Place.h"
@@ -205,8 +206,36 @@ static void checkReadGround(void) {
   MVCheck(@"read card: a log or a file stands on a solid ground, each of its inks at 4.5:1 or more in either look", !faint.count, [faint componentsJoinedByString:@"; "]);
 }
 
+/// Logs and Data offer their sections as every other pane does, in one band 24 points high, each section by its name and
+/// its words whole: they stood as two and three buttons of their own.
+static void checkSections(void) {
+  NSMutableArray<NSString *> *wrong = [NSMutableArray array];
+  for (NSNumber *turkish in @[@NO, @YES]) {
+    MVTestTurkish(turkish.boolValue);
+    for (NSNumber *wide in @[@288, @272]) {
+      NSRect frame = NSMakeRect(0, 0, wide.doubleValue, 700);
+      NSDictionary<NSString *, NSView *> *panes = @{@"logShowLog logShowCrashes": [[MVLogPane alloc] initWithFrame:frame], @"dataShow_files dataShow_prefs dataShow_sql": [[MVDataPane alloc] initWithFrame:frame]};
+      for (NSString *names in panes) {
+        [panes[names] layoutSubtreeIfNeeded];
+        NSView *band = nil;
+        for (NSString *name in [names componentsSeparatedByString:@" "]) {
+          NSButton *section = MVFindControl(panes[names], name);
+          NSView *over = section;
+          while (over && ![over isKindOfClass:MVSegments.class]) over = over.superview;
+          if (!over || (band && over != band) || NSHeight(over.frame) != 24) [wrong addObject:[NSString stringWithFormat:@"%@ in no band with the rest", name]];
+          else if (NSWidth(section.frame) < section.intrinsicContentSize.width - 1) [wrong addObject:[NSString stringWithFormat:@"%@ %.0f of %.0f at %@", section.title, NSWidth(section.frame), section.intrinsicContentSize.width, wide]];
+          band = over;
+        }
+      }
+    }
+  }
+  MVTestTurkish(NO);
+  MVCheck(@"sections: Logs and Data offer theirs in one band, as the other panes do, each by its name and whole in either language", !wrong.count, [wrong componentsJoinedByString:@"; "]);
+}
+
 void MVCheckPaneParts(void) {
   checkReadGround();
+  checkSections();
   checkFilters();
   checkEmptyCard();
   checkCopy();
