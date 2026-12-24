@@ -111,7 +111,9 @@ export const comparePerformance = ({
         trace: query.input.shape.trace.optional(),
         replace: gate.input.shape.replace.describe('baseline: start it anew'),
         dryRun: gate.input.shape.dryRun.describe('prune: list, delete nothing'),
-        kind: gate.input.shape.kind.describe('budget: as launch.ttid_ms'),
+        kind: gate.input.shape.kind.describe(
+          'budget: launch.ttid_ms (iOS launch.until_ms), frames.p95_ms…; a wrong one lists them',
+        ),
       })
       .strict(),
     // the worst of its actions: `why` and `reference` replay a flow, as far as its steps reach, and restart the app
