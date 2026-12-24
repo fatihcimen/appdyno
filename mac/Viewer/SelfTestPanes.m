@@ -70,6 +70,8 @@ static void checkLogs(MVWindow *window) {
   MVPump(0.1);
   MVCheck(@"logs: and Resume shows it, and reads on", [sent.lastObject[@"on"] isEqual:@YES] && [pane.shownLines.lastObject isEqual:@"I Dev: while paused"], sent.description);
   NSPopUpButton *level = [pane valueForKey:@"_level"];
+  NSArray *levels = @[@"Everything", @"Debug and above", @"Info and above", @"Warnings and errors", @"Errors only"];
+  MVCheck(@"logs: each level of its menu says what it shows, not the name of a letter", [level.itemTitles isEqual:levels] && [level.toolTip isEqual:MVWord(@"Lowest level shown")], [level.itemTitles componentsJoinedByString:@"|"]);
   [level selectItemAtIndex:4];
   [NSApp sendAction:level.action to:level.target from:level];
   MVCheck(@"logs: another level is asked of the parent", [sent.lastObject[@"level"] isEqual:@"error"], sent.description);

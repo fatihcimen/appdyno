@@ -200,7 +200,14 @@ static void checkRestless(void) {
   MVCheck(@"audit: nothing is cut where the screen keeps changing", !cut.count, [cut componentsJoinedByString:@", "]);
 }
 
+/// The head's ⋯ is the mark alone, as a toolbar's is: a pull-down's own arrow stood beside it.
+static void checkMoreIsMark(void) {
+  NSPopUpButton *more = [[[MVAuditPane alloc] initWithFrame:NSMakeRect(0, 0, 288, 600)] valueForKey:@"_more"];
+  MVCheck(@"audit: its ⋯ has no arrow beside it, as a toolbar's has none", ((NSPopUpButtonCell *)more.cell).arrowPosition == NSPopUpNoArrow && more.intrinsicContentSize.width < 48, @(more.intrinsicContentSize.width).stringValue);
+}
+
 void MVCheckAuditFits(void) {
+  checkMoreIsMark();
   checkAuditFits();
   checkRestless();
   checkContrastFigures();

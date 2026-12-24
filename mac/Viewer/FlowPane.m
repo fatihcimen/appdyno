@@ -140,7 +140,7 @@ NSString *MVStepWords(NSArray *says) {
     NSView *pointer = [self pointer];
     // what a recording came to, its end's note with it: a hidden view's own spacing goes with it
     NSStackView *said = MVPaneStack(@[_stateRow, _end, _details, _detail], 6);
-    NSStackView *stack = MVPaneFill(self, @[acts, said, pointer, MVPaneHeading(@"Steps"), _naming, _steps, nameRow, _filler], 6);
+    NSStackView *stack = MVPaneFill(self, @[acts, said, pointer, MVPaneHeading(@"Recorded steps"), _naming, _steps, nameRow, _filler], 6);
     [stack setCustomSpacing:kBetween afterView:said];
     [stack setCustomSpacing:kBetween afterView:pointer];
     [_steps setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];

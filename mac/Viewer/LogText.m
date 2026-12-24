@@ -58,7 +58,7 @@ NSUInteger MVFoundIn(NSString *text, NSString *sought) {
   return count;
 }
 
-NSString *_Nonnull const MVLogLevels[MVLogLevelCount][3] = {{@"verbose", @"Verbose", @"V"}, {@"debug", @"Debug", @"D"}, {@"info", @"Info", @"I"}, {@"warn", @"Warnings", @"W"}, {@"error", @"Errors", @"E"}};
+NSString *_Nonnull const MVLogLevels[MVLogLevelCount][3] = {{@"verbose", @"Everything", @"V"}, {@"debug", @"Debug and above", @"D"}, {@"info", @"Info and above", @"I"}, {@"warn", @"Warnings and errors", @"W"}, {@"error", @"Errors only", @"E"}};
 
 @implementation MVLogLook
 

@@ -241,14 +241,14 @@ static NSTextField *plated(NSTextField *field, double wide, NSMutableArray<NSVie
     _hint = @{@"proxy": @"host:port", @"battery": @"0–100, unplugged", @"sensor": @"light 250"}[_name];
     _field = plated(MVSendField(named, _hint, _title, target, @selector(typed:)), kControlWide, views, controls);
   } else if (_kind == MVRowLocation) {
-    _field = plated(MVSendField(named, @"41.0082, 28.9784", @"Latitude, longitude", target, @selector(typed:)), 0, views, controls);
+    _field = plated(MVSendField(named, @"41.01, 28.98", @"Latitude, longitude", target, @selector(typed:)), 0, views, controls);
     button(@"Route…", @"route");
     button(@"Clear", @"clear");
   } else if (_kind == MVRowBiometric) {
     button(@"Match", @"match");
     button(@"No Match", @"nomatch");
   } else if (_kind == MVRowCall) {
-    _field = plated(MVSendField(named, @"+15551234567", @"Phone number", target, @selector(typed:)), 0, views, controls);
+    _field = plated(MVSendField(named, @"+1555", @"Phone number", target, @selector(typed:)), 0, views, controls);
     button(@"Call", @"call");
     button(@"Answer", @"accept");
     button(@"End", @"end");

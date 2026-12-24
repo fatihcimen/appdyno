@@ -158,6 +158,8 @@ static NSString *_Nullable linkOf(NSDictionary *_Nullable row) {
   cancel.keyEquivalent = @"\e";
   sheet.post = [NSButton buttonWithTitle:MVWord(@"Post") target:self action:@selector(postComment:)];
   sheet.post.identifier = @"designCommentPost";
+  // Return writes a line, so ⌘↩ posts, and AppKit draws only Return's button as the main one
+  sheet.post.bezelColor = NSColor.controlAccentColor;
   sheet.post.keyEquivalent = @"\r";
   sheet.post.keyEquivalentModifierMask = NSEventModifierFlagCommand;
   NSStackView *column = MVPaneStack(@[title, well, pinned, sheet.answer, MVPaneFoot(@[], @[cancel, sheet.post])], 10);

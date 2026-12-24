@@ -24,7 +24,7 @@ NSArray<MVOutlineRow *> *MVDataSqlRows(NSDictionary *_Nullable told);
 NSString *MVDataRowsOf(NSDictionary *table);
 
 /// Its head says whose data it shows, with Refresh to read the part shown again, and what an act came to, or why not,
-/// in the band under it; Pull All Data and Set stand at its foot.
+/// in the band under it; Save and Set stand at its foot.
 @interface MVDataPane : NSView <MVWatches, MVHeaded>
 /// The part shown, and a part chosen as a person chooses its section.
 @property(nonatomic, readonly) MVDataPart part;
@@ -36,7 +36,7 @@ NSString *MVDataRowsOf(NSDictionary *table);
 /// Real values show: a person's choice, held while the pane shows and never kept.
 @property(nonatomic, readonly) BOOL real;
 /// A row chosen by its key, as a click chooses it: a file or a table shows, a key is to edit, and a folder or a database
-/// is what Pull, Push and a query act on.
+/// is what Save, Add File and a query act on.
 - (void)choose:(NSString *)key;
 /// Reveal in Finder opens Finder; off, for a test, what it would show is only kept.
 @property(nonatomic) BOOL reveals;
@@ -81,7 +81,7 @@ NSString *MVDataRowsOf(NSDictionary *table);
 /// The part shown, asked of the parent again; and the text its card shows.
 - (void)ask;
 - (void)showText:(NSString *)text;
-/// Pull and Push say what they take and where they put it, as the choice changes.
+/// Save and Add File say what they take and where they put it, as the choice changes.
 - (void)nameTargets;
 /// The path is a folder of the tree, as the parent last told it.
 - (BOOL)isFolder:(NSString *)path;

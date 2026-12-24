@@ -1,6 +1,6 @@
 // The Data pane in a window kept behind: each part asked for as it is first chosen, a tree whose folders open, a preview
 // of text, a picture and a table, a query, a preference set and removed as the person's own, real values only once the
-// person asks, and Reveal in Finder, Pull and Push as what the parent is asked: Finder is not opened here, and nothing
+// person asks, and Reveal in Finder, Save and Add File as what the parent is asked: Finder is not opened here, and nothing
 // reaches the Desktop.
 #import "DataPane.h"
 #import "Present.h"
@@ -101,7 +101,7 @@ static void checkFiles(MVDataPane *pane, NSMutableArray<NSDictionary *> *sent) {
   NSUInteger closed = pane.rows.count;
   // a double-click on it, as its triangle: this test's click reaches no table, and the outline's own action is called
   [pane openRow:nil];
-  MVCheck(@"data: a folder chosen stands chosen, as what Pull and Push act on, and opens under itself as it is double-clicked", closed == 2 && [titles(pane.rows) isEqual:(@[@"Documents", @"Library", @"Caches", @"Preferences"])] && [levels(pane) isEqual:(@[@0, @0, @1, @1])] && [tree.selected.key isEqual:@"f:Library"] && [[[pane valueForKey:@"_pull"] title] isEqual:MVFormat(@"Pull “%@”", @[@"Library"])], [NSString stringWithFormat:@"%lu closed; %@, chosen %@", (unsigned long)closed, titles(pane.rows), tree.selected.key]);
+  MVCheck(@"data: a folder chosen stands chosen, as what Save and Add File act on, and opens under itself as it is double-clicked", closed == 2 && [titles(pane.rows) isEqual:(@[@"Documents", @"Library", @"Caches", @"Preferences"])] && [levels(pane) isEqual:(@[@0, @0, @1, @1])] && [tree.selected.key isEqual:@"f:Library"] && [[[pane valueForKey:@"_pull"] title] isEqual:MVFormat(@"Save “%@”", @[@"Library"])], [NSString stringWithFormat:@"%lu closed; %@, chosen %@", (unsigned long)closed, titles(pane.rows), tree.selected.key]);
   [sent removeAllObjects];
   [pane choose:@"f:Documents/notes.json"];
   [pane show:@{@"op": @"answer", @"name": @"data", @"opened": @"Documents/notes.json", @"size": @"26 B", @"text": @"{\"notes\":[\"milk\"]}"}];
@@ -223,9 +223,9 @@ static void checkClicks(MVDataPane *pane) {
     return [tree.selected.key isEqual:@"f:Library"];
   });
   if (pose) kept.poses = NO;
-  NSString *clicked = @"data: a click on a folder chooses it, and Pull names it";
+  NSString *clicked = @"data: a click on a folder chooses it, and Save names it";
   if (!MVMayClick()) MVSkip(clicked, MVClicksRefusedWhy);
-  else MVCheck(clicked, [tree.selected.key isEqual:@"f:Library"] && [[[pane valueForKey:@"_pull"] title] isEqual:MVFormat(@"Pull “%@”", @[@"Library"])], tree.selected.key);
+  else MVCheck(clicked, [tree.selected.key isEqual:@"f:Library"] && [[[pane valueForKey:@"_pull"] title] isEqual:MVFormat(@"Save “%@”", @[@"Library"])], tree.selected.key);
   [pane choose:@"f:Library"];
   NSString *up = [NSString stringWithFormat:@"%C", (unichar)NSUpArrowFunctionKey];
   [tree.window makeFirstResponder:tree.outlineView];
@@ -235,7 +235,7 @@ static void checkClicks(MVDataPane *pane) {
     return [tree.selected.key isEqual:@"f:Documents"];
   });
   NSButton *pull = [pane valueForKey:@"_pull"];
-  MVCheck(@"data: an arrow key onto a folder chooses it and opens nothing, and Pull names what it takes", [tree.selected.key isEqual:@"f:Documents"] && pane.rows.count == before && [pull.title isEqual:MVFormat(@"Pull “%@”", @[@"Documents"])], [NSString stringWithFormat:@"%@, chosen %@, %@", titles(pane.rows), tree.selected.key, pull.title]);
+  MVCheck(@"data: an arrow key onto a folder chooses it and opens nothing, and Save names what it takes", [tree.selected.key isEqual:@"f:Documents"] && pane.rows.count == before && [pull.title isEqual:MVFormat(@"Save “%@”", @[@"Documents"])], [NSString stringWithFormat:@"%@, chosen %@, %@", titles(pane.rows), tree.selected.key, pull.title]);
 }
 
 /// Remove… and a push over the app's own file ask first: Cancel does nothing, and the other button what it says.
@@ -297,7 +297,7 @@ static void checkShut(MVDataPane *pane) {
   [shown removeAllObjects];
   shownWords(pane, shown);
   NSString *chosen = [pane valueForKey:@"_chosen"];
-  NSString *pull = [chosen hasPrefix:@"f:"] ? MVFormat(@"Pull “%@”", @[chosen.lastPathComponent]) : MVWord(@"Pull All Data");
+  NSString *pull = [chosen hasPrefix:@"f:"] ? MVFormat(@"Save “%@”", @[chosen.lastPathComponent]) : MVWord(@"Save All to Desktop");
   MVCheck(@"data: an app it reads brings its parts, card and buttons back, and the band says no more of the one before", !pane.head.band.said.length && [shown containsObject:MVWord(@"Files")] && [shown containsObject:MVWord(@"Show Real Values")] && [shown containsObject:pull] && [shown containsObject:@"Documents"], [shown componentsJoinedByString:@" | "]);
 }
 

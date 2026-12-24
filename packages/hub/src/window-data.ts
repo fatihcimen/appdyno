@@ -41,7 +41,7 @@ export const DATA_SAY = {
   pulled: 'Copied to the Desktop',
   pushed: 'Put %@ in %@',
   binary: 'No text or picture to show: %@',
-  big: '%@ is too big to show here: Pull copies it to the Desktop',
+  big: '%@ is too big to show here: Save copies it to the Desktop',
   unsupported: "This device opens no app's data",
   moved: "Another app's data is shown now: read it again before a change",
   recording: 'A change stops the app: stop the recording first',

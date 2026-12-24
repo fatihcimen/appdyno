@@ -214,8 +214,10 @@ static MVMeasureCard *cardOf(const MVMeasureRow *row) {
     [_cards addObject:cardOf(&kCards[i])];
     [panes addObject:_cards.lastObject.pane];
   }
-  _noise = small(@"Read with a stream running");
-  _noise.lineBreakMode = NSLineBreakByTruncatingMiddle;
+  _noise = small(@"The mirror is on, and costs the device a little too.");
+  _noise.lineBreakMode = NSLineBreakByWordWrapping;
+  _noise.maximumNumberOfLines = 0;
+  _noise.preferredMaxLayoutWidth = MVHudWidth - 12;
   MVHoldContent(_noise);
   [_noise setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
   NSStackView *stack = [NSStackView stackViewWithViews:panes];
@@ -337,9 +339,10 @@ static MVMeasureCard *cardOf(const MVMeasureRow *row) {
   BOOL mirrored = [message[@"noise"] containsObject:@"mirrored"];
   NSString *app = [sample[@"app"] isKindOfClass:NSString.class] ? sample[@"app"] : nil;
   // the app's name is its own: only the words beside it are said in the Mac's language
-  NSString *noise = mirrored ? MVWord(@"Read with a stream running") : @"";
-  if (app) noise = mirrored ? MVFormat(@"%@, with a stream running", @[app]) : app;
-  _noise.stringValue = noise;
+  NSMutableArray<NSString *> *said = [NSMutableArray array];
+  if (app) [said addObject:app];
+  if (mirrored) [said addObject:MVWord(@"The mirror is on, and costs the device a little too.")];
+  _noise.stringValue = [said componentsJoinedByString:@"\n"];
   _noise.hidden = _noise.stringValue.length == 0;
 }
 

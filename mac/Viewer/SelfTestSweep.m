@@ -54,14 +54,13 @@ static void look(NSWindow *window, NSString *surface) {
   [window displayIfNeeded];
   NSArray *held = MVSweepHold(window);
   MVPump(0.05);
-  NSView *top = window.contentView;
+  NSView *top = window.contentView, *frame = top.superview ?: top;
   NSArray<NSView *> *roots = shownIn(window);
   NSMutableArray<NSString *> *cut = [NSMutableArray array];
   for (NSView *root in roots) {
     // the toolbar's items stand in the window's frame, past its content
-    MVCutWords(root, root == top ? top : top.superview ?
-                                                       : top,
-               cut);
+    MVCutWords(root, root == top ? top : frame, cut);
+    MVSweepHints(root, cut);
     MVSweepUnheard(root, of(gUnnamed, surface));
     MVSweepTurning(root, surface, gTurning);
   }
