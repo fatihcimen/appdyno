@@ -12,7 +12,7 @@ export const readLogs = ({
     name: 'read_logs',
     title: 'Logs and crashes',
     description:
-      "Read what the app left when it misbehaved: its log (logcat on Android), its crash, ANR and exit reports, or the notifications it posted, by source. The log holds the app's own lines since the last action, newest last, with secrets hidden; since reaches further back. A crash is a bounded summary with the path of its whole report. Its web requests are capture_network's. Returns the lines or reports.",
+      "Read what the app left when it misbehaved, as after a crash, a freeze or a failed step: its log (logcat on Android), its crash, ANR and exit reports, or the notifications it posted, by source. The log holds the app's own lines since the last action, newest last, with secrets hidden; since reaches further back. A crash is a bounded summary with the path of its whole report. What is on the screen is read_screen's, its web requests capture_network's. Returns the lines or reports.",
     words: {
       source: 'app: the log; crashes: with ANRs, exits; notifications: Android',
       level: 'the log: this level and worse',
