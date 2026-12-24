@@ -26,7 +26,12 @@ beforeEach(() => {
 });
 afterEach(() => rmSync(state, { recursive: true, force: true }));
 
-type Found = { inside: Record<string, string>[]; sought: { words: string }; bare?: number };
+type Found = {
+  inside: Record<string, string>[];
+  sought: { words: string };
+  bare?: number;
+  unread?: boolean;
+};
 
 /** A window's Network pane with a HAR file open in it. */
 async function opened(file: string) {
@@ -59,7 +64,9 @@ const harOf = (entries: object[]) => JSON.stringify({ log: { version: '1.2', ent
 describe('a search in a HAR file open in the Network pane', () => {
   it('finds a trace in a header and a code in a body, in the same request, and says which part held it', async () => {
     const p = await opened(SHOP);
-    expect((await p.find('trace-09')).inside).toEqual([{ 8: 'gotHeaders' }]);
+    const trace = await p.find('trace-09');
+    expect(trace.inside).toEqual([{ 8: 'gotHeaders' }]);
+    expect(trace).not.toHaveProperty('unread');
     expect((await p.find('CARD_DECLINED_DEMO')).inside).toEqual([{ 8: 'got' }]);
     expect((await p.find('needle-end-500')).inside).toEqual([{ 14: 'got' }]);
     expect((await p.find('operationName GetProfile')).inside[1]).toEqual({ 6: 'got' });
@@ -144,7 +151,7 @@ describe('a search in a HAR file open in the Network pane', () => {
     copyFileSync(SHOP, file);
     const p = await opened(file);
     writeFileSync(file, harOf([]));
-    expect((await p.find('trace-09')).inside).toEqual([]);
+    expect(await p.find('trace-09')).toMatchObject({ inside: [], unread: true });
     expect(p.said.filter((m) => m.op === 'answer').at(-1)).toMatchObject({ text: HAR_CHANGED });
     await p.network.end();
   });
@@ -158,7 +165,7 @@ describe('a search in a HAR file open in the Network pane', () => {
     const p = await opened(file);
     writeFileSync(file, readFileSync(file, 'utf8').replace('"method": ', '"method"; '));
     utimesSync(file, then, then);
-    expect((await p.find('trace-09')).inside).toEqual([]);
+    expect(await p.find('trace-09')).toMatchObject({ inside: [], unread: true });
     expect(p.said.filter((m) => m.op === 'answer').at(-1)).toMatchObject({
       ok: false,
       text: HAR_UNREAD,

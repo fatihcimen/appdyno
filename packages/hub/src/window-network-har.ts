@@ -137,6 +137,7 @@ export function paneHar(
           Object.fromEntries(Object.entries(held).map(([at, part]) => [idAt(at), part])),
         ),
         ...(found?.bare && { bare: found.bare }),
+        ...(!found && { unread: true }),
         sought: { words },
       });
     },

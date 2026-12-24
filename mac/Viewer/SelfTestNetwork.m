@@ -209,7 +209,7 @@ static void checkList(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDi
   NSString *english = [@[found(@"failed"), found(@"Failed"), found(@"başarısız"), found(@"mocked"), found(@"post 500")] componentsJoinedByString:@" "];
   MVCheck(@"requests: `failed` and `başarısız` find what failed in a Turkish window and an English one, in capitals and without the marks", [turkish isEqual:@"POST /pay POST /pay POST /pay POST /pay POST /pay POST /pay"] && [mocked isEqual:@"GET /x GET /x GET /x GET /x"] && [english isEqual:@"POST /pay POST /pay POST /pay GET /x POST /pay"], [NSString stringWithFormat:@"%@ ; %@ ; %@", turkish, mocked, english]);
   filter.words = @"nothing-has-this";
-  MVCheck(@"requests: words that leave nothing say so, and the filter stays to be changed", !pane.rows.count && [pane.note isEqual:MVWord(@"No matching requests.")] && MVStands(filter, top), pane.note);
+  MVCheck(@"requests: words that leave nothing say so, and the filter stays to be changed", !pane.rows.count && [pane.note isEqual:[@[MVWord(@"No matching requests."), MVWord(@"You can search headers and bodies after you stop the capture.")] componentsJoinedByString:@"\n"]] && MVStands(filter, top), pane.note);
   // searched for in the whole capture with the window behind, as a person gone to another window leaves it: macOS draws
   // its toolbar's fields and buttons dimmed there, and the sweep's contrast only says so; what is the app's stays its own
   filter.searching = YES;
