@@ -10,6 +10,7 @@
 #import "Place.h"
 #import "SelfTest.h"
 #import "SelfTestDesign.h"
+#import "SelfTestSend.h"
 #import "SelfTestSweepRules.h"
 #import "SendPanel.h"
 #import "ViewsPane.h"
@@ -99,18 +100,6 @@ static NSDictionary *catalog(BOOL android) {
                            @"lean": @YES}]};
 }
 
-/// The Send panel beside a device, on each of its panes, as the device's window looks.
-static void lookAtSend(MVWindow *device, NSWindow *beside, NSString *where) {
-  for (NSNumber *pane in @[@(MVPaneLinks), @(MVPanePush)]) {
-    [device showPane:pane.integerValue];
-    NSPanel *panel = device.inspector.send.panel;
-    panel.appearance = beside.appearance;
-    MVPump(0.05);
-    look(panel, [NSString stringWithFormat:@"%@: send %@", where, pane.integerValue == MVPanePush ? @"Push" : @"Link"]);
-  }
-  [device.inspector closeSend];
-}
-
 /// A sheet the hub raised, looked at, then put away by its Cancel.
 static void lookAtSheet(NSWindow *window, NSString *surface) {
   NSWindow *sheet = window.attachedSheet;
@@ -150,7 +139,7 @@ static void sweepHub(NSAppearanceName appearance, NSSize size) {
     MVPump(0.05);
     look(window, [NSString stringWithFormat:@"hub: pane %@", kPanes[pane]]);
   }
-  lookAtSend(room, window, @"hub");
+  MVSweepSend(room, window, @"hub");
   [room showPane:MVPaneNetwork];
   for (NSString *place in @[@"Help", @"Connect a Phone", @"Goals", @"Tools", @"AI Clients"]) {
     [hub goTo:place];
@@ -369,7 +358,7 @@ static void sweepWindow(NSAppearanceName appearance, NSSize size) {
   MVSweepDevice(window);
   MVSweepPerf(window);
   MVSweepFlow(window);
-  lookAtSend(window, window.nsWindow, @"window");
+  MVSweepSend(window, window.nsWindow, @"window");
   sweepNetwork(window, size);
   [window.nsWindow orderOut:nil];
 }

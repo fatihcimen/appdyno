@@ -201,7 +201,7 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
   NSButton *list = [MVBarButton buttonWithImage:MVSymbol(@"chevron.down", MVQuietColor(), 11, NSFontWeightSemibold) target:self action:@selector(listApps:)];
   list.bordered = NO;
   list.identifier = @"appList";
-  list.accessibilityLabel = MVWord(@"Choose an app, or type its id");
+  list.accessibilityLabel = MVWord(@"Choose an app");
   NSView *appPlate = MVFieldPlate(_app, list);
   [appPlate.widthAnchor constraintEqualToConstant:kFieldWide].active = YES;
   NSString *where = _folder.stringValue;
