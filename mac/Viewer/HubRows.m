@@ -1,5 +1,6 @@
-// The sidebar's rows: what a device is called and how it stands, in one name everywhere, and the places under the devices.
+// The sidebar's rows: what a device is called and how it stands, in one name everywhere, and the places over the devices.
 #import "HubParts.h"
+#import "List.h"
 #import "Window.h"
 #import "Words.h"
 
@@ -9,11 +10,6 @@ NSString *const MVPlaceKey = @"place:";
 NSString *const MVSearchKey = @"search:";
 
 static const double kPlaceSeconds = 0.18;
-
-static NSColor *_Nullable stateColor(NSDictionary *device) {
-  if ([device[@"mirrored"] boolValue]) return MVAccent();
-  return [device[@"state"] isEqual:@"running"] ? MVGreen() : nil;
-}
 
 NSString *MVDeviceSymbol(NSDictionary *device) {
   if ([device[@"model"] hasPrefix:@"iPad"]) return @"ipad";
@@ -33,18 +29,36 @@ NSArray<NSString *> *MVNamedParts(NSString *name) {
   return system ? @[[name substringToIndex:open.location], inside] : @[name, @""];
 }
 
-/// Who holds it beside the hub, as its row says: the name an agent's client gave it, and its default where it holds more.
-static NSString *_Nullable heldWords(NSDictionary *device) {
-  NSDictionary *held = [device[@"held"] isKindOfClass:NSDictionary.class] ? device[@"held"] : nil;
+static NSDictionary *_Nullable heldOf(NSDictionary *device) {
+  return [device[@"held"] isKindOfClass:NSDictionary.class] ? device[@"held"] : nil;
+}
+
+/// An agent holds it: by the name its client gave it, as its default, or by its server's command, which no person typed.
+static BOOL agentHolds(NSDictionary *device) {
+  NSDictionary *held = heldOf(device);
+  return [held[@"as"] isKindOfClass:NSString.class] || [held[@"selected"] boolValue] || [held[@"by"] isEqual:@"appdyno mcp"];
+}
+
+/// Who holds it beside the hub: the name an agent's client gave it, and its default where it holds more. In few words on
+/// its row, where the whole of them wrapped to three lines, and `whole` under the pointer.
+static NSString *_Nullable heldWords(NSDictionary *device, BOOL whole) {
+  NSDictionary *held = heldOf(device);
   if (!held) return nil;
   NSString *as = [held[@"as"] isKindOfClass:NSString.class] ? held[@"as"] : nil;
   BOOL selected = [held[@"selected"] boolValue];
+  if (as && !whole) return MVFormat(selected ? @"Agent: %@ (default)" : @"Agent: %@", @[as]);
   if (as) return MVFormat(selected ? @"In use by an agent as %@, its default" : @"In use by an agent as %@", @[as]);
   if (selected) return MVWord(@"In use by an agent, its default");
-  NSString *by = [held[@"by"] isKindOfClass:NSString.class] ? held[@"by"] : @"";
-  // an agent's server holds it by the name of a command no person typed: an agent, as the rows above say
-  if ([by isEqual:@"appdyno mcp"]) return MVWord(@"In use by an agent");
-  return MVFormat(@"In use by %@", @[by]);
+  if (agentHolds(device)) return MVWord(@"In use by an agent");
+  return MVFormat(@"In use by %@", @[[held[@"by"] isKindOfClass:NSString.class] ? held[@"by"] : @""]);
+}
+
+/// One that runs is green, and in the agent's colour while an agent holds it, as over the picture it drives.
+static NSColor *_Nullable stateColor(NSDictionary *device) {
+  BOOL up = [device[@"state"] isEqual:@"running"], mirrored = [device[@"mirrored"] boolValue];
+  if ((up || mirrored) && agentHolds(device)) return MVAgent();
+  if (mirrored) return MVAccent();
+  return up ? MVGreen() : nil;
 }
 
 /// How a device stands, in words, first on its line in the sidebar: a dot's colour alone said nothing to VoiceOver, nor to
@@ -73,23 +87,26 @@ MVRow *MVDeviceRow(NSDictionary *device) {
   // one name everywhere: what it was named, then its system and its model. A simulator went by its model, so two iPhone
   // 17 Pro read alike and the name typed in New Simulator seemed lost
   row.title = MVNamedParts(device[@"name"] ?: @"")[0];
-  NSMutableArray<NSString *> *about = aboutOf(device, row.title);
-  NSString *held = heldWords(device);
-  if (held) [about insertObject:held atIndex:0];
-  row.detail = [about componentsJoinedByString:@" · "];
+  NSArray<NSString *> *about = aboutOf(device, row.title);
+  NSString * (^said)(BOOL) = ^(BOOL whole) {
+    NSString *held = heldWords(device, whole);
+    return [held ? [@[held] arrayByAddingObjectsFromArray:about] : about componentsJoinedByString:@" · "];
+  };
+  row.detail = said(NO);
   // whole where its Start leaves the line too little room
-  row.help = row.detail.length ? [NSString stringWithFormat:@"%@\n%@", row.title, row.detail] : row.title;
+  row.help = row.detail.length ? [NSString stringWithFormat:@"%@\n%@", row.title, said(YES)] : row.title;
   row.symbol = MVDeviceSymbol(device);
   row.tile = MVHueTile(0);
   row.dot = stateColor(device);
-  row.dotShape = [device[@"mirrored"] boolValue] ? @"macwindow" : @"play.circle.fill";
+  row.dotShape = agentHolds(device) ? @"sparkles" : [device[@"mirrored"] boolValue] ? @"macwindow"
+                                                                                    : @"play.circle.fill";
   row.key = device[@"id"];
   return row;
 }
 
 MVRow *MVListedRow(NSDictionary *device) {
   MVRow *row = MVDeviceRow(device);
-  NSString *state = stateWords(device), *held = heldWords(device);
+  NSString *state = stateWords(device), *held = heldWords(device, NO);
   if (!state && !held) return row;
   NSMutableArray<NSString *> *line = aboutOf(device, row.title);
   if (state) [line insertObject:state atIndex:0];
@@ -98,7 +115,7 @@ MVRow *MVListedRow(NSDictionary *device) {
   // at the window's first size cut it in its middle, "Running · iOS…appdyno mcp"
   if (held) row.detail = row.detail.length ? [NSString stringWithFormat:@"%@\n%@", row.detail, held] : held;
   row.wraps = held != nil;
-  row.help = [NSString stringWithFormat:@"%@\n%@", row.title, row.detail];
+  row.help = [NSString stringWithFormat:@"%@\n%@", row.title, held ? [row.detail stringByReplacingOccurrencesOfString:held withString:heldWords(device, YES)] : row.detail];
   return row;
 }
 
@@ -260,6 +277,8 @@ static MVRow *searchRow(NSString *title, NSString *detail, NSString *symbol) {
     row.symbol = place.symbol;
     row.tile = MVHueTile((NSInteger)at + 1);
     row.key = [NSString stringWithFormat:@"%@%lu", MVPlaceKey, (unsigned long)at];
+    // five of them as high as a device's took the room of the first devices from a small window
+    row.low = YES;
     [rows addObject:row];
   }];
   NSMutableArray<MVRow *> *phones = [NSMutableArray array], *needs = [NSMutableArray array];
@@ -304,7 +323,7 @@ static MVRow *searchRow(NSString *title, NSString *detail, NSString *symbol) {
   if (place.view == _goals || place.view == _help || listed == NSNotFound) [self leavePlaceFor:nil];
   else [self showDevice:nil];
   _window.toolbar = ((MVRoomView *)_room).bare;
-  _window.title = MVWord(@"Devices");
+  [self sayTitle:place.title];
   inspector.collapsed = YES;
   [_bare hideInspectorSwitch:YES];
   if (((MVRoomView *)_room).gone == place.view) ((MVRoomView *)_room).gone = nil;
@@ -381,23 +400,22 @@ static MVRow *searchRow(NSString *title, NSString *detail, NSString *symbol) {
   return nil;
 }
 
-/// Who came and who left, for a person who cannot see the list change. The first list says nothing: nothing moved.
+/// Who came and who left, for a person who cannot see the list change: a phone by its cable, and what this Mac runs as it
+/// starts and shuts down. The first list says nothing: nothing moved.
 - (void)sayWhatMoved {
-  NSMutableSet<NSString *> *now = [NSMutableSet set];
-  NSMutableDictionary<NSString *, NSString *> *names = [NSMutableDictionary dictionary];
-  for (NSDictionary *device in _devices) {
-    if (![device[@"state"] isEqual:@"running"]) continue;
-    [now addObject:device[@"id"]];
-    names[device[@"id"]] = MVDeviceRow(device).title;
-  }
-  if (_seen) {
-    for (NSString *id in now)
-      if (![_seen containsObject:id]) MVAnnounce([NSString stringWithFormat:@"%@ connected", names[id]]);
-    for (NSString *id in _seen)
-      if (![now containsObject:id] && _seenNames[id]) MVAnnounce([NSString stringWithFormat:@"%@ unplugged", _seenNames[id]]);
-  }
+  NSMutableDictionary<NSString *, NSDictionary *> *now = [NSMutableDictionary dictionary];
+  for (NSDictionary *device in _devices)
+    if ([device[@"state"] isEqual:@"running"]) now[device[@"id"]] = device;
+  void (^say)(NSDictionary *, NSString *, NSString *) = ^(NSDictionary *device, NSString *phone, NSString *virtual) {
+    MVAnnounce(MVFormat([device[@"kind"] isEqual:@"phone"] ? phone : virtual, @[MVNamedParts(device[@"name"] ?: @"")[0]]));
+  };
+  NSDictionary<NSString *, NSDictionary *> *seen = _seen;
   _seen = now;
-  _seenNames = names;
+  if (!seen) return;
+  for (NSString *id in now)
+    if (!seen[id]) say(now[id], @"%@ connected", @"%@ started");
+  for (NSString *id in seen)
+    if (!now[id]) say(seen[id], @"%@ unplugged", @"%@ shut down");
 }
 
 @end

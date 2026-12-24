@@ -50,29 +50,24 @@ static NSArray<NSDictionary *> *cards(void) {
     @{@"goal": MVWord(@"Check a screen"),
       @"symbol": @"eye",
       @"does": MVWord(@"Reads only: it looks at the screen and changes nothing."),
-      @"tools": @"read_screen, check_screen",
       @"kinds": @[@"picture"]},
     @{@"goal": MVWord(@"Test a flow"),
       @"symbol": @"hand.tap",
       @"does": MVWord(@"Changes the device: it taps and types as you would."),
-      @"tools": @"tap_screen, type_text, take_screenshot",
       @"kinds": @[@"acts", @"picture"],
       @"follow": @YES},
     @{@"goal": MVWord(@"Measure launch"),
       @"symbol": @"timer",
       @"does": MVWord(@"Restarts the app: a cold launch starts from closed."),
-      @"tools": @"measure_performance",
       @"kinds": @[@"long"]},
     @{@"goal": MVWord(@"Find why it got slower"),
       @"symbol": @"chart.line.downtrend.xyaxis",
       @"does": MVWord(@"Restarts the app: it measures again, then looks at where the time went."),
-      @"tools": @"compare_performance, measure_performance",
       @"kinds": @[@"long"],
       @"follow": @YES},
     @{@"goal": MVWord(@"Compare two builds"),
       @"symbol": @"square.split.2x1",
       @"does": MVWord(@"Changes the device: it installs each build, and restarts the app to measure it."),
-      @"tools": @"manage_app, measure_performance, compare_performance",
       @"kinds": @[@"long", @"acts"],
       @"follow": @YES},
   ];
@@ -163,8 +158,7 @@ static NSArray<NSDictionary *> *cards(void) {
 - (NSView *)card:(NSDictionary *)card at:(NSUInteger)at {
   NSStackView *head = [NSStackView stackViewWithViews:@[MVTile(card[@"symbol"], MVHueTile((NSInteger)at), kCardTile), MVText(card[@"goal"], MVStyleStrong)]];
   head.spacing = 10;
-  MVAccentButton *copy = (MVAccentButton *)MVPlaceButton(@"Copy", [NSString stringWithFormat:@"copyPrompt:%lu", (unsigned long)at], self, @selector(copyPrompt:));
-  copy.hue = MVHue((NSInteger)at);
+  NSButton *copy = MVPlaceButton(@"Copy", [NSString stringWithFormat:@"copyPrompt:%lu", (unsigned long)at], self, @selector(copyPrompt:));
   [head addView:[NSView new] inGravity:NSStackViewGravityTrailing];
   // a prompt that is a goal of Goals leads there too, for a person to follow it step by step
   if (card[@"follow"]) [head addView:MVSaidOf(MVPlaceButton(@"Follow the Goal", [NSString stringWithFormat:@"followGoal:%lu", (unsigned long)at], self, @selector(followGoal:)), card[@"goal"]) inGravity:NSStackViewGravityTrailing];
@@ -177,8 +171,7 @@ static NSArray<NSDictionary *> *cards(void) {
   NSStackView *notes = MVPlaceColumn(@[], 2);
   [_cardNotes addObject:notes];
   NSTextField *does = MVParagraph(card[@"does"], MVStyleSub);
-  NSTextField *tools = MVParagraph(MVFormat(@"Tools: %@", @[card[@"tools"]]), MVStyleSub);
-  return MVCard(MVPlaceColumn(@[head, prompt, does, tools, notes], 6), 12);
+  return MVCard(MVPlaceColumn(@[head, prompt, does, notes], 6), 12);
 }
 
 - (void)followGoal:(id)sender {
@@ -243,7 +236,11 @@ static NSArray<NSDictionary *> *cards(void) {
                                                                       : MVRed()
                                            size:13];
     [mark.widthAnchor constraintEqualToConstant:18].active = YES;
-    NSMutableArray<NSView *> *words = [NSMutableArray arrayWithObject:MVText([NSString stringWithFormat:@"%@: %@", check[@"name"], check[@"detail"]], MVStyleCallout)];
+    // whole and as Doctor said it: a line cut at its end lost what is wrong, which stands there
+    NSTextField *found = MVParagraph(@"", MVStyleCallout);
+    MVHoldContent(found);
+    found.stringValue = [NSString stringWithFormat:@"%@: %@", check[@"name"], check[@"detail"]];
+    NSMutableArray<NSView *> *words = [NSMutableArray arrayWithObject:found];
     if ([check[@"fix"] length]) [words addObject:MVParagraph(check[@"fix"], MVStyleSub)];
     NSStackView *row = [NSStackView stackViewWithViews:@[mark, MVPlaceColumn(words, 1)]];
     row.spacing = 6;

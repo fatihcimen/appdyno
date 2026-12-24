@@ -3,6 +3,7 @@
 // the question before the buttons. Then a device that waits for a person, as its banner says it. The switch for those
 // notices is Settings' (SelfTestSettings.m).
 #import "SelfTest.h"
+#import "SelfTestHub.h"
 #import "Window.h"
 #import "Words.h"
 
@@ -63,7 +64,7 @@ static void checkQuestion(MVWindow *window, NSMutableArray<NSDictionary *> *said
   MVSheetIn(window.nsWindow, NULL);
   NSDictionary *sheet = sheetOf(window);
   NSString *words = sheet[@"words"];
-  MVCheck(@"approval: the sheet names the client, the question, what is lost and on which device", [sheet[@"name"] isEqual:@"approval"] && [words containsString:@"Test Client asks you"] && [words containsString:@"Clear the data of dev.app?"] && [words containsString:@"All it keeps there is lost for good."] && [words containsString:@"Asked for manage_app clear on Fake Phone (emulator-5580)"], words);
+  MVCheck(@"approval: the sheet's title is the question, and under it what is lost, then which client asks and on which device, and no tool's name", [sheet[@"name"] isEqual:@"approval"] && [words isEqual:@"Clear the data of dev.app?\nAll it keeps there is lost for good.\n\nTest Client asks for this on Fake Phone (emulator-5580)."], words);
   NSArray *buttons = sheet[@"buttons"];
   MVCheck(@"approval: Deny and Allow Once and nothing more", [[NSSet setWithArray:buttons] isEqual:[NSSet setWithArray:@[@"Deny", @"Allow Once"]]] && buttons.count == 2, [buttons componentsJoinedByString:@"|"]);
   NSArray<NSString *> *order = sheet[@"order"];
@@ -108,9 +109,17 @@ static void checkTurkish(MVWindow *window) {
   NSDictionary *sheet = sheetOf(window);
   [window askApproval:@{}];
   MVPump(0.2);
+  NSMutableDictionary *nameless = [question(@"q5") mutableCopy];
+  nameless[@"client"] = nil;
+  [window askApproval:nameless];
+  MVSheetIn(window.nsWindow, NULL);
+  NSString *agent = sheetOf(window)[@"words"];
+  [window askApproval:@{}];
+  MVPump(0.2);
   MVTestTurkish(NO);
+  MVCheck(@"approval: a client with no name is said to be an agent, in Turkish", [agent hasSuffix:@"Bunu Fake Phone (emulator-5580) üzerinde bir ajan istiyor."], agent);
   NSString *words = sheet[@"words"];
-  MVCheck(@"approval: in Turkish, the sheet's own words and the question's, a name kept as it came", [words containsString:@"Test Client size soruyor"] && [words containsString:@"dev.app verileri silinsin mi?"] && [words containsString:@"Orada tuttuğu her şey kalıcı olarak gider."] && [words containsString:@"Fake Phone (emulator-5580) üzerinde manage_app clear için soruldu"] && [[NSSet setWithArray:sheet[@"buttons"]] isEqual:[NSSet setWithArray:@[@"Reddet", @"Bir Kez İzin Ver"]]], words);
+  MVCheck(@"approval: in Turkish, the sheet's own words and the question's, a name kept as it came", [words isEqual:@"dev.app verileri silinsin mi?\nOrada tuttuğu her şey kalıcı olarak gider.\n\nBunu Fake Phone (emulator-5580) üzerinde Test Client istiyor."] && [[NSSet setWithArray:sheet[@"buttons"]] isEqual:[NSSet setWithArray:@[@"Reddet", @"Bir Kez İzin Ver"]]], words);
   MVCheck(@"approval: no word cut, in Turkish", ![sheet[@"cut"] boolValue], words);
 }
 
@@ -158,4 +167,5 @@ void MVCheckAsk(void) {
   checkTurkish(window);
   checkNotice(window);
   MVTapEmits(nil);
+  MVCheckAlerts();
 }

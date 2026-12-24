@@ -3,14 +3,15 @@
 #import "WindowParts.h"
 #import "Words.h"
 
-static const double kHigh = 28, kMark = 12, kDotMark = 8, kBar = 2, kStepSeconds = 0.15, kWordsSeconds = 0.15, kNoteSeconds = 4, kWidest = MVCapsuleWidest, kInset = 12, kTurnGrows = 1.4;
+static const double kHigh = 28, kMark = 12, kDotMark = 8, kBar = 2, kStepSeconds = 0.15, kWordsSeconds = 0.15, kNoteSeconds = 4, kWidest = MVCapsuleWidest, kInset = 12, kInsetTight = 8, kTurnGrows = 1.4;
 
 @interface MVStatusLine ()
 /// The note it says now, whole, capitalised; nil where it says none.
 - (nullable NSString *)wholeNote;
+/// What it says in fewer words, for a bar with little room: without the stream's numbers, or what its symbol says.
+- (NSString *)briefValue;
 /// Where the pointer rests: the note whole, and of a wait what it waits for alone, as the capsule says it waits.
 - (nullable NSString *)tipNote;
-- (NSString *)briefValue;
 @end
 
 @implementation MVStatusLine {
@@ -82,13 +83,14 @@ static NSString *shortNote(NSString *note) {
   return beside ? [NSString stringWithFormat:@"%@ · %@", main, beside] : main;
 }
 
-/// Where the whole has no room: a recording with no word of what, an agent with no name, what a click does with no Live.
 - (NSString *)briefValue {
   if (self.over || _note || self.failing || self.waitsFor || !self.live || self.measuring) return self.stringValue;
   if (self.recording || self.flow) return @"Recording";
-  if (self.tool) return @"AI client driving";
-  return self.pairing ?: self.input ?
-                                    : self.mainWords;
+  // the agent's symbol stands before its name
+  if (self.tool) return self.client.length ? self.client : self.stringValue;
+  return self.pairing ?: self.input      ?
+                     : self.state.length ? self.state
+                                         : self.stringValue;
 }
 
 - (MVTone)tone {
@@ -158,13 +160,15 @@ static NSString *roomOf(NSString *words) {
   NSTextField *_words;
   NSStackView *_row;
   CALayer *_bar;
+  double _part;
   MVTone _tone;
   NSString *_symbol;
   BOOL _shown;
-  /// What it says, and says where the whole has no room.
-  NSString *_whole, *_brief;
   /// Never shown: the words at the room they take, measured as the field that shows them is.
-  NSTextField *_room;
+  NSTextField *_measure;
+  /// All it has to say, and the same in fewer words.
+  NSString *_whole, *_brief;
+  NSLayoutConstraint *_start, *_end;
 }
 
 - (instancetype)initWithFrame:(NSRect)frame {
@@ -175,9 +179,9 @@ static NSString *roomOf(NSString *words) {
     self.wantsLayer = YES;
     _mark = [[MVInk alloc] initWithSymbol:MVToneSymbol(MVToneBusy) color:MVToneColor(MVToneBusy) size:kMark];
     _words = MVContentText(@"", MVStyleCallout);
-    _room = MVContentText(@"", MVStyleCallout);
+    _measure = MVContentText(@"", MVStyleCallout);
     // each digit as wide as another, as the panes' numbers are
-    _words.font = _room.font = [NSFont monospacedDigitSystemFontOfSize:_words.font.pointSize weight:NSFontWeightRegular];
+    _words.font = _measure.font = [NSFont monospacedDigitSystemFontOfSize:_words.font.pointSize weight:NSFontWeightRegular];
     _words.wantsLayer = YES;
     // a note longer than the capsule is cut at its end, whole in the tooltip: it stood over the bar's every control
     _words.lineBreakMode = NSLineBreakByTruncatingTail;
@@ -191,10 +195,10 @@ static NSString *roomOf(NSString *words) {
       [_mark.widthAnchor constraintEqualToConstant:kMark + 2],
       [_row.centerXAnchor constraintEqualToAnchor:self.centerXAnchor],
       [_row.centerYAnchor constraintEqualToAnchor:self.centerYAnchor],
-      [_row.leadingAnchor constraintGreaterThanOrEqualToAnchor:self.leadingAnchor
-                                                      constant:kInset],
-      [_row.trailingAnchor constraintLessThanOrEqualToAnchor:self.trailingAnchor
-                                                    constant:-kInset],
+      _start = [_row.leadingAnchor constraintGreaterThanOrEqualToAnchor:self.leadingAnchor
+                                                               constant:kInset],
+      _end = [_row.trailingAnchor constraintLessThanOrEqualToAnchor:self.trailingAnchor
+                                                           constant:-kInset],
     ]];
     _most = kWidest;
     _whole = _brief = @"";
@@ -205,40 +209,72 @@ static NSString *roomOf(NSString *words) {
   return self;
 }
 
-/// As wide as `words` take, whatever their numbers read, and no wider than a bar can spare.
-- (double)widthOf:(NSString *)words {
-  _room.stringValue = roomOf(words);
-  return MIN(kMark + 2 + _row.spacing + ceil(_room.intrinsicContentSize.width) + 2 * kInset, kWidest);
+/// The room words take in it, whatever their numbers read, and no more than a bar can spare.
+- (double)wideFor:(NSString *)words {
+  _measure.stringValue = roomOf(words);
+  return MIN(kMark + 2 + _row.spacing + ceil(_measure.intrinsicContentSize.width) + 2 * kInset, kWidest);
 }
 
 - (NSSize)intrinsicContentSize {
-  return NSMakeSize(_words.hidden ? MVCapsuleLeast : MIN(_needs > _most ? _briefNeeds : _needs, _most), kHigh);
+  return NSMakeSize(_needs <= _most ? _needs : _words.hidden ? MVCapsuleLeast
+                                                             : MIN(_briefNeeds, MAX(_most, _least)),
+                    kHigh);
 }
 
 - (void)setMost:(double)most {
+  most = MIN(most, kWidest);
   if (most == _most) return;
   _most = most;
-  [self fold];
+  [self fitWords];
 }
 
-/// Its whole words, where it may stand so wide; else its brief ones, or its symbol alone where the device is only live.
-- (void)fold {
+/// All its words, where it may stand so wide; else the fewer, or its symbol alone where the device is only live.
+- (void)fitWords {
   BOOL cut = _needs > _most;
-  _words.stringValue = cut ? _brief : _whole;
-  _words.hidden = cut && _calm;
+  NSString *words = cut ? _brief : _whole;
+  if (![words isEqual:_words.stringValue]) _words.stringValue = words;
+  _words.hidden = cut && _calm && _briefNeeds > MAX(_most, _least);
+  // where the room is short its ends are too: a word a letter longer in one language kept a control out of the bar
+  _start.constant = cut ? kInsetTight : kInset;
+  _end.constant = -_start.constant;
   [self invalidateIntrinsicContentSize];
 }
 
+/// What the line says, in the window's language. A client's name, and what a note names, such as an app or an element,
+/// keep their words. The line joins its own with ` · `, and each is a sentence: a sentence keeps the parts it was sent
+/// joined as they came.
+static NSString *saidOf(NSString *value) {
+  NSMutableArray<NSString *> *said = [NSMutableArray array];
+  for (NSString *part in [value componentsSeparatedByString:@" · "]) [said addObject:MVSentence(part)];
+  return [said componentsJoinedByString:@" · "];
+}
+
 - (void)setProgress:(double)part {
+  _part = part;
   [CATransaction begin];
   // a linear step for each sample, or at once for a person who asked for less motion
   [CATransaction setAnimationDuration:kStepSeconds];
   [CATransaction setAnimationTimingFunction:[CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionLinear]];
   [CATransaction setDisableActions:!MVMoves()];
   _bar.hidden = part <= 0;
-  _bar.frame = CGRectMake(0, 0, self.bounds.size.width * MIN(part, 1), kBar);
+  [self placeBar];
   [CATransaction commit];
   [self paintBar];
+}
+
+/// Along the foot, inside the round ends.
+- (void)placeBar {
+  NSRect all = NSInsetRect(self.bounds, kInset, 0);
+  double foot = self.flipped ? NSMaxY(all) - kBar : 0;
+  _bar.frame = [self convertRectToLayer:NSMakeRect(NSMinX(all), foot, NSWidth(all) * MIN(MAX(_part, 0), 1), kBar)];
+}
+
+- (void)layout {
+  [super layout];
+  [CATransaction begin];
+  [CATransaction setDisableActions:YES];
+  [self placeBar];
+  [CATransaction commit];
 }
 
 /// The bar in the capsule's look, as it shows and as the look changes: a layer keeps the colour it was given.
@@ -255,11 +291,7 @@ static NSString *roomOf(NSString *words) {
 }
 
 - (void)show:(MVStatusLine *)line {
-  // a client's name, and what a note names, such as an app or an element, keep their words. The line joins its own with
-  // ` · `, and each is a sentence: a sentence keeps the parts it was sent joined as they came
-  NSMutableArray<NSString *> *said = [NSMutableArray array];
-  for (NSString *part in [line.stringValue componentsSeparatedByString:@" · "]) [said addObject:MVSentence(part)];
-  NSString *words = [said componentsJoinedByString:@" · "];
+  NSString *words = saidOf(line.stringValue);
   MVTone tone = line.tone;
   // what holds the device up, where it says: a lock, a moon, a cable
   NSString *symbol = tone == MVToneNeedsYou && line.need ? MVNeedSymbol(line.need) : MVToneSymbol(tone);
@@ -276,10 +308,10 @@ static NSString *roomOf(NSString *words) {
   // a state that changed crosses over, and a reading that changed is a number, once a second, and only changes
   if (turned) MVCrossfade(_words.layer, @"words", kWordsSeconds);
   _whole = words;
-  _brief = MVSentence(line.briefValue);
-  _needs = [self widthOf:_whole];
-  _briefNeeds = MIN([self widthOf:_brief], _needs);
-  [self fold];
+  _brief = saidOf(line.briefValue);
+  _needs = [self wideFor:_whole];
+  _briefNeeds = MIN([self wideFor:_brief] - 2 * (kInset - kInsetTight), _needs);
+  [self fitWords];
   _shown = YES;
   // a note is said short, and whole where the pointer rests and to VoiceOver
   self.toolTip = line.tipNote ?: words;

@@ -112,3 +112,9 @@ NSDictionary<NSString *, NSString *> *MVUpdateFailed(NSString *said) {
 void MVAlertDetails(NSAlert *alert, NSString *details) {
   if (details.length) alert.accessoryView = [[MVAlertDetailsView alloc] initWithAlert:alert details:details];
 }
+
+void MVAlertCancel(NSAlert *alert, NSString *name) {
+  NSButton *cancel = [alert addButtonWithTitle:MVWord(@"Cancel")];
+  cancel.identifier = name;
+  cancel.keyEquivalent = @"\e";
+}

@@ -16,7 +16,6 @@ const MVWordRow MVWordTableHelp[] = {
     {"in my app", "uygulamamda"},
     {"the app %@", "%@ uygulamasını"},
     {"my app", "uygulamamı"},
-    {"Tools: %@", "Araçlar: %@"},
     {"In %@: %@", "%1$@: %2$@"},
     // the prompts, by goal
     {"Check a screen", "Ekranı denetle"},
@@ -124,7 +123,7 @@ const MVWordRow MVWordTableHelp[] = {
     {"The call from %@ ended", "%@ numarasından gelen arama bitti"},
     // the first run's welcome in the hub's room, which Help plays again, and the room's own button
     {"Welcome", "Hoş geldiniz"},
-    {"Get started in three steps", "Üç adımda başlayın"},
+    {"Your simulators, emulators and phones in one window, for you and your AI client.", "Simulator, emulator ve telefonlarınız tek pencerede; siz ve yapay zekâ istemciniz için."},
     {"Run a device", "Bir cihaz çalıştırın"},
     {"Pick a device and see your app in action.", "Bir cihaz seçin, uygulamanızı çalışırken görün."},
     {"Connect your AI client", "Yapay zekâ istemcinizi bağlayın"},

@@ -19,6 +19,16 @@ void MVCheckHubSheet(void);
 void MVCheckHubDownload(void);
 /// What the hub's rows say of a device an agent holds, whole, and Side by Side for those it holds.
 void MVCheckHubHeld(void);
+/// What the hub's window and its room say of what stands in them, and what VoiceOver hears as a device comes or goes.
+void MVCheckHubRoom(void);
+/// SelfTestHubBar.m's: the hub's bar over its columns, at each width they come and go.
+void MVCheckHubBar(void);
+/// Each alert's buttons: their order, and what Return and Escape do.
+void MVCheckAlerts(void);
+/// The same of one alert that stands on a window: `act` is its act's name, and Return is the act's where `returnActs`.
+void MVCheckAlertKeys(NSString *name, NSWindow *on, NSString *act, BOOL returnActs);
+/// A page's one main act at most, one name for one act, and its words whole.
+void MVCheckOneAct(void);
 /// The sidebar's search: its words, what it says where nothing fits, and the device shown beside it.
 void MVCheckHubSearch(void);
 

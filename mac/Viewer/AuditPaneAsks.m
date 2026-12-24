@@ -2,6 +2,7 @@
 // settings until each is restored, and Update Baseline writes a file a project keeps. Each says what it will do first,
 // by name, and does nothing until the person agrees.
 #import "AuditPane.h"
+#import "Updates.h"
 #import "Words.h"
 
 /// The findings a question names, at most: the rest are counted.
@@ -11,24 +12,22 @@ static NSString *const kSheet = @"auditAsk";
 
 @implementation MVAuditPane (Asks)
 
-/// A question on the pane's window, with its buttons by name, first the one Return chooses; `yes` runs on the first, or
-/// on `yesAt` where Cancel comes first.
-- (void)ask:(NSString *)question saying:(NSString *)said buttons:(NSArray<NSArray<NSString *> *> *)buttons yesAt:(NSModalResponse)yesAt then:(void (^)(void))yes {
+/// A question on the pane's window; `yes` runs on its act, `names` that act's and Cancel's. Return is the act's where
+/// `returns`, else it does nothing.
+- (void)ask:(NSString *)question saying:(NSString *)said act:(NSString *)act names:(NSArray<NSString *> *)names returns:(BOOL)returns then:(void (^)(void))yes {
   NSWindow *window = self.window;
   if (!window || [window.attachedSheet.identifier isEqual:kSheet]) return;
   NSAlert *alert = [NSAlert new];
   alert.messageText = MVWord(question);
   alert.informativeText = said;
-  for (NSArray<NSString *> *button in buttons) {
-    NSButton *made = [alert addButtonWithTitle:MVWord(button[0])];
-    made.identifier = button[1];
-    // Cancel answers Escape wherever it stands, and Return where it stands first
-    if ([button[0] isEqual:@"Cancel"]) made.keyEquivalent = buttons.firstObject == button ? @"\r" : @"\033";
-  }
+  NSButton *go = [alert addButtonWithTitle:MVWord(act)];
+  go.identifier = names[0];
+  if (!returns) go.keyEquivalent = @"";
+  MVAlertCancel(alert, names[1]);
   alert.window.identifier = kSheet;
   [alert beginSheetModalForWindow:window
                 completionHandler:^(NSModalResponse answer) {
-                  if (answer == yesAt) yes();
+                  if (answer == NSAlertFirstButtonReturn) yes();
                 }];
 }
 
@@ -40,8 +39,9 @@ static NSString *const kSheet = @"auditAsk";
   __weak MVAuditPane *weak = self;
   [self ask:@"Check the screen with settings?"
        saying:said
-      buttons:@[@[@"Check", @"auditSweepCheck"], @[@"Cancel", @"auditSweepCancel"]]
-        yesAt:NSAlertFirstButtonReturn
+          act:@"Check"
+        names:@[@"auditSweepCheck", @"auditSweepCancel"]
+      returns:YES
          then:^{
            [weak sweep:chosen];
          }];
@@ -69,11 +69,12 @@ static NSString *const kSheet = @"auditAsk";
   [self name:names into:lines];
   if (!added.count && !removed.count) [lines addObjectsFromArray:@[@"", MVWord(@"Changes nothing: the file holds this screen as it is")]];
   __weak MVAuditPane *weak = self;
-  // the file is the project's, kept in its history: Return leaves it as it is
+  // the file is the project's, kept in its history: Return writes nothing in it
   [self ask:@"Update the baseline file?"
        saying:[lines componentsJoinedByString:@"\n"]
-      buttons:@[@[@"Cancel", @"auditBaselineCancel"], @[@"Update", @"auditBaselineWrite"]]
-        yesAt:NSAlertSecondButtonReturn
+          act:@"Update"
+        names:@[@"auditBaselineWrite", @"auditBaselineCancel"]
+      returns:NO
          then:^{
            [weak writeBaseline];
          }];

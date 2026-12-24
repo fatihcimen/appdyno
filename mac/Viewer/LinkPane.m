@@ -31,7 +31,7 @@ static const double kBetween = 10;
     _field.lineBreakMode = NSLineBreakByTruncatingMiddle;
     // an iPhone opens a web link in Safari when no app is named, any other only in a named app; elsewhere none lets the system choose
     _app = MVSendField(@"linkApp", @"Any app, or one app's id", @"App to open it in", self, @selector(open:));
-    _app.delegate = self;
+    _app.delegate = _field.delegate = self;
     _appPlate = MVAppPlate(_app, @"linkApps", self, @selector(listApps:));
     // a cold start: the app ends first, so that the link starts it
     _fresh = [NSButton checkboxWithTitle:MVWord(@"Start the app fresh for it") target:nil action:nil];
@@ -40,6 +40,7 @@ static const double kBetween = 10;
     [_fresh.heightAnchor constraintGreaterThanOrEqualToConstant:20].active = YES;
     _open = MVPlacePrimary(@"Open", @"openLinkGo", self, @selector(open:));
     _open.accessibilityLabel = MVControlTitle(@"openLink");
+    _open.enabled = NO;
     NSStackView *ask = [NSStackView stackViewWithViews:@[MVFieldPlate(_field, nil), _open]];
     ask.spacing = 8;
     _answer = [MVAnswerView new];
@@ -105,7 +106,20 @@ static const double kBetween = 10;
 
 /// Another app named: the links it opens.
 - (void)controlTextDidEndEditing:(NSNotification *)note {
-  [self ask];
+  if (note.object == _app) [self ask];
+}
+
+- (void)controlTextDidChange:(NSNotification *)note {
+  if (note.object == _field) [self enableOpen];
+}
+
+/// The link in the field, without what a paste brings at its ends.
+- (NSString *)link {
+  return [_field.stringValue stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+}
+
+- (void)enableOpen {
+  _open.enabled = self.link.length && !_answer.waiting;
 }
 
 /// All the device lists, as the Apps pane is told them: under the person's own in the chevron's menu.
@@ -135,16 +149,17 @@ static const double kBetween = 10;
 
 - (void)fill:(NSString *)url app:(nullable NSString *)app {
   _field.stringValue = url;
+  [self enableOpen];
   if (app) [self showApp:app];
   [self focus];
 }
 
 /// One at a time: a second would race the first for what the pane says.
 - (void)open:(id)sender {
-  NSString *url = [_field.stringValue stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+  NSString *url = self.link;
   if (!url.length || _answer.waiting) return;
-  _open.enabled = NO;
   [_answer sending:MVFormat(@"Opening %@", @[url])];
+  [self enableOpen];
   MVPaneSend(self, @{@"op": @"control", @"name": @"openLink", @"url": url, @"app": self.appNamed, @"restart": @(_fresh.state == NSControlStateValueOn)});
 }
 
@@ -161,7 +176,7 @@ static const double kBetween = 10;
   if (m[@"suggested"]) _linksWhy = [m[@"linksWhy"] isKindOfClass:NSString.class] ? m[@"linksWhy"] : nil;
   if (m[@"recent"] || m[@"suggested"]) [self list];
   [_answer show:m];
-  _open.enabled = !_answer.waiting;
+  [self enableOpen];
 }
 
 /// A link's kind, and an App Link's verification as Android names it, in words: a verified one opens in the app.

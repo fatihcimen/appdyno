@@ -51,7 +51,7 @@ static NSString *titleOf(NSString *path) {
   NSDictionary *_device, *_named;
   NSTextField *_on;
   NSPopUpButton *_choice;
-  NSMutableDictionary<NSString *, MVAccentButton *> *_opens;
+  NSMutableDictionary<NSString *, NSButton *> *_opens;
   NSMutableDictionary<NSString *, NSTextField *> *_files, *_others;
   NSMutableDictionary<NSString *, NSView *> *_notes;
   /// The flow each goal that takes one was given, and what a slowdown is measured by.
@@ -89,7 +89,8 @@ static NSString *titleOf(NSString *path) {
 
 - (NSView *)card:(NSDictionary *)goal at:(NSUInteger)at {
   NSString *path = goal[@"path"];
-  MVAccentButton *open = MVPlacePrimary(goal[@"open"] ?: measuresBy(_measure), [@"goal:" stringByAppendingString:path], self, @selector(openClicked:));
+  // a page of equal choices has no main act: three filled buttons said that each was
+  NSButton *open = MVPlaceButton(goal[@"open"] ?: measuresBy(_measure), [@"goal:" stringByAppendingString:path], self, @selector(openClicked:));
   _opens[path] = open;
   NSStackView *head = [NSStackView stackViewWithViews:@[MVTile(goal[@"symbol"], MVHueTile((NSInteger)at), kCardTile), MVParagraph(goal[@"title"], MVStyleStrong)]];
   head.spacing = 10;

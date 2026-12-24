@@ -5,6 +5,7 @@
 // device appdyno puts none on, a phone, the sheet gives the steps a person takes on it instead, and trusts nothing.
 #import "DeviceCertificate.h"
 #import "Place.h"
+#import "Updates.h"
 #import "Window.h"
 #import "Words.h"
 
@@ -99,7 +100,7 @@ static NSString *const kSheet = @"certificate";
   [_pane send:@"deviceCaBack" args:@{} asked:@{} saying:MVWord(@"Taking the certificate back")];
 }
 
-/// The certificate read, in a sheet: Trust and Cancel, Cancel first so that Return says no; on a phone, the steps.
+/// The certificate read, in a sheet: Trust, which Return does not press, and Cancel; on a phone, the steps.
 - (void)ask:(NSDictionary *)ca {
   NSWindow *window = _pane.window;
   if (!window || [window.attachedSheet.identifier isEqual:kSheet]) return;
@@ -118,15 +119,16 @@ static NSString *const kSheet = @"certificate";
     [alert addButtonWithTitle:MVWord(@"Done")].identifier = @"certificateDone";
     [alert addButtonWithTitle:MVWord(@"Show in Finder")].identifier = @"certificateFinder";
   } else {
-    NSButton *cancel = [alert addButtonWithTitle:MVWord(@"Cancel")];
-    cancel.identifier = @"certificateCancel";
-    [alert addButtonWithTitle:MVWord(@"Trust")].identifier = @"certificateTrust";
+    NSButton *trust = [alert addButtonWithTitle:MVWord(@"Trust")];
+    trust.identifier = @"certificateTrust";
+    trust.keyEquivalent = @"";
+    MVAlertCancel(alert, @"certificateCancel");
   }
   alert.window.identifier = kSheet;
   __weak MVDevicePane *pane = _pane;
   [alert beginSheetModalForWindow:window
                 completionHandler:^(NSModalResponse answer) {
-                  if (answer != NSAlertSecondButtonReturn) return;
+                  if (answer != (steps ? NSAlertSecondButtonReturn : NSAlertFirstButtonReturn)) return;
                   if (!steps) return [pane send:@"deviceCaTrust" args:@{@"file": ca[@"file"], @"sha256": ca[@"sha256"]} asked:@{} saying:MVWord(@"Trusting the certificate")];
                   // the file the steps name, which for the capture's CA is a copy of the certificate alone
                   NSURL *file = [NSURL fileURLWithPath:ca[@"path"] ?: ca[@"file"]];

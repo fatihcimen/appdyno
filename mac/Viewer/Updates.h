@@ -31,6 +31,8 @@ static NSString *const MVMenuOpensIn = @"menuBarOpensDevicesIn";
 static NSString *const MVHubShowDevice = @"dev.appdyno.app.showDevice";
 /// And to show Settings.
 static NSString *const MVHubShowSettings = @"dev.appdyno.app.showSettings";
+/// And to open its sheet for a new emulator.
+static NSString *const MVHubNewEmulator = @"dev.appdyno.app.newEmulator";
 
 /// What `appdyno update --check` said, as a person is told it: `title`, `text`, and `offer`, the version, where one is;
 /// `latest`, where a newer one is out and this copy cannot have it as it stands; `details`, all it said, where it failed.
@@ -39,5 +41,8 @@ NSDictionary<NSString *, NSString *> *MVUpdateWords(NSString *said);
 NSDictionary<NSString *, NSString *> *MVUpdateFailed(NSString *said);
 /// What the command said whole, under the words of `alert`, behind Show Details: nothing where it said nothing.
 void MVAlertDetails(NSAlert *alert, NSString *_Nullable details);
+/// Cancel for an alert, added after its act, before which it then stands, with Escape its key. AppKit gives a button that
+/// key and that place by the title Cancel in English alone: added first, in Turkish it stood where the act does.
+void MVAlertCancel(NSAlert *alert, NSString *name);
 
 NS_ASSUME_NONNULL_END

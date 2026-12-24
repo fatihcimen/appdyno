@@ -6,6 +6,7 @@
 #import "Place.h"
 #import "Present.h"
 #import "RowCopy.h"
+#import "Updates.h"
 #import "Wait.h"
 #import "Window.h"
 #import "Words.h"
@@ -285,7 +286,7 @@ void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {
   remove.hasDestructiveAction = YES;
   // by name, as a person's own run and a test press them
   remove.identifier = @"appRemoveConfirm";
-  [alert addButtonWithTitle:MVWord(@"Cancel")].identifier = @"appRemoveCancel";
+  MVAlertCancel(alert, @"appRemoveCancel");
   [alert beginSheetModalForWindow:self.window
                 completionHandler:^(NSModalResponse answer) {
                   if (answer == NSAlertFirstButtonReturn) [self act:@"remove" on:row];

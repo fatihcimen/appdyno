@@ -101,8 +101,8 @@ NSDictionary *MVAboutOptions(void) {
                                                              [weak updateBusy:[version isKindOfClass:NSString.class] ? version : nil];
                                                            }];
                                                          }];
-  // the menu bar's item: a device chosen there, shown here, and Settings
-  for (NSString *name in @[MVHubShowDevice, MVHubShowSettings])
+  // the menu bar's item: a device chosen there, shown here, Settings, and the sheet for a new emulator
+  for (NSString *name in @[MVHubShowDevice, MVHubShowSettings, MVHubNewEmulator])
     [NSDistributedNotificationCenter.defaultCenter addObserverForName:name
                                                                object:nil
                                                                 queue:NSOperationQueue.mainQueue
@@ -114,6 +114,14 @@ NSDictionary *MVAboutOptions(void) {
 
 - (void)heardMenuBar:(NSString *)name info:(NSDictionary *)info {
   if ([name isEqual:MVHubShowSettings]) return [MVSettings.shared show];
+  if ([name isEqual:MVHubNewEmulator]) {
+    __weak MVHub *hub = _hub;
+    [hub comeForward];
+    // said again to a window that has just opened, it finds the sheet standing
+    return [hub whenOpen:^{
+      [hub ask:@"emulator"];
+    }];
+  }
   // any process may post it: a serial or nothing
   id serial = info[@"serial"];
   if (![name isEqual:MVHubShowDevice] || ![serial isKindOfClass:NSString.class] || !_hub) return;

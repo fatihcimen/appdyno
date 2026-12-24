@@ -109,7 +109,7 @@ static void checkIphone(MVHub *hub) {
   MVCheck(@"connect: an iPhone is asked for Trust and its passcode", says(hub, @"Unlock the phone, tap Trust, then enter your passcode."), wordsOf(hub));
   MVCheck(@"connect: and told what appdyno's helper app needs", says(hub, @"To drive an iPhone by its screen, appdyno puts a small helper app on it. That takes Xcode and a signing team.") && [wordsOf(hub) containsString:@"Xcode 27"], wordsOf(hub));
   MVAccentButton *runner = (MVAccentButton *)MVFindControl(hub.room.window.contentView, @"run:runner");
-  MVCheck(@"connect: Build Helper App has the colour where nothing else asks for it", [runner isKindOfClass:MVAccentButton.class] && !runner.quiet, MVFoundAs(runner, hub.room.window.contentView));
+  MVCheck(@"connect: Build Helper App waits without the colour while the next act is on the phone", [runner isKindOfClass:MVAccentButton.class] && runner.quiet, MVFoundAs(runner, hub.room.window.contentView));
   NSDictionary *build = clicked(hub, @"run:runner");
   MVCheck(@"connect: and can build one from here", [build[@"do"] isEqual:@"run"] && [build[@"name"] isEqual:@"runner"], nil);
   look(hub, @{@"hand": @"ios",
@@ -355,10 +355,10 @@ static void checkWays(MVHub *hub) {
   MVPump(0.1);
   MVCheck(@"started: a step done has its button no more", !MVFindControl(hub.room.window.contentView, @"startClients") && !MVFindControl(hub.room.window.contentView, @"startHelp"), nil);
   MVResetFirstRun();
-  // New Simulator and New Emulator are a click away, worded alike: their sheet is checked with the hub's devices
+  // New Simulator… and New Emulator… are a click away, worded alike: their sheet is checked with the hub's devices
   NSView *page = hub.room.window.contentView;
   NSButton *simulator = MVFindControl(page, @"newSimulator"), *emulator = MVFindControl(page, @"newEmulator");
-  MVCheck(@"started: the two ways to make a device are worded alike", [simulator.title isEqual:MVWord(@"New Simulator")] && [emulator.title isEqual:MVWord(@"New Emulator")], [NSString stringWithFormat:@"%@ | %@", simulator.title, emulator.title]);
+  MVCheck(@"started: the two ways to make a device are worded alike", [simulator.title isEqual:MVWord(@"New Simulator…")] && [emulator.title isEqual:MVWord(@"New Emulator…")], [NSString stringWithFormat:@"%@ | %@", simulator.title, emulator.title]);
   [hub pokeClick:@"newSimulator"];
   // it comes a few passes after it is asked for
   for (int tries = 0; tries < 100 && !hub.room.window.attachedSheet; tries++) MVPump(0.05);

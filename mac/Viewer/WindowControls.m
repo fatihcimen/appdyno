@@ -150,6 +150,8 @@ static NSArray<NSString *> *singlesOf(BOOL hosted) {
   NSDictionary *row = _room.rowOf ? _room.rowOf(_root.stage ?: @"") : nil;
   _line.about = row[@"about"] ?: _look[@"frame"][@"model"];
   _line.link = row[@"link"];
+  // the hub's bar stands over the room, which the Inspector and the sidebar beside it narrow
+  if (_room) _bar.within = _room;
   [self showState];
 }
 

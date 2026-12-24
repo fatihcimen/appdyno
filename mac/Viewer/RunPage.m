@@ -4,7 +4,9 @@
 // device, by the command the page shows for it. What a run holds comes from the hub, which reads the folder as
 // `test share` does: this window reads no record of its own.
 #import "RunPage.h"
+#import "Defaults.h"
 #import "Place.h"
+#import "Updates.h"
 #import "Wait.h"
 #import "Window.h"
 #import "Words.h"
@@ -34,6 +36,15 @@ static NSString *_Nullable againSaid(int code, BOOL stopped, NSString *_Nullable
            @3: @"Could not judge"}[@(code)];
 }
 
+/// What the window is named by: the project's folder, where a run's own stands under one of appdyno's names in it, and any
+/// other folder of a run, as a copy a person was sent, by its own name.
+static NSString *projectOf(NSString *folder) {
+  NSArray<NSString *> *ours = @[@"appdyno-artifacts", @"appdyno-again", @"appdyno-repro", @"appdyno-perf", @"appdyno-test"];
+  for (NSString *at = folder; at.length > 1; at = at.stringByDeletingLastPathComponent)
+    if ([ours containsObject:at.lastPathComponent]) return at.stringByDeletingLastPathComponent.lastPathComponent;
+  return folder.lastPathComponent;
+}
+
 /// The last line a command said, as it said it.
 static NSString *lastLine(NSString *_Nullable said) {
   NSArray<NSString *> *lines = [[said ?: @"" stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet] componentsSeparatedByString:@"\n"];
@@ -53,7 +64,8 @@ static MVRunPage *gShown;
   NSTextField *_counted, *_said;
   /// A Share or a Run Again under way, as every wait is shown, with Stop for a run again.
   MVWaitView *_wait;
-  NSButton *_share, *_stop, *_again;
+  NSButton *_share, *_stop;
+  MVAccentButton *_again;
   NSMenu *_cases;
   /// The rule that keeps a page to its files is in: no page is loaded before it.
   BOOL _confined;
@@ -71,6 +83,8 @@ static MVRunPage *gShown;
     _window = [[MVOffscreenWindow alloc] initWithContentRect:NSMakeRect(160, 140, kWide, kTall) styleMask:style backing:NSBackingStoreBuffered defer:NO];
     _window.releasedWhenClosed = NO;
     _window.contentMinSize = NSMakeSize(kLeastWide, kLeastTall);
+    // where a person left it; a test's run keeps no frame by the app's id
+    if (!MVPlaceIsBehind() && !MVDefaultsAreATest()) _window.frameAutosaveName = @"run";
     // a page keeps nothing in the person's Library, and runs no script of its own: a run's folder may be anyone's copy
     WKWebViewConfiguration *look = [WKWebViewConfiguration new];
     look.websiteDataStore = WKWebsiteDataStore.nonPersistentDataStore;
@@ -129,8 +143,9 @@ static MVRunPage *gShown;
   _words = [NSStackView stackViewWithViews:@[_verdict, _counted, _wait, _said]];
   _words.spacing = 10;
   [_said setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
-  _again = MVPlaceButton(@"Run Again", @"pageAgain", self, @selector(againClicked:));
-  _share = MVPlacePrimary(@"Share…", @"pageShare", self, @selector(shareClicked:));
+  // the main act after a run that did not pass, and after one that did there is none
+  _again = (MVAccentButton *)MVPlaceButton(@"Run Again", @"pageAgain", self, @selector(againClicked:));
+  _share = MVPlaceButton(@"Share…", @"pageShare", self, @selector(shareClicked:));
   return MVPlaceRow(_words, @[_again, _share]);
 }
 
@@ -168,9 +183,9 @@ static MVRunPage *gShown;
 - (void)load:(NSString *)file {
   _file = [file copy];
   _facts = nil;
-  NSURL *page = [NSURL fileURLWithPath:file];
-  _window.title = page.URLByDeletingLastPathComponent.lastPathComponent;
-  _window.subtitle = self.folder.stringByDeletingLastPathComponent;
+  _window.title = MVFormat(@"%@: Run", @[projectOf(self.folder)]);
+  // ⌘-click on the title says where it is
+  _window.representedURL = [NSURL fileURLWithPath:self.folder];
   if (_confined) [self showPage];
   // in the Mac's language as it is when a page opens
   _stop.title = MVWord(@"Stop");
@@ -198,13 +213,15 @@ static NSString *headOf(NSDictionary *facts) {
   BOOL pass = [word isEqual:@"PASS"] && !unsure, undecided = unsure || [word isEqual:@"INCONCLUSIVE"];
   NSView *chip = word ? MVChip(pass ? @"checkmark.circle.fill" : undecided ? @"exclamationmark.triangle.fill"
                                                                            : @"xmark.octagon.fill",
-                               word, pass ? MVGreen() : undecided ? MVOrange()
-                                                                  : MVRed())
+                               MVWord(@{@"PASS": @"Passed", @"INCONCLUSIVE": @"Undecided"}[word] ?: @"Failed"),
+                               pass ? MVGreen() : undecided ? MVOrange()
+                                                            : MVRed())
                       : [NSView new];
   [_words insertArrangedSubview:chip atIndex:0];
   [_verdict removeFromSuperview];
   _verdict = chip;
   _counted.stringValue = word ? headOf(facts) : @"";
+  _again.quiet = !word || [word isEqual:@"PASS"];
 }
 
 /// What the hub read of the folder shown: the verdict, Run Again's list with the files to look at first, and Share.
@@ -237,6 +254,8 @@ static NSString *headOf(NSDictionary *facts) {
   BOOL ready = _facts && !_facts[@"error"] && !_running;
   _share.enabled = ready;
   _again.enabled = ready && _cases.numberOfItems > 0;
+  // while it runs again, what the last run came to is no word on this one
+  _verdict.hidden = _counted.hidden = [_running isEqual:@"again"];
 }
 
 - (void)tell:(NSString *)words {
@@ -294,7 +313,7 @@ static NSString *headOf(NSDictionary *facts) {
     alert.accessoryView = ticks;
   }
   [alert addButtonWithTitle:MVWord(@"Share…")].identifier = @"pageShareGo";
-  [alert addButtonWithTitle:MVWord(@"Cancel")].identifier = @"pageShareCancel";
+  MVAlertCancel(alert, @"pageShareCancel");
   NSString *folder = self.folder;
   [alert beginSheetModalForWindow:_window
                 completionHandler:^(NSModalResponse answer) {

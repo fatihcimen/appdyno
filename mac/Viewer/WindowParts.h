@@ -65,6 +65,14 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nonatomic, copy, nullable) NSString *over;
 @end
 
+/// The least a bar's title stands at.
+static const double MVTitleLeast = 40;
+
+/// The title's lines, which say when their window changed its size: the room the bar leaves them changes with it.
+@interface MVTitleLines : NSStackView
+@property(nonatomic, copy, nullable) void (^onRoom)(void);
+@end
+
 /// A device's bar, kept by the room it leaves for the next device with the same controls.
 @interface MVToolbar () {
   NSDictionary<NSString *, NSArray<NSString *> *> *_groups;
@@ -81,6 +89,15 @@ NS_ASSUME_NONNULL_BEGIN
   id _watchSheet;
   /// Hidden by a person, where the bar has no store to keep it in.
   BOOL _hiddenHere;
+  /// The device's name over its model, the lines that hold them, and how wide those stand.
+  NSTextField *_name, *_about;
+  MVTitleLines *_lines;
+  NSLayoutConstraint *_titleWide;
+  /// What is recorded now, by the control that stops it.
+  NSMutableSet<NSString *> *_records;
+  /// The room over the device in a window of its own, and whether the Inspector stands open beside it.
+  double _over;
+  BOOL _beside;
 }
 @property(nonatomic, readonly) NSDictionary<NSString *, NSArray<NSString *> *> *groups;
 @property(nonatomic, readonly) NSString *kind;
@@ -94,9 +111,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)serve:(id)target;
 /// `name`'s recording runs or ended: while it runs its button is `symbol` in red and says `stop`, and stays on a narrow bar.
 - (void)setRecording:(NSString *)name symbol:(NSString *)symbol says:(NSString *)stop on:(BOOL)on;
-/// In a window of its own, `wide` over its device, with the Inspector open beside it or not: what narrow room its name
-/// and its state share. Said again as what the state says changes.
-- (void)fitOver:(double)wide beside:(BOOL)inspector;
 /// As the bar stands for a person who never changed it.
 - (NSArray<NSToolbarItemIdentifier> *)defaults;
 @end
@@ -115,6 +129,16 @@ BOOL MVArrowKeyHeld(NSMenuItem *_Nullable item, NSEvent *_Nullable event);
 /// window that key goes to past the menus. The system's Open and Save panels are left their own keys. Read on every key a
 /// person presses, the event first, and nothing made.
 NSWindow *_Nullable MVArrowKeyTaker(NSEvent *event);
+
+/// How a bar shares its room between the device's name, the capsule and the controls.
+@interface MVToolbar (Fit)
+/// In a window of its own, `wide` over its device, with the Inspector open beside it or not: what narrow room its name
+/// and its state share. Said again as what the state says changes.
+- (void)fitOver:(double)wide beside:(BOOL)inspector;
+/// The name as wide as its words, up to the room there is; and the capsule's room, as the hub's columns come and go.
+- (void)fitTitle;
+- (void)fitCapsule;
+@end
 
 @interface MVToolbar (Kept)
 /// The items a person left on the bars of its window's kind, the pair's group shown while windows are paired; or as made.

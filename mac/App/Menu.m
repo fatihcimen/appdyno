@@ -193,6 +193,11 @@ static void Ask(NSArray<NSString *> *words, void (^done)(int code, NSString *sai
   [self tellHub:MVHubShowSettings info:nil];
 }
 
+/// The hub's sheet for a new emulator, as its own New Emulator… opens it.
+- (void)newEmulator {
+  [self tellHub:MVHubNewEmulator info:nil];
+}
+
 /// A device chosen here: in the hub, or in a window of its own where a person chose so in Settings.
 - (void)openDevice:(NSMenuItem *)item {
   if (_behind || [[MVDefaults() stringForKey:MVMenuOpensIn] isEqual:@"window"]) return [self openWindow:item];
@@ -350,7 +355,7 @@ static void Ask(NSArray<NSString *> *words, void (^done)(int code, NSString *sai
   }
   if (_noAdb) [self add:@"Get adb for Android…" to:menu action:@selector(getAdb)];
   // the hub's sheet says what it downloads, whose terms, and how far along it is
-  if (_noEmulator) [self add:@"Create an Android Emulator…" to:menu action:@selector(openHub)];
+  if (_noEmulator) [self add:@"New Emulator…" to:menu action:@selector(newEmulator)];
   [menu addItem:NSMenuItem.separatorItem];
   [self add:@"Add to PATH…" to:menu action:@selector(putOnPath)];
   [self add:@"Add to All AI Clients…" to:menu action:@selector(addToClients)];

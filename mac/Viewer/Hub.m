@@ -225,9 +225,13 @@ static NSString *stateWords(NSDictionary *device) {
   _again.hidden = YES;
   BOOL starting = device && [_starting isEqual:device[@"id"]];
   [_mark paint:device ? MVDeviceSymbol(device) : @"iphone.gen3" color:MVQuietColor()];
-  // with nothing chosen the room says what to do, and its button is the way to a phone
-  _name.stringValue = device ? MVNamedParts(device[@"name"] ?: @"")[0] : MVWord(@"Choose a Device");
-  _about.stringValue = !device ? MVWord(@"Start a simulator or an emulator in the list, or connect a phone.") : MVWord(elsewhere ? @"In a window of its own" : stateWords(device));
+  // with nothing chosen the room says what to do, and its button is the way to a phone; a list with nothing in it, once
+  // whole, is nothing to choose from
+  BOOL none = !device && !_devices.count && self.listWhole;
+  _name.stringValue = device ? MVNamedParts(device[@"name"] ?: @"")[0] : MVWord(none ? @"No Devices Yet" : @"Choose a Device");
+  NSString *next = none ? @"Make a simulator or an emulator, or connect a phone." : @"Start a simulator or an emulator in the list, or connect a phone.";
+  _about.stringValue = MVWord(!device ? next : elsewhere ? @"In a window of its own"
+                                                         : stateWords(device));
   // one starting says so in the place of its words, as every wait does: its name, and how long once past 3 s
   BOOL waits = starting && !elsewhere;
   if (waits) {
@@ -238,12 +242,22 @@ static NSString *stateWords(NSDictionary *device) {
   _about.hidden = waits;
   _start.title = !device ? [self primaryTitle] : MVWord(elsewhere ? @"Close That Window" : @"Start");
   [((MVRoomView *)_room).slot sayEmpty:elsewhere ? @"Its numbers are in its own window." : @"Choose a running device to see its numbers."];
-  if (device) {
-    MVRow *row = MVDeviceRow(device);
-    [_bare setName:row.title about:row.detail];
-  } else [_bare setName:@"appdyno" about:nil];
+  MVRow *row = device ? MVDeviceRow(device) : nil;
+  NSString *title = row ? row.title : MVWord(@"Devices");
+  [_bare setName:title about:row.detail];
+  [self sayTitle:title];
+  // it opens a pane of nothing: one that stands open keeps the way to shut it
+  [_bare hideInspectorSwitch:none && ((MVRoomView *)_room).slot.item.collapsed];
   _start.hidden = (running && !elsewhere) || starting || [device[@"kind"] isEqual:@"phone"];
   _phone.hidden = device || self.primaryConnects;
+}
+
+/// The window goes by what it shows, in the Window menu, in Mission Control and to VoiceOver, as its bar says it.
+- (void)sayTitle:(NSString *)title {
+  ((MVRoomView *)_room).title = title;
+  if ([_window.title isEqual:title]) return;
+  _window.title = title;
+  [self sayDevices];
 }
 
 /// A kind's section folded or opened, as a person left it: a window kept behind for a test leaves nothing kept.

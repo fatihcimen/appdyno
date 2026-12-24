@@ -397,6 +397,7 @@ void MVCheckHubDevices(void) {
   checkSections();
   MVCheckHubDownload();
   MVCheckHubHeld();
+  MVCheckHubRoom();
   MVCheckHubSearch();
   checkStartAtRest();
   checkStarting();

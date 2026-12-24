@@ -1,7 +1,9 @@
 // Tools: what appdyno does at a terminal, from the window. Each row is a command of the parent's own table, run by the parent
 // as a person would run it. A section has its colour, and an index that stays in sight while the page scrolls.
 #import "HubParts.h"
+#import "Inspector.h"
 #import "RunPage.h"
+#import "Updates.h"
 #import "Window.h"
 #import "Words.h"
 
@@ -198,11 +200,7 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
   // heard by the name beside it, as the placeholder is gone once an app is in it
   _app.accessibilityLabel = MVWord(@"App");
   _app.delegate = self;
-  NSButton *list = [MVBarButton buttonWithImage:MVSymbol(@"chevron.down", MVQuietColor(), 11, NSFontWeightSemibold) target:self action:@selector(listApps:)];
-  list.bordered = NO;
-  list.identifier = @"appList";
-  list.accessibilityLabel = MVWord(@"Choose an app, or type its id");
-  NSView *appPlate = MVFieldPlate(_app, list);
+  NSView *appPlate = MVAppPlate(_app, @"appList", self, @selector(listApps:));
   [appPlate.widthAnchor constraintEqualToConstant:kFieldWide].active = YES;
   NSString *where = _folder.stringValue;
   _folder = [NSTextField textFieldWithString:where ?: @""];
@@ -369,9 +367,7 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
   remove.identifier = @"poolRemoveGo";
   // Return deletes nothing: only a click on Remove does
   remove.keyEquivalent = @"";
-  NSButton *cancel = [alert addButtonWithTitle:MVWord(@"Cancel")];
-  cancel.identifier = @"poolRemoveCancel";
-  cancel.keyEquivalent = @"\e";
+  MVAlertCancel(alert, @"poolRemoveCancel");
   [alert beginSheetModalForWindow:self.window
                 completionHandler:^(NSModalResponse answer) {
                   if (answer == NSAlertFirstButtonReturn) MVAskClients(@"run", @{@"name": @"pool-remove",

@@ -5,6 +5,7 @@
 #import "HubParts.h"
 #import "Present.h"
 #import "SelfTest.h"
+#import "SelfTestHub.h"
 #import "Style.h"
 #import "WindowParts.h"
 #import "Words.h"
@@ -335,4 +336,5 @@ void MVCheckBar(void) {
   checkDropRing();
   checkRecordingOnBar();
   checkNarrowBar();
+  MVCheckHubBar();
 }

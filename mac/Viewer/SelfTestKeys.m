@@ -161,6 +161,32 @@ static void checkCase(NSArray<NSMenu *> *menus) {
   MVCheckKnown(@"menus: each item's title in title case, but for those known before 1.6", MVSaidAsIs(found.array), knownUncased());
 }
 
+/// A menu's titles in their order, a line between groups as a dash.
+static NSArray<NSString *> *titles(NSMenu *menu) {
+  NSMutableArray<NSString *> *said = [NSMutableArray array];
+  for (NSMenuItem *item in menu.itemArray) [said addObject:item.isSeparatorItem ? @"-" : item.title];
+  return said;
+}
+
+/// The order Apple's guidelines give Edit and View, in both windows; File's Connect a Phone, which asks nothing, without
+/// the three points of an item that asks; and one name for the report in each window's Help.
+static void checkOrder(NSArray<NSMenu *> *menus) {
+  NSArray<NSString *> *wants = @[MVWord(@"Hide Toolbar"), MVWord(@"Customize Toolbar…"), MVWord(@"Show Sidebar"), MVWord(@"Enter Full Screen")];
+  NSArray<NSString *> *views = titles([menus[0] itemWithTitle:MVWord(@"View")].submenu), *own = titles([menus[1] itemWithTitle:MVWord(@"View")].submenu);
+  BOOL last = views.count > 4 && [[views subarrayWithRange:NSMakeRange(views.count - 4, 4)] isEqual:wants];
+  MVCheck(@"menus: View ends in the toolbar's items, the sidebar's, then Enter Full Screen, as Apple orders them", last && [own.lastObject isEqual:wants[3]] && ![own containsObject:wants[2]], [[views componentsJoinedByString:@" | "] stringByAppendingFormat:@" // %@", [own componentsJoinedByString:@" | "]]);
+  NSMutableArray<NSString *> *wrong = [NSMutableArray array];
+  for (NSMenu *bar in menus) {
+    NSMenu *edit = [bar itemWithTitle:MVWord(@"Edit")].submenu, *help = [bar itemWithTitle:MVWord(@"Help")].submenu;
+    NSMenuItem *delete = [edit itemWithTitle:MVWord(@"Delete")];
+    if (!delete || delete.action != @selector(delete:) || delete.target || delete.keyEquivalent.length || [edit indexOfItem:delete] != [edit indexOfItemWithTitle:MVWord(@"Paste")] + 1) [wrong addObject:[titles(edit) componentsJoinedByString:@" | "]];
+    if (![help itemWithTitle:MVWord(@"Report a Problem…")]) [wrong addObject:[titles(help) componentsJoinedByString:@" | "]];
+  }
+  MVCheck(@"menus: Edit has Delete under Paste with no key of its own, and Help names the report alike, in the hub and in a device's window", !wrong.count, [wrong componentsJoinedByString:@" // "]);
+  NSMenu *file = [menus[0] itemWithTitle:MVWord(@"File")].submenu;
+  MVCheck(@"menus: File's Connect a Phone, which asks nothing, has its page's name", [file itemWithTitle:MVWord(@"Connect a Phone")].action == NSSelectorFromString(@"connectPhone:"), [titles(file) componentsJoinedByString:@" | "]);
+}
+
 /// Whether a menu, or one under it, has an item for a control by its name, or one that shows a pane by its name.
 static BOOL reaches(NSMenu *menu, NSString *name, NSString *_Nullable titled) {
   for (NSMenuItem *item in menu.itemArray) {
@@ -298,6 +324,7 @@ void MVCheckKeys(void) {
   NSArray<NSMenu *> *menus = allMenus();
   checkCase(menus);
   checkParity(menus);
+  checkOrder(menus);
   checkInspectorMenu();
   NSMutableArray<NSMenuItem *> *items = [NSMutableArray array];
   for (NSMenu *menu in menus) keyed(menu, items);

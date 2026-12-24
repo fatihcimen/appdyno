@@ -27,10 +27,13 @@ static const NSInteger kDesktop = 0;
   _notices = MVSettingsBox(@"Notify when a device waits for you", @"noticesOn", self, @selector(notices:));
   NSTextField *notices = MVSettingsNote(@"A phone to unlock or trust, or an app's question to answer, is said in a notification even with Appdyno behind other windows.");
   _opensIn = MVSettingsPopUp(@[@"In the Hub", @"In Their Own Windows"], @"menuBarOpens", self, @selector(opensIn:));
-  NSTextField *opens = MVSettingsNote(@"Where a device chosen from Appdyno's item in the menu bar opens.");
+  // a choice that cannot be made says why, where it said what it would do
+  NSTextField *opens = MVSettingsNote(MVInTheApp() ? @"Where a device chosen from Appdyno's item in the menu bar opens." : @"This copy has no item in the menu bar. The Mac app has one.");
+  NSTextField *follows = MVSettingsNote(@"Language and light or dark follow macOS.");
   _view = MVSettingsPage(@[@[MVSettingsName(@"Updates:"), _byItself], @[NSNull.null, updates], @[NSNull.null, _checkNow],
                            @[MVSettingsName(@"Notifications:"), _notices], @[NSNull.null, notices],
-                           @[MVSettingsName(@"Open devices:"), _opensIn], @[NSNull.null, opens]]);
+                           @[MVSettingsName(@"Open devices:"), _opensIn], @[NSNull.null, opens],
+                           @[MVSettingsName(@"Appearance:"), follows]]);
   return _view;
 }
 

@@ -70,6 +70,14 @@ static void checkPanes(void) {
   MVCheck(@"settings: a pane it has not stays as it was", [settings.pane isEqual:MVSettingsText], settings.pane);
 }
 
+/// The words a view and those in it show.
+static NSString *wordsUnder(NSView *view) {
+  NSMutableArray<NSString *> *words = [NSMutableArray array];
+  if ([view isKindOfClass:NSTextField.class] && !view.hiddenOrHasHiddenAncestor) [words addObject:((NSTextField *)view).stringValue];
+  for (NSView *sub in view.subviews) [words addObject:wordsUnder(sub)];
+  return [words componentsJoinedByString:@"|"];
+}
+
 /// General: updates, notices, and where the menu bar's item opens a device, which the hub's window takes from it.
 static void checkGeneral(void) {
   MVSettings *settings = MVSettings.shared;
@@ -121,6 +129,17 @@ static void checkGeneral(void) {
   [settings.window close];
   [MVAppItems.shared heardMenuBar:MVHubShowSettings info:@{}];
   MVCheck(@"general: the hub's window chooses the device the menu bar's item asked for once it lists it, and shows Settings when asked", chosen && settings.window.isVisible, hub.chosenSerial);
+  // New Emulator… there: its sheet, once, though the app says it again to a window it has just opened
+  NSWindow *window = [hub valueForKey:@"_window"];
+  for (int again = 0; again < 2; again++) [MVAppItems.shared heardMenuBar:MVHubNewEmulator info:@{}];
+  MVPumpUntil(1, ^BOOL {
+    return window.attachedSheet != nil;
+  });
+  NSWindow *sheet = window.attachedSheet;
+  NSString *asks = sheet ? wordsUnder(sheet.contentView) : @"no sheet";
+  if (sheet) [window endSheet:sheet returnCode:NSModalResponseCancel];
+  MVPump(0.2);
+  MVCheck(@"general: the menu bar's New Emulator… opens the hub's sheet for one, and only one", sheet && [asks containsString:@"Emulator"] && !window.attachedSheet, asks);
   [hub.room.window orderOut:nil];
 }
 
@@ -182,6 +201,29 @@ static void checkWindow(void) {
   [window.nsWindow orderOut:nil];
 }
 
+/// What General says of a choice it does not take, and of two the Mac makes for every app: in the app, then in a copy run
+/// by npm, which has no item in the menu bar and only dimmed the choice.
+static void checkNotes(void) {
+  NSString *where = MVWord(@"Where a device chosen from Appdyno's item in the menu bar opens."), *none = MVWord(@"This copy has no item in the menu bar. The Mac app has one."), *follows = MVWord(@"Language and light or dark follow macOS.");
+  NSMutableArray<NSString *> *said = [NSMutableArray array];
+  char *helpers = strdup(getenv("APPDYNO_HELPERS") ?: "");
+  for (int run = 0; run < 2; run++) {
+    if (run) unsetenv("APPDYNO_HELPERS");
+    [MVSettings.shared.window close];
+    [MVSettings.shared setValue:nil forKey:@"window"];
+    [MVSettings.shared showPane:MVSettingsGeneral];
+    [MVSettings.shared show];
+    [said addObject:wordsUnder(MVSettings.shared.window.contentView)];
+  }
+  setenv("APPDYNO_HELPERS", helpers, 1);
+  free(helpers);
+  [MVSettings.shared.window close];
+  [MVSettings.shared setValue:nil forKey:@"window"];
+  [MVSettings.shared show];
+  MVCheck(@"general: a copy with no item in the menu bar says so, under the choice it dims, and the app says what the choice does", [said[0] containsString:where] && ![said[0] containsString:none] && [said[1] containsString:none] && ![said[1] containsString:where], said.description);
+  MVCheck(@"general: says that language and light or dark are the Mac's", [said[0] containsString:follows] && [said[1] containsString:follows], said[0]);
+}
+
 /// Text: the size chosen grows the dense panes' fonts, and is said to them.
 static void checkText(void) {
   [MVSettings.shared showPane:MVSettingsText];
@@ -226,6 +268,7 @@ void MVCheckSettings(void) {
   [MVSettings.shared setValue:nil forKey:@"window"];
   checkPanes();
   checkGeneral();
+  checkNotes();
   checkWindow();
   checkText();
   checkTurkish();

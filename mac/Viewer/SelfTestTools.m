@@ -135,7 +135,22 @@ void MVCheckTools(MVHub *hub) {
   [hub showClients:@{@"run": @{@"name": @"baseline", @"started": @YES, @"command": @"appdyno perf baseline"}}];
   [hub showClients:@{@"run": @{@"name": @"baseline", @"code": @1}}];
   MVPump(0.1);
-  MVCheck(@"tools: a baseline short of runs says so, and is no failure", says(hub, @"Saved, but it needs more runs to compare with.") && !says(hub, @"It failed: see what it said."), wordsOf(hub));
+  MVCheck(@"tools: a baseline short of runs says so, and is no failure", says(hub, @"Saved, but it needs more runs to compare with.") && !says(hub, @"It failed."), wordsOf(hub));
+  // a failure's reason is in what the command said, which stands open under it, and is put away as the row runs again
+  NSButton *details = MVFindControl(hub.room.window.contentView, @"details:survey");
+  [hub showClients:@{@"run": @{@"name": @"survey", @"started": @YES, @"command": @"appdyno perf survey"}}];
+  [hub showClients:@{@"run": @{@"name": @"survey", @"text": @"no heap: the app is not running\n"}}];
+  MVPump(0.1);
+  BOOL behind = ![wordsOf(hub) containsString:@"no heap"];
+  [hub showClients:@{@"run": @{@"name": @"survey", @"code": @2}}];
+  MVPump(0.1);
+  MVCheck(@"tools: a command that failed says so, with what it said open under it", behind && says(hub, @"It failed.") && [wordsOf(hub) containsString:@"no heap"] && [details.title isEqual:MVWord(@"Hide Details")], [wordsOf(hub) stringByAppendingFormat:@" // %@", details.title]);
+  [hub showClients:@{@"run": @{@"name": @"survey", @"started": @YES, @"command": @"appdyno perf survey"}}];
+  MVPump(0.1);
+  BOOL away = ![wordsOf(hub) containsString:@"no heap"] && [details.title isEqual:MVWord(@"Show Details")];
+  [hub showClients:@{@"run": @{@"name": @"survey", @"code": @2}}];
+  MVPump(0.1);
+  MVCheck(@"tools: run again, it puts that away, and one that said nothing shows its command", away && [wordsOf(hub) containsString:@"$ appdyno perf survey"] && ![wordsOf(hub) containsString:@"no heap"], [wordsOf(hub) stringByAppendingFormat:@" // %@", details.title]);
   [hub showClients:@{@"run": @{@"name": @"dashboard", @"started": @YES, @"command": @"appdyno perf dashboard"}}];
   [hub showClients:@{@"run": @{@"name": @"dashboard", @"code": @0, @"file": @"/x/index.html"}}];
   MVPump(0.1);

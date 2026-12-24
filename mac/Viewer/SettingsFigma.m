@@ -5,6 +5,7 @@
 #import "Network.h"
 #import "SettingsParts.h"
 #import "Style.h"
+#import "Updates.h"
 #import "Words.h"
 
 /// The scopes appdyno uses, by Figma's names, each with a person's words: a frame read, its file's version, a comment.
@@ -87,7 +88,7 @@ static NSStackView *beside(NSArray<NSView *> *views) {
     _token = (NSSecureTextField *)field([NSSecureTextField new], @"figmaToken", @"Paste a personal access token", self);
     _token.accessibilityLabel = MVWord(@"Figma token");
     _save = MVSettingsButton(@"Save", @"figmaSave", self, @selector(save:));
-    _forget = MVSettingsButton(@"Forget", @"figmaForget", self, @selector(forget:));
+    _forget = MVSettingsButton(@"Forget…", @"figmaForget", self, @selector(forget:));
     _saved = MVSettingsNote(@"");
     NSTextField *make = MVSettingsNote(@"Make one in Figma, in Settings › Security. Figma tokens last at most 90 days.");
     _view = MVSettingsPage(@[@[MVSettingsName(@"Token:"), _token], @[NSNull.null, beside(@[_save, _forget])], @[NSNull.null, _saved], @[NSNull.null, make]]);
@@ -195,7 +196,7 @@ static NSStackView *beside(NSArray<NSView *> *views) {
   alert.messageText = MVWord(@"Forget the saved Figma token?");
   alert.informativeText = MVWord(@"Appdyno will need a token pasted again to read frames from Figma. The token still works until you revoke it in Figma.");
   [alert addButtonWithTitle:MVWord(@"Forget")];
-  [alert addButtonWithTitle:MVWord(@"Cancel")];
+  MVAlertCancel(alert, @"figmaForgetCancel");
   alert.buttons.firstObject.identifier = @"figmaForgetSure";
   alert.buttons.firstObject.hasDestructiveAction = YES;
   [alert beginSheetModalForWindow:sender.window

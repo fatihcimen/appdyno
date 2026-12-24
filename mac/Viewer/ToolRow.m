@@ -1,5 +1,6 @@
 // One row of Tools: what it does, and once it has run, what came of it in a person's words, with its device, how long it
-// took and its page. What the command said in full stays behind Show Details, as it is full of ids and paths.
+// took and its page. What the command said in full stays behind Show Details, as it is full of ids and paths, but for a
+// failure, whose reason is in it.
 #import "Place.h"
 #import "Wait.h"
 #import "Words.h"
@@ -31,7 +32,7 @@ static NSString *sentenceOf(NSDictionary *run) {
   // exit 3: nothing failed, and the gate could not decide a file measured after the lanes
   if (flows && code == 3) return @"Could not judge";
   if (flows && [count[@"failed"] intValue]) return [NSString stringWithFormat:@"%@ of %@ flows passed.", count[@"passed"], count[@"all"]];
-  if (code) return code == 1 && flows ? @"Some failed" : @"It failed. Show Details says why.";
+  if (code) return code == 1 && flows ? @"Some failed" : @"It failed.";
   if (flows) return [count[@"flaky"] intValue] ? @"Some passed only on a retry" : @"All passed";
   if ([name isEqual:@"timeline"] && count[@"frames"]) return [NSString stringWithFormat:@"Timeline saved, with %@ frames.", count[@"frames"]];
   NSDictionary *done = @{@"baseline": @"Baseline saved.", @"survey": @"Every measure ran.", @"timeline": @"Timeline saved.", @"flight": @"Flight recorder ended.", @"dashboard": @"Dashboard written.", @"tools": @"Trace tools are here.", @"clients-preview": @"These lines go into your clients.", @"clients": @"Added to your clients.", @"path-on": @"On the PATH.", @"path-off": @"Off the PATH.", @"update-check": @"Checked. Show Details says what it found.", @"update": @"Updated.", @"pool-up": @"The pool is up.", @"pool-down": @"The pool is shut down.", @"pool-remove": @"The pool is removed."};
@@ -67,6 +68,8 @@ NSString *MVToolTarget(NSString *app, NSString *device, NSString *front) {
   NSMutableString *_said;
   NSString *_command, *_device;
   NSDate *_began;
+  /// Its details were opened by a failure, not by a person: they go as it runs again.
+  BOOL _opened;
 }
 
 - (instancetype)initWithAbout:(NSArray<NSString *> *)about hue:(NSInteger)hue owner:(id)owner run:(SEL)run open:(SEL)open {
@@ -147,6 +150,8 @@ NSString *MVToolTarget(NSString *app, NSString *device, NSString *front) {
   _button.quiet = YES;
   _command = [NSString stringWithFormat:@"$ %@", run[@"command"]];
   _said = [NSMutableString string];
+  _log.stringValue = _command;
+  if (_opened) [self showDetails:NO];
   _device = device;
   _began = [NSDate date];
   self.file = nil;
@@ -188,6 +193,9 @@ NSString *MVToolTarget(NSString *app, NSString *device, NSString *front) {
   _meta.hidden = !_began;
   self.file = run[@"file"];
   _open.hidden = !self.file;
+  if (![sentence isEqual:@"It failed."] || !_logCard.hidden) return;
+  [self showDetails:YES];
+  _opened = YES;
 }
 
 /// What a preview ends in: the same button, in colour, does what it showed.
@@ -199,6 +207,7 @@ NSString *MVToolTarget(NSString *app, NSString *device, NSString *front) {
 }
 
 - (void)showDetails:(BOOL)shown {
+  _opened = NO;
   _logCard.hidden = !shown;
   _details.title = MVWord(shown ? @"Hide Details" : @"Show Details");
 }
