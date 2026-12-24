@@ -369,6 +369,13 @@ describe('the Accessibility pane', () => {
     expect(done?.summary).toMatch(
       /^WCAG 2\.2 AA, this screen: 2 failed, 0 for a person; \d+ of 55 criteria tested, \d+ not\. Not a conformance result\.$/,
     );
+    // and its numbers, which the pane's head says in a person's words
+    expect(done?.counts).toEqual({
+      failed: 2,
+      person: 0,
+      tested: 55 - (done?.untested as string[]).length,
+      criteria: 55,
+    });
     expect(done?.untested).toContain('1.2.1');
     // the same screen is not audited again
     await vi.advanceTimersByTimeAsync(3_000);
@@ -523,8 +530,10 @@ describe('the Accessibility pane', () => {
       expect(judged).toMatchObject({
         state: 'done',
         baselineFile: file,
-        baseline: `against ${file}: new 2; known 0; waived 1`,
+        counts: { fresh: 2 },
       });
+      // nothing in the file is fixed or ran out, so nothing more is said of it
+      expect(judged).not.toHaveProperty('baselineNote');
       // what is new first, as the tool lists it
       expect(judged?.issues.map((f) => [f.rule, f.baseline])).toEqual([
         ['text-contrast', 'new'],
@@ -544,7 +553,7 @@ describe('the Accessibility pane', () => {
       t.flow.onWindow({ op: 'control', name: 'auditAgain' });
       await vi.advanceTimersByTimeAsync(100);
       expect(t.audit).toHaveBeenCalledTimes(2);
-      expect(t.audits().at(-1)).toMatchObject({ baselineFile: file, baseline: judged?.baseline });
+      expect(t.audits().at(-1)).toMatchObject({ baselineFile: file, counts: judged?.counts });
       // none in appdyno's own state folder, nor one not there: the pane says why, and shows no line of it
       const own = join(state, 'appdyno-test', 'a11y-baseline.json');
       mkdirSync(dirname(own), { recursive: true });
@@ -554,7 +563,7 @@ describe('the Accessibility pane', () => {
         baselineFile: own,
         baselineWhy: expect.stringContaining("is in appdyno's own state folder") as unknown,
       });
-      expect(t.audits().at(-1)).not.toHaveProperty('baseline');
+      expect(t.audits().at(-1)?.counts).not.toHaveProperty('fresh');
       const gone = join(project, 'gone.json');
       t.flow.onWindow({ op: 'control', name: 'auditBaseline', file: gone });
       expect(t.audits().at(-1)?.baselineWhy).toMatch(/^no accessibility baseline /);

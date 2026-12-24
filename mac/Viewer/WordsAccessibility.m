@@ -80,6 +80,9 @@ const MVWordRow MVWordTableAccessibility[] = {
     {"Search the source for %@", "Kaynakta aranacak: %@"},
     {"Fix with %@", "Düzeltmek için: %@"},
     {"Also misses, as advice: %@", "Öneri olarak bunu da karşılamıyor: %@"},
+    {"%@ failed, %@ to check by hand", "%1$@ başarısız, %2$@ elle denetlenecek"},
+    {"%@ of %@ criteria tested. Not a conformance result.", "%1$@/%2$@ ölçüt sınandı. Bir uygunluk sonucu değildir."},
+    {"%@ new since the baseline", "Baseline'dan sonra %@ yeni"},
     {"%@, this screen: %@ failed, %@ for a person; %@ of %@ criteria tested, %@ not. Not a conformance result.", "%1$@, bu ekran: %2$@ hata, kişinin bakacağı %3$@ bulgu; %5$@ ölçütten %4$@ tanesi sınandı, %6$@ tanesi sınanmadı. Bir uygunluk sonucu değildir."},
     // what a baseline file says of a scan, as the tool's line says it, a part at a time (MVFindingWords)
     {"against %@: new %@", "%1$@ dosyasına göre: yeni %2$@"},

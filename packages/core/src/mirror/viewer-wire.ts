@@ -216,9 +216,17 @@ export type ViewerOrder = Staged &
         at?: number;
         standard: string;
         issues: unknown[];
+        /** The head of `check_screen`'s own answer; and its numbers, `fresh` those new since the baseline file. */
         summary?: string;
-        /** What a project's accessibility baseline file says of the scan, as `check_screen`'s line says it. */
-        baseline?: string;
+        counts?: {
+          failed: number;
+          person: number;
+          tested: number;
+          criteria: number;
+          fresh?: number;
+        };
+        /** What a project's baseline file asks to be looked at: its fixed ones, and its waivers that ran out. */
+        baselineNote?: string;
         /** The baseline file chosen for the app shown, and why it could not be read. */
         baselineFile?: string;
         baselineWhy?: string;

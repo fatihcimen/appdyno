@@ -2,7 +2,7 @@
 // shown within a frame's budget; and a contrast said in a person's figures.
 #import "Activity.h"
 #import "AuditPane.h"
-#import "SelfTest.h"
+#import "SelfTestAudit.h"
 #import "Words.h"
 
 /// A finding as the parent sends it, of an element named `label`.
@@ -27,14 +27,14 @@ static NSDictionary *findingOn(NSString *label, NSUInteger n) {
 /// its table's, whose cells a pane outside a window lays out at no width of its own: a row says whole by wrapping.
 static void auditFitsAt(double wide, NSDictionary *names, NSMutableArray<NSString *> *found) {
   MVAuditPane *pane = [[MVAuditPane alloc] initWithFrame:NSMakeRect(0, 0, wide, 900)];
-  [pane show:@{@"op": @"audit",
-               @"state": @"done",
-               @"standard": @"wcag22-aa",
-               @"summary": @"WCAG 2.2 AA, this screen: 0 failed, 10 for a person; 6 of 55 criteria tested, 49 not. Not a conformance result.",
-               @"baselineFile": @"/Users/someone/Projects/shop/.appdyno/a11y-baseline.json",
-               @"baseline": @"against /Users/someone/Projects/shop/.appdyno/a11y-baseline.json: new 2; known 1; waived 0",
-               @"issues": @[findingOn(@"Mobile phone, caret kept", 1)],
-               @"names": names}];
+  [pane show:MVAuditCounted(@{@"op": @"audit",
+                              @"state": @"done",
+                              @"standard": @"wcag22-aa",
+                              @"baselineFile": @"/Users/someone/Projects/shop/.appdyno/a11y-baseline.json",
+                              @"baselineNote": @"waivers run out: text-contrast #promo_* (2027-03-31)",
+                              @"issues": @[findingOn(@"Mobile phone, caret kept", 1)],
+                              @"names": names},
+                            2, 10, 6, 2)];
   [pane choose:@"f1 text 2.0"];
   [pane layoutSubtreeIfNeeded];
   NSMutableArray<NSString *> *here = [NSMutableArray array];
@@ -42,20 +42,33 @@ static void auditFitsAt(double wide, NSDictionary *names, NSMutableArray<NSStrin
   if (here.count) [found addObject:[NSString stringWithFormat:@"%.0f: %@", wide, [here componentsJoinedByString:@", "]]];
 }
 
+NSDictionary *MVAuditCounted(NSDictionary *audit, NSUInteger failed, NSUInteger person, NSUInteger tested, NSInteger fresh) {
+  NSMutableDictionary *counted = [audit mutableCopy], *counts = [@{@"failed": @(failed),
+                                                                   @"person": @(person),
+                                                                   @"tested": @(tested),
+                                                                   @"criteria": @55} mutableCopy];
+  if (fresh >= 0) counts[@"fresh"] = @(fresh);
+  counted[@"counts"] = counts;
+  counted[@"summary"] = [NSString stringWithFormat:@"WCAG 2.2 AA, this screen: %lu failed, %lu for a person; %lu of 55 criteria tested, %lu not. Not a conformance result.", (unsigned long)failed, (unsigned long)person, (unsigned long)tested, (unsigned long)(55 - tested)];
+  return counted;
+}
+
 NSDictionary *MVAuditOf(NSUInteger count) {
   NSMutableArray *many = [NSMutableArray array];
+  NSUInteger person = 0;
   for (NSUInteger i = 0; i < count; i++) {
     NSMutableDictionary *f = [findingOn([NSString stringWithFormat:@"Row %lu", (unsigned long)i], i) mutableCopy];
     // each a line beneath of its own, as many at one place say: no row's height is another's, kept from before
     f[@"count"] = @(i + 2);
+    person += i + 2;
     [many addObject:f];
   }
-  return @{@"op": @"audit",
-           @"state": @"done",
-           @"standard": @"wcag22-aa",
-           @"summary": @"WCAG 2.2 AA",
-           @"issues": many,
-           @"names": @{@"1.4.3": @"Contrast (Minimum)", @"1.4.6": @"Contrast (Enhanced)", @"4.1.2": @"Name, Role, Value"}};
+  NSDictionary *audit = @{@"op": @"audit",
+                          @"state": @"done",
+                          @"standard": @"wcag22-aa",
+                          @"issues": many,
+                          @"names": @{@"1.4.3": @"Contrast (Minimum)", @"1.4.6": @"Contrast (Enhanced)", @"4.1.2": @"Name, Role, Value"}};
+  return MVAuditCounted(audit, 0, person, 8, -1);
 }
 
 /// How much of a row's chips is ink: its words', and no more. A chip filled in the ink its words are drawn in is a black
@@ -125,11 +138,11 @@ static void checkContrastFigures(void) {
   for (NSNumber *turkish in @[@NO, @YES]) {
     MVTestTurkish(turkish.boolValue);
     MVAuditPane *pane = [[MVAuditPane alloc] initWithFrame:NSMakeRect(0, 0, 288, 900)];
-    [pane show:@{@"op": @"audit",
-                 @"state": @"done",
-                 @"standard": @"wcag22-aa",
-                 @"summary": @"WCAG 2.2 AA",
-                 @"issues": @[f]}];
+    [pane show:MVAuditCounted(@{@"op": @"audit",
+                                @"state": @"done",
+                                @"standard": @"wcag22-aa",
+                                @"issues": @[f]},
+                              0, 1, 8, -1)];
     [said addObject:pane.rows.lastObject.title ?: @""];
   }
   MVTestTurkish(NO);
@@ -186,7 +199,7 @@ static void checkRestless(void) {
     NSButton *export = buttonIn(pane, @"auditExport");
     if (pane.rows.count != 3) [unkept addObject:[NSString stringWithFormat:@"%@: %lu findings", in, (unsigned long)pane.rows.count]];
     if (!export.enabled) [unkept addObject:[in stringByAppendingString:@": no Export to click"]];
-    if (![lines.firstObject isEqual:@"WCAG 2.2 AA"]) [unkept addObject:[NSString stringWithFormat:@"%@: headed %@", in, lines.firstObject]];
+    if (![lines.firstObject isEqual:MVFormat(@"%@ failed, %@ to check by hand", @[@"0", @"5"])]) [unkept addObject:[NSString stringWithFormat:@"%@: headed %@", in, lines.firstObject]];
     if (now.isHiddenOrHasHiddenAncestor) [unkept addObject:[in stringByAppendingString:@": Check Now hidden over them"]];
   }
   MVTestTurkish(NO);
@@ -200,6 +213,49 @@ static void checkRestless(void) {
   MVCheck(@"audit: nothing is cut where the screen keeps changing", !cut.count, [cut componentsJoinedByString:@", "]);
 }
 
+/// The head says what was found in a person's words, first and strong, then how much was tested and that it is no
+/// conformance result, and with a baseline file how many are new since it: it opened with the tool's own line, the
+/// standard its menu says again under it, and the file's whole path, which stands under the pointer.
+static void checkHead(void) {
+  NSString *file = @"/Users/me/Projects/Shop/.appdyno/a11y-baseline.json";
+  NSMutableDictionary *audit = [MVAuditCounted(MVAuditOf(1), 2, 2, 8, 4) mutableCopy];
+  audit[@"baselineFile"] = file;
+  NSMutableDictionary *noted = [audit mutableCopy], *plain = [MVAuditCounted(MVAuditOf(1), 0, 2, 8, -1) mutableCopy];
+  noted[@"baselineNote"] = @"waivers run out: name (2027-03-31)";
+  NSMutableArray<NSString *> *said = [NSMutableArray array];
+  BOOL first = YES, whole = YES;
+  for (NSNumber *turkish in @[@NO, @YES]) {
+    MVTestTurkish(turkish.boolValue);
+    MVAuditPane *pane = [[MVAuditPane alloc] initWithFrame:NSMakeRect(0, 0, 288, 900)];
+    for (NSDictionary *m in @[audit, noted, plain]) {
+      [pane show:m];
+      [said addObject:pane.said];
+      NSTextField *counted = (NSTextField *)pane.head.arrangedSubviews.firstObject;
+      first = first && [pane.said hasPrefix:[counted.stringValue stringByAppendingString:@"\n"]] && counted.font.pointSize == 13 && ![counted.font isEqual:pane.head.line.font];
+      whole = whole && (m == plain ? !pane.head.line.toolTip : [pane.head.line.toolTip isEqual:file] && [counted.toolTip isEqual:file]);
+    }
+    // another check under way says so alone, and takes back what stood under the pointer
+    [pane show:@{@"op": @"audit",
+                 @"state": @"reading",
+                 @"standard": @"wcag22-aa",
+                 @"issues": @[]}];
+    [said addObject:pane.said];
+    whole = whole && !pane.head.line.toolTip.length;
+  }
+  MVTestTurkish(NO);
+  NSArray *want = @[@"2 failed, 2 to check by hand\n8 of 55 criteria tested. Not a conformance result.\n4 new since the baseline",
+                    @"2 failed, 2 to check by hand\n8 of 55 criteria tested. Not a conformance result.\n4 new since the baseline\nWaivers run out: name (2027-03-31)",
+                    @"0 failed, 2 to check by hand\n8 of 55 criteria tested. Not a conformance result.",
+                    @"Auditing the screen shown",
+                    @"2 başarısız, 2 elle denetlenecek\n8/55 ölçüt sınandı. Bir uygunluk sonucu değildir.\nBaseline'dan sonra 4 yeni",
+                    @"2 başarısız, 2 elle denetlenecek\n8/55 ölçüt sınandı. Bir uygunluk sonucu değildir.\nBaseline'dan sonra 4 yeni\nSüresi dolan muafiyetler: name (2027-03-31)",
+                    @"0 başarısız, 2 elle denetlenecek\n8/55 ölçüt sınandı. Bir uygunluk sonucu değildir.",
+                    @"Gösterilen ekran denetleniyor"];
+  MVCheck(@"audit: its head says what failed and what is to check by hand, then what was tested and that it is no conformance result, and what is new since the baseline, with no path", [said isEqual:want], [said componentsJoinedByString:@" | "]);
+  MVCheck(@"audit: what failed stands first and strong, over the rest", first, nil);
+  MVCheck(@"audit: the baseline file's path stands under the pointer, and nothing does with none", whole, nil);
+}
+
 /// The head's ⋯ is the mark alone, as a toolbar's is: a pull-down's own arrow stood beside it.
 static void checkMoreIsMark(void) {
   NSPopUpButton *more = [[[MVAuditPane alloc] initWithFrame:NSMakeRect(0, 0, 288, 600)] valueForKey:@"_more"];
@@ -208,6 +264,7 @@ static void checkMoreIsMark(void) {
 
 void MVCheckAuditFits(void) {
   checkMoreIsMark();
+  checkHead();
   checkAuditFits();
   checkRestless();
   checkContrastFigures();

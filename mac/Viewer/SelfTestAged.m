@@ -6,7 +6,7 @@
 // release's sweep asks.
 #import "Activity.h"
 #import "AuditPane.h"
-#import "SelfTest.h"
+#import "SelfTestAudit.h"
 #import "Window.h"
 
 /// Panes of each kind made, shown and freed before a list is timed again, as a long self test makes them; and how many

@@ -99,8 +99,15 @@ static NSString *wholeOf(NSDictionary *f, NSDictionary *names) {
   return [lines componentsJoinedByString:@"\n"];
 }
 
-/// What the pane says of where an audit stands, by the parent's word for it, and once done the head of the tool's answer;
-/// `told`: the last check that ended, whose findings stay under a screen that has changed ever since.
+/// What a check's head counts, or none: `%@ failed, %@ to check by hand`, over what the pane says of where it stands.
+static NSString *countWords(NSDictionary *_Nullable m) {
+  NSDictionary *counts = m[@"counts"];
+  return counts ? MVFormat(@"%@ failed, %@ to check by hand", @[MVCount([counts[@"failed"] unsignedIntegerValue]), MVCount([counts[@"person"] unsignedIntegerValue])]) : @"";
+}
+
+/// What the pane says of where an audit stands, by the parent's word for it, and once done how much was tested, that it
+/// is no conformance result, and what a baseline file says of it; `told`: the last check that ended, whose findings stay
+/// under a screen that has changed ever since.
 static NSString *stateWords(NSDictionary *m, NSDictionary *told) {
   NSString *state = [m[@"state"] description] ?: @"";
   // why it failed is the band's, whole, as the device named it
@@ -113,12 +120,14 @@ static NSString *stateWords(NSDictionary *m, NSDictionary *told) {
     NSDictionary *said = @{@"waiting": @"Waiting for the screen to settle", @"reading": @"Auditing the screen shown", @"recording": @"Not read while recording", @"held": @"Waits for the picture, and for a measure to end"};
     return MVWord(said[state] ?: @"");
   }
-  NSString *head = MVSentence([m[@"summary"] description] ?: @"");
-  // what the app's baseline file says of the scan, as the tool's next line says it, or why it could not be read
-  if ([m[@"baseline"] length]) head = [NSString stringWithFormat:@"%@\n%@", head, MVFindingWords([m[@"baseline"] description])];
-  else if ([m[@"baselineWhy"] length]) head = [NSString stringWithFormat:@"%@\n%@", head, MVCapitalized(MVSentence([m[@"baselineWhy"] description]))];
-  if (![m[@"truncated"] boolValue]) return head;
-  return [NSString stringWithFormat:@"%@\n%@", head, MVWord(@"More were found than listed: the audit stopped at its limit")];
+  NSDictionary *counts = m[@"counts"];
+  NSMutableArray<NSString *> *lines = [NSMutableArray arrayWithObject:MVFormat(@"%@ of %@ criteria tested. Not a conformance result.", @[MVCount([counts[@"tested"] unsignedIntegerValue]), MVCount([counts[@"criteria"] unsignedIntegerValue])])];
+  // what is new since the app's baseline file, and what the file asks to be looked at; or why it could not be read
+  if (counts[@"fresh"]) [lines addObject:MVFormat(@"%@ new since the baseline", @[MVCount([counts[@"fresh"] unsignedIntegerValue])])];
+  if ([m[@"baselineNote"] length]) [lines addObject:MVCapitalized(MVFindingWords([m[@"baselineNote"] description]))];
+  if ([m[@"baselineWhy"] length]) [lines addObject:MVCapitalized(MVSentence([m[@"baselineWhy"] description]))];
+  if ([m[@"truncated"] boolValue]) [lines addObject:MVWord(@"More were found than listed: the audit stopped at its limit")];
+  return [lines componentsJoinedByString:@"\n"];
 }
 
 @implementation MVAuditPane
@@ -131,6 +140,14 @@ static NSString *stateWords(NSDictionary *m, NSDictionary *told) {
     _open = [NSMutableSet set];
     // the head is said whole, on as many lines as it takes; its Refresh checks the screen shown again
     _head = [[MVPaneHead alloc] initSaying:@"Waiting for the screen to settle" refresh:@"auditAgain" target:self action:@selector(again:)];
+    // over it, once a check is done, what it found: first, and strong
+    _counts = MVWrappedText(@"", MVStyleStrong);
+    MVHoldContent(_counts);
+    MVWrapsAtItsWidth(_counts, MVInspectorWidth);
+    [_counts setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
+    _counts.hidden = YES;
+    [_head insertArrangedSubview:_counts atIndex:0];
+    [_head setCustomSpacing:2 afterView:_counts];
     _standard = [MVKeptSizeChoice new];
     for (NSInteger i = 0; i < kStandardCount; i++) {
       [_standard addItemWithTitle:kStandards[i][1]];
@@ -385,6 +402,13 @@ static NSString *stateWords(NSDictionary *m, NSDictionary *told) {
 }
 
 - (void)sayState {
+  // the last check's, over a screen that has kept changing since
+  NSDictionary *done = [_audit[@"state"] isEqual:@"done"] ? _audit : [_audit[@"state"] isEqual:@"moving"] ? _told
+                                                                                                          : nil;
+  _counts.stringValue = countWords(done);
+  _counts.hidden = !_counts.stringValue.length;
+  // the baseline file's path is long, and is asked for seldom: under the pointer
+  _counts.toolTip = _head.line.toolTip = [[done[@"baselineFile"] description] stringByAbbreviatingWithTildeInPath];
   [_head say:stateWords(_audit, _told)];
 }
 
@@ -401,7 +425,7 @@ static NSString *stateWords(NSDictionary *m, NSDictionary *told) {
 }
 
 - (NSString *)said {
-  return _head.said;
+  return _counts.hidden ? _head.said : [NSString stringWithFormat:@"%@\n%@", _counts.stringValue, _head.said];
 }
 
 /// The card's words wrap at the width the pane has: an Inspector beside scroll bars that always show, as a mouse's Mac
