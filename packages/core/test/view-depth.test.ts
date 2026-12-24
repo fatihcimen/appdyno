@@ -144,17 +144,18 @@ describe('the depth of each view by paint order', () => {
       );
     const list = copies(16);
     expect(viewDepths(list, 'paint').depth).toEqual(paneLayers(list, shownViews(list)));
-    const timed = (views: ViewTree) =>
-      Math.min(
-        ...Array.from({ length: 9 }, () => {
-          const from = performance.now();
-          viewDepths(views, 'paint');
-          return performance.now() - from;
-        }),
-      );
-    const whole = timed(list);
-    // four times the views take about four times as long, on any machine: every pair of them would take sixteen
-    expect(whole / timed(copies(4))).toBeLessThan(8);
+    const timed = (views: ViewTree, goes: number) => {
+      const from = performance.now();
+      for (let i = 0; i < goes; i++) viewDepths(views, 'paint');
+      return performance.now() - from;
+    };
+    // four times the views take about four times as long, on any machine: every pair of them would take sixteen. Under
+    // eight, as twice what four goes of a quarter take: the two are as long and taken in turn, so that a runner held up
+    // is held up in both, where a quarter's single go slipped between two of its stops and the whole's did not
+    const quarter = copies(4);
+    const pairs = Array.from({ length: 9 }, () => [timed(list, 1), timed(quarter, 4)] as const);
+    const whole = Math.min(...pairs.map(([w]) => w));
+    expect(whole / Math.min(...pairs.map(([, q]) => q))).toBeLessThan(2);
     // about 30 ms on the Mac this was written on: a pass of the pane may take 50. A shared CI machine, two or three
     // times slower, is held to the growth above
     if (!process.env.CI) expect(whole).toBeLessThan(50);
