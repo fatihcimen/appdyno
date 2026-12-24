@@ -152,7 +152,9 @@ const MVWordRow MVWordTableNetwork[] = {
     // a JSON body's shape, as an agent reads it
     {"Body (request)", "Gövde"},
     {"Shape", "Yapı"},
-    {"Body or its shape", "Metin ya da şekli"},
+    {"Body or its shape", "Gövde ya da yapısı"},
+    {"Different, but hidden", "Farklı, ama gizli"},
+    {"To see both, close this, turn on Show Real Values in More and compare again", "İkisini de görmek için bunu kapatın, Diğer'de Gerçek Değerleri Göster'i açın ve yeniden karşılaştırın"},
     // two requests compared
     {"Differences", "Farklar"},
     {"Shows what differs between the two chosen requests", "Seçilen iki istek arasındaki farkları gösterir"},

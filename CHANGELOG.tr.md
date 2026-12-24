@@ -6,6 +6,8 @@
 
 ### Düzeltilenler
 
+- Token'ı farklı olan iki istek karşılaştırıldığında artık bu söyleniyor: değer ikisinde de gizli olduğu için aynı görünen satırın altında **Farklı, ama gizli** yazıyor, nasıl görüleceği de imlecin altında.
+- Bir cihazda yeni açılan Ağ bölmesi artık cihazda neyin yakalanabileceğine bakıldığını söylüyor. Cihaz yanıt verene kadar gösterilecek istek olmadığını söylüyordu.
 - Mac uygulamasının Türkçesi her pencerede cihaza "cihaz", log'a "log", uygulamayla birlikte biten ağ kaydına da "ağ yakalaması" diyor.
 - Ağ penceresi artık klavyeyle kullanılabiliyor: ⌘↩ isteği yineliyor, ⌥⌘↩ önce düzenlemeye açıyor, ⇧⌘M yanıtını sahteliyor, ⌘C adresini kopyalıyor, ⌘K listeyi temizliyor, ⌥⌘L istekler ile kurallar arasında geçiyor. Yinele'nin önceki tuşu ⌃⌘R bir sürüm daha çalışacak. Satırın menüsü gruplara ayrıldı; en çok kullanılanlar üstte.
 - Bir isteğin ya da yanıtın gövdesindeki metin artık aranabiliyor: **Gövdede Bul** (⇧⌘F), **Sonrakini Bul** (⌘G) ve **Öncekini Bul** (⇧⌘G). Arama önceden de vardı, ama onu açan bir tuş ya da menü öğesi yoktu.

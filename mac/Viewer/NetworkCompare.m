@@ -20,6 +20,8 @@ static const double kPlaceWide = 190, kValueWide = 230, kCellInset = 4, kMostLin
 @interface MVCompareRow : NSObject
 @property(nonatomic, copy) NSString *title;
 @property(nonatomic, copy, nullable) NSString *was, *now, *help;
+/// The two read alike, as what differs in them is hidden in both.
+@property(nonatomic, readonly) BOOL hidden;
 @property(nonatomic, copy, nullable) NSArray<MVCompareRow *> *held;
 /// How many more differ than are listed.
 @property(nonatomic) NSInteger more;
@@ -27,6 +29,8 @@ static const double kPlaceWide = 190, kValueWide = 230, kCellInset = 4, kMostLin
 /// row's height.
 @property(nonatomic, readonly) NSMutableDictionary<NSArray *, NSValue *> *unwrapped;
 @end
+
+static NSString *const kHidden = @"Different, but hidden";
 
 @implementation MVCompareRow
 - (instancetype)init {
@@ -40,10 +44,15 @@ static const double kPlaceWide = 190, kValueWide = 230, kCellInset = 4, kMostLin
                                                     : MVFormat(@"%@ differences", @[MVCount(all)]);
 }
 
+- (BOOL)hidden {
+  return self.was && [self.was isEqual:self.now] && [self.was containsString:@"•••"];
+}
+
 - (NSString *)line {
   if (self.held) return [NSString stringWithFormat:@"%@  %@", self.title, self.count];
   if (!self.was && !self.now) return self.title;
-  return [NSString stringWithFormat:@"%@: %@ → %@", self.title, self.was ?: MVWord(@"Not there"), self.now ?: MVWord(@"Not there")];
+  NSString *line = [NSString stringWithFormat:@"%@: %@ → %@", self.title, self.was ?: MVWord(@"Not there"), self.now ?: MVWord(@"Not there")];
+  return self.hidden ? [NSString stringWithFormat:@"%@, %@", line, MVWord(kHidden)] : line;
 }
 @end
 
@@ -71,6 +80,7 @@ static MVCompareRow *placeRow(NSDictionary *one) {
   row.title = placeName(one);
   row.was = [one[@"was"] description];
   row.now = [one[@"now"] description];
+  if (row.hidden) row.help = MVWord(@"To see both, close this, turn on Show Real Values in More and compare again");
   return row;
 }
 
@@ -197,6 +207,7 @@ static NSTableColumn *columnNamed(NSString *name, NSString *title, double wide) 
   // a part says how many of it differ where its places say what they were
   if (row.held) return [column isEqual:@"was"] ? row.count : @"";
   if (!row.was && !row.now) return @"";
+  if (row.hidden && [column isEqual:@"now"]) return [NSString stringWithFormat:@"%@\n%@", row.now, MVWord(kHidden)];
   return ([column isEqual:@"was"] ? row.was : row.now) ?: MVWord(@"Not there");
 }
 
@@ -231,6 +242,12 @@ static NSFont *fontOf(MVCompareRow *row, NSString *column) {
   cell.textField.stringValue = text ?: @"";
   cell.textField.font = fontOf(row, name);
   cell.textField.textColor = value || (row.held && [name isEqual:@"place"]) ? MVInkColor() : MVQuietColor();
+  // the window's own words under a value are told from it, as Not there is
+  if (row.hidden && [name isEqual:@"now"]) {
+    NSMutableAttributedString *said = [cell.textField.attributedStringValue mutableCopy];
+    [said addAttributes:@{NSFontAttributeName: MVPaneFont(11, NSFontWeightRegular), NSForegroundColorAttributeName: MVQuietColor()} range:NSMakeRange(row.now.length, said.length - row.now.length)];
+    cell.textField.attributedStringValue = said;
+  }
   cell.toolTip = row.help ?: value ? text
                                    : nil;
   return cell;

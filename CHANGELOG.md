@@ -6,6 +6,8 @@
 
 ### Fixed
 
+- Two requests compared whose token differs say so: **Different, but hidden** stands under the two, which read alike as the value is hidden in both, and how to see them is under the pointer.
+- A Network pane just opened on a device says it is checking what the device can capture. It said that the device had no requests to show until the device had answered.
 - The Mac app's Turkish calls a device "cihaz" and a log "log" in every window, and a network capture that ends with the app "ağ yakalaması".
 - The Network window works from the keyboard: ⌘↩ repeats a request, ⌥⌘↩ edits it first, ⇧⌘M mocks its answer, ⌘C copies its address, ⌘K clears the list and ⌥⌘L turns between the requests and the rules. ⌃⌘R, Repeat's key before, works for one release more. A row's menu stands in groups, what is used most first.
 - The text of a request's or an answer's body can be searched: **Find in Body** (⇧⌘F), **Find Next** (⌘G) and **Find Previous** (⇧⌘G). The search was there, with no key and no menu item that opened it.

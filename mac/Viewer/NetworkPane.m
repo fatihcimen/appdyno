@@ -47,7 +47,6 @@ static NSArray<NSString *> *namesOf(id said) {
 
 - (instancetype)initWithFrame:(NSRect)frame {
   if ((self = [super initWithFrame:frame])) {
-    _ways = @[];
     _entries = _told = _found = @[];
     _windows = [NSMutableDictionary dictionary];
     __weak MVNetworkPane *weak = self;
