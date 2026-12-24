@@ -212,16 +212,22 @@ export async function turning(s: Session, turn: (kept: boolean) => Promise<void>
   });
 }
 
-/** The sessions whose typing went with the keyboard's corrections off, or on a device that has none to set. */
-const typesAsIs = new WeakSet<Session>();
+/**
+ * The sessions whose typing went with the keyboard's corrections off, and whether they were written down for it: not on a
+ * device that has none to set, or had them off.
+ */
+const typesAsIs = new WeakMap<Session, boolean>();
 
 /**
  * A simulator's keyboard rewrites text after it is typed, once its field loses the focus: its corrections go off before a
- * session first types, written down first and put back as any condition. What the answer says, the first time; a device
+ * session first types, and again once a restore put them back, written down first and put back as any condition. What the answer says, the first time; a device
  * with none to set (an iPhone, Android) is left as it is.
  */
 export async function typingAsIs(s: Session) {
-  if (typesAsIs.has(s)) return undefined;
+  const written = typesAsIs.get(s);
+  // a restore put them back on, and took them off the record as it did
+  if (written === false || (written && conditions.read(s.device.serial)?.autocorrect))
+    return undefined;
   const said = await s.conditions.run(async () => {
     const held = await writeDown(s, s.device.settings, 'autocorrect').catch((e: unknown) => {
       if (e instanceof DeviceError && e.code === 'UNSUPPORTED') return undefined;
@@ -240,7 +246,7 @@ export async function typingAsIs(s: Session) {
     return `the keyboard's autocorrection and smart punctuation are off: ${whenBack(s)}`;
   });
   // what failed is tried again at the next typing
-  typesAsIs.add(s);
+  typesAsIs.set(s, said !== undefined);
   return said;
 }
 
