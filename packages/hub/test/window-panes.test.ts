@@ -566,7 +566,7 @@ describe("a window's Network pane", () => {
                 responseBodySize: 31,
                 requestImage: 'cGljdHVyZQ==',
               }
-            : { requestHeaders: {}, responseHeaders: {}, responseBody: LONG },
+            : { requestHeaders: {}, responseHeaders: {}, responseBody: id === 1 ? LONG : 'ok' },
         ),
     };
     Object.assign(t.device, { network: source });
@@ -624,7 +624,7 @@ describe("a window's Network pane", () => {
     await expect
       .poll(() => said(t)?.rule)
       .toMatch(
-        /^"a\.test\/later" status=200 body=@.*\/appdyno-network\/mock-a\.test-later-1\.txt$/,
+        /^"a\.test\/later" method=GET status=200 body=@.*\/appdyno-network\/mock-a\.test-later-1\.txt$/,
       );
     pane.onWindow({ op: 'control', name: 'networkCurl', id: 9 });
     await expect.poll(() => answered(t)).toMatchObject({ ok: false, text: NO_REQUEST });
@@ -643,6 +643,9 @@ describe("a window's Network pane", () => {
     await expect
       .poll(() => (said(t)?.entries as { id: number }[] | undefined)?.map((e) => e.id))
       .toEqual([2]);
+    // a GET's answer is a GET's alone: a rule with no method would answer a POST to its address too
+    pane.onWindow({ op: 'control', name: 'networkMockFrom', id: 2 });
+    await expect.poll(() => said(t)?.rule).toBe('"a.test/new" method=GET status=200 body=ok');
     await pane.end();
   });
 });

@@ -42,7 +42,7 @@ describe('a rule made of an answer', () => {
     at.probe.details = { 0: ANSWER, 2: { ...ANSWER, responseBodySize: 90_000 } };
     const file = join(at.dir, 'appdyno-network', 'mock-api.test-v1-items-0.json');
     const made = await call('capture_network', { action: 'mock', from: '0' });
-    const line = `"api.test/v1/items" status=200 type="application/json; charset=utf-8" body=@${file}`;
+    const line = `"api.test/v1/items" method=GET status=200 type="application/json; charset=utf-8" body=@${file}`;
     expect(made.data.added).toEqual([line]);
     expect(made.text).toContain('what names a credential in the body is hidden in the file (•••)');
     expect(readFileSync(file, 'utf8')).toBe('{"items":[1],"api_key":"•••"}');
@@ -86,10 +86,10 @@ describe('a rule made of an answer', () => {
     const made = await call('capture_network', { action: 'mock', from: name, unmatched: 'fail' });
     const dir = join(at.dir, 'appdyno-network', 'checkout');
     expect(made.data.added).toEqual([
-      `"api.test/a" query="page=2" status=200 type=application/json body=@${join(dir, '1-a.json')}`,
-      `"api.test/a" status=200 type=application/json body=@${join(dir, '2-a.json')}`,
+      `"api.test/a" method=GET query="page=2" status=200 type=application/json body=@${join(dir, '1-a.json')}`,
+      `"api.test/a" method=GET status=200 type=application/json body=@${join(dir, '2-a.json')}`,
       `"api.test/b" method=POST status=201 type=application/json body=@${join(dir, '3-b.json')}`,
-      '"cdn.test/logo.png" status=200 type=application/json',
+      '"cdn.test/logo.png" method=GET status=200 type=application/json',
     ]);
     expect(readFileSync(join(dir, '2-a.json'), 'utf8')).toBe('{"all":1}');
     expect(made.text).toContain(`4 rules from ${join(at.dir, name)}, their bodies in `);
@@ -109,7 +109,9 @@ describe('a rule made of an answer', () => {
     mkdirSync(join(at.dir, 'appdyno-network'), { recursive: true });
     har([entry('GET', 'https://api.test/kept', 204)], 'appdyno-network/kept.har');
     const kept = await call('capture_network', { action: 'mock', from: 'kept.har' });
-    expect(kept.data.added).toEqual(['"api.test/kept" status=204 type=application/json']);
+    expect(kept.data.added).toEqual([
+      '"api.test/kept" method=GET status=204 type=application/json',
+    ]);
     await call('capture_network', { action: 'mock', unmatched: 'pass' });
     expect(at.probe.told?.unmatched).toBeUndefined();
   });
@@ -163,7 +165,7 @@ describe('a rule made of an answer', () => {
       await call('capture_network', { action: 'mock', from: '0' });
     });
     expect(text).toContain(`mock from=${join(at.dir, 'flows/replay.har')} unmatched=fail\n`);
-    expect(text).toContain('mock "api.test/v1/items" status=200\n');
+    expect(text).toContain('mock "api.test/v1/items" method=GET status=200\n');
     for (const [line, why] of [
       ['mock status=200', 'mock needs request'],
       ['mock from=a.har status=200', 'with no request, only from= and unmatched='],

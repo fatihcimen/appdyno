@@ -152,6 +152,8 @@ type Seen = Answered & {
   sent: string | undefined;
   /** The answers that gave way to this one, as one rule gives one. */
   gone: Seen[];
+  /** It goes after the others of its address: `rest`, told from them by what it lacks; `lent`, given to any other body. */
+  after?: 'rest' | 'lent';
 };
 
 /** An answer's body without what is new in each, as `onceOnly` knows it: two alike but for a time are one answer. */
@@ -193,12 +195,18 @@ const MAX_NAMED = 5;
 
 /** Requests answered in turn as a message names them, each answer by its place in the file, as `read` `har` has it. */
 export function inTurnSaid(requests: InTurn[]) {
-  const said = requests.slice(0, MAX_NAMED).map(({ request, answers }) => {
-    const each = answers.map(({ at, status }) => `request ${at}: ${status}`);
-    return `${request} (${[...each.slice(0, -1), `last, ${each.at(-1) ?? ''}`].join('; ')})`;
-  });
-  const more = requests.length - said.length;
-  return [...said, ...(more > 0 ? [`${more} more`] : [])].join('; ');
+  return firstOf(
+    requests.map(({ request, answers }) => {
+      const each = answers.map(({ at, status }) => `request ${at}: ${status}`);
+      return `${request} (${[...each.slice(0, -1), `last, ${each.at(-1) ?? ''}`].join('; ')})`;
+    }),
+  );
+}
+
+/** The first `MAX_NAMED` of some requests, and how many more there are. */
+export function firstOf(said: string[]) {
+  const more = said.length - MAX_NAMED;
+  return [...said.slice(0, MAX_NAMED), ...(more > 0 ? [`${more} more`] : [])].join('; ');
 }
 
 /**
@@ -208,9 +216,21 @@ export function inTurnSaid(requests: InTurn[]) {
  * do not: the one that nothing tells apart, so that a body none was recorded with is given no answer another body
  * got; the last of several such, which the others of them give way to; or, where each is told apart, the one answered
  * last, as a request for a new id is answered as that address last was.
+ *
+ * With `exact`, where a request no rule takes fails, a body that was never recorded is such a request: each is asked by
+ * what tells it, and the one that nothing tells apart by what it does hold, after the others. Bodies that made no
+ * difference to the answer are asked by none, as one alone at its address is.
  */
-function toldApart(same: Seen[]): Seen[] {
+function toldApart(same: Seen[], exact: boolean): Seen[] {
   if (same.length === 1) return same;
+  const latest = (some: Seen[]) => some.reduce((a, b) => (b.at > a.at ? b : a));
+  const goneTo = (one: Seen, others: Seen[]) => [
+    ...one.gone,
+    ...others.filter((s) => s !== one).flatMap((s) => [...s.gone, s]),
+  ];
+  const newest = latest(same);
+  if (exact && same.every((s) => alike(s, newest)))
+    return [{ ...newest, gone: goneTo(newest, same) }];
   // each body is read once, and each key made a match once, however many of the others it is held to
   const read = new Map(same.map((o) => [o, jsonOf(o.sent)]));
   const told = same.map((s) => {
@@ -228,13 +248,25 @@ function toldApart(same: Seen[]): Seen[] {
     return { ...s, has: alike.length === 0 ? has : undefined };
   });
   const untold = told.filter((s) => s.has === undefined);
-  const rest = (untold.length > 0 ? untold : told).reduce((a, b) => (b.at > a.at ? b : a));
-  const gone = untold.filter((s) => s !== rest).flatMap((s) => [...s.gone, s]);
+  if (exact && untold.length === 0) return told;
+  const rest = latest(untold.length > 0 ? untold : told);
+  const own = exact && rest.keys.length > 0 ? rest.keys.slice(0, MAX_HAS) : undefined;
   return [
     ...told.filter((s) => s !== rest && s.has !== undefined),
-    { ...rest, has: undefined, gone: [...rest.gone, ...gone] },
+    {
+      ...rest,
+      has: own,
+      after: untold.length > 0 ? 'rest' : 'lent',
+      gone: goneTo(rest, untold),
+    },
   ];
 }
+
+/** The requests whose last answer any other body at their address is given, as a message names them. */
+const lentOf = (all: Seen[], clean: (text: string) => string) =>
+  all
+    .filter((s) => s.after === 'lent')
+    .map((s) => `${s.method} ${clean(requestOf(new URL(s.url)))} (${s.status})`);
 
 /**
  * The answers of a HAR's requests a replay gives, in the order their rules go: one for each request it tells apart, by
@@ -242,13 +274,15 @@ function toldApart(same: Seen[]): Seen[] {
  * GraphQL operation its body named, and then what its body held (`bodyKeys`), the one answered last of each kept. A
  * request that names its operation comes before one that does not, one with more of its query before one with less,
  * and one told apart by its body before the one that is not, as the first rule that takes a request wins. `fits`
- * narrows them; `binary` counts the bodies that are no text, `silent` the requests no answer came to, and `inTurn` has
- * those whose other answers no rule gives.
+ * narrows them; `binary` counts the bodies that are no text, `silent` the requests no answer came to, `inTurn` has
+ * those whose other answers no rule gives, and `lent` those whose answer a body never recorded gets, which with `exact`
+ * are none.
  */
 export function answersOf(
   entries: HarEntry[],
   clean: (text: string) => string,
   fits: (r: { method: string; url: string; status: number }) => boolean,
+  exact = false,
 ) {
   let binary = 0;
   let silent = 0;
@@ -287,7 +321,7 @@ export function answersOf(
     if (same) same.push(s);
     else groups.set(group, [s]);
   }
-  const all = [...groups.values()].flatMap(toldApart);
+  const all = [...groups.values()].flatMap((same) => toldApart(same, exact));
   // a query tells one apart only where another answer shares its address: each address counted once, not by each
   // answer against all the others
   const shared = new Map<string, number>();
@@ -296,16 +330,18 @@ export function answersOf(
     shared.set(place, (shared.get(place) ?? 0) + 1);
     return { s, place };
   });
+  const asked = (s: Seen) => (s.after ? 0 : (s.has?.length ?? 0));
   const answers = placed
-    .map(({ s: { keys: _, at: __, sent: ___, gone: ____, ...s }, place }) => ({
-      ...s,
-      query: (shared.get(place) ?? 0) > 1 ? s.query : undefined,
-    }))
+    .map(({ s, place }) => ({ s, query: (shared.get(place) ?? 0) > 1 ? s.query : undefined }))
     .sort(
       (a, b) =>
-        Number(!!b.op) - Number(!!a.op) ||
+        Number(!!b.s.op) - Number(!!a.s.op) ||
         (b.query?.length ?? 0) - (a.query?.length ?? 0) ||
-        (b.has?.length ?? 0) - (a.has?.length ?? 0),
-    );
-  return { answers, binary, silent, inTurn: inTurnOf(all, clean) };
+        asked(b.s) - asked(a.s),
+    )
+    .map(({ s: { keys: _, at: __, sent: ___, gone: ____, after: _____, ...s }, query }) => ({
+      ...s,
+      query,
+    }));
+  return { answers, binary, silent, inTurn: inTurnOf(all, clean), lent: lentOf(all, clean) };
 }

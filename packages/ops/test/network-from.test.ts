@@ -43,8 +43,18 @@ describe('rules from a HAR with GraphQL in it', () => {
     expect(made.lines.map((l) => ruleStep(l).args)).toEqual([
       { request: 'api.test/graphql', method: 'POST', op: 'GetCart', status: 200 },
       { request: 'api.test/graphql', method: 'POST', op: 'AddItem', status: 201 },
-      { request: 'api.test/graphql', query: 'operationName=GetCart&extensions=x', status: 200 },
-      { request: 'api.test/graphql', query: 'operationName=Me&extensions=x', status: 203 },
+      {
+        request: 'api.test/graphql',
+        method: 'GET',
+        query: 'operationName=GetCart&extensions=x',
+        status: 200,
+      },
+      {
+        request: 'api.test/graphql',
+        method: 'GET',
+        query: 'operationName=Me&extensions=x',
+        status: 203,
+      },
       { request: 'api.test/graphql', method: 'POST', status: 200 },
     ]);
     expect(made.notes[0]).toMatch(/^5 rules from /);
@@ -108,7 +118,7 @@ describe('rules from a HAR of requests one address answered apart', () => {
     expect(made.lines.map((l) => ruleStep(l).args)).toEqual([
       { request: 'api.test/v1/search', method: 'POST', has: ['q=tea'], status: 200 },
       { request: 'api.test/v1/search', method: 'POST', status: 201 },
-      { request: 'api.test/v1/users/*/cart', status: 202 },
+      { request: 'api.test/v1/users/*/cart', method: 'GET', status: 202 },
     ]);
     // the time it was sent at is no part of a rule: a replay sends another
     expect(taken('POST', 'https://api.test/v1/search', at({ q: 'tea' }))).toBe(200);
@@ -117,6 +127,97 @@ describe('rules from a HAR of requests one address answered apart', () => {
     expect(taken('GET', 'https://api.test/v1/users/42/cart')).toBe(202);
     // what was never asked has no rule, which `unmatched=fail` fails
     expect(taken('GET', 'https://api.test/v1/other')).toBeUndefined();
+    // and it is said, as a body the recording never saw gets an answer another one got
+    expect(made.notes).toContain(
+      'a body the file does not have is answered as the last one was: POST api.test/v1/search (201); with unmatched=fail it is answered by no rule',
+    );
+  });
+});
+
+/** The status the rules of some answers give a request, `undefined` where none takes it. */
+async function replaying(entries: object[], unmatched?: 'fail') {
+  const one = shop(JSON.stringify({ log: { entries } }));
+  // the bodies go to a folder of the one the run started in
+  vi.spyOn(process, 'cwd').mockReturnValue(realpathSync(one.dir));
+  const policy = { ...DEFAULT_POLICY, writeDirs: [one.dir] };
+  const { lines, notes } = await rulesFromHar(policy, one.har, {}, (t) => t, unmatched);
+  const book = new RuleBook(
+    lines.map((l) => mockRule(ruleStep(l))),
+    new Map(),
+  );
+  const take = (method: string, body?: object) =>
+    book.take({
+      method,
+      url: new URL('https://api.shop.test/v1/checkout'),
+      header: () => undefined,
+      body: body && JSON.stringify(body),
+    })?.status;
+  return { take, notes };
+}
+const answered = (method: string, status: number, body?: object, answer?: object) => ({
+  request: {
+    method,
+    url: 'https://api.shop.test/v1/checkout',
+    ...(body && { postData: { text: JSON.stringify(body) } }),
+  },
+  response: { status, content: { size: 0, ...(answer && { text: JSON.stringify(answer) }) } },
+});
+
+describe('a rule of a recorded answer', () => {
+  afterEach(() => void vi.restoreAllMocks());
+
+  it('takes its own method alone, whichever was recorded first', async () => {
+    for (const entries of [
+      [answered('GET', 200), answered('POST', 201)],
+      [answered('POST', 201), answered('GET', 200)],
+    ]) {
+      const { take } = await replaying(entries);
+      expect([take('GET'), take('POST'), take('PUT'), take('HEAD')]).toEqual([
+        200,
+        201,
+        undefined,
+        undefined,
+      ]);
+    }
+  });
+
+  it('gives a body never recorded no answer where what no rule takes fails', async () => {
+    const tries = [
+      answered('POST', 401, { attempt: 1 }),
+      answered('POST', 500, { attempt: 2 }),
+      answered('POST', 201, { attempt: 3 }),
+    ];
+    const { take, notes } = await replaying(tries, 'fail');
+    expect([1, 2, 3, 4].map((attempt) => take('POST', { attempt }))).toEqual([
+      401,
+      500,
+      201,
+      undefined,
+    ]);
+    expect(take('POST')).toBeUndefined();
+    expect(notes).toHaveLength(1);
+    // the one that holds nothing of its own is asked last, by what it does hold
+    const first = await replaying(
+      [
+        answered('POST', 401, { cart: 42 }),
+        answered('POST', 500, { cart: 42, attempt: 2 }),
+        answered('POST', 201, { cart: 42, attempt: 3 }),
+      ],
+      'fail',
+    );
+    expect(first.take('POST', { cart: 42 })).toBe(401);
+    expect(first.take('POST', { cart: 42, attempt: 2 })).toBe(500);
+    expect(first.take('POST', { cart: 42, attempt: 3 })).toBe(201);
+    expect(first.take('POST', { cart: 43 })).toBeUndefined();
+  });
+
+  it('takes any body where the bodies recorded made no difference to the answer', async () => {
+    const seen = (event: string, n: number) =>
+      answered('POST', 202, { event }, { ok: true, requestId: `r-${n}` });
+    const { take } = await replaying([seen('open', 1), seen('tap', 2)], 'fail');
+    expect(take('POST', { event: 'close' })).toBe(202);
+    const one = await replaying([answered('POST', 201, { attempt: 1 })], 'fail');
+    expect(one.take('POST', { attempt: 2 })).toBe(201);
   });
 });
 

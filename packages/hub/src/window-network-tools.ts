@@ -185,7 +185,7 @@ const parts = (e: NetworkEntry, d: NetworkDetail | undefined, show: (text: strin
  * shown and copied as they were sent. It reaches only this window. What an agent gets is the op's answer, which is
  * cleaned whatever a window shows; a rule made here is cleaned too, as an agent lists the rules.
  */
-/** A rule's line that answers a request's address as the server did: its status, its type and its body, cleaned. */
+/** A rule's line that answers a request, by its method and address, as the server did: its status, type and body, cleaned. */
 function mockLine({ entry, detail }: Whole, clean: (text: string) => string) {
   const url = new URL(entry.url ?? '');
   const type = Object.entries(detail?.responseHeaders ?? {}).find(([name]) =>
@@ -193,7 +193,7 @@ function mockLine({ entry, detail }: Whole, clean: (text: string) => string) {
   )?.[1];
   return [
     JSON.stringify(`${url.host}${url.pathname}`),
-    ...(entry.method && entry.method !== 'GET' ? [`method=${entry.method}`] : []),
+    ...(entry.method ? [`method=${entry.method}`] : []),
     `status=${entry.status ?? 200}`,
     ...(type ? [`type=${JSON.stringify(type)}`] : []),
     ...(detail?.responseBody === undefined

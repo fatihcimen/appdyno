@@ -84,11 +84,11 @@ describe("a test run's network, recorded and replayed", () => {
     expect(r.passed).toBe(true);
     const during = at.probe.controls.filter((c) => c.unmatched === 'fail');
     const last = during.at(-1);
-    // the file's own rule, then the recording's: Cart by its id, then Cart as it was last answered
+    // the file's own rule, then the recording's, each Cart by its id: one of another id was never answered
     expect(last?.rules.map((rule) => [rule.status, rule.has?.map((h) => h.text)])).toEqual([
       [204, undefined],
       [200, ['variables.id=7', 'operationName=Cart']],
-      [201, ['operationName=Cart']],
+      [201, ['variables.id=8', 'operationName=Cart']],
     ]);
     expect(JSON.stringify(last)).not.toMatch(/s3cr3t|hunter2/);
     // once the file has run, none of it stays
@@ -184,7 +184,7 @@ describe("a test run's network, recorded and replayed", () => {
       [204, undefined],
       [500, ['attempt=2']],
       [201, ['attempt=3']],
-      [401, undefined],
+      [401, ['cartId=42']],
     ]);
   });
 

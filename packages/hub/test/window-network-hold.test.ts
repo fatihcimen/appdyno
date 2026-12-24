@@ -169,7 +169,14 @@ describe('the Network pane on a request a rule holds', () => {
       network.onWindow({ op: 'control', ...m } as Parameters<typeof network.onWindow>[0]);
     const told = (has: string) => said.filter((m) => m.op === 'network' && has in m).at(-1) ?? {};
     const answered = () => said.filter((m) => m.op === 'answer').at(-1);
-    return { went, control, told, answered };
+    return {
+      went,
+      control,
+      told,
+      answered,
+      line,
+      rules: () => captures.read(t.device.serial)?.rules,
+    };
   }
 
   it('shows it cleaned, and lets it go as the editor holds it, its hidden values as they were sent', async () => {
@@ -216,6 +223,16 @@ describe('the Network pane on a request a rule holds', () => {
     p.control({ name: 'networkRelease', id: 0, fail: 'offline' });
     expect(await p.went).toMatchObject({ fail: 'offline' });
     await expect.poll(() => p.answered()).toMatchObject({ ok: true, text: 'Failed it', id: 0 });
+  });
+
+  it('pauses requests like one chosen by its method too, a GET no POST to its address', async () => {
+    const p = pane();
+    const cart = { at: Date.now(), url: 'https://api.test/v1/cart', status: 200, ms: 3 };
+    p.line({ ...cart, method: 'GET' });
+    p.control({ name: 'networkHoldFrom', id: 1, answer: false });
+    await expect.poll(() => p.rules()).toEqual(['"api.test/v1/cart" method=GET hold']);
+    p.control({ name: 'networkRelease', id: 0 });
+    await p.went;
   });
 
   it('holds it as much longer as a person asks, to the longest a pause can be and no longer', async () => {
