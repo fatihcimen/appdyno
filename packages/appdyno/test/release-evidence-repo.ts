@@ -119,9 +119,10 @@ export function repoOf(o: { git?: string; adb?: string } = {}) {
     return git('rev-parse', 'HEAD');
   };
   for (const f of [
-    ...['', '-commits', '-facts', '-git', '-nights', '-page', '-rules', '-soak'].map(
+    ...['', '-commits', '-facts', '-git', '-hosted', '-nights', '-page', '-rules', '-soak'].map(
       (m) => `packages/appdyno/scripts/release-evidence${m}.mjs`,
     ),
+    'packages/appdyno/scripts/hosted-run.mjs',
     'scripts/device-suites.mjs',
   ])
     cpSync(join(root, f), join(dir, f));

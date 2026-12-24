@@ -61,6 +61,11 @@ async function asked(path) {
 export function runLacks(run, jobs, names = JOBS) {
   if (run.status !== 'completed') return `run ${run.id} has not ended: ${run.status}`;
   if (run.conclusion !== 'success') return `run ${run.id} ended in ${String(run.conclusion)}`;
+  return jobsLack(run, jobs, names);
+}
+
+/** What of these jobs did not pass in a run. @param {HostedRun} run @param {HostedJob[]} jobs @param {string[]} names */
+function jobsLack(run, jobs, names) {
   const not = names.flatMap((name) => {
     const of = jobs.filter((j) => j.name === name);
     if (!of.length) return [`no ${name}`];
@@ -89,24 +94,53 @@ export const newestOf = (runs, takes) =>
     .at(0);
 
 /**
- * The newest run of ci.yml that `takes` takes, and what it lacks to stand for the jobs of these names: nothing said of
- * it is a pass of each. No run where there is none.
+ * The newest run of ci.yml that `takes` takes, its jobs, and what it lacks to stand for them all: nothing said of it is
+ * a pass of each. No run where there is none.
  * @param {string} query what narrows the runs asked for
  * @param {(run: HostedRun) => boolean} takes
- * @param {string[]} [names]
- * @returns {Promise<{ run?: HostedRun; lacks?: string }>}
+ * @returns {Promise<{ run?: HostedRun; jobs: HostedJob[]; lacks?: string }>}
  */
-export async function hostedRun(query, takes, names) {
+export async function hostedRun(query, takes) {
   const said = /** @type {{ workflow_runs: HostedRun[] }} */ (
     await asked(`actions/workflows/ci.yml/runs?${query}per_page=100`)
   );
   const run = newestOf(said.workflow_runs, takes);
-  if (!run) return { lacks: 'GitHub has no run of it' };
+  if (!run) return { jobs: [], lacks: 'GitHub has no run of it' };
   const { jobs } = /** @type {{ jobs: HostedJob[] }} */ (
     await asked(`actions/runs/${run.id}/jobs?per_page=100`)
   );
-  const lacks = runLacks(run, jobs, names);
-  return { run, ...(lacks && { lacks }) };
+  const lacks = runLacks(run, jobs);
+  return { run, jobs, ...(lacks && { lacks }) };
+}
+
+/**
+ * What GitHub's newest run of a commit made of the jobs of these names, whatever became of its others: which passed, why
+ * the rest did not, and whether they still may, as a job is listed only once it may start. A trial branch's run leaves
+ * jobs out, and is not asked. GitHub not answering is no pass.
+ * @param {string} commit
+ * @param {string[]} names
+ * @returns {Promise<{ run?: number; passed: string[]; lacks?: string; going: boolean }>}
+ */
+export async function jobsOn(commit, names) {
+  const found = await hostedRun(
+    `head_sha=${commit}&`,
+    (r) => r.head_sha === commit && !r.head_branch?.startsWith('ci-trial/'),
+  ).catch((/** @type {unknown} */ e) => ({
+    run: undefined,
+    jobs: [],
+    lacks: `GitHub did not answer: ${e instanceof Error ? e.message : String(e)}`,
+  }));
+  const { run, jobs } = found;
+  if (!run) return { passed: [], going: false, ...(found.lacks && { lacks: found.lacks }) };
+  const passed = names.filter((name) => !jobsLack(run, jobs, [name]));
+  const ended = jobs.filter((j) => names.includes(j.name) && j.conclusion !== null);
+  const going = run.status !== 'completed' && ended.every((j) => j.conclusion === 'success');
+  // the ones that ended red say why, where any did, and not those that still go on
+  const red = names.filter((name) =>
+    ended.some((j) => j.name === name && j.conclusion !== 'success'),
+  );
+  const lacks = jobsLack(run, jobs, red.length ? red : names);
+  return { run: run.id, passed, going, ...(lacks && { lacks }) };
 }
 
 /**

@@ -65,6 +65,11 @@ export function page(e) {
             `The steps before the devices passed on ${r.gate.commit === (r.commit ?? e.commit) ? 'this commit' : `commit \`${r.gate.commit}\``} in the run of ${r.gate.at}.`,
           ]
         : []),
+      ...((r.gate ?? r).hosted
+        ? [
+            `Its lint, types and unit tests passed on GitHub, in run ${String((r.gate ?? r).hosted?.run)}.`,
+          ]
+        : []),
       ...(r.night
         ? [
             `The soak is a night's, of ${r.night.at}, on ${r.night.commit === (r.commit ?? e.commit) ? 'this commit' : `commit \`${r.night.commit}\`, of the same product files`}.`,
