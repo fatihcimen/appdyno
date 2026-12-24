@@ -1,6 +1,9 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { ViewerProcess, type ViewerMessage } from '../packages/core/src/index.js';
+import { devicesOfRun, IPHONE, SIMULATOR } from './run-devices.js';
+
+export { devicesOfRun };
 
 /**
  * What a suite waits by. A wedged device and a failed feature read alike as a wait that ran out, so one that runs out
@@ -11,31 +14,6 @@ const run = promisify(execFile);
 const ASK_MS = 5_000;
 const LOOK_MS = 100;
 const SAID = 200;
-
-const SIMULATOR = /^[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}$/i;
-const IPHONE = /^[0-9A-F]{8}-[0-9A-F]{16}$|^[0-9a-f]{40}$/i;
-
-/** Where a suite is told of a device: some name several. */
-const NAMED = [
-  'APPDYNO_ANDROID_SERIAL',
-  'APPDYNO_IOS_UDID',
-  // the hub's room between two simulators: a wait that ran out names both, not only the first
-  'APPDYNO_IOS_UDID_2',
-  'APPDYNO_IPHONE_UDID',
-  'APPDYNO_HUB_SIM',
-  'APPDYNO_HUB_SIMULATOR',
-  'APPDYNO_HUB_DEVICES',
-  'APPDYNO_NETPANE_SIM',
-  'APPDYNO_VIEWS_DEVICE',
-  'APPDYNO_PAIR',
-  'APPDYNO_SEVERAL',
-  'APPDYNO_PASSCODE_EMULATOR',
-  'APPDYNO_PASSCODE_IPHONE',
-];
-
-export const devicesOfRun = (env: Record<string, string | undefined> = process.env) => [
-  ...new Set(NAMED.flatMap((name) => env[name]?.split(',') ?? [])),
-];
 
 /** The command that asks a device how it stands, and which of its lines are about it. */
 export function askOf(id: string): {
