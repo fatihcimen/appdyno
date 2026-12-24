@@ -8,6 +8,7 @@
 
 - Ağ penceresindeki arama, süren bir yakalamanın başlıklarına, gövdelerine ve soket mesajlarına da bakıyor ve sözcüğü hangi parçanın tuttuğunu söylüyor. Bunlar yalnızca yakalama durunca aranabiliyordu; durdurmak kuralları da bitirdiği için bir trace ID ya da hata kodu, isteği yinelemek için geç bulunuyordu.
 - Bu aramada `#12` yalnızca 12 numaralı istektir. Önceden 120 ile 129 arasını da buluyordu.
+- npm paketi ve masaüstü eklentisi, pencerenin programını Apple silicon ve Intel için derlenmiş taşıyor. İlk pencere 20 saniye ya da daha uzun bir derlemeyi bekliyor, Xcode'u ya da Command Line Tools'u istiyordu. Pakete yaklaşık 2 MB ekliyor.
 
 ### Düzeltilenler
 

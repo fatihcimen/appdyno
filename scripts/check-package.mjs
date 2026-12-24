@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // What a user's machine does with the package: the tarball installed on an empty HOME with only Node and
 // the platform's tools on PATH, then `npx appdyno mcp` over stdio. It drives only the devices named here:
-//   pnpm build && node scripts/check-package.mjs [--android <serial>] [--ios <udid>] [--keep]
+//   pnpm build && node scripts/build-helpers.mjs && node scripts/check-package.mjs [--android <serial>] [--ios <udid>] [--keep]
 import { spawnSync } from 'node:child_process';
 import {
   cpSync,
@@ -20,7 +20,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
-import { must } from '@appdyno/core';
+import { CARRIED, must, NATIVE_PARTS, nativeId, scannerBuild, viewerBuild } from '@appdyno/core';
 import { checkAsStranger, EXAMPLES } from '../packages/appdyno/scripts/stranger.mjs';
 
 const { values: flags } = parseArgs({
@@ -211,8 +211,10 @@ try {
       'agents/android/agent.apk',
       'agents/android/netprobe.dex',
       'agents/ios-src/Appdyno.xcodeproj/project.pbxproj',
+      'agents/mac/prebuilt.json',
     ])
-      if (!files.includes(f)) throw new Error(`${f} is not in the package: pnpm build first`);
+      if (!files.includes(f))
+        throw new Error(`${f} is not in the package: pnpm build, then scripts/build-helpers.mjs`);
     if (files.some((f) => f.includes('mirror-src/SelfTest')))
       throw new Error("the viewer's self test is in the package");
     return join(temp, must(pack, "npm's pack").filename);
@@ -247,6 +249,45 @@ try {
       throw new Error(`the entry points export: ${names}`);
     return names.replaceAll('\n', '; ');
   });
+  await step(
+    'its viewer and scanner are of the sources beside them, so none is compiled',
+    async () => {
+      const agents = join(project, 'node_modules/appdyno/agents');
+      const { helpers, mac, viewer } = NATIVE_PARTS;
+      /** @type {unknown} */
+      const said = JSON.parse(readFileSync(join(agents, helpers.packaged, CARRIED), 'utf8'));
+      for (const [part, build] of /** @type {const} */ ([
+        [viewer, viewerBuild()],
+        [mac, scannerBuild()],
+      ])) {
+        const from = join(agents, part.packaged);
+        /** @param {RegExp} kind */
+        const inFolder = (kind) =>
+          readdirSync(from)
+            .filter((f) => kind.test(f))
+            .sort()
+            .map((f) => join(from, f));
+        // as the installed code reads them: all that are there
+        const id = await nativeId({
+          ...build,
+          sources: inFolder(/\.m$/),
+          headers: inFolder(/\.h$/),
+        });
+        if (/** @type {Record<string, string>} */ (said)[build.name] !== id)
+          throw new Error(`${build.name} is of other sources than the package's: ${id}`);
+      }
+      const r = spawnSync(join(agents, helpers.packaged, viewerBuild().name), ['--headless'], {
+        input: '',
+        env,
+        encoding: 'utf8',
+      });
+      if (r.status !== 0 || r.stdout.trim() !== '{"op":"ready"}')
+        throw new Error(`the viewer does not start: ${r.stdout}${r.stderr}`);
+      const d = spawnSync('npx', ['appdyno', 'doctor'], { cwd: project, env, encoding: 'utf8' });
+      if (!d.stdout.includes('node: ') || d.stdout.includes('compiler: '))
+        throw new Error(`doctor asks for a compiler: ${d.stdout}${d.stderr}`);
+    },
+  );
   await step('appdyno --help', () => {
     const r = spawnSync('npx', ['appdyno', '--help'], { cwd: project, env, encoding: 'utf8' });
     if (!`${r.stdout}${r.stderr}`.includes('usage: appdyno'))

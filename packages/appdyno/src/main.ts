@@ -314,7 +314,7 @@ ${listOf(ops)}`,
 }
 
 async function main(): Promise<number> {
-  // a window's About says it: a viewer compiled on first use has no bundle to read it from
+  // a window's About says it: a viewer the package carries has no bundle to read it from
   process.env.APPDYNO_VERSION = SERVER_INFO.version;
   if (['version', '--version', '-v'].includes(command ?? '')) {
     console.log(SERVER_INFO.version);

@@ -124,3 +124,26 @@ describe("a release's disk image", () => {
     expect(build).toContain('const image = `${NAME}-${version}-arm64.dmg`;');
   });
 });
+
+describe("the package's own programs", () => {
+  it('are built after the package and before anything packs it, and Apple took them before anything is published', () => {
+    const steps = job('publish').split(/^ {6}(?=- )/m);
+    const at = (text: string) => {
+      const found = steps.flatMap((s, i) => (s.includes(text) ? [i] : []));
+      expect([text, found.length]).toEqual([text, 1]);
+      return must(found[0], text);
+    };
+    const order = [
+      'run: pnpm build',
+      'security import',
+      'build-helpers.mjs --release',
+      'build-mcpb.mjs',
+      'build-app.mjs --release',
+      'build-helpers.mjs --accepted',
+      'npm publish',
+    ].map(at);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    // a build of the package empties the folder they are in
+    expect(steps.filter((s) => s.includes('pnpm build'))).toHaveLength(1);
+  });
+});

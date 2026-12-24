@@ -5,6 +5,7 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  rmSync,
   writeFileSync,
 } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -12,7 +13,13 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { nativeBinary, type NativeBuild } from '../src/native.js';
+import {
+  CARRIED,
+  helpersCarried,
+  nativeBinary,
+  nativeId,
+  type NativeBuild,
+} from '../src/native.js';
 
 /**
  * xcrun with no compiler behind it. What it compiles with is the SDK of SDK_VERSION and the clang of CLANG, each asked
@@ -262,5 +269,48 @@ describe('a build of many sources', () => {
     expect(one).toBe(two);
     expect(readFileSync(one, 'utf8')).toBe(b.sources.map((s) => `// ${s}\n`).join(''));
     expect(kept()).toHaveLength(3);
+  });
+});
+
+describe('a program the package carries built', () => {
+  /** A package's folder of built programs, `parts` among them, said to be of the sources `id` names. */
+  const carried = (id: string) => {
+    const folder = join(dir, 'carried');
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(join(folder, 'parts'), 'built by the release');
+    writeFileSync(join(folder, CARRIED), JSON.stringify({ parts: id }));
+    return folder;
+  };
+
+  it('is run as it is, and nothing is compiled or asked of a compiler', async () => {
+    const b = build();
+    const folder = carried(await nativeId(b));
+    await expect(nativeBinary(b, folder)).resolves.toBe(join(folder, 'parts'));
+    expect(asked()).toEqual({ compiled: [], links: 0 });
+    expect(toolsAsked()).toBe(0);
+    expect(existsSync(join(dir, 'built'))).toBe(false);
+  });
+
+  it('of other sources, or gone, or of a list that does not read, leaves the build to this Mac', async () => {
+    const b = build();
+    const other = carried(await nativeId(b));
+    writeFileSync(b.sources[1] ?? '', '// one, changed\n');
+    const made = await nativeBinary(b, other);
+    expect(made.startsWith(join(dir, 'built'))).toBe(true);
+    const gone = carried(await nativeId(b));
+    rmSync(join(gone, 'parts'));
+    await expect(nativeBinary(b, gone)).resolves.toBe(made);
+    const broken = carried('');
+    writeFileSync(join(broken, CARRIED), '{');
+    await expect(nativeBinary(b, broken)).resolves.toBe(made);
+    await expect(nativeBinary(b, join(dir, 'no such folder'))).resolves.toBe(made);
+  });
+
+  it('or by the app leaves this Mac nothing to compile, which doctor asks no compiler for', () => {
+    vi.stubEnv('APPDYNO_HELPERS', undefined);
+    expect(helpersCarried(carried('any'))).toBe(true);
+    expect(helpersCarried(join(dir, 'no such folder'))).toBe(false);
+    vi.stubEnv('APPDYNO_HELPERS', '/Applications/Appdyno.app/Contents/Helpers');
+    expect(helpersCarried(join(dir, 'no such folder'))).toBe(true);
   });
 });

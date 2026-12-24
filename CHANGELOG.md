@@ -8,6 +8,7 @@
 
 - The Network window's search looks in the headers, the bodies and a socket's messages of a capture that runs, and says which part held the word. They could be searched only once the capture had stopped, which also ended its rules, so a trace ID or an error's code was found too late to repeat its request.
 - `#12` in that search is request 12 alone. It found 120 to 129 too.
+- The npm package and the desktop extension carry the window's program built, for Apple silicon and Intel. The first window waited 20 seconds or more for a compile, and needed Xcode or its Command Line Tools. They add about 2 MB.
 
 ### Fixed
 

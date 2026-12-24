@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { NODE_FLAGS, type Tree, type WireNode } from '@appdyno/protocol';
 import { hostMust } from './host.js';
-import { nativeBinary, nativeFile } from './native.js';
+import { nativeBinary, nativeFile, type NativeBuild } from './native.js';
 import { pause } from './call.js';
 import { run } from './run.js';
 import { stateDir } from './state.js';
@@ -47,14 +47,17 @@ export const PICTURE_TEXT = 'PictureText';
 
 const FLAGS = ['clang', '-fobjc-arc', '-framework', 'Foundation', '-framework', 'Vision'];
 
+/** What the scanner is built from, and how. */
+export const scannerBuild = (): NativeBuild => ({
+  name: 'TextScan',
+  sources: [nativeFile('mac', 'TextScan.m')],
+  flags: FLAGS,
+});
+
 /** The scanner, ready to run: Vision is the Mac's. */
 export const textScanner = async () => {
   hostMust('textscan');
-  return nativeBinary({
-    name: 'TextScan',
-    sources: [nativeFile('mac', 'TextScan.m')],
-    flags: FLAGS,
-  });
+  return nativeBinary(scannerBuild());
 };
 
 /** The fast level: no gate or person waits on a system service. The picture is a file for this user alone, and is gone after. */
