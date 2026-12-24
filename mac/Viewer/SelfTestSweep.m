@@ -54,14 +54,13 @@ static void look(NSWindow *window, NSString *surface) {
   [window displayIfNeeded];
   NSArray *held = MVSweepHold(window);
   MVPump(0.05);
-  NSView *top = window.contentView;
+  NSView *top = window.contentView, *frame = top.superview ?: top;
   NSArray<NSView *> *roots = shownIn(window);
   NSMutableArray<NSString *> *cut = [NSMutableArray array];
   for (NSView *root in roots) {
     // the toolbar's items stand in the window's frame, past its content
-    MVCutWords(root, root == top ? top : top.superview ?
-                                                       : top,
-               cut);
+    MVCutWords(root, root == top ? top : frame, cut);
+    MVSweepHints(root, cut);
     MVSweepUnheard(root, of(gUnnamed, surface));
     MVSweepTurning(root, surface, gTurning);
   }
@@ -361,8 +360,9 @@ static void sweepWindow(NSAppearanceName appearance, NSSize size) {
     if (MVSendsFrom(pane)) continue;
     [window showPane:pane];
     fill(window, pane);
-    // the Inspector opening fits the window to its device: the size asked comes after
-    [window.nsWindow setContentSize:size];
+    // the Inspector opening fits the window to its device: the size asked comes after, and the least it stays open in for
+    // one smaller, as no window of a person's own holds both at less
+    [window.nsWindow setContentSize:NSMakeSize(MAX(size.width, 700), size.height)];
     MVPump(0.05);
     look(window.nsWindow, [NSString stringWithFormat:@"window: pane %@", kPanes[pane]]);
   }

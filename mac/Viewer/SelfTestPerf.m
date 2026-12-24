@@ -361,12 +361,17 @@ static NSTextField *headingIn(NSView *view, NSString *words) {
 static void checkDashboardByResults(void) {
   NSWindow *window;
   MVPerfPane *pane = tallPane(&window);
+  NSView * (^opens)(void) = ^NSView * {
+    NSView *control = MVFindControl(pane, @"dashboard");
+    return control.isHiddenOrHasHiddenAncestor ? nil : control;
+  };
+  BOOL early = opens() != nil;
   [pane showMeasured:@{@"ok": @YES,
                        @"title": @"Cold launch",
                        @"value": @"412 ms",
                        @"detail": @"median of 6"}];
   [window layoutIfNeeded];
-  NSView *dashboard = MVFindControl(pane, @"dashboard"), *card = [pane valueForKey:@"_resultsCard"];
+  NSView *dashboard = opens(), *card = [pane valueForKey:@"_resultsCard"];
   NSTextField *heading = headingIn(pane, MVWord(@"Results"));
   NSRect at = [dashboard convertRect:dashboard.bounds toView:nil], words = [heading convertRect:heading.bounds toView:nil], results = [card convertRect:card.bounds toView:nil];
   NSRect page = [pane convertRect:pane.bounds toView:nil];
@@ -374,6 +379,7 @@ static void checkDashboardByResults(void) {
   BOOL over = NSMinY(at) >= NSMaxY(results) && NSMinY(page) + 200 < NSMinY(results);
   NSString *where = [NSString stringWithFormat:@"%@ beside %@ over %@ in %@", NSStringFromRect(at), NSStringFromRect(words), NSStringFromRect(results), NSStringFromRect(page)];
   MVCheck(@"performance: Open Dashboard stands on the line of Results, at its end, over the results and not at the pane's foot", dashboard && heading && beside && over && [((NSButton *)dashboard).title isEqual:MVWord(@"Open Dashboard")], where);
+  MVCheck(@"performance: with no result there is no Open Dashboard, which had nothing to open", !early && dashboard, nil);
 }
 
 void MVCheckPerfPane(void) {

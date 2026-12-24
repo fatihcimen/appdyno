@@ -22,12 +22,14 @@ static const double kPassCpuMs = 8;
   if ((self = [super initWithFrame:frame])) {
     _rows = [NSMutableDictionary dictionary];
     _queue = [NSMutableArray array];
-    _reading = MVPaneNote(@"Reading the device");
+    _reading = MVNewWait(MVStyleSub, MVInspectorWidth);
+    _reading.words = MVWord(@"Reading the device");
+    _readingRow = MVPaneOwnWidth(_reading);
     NSTextField *back = MVPaneNote(@"What you change here goes back when the device leaves this window.");
     NSSearchField *filter = [self makeFilter];
-    NSStackView *column = MVPlaceColumn(@[back, _reading, _none], 8);
+    NSStackView *column = MVPlaceColumn(@[back, _readingRow, _none], 8);
     [column setCustomSpacing:kHeadingGap afterView:back];
-    [column setCustomSpacing:kHeadingGap afterView:_reading];
+    [column setCustomSpacing:kHeadingGap afterView:_readingRow];
     _ordered = [MVConditionRow rowsFor:self];
     _certificate = [[MVCertificateRow alloc] initWithPane:self];
     // each heading with the rows it heads, on a card of their own as a grouped form's are
@@ -179,7 +181,7 @@ static const double kPassCpuMs = 8;
   [_certificate show:m];
   [self placeRows];
   // the whole read, or an answer that it could not be
-  if ([m[@"read"] boolValue] || m[@"ok"]) _reading.hidden = YES;
+  if ([m[@"read"] boolValue] || m[@"ok"]) _reading.hidden = _readingRow.hidden = YES;
   NSDictionary *said = [m[@"ok"] boolValue] && asked ? MVDeviceDone(asked, m, _ordered, before, [self changedNow]) : MVDeviceSpoken(m, _ordered);
   [_answer show:said];
   // a refusal with a change queued behind it stays in sight on its own row, as the band goes on to the next

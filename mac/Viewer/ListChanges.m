@@ -1,5 +1,5 @@
 // The same rows told again: only those that moved are moved and only those whose looks differ are drawn anew, as a
-// list of thirty devices told again as one started laid all thirty out again.
+// list of thirty devices told again as one started laid all thirty out again. And rows that open.
 #import "List.h"
 #import "Style.h"
 
@@ -93,6 +93,29 @@ NSString *MVRowLooks(MVRow *row) {
   [self redrawWhereDiffers:was];
   [NSAnimationContext endGrouping];
   return YES;
+}
+
+@end
+
+@implementation MVList (Opens)
+
+- (void)openRowsBy:(void (^)(MVRow *row))open {
+  _opens = [open copy];
+  _table.target = self;
+  _table.doubleAction = @selector(rowDoubled:);
+  __weak MVList *weak = self;
+  _table.onKey = ^BOOL(NSString *key) {
+    MVList *list = weak;
+    if (![key isEqual:@"open"] || !list.selected) return NO;
+    list->_opens(list.selected);
+    return YES;
+  };
+}
+
+- (void)rowDoubled:(id)sender {
+  NSInteger at = _table.clickedRow;
+  // a double click on a heading, or under the last row, opens nothing
+  if (at >= 0 && (NSUInteger)at < _rows.count && !_rows[(NSUInteger)at].header) _opens(_rows[(NSUInteger)at]);
 }
 
 @end

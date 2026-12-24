@@ -16,6 +16,7 @@ describe('a mirror paused while its window measures', () => {
     expect(viewer().of('status').at(-1)).toMatchObject({
       state: 'paused',
       title: 'Paused while measuring',
+      fix: 'The picture comes back when the measure ends.',
     });
     viewer().say('touch', { p: 0, x: 0.5, y: 0.5 });
     await flush();

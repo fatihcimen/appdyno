@@ -131,6 +131,9 @@ static NSString *restoredSaid(NSDictionary *m) {
   // a pull-down's first item is its face: the mark alone, as a toolbar's ⋯ is
   NSMenuItem *face = [_more.menu addItemWithTitle:@"" action:nil keyEquivalent:@""];
   face.image = [NSImage imageWithSystemSymbolName:@"ellipsis.circle" accessibilityDescription:nil];
+  ((NSPopUpButtonCell *)_more.cell).arrowPosition = NSPopUpNoArrow;
+  // with no arrow it is as tall as its mark alone: as tall as the standard's choice beside it
+  [_more.heightAnchor constraintEqualToConstant:24].active = YES;
   _more.identifier = @"auditMore";
   _more.accessibilityLabel = MVWord(@"More");
   _more.toolTip = MVWord(@"Checks with settings, and the baseline file");

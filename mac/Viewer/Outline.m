@@ -4,6 +4,7 @@
 #import "Outline.h"
 #import "Choices.h"
 #import "OutlineView.h"
+#import "Words.h"
 
 static const CGFloat kRowHigh = 22, kIndent = 12;
 
@@ -19,9 +20,10 @@ static const CGFloat kRowHigh = 22, kIndent = 12;
 @end
 
 /// A row that holds `words` whole, with all under it; else one with only those of its rows that hold them, or stand over
-/// one that does; nil where none does and it does not.
+/// one that does; nil where none does and it does not. `words` folded, and held as they are typed, in their order: a folder
+/// of `1 file` is not what `file 1` names.
 static MVOutlineRow *_Nullable holding(MVOutlineRow *row, NSString *words) {
-  if ([row.title localizedStandardContainsString:words] || [row.detail localizedStandardContainsString:words]) return row;
+  if ([MVFolded(row.title) containsString:words] || (row.detail && [MVFolded(row.detail) containsString:words])) return row;
   NSMutableArray<MVOutlineRow *> *kept = [NSMutableArray array];
   for (MVOutlineRow *child in row.children ?: @[]) {
     MVOutlineRow *found = holding(child, words);
@@ -144,9 +146,10 @@ static NSUInteger closedUnder(MVOutlineRow *row, NSSet<NSString *> *open, NSMuta
 /// The rows on its lines again: the filter's, all open, or all, open as a person left them; the one chosen chosen again.
 - (void)tell {
   NSMutableArray<MVOutlineRow *> *shown = [NSMutableArray array];
+  NSString *words = MVFolded(_filter ?: @"");
   if (_filter.length)
     for (MVOutlineRow *row in _rows) {
-      MVOutlineRow *found = holding(row, _filter);
+      MVOutlineRow *found = holding(row, words);
       if (found) [shown addObject:found];
     }
   _shownRows = _filter.length ? shown : _rows;

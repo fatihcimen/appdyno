@@ -14,13 +14,23 @@ static const double kBand = 28, kSmallBand = 24, kTrack = 0.09;
 
 @implementation MVSegmentButton
 
+/// VoiceOver meets a button's cell, never the button, and heard each section as a plain button with no name: the cell
+/// says what the button does.
+- (void)tellCell {
+  self.cell.accessibilityRole = self.accessibilityRole;
+  self.cell.accessibilityLabel = self.accessibilityLabel;
+  self.cell.accessibilityValue = self.accessibilityValue;
+}
+
 - (void)setChosen:(BOOL)chosen {
   _chosen = chosen;
+  [self tellCell];
   self.needsDisplay = YES;
 }
 
 - (void)setCount:(NSString *)count {
   _count = [count copy];
+  [self tellCell];
   [self invalidateIntrinsicContentSize];
   self.needsDisplay = YES;
 }

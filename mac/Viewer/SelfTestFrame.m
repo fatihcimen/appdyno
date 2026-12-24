@@ -130,6 +130,12 @@ static void checkHudWaits(void) {
   waits.since = [NSDate dateWithTimeIntervalSinceNow:-12];
   MVCheck(@"hud: past 3 s it says how long it has waited, and has no Stop, as hiding it is what stops it", [waits.elapsed isEqual:MVFormat(@"%@ s", @[@"12"])] && !waits.stop, waits.elapsed);
   [hud show:@{@"sample": @{@"at": @1, @"fps": @30}}];
+  [hud show:@{@"sample": @{@"at": @2, @"fps": @30, @"app": @"dev.app"},
+              @"noise": @[@"mirrored"]}];
+  [window.contentView layoutSubtreeIfNeeded];
+  NSTextField *noise = [hud valueForKey:@"_noise"];
+  BOOL whole = [noise.cell cellSizeForBounds:NSMakeRect(0, 0, NSWidth(noise.frame), 1000)].height <= NSHeight(noise.frame) + 1;
+  MVCheck(@"hud: under the numbers it says the mirror costs the device a little too, whole", [noise.stringValue isEqual:@"dev.app\nThe mirror is on, and costs the device a little too."] && whole, [NSString stringWithFormat:@"%@ in %@", noise.stringValue, NSStringFromRect(noise.frame)]);
   MVCheck(@"hud: its first reading takes the wait away, and its clock", waits.hiddenOrHasHiddenAncestor && !waits.ticking && [[hud shownFor:@"fps"] isEqual:@"30 fps"], [hud shownFor:@"fps"]);
   hud.hidden = YES;
   hud.hidden = NO;
@@ -141,7 +147,7 @@ static void checkMeasures(void) {
   MVPerfPane *pane = [[MVPerfPane alloc] initWithFrame:NSMakeRect(0, 0, 276, 600) target:NSNull.null];
   MVCheck(@"performance: a measure's control is the table's", MVFindControl(pane, @"measureLaunch") != nil && MVFindControl(pane, @"dashboard") != nil, nil);
   [pane show:@{@"sample": @{@"at": @1, @"memoryMb": @123, @"cpuPercent": @9.25, @"absent": @{@"fps": @"cannot count frames here"}}}];
-  MVCheck(@"performance: readings stand as the cards say them", [[pane shownFor:@"memoryMb"] isEqual:@"123 MB"] && [[pane shownFor:@"cpuPercent"] isEqual:@"9.2 %"], [pane shownFor:@"cpuPercent"]);
+  MVCheck(@"performance: readings stand as the cards say them", [[pane shownFor:@"memoryMb"] isEqual:@"123 MB"] && [[pane shownFor:@"cpuPercent"] isEqual:@"9.2%"], [pane shownFor:@"cpuPercent"]);
   MVCheck(@"performance: a reading a device cannot give is a dash", [[pane shownFor:@"fps"] isEqual:@"\u2013"], [pane shownFor:@"fps"]);
   [pane showMeasuring:@"round 1 of 3"];
   MVCheck(@"performance: no second measure over the first", [MVFoundAs(MVFindControl(pane, @"measureScroll"), pane) isEqual:@"waits"], MVFoundAs(MVFindControl(pane, @"measureScroll"), pane));

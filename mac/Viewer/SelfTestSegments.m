@@ -64,6 +64,16 @@ static void arrow(MVSegments *segments, unichar key) {
   [buttonsOf(segments)[(NSUInteger)segments.chosen] keyDown:event];
 }
 
+/// What VoiceOver hears of the sections: it meets a button's cell, never the button, by its role, its label and its value.
+static NSString *heard(MVSegments *segments) {
+  NSMutableArray<NSString *> *said = [NSMutableArray array];
+  for (id one in segments.accessibilityChildren) {
+    BOOL answers = [one respondsToSelector:@selector(accessibilityRole)] && [one respondsToSelector:@selector(accessibilityLabel)] && [one respondsToSelector:@selector(accessibilityValue)];
+    [said addObject:answers ? [NSString stringWithFormat:@"%@ “%@” %@", [one accessibilityRole], [one accessibilityLabel], [one accessibilityValue]] : @"nothing"];
+  }
+  return [said componentsJoinedByString:@", "];
+}
+
 void MVCheckSegments(void) {
   BOOL english = NO, turkish = NO;
   NSString *en = fitsLeast(NO, &english), *tr = fitsLeast(YES, &turkish);
@@ -74,6 +84,12 @@ void MVCheckSegments(void) {
   NSButton *plain = [NSButton buttonWithTitle:@"Plain" target:nil action:nil];
   plain.frame = NSMakeRect(0, 0, 80, 24);
   [window.contentView addSubview:plain];
+  [segments setCount:@"3" at:1];
+  segments.chosen = 1;
+  NSString *want = [NSString stringWithFormat:@"%1$@ “%2$@” 0, %1$@ “%3$@, 3” 1, %1$@ “%4$@” 0", NSAccessibilityRadioButtonRole, MVWord(@"Headers"), MVWord(@"Request"), MVWord(@"Response")];
+  MVCheck(@"segments: VoiceOver hears each as a radio button by its name and count, and whether it is chosen", [heard(segments) isEqual:want], heard(segments));
+  [segments setCount:nil at:1];
+  segments.chosen = 0;
   __block NSInteger chose = -1;
   segments.onChoose = ^(NSInteger at) {
     chose = at;

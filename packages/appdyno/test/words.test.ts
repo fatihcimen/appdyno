@@ -122,6 +122,9 @@ describe('the table of words', () => {
       n ? [n.title, n.fix] : [],
     );
     expect(said.filter((w) => w && !known(w))).toEqual([]);
+    // a phone to pair is paired in the app itself, by the button's own name, not by a command
+    expect(needShown('not-paired').fix).toContain('Pair for Wi-Fi');
+    expect(known('Pair for Wi-Fi')).toBeTruthy();
   });
 
   it('has every way the Flow pane says a step, why to look at one or at a whole recording, and why a replay failed', () => {

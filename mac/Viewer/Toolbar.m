@@ -8,6 +8,11 @@
 // wherever that room is less, narrow enough that what the capsule says while a measure runs folds no control away
 static const double kSymbolSize = 14, kButtonWide = 28, kTitleWidest = 150, kTitleNarrowest = 40, kTitleGap = 12;
 
+// over a device in a window of its own narrower than `kNarrow`, where a bar's items no longer all fit: where the title
+// starts, past the window's buttons; what the overflow's button, the Inspector's and Capture take; the room beside each
+// item; and the least a longer name stands at beside the state
+static const double kNarrow = 720, kTitleStarts = 101, kOverflowTakes = 48, kSwitchTakes = 52, kCaptureTakes = 108, kItemsApart = 8, kTitleKept = 96;
+
 /// The groups, in the order they stand, each by what it is for: the name a person's own set keeps it by.
 static NSArray<NSString *> *barGroups(void) {
   return @[@"pair", @"device", @"capture", @"view"];
@@ -83,6 +88,11 @@ static NSString *groupLabel(NSString *group) {
   /// What AppKit gives a button that shows only an image where none is set: a pixel of nothing.
   NSImage *_blank;
   BOOL _switchHidden;
+  /// What is recorded now, by the control that stops it.
+  NSMutableSet<NSString *> *_records;
+  /// The room over the device in a window of its own, and whether the Inspector stands open beside it.
+  double _over;
+  BOOL _beside;
 }
 
 - (instancetype)initWithGroups:(NSDictionary<NSString *, NSArray<NSString *> *> *)groups kind:(NSString *)kind target:(id)target action:(SEL)action {
@@ -95,6 +105,7 @@ static NSString *groupLabel(NSString *group) {
     _buttons = [NSMutableDictionary dictionary];
     _inks = [NSMutableDictionary dictionary];
     _painted = [NSMutableSet set];
+    _records = [NSMutableSet set];
     _capsule = [MVCapsule new];
     _capsule.target = target;
     _capsule.action = action;
@@ -243,9 +254,55 @@ static NSString *groupLabel(NSString *group) {
   [_lines sayRoom];
 }
 
+- (void)fitOver:(double)wide beside:(BOOL)inspector {
+  _over = wide;
+  _beside = inspector;
+  [self fitTitle];
+}
+
+- (double)nameNeeds {
+  return ceil(MAX(_name.intrinsicContentSize.width, _about.hidden ? 0 : _about.intrinsicContentSize.width));
+}
+
+/// What the name and the state share on a narrow window's bar, with what stops a recording where the state leaves it room.
+- (double)shared {
+  double room = _over - kTitleStarts - kOverflowTakes - (_beside ? 0 : kSwitchTakes), left = room - kCaptureTakes;
+  return !_beside && _records.count && _capsule.briefNeeds + kItemsApart <= left ? left : room;
+}
+
+/// Whether the name stays as long as the state does, or goes before it and before what stops a recording.
+- (void)keepName:(BOOL)keeps {
+  for (NSToolbarItem *item in _made.items)
+    if ([item.itemIdentifier isEqual:@"title"]) item.visibilityPriority = keeps ? NSToolbarItemVisibilityPriorityHigh : NSToolbarItemVisibilityPriorityHigh - 2;
+}
+
+/// In a window made narrow the bar let go of the state, and an agent driving or a recording was a ring of colour alone;
+/// beside an open Inspector it let go of the device's name, and two windows could not be told apart. Both stand whole, or
+/// the name at its least, or the state brief; if not, the state has the room, and beside an Inspector the name.
+- (void)fitNarrow {
+  double whole = MIN(self.nameNeeds, kTitleWidest), kept = MIN(whole, kTitleKept), says = _capsule.needs, brief = _capsule.briefNeeds, room = self.shared - 2 * kItemsApart;
+  double tries[][2] = {{whole, says}, {_capsule.calm ? whole : kept, _capsule.calm ? MVCapsuleLeast : says}, {whole, brief}, {kept, brief}};
+  double name = kept, state = 0;
+  for (size_t at = 0; at < sizeof tries / sizeof tries[0] && !state; at++) {
+    if (tries[at][0] + tries[at][1] > room) continue;
+    state = tries[at][1];
+    name = MIN(whole, room - state);
+  }
+  BOOL both = state > 0 || _beside;
+  _capsule.most = state ?: both ? room - name
+                                : room + kItemsApart;
+  [self keepName:both];
+  if (_titleWide.constant != MAX(kTitleNarrowest, name)) _titleWide.constant = MAX(kTitleNarrowest, name);
+}
+
 /// As wide as its words, up to the room the bar leaves before the capsule's widest, which stands in the bar's middle.
 - (void)fitTitle {
-  CGFloat needs = ceil(MAX(_name.intrinsicContentSize.width, _about.hidden ? 0 : _about.intrinsicContentSize.width));
+  if (_over && _over < kNarrow) return [self fitNarrow];
+  if (_over) {
+    _capsule.most = MVCapsuleWidest;
+    [self keepName:YES];
+  }
+  CGFloat needs = self.nameNeeds;
   // A short name fits at every width. Measuring the other toolbar items can
   // force a second layout while AppKit is moving them into the overflow menu.
   if (needs <= kTitleWidest) {
@@ -305,6 +362,30 @@ static NSString *groupLabel(NSString *group) {
   [_painted addObject:name];
 }
 
+/// How long Capture stays on a bar with too little room: while it holds what stops a recording, longer than any but the
+/// capsule, and the name where that keeps its place. In a narrow hub it makes room for the device controls and More together.
+- (NSToolbarItemVisibilityPriority)capturePriority {
+  if (_records.count) return NSToolbarItemVisibilityPriorityHigh - 1;
+  return [_kind isEqual:@"hub"] ? NSToolbarItemVisibilityPriorityLow : NSToolbarItemVisibilityPriorityStandard;
+}
+
+- (void)setRecording:(NSString *)name symbol:(NSString *)symbol says:(NSString *)stop on:(BOOL)on {
+  [self paint:name symbol:on ? symbol : MVControlSymbol(name) color:on ? MVRed() : MVInkColor()];
+  NSString *title = on ? MVWord(stop) : MVControlTitle(name);
+  _buttons[name].toolTip = title;
+  _buttons[name].accessibilityLabel = title;
+  if (on) [_records addObject:name];
+  else [_records removeObject:name];
+  for (NSToolbarItem *item in _made.items) {
+    if (![item.itemIdentifier isEqual:@"group.capture"]) continue;
+    item.visibilityPriority = self.capturePriority;
+    // the overflow's menu says what the button does now, too
+    for (NSToolbarItem *one in ((NSToolbarItemGroup *)item).subitems)
+      if ([one.itemIdentifier isEqual:name]) one.label = title;
+  }
+  [self fitTitle];
+}
+
 - (NSDictionary<NSString *, NSArray<NSString *> *> *)groups {
   return _groups;
 }
@@ -325,6 +406,7 @@ static NSString *groupLabel(NSString *group) {
   }
   for (NSString *name in _painted) [_inks[name] paint:MVControlSymbol(name) color:MVInkColor()];
   [_painted removeAllObjects];
+  for (NSString *name in _records.allObjects) [self setRecording:name symbol:MVControlSymbol(name) says:@"" on:NO];
   [self setName:@"" about:nil];
   [self standAsKept];
 }
@@ -344,8 +426,7 @@ static NSString *groupLabel(NSString *group) {
   for (NSString *control in names) [items addObject:[self itemNamed:control held:flag]];
   NSToolbarItemGroup *group = [[NSToolbarItemGroup alloc] initWithItemIdentifier:name];
   group.subitems = items;
-  // In a narrow hub, make room for the device controls and More together.
-  if ([_kind isEqual:@"hub"] && [name isEqual:@"group.capture"]) group.visibilityPriority = NSToolbarItemVisibilityPriorityLow;
+  if ([name isEqual:@"group.capture"]) group.visibilityPriority = self.capturePriority;
   group.label = groupLabel([name substringFromIndex:6]);
   group.paletteLabel = group.label;
   return group;

@@ -92,7 +92,7 @@ BOOL MVSendsFrom(NSInteger pane) {
   _panel.contentMaxSize = NSMakeSize(MVInspectorWidth, CGFLOAT_MAX);
   _root = [[MVSendRoot alloc] initWithFrame:NSMakeRect(0, 0, MVInspectorWidth, kTall)];
   _root.of = _inspector;
-  _segments = [[MVSegments alloc] initWithNames:@[@"sendLink", @"sendPush"] titles:@[@"Link", @"Push"] small:NO];
+  _segments = [[MVSegments alloc] initWithNames:@[@"sendLink", @"sendPush"] titles:@[@"Link", @"Push"] small:YES];
   __weak MVSendPanel *weak = self;
   _segments.onChoose = ^(NSInteger at) {
     [weak show:kSends[at] focus:NO];

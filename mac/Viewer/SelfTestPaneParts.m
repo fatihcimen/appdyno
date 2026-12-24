@@ -1,11 +1,13 @@
 // Parts the panes share, each checked by itself: an empty card as tall as its lines at the width it is given, and Copy
 // of a list's, an outline's and a grid's rows, by ⌘C as Edit › Copy routes it and by a row's own menu.
 #import "DataGrid.h"
+#import "DataPane.h"
 #import "Outline.h"
 #import "PaneHead.h"
 #import "Place.h"
 #import "RowCopy.h"
 #import "SelfTest.h"
+#import "WindowParts.h"
 #import "Words.h"
 
 /// A window never shown, its content `wide` points across, holding `view` from its top edge to edge.
@@ -119,7 +121,10 @@ static void checkCopyAfterMenu(void) {
   [NSApp sendAction:@selector(copy:) to:list from:menu.itemArray.firstObject];
   NSString *fromMenu = [MVPlaceBoard() stringForType:NSPasteboardTypeString] ?: @"";
   [NSNotificationCenter.defaultCenter postNotificationName:NSMenuDidEndTrackingNotification object:menu];
-  MVPump(0.05);
+  // AppKit forgets the row some 0.06 s after the menu is gone
+  MVPumpUntil(1, ^BOOL {
+    return table.clickedRow < 0;
+  });
   NSInteger after = table.clickedRow;
   [table selectRowIndexes:[NSIndexSet indexSetWithIndex:1] byExtendingSelection:NO];
   [window makeFirstResponder:table];
@@ -134,7 +139,107 @@ static void checkCopyAfterMenu(void) {
   MVCheck(@"copy: an outline copies its rows where its menu is the Copy made for it, and leaves Copy to a pane with its own menu", [own respondsToSelector:@selector(copy:)] && ![theirs respondsToSelector:@selector(copy:)], nil);
 }
 
+/// The field that narrows a pane's list is one part: it says Filter in each, in the panes' own quiet ink, where two said
+/// Search and the system's placeholder gave 3.64:1.
+static void checkFilters(void) {
+  MVWindow *window = [MVWindow new];
+  window.behind = YES;
+  NSArray *fields = @[@[window.inspector.logs, @"_search"], @[window.inspector.data, @"_search"], @[window.inspector.views, @"_search"], @[window.inspector.apps, @"_filter"], @[window.inspector.device, @"_filter"], @[window.inspector.activity, @"_search"]];
+  NSMutableArray<NSString *> *wrong = [NSMutableArray array];
+  for (NSArray *one in fields) {
+    NSSearchField *field = [one[0] valueForKey:one[1]];
+    NSAttributedString *says = field.placeholderAttributedString;
+    NSColor *ink = says.length ? [says attribute:NSForegroundColorAttributeName atIndex:0 effectiveRange:NULL] : nil;
+    if (![says.string isEqual:MVWord(@"Filter")] || !ink || ![MVColorParts(ink) isEqual:MVColorParts(MVQuietColor())] || !field.accessibilityLabel.length) [wrong addObject:[NSString stringWithFormat:@"%@: %@ in %@", [one[0] className], says.string ?: field.placeholderString, ink]];
+  }
+  MVCheck(@"panes: each filter says Filter in the panes' quiet ink, and has words of its own to VoiceOver", !wrong.count, [wrong componentsJoinedByString:@"; "]);
+  // what is as wide as its words starts where the column does, in the column that stretches the rest
+  NSView *box = [NSButton checkboxWithTitle:@"One" target:nil action:nil];
+  NSView *column = MVPaneStack(@[MVText(@"A line over it", MVStyleSub), MVPaneOwnWidth(box)], 6);
+  NSWindow *holder = holding(column, 300);
+  NSRect at = [box convertRect:box.bounds toView:column];
+  MVCheck(@"panes: a check box or a wait in a column starts at its leading edge, as wide as its words", NSMinX(at) < 3 && NSWidth(at) < 100, NSStringFromRect(at));
+  [holder close];
+  // the rows stand apart by lines, and none is drawn where no row is
+  MVDataGrid *grid = [[MVDataGrid alloc] initWithFrame:NSMakeRect(0, 0, 200, 200)];
+  [grid showColumns:@[@"id"] rows:@[@[@"1"], @[@"2"]]];
+  [grid layoutSubtreeIfNeeded];
+  NSTableView *table = grid.tableView;
+  [table setFrameSize:NSMakeSize(200, 160)];
+  // each row draws its own lines, and this the lines of the room no row takes
+  NSBitmapImageRep *drawn = [table bitmapImageRepForCachingDisplayInRect:table.bounds];
+  [NSGraphicsContext saveGraphicsState];
+  NSGraphicsContext.currentContext = [NSGraphicsContext graphicsContextWithBitmapImageRep:drawn];
+  [table drawGridInClipRect:table.bounds];
+  [NSGraphicsContext restoreGraphicsState];
+  CGFloat under = 0;
+  for (NSInteger x = 0; x < drawn.pixelsWide; x++)
+    for (NSInteger y = 0; y < drawn.pixelsHigh; y++) under = MAX(under, [drawn colorAtX:x y:y].alphaComponent);
+  BOOL lined = table.gridStyleMask & NSTableViewSolidHorizontalGridLineMask;
+  MVCheck(@"data: the grid parts its rows by lines, and draws no line and no stripe in the empty room under the last", !table.usesAlternatingRowBackgroundColors && lined && under == 0, [NSString stringWithFormat:@"lined %d, %.2f under", lined, under]);
+}
+
+/// How bright a colour is, as WCAG weighs it for contrast.
+static double brightness(NSColor *color) {
+  NSColor *plain = [color colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
+  double parts[3] = {plain.redComponent, plain.greenComponent, plain.blueComponent}, all = 0, weights[3] = {0.2126, 0.7152, 0.0722};
+  for (int i = 0; i < 3; i++) all += weights[i] * (parts[i] <= 0.04045 ? parts[i] / 12.92 : pow((parts[i] + 0.055) / 1.055, 2.4));
+  return all;
+}
+
+/// What holds a log, a crash report, a file or a view's lines stands on a ground of its own: on a card's film over the
+/// window's glows a failed line read at 3.6:1 in the dark look.
+static void checkReadGround(void) {
+  NSView *card = nil;
+  (void)MVReadText(@"selfTestRead", @"The app's log", &card);
+  NSMutableArray<NSString *> *faint = [NSMutableArray array];
+  for (NSAppearanceName name in @[NSAppearanceNameAqua, NSAppearanceNameDarkAqua]) {
+    card.appearance = [NSAppearance appearanceNamed:name];
+    [card.effectiveAppearance performAsCurrentDrawingAppearance:^{
+      [card updateLayer];
+      NSColor *ground = [NSColor colorWithCGColor:card.layer.backgroundColor];
+      if (ground.alphaComponent < 1) [faint addObject:[NSString stringWithFormat:@"%@: what is behind shows through, %.2f solid", name, ground.alphaComponent]];
+      NSDictionary<NSString *, NSColor *> *inks = @{@"error": MVRed(), @"warning": MVOrange(), @"time": MVQuietColor(), @"words": MVInkColor()};
+      for (NSString *ink in inks) {
+        double a = brightness(inks[ink]), b = brightness(ground), ratio = (MAX(a, b) + 0.05) / (MIN(a, b) + 0.05);
+        if (ratio < 4.5) [faint addObject:[NSString stringWithFormat:@"%@: %@ %.2f:1", name, ink, ratio]];
+      }
+    }];
+  }
+  MVCheck(@"read card: a log or a file stands on a solid ground, each of its inks at 4.5:1 or more in either look", !faint.count, [faint componentsJoinedByString:@"; "]);
+}
+
+/// Logs and Data offer their sections as every other pane does, in one band 24 points high, each section by its name and
+/// its words whole: they stood as two and three buttons of their own.
+static void checkSections(void) {
+  NSMutableArray<NSString *> *wrong = [NSMutableArray array];
+  for (NSNumber *turkish in @[@NO, @YES]) {
+    MVTestTurkish(turkish.boolValue);
+    for (NSNumber *wide in @[@288, @272]) {
+      NSRect frame = NSMakeRect(0, 0, wide.doubleValue, 700);
+      NSDictionary<NSString *, NSView *> *panes = @{@"logShowLog logShowCrashes": [[MVLogPane alloc] initWithFrame:frame], @"dataShow_files dataShow_prefs dataShow_sql": [[MVDataPane alloc] initWithFrame:frame]};
+      for (NSString *names in panes) {
+        [panes[names] layoutSubtreeIfNeeded];
+        NSView *band = nil;
+        for (NSString *name in [names componentsSeparatedByString:@" "]) {
+          NSButton *section = MVFindControl(panes[names], name);
+          NSView *over = section;
+          while (over && ![over isKindOfClass:MVSegments.class]) over = over.superview;
+          if (!over || (band && over != band) || NSHeight(over.frame) != 24) [wrong addObject:[NSString stringWithFormat:@"%@ in no band with the rest", name]];
+          else if (NSWidth(section.frame) < section.intrinsicContentSize.width - 1) [wrong addObject:[NSString stringWithFormat:@"%@ %.0f of %.0f at %@", section.title, NSWidth(section.frame), section.intrinsicContentSize.width, wide]];
+          band = over;
+        }
+      }
+    }
+  }
+  MVTestTurkish(NO);
+  MVCheck(@"sections: Logs and Data offer theirs in one band, as the other panes do, each by its name and whole in either language", !wrong.count, [wrong componentsJoinedByString:@"; "]);
+}
+
 void MVCheckPaneParts(void) {
+  checkReadGround();
+  checkSections();
+  checkFilters();
   checkEmptyCard();
   checkCopy();
   checkCopyAfterMenu();

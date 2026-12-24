@@ -31,6 +31,13 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)refreshNow;
 @end
 
+/// The field that narrows what a pane lists: its word Filter in the panes' own quiet ink, where the system's placeholder is
+/// too faint to read, and `label` what it narrows, to VoiceOver.
+NSSearchField *MVPaneFilter(NSString *name, NSString *label, id target, SEL action);
+/// Two parts of a pane, one over the other, 8 points apart with no rule between: a drag there gives one the other's room.
+@interface MVRoomSplit : NSSplitView
+@end
+
 /// The first words a view holds, as the one line of an empty card, which a pane says anew as what it shows changes.
 NSTextField *_Nullable MVFirstWords(NSView *view);
 /// The room a column has to spare, taken only where nothing else in it takes it: a pane's foot stays at its foot.

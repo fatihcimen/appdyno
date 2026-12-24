@@ -236,6 +236,8 @@ NSStackView *MVPaneFill(NSView *pane, NSArray<NSView *> *views, CGFloat spacing)
 NSScrollView *MVPaneScroll(NSView *column);
 /// Buttons side by side, each as wide as the next, across the pane.
 NSStackView *MVPaneRow(NSArray<NSView *> *views);
+/// A row for a check box or a wait in a column, which stretches what it holds: as wide as its words, from the leading edge.
+NSStackView *MVPaneOwnWidth(NSView *view);
 /// Tells the parent that a pane, by its name, reads the device or has stopped, at a level where it has one.
 void MVPaneWatch(NSView<MVAsks> *pane, NSString *name, BOOL on, NSString *_Nullable level);
 

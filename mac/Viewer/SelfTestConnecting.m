@@ -41,9 +41,9 @@ static void checkCard(void) {
   NSString *long_ = [NSString stringWithFormat:@"(spins)\n%@\n%@\n[%@]", MVWord(@"Connecting"), MVWord(@"This is taking longer than usual."), MVWord(@"Try Again")];
   MVCheck(@"connecting: one that takes long says so, still under way, and offers to try again", [slow isEqual:long_], slow);
   // another try is the same wait: what it offered stays, and the try's own words stand with it
-  [window setStatus:@{@"state": @"reconnecting", @"title": @"Reconnecting", @"fix": @"try 2"}];
+  [window setStatus:@{@"state": @"reconnecting", @"title": @"Reconnecting", @"fix": @"Try 2"}];
   NSString *again = cardOf(window);
-  MVCheck(@"connecting: a try after it keeps the way out", [again containsString:MVWord(@"Reconnecting")] && [again containsString:MVWord(@"try 2")] && [again containsString:@"["], again);
+  MVCheck(@"connecting: a try after it keeps the way out", [again containsString:MVWord(@"Reconnecting")] && [again containsString:MVWord(@"Try 2")] && [again containsString:@"["], again);
   __block NSDictionary *sent;
   MVTapEmits(^(NSDictionary *message) { sent = message; });
   [(NSButton *)MVViewNamed(window.nsWindow.contentView.superview, @"tryAgain") performClick:nil];
@@ -89,7 +89,9 @@ static void checkNarrow(void) {
   [window setPicture:CGSizeMake(1344, 2992)];
   [window.nsWindow setContentSize:NSMakeSize(380, 420)];
   MVPump(0.1);
-  [window showPane:MVPaneDevice];
+  // opened as nothing opens it in use: a pane asked for makes the window room for both
+  [window openInspector:YES];
+  [window.inspector showPane:MVPaneDevice];
   MVPumpUntil(3, ^BOOL {
     return MVViewNamed(window.nsWindow.contentView.superview, @"tryAgain") != nil;
   });
@@ -112,6 +114,30 @@ static void checkNarrow(void) {
   MVCheck(@"connecting: with the room back its words are", [wide containsString:MVWord(@"This is taking longer than usual.")] && [wide containsString:[NSString stringWithFormat:@"[%@]", MVWord(@"Try Again")]], wide);
   [window.nsWindow orderOut:nil];
   MVTestSlowConnect(0);
+}
+
+/// A pane asked for by a key, a measure or a flow, in a window a person made narrow: the window grows and the device keeps
+/// its size, where it was crushed to 13 points. A window with room for both stays as it is, and nothing is kept of it.
+static void checkPaneWidens(void) {
+  MVWindow *window = windowOf(@{@"state": @"live"});
+  [window setPicture:CGSizeMake(1344, 2992)];
+  [window.nsWindow setContentSize:NSMakeSize(380, 420)];
+  [window windowDidEndLiveResize:[NSNotification notificationWithName:NSWindowDidEndLiveResizeNotification object:window.nsWindow]];
+  MVPump(0.1);
+  double device = NSWidth(window.deviceInWindow);
+  [window showPane:MVPaneDevice];
+  MVPump(0.2);
+  NSRect after = window.deviceInWindow;
+  MVCheck(@"inspector: a pane asked for in a narrow window widens it, and the device keeps its size beside the pane", window.inspecting && device > 100 && fabs(NSWidth(after) - device) <= 2 && NSMaxX(after) <= NSMinX(window.inspectorInWindow), [NSString stringWithFormat:@"device %.0f then %@, window %.0f", device, NSStringFromRect(after), NSWidth(window.nsWindow.frame)]);
+  [window openInspector:NO];
+  [window.nsWindow setContentSize:NSMakeSize(1240, 820)];
+  [window windowDidEndLiveResize:[NSNotification notificationWithName:NSWindowDidEndLiveResizeNotification object:window.nsWindow]];
+  MVPump(0.1);
+  [window showPane:MVPaneLogs];
+  MVPump(0.2);
+  NSSize now = window.nsWindow.contentView.frame.size;
+  MVCheck(@"inspector: and a window with room for both keeps the size a person gave it", window.inspecting && NSEqualSizes(now, NSMakeSize(1240, 820)), NSStringFromSize(now));
+  [window.nsWindow orderOut:nil];
 }
 
 static void checkHead(void) {
@@ -141,5 +167,6 @@ void MVCheckConnecting(void) {
     checkNarrow();
   }
   MVTestTurkish(NO);
+  checkPaneWidens();
   checkHead();
 }

@@ -34,15 +34,18 @@ NSTextView *MVReadText(NSString *name, NSString *label, NSView *_Nullable *_Nonn
   text.textContainerInset = NSMakeSize(kTextInset, kTextInset);
   scroll.drawsBackground = NO;
   scroll.autohidesScrollers = YES;
-  *card = MVCardInset(scroll, 2, 2);
+  MVCardView *plate = (MVCardView *)MVCardInset(scroll, 2, 2);
+  plate.solid = YES;
+  *card = plate;
   return text;
 }
 
-/// The next place past `from` that holds `sought`, in any case and by the Mac's language, as a search field reads what
-/// is typed in it; none where nothing is sought.
+/// The next place past `from` that holds `sought`, in any case; none where nothing is sought. By no language: by Turkish's
+/// rules a capital I is a dotless one's, and `info` missed `INFO`. And with its marks, where a list's search leaves them
+/// aside: a text folded can be shorter than it was, and the place found would not be the place in the line.
 static NSRange nextFound(NSString *s, NSString *sought, NSUInteger from) {
   if (!sought.length || from >= s.length) return NSMakeRange(NSNotFound, 0);
-  return [s rangeOfString:sought options:NSCaseInsensitiveSearch range:NSMakeRange(from, s.length - from) locale:NSLocale.currentLocale];
+  return [s rangeOfString:sought options:NSCaseInsensitiveSearch range:NSMakeRange(from, s.length - from) locale:nil];
 }
 
 /// Each place a line's words hold what is searched, marked as a Mac's Find marks it: dark letters on its yellow.
@@ -58,7 +61,7 @@ NSUInteger MVFoundIn(NSString *text, NSString *sought) {
   return count;
 }
 
-NSString *_Nonnull const MVLogLevels[MVLogLevelCount][3] = {{@"verbose", @"Verbose", @"V"}, {@"debug", @"Debug", @"D"}, {@"info", @"Info", @"I"}, {@"warn", @"Warnings", @"W"}, {@"error", @"Errors", @"E"}};
+NSString *_Nonnull const MVLogLevels[MVLogLevelCount][3] = {{@"verbose", @"Everything", @"V"}, {@"debug", @"Debug and above", @"D"}, {@"info", @"Info and above", @"I"}, {@"warn", @"Warnings and errors", @"W"}, {@"error", @"Errors only", @"E"}};
 
 @implementation MVLogLook
 

@@ -67,9 +67,9 @@ NSString *MVDesignIn(NSPasteboard *board) {
 
 - (instancetype)initWithFrame:(NSRect)frame {
   if ((self = [super initWithFrame:frame])) {
-    _head = [[MVPaneHead alloc] initSaying:@"Compare the screen with a design's frame" refresh:@"designAgain" target:self action:@selector(again:)];
+    _head = [[MVPaneHead alloc] initSaying:@"Paste a Figma link here, or drop it on the device." refresh:@"designAgain" target:self action:@selector(again:)];
     _head.refresh.toolTip = MVWord(@"Compares the screen shown with the same frame again");
-    _field = MVSendField(@"designFrame", @"Paste a Figma frame link, or drop a frame file", @"Figma frame link or frame file", self, @selector(compareTyped:));
+    _field = MVSendField(@"designFrame", @"Figma frame link or frame file", @"Figma frame link or frame file", self, @selector(compareTyped:));
     _field.delegate = self;
     _choose = [MVSymbolButton buttonNamed:@"designChoose" symbol:@"folder" size:14 label:@"Choose a Frame File…" target:self action:@selector(chooseFile:)];
     _choose.toolTip = MVWord(@"Chooses a frame's file: Figma's JSON or XML, or appdyno's own JSON");

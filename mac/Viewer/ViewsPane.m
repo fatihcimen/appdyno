@@ -137,15 +137,9 @@ static void least(NSView *view, CGFloat high, CGFloat floor) {
 /// The picture over the outline and its search: a drag between them gives one the other's room, the picture keeping its
 /// height as the pane grows, the outline taking what it gains.
 - (NSSplitView *)splitOf:(NSView *)picture {
-  _search = [NSSearchField new];
-  _search.identifier = @"viewsSearch";
-  _search.placeholderString = MVWord(@"Filter");
-  _search.accessibilityLabel = MVWord(@"Filter");
-  _search.target = self;
-  _search.action = @selector(searched:);
-  _split = [NSSplitView new];
+  _search = MVPaneFilter(@"viewsSearch", @"Filter", self, @selector(searched:));
+  _split = [MVRoomSplit new];
   _split.vertical = NO;
-  _split.dividerStyle = NSSplitViewDividerStyleThin;
   _split.identifier = @"viewsSplit";
   [_split addArrangedSubview:picture];
   [_split addArrangedSubview:MVPaneStack(@[_search, _tree], 6)];
@@ -274,8 +268,8 @@ static void least(NSView *view, CGFloat high, CGFloat floor) {
   NSString *count = @(MVViewsShown(_views).count).stringValue;
   [self tellRows:rows];
   NSString *framework = [m[@"framework"] isKindOfClass:NSString.class] ? m[@"framework"] : nil;
-  NSString *drawn = framework ? MVFormat(@"%@ views drawn, most by %@", @[count, framework]) : MVFormat(@"%@ views drawn", @[count]);
-  if (_widgets.count) drawn = MVFormat(@"%@; %@ Flutter widgets of the app's own", @[drawn, @(_widgets.count).stringValue]);
+  NSString *drawn = framework ? MVFormat(@"%@ views. Most are drawn by %@.", @[count, MVWord(framework)]) : MVFormat(@"%@ views drawn", @[count]);
+  if (_widgets.count) drawn = [@[drawn, MVFormat(@"%@ Flutter widgets are the app's own.", @[@(_widgets.count).stringValue])] componentsJoinedByString:framework ? @" " : @". "];
   // why none were read, whole, under a line that says what the pane shows once they are
   [_head say:ok ? drawn : MVWord(@"Shows the app's views once they are read")];
   if (ok) [_head clear];

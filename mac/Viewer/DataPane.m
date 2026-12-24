@@ -47,14 +47,14 @@ static NSLayoutConstraint *floorOf(NSView *view) {
     // for finds what the read the screen brings does not
     _lasting = MVWord(@"Shows the app's data once it is read");
     _head = [[MVPaneHead alloc] initSaying:_lasting refresh:@"dataRead" target:self action:@selector(refresh:)];
-    NSMutableArray *sections = [NSMutableArray array];
-    NSString *titles[] = {@"Files", @"Preferences", @"Databases"};
-    for (NSInteger i = 0; i < 3; i++) {
-      MVAccentButton *section = (MVAccentButton *)MVPlaceButton(titles[i], [@"dataShow_" stringByAppendingString:kParts[i]], self, @selector(sectionChosen:));
-      section.tag = i;
-      [sections addObject:section];
-    }
-    _sections = sections;
+    NSMutableArray<NSString *> *names = [NSMutableArray array];
+    for (NSInteger i = 0; i < 3; i++) [names addObject:[@"dataShow_" stringByAppendingString:kParts[i]]];
+    _sections = [[MVSegments alloc] initWithNames:names titles:@[@"Files", @"Preferences", @"Databases"] small:YES];
+    _sections.accessibilityLabel = MVWord(@"Data");
+    __weak MVDataPane *weak = self;
+    _sections.onChoose = ^(NSInteger at) {
+      [weak choosePart:at];
+    };
     [self makeTree];
     NSView *card;
     _text = MVReadText(@"dataPreview", @"What the file holds", &card);
@@ -80,25 +80,7 @@ static NSLayoutConstraint *floorOf(NSView *view) {
     _picture.hidden = YES;
     _query = MVSendField(@"dataQuery", @"SELECT …", @"A query of the database chosen", self, @selector(queried:));
     // Show Real Values stands under what it reveals, the values the card and the list show
-    NSStackView *sectionRow = MVPaneRow(_sections);
-    _sectionRow = sectionRow;
-    // as wide as each other where the pane has the room, and where it has not each as wide as its words, 4 points apart:
-    // three as wide as Turkish's "Veritabanları", and as its own widths 6 apart, held the Inspector at 321 points, past its
-    // 320. Under a fitting size's own priority, so that the pane's least width is its words'
-    sectionRow.distribution = NSStackViewDistributionFill;
-    sectionRow.spacing = 4;
-    // one radio group to VoiceOver, each part a radio button by its name that says whether it is chosen, set on the cell:
-    // VoiceOver meets a button's cell, never the button, and heard the three as plain buttons, none of them chosen
-    sectionRow.accessibilityElement = YES;
-    sectionRow.accessibilityRole = NSAccessibilityRadioGroupRole;
-    sectionRow.accessibilityLabel = MVWord(@"Data");
-    for (NSButton *section in _sections) section.cell.accessibilityRole = NSAccessibilityRadioButtonRole;
-    for (NSUInteger i = 1; i < _sections.count; i++) {
-      NSLayoutConstraint *alike = [_sections[i].widthAnchor constraintEqualToAnchor:_sections[0].widthAnchor];
-      alike.priority = NSLayoutPriorityFittingSizeCompression - 1;
-      alike.active = YES;
-    }
-    MVPaneFill(self, @[_head, [self containerChoice], _sectionRow, _search, _tree, _query, _card, _picture, [self gridPart], [self realBox], [self fileButtons], [self editRow]], 8);
+    MVPaneFill(self, @[_head, [self containerChoice], _sections, _search, _tree, _query, _card, _picture, [self gridPart], [self realBox], [self fileButtons], [self editRow]], 8);
     // the list gives way first, as it is the one that takes what room the pane has
     giving(_tree, NSLayoutRelationGreaterThanOrEqual, kListHigh, NSLayoutPriorityDragThatCannotResizeWindow + 4);
     for (NSView *preview in @[_card, _picture, _grid]) giving(preview, NSLayoutRelationEqual, kPreviewHigh, NSLayoutPriorityDragThatCannotResizeWindow + 5);
@@ -136,12 +118,7 @@ static NSLayoutConstraint *floorOf(NSView *view) {
 
 /// The outline of the part shown, the search that filters it over it, and what it says where the search keeps no row.
 - (void)makeTree {
-  _search = [NSSearchField new];
-  _search.identifier = @"dataSearch";
-  _search.placeholderString = MVWord(@"Filter");
-  _search.accessibilityLabel = MVWord(@"Filter");
-  _search.target = self;
-  _search.action = @selector(searched:);
+  _search = MVPaneFilter(@"dataSearch", @"Filter", self, @selector(searched:));
   _tree = [MVOutline new];
   _tree.accessibilityLabel = MVWord(@"The app's data");
   _tree.outlineView.menu = MVCopyMenu(_tree);
@@ -160,16 +137,21 @@ static NSLayoutConstraint *floorOf(NSView *view) {
   _noMatch.translatesAutoresizingMaskIntoConstraints = NO;
 }
 
-/// Push and Pull side by side at the pane's foot, Pull, its primary act, trailing; Reveal in Finder over them where the
+/// Add File and Save side by side at the pane's foot, Save, its primary act, trailing; Reveal in Finder over them where the
 /// container is on this Mac: three in a row would cut their words in Turkish.
 - (NSView *)fileButtons {
   _reveal = MVPlaceButton(@"Reveal in Finder", @"dataReveal", self, @selector(reveal:));
-  _pull = MVPlaceButton(@"Pull All Data", @"dataPull", self, @selector(pull:));
-  _push = MVPlaceButton(@"Push a File…", @"dataPush", self, @selector(push:));
-  // a long name is cut in its middle, its ends being what tells one file from another
+  _pull = MVPlaceButton(@"Save All to Desktop", @"dataPull", self, @selector(pull:));
+  _push = MVPlaceButton(@"Add File…", @"dataPush", self, @selector(push:));
+  // a long name is cut in its middle, its ends being what tells one file from another, and widens no Inspector for it
   _pull.lineBreakMode = NSLineBreakByTruncatingMiddle;
+  [_pull setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
   [self nameTargets];
-  _fileButtons = MVPaneStack(@[_reveal, MVPaneRow(@[_push, _pull])], 8);
+  // Save has the room Add File's words leave: at half the row each, its Turkish words made the Inspector wider
+  NSStackView *row = MVPaneRow(@[_push, _pull]);
+  row.distribution = NSStackViewDistributionFill;
+  [_push setContentHuggingPriority:NSLayoutPriorityRequired forOrientation:NSLayoutConstraintOrientationHorizontal];
+  _fileButtons = MVPaneStack(@[_reveal, row], 8);
   return _fileButtons;
 }
 
@@ -222,10 +204,6 @@ static NSLayoutConstraint *floorOf(NSView *view) {
   [self ask];
 }
 
-- (void)sectionChosen:(NSButton *)sender {
-  [self choosePart:sender.tag];
-}
-
 - (void)choosePart:(MVDataPart)part {
   [self showPart:part];
   if (!_told[part]) [self ask];
@@ -235,18 +213,14 @@ static NSLayoutConstraint *floorOf(NSView *view) {
 /// is what a person can do; its parts, the card and the buttons go, and come back for an app it reads.
 - (void)shut:(BOOL)shut {
   _shut = shut;
-  for (NSView *view in @[_sectionRow, _search, _tree, _card, _realBox]) view.hidden = shut;
+  for (NSView *view in @[_sections, _search, _tree, _card, _realBox]) view.hidden = shut;
   if (!shut) return [self showPart:_part];
   _noMatch.hidden = _query.hidden = _picture.hidden = _gridPart.hidden = _fileButtons.hidden = _editRow.hidden = _containers.hidden = YES;
 }
 
 - (void)showPart:(MVDataPart)part {
   _part = part;
-  for (MVAccentButton *section in _sections) {
-    BOOL chosen = section.tag == part;
-    section.hue = chosen ? MVAccent() : nil;
-    section.cell.accessibilityValue = @(chosen);
-  }
+  _sections.chosen = part;
   _fileButtons.hidden = part != MVDataFiles;
   _reveal.hidden = ![_told[MVDataFiles][@"reveal"] boolValue];
   _query.hidden = part != MVDataSql;
@@ -302,7 +276,7 @@ static NSLayoutConstraint *floorOf(NSView *view) {
   return [_chosen hasPrefix:@"f:"] && [self isFolder:[_chosen substringFromIndex:2]];
 }
 
-/// A row a person chose, by a click or an arrow key; none leaves Pull and Push to the whole data.
+/// A row a person chose, by a click or an arrow key; none leaves Save and Add File to the whole data.
 - (void)selected:(nullable MVOutlineRow *)row {
   if (row) return [self chose:row.key];
   _chosen = nil;
@@ -319,7 +293,7 @@ static NSLayoutConstraint *floorOf(NSView *view) {
 - (void)nameTargets {
   NSString *path = [_chosen hasPrefix:@"f:"] ? [_chosen substringFromIndex:2] : nil;
   NSString *folder = self.chosenFolder;
-  _pull.title = path.length ? MVFormat(@"Pull “%@”", @[path.lastPathComponent]) : MVWord(@"Pull All Data");
+  _pull.title = path.length ? MVFormat(@"Save “%@”", @[path.lastPathComponent]) : MVWord(@"Save All to Desktop");
   _pull.toolTip = path.length ? MVFormat(@"Copies %@ to a new folder on the Desktop", @[path]) : MVWord(@"Copies all the app's data to a new folder on the Desktop");
   _push.toolTip = folder.length ? MVFormat(@"Puts a file of this Mac in %@", @[folder]) : MVWord(@"Puts a file of this Mac in the top folder of the app's data");
 }
@@ -329,8 +303,8 @@ static NSLayoutConstraint *floorOf(NSView *view) {
   [self chose:key];
 }
 
-/// What a row chosen does: a file shows, a table shows its rows, a key is to edit; a folder or a database is what Pull,
-/// Push and a query act on, and opens as its triangle or a double-click opens it.
+/// What a row chosen does: a file shows, a table shows its rows, a key is to edit; a folder or a database is what Save,
+/// Add File and a query act on, and opens as its triangle or a double-click opens it.
 - (void)chose:(NSString *)key {
   NSString *what = key.length > 2 ? [key substringFromIndex:2] : @"";
   _chosen = key;

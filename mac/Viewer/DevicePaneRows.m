@@ -3,6 +3,7 @@
 // why, where it had no row at all.
 #import "DevicePane.h"
 #import "FoldButton.h"
+#import "PaneHead.h"
 #import "Place.h"
 #import "Words.h"
 
@@ -31,15 +32,26 @@ static void addSection(NSStackView *column, NSView *heading, NSView *card) {
   [column setCustomSpacing:6 afterView:heading];
 }
 
+@implementation MVFixedChoice
+- (NSSize)intrinsicContentSize {
+  static double high;
+  if (!high) high = super.intrinsicContentSize.height;
+  return NSMakeSize(NSViewNoIntrinsicMetric, high);
+}
+@end
+
+@implementation MVSizedSwitch
+- (NSSize)intrinsicContentSize {
+  static NSSize size;
+  if (!size.width) size = super.intrinsicContentSize;
+  return size;
+}
+@end
+
 @implementation MVDevicePane (Rows)
 
 - (NSSearchField *)makeFilter {
-  _filter = [NSSearchField new];
-  _filter.identifier = @"deviceFilter";
-  _filter.placeholderString = MVWord(@"Filter");
-  _filter.accessibilityLabel = MVWord(@"Filter settings");
-  _filter.target = self;
-  _filter.action = @selector(filtered:);
+  _filter = MVPaneFilter(@"deviceFilter", @"Filter settings", self, @selector(filtered:));
   _none = MVPaneNote(@"");
   _none.hidden = YES;
   return _filter;
@@ -93,10 +105,10 @@ static void addSection(NSStackView *column, NSView *heading, NSView *card) {
 - (void)place:(NSDictionary *)section {
   NSString *words = _filter.stringValue;
   NSTextField *heading = section[@"heading"];
-  BOOL whole = !words.length || [heading.stringValue localizedStandardContainsString:words], any = NO;
+  BOOL whole = !words.length || MVHoldsWords(heading.stringValue, words), any = NO;
   NSMutableArray<NSView *> *views = [NSMutableArray array];
   for (id part in section[@"parts"]) {
-    BOOL kept = whole || [titleOf(part) localizedStandardContainsString:words], came = [_arrived containsObject:part];
+    BOOL kept = whole || MVHoldsWords(titleOf(part), words), came = [_arrived containsObject:part];
     // a row of another platform's stands hidden, and holds up its section no more than one the device has none of
     any = any || (kept && !gone(part) && !(came && viewOf(part).hidden));
     if (kept && came) [views addObject:viewOf(part)];
@@ -134,7 +146,7 @@ static void addSection(NSStackView *column, NSView *heading, NSView *card) {
   NSString *words = _filter.stringValue;
   NSMutableArray<NSString *> *lines = [NSMutableArray array];
   for (MVConditionRow *row in _ordered)
-    if (gone(row) && (!words.length || [row.title localizedStandardContainsString:words])) [lines addObjectsFromArray:@[row.title, MVSentence([row.said[@"why"] description] ?: @"")]];
+    if (gone(row) && (!words.length || MVHoldsWords(row.title, words))) [lines addObjectsFromArray:@[row.title, MVSentence([row.said[@"why"] description] ?: @"")]];
   NSString *said = [lines componentsJoinedByString:@"\n"];
   if (![said isEqual:_foldSaid]) {
     _foldSaid = said;

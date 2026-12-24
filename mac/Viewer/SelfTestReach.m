@@ -143,7 +143,7 @@ static void checkStatesSaid(void) {
   MVPump(1.2);
   NSString *mark = @"nothing said since";
   MVAnnounce(mark);
-  NSDictionary *reconnecting = @{@"state": @"reconnecting", @"title": @"Reconnecting", @"fix": @"try 2"}, *connecting = @{@"state": @"connecting", @"title": @"Connecting"};
+  NSDictionary *reconnecting = @{@"state": @"reconnecting", @"title": @"Reconnecting", @"fix": @"Try 2"}, *connecting = @{@"state": @"connecting", @"title": @"Connecting"};
   [window setStatus:reconnecting];
   MVPump(0.2);
   [window setStatus:connecting];
@@ -167,7 +167,7 @@ static void checkStatesSaid(void) {
   });
   NSString *live = MVLastAnnounced();
   [window.nsWindow orderOut:nil];
-  MVCheck(@"voiceover: a change of the device's state is said once it holds a second, a flap as it ends, one back where it was not at all, and live again once a wait was said", [during isEqual:mark] && [ended isEqual:@"Reconnecting. try 2"] && [back isEqual:mark] && [live isEqual:@"Live"], [@[during ?: @"-", ended ?: @"-", back ?: @"-", live ?: @"-"] componentsJoinedByString:@" | "]);
+  MVCheck(@"voiceover: a change of the device's state is said once it holds a second, a flap as it ends, one back where it was not at all, and live again once a wait was said", [during isEqual:mark] && [ended isEqual:@"Reconnecting. Try 2"] && [back isEqual:mark] && [live isEqual:@"Live"], [@[during ?: @"-", ended ?: @"-", back ?: @"-", live ?: @"-"] componentsJoinedByString:@" | "]);
 }
 
 /// The card over the screen and the capsule show what holds the device up, where it says.

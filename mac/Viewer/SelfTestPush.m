@@ -149,6 +149,11 @@ static void checkToken(MVPushPane *pane, NSMutableArray<NSDictionary *> *sent) {
   [pane.window makeFirstResponder:nil];
   [pane show:typesSaid()];
   MVCheck(@"push: the field goes with the routes that took a token", row.hidden, nil);
+  MVPushPane *asks = [MVPushPane new];
+  NSGridRow *types = [(NSGridView *)[asks valueForKey:@"_form"] cellForView:[asks valueForKey:@"_type"]].row;
+  BOOL before = types.hidden;
+  [asks show:typesSaid()];
+  MVCheck(@"push: while the device is asked what it takes there is no menu of types, which was empty, and then there is", before && !types.hidden, nil);
 }
 
 /// In the hub a device's Inspector stands in the room's slot, apart from the device's views: what it and its panes send

@@ -216,6 +216,17 @@ static void checkParts(MVWindow *window, MVViewsPane *pane) {
   NSSplitView *split = [pane valueForKey:@"_split"];
   MVOutline *tree = [pane valueForKey:@"_tree"];
   [window.nsWindow layoutIfNeeded];
+  // the two apart by room and no rule: a black line ran through the pane in dark, the filter a point under it
+  NSArray<NSView *> *sides = split.arrangedSubviews;
+  CGFloat apart = NSMinY(sides[1].frame) - NSMaxY(sides[0].frame);
+  NSBitmapImageRep *drawn = [split bitmapImageRepForCachingDisplayInRect:split.bounds];
+  [NSGraphicsContext saveGraphicsState];
+  NSGraphicsContext.currentContext = [NSGraphicsContext graphicsContextWithBitmapImageRep:drawn];
+  [split drawDividerInRect:NSMakeRect(0, 0, NSWidth(split.bounds), split.dividerThickness)];
+  [NSGraphicsContext restoreGraphicsState];
+  CGFloat ruled = 0;
+  for (NSInteger y = 0; y < drawn.pixelsHigh; y++) ruled = MAX(ruled, [drawn colorAtX:20 y:y].alphaComponent);
+  MVCheck(@"views: room and no rule parts the picture from the filter under it", apart >= 8 && ruled == 0, [NSString stringWithFormat:@"%.0f apart, a rule of %.2f", apart, ruled]);
   // the split fills what the pane leaves it, the card under it at the pane's foot, and the outline its side
   CGFloat below = under(((NSStackView *)split.superview).arrangedSubviews.lastObject), belowTree = under(tree);
   BOOL fills = below < 1 && belowTree < 1;

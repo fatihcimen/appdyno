@@ -39,14 +39,14 @@ static NSMutableArray<MVToolbar *> *keptIn(NSView *room) {
   _view.accessibilityLabel = named ? MVFormat(@"Screen of %@", @[named]) : nil;
   _view.accessibilityValue = MVWord(_line.state ?: @"Connecting");
   _view.accessibilityHelp = _line.input ? MVWord(_line.input) : nil;
-  // a person asked for comes before a recording: the ring says what the device waits on, and first that a package held
-  // over it installs there
-  NSColor *edge = _dropping ? MVAccent() : _line.failing   ? MVToneColor(MVToneFailed)
-                                       : _waitingForPerson ? MVOrange()
-                                       : _recording        ? MVRed()
-                                       : _line.tool        ? MVAgent()
-                                       : _line.both        ? MVAccent()
-                                                           : nil;
+  // a person asked for comes before a recording: the ring says what the device waits on, and first that what is
+  // held over it is taken there
+  NSColor *edge = _line.over ? MVToneColor(MVToneDrop) : _line.failing          ? MVToneColor(MVToneFailed)
+                                                     : _waitingForPerson        ? MVOrange()
+                                                     : _recording || _line.flow ? MVRed()
+                                                     : _line.tool               ? MVAgent()
+                                                     : _line.both               ? MVAccent()
+                                                                                : nil;
   [_frame setEdge:edge];
   [self showSide];
   _inspector.deviceName = _line.name;
@@ -57,6 +57,7 @@ static NSMutableArray<MVToolbar *> *keptIn(NSView *room) {
   // the model beneath the name, said once where it is the name, as an iPhone's is
   [_bar setName:_line.name ?: @"" about:[_line.about isEqual:_line.name] ? nil : _line.about];
   [_bar.capsule show:_line];
+  [self fitBar];
 }
 
 /// The keyboard goes through the device's screen, then its Inspector, then what else the window shows.

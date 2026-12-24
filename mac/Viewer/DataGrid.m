@@ -22,6 +22,15 @@ static NSString *csvField(NSString *text) {
   return [NSString stringWithFormat:@"\"%@\"", [text stringByReplacingOccurrencesOfString:@"\"" withString:@"\"\""]];
 }
 
+/// Each row draws its own lines; the table's are for the room no row takes, where they read as rows that are not there.
+@interface MVGridTable : NSTableView
+@end
+
+@implementation MVGridTable
+- (void)drawGridInClipRect:(NSRect)clip {
+}
+@end
+
 @implementation MVDataGrid {
   NSTableView *_table;
 }
@@ -31,17 +40,17 @@ static NSString *csvField(NSString *text) {
     _columns = @[];
     _rows = @[];
     _font = [NSFont monospacedDigitSystemFontOfSize:MVDataGridFontSize weight:NSFontWeightRegular];
-    _table = [NSTableView new];
+    _table = [MVGridTable new];
     _table.identifier = @"dataGrid";
     _table.rowSizeStyle = NSTableViewRowSizeStyleCustom;
     _table.rowHeight = kRowHigh;
     _table.usesAutomaticRowHeights = NO;
-    _table.usesAlternatingRowBackgroundColors = YES;
     _table.columnAutoresizingStyle = NSTableViewNoColumnAutoresizing;
     _table.allowsColumnReordering = NO;
     _table.allowsMultipleSelection = YES;
     _table.style = NSTableViewStylePlain;
-    _table.gridStyleMask = NSTableViewSolidVerticalGridLineMask;
+    // lines and no stripes, which the table draws on under its last row
+    _table.gridStyleMask = NSTableViewSolidVerticalGridLineMask | NSTableViewSolidHorizontalGridLineMask;
     _table.dataSource = self;
     _table.delegate = self;
     self.documentView = _table;

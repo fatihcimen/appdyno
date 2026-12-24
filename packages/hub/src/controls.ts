@@ -191,7 +191,11 @@ async function screenshotOf(
 /** The Apps pane: its list, and a launch, quit or removal of an app the policy allows. */
 function windowApps({ device, hardware, session, ready }: WindowParts, policy: Policy) {
   /** The list, and what was just done to one of them, said with its name. */
-  const listApps = async (done?: { id: string; what: (name: string) => string }) => {
+  const listApps = async (done?: {
+    id: string;
+    what: (name: string) => string;
+    caution?: boolean;
+  }) => {
     // the person's own apps, as `manage_app list` names them, are told apart from the system's the device lists too
     const system = hardware?.systemApps === true;
     // and each with its icon, where the device's apps are on this Mac's disk: for the window, never an agent's list
@@ -209,7 +213,11 @@ function windowApps({ device, hardware, session, ready }: WindowParts, policy: P
         ...(icons?.[a.id] && { icon: icons[a.id] }),
       }));
     const name = done ? (apps.find((a) => a.id === done.id)?.name ?? done.id) : undefined;
-    session().tell({ op: 'apps', apps, ...(done && name && { note: done.what(name) }) });
+    session().tell({
+      op: 'apps',
+      apps,
+      ...(done && name && { note: done.what(name), ...(done.caution && { caution: true }) }),
+    });
   };
   const actions: Record<string, (id: string) => Promise<unknown>> = {
     launch: async (id) => {
@@ -218,7 +226,11 @@ function windowApps({ device, hardware, session, ready }: WindowParts, policy: P
       await device.launch(id);
       // a launch answers once the process began, and one that ended as it started launched nothing
       const runs = await device.appRunning(id).catch(() => true);
-      await listApps({ id, what: (n) => (runs ? `Launched ${n}` : `${n} closed as it started`) });
+      await listApps({
+        id,
+        what: (n) => (runs ? `Launched ${n}` : `${n} closed as it started`),
+        caution: !runs,
+      });
     },
     quit: async (id) => {
       checkApp(policy, id);

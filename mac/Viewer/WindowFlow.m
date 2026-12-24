@@ -1,7 +1,6 @@
 // A window's part in a recording and in what is under the pointer: the parent reads and writes, the pane says what it
 // is told, and this keeps the two and the picture in step.
-#import "Viewer.h"
-#import "Window.h"
+#import "WindowParts.h"
 #import "Words.h"
 
 @implementation MVWindow (Flow)
@@ -39,9 +38,10 @@
 }
 
 - (void)paintFlow:(BOOL)on {
-  NSButton *button = [self.bar buttonNamed:@"recordFlow"];
-  button.image = [NSImage imageWithSystemSymbolName:on ? @"hand.tap.fill" : @"hand.tap" accessibilityDescription:on ? MVWord(@"Stop Recording Flow") : MVControlTitle(@"recordFlow")];
-  button.contentTintColor = on ? MVRed() : MVInkColor();
+  [self.bar setRecording:@"recordFlow" symbol:@"hand.tap.fill" says:@"Stop Recording Flow" on:on];
+  if (self.line.flow == on) return;
+  self.line.flow = on;
+  [self showState];
 }
 
 - (void)showElement:(NSDictionary *)message {

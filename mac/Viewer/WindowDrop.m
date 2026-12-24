@@ -4,6 +4,8 @@
 #import "DesignPane.h"
 #import "WindowParts.h"
 
+NSString *const MVDropInstalls = @"Drop to install", *const MVDropCompares = @"Drop to compare";
+
 @implementation MVRootView
 - (void)viewDidChangeEffectiveAppearance {
   [super viewDidChangeEffectiveAppearance];
@@ -24,17 +26,18 @@
 }
 
 - (NSDragOperation)draggingEntered:(id<NSDraggingInfo>)sender {
-  BOOL takes = self.onDrop && MVPackageIn(sender.draggingPasteboard);
-  if (self.onOver) self.onOver(takes);
-  return takes || (self.onDesign && MVDesignIn(sender.draggingPasteboard)) ? NSDragOperationCopy : NSDragOperationNone;
+  NSString *does = self.onDrop && MVPackageIn(sender.draggingPasteboard) ? MVDropInstalls : self.onDesign && MVDesignIn(sender.draggingPasteboard) ? MVDropCompares
+                                                                                                                                                   : nil;
+  if (self.onOver) self.onOver(does);
+  return does ? NSDragOperationCopy : NSDragOperationNone;
 }
 
 - (void)draggingExited:(id<NSDraggingInfo>)sender {
-  if (self.onOver) self.onOver(NO);
+  if (self.onOver) self.onOver(nil);
 }
 
 - (void)draggingEnded:(id<NSDraggingInfo>)sender {
-  if (self.onOver) self.onOver(NO);
+  if (self.onOver) self.onOver(nil);
 }
 
 - (BOOL)performDragOperation:(id<NSDraggingInfo>)sender {
@@ -56,16 +59,17 @@
   _root.onDesign = ^BOOL(NSString *design) {
     return [weak compareDropped:design];
   };
-  _root.onOver = ^(BOOL over) {
-    [weak dropOver:over];
+  _root.onOver = ^(NSString *does) {
+    [weak dropOver:does];
   };
 }
 
-/// A package held over the device: its edge says it is taken there, where an install could start now.
-- (void)dropOver:(BOOL)over {
-  BOOL takes = over && ![(MVAppsPane *)[_inspector madePane:MVPaneApps] answer].waiting;
-  if (takes == _dropping) return;
-  _dropping = takes;
+/// A package or a design held over the device: its edge says it is taken there, and the capsule what for. A package is,
+/// where an install could start now.
+- (void)dropOver:(nullable NSString *)does {
+  if ([does isEqual:MVDropInstalls] && [(MVAppsPane *)[_inspector madePane:MVPaneApps] answer].waiting) does = nil;
+  if (does == _line.over) return;
+  _line.over = does;
   [self showState];
 }
 

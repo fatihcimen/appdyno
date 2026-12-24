@@ -6,7 +6,7 @@
 #import "Choices.h"
 #import "List.h"
 #import "Place.h"
-#import "SelfTest.h"
+#import "SelfTestAudit.h"
 #import "WindowParts.h"
 #import "Words.h"
 
@@ -70,6 +70,8 @@ static void checkLogs(MVWindow *window) {
   MVPump(0.1);
   MVCheck(@"logs: and Resume shows it, and reads on", [sent.lastObject[@"on"] isEqual:@YES] && [pane.shownLines.lastObject isEqual:@"I Dev: while paused"], sent.description);
   NSPopUpButton *level = [pane valueForKey:@"_level"];
+  NSArray *levels = @[@"Everything", @"Debug and above", @"Info and above", @"Warnings and errors", @"Errors only"];
+  MVCheck(@"logs: each level of its menu says what it shows, not the name of a letter", [level.itemTitles isEqual:levels] && [level.toolTip isEqual:MVWord(@"Lowest level shown")], [level.itemTitles componentsJoinedByString:@"|"]);
   [level selectItemAtIndex:4];
   [NSApp sendAction:level.action to:level.target from:level];
   MVCheck(@"logs: another level is asked of the parent", [sent.lastObject[@"level"] isEqual:@"error"], sent.description);
@@ -104,12 +106,12 @@ static void checkLogs(MVWindow *window) {
   MVCheck(@"logs: and they come back with a log to read, the band saying no more", !level.isHiddenOrHasHiddenAncestor && !logCard.isHiddenOrHasHiddenAncestor && pane.head.band.hidden, nil);
   [pane showCrashes:@{@"op": @"crashes",
                       @"reports": @[@{@"at": @"2026-11-09 12:00", @"reason": @"SIGABRT", @"detail": @"0 libsystem abort\n1 Dev main", @"file": @"/tmp/dev.ips"}]}];
-  NSButton *crashes = [pane valueForKey:@"_sections"][1];
+  NSButton *crashes = MVFindControl(pane, @"logShowCrashes");
   [window pokeClick:@"logShowCrashes"];
   MVPump(0.1);
   NSTextView *report = [pane valueForKey:@"_report"];
   MVCheck(@"logs: a crash report opens to its text and where the whole of it is", pane.crashRows.count == 1 && [report.string containsString:@"1 Dev main"] && [report.string containsString:@"/tmp/dev.ips"], report.string);
-  MVCheck(@"logs: its section counts the reports, and says it is the one chosen", [crashes.title isEqual:MVWord(@"Crashes: 1")] && [crashes.accessibilityValue isEqual:MVWord(@"selected")], crashes.title);
+  MVCheck(@"logs: its section counts the reports, and says it is the one chosen", [crashes.accessibilityLabel isEqual:[MVWord(@"Crashes") stringByAppendingString:@", 1"]] && [crashes.accessibilityValue isEqual:@YES], crashes.accessibilityLabel);
   [sent removeAllObjects];
   [window pokeClick:@"tabNetwork"];
   MVPump(0.1);
@@ -358,45 +360,45 @@ static void checkContent(MVWindow *window) {
   }
   BOOL ours = [MVWord(@"Small") isEqual:@"Küçük"] && [MVText(@"Search", MVStyleBody).stringValue isEqual:@"Ara"];
   MVCheck(@"content: a field of the app's shows Small, Settings and Continue as they are in Turkish, where the window's own words are said", [shown isEqual:names] && ours, [shown componentsJoinedByString:@"|"]);
-  [window.inspector.audit show:@{@"op": @"audit",
-                                 @"state": @"done",
-                                 @"standard": @"wcag22-aa",
-                                 @"summary": @"WCAG 2.2 AA, this screen: 0 failed, 2 for a person; 8 of 55 criteria tested, 47 not. Not a conformance result.",
-                                 @"baseline": @"against .appdyno/a11y-baseline.json: new 0; known 5; waived 2; fixed k3m9 p2x4, in it and gone now: --update-baselines takes them out; waivers run out: text-contrast #promo_* (2027-03-31), w7ta (2027-01-01)",
-                                 @"issues": @[
-                                   @{@"id": @"k2mr",
-                                     @"type": @"hitRegion",
-                                     @"rule": @"apple:hitRegion",
-                                     @"message": @"Hit area is too small",
-                                     @"label": @"Small",
-                                     @"outcome": @"cantTell",
-                                     @"confidence": @"needs-human",
-                                     @"class": @"wcag",
-                                     @"criteria": @[@"2.5.8"]},
-                                   @{@"id": @"7kq2",
-                                     @"type": @"contrast",
-                                     @"rule": @"text-contrast",
-                                     @"message": @"4.4999:1 #6D6D6D on #EFEFEF, 4.2 to 5.1:1 over its background, a second colour beside the text: a link, an icon or a caret?, text size not known",
-                                     @"outcome": @"cantTell",
-                                     @"confidence": @"needs-human",
-                                     @"class": @"wcag",
-                                     @"criteria": @[@"1.4.3"]},
-                                 ],
-                                 @"untested": @[],
-                                 @"names": @{@"2.5.8": @"Target Size (Minimum)", @"1.4.3": @"Contrast (Minimum)"}}];
+  [window.inspector.audit show:MVAuditCounted(@{@"op": @"audit",
+                                                @"state": @"done",
+                                                @"standard": @"wcag22-aa",
+                                                @"baselineNote": @"fixed k3m9 p2x4, in it and gone now: Update Baseline takes them out; waivers run out: text-contrast #promo_* (2027-03-31), w7ta (2027-01-01)",
+                                                @"issues": @[
+                                                  @{@"id": @"k2mr",
+                                                    @"type": @"hitRegion",
+                                                    @"rule": @"apple:hitRegion",
+                                                    @"message": @"Hit area is too small",
+                                                    @"label": @"Small",
+                                                    @"outcome": @"cantTell",
+                                                    @"confidence": @"needs-human",
+                                                    @"class": @"wcag",
+                                                    @"criteria": @[@"2.5.8"]},
+                                                  @{@"id": @"7kq2",
+                                                    @"type": @"contrast",
+                                                    @"rule": @"text-contrast",
+                                                    @"message": @"4.4999:1 #6D6D6D on #EFEFEF, 4.2 to 5.1:1 over its background, a second colour beside the text: a link, an icon or a caret?, text size not known",
+                                                    @"outcome": @"cantTell",
+                                                    @"confidence": @"needs-human",
+                                                    @"class": @"wcag",
+                                                    @"criteria": @[@"1.4.3"]},
+                                                ],
+                                                @"untested": @[],
+                                                @"names": @{@"2.5.8": @"Target Size (Minimum)", @"1.4.3": @"Contrast (Minimum)"}},
+                                              0, 2, 8, 0)];
   [window.inspector.audit choose:@"k2mr"];
   NSString *issue = [@[[drawn([window.inspector.audit valueForKey:@"_list"]) componentsJoinedByString:@"|"], [[window.inspector.audit valueForKey:@"_cardWords"] stringValue]] componentsJoinedByString:@"|"];
   [window.inspector.audit choose:nil];
   NSString *head = window.inspector.audit.said;
-  MVCheck(@"content: a finding is said in Turkish, a measure's tail and a baseline's line too, and the element it names stands as the app names it", [issue containsString:@"|Target Size (Minimum) · Bir kişi gerekir|“Small”|"] && [issue containsString:@"Dokunma alanı çok küçük"] && ![issue containsString:@"Küçük"] && [issue containsString:@"4.4999:1, #EFEFEF üzerinde #6D6D6D, arka planına göre 4.2 ile 5.1:1 arası, yazının yanında ikinci bir renk: bir bağlantı, bir simge ya da bir imleç mi?, yazı boyutu bilinmiyor"] && [head isEqual:@"WCAG 2.2 AA, bu ekran: 0 hata, kişinin bakacağı 2 bulgu; 55 ölçütten 8 tanesi sınandı, 47 tanesi sınanmadı. Bir uygunluk sonucu değildir.\n.appdyno/a11y-baseline.json dosyasına göre: yeni 0; bilinen 5; muaf 2; düzelen k3m9 p2x4: dosyada var, artık bulunmuyor; --update-baselines onları çıkarır; süresi dolan muafiyetler: text-contrast #promo_* (2027-03-31), w7ta (2027-01-01)"] && !MVClaimsConformance(issue) && !MVClaimsConformance(head), [NSString stringWithFormat:@"%@ / %@", head, issue]);
+  MVCheck(@"content: a finding is said in Turkish, a measure's tail and a baseline's line too, and the element it names stands as the app names it", [issue containsString:@"|Target Size (Minimum) · Bir kişi gerekir|“Small”|"] && [issue containsString:@"Dokunma alanı çok küçük"] && ![issue containsString:@"Küçük"] && [issue containsString:@"4.4999:1, #EFEFEF üzerinde #6D6D6D, arka planına göre 4.2 ile 5.1:1 arası, yazının yanında ikinci bir renk: bir bağlantı, bir simge ya da bir imleç mi?, yazı boyutu bilinmiyor"] && [head isEqual:@"0 başarısız, 2 elle denetlenecek\n8/55 ölçüt sınandı. Bir uygunluk sonucu değildir.\nBaseline'dan sonra 0 yeni\nDüzelen k3m9 p2x4: dosyada var, artık bulunmuyor; Baseline'ı Güncelle onları çıkarır; süresi dolan muafiyetler: text-contrast #promo_* (2027-03-31), w7ta (2027-01-01)"] && !MVClaimsConformance(issue) && !MVClaimsConformance(head), [NSString stringWithFormat:@"%@ / %@", head, issue]);
   // the apps' check before chose one by typing its id in the filter
   ((NSSearchField *)[window.inspector.apps valueForKey:@"_filter"]).stringValue = @"";
   [window.inspector showApps:@{@"op": @"apps",
                                @"apps": @[@{@"id": @"com.example.small", @"name": @"Small"}],
                                @"note": @"Launched Small"}];
   NSArray<NSString *> *apps = drawn([window.inspector.apps valueForKey:@"_apps"]);
-  NSTextField *note = [window.inspector.apps valueForKey:@"_appsNote"];
-  MVCheck(@"content: an app's name stands as it is in the list and in what was done to it", [apps containsObject:@"Small"] && [note.stringValue isEqual:@"Small başlatıldı"], [NSString stringWithFormat:@"%@ / %@", [apps componentsJoinedByString:@"|"], note.stringValue]);
+  MVAnswerView *note = [window.inspector.apps valueForKey:@"_answer"];
+  MVCheck(@"content: an app's name stands as it is in the list and in what was done to it", [apps containsObject:@"Small"] && [note.said isEqual:@"Small başlatıldı"], [NSString stringWithFormat:@"%@ / %@", [apps componentsJoinedByString:@"|"], note.said]);
   [window.inspector.flow showElement:@{@"role": @"button", @"label": @"Continue", @"ref": @"@e3", @"tap": @"tap text=\"Settings\""}];
   MVCheck(@"content: the element under the pointer stands as the app names it", [window.inspector.flow.elementShown hasPrefix:@"Continue | Düğme | Tıklama “Continue” öğesine dokunur"], window.inspector.flow.elementShown);
   // iOS names a Settings cell and its value with a comma between: `Bluetooth, On` read `Bluetooth öğesine dokunuldu, Açık`

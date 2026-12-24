@@ -39,6 +39,7 @@ static const double kWordsWide = 288;
   BOOL _measured, _measuring;
   MVList *_results;
   NSLayoutConstraint *_fit;
+  NSButton *_dashboard;
   NSNumber *_pictureRate;
   double _held, _heldSince;
   NSString *_heldApp;
@@ -93,9 +94,9 @@ static const double kWordsWide = 288;
     [all addObject:_away];
     // the page of what was measured stands with what was measured, on the line of its heading: at the pane's foot, under
     // the slack, it was a scroll away from the results it shows
-    NSButton *dashboard = MVPlaceButton(@"Open Dashboard", @"dashboard", target, @selector(control:));
-    dashboard.toolTip = MVWord(@"Write one page of what was measured, and open it.");
-    NSView *results = MVPlaceRow(MVPaneHeading(@"Results"), @[dashboard]);
+    _dashboard = MVPlaceButton(@"Open Dashboard", @"dashboard", target, @selector(control:));
+    _dashboard.toolTip = MVWord(@"Write one page of what was measured, and open it.");
+    NSView *results = MVPlaceRow(MVPaneHeading(@"Results"), @[_dashboard]);
     // what a measure does to the app is read before one is pressed
     NSStackView *measure = MVPaneStack(@[MVPaneHeading(@"Measure"), _app, measures, _progress], 8);
     for (NSView *line in @[_app, measures, _progress]) [line.widthAnchor constraintEqualToAnchor:measure.widthAnchor].active = YES;
@@ -286,7 +287,8 @@ static const double kWordsWide = 288;
   BOOL first = _resultsCard.hidden;
   _results.rows = rows;
   _none.hidden = _results.rows.count > 0;
-  _resultsCard.hidden = !_none.hidden;
+  // with no result there is no page to open: the Measure menu keeps its own
+  _resultsCard.hidden = _dashboard.hidden = !_none.hidden;
   [self fitResults];
   // only what was just measured is news: a window opening on old results shows them
   if (first && _none.hidden && _measured) MVSlideIn(_resultsCard, kFirstFrom);

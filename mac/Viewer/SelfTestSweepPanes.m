@@ -9,7 +9,7 @@
 #import "Choices.h"
 #import "DataPane.h"
 #import "LogPane.h"
-#import "SelfTest.h"
+#import "SelfTestAudit.h"
 #import "WindowParts.h"
 
 static void typed(NSSearchField *field, NSString *words) {
@@ -106,9 +106,8 @@ static void accessibilityStates(MVWindow *window, NSSize size) {
   showing(window, MVPaneAccessibility, size);
   MVAuditPane *pane = window.inspector.audit;
   NSString *file = @"/Users/me/Projects/Shop/.appdyno/a11y-baseline.json";
-  NSMutableDictionary *audit = [MVAuditOf(4) mutableCopy];
+  NSMutableDictionary *audit = [MVAuditCounted(MVAuditOf(4), 0, 14, 8, 4) mutableCopy];
   audit[@"baselineFile"] = file;
-  audit[@"baseline"] = [NSString stringWithFormat:@"against %@: new 4; known 0; waived 0", file];
   audit[@"at"] = @1790000000000;
   [pane show:audit];
   MVSweepLook(window.nsWindow, @"window: accessibility, findings and their chips");

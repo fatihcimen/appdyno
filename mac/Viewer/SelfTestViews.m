@@ -165,7 +165,11 @@ void MVCheckViews(NSString *fixtures) {
   MVPump(0.2);
   NSUInteger drawn = MVViewsShown(views).count;
   MVCheck(@"views: the fixture's UIKit screen stands as a plane for each view drawn, and a row for each", scene.planes == drawn && pane.rows.count == drawn && drawn > 100 && CGSizeEqualToSize(scene.screen, screen), [NSString stringWithFormat:@"%lu planes, %lu rows, %lu drawn", (unsigned long)scene.planes, (unsigned long)pane.rows.count, (unsigned long)drawn]);
-  MVCheck(@"views: it says how many views are drawn, and by what most", [pane.said isEqual:MVFormat(@"%@ views drawn, most by %@", @[@(drawn).stringValue, @"UIKit inside SwiftUI"])], pane.said);
+  MVCheck(@"views: it says how many views are drawn, and by what most", [pane.said isEqual:MVFormat(@"%@ views. Most are drawn by %@.", @[@(drawn).stringValue, @"UIKit inside SwiftUI"])], pane.said);
+  MVTestTurkish(YES);
+  NSString *turkish = MVFormat(@"%@ views. Most are drawn by %@.", @[@"3", MVWord(@"UIKit inside SwiftUI")]);
+  MVTestTurkish(NO);
+  MVCheck(@"views: and in Turkish, the framework that hosts them said in Turkish too", [turkish isEqual:@"3 görünüm. Çoğunu SwiftUI içindeki UIKit çiziyor."], turkish);
   // what it says takes the lines it needs, and no line is cut
   __block NSTextField *said = nil;
   __block __weak void (^find)(NSView *);
@@ -357,7 +361,7 @@ void MVCheckViews(NSString *fixtures) {
                @"framework": @"Flutter",
                @"platform": @"android",
                @"picture": file}];
-  MVCheck(@"views: a Flutter app's own widgets stand as rows under their heading, and are counted", pane.rows.count == drawn + 4 && [pane.rows[drawn].key isEqual:@"widgets"] && [pane.rows[drawn].title isEqual:MVWord(@"Flutter widgets")] && [pane.rows[drawn + 3].detail isEqual:@"main.dart:73  “Send”  @xzbf"] && [pane.said isEqual:MVFormat(@"%@; %@ Flutter widgets of the app's own", @[MVFormat(@"%@ views drawn, most by %@", @[@(drawn).stringValue, @"Flutter"]), @"3"])], [NSString stringWithFormat:@"%lu rows; %@", (unsigned long)pane.rows.count, pane.said]);
+  MVCheck(@"views: a Flutter app's own widgets stand as rows under their heading, and are counted", pane.rows.count == drawn + 4 && [pane.rows[drawn].key isEqual:@"widgets"] && [pane.rows[drawn].title isEqual:MVWord(@"Flutter widgets")] && [pane.rows[drawn + 3].detail isEqual:@"main.dart:73  “Send”  @xzbf"] && [pane.said isEqual:[NSString stringWithFormat:@"%lu views. Most are drawn by Flutter. 3 Flutter widgets are the app's own.", (unsigned long)drawn]], [NSString stringWithFormat:@"%lu rows; %@", (unsigned long)pane.rows.count, pane.said]);
   [pane chooseWidget:2];
   NSDictionary *sendMark = @{@"x": @(40.0 / 402),
                              @"y": @(180.0 / 874),

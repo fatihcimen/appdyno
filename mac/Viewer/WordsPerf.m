@@ -116,7 +116,6 @@ const MVWordRow MVWordTablePerf[] = {
     {"Jank", "Takılma"},
     {"Frozen", "Donma"},
     {"Network", "Ağ"},
-    {"Read with a stream running", "Yayın açıkken okundu"},
-    {"%@, with a stream running", "%@, yayın açıkken"},
+    {"The mirror is on, and costs the device a little too.", "Yansıtma açık; o da cihaza biraz yük olur."},
 };
 const size_t MVWordCountPerf = sizeof(MVWordTablePerf) / sizeof(MVWordTablePerf[0]);

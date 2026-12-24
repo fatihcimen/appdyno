@@ -1,6 +1,7 @@
 // The Apps pane: the device's apps, launched, quit or removed, and a package installed by `manage_app install`, the op an
 // agent calls, through the parent: dropped here or on the device, chosen by Install… or from the builds found on this Mac.
 #import "AppsPane.h"
+#import "List.h"
 #import "PaneHead.h"
 #import "Place.h"
 #import "Present.h"
@@ -41,7 +42,7 @@ void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {
                 }];
 }
 
-@interface MVAppsPane () <NSMenuDelegate>
+@interface MVAppsPane () <NSMenuDelegate, NSMenuItemValidation>
 @end
 
 @implementation MVAppsPane {
@@ -51,9 +52,10 @@ void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {
   NSTextField *_noAppsWords;
   /// The apps awaited, before the parent's first list: a list of none said nothing of them yet.
   MVWaitView *_reading;
+  /// The row that keeps it at the column's edge, gone with it.
+  NSView *_readingRow;
   NSArray<NSDictionary *> *_appList;
   NSSearchField *_filter;
-  NSTextField *_appsNote;
   NSButton *_launch, *_quit, *_remove, *_choose, *_fresh;
   NSPopUpButton *_builds;
   /// The builds the parent found, nil until it has said; and why it found none, where it says.
@@ -74,25 +76,21 @@ void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {
 
 - (instancetype)initWithFrame:(NSRect)frame {
   if ((self = [super initWithFrame:frame])) {
-    _filter = [NSSearchField new];
-    _filter.placeholderString = MVWord(@"Filter");
-    _filter.target = self;
-    _filter.action = @selector(filterChanged:);
-    _filter.accessibilityLabel = MVWord(@"Filter apps");
+    _filter = MVPaneFilter(@"appFilter", @"Filter apps", self, @selector(filterChanged:));
     _apps = [MVList new];
-    _apps.rowMenu = MVCopyMenu(_apps);
+    _apps.rowMenu = [self rowMenu];
     _noApps = MVEmptyCard(@"square.grid.2x2", @"No apps of your own on this device yet. Drop a build here, or choose Install…");
     _noAppsWords = MVFirstWords(_noApps);
     _reading = MVNewWait(MVStyleSub, MVInspectorWidth);
     _reading.words = MVWord(@"Reading apps…");
+    _readingRow = MVPaneOwnWidth(_reading);
     __weak MVAppsPane *weak = self;
     _apps.onSelect = ^(MVRow *row) {
       [weak enableAppButtons:row != nil];
     };
-    _appsNote = MVText(@"", MVStyleSub);
-    _appsNote.lineBreakMode = NSLineBreakByWordWrapping;
-    _appsNote.maximumNumberOfLines = 3;
-    MVHoldContent(_appsNote);
+    [_apps openRowsBy:^(MVRow *row) {
+      [weak act:@"launch" on:row];
+    }];
     _launch = MVPlaceButton(@"Launch", @"appLaunch", self, @selector(launchApp:));
     _quit = MVPlaceButton(@"Quit", @"appQuit", self, @selector(quitApp:));
     _remove = MVPlaceButton(@"Remove…", @"appRemove", self, @selector(removeApp:));
@@ -113,16 +111,14 @@ void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {
     _appsGap = [NSView new];
     [_appsGap setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
     [_apps setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
-    NSStackView *stack = MVPaneFill(self, @[_filter, _reading, _noApps, _apps, _appsGap, _appsNote], 8);
-    [stack setCustomSpacing:12 afterView:_appsNote];
+    NSStackView *stack = MVPaneFill(self, @[_filter, _readingRow, _noApps, _apps, _appsGap], 8);
+    // the buttons are the list's, and stand off it, whether it has rows or the gap has its room
+    for (NSView *over in @[_apps, _appsGap]) [stack setCustomSpacing:12 afterView:over];
     // the first pass shows the filter and the list; the app's buttons, Install with the builds, and Fresh with the answer
     // come a part a pass once the pane is first in a window: all in the first, its pull-down's and checkbox's first
     // layouts SwiftUI's, held it 46 to 51 ms of the main thread in a real hub
     NSMutableArray<dispatch_block_t> *later = [NSMutableArray array];
-    // Fresh on a row of its own stands at the column's edge, under Install: the column's width put it at the far end
-    NSStackView *freshRow = [NSStackView stackViewWithViews:@[_fresh]];
-    [freshRow setHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
-    for (NSArray<NSView *> *part in @[@[MVPaneRow(@[_launch, _quit, _remove])], @[MVSeparator(), MVPaneRow(@[_choose, _builds])], @[freshRow, _answer]])
+    for (NSArray<NSView *> *part in @[@[MVPaneRow(@[_launch, _quit, _remove])], @[MVSeparator(), MVPaneRow(@[_choose, _builds])], @[MVPaneOwnWidth(_fresh), _answer]])
       [later addObject:^{
         for (NSView *view in part) [stack addArrangedSubview:view];
       }];
@@ -136,14 +132,55 @@ void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {
   return self;
 }
 
+/// What the buttons under the list do, on the row itself: they stand a list away from the app they act on.
+- (NSMenu *)rowMenu {
+  NSMenu *menu = MVCopyMenu(_apps);
+  NSArray *acts = @[
+    [[NSMenuItem alloc] initWithTitle:MVWord(@"Launch")
+                               action:@selector(launchApp:)
+                        keyEquivalent:@""],
+    [[NSMenuItem alloc] initWithTitle:MVWord(@"Quit")
+                               action:@selector(quitApp:)
+                        keyEquivalent:@""],
+    NSMenuItem.separatorItem,
+    [[NSMenuItem alloc] initWithTitle:MVWord(@"Remove…")
+                               action:@selector(removeApp:)
+                        keyEquivalent:@""],
+  ];
+  for (NSMenuItem *item in acts.reverseObjectEnumerator) {
+    if (item.action) item.target = self;
+    [menu insertItem:item atIndex:0];
+  }
+  return menu;
+}
+
+/// The app an act is on: the row its menu opened on, whichever is chosen, and the chosen one for a button.
+- (nullable MVRow *)rowFor:(id)sender {
+  if (![sender isKindOfClass:NSMenuItem.class]) return _apps.selected;
+  NSString *key = _apps.clickedKey;
+  for (MVRow *row in _apps.rows)
+    if (key && [row.key isEqual:key]) return row;
+  return nil;
+}
+
+/// A heading's menu, or the empty room's under the list, has no app to act on; the builds' items stand as they are made.
+- (BOOL)validateMenuItem:(NSMenuItem *)item {
+  return item.menu != _apps.rowMenu || [self rowFor:item] != nil;
+}
+
+- (void)act:(NSString *)action on:(nullable MVRow *)row {
+  MVEmitFrom(self, @{@"op": @"app", @"action": action, @"id": row.key ?: @""});
+}
+
 - (void)enableAppButtons:(BOOL)on {
   _launch.enabled = _quit.enabled = _remove.enabled = on;
 }
 
 - (void)showApps:(NSDictionary *)message {
   _appList = [message[@"apps"] isKindOfClass:NSArray.class] ? message[@"apps"] : @[];
-  // `Launched Settings` keeps the app's name as it is
-  _appsNote.stringValue = MVSentence(message[@"note"] ?: @"");
+  // `Launched Settings` stands where an install's outcome does, and never over one under way; one that closed as it
+  // started is no success
+  if (message[@"note"] && !_answer.waiting) [_answer show:@{@"ok": @YES, @"text": message[@"note"], @"caution": message[@"caution"] ?: @NO}];
   [self filterChanged:nil];
 }
 
@@ -156,7 +193,7 @@ void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {
   NSMutableArray<NSDictionary *> *apps = [NSMutableArray array];
   for (NSDictionary *app in _appList) {
     NSString *name = app[@"name"] ?: app[@"id"];
-    if (!needle.length || [name localizedStandardContainsString:needle] || [app[@"id"] localizedStandardContainsString:needle]) [apps addObject:app];
+    if (!needle.length || MVHoldsWords(name, needle) || MVHoldsWords(app[@"id"], needle)) [apps addObject:app];
   }
   [apps sortUsingComparator:^NSComparisonResult(NSDictionary *a, NSDictionary *b) {
     BOOL ownA = [a[@"own"] boolValue], ownB = [b[@"own"] boolValue];
@@ -185,7 +222,7 @@ void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {
   _apps.hidden = rows.count == 0;
   // the apps are read before any card says there are none; then none of the person's own, or none the filter finds
   BOOL told = _appList != nil;
-  _reading.hidden = told;
+  _reading.hidden = _readingRow.hidden = told;
   _appsGap.hidden = rows.count > 0;
   _noApps.hidden = !told || rows.count > 0;
   _noAppsWords.stringValue = needle.length && _appList.count ? MVFormat(@"No app matches “%@”", @[needle]) : MVWord(@"No apps of your own on this device yet. Drop a build here, or choose Install…");
@@ -228,16 +265,16 @@ void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {
 }
 
 - (void)launchApp:(id)sender {
-  MVEmitFrom(self, @{@"op": @"app", @"action": @"launch", @"id": _apps.selected.key ?: @""});
+  [self act:@"launch" on:[self rowFor:sender]];
 }
 
 - (void)quitApp:(id)sender {
-  MVEmitFrom(self, @{@"op": @"app", @"action": @"quit", @"id": _apps.selected.key ?: @""});
+  [self act:@"quit" on:[self rowFor:sender]];
 }
 
 /// As a sheet, never modal over the whole app: a person may be using something else, and this must not take it.
 - (void)removeApp:(id)sender {
-  MVRow *row = _apps.selected;
+  MVRow *row = [self rowFor:sender];
   if (!row || !self.window) return;
   NSAlert *alert = [NSAlert new];
   // the app's name as it is: Watch is no word of the window's, and a comma in a name is the name's
@@ -249,10 +286,9 @@ void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {
   // by name, as a person's own run and a test press them
   remove.identifier = @"appRemoveConfirm";
   [alert addButtonWithTitle:MVWord(@"Cancel")].identifier = @"appRemoveCancel";
-  NSString *key = row.key;
   [alert beginSheetModalForWindow:self.window
                 completionHandler:^(NSModalResponse answer) {
-                  if (answer == NSAlertFirstButtonReturn) MVEmitFrom(self, @{@"op": @"app", @"action": @"remove", @"id": key ?: @""});
+                  if (answer == NSAlertFirstButtonReturn) [self act:@"remove" on:row];
                 }];
 }
 

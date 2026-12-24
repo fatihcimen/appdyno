@@ -180,8 +180,6 @@ void MVCheckAged(void);
 void MVCheckTurns(void);
 void MVCheckInputMaths(void);
 void MVCheckStats(void);
-/// The parent's `audit` answer with `count` findings, each a line beneath of its own.
-NSDictionary *MVAuditOf(NSUInteger count);
 /// A time of this Mac's, judged where APPDYNO_SPEED_BUDGETS asks and the Mac is not busy, and said everywhere else.
 void MVJudgeTime(NSString *name, BOOL ok, NSString *detail);
 /// A pass of the main thread a person feels as a hitch, while a device streams. AppKit's wait as it shows a press by a key

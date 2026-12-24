@@ -1,7 +1,6 @@
 // The one place a device's state is read: a capsule in the toolbar, with a symbol and words for whatever is happening and
 // a bar along its foot while a measure runs. The line decides what is said, and the capsule shows it.
-#import "Viewer.h"
-#import "Window.h"
+#import "WindowParts.h"
 #import "Words.h"
 
 static const double kHigh = 28, kMark = 12, kDotMark = 8, kBar = 2, kStepSeconds = 0.15, kWordsSeconds = 0.15, kNoteSeconds = 4, kWidest = MVCapsuleWidest, kInset = 12, kTurnGrows = 1.4;
@@ -11,6 +10,7 @@ static const double kHigh = 28, kMark = 12, kDotMark = 8, kBar = 2, kStepSeconds
 - (nullable NSString *)wholeNote;
 /// Where the pointer rests: the note whole, and of a wait what it waits for alone, as the capsule says it waits.
 - (nullable NSString *)tipNote;
+- (NSString *)briefValue;
 @end
 
 @implementation MVStatusLine {
@@ -47,7 +47,9 @@ static const double kHigh = 28, kMark = 12, kDotMark = 8, kBar = 2, kStepSeconds
   if (self.waitsFor) return @"Waits for you";
   if (!self.live) return self.state ?: @"Connecting";
   if (self.measuring) return self.measuring;
-  if (self.recording) return @"Recording";
+  // of what: a flow is recorded beside a movie of the screen, and with the Inspector closed nothing else says so
+  if (self.recording) return @"Recording screen";
+  if (self.flow) return @"Recording flow";
   if (self.tool) return self.client.length ? [NSString stringWithFormat:@"%@ driving", self.client] : @"AI client driving";
   return self.liveWords;
 }
@@ -72,6 +74,7 @@ static NSString *shortNote(NSString *note) {
 }
 
 - (NSString *)stringValue {
+  if (self.over) return self.over;
   if (_note) return shortNote(_note);
   NSString *main = self.mainWords;
   if (self.failing) return main;
@@ -79,10 +82,20 @@ static NSString *shortNote(NSString *note) {
   return beside ? [NSString stringWithFormat:@"%@ · %@", main, beside] : main;
 }
 
+/// Where the whole has no room: a recording with no word of what, an agent with no name, what a click does with no Live.
+- (NSString *)briefValue {
+  if (self.over || _note || self.failing || self.waitsFor || !self.live || self.measuring) return self.stringValue;
+  if (self.recording || self.flow) return @"Recording";
+  if (self.tool) return @"AI client driving";
+  return self.pairing ?: self.input ?
+                                    : self.mainWords;
+}
+
 - (MVTone)tone {
+  if (self.over) return MVToneDrop;
   if (self.failing) return MVToneFailed;
   if (self.waitsFor) return MVToneYou;
-  if (self.recording) return MVToneBad;
+  if (self.recording || self.flow) return MVToneBad;
   if (self.stuck) return MVToneNeedsYou;
   if (!self.live || self.measuring) return MVToneBusy;
   return self.tool ? MVToneAgent : MVToneLive;
@@ -107,6 +120,8 @@ NSString *MVToneSymbol(MVTone tone) {
       return @"exclamationmark.octagon.fill";
     case MVToneYou:
       return @"hand.raised.fill";
+    case MVToneDrop:
+      return @"arrow.down.circle.fill";
   }
 }
 
@@ -127,6 +142,8 @@ NSColor *MVToneColor(MVTone tone) {
     case MVToneFailed:
     case MVToneYou:
       return MVOrange();
+    case MVToneDrop:
+      return MVAccent();
   }
 }
 
@@ -144,6 +161,8 @@ static NSString *roomOf(NSString *words) {
   MVTone _tone;
   NSString *_symbol;
   BOOL _shown;
+  /// What it says, and says where the whole has no room.
+  NSString *_whole, *_brief;
   /// Never shown: the words at the room they take, measured as the field that shows them is.
   NSTextField *_room;
 }
@@ -177,6 +196,8 @@ static NSString *roomOf(NSString *words) {
       [_row.trailingAnchor constraintLessThanOrEqualToAnchor:self.trailingAnchor
                                                     constant:-kInset],
     ]];
+    _most = kWidest;
+    _whole = _brief = @"";
     _bar = [CALayer layer];
     _bar.anchorPoint = CGPointZero;
     [self.layer addSublayer:_bar];
@@ -184,9 +205,28 @@ static NSString *roomOf(NSString *words) {
   return self;
 }
 
-/// As wide as what it says takes, whatever its numbers read, and no wider than a bar can spare.
+/// As wide as `words` take, whatever their numbers read, and no wider than a bar can spare.
+- (double)widthOf:(NSString *)words {
+  _room.stringValue = roomOf(words);
+  return MIN(kMark + 2 + _row.spacing + ceil(_room.intrinsicContentSize.width) + 2 * kInset, kWidest);
+}
+
 - (NSSize)intrinsicContentSize {
-  return NSMakeSize(MIN(kMark + 2 + _row.spacing + ceil(_room.intrinsicContentSize.width) + 2 * kInset, kWidest), kHigh);
+  return NSMakeSize(_words.hidden ? MVCapsuleLeast : MIN(_needs > _most ? _briefNeeds : _needs, _most), kHigh);
+}
+
+- (void)setMost:(double)most {
+  if (most == _most) return;
+  _most = most;
+  [self fold];
+}
+
+/// Its whole words, where it may stand so wide; else its brief ones, or its symbol alone where the device is only live.
+- (void)fold {
+  BOOL cut = _needs > _most;
+  _words.stringValue = cut ? _brief : _whole;
+  _words.hidden = cut && _calm;
+  [self invalidateIntrinsicContentSize];
 }
 
 - (void)setProgress:(double)part {
@@ -224,6 +264,7 @@ static NSString *roomOf(NSString *words) {
   // what holds the device up, where it says: a lock, a moon, a cable
   NSString *symbol = tone == MVToneNeedsYou && line.need ? MVNeedSymbol(line.need) : MVToneSymbol(tone);
   BOOL turned = _shown && tone != _tone;
+  _calm = tone == MVToneLive && !line.input && !line.pairing;
   if (!_shown || tone != _tone || ![symbol isEqual:_symbol]) {
     _mark.size = tone == MVToneLive ? kDotMark : kMark;
     [_mark paint:symbol color:MVToneColor(tone)];
@@ -231,12 +272,14 @@ static NSString *roomOf(NSString *words) {
     _symbol = symbol;
   }
   if (turned) MVPulse(_mark, kTurnGrows);
-  if ([words isEqual:_words.stringValue]) return [self setProgress:line.progress];
+  if ([words isEqual:_whole]) return [self setProgress:line.progress];
   // a state that changed crosses over, and a reading that changed is a number, once a second, and only changes
   if (turned) MVCrossfade(_words.layer, @"words", kWordsSeconds);
-  _words.stringValue = words;
-  _room.stringValue = roomOf(words);
-  [self invalidateIntrinsicContentSize];
+  _whole = words;
+  _brief = MVSentence(line.briefValue);
+  _needs = [self widthOf:_whole];
+  _briefNeeds = MIN([self widthOf:_brief], _needs);
+  [self fold];
   _shown = YES;
   // a note is said short, and whole where the pointer rests and to VoiceOver
   self.toolTip = line.tipNote ?: words;

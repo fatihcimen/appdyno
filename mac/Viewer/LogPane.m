@@ -27,15 +27,17 @@ static const double kSpinAfter = 0.1;
     _held = [NSMutableArray array];
     _later = [NSMutableArray array];
     _look = [[MVLogLook alloc] initWithSize:MVLogFontSize * MVPaneTextScale()];
-    // capsules as Flows has them, which hold their strength in a window behind others, as a segmented control does not
-    _sections = @[(MVAccentButton *)MVPlaceButton(@"Log", @"logShowLog", self, @selector(sectionChosen:)), (MVAccentButton *)MVPlaceButton(@"Crashes", @"logShowCrashes", self, @selector(sectionChosen:))];
-    _sections[1].tag = 1;
-    NSStackView *sections = MVPaneRow(_sections);
+    _sections = [[MVSegments alloc] initWithNames:@[@"logShowLog", @"logShowCrashes"] titles:@[@"Log", @"Crashes"] small:YES];
+    _sections.accessibilityLabel = MVWord(@"Logs");
+    __weak MVLogPane *weak = self;
+    _sections.onChoose = ^(NSInteger at) {
+      [weak showSection:at == 1];
+    };
     _logPart = [self logPart];
     _crashPart = [self crashPart];
     // no Refresh: the log comes as it is written, and a pause holds it
     _head = [[MVPaneHead alloc] initSaying:@"The app's log" refresh:nil target:nil action:nil];
-    MVPaneFill(self, @[_head, sections, _logPart, _crashPart], 10);
+    MVPaneFill(self, @[_head, _sections, _logPart, _crashPart], 10);
     [self showSection:NO];
     // the card says what it waits for before the parent's first word, which a slow device keeps for seconds
     [self showEmpty];
@@ -60,16 +62,11 @@ static const double kSpinAfter = 0.1;
   for (int i = 0; i < MVLogLevelCount; i++) [_level addItemWithTitle:MVWord(MVLogLevels[i][1])];
   [_level selectItemAtIndex:kInfo];
   _level.identifier = @"logLevel";
-  _level.accessibilityLabel = MVWord(@"Lowest level shown");
+  _level.accessibilityLabel = _level.toolTip = MVWord(@"Lowest level shown");
   _level.target = self;
   _level.action = @selector(levelChosen:);
   [_level setContentHuggingPriority:NSLayoutPriorityRequired forOrientation:NSLayoutConstraintOrientationHorizontal];
-  _search = [NSSearchField new];
-  _search.identifier = @"logSearch";
-  _search.placeholderString = MVWord(@"Search");
-  _search.accessibilityLabel = MVWord(@"Search the log");
-  _search.target = self;
-  _search.action = @selector(searched:);
+  _search = MVPaneFilter(@"logSearch", @"Search the log", self, @selector(searched:));
   _found = MVPaneNote(@"");
   _found.identifier = @"logFound";
   _found.hidden = YES;
@@ -161,17 +158,9 @@ static const double kSpinAfter = 0.1;
   [self say];
 }
 
-- (void)sectionChosen:(NSButton *)sender {
-  [self showSection:sender.tag == 1];
-}
-
 /// The log, or the crash reports, the first `crashes` lists open to its text.
 - (void)showSection:(BOOL)crashes {
-  for (MVAccentButton *section in _sections) {
-    BOOL chosen = (section.tag == 1) == crashes;
-    section.hue = chosen ? MVAccent() : nil;
-    section.accessibilityValue = chosen ? MVWord(@"selected") : nil;
-  }
+  _sections.chosen = crashes;
   _logPart.hidden = crashes;
   _crashPart.hidden = !crashes;
   if (crashes && !_crashes.selected && _crashes.rows.count) [_crashes selectKey:_crashes.rows.firstObject.key];

@@ -3,6 +3,7 @@
 #import "DeviceSaid.h"
 #import "Place.h"
 #import "SelfTest.h"
+#import "Wait.h"
 #import "WindowParts.h"
 #import "Words.h"
 
@@ -91,6 +92,14 @@ static void checkInPasses(void) {
   MVCheck(@"device: its rows come on a wake of the run loop each, though a step leaves more to do", apart, ran.description);
 }
 
+/// How many spinners a person sees turn in a view.
+static NSUInteger spinnersIn(NSView *view) {
+  if (view.hidden) return 0;
+  NSUInteger turn = [view isKindOfClass:NSProgressIndicator.class];
+  for (NSView *inside in view.subviews) turn += spinnersIn(inside);
+  return turn;
+}
+
 void MVCheckDevice(void) {
   MVWindow *window = [MVWindow new];
   checkInPasses();
@@ -114,19 +123,21 @@ void MVCheckDevice(void) {
   // hidden, and a field shows nothing that would read as the device's own
   [pane show:@{@"op": @"answer", @"name": @"device", @"platform": @"android"}];
   NSDictionary<NSString *, MVConditionRow *> *rows = [pane valueForKey:@"_rows"];
-  NSTextField *reading = [pane valueForKey:@"_reading"];
+  MVWaitView *reading = [pane valueForKey:@"_reading"];
   NSString *before = [@[[pane shown:@"liquid_glass"], [pane shown:@"standby"], [pane shown:@"show_borders"], [pane shown:@"animations"], @([(NSPopUpButton *)rows[@"text_size"].control numberOfItems]), @([(NSPopUpButton *)rows[@"display"].control numberOfItems]), rows[@"locale"].field.placeholderString ?: @""] componentsJoinedByString:@"|"];
   MVCheck(@"device: told the platform first, it offers its choices and keeps to its own rows while the device is read", [before isEqual:@"absent|absent|absent|disabled: |8|2|"] && !reading.hidden, before);
-  // a row not read yet shows a spinner where its control stands, not a switch drawn off that would read as the device's
+  // a row not read yet shows a quiet dash where its control stands, not a switch drawn off that would read as the
+  // device's, and one spinner says the one wait: twelve turned for it, beside the words
   MVConditionRow *dark = rows[@"dark_mode"];
   for (int tries = 0; tries < 100 && !dark.control.window; tries++) MVPump(0.05);
-  NSView *darkSpin = [dark valueForKey:@"spin"];
-  MVCheck(@"device: a row not read yet shows a spinner in its control's place", dark.unread && dark.control.hiddenOrHasHiddenAncestor && darkSpin && !darkSpin.hidden, nil);
+  NSTextField *dash = [dark valueForKey:@"dash"];
+  NSUInteger turn = spinnersIn(pane);
+  MVCheck(@"device: a row not read yet shows a dash in its control's place, and the pane one spinner, by the words of its one wait", dark.unread && dark.control.hiddenOrHasHiddenAncestor && [dash.stringValue isEqual:@"\u2013"] && !dash.isHiddenOrHasHiddenAncestor && turn == 1 && !reading.indicator.isHiddenOrHasHiddenAncestor && [reading.words isEqual:MVWord(@"Reading the device")], [NSString stringWithFormat:@"%lu turn; %@", (unsigned long)turn, dash.stringValue]);
   // the rows come as each is read: one, then the rest
   [pane show:@{@"op": @"answer",
                @"name": @"device",
                @"conditions": @[listSaid()[@"conditions"][0]]}];
-  MVCheck(@"device: a row read stands at once, while the rest are read", !dark.unread && !dark.control.hiddenOrHasHiddenAncestor && darkSpin.hidden && [[pane shown:@"dark_mode"] isEqual:@"off"] && !reading.hidden && rows[@"text_size"].unread, [pane shown:@"dark_mode"]);
+  MVCheck(@"device: a row read stands at once, while the rest are read", !dark.unread && !dark.control.hiddenOrHasHiddenAncestor && dash.hidden && [[pane shown:@"dark_mode"] isEqual:@"off"] && !reading.hidden && rows[@"text_size"].unread, [pane shown:@"dark_mode"]);
   NSMutableDictionary *all = [listSaid() mutableCopy];
   all[@"read"] = @YES;
   [pane show:all];

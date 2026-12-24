@@ -158,6 +158,7 @@ static const double kOpensWide = 780;
   // what stands under a sidebar and an Inspector is the backdrop's
   NSEdgeInsets under = _root.safeAreaInsets;
   _stage.frame = NSMakeRect(under.left, 0, all.size.width - [self sideWidth] - under.left - under.right, all.size.height);
+  [self fitBar];
   _hud.frame = NSMakeRect(all.size.width - under.right - MVHudWidth - kInset, kInset, MVHudWidth, all.size.height - kTop - kInset);
   if (_picture.width <= 0) return;
   [CATransaction begin];
@@ -332,8 +333,20 @@ static const double kOpensWide = 780;
 
 - (void)showPane:(NSInteger)pane {
   if (MVSendsFrom(pane)) return [_inspector.send show:pane focus:NO];
-  if (!self.inspecting) [self openInspector:YES];
+  if (!self.inspecting) [self openBesideDevice];
   [_inspector showPane:pane];
+}
+
+/// The Inspector for a pane asked for, by a key, a measure or a flow. A window of its own too narrow for both grows, as the
+/// toolbar's button makes it: the pane crushed the device to a sliver. One with room for both keeps its size.
+- (void)openBesideDevice {
+  NSSize had = _window.contentView.frame.size;
+  [self openInspector:YES];
+  double needs = [self windowSizeAt:_zoom].width;
+  if (_hosted || had.width >= needs) return;
+  [_window setContentSize:NSMakeSize(needs, had.height)];
+  [self placeBeside];
+  [self layoutPicture];
 }
 
 /// In a room the numbers are the Inspector's, on Performance; a window of its own has them beside the device too.
@@ -370,8 +383,7 @@ static const double kOpensWide = 780;
 
 /// The toolbar's record button says a movie is being made.
 - (void)setRecording:(BOOL)on {
-  [_bar paint:@"record" symbol:on ? @"stop.circle.fill" : @"record.circle" color:on ? MVRed() : MVInkColor()];
-  [_bar buttonNamed:@"record"].accessibilityLabel = MVWord(on ? @"Stop Recording" : @"Record Screen");
+  [_bar setRecording:@"record" symbol:@"stop.circle.fill" says:@"Stop Recording" on:on];
   _recording = on;
   _line.recording = on;
   [self showState];
