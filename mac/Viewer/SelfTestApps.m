@@ -17,7 +17,11 @@ static NSString *saysOfNone(MVAppsPane *pane) {
 /// Before the first list it says the apps are being read, with a spinner, and never that there are none; a filter that
 /// finds none says so by its words; a device with none of the person's says that.
 static void checkAppsNone(MVWindow *window) {
-  NSString *first = saysOfNone([MVAppsPane new]);
+  MVAppsPane *anew = [[MVAppsPane alloc] initWithFrame:NSMakeRect(0, 0, 288, 500)];
+  [anew layoutSubtreeIfNeeded];
+  NSView *spins = [anew valueForKey:@"_reading"];
+  NSString *first = saysOfNone(anew);
+  MVCheck(@"apps: and says so at the pane's leading edge, where its list comes", NSMinX([spins convertRect:spins.bounds toView:anew]) < 3 && NSWidth(spins.frame) < 200, NSStringFromRect([spins convertRect:spins.bounds toView:anew]));
   MVCheck(@"apps: before the first list, the pane says the apps are being read, with a spinner, and not that there are none", [first isEqual:[MVWord(@"Reading apps…") stringByAppendingString:@" (spinner)"]], first);
   MVAppsPane *pane = window.inspector.apps;
   NSSearchField *filter = [pane valueForKey:@"_filter"];

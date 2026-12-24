@@ -51,6 +51,25 @@ NSStackView *MVPaneFoot(NSArray<NSView *> *leading, NSArray<NSView *> *trailing)
   return foot;
 }
 
+NSSearchField *MVPaneFilter(NSString *name, NSString *label, id target, SEL action) {
+  NSSearchField *field = [NSSearchField new];
+  field.identifier = name;
+  field.placeholderAttributedString = [[NSAttributedString alloc] initWithString:MVWord(@"Filter") attributes:@{NSForegroundColorAttributeName: MVQuietColor(), NSFontAttributeName: field.font}];
+  field.accessibilityLabel = MVWord(label);
+  field.target = target;
+  field.action = action;
+  return field;
+}
+
+@implementation MVRoomSplit
+- (CGFloat)dividerThickness {
+  return 8;
+}
+
+- (void)drawDividerInRect:(NSRect)rect {
+}
+@end
+
 @implementation MVPaneHead {
   MVAnswerView *_band;
 }

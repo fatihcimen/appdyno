@@ -272,7 +272,7 @@ NSString *MVCount(NSUInteger count) {
 
 NSString *MVPercent(double value) {
   NSString *number = value == round(value) ? [NSString stringWithFormat:@"%.0f", value] : MVDecimal(value);
-  return turkish() ? [@"%" stringByAppendingString:number] : [number stringByAppendingString:@" %"];
+  return turkish() ? [@"%" stringByAppendingString:number] : [number stringByAppendingString:@"%"];
 }
 
 NSString *MVCapitalized(NSString *words) {

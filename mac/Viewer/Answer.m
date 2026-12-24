@@ -79,6 +79,13 @@ NSStackView *MVPaneRow(NSArray<NSView *> *views) {
   return row;
 }
 
+NSStackView *MVPaneOwnWidth(NSView *view) {
+  NSStackView *row = [NSStackView stackViewWithViews:@[view]];
+  // a stack hugs by a priority of its own, not the view's: the room past the words is the row's
+  [row setHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
+  return row;
+}
+
 NSStackView *MVPaneFill(NSView *pane, NSArray<NSView *> *views, CGFloat spacing) {
   NSStackView *stack = MVPaneStack(views, spacing);
   stack.translatesAutoresizingMaskIntoConstraints = NO;

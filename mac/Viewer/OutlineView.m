@@ -51,8 +51,10 @@ static const NSInteger kDeepest = 8;
 - (void)shade {
   NSTableRowView *row = (NSTableRowView *)self.superview;
   BOOL chosen = [row isKindOfClass:NSTableRowView.class] && row.selected;
-  NSColor *ink = !chosen ? MVQuietColor() : row.emphasized ? NSColor.alternateSelectedControlTextColor
-                                                           : NSColor.unemphasizedSelectedTextColor;
+  // chosen, the name and what is said after it in one ink: the system's dimmed the name under its own detail
+  NSColor *strong = chosen && row.emphasized ? NSColor.alternateSelectedControlTextColor : MVInkColor();
+  NSColor *ink = chosen ? strong : MVQuietColor();
+  self.textField.textColor = strong;
   self.detail.textColor = ink;
   // the quiet colour holds the detail's 4.5:1 and so the symbol's 3:1, where the system's secondary label colour gave 2.5
   self.imageView.contentTintColor = self.tint && !chosen ? self.tint : ink;
@@ -102,7 +104,7 @@ MVOutlineCell *MVNewOutlineCell(NSFont *font, NSString *identifier) {
   NSImageView *mark = [NSImageView new];
   mark.translatesAutoresizingMaskIntoConstraints = NO;
   mark.symbolConfiguration = [NSImageSymbolConfiguration configurationWithPointSize:font.pointSize weight:NSFontWeightRegular];
-  NSTextField *title = lineField(NSColor.labelColor, font), *detail = lineField(MVQuietColor(), font);
+  NSTextField *title = lineField(MVInkColor(), font), *detail = lineField(MVQuietColor(), font);
   for (NSView *view in @[mark, title, detail]) [cell addSubview:view];
   cell.imageView = mark;
   cell.textField = title;

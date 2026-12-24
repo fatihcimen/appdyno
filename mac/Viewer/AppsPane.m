@@ -51,6 +51,8 @@ void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {
   NSTextField *_noAppsWords;
   /// The apps awaited, before the parent's first list: a list of none said nothing of them yet.
   MVWaitView *_reading;
+  /// The row that keeps it at the column's edge, gone with it.
+  NSView *_readingRow;
   NSArray<NSDictionary *> *_appList;
   NSSearchField *_filter;
   NSTextField *_appsNote;
@@ -74,17 +76,14 @@ void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {
 
 - (instancetype)initWithFrame:(NSRect)frame {
   if ((self = [super initWithFrame:frame])) {
-    _filter = [NSSearchField new];
-    _filter.placeholderString = MVWord(@"Filter");
-    _filter.target = self;
-    _filter.action = @selector(filterChanged:);
-    _filter.accessibilityLabel = MVWord(@"Filter apps");
+    _filter = MVPaneFilter(@"appFilter", @"Filter apps", self, @selector(filterChanged:));
     _apps = [MVList new];
     _apps.rowMenu = MVCopyMenu(_apps);
     _noApps = MVEmptyCard(@"square.grid.2x2", @"No apps of your own on this device yet. Drop a build here, or choose Install…");
     _noAppsWords = MVFirstWords(_noApps);
     _reading = MVNewWait(MVStyleSub, MVInspectorWidth);
     _reading.words = MVWord(@"Reading apps…");
+    _readingRow = MVPaneOwnWidth(_reading);
     __weak MVAppsPane *weak = self;
     _apps.onSelect = ^(MVRow *row) {
       [weak enableAppButtons:row != nil];
@@ -113,16 +112,13 @@ void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {
     _appsGap = [NSView new];
     [_appsGap setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
     [_apps setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
-    NSStackView *stack = MVPaneFill(self, @[_filter, _reading, _noApps, _apps, _appsGap, _appsNote], 8);
+    NSStackView *stack = MVPaneFill(self, @[_filter, _readingRow, _noApps, _apps, _appsGap, _appsNote], 8);
     [stack setCustomSpacing:12 afterView:_appsNote];
     // the first pass shows the filter and the list; the app's buttons, Install with the builds, and Fresh with the answer
     // come a part a pass once the pane is first in a window: all in the first, its pull-down's and checkbox's first
     // layouts SwiftUI's, held it 46 to 51 ms of the main thread in a real hub
     NSMutableArray<dispatch_block_t> *later = [NSMutableArray array];
-    // Fresh on a row of its own stands at the column's edge, under Install: the column's width put it at the far end
-    NSStackView *freshRow = [NSStackView stackViewWithViews:@[_fresh]];
-    [freshRow setHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
-    for (NSArray<NSView *> *part in @[@[MVPaneRow(@[_launch, _quit, _remove])], @[MVSeparator(), MVPaneRow(@[_choose, _builds])], @[freshRow, _answer]])
+    for (NSArray<NSView *> *part in @[@[MVPaneRow(@[_launch, _quit, _remove])], @[MVSeparator(), MVPaneRow(@[_choose, _builds])], @[MVPaneOwnWidth(_fresh), _answer]])
       [later addObject:^{
         for (NSView *view in part) [stack addArrangedSubview:view];
       }];
@@ -185,7 +181,7 @@ void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {
   _apps.hidden = rows.count == 0;
   // the apps are read before any card says there are none; then none of the person's own, or none the filter finds
   BOOL told = _appList != nil;
-  _reading.hidden = told;
+  _reading.hidden = _readingRow.hidden = told;
   _appsGap.hidden = rows.count > 0;
   _noApps.hidden = !told || rows.count > 0;
   _noAppsWords.stringValue = needle.length && _appList.count ? MVFormat(@"No app matches “%@”", @[needle]) : MVWord(@"No apps of your own on this device yet. Drop a build here, or choose Install…");

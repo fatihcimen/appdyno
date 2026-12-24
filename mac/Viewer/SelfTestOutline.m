@@ -188,8 +188,8 @@ static void checkOneRow(MVOutline *outline, NSWindow *window) {
   MVJudgeTime(@"speed: one row told in under an open row of 5,000 in an outline, within a frame", one < 16, [NSString stringWithFormat:@"one row %.1f ms, all told again %.1f ms", one, whole]);
 }
 
-/// A row's detail and symbol are quiet on the pane, and its row chosen, in the colour AppKit gives that selection's
-/// text: the keyboard's, posed as key with the outline first, or a window's without it. The symbol in the detail's
+/// A row's detail and symbol are quiet on the pane, and its row chosen, in the ink of its name, which was the weaker of the
+/// two: the pane's own, or what AppKit gives the keyboard's selection, posed as key with the outline first. The symbol in the detail's
 /// colour each time: in the quiet one, the detail's 4.5:1 is the symbol's 3:1 and more, where the system's secondary
 /// label colour gave it 2.5.
 static void checkShade(MVOutline *outline, MVOffscreenWindow *window) {
@@ -199,12 +199,15 @@ static void checkShade(MVOutline *outline, MVOffscreenWindow *window) {
   outline.expanded = [NSSet set];
   [window layoutIfNeeded];
   MVOutlineCell *cell = [view viewAtColumn:0 row:2 makeIfNecessary:YES];
-  __block BOOL symbol = cell.imageView.image != nil;
+  __block BOOL symbol = cell.imageView.image != nil, named = YES;
   NSColor * (^seen)(void) = ^NSColor * {
     symbol = symbol && [cell.imageView.contentTintColor isEqual:cell.detail.textColor];
+    // the name in the pane's ink on the pane, and in the detail's in a chosen row
+    BOOL chosen = ((NSTableRowView *)cell.superview).selected;
+    named = named && [MVColorParts(cell.textField.textColor) isEqual:MVColorParts(chosen ? cell.detail.textColor : MVInkColor())];
     return cell.detail.textColor;
   };
-  NSString *quiet = MVColorParts(MVQuietColor()), *before = MVColorParts(seen());
+  NSString *quiet = MVColorParts(MVQuietColor()), *ink = MVColorParts(MVInkColor()), *before = MVColorParts(seen());
   MVChooseRowForSetUp(outline, @"notes.json");
   MVPump(0.05);
   NSColor *away = seen();
@@ -219,8 +222,8 @@ static void checkShade(MVOutline *outline, MVOffscreenWindow *window) {
   [outline selectKey:nil];
   MVPump(0.05);
   NSString *after = MVColorParts(seen());
-  BOOL right = symbol && [before isEqual:quiet] && [away isEqual:NSColor.unemphasizedSelectedTextColor] && emphasized && [key isEqual:NSColor.alternateSelectedControlTextColor] && [back isEqual:NSColor.unemphasizedSelectedTextColor] && [after isEqual:quiet];
-  MVCheck(@"outline: a row's detail and symbol are quiet on the pane, and chosen, in the selection's own text colour, not emphasized and with the row emphasized as AppKit does in a key window", right, [NSString stringWithFormat:@"symbol along %d; %@, chosen %@, key %@ (emphasized %d), not %@, let go %@", symbol, before, away, key, emphasized, back, after]);
+  BOOL right = symbol && named && [before isEqual:quiet] && [MVColorParts(away) isEqual:ink] && emphasized && [key isEqual:NSColor.alternateSelectedControlTextColor] && [MVColorParts(back) isEqual:ink] && [after isEqual:quiet];
+  MVCheck(@"outline: a row's detail and symbol are quiet on the pane, and chosen, in the ink of its name, the pane's own, or the selection's with the row emphasized as AppKit does in a key window", right, [NSString stringWithFormat:@"symbol along %d, name along %d; %@, chosen %@, key %@ (emphasized %d), not %@, let go %@", symbol, named, before, away, key, emphasized, back, after]);
 }
 
 /// Rows taller than its own, each a view of its own: what the AI Client's runs ask of it, in an outline of their own.
