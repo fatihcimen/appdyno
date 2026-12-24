@@ -41,9 +41,9 @@ static void checkCard(void) {
   NSString *long_ = [NSString stringWithFormat:@"(spins)\n%@\n%@\n[%@]", MVWord(@"Connecting"), MVWord(@"This is taking longer than usual."), MVWord(@"Try Again")];
   MVCheck(@"connecting: one that takes long says so, still under way, and offers to try again", [slow isEqual:long_], slow);
   // another try is the same wait: what it offered stays, and the try's own words stand with it
-  [window setStatus:@{@"state": @"reconnecting", @"title": @"Reconnecting", @"fix": @"try 2"}];
+  [window setStatus:@{@"state": @"reconnecting", @"title": @"Reconnecting", @"fix": @"Try 2"}];
   NSString *again = cardOf(window);
-  MVCheck(@"connecting: a try after it keeps the way out", [again containsString:MVWord(@"Reconnecting")] && [again containsString:MVWord(@"try 2")] && [again containsString:@"["], again);
+  MVCheck(@"connecting: a try after it keeps the way out", [again containsString:MVWord(@"Reconnecting")] && [again containsString:MVWord(@"Try 2")] && [again containsString:@"["], again);
   __block NSDictionary *sent;
   MVTapEmits(^(NSDictionary *message) { sent = message; });
   [(NSButton *)MVViewNamed(window.nsWindow.contentView.superview, @"tryAgain") performClick:nil];

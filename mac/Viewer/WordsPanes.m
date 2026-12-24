@@ -326,6 +326,7 @@ const MVWordRow MVWordTablePanes[] = {
     {"Text clipped", "Yazı kırpılmış"},
     // the window's picture, held still while a measure from the Performance pane has the device
     {"Paused while measuring", "Ölçüm sürerken duraklatıldı"},
+    {"The picture comes back when the measure ends.", "Ölçüm bitince görüntü geri gelir."},
     // Views, and what the parent and the view probe say of a view's constraints
     {"Views", "Görünümler"},
     {"Shows the app's views once they are read", "Uygulamanın görünümlerini okunduklarında gösterir"},

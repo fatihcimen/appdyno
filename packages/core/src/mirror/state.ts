@@ -48,11 +48,14 @@ export function wordsOf(s: MirrorState): { title: string; fix: string } | undefi
     case 'waiting':
       return needShown(s.need);
     case 'reconnecting':
-      return { title: 'Reconnecting', fix: `try ${s.attempt}` };
+      return { title: 'Reconnecting', fix: `Try ${s.attempt}` };
     case 'connecting':
       return { title: 'Connecting', fix: '' };
     case 'paused':
-      return { title: 'Paused while measuring', fix: '' };
+      return {
+        title: 'Paused while measuring',
+        fix: 'The picture comes back when the measure ends.',
+      };
     case 'stopped':
       // tries that each stopped as the device said: in words the window has, in either language
       if (s.need && s.why.startsWith('no picture after'))

@@ -334,7 +334,7 @@ void MVTestSlowConnect(double seconds) {
   _bannerSaid = m;
   NSMutableArray<NSView *> *parts = [NSMutableArray arrayWithArray:@[
     symbol(@"hand.raised", MVOrange()),
-    words(m[@"title"] ?: MVWord(@"Needs you"), 14, NSFontWeightSemibold, MVInkColor()),
+    words(m[@"title"] ?: MVWord(@"Waits for you"), 14, NSFontWeightSemibold, MVInkColor()),
     // an agent's own reason as it came; what a device waits for in the window's language
     words(m[@"text"] ? MVSentence(m[@"text"]) : MVWord(@"A person is needed"), 12, NSFontWeightRegular, MVInkColor()),
   ]];

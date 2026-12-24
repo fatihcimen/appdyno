@@ -210,6 +210,7 @@ describe('a mirror, whatever the device', () => {
     viewer().say('lost', { why: 'the stream ended' });
     await flush();
     expect(session.status).toMatchObject({ state: 'reconnecting', attempt: 2 });
+    expect(viewer().of('status').at(-1)).toMatchObject({ title: 'Reconnecting', fix: 'Try 2' });
     await clock.advance(399);
     expect(viewer().of('attach')).toHaveLength(2);
     await clock.advance(1);

@@ -143,7 +143,7 @@ static void checkStatesSaid(void) {
   MVPump(1.2);
   NSString *mark = @"nothing said since";
   MVAnnounce(mark);
-  NSDictionary *reconnecting = @{@"state": @"reconnecting", @"title": @"Reconnecting", @"fix": @"try 2"}, *connecting = @{@"state": @"connecting", @"title": @"Connecting"};
+  NSDictionary *reconnecting = @{@"state": @"reconnecting", @"title": @"Reconnecting", @"fix": @"Try 2"}, *connecting = @{@"state": @"connecting", @"title": @"Connecting"};
   [window setStatus:reconnecting];
   MVPump(0.2);
   [window setStatus:connecting];

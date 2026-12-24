@@ -1,13 +1,16 @@
 // The Device pane's state, which its two files share: the one that lays it out and says what the parent read, and the
 // one that turns what a person does with a row into what it sends.
 #import "DeviceCertificate.h"
+#import "Wait.h"
 
 NS_ASSUME_NONNULL_BEGIN
 
 @interface MVDevicePane () {
   NSArray<MVConditionRow *> *_ordered;
   NSMutableDictionary<NSString *, MVConditionRow *> *_rows;
-  NSTextField *_reading;
+  /// The one wait of all its rows, and the row that keeps it at the column's edge, gone with it.
+  MVWaitView *_reading;
+  NSView *_readingRow;
   /// What was changed here, by name, beside Restore All.
   NSTextField *_changes;
   NSButton *_back;
@@ -53,6 +56,14 @@ NS_ASSUME_NONNULL_BEGIN
 - (NSMutableArray<dispatch_block_t> *)laterFor:(NSArray<NSArray *> *)groups in:(NSStackView *)column;
 /// Every section and the fold again, as a filter or a read left them.
 - (void)placeRows;
+@end
+
+/// A choice as wide as its row gives it: its height alone is its own, asked of the system once. On macOS 26 a pop-up's size is
+/// a layout of SwiftUI's, five milliseconds each, which a width set in advance does not spare.
+@interface MVFixedChoice : NSPopUpButton
+@end
+/// A switch whose size is asked of the system once: every switch's is the same, and each ask a layout of SwiftUI's.
+@interface MVSizedSwitch : NSSwitch
 @end
 
 /// The presets in the foot.

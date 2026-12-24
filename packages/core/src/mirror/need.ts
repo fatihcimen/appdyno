@@ -113,6 +113,7 @@ const HELPER_DRIVES =
  */
 const SHOWN: Partial<Record<Need, string>> = {
   'disk-image-missing': 'Open Xcode with the device plugged in: Xcode mounts it.',
+  'not-paired': 'Plug it in, then choose Pair for Wi-Fi in the hub.',
   'not-supported': HELPER_DRIVES,
   'no-compiler': "Install Xcode or Apple's Command Line Tools, then try again.",
   'no-hardware-decoder': 'Open it again at standard quality.',

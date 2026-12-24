@@ -134,6 +134,12 @@ static void checkNotice(MVWindow *window) {
   NSRect at = [banner convertRect:banner.bounds toView:nil], room = window.nsWindow.contentLayoutRect;
   [window askPerson:@{}];
   MVTestTurkish(NO);
+  [window askPerson:@{@"id": @"n2",
+                      @"text": @"Waits for Face ID",
+                      @"sound": @NO}];
+  NSString *headed = shown([window.overlay valueForKey:@"_banner"]);
+  [window askPerson:@{}];
+  MVCheck(@"notice: its banner is headed by the capsule's own words for it", [headed hasPrefix:@"Waits for you"] || [headed containsString:@"\nWaits for you"], headed);
   MVCheck(@"notice: a device that waits for a person says so in the window's language", [words containsString:@"Face ID bekliyor"], words);
   MVCheck(@"notice: its banner stands under the toolbar at the top of the stage, and the capsule says the device waits for you", banner && NSMaxY(at) <= NSMaxY(room) + 0.5 && NSMaxY(room) - NSMaxY(at) < 60 && [capsule isEqual:@"Waits for you"], [NSString stringWithFormat:@"%@ in %@, %@", NSStringFromRect(at), NSStringFromRect(room), capsule]);
 }
