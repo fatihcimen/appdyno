@@ -22,12 +22,12 @@ import { evaluatedOf, keepScan, lastScanOf, type ScanOptions } from './audit-sca
 import {
   alike,
   asSet,
-  conditions,
   restoreCondition,
   setCondition,
   turning,
   wordOf,
-} from './settings.js';
+} from './conditions-change.js';
+import { conditions } from './conditions-kept.js';
 import type { Session } from './session.js';
 
 /** How long a screen is let settle after a setting: an Android activity may be made again, and a turn takes its time. */

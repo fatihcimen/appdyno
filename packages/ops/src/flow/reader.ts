@@ -1,6 +1,6 @@
 import { stepsInOrder, type Flow } from '@appdyno/flows';
 import type { Session } from '../session.js';
-import { conditions } from '../settings.js';
+import { conditions } from '../conditions-kept.js';
 import { ToolError } from '../tool.js';
 
 /**

@@ -4,7 +4,7 @@ import { conditions, keep, LOCATION } from './conditions-kept.js';
 import { getting } from './past-lock.js';
 import { routeNow, stopRoute } from './route.js';
 import type { Session } from './session.js';
-import { asSet, forget, putBack, writeDown } from './settings.js';
+import { asSet, forget, putBack, writeDown } from './conditions-change.js';
 
 const REAL_PLACE = 'the real one';
 

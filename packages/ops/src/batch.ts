@@ -18,7 +18,7 @@ import { activeRecording, addSteps } from './flow/shared.js';
 import { shownByWaits } from './between.js';
 import { selectorOf } from './checks.js';
 import { renamedHint } from './renamed.js';
-import { whenBack } from './settings.js';
+import { whenBack } from './conditions-change.js';
 import { ActionOut, DoneOut } from './schemas.js';
 import type { Done } from './step-call.js';
 import { LOOKS_ONLY, MAX_WAIT_MS, Read, showSelector, Step } from './step-schemas.js';

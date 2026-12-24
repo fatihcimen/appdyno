@@ -10,8 +10,8 @@ import { reportFor } from './report.js';
 import { openReports } from './report-state.js';
 import type { Session } from './session.js';
 import { text, type Op } from './tool.js';
-import { adopt, settled } from './conditions-kept.js';
-import { conditions, restoreConditions, type Whose } from './settings.js';
+import { restoreConditions, type Whose } from './conditions-change.js';
+import { adopt, conditions, settled } from './conditions-kept.js';
 
 /** What was put back on a device, and what could not be. */
 export type Taken = { restored: string[]; failed: string[] };

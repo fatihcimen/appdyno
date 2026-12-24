@@ -85,7 +85,8 @@ export {
 export { perfLaunchOp } from './perf/launch.js';
 export { perfScrollOp } from './perf/scroll.js';
 export { keyName } from './step-schemas.js';
-export { conditions, readCondition, wordOf } from './settings.js';
+export { readCondition, wordOf } from './conditions-change.js';
+export { conditions } from './conditions-kept.js';
 export { presetPairs, savedPresets } from './presets.js';
 export { withRouteKept } from './route.js';
 export {

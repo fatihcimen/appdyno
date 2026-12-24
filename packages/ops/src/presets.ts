@@ -12,7 +12,8 @@ import { z } from 'zod';
 import { checkApp, checkSettings, noApp, noSettings, type Policy } from './policy.js';
 import { askLanguage } from './power.js';
 import type { Session } from './session.js';
-import { asSet, conditions, readCondition, setCondition, whenBack, wordOf } from './settings.js';
+import { asSet, readCondition, setCondition, whenBack, wordOf } from './conditions-change.js';
+import { conditions } from './conditions-kept.js';
 import { reply, ToolError } from './tool.js';
 
 /** A preset's name, as a person types it: a file's name, never a condition's line. */

@@ -3,7 +3,8 @@ import type { ServerContext } from './context.js';
 import { checkApp, noApp } from './policy.js';
 import { DoneOut } from './schemas.js';
 import type { Session } from './session.js';
-import { conditions, restoreCondition, setCondition } from './settings.js';
+import { restoreCondition, setCondition } from './conditions-change.js';
+import { conditions } from './conditions-kept.js';
 import { definePart, DESTRUCTIVE, reply, ToolError } from './tool.js';
 
 /** What `manage_app` does to an app's running process, beside stopping it. */

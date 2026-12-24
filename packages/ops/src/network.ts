@@ -45,7 +45,7 @@ import { networkSetting, STRICT_ON } from './network-set.js';
 import { appInFront } from './apps-guard.js';
 import { checkApp, NO_APP_HINT, type Policy } from './policy.js';
 import type { Session } from './session.js';
-import { setCondition } from './settings.js';
+import { setCondition } from './conditions-change.js';
 import {
   beyond,
   defineOp,

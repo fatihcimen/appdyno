@@ -17,7 +17,7 @@ import { byLayout, LEAVES_APP, NOTHING_TO_READ, readBack, SHORTCUT_LEAVES } from
 import { mayLeave, pressOther } from './press-other.js';
 import { LONG_PRESS_MS, Step, keyPress, showSelector } from './step-schemas.js';
 import type { scrollingFor } from './scroll.js';
-import { typingAsIs } from './settings.js';
+import { typingAsIs } from './conditions-change.js';
 import { selectorOf, type checksFor } from './checks.js';
 import type { aim, Aim, Aimed } from './targets.js';
 import { dragPath, swipeLine } from './gesture-paths.js';

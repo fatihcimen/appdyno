@@ -1,7 +1,7 @@
 import { approve } from './approval.js';
 import type { Policy } from './policy.js';
 import type { Session } from './session.js';
-import { setCondition } from './settings.js';
+import { setCondition } from './conditions-change.js';
 import { ToolError } from './tool.js';
 
 /**
