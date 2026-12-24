@@ -106,12 +106,12 @@ static void checkLogs(MVWindow *window) {
   MVCheck(@"logs: and they come back with a log to read, the band saying no more", !level.isHiddenOrHasHiddenAncestor && !logCard.isHiddenOrHasHiddenAncestor && pane.head.band.hidden, nil);
   [pane showCrashes:@{@"op": @"crashes",
                       @"reports": @[@{@"at": @"2026-11-09 12:00", @"reason": @"SIGABRT", @"detail": @"0 libsystem abort\n1 Dev main", @"file": @"/tmp/dev.ips"}]}];
-  NSButton *crashes = [pane valueForKey:@"_sections"][1];
+  NSButton *crashes = MVFindControl(pane, @"logShowCrashes");
   [window pokeClick:@"logShowCrashes"];
   MVPump(0.1);
   NSTextView *report = [pane valueForKey:@"_report"];
   MVCheck(@"logs: a crash report opens to its text and where the whole of it is", pane.crashRows.count == 1 && [report.string containsString:@"1 Dev main"] && [report.string containsString:@"/tmp/dev.ips"], report.string);
-  MVCheck(@"logs: its section counts the reports, and says it is the one chosen", [crashes.title isEqual:MVWord(@"Crashes: 1")] && [crashes.accessibilityValue isEqual:MVWord(@"selected")], crashes.title);
+  MVCheck(@"logs: its section counts the reports, and says it is the one chosen", [crashes.accessibilityLabel isEqual:[MVWord(@"Crashes") stringByAppendingString:@", 1"]] && [crashes.accessibilityValue isEqual:@YES], crashes.accessibilityLabel);
   [sent removeAllObjects];
   [window pokeClick:@"tabNetwork"];
   MVPump(0.1);

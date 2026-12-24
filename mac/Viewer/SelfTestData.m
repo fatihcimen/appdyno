@@ -336,7 +336,7 @@ static NSString *heardParts(MVDataPane *pane) {
   id group = radioGroup(pane);
   NSMutableArray<NSString *> *heard = [NSMutableArray arrayWithObject:[NSString stringWithFormat:@"%@:", asked(group, @selector(accessibilityLabel)) ?: @"no radio group"]];
   for (id one in asked(group, @selector(accessibilityChildren))) {
-    NSString *name = asked(one, @selector(accessibilityTitle)) ?: asked(one, @selector(accessibilityLabel));
+    NSString *title = asked(one, @selector(accessibilityTitle)), *name = title.length ? title : asked(one, @selector(accessibilityLabel));
     id value = asked(one, @selector(accessibilityValue));
     [heard addObject:[NSString stringWithFormat:@"%@ %@ %@", asked(one, @selector(accessibilityRole)), name, value]];
   }

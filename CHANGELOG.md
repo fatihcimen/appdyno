@@ -7,6 +7,7 @@
 ### Fixed
 
 - A failed line reads in the dark look: the log, a crash report, a file's text and the view chosen stand on a solid ground, where the window's glows showed through and left a failed line at 3.6:1. It is 6:1 now.
+- **Logs** and **Data** offer their sections in one band, as the Inspector's other panes do, where they stood as buttons of their own; and VoiceOver hears each section of every such band by its name, its count and whether it is chosen, where it met plain buttons with no name.
 - **Accessibility** opens with what it found, "2 failed, 2 to check by hand", then how much was tested, that it is not a conformance result, and how many are new since the baseline. It opened with the tool's own line, the standard its menu says again under it, and the whole path of the baseline file, which stands under the pointer now.
 - Filters and searches in the Inspector find a word in any case whatever the Mac's language and region: in a log, Data and Views, Settings and Apps. By Turkish's own rules "info" would have missed "INFO", as a capital I there is a dotless one's.
 - While the Inspector reads a device's settings one spinner says so, and each setting shows a dash until its value comes. About twelve spinners turned for that one wait, with the words standing still over them.

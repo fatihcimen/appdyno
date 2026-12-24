@@ -7,6 +7,7 @@
 ### Düzeltilenler
 
 - Koyu görünümde başarısız bir satır artık okunuyor: log, crash raporu, bir dosyanın metni ve seçilen görünüm düz bir zeminde duruyor; önceden pencerenin ışımaları arkadan görünüyor ve başarısız satır 3,6:1 karşıtlıkta kalıyordu, şimdi 6:1.
+- **Loglar** ve **Veri**, bölümlerini Denetçi'nin öteki panelleri gibi tek bir bantta sunuyor; önceden ayrı düğmelerdi. VoiceOver da bu bantların hepsinde her bölümü adıyla, sayısıyla ve seçili olup olmadığıyla okuyor; önceden adı olmayan düz düğmelerle karşılaşıyordu.
 - **Erişilebilirlik** artık ne bulduğuyla açılıyor: "2 başarısız, 2 elle denetlenecek"; ardından ne kadarının sınandığını, bunun bir uygunluk sonucu olmadığını ve baseline'dan sonra kaçının yeni olduğunu söylüyor. Önceden aracın kendi satırıyla, altındaki menünün yinelediği standartla ve baseline dosyasının tam yoluyla açılıyordu; yol artık imlecin altında duruyor.
 - Denetçi'deki süzgeçler ve aramalar, Mac'in dili ve bölgesi ne olursa olsun bir sözü büyük küçük harf ayırmadan buluyor: logda, Veri'de, Görünümler'de, Ayarlar'da ve Uygulamalar'da. Türkçenin kendi kurallarıyla, büyük I noktasız ı'nın büyüğü olduğundan, "info" araması "INFO" sözünü kaçırırdı.
 - Denetçi bir cihazın ayarlarını okurken bunu artık tek bir dönen simge söylüyor, her ayar da değeri gelene kadar bir çizgi gösteriyor. Önceden bu tek bekleyiş için on iki kadar simge dönüyor, sözler üstlerinde hareketsiz duruyordu.

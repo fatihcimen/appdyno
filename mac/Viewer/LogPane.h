@@ -10,7 +10,7 @@
 NS_ASSUME_NONNULL_BEGIN
 
 @interface MVLogPane () {
-  NSArray<MVAccentButton *> *_sections;
+  MVSegments *_sections;
   NSView *_logPart, *_crashPart, *_find, *_buttons, *_logCard, *_slack;
   NSPopUpButton *_level;
   NSSearchField *_search;
