@@ -79,8 +79,33 @@ static void pose(MVWindow *room, NSString *state) {
   [room showState];
 }
 
+/// A measure's line in the capsule: along its foot under what it says, as far as the measure is, at each width it takes.
+static void checkProgress(void) {
+  MVStatusLine *line = [MVStatusLine new];
+  line.state = @"Live";
+  line.live = YES;
+  line.measuring = @"Measuring launch 3 of 6";
+  line.progress = 0.5;
+  MVCapsule *capsule = [[MVCapsule alloc] initWithFrame:NSMakeRect(0, 0, 90, 28)];
+  [capsule show:line];
+  NSMutableArray<NSString *> *stands = [NSMutableArray array];
+  BOOL along = YES;
+  for (NSNumber *wide in @[@200, @160]) {
+    [capsule setFrameSize:NSMakeSize(wide.doubleValue, 28)];
+    [capsule layoutSubtreeIfNeeded];
+    CALayer *bar = [capsule valueForKey:@"_bar"];
+    NSRect at = [capsule convertRectFromLayer:bar.frame];
+    double foot = capsule.flipped ? NSMaxY(capsule.bounds) - NSMaxY(at) : NSMinY(at);
+    // its ends are round, and a line from their very edge sticks out of them
+    along = along && !bar.hidden && fabs(foot) < 0.5 && fabs(NSMinX(at) - 12) < 0.5 && fabs(NSWidth(at) - (wide.doubleValue - 24) / 2) < 0.5;
+    [stands addObject:[NSString stringWithFormat:@"%@: %.0f from its foot, %.0f to %.0f", wide, foot, NSMinX(at), NSMaxX(at)]];
+  }
+  MVCheck(@"capsule: how far a measure is stands along its foot, inside its round ends, and follows its width", along, [stands componentsJoinedByString:@"; "]);
+}
+
 void MVCheckHubBar(void) {
   checkKeptBefore();
+  checkProgress();
   MVHub *hub = MVOpenHub(NO);
   NSWindow *window = hub.room.window;
   MVTapEmits(^(__unused NSDictionary *message){});

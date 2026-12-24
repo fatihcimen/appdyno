@@ -152,6 +152,7 @@ static NSString *roomOf(NSString *words) {
   NSTextField *_words;
   NSStackView *_row;
   CALayer *_bar;
+  double _part;
   MVTone _tone;
   NSString *_symbol;
   BOOL _shown;
@@ -238,15 +239,31 @@ static NSString *saidOf(NSString *value) {
 }
 
 - (void)setProgress:(double)part {
+  _part = part;
   [CATransaction begin];
   // a linear step for each sample, or at once for a person who asked for less motion
   [CATransaction setAnimationDuration:kStepSeconds];
   [CATransaction setAnimationTimingFunction:[CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionLinear]];
   [CATransaction setDisableActions:!MVMoves()];
   _bar.hidden = part <= 0;
-  _bar.frame = CGRectMake(0, 0, self.bounds.size.width * MIN(part, 1), kBar);
+  [self placeBar];
   [CATransaction commit];
   [self paintBar];
+}
+
+/// Along the foot, inside the round ends.
+- (void)placeBar {
+  NSRect all = NSInsetRect(self.bounds, kInset, 0);
+  double foot = self.flipped ? NSMaxY(all) - kBar : 0;
+  _bar.frame = [self convertRectToLayer:NSMakeRect(NSMinX(all), foot, NSWidth(all) * MIN(MAX(_part, 0), 1), kBar)];
+}
+
+- (void)layout {
+  [super layout];
+  [CATransaction begin];
+  [CATransaction setDisableActions:YES];
+  [self placeBar];
+  [CATransaction commit];
 }
 
 /// The bar in the capsule's look, as it shows and as the look changes: a layer keeps the colour it was given.
