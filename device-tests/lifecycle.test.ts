@@ -10,7 +10,8 @@ import {
   simulatorProvider,
   type DeviceProvider,
 } from './workspace.js';
-import { opsOn, quietHost, SIM_FIXTURE, ok, type Call } from './helpers.js';
+import { opsOn, SIM_FIXTURE, ok, type Call } from './helpers.js';
+import { quietNow } from './quiet.js';
 
 /**
  * What the system tells an app, counted by the fixture's lifecycle screen itself: one memory warning and one shake a
@@ -91,7 +92,7 @@ const ON_SIMULATOR: Platform = {
     await simulators.shutdown(SIMULATOR);
     await simulators.boot(SIMULATOR);
     // a boot loads this Mac for minutes after it says booted, and the cases here time an app's start
-    await quietHost();
+    await quietNow();
     await new Simctl().install(SIMULATOR, SIM_FIXTURE);
   },
   stop: (call) => call('manage_app', { action: 'stop', background: true }),

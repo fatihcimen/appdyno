@@ -16,9 +16,13 @@
 #                                         + a half-hour soak of it and 20 minutes of one MCP server, and the run kept
 #                                           for this version's release in docs/reference/evidence: of a committed
 #                                           tree only. The steps before the devices are not run again where a run of
-#                                           this commit passed them
+#                                           this commit passed them, nor lint, types and unit tests where GitHub's did
 #   scripts/ci.sh --release-evidence --rerun <suite> --all-on <serial>
 #                                         one suite that sweep failed, or its soak, alone and once, kept beside it
+#   scripts/ci.sh --soak <serial>         the soak and the MCP server's run alone, as a night runs them: kept in
+#                                           ~/.appdyno-ci/soaks, where the sweep of a release with the same product
+#                                           files takes the last one, of 2 days at most, in place of its own. It clicks
+#                                           nothing, so launchd may start it
 #   scripts/ci.sh --smoke-android <emulator serial>
 #                                         the Android smoke alone, on what is built, as ci.yml's android-smoke job runs
 #                                           it: no gate above, the fixture, the contract suite whole, keys, flows
@@ -45,6 +49,10 @@ rerun=""
 gate_run=""
 smoke=""
 quick=0
+soak=""
+soaking=0
+night=""
+hosted=""
 facts=null
 while (($#)); do
   case $1 in
@@ -80,6 +88,10 @@ while (($#)); do
       rerun=$2
       shift 2
       ;;
+    --soak)
+      soak=$2
+      shift 2
+      ;;
     --smoke-android)
       smoke=$2
       shift 2
@@ -91,9 +103,16 @@ while (($#)); do
   esac
 done
 # what a commit is checked by before it is made: no device, no sweep and no evidence go with it
-if ((quick)) && [[ -n $serial$ios$iphone$all_on$smoke$rerun ]] || ((quick && (evidence || nightly))); then
+if ((quick)) && [[ -n $serial$ios$iphone$all_on$smoke$rerun$soak ]] || ((quick && (evidence || nightly))); then
   echo "--quick goes alone: it checks the format, the lint, the types and the rule tests, with no device and no evidence" >&2
   exit 2
+fi
+if [[ -n $soak ]]; then
+  if [[ -n $serial$ios$iphone$all_on$smoke$rerun ]] || ((quick || evidence || nightly)); then
+    echo "--soak goes alone: it is one device's soak, kept for a later sweep of a release" >&2
+    exit 2
+  fi
+  soaking=1 all_on=$soak
 fi
 if [[ -n $iphone && -z ${APPDYNO_IPHONE_FIXTURE_APP:-} ]]; then
   echo "--iphone needs APPDYNO_IPHONE_FIXTURE_APP: with no fixture its measures skip, and the step reads ok" >&2
@@ -124,11 +143,18 @@ if [[ -n $all_on ]]; then
   windows=("${(@f)$($mx node scripts/device-suites.mjs windows)}")
   restarting=("${(@f)$($mx node scripts/device-suites.mjs restarting)}")
 fi
+if ((soaking)); then
+  if [[ $variable == APPDYNO_IPHONE_UDID ]]; then
+    echo "--soak takes a simulator or an Android device: an iPhone has no soak" >&2
+    exit 2
+  fi
+  suites=()
+fi
 # with no adb every Android suite fails on ENOENT, one by one: the run ends here
 if [[ -n $serial || -n $smoke || $variable == APPDYNO_ANDROID_SERIAL ]]; then
   need_adb || exit 2
 fi
-if ((evidence)); then
+if ((evidence || soaking)); then
   if [[ -z $all_on ]]; then
     echo "--release-evidence takes --all-on <serial>: the device whose sweep and soak it keeps" >&2
     exit 2
@@ -145,6 +171,17 @@ if ((evidence)); then
   fi
   # this commit's passed run of the steps before the devices, where there is one: a sweep runs them once a commit
   gate_run=$(mise exec -- node packages/appdyno/scripts/release-evidence.mjs gate $head)
+  # lint, types and the unit tests run once a commit on GitHub: a sweep leaves them to its run of this commit, one that
+  # passed them or still runs them, and holds the evidence to what became of it
+  if ((evidence)) && [[ -z $rerun && -z $gate_run ]]; then
+    hosted=$(mise exec -- node packages/appdyno/scripts/release-evidence.mjs hosted $head) &&
+      echo "gate: lint, typecheck and unit are GitHub's, in run $hosted of this commit"
+  fi
+  # the night's soak, where the last one of this device and of the same product files is good enough for a release
+  if ((evidence)) && [[ -z $rerun ]]; then
+    night=$(mise exec -- node packages/appdyno/scripts/release-evidence.mjs night $all_on $head) &&
+      echo "soak: the night's of $night stands for this product, and is not run again"
+  fi
 fi
 if [[ -n $all_on ]]; then
   preflight $variable $all_on $$ || exit 2
@@ -158,7 +195,7 @@ mkdir -p .ci/runs .ci/logs
 # the device's model and OS read now, while it answers, and kept in the run's record: one that dies before the end, as
 # an emulator's renderer did after its last suite, is named as it was, and a rerun on it finds its sweep. What is no
 # JSON object is null, as a record that does not parse stops every later read of .ci/runs
-if ((evidence)); then
+if ((evidence || soaking)); then
   facts=$(mise exec -- node packages/appdyno/scripts/release-evidence.mjs facts $all_on) && [[ $facts == \{*\} ]] || facts=null
 fi
 results=()
@@ -185,10 +222,15 @@ measured() { # report name, test files…: as ran, with this Mac to itself under
 if [[ -z $smoke && -z $rerun && -z $gate_run ]]; then
   step install mise exec -- pnpm install --frozen-lockfile
   step format mise exec -- pnpm exec prettier --check .
-  step lint mise exec -- pnpm lint
+  if [[ -z $hosted ]]; then
+    step lint mise exec -- pnpm lint
+    step typecheck mise exec -- pnpm typecheck
+    step unit mise exec -- pnpm test
+  else
+    # what GitHub's shared Macs are given longer for, by the variable CI: this Mac's own times are judged on this Mac
+    step unit-mac env -u CI mise exec -- pnpm exec vitest run packages/core/test/view-depth.test.ts packages/core/test/viewer-self-test.test.ts
+  fi
   step lint-native mise exec -- scripts/lint-native.sh
-  step typecheck mise exec -- pnpm typecheck
-  step unit mise exec -- pnpm test
   step agent zsh -c 'cd android && mise exec -- ./gradlew --console=plain :agent:testDebugUnitTest :agent:assembleDebug :netprobe:assembleRelease :fixture:assembleDebug :fixture:assembleRelease :fixture:bundleDebug :fixture:assembleDebugAndroidTest :push-fixture:assembleDebug'
   step build mise exec -- pnpm build
   # the runner's platform-independent core (Xcode's Swift: the command line tools have no XCTest; skipped
@@ -255,6 +297,10 @@ if [[ -n $iphone ]]; then
 fi
 
 if [[ -n $all_on ]]; then
+  # kept from its beginning: a soak killed on the way is a night that did not pass, not a night that never was
+  if ((soaking)); then
+    mise exec -- node packages/appdyno/scripts/release-evidence.mjs soaked $all_on $began $stamp || exit 1
+  fi
   export $variable=$all_on
   before_sweep $variable $all_on
   # a case that fails leaves the device's screen, and on a simulator the runner's and the system's logs, by its name
@@ -268,6 +314,9 @@ if [[ -n $all_on ]]; then
 fi
 
 keep_record
+if ((soaking)); then
+  mise exec -- node packages/appdyno/scripts/release-evidence.mjs soaked $all_on $began $stamp .ci/runs/$stamp.json || failed=1
+fi
 # what ran, passed or not, as a release is checked against it
 if ((evidence)); then
   if [[ -n $rerun ]]; then

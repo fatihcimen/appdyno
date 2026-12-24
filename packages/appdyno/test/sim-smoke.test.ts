@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { must } from '@appdyno/core';
 import { describe, expect, it } from 'vitest';
+import { jobsOf, keyOf } from './workflow-text.js';
 
 const root = join(import.meta.dirname, '../../..');
 const workflows = join(root, '.github/workflows');
@@ -290,9 +291,13 @@ describe('the workflows', () => {
 
   it('publish a tag only after the simulator job, and attach what it said', () => {
     const release = text('release.yml');
-    expect(text('ci.yml')).toMatch(/\n {2}sim-smoke:\n(?! {4}(if|continue-on-error):)/);
-    expect(release).toMatch(/gate:\n {4}uses: \.\/\.github\/workflows\/ci\.yml/);
-    expect(release).toMatch(/publish:\n {4}needs: \[gate, checks\]/);
+    const smoke = must(jobsOf(text('ci.yml'))['sim-smoke'], 'the simulator job');
+    // no run leaves it out: a job left out reads as one that passed
+    expect(keyOf(smoke, 'if')).toBe('${{ !cancelled() }}');
+    expect(smoke).not.toContain('continue-on-error');
+    expect(release).toMatch(/\n {4}uses: \.\/\.github\/workflows\/ci\.yml/);
+    // on which results of the gate it publishes: release-workflow.test.ts
+    expect(release).toMatch(/publish:\n {4}needs: \[passed, gate, checks\]/);
     // one artifact for each attempt, so that a job run again keeps the one before; the last is the one the gate passed on
     expect(text('ci.yml')).toContain('name: sim-smoke-attempt-${{ github.run_attempt }}');
     expect(release).toMatch(/pattern: sim-smoke-attempt-\*[^]*>SHA256SUMS/);

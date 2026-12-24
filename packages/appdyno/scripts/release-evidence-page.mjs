@@ -50,7 +50,10 @@ export function page(e) {
       ],
       ...e.runs.map((r) => [
         ...[r.device, r.os, r.host.xcode, r.host.macOS, r.at.slice(0, 10), r.suites.length],
-        ...[sum(r, 'passed'), sum(r, 'failed'), sum(r, 'skipped'), soak(r.soak), mcp(r.mcp)],
+        ...[sum(r, 'passed'), sum(r, 'failed'), sum(r, 'skipped')],
+        ...(r.night
+          ? [`${soak(r.night.soak)}, the night's`, mcp(r.night.mcp)]
+          : [soak(r.soak), mcp(r.mcp)]),
       ]),
     ]),
     ...e.runs.flatMap((r) => [
@@ -60,6 +63,16 @@ export function page(e) {
       ...(r.gate
         ? [
             `The steps before the devices passed on ${r.gate.commit === (r.commit ?? e.commit) ? 'this commit' : `commit \`${r.gate.commit}\``} in the run of ${r.gate.at}.`,
+          ]
+        : []),
+      ...((r.gate ?? r).hosted
+        ? [
+            `Its lint, types and unit tests passed on GitHub, in run ${String((r.gate ?? r).hosted?.run)}.`,
+          ]
+        : []),
+      ...(r.night
+        ? [
+            `The soak is a night's, of ${r.night.at}, on ${r.night.commit === (r.commit ?? e.commit) ? 'this commit' : `commit \`${r.night.commit}\`, of the same product files`}.`,
           ]
         : []),
       table([

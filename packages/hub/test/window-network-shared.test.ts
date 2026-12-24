@@ -160,7 +160,8 @@ describe('the Network pane and an agent on one capture', () => {
     p.control({ name: 'networkFind', words: 'a.test' });
     await expect.poll(() => p.last().found).toHaveLength(1);
     p.control({ name: 'networkStop' });
-    await expect.poll(() => captures.read(p.t.device.serial)).toBeUndefined();
+    // Start is there once the pane is told that none runs, a moment after none does
+    await expect.poll(() => p.last().capturing).toBe(false);
     p.control({ name: 'networkStart', via: 'probe' });
     await expect.poll(() => p.last().capturing).toBe('probe');
     await expect.poll(() => p.last().entries).toHaveLength(1);
@@ -181,13 +182,31 @@ describe('the Network pane and an agent on one capture', () => {
     p.control({ name: 'networkFind', words: 'a.test' });
     await expect.poll(() => held).toBeDefined();
     p.control({ name: 'networkStop' });
-    await expect.poll(() => captures.read(p.t.device.serial)).toBeUndefined();
+    // Start is there once the pane is told that none runs, a moment after none does
+    await expect.poll(() => p.last().capturing).toBe(false);
     const since = p.said.length;
     p.control({ name: 'networkStart', via: 'probe' });
     await expect.poll(() => p.last().capturing).toBe('probe');
     must(held, 'the held read')();
     await expect.poll(() => p.last().entries).toHaveLength(1);
     expect(p.said.slice(since).filter((m) => m.op === 'network' && 'found' in m)).toEqual([]);
+    await p.network.end();
+  });
+
+  it('says nothing of a capture put away once the next one runs', async () => {
+    const p = pane([{ method: 'GET', url: 'https://a.test/x', status: 500, ms: 1 }]);
+    const paths = p.source.paths.bind(p.source);
+    let put: (() => void) | undefined;
+    // the last a stop asks, the ways the device has, is answered only once the next capture's list has been told
+    p.source.paths = () => new Promise((done) => (put = () => done(paths())));
+    p.control({ name: 'networkStop' });
+    await expect.poll(() => put).toBeDefined();
+    p.source.paths = paths;
+    p.control({ name: 'networkStart', via: 'probe' });
+    await expect.poll(() => p.last().entries).toHaveLength(1);
+    must(put, 'the held stop')();
+    await expect.poll(() => p.answered()?.text).toBe('Capture stopped');
+    expect(p.last().capturing).toBe('probe');
     await p.network.end();
   });
 

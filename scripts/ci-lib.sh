@@ -132,7 +132,8 @@ release_env() { # variable, id
     echo "unset ${caller}: a release's sweep runs as ci.sh sets it" >&2
     return 2
   fi
-  [[ $1 == APPDYNO_IOS_UDID ]] || return 0
+  # a night's soak runs no hub-switch
+  [[ $1 == APPDYNO_IOS_UDID ]] && ((! soaking)) || return 0
   local second=${APPDYNO_IOS_UDID_2:-}
   if [[ -z $second || $second == $2 ]]; then
     echo "hub-switch goes between two simulators: name another than $2 in APPDYNO_IOS_UDID_2" >&2
@@ -154,7 +155,8 @@ preflight() { # variable, id, this run's pid
     echo "$free GB free where $HOME is, under $MIN_FREE_GB: a sweep's traces in ~/Library/Caches/appdyno take GBs" >&2
     return 2
   fi
-  clicks_refused sweep && return 2
+  # a night's soak opens no window
+  ((! soaking)) && clicks_refused sweep && return 2
   device_ready $1 $2 || return 2
   if ! quiet_host $QUIET_WAIT 'the sweep'; then
     echo "the host stayed busy for $QUIET_WAIT s, at a load of $(host_load): a sweep's measures read low on it" >&2
@@ -222,11 +224,11 @@ before_sweep() { # variable, id
   esac
 }
 
-# a release's sweep of a commit whose checks before the devices failed is evidence no release takes: it stops there,
-# before hours of device suites, rather than at the release's check. It reads ci.sh's evidence and failed, and sets its
-# stopped
+# a release's sweep of a commit whose checks before the devices failed is evidence no release takes, and a night's soak
+# of one as little: it stops there, before hours of device suites, rather than at the release's check. It reads ci.sh's
+# evidence, soaking and failed, and sets its stopped
 gates_failed() {
-  ((evidence && failed)) || return 1
+  (((evidence || soaking) && failed)) || return 1
   stopped="a step before the devices failed"
   echo "$stopped, and a release's sweep stops here, before its device suites: it goes on from a commit whose checks passed, in its own run or in a plain scripts/ci.sh" >&2
 }
@@ -234,22 +236,23 @@ gates_failed() {
 # the run's record, each step's exit and seconds, each wait for a quiet Mac outside a step, and why it stopped before
 # its end where it did, which no evidence is written of. The tree as committed, at the start and at the end: a later
 # sweep of this commit takes this run's gates only then. It reads ci.sh's own: stamp, began, clean, serial, nightly,
-# results, waits, stopped, facts
+# results, waits, stopped, facts, and hosted, the run of GitHub's it left steps to
 keep_record() {
   [[ $(git rev-parse HEAD) == $began ]] && git diff --quiet HEAD -- . ':!docs/reference/evidence' || clean=false
   local why=null
   [[ -n $stopped ]] && why="\"$stopped\""
   {
-    printf '{"stamp":"%s","commit":"%s","head":"%s","clean":%s,"device":"%s","nightly":%s,"steps":[%s],"waits":[%s],"stopped":%s,"facts":%s}\n' \
+    printf '{"stamp":"%s","commit":"%s","head":"%s","clean":%s,"device":"%s","nightly":%s,"steps":[%s],"waits":[%s],"stopped":%s,"facts":%s,"hosted":%s}\n' \
       "$stamp" "$(git rev-parse --short HEAD)" "$began" "$clean" "$serial" \
-      "$( ((nightly)) && echo true || echo false)" "${(j:,:)results}" "${(j:,:)waits}" "$why" "$facts"
+      "$( ((nightly)) && echo true || echo false)" "${(j:,:)results}" "${(j:,:)waits}" "$why" "$facts" "${hosted:-null}"
   } >.ci/runs/$stamp.json
   echo "run: .ci/runs/$stamp.json"
 }
 
-# a release's soak, on the fixture put back as the suites build it: an iPhone has none, and a rerun of another suite none
+# a release's soak or a night's, on the fixture put back as the suites build it: an iPhone has none, a rerun of another
+# suite none, and a sweep that a night's soak stands in none
 release_soak() {
-  ((evidence)) && [[ $variable != APPDYNO_IPHONE_UDID ]] && [[ -z $rerun || $rerun == soak ]] || return 0
+  ((evidence || soaking)) && [[ $variable != APPDYNO_IPHONE_UDID && -z $night ]] && [[ -z $rerun || $rerun == soak ]] || return 0
   # half an hour held to a rate starts on a quiet Mac, as a measure does
   waited soak
   case $variable in
@@ -309,7 +312,7 @@ verdict() {
 
 # the tests that hold every file to the repository's rules, and ci.sh and its parts to what they do
 QUICK_RULES=(
-  packages/appdyno/test/{structure,function-size,words,mac-words,docs,platforms,device-suites,ci-run,lint-native}.test.ts
+  packages/appdyno/test/{structure,function-size,words,mac-words,docs,platforms,device-suites,ci-run,ci-soak,lint-native}.test.ts
   packages/core/test/host.test.ts
 )
 # what a commit is checked by before it is made, in minutes: the format, the lint and the types as the full run checks

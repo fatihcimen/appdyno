@@ -1,7 +1,15 @@
 // What the tests of the release evidence share: a soak's file, the two devices as the evidence names them, and a
 // repository of its own for the command to stand in.
 import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, cpSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { merged, runOf } from '../scripts/release-evidence.mjs';
@@ -67,6 +75,7 @@ export const GATES = [
   'build',
 ];
 export const DAY = 86_400_000;
+export const HOUR = 3_600_000;
 /** ci.sh's stamp of a time. */
 export const stampOf = (at: number) => new Date(at).toISOString().replace(/[-:]|\.\d+/g, '');
 
@@ -110,9 +119,10 @@ export function repoOf(o: { git?: string; adb?: string } = {}) {
     return git('rev-parse', 'HEAD');
   };
   for (const f of [
-    ...['', '-commits', '-facts', '-page', '-rules'].map(
+    ...['', '-commits', '-facts', '-git', '-hosted', '-nights', '-page', '-rules', '-soak'].map(
       (m) => `packages/appdyno/scripts/release-evidence${m}.mjs`,
     ),
+    'packages/appdyno/scripts/hosted-run.mjs',
     'scripts/device-suites.mjs',
   ])
     cpSync(join(root, f), join(dir, f));
@@ -120,7 +130,7 @@ export function repoOf(o: { git?: string; adb?: string } = {}) {
   write('packages/appdyno/src/main.ts', 'export {};\n');
   write('device-tests/ios.test.ts', '// APPDYNO_IOS_UDID\n');
   write('device-tests/android.test.ts', '// APPDYNO_ANDROID_SERIAL\n');
-  write('.gitignore', '.ci/\n.tools/\n');
+  write('.gitignore', '.ci/\n.tools/\n.appdyno-ci/\n');
   tool('.tools/sdk/platform-tools/adb', o.adb ?? 'exit 1');
   tool('.tools/xcodebuild', 'echo "Xcode 27.2"; echo "Build version 18C52"');
   tool('.tools/sw_vers', 'echo 27.1');
@@ -130,6 +140,7 @@ export function repoOf(o: { git?: string; adb?: string } = {}) {
   const first = commit('the code');
   return {
     dir,
+    env,
     first,
     write,
     git,
@@ -172,3 +183,46 @@ export function repoOf(o: { git?: string; adb?: string } = {}) {
     },
   };
 }
+
+export const SOAK = ['soak-fixture', 'soak'];
+export const step = (name: string, exit: number | null = 0) => ({ step: name, exit, seconds: 1 });
+/** A suite's report as vitest writes it, with one test failed where asked. */
+export const report = (failed = false) => ({
+  numPassedTests: failed ? 2 : 3,
+  numFailedTests: failed ? 1 : 0,
+  numPendingTests: 0,
+  testResults: failed ? [{ assertionResults: [{ status: 'failed', fullName: 'reads low' }] }] : [],
+});
+
+export const FILE = 'docs/reference/evidence/1.4.0.json';
+export const ADB =
+  'case "$*" in *ro.product.model*) echo sdk_gphone64_arm64 ;; *version.release*) echo 16 ;; *version.sdk*) echo 36 ;; esac';
+export type Repo = ReturnType<typeof repoOf>;
+/** A run's record as ci.sh leaves it, so many hours ago: its path. */
+export const record = (r: Repo, hours: number, steps: ReturnType<typeof step>[], more = {}) => {
+  const stamp = stampOf(Date.now() - hours * HOUR);
+  r.write(`.ci/runs/${stamp}.json`, JSON.stringify({ stamp, steps, ...more }));
+  return { stamp, file: `.ci/runs/${stamp}.json` };
+};
+export type Ran = { gates?: boolean; failed?: boolean; soak?: boolean; facts?: typeof EMULATOR };
+/**
+ * An Android sweep's or rerun's record, with its suite's report and, where it soaked, the soak's file; with `facts`,
+ * the device as ci.sh read it before the first step.
+ */
+export const ran = (r: Repo, hours: number, o: Ran) => {
+  // a simulator's sweep builds before its suite, as an Android device's puts the fixture on it
+  const [before, suite] =
+    o.facts === SIMULATOR ? ['ios-build', 'ios.test'] : ['fixture-install', 'android.test'];
+  const steps = [...(o.gates ? GATES : []), before, suite, ...(o.soak === false ? [] : SOAK)].map(
+    (s) => step(s, o.failed && s === suite ? 1 : 0),
+  );
+  const { stamp, file } = record(r, hours, steps, o.facts && { facts: o.facts });
+  r.write(`.ci/logs/${stamp}-${suite}.json`, JSON.stringify(report(o.failed)));
+  if (o.soak !== false) {
+    r.write(`.ci/logs/${stamp}-soak/soak.json`, JSON.stringify(soakFile()));
+    r.write(`.ci/logs/${stamp}-soak/soak-mcp.json`, JSON.stringify(mcpFile()));
+  }
+  return file;
+};
+export const kept = (r: Repo) =>
+  JSON.parse(readFileSync(join(r.dir, FILE), 'utf8')) as ReturnType<typeof merged>;
