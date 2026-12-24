@@ -122,6 +122,34 @@ describe.skipIf(!EMULATOR)('conditions on an emulator', () => {
     expect(lock()).toEqual(['0', '0']);
   });
 
+  it('puts a turn back so that it holds where the app was stopped just before, as a flow whose teardown stops it does', async () => {
+    const lock = () =>
+      ['accelerometer_rotation', 'user_rotation'].map((k) => adb('settings', 'get', 'system', k));
+    await call('read_screen');
+    const [found = 'null'] = lock();
+    onTestFinished(() => {
+      if (found === 'null') adb('settings', 'delete', 'system', 'accelerometer_rotation');
+      else adb('settings', 'put', 'system', 'accelerometer_rotation', found);
+    });
+    const list = ['-a', 'android.intent.action.VIEW', '-d', 'appdyno-fixture://open/list', APP];
+    const opened = () => adb('am', 'start', '-W', ...list);
+    opened();
+    adb('settings', 'put', 'system', 'accelerometer_rotation', '0');
+    adb('settings', 'put', 'system', 'user_rotation', '0');
+    // the home screen is still coming in front as the turn goes back: about one in ten came back with the next app
+    const held: string[] = [];
+    for (let i = 0; i < 12; i++) {
+      await call('set_device', { name: 'orientation', value: 'landscape_left', read: 'none' });
+      expect(lock()).toEqual(['0', '1']);
+      adb('am', 'force-stop', APP);
+      const back = await call('set_device', { name: 'restore' });
+      expect(back.data.notRestored).toBeUndefined();
+      opened();
+      held.push(lock().join());
+    }
+    expect(held).toEqual(held.map(() => '0,0'));
+  });
+
   it('leaves a turn no condition wrote down to UI automation, which puts the rotation back when it is let go', async () => {
     const lock = () =>
       ['accelerometer_rotation', 'user_rotation'].map((k) => adb('settings', 'get', 'system', k));

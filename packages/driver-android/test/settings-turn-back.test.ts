@@ -6,7 +6,8 @@ import { AndroidSettings } from '../src/settings.js';
 /**
  * A phone whose person keeps the screen locked, as Android 14 and later hold its rotation: as the home screen, which
  * stands upright whatever the lock says, comes in front, the system keeps the lock's rotation, and writes it again over
- * any other once an app opens. With auto-rotate on it writes nothing.
+ * any other once an app opens. With auto-rotate on it writes nothing. A start of a page is answered before the page is
+ * in front, unless it is waited for: what the system does as the home screen is left comes after what is asked next.
  */
 class Phone {
   auto = '0';
@@ -15,6 +16,10 @@ class Phone {
   opened: string[] = [];
   /** What the system writes again once the home screen is left. */
   private kept: string | undefined;
+  /** A page whose start was answered and that is not in front yet. */
+  private coming: string | undefined;
+  /** How many times the system misses that the home screen was left, and goes on keeping its rotation. */
+  misses = 0;
 
   constructor(
     private readonly sdk = 37,
@@ -26,6 +31,10 @@ class Phone {
     this.front = this.homeApp;
   }
   open(activity: string) {
+    if (this.misses-- > 0) {
+      this.front = activity;
+      return;
+    }
     if (this.kept !== undefined && this.auto === '0') this.user = this.kept;
     this.kept = undefined;
     this.front = activity;
@@ -44,12 +53,15 @@ class Phone {
     if (command.startsWith('dumpsys window displays'))
       return `  mFocusedApp=ActivityRecord{202050692 u0 ${this.front} t13068}`;
     if (command.startsWith('cmd package resolve-activity')) return this.homeApp;
-    if (command.startsWith('am start ')) {
+    if (/^(timeout \d+ )?am start /.test(command)) {
       this.opened.push(command);
-      this.open('com.android.settings/.DateTime');
+      if (command.includes(' -W ')) this.open('com.android.settings/.DateTime');
+      else this.coming = 'com.android.settings/.DateTime';
       return '';
     }
     if (command === 'input keyevent HOME') {
+      if (this.coming) this.open(this.coming);
+      this.coming = undefined;
       this.goHome();
       return '';
     }
@@ -62,6 +74,7 @@ class Phone {
         Promise.resolve(
           command
             .replace(/ 2>&1$/, '')
+            .replace(/for n in 1 2; do (.*?); done/, '$1; $1')
             .split('; ')
             .map((c) => this.one(c))
             .join('\n'),
@@ -78,6 +91,26 @@ describe('a turn put back on a phone whose person keeps the screen locked', () =
     phone.goHome();
     await phone.settings.set('orientation', 'auto-rotate 0, rotation 0');
     expect([phone.auto, phone.user, phone.front]).toEqual(['0', '0', 'com.oem.home/.Launcher']);
+    phone.open('dev.appdyno.fixture/.ListActivity');
+    expect([phone.auto, phone.user]).toEqual(['0', '0']);
+  });
+
+  it('waits for the page to be in front, and no longer than a few seconds', async () => {
+    const phone = new Phone();
+    phone.user = '1';
+    phone.goHome();
+    await phone.settings.set('orientation', 'auto-rotate 0, rotation 0');
+    for (const start of phone.opened) expect(start).toMatch(/^timeout \d am start -W /);
+    expect(phone.opened.length).toBeGreaterThan(0);
+  });
+
+  it('holds where the system missed that the home screen was left', async () => {
+    const phone = new Phone();
+    phone.user = '1';
+    phone.goHome();
+    phone.misses = 1;
+    await phone.settings.set('orientation', 'auto-rotate 0, rotation 0');
+    expect([phone.auto, phone.user]).toEqual(['0', '0']);
     phone.open('dev.appdyno.fixture/.ListActivity');
     expect([phone.auto, phone.user]).toEqual(['0', '0']);
   });
