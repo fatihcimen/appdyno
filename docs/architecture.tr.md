@@ -78,7 +78,7 @@ Her platformun kendi giriş yolu vardır. Bir simulator'ın hiç ajana ihtiyaç 
 
 Bir pencere cihazın kendisi gibi hissettirmelidir. Biçimini bu belirler.
 
-**Pencere native'dir, kontrol düzlemi Node'dur.** `mac/Viewer` içindeki görüntüleyici Objective-C'dir; her pencere için bir süreçtir ve ilk kullanımda `clang` ile derlenir. Görüntüyü çözer ve çizer. Node yayınları başlatır ve durdurur, girdiyi taşır ve neyin yanlış olduğunu adıyla söyler. İkisi görüntüleyicinin stdin ve stdout'unda, her seferinde bir satır JSON konuşur. Her mesajı, pencerenin nasıl çalıştığını anlatan sayfadaki [iletişim protokolü](reference/mirror-internals.tr.md#pencerenin-iletişim-protokolü) listeler.
+**Pencere native'dir, kontrol düzlemi Node'dur.** `mac/Viewer` içindeki görüntüleyici Objective-C'dir ve her pencere için bir süreçtir. Bir sürüm onu derlenmiş taşır; bir checkout ilk kullanımda `clang` ile derler. Görüntüyü çözer ve çizer. Node yayınları başlatır ve durdurur, girdiyi taşır ve neyin yanlış olduğunu adıyla söyler. İkisi görüntüleyicinin stdin ve stdout'unda, her seferinde bir satır JSON konuşur. Her mesajı, pencerenin nasıl çalıştığını anlatan sayfadaki [iletişim protokolü](reference/mirror-internals.tr.md#pencerenin-iletişim-protokolü) listeler.
 
 **Bir görüntü var olan en kısa yolu izler.** Bir Android telefonda görüntüleyici ajana kendisi bağlanır, böylece Node hiçbir kareyi görmez. Bir simulator yüzeyini paylaşır, bir emulator de bir dosyayı doldurur. Node'un bunlardaki tek payı yeni bir karenin geldiğini söylemektir. İstisna iPhone'dur: yayınını Node sürecinin bir worker thread'i tutar ve bu thread adlandırılmış bir pipe'a yazar.
 

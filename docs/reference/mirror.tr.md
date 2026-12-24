@@ -3,8 +3,8 @@
 [English](mirror.md)
 
 `appdyno mirror` her cihaz için bir native pencere açar; pencere fare, trackpad ve klavyeyle yönetilir, bu sırada bir ajan
-da aynı cihazı yönetebilir. Pencere küçük bir Objective-C programıdır ve simulator yardımcıları gibi ilk kullanımda `clang` ile
-derlenir: Command Line Tools yeterlidir. Kontrol düzlemi Node'dur: yayınları başlatır ve durdurur,
+da aynı cihazı yönetebilir. Pencere küçük bir Objective-C programıdır; npm paketi ve Mac uygulaması onu derlenmiş taşır.
+Bir checkout onu ilk kullanımda `clang` ile derler, bunun için Command Line Tools yeterlidir. Kontrol düzlemi Node'dur: yayınları başlatır ve durdurur,
 girdiyi taşır, neyin yanlış olduğunu söyler ve yeniden bağlanır. Bize ait bir sunucu, daemon ya da dinleyici yoktur.
 Bir pencerenin içte nasıl çalıştığı ve her iddiayı desteklemek için neyin çalıştırıldığı [Pencere nasıl çalışır](mirror-internals.tr.md) sayfasındadır.
 

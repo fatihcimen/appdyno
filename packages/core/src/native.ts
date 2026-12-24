@@ -19,7 +19,11 @@ export const NATIVE_PARTS = {
   ios: { repo: 'ios', packaged: 'ios-src' },
   agent: { repo: 'android/agent/build/outputs/apk/debug', packaged: 'android' },
   netprobe: { repo: 'android/netprobe/build/outputs/apk/release', packaged: 'android' },
+  /** The Mac's programs as a release built them, for both kinds of Mac, and in CARRIED the sources each is of. */
+  helpers: { repo: '.app-build/helpers', packaged: 'mac' },
 } as const;
+/** In the folder of `helpers`: the `nativeId` of what each program there was built from, by its name. */
+export const CARRIED = 'prebuilt.json';
 type NativePart = keyof typeof NATIVE_PARTS;
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -77,19 +81,46 @@ export type NativeBuild = {
   env?: NodeJS.ProcessEnv;
 };
 
-/**
- * A native program compiled once per source and flags, on first use, by the Mac's own compiler. A name
- * that exists is whole: it appears by a rename. What the app ships is built already, so a Mac with no compiler
- * never needs one.
- */
-export async function nativeBinary(build: NativeBuild): Promise<string> {
-  const helpers = process.env.APPDYNO_HELPERS;
-  if (helpers && existsSync(join(helpers, build.name))) return join(helpers, build.name);
+const bytesOf = async (build: NativeBuild) => {
   const bytes: Buffer[] = [];
   for (const file of [...build.sources, ...(build.headers ?? [])]) bytes.push(await readFile(file));
+  return bytes;
+};
+function idOf(build: NativeBuild, bytes: Buffer[]) {
   const hash = createHash('sha256');
   for (const b of bytes) hash.update(b);
-  const id = hash.update(build.flags.join(' ')).digest('hex').slice(0, 16);
+  return hash.update(build.flags.join(' ')).digest('hex').slice(0, 16);
+}
+
+/** What a build is kept by, and what CARRIED says of one the package carries: its sources and its flags. */
+export const nativeId = async (build: NativeBuild) => idOf(build, await bytesOf(build));
+
+/** The program of that name in `folder`, where it was built from the sources `id` names. */
+function carriedIn(folder: string, name: string, id: string): string | undefined {
+  try {
+    const said = JSON.parse(readFileSync(join(folder, CARRIED), 'utf8')) as Record<string, unknown>;
+    const file = join(folder, name);
+    return said[name] === id && existsSync(file) ? file : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * A native program: the app's or the one the package carries in `carried`, where it was built from these sources, else
+ * compiled once per source and flags, on first use, by the Mac's own compiler. A name that exists is whole: it appears
+ * by a rename. So only a package that carries no program needs a compiler.
+ */
+export async function nativeBinary(
+  build: NativeBuild,
+  carried = inPackage('helpers'),
+): Promise<string> {
+  const helpers = process.env.APPDYNO_HELPERS;
+  if (helpers && existsSync(join(helpers, build.name))) return join(helpers, build.name);
+  const bytes = await bytesOf(build);
+  const id = idOf(build, bytes);
+  const ready = carried === undefined ? undefined : carriedIn(carried, build.name, id);
+  if (ready !== undefined) return ready;
   // whatever the state directory: a build is the same build for every one of them
   const root = process.env.APPDYNO_NATIVE_DIR ?? join(userDir('cache'), 'appdyno/native');
   const dir = join(root, id);
@@ -249,6 +280,10 @@ async function keepOnly(kept: { dir: string; names: string[] }) {
     other.map((f) => rm(join(kept.dir, f), { force: true }).catch(() => undefined)),
   );
 }
+
+/** Whether the Mac's programs came built, with the app or in the package: nothing of theirs is compiled here. */
+export const helpersCarried = (carried = inPackage('helpers')) =>
+  !!process.env.APPDYNO_HELPERS || (carried !== undefined && existsSync(join(carried, CARRIED)));
 
 /** Whether this Mac can compile a helper: Command Line Tools are enough. */
 export async function compilerCheck(env?: NodeJS.ProcessEnv): Promise<Check> {

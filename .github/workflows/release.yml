@@ -127,12 +127,6 @@ jobs:
       # from the release and builds none
       - name: The simulator runner
         run: node scripts/build-runner.mjs
-      # from the package just built, and run as a client runs it, before anything that cannot be taken back. Unsigned:
-      # the packer signs with a certificate and key in PEM files, and this job's are in a keychain for codesign
-      - name: The desktop extension
-        run: |
-          node scripts/build-mcpb.mjs
-          node scripts/check-mcpb.mjs
       - name: The signing certificate
         env:
           APPDYNO_CERTIFICATE: ${{ secrets.APPDYNO_CERTIFICATE }}
@@ -147,6 +141,21 @@ jobs:
           security import "$RUNNER_TEMP/certificate.p12" -k "$keychain" -P "$APPDYNO_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
           security set-key-partition-list -S apple-tool:,apple: -s -k "" "$keychain"
           security list-keychains -d user -s "$keychain" login.keychain-db
+      # the window's viewer and the text scanner, built for both kinds of Mac: a first window compiles nothing. Sent to
+      # Apple here, whose scan goes on beside the steps below
+      - name: The package's own programs
+        run: node scripts/build-helpers.mjs --release
+        env:
+          APPDYNO_SIGN_IDENTITY: ${{ secrets.APPDYNO_SIGN_IDENTITY }}
+          APPDYNO_NOTARY_APPLE_ID: ${{ secrets.APPDYNO_NOTARY_APPLE_ID }}
+          APPDYNO_NOTARY_PASSWORD: ${{ secrets.APPDYNO_NOTARY_PASSWORD }}
+          APPDYNO_NOTARY_TEAM: ${{ secrets.APPDYNO_NOTARY_TEAM }}
+      # from the package just built, and run as a client runs it, before anything that cannot be taken back. Unsigned:
+      # the packer signs with a certificate and key in PEM files, and this job's are in a keychain for codesign
+      - name: The desktop extension
+        run: |
+          node scripts/build-mcpb.mjs
+          node scripts/check-mcpb.mjs
       - name: The Mac app
         # refuses a build that is not signed and notarized; and one with no update key, which could never update itself
         run: |
@@ -158,6 +167,14 @@ jobs:
           APPDYNO_NOTARY_PASSWORD: ${{ secrets.APPDYNO_NOTARY_PASSWORD }}
           APPDYNO_NOTARY_TEAM: ${{ secrets.APPDYNO_NOTARY_TEAM }}
           APPDYNO_UPDATE_KEY: ${{ secrets.APPDYNO_UPDATE_KEY }}
+      # sent before the app was, and as good as done: nothing that holds them is published without it
+      - name: Apple's scan of the package's own programs
+        run: node scripts/build-helpers.mjs --accepted
+        env:
+          APPDYNO_SIGN_IDENTITY: ${{ secrets.APPDYNO_SIGN_IDENTITY }}
+          APPDYNO_NOTARY_APPLE_ID: ${{ secrets.APPDYNO_NOTARY_APPLE_ID }}
+          APPDYNO_NOTARY_PASSWORD: ${{ secrets.APPDYNO_NOTARY_PASSWORD }}
+          APPDYNO_NOTARY_TEAM: ${{ secrets.APPDYNO_NOTARY_TEAM }}
       # before anything that cannot be taken back: the changelog's section of this version, under a heading with its day,
       # its links made whole, as a release page is no folder. A rehearsal says what a tag would lack, and goes on
       - name: The release notes

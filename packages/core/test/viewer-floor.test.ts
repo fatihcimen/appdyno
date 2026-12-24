@@ -11,10 +11,10 @@ import { VIEWER_TEST_FILES } from '../src/index.js';
 const root = join(import.meta.dirname, '../../..');
 const viewer = join(root, 'mac/Viewer');
 const floor = must(
-  /^const MIN_MACOS = '([\d.]+)';$/m.exec(
-    readFileSync(join(root, 'scripts/build-app.mjs'), 'utf8'),
+  /^export const MIN_MACOS = '([\d.]+)';$/m.exec(
+    readFileSync(join(root, 'scripts/signing.mjs'), 'utf8'),
   )?.[1],
-  'MIN_MACOS in build-app.mjs',
+  'MIN_MACOS in signing.mjs',
 );
 const sources = readdirSync(viewer).filter((f) => f.endsWith('.m') && !VIEWER_TEST_FILES.test(f));
 const SYMBOLS =

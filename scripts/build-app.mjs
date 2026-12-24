@@ -3,15 +3,8 @@
 //   pnpm build && node scripts/build-app.mjs [--release]
 // The disk image is scripts/build-dmg.mjs's, by dmgbuild, which uvx runs: uv is in .mise.toml.
 //
-// With no identity it signs ad hoc, and a person has to open it by hand once. These turn on the rest; each is a secret
-// the person releasing holds, and none is ever looked up on this machine:
-//   APPDYNO_SIGN_IDENTITY     the Developer ID Application identity below, and no other
-//   APPDYNO_NOTARY_APPLE_ID, APPDYNO_NOTARY_PASSWORD, APPDYNO_NOTARY_TEAM     notarize and staple: a double click opens it
-//   APPDYNO_NOTARY_PROFILE    the same from `notarytool store-credentials`, which keeps the password off the process list
+// It signs and notarizes as scripts/signing.mjs says: with no identity ad hoc, and a person has to open it by hand once.
 //   APPDYNO_UPDATE_KEY        an Ed25519 private key, PEM: writes the signed appcast, and puts its public half in the app
-//
-// --release refuses a build that is not signed and notarized: a release opens with a double click, or it is no release.
-import { execFileSync } from 'node:child_process';
 import { createHash, createPrivateKey, createPublicKey, sign } from 'node:crypto';
 import {
   chmodSync,
@@ -27,12 +20,13 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, dirname, join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDiskImage } from './build-dmg.mjs';
 import { buildGlassIcon, buildIcns, buildMenuGlyph } from './build-icons.mjs';
 import { download } from './download.mjs';
 import { infoPlist } from './info-plist.mjs';
+import { codesign, identity, MIN_MACOS, notary, notarytool, sh } from './signing.mjs';
 import { wholeMain } from '../packages/appdyno/scripts/bundling.mjs';
 
 /** The runtime, as nodejs.org publishes its digest: the long-term release in active support, which asks no newer macOS. */
@@ -40,33 +34,12 @@ const NODE = {
   version: 'v26.13.0',
   sha256: '6f5b3187d9df9fc007e881167905bc7d69ad26450ddc377c83d63256a2495b6e',
 };
-const MIN_MACOS = '13.5';
 const NAME = 'Appdyno';
 const WINDOW = 'Appdyno Window';
 /** The icon's name in its catalog, as actool compiles mac/App/appdyno.icon: a bundle looks it up by exact case. */
 const ICON = 'appdyno';
 
-const IDENTITY = 'Developer ID Application: Fatih Cimen (BKXMF846AT)';
-
-const { APPDYNO_SIGN_IDENTITY: identity, APPDYNO_UPDATE_KEY: updateKey } = process.env;
-const { APPDYNO_NOTARY_PROFILE: profile } = process.env;
-const [appleId, password, team] = ['APPLE_ID', 'PASSWORD', 'TEAM'].map(
-  (k) => process.env[`APPDYNO_NOTARY_${k}`],
-);
-/** How notarytool logs in; none, and nothing is notarized. */
-const credentials = profile
-  ? ['--keychain-profile', profile]
-  : appleId && password && team
-    ? ['--apple-id', appleId, '--password', password, '--team-id', team]
-    : [];
-const notary = credentials.length > 0;
-
-if (identity && identity !== IDENTITY) throw new Error(`only ${IDENTITY} signs this app`);
-if (notary && !identity) throw new Error('notarizing needs APPDYNO_SIGN_IDENTITY');
-if (process.argv.includes('--release') && !(identity && notary))
-  throw new Error(
-    'a release is signed and notarized: set APPDYNO_SIGN_IDENTITY, and APPDYNO_NOTARY_PROFILE or APPDYNO_NOTARY_APPLE_ID, _PASSWORD and _TEAM',
-  );
+const { APPDYNO_UPDATE_KEY: updateKey } = process.env;
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..');
 const pkg = join(repo, 'packages/appdyno');
@@ -94,12 +67,6 @@ const { version } = manifest;
 const repository = manifest.repository.url.replace(/^git\+/, '').replace(/\.git$/, '');
 const image = `${NAME}-${version}-arm64.dmg`;
 
-/**
- * @param {string} file
- * @param {...string} args
- */
-const sh = (file, ...args) =>
-  execFileSync(file, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
 /** @param {string} file */
 const sha256 = (file) => createHash('sha256').update(readFileSync(file)).digest('hex');
 /** @param {number} bytes */
@@ -132,17 +99,11 @@ async function runtime() {
   sh('strip', '-x', join(macos, 'node'));
 }
 
-/** The helpers, by the code that builds them for the npm package, for the oldest Mac this app runs on. */
+/** The helpers, as the npm package has them, for the one kind of Mac this app is for. */
 async function helperBinaries() {
-  process.env.APPDYNO_NATIVE_DIR = join(out, 'cache/native');
-  process.env.MACOSX_DEPLOYMENT_TARGET = MIN_MACOS;
-  rmSync(process.env.APPDYNO_NATIVE_DIR, { recursive: true, force: true });
-  const { textScanner, viewerBinary } = await import('@appdyno/core');
-  for (const built of [await viewerBinary(), await textScanner()]) {
-    const to = join(helpers, basename(built));
-    copyFileSync(built, to);
-    sh('strip', '-x', to);
-  }
+  const { builtHelpers } = await import('./build-helpers.mjs');
+  const { folder, names } = await builtHelpers();
+  for (const f of names) sh('lipo', join(folder, f), '-thin', 'arm64', '-output', join(helpers, f));
 }
 
 /**
@@ -197,7 +158,10 @@ async function thePackage() {
     !f.endsWith('.d.ts') && !f.endsWith('dist/types') && !/\/dist\/[^/]+\.js$/.test(f);
   cpSync(join(pkg, 'dist'), join(to, 'dist'), { recursive: true, filter: needed });
   await wholeMain(join(to, 'dist/main.js'));
-  cpSync(join(pkg, 'agents'), join(to, 'agents'), { recursive: true });
+  const { NATIVE_PARTS } = await import('@appdyno/core');
+  // but the package's helpers: the app has its own
+  const own = join(pkg, 'agents', NATIVE_PARTS.helpers.packaged);
+  cpSync(join(pkg, 'agents'), join(to, 'agents'), { recursive: true, filter: (f) => f !== own });
   const { name, type } = manifest;
   const kept = { name, version, type, repository: manifest.repository };
   writeFileSync(join(to, 'package.json'), `${JSON.stringify(kept, null, 2)}\n`);
@@ -245,15 +209,6 @@ function assemble() {
   sh('strip', '-x', menu);
 }
 
-/**
- * @param {string} path
- * @param {...string} more
- */
-function codesign(path, ...more) {
-  const how = identity ? ['--sign', identity, '--timestamp'] : ['--sign', '-'];
-  sh('codesign', '--force', '--options', 'runtime', ...how, ...more, path);
-}
-
 /** From the inside out, as each signature covers what is in it. */
 function signAll() {
   const jit = ['--entitlements', join(repo, 'mac/App/entitlements.plist')];
@@ -271,7 +226,7 @@ function signAll() {
  */
 function notarize(path, upload = path) {
   // its submission id and verdict, which a stapler that fails after it does not say
-  process.stdout.write(sh('xcrun', 'notarytool', 'submit', upload, ...credentials, '--wait'));
+  process.stdout.write(notarytool('submit', upload, '--wait'));
   sh('xcrun', 'stapler', 'staple', path);
   sh('xcrun', 'stapler', 'validate', path);
 }
