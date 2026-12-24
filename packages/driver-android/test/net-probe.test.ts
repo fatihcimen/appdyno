@@ -146,6 +146,24 @@ describe('the probe of an Android app', () => {
     await expect(net.read(handle, true)).rejects.toThrow("the capture's folder is gone");
   });
 
+  it('says that its list may lack requests where the app runs as a process the probe is not in', async () => {
+    const { adb } = fakeAdb([[/pidof 'dev\.app'/, '5151\n']]);
+    const net = new AndroidNetwork(adb, SERIAL);
+    const handle = { ...proxyFor(), via: 'probe', app: APP };
+    const at = { app: APP, port: 40123, ca: '/x/ca.pem', marker: '/m/appdyno-net-0a1b2c3d' };
+    probed.write(SERIAL, { ...at, pid: 5151 });
+    expect((await net.read(handle)).lacks).toBeUndefined();
+    // started again by its icon, or by the system
+    probed.write(SERIAL, { ...at, pid: 4242 });
+    const { note, lacks } = await net.read(handle);
+    expect(lacks).toBe(
+      'dev.app runs as a process the probe is not in: its requests since are not seen',
+    );
+    expect(note).toBe(
+      `no request has finished in the app since the probe went in; ${String(lacks)}`,
+    );
+  });
+
   it('puts the probe back in a launch by this tool of a new process of its app, and only of that app', async () => {
     const { adb, ran } = fakeAdb([
       [/resolve-activity/, 'dev.app/.Main\n'],

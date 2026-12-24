@@ -1,8 +1,15 @@
 import { pause, type NetworkAnswer, type NetworkDetail, type NetworkEntry } from '@appdyno/core';
 import { bodyHas, bodyMatch, jsonOf, valueAt, valueText } from '@appdyno/flows';
-import { fits, line, type Filter, type networkAnswers } from './network-answer.js';
+import {
+  fits,
+  line,
+  since,
+  unseenLine,
+  type Filter,
+  type networkAnswers,
+} from './network-answer.js';
 import { textsOf } from './network-messages.js';
-import { lacking } from './network-kept.js';
+import { CERT_REFUSED, hostsUnread, lacking, unreadLine } from './network-kept.js';
 import { captures, readCapture, wayOf, type Capture } from './network-capture.js';
 import { shortLine } from './network-watch.js';
 import type { Session } from './session.js';
@@ -35,8 +42,14 @@ export type Wanted = Filter & {
   timeoutMs?: number | undefined;
   /** The file it looks in, which holds all it will: nothing of it is waited for. */
   file?: string | undefined;
-  /** Why that file may lack a request its session made: what it does not hold is then no proof of none. */
-  lacks?: string | undefined;
+};
+
+/** What a check looks in: a capture as it goes on, or a file, which is read once as it stands. */
+type Looked = {
+  read: () => Promise<Pick<NetworkAnswer, 'entries' | 'unseen'>>;
+  detail: Detail;
+  /** Why it may lack a request the app made: what it does not hold is then no proof of none. */
+  lacks?: (() => Promise<string | undefined>) | undefined;
 };
 
 /** A request's headers and bodies by its id; `many`, many at once where the way reads many so, each read once. */
@@ -121,12 +134,7 @@ const readHint = (w: Wanted) =>
  * (`lacking`). What has ended has its body read once; a socket or a stream is looked in while it is open, as its
  * messages come then.
  */
-async function lookFor(
-  read: () => Promise<NetworkEntry[]>,
-  detail: Detail,
-  w: Wanted,
-  enough: number,
-) {
+async function lookFor({ read, detail }: Looked, w: Wanted, enough: number) {
   const body = w.has === undefined ? undefined : sideOf(w.has, 'request');
   const match = body && bodyMatch(body.rest);
   const ended = new Map<number, NetworkDetail | undefined>();
@@ -140,8 +148,9 @@ async function lookFor(
     return has || (lacking(e, d, body.side) ?? false);
   };
   const end = Date.now() + (w.file === undefined ? (w.timeoutMs ?? CHECK_WAIT_MS) : 0);
-  for (;;) {
-    const scoped = (await read()).filter(
+  for (let first = true; ; first = false) {
+    const { entries, unseen } = await read();
+    const scoped = entries.filter(
       (e) => e.url && (w.after === undefined || (e.id ?? Infinity) > w.after),
     );
     const looked = scoped.filter((e) => (!e.inFlight || e.kind) && fits(e, w));
@@ -158,7 +167,11 @@ async function lookFor(
       if (held === true) fit.push(e);
       else if (held) unsure.push({ e, why: held });
     }
-    if (fit.length >= enough || Date.now() >= end) return { scoped, fit, unsure };
+    if (fit.length >= enough || Date.now() >= end) {
+      const unread = hostsUnread(entries, w.after);
+      const beside = [...unseenLine(unseen), ...unreadLine(unread)];
+      return { scoped, fit, unsure, unread, beside, first };
+    }
     await pause(Math.min(POLL_MS, Math.max(1, end - Date.now())));
   }
 }
@@ -168,14 +181,16 @@ async function lookFor(
  * why with no read of the list.
  */
 async function missed(
-  scoped: NetworkEntry[],
-  detail: Detail,
+  { detail, lacks }: Looked,
+  { scoped, beside }: Pick<Awaited<ReturnType<typeof lookFor>>, 'scoped' | 'beside'>,
   w: Wanted,
   clean: (text: string) => string,
 ): Promise<never> {
   const body = w.has === undefined ? undefined : sideOf(w.has, 'request');
   const match = body && bodyMatch(body.rest);
-  const asked = `no request${askedOf(w, clean)} in ${within(w)}${sinceOf(w)}${w.lacks ? `, and ${w.lacks}` : ''}`;
+  const lacked = await lacks?.();
+  const asked = `no request${askedOf(w, clean)} in ${within(w)}${sinceOf(w)}${lacked ? `, and ${lacked}` : ''}`;
+  const aside = beside.map((l) => `; ${clean(l)}`).join('');
   // what fits in most ways, and of those the newest
   const score = (e: NetworkEntry) =>
     Number(fits(e, { contains: w.contains })) * 4 +
@@ -187,7 +202,7 @@ async function missed(
   );
   if (!near)
     throw new ToolError(
-      `${asked}: ${w.file === undefined ? 'the app made none' : 'it holds none'}`,
+      `${asked}: ${w.file === undefined ? 'the capture has none' : 'it holds none'}${aside}`,
       'CHECK_FAILED',
     );
   const differs = [
@@ -227,7 +242,7 @@ async function missed(
     );
   }
   throw new ToolError(
-    `${asked}; nearest: ${named([near], clean)}: ${differs.join('; ')}`,
+    `${asked}; nearest: ${named([near], clean)}: ${differs.join('; ')}${aside}`,
     'CHECK_FAILED',
     readHint(w),
   );
@@ -237,18 +252,18 @@ async function missed(
  * Waits out the whole of the check's time, as one more may come until its end, and gives the `n` requests that fit.
  * Refused at once where more than `n` fit, and at the end where fewer did, or where one that fits by its address and
  * method has not ended, or was kept only in part: a check that passes on what did not come never passes on a request
- * still under way, nor on one it could not look in whole.
+ * still under way, nor on one it could not look in whole, nor where the list may lack one. What else the capture does
+ * not see is said beside it.
  */
 async function awaitCount(
-  read: () => Promise<NetworkEntry[]>,
-  detail: Detail,
+  from: Looked,
   w: Wanted,
   n: number,
   clean: (text: string) => string,
-): Promise<NetworkEntry[]> {
+): Promise<{ found: NetworkEntry[]; beside: string[] }> {
   // one too many is enough of a capture that goes on; a file is there whole, and so is its count
   const enough = w.file === undefined ? n + 1 : Infinity;
-  const { scoped, fit, unsure } = await lookFor(read, detail, w, enough);
+  const { scoped, fit, unsure, unread, beside } = await lookFor(from, w, enough);
   const asked = askedOf(w, clean);
   const some = (k: number) => `${k} request${k === 1 ? '' : 's'}`;
   if (fit.length > n)
@@ -257,12 +272,30 @@ async function awaitCount(
       'CHECK_FAILED',
       readHint(w),
     );
-  // a file cut short passes no count: what it lacks may be one more
-  if (w.lacks !== undefined)
+  // a list that may lack a request passes no count: what it lacks may be one more
+  const lacks = await from.lacks?.();
+  if (lacks !== undefined)
     throw new ToolError(
-      `${some(fit.length)}${asked} in what could be read of ${within(w)}, and ${w.lacks}: ${n === 0 ? 'none' : n} cannot be told of it`,
+      w.file === undefined
+        ? `${some(fit.length)}${asked} in ${within(w)}${sinceOf(w)}, and ${lacks}: ${n === 0 ? 'none' : n} cannot be told`
+        : `${some(fit.length)}${asked} in what could be read of ${within(w)}, and ${lacks}: ${n === 0 ? 'none' : n} cannot be told of it`,
       'CHECK_FAILED',
-      'export the session again and check that file',
+      w.file === undefined
+        ? 'capture_network stop, then start, goes into the app as it runs now; then do the steps again'
+        : 'export the session again and check that file',
+    );
+  // of a host read by its name alone no request is known, and a connection to it counted is no count of them
+  const { contains } = w;
+  const host = unread.find(
+    (h) =>
+      (contains !== undefined && (contains.includes(h) || `https://${h}`.includes(contains))) ||
+      fit.some((e) => e.url === `https://${h}`),
+  );
+  if (host !== undefined)
+    throw new ToolError(
+      `${some(fit.length)}${asked} in ${within(w)}${sinceOf(w)}, and ${host} is read by its host only, ${CERT_REFUSED}: ${n === 0 ? 'none' : n} cannot be told`,
+      'CHECK_FAILED',
+      'capture_network paths says which way reads the app whole',
     );
   const open = scoped.filter(
     (e) => e.inFlight && !e.kind && fits(e, { contains: w.contains, method: w.method }),
@@ -279,8 +312,8 @@ async function awaitCount(
       'CHECK_FAILED',
       'contains, method, status or after leaves such requests out; a body is kept to 64 kB',
     );
-  if (fit.length === n) return fit;
-  if (fit.length === 0) return missed(scoped, detail, w, clean);
+  if (fit.length === n) return { found: fit, beside };
+  if (fit.length === 0) return missed(from, { scoped, beside }, w, clean);
   throw new ToolError(
     `only ${some(fit.length)}${asked} in ${within(w)}${sinceOf(w)}, where ${n} must: ${named(fit, clean)}`,
     'CHECK_FAILED',
@@ -304,6 +337,13 @@ export function checked(
   answers: ReturnType<typeof networkAnswers>,
 ) {
   const serial = s.device.serial;
+  // counts have no address: a check of them would find none whatever the app asked for
+  if (now.via === 'bytes' || now.via === 'packets')
+    throw new ToolError(
+      `${now.via} lists no requests, so no check can look for one in it`,
+      'UNSUPPORTED',
+      'capture_network paths says which ways list requests',
+    );
   // a capture stopped or begun anew in the wait sees none of what this one would: what it lacks is no pass
   const again = async () => {
     if (captures.read(serial)?.since !== now.since)
@@ -312,10 +352,12 @@ export function checked(
         'CHECK_FAILED',
         'capture_network start begins one anew',
       );
-    return ((await readCapture(s, now, true)) ?? read).entries;
+    return (await readCapture(s, now, true)) ?? read;
   };
+  // asked of the device once, at the end of the wait: the app may have started again in it
+  const lacks = async () => (await readCapture(s, now))?.lacks;
   return checkedIn(
-    { read: again, detail: answers.detailOf(s, now), source: now.via },
+    { read: again, detail: answers.detailOf(s, now), lacks, source: now.via },
     w,
     many,
     answers,
@@ -324,30 +366,39 @@ export function checked(
 
 /** The same check of whatever `from` reads: a capture as it goes on, or a file, which is read once as it stands. */
 export async function checkedIn(
-  from: { read: () => Promise<NetworkEntry[]>; detail: Detail; source: string },
+  { source, ...given }: Looked & { source: string },
   w: Wanted,
   { absent, count }: HowMany,
   { clean, shownOf }: Pick<ReturnType<typeof networkAnswers>, 'clean' | 'shownOf'>,
 ) {
   if (absent && count !== undefined)
     throw new ToolError('absent is count: 0: give one of them', 'INVALID_ARGUMENT');
-  const { detail, source } = from;
   // words copied from an answer hold `•••` where the address kept has the value: they are looked for as it was shown
-  const read = w.contains?.includes('•••')
-    ? async () => (await from.read()).map(shownOf)
-    : from.read;
+  const shown = async () => {
+    const { entries, ...rest } = await given.read();
+    return { ...rest, entries: entries.map(shownOf) };
+  };
+  const from = w.contains?.includes('•••') ? { ...given, read: shown } : given;
   const n = absent ? 0 : count;
   if (n === undefined) {
-    const { scoped, fit } = await lookFor(read, detail, w, 1);
-    const found = shownOf(fit[0] ?? (await missed(scoped, detail, w, clean)));
-    const t = `found: ${line(found, true)}`;
+    const { fit, first, ...rest } = await lookFor(from, w, 1);
+    const found = shownOf(fit[0] ?? (await missed(from, rest, w, clean)));
+    // there before the check began, with nothing said of what came before: it may be an older one than was meant
+    const old = first && w.after === undefined && w.file === undefined && found.id !== undefined;
+    const age = Date.now() - Date.parse(found.at ?? '');
+    const before = `${age >= 0 ? `${since(age)} ` : ''}before this check; after: ${found.id ?? 0} waits for a newer one`;
+    const t = `found: ${line(found, true)}${old ? `, ${before}` : ''}`;
     return reply(t, { done: t, entries: [found], source });
   }
-  const found = (await awaitCount(read, detail, w, n, clean)).map(shownOf);
-  const t =
+  const counted = await awaitCount(from, w, n, clean);
+  const found = counted.found.map(shownOf);
+  const t = [
     n === 0
       ? `none: no request${askedOf(w, clean)} in ${within(w)}${sinceOf(w)}`
-      : [`found ${n} in ${within(w)}:`, ...found.map((e) => line(e, true))].join('\n');
+      : `found ${n} in ${within(w)}:`,
+    ...found.map((e) => line(e, true)),
+    ...counted.beside.map(clean),
+  ].join('\n');
   return reply(t, { done: t, entries: found, source });
 }
 

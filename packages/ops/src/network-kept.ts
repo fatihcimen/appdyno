@@ -1,4 +1,32 @@
 import { BODY_CAP, type NetworkDetail, type NetworkEntry } from '@appdyno/core';
+import { NOT_TRUSTED } from './proxy/tunnel.js';
+
+/**
+ * A connection appdyno's proxy passes on unread, any number of requests in it, as the app takes no certificate of the
+ * capture: its host is known and nothing else.
+ */
+const hostOnly = (e: NetworkEntry) =>
+  e.method === 'CONNECT' &&
+  (!!e.inFlight || e.how === 'passed' || e.how === 'sent' || e.error === NOT_TRUSTED);
+
+/** The hosts read by their name alone past the request of id `after`, or on a connection open since before it. */
+export const hostsUnread = (entries: NetworkEntry[], after = -1) => [
+  ...new Set(
+    entries
+      .filter((e) => hostOnly(e) && (e.inFlight || (e.id ?? Infinity) > after))
+      .flatMap((e) => (e.url && URL.canParse(e.url) ? [new URL(e.url).host] : [])),
+  ),
+];
+
+export const CERT_REFUSED = 'as the app takes no certificate of the capture';
+
+/** The hosts whose requests a list has not, as an answer's line: a list of none says nothing of them. */
+export const unreadLine = (hosts: string[]) =>
+  hosts.length > 0
+    ? [
+        `read by host only, ${CERT_REFUSED}: ${hosts.slice(0, 5).join(', ')}${hosts.length > 5 ? `, and ${String(hosts.length - 5)} more` : ''}`,
+      ]
+    : [];
 
 /** Types that hold no words to look for: a picture, a sound, a film or a font, whether or not any of it was kept. */
 const WORDLESS = /^(image|audio|video|font)\/(?!svg)/i;

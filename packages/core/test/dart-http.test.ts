@@ -192,9 +192,11 @@ describe("a Flutter app's requests, from its Dart VM service", () => {
     const same = await served({ started: VM_STARTED + 1 });
     expect((await same.http.read(BEFORE)).note).toBeUndefined();
     const { http } = await served({ started: VM_STARTED + 60_000 });
-    expect((await http.read(BEFORE)).note).toMatch(
+    const { note, lacks } = await http.read(BEFORE);
+    expect(note).toMatch(
       /^the app started again at 2026-11-21T\d\d:\d\d:\d\d\.\d{3}Z: what it sent before went with its process/,
     );
+    expect(lacks).toBe(note);
   });
 
   it('stop all the same when the app has gone, saying why nothing could be read', async () => {

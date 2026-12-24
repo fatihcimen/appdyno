@@ -356,9 +356,8 @@ describe('a capture by the network probe', () => {
     expect(await network.read(capture)).toEqual({ entries: [request] });
     // started again from its icon: the system's launch carries nothing of this tool's
     pid = 5151;
-    expect((await network.read(capture)).note).toBe(
-      `${APP} runs as a process the probe is not in: its requests since are not seen`,
-    );
+    const why = `${APP} runs as a process the probe is not in: its requests since are not seen`;
+    expect(await network.read(capture)).toMatchObject({ note: why, lacks: why });
   });
 
   it('reads no log yet as no request, and refuses a capture whose folder is gone', async () => {

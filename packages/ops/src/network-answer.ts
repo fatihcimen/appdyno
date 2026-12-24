@@ -50,7 +50,7 @@ const HOW: Record<string, (e: NetworkEntry) => string> = {
 export const howOf = (e: NetworkEntry) => (e.how ? ` [${HOW[e.how]?.(e) ?? e.how}]` : '');
 
 /** How long a request has been under way, as a person says it. */
-const since = (ms = 0) => (ms < 10_000 ? `${ms} ms` : `${Math.round(ms / 1000)} s`);
+export const since = (ms = 0) => (ms < 10_000 ? `${ms} ms` : `${Math.round(ms / 1000)} s`);
 
 /** A request, or a count, as one line; a request whose headers and bodies can be asked for starts with its id. */
 export const line = (e: NetworkEntry, ids = false) =>

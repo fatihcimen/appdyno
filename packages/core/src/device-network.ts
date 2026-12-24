@@ -169,6 +169,8 @@ export type NetworkAnswer = {
   entries: NetworkEntry[];
   note?: string;
   unseen?: NetworkUnseen;
+  /** Why the list may lack requests the app made since the start, as `note` says too: what it has not is no proof of none. */
+  lacks?: string;
   /** Why a stop could not read the capture's log, once it had taken all back: its list is not known, never none. */
   unread?: string;
 };
