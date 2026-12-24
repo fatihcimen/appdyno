@@ -183,6 +183,8 @@ const MVWordRow MVWordTableNetwork[] = {
     {"Capture", "Yakalama"},
     {"Latest Requests", "Son İstekler"},
     {"Open Network Window", "Ağ Penceresini Aç"},
+    {"Details Under the List", "Ayrıntılar Listenin Altında"},
+    {"The window is too narrow for the details beside the list", "Pencere, ayrıntılar listenin yanında duracak kadar geniş değil"},
     {"Opens the requests and their details in a window of their own", "İstekleri ve ayrıntılarını kendi penceresinde açar"},
     {"See what goes through appdyno's proxy", "appdyno'nun proxy'sinden geçenleri görün"},
     {"Lists each request of the apps on this iPhone that go through appdyno's proxy on this Mac: method, address, status, time and size. HTTPS is read whole once the iPhone trusts the CA its QR installed, else by its host. An app that does not use the proxy is not listed.", "Bu iPhone'da, bu Mac'teki appdyno proxy'sinden geçen uygulamaların her isteğini listeler: yöntem, adres, durum, süre ve boyut. HTTPS, iPhone QR'ın yüklediği CA'ya güvendiğinde bütünüyle okunur, yoksa host'uyla. Proxy'yi kullanmayan uygulamalar listelenmez."},

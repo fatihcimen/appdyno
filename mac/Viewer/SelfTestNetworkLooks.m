@@ -268,6 +268,16 @@ void MVCheckCardAheadStands(void) {
   MVCheck(@"network: a long reason's card opened first, made ahead as the rows showed, stands as one made as it opened: its head and its well within a point, at 1240 and at the window's least", same, [said componentsJoinedByString:@"; "]);
 }
 
+void MVSweepNetworkOpen(MVNetworkPane *pane) {
+  [pane sectionChosen:0];
+  showRequests(pane);
+  choose(pane, @[@"1"]);
+  [pane show:@{@"op": @"network",
+               @"detail": feed(@1, @"2")}];
+  MVSweepLook(pane.home, @"window: network request open");
+  choose(pane, @[]);
+}
+
 void MVSweepNetworkActs(MVNetworkPane *pane) {
   NSWindow *home = pane.home;
   MVNetworkDetailView *card = [pane valueForKey:@"detailView"];

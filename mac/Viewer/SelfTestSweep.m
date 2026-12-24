@@ -10,6 +10,7 @@
 #import "Place.h"
 #import "SelfTest.h"
 #import "SelfTestDesign.h"
+#import "SelfTestNetworkCompare.h"
 #import "SelfTestSend.h"
 #import "SelfTestSweepRules.h"
 #import "SendPanel.h"
@@ -324,6 +325,7 @@ static void sweepNetwork(MVWindow *window, NSSize size) {
   if (sheet) look(sheet, @"sheet: stop a capture");
   else [of(gCut, @"sheet: stop a capture") addObject:[@"no sheet stood " stringByAppendingString:gVariant]];
   if (sheet) [home endSheet:sheet returnCode:NSAlertThirdButtonReturn];
+  MVSweepNetworkOpen(pane);
   if (size.width >= 1240) MVSweepNetworkActs(pane);
   [pane show:@{@"op": @"network",
                @"capturing": @NO,

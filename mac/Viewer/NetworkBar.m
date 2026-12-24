@@ -38,6 +38,10 @@ static NSMenuItem *rulesItem(id target) {
   return item;
 }
 
+NSMenuItem *MVNetworkLayoutItem(id target) {
+  return itemsOf(@[@[@"networkLayout", @"Details Under the List", @"rectangle.split.1x2", @""]], target).firstObject;
+}
+
 /// The key Repeat had up to 1.6.1, taken for one release more and shown to no one.
 static NSMenuItem *oldRepeat(id target) {
   NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:MVWord(@"Repeat") action:@selector(deedChosen:) keyEquivalent:@"r"];

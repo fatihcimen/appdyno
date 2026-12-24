@@ -61,7 +61,7 @@ static NSArray<NSToolbarItemIdentifier> *items(void) {
   MVOffscreenWindow *home = [[MVOffscreenWindow alloc] initWithContentRect:NSMakeRect(200, 140, kWide, kTall) styleMask:style backing:NSBackingStoreBuffered defer:YES];
   home.releasedWhenClosed = NO;
   // its toolbar's items whole, and a request open beside a list whose columns all stand in sight, in its language
-  [home allowContentFrom:NSMakeSize(MAX(kLeastWide, self.leastWide), kLeastTall)];
+  [home allowContentFrom:NSMakeSize(MAX(kLeastWide, self.listLeast), kLeastTall)];
   home.tabbingMode = NSWindowTabbingModeDisallowed;
   // one flat ground for the list and what it opens, as a person reads them closely
   home.backgroundColor = MVPageColor();
@@ -158,7 +158,7 @@ static NSArray<NSToolbarItemIdentifier> *items(void) {
 }
 
 - (void)windowDidResize:(NSNotification *)note {
-  [self keepColumns];
+  [self keepRoom];
 }
 
 /// Covered, minimized, hidden with the app or on another Space, and seen again: its time gone stops and starts.

@@ -65,6 +65,7 @@ static NSString *const kBodiesKept = @"networkBodies";
     item.title = MVWord(_onRules ? @"Show Requests" : @"Show Rules");
     return !_sections.hidden;
   }
+  if ([name isEqual:@"networkLayout"]) return [self validateLayout:item];
   if (item.action == @selector(findChosen:)) return [_detailView finds:item.tag];
   BOOL on = [name isEqual:@"networkReal"] ? _real : [name isEqual:@"networkByTime"] ? !_list.byHost
                                                                                     : [name isEqual:@"networkByHost"] && _list.byHost;

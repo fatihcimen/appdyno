@@ -96,6 +96,8 @@ static NSString *const kHarOnly = @"HAR files are read-only. You can copy addres
   /// The held request whose parts were last asked for, and how: by its key, and real or not.
   NSString *_heldAsked;
   BOOL _onRules, _keeps, _real, _android;
+  /// The card under the list, as a person chose.
+  BOOL _under;
   /// The capture that ended was the probe's or appdyno's proxy's, and its requests still stand in the list; the one that
   /// runs is appdyno's proxy's, which takes rules, a speed and bodies as the probe's does.
   BOOL _wasProbe, _own;
@@ -171,10 +173,22 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 /// request asked for whole, as real or not as the pane shows.
 - (void)dress:(MVNetworkDetailView *)card;
 - (void)askWhole:(NSString *)key;
-/// The list with every column at its least, in the window's language, and a scroller that stands beside its rows; and
-/// the pane with a request open beside such a list, its card at its least: what they take to scroll no way but down.
-@property(nonatomic, readonly) CGFloat listLeast, leastWide;
-- (void)keepColumns;
+@end
+
+/// Where the card of the request chosen stands, and the room it and the list have.
+@interface MVNetworkPane (Layout)
+/// The list with every column at its least, in the window's language, and a scroller that stands beside its rows.
+@property(nonatomic, readonly) CGFloat listLeast;
+/// The card is under the list: a person put it there, or the window has no room beside the list.
+@property(nonatomic, readonly) BOOL cardUnder, roomBeside;
+- (void)readLayout;
+- (void)turnLayout;
+/// An item, or a button's stand-in, that turns it set to say how it stands: whether a person may choose.
+- (BOOL)validateLayout:(NSMenuItem *)item;
+/// The card given its share as it opens; and both kept their least as the window's size changes, the card going under the
+/// list or back beside it.
+- (void)giveRoom;
+- (void)keepRoom;
 @end
 
 /// What a person does in it.
