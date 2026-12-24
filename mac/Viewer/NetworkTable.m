@@ -219,6 +219,10 @@ static CGFloat rowHigh(void) {
   return _hosts[key] ?: (_hosts[key] = MVNetworkHostOf(row));
 }
 
+- (NSString *)typeOf:(MVRow *)row {
+  return MVNetworkTypeOf(row.entry, _types[MVNetworkTypeKey(row)], NULL);
+}
+
 /// The requests under a row for each host: the hosts by their names, against them where the list is sorted by host the
 /// other way, and each host's requests as the list is sorted. What went to no host stands first, under none. A host's
 /// row counts the whole capture's of it where the parent counted them, else what is listed.

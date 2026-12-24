@@ -154,11 +154,11 @@ void MVCheckNetworkFits(MVWindow *window, MVNetworkPane *pane) {
     fresh.filter.failedOnly = YES;
     state(@"list");
     fresh.filter.failedOnly = NO;
-    // the toolbar's items whole, none in its overflow, and Group over the list beside them
+    // the toolbar's items whole, none in its overflow
     NSMutableArray<NSString *> *away = [NSMutableArray array];
-    for (NSString *name in @[@"_captureRow", @"_sections", @"_filter", @"_more", @"_group"])
+    for (NSString *name in @[@"_captureRow", @"_sections", @"_filter", @"_more", @"_scope"])
       if (!MVStands([fresh valueForKey:name], top)) [away addObject:name];
-    MVCheck([NSString stringWithFormat:@"fits: at the window's least size each item of its toolbar stands whole, none in its overflow, and Group over the list, in %@", turkish.boolValue ? @"Turkish" : @"English"], !away.count, [away componentsJoinedByString:@", "]);
+    MVCheck([NSString stringWithFormat:@"fits: at the window's least size each item of its toolbar stands whole, none in its overflow, and the scope bar over the list, in %@", turkish.boolValue ? @"Turkish" : @"English"], !away.count, [away componentsJoinedByString:@", "]);
     [[fresh valueForKey:@"_list"] selectKey:@"2"];
     [fresh show:@{@"op": @"network", @"detail": parts}];
     state(@"request");

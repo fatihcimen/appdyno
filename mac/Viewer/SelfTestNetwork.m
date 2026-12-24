@@ -1,5 +1,6 @@
 // The Network pane in a window kept behind: what it says where nothing is captured, what a capture's row holds, the
 // list and what narrows it, what is done to the capture and to one request, and what is left when a capture ends.
+#import "NetworkScope.h"
 #import "Place.h"
 #import "SelfTest.h"
 #import "WindowParts.h"
@@ -169,12 +170,12 @@ static void checkCapture(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
                @"text": @"Not stopped"}];
 }
 
-/// The requests: under their hosts, counted, narrowed by words in either language and by the scope of what failed.
+/// The requests: under their hosts, counted, narrowed by words in either language and by the scope bar's Failed.
 static void checkList(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
   MVNetworkTable *list = [pane valueForKey:@"_list"];
   MVFilterField *filter = pane.filter;
   NSView *top = MVNetworkTop(pane);
-  NSButton *failed = MVFindControl(pane.filter, @"networkFailed");
+  MVScopeChip *failed = (MVScopeChip *)MVFindControl(pane, @"networkFailed");
   NSArray<NSDictionary *> *two = @[@{@"id": @7,
                                      @"method": @"GET",
                                      @"url": @"https://a.test/x?token=•••",
@@ -218,10 +219,10 @@ static void checkList(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDi
   MVPump(0.1);
   NSSearchField *words = [filter valueForKey:@"_field"];
   BOOL ink = !words.textColor || [@[NSColor.labelColor, NSColor.controlTextColor, NSColor.textColor] containsObject:words.textColor];
-  MVCheck(@"requests: words that match nothing, searched for with the window behind, stand enabled in the system's ink, and Failed's mark its own red", words.enabled && failed.enabled && ink && failed.image && !failed.image.isTemplate && !pane.home.isKeyWindow, [NSString stringWithFormat:@"words %d in %@, Failed %d, its mark %@, key %d", words.enabled, words.textColor, failed.enabled, failed.image.isTemplate ? @"a template" : (failed.image ? @"its own" : @"none"), pane.home.isKeyWindow]);
+  MVCheck(@"requests: words that match nothing, searched for with the window behind, stand enabled in the system's ink, and Failed's mark its own red", words.enabled && failed.enabled && ink && failed.symbol.length && failed.hue && !pane.home.isKeyWindow, [NSString stringWithFormat:@"words %d in %@, Failed %d, its mark %@, key %d", words.enabled, words.textColor, failed.enabled, failed.symbol, pane.home.isKeyWindow]);
   filter.searching = NO;
   filter.words = @"";
-  MVCheck(@"requests: what failed is counted beside the filter, one a rule answered not among it", MVStands(failed, top) && [failed.accessibilityLabel hasSuffix:@", 1"] && failed.state == NSControlStateValueOff, failed.accessibilityLabel);
+  MVCheck(@"requests: what failed is counted over the list, one a rule answered not among it", MVStands(failed, pane) && [failed.accessibilityLabel hasSuffix:@", 1"] && failed.state == NSControlStateValueOff, failed.accessibilityLabel);
   [window pokeClick:@"networkFailed"];
   MVPump(0.1);
   MVCheck(@"requests: its scope leaves only what failed, and says it is on", [MVNetworkTitles(pane) isEqual:@"POST /pay"] && failed.state == NSControlStateValueOn, MVNetworkTitles(pane));

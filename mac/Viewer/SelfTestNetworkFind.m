@@ -198,10 +198,10 @@ void MVCheckNetworkFind(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
   filter.words = @"";
   MVCheck(@"find: a request chosen while the list was narrowed stays the choice as it widens", [[[pane valueForKey:@"_list"] selectedKeys] isEqual:@[@"14"]], [[[pane valueForKey:@"_list"] selectedKeys] description]);
   // the scope of what failed is of the rows, all of which the file gave
-  [MVFindControl(filter, @"networkFailed") performClick:nil];
+  [MVFindControl(pane, @"networkFailed") performClick:nil];
   MVPump(0.5);
   MVCheck(@"find: what failed in a file is known without asking, and counted of the whole", [keys(pane) isEqual:@"7 8"] && !asked(sent).count && [pane.note isEqual:MVFormat(@"%@ of %@ match", @[@"2", @"4"])], pane.note);
-  [MVFindControl(filter, @"networkFailed") performClick:nil];
+  [MVFindControl(pane, @"networkFailed") performClick:nil];
   // a search under way as the file closes is its own, and the capture's list is not waiting for it
   filter.words = @"trace-09";
   MVPump(0.5);

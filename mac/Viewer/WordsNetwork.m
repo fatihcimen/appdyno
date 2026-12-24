@@ -219,5 +219,23 @@ const MVWordRow MVWordTableNetwork[] = {
     {"Flaky", "Kesintili"},
     {"A wait of 50 to 500 ms before each request, and one in ten lost", "Her istekten önce 50 ile 500 ms bekleme; her on istekten biri kaybolur"},
     {"Full speed, and one request in five lost", "Tam hız; her beş istekten biri kaybolur"},
+    // the scope bar over the list: which requests stand in it, how many, and how they stand
+    {"All", "Tümü"},
+    {"Shows every request", "Bütün istekleri gösterir"},
+    {"Shows only the listed requests a rule answered or changed", "Listedeki isteklerden yalnızca bir kuralın yanıtladığı ya da değiştirdiklerini gösterir"},
+    {"Shows only the requests a rule has paused", "Yalnızca bir kuralın duraklattığı istekleri gösterir"},
+    {"Group by Host", "Host'a Göre Grupla"},
+    {"Shows only the listed requests of one method", "Listedeki isteklerden yalnızca bir yöntemdekileri gösterir"},
+    {"Shows only the listed requests of one status", "Listedeki isteklerden yalnızca bir durumdakileri gösterir"},
+    {"Shows only the listed requests of one type", "Listedeki isteklerden yalnızca bir türdekileri gösterir"},
+    {"Shows only the listed requests to one host", "Listedeki isteklerden yalnızca bir host'a gidenleri gösterir"},
+    {"Shows only the listed requests of one method, status, type or host", "Listedeki isteklerden yalnızca bir yöntem, durum, tür ya da host'takileri gösterir"},
+    {"Any Status", "Her Durum"},
+    {"Any Type", "Her Tür"},
+    {"Any Host", "Her Host"},
+    {"Hide This Host", "Bu Host'u Gizle"},
+    {"1 host hidden", "1 host gizli"},
+    {"%@ hosts hidden", "%@ host gizli"},
+    {"Shows the requests to the hosts you hid", "Gizlediğiniz host'ların isteklerini gösterir"},
 };
 const size_t MVWordCountNetwork = sizeof(MVWordTableNetwork) / sizeof(MVWordTableNetwork[0]);

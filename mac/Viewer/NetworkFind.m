@@ -107,7 +107,7 @@ static NSString *partNamed(NSString *part) {
 }
 
 - (void)relist {
-  BOOL narrow = _filter.words.length || _filter.failedOnly, widens = _narrowed && !narrow;
+  BOOL narrow = _filter.narrows, widens = _narrowed && !narrow;
   if (narrow && !_narrowed) _widePlace = _list.contentView.bounds.origin;
   _narrowed = narrow;
   NSArray<NSString *> *had = _list.selectedKeys;

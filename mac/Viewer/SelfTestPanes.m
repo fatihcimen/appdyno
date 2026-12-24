@@ -7,6 +7,7 @@
 #import "List.h"
 #import "Place.h"
 #import "SelfTestAudit.h"
+#import "SelfTestNetworkCompare.h"
 #import "WindowParts.h"
 #import "Words.h"
 
@@ -181,6 +182,8 @@ static void checkNetwork(MVWindow *window) {
   MVCheckNetwork(window, pane, sent);
   MVCheckNetworkKept(pane, sent);
   MVCheckNetworkPhone(window, pane, sent);
+  MVCheckNetworkLayout();
+  MVCheckNetworkScope();
   [sent removeAllObjects];
   [window showPane:MVPaneLogs];
   MVPump(0.1);

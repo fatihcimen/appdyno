@@ -95,8 +95,16 @@ NSString *MVNetworkAside(NSDictionary *e) {
   return parts.count ? [parts componentsJoinedByString:@" · "] : nil;
 }
 
+BOOL MVNetworkPaused(NSDictionary *e) {
+  return [e[@"holding"] isKindOfClass:NSDictionary.class];
+}
+
+BOOL MVNetworkByRule(NSDictionary *e) {
+  return !MVNetworkPaused(e) && [@[@"mocked", @"failed", @"unmatched", @"delayed", @"changed", @"sent"] containsObject:e[@"how"] ?: @""];
+}
+
 NSColor *MVNetworkStatusHue(NSDictionary *e) {
-  if ([e[@"holding"] isKindOfClass:NSDictionary.class]) return MVOrange();
+  if (MVNetworkPaused(e)) return MVOrange();
   if ([e[@"inFlight"] boolValue]) return nil;
   NSString *how = [e[@"how"] isKindOfClass:NSString.class] ? e[@"how"] : @"";
   if ([how isEqual:@"lost"]) return MVOrange();
@@ -114,7 +122,7 @@ NSColor *MVNetworkMethodInk(NSString *_Nullable method) {
 static void mark(MVRow *row, NSDictionary *e) {
   NSInteger status = [e[@"status"] integerValue];
   NSString *how = [e[@"how"] isKindOfClass:NSString.class] ? e[@"how"] : nil;
-  if ([e[@"holding"] isKindOfClass:NSDictionary.class]) {
+  if (MVNetworkPaused(e)) {
     // still, as it waits for a person: no motion says it is under way
     row.symbol = @"pause.circle.fill";
     row.tint = MVOrange();

@@ -86,12 +86,6 @@ static NSArray<NSString *> *namesOf(id said) {
     _sections.onChoose = ^(NSInteger at) {
       [weak sectionChosen:at];
     };
-    _group = [[MVSegments alloc] initWithNames:@[@"networkByTime", @"networkByHost"] titles:@[@"Time", @"Host"] small:NO];
-    _group.toolTip = MVWord(@"Lists the requests as each began, or under a row for each host");
-    _group.accessibilityLabel = MVWord(@"Group");
-    _group.onChoose = ^(NSInteger at) {
-      [weak choose:at ? @"networkByHost" : @"networkByTime"];
-    };
     _filter = [MVFilterField new];
     _filter.onChange = ^{
       [weak sifted];
@@ -99,13 +93,7 @@ static NSArray<NSString *> *namesOf(id said) {
     _note = MVPaneNote(@"");
     _note.maximumNumberOfLines = 0;
     MVHoldContent(_note);
-    // over the list, beside what is said of it: the toolbar keeps its room for the filter at the window's least size
-    _grouping = [NSStackView stackViewWithViews:@[MVText(@"Group", MVStyleCallout), _group]];
-    // as wide in either language, the note's lines taking the rest
-    [_group.widthAnchor constraintEqualToConstant:120].active = YES;
-    _compare = [NSButton buttonWithTitle:MVWord(@"Compare") target:self action:@selector(compareChosen:)];
-    _compare.identifier = @"networkCompareChosen";
-    _listHead = MVInsetIn([NSView new], MVPlaceRow(_note, @[_compare, _grouping]), NSEdgeInsetsMake(10, kInset, 0, kInset));
+    _listHead = MVInsetIn([NSView new], _note, NSEdgeInsetsMake(4, kInset, 8, kInset));
     // the row takes the column's width as a view's own priority, which outlasts its leaving the column and coming back
     [_note setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
     [self makeCard];
@@ -126,6 +114,10 @@ static NSArray<NSString *> *namesOf(id said) {
     };
     _list.rowMenu = [NSMenu new];
     _list.rowMenu.delegate = self;
+    _scope = [[MVNetworkScope alloc] initWithFilter:_filter list:_list];
+    _scope.onAct = ^(NSString *name) {
+      [weak choose:name];
+    };
     // the list beside what is open of the request chosen, the line between them a person's to move
     _split = [MVPaneSplit new];
     _split.vertical = YES;
@@ -140,8 +132,10 @@ static NSArray<NSString *> *namesOf(id said) {
     _rulesSaid = @[];
     [self makeMenu];
     // what the capture is doing, the sections and the filter stand in the window's toolbar; the card that starts one,
-    // and the iPhone's under it, over how the list is grouped, which stands right over the list
-    _column = MVPaneFill(self, @[_cardPlace, _listHead, _split, _slack, _answer], 10);
+    // and the iPhone's under it, over the scope bar, which with its note stands right on the list
+    _column = MVPaneFill(self, @[_cardPlace, _scope, _listHead, _split, _slack, _answer], 10);
+    [_column setCustomSpacing:0 afterView:_scope];
+    [_column setCustomSpacing:0 afterView:_listHead];
     [self makeRoot];
     [self layOut];
   }
@@ -230,7 +224,7 @@ static NSArray<NSString *> *namesOf(id said) {
   // the order is this window's, kept while it is open: as each began, or each host's under its row, as the list is sorted
   if ([name isEqual:@"networkByHost"] || [name isEqual:@"networkByTime"]) {
     BOOL byHost = [name isEqual:@"networkByHost"];
-    _group.chosen = byHost;
+    _scope.byHost = byHost;
     _list.byHost = byHost;
     if (!byHost) [_list sortBy:@"at"];
     return;
@@ -375,7 +369,12 @@ static NSArray<NSString *> *namesOf(id said) {
 }
 
 - (NSString *)note {
-  return _none.isHiddenOrHasHiddenAncestor ? _note.hidden ? @"" : _note.stringValue : _noneWords.stringValue;
+  if (!_none.isHiddenOrHasHiddenAncestor) return _noneWords.stringValue;
+  // how many stand in the list, as the scope bar says it, and what else is said of them under it
+  NSMutableArray<NSString *> *said = [NSMutableArray array];
+  if (_cutSays && !_scope.hidden) [said addObject:_cutSays];
+  if (!_note.hidden) [said addObject:_note.stringValue];
+  return [said componentsJoinedByString:@"\n"];
 }
 
 - (MVFilterField *)filter {

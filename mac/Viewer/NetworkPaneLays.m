@@ -49,10 +49,11 @@ static void stand(NSView *view, NSStackView *stack, NSUInteger at, BOOL wide) {
   else _tortoise.hidden = _throttle.indexOfSelectedItem == 0;
   [self sayState];
   _sections.hidden = !probe;
-  _grouping.hidden = _onRules || !any;
+  // what narrows a list stands over it, and over one that it left empty
+  _scope.hidden = _onRules || !any;
   // it stands in the toolbar whatever there is, taking words where there is a list to narrow
   _filter.looksInside = self.ofFile;
-  _filter.enabled = !_onRules && (any || _filter.words.length || _filter.failedOnly);
+  _filter.enabled = !_onRules && (any || _filter.narrows);
   (_onRules ? self.rules : _rules).hidden = !_onRules;
   _rulesPlace.hidden = !_onRules;
   _split.hidden = _onRules || !_list.rows.count;
@@ -62,16 +63,15 @@ static void stand(NSView *view, NSStackView *stack, NSUInteger at, BOOL wide) {
   _cardPlace.hidden = _card.hidden;
   _phone.compact = _capturing != nil;
   if (!_card.hidden) [self sayCard:via];
-  // the list is the latest of more; and what a capture that ended can no longer do, with why
+  // what a file lacks, and what a capture that ended can no longer do, with why
   NSMutableArray<NSString *> *notes = [NSMutableArray array];
-  if (_cutSays) [notes addObject:_cutSays];
   if (_har && _noteSaid.length) [notes addObject:MVWord(_noteSaid)];
   // a HAR's list is the file's, whatever the capture under it came to
   BOOL over = left && _wasProbe && !_har;
   if (over) [notes addObject:MVWord(_kept ? @"Capture stopped. You can read, copy and save its requests here until a new one starts." : @"The capture has ended. You can still search its requests. Copying, mocking and saving require an active capture.")];
   _note.stringValue = [notes componentsJoinedByString:@"\n"];
   _note.hidden = _onRules || !notes.count;
-  _listHead.hidden = _note.hidden && _grouping.hidden;
+  _listHead.hidden = _note.hidden;
   _slack.hidden = !_split.hidden || _onRules;
   [self sayNone:any && !_list.rows.count];
   [_split adjustSubviews];

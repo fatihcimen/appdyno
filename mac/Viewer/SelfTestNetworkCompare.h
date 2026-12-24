@@ -14,6 +14,10 @@ void MVCheckNetworkKeys(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sen
 /// A request sent again from this Mac, as it was and through the card's editor, `editor`, which the checks of a held one
 /// leave closed.
 void MVCheckNetworkRepeat(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent, MVNetworkHeldView *editor);
+/// The window's regions: its toolbar, its scope bar, its list and its card, at each size it takes.
+void MVCheckNetworkLayout(void);
+/// The scope bar over the list: its chips, its menus, the hosts hidden, and its room in either language.
+void MVCheckNetworkScope(void);
 /// A view by its name under another.
 NSView *_Nullable MVFindNamed(NSView *view, NSString *name);
 /// Two requests as the list has them, the earlier first, whose answers differ in the prices of `count` items.

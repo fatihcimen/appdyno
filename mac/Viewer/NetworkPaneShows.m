@@ -91,19 +91,34 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries) {
   NSArray<NSString *> *words = [[MVFolded(_filter.words) componentsSeparatedByCharactersInSet:NSCharacterSet.whitespaceCharacterSet] filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"length > 0"]];
   NSNumber *failed = [_counts[@"failed"] isKindOfClass:NSNumber.class] ? _counts[@"failed"] : nil;
   _filter.failed = failed ? failed.unsignedIntegerValue : MVNetworkBad(_allRows);
-  BOOL scoped = _filter.failedOnly, narrowed = scoped || _filter.words.length;
+  BOOL narrowed = _filter.narrows;
+  MVNetworkNarrow *narrow = _filter.narrow;
+  MVNetworkTable *list = _list;
   NSMutableArray<MVRow *> *left = [NSMutableArray arrayWithCapacity:_allRows.count];
   for (MVRow *row in _allRows) {
     row.aside = MVNetworkAside(row.entry);
+    if (narrow.on && ![narrow takes:row
+                         host:^{ return [list hostOf:row]; }
+                         type:^{ return [list typeOf:row]; }]) continue;
     // no words, no row's words folded: a file of thousands opened folded each of them in the pass that showed it
-    if ((!scoped || row.bad) && (!words.count || [self finds:row words:words])) [left addObject:row];
+    if (!words.count || [self finds:row words:words]) [left addObject:row];
   }
-  _cutSays = [self cutSays:left.count narrowed:narrowed];
+  _cutSays = [self listSays:left.count];
+  [_scope count:_allRows total:_total failed:_filter.failed latest:_latest];
+  [_scope say:!narrowed && _latest ? MVFormat(@"Latest %@ of %@ requests", @[MVCount(_latest), MVCount(_total)]) : _cutSays whole:_cutSays];
   // in the order of the column a person sorts by: as each began, the newest last, until they choose another; each host's
   // row counts the whole capture's of it, as the parent counted them, until a person narrows the list
   NSDictionary *hosts = [_counts[@"hosts"] isKindOfClass:NSDictionary.class] ? _counts[@"hosts"] : nil;
   _list.hostCounts = narrowed ? nil : hosts;
   _list.rows = left;
+}
+
+/// How many stand in the list where that is not all of them. What the scope bar narrows by but Failed is known here of
+/// the listed alone: where the capture holds more, what stands is the least there are.
+- (nullable NSString *)listSays:(NSUInteger)shown {
+  if (!_filter.narrow.apart) return [self cutSays:shown narrowed:_filter.narrows];
+  if (!shown) return nil;
+  return MVFormat(_latest ? @"At least %@ of %@ match" : @"%@ of %@ match", @[MVCount(shown), MVCount(_total)]);
 }
 
 /// The filter changed: the list again, and the request chosen as it stands in it; the op is asked past it once typing stops.

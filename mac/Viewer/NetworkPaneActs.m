@@ -195,7 +195,7 @@ static NSString *const kBodiesKept = @"networkBodies";
   if ([name isEqual:@"networkCompare"]) return _list.selectedKeys.count != 2 ? @"Choose two requests to compare" : _keeps ? nil
                                                                                                                           : @"Headers and bodies were not saved";
   if (!e) return @"Choose a request first";
-  if ([@[@"networkRequestWindow", @"networkCopyUrl", @"networkOnlyHost"] containsObject:name]) return nil;
+  if ([@[@"networkRequestWindow", @"networkCopyUrl", @"networkOnlyHost", @"networkHideHost"] containsObject:name]) return nil;
   if (_har) return kHarOnly;
   // a host passed unread has no request to copy or answer to make a rule of
   if ([e[@"how"] isEqual:@"passed"]) return @"Only the host is known";
@@ -212,7 +212,7 @@ static NSString *const kBodiesKept = @"networkBodies";
 }
 
 /// What is done to one request, by the name the parent takes it by, or here where the window can do it alone: its
-/// address copied, the list narrowed to its host, the request in a window of its own, and the two chosen compared.
+/// address copied, the list narrowed to its host or without it, the request in a window of its own, and the two chosen compared.
 - (void)act:(NSString *)name on:(nullable NSString *)key in:(nullable NSWindow *)window {
   if ([self whyOff:name on:key]) return;
   NSDictionary *e = [self entryOf:key] ?: [self openedEntry:key];
@@ -226,6 +226,16 @@ static NSString *const kBodiesKept = @"networkBodies";
   }
   if ([name isEqual:@"networkOnlyHost"]) {
     _filter.words = url.host ?: @"";
+    return;
+  }
+  if ([name isEqual:@"networkHideHost"]) {
+    // the host as its column says it, which is what a row is judged by
+    NSString *host = url.host;
+    for (MVRow *row in _allRows)
+      if ([row.key isEqual:key]) host = [_list hostOf:row];
+    if (!host.length) return;
+    [_filter.narrow.hidden addObject:host];
+    [_filter changed:nil];
     return;
   }
   // a rule that holds what is like it: its requests, or their answers; and its parts for the editor, to send it again
