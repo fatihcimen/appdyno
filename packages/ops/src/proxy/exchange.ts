@@ -97,6 +97,8 @@ type Ended = {
   detail?: string | undefined;
   /** What of a rule's change could not be made, and why. */
   unset?: string | undefined;
+  /** The rule that asks what its body holds, which could not be read. */
+  unasked?: string | undefined;
 };
 
 /** A request as it began: its number, when, and what it asked for. */
@@ -105,7 +107,7 @@ type Begun = { n: number; started: number; method: string; url: string };
 /** A request's last line, by its number: how it ended, what a rule did to it, and the name of what was kept of it. */
 export const lastLine = (
   { n, started, method, url }: Begun,
-  { rule, error, how, to, detail, unset, ...e }: Ended,
+  { rule, error, how, to, detail, unset, unasked, ...e }: Ended,
 ) => ({
   at: Date.now(),
   method,
@@ -119,7 +121,17 @@ export const lastLine = (
   ...(to && { to }),
   ...(detail && { detail }),
   ...(unset && { unset }),
+  ...(unasked && { unasked }),
 });
+
+/** Whether a request sends a body no rule can look in: longer than is kept, of no stated length, or compressed. */
+function unreadable(req: IncomingMessage, res: ServerResponse, length: number) {
+  if (length > BODY_CAP) return true;
+  if (length > 0)
+    return (req.headers['content-encoding'] ?? 'identity').trim().toLowerCase() !== 'identity';
+  const stream = streamOf(res);
+  return stream ? !stream.endAfterHeaders : req.headers['transfer-encoding'] !== undefined;
+}
 
 /** What a rule or the throttle did, as the log names it. */
 export const howOf = (lost: boolean, unruled: boolean, rule: NetworkRule | undefined) =>
@@ -173,12 +185,15 @@ export async function exchange(
   const read = (c.bodies || book.readsBody) && length > 0 && length <= BODY_CAP;
   let sent = await readFirst(p, req, begun, read);
   if (sent === null) return;
-  const rule = book.take({
+  const unread = unreadable(req, res, length);
+  const asks = {
     method,
     url,
-    header: (name) => valueOf(requestHeaders, name),
-    body: sent?.toString('utf8'),
-  });
+    header: (name: string) => valueOf(requestHeaders, name),
+    body: unread ? undefined : sent?.toString('utf8'),
+  };
+  const unasked = unread ? book.unasked(asks) : undefined;
+  const rule = book.take(asks);
   const lost = Link.lost(c.throttle);
   const unruled = !rule && c.unmatched === 'fail';
   let fail: NetworkFail | undefined = lost ? 'reset' : unruled ? 'offline' : rule?.fail;
@@ -209,7 +224,7 @@ export async function exchange(
     const detail = c.bodies
       ? p.folder.keep(request, { ...response, body: Buffer.concat(kept), size: received })
       : undefined;
-    const said = { error, how, rule, to, detail, unset };
+    const said = { error, how, rule, to, detail, unset, unasked };
     p.folder.line(lastLine(begun, { status: status ?? 0, bytes: received, ...said }));
   };
   // the app gave up: what is under way goes no further, and its line says so

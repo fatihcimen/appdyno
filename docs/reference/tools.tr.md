@@ -987,7 +987,7 @@ Bir kural isteği `has=` (isteğin gövdesi, yukarıdaki gibi) ve `when="Name: v
 
 ### Sınırlar
 
-Sınırlar: bir WebSocket görevi ilk `resume`'undan kapanışına ya da başarısız olan bir alımına kadar, uygulamanın onda gönderip aldığı mesajlarla listelenir; kurallar ve yavaşlatma ona ulaşmaz. Akış olarak gönderilen bir istek gövdesi `has=` ve `bodies` için yalnızca 64 kB'ye kadar ve yalnızca uzunluğunu belirttiğinde okunur.
+Sınırlar: bir WebSocket görevi ilk `resume`'undan kapanışına ya da başarısız olan bir alımına kadar, uygulamanın onda gönderip aldığı mesajlarla listelenir; kurallar ve yavaşlatma ona ulaşmaz. Bir istek gövdesi `has=` ve `bodies` için yalnızca 64 kB'ye kadar ve yalnızca uzunluğunu belirttiğinde okunur; sıkıştırılmışsa `has=` için okunmaz. Böyle bir gövdede ne olduğunu soran kural onu atlar; bunu isteğin satırı da kuralın satırı da söyler: `[rule 2bf3ac did not look in its body: …]`.
 
 Bir server-sent events akışı `open` olarak listelenir ve geldikçe olay olay okunur; iOS 26.5'te bir URLSession akışında böyle görüldü.
 

@@ -6,6 +6,7 @@
 
 ### Düzeltilenler
 
+- Bir isteğin gövdesinde ne olduğunu soran sahte yanıt kuralı, gövdeye bakamadığında artık bunu söylüyor: 64 kB'ı aşan, sıkıştırılmış ya da uzunluğu belirtilmemiş bir gövde. İsteğin satırı, kuralın satırı ve Ağ penceresi bunu gösteriyor. Kural böyle bir isteği sessizce atlıyor, çalışmıyor gibi görünüyordu.
 - Simulator'ın klavye düzeltmeleri, `set_device restore` ya da Cihaz bölmesindeki **Tümünü Geri Yükle** onları geri açtıktan sonraki ilk yazmada yeniden kapanıyor. Oturumun kalanında açık kalıyor, iOS yazılan metni değiştiriyordu.
 - Bir erişilebilirlik taramasının simulator'da bulduğu yazı boyutu, Apple'ın denetimi sürerken artık kayda geçiyor; bu denetim başka boyutları deneyebiliyor. Süreç o sırada sonlanırsa boyut değişmiş kalıyordu.
 - Token'ı farklı olan iki istek karşılaştırıldığında artık bu söyleniyor: değer ikisinde de gizli olduğu için aynı görünen satırın altında **Farklı, ama gizli** yazıyor, nasıl görüleceği de imlecin altında.

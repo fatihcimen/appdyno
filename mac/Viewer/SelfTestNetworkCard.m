@@ -103,6 +103,17 @@ void MVCheckNetworkCard(MVWindow *window, MVNetworkPane *pane, NSDictionary *par
   notSet[@"request"] = changed;
   [pane show:@{@"op": @"network", @"detail": notSet}];
   MVCheck(@"card: its head says what of the rule it could not set", [card.head containsString:MVFormat(@"Not set: %@", @[MVSentence(@"its body has no data.title")])], card.head);
+  // a rule passed over, as it asks what a body holds that could not be read
+  NSString *passed = MVWord(@"A rule could not look in its body: over 64 KB, compressed or of no stated length");
+  NSDictionary *unasked = @{@"id": @9,
+                            @"method": @"POST",
+                            @"url": @"https://a.test/y",
+                            @"status": @200,
+                            @"ms": @4,
+                            @"unasked": @"r1"};
+  notSet[@"request"] = unasked;
+  [pane show:@{@"op": @"network", @"detail": notSet}];
+  MVCheck(@"card: a rule that could not look in the body is said in the row and in the card's head, after how it ended", [MVNetworkRow(unasked, 0).detail hasSuffix:passed] && [card.head containsString:[@"OK · " stringByAppendingString:MVNetworkTook(4)]] && [card.head containsString:passed], card.head);
   [pane show:@{@"op": @"network", @"detail": parts}];
   MVCheck(@"card: what a rule answered opens on what came back, set out to be read", card.section == 2 && [card.shown isEqual:@"{\n  \"error\": \"down\"\n}"], card.shown);
   [window pokeClick:@"networkHeaders"];

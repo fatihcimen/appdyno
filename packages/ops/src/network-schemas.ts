@@ -119,6 +119,7 @@ const Entry = z.object({
   id: z.number().int().optional(),
   how: z.string().optional(),
   unset: z.string().optional(),
+  unasked: z.string().optional(),
   rule: z.string().optional(),
   to: z.string().optional(),
   inFlight: z.boolean().optional(),
@@ -168,6 +169,8 @@ export const NetworkOut = z.object({
         /** Of a rule that changes what it takes, how many it changed whole, and why the others were not. */
         set: z.number().int().optional(),
         unset: z.array(z.string()).optional(),
+        /** How many it would have taken but for what it asks of the body, which could not be read. */
+        unasked: z.number().int().optional(),
         off: z.boolean().optional(),
       }),
     )

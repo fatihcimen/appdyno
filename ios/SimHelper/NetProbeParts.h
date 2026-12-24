@@ -133,8 +133,16 @@ static BOOL bodyHolds(NSArray<NSDictionary *> *has, NSData *body) {
   return YES;
 }
 
-/// The first rule that takes this request, with the body it sends, and one use of it counted.
-static NSDictionary *ruleFor(NSURLRequest *request, NSData *body) {
+/// Whether a body is sent that no rule can look in: longer than is kept, of no stated length, or compressed.
+static BOOL unreadable(NSURLRequest *request, NSData *body) {
+  NSString *encoding = [request valueForHTTPHeaderField:@"Content-Encoding"];
+  return body ? encoding && [encoding caseInsensitiveCompare:@"identity"] != NSOrderedSame : request.HTTPBodyStream != nil;
+}
+
+/// The first rule that takes this request, with the body it sends, and one use of it counted. `unasked`: the rule whose
+/// turn came before it and that asks what the body holds, where that could not be read.
+static NSDictionary *ruleFor(NSURLRequest *request, NSData *body, NSString **unasked) {
+  BOOL unread = unreadable(request, body);
   NSURL *url = request.URL;
   NSString *host = url.host.lowercaseString ?: @"";
   NSString *withPort = url.port ? [NSString stringWithFormat:@"%@:%@", host, url.port] : host;
@@ -159,10 +167,12 @@ static NSDictionary *ruleFor(NSURLRequest *request, NSData *body) {
         NSString *value = [request valueForHTTPHeaderField:header[0]];
         if (!value || !whole(header[1], value)) asked = NO;
       }
-      if (!asked || !bodyHolds(rule[@"has"], body)) continue;
+      if (!asked) continue;
       NSString *ruleId = rule[@"id"] ?: @"";
       NSInteger used = ruleUses[ruleId].integerValue;
       if (rule[@"times"] && used >= [rule[@"times"] integerValue]) continue;
+      if (unread && [rule[@"has"] count] && !*unasked) *unasked = ruleId;
+      if (!bodyHolds(rule[@"has"], unread ? nil : body)) continue;
       ruleUses[ruleId] = @(used + 1);
       return rule;
     }

@@ -96,7 +96,9 @@
   // one of no stated length, goes on as it came, untouched, and only its size is known
   if ((self.keeps || rulesReadBody) && inner.HTTPBodyStream && length > 0 && length <= kBodyCap) inner.HTTPBody = drained(inner.HTTPBodyStream);
   self.sent = inner.HTTPBody;
-  self.rule = now ? ruleFor(self.request, self.sent) : nil;
+  NSString *unasked = nil;
+  self.rule = now ? ruleFor(inner, self.sent, &unasked) : nil;
+  self.unasked = unasked;
   self.change = [self.rule[@"set"] isKindOfClass:NSDictionary.class] ? self.rule[@"set"] : nil;
   NSDictionary *asked = [self.change[@"request"] isKindOfClass:NSDictionary.class] ? self.change[@"request"] : @{};
   for (NSString *name in asked) [inner setValue:asked[name] forHTTPHeaderField:name];
@@ -300,6 +302,7 @@
   }
   if (self.how) entry[@"how"] = self.how;
   if (self.unset) entry[@"unset"] = self.unset;
+  if (self.unasked) entry[@"unasked"] = self.unasked;
   if (self.rule[@"id"]) entry[@"rule"] = self.rule[@"id"];
   if ([self.how isEqual:@"sent"]) entry[@"to"] = self.task.originalRequest.URL.host ?: @"";
   if (self.keeps && logFd >= 0) {

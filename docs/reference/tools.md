@@ -987,7 +987,7 @@ A rule also takes a request by `has=` (the request's body, as above) and `when="
 
 ### Limits
 
-Limits: a WebSocket task is listed from its first `resume` to its close, or to a receive that failed, with the messages the app sends and receives on it; the rules and the throttle do not reach it. A request body sent as a stream is read for `has=` and `bodies` only up to 64 kB and only where it states its length.
+Limits: a WebSocket task is listed from its first `resume` to its close, or to a receive that failed, with the messages the app sends and receives on it; the rules and the throttle do not reach it. A request body is read for `has=` and `bodies` only up to 64 kB, only where it states its length, and for `has=` not where it is compressed. A rule that asks what such a body holds passes it over, and the request's line and the rule's say so: `[rule 2bf3ac did not look in its body: …]`.
 
 A stream of server-sent events is listed `open` and read event by event as it comes, as a URLSession stream was on iOS 26.5.
 

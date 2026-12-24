@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { must, probeEntries, probeUnseen, sleep, type NetworkControl } from '@appdyno/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { MOCK_VECTORS } from '@appdyno/testing/mock-vectors.js';
+import { controlLines, howOf } from '../../src/network-answer.js';
 import { ruleLine, rulesOf } from '../../src/network-rules.js';
 import { FAILED } from '../../src/proxy/wire.js';
 import type { RunningProxy } from '../../src/proxy/server.js';
@@ -203,6 +204,52 @@ describe("appdyno's proxy", () => {
     expect(await viaTunnel(proxy.port, https('/'), ca)).toMatchObject({ status: 200 });
     await sleep(200);
     expect(entries(dir).filter((e) => e.error === PINNED)).toHaveLength(2);
+  });
+
+  it('names a rule that asks what a body holds, where that body could not be read', async () => {
+    const lines = [
+      'api.test/taken status=202',
+      'api.test/x method=post has=user.id=7 status=203',
+      'api.test/x method=post when="X-Other: yes" status=204',
+      'api.test/taken has=user.id=7 status=205',
+    ];
+    set(lines);
+    const small = '{"user":{"id":7}}';
+    const large = JSON.stringify({ user: { id: 7 }, pad: 'x'.repeat(70 * 1024) });
+    const post = async (path: string, body: string, headers: Record<string, string> = {}) => {
+      const r = await viaProxy(proxy.port, http(path), { method: 'POST', body, headers });
+      const { how, rule, unasked } = await ended(dir);
+      return { status: 'status' in r ? r.status : 0, how, rule, unasked };
+    };
+    const [, asks, other] = rulesOf(lines.map(ruleLine)).map((r) => r.id);
+    expect(await post('/x', small)).toEqual({ status: 203, how: 'mocked', rule: asks });
+    // over what is kept, compressed, and of no stated length: each goes on, and its line says which rule did not look
+    expect(await post('/x', large)).toEqual({ status: 200, unasked: asks });
+    expect(await post('/x', small, { 'Content-Encoding': 'gzip' })).toEqual({
+      status: 200,
+      unasked: asks,
+    });
+    expect(await post('/x', small, { 'Transfer-Encoding': 'chunked' })).toEqual({
+      status: 200,
+      unasked: asks,
+    });
+    // a later one takes it, and what the first did not look in is said all the same
+    expect(await post('/x', large, { 'X-Other': 'yes' })).toEqual({
+      status: 204,
+      how: 'mocked',
+      rule: other,
+      unasked: asks,
+    });
+    // an agent reads both, and how often the rule was passed over
+    const said = 'a body over 64 kB, compressed or of no stated length is not read';
+    expect(howOf(await ended(dir))).toBe(
+      ` [mocked] [rule ${String(asks)} did not look in its body: ${said}]`,
+    );
+    const ruled = controlLines({ rules: lines.map(ruleLine) } as never, entries(dir));
+    expect(ruled[1]).toContain(`(1 taken; 4 not looked in: ${said})`);
+    // one before it takes the request, or it asks for another: it was not its turn
+    expect((await post('/taken', large)).unasked).toBeUndefined();
+    expect((await post('/other', large)).unasked).toBeUndefined();
   });
 
   it('answers, fails, delays and sends elsewhere by the rules, the first that takes a request winning', async () => {
