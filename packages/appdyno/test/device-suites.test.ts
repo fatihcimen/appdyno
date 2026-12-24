@@ -202,7 +202,7 @@ describe('the order of a sweep', () => {
   });
 
   it('has in a list every suite that reads the load of this Mac or waits for it to be quiet', () => {
-    const reads = all.filter((n) => /\bloadavg\b|\bquietHost\b/.test(text(n)));
+    const reads = all.filter((n) => /\bloadavg\b|\bquiet(Host|Now)\b/.test(text(n)));
     expect(reads.length).toBeGreaterThan(8);
     expect(reads.filter((n) => place(n) === 1)).toEqual([]);
   });
