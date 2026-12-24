@@ -1,6 +1,6 @@
-// What a person looks for in the Network pane past the latest requests its list holds: their words and the scope of
-// what failed are asked of the op once they stop typing, as an agent's `contains`, `status` and `id` are, and what the
-// op finds stands in the list beside what it holds, each request once, narrowed by the same words.
+// What a person looks for in the Network pane past what its rows say: their words and the scope of what failed are asked
+// of the parent once they stop typing, which looks in every request's address, headers and bodies. What it finds stands
+// in the list beside what that holds, each request once, with the part that held a word, narrowed by the same words.
 #import "NetworkPane.h"
 #import "Place.h"
 #import "Words.h"
@@ -21,7 +21,7 @@ static BOOL continues(NSString *words, NSString *from) {
 
 /// The part of a request that held a word, by the parent's name for it.
 static NSString *partNamed(NSString *part) {
-  return @{@"sentHeaders": @"in the request headers", @"sent": @"in the request body", @"gotHeaders": @"in the response headers"}[part] ?: @"in the response body";
+  return @{@"sentHeaders": @"in the request headers", @"sent": @"in the request body", @"gotHeaders": @"in the response headers", @"messages": @"in its messages"}[part] ?: @"in the response body";
 }
 
 @implementation MVNetworkPane (Finds)
@@ -35,11 +35,12 @@ static NSString *partNamed(NSString *part) {
   BOOL file = self.ofFile;
   // what failed in a file is in its rows, all of which stand here: only words are looked for past them
   NSString *key = [NSString stringWithFormat:@"%d %@", !file && _filter.failedOnly, words];
-  if (file && _insideFor && ![words isEqual:_insideFor] && !continues(words, _insideFor)) _inside = nil;
+  if (_insideFor && ![words isEqual:_insideFor] && !continues(words, _insideFor)) _inside = nil;
+  if (!words.length) _insideFor = nil;
   if (file) {
     // asked or about to be, nothing is said to match or not till it is answered
     _filter.searching = words.length && ![words isEqual:_insideFor];
-    if (!words.length) _soughtKey = _insideFor = nil;
+    if (!words.length) _soughtKey = nil;
   }
   if ([key isEqual:_soughtKey ?: @"0 "] || !(file || MVNetworkLists(_capturing))) return;
   __weak MVNetworkPane *weak = self;
@@ -59,19 +60,30 @@ static NSString *partNamed(NSString *part) {
 }
 
 /// A list told: the search asked last is done where the parent read it for the same words and scope, as it says, or
-/// where nothing is read for one any more.
+/// where nothing is read for one any more; and what it found in headers and bodies stands with the list.
 - (void)searched:(NSDictionary *)m {
-  if (!_filter.searching || self.ofFile) return;
+  if (self.ofFile) return;
   NSDictionary *sought = [m[@"sought"] isKindOfClass:NSDictionary.class] ? m[@"sought"] : @{};
   NSString *words = [sought[@"words"] isKindOfClass:NSString.class] ? [sought[@"words"] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet] : @"";
   NSString *key = [NSString stringWithFormat:@"%d %@", [sought[@"failed"] boolValue], words];
-  if ([key isEqual:_soughtKey] || !MVNetworkLists(_capturing)) _filter.searching = NO;
+  if (words.length && [words isEqual:_filter.words]) [self takeInside:m words:words];
+  // some of it may still be to be looked in, which the parent goes on to at once
+  if ([key isEqual:_soughtKey] || !MVNetworkLists(_capturing)) _filter.searching = [m[@"searching"] boolValue];
+}
+
+/// What the parent found in the headers and bodies for those words, and what it could not look in.
+- (void)takeInside:(NSDictionary *)m words:(NSString *)words {
+  _inside = [m[@"inside"] isKindOfClass:NSArray.class] ? [m[@"inside"] filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"self isKindOfClass: %@", NSDictionary.class]] : nil;
+  _insideFor = words;
+  _bare = [m[@"bare"] isKindOfClass:NSNumber.class] ? [m[@"bare"] unsignedIntegerValue] : 0;
+  _partly = [m[@"partly"] isKindOfClass:NSNumber.class] ? [m[@"partly"] unsignedIntegerValue] : 0;
+  _unlooked = [m[@"unread"] boolValue];
 }
 
 /// Still asked, or about to be: nothing is said yet of what the whole capture or the file holds. A capture whose every
-/// request stands here was looked through as the words were typed.
+/// request stands here, with no headers or bodies kept, was looked through as the words were typed.
 - (BOOL)looking {
-  return (self.ofFile || _latest) && (_filter.searching || _seeking.valid);
+  return (self.ofFile || _latest || (_keeps && _filter.words.length)) && (_filter.searching || _seeking.valid);
 }
 
 - (BOOL)ofFile {
@@ -83,10 +95,7 @@ static NSString *partNamed(NSString *part) {
   NSDictionary *sought = [m[@"sought"] isKindOfClass:NSDictionary.class] ? m[@"sought"] : @{};
   NSString *words = [sought[@"words"] isKindOfClass:NSString.class] ? sought[@"words"] : @"";
   if (!self.ofFile || ![words isEqual:_filter.words]) return;
-  _inside = [m[@"inside"] filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"self isKindOfClass: %@", NSDictionary.class]];
-  _insideFor = words;
-  _bare = [m[@"bare"] isKindOfClass:NSNumber.class] ? [m[@"bare"] unsignedIntegerValue] : 0;
-  _unlooked = [m[@"unread"] boolValue];
+  [self takeInside:m words:words];
   _filter.searching = NO;
   [self relist];
   [self layOut];
@@ -128,6 +137,11 @@ static NSString *partNamed(NSString *part) {
   NSString *all = MVFolded([NSString stringWithFormat:@"%@ %@ %@", row.title, row.detail, row.finds ?: @""]);
   BOOL placed = NO;
   for (NSUInteger i = 0; i < words.count; i++) {
+    // `#12` is that request alone, and no part of 120
+    if ([words[i] rangeOfString:@"^#\\d+$" options:NSRegularExpressionSearch].location != NSNotFound) {
+      if (![[words[i] substringFromIndex:1] isEqual:row.key]) return NO;
+      continue;
+    }
     if ([all containsString:words[i]]) continue;
     NSString *part = i < _inside.count && row.key ? _inside[i][row.key] : nil;
     if (!part) return NO;
@@ -169,24 +183,22 @@ static NSString *partNamed(NSString *part) {
   [_filter focus];
 }
 
-/// Why no row stands: still looked for, or nowhere in what was looked in, with what was not: a file's that could not be
-/// read, how much it had nothing of, and in a capture that runs the headers, the bodies and most of an older request.
+/// Why no row stands: still looked for, or nowhere in what was looked in, with what was not: headers and bodies that
+/// could not be read, how many requests have less of them than there was, and all of them where a capture keeps none.
 - (void)sayNone:(BOOL)none {
   _none.hidden = !none;
   if (!none) return;
   if (self.looking) {
-    _noneWords.stringValue = MVWord(self.ofFile ? @"Searching headers and bodies" : @"Searching the whole capture");
+    _noneWords.stringValue = MVWord(_filter.looksInside ? @"Searching headers and bodies" : @"Searching the whole capture");
     return;
   }
   NSMutableArray<NSString *> *says = [NSMutableArray arrayWithObject:MVWord(@"No matching requests.")];
   BOOL words = _filter.words.length > 0;
-  if (words && _insideFor.length) {
+  if (words && _filter.looksInside && _insideFor.length) {
     [says addObject:MVWord(_unlooked ? @"Headers and bodies could not be searched." : @"Headers and bodies were searched too.")];
     if (_bare) [says addObject:MVFormat(@"Requests without a saved body: %@", @[MVCount(_bare)])];
-  } else if (words && _capturing && !_har) {
-    if (_latest) [says addObject:MVWord(@"In older requests, only the address and the status were searched.")];
-    if (_keeps) [says addObject:MVWord(@"You can search headers and bodies after you stop the capture.")];
-  }
+    if (_partly) [says addObject:MVFormat(@"Requests with headers or a body not saved whole: %@", @[MVCount(_partly)])];
+  } else if (words && _capturing) [says addObject:MVWord(@"This capture keeps no headers or bodies. Only the address and the status were searched.")];
   _noneWords.stringValue = [says componentsJoinedByString:@"\n"];
 }
 
@@ -224,16 +236,16 @@ static NSString *partNamed(NSString *part) {
 }
 
 /// What the note says of the list where it is the latest of more: how many it shows, or how many of the whole match
-/// what a person looks for, the op's count where it was asked all they said. The window matches the method, the reason
-/// and the operation too, which the op does not: where the op counted fewer, what stands here is the least there are.
+/// what a person looks for, the parent's count where it knows all they said. The window matches words of its own too, as a
+/// reason in its language: where the parent counted fewer, what stands here is the least there are.
 - (nullable NSString *)cutSays:(NSUInteger)shown narrowed:(BOOL)narrowed {
   if (!narrowed && !_latest) return nil;
   if (narrowed && !shown) return nil;
   if (narrowed && _filter.searching && self.ofFile) return MVWord(@"Searching headers and bodies");
-  // every request stands here: what the rows leave is all that match
-  if (narrowed && !_latest) return MVFormat(@"%@ of %@ match", @[MVCount(shown), MVCount(_total)]);
+  // every request stands here: what the rows leave is all that match, once their headers and bodies were looked in
+  if (narrowed && !_latest && !self.looking) return MVFormat(@"%@ of %@ match", @[MVCount(shown), MVCount(_total)]);
   if (!narrowed) return MVFormat(@"Showing the latest %@ of %@ requests", @[MVCount(_latest), MVCount(_total)]);
-  // what failed is counted with each list, and words by the op alone, once it answers for them
+  // what failed is counted with each list, and words by the parent alone, once it answers for them
   NSNumber *whole = _filter.failedOnly && !_filter.words.length ? _counts[@"failed"] : self.looking ? nil
                                                                                                     : _matched;
   if ([whole isKindOfClass:NSNumber.class] && whole.unsignedIntegerValue >= shown) return MVFormat(@"%@ of %@ match", @[MVCount(whole.unsignedIntegerValue), MVCount(_total)]);

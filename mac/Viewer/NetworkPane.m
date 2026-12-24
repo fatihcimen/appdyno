@@ -282,7 +282,8 @@ static NSArray<NSString *> *namesOf(id said) {
   }
   // a HAR's requests hold the list in place of the capture's, which the next whole state takes back
   if ([m[@"har"] isKindOfClass:NSString.class]) return [self showHarList:m];
-  if ([m[@"inside"] isKindOfClass:NSArray.class]) return [self showInside:m];
+  // told by itself of a file; what was found in a capture that runs comes with its list
+  if ([m[@"inside"] isKindOfClass:NSArray.class] && !m[@"capturing"]) return [self showInside:m];
   if (m[@"capturing"]) [self showHar:nil];
   NSString *capturing = [m[@"capturing"] isKindOfClass:NSString.class] ? m[@"capturing"] : nil;
   if (m[@"capturing"]) _kept = !capturing && [m[@"kept"] boolValue];
@@ -324,14 +325,15 @@ static NSArray<NSString *> *namesOf(id said) {
   // a capture that begins is looked in anew for what the filter holds; it numbers its requests anew, so what a window
   // of its own showed is no request of it
   if (began) {
-    _soughtKey = nil;
+    _soughtKey = _insideFor = nil;
+    _inside = nil;
     [self seek];
     [self closeRequests];
   }
   _since = [m[@"since"] isKindOfClass:NSNumber.class] ? [NSDate dateWithTimeIntervalSince1970:[m[@"since"] doubleValue] / 1000] : _since;
   _noteSaid = [m[@"note"] isKindOfClass:NSString.class] ? m[@"note"] : nil;
   _unseen = [m[@"unseen"] isKindOfClass:NSDictionary.class] ? MVNetworkUnseenLine(m[@"unseen"]) : nil;
-  // what the op found past the latest comes with them, and the whole counted
+  // what the parent found past the latest comes with them, and the whole counted
   if ([m[@"entries"] isKindOfClass:NSArray.class]) {
     _told = m[@"entries"];
     _found = [m[@"found"] isKindOfClass:NSArray.class] ? m[@"found"] : @[];

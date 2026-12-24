@@ -99,8 +99,8 @@ const MVWordRow MVWordTableNetwork[] = {
     {"GraphQL errors", "GraphQL hatası"},
     {"Headers and bodies were searched too.", "Başlıklarda ve gövdelerde de arandı."},
     {"Headers and bodies could not be searched.", "Başlıklarda ve gövdelerde arama yapılamadı."},
-    {"You can search headers and bodies after you stop the capture.", "Yakalamayı durdurduktan sonra başlıklarda ve gövdelerde de arama yapabilirsiniz."},
-    {"In older requests, only the address and the status were searched.", "Daha eski isteklerde yalnızca adres ve durum kodu arandı."},
+    {"This capture keeps no headers or bodies. Only the address and the status were searched.", "Bu yakalama başlık ve gövde tutmuyor. Yalnızca adres ve durum kodu arandı."},
+    {"Requests with headers or a body not saved whole: %@", "Başlığı ya da gövdesi bütünüyle kaydedilmemiş istek: %@"},
     {"Requests without a saved body: %@", "Gövdesi kaydedilmemiş istek: %@"},
     {"Clear Filter", "Filtreyi Temizle"},
     {"Filter by address, method, status, headers or body", "Adres, yöntem, durum, başlık ya da gövdeye göre filtrele"},
@@ -108,6 +108,7 @@ const MVWordRow MVWordTableNetwork[] = {
     {"in the request body", "istek gövdesinde"},
     {"in the response headers", "yanıt başlıklarında"},
     {"in the response body", "yanıt gövdesinde"},
+    {"in its messages", "mesajlarında"},
     // why an item of a request's menu is off, under the pointer
     {"Choose a request first", "Önce bir istek seçin"},
     {"Choose two requests to compare", "Karşılaştırmak için iki istek seçin"},

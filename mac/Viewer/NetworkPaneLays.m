@@ -51,7 +51,7 @@ static void stand(NSView *view, NSStackView *stack, NSUInteger at, BOOL wide) {
   _sections.hidden = !probe;
   _grouping.hidden = _onRules || !any;
   // it stands in the toolbar whatever there is, taking words where there is a list to narrow
-  _filter.looksInside = self.ofFile;
+  _filter.looksInside = self.ofFile || (_capturing && _keeps);
   _filter.enabled = !_onRules && (any || _filter.words.length || _filter.failedOnly);
   (_onRules ? self.rules : _rules).hidden = !_onRules;
   _rulesPlace.hidden = !_onRules;

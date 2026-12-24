@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### Added
+
+- The Network window's search looks in the headers, the bodies and a socket's messages of a capture that runs, and says which part held the word. They could be searched only once the capture had stopped, which also ended its rules, so a trace ID or an error's code was found too late to repeat its request.
+- `#12` in that search is request 12 alone. It found 120 to 129 too.
+
 ### Fixed
 
 - What the capsule on the hub's toolbar says is whole at every width: where Capture goes behind », the words take its room, and long ones are said short before they are cut. "Yalnızca burada" ended in three dots beside an empty place.

@@ -4,6 +4,11 @@
 
 ## Yayımlanmamış
 
+### Eklenenler
+
+- Ağ penceresindeki arama, süren bir yakalamanın başlıklarına, gövdelerine ve soket mesajlarına da bakıyor ve sözcüğü hangi parçanın tuttuğunu söylüyor. Bunlar yalnızca yakalama durunca aranabiliyordu; durdurmak kuralları da bitirdiği için bir trace ID ya da hata kodu, isteği yinelemek için geç bulunuyordu.
+- Bu aramada `#12` yalnızca 12 numaralı istektir. Önceden 120 ile 129 arasını da buluyordu.
+
 ### Düzeltilenler
 
 - Hub'ın araç çubuğundaki kapsülün sözü her genişlikte bütün okunur: Yakalama düğmeleri » arkasına geçince yerlerini söz alır, uzun söz de kesilmeden önce kısa söylenir. "Yalnızca burada", yanında boş yer varken üç noktayla bitiyordu.
