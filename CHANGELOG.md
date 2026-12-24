@@ -6,6 +6,7 @@
 
 ### Fixed
 
+- `capture_network` `mock` `from` a HAR file finds a request by an address copied from an answer, where a hidden value reads •••. It looked for the dots in the file itself and said that no request fits.
 - **Edit and Repeat** in the Network window can send a request that has a hidden value again once it is edited: **Show Real Values** stands in its editor. The refusal sent a person to that switch, which the editor did not have, and turned on in the **More** menu it had every later try refused too. The editor opens with the keyboard in its address, and Esc closes it.
 - The buttons that send, fail or repeat a request from its card are whole on a narrow card in Turkish. The last of them stood up to 54 points past the window's edge.
 - Two phones pointed at appdyno's proxy by hand each keep a port of their own from one capture to the next. A capture on the second took over the port remembered, so the first phone's next capture listened elsewhere, and its Wi-Fi setting led nowhere.

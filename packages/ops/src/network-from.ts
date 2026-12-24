@@ -192,10 +192,17 @@ export async function rulesFromHar(
   } catch (e) {
     throw new ToolError(`${file} is no HAR: ${(e as Error).message}`, 'INVALID_ARGUMENT');
   }
+  // words copied from an answer hold `•••` where the file may have the value: they are looked for as it was shown
+  const shown = asked.contains?.includes('•••');
   const { answers, binary, silent, inTurn, lent } = answersOf(
     har.log?.entries ?? [],
     clean,
-    (r) => fits(r, { contains: asked.contains, method: asked.method, status: asked.status }),
+    (r) =>
+      fits(shown ? { ...r, url: clean(r.url) } : r, {
+        contains: asked.contains,
+        method: asked.method,
+        status: asked.status,
+      }),
     unmatched === 'fail',
   );
   if (answers.length === 0)
