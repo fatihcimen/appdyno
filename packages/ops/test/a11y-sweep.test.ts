@@ -6,7 +6,7 @@ import { DeviceError, type AuditIssue } from '@appdyno/protocol';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { fakeTimed, onFakeTime } from '@appdyno/testing/fake-time.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { opsFor } from '../src/index.js';
+import { conditions, opsFor } from '../src/index.js';
 import { argumentsFor } from '../src/tool.js';
 import { connect } from './truth-client.js';
 
@@ -239,6 +239,27 @@ describe('a settings sweep', () => {
     expect(now).toMatchObject({ text_size: 'default', bold_text: 'off', dark_mode: 'no' });
     const text = blocks.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('\n');
     expect(text).toContain('dark on not checked (not tried: stopped); stopped; all put back');
+  });
+
+  it("writes the text size down while Apple's audit runs, which may step through others", async () => {
+    const device = new FakeDevice();
+    Object.assign(device, { platform: 'ios' });
+    const { now, sets } = settingsOf(device);
+    const during: (string | undefined)[] = [];
+    device.audit = () => {
+      during.push(conditions.read(device.serial)?.text_size?.was);
+      now.text_size = 'extra-large';
+      return Promise.resolve({ engine: 'platform', truncated: false, elapsedMs: 2, issues: [] });
+    };
+    const { call } = await connect(device);
+    await call('check_screen', { check: 'accessibility', settings: ['dark'] });
+    // a process that dies in either audit leaves what the size was, for the next session to put back
+    expect(during).toEqual(['default', 'default']);
+    expect(sets.filter((x) => x.startsWith('text_size'))).toEqual([
+      'text_size=default',
+      'text_size=default',
+    ]);
+    expect(conditions.read(device.serial)).toBeUndefined();
   });
 
   // on fake time: the setting's half minute to go back takes none
