@@ -2,6 +2,7 @@
 // read here. release-evidence.mjs reads and writes them.
 import { answers, drift, drifted, only } from './release-evidence-commits.mjs';
 import {
+  longOf,
   longProblems,
   mcpOf,
   sameAs,
@@ -44,9 +45,11 @@ export const MAY_RUN_NOTHING = {
  * @typedef {Soak & { judged: number; over: number; serverMb?: [number, number]; agentMb?: [number, number]; leftBehind: number }} Mcp
  * @typedef {{ at: string; commit: string; tree?: string; clean: boolean; steps: Step[] }} Gate
  * @typedef {{ of: string; at: string; commit?: string; tree?: string; steps: Step[]; suite?: Suite; soak?: Soak; mcp?: Mcp }} Rerun
- * @typedef {Facts & { at: string; commit?: string; tree?: string; steps: Step[]; suites: Suite[]; soak?: Soak; mcp?: Mcp; gate?: Gate; reruns?: Rerun[] }} Run
+ * @typedef {Facts & { at: string; commit: string; product: string; clean: boolean; steps: Step[]; soak?: Soak; mcp?: Mcp }} Night
+ * @typedef {Facts & { at: string; commit?: string; tree?: string; steps: Step[]; suites: Suite[]; soak?: Soak; mcp?: Mcp; night?: Night; gate?: Gate; reruns?: Rerun[] }} Run
  * @typedef {{ schema: number; version: string; commit: string; runs: Run[] }} Evidence
  * @typedef {import('./release-evidence-commits.mjs').Since} Since
+ * @typedef {import('./release-evidence-soak.mjs').SameProduct} SameProduct
  */
 
 /** A suite's step is its file's name, as ci.sh's sweep names it: `ios.test` for device-tests/ios.test.ts. */
@@ -110,7 +113,7 @@ export function runOf(record, reportOf, soak, facts, mcp) {
 }
 
 /** ci.sh's stamp of a run as a time. */
-const atOf = (/** @type {string} */ stamp) =>
+export const atOf = (/** @type {string} */ stamp) =>
   stamp.replace(/^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)Z$/, '$1-$2-$3T$4:$5:$6Z');
 
 /**
@@ -189,11 +192,11 @@ export function merged(was, version, commit, run, since = only(commit)) {
 /**
  * What a tag lacks, by this evidence: each problem a line. `since` is what changed from a commit to the one tagged;
  * `now` is the time of the check, as a commit's own time never grows old; `expected` each kind's suites, as
- * device-suites lists them.
+ * device-suites lists them; `same` whether a night's commit holds the tagged one's product: none does where none says.
  * @param {Evidence | undefined} e
- * @param {{ version: string; now: number; since: Since; expected: Partial<Record<string, string[]>> }} o
+ * @param {{ version: string; now: number; since: Since; expected: Partial<Record<string, string[]>>; same?: SameProduct }} o
  */
-export function problems(e, { version, now, since, expected }) {
+export function problems(e, { version, now, since, expected, same }) {
   if (!e)
     return [`no ${FOLDER}/${version}.json: run scripts/ci.sh --release-evidence on this commit`];
   if (e.schema !== 1 || e.version !== version)
@@ -203,7 +206,9 @@ export function problems(e, { version, now, since, expected }) {
     if (!e.runs.some((r) => r.kind === kind))
       out.push(`no sweep of ${kind === 'android' ? 'an Android device' : `a ${kind}`}`);
   for (const r of e.runs)
-    out.push(...runProblems(r, since, now, expected[r.kind] ?? []).map((p) => `${r.device}: ${p}`));
+    out.push(
+      ...runProblems(r, since, now, expected[r.kind] ?? [], same).map((p) => `${r.device}: ${p}`),
+    );
   return out;
 }
 
@@ -266,8 +271,9 @@ function afterRerun(said, x, r, s) {
  * @param {Since} since what changed from a commit to the one at hand
  * @param {number} now
  * @param {string[]} expected
+ * @param {SameProduct} [same] whether a night's commit holds the product of the one at hand
  */
-export function runProblems(r, since, now, expected) {
+export function runProblems(r, since, now, expected, same = () => false) {
   const out = [];
   const age = (now - Date.parse(r.at)) / 86_400_000;
   if (!(age <= DAYS)) out.push(`run ${r.at.slice(0, 10)}, over ${DAYS} days ago`);
@@ -294,22 +300,31 @@ export function runProblems(r, since, now, expected) {
     out.push(...afterRerun(said ? [said] : [], again(s.file), r, s));
   }
   if (r.kind === 'iphone') return out;
-  out.push(...afterRerun(longProblems(r.steps, r.soak, r.mcp), again('soak'), r));
+  out.push(...afterRerun(longOf(r, now, same), again('soak'), r));
   return out;
 }
 
 /**
  * Why a suite, or `soak`, may not be run again alone into this evidence, where it may not: there is one rerun a suite,
  * of one its device's sweep did not pass, where that sweep answers for this commit. `since` is what changed from a
- * commit to this one.
+ * commit to this one, and `long` what a sweep's long runs lack now, its night's among them.
  * @param {Evidence | undefined} e
  * @param {string} version
  * @param {string} commit
  * @param {Facts} facts
  * @param {string} of
  * @param {Since} [since]
+ * @param {(r: Run) => string[]} [long]
  */
-export function rerunRefusal(e, version, commit, facts, of, since = only(commit)) {
+export function rerunRefusal(
+  e,
+  version,
+  commit,
+  facts,
+  of,
+  since = only(commit),
+  long = (r) => longProblems(r.steps, r.soak, r.mcp),
+) {
   const same = sameAs(facts);
   const on = e?.version === version ? e.runs : [];
   const r = on.find((x) => same(x) && answers(x, x.commit ?? e?.commit ?? '', since));
@@ -318,9 +333,7 @@ export function rerunRefusal(e, version, commit, facts, of, since = only(commit)
     return `${of} was run again once already: a suite has one rerun, and then a sweep`;
   const suite = r.suites.find((s) => s.file === of);
   if (of !== 'soak' && !suite) return `${of} is no suite of that sweep, nor its soak`;
-  const said = suite
-    ? suiteProblem(suite, MAY_RUN_NOTHING[r.kind] ?? [])
-    : longProblems(r.steps, r.soak, r.mcp)[0];
+  const said = suite ? suiteProblem(suite, MAY_RUN_NOTHING[r.kind] ?? []) : long(r)[0];
   return said ? undefined : `${of} passed in that sweep: only what failed is run again`;
 }
 
