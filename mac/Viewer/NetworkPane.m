@@ -118,7 +118,8 @@ static NSArray<NSString *> *namesOf(id said) {
     _scope.onAct = ^(NSString *name) {
       [weak choose:name];
     };
-    // the list beside what is open of the request chosen, the line between them a person's to move
+    // the list beside what is open of the request chosen, or over it, the line between them a person's to move
+    [self readLayout];
     _split = [MVPaneSplit new];
     _split.vertical = YES;
     _split.dividerStyle = NSSplitViewDividerStyleThin;
@@ -230,6 +231,7 @@ static NSArray<NSString *> *namesOf(id said) {
     return;
   }
   if ([name isEqual:@"networkRules"]) return [self turnRules];
+  if ([name isEqual:@"networkLayout"]) return [self turnLayout];
   // what is done to the request chosen, or to the two chosen, as its Actions do it
   if ([MVNetworkDeedNames() containsObject:name]) return [self detailAct:name];
   if (![self acts:name]) return;

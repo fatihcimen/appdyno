@@ -20,6 +20,8 @@ void MVCheckNetworkLayout(void);
 void MVCheckNetworkScope(void);
 /// The list's columns by its width and by a person's choice.
 void MVCheckNetworkColumns(void);
+/// A request open in the window as the sweep looks at it, at each size: beside the list, or under it in a narrow window.
+void MVSweepNetworkOpen(MVNetworkPane *pane);
 /// A view by its name under another.
 NSView *_Nullable MVFindNamed(NSView *view, NSString *name);
 /// Two requests as the list has them, the earlier first, whose answers differ in the prices of `count` items.

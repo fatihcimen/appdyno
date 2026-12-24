@@ -7,8 +7,8 @@
 #import "Place.h"
 #import "Words.h"
 
-/// The card of the request chosen takes this much of the width as it opens; the list and the card keep at least these.
-static const double kDetailShare = 0.46, kListLeast = 340, kDetailLeast = 400, kRulesWide = 760, kRulesInset = 14;
+/// The rules at the width a form reads at, and what they stand in from the window's edges.
+static const double kRulesWide = 760, kRulesInset = 14;
 /// A list this long has its rows made off the main thread: a HAR of 3,000 made there held it over 100 ms.
 static const NSUInteger kRowsApart = 500;
 
@@ -161,10 +161,7 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries) {
       if ([header isKindOfClass:NSDictionary.class] && [[header[@"name"] description].lowercaseString isEqual:@"content-type"]) [_list setType:[header[@"value"] description] ofKey:key];
   [self followMessages];
   if (!opens) return;
-  [self layoutSubtreeIfNeeded];
-  [_split adjustSubviews];
-  CGFloat wide = NSWidth(_split.bounds);
-  [_split setPosition:MAX(wide - MAX(kDetailLeast, round(wide * kDetailShare)) - _split.dividerThickness, self.listLeast) ofDividerAtIndex:0];
+  [self giveRoom];
   // once the list has its new height, the row this belongs to comes into sight
   [self layoutSubtreeIfNeeded];
   [_list showSelected];
@@ -228,37 +225,6 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries) {
   [_rules showStrict:_strictSaid unmatched:_unmatchedSaid];
   [_rules showScenarios:_scenariosSaid ?: @[] chosen:_scenarioSaid];
   return _rules;
-}
-
-- (CGFloat)listLeast {
-  CGFloat scroller = _list.scrollerStyle == NSScrollerStyleLegacy ? [NSScroller scrollerWidthForControlSize:NSControlSizeRegular scrollerStyle:NSScrollerStyleLegacy] : 0;
-  return MAX(_list.leastWide + scroller, kListLeast);
-}
-
-- (CGFloat)leastWide {
-  return self.listLeast + _split.dividerThickness + kDetailLeast;
-}
-
-/// The list keeps every column in sight and the card its head and its buttons, however the line between them is moved.
-- (CGFloat)splitView:(NSSplitView *)split constrainMinCoordinate:(CGFloat)least ofSubviewAt:(NSInteger)divider {
-  return self.listLeast;
-}
-
-- (CGFloat)splitView:(NSSplitView *)split constrainMaxCoordinate:(CGFloat)most ofSubviewAt:(NSInteger)divider {
-  return MAX(NSWidth(split.bounds) - kDetailLeast, self.listLeast);
-}
-
-/// No room kept for a card that is closed: the list takes the whole width again, its edge under Group's.
-- (BOOL)splitView:(NSSplitView *)split shouldHideDividerAtIndex:(NSInteger)divider {
-  return !_detailView || _detailView.hidden;
-}
-
-/// And as the window is made narrower: the card beside the list gives the room, which the window keeps for it.
-- (void)keepColumns {
-  if (_split.subviews.count < 2 || !_detailView || _detailView.hidden) return;
-  [self.window layoutIfNeeded];
-  CGFloat least = self.listLeast;
-  if (NSWidth(_split.subviews.firstObject.frame) < least - 0.5) [_split setPosition:least ofDividerAtIndex:0];
 }
 
 @end

@@ -176,6 +176,8 @@ void MVNetworkMenuLeave(NSMenu *bar);
 /// the Group over the list has them; each sending `menuChosen:`.
 NSArray<NSMenuItem *> *MVNetworkMoreItems(id target);
 NSArray<NSMenuItem *> *MVNetworkGroupItems(id target);
+/// Whether a request's card stands under the list, for a person to turn.
+NSMenuItem *MVNetworkLayoutItem(id target);
 
 /// A request's headers, each group under its name, and a body as it was sent, set out to be read where it is JSON.
 NSAttributedString *MVNetworkHeadersText(NSArray<NSArray *> *groups);
