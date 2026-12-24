@@ -63,7 +63,7 @@ const MVWordRow MVWordTablePerf[] = {
     {"The device did not answer. Try again.", "Cihaz yanıt vermedi. Yeniden deneyin."},
     {"The device is not connected, or stopped answering. Try once more.", "Cihaz bağlı değil ya da yanıt vermeyi bıraktı. Bir kez daha deneyin."},
     {"Nothing was done. Change it and try again.", "Hiçbir şey yapılmadı. Değiştirip yeniden deneyin."},
-    {"Give the app's id, as the Apps pane lists it.", "Uygulamanın kimliğini, Uygulamalar bölmesinin listelediği gibi verin."},
+    {"Give the app's id, as the Apps pane lists it.", "Uygulamanın kimliğini, Uygulamalar panelinin listelediği gibi verin."},
     {"The hub was started with a list of allowed apps that leaves this one out.", "Hub, bunu dışarıda bırakan bir izinli uygulamalar listesiyle başlatıldı."},
     {"The hub was started with a list of allowed links that leaves this one out.", "Hub, bunu dışarıda bırakan bir izinli bağlantılar listesiyle başlatıldı."},
     {"The hub was started with a list of allowed devices, so it makes no new one: start it again without that list to make one.", "Hub bir izinli cihazlar listesiyle başlatıldı, bu yüzden yeni cihaz oluşturmaz: oluşturmak için onu bu liste olmadan yeniden başlatın."},
