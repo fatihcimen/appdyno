@@ -41,8 +41,8 @@ static NSDictionary<NSNumber *, NSString *> *gShortNames;
 static NSNumber *gFrameNumber, *gChildrenNumber;
 
 // The switches XCTest turns on for its run and off at its end: with them off an app tells the accessibility
-// server nothing, not even its name. On while this helper is asked to read; off again on `leave`, if it was
-// this helper that turned them on and the host starts no runner that needs them.
+// server nothing, not even its name. On while this helper is asked to read; off again on `leave`, or as its input
+// ends, if it was this helper that turned them on and no runner here needs them.
 static BOOL gTurnedOn;
 static int (*gAppAXOn)(void), (*gAutomationOn)(void);
 static void (*gSetAppAX)(int), (*gSetAutomation)(int);
@@ -52,6 +52,31 @@ static void accessibilityOn(void) {
   gSetAppAX(1);
   gSetAutomation(1);
   gTurnedOn = YES;
+}
+
+static void accessibilityBack(void) {
+  if (!gTurnedOn) return;
+  gSetAppAX(0);
+  gSetAutomation(0);
+  gTurnedOn = NO;
+}
+
+// of libproc.h, which the simulator's SDK leaves out
+extern int proc_listallpids(void *buffer, int buffersize);
+extern int proc_pidpath(int pid, void *buffer, uint32_t buffersize);
+
+// Whether an XCTest runner is on this simulator, this tool's or a person's own tests': it reads by the switches too.
+static BOOL runnerHere(void) {
+  NSString *udid = NSProcessInfo.processInfo.environment[@"SIMULATOR_UDID"];
+  static pid_t pids[16384];
+  int count = proc_listallpids(pids, sizeof pids);
+  for (int i = 0; udid && i < count; i++) {
+    char raw[4096];
+    if (proc_pidpath(pids[i], raw, sizeof raw) <= 0) continue;
+    NSString *path = @(raw);
+    if ([path containsString:udid] && [path containsString:@"-Runner.app/"]) return YES;
+  }
+  return NO;
 }
 
 static NSString *setup(void) {
@@ -337,11 +362,7 @@ static void handle(NSData *line) {
       else if ([q[@"op"] isEqual:@"arm"]) a = gBlind ? refuse(gBlind) : arm();
       else if ([q[@"op"] isEqual:@"animations"]) a = gBlind ? refuse(gBlind) : animationsOver([q[@"within"] doubleValue], [q[@"touches"] longValue]);
       else if ([q[@"op"] isEqual:@"leave"]) {
-        if (gTurnedOn) {
-          gSetAppAX(0);
-          gSetAutomation(0);
-        }
-        gTurnedOn = NO;
+        accessibilityBack();
         answer(@{@"ok": @YES}, q[@"id"], t0);
         exit(0);
       } else if ([q[@"op"] isEqual:@"touched"]) {
@@ -374,7 +395,12 @@ static void handle(NSData *line) {
   }
 }
 
+// How long a request under way may hold the end back.
+static const unsigned EndS = 5;
+
 int main(void) {
+  // the host closes this helper's input and signals it: the end of the input is what ends it, once all is put back
+  signal(SIGTERM, SIG_IGN);
   @autoreleasepool {
     NSString *problem = setup();
     if (!problem) accessibilityOn();
@@ -390,6 +416,12 @@ int main(void) {
           else handle(data);
         });
       }
+      // closed with no `leave`, as a window's is, or its host is gone
+      dispatch_async(dispatch_get_main_queue(), ^{
+        if (!runnerHere()) accessibilityBack();
+        exit(0);
+      });
+      sleep(EndS);
       exit(0);
     });
     CFRunLoopRun();
