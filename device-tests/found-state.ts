@@ -1,6 +1,7 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { putUnderHome } from '../packages/driver-android/src/home-turn.js';
 import { IPHONE, SIMULATOR } from './run-devices.js';
 
 /**
@@ -47,6 +48,8 @@ export const ANDROID_KEYS = {
   ],
 };
 const SPACES = Object.entries(ANDROID_KEYS);
+/** A lock and the turn it holds, which are put back together (`turnBack`). */
+const ROTATION = ['accelerometer_rotation', 'user_rotation'];
 
 /** Off in other words: a switch never set and one set to 0, a proxy never set and the `:0` that ends one at once. */
 const OFF: Record<string, string> = {
@@ -174,12 +177,19 @@ function androidBack(key: string, was: string | undefined): string | undefined {
   return on ? `settings put ${space} ${key} '${was}'` : `settings delete ${space} ${key}`;
 }
 
+/** Whether a locked rotation is to be put back: by `turnBack`, as no one command does it. */
+const lockLeft = (id: string, was: State, now: State) =>
+  !SIMULATOR.test(id) &&
+  was.accelerometer_rotation === '0' &&
+  keysOf(was, now).some((key) => ROTATION.includes(key));
+
 /**
  * The commands that put the device back, so that one file fails for what it left and not each after it. A record is left
  * to the product: the next session takes it over. A simulator's languages are too, which take its restart.
  */
 export function putBack(id: string, was: State, now: State): Command[] {
-  const keys = keysOf(was, now);
+  const locked = lockLeft(id, was, now);
+  const keys = keysOf(was, now).filter((key) => !(locked && ROTATION.includes(key)));
   if (SIMULATOR.test(id))
     return keys
       .filter((key) => SIMULATOR_UI.includes(key))
@@ -188,4 +198,27 @@ export function putBack(id: string, was: State, now: State): Command[] {
     const words = androidBack(key, was[key]);
     return words === undefined ? [] : [['adb', ['-s', id, 'shell', words]] satisfies Command];
   });
+}
+
+/**
+ * A lock put back with its rotation, as the driver puts one: a plain `settings put` under the home screen read as put
+ * back, and Android 14 and later wrote the rotation the file left over it once the next file's app opened.
+ */
+const turnBack = (id: string, was: State, run: Run) =>
+  putUnderHome(
+    (words) => run('adb', ['-s', id, 'shell', words]),
+    `settings put system user_rotation ${was.user_rotation ?? '0'}; settings put system accelerometer_rotation 0`,
+  );
+
+/** Puts the device back, each thing whatever became of the one before: why each that was not put back was not. */
+export async function putItBack(id: string, was: State, now: State, run: Run): Promise<string[]> {
+  const steps = putBack(id, was, now).map(
+    ([file, args]) =>
+      () =>
+        run(file, args),
+  );
+  const failed: string[] = [];
+  for (const step of [...(lockLeft(id, was, now) ? [() => turnBack(id, was, run)] : []), ...steps])
+    await step().catch((e: unknown) => failed.push(e instanceof Error ? e.message : String(e)));
+  return failed;
 }
