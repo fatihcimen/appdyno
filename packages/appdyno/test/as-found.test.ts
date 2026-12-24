@@ -7,11 +7,19 @@ type Command = [file: string, args: string[]];
 
 /** A device suite's own, reached by its path as a script is: it is no part of any package. */
 const FOUND = new URL('../../../device-tests/found-state.ts', import.meta.url).href;
-const { ANDROID_KEYS, androidState, changed, putBack, readState } = (await import(FOUND)) as {
+const { ANDROID_KEYS, androidState, changed, putBack, putItBack, readState } = (await import(
+  FOUND
+)) as {
   ANDROID_KEYS: Record<'system' | 'secure' | 'global', string[]>;
   androidState: (said: string) => State | undefined;
   changed: (was: State, now: State) => string[];
   putBack: (id: string, was: State, now: State) => Command[];
+  putItBack: (
+    id: string,
+    was: State,
+    now: State,
+    run: (file: string, args: string[]) => Promise<string>,
+  ) => Promise<string[]>;
   readState: (
     id: string,
     run: (file: string, args: string[]) => Promise<string>,
@@ -90,7 +98,6 @@ describe('what a device suite left of its device', () => {
 
   it('is put back, so that the next file does not find it', () => {
     const now = state({
-      user_rotation: '1',
       http_proxy: '127.0.0.1:8080',
       font_scale: '1.3',
       airplane_mode_on: '1',
@@ -104,7 +111,6 @@ describe('what a device suite left of its device', () => {
     expect(back.every(([, args]) => args.join(' ').startsWith(`-s ${SERIAL} shell `))).toBe(true);
     expect(shells(back).sort()).toEqual(
       [
-        "settings put system user_rotation '0'",
         // `:0` takes effect at once, where deleting the setting alone would not
         'settings put global http_proxy :0',
         'settings delete system font_scale',
@@ -117,6 +123,59 @@ describe('what a device suite left of its device', () => {
       ].sort(),
     );
     expect(putBack(SERIAL, state(), state())).toEqual([]);
+  });
+
+  /** An emulator with the home screen in front, or an app, of an Android's release: what it was told, in order. */
+  const device = (sdk: string, front = 'com.launcher/.Home', fails?: string) => {
+    const told: string[] = [];
+    const run = (file: string, args: string[]) => {
+      expect([file, ...args.slice(0, 3)]).toEqual(['adb', '-s', SERIAL, 'shell']);
+      const words = args.at(-1) ?? '';
+      if (words.startsWith('getprop'))
+        return Promise.resolve(
+          `${sdk}\n  mFocusedApp=Record{1 u0 ${front} t1}\ncom.launcher/.Home\n`,
+        );
+      told.push(words);
+      return fails && words.includes(fails)
+        ? Promise.reject(new Error('device offline'))
+        : Promise.resolve('');
+    };
+    return { told, run };
+  };
+  const PUTS = 'settings put system user_rotation 0; settings put system accelerometer_rotation 0';
+
+  it('has a locked rotation put back as the driver does, away from a home screen that writes it over', async () => {
+    const turned = state({ user_rotation: '1', font_scale: '1.3' });
+    const { told, run } = device('36');
+    expect(await putItBack(SERIAL, state(), turned, run)).toEqual([]);
+    expect(told).toHaveLength(2);
+    // Android 14 and later keep the lock's rotation while the home screen is in front, and write it over a plain put
+    expect(told[0]).toMatch(/^settings put system accelerometer_rotation 1; .*am start -W /);
+    expect(told[0]).toContain(`; ${PUTS}; input keyevent HOME`);
+    expect(told[1]).toBe('settings delete system font_scale');
+    // an earlier Android, and one with an app in front, take the put as it is
+    for (const at of [device('33'), device('36', 'dev.app/.Main')]) {
+      await putItBack(SERIAL, state(), turned, at.run);
+      expect(at.told[0]).toBe(PUTS);
+    }
+  });
+
+  it('has the lock itself put back with its rotation, and auto-rotate with none', async () => {
+    const auto = state({ accelerometer_rotation: '1', user_rotation: '1' });
+    const locked = device('33');
+    await putItBack(SERIAL, state(), auto, locked.run);
+    expect(locked.told).toEqual([PUTS]);
+    const free = device('36');
+    await putItBack(SERIAL, auto, state({ user_rotation: '1' }), free.run);
+    expect(free.told).toContain("settings put system accelerometer_rotation '1'");
+    expect(free.told.join()).not.toContain('am start');
+  });
+
+  it('says what it could not put back, and puts the rest back all the same', async () => {
+    const { told, run } = device('33', undefined, 'user_rotation');
+    const now = state({ user_rotation: '1', font_scale: '1.3' });
+    expect(await putItBack(SERIAL, state(), now, run)).toEqual(['device offline']);
+    expect(told.at(-1)).toBe('settings delete system font_scale');
   });
 
   it('is put back as an override the device had', () => {
