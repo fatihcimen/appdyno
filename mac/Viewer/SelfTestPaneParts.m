@@ -121,7 +121,10 @@ static void checkCopyAfterMenu(void) {
   [NSApp sendAction:@selector(copy:) to:list from:menu.itemArray.firstObject];
   NSString *fromMenu = [MVPlaceBoard() stringForType:NSPasteboardTypeString] ?: @"";
   [NSNotificationCenter.defaultCenter postNotificationName:NSMenuDidEndTrackingNotification object:menu];
-  MVPump(0.05);
+  // AppKit forgets the row some 0.06 s after the menu is gone
+  MVPumpUntil(1, ^BOOL {
+    return table.clickedRow < 0;
+  });
   NSInteger after = table.clickedRow;
   [table selectRowIndexes:[NSIndexSet indexSetWithIndex:1] byExtendingSelection:NO];
   [window makeFirstResponder:table];
