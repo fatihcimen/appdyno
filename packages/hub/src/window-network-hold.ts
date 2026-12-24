@@ -213,7 +213,7 @@ export function heldControls(
       const line = ruleLine(
         [
           JSON.stringify(`${url.host}${url.pathname}`),
-          ...(e.method && e.method !== 'GET' ? [`method=${e.method}`] : []),
+          ...(e.method ? [`method=${e.method}`] : []),
           atAnswer ? 'hold=answer' : 'hold',
         ].join(' '),
       );

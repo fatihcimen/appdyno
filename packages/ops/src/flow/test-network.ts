@@ -159,7 +159,7 @@ export async function withNetwork(
     log(`  ${shown}: not written: ${why}`);
     return result;
   }
-  const { answers } = answersOf(recorded.log.entries, clean, () => true);
+  const { answers } = answersOf(recorded.log.entries, clean, () => true, true);
   // a replay holds the file's own rules beside the recording's, as its `mock` steps add them
   const own = (readFileSync(file, 'utf8').match(/^\s*mock\s+(?!from=)/gm) ?? []).length;
   if (answers.length + own > MAX_RULES) {

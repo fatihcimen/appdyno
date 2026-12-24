@@ -11,6 +11,7 @@ import { HAR_DIR } from './network-save.js';
 import { bodyOperation } from './network-graphql.js';
 import {
   answersOf,
+  firstOf,
   inTurnSaid,
   requestOf,
   type Answered,
@@ -60,7 +61,12 @@ function bodyFile(policy: Policy, file: string, body: string, overwrite: boolean
  * and what its body held that tell it apart where it has them, and the GraphQL operation it named; the answer's status
  * and type, and its body in a file of that name, which the rule reads at each request.
  */
-function ruleOf(policy: Policy, r: Answered, file: string, overwrite: boolean | undefined) {
+function ruleOf(
+  policy: Policy,
+  r: Omit<Answered, 'method'> & { method: string | undefined },
+  file: string,
+  overwrite: boolean | undefined,
+) {
   const body =
     r.body === undefined || r.body === ''
       ? undefined
@@ -71,7 +77,8 @@ function ruleOf(policy: Policy, r: Answered, file: string, overwrite: boolean | 
     flags: [],
     args: defined({
       request: requestOf(new URL(r.url)),
-      method: r.method === 'GET' ? undefined : r.method,
+      // GET too: a rule with no method takes every one, so a POST would get what a GET was answered
+      method: r.method,
       query: r.query,
       op: r.op,
       has: r.has,
@@ -112,7 +119,7 @@ export function ruleFromRequest(
   const line = ruleOf(
     policy,
     {
-      method: e.method ?? 'GET',
+      method: e.method,
       url: e.url,
       status: e.status,
       type: typeOf(d?.responseHeaders),
@@ -166,14 +173,16 @@ export const bodiesOf = (file: string) => {
  * A rule for each answer of a HAR file a replay tells apart (`answersOf`), the ones asked for where a part of an
  * address, a method or a status narrows them: a request asked twice is answered as it was last, one asked with
  * several queries has a rule for each, as has each GraphQL operation sent to one address, by the name its body gave,
- * and each body that held other values where a request was sent with several. The bodies go to a folder of the file's
- * name, written where they changed, as a flow that replays it runs more than once.
+ * and each body that held other values where a request was sent with several. Where what no rule takes fails
+ * (`unmatched`), a body such a request was never sent with has none. The bodies go to a folder of the file's name,
+ * written where they changed, as a flow that replays it runs more than once.
  */
 export async function rulesFromHar(
   policy: Policy,
   name: string,
   asked: Filter,
   clean: (text: string) => string,
+  unmatched?: 'pass' | 'fail',
 ): Promise<Made> {
   const file = fileInside(policy, harName(name));
   const text = await harText(file);
@@ -183,8 +192,11 @@ export async function rulesFromHar(
   } catch (e) {
     throw new ToolError(`${file} is no HAR: ${(e as Error).message}`, 'INVALID_ARGUMENT');
   }
-  const { answers, binary, silent, inTurn } = answersOf(har.log?.entries ?? [], clean, (r) =>
-    fits(r, { contains: asked.contains, method: asked.method, status: asked.status }),
+  const { answers, binary, silent, inTurn, lent } = answersOf(
+    har.log?.entries ?? [],
+    clean,
+    (r) => fits(r, { contains: asked.contains, method: asked.method, status: asked.status }),
+    unmatched === 'fail',
   );
   if (answers.length === 0)
     throw new ToolError(
@@ -211,6 +223,11 @@ export async function rulesFromHar(
       ...(inTurn.length > 0
         ? [
             `a rule gives one answer, the last, and these got others before it: ${inTurnSaid(inTurn)}`,
+          ]
+        : []),
+      ...(lent.length > 0
+        ? [
+            `a body the file does not have is answered as the last one was: ${firstOf(lent)}; with unmatched=fail it is answered by no rule`,
           ]
         : []),
       ...(silent > 0

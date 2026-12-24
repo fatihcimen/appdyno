@@ -6,6 +6,8 @@
 
 ### Fixed
 
+- A rule made of a GET's answer takes GETs alone: from a HAR file, by `capture_network` `mock` `from`, and by the Network window's **Mock This Answer** and pause. It named no method, so a POST to the same address got the GET's answer, and a replay passed on it.
+- `appdyno test --replay-network`, and `mock from=` a HAR file with `unmatched=fail`, give no answer to a body the recording does not have. It got the answer that came last at its address, so a try that was never recorded could succeed. Without `unmatched=fail` it still gets that answer, and `mock` now says so.
 - `capture_network` `check` with `has` and `absent` or `count`, and a flow's `request none` and `count=`, fail where a request could not be looked in whole: a body past 64 kB, one that is no text or was sent compressed, or a socket's messages that were not kept. They passed as if the rest held nothing.
 - The flight recorder on Android no longer passes over a stall when a read of the app's log fails. It reads the same stretch again at its next look.
 - A build of the Mac app's window from the npm package no longer fails for good after a part it kept was damaged, as a loss of power can leave one: the part is compiled again.

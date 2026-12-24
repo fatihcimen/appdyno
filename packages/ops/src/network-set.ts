@@ -52,9 +52,16 @@ export function networkSetting(
    * Rules of what was answered, a request of the capture that runs by its id or each answer of a HAR file, or the rules
    * of a scenario's file.
    */
-  const rulesFrom = async (s: Session, now: Capture | undefined, from: string, asked: Asked) => {
+  const rulesFrom = async (
+    s: Session,
+    now: Capture | undefined,
+    from: string,
+    asked: Asked,
+    unmatched: 'pass' | 'fail' | undefined,
+  ) => {
     if (/\.rules$/i.test(from)) return rulesFromFile(ctx.policy, from);
-    if (!/^\d+$/.test(from)) return rulesFromHar(ctx.policy, from, asked, clean);
+    if (!/^\d+$/.test(from))
+      return rulesFromHar(ctx.policy, from, asked, clean, unmatched ?? now?.unmatched);
     if (!now)
       throw new ToolError(
         `from ${from} is a request of a capture, and none runs: start one, or give a .har file`,
@@ -79,7 +86,7 @@ export function networkSetting(
         'INVALID_ARGUMENT',
         'capture_network mock with no rules lists them, each with its id',
       );
-    const made = from === undefined ? undefined : await rulesFrom(s, now, from, asked);
+    const made = from === undefined ? undefined : await rulesFrom(s, now, from, asked, unmatched);
     const sets = action === 'mock' ? (rules ?? made?.lines) : throttle;
     const keeps = (strict ?? unmatched) !== undefined;
     if (sets === undefined && !keeps) return controlAnswer(s, now, []);
