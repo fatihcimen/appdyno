@@ -1,0 +1,138 @@
+// The hub's bar over its columns: what acts on the device stands over the device, and only the Inspector's switch over
+// the Inspector, at the sizes the hub's columns come and go, with the Inspector shown and folded. In a window kept
+// behind, pictured into the folder APPDYNO_BAR_LOOK names.
+#import "HubParts.h"
+#import "SelfTest.h"
+#import "SelfTestHub.h"
+#import "WindowParts.h"
+#import "Words.h"
+
+static NSRect placeOf(NSView *view) {
+  return [view convertRect:view.bounds toView:nil];
+}
+
+/// The device's room beside the sidebar and the Inspector, in the window.
+static NSRect roomOf(MVHub *hub) {
+  NSSplitViewController *split = (NSSplitViewController *)hub.room.window.contentViewController;
+  NSRect room = placeOf(split.splitViewItems[1].viewController.view), side = placeOf(split.splitViewItems[0].viewController.view);
+  // the room runs on under the sidebar and, as macOS 26 has it, under the Inspector
+  double from = split.splitViewItems[0].collapsed ? NSMinX(room) : NSMaxX(side);
+  NSSplitViewItem *inspector = split.splitViewItems[2];
+  double to = inspector.collapsed ? NSWidth(hub.room.window.contentView.frame) : NSMinX(placeOf(inspector.viewController.view));
+  return NSMakeRect(from, 0, to - from, 1);
+}
+
+/// Each of the bar's controls that shows, by its name, and where it stands; what went into the overflow menu has no place.
+static NSDictionary<NSString *, NSValue *> *standing(MVToolbar *bar, NSWindow *window) {
+  NSMutableDictionary<NSString *, NSValue *> *at = [NSMutableDictionary dictionary];
+  NSArray *shown = [bar.toolbar.visibleItems valueForKey:@"itemIdentifier"];
+  NSMutableArray<NSString *> *names = [NSMutableArray arrayWithObjects:@"inspector", @"status", nil];
+  for (NSArray<NSString *> *group in bar.groups.allValues) [names addObjectsFromArray:group];
+  for (NSString *name in names) {
+    NSString *item = name;
+    for (NSString *group in bar.groups)
+      if ([bar.groups[group] containsObject:name]) item = [@"group." stringByAppendingString:group];
+    NSView *view = [name isEqual:@"status"] ? (NSView *)bar.capsule : [bar buttonNamed:name];
+    if ([shown containsObject:item] && view.window == window && !view.isHiddenOrHasHiddenAncestor) at[name] = [NSValue valueWithRect:placeOf(view)];
+  }
+  return at;
+}
+
+/// A bar a person customized before the hub's had a line between its columns: it has one now, before the Inspector's
+/// switch, and what they put on it stands as they left it. One kept with the line, wherever they moved it, stays.
+static void checkKeptBefore(void) {
+  if (@available(macOS 14, *)) {
+    NSString *line = NSToolbarInspectorTrackingSeparatorItemIdentifier, *space = NSToolbarFlexibleSpaceItemIdentifier, *side = NSToolbarSidebarTrackingSeparatorItemIdentifier;
+    NSArray<NSArray<NSArray<NSString *> *> *> *sets = @[
+      @[@[side, @"title", space, @"status", space, @"group.view", @"power", space, @"inspector"], @[side, @"title", space, @"status", space, @"group.view", @"power", line, space, @"inspector"]],
+      @[@[side, @"title", @"status", @"group.device", @"inspector"], @[side, @"title", @"status", @"group.device", line, @"inspector"]],
+      @[@[side, @"title", space, @"status", @"group.device"], @[side, @"title", space, @"status", @"group.device", line]],
+      @[@[side, @"title", @"status", line, @"group.device", @"inspector"], @[side, @"title", @"status", line, @"group.device", @"inspector"]],
+    ];
+    NSUserDefaults *store = [[NSUserDefaults alloc] initWithSuiteName:MVTestDomain(@"hubbar")];
+    NSMutableArray<NSString *> *wrong = [NSMutableArray array];
+    for (NSArray<NSArray<NSString *> *> *set in sets) {
+      [store setObject:set[0] forKey:@"toolbar.hub"];
+      MVToolbar *bar = [[MVToolbar alloc] initWithGroups:@{@"device": @[@"home"],
+                                                           @"view": @[@"hud", @"more"]}
+                                                    kind:@"hub"
+                                                  target:NSApp
+                                                  action:@selector(control:)];
+      bar.singles = @[@"power"];
+      bar.store = store;
+      NSArray<NSString *> *stands = [bar keptItems];
+      if (![stands isEqual:set[1]]) [wrong addObject:[stands componentsJoinedByString:@" "]];
+    }
+    [store removePersistentDomainForName:MVTestDomain(@"hubbar")];
+    MVCheck(@"toolbar: a hub's bar customized before it had the line between its columns gets it before the Inspector's switch, and keeps the rest", !wrong.count, [wrong componentsJoinedByString:@"; "]);
+  }
+}
+
+/// What the capsule says from day to day, as long as it is said: a phone on a cable, an agent at work, and two devices
+/// side by side, whose bar has one button more.
+static void pose(MVWindow *room, NSString *state) {
+  BOOL phone = [state isEqual:@"phone"], agent = [state isEqual:@"agent"];
+  [room setDriving:agent tool:@"tap" client:agent ? @"Claude Code" : nil];
+  if (phone) room.line.rate = 60;
+  if (phone) room.line.link = @"USB";
+  room.line.pairing = [state isEqual:@"pair"] ? @"Here only" : nil;
+  [room showState];
+}
+
+void MVCheckHubBar(void) {
+  checkKeptBefore();
+  MVHub *hub = MVOpenHub(NO);
+  NSWindow *window = hub.room.window;
+  MVTapEmits(^(__unused NSDictionary *message){});
+  [hub show:@{@"devices": @[MVHubDevice(@"sim", @"simulator", @"running"), MVHubDevice(@"phone", @"phone", @"running")]}];
+  MVWindow *room = [[MVWindow alloc] initInRoom:hub.room];
+  room.behind = YES;
+  [room configure:@{@"title": @"sim",
+                    @"look": @{@"name": @"iPhone 17 Pro Max", @"frame": @{@"model": @"iPhone 17 Pro Max", @"platform": @"ios"}, @"controls": @[@"back", @"home", @"appSwitch", @"lock", @"rotateLeft", @"rotateRight"]}}];
+  [room setPicture:CGSizeMake(1320, 2868)];
+  [room setStatus:@{@"state": @"live"}];
+  [room useToolbar];
+  NSSplitViewItem *inspector = ((NSSplitViewController *)window.contentViewController).splitViewItems[2];
+  NSString *folder = NSProcessInfo.processInfo.environment[@"APPDYNO_BAR_LOOK"];
+  NSMutableArray<NSString *> *astray = [NSMutableArray array], *lost = [NSMutableArray array], *said = [NSMutableArray array];
+  for (NSNumber *turkish in @[@NO, @YES]) {
+    MVTestTurkish(turkish.boolValue);
+    for (NSString *state in @[@"phone", @"agent", @"pair"]) {
+      pose(room, state);
+      for (NSNumber *wide in @[@788, @1108, @1240, @1600])
+        for (NSNumber *folded in @[@YES, @NO]) {
+          inspector.collapsed = YES;
+          [window setContentSize:NSMakeSize(wide.doubleValue, 820)];
+          MVPump(0.1);
+          inspector.collapsed = folded.boolValue;
+          MVPump(0.3);
+          [window.contentView.superview layoutSubtreeIfNeeded];
+          NSRect over = roomOf(hub);
+          NSDictionary<NSString *, NSValue *> *at = standing(room.bar, window);
+          NSString *when = [NSString stringWithFormat:@"%@ %@ %@ %@", turkish.boolValue ? @"tr" : @"en", state, wide, folded.boolValue ? @"folded" : @"shown"];
+          NSMutableArray<NSString *> *line = [NSMutableArray array];
+          for (NSString *name in at) {
+            NSRect stands = at[name].rectValue;
+            BOOL inside = NSMinX(stands) >= NSMinX(over) - 0.5 && NSMaxX(stands) <= NSMaxX(over) + 0.5;
+            // the switch folds the Inspector from over it, and brings it back from the bar's end
+            if ([name isEqual:@"inspector"] ? !folded.boolValue && inside : !inside) [astray addObject:[NSString stringWithFormat:@"%@: %@ at %.0f, the room %.0f to %.0f", when, name, NSMinX(stands), NSMinX(over), NSMaxX(over)]];
+          }
+          // the narrowest room does not hold every control beside each name and state: there Capture goes into the overflow
+          // menu, and nothing else
+          BOOL tight = NSWidth(over) < 530;
+          for (NSString *name in @[@"back", @"home", @"appSwitch", @"lock", @"screenshot", @"record", @"recordFlow", @"more", @"inspector"])
+            if (!at[name] && !(tight && [room.bar.groups[@"capture"] containsObject:name])) [line addObject:name];
+          if (line.count) [lost addObject:[NSString stringWithFormat:@"%@: %@", when, [line componentsJoinedByString:@" "]]];
+          NSRect capsule = at[@"status"].rectValue;
+          [said addObject:[NSString stringWithFormat:@"%@: the room %.0f to %.0f, “%@” %.0f to %.0f", when, NSMinX(over), NSMaxX(over), room.bar.capsule.words, NSMinX(capsule), NSMaxX(capsule)]];
+          if (folder.length) MVWriteWindow(window, [folder stringByAppendingPathComponent:[[@"bar-" stringByAppendingString:[when stringByReplacingOccurrencesOfString:@" " withString:@"-"]] stringByAppendingString:@".png"]]);
+        }
+    }
+  }
+  MVTestTurkish(NO);
+  MVCheck(@"toolbar: in the hub, what acts on the device stands over it, and over the Inspector only its switch, at each width its columns come and go", !astray.count, [astray.count ? astray : said componentsJoinedByString:@"; "]);
+  MVCheck(@"toolbar: there every control is in reach at each of those widths, with a phone's rate, an agent's name or a pair in the capsule, but for Capture in the narrowest room", !lost.count, [lost componentsJoinedByString:@"; "]);
+  MVTapEmits(nil);
+  [room leave];
+  [window orderOut:nil];
+}

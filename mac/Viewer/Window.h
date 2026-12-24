@@ -377,7 +377,7 @@ void MVGiveWay(NSSplitViewItem *item, BOOL narrow, BOOL *gaveWay);
 - (void)setName:(NSString *)name about:(nullable NSString *)about;
 - (void)hideInspectorSwitch:(BOOL)hidden;
 @property(nonatomic, readonly) MVCapsule *capsule;
-/// On a bar with no capsule, the view whose end ends its title's room.
+/// The view a hub's bar stands over: its end ends the title's room on a bar with no capsule, and the capsule's.
 @property(nonatomic, weak, nullable) NSView *within;
 /// A control's symbol now, in its own ink.
 - (void)paint:(NSString *)name symbol:(NSString *)symbol color:(NSColor *)color;

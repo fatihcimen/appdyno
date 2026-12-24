@@ -138,6 +138,8 @@ void MVCrossfade(CALayer *layer, NSString *key, double seconds);
 - (void)show:(MVStatusLine *)line;
 /// What it says now.
 @property(nonatomic, readonly) NSString *words;
+/// The room its bar has for it: with less than its words take, it says fewer, and all of them where the pointer rests.
+@property(nonatomic) double spare;
 @end
 
 /// The status capsule at its widest, which a bar's title leaves room for.
