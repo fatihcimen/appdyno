@@ -1295,6 +1295,8 @@ Bu Mac'te, her biri iOS 27.2'li bir iPhone 17 Pro olan, bunun için yapılmış 
 | ilk açılış oturduktan sonraki 5 dakikada CPU | 102,1 sn               | 6,4 sn               |
 | sonra, boştayken, 5 dakikada CPU             | 6,6 sn                 | 5,5 sn               |
 
+Her sütunun çoğu bu Mac'in sisteminin, macOS 26.7.3'ün, tek bir hatasından gelir: iOS 27 simulator'ının her süreci, sistem kütüphanelerinin hepsinin paylaşması gereken bir bölümünün kendi kopyasını tutar, yalnızca `sharingd`'de 89 MB. macOS 27.2'nin de aynısını yaptığı, macOS 27.3'ün ve iOS 26 simulator'ının ise yapmadığı ölçüldü. Bu yüzden böyle bir simulator'ı başlatan yanıt ve çalışan biri için `appdyno doctor --serial <udid>` şunu söyler: "On this macOS, iOS 27 simulators use several times the memory. macOS 27.3 or an iOS 26 simulator avoids it." Bu, macOS sürümünden değil, simulator'ın kendi `mobiletimerd`'sinden `footprint` ile okunur; okunamadığında hiçbir şey söylenmez. appdyno'nun iOS 26 için hafif listesi yoktur, bu yüzden öyle bir simulator tam yapılır.
+
 Tam bir simulator, hub'ın Yeni Simulator'ında Daha hafif işaretlenmeden, bir komut satırında `--full` ile (`appdyno manage-simulator create --name "iPhone 17 Pro" --full`) ve ortamında `APPDYNO_FULL_SIMULATORS=1` olan bir sunucuyla, yaptığı her simulator için, yapılır.
 
 `appdyno simulator lean <udid|name>` listeyi herhangi bir simulator'da, sizinkilerden birinde de, kapatır; `--undo` da tam olarak listenin işlerini, başkasını değil, yeniden açar; ikisi de hangi işleri değiştirdiğini söyler. Kapalı bir simulator'ın deposu yazılır; açık olana kendi `launchctl`'ı söyler ve o, kapatılıp yeniden açılana kadar olduğu gibi çalışır. Hiçbir şey ikisini de kendiliğinden yapmaz.
