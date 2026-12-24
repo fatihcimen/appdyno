@@ -8,7 +8,7 @@ import { Simctl, simulatorProvider } from '../packages/driver-apple/src/index.js
 import { DEFAULT_POLICY, ServerContext } from '../packages/ops/src/index.js';
 import { runHub } from '../packages/hub/src/index.js';
 import { liveMirror } from '../packages/ops/src/mirror-state.js';
-import { quietHost } from './helpers.js';
+import { quietNow } from './quiet.js';
 import { untilWithin } from './until.js';
 
 /**
@@ -20,7 +20,7 @@ import { untilWithin } from './until.js';
  */
 const ids = [process.env.APPDYNO_IOS_UDID ?? '', process.env.APPDYNO_IOS_UDID_2 ?? ''];
 const BOOT_MS = 180_000;
-/** Both booted and listed, a quiet Mac (quietHost waits up to 5 min), then the window's own choice and its picture. */
+/** Both booted and listed, a quiet Mac (quietNow waits up to 5 min), then the window's own choice and its picture. */
 const READY_MS = 2 * BOOT_MS + 390_000;
 /** A choice's picture: the simulator's own surface, from CoreSimulator; 0.1 to 3.7 s in 1.5.1's sweep. */
 const PICTURE_MS = 5_000;
@@ -158,7 +158,7 @@ describe.runIf(ids.every(Boolean) && ids[0] !== ids[1])(
       });
       // a simulator booted here starts its services for a minute or more after bootstatus, and a choice timed in that
       // took over 5 s on a Mac at a load of 300
-      await quietHost();
+      await quietNow();
       // the window opens by itself on the first running device it lists, and stands still before anything is timed: by
       // now its picture has come, however long the quiet took
       await until("the window's own choice", () => ownChoice() !== undefined);
