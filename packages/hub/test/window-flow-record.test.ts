@@ -91,8 +91,8 @@ describe('a flow recorded in a window', () => {
     viewer.say('first', { w: 1080, h: 2400, codec: 'h264' });
     viewer.say('touch', { p: 0, x: 0.5, y: 0.2 });
     viewer.say('touch', { p: 2, x: 0.5, y: 0.2 });
-    await flush();
-    expect(mirror.inputs.map((e) => (e as { p: number }).p)).toEqual([0, 2]);
+    // the lift goes no sooner after the touch than it was given, by a timer where the clock ticked between them
+    await expect.poll(() => mirror.inputs.map((e) => (e as { p: number }).p)).toEqual([0, 2]);
     await session.stop('done');
   });
 
