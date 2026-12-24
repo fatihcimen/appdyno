@@ -6,6 +6,7 @@
 
 ### Fixed
 
+- Closing a simulator's window turns the simulator's accessibility and automation switches off again if the window turned them on, and so does the end of an appdyno that was killed. They stayed on, so its apps went on answering accessibility in the measures made after.
 - The frame probe a measure puts in a simulator's app stops as the session ends, and its file goes. It went on writing a line for every frame, about 9 MB an hour, for as long as the app ran.
 - Booting an iOS 27 simulator says so where this Mac's macOS makes it use several times the memory, as does `appdyno doctor --serial`: macOS 27.3 or an iOS 26 simulator avoids it. Nothing said why one simulator took 12 GB.
 - A rule made of a GET's answer takes GETs alone: from a HAR file, by `capture_network` `mock` `from`, and by the Network window's **Mock This Answer** and pause. It named no method, so a POST to the same address got the GET's answer, and a replay passed on it.

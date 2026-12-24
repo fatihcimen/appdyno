@@ -6,6 +6,7 @@
 
 ### Düzeltilenler
 
+- Bir simulator penceresi kapanınca, simulator'ın erişilebilirlik ve otomasyon anahtarlarını pencere açtıysa artık yeniden kapatıyor; öldürülen bir appdyno'nun ardından da öyle. Önceden açık kalıyorlardı, bu yüzden uygulamalar sonraki ölçümlerde de erişilebilirliğe yanıt vermeyi sürdürüyordu.
 - Bir ölçümün simulator'daki uygulamaya koyduğu kare probe'u, oturum bitince artık duruyor ve dosyası siliniyor. Önceden uygulama çalıştığı sürece her kare için bir satır, saatte yaklaşık 9 MB yazmayı sürdürüyordu.
 - Bu Mac'in macOS sürümü iOS 27 simulator'ının birkaç kat fazla bellek kullanmasına yol açıyorsa, simulator'ı başlatan yanıt ve `appdyno doctor --serial` artık bunu söylüyor: macOS 27.3 ya da bir iOS 26 simulator'ı bunu önlüyor. Önceden tek bir simulator'ın neden 12 GB kullandığını hiçbir şey söylemiyordu.
 - Bir GET yanıtından yapılan kural artık yalnızca GET isteklerini karşılıyor: HAR dosyasından, `capture_network` `mock` `from` ile ve Ağ penceresindeki **Bu Yanıtı Sahtele** ile duraklatmadan yapılanlar da. Önceden kural yöntem adlandırmıyordu; aynı adrese giden bir POST, GET'in yanıtını alıyor ve yeniden oynatma bununla geçiyordu.

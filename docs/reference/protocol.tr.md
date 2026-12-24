@@ -158,7 +158,7 @@ yeniden yapardı. Spotlight, ana ekrandan Command-Space'tir; simulator'da bu 3 s
   kapatır. XCTest'in kendi çalışması için açtığı anahtarlar kapalıyken bir uygulama erişilebilirlik sunucusuna hiçbir şey söylemez
   ve XCTest bunları sonunda kapatır; bu yüzden yardımcı, sorulduğu sürece `no-foreground` yanıtını verdi:
   yardımcı bunları açar (`_AXSApplicationAccessibilitySetEnabled`, `_AXSSetAutomationEnabled`) ve açan kendisiyse
-  ve hiçbir runner kalmıyorsa, ayrılırken yeniden kapatır. `IgnoreAXServerEntitlements` gerekmedi.
+  ve hiçbir runner kalmıyorsa, ayrılırken ya da girdisi bittiğinde, kapanan bir pencerede ve öldürülen bir host'ta olduğu gibi, yeniden kapatır. `IgnoreAXServerEntitlements` gerekmedi.
 - **Hello**, aynı yardımcıdan: model, işletim sistemi sürümü, ekran ve ölçek, aynı biçimde. `agentVersion`, bir runner
   başlayıp kendi sürümünü söyleyene kadar `helper`'dır: runner'ın söylediği, derlendiği kaynakların özetinin ilk 16 karakteridir, yani derlemesinin durum klasöründeki `ios-build` altında saklandığı ad; bir checkout'un kendi derlemesinde ise `checkout`. Bir sürümün numarası değildir; böylece runner'da hiçbir şeyi değiştirmeyen bir sürüm onu yeniden derletmez. Başka bir protokolün runner'ı hello'sundaki `protocol` ile reddedilir, başka bir derlemenin runner'ı ikili dosyasının özetiyle, host'tan daha eski olanı ise `protocol.minor`'ıyla, onu kim kullanırsa kullansın değiştirilir. Runner,
   yalnızca kendisinin yaptığı ilk işte başlar: bir uyarı, bir sistem sorusu, metin girişi, bir görüntü, bir denetim ya da farklı yerlerde
