@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { MirrorSession, must } from '@appdyno/core';
@@ -14,6 +14,7 @@ import { closePath, openPath } from '../src/path-state.js';
 import { PASSWORD, nextSerial, setup, FORM_BUTTON, SEND } from './window-setup.js';
 
 const home = mkdtempSync(join(tmpdir(), 'appdyno-window-flow-'));
+mkdirSync(join(home, 'Desktop'));
 
 vi.mock('node:os', async (real) => ({
   ...(await real<typeof import('node:os')>()),
@@ -91,8 +92,10 @@ describe('a flow recorded in a window', () => {
     viewer.say('first', { w: 1080, h: 2400, codec: 'h264' });
     viewer.say('touch', { p: 0, x: 0.5, y: 0.2 });
     viewer.say('touch', { p: 2, x: 0.5, y: 0.2 });
-    await flush();
-    expect(mirror.inputs.map((e) => (e as { p: number }).p)).toEqual([0, 2]);
+    // the second goes no sooner after the first than it was given, which a timer keeps where the clock moved between
+    await vi.waitFor(() =>
+      expect(mirror.inputs.map((e) => (e as { p: number }).p)).toEqual([0, 2]),
+    );
     await session.stop('done');
   });
 
