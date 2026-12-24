@@ -138,8 +138,8 @@ static void accessibilityStates(MVWindow *window, NSSize size) {
                                                      @"rule": @"text-contrast",
                                                      @"criteria": @[@"1.4.11"],
                                                      @"anchor": @"#icon_back"}]}}];
-  // Cancel is first, and the default
-  sheetLooked(window, @"sheet: update the baseline file", NSAlertFirstButtonReturn);
+  // put away by Cancel, the second
+  sheetLooked(window, @"sheet: update the baseline file", NSAlertSecondButtonReturn);
 }
 
 /// Settings › Text at Large: the log searched and a table's rows, as the states before left them, grown.

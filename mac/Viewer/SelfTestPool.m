@@ -4,6 +4,7 @@
 #import "Place.h"
 #import "RunPage.h"
 #import "SelfTest.h"
+#import "SelfTestHub.h"
 #import "Window.h"
 #import "Words.h"
 
@@ -320,7 +321,7 @@ static void checkFits(MVHub *hub) {
       sheet = window.attachedSheet.contentView;
       MVCutWords(sheet, sheet, found);
       picture(window.attachedSheet, [NSString stringWithFormat:@"remove-%@-%@", turkish.boolValue ? @"tr" : @"en", look]);
-      [hub pokeClick:@"poolRemoveCancel"];
+      MVCheckAlertKeys([NSString stringWithFormat:@"Remove the Pool, in %@, %@", turkish.boolValue ? @"Turkish" : @"English", look], window, @"poolRemoveGo", NO);
       sheetOn(window, NO);
       [page close];
       MVCheck([NSString stringWithFormat:@"pool: in %@, %@, no word of the page or its sheets is cut", turkish.boolValue ? @"Turkish" : @"English", look], !found.count && (!turkish.boolValue || [said containsString:@"Pool'u Başlat"]), [found componentsJoinedByString:@" | "]);

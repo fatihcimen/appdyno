@@ -206,9 +206,8 @@ const MVWordRow MVWordTableDevice[] = {
     {"Opened %@ as a tapped push, with %@ data key as extras", "%1$@ bir bildirime dokunulmuş gibi açıldı, ek olarak %2$@ veri anahtarıyla"},
     {"Opened %@ as a tapped push, with no data", "%@ bir bildirime dokunulmuş gibi açıldı, verisiz"},
     // the app's own question for a client that cannot ask: each question, what may come of it, and its buttons
-    {"%@ asks you", "%@ size soruyor"},
-    {"An agent asks you", "Bir ajan size soruyor"},
-    {"Asked for %@ on %@", "%2$@ üzerinde %1$@ için soruldu"},
+    {"An agent asks for this on %@.", "Bunu %@ üzerinde bir ajan istiyor."},
+    {"%@ asks for this on %@.", "Bunu %2$@ üzerinde %1$@ istiyor."},
     {"Deny", "Reddet"},
     {"Allow Once", "Bir Kez İzin Ver"},
     {"Uninstall %@?", "%@ kaldırılsın mı?"},

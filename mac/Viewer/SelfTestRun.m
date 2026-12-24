@@ -3,6 +3,7 @@
 #import "Place.h"
 #import "RunPage.h"
 #import "SelfTest.h"
+#import "SelfTestHub.h"
 #import "Wait.h"
 #import "Window.h"
 #import "Words.h"
@@ -325,7 +326,7 @@ void MVCheckRunPage(void) {
     BOOL left = NO;
     for (NSString *line in english) left |= [turkish containsString:[line stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet]];
     MVCheck([NSString stringWithFormat:@"run page: in Turkish, %@, the sheet says what the folder holds in Turkish", name], !left && [turkish containsString:@"Videolar"], turkish);
-    poke(@"pageShareCancel");
+    MVCheckAlertKeys([@"Share a run, in Turkish, " stringByAppendingString:name], window, @"pageShareGo", YES);
     MVTestTurkish(NO);
   }
   window.appearance = nil;

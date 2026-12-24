@@ -182,6 +182,36 @@ static void checkWindow(void) {
   [window.nsWindow orderOut:nil];
 }
 
+static NSString *wordsUnder(NSView *view) {
+  NSMutableArray<NSString *> *words = [NSMutableArray array];
+  if ([view isKindOfClass:NSTextField.class] && !view.hiddenOrHasHiddenAncestor) [words addObject:((NSTextField *)view).stringValue];
+  for (NSView *sub in view.subviews) [words addObject:wordsUnder(sub)];
+  return [words componentsJoinedByString:@"|"];
+}
+
+/// What General says of a choice it does not take, and of two the Mac makes for every app: in the app, then in a copy run
+/// by npm, which has no item in the menu bar and only dimmed the choice.
+static void checkNotes(void) {
+  NSString *where = MVWord(@"Where a device chosen from Appdyno's item in the menu bar opens."), *none = MVWord(@"This copy has no item in the menu bar. The Mac app has one."), *follows = MVWord(@"Language and light or dark follow macOS.");
+  NSMutableArray<NSString *> *said = [NSMutableArray array];
+  char *helpers = strdup(getenv("APPDYNO_HELPERS") ?: "");
+  for (int run = 0; run < 2; run++) {
+    if (run) unsetenv("APPDYNO_HELPERS");
+    [MVSettings.shared.window close];
+    [MVSettings.shared setValue:nil forKey:@"window"];
+    [MVSettings.shared showPane:MVSettingsGeneral];
+    [MVSettings.shared show];
+    [said addObject:wordsUnder(MVSettings.shared.window.contentView)];
+  }
+  setenv("APPDYNO_HELPERS", helpers, 1);
+  free(helpers);
+  [MVSettings.shared.window close];
+  [MVSettings.shared setValue:nil forKey:@"window"];
+  [MVSettings.shared show];
+  MVCheck(@"general: a copy with no item in the menu bar says so, under the choice it dims, and the app says what the choice does", [said[0] containsString:where] && ![said[0] containsString:none] && [said[1] containsString:none] && ![said[1] containsString:where], said.description);
+  MVCheck(@"general: says that language and light or dark are the Mac's", [said[0] containsString:follows] && [said[1] containsString:follows], said[0]);
+}
+
 /// Text: the size chosen grows the dense panes' fonts, and is said to them.
 static void checkText(void) {
   [MVSettings.shared showPane:MVSettingsText];
@@ -226,6 +256,7 @@ void MVCheckSettings(void) {
   [MVSettings.shared setValue:nil forKey:@"window"];
   checkPanes();
   checkGeneral();
+  checkNotes();
   checkWindow();
   checkText();
   checkTurkish();

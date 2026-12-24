@@ -3,6 +3,7 @@
 // container shown in Finder, each by the name the parent takes it by.
 #import "DataPane.h"
 #import "Place.h"
+#import "Updates.h"
 #import "Window.h"
 #import "Words.h"
 
@@ -121,7 +122,7 @@
   NSButton *button = [alert addButtonWithTitle:MVWord(yes)];
   button.hasDestructiveAction = YES;
   button.identifier = [name stringByAppendingString:@"Confirm"];
-  [alert addButtonWithTitle:MVWord(@"Cancel")].identifier = [name stringByAppendingString:@"Cancel"];
+  MVAlertCancel(alert, [name stringByAppendingString:@"Cancel"]);
   [alert beginSheetModalForWindow:self.window
                 completionHandler:^(NSModalResponse answer) {
                   if (answer == NSAlertFirstButtonReturn) then();
