@@ -272,10 +272,13 @@ function timingsOf(e: HarEntry) {
   };
 }
 
-/** A request of a HAR whole: its line, its headers and bodies as a capture keeps them, and its phases where it has them. */
-export const wholeOf = (e: HarEntry, id: number) => ({
+/**
+ * A request of a HAR whole: its line, its headers and bodies as a capture keeps them, each text to 64 kB or to `cap`, and
+ * its phases where it has them.
+ */
+export const wholeOf = (e: HarEntry, id: number, cap?: number) => ({
   entry: { ...toEntry(e), id },
-  detail: detailOf(e),
+  detail: detailOf(e, cap),
   timings: timingsOf(e),
 });
 

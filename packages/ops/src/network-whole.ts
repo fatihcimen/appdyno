@@ -31,6 +31,21 @@ export const bodyLines = (
 
 const phase = (name: string, ms: number) => (ms >= 0 ? [`${name} ${Math.round(ms)} ms`] : []);
 
+type Phases = Pick<NetworkTimings, 'dns' | 'connect' | 'tls' | 'wait' | 'receive'>;
+const phases = (t: Phases) => [
+  ...phase('dns', t.dns),
+  ...phase('connect', t.connect),
+  ...phase('tls', t.tls),
+  ...phase('wait', t.wait),
+  ...phase('receive', t.receive),
+];
+
+/** What a HAR file says of a request's time, in a line, of whatever wrote it; none where it says nothing. */
+export function fileTimingLine(t: (Phases & { proto?: string; ip?: string }) | undefined) {
+  const parts = t ? [...phases(t), ...[t.proto, t.ip].filter((x) => x !== undefined)] : [];
+  return parts.length > 0 ? [`${parts.join(', ')}, as the file has them`] : [];
+}
+
 /**
  * What the session measured of a request, in a line. Its connection and protocol are the probe's session's, and say
  * nothing of how the app keeps its own connections: the line says so.
@@ -41,11 +56,7 @@ export function timingLine(t: NetworkTimings | undefined) {
   const parts = [
     ...(t.proto ? [t.proto] : []),
     `connection ${t.reused ? 'reused' : 'new'}`,
-    ...phase('dns', t.dns),
-    ...phase('connect', t.connect),
-    ...phase('tls', t.tls),
-    ...phase('wait', t.wait),
-    ...phase('receive', t.receive),
+    ...phases(t),
     ...(t.wire > 0 ? [`${t.wire} B on the wire`] : []),
     ...(t.ip ? [t.ip] : []),
   ];

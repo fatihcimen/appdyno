@@ -6,6 +6,10 @@
 
 ### Eklenenler
 
+- `has` ile `capture_network` `read`, Ağ penceresinin aramasının bulduğunu bulur: iki tarafın başlıklarında, gövdelerinde ve bir soketin mesajlarında, her satırda hangi bölümde bulunduğuyla. Sözcüklerin başında `response:` yoksa yalnızca isteğin gövdesine bakıyordu, başlıklara hiç bakmıyordu; bir trace ID ya da bir hata kodu bu yüzden bulunamıyordu. `header: X-Trace-Id=abc` yalnızca başlıklara bakar, `check` ile ve bir akışın `request` adımında da.
+- `capture_network` bir HAR dosyasını bir yakalamayı okuduğu gibi okur: `id` bir isteği bütün olarak verir, `has`, `path`, `shape` ve `diff` de çalışır. Yalnızca isteğin satırını veriyor, gerisini dosyada aramayı size bırakıyordu.
+- `capture_network` `read` için `ids` yalnızca adını verdiği istekleri listeler ve kaydeder, bir ödemenin üç denemesini tek bir HAR'a yazmak gibi.
+- `capture_network` `read` için `diff` hangi başlıkların farklı olduğunu söyler. `check` uyan en yeni isteği yanıtlar; bulamadığında aranan sözcüklerin en yakın isteğin başka neresinde olduğunu söyler. `via` verilmeyen `start`, uygulamanın isteklerini listeleyen tek bir yol varsa onu seçer.
 - Ağ penceresindeki arama, süren bir yakalamanın başlıklarına, gövdelerine ve soket mesajlarına da bakıyor ve sözcüğü hangi parçanın tuttuğunu söylüyor. Bunlar yalnızca yakalama durunca aranabiliyordu; durdurmak kuralları da bitirdiği için bir trace ID ya da hata kodu, isteği yinelemek için geç bulunuyordu.
 - Bu aramada `#12` yalnızca 12 numaralı istektir. Önceden 120 ile 129 arasını da buluyordu.
 - npm paketi ve masaüstü eklentisi, pencerenin programını Apple silicon ve Intel için derlenmiş taşıyor. İlk pencere 20 saniye ya da daha uzun bir derlemeyi bekliyor, Xcode'u ya da Command Line Tools'u istiyordu. Pakete yaklaşık 2 MB ekliyor.

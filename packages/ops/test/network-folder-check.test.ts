@@ -10,7 +10,8 @@ import {
   type NetworkHandle,
 } from '@appdyno/core';
 import { describe, expect, it, vi } from 'vitest';
-import { checkedIn, searched } from '../src/network-check.js';
+import { checkedIn } from '../src/network-check.js';
+import { hasOf, searched } from '../src/network-has.js';
 import { ownProxy } from '../src/network-own.js';
 
 /** Each file read, by its path, as a capture's log is read once for many requests. */
@@ -83,8 +84,8 @@ describe('a check of a capture kept in a folder', () => {
       many: (ids: number[]) => ownProxy.detailMany(h, ids),
     });
     reads.length = 0;
-    const { asked } = await searched({ entries }, detail, {}, 'amount=3');
-    expect([...asked.among]).toEqual([3]);
+    const { asked } = await searched({ entries }, detail, {}, hasOf('amount=3', same, true));
+    expect([...asked.among.keys()]).toEqual([3]);
     expect(reads.filter((p) => p === h.log)).toHaveLength(1);
   });
 });
@@ -113,7 +114,32 @@ describe('a check that waits', () => {
       { absent: true },
       told,
     );
-    expect(asked).toEqual([0, 1]);
+    // the newest first, as of several that fit it is the one meant
+    expect(asked).toEqual([1, 0]);
+  });
+
+  it('gives the newest of several that fit, and all of a count in their order', async () => {
+    const entries: NetworkEntry[] = [0, 1, 2].map((id) => ({
+      id,
+      method: 'POST',
+      url: 'https://api.test/pay',
+      status: id === 2 ? 500 : 200,
+    }));
+    const ids = async (many: { count?: number }) => {
+      const r = await checkedIn(
+        {
+          read: () => Promise.resolve({ entries }),
+          detail: () => Promise.resolve(undefined),
+          source: 'probe',
+        },
+        { status: '200', timeoutMs: 0 },
+        many,
+        told,
+      );
+      return (r.data as { entries: NetworkEntry[] }).entries.map((e) => e.id);
+    };
+    expect(await ids({})).toEqual([1]);
+    expect(await ids({ count: 2 })).toEqual([0, 1]);
   });
 });
 
@@ -238,9 +264,14 @@ describe('a check of a body kept only in part', () => {
 
   it('is said of a search too, which cannot tell that such a request lacks it', async () => {
     const detail = () => Promise.resolve(cut);
-    const { read } = await searched({ entries: [entry] }, detail, {}, 'attempt=3');
+    const { read } = await searched(
+      { entries: [entry] },
+      detail,
+      {},
+      hasOf('attempt=3', same, true),
+    );
     expect(read.note).toBe(
-      "1 of the 1 looked in was kept only in part or not at all, and may have it: id 1; has looked in the requests' bodies, not in headers; response: before it looks in the answers'",
+      '1 of the 1 looked in was kept only in part or not at all, and may have it: id 1',
     );
   });
 });

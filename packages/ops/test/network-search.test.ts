@@ -4,7 +4,7 @@ import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { checkedOps } from '@appdyno/testing/calls.js';
 import { fits } from '../src/network-answer.js';
 import { captures } from '../src/network-capture.js';
-import { searched } from '../src/network-check.js';
+import { hasOf, searched } from '../src/network-has.js';
 import { DEFAULT_POLICY, ServerContext } from '../src/index.js';
 
 const post = (id: number, path: string, more: Partial<NetworkEntry> = {}): NetworkEntry => ({
@@ -109,13 +109,14 @@ describe('a read with has', () => {
     expect(textOf(text)).not.toContain('s3cr3t');
   });
 
-  it("looks in the request's body unless response: stands before it, and in a socket's messages", async () => {
+  it("looks in all of a request, or in the part named before it, and in a socket's messages", async () => {
     const { call } = capture('emulator-5981', entries, details);
     const ids = async (args: Record<string, unknown>) =>
       ((await call({ action: 'read', ...args })).data as { entries: NetworkEntry[] }).entries.map(
         (e) => e.id,
       );
-    expect(await ids({ has: 'sold out' })).toEqual([4]);
+    expect(await ids({ has: 'sold out' })).toEqual([1, 4]);
+    expect(await ids({ has: 'request: sold out' })).toEqual([4]);
     expect(await ids({ has: 'response: sold out' })).toEqual([1, 4]);
     expect(await ids({ has: 'response: ok=false' })).toEqual([1]);
     // with what else narrows a read, which is asked first: only those are read
@@ -131,21 +132,27 @@ describe('a read with has', () => {
     expect(read).toEqual([2]);
   });
 
-  it('is refused where the capture keeps no bodies, and of a file', async () => {
+  it('says of each which part of it held the words, where none was named', async () => {
+    const { call } = capture('emulator-5986', entries, details);
+    const text = textOf(await call({ action: 'read', has: 'sold out' }));
+    expect(text).toMatch(/^1 POST https:\/\/api\.test\/cart 200 .* \[in its response body\]$/m);
+    expect(text).toMatch(/^4 GET wss:\/\/api\.test\/live .* \[in its messages\]$/m);
+  });
+
+  it('is refused where the capture keeps no bodies', async () => {
     const { call } = capture('emulator-5983', entries, details, false);
     await expect(call({ action: 'read', has: 'item.id=7' })).rejects.toMatchObject({
       code: 'INVALID_ARGUMENT',
-      message: 'has reads a body, and this capture keeps none: start with bodies: true',
-    });
-    await expect(call({ action: 'read', har: 'a.har', has: 'x' })).rejects.toMatchObject({
-      code: 'INVALID_ARGUMENT',
-      message: "has reads a capture's bodies, not a file's",
+      message:
+        'has looks in headers and bodies, and this capture keeps none: start with bodies: true',
     });
   });
 });
 
-describe('a search of more requests than it reads', () => {
-  it('looks in the latest, many at once where the way reads many so, and says where it cut', async () => {
+describe('a search of many requests', () => {
+  const has = (words: string) => hasOf(words, (text) => text, true);
+
+  it('looks in the latest first, many at once where the way reads many so, and says where it cut', async () => {
     const entries = Array.from({ length: 205 }, (_, i) => post(i, `/n/${i}`));
     const asked: number[][] = [];
     const detail = Object.assign(() => Promise.reject(new Error('read one by one')), {
@@ -154,9 +161,15 @@ describe('a search of more requests than it reads', () => {
         return Promise.resolve(new Map(ids.map((id) => [id, kept(`{"n":${id % 2}}`, '')])));
       },
     });
-    const found = await searched({ entries, note: 'a note' }, detail, { method: 'POST' }, 'n=1');
+    const found = await searched(
+      { entries, note: 'a note' },
+      detail,
+      { method: 'POST' },
+      has('n=1'),
+      { atOnce: 200, mostMs: 0 },
+    );
     expect(asked).toHaveLength(1);
-    expect(asked[0]?.[0]).toBe(5);
+    expect(asked[0]?.at(-1)).toBe(5);
     expect(asked[0]).toHaveLength(200);
     expect(found.asked.method).toBe('POST');
     expect(found.asked.among.size).toBe(100);
@@ -167,9 +180,11 @@ describe('a search of more requests than it reads', () => {
     expect(entries.filter((e) => fits(e, found.asked)).map((e) => e.id)).toEqual(
       Array.from({ length: 100 }, (_, i) => 5 + 2 * i),
     );
-    const all = await searched({ entries: entries.slice(0, 3) }, detail, {}, 'n=0');
+    // with time for them, all are looked in, so many at once
+    const all = await searched({ entries }, detail, {}, has('n=0'), { atOnce: 100 });
     expect(all.read).not.toHaveProperty('note');
-    expect([...all.asked.among]).toEqual([0, 2]);
+    expect(all.asked.among.size).toBe(103);
+    expect(asked.slice(1).map((ids) => ids.length)).toEqual([100, 100, 5]);
   });
 });
 

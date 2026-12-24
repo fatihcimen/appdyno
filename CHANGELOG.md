@@ -6,6 +6,10 @@
 
 ### Added
 
+- `capture_network` `read` with `has` finds what the Network window's search finds: in the headers and the bodies of both sides and in a socket's messages, each line with the part that held it. It looked in the request's body alone unless `response:` stood before the words, and never in headers, so a trace ID or an error's code came back as no match. `header: X-Trace-Id=abc` looks in the headers alone, in `check` and in a flow's `request` step too.
+- `capture_network` reads a HAR file as it reads a capture: `id` gives a request whole, and `has`, `path`, `shape` and `diff` work on it. It gave a request's line alone and left the rest to be looked up in the file.
+- `ids` on `capture_network` `read` lists and saves only the requests it names, as three attempts of one payment in one HAR.
+- `diff` on `capture_network` `read` says which headers differ. `check` answers with the newest request that fits, and one that finds none says where else in the nearest request the words are. `start` with no `via` takes the one way that lists the app's requests, where there is one.
 - The Network window's search looks in the headers, the bodies and a socket's messages of a capture that runs, and says which part held the word. They could be searched only once the capture had stopped, which also ended its rules, so a trace ID or an error's code was found too late to repeat its request.
 - `#12` in that search is request 12 alone. It found 120 to 129 too.
 - The npm package and the desktop extension carry the window's program built, for Apple silicon and Intel. The first window waited 20 seconds or more for a compile, and needed Xcode or its Command Line Tools. They add about 2 MB.

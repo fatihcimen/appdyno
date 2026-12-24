@@ -175,7 +175,9 @@ describe('a proxy export', () => {
     expect(whole).toMatch(/^3 of 10 from/);
     expect(whole).toContain('https://a.test/9?token=•••');
     expect(whole).not.toContain('https://a.test/6');
-    expect(text).toMatch(/bodies: 0 of 10 in the export/);
+    expect(text).toMatch(
+      /bodies: 0 of 10 in the file; read with har and id gives one request whole/,
+    );
     // a start with no way names the ways this device has, and points to what each sees
     await expect(op.handler(op.input.parse({ action: 'start' }))).rejects.toMatchObject({
       code: 'INVALID_ARGUMENT',

@@ -49,7 +49,9 @@ describe('what a capture says it did not look in', () => {
     ];
     const none = await read({ contains: 'abc' });
     expect(none).toMatch(/^0 of 0 that match, of 2 from probe/);
-    expect(none).toContain('\ncontains looked in the addresses alone: has looks in a body');
+    expect(none).toContain(
+      '\ncontains looked in the addresses alone: has looks in headers and bodies',
+    );
     expect(none).toContain(
       '\nread by host only, as the app takes no certificate of the capture: pay.test',
     );
@@ -60,33 +62,37 @@ describe('what a capture says it did not look in', () => {
     expect(await read({ contains: '/v1/cart' })).not.toMatch(/looked in|read by host only/);
   });
 
-  it('is the headers and the other side for has, where it finds none', async () => {
+  it('is the rest of a request for has, where it was told one part and finds none', async () => {
     const { read } = await start();
     at.probe.entries = [CART];
     at.probe.details = {
       0: kept({ requestBody: '{"id":7}', responseBody: '{"error":"sold out"}' }),
     };
-    expect(await read({ has: 'sold out' })).toContain(
-      "\nhas looked in the requests' bodies, not in headers; response: before it looks in the answers'",
+    const rest = 'alone; with no word before it, has looks in all of a request';
+    expect(await read({ has: 'request: sold out' })).toContain(
+      `\nhas looked in the requests' bodies ${rest}`,
     );
     expect(await read({ has: 'response: abc' })).toContain(
-      "\nhas looked in the answers' bodies, not in headers; without response: it looks in the requests'",
+      `\nhas looked in the answers' bodies ${rest}`,
     );
-    expect(await read({ has: 'id=7' })).not.toContain('has looked in');
+    expect(await read({ has: 'header: sold out' })).toContain(
+      `\nhas looked in the headers ${rest}`,
+    );
+    // with no part named it looked in all of it, and has nothing to say
+    for (const has of ['id=7', 'sold out', 'abc', 'no such words'])
+      expect(await read({ has }), has).not.toContain('has looked in');
   });
 
-  it('is the headers for diff, and the bodies of a request that has none kept', async () => {
+  it('is the headers and bodies of a request that diff has none kept of', async () => {
     const { read } = await start();
     at.probe.entries = [CART, CART, CART];
     at.probe.details = { 0: kept({ requestBody: 'a' }), 1: kept({ requestBody: 'a' }) };
     expect((await read({ id: 1, diff: 0 })).split('\n').slice(1)).toEqual([
-      '0 → 1: no difference in address, status, query or bodies',
-      'headers are not compared: read with each id gives them',
+      '0 → 1: no difference in address, status, query, headers or bodies',
     ]);
     expect((await read({ id: 2, diff: 0 })).split('\n').slice(1)).toEqual([
       '0 → 2: no difference in address, status or query',
-      'the bodies of 2 were not kept, so none is compared',
-      'headers are not compared: read with each id gives them',
+      'the headers and bodies of 2 were not kept, so none is compared',
     ]);
   });
 

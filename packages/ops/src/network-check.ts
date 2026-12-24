@@ -1,5 +1,4 @@
 import { pause, type NetworkAnswer, type NetworkDetail, type NetworkEntry } from '@appdyno/core';
-import { bodyHas, bodyMatch, jsonOf, valueAt, valueText } from '@appdyno/flows';
 import {
   fits,
   line,
@@ -9,8 +8,8 @@ import {
   type networkAnswers,
 } from './network-answer.js';
 import { captureDetail, type Detail } from './network-detail.js';
-import { textsOf } from './network-messages.js';
-import { CERT_REFUSED, hostsUnread, lacking, unreadLine } from './network-kept.js';
+import { hasOf, type Has } from './network-has.js';
+import { CERT_REFUSED, hostsUnread, unreadLine } from './network-kept.js';
 import { captures, readCapture, wayOf, type Capture } from './network-capture.js';
 import { shortLine } from './network-watch.js';
 import type { Session } from './session.js';
@@ -19,23 +18,6 @@ import { reply, ToolError } from './tool.js';
 const POLL_MS = 250;
 /** How long a check waits for its request where it is not told. */
 export const CHECK_WAIT_MS = 5_000;
-
-type Side = 'request' | 'response';
-
-/** Which body some words are about, by the word before them, `response:` or `request:`; `otherwise` with neither. */
-export function sideOf(words: string, otherwise: Side): { side: Side; rest: string } {
-  const m = /^(request|response):\s*/.exec(words);
-  return m
-    ? { side: m[1] === 'request' ? 'request' : 'response', rest: words.slice(m[0].length) }
-    : { side: otherwise, rest: words };
-}
-
-export const bodyOf = (d: NetworkDetail | undefined, side: Side) =>
-  side === 'request' ? d?.requestBody : d?.responseBody;
-
-/** A value with the key it stands under, so that what hides a credential by its name still knows it. */
-export const keyed = (key: string | number | undefined, value: unknown) =>
-  typeof key === 'string' ? JSON.stringify({ [key]: value }) : valueText(value);
 
 /** The request a check looks for: by a part of its address, its method, its status, and what a body of it holds. */
 export type Wanted = Filter & {
@@ -52,57 +34,6 @@ type Looked = {
   /** Why it may lack a request the app made: what it does not hold is then no proof of none. */
   lacks?: (() => Promise<string | undefined>) | undefined;
 };
-
-/** The requests a read with `has` looks in: the latest that fit what else it asks, as each is read from the capture. */
-const MAX_SEARCHED = 200;
-
-/**
- * A read narrowed to the requests whose body or messages hold `has`, as a check reads it: the request's body, or the
- * answer's after `response:`. A body is in no line of the list, so each request that fits what else is asked is read
- * for it, the latest of them to a bound that the answer's note says where it cut; and it says which it could look in
- * only in part.
- */
-export async function searched<A extends Filter>(
-  read: NetworkAnswer,
-  detail: Detail,
-  asked: A,
-  has: string,
-): Promise<{ read: NetworkAnswer; asked: A & { among: ReadonlySet<number> } }> {
-  const { side, rest } = sideOf(has, 'request');
-  const match = bodyMatch(rest);
-  // a socket or a stream is looked in while it is open, as its messages come then
-  const fit = read.entries.filter(
-    (e) => e.url && e.id !== undefined && (!e.inFlight || e.kind) && fits(e, asked),
-  );
-  const looked = fit.slice(-MAX_SEARCHED);
-  const ids = looked.flatMap((e) => (e.id === undefined ? [] : [e.id]));
-  const got = await detail.many?.(ids);
-  const among = new Set<number>();
-  const partly: number[] = [];
-  // one after another, where the way reads each by itself
-  for (const e of looked) {
-    const id = e.id ?? 0;
-    const d = got ? got.get(id) : await detail(id);
-    if (textsOf(e, d, bodyOf(d, side)).some((t) => bodyHas(t, match))) among.add(id);
-    else if (lacking(e, d, side)) partly.push(id);
-  }
-  const cut =
-    fit.length > looked.length
-      ? `has looked in the latest ${looked.length} of ${fit.length} requests: contains, method, status or after narrows them`
-      : undefined;
-  const some = partly.slice(-MOST_NAMED).join(', ');
-  const unsure =
-    partly.length > 0
-      ? `${partly.length} of the ${looked.length} looked in ${partly.length === 1 ? 'was' : 'were'} kept only in part or not at all, and may have it: id ${some}${partly.length > MOST_NAMED ? ' the latest' : ''}`
-      : undefined;
-  const where =
-    side === 'request'
-      ? "the requests' bodies, not in headers; response: before it looks in the answers'"
-      : "the answers' bodies, not in headers; without response: it looks in the requests'";
-  const none = among.size === 0 && looked.length > 0 ? `has looked in ${where}` : undefined;
-  const note = [read.note, cut, unsure, none].filter(Boolean).join('; ');
-  return { read: { ...read, ...(note && { note }) }, asked: { ...asked, among } };
-}
 
 /** What a check asks, as its answers say it after a space: ` POST /v1/pay 2xx has user=Ada`. */
 const askedOf = (w: Wanted, clean: (text: string) => string) => {
@@ -127,7 +58,7 @@ const named = (es: NetworkEntry[], clean: (text: string) => string) =>
 const readHint = (w: Wanted) =>
   w.file === undefined
     ? 'capture_network read id gives it whole'
-    : 'the file, which is JSON, has its headers and bodies';
+    : 'capture_network read with har and id gives it whole';
 
 /**
  * Looks at the capture until `enough` requests fit all a check asks, or its time has passed, and gives the last look:
@@ -135,18 +66,15 @@ const readHint = (w: Wanted) =>
  * (`lacking`). What has ended has its body read once; a socket or a stream is looked in while it is open, as its
  * messages come then.
  */
-async function lookFor({ read, detail }: Looked, w: Wanted, enough: number) {
-  const body = w.has === undefined ? undefined : sideOf(w.has, 'request');
-  const match = body && bodyMatch(body.rest);
+async function lookFor({ read, detail }: Looked, w: Wanted, has: Has | undefined, enough: number) {
   const ended = new Map<number, NetworkDetail | undefined>();
   const holds = async (e: NetworkEntry): Promise<boolean | string> => {
-    if (!body || !match) return true;
+    if (!has) return true;
     const d =
       e.id === undefined ? undefined : ended.has(e.id) ? ended.get(e.id) : await detail(e.id);
     // what has ended is kept as it is now, where the way reads one at a time too
     if (e.id !== undefined && !e.inFlight) ended.set(e.id, d);
-    const has = textsOf(e, d, bodyOf(d, body.side)).some((t) => bodyHas(t, match));
-    return has || (lacking(e, d, body.side) ?? false);
+    return !!has.held(e, d) || (has.mayHold(e, d) ?? false);
   };
   const end = Date.now() + (w.file === undefined ? (w.timeoutMs ?? CHECK_WAIT_MS) : 0);
   for (let first = true; ; first = false) {
@@ -158,11 +86,12 @@ async function lookFor({ read, detail }: Looked, w: Wanted, enough: number) {
     const unread = looked.flatMap((e) =>
       e.id === undefined || e.inFlight || ended.has(e.id) ? [] : [e.id],
     );
-    const got = body && match && unread.length > 0 ? await detail.many?.(unread) : undefined;
+    const got = has && unread.length > 0 ? await detail.many?.(unread) : undefined;
     for (const id of got ? unread : []) ended.set(id, got?.get(id));
     const fit: NetworkEntry[] = [];
     const unsure: { e: NetworkEntry; why: string }[] = [];
-    for (const e of looked) {
+    // of several that fit, the one meant is the newest; a count names them in their order
+    for (const e of enough === 1 ? looked.toReversed() : looked) {
       if (fit.length >= enough) break;
       const held = await holds(e);
       if (held === true) fit.push(e);
@@ -177,6 +106,18 @@ async function lookFor({ read, detail }: Looked, w: Wanted, enough: number) {
   }
 }
 
+/** The most requests a check that found none looks in once more, for the words in another part. */
+const MOST_AGAIN = 200;
+
+/** The first of these that holds what was asked anywhere in it. */
+async function holding(es: NetworkEntry[], has: Has, detail: Detail) {
+  const some = es.slice(0, MOST_AGAIN);
+  const got = await detail.many?.(some.map((e) => e.id ?? 0));
+  for (const e of some)
+    if (has.anywhereIn(e, got ? got.get(e.id ?? 0) : await detail(e.id ?? 0))) return e;
+  return undefined;
+}
+
 /**
  * Refuses a check that nothing fitted, with the request that came nearest and what of it differed, so that a miss says
  * why with no read of the list.
@@ -185,10 +126,9 @@ async function missed(
   { detail, lacks }: Looked,
   { scoped, beside }: Pick<Awaited<ReturnType<typeof lookFor>>, 'scoped' | 'beside'>,
   w: Wanted,
+  has: Has | undefined,
   clean: (text: string) => string,
 ): Promise<never> {
-  const body = w.has === undefined ? undefined : sideOf(w.has, 'request');
-  const match = body && bodyMatch(body.rest);
   const lacked = await lacks?.();
   const asked = `no request${askedOf(w, clean)} in ${within(w)}${sinceOf(w)}${lacked ? `, and ${lacked}` : ''}`;
   const aside = beside.map((l) => `; ${clean(l)}`).join('');
@@ -197,10 +137,11 @@ async function missed(
     Number(fits(e, { contains: w.contains })) * 4 +
     Number(fits(e, { method: w.method })) * 2 +
     Number(!e.inFlight && fits(e, { status: w.status }));
-  const near = scoped.reduce<NetworkEntry | undefined>(
-    (best, e) => (!best || score(e) >= score(best) ? e : best),
-    undefined,
-  );
+  const best = Math.max(...scoped.map(score));
+  const alike = scoped.filter((e) => score(e) === best).reverse();
+  const whole = alike[0] && fits(alike[0], w) && (!alike[0].inFlight || !!alike[0].kind);
+  // of those that fit in all but `has`, one that holds it in another part than was asked of is what was meant
+  const near = (whole && has && (await holding(alike, has, detail))) || alike[0];
   if (!near)
     throw new ToolError(
       `${asked}: ${w.file === undefined ? 'the capture has none' : 'it holds none'}${aside}`,
@@ -215,33 +156,8 @@ async function missed(
         ? []
         : [`${near.error ? 'failed' : (near.status ?? 0)}, not ${w.status ?? ''}`]),
   ];
-  if (differs.length === 0 && body && match && near.kind) {
-    const said = textsOf(
-      near,
-      near.id === undefined ? undefined : await detail(near.id),
-      undefined,
-    );
-    differs.push(
-      said.length === 0
-        ? 'its messages were not kept, or are no text'
-        : `none of its ${said.length} messages kept has ${clean(body.rest)}`,
-    );
-  } else if (differs.length === 0 && body && match) {
-    const d = near.id === undefined ? undefined : await detail(near.id);
-    const part = lacking(near, d, body.side);
-    const text = bodyOf(d, body.side);
-    const json = match.path ? jsonOf(text) : undefined;
-    const found = json && match.path ? valueAt(json.value, match.path) : undefined;
-    differs.push(
-      text === undefined
-        ? (part ?? `its ${body.side} body was not kept, or is no text`)
-        : found === undefined
-          ? part
-            ? `${part}, with no ${clean(body.rest)}`
-            : `its ${body.side} body has no ${clean(body.rest)}`
-          : `its ${body.side} body has ${clean(keyed(match.path?.at(-1), found)).slice(0, 200)}`,
-    );
-  }
+  if (differs.length === 0 && has)
+    differs.push(has.instead(near, near.id === undefined ? undefined : await detail(near.id)));
   throw new ToolError(
     `${asked}; nearest: ${named([near], clean)}: ${differs.join('; ')}${aside}`,
     'CHECK_FAILED',
@@ -259,12 +175,13 @@ async function missed(
 async function awaitCount(
   from: Looked,
   w: Wanted,
+  has: Has | undefined,
   n: number,
   clean: (text: string) => string,
 ): Promise<{ found: NetworkEntry[]; beside: string[] }> {
   // one too many is enough of a capture that goes on; a file is there whole, and so is its count
   const enough = w.file === undefined ? n + 1 : Infinity;
-  const { scoped, fit, unsure, unread, beside } = await lookFor(from, w, enough);
+  const { scoped, fit, unsure, unread, beside } = await lookFor(from, w, has, enough);
   const asked = askedOf(w, clean);
   const some = (k: number) => `${k} request${k === 1 ? '' : 's'}`;
   if (fit.length > n)
@@ -314,7 +231,7 @@ async function awaitCount(
       'contains, method, status or after leaves such requests out; a body is kept to 64 kB',
     );
   if (fit.length === n) return { found: fit, beside };
-  if (fit.length === 0) return missed(from, { scoped, beside }, w, clean);
+  if (fit.length === 0) return missed(from, { scoped, beside }, w, has, clean);
   throw new ToolError(
     `only ${some(fit.length)}${asked} in ${within(w)}${sinceOf(w)}, where ${n} must: ${named(fit, clean)}`,
     'CHECK_FAILED',
@@ -380,10 +297,11 @@ export async function checkedIn(
     return { ...rest, entries: entries.map(shownOf) };
   };
   const from = w.contains?.includes('•••') ? { ...given, read: shown } : given;
+  const has = w.has === undefined ? undefined : hasOf(w.has, clean, false);
   const n = absent ? 0 : count;
   if (n === undefined) {
-    const { fit, first, ...rest } = await lookFor(from, w, 1);
-    const found = shownOf(fit[0] ?? (await missed(from, rest, w, clean)));
+    const { fit, first, ...rest } = await lookFor(from, w, has, 1);
+    const found = shownOf(fit[0] ?? (await missed(from, rest, w, has, clean)));
     // there before the check began, with nothing said of what came before: it may be an older one than was meant
     const old = first && w.after === undefined && w.file === undefined && found.id !== undefined;
     const age = Date.now() - Date.parse(found.at ?? '');
@@ -391,7 +309,7 @@ export async function checkedIn(
     const t = `found: ${line(found, true)}${old ? `, ${before}` : ''}`;
     return reply(t, { done: t, entries: [found], source });
   }
-  const counted = await awaitCount(from, w, n, clean);
+  const counted = await awaitCount(from, w, has, n, clean);
   const found = counted.found.map(shownOf);
   const t = [
     n === 0

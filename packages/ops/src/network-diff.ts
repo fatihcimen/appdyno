@@ -1,7 +1,7 @@
 import type { NetworkDetail, NetworkEntry } from '@appdyno/core';
 import { jsonOf, type PathKey } from '@appdyno/flows';
-import { cut, isObject, shown, SIDES, type Clean, type Side } from './network-body.js';
-import { bodyOf } from './network-check.js';
+import { cut, isObject, shown, SIDES, VALUE_CHARS, type Clean } from './network-body.js';
+import { bodyOf, type Side } from './network-has.js';
 import { cleanHeaders } from './network-har.js';
 
 /** The lines a comparison gives: the rest are counted. */
@@ -100,39 +100,8 @@ function bodyLine({ side, unlike, was, now, sizes: [a = 0, b = 0] }: Bodies) {
     : `${side} body: the first ${Buffer.byteLength(was)} of ${a} B were kept, the rest is not compared`;
 }
 
-/** What differs between two requests in a few lines, which stand for two bodies that need not be read. */
-export function diffLines(was: Whole, now: Whole, clean: Clean) {
-  const all = compared(was, now, clean);
-  // a request with nothing kept has bodies no one knows, which is not to have none
-  const lacking = [was, now].filter((x) => !x.d).map((x) => x.e.id ?? 0);
-  const isBody = (x: Differs) => SIDES.some((side) => side === x.in);
-  const places = lacking.length > 0 ? all.places.filter((x) => !isBody(x)) : all.places;
-  const bodies = lacking.length > 0 ? [] : all.bodies;
-  const count = places.length + bodies.filter((b) => b.unlike).length;
-  const none =
-    lacking.length > 0
-      ? 'address, status or query'
-      : bodies.length > 0
-        ? 'what was kept'
-        : 'address, status, query or bodies';
-  const at = (x: Differs) => `${x.in === 'query' ? 'request.query' : x.in}${x.at}`;
-  const id = (e: NetworkEntry) => e.id ?? 0;
-  return [
-    `${id(was.e)} → ${id(now.e)}: ${count === 0 ? `no difference in ${none}` : `${count} differ`}`,
-    ...places
-      .slice(0, MAX_DIFFS)
-      .map((x) => `${at(x)}: ${shown(x.key, x.was, clean)} → ${shown(x.key, x.now, clean)}`),
-    ...(places.length > MAX_DIFFS ? [`${places.length - MAX_DIFFS} more differ`] : []),
-    ...bodies.map(bodyLine),
-    ...(lacking.length > 0
-      ? [`the bodies of ${lacking.join(' and ')} were not kept, so none is compared`]
-      : []),
-    'headers are not compared: read with each id gives them',
-  ];
-}
-
-/** The headers of one side that differ by name in any case, each value as a window may show it. */
-function headersDiffer(was: Whole, now: Whole, side: Side, clean: Clean) {
+/** The headers of one side that differ by name in any case, each value as it may be shown. */
+function headersDiffer(was: Whole, now: Whole, side: Side, clean: Clean, most: number) {
   const of = ({ d }: Whole) => {
     const headers = (side === 'request' ? d?.requestHeaders : d?.responseHeaders) ?? {};
     const raw = Object.values(headers);
@@ -150,16 +119,54 @@ function headersDiffer(was: Whole, now: Whole, side: Side, clean: Clean) {
       {
         in: side,
         at: (x ?? y)?.name ?? name,
-        ...(x && { was: cut(x.value, LISTED_CHARS) }),
-        ...(y && { now: cut(y.value, LISTED_CHARS) }),
+        ...(x && { was: cut(x.value, most) }),
+        ...(y && { now: cut(y.value, most) }),
       },
     ];
   });
 }
 
+/** What differs between two requests in a few lines, which stand for two bodies that need not be read. */
+export function diffLines(was: Whole, now: Whole, clean: Clean) {
+  const all = compared(was, now, clean);
+  // a request with nothing kept has headers and bodies no one knows, which is not to have none
+  const lacking = [was, now].filter((x) => !x.d).map((x) => x.e.id ?? 0);
+  const isBody = (x: Differs) => SIDES.some((side) => side === x.in);
+  const places = lacking.length > 0 ? all.places.filter((x) => !isBody(x)) : all.places;
+  const bodies = lacking.length > 0 ? [] : all.bodies;
+  const headers =
+    lacking.length > 0
+      ? []
+      : SIDES.flatMap((side) => headersDiffer(was, now, side, clean, VALUE_CHARS));
+  const count = places.length + bodies.filter((b) => b.unlike).length + headers.length;
+  const none =
+    lacking.length > 0
+      ? 'address, status or query'
+      : bodies.length > 0
+        ? 'what was kept'
+        : 'address, status, query, headers or bodies';
+  const at = (x: Differs) => `${x.in === 'query' ? 'request.query' : x.in}${x.at}`;
+  const id = (e: NetworkEntry) => e.id ?? 0;
+  return [
+    `${id(was.e)} → ${id(now.e)}: ${count === 0 ? `no difference in ${none}` : `${count} differ`}`,
+    ...places
+      .slice(0, MAX_DIFFS)
+      .map((x) => `${at(x)}: ${shown(x.key, x.was, clean)} → ${shown(x.key, x.now, clean)}`),
+    ...(places.length > MAX_DIFFS ? [`${places.length - MAX_DIFFS} more differ`] : []),
+    ...bodies.map(bodyLine),
+    ...(lacking.length > 0
+      ? [`the headers and bodies of ${lacking.join(' and ')} were not kept, so none is compared`]
+      : []),
+    ...headers
+      .slice(0, MAX_DIFFS)
+      .map((h) => `${h.in} header ${h.at}: ${h.was ?? 'none'} → ${h.now ?? 'none'}`),
+    ...(headers.length > MAX_DIFFS ? [`${headers.length - MAX_DIFFS} more headers differ`] : []),
+  ];
+}
+
 /**
  * The same comparison in its parts, for a window to set out and name in its own language: a place that one of the two
- * lacks has no value there, which a JSON null is not. With it the headers that differ, which an agent's lines leave out.
+ * lacks has no value there, which a JSON null is not.
  */
 export function whatDiffers(was: Whole, now: Whole, clean: Clean) {
   const { places, bodies } = compared(was, now, clean);
@@ -182,6 +189,6 @@ export function whatDiffers(was: Whole, now: Whole, clean: Clean) {
         now: bytes(b.now, b.sizes[1]),
       })),
     unsure: bodies.filter((b) => !b.unlike).map((b) => b.side),
-    headers: SIDES.flatMap((side) => headersDiffer(was, now, side, clean)),
+    headers: SIDES.flatMap((side) => headersDiffer(was, now, side, clean, LISTED_CHARS)),
   };
 }
