@@ -20,13 +20,13 @@ import rulesTr from '../../assets/mac/network-rules.tr.webp';
 export const PICTURES = {
   request: {
     surface: 'window: network request with its actions open',
-    taken: '2026-12-18',
-    crop: 980,
+    taken: '2026-12-25',
+    crop: 1010,
     files: { en: requestEn, tr: requestTr },
   },
   rules: {
     surface: 'window: network rules',
-    taken: '2026-12-18',
+    taken: '2026-12-25',
     crop: 1336,
     files: { en: rulesEn, tr: rulesTr },
   },

@@ -17,12 +17,12 @@ export const en = {
   network: {
     title: 'The app’s network, a request at a time',
     text: 'Each request with its headers, its body and how its time was spent. One you choose can be opened in a window of its own, compared with another, copied as cURL, fetch or URLSession, answered with a mock, or sent again as it was or edited.',
-    shot: 'The Network window: four requests to example.test hosts, one chosen, its JSON body shown and its Actions menu open: Open in Window, Copy as cURL, Mock This Answer, Repeat, Pause Requests Like This and more.',
+    shot: 'The Network window: four requests to example.test hosts, one chosen, its JSON body shown and its Actions menu open: Copy Address, Copy as cURL, Show Only This Host, Repeat, Edit and Repeat, Mock This Answer, Pause Requests Like This and more.',
   },
   rules: {
     title: 'Rules that answer, fail, pause or slow',
     text: 'A rule takes requests by method, host, path and what else they must match, then answers with a status and a body, fails in a way you pick, sends them elsewhere or pauses them for you to edit. The same rules an agent sets, and the speed menu has the throttles an agent names.',
-    shot: 'The Network window’s Rules: a POST to pay.example.test answered 503, made by an agent, and a feed request taken offline, with the rule open in its editor.',
+    shot: 'The Network window’s Rules: a POST to pay.example.test answered 503 by a rule an agent made, open in its editor, and a rule that takes a feed request offline, turned off.',
   },
   selfTest:
     'From the app’s own self-test, drawn with fixture requests to example.test hosts: no real traffic.',
