@@ -21,6 +21,9 @@ NSString *MVNetworkKey(NSDictionary *entry, NSUInteger at);
 NSUInteger MVNetworkBad(NSArray<MVRow *> *rows);
 /// Whether a request failed: refused by its server or lost on its way, and not by a rule's doing.
 BOOL MVNetworkFailed(NSDictionary *entry);
+/// Whether a rule answered, failed, changed or sent it elsewhere, as its purple mark says; and whether one holds it now.
+BOOL MVNetworkByRule(NSDictionary *_Nullable entry);
+BOOL MVNetworkPaused(NSDictionary *_Nullable entry);
 /// The hue of a status that is more than a figure: what failed, what a rule answered, what waits for a person; none for
 /// the rest. And a method's ink, blue where it writes.
 NSColor *_Nullable MVNetworkStatusHue(NSDictionary *entry);
@@ -140,6 +143,9 @@ NSString *MVNetworkRuleSentence(NSDictionary *rule);
 - (void)showRow:(NSUInteger)at;
 - (NSPoint)pointOfRow:(NSUInteger)at;
 - (void)scrollToEnd;
+/// A request's host and its type, as its columns say them.
+- (NSString *)hostOf:(MVRow *)row;
+- (NSString *)typeOf:(MVRow *)row;
 /// What came back is of this content type, as its headers said once read.
 - (void)setType:(NSString *)type ofKey:(NSString *)key;
 @end

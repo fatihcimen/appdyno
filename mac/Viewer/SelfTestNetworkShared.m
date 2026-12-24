@@ -158,7 +158,7 @@ static void checkWhole(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSD
                            @"hosts": @{@"a.test": @[@1500, @9], @"b.test": @[@1500, @5]}};
   [pane show:capture(latest, @{@"total": @3000,
                                @"counts": counts})];
-  NSButton *failed = MVFindControl(pane.filter, @"networkFailed");
+  NSButton *failed = MVFindControl(pane, @"networkFailed");
   MVCheck(@"whole: what failed is counted over the whole capture, and the note says the list is the latest of it", [failed.accessibilityLabel hasSuffix:@", 14"] && [pane.note isEqual:@"Showing the latest 200 of 3,000 requests"], [NSString stringWithFormat:@"%@ | %@", failed.accessibilityLabel, pane.note]);
   [sent removeAllObjects];
   pane.filter.words = @"item/12";
@@ -207,41 +207,41 @@ static void checkWhole(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSD
   [pane show:capture(latest, @{@"total": @3000,
                                @"counts": counts})];
   looks(window, @"whole");
-  // a window as tall as a screen gives its room to the list, the note above it as high as its lines
+  // a window as tall as a screen gives its room to the list
   NSWindow *home = window.inspector.networkWindow;
   NSRect was = home.frame;
   [home setFrame:NSMakeRect(NSMinX(was), NSMinY(was), NSWidth(was), 1400) display:NO];
-  // the note come while the window is tall, as a capture grows past its latest
+  // the count come while the window is tall, as a capture grows past its latest
   [pane show:capture(latest, @{})];
   [home layoutIfNeeded];
   [pane show:capture(latest, @{@"total": @3000,
                                @"counts": counts})];
   [home layoutIfNeeded];
   NSView *note = [pane valueForKey:@"_note"], *split = [pane valueForKey:@"_split"];
-  MVCheck(@"whole: in a window as tall as a screen the list takes the room, the note above it as high as its lines", !note.hidden && NSHeight(note.frame) < 40 && NSHeight(split.frame) > 1100, [NSString stringWithFormat:@"note %.0f, list %.0f", NSHeight(note.frame), NSHeight(split.frame)]);
+  MVCheck(@"whole: in a window as tall as a screen the list takes the room, how many it shows said in the scope bar and no note under it", note.isHiddenOrHasHiddenAncestor && [pane.note isEqual:@"Showing the latest 200 of 3,000 requests"] && NSHeight(split.frame) > 1100, [NSString stringWithFormat:@"%@, list %.0f", pane.note, NSHeight(split.frame)]);
   [home setFrame:was display:NO];
 }
 
-/// The list by when each request began unless a person groups it by host, by the Group over it or the menu bar's
+/// The list by when each request began unless a person groups it by host, by the switch over it or the menu bar's
 /// Network menu, and back.
 static void checkByTime(MVWindow *window, MVNetworkPane *pane) {
   [pane show:capture(@[request(1, @"a.test", 200), request(2, @"b.test", 200), request(3, @"a.test", 200)], @{})];
-  MVSegments *group = [pane valueForKey:@"_group"];
+  NSButton *group = MVFindControl(pane, @"networkByHost");
   NSMenu *bar = MVMainMenu(nil);
   MVNetworkMenuJoin(bar, pane);
   NSMenu *network = [bar itemWithTitle:MVWord(@"Network")].submenu;
   NSMenuItem *byTime = [network itemWithTitle:MVWord(@"By Time")], *byHost = [network itemWithTitle:MVWord(@"By Host")];
   BOOL offered = [(id<NSMenuItemValidation>)pane validateMenuItem:byTime], inMore = [[[(NSMenu *)[pane valueForKey:@"_menu"] itemArray] valueForKey:@"identifier"] containsObject:@"networkByTime"];
-  MVCheck(@"time: the list stands by when each began, the oldest first and the newest last, as Group and the menu bar say, and More has it no more", [keys(pane) isEqual:@"1 2 3"] && group.chosen == 0 && MVStands(group, MVNetworkTop(pane)) && byTime.state == NSControlStateValueOn && offered && !inMore, keys(pane));
+  MVCheck(@"time: the list stands by when each began, the oldest first and the newest last, as the switch over it and the menu bar say, and More has it no more", [keys(pane) isEqual:@"1 2 3"] && group.state == NSControlStateValueOff && MVStands(group, pane) && byTime.state == NSControlStateValueOn && offered && !inMore, keys(pane));
   [window pokeClick:@"networkByHost"];
   MVPump(0.05);
   [(id<NSMenuItemValidation>)pane validateMenuItem:byHost];
-  MVCheck(@"time: Host in Group, clicked, lists each host's under its row, each host's as they began", [keys(pane) isEqual:@"1 3 2"] && group.chosen == 1 && byHost.state == NSControlStateValueOn, keys(pane));
+  MVCheck(@"time: the switch over the list, clicked, lists each host's under its row, each host's as they began", [keys(pane) isEqual:@"1 3 2"] && group.state == NSControlStateValueOn && byHost.state == NSControlStateValueOn, keys(pane));
   [pane show:capture(@[request(1, @"a.test", 200), request(2, @"b.test", 200), request(3, @"a.test", 200), request(4, @"b.test", 200)], @{})];
   MVCheck(@"time: what comes after takes its place under its host", [keys(pane) isEqual:@"1 3 2 4"], keys(pane));
   [NSApp sendAction:byTime.action to:byTime.target from:byTime];
   looks(window, @"by-time");
-  MVCheck(@"time: By Time in the menu bar puts them back as they began, what came after last, and Group with them", [keys(pane) isEqual:@"1 2 3 4"] && group.chosen == 0, keys(pane));
+  MVCheck(@"time: By Time in the menu bar puts them back as they began, what came after last, and the switch with them", [keys(pane) isEqual:@"1 2 3 4"] && group.state == NSControlStateValueOff, keys(pane));
   MVNetworkMenuLeave(bar);
 }
 

@@ -374,14 +374,8 @@ static NSWindow *sheetOf(NSDictionary *compare, MVCompareTable *table) {
 
 /// Compare stands over the list while two are chosen, off with why where a capture kept nothing to compare.
 - (void)sayCompare {
-  _compare.hidden = _list.selectedKeys.count != 2;
-  NSString *why = _compare.hidden ? nil : [self whyOff:kSheet on:nil];
-  _compare.enabled = !why;
-  _compare.toolTip = MVWord(why ?: @"Shows what differs between the two chosen requests");
-}
-
-- (void)compareChosen:(id)sender {
-  [self act:kSheet on:nil];
+  BOOL two = _list.selectedKeys.count == 2;
+  [_scope compares:two whyOff:two ? [self whyOff:kSheet on:nil] : nil];
 }
 
 /// The two chosen, the earlier as what was and the later as what is, as an agent asks `read id=<later> diff=<earlier>`.

@@ -202,7 +202,7 @@ static void checkBar(void) {
     MVPump(0.1);
     BOOL stops = go.quiet;
     if ([look isEqual:NSAppearanceNameAqua]) MVCheck(@"ink: Start has the gradient, and Stop, once a capture runs, is a plain button", starts && stops, [NSString stringWithFormat:@"start %d stop %d", starts, stops]);
-    double failed = reads(MVFindControl(fresh.filter, @"networkFailed")), speed = reads([fresh valueForKey:@"_throttle"]);
+    double failed = reads(MVFindControl(fresh, @"networkFailed")), speed = reads([fresh valueForKey:@"_throttle"]);
     MVCheck([NSString stringWithFormat:@"ink: Failed and the network's speed read at 4.5:1 or more with the window behind others, %@", MVIsDark(fresh.home.appearance) ? @"dark" : @"light"], !fresh.home.isKeyWindow && failed >= 4.5 && speed >= 4.5, [NSString stringWithFormat:@"Failed %.2f, 3G %.2f", failed, speed]);
     [fresh leaveHome];
   }

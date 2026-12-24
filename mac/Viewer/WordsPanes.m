@@ -129,6 +129,8 @@ const MVWordRow MVWordTablePanes[] = {
     {"Listening", "Dinleniyor"},
     {"Make a request in the app, and it shows here.", "Uygulamada bir istek yapın; burada görünür."},
     {"No matching requests.", "Eşleşen istek yok."},
+    {"Latest %@ of %@ requests", "Son %1$@ / %2$@ istek"},
+    {"Of the latest %@ requests", "Son %@ istekten"},
     {"Showing the latest %@ of %@ requests", "%2$@ isteğin son %1$@ tanesi gösteriliyor"},
     {"Way to capture", "Yakalama yolu"},
     {"Requests show here while a capture runs.", "Yakalama sürerken istekler burada görünür."},

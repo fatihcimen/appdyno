@@ -1,5 +1,5 @@
 // The Network pane's own parts, for the files it is written in: what it holds, and what one file asks of another.
-#import "Network.h"
+#import "NetworkScope.h"
 #import "Place.h"
 #import "Window.h"
 
@@ -65,10 +65,9 @@ static NSString *const kHarOnly = @"HAR files are read-only. You can copy addres
   NSTextField *_state, *_note, *_cardTitle, *_cardWords;
   NSPopUpButton *_way, *_throttle;
   MVSegments *_sections;
-  /// The list as each began, or under a row for each host: over the list at its end, with its name, beside its note.
-  MVSegments *_group;
-  NSView *_grouping, *_listHead;
-  NSButton *_compare;
+  /// What stands over the list: which requests, how many and in which order; and under it what more there is to say of it.
+  MVNetworkScope *_scope;
+  NSView *_listHead;
   /// The rows of two compared, whose sheet is laid out and comes down in the passes after.
   NSView *_comparing;
   NSLayoutConstraint *_captureWide, *_filterWide;
@@ -162,6 +161,8 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 @interface MVNetworkPane (Shows)
 - (void)showTold;
 - (void)listRows;
+/// How many stand in the list, where that is not all there are.
+- (nullable NSString *)listSays:(NSUInteger)shown;
 - (void)sifted;
 - (void)showDetail:(nullable NSString *)key;
 /// The request chosen's card, made as the first is chosen.
@@ -239,8 +240,7 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 /// Two requests chosen, compared by the parent as an agent's `diff=` compares them, and the difference in a sheet.
 @interface MVNetworkPane (Compare)
 - (void)compareChosen;
-- (void)compareChosen:(id)sender;
-/// Compare over the list, there while two are chosen.
+/// Compare in the scope bar, there while two are chosen.
 - (void)sayCompare;
 - (void)showCompare:(NSDictionary *)compare;
 @end

@@ -92,7 +92,7 @@ void MVCheckNetworkRows(MVWindow *window, MVNetworkPane *pane) {
   pane.filter.words = @"";
   NSArray<NSString *> *offered = [list.rowActions(rows[3]) valueForKey:@"name"];
   // all that acts on it now, as its card's Actions and its menu have them: two are compared, and one is chosen here
-  NSArray<NSString *> *deeds = @[MVWord(@"Copy Address"), MVWord(@"Copy as cURL"), MVWord(@"Copy as fetch"), MVWord(@"Copy as URLSession"), MVWord(@"Show Only This Host"), MVWord(@"Repeat"), MVWord(@"Edit and Repeat"), MVWord(@"Mock This Answer"), MVWord(@"Pause Requests Like This"), MVWord(@"Pause Answers Like This"), MVWord(@"Open in Window")];
+  NSArray<NSString *> *deeds = @[MVWord(@"Copy Address"), MVWord(@"Copy as cURL"), MVWord(@"Copy as fetch"), MVWord(@"Copy as URLSession"), MVWord(@"Show Only This Host"), MVWord(@"Hide This Host"), MVWord(@"Repeat"), MVWord(@"Edit and Repeat"), MVWord(@"Mock This Answer"), MVWord(@"Pause Requests Like This"), MVWord(@"Pause Answers Like This"), MVWord(@"Open in Window")];
   MVCheck(@"rows: what is done to a request is offered on its row, to a screen reader as in its menu", [offered isEqual:deeds] && list.rowMenu.delegate == (id)pane, [offered componentsJoinedByString:@"|"]);
   [list.rowActions(rows[3])[[deeds indexOfObject:MVWord(@"Copy Address")]] handler]();
   MVCheck(@"rows: Copy Address copies the request's address", [[MVPlaceBoard() stringForType:NSPasteboardTypeString] isEqual:@"https://pay.test/v1/pay"], [MVPlaceBoard() stringForType:NSPasteboardTypeString]);

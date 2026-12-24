@@ -27,6 +27,7 @@ static const MVDeedRow kDeeds[] = {
     {"networkUrlSession", "Copy as URLSession", 0, 0, NULL},
     {NULL, NULL, 0, 0, NULL},
     {"networkOnlyHost", "Show Only This Host", 0, 0, "line.3.horizontal.decrease.circle"},
+    {"networkHideHost", "Hide This Host", 0, 0, NULL},
     {NULL, NULL, 0, 0, NULL},
     {"networkRepeat", "Repeat", '\r', kCmd, "arrow.clockwise"},
     {"networkEditRepeat", "Edit and Repeat", '\r', kCmd | kOpt, NULL},

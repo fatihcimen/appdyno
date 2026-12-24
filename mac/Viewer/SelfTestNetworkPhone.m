@@ -122,10 +122,9 @@ void MVCheckNetworkPhone(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
   NSView *split = [pane valueForKey:@"_split"];
   NSRect box = [drawn convertRect:drawn.bounds toView:nil], under = [split convertRect:split.bounds toView:nil];
   MVCheck(@"phone: while a capture runs it stands over the list, as far in from its edges on each side", MVStands(split, pane) && NSMinX(box) - NSMinX(under) > 0 && fabs(NSMinX(box) - NSMinX(under) - (NSMaxX(under) - NSMaxX(box))) < 0.5 && NSWidth(under) - NSWidth(box) < 40, [NSString stringWithFormat:@"%@ over %@", NSStringFromRect([drawn convertRect:drawn.bounds toView:nil]), NSStringFromRect([split convertRect:split.bounds toView:nil])]);
-  NSView *group = [pane valueForKey:@"_listHead"];
+  NSView *group = [pane valueForKey:@"_scope"];
   NSRect cardAt = [drawn convertRect:drawn.bounds toView:nil], groupAt = [group convertRect:group.bounds toView:nil], listAt = [split convertRect:split.bounds toView:nil];
-  CGFloat gap = [(NSStackView *)[pane valueForKey:@"_column"] spacing];
-  MVCheck(@"phone: while a capture runs its card stands over Group, and Group's foot meets the list's top", MVStands(group, pane) && NSMinY(cardAt) > NSMaxY(groupAt) && fabs(NSMinY(groupAt) - NSMaxY(listAt) - gap) < 0.5, [NSString stringWithFormat:@"card %@, Group %@, list %@", NSStringFromRect(cardAt), NSStringFromRect(groupAt), NSStringFromRect(listAt)]);
+  MVCheck(@"phone: while a capture runs its card stands over the scope bar, whose foot meets the list's top", MVStands(group, pane) && NSMinY(cardAt) > NSMaxY(groupAt) && fabs(NSMinY(groupAt) - NSMaxY(listAt)) < 0.5, [NSString stringWithFormat:@"card %@, scope bar %@, list %@", NSStringFromRect(cardAt), NSStringFromRect(groupAt), NSStringFromRect(listAt)]);
   MVLook(window, @"phone-capturing");
   [pane show:@{@"op": @"network",
                @"capturing": @NO,

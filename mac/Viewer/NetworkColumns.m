@@ -29,6 +29,8 @@ enum { kColumnCount = sizeof kColumns / sizeof kColumns[0] };
 
 /// How much of the ink every other row's ground has, and a host's heading's.
 static const double kStripeAlpha = 0.04, kBandAlpha = 0.08;
+/// The columns' names: their size, and how high the row they stand in is.
+static const double kNameSize = 11, kNamesHigh = 26;
 /// What a status's chip has beside its words, on both sides.
 static const double kChipSides = 10;
 
@@ -291,8 +293,19 @@ void MVNetworkAddColumns(NSTableView *table) {
   MVNetworkSizeColumns(table, MVPaneTextScale());
 }
 
+/// The columns' names over the rows: small, medium and quiet, in a row of their own a little higher than a request's.
+static void sizeNames(NSTableView *table) {
+  NSFont *font = MVPaneFont(kNameSize, NSFontWeightMedium);
+  for (NSTableColumn *column in table.tableColumns) column.headerCell.font = font;
+  NSRect names = table.headerView.frame;
+  names.size.height = round(kNamesHigh * MVPaneTextScale());
+  table.headerView.frame = names;
+  [table.enclosingScrollView tile];
+}
+
 void MVNetworkSizeColumns(NSTableView *table, double grown) {
   double scale = MVPaneTextScale();
+  sizeNames(table);
   for (NSUInteger i = 0; i < kColumnCount; i++) {
     NSString *key = @(kColumns[i].key);
     NSTableColumn *column = [table tableColumnWithIdentifier:key];

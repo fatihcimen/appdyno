@@ -115,7 +115,7 @@ static void pressEscape(NSWindow *window) {
 
 void MVCheckNetworkCompare(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
   MVNetworkTable *list = [pane valueForKey:@"_list"];
-  NSButton *button = [pane valueForKey:@"_compare"];
+  NSButton *button = (NSButton *)MVViewNamed(pane, @"networkCompareChosen");
   [pane show:MVNetworkProbing(@[compared()[@"was"], compared()[@"now"]])];
   [list selectKey:@"8"];
   BOOL one = button.hiddenOrHasHiddenAncestor;
