@@ -861,7 +861,7 @@ While a system alert stands over the app, an input that would not land on it is 
 
 ### Starting a capture
 
-A start by the probe, a trace or `dart` without `bodies` says that they are not kept. `start` with `bodies` keeps each request's headers and text bodies, to 64 kB each and 20 MB a capture, in the capture's own folder under the state folder, for this user alone; they are deleted at `stop` and at the session's end. A picture that came whole within 64 kB is kept too, for the Mac app's Network pane to draw, to 20 MB of pictures a capture apart from its text bodies: an agent gets its type, in its `Content-Type`, and its size, never its pixels, which would cost an answer far more than the line that tells what it is, and `via: dart` keeps none.
+A `start` by the probe, a trace or `dart` without `bodies` says that they are not kept. `start` with `bodies` keeps each request's headers and text bodies, to 64 kB each and 20 MB a capture, in the capture's own folder under the state folder, for this user alone; they are deleted at `stop` and at the session's end. A picture that came whole within 64 kB is kept too, for the Mac app's Network pane to draw, to 20 MB of pictures a capture apart from its text bodies: an agent gets its type, in its `Content-Type`, and its size, never its pixels, which would cost an answer far more than the line that tells what it is, and `via: dart` keeps none.
 
 ### Reading requests
 
