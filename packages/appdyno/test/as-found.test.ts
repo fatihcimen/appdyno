@@ -85,6 +85,12 @@ describe('what a device suite left of its device', () => {
   it('is nothing where the device stands the same in other words', () => {
     expect(changed(state(), state({ http_proxy: ':0' }))).toEqual([]);
     expect(changed(state(), state({ accessibility_enabled: '0' }))).toEqual([]);
+    // with no service on, the system says 1 for as long as an agent's own reading is connected
+    expect(changed(state(), state({ accessibility_enabled: '1' }))).toEqual([]);
+    const service = { enabled_accessibility_services: 'a.reader/.Service' };
+    expect(changed(state(service), state({ ...service, accessibility_enabled: '1' }))).toHaveLength(
+      1,
+    );
     // by the sensor the system writes the rotation the screen shows: only a locked one is anyone's
     const turns = { accelerometer_rotation: '1' };
     expect(changed(state(turns), state({ ...turns, user_rotation: '1' }))).toEqual([]);
