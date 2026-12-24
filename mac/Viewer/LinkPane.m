@@ -36,7 +36,6 @@ static const double kBetween = 10;
     // a cold start: the app ends first, so that the link starts it
     _fresh = [NSButton checkboxWithTitle:MVWord(@"Start the app fresh for it") target:nil action:nil];
     _fresh.identifier = @"linkFresh";
-    // the least a pointer is sure to land on, as the Apps pane's
     [_fresh.heightAnchor constraintGreaterThanOrEqualToConstant:20].active = YES;
     _open = MVPlacePrimary(@"Open", @"openLinkGo", self, @selector(open:));
     _open.accessibilityLabel = MVControlTitle(@"openLink");

@@ -93,6 +93,9 @@ NSView *MVAppPlate(NSTextField *field, NSString *name, id target, SEL list) {
   chevron.bordered = NO;
   chevron.identifier = name;
   chevron.accessibilityLabel = MVWord(@"Choose an app");
+  // the symbol alone is 13 by 8 points, less than a pointer is sure to land on
+  [chevron.widthAnchor constraintGreaterThanOrEqualToConstant:20].active = YES;
+  [chevron.heightAnchor constraintGreaterThanOrEqualToConstant:20].active = YES;
   return MVFieldPlate(field, chevron);
 }
 
