@@ -225,6 +225,8 @@ describe.skipIf(!EMULATOR)('a prompt on an emulator', () => {
   }, 120_000);
   afterAll(() => {
     if (ours) adb('locksettings', 'clear', '--old', PIN);
+    // the pages the last cases open
+    adb('am', 'force-stop', 'com.android.settings');
     o.ctx.close();
   });
 
