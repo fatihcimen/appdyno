@@ -144,7 +144,7 @@ describe('a check of a request', () => {
     expect(hidden.message).not.toContain('hunter2');
     at.probe.details = {};
     expect((await miss({ has: 'response: ok=true' })).message).toMatch(
-      /its response body was not kept, or is no text$/,
+      /\(id 1\): its headers and bodies were not kept$/,
     );
     at.probe.entries = [{ ...PUT, inFlight: true }];
     expect((await miss({})).message).toMatch(

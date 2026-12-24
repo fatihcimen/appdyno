@@ -116,3 +116,131 @@ describe('a check that waits', () => {
     expect(asked).toEqual([0, 1]);
   });
 });
+
+describe('a check of a body kept only in part', () => {
+  const headers = (type = 'application/json') => ({
+    requestHeaders: { 'Content-Type': type },
+    responseHeaders: { 'Content-Type': type },
+  });
+  const entry: NetworkEntry = {
+    id: 1,
+    method: 'POST',
+    url: 'https://api.test/v1/pay',
+    status: 201,
+    ms: 10,
+  };
+  const check = (
+    detail: NetworkDetail | undefined,
+    many: { absent?: boolean; count?: number },
+    has = 'attempt=3',
+    of: Partial<NetworkEntry> = {},
+  ) =>
+    checkedIn(
+      {
+        read: () => Promise.resolve([{ ...entry, ...of }]),
+        detail: () => Promise.resolve(detail),
+        source: 'probe',
+      },
+      { contains: '/v1/pay', has, timeoutMs: 1 },
+      many,
+      told,
+    );
+  const whole = JSON.stringify({ pad: 'x'.repeat(66_000), attempt: 3 });
+  const cut = { ...headers(), requestBody: whole.slice(0, 65_536), requestBodySize: 66_022 };
+
+  it('fails, as the rest may hold what must not be there', async () => {
+    await expect(check({ ...cut, requestBody: whole }, { absent: true })).rejects.toThrow(
+      /^1 request .* came, where none may/,
+    );
+    await expect(check(cut, { absent: true })).rejects.toMatchObject({
+      code: 'CHECK_FAILED',
+      message:
+        "1 request /v1/pay could not be looked in whole, and may have attempt=3: POST api.test/v1/pay 201 (id 1): the first 65536 B of its request body's 66022 were kept",
+      hint: 'contains, method, status or after leaves such requests out; a body is kept to 64 kB',
+    });
+    await expect(check(cut, { count: 0 })).rejects.toThrow(/could not be looked in whole/);
+    await expect(check(cut, { count: 1 })).rejects.toThrow(/could not be looked in whole/);
+  });
+
+  it.each([
+    [
+      'is no text',
+      { ...headers('application/zip'), requestBodySize: 900 },
+      'attempt=3',
+      /its request body \(900 B\) was not kept, or is no text$/,
+    ],
+    [
+      'came after the capture was full',
+      { ...headers(), requestBodySize: 40 },
+      'attempt=3',
+      /its request body \(40 B\) was not kept/,
+    ],
+    [
+      'is of an answer',
+      { ...headers('application/pdf'), responseBodySize: 900 },
+      'response: attempt=3',
+      /its response body \(900 B\) was not kept/,
+    ],
+    [
+      'was sent compressed',
+      {
+        ...headers(),
+        requestHeaders: { 'content-type': 'application/json', 'content-encoding': 'gzip' },
+        requestBody: '\u001f�',
+        requestBodySize: 2,
+      },
+      'attempt=3',
+      /its request body was sent as gzip$/,
+    ],
+    [
+      'is of a request with nothing kept',
+      undefined,
+      'attempt=3',
+      /its headers and bodies were not kept$/,
+    ],
+  ])('fails for a body that %s', async (_, detail, has, why) => {
+    await expect(check(detail, { absent: true }, has)).rejects.toThrow(why);
+  });
+
+  it('fails for a socket some of whose messages were not kept, or are no text', async () => {
+    const at = '2026-01-01T00:00:01.000Z';
+    const said = { at, dir: 'out' as const, type: 'text' as const, bytes: 2, text: 'hi' };
+    const socket = (inside: number) => ({ kind: 'ws' as const, messages: { in: 0, out: inside } });
+    const of = (messages: NetworkDetail['messages']) => ({ ...headers(), messages });
+    await expect(check(of([said]), { absent: true }, 'x', socket(3))).rejects.toThrow(
+      /1 of its 3 messages were kept$/,
+    );
+    await expect(
+      check(
+        of([said, { at, dir: 'in', type: 'binary', bytes: 9 }]),
+        { absent: true },
+        'x',
+        socket(2),
+      ),
+    ).rejects.toThrow(/1 of its 2 messages is no text$/);
+    await expect(check(of([said]), { absent: true }, 'x', socket(1))).resolves.toBeDefined();
+  });
+
+  it('passes for a body kept whole, one that was empty, and a picture', async () => {
+    for (const d of [
+      { ...headers(), requestBody: '{"attempt":2}', requestBodySize: 13 },
+      { ...headers(), requestBodySize: 0 },
+      { ...headers('image/png'), requestBodySize: 90_000 },
+    ])
+      await expect(check(d, { absent: true })).resolves.toBeDefined();
+  });
+
+  it('says of a miss that what was kept lacks it, not the body', async () => {
+    await expect(check(cut, {})).rejects.toThrow(
+      /the first 65536 B of its request body's 66022 were kept, with no attempt=3$/,
+    );
+  });
+
+  it('is said of a search too, which cannot tell that such a request lacks it', async () => {
+    const detail = () => Promise.resolve(cut);
+    const { read } = await searched({ entries: [entry] }, detail, {}, 'attempt=3');
+    expect(read.note).toBe(
+      '1 of the 1 looked in was kept only in part or not at all, and may have it: id 1',
+    );
+  });
+});

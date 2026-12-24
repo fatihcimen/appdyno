@@ -2,6 +2,7 @@ import { pause, type NetworkAnswer, type NetworkDetail, type NetworkEntry } from
 import { bodyHas, bodyMatch, jsonOf, valueAt, valueText } from '@appdyno/flows';
 import { fits, line, type Filter, type networkAnswers } from './network-answer.js';
 import { textsOf } from './network-messages.js';
+import { lacking } from './network-kept.js';
 import { captures, readCapture, wayOf, type Capture } from './network-capture.js';
 import { shortLine } from './network-watch.js';
 import type { Session } from './session.js';
@@ -49,7 +50,8 @@ const MAX_SEARCHED = 200;
 /**
  * A read narrowed to the requests whose body or messages hold `has`, as a check reads it: the request's body, or the
  * answer's after `response:`. A body is in no line of the list, so each request that fits what else is asked is read
- * for it, the latest of them to a bound that the answer's note says where it cut.
+ * for it, the latest of them to a bound that the answer's note says where it cut; and it says which it could look in
+ * only in part.
  */
 export async function searched<A extends Filter>(
   read: NetworkAnswer,
@@ -67,17 +69,24 @@ export async function searched<A extends Filter>(
   const ids = looked.flatMap((e) => (e.id === undefined ? [] : [e.id]));
   const got = await detail.many?.(ids);
   const among = new Set<number>();
+  const partly: number[] = [];
   // one after another, where the way reads each by itself
   for (const e of looked) {
     const id = e.id ?? 0;
     const d = got ? got.get(id) : await detail(id);
     if (textsOf(e, d, bodyOf(d, side)).some((t) => bodyHas(t, match))) among.add(id);
+    else if (lacking(e, d, side)) partly.push(id);
   }
   const cut =
     fit.length > looked.length
       ? `has looked in the latest ${looked.length} of ${fit.length} requests: contains, method, status or after narrows them`
       : undefined;
-  const note = [read.note, cut].filter(Boolean).join('; ');
+  const some = partly.slice(-MOST_NAMED).join(', ');
+  const unsure =
+    partly.length > 0
+      ? `${partly.length} of the ${looked.length} looked in ${partly.length === 1 ? 'was' : 'were'} kept only in part or not at all, and may have it: id ${some}${partly.length > MOST_NAMED ? ' the latest' : ''}`
+      : undefined;
+  const note = [read.note, cut, unsure].filter(Boolean).join('; ');
   return { read: { ...read, ...(note && { note }) }, asked: { ...asked, among } };
 }
 
@@ -108,8 +117,9 @@ const readHint = (w: Wanted) =>
 
 /**
  * Looks at the capture until `enough` requests fit all a check asks, or its time has passed, and gives the last look:
- * the requests past `after`, and those that fit, `enough` at the most. What has ended has its body read once; a socket
- * or a stream is looked in while it is open, as its messages come then.
+ * the requests past `after`, those that fit, `enough` at the most, and those that may, each with why it cannot be told
+ * (`lacking`). What has ended has its body read once; a socket or a stream is looked in while it is open, as its
+ * messages come then.
  */
 async function lookFor(
   read: () => Promise<NetworkEntry[]>,
@@ -120,13 +130,14 @@ async function lookFor(
   const body = w.has === undefined ? undefined : sideOf(w.has, 'request');
   const match = body && bodyMatch(body.rest);
   const ended = new Map<number, NetworkDetail | undefined>();
-  const holds = async (e: NetworkEntry) => {
+  const holds = async (e: NetworkEntry): Promise<boolean | string> => {
     if (!body || !match) return true;
     const d =
       e.id === undefined ? undefined : ended.has(e.id) ? ended.get(e.id) : await detail(e.id);
     // what has ended is kept as it is now, where the way reads one at a time too
     if (e.id !== undefined && !e.inFlight) ended.set(e.id, d);
-    return textsOf(e, d, bodyOf(d, body.side)).some((t) => bodyHas(t, match));
+    const has = textsOf(e, d, bodyOf(d, body.side)).some((t) => bodyHas(t, match));
+    return has || (lacking(e, d, body.side) ?? false);
   };
   const end = Date.now() + (w.file === undefined ? (w.timeoutMs ?? CHECK_WAIT_MS) : 0);
   for (;;) {
@@ -140,8 +151,14 @@ async function lookFor(
     const got = body && match && unread.length > 0 ? await detail.many?.(unread) : undefined;
     for (const id of got ? unread : []) ended.set(id, got?.get(id));
     const fit: NetworkEntry[] = [];
-    for (const e of looked) if (fit.length < enough && (await holds(e))) fit.push(e);
-    if (fit.length >= enough || Date.now() >= end) return { scoped, fit };
+    const unsure: { e: NetworkEntry; why: string }[] = [];
+    for (const e of looked) {
+      if (fit.length >= enough) break;
+      const held = await holds(e);
+      if (held === true) fit.push(e);
+      else if (held) unsure.push({ e, why: held });
+    }
+    if (fit.length >= enough || Date.now() >= end) return { scoped, fit, unsure };
     await pause(Math.min(POLL_MS, Math.max(1, end - Date.now())));
   }
 }
@@ -194,14 +211,18 @@ async function missed(
         : `none of its ${said.length} messages kept has ${clean(body.rest)}`,
     );
   } else if (differs.length === 0 && body && match) {
-    const text = bodyOf(near.id === undefined ? undefined : await detail(near.id), body.side);
+    const d = near.id === undefined ? undefined : await detail(near.id);
+    const part = lacking(near, d, body.side);
+    const text = bodyOf(d, body.side);
     const json = match.path ? jsonOf(text) : undefined;
     const found = json && match.path ? valueAt(json.value, match.path) : undefined;
     differs.push(
       text === undefined
-        ? `its ${body.side} body was not kept, or is no text`
+        ? (part ?? `its ${body.side} body was not kept, or is no text`)
         : found === undefined
-          ? `its ${body.side} body has no ${clean(body.rest)}`
+          ? part
+            ? `${part}, with no ${clean(body.rest)}`
+            : `its ${body.side} body has no ${clean(body.rest)}`
           : `its ${body.side} body has ${clean(keyed(match.path?.at(-1), found)).slice(0, 200)}`,
     );
   }
@@ -215,7 +236,8 @@ async function missed(
 /**
  * Waits out the whole of the check's time, as one more may come until its end, and gives the `n` requests that fit.
  * Refused at once where more than `n` fit, and at the end where fewer did, or where one that fits by its address and
- * method has not ended: a check that passes on what did not come never passes on a request still under way.
+ * method has not ended, or was kept only in part: a check that passes on what did not come never passes on a request
+ * still under way, nor on one it could not look in whole.
  */
 async function awaitCount(
   read: () => Promise<NetworkEntry[]>,
@@ -226,7 +248,7 @@ async function awaitCount(
 ): Promise<NetworkEntry[]> {
   // one too many is enough of a capture that goes on; a file is there whole, and so is its count
   const enough = w.file === undefined ? n + 1 : Infinity;
-  const { scoped, fit } = await lookFor(read, detail, w, enough);
+  const { scoped, fit, unsure } = await lookFor(read, detail, w, enough);
   const asked = askedOf(w, clean);
   const some = (k: number) => `${k} request${k === 1 ? '' : 's'}`;
   if (fit.length > n)
@@ -250,6 +272,12 @@ async function awaitCount(
       `${some(open.length)}${askedOf({ contains: w.contains, method: w.method }, clean)} had not ended in ${within(w)}, and may yet fit: ${named(open, clean)}`,
       'CHECK_FAILED',
       'a longer timeoutMs waits for it to end',
+    );
+  if (unsure.length > 0)
+    throw new ToolError(
+      `${some(unsure.length)}${askedOf({ ...w, has: undefined }, clean)} could not be looked in whole, and may have ${clean(w.has ?? '')}: ${named([unsure[0]?.e ?? {}], clean)}: ${unsure[0]?.why ?? ''}${unsure.length > 1 ? `; and ${unsure.length - 1} more` : ''}`,
+      'CHECK_FAILED',
+      'contains, method, status or after leaves such requests out; a body is kept to 64 kB',
     );
   if (fit.length === n) return fit;
   if (fit.length === 0) return missed(scoped, detail, w, clean);
