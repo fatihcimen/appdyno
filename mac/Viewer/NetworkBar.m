@@ -1,6 +1,6 @@
 // The Network window's own items in the menu bar, while it or a request's own window is key: a Network menu of what can
-// be done to a request, made from the list its card's Actions and a row's menu are made from; and in File, Save HAR…,
-// while File's Open… takes a HAR file into this window. They are joined to whatever menu bar the app has as the window becomes key, and leave it as it resigns, so
+// be done to a request, made from the list its card's Actions and a row's menu are made from; in Edit, the find in what
+// its card shows; and in File, Save HAR…, while File's Open… takes a HAR file into this window. They are joined to whatever menu bar the app has as the window becomes key, and leave it as it resigns, so
 // that the bar of every other window stays as it is made.
 #import "NetworkCard.h"
 #import "NetworkPane.h"
@@ -8,7 +8,7 @@
 #import "Words.h"
 
 // File's own is Save HAR…, by the name the pane takes it by
-static NSString *const kMenu = @"networkMenuBar", *const kFileLine = @"networkFileLine", *const kSave = @"networkSave";
+static NSString *const kMenu = @"networkMenuBar", *const kFileLine = @"networkFileLine", *const kSave = @"networkSave", *const kFind = @"networkFindIn";
 
 /// Menu items, each by its name, words, symbol and the words under the pointer, sending `menuChosen:`.
 static NSArray<NSMenuItem *> *itemsOf(NSArray<NSArray<NSString *> *> *all, id target) {
@@ -25,7 +25,42 @@ static NSArray<NSMenuItem *> *itemsOf(NSArray<NSArray<NSString *> *> *all, id ta
 }
 
 NSArray<NSMenuItem *> *MVNetworkMoreItems(id target) {
-  return itemsOf(@[@[@"networkClear", @"Clear List", @"trash", @"Empties this list only: the capture keeps its requests for AI clients"], @[@"networkReal", @"Show Real Values", @"eye", @"Shows headers, cookies and bodies unhidden here; AI clients get them hidden"]], target);
+  NSArray<NSMenuItem *> *items = itemsOf(@[@[@"networkClear", @"Clear List", @"trash", @"Empties this list only: the capture keeps its requests for AI clients"], @[@"networkReal", @"Show Real Values", @"eye", @"Shows headers, cookies and bodies unhidden here; AI clients get them hidden"]], target);
+  items.firstObject.keyEquivalent = @"k";
+  return items;
+}
+
+/// The rules in place of the requests, and back: its words say which is next, as the pane reads them.
+static NSMenuItem *rulesItem(id target) {
+  NSMenuItem *item = itemsOf(@[@[@"networkRules", @"Show Rules", @"list.bullet.indent", @""]], target).firstObject;
+  item.keyEquivalent = @"l";
+  item.keyEquivalentModifierMask = NSEventModifierFlagCommand | NSEventModifierFlagOption;
+  return item;
+}
+
+/// The key Repeat had up to 1.6.1, taken for one release more and shown to no one.
+static NSMenuItem *oldRepeat(id target) {
+  NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:MVWord(@"Repeat") action:@selector(deedChosen:) keyEquivalent:@"r"];
+  item.keyEquivalentModifierMask = NSEventModifierFlagCommand | NSEventModifierFlagControl;
+  item.identifier = @"networkRepeat";
+  item.target = target;
+  item.hidden = YES;
+  item.allowsKeyEquivalentWhenHidden = YES;
+  return item;
+}
+
+/// Edit's find in what the card shows, under the window's own Find, by the keys every Mac app has for it.
+static void joinFind(NSMenu *edit, id target) {
+  NSInteger at = [edit indexOfItemWithRepresentedObject:@"find"];
+  if (!edit || at < 0) return;
+  NSArray *rows = @[@[@"Find in Body", @"f", @(NSEventModifierFlagShift), @(NSTextFinderActionShowFindInterface)], @[@"Find Next", @"g", @0, @(NSTextFinderActionNextMatch)], @[@"Find Previous", @"g", @(NSEventModifierFlagShift), @(NSTextFinderActionPreviousMatch)]];
+  for (NSArray *row in rows) {
+    NSMenuItem *item = [edit insertItemWithTitle:MVWord(row[0]) action:@selector(findChosen:) keyEquivalent:row[1] atIndex:++at];
+    item.keyEquivalentModifierMask = NSEventModifierFlagCommand | [row[2] unsignedIntegerValue];
+    item.identifier = kFind;
+    item.tag = [row[3] integerValue];
+    item.target = target;
+  }
 }
 
 NSArray<NSMenuItem *> *MVNetworkGroupItems(id target) {
@@ -33,8 +68,8 @@ NSArray<NSMenuItem *> *MVNetworkGroupItems(id target) {
 }
 
 void MVNetworkMenuLeave(NSMenu *bar) {
-  NSArray<NSString *> *ours = @[kMenu, kFileLine, kSave];
-  for (NSMenu *menu in @[bar, [bar itemWithTitle:MVWord(@"File")].submenu ?: [NSMenu new]])
+  NSArray<NSString *> *ours = @[kMenu, kFileLine, kSave, kFind];
+  for (NSMenu *menu in @[bar, [bar itemWithTitle:MVWord(@"File")].submenu ?: [NSMenu new], [bar itemWithTitle:MVWord(@"Edit")].submenu ?: [NSMenu new]])
     for (NSMenuItem *item in menu.itemArray.reverseObjectEnumerator)
       if ([ours containsObject:item.identifier ?: @""]) [menu removeItem:item];
 }
@@ -44,12 +79,15 @@ void MVNetworkMenuJoin(NSMenu *bar, id target) {
   NSMenuItem *network = [[NSMenuItem alloc] initWithTitle:MVWord(@"Network") action:NULL keyEquivalent:@""];
   network.identifier = kMenu;
   network.submenu = MVNetworkDeedsMenu(MVWord(@"Network"), target, @selector(deedChosen:));
-  // then More's, for the whole capture, the list's order as Group sets it, and a JSON body's tree's copies, for its row
-  // chosen while it has the keyboard
-  for (NSArray<NSMenuItem *> *group in @[MVNetworkMoreItems(target), MVNetworkGroupItems(target), MVJsonTreeItems(nil)]) {
+  // then More's, for the whole capture, what the list's place shows and in which order, and a JSON body's tree's
+  // copies, for its row chosen while it has the keyboard
+  NSArray<NSMenuItem *> *shows = [@[rulesItem(target)] arrayByAddingObjectsFromArray:MVNetworkGroupItems(target)];
+  for (NSArray<NSMenuItem *> *group in @[MVNetworkMoreItems(target), shows, MVJsonTreeItems(nil)]) {
     [network.submenu addItem:NSMenuItem.separatorItem];
     for (NSMenuItem *item in group) [network.submenu addItem:item];
   }
+  [network.submenu addItem:oldRepeat(target)];
+  joinFind([bar itemWithTitle:MVWord(@"Edit")].submenu, target);
   // before Window, as an app's own menus stand
   NSInteger window = [bar indexOfItemWithTitle:MVWord(@"Window")];
   [bar insertItem:network atIndex:window >= 0 ? window : bar.numberOfItems];

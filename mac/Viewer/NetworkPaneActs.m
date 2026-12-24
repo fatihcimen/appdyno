@@ -61,6 +61,11 @@ static NSString *const kBodiesKept = @"networkBodies";
   NSString *name = item.identifier;
   // a row's menu acts on the row it opened on; the menu bar's on the request chosen
   if ([MVNetworkDeedNames() containsObject:name]) return MVNetworkDeedValid(item, [self whyOff:name on:item.menu == _list.rowMenu ? _menuKey : _list.selected.key], _real);
+  if ([name isEqual:@"networkRules"]) {
+    item.title = MVWord(_onRules ? @"Show Requests" : @"Show Rules");
+    return !_sections.hidden;
+  }
+  if (item.action == @selector(findChosen:)) return [_detailView finds:item.tag];
   BOOL on = [name isEqual:@"networkReal"] ? _real : [name isEqual:@"networkByTime"] ? !_list.byHost
                                                                                     : [name isEqual:@"networkByHost"] && _list.byHost;
   item.state = on ? NSControlStateValueOn : NSControlStateValueOff;
@@ -131,6 +136,30 @@ static NSString *const kBodiesKept = @"networkBodies";
   _onRules = at == 1;
   [self layOut];
   [self showDetail:_list.selected.key];
+}
+
+/// The rules in place of the requests, or the requests again, where a capture has rules: in this window, also as a
+/// request's own is key.
+- (void)turnRules {
+  if (_sections.hidden) return;
+  [self sectionChosen:!_onRules];
+  if (!MVPlaceIsBehind()) [_home makeKeyAndOrderFront:nil];
+}
+
+/// Edit's find in what the card shows.
+- (void)findChosen:(NSMenuItem *)item {
+  [_detailView find:item.tag];
+}
+
+/// ⌘C in the list: the address of each request chosen, a line each, in the list's order.
+- (void)copyChosen {
+  NSSet<NSString *> *chosen = [NSSet setWithArray:_list.selectedKeys];
+  NSMutableArray<NSString *> *lines = [NSMutableArray array];
+  for (MVRow *row in _list.shown)
+    if (row.key && [chosen containsObject:row.key]) [lines addObject:[row.entry[@"url"] description] ?: @""];
+  if (!lines.count) return;
+  MVCopyText([lines componentsJoinedByString:@"\n"], MVPlaceBoard());
+  MVToast(_home, MVWord(@"Copied"), nil, nil);
 }
 
 - (void)readAgain:(id)sender {
@@ -233,6 +262,8 @@ static NSString *const kBodiesKept = @"networkBodies";
   if (!_menuKey) return;
   for (NSMenuItem *item in MVNetworkDeedsMenu(@"", self, @selector(rowChosen:)).itemArray) {
     [item.menu removeItem:item];
+    // the row clicked is the list's, whose ⌘C copies the address
+    if ([item.identifier isEqual:@"networkCopyUrl"]) item.keyEquivalent = @"c";
     [menu addItem:item];
   }
 }

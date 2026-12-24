@@ -3,7 +3,8 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-/// The keys of the table view: Return opens the request chosen, Esc leaves it.
+/// The keys of the table view: Return opens the request chosen, Esc leaves it, and ⌘C copies its
+/// address.
 @interface MVNetworkTableView : NSTableView
 @property(nonatomic, copy, nullable) void (^onKey)(NSString *key);
 @end

@@ -209,6 +209,10 @@ NSSearchField *MVNetworkMessagesFind(id target, SEL action);
 /// A socket's or a stream's messages, as the parent gives them for the request shown; and the words they are sought by.
 - (void)showMessages:(NSDictionary *)said;
 @property(nonatomic, readonly) NSString *messageWords;
+/// Edit's find in what the well shows, by a text finder's action: a text's own bar, or the search a tree or messages
+/// have of their own; and whether one would find there.
+- (void)find:(NSTextFinderAction)action;
+- (BOOL)finds:(NSTextFinderAction)action;
 @end
 
 /// The app's requests as `capture_network` gives them, the ways this device has to see them, and what a person needs

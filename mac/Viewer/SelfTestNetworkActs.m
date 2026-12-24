@@ -50,12 +50,15 @@ BOOL MVNetworkOffers(MVNetworkPane *pane, NSString *name) {
   return [(id<NSMenuItemValidation>)pane validateMenuItem:item];
 }
 
-/// A menu's items as a person reads them, a line for a line between groups: each by its deed's name, words and key.
+/// A menu's items as a person reads them, a line for a line between groups, and none it hides: each by its deed's name,
+/// words and key.
 static NSArray<NSString *> *itemsOf(NSMenu *menu) {
   NSMutableArray<NSString *> *items = [NSMutableArray array];
   for (NSMenuItem *item in menu.itemArray)
     if (item.isSeparatorItem) [items addObject:@"—"];
-    else if (item.identifier.length) [items addObject:[NSString stringWithFormat:@"%@ %@ %@ %lu", item.identifier, item.title, item.keyEquivalent, (unsigned long)item.keyEquivalentModifierMask]];
+    // the address by the list's own ⌘C, which is Edit › Copy in the menu bar: a row's menu alone says so
+    else if ([item.identifier isEqual:@"networkCopyUrl"]) [items addObject:[NSString stringWithFormat:@"%@ %@", item.identifier, item.title]];
+    else if (item.identifier.length && !item.hidden) [items addObject:[NSString stringWithFormat:@"%@ %@ %@ %lu", item.identifier, item.title, item.keyEquivalent, (unsigned long)item.keyEquivalentModifierMask]];
   return items;
 }
 
@@ -65,9 +68,8 @@ static void checkOneList(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *se
   MVNetworkDetailView *card = [pane valueForKey:@"_detailView"];
   MVNetworkTable *list = [pane valueForKey:@"_list"];
   NSPopUpButton *actions = (NSPopUpButton *)MVFindControl(card, @"networkActions");
-  NSMutableArray<NSString *> *pulled = [itemsOf(actions.menu) mutableCopy];
-  // a pull-down's first item is its title
-  if (pulled.count) [pulled removeObjectAtIndex:0];
+  // a pull-down's first item is its title, which it hides
+  NSArray<NSString *> *pulled = itemsOf(actions.menu);
   NSMenu *bar = MVMainMenu(nil);
   MVNetworkMenuJoin(bar, pane);
   // the Network menu's deeds, before More's and a tree's copies under them
@@ -82,7 +84,7 @@ static void checkOneList(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *se
   // and closed, as a person's click elsewhere closes it: the row it was opened on is outlined no more
   [list.tableView didCloseMenu:list.rowMenu withEvent:right];
   NSString *keys = [[barred filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"NOT SELF ENDSWITH ' 0' AND SELF != '—'"]] componentsJoinedByString:@" | "];
-  MVCheck(@"actions: the card's Actions, a row's menu and the menu bar's Network menu offer the same deeds, each by name and key, in one order", pulled.count == MVNetworkDeedNames().count + 3 && [pulled isEqual:barred] && [rowed isEqual:barred] && [actions.itemTitles.firstObject isEqual:MVWord(@"Actions")], [NSString stringWithFormat:@"%@ ; %@", [pulled componentsJoinedByString:@" | "], [rowed componentsJoinedByString:@" | "]]);
+  MVCheck(@"actions: the card's Actions, a row's menu and the menu bar's Network menu offer the same deeds, each by name and key, in one order", pulled.count == MVNetworkDeedNames().count + 5 && [pulled isEqual:barred] && [rowed isEqual:barred] && [actions.itemTitles.firstObject isEqual:MVWord(@"Actions")], [NSString stringWithFormat:@"%@ ; %@", [pulled componentsJoinedByString:@" | "], [rowed componentsJoinedByString:@" | "]]);
   MVCheck(@"actions: Open in Window, Compare, Copy as cURL and Repeat have keys", [keys containsString:@"networkRequestWindow"] && [keys containsString:@"networkCompare"] && [keys containsString:@"networkCurl"] && [keys containsString:@"networkRepeat "], keys);
   // each copy as the op makes it, real values asked for as the window shows them
   [pane choose:@"networkReal"];

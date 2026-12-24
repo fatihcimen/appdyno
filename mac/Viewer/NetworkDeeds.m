@@ -1,5 +1,5 @@
 // What can be done to one request of the Network window, written once: each by the name the parent takes it by, its
-// words and its key where it has one, in the order a person meets them. The card's Actions, a row's menu and the menu
+// words and its key where it has one, in groups, what a person does most first. The card's Actions, a row's menu and the menu
 // bar's Network menu are each made from this list, so that an act cannot be in one and missing from another.
 #import "Network.h"
 #import "Words.h"
@@ -15,24 +15,29 @@ typedef struct {
   const char *name, *title;
   unichar key;
   NSEventModifierFlags mods;
+  /// The first of a group's alone: what the group does, found without reading each of its words.
+  const char *symbol;
 } MVDeedRow;
 
 static const MVDeedRow kDeeds[] = {
-    {"networkRequestWindow", "Open in Window", 'o', kCmd | kOpt},
-    {"networkCompare", "Compare", 'd', kCmd | kShift},
-    {NULL, NULL, 0, 0},
-    {"networkCurl", "Copy as cURL", 'c', kCmd | kOpt | kShift},
-    {"networkFetch", "Copy as fetch", 0, 0},
-    {"networkUrlSession", "Copy as URLSession", 0, 0},
-    {"networkCopyUrl", "Copy Address", 0, 0},
-    {NULL, NULL, 0, 0},
-    {"networkMockFrom", "Mock This Answer", 0, 0},
-    {"networkRepeat", "Repeat", 'r', kCmd | kCtl},
-    {"networkEditRepeat", "Edit and Repeat", 0, 0},
-    {NULL, NULL, 0, 0},
-    {"networkHoldFrom", "Pause Requests Like This", 0, 0},
-    {"networkHoldAnswers", "Pause Answers Like This", 0, 0},
-    {"networkOnlyHost", "Show Only This Host", 0, 0},
+    // ⌘C is Edit › Copy, which copies the address while the list has the keyboard: a row's menu says so
+    {"networkCopyUrl", "Copy Address", 0, 0, "doc.on.doc"},
+    {"networkCurl", "Copy as cURL", 'c', kCmd | kOpt | kShift, NULL},
+    {"networkFetch", "Copy as fetch", 0, 0, NULL},
+    {"networkUrlSession", "Copy as URLSession", 0, 0, NULL},
+    {NULL, NULL, 0, 0, NULL},
+    {"networkOnlyHost", "Show Only This Host", 0, 0, "line.3.horizontal.decrease.circle"},
+    {NULL, NULL, 0, 0, NULL},
+    {"networkRepeat", "Repeat", '\r', kCmd, "arrow.clockwise"},
+    {"networkEditRepeat", "Edit and Repeat", '\r', kCmd | kOpt, NULL},
+    {NULL, NULL, 0, 0, NULL},
+    {"networkMockFrom", "Mock This Answer", 'm', kCmd | kShift, "arrow.triangle.turn.up.right.diamond"},
+    {"networkHoldFrom", "Pause Requests Like This", 0, 0, NULL},
+    {"networkHoldAnswers", "Pause Answers Like This", 0, 0, NULL},
+    {NULL, NULL, 0, 0, NULL},
+    {"networkCompare", "Compare", 'd', kCmd | kShift, "arrow.left.arrow.right"},
+    {NULL, NULL, 0, 0, NULL},
+    {"networkRequestWindow", "Open in Window", 'o', kCmd | kOpt, "macwindow"},
 };
 
 enum { kDeedCount = sizeof kDeeds / sizeof kDeeds[0] };
@@ -70,6 +75,7 @@ NSMenu *MVNetworkDeedsMenu(NSString *title, id _Nullable target, SEL action) {
     NSMenuItem *item = [menu addItemWithTitle:MVWord(@(row->title)) action:action keyEquivalent:row->key ? [NSString stringWithCharacters:&row->key length:1] : @""];
     item.keyEquivalentModifierMask = row->mods;
     item.identifier = @(row->name);
+    if (row->symbol) item.image = [NSImage imageWithSystemSymbolName:@(row->symbol) accessibilityDescription:nil];
     item.target = target;
   }
   return menu;
