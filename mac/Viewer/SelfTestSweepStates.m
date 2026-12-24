@@ -62,10 +62,10 @@ static void sweepOverLive(MVWindow *window) {
   MVPump(0.05);
   MVSweepLook(window.nsWindow, @"state: recording");
   [window setRecording:NO];
-  [window dropOver:YES];
+  [window dropOver:MVDropInstalls];
   MVPump(0.05);
   MVSweepLook(window.nsWindow, @"state: a package held over the device");
-  [window dropOver:NO];
+  [window dropOver:nil];
   // a result that passes, under the toolbar, with its one action: before a measure, whose cards stand after it
   MVToastSaved(window.nsWindow, MVFormat(@"Saved to the Desktop as %@", @[@"Phone 07.12 accessibility"]), @"/p/Desktop/Phone 07.12 accessibility");
   MVPump(0.05);
@@ -102,6 +102,23 @@ static void sweepApproval(MVWindow *window) {
   MVPump(0.1);
 }
 
+/// The bar beside an open Inspector, at the least width a window holds both: the device's name, and what goes on.
+static void sweepBeside(NSAppearanceName appearance, NSSize size) {
+  MVWindow *window = made(appearance, size, @{});
+  [window setStatus:@{@"state": @"live"}];
+  [window showPane:MVPaneLogs];
+  [window.nsWindow setContentSize:NSMakeSize(MAX(size.width, 700), size.height)];
+  [window setDriving:YES tool:@"tap" client:@"Acme Test Agent"];
+  MVPump(0.05);
+  MVSweepLook(window.nsWindow, @"state: an agent driving, beside the Inspector");
+  [window setDriving:NO tool:@"tap" client:nil];
+  [window showFlow:@{@"on": @YES}];
+  MVPump(0.05);
+  MVSweepLook(window.nsWindow, @"state: a flow recorded, beside the Inspector");
+  [window showFlow:@{@"on": @NO}];
+  [window.nsWindow orderOut:nil];
+}
+
 void MVSweepStates(NSAppearanceName appearance, NSSize size) {
   // what a window says to its parent stays here: an approval put away, a note's own
   MVTapEmits(^(__unused NSDictionary *message){});
@@ -116,6 +133,7 @@ void MVSweepStates(NSAppearanceName appearance, NSSize size) {
   MVPump(0.05);
   MVSweepLook(window.nsWindow, @"state: turned");
   [window.nsWindow orderOut:nil];
+  sweepBeside(appearance, size);
   // an agent's window, which waits for a person's click before it takes any
   MVWindow *agents = made(appearance, size, @{@"input": @"click"});
   [agents setStatus:@{@"state": @"live"}];

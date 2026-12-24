@@ -259,6 +259,11 @@ static NSSplitView *_Nullable splitOf(NSView *view) {
   [_slot keep:MVPaneTitle(_inspector.chosen) of:@"pane" behind:self.behind];
 }
 
+/// A window of its own goes narrower than a bar's items: what stays on it is told by the room over the device.
+- (void)fitBar {
+  if (!_hosted) [_bar fitOver:NSWidth(_root.bounds) - _root.safeAreaInsets.right beside:self.inspecting];
+}
+
 - (void)letGoOfInspector {
   if (_slot.pane == _inspector) [_slot hold:nil onMove:nil];
 }

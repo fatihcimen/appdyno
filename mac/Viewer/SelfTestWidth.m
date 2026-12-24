@@ -289,9 +289,8 @@ static double sized(MVWindow *window, NSSize size) {
   return NSHeight(window.nsWindow.contentView.frame);
 }
 
-/// Data chosen in a window too narrow for its Inspector, as the look's pictures choose it: it shows, in the height the
-/// window has, which its list and preview give way to; made narrower, the window goes without it, and wide again has it
-/// back on Data. A window that only grew taller closed it, and kept the height Data's files had raised it to, 166 points,
+/// Data chosen in a window too narrow for its Inspector: the window grows as wide as both need, and no taller, its list and
+/// preview giving way to its height; made narrower, the window goes without it, and wide again has it back on Data. A window that only grew taller closed it, and kept the height Data's files had raised it to, 166 points,
 /// with the pane gone; and held at their whole heights they raised a window 520 points tall to 650.
 static void checkNarrowData(NSUserDefaults *store) {
   MVWindow *window = opened(@"narrow", store);
@@ -307,13 +306,13 @@ static void checkNarrowData(NSUserDefaults *store) {
                                                 @"folder": @YES,
                                                 @"files": @3},
                                               @{@"path": @"Documents/notes.json", @"size": @"26 B"}]}];
-  double grown = sized(window, NSMakeSize(520, 520));
-  BOOL shows = window.inspecting && window.inspector.chosen == MVPaneData;
+  double wide = NSWidth(window.nsWindow.contentView.frame), grown = sized(window, NSMakeSize(700, 520));
+  BOOL shows = wide >= 700 && window.inspecting && window.inspector.chosen == MVPaneData;
   sized(window, NSMakeSize(400, grown));
   BOOL closed = !window.inspecting;
   sized(window, NSMakeSize(1400, 800));
   BOOL back = window.inspecting && window.inspector.chosen == MVPaneData;
-  MVCheck(@"window: Data chosen in a window too narrow for its Inspector shows, in the height the window has; made narrower it goes, and wide again it is back", gaveWay && shows && fabs(grown - was) < 0.5 && closed && back, [NSString stringWithFormat:@"gave way at 520 %d; Data shown %d, %.0f tall from %.0f; at 400 closed %d; at 1400 back on Data %d", gaveWay, shows, grown, was, closed, back]);
+  MVCheck(@"window: Data chosen in a window too narrow for its Inspector shows, the window grown as wide as both need and no taller; made narrower it goes, and wide again it is back", gaveWay && shows && fabs(grown - was) < 0.5 && closed && back, [NSString stringWithFormat:@"gave way at 520 %d; Data shown %d, %.0f wide, %.0f tall from %.0f; at 400 closed %d; at 1400 back on Data %d", gaveWay, shows, wide, grown, was, closed, back]);
   [window leave];
 }
 

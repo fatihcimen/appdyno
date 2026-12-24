@@ -361,8 +361,9 @@ static void sweepWindow(NSAppearanceName appearance, NSSize size) {
     if (MVSendsFrom(pane)) continue;
     [window showPane:pane];
     fill(window, pane);
-    // the Inspector opening fits the window to its device: the size asked comes after
-    [window.nsWindow setContentSize:size];
+    // the Inspector opening fits the window to its device: the size asked comes after, and the least it stays open in for
+    // one smaller, as no window of a person's own holds both at less
+    [window.nsWindow setContentSize:NSMakeSize(MAX(size.width, 700), size.height)];
     MVPump(0.05);
     look(window.nsWindow, [NSString stringWithFormat:@"window: pane %@", kPanes[pane]]);
   }
