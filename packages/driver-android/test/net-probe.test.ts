@@ -146,6 +146,26 @@ describe('the probe of an Android app', () => {
     await expect(net.read(handle, true)).rejects.toThrow("the capture's folder is gone");
   });
 
+  it('leads its port to this Mac again where the connection that held it was lost, as a cable pulled loses it, and says so', async () => {
+    const { adb, ran } = fakeAdb([]);
+    let listed = 'UsbFfs tcp:40123 tcp:40123\n\n';
+    const run = adb.run.bind(adb);
+    adb.run = (args) => run(args).then((r) => (args.includes('--list') ? listed : r));
+    const net = new AndroidNetwork(adb, SERIAL);
+    const handle = { ...proxyFor(), via: 'probe', app: APP, marker: '/m/appdyno-net-0a1b2c3d' };
+    const none = 'no request has finished in the app since the probe went in';
+    expect((await net.read(handle)).note).toBe(none);
+    expect(ran).not.toContain('adb reverse tcp:40123 tcp:40123');
+    listed = '\n';
+    expect((await net.read(handle)).note).toBe(
+      `${none}; the device lost its way to appdyno's proxy, as a cable pulled takes it: what the app asked for meanwhile failed, and from now on goes through again`,
+    );
+    expect(ran).toContain('adb reverse tcp:40123 tcp:40123');
+    // a device that is gone has nothing to say, and its requests are read all the same
+    adb.run = () => Promise.reject(new Error('device not found'));
+    expect((await net.read(handle)).note).toBe(none);
+  });
+
   it('puts the probe back in a launch by this tool of a new process of its app, and only of that app', async () => {
     const { adb, ran } = fakeAdb([
       [/resolve-activity/, 'dev.app/.Main\n'],
