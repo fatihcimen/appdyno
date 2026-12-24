@@ -59,7 +59,7 @@ export const line = (e: NetworkEntry, ids = false) =>
   e.inFlight
     ? `${ids && e.id !== undefined ? `${e.id} ` : ''}${e.method ?? 'GET'} ${e.url ?? ''} ${e.kind ? 'open' : 'in flight'} ${since(e.ms)}${streamPart(e)}`
     : e.url
-      ? `${ids && e.id !== undefined ? `${e.id} ` : ''}${e.method ?? 'GET'} ${e.url}${e.status ? ` ${e.status}` : ''}${e.ms !== undefined ? ` ${e.ms} ms` : ''}${e.bytes !== undefined ? ` ${e.bytes} B` : ''}${streamPart(e)}${e.body ? ' (body in the export)' : ''}${e.error ? ` failed: ${e.error}` : ''}${howOf(e)}`
+      ? `${ids && e.id !== undefined ? `${e.id} ` : ''}${e.method ?? 'GET'} ${e.url}${e.status ? ` ${e.status}` : ''}${e.ms !== undefined ? ` ${e.ms} ms` : ''}${e.bytes !== undefined ? ` ${e.bytes} B` : ''}${streamPart(e)}${e.error ? ` failed: ${e.error}` : ''}${howOf(e)}`
       : `${e.direction ?? ''} ${e.host ?? ''}: ${e.packets !== undefined ? `${e.packets} packets, ` : ''}${e.bytes ?? 0} B`.trim();
 
 /** A request's line as it is shown: its address, its query with it, and why it failed, which may quote it. */
@@ -75,13 +75,16 @@ export type Filter = {
   contains?: string | undefined;
   method?: string | undefined;
   status?: string | undefined;
-  /** Only the requests of these ids: those a search of the bodies found, as a body is in no line of the list. */
-  among?: ReadonlySet<number> | undefined;
+  /** Only the requests of these ids, as a call names them. */
+  ids?: readonly number[] | undefined;
+  /** Only those a search found, as what it looks in is in no line of the list: each with the words its line ends in. */
+  among?: ReadonlyMap<number, string> | undefined;
 };
 
 /** Whether a request is one asked for: by a part of its address, its method, and its status, a class of it or `failed`. */
-export function fits(e: NetworkEntry, { after, contains, method, status, among }: Filter) {
+export function fits(e: NetworkEntry, { after, contains, method, status, ids, among }: Filter) {
   if (after !== undefined && (e.id ?? Infinity) <= after) return false;
+  if (ids && (e.id === undefined || !ids.includes(e.id))) return false;
   if (among && (e.id === undefined || !among.has(e.id))) return false;
   if (contains && !`${e.url ?? ''} ${e.host ?? ''}`.includes(contains)) return false;
   if (method && (e.method ?? 'GET').toUpperCase() !== method.toUpperCase()) return false;
@@ -303,7 +306,7 @@ export function networkAnswers(ctx: ServerContext) {
     const ids = !c || c.bodies === true || c.via === 'dart';
     // asked for by a part of an address, a method, a status or what a body holds, each request has its own line,
     // whole; a read of all of them is as few lines as tell them apart, and counts what the lines it has room for stand for
-    const sifted = asked.contains ?? asked.method ?? asked.status ?? asked.among;
+    const sifted = asked.contains ?? asked.method ?? asked.status ?? asked.ids ?? asked.among;
     const folded = sifted === undefined && hits.some((e) => e.url);
     const named = folded
       ? (file.named ?? (s && (await operations(s.device.serial, c, hits, captureDetail(s, c)))))
@@ -312,7 +315,7 @@ export function networkAnswers(ctx: ServerContext) {
     const { kept, dropped } = folded
       ? { kept: all.slice(0, limit).map((l) => l.text), dropped: 0 }
       : boundLines(
-          hits.map((e) => line(e, ids)),
+          hits.map((e) => `${line(e, ids)}${asked.among?.get(e.id ?? -1) ?? ''}`),
           limit,
         );
     const told = all.slice(0, limit).reduce((n, l) => n + l.requests, 0);
@@ -321,7 +324,7 @@ export function networkAnswers(ctx: ServerContext) {
     const withBody = list.filter((e) => e.body).length;
     // a stop's answer is the last: bodies go with the capture, but for the HAR its save writes
     const bodies = !c
-      ? `bodies: ${withBody} of ${list.length} in the export`
+      ? `bodies: ${withBody} of ${list.length} in the file; read with har and id gives one request whole`
       : ids
         ? c.bodies !== true
           ? "bodies: not kept: start with bodies keeps them; read with id gives one request's headers"
@@ -351,7 +354,7 @@ export function networkAnswers(ctx: ServerContext) {
     const { contains, after } = asked;
     const looked =
       contains !== undefined && !held.some((e) => fits(e, { contains }))
-        ? [`contains looked in the addresses alone${c ? ': has looks in a body' : ''}`]
+        ? ['contains looked in the addresses alone: has looks in headers and bodies']
         : [];
     const unlisted =
       sifted === undefined || hits.length > 0 ? [] : unreadLine(hostsUnread(entries, after));

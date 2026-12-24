@@ -31,9 +31,9 @@ import {
   VIA,
   type Capture,
 } from './network-capture.js';
-import { checked, searched } from './network-check.js';
+import { checked } from './network-check.js';
 import { captureDetail } from './network-detail.js';
-import { readHar, readOne } from './network-read.js';
+import { mustHave, narrowed, readHar, readOne } from './network-read.js';
 import { tieByTime } from './network-ties.js';
 import { notRead } from './network-watch.js';
 import { hostPort, ownProxyStarted, SEES_OWN } from './network-own.js';
@@ -121,6 +121,21 @@ async function pathsOf(ctx: ServerContext, s: Session): Promise<NetworkPath[]> {
                 : was.message,
           };
   return [proxy, ...own];
+}
+
+/**
+ * The way of a start that names none: the one that lists an app's requests, where the device has one alone. A proxy is
+ * never taken so, as it is the device's own setting, nor a count of packets, which lists none.
+ */
+async function onlyWay(ctx: ServerContext, s: Session) {
+  const here = (await pathsOf(ctx, s)).filter((p) => p.sees).map((p) => p.via);
+  const [one, ...more] = here.filter((via) => via === 'probe' || via === 'dart' || via === 'trace');
+  if (one && more.length === 0) return one;
+  throw new ToolError(
+    `start needs via: ${here.length ? `this device has ${here.join(', ')}` : `none of ${VIA.join(', ')} works on this device`}`,
+    'INVALID_ARGUMENT',
+    'capture_network paths says what each sees, and what it costs',
+  );
 }
 
 /**
@@ -255,7 +270,19 @@ export function networkOps(ctx: ServerContext) {
       annotations: beyond(DESTRUCTIVE),
       // a read and a wait for a request change nothing: neither holds the device's turn, so a tap goes on beside a check
       readsOnly: ({ action }) => WAITS.includes(action),
-      run: async ({ action, via, proxy, app, bodies, har, id, rules, add, throttle, ...given }) => {
+      run: async ({
+        action,
+        via: way,
+        proxy,
+        app,
+        bodies,
+        har,
+        id,
+        rules,
+        add,
+        throttle,
+        ...given
+      }) => {
         const { strict, has, timeoutMs, from, unmatched, path, shape, diff, rule, edit, ...more } =
           given;
         const { absent, count, ...asked } = more;
@@ -265,7 +292,7 @@ export function networkOps(ctx: ServerContext) {
             'INVALID_ARGUMENT',
           );
         const cuts = path !== undefined || shape === true || diff !== undefined;
-        if (cuts && (action !== 'read' || id === undefined || har))
+        if (cuts && (action !== 'read' || id === undefined))
           throw new ToolError('path, shape and diff go with read and id', 'INVALID_ARGUMENT');
         if (edit !== undefined && action !== 'release' && action !== 'send')
           throw new ToolError('edit goes with release and send', 'INVALID_ARGUMENT');
@@ -279,6 +306,8 @@ export function networkOps(ctx: ServerContext) {
           );
         if (asked.save !== undefined && action !== 'read' && action !== 'stop')
           throw new ToolError('save goes with read and stop', 'INVALID_ARGUMENT');
+        if (asked.ids && (action !== 'read' || id !== undefined))
+          throw new ToolError('ids goes with read, in place of id', 'INVALID_ARGUMENT');
         if (action === 'check' && id !== undefined)
           throw new ToolError(
             'id goes with read: a check looks for a request by contains, method, status and has',
@@ -296,9 +325,8 @@ export function networkOps(ctx: ServerContext) {
         // a client names the file, and what it holds comes back in the answer: no device has a part in it
         if (har && (action === 'read' || action === 'check')) {
           setsOnly();
-          if (has !== undefined)
-            throw new ToolError("has reads a capture's bodies, not a file's", 'INVALID_ARGUMENT');
-          return readHar(ctx, har, { action, id, absent, count }, asked, answers);
+          const what = { action, id, has, absent, count, path, shape, diff };
+          return readHar(ctx, har, what, asked, answers);
         }
         const s = await ctx.session();
         const serial = s.device.serial;
@@ -323,14 +351,7 @@ export function networkOps(ctx: ServerContext) {
           );
         }
         if (action === 'start') {
-          if (!via) {
-            const here = (await pathsOf(ctx, s)).filter((p) => p.sees).map((p) => p.via);
-            throw new ToolError(
-              `start needs via: ${here.length ? `this device has ${here.join(', ')}` : `none of ${VIA.join(', ')} works on this device`}`,
-              'INVALID_ARGUMENT',
-              'capture_network paths says what each sees, and what it costs',
-            );
-          }
+          const via = way ?? (proxy === undefined ? await onlyWay(ctx, s) : 'proxy');
           if (strict !== undefined && via !== 'probe')
             throw new ToolError(
               via === 'proxy' ? BY_APP : `strict goes by the probe, not by ${via}`,
@@ -407,23 +428,17 @@ export function networkOps(ctx: ServerContext) {
             `the traffic went through ${String(now.proxy)}, whose list this tool cannot read: export the proxy's session as HAR and give har`,
             'UNSUPPORTED',
           );
-        if (has !== undefined && !now.bodies)
+        // a Flutter app's list keeps its headers, its bodies kept or not
+        if (has !== undefined && !now.bodies && !(now.via === 'dart' && has.startsWith('header:')))
           throw new ToolError(
-            'has reads a body, and this capture keeps none: start with bodies: true',
+            'has looks in headers and bodies, and this capture keeps none: start with bodies: true',
             'INVALID_ARGUMENT',
           );
         if (action === 'check')
           return checked(s, now, read, { ...asked, has, timeoutMs }, { absent, count }, answers);
         if (id === undefined) {
-          const found =
-            has === undefined
-              ? { read, asked }
-              : await searched(
-                  { ...read, entries: read.entries.map(answers.shownOf) },
-                  captureDetail(s, now),
-                  asked,
-                  has,
-                );
+          mustHave(read.entries, asked.ids, 'this capture');
+          const found = await narrowed(read, captureDetail(s, now), asked, has, answers);
           const source = now.via === 'proxy' ? 'the proxy' : now.via;
           return answer(s, now, found.read, found.asked, source);
         }

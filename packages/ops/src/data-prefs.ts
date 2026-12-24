@@ -8,7 +8,7 @@ import {
   type PrefType,
 } from '@appdyno/core';
 import { z } from 'zod';
-import { keyed } from './network-check.js';
+import { keyed } from './network-has.js';
 import { redactLog, type Policy } from './policy.js';
 import type { Session } from './session.js';
 import type { Whose } from './conditions-change.js';

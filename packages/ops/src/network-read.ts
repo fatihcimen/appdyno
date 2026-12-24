@@ -1,4 +1,4 @@
-import { fits, line, type Asked, type networkAnswers } from './network-answer.js';
+import { detailLines, fits, line, type Asked, type networkAnswers } from './network-answer.js';
 import { partLines } from './network-body.js';
 import type { ServerContext } from './context.js';
 import { byOwnProxy, captures, type Capture } from './network-capture.js';
@@ -7,31 +7,74 @@ import type { Detail } from './network-detail.js';
 import { harAgain } from './network-har-again.js';
 import { diffLines } from './network-diff.js';
 import { openHar } from './network-har-file.js';
+import { hasOf, searched } from './network-has.js';
 import { saveHar, savePath } from './network-save.js';
 import type { Session } from './session.js';
+import { fileTimingLine } from './network-whole.js';
 import { reply, ToolError } from './tool.js';
 import { readInside } from './writes.js';
-import type { NetworkAnswer, NetworkEntry } from '@appdyno/core';
+import type { NetworkAnswer, NetworkDetail, NetworkEntry } from '@appdyno/core';
 
 type Answers = ReturnType<typeof networkAnswers>;
 
-/** What of one request's bodies a read gives in place of all of it. */
-type Cuts = {
+/** What of one request a read gives in place of all of it. */
+export type Cuts = {
   path?: string | undefined;
   shape?: boolean | undefined;
   diff?: number | undefined;
 };
+const cutsIn = ({ path, shape, diff }: Cuts) =>
+  path !== undefined || shape === true || diff !== undefined;
 
-/** One request of a capture whole, or the parts of its bodies asked for; with `save`, that request in a HAR too. */
+/** Those parts of a request, as lines after its own: a value, its bodies' shapes, and what differs from another. */
+async function cutLines(
+  one: { e: NetworkEntry; d: NetworkDetail | undefined },
+  entries: NetworkEntry[],
+  detail: Detail,
+  { path, shape, diff }: Cuts,
+  { clean, shownOf }: Pick<Answers, 'clean' | 'shownOf'>,
+) {
+  const other = diff === undefined ? undefined : entries.find((e) => e.id === diff);
+  if (diff !== undefined && !other) throw new ToolError(`no request ${diff}`, 'NOT_FOUND');
+  const was =
+    other && diff !== undefined ? { e: shownOf(other), d: await detail(diff) } : undefined;
+  return [
+    line(one.e, true),
+    ...partLines(one.d, { path, shape }, clean),
+    ...(was ? diffLines(was, one, clean) : []),
+  ];
+}
+
+/** Refuses ids that a list has not, naming them: a file saved with a request fewer than asked says nothing of it. */
+export function mustHave(entries: NetworkEntry[], ids: readonly number[] | undefined, of: string) {
+  const none = ids?.filter((id) => !entries.some((e) => e.id === id)) ?? [];
+  if (none.length > 0)
+    throw new ToolError(`no request ${none.join(', ')}: ${of} has ${entries.length}`, 'NOT_FOUND');
+}
+
+/** A list narrowed to the requests that hold `has`, where it is asked, each searched as an answer shows it. */
+export const narrowed = async <R extends NetworkAnswer>(
+  read: R,
+  detail: Detail,
+  asked: Asked,
+  has: string | undefined,
+  { clean, shownOf }: Pick<Answers, 'clean' | 'shownOf'>,
+): Promise<{ read: R; asked: Asked }> => {
+  if (has === undefined) return { read, asked };
+  const shown = { ...read, entries: read.entries.map(shownOf) };
+  return searched(shown, detail, asked, hasOf(has, clean, true));
+};
+
+/** One request of a capture whole, or the parts of it asked for; with `save`, that request in a HAR too. */
 export async function readOne(
   s: Session,
   now: Capture,
   { entries }: NetworkAnswer,
   detail: Detail,
   id: number,
-  { path, shape, diff }: Cuts,
+  cuts: Cuts,
   asked: Asked,
-  { clean, shownOf, whole, exportHar }: Answers,
+  answers: Answers,
 ) {
   const one = entries.find((e) => e.id === id);
   if (!one)
@@ -42,30 +85,21 @@ export async function readOne(
       'INVALID_ARGUMENT',
       'the same call saves it once it has',
     );
-  const shown = shownOf(one);
+  const e = answers.shownOf(one);
   const d = await detail(id);
   const { save, overwrite } = asked;
-  const saved = () => exportHar(s, now, [one], { save, overwrite });
+  const saved = () => answers.exportHar(s, now, [one], { save, overwrite });
   // a socket's messages by their text, as many as asked
-  if (path === undefined && shape !== true && diff === undefined)
-    return whole(shown, d, asked, now, await saved());
-  if (!now.bodies)
+  if (!cutsIn(cuts)) return answers.whole(e, d, asked, now, await saved());
+  if (!now.bodies && (cuts.path !== undefined || cuts.shape))
     throw new ToolError(
-      'path, shape and diff read a body, and this capture keeps none: start with bodies: true',
+      'path and shape read a body, and this capture keeps none: start with bodies: true',
       'INVALID_ARGUMENT',
     );
-  const other = diff === undefined ? undefined : entries.find((e) => e.id === diff);
-  if (diff !== undefined && !other) throw new ToolError(`no request ${diff}`, 'NOT_FOUND');
-  const was =
-    other && diff !== undefined ? { e: shownOf(other), d: await detail(diff) } : undefined;
-  const parts = [
-    ...partLines(d, { path, shape }, clean),
-    ...(was ? diffLines(was, { e: shown, d }, clean) : []),
-  ];
+  const lines = await cutLines({ e, d }, entries, detail, cuts, answers);
   const to = await saved();
-  const lines = [line(shown, true), ...parts];
   return reply([...lines, ...(to ? [to] : [])].join('\n'), {
-    entries: [shown],
+    entries: [e],
     source: now.via,
     detail: lines,
     ...(to && { saved: to }),
@@ -89,20 +123,32 @@ async function exportedSince(ctx: ServerContext) {
 }
 
 /**
- * A read or a check of a HAR file: its list, the line of one request by its place from 0, or whether it holds what
- * was asked for. A file is whole as it stands, and nothing of it is waited for. Where a person's own proxy captures
- * for the device, the file is that proxy's export, and what came before the capture is left out.
+ * A read or a check of a HAR file, as of a capture: its list, one request whole by its place from 0 or the parts of it
+ * asked for, or whether it holds what was asked for. A file is whole as it stands, and nothing of it is waited for.
+ * Where a person's own proxy captures for the device, the file is that proxy's export, and what came before the capture
+ * is left out.
  */
 export async function readHar(
   ctx: ServerContext,
   har: string,
-  { action, id, absent, count }: { action: 'read' | 'check'; id?: number | undefined } & HowMany,
+  {
+    action,
+    id,
+    has,
+    absent,
+    count,
+    ...cuts
+  }: { action: 'read' | 'check'; id?: number | undefined; has?: string | undefined } & HowMany &
+    Cuts,
   asked: Asked,
   answers: Answers,
 ) {
   const file = readInside(ctx.policy, har);
   const to = asked.save === undefined ? undefined : savePath(ctx.policy, asked.save, file);
-  const { entries: all, named, lacks } = await openHar(file);
+  const { entries: all, named, lacks, whole } = await openHar(file);
+  // a file holds each body to its end, and so is it looked in
+  const detail = async (place: number) => (await whole(place, Infinity))?.detail;
+  mustHave(all, asked.ids, har);
   const save = async (some: NetworkEntry[]) => {
     if (to === undefined) return undefined;
     const places = new Set(some.flatMap((e) => (e.id === undefined ? [] : [e.id])));
@@ -117,14 +163,19 @@ export async function readHar(
         `no request ${id}: ${har} has ${all.length}${lacks ? `, and ${lacks}` : ''}`,
         'NOT_FOUND',
       );
-    const shown = answers.shownOf(one);
+    const got = await whole(id, Infinity);
+    const e = answers.shownOf(one);
+    const [first = '', ...rest] = cutsIn(cuts)
+      ? await cutLines({ e, d: got?.detail }, all, detail, cuts, answers)
+      : detailLines(e, got?.detail, answers.clean, asked, true);
+    const lines = [first, ...(cutsIn(cuts) ? [] : fileTimingLine(got?.timings)), ...rest];
     const saved = await save([one]);
-    const t = [
-      line(shown, true),
-      `its headers and bodies are in ${har}, which is JSON`,
-      ...(saved ? [saved] : []),
-    ];
-    return reply(t.join('\n'), { entries: [shown], source: har, ...(saved && { saved }) });
+    return reply([...lines, ...(saved ? [saved] : [])].join('\n'), {
+      entries: [e],
+      source: har,
+      detail: lines,
+      ...(saved && { saved }),
+    });
   }
   const since = await exportedSince(ctx);
   const entries = all.filter(
@@ -139,22 +190,17 @@ export async function readHar(
     return checkedIn(
       {
         read: () => Promise.resolve({ entries }),
-        detail: () => Promise.resolve(undefined),
+        detail,
         lacks: () => Promise.resolve(lacks),
         source: har,
       },
-      { ...asked, file: from ? `${har} (${from})` : har },
+      { ...asked, has, file: from ? `${har} (${from})` : har },
       { absent, count },
       answers,
     );
   const note = [part, from].filter(Boolean).join('; ');
-  const saved = await save(entries.filter((e) => fits(answers.shownOf(e), asked)));
-  return answers.answer(
-    undefined,
-    undefined,
-    { entries, named, ...(note && { note }) },
-    { ...asked, save: undefined },
-    har,
-    saved,
-  );
+  const list = { entries, named, ...(note && { note }) };
+  const { read, asked: found } = await narrowed(list, detail, asked, has, answers);
+  const saved = await save(read.entries.filter((e) => fits(answers.shownOf(e), found)));
+  return answers.answer(undefined, undefined, read, { ...found, save: undefined }, har, saved);
 }

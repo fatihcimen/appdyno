@@ -13,9 +13,8 @@ describe('a check of a HAR file', () => {
     // a file is there whole: all that fit are counted, and a few named
     expect(r.text).toContain('3 requests checkout came, where none may');
     expect(r.text).toContain('(id 7)');
-    // a file has no capture to read one from: its own JSON holds the rest
     expect(r.text.split('\n').at(-1)).toBe(
-      'hint: the file, which is JSON, has its headers and bodies',
+      'hint: capture_network read with har and id gives it whole',
     );
     const any = await shop().network({ action: 'check', contains: 'api.shop.test', absent: true });
     expect(any.text).toMatch(
@@ -69,9 +68,10 @@ describe('what does not go with a HAR file', () => {
     ['a check by id', { action: 'check', id: 8 }],
     ['absent and a count at once', { action: 'check', absent: true, count: 0 }],
     ['a count of a read', { action: 'read', count: 3 }],
-    ['words of a body to check', { action: 'check', has: 'response: code=CARD_DECLINED_DEMO' }],
-    ['a value of a body', { action: 'read', id: 8, path: 'code' }],
-    ['two requests compared', { action: 'read', id: 9, diff: 8 }],
+    ['a value of a body with no request named', { action: 'read', path: 'code' }],
+    ['two requests compared with none named', { action: 'read', diff: 8 }],
+    ['a few by their ids and one by its own', { action: 'read', id: 8, ids: [7] }],
+    ['a check of a few by their ids', { action: 'check', ids: [7] }],
   ])('is refused, as %s', async (_, args) => {
     const r = await shop().network(args);
     expect(r).toMatchObject({ error: true, data: { code: 'INVALID_ARGUMENT' } });
@@ -101,16 +101,14 @@ describe('one request of a HAR file by its id', () => {
   it.each([
     [0, 'https://api.shop.test/v1/bootstrap', 200],
     [8, 'https://api.shop.test/v1/checkout', 500],
-  ])('gives the line of request %i, and it alone', async (id, url, status) => {
-    const { network, har } = shop();
+  ])('gives request %i, and it alone', async (id, url, status) => {
+    const { network } = shop();
     const r = await network({ action: 'read', id });
     expect(r.error).toBe(false);
     expect(r.data.entries).toMatchObject([{ id, url, status }]);
-    // what the file holds of it no tool repeats
-    expect(r.text.split('\n')).toEqual([
-      expect.stringMatching(new RegExp(`^${id} (GET|POST) ${url} ${status} `)),
-      `its headers and bodies are in ${har}, which is JSON`,
-    ]);
+    expect(r.text).toMatch(new RegExp(`^${id} (GET|POST) ${url} ${status} `));
+    expect(r.text.match(/https:/g)).toHaveLength(1);
+    expect(r.text).toContain('\nresponse body (');
   });
 
   it.each([16, 51])('refuses %i, past its end', async (id) => {

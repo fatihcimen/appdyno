@@ -440,7 +440,7 @@ describe.skipIf(!android)('network on Android', () => {
       const read = await h.ok('capture_network', { action: 'read', har, contains: 'proxied.test' });
       expect(read.text).toMatch(/GET http:\/\/proxied\.test\/hello\?token=••• 200/);
       expect(read.text).not.toContain('abc123');
-      expect(read.text).toMatch(/bodies: 1 of 1 in the export/);
+      expect(read.text).toMatch(/bodies: 1 of 1 in the file/);
       const none = await h.call('capture_network', { action: 'read' });
       expect(none.error).toBe(true);
       expect(none.text).toMatch(/export the proxy's session as HAR/);

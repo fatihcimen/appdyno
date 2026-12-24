@@ -13,8 +13,8 @@ export type HarFile = {
   typed: (e: NetworkEntry) => string | undefined;
   /** Each request's `_id`, by its place: a capture's own id, in a HAR appdyno wrote. */
   ids: unknown[];
-  /** One request whole, by its place, from where it lies in the file; none where the file holds none there. */
-  whole: (id: number) => Promise<ReturnType<typeof wholeOf> | undefined>;
+  /** One request whole, by its place, from where it lies in the file, each body to `cap`; none where it holds none there. */
+  whole: (id: number, cap?: number) => Promise<ReturnType<typeof wholeOf> | undefined>;
   /** Why the list may lack a request the session made; none where the file was read whole. */
   lacks?: string | undefined;
 };
@@ -61,10 +61,10 @@ export async function openHar(file: string): Promise<HarFile> {
     named: (e) => (e.id === undefined ? undefined : names.get(e.id)),
     typed: (e) => (e.id === undefined ? undefined : types.get(e.id)),
     ids,
-    whole: async (id) => {
+    whole: async (id, cap) => {
       const place = places[id];
       const e = place && (await entryAt(file, place));
-      return e && wholeOf(e, id);
+      return e && wholeOf(e, id, cap);
     },
     lacks,
   };

@@ -36,10 +36,11 @@ describe.each([
     const { asked, open, call } = server(list);
     const three = textOf((await call({ action: 'read', contains: 'checkout' })).blocks);
     expect(three.match(/POST .*\/v1\/checkout/g)).toHaveLength(3);
-    expect(textOf((await call({ action: 'read', id: 8 })).blocks).split('\n')).toEqual([
-      expect.stringMatching(/^8 POST https:\/\/api\.shop\.test\/v1\/checkout 500 /),
-      `its headers and bodies are in ${har}, which is JSON`,
-    ]);
+    const one = textOf((await call({ action: 'read', id: 8 })).blocks);
+    expect(one).toMatch(/^8 POST https:\/\/api\.shop\.test\/v1\/checkout 500 /);
+    expect(one).toContain('"code":"CARD_DECLINED_DEMO"');
+    const found = textOf((await call({ action: 'read', has: 'CARD_DECLINED_DEMO' })).blocks);
+    expect(found).toMatch(/^1 of 1 that match, of 16 /);
     expect(asked).not.toHaveBeenCalled();
     expect(open).not.toHaveBeenCalled();
   });
@@ -65,7 +66,7 @@ describe.each([
 
   it('is refused for what is wrong in the call, and not for want of a device', async () => {
     const { call } = server(list);
-    for (const wrong of [{ has: 'x' }, { strict: true }, { path: 'a', id: 1 }])
+    for (const wrong of [{ count: 1 }, { strict: true }, { path: 'a' }])
       await expect(call({ action: 'read', ...wrong })).rejects.toMatchObject({
         code: 'INVALID_ARGUMENT',
       });
