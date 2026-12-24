@@ -144,6 +144,38 @@ function windowFollower(
 }
 
 /**
+ * What of a window wants its screen read. A covered or minimised window shows no one what it reads, but a recording
+ * takes what an agent does under it.
+ */
+function windowReads(want: (on: boolean) => void) {
+  const shown = new Set<string>();
+  let recording = false;
+  let inSight = true;
+  const tell = () => want(recording || (inSight && shown.size > 0));
+  return {
+    recording(on: boolean) {
+      recording = on;
+      tell();
+    },
+    sight(on: boolean) {
+      inSight = on;
+      tell();
+    },
+    /** A pane that shows the screen's elements, or the pointer's: each wants it read while it shows. */
+    pane(name: string, on: boolean) {
+      if (on) shown.add(name);
+      else shown.delete(name);
+      tell();
+    },
+    end() {
+      shown.clear();
+      recording = false;
+      tell();
+    },
+  };
+}
+
+/**
  * A window's flow: what a person does on it, written as a flow's steps, and what is under the pointer. It reads the
  * screen only while one of them is in use, as a read costs the device. The recording is the one `run_flow` keeps, on disk,
  * so that an agent's `run_flow record` takes a person's clicks too, and a window's takes an agent's calls.
@@ -161,11 +193,7 @@ export function windowFlow(
   let recording = false;
   let starting = false;
   let stopping = false;
-  let inspecting = false;
   let auditing = false;
-  let inSight = true;
-  /** The panes that read again as the screen settles, which want the follower while they show. */
-  const following = new Set<string>();
   let ours = false;
 
   const say = (text: string) => session().tell({ op: 'note', text });
@@ -184,9 +212,7 @@ export function windowFlow(
     () => recording,
     say,
   );
-  // a covered or minimised window shows no one what it reads, but a recording takes what an agent does under it
-  const wanted = () =>
-    follow.want(recording || (inSight && (inspecting || auditing || following.size > 0)));
+  const reads = windowReads((on) => follow.want(on));
   const sizeOf = (screen: Screen) => shownSize(device.hello?.screen, screen.window);
 
   const tellFlow = (r: Recording | undefined, extra: Record<string, unknown> = {}) =>
@@ -240,7 +266,7 @@ export function windowFlow(
       if (mine) addSteps(r, stepOf('launch', {}));
       else say(frontNote(app));
       recording = ours = true;
-      wanted();
+      reads.recording(true);
       tellFlow(r);
     } catch (e) {
       say(`No recording: ${(e as Error).message}`);
@@ -254,7 +280,7 @@ export function windowFlow(
     stopping = true;
     await steps.finish().finally(() => (stopping = false));
     recording = ours = false;
-    wanted();
+    reads.recording(false);
     inspector.again(true);
     const r = loadRecording(own, serial);
     const saved = r && savedRecording(r, device, hardware, ending, follow.latest());
@@ -298,24 +324,21 @@ export function windowFlow(
     /** What is the flow's of what the window says; false: it is another's. */
     onWindow(m: WindowControl): boolean {
       if (m.op === 'sight') {
-        inSight = m.on;
-        wanted();
+        reads.sight(m.on);
         return false;
       }
       const accessibility = m.op === 'paneWatch' && m.pane === 'accessibility';
       if (m.op === 'inspect' || accessibility) {
         if (accessibility) auditing = m.on;
-        else inspector.pointing((inspecting = m.on));
+        else inspector.pointing(m.on);
         inspector.audits(auditing);
         if (m.on) trying(() => readerSession().then(() => undefined));
-        wanted();
+        reads.pane(accessibility ? 'accessibility' : 'inspect', m.on);
         return true;
       }
       // the Views and Data panes read again as each screen settles, which the follower reads while one shows
       if (m.op === 'paneWatch' && (m.pane === 'views' || m.pane === 'data')) {
-        if (m.on) following.add(m.pane);
-        else following.delete(m.pane);
-        wanted();
+        reads.pane(m.pane, m.on);
         return false;
       }
       if (inspector.control(m)) return true;
@@ -343,7 +366,7 @@ export function windowFlow(
       recording = !recording;
       ours = false;
       if (recording) known.begin();
-      wanted();
+      reads.recording(recording);
       tellFlow(loadRecording(own, serial));
     },
 
@@ -352,9 +375,8 @@ export function windowFlow(
       replays.stop();
       inspector.end();
       if (ours) await stop(true).catch(() => undefined);
-      inspecting = recording = auditing = false;
-      following.clear();
-      wanted();
+      recording = auditing = false;
+      reads.end();
     },
   };
 }

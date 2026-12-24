@@ -176,6 +176,20 @@ function placeOf(
   };
 }
 
+/** A replay is refused while a recording runs, which would take it in, and from a step the flow does not have. */
+function mayReplay(ctx: ServerContext, s: Session, flow: Flow, from: number) {
+  if (loadRecording(ctx, s.device.serial)?.state.running)
+    throw new ToolError(
+      'stop the recording first: a replay would be recorded in it',
+      'INVALID_ARGUMENT',
+    );
+  if (from < 1 || from > flow.steps.length)
+    throw new ToolError(
+      `from ${from}: this flow has steps 1 to ${flow.steps.length}`,
+      'INVALID_ARGUMENT',
+    );
+}
+
 /** What a step waits for before it acts: a still screen for a picture, the screen it is for, and its target, still. */
 async function prepareStep(steps: Steps, s: Session, st: FlowStep) {
   // the visual tool waits for a still screen itself
@@ -331,17 +345,8 @@ export function flowRunner(
     o: ReplayOptions,
     audits: Audits,
   ): Promise<RunResult> => {
-    if (loadRecording(ctx, s.device.serial)?.state.running)
-      throw new ToolError(
-        'stop the recording first: a replay would be recorded in it',
-        'INVALID_ARGUMENT',
-      );
     const from = o.from ?? 1;
-    if (from < 1 || from > flow.steps.length)
-      throw new ToolError(
-        `from ${from}: this flow has steps 1 to ${flow.steps.length}`,
-        'INVALID_ARGUMENT',
-      );
+    mayReplay(ctx, s, flow, from);
     const at = placeOf(ctx, s, flow, file, o, audits);
     validate(flow, at);
     await readerAsTheFlowSays(s, flow, at.platform);

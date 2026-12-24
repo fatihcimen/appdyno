@@ -88,6 +88,7 @@ function under(o: InspectPort, at: { x: number; y: number }) {
   const p = { x: Math.round(at.x * size.w), y: Math.round(at.y * size.h) };
   return { screen, size, p, e: elementUnder(screen.list, p) };
 }
+type Under = NonNullable<ReturnType<typeof under>>;
 
 /** A check of an element, as a click that asserts writes it. */
 function assertion(screen: Screen, e: ScreenElement): { step: FlowStep; aim: Aim } {
@@ -109,6 +110,29 @@ function contrastOf(o: InspectPort, audit: Audit | undefined, screen: Screen, e:
   return {
     contrast: found.map(pointerWords),
     ...(!read?.scan && { contrastNote: read?.why ?? 'Reading contrast' }),
+  };
+}
+
+/** What the window is told of a point: the step a tap there writes, and the element it is on, where there is one. */
+function elementOrder(o: InspectPort, audit: Audit | undefined, u: Under): ViewerOrder {
+  const { screen, size, p, e } = u;
+  const tap = stepLine(stepOf('tap', aimAt(screen, p, size)));
+  if (!e) return { op: 'element', tap };
+  return {
+    op: 'element',
+    role: e.role,
+    label: e.label,
+    ref: e.ref,
+    ...(e.id && { id: e.id }),
+    selector: selectorLine(named(screen, e).selector),
+    tap,
+    rect: {
+      x: e.rect.x / size.w,
+      y: e.rect.y / size.h,
+      w: e.rect.width / size.w,
+      h: e.rect.height / size.h,
+    },
+    ...contrastOf(o, audit, screen, e),
   };
 }
 
@@ -207,30 +231,8 @@ export function windowInspector(o: InspectPort) {
     resting.unref();
     const u = under(o, at);
     if (!u) return;
-    const { screen, size, p, e } = u;
-    toldOf = screen.hash;
-    const tap = stepLine(stepOf('tap', aimAt(screen, p, size)));
-    if (!e) {
-      o.tell({ op: 'element', tap });
-      return;
-    }
-    const { selector } = named(screen, e);
-    o.tell({
-      op: 'element',
-      role: e.role,
-      label: e.label,
-      ref: e.ref,
-      ...(e.id && { id: e.id }),
-      selector: selectorLine(selector),
-      tap,
-      rect: {
-        x: e.rect.x / size.w,
-        y: e.rect.y / size.h,
-        w: e.rect.width / size.w,
-        h: e.rect.height / size.h,
-      },
-      ...contrastOf(o, audit, screen, e),
-    });
+    toldOf = u.screen.hash;
+    o.tell(elementOrder(o, audit, u));
   }
 
   return {
