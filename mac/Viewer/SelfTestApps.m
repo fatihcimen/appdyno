@@ -29,6 +29,14 @@ static void checkAppsNone(MVWindow *window) {
   [window.inspector showApps:@{@"apps": @[@{@"id": @"dev.appdyno.fixture",
                                             @"name": @"appdyno fixture",
                                             @"own": @YES}]}];
+  // by its name and by its id, in capitals, with an i that Turkish's own rules keep from an I
+  BOOL (^lists)(NSString *) = ^BOOL(NSString *words) {
+    filter.stringValue = words;
+    [NSApp sendAction:filter.action to:filter.target from:filter];
+    return !saysOfNone(pane).length;
+  };
+  BOOL named = lists(@"FIXTURE"), marked = lists(@"fixturé"), known = lists(@"DEV.APPDYNO.FIX");
+  MVCheck(@"apps: the filter finds an app by its name and its id in any case, marks aside", named && marked && known, [NSString stringWithFormat:@"name %d, marks %d, id %d", named, marked, known]);
   filter.stringValue = @"zzz";
   [NSApp sendAction:filter.action to:filter.target from:filter];
   NSString *none = saysOfNone(pane);

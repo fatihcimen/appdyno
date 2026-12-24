@@ -98,6 +98,33 @@ function shadowed(all: Pattern[]): string[] {
   );
 }
 
+/**
+ * What makes a search depend on the Mac's language and region. By Turkish's own rules a capital I is a dotless one's,
+ * so `info` does not find `INFO`: a list is searched by `MVHoldsWords` or `MVFolded`, and a log, where the place of
+ * what is found counts, by no locale.
+ */
+const BY_LOCALE =
+  /\b(?:currentLocale|localized(?:Standard|CaseInsensitive)(?:ContainsString|RangeOfString))\b/;
+
+/** Each line of the app's own source, its tests left out, that a rule finds, by its file and number. */
+const linesWith = (rule: RegExp) =>
+  readdirSync(viewer)
+    .filter((f) => f.endsWith('.m') && !f.startsWith('SelfTest'))
+    .flatMap((f) =>
+      readFileSync(join(viewer, f), 'utf8')
+        .split('\n')
+        .flatMap((line, i) => (rule.test(line) ? [`${f}:${String(i + 1)}`] : [])),
+    );
+
+describe("the Mac app's searches", () => {
+  it('find a word in any case whatever the language and region of the Mac', () => {
+    expect(linesWith(BY_LOCALE)).toEqual([]);
+    // the rule reads the source, and finds what it forbids
+    expect(linesWith(/\bMVHoldsWords\(/).length).toBeGreaterThan(2);
+    expect(BY_LOCALE.test('[row.title localizedStandardContainsString:words]')).toBe(true);
+  });
+});
+
 describe("the Mac app's words", () => {
   const rows = side(1);
 
