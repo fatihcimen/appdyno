@@ -194,6 +194,8 @@ jobs:
           cp "$RUNNER_TEMP/android-smoke/smoke-android/device-summary.md" device-summary-android.md
           # the device suites and the soak run on a Mac, as committed for this version
           node ../packages/appdyno/scripts/release-evidence.mjs show "$version" >release-evidence.md
+          # the same image by a name with no version in it: releases/latest/download/Appdyno-arm64.dmg is the newest one's
+          cp "Appdyno-$version-arm64.dmg" Appdyno-arm64.dmg
           shasum -a 256 -- *.dmg "appdyno-$version.mcpb" appdyno-runner-simulator-*.zip appdyno.rb appcast.json* device-summary.md device-summary-android.md release-evidence.md >SHA256SUMS
           cat SHA256SUMS
           # the runner the package names is the one attached
