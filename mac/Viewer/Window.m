@@ -2,6 +2,7 @@
 // its controls and the Inspector. The picture's view is exactly the device's screen, so its maths never hear of a frame.
 #import "Choices.h"
 #import "Defaults.h"
+#import "HubParts.h"
 #import "Network.h"
 #import "Place.h"
 #import "SendPanel.h"
@@ -120,7 +121,7 @@ static const double kOpensWide = 780;
   [self letGoOfInspector];
   if (_window.toolbar == _toolbar) {
     _window.toolbar = _room.bare;
-    _window.title = MVWord(@"Devices");
+    _window.title = _room.title ?: MVWord(@"Devices");
   }
   [self giveBackBar];
 }

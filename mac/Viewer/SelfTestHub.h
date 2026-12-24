@@ -19,6 +19,8 @@ void MVCheckHubSheet(void);
 void MVCheckHubDownload(void);
 /// What the hub's rows say of a device an agent holds, whole, and Side by Side for those it holds.
 void MVCheckHubHeld(void);
+/// What the hub's window and its room say of what stands in them, and what VoiceOver hears as a device comes or goes.
+void MVCheckHubRoom(void);
 /// The sidebar's search: its words, what it says where nothing fits, and the device shown beside it.
 void MVCheckHubSearch(void);
 
