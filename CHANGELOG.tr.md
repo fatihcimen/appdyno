@@ -6,6 +6,7 @@
 
 ### Düzeltilenler
 
+- `hono` (MCP SDK'sının HTTP aktarımıyla gelir) 4.13.28 sürümünde. Yayımlanmış açığı AWS Lambda bağdaştırıcılarındaydı ve appdyno bunları kullanmaz. Yalnızca sitenin derlemesinde ve geliştirme araçlarında bulunan `domutils` ve `semver` de 4.1.2 ve 7.8.6 sürümlerinde, yedi açık daha böylece kapandı.
 - Bir GET yanıtından yapılan kural artık yalnızca GET isteklerini karşılıyor: HAR dosyasından, `capture_network` `mock` `from` ile ve Ağ penceresindeki **Bu Yanıtı Sahtele** ile duraklatmadan yapılanlar da. Önceden kural yöntem adlandırmıyordu; aynı adrese giden bir POST, GET'in yanıtını alıyor ve yeniden oynatma bununla geçiyordu.
 - `appdyno test --replay-network` ve `unmatched=fail` verilen `mock from=` HAR dosyası, kayıtta olmayan bir gövdeye artık yanıt vermiyor. Önceden adresindeki en son yanıtı alıyordu, bu yüzden hiç kaydedilmemiş bir deneme başarılı olabiliyordu. `unmatched=fail` olmadan bu yanıtı yine alıyor, `mock` da artık bunu söylüyor.
 - `has` ile `absent` ya da `count` verilen `capture_network` `check` ve flow'lardaki `request none` ile `count=`, tamamına bakılamayan bir istek olduğunda artık başarısız oluyor: 64 kB'ı aşan, metin olmayan ya da sıkıştırılıp gönderilen bir gövde veya saklanmamış soket mesajları. Önceden geri kalanı boşmuş gibi geçiyordu.
