@@ -12,10 +12,10 @@ import {
   type StepEvent,
 } from '@appdyno/flows';
 import type { ServerContext } from '../context.js';
-import { networkAnswers } from '../network-answer.js';
 import { ONE } from '../network-body.js';
 import { captures, readCapture } from '../network-capture.js';
 import { requestsFrom } from '../network-check.js';
+import { captureDetail } from '../network-detail.js';
 import { ruleId } from '../network-rules.js';
 import { placeOf } from '../network-list.js';
 import { addressOf, startOf, stepOfAction, tieByTime, tiesOf } from '../network-ties.js';
@@ -199,7 +199,7 @@ async function calledBy(
   );
   const own = read.entries.filter((e) => (e.id ?? -1) > (after ?? -1));
   const all = endpointsOf(own, began, spans);
-  const detail = networkAnswers(ctx).detailOf(s, c);
+  const detail = captureDetail(s, c);
   const endpoints = await Promise.all(
     all.slice(0, budget).map(async ({ id, ...e }): Promise<Endpoint> => {
       const d = id === undefined ? undefined : await detail(id).catch(() => undefined);

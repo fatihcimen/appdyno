@@ -8,6 +8,7 @@ import {
   type Filter,
   type networkAnswers,
 } from './network-answer.js';
+import { captureDetail, type Detail } from './network-detail.js';
 import { textsOf } from './network-messages.js';
 import { CERT_REFUSED, hostsUnread, lacking, unreadLine } from './network-kept.js';
 import { captures, readCapture, wayOf, type Capture } from './network-capture.js';
@@ -50,11 +51,6 @@ type Looked = {
   detail: Detail;
   /** Why it may lack a request the app made: what it does not hold is then no proof of none. */
   lacks?: (() => Promise<string | undefined>) | undefined;
-};
-
-/** A request's headers and bodies by its id; `many`, many at once where the way reads many so, each read once. */
-export type Detail = ((id: number) => Promise<NetworkDetail | undefined>) & {
-  many?: (ids: number[]) => Promise<Map<number, NetworkDetail>> | undefined;
 };
 
 /** The requests a read with `has` looks in: the latest that fit what else it asks, as each is read from the capture. */
@@ -362,7 +358,7 @@ export function checked(
   // asked of the device once, at the end of the wait: the app may have started again in it
   const lacks = async () => (await readCapture(s, now))?.lacks;
   return checkedIn(
-    { read: again, detail: answers.detailOf(s, now), lacks, source: now.via },
+    { read: again, detail: captureDetail(s, now), lacks, source: now.via },
     w,
     many,
     answers,

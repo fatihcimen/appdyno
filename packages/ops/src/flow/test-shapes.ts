@@ -8,6 +8,7 @@ import { networkAnswers } from '../network-answer.js';
 import { isObject, ONE, shapePaths } from '../network-body.js';
 import { captures, readCapture } from '../network-capture.js';
 import { requestsFrom } from '../network-check.js';
+import { captureDetail } from '../network-detail.js';
 import { placeOf } from '../network-list.js';
 import type { Policy } from '../policy.js';
 import type { Session } from '../session.js';
@@ -83,8 +84,8 @@ async function shapesSeen(
   if (!read) return undefined;
   const ours = read.entries.filter((e) => (e.id ?? -1) > (after ?? -1) && served(e));
   if (ours.length === 0) return {};
-  const { clean, detailOf } = networkAnswers(ctx);
-  const detail = detailOf(s, c);
+  const { clean } = networkAnswers(ctx);
+  const detail = captureDetail(s, c);
   const many = await detail.many(ours.flatMap((e) => (e.id === undefined ? [] : [e.id])));
   const bodies = new Map<string, unknown[]>();
   for (const e of ours) {

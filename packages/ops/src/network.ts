@@ -32,6 +32,7 @@ import {
   type Capture,
 } from './network-capture.js';
 import { checked, searched } from './network-check.js';
+import { captureDetail } from './network-detail.js';
 import { readHar, readOne } from './network-read.js';
 import { tieByTime } from './network-ties.js';
 import { notRead } from './network-watch.js';
@@ -237,7 +238,7 @@ async function stopped(
 
 export function networkOps(ctx: ServerContext) {
   const answers = networkAnswers(ctx);
-  const { clean, detailOf, answer } = answers;
+  const { clean, answer } = answers;
 
   const setting = networkSetting(ctx, answers);
 
@@ -419,7 +420,7 @@ export function networkOps(ctx: ServerContext) {
               ? { read, asked }
               : await searched(
                   { ...read, entries: read.entries.map(answers.shownOf) },
-                  detailOf(s, now),
+                  captureDetail(s, now),
                   asked,
                   has,
                 );
@@ -427,7 +428,7 @@ export function networkOps(ctx: ServerContext) {
           return answer(s, now, found.read, found.asked, source);
         }
         const cut = { path, shape, diff };
-        return readOne(s, now, read, detailOf(s, now), id, cut, asked, answers);
+        return readOne(s, now, read, captureDetail(s, now), id, cut, asked, answers);
       },
     }),
   ];
