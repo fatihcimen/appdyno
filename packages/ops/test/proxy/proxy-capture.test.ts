@@ -334,21 +334,21 @@ describe("capture_network by appdyno's proxy", () => {
   it('keeps the port of each device a person points at it, whichever captured last', async () => {
     const start = (kept: string) =>
       startOwnProxy({ bodies: false, address: '::1', emulator: false, kept });
-    const stopped = async (h: Awaited<ReturnType<typeof start>>) => {
-      await closeOwnProxy(h);
+    const stopped = (h: Awaited<ReturnType<typeof start>>) => {
+      closeOwnProxy(h);
       rmSync(String(h.dir), { recursive: true, force: true });
     };
     const [one, other] = [await start('phone-1'), await start('phone-2')];
     try {
       expect(other.port).not.toBe(one.port);
-      await stopped(one);
+      stopped(one);
       // what the person typed into the first phone's Wi-Fi settings, asked for after the second one's capture
       const again = await start('phone-1');
       expect(again.port).toBe(one.port);
-      await stopped(again);
+      stopped(again);
     } finally {
-      await stopped(one);
-      await stopped(other);
+      stopped(one);
+      stopped(other);
     }
   });
 });
