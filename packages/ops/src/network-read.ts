@@ -2,7 +2,8 @@ import { fits, line, type Asked, type networkAnswers } from './network-answer.js
 import { partLines } from './network-body.js';
 import type { ServerContext } from './context.js';
 import { byOwnProxy, captures, type Capture } from './network-capture.js';
-import { checkedIn, type Detail, type HowMany } from './network-check.js';
+import { checkedIn, type HowMany } from './network-check.js';
+import type { Detail } from './network-detail.js';
 import { harAgain } from './network-har-again.js';
 import { diffLines } from './network-diff.js';
 import { openHar } from './network-har-file.js';

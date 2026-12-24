@@ -9,6 +9,7 @@ import {
   setThrottle,
   type Capture,
 } from './network-capture.js';
+import { captureDetail } from './network-detail.js';
 import { ruleFromRequest, rulesFromFile, rulesFromHar } from './network-from.js';
 import { checkApp } from './policy.js';
 import type { Session } from './session.js';
@@ -46,7 +47,7 @@ export type Setting = {
  */
 export function networkSetting(
   ctx: ServerContext,
-  { clean, detailOf, controlAnswer }: ReturnType<typeof networkAnswers>,
+  { clean, controlAnswer }: ReturnType<typeof networkAnswers>,
 ) {
   /**
    * Rules of what was answered, a request of the capture that runs by its id or each answer of a HAR file, or the rules
@@ -69,7 +70,7 @@ export function networkSetting(
       );
     const one = (await readCapture(s, now, true))?.entries.find((e) => e.id === Number(from));
     if (!one) throw new ToolError(`no request ${from} in this capture`, 'NOT_FOUND');
-    const detail = await detailOf(s, now)(Number(from));
+    const detail = await captureDetail(s, now)(Number(from));
     return ruleFromRequest(ctx.policy, one, detail, clean, asked.overwrite);
   };
 

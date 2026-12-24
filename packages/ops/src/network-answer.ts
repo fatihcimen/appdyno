@@ -8,7 +8,8 @@ import {
 import type { ServerContext } from './context.js';
 import { WINDOW } from './context-options.js';
 import { boundLines } from './diagnose.js';
-import { readCapture, takesRules, wayOf, type Capture } from './network-capture.js';
+import { readCapture, takesRules, type Capture } from './network-capture.js';
+import { captureDetail } from './network-detail.js';
 import { cleanHeaders, harOf } from './network-har.js';
 import type { HarFile } from './network-har-file.js';
 import { hostOnly, hostsUnread, unreadLine } from './network-kept.js';
@@ -237,29 +238,16 @@ const saving = new Map<string, { since: number; work: Promise<Map<number, Networ
 export function networkAnswers(ctx: ServerContext) {
   const clean = (t: string) => redactNetwork(ctx.policy, t);
 
-  /** Many requests' headers and bodies at once, where the capture's way reads many so: none where it reads each. */
-  const manyOf = (s: Session, c: Capture | undefined) => (ids: number[]) => {
-    const way = c?.handle ? wayOf(s, c) : undefined;
-    return c?.handle && way && 'detailMany' in way ? way.detailMany?.(c.handle, ids) : undefined;
-  };
-
-  /** A request's headers and bodies, where the capture's way keeps them; `many`, as `manyOf`. */
-  const detailOf = (s: Session, c: Capture | undefined) =>
-    Object.assign(
-      async (id: number) => (c?.handle ? await wayOf(s, c)?.detail?.(c.handle, id) : undefined),
-      { many: manyOf(s, c) },
-    );
-
   /**
    * The requests' headers and bodies for a save: read at once where the way reads many so, within the call's time. One
    * still being read then is refused as such and kept, and the same call made again takes it, with the requests it lacks.
    */
   const detailsFor = async (s: Session, c: Capture | undefined, ids: number[]) => {
-    const many = manyOf(s, c);
+    const detail = captureDetail(s, c);
     const serial = s.device.serial;
     const kept = saving.get(serial);
-    const work = kept?.since === c?.since ? kept?.work : many(ids);
-    if (!c || !work) return detailOf(s, c);
+    const work = kept?.since === c?.since ? kept?.work : detail.many(ids);
+    if (!c || !work) return detail;
     saving.set(serial, { since: c.since, work });
     if (!(await doneInTime(work)))
       throw new ToolError(
@@ -270,7 +258,7 @@ export function networkAnswers(ctx: ServerContext) {
     saving.delete(serial);
     const got = await work;
     const lacked = ids.filter((id) => !got.has(id));
-    const more = lacked.length > 0 ? await many(lacked) : undefined;
+    const more = lacked.length > 0 ? await detail.many(lacked) : undefined;
     return (id: number) => Promise.resolve(got.get(id) ?? more?.get(id));
   };
 
@@ -318,7 +306,7 @@ export function networkAnswers(ctx: ServerContext) {
     const sifted = asked.contains ?? asked.method ?? asked.status ?? asked.among;
     const folded = sifted === undefined && hits.some((e) => e.url);
     const named = folded
-      ? (file.named ?? (s && (await operations(s.device.serial, c, hits, detailOf(s, c)))))
+      ? (file.named ?? (s && (await operations(s.device.serial, c, hits, captureDetail(s, c)))))
       : undefined;
     const all = folded ? compactList(hits, (e) => line(e, true), howOf, named) : [];
     const { kept, dropped } = folded
@@ -418,5 +406,5 @@ export function networkAnswers(ctx: ServerContext) {
     });
   };
 
-  return { clean, shownOf, detailOf, exportHar, answer, controlAnswer, whole };
+  return { clean, shownOf, exportHar, answer, controlAnswer, whole };
 }

@@ -6,6 +6,7 @@ import type { ServerContext } from '../context.js';
 import { networkAnswers } from '../network-answer.js';
 import { captures, readCapture } from '../network-capture.js';
 import { requestsFrom } from '../network-check.js';
+import { captureDetail } from '../network-detail.js';
 import { harText } from '../network-from.js';
 import { harOf } from '../network-har.js';
 import { answersOf, inTurnSaid, type HarEntry } from '../network-har-keys.js';
@@ -102,7 +103,7 @@ export async function withNetwork(
   if (!mode) return run(o);
   const har = recordingOf(file);
   const shown = relative(process.cwd(), har);
-  const { clean, detailOf } = networkAnswers(ctx);
+  const { clean } = networkAnswers(ctx);
   if (mode === 'replay') {
     if (!existsSync(har))
       throw new ToolError(
@@ -137,7 +138,7 @@ export async function withNetwork(
   const read = c?.handle ? await readCapture(s, c, true) : undefined;
   const after = from?.() ?? -1;
   const ours = (read?.entries ?? []).filter((e) => (e.id ?? -1) > after && served(e));
-  const detail = detailOf(s, c);
+  const detail = captureDetail(s, c);
   const many = await detail.many(ours.flatMap((e) => (e.id === undefined ? [] : [e.id])));
   // an answer the capture kept only in part, past its cap, is written so
   let cut = 0;
