@@ -31,6 +31,8 @@ static void stand(NSView *view, NSStackView *stack, NSUInteger at, BOOL wide) {
   // the capture's row, as Stop, and as Start again beside the list a capture left; a HAR's has Close HAR in its place
   stand(_go, starts ? _cardRows : _captureRow, starts ? NSUIntegerMax : 0, starts);
   _go.title = MVWord(_capturing ? @"Stop" : @"Start");
+  // the one filled button is the one to press next: a capture that runs has none
+  _go.quiet = _capturing != nil;
   _go.hidden = _har || (!_capturing && !_ways.count);
   _shut.hidden = !_har;
   // a pop-up or a box stands in the pane once it first shows: hidden, its first layout, SwiftUI's, held the pane's first show

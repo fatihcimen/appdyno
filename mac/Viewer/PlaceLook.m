@@ -2,11 +2,13 @@
 // and the way a new step arrives. A colour here is drawn, as AppKit greys a bezel in a window behind others, which this
 // window usually is.
 #import "Place.h"
+#import "Window.h"
 
 static const double kWordsHold = 4.5, kSymbolHolds = 3, kDarkenBy = 0.95, kPressedBy = 0.14, kDisabledAlpha = 0.66;
 static const double kButtonHigh = 28, kButtonWide = 14, kSoftAlpha = 0.14, kWordsLift = 0.5, kDarkSoftAlpha = 0.34, kDarkWordsLift = 0.85, kPlainAlpha = 0.09, kRimAlpha = 0.28, kOutlineAlpha = 0.6;
 static const double kTileRound = 0.28, kTileLift = 0.14, kWashRound = 12;
 static const double kChipHigh = 22, kChipWide = 9, kChipAlpha = 0.14;
+static const double kBoxRound = 10, kBoxInset = 14;
 static const double kHeadTile = 44, kHeadGap = 14;
 static const double kSlideSeconds = 0.2, kFadeSeconds = 0.2;
 
@@ -111,6 +113,70 @@ static void fillGradient(NSBezierPath *shape, NSColor *from, NSColor *to, double
 }
 
 @end
+
+@interface MVGroupView : NSView
+@end
+
+@implementation MVGroupView
+- (BOOL)wantsUpdateLayer {
+  return YES;
+}
+
+- (void)updateLayer {
+  self.layer.backgroundColor = MVGroupColor().CGColor;
+  self.layer.borderColor = MVCardEdge().CGColor;
+  // its ground is near the page's: a person who asked for more contrast has its edge drawn
+  self.layer.borderWidth = MVStrongContrast() ? 1 : 0;
+}
+@end
+
+NSView *MVGroupBox(NSView *content, CGFloat tall) {
+  NSView *box = [MVGroupView new];
+  box.wantsLayer = YES;
+  box.layer.cornerRadius = kBoxRound;
+  box.layer.cornerCurve = kCACornerCurveContinuous;
+  return MVInsetIn(box, content, NSEdgeInsetsMake(tall, kBoxInset, tall, kBoxInset));
+}
+
+/// An empty card's line: its words wrap at the width they are given once laid out, so that a card wider than the
+/// Inspector's least is as tall as its lines there, with no blank band under one.
+@interface MVEmptyLine : NSStackView
+@end
+
+@implementation MVEmptyLine
+- (void)layout {
+  [super layout];
+  NSTextField *note = (NSTextField *)self.arrangedSubviews.lastObject;
+  CGFloat wide = NSWidth([note alignmentRectForFrame:note.frame]);
+  if (wide <= 0 || fabs(note.preferredMaxLayoutWidth - wide) <= 0.5) return;
+  note.preferredMaxLayoutWidth = wide;
+  [super layout];
+}
+@end
+
+static NSStackView *emptyLine(NSString *symbol, NSString *words) {
+  static const double kMarkWide = 22, kMarkGap = 10, kPaneInset = 16;
+  MVInk *mark = [[MVInk alloc] initWithSymbol:symbol color:MVQuietColor() size:16];
+  [mark.widthAnchor constraintEqualToConstant:kMarkWide].active = YES;
+  NSTextField *note = MVPaneNote(words);
+  // whole in as many lines as it takes: three cut Activity's in Turkish at the Inspector's least, "…en yenisi"
+  note.maximumNumberOfLines = 0;
+  // the room beside the mark in a pane of the Inspector at its least, until the line is laid out at the width it has
+  note.preferredMaxLayoutWidth = MVInspectorWidth - 2 * kPaneInset - 2 * kBoxInset - kMarkWide - kMarkGap;
+  // and the card as wide as the pane, however short its words
+  [note setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
+  NSStackView *line = [MVEmptyLine stackViewWithViews:@[mark, note]];
+  line.spacing = kMarkGap;
+  return line;
+}
+
+NSView *MVEmptyCard(NSString *symbol, NSString *words) {
+  return MVCard(emptyLine(symbol, words), 10);
+}
+
+NSView *MVEmptyBox(NSString *symbol, NSString *words) {
+  return MVGroupBox(emptyLine(symbol, words), 10);
+}
 
 @interface MVTileView : NSView
 @property(nonatomic, copy) NSString *symbol, *letter;

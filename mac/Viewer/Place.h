@@ -131,6 +131,11 @@ NSButton *MVSaidOf(NSButton *button, NSString *what);
 NSView *MVCard(NSView *content, CGFloat tall);
 /// The same, with `wide` at its sides.
 NSView *MVCardInset(NSView *content, CGFloat tall, CGFloat wide);
+/// The same room round it on the flat ground of a window that has one: a ground a little off it, and no light on its rim.
+NSView *MVGroupBox(NSView *content, CGFloat tall);
+/// `content` in `holder`, in from each of its edges by this much; the holder. A column as wide as its parts takes no
+/// insets of its own at their sides: it stands them at its trailing edge.
+NSView *MVInsetIn(NSView *holder, NSView *content, NSEdgeInsets by);
 /// What belongs to the row above it.
 NSView *MVIndented(NSView *view, CGFloat left);
 /// What lies over a device for a moment, on a solid ground of its own.
@@ -147,6 +152,8 @@ NSView *MVFieldPlate(NSTextField *field, NSView *_Nullable end);
 NSView *MVEditorPlate(NSScrollView *scroll);
 /// Nothing here yet: a symbol and what would come, on a card.
 NSView *MVEmptyCard(NSString *symbol, NSString *words);
+/// The same on the flat ground of a window that has one.
+NSView *MVEmptyBox(NSString *symbol, NSString *words);
 /// A word to the parent, for AI Clients and Help alike.
 void MVAskClients(NSString *what, NSDictionary *more);
 /// A self test hears those words itself, as it has no parent.

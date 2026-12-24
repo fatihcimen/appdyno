@@ -1,0 +1,270 @@
+// What a colour says in the Network window, and the flat ground it says it on: a stripe by the row under each host's
+// heading too, one hue for what failed, one for what waits, one for a rule's doing and one for a method that writes, a
+// JSON body's parts told apart in its text and its tree, Stop with no gradient, and the words of its bar read in a
+// window behind others, where AppKit fades its own.
+#import "NetworkCard.h"
+#import "NetworkColumns.h"
+#import "NetworkPane.h"
+#import "Place.h"
+#import "SelfTest.h"
+#import "SelfTestNetworkCompare.h"
+#import "WindowParts.h"
+#import "Words.h"
+
+/// A colour as its three parts, as `look` draws it.
+static NSString *hue(NSColor *_Nullable color) {
+  NSColor *plain = [color colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
+  return plain ? [NSString stringWithFormat:@"%.2f %.2f %.2f", plain.redComponent, plain.greenComponent, plain.blueComponent] : @"none";
+}
+
+static BOOL same(NSColor *_Nullable one, NSColor *other) {
+  return [hue(one) isEqual:hue(other)];
+}
+
+static double light(NSColor *color) {
+  double part[3] = {color.redComponent, color.greenComponent, color.blueComponent};
+  for (int i = 0; i < 3; i++) part[i] = part[i] <= 0.04045 ? part[i] / 12.92 : pow((part[i] + 0.055) / 1.055, 2.4);
+  return 0.2126 * part[0] + 0.7152 * part[1] + 0.0722 * part[2];
+}
+
+/// How far the strongest of what a view draws stands from its commonest colour: its words from their ground.
+static double reads(NSView *view) {
+  NSView *root = view.window.contentView.superview;
+  [view.window displayIfNeeded];
+  NSBitmapImageRep *rep = [root bitmapImageRepForCachingDisplayInRect:root.bounds];
+  [root cacheDisplayInRect:root.bounds toBitmapImageRep:rep];
+  NSRect box = [view convertRect:view.bounds toView:root];
+  double scale = rep.pixelsWide / NSWidth(root.bounds);
+  if (!root.isFlipped) box.origin.y = NSHeight(root.bounds) - NSMaxY(box);
+  NSCountedSet<NSString *> *seen = [NSCountedSet set];
+  NSMutableDictionary<NSString *, NSNumber *> *lights = [NSMutableDictionary dictionary];
+  for (NSInteger y = (NSInteger)(NSMinY(box) * scale); y < (NSInteger)(NSMaxY(box) * scale); y++)
+    for (NSInteger x = (NSInteger)(NSMinX(box) * scale); x < (NSInteger)(NSMaxX(box) * scale); x++) {
+      NSColor *color = [[rep colorAtX:x y:y] colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
+      if (!color) continue;
+      NSString *key = hue(color);
+      [seen addObject:key];
+      if (!lights[key]) lights[key] = @(light(color));
+    }
+  NSString *ground = nil;
+  for (NSString *key in seen)
+    if (!ground || [seen countForObject:key] > [seen countForObject:ground]) ground = key;
+  double most = 1;
+  for (NSString *key in seen) {
+    // a colour of a pixel or two is where two shapes meet, and no word
+    if ([seen countForObject:key] < 4) continue;
+    double a = lights[key].doubleValue, b = lights[ground].doubleValue;
+    most = MAX(most, (MAX(a, b) + 0.05) / (MIN(a, b) + 0.05));
+  }
+  return most;
+}
+
+/// The stripe of each row as it is drawn, by its key: one colour from the row's top to its foot, or `cut`.
+static NSString *stripes(NSTableView *table, NSArray<MVRow *> *shown) {
+  NSMutableArray<NSString *> *said = [NSMutableArray array];
+  for (NSInteger row = 0; row < table.numberOfRows; row++) {
+    NSRect box = [table rectOfRow:row];
+    NSBitmapImageRep *rep = [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:NULL pixelsWide:4 pixelsHigh:(NSInteger)NSHeight(box) bitsPerSample:8 samplesPerPixel:4 hasAlpha:YES isPlanar:NO colorSpaceName:NSCalibratedRGBColorSpace bytesPerRow:0 bitsPerPixel:0];
+    [NSGraphicsContext saveGraphicsState];
+    NSGraphicsContext.currentContext = [NSGraphicsContext graphicsContextWithBitmapImageRep:rep];
+    NSAffineTransform *to = [NSAffineTransform transform];
+    [to translateXBy:0 yBy:-NSMinY(box)];
+    [to concat];
+    [table drawBackgroundInClipRect:NSMakeRect(0, NSMinY(box), 4, NSHeight(box))];
+    [NSGraphicsContext restoreGraphicsState];
+    // a bitmap's first line is its top, and what was drawn stands from its foot: the colours are compared, not the places
+    NSMutableSet<NSString *> *tones = [NSMutableSet set];
+    for (NSInteger y = 0; y < rep.pixelsHigh; y++) [tones addObject:[NSString stringWithFormat:@"%.2f", [rep colorAtX:1 y:y].alphaComponent]];
+    [said addObject:[NSString stringWithFormat:@"%@%@", shown[(NSUInteger)row].header ? @"#" : @"", tones.count == 1 ? tones.anyObject : @"cut"]];
+  }
+  return [said componentsJoinedByString:@" "];
+}
+
+static void checkStripes(MVNetworkPane *pane) {
+  NSMutableArray<NSDictionary *> *all = [NSMutableArray array];
+  for (NSInteger i = 1; i <= 9; i++) [all addObject:MVNetworkRequest(i, @"GET", [NSString stringWithFormat:@"https://%@.test/v1/%ld", i <= 4 ? @"a" : @"b", (long)i], 200, 5)];
+  [pane show:MVNetworkProbing(all)];
+  MVNetworkTable *list = [pane valueForKey:@"_list"];
+  [pane choose:@"networkByHost"];
+  [pane.home layoutIfNeeded];
+  NSString *byHost = stripes(list.tableView, list.shown);
+  [pane choose:@"networkByTime"];
+  [pane.home layoutIfNeeded];
+  NSString *byTime = stripes(list.tableView, list.shown);
+  NSArray<NSString *> *grouped = [byHost componentsSeparatedByString:@" "], *flat = [byTime componentsSeparatedByString:@" "];
+  BOOL turns = flat.count == 9 && grouped.count == 11;
+  for (NSUInteger i = 1; i < flat.count; i++) turns = turns && ![flat[i] isEqual:flat[i - 1]];
+  // under a host's heading too, no two requests that follow each other have one stripe
+  for (NSUInteger i = 1; i < grouped.count; i++) turns = turns && ![grouped[i] isEqual:grouped[i - 1]];
+  MVCheck(@"ink: each request's stripe is its own from its top to its foot, also under a row for each host", turns && ![byHost containsString:@"cut"] && ![byTime containsString:@"cut"], [NSString stringWithFormat:@"%@ ; %@", byHost, byTime]);
+}
+
+static NSDictionary *with(NSDictionary *request, NSDictionary *more) {
+  NSMutableDictionary *all = [request mutableCopy];
+  [all addEntriesFromDictionary:more];
+  return all;
+}
+
+static void checkStatuses(MVNetworkPane *pane) {
+  [pane show:MVNetworkProbing(@[
+          MVNetworkRequest(1, @"GET", @"https://a.test/ok", 200, 5),
+          MVNetworkRequest(2, @"GET", @"https://a.test/gone", 404, 5),
+          MVNetworkRequest(3, @"POST", @"https://a.test/down", 503, 5),
+          with(MVNetworkRequest(4, @"GET", @"https://a.test/cut", 200, 5), @{@"error": @"The network connection was lost.",
+                                                                             @"code": @-1005}),
+          @{@"id": @5,
+            @"method": @"GET",
+            @"url": @"https://a.test/off",
+            @"ms": @5,
+            @"error": @"The Internet connection appears to be offline.",
+            @"code": @-1009},
+          with(MVNetworkRequest(6, @"PUT", @"https://a.test/mock", 500, 5), @{@"how": @"mocked"}),
+          with(MVNetworkRequest(7, @"DELETE", @"https://a.test/slow", 200, 5), @{@"how": @"delayed"}),
+          @{@"id": @8,
+            @"method": @"PATCH",
+            @"url": @"https://a.test/wait",
+            @"ms": @5,
+            @"inFlight": @YES,
+            @"holding": @{@"at": @"request", @"key": @"8-1"}},
+          with(MVNetworkRequest(9, @"HEAD", @"https://a.test/graph", 200, 5), @{@"graphqlErrors": @YES}),
+        ])];
+  MVNetworkTable *list = [pane valueForKey:@"_list"];
+  [pane.home layoutIfNeeded];
+  MVNetworkCell * (^cell)(NSInteger, NSString *) = ^(NSInteger row, NSString *column) {
+    return (MVNetworkCell *)[list.tableView viewAtColumn:[list.tableView columnWithIdentifier:column] row:row makeIfNecessary:YES];
+  };
+  NSDictionary<NSNumber *, NSColor *> *chips = @{@1: MVMarkRed(),
+                                                 @2: MVMarkRed(),
+                                                 @4: MVMarkRed(),
+                                                 @5: MVAgent(),
+                                                 @7: MVOrange()};
+  NSMutableArray<NSString *> *wrong = [NSMutableArray array];
+  for (NSInteger row = 0; row < 9; row++) {
+    MVNetworkCell *status = cell(row, @"status");
+    NSColor *want = chips[@(row)];
+    if (status.chip != (want != nil) || !same(status.ink, want ?: MVInkColor())) [wrong addObject:[NSString stringWithFormat:@"%ld %@ chip %d in %@", (long)row + 1, status.words, status.chip, hue(status.ink)]];
+  }
+  MVCheck(@"ink: only what failed, what a rule answered and what waits for a person has its status on a ground of its hue; a good status whose answer was cut off stands plain", !wrong.count, [wrong componentsJoinedByString:@", "]);
+  NSArray<MVRow *> *rows = pane.rows;
+  BOOL red = same(rows[1].tint, MVMarkRed()) && same(rows[2].tint, MVMarkRed()) && same(rows[3].tint, MVMarkRed()) && same(rows[4].tint, MVMarkRed()) && same(rows[8].tint, MVMarkRed());
+  NSSet *shapes = [NSSet setWithArray:@[rows[1].symbol, rows[2].symbol, rows[4].symbol, rows[8].symbol]];
+  MVCheck(@"ink: red is what failed, whoever failed it, each kind a shape of its own; amber waits, and purple is a rule's", red && shapes.count == 4 && same(rows[7].tint, MVOrange()) && same(rows[5].tint, MVAgent()) && same(rows[6].tint, MVAgent()), [[rows valueForKey:@"symbol"] componentsJoinedByString:@" "]);
+  NSMutableArray<NSString *> *methods = [NSMutableArray array];
+  for (NSInteger row = 0; row < 9; row++) [methods addObject:same(cell(row, @"method").ink, MVAccent()) ? @"blue" : same(cell(row, @"method").ink, MVQuietColor()) ? @"quiet"
+                                                                                                                                                                   : @"other"];
+  MVCheck(@"ink: a method that writes is blue, and one that reads quiet", [[methods componentsJoinedByString:@" "] isEqual:@"quiet quiet blue quiet quiet blue blue blue quiet"], [methods componentsJoinedByString:@" "]);
+}
+
+/// Each piece of a set text by its colour, in order.
+static NSColor *_Nullable inkAt(NSAttributedString *text, NSString *piece) {
+  NSRange at = [text.string rangeOfString:piece];
+  return at.location == NSNotFound ? nil : [text attribute:NSForegroundColorAttributeName atIndex:at.location effectiveRange:NULL];
+}
+
+static void checkJson(void) {
+  NSString *json = @"{\"name\" : \"Ada\",\"count\":42,\"off\":false,\"none\":null,\"key\":\"•••\",\"list\":[-1.5,\"name\"]}";
+  NSAttributedString *text = MVNetworkBodyText(json);
+  NSArray<NSArray *> *want = @[@[@"\"name\"", MVAccent()], @[@"\"Ada\"", MVInkColor()], @[@"42", MVAgent()], @[@"false", MVOrange()], @[@"null", MVOrange()], @[@"\"•••\"", MVQuietColor()], @[@"-1.5", MVAgent()], @[@"{", MVQuietColor()]];
+  NSMutableArray<NSString *> *wrong = [NSMutableArray array];
+  for (NSArray *one in want)
+    if (!same(inkAt(text, one[0]), one[1])) [wrong addObject:[NSString stringWithFormat:@"text %@ %@", one[0], hue(inkAt(text, one[0]))]];
+  // a string in a list is a value, though a key has its letters
+  NSRange last = [text.string rangeOfString:@"\"name\"" options:NSBackwardsSearch];
+  if (!same([text attribute:NSForegroundColorAttributeName atIndex:last.location effectiveRange:NULL], MVInkColor())) [wrong addObject:@"text: a value as a key"];
+  MVJsonTree *tree = [MVJsonTree new];
+  tree.on = YES;
+  [tree showJson:json];
+  NSOutlineView *outline = [tree valueForKey:@"_outline"];
+  NSDictionary<NSString *, NSColor *> *values = @{@"name": MVInkColor(), @"count": MVAgent(), @"off": MVOrange(), @"none": MVOrange(), @"key": MVQuietColor()};
+  for (NSInteger row = 0; row < outline.numberOfRows; row++) {
+    MVJsonNode *node = [outline itemAtRow:row];
+    if (!values[node.key]) continue;
+    NSAttributedString *line = [(id<NSOutlineViewDataSource>)tree outlineView:outline objectValueForTableColumn:nil byItem:node];
+    if (!same(inkAt(line, node.key), MVAccent()) || !same([line attribute:NSForegroundColorAttributeName atIndex:line.length - 1 effectiveRange:NULL], values[node.key])) [wrong addObject:[@"tree " stringByAppendingString:line.string]];
+  }
+  MVCheck(@"ink: a JSON body tells its keys, strings, numbers and true, false and null apart, alike in its text and its tree", !wrong.count && outline.numberOfRows >= 6, [wrong componentsJoinedByString:@", "]);
+}
+
+static void checkBar(void) {
+  for (NSAppearanceName look in @[NSAppearanceNameAqua, NSAppearanceNameDarkAqua]) {
+    MVNetworkPane *fresh = [MVNetworkPane new];
+    fresh.onSend = ^(__unused NSDictionary *message) {
+    };
+    [fresh openWindow:YES];
+    fresh.home.appearance = [NSAppearance appearanceNamed:look];
+    MVAccentButton *go = (MVAccentButton *)MVFindControl(fresh, @"networkGo");
+    [fresh show:@{@"op": @"network",
+                  @"capturing": @NO,
+                  @"ways": @[@"probe"]}];
+    BOOL starts = go && !go.quiet;
+    [fresh show:with(MVNetworkProbing(@[MVNetworkRequest(1, @"GET", @"https://a.test/down", 503, 5)]), @{@"throttle": @"3g"})];
+    [fresh.home layoutIfNeeded];
+    MVPump(0.1);
+    BOOL stops = go.quiet;
+    if ([look isEqual:NSAppearanceNameAqua]) MVCheck(@"ink: Start has the gradient, and Stop, once a capture runs, is a plain button", starts && stops, [NSString stringWithFormat:@"start %d stop %d", starts, stops]);
+    double failed = reads(MVFindControl(fresh.filter, @"networkFailed")), speed = reads([fresh valueForKey:@"_throttle"]);
+    MVCheck([NSString stringWithFormat:@"ink: Failed and the network's speed read at 4.5:1 or more with the window behind others, %@", MVIsDark(fresh.home.appearance) ? @"dark" : @"light"], !fresh.home.isKeyWindow && failed >= 4.5 && speed >= 4.5, [NSString stringWithFormat:@"Failed %.2f, 3G %.2f", failed, speed]);
+    [fresh leaveHome];
+  }
+}
+
+/// The colours of one line across a view, how many there are: one where nothing is drawn on its ground.
+static NSUInteger tones(NSView *view, CGFloat up) {
+  NSView *root = view.window.contentView.superview;
+  [view.window displayIfNeeded];
+  NSBitmapImageRep *rep = [root bitmapImageRepForCachingDisplayInRect:root.bounds];
+  [root cacheDisplayInRect:root.bounds toBitmapImageRep:rep];
+  NSRect box = [view convertRect:view.bounds toView:nil];
+  double scale = rep.pixelsWide / NSWidth(root.bounds);
+  NSInteger line = (NSInteger)((NSHeight(root.bounds) - NSMinY(box) - up) * scale);
+  NSMutableSet<NSString *> *all = [NSMutableSet set];
+  for (NSInteger x = (NSInteger)((NSMinX(box) + 20) * scale); x < (NSInteger)((NSMaxX(box) - 20) * scale); x++) [all addObject:hue([rep colorAtX:x y:line])];
+  return all.count;
+}
+
+/// What stands beside the list and what is left as it goes: one line between them while a request is open, none after;
+/// and a paused one's editor as wide as its card.
+static void checkSplit(MVNetworkPane *pane) {
+  NSDictionary *paused = @{@"id": @2,
+                           @"method": @"POST",
+                           @"url": @"https://a.test/pay",
+                           @"ms": @400,
+                           @"inFlight": @YES,
+                           @"holding": @{@"at": @"request", @"key": @"2-1"}};
+  [pane show:MVNetworkProbing(@[MVNetworkRequest(1, @"GET", @"https://a.test/ok", 200, 5), paused])];
+  [pane chooseRequest:@"1"];
+  [pane.home layoutIfNeeded];
+  MVNetworkTable *list = [pane valueForKey:@"_list"];
+  NSUInteger open = tones(list.superview.superview, 40);
+  [pane chooseRequest:@""];
+  [pane.home layoutIfNeeded];
+  NSUInteger closed = tones(list.superview.superview, 40);
+  MVCheck(@"ink: one line parts the list from the request open beside it, and goes with it", open == 2 && closed == 1, [NSString stringWithFormat:@"%lu tones open, %lu closed", open, closed]);
+  [pane chooseRequest:@"2"];
+  [pane.home layoutIfNeeded];
+  MVNetworkDetailView *card = [pane valueForKey:@"_detailView"];
+  NSView *held = [card valueForKey:@"_held"];
+  NSRect at = [held convertRect:held.bounds toView:card];
+  MVCheck(@"ink: a paused request's editor stands across its card, as far in on each side", held && !held.hidden && fabs(NSMinX(at) - 14) < 0.5 && fabs(NSMaxX(card.bounds) - NSMaxX(at) - 14) < 0.5, [NSString stringWithFormat:@"%@ in %@", NSStringFromRect(at), NSStringFromRect(card.bounds)]);
+  MVNetworkCell *status = [list.tableView viewAtColumn:[list.tableView columnWithIdentifier:@"status"] row:1 makeIfNecessary:YES];
+  MVCheck(@"ink: a paused request says so in its status", [status.words isEqual:MVWord(@"Paused")] && status.chip, status.words);
+  [pane chooseRequest:@""];
+}
+
+static void checkWords(void) {
+  MVTestTurkish(YES);
+  MVNetworkDetailView *card = [MVNetworkDetailView new];
+  NSButton *body = MVFindControl(card, @"networkBody");
+  NSString *said = body.title, *push = MVWord(@"Body"), *off = MVWord(@"Network capture is off");
+  MVTestTurkish(NO);
+  MVCheck(@"ink: in Turkish a request's body is its gövde, a push's its metin, and a capture that is off is no kayıt", [said isEqual:@"Gövde"] && [push isEqual:@"Metin"] && [off isEqual:@"Ağ yakalaması kapalı"], [NSString stringWithFormat:@"%@, %@, %@", said, push, off]);
+}
+
+void MVCheckNetworkInk(MVNetworkPane *pane) {
+  checkStripes(pane);
+  checkStatuses(pane);
+  checkSplit(pane);
+  checkJson();
+  checkBar();
+  checkWords();
+}

@@ -271,6 +271,11 @@ void MVPaneWatch(NSView<MVAsks> *pane, NSString *name, BOOL on, NSString *_Nulla
 - (void)setShown:(BOOL)shown at:(NSInteger)at;
 @end
 
+/// A choice in a window's bar that draws its own words: AppKit fades a pop-up's in a window behind others, which this
+/// one usually is, under what can be read.
+@interface MVBarPopUp : NSPopUpButton
+@end
+
 /// The words that narrow a list, with the scope of what failed beside them: its count, and whether it is on.
 @interface MVFilterField : NSView
 @property(nonatomic, copy) NSString *words;

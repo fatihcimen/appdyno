@@ -20,6 +20,8 @@ typedef struct {
   uint32_t ink, quiet, accent, fillFrom, fillTo, rule;
   uint32_t good, watch, bad, agent;
   uint32_t ground, surface;
+  /// What a table and its request are read on, flat, and what stands a little off it: a stripe, a box.
+  uint32_t page, group;
   /// A card's ground over the window's, and the light on its rim.
   uint32_t card, edge;
   float cardAlpha, edgeAlpha;
@@ -41,6 +43,8 @@ static const MVSide kDark = {
     .agent = 0xC29BFF,
     .ground = 0x1C1D22,
     .surface = 0x2A2C33,
+    .page = 0x1E1F24,
+    .group = 0x25262B,
     .card = 0xFFFFFF,
     .edge = 0xFFFFFF,
     .cardAlpha = 0.07,
@@ -63,6 +67,8 @@ static const MVSide kLight = {
     .agent = 0x6A32C8,
     .ground = 0xF2F3F6,
     .surface = 0xE4E6EC,
+    .page = 0xFFFFFF,
+    .group = 0xF7F7F7,
     .card = 0xFFFFFF,
     .edge = 0xFFFFFF,
     .cardAlpha = 0.62,
@@ -137,6 +143,8 @@ MVPLAIN(MVFillFrom, fillFrom)
 MVPLAIN(MVFillTo, fillTo)
 MVPLAIN(MVSurface, surface)
 MVPLAIN(MVGroundColor, ground)
+MVPLAIN(MVPageColor, page)
+MVPLAIN(MVGroupColor, group)
 // a state's colour, under Increase Contrast, as a mark is: nearer the ink, so it reads at 4.5:1 on a card's solid ground
 #define MVSTATE(name, field)                                                                                      \
   NSColor *name(void) {                                                                                           \

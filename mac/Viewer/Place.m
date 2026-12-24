@@ -182,20 +182,20 @@ NSView *MVCard(NSView *content, CGFloat tall) {
   return MVCardInset(content, tall, kCardInset);
 }
 
-static NSView *insetContent(NSView *card, NSView *content, CGFloat tall, CGFloat wide) {
+NSView *MVInsetIn(NSView *holder, NSView *content, NSEdgeInsets by) {
   content.translatesAutoresizingMaskIntoConstraints = NO;
-  [card addSubview:content];
+  [holder addSubview:content];
   [NSLayoutConstraint activateConstraints:@[
-    [content.topAnchor constraintEqualToAnchor:card.topAnchor
-                                      constant:tall],
-    [content.bottomAnchor constraintEqualToAnchor:card.bottomAnchor
-                                         constant:-tall],
-    [content.leadingAnchor constraintEqualToAnchor:card.leadingAnchor
-                                          constant:wide],
-    [content.trailingAnchor constraintEqualToAnchor:card.trailingAnchor
-                                           constant:-wide],
+    [content.topAnchor constraintEqualToAnchor:holder.topAnchor
+                                      constant:by.top],
+    [content.bottomAnchor constraintEqualToAnchor:holder.bottomAnchor
+                                         constant:-by.bottom],
+    [content.leadingAnchor constraintEqualToAnchor:holder.leadingAnchor
+                                          constant:by.left],
+    [content.trailingAnchor constraintEqualToAnchor:holder.trailingAnchor
+                                           constant:-by.right],
   ]];
-  return card;
+  return holder;
 }
 
 NSView *MVCardInset(NSView *content, CGFloat tall, CGFloat wide) {
@@ -204,7 +204,7 @@ NSView *MVCardInset(NSView *content, CGFloat tall, CGFloat wide) {
   card.layer.cornerRadius = kCardRound;
   card.layer.cornerCurve = kCACornerCurveContinuous;
   card.layer.borderWidth = 1;
-  return insetContent(card, content, tall, wide);
+  return MVInsetIn(card, content, NSEdgeInsetsMake(tall, wide, tall, wide));
 }
 
 @implementation MVNoteView
@@ -289,7 +289,8 @@ NSView *MVPlaceRow(NSView *words, NSArray<NSView *> *ends) {
 }
 
 - (void)updateLayer {
-  self.layer.backgroundColor = MVRule(kPlateAlpha).CGColor;
+  // white in the light look, as a field is on a Mac: grey, it read as one that takes nothing
+  self.layer.backgroundColor = (MVIsDark(self.effectiveAppearance) ? MVRule(kPlateAlpha) : MVPageColor()).CGColor;
   self.layer.borderColor = MVRule(kPlateEdge).CGColor;
 }
 @end
@@ -306,7 +307,7 @@ static NSView *fieldPlate(void) {
 NSView *MVEditorPlate(NSScrollView *scroll) {
   scroll.drawsBackground = NO;
   scroll.borderType = NSNoBorder;
-  return insetContent(fieldPlate(), scroll, 1, 1);
+  return MVInsetIn(fieldPlate(), scroll, NSEdgeInsetsMake(1, 1, 1, 1));
 }
 
 NSView *MVFieldPlate(NSTextField *field, NSView *_Nullable end) {
@@ -339,38 +340,6 @@ NSView *MVFieldPlate(NSTextField *field, NSView *_Nullable end) {
                                          constant:-kPlateInset / 2],
   ]];
   return plate;
-}
-
-/// An empty card's line: its words wrap at the width they are given once laid out, so that a card wider than the
-/// Inspector's least is as tall as its lines there, with no blank band under one.
-@interface MVEmptyLine : NSStackView
-@end
-
-@implementation MVEmptyLine
-- (void)layout {
-  [super layout];
-  NSTextField *note = (NSTextField *)self.arrangedSubviews.lastObject;
-  CGFloat wide = NSWidth([note alignmentRectForFrame:note.frame]);
-  if (wide <= 0 || fabs(note.preferredMaxLayoutWidth - wide) <= 0.5) return;
-  note.preferredMaxLayoutWidth = wide;
-  [super layout];
-}
-@end
-
-NSView *MVEmptyCard(NSString *symbol, NSString *words) {
-  static const double kMarkWide = 22, kMarkGap = 10, kPaneInset = 16;
-  MVInk *mark = [[MVInk alloc] initWithSymbol:symbol color:MVQuietColor() size:16];
-  [mark.widthAnchor constraintEqualToConstant:kMarkWide].active = YES;
-  NSTextField *note = MVPaneNote(words);
-  // whole in as many lines as it takes: three cut Activity's in Turkish at the Inspector's least, "…en yenisi"
-  note.maximumNumberOfLines = 0;
-  // the room beside the mark in a pane of the Inspector at its least, until the line is laid out at the width it has
-  note.preferredMaxLayoutWidth = MVInspectorWidth - 2 * kPaneInset - 2 * kCardInset - kMarkWide - kMarkGap;
-  // and the card as wide as the pane, however short its words
-  [note setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
-  NSStackView *line = [MVEmptyLine stackViewWithViews:@[mark, note]];
-  line.spacing = kMarkGap;
-  return MVCard(line, 10);
 }
 
 static void (^gAskTap)(NSDictionary *);

@@ -1,5 +1,6 @@
 // The rows of the Network pane's list: a request on one line, its mark, its status, its method, its path and how long it
-// took; and one still under way as that. Colour sits in the mark alone, and the mark's shape says the same without it: a circle is the app's fault, a
+// took; and one still under way as that. A colour says one thing: red that it failed, amber that it waits or was slowed, purple that a rule did it, and blue a
+// method that writes. The mark's shape says the same without it: a circle is the app's fault, a
 // triangle the server's, a slash one that never arrived, a diamond a rule's doing. And the kind of what came back, in
 // the short name its column gives it.
 #import "Network.h"
@@ -92,6 +93,21 @@ NSString *MVNetworkAside(NSDictionary *e) {
   return parts.count ? [parts componentsJoinedByString:@" · "] : nil;
 }
 
+NSColor *MVNetworkStatusHue(NSDictionary *e) {
+  if ([e[@"holding"] isKindOfClass:NSDictionary.class]) return MVOrange();
+  if ([e[@"inFlight"] boolValue]) return nil;
+  NSString *how = [e[@"how"] isKindOfClass:NSString.class] ? e[@"how"] : @"";
+  if ([how isEqual:@"lost"]) return MVOrange();
+  // a rule gave it: the figure is the rule's, and says nothing of the server
+  if ([@[@"mocked", @"failed", @"unmatched"] containsObject:how]) return MVAgent();
+  NSInteger status = [e[@"status"] integerValue];
+  return status >= 400 || (status <= 0 && [e[@"error"] length]) ? MVMarkRed() : nil;
+}
+
+NSColor *MVNetworkMethodInk(NSString *_Nullable method) {
+  return [@[@"POST", @"PUT", @"PATCH", @"DELETE"] containsObject:method.uppercaseString ?: @""] ? MVAccent() : MVQuietColor();
+}
+
 /// The mark of how a request stands, and its colour: none for the dull majority that went well.
 static void mark(MVRow *row, NSDictionary *e) {
   NSInteger status = [e[@"status"] integerValue];
@@ -106,6 +122,7 @@ static void mark(MVRow *row, NSDictionary *e) {
     row.spins = YES;
   } else if ([how isEqual:@"lost"]) {
     row.symbol = @"tortoise.fill";
+    row.tint = MVOrange();
   } else if ([how isEqual:@"resent"]) {
     // a request of this Mac's own, not the app's
     row.symbol = @"arrow.clockwise.circle.fill";
@@ -124,13 +141,13 @@ static void mark(MVRow *row, NSDictionary *e) {
     row.tint = MVMarkRed();
   } else if (status >= 400) {
     row.symbol = @"exclamationmark.circle.fill";
-    row.tint = MVOrange();
+    row.tint = MVMarkRed();
   } else if (status >= 300) {
     row.symbol = @"arrow.turn.down.right";
   } else if ([e[@"graphqlErrors"] boolValue]) {
     // answered well by its status, with the errors inside what it says
     row.symbol = @"exclamationmark.bubble.fill";
-    row.tint = MVOrange();
+    row.tint = MVMarkRed();
   }
 }
 

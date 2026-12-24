@@ -6,6 +6,8 @@
 
 ### Düzeltilenler
 
+- Ağ penceresi artık kenardan kenara tek ve düz bir zeminde okunuyor; çerçeve içinde çerçeve yok. Bir renk tek bir şey söylüyor: kırmızı, 4xx dahil, isteğin başarısız olduğunu; kehribar beklediğini; mor bir kuralın yaptığını; mavi ise yönteminin yazdığını. Başarısız ya da duraklatılmış isteğin durumu kendi renginde bir zeminde duruyor, bir host'un altındaki satırlar tek tek çizgili, JSON gövdesinde anahtarlar, sayılar ve `true`, `false`, `null` ayırt ediliyor.
+- Öbür pencerelerin arkasındaki Ağ penceresinde **Başarısız** ve ağın hızı artık okunuyor. Sistem bunları 1,9 ve 2,7 kontrasta kadar soldurduğu için seçilemiyorlardı; şimdi en az 4,5. **Durdur** da pencerenin en parlak öğesi değil, düz bir düğme.
 - Bir GET yanıtından yapılan kural artık yalnızca GET isteklerini karşılıyor: HAR dosyasından, `capture_network` `mock` `from` ile ve Ağ penceresindeki **Bu Yanıtı Sahtele** ile duraklatmadan yapılanlar da. Önceden kural yöntem adlandırmıyordu; aynı adrese giden bir POST, GET'in yanıtını alıyor ve yeniden oynatma bununla geçiyordu.
 - `appdyno test --replay-network` ve `unmatched=fail` verilen `mock from=` HAR dosyası, kayıtta olmayan bir gövdeye artık yanıt vermiyor. Önceden adresindeki en son yanıtı alıyordu, bu yüzden hiç kaydedilmemiş bir deneme başarılı olabiliyordu. `unmatched=fail` olmadan bu yanıtı yine alıyor, `mock` da artık bunu söylüyor.
 - `has` ile `absent` ya da `count` verilen `capture_network` `check` ve flow'lardaki `request none` ile `count=`, tamamına bakılamayan bir istek olduğunda artık başarısız oluyor: 64 kB'ı aşan, metin olmayan ya da sıkıştırılıp gönderilen bir gövde veya saklanmamış soket mesajları. Önceden geri kalanı boşmuş gibi geçiyordu.

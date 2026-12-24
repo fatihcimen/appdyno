@@ -44,7 +44,6 @@ static NSString *const kHarOnly = @"HAR files are read-only. You can copy addres
   /// it was copied.
   NSMutableDictionary<NSString *, MVNetworkRequestWindow *> *_windows;
   __weak NSWindow *_copyIn;
-  NSView *_listCard;
   /// The request a menu was opened on.
   NSString *_menuKey;
   /// The pane's own window, which it fills under a toolbar of its capture's controls, and whether it is open; its

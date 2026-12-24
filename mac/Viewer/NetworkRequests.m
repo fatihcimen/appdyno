@@ -8,7 +8,7 @@
 #import "Present.h"
 #import "Words.h"
 
-static const double kWide = 640, kTall = 720, kLeastWide = 480, kLeastTall = 420, kInset = 14, kCascade = 24;
+static const double kWide = 640, kTall = 720, kLeastWide = 480, kLeastTall = 420, kCascade = 24;
 
 @interface MVNetworkRequestWindow : NSObject <NSWindowDelegate, NSMenuItemValidation>
 @property(nonatomic, readonly) MVOffscreenWindow *window;
@@ -40,21 +40,17 @@ static const double kWide = 640, kTall = 720, kLeastWide = 480, kLeastTall = 420
     _window.releasedWhenClosed = NO;
     _window.contentMinSize = NSMakeSize(kLeastWide, kLeastTall);
     _window.tabbingMode = NSWindowTabbingModeDisallowed;
-    _window.backgroundColor = MVGroundColor();
+    _window.backgroundColor = MVPageColor();
     _window.identifier = [@"appdynoRequest:" stringByAppendingString:key];
     _window.delegate = self;
     NSView *root = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, kWide, kTall)];
     _card.translatesAutoresizingMaskIntoConstraints = NO;
     [root addSubview:_card];
     [NSLayoutConstraint activateConstraints:@[
-      [_card.topAnchor constraintEqualToAnchor:root.topAnchor
-                                      constant:kInset],
-      [_card.bottomAnchor constraintEqualToAnchor:root.bottomAnchor
-                                         constant:-kInset],
-      [_card.leadingAnchor constraintEqualToAnchor:root.leadingAnchor
-                                          constant:kInset],
-      [_card.trailingAnchor constraintEqualToAnchor:root.trailingAnchor
-                                           constant:-kInset],
+      [_card.topAnchor constraintEqualToAnchor:root.topAnchor],
+      [_card.bottomAnchor constraintEqualToAnchor:root.bottomAnchor],
+      [_card.leadingAnchor constraintEqualToAnchor:root.leadingAnchor],
+      [_card.trailingAnchor constraintEqualToAnchor:root.trailingAnchor],
     ]];
     _window.contentView = root;
     self.entry = entry;

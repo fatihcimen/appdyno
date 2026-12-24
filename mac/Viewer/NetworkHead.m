@@ -115,7 +115,7 @@ static NSTextField *wrapping(MVStyle style, NSInteger most, NSLineBreakMode cut)
   if (entry[@"ms"] && ![entry[@"inFlight"] boolValue] && [entry[@"ms"] doubleValue] > 0) [says addObject:MVNetworkTook([entry[@"ms"] doubleValue])];
   if ([entry[@"bytes"] doubleValue] > 0) [says addObject:MVNetworkSize([entry[@"bytes"] doubleValue])];
   _reason.stringValue = [says componentsJoinedByString:@" · "];
-  NSMutableAttributedString *address = [[NSMutableAttributedString alloc] initWithString:[[(entry[@"method"] ?: @"GET") description].uppercaseString stringByAppendingString:@"  "] attributes:@{NSFontAttributeName: MVPaneFont(11, NSFontWeightSemibold), NSForegroundColorAttributeName: MVQuietColor()}];
+  NSMutableAttributedString *address = [[NSMutableAttributedString alloc] initWithString:[[(entry[@"method"] ?: @"GET") description].uppercaseString stringByAppendingString:@"  "] attributes:@{NSFontAttributeName: MVPaneFont(11, NSFontWeightSemibold), NSForegroundColorAttributeName: MVNetworkMethodInk([entry[@"method"] description])}];
   [address appendAttributedString:[[NSAttributedString alloc] initWithString:[entry[@"url"] description] ?: @"" attributes:@{NSFontAttributeName: MVPaneMono(11, NSFontWeightRegular), NSForegroundColorAttributeName: MVInkColor()}]];
   _address.attributedStringValue = address;
   _address.toolTip = [NSString stringWithFormat:@"#%@ %@", entry[@"id"] ?: @"", entry[@"url"] ?: @""];

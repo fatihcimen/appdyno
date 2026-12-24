@@ -6,6 +6,8 @@
 
 ### Fixed
 
+- The Network window is read on one flat ground, from edge to edge, with no frame inside a frame. A colour says one thing there: red that a request failed, also a 4xx, amber that it waits, purple that a rule did it and blue that its method writes. A failed or a paused request has its status on a ground of its hue, rows under a host are striped one by one, and a JSON body tells its keys, numbers and `true`, `false` and `null` apart.
+- **Failed** and the network's speed can be read in a Network window behind others, where the system faded them to a contrast of 1.9 and 2.7: they stand at 4.5 or more. **Stop** is a plain button, and no longer the brightest thing in the window.
 - A rule made of a GET's answer takes GETs alone: from a HAR file, by `capture_network` `mock` `from`, and by the Network window's **Mock This Answer** and pause. It named no method, so a POST to the same address got the GET's answer, and a replay passed on it.
 - `appdyno test --replay-network`, and `mock from=` a HAR file with `unmatched=fail`, give no answer to a body the recording does not have. It got the answer that came last at its address, so a try that was never recorded could succeed. Without `unmatched=fail` it still gets that answer, and `mock` now says so.
 - `capture_network` `check` with `has` and `absent` or `count`, and a flow's `request none` and `count=`, fail where a request could not be looked in whole: a body past 64 kB, one that is no text or was sent compressed, or a socket's messages that were not kept. They passed as if the rest held nothing.

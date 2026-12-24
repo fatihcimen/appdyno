@@ -150,6 +150,7 @@ const MVWordRow MVWordTableNetwork[] = {
     {"Copy as fetch with Real Values", "Gerçek Değerlerle fetch Olarak Kopyala"},
     {"Copy as URLSession with Real Values", "Gerçek Değerlerle URLSession Olarak Kopyala"},
     // a JSON body's shape, as an agent reads it
+    {"Body (request)", "Gövde"},
     {"Shape", "Yapı"},
     {"Body or its shape", "Metin ya da şekli"},
     // two requests compared
@@ -188,7 +189,7 @@ const MVWordRow MVWordTableNetwork[] = {
     // a search over the whole capture, under way
     {"Searching the whole capture", "Tüm yakalamada aranıyor"},
     // what a rule does, as the rule form's Does offers it
-    {"Does", "Ne Yapar"},
+    {"Does", "Eylem"},
     {"Answers in the server's place, with this status and body", "Sunucunun yerine bu durum ve gövdeyle yanıtlar"},
     {"Fails it as the network would, before the app has an answer", "Uygulama yanıt almadan önce, ağın yapacağı gibi başarısız kılar"},
     {"Sends it to another host, the rest of its address kept", "Adresinin geri kalanını koruyarak başka bir host'a gönderir"},
@@ -199,7 +200,7 @@ const MVWordRow MVWordTableNetwork[] = {
     {"Only Wait", "Yalnızca Bekle"},
     {"Only waits the delay before it goes on as it was", "Olduğu gibi devam etmeden önce yalnızca gecikme kadar bekler"},
     {"Another Host", "Başka Bir Host"},
-    {"Pause For", "Duraklatma Süresi"},
+    {"Pause For (ms)", "Duraklatma Süresi (ms)"},
     // the project's scenarios, each a file of rules
     {"Scenario", "Senaryo"},
     {"Swaps in the rules of a file in the project's appdyno-network folder", "Projenin appdyno-network klasöründeki bir dosyanın kurallarına geçer"},

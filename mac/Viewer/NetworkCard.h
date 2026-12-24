@@ -21,6 +21,8 @@ NS_ASSUME_NONNULL_BEGIN
 /// A JSON object or list whole, every key in its order and every character as it came; nil where the text is not one,
 /// is cut, or nests deeper than a person reads.
 MVJsonNode *_Nullable MVJsonParse(NSString *text);
+/// The ink of a value that holds no other, by how it is written: a string, a number, true, false and null each have one.
+NSColor *MVJsonInk(NSString *value);
 
 /// A JSON body as a tree beside its text, in the well that shows the text: a switch in the well's corner, and the tree
 /// in place of the text while it is on, its rows sought by a person's words.
