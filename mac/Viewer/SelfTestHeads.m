@@ -154,6 +154,14 @@ static void controlsIn(NSView *view, NSView *primary, NSMutableArray<NSView *> *
 static void checkPrimary(MVWindow *window, size_t i) {
   if (!kHeads[i].primary) return;
   NSView *pane = shown(window, i);
+  // Performance offers its page once there is a result to show on it
+  if (kHeads[i].pane == MVPanePerf) {
+    [window.inspector.perf showMeasured:@{@"ok": @YES,
+                                          @"title": @"Cold launch",
+                                          @"value": @"412 ms",
+                                          @"detail": @"median of 6"}];
+    [window.nsWindow layoutIfNeeded];
+  }
   NSView *primary = MVFindControl(pane, @(kHeads[i].primary));
   NSRect at = [primary convertRect:primary.bounds toView:nil];
   NSMutableArray<NSView *> *others = [NSMutableArray array];
