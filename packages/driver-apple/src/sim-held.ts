@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, rmSync } from 'node:fs';
 import { deviceState, Owner, type LaunchHolds, type LaunchOptions } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { z } from 'zod';
@@ -88,6 +88,7 @@ export class HeldLaunches implements LaunchHolds {
     );
   }
 
+  /** Those let go stay in the apps that run: the frame probe's file goes, and with it gone that one stops writing. */
   letGo(capturing?: string) {
     const now = held.read(this.udid);
     const kept = capturing === undefined ? undefined : now?.apps[capturing]?.[NETWORK_PROBE];
@@ -96,9 +97,12 @@ export class HeldLaunches implements LaunchHolds {
       held.write(this.udid, { apps: { [capturing]: { [NETWORK_PROBE]: kept } } });
     else held.remove(this.udid);
     return Object.entries(now?.apps ?? {}).flatMap(([app, probes]) =>
-      Object.keys(probes)
-        .filter((name) => !(kept && app === capturing && name === NETWORK_PROBE))
-        .map((name) => `the ${name} probe in ${app}`),
+      Object.entries(probes)
+        .filter(([name]) => !(kept && app === capturing && name === NETWORK_PROBE))
+        .map(([name, { env }]) => {
+          if (env.APPDYNO_PROBE_OUT) rmSync(env.APPDYNO_PROBE_OUT, { force: true });
+          return `the ${name} probe in ${app}`;
+        }),
     );
   }
 }
