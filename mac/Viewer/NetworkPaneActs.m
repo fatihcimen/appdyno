@@ -143,7 +143,7 @@ static NSString *const kBodiesKept = @"networkBodies";
 - (void)turnRules {
   if (_sections.hidden) return;
   [self sectionChosen:!_onRules];
-  if (!MVPlaceIsBehind()) [_home makeKeyAndOrderFront:nil];
+  if (!MVPlaceIsBehind()) MVPresent(_home, MVShowAsked);
 }
 
 /// Edit's find in what the card shows.
