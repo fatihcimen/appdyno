@@ -13,7 +13,8 @@ export const tr: MacWords = {
   dmg: 'Son sürümün .dmg dosyası: uygulamayı Applications’a sürükleyin.',
   download: 'Mac için indirin',
   needs: 'Apple silicon, macOS 13.5 ya da daha yenisi. Kendi Node’unu taşır.',
-  clients: 'Sonra menü çubuğundan Add to All AI Clients’ı seçin ve istemciyi yeniden başlatın.',
+  clients:
+    'Sonra menü çubuğundan Tüm Yapay Zekâ İstemcilerine Ekle’yi seçin ve istemciyi yeniden başlatın.',
   hub: 'Hub karanlık görünümünde: bir yapay zekâ istemcisi kaydırırken alışveriş örneğinin listesinde canlı bir iPhone 17 Pro simulator’ı, araç çubuğunda Yapay zekâ yönetiyor; Performans paneli görüntüyü saniyede 46 karede, CPU’yu %39’da, belleği 56 MB’ta okuyor.',
   hubSource: 'README’nin gösterdiği hub, canlı bir simulator’da alındı.',
   network: {
@@ -37,11 +38,11 @@ export const tr: MacWords = {
       ],
       [
         'Anında performans',
-        'Kare hızı, CPU ve bellek canlı okunur; Açılışı, Kaydırmayı ve Yolculuğu Ölç bir tık uzakta.',
+        'Kare hızı, CPU ve bellek canlı okunur; Açılışı Ölç, Kaydırmayı Ölç ve Akışı Ölç bir tık uzakta.',
       ],
       [
         'Yapay zekâ istemcileriniz',
-        'Add to All AI Clients, appdyno’yu bu Mac’teki her MCP istemcisine ekler.',
+        'Tüm Yapay Zekâ İstemcilerine Ekle, appdyno’yu bu Mac’teki her MCP istemcisine ekler.',
       ],
     ],
   },

@@ -74,18 +74,16 @@ To check the same file over MCP without a device, start appdyno in the repositor
 }
 ```
 
-## New in 1.5
+## New in 1.6
 
-- **Accessibility, judged by WCAG.** Each finding names the criterion it fails, how sure it is, what was measured, the toolkit that drew the element and the API to change there. A text's contrast is read as a person sees it, and no answer claims conformance: [Accessibility standards](docs/reference/tools.md#accessibility-standards).
-- **A screen checked again under each setting.** Larger text, dark mode, more contrast, bold text and landscape are each set, checked and put back, and a flow runs again in a right-to-left and a long pseudo-language: [Flows](docs/guides/flows.md#counts-the-clipboard-a-notification-and-an-audit).
-- **An accessibility baseline the repository keeps.** CI fails on a new finding, and not on the ones a team accepted: [Accessibility baseline](docs/guides/accessibility-baseline.md).
-- **Whose views they are.** `read_screen` `views` says whether SwiftUI, UIKit, Compose or Android's own views made each view, a release build's Compose nodes among them: [Native views](docs/reference/tools.md#native-views-on-a-simulator).
-- **An iPhone's settings, set in its Settings app.** The runner sets Web Inspector, Auto-Lock, AssistiveTouch and the phone's language as a person does, and puts each back: [What only the Settings app holds](docs/reference/tools.md#the-whole-iphones-language-and-what-else-only-its-settings-app-holds).
-- **A saved device passcode.** Saved write-only and typed on the device's own lock screen, for runs nobody watches. Nothing reads it back: [A saved device passcode](docs/reference/tools.md#a-saved-device-passcode).
-- **Inside a web view and a React Native app.** `inspect_app` `web_measure` gives an element's boxes and its computed style, and `rn_dev_menu` opens the dev menu on a simulator, an Android device and an iPhone: [Web views](docs/guides/evidence.md#web-views).
-- **A Mac app that switches at once and keeps its size.** In the hub, a return to a simulator shows its first frame in 112 ms, where it took 506 ms, and a switch from a simulator to an emulator in 154 ms, where it took 284 ms. Going between two devices, its memory stays within 2 MB in a run, between 202 and 221 MB across runs, where it grew from 403 to 802 MB in 15 rounds. Behind another window, the Device pane holds the main thread 25 ms at most, where it held it 116 to 165 ms: [The window and the hub](docs/reference/mirror.md).
+- **A run's network, recorded and replayed.** `appdyno test --record-network` writes what the server answered to a HAR beside each flow, and `--replay-network` runs the flow on it with no server. A request the recording does not hold fails, and is named: [A run's network](docs/guides/flows.md#a-runs-network-recorded-and-replayed).
+- **What the app does when its server fails.** `appdyno test --faults` runs each flow again for each endpoint it called, with a 500, no network, a timeout and a body cut short: [Faults](docs/guides/flows.md#faults). `--scenarios` runs each flow under files of rules a team keeps: [Scenarios](docs/guides/flows.md#scenarios).
+- **A request paused while you edit it.** A rule holds a request or its answer, and a person or an agent changes it and sends it on: [Holding a request](docs/reference/tools.md#holding-a-request).
+- **A screen against its design.** `check_screen` `design` compares the screen with a Figma frame, by its link or from a file, and says what differs, what is missing and what is extra: [Against a design](docs/guides/evidence.md#against-a-design).
+- **Lean simulators and emulators.** A simulator appdyno makes has 82 background jobs off that a device under test does not use, and an API 36 emulator takes 512 MB less of the Mac's memory: [A lean simulator](docs/reference/tools.md#a-lean-simulator), [A lean emulator](docs/reference/tools.md#a-lean-emulator).
+- **The Mac app, remade as a Mac app.** Its sidebar, Inspector, menus, keys, Settings and Help work as the system's own do, and VoiceOver names each part: [The window and the hub](docs/reference/mirror.md).
 
-Two changes can break a 1.4 setup, both in a flow's `audit` step and an accessibility issue's `rule`: [Upgrading from 1.4 to 1.5](docs/guides/upgrade-1.5.md) has them. The [changelog](CHANGELOG.md) has every change. From 1.3, the gate exits 3 on a change it could not decide: [Upgrading from 1.3 to 1.4](docs/guides/upgrade-1.4.md). From 1.2, 1.3 renamed the tools: [Upgrading from 1.2 to 1.3](docs/guides/upgrade-1.3.md).
+1.6 has no breaking change, and the [changelog](CHANGELOG.md) has every change. From 1.4, two changes can break a setup, both in a flow's `audit` step and an accessibility issue's `rule`: [Upgrading from 1.4 to 1.5](docs/guides/upgrade-1.5.md) has them. From 1.3, the gate exits 3 on a change it could not decide: [Upgrading from 1.3 to 1.4](docs/guides/upgrade-1.4.md). From 1.2, 1.3 renamed the tools: [Upgrading from 1.2 to 1.3](docs/guides/upgrade-1.3.md).
 
 ## One call, one answer
 
