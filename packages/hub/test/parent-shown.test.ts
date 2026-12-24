@@ -38,10 +38,16 @@ function parentOf(shown = vi.fn()) {
   );
   /** What each window was told, by device. */
   const sent = new Map<string, Mock<ViewerLink['send']>>();
+  /** Says to this side what a device's window says. */
+  const says = new Map<string, Parameters<ViewerLink['onMessage']>[0]>();
+  const log = vi.fn<(line: string) => void>();
   const linkOf = (serial: string): ViewerLink => {
     const send = vi.fn<ViewerLink['send']>();
     sent.set(serial, send);
-    return { send, onMessage: vi.fn(), onExit: vi.fn(), kill: vi.fn() };
+    const onMessage = vi.fn((hear: Parameters<ViewerLink['onMessage']>[0]) => {
+      says.set(serial, hear);
+    });
+    return { send, onMessage, onExit: vi.fn(), kill: vi.fn() };
   };
   const parent = new Parent(ctx, {
     serials: [],
@@ -52,14 +58,14 @@ function parentOf(shown = vi.fn()) {
     noInput: false,
     focus: false,
     inputOnClick: false,
-    log: () => undefined,
+    log,
   });
   /** Each device whose window was told to raise. */
   const raised = () =>
     [...sent]
       .filter(([, send]) => send.mock.calls.some(([m]) => m.op === 'raise'))
       .map(([serial]) => serial);
-  return { parent, raised };
+  return { parent, raised, says, log };
 }
 
 it('opens a device the room keeps out of sight with its stream told so, and tells it again as it shows', async () => {
@@ -92,5 +98,21 @@ it('raises a device kept out of sight only where another process asked for that 
   parent.raise();
   expect(raised()).toEqual(['S', 'T']);
   expect(asked).toHaveBeenCalledWith('S');
+  await parent.stopAll('done');
+});
+
+it('logs a button of the window that no part of it takes, once by its name, and says nothing of one that is taken', async () => {
+  const { parent, says, log } = parentOf();
+  await parent.open('S');
+  const say = must(says.get('S'), "the window's words");
+  log.mockClear();
+  say({ op: 'control', name: 'measureStop' });
+  // as a window of another release would send it: before, the press came to nothing, with no word anywhere
+  const other = { op: 'control', name: 'ofAnotherRelease' } as unknown as Parameters<typeof say>[0];
+  say(other);
+  say(other);
+  expect(log.mock.calls).toEqual([
+    ['S: the window sent "ofAnotherRelease", which nothing here takes'],
+  ]);
   await parent.stopAll('done');
 });

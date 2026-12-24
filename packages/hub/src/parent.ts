@@ -105,6 +105,8 @@ export class Parent {
   onAsk: ((serial: string) => void) | undefined;
   /** The devices no window shows, as the room keeps them ready: a session of one reads only its stream, from its open. */
   private readonly unseen = new Set<string>();
+  /** The names of a window's buttons that nothing here took, each logged once. */
+  private readonly untaken = new Set<string>();
   stopping = false;
   failed = false;
 
@@ -220,7 +222,12 @@ export class Parent {
       press: controls.press,
       takeInput: (e) => this.pair?.input(serial, e) ?? false,
       onWindow: (m) => {
-        if (!this.pair?.control(m) && !parts.some((p) => p.onWindow(m))) controls.onWindow(m);
+        const taken =
+          this.pair?.control(m) || parts.some((p) => p.onWindow(m)) || controls.onWindow(m);
+        // a press that came to nothing, with no word anywhere, is one a person cannot tell of
+        if (taken || m.op !== 'control' || this.untaken.has(m.name)) return;
+        this.untaken.add(m.name);
+        this.o.log(`${serial}: the window sent "${m.name}", which nothing here takes`);
       },
       onInput: flow.input,
       options: this.o.options,

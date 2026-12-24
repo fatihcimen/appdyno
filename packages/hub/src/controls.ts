@@ -318,19 +318,19 @@ export function windowControls(
         trying(() => apps.listApps());
     },
 
-    /** A control of the window that is no input: a person's, however input is set. */
-    onWindow(m: WindowControl) {
+    /** A control of the window that is no input: a person's, however input is set; false: nothing here takes it. */
+    onWindow(m: WindowControl): boolean {
       if (m.op === 'perfWatch') {
         trying(() => perf.want(m.on, m.network === true));
-        return;
+        return true;
       }
       if (m.op === 'app') {
         // an action the window has and this side does not lists the apps, as a list does
         const act = m.action === 'list' ? undefined : apps.actions[m.action];
         trying(act && m.action !== 'list' ? () => act(m.id) : () => apps.listApps());
-        return;
+        return true;
       }
-      if (m.op !== 'control') return;
+      if (m.op !== 'control') return false;
       // a stopped session asks nothing of its device again: what stopped it opens anew
       if (m.name === 'reconnect')
         if (session().status.state === 'stopped' && again) trying(again);
@@ -346,6 +346,8 @@ export function windowControls(
         trying(() => screenshotOf(parts, false, m.copy === true, m.folder));
       else if (m.name === 'copy') trying(() => screenshotOf(parts, true));
       else if (m.name === 'shake') trying(() => shaken(device, result));
+      else return false;
+      return true;
     },
 
     /** A movie still being made ends with the window, and keeps what it has. */

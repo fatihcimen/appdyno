@@ -94,7 +94,7 @@ describe("a window's Views pane", () => {
 
   it('gives the constraints of the view a person picks, by the selector an agent would send', async () => {
     const { pane, asked, last } = paneOn(placing);
-    pane.onWindow({ op: 'control', name: 'viewsRead' });
+    pane.onWindow({ op: 'paneWatch', pane: 'views', on: true });
     await last();
     asked.length = 0;
     pane.onWindow({ op: 'control', name: 'viewsPick', at: 2 });
@@ -122,7 +122,7 @@ describe("a window's Views pane", () => {
       Promise.reject(new NoViewProbe('dev.app runs without the view probe')),
     );
     fronting(device, 'dev.app');
-    pane.onWindow({ op: 'control', name: 'viewsRead' });
+    pane.onWindow({ op: 'paneWatch', pane: 'views', on: true });
     // in a person's words: the probe's own named the app by its id and how its bundle was looked through
     expect(await last()).toMatchObject({
       ok: false,
@@ -137,7 +137,7 @@ describe("a window's Views pane", () => {
       Promise.reject(new NoViewProbe('com.apple.Preferences runs without the view probe')),
     );
     fronting(device, 'com.apple.Preferences');
-    pane.onWindow({ op: 'control', name: 'viewsRead' });
+    pane.onWindow({ op: 'paneWatch', pane: 'views', on: true });
     const answer = await last();
     expect(answer).toMatchObject({ ok: false, text: VIEWS_SAY.none, views: [] });
     expect(answer).not.toHaveProperty('probe');
@@ -160,7 +160,7 @@ describe("a window's Views pane", () => {
         dartVm: ((_app, f) => f(served.vm)) satisfies DartVmReach,
       };
       Object.assign(device, { web });
-      pane.onWindow({ op: 'control', name: 'viewsRead' });
+      pane.onWindow({ op: 'paneWatch', pane: 'views', on: true });
       const answer = await last();
       // the screen's size marks a widget, as no view gives it
       expect(answer).toMatchObject({
@@ -190,7 +190,7 @@ describe("a window's Views pane", () => {
           }
         : tree;
     });
-    pane.onWindow({ op: 'control', name: 'viewsRead' });
+    pane.onWindow({ op: 'paneWatch', pane: 'views', on: true });
     await last();
     moved = true;
     pane.onWindow({ op: 'control', name: 'viewsPick', at: 2 });
@@ -267,7 +267,7 @@ describe("a window's Views pane", () => {
       setTimeout(() => reportProgress('Starting the iOS runner'), 200);
       return placing(at);
     });
-    pane.onWindow({ op: 'control', name: 'viewsRead' });
+    pane.onWindow({ op: 'paneWatch', pane: 'views', on: true });
     expect(await last()).toMatchObject({ ok: true });
     await pause(400);
     // the answer stands: a line after it would put "Starting the iOS runner" over the views read

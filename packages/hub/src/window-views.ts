@@ -247,7 +247,6 @@ export function windowViews(
   };
 
   const controls: Record<string, (m: WindowControl) => Promise<void>> = {
-    viewsRead: () => again(),
     viewsProbe: probe,
     viewsPick: (m) => pick(views, call, tell, (m as ViewerControl<'viewsPick'>).at),
   };
