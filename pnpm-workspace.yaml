@@ -6,7 +6,7 @@ allowBuilds:
   esbuild: false
 # patched versions of what the lock held: hono through the MCP SDK's HTTP transport, the rest through dev tools
 overrides:
-  hono: ^4.13.16
+  hono: ^4.13.26
   '@hono/node-server': ^2.1.6
   tmp: ^0.2.6
   'minimatch@>=7 <11.0.1': ^11.0.1
@@ -14,3 +14,7 @@ overrides:
   'cross-spawn@<7.1.0': ^7.1.0
   'node-forge@<1.4.4': ^1.4.4
   'css-what@<8.1.0': ^8.1.0
+  # svgo, in the site's build, holds css-select 6, and that a domutils with no patched version
+  'css-select@<7.0.0': ^7.0.0
+  'domutils@<4.1.0': ^4.1.0
+  'semver@>=7 <7.8.6': ^7.8.6
