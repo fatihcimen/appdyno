@@ -27,6 +27,7 @@
 - Each tool says when another one is the right one, what it changes and whether that is put back, what it needs first and what comes back. 22 of the 28 left some of it out, so a model could take the wrong tool or expect a change to be undone.
 - The list of tools says of every argument what it is, what it goes with, its unit and its default. 177 of 258 had a name alone, so a model filled them by guess.
 - The Network pane no longer says that nothing is captured where an AI client starts a capture just as yours stops. It could say so for up to 3 seconds.
+- The marks on a design's tags read in light mode: the dark look's inks in both looks, and a dark edge around each outline. In light mode they stood at 1.7:1 on their dark tags, and in dark mode an amber outline at 1.7:1 on a white screen.
 - An app's row in the Apps pane launches, quits and removes it: from its menu, by a double click and by Return. Only the three buttons at the foot did, and the row's menu had **Copy** alone.
 - What the Apps pane did to an app is said under **Install…**, with the mark and in the place an install's outcome has, and an app that closed as it started has a caution's mark. A quiet line over the buttons said both alike.
 - The Performance pane shows **Open Dashboard** once there is a result to open. It was the pane's strongest button over "No results yet."
