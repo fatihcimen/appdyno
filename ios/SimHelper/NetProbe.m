@@ -321,9 +321,9 @@
   self.stopped = YES;
   // one the probe ended has its line as that end: a stall's is the app giving up on it
   if (self.ending) [self finish:self.ending];
-  if (self.task) [self.task cancel];
-  // given up while it waited for a rule or the throttle, or while a rule's answer was on its way: no task ends it, and
-  // without its last line it would stand as in flight for as long as the app runs
+  if (self.task && self.task.state != NSURLSessionTaskStateCompleted) [self.task cancel];
+  // given up while it waited for a rule or the throttle, while a rule's answer was on its way, or with its whole answer
+  // held or paced: no task ends it then, and without its last line it would stand as in flight as long as the app runs
   else [self finish:[NSError errorWithDomain:NSURLErrorDomain code:NSURLErrorCancelled userInfo:nil]];
 }
 
