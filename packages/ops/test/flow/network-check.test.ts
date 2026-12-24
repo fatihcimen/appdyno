@@ -65,7 +65,9 @@ describe('a check of a request', () => {
       status: '4xx',
       has: 'name=Ada',
     });
-    expect(found.text).toBe('found: 1 PUT https://api.test/v1/profile?token=••• 409 40 ms 20 B');
+    expect(found.text).toMatch(
+      /^found: 1 PUT https:\/\/api\.test\/v1\/profile\?token=••• 409 40 ms 20 B, \d+ s before this check; after: 1 waits for a newer one$/,
+    );
     expect(found.data.entries?.[0]?.id).toBe(1);
     // the answer's body by its word, and only what came after the one named
     await call('capture_network', { action: 'check', has: 'response: error.code=7' });
