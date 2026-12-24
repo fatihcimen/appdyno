@@ -137,11 +137,12 @@ export async function readHar(
   if (action === 'check')
     return checkedIn(
       {
-        read: () => Promise.resolve(entries),
+        read: () => Promise.resolve({ entries }),
         detail: () => Promise.resolve(undefined),
+        lacks: () => Promise.resolve(lacks),
         source: har,
       },
-      { ...asked, file: from ? `${har} (${from})` : har, lacks },
+      { ...asked, file: from ? `${har} (${from})` : har },
       { absent, count },
       answers,
     );

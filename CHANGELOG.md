@@ -6,6 +6,8 @@
 
 ### Fixed
 
+- A request that `capture_network` `check` finds among those already there is given with how long before the check it came, and with the `after` that waits for a newer one. An old request passed for the one just made, with nothing to tell them apart.
+- `capture_network` `check` with `absent` or `count`, and a flow's `request none` and `count=`, fail where the capture may lack a request: the app runs as a process the probe is not in, a Flutter app started again, or the host asked for is read by its host only. They passed, as if the app had made none. What else the capture cannot see, as a web view, is said beside the answer, and a check of `packets` or `bytes`, which list no requests, is refused.
 - Each tool says when another one is the right one, what it changes and whether that is put back, what it needs first and what comes back. 22 of the 28 left some of it out, so a model could take the wrong tool or expect a change to be undone.
 - The list of tools says of every argument what it is, what it goes with, its unit and its default. 177 of 258 had a name alone, so a model filled them by guess.
 - A rule made of a GET's answer takes GETs alone: from a HAR file, by `capture_network` `mock` `from`, and by the Network window's **Mock This Answer** and pause. It named no method, so a POST to the same address got the GET's answer, and a replay passed on it.
