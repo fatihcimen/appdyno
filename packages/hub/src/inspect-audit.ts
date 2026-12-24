@@ -2,11 +2,12 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import {
   anchorsOf,
-  baselineLine,
+  baselineNote,
   contrastShown,
   criterionRow,
   evaluate,
   keyWords,
+  scanCounts,
   scanSummary,
   sizeUnitOf,
   writeScanFiles,
@@ -176,6 +177,7 @@ export function auditMessage(
   const { unit } = sizeUnitOf(o.device);
   const size = a && o.sizeOf(a.screen);
   const scan = a?.scan;
+  const note = scan?.baseline && baselineNote(scan.baseline, REWRITE);
   const c = scan?.compared;
   const fixed = new Set(c && !('otherScreen' in c) ? c.fixed : []);
   const baselineFile = a?.baseline?.file ?? baselineFor((a?.screen ?? o.latest())?.foreground);
@@ -194,8 +196,9 @@ export function auditMessage(
     standard,
     issues: onceEach((scan?.issues ?? []).map((f) => findingShown(f, unit, size))),
     ...(scan && {
-      // the head of the tool's own answer, so that the pane and an agent say the same words
+      // the head of the tool's own answer, and its numbers, which the pane says in a person's words
       summary: scanSummary(scan, { unit })[0] ?? '',
+      counts: { ...scanCounts(scan), ...(scan.baseline && { fresh: scan.baseline.new.length }) },
       untested: scan.untested,
       names: namesOf([
         ...scan.issues.flatMap((f) => [...f.criteria, ...(f.advisory ?? [])]),
@@ -204,7 +207,7 @@ export function auditMessage(
       ]),
       was,
     }),
-    ...(scan?.baseline && { baseline: baselineLine(scan.baseline, REWRITE) }),
+    ...(note && { baselineNote: note }),
     ...(baselineFile && { baselineFile }),
     ...(a?.baseline?.why && { baselineWhy: a.baseline.why }),
     ...(scan?.truncated && { truncated: true }),

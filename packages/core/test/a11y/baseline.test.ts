@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   A11yBaseline,
   baselineLine,
+  baselineNote,
   baselineText,
   EMPTY_BASELINE,
   evaluate,
@@ -236,9 +237,13 @@ describe('a waiver', () => {
     const scan = against(old);
     expect(scan.baseline).toMatchObject({ waived: 0, expired: ['text-contrast (2026-11-29)'] });
     expect(scan.baseline?.new).toContain(contrast);
-    expect(baselineLine(must(scan.baseline, 'a baseline'), 'x')).toContain(
-      'waivers run out: text-contrast (2026-11-29)',
-    );
+    const line = baselineLine(must(scan.baseline, 'a baseline'), 'x');
+    expect(line).toContain('waivers run out: text-contrast (2026-11-29)');
+    // by itself, what the file asks to be looked at; a file that asks for nothing has no note
+    const note = baselineNote(must(scan.baseline, 'a baseline'), 'x');
+    expect(note).toBe('waivers run out: text-contrast (2026-11-29)');
+    expect(line.endsWith(`; ${note}`)).toBe(true);
+    expect(baselineNote({ ...must(scan.baseline, 'a baseline'), expired: [] }, 'x')).toBe('');
   });
 
   it('keeps what it lets through out of the findings a write puts in, so its end makes them new', () => {

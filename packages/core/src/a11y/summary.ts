@@ -151,22 +151,42 @@ export function sweepLine(scan: Pick<A11yScan, 'sweep'>) {
 }
 
 /**
- * What a baseline file says of a scan, or what the scan wrote into it, in one line: new, known and waived counted, the
- * file's fixed ones by id, as `rewrite` takes them out, and waivers that ran out.
+ * What a baseline file asks to be looked at beyond what a scan counts against it: its fixed ones by id, as `rewrite`
+ * takes them out, and waivers that ran out. Nothing where it asks for nothing.
  */
-export function baselineLine(b: NonNullable<A11yScan['baseline']>, rewrite: string) {
-  const head = b.written
-    ? `${b.file} written: ${b.written.added.length} put in, ${b.written.removed.length} taken out`
-    : `against ${b.file}: new ${b.new.length}`;
-  return [
-    head,
-    `known ${b.known}`,
-    `waived ${b.waived}`,
+export const baselineNote = (
+  b: Pick<NonNullable<A11yScan['baseline']>, 'fixed' | 'expired'>,
+  rewrite: string,
+) =>
+  [
     ...(b.fixed.length
       ? [`fixed ${list(b.fixed)}, in it and gone now: ${rewrite} takes them out`]
       : []),
     ...(b.expired.length ? [`waivers run out: ${b.expired.join(', ')}`] : []),
   ].join('; ');
+
+/**
+ * What a baseline file says of a scan, or what the scan wrote into it, in one line: new, known and waived counted, then
+ * its note.
+ */
+export function baselineLine(b: NonNullable<A11yScan['baseline']>, rewrite: string) {
+  const head = b.written
+    ? `${b.file} written: ${b.written.added.length} put in, ${b.written.removed.length} taken out`
+    : `against ${b.file}: new ${b.new.length}`;
+  const note = baselineNote(b, rewrite);
+  return [head, `known ${b.known}`, `waived ${b.waived}`, ...(note ? [note] : [])].join('; ');
+}
+
+/** What a scan's head counts: WCAG's findings that failed and those a person must check, and the criteria it tested. */
+export function scanCounts(scan: A11yScan) {
+  const wcag = scan.issues.filter((f) => f.class === 'wcag');
+  const failed = wcag.filter((f) => f.outcome === 'failed').length;
+  return {
+    failed,
+    person: wcag.length - failed,
+    tested: scan.tested.length,
+    criteria: countedCriteria(scan.standard).length,
+  };
 }
 
 /**
@@ -189,15 +209,13 @@ export function scanSummary(
   const keyed: Keyed = (f) =>
     o.frame && f.key?.kind === 'id' ? `node ${f.key.value}` : keyWords(f, o.unit);
   const all = countedCriteria(scan.standard);
-  const wcag = scan.issues.filter((f) => f.class === 'wcag');
-  const failed = wcag.filter((f) => f.outcome === 'failed').length;
-  const person = wcag.length - failed;
+  const { failed, person, tested, criteria } = scanCounts(scan);
   const shown = scan.baseline ? scan.issues.filter((f) => f.baseline === 'new') : scan.issues;
   const lines = shown.filter((f) => f.class === 'wcag');
   const listed = lines.slice(0, o.max ?? lines.length);
   const left = lines.length - listed.length;
   return [
-    `${standardName(scan.standard)}, ${o.frame ?? 'this screen'}: ${failed} failed, ${person} for a person; ${scan.tested.length} of ${all.length} criteria tested, ${scan.untested.length} not. ${NOT_CONFORMANCE}`,
+    `${standardName(scan.standard)}, ${o.frame ?? 'this screen'}: ${failed} failed, ${person} for a person; ${tested} of ${criteria} criteria tested, ${scan.untested.length} not. ${NOT_CONFORMANCE}`,
     ...comparedLine(scan, o.app),
     ...(scan.baseline ? [baselineLine(scan.baseline, o.rewrite ?? 'a write')] : []),
     ...wcagLines(listed, keyed),

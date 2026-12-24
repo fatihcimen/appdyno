@@ -1,6 +1,13 @@
 import type { AuditResult } from '@appdyno/protocol';
 import { describe, expect, it } from 'vitest';
-import { evaluate, expandCriteria, countedCriteria, must, scanSummary } from '../../src/index.js';
+import {
+  evaluate,
+  expandCriteria,
+  countedCriteria,
+  must,
+  scanCounts,
+  scanSummary,
+} from '../../src/index.js';
 import { CONTEXT, el, ELEMENTS, OBSERVED } from './screen.js';
 
 const sc = (s: Parameters<typeof countedCriteria>[0]) => countedCriteria(s).map((c) => c.sc);
@@ -13,6 +20,8 @@ describe("the fixture's accessibility screen", () => {
     expect(text[0]).toBe(
       'WCAG 2.2 AA, this screen: 3 failed, 1 for a person; 8 of 55 criteria tested, 47 not. Not a conformance result.',
     );
+    // the same numbers by themselves, for a window that says them in its own words
+    expect(scanCounts(scan)).toEqual({ failed: 3, person: 1, tested: 8, criteria: 55 });
     expect(scan.tested).toEqual([
       '1.1.1',
       '1.3.1',

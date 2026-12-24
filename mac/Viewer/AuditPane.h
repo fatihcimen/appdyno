@@ -36,6 +36,8 @@ NSString *MVSettingWords(NSString *setting);
 /// The pane's state, which its parts in two files share.
 @interface MVAuditPane () {
   MVPaneHead *_head;
+  /// What the last check found, counted: the head's first line, over how much was tested.
+  NSTextField *_counts;
   NSButton *_export, *_reveal, *_restore;
   /// Check Now, in sight while the screen never stays the same long enough to be checked by itself.
   NSStackView *_now;
