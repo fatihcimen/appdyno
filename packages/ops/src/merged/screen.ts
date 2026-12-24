@@ -28,7 +28,7 @@ export const checkElement = ({ wait_for: wait, assert }: Pick<Pieces, 'wait_for'
   mergeOp({
     name: 'check_element',
     title: 'Check or wait for an element',
-    description: `Assert or wait for an element, touching nothing: check exists, absent, text (equals), enabled, checked, selected, focused, moves (motion over timeoutMs); expect: false negates. timeoutMs (at most ${MAX_WAIT_MS}) waits till it holds. Returns one line, the screen too after a wait or with read: full, or CHECK_FAILED saying what it found. Whole screen: check_screen; look only: read_screen.`,
+    description: `Assert or wait for one element, touching nothing: that it exists, is absent, has a text, is enabled, checked, selected or focused, or moves; expect: false turns it round. It looks once, or with timeoutMs waits until the check holds, ${MAX_WAIT_MS} ms at most, as after a tap that loads. A look alone is read_screen's, a whole screen check_screen's. Returns one line, the screen too after a wait or with read: full; else fails with CHECK_FAILED, saying what it found.`,
     words: {
       ref: AIM.ref,
       selector: AIM.selector,

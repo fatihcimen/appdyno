@@ -192,7 +192,7 @@ export function mirrorOps(ctx: ServerContext) {
       name: 'show_mirror',
       title: 'Live window',
       description:
-        'Open a live screen mirror window on this Mac for your person, who can watch and touch it as you drive. status: what stands in its way, the fix; stats: true frame rates. It shows you nothing: see the screen by read_screen or take_screenshot, video by record_session. Returns its state.',
+        "Open a live screen mirror window on this Mac, for your person to watch and touch the device as you drive it. It shows you nothing: look with read_screen or take_screenshot, and film with record_session. The window stays until close, or until the person closes it. On a TIMEOUT, open again waits on for it. Returns each window's device and state, with what stands in its way and the fix.",
       words: {
         action: 'stats: true frame rates',
         quality: 'of the picture',

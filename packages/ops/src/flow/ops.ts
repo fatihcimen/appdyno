@@ -176,7 +176,7 @@ export function flowOps(ctx: ServerContext, runner: FlowRunner) {
       name: 'run_flow',
       title: 'Record and replay a flow',
       description:
-        'Record your calls as a repeatable test, a .flow file replayed with no model: record, then stop to write it to file (save: later). run replays file (from: a step; iterations: per step for compare_performance). test: a file or folder to one verdict, report in to; tags pick flows; retries reruns failures; devices: on several at once, by serial or held name; export: Maestro YAML. params NAME=value: recorded, a value becomes ${NAME}; run fills it. One-off calls: run_steps. Returns the steps, times or verdict.',
+        "Record your calls as a repeatable test, a .flow file, and replay it with no model. record, do the steps by the other tools, then stop with file. run replays one file; test runs a file or a folder to one verdict, with a report. Use it for a test to keep; a few actions now are run_steps'. A replay acts on the device again, ends at the first step that fails and still runs the flow's teardown. Returns the steps, times or verdict; a failed run says which step, and why.",
       words: FLOW_WORDS,
       input: z
         .object({

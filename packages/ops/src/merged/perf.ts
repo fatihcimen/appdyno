@@ -23,7 +23,7 @@ export const measurePerformance = (
     name: 'measure_performance',
     title: 'Measure performance',
     description:
-      "Measure performance by metric. launch: startup time (mode) over repeats; trace: why. scroll: jank and frozen frames of a list (x,y or selector; swipes, 5). heap: memory leaks, the heap to a file. frames: why frames were slow, hitches, hangs (what). cpu: top functions over seconds. snapshot: CPU, memory, frames, load and heat now (also). Returns numbers, findings, a trace's path; each run is kept for compare_performance, and with scenario (snapshot, launch, scroll) judged now.",
+      "Measure an app's performance by metric: startup time, jank and slow frames, CPU, or memory leaks. Use it to find what is slow, or to keep runs that compare_performance judges. Open the screen to measure first. launch starts the app anew, so it ends on its first screen; scroll swipes its list; the others record it as it is, or scrolling with direction. Returns numbers, findings and a trace's path; under a scenario it also judges the run.",
     words: {
       metric:
         'scroll: jank of a list; frames: why they were slow, hangs (what); cpu: top functions; heap: leaks, or a dump; snapshot: CPU, memory, frames now (also)',
@@ -84,7 +84,7 @@ export const comparePerformance = ({
     name: 'compare_performance',
     title: 'Performance baseline and gate',
     description:
-      "Gate measure_performance's runs on baseline, budgets in .appdyno/perf/: a performance regression gate. compare fails the last runs on a significant change. baseline adds them, 3 needed; budget sets a kind's max, min. why replays a regression's flow for its cause, reference keeps the good build's side, restarting the app. functions diffs two cpu runs (from, to). query: read-only sql (a .trace: table) on a kept trace file, bounded. dashboard: a page. prune deletes traces past limitGb. Returns the verdict.",
+      "Performance regression gate: judge the runs measure_performance kept, against a baseline and budgets in .appdyno/perf/. Use it after a change, to learn if the app got slower: keep the good build's runs by baseline, measure the new build under the same scenario, then compare. compare only reads; why and reference replay a flow and restart the app; prune deletes old traces for good. Returns PASS, REGRESSION or INCONCLUSIVE (measure again) with the numbers, or what the action made.",
     words: {
       action:
         "baseline: add the last runs, 3 needed; budget: set kind's max, min, or check them alone; why: a regression's cause; reference: the good build, for why; functions: diff two cpu runs; query: a trace; dashboard: a page",
