@@ -264,3 +264,25 @@ describe('the stream, which a viewer speaks to the agent with no host between th
     expect(read$(from, /p\.opt\w+\("(\w+)"/g).sort()).toEqual(Object.keys(start.shape).sort());
   });
 });
+
+describe('a turn put back under the home screen, by the agent and by the host', () => {
+  const agent = inside(read(`${AGENT}/HeldSettings.kt`), /fun undoTurn\(/, '\n    }');
+  const host = read('packages/driver-android/src/home-turn.ts');
+  /** What each side writes of it, by what it is: one changed alone puts a turn back that the other's next app undoes. */
+  const said = (text: string, sdk: RegExp) => ({
+    from: read$(text, sdk),
+    home: read$(text, /(cmd package resolve-activity [^)']*tail -n 1)/g),
+    front: read$(text, /(dumpsys window displays [^)']*mFocusedApp)/g),
+    leave: read$(
+      text.replaceAll(/" \+\s*"/g, ''),
+      /(settings put system accelerometer_rotation 1; for n in 1 2; do timeout 5 am start .*?; done)/g,
+    ),
+    back: read$(text, /(input keyevent \w+)/g),
+  });
+
+  it('asks the same of the device, and leaves the home screen the same way', () => {
+    const ofAgent = said(agent, /ro\.build\.version\.sdk\).* -ge (\d+)/g);
+    for (const [what, words] of Object.entries(ofAgent)) expect(words, what).toHaveLength(1);
+    expect(said(host, /KEEPS_FROM = (\d+)/g)).toEqual(ofAgent);
+  });
+});
