@@ -4,6 +4,7 @@
 #import "Place.h"
 #import "Present.h"
 #import "SelfTest.h"
+#import "SelfTestNetworkCompare.h"
 #import "WindowParts.h"
 #import "Words.h"
 
@@ -17,8 +18,7 @@ static id _Nullable MVFindKind(NSView *view, Class kind) {
   return nil;
 }
 
-/// A view by its name under another.
-static NSView *_Nullable MVFindNamed(NSView *view, NSString *name) {
+NSView *_Nullable MVFindNamed(NSView *view, NSString *name) {
   if ([view.identifier isEqual:name]) return view;
   for (NSView *child in view.subviews) {
     NSView *found = MVFindNamed(child, name);
@@ -90,89 +90,6 @@ static void checkLonger(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
   NSButton *more = MVFindControl(pane, @"networkHoldLonger");
   MVCheck(@"held: at the longest a pause is, Add 30 s is off and the editor says why", !more.enabled && [editor.said containsString:MVWord(@"A request is paused for 10 minutes at most")], editor.said);
   MVLook(window, @"held-most");
-}
-
-/// A request sent again from this Mac: Repeat as it was, and Edit and Repeat through the card's editor, which waits for
-/// the answer, stands as typed where refused and closes where sent.
-static void checkRepeat(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent, MVNetworkHeldView *editor, NSTextView *body) {
-  MVNetworkTable *list = [pane valueForKey:@"_list"];
-  // a request sent again from this Mac: Repeat as it was, and Edit and Repeat through the card's editor, from its Actions
-  [pane show:@{@"op": @"network",
-               @"capturing": @"probe",
-               @"since": @1793000000000,
-               @"bodies": @YES,
-               @"entries": @[@{@"id": @20,
-                               @"method": @"POST",
-                               @"url": @"https://shop.test/v1/order",
-                               @"status": @201,
-                               @"ms": @40}]}];
-  MVChooseRowForSetUp(list, @"POST /v1/order");
-  MVPump(0.1);
-  [sent removeAllObjects];
-  [pane choose:@"networkRepeat"];
-  MVPump(0.1);
-  MVCheck(@"repeat: Repeat asks for the request chosen sent again as it was", [sent containsObject:@{@"op": @"control",
-                                                                                                     @"name": @"networkRepeat",
-                                                                                                     @"id": @20}],
-          sent.description);
-  [sent removeAllObjects];
-  [pane choose:@"networkEditRepeat"];
-  MVPump(0.1);
-  MVCheck(@"repeat: Edit and Repeat asks for its parts", [sent containsObject:@{@"op": @"control",
-                                                                                @"name": @"networkRepeatForm",
-                                                                                @"id": @20}],
-          sent.description);
-  [pane show:@{@"op": @"network",
-               @"repeat": @{@"id": @20,
-                            @"at": @"request",
-                            @"method": @"POST",
-                            @"url": @"https://shop.test/v1/order",
-                            @"headers": @[@{@"name": @"Content-Type", @"value": @"application/json"}],
-                            @"body": @"{\"n\":1}",
-                            @"size": @7,
-                            @"until": @0}}];
-  MVCheck(@"repeat: its editor opens on its parts, to send again", MVStands(editor, pane) && [editor.said isEqual:MVWord(@"This Mac sends it, so its session and cookies may not be the device's.")], editor.said);
-  MVCheck(@"repeat: its editor has no Show Real Values, which would not ask for its parts again", MVFindControl(pane, @"networkHeldReal").isHiddenOrHasHiddenAncestor, nil);
-  [sent removeAllObjects];
-  body.string = @"{\"n\":2}";
-  [window pokeClick:@"networkRepeatSend"];
-  MVPump(0.1);
-  NSButton *again = MVFindControl(pane, @"networkRepeatSend");
-  BOOL waits = sent.count == 1 && [sent[0][@"name"] isEqual:@"networkRepeat"] && [sent[0][@"body"] isEqual:@"{\"n\":2}"] && MVStands(editor, pane) && !again.enabled;
-  [pane show:@{@"op": @"answer",
-               @"name": @"network",
-               @"ok": @NO,
-               @"text": @"That address is not a URL",
-               @"id": @20}];
-  BOOL kept = MVStands(editor, pane) && again.enabled && [body.string isEqual:@"{\"n\":2}"];
-  // sent again by a person, and this time it goes
-  [window pokeClick:@"networkRepeatSend"];
-  MVPump(0.1);
-  // while it waits, what another act was answered, a rule saved, is not its answer
-  [pane show:@{@"op": @"answer",
-               @"name": @"network",
-               @"ok": @YES,
-               @"text": @"Rule saved"}];
-  BOOL waitsOn = MVStands(editor, pane) && !again.enabled;
-  [pane show:@{@"op": @"answer",
-               @"name": @"network",
-               @"ok": @YES,
-               @"text": @"Sent again from this Mac",
-               @"id": @20}];
-  MVCheck(@"repeat: Send Again sends what the editor holds and waits: refused, it stands as typed to send again; sent, the card is the request's again", waits && kept && editor.hidden, sent.description);
-  MVCheck(@"repeat: while Send Again waits, an answer to another act leaves its editor waiting; its own request's answer closes it", waitsOn, nil);
-  [pane show:@{@"op": @"network",
-               @"capturing": @"probe",
-               @"since": @1793000000000,
-               @"bodies": @YES,
-               @"entries": @[@{@"id": @21,
-                               @"method": @"POST",
-                               @"url": @"https://shop.test/v1/order",
-                               @"status": @201,
-                               @"ms": @90,
-                               @"how": @"resent",
-                               @"again": @20}]}];
-  MVCheck(@"repeat: what came back is a row of its own, sent again from this Mac", [pane.rows.firstObject.symbol isEqual:@"arrow.clockwise.circle.fill"] && [pane.rows.firstObject.detail containsString:MVWord(@"Sent again from this Mac")], pane.rows.firstObject.detail);
 }
 
 /// Exercise the editor independently of permissions to post mouse events.
@@ -353,7 +270,8 @@ void MVCheckNetworkHeld(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
                           @"headers": @[@{@"name": @"Authorization", @"value": @"Bearer t0k"}, @{@"name": @"Content-Type", @"value": @"application/json"}],
                           @"body": @"{\"amount\":5}",
                           @"size": @12,
-                          @"until": @0}}];
+                          @"until": @0,
+                          @"real": @YES}}];
   MVCheck(@"held: Show Real Values keeps what was typed, and shows what was hidden in it", [headers.string isEqual:@"Authorization: Bearer t0k\nContent-Type: text/plain"] && [body.string isEqual:@"{\"amount\":9}"], headers.string);
   MVCheck(@"held: a value hidden inside an edited line is filled in by its place", [MVKeptEdit(@"a=1&t=•••&b=2", @"a=0&t=•••&b=2", @"a=0&t=s3&b=2") isEqual:@"a=1&t=s3&b=2"] && [MVKeptEdit(@"x •••", @"y •••", @"y z") isEqual:@"x z"], MVKeptEdit(@"a=1&t=•••&b=2", @"a=0&t=•••&b=2", @"a=0&t=s3&b=2"));
   [sent removeAllObjects];
@@ -416,5 +334,5 @@ void MVCheckNetworkHeld(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
                                @"how": @"held",
                                @"held": @"let go with body changed"}]}];
   MVCheck(@"held: continued, its row says a rule paused it, and its card is a request's again", [pane.rows.firstObject.detail containsString:MVWord(@"Paused by a rule")] && editor.hidden, pane.rows.firstObject.detail);
-  checkRepeat(window, pane, sent, editor, body);
+  MVCheckNetworkRepeat(window, pane, sent, editor);
 }

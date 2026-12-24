@@ -24,16 +24,6 @@ enum { kHeldFailCount = sizeof kHeldFails / sizeof kHeldFails[0] };
 /// each second where little of it is left.
 static const double kLonger = 30000, kPauseStep = 5, kPauseShort = 6;
 
-/// The editor's parts, top down, in a card however short: they scroll under what lets it go.
-@interface MVHeldPage : NSView
-@end
-
-@implementation MVHeldPage
-- (BOOL)isFlipped {
-  return YES;
-}
-@end
-
 @interface MVNetworkHeldView () <NSTextFieldDelegate, NSTextViewDelegate>
 @end
 
@@ -120,12 +110,13 @@ static NSView *named(NSString *label, NSView *control) {
     _shows.identifier = @"networkHeldReal";
     // the least a pointer is sure to land on, its row as tall
     [_shows.heightAnchor constraintGreaterThanOrEqualToConstant:20].active = YES;
-    // its time and more of it; then what lets it go, beside the switch a refusal sends a person to
-    NSStackView *timing = [NSStackView stackViewWithViews:@[_clock, _say]];
-    NSView *saying = MVPlaceRow(timing, @[_longer]), *acting = MVPlaceRow(_shows, @[_go, _fail, _again, _cancel]);
-    NSStackView *top = MVPaneStack(@[saying, acting, _warning], 8);
+    // its time and more of it; what lets it go; and over the fields it changes the switch, a row of its own: beside the
+    // buttons it put the last of them past a narrow card's edge
+    NSStackView *timing = [NSStackView stackViewWithViews:@[_clock, _say]], *acting = [NSStackView stackViewWithViews:@[_go, _fail, _again, _cancel]];
+    NSView *saying = MVPlaceRow(timing, @[_longer]);
+    NSStackView *top = MVPaneStack(@[saying, acting, _warning, _shows], 8);
     // each row the editor's width, its words from its leading edge
-    for (NSView *row in @[saying, acting, _warning]) [row.widthAnchor constraintEqualToAnchor:top.widthAnchor].active = YES;
+    for (NSView *row in @[saying, _warning]) [row.widthAnchor constraintEqualToAnchor:top.widthAnchor].active = YES;
     NSView *headerTitle = MVPlaceRow(MVText(@"Headers", MVStyleHeading), @[MVText(@"One per line", MVStyleSub)]);
     _bodyTitle = MVText(@"Request Body", MVStyleHeading);
     MVHoldContent(_bodyTitle);
@@ -135,7 +126,8 @@ static NSView *named(NSString *label, NSView *control) {
     scroll.drawsBackground = NO;
     scroll.hasVerticalScroller = YES;
     scroll.autohidesScrollers = YES;
-    MVHeldPage *page = [MVHeldPage new];
+    // the parts scroll under what lets it go, in a card however short
+    MVPageView *page = [MVPageView new];
     page.translatesAutoresizingMaskIntoConstraints = fields.translatesAutoresizingMaskIntoConstraints = NO;
     [page addSubview:fields];
     scroll.documentView = page;
@@ -198,8 +190,7 @@ static NSView *named(NSString *label, NSView *control) {
   if (hold || !same) _repeating = NO;
   NSString *action = MVWord(self.answer ? @"Send Response" : @"Send Request");
   if (![_go.title isEqual:action]) _go.title = action;
-  // a request sent again has its parts asked for once, as they are shown: real values turned on do not ask again
-  _go.hidden = _fail.hidden = _shows.hidden = _longer.hidden = _repeating;
+  _go.hidden = _fail.hidden = _longer.hidden = _repeating;
   _again.hidden = _cancel.hidden = !_repeating;
   NSString *section = MVWord(self.answer ? @"Response Body" : @"Request Body");
   if (![_bodyTitle.stringValue isEqual:section]) _bodyTitle.stringValue = section;
@@ -246,14 +237,29 @@ static NSView *named(NSString *label, NSView *control) {
 }
 
 - (void)showRepeat:(NSDictionary *)form {
+  BOOL opens = !_repeating;
   _repeating = YES;
   [self showEntry:_entry];
   [self showHeld:form];
+  // opened by a person to change it: the keyboard starts at its address, and stays where it is as its parts come again
+  if (opens) [self.window makeFirstResponder:_url];
 }
 
 /// The editor closed with nothing sent: the card is the request's again.
 - (void)cancel:(id)sender {
   if (self.onSend) self.onSend(@{});
+}
+
+/// Esc is its Cancel, where it has one: a line of it sends Esc on by itself, and a box of it, which would offer to finish
+/// a word, by its delegate.
+- (void)cancelOperation:(id)sender {
+  if (_repeating) [self cancel:sender];
+}
+
+- (BOOL)textView:(NSTextView *)text doCommandBySelector:(SEL)command {
+  if (command != @selector(cancelOperation:) || !_repeating) return NO;
+  [self cancel:text];
+  return YES;
 }
 
 /// The seconds left, said again each second while it shows; none once it has gone on.
@@ -345,6 +351,8 @@ static NSView *named(NSString *label, NSView *control) {
   if (!self.onSend || !_held || _waiting) return;
   NSMutableDictionary *m = [@{@"op": @"control", @"name": _repeating ? @"networkRepeat" : @"networkRelease", @"id": _held[@"id"]} mutableCopy];
   [m addEntriesFromDictionary:more];
+  // what is typed is an edit of what was shown, hidden or real, which the switch may have left since
+  if ([_held[@"real"] boolValue]) m[@"real"] = @YES;
   _go.enabled = _fail.enabled = _again.enabled = NO;
   _waiting = YES;
   _waitingFor = [_held[@"id"] description];
@@ -414,8 +422,11 @@ static NSView *named(NSString *label, NSView *control) {
 }
 
 - (void)setReal:(BOOL)real {
+  BOOL turned = real != _real;
   _real = real;
   _shows.state = real ? NSControlStateValueOn : NSControlStateValueOff;
+  // a held request's parts are asked for again by the list, once for each pause; one opened to send again, by its editor
+  if (turned && _repeating && _held && self.onSend) self.onSend(@{@"op": @"control", @"name": @"networkRepeatForm", @"id": _held[@"id"]});
 }
 
 /// The pane turns them on or off, and says so back: the switch wears what it says, not the click.

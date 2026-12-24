@@ -38,6 +38,8 @@ export type HeldForm = {
   until: number;
   /** The latest it can be held to, however often a person asks for longer. */
   most: number;
+  /** Shown as it was sent, as a person asked: what comes back edited from it says so too. */
+  real?: true;
 };
 
 /** What a person's editor holds as they let it go: each field as its text, the headers a line each. */
@@ -147,6 +149,7 @@ export function heldControls(
       size: side.size,
       until: held.until,
       most,
+      ...(real && { real }),
     };
   };
 

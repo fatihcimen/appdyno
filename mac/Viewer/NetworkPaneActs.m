@@ -126,9 +126,10 @@ static NSString *const kBodiesKept = @"networkBodies";
   [self choose:item.identifier];
 }
 
+/// What an editor says. It asks for its parts as this window shows values; what it sends says itself how it was shown.
 - (void)heldSent:(NSDictionary *)control {
   NSMutableDictionary *m = [control mutableCopy];
-  if (_real) m[@"real"] = @YES;
+  if (_real && [@[@"networkHeld", @"networkRepeatForm"] containsObject:control[@"name"]]) m[@"real"] = @YES;
   MVPaneSend(self, m);
 }
 

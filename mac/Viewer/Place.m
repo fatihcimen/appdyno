@@ -21,9 +21,6 @@ NSString *_Nullable MVFrontAppId(void) {
   return gFrontAppId;
 }
 
-@interface MVPageView : NSView
-@end
-
 @implementation MVPageView
 - (BOOL)isFlipped {
   return YES;
