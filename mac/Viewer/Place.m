@@ -380,5 +380,5 @@ void MVSayCopied(NSButton *button) {
 }
 
 NSString *MVSaid(NSDictionary *said) {
-  return ([NSLocale.preferredLanguages.firstObject hasPrefix:@"tr"] ? said[@"tr"] : said[@"en"]) ?: @"";
+  return (MVTurkish() ? said[@"tr"] : said[@"en"]) ?: @"";
 }

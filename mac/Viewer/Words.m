@@ -5,11 +5,15 @@
 
 static BOOL gTestTurkish;
 
-static BOOL turkish(void) {
+/// Where the bundle says the app speaks Turkish, macOS's own choice of its languages, so that its panels and the app's
+/// words are in one: Turkish too for a person who has German before it. A viewer run from a package has no bundle.
+BOOL MVTurkish(void) {
   static BOOL is;
   static dispatch_once_t once;
   dispatch_once(&once, ^{
-    is = [NSLocale.preferredLanguages.firstObject hasPrefix:@"tr"];
+    NSBundle *app = NSBundle.mainBundle;
+    NSArray<NSString *> *languages = [app.localizations containsObject:@"tr"] ? app.preferredLocalizations : NSLocale.preferredLanguages;
+    is = [languages.firstObject hasPrefix:@"tr"];
   });
   return is || gTestTurkish;
 }
@@ -19,7 +23,7 @@ void MVTestTurkish(BOOL on) {
 }
 
 static NSLocale *locale(void) {
-  return [NSLocale localeWithLocaleIdentifier:turkish() ? @"tr_TR" : @"en_US"];
+  return [NSLocale localeWithLocaleIdentifier:MVTurkish() ? @"tr_TR" : @"en_US"];
 }
 
 /// Each table in its order, but Help's: its rows with a `%@` are filled by name and never guessed from a label.
@@ -198,7 +202,7 @@ NSString *MVInTurkish(NSString *english) {
 }
 
 NSString *MVWord(NSString *english) {
-  return turkish() ? MVInTurkish(english) : english;
+  return MVTurkish() ? MVInTurkish(english) : english;
 }
 
 NSString *MVWordFor(NSString *english, NSString *where) {
@@ -206,11 +210,11 @@ NSString *MVWordFor(NSString *english, NSString *where) {
 }
 
 NSString *MVSentence(NSString *english) {
-  return turkish() ? say(english, YES) : english;
+  return MVTurkish() ? say(english, YES) : english;
 }
 
 NSString *MVFindingWords(NSString *english) {
-  if (!turkish() || exact()[english]) return MVSentence(english);
+  if (!MVTurkish() || exact()[english]) return MVSentence(english);
   // its parts first, as a part's value may hold anything but a comma: `known 5; waived 2` is no `known %@`
   NSRange semi = [english rangeOfString:@"; "];
   if (semi.location != NSNotFound) return [@[MVFindingWords([english substringToIndex:semi.location]), MVFindingWords([english substringFromIndex:NSMaxRange(semi)])] componentsJoinedByString:@"; "];
@@ -226,7 +230,7 @@ NSString *MVFindingWords(NSString *english) {
 
 NSString *MVFormat(NSString *english, NSArray<NSString *> *values) {
   // a row with no `%@` is no template: it is said as MVWord says it, and one the table lacks stays as it came
-  NSString *row = turkish() ? templates()[english] : english;
+  NSString *row = MVTurkish() ? templates()[english] : english;
   if (!row) row = [english containsString:@"%@"] ? english : MVInTurkish(english);
   NSMutableString *out = [row mutableCopy];
   [values enumerateObjectsUsingBlock:^(NSString *value, NSUInteger at, __unused BOOL *stop) {
@@ -272,7 +276,7 @@ NSString *MVCount(NSUInteger count) {
 
 NSString *MVPercent(double value) {
   NSString *number = value == round(value) ? [NSString stringWithFormat:@"%.0f", value] : MVDecimal(value);
-  return turkish() ? [@"%" stringByAppendingString:number] : [number stringByAppendingString:@"%"];
+  return MVTurkish() ? [@"%" stringByAppendingString:number] : [number stringByAppendingString:@" %"];
 }
 
 NSString *MVCapitalized(NSString *words) {

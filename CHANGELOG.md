@@ -66,6 +66,7 @@
 - A command that fails on the hub's Tools page opens its details, where the reason is. It said "Show Details says why" and left them closed.
 - In the hub Home, Lock, Capture and More stand over the device they act on, and only the Inspector's switch stands over the Inspector. With the Inspector open they ran on over it, as if they were its own. Where the device has little room the bar says less, "Live" or the AI client's name, so that Home and More stay in reach.
 - While a measure runs, the line in the status capsule stands along its foot and is as long as the measure is far: half at 3 of 6. It ran along the top, stuck out of the round end, and was shorter than it should be.
+- With macOS in Turkish, what macOS itself writes in the app is Turkish too, as Open in a file panel, and System Settings › Language & Region can give Appdyno a language of its own. It was English, as the app never told macOS that it speaks Turkish.
 - The arrow that lists the apps in Send and Tools, and Send's check box, take a click over at least 20 points. The arrow took it over 13 by 8, and a click just beside it did nothing.
 - VoiceOver says that a simulator or an emulator started or shut down. It said that it was connected or unplugged, as a phone is.
 - A rule made of a GET's answer takes GETs alone: from a HAR file, by `capture_network` `mock` `from`, and by the Network window's **Mock This Answer** and pause. It named no method, so a POST to the same address got the GET's answer, and a replay passed on it.
