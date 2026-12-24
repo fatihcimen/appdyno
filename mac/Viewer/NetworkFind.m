@@ -68,6 +68,12 @@ static NSString *partNamed(NSString *part) {
   if ([key isEqual:_soughtKey] || !MVNetworkLists(_capturing)) _filter.searching = NO;
 }
 
+/// Still asked, or about to be: nothing is said yet of what the whole capture or the file holds. A capture whose every
+/// request stands here was looked through as the words were typed.
+- (BOOL)looking {
+  return (self.ofFile || _latest) && (_filter.searching || _seeking.valid);
+}
+
 - (BOOL)ofFile {
   return _har != nil || (_kept && _keeps);
 }
@@ -80,6 +86,7 @@ static NSString *partNamed(NSString *part) {
   _inside = [m[@"inside"] filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"self isKindOfClass: %@", NSDictionary.class]];
   _insideFor = words;
   _bare = [m[@"bare"] isKindOfClass:NSNumber.class] ? [m[@"bare"] unsignedIntegerValue] : 0;
+  _unlooked = [m[@"unread"] boolValue];
   _filter.searching = NO;
   [self relist];
   [self layOut];
@@ -95,6 +102,7 @@ static NSString *partNamed(NSString *part) {
   _filter.searching = NO;
   // another source's requests go by the same numbers
   _hidden = nil;
+  _listSince = nil;
   _narrowed = NO;
 }
 
@@ -161,16 +169,38 @@ static NSString *partNamed(NSString *part) {
   [_filter focus];
 }
 
-/// Why no row stands: still looked for, or nowhere in what was looked in, with how much the file had nothing of.
+/// Why no row stands: still looked for, or nowhere in what was looked in, with what was not: a file's that could not be
+/// read, how much it had nothing of, and in a capture that runs the headers, the bodies and most of an older request.
 - (void)sayNone:(BOOL)none {
   _none.hidden = !none;
   if (!none) return;
-  NSMutableArray<NSString *> *says = [NSMutableArray arrayWithObject:MVWord(_filter.searching && self.ofFile ? @"Searching headers and bodies" : @"No matching requests.")];
-  if (!_filter.searching && _insideFor.length && _filter.words.length) {
-    [says addObject:MVWord(@"Headers and bodies were searched too.")];
+  if (self.looking) {
+    _noneWords.stringValue = MVWord(self.ofFile ? @"Searching headers and bodies" : @"Searching the whole capture");
+    return;
+  }
+  NSMutableArray<NSString *> *says = [NSMutableArray arrayWithObject:MVWord(@"No matching requests.")];
+  BOOL words = _filter.words.length > 0;
+  if (words && _insideFor.length) {
+    [says addObject:MVWord(_unlooked ? @"Headers and bodies could not be searched." : @"Headers and bodies were searched too.")];
     if (_bare) [says addObject:MVFormat(@"Requests without a saved body: %@", @[MVCount(_bare)])];
+  } else if (words && _capturing && !_har) {
+    if (_latest) [says addObject:MVWord(@"In older requests, only the address and the status were searched.")];
+    if (_keeps) [says addObject:MVWord(@"You can search headers and bodies after you stop the capture.")];
   }
   _noneWords.stringValue = [says componentsJoinedByString:@"\n"];
+}
+
+/// One that a person reads, edits or compares, whether it was among the latest or found past them, is kept beside what is
+/// told next of the same capture: closed with the list's end, a draft in its card went with it. A list that is all the
+/// capture has, as after Clear List, keeps none.
+- (void)keepChosen {
+  BOOL same = _since && [_since isEqual:_listSince];
+  _listSince = _since;
+  NSArray<NSString *> *chosen = [_list.selectedKeys arrayByAddingObjectsFromArray:_hidden ?: @[]];
+  if (!same || !_latest || !chosen.count) return;
+  _found = [_found arrayByAddingObjectsFromArray:[_entries filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(NSDictionary *e, __unused NSDictionary *bindings) {
+                                                             return [e isKindOfClass:NSDictionary.class] && [e[@"id"] isKindOfClass:NSNumber.class] && [chosen containsObject:[e[@"id"] stringValue]];
+                                                           }]]];
 }
 
 /// The requests told, and those the op found past them, each once: found ones that are older stand by when they began.
@@ -194,7 +224,8 @@ static NSString *partNamed(NSString *part) {
 }
 
 /// What the note says of the list where it is the latest of more: how many it shows, or how many of the whole match
-/// what a person looks for, the op's count where it was asked all they said.
+/// what a person looks for, the op's count where it was asked all they said. The window matches the method, the reason
+/// and the operation too, which the op does not: where the op counted fewer, what stands here is the least there are.
 - (nullable NSString *)cutSays:(NSUInteger)shown narrowed:(BOOL)narrowed {
   if (!narrowed && !_latest) return nil;
   if (narrowed && !shown) return nil;
@@ -202,8 +233,11 @@ static NSString *partNamed(NSString *part) {
   // every request stands here: what the rows leave is all that match
   if (narrowed && !_latest) return MVFormat(@"%@ of %@ match", @[MVCount(shown), MVCount(_total)]);
   if (!narrowed) return MVFormat(@"Showing the latest %@ of %@ requests", @[MVCount(_latest), MVCount(_total)]);
-  NSUInteger matched = MAX(shown, _matched.unsignedIntegerValue);
-  return MVFormat(@"%@ of %@ match", @[MVCount(matched), MVCount(_total)]);
+  // what failed is counted with each list, and words by the op alone, once it answers for them
+  NSNumber *whole = _filter.failedOnly && !_filter.words.length ? _counts[@"failed"] : self.looking ? nil
+                                                                                                    : _matched;
+  if ([whole isKindOfClass:NSNumber.class] && whole.unsignedIntegerValue >= shown) return MVFormat(@"%@ of %@ match", @[MVCount(whole.unsignedIntegerValue), MVCount(_total)]);
+  return MVFormat(@"At least %@ of %@ match", @[MVCount(shown), MVCount(_total)]);
 }
 
 @end

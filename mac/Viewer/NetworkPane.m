@@ -351,6 +351,7 @@ static NSArray<NSString *> *namesOf(id said) {
                           .count;
   _total = ([m[@"total"] isKindOfClass:NSNumber.class] ? [m[@"total"] unsignedIntegerValue] : ended) + flying;
   _latest = _total > ended + flying && ended > 0 ? ended + flying : 0;
+  if ([m[@"entries"] isKindOfClass:NSArray.class]) [self keepChosen];
   [self showTold];
   [self keepTime];
 }

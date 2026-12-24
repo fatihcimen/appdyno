@@ -39,6 +39,103 @@ static MVNetworkCell *_Nullable pathCell(MVNetworkPane *pane, NSString *key) {
   return at == NSNotFound || column < 0 ? nil : [table viewAtColumn:column row:(NSInteger)at makeIfNecessary:YES];
 }
 
+/// A capture that runs as the parent tells it, begun at `since`: its latest 200 requests, the first of them `first`, one in
+/// fifty a POST, of all those before them too.
+static void tellLatest(MVNetworkPane *pane, long long since, NSInteger first, NSDictionary *more) {
+  NSMutableArray<NSDictionary *> *latest = [NSMutableArray array];
+  for (NSInteger i = first; i < first + 200; i++) [latest addObject:MVNetworkRequest(i, i % 50 ? @"GET" : @"POST", [NSString stringWithFormat:@"https://a.test/item/%ld", (long)i], 200, 9)];
+  NSMutableDictionary *m = [@{@"op": @"network",
+                              @"capturing": @"probe",
+                              @"since": @(since),
+                              @"bodies": @YES,
+                              @"entries": latest,
+                              @"total": @(first + 200)} mutableCopy];
+  [m addEntriesFromDictionary:more];
+  [pane show:m];
+}
+
+static NSString *chosenIn(MVNetworkPane *pane) {
+  return [[[pane valueForKey:@"_list"] selectedKeys] componentsJoinedByString:@" "];
+}
+
+/// Words in a capture that runs: what stands is said as the least there are where the op cannot count it, and nothing is
+/// said to be nowhere before the op has looked, nor without where it did not look.
+static void checkPast(MVWindow *window, MVNetworkPane *pane) {
+  static const long long since = 1793000500000;
+  MVFilterField *filter = pane.filter;
+  tellLatest(pane, since, 2800, @{});
+  filter.words = @"post";
+  NSString *atOnce = pane.note;
+  MVPump(0.5);
+  tellLatest(pane, since, 2800, @{@"found": @[],
+                                  @"matched": @0,
+                                  @"sought": @{@"words": @"post"}});
+  NSString *least = MVFormat(@"At least %@ of %@ match", @[@"4", @"3,000"]);
+  MVCheck(@"past: a method, which only the latest are looked in for, is said to match at least those that stand", [atOnce isEqual:least] && [pane.note isEqual:least] && [least isEqual:@"At least 4 of 3,000 match"], [NSString stringWithFormat:@"%@ | %@", atOnce, pane.note]);
+  filter.words = @"nowhere";
+  atOnce = pane.note;
+  MVPump(0.5);
+  NSString *looking = MVWord(@"Searching the whole capture");
+  MVCheck(@"past: until the op has looked, no request is said not to match", [atOnce isEqual:looking] && [pane.note isEqual:looking], [NSString stringWithFormat:@"%@ | %@", atOnce, pane.note]);
+  tellLatest(pane, since, 2800, @{@"found": @[],
+                                  @"matched": @0,
+                                  @"sought": @{@"words": @"nowhere"}});
+  NSArray<NSString *> *says = @[MVWord(@"No matching requests."), MVWord(@"In older requests, only the address and the status were searched."), MVWord(@"You can search headers and bodies after you stop the capture.")];
+  MVCheck(@"past: nothing found in a capture that runs says what was not looked in, and when it can be", [pane.note isEqual:[says componentsJoinedByString:@"\n"]], pane.note);
+  MVLook(window, @"find none live");
+  filter.words = @"";
+  MVPump(0.5);
+}
+
+/// The request a person reads, or a draft of it, stays as newer ones take its place among the latest, and as the filter
+/// that found it is cleared; not in another capture, nor in a list cleared.
+static void checkChosenStays(MVNetworkPane *pane) {
+  static const long long since = 1793000600000;
+  MVFilterField *filter = pane.filter;
+  tellLatest(pane, since, 2800, @{});
+  filter.words = @"item/12";
+  MVPump(0.5);
+  tellLatest(pane, since, 2800, @{@"found": @[MVNetworkRequest(12, @"GET", @"https://a.test/item/12", 500, 9)],
+                                  @"matched": @1,
+                                  @"sought": @{@"words": @"item/12"}});
+  MVChooseRowForSetUp([pane valueForKey:@"_list"], @"GET /item/12");
+  NSString *card = pane.detail;
+  filter.words = @"";
+  MVPump(0.5);
+  tellLatest(pane, since, 2800, @{});
+  tellLatest(pane, since, 2900, @{});
+  MVCheck(@"past: an older request found and opened stays open once the filter that found it is cleared", card.length && [chosenIn(pane) isEqual:@"12"] && [pane.detail isEqual:card], [NSString stringWithFormat:@"%@ | %@", chosenIn(pane), pane.detail]);
+  MVChooseRowForSetUp([pane valueForKey:@"_list"], @"POST /item/2950");
+  [pane choose:@"networkEditRepeat"];
+  [pane show:@{@"op": @"network",
+               @"repeat": @{@"id": @2950,
+                            @"at": @"request",
+                            @"method": @"POST",
+                            @"url": @"https://a.test/item/2950",
+                            @"headers": @[],
+                            @"body": @"{}",
+                            @"size": @2,
+                            @"until": @0}}];
+  NSTextView *body = (NSTextView *)MVViewNamed(pane, @"networkHeldBody");
+  body.string = @"typed";
+  tellLatest(pane, since, 3000, @{});
+  tellLatest(pane, since, 3300, @{});
+  MVCheck(@"past: a draft of a request stands as typed while 200 newer ones come", [chosenIn(pane) isEqual:@"2950"] && MVStands(body, pane) && [body.string isEqual:@"typed"], [NSString stringWithFormat:@"%@ | %@", chosenIn(pane), body.string]);
+  // the same number in a capture begun since is another request
+  tellLatest(pane, since + 60000, 3300, @{});
+  MVCheck(@"past: a request chosen in one capture is not kept in the next", !chosenIn(pane).length && ![[pane.rows valueForKey:@"key"] containsObject:@"2950"], chosenIn(pane));
+  MVChooseRowForSetUp([pane valueForKey:@"_list"], @"GET /item/3301");
+  [pane show:@{@"op": @"network",
+               @"capturing": @"probe",
+               @"since": @(since + 60000),
+               @"bodies": @YES,
+               @"entries": @[],
+               @"total": @0}];
+  MVCheck(@"past: a list cleared keeps no request, chosen or not", !pane.rows.count && !pane.detail.length, keys(pane));
+  // the list has the closed card's room, and its Type column, from the next layout on
+  MVPump(0.1);
+}
+
 void MVCheckNetworkFind(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
   openShop(pane);
   MVFilterField *filter = pane.filter;
@@ -82,6 +179,15 @@ void MVCheckNetworkFind(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
   BOOL whole = [said containsString:MVWord(@"No matching requests.")] && [said containsString:MVWord(@"Headers and bodies were searched too.")] && [said containsString:MVFormat(@"Requests without a saved body: %@", @[@"2"])];
   MVCheck(@"find: nothing found says what was looked in and what could not be, with Clear Filter beside it", whole && MVStands(none, pane) && MVStands(clear, pane), said);
   MVLook(window, @"find none");
+  // the file changed, or could not be read: it is not said to have been looked in
+  filter.words = @"elsewhere";
+  MVPump(0.5);
+  [pane show:@{@"op": @"network",
+               @"inside": @[],
+               @"unread": @YES,
+               @"sought": @{@"words": @"elsewhere"}}];
+  said = pane.note;
+  MVCheck(@"find: a file that could not be looked in is said so, and not that it was", [said containsString:MVWord(@"Headers and bodies could not be searched.")] && ![said containsString:MVWord(@"Headers and bodies were searched too.")], said);
   [sent removeAllObjects];
   [clear performClick:nil];
   MVPump(0.5);
@@ -104,4 +210,9 @@ void MVCheckNetworkFind(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
                @"ways": @[@"probe"]}];
   MVCheck(@"find: a file that closes takes its search with it", !filter.searching, nil);
   filter.words = @"";
+  checkPast(window, pane);
+  checkChosenStays(pane);
+  [pane show:@{@"op": @"network",
+               @"capturing": @NO,
+               @"ways": @[@"probe"]}];
 }

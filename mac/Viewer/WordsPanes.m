@@ -280,6 +280,7 @@ const MVWordRow MVWordTablePanes[] = {
     {"%@ message", "%@ mesaj"},
     {"%@ messages", "%@ mesaj"},
     {"%@ of %@ messages match", "%2$@ mesajdan %1$@ tanesi eşleşiyor"},
+    {"At least %@ of %@ match", "%2$@ istekten en az %1$@ tanesi eşleşiyor"},
     {"%@ of %@ match", "%2$@ istekten %1$@ tanesi eşleşiyor"},
     {"the last %@ shown", "son %@ tanesi gösteriliyor"},
     {"No message has these words.", "Bu sözcükleri içeren bir mesaj yok."},

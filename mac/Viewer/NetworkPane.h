@@ -125,6 +125,10 @@ static NSString *const kHarOnly = @"HAR files are read-only. You can copy addres
   NSArray<NSDictionary<NSString *, NSString *> *> *_inside;
   NSString *_insideFor;
   NSUInteger _bare;
+  /// The file could not be looked in for those words: it changed, or could not be read.
+  BOOL _unlooked;
+  /// When the capture began whose requests the list was last told: one chosen in it is no request of another.
+  NSDate *_listSince;
   /// The requests chosen that the filter hid, chosen again as it lets them back, and where the whole list was scrolled.
   NSArray<NSString *> *_hidden;
   NSPoint _widePlace;
@@ -264,6 +268,8 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 - (NSView *)makeNone;
 - (void)sayNone:(BOOL)none;
 - (void)join;
+/// The requests chosen stay in the list though newer ones took their place among the latest told.
+- (void)keepChosen;
 - (nullable NSString *)cutSays:(NSUInteger)shown narrowed:(BOOL)narrowed;
 @end
 
