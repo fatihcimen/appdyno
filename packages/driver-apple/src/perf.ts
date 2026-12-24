@@ -52,13 +52,18 @@ import {
 const at = () => new Date().toISOString();
 
 /**
- * When a Mac process began, as ps says; empty where none runs by that id, or it is ending (E) or has ended and waits to
- * be reaped (Z), as `pidOfApp` passes over both.
+ * When a Mac process began, as ps says, and its CPU time so far; none where none runs by that id, or it is ending (E) or
+ * has ended and waits to be reaped (Z), as `pidOfApp` passes over both.
  */
-const begun = (pid: number) =>
-  run('ps', ['-o', 'stat=,lstart=', '-p', String(pid)]).then(
-    ({ stdout }) => (/[EZ]/.test(stdout.trim().split(/\s+/)[0] ?? '') ? '' : stdout.trim()),
-    () => '',
+const running = (pid: number) =>
+  run('ps', ['-o', 'stat=,time=,lstart=', '-p', String(pid)]).then(
+    ({ stdout }) => {
+      const [stat = '', time = '', ...began] = stdout.trim().split(/\s+/);
+      return /[EZ]/.test(stat) || !began.length
+        ? undefined
+        : { began: began.join(' '), cpuMs: parseCpuTime(time) };
+    },
+    () => undefined,
   );
 
 /**
@@ -98,12 +103,18 @@ export class IosSimulatorPerf extends IosPerf implements MeasureSource {
    * while ps says it runs, begun when it was.
    */
   async pid(bundle: string) {
+    return (await this.process(bundle)).pid;
+  }
+
+  /** The app's process id, with its CPU time so far where ps, which proves that it runs, gave it. */
+  private async process(bundle: string): Promise<{ pid: number; cpuMs?: number | undefined }> {
     const found = this.found.get(bundle);
-    if (found?.began && (await begun(found.pid)) === found.began) return found.pid;
+    const still = found && (await running(found.pid));
+    if (found && still?.began === found.began) return { pid: found.pid, cpuMs: still.cpuMs };
     const pid = await this.simctl.pid(this.udid, bundle);
-    const began = await begun(pid);
-    if (began) this.found.set(bundle, { pid, began });
-    return pid;
+    const now = await running(pid);
+    if (now) this.found.set(bundle, { pid, began: now.began });
+    return { pid, cpuMs: now?.cpuMs };
   }
 
   async memory(bundle: string): Promise<Measured<IosMemory & MemoryReading>> {
@@ -121,11 +132,11 @@ export class IosSimulatorPerf extends IosPerf implements MeasureSource {
   }
 
   async cpu(bundle: string, windowMs = 2_000): Promise<Measured<IosCpu>> {
-    const pid = await this.pid(bundle);
+    const { pid, cpuMs: soFar } = await this.process(bundle);
     const time = async () =>
       parseCpuTime((await run('ps', ['-o', 'time=', '-p', String(pid)])).stdout);
+    const c0 = soFar ?? (await time());
     const t0 = performance.now();
-    const c0 = await time();
     await sleep(windowMs);
     const c1 = await time();
     const wall = performance.now() - t0;
