@@ -135,11 +135,11 @@ NSButton *MVSaidOf(NSButton *button, NSString *what);
 NSView *MVCard(NSView *content, CGFloat tall);
 /// The same, with `wide` at its sides.
 NSView *MVCardInset(NSView *content, CGFloat tall, CGFloat wide);
-/// The same room round it on the flat ground of a window that has one: a ground a little off it, and no light on its rim.
-NSView *MVGroupBox(NSView *content, CGFloat tall);
-/// `content` in `holder`, in from each of its edges by this much; the holder. A column as wide as its parts takes no
-/// insets of its own at their sides: it stands them at its trailing edge.
-NSView *MVInsetIn(NSView *holder, NSView *content, NSEdgeInsets by);
+/// A card. Solid, it stands on the window's own ground, as what holds a log or a file does: on a card's film over the
+/// glows behind it a failed line read at 3.6:1 in the dark look.
+@interface MVCardView : NSView
+@property(nonatomic) BOOL solid;
+@end
 /// What belongs to the row above it.
 NSView *MVIndented(NSView *view, CGFloat left);
 /// What lies over a device for a moment, on a solid ground of its own.
