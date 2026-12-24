@@ -7,6 +7,10 @@
 //   node packages/appdyno/scripts/release-evidence.mjs ready                          exit 2 where the tree holds a change
 //   node packages/appdyno/scripts/release-evidence.mjs gate <commit>
 //     the record of the run that passed that commit's gates, exit 1 with none
+//   node packages/appdyno/scripts/release-evidence.mjs hosted <commit>
+//     GitHub's run a sweep of that commit leaves its lint, types and unit tests to, exit 1 with none
+//   node packages/appdyno/scripts/release-evidence.mjs hosted
+//     what GitHub made of them since, into the evidence that names its run: for one that had not passed them yet
 //   node packages/appdyno/scripts/release-evidence.mjs facts <id>
 //     the device's model and OS as JSON, which ci.sh keeps in a sweep's record before its first step
 //   node packages/appdyno/scripts/release-evidence.mjs add <run.json> <id> <commit> [<gate.json>]
@@ -32,15 +36,18 @@ import {
 } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { suitesOf } from '../../../scripts/device-suites.mjs';
+import { jobsOn } from './hosted-run.mjs';
 import { drifted } from './release-evidence-commits.mjs';
 import { factsOf, read, repo } from './release-evidence-facts.mjs';
 import { contentOf, git, sinceTo } from './release-evidence-git.mjs';
+import { HOSTED_JOBS } from './release-evidence-hosted.mjs';
 import { keepNight, nightFor, nightHere, productOf } from './release-evidence-nights.mjs';
 import { page } from './release-evidence-page.mjs';
 import {
   FOLDER,
   gateOf,
   gateRun,
+  lastGates,
   merged,
   NEEDED,
   problems,
@@ -69,6 +76,7 @@ export {
 
 /**
  * @typedef {import('./release-evidence-rules.mjs').Evidence} Evidence
+ * @typedef {import('./release-evidence-hosted.mjs').Hosted} Hosted
  * @typedef {import('./release-evidence-rules.mjs').Report} Report
  * @typedef {import('./release-evidence-rules.mjs').Run} Run
  * @typedef {import('./release-evidence-rules.mjs').RunRecord} RunRecord
@@ -103,15 +111,34 @@ function written(e) {
 const RUNS = '.ci/runs';
 
 /**
+ * What GitHub has made by now of the steps a run left to it, by its newest run of that commit.
+ * @param {string} commit
+ * @param {number} run the one the steps were left to
+ * @returns {Promise<Hosted>}
+ */
+async function hostedNow(commit, run) {
+  const { run: newest = run, passed, lacks } = await jobsOn(commit, HOSTED_JOBS);
+  return { run: newest, commit, passed, ...(lacks && { lacks }) };
+}
+
+/** A run's record with GitHub asked of the steps it left there. @param {RunRecord} r @returns {Promise<RunRecord>} */
+const withHosted = async (r) =>
+  typeof r.hosted === 'number' ? { ...r, hosted: await hostedNow(r.head ?? '', r.hosted) } : r;
+
+/** @param {string} file */
+const recordOf = (file) => withHosted(/** @type {RunRecord} */ (read(file)));
+
+/**
  * The record that answers for a commit's gates, among those ci.sh left here.
  * @param {string} commit
  */
-function gateHere(commit) {
+async function gateHere(commit) {
   const dir = join(repo, RUNS);
   const records = (existsSync(dir) ? readdirSync(dir) : [])
     .filter((f) => f.endsWith('.json'))
     .map((f) => /** @type {RunRecord} */ (read(join(dir, f))));
-  return gateRun(records, commit, Date.now(), sinceTo(commit));
+  const last = lastGates(records);
+  return last && gateRun([await withHosted(last)], commit, Date.now(), sinceTo(commit));
 }
 
 /**
@@ -120,8 +147,8 @@ function gateHere(commit) {
  * @param {string} recordFile
  * @param {string} serial
  */
-function ranOn(recordFile, serial) {
-  const record = /** @type {RunRecord} */ (read(recordFile));
+async function ranOn(recordFile, serial) {
+  const record = await recordOf(recordFile);
   const logs = (/** @type {string} */ name) => join(repo, '.ci/logs', `${record.stamp}-${name}`);
   return runOf(
     record,
@@ -154,8 +181,7 @@ const gateHeld = (/** @type {RunRecord} */ record) => {
 };
 
 /** @param {string | undefined} gateFile */
-const gateIn = (gateFile) =>
-  gateFile ? gateHeld(/** @type {RunRecord} */ (read(gateFile))) : undefined;
+const gateIn = async (gateFile) => (gateFile ? gateHeld(await recordOf(gateFile)) : undefined);
 
 /** How long after a sweep began its tag may still be checked: a night too old by then would cost the sweep its soak. */
 const SWEEP_AHEAD = 12 * 3_600_000;
@@ -168,16 +194,16 @@ const SWEEP_AHEAD = 12 * 3_600_000;
  * @param {string} commit
  * @param {string} [gateFile]
  */
-function add(recordFile, serial, commit, gateFile) {
+async function add(recordFile, serial, commit, gateFile) {
   if (git('rev-parse', 'HEAD') !== commit) {
     console.error(`HEAD moved from ${commit} while it ran: nothing written`);
     return 2;
   }
-  const gate = gateIn(gateFile);
-  const ran = ranOn(recordFile, serial);
+  const gate = await gateIn(gateFile);
+  const ran = await ranOn(recordFile, serial);
   // a sweep that left its soak to the night's names it, asked for again now: a later one may have been red
   const night = soaked(ran) ? undefined : nightFor(ran, commit, Date.now());
-  const run = { ...ran, ...treeOf(commit), ...(night && { night }), ...(gate && { gate }) };
+  const run = { ...ran, commit, ...treeOf(commit), ...(night && { night }), ...(gate && { gate }) };
   const version = versionHere();
   const was = evidenceOf(version);
   const since = sinceTo(commit);
@@ -202,14 +228,14 @@ function add(recordFile, serial, commit, gateFile) {
  * @param {string} [recordFile]
  * @param {string} [gateFile]
  */
-function rerun(of, serial, commit, recordFile, gateFile) {
+async function rerun(of, serial, commit, recordFile, gateFile) {
   if (git('rev-parse', 'HEAD') !== commit) {
     console.error(`HEAD moved from ${commit} while it ran: nothing written`);
     return 2;
   }
   const version = versionHere();
   const e = evidenceOf(version);
-  const run = recordFile ? ranOn(recordFile, serial) : undefined;
+  const run = recordFile ? await ranOn(recordFile, serial) : undefined;
   const facts = run ?? factsOf(serial);
   const long = (/** @type {Run} */ r) => [
     ...longOf(r, Date.now(), productOf(commit)),
@@ -225,13 +251,13 @@ function rerun(of, serial, commit, recordFile, gateFile) {
   const { at, steps, soak, mcp } = run;
   const again = of === 'soak' && { ...(soak && { soak }), ...(mcp && { mcp }) };
   const x = { of, at, commit, ...treeOf(commit), steps, ...(suite && { suite }), ...again };
-  written(withRerun(e, facts, x, gateIn(gateFile)));
+  written(withRerun(e, facts, x, await gateIn(gateFile)));
   console.log(`${FOLDER}/${version}.json: ${run.device}, ${of} run again`);
   return 0;
 }
 
 /** The gates HEAD passed in a run of their own, in place of each run's: no gate is run again with a device. */
-function regate() {
+async function regate() {
   const version = versionHere();
   const e = evidenceOf(version);
   const head = git('rev-parse', 'HEAD');
@@ -239,7 +265,7 @@ function regate() {
     console.error('release evidence: no evidence of this commit to name its gates in');
     return 2;
   }
-  const record = gateHere(head);
+  const record = await gateHere(head);
   if (!record) {
     console.error(
       `release evidence: no run in ${RUNS} passed this commit's gates, the tree as committed: scripts/ci.sh first`,
@@ -250,6 +276,44 @@ function regate() {
   written({ ...e, runs: e.runs.map((r) => ({ ...r, gate })) });
   console.log(`${FOLDER}/${version}.json: the gates of the run of ${gate.at}`);
   return 0;
+}
+
+/**
+ * GitHub's run that a sweep of this commit leaves its lint, types and unit tests to: one that passed them, or still may.
+ * @param {string} commit
+ */
+async function hosted(commit) {
+  const { run, passed, going, lacks } = await jobsOn(commit, HOSTED_JOBS);
+  const theirs = run !== undefined && (going || passed.length === HOSTED_JOBS.length);
+  if (theirs) console.log(String(run));
+  else console.error(`run here: ${String(lacks)}`);
+  return theirs ? 0 : 1;
+}
+
+/** GitHub asked again of the steps this version's evidence left to it, where it had not passed them yet. */
+async function rehost() {
+  const e = evidenceOf(versionHere());
+  if (!e) {
+    console.error('release evidence: no evidence of this version');
+    return 2;
+  }
+  const again = async (/** @type {Hosted | undefined} */ h) =>
+    h && h.passed.length < HOSTED_JOBS.length ? hostedNow(h.commit, h.run) : h;
+  const runs = [];
+  /** @type {string[]} */
+  const said = [];
+  for (const r of e.runs) {
+    const [own, gates] = [await again(r.hosted), await again(r.gate?.hosted)];
+    for (const h of [own, gates]) if (h?.lacks) said.push(`${r.device}: ${h.lacks}`);
+    runs.push({
+      ...r,
+      ...(own && { hosted: own }),
+      ...(r.gate && { gate: { ...r.gate, ...(gates && { hosted: gates }) } }),
+    });
+  }
+  written({ ...e, runs });
+  for (const line of said) console.error(`release evidence: ${line}`);
+  return said.length ? 1 : 0;
 }
 
 /**
@@ -279,7 +343,7 @@ function check(version) {
 }
 
 /** @param {string[]} args */
-function main([command, ...args]) {
+async function main([command, ...args]) {
   if (['ready', 'add', 'rerun', 'regate'].includes(command ?? '')) {
     const left = changes(command === 'ready' ? 'all' : 'no');
     if (left.length) {
@@ -295,13 +359,16 @@ function main([command, ...args]) {
   if (command === 'rerun' && args.length >= 3 && args.length <= 5) return rerun(a, b, c, d, f);
   if (command === 'regate') return regate();
   if (command === 'gate' && args.length === 1) {
-    const record = gateHere(a);
+    const record = await gateHere(a);
     if (record) console.log(`${RUNS}/${record.stamp}.json`);
     return record ? 0 : 1;
   }
+  if (command === 'hosted') return args.length ? hosted(a) : rehost();
   if (command === 'soaked' && (args.length === 3 || args.length === 4)) {
     const clean = d !== undefined && /** @type {RunRecord} */ (read(d)).clean === true;
-    console.log(`the night's soak: ${keepNight(a, b, c, d ? ranOn(d, a) : undefined, clean)}`);
+    console.log(
+      `the night's soak: ${keepNight(a, b, c, d ? await ranOn(d, a) : undefined, clean)}`,
+    );
     return 0;
   }
   if (command === 'night' && args.length === 2) {
@@ -323,10 +390,10 @@ function main([command, ...args]) {
     return 0;
   }
   console.error(
-    'usage: release-evidence.mjs ready | gate <commit> | facts <id> | add <run.json> <id> <commit> [<gate.json>] | rerun <suite> <id> <commit> [<run.json> [<gate.json>]] | soaked <id> <commit> <stamp> [<run.json>] | night <id> <commit> | regate | check [<version>] | show [<version>]',
+    'usage: release-evidence.mjs ready | gate <commit> | hosted [<commit>] | facts <id> | add <run.json> <id> <commit> [<gate.json>] | rerun <suite> <id> <commit> [<run.json> [<gate.json>]] | soaked <id> <commit> <stamp> [<run.json>] | night <id> <commit> | regate | check [<version>] | show [<version>]',
   );
   return 2;
 }
 
 if (realpathSync(process.argv[1] ?? '') === import.meta.filename)
-  process.exitCode = main(process.argv.slice(2));
+  process.exitCode = await main(process.argv.slice(2));

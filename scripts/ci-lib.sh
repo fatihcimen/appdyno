@@ -236,15 +236,15 @@ gates_failed() {
 # the run's record, each step's exit and seconds, each wait for a quiet Mac outside a step, and why it stopped before
 # its end where it did, which no evidence is written of. The tree as committed, at the start and at the end: a later
 # sweep of this commit takes this run's gates only then. It reads ci.sh's own: stamp, began, clean, serial, nightly,
-# results, waits, stopped, facts
+# results, waits, stopped, facts, and hosted, the run of GitHub's it left steps to
 keep_record() {
   [[ $(git rev-parse HEAD) == $began ]] && git diff --quiet HEAD -- . ':!docs/reference/evidence' || clean=false
   local why=null
   [[ -n $stopped ]] && why="\"$stopped\""
   {
-    printf '{"stamp":"%s","commit":"%s","head":"%s","clean":%s,"device":"%s","nightly":%s,"steps":[%s],"waits":[%s],"stopped":%s,"facts":%s}\n' \
+    printf '{"stamp":"%s","commit":"%s","head":"%s","clean":%s,"device":"%s","nightly":%s,"steps":[%s],"waits":[%s],"stopped":%s,"facts":%s,"hosted":%s}\n' \
       "$stamp" "$(git rev-parse --short HEAD)" "$began" "$clean" "$serial" \
-      "$( ((nightly)) && echo true || echo false)" "${(j:,:)results}" "${(j:,:)waits}" "$why" "$facts"
+      "$( ((nightly)) && echo true || echo false)" "${(j:,:)results}" "${(j:,:)waits}" "$why" "$facts" "${hosted:-null}"
   } >.ci/runs/$stamp.json
   echo "run: .ci/runs/$stamp.json"
 }

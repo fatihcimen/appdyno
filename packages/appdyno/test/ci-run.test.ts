@@ -180,7 +180,10 @@ describe("a release's sweep after a check before the devices failed", () => {
       waits: [],
       stopped: 'a step before the devices failed',
       facts: null,
+      hosted: null,
     });
+    // GitHub's run that the steps not run here were left to, as a number
+    expect(recorded('hosted=51444976731').record).toMatchObject({ hosted: 51444976731 });
     expect(recorded('').record).toMatchObject({ stopped: null });
   });
 });

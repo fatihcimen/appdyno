@@ -1,6 +1,7 @@
 // What a release's evidence is held to, and how a run of ci.sh becomes a device's part of it: no file and no tool is
 // read here. release-evidence.mjs reads and writes them.
 import { answers, drift, drifted, only } from './release-evidence-commits.mjs';
+import { leftOut } from './release-evidence-hosted.mjs';
 import {
   longOf,
   longProblems,
@@ -17,8 +18,11 @@ export const NEEDED = ['simulator', 'android'];
 const DAYS = 7;
 /** The gates a run of ci.sh makes before its devices, by their steps' names: `--smoke-android` runs none of them. */
 const GATES = ['install', 'format', 'lint', 'lint-native', 'typecheck', 'unit', 'agent', 'build'];
-/** Those and the runner's core, which a Mac with no Xcode leaves out: the steps one passed run answers for a commit. */
-const STATIC = [...GATES, 'runner-core'];
+/**
+ * Those, the runner's core, which a Mac with no Xcode leaves out, and what a Mac times itself of the unit tests left to
+ * GitHub: the steps one passed run answers for a commit.
+ */
+const STATIC = [...GATES, 'runner-core', 'unit-mac'];
 /**
  * The suites that may run nothing on a kind of device, each behind a gate of its own no release device opens: a Flutter
  * build given by its own variable, a foldable, and a person's window on a phone. Any other that ran nothing is no pass.
@@ -36,19 +40,20 @@ export const MAY_RUN_NOTHING = {
  * device and this Mac are, and what this keeps of a run. A run and a rerun name the commit each ran on, and the hash of
  * its content (`tree`): in a file of before they did, a run's commit is the evidence's, and a rerun's its run's.
  * @typedef {{ step: string; exit: number | null; seconds?: number; postponed?: boolean }} Step
- * @typedef {{ stamp: string; steps: Step[]; head?: string; clean?: boolean; facts?: Facts | null }} RunRecord
+ * @typedef {{ stamp: string; steps: Step[]; head?: string; clean?: boolean; facts?: Facts | null; hosted?: number | Hosted | null }} RunRecord
  * @typedef {{ numPassedTests: number; numFailedTests: number; numPendingTests: number; numTodoTests?: number; testResults: { assertionResults: { status: string; fullName: string; meta?: { notJudged?: string } }[] }[] }} Report
  * @typedef {{ minutes: number; seed: number; threshold: number; startedAt: string; endedAt: string; leftBehind?: string[]; summary: { ratePct: number; calls: number; failedCalls: number; passed: boolean; mismatches: unknown[]; budgets?: { what: string; early?: number; late?: number; passed?: boolean }[] } }} SoakFile
  * @typedef {{ kind: string; device: string; os: string; host: { macOS: string; xcode: string; node: string } }} Facts
  * @typedef {{ file: string; exit: number | null; postponed?: boolean; passed: number; failed: number; skipped: number; seconds: number; failures: string[]; unjudged?: string[] }} Suite
  * @typedef {{ minutes: number; asked: number; seed: number; threshold: number; ratePct: number; calls: number; failedCalls: number; mismatches: number; passed: boolean }} Soak
  * @typedef {Soak & { judged: number; over: number; serverMb?: [number, number]; agentMb?: [number, number]; leftBehind: number }} Mcp
- * @typedef {{ at: string; commit: string; tree?: string; clean: boolean; steps: Step[] }} Gate
+ * @typedef {{ at: string; commit: string; tree?: string; clean: boolean; steps: Step[]; hosted?: Hosted }} Gate
  * @typedef {{ of: string; at: string; commit?: string; tree?: string; steps: Step[]; suite?: Suite; soak?: Soak; mcp?: Mcp }} Rerun
  * @typedef {Facts & { at: string; commit: string; product: string; clean: boolean; steps: Step[]; soak?: Soak; mcp?: Mcp }} Night
- * @typedef {Facts & { at: string; commit?: string; tree?: string; steps: Step[]; suites: Suite[]; soak?: Soak; mcp?: Mcp; night?: Night; gate?: Gate; reruns?: Rerun[] }} Run
+ * @typedef {Facts & { at: string; commit?: string; tree?: string; steps: Step[]; suites: Suite[]; soak?: Soak; mcp?: Mcp; night?: Night; hosted?: Hosted; gate?: Gate; reruns?: Rerun[] }} Run
  * @typedef {{ schema: number; version: string; commit: string; runs: Run[] }} Evidence
  * @typedef {import('./release-evidence-commits.mjs').Since} Since
+ * @typedef {import('./release-evidence-hosted.mjs').Hosted} Hosted
  * @typedef {import('./release-evidence-soak.mjs').SameProduct} SameProduct
  */
 
@@ -107,10 +112,17 @@ export function runOf(record, reportOf, soak, facts, mcp) {
     at,
     steps,
     suites,
+    ...hostedOf(record),
     ...(soak && { soak: soakOf(soak) }),
     ...(mcp && { mcp: mcpOf(mcp) }),
   };
 }
+
+/** GitHub's run that a run of ci.sh left steps to: only its number, with nothing passed, until GitHub is asked. */
+const hostedOf = (/** @type {RunRecord} */ { hosted, head = '' }) =>
+  hosted
+    ? { hosted: typeof hosted === 'number' ? { run: hosted, commit: head, passed: [] } : hosted }
+    : {};
 
 /** ci.sh's stamp of a run as a time. */
 export const atOf = (/** @type {string} */ stamp) =>
@@ -127,12 +139,16 @@ export const atOf = (/** @type {string} */ stamp) =>
  * @returns {RunRecord | undefined}
  */
 export function gateRun(records, commit, now, since = only(commit)) {
-  const last = records
+  const last = lastGates(records);
+  return last && !gateProblems(gateOf(last), since, now).length ? last : undefined;
+}
+
+/** The last run that ran any of the gates. @param {RunRecord[]} records */
+export const lastGates = (records) =>
+  records
     .filter((r) => Array.isArray(r.steps) && r.steps.some((s) => STATIC.includes(s.step)))
     .sort((a, b) => (a.stamp < b.stamp ? -1 : 1))
     .at(-1);
-  return last && !gateProblems(gateOf(last), since, now).length ? last : undefined;
-}
 
 /**
  * A run's gates as the evidence names them: when, on which commit, whether on the tree as committed, and each step.
@@ -144,6 +160,7 @@ export const gateOf = (record) => ({
   commit: record.head ?? '',
   clean: record.clean === true,
   steps: record.steps.filter((s) => STATIC.includes(s.step)),
+  ...hostedOf(record),
 });
 
 /**
@@ -157,13 +174,8 @@ function gateProblems(g, since, now) {
   if (!g.clean) out.push('its gates ran on a tree with a change not committed');
   if (!((now - Date.parse(g.at)) / 86_400_000 <= DAYS))
     out.push(`its gates ran ${g.at.slice(0, 10)}, over ${DAYS} days ago`);
-  return [...out, ...stepProblems(g.steps), ...absentGates(g.steps, 'gates')];
-}
-
-/** @param {Step[]} steps @param {string} what */
-function absentGates(steps, what) {
-  const absent = GATES.filter((g) => !steps.some((s) => s.step === g));
-  return absent.length ? [`no step ${absent.join(', ')}: its ${what} left them out`] : [];
+  const absent = leftOut(g.steps, g.hosted, g.commit, GATES, 'gates');
+  return [...out, ...stepProblems(g.steps), ...absent];
 }
 
 /**
@@ -283,7 +295,11 @@ export function runProblems(r, since, now, expected, same = () => false) {
     (s) => !SOAK_STEPS.includes(s.step) && !(gate && STATIC.includes(s.step)),
   );
   out.push(...stepProblems(held));
-  out.push(...(gate ? gateProblems(gate, since, now) : absentGates(r.steps, 'run')));
+  out.push(
+    ...(gate
+      ? gateProblems(gate, since, now)
+      : leftOut(r.steps, r.hosted, r.commit ?? '', GATES, 'run')),
+  );
   const ran = new Set(r.suites.map((s) => s.file));
   const missing = expected.filter((f) => !ran.has(f));
   if (missing.length)

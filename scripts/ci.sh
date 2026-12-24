@@ -16,7 +16,7 @@
 #                                         + a half-hour soak of it and 20 minutes of one MCP server, and the run kept
 #                                           for this version's release in docs/reference/evidence: of a committed
 #                                           tree only. The steps before the devices are not run again where a run of
-#                                           this commit passed them
+#                                           this commit passed them, nor lint, types and unit tests where GitHub's did
 #   scripts/ci.sh --release-evidence --rerun <suite> --all-on <serial>
 #                                         one suite that sweep failed, or its soak, alone and once, kept beside it
 #   scripts/ci.sh --soak <serial>         the soak and the MCP server's run alone, as a night runs them: kept in
@@ -52,6 +52,7 @@ quick=0
 soak=""
 soaking=0
 night=""
+hosted=""
 facts=null
 while (($#)); do
   case $1 in
@@ -170,6 +171,12 @@ if ((evidence || soaking)); then
   fi
   # this commit's passed run of the steps before the devices, where there is one: a sweep runs them once a commit
   gate_run=$(mise exec -- node packages/appdyno/scripts/release-evidence.mjs gate $head)
+  # lint, types and the unit tests run once a commit on GitHub: a sweep leaves them to its run of this commit, one that
+  # passed them or still runs them, and holds the evidence to what became of it
+  if ((evidence)) && [[ -z $rerun && -z $gate_run ]]; then
+    hosted=$(mise exec -- node packages/appdyno/scripts/release-evidence.mjs hosted $head) &&
+      echo "gate: lint, typecheck and unit are GitHub's, in run $hosted of this commit"
+  fi
   # the night's soak, where the last one of this device and of the same product files is good enough for a release
   if ((evidence)) && [[ -z $rerun ]]; then
     night=$(mise exec -- node packages/appdyno/scripts/release-evidence.mjs night $all_on $head) &&
@@ -215,10 +222,15 @@ measured() { # report name, test files…: as ran, with this Mac to itself under
 if [[ -z $smoke && -z $rerun && -z $gate_run ]]; then
   step install mise exec -- pnpm install --frozen-lockfile
   step format mise exec -- pnpm exec prettier --check .
-  step lint mise exec -- pnpm lint
+  if [[ -z $hosted ]]; then
+    step lint mise exec -- pnpm lint
+    step typecheck mise exec -- pnpm typecheck
+    step unit mise exec -- pnpm test
+  else
+    # what GitHub's shared Macs are given longer for, by the variable CI: this Mac's own times are judged on this Mac
+    step unit-mac env -u CI mise exec -- pnpm exec vitest run packages/core/test/view-depth.test.ts packages/core/test/viewer-self-test.test.ts
+  fi
   step lint-native mise exec -- scripts/lint-native.sh
-  step typecheck mise exec -- pnpm typecheck
-  step unit mise exec -- pnpm test
   step agent zsh -c 'cd android && mise exec -- ./gradlew --console=plain :agent:testDebugUnitTest :agent:assembleDebug :netprobe:assembleRelease :fixture:assembleDebug :fixture:assembleRelease :fixture:bundleDebug :fixture:assembleDebugAndroidTest :push-fixture:assembleDebug'
   step build mise exec -- pnpm build
   # the runner's platform-independent core (Xcode's Swift: the command line tools have no XCTest; skipped

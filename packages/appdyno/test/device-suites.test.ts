@@ -280,8 +280,10 @@ describe('ci.sh', () => {
     expect(facts).toBeLessThan(text.indexOf('\n  step install '));
     // in the record ci-lib.sh's keep_record writes
     const kept = readFileSync(join(root, 'scripts/ci-lib.sh'), 'utf8');
-    expect(kept).toContain('"steps":[%s],"waits":[%s],"stopped":%s,"facts":%s}');
-    expect(kept).toContain('"${(j:,:)results}" "${(j:,:)waits}" "$why" "$facts"\n');
+    expect(kept).toContain('"steps":[%s],"waits":[%s],"stopped":%s,"facts":%s,"hosted":%s}');
+    expect(kept).toContain(
+      '"${(j:,:)results}" "${(j:,:)waits}" "$why" "$facts" "${hosted:-null}"\n',
+    );
   });
 
   it('runs the steps before the devices once a commit, and none of them for a suite run again alone', () => {
