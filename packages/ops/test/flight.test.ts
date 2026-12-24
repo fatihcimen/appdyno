@@ -27,6 +27,7 @@ import { flightFolder } from '../src/timeline/flight.js';
 import { VideoRing } from '../src/timeline/ring.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { callerOf } from '@appdyno/testing/calls.js';
+import { onFakeTime } from '@appdyno/testing/fake-time.js';
 
 /** A recorder that writes a real file, and counts what it was asked. */
 const recorder = (over: Partial<ScreenRecorder> = {}) => {
@@ -430,13 +431,21 @@ describe('the flight recorder', () => {
     expect(saved()).toEqual([]);
     held = true;
     d.running = false;
+    let looks = 0;
+    d.appRunning = () => {
+      looks++;
+      return Promise.resolve(false);
+    };
     d.crashReports = [{ at: new Date().toISOString(), reason: 'it crashed' }];
     d.tell({ at: Date.now() });
     await until(() => saved().length === 1);
     expect(readFileSync(join(state, 'traces', must(saved()[0], 'a page')), 'utf8')).toContain(
       'a crash: it crashed',
     );
-    const off = await call('record_session', { kind: 'report', action: 'stop' });
+    // by now it looks each second whether the app is back, on the faked clock: a stop that came in that second waited
+    // for a clock that nothing moved
+    await until(() => looks > 0);
+    const off = await onFakeTime(call('record_session', { kind: 'report', action: 'stop' }));
     expect(off.data.saved).toHaveLength(1);
   });
 
