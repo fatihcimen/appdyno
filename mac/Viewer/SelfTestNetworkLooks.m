@@ -16,7 +16,7 @@ static const double kMenuWide = 290, kItemHigh = 22;
 static NSString *keyShown(NSMenuItem *item) {
   if (!item.keyEquivalent.length) return @"";
   NSEventModifierFlags mods = item.keyEquivalentModifierMask;
-  return [NSString stringWithFormat:@"%@%@%@%@%@", mods & NSEventModifierFlagControl ? @"⌃" : @"", mods & NSEventModifierFlagOption ? @"⌥" : @"", mods & NSEventModifierFlagShift ? @"⇧" : @"", mods & NSEventModifierFlagCommand ? @"⌘" : @"", item.keyEquivalent.uppercaseString];
+  return [NSString stringWithFormat:@"%@%@%@%@%@", mods & NSEventModifierFlagControl ? @"⌃" : @"", mods & NSEventModifierFlagOption ? @"⌥" : @"", mods & NSEventModifierFlagShift ? @"⇧" : @"", mods & NSEventModifierFlagCommand ? @"⌘" : @"", [item.keyEquivalent isEqual:@"\r"] ? @"↩" : item.keyEquivalent.uppercaseString];
 }
 
 /// The Actions menu drawn as it opens under its button, from its items as validated now.
@@ -77,19 +77,29 @@ static NSDictionary *cutOff(void) {
 /// The pane's requests: one a JSON answer whose shape is known, one whose answer was cut off with a long reason, and one
 /// that reached no server.
 static void showRequests(MVNetworkPane *pane) {
+  // each at its second after 9:41 here, whenever and wherever the picture is taken
+  NSISO8601DateFormatter *iso = [NSISO8601DateFormatter new];
+  iso.formatOptions = NSISO8601DateFormatWithInternetDateTime | NSISO8601DateFormatWithFractionalSeconds;
+  NSDate *began = [NSCalendar.currentCalendar dateBySettingHour:9 minute:41 second:0 ofDate:MVNow() options:0];
+  NSString * (^after)(double) = ^(double seconds) {
+    return [iso stringFromDate:[began dateByAddingTimeInterval:seconds]];
+  };
   NSMutableDictionary *third = [cutOff() mutableCopy];
   third[@"id"] = @3;
+  third[@"at"] = after(14.052);
   [pane show:@{@"op": @"network",
                @"capturing": @"probe",
                @"since": @(floor(MVNow().timeIntervalSince1970) * 1000 - 90000),
                @"bodies": @YES,
                @"entries": @[@{@"id": @1,
+                               @"at": after(6.204),
                                @"method": @"GET",
                                @"url": @"https://api.example.test/v1/feed?page=2",
                                @"status": @200,
                                @"ms": @84,
                                @"bytes": @18420},
                              @{@"id": @2,
+                               @"at": after(9.318),
                                @"method": @"GET",
                                @"url": @"https://api.example.test/v1/feed?page=3",
                                @"status": @200,
@@ -97,6 +107,7 @@ static void showRequests(MVNetworkPane *pane) {
                                @"bytes": @17980},
                              third,
                              @{@"id": @4,
+                               @"at": after(52.77),
                                @"method": @"GET",
                                @"url": @"https://img.example.test/v1/banner.png",
                                @"status": @0,
