@@ -279,7 +279,7 @@ export async function approveDownload(
         : 'It stays on this Mac until a person removes it',
     ],
     making
-      ? "a person makes one in appdyno's hub, by Create an Android Emulator, or in Android Studio's Device Manager"
+      ? "a person makes one in appdyno's hub, by New Emulator, or in Android Studio's Device Manager"
       : "a person downloads it in appdyno's hub, by New Simulator or New Emulator, as they make one",
   );
 }

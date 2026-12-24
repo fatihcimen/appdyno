@@ -70,6 +70,14 @@ static void checkPanes(void) {
   MVCheck(@"settings: a pane it has not stays as it was", [settings.pane isEqual:MVSettingsText], settings.pane);
 }
 
+/// The words a view and those in it show.
+static NSString *wordsUnder(NSView *view) {
+  NSMutableArray<NSString *> *words = [NSMutableArray array];
+  if ([view isKindOfClass:NSTextField.class] && !view.hiddenOrHasHiddenAncestor) [words addObject:((NSTextField *)view).stringValue];
+  for (NSView *sub in view.subviews) [words addObject:wordsUnder(sub)];
+  return [words componentsJoinedByString:@"|"];
+}
+
 /// General: updates, notices, and where the menu bar's item opens a device, which the hub's window takes from it.
 static void checkGeneral(void) {
   MVSettings *settings = MVSettings.shared;
@@ -121,6 +129,17 @@ static void checkGeneral(void) {
   [settings.window close];
   [MVAppItems.shared heardMenuBar:MVHubShowSettings info:@{}];
   MVCheck(@"general: the hub's window chooses the device the menu bar's item asked for once it lists it, and shows Settings when asked", chosen && settings.window.isVisible, hub.chosenSerial);
+  // New Emulator… there: its sheet, once, though the app says it again to a window it has just opened
+  NSWindow *window = [hub valueForKey:@"_window"];
+  for (int again = 0; again < 2; again++) [MVAppItems.shared heardMenuBar:MVHubNewEmulator info:@{}];
+  MVPumpUntil(1, ^BOOL {
+    return window.attachedSheet != nil;
+  });
+  NSWindow *sheet = window.attachedSheet;
+  NSString *asks = sheet ? wordsUnder(sheet.contentView) : @"no sheet";
+  if (sheet) [window endSheet:sheet returnCode:NSModalResponseCancel];
+  MVPump(0.2);
+  MVCheck(@"general: the menu bar's New Emulator… opens the hub's sheet for one, and only one", sheet && [asks containsString:@"Emulator"] && !window.attachedSheet, asks);
   [hub.room.window orderOut:nil];
 }
 
@@ -180,13 +199,6 @@ static void checkWindow(void) {
   MVTapEmits(nil);
   [NSFileManager.defaultManager removeItemAtPath:folder error:NULL];
   [window.nsWindow orderOut:nil];
-}
-
-static NSString *wordsUnder(NSView *view) {
-  NSMutableArray<NSString *> *words = [NSMutableArray array];
-  if ([view isKindOfClass:NSTextField.class] && !view.hiddenOrHasHiddenAncestor) [words addObject:((NSTextField *)view).stringValue];
-  for (NSView *sub in view.subviews) [words addObject:wordsUnder(sub)];
-  return [words componentsJoinedByString:@"|"];
 }
 
 /// What General says of a choice it does not take, and of two the Mac makes for every app: in the app, then in a copy run
