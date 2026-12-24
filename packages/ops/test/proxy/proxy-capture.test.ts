@@ -11,7 +11,7 @@ import { DEFAULT_POLICY, ServerContext, ToolError } from '../../src/index.js';
 import { captures } from '../../src/network-capture.js';
 import { requestsFrom } from '../../src/network-check.js';
 import { origin, viaProxy } from './proxy-net.js';
-import { keptCaHome } from '../../src/network-own.js';
+import { closeOwnProxy, keptCaHome, startOwnProxy } from '../../src/network-own.js';
 import { PAIR_HINT } from '../../src/network-pair.js';
 
 describe("capture_network by appdyno's proxy", () => {
@@ -329,5 +329,26 @@ describe("capture_network by appdyno's proxy", () => {
     expect((await fetched(port, '/appdyno-ca.crt')).body).toBe(pem);
     await call('capture_network', { action: 'stop' });
     ctx.close();
+  });
+
+  it('keeps the port of each device a person points at it, whichever captured last', async () => {
+    const start = (kept: string) =>
+      startOwnProxy({ bodies: false, address: '::1', emulator: false, kept });
+    const stopped = async (h: Awaited<ReturnType<typeof start>>) => {
+      await closeOwnProxy(h);
+      rmSync(String(h.dir), { recursive: true, force: true });
+    };
+    const [one, other] = [await start('phone-1'), await start('phone-2')];
+    try {
+      expect(other.port).not.toBe(one.port);
+      await stopped(one);
+      // what the person typed into the first phone's Wi-Fi settings, asked for after the second one's capture
+      const again = await start('phone-1');
+      expect(again.port).toBe(one.port);
+      await stopped(again);
+    } finally {
+      await stopped(one);
+      await stopped(other);
+    }
   });
 });
