@@ -334,5 +334,7 @@ void MVCheckBar(void) {
   checkPalette();
   checkMenus();
   checkDropRing();
+  checkRecordingOnBar();
+  checkNarrowBar();
   MVCheckHubBar();
 }

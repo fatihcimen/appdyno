@@ -206,7 +206,7 @@ NSString *MVWord(NSString *english) {
 }
 
 NSString *MVWordFor(NSString *english, NSString *where) {
-  return turkish() ? exact()[[NSString stringWithFormat:@"%@ (%@)", english, where]] ?: MVInTurkish(english) : english;
+  return MVTurkish() ? exact()[[NSString stringWithFormat:@"%@ (%@)", english, where]] ?: MVInTurkish(english) : english;
 }
 
 NSString *MVSentence(NSString *english) {
@@ -276,7 +276,7 @@ NSString *MVCount(NSUInteger count) {
 
 NSString *MVPercent(double value) {
   NSString *number = value == round(value) ? [NSString stringWithFormat:@"%.0f", value] : MVDecimal(value);
-  return MVTurkish() ? [@"%" stringByAppendingString:number] : [number stringByAppendingString:@" %"];
+  return MVTurkish() ? [@"%" stringByAppendingString:number] : [number stringByAppendingString:@"%"];
 }
 
 NSString *MVCapitalized(NSString *words) {

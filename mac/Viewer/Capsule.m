@@ -3,7 +3,7 @@
 #import "WindowParts.h"
 #import "Words.h"
 
-static const double kHigh = 28, kMark = 12, kDotMark = 8, kBar = 2, kStepSeconds = 0.15, kWordsSeconds = 0.15, kNoteSeconds = 4, kWidest = MVCapsuleWidest, kLeast = 124, kInset = 12, kInsetTight = 8, kTurnGrows = 1.4;
+static const double kHigh = 28, kMark = 12, kDotMark = 8, kBar = 2, kStepSeconds = 0.15, kWordsSeconds = 0.15, kNoteSeconds = 4, kWidest = MVCapsuleWidest, kInset = 12, kInsetTight = 8, kTurnGrows = 1.4;
 
 @interface MVStatusLine ()
 /// The note it says now, whole, capitalised; nil where it says none.
@@ -12,7 +12,6 @@ static const double kHigh = 28, kMark = 12, kDotMark = 8, kBar = 2, kStepSeconds
 - (NSString *)briefValue;
 /// Where the pointer rests: the note whole, and of a wait what it waits for alone, as the capsule says it waits.
 - (nullable NSString *)tipNote;
-- (NSString *)briefValue;
 @end
 
 @implementation MVStatusLine {
@@ -85,12 +84,13 @@ static NSString *shortNote(NSString *note) {
 }
 
 - (NSString *)briefValue {
-  if (_note || self.failing || self.waitsFor || !self.live || self.measuring || self.recording) return self.stringValue;
+  if (self.over || _note || self.failing || self.waitsFor || !self.live || self.measuring) return self.stringValue;
+  if (self.recording || self.flow) return @"Recording";
   // the agent's symbol stands before its name
   if (self.tool) return self.client.length ? self.client : self.stringValue;
-  if (self.pairing) return self.pairing;
-  if (self.input) return self.input;
-  return self.state.length ? self.state : self.stringValue;
+  return self.pairing ?: self.input      ?
+                     : self.state.length ? self.state
+                                         : self.stringValue;
 }
 
 - (MVTone)tone {
@@ -164,13 +164,10 @@ static NSString *roomOf(NSString *words) {
   MVTone _tone;
   NSString *_symbol;
   BOOL _shown;
-  /// What it says, and says where the whole has no room.
-  NSString *_whole, *_brief;
   /// Never shown: the words at the room they take, measured as the field that shows them is.
   NSTextField *_measure;
-  /// All it has to say, and the same in fewer words, each with the width it takes.
+  /// All it has to say, and the same in fewer words.
   NSString *_whole, *_brief;
-  double _wholeWide, _briefWide;
   NSLayoutConstraint *_start, *_end;
 }
 
@@ -183,7 +180,6 @@ static NSString *roomOf(NSString *words) {
     _mark = [[MVInk alloc] initWithSymbol:MVToneSymbol(MVToneBusy) color:MVToneColor(MVToneBusy) size:kMark];
     _words = MVContentText(@"", MVStyleCallout);
     _measure = MVContentText(@"", MVStyleCallout);
-    _spare = kWidest;
     // each digit as wide as another, as the panes' numbers are
     _words.font = _measure.font = [NSFont monospacedDigitSystemFontOfSize:_words.font.pointSize weight:NSFontWeightRegular];
     _words.wantsLayer = YES;
@@ -213,34 +209,33 @@ static NSString *roomOf(NSString *words) {
   return self;
 }
 
-/// The room words take in it, whatever their numbers read.
+/// The room words take in it, whatever their numbers read, and no more than a bar can spare.
 - (double)wideFor:(NSString *)words {
   _measure.stringValue = roomOf(words);
-  return kMark + 2 + _row.spacing + ceil(_measure.intrinsicContentSize.width) + 2 * kInset;
+  return MIN(kMark + 2 + _row.spacing + ceil(_measure.intrinsicContentSize.width) + 2 * kInset, kWidest);
 }
 
-/// All its words where they fit the room its bar has, else the fewer.
-- (BOOL)saysAll {
-  return _spare >= kWidest || _wholeWide <= _spare;
-}
-
-/// As wide as what it says takes, and no wider than a bar can spare.
 - (NSSize)intrinsicContentSize {
-  return NSMakeSize(MIN(self.saysAll ? _wholeWide : _briefWide - 2 * (kInset - kInsetTight), MAX(_spare, kLeast)), kHigh);
+  return NSMakeSize(_needs <= _most ? _needs : _words.hidden ? MVCapsuleLeast
+                                                             : MIN(_briefNeeds, MAX(_most, _least)),
+                    kHigh);
 }
 
-- (void)setSpare:(double)spare {
-  spare = MIN(spare, kWidest);
-  if (spare == _spare) return;
-  _spare = spare;
+- (void)setMost:(double)most {
+  most = MIN(most, kWidest);
+  if (most == _most) return;
+  _most = most;
   [self fitWords];
 }
 
+/// All its words, where it may stand so wide; else the fewer, or its symbol alone where the device is only live.
 - (void)fitWords {
-  NSString *words = (self.saysAll ? _whole : _brief) ?: @"";
+  BOOL cut = _needs > _most;
+  NSString *words = cut ? _brief : _whole;
   if (![words isEqual:_words.stringValue]) _words.stringValue = words;
+  _words.hidden = cut && _calm && _briefNeeds > MAX(_most, _least);
   // where the room is short its ends are too: a word a letter longer in one language kept a control out of the bar
-  _start.constant = self.saysAll ? kInset : kInsetTight;
+  _start.constant = cut ? kInsetTight : kInset;
   _end.constant = -_start.constant;
   [self invalidateIntrinsicContentSize];
 }
@@ -314,8 +309,8 @@ static NSString *saidOf(NSString *value) {
   if (turned) MVCrossfade(_words.layer, @"words", kWordsSeconds);
   _whole = words;
   _brief = saidOf(line.briefValue);
-  _wholeWide = [self wideFor:_whole];
-  _briefWide = [self wideFor:_brief];
+  _needs = [self wideFor:_whole];
+  _briefNeeds = MIN([self wideFor:_brief] - 2 * (kInset - kInsetTight), _needs);
   [self fitWords];
   _shown = YES;
   // a note is said short, and whole where the pointer rests and to VoiceOver

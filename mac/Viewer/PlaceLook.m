@@ -285,7 +285,8 @@ static void *kResponderSeen = &kResponderSeen;
 }
 
 - (void)updateLayer {
-  self.layer.backgroundColor = MVRule(kPlateAlpha).CGColor;
+  // white in the light look, as a field is on a Mac: grey, it read as one that takes nothing
+  self.layer.backgroundColor = (MVIsDark(self.effectiveAppearance) ? MVRule(kPlateAlpha) : MVPageColor()).CGColor;
   self.layer.borderColor = (_typing ? NSColor.keyboardFocusIndicatorColor : MVRule(kPlateEdge)).CGColor;
   self.layer.borderWidth = _typing ? kFocusEdge : 1;
 }

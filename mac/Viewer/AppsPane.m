@@ -287,7 +287,6 @@ void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {
   // by name, as a person's own run and a test press them
   remove.identifier = @"appRemoveConfirm";
   MVAlertCancel(alert, @"appRemoveCancel");
-  NSString *key = row.key;
   [alert beginSheetModalForWindow:self.window
                 completionHandler:^(NSModalResponse answer) {
                   if (answer == NSAlertFirstButtonReturn) [self act:@"remove" on:row];

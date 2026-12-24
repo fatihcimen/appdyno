@@ -277,7 +277,7 @@ NSView *MVPlaceRow(NSView *words, NSArray<NSView *> *ends) {
 NSView *MVEditorPlate(NSScrollView *scroll) {
   scroll.drawsBackground = NO;
   scroll.borderType = NSNoBorder;
-  return insetContent(MVPlate(), scroll, 1, 1);
+  return MVInsetIn(MVPlate(), scroll, NSEdgeInsetsMake(1, 1, 1, 1));
 }
 
 NSView *MVFieldPlate(NSTextField *field, NSView *_Nullable end) {
