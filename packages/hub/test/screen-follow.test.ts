@@ -7,12 +7,13 @@ const down: InputEvent = { kind: 'touch', p: 0, x: 0.5, y: 0.5 };
 const up: InputEvent = { kind: 'touch', p: 2, x: 0.5, y: 0.5 };
 
 /** A device whose reads end when the test says, each with the screen it was given. */
-function setup(may = () => true) {
+function setup(may = () => true, closely = () => false) {
   const reads: { end: (s: Screen) => void; fail: (e: Error) => void }[] = [];
   const failures: Error[] = [];
   const follow = followScreen({
     read: () => new Promise((end, fail) => reads.push({ end, fail })),
     may,
+    closely,
     failed: (e) => failures.push(e),
   });
   return { follow, reads, failures };
@@ -75,6 +76,42 @@ describe('a screen followed beside a window', () => {
     expect(reads).toHaveLength(1);
     await passes(150);
     expect(reads).toHaveLength(2);
+  });
+
+  it('reads a screen that stands still ever less, and at once again as it moves or is touched', async () => {
+    const { follow, reads } = setup();
+    follow.want(true);
+    const still = async (hash: string, ms: number) => {
+      const before = reads.length;
+      for (let at = 0; at < ms; at += 50) {
+        reads.at(-1)?.end(screen(hash));
+        await passes(50);
+      }
+      return reads.length - before;
+    };
+    await passes(0);
+    // six reads a second for as long as the pane stood open, of a screen no one touched
+    const asleep = await still('a', 10_000);
+    expect(asleep).toBeLessThanOrEqual(13);
+    expect(asleep).toBeGreaterThanOrEqual(9);
+    // what the app changes by itself shows within a second, and is then followed closely
+    expect(await still('b', 1_050)).toBeGreaterThanOrEqual(1);
+    follow.touched(down);
+    follow.touched(up);
+    expect(await still('b', 400)).toBeGreaterThanOrEqual(2);
+  });
+
+  it('reads as often of a still screen while each read is needed, as for a flow recorded', async () => {
+    const { follow, reads } = setup(
+      () => true,
+      () => true,
+    );
+    follow.want(true);
+    for (let at = 0; at < 3_000; at += 50) {
+      await passes(50);
+      reads.at(-1)?.end(screen('a'));
+    }
+    expect(reads.length).toBeGreaterThanOrEqual(14);
   });
 
   it('takes the read under way for a touch that came before anything was read since the last', async () => {

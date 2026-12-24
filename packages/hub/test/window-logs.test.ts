@@ -126,6 +126,30 @@ describe("a window's Logs pane", () => {
     });
   });
 
+  it('is not read while no one can see the window, and at once as it comes back into sight', async () => {
+    const t = on();
+    const asked = growing(t);
+    const logs = windowLogs(t.ctx, t.device, t.session);
+    logs.onWindow({ op: 'paneWatch', pane: 'logs', on: true });
+    await vi.advanceTimersByTimeAsync(100);
+    // covered or minimised, with the pane as it was: false, as each pane's own is told of it
+    expect(logs.onWindow({ op: 'sight', on: false })).toBe(false);
+    await vi.advanceTimersByTimeAsync(3_000);
+    const reads = asked.length;
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(asked.length).toBe(reads);
+    logs.onWindow({ op: 'sight', on: true });
+    await vi.advanceTimersByTimeAsync(100);
+    expect(asked.length).toBe(reads + 1);
+    // the lines that came meanwhile, and none twice
+    expect(t.of('logs').filter((m) => m.reset)).toHaveLength(1);
+    logs.onWindow({ op: 'paneWatch', pane: 'logs', on: false });
+    logs.onWindow({ op: 'sight', on: false });
+    logs.onWindow({ op: 'sight', on: true });
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(asked.length).toBe(reads + 1);
+  });
+
   it('takes up where a pause stopped, and starts over at another level', async () => {
     const t = on();
     const asked = growing(t);

@@ -65,7 +65,10 @@ export function windowLogs(
   device: Device,
   session: () => Pick<WindowSession, 'tell'>,
 ) {
-  let wanted = false;
+  let shown = false;
+  /** Whether a person can see the window: covered or minimised, the pane stands as it is and nothing is read for it. */
+  let inSight = true;
+  const wanted = () => shown && inSight;
   let level: LogLevel = 'info';
   let running: Promise<void> | undefined;
   let app: Front | undefined;
@@ -199,7 +202,7 @@ export function windowLogs(
   };
 
   const loop = async () => {
-    while (wanted) {
+    while (wanted()) {
       await follow().catch(() => undefined);
       if (crashesDue) {
         crashesDue = false;
@@ -217,6 +220,11 @@ export function windowLogs(
   return {
     /** The pane shows, or not, at a level; false: the message is another's. */
     onWindow(m: WindowControl): boolean {
+      if (m.op === 'sight') {
+        inSight = m.on;
+        if (wanted()) running ??= loop();
+        return false;
+      }
       if (m.op !== 'paneWatch' || m.pane !== 'logs') return false;
       const asked = LEVELS.find((l) => l === m.level) ?? level;
       if (asked !== level) {
@@ -225,15 +233,15 @@ export function windowLogs(
       }
       const { on } = m;
       // shown again, its reports may be new; a pause takes up where it stopped
-      if (on && !wanted) crashesDue = true;
-      wanted = on;
-      if (wanted) running ??= loop();
+      if (on && !shown) crashesDue = true;
+      shown = on;
+      if (wanted()) running ??= loop();
       return true;
     },
 
     /** The window closed. */
     end() {
-      wanted = false;
+      shown = false;
     },
   };
 }

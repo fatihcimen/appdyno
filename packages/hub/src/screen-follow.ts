@@ -2,6 +2,8 @@ import { pause, type InputEvent, type Screen } from '@appdyno/core';
 
 /** The least rest between reads: the device has an app to run. */
 const GAP_MS = 150;
+/** The most rest between reads of a screen that stands still: each read costs the app and the Mac. */
+const STILL_MS = 1_000;
 /** No read starts this soon after a finger lifts, when the app is answering it. */
 const QUIET_MS = 100;
 /** How often a follower held back looks again. */
@@ -11,6 +13,8 @@ export type FollowPort = {
   read(): Promise<Screen>;
   /** Whether a read may start now: one wakes a dark screen, and a measure's numbers are not to pay for it. */
   may(): boolean;
+  /** Whether each change must be seen as it comes, as for steps recorded: a screen that stands still is read as often. */
+  closely(): boolean;
   failed(e: Error): void;
 };
 
@@ -29,11 +33,15 @@ export function followScreen(o: FollowPort) {
   /** When the window last changed the screen itself; `wake` ends the rest after a read. */
   let changedAt = 0;
   let wake: () => void = () => undefined;
+  /** The rest after a read: longer each time the screen stands as it was, short again once it moves or is touched. */
+  let gap = GAP_MS;
 
   const readOnce = async () => {
     const began = Date.now();
     reading = o.read().then(
       (screen) => {
+        const still = newest?.screen.hash === screen.hash && !o.closely();
+        gap = still ? Math.min(STILL_MS, gap * 2) : GAP_MS;
         newest = { screen, began };
         return screen;
       },
@@ -45,9 +53,12 @@ export function followScreen(o: FollowPort) {
     await reading;
     reading = undefined;
     // a slow device reads at most half of the time, but what the window itself or a person changed is read again at once
-    if (Math.max(changedAt, lastInput) > began) return;
+    if (Math.max(changedAt, lastInput) > began) {
+      gap = GAP_MS;
+      return;
+    }
     await new Promise<void>((done) => {
-      const rest = setTimeout(done, Math.max(GAP_MS, Date.now() - began));
+      const rest = setTimeout(done, Math.max(gap, Date.now() - began));
       wake = () => {
         clearTimeout(rest);
         done();
@@ -74,6 +85,7 @@ export function followScreen(o: FollowPort) {
     /** The window changed the screen, as by a turn: a read slowed by it, or the rest after one, holds the next back no more. */
     changed() {
       changedAt = Date.now();
+      gap = GAP_MS;
       wake();
     },
 
@@ -81,6 +93,7 @@ export function followScreen(o: FollowPort) {
     touched(e: InputEvent) {
       fingerDown = e.kind === 'touch' && e.p !== 2;
       lastInput = Date.now();
+      gap = GAP_MS;
       wake();
     },
 

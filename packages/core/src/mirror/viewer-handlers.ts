@@ -6,7 +6,7 @@ import type { ViewerMessage, ViewerSaid } from './viewer-wire.js';
 
 /** What a window says of its own controls, which a session hands on whole. */
 export type WindowControl = ViewerSaid<
-  'control' | 'app' | 'perfWatch' | 'paneWatch' | 'inspect' | 'hover' | 'pick' | 'hub'
+  'control' | 'app' | 'perfWatch' | 'paneWatch' | 'sight' | 'inspect' | 'hover' | 'pick' | 'hub'
 >;
 
 /** What a session does with what its viewer says. */
@@ -64,6 +64,7 @@ export function handleViewerMessage(m: ViewerMessage, on: ViewerHandlers) {
     case 'app':
     case 'perfWatch':
     case 'paneWatch':
+    case 'sight':
     case 'inspect':
     case 'hover':
     case 'pick':

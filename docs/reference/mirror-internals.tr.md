@@ -316,6 +316,7 @@ Söyledikleri:
 | `ready`     | Süreç ayakta.                                               |
 | `recorded`  | `recordStop`'a yanıt.                                       |
 | `refused`   | Açılamıyor ve neye ihtiyacı olduğu.                         |
+| `sight`     | Pencere görünüyor ya da artık görünmüyor.                   |
 | `sleep`     | Mac uykuya geçiyor.                                         |
 | `snapped`   | `snapshot`'a yanıt.                                         |
 | `stats`     | Yayının sayıları, saniyede bir.                             |
