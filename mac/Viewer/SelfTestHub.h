@@ -21,6 +21,8 @@ void MVCheckHubDownload(void);
 void MVCheckHubHeld(void);
 /// What the hub's window and its room say of what stands in them, and what VoiceOver hears as a device comes or goes.
 void MVCheckHubRoom(void);
+/// A page's one main act at most, one name for one act, and its words whole.
+void MVCheckOneAct(void);
 /// The sidebar's search: its words, what it says where nothing fits, and the device shown beside it.
 void MVCheckHubSearch(void);
 

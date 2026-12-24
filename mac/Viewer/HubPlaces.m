@@ -145,7 +145,7 @@ static const double kRowClickSeconds = 3;
 
 /// One sentence over the device that just came, and AI Clients a click away.
 - (void)sayWhatToTry {
-  NSView *note = [self standNote:@[MVText(@"Ask your AI app what is on its screen.", MVStyleBody), MVPlacePrimary(@"AI Clients", @"noteClients", self, @selector(noteClients:))]];
+  NSView *note = [self standNote:@[MVText(@"Ask your AI app what is on its screen.", MVStyleBody), MVPlacePrimary(@"Open AI Clients", @"noteClients", self, @selector(noteClients:))]];
   __weak MVHub *weak = self;
   dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kNoteSeconds * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
     [weak leaveNoteOf:note];

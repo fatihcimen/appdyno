@@ -133,6 +133,11 @@ void MVSweepFirstRun(NSAppearanceName appearance, NSSize size, NSURL *_Nullable 
   [hub showClients:@{@"run": @{@"name": @"runner", @"text": @"simulator: built\n"}}];
   lookAtConnect(hub, @"building the helper app", nil);
   [hub showClients:@{@"run": @{@"name": @"runner", @"code": @0}}];
+  [hub goTo:@"AI Clients"];
+  [hub showClients:@{@"rows": @[@{@"name": @"One", @"state": @"absent"}, @{@"name": @"Two", @"state": @"absent"}],
+                     @"browser": @[],
+                     @"server": @{}}];
+  MVSweepLook(window, @"first run: no AI client on this Mac");
   MVResetFirstRun();
   MVTapEmits(nil);
   [window orderOut:nil];

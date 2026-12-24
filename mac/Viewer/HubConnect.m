@@ -91,7 +91,7 @@ static NSArray<NSString *> *wordsOf(NSString *step, NSString *maker) {
   _back = MVPlaceButton(@"Back", @"stepBack", self, @selector(stepBack:));
   _next = MVPlacePrimary(@"Next", @"stepNext", self, @selector(stepNext:));
   _open = MVPlacePrimary(@"Open", @"openPhone", self, @selector(openPhone:));
-  _toClients = MVPlaceButton(@"AI Clients", @"toClients", self, @selector(toClients:));
+  _toClients = MVPlaceButton(@"Open AI Clients", @"toClients", self, @selector(toClients:));
   NSStackView *buttons = [NSStackView stackViewWithViews:@[_next, _back, _get, _detailsOfGet, _open, _toClients]];
   buttons.spacing = 8;
   _termsLine = [NSStackView stackViewWithViews:@[_terms]];
@@ -137,7 +137,7 @@ static NSArray<NSString *> *wordsOf(NSString *step, NSString *maker) {
 
 - (NSView *)otherWays {
   NSStackView *words = MVPlaceColumn(@[MVText(@"No Phone?", MVStyleStrong), MVParagraph(@"A simulator or an emulator needs none of this.", MVStyleCallout)], 2);
-  return MVCard(MVPlaceRow(words, @[MVPlaceButton(@"New Simulator", @"newSimulator", self, @selector(newSimulator:)), MVPlaceButton(@"New Emulator", @"newEmulator", self, @selector(newEmulator:))]), 12);
+  return MVCard(MVPlaceRow(words, @[MVPlaceButton(@"New Simulator…", @"newSimulator", self, @selector(newSimulator:)), MVPlaceButton(@"New Emulator…", @"newEmulator", self, @selector(newEmulator:))]), 12);
 }
 
 - (NSView *)startedCard {
@@ -230,8 +230,9 @@ static NSArray<NSString *> *wordsOf(NSString *step, NSString *maker) {
   _open.hidden = _toClients.hidden = ![step isEqual:@"ready"];
   // no phone seen yet, or none plugged in: the place looks, every few seconds while it shows
   _looking.hidden = ![step isEqual:@"plug"];
-  // one colour on a screen: the runner takes it only where nothing else asks for it
-  _runner.quiet = !_next.hidden || !_get.hidden || !_open.hidden;
+  // one colour on a screen, for the act that comes next: the helper app's build has it at its own step alone, and while
+  // the phone waits for a person's hand no button has it
+  _runner.quiet = ![step isEqual:@"signing"];
   [self drawLists];
   if (!moved) return;
   MVSlideIn(_body, kSlideFrom);
