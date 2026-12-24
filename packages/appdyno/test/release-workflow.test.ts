@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { must } from '@appdyno/core';
 import { describe, expect, it } from 'vitest';
 import { jobsOf, keyOf, needsOf, valueOf, workflow } from './workflow-text.js';
@@ -102,5 +104,23 @@ describe("a release's gate", () => {
     const line = must(/run: (node .*hosted-run\.mjs.*)\n/.exec(job('passed'))?.[1], 'the look');
     expect(line).toBe('node packages/appdyno/scripts/hosted-run.mjs main >>"$GITHUB_OUTPUT"');
     expect(job('passed')).toContain('run: ${{ steps.main.outputs.run }}');
+  });
+});
+
+describe("a release's disk image", () => {
+  it('has a second name with no version in it, summed and attached with the rest, for a link that never changes', () => {
+    const steps = job('publish').split(/^ {6}(?=- )/m);
+    const sums = must(
+      steps.find((s) => s.startsWith('- name: The checksums')),
+      'the checksums',
+    );
+    const copied = /cp "Appdyno-\$version-arm64\.dmg" (\S+)\n[^]*shasum -a 256 -- \*\.dmg /.exec(
+      sums,
+    );
+    // the site's download buttons go to releases/latest/download/ and this
+    expect(copied?.[1]).toBe('Appdyno-arm64.dmg');
+    const build = readFileSync(join(import.meta.dirname, '../../../scripts/build-app.mjs'), 'utf8');
+    expect(build).toMatch(/^const NAME = 'Appdyno';$/m);
+    expect(build).toContain('const image = `${NAME}-${version}-arm64.dmg`;');
   });
 });
