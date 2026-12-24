@@ -7,6 +7,7 @@
 ### Fixed
 
 - A simulator's keyboard corrections go off again at the first typing after `set_device restore`, or the Device pane's **Restore All**, put them back. The rest of the session typed with them on, and iOS rewrote what was typed.
+- The text size an accessibility sweep found on a simulator is written down while Apple's audit runs, which can step through other sizes. A process that died in it left the size changed.
 - Two requests compared whose token differs say so: **Different, but hidden** stands under the two, which read alike as the value is hidden in both, and how to see them is under the pointer.
 - A Network pane just opened on a device says it is checking what the device can capture. It said that the device had no requests to show until the device had answered.
 - The Mac app's Turkish calls a device "cihaz" and a log "log" in every window, and a network capture that ends with the app "ağ yakalaması".

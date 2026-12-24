@@ -22,6 +22,7 @@ import { evaluatedOf, keepScan, lastScanOf, type ScanOptions } from './audit-sca
 import {
   alike,
   asSet,
+  holdingCondition,
   restoreCondition,
   setCondition,
   turning,
@@ -260,15 +261,22 @@ export async function sweptScan(s: Session, o: SweepOptions) {
     s.device.platform === 'ios'
       ? await s.device.settings.get('text_size').catch(() => undefined)
       : undefined;
-  const sizeBack = async (should = size) => {
+  const sizeBack = async (should: string | undefined) => {
     if (should === undefined) return undefined;
     const reads = await s.device.settings.get('text_size');
     if (alike(reads, should)) return undefined;
     await s.conditions.run(() => s.device.settings.set('text_size', should));
     return `Apple's audit left text_size at ${reads}: set back to ${should}`;
   };
-  const first = await auditOfScreen(s, o.audit);
-  await sizeBack();
+  // written down for each audit's time, so that a process that dies in one leaves what the size was
+  const audited = (should = size) => {
+    const audit = async () => {
+      const done = await auditOfScreen(s, o.audit);
+      return { ...done, why: await sizeBack(should) };
+    };
+    return size === undefined ? audit() : holdingCondition(s, 'text_size', audit);
+  };
+  const first = await audited();
   const base = await evaluatedOf(s, first.r, first.screen, { ...o, sweep: true });
   const pixels = o.settings.some((x) => BY_PIXELS.includes(x));
   const was = pixels ? await pictureOf(s) : undefined;
@@ -333,8 +341,7 @@ export async function sweptScan(s: Session, o: SweepOptions) {
         continue;
       }
       say('checking');
-      const { r, screen } = await auditOfScreen(s, o.audit);
-      const why = await sizeBack(setting === 'text' ? value : size);
+      const { r, screen, why } = await audited(setting === 'text' ? value : size);
       let changed: number | undefined;
       if (was && BY_PIXELS.includes(setting)) {
         const masks = systemParts(screen, was, (await s.standing()).w);
