@@ -32,15 +32,21 @@ const ALLOWED: Record<Rule, readonly string[]> = {
   banned: ['Frames that held the screen for 700 ms or longer.'],
 };
 
-/** Each row's English, once, from every words table. */
-function english(): string[] {
+/** One side of each row, once, from every words table: its English, or its Turkish. */
+function side(at: 1 | 2): string[] {
   const rows = readdirSync(viewer)
     .filter((f) => /^Words.*\.m$/.test(f))
     .flatMap((f) =>
-      [...readFileSync(join(viewer, f), 'utf8').matchAll(ROW)].map((m) => m[1] ?? ''),
+      [...readFileSync(join(viewer, f), 'utf8').matchAll(ROW)].map((m) => m[at] ?? ''),
     );
   return [...new Set(rows)].sort();
 }
+
+/**
+ * A second Turkish word for a thing that has one: a device is a "cihaz", but in the name of Apple's own page, VPN ve
+ * Aygıt Yönetimi, and a log a "log". An ending goes by how "simulator" is said, with an ı.
+ */
+const SECOND = /aygıt(?! Yönetimi)|günlük|günlüğ|simulator'[üu]/iu;
 
 /** A row's English as the app holds it, its C escapes read. */
 const unescaped = (s: string) => s.replace(/\\(.)/g, (_, c: string) => (c === 'n' ? '\n' : c));
@@ -93,7 +99,7 @@ function shadowed(all: Pattern[]): string[] {
 }
 
 describe("the Mac app's words", () => {
-  const rows = english();
+  const rows = side(1);
 
   it('are read from every table', () => {
     expect(rows.length).toBeGreaterThan(1500);
@@ -105,6 +111,11 @@ describe("the Mac app's words", () => {
       expect(found.filter((r) => !ALLOWED[rule].includes(r))).toEqual([]);
       expect(ALLOWED[rule].filter((r) => !found.includes(r))).toEqual([]);
     });
+
+  it('have one Turkish word for a thing', () => {
+    expect(side(2).filter((r) => SECOND.test(r))).toEqual([]);
+    expect(SECOND.test('Ayarlar, Genel, VPN ve Aygıt Yönetimi: %@, Yükle.')).toBe(false);
+  });
 
   it('find what they forbid: a retired word in any case, a process id, a flag and a tool id', () => {
     expect(RULES.banned.test('Capturing by the probe since 10:02')).toBe(true);

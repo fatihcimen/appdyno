@@ -255,7 +255,7 @@ const MVWordRow MVWordTableDevice[] = {
     {"Phones", "Telefonlar"},
     {"Simulators", "Simulator'lar"},
     {"Emulators", "Emulator'lar"},
-    {"No simulator yet", "Simulator yok"},
+    {"No simulator yet", "Henüz simulator yok"},
     {"No emulator yet", "Emulator yok"},
     {"New…", "Yeni…"},
     {"Asking for them…", "Liste isteniyor…"},

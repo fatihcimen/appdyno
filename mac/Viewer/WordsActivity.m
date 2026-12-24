@@ -23,7 +23,7 @@ const MVWordRow MVWordTableActivity[] = {
     {"Brought %@ to the front", "%@ öne getirildi"},
     // a tool, where what it did has no words of its own
     {"Choose the device", "Cihazı seç"},
-    {"Manage a simulator", "Bir simulator'ü yönet"},
+    {"Manage a simulator", "Bir simulator'ı yönet"},
     {"Change a setting", "Bir ayarı değiştir"},
     {"Read the screen", "Ekranı oku"},
     {"Take a screenshot", "Ekran görüntüsü al"},
@@ -39,7 +39,7 @@ const MVWordRow MVWordTableActivity[] = {
     {"Manage an app", "Bir uygulamayı yönet"},
     {"Move files", "Dosyaları taşı"},
     {"Send a push", "Bildirim gönder"},
-    {"Read the logs", "Günlükleri oku"},
+    {"Read the logs", "Logları oku"},
     {"Capture network traffic", "Ağ trafiğini yakala"},
     {"Inspect the app", "Uygulamayı incele"},
     {"Record the session", "Oturumu kaydet"},

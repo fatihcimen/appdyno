@@ -6,6 +6,7 @@
 
 ### Düzeltilenler
 
+- Mac uygulamasının Türkçesi her pencerede cihaza "cihaz", log'a "log", uygulamayla birlikte biten ağ kaydına da "ağ yakalaması" diyor.
 - Ağ penceresi artık klavyeyle kullanılabiliyor: ⌘↩ isteği yineliyor, ⌥⌘↩ önce düzenlemeye açıyor, ⇧⌘M yanıtını sahteliyor, ⌘C adresini kopyalıyor, ⌘K listeyi temizliyor, ⌥⌘L istekler ile kurallar arasında geçiyor. Yinele'nin önceki tuşu ⌃⌘R bir sürüm daha çalışacak. Satırın menüsü gruplara ayrıldı; en çok kullanılanlar üstte.
 - Bir isteğin ya da yanıtın gövdesindeki metin artık aranabiliyor: **Gövdede Bul** (⇧⌘F), **Sonrakini Bul** (⌘G) ve **Öncekini Bul** (⇧⌘G). Arama önceden de vardı, ama onu açan bir tuş ya da menü öğesi yoktu.
 - Ağ penceresi artık kenardan kenara tek ve düz bir zeminde okunuyor; çerçeve içinde çerçeve yok. Bir renk tek bir şey söylüyor: kırmızı, 4xx dahil, isteğin başarısız olduğunu; kehribar beklediğini; mor bir kuralın yaptığını; mavi ise yönteminin yazdığını. Başarısız ya da duraklatılmış isteğin durumu kendi renginde bir zeminde duruyor, bir host'un altındaki satırlar tek tek çizgili, JSON gövdesinde anahtarlar, sayılar ve `true`, `false`, `null` ayırt ediliyor.

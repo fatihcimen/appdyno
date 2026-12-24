@@ -6,6 +6,7 @@
 
 ### Fixed
 
+- The Mac app's Turkish calls a device "cihaz" and a log "log" in every window, and a network capture that ends with the app "ağ yakalaması".
 - The Network window works from the keyboard: ⌘↩ repeats a request, ⌥⌘↩ edits it first, ⇧⌘M mocks its answer, ⌘C copies its address, ⌘K clears the list and ⌥⌘L turns between the requests and the rules. ⌃⌘R, Repeat's key before, works for one release more. A row's menu stands in groups, what is used most first.
 - The text of a request's or an answer's body can be searched: **Find in Body** (⇧⌘F), **Find Next** (⌘G) and **Find Previous** (⇧⌘G). The search was there, with no key and no menu item that opened it.
 - The Network window is read on one flat ground, from edge to edge, with no frame inside a frame. A colour says one thing there: red that a request failed, also a 4xx, amber that it waits, purple that a rule did it and blue that its method writes. A failed or a paused request has its status on a ground of its hue, rows under a host are striped one by one, and a JSON body tells its keys, numbers and `true`, `false` and `null` apart.

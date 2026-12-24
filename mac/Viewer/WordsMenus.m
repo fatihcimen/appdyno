@@ -221,8 +221,8 @@ const MVWordRow MVWordTableMenus[] = {
     {"%@ log tails", "%@ log sonu"},
     {"%@ crash report", "%@ crash raporu"},
     {"%@ crash reports", "%@ crash raporu"},
-    {"%@ network capture", "%@ ağ kaydı"},
-    {"%@ network captures", "%@ ağ kaydı"},
+    {"%@ network capture", "%@ ağ yakalaması"},
+    {"%@ network captures", "%@ ağ yakalaması"},
     {"no run.json in %@: it is not a test run's folder", "%@ içinde run.json yok: bir test çalıştırmasının klasörü değil"},
 };
 
