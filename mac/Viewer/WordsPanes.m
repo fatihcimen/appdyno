@@ -126,6 +126,7 @@ const MVWordRow MVWordTablePanes[] = {
     {"%@ lost", "%@ kayıp"},
     {"Stopped at %@", "%@ saatinde durdu"},
     {"No requests to show on this device", "Bu cihazda gösterilecek istek yok"},
+    {"Checking what this device can capture", "Bu cihazda neyin yakalanabileceğine bakılıyor"},
     {"Listening", "Dinleniyor"},
     {"Make a request in the app, and it shows here.", "Uygulamada bir istek yapın; burada görünür."},
     {"No matching requests.", "Eşleşen istek yok."},

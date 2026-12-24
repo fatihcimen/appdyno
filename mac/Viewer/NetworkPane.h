@@ -91,6 +91,7 @@ static NSString *const kHarOnly = @"HAR files are read-only. You can copy addres
   NSArray<MVRow *> *_allRows;
   /// Each list told, counted: rows made off the main thread stand only where no list was told after theirs.
   NSUInteger _toldCount;
+  /// Nil until the device has said how it can be captured.
   NSArray<NSString *> *_ways;
   NSString *_capturing, *_needs, *_noteSaid, *_unseen, *_proxy, *_wholeKey, *_askedKey, *_cutSays;
   /// The held request whose parts were last asked for, and how: by its key, and real or not.

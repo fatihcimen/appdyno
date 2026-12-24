@@ -183,6 +183,7 @@ NSString *MVNetworkWayTitle(NSString *via) {
 - (void)sayCard:(NSString *)via {
   NSInteger chosen = wayAt(via ?: @"");
   NSString *title = chosen >= 0 ? MVWord(kWays[chosen][2]) : MVWord(@"No requests to show on this device"), *words = chosen >= 0 ? MVWord(kWays[chosen][3]) : @"";
+  if (!_ways && !_capturing) title = MVWord(@"Checking what this device can capture");
   // Android's in-app capture goes in another way, and a pin of the app's own is asked there
   if (_android && [via isEqual:@"probe"]) words = MVWord(kAndroidProbe);
   if ([via isEqual:@"proxy"] && !_proxy) {

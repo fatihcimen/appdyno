@@ -31,6 +31,8 @@ void MVLook(MVWindow *window, NSString *name) {
   if (!folder.length) return;
   // the Network window where it shows, which the pane stands in
   NSWindow *shown = window.inspector.networkWindow.isVisible ? window.inspector.networkWindow : window.nsWindow;
+  // a sheet over it is what is looked at, as the window's own picture has none of it
+  shown = shown.attachedSheet ?: shown;
   [shown layoutIfNeeded];
   MVPump(0.4);
   MVWriteWindow(shown, [folder stringByAppendingPathComponent:[name stringByAppendingString:@".png"]]);

@@ -78,7 +78,19 @@ static void checkOver(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent)
   MVCheck(@"source: closed, the window is the device's again", [pane.home.title isEqual:title] && [pane.home.subtitle isEqual:under] && shut.isHiddenOrHasHiddenAncestor && !go.hidden, pane.home.title);
 }
 
+/// Before the device has said how it can be captured, the pane says that it is asked: that it has nothing to show is
+/// said once it answered with no way.
+static void checkAsked(void) {
+  MVNetworkPane *pane = [MVNetworkPane new];
+  [pane show:@{@"op": @"network"}];
+  NSString *asked = pane.cardTitle;
+  [pane show:@{@"op": @"network",
+               @"ways": @[]}];
+  MVCheck(@"source: until the device says what it can capture, the pane says it is asked, not that it has none", [asked isEqual:MVWord(@"Checking what this device can capture")] && [pane.cardTitle isEqual:MVWord(@"No requests to show on this device")], [NSString stringWithFormat:@"%@ | %@", asked, pane.cardTitle]);
+}
+
 void MVCheckNetworkSource(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
+  checkAsked();
   checkKept(pane, sent);
   checkOver(pane, sent);
 }

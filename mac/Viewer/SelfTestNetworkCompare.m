@@ -153,6 +153,15 @@ void MVCheckNetworkCompare(MVWindow *window, MVNetworkPane *pane, NSMutableArray
   showIn(pane, alike);
   NSArray<NSString *> *none = tableIn(pane.home.attachedSheet.contentView).lines;
   MVCheck(@"compare: two that do not differ say so", [none isEqual:(@[@"Status and bodies  No difference", @"Headers  No difference"])], [none componentsJoinedByString:@"\n"]);
+  // a value hidden on both sides, as a token that changed: its row says why the two read alike
+  alike[@"headers"] = @[@{@"in": @"request", @"at": @"Authorization", @"was": @"Bearer •••", @"now": @"Bearer •••"}, @{@"in": @"request", @"at": @"Cookie", @"now": @"•••"}];
+  showIn(pane, alike);
+  NSOutlineView *hiding = tableIn(pane.home.attachedSheet.contentView).outline;
+  [hiding expandItem:[hiding itemAtRow:hiding.numberOfRows - 1]];
+  MVLook(window, @"compare-hidden");
+  NSArray<NSString *> *hidden = tableIn(pane.home.attachedSheet.contentView).lines;
+  NSString *cell = ((NSTableCellView *)[hiding viewAtColumn:2 row:2 makeIfNecessary:YES]).textField.stringValue;
+  MVCheck(@"compare: two values that differ and are hidden say so, and one that is only there does not", [cell isEqual:[@"Bearer •••\n" stringByAppendingString:MVWord(@"Different, but hidden")]] && [hidden containsObject:@"Request · Authorization: Bearer ••• → Bearer •••, Different, but hidden"] && [hidden containsObject:@"Request · Cookie: Not there → •••"], [NSString stringWithFormat:@"%@ | %@", cell, [hidden componentsJoinedByString:@" | "]]);
   [window pokeClick:@"networkCompareDone"];
   MVPump(0.1);
   MVCheck(@"compare: Done closes it", !pane.home.attachedSheet, nil);
