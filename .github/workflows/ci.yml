@@ -18,17 +18,50 @@ on:
 permissions:
   contents: read
 
-# a newer push to a branch or a pull request leaves the run before it nothing to say; a release's gate, which calls this
-# for the same ref by hand or by its tag, is a run of its own and cancels no push's
+# a newer push to a pull request or a trial branch leaves the run before it nothing to say, and ends it. Any other run is
+# in a group of its own, which no other ends: main's, whose result a release takes for its tag, a tag's own and one by hand
 concurrency:
-  group: ci-${{ github.event_name }}-${{ github.ref }}
+  group: >-
+    ci-${{ (github.event_name == 'pull_request' ||
+    (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/ci-trial/'))) && github.ref || github.run_id }}
   cancel-in-progress: true
 
 jobs:
+  # what a pull request's Mac jobs wait for: it ends as linux-unit does. Anywhere else it is done at once, as a `needs` on
+  # linux-unit itself would hold main and a release back by its 12 minutes. It fails with linux-unit, so that a run again
+  # of the failed jobs runs it and the Macs again too
+  linux-first:
+    runs-on: ubuntu-24.04
+    # past the wait below, which is past linux-unit's own limit
+    timeout-minutes: 45
+    permissions:
+      # this run's own jobs
+      actions: read
+    steps:
+      - name: The end of linux-unit
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          jobs="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100"
+          for _ in {1..80}; do
+            end="$(gh api "$jobs" --jq '.jobs[] | select(.name == "linux-unit") | .conclusion // empty')" || end=
+            [ "$end" = success ] && exit 0
+            [ -n "$end" ] && { echo "::error::linux-unit ended in $end"; exit 1; }
+            sleep 30
+          done
+          echo '::warning::GitHub did not say in 40 minutes how linux-unit ended: the Macs run all the same'
+
   check:
     # a trial branch tries the simulator job, and this one keeps a cache, which outlives a run
-    if: ${{ !startsWith(github.ref, 'refs/heads/ci-trial/') }}
-    runs-on: macos-latest
+    needs: linux-first
+    if: ${{ !cancelled() && !startsWith(github.ref, 'refs/heads/ci-trial/') }}
+    # all pull requests together take one Mac at a time, and none after Linux failed: one that Linux had failed held up
+    # v1.6.1's tag by 21 minutes. A job kept from its Mac so fails, on Linux: one left out reads as a check that passed
+    runs-on: ${{ needs.linux-first.result == 'success' && 'macos-latest' || 'ubuntu-24.04' }}
+    concurrency:
+      group: ${{ github.event_name == 'pull_request' && 'ci-pull-request-mac' || format('ci-check-{0}-{1}', matrix.node, github.run_id) }}
+      queue: max
     # a run takes 12 to 27 minutes: a hang ends here, not at GitHub's six hours
     timeout-minutes: 45
     strategy:
@@ -38,6 +71,9 @@ jobs:
         # the long-term release we develop on, and the oldest that engines lets in
         node: [26, 22]
     steps:
+      - name: Linux passed first
+        if: needs.linux-first.result != 'success'
+        run: echo '::error::linux-unit did not pass, so no Mac runs this job'; exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -66,10 +102,18 @@ jobs:
   # the viewer's self test, alone on its runner: beside the other tests its passes timed on the main thread took 4 to 5
   # times this Mac's, past their budgets, as the runner's three cores went to them as well
   viewer-self-test:
-    runs-on: macos-latest
+    needs: linux-first
+    if: ${{ !cancelled() }}
+    runs-on: ${{ needs.linux-first.result == 'success' && 'macos-latest' || 'ubuntu-24.04' }}
+    concurrency:
+      group: ${{ github.event_name == 'pull_request' && 'ci-pull-request-mac' || format('ci-viewer-self-test-{0}', github.run_id) }}
+      queue: max
     # 7 to 10 minutes in 1.5, past 10 in 1.6: a hang ends by the test's silence first, and here
     timeout-minutes: 45
     steps:
+      - name: Linux passed first
+        if: needs.linux-first.result != 'success'
+        run: echo '::error::linux-unit did not pass, so no Mac runs this job'; exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -84,10 +128,17 @@ jobs:
   # the linters of all that is not TypeScript, beside the check and not in it: on a hosted Mac they take 17 to 22
   # minutes, Android Lint, the viewer's compiles and the analyzer most of it, and with the tests ran past its limit
   native-lint:
-    if: ${{ !startsWith(github.ref, 'refs/heads/ci-trial/') }}
-    runs-on: macos-latest
+    needs: linux-first
+    if: ${{ !cancelled() && !startsWith(github.ref, 'refs/heads/ci-trial/') }}
+    runs-on: ${{ needs.linux-first.result == 'success' && 'macos-latest' || 'ubuntu-24.04' }}
+    concurrency:
+      group: ${{ github.event_name == 'pull_request' && 'ci-pull-request-mac' || format('ci-native-lint-{0}', github.run_id) }}
+      queue: max
     timeout-minutes: 40
     steps:
+      - name: Linux passed first
+        if: needs.linux-first.result != 'success'
+        run: echo '::error::linux-unit did not pass, so no Mac runs this job'; exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -115,13 +166,21 @@ jobs:
   # by the runner alone where the host has no helpers for a simulator. It publishes nothing and keeps no cache: what it
   # leaves is its artifact, with the run
   sim-smoke:
-    runs-on: macos-latest
+    needs: linux-first
+    if: ${{ !cancelled() }}
+    runs-on: ${{ needs.linux-first.result == 'success' && 'macos-latest' || 'ubuntu-24.04' }}
+    concurrency:
+      group: ${{ github.event_name == 'pull_request' && 'ci-pull-request-mac' || format('ci-sim-smoke-{0}', github.run_id) }}
+      queue: max
     # 4 minutes on a Mac; a hosted runner is slower and starts with nothing built: a hang ends here, not at GitHub's
     # six hours
     timeout-minutes: 30
     permissions:
       contents: read
     steps:
+      - name: Linux passed first
+        if: needs.linux-first.result != 'success'
+        run: echo '::error::linux-unit did not pass, so no Mac runs this job'; exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false

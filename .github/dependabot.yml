@@ -1,10 +1,15 @@
-# Version updates once a week, each a week after its release; security updates come as soon as their advisory does.
+# Version updates once a week, each a week after its release; security updates come as soon as their advisory does. At a
+# quiet hour, and with no rebase of its own: each push to main had every open one run its five Mac jobs again. One that is
+# to be merged is brought up to date by `@dependabot rebase` on it.
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
+      day: sunday
+      time: '02:00'
+    rebase-strategy: disabled
     cooldown:
       default-days: 7
     ignore:
@@ -22,6 +27,9 @@ updates:
     directory: /
     schedule:
       interval: weekly
+      day: sunday
+      time: '02:00'
+    rebase-strategy: disabled
     cooldown:
       default-days: 7
     groups:
@@ -31,6 +39,9 @@ updates:
     directory: /android
     schedule:
       interval: weekly
+      day: sunday
+      time: '02:00'
+    rebase-strategy: disabled
     cooldown:
       default-days: 7
     groups:
