@@ -4,6 +4,7 @@
 // a save panel; and as the window closes, where closing ends a capture it started that holds what it did not make.
 #import "NetworkPane.h"
 #import "Place.h"
+#import "Updates.h"
 #import "Words.h"
 
 static NSString *const kSheet = @"networkStop";
@@ -61,22 +62,17 @@ BOOL MVCapturesClose(NSWindow *window) {
   NSAlert *alert = [NSAlert new];
   alert.messageText = MVWord(@"Stop the capture?");
   alert.informativeText = [says componentsJoinedByString:@" "];
-  // Save… where there is a list to keep, as a document's Save is, Return's; else Cancel is, and Stop warns
+  // Save… where there is a list to keep, as a document's Save is, Return's; Stop warns, and AppKit gives it no Return
   if (saves) [alert addButtonWithTitle:MVWord(@"Save…")].identifier = @"networkSaveStop";
-  else [alert addButtonWithTitle:MVWord(@"Cancel")].identifier = @"networkStopCancel";
   NSButton *stop = [alert addButtonWithTitle:MVWord(saves ? @"Stop Without Saving" : @"Stop")];
   stop.identifier = @"networkStopNow";
   stop.hasDestructiveAction = YES;
-  if (saves) {
-    NSButton *cancel = [alert addButtonWithTitle:MVWord(@"Cancel")];
-    cancel.identifier = @"networkStopCancel";
-    cancel.keyEquivalent = @"\033";
-  }
+  MVAlertCancel(alert, @"networkStopCancel");
   alert.window.identifier = kSheet;
   __weak MVNetworkPane *weak = self;
   [alert beginSheetModalForWindow:window
                 completionHandler:^(NSModalResponse answer) {
-                  if (answer == NSAlertSecondButtonReturn) [weak stop:NO file:nil closing:closing];
+                  if (answer == (saves ? NSAlertSecondButtonReturn : NSAlertFirstButtonReturn)) [weak stop:NO file:nil closing:closing];
                   else if (saves && answer == NSAlertFirstButtonReturn) [weak saveThenStopOn:window closing:closing];
                 }];
 }

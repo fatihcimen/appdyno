@@ -23,12 +23,11 @@ static NSString *const kSheet = @"approval";
   if (!asked || !window) return;
   NSAlert *alert = [NSAlert new];
   alert.alertStyle = NSAlertStyleWarning;
-  alert.messageText = [m[@"client"] length] ? MVFormat(@"%@ asks you", @[m[@"client"]]) : MVWord(@"An agent asks you");
-  alert.informativeText = [@[
-    MVSentence([m[@"doing"] ?: @"" stringByAppendingString:@"?"]),
-    MVSentence([m[@"lost"] ?: @"" stringByAppendingString:@"."]),
-    MVFormat(@"Asked for %@ on %@", @[m[@"name"] ?: @"", m[@"device"] ?: @""]),
-  ] componentsJoinedByString:@"\n\n"];
+  // the title is what a person answers; the tool asked for, by its name, is the agent's word and no person's
+  alert.messageText = MVSentence([m[@"doing"] ?: @"" stringByAppendingString:@"?"]);
+  NSString *device = m[@"device"] ?: @"";
+  NSString *asks = [m[@"client"] length] ? MVFormat(@"%@ asks for this on %@.", @[m[@"client"], device]) : MVFormat(@"An agent asks for this on %@.", @[device]);
+  alert.informativeText = [@[MVSentence([m[@"lost"] ?: @"" stringByAppendingString:@"."]), asks] componentsJoinedByString:@"\n\n"];
   // Deny stands first, so Return says no: a yes is a click on a button of its own
   [alert addButtonWithTitle:MVWord(@"Deny")].identifier = @"approvalDeny";
   [alert addButtonWithTitle:MVWord(@"Allow Once")].identifier = @"approvalAllow";

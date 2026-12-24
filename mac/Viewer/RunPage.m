@@ -5,6 +5,7 @@
 // `test share` does: this window reads no record of its own.
 #import "RunPage.h"
 #import "Place.h"
+#import "Updates.h"
 #import "Wait.h"
 #import "Window.h"
 #import "Words.h"
@@ -294,7 +295,7 @@ static NSString *headOf(NSDictionary *facts) {
     alert.accessoryView = ticks;
   }
   [alert addButtonWithTitle:MVWord(@"Share…")].identifier = @"pageShareGo";
-  [alert addButtonWithTitle:MVWord(@"Cancel")].identifier = @"pageShareCancel";
+  MVAlertCancel(alert, @"pageShareCancel");
   NSString *folder = self.folder;
   [alert beginSheetModalForWindow:_window
                 completionHandler:^(NSModalResponse answer) {

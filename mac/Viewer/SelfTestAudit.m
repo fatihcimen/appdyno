@@ -81,7 +81,7 @@ static NSString *_Nullable press(MVWindow *window, NSString *_Nullable button) {
   return why;
 }
 
-/// Update Baseline… asks the parent what it would write first, then the person, by name, Cancel the default: Cancel
+/// Update Baseline… asks the parent what it would write first, then the person, by name, with no default: Escape
 /// writes nothing, and Update asks to write the file shown, by the standard shown.
 static void checkUpdate(MVWindow *window, MVAuditPane *pane, NSMutableArray<NSDictionary *> *sent, NSString *file) {
   NSMenuItem *update = [pane valueForKey:@"_update"];
@@ -97,14 +97,14 @@ static void checkUpdate(MVWindow *window, MVAuditPane *pane, NSMutableArray<NSDi
   [pane show:preview];
   NSString *cut = nil;
   NSString *asked = [MVSheetSays(window, 0, &cut) componentsJoinedByString:@"\n"];
-  // Return's button leaves the project's file as it is: it is Cancel, which writes nothing
-  NSString *notKept = press(window, @"auditBaselineCancel");
+  NSString *returns = window.nsWindow.attachedSheet.defaultButtonCell.controlView.identifier;
+  NSString *notKept = returns ? [@"Return is " stringByAppendingString:returns] : press(window, nil);
   NSArray<NSString *> *wants = @[MVWord(@"Update the baseline file?"), MVFormat(@"Puts in %@:", @[MVCount(1)]), @"“Faint text” · 1.4.3", MVFormat(@"Takes out %@, no longer found here:", @[MVCount(1)]), @"#icon_back · 1.4.11", [NSString stringWithFormat:@"button: %@\nbutton: %@", MVWord(@"Cancel"), MVWord(@"Update")]];
   BOOL says = YES;
   for (NSString *want in wants) says = says && [asked containsString:want];
-  MVCheck(@"audit: it says what the write puts in and takes out, by name, with Cancel first; Return's button is Cancel, and a click on it writes nothing", says && !notKept && !cut.length && !sent.count && update.enabled, [NSString stringWithFormat:@"%@ / cut %@; %@, sent %lu, Update offered %d", asked, cut, notKept ?: @"Cancel clicked", (unsigned long)sent.count, update.enabled]);
+  MVCheck(@"audit: it says what the write puts in and takes out, by name; Return answers nothing, and Escape writes nothing", says && !notKept && !cut.length && !sent.count && update.enabled, [NSString stringWithFormat:@"%@ / cut %@; %@, sent %lu, Update offered %d", asked, cut, notKept ?: @"Escape pressed", (unsigned long)sent.count, update.enabled]);
   [pane show:preview];
-  MVSheetSays(window, NSAlertSecondButtonReturn, nil);
+  MVSheetSays(window, NSAlertFirstButtonReturn, nil);
   MVCheck(@"audit: Update writes the file shown, by the standard shown, and holds itself", [sent.lastObject isEqual:@{@"op": @"control", @"name": @"auditBaselineUpdate", @"file": file, @"standard": @"wcag22-aa"}] && !update.enabled, sent.description);
 }
 

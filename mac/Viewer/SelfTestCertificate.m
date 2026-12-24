@@ -56,14 +56,14 @@ void MVCheckCertificate(MVWindow *window, MVDevicePane *pane, NSMutableArray<NSD
   NSMutableArray<NSString *> *cut = [NSMutableArray array];
   NSString *asks = sheetSays(window, 0, cut);
   NSString *days = MVFormat(@"Valid from %@ to %@", @[@"2026-11-18", @"2027-11-18"]);
-  MVCheck(@"certificate: the sheet shows whose it is, its days and its SHA-256 whole, and asks with Cancel first", [asks containsString:MVWord(@"Trust this certificate on the device?")] && [asks containsString:@"CN=Example Proxy CA, O=Example"] && [asks containsString:days] && [asks containsString:[@"SHA-256 " stringByAppendingString:kSha]] && [asks hasSuffix:[NSString stringWithFormat:@"button: %@\nbutton: %@", MVWord(@"Cancel"), MVWord(@"Trust")]], asks);
+  MVCheck(@"certificate: the sheet shows whose it is, its days and its SHA-256 whole, and asks", [asks containsString:MVWord(@"Trust this certificate on the device?")] && [asks containsString:@"CN=Example Proxy CA, O=Example"] && [asks containsString:days] && [asks containsString:[@"SHA-256 " stringByAppendingString:kSha]] && [asks hasSuffix:[NSString stringWithFormat:@"button: %@\nbutton: %@", MVWord(@"Cancel"), MVWord(@"Trust")]], asks);
   MVLook(window, @"certificate-asks");
   NSString *folder = NSProcessInfo.processInfo.environment[@"APPDYNO_NETPANE_LOOK"];
   if (folder.length) MVWriteWindow(window.nsWindow.attachedSheet, [folder stringByAppendingPathComponent:@"certificate-asks-sheet.png"]);
-  sheetSays(window, NSAlertFirstButtonReturn, cut);
+  sheetSays(window, NSAlertSecondButtonReturn, cut);
   MVCheck(@"certificate: Cancel trusts nothing", !named(sent, @"deviceCaTrust").count && !window.nsWindow.attachedSheet, sent.description);
   [pane show:caRead(@"/Users/a/Downloads/proxy-ca.pem", nil)];
-  sheetSays(window, NSAlertSecondButtonReturn, cut);
+  sheetSays(window, NSAlertFirstButtonReturn, cut);
   MVCheck(@"certificate: Trust sends the one shown, by its SHA-256, and waits for the device", [named(sent, @"deviceCaTrust") isEqual:@[@{@"op": @"control",
                                                                                                                                           @"name": @"deviceCaTrust",
                                                                                                                                           @"args": @{@"file": @"/Users/a/Downloads/proxy-ca.pem", @"sha256": kSha}}]] &&
@@ -138,7 +138,7 @@ void MVCheckCertificate(MVWindow *window, MVDevicePane *pane, NSMutableArray<NSD
       }
       [fresh removeFromSuperview];
       [pane show:caRead(@"/Users/a/Downloads/proxy-ca.pem", nil)];
-      sheetSays(window, NSAlertFirstButtonReturn, found);
+      sheetSays(window, NSAlertSecondButtonReturn, found);
       [pane show:caRead(@"/Users/a/Downloads/proxy-ca.pem", steps)];
       // a person's steps in the window's language, the file's path as it came
       if (folder.length) MVWriteWindow(window.nsWindow.attachedSheet, [folder stringByAppendingPathComponent:[NSString stringWithFormat:@"certificate-steps-%@-%@.png", turkish.boolValue ? @"tr" : @"en", look]]);

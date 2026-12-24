@@ -2,6 +2,7 @@
 // as a person would run it. A section has its colour, and an index that stays in sight while the page scrolls.
 #import "HubParts.h"
 #import "RunPage.h"
+#import "Updates.h"
 #import "Window.h"
 #import "Words.h"
 
@@ -369,9 +370,7 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
   remove.identifier = @"poolRemoveGo";
   // Return deletes nothing: only a click on Remove does
   remove.keyEquivalent = @"";
-  NSButton *cancel = [alert addButtonWithTitle:MVWord(@"Cancel")];
-  cancel.identifier = @"poolRemoveCancel";
-  cancel.keyEquivalent = @"\e";
+  MVAlertCancel(alert, @"poolRemoveCancel");
   [alert beginSheetModalForWindow:self.window
                 completionHandler:^(NSModalResponse answer) {
                   if (answer == NSAlertFirstButtonReturn) MVAskClients(@"run", @{@"name": @"pool-remove",
