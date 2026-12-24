@@ -50,7 +50,10 @@ static NSString *shownName(NSDictionary *row) {
 @implementation MVClientsPane {
   NSStackView *_here, *_browser;
   NSTextField *_awayNames;
-  NSView *_awayGroup, *_hereGroup, *_browserGroup;
+  NSView *_awayGroup, *_browserGroup;
+  NSStackView *_hereGroup;
+  /// Under its heading in the place of the card, where no client is on this Mac.
+  NSTextField *_noneHere;
   NSTextField *_listening, *_tokenText;
   MVInk *_serverMark;
   NSButton *_power, *_showToken, *_copyToken, *_copyAddress;
@@ -82,9 +85,12 @@ static NSString *shownName(NSDictionary *row) {
     _browser = MVPlaceColumn(@[], 0);
     _awayGroup = MVPlaceColumn(@[MVText(@"Not on This Mac", MVStyleHeading), MVCard(MVPlaceColumn(@[_awayNames, MVParagraph(@"Open one once, and it comes up above.", MVStyleSub)], 2), 10)], 6);
     _hereGroup = [self group:@"On This Mac" rows:_here];
+    _noneHere = MVParagraph(@"No AI client found on this Mac.", MVStyleBody);
+    _noneHere.hidden = YES;
+    [_hereGroup addArrangedSubview:_noneHere];
     _browserGroup = [self group:@"In a Browser" rows:_browser];
     _awayGroup.hidden = _browserGroup.hidden = YES;
-    NSStackView *column = MVPlaceColumn(@[MVPlaceHead(@"sparkles", MVHueTile(4), @"AI Clients", @"Connect an AI app, and it can see and drive your devices."), _hereGroup, _awayGroup, _browserGroup, [self serverCard]], 8);
+    NSStackView *column = MVPlaceColumn(@[MVPlaceHead(@"sparkles", MVHueTile(4), @"AI Clients", @"Connect an AI app, and it can see and drive your devices."), _hereGroup, _awayGroup, _browserGroup, MVPlaceColumn(@[MVText(@"HTTP Server", MVStyleHeading), [self serverCard]], 6)], 8);
     [column setCustomSpacing:16 afterView:column.arrangedSubviews[0]];
     for (NSView *group in @[_hereGroup, _awayGroup, _browserGroup]) [column setCustomSpacing:16 afterView:group];
     // its head and the clients on this Mac stand in the pass that shows it, and the rest a part a pass after
@@ -97,7 +103,7 @@ static NSString *shownName(NSDictionary *row) {
   return self;
 }
 
-- (NSView *)group:(NSString *)title rows:(NSStackView *)rows {
+- (NSStackView *)group:(NSString *)title rows:(NSStackView *)rows {
   return MVPlaceColumn(@[MVText(title, MVStyleHeading), MVCard(rows, 0)], 6);
 }
 
@@ -188,7 +194,8 @@ static NSString *shownName(NSDictionary *row) {
   [self fill:_browser with:browser];
   _awayNames.stringValue = [away componentsJoinedByString:@", "];
   _awayGroup.hidden = away.count == 0;
-  _hereGroup.hidden = here.count == 0;
+  _hereGroup.arrangedSubviews[1].hidden = here.count == 0;
+  _noneHere.hidden = here.count > 0;
   _browserGroup.hidden = browser.count == 0;
   _fresh = nil;
 }

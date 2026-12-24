@@ -8,7 +8,7 @@
 #import "WelcomeStage.h"
 #import "Words.h"
 
-static const double kSide = 24, kBetween = 12, kStepsFrom = 24;
+static const double kSide = 24, kBetween = 12, kStepsFrom = 24, kUnderStage = 0, kOverSteps = 20;
 
 @interface MVWelcomePage : NSView
 @end
@@ -30,7 +30,7 @@ static const double kSide = 24, kBetween = 12, kStepsFrom = 24;
     _hub = hub;
     _stage = [MVWelcomeStage new];
     _first = MVPlacePrimary(@"New Simulator…", @"welcomeFirst", self, @selector(chose:));
-    _clients = MVPlacePrimary(@"AI Clients", @"welcomeClients", self, @selector(chose:));
+    _clients = MVPlacePrimary(@"Open AI Clients", @"welcomeClients", self, @selector(chose:));
     _prompts = MVPlacePrimary(@"Open Help", @"welcomePrompts", self, @selector(chose:));
     _skip = MVPlaceButton(@"Skip", @"welcomeSkip", self, @selector(skip:));
     _other = MVPlaceButton(@"New Emulator…", @"welcomeOther", self, @selector(chose:));
@@ -40,9 +40,16 @@ static const double kSide = 24, kBetween = 12, kStepsFrom = 24;
     _firstEnd.orientation = NSUserInterfaceLayoutOrientationVertical;
     _firstEnd.alignment = NSLayoutAttributeTrailing;
     _firstEnd.spacing = 6;
+    // a person who came by a link knows nothing of it yet
+    NSTextField *about = MVParagraph(@"Your simulators, emulators and phones in one window, for you and your AI client.", MVStyleBody);
+    about.textColor = MVQuietColor();
+    about.alignment = NSTextAlignmentCenter;
     _steps = MVNewStepper();
     _card = MVCard(_steps, 8);
-    NSStackView *column = MVPlaceColumn(@[_stage, MVText(@"Get started in three steps", MVStyleHeading), _card, MVPlaceRow([NSView new], @[_skip])], kBetween);
+    NSStackView *column = MVPlaceColumn(@[_stage, about, MVText(@"Get Started", MVStyleHeading), _card, MVPlaceRow([NSView new], @[_skip])], kBetween);
+    // it is the welcome's own line, not the steps': the stage has room of its own under the word
+    [column setCustomSpacing:kUnderStage afterView:_stage];
+    [column setCustomSpacing:kOverSteps afterView:about];
     column.translatesAutoresizingMaskIntoConstraints = NO;
     [self addSubview:column];
     NSLayoutConstraint *wide = [column.widthAnchor constraintEqualToConstant:MVWelcomeWide];

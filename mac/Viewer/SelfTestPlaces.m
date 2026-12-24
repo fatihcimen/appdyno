@@ -2,6 +2,7 @@
 #import "HubHelpParts.h"
 #import "Place.h"
 #import "SelfTest.h"
+#import "SelfTestHub.h"
 #import "SelfTestSweepRules.h"
 #import "Words.h"
 
@@ -348,4 +349,5 @@ void MVCheckPlaces(void) {
   checkSidebar(hub);
   checkRowClick(hub);
   MVTapAsks(nil);
+  MVCheckOneAct();
 }
