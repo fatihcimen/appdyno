@@ -200,6 +200,9 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 - (void)menuChosen:(NSMenuItem *)item;
 
 - (void)sectionChosen:(NSInteger)at;
+/// The rules in place of the requests and back, as ⌥⌘L turns them; and the addresses of those chosen, copied.
+- (void)turnRules;
+- (void)copyChosen;
 - (void)readAgain:(nullable id)sender;
 - (void)wayChosen:(nullable id)sender;
 /// A request chosen by its key, as a click on its row chooses it; the request chosen left; and what is done to one

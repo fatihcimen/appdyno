@@ -36,6 +36,7 @@ NSColor *MVJsonInk(NSString *value);
 @property(nonatomic, readonly) BOOL showing;
 /// The words its rows are sought by; the rows that show, each as `key: text`, a level in by two spaces; and how many match.
 @property(nonatomic, copy) NSString *words;
+- (void)seek;
 @property(nonatomic, readonly) NSArray<NSString *> *rows;
 @property(nonatomic, readonly) NSString *count;
 /// Copy Value and Copy Path for the row chosen, or the row its menu opened on.

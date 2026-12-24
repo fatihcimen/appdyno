@@ -198,6 +198,15 @@ NSString *MVNetworkTypeKey(MVRow *row) {
 - (void)cancelOperation:(id)sender {
   if (self.onKey) self.onKey(@"escape");
 }
+
+/// Edit › Copy, ⌘C, while the list has the keyboard: dim where none is chosen.
+- (void)copy:(id)sender {
+  if (self.onKey) self.onKey(@"copy");
+}
+
+- (BOOL)validateUserInterfaceItem:(id<NSValidatedUserInterfaceItem>)item {
+  return item.action == @selector(copy:) ? self.numberOfSelectedRows > 0 : [super validateUserInterfaceItem:item];
+}
 @end
 
 @implementation MVNetworkGroupCell {

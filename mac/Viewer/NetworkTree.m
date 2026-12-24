@@ -180,6 +180,11 @@ NSArray<NSMenuItem *> *MVJsonTreeItems(id _Nullable target) {
   _switch.accessibilityLabel = _switch.toolTip;
 }
 
+/// The keyboard in its search.
+- (void)seek {
+  [self.window makeFirstResponder:_find];
+}
+
 - (BOOL)showing {
   return _on && _root;
 }

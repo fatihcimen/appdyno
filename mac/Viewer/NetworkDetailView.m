@@ -406,6 +406,21 @@ static const double kInset = 14, kTop = 12, kWellTop = 10, kKindTop = 12, kWords
   return [lines componentsJoinedByString:@"\n"];
 }
 
+/// A tree and messages keep the rows that hold the words, so that there is no next one to go to.
+- (BOOL)finds:(NSTextFinderAction)action {
+  if (!_entry || _well.hidden || !_none.hidden) return NO;
+  return action == NSTextFinderActionShowFindInterface ? _tree.showing || !_findRow.hidden || !_text.enclosingScrollView.hidden : !_text.enclosingScrollView.hidden && _findRow.hidden;
+}
+
+- (void)find:(NSTextFinderAction)action {
+  if (![self finds:action]) return;
+  if (_tree.showing) return [_tree seek];
+  if (!_findRow.hidden) return (void)[self.window makeFirstResponder:_find];
+  NSMenuItem *item = [NSMenuItem new];
+  item.tag = action;
+  [_text performTextFinderAction:item];
+}
+
 - (NSString *)shown {
   return _none.hidden ? [_text.string copy] : _none.stringValue;
 }

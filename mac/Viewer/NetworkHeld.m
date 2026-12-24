@@ -395,6 +395,15 @@ static NSView *named(NSString *label, NSView *control) {
 }
 
 /// Continue with what the editor holds: the parent sends on only what changed.
+/// ⌘Return sends what is written here, wherever in the window the keyboard is. While it cannot go the key does nothing,
+/// and never goes on to Repeat, which would send the request as it was.
+- (BOOL)performKeyEquivalent:(NSEvent *)event {
+  NSEventModifierFlags held = event.modifierFlags & (NSEventModifierFlagCommand | NSEventModifierFlagShift | NSEventModifierFlagOption | NSEventModifierFlagControl);
+  if (held != NSEventModifierFlagCommand || ![event.charactersIgnoringModifiers isEqual:@"\r"] || self.isHiddenOrHasHiddenAncestor) return [super performKeyEquivalent:event];
+  [self letGo:nil];
+  return YES;
+}
+
 - (void)letGo:(id)sender {
   if (!_held || _waiting || !self.readyToSend) return;
   NSMutableDictionary *form = [@{@"headers": _headers.string} mutableCopy];

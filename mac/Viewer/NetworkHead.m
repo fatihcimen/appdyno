@@ -84,6 +84,12 @@ static NSTextField *wrapping(MVStyle style, NSInteger most, NSLineBreakMode cut)
   [super layout];
 }
 
+/// Its Actions show the keys the menu bar takes, and take none: a pull-down is asked for a key before the menu bar is,
+/// and took ⌘Return from the draft under it, which sent the request as it was.
+- (BOOL)performKeyEquivalent:(NSEvent *)event {
+  return NO;
+}
+
 - (void)deedChosen:(NSMenuItem *)item {
   if (self.onDeed) self.onDeed(item.identifier);
 }

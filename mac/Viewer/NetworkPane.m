@@ -120,6 +120,7 @@ static NSArray<NSString *> *namesOf(id said) {
     _list.onKey = ^(NSString *key) {
       if ([key isEqual:@"escape"]) [weak leave];
       if ([key isEqual:@"open"]) [weak detailAct:@"networkRequestWindow"];
+      if ([key isEqual:@"copy"]) [weak copyChosen];
     };
     _list.rowActions = ^(MVRow *row) {
       return [weak actionsOn:row];
@@ -235,6 +236,7 @@ static NSArray<NSString *> *namesOf(id said) {
     if (!byHost) [_list sortBy:@"at"];
     return;
   }
+  if ([name isEqual:@"networkRules"]) return [self turnRules];
   // what is done to the request chosen, or to the two chosen, as its Actions do it
   if ([MVNetworkDeedNames() containsObject:name]) return [self detailAct:name];
   if (![self acts:name]) return;

@@ -6,6 +6,8 @@
 
 ### Fixed
 
+- The Network window works from the keyboard: ⌘↩ repeats a request, ⌥⌘↩ edits it first, ⇧⌘M mocks its answer, ⌘C copies its address, ⌘K clears the list and ⌥⌘L turns between the requests and the rules. ⌃⌘R, Repeat's key before, works for one release more. A row's menu stands in groups, what is used most first.
+- The text of a request's or an answer's body can be searched: **Find in Body** (⇧⌘F), **Find Next** (⌘G) and **Find Previous** (⇧⌘G). The search was there, with no key and no menu item that opened it.
 - The Network window is read on one flat ground, from edge to edge, with no frame inside a frame. A colour says one thing there: red that a request failed, also a 4xx, amber that it waits, purple that a rule did it and blue that its method writes. A failed or a paused request has its status on a ground of its hue, rows under a host are striped one by one, and a JSON body tells its keys, numbers and `true`, `false` and `null` apart.
 - **Failed** and the network's speed can be read in a Network window behind others, where the system faded them to a contrast of 1.9 and 2.7: they stand at 4.5 or more. **Stop** is a plain button, and no longer the brightest thing in the window.
 - A rule made of a GET's answer takes GETs alone: from a HAR file, by `capture_network` `mock` `from`, and by the Network window's **Mock This Answer** and pause. It named no method, so a POST to the same address got the GET's answer, and a replay passed on it.

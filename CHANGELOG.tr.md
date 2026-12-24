@@ -6,6 +6,8 @@
 
 ### Düzeltilenler
 
+- Ağ penceresi artık klavyeyle kullanılabiliyor: ⌘↩ isteği yineliyor, ⌥⌘↩ önce düzenlemeye açıyor, ⇧⌘M yanıtını sahteliyor, ⌘C adresini kopyalıyor, ⌘K listeyi temizliyor, ⌥⌘L istekler ile kurallar arasında geçiyor. Yinele'nin önceki tuşu ⌃⌘R bir sürüm daha çalışacak. Satırın menüsü gruplara ayrıldı; en çok kullanılanlar üstte.
+- Bir isteğin ya da yanıtın gövdesindeki metin artık aranabiliyor: **Gövdede Bul** (⇧⌘F), **Sonrakini Bul** (⌘G) ve **Öncekini Bul** (⇧⌘G). Arama önceden de vardı, ama onu açan bir tuş ya da menü öğesi yoktu.
 - Ağ penceresi artık kenardan kenara tek ve düz bir zeminde okunuyor; çerçeve içinde çerçeve yok. Bir renk tek bir şey söylüyor: kırmızı, 4xx dahil, isteğin başarısız olduğunu; kehribar beklediğini; mor bir kuralın yaptığını; mavi ise yönteminin yazdığını. Başarısız ya da duraklatılmış isteğin durumu kendi renginde bir zeminde duruyor, bir host'un altındaki satırlar tek tek çizgili, JSON gövdesinde anahtarlar, sayılar ve `true`, `false`, `null` ayırt ediliyor.
 - Öbür pencerelerin arkasındaki Ağ penceresinde **Başarısız** ve ağın hızı artık okunuyor. Sistem bunları 1,9 ve 2,7 kontrasta kadar soldurduğu için seçilemiyorlardı; şimdi en az 4,5. **Durdur** da pencerenin en parlak öğesi değil, düz bir düğme.
 - Bir GET yanıtından yapılan kural artık yalnızca GET isteklerini karşılıyor: HAR dosyasından, `capture_network` `mock` `from` ile ve Ağ penceresindeki **Bu Yanıtı Sahtele** ile duraklatmadan yapılanlar da. Önceden kural yöntem adlandırmıyordu; aynı adrese giden bir POST, GET'in yanıtını alıyor ve yeniden oynatma bununla geçiyordu.
