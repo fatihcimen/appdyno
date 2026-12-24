@@ -38,7 +38,7 @@ import { notRead } from './network-watch.js';
 import { hostPort, ownProxyStarted, SEES_OWN } from './network-own.js';
 import { ownProxyRefusal, proxyNow, startOwnProxyCapture } from './network-own-start.js';
 import { pairedNow } from './network-pair.js';
-import { NetworkIn, NetworkOut } from './network-schemas.js';
+import { NETWORK_WORDS, NetworkIn, NetworkOut } from './network-schemas.js';
 import { release } from './network-hold.js';
 import { sendAgain } from './network-send.js';
 import { networkSetting, STRICT_ON } from './network-set.js';
@@ -252,6 +252,7 @@ export function networkOps(ctx: ServerContext) {
       title: 'Network traffic',
       description:
         "Capture, mock and throttle an app's network traffic. paths: what each way sees; start (via proxy: appdyno's own or proxy host:port; probe: restarts the app, strict; bodies); read (id: one request whole; har: export; save: .har); check: awaits a request (absent: none; count: exactly n); mock (rules; add); throttle; release (id, edit): a held one; send (id, edit): again from this Mac, or new by url=; stop. Whole device: set_device network. Returns requests, bounded; installs no certificate.",
+      words: NETWORK_WORDS,
       input: NetworkIn,
       output: NetworkOut,
       // it stands between the app and the hosts it talks to

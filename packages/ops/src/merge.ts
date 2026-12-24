@@ -6,6 +6,8 @@ import {
   type Part,
   type ToolAnnotations,
   type ToolResult,
+  type Words,
+  worded,
 } from './tool.js';
 
 /**
@@ -45,6 +47,7 @@ export function mergeOp<
   name: N;
   title: string;
   description: string;
+  words: Words<NoInfer<S>>;
   input: S;
   annotations: ToolAnnotations;
   parts: P;
@@ -54,13 +57,14 @@ export function mergeOp<
   name: N;
   output: z.ZodUnion<{ [K in keyof P]: P[K]['output'] }>;
 } {
-  const { parts, pick, ...rest } = def;
+  const { parts, pick, words, ...rest } = def;
   const picked = (args: Record<string, unknown>) => {
     const [part, a, names] = pick(args as z.infer<S>);
     return [part, argumentsFor(part, forPart(def.input, part, a), '', names)] as const;
   };
   return {
     ...rest,
+    input: worded(def.input, words),
     output: z.union(parts.map((p) => p.output)) as never,
     readsOnly: (args) => {
       try {

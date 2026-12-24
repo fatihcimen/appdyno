@@ -183,7 +183,7 @@ it('keeps the tool catalog within its budget', async () => {
   await client.connect(b);
   const { tools } = await client.listTools();
   expect(tools).toHaveLength(Object.keys(opsFor(ctx)).length);
-  expect(JSON.stringify({ tools }).length).toBeLessThanOrEqual(34_232);
+  expect(JSON.stringify({ tools }).length).toBeLessThanOrEqual(46_200);
   expect(JSON.stringify(tools)).not.toMatch(
     /\$schema|taskSupport|"additionalProperties":false|"(minimum|maximum)":|propertyNames/,
   );
@@ -239,6 +239,27 @@ it('keeps the tool catalog within its budget', async () => {
   ]);
 });
 
+it('says of every input what it is, as a model may be shown no more than the list', async () => {
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  await createServer(opsFor(new ServerContext(DEFAULT_POLICY, [])), () => undefined).connect(a);
+  const client = new Client({ name: 'test', version: '0' });
+  await client.connect(b);
+  const { tools } = await client.listTools();
+  const inputs = tools.flatMap((t) =>
+    Object.entries(t.inputSchema.properties ?? {}).map(([name, p]) => ({
+      at: `${t.name} ${name}`,
+      name,
+      words: (p as { description?: string }).description?.trim() ?? '',
+    })),
+  );
+  // the list is read, not an empty one passed over
+  expect(inputs.length).toBeGreaterThan(200);
+  expect(inputs.filter((i) => !i.words).map((i) => i.at)).toEqual([]);
+  // its own name again says nothing of it
+  const plain = (words: string) => words.toLowerCase().replace(/^(the|an?) |[^a-z]/g, '');
+  expect(inputs.filter((i) => plain(i.words) === plain(i.name)).map((i) => i.at)).toEqual([]);
+});
+
 it("says what a model got wrong by its words: appdyno's own proxy, a devices entry, a flight recorder's actions", () => {
   const ops = opsFor(new ServerContext(DEFAULT_POLICY, []));
   const said = (op: string) => ops[op]?.description ?? '';
@@ -250,7 +271,9 @@ it("says what a model got wrong by its words: appdyno's own proxy, a devices ent
   const kind = ops.record_session?.input.toJSONSchema().properties?.kind as {
     description?: string;
   };
-  expect(kind.description).toContain('flight: write keeps them now');
+  expect(kind.description).toContain(
+    'flight: the last seconds, kept on a crash or stall, or now by write',
+  );
   // the instructions say it, and an action the app died under says it again
   expect(said('read_logs')).not.toContain('An action the app died under');
   expect(INSTRUCTIONS).toContain('an action its app died under already says what is known of why');
@@ -352,14 +375,14 @@ it('has every tool in one group, and lists a group at the size it was measured',
   for (const set of TOOLSET_NAMES) sizes[set] = await sizeOf([set]);
   // tools, then characters as the budget above counts them; each list is 12 characters of its own
   expect(sizes).toEqual({
-    core: [13, 12_174],
-    device: [4, 4_762],
-    apps: [4, 4_729],
-    evidence: [4, 5_652],
-    network: [1, 2_668],
-    perf: [2, 4_248],
+    core: [13, 15_765],
+    device: [4, 5_354],
+    apps: [4, 6_652],
+    evidence: [4, 7_722],
+    network: [1, 4_121],
+    perf: [2, 6_212],
   });
-  expect(await sizeOf(['core', 'network', 'perf'])).toEqual([16, 19_068]);
+  expect(await sizeOf(['core', 'network', 'perf'])).toEqual([16, 26_076]);
 });
 
 /** A page of the repository, as a reader is given it. */
