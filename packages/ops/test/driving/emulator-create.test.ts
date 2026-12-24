@@ -110,7 +110,7 @@ describe('an Android emulator on request', () => {
     const emulators = new Emulators(FETCH);
     const { data, window } = await onMac(emulators, undefined, {}, true);
     expect(data.code).toBe('PERMISSION_REQUIRED');
-    expect(data.hint).toContain('Create an Android Emulator');
+    expect(data.hint).toContain('by New Emulator');
     expect(window.mock.calls.map(([, about]) => about.serial)).toEqual(['']);
     expect(emulators.made).toEqual([]);
   });

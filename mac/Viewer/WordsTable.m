@@ -152,6 +152,7 @@ const MVWordRow MVWordTable[] = {
     {"Record Flow", "Flow'u Kayda Al"},
     {"Stop Recording Flow", "Flow Kaydını Durdur"},
     {"Paste", "Yapıştır"},
+    {"Delete", "Sil"},
     {"Zoom to Fit", "Sığacak Kadar Büyüt"},
     {"Actual Size", "Gerçek Boyut"},
     {"Zoom In", "Yakınlaştır"},

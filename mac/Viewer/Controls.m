@@ -173,6 +173,7 @@ static NSMenu *editMenu(void) {
   add(menu, @"Cut", @selector(cut:), @"x", kCmd);
   add(menu, @"Copy", @selector(copy:), @"c", kCmd);
   add(menu, @"Paste", @selector(paste:), @"v", kCmd);
+  add(menu, @"Delete", @selector(delete:), @"", 0);
   add(menu, @"Select All", @selector(selectAll:), @"a", kCmd);
   // a list's, where one has the keyboard: the Network window's requests, a log's lines, a store's files
   add(menu, @"Deselect All", NSSelectorFromString(@"deselectAll:"), @"a", kCmd | kShift);
@@ -203,7 +204,7 @@ static NSMenu *helpMenu(BOOL hub) {
   add(menu, @"Documentation", @selector(openDocs:), @"", 0).target = own;
   add(menu, @"Tools Reference", @selector(openTools:), @"", 0).target = own;
   // the hub writes a report to show first; a device's own window has no hub to ask, and opens the page
-  add(menu, hub ? @"Report a Problem…" : @"Report an Issue…", hub ? @selector(reportProblem:) : @selector(reportIssue:), @"", 0).target = own;
+  add(menu, @"Report a Problem…", hub ? @selector(reportProblem:) : @selector(reportIssue:), @"", 0).target = own;
   NSApp.helpMenu = menu;
   return menu;
 }
@@ -233,14 +234,15 @@ static NSMenu *fileMenu(NSMenu *file, NSArray<NSMenuItem *> *opens) {
 }
 
 /// View's, under Show Inspector: every view of it by name; and at its end the bar's own and full screen, by the system's
-/// keys. Hide Toolbar is the window's own, which keeps what it did.
-static NSMenu *withInspector(NSMenu *view) {
+/// keys, the hub's sidebar between them. Hide Toolbar is the window's own, which keeps what it did.
+static NSMenu *withInspector(NSMenu *view, BOOL hub) {
   NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:MVWord(@"Inspector") action:NULL keyEquivalent:@""];
   item.submenu = MVInspectorMenu(@selector(control:));
   [view insertItem:item atIndex:[view indexOfItemWithRepresentedObject:@"inspector"] + 1];
   [view addItem:NSMenuItem.separatorItem];
   add(view, @"Hide Toolbar", @selector(toggleBar:), @"t", kCmd | kOpt);
   add(view, @"Customize Toolbar…", @selector(runToolbarCustomizationPalette:), @"", 0);
+  if (hub) add(view, @"Show Sidebar", @selector(toggleSidebar:), @"s", kCmd | kCtl);
   // the system's own action, so that it adds no second item of its own
   add(view, @"Enter Full Screen", @selector(toggleFullScreen:), @"f", kCmd | kCtl);
   return view;
@@ -258,7 +260,7 @@ NSMenu *MVMainMenu(NSArray<NSString *> *_Nullable names) {
   menuOf(bar, @"Appdyno", appMenu());
   menuOf(bar, @"File", fileMenu([NSMenu new], @[]));
   menuOf(bar, @"Edit", editMenu());
-  menuOf(bar, @"View", withInspector(MVControlMenu(@"View", nil)));
+  menuOf(bar, @"View", withInspector(MVControlMenu(@"View", nil), NO));
   NSMenu *device = [NSMenu new];
   // the hub's stop: a window of its own stands only while its device runs, so it has no Start
   [device addItem:MVControlItem(@"power")];
@@ -279,7 +281,7 @@ NSMenu *MVHubMenu(id<NSMenuDelegate> devices) {
   // to the first that answers, which is the hub, as its window's delegate
   add(file, @"New Simulator…", NSSelectorFromString(@"newSimulator:"), @"n", kCmd);
   add(file, @"New Emulator…", NSSelectorFromString(@"newEmulator:"), @"n", kCmd | kOpt);
-  add(file, @"Connect a Phone…", NSSelectorFromString(@"connectPhone:"), @"", 0);
+  add(file, @"Connect a Phone", NSSelectorFromString(@"connectPhone:"), @"", 0);
   [file addItem:NSMenuItem.separatorItem];
   NSMenuItem *alone = [[NSMenuItem alloc] initWithTitle:MVWord(@"Open in New Window") action:NSSelectorFromString(@"openWindow:") keyEquivalent:@"n"];
   alone.keyEquivalentModifierMask = kCmd | kShift;
@@ -289,10 +291,7 @@ NSMenu *MVHubMenu(id<NSMenuDelegate> devices) {
   // the sidebar's search, by the system's key for a search field; Return in it chooses its first device
   add(edit, @"Search Devices", NSSelectorFromString(@"searchDevices:"), @"f", kCmd | kOpt);
   menuOf(bar, @"Edit", edit);
-  NSMenu *view = withInspector(MVControlMenu(@"View", nil));
-  [view addItem:NSMenuItem.separatorItem];
-  add(view, @"Show Sidebar", @selector(toggleSidebar:), @"s", kCmd | kCtl);
-  menuOf(bar, @"View", view);
+  menuOf(bar, @"View", withInspector(MVControlMenu(@"View", nil), YES));
   // the device chosen's, read as it opens
   NSMenu *device = [NSMenu new];
   device.delegate = devices;

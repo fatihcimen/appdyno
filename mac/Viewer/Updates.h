@@ -31,6 +31,8 @@ static NSString *const MVMenuOpensIn = @"menuBarOpensDevicesIn";
 static NSString *const MVHubShowDevice = @"dev.appdyno.app.showDevice";
 /// And to show Settings.
 static NSString *const MVHubShowSettings = @"dev.appdyno.app.showSettings";
+/// And to open its sheet for a new emulator.
+static NSString *const MVHubNewEmulator = @"dev.appdyno.app.newEmulator";
 
 /// What `appdyno update --check` said, as a person is told it: `title`, `text`, and `offer`, the version, where one is;
 /// `latest`, where a newer one is out and this copy cannot have it as it stands; `details`, all it said, where it failed.
