@@ -54,6 +54,8 @@ NS_ASSUME_NONNULL_BEGIN
   BOOL _measuring;
   /// Whether the heights are being told: a fit asks them, which can measure a row and tell again within it.
   BOOL _telling;
+  /// What a row does as it is opened, where a list's rows open.
+  void (^_opens)(MVRow *row);
 }
 /// Told as rows' heights change after they were given: a guess measured, or their words wrapped anew at a new width. A
 /// card as tall as its rows follows by it.
@@ -92,6 +94,12 @@ NSString *MVRowLooks(MVRow *row);
 - (void)lineClicked:(nullable id)sender;
 - (NSView *)hostCell:(MVRow *)row;
 - (NSView *)lineCell:(MVRow *)row;
+@end
+
+/// Rows that open.
+@interface MVList (Opens)
+/// `open` for the row a double click is on, and for the row chosen by Return or Space with the keyboard in the list.
+- (void)openRowsBy:(void (^)(MVRow *row))open;
 @end
 
 /// A list's headings: one with a key folds the rows under it.

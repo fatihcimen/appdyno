@@ -6,6 +6,9 @@
 
 ### Fixed
 
+- An app's row in the Apps pane launches, quits and removes it: from its menu, by a double click and by Return. Only the three buttons at the foot did, and the row's menu had **Copy** alone.
+- What the Apps pane did to an app is said under **Install…**, with the mark and in the place an install's outcome has, and an app that closed as it started has a caution's mark. A quiet line over the buttons said both alike.
+- The Performance pane shows **Open Dashboard** once there is a result to open. It was the pane's strongest button over "No results yet."
 - The parts the panes share look alike: each field that narrows a list says "Filter", in an ink light mode and dark mode both make readable; a chosen row of Data and of Views has its name as strong as its value; the data grid draws no stripes under its last row; and percents read 130% in English. Two fields said "Search", their words were 3.6:1 on the pane, and a chosen row's name was the paler half.
 - **Views** parts its picture from its filter with room, where a black line ran through the pane in dark mode; and "Reading apps…" and the check box of a link to send start at the left edge, where they stood at the right.
 - While a flow is recorded from a device's window, its button is one red hand that says **Stop Recording Flow**, and the status says "Recording flow", or "Recording screen" for a movie. The button was two hands drawn over each other and still said that it starts one, and with the Inspector closed nothing said a flow was recorded.

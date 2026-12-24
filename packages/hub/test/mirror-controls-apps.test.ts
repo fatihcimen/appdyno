@@ -80,7 +80,11 @@ describe("a window's Apps pane", () => {
     const { controls, told } = fixture('ios', ended as unknown as Partial<Device>);
     controls.onWindow({ op: 'app', action: 'launch', id: 'a.b' });
     await vi.waitFor(() => expect(told.some((m) => m.op === 'apps')).toBe(true), WAIT);
-    expect(told.find((m) => m.op === 'apps')?.note).toBe('App closed as it started');
+    // and as a caution, not under the mark of a thing done
+    expect(told.find((m) => m.op === 'apps')).toMatchObject({
+      note: 'App closed as it started',
+      caution: true,
+    });
   });
 
   it('removes an app and shows the list without it', async () => {
