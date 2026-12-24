@@ -193,6 +193,10 @@ export function mirrorOps(ctx: ServerContext) {
       title: 'Live window',
       description:
         'Open a live screen mirror window on this Mac for your person, who can watch and touch it as you drive. status: what stands in its way, the fix; stats: true frame rates. It shows you nothing: see the screen by read_screen or take_screenshot, video by record_session. Returns its state.',
+      words: {
+        action: 'stats: true frame rates',
+        quality: 'of the picture',
+      },
       input: z
         .object({
           action: z.enum(['open', 'close', 'status', 'stats']),

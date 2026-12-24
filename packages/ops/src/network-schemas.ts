@@ -26,13 +26,13 @@ export const NetworkIn = z
     bodies: z.boolean().optional(),
     har: z.string().max(1_000).optional(),
     id: z.number().int().min(0).optional(),
-    path: z.string().max(300).optional().describe('a body value: data.items[0].id'),
-    shape: z.boolean().optional().describe('keys and types, no values'),
-    diff: z.number().int().min(0).optional().describe('against this id'),
+    path: z.string().max(300).optional(),
+    shape: z.boolean().optional(),
+    diff: z.number().int().min(0).optional(),
     after: z.number().int().min(0).optional(),
     contains: z.string().max(200).optional(),
     method: z.string().max(10).optional(),
-    status: z.string().max(6).optional().describe('404, 4xx, failed'),
+    status: z.string().max(6).optional(),
     limit: z.number().int().min(1).max(MAX_ENTRIES).optional(),
     save: z.string().max(1_000).optional(),
     overwrite: z.boolean().optional(),
@@ -45,11 +45,7 @@ export const NetworkIn = z
       ),
     add: z.boolean().optional(),
     rule: z.string().optional(),
-    has: z
-      .string()
-      .max(1_000)
-      .optional()
-      .describe('path=value or text in a request body or message; response: path=value'),
+    has: z.string().max(1_000).optional(),
     edit: z
       .array(z.string())
       .optional()
@@ -69,6 +65,33 @@ export const NetworkIn = z
       ),
   })
   .strict();
+
+/** What each input is, as the list says it: what it goes with first, where that is not every action. */
+export const NETWORK_WORDS = {
+  action:
+    'read: the list, or one whole by id; check: wait for a request, or for none; mock: by rules; release: a held request; send: one again by id, or new by edit url=, for real, from this Mac',
+  via: "start: probe: restarts a debuggable app; proxy: appdyno's own or proxy host:port; dart: Flutter; trace: iPhone, read at stop; packets, bytes: Android, counts and no requests",
+  proxy: "start via proxy: your own, host:port; none: appdyno's own",
+  bodies: 'start, mock: keep them; has, path, shape, diff, from need them',
+  har: 'read, check: a HAR file, in place of the capture',
+  id: "read, release, send: a request's, as read lists it",
+  path: "read id: a value of its body, data.items[0].id; not the address's path",
+  shape: 'read id: keys and types of its bodies',
+  diff: 'read id: what differs from this id; headers are not compared',
+  after: 'read, check: only past this id; without it, check may take an old one',
+  contains: 'part of the address, not of headers or bodies',
+  method: 'GET, POST…',
+  status: '404, 4xx, failed (no answer came)',
+  limit: 'read: how many, 1 to 200, default 50; save is not cut',
+  save: 'read, stop: the .har to write, all that match',
+  overwrite: 'save: replace an existing file',
+  add: 'mock: beside the rules there',
+  rule: 'mock: the id of the rule that rules replaces, or [] removes',
+  has: "read, check: path=value or text in the request's body or a message; response: path=value in the answer's",
+  timeoutMs: 'check: up to 60000, default 5000',
+  absent: 'check: none may come in that time',
+  count: 'check: exactly this many in that time',
+};
 
 /** A request, or a count, as an answer's data holds it. */
 const Entry = z.object({

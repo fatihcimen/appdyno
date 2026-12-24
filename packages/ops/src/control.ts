@@ -18,6 +18,7 @@ import type { Answers } from './answers.js';
 import { resetPermission } from './app-answers.js';
 import { installApp } from './app-install.js';
 import { approve, approveBuild } from './approval.js';
+import { clipboardOp } from './clipboard.js';
 import { keepProject } from './builds-found.js';
 import { makeEmulator } from './emulator-create.js';
 import { heldText, holder } from './claims.js';
@@ -25,11 +26,11 @@ import type { ServerContext } from './context.js';
 import { refuseOwnInside } from './data-inside.js';
 import { checkVirtual, namedVirtual, RanAs, ranAsFile, virtuals } from './device-names.js';
 import { byPerson, checkApp, checkCreate, checkLocked, noApp, type Policy } from './policy.js';
-import { AppOut, DoneOut, VirtualOut } from './schemas.js';
+import { AppOut, VirtualOut } from './schemas.js';
 import type { Session } from './session.js';
 import { App, Read } from './step-schemas.js';
 import { downloadSystem, listSystems, madeOfSystem } from './systems.js';
-import { ACT, defineOp, definePart, DESTRUCTIVE, reply, ToolError } from './tool.js';
+import { defineOp, definePart, DESTRUCTIVE, reply, ToolError } from './tool.js';
 import { inside, readInside, writeFolders } from './writes.js';
 
 /** appdyno's own folders of a project, whose sources it builds; `ios` and `mac` themselves hold them. */
@@ -391,6 +392,12 @@ function simulatorOp(ctx: ServerContext) {
     title: 'Simulators and emulators',
     description:
       'Start or stop a simulator or emulator, only on request. list: what can be started; boot (name: id or name); create (name: an iOS model, android or a system; boots and selects it); shutdown (name; none: all it started that still run); systems: iOS runtimes and Android images here and to download, sizes; download (name: a system; again: progress). Connected devices: list_devices. Returns the device.',
+    words: {
+      action:
+        'systems: iOS runtimes and Android images, here and to download, with sizes; download again: progress; shutdown with no name: all this tool started',
+      name: 'boot, shutdown: from list; create: an iOS model, android or a system; download: a system',
+      device: 'an older word for name',
+    },
     input: z
       .object({
         action: z.enum(['list', 'boot', 'create', 'shutdown', 'systems', 'download']),
@@ -416,28 +423,6 @@ function simulatorOp(ctx: ServerContext) {
       if (action === 'systems') return listSystems(ctx, device);
       if (action === 'download') return downloadSystem(ctx, device);
       return shutDownVirtual(ctx, device, mine);
-    },
-  });
-}
-
-function clipboardOp(ctx: ServerContext, { clean }: Answers) {
-  return definePart({
-    name: 'clipboard',
-    input: z.object({ text: z.string().min(1).max(2_000).optional() }).strict(),
-    output: DoneOut,
-    annotations: ACT,
-    run: async ({ text: value }) => {
-      const s = await ctx.session();
-      if (value === undefined) {
-        const now = await s.device.getClipboard();
-        const shown = now === undefined ? 'the clipboard is empty' : clean(now);
-        return reply(shown, { done: shown });
-      }
-      if (ctx.policy.secrets.some((x) => x && value.includes(x)))
-        throw new ToolError('a secret is never put on the clipboard', 'POLICY_DENIED');
-      await s.device.setClipboard(value);
-      const done = `on the clipboard (${Array.from(value).length} characters)`;
-      return reply(done, { done });
     },
   });
 }

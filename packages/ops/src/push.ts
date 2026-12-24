@@ -50,6 +50,14 @@ export function pushOps(ctx: ServerContext, { changing, afterChange }: Answers) 
       title: 'Send push notification',
       description:
         "Send the app a push notification: a remote notification, rich notification or Live Activity, by APNs or FCM. No type and no content lists what this device takes and how, sending nothing. Give title, body, image and data, or payload, APNs' or FCM's own JSON, not both; a title or body alone goes as an alert. Returns what was sent, and the screen after.",
+      words: {
+        type: 'alert, background, rich, live_activity, tapped, voip, widgets',
+        title: 'its title; a title or body alone is an alert',
+        body: 'its text',
+        image: "rich: the picture's URL",
+        data: "the app's keys: { orderId: '42' }",
+        payload: "APNs' or FCM's JSON, up to 4096 bytes",
+      },
       input: z
         .object({
           app: App,

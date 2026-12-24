@@ -82,6 +82,10 @@ export function handoffOps(ctx: ServerContext) {
       title: 'Ask the person',
       description:
         'Ask your person to do what no tool can (Face ID, a passcode not saved) and wait until they say done or, with no window, the screen changes. A system alert: answer_alert. They see reason on this Mac, in the live window or a notification. Returns when done, or no answer at timeoutS; a TIMEOUT before that: call again, it waits on.',
+      words: {
+        reason: 'what to do, as they read it',
+        timeoutS: 'seconds to wait, 1 to 3600',
+      },
       input: z
         .object({
           reason: z.string().min(1).max(500),

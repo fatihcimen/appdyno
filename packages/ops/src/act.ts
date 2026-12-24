@@ -10,6 +10,7 @@ import { backFromAlert } from './noticed.js';
 import type { Session } from './session.js';
 import {
   A_KEY,
+  AIM,
   AssertStep,
   Coord,
   Direction,
@@ -34,6 +35,11 @@ function tapScreenOp(ctx: ServerContext, { one }: Steps) {
     title: 'Tap',
     description:
       'Tap a target in place: ref, else selector, else x,y. count: 2 is a double tap; holdMs: a long press. A moving finger: swipe_screen; a system alert: answer_alert. Returns the screen after. Several matches refuse, listing refs; no match waits briefly, then refuses with the nearest labels.',
+    words: {
+      ...AIM,
+      count: '2: a double tap',
+      holdMs: 'a long press, 100 to 5000',
+    },
     input: z
       .object({
         ...Target,
@@ -104,6 +110,20 @@ function swipeScreenOp(
     title: 'Swipe, scroll, drag, pinch',
     description:
       'Move a finger: swipe, scroll to an element, drag or pinch. direction: a swipe, from a target if given; up moves content up. until: swipes until that selector shows (maxSwipes, 10), in the list at x,y. to: drags the target there, no flick; holdMs first lifts a row. scale: pinch, > 1 zooms in. pointers: paths, one per finger, t in ms. exact: content moves distance (tap units) and stops. In place: tap_screen. Returns the screen after.',
+    words: {
+      ...AIM,
+      direction: 'of the finger: up shows what is below',
+      x: `${AIM.x}; until: the list there; scale: the middle`,
+      until: 'a selector: { text: Settings }',
+      maxSwipes: 'until: 1 to 50, default 10',
+      distance: 'direction: 10 to 5000 tap units; default 40% of the screen',
+      exact: 'direction: the content moves distance, no fling',
+      to: 'the ref, selector or x,y to drag to',
+      durationMs: 'of the move; default 300, to 500, scale 400',
+      holdMs: 'to: hold first, 0 to 5000, as to lift a row',
+      scale: '0.2 to 5: over 1 zooms in',
+      pointers: '1 to 5 fingers, each [{ x, y, t }], t in ms',
+    },
     input: z
       .object({
         direction: Direction.optional(),
@@ -143,6 +163,12 @@ function typeTextOp(ctx: ServerContext, { one }: Steps) {
     name: 'type_text',
     title: 'Type text',
     description: `Type up to ${MAX_TYPED} characters of Unicode into the focused field, or a target, tapped and focused first. replace: the field's text; submit: then enter. One key or button: press_key. Returns the screen after.`,
+    words: {
+      ...AIM,
+      text: 'at most 500 characters',
+      replace: "in place of the field's text",
+      submit: 'then press enter',
+    },
     input: z.object({ ...TypeStep.omit({ action: true }).shape, read: Read }).strict(),
     output: ActionOut,
     annotations: ACT,
@@ -176,6 +202,10 @@ function pressKeyOp(
     name: 'press_key',
     title: 'Press key',
     description: `Press a key or button: back, home, enter, delete, tab, escape, space, arrow_up/down/left/right, app_switch, volume_up/down, mute, siri, power, lock; a letter or digit, held keys first: command+a (Android: Ctrl). ${HIDE_KEYBOARD} closes the on-screen keyboard. control_center, notification_center, spotlight open those; home closes them. A watch: crown, crown_up/down. Words: type_text. Returns the screen after.`,
+    words: {
+      key: 'one name, or held keys and one: command+shift+z',
+      count: 'how many times, 1 to 100',
+    },
     input: z
       .object({
         ...KeyStep.omit({ action: true }).shape,
@@ -226,6 +256,9 @@ function alertOp(ctx: ServerContext, { act, summary, clean }: Answers) {
     title: 'System alert',
     description:
       "Read or answer the open system alert, such as a permission prompt; an app's own dialog: tap_screen. No answer: its text and buttons, or that none is open. answer: a button's label to touch, or allow (least: once, else while using) or deny, in any language. Returns the screen after; NOT_FOUND when an answer finds no alert or no button, AMBIGUOUS when several match.",
+    words: {
+      answer: "a button's label, allow or deny; none: read it",
+    },
     input: z.object({ answer: z.string().min(1).max(200).optional(), read: Read }).strict(),
     output: ActionOut,
     annotations: ACT,

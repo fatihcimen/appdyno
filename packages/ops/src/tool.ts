@@ -152,15 +152,33 @@ export function definePart<const N extends string, S extends z.ZodObject, O exte
   };
 }
 
+/**
+ * What a model reads of each input in the list: what it is, what it goes with, and what is taken where none is given. A
+ * limit the schema holds is left out of the list, so the words say it.
+ */
+export type Words<S extends z.ZodObject> = { [K in keyof S['shape']]?: string };
+
+/** The same input, each argument that has words here with them in its schema. */
+export const worded = <S extends z.ZodObject>(input: S, words: Words<S> = {}): S =>
+  input.extend(
+    Object.fromEntries(
+      Object.entries(words).map(([k, said]) => [
+        k,
+        (input.shape[k] as z.ZodType).describe(String(said)),
+      ]),
+    ),
+  ) as unknown as S;
+
 /** An op that is one part: a tool by itself, with the words a caller reads. */
 export const defineOp = <const N extends string, S extends z.ZodObject, O extends z.ZodObject>({
   title,
   description,
+  words,
   ...part
-}: PartDef<N, S, O> & { title: string; description: string }) => ({
+}: PartDef<N, S, O> & { title: string; description: string; words?: Words<NoInfer<S>> }) => ({
   title,
   description,
-  ...definePart(part),
+  ...definePart({ ...part, input: worded(part.input, words) }),
 });
 
 const SERVER_CHECKS = new Set([

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { Pieces } from '../catalog.js';
 import { mergeOp } from '../merge.js';
 import { Scenario, SCROLLER_SWIPES } from '../perf/shared.js';
+import { AIM } from '../step-schemas.js';
 import { beyond, DESTRUCTIVE, refuseGiven } from '../tool.js';
 
 export const measurePerformance = (
@@ -23,6 +24,25 @@ export const measurePerformance = (
     title: 'Measure performance',
     description:
       "Measure performance by metric. launch: startup time (mode) over repeats; trace: why. scroll: jank and frozen frames of a list (x,y or selector; swipes, 5). heap: memory leaks, the heap to a file. frames: why frames were slow, hitches, hangs (what). cpu: top functions over seconds. snapshot: CPU, memory, frames, load and heat now (also). Returns numbers, findings, a trace's path; each run is kept for compare_performance, and with scenario (snapshot, launch, scroll) judged now.",
+    words: {
+      metric:
+        'scroll: jank of a list; frames: why they were slow, hangs (what); cpu: top functions; heap: leaks, or a dump; snapshot: CPU, memory, frames now (also)',
+      cpuWindowMs: 'snapshot: ms to read CPU, 500 to 10000',
+      batteryWindowMs: 'snapshot, also battery: ms, 1000 to 600000',
+      remeasure: 'with scenario: up to 3 more runs while undecided',
+      mode: 'launch: cold ends the app; warm keeps its process',
+      repeats: 'launch: starts, 1 to 10, default 5; scroll: rounds',
+      compile: 'launch, Android: compile the app so first',
+      trace: 'launch: one more start, for where its time went',
+      direction: 'scroll: default up; frames, cpu: scroll this way meanwhile',
+      swipes: 'scroll: in a round, 1 to 10, default 5',
+      x: 'scroll: a point on the list, with y',
+      y: AIM.y,
+      selector: 'scroll: the list by text, id or role',
+      seconds: 'to record: frames default 5, cpu 3, heap profile 5',
+      what: "frames: their timing; hangs: an iPhone's; xct_: Apple's own tests",
+      profile: 'heap, Android: top allocations in place of a dump',
+    },
     input: z
       .object({
         metric: z.enum(['snapshot', 'launch', 'scroll', 'frames', 'cpu', 'heap']),
@@ -34,7 +54,7 @@ export const measurePerformance = (
         // what several metrics take, each with a limit and a default of its own, is each one's to hold
         repeats: z.number().int().optional(),
         seconds: z.number().optional(),
-        direction: z.enum(['up', 'down']).optional().describe('frames, cpu: scroll meanwhile'),
+        direction: z.enum(['up', 'down']).optional(),
         swipes: z.number().int().optional(),
         // the tool a measure is kept by says what that is; the others take the name it was kept under
         scenario: Scenario.describe('the name a measure is kept under'),
@@ -65,6 +85,24 @@ export const comparePerformance = ({
     title: 'Performance baseline and gate',
     description:
       "Gate measure_performance's runs on baseline, budgets in .appdyno/perf/: a performance regression gate. compare fails the last runs on a significant change. baseline adds them, 3 needed; budget sets a kind's max, min. why replays a regression's flow for its cause, reference keeps the good build's side, restarting the app. functions diffs two cpu runs (from, to). query: read-only sql (a .trace: table) on a kept trace file, bounded. dashboard: a page. prune deletes traces past limitGb. Returns the verdict.",
+    words: {
+      action:
+        "baseline: add the last runs, 3 needed; budget: set kind's max, min, or check them alone; why: a regression's cause; reference: the good build, for why; functions: diff two cpu runs; query: a trace; dashboard: a page",
+      limitGb: 'prune: GB of traces to keep',
+      from: "functions: the earlier cpu run's id",
+      to: "functions: the later one's id",
+      app: "one app's runs; default: what was measured last",
+      deviceClass: 'runs of one kind of device',
+      last: 'compare, baseline: newest runs, 1 to 20',
+      max: "budget: the most, in kind's unit",
+      min: "budget: the least, in kind's unit",
+      format: 'json, junit: for CI',
+      dsym: 'why, iOS: a .dSYM, to name functions',
+      trace: 'query: the file a measure named',
+      sql: 'query: one SELECT, of a .pftrace',
+      table: 'query: a table of a .trace; none lists them',
+      limit: 'query: rows, 1 to 500',
+    },
     input: z
       .object({
         ...gate.input.shape,

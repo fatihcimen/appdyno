@@ -13,6 +13,12 @@ export const readLogs = ({
     title: 'Logs and crashes',
     description:
       "Read the app's log, or with source crashes its crash, ANR and exit reports, or notifications those it posted (Android). The log: the app's own lines (logcat on Android), newest last, secrets redacted; level, contains, limit (200). Crashes: a bounded summary and each report's file; limit (5), symbols. Use it when the app misbehaves; its requests: capture_network. Returns the lines or reports.",
+    words: {
+      source: 'app: the log; crashes: with ANRs, exits; notifications: Android',
+      level: 'the log: this level and worse',
+      contains: 'the log, notifications: with these words, any case',
+      limit: 'how many of the newest: default 200, crashes 5',
+    },
     input: z
       .object({
         source: z.enum(['app', 'crashes', 'notifications']).default('app'),
@@ -48,6 +54,19 @@ export const checkScreen = ({
     title: 'Check the whole screen',
     description:
       "Check the whole screen: an accessibility audit (WCAG 2.2), visual regression or a Figma frame. accessibility of it, or of design's frame: findings failed or for a person, ids, exact values, what's untested; settings: again under each (text ~200%), put back. visual: vs name's image in dir, CHECK_FAILED, diff past tolerance (% of pixels); visual_baseline saves it. design: against design's frame. dir keeps all. One element: check_element. Returns findings, a diff or what differs.",
+    words: {
+      check:
+        'accessibility_baseline: write findings to baseline as known; visual_baseline: save the image visual compares; design: a Figma frame',
+      name: 'visual: the image, as login',
+      dir: 'visual: the folder of images, default appdyno-baselines; else where details go',
+      tolerance: 'visual: percent of pixels that may differ',
+      masks: 'visual, design: not compared: boxes, or elements by text, id, role',
+      types: 'accessibility: only these kinds of finding',
+      maxIssues: 'accessibility: how many to list',
+      standard: 'accessibility: default wcag22-aa',
+      settings: 'accessibility: audit again under each (text ~200%), then put back',
+      node: "design: the frame's id, where there are several",
+    },
     input: z
       .object({
         check: z.enum([
@@ -101,18 +120,21 @@ export const recordSession = ({
     title: 'Video and report',
     description:
       "Keep evidence as files: start a kind, then stop it. video: the screen, one per device. report: a test report, index.html of steps, video, logs, crashes, measures, secrets hidden; write too. timeline: timeline.html of the journey's video, touches, frames, requests, log, memory on one clock. flight: the last seconds, kept on a crash or stall; start, stop. measure: spans, crashes, app busy time while tests run anywhere; nothing on the device. One image: take_screenshot; replays: run_flow. Returns the file.",
+    words: {
+      kind: 'report: a page of steps, video, logs, crashes; timeline: video, touches, frames, requests, log on one clock; flight: the last seconds, kept on a crash or stall, or now by write; measure: crashes, spans, busy time as tests run; bug: write, a problem report, never sent',
+      action: 'write: a report so far, the flight now, a bug',
+      file: 'video: .mp4 or .mov, as the device records',
+      overwrite: 'video: replace an existing file',
+      dir: 'all but video: a folder for it',
+      maxSeconds: 'video: stops itself after this, 3600 at most',
+    },
     input: z
       .object({
-        kind: z
-          .enum(['video', 'report', 'timeline', 'flight', 'measure', 'bug'])
-          .describe(
-            'bug: write, a problem report to read; nothing is sent. flight: write keeps them now. video: to file; the rest: in dir',
-          ),
+        kind: z.enum(['video', 'report', 'timeline', 'flight', 'measure', 'bug']),
         action: z.enum(['start', 'stop', 'write']),
         ...record.input.omit({ action: true }).shape,
         ...report.input.omit({ action: true }).shape,
         ...measure.input.omit({ action: true, dir: true }).shape,
-        maxSeconds: record.input.shape.maxSeconds.describe('video: stops itself after this'),
       })
       .strict(),
     annotations: DESTRUCTIVE,

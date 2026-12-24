@@ -170,6 +170,12 @@ export function deviceOps(ctx: ServerContext, { info, changing, afterChange }: A
       title: 'Use device',
       description:
         "Select the device later calls drive, by a serial list_devices gives, or pool:ios or pool:android: a free pool device, waited for; app: the app id under test. Not needed with one device connected. as: a name to hold it by, beside the selected one, for a tool's device; 4 held in all. A device another process holds is refused, naming it; share: true drives it anyway. Returns what is selected or held.",
+      words: {
+        device: 'a serial, or pool:ios or pool:android: a free pool device, waited for',
+        as: 'a name to hold it by, beside the selected one: a letter first',
+        app: 'the app under test, for later calls that name none',
+        share: 'drive it though another process holds it',
+      },
       input: z
         .object({
           device: z.string().max(64),

@@ -47,6 +47,14 @@ export const Target = {
   selector: Selector.optional(),
 };
 
+/** What a target is given by, said the same by each tool that takes one; which of them wins, each tool says itself. */
+export const AIM = {
+  ref: 'as read_screen gives it: @k3f9',
+  x: 'with y, in tap units',
+  y: 'tap units from the top',
+  selector: 'by text (all or part of a label), id or role; index, from 0, of several',
+};
+
 export const Direction = z.enum(['up', 'down', 'left', 'right']);
 
 /** A key as a tool takes it: the wire's `volumeUp` is `volume_up`. */
