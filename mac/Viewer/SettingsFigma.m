@@ -119,6 +119,7 @@ static NSStackView *beside(NSArray<NSView *> *views) {
     _answer.identifier = @"figmaAnswer";
     _answer.textColor = NSColor.labelColor;
     _last = MVSettingsNote(@"");
+    _last.identifier = @"figmaLast";
     MVSettingsAddRows(_view, @[@[NSNull.null, MVSettingsNote(@"Tick those you gave the token, as Figma tells no one. Post comments is needed only to comment on a frame from Appdyno.")], @[MVSettingsName(@"Test:"), _link], @[NSNull.null, beside(@[_test, _spinner, _mark])], @[NSNull.null, _answer], @[NSNull.null, _last]]);
   } else {
     _kept = [NSTextField labelWithString:@""];
@@ -150,6 +151,8 @@ static NSStackView *beside(NSArray<NSView *> *views) {
   _clear.enabled = figma.frames > 0 && !_waiting;
   _kept.stringValue = MVFormat(@"%@ frames, %@", @[MVCount(figma.frames), MVNetworkSize(figma.bytes)]);
   NSString *last = [figma.last[@"said"] isKindOfClass:NSString.class] && [figma.last[@"status"] integerValue] != 200 ? figma.last[@"said"] : nil;
+  // the ask just refused says the same words above, with its mark
+  if ([last isEqual:figma.answer[@"said"]] && !_waiting) last = nil;
   _last.stringValue = last ? MVFormat(@"Figma's last answer: %@", @[MVWord(last)]) : @"";
   _last.hidden = !last;
   [self showAnswer];

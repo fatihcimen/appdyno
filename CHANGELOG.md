@@ -6,6 +6,9 @@
 
 ### Fixed
 
+- What the capsule on the hub's toolbar says is whole at every width: where Capture goes behind », the words take its room, and long ones are said short before they are cut. "Yalnızca burada" ended in three dots beside an empty place.
+- **AI Clients** names the settings file that cannot be edited and says that Appdyno can be added once it is correct. It said only what is wrong in it, and each client keeps its file in another hidden folder.
+- **Settings** › **Figma** says a refusal once. It stood a second time under itself as Figma's last answer.
 - `capture_network` `mock` `from` a HAR file finds a request by an address copied from an answer, where a hidden value reads •••. It looked for the dots in the file itself and said that no request fits.
 - **Edit and Repeat** in the Network window can send a request that has a hidden value again once it is edited: **Show Real Values** stands in its editor. The refusal sent a person to that switch, which the editor did not have, and turned on in the **More** menu it had every later try refused too. The editor opens with the keyboard in its address, and Esc closes it.
 - The buttons that send, fail or repeat a request from its card are whole on a narrow card in Turkish. The last of them stood up to 54 points past the window's edge.

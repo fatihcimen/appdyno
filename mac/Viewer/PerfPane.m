@@ -60,7 +60,7 @@ static const double kWordsWide = 288;
     [_trends addObjectsFromArray:MVTrends()];
     for (MVTrend *trend in _trends) [lines addObject:trend.view];
     _sentence = MVText(@"Waiting for the first readings", MVStyleStrong);
-    _app = MVPaneNote(@"Open an app, then measure it. It restarts.");
+    _app = MVPaneNote(@"Open an app, then measure it. Measuring restarts the app.");
     MVHoldContent(_app);
     // no Refresh: its readings come by themselves, each second, and a measure has buttons of its own
     _head = [[MVPaneHead alloc] initWithLine:_sentence refresh:nil target:nil action:nil];
@@ -352,7 +352,7 @@ static const double kWordsWide = 288;
   // a line the Mac kept stands in for this session's own: one it has no number of to keep stays
   [_kept filterUsingPredicate:[NSPredicate predicateWithFormat:@"NOT (ok == YES AND kept == YES)"]];
   // the app's name is its own, in any language
-  _app.stringValue = app ? MVFormat(@"Measuring restarts %@, or the app a flow names.", @[app]) : MVWord(@"Open an app, then measure it. It restarts.");
+  _app.stringValue = app ? MVFormat(@"Measuring restarts %@, or the app a flow names.", @[app]) : MVWord(@"Open an app, then measure it. Measuring restarts the app.");
   if (app) MVNoteFrontApp(app, message[@"appId"]);
   [self listResults];
   // only a measure just made is news: a window opening on an old regression has nothing to announce

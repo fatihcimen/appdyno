@@ -143,8 +143,8 @@ void MVCrossfade(CALayer *layer, NSString *key, double seconds);
 @property(nonatomic, readonly) NSString *words;
 /// How wide its words make it, and its fewer ones, said where the bar has no room for all: all are where the pointer rests.
 @property(nonatomic, readonly) double needs, briefNeeds;
-/// The widest it may stand on the bar as it is; and the least its fewer words have even so, where the bar lets a control go
-/// before them.
+/// The widest it may stand on the bar as it is, unlimited where the bar says nothing; and the least its fewer words have
+/// even so, where the bar lets a control go before them.
 @property(nonatomic) double most, least;
 /// Live, with nothing beside it: its symbol is enough where the device's name needs the room.
 @property(nonatomic, readonly) BOOL calm;

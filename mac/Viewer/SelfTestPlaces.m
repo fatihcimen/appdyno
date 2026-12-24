@@ -182,6 +182,7 @@ static void checkServer(MVHub *hub) {
   MVTestTurkish(YES);
   [hub showClients:@{@"rows": @[@{@"name": @"Four", @"state": @"refused", @"file": @"/x/four", @"why": @"not JSON: Unexpected end of JSON input"}]}];
   MVCheck(@"clients: why a settings file cannot be edited is said in Turkish, with what the file's reader said", [wordsOf(hub) containsString:@"JSON değil: Unexpected end of JSON input"], wordsOf(hub));
+  MVCheck(@"clients: and which file it is, with what a person does next", [wordsOf(hub) containsString:@"/x/four dosyasını düzeltin; Appdyno sonra buradan eklenebilir."], wordsOf(hub));
   MVTestTurkish(NO);
   [hub showClients:MVTestClients()];
   NSArray<NSString *> *alike = heardAlike(hub.placeShown);

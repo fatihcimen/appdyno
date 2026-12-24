@@ -115,6 +115,14 @@ static void checkTest(NSMutableArray<NSDictionary *> *asked) {
                                           @"ok": @NO,
                                           @"said": refused});
   MVCheck(@"figma: a refusal is said as Figma gave it, with a mark that is not colour alone", [words(@"figmaAnswer") isEqual:MVWord(refused)] && ((NSImageView *)MVSettingsShown(@"figmaMark")).image && gone(@"figmaSpinner"), words(@"figmaAnswer"));
+  // the parent keeps it as Figma's last answer too
+  MVSettingsHeard(@{@"op": @"hub",
+                    @"figma": @{@"saved": @YES, @"scopes": @[@"file_content:read"], @"last": @{@"status": @403, @"said": refused, @"at": @0}, @"answer": @{@"to": @"test", @"ok": @NO, @"said": refused}}});
+  BOOL once = gone(@"figmaLast");
+  told(YES, @[@"file_content:read"], 0, nil);
+  MVSettingsHeard(@{@"op": @"hub",
+                    @"figma": @{@"saved": @YES, @"scopes": @[@"file_content:read"], @"last": @{@"status": @403, @"said": refused, @"at": @0}}});
+  MVCheck(@"figma: a refusal just heard is not said a second time as Figma's last answer, which is said where nothing was asked", once && [words(@"figmaLast") containsString:@"Invalid token"], [NSString stringWithFormat:@"once %d; “%@”", once, words(@"figmaLast")]);
   MVTestTurkish(YES);
   [MVSettings.shared.window close];
   [MVSettings.shared setValue:nil forKey:@"window"];
@@ -123,6 +131,9 @@ static void checkTest(NSMutableArray<NSDictionary *> *asked) {
                                           @"ok": @NO,
                                           @"said": refused});
   NSString *turkish = words(@"figmaAnswer");
+  NSTextField *link = (NSTextField *)MVViewNamed(MVSettings.shared.window.contentView, @"figmaLink");
+  double hint = [link.placeholderString sizeWithAttributes:@{NSFontAttributeName: link.font}].width;
+  MVCheck(@"figma: in Turkish the link's hint fits its field, and its label and its button are one word", hint <= NSWidth(link.frame) - 12 && [MVWord(@"Test:") hasPrefix:@"Test"], [NSString stringWithFormat:@"“%@” %.0f of %.0f; %@ %@", link.placeholderString, hint, NSWidth(link.frame), MVWord(@"Test:"), MVWord(@"Test")]);
   MVTestTurkish(NO);
   [MVSettings.shared.window close];
   [MVSettings.shared setValue:nil forKey:@"window"];

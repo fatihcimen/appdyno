@@ -43,7 +43,7 @@ const MVWordRow MVWordTablePerf[] = {
     {"Steady at %@ fps for %@ s", "%2$@ saniyedir %1$@ fps'de sabit"},
     {"Moving at %@ fps", "%@ fps'de hareketli"},
     {"Measure", "Ölçüm"},
-    {"Open an app, then measure it. It restarts.", "Bir uygulama açıp ölçün. Ölçüm uygulamayı yeniden başlatır."},
+    {"Open an app, then measure it. Measuring restarts the app.", "Bir uygulama açıp ölçün. Ölçüm uygulamayı yeniden başlatır."},
     {"Measuring restarts %@, or the app a flow names.", "Ölçüm, %@ uygulamasını ya da flow'da adı geçen uygulamayı yeniden başlatır."},
     {"Results", "Sonuçlar"},
     {"No results yet. A measure gives you a number to compare against.", "Henüz sonuç yok. Ölçüm, karşılaştıracağınız bir sayı verir."},

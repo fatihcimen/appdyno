@@ -5,8 +5,6 @@
 #import "Words.h"
 
 static const double kSymbolSize = 14, kButtonWide = 28;
-// the least the capsule's words keep on a hub's bar, where Capture goes into the overflow before them
-static const double kHubSays = 124;
 
 /// The groups, in the order they stand, each by what it is for: the name a person's own set keeps it by.
 static NSArray<NSString *> *barGroups(void) {
@@ -91,7 +89,6 @@ static NSString *groupLabel(NSString *group) {
     _capsule = [MVCapsule new];
     _capsule.target = target;
     _capsule.action = action;
-    if ([kind isEqual:@"hub"]) _capsule.least = kHubSays;
     _buttons[@"status"] = _capsule;
   }
   return self;

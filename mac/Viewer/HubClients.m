@@ -256,6 +256,8 @@ static NSString *shownName(NSDictionary *row) {
   if ([_preview[@"client"] isEqual:name]) [below addObject:[self previewOf:_preview]];
   if (_told[name]) [below addObject:[self toldOf:_told[name] row:row]];
   if (row[@"why"]) [below addObject:line(MVSentence(row[@"why"]), MVStyleSub)];
+  // each client keeps its own in another hidden folder
+  if ([row[@"state"] isEqual:@"refused"] && row[@"file"]) [below addObject:line(MVFormat(@"Correct %@, and Appdyno can be added here.", @[[row[@"file"] stringByAbbreviatingWithTildeInPath]]), MVStyleSub)];
   if (below.count) {
     NSView *more = MVIndented(MVPlaceColumn(below, 6), kUnderName);
     [parts addObject:more];
