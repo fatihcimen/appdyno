@@ -7,7 +7,7 @@
 #import "Window.h"
 #import "Words.h"
 
-static const double kTall = 600, kLeastTall = 420, kInset = 16, kGap = 8;
+static const double kTall = 440, kLeastTall = 420, kInset = 16, kGap = 8;
 
 /// The panes it holds, in the order their segments stand.
 static const NSInteger kSends[] = {MVPaneLinks, MVPanePush};

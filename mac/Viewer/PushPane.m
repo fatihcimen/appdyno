@@ -176,7 +176,13 @@ static NSTextField *formNote(void) {
     _answer.translatesAutoresizingMaskIntoConstraints = NO;
     [self addSubview:_form];
     [self addSubview:_answer];
+    // the panel is never too short for the form, whose Send stands at its end, and grows for an answer, which a person may
+    // cover again as they make the panel smaller
+    NSLayoutConstraint *answered = [_answer.bottomAnchor constraintLessThanOrEqualToAnchor:self.bottomAnchor];
+    answered.priority = NSLayoutPriorityWindowSizeStayPut + 1;
     [NSLayoutConstraint activateConstraints:@[
+      answered,
+      [_form.bottomAnchor constraintLessThanOrEqualToAnchor:self.bottomAnchor],
       [_form.topAnchor constraintEqualToAnchor:self.topAnchor],
       [_form.leadingAnchor constraintEqualToAnchor:self.leadingAnchor],
       [_form.trailingAnchor constraintEqualToAnchor:self.trailingAnchor],

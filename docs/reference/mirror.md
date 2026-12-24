@@ -244,7 +244,7 @@ In the Apps, Accessibility, Data and Views panes, ⌘C and Edit › Copy copy th
 
 ### The Send panel
 
-A link and a push go to a device from a panel of their own, **Send**, which stands beside the device's window and floats over the app's windows while the app is in front. Its title names the device, and one window has one. **Link** and **Push** at its top choose what it sends. It opens from File, and from More Controls, by **Open Link…** (⇧⌘O) and **Send Push…** (⇧⌘P), in the hub as in a device's own window, and takes the keyboard, its field ready to type in. A click on the device gives the keyboard back, and the panel does not take it again by itself: a click on its buttons takes none, only one in a field. It goes with its device, as the window closes or another device is chosen in the hub, and opens again where a person left it.
+A link and a push go to a device from a panel of their own, **Send**, which stands beside the device's window and floats over the app's windows while the app is in front. Its title names the device, and one window has one. **Link** and **Push** at its top choose what it sends. It opens from File, and from More Controls, by **Open Link…** (⇧⌘O) and **Send Push…** (⇧⌘P), in the hub as in a device's own window, and takes the keyboard, its field ready to type in. A click on the device gives the keyboard back, and the panel does not take it again by itself: a click on its buttons takes none, only one in a field. It goes with its device, as the window closes or another device is chosen in the hub, and opens again where a person left it. It is never made shorter than Push's form, and grows for an answer. The field a person types in has the system's focus colour at its edge, here and on the hub's pages.
 
 #### Link
 

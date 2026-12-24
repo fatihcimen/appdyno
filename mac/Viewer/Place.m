@@ -5,7 +5,7 @@
 #import "Words.h"
 
 static const double kPageWide = 660, kMargin = 28, kCardRound = 16, kCardInset = 14;
-static const double kCopiedSeconds = 1.5, kPlateAlpha = 0.07, kPlateEdge = 0.16, kPlateRound = 9, kPlateHigh = 30, kPlateInset = 10;
+static const double kCopiedSeconds = 1.5, kPlateHigh = 30, kPlateInset = 10;
 static NSString *gFrontApp, *gFrontAppId;
 
 void MVNoteFrontApp(NSString *name, NSString *appId) {
@@ -280,33 +280,10 @@ NSView *MVPlaceRow(NSView *words, NSArray<NSView *> *ends) {
   return row;
 }
 
-@interface MVPlateView : NSView
-@end
-
-@implementation MVPlateView
-- (BOOL)wantsUpdateLayer {
-  return YES;
-}
-
-- (void)updateLayer {
-  self.layer.backgroundColor = MVRule(kPlateAlpha).CGColor;
-  self.layer.borderColor = MVRule(kPlateEdge).CGColor;
-}
-@end
-
-static NSView *fieldPlate(void) {
-  NSView *plate = [MVPlateView new];
-  plate.wantsLayer = YES;
-  plate.layer.cornerRadius = kPlateRound;
-  plate.layer.cornerCurve = kCACornerCurveContinuous;
-  plate.layer.borderWidth = 1;
-  return plate;
-}
-
 NSView *MVEditorPlate(NSScrollView *scroll) {
   scroll.drawsBackground = NO;
   scroll.borderType = NSNoBorder;
-  return insetContent(fieldPlate(), scroll, 1, 1);
+  return insetContent(MVPlate(), scroll, 1, 1);
 }
 
 NSView *MVFieldPlate(NSTextField *field, NSView *_Nullable end) {
@@ -316,7 +293,7 @@ NSView *MVFieldPlate(NSTextField *field, NSView *_Nullable end) {
   field.focusRingType = NSFocusRingTypeNone;
   field.textColor = MVInkColor();
   if (field.placeholderString) field.placeholderAttributedString = [[NSAttributedString alloc] initWithString:field.placeholderString attributes:@{NSForegroundColorAttributeName: MVQuietColor(), NSFontAttributeName: field.font}];
-  NSView *plate = fieldPlate();
+  NSView *plate = MVPlate();
   field.translatesAutoresizingMaskIntoConstraints = NO;
   [plate addSubview:field];
   [NSLayoutConstraint activateConstraints:@[

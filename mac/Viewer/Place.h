@@ -141,6 +141,8 @@ NSView *MVNote(NSView *content);
 NSView *MVPlaceRow(NSView *words, NSArray<NSView *> *ends);
 /// A line between the rows of a card.
 NSView *MVSeparator(void);
+/// What a field or an editor stands on. While a person types in it, its edge has the colour the system's own fields wear.
+NSView *MVPlate(void);
 /// A field on a card, on a plate of the palette's: the system's bezel is a black slab on a dark card.
 NSView *MVFieldPlate(NSTextField *field, NSView *_Nullable end);
 /// A scrolling editor with the same fill and outline as a single-line field.

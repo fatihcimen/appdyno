@@ -191,7 +191,7 @@ const MVWordRow MVWordTable[] = {
     {"Links", "Bağlantılar"},
     {"Open Link…", "Bağlantı Aç…"},
     {"Link to open", "Açılacak bağlantı"},
-    {"Any app, or one app's id", "Herhangi bir uygulama ya da bir uygulamanın kimliği"},
+    {"Any app, or one app's id", "Herhangi biri ya da kimliği"},
     {"App to open it in", "Açılacağı uygulama"},
     {"Start the app fresh for it", "Uygulamayı onun için baştan başlat"},
     {"https://… or yourapp://…", "https://… ya da uygulamanız://…"},

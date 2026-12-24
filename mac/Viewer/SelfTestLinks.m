@@ -1,6 +1,7 @@
 // The Links pane, in the Send panel of a window kept behind: how a person reaches it, what Return sends, and what an answer shows.
 #import "Place.h"
 #import "SelfTest.h"
+#import "SelfTestSend.h"
 #import "SendPanel.h"
 #import "WindowParts.h"
 #import "Words.h"
@@ -210,4 +211,5 @@ void MVCheckLinks(void) {
   MVCheck(@"links: and says it is opening", [pane.answer.said containsString:@"appdyno-fixture://open/form"], pane.answer.said);
   checkAnswers(pane, sent);
   checkAppMenu(pane, sent);
+  MVCheckSend();
 }

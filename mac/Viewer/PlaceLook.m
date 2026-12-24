@@ -6,6 +6,7 @@
 static const double kWordsHold = 4.5, kSymbolHolds = 3, kDarkenBy = 0.95, kPressedBy = 0.14, kDisabledAlpha = 0.66;
 static const double kButtonHigh = 28, kButtonWide = 14, kSoftAlpha = 0.14, kWordsLift = 0.5, kDarkSoftAlpha = 0.34, kDarkWordsLift = 0.85, kPlainAlpha = 0.09, kRimAlpha = 0.28, kOutlineAlpha = 0.6;
 static const double kTileRound = 0.28, kTileLift = 0.14, kWashRound = 12;
+static const double kPlateAlpha = 0.07, kPlateEdge = 0.16, kPlateRound = 9, kFocusEdge = 2;
 static const double kChipHigh = 22, kChipWide = 9, kChipAlpha = 0.14;
 static const double kHeadTile = 44, kHeadGap = 14;
 static const double kSlideSeconds = 0.2, kFadeSeconds = 0.2;
@@ -200,6 +201,77 @@ NSView *MVSeparator(void) {
   line.wantsLayer = YES;
   [line.heightAnchor constraintEqualToConstant:1].active = YES;
   return line;
+}
+
+@interface MVPlateView : NSView
+/// What it holds has the keyboard, in the window that has it.
+@property(nonatomic) BOOL typing;
+@end
+
+static void *kResponderSeen = &kResponderSeen;
+
+@implementation MVPlateView {
+  NSWindow *_watched;
+}
+
+- (BOOL)wantsUpdateLayer {
+  return YES;
+}
+
+- (void)updateLayer {
+  self.layer.backgroundColor = MVRule(kPlateAlpha).CGColor;
+  self.layer.borderColor = (_typing ? NSColor.keyboardFocusIndicatorColor : MVRule(kPlateEdge)).CGColor;
+  self.layer.borderWidth = _typing ? kFocusEdge : 1;
+}
+
+- (void)setTyping:(BOOL)typing {
+  if (typing == _typing) return;
+  _typing = typing;
+  self.needsDisplay = YES;
+}
+
+- (void)viewDidMoveToWindow {
+  [super viewDidMoveToWindow];
+  [self watch:self.window];
+}
+
+- (void)dealloc {
+  [self watch:nil];
+}
+
+- (void)watch:(nullable NSWindow *)window {
+  if (window == _watched) return;
+  NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
+  if (_watched) {
+    [_watched removeObserver:self forKeyPath:@"firstResponder" context:kResponderSeen];
+    [center removeObserver:self];
+  }
+  _watched = window;
+  if (!window) return;
+  [window addObserver:self forKeyPath:@"firstResponder" options:0 context:kResponderSeen];
+  for (NSNotificationName name in @[NSWindowDidBecomeKeyNotification, NSWindowDidResignKeyNotification]) [center addObserver:self selector:@selector(look) name:name object:window];
+  [self look];
+}
+
+- (void)observeValueForKeyPath:(nullable NSString *)path ofObject:(nullable id)object change:(nullable NSDictionary *)change context:(nullable void *)context {
+  if (context == kResponderSeen) return [self look];
+  [super observeValueForKeyPath:path ofObject:object change:change context:context];
+}
+
+/// A field's editor stands in the field while it types, so one look serves a field and an editor. A button on the plate has
+/// a ring of its own, and words that are only read have none.
+- (void)look {
+  NSResponder *has = _watched.isKeyWindow ? _watched.firstResponder : nil;
+  self.typing = [has isKindOfClass:NSText.class] && ((NSText *)has).editable && [(NSText *)has isDescendantOf:self];
+}
+@end
+
+NSView *MVPlate(void) {
+  NSView *plate = [MVPlateView new];
+  plate.wantsLayer = YES;
+  plate.layer.cornerRadius = kPlateRound;
+  plate.layer.cornerCurve = kCACornerCurveContinuous;
+  return plate;
 }
 
 @interface MVChipView : NSView
