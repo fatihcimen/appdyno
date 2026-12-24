@@ -81,7 +81,7 @@ const MVWordRow MVWordTableMenus[] = {
     {"Save Screenshot, ⌘S, saves the device's screen to this folder.", "Ekran Görüntüsünü Kaydet (⌘S), cihazın ekranını bu klasöre kaydeder."},
     {"Text size:", "Metin boyutu:"},
     {"Large", "Büyük"},
-    {"For Logs, Network and Data, which macOS gives no text size of its own. Their rows grow with it, and long lines wrap to the pane.", "macOS'un kendi metin boyutu vermediği Loglar, Ağ ve Veri için. Satırları onunla büyür, uzun satırlar bölmeye sığacak biçimde alta geçer."},
+    {"For Logs, Network and Data, which macOS gives no text size of its own. Their rows grow with it, and long lines wrap to the pane.", "macOS'un kendi metin boyutu vermediği Loglar, Ağ ve Veri için. Satırları onunla büyür, uzun satırlar panele sığacak biçimde alta geçer."},
     {"10:42:07.318  Info  Loaded 24 items in 180 ms", "10:42:07.318  Bilgi  24 öğe 180 ms'de yüklendi"},
     {"Token:", "Token:"},
     {"Paste a personal access token", "Kişisel erişim token'ı yapıştırın"},

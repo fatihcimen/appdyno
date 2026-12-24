@@ -152,7 +152,7 @@ const MVWordRow MVWordTableDevice[] = {
     {"Restoring what changed", "Değişenler geri yükleniyor"},
     {"Restoring what changed, %@ of %@", "Değişenler geri yükleniyor, %1$@ / %2$@"},
     {"Later launches of %@ go without in-app capture: it stays in an app until the app next starts", "%@ uygulamasının sonraki açılışları uygulama içi yakalama olmadan olur: yakalama, uygulama bir sonraki açılışına dek içinde kalır"},
-    {"Kept in-app capture in %@ while its network capture runs: Stop in the Network pane ends it", "Ağ yakalaması sürdükçe %@ içinde uygulama içi yakalama tutuldu: Ağ bölmesindeki Durdur onu bitirir"},
+    {"Kept in-app capture in %@ while its network capture runs: Stop in the Network pane ends it", "Ağ yakalaması sürdükçe %@ içinde uygulama içi yakalama tutuldu: Ağ panelindeki Durdur onu bitirir"},
     {"Give a latitude and a longitude, such as 41.0082, 28.9784", "41.0082, 28.9784 gibi bir enlem ve boylam verin"},
     // why a device cannot change a condition, in a person's words: the hub's PERSON_REASONS, and its own for a phone
     {"On a phone, this could cut its connection to this Mac. Change it on the phone.", "Bir telefonda bu, telefonun bu Mac'e bağlantısını kesebilir. Telefonun kendisinde değiştirin."},
