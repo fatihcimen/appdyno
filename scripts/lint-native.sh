@@ -101,14 +101,14 @@ queued() { # xcrun's words for one file's pass
   queue+=("$*")
 }
 running=()
-slot() { # waits for one of the $parallel to be free
-  local p alive
+slot() { # waits for one of the $parallel to be free, looking often at first: a small file's pass is soon done
+  local p alive naps=0
   while :; do
     alive=()
     for p in ${running[@]+"${running[@]}"}; do kill -0 "$p" 2>/dev/null && alive+=("$p"); done
     running=(${alive[@]+"${alive[@]}"})
     [ ${#running[@]} -lt $parallel ] && return
-    sleep 0.05
+    if ((naps++ < 5)); then sleep 0.01; else sleep 0.05; fi
   done
 }
 # one file's pass, in the background: what it said into $said/<n>, and pass or fail into $said/<n>.verdict. One that

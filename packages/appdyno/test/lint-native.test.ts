@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import {
   appendFileSync,
   chmodSync,
+  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -103,6 +104,18 @@ const linted = (dir: string, env: Record<string, string> = {}) => {
   };
 };
 
+let clean: { dir: string; all: number } | undefined;
+/** A copy of a tree each file of which passed clean, linted once for the cases that begin there, and its passes. */
+const passedClean = () => {
+  if (!clean) {
+    const dir = tree();
+    clean = { dir, all: linted(dir).calls.length };
+  }
+  const dir = mkdtempSync(join(tmpdir(), 'appdyno-lint-'));
+  cpSync(clean.dir, dir, { recursive: true });
+  return { dir, all: clean.all };
+};
+
 const WARNINGS = must(/\nwarnings=\(([^)]*)\)/.exec(SCRIPT)?.[1], 'the warnings')
   .trim()
   .split(/\s+/);
@@ -181,27 +194,31 @@ describe('lint-native', () => {
     expect([...r.calls].sort()).toEqual([...new Set(EXPECTED)].sort());
   });
 
-  it('skips a file it passed clean before, and runs again all a header, its flags, clang or the SDK could change', () => {
-    const dir = tree();
-    const all = linted(dir).calls.length;
+  it('skips a file it passed clean before, and runs again the one that changed', () => {
+    const { dir } = passedClean();
     const again = linted(dir);
     expect(again.calls).toEqual([]);
     expect(again.out).toContain('ok   viewer (');
     expect(again.out).toMatch(/^ok {3}viewer-test \(\d+s, 7 of 7 unchanged\)$/m);
     expect(again.status).toBe(0);
-    // the file changed, alone
     writeFileSync(join(dir, 'mac/Viewer/Beta.m'), '// changed\n');
     expect(linted(dir).calls.map((c) => c.includes('mac/Viewer/Beta.m'))).toEqual([
       true,
       true,
       true,
     ]);
-    // a header any file may include, of the viewer's or the helpers'
+  });
+
+  it("runs all again for a header any file may include, of the viewer's or the helpers'", () => {
+    const { dir, all } = passedClean();
     for (const header of ['mac/Viewer/Viewer.h', 'ios/SimHelper/SimAXOver.h']) {
       writeFileSync(join(dir, header), '// changed\n');
       expect(linted(dir).calls, header).toHaveLength(all);
     }
-    // another clang, another SDK, the same SDK's version of another build, and the script with another flag
+  });
+
+  it("runs all again for another clang, SDK or build of it, and for the script's own flags", () => {
+    const { dir, all } = passedClean();
     expect(linted(dir, { CLANG: '2' }).calls).toHaveLength(all);
     expect(linted(dir, { CLANG: '2', SDK: '/sdk2' }).calls).toHaveLength(all);
     expect(linted(dir, { CLANG: '2', SDK: '/sdk2', BUILD: '27C2' }).calls).toHaveLength(all);
