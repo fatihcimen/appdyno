@@ -1,18 +1,36 @@
-// What a release's long runs are held to: the soak and one MCP server's run beside it. No file and no tool is read here.
+// What a release's long runs are held to: the soak and one MCP server's run beside it, made by its sweep or by a night
+// before it, on the same device and of the same product. No file and no tool is read here.
+import { AFTER_RUN } from './release-evidence-commits.mjs';
 
 /**
  * @typedef {import('./release-evidence-rules.mjs').Facts} Facts
  * @typedef {import('./release-evidence-rules.mjs').Mcp} Mcp
+ * @typedef {import('./release-evidence-rules.mjs').Night} Night
  * @typedef {import('./release-evidence-rules.mjs').Run} Run
  * @typedef {import('./release-evidence-rules.mjs').Soak} Soak
  * @typedef {import('./release-evidence-rules.mjs').SoakFile} SoakFile
  * @typedef {import('./release-evidence-rules.mjs').Step} Step
+ */
+/**
+ * What says whether a night's commit holds the product of the one at hand. `product` is the hash of that commit's
+ * product files as the night recorded it.
+ * @typedef {(commit: string, product: string) => boolean} SameProduct
  */
 
 const SOAK_MINUTES = 30;
 const SOAK_RATE = 99;
 /** The minutes of one MCP server's long run that the soak's step makes beside the soak, with no fault put in. */
 const MCP_MINUTES = 20;
+/** How old a night's soak may be when a tag is checked. */
+export const NIGHT_DAYS = 2;
+/**
+ * What may differ between the commit a night soaked and a release's, beside what may change after a run: the tests, but
+ * the soak's own, and GitHub's files. Nothing of them ships, and the soak runs none. All else is the product, a file
+ * the soak does not read among it: a file wrongly taken for the product costs an hour, one wrongly left out a release.
+ */
+export const NOT_PRODUCT = new RegExp(
+  `${AFTER_RUN.source}|^\\.github/|^packages/[^/]+/test/|^device-tests/(?!soak(-mcp)?\\.test\\.ts$)[^/]+\\.test\\.ts$`,
+);
 /** The soak's own steps, which a rerun of the soak runs again with it. */
 export const SOAK_STEPS = ['soak-fixture', 'soak'];
 
@@ -106,5 +124,65 @@ export const longProblems = (steps, k, m) => [...soakProblems(steps, k), ...mcpP
  * sweep whose device was read as `unknown` is no sweep of the device a rerun reads, and stays so: a looser match would
  * let a rerun stand for another device's sweep.
  */
-export const sameAs = (/** @type {Facts} */ f) => (/** @type {Run} */ r) =>
+export const sameAs = (/** @type {Facts} */ f) => (/** @type {Facts} */ r) =>
   r.kind === f.kind && r.device === f.device && r.os === f.os;
+
+/**
+ * The last night's soak of a device and a product, passed or not: a red one is not looked past for the green one before
+ * it. One whose device was not read is of no device.
+ * @param {Night[]} nights
+ * @param {Facts} facts
+ * @param {string | undefined} product
+ */
+export const lastNight = (nights, facts, product) =>
+  nights
+    .filter((n) => n.os !== 'unknown' && sameAs(facts)(n) && n.product === product)
+    .sort((a, b) => Date.parse(a.at) - Date.parse(b.at))
+    .at(-1);
+
+/**
+ * What a night's soak lacks to stand in a sweep of this device.
+ * @param {Night} n
+ * @param {Facts} facts
+ * @param {number} now
+ * @param {SameProduct} same
+ */
+export function nightProblems(n, facts, now, same) {
+  const what = "the night's soak";
+  const out = [];
+  if (!sameAs(facts)(n)) out.push(`${what} is of another device: ${n.device}`);
+  if (!same(n.commit, n.product)) out.push(`${what} is of other product files`);
+  if (!n.clean) out.push(`${what} ran on a tree with a change not committed`);
+  if (!((now - Date.parse(n.at)) / 86_400_000 <= NIGHT_DAYS))
+    out.push(`${what} ran ${n.at.slice(0, 10)}, over ${NIGHT_DAYS} days ago`);
+  return [...out, ...longProblems(n.steps, n.soak, n.mcp)];
+}
+
+/** Whether a sweep ran a soak of its own, passed or not: it is held to that one, and to no night's. */
+export const soaked = (/** @type {Run} */ r) =>
+  r.soak !== undefined || r.steps.some((s) => SOAK_STEPS.includes(s.step));
+
+/**
+ * What a sweep's long runs lack: its own, or those of the night it names in their place.
+ * @param {Run} r
+ * @param {number} now
+ * @param {SameProduct} same
+ */
+export const longOf = (r, now, same) =>
+  r.night && !soaked(r)
+    ? nightProblems(r.night, r, now, same)
+    : longProblems(r.steps, r.soak, r.mcp);
+
+/**
+ * What a later night of the same device and product failed on, where a run rests on the night before it: the green one
+ * says no more of that product. A rerun of the soak after it does.
+ * @param {Run} r
+ * @param {Night | undefined} last
+ */
+export function redSince(r, last) {
+  if (!r.night || soaked(r) || !last) return [];
+  const passed = [r.night, ...(r.reruns ?? []).filter((x) => x.of === 'soak')];
+  if (!(Date.parse(last.at) > Math.max(...passed.map((x) => Date.parse(x.at))))) return [];
+  const [why] = longProblems(last.steps, last.soak, last.mcp);
+  return why ? [`a later night's soak, of ${last.at}, did not pass: ${why}`] : [];
+}

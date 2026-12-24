@@ -132,7 +132,8 @@ release_env() { # variable, id
     echo "unset ${caller}: a release's sweep runs as ci.sh sets it" >&2
     return 2
   fi
-  [[ $1 == APPDYNO_IOS_UDID ]] || return 0
+  # a night's soak runs no hub-switch
+  [[ $1 == APPDYNO_IOS_UDID ]] && ((! soaking)) || return 0
   local second=${APPDYNO_IOS_UDID_2:-}
   if [[ -z $second || $second == $2 ]]; then
     echo "hub-switch goes between two simulators: name another than $2 in APPDYNO_IOS_UDID_2" >&2
@@ -154,7 +155,8 @@ preflight() { # variable, id, this run's pid
     echo "$free GB free where $HOME is, under $MIN_FREE_GB: a sweep's traces in ~/Library/Caches/appdyno take GBs" >&2
     return 2
   fi
-  clicks_refused sweep && return 2
+  # a night's soak opens no window
+  ((! soaking)) && clicks_refused sweep && return 2
   device_ready $1 $2 || return 2
   if ! quiet_host $QUIET_WAIT 'the sweep'; then
     echo "the host stayed busy for $QUIET_WAIT s, at a load of $(host_load): a sweep's measures read low on it" >&2
@@ -222,11 +224,11 @@ before_sweep() { # variable, id
   esac
 }
 
-# a release's sweep of a commit whose checks before the devices failed is evidence no release takes: it stops there,
-# before hours of device suites, rather than at the release's check. It reads ci.sh's evidence and failed, and sets its
-# stopped
+# a release's sweep of a commit whose checks before the devices failed is evidence no release takes, and a night's soak
+# of one as little: it stops there, before hours of device suites, rather than at the release's check. It reads ci.sh's
+# evidence, soaking and failed, and sets its stopped
 gates_failed() {
-  ((evidence && failed)) || return 1
+  (((evidence || soaking) && failed)) || return 1
   stopped="a step before the devices failed"
   echo "$stopped, and a release's sweep stops here, before its device suites: it goes on from a commit whose checks passed, in its own run or in a plain scripts/ci.sh" >&2
 }
@@ -247,9 +249,10 @@ keep_record() {
   echo "run: .ci/runs/$stamp.json"
 }
 
-# a release's soak, on the fixture put back as the suites build it: an iPhone has none, and a rerun of another suite none
+# a release's soak or a night's, on the fixture put back as the suites build it: an iPhone has none, a rerun of another
+# suite none, and a sweep that a night's soak stands in none
 release_soak() {
-  ((evidence)) && [[ $variable != APPDYNO_IPHONE_UDID ]] && [[ -z $rerun || $rerun == soak ]] || return 0
+  ((evidence || soaking)) && [[ $variable != APPDYNO_IPHONE_UDID && -z $night ]] && [[ -z $rerun || $rerun == soak ]] || return 0
   # half an hour held to a rate starts on a quiet Mac, as a measure does
   waited soak
   case $variable in
@@ -309,7 +312,7 @@ verdict() {
 
 # the tests that hold every file to the repository's rules, and ci.sh and its parts to what they do
 QUICK_RULES=(
-  packages/appdyno/test/{structure,function-size,words,mac-words,docs,platforms,device-suites,ci-run,lint-native}.test.ts
+  packages/appdyno/test/{structure,function-size,words,mac-words,docs,platforms,device-suites,ci-run,ci-soak,lint-native}.test.ts
   packages/core/test/host.test.ts
 )
 # what a commit is checked by before it is made, in minutes: the format, the lint and the types as the full run checks

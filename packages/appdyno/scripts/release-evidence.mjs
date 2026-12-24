@@ -14,6 +14,10 @@
 //     check would refuse of it, which is kept all the same
 //   node packages/appdyno/scripts/release-evidence.mjs rerun <suite> <id> <commit> [<run.json> [<gate.json>]]
 //     exit 2 where that suite, or `soak`, may not be run again; with a run, its result beside the sweep's own
+//   node packages/appdyno/scripts/release-evidence.mjs soaked <serial> <commit> <stamp> [.ci/runs/<stamp>.json]
+//     a night's soak of that commit, kept for a release's sweep to take: as it begins, and with the record as it ended
+//   node packages/appdyno/scripts/release-evidence.mjs night <serial> <commit>
+//     when the night's soak ran that a sweep of that commit takes in place of its own, exit 1 with none
 //   node packages/appdyno/scripts/release-evidence.mjs regate
 //     the gates HEAD passed in a run of their own, in place of each run's
 //   node packages/appdyno/scripts/release-evidence.mjs check [<version>]              exit 1 with what a tag of this commit lacks
@@ -31,6 +35,7 @@ import { suitesOf } from '../../../scripts/device-suites.mjs';
 import { drifted } from './release-evidence-commits.mjs';
 import { factsOf, read, repo } from './release-evidence-facts.mjs';
 import { contentOf, git, sinceTo } from './release-evidence-git.mjs';
+import { keepNight, nightFor, nightHere, productOf } from './release-evidence-nights.mjs';
 import { page } from './release-evidence-page.mjs';
 import {
   FOLDER,
@@ -44,6 +49,7 @@ import {
   runProblems,
   withRerun,
 } from './release-evidence-rules.mjs';
+import { longOf, redSince, soaked } from './release-evidence-soak.mjs';
 
 export { AFTER_RUN } from './release-evidence-commits.mjs';
 export { factsOf } from './release-evidence-facts.mjs';
@@ -64,6 +70,7 @@ export {
 /**
  * @typedef {import('./release-evidence-rules.mjs').Evidence} Evidence
  * @typedef {import('./release-evidence-rules.mjs').Report} Report
+ * @typedef {import('./release-evidence-rules.mjs').Run} Run
  * @typedef {import('./release-evidence-rules.mjs').RunRecord} RunRecord
  * @typedef {import('./release-evidence-rules.mjs').SoakFile} SoakFile
  */
@@ -150,6 +157,9 @@ const gateHeld = (/** @type {RunRecord} */ record) => {
 const gateIn = (gateFile) =>
   gateFile ? gateHeld(/** @type {RunRecord} */ (read(gateFile))) : undefined;
 
+/** How long after a sweep began its tag may still be checked: a night too old by then would cost the sweep its soak. */
+const SWEEP_AHEAD = 12 * 3_600_000;
+
 /**
  * This run's sweep and soak, into this version's evidence, with the run whose gates it took where it ran none, and what
  * the check of a tag will refuse of it, said now: it is kept all the same, for a rerun to mend.
@@ -164,7 +174,10 @@ function add(recordFile, serial, commit, gateFile) {
     return 2;
   }
   const gate = gateIn(gateFile);
-  const run = { ...ranOn(recordFile, serial), ...treeOf(commit), ...(gate && { gate }) };
+  const ran = ranOn(recordFile, serial);
+  // a sweep that left its soak to the night's names it, asked for again now: a later one may have been red
+  const night = soaked(ran) ? undefined : nightFor(ran, commit, Date.now());
+  const run = { ...ran, ...treeOf(commit), ...(night && { night }), ...(gate && { gate }) };
   const version = versionHere();
   const was = evidenceOf(version);
   const since = sinceTo(commit);
@@ -176,7 +189,7 @@ function add(recordFile, serial, commit, gateFile) {
     );
   written(e);
   console.log(`${FOLDER}/${version}.json: ${run.device}, ${String(run.suites.length)} suites`);
-  const said = runProblems(run, since, Date.now(), expectedOf(run.kind));
+  const said = runProblems(run, since, Date.now(), expectedOf(run.kind), productOf(commit));
   for (const line of said) console.error(`release evidence: ${run.device}: ${line}`);
   return said.length ? 1 : 0;
 }
@@ -198,7 +211,11 @@ function rerun(of, serial, commit, recordFile, gateFile) {
   const e = evidenceOf(version);
   const run = recordFile ? ranOn(recordFile, serial) : undefined;
   const facts = run ?? factsOf(serial);
-  const refusal = rerunRefusal(e, version, commit, facts, of, sinceTo(commit));
+  const long = (/** @type {Run} */ r) => [
+    ...longOf(r, Date.now(), productOf(commit)),
+    ...redSince(r, nightHere(r, commit)),
+  ];
+  const refusal = rerunRefusal(e, version, commit, facts, of, sinceTo(commit), long);
   if (!e || refusal) {
     console.error(`release evidence: ${String(refusal)}`);
     return 2;
@@ -241,12 +258,17 @@ function regate() {
  */
 function check(version) {
   const e = evidenceOf(version);
+  const head = git('rev-parse', 'HEAD');
   const p = problems(e, {
     version,
     now: Date.now(),
-    since: sinceTo(git('rev-parse', 'HEAD')),
+    since: sinceTo(head),
     expected: Object.fromEntries(NEEDED.map((kind) => [kind, expectedOf(kind)])),
+    same: productOf(head),
   });
+  // said on the Mac that keeps the nights: GitHub has none of them
+  for (const r of e?.runs ?? [])
+    p.push(...redSince(r, nightHere(r, head)).map((line) => `${r.device}: ${line}`));
   if (e) {
     const text = page(e);
     console.log(text);
@@ -277,6 +299,16 @@ function main([command, ...args]) {
     if (record) console.log(`${RUNS}/${record.stamp}.json`);
     return record ? 0 : 1;
   }
+  if (command === 'soaked' && (args.length === 3 || args.length === 4)) {
+    const clean = d !== undefined && /** @type {RunRecord} */ (read(d)).clean === true;
+    console.log(`the night's soak: ${keepNight(a, b, c, d ? ranOn(d, a) : undefined, clean)}`);
+    return 0;
+  }
+  if (command === 'night' && args.length === 2) {
+    const night = nightFor(factsOf(a), b, Date.now() + SWEEP_AHEAD);
+    if (night) console.log(night.at);
+    return night ? 0 : 1;
+  }
   if (command === 'facts' && args.length === 1) {
     console.log(JSON.stringify(factsOf(a)));
     return 0;
@@ -291,7 +323,7 @@ function main([command, ...args]) {
     return 0;
   }
   console.error(
-    'usage: release-evidence.mjs ready | gate <commit> | facts <id> | add <run.json> <id> <commit> [<gate.json>] | rerun <suite> <id> <commit> [<run.json> [<gate.json>]] | regate | check [<version>] | show [<version>]',
+    'usage: release-evidence.mjs ready | gate <commit> | facts <id> | add <run.json> <id> <commit> [<gate.json>] | rerun <suite> <id> <commit> [<run.json> [<gate.json>]] | soaked <id> <commit> <stamp> [<run.json>] | night <id> <commit> | regate | check [<version>] | show [<version>]',
   );
   return 2;
 }

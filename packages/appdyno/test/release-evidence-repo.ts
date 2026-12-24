@@ -119,7 +119,7 @@ export function repoOf(o: { git?: string; adb?: string } = {}) {
     return git('rev-parse', 'HEAD');
   };
   for (const f of [
-    ...['', '-commits', '-facts', '-git', '-page', '-rules', '-soak'].map(
+    ...['', '-commits', '-facts', '-git', '-nights', '-page', '-rules', '-soak'].map(
       (m) => `packages/appdyno/scripts/release-evidence${m}.mjs`,
     ),
     'scripts/device-suites.mjs',
@@ -129,7 +129,7 @@ export function repoOf(o: { git?: string; adb?: string } = {}) {
   write('packages/appdyno/src/main.ts', 'export {};\n');
   write('device-tests/ios.test.ts', '// APPDYNO_IOS_UDID\n');
   write('device-tests/android.test.ts', '// APPDYNO_ANDROID_SERIAL\n');
-  write('.gitignore', '.ci/\n.tools/\n');
+  write('.gitignore', '.ci/\n.tools/\n.appdyno-ci/\n');
   tool('.tools/sdk/platform-tools/adb', o.adb ?? 'exit 1');
   tool('.tools/xcodebuild', 'echo "Xcode 27.2"; echo "Build version 18C52"');
   tool('.tools/sw_vers', 'echo 27.1');
@@ -139,6 +139,7 @@ export function repoOf(o: { git?: string; adb?: string } = {}) {
   const first = commit('the code');
   return {
     dir,
+    env,
     first,
     write,
     git,

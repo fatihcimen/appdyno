@@ -286,9 +286,9 @@ describe('ci.sh', () => {
 
   it('runs the steps before the devices once a commit, and none of them for a suite run again alone', () => {
     const text = readFileSync(ci, 'utf8');
-    // the run that passed them is asked for under --release-evidence alone, where the tree is as committed
+    // the run that passed them is asked for by a release's sweep and a night's soak alone, where the tree is as committed
     expect(text).toMatch(
-      /\nif \(\(evidence\)\); then\n[^]*?\n {2}gate_run=\$\(mise exec -- node \S+release-evidence\.mjs gate \$head\)\nfi\n/,
+      /\nif \(\(evidence \|\| soaking\)\); then\n[^]*?mjs ready \|\| exit 2\n[^]*?\n {2}gate_run=\$\(mise exec -- node \S+release-evidence\.mjs gate \$head\)\n/,
     );
     expect(text).toContain(
       '\nif [[ -z $smoke && -z $rerun && -z $gate_run ]]; then\n  step install ',
