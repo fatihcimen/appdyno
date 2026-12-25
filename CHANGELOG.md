@@ -80,6 +80,9 @@
 
 ### Fixed
 
+- A WebSocket or a stream still open is followed on its card in the Network window: it says "Open for 6.1 s" as the list does, its **Messages** tab counts what came since, and **All** and a group count it once. The card stayed at "In flight for 0.3 s" with the messages of that moment, and **All** said 2 over one request.
+- Messages can be sought on a request's card after the capture has ended, among those the card had. With the words cleared, the list stayed at what they had found.
+- An agent that stops a capture no longer leaves "the capture's folder is gone", with a path, in the window that was reading it. The pane says that the capture has ended.
 - **Appdyno Help** (⌘?) is in the menu bar of a device's own window too, and opens the page on that window. The key did nothing there.
 - A click that copies or asserts an element waits for the screen a person sees: one made as the pane opened answered "Nothing is named there", or from the screen read when the pane was last open.
 - Words cleared from the Network window's search just before a capture ended no longer leave its spinner turning.
