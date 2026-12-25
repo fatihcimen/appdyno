@@ -52,6 +52,16 @@ static void checkCounts(MVWindow *window, MVNetworkPane *pane) {
   MVCheck(@"group: a host's row counts the whole capture's of it where the parent counted them, and what is listed where a person narrowed the list", [whole isEqual:[NSString stringWithFormat:@"%@ ; %@", a, b]] && [narrowed isEqual:listed], [NSString stringWithFormat:@"%@ | %@", whole, narrowed]);
   NSString *wantSays = [NSString stringWithFormat:@"a.test, %@, %@", MVFormat(@"%@ requests", @[@"30"]), MVFormat(@"%@ failed", @[@"5"])];
   MVCheck(@"group: a screen reader hears a host's row in words, and is offered nothing to do to it", [says isEqual:wantSays] && !offered.count, says);
+  // the parent counts what ended: what is under way stands under the row too, and is counted here
+  NSMutableDictionary *open = [asked(5, @"b.test", 200) mutableCopy];
+  open[@"inFlight"] = @YES;
+  told[@"entries"] = [told[@"entries"] arrayByAddingObject:open];
+  [pane show:told];
+  NSString *under = heads(list);
+  [pane choose:@"networkByEndpoint"];
+  NSString *calls = heads(list);
+  [pane choose:@"networkByHost"];
+  MVCheck(@"group: a request under way is counted with those of its host or its endpoint that ended", [under hasSuffix:MVFormat(@"%@ requests", @[@"11"])] && [calls containsString:MVFormat(@"%@ requests", @[@"2"])], [NSString stringWithFormat:@"%@ | %@", under, calls]);
   // one request of a host is a request
   [pane show:MVNetworkProbing(@[asked(1, @"a.test", 200)])];
   MVCheck(@"group: one request is said as one", [heads(list) isEqual:[NSString stringWithFormat:@"a.test||%@", MVFormat(@"%@ request", @[@"1"])]], heads(list));
