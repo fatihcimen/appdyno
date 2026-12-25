@@ -12,7 +12,7 @@
 static const double kRowHigh = 17, kIndent = 14, kInset = 14, kCornerRoom = 232;
 
 /// Whether a value holds every word, in its key or its text, in any case and with or without the marks on a letter.
-static BOOL holds(MVJsonNode *node, NSArray<NSString *> *words) {
+static BOOL holds(id<MVJsonNode> node, NSArray<NSString *> *words) {
   NSString *all = MVFolded([NSString stringWithFormat:@"%@ %@", node.key, node.text]);
   for (NSString *word in words)
     if (word.length && ![all containsString:word]) return NO;
@@ -20,17 +20,17 @@ static BOOL holds(MVJsonNode *node, NSArray<NSString *> *words) {
 }
 
 /// How many values under `node` hold the words; each that does is kept with what is above it and what it holds.
-static NSUInteger seek(MVJsonNode *node, NSArray<NSString *> *words, NSMutableSet *kept, BOOL within) {
+static NSUInteger seek(id<MVJsonNode> node, NSArray<NSString *> *words, NSMutableSet *kept, BOOL within) {
   BOOL hit = holds(node, words);
   NSUInteger found = hit;
-  for (MVJsonNode *child in node.children) found += seek(child, words, kept, within || hit);
+  for (id<MVJsonNode> child in node.children) found += seek(child, words, kept, within || hit);
   if (found || within) [kept addObject:node];
   return found;
 }
 
-static NSUInteger counted(MVJsonNode *node) {
+static NSUInteger counted(id<MVJsonNode> node) {
   NSUInteger all = 1;
-  for (MVJsonNode *child in node.children) all += counted(child);
+  for (id<MVJsonNode> child in node.children) all += counted(child);
   return all;
 }
 
@@ -54,10 +54,10 @@ NSArray<NSMenuItem *> *MVJsonTreeItems(id _Nullable target) {
   NSTextField *_counted;
   NSOutlineView *_outline;
   NSString *_json;
-  MVJsonNode *_root;
+  id<MVJsonNode> _root;
   BOOL _read;
   /// While words narrow it: what each value shows of what it holds; nil, all of it.
-  NSMapTable<MVJsonNode *, NSArray<MVJsonNode *> *> *_shown;
+  NSMapTable<id<MVJsonNode>, NSArray<id<MVJsonNode>> *> *_shown;
   NSUInteger _matches, _all;
   void (^_onSwitch)(void);
 }
@@ -213,13 +213,13 @@ NSArray<NSMenuItem *> *MVJsonTreeItems(id _Nullable target) {
   _matches = 0;
   if (sought && _root) {
     NSMutableSet *kept = [NSMutableSet set];
-    for (MVJsonNode *child in _root.children) _matches += seek(child, words, kept, NO);
+    for (id<MVJsonNode> child in _root.children) _matches += seek(child, words, kept, NO);
     _shown = [NSMapTable strongToStrongObjectsMapTable];
     [kept addObject:_root];
-    for (MVJsonNode *node in kept) [_shown setObject:[node.children filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(MVJsonNode *child, __unused NSDictionary *bindings) {
-                                                                      return [kept containsObject:child];
-                                                                    }]]
-                                              forKey:node];
+    for (id<MVJsonNode> node in kept) [_shown setObject:[node.children filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(id<MVJsonNode> child, __unused NSDictionary *bindings) {
+                                                                         return [kept containsObject:child];
+                                                                       }]]
+                                                 forKey:node];
   }
   _counted.stringValue = sought ? self.count : @"";
   [_outline reloadData];
@@ -227,22 +227,22 @@ NSArray<NSMenuItem *> *MVJsonTreeItems(id _Nullable target) {
   [_outline collapseItem:nil collapseChildren:YES];
   if (sought) [_outline expandItem:nil expandChildren:YES];
   else
-    for (MVJsonNode *child in _root.children) [_outline expandItem:child];
+    for (id<MVJsonNode> child in _root.children) [_outline expandItem:child];
 }
 
 - (NSString *)count {
   return MVFormat(@"%@ match", @[MVCount(_matches)]);
 }
 
-- (NSArray<MVJsonNode *> *)held:(nullable MVJsonNode *)node {
-  MVJsonNode *at = node ?: _root;
+- (NSArray<id<MVJsonNode>> *)held:(nullable id<MVJsonNode>)node {
+  id<MVJsonNode> at = node ?: _root;
   return (_shown ? [_shown objectForKey:at] : at.children) ?: @[];
 }
 
 - (NSArray<NSString *> *)rows {
   NSMutableArray<NSString *> *rows = [NSMutableArray array];
   for (NSInteger at = 0; at < _outline.numberOfRows; at++) {
-    MVJsonNode *node = [_outline itemAtRow:at];
+    id<MVJsonNode> node = [_outline itemAtRow:at];
     [rows addObject:[NSString stringWithFormat:@"%@%@: %@", [@"" stringByPaddingToLength:2 * [_outline levelForRow:at] withString:@" " startingAtIndex:0], node.key, node.text]];
   }
   return rows;
@@ -262,9 +262,9 @@ NSArray<NSMenuItem *> *MVJsonTreeItems(id _Nullable target) {
 
 /// A row: its key, a list's place quiet, and what it holds in the ink of what it is.
 - (id)outlineView:(NSOutlineView *)outline objectValueForTableColumn:(nullable NSTableColumn *)column byItem:(nullable id)item {
-  MVJsonNode *node = item;
+  id<MVJsonNode> node = item;
   NSFont *font = MVPaneMono(11, NSFontWeightRegular);
-  MVJsonNode *parent = [outline parentForItem:item] ?: _root;
+  id<MVJsonNode> parent = [outline parentForItem:item] ?: _root;
   BOOL listed = [parent.text hasPrefix:@"["];
   // the chosen row's ground is the accent, where only its own ink is read
   NSColor *ink = node.children ? MVQuietColor() : MVJsonInk(node.text);
@@ -286,30 +286,30 @@ NSArray<NSMenuItem *> *MVJsonTreeItems(id _Nullable target) {
 /// for the row chosen while the tree has the keyboard.
 - (void)menuNeedsUpdate:(NSMenu *)menu {
   [menu removeAllItems];
-  MVJsonNode *node = _outline.clickedRow >= 0 ? [_outline itemAtRow:_outline.clickedRow] : nil;
+  id<MVJsonNode> node = _outline.clickedRow >= 0 ? [_outline itemAtRow:_outline.clickedRow] : nil;
   if (!node) return;
   for (NSMenuItem *item in MVJsonTreeItems(self))
     if (item.action != @selector(copyPath:) || node.path.length) [menu addItem:item];
 }
 
 /// The row a menu's item is for: the one its menu opened on, or in the menu bar the one chosen.
-- (nullable MVJsonNode *)nodeOf:(NSMenuItem *)item {
+- (nullable id<MVJsonNode>)nodeOf:(NSMenuItem *)item {
   NSInteger row = item.menu == _outline.menu && _outline.clickedRow >= 0 ? _outline.clickedRow : _outline.selectedRow;
   return row >= 0 && row < _outline.numberOfRows ? [_outline itemAtRow:row] : nil;
 }
 
 - (void)copyValue:(NSMenuItem *)item {
-  MVJsonNode *node = [self nodeOf:item];
+  id<MVJsonNode> node = [self nodeOf:item];
   if (node) MVCopyText(node.value, MVPlaceBoard());
 }
 
 - (void)copyPath:(NSMenuItem *)item {
-  MVJsonNode *node = [self nodeOf:item];
+  id<MVJsonNode> node = [self nodeOf:item];
   if (node.path.length) MVCopyText(node.path, MVPlaceBoard());
 }
 
 - (BOOL)validateMenuItem:(NSMenuItem *)item {
-  MVJsonNode *node = [self nodeOf:item];
+  id<MVJsonNode> node = [self nodeOf:item];
   return item.action == @selector(copyPath:) ? node.path.length > 0 : node != nil;
 }
 

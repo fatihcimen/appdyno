@@ -195,7 +195,7 @@ static void checkJson(void) {
   NSOutlineView *outline = [tree valueForKey:@"_outline"];
   NSDictionary<NSString *, NSColor *> *values = @{@"name": MVInkColor(), @"count": MVAgent(), @"off": MVOrange(), @"none": MVOrange(), @"key": MVQuietColor()};
   for (NSInteger row = 0; row < outline.numberOfRows; row++) {
-    MVJsonNode *node = [outline itemAtRow:row];
+    id<MVJsonNode> node = [outline itemAtRow:row];
     if (!values[node.key]) continue;
     NSAttributedString *line = [(id<NSOutlineViewDataSource>)tree outlineView:outline objectValueForTableColumn:nil byItem:node];
     if (!same(inkAt(line, node.key), MVAccent()) || !same([line attribute:NSForegroundColorAttributeName atIndex:line.length - 1 effectiveRange:NULL], values[node.key])) [wrong addObject:[@"tree " stringByAppendingString:line.string]];

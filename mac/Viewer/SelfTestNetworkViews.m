@@ -52,8 +52,8 @@ static void checkWaterfall(MVNetworkDetailView *card) {
 
 /// A body read into its tree: every key in its order, every value as it came, each with the path an agent takes to it.
 static void checkJson(void) {
-  MVJsonNode *root = MVJsonParse(@"{\"data\":{\"items\":[{\"price\":3},{\"price\":7.50}]}, \"a\\\"b\":\"x\\ny\",\"ok\":true}");
-  MVJsonNode *data = root.children.firstObject, *price = data.children[0].children[1].children[0], *quoted = root.children[1];
+  id<MVJsonNode> root = MVJsonParse(@"{\"data\":{\"items\":[{\"price\":3},{\"price\":7.50}]}, \"a\\\"b\":\"x\\ny\",\"ok\":true}");
+  id<MVJsonNode> data = root.children.firstObject, price = data.children[0].children[1].children[0], quoted = root.children[1];
   MVCheck(@"tree: a body's keys stand in the order they came, each value as it was written", [[root.children valueForKey:@"key"] isEqual:(@[@"data", @"a\"b", @"ok"])] && [price.text isEqual:@"7.50"] && [data.text isEqual:@"{1}"] && [data.children[0].text isEqual:@"[2]"], [[root.children valueForKey:@"key"] description]);
   MVCheck(@"tree: a value copies as it was sent, a string as its own characters, and its path as an agent's path takes it", [price.path isEqual:@"data.items[1].price"] && [data.value isEqual:@"{\"items\":[{\"price\":3},{\"price\":7.50}]}"] && [quoted.value isEqual:@"x\ny"] && !quoted.path && [root.children[2].value isEqual:@"true"], [NSString stringWithFormat:@"%@ | %@ | %@", price.path, data.value, quoted.value]);
   NSMutableString *deep = [NSMutableString string];

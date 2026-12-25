@@ -6,11 +6,11 @@ NS_ASSUME_NONNULL_BEGIN
 
 /// One value of a JSON body as it was written: its key in its object, or its place in its list; its text where it holds
 /// no other value, and the values it holds where it does, in the order they came.
-@interface MVJsonNode : NSObject
+@protocol MVJsonNode <NSObject>
 @property(nonatomic, readonly) NSString *key;
 /// Where it holds no other value: as it was written, a string in its quotes. An object or a list: its count.
 @property(nonatomic, readonly) NSString *text;
-@property(nonatomic, readonly, nullable) NSArray<MVJsonNode *> *children;
+@property(nonatomic, readonly, nullable) NSArray<id<MVJsonNode>> *children;
 /// The path an agent's `read` `path`, `has=` and `set=` take to it, as `data.items[0].price`; nil where a key on the
 /// way has a character such a path cannot hold.
 @property(nonatomic, readonly, nullable) NSString *path;
@@ -20,7 +20,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 /// A JSON object or list whole, every key in its order and every character as it came; nil where the text is not one,
 /// is cut, or nests deeper than a person reads.
-MVJsonNode *_Nullable MVJsonParse(NSString *text);
+id<MVJsonNode> _Nullable MVJsonParse(NSString *text);
 /// The ink of a value that holds no other, by how it is written: a string, a number, true, false and null each have one.
 NSColor *MVJsonInk(NSString *value);
 
