@@ -107,6 +107,8 @@ NSString *MVNetworkDetailText(NSDictionary *detail);
 @property(nonatomic, readonly) NSTableView *tableView;
 /// The least a narrow list takes with every column of it in sight; and the menu of its columns' names.
 @property(nonatomic, readonly) double leastWide;
+/// It took the text size chosen, at which its columns need more room, or less.
+@property(nonatomic, copy, nullable) void (^onSize)(void);
 @property(nonatomic, readonly) NSMenu *columnMenu;
 /// The column the rows are sorted by, by its key: `at` as each began, `host`, `status` and the rest.
 @property(nonatomic, readonly) NSString *sortKey;

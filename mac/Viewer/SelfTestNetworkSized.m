@@ -217,6 +217,41 @@ static void checkRowsLaid(void) {
   [pane leaveHome];
 }
 
+/// The list's rows at a text size chosen and at the one before it again, each laid out as tall as a line of it: the list
+/// asks each row's height of its own, as a group's is another.
+static void checkListLaid(void) {
+  MVNetworkPane *pane = filled(50, YES);
+  MVNetworkTable *list = [pane valueForKey:@"_list"];
+  NSTableView *rows = list.tableView;
+  // narrow, with a card beside it: the list then has fewer columns at a larger text
+  [pane.home setContentSize:NSMakeSize(900, 700)];
+  [list selectKey:@"10007"];
+  [pane show:@{@"op": @"network", @"detail": whole(10007)}];
+  NSMutableArray<NSNumber *> *laid = [NSMutableArray array], *said = [NSMutableArray array];
+  for (NSNumber *size in @[@(MVPaneTextSmall), @(MVPaneTextMedium), @(MVPaneTextSmall), @(MVPaneTextLarge), @(MVPaneTextSmall)]) {
+    MVSetPaneText((MVPaneText)size.integerValue);
+    taken();
+    [laid addObject:@(NSHeight([rows rectOfRow:3]) - rows.intercellSpacing.height)];
+    [said addObject:@(rows.rowHeight)];
+  }
+  // and wide enough for both at Small alone: at a larger text the card goes under the list, whose columns then all show
+  NSSplitView *split = [pane valueForKey:@"_split"];
+  BOOL beside = split.vertical;
+  NSMutableArray<NSString *> *cut = [NSMutableArray array];
+  for (NSNumber *size in @[@(MVPaneTextMedium), @(MVPaneTextLarge)]) {
+    MVSetPaneText((MVPaneText)size.integerValue);
+    taken();
+    [pane.home layoutIfNeeded];
+    double shown = NSMaxX([rows rectOfColumn:[rows columnWithIdentifier:@"ms"]]), wide = NSWidth(rows.enclosingScrollView.contentView.bounds);
+    if (split.vertical || shown > wide) [cut addObject:[NSString stringWithFormat:@"%@: beside %d, Duration ends at %.0f of %.0f", size, split.vertical, shown, wide]];
+  }
+  MVSetPaneText(MVPaneTextSmall);
+  taken();
+  MVCheck(@"network: a larger text puts the card under the list where the window has no room for both at it, with Duration in sight, and a smaller one back beside it", beside && split.vertical && !cut.count, [NSString stringWithFormat:@"%d, %d; %@", beside, split.vertical, [cut componentsJoinedByString:@"; "]]);
+  MVCheck(@"network: the list's rows are laid out as tall as a line of the text size chosen, and again of the one before it", [laid isEqual:said] && laid[1].doubleValue > laid[0].doubleValue, [NSString stringWithFormat:@"%@ of %@", [laid componentsJoinedByString:@", "], [said componentsJoinedByString:@", "]]);
+  [pane leaveHome];
+}
+
 /// What a card says where a tab has nothing to show, as while its request is read, at the size chosen for text.
 static void checkNothing(void) {
   MVNetworkPane *pane = filled(3, YES);
@@ -319,6 +354,7 @@ void MVCheckNetworkSized(void) {
     checkChosenKept();
     checkNothing();
     checkRowsLaid();
+    checkListLaid();
     checkRulesClosed();
     checkRequestWindow();
     checkUncovered();

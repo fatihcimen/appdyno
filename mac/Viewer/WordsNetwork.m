@@ -171,7 +171,7 @@ const MVWordRow MVWordTableNetwork[] = {
     {"The later request took %@ longer.", "Sonraki istek %@ daha uzun sürdü."},
     {"Only the saved part of the request body was compared.", "İstek gövdesinin yalnızca kaydedilen bölümü karşılaştırıldı."},
     {"Only the saved part of the response body was compared.", "Yanıt gövdesinin yalnızca kaydedilen bölümü karşılaştırıldı."},
-    {"Compare reads their headers and bodies, which were not kept. Start a capture that keeps them", "Karşılaştırma başlıklarını ve gövdelerini okur; bunlar tutulmadı. Onları tutan bir yakalama başlatın"},
+    {"Their headers and bodies were not kept, so they cannot be compared. Start a capture with them kept.", "Başlıkları ve gövdeleri tutulmadığı için karşılaştırılamıyorlar. Bunları tutan bir yakalama başlatın."},
     // the Network window: its columns, its toolbar, and the pane's summary in the Inspector
     {"Size", "Boyut"},
     {"Duration", "Süre"},

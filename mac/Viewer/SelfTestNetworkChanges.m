@@ -115,7 +115,7 @@ static void checkNext(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent)
   MVCheck(@"changes: a request chosen after is asked for as its tab shows, and never shows what was said of another", [asked isEqual:@"2<1"] && rows == 0 && [card.shown isEqual:none], [NSString stringWithFormat:@"%@, %ld rows, %@", asked, (long)rows, card.shown]);
   // the parent has the parts of one of the two no more
   choose(pane, @"4");
-  NSString *kept = @"Compare reads their headers and bodies, which were not kept. Start a capture that keeps them";
+  NSString *kept = @"Their headers and bodies were not kept, so they cannot be compared. Start a capture with them kept.";
   [pane show:@{@"op": @"network",
                @"compare": @{@"id": @5, @"diff": @4, @"why": kept}}];
   NSString *cannot = card.shown;

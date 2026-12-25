@@ -80,6 +80,10 @@ static NSArray<NSString *> *namesOf(id said) {
       [weak showDetail:row.key];
       [weak sayCompare];
     };
+    _list.onSize = ^{
+      [weak keepRoom];
+      [weak fitBar];
+    };
     _list.onKey = ^(NSString *key) {
       if ([key isEqual:@"escape"]) [weak leave];
       if ([key isEqual:@"open"]) [weak detailAct:@"networkRequestWindow"];
