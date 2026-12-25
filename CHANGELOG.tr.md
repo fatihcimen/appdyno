@@ -6,6 +6,7 @@
 
 ### Eklenenler
 
+- Hiçbir cihaz seçili değilken hub, seçilebilecek en çok dört cihazı listeliyor: hazır bir telefonu onu süren ajanla birlikte, kapalı olanları da her birinin **Başlat** düğmesiyle. Kenar çubuğu kapalıyken yalnızca tek bir cihazın adı görünüyordu.
 - Dosya › **Son Kullanılanı Aç**, son on raporu, HAR dosyasını ve flow'u listeliyor; bir rapor, projesinin klasörüyle anılıyor. Her birini yolundan yeniden bulmak gerekiyordu.
 - **Hedefler**, **Araçlar** ve **Yapay Zekâ İstemcileri** hub'ın Görünüm menüsünde. Kenar çubuğu kapalıyken onlara gidecek bir yol yoktu.
 - Ağ penceresinde **Yeni İstek** (⌥⌘C), yazdığınız bir isteği uygulamanın yakalamada çağırdığı bir adrese bu Mac'ten gönderiyor. Yalnızca listede olan bir istek yeniden gönderilebiliyordu.

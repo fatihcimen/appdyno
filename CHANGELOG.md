@@ -6,6 +6,7 @@
 
 ### Added
 
+- With no device chosen the hub lists up to four to choose from: a phone that is ready, with the agent that drives it, and what is shut down, each with **Start**. With the sidebar put away it named one device alone.
 - File › **Open Recent** lists the last ten reports, HAR files and flows, a report by its project's folder. Each had to be found again by its path.
 - **Goals**, **Tools** and **AI Clients** are in the hub's View menu. With the sidebar put away there was no way to them.
 - **New Request** (⌥⌘C) in the Network window sends a request you write from this Mac, to an address the app has called in the capture. Only a request already in the list could be sent again.

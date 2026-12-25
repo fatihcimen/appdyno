@@ -136,12 +136,13 @@ static NSString *stateWords(NSDictionary *device) {
   // a person with a phone on the cable finds its way a click away, whatever the room's own button does
   _phone = MVPlaceButton(@"Connect a Phone", @"roomPhone", self, NSSelectorFromString(@"connectPhone:"));
   _mark = [[MVInk alloc] initWithSymbol:@"iphone" color:MVQuietColor() size:32];
-  _column = [NSStackView stackViewWithViews:@[_mark, _name, _about, _starts, _start, _phone, _again]];
+  _column = [NSStackView stackViewWithViews:@[_mark, _name, _about, _starts, _start, _phone, _again, [self offersList]]];
   _column.orientation = NSUserInterfaceLayoutOrientationVertical;
   _column.spacing = 6;
   [_column setCustomSpacing:12 afterView:_mark];
   [_column setCustomSpacing:16 afterView:_about];
   [_column setCustomSpacing:16 afterView:_starts];
+  [_column setCustomSpacing:24 afterView:_phone];
   _column.translatesAutoresizingMaskIntoConstraints = NO;
   [_room addSubview:_column];
   [NSLayoutConstraint activateConstraints:@[
@@ -263,6 +264,7 @@ static NSString *stateWords(NSDictionary *device) {
   [_bare hideInspectorSwitch:none && ((MVRoomView *)_room).slot.item.collapsed];
   _start.hidden = (running && !elsewhere) || starting || [device[@"kind"] isEqual:@"phone"];
   _phone.hidden = device || self.primaryConnects;
+  [self standOffers];
 }
 
 /// The window goes by what it shows, in the Window menu, in Mission Control and to VoiceOver, as its bar says it.
