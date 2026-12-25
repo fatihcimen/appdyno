@@ -144,6 +144,9 @@ NSString *MVProblemWords(NSDictionary *problem);
   MVInk *_mark;
   NSString *_held;
   NSStackView *_column;
+  /// What there is to choose, listed in the empty room, and what its rows said as they were drawn.
+  NSStackView *_offers;
+  NSString *_offersDrawn;
   NSString *_chosen;
   MVNewDevice *_asking;
   /// The devices being made whose systems download, each on its row, by the name the sheet asked for it by.
@@ -223,6 +226,13 @@ NSString *MVProblemWords(NSDictionary *problem);
 - (void)comeForward;
 @end
 
+/// The empty room's list of what there is to choose.
+@interface MVHub (Offers)
+- (NSStackView *)offersList;
+/// As the list says it now, where no device is chosen.
+- (void)standOffers;
+@end
+
 /// What a person asks of a device from the hub, in a file of its own.
 @interface MVHub (Acts) <NSMenuItemValidation, MVFileOpener>
 /// The window of the device chosen, which the menu bar's device items go to; nil with none, or a place.
@@ -267,6 +277,8 @@ NSString *MVProblemWords(NSDictionary *problem);
 /// The room's button says what it does now: Start the newest lean simulator or else emulator, New Simulator…, New
 /// Emulator… or Connect a Phone. A device chosen says its own.
 - (NSString *)primaryTitle;
+/// The one that button starts; nil where it does something else.
+- (nullable NSDictionary *)leanToStart;
 /// The other platform available on this Mac, if any, for the welcome's secondary action.
 @property(nonatomic, readonly, nullable) NSString *otherDeviceKind;
 /// The room's button connects a phone: this Mac has no lean simulator shut down and can make no device.
