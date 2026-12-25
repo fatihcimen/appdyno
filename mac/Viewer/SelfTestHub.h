@@ -31,6 +31,8 @@ void MVCheckAlerts(void);
 void MVCheckAlertKeys(NSString *name, NSWindow *on, NSString *act, BOOL returnActs);
 /// A page's one main act at most, one name for one act, and its words whole.
 void MVCheckOneAct(void);
+/// The hub's pages: no tile and no box round words, Goals' choice, and Help's way to one goal.
+void MVCheckHubPages(void);
 /// The sidebar's search: its words, what it says where nothing fits, and the device shown beside it.
 void MVCheckHubSearch(void);
 

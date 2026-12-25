@@ -89,10 +89,10 @@ static void checkPlace(MVHub *hub) {
   [goals chooseFlow:@"/x/pay.flow" for:@"check_slowdown"];
   [named addObject:slower.title ?: @""];
   MVCheck(@"goals: each card's button says what comes of it, a slowdown's by what it measures, and no two say the same", [named isEqual:@[MVWord(@"Reproduce the Bug"), MVWord(@"Make the Test"), MVWord(@"Measure Launch Time"), MVWord(@"Measure the Flow")]], [named componentsJoinedByString:@"|"]);
+  [hub pokeClick:@"measure:scroll"];
   [hub pokeClick:@"measure:flow"];
   MVPump(0.1);
   MVCheck(@"goals: a flow is picked in a panel, which a window kept behind does not open", [MVLastOpened() isEqual:@"flow panel"], MVLastOpened());
-  [hub pokeClick:@"measure:scroll"];
   // left for another page and come back to, it stands as it was filled in
   [hub goTo:@"Help"];
   [hub goTo:@"Goals"];

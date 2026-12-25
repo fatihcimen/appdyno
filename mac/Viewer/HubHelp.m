@@ -2,11 +2,12 @@
 // something fails. It needs no network. A prompt is filled with the device and the app last in front; a client's own
 // notes on it are the parent's, as a client's name is written nowhere here.
 #import "HubHelpParts.h"
+#import "HubPage.h"
 #import "Place.h"
 #import "Window.h"
 #import "Words.h"
 
-static const double kBetweenSections = 24, kShowSeconds = 0.2, kCardTile = 28;
+static const double kShowSeconds = 0.2;
 
 static NSString *promptOf(NSUInteger card, MVFilled f) {
   switch (card) {
@@ -28,11 +29,11 @@ NSButton *MVSaidOf(NSButton *button, NSString *what) {
   return button;
 }
 
-/// A card of pairs, each a word in bold over what it says.
-static NSView *pairsCard(NSArray<NSArray<NSString *> *> *pairs) {
+/// Words, each beside what it means.
+static NSView *pairs(NSArray<NSArray<NSString *> *> *all) {
   NSMutableArray<NSView *> *rows = [NSMutableArray array];
-  for (NSArray<NSString *> *pair in pairs) [rows addObject:MVPlaceColumn(@[MVText(pair[0], MVStyleStrong), MVParagraph(pair[1], MVStyleSub)], 1)];
-  return MVCard(MVPlaceColumn(rows, 10), 12);
+  for (NSArray<NSString *> *pair in all) [rows addObject:MVPairRow(pair[0], pair[1])];
+  return MVPageRows(rows, 0);
 }
 
 static MVFilled filled(NSDictionary *_Nullable device, NSString *_Nullable app) {
@@ -55,7 +56,7 @@ static NSArray<NSDictionary *> *cards(void) {
       @"symbol": @"hand.tap",
       @"does": MVWord(@"Changes the device: it taps and types as you would."),
       @"kinds": @[@"acts", @"picture"],
-      @"follow": @YES},
+      @"follow": @"make_regression_test"},
     @{@"goal": MVWord(@"Measure launch"),
       @"symbol": @"timer",
       @"does": MVWord(@"Restarts the app: a cold launch starts from closed."),
@@ -64,12 +65,12 @@ static NSArray<NSDictionary *> *cards(void) {
       @"symbol": @"chart.line.downtrend.xyaxis",
       @"does": MVWord(@"Restarts the app: it measures again, then looks at where the time went."),
       @"kinds": @[@"long"],
-      @"follow": @YES},
+      @"follow": @"check_slowdown"},
     @{@"goal": MVWord(@"Compare two builds"),
       @"symbol": @"square.split.2x1",
       @"does": MVWord(@"Changes the device: it installs each build, and restarts the app to measure it."),
       @"kinds": @[@"long", @"acts"],
-      @"follow": @YES},
+      @"follow": @"check_slowdown"},
   ];
 }
 
@@ -93,8 +94,8 @@ static NSArray<NSDictionary *> *cards(void) {
     _open.identifier = @"helpOpen";
     _open.hidden = YES;
     _openPane = -1;
-    NSView *head = MVPlaceHead(@"questionmark.circle", MVHueTile(5), @"Help", @"What to ask for, what each word means, and what to do when something fails.");
-    NSStackView *column = MVPlaceColumn(@[head, _open, [self about], [self prompts], [self meanings], [self keys], [self failing]], kBetweenSections);
+    NSView *head = MVPageHead(@"Help", @"What to ask for, what each word means, and what to do when something fails.");
+    NSStackView *column = MVPlaceColumn(@[head, _open, [self about], [self prompts], [self meanings], [self keys], [self failing]], MVPageApart);
     // its head, what it is and the first prompts stand in the pass that shows it, and the rest a part a pass after:
     // the whole page in that pass held it past a hitch
     MVPlaceLater(column, 4);
@@ -133,7 +134,7 @@ static NSArray<NSDictionary *> *cards(void) {
     [lines addObject:MVPlaceColumn(@[MVText(@"To ask your AI client:", MVStyleSub), _openAsked], 1)];
   }
   [_open addArrangedSubview:MVText(@"What You Have Open", MVStyleTitle)];
-  [_open addArrangedSubview:MVCard(MVPlaceColumn(lines, 6), 12)];
+  [_open addArrangedSubview:MVPlaceColumn(lines, 6)];
 }
 
 - (void)copyOpen:(NSButton *)sender {
@@ -142,22 +143,24 @@ static NSArray<NSDictionary *> *cards(void) {
 }
 
 - (NSView *)about {
-  return MVCard(MVPlaceColumn(@[MVParagraph(@"appdyno lets an AI client see and drive your iPhones, Android phones, simulators and emulators from this Mac. It taps, types, reads the screen and measures how fast your app really is, and it shows all of that here as it happens. Everything runs on this Mac, with no account and no telemetry.", MVStyleBody)], 8), 12);
+  return MVParagraph(@"appdyno lets an AI client see and drive your iPhones, Android phones, simulators and emulators from this Mac. It taps, types, reads the screen and measures how fast your app really is, and it shows all of that here as it happens. Everything runs on this Mac, with no account and no telemetry.", MVStyleBody);
 }
 
 - (NSView *)prompts {
-  NSMutableArray<NSView *> *views = [NSMutableArray arrayWithObjects:MVText(@"What You Can Ask an AI to Do", MVStyleTitle), MVParagraph(@"Copy one into your AI client. Any prompt works in any client, and each says what it does to the device.", MVStyleCallout), nil];
+  NSMutableArray<NSView *> *views = [NSMutableArray arrayWithObjects:MVText(@"What You Can Ask an AI to Do", MVStyleTitle), MVParagraph(@"Copy one into your AI client. Any prompt works in any client, and each says what it does to the device.", MVStyleBody), nil];
   [cards() enumerateObjectsUsingBlock:^(NSDictionary *card, NSUInteger at, __unused BOOL *stop) {
-    [views addObject:[self card:card at:at]];
+    if (at) [views addObject:MVIndented(MVSeparator(), MVPageWords)];
+    [views addObject:[self rowFor:card at:at]];
   }];
-  NSStackView *column = MVPlaceColumn(views, 8);
+  NSStackView *column = MVPlaceColumn(views, 0);
+  [column setCustomSpacing:8 afterView:views[0]];
   MVPlaceLater(column, 4);
   return column;
 }
 
-- (NSView *)card:(NSDictionary *)card at:(NSUInteger)at {
-  NSStackView *head = [NSStackView stackViewWithViews:@[MVTile(card[@"symbol"], MVHueTile((NSInteger)at), kCardTile), MVText(card[@"goal"], MVStyleStrong)]];
-  head.spacing = 10;
+- (NSView *)rowFor:(NSDictionary *)card at:(NSUInteger)at {
+  NSTextField *goal = MVText(card[@"goal"], MVStyleStrong);
+  NSStackView *head = [NSStackView stackViewWithViews:@[goal]];
   NSButton *copy = MVPlaceButton(@"Copy", [NSString stringWithFormat:@"copyPrompt:%lu", (unsigned long)at], self, @selector(copyPrompt:));
   [head addView:[NSView new] inGravity:NSStackViewGravityTrailing];
   // a prompt that is a goal of Goals leads there too, for a person to follow it step by step
@@ -171,11 +174,12 @@ static NSArray<NSDictionary *> *cards(void) {
   NSStackView *notes = MVPlaceColumn(@[], 2);
   [_cardNotes addObject:notes];
   NSTextField *does = MVParagraph(card[@"does"], MVStyleSub);
-  return MVCard(MVPlaceColumn(@[head, prompt, does, notes], 6), 12);
+  return MVMarkedRow(MVPageMark(card[@"symbol"]), goal, MVPlaceColumn(@[head, prompt, does, notes], 4));
 }
 
-- (void)followGoal:(id)sender {
-  if (self.onPlace) self.onPlace(@"Goals");
+- (void)followGoal:(NSButton *)sender {
+  NSString *path = cards()[(NSUInteger)[sender.identifier substringFromIndex:@"followGoal:".length].integerValue][@"follow"];
+  if (self.onGoal) self.onGoal(path);
 }
 
 - (void)fillDevice:(nullable NSDictionary *)device app:(nullable NSString *)app {
@@ -204,18 +208,17 @@ static NSArray<NSDictionary *> *cards(void) {
 }
 
 - (NSView *)meanings {
-  return MVPlaceColumn(@[MVText(@"What Each Panel and Number Means", MVStyleTitle), MVCard(MVPlaceColumn(@[MVParagraph(@"A real device is needed for real measurement. A simulator or an emulator measures this Mac, so its numbers compare only with themselves. Real frame rates, frozen frames, hitches and energy need a phone.", MVStyleStrong)], 0), 12), pairsCard(MVHelpMeanings())], 8);
+  return MVPageSection(@"What Each Panel and Number Means", @[MVParagraph(@"A real device is needed for real measurement. A simulator or an emulator measures this Mac, so its numbers compare only with themselves. Real frame rates, frozen frames, hitches and energy need a phone.", MVStyleBody), pairs(MVHelpMeanings())]);
 }
 
 - (NSView *)keys {
-  return MVPlaceColumn(@[MVText(@"Keys", MVStyleTitle), pairsCard(MVHelpKeys())], 8);
+  return MVPageSection(@"Keys", @[pairs(MVHelpKeys())]);
 }
 
 - (NSView *)failing {
-  _doctor = MVPlacePrimary(@"Run Doctor", @"runDoctor", self, @selector(runDoctor:));
-  NSStackView *lead = [NSStackView stackViewWithViews:@[MVParagraph(@"Doctor checks this Mac and says what it lacks, as appdyno doctor does in a terminal.", MVStyleCallout)]];
-  [lead addView:_doctor inGravity:NSStackViewGravityTrailing];
-  return MVPlaceColumn(@[MVText(@"When Something Fails", MVStyleTitle), lead, _checks, pairsCard(MVHelpFailures())], 8);
+  _doctor = MVPlaceButton(@"Run Doctor", @"runDoctor", self, @selector(runDoctor:));
+  NSView *lead = MVPlaceRow(MVParagraph(@"Doctor checks this Mac and says what it lacks, as appdyno doctor does in a terminal.", MVStyleBody), @[_doctor]);
+  return MVPageSection(@"When Something Fails", @[lead, _checks, pairs(MVHelpFailures())]);
 }
 
 - (void)runDoctor:(NSButton *)sender {
