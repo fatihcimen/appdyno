@@ -198,6 +198,40 @@ static void checkRow(MVNetworkPane *pane, MVNetworkDetailView *card) {
   MVCheck(@"tabs: the next and the one before go round", [next isEqual:@"networkRequest"] && [card.tab isEqual:@"networkTiming"], [NSString stringWithFormat:@"%@ %@", next, card.tab]);
 }
 
+/// One opened while it waits for its answer is asked for once more when the list says it ended, and not again; what a
+/// person reads of it meanwhile stays.
+static void checkEnds(MVNetworkPane *pane, MVNetworkDetailView *card) {
+  NSMutableArray<NSDictionary *> *sent = [NSMutableArray array];
+  void (^before)(NSDictionary *) = pane.onSend;
+  pane.onSend = ^(NSDictionary *message) {
+    if ([message[@"name"] isEqual:@"networkDetail"]) [sent addObject:message];
+  };
+  NSMutableDictionary *waits = [asked(@5, @"POST", @"https://a.test/slow") mutableCopy], *told = [listed() mutableCopy];
+  [waits removeObjectForKey:@"status"];
+  waits[@"inFlight"] = @YES;
+  told[@"entries"] = [some() arrayByAddingObject:waits];
+  [pane show:told];
+  choose(pane, @"5");
+  NSMutableDictionary *half = [parts(waits, @"{\"a\":{\"b\":1}}") mutableCopy];
+  [half removeObjectsForKeys:@[@"responseBody", @"responseBodySize", @"responseHeaders"]];
+  [pane show:@{@"op": @"network", @"detail": half}];
+  MVNetworkChooseTab(card, @"networkRequest");
+  NSString *reads = card.shown, *waiting = card.head;
+  NSUInteger first = sent.count;
+  NSDictionary *ended = asked(@5, @"POST", @"https://a.test/slow");
+  told[@"entries"] = [some() arrayByAddingObject:ended];
+  [pane show:told];
+  NSString *head = card.head, *still = card.shown;
+  NSUInteger second = sent.count;
+  [pane show:@{@"op": @"network", @"detail": parts(ended, @"{\"a\":{\"b\":1}}")}];
+  [pane show:told];
+  MVNetworkChooseTab(card, @"networkResponse");
+  NSString *answer = card.shown;
+  pane.onSend = before;
+  MVCheck(@"tabs: a request opened as it waits is asked for once more when it ends, what is read of it staying", first == 1 && second == 2 && sent.count == 2 && ![waiting containsString:@"200"] && [head containsString:@"200"] && [reads containsString:@"b"] && [still isEqual:reads] && [answer containsString:@"5"], [NSString stringWithFormat:@"%lu, %lu, %lu asked | %@ | %@ | %@ | %@ | %@", (unsigned long)first, (unsigned long)second, (unsigned long)sent.count, waiting, head, reads, still, answer]);
+  [pane show:listed()];
+}
+
 void MVCheckNetworkTabs(void) {
   MVNetworkPane *pane = fresh();
   choose(pane, @"1");
@@ -207,6 +241,7 @@ void MVCheckNetworkTabs(void) {
   checkSent(pane, card);
   checkTiming(pane, card);
   checkRow(pane, card);
+  checkEnds(pane, card);
   MVNetworkChooseTab(card, @"networkResponse");
   [pane leaveHome];
 }

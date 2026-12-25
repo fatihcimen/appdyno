@@ -54,6 +54,7 @@
 - Bir yakalamayı durdurmak, **Listeyi Temizle** ile çıkarılanları artık Ağ penceresinin listesine geri getirmiyor.
 - Önde olmayan bir Ağ penceresinde bir isteğe ilk tıklama, nereye denk gelirse gelsin onu seçiyor. İki sütunun arasında yalnızca pencereyi öne getiriyordu.
 - Ağ penceresinin listesinde seçili istekler, metin boyutu değişince seçili kalıyor. Seçimleri kalkıyor, birinin ayrıntıları hiçbir satırı seçili olmayan bir listenin yanında duruyordu.
+- Ağ penceresinde yanıtını beklerken açılan bir istek, yanıtı gelince onu gösterir. Kartı, başka bir istek seçilene kadar isteğin **yolda** olduğunu söylüyordu.
 - Bir isteğin kendi penceresinde **Yeniden Gönder**, **Sürdür** ve **Başarısız Kıl** dediklerini yapar. Orada hiçbir şey göndermiyorlardı: yalnızca listenin yanındaki kart gönderiyordu.
 - Hub'ın araç çubuğundaki kapsülün sözü her genişlikte bütün okunur: Yakalama düğmeleri » arkasına geçince yerlerini söz alır, uzun söz de kesilmeden önce kısa söylenir. "Yalnızca burada", yanında boş yer varken üç noktayla bitiyordu.
 - **Yapay Zekâ İstemcileri**, düzenlenemeyen ayar dosyasının adını verir ve dosya düzeltilince Appdyno'nun eklenebileceğini söyler. Yalnızca dosyadaki hatayı söylüyordu; oysa her istemci dosyasını başka bir gizli klasörde tutar.
