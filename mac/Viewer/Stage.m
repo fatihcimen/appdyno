@@ -10,10 +10,6 @@
 #import <os/lock.h>
 #import <stdatomic.h>
 
-/// How long the main thread leaves a stream's pictures before it follows the latest again: what the window reads of one, the
-/// ground's hue, it reads at most every 2 s, and a hop for each picture woke the main thread 60 to 120 times a second for it.
-static const double kFollowSeconds = 0.5;
-
 @implementation MVStage
 
 - (instancetype)initNamed:(nullable NSString *)name room:(nullable NSView *)room windowless:(BOOL)windowless {
@@ -320,8 +316,7 @@ static const double kFollowSeconds = 0.5;
 }
 
 /// On the source's thread: the picture goes to its layer at once, as a video's does, so a main thread at work holds no
-/// frame back, and what the window does with it follows on the main thread, with the latest picture, now and then. One that
-/// comes after a new size or turn goes there, behind its layout; a new size is laid out with it, and until then the window
+/// frame back. One that comes after a new size or turn goes there, behind its layout; a new size is laid out with it, and until then the window
 /// stands as it was, on its last picture.
 - (void)source:(id)from image:(CVImageBufferRef)image {
   if (![self isCurrent:from]) return;
@@ -330,8 +325,9 @@ static const double kFollowSeconds = 0.5;
   BOOL now = atomic_load(&_shapes) == atomic_load(&_laidOut);
   __unused BOOL took = now && [self take:image order:order];
   MV_PROBE(if (took) MVProbeShown(_stats, image, handed, MVNowMs()));
-  // on its layer already, and the main thread follows the latest soon: nothing of this one is wanted there
-  if (now && !atomic_load(&_watching) && atomic_exchange(&_following, true)) return;
+  // on its layer already, and nothing of it is wanted on the main thread, which a hop for each picture woke 60 to 120 times
+  // a second
+  if (now && !atomic_load(&_watching)) return;
   CVBufferRetain(image);
   dispatch_async(dispatch_get_main_queue(), ^{
     if ([self isCurrent:from]) {
@@ -342,27 +338,8 @@ static const double kFollowSeconds = 0.5;
       __unused BOOL late = !now && [self take:image order:order];
       MV_PROBE(if (late) MVProbeShown(self->_stats, image, handed, -1));
       if (self->_watch) [self watchImage:image];
-      [self follow];
     }
     CVBufferRelease(image);
-  });
-}
-
-/// The window follows the latest picture, and looks again in a while, until no other came: the last one always reaches it.
-- (void)follow {
-  atomic_store(&_following, true);
-  id latest = self.latest;
-  if (latest && latest != _followed) {
-    _followed = latest;
-    [_window followImage:(__bridge CVImageBufferRef)latest];
-  }
-  if (_looksAgain) return;
-  _looksAgain = YES;
-  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kFollowSeconds * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-    self->_looksAgain = NO;
-    atomic_store(&self->_following, false);
-    // one that came as the flag fell sent nothing here, and is followed now
-    if (self.latest != self->_followed) [self follow];
   });
 }
 

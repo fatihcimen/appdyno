@@ -4,11 +4,11 @@
 #import "Window.h"
 #import "Words.h"
 
-static const double kBand = 28, kSmallBand = 24, kTrack = 0.09;
+static const double kBand = 24, kTrack = 0.09, kRound = 6;
 
 /// One section of a choice: its name, and how many it holds where that is known.
 @interface MVSegmentButton : MVBarButton
-@property(nonatomic) BOOL chosen, small;
+@property(nonatomic) BOOL chosen;
 @property(nonatomic, copy, nullable) NSString *count;
 @end
 
@@ -36,15 +36,14 @@ static const double kBand = 28, kSmallBand = 24, kTrack = 0.09;
 }
 
 - (NSAttributedString *)wordsBold:(BOOL)bold {
-  CGFloat size = _small ? 12 : 13;
-  NSMutableAttributedString *words = [[NSMutableAttributedString alloc] initWithString:self.title attributes:@{NSFontAttributeName: [NSFont systemFontOfSize:size weight:bold ? NSFontWeightSemibold : NSFontWeightMedium], NSForegroundColorAttributeName: _chosen ? MVInkColor() : MVQuietColor()}];
+  NSMutableAttributedString *words = [[NSMutableAttributedString alloc] initWithString:self.title attributes:@{NSFontAttributeName: [NSFont systemFontOfSize:12 weight:bold ? NSFontWeightSemibold : NSFontWeightMedium], NSForegroundColorAttributeName: _chosen ? MVInkColor() : MVQuietColor()}];
   if (_count.length) [words appendAttributedString:[[NSAttributedString alloc] initWithString:[@"  " stringByAppendingString:_count] attributes:@{NSFontAttributeName: [NSFont monospacedDigitSystemFontOfSize:11 weight:NSFontWeightRegular], NSForegroundColorAttributeName: MVQuietColor()}]];
   return words;
 }
 
 - (NSBezierPath *)pill {
   NSRect pill = NSInsetRect(self.bounds, 2, 2);
-  return [NSBezierPath bezierPathWithRoundedRect:pill xRadius:NSHeight(pill) / 2 yRadius:NSHeight(pill) / 2];
+  return [NSBezierPath bezierPathWithRoundedRect:pill xRadius:kRound - 1 yRadius:kRound - 1];
 }
 
 - (void)drawRect:(NSRect)dirty {
@@ -59,7 +58,7 @@ static const double kBand = 28, kSmallBand = 24, kTrack = 0.09;
 
 /// As wide as its words chosen, the boldest they stand: a choice never takes a section past its share.
 - (NSSize)intrinsicContentSize {
-  return NSMakeSize(ceil([self wordsBold:YES].size.width) + 16, _small ? kSmallBand : kBand);
+  return NSMakeSize(ceil([self wordsBold:YES].size.width) + 16, kBand);
 }
 
 /// The keyboard's focus rings the pill the section chosen stands in.
@@ -95,7 +94,7 @@ static const double kBand = 28, kSmallBand = 24, kTrack = 0.09;
   NSStackView *_row;
 }
 
-- (instancetype)initWithNames:(NSArray<NSString *> *)names titles:(NSArray<NSString *> *)titles small:(BOOL)small {
+- (instancetype)initWithNames:(NSArray<NSString *> *)names titles:(NSArray<NSString *> *)titles {
   if ((self = [super initWithFrame:NSZeroRect])) {
     NSMutableArray<MVSegmentButton *> *buttons = [NSMutableArray array];
     [names enumerateObjectsUsingBlock:^(NSString *name, NSUInteger at, __unused BOOL *stop) {
@@ -103,7 +102,6 @@ static const double kBand = 28, kSmallBand = 24, kTrack = 0.09;
       button.identifier = name;
       button.bordered = NO;
       button.tag = (NSInteger)at;
-      button.small = small;
       button.chosen = at == 0;
       [buttons addObject:button];
     }];
@@ -121,9 +119,9 @@ static const double kBand = 28, kSmallBand = 24, kTrack = 0.09;
     row.translatesAutoresizingMaskIntoConstraints = NO;
     [self addSubview:row];
     self.wantsLayer = YES;
-    self.layer.cornerRadius = (small ? kSmallBand : kBand) / 2;
+    self.layer.cornerRadius = kRound;
     [NSLayoutConstraint activateConstraints:@[
-      [self.heightAnchor constraintEqualToConstant:small ? kSmallBand : kBand],
+      [self.heightAnchor constraintEqualToConstant:kBand],
       [row.topAnchor constraintEqualToAnchor:self.topAnchor],
       [row.bottomAnchor constraintEqualToAnchor:self.bottomAnchor],
       [row.leadingAnchor constraintEqualToAnchor:self.leadingAnchor],

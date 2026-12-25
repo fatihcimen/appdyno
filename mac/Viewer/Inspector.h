@@ -264,7 +264,7 @@ void MVPaneWatch(NSView<MVAsks> *pane, NSString *name, BOOL on, NSString *_Nulla
 /// One choice among a few sections, each found by its name and said to a screen reader as one of a group: the section
 /// chosen, and how many each holds where that is known.
 @interface MVSegments : NSView
-- (instancetype)initWithNames:(NSArray<NSString *> *)names titles:(NSArray<NSString *> *)titles small:(BOOL)small;
+- (instancetype)initWithNames:(NSArray<NSString *> *)names titles:(NSArray<NSString *> *)titles;
 @property(nonatomic) NSInteger chosen;
 /// A person chose another.
 @property(nonatomic, copy, nullable) void (^onChoose)(NSInteger at);

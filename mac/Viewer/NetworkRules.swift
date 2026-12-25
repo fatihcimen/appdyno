@@ -21,7 +21,7 @@ private let ruleHigh = 40.0, rulesSide = 12.0
   @objc(_unmatched) private let unmatched = MVCheckbox(
     MVWord("Fail requests no rule takes"), NSNull(), #selector(keep(_:)))
   private let first = MVPaneNote("The first rule that matches a request is used.")
-  private let empty = MVEmptyBox(
+  private let empty = MVEmptyCard(
     "arrow.triangle.turn.up.right.diamond",
     "Answer a request yourself, change what comes back, or make it fail, without touching the server. "
       + "Rules hold until the capture stops.")
@@ -76,7 +76,7 @@ private let ruleHigh = 40.0, rulesSide = 12.0
     scroll.drawsBackground = false
     scroll.hasVerticalScroller = true
     scroll.autohidesScrollers = true
-    listCard = MVGroupBox(scroll, 4)
+    listCard = MVCard(scroll, 4)
     // as high as its rows, and less where the window has not the room: the list then scrolls
     let high = scroll.heightAnchor.constraint(equalToConstant: ruleHigh)
     high.priority = .defaultLow

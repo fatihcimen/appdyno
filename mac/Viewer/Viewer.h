@@ -211,10 +211,8 @@ void MVLayoutTurned(CALayer *layer, CGSize parent, int turns);
 - (void)setTurns:(int)turns;
 /// Whether the layer took it.
 - (BOOL)showImage:(CVImageBufferRef)image;
-/// The same from any thread, for a source's pictures, which go to their layer whatever the main thread is doing: the window
-/// follows each on the main thread after, by `followImage:`.
+/// The same from any thread, for a source's pictures, which go to their layer whatever the main thread is doing.
 - (BOOL)takeImage:(CVImageBufferRef)image;
-- (void)followImage:(CVImageBufferRef)image;
 - (void)setStatus:(NSDictionary *)message;
 - (void)setDriving:(BOOL)driving tool:(NSString *)tool client:(nullable NSString *)client;
 - (void)askPerson:(NSDictionary *)message;

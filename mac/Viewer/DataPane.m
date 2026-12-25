@@ -49,7 +49,7 @@ static NSLayoutConstraint *floorOf(NSView *view) {
     _head = [[MVPaneHead alloc] initSaying:_lasting refresh:@"dataRead" target:self action:@selector(refresh:)];
     NSMutableArray<NSString *> *names = [NSMutableArray array];
     for (NSInteger i = 0; i < 3; i++) [names addObject:[@"dataShow_" stringByAppendingString:kParts[i]]];
-    _sections = [[MVSegments alloc] initWithNames:names titles:@[@"Files", @"Preferences", @"Databases"] small:YES];
+    _sections = [[MVSegments alloc] initWithNames:names titles:@[@"Files", @"Preferences", @"Databases"]];
     _sections.accessibilityLabel = MVWord(@"Data");
     __weak MVDataPane *weak = self;
     _sections.onChoose = ^(NSInteger at) {

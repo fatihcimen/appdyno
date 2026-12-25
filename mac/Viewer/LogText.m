@@ -34,9 +34,7 @@ NSTextView *MVReadText(NSString *name, NSString *label, NSView *_Nullable *_Nonn
   text.textContainerInset = NSMakeSize(kTextInset, kTextInset);
   scroll.drawsBackground = NO;
   scroll.autohidesScrollers = YES;
-  MVCardView *plate = (MVCardView *)MVCardInset(scroll, 2, 2);
-  plate.solid = YES;
-  *card = plate;
+  *card = MVCardInset(scroll, 2, 2);
   return text;
 }
 

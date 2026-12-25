@@ -62,21 +62,19 @@ NSColor *MVFillTo(void);
 NSColor *MVHeroMark(void);
 /// A solid ground of the palette's, for what lies over a device.
 NSColor *MVSurface(void);
-/// The palette's ground behind the glass, plain: a window of the hub's with cards and no device stands on it.
+/// The ground behind a device.
 NSColor *MVGroundColor(void);
 /// The one flat ground a table and what it opens are read on, and the ground of what stands a little off it.
 NSColor *MVPageColor(void);
 NSColor *MVGroupColor(void);
-/// What a person asked of the whole Mac. Increase Contrast: stronger lines and marks. Reduce Transparency: plain grounds, solid
-/// cards. Differentiate Without Color: what a colour alone would say gets a shape too.
+/// What a person asked of the whole Mac. Increase Contrast: stronger lines and marks. Differentiate Without Color: what a
+/// colour alone would say gets a shape too.
 BOOL MVStrongContrast(void);
-BOOL MVSolidGrounds(void);
 BOOL MVWithoutColor(void);
 /// A hue of the palette: a place, a part of a page or a measure wears one. Never a state.
 NSColor *MVHue(NSInteger at);
 NSColor *MVHueTile(NSInteger at);
-/// A card's ground, the light on its rim and its shadow: a fill, as glass is for controls.
-NSColor *MVCardFill(void);
+/// The light on the rim of what lies over a device.
 NSColor *MVCardEdge(void);
 /// The same fill, solid whatever a person asked for: for a card over a picture that moves.
 NSColor *MVSurfaceFill(void);
@@ -84,23 +82,6 @@ NSColor *MVSurfaceFill(void);
 NSColor *MVRule(double alpha);
 BOOL MVIsDark(NSAppearance *look);
 
-enum { MVGroundBlooms = 6 };
-/// A glow on a ground: where, how far and how strongly, from the window's top left.
-typedef struct {
-  float x, y, reach, strength;
-  uint32_t color;
-} MVGroundBloom;
-typedef struct {
-  uint32_t ground;
-  int count;
-  MVGroundBloom blooms[MVGroundBlooms];
-} MVGroundPlan;
-/// The palette's ground for a look, its colours turned for a place.
-void MVGroundOf(BOOL dark, NSInteger place, MVGroundPlan *plan);
-/// A few pixels of it, for a layer to stretch. Caller owns it.
-CGImageRef MVPaintGround(const MVGroundPlan *plan) CF_RETURNS_RETAINED;
-/// A still fine grain, as a layer's colour.
-CGColorRef MVGrain(void);
 /// A symbol in its own ink: AppKit dims a template in a window behind others, and leaves this as it is.
 NSImage *_Nullable MVSymbol(NSString *name, NSColor *color, CGFloat size, NSFontWeight weight);
 /// A symbol drawn by itself: in a window behind others AppKit fades every image in the bar, whatever its ink, and not this.

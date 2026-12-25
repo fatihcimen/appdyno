@@ -32,6 +32,8 @@
 
 ### Değişenler
 
+- Bütün pencereler düz tek bir renk üzerinde duruyor, rapor sayfaları da öyle: Denetçi ve ana pencerenin sayfaları beyaz ya da siyaha yakın, gruplar ondan biraz farklı. Arkalarında cihaz ekranının rengini alan parlamalar vardı, bu yüzden başarısızlığı anlatan renk pencerenin bir köşesinden diğerine farklı okunuyordu. Pencere artık o renk için görüntüyü okumuyor.
+- Düğmeler ve bölüm şeritleri sistemin biçiminde ve yüksekliğinde, 24 punto. 28 puntoluk kapsüllerdi.
 - Ağ penceresi, ortasında bir başlık, tek cümle ve **Başlat** ile açılıyor. Yakalamanın neleri görüp neleri dışarıda bıraktığı **Neleri yakalar** altında; diğer yakalama yollarının her biri ne gördüğünü bir satırla söylüyor. Pencere beş satırlık bir paragrafla açılıyordu.
 - Henüz isteği olmayan bir yakalama bunu, on saniye sonra da neyi görmediğini söylüyor. Başlamayan bir yakalama nedenini başlatıldığı yerde, **Yeniden Dene** ile söylüyor; bitenin listesi üstünde **Yakalamayı Yeniden Başlat** var. Eşleşmesi olmayan bir arama, aradığı sözleri anıyor.
 - Denetçi'nin Ağ panelinde, açılacak istek olana dek ana düğme **Başlat**.

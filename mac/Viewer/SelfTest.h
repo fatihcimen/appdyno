@@ -61,8 +61,8 @@ void MVCheckKeyboard(void);
 void MVCheckFrame(void);
 /// A window's ring and chosen tab, in its new look as its look turns.
 void MVCheckLook(void);
-/// The backdrop's mood from a picture; MVCheckFrame's, in its turn.
-void MVCheckMood(void);
+/// What a window stands on; MVCheckFrame's, in its turn.
+void MVCheckGround(void);
 /// A click's answer, where macOS posts it and where it posts none; MVCheckFrame's, in its turn.
 void MVCheckClickAnswer(void);
 /// The one part every wait is shown with: a spinner or a bar, its words, its time past 3 s, its Stop, and its clock.

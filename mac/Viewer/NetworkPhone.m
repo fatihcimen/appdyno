@@ -136,7 +136,7 @@ static NSString *_Nullable textOf(id value) {
     _fresh = MVPlaceButton(@"New QR", @"networkPhoneFresh", self, @selector(fresh:));
     _buttons = [NSStackView stackViewWithViews:@[_fresh]];
     _buttons.spacing = 6;
-    _card = MVGroupBox(MVPlaceColumn(@[head, _about, _where, _qrRow, _note, _steps, _buttons], 8), 12);
+    _card = MVCard(MVPlaceColumn(@[head, _about, _where, _qrRow, _note, _steps, _buttons], 8), 12);
     // under the card that starts a capture, its edges under that card's; over a capture's list, as wide as the list
     NSStackView *place = [MVPhonePlace stackViewWithViews:@[_card]];
     place.orientation = NSUserInterfaceLayoutOrientationVertical;

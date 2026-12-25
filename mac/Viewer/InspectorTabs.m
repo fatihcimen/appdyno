@@ -163,7 +163,7 @@ NSMenu *MVInspectorMenu(SEL action) {
     [names addObject:@(kTabs[tab].segments[at])];
     [titles addObject:MVPaneTitle(kTabs[tab].panes[at])];
   }
-  MVSegments *segments = [[MVSegments alloc] initWithNames:names titles:titles small:YES];
+  MVSegments *segments = [[MVSegments alloc] initWithNames:names titles:titles];
   segments.hidden = YES;
   __weak MVInspector *weak = self;
   segments.onChoose = ^(NSInteger at) {

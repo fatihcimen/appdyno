@@ -418,6 +418,6 @@ void MVCheckFrame(void) {
   checkMenus();
   checkMenuBar();
   checkHubChoice();
-  MVCheckMood();
+  MVCheckGround();
   checkGestures();
 }

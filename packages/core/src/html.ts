@@ -35,20 +35,14 @@ ${p.head ?? ''}<title>${esc(p.title)}</title><style>${p.style}</style></head>
  */
 const COLORS = `:root{color-scheme:light dark;--surface:#fcfcfd;--plane:#f2f3f6;--ink:#1a1c24;--ink2:#4b5062;--muted:#5f6475;--grid:#dfe1e8;--axis:#c0c4d0;--edge:rgba(26,28,36,.1);--series:#2447e0;
 --good:#0b733c;--warning:#8a4c00;--critical:#c4201a;--fold:#5f6475;--tip:#1a1c24;--tip-ink:#f2f3f7;--tip-ink2:#c6cad6;
---s1:#3358f0;--s2:#7b3deb;--s3:#c92aa0;--s4:#0e86c9;--s5:#4a55d8;--s6:#9a35d0;--s7:#2a6fc9;--s8:#8a5ae0;--on4:#fff;
---b1:#a6b8ff;--b2:#d3afff;--b3:#ffb3d1;--b4:#a8deff}
+--s1:#3358f0;--s2:#7b3deb;--s3:#c92aa0;--s4:#0e86c9;--s5:#4a55d8;--s6:#9a35d0;--s7:#2a6fc9;--s8:#8a5ae0;--on4:#fff}
 @media screen and (prefers-color-scheme:dark){:root{--surface:#25262c;--plane:#1c1d22;--ink:#f2f3f7;--ink2:#c6cad6;--muted:#a6abba;--grid:#33353e;--axis:#4a4d59;--edge:rgba(255,255,255,.13);--series:#7ea2ff;
---good:#3ee08f;--warning:#ffbe3d;--critical:#ff6b5e;--fold:#a6abba;--tip:#f2f3f7;--tip-ink:#1a1c24;--tip-ink2:#4b5062;
---b1:#1f3fd6;--b2:#5b1fc4;--b3:#b81c68;--b4:#0b6dbd}}`;
-
-/** The hub's ground as a page wears it: fixed, so that it stands behind what scrolls. */
-const GROUND = `body{background:radial-gradient(58vw 58vw at 100% 0,color-mix(in srgb,var(--b1) 10%,transparent),transparent 72%),radial-gradient(60vw 60vw at 0 100%,color-mix(in srgb,var(--b2) 9%,transparent),transparent 72%),radial-gradient(40vw 40vw at 96% 100%,color-mix(in srgb,var(--b3) 6%,transparent),transparent 70%),radial-gradient(34vw 34vw at 0 0,color-mix(in srgb,var(--b4) 6%,transparent),transparent 70%),var(--plane);background-attachment:fixed}`;
+--good:#3ee08f;--warning:#ffbe3d;--critical:#ff6b5e;--fold:#a6abba;--tip:#f2f3f7;--tip-ink:#1a1c24;--tip-ink2:#4b5062}}`;
 
 /** What a product's own pages share: colors, type, the bar across the top, a card. */
 export const PAGE_BASE = `${COLORS}
-${GROUND}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
-body{font:15px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Inter,system-ui,sans-serif;margin:0;color:var(--ink);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body{font:15px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Inter,system-ui,sans-serif;margin:0;background:var(--plane);color:var(--ink);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 a{color:inherit;text-decoration-color:var(--axis);text-underline-offset:.18em}a:hover{text-decoration-color:currentColor}
 h1,h2,h3,h4{line-height:1.2;letter-spacing:-.012em;margin:0;font-weight:650}
 pre{font:12.5px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--surface);border:1px solid var(--edge);border-radius:10px;padding:.75rem .9rem;overflow-x:auto;margin:.6rem 0}
