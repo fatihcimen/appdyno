@@ -182,6 +182,41 @@ static void checkCardAndTree(void) {
   [pane leaveHome];
 }
 
+/// The rows of a card's own tables at a text size chosen, each laid out as tall as its words at once: a row left as it
+/// was cuts them. Chosen as their tab shows, as another does, and as
+/// a body's text stands in place of its tree.
+static void checkRowsLaid(void) {
+  MVNetworkPane *pane = filled(3, YES);
+  [(MVNetworkTable *)[pane valueForKey:@"_list"] selectKey:@"10001"];
+  [pane show:@{@"op": @"network", @"detail": whole(10001)}];
+  MVNetworkDetailView *card = [pane valueForKey:@"_detailView"];
+  NSMutableArray<NSString *> *said = [NSMutableArray array];
+  BOOL all = YES;
+  for (NSArray<NSString *> *one in @[@[@"networkResponse", @"networkTreeRows", @"networkTree"], @[@"networkHeaders", @"networkHeaderRows"]])
+    for (NSString *shows in @[one[0], @"networkTiming", @"networkText"]) {
+      double (^laid)(MVPaneText) = ^(MVPaneText size) {
+        BOOL text = [shows isEqual:@"networkText"];
+        MVNetworkChooseTab(card, text ? @"networkResponse" : shows);
+        if (text) [MVFindControl(card, shows) performClick:nil];
+        MVSetPaneText(size);
+        taken();
+        MVNetworkChooseTab(card, one[0]);
+        if (one.count > 2) [MVFindControl(card, one[2]) performClick:nil];
+        [pane.home layoutIfNeeded];
+        NSTableView *rows = (NSTableView *)MVViewNamed(card, one[1]);
+        double high = NSHeight([rows rectOfRow:1]);
+        return NSHeight([rows rowViewAtRow:1 makeIfNecessary:YES].frame) == high ? high : -high;
+      };
+      double small = laid(MVPaneTextSmall), large = laid(MVPaneTextLarge), again = laid(MVPaneTextSmall);
+      all = all && small > 0 && large > small * 1.6 && again == small;
+      [said addObject:[NSString stringWithFormat:@"%@ over %@ %.0f, %.0f, %.0f", one[0], shows, small, large, again]];
+    }
+  MVNetworkChooseTab(card, @"networkResponse");
+  [MVFindControl(card, @"networkTree") performClick:nil];
+  MVCheck(@"network: the rows of a request's card stand as tall as their words at once at a text size chosen, whichever tab showed as it was", all, [said componentsJoinedByString:@"; "]);
+  [pane leaveHome];
+}
+
 /// What a card says where a tab has nothing to show, as while its request is read, at the size chosen for text.
 static void checkNothing(void) {
   MVNetworkPane *pane = filled(3, YES);
@@ -263,6 +298,7 @@ void MVCheckNetworkSized(void) {
     checkEmptied();
     checkCardAndTree();
     checkNothing();
+    checkRowsLaid();
     checkRulesClosed();
     checkRequestWindow();
     checkUncovered();
