@@ -17,14 +17,14 @@ static NSMutableDictionary *running(NSDictionary *more) {
   m[@"since"] = @(NSDate.date.timeIntervalSince1970 * 1000 - 4000000);
   m[@"rules"] = @[@{@"rule": @"x",
                     @"id": @"aa",
-                    @"fields": @{}},
+                    @"form": @{@"host": @"a.test", @"does": @"answer"}},
                   @{@"rule": @"y",
                     @"id": @"bb",
                     @"off": @YES,
-                    @"fields": @{}},
+                    @"form": @{@"host": @"a.test", @"does": @"answer"}},
                   @{@"rule": @"z",
                     @"id": @"cc",
-                    @"fields": @{}}];
+                    @"form": @{@"host": @"a.test", @"does": @"answer"}}];
   [m addEntriesFromDictionary:more];
   return m;
 }
@@ -166,9 +166,9 @@ static void checkActs(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent)
   MVCheck(@"toolbar: each button says what it is under the pointer and to a screen reader", !unsaid.count, [unsaid componentsJoinedByString:@", "]);
   MVCheck(@"toolbar: Rules says how many are on, of those there are", rules.enabled && [rules.count isEqual:@"2"] && !rules.brief, rules.count);
   [rules performClick:nil];
-  BOOL shown = [[pane valueForKey:@"_onRules"] boolValue] && rules.state == NSControlStateValueOn && !pane.rules.isHiddenOrHasHiddenAncestor;
+  BOOL shown = [[pane valueForKey:@"_onRules"] boolValue] && rules.state == NSControlStateValueOn && MVStands(pane.rules, pane) && MVStands([pane valueForKey:@"_list"], pane);
   [rules performClick:nil];
-  MVCheck(@"toolbar: Rules puts the rules in the requests' place, and pressed again the requests are back", shown && ![[pane valueForKey:@"_onRules"] boolValue] && rules.state == NSControlStateValueOff, nil);
+  MVCheck(@"toolbar: Rules puts the rules beside the requests, and pressed again they are gone", shown && ![[pane valueForKey:@"_onRules"] boolValue] && rules.state == NSControlStateValueOff, nil);
   [sent removeAllObjects];
   [clear performClick:nil];
   [speed selectItemAtIndex:0];

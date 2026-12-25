@@ -1,5 +1,4 @@
-// What the parent tells the Network pane, the list the pane makes of it, and the request chosen in that list; and the
-// rules, made as they first show.
+// What the parent tells the Network pane, the list the pane makes of it, and the request chosen in that list.
 #import "Choices.h"
 #import "NetworkColumns.h"
 #import "NetworkHeld.h"
@@ -7,8 +6,6 @@
 #import "Place.h"
 #import "Words.h"
 
-/// The rules at the width a form reads at, and what they stand in from the window's edges.
-static const double kRulesWide = 760, kRulesInset = 14;
 /// A list this long has its rows made off the main thread: a HAR of 3,000 made there held it over 100 ms.
 static const NSUInteger kRowsApart = 500;
 
@@ -40,7 +37,8 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries) {
   _detailView.onHeld = ^(NSDictionary *control) {
     [weak heldSent:control];
   };
-  [_split addSubview:_detailView];
+  // the rules stand in its place while they are open
+  if (!_onRules) [_split addSubview:_detailView];
   return _detailView;
 }
 
@@ -134,9 +132,11 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries) {
 /// capture keeps them. The card takes its room as it opens, and the row it belongs to stays in sight beside it.
 - (void)showDetail:(nullable NSString *)key {
   NSDictionary *e = [self entryOf:key];
+  // a request chosen while the rules stand in the card's place is shown as they close
+  if (_onRules) return;
   if (e) [self detailView];
-  BOOL opens = _detailView.hidden && e && !_onRules;
-  _detailView.hidden = !e || _onRules;
+  BOOL opens = _detailView.hidden && e;
+  _detailView.hidden = !e;
   if (!e) return [_split adjustSubviews];
   // a text size chosen while the list stood unseen is taken before its columns give the card its room: read before, a
   // Large kept gave the list the whole window and the card none
@@ -184,48 +184,6 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries) {
 - (void)askWhole:(NSString *)key {
   if (_real) MVPaneSend(self, @{@"op": @"control", @"name": @"networkDetail", @"id": @(key.integerValue), @"real": @YES});
   else MVPaneSend(self, @{@"op": @"control", @"name": @"networkDetail", @"id": @(key.integerValue)});
-}
-
-/// The rules, made as they first show or are asked of, with what the parent said of them: their form's choices and boxes,
-/// laid out with the pane while they stood hidden, held its first show for 60 ms.
-- (MVNetworkRules *)rules {
-  if (_rules) return _rules;
-  _rules = [MVNetworkRules new];
-  __weak MVNetworkPane *weak = self;
-  _rules.onSend = ^(NSDictionary *message) {
-    MVPaneSend(weak, message);
-  };
-  _rules.onDone = ^{
-    [weak sectionChosen:0];
-  };
-  _rules.hidden = YES;
-  // as wide as a form reads at, in the middle of what the window gives it
-  NSView *place = [NSView new];
-  place.hidden = YES;
-  _rules.translatesAutoresizingMaskIntoConstraints = NO;
-  [place addSubview:_rules];
-  NSLayoutConstraint *fill = [_rules.widthAnchor constraintEqualToAnchor:place.widthAnchor constant:-2 * kRulesInset];
-  // under what keeps the window's size: above it, the window would shrink to the form's widest
-  fill.priority = NSLayoutPriorityWindowSizeStayPut - 1;
-  [NSLayoutConstraint activateConstraints:@[
-    [_rules.topAnchor constraintEqualToAnchor:place.topAnchor
-                                     constant:kRulesInset],
-    [_rules.bottomAnchor constraintEqualToAnchor:place.bottomAnchor
-                                        constant:-kRulesInset],
-    [_rules.centerXAnchor constraintEqualToAnchor:place.centerXAnchor],
-    [_rules.widthAnchor constraintLessThanOrEqualToConstant:kRulesWide],
-    [_rules.widthAnchor constraintLessThanOrEqualToAnchor:place.widthAnchor
-                                                 constant:-2 * kRulesInset],
-    fill,
-  ]];
-  _rulesPlace = place;
-  [_column insertArrangedSubview:place atIndex:[_column.arrangedSubviews indexOfObject:_slack]];
-  // the column's own alignment holds no view put in it later
-  [place.widthAnchor constraintEqualToAnchor:_column.widthAnchor].active = YES;
-  [_rules show:_rulesSaid];
-  [_rules showStrict:_strictSaid unmatched:_unmatchedSaid];
-  [_rules showScenarios:_scenariosSaid ?: @[] chosen:_scenarioSaid];
-  return _rules;
 }
 
 @end

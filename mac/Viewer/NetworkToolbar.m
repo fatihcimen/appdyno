@@ -212,14 +212,15 @@ static NSString *fitting(NSArray<NSString *> *says, double room) {
   _ruled.count = on && !_har ? MVCount(on) : nil;
   _ruled.state = _onRules ? NSControlStateValueOn : NSControlStateValueOff;
   NSString *why = probe ? nil : MVWord(_har ? kHarOnly : kNoRules);
-  _ruled.toolTip = why ?: MVWord(_onRules ? @"Show Requests" : @"Show Rules");
+  _ruled.toolTip = why ?: MVWord(_onRules ? @"Hide Rules" : @"Show Rules");
   BOOL slowed = probe && _throttle.indexOfSelectedItem > 0;
   _throttle.symbol = slowed ? @"gauge.low" : @"gauge.high";
   _throttle.hue = slowed ? MVOrange() : nil;
   _throttle.toolTip = why ?: !slowed   ? MVWord(@"Network speed")
                          : _throttleBy ? MVFormat(@"Slowed by %@", @[_throttleBy])
                                        : MVWord(@"The app's network is slowed");
-  _ruled.enabled = _throttle.enabled = probe;
+  _ruled.enabled = probe || _onRules;
+  _throttle.enabled = probe;
   [self fitBar];
 }
 

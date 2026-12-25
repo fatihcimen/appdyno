@@ -10,8 +10,6 @@ import {
   detailLines,
   openHar,
   redactNetwork,
-  ruleFromRequest,
-  ruleLine,
   shapeOf,
   shownEntry,
   whatDiffers,
@@ -20,16 +18,11 @@ import {
 } from '@appdyno/ops';
 
 import { copyAs, type CopyForm } from './window-network-copy.js';
-import { ruleFields } from './window-network-rules.js';
 
 export const NO_REQUEST = 'That request is no longer in the capture';
 export const SAVED = 'HAR saved';
 export const NOT_KEPT =
   'Compare reads their headers and bodies, which were not kept. Start a capture that keeps them';
-export const TOO_LONG =
-  'Its answer is too long for a rule here. Save it to a file and use body=@file';
-/** A rule's line holds this much: an answer past it goes in a file, where this window's server has a folder for one. */
-const MAX_RULE = 4_000;
 
 /** A request whole; one a stopped capture kept has its phases as its HAR holds them. */
 export type Whole = { entry: NetworkEntry; detail: NetworkDetail | undefined; timings?: object };
@@ -80,6 +73,8 @@ function keptCapture(serial: string) {
     },
     /** The file it is kept in, and the id of the request at each place there, where it has headers and bodies. */
     keptSearch: () => (kept?.bodies ? { file: keptFile, ids: kept.file?.ids ?? [] } : undefined),
+    /** The requests of the capture that is kept, as its list had them. */
+    keptEntries: () => (kept ? [...kept.listed.values()] : undefined),
     /** Whether a stopped capture is kept, and with its headers and bodies. */
     kept: () => kept && { bodies: kept.bodies },
     /**
@@ -186,23 +181,6 @@ const parts = (e: NetworkEntry, d: NetworkDetail | undefined, show: (text: strin
  * shown and copied as they were sent. It reaches only this window. What an agent gets is the op's answer, which is
  * cleaned whatever a window shows; a rule made here is cleaned too, as an agent lists the rules.
  */
-/** A rule's line that answers a request, by its method and address, as the server did: its status, type and body, cleaned. */
-function mockLine({ entry, detail }: Whole, clean: (text: string) => string) {
-  const url = new URL(entry.url ?? '');
-  const type = Object.entries(detail?.responseHeaders ?? {}).find(([name]) =>
-    /^content-type$/i.test(name),
-  )?.[1];
-  return [
-    JSON.stringify(`${url.host}${url.pathname}`),
-    ...(entry.method ? [`method=${entry.method}`] : []),
-    `status=${entry.status ?? 200}`,
-    ...(type ? [`type=${JSON.stringify(type)}`] : []),
-    ...(detail?.responseBody === undefined
-      ? []
-      : [`body=${JSON.stringify(clean(detail.responseBody))}`]),
-  ].join(' ');
-}
-
 export function networkTools(
   device: Device,
   policy: Policy,
@@ -260,9 +238,6 @@ export function networkTools(
     };
   };
 
-  /** A rule made of a request's answer, with its parts for a window's fields. */
-  const told = (rule: string) => tell({ rule, fields: ruleFields(rule) });
-
   /** One request whole, as the op's lines have it, with what its source adds: cleaned, unless the person asked otherwise. */
   const showWhole = (
     id: number,
@@ -289,6 +264,8 @@ export function networkTools(
   };
 
   return {
+    /** One request whole, of the capture that runs or of the one kept; none where it is gone. */
+    whole,
     detail: (id: number, real = false) =>
       withRequest(id, (w) => showWhole(id, w, real, w.timings ? { timings: w.timings } : {})),
     /** A request read elsewhere than the capture, a HAR file's, shown as one of the capture's is. */
@@ -320,26 +297,11 @@ export function networkTools(
     /** Two requests read elsewhere than the capture, a HAR file's, compared as two of the capture's are. */
     showCompared,
 
-    /** A rule that answers the request's address as the server did, as its line, for the person to set or change. */
-    mockFrom: (id: number) =>
-      withRequest(id, ({ entry, detail }) => {
-        const line = mockLine({ entry, detail }, clean);
-        if (line.length <= MAX_RULE) {
-          told(ruleLine(line));
-          return;
-        }
-        // too long for a line: in a file, as an agent's rule of the same request has it, where this may write one
-        try {
-          told(ruleFromRequest(policy, entry, detail, clean, true).lines[0] ?? '');
-        } catch {
-          answer({ ok: false, text: TOO_LONG });
-        }
-      }),
-
     har,
     keptFile: stopped.keptFile,
     keep: stopped.keep,
     kept: stopped.kept,
+    keptEntries: stopped.keptEntries,
     keptSearch: stopped.keptSearch,
     forget: stopped.forget,
 

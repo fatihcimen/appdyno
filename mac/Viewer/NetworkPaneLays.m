@@ -14,7 +14,7 @@
   BOOL probe = self.probing, any = _allRows.count > 0;
   // a capture that ended leaves its list, and the words that narrow it
   BOOL left = !_capturing && any, starts = !_capturing && !any;
-  if (!probe) _onRules = NO;
+  [self placeRules];
   // the card has Start in it while nothing has been captured, with the way where the device has more than one, and what
   // to keep; once a list stands, Start is the toolbar's, and the way is in More
   _begin.hidden = !starts || _har || !_ways.count;
@@ -22,13 +22,11 @@
   _bodies.hidden = _capturing || !([via isEqual:@"probe"] || [via isEqual:@"dart"] || ([via isEqual:@"proxy"] && !_proxy));
   [self sayBar];
   // what narrows a list stands over it, and over one that it left empty
-  _scope.hidden = _onRules || !any;
+  _scope.hidden = !any;
   // it stands in the toolbar whatever there is, taking words where there is a list to narrow
   _filter.looksInside = self.ofFile || (_capturing && _keeps);
-  _filter.enabled = !_onRules && (any || _filter.narrows);
-  (_onRules ? self.rules : _rules).hidden = !_onRules;
-  _rulesPlace.hidden = !_onRules;
-  _split.hidden = _onRules || !_list.rows.count;
+  _filter.enabled = any || _filter.narrows;
+  _split.hidden = !_onRules && !_list.rows.count;
   // the list shown again takes a text size chosen while it stood hidden, before it is drawn
   MVTakeTextSizesNow(_split);
   _card.hidden = _onRules || any;
@@ -42,9 +40,9 @@
   BOOL over = left && _wasProbe && !_har;
   if (over) [notes addObject:MVWord(_kept ? @"Capture stopped. You can read, copy and save its requests here until a new one starts." : @"The capture has ended. You can still search its requests. Copying, mocking and saving require an active capture.")];
   _note.stringValue = [notes componentsJoinedByString:@"\n"];
-  _note.hidden = _onRules || !notes.count;
+  _note.hidden = !notes.count;
   _listHead.hidden = _note.hidden;
-  _slack.hidden = !_split.hidden || _onRules;
+  _slack.hidden = !_split.hidden;
   [self sayNone:any && !_list.rows.count];
   [_split adjustSubviews];
   // how the list is ordered is offered wherever there is a list; what acts on the capture, while one with rules runs;
@@ -53,6 +51,7 @@
   _more.enabled = YES;
   if (!probe) _more.toolTip = over && !_kept ? MVWord(@"You can still search. Copying, mocking and saving require an active capture.") : MVWord(@"More");
   [self sayCompare];
+  [self tellRules];
   [self nameHome];
   [_side showPane];
 }

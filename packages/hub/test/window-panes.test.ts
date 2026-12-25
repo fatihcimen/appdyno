@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -563,7 +563,7 @@ describe("a window's Network pane", () => {
                 requestBody: '{"password":"hunter2"}',
                 responseHeaders: { 'Content-Type': 'application/json', 'Set-Cookie': 'sid=xyz' },
                 responseBody: '{"token":"tok-0042","ok":true}',
-                responseBodySize: 31,
+                responseBodySize: 30,
                 requestImage: 'cGljdHVyZQ==',
               }
             : { requestHeaders: {}, responseHeaders: {}, responseBody: id === 1 ? LONG : 'ok' },
@@ -618,13 +618,12 @@ describe("a window's Network pane", () => {
       .toBe(
         '"a.test/login" method=POST status=200 type=application/json body="{\\"token\\":\\"•••\\",\\"ok\\":true}"',
       );
-    // an answer too long for a line is a file the rule reads, in the folder this window's server runs in
-    vi.spyOn(process, 'cwd').mockReturnValue(realpathSync(mkdtempSync(join(tmpdir(), 'project-'))));
+    // an answer too long for a line is a file the rule reads, in the folder of what this window saves
     pane.onWindow({ op: 'control', name: 'networkMockFrom', id: 1 });
     await expect
       .poll(() => said(t)?.rule)
       .toMatch(
-        /^"a\.test\/later" method=GET status=200 body=@.*\/appdyno-network\/mock-a\.test-later-1\.txt$/,
+        /^"a\.test\/later" method=GET status=200 body="@.*\/exports\/mock [0-9a-f]{12}\.txt"$/,
       );
     pane.onWindow({ op: 'control', name: 'networkCurl', id: 9 });
     await expect.poll(() => answered(t)).toMatchObject({ ok: false, text: NO_REQUEST });

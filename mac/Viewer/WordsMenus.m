@@ -165,7 +165,7 @@ const MVWordRow MVWordTableMenus[] = {
     {"Find Next", "Sonrakini Bul"},
     {"Find Previous", "Öncekini Bul"},
     {"Show Rules", "Kuralları Göster"},
-    {"Show Requests", "İstekleri Göster"},
+    {"Hide Rules", "Kuralları Gizle"},
     {"Search Devices", "Cihazlarda Ara"},
     {"Stop Measuring", "Ölçmeyi Durdur"},
     {"Device Controls", "Cihaz Denetimleri"},

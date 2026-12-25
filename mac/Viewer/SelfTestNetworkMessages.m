@@ -174,11 +174,11 @@ static void checkOwn(MVWindow *window, MVNetworkPane *pane) {
                         @"id": @"aa1111",
                         @"hits": @0,
                         @"unread": @YES,
-                        @"fields": @{@"host": @"pinned.example.test", @"path": @"/v1/pay", @"status": @"503"}},
+                        @"form": @{@"host": @"pinned.example.test", @"path": @"/v1/pay", @"does": @"answer", @"status": @"503"}},
                       @{@"rule": @"\"pinned.example.test\" fail=offline",
                         @"id": @"bb2222",
                         @"hits": @1,
-                        @"fields": @{@"host": @"pinned.example.test", @"fail": @"offline"}}];
+                        @"form": @{@"host": @"pinned.example.test", @"does": @"fail", @"fail": @"offline"}}];
   [pane show:ruled];
   NSArray<NSString *> *says = pane.rules.says;
   MVCheck(@"own: a rule that asks more than the host of one read by its host alone stands greyed, and says so", says.count == 2 && [says[0] containsString:MVWord(@"Host only")] && ![says[1] containsString:MVWord(@"Host only")], [says componentsJoinedByString:@" | "]);

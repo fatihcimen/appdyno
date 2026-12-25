@@ -178,16 +178,15 @@ static void sweepMore(MVNetworkPane *pane) {
   [home.contentView layoutSubtreeIfNeeded];
   MVSweepLook(home, @"window: network request with an invalid header");
   [(MVNetworkTable *)[pane valueForKey:@"_list"] selectKeys:@[]];
-  [pane sectionChosen:1];
+  [pane openRules];
   // the rule opened in its form before, which the list told since no longer holds, put away
   [MVFindControl(pane.rules, @"networkRuleCancel") performClick:nil];
   MVSweepLook(home, @"window: network rules, the project's scenarios beside");
-  [MVFindControl(pane.rules, @"networkRuleNew") performClick:nil];
-  MVNetworkRuleForm *form = pane.rules.form;
-  [form show:@{@"host": @"pay.example.test", @"path": @"/v1/charge", @"method": @"POST", @"hold": @"answer", @"holdMs": @"60000"} line:@"\"pay.example.test/v1/charge\" method=POST hold=answer holdMs=60000"];
+  [pane.rules fill:@{@"rule": @"\"pay.example.test/v1/charge\" method=POST hold=answer holdMs=60000",
+                     @"form": @{@"host": @"pay.example.test", @"path": @"/v1/charge", @"method": @"POST", @"does": @"pause", @"at": @"answer", @"holdMs": @"60000"}}];
   MVSweepLook(home, @"window: network rule that pauses");
   [MVFindControl(pane.rules, @"networkRuleCancel") performClick:nil];
-  [pane sectionChosen:0];
+  [pane closeRules];
   [pane show:@{@"op": @"network",
                @"capturing": @NO,
                @"ways": @[@"probe", @"trace"],
@@ -269,7 +268,7 @@ void MVCheckCardAheadStands(void) {
 }
 
 void MVSweepNetworkOpen(MVNetworkPane *pane) {
-  [pane sectionChosen:0];
+  [pane closeRules];
   showRequests(pane);
   choose(pane, @[@"1"]);
   [pane show:@{@"op": @"network",
@@ -281,7 +280,7 @@ void MVSweepNetworkOpen(MVNetworkPane *pane) {
 void MVSweepNetworkActs(MVNetworkPane *pane) {
   NSWindow *home = pane.home;
   MVNetworkDetailView *card = [pane valueForKey:@"detailView"];
-  [pane sectionChosen:0];
+  [pane closeRules];
   showRequests(pane);
   choose(pane, @[@"3"]);
   [pane show:cutOffDetail()];

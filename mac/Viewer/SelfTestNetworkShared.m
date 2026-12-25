@@ -107,24 +107,24 @@ static void checkMakers(MVWindow *window, MVNetworkPane *pane) {
                                        @"id": @"aa1111",
                                        @"hits": @2,
                                        @"by": @"Acme Agent",
-                                       @"fields": @{@"host": @"a.test", @"path": @"/pay", @"status": @"503"}},
+                                       @"form": @{@"host": @"a.test", @"path": @"/pay", @"does": @"answer", @"status": @"503"}},
                                      @{@"rule": @"\"a.test/feed\" fail=offline",
                                        @"id": @"bb2222",
                                        @"hits": @0,
-                                       @"fields": @{@"host": @"a.test", @"path": @"/feed", @"fail": @"offline"}},
+                                       @"form": @{@"host": @"a.test", @"path": @"/feed", @"does": @"fail", @"fail": @"offline"}},
                                      @{@"rule": @"\"a.test/me\" status=401",
                                        @"id": @"cc3333",
                                        @"hits": @1,
                                        @"by": @"cli",
                                        @"off": @YES,
-                                       @"fields": @{@"host": @"a.test", @"path": @"/me", @"status": @"401"}}];
+                                       @"form": @{@"host": @"a.test", @"path": @"/me", @"does": @"answer", @"status": @"401"}}];
   NSDictionary *told = capture(@[], @{@"by": @"Acme Agent", @"throttle": @"3g", @"throttleBy": @"Acme Agent", @"rules": rules});
   [pane show:told];
   NSArray<NSString *> *says = pane.rules.says;
   NSView *go = [pane valueForKey:@"_go"], *speed = [pane valueForKey:@"_throttle"];
-  MVCheck(@"makers: a rule says who made it under its sentence, a client's and a command line's, and nothing for the window's own", says.count == 3 && [says[0] hasSuffix:@"took 2 requests · by Acme Agent"] && [says[1] hasSuffix:@"took 0 requests"] && [says[2] hasSuffix:@"Off · took 1 request · by cli"], [says componentsJoinedByString:@" | "]);
+  MVCheck(@"makers: a rule says who made it under its sentence, a client's and a command line's, and nothing for the window's own", says.count == 3 && [says[0] hasSuffix:@"took 2 requests · by Acme Agent"] && [says[1] hasSuffix:@"took 0 requests"] && [says[2] hasSuffix:@"Off · a.test · took 1 request · by cli"], [says componentsJoinedByString:@" | "]);
   MVCheck(@"makers: Stop and the speed of a slowed network say who started it and who slowed it", [go.toolTip hasSuffix:@"\nStarted by Acme Agent"] && [speed.toolTip isEqual:@"Slowed by Acme Agent"], [NSString stringWithFormat:@"%@ | %@", go.toolTip, speed.toolTip]);
-  [pane sectionChosen:1];
+  [pane openRules];
   looks(window, @"makers");
   MVTestTurkish(YES);
   [pane show:told];
@@ -139,8 +139,8 @@ static void checkMakers(MVWindow *window, MVNetworkPane *pane) {
       if ([part isKindOfClass:NSStackView.class])
         for (NSTextField *line in ((NSStackView *)part).arrangedSubviews)
           if ([line.stringValue containsString:@"·"] && [line.cell cellSizeForBounds:NSMakeRect(0, 0, 10000, 100)].width > NSWidth(line.frame) + 1) [cut addObject:line.stringValue];
-  [pane sectionChosen:0];
-  MVCheck(@"makers: and in Turkish, whole", [turkish[0] hasSuffix:@"2 istek aldı · Acme Agent tarafından"] && [turkish[2] hasSuffix:@"Kapalı · 1 istek aldı · cli tarafından"] && [go.toolTip hasSuffix:@"\nAcme Agent başlattı"] && !cut.count, [[turkish arrayByAddingObjectsFromArray:cut] componentsJoinedByString:@" | "]);
+  [pane closeRules];
+  MVCheck(@"makers: and in Turkish, whole", [turkish[0] hasSuffix:@"2 istek aldı · Acme Agent tarafından"] && [turkish[2] hasSuffix:@"Kapalı · a.test · 1 istek aldı · cli tarafından"] && [go.toolTip hasSuffix:@"\nAcme Agent başlattı"] && !cut.count, [[turkish arrayByAddingObjectsFromArray:cut] componentsJoinedByString:@" | "]);
   MVTestTurkish(NO);
   [pane show:capture(@[], @{})];
   MVCheck(@"makers: a capture this window started and slowed says nothing of it", ![go.toolTip containsString:@"Started by"] && [speed.toolTip isEqual:MVWord(@"Network speed")], [NSString stringWithFormat:@"%@ | %@", go.toolTip, speed.toolTip]);
