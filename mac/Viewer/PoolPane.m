@@ -1,10 +1,11 @@
-// The pool in Tools: appdyno's own simulators and emulators for lanes, as `pool status` says them, how many of each kind
-// Boot brings up and what a kind's first is copied from, and a run's lanes as they go, each under its device. What it
-// runs is the rows' below it, each the command a person would type.
+// The pool in Tools: appdyno's own simulators and emulators for lanes, in three groups: its devices, as `pool status` says
+// them; its size, how many of each kind Boot brings up and what a kind's first is copied from; and a run's lanes as they
+// go, each under its device. What it runs is the rows' below it, each the command a person would type.
+#import "HubPage.h"
 #import "Place.h"
 #import "Words.h"
 
-static const double kLaneName = 150;
+static const double kLaneName = 150, kFromWide = 220;
 
 /// A size in GB, with the Mac's decimal mark.
 static NSString *gb(id mb) {
@@ -16,9 +17,16 @@ static NSString *kindOf(NSString *platform) {
   return [platform isEqual:@"android"] ? @"Emulators" : @"Simulators";
 }
 
+/// What the pool says of itself where it has no device to list.
+static NSView *saying(NSString *words, NSString *_Nullable more) {
+  NSTextField *line = MVParagraph(words, MVStyleBody);
+  return MVMarkedRow(nil, line, more ? MVPlaceColumn(@[line, MVParagraph(more, MVStyleSub)], 1) : line);
+}
+
 @implementation MVPoolPane {
   NSStackView *_devices, *_boot, *_lanes;
-  NSTextField *_mac, *_xcode;
+  NSView *_size, *_run;
+  NSTextField *_mac, *_named;
   NSDictionary *_pool;
   NSMutableDictionary<NSString *, NSStepper *> *_counts;
   NSMutableDictionary<NSString *, NSTextField *> *_countWords;
@@ -36,17 +44,17 @@ static NSString *kindOf(NSString *platform) {
     _countWords = [NSMutableDictionary dictionary];
     _froms = [NSMutableDictionary dictionary];
     _touched = [NSMutableSet set];
-    _devices = MVPlaceColumn(@[], 4);
-    _boot = MVPlaceColumn(@[], 6);
-    _lanes = MVPlaceColumn(@[], 2);
-    _lanes.hidden = YES;
+    _devices = MVPlaceColumn(@[], 0);
+    _boot = MVPlaceColumn(@[], 0);
+    _lanes = MVPlaceColumn(@[], 4);
     _mac = MVParagraph(@"", MVStyleSub);
     // numbers this Mac gave, put in the Mac's language as a whole
     MVHoldContent(_mac);
-    _xcode = MVParagraph(@"Xcode and xcrun simctl list show the pool's simulators, named appdyno-pool-N.", MVStyleSub);
-    NSStackView *whole = MVPlaceColumn(@[_devices, _mac, _xcode, _boot, _lanes], 8);
-    whole.edgeInsets = NSEdgeInsetsMake(10, 0, 10, 0);
-    _view = whole;
+    _named = MVText(@"Devices", MVStyleHeading);
+    _size = MVPlaceColumn(@[MVText(@"Size", MVStyleHeading), MVCard(_boot, 4), _mac], 8);
+    _run = MVPlaceColumn(@[MVText(@"Lanes", MVStyleHeading), _lanes], 8);
+    _run.hidden = YES;
+    _view = MVPlaceColumn(@[MVPlaceColumn(@[_named, _devices], 4), _size, _run], 16);
     [self show:@{}];
   }
   return self;
@@ -70,42 +78,39 @@ static NSString *kindOf(NSString *platform) {
 
 - (void)show:(NSDictionary *)pool {
   _pool = [pool isKindOfClass:NSDictionary.class] ? pool : @{};
-  for (NSView *view in _devices.arrangedSubviews) [view removeFromSuperview];
   NSArray *devices = [_pool[@"devices"] isKindOfClass:NSArray.class] ? _pool[@"devices"] : @[];
-  if (!_pool.count) [_devices addArrangedSubview:MVParagraph(@"Reading the pool", MVStyleBody)];
-  else if (!devices.count) {
-    [_devices addArrangedSubview:MVParagraph(@"The pool has no device yet.", MVStyleBody)];
-    if (![_pool[@"bases"] count]) [_devices addArrangedSubview:MVParagraph(@"To add one, this Mac needs a simulator or an emulator that is shut down, to copy.", MVStyleSub)];
-  }
-  for (NSDictionary *d in devices) [_devices addArrangedSubview:[self lineOf:d]];
+  NSMutableArray<NSView *> *rows = [NSMutableArray array];
+  if (!_pool.count) [rows addObject:saying(@"Reading the pool", nil)];
+  else if (!devices.count) [rows addObject:saying(@"The pool has no device yet.", [_pool[@"bases"] count] ? nil : @"To add one, this Mac needs a simulator or an emulator that is shut down, to copy.")];
+  for (NSDictionary *d in devices) [rows addObject:[self rowOf:d]];
   for (NSDictionary *w in _pool[@"waiting"]) {
     NSTextField *line = MVParagraph(MVFormat(@"Waiting for %@: %@, since %@", @[w[@"for"] ?: @"", w[@"tool"] ?: @"", w[@"since"] ?: @""]), MVStyleSub);
     MVHoldContent(line);
     // a process's id is for whoever looks for it in Activity Monitor: under the pointer, not in the words
     line.toolTip = MVFormat(@"Process ID %@", @[[w[@"pid"] description] ?: @""]);
-    [_devices addArrangedSubview:line];
+    [rows addObject:MVMarkedRow(MVPageMark(@"hourglass"), line, line)];
   }
+  MVFillPageRows(_devices, rows, devices.count ? MVPageWords : 0);
   NSDictionary *host = _pool[@"host"];
   _mac.stringValue = host ? MVFormat(@"This Mac: %@ free, load %@, at most %@ devices up for its %@ cores", @[gb(host[@"freeMb"]), [NSString localizedStringWithFormat:@"%.1f", [host[@"load"] doubleValue]], [host[@"mostUp"] description], [host[@"cores"] description]]) : @"";
   _mac.hidden = !host;
   [self showBoot];
-  // said before a first Boot too, where a person decides
-  _xcode.hidden = !_counts[@"ios"];
+  _size.hidden = !_counts.count && !host;
+  // its simulators stand in Xcode's list too, which is said before a first Boot, where a person decides: under the
+  // pointer, as it is no part of what they decide
+  _named.toolTip = _counts[@"ios"] ? MVWord(@"Xcode and xcrun simctl list show the pool's simulators, named appdyno-pool-N.") : nil;
 }
 
-/// A device of the pool: its name, how it stands, and who holds it.
-- (NSView *)lineOf:(NSDictionary *)d {
-  NSTextField *name = MVContentText(d[@"name"] ?: @"", MVStyleStrong);
-  NSTextField *state = MVText([d[@"state"] isEqual:@"running"] ? @"Running" : @"Shut down", MVStyleSub);
+/// A device of the pool: its name, and beneath it how it stands and who holds it.
+- (NSView *)rowOf:(NSDictionary *)d {
+  BOOL runs = [d[@"state"] isEqual:@"running"], android = [d[@"platform"] isEqual:@"android"];
+  NSTextField *name = MVContentText(d[@"name"] ?: @"", MVStyleBody);
   NSDictionary *by = d[@"heldBy"];
-  NSTextField *held = by ? MVParagraph(MVFormat(@"In use by %@ since %@", @[by[@"tool"] ?: @"", by[@"since"] ?: @""]), MVStyleSub) : MVText(@"Free", MVStyleSub);
-  if (by) {
-    MVHoldContent(held);
-    held.toolTip = MVFormat(@"Process ID %@", @[[by[@"pid"] description] ?: @""]);
-  }
-  NSStackView *line = [NSStackView stackViewWithViews:@[MVTile([d[@"platform"] isEqual:@"android"] ? @"candybarphone" : @"iphone", MVHueTile(0), 20), name, state, held]];
-  line.spacing = 8;
-  return line;
+  NSString *held = by ? MVFormat(@"In use by %@ since %@", @[by[@"tool"] ?: @"", by[@"since"] ?: @""]) : MVWord(@"Free");
+  NSTextField *stands = MVParagraph([@[MVWord(runs ? @"Running" : @"Shut down"), held] componentsJoinedByString:@" · "], MVStyleSub);
+  MVHoldContent(stands);
+  if (by) stands.toolTip = MVFormat(@"Process ID %@", @[[by[@"pid"] description] ?: @""]);
+  return MVMarkedRow(MVPageMark(android ? @"candybarphone" : @"iphone"), name, MVPlaceColumn(@[name, stands], 1));
 }
 
 /// A line for each kind this Mac can have in the pool: how many Boot brings up, and, where the pool has none of it yet,
@@ -156,9 +161,10 @@ static NSString *kindOf(NSString *platform) {
   from.accessibilityLabel = MVWord(@"Copied from");
   from.toolTip = from.accessibilityLabel;
   _froms[platform] = from;
-  NSStackView *line = [NSStackView stackViewWithViews:@[MVText(kindOf(platform), MVStyleStrong), _countWords[platform], count, from]];
+  // a simulator's name says its system too, past the room its row has
+  [from.widthAnchor constraintLessThanOrEqualToConstant:kFromWide].active = YES;
+  NSView *line = MVFormRow(kindOf(platform), @[from, _countWords[platform], count]);
   line.identifier = [@"poolBoot:" stringByAppendingString:platform];
-  line.spacing = 8;
   [_boot addArrangedSubview:line];
 }
 
@@ -216,8 +222,7 @@ static NSString *kindOf(NSString *platform) {
     _laneOrder = [NSMutableArray array];
     _laneSaid = [NSMutableDictionary dictionary];
     _partial = [NSMutableString string];
-    [_lanes addArrangedSubview:MVText(@"Lanes", MVStyleStrong)];
-    _lanes.hidden = NO;
+    _run.hidden = NO;
   }
   NSString *text = run[@"text"] ?: (run[@"line"] ? [run[@"line"] stringByAppendingString:@"\n"] : nil);
   if (!text || !_partial) return;

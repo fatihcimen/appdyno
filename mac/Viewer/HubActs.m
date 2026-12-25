@@ -9,11 +9,17 @@
 
 @implementation MVHub (Acts)
 
-- (void)askNew:(NSButton *)sender {
+- (NSMenu *)newMenu {
   NSMenu *menu = [[NSMenu alloc] initWithTitle:@"New"];
   [menu addItemWithTitle:MVWord(@"New Simulator…") action:@selector(newSimulator:) keyEquivalent:@""].target = self;
   [menu addItemWithTitle:MVWord(@"New Emulator…") action:@selector(newEmulator:) keyEquivalent:@""].target = self;
-  [menu popUpMenuPositioningItem:nil atLocation:NSMakePoint(0, sender.bounds.size.height + 6) inView:sender];
+  [menu addItem:NSMenuItem.separatorItem];
+  [menu addItemWithTitle:MVWord(@"Connect a Phone") action:@selector(connectPhone:) keyEquivalent:@""].target = self;
+  return menu;
+}
+
+- (void)askNew:(NSButton *)sender {
+  [[self newMenu] popUpMenuPositioningItem:nil atLocation:NSMakePoint(0, sender.bounds.size.height + 6) inView:sender];
 }
 
 /// The sheet stands at once and asks what can be made as it opens: what failed or was slow at the hub's start may answer now.
@@ -115,7 +121,7 @@
     }
 }
 
-/// A row's own button: Start where it is shut down, New where its kind has none yet, Stop where one downloads.
+/// A row's own button: Start where it is shut down, New or Connect where its kind has none yet, Stop where one downloads.
 - (void)rowPressed:(MVRow *)row {
   if ([row.key hasPrefix:MVSearchKey]) {
     _search.stringValue = @"";
@@ -123,6 +129,7 @@
     // the button goes with its row, and the keyboard would go to nothing
     return (void)[_window makeFirstResponder:_search];
   }
+  if ([row.key isEqual:MVPhoneKey]) return [self connectPhone:nil];
   if ([row.key hasPrefix:MVKindKey]) return [self ask:[row.key substringFromIndex:MVKindKey.length]];
   if ([row.key hasPrefix:MVMakingKey]) return [self stopMaking:[row.key substringFromIndex:MVMakingKey.length]];
   NSDictionary *device = [self deviceKeyed:row.key];
@@ -167,11 +174,20 @@
   MVWindow *holder = [self holder];
   __weak MVHub *weak = self;
   MVChooseFile(_window, holder ? @"Choose a run's report, a HAR file or a flow." : @"Choose a run's report or a HAR file. For a flow, choose a device in the hub first.", MVOpenKinds(holder != nil), ^(NSString *file) {
-    MVWindow *now = [weak holder];
-    if (now) [now openFile:file];
-    else if ([file.pathExtension.lowercaseString isEqual:@"har"]) [MVHarWindow open:file];
-    else MVOpenPage(file);
+    [weak openFile:file];
   });
+}
+
+- (BOOL)opensFlows {
+  return [self holder] != nil;
+}
+
+- (void)openFile:(NSString *)file {
+  MVWindow *holder = [self holder];
+  if (holder) return [holder openFile:file];
+  if (![file.pathExtension.lowercaseString isEqual:@"har"]) return MVOpenPage(file);
+  [MVRecentFiles opened:file];
+  [MVHarWindow open:file];
 }
 
 /// The menu bar's Device menu, read as it opens: Start or Shut Down, then what the device chosen has, with Shake said
@@ -209,6 +225,10 @@
 /// what the device chosen can, and says why where it cannot.
 - (BOOL)validateMenuItem:(NSMenuItem *)item {
   if (item.action == @selector(toggleBar:)) return MVValidateBarItem(item, _window);
+  if (item.action == @selector(openPlace:)) {
+    item.state = [self standsAt:item.representedObject] ? NSControlStateValueOn : NSControlStateValueOff;
+    return YES;
+  }
   // the sidebar's search stands whatever is chosen, and Find goes there where the pane shown has none
   if (item.action == @selector(openDocument:)) item.title = MVOpenName(MVOpenKinds([self holder] != nil));
   if (item.action == @selector(searchDevices:) || item.action == @selector(openDocument:)) return YES;

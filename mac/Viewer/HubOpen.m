@@ -5,6 +5,7 @@
 // before a person goes to it. The window put in its own pass after its parts took no less: its parts are laid out and
 // drawn as the pass that holds them ends, in or out of the screen's list.
 #import "HubParts.h"
+#import "List.h"
 #import "Paths.h"
 #import "Place.h"
 #import "Settings.h"
@@ -85,7 +86,7 @@ static const double kBelowLights = 46;
   _new = [MVBarButton buttonWithImage:[NSImage new] target:self action:@selector(askNew:)];
   _new.bordered = NO;
   _new.identifier = @"new";
-  _new.toolTip = MVWord(@"New simulator or emulator");
+  _new.toolTip = MVWord(@"Add a device");
   _new.accessibilityLabel = _new.toolTip;
   MVInk *plus = [[MVInk alloc] initWithSymbol:@"plus" color:MVInkColor() size:16];
   plus.frame = NSMakeRect(0, 0, 24, 24);

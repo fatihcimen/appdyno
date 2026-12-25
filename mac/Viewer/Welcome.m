@@ -8,7 +8,7 @@
 #import "WelcomeStage.h"
 #import "Words.h"
 
-static const double kSide = 24, kBetween = 12, kStepsFrom = 24, kUnderStage = 0, kOverSteps = 20;
+static const double kSide = 24, kBetween = 12, kStepsFrom = 24, kUnderStage = 0, kOverSteps = 24, kUnderHead = 4, kOthersApart = 8;
 
 @interface MVWelcomePage : NSView
 @end
@@ -17,12 +17,11 @@ static const double kSide = 24, kBetween = 12, kStepsFrom = 24, kUnderStage = 0,
   __weak MVHub *_hub;
   MVWelcomeStage *_stage;
   MVStepper *_steps;
-  NSView *_card;
   MVAccentButton *_first, *_clients, *_prompts;
   NSButton *_skip, *_other, *_phone;
   NSString *_otherKind;
-  /// Return follows the room's default. The other available platform and a phone stay a click away.
-  NSStackView *_firstEnd;
+  /// The other ways to a first device, under its step's words: Return and the filled button are the room's own default's.
+  NSStackView *_others;
 }
 
 - (instancetype)initWithHub:(MVHub *)hub {
@@ -35,21 +34,20 @@ static const double kSide = 24, kBetween = 12, kStepsFrom = 24, kUnderStage = 0,
     _skip = MVPlaceButton(@"Skip", @"welcomeSkip", self, @selector(skip:));
     _other = MVPlaceButton(@"New Emulator…", @"welcomeOther", self, @selector(chose:));
     _phone = MVPlaceButton(@"Connect a Phone", @"welcomePhone", self, @selector(chose:));
-    // under it, so that the step's words keep their room in a narrow window
-    _firstEnd = [NSStackView stackViewWithViews:@[_first, _other, _phone]];
-    _firstEnd.orientation = NSUserInterfaceLayoutOrientationVertical;
-    _firstEnd.alignment = NSLayoutAttributeTrailing;
-    _firstEnd.spacing = 6;
+    _others = [NSStackView stackViewWithViews:@[_other, _phone]];
+    _others.spacing = kOthersApart;
+    _others.edgeInsets = NSEdgeInsetsMake(4, 0, 0, 0);
     // a person who came by a link knows nothing of it yet
     NSTextField *about = MVParagraph(@"Your simulators, emulators and phones in one window, for you and your AI client.", MVStyleBody);
     about.textColor = MVQuietColor();
     about.alignment = NSTextAlignmentCenter;
     _steps = MVNewStepper();
-    _card = MVCard(_steps, 8);
-    NSStackView *column = MVPlaceColumn(@[_stage, about, MVText(@"Get Started", MVStyleHeading), _card, MVPlaceRow([NSView new], @[_skip])], kBetween);
+    NSTextField *head = MVText(@"Get Started", MVStyleTitle);
+    NSStackView *column = MVPlaceColumn(@[_stage, about, head, _steps, MVPlaceRow([NSView new], @[_skip])], kBetween);
     // it is the welcome's own line, not the steps': the stage has room of its own under the word
     [column setCustomSpacing:kUnderStage afterView:_stage];
     [column setCustomSpacing:kOverSteps afterView:about];
+    [column setCustomSpacing:kUnderHead afterView:head];
     column.translatesAutoresizingMaskIntoConstraints = NO;
     [self addSubview:column];
     NSLayoutConstraint *wide = [column.widthAnchor constraintEqualToConstant:MVWelcomeWide];
@@ -79,16 +77,17 @@ static const double kSide = 24, kBetween = 12, kStepsFrom = 24, kUnderStage = 0,
 /// The steps, ticked; the one to do now has the accent and Return, and a step done has its button no more.
 - (void)tick {
   MVHub *hub = _hub;
-  NSArray<NSDictionary *> *items = [hub startedItems:@[_firstEnd, _clients, _prompts] detailed:YES];
-  NSString *first = hub.primaryTitle;
-  if (![_first.title isEqual:first]) _first.title = first;
+  NSArray<NSDictionary *> *items = [hub startedItems:@[_first, _clients, _prompts] detailed:YES];
+  NSString *title = hub.primaryTitle;
+  if (![_first.title isEqual:title]) _first.title = title;
   _otherKind = hub.otherDeviceKind;
   _other.hidden = !_otherKind;
   if (_otherKind) {
-    NSString *title = MVWord([_otherKind isEqual:@"emulator"] ? @"New Emulator…" : @"New Simulator…");
-    if (![_other.title isEqual:title]) _other.title = title;
+    NSString *other = MVWord([_otherKind isEqual:@"emulator"] ? @"New Emulator…" : @"New Simulator…");
+    if (![_other.title isEqual:other]) _other.title = other;
   }
   _phone.hidden = hub.primaryConnects;
+  _others.hidden = _other.hidden && _phone.hidden;
   NSArray<NSString *> *details = [items valueForKey:@"detail"];
   [@[_first, _clients, _prompts] enumerateObjectsUsingBlock:^(MVAccentButton *button, NSUInteger at, __unused BOOL *stop) {
     BOOL now = [items[at][@"state"] isEqual:@"now"];
@@ -97,6 +96,12 @@ static const double kSide = 24, kBetween = 12, kStepsFrom = 24, kUnderStage = 0,
     // out of its row, a button says what it is for
     button.accessibilityHelp = details[at];
   }];
+  // a first step done has none of its buttons any more
+  if (items[0][@"end"]) {
+    NSMutableDictionary *first = [items[0] mutableCopy];
+    first[@"below"] = _others;
+    items = [@[first] arrayByAddingObjectsFromArray:[items subarrayWithRange:NSMakeRange(1, items.count - 1)]];
+  }
   [_steps showItems:items];
 }
 
@@ -117,7 +122,7 @@ static const double kSide = 24, kBetween = 12, kStepsFrom = 24, kUnderStage = 0,
 /// it chose it, so the page plays once it stands there.
 - (void)stand {
   [_stage begin];
-  MVSlideIn(_card, kStepsFrom);
+  MVSlideIn(_steps, kStepsFrom);
 }
 
 - (void)viewDidMoveToWindow {

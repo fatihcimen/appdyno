@@ -25,18 +25,15 @@ static NSDictionary *clicked(MVHub *hub, NSString *name) {
   return lastRun();
 }
 
-/// Why a row of Tools does not wait as one does, nil where it does: its button put away where it stood, its chip saying
-/// for what in its place, and a click there asks nothing. A click alone asked nothing as well where the button was gone,
-/// or where this Mac posts no click.
-static NSString *_Nullable notWaiting(MVHub *hub, MVToolsPane *tools, NSString *name) {
+/// Why a row of Tools does not wait as one does, nil where it does: its button in its place, dimmed, saying for what under
+/// the pointer, and a click there asks nothing. A click alone asked nothing as well where the button was gone, or where
+/// this Mac posts no click.
+static NSString *_Nullable notWaiting(MVHub *hub, NSString *name, NSString *lacks) {
   NSView *root = hub.room.window.contentView;
   NSString *named = [@"run:" stringByAppendingString:name];
   NSButton *button = MVFindControl(root, named);
-  NSView *chip = [[tools valueForKey:@"_rows"][name] valueForKey:@"_lackChip"];
-  if (![button isDescendantOf:root]) return [@"its button " stringByAppendingString:MVFoundAs(button, root)];
-  if (!button.hidden || button.enabled) return [NSString stringWithFormat:@"its button hidden %d, enabled %d", button.hidden, button.enabled];
-  if (![MVFoundAs(button.superview, root) isEqual:@"stands"]) return [@"its row " stringByAppendingString:MVFoundAs(button.superview, root)];
-  if (![MVFoundAs(chip, root) isEqual:@"stands"]) return [@"its chip " stringByAppendingString:MVFoundAs(chip, root)];
+  if (![MVFoundAs(button, root) isEqual:@"waits"]) return [@"its button " stringByAppendingString:MVFoundAs(button, root)];
+  if (![button.toolTip isEqual:MVWord(lacks)]) return [NSString stringWithFormat:@"its button says %@", button.toolTip];
   return clicked(hub, named) ? @"a click asked" : nil;
 }
 
@@ -74,6 +71,20 @@ static NSString *tipsIn(NSView *view) {
   return [tips componentsJoinedByString:@"|"];
 }
 
+static NSString *xcodeNote(void) {
+  return MVWord(@"Xcode and xcrun simctl list show the pool's simulators, named appdyno-pool-N.");
+}
+
+/// The names of the pool's groups that show.
+static NSArray<NSString *> *headings(NSView *view) {
+  NSMutableArray<NSString *> *all = [NSMutableArray array];
+  if (view.hidden) return all;
+  NSTextField *field = [view isKindOfClass:NSTextField.class] ? (NSTextField *)view : nil;
+  if ([field.font isEqual:MVText(@"", MVStyleHeading).font]) [all addObject:field.stringValue];
+  for (NSView *sub in view.subviews) [all addObjectsFromArray:headings(sub)];
+  return all;
+}
+
 /// What `pool status --json` says of two clones, one held by a lane, with one in line, and what the hub adds.
 static NSDictionary *status(void) {
   return @{@"devices": @[@{@"serial": @"C1",
@@ -107,8 +118,10 @@ static void checkStatus(MVHub *hub) {
   MVCheck(@"pool: each device, how it stands and who holds it, its process id under the pointer and not in the words", [said containsString:@"appdyno-pool-1"] && [said containsString:MVFormat(@"In use by %@ since %@", @[@"appdyno test", @"10:02"])] && [tips containsString:MVFormat(@"Process ID %@", @[@"4121"])] && ![said containsString:@"4121"] && [said containsString:MVWord(@"Free")] && [said containsString:MVWord(@"Shut down")], said);
   MVCheck(@"pool: who waits, in line, and this Mac's room", [said containsString:MVFormat(@"Waiting for %@: %@, since %@", @[@"pool:ios", @"appdyno mcp", @"10:05"])] && [tips containsString:MVFormat(@"Process ID %@", @[@"4130"])] && ![said containsString:@"4130"] && [said containsString:[NSString localizedStringWithFormat:@"%.1f GB", 18.0]], said);
   MVCheck(@"pool: a kind says how many Boot brings it to apart from how many run", [said containsString:MVFormat(@"Target %@ · Running %@", @[@"2", @"1"])], said);
-  MVCheck(@"pool: it says that Xcode lists its simulators", [said containsString:MVWord(@"Xcode and xcrun simctl list show the pool's simulators, named appdyno-pool-N.")], said);
+  MVCheck(@"pool: that Xcode lists its simulators is under the pointer, over its devices", [tips containsString:xcodeNote()] && ![said containsString:xcodeNote()], tips);
   NSDictionary *boot = clicked(hub, @"run:pool-up");
+  NSArray<NSString *> *groups = headings(hub.toolsPane.poolPane.view);
+  MVCheck(@"pool: what it holds, its size and a run's lanes are three groups, the lanes only once one runs", [groups isEqual:(@[MVWord(@"Devices"), MVWord(@"Size")])], [groups componentsJoinedByString:@", "]);
   // the pool has simulators, so none is copied; it has no emulator, so none is asked for
   MVCheck(@"pool: Boot brings one more up than runs, of each kind the pool has", [boot[@"name"] isEqual:@"pool-up"] && [boot[@"ios"] isEqual:@"2"] && !boot[@"iosFrom"] && !boot[@"android"] && !boot[@"force"], boot.description);
   MVCheck(@"pool: Shut Down asks pool down", [clicked(hub, @"run:pool-down")[@"name"] isEqual:@"pool-down"], lastRun().description);
@@ -120,23 +133,23 @@ static void checkNoTarget(MVHub *hub, MVToolsPane *tools) {
   [tools showPool:@{}];
   MVPump(0.1);
   NSString *unread = wordsOf(hub);
-  NSString *busy = notWaiting(hub, tools, @"pool-up");
+  NSString *busy = notWaiting(hub, @"pool-up", @"Reading the pool");
   MVCheck(@"pool: not read yet, it says so, and never that it has no device", [unread containsString:MVWord(@"Reading the pool")] && ![unread containsString:MVWord(@"The pool has no device yet.")] && !busy, [NSString stringWithFormat:@"%@: %@", busy ?: @"Boot waits", unread]);
   NSMutableDictionary *bare = [empty() mutableCopy];
   bare[@"bases"] = @[];
   [tools showPool:bare];
   MVPump(0.1);
   NSString *none = wordsOf(hub);
-  busy = notWaiting(hub, tools, @"pool-up");
-  MVCheck(@"pool: with nothing to copy, it says what a first device needs, and Boot waits for it", [none containsString:MVWord(@"To add one, this Mac needs a simulator or an emulator that is shut down, to copy.")] && [none containsString:MVWord(@"Nothing to copy")] && !busy, [NSString stringWithFormat:@"%@: %@", busy ?: @"Boot waits", none]);
+  busy = notWaiting(hub, @"pool-up", @"Nothing to copy");
+  MVCheck(@"pool: with nothing to copy, it says what a first device needs, and Boot waits for it", [none containsString:MVWord(@"To add one, this Mac needs a simulator or an emulator that is shut down, to copy.")] && !busy, [NSString stringWithFormat:@"%@: %@", busy ?: @"Boot waits", none]);
   [tools showPool:empty()];
   MVPump(0.1);
   NSStepper *count = [tools.poolPane valueForKey:@"_counts"][@"ios"];
   NSInteger was = count.integerValue;
   count.integerValue = 0;
   [count sendAction:count.action to:count.target];
-  busy = notWaiting(hub, tools, @"pool-up");
-  MVCheck(@"pool: with every target at none, Boot waits for one", [wordsOf(hub) containsString:MVWord(@"Set a target")] && !busy, [NSString stringWithFormat:@"%@: %@", busy ?: @"Boot waits", wordsOf(hub)]);
+  busy = notWaiting(hub, @"pool-up", @"Set a target");
+  MVCheck(@"pool: with every target at none, Boot waits for one", !busy, [NSString stringWithFormat:@"%@: %@", busy ?: @"Boot waits", wordsOf(hub)]);
   count.integerValue = was;
   [count sendAction:count.action to:count.target];
   MVCheck(@"pool: what Boot does names the targets, wherever they stand", [wordsOf(hub) containsString:MVWord(@"Bring each kind up to its target: the pool's own devices first, then new copies.")] && clicked(hub, @"run:pool-up"), wordsOf(hub));
@@ -168,10 +181,10 @@ static void checkBoot(MVHub *hub, MVToolsPane *tools) {
   [tools fillDevice:@{@"id": kBase, @"serial": kBase, @"name": @"iPhone 17 (iOS 27.2)", @"kind": @"simulator", @"state": @"stopped"}];
   [tools showPool:empty()];
   MVPump(0.1);
-  NSString *busy = notWaiting(hub, tools, @"pool-remove");
-  MVCheck(@"pool: with none, it says so, and Shut Down and Remove need a pool", [wordsOf(hub) containsString:MVWord(@"The pool has no device yet.")] && [wordsOf(hub) containsString:MVWord(@"Needs a pool")] && !busy, [NSString stringWithFormat:@"%@: %@", busy ?: @"Remove waits", wordsOf(hub)]);
+  NSString *busy = notWaiting(hub, @"pool-remove", @"Needs a pool") ?: notWaiting(hub, @"pool-down", @"Needs a pool");
+  MVCheck(@"pool: with none, it says so, and Shut Down and Remove need a pool", [wordsOf(hub) containsString:MVWord(@"The pool has no device yet.")] && !busy, [NSString stringWithFormat:@"%@: %@", busy ?: @"Remove waits", wordsOf(hub)]);
   MVCheck(@"pool: an empty pool's count is what Boot would bring up, never what is up", [wordsOf(hub) containsString:MVFormat(@"Target %@ · Running %@", @[@"1", @"0"])], wordsOf(hub));
-  MVCheck(@"pool: that Xcode will list its simulators is said before the first Boot", [wordsOf(hub) containsString:MVWord(@"Xcode and xcrun simctl list show the pool's simulators, named appdyno-pool-N.")], wordsOf(hub));
+  MVCheck(@"pool: that Xcode will list its simulators can be read before the first Boot", [tipsIn(tools.poolPane.view) containsString:xcodeNote()], tipsIn(tools.poolPane.view));
   NSDictionary *boot = clicked(hub, @"run:pool-up");
   MVCheck(@"pool: a first Boot copies the device chosen, where it can be copied", [boot[@"ios"] isEqual:@"1"] && [boot[@"iosFrom"] isEqual:kBase] && !boot[@"android"], boot.description);
   [hub showClients:@{@"run": @{@"name": @"pool-up", @"started": @YES, @"command": @"appdyno pool up --ios 1"}}];
@@ -260,6 +273,8 @@ static void checkLanes(MVHub *hub, MVToolsPane *tools) {
   [hub showClients:@{@"run": @{@"name": @"lanes", @"text": @"2:\n[C2]   ok   b.flow (3 steps, 900 ms)\n"}}];
   MVPump(0.1);
   NSArray<NSString *> *lanes = tools.poolPane.laneLines;
+  NSArray<NSString *> *groups = headings(tools.poolPane.view);
+  MVCheck(@"pool: a run's lanes are the last group while it runs", [groups isEqual:(@[MVWord(@"Devices"), MVWord(@"Size"), MVWord(@"Lanes")])], [groups componentsJoinedByString:@", "]);
   MVCheck(@"lanes: each lane's newest line under the device it leased, whole however it came", [lanes isEqual:@[@"C1 starting a.flow", @"C2 ok   b.flow (3 steps, 900 ms)"]], lanes.description);
   [hub showClients:@{@"run": @{@"name": @"lanes", @"text": @"lane 1: C1, booted in 12 s, 1 files\nhost load 2.0 at the start, 3.1 at the peak, 2.2 at the end; free memory 9.5 GB at the lowest\n"}}];
   [hub showClients:@{@"run": @{@"name": @"lanes", @"code": @1, @"file": page, @"count": @{@"passed": @1, @"failed": @1, @"all": @2}}}];
@@ -343,11 +358,11 @@ void MVCheckPool(void) {
   MVPump(0.2);
   // Tools shows its sections a few a pass, later on a busy Mac: the pool's stands before it is looked for
   NSView *content = hub.room.window.contentView;
-  for (int tries = 0; tries < 100 && !(MVFindControl(content, @"index:2") && MVFindControl(content, @"run:pool-up")); tries++) MVPump(0.05);
+  for (int tries = 0; tries < 100 && !MVFindControl(content, @"run:pool-up"); tries++) MVPump(0.05);
   MVToolsPane *tools = hub.toolsPane;
   NSDictionary *watch = [gAsked filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"do == 'pool'"]].lastObject;
   MVCheck(@"pool: Tools asks the hub to tell it the pool while it shows", [watch[@"watch"] boolValue], watch.description);
-  MVCheck(@"pool: a section of its own in Tools' index", MVFindControl(hub.room.window.contentView, @"index:2") && MVFindControl(hub.room.window.contentView, @"run:pool-up"), nil);
+  MVCheck(@"pool: a section of its own in Tools", MVFindControl(tools.poolPane.view.superview, @"run:pool-up") && !MVFindControl(tools.poolPane.view.superview, @"run:flows"), nil);
   checkStatus(hub);
   checkNoTarget(hub, tools);
   checkTarget(hub, tools);

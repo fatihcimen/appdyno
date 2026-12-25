@@ -30,7 +30,6 @@ static void checkSections(void) {
               @"kinds": @[@{@"kind": @"emulator"}, @{@"kind": @"simulator"}]}];
   NSArray<NSString *> *titles = hub.rowTitles;
   NSUInteger simulators = [titles indexOfObject:MVWord(@"Simulators")], emulators = [titles indexOfObject:MVWord(@"Emulators")];
-  MVCheck(@"devices: the places stand over them, where a long list pushes none out of sight", [titles indexOfObject:MVWord(@"Help")] < simulators, [titles componentsJoinedByString:@"|"]);
   MVCheck(@"devices: a section for each kind, simulators first, the shut-down ones listed and not folded away", simulators != NSNotFound && emulators > simulators && [titles containsObject:@"off2"], [titles componentsJoinedByString:@"|"]);
   MVCheck(@"devices: what runs comes first in its section", [titles indexOfObject:@"up"] < [titles indexOfObject:@"off0"], [titles componentsJoinedByString:@"|"]);
   MVCheck(@"devices: a shut-down one has its Start, a running one none", [rowTitled(hub, @"off0").button isEqual:@"Start"] && !rowTitled(hub, @"up").button, nil);
@@ -147,7 +146,7 @@ static void checkSections(void) {
 
 /// A name that needs the room a Start takes: iPhone 18 Pro Max fits beside a Start, so it read the same whether its row
 /// gave it the room or not.
-static NSString *const kRoomy = @"iPhone 18 Pro Max Big Text";
+static NSString *const kRoomy = @"iPhone 18 Pro Max Large Text";
 
 /// Whether a label draws all its words: what AppKit draws cut short it would show whole under the pointer.
 static BOOL drawnWhole(NSTextField *field) {
@@ -398,6 +397,7 @@ void MVCheckHubDevices(void) {
   MVCheckHubDownload();
   MVCheckHubHeld();
   MVCheckHubRoom();
+  MVCheckHubSidebar();
   MVCheckHubSearch();
   checkStartAtRest();
   checkStarting();

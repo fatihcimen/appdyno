@@ -107,7 +107,7 @@ Flags go at the end of `args`. For example `"--device", "emulator-5554"`, or `"-
 
 ### From the hub
 
-**Connect a Phone** in the hub's sidebar takes a phone through USB debugging or Trust, one step at a time, by what the phone itself says. It asks only what the phone in your hand needs, and offers AI Clients when it is done. **Tools** adds this server to every client at once: Add to All AI Clients shows the lines first.
+**Connect a Phone**, in the **+** menu over the hub's sidebar, takes a phone through USB debugging or Trust, one step at a time, by what the phone itself says. It asks only what the phone in your hand needs, and offers AI Clients when it is done. **Tools** adds this server to every client at once: Add to All AI Clients shows the lines first.
 
 **AI Clients** in the hub's sidebar lists every client here, each as it truly stands:
 
@@ -298,7 +298,7 @@ Before you open a tunnel:
 
 ### The HTTP server
 
-The hub does all of this from AI Clients, under In a Browser. Start Server runs the same command in a process of its own, from port 8765 or the next free one, and says the address. The token stays hidden until you ask, it goes to the server by its environment, and it is kept in the state folder with mode 0600, so a saved connector goes on working. New Token replaces it, for a token that got out. The server ends with the hub, however the hub ends.
+The hub does all of this from AI Clients, under HTTP Server. Start Server runs the same command in a process of its own, from port 8765 or the next free one, and says the address. The token stays hidden until you ask, it goes to the server by its environment, and it is kept in the state folder with mode 0600, so a saved connector goes on working. New Token replaces it, for a token that got out. The server ends with the hub, however the hub ends.
 
 By hand, `appdyno mcp --http` serves the same tools over MCP's Streamable HTTP. It is off unless you ask for it, and only listens on this Mac:
 

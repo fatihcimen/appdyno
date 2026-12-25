@@ -21,6 +21,8 @@ void MVCheckHubDownload(void);
 void MVCheckHubHeld(void);
 /// What the hub's window and its room say of what stands in them, and what VoiceOver hears as a device comes or goes.
 void MVCheckHubRoom(void);
+/// The hub's sidebar: its order, its marks, its rows, its Phones section, and the way through it by the keys.
+void MVCheckHubSidebar(void);
 /// SelfTestHubBar.m's: the hub's bar over its columns, at each width they come and go.
 void MVCheckHubBar(void);
 /// Each alert's buttons: their order, and what Return and Escape do.
@@ -29,11 +31,15 @@ void MVCheckAlerts(void);
 void MVCheckAlertKeys(NSString *name, NSWindow *on, NSString *act, BOOL returnActs);
 /// A page's one main act at most, one name for one act, and its words whole.
 void MVCheckOneAct(void);
+/// The hub's pages: no tile and no box round words, Goals' choice, and Help's way to one goal.
+void MVCheckHubPages(void);
 /// The sidebar's search: its words, what it says where nothing fits, and the device shown beside it.
 void MVCheckHubSearch(void);
 
 /// A HAR opened from the hub with no device: a window of the file alone.
 void MVCheckHarWindow(void);
+/// The hub's places in View, and File's Open Recent.
+void MVCheckRecent(void);
 /// The app as it opens its hub, kept behind, with what it says to the parent put in `said` till `MVTapEmits(nil)`.
 MVApp *MVHubBehind(NSMutableArray<NSDictionary *> *said);
 

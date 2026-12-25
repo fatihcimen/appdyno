@@ -4,18 +4,18 @@
 
 static const double kPhoneWide = 92, kPhoneTall = 176, kPhoneRound = 16, kLine = 2;
 static const double kRowTall = 20, kRowGap = 6, kInset = 10;
-static const double kBeatSeconds = 1.6, kBeats = 3, kMacWide = 112, kSwitchOff = 0.35;
+static const double kBeatSeconds = 1.6, kBeats = 3, kMacWide = 112, kMacBeside = 84, kMacShape = 0.64, kMacBase = 10, kSwitchOff = 0.35, kSoft = 0.55;
 
 static NSColor *ink(void) {
-  return NSColor.whiteColor;
+  return MVQuietColor();
 }
 
 static NSColor *soft(void) {
-  return [NSColor colorWithWhite:1 alpha:0.72];
+  return [MVQuietColor() colorWithAlphaComponent:kSoft];
 }
 
 static NSColor *accent(void) {
-  return MVHeroMark();
+  return MVAccent();
 }
 
 static void stroke(NSBezierPath *path, NSColor *color, double wide) {
@@ -102,22 +102,22 @@ static NSPoint drawAsking(NSRect inside, BOOL checkbox, BOOL leftButton) {
   return pressedAt;
 }
 
-/// This Mac, at the right of a picture.
-static NSRect drawMac(NSRect bounds) {
-  NSRect screen = NSMakeRect(NSMaxX(bounds) - kMacWide, NSMidY(bounds) - 26, kMacWide, 72);
+/// This Mac, its screen `wide` and its base a little wider, which ends at `right`.
+static NSRect drawMac(double right, double wide, NSRect bounds) {
+  double tall = wide * kMacShape;
+  NSRect screen = NSMakeRect(right - kMacBase - wide, NSMidY(bounds) - tall / 2 + kMacBase, wide, tall);
   stroke(rounded(screen, 7), ink(), kLine);
-  stroke(rounded(NSMakeRect(NSMinX(screen) - 10, NSMinY(screen) - 9, 132, 7), 3), ink(), kLine);
+  stroke(rounded(NSMakeRect(NSMinX(screen) - kMacBase, NSMinY(screen) - 9, wide + 2 * kMacBase, 7), 3), ink(), kLine);
   return screen;
 }
 
-static void drawCable(NSPoint from, NSPoint to, BOOL dashed) {
+/// Out of the phone's side and up into the Mac, dashed as it is still to be plugged in.
+static void drawCable(NSPoint from, NSPoint to) {
   NSBezierPath *cable = [NSBezierPath bezierPath];
   [cable moveToPoint:from];
-  [cable curveToPoint:to controlPoint1:NSMakePoint(from.x + 40, from.y - 44) controlPoint2:NSMakePoint(to.x - 40, to.y - 44)];
-  if (dashed) {
-    const CGFloat pattern[] = {5, 6};
-    [cable setLineDash:pattern count:2 phase:0];
-  }
+  [cable curveToPoint:to controlPoint1:NSMakePoint(to.x, from.y) controlPoint2:NSMakePoint(to.x, from.y)];
+  const CGFloat pattern[] = {5, 6};
+  [cable setLineDash:pattern count:2 phase:0];
   stroke(cable, accent(), kLine);
 }
 
@@ -210,6 +210,14 @@ static void drawTick(NSPoint at) {
   self.needsDisplay = YES;
 }
 
+/// What moves holds its colours as they were in the look it was made in.
+- (void)viewDidChangeEffectiveAppearance {
+  [super viewDidChangeEffectiveAppearance];
+  [_moving removeFromSuperlayer];
+  _moving = nil;
+  self.needsDisplay = YES;
+}
+
 - (BOOL)isAccessibilityElement {
   return YES;
 }
@@ -223,13 +231,11 @@ static void drawTick(NSPoint at) {
   NSString *step = _step ?: @"plug";
   double middle = NSMidX(all) - kPhoneWide / 2;
   if ([step isEqual:@"plug"]) {
-    NSRect screen = drawMac(all);
-    NSRect inside = drawPhone(NSMinX(all) + 4, all);
-    drawCable(NSMakePoint(NSMaxX(inside) + kInset, NSMidY(all) - 66), NSMakePoint(NSMinX(screen) + 30, NSMinY(screen) - 9), YES);
+    NSRect screen = drawMac(NSMaxX(all) - 1, kMacBeside, all);
+    NSRect inside = drawPhone(NSMinX(all) + 1, all);
+    drawCable(NSMakePoint(NSMaxX(inside) + kInset + 3, NSMinY(inside) + 4), NSMakePoint(NSMidX(screen), NSMinY(screen) - 13));
   } else if ([step isEqual:@"get-adb"] || [step isEqual:@"get-xcode"]) {
-    NSRect around = all;
-    around.size.width = NSMidX(all) + kMacWide / 2 - NSMinX(all);
-    drawGetting(drawMac(around));
+    drawGetting(drawMac(NSMidX(all) + kMacWide / 2 + kMacBase, kMacWide, all));
   } else if ([step isEqual:@"developer-options"]) {
     NSRect row = drawRows(drawPhone(middle, all), 5, 3);
     _tapAt = NSMakePoint(NSMidX(row), NSMidY(row));

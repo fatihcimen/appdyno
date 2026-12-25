@@ -331,8 +331,15 @@ static void checkMenuBar(void) {
   MVCheck(@"menu bar: and so does Start", ![hub validateMenuItem:power] && power.toolTip.length, power.toolTip);
   NSMenu *file = [bar itemWithTitle:MVWord(@"File")].submenu;
   BOOL answers = YES;
-  for (NSMenuItem *item in file.itemArray)
-    if (item.action && item.action != @selector(control:) && item.action != @selector(performClose:)) answers = answers && [hub respondsToSelector:item.action];
+  for (NSMenuItem *item in file.itemArray) {
+    if (item.submenu) {
+      // a menu under it is AppKit's to open, and what stands in it goes to what fills it
+      id<NSMenuDelegate> fills = item.submenu.delegate;
+      [fills menuNeedsUpdate:item.submenu];
+      answers = answers && item.submenu.numberOfItems;
+      for (NSMenuItem *one in item.submenu.itemArray) answers = answers && (one.separatorItem || (one.target == fills && [fills respondsToSelector:one.action]));
+    } else if (item.action && item.action != @selector(control:) && item.action != @selector(performClose:)) answers = answers && [hub respondsToSelector:item.action];
+  }
   MVCheck(@"menu bar: what File makes and opens, the hub does", answers && [file itemWithTitle:MVWord(@"New Simulator…")].keyEquivalent.length, nil);
   [hub show:@{@"devices": @[@{@"id": @"u", @"serial": @"u", @"kind": @"simulator", @"state": @"running", @"name": @"U"}]}];
   MVAskedWindow *window = [[MVAskedWindow alloc] initInRoom:hub.room];

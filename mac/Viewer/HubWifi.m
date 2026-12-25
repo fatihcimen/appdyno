@@ -1,5 +1,6 @@
-// Connect a Phone's card for going without a cable: what `appdyno pair` needs of a person, and nothing the list or the bar over
-// a device already says.
+// Connect a Phone's part for going without a cable: what `appdyno pair` needs of a person, and nothing the list or the bar
+// over a device already says.
+#import "HubPage.h"
 #import "Place.h"
 #import "Words.h"
 
@@ -8,7 +9,7 @@ static const NSUInteger kCodeDigits = 6;
 
 @implementation MVWifiCard {
   NSTextField *_say, *_said, *_address, *_code;
-  NSStackView *_fields;
+  NSView *_fields;
   NSButton *_forget, *_pair;
   NSString *_serial;
   NSDictionary *_wifi;
@@ -17,7 +18,7 @@ static const NSUInteger kCodeDigits = 6;
 
 - (instancetype)init {
   if ((self = [super init])) {
-    _say = MVParagraph(@"", MVStyleCallout);
+    _say = MVParagraph(@"", MVStyleBody);
     _said = MVParagraph(@"", MVStyleSub);
     // what pairing says names a phone and its address as they are
     MVHoldContent(_said);
@@ -30,13 +31,11 @@ static const NSUInteger kCodeDigits = 6;
     NSView *addressPlate = MVFieldPlate(_address, nil), *codePlate = MVFieldPlate(_code, nil);
     [addressPlate.widthAnchor constraintEqualToConstant:kAddressWide].active = YES;
     [codePlate.widthAnchor constraintEqualToConstant:kCodeWide].active = YES;
-    _fields = [NSStackView stackViewWithViews:@[addressPlate, codePlate]];
-    _fields.spacing = 8;
+    _fields = MVFormBox(@[MVFormRow(@"Address and port", @[addressPlate]), MVFormRow(@"Code", @[codePlate])]);
     // one colour on a screen, and the step above is what a person came for
     _pair = MVPlaceButton(@"Pair for Wi-Fi", @"pairWifi", self, @selector(pair:));
     _forget = MVPlaceButton(@"Forget Pairing", @"forgetWifi", self, @selector(forget:));
-    NSView *head = MVPlaceRow(MVText(@"Without a Cable", MVStyleStrong), @[_forget, _pair]);
-    _view = MVCard(MVPlaceColumn(@[head, _say, _fields, _said], 6), 12);
+    _view = MVPageSection(@"Without a Cable", @[_say, _fields, _said, MVPageButtons(@[_pair, _forget])]);
     _view.hidden = YES;
   }
   return self;

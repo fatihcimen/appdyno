@@ -81,7 +81,7 @@ void MVSweepMissing(NSString *surface) {
 }
 
 static NSDictionary *device(NSString *id, NSString *kind, NSString *state, NSString *name, NSString *platform) {
-  return @{@"id": id, @"serial": id, @"kind": kind, @"state": state, @"name": name, @"platform": platform, @"detail": @""};
+  return @{@"id": id, @"serial": id, @"kind": kind, @"state": state, @"name": name, @"platform": platform, @"detail": @"", @"link": [kind isEqual:@"phone"] ? @"USB" : @""};
 }
 
 static NSDictionary *catalog(BOOL android) {

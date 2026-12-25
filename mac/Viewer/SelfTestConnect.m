@@ -253,7 +253,7 @@ static void checkDone(MVHub *hub) {
   [hub pokeClick:@"noteClose"];
   MVPump(0.2);
   MVCheck(@"done: Close takes the sentence away, and leaves the device", !says(hub, @"Ask your AI app what is on its screen.") && [hub.chosen isEqual:@"R5C"], wordsOf(hub));
-  MVChooseHubRowForSetUp(hub, @"Connect a Phone");
+  [hub goTo:@"Connect a Phone"];
   MVPump(0.3);
   look(hub, android(@"samsung", YES, YES));
   MVCheck(@"done: a phone ready all along waits to be chosen", hub.chosen == nil && hub.placeShown != nil, hub.chosen);
@@ -263,7 +263,7 @@ static void checkDone(MVHub *hub) {
   [hub pokeClick:@"noteClients"];
   MVPump(0.3);
   MVCheck(@"done: AI Clients is one step away", [hub.placeShown isKindOfClass:MVClientsPane.class], NSStringFromClass(hub.placeShown.class));
-  MVChooseHubRowForSetUp(hub, @"Connect a Phone");
+  [hub goTo:@"Connect a Phone"];
   MVPump(0.3);
   [hub pokeClick:@"toClients"];
   MVPump(0.3);
@@ -276,7 +276,7 @@ static void checkLimits(MVHub *hub) {
   NSDictionary *one = @{@"id": @"R5C", @"serial": @"R5C", @"kind": @"phone", @"state": @"running", @"name": @"Test Phone"};
   NSDictionary *two = @{@"id": @"R6D", @"serial": @"R6D", @"kind": @"phone", @"state": @"running", @"name": @"Other Phone"};
   [hub show:@{@"devices": @[one, two]}];
-  MVChooseHubRowForSetUp(hub, @"Connect a Phone");
+  [hub goTo:@"Connect a Phone"];
   MVPump(0.3);
   look(hub, android(@"samsung", YES, NO));
   MVChooseHubRowForSetUp(hub, @"Tools");
@@ -284,7 +284,7 @@ static void checkLimits(MVHub *hub) {
   look(hub, android(@"samsung", YES, YES));
   MVPump(0.2);
   MVCheck(@"limits: a phone that gets ready while a person is elsewhere moves nothing", hub.chosen == nil && [hub.placeShown isKindOfClass:MVToolsPane.class], hub.chosen);
-  MVChooseHubRowForSetUp(hub, @"Connect a Phone");
+  [hub goTo:@"Connect a Phone"];
   MVPump(0.3);
   NSMutableDictionary *second = [android(@"samsung", YES, NO) mutableCopy];
   second[@"serial"] = @"R6D";
@@ -322,7 +322,7 @@ static void checkPictureMoves(MVHub *hub) {
 static void checkNoteLeaves(MVHub *hub) {
   NSDictionary *one = @{@"id": @"R5C", @"serial": @"R5C", @"kind": @"phone", @"state": @"running", @"name": @"Test Phone"};
   [hub show:@{@"devices": @[one]}];
-  MVChooseHubRowForSetUp(hub, @"Connect a Phone");
+  [hub goTo:@"Connect a Phone"];
   MVPump(0.3);
   look(hub, android(@"samsung", YES, NO));
   look(hub, android(@"samsung", YES, YES));
@@ -335,19 +335,19 @@ static void checkNoteLeaves(MVHub *hub) {
 
 static void checkWays(MVHub *hub) {
   [hub show:@{@"devices": @[]}];
-  MVChooseHubRowForSetUp(hub, @"Connect a Phone");
+  [hub goTo:@"Connect a Phone"];
   MVPump(0.2);
   look(hub, @{@"steps": @[],
               @"ready": @NO});
   [hub pokeClick:@"startClients"];
   MVPump(0.3);
   MVCheck(@"started: Open AI Clients goes to AI Clients", [hub.placeShown isKindOfClass:MVClientsPane.class], nil);
-  MVChooseHubRowForSetUp(hub, @"Connect a Phone");
+  [hub goTo:@"Connect a Phone"];
   MVPump(0.3);
   [hub pokeClick:@"startHelp"];
   MVPump(0.3);
   MVCheck(@"started: and Open Help to Help", [hub.placeShown isKindOfClass:MVHelpPane.class], nil);
-  MVChooseHubRowForSetUp(hub, @"Connect a Phone");
+  [hub goTo:@"Connect a Phone"];
   MVPump(0.3);
   // a client that called, and a prompt tried, as the hub's list says them: their buttons go
   [hub show:@{@"devices": @[],
@@ -432,7 +432,7 @@ void MVCheckConnect(void) {
   checkWays(hub);
   checkNeedsYou(hub);
   checkPhoneName();
-  MVChooseHubRowForSetUp(hub, @"Connect a Phone");
+  [hub goTo:@"Connect a Phone"];
   MVPump(0.2);
   MVCheck(@"connect: it stays reachable later", [hub.placeShown isKindOfClass:MVConnectPane.class], nil);
   MVCheckTools(hub);

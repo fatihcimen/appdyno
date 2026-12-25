@@ -1,7 +1,6 @@
 // What the hub's window and its room say of what stands in them: a title that is the place's own, a room with nothing to
-// choose from, the sidebar's low rows, the agent's colour on a device it holds, and what VoiceOver hears as one comes or goes.
+// choose from, and what VoiceOver hears as a device comes or goes.
 #import "HubParts.h"
-#import "List.h"
 #import "Peers.h"
 #import "SelfTest.h"
 #import "SelfTestHub.h"
@@ -100,58 +99,6 @@ static void checkNoDevices(void) {
   [hub.room.window orderOut:nil];
 }
 
-/// The places stand as low as a Mac's own sidebar row, their names in line with the devices' under them.
-static void checkLowRows(void) {
-  MVHub *hub = MVOpenHub(NO);
-  [hub show:@{@"devices": @[MVHubDevice(@"sim", @"simulator", @"running")],
-              @"kinds": bothKinds()}];
-  [hub.room.window layoutIfNeeded];
-  MVPump(0.1);
-  MVList *list = [hub valueForKey:@"_list"];
-  NSTableView *table = [list valueForKey:@"_table"];
-  double tallest = 0, tile = 0, over = 0, device = 0, placeName = 0, deviceName = 0;
-  for (NSUInteger at = 0; at < list.rows.count; at++) {
-    MVRow *row = list.rows[at];
-    if (row.header) continue;
-    double high = [table rectOfRow:(NSInteger)at].size.height;
-    MVRowCell *cell = [table viewAtColumn:0 row:(NSInteger)at makeIfNecessary:YES];
-    [cell layoutSubtreeIfNeeded];
-    if ([row.key hasPrefix:MVPlaceKey]) {
-      tallest = MAX(tallest, high);
-      tile = MAX(tile, NSWidth(cell.mark.frame));
-      over = MAX(over, NSMaxY([table rectOfRow:(NSInteger)at]));
-      placeName = NSMinX(cell.title.frame);
-    } else if ([row.title isEqual:@"sim"]) {
-      device = high;
-      deviceName = NSMinX(cell.title.frame);
-    }
-  }
-  MVCheck(@"sidebar: a place's row is low, its tile with it and its name in line with a device's, so that five leave the devices the room", tallest > 0 && tallest <= 32 && tile == 20 && over <= 165 && device >= 44 && placeName == deviceName, [NSString stringWithFormat:@"places %.0f pt high, tile %.0f, %.0f pt in all, a device's row %.0f, names at %.0f and %.0f", tallest, tile, over, device, placeName, deviceName]);
-  [hub.room.window orderOut:nil];
-}
-
-/// A device's name too long for its row keeps both its ends: two phones apart in their last word alone read alike.
-static void checkNameCut(void) {
-  MVHub *hub = MVOpenHub(NO);
-  NSMutableDictionary *phone = [MVHubDevice(@"phone", @"phone", @"running") mutableCopy], *held = [MVHubDevice(@"held", @"phone", @"running") mutableCopy];
-  phone[@"name"] = @"Samsung Galaxy S25 Ultra";
-  held[@"name"] = @"Samsung Galaxy S25 Edge";
-  held[@"held"] = @{@"by": @"appdyno mcp"};
-  [hub show:@{@"devices": @[phone, held],
-              @"kinds": bothKinds()}];
-  MVList *list = [hub valueForKey:@"_list"];
-  NSMutableArray<NSString *> *said = [NSMutableArray array];
-  BOOL middle = YES;
-  for (NSUInteger at = 0; at < list.rows.count; at++) {
-    if (list.rows[at].header || [list.rows[at].key hasPrefix:MVPlaceKey] || !list.rows[at].tile) continue;
-    MVRowCell *cell = [[list valueForKey:@"_table"] viewAtColumn:0 row:(NSInteger)at makeIfNecessary:YES];
-    middle = middle && cell.title.lineBreakMode == NSLineBreakByTruncatingMiddle;
-    [said addObject:[NSString stringWithFormat:@"%@ %lu", cell.title.stringValue, (unsigned long)cell.title.lineBreakMode]];
-  }
-  MVCheck(@"sidebar: a device's name too long for its row is cut in its middle, both its ends in sight", middle && said.count == 2, [said componentsJoinedByString:@", "]);
-  [hub.room.window orderOut:nil];
-}
-
 /// A simulator or an emulator is shut down or started; a phone is unplugged or connected: VoiceOver hears which.
 static void checkMoved(void) {
   MVHub *hub = MVOpenHub(NO);
@@ -177,11 +124,79 @@ static void checkMoved(void) {
   [hub.room.window orderOut:nil];
 }
 
+/// The names of the devices the empty room lists, by the buttons on their rows, from the top; none where it lists none.
+static NSArray<NSString *> *offered(MVHub *hub) {
+  NSMutableArray<NSString *> *names = [NSMutableArray array];
+  NSMutableArray<NSView *> *views = [NSMutableArray arrayWithObject:hub.room];
+  while (views.count) {
+    NSView *view = views.firstObject;
+    [views removeObjectAtIndex:0];
+    if ([view isKindOfClass:NSButton.class] && [view.identifier hasPrefix:@"offer:"]) [names addObject:[view.identifier substringFromIndex:6]];
+    if (!view.hidden) [views replaceObjectsInRange:NSMakeRange(0, 0) withObjectsFromArray:view.subviews];
+  }
+  return names;
+}
+
+/// With none chosen the room lists what there is: a phone that is ready with who drives it, as no phone is touched before
+/// it is chosen, then what is shut down, each a click from standing there.
+static void checkOffers(void) {
+  NSMutableArray<NSDictionary *> *said = [NSMutableArray array];
+  MVTapEmits(^(NSDictionary *message) {
+    [said addObject:message];
+  });
+  MVHub *hub = MVOpenHub(NO);
+  NSMutableDictionary *phone = [MVHubDevice(@"Test Phone", @"phone", @"running") mutableCopy], *locked = [MVHubDevice(@"Locked", @"phone", @"running") mutableCopy];
+  phone[@"held"] = @{@"as": @"Six"};
+  locked[@"need"] = @"locked";
+  NSMutableDictionary *lean = [MVHubDevice(@"lean", @"simulator", @"stopped") mutableCopy];
+  lean[@"lean"] = @YES;
+  NSMutableArray *devices = [NSMutableArray arrayWithObjects:locked, lean, nil];
+  for (NSUInteger i = 1; i < 7; i++) [devices addObject:MVHubDevice([NSString stringWithFormat:@"off%lu", (unsigned long)i], @"simulator", @"stopped")];
+  [devices addObject:phone];
+  [hub show:@{@"devices": devices, @"kinds": bothKinds()}];
+  [hub.room.window layoutIfNeeded];
+  NSArray *hoped = @[@"Test Phone", @"off1", @"off2", @"off3"];
+  NSButton *choose = MVFindControl(hub.room, @"offer:Test Phone"), *start = MVFindControl(hub.room, @"offer:off2");
+  MVCheck(@"room: with none chosen it lists a phone that is ready, then what is shut down but for the one its button starts, four at most", [offered(hub) isEqual:hoped] && [choose.title isEqual:MVWord(@"Choose")] && [start.title isEqual:MVWord(@"Start")], [offered(hub) componentsJoinedByString:@", "]);
+  NSMutableArray<NSString *> *words = [NSMutableArray array];
+  for (NSView *view in choose.superview.superview.subviews)
+    for (NSView *one in [view isKindOfClass:NSStackView.class] ? ((NSStackView *)view).arrangedSubviews : @[view])
+      for (NSView *line in [one isKindOfClass:NSStackView.class] ? ((NSStackView *)one).arrangedSubviews : @[one])
+        if ([line isKindOfClass:NSTextField.class]) [words addObject:((NSTextField *)line).stringValue];
+  MVCheck(@"room: a row says who drives its device", [[words componentsJoinedByString:@"|"] containsString:MVFormat(@"Agent: %@", @[@"Six"])], [words componentsJoinedByString:@"|"]);
+  [hub show:@{@"devices": devices, @"kinds": bothKinds()}];
+  MVCheck(@"room: a list that says the same again draws no row again", choose && MVFindControl(hub.room, @"offer:Test Phone") == choose && ![[said valueForKey:@"action"] containsObject:@"start"], nil);
+
+  [said removeAllObjects];
+  BOOL pressed = [MVClickControl(hub.room.window, start, @"offer:off2")[@"isIt"] boolValue];
+  NSDictionary *asked = [said filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"action == 'start'"]].firstObject;
+  MVCheck(@"room: a row's Start starts that device, which stands there in the list's place", pressed && [asked[@"id"] isEqual:@"off2"] && [hub.room.window.title isEqual:@"off2"] && !offered(hub).count, [NSString stringWithFormat:@"%@ %@", said, offered(hub)]);
+  [hub showDevice:nil];
+  [said removeAllObjects];
+  choose = MVFindControl(hub.room, @"offer:Test Phone");
+  NSView *row = choose;
+  while (row && ![row respondsToSelector:NSSelectorFromString(@"onClick")]) row = row.superview;
+  [hub.room.window layoutIfNeeded];
+  NSPoint at = [row convertPoint:NSMakePoint(40, NSMidY(row.bounds)) toView:nil];
+  for (NSNumber *kind in @[@(NSEventTypeLeftMouseDown), @(NSEventTypeLeftMouseUp)])
+    [row tryToPerform:kind.unsignedIntegerValue == NSEventTypeLeftMouseDown ? @selector(mouseDown:) : @selector(mouseUp:) with:[NSEvent mouseEventWithType:kind.unsignedIntegerValue location:at modifierFlags:0 timestamp:0 windowNumber:hub.room.window.windowNumber context:nil eventNumber:0 clickCount:1 pressure:1]];
+  NSDictionary *select = [said filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"action == 'select'"]].lastObject;
+  MVCheck(@"room: a click on a row chooses its device", row && [select[@"serial"] isEqual:@"Test Phone"] && [hub.chosen isEqual:@"Test Phone"], said.description);
+  NSMutableArray<NSString *> *listed = [NSMutableArray array];
+  for (NSArray *few in @[@[lean], @[]]) {
+    [hub show:@{@"devices": few, @"kinds": bothKinds()}];
+    [hub showDevice:nil];
+    [listed addObjectsFromArray:offered(hub)];
+  }
+  MVCheck(@"room: with no device but the one its button starts, or none, it lists none", !listed.count, [listed componentsJoinedByString:@", "]);
+  MVTapEmits(nil);
+  [hub.room.window orderOut:nil];
+}
+
 void MVCheckHubRoom(void) {
   checkTitles();
   checkTitleLeft();
   checkNoDevices();
-  checkLowRows();
-  checkNameCut();
   checkMoved();
+  checkOffers();
 }

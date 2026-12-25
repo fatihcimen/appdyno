@@ -199,8 +199,8 @@ static void checkSearch(MVHub *hub) {
   [window makeFirstResponder:search];
   MVList *list = [hub valueForKey:@"_list"];
   NSTableView *table = list.documentView;
-  // a row of the list shown before the search, which the search takes away and its end brings back
-  NSInteger shown = (NSInteger)list.rows.count - 1;
+  // a row of the list shown before the search, which the search takes away and its end brings back: the last device
+  NSInteger shown = (NSInteger)[list.rows indexOfObject:hub.deviceRows.lastObject];
   [table scrollRowToVisible:shown];
   MVPump(0.2);
   NSView *before = [table viewAtColumn:0 row:shown makeIfNecessary:NO];

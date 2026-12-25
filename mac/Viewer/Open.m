@@ -3,6 +3,7 @@
 #import "Open.h"
 #import "NetworkPane.h"
 #import "Place.h"
+#import "Recent.h"
 #import "RunPage.h"
 #import "WindowParts.h"
 #import "Words.h"
@@ -50,8 +51,13 @@ NSString *MVOpenName(NSArray<NSString *> *kinds) {
   });
 }
 
+- (BOOL)opensFlows {
+  return YES;
+}
+
 - (void)openFile:(NSString *)file {
   NSString *kind = file.pathExtension.lowercaseString;
+  [MVRecentFiles opened:file];
   if ([kind isEqual:@"har"]) {
     [self showPane:MVPaneNetwork];
     [_inspector.network openWindow:YES];

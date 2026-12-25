@@ -7,6 +7,9 @@
 ### Added
 
 - **Select Element** (⇧⌘I) copies an element's selector with one click, whatever pane is open: the pointer marks what it is over, a toast says what was copied, and the next click touches the device again. The pointer's Copy stood only in Flow Recording, and went on copying until Touch was chosen.
+- With no device chosen the hub lists up to four to choose from: a phone that is ready, with the agent that drives it, and what is shut down, each with **Start**. With the sidebar put away it named one device alone.
+- File › **Open Recent** lists the last ten reports, HAR files and flows, a report by its project's folder. Each had to be found again by its path.
+- **Goals**, **Tools** and **AI Clients** are in the hub's View menu. With the sidebar put away there was no way to them.
 - **New Request** (⌥⌘C) in the Network window sends a request you write from this Mac, to an address the app has called in the capture. Only a request already in the list could be sent again.
 - **Edit and Repeat** and a paused request have a row for each query item and header, a JSON body in colour that says the line it breaks at, and **Format**. Their headers were one text, and a query was edited inside its address. A paused request also has **Send Unchanged**.
 - A HAR file or a run's report dropped on a Network window opens in it.
@@ -42,6 +45,16 @@
 - A pane with nothing to show says so in the middle of its room, in one look for all of them: what it reads or waits for, or why there is none and what to do. It was a small line at the top, a card, a spinner or a red band, by the pane; "Open an app of yours to see its data" stood in the red of a fault.
 - The Inspector's chosen tab says its name beside its symbol, and a pane begins about 45 points higher. The name, the device and its state took two lines of their own under the tabs, though the window's bar says the last two already. **Refresh** stands at the end of the pane's first line.
 - The Inspector's lists stand in line with the filter over them and the buttons under them, on no card. A chosen row stood 10 to 24 points further in, by another measure in each pane.
+- Settings › Text names its sizes **Standard**, **Large** and **Larger**. The one it opens with was called Small; no size changed.
+- The welcome's three steps stand on the window's own ground, with one main button. The other ways to a first device are side by side under the first step; three buttons were stacked beside it, in a box.
+- **Connect a Phone** shows the step's picture in plain lines beside its words, then the steps, the helper app and Wi-Fi each under a heading. They were six boxes, and the picture stood on a violet gradient.
+- **AI Clients** is a page of rows: how each client stands is the symbol before its name, where a letter on a coloured tile stood. The HTTP server is one line and **Start Server** while it is off. Its token and four paragraphs about tunnels stood there for everyone, and come now as it starts.
+- **Tools** in the hub is one page of rows under headings. What is still to choose, an app or a device, is said once over them, and a dimmed button says what it needs under the pointer. Each row said it in place of its button, and a bar of coloured chips floated over the page.
+- The pool in **Tools** stands in groups: **Devices**, **Size** and, while a run goes, **Lanes**. Devices, counts, this Mac's load and a note about Xcode were one block of small text.
+- **Goals** and **Help** in the hub are plain pages: a title, headings, and rows with a line between. Each stood in boxes with a coloured tile, so no part of the page led. What a slowdown is measured by, **Launch Time**, **Scrolling** or **A Flow…**, is one control that shows its choice. It was three buttons that looked like three actions.
+- **Follow the Goal** in Help opens Goals at that goal. It opened the page at its top, whichever goal it was.
+- The hub's sidebar has its devices first: what needs you, phones, simulators and emulators, then **Workspace** with Goals, Tools, AI Clients and Help. Each row has one plain symbol, in the Mac's accent colour for a place and a device that runs. The coloured tiles gave a device shut down as much weight as one that runs.
+- **Connect a Phone** is in the **+** menu over the hub's sidebar and, while there is no phone, in a Phones section that says so. It stood first in the list for good, a phone connected or not.
 - Every window stands on one flat colour, as a report's page does: the Inspector and the hub's pages on white or near black, and groups a little off it. Coloured glows stood behind them and took on the hue of the device's screen, so a colour that says failed read differently from corner to corner. The window no longer reads the picture for that hue.
 - Buttons and section bands have the system's shape and height, 24 points. They were capsules of 28.
 - The Network window starts on a title, one sentence and **Start**, in the middle of its room. What a capture sees and leaves out is under **What it captures**, and each other way to capture says in a line what it sees. It opened on a paragraph of five lines.

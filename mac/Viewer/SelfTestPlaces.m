@@ -240,6 +240,10 @@ static void checkTest(MVHub *hub) {
 
 static void checkServer(MVHub *hub) {
   NSWindow *window = hub.room.window;
+  MVCheck(@"server: Start asks for it", [clicked(hub, @"serverPower")[@"do"] isEqual:@"start"], nil);
+  [hub showClients:@{@"rows": MVTestClients()[@"rows"],
+                     @"browser": @[@"Six"],
+                     @"server": @{@"starting": @YES}}];
   MVCheck(@"server: its token stands hidden", ![wordsOf(hub) containsString:@"the-token"], nil);
   MVCheck(@"server: Show asks for the token", [clicked(hub, @"showToken")[@"do"] isEqual:@"token"], nil);
   [hub showClients:@{@"token": @"the-token"}];
@@ -249,7 +253,6 @@ static void checkServer(MVHub *hub) {
   [hub showClients:@{@"copy": @"the-token",
                      @"concealed": @YES}];
   MVCheck(@"server: a copied token is on the board, marked not to be kept", [[MVPlaceBoard() stringForType:NSPasteboardTypeString] isEqual:@"the-token"] && [MVPlaceBoard() stringForType:@"org.nspasteboard.ConcealedType"] != nil && ![wordsOf(hub) containsString:@"the-token"], nil);
-  MVCheck(@"server: Start asks for it", [clicked(hub, @"serverPower")[@"do"] isEqual:@"start"], nil);
   [hub showClients:@{@"rows": MVTestClients()[@"rows"],
                      @"browser": @[@"Six"],
                      @"server": @{@"address": @"http://127.0.0.1:1/mcp"}}];
@@ -438,4 +441,5 @@ void MVCheckPlaces(void) {
   checkRowClick(hub);
   MVTapAsks(nil);
   MVCheckOneAct();
+  MVCheckHubPages();
 }

@@ -136,12 +136,13 @@ static NSString *stateWords(NSDictionary *device) {
   // a person with a phone on the cable finds its way a click away, whatever the room's own button does
   _phone = MVPlaceButton(@"Connect a Phone", @"roomPhone", self, NSSelectorFromString(@"connectPhone:"));
   _mark = [[MVInk alloc] initWithSymbol:@"iphone" color:MVQuietColor() size:32];
-  _column = [NSStackView stackViewWithViews:@[_mark, _name, _about, _starts, _start, _phone, _again]];
+  _column = [NSStackView stackViewWithViews:@[_mark, _name, _about, _starts, _start, _phone, _again, [self offersList]]];
   _column.orientation = NSUserInterfaceLayoutOrientationVertical;
   _column.spacing = 6;
   [_column setCustomSpacing:12 afterView:_mark];
   [_column setCustomSpacing:16 afterView:_about];
   [_column setCustomSpacing:16 afterView:_starts];
+  [_column setCustomSpacing:24 afterView:_phone];
   _column.translatesAutoresizingMaskIntoConstraints = NO;
   [_room addSubview:_column];
   [NSLayoutConstraint activateConstraints:@[
@@ -190,15 +191,27 @@ static NSString *stateWords(NSDictionary *device) {
   [self offerTip];
 }
 
+- (void)markChosen {
+  NSString *key = _placeKey ?: _shown[@"id"];
+  [_list selectKey:[[_list.rows valueForKey:@"key"] containsObject:key ?: @""] ? key : nil];
+}
+
 - (void)chose:(nullable MVRow *)row {
+  // the row chosen went from the list, as a phone's place did once one came: nothing was asked
+  if (!row) return;
+  // the arrows pass a heading and a line that is no device on their way: Return folds the one and presses the other
+  BOOL line = [row.key hasPrefix:MVKindKey] || [row.key hasPrefix:MVSearchKey] || [row.key hasPrefix:MVMakingKey];
+  BOOL phone = [row.key isEqual:MVPhoneKey];
+  if (_list.choosingByKey && !phone && (line || [row.key hasPrefix:MVFoldKey])) return;
   _opening = nil;
   _placeByItself = NO;
   [self leaveNote];
   if ([row.key hasPrefix:MVPlaceKey]) return [self choosePlace:_places[[row.key substringFromIndex:MVPlaceKey.length].integerValue]];
   if ([row.key hasPrefix:MVFoldKey]) return [self fold:[row.key substringFromIndex:MVFoldKey.length]];
+  NSDictionary *device = [self deviceKeyed:row.key];
+  if (phone || (device[@"need"] && [device[@"kind"] isEqual:@"phone"])) return [self choosePlace:_connectPlace];
   // a line that says why a kind has nothing, or of a search, or one being made, is no device: what is chosen stays
-  if ([row.key hasPrefix:MVKindKey] || [row.key hasPrefix:MVSearchKey] || [row.key hasPrefix:MVMakingKey]) return [_list selectKey:_placeKey ?: _shown[@"id"]];
-  if ([self deviceKeyed:row.key][@"need"] && [[self deviceKeyed:row.key][@"kind"] isEqual:@"phone"]) return [self choosePlace:_connectPlace];
+  if (line) return [self markChosen];
   [self choose:row.key];
 }
 
@@ -251,6 +264,7 @@ static NSString *stateWords(NSDictionary *device) {
   [_bare hideInspectorSwitch:none && ((MVRoomView *)_room).slot.item.collapsed];
   _start.hidden = (running && !elsewhere) || starting || [device[@"kind"] isEqual:@"phone"];
   _phone.hidden = device || self.primaryConnects;
+  [self standOffers];
 }
 
 /// The window goes by what it shows, in the Window menu, in Mission Control and to VoiceOver, as its bar says it.

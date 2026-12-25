@@ -26,17 +26,11 @@ MVStepper *MVNewStepper(void);
 NSColor *MVFillFor(NSColor *color);
 /// A tinted square with a symbol, as a part of a page wears it.
 NSView *MVTile(NSString *symbol, NSColor *color, CGFloat side);
-/// The same with a letter, for what has a name and no symbol.
-NSView *MVLetterTile(NSString *letter, NSColor *color, CGFloat side);
 /// A picture file as a tile, as an app's icon stands: the tile of `color` where the file reads as no picture.
 NSView *MVPictureTile(NSString *file, NSColor *color, CGFloat side);
 /// A word of how something stands, in a capsule, with its symbol.
 NSView *MVChip(NSString *symbol, NSString *words, NSColor *color);
 void MVChipSay(NSView *chip, NSString *words);
-/// The accent's own gradient, behind a picture.
-NSView *MVWash(void);
-/// What a place is, at the head of its page.
-NSView *MVPlaceHead(NSString *symbol, NSColor *color, NSString *title, NSString *sentence);
 /// A new view arrives: a fade, and a short slide for a person who has not asked for less motion.
 void MVSlideIn(NSView *view, double from);
 
@@ -55,6 +49,9 @@ void MVSlideIn(NSView *view, double from);
 /// Where this Mac has no device at all and can make none, Connect a Phone stands, by itself.
 - (void)offerConnect;
 - (void)goTo:(NSString *)title;
+/// View › a place, by its title: there with the sidebar put away too.
+- (void)openPlace:(NSMenuItem *)item;
+- (BOOL)standsAt:(NSString *)title;
 /// A phone listed by now that got ready, and what to try on it.
 - (void)openWaiting;
 - (void)leaveNote;
@@ -206,8 +203,8 @@ NSString *MVSaid(NSDictionary *said);
 - (void)fillOpen:(NSInteger)pane;
 - (void)showNotes:(NSArray<NSDictionary *> *)notes;
 - (void)showDoctor:(NSArray<NSDictionary *> *)checks;
-/// A prompt's own goal, by the title of its place.
-@property(nonatomic, copy, nullable) void (^onPlace)(NSString *title);
+/// A prompt's own goal was asked for, by the goal's name.
+@property(nonatomic, copy, nullable) void (^onGoal)(NSString *path);
 @end
 
 /// A step's picture: a plain phone and what to do on it, drawn here.
@@ -249,7 +246,7 @@ NSString *MVSaid(NSDictionary *said);
 
 /// One row of Tools, with what came of it last.
 @interface MVToolRow : NSObject
-- (instancetype)initWithAbout:(NSArray<NSString *> *)about hue:(NSInteger)hue owner:(id)owner run:(SEL)run open:(SEL)open;
+- (instancetype)initWithAbout:(NSArray<NSString *> *)about owner:(id)owner run:(SEL)run open:(SEL)open;
 @property(nonatomic, readonly) NSView *view;
 @property(nonatomic, readonly) MVAccentButton *button;
 @property(nonatomic, readonly, copy) NSString *needs, *verb;
@@ -258,7 +255,7 @@ NSString *MVSaid(NSDictionary *said);
 @property(nonatomic, readonly, copy) NSString *said;
 /// Its button now does what its preview showed.
 @property(nonatomic) BOOL armed;
-/// What it lacks, in a word: it cannot run, and says so where its button stands.
+/// What it lacks, in a word: it cannot run, and its button, dimmed, says why under the pointer and to VoiceOver.
 - (void)needs:(nullable NSString *)lack;
 - (void)began:(NSDictionary *)run device:(nullable NSString *)device;
 - (void)heardText:(NSString *)text;

@@ -10,6 +10,7 @@ const MVWordRow MVWordTableClients[] = {
     {"No AI client found on this Mac.", "Bu Mac'te yapay zekâ istemcisi bulunamadı."},
     {"HTTP Server", "HTTP Sunucusu"},
     {"In a Browser", "Tarayıcıda"},
+    {"For an AI client in a browser.", "Tarayıcıdaki bir yapay zekâ istemcisi için."},
     {"Looking for AI clients on this Mac…", "Bu Mac'teki yapay zekâ istemcileri aranıyor…"},
     {"Last call %@", "Son çağrı: %@"},
     {"Has called a tool", "Araç çağırdı"},
