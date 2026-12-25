@@ -120,6 +120,7 @@ static NSLayoutConstraint *floorOf(NSView *view) {
 - (void)makeTree {
   _search = MVPaneFilter(@"dataSearch", @"Filter", self, @selector(searched:));
   _tree = [MVOutline new];
+  _tree.inColumn = YES;
   _tree.accessibilityLabel = MVWord(@"The app's data");
   _tree.outlineView.menu = MVCopyMenu(_tree);
   // the list takes the room the pane has: at a set height a container of a few folders filled it, and the room under

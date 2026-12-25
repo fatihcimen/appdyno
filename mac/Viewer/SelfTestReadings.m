@@ -244,7 +244,7 @@ static void checkShortPane(void) {
                        @"value": @"61 fps"}];
   MVTestTurkish(NO);
   [window display];
-  NSView *card = [pane valueForKey:@"_resultsCard"];
+  NSView *card = [pane valueForKey:@"_results"];
   MVList *list = [pane valueForKey:@"_results"];
   NSTableView *rows = list.documentView;
   NSRect last = [rows rectOfRow:rows.numberOfRows - 1];

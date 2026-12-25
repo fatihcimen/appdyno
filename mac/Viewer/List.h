@@ -34,6 +34,9 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)hover:(BOOL)over;
 @end
 
+/// What an inset row leaves at its sides, outside the ground of a chosen one.
+extern const CGFloat MVRowInset;
+
 /// The table of a list: a key pressed while it has the keyboard is the list's to act on, and reaches nothing else.
 @interface MVKeyTable : NSTableView
 @property(nonatomic, copy, nullable) BOOL (^onKey)(NSString *key);
@@ -59,8 +62,11 @@ NS_ASSUME_NONNULL_BEGIN
   /// What a row does as it is opened, where a list's rows open.
   void (^_opens)(MVRow *row);
 }
-/// Told as rows' heights change after they were given: a guess measured, or their words wrapped anew at a new width. A
-/// card as tall as its rows follows by it.
+/// In a pane's column a list stands out at both sides by what its rows leave there, with no card around it: the ground of
+/// a chosen row is in line with the filter over it and the buttons under it.
+@property(nonatomic) BOOL inColumn;
+/// Told as rows' heights change after they were given: a guess measured, or their words wrapped anew at a new width. What
+/// is as tall as its rows follows by it.
 @property(nonatomic, copy, nullable) void (^onHeights)(void);
 @end
 

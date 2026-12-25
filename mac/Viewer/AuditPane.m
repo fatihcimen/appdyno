@@ -6,6 +6,7 @@
 // wrong, where to look in the source and how to fix it.
 #import "AuditPane.h"
 #import "Activity.h"
+#import "List.h"
 #import "RowCopy.h"
 #import "Words.h"
 
@@ -142,12 +143,8 @@ static NSString *stateWords(NSDictionary *m, NSDictionary *told) {
     _head = [[MVPaneHead alloc] initSaying:@"Waiting for the screen to settle" refresh:@"auditAgain" target:self action:@selector(again:)];
     // over it, once a check is done, what it found: first, and strong
     _counts = MVWrappedText(@"", MVStyleStrong);
-    MVHoldContent(_counts);
-    MVWrapsAtItsWidth(_counts, MVInspectorWidth);
-    [_counts setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
     _counts.hidden = YES;
-    [_head insertArrangedSubview:_counts atIndex:0];
-    [_head setCustomSpacing:2 afterView:_counts];
+    [_head lead:_counts];
     _standard = [MVKeptSizeChoice new];
     for (NSInteger i = 0; i < kStandardCount; i++) {
       [_standard addItemWithTitle:kStandards[i][1]];
@@ -185,6 +182,7 @@ static NSString *stateWords(NSDictionary *m, NSDictionary *told) {
     _noneWords = MVFirstWords(_none);
     _none.hidden = YES;
     _list = [MVList new];
+    _list.inColumn = YES;
     _list.rowMenu = MVCopyMenu(_list);
     _list.accessibilityLabel = MVWord(@"Accessibility findings");
     [_list setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];

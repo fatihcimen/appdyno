@@ -106,6 +106,7 @@ static void least(NSView *view, CGFloat high, CGFloat floor) {
     spreadRow.spacing = 8;
     [spreadRow setCustomSpacing:14 afterView:_spread];
     _tree = [MVOutline new];
+    _tree.inColumn = YES;
     _tree.accessibilityLabel = MVWord(@"Views");
     _tree.outlineView.menu = MVCopyMenu(_tree);
     // the outline a row at the least, under its search

@@ -30,7 +30,7 @@ static const double kWordsWide = 288;
   /// The sentence of how the app runs now, and what a refusal of a measure says to do next, in the band under it.
   MVPaneHead *_head;
   NSString *_shownApp, *_notYours;
-  NSView *_slack, *_none, *_resultsCard, *_againCard;
+  NSView *_slack, *_none, *_againCard;
   /// Nothing of the person's in front: one card of what to open, and its buttons, where each reading's card said a dash.
   NSView *_away;
   NSArray<NSButton *> *_measures;
@@ -80,12 +80,12 @@ static const double kWordsWide = 288;
     [open.widthAnchor constraintEqualToAnchor:_away.widthAnchor].active = YES;
     _away.hidden = YES;
     _results = [MVList new];
+    _results.inColumn = YES;
     [_results letRowsArrive];
     __weak MVPerfPane *weak = self;
     _results.onHeights = ^{
       [weak fitResults];
     };
-    _resultsCard = MVCardInset(_results, 2, 0);
     _slack = [NSView new];
     [_slack setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
     NSView *measures = MVPerfGrouped([_measures subarrayWithRange:NSMakeRange(0, 3)]);
@@ -100,7 +100,7 @@ static const double kWordsWide = 288;
     // what a measure does to the app is read before one is pressed
     NSStackView *measure = MVPaneStack(@[MVPaneHeading(@"Measure"), _app, measures, _progress], 8);
     for (NSView *line in @[_app, measures, _progress]) [line.widthAnchor constraintEqualToAnchor:measure.widthAnchor].active = YES;
-    [all addObjectsFromArray:@[measure, results, _none, _resultsCard, _againCard, _slack]];
+    [all addObjectsFromArray:@[measure, results, _none, _results, _againCard, _slack]];
     NSStackView *stack = [NSStackView stackViewWithViews:all];
     stack.orientation = NSUserInterfaceLayoutOrientationVertical;
     stack.alignment = NSLayoutAttributeLeading;
@@ -110,14 +110,14 @@ static const double kWordsWide = 288;
     [stack setCustomSpacing:kBetween afterView:lines.lastObject];
     [stack setCustomSpacing:kBetween afterView:_away];
     [stack setCustomSpacing:kBetween afterView:measure];
-    [_resultsCard setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
-    // as tall as its rows, where the slack under it would take the room as well as it and leave the card bare; and shorter, its
+    [_results setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
+    // as tall as its rows, where the slack under it would take the room as well as it; and shorter, its
     // rows scrolling, before anything over it gives way
-    _fit = [_resultsCard.heightAnchor constraintEqualToConstant:0];
+    _fit = [_results.heightAnchor constraintEqualToConstant:0];
     _fit.priority = 300;
     _fit.active = YES;
-    // the pane scrolls where its cards run past the Inspector, as a short window's did: they gave way before, and the
-    // results' card was cut to half a row
+    // the pane scrolls where its parts run past the Inspector, as a short window's did: they gave way before, and the
+    // results were cut to half a row
     NSScrollView *scroll = [NSScrollView new];
     scroll.drawsBackground = NO;
     scroll.hasVerticalScroller = YES;
@@ -278,20 +278,20 @@ static const double kWordsWide = 288;
     [table rectOfRow:last];
     [_results measureGuessedTo:(NSUInteger)last];
   }
-  _fit.constant = (last >= 0 ? NSMaxY([table rectOfRow:last]) + NSMinY([table rectOfRow:0]) : 0) + 4;
+  _fit.constant = last >= 0 ? NSMaxY([table rectOfRow:last]) + NSMinY([table rectOfRow:0]) : 0;
 }
 
 - (void)listResults {
   NSMutableArray<MVRow *> *rows = [NSMutableArray array];
   for (NSDictionary *result in self.allResults) [rows addObject:MVResultRow(result)];
-  BOOL first = _resultsCard.hidden;
+  BOOL first = _results.hidden;
   _results.rows = rows;
   _none.hidden = _results.rows.count > 0;
   // with no result there is no page to open: the Measure menu keeps its own
-  _resultsCard.hidden = _dashboard.hidden = !_none.hidden;
+  _results.hidden = _dashboard.hidden = !_none.hidden;
   [self fitResults];
   // only what was just measured is news: a window opening on old results shows them
-  if (first && _none.hidden && _measured) MVSlideIn(_resultsCard, kFirstFrom);
+  if (first && _none.hidden && _measured) MVSlideIn(_results, kFirstFrom);
 }
 
 /// The measure under way stops at its next call to the device: the parent says when it has, and the measures come back.

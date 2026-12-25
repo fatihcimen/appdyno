@@ -5,8 +5,8 @@
 
 /// The Inspector's width, less what it leaves at its sides: the most the line is measured at.
 static const CGFloat kLineWide = 288;
-/// Refresh's symbol, as the Accessibility pane's Check Again had it on the same line.
-static const CGFloat kRefreshSize = 14;
+/// Refresh's symbol, and the room it and the space before it take of the words beside it.
+static const CGFloat kRefreshSize = 14, kRefreshRoom = 32, kFirstLineIn = 5;
 
 NSTextField *MVPaneNote(NSString *text) {
   return MVWrappedText(text, MVStyleSub);
@@ -72,6 +72,8 @@ NSSearchField *MVPaneFilter(NSString *name, NSString *label, id target, SEL acti
 
 @implementation MVPaneHead {
   MVAnswerView *_band;
+  /// The column the head's words stand in: the head itself, or one beside Refresh.
+  __weak NSStackView *_words;
 }
 
 - (instancetype)initSaying:(NSString *)words refresh:(nullable NSString *)name target:(nullable id)target action:(nullable SEL)action {
@@ -79,7 +81,7 @@ NSSearchField *MVPaneFilter(NSString *name, NSString *label, id target, SEL acti
   // said whole, on as many lines as it takes at the width the pane has, as scroll bars that always show leave it less
   line.maximumNumberOfLines = 0;
   MVHoldContent(line);
-  MVWrapsAtItsWidth(line, kLineWide);
+  MVWrapsAtItsWidth(line, name ? kLineWide - kRefreshRoom : kLineWide);
   return [self initWithLine:line refresh:name target:target action:action];
 }
 
@@ -91,12 +93,55 @@ NSSearchField *MVPaneFilter(NSString *name, NSString *label, id target, SEL acti
     self.alignment = NSLayoutAttributeWidth;
     self.spacing = 6;
     [line setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
-    [self addArrangedSubview:line];
-    // a symbol on the line of the pane's name, as a list's reload stands in a Mac app's title: beside the line under it,
-    // the line's words were cut, twice
-    if (name) _refresh = [MVSymbolButton buttonNamed:name symbol:@"arrow.clockwise" size:kRefreshSize label:@"Refresh" target:target action:action];
+    _words = self;
+    if (name) {
+      NSView *row = [self lineWithRefresh:[MVSymbolButton buttonNamed:name symbol:@"arrow.clockwise" size:kRefreshSize label:@"Refresh" target:target action:action]];
+      [self addArrangedSubview:row];
+      // said, as a pane's column holds a head to its own width no harder than words hold to theirs: the row stood at the far
+      // edge, as wide as its words
+      [row.widthAnchor constraintEqualToAnchor:self.widthAnchor].active = YES;
+    }
+    [_words addArrangedSubview:line];
   }
   return self;
+}
+
+/// Refresh at the end of the head's first line, its middle at the line's, and a column for the words, each line of which
+/// ends short of it.
+- (NSView *)lineWithRefresh:(MVSymbolButton *)refresh {
+  _refresh = refresh;
+  NSStackView *words = [NSStackView stackViewWithViews:@[]];
+  words.orientation = NSUserInterfaceLayoutOrientationVertical;
+  words.alignment = NSLayoutAttributeWidth;
+  words.spacing = 2;
+  NSView *row = [NSView new];
+  for (NSView *part in @[words, refresh]) {
+    part.translatesAutoresizingMaskIntoConstraints = NO;
+    [row addSubview:part];
+  }
+  NSLayoutConstraint *foot = [row.bottomAnchor constraintEqualToAnchor:words.bottomAnchor];
+  foot.priority = NSLayoutPriorityDefaultHigh;
+  [NSLayoutConstraint activateConstraints:@[
+    [words.topAnchor constraintEqualToAnchor:row.topAnchor
+                                    constant:kFirstLineIn],
+    [words.leadingAnchor constraintEqualToAnchor:row.leadingAnchor],
+    [words.trailingAnchor constraintEqualToAnchor:refresh.leadingAnchor
+                                         constant:-8],
+    [refresh.topAnchor constraintEqualToAnchor:row.topAnchor],
+    [refresh.trailingAnchor constraintEqualToAnchor:row.trailingAnchor],
+    [row.bottomAnchor constraintGreaterThanOrEqualToAnchor:words.bottomAnchor],
+    [row.bottomAnchor constraintGreaterThanOrEqualToAnchor:refresh.bottomAnchor],
+    foot,
+  ]];
+  _words = words;
+  return row;
+}
+
+- (void)lead:(NSTextField *)words {
+  MVHoldContent(words);
+  MVWrapsAtItsWidth(words, _refresh ? kLineWide - kRefreshRoom : kLineWide);
+  [words setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
+  [_words insertArrangedSubview:words atIndex:0];
 }
 
 - (MVAnswerView *)band {

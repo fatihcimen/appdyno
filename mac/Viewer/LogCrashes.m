@@ -1,5 +1,6 @@
 // The Logs pane's Crashes: the app's crash reports as `crashes` gives them, one open to its text, and where the whole of
 // it is on this Mac.
+#import "List.h"
 #import "LogPane.h"
 #import "Words.h"
 
@@ -12,6 +13,7 @@ static const double kCrashList = 150;
   _crashNote.maximumNumberOfLines = 0;
   MVHoldContent(_crashNote);
   _crashes = [MVList new];
+  _crashes.inColumn = YES;
   _crashes.accessibilityLabel = MVWord(@"Crash reports");
   [_crashes.heightAnchor constraintEqualToConstant:kCrashList].active = YES;
   __weak MVLogPane *weak = self;

@@ -200,7 +200,7 @@ static NSView *resultsCardOf(MVPerfPane *pane, NSWindow **holder) {
   *holder = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 320, 700) styleMask:NSWindowStyleMaskBorderless backing:NSBackingStoreBuffered defer:NO];
   [(*holder).contentView addSubview:pane];
   [*holder display];
-  return [pane valueForKey:@"_resultsCard"];
+  return [pane valueForKey:@"_results"];
 }
 
 static MVPerfPane *newPane(void) {

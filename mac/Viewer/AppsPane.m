@@ -73,6 +73,7 @@ void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {
   if ((self = [super initWithFrame:frame])) {
     _filter = MVPaneFilter(@"appFilter", @"Filter apps", self, @selector(filterChanged:));
     _apps = [MVList new];
+    _apps.inColumn = YES;
     _apps.rowMenu = [self rowMenu];
     _noApps = MVEmptyCard(@"square.grid.2x2", @"No apps of your own on this device yet. Drop a build here, or choose Install…");
     _noAppsWords = MVFirstWords(_noApps);
@@ -231,7 +232,8 @@ void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {
   [self.window layoutIfNeeded];
   [self.window displayIfNeeded];
   // a row is found only where a person could click it: a list with no room holds rows nobody sees
-  BOOL found = _apps.rows.count > 0 && self.window && NSContainsRect(_apps.visibleRect, [_apps convertRect:[(NSTableView *)_apps.documentView rectOfRow:0] fromView:_apps.documentView]);
+  NSTableView *table = _apps.documentView;
+  BOOL found = _apps.rows.count > 0 && self.window && NSContainsRect(_apps.visibleRect, [_apps convertRect:NSInsetRect([table rectOfRow:0], MVRowInset, 0) fromView:table]);
   if (!found) return MVEmitFrom(self, @{@"op": @"clicked", @"name": app, @"found": @NO});
   // a person's click makes the window key before its table sees it, and a table chooses no row on a click in a window
   // that is not: a test's window, kept behind and never key, poses as key until the click is answered

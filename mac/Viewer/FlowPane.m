@@ -2,6 +2,7 @@
 // replay of the flow saved with each step's outcome and time, and what is under the pointer. The parent reads the device,
 // keeps the recording and runs the replay: this draws what it is told, and says what a click is to do.
 #import "FlowPane.h"
+#import "List.h"
 #import "Place.h"
 #import "Words.h"
 
@@ -54,8 +55,7 @@ NSString *MVStepWords(NSArray *says) {
 
 @implementation MVFlowPane {
   MVAccentButton *_record, *_replay;
-  MVSymbolButton *_reveal;
-  MVSymbolButton *_export;
+  MVSymbolButton *_reveal, *_export;
   NSTextField *_state, *_end, *_what, *_kind, *_does, *_contrast;
   /// A failed replay's cross, as its step has in the list, beside its line: the one state a person must see at a glance.
   NSImageView *_failed;
@@ -122,6 +122,7 @@ NSString *MVStepWords(NSArray *says) {
     _detail = [MVFlowDetail new];
     _detail.hidden = YES;
     _steps = [MVList new];
+    _steps.inColumn = YES;
     _steps.accessibilityLabel = MVWord(@"Steps");
     __weak MVFlowPane *weak = self;
     _steps.onSelect = ^(MVRow *row) {
