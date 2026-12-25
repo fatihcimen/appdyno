@@ -103,6 +103,8 @@ static void checkFits(void) {
     [pane openWindow:YES];
     [pane show:MVNetworkProbing(mixed())];
     [pane act:@"networkHideHost" on:@"5"];
+    // the longest it says of the groups
+    [pane choose:@"networkByEndpoint"];
     [(MVNetworkTable *)[pane valueForKey:@"_list"] selectKeys:@[@"1", @"2"]];
     pane.filter.words = @"test";
     NSView *scope = [pane valueForKey:@"_scope"];
@@ -119,7 +121,7 @@ static void checkFits(void) {
                return [@(NSMinX(a.frame)) compare:@(NSMinX(b.frame))];
              }]) {
           if (part.hidden) continue;
-          if ([part isKindOfClass:MVScopeMenu.class]) menus++;
+          if ([part isKindOfClass:MVScopeMenu.class] && ![part.identifier isEqual:@"networkGroupOf"]) menus++;
           BOOL cut = [part isKindOfClass:NSButton.class] && NSWidth(part.frame) < part.intrinsicContentSize.width - 0.5;
           if (cut || NSMinX(part.frame) < end || NSMaxX(part.frame) > wide.doubleValue) [wrong addObject:[NSString stringWithFormat:@"%@ at %@, text %@: %@", part.identifier ?: part.className, wide, size, NSStringFromRect(part.frame)]];
           end = NSMaxX(part.frame);

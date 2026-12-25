@@ -18,7 +18,8 @@ static const double kFourWide = 840;
 @implementation MVNetworkScope {
   __weak MVFilterField *_filter;
   __weak MVNetworkTable *_list;
-  MVScopeChip *_all, *_failed, *_mocked, *_paused, *_group, *_compare, *_hidden;
+  MVScopeChip *_all, *_failed, *_mocked, *_paused, *_compare, *_hidden;
+  MVScopeMenu *_group;
   MVScopeKinds *_kinds;
   NSTextField *_few;
   NSLayoutConstraint *_high;
@@ -48,8 +49,11 @@ static const double kFourWide = 840;
     _compare.hidden = YES;
     _few = MVText(@"", MVStyleCallout);
     _few.textColor = MVQuietColor();
-    _group = [MVScopeChip chipNamed:@"networkByHost" words:@"" tip:MVWord(@"Group by Host") target:self action:@selector(act:)];
+    _group = [MVScopeMenu menuNamed:@"networkGroupOf" words:MVWord(@"Group") tip:MVWord(@"Groups the list by host or by endpoint, and sorts it")];
     _group.symbol = @"list.bullet.indent";
+    _group.onClear = ^{
+      if (weak.onAct) weak.onAct(@"networkByNone");
+    };
     for (NSView *part in @[_hidden, _compare, _few, _group]) [self addSubview:part];
     self.accessibilityRole = NSAccessibilityGroupRole;
     self.accessibilityLabel = MVWord(@"Filter");
@@ -88,12 +92,23 @@ static const double kFourWide = 840;
   self.needsLayout = YES;
 }
 
-- (BOOL)byHost {
-  return _group.state == NSControlStateValueOn;
+- (NSMenu *)arranging {
+  return _group.list;
 }
 
-- (void)setByHost:(BOOL)byHost {
-  _group.state = byHost ? NSControlStateValueOn : NSControlStateValueOff;
+/// Grouped, the menu says by what, with the mark that lists the requests with no groups again.
+- (void)setGrouping:(MVNetworkGrouping)grouping {
+  _grouping = grouping;
+  [self nameGroup:NO];
+  _group.choice = grouping == MVNetworkGroupingNone ? nil : MVWord(grouping == MVNetworkGroupingHost ? @"Host" : @"Endpoint");
+}
+
+/// Its words, or where the bar has no room for them its mark alone; to a screen reader the same.
+- (void)nameGroup:(BOOL)brief {
+  _group.name = MVWord(_grouping == MVNetworkGroupingNone ? @"Group" : @"Group:");
+  NSString *all = _group.choice ? [NSString stringWithFormat:@"%@ %@", _group.name, _group.choice] : _group.name;
+  _group.title = brief ? @"" : all;
+  _group.accessibilityLabel = all;
 }
 
 - (void)count:(NSArray<MVRow *> *)rows total:(NSUInteger)total failed:(NSUInteger)failed latest:(NSUInteger)latest {
@@ -172,8 +187,7 @@ static const double kFourWide = 840;
 }
 
 - (void)act:(MVScopeChip *)chip {
-  if (self.onAct) self.onAct(chip == _compare ? @"networkCompare" : chip.state == NSControlStateValueOn ? @"networkByHost"
-                                                                                                        : @"networkByTime");
+  if (self.onAct) self.onAct(@"networkCompare");
 }
 
 /// What a part takes of the bar. A label's cell takes a little more than its words, which its own measure leaves out.
@@ -191,8 +205,8 @@ static const double kFourWide = 840;
 }
 
 /// Its parts from its start and from its end, each as wide as it asks, in the middle of the bar. Where they do not all
-/// fit, the four menus stand in one, then Paused, Mocked and the hosts hidden go into it, then Compare, which a row's
-/// menu has too, and the count is the last to go.
+/// fit, Group is its mark alone; then the four menus stand in one, and Paused, Mocked and the hosts hidden go into it,
+/// then Compare, which a row's menu has too, and the count is the last to go.
 - (void)layout {
   [super layout];
   CGFloat room = NSWidth(self.bounds) - 2 * kSide + kApart;
@@ -207,12 +221,17 @@ static const double kFourWide = 840;
   _compare.hidden = !_compares;
   NSArray<NSView *> *firsts = [@[_all, _failed, _mocked, _paused] arrayByAddingObjectsFromArray:_kinds.menus];
   _kinds.one.hidden = YES;
+  [self nameGroup:NO];
   for (NSView *menu in _kinds.menus) menu.hidden = NO;
   NSMutableArray<MVScopeChip *> *away = [NSMutableArray array];
-  if (NSWidth(self.bounds) < kFourWide || [self wideOf:firsts] + [self wideOf:last] > room) {
+  BOOL four = NSWidth(self.bounds) >= kFourWide;
+  if (four && [self wideOf:firsts] + [self wideOf:last] > room) [self nameGroup:YES];
+  if (!four || [self wideOf:firsts] + [self wideOf:last] > room) {
+    [self nameGroup:NO];
     for (NSView *menu in _kinds.menus) menu.hidden = YES;
     _kinds.one.hidden = NO;
     firsts = @[_all, _failed, _mocked, _paused, _kinds.one];
+    if ([self wideOf:firsts] + [self wideOf:last] > room) [self nameGroup:YES];
     for (MVScopeChip *chip in spare) {
       if (chip.hidden || [self wideOf:firsts] + [self wideOf:last] <= room) continue;
       chip.hidden = YES;

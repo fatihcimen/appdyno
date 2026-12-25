@@ -106,7 +106,7 @@ static void checkStripes(MVNetworkPane *pane) {
   [pane choose:@"networkByHost"];
   [pane.home layoutIfNeeded];
   NSString *byHost = stripes(list.tableView, list.shown);
-  [pane choose:@"networkByTime"];
+  [pane choose:@"networkByNone"];
   [pane.home layoutIfNeeded];
   NSString *byTime = stripes(list.tableView, list.shown);
   NSArray<NSString *> *grouped = [byHost componentsSeparatedByString:@" "], *flat = [byTime componentsSeparatedByString:@" "];
@@ -114,6 +114,18 @@ static void checkStripes(MVNetworkPane *pane) {
   for (NSUInteger i = 1; i < flat.count; i++) turns = turns && ![flat[i] isEqual:flat[i - 1]];
   // under a host's heading too, no two requests that follow each other have one stripe
   for (NSUInteger i = 1; i < grouped.count; i++) turns = turns && ![grouped[i] isEqual:grouped[i - 1]];
+  // endpoints closed over their requests are the lines of the list, striped as it is, and an open one heads its own
+  [pane choose:@"networkByEndpoint"];
+  [pane.home layoutIfNeeded];
+  NSString *closed = stripes(list.tableView, list.shown);
+  NSArray<NSString *> *lines = [closed componentsSeparatedByString:@" "];
+  [list turnGroup:list.shown[2].title];
+  [pane.home layoutIfNeeded];
+  NSArray<NSString *> *open = [stripes(list.tableView, list.shown) componentsSeparatedByString:@" "];
+  BOOL striped = lines.count == 9 && open.count == 10 && [open[2] isEqual:grouped[0]] && ![lines containsObject:grouped[0]];
+  for (NSUInteger i = 1; i < lines.count; i++) striped = striped && ![lines[i] isEqual:lines[i - 1]];
+  MVCheck(@"ink: closed endpoints are striped as the lines of a list, and an open one stands on a band over its requests", striped, [NSString stringWithFormat:@"%@ ; %@", closed, [open componentsJoinedByString:@" "]]);
+  [pane choose:@"networkByNone"];
   MVCheck(@"ink: each request's stripe is its own from its top to its foot, also under a row for each host", turns && ![byHost containsString:@"cut"] && ![byTime containsString:@"cut"], [NSString stringWithFormat:@"%@ ; %@", byHost, byTime]);
 }
 

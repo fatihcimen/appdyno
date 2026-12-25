@@ -84,9 +84,11 @@ void MVCheckNetworkRows(MVWindow *window, MVNetworkPane *pane) {
   }];
   BOOL unchosen = ![list.tableView.delegate tableView:list.tableView shouldSelectRow:0] && [list.tableView.delegate tableView:list.tableView isGroupRow:0];
   MVLook(window, @"rows-by-host");
-  [pane choose:@"networkByTime"];
+  [pane choose:@"networkByNone"];
+  NSString *flat = MVNetworkTitles(pane);
+  [pane choose:@"networkSortAt"];
   NSArray<NSString *> *wantHeads = @[[NSString stringWithFormat:@"0 api.test:8443|%@|%@", MVFormat(@"%@ failed", @[@"1"]), MVFormat(@"%@ requests", @[@"3"])], [NSString stringWithFormat:@"4 pay.test|%@|%@", MVFormat(@"%@ failed", @[@"2"]), MVFormat(@"%@ requests", @[@"5"])]];
-  MVCheck(@"columns: a column clicked sorts by it, also under each host's row, which says how many it has and how many failed and is never chosen; By Time puts them back as they began", [byStatus hasPrefix:@"POST /v1/pay|DELETE /v1/coupons/SPRING|GET /assets/hero.png|"] && [byHost hasPrefix:@"DELETE /v1/coupons/SPRING|GET /assets/hero.png|GET /v1/items|POST /v1/pay|GET /v1/profile|"] && [heads isEqual:wantHeads] && unchosen && [MVNetworkTitles(pane) hasPrefix:@"GET /v1/items|GET /assets/hero.png"], [NSString stringWithFormat:@"%@ ; %@ ; %@", byStatus, byHost, [heads componentsJoinedByString:@" , "]]);
+  MVCheck(@"columns: a column clicked sorts by it, also under each host's row, which says how many it has and how many failed and is never chosen; with no groups again they stand by the same column, and by Started as they began", [byStatus hasPrefix:@"POST /v1/pay|DELETE /v1/coupons/SPRING|GET /assets/hero.png|"] && [byHost hasPrefix:@"DELETE /v1/coupons/SPRING|GET /assets/hero.png|GET /v1/items|POST /v1/pay|GET /v1/profile|"] && [heads isEqual:wantHeads] && unchosen && [flat isEqual:byStatus] && [MVNetworkTitles(pane) hasPrefix:@"GET /v1/items|GET /assets/hero.png"], [NSString stringWithFormat:@"%@ ; %@ ; %@ ; %@", byStatus, flat, byHost, [heads componentsJoinedByString:@" , "]]);
   pane.filter.words = @"#4";
   MVCheck(@"rows: a request is found by the number an agent names it by", [MVNetworkTitles(pane) isEqual:@"POST /v1/pay"], MVNetworkTitles(pane));
   pane.filter.words = @"";

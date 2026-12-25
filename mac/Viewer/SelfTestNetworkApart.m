@@ -158,7 +158,7 @@ void MVCheckNetworkApart(MVNetworkPane *pane) {
   [list sortBy:@"ms"];
   [pane choose:@"networkByHost"];
   MVCheck(@"apart: sorted by duration and grouped by host, the request chosen stays the one chosen", [list.selected.key isEqual:@"15"] && [[list.selected.entry[@"id"] description] isEqual:@"15"], list.selected.key);
-  [pane choose:@"networkByTime"];
+  [pane choose:@"networkByNone"];
   [list sortBy:@"at"];
   MVCheck(@"apart: and back by time the list is as it was", [[[pane.rows valueForKey:@"key"] componentsJoinedByString:@" "] isEqual:before], before);
   NSString *cut = @"The file is incomplete. Some requests may be missing.";

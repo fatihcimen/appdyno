@@ -82,8 +82,40 @@ static void joinFind(NSMenu *edit, id target) {
   }
 }
 
-NSArray<NSMenuItem *> *MVNetworkGroupItems(id target) {
-  return itemsOf(@[@[@"networkByTime", @"By Time", @"clock", @""], @[@"networkByHost", @"By Host", @"server.rack", @""], @[@"networkFold", @"Collapse All Hosts", @"chevron.right", @""]], target);
+/// How the list may be grouped, with all its groups closed or opened under a line; and what it may be sorted by.
+static NSArray<NSMenuItem *> *groupItems(id target) {
+  NSArray<NSMenuItem *> *kinds = itemsOf(@[@[@"networkByNone", @"None", @"", @""], @[@"networkByHost", @"Host", @"", @""], @[@"networkByEndpoint", @"Endpoint", @"", @"The same method and path, whatever the ids in it"]], target);
+  return [kinds arrayByAddingObjectsFromArray:[@[NSMenuItem.separatorItem] arrayByAddingObjectsFromArray:itemsOf(@[@[@"networkFold", @"Collapse All", @"", @""]], target)]];
+}
+
+static NSArray<NSMenuItem *> *sortItems(id target) {
+  return itemsOf(@[@[@"networkSortAt", @"Started", @"", @""], @[@"networkSortMs", @"Duration", @"", @"The longest first"], @[@"networkSortStatus", @"Status", @"", @""], @[@"networkSortSize", @"Size", @"", @"The largest first"]], target);
+}
+
+NSString *MVNetworkGroupingName(MVNetworkGrouping grouping) {
+  return @[@"networkByNone", @"networkByHost", @"networkByEndpoint"][(NSUInteger)grouping];
+}
+
+void MVNetworkArrange(NSMenu *menu, id target) {
+  for (NSMenuItem *item in groupItems(target)) [menu addItem:item];
+  [menu addItem:NSMenuItem.separatorItem];
+  // a name over what follows, which is nothing to choose
+  [menu addItemWithTitle:MVWord(@"Sort By") action:NULL keyEquivalent:@""].enabled = NO;
+  for (NSMenuItem *item in sortItems(target)) [menu addItem:item];
+}
+
+/// The same in the menu bar, a menu of its own for each.
+static NSArray<NSMenuItem *> *arrangeItems(id target) {
+  NSMutableArray<NSMenuItem *> *items = [NSMutableArray array];
+  for (NSArray *one in @[@[@"networkGroupBy", @"Group By", @"rectangle.3.group", groupItems(target)], @[@"networkSortBy", @"Sort By", @"arrow.up.arrow.down", sortItems(target)]]) {
+    NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:MVWord(one[1]) action:NULL keyEquivalent:@""];
+    item.identifier = one[0];
+    item.image = [NSImage imageWithSystemSymbolName:one[2] accessibilityDescription:nil];
+    item.submenu = [[NSMenu alloc] initWithTitle:item.title];
+    for (NSMenuItem *under in (NSArray *)one[3]) [item.submenu addItem:under];
+    [items addObject:item];
+  }
+  return items;
 }
 
 void MVNetworkMenuLeave(NSMenu *bar) {
@@ -105,7 +137,7 @@ void MVNetworkMenuJoin(NSMenu *bar, id target) {
     for (NSString *name in names) [items addObject:MVNetworkBarItem(name, target)];
     return items;
   };
-  NSArray<NSMenuItem *> *shows = [bars(@[@"networkRules", @"networkLayout"]) arrayByAddingObjectsFromArray:MVNetworkGroupItems(target)];
+  NSArray<NSMenuItem *> *shows = [bars(@[@"networkRules", @"networkLayout"]) arrayByAddingObjectsFromArray:arrangeItems(target)];
   for (NSArray<NSMenuItem *> *group in @[bars(@[@"networkGo", @"networkRead", @"networkWay", @"networkThrottle"]), MVNetworkMoreItems(target), [shows arrayByAddingObjectsFromArray:bars(@[@"networkColumns"])], MVJsonTreeItems(nil)]) {
     [network.submenu addItem:NSMenuItem.separatorItem];
     for (NSMenuItem *item in group) [network.submenu addItem:item];

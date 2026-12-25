@@ -189,7 +189,7 @@ static void checkFile(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent)
   NSInteger network = [bar indexOfItemWithTitle:MVWord(@"Network")], windows = [bar indexOfItemWithTitle:MVWord(@"Window")];
   NSArray *more = [[(NSMenu *)[pane valueForKey:@"_menu"] itemArray] valueForKey:@"identifier"];
   NSArray *deeds = [[bar itemAtIndex:network].submenu.itemArray valueForKey:@"identifier"];
-  BOOL twins = [deeds containsObject:@"networkClear"] && [deeds containsObject:@"networkByTime"] && [deeds containsObject:@"copyValue"] && [deeds containsObject:@"copyPath"];
+  BOOL twins = [deeds containsObject:@"networkClear"] && [deeds containsObject:@"networkGroupBy"] && [deeds containsObject:@"copyValue"] && [deeds containsObject:@"copyPath"];
   BOOL joined = [file indexOfItemWithTitle:MVWord(@"Open…")] >= 0 && [file indexOfItemWithTitle:MVWord(@"Save HAR…")] > [file indexOfItemWithTitle:MVWord(@"Open…")] && network == windows - 1 && ![more containsObject:@"networkSave"] && twins;
   MVNetworkMenuLeave(bar);
   MVCheck(@"file: Save HAR… stands in File while the window is key, out of More, the Network menu before Window with More's items and a tree's copies, and both leave with it", joined && [itemsOf([bar itemWithTitle:MVWord(@"File")].submenu) isEqual:before] && [bar indexOfItemWithTitle:MVWord(@"Network")] < 0, [file.itemArray valueForKey:@"title"]);

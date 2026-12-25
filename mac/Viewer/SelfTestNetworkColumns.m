@@ -53,7 +53,7 @@ static void checkRoom(MVNetworkPane *pane) {
   MVCheck(@"columns: beside a request open, and in a narrow window, those that tell requests apart are left, and the rest come back with the room", [beside isEqual:@"mark status method path ms"] && besideFills && [narrow isEqual:beside] && [shown(table) isEqual:wide] && fills(table), [@[beside, narrow, shown(table)] componentsJoinedByString:@" | "]);
   [pane choose:@"networkByHost"];
   NSString *grouped = shown(table);
-  [pane choose:@"networkByTime"];
+  [pane choose:@"networkByNone"];
   MVCheck(@"columns: under a row for each host the host has no column", ![grouped containsString:@"host"] && [shown(table) isEqual:wide], grouped);
 }
 

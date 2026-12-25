@@ -84,6 +84,7 @@ static NSArray<NSString *> *namesOf(id said) {
     _list.rowMenu = [NSMenu new];
     _list.rowMenu.delegate = self;
     _scope = [[MVNetworkScope alloc] initWithFilter:_filter list:_list];
+    MVNetworkArrange(_scope.arranging, self);
     _scope.onAct = ^(NSString *name) {
       [weak choose:name];
     };
@@ -193,14 +194,14 @@ static NSArray<NSString *> *namesOf(id said) {
 }
 
 - (void)choose:(NSString *)name {
-  // the order is this window's, kept while it is open: as each began, or each host's under its row, as the list is sorted
-  if ([name isEqual:@"networkByHost"] || [name isEqual:@"networkByTime"]) {
-    BOOL byHost = [name isEqual:@"networkByHost"];
-    _scope.byHost = byHost;
-    _list.byHost = byHost;
-    if (!byHost) [_list sortBy:@"at"];
-    return;
-  }
+  // the groups are this window's, kept while it is open: none, or each host's or endpoint's under its row, all sorted as
+  // the list is
+  if ([name hasPrefix:@"networkSort"]) return [_list sortBy:[name substringFromIndex:@"networkSort".length].lowercaseString];
+  for (MVNetworkGrouping by = MVNetworkGroupingNone; by <= MVNetworkGroupingEndpoint; by++)
+    if ([name isEqual:MVNetworkGroupingName(by)]) {
+      _scope.grouping = _list.grouping = by;
+      return;
+    }
   if ([name isEqual:@"networkRules"]) return [self turnRules];
   if ([name isEqual:@"networkLayout"]) return [self turnLayout];
   if ([name isEqual:@"networkFold"]) return [_list closeAll:!_list.allClosed];

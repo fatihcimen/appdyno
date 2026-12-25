@@ -106,10 +106,9 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries) {
   _cutSays = [self listSays:left.count];
   [_scope count:_allRows total:_total failed:_filter.failed latest:_latest];
   [_scope say:!narrowed && _latest ? MVFormat(@"Latest %@ of %@ requests", @[MVCount(_latest), MVCount(_total)]) : _cutSays whole:_cutSays];
-  // in the order of the column a person sorts by: as each began, the newest last, until they choose another; each host's
+  // in the order of the column a person sorts by: as each began, the newest last, until they choose another; each group's
   // row counts the whole capture's of it, as the parent counted them, until a person narrows the list
-  NSDictionary *hosts = [_counts[@"hosts"] isKindOfClass:NSDictionary.class] ? _counts[@"hosts"] : nil;
-  _list.hostCounts = narrowed ? nil : hosts;
+  _list.counts = narrowed ? nil : _counts;
   _list.narrowed = narrowed;
   _list.rows = left;
 }

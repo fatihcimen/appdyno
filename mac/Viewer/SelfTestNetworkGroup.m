@@ -13,6 +13,7 @@ static NSDictionary *asked(NSInteger number, NSString *host, NSInteger status) {
   return @{@"id": @(number),
            @"method": @"GET",
            @"url": [NSString stringWithFormat:@"https://%@/v1/items/%ld", host, (long)number],
+           @"endpoint": [NSString stringWithFormat:@"GET %@/v1/items/{id}", host],
            @"status": @(status),
            @"ms": @(number % 300),
            @"bytes": @512};
@@ -53,7 +54,7 @@ static void checkCounts(MVWindow *window, MVNetworkPane *pane) {
   // one request of a host is a request
   [pane show:MVNetworkProbing(@[asked(1, @"a.test", 200)])];
   MVCheck(@"group: one request is said as one", [heads(list) isEqual:[NSString stringWithFormat:@"a.test||%@", MVFormat(@"%@ request", @[@"1"])]], heads(list));
-  [pane choose:@"networkByTime"];
+  [pane choose:@"networkByNone"];
 }
 
 NSDictionary<NSString *, NSNumber *> *MVNetworkCardAhead(void) {
@@ -167,8 +168,13 @@ NSDictionary<NSString *, NSNumber *> *MVNetworkManyTimes(MVNetworkPane *pane, NS
     [pane choose:@"networkByHost"];
   });
   BOOL grouped = list.shown.count == 5000 + hosts.count && [list.selectedKeys isEqual:(@[@"12400", @"12500"])];
+  double byEndpoint = MVNetworkTimed(home, ^{
+    [pane choose:@"networkByEndpoint"];
+  });
+  // closed but for the one the two chosen are of
+  grouped = grouped && list.shown.count == hosts.count + 1000 && [list.selectedKeys isEqual:(@[@"12400", @"12500"])];
   double byTime = MVNetworkTimed(home, ^{
-    [pane choose:@"networkByTime"];
+    [pane choose:@"networkByNone"];
   });
   grouped = grouped && list.shown.count == 5000;
   // Settings' text size chosen with the capture open and a request beside it: rows, cells and its card set again, each
@@ -199,6 +205,7 @@ NSDictionary<NSString *, NSNumber *> *MVNetworkManyTimes(MVNetworkPane *pane, NS
            @"compared": @(compared),
            @"comparedRows": @(rows),
            @"byHost": @(byHost),
+           @"byEndpoint": @(byEndpoint),
            @"byTime": @(byTime),
            @"sized": @(sized),
            @"large": @(large),
@@ -231,10 +238,10 @@ void MVCheckNetworkGroup(MVWindow *window, MVNetworkPane *pane) {
   checkEdge(pane);
   NSString *passes = nil;
   NSDictionary<NSString *, NSNumber *> *took = MVNetworkManyTimes(pane, &passes);
-  MVCheck(@"group: with 5,000 requests a row for each host stands over its own, and the two chosen stay chosen", took[@"grouped"].boolValue, nil);
+  MVCheck(@"group: with 5,000 requests a row for each host stands over its own, and one for each endpoint, and the two chosen stay chosen", took[@"grouped"].boolValue, nil);
   MVCheck(@"network: Settings' Large reaches the open list and the request beside it, its rows as tall as a line of it", took[@"large"].boolValue, took.description);
-  double most = MAX(MAX(took[@"opened"].doubleValue, took[@"shape"].doubleValue), MAX(took[@"compared"].doubleValue, MAX(took[@"byHost"].doubleValue, took[@"byTime"].doubleValue)));
-  MVJudgeTime(@"network: with 5,000 requests, a request opened, its body's shape, two compared and the list grouped by host and back each hold the main thread under 100 ms", most < 100, [NSString stringWithFormat:@"%@; compared, passes: %@", took, passes]);
+  double most = MAX(MAX(took[@"opened"].doubleValue, took[@"shape"].doubleValue), MAX(took[@"compared"].doubleValue, MAX(took[@"byEndpoint"].doubleValue, MAX(took[@"byHost"].doubleValue, took[@"byTime"].doubleValue))));
+  MVJudgeTime(@"network: with 5,000 requests, a request opened, its body's shape, two compared and the list grouped by host, by endpoint and back each hold the main thread under 100 ms", most < 100, [NSString stringWithFormat:@"%@; compared, passes: %@", took, passes]);
   // in windows of their own, after what is timed in this one: a window come and gone leaves this one where a button
   // pressed by a test draws its press, held a tenth of a second
   MVCheckCardAheadStands();

@@ -53,7 +53,7 @@ BOOL MVNetworkColumnStays(NSString *key) {
   return [key isEqual:@"mark"] || [key isEqual:@"path"];
 }
 
-/// How much of the ink every other row's ground has, and a host's heading's.
+/// How much of the ink every other row's ground has, and a group's row's.
 static const double kStripeAlpha = 0.04, kBandAlpha = 0.08;
 /// The columns' names: their size, and how high the row they stand in is.
 static const double kNameSize = 11, kNamesHigh = 26;
@@ -86,6 +86,18 @@ NSString *MVNetworkHostOf(MVRow *row) {
   NSURL *url = urlOf(row);
   if (!url.host) return [row.entry[@"host"] description] ?: @"";
   return url.port ? [NSString stringWithFormat:@"%@:%@", url.host, url.port] : url.host;
+}
+
+NSString *MVNetworkEndpointOf(MVRow *row) {
+  if ([row.entry[@"endpoint"] isKindOfClass:NSString.class]) return row.entry[@"endpoint"];
+  NSURL *url = urlOf(row);
+  if (!url.host) return @"";
+  return [NSString stringWithFormat:@"%@ %@%@", row.method ?: @"CONNECT", MVNetworkHostOf(row), url.path.length ? url.path : @"/"];
+}
+
+double MVNetworkOwnMs(MVRow *row) {
+  NSDictionary *e = row.entry;
+  return !e[@"ms"] || [e[@"inFlight"] boolValue] || MVNetworkPaused(e) || [row.ends isEqual:@"—"] ? -1 : [e[@"ms"] doubleValue];
 }
 
 /// Its path, which ends in its file's name, as the pane's list has it, or a count's words where it went to no address.
@@ -126,18 +138,21 @@ NSString *MVNetworkTypeKey(MVRow *row) {
 @implementation MVNetworkTableView
 - (void)keyDown:(NSEvent *)event {
   unichar c = event.charactersIgnoringModifiers.length ? [event.charactersIgnoringModifiers characterAtIndex:0] : 0;
+  if ((c == NSRightArrowFunctionKey || c == NSLeftArrowFunctionKey) && self.onTurn && self.onTurn(c == NSRightArrowFunctionKey)) return;
   NSString *key = @{@13: @"open", @3: @"open", @27: @"escape", @(NSDeleteCharacter): @"delete"}[@(c)];
   if (key && self.onKey) return self.onKey(key);
+  _moves = c == NSUpArrowFunctionKey || c == NSDownArrowFunctionKey;
   [super keyDown:event];
+  _moves = NO;
 }
 
-/// Every other row faintly striped over the page, and a host's heading on a band: each where the table has the row, as a
-/// heading is not as high as a request. Past the last one the page is left plain: stripes with nothing in them read as
-/// rows that did not load.
+/// Every other row faintly striped over the page, and a group's row on a band over its requests: each where the table has
+/// the row, as a group's is not as high as a request. Closed endpoints, each a line of the list, are striped as requests
+/// are. Past the last one the page is left plain: stripes with nothing in them read as rows that did not load.
 - (void)drawBackgroundInClipRect:(NSRect)clip {
   NSRange rows = [self rowsInRect:clip];
   for (NSUInteger row = rows.location; row < NSMaxRange(rows); row++) {
-    BOOL heads = [self.delegate respondsToSelector:@selector(tableView:isGroupRow:)] && [self.delegate tableView:self isGroupRow:(NSInteger)row];
+    BOOL heads = self.bands && self.bands((NSInteger)row);
     if (!heads && row % 2 == 0) continue;
     [MVRule(heads ? kBandAlpha : kStripeAlpha) setFill];
     NSRect box = [self rectOfRow:(NSInteger)row];

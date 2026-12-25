@@ -270,8 +270,6 @@ const MVWordRow MVWordTablePanes[] = {
     {"Stop Without Saving", "Kaydetmeden Durdur"},
     {"Started by %@", "%@ başlattı"},
     {"Slowed by %@", "%@ yavaşlattı"},
-    {"By Host", "Host'a Göre"},
-    {"By Time", "Zamana Göre"},
     // a socket's or a stream's messages, and a host whose connections passed unread
     {"Messages", "Mesajlar"},
     {"Search Messages", "Mesajlarda Ara"},

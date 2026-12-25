@@ -4,46 +4,65 @@
 NS_ASSUME_NONNULL_BEGIN
 
 /// The keys of the table view: Return opens the request chosen, Esc leaves it, and ⌘C copies its
-/// address.
+/// address. An arrow to a side opens a group's row or closes the group a request is in, where the list has any.
 @interface MVNetworkTableView : NSTableView
 @property(nonatomic, copy, nullable) void (^onKey)(NSString *key);
+@property(nonatomic, copy, nullable) BOOL (^onTurn)(BOOL open);
+/// Whether a row stands on a band over others, and not on a stripe among them.
+@property(nonatomic, copy, nullable) BOOL (^bands)(NSInteger row);
+/// An arrow key moves what is chosen now, and no click does.
+@property(nonatomic, readonly) BOOL moves;
 @end
 
-/// A host's row over its requests: its name, how many of them failed with the mark of it, and how many there are.
+/// A group's row over its requests: its name, how many of them failed with the mark of it, and how many there are.
 @interface MVNetworkGroupCell : NSTableCellView
 - (void)show:(MVRow *)row;
 @property(nonatomic, readonly) NSString *words;
 /// A screen reader's press on it, which closes it or opens it.
-@property(nonatomic, copy, nullable) void (^onPress)(NSString *host);
+@property(nonatomic, copy, nullable) void (^onPress)(NSString *name);
 @end
 
 /// The groups of a list, by their names, and which are closed over their requests. `narrowed`, all are open, and what
 /// was closed is again after.
 @interface MVNetworkGroups : NSObject
+/// By what they are: each kind keeps what a person closed of it.
+@property(nonatomic) MVNetworkGrouping grouping;
 @property(nonatomic) BOOL narrowed;
 @property(nonatomic, readonly) BOOL anyClosed, allClosed;
 - (void)turn:(NSString *)name;
 /// Whether it was closed.
 - (BOOL)open:(NSString *)name;
 - (void)closeAll:(BOOL)closed;
-/// The requests under a row for each host: the hosts by their names, against them where `down`, and each host's requests
-/// as `rows` has them, or none where it is closed. What went to no host stands first, under none. A host's row counts
-/// the whole capture's of it where `counts` has them, else what is listed.
-- (NSArray<MVRow *> *)rowsOf:(NSArray<MVRow *> *)rows by:(NSString * (^NS_NOESCAPE)(MVRow *row))nameOf counts:(nullable NSDictionary<NSString *, NSArray<NSNumber *> *> *)counts down:(BOOL)down;
-/// Every request of the rows last made, in their order, those under a closed host too.
+/// The requests under a row for each group: the hosts by their names, against them where `down`, and the endpoints as
+/// the first of each stands in `rows`; and each one's requests as `rows` has them, or none where it is closed. What is of
+/// no group stands first, under none. A group's row counts the whole capture's of it where `counted` has them, else what
+/// is listed.
+- (NSArray<MVRow *> *)rowsOf:(NSArray<MVRow *> *)rows by:(NSString * (^NS_NOESCAPE)(MVRow *row))nameOf counted:(NSArray<NSNumber *> *_Nullable (^NS_NOESCAPE)(NSString *name))counted down:(BOOL)down;
+/// Every request of the rows last made, in their order, those under a closed group too.
 @property(nonatomic, readonly) NSArray<MVRow *> *requests;
 @end
 
-/// What the list's hosts are turned by: its own rows taken again, and a press on one.
+/// What the list's groups are turned by: its own rows taken again, and a press on one.
 @interface MVNetworkTable ()
 @property(nonatomic, readonly) MVNetworkGroups *groups;
 - (void)take:(NSArray<MVRow *> *)rows;
+/// The place in `shown` of a row by its key.
+- (NSUInteger)indexOfKey:(NSString *)key;
 @end
 @interface MVNetworkTable (Turned)
-/// A press on a host's row closes it over its requests or opens it, and one with Option every host.
+/// A press on a group's row closes it over its requests or opens it, and one with Option every group.
 - (void)pressed:(nullable id)sender;
-/// The hosts of these requests opened: what is to be chosen or shown stands in the list.
+/// The groups of these requests opened: what is to be chosen or shown stands in the list. And whether any was closed,
+/// for rows that are to be made again anyway.
 - (void)reveal:(NSArray<NSString *> *)keys;
+- (BOOL)opens:(NSArray<NSString *> *)keys;
+/// The name of the group a request stands under, as the list is grouped.
+- (NSString *)groupOf:(MVRow *)row;
+/// The closed group whose row the arrow keys came to.
+@property(nonatomic, readonly, nullable) MVRow *head;
+/// Opened, the first of its requests is chosen; and closed, the group the request chosen is in, whose row is.
+- (BOOL)turnTo:(BOOL)open;
+- (BOOL)bands:(NSInteger)at;
 @end
 
 /// Where a column shows before a person chose: in every list, in a wide one, or once asked for.
@@ -68,6 +87,10 @@ void MVNetworkSizeColumns(NSTableView *table, double grown);
 double MVNetworkFitWide(NSTableColumn *column, NSArray<MVRow *> *rows, NSString *_Nullable (^told)(MVRow *row));
 /// A request's host, with the port its address names, as its column and its group show it.
 NSString *MVNetworkHostOf(MVRow *row);
+/// The endpoint a request is of, as the parent names it: `GET api.test/orders/{id}`. None for what has no address.
+NSString *MVNetworkEndpointOf(MVRow *row);
+/// How long a request took, in milliseconds, and less than none while it is under way or where a rule ended it.
+double MVNetworkOwnMs(MVRow *row);
 /// What a request's type is kept by: its key and its address, as a new capture or a HAR numbers its own from 1.
 NSString *MVNetworkTypeKey(MVRow *row);
 /// What a row sorts by in a column: its figures as numbers, its words as words. `told` is the type its headers named.

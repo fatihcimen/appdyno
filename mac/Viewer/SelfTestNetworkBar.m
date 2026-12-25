@@ -204,7 +204,7 @@ static void checkMenu(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent)
   MVNetworkMenuJoin(bar, pane);
   NSMenu *menu = [bar itemWithTitle:MVWord(@"Network")].submenu;
   NSMutableArray<NSString *> *missing = [NSMutableArray array];
-  for (NSString *name in @[@"networkGo", @"networkRead", @"networkWay", @"networkThrottle", @"networkClear", @"networkReal", @"networkRules", @"networkLayout", @"networkByHost", @"networkColumns"])
+  for (NSString *name in @[@"networkGo", @"networkRead", @"networkWay", @"networkThrottle", @"networkClear", @"networkReal", @"networkRules", @"networkLayout", @"networkGroupBy", @"networkSortBy", @"networkColumns"])
     if (!itemOf(menu, name)) [missing addObject:name];
   MVCheck(@"toolbar: the Network menu has each thing the toolbar does", !missing.count, [missing componentsJoinedByString:@", "]);
   [pane show:running(@{@"throttle": @"3g"})];
