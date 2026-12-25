@@ -32,7 +32,7 @@ brew install --cask fatihcimen/appdyno/appdyno
 Or, with no terminal, download `Appdyno-<version>-arm64.dmg` from the [releases](https://github.com/fatihcimen/appdyno/releases), open it, and drag Appdyno to Applications. Then:
 
 1. Open Appdyno. The hub opens, and an icon stays in the menu bar with your devices. The Dock shows Appdyno only while a window is open. The first time, the hub's room shows a welcome with the three first steps, each with the button that does it and a tick once it is done, wherever you did it: run a device, connect your AI client, try a prompt. Skip puts it away, and Help → Welcome shows it again.
-2. In the menu bar, choose Add to All AI Clients. Restart your client, and ask it to list the devices.
+2. If you want an AI client to drive your devices, open AI Clients in the sidebar and choose Add beside the one you use. Restart that client, and ask it to list the devices. The app works without one.
 
 **The first open.** A release is signed with a Developer ID and notarized by Apple, so a double click opens it. macOS asks once whether to open an app from the internet: click Open.
 

@@ -45,7 +45,7 @@ export const en = {
     brew: 'By Homebrew:',
     dmg: 'Or with no terminal: download the .dmg from the releases and drag it to Applications.',
     needs: 'Apple silicon, macOS 13.5 or newer. It carries its own Node.',
-    then: 'Then choose Add to All AI Clients in its menu bar, and restart the client. Add to PATH there gives your terminal the appdyno command.',
+    then: 'Then open AI Clients in its sidebar, choose Add beside the one you use, and restart that client. Add to PATH in the menu bar gives your terminal the appdyno command.',
     download: 'Download the latest release',
     link: 'The Mac app, in full',
   },
