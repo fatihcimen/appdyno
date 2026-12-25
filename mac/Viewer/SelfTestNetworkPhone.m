@@ -23,10 +23,10 @@ static NSDictionary *asked(NSString *act) {
   return @{@"op": @"control", @"name": @"networkPhone", @"act": act};
 }
 
-/// Whether two views stand with the same left and right edges, within half a point.
-static BOOL sameEdges(NSView *one, NSView *other) {
+/// One right under the other, their middles in one line.
+static BOOL under(NSView *one, NSView *other) {
   NSRect a = [one convertRect:one.bounds toView:nil], b = [other convertRect:other.bounds toView:nil];
-  return fabs(NSMinX(a) - NSMinX(b)) < 0.5 && fabs(NSMaxX(a) - NSMaxX(b)) < 0.5;
+  return fabs(NSMidX(a) - NSMidX(b)) <= 1 && NSMaxY(a) <= NSMinY(b);
 }
 
 /// Until the QR of the code shown last is drawn, or two seconds.
@@ -81,14 +81,14 @@ void MVCheckNetworkPhone(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
   MVCheck(@"phone: paired, it folds to one line of whom it paired, Unpair and its switch, and says the phone has no network through it while no capture runs", card.folded && line && [card.said containsString:MVFormat(@"Paired: %@", @[@"192.0.2.30"])] && [card.said containsString:MVWord(@"While no capture runs, the iPhone's requests through this Mac fail: start one above, or turn its proxy off.")] && qrRow.isHiddenOrHasHiddenAncestor && where.isHiddenOrHasHiddenAncestor && MVStands(unpair, pane) && fresh.isHiddenOrHasHiddenAncestor, card.said);
   MVLook(window, @"phone-paired");
   NSView *drawn = [card valueForKey:@"_card"], *start = [pane valueForKey:@"_card"];
-  MVCheck(@"phone: under the card that starts a capture, its edges under that card's, in the middle", MVStands(start, pane) && sameEdges(drawn, start), [NSString stringWithFormat:@"%@ under %@", NSStringFromRect([drawn convertRect:drawn.bounds toView:nil]), NSStringFromRect([start convertRect:start.bounds toView:nil])]);
+  MVCheck(@"phone: under what starts a capture, in the middle as that is", MVStands(start, pane) && under(drawn, start), [NSString stringWithFormat:@"%@ under %@", NSStringFromRect([drawn convertRect:drawn.bounds toView:nil]), NSStringFromRect([start convertRect:start.bounds toView:nil])]);
   // a phone's name too long for its line: cut short on it, whole in its tooltip, the card's own words and Unpair whole
   NSString *longName = @"Ada Lovelace's iPhone 16 Pro Max, the one on the desk by the window";
   [pane show:onWith(nil, longName)];
   [pane.window layoutIfNeeded];
   NSTextField *pairedField = (NSTextField *)paired;
   BOOL shortened = pairedField.intrinsicContentSize.width > NSWidth(pairedField.frame) + 0.5;
-  MVCheck(@"phone: a paired name too long for its line is cut short there and whole in its tooltip, Unpair beside it", shortened && [pairedField.toolTip isEqual:MVFormat(@"Paired: %@", @[longName])] && MVStands(unpair, pane) && sameEdges(drawn, start), [NSString stringWithFormat:@"%@ in %.0f of %.0f", pairedField.toolTip, NSWidth(pairedField.frame), pairedField.intrinsicContentSize.width]);
+  MVCheck(@"phone: a paired name too long for its line is cut short there and whole in its tooltip, Unpair beside it", shortened && [pairedField.toolTip isEqual:MVFormat(@"Paired: %@", @[longName])] && MVStands(unpair, pane) && under(drawn, start), [NSString stringWithFormat:@"%@ in %.0f of %.0f", pairedField.toolTip, NSWidth(pairedField.frame), pairedField.intrinsicContentSize.width]);
   [pane show:onWith(nil, @"192.0.2.30")];
   [window pokeClick:@"networkPhoneDetails"];
   MVPump(0.1);

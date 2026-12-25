@@ -102,7 +102,6 @@ const MVWordRow MVWordTableNetwork[] = {
     {"This capture keeps no headers or bodies. Only the address and the status were searched.", "Bu yakalama başlık ve gövde tutmuyor. Yalnızca adres ve durum kodu arandı."},
     {"Requests with headers or a body not saved whole: %@", "Başlığı ya da gövdesi bütünüyle kaydedilmemiş istek: %@"},
     {"Requests without a saved body: %@", "Gövdesi kaydedilmemiş istek: %@"},
-    {"Clear Filter", "Filtreyi Temizle"},
     {"Filter by address, method, status, headers or body", "Adres, yöntem, durum, başlık ya da gövdeye göre filtrele"},
     {"in the request headers", "istek başlıklarında"},
     {"in the request body", "istek gövdesinde"},
@@ -120,7 +119,7 @@ const MVWordRow MVWordTableNetwork[] = {
     {"Already open in this window", "Zaten bu pencerede açık"},
     {"Copied without headers or body. They were not saved.", "Başlıklar ve gövde olmadan kopyalandı. Bunlar kaydedilmemişti."},
     // a capture this window stopped, which it keeps whole
-    {"Capture stopped. You can read, copy and save its requests here until a new one starts.", "Yakalama durduruldu. Yenisi başlayana kadar isteklerini burada okuyabilir, kopyalayabilir ve kaydedebilirsiniz."},
+    {"This capture has ended. You can still read, compare, copy and save its requests.", "Yakalama bitti. İsteklerini okuyabilir, karşılaştırabilir, kopyalayabilir ve kaydedebilirsiniz."},
     {"You can still copy. Mocking, pausing and repeating require an active capture.", "Kopyalama hâlâ çalışır. Sahtelemek, duraklatmak ve yinelemek için etkin bir yakalama gerekir."},
     {"Save HAR…", "HAR Kaydet…"},
     {"HAR saved", "HAR kaydedildi"},
@@ -211,8 +210,6 @@ const MVWordRow MVWordTableNetwork[] = {
     {"Rules and network speed work with in-app capture and appdyno's own proxy", "Kurallar ve ağ hızı, uygulama içi yakalama ve appdyno'nun kendi proxy'siyle çalışır"},
     {"The window is too narrow for the details beside the list", "Pencere, ayrıntılar listenin yanında duracak kadar geniş değil"},
     {"Opens the requests and their details in a window of their own", "İstekleri ve ayrıntılarını kendi penceresinde açar"},
-    {"See what goes through appdyno's proxy", "appdyno'nun proxy'sinden geçenleri görün"},
-    {"Lists each request of the apps on this iPhone that go through appdyno's proxy on this Mac: method, address, status, time and size. HTTPS is read whole once the iPhone trusts the CA its QR installed, else by its host. An app that does not use the proxy is not listed.", "Bu iPhone'da, bu Mac'teki appdyno proxy'sinden geçen uygulamaların her isteğini listeler: yöntem, adres, durum, süre ve boyut. HTTPS, iPhone QR'ın yüklediği CA'ya güvendiğinde bütünüyle okunur, yoksa host'uyla. Proxy'yi kullanmayan uygulamalar listelenmez."},
     // how the list is grouped and sorted, over it and in the menu bar; and an endpoint's row: how long its calls took
     {"Group", "Grupla"},
     {"Group:", "Grup:"},

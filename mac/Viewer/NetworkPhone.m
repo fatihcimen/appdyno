@@ -141,7 +141,7 @@ static NSString *_Nullable textOf(id value) {
     NSStackView *place = [MVPhonePlace stackViewWithViews:@[_card]];
     place.orientation = NSUserInterfaceLayoutOrientationVertical;
     place.alignment = NSLayoutAttributeCenterX;
-    place.edgeInsets = NSEdgeInsetsMake(kInset, kInset, 0, kInset);
+    place.edgeInsets = NSEdgeInsetsMake(kInset, kInset, kInset, kInset);
     _narrow = [_card.widthAnchor constraintEqualToConstant:kCardWide];
     _full = [_card.widthAnchor constraintEqualToAnchor:place.widthAnchor constant:-2 * kInset];
     _narrow.active = YES;
@@ -154,6 +154,8 @@ static NSString *_Nullable textOf(id value) {
 - (void)setCompact:(BOOL)compact {
   if (compact == _compact) return;
   _compact = compact;
+  // the last thing in the window while no list stands under it
+  ((NSStackView *)_view).edgeInsets = NSEdgeInsetsMake(kInset, kInset, compact ? 0 : kInset, kInset);
   _narrow.active = _full.active = NO;
   (compact ? _full : _narrow).active = YES;
   [self show:_said];

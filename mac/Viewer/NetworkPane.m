@@ -12,7 +12,8 @@
 #import "Words.h"
 
 /// What the parts over and under the list have at their sides: the list and what it opens reach the window's edges.
-static const double kInset = 14;
+static const double kInset = 14, kNoteWide = 1200;
+static NSString *const kFresh = @"network";
 
 static NSString *const kBodiesKept = @"networkBodies";
 
@@ -62,7 +63,13 @@ static NSArray<NSString *> *namesOf(id said) {
     _note = MVPaneNote(@"");
     _note.maximumNumberOfLines = 0;
     MVHoldContent(_note);
-    _listHead = MVInsetIn([NSView new], _note, NSEdgeInsetsMake(4, kInset, 8, kInset));
+    // its lines go by the room it has beside its button
+    MVWrapsAtItsWidth(_note, kNoteWide);
+    [_note setContentCompressionResistancePriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
+    _anew = MVPlaceButton(@"Start Again", @"networkAnew", self, @selector(go:));
+    NSStackView *head = [NSStackView stackViewWithViews:@[_note, _anew]];
+    [head setHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
+    _listHead = MVInsetIn([NSView new], head, NSEdgeInsetsMake(2, kInset, 6, kInset));
     // the row takes the column's width as a view's own priority, which outlasts its leaving the column and coming back
     [_note setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
     [self makeCard];
@@ -109,20 +116,15 @@ static NSArray<NSString *> *namesOf(id said) {
     [_column setCustomSpacing:0 afterView:_scope];
     [_column setCustomSpacing:0 afterView:_listHead];
     [self makeRoot];
+    [self takeDrops];
     [self layOut];
   }
   return self;
 }
 
-/// Where a capture starts, and what there is to say while none lists a request: what the way does, with Start in it.
+/// Where a capture starts, and what there is to say while none lists a request: Start under the words, and under it the
+/// way, where the device has more than one, and what to keep.
 - (void)makeCard {
-  _cardTitle = MVText(@"", MVStyleStrong);
-  MVHoldContent(_cardTitle);
-  _cardWords = MVWrappedText(@"", MVStyleCallout);
-  _cardWords.textColor = MVQuietColor();
-  _cardWords.maximumNumberOfLines = 0;
-  _cardWords.preferredMaxLayoutWidth = kCardWide - 2 * kInset;
-  MVHoldContent(_cardWords);
   _bodies = MVCheckbox(MVWord(@"Keep headers and bodies"), self, @selector(bodiesChosen:));
   _bodies.identifier = @"networkBodies";
   // the least a pointer is sure to land on, its row as tall
@@ -130,16 +132,10 @@ static NSArray<NSString *> *namesOf(id said) {
   _bodies.toolTip = MVWord(@"Keeps each request's headers and text bodies until a new capture or a clear");
   // on unless a person turned it off: a request's detail is what one opens it for
   _bodies.state = [MVDefaults() objectForKey:kBodiesKept] && ![MVDefaults() boolForKey:kBodiesKept] ? NSControlStateValueOff : NSControlStateValueOn;
-  _cardRows = MVPaneStack(@[_cardTitle, _cardWords, _way, _bodies, _begin], 8);
-  _card = MVGroupBox(_cardRows, kInset);
-  // as wide as the card
-  for (NSView *wide in @[_way, _bodies, _begin]) [wide setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
-  // at a width to read, in the middle of what the window gives it
-  NSStackView *place = MVPaneStack(@[_card], 0);
-  place.alignment = NSLayoutAttributeCenterX;
-  place.edgeInsets = NSEdgeInsetsMake(38, kInset, 0, kInset);
-  [_card.widthAnchor constraintEqualToConstant:kCardWide].active = YES;
-  _cardPlace = place;
+  _card = [[MVNetworkRoomView alloc] initWithName:@"networkRoom" symbol:kFresh acts:@[_begin, _way, _bodies]];
+  _cardTitle = _card.title;
+  _cardWords = _card.words;
+  _cardPlace = _card.room;
 }
 
 /// What is done to the whole capture, behind the pane's own button, and in the Network menu as well: each by the name the
@@ -184,16 +180,6 @@ static NSArray<NSString *> *namesOf(id said) {
   [self keepTime];
 }
 
-/// How wide the note's lines are is known once it is laid out, never a hidden one's few points.
-- (void)layout {
-  [super layout];
-  CGFloat wide = _note.hidden ? 0 : NSWidth(_note.frame);
-  if (wide > 0 && fabs(_note.preferredMaxLayoutWidth - wide) > 0.5) {
-    _note.preferredMaxLayoutWidth = wide;
-    [super layout];
-  }
-}
-
 - (void)choose:(NSString *)name {
   // the groups are this window's, kept while it is open: none, or each host's or endpoint's under its row, all sorted as
   // the list is
@@ -233,6 +219,7 @@ static NSArray<NSString *> *namesOf(id said) {
     if (_fileAlone && m[@"ok"]) [self heardOfFile:m];
     if (m[@"ok"]) [_rules answered:[m[@"ok"] boolValue]];
     if (m[@"ok"]) [self answered:m];
+    if (m[@"ok"]) [self startAnswered:m];
     [self offerGo];
     // a stop asked for as the window closed: it closes once the stop is answered, whichever way
     if (_closing && m[@"ok"]) [_side.hostWindow close];
@@ -279,11 +266,7 @@ static NSArray<NSString *> *namesOf(id said) {
     _proxy = [m[@"proxy"] isKindOfClass:NSString.class] ? m[@"proxy"] : nil;
     _needs = [m[@"needs"] isKindOfClass:NSString.class] ? m[@"needs"] : nil;
     _android = [m[@"platform"] isEqual:@"android"];
-    [_way removeAllItems];
-    for (NSString *via in _ways) {
-      NSString *title = MVNetworkWayTitle(via);
-      [_way addItemWithTitle:[via isEqual:@"proxy"] && _proxy ? [NSString stringWithFormat:@"%@ %@", title, _proxy] : title];
-    }
+    MVNetworkFillWays(_way, _ways, _proxy);
   }
   if (m[@"capturing"]) _own = capturing && [m[@"own"] boolValue];
   if (capturing) _wasProbe = NO;
@@ -297,7 +280,9 @@ static NSArray<NSString *> *namesOf(id said) {
   _capturing = capturing;
   // a capture that begins is looked in anew for what the filter holds; it numbers its requests anew, so what a window
   // of its own showed is no request of it
+  if (capturing) _unstarted = nil;
   if (began) {
+    _listed = NO;
     _soughtKey = _insideFor = nil;
     _inside = nil;
     [self seek];
@@ -361,7 +346,7 @@ static NSArray<NSString *> *namesOf(id said) {
 }
 
 - (NSString *)note {
-  if (!_none.isHiddenOrHasHiddenAncestor) return _noneWords.stringValue;
+  if (!_none.isHiddenOrHasHiddenAncestor) return _none.words.stringValue.length ? [NSString stringWithFormat:@"%@\n%@", _none.title.stringValue, _none.words.stringValue] : _none.title.stringValue;
   // how many stand in the list, as the scope bar says it, and what else is said of them under it
   NSMutableArray<NSString *> *said = [NSMutableArray array];
   if (_cutSays && !_scope.hidden) [said addObject:_cutSays];

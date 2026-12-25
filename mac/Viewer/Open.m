@@ -22,6 +22,11 @@ void MVChooseFile(NSWindow *window, NSString *message, NSArray<NSString *> *kind
                 }];
 }
 
+NSString *_Nullable MVFileIn(NSPasteboard *board, NSArray<NSString *> *kinds) {
+  NSArray<NSURL *> *urls = [board readObjectsForClasses:@[NSURL.class] options:@{NSPasteboardURLReadingFileURLsOnlyKey: @YES}];
+  return urls.count == 1 && [kinds containsObject:urls[0].pathExtension.lowercaseString] ? urls[0].path : nil;
+}
+
 NSArray<NSString *> *MVOpenKinds(BOOL device) {
   return device ? @[@"html", @"har", @"flow"] : MVHarKinds();
 }

@@ -81,7 +81,7 @@ static void checkPast(MVWindow *window, MVNetworkPane *pane) {
                                   @"inside": @[@{}],
                                   @"partly": @2,
                                   @"sought": @{@"words": @"nowhere"}});
-  NSArray<NSString *> *says = @[MVWord(@"No matching requests."), MVWord(@"Headers and bodies were searched too."), MVFormat(@"Requests with headers or a body not saved whole: %@", @[@"2"])];
+  NSArray<NSString *> *says = @[MVFormat(@"No request has “%@”", @[@"nowhere"]), MVWord(@"Headers and bodies were searched too."), MVFormat(@"Requests with headers or a body not saved whole: %@", @[@"2"])];
   MVCheck(@"past: nothing found in a capture that runs says what was looked in, and how many may hold it all the same", [pane.note isEqual:[says componentsJoinedByString:@"\n"]], pane.note);
   MVLook(window, @"find none live");
   filter.words = @"";
@@ -122,14 +122,14 @@ static void checkInside(MVWindow *window, MVNetworkPane *pane) {
   tellLatest(pane, since, 2801, @{@"found": @[],
                                   @"unread": @YES,
                                   @"sought": @{@"words": @"other"}});
-  MVCheck(@"inside: bodies that could not be read are said not to have been searched", [pane.note isEqual:[@[MVWord(@"No matching requests."), MVWord(@"Headers and bodies could not be searched.")] componentsJoinedByString:@"\n"]], pane.note);
+  MVCheck(@"inside: bodies that could not be read are said not to have been searched", [pane.note isEqual:[@[MVFormat(@"No request has “%@”", @[@"other"]), MVWord(@"Headers and bodies could not be searched.")] componentsJoinedByString:@"\n"]], pane.note);
   // a capture that keeps none: what was looked in, and no more
   filter.words = @"nowhere";
   MVPump(0.5);
   tellLatest(pane, since, 2801, @{@"bodies": @NO,
                                   @"found": @[],
                                   @"sought": @{@"words": @"nowhere"}});
-  MVCheck(@"inside: a capture that keeps no headers and bodies says that only the address and the status were searched", [pane.note isEqual:[@[MVWord(@"No matching requests."), MVWord(@"This capture keeps no headers or bodies. Only the address and the status were searched.")] componentsJoinedByString:@"\n"]], pane.note);
+  MVCheck(@"inside: a capture that keeps no headers and bodies says that only the address and the status were searched", [pane.note isEqual:[@[MVFormat(@"No request has “%@”", @[@"nowhere"]), MVWord(@"This capture keeps no headers or bodies. Only the address and the status were searched.")] componentsJoinedByString:@"\n"]], pane.note);
   filter.words = @"#2805";
   NSString *whole = keys(pane);
   filter.words = @"#280";
@@ -227,8 +227,8 @@ void MVCheckNetworkFind(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
   told(pane, @"nowhere", @[@{}], 2);
   NSString *said = pane.note;
   NSButton *clear = MVFindControl(pane, @"networkUnfilter");
-  BOOL whole = [said containsString:MVWord(@"No matching requests.")] && [said containsString:MVWord(@"Headers and bodies were searched too.")] && [said containsString:MVFormat(@"Requests without a saved body: %@", @[@"2"])];
-  MVCheck(@"find: nothing found says what was looked in and what could not be, with Clear Filter beside it", whole && MVStands(none, pane) && MVStands(clear, pane), said);
+  BOOL whole = [said containsString:MVFormat(@"No request has “%@”", @[@"nowhere"])] && [said containsString:MVWord(@"Headers and bodies were searched too.")] && [said containsString:MVFormat(@"Requests without a saved body: %@", @[@"2"])];
+  MVCheck(@"find: nothing found says what was looked in and what could not be, with Clear Search under it", whole && MVStands(none, pane) && MVStands(clear, pane), said);
   MVLook(window, @"find none");
   // the file changed, or could not be read: it is not said to have been looked in
   filter.words = @"elsewhere";
@@ -242,7 +242,7 @@ void MVCheckNetworkFind(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
   [sent removeAllObjects];
   [clear performClick:nil];
   MVPump(0.5);
-  MVCheck(@"find: Clear Filter brings every request back, the one chosen before still chosen, and asks nothing", !filter.words.length && [keys(pane) isEqual:@"7 8 9 14"] && [[[pane valueForKey:@"_list"] selected].key isEqual:chosen] && none.isHiddenOrHasHiddenAncestor && !asked(sent).count && !pathCell(pane, @"8").aside.length, [NSString stringWithFormat:@"%@ | %@", keys(pane), [[pane valueForKey:@"_list"] selected].key]);
+  MVCheck(@"find: Clear Search brings every request back, the one chosen before still chosen, and asks nothing", !filter.words.length && [keys(pane) isEqual:@"7 8 9 14"] && [[[pane valueForKey:@"_list"] selected].key isEqual:chosen] && none.isHiddenOrHasHiddenAncestor && !asked(sent).count && !pathCell(pane, @"8").aside.length, [NSString stringWithFormat:@"%@ | %@", keys(pane), [[pane valueForKey:@"_list"] selected].key]);
   // the one chosen among what a filter left is the choice from then on
   filter.words = @"feed";
   MVChooseRowForSetUp([pane valueForKey:@"_list"], @"GET /feed");

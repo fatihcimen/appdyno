@@ -175,6 +175,11 @@ describe('the page and the viewer', () => {
         expect(Number(strength), bloom).toBeLessThanOrEqual(0.16);
     });
 
+    it(`holds white words on the main button, ${look}`, () => {
+      for (const end of ['fillFrom', 'fillTo'])
+        expect(contrast('#ffffff', one(block, end)), end).toBeGreaterThanOrEqual(4.5);
+    });
+
     it(`holds a white symbol on every tile and on the accent's fill, ${look}`, () => {
       for (const colour of [
         ...many(block, 'tiles', 6),

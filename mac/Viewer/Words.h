@@ -13,6 +13,9 @@ extern const size_t MVWordCount, MVWordCountClients, MVWordCountHelp, MVWordCoun
 /// The Network window's rules, and their form.
 extern const MVWordRow MVWordTableRules[];
 extern const size_t MVWordCountRules;
+/// The Network window where no list stands.
+extern const MVWordRow MVWordTableNetworkRoom[];
+extern const size_t MVWordCountNetworkRoom;
 /// The Inspector's Logs, Data, Views and Apps panes: their waits, searches and what they show.
 extern const MVWordRow MVWordTableInspector[];
 extern const size_t MVWordCountInspector;

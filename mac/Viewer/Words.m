@@ -43,6 +43,7 @@ static void eachTable(void (^take)(const MVWordRow *, size_t)) {
   take(MVWordTablePaths, MVWordCountPaths);
   take(MVWordTablePool, MVWordCountPool);
   take(MVWordTableNetwork, MVWordCountNetwork);
+  take(MVWordTableNetworkRoom, MVWordCountNetworkRoom);
   take(MVWordTableActivity, MVWordCountActivity);
   take(MVWordTableFlow, MVWordCountFlow);
   take(MVWordTableDesign, MVWordCountDesign);
