@@ -22,6 +22,7 @@
 
 ### Changed
 
+- In the Network list a path's last part stands out, `orders/81` of `/v2/orders/81`. What leads to it, the same in most rows, is in quiet ink, as its query was.
 - The Network window shows more and starts higher: the first request stands 110 points under the window's top. A bar over the list narrows it by **Failed**, **Mocked** and **Paused**, by method, status, type and host, each with its count, and hides a host.
 - The Network window's toolbar is a Mac app's: capture, **Clear List**, search, speed, **Rules** with how many are on, where a request's details stand, and **More**. View › **Customize Toolbar…** changes it, and the Network menu has all of it too. **Requests** beside **Rules** is gone: press **Rules** again.
 - The Network window can be made as small as 760 × 480 points, and was 1100 wide at least. Under 900 points a request's details stand under the list; **Details Under the List** puts them there in a wider window too.

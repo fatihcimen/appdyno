@@ -108,6 +108,19 @@ static NSString *pathOf(MVRow *row) {
   return url.path.length ? url.path : @"/";
 }
 
+/// How much of a path only leads to what tells it apart, as `/v2/` does in most of a list's: all before its last part
+/// that is no id, `orders/81` of `/v2/orders/81`. The endpoint has `{id}` where the path has one.
+static NSUInteger leadOf(NSString *path, NSString *_Nullable endpoint) {
+  NSArray<NSString *> *parts = [path componentsSeparatedByString:@"/"];
+  // its method and host stand where the path has nothing yet, before its first slash; its operation ends it
+  NSArray<NSString *> *named = [[endpoint componentsSeparatedByString:@" · "].firstObject componentsSeparatedByString:@"/"];
+  if (named.count != parts.count) named = nil;
+  NSUInteger last = parts.count;
+  while (last-- > 1)
+    if (parts[last].length && ![named[last] isEqual:@"{id}"]) return [[parts subarrayWithRange:NSMakeRange(0, last)] componentsJoinedByString:@"/"].length + 1;
+  return 0;
+}
+
 NSString *MVNetworkClock(NSString *at, BOOL brief) {
   static NSISO8601DateFormatter *read;
   static NSDateFormatter *write, *tenths;
@@ -290,6 +303,7 @@ void MVNetworkFillCell(MVNetworkCell *cell, NSString *key, MVRow *row, NSString 
     // what it asked, where nothing that tells it apart is said there
     NSString *query = row.aside.length ? nil : urlOf(row).query;
     cell.query = query.length ? [@"?" stringByAppendingString:query] : nil;
+    cell.lead = urlOf(row).host ? leadOf(text, [e[@"endpoint"] isKindOfClass:NSString.class] ? e[@"endpoint"] : nil) : 0;
   }
   // all of an address that a column cuts, where the pointer rests, all of a type its server named, and a time to the
   // millisecond
