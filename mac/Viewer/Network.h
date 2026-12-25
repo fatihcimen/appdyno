@@ -70,6 +70,8 @@ NSString *MVNetworkDetailText(NSDictionary *detail);
 @property(nonatomic) BOOL theirs;
 /// Its words on a small ground of their own hue, for a status that is more than a figure; an outline on a row chosen.
 @property(nonatomic) BOOL chip;
+/// The mark of a request a person keeps, at the end of its path.
+@property(nonatomic) BOOL kept;
 @property(nonatomic, readonly) NSColor *ink;
 @end
 

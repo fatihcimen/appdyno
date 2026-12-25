@@ -6,6 +6,8 @@
 
 ### Added
 
+- **Keep** in the Network window, on Space and in a request's menu, holds a request past the latest 200 and past **Clear List**, with a bookmark in its row; **Kept** over the list shows those alone. A request you were looking into left the list as newer ones came. A new capture asks before it lets them go.
+- **Save as HAR…** (⇧⌘S) in the Network window saves only the requests chosen, as three attempts of one payment. **Save HAR…** writes the whole capture.
 - File › **Open…** opens a HAR file with no device chosen, in a Network window of its own: the same list, search, card and comparison, with none of a capture's controls. It asked for a device first.
 - **Timeline** in the Network list: a bar for each request, as long as it took, on one scale for all of them. Requests that ran at the same time are joined and stand where each began, so that a slow one, and what waited for it, is seen without comparing figures. It shows in a list at least 1,080 points wide.
 - **Group** over the Network window's list puts the requests under a row for each endpoint, `GET /v2/orders/{id}` whatever the order: how many calls it had, how many failed, and how long they took on average and at most. The list has no groups until you ask for them. The same menu sorts by start, duration, status or size, and by duration the slowest endpoint is on top. It could be grouped by host alone, by a button with no words.
@@ -38,6 +40,7 @@
 
 ### Fixed
 
+- Stopping a capture no longer brings back into the Network window's list what **Clear List** took out.
 - A first click on a request in a Network window that is not in front chooses it wherever it lands. Between two columns it only brought the window forward.
 - The requests chosen in the Network window's list stay chosen when the text size changes. They were let go, and the details of one stood beside a list with no row chosen.
 - What the capsule on the hub's toolbar says is whole at every width: where Capture goes behind », the words take its room, and long ones are said short before they are cut. "Yalnızca burada" ended in three dots beside an empty place.

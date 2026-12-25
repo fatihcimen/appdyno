@@ -187,7 +187,7 @@ NSString *MVNetworkTypeKey(MVRow *row) {
 - (void)keyDown:(NSEvent *)event {
   unichar c = event.charactersIgnoringModifiers.length ? [event.charactersIgnoringModifiers characterAtIndex:0] : 0;
   if ((c == NSRightArrowFunctionKey || c == NSLeftArrowFunctionKey) && self.onTurn && self.onTurn(c == NSRightArrowFunctionKey)) return;
-  NSString *key = @{@13: @"open", @3: @"open", @27: @"escape", @(NSDeleteCharacter): @"delete"}[@(c)];
+  NSString *key = @{@13: @"open", @3: @"open", @27: @"escape", @32: @"keep", @(NSDeleteCharacter): @"delete"}[@(c)];
   if (key && self.onKey) return self.onKey(key);
   _moves = c == NSUpArrowFunctionKey || c == NSDownArrowFunctionKey;
   [super keyDown:event];
@@ -347,6 +347,7 @@ void MVNetworkFillCell(MVNetworkCell *cell, NSString *key, MVRow *row, NSString 
   cell.theirs = theirs;
   if (path) {
     cell.aside = row.aside;
+    cell.kept = row.kept;
     // what it asked, where nothing that tells it apart is said there
     NSString *query = row.aside.length ? nil : urlOf(row).query;
     cell.query = query.length ? [@"?" stringByAppendingString:query] : nil;

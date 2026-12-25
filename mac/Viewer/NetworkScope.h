@@ -8,12 +8,14 @@ NS_ASSUME_NONNULL_BEGIN
 /// What narrows the list beside a person's words: how a request went, one thing at a time or a few added together; one
 /// method, status, type and host, each chosen or not; and the hosts hidden.
 @interface MVNetworkNarrow : NSObject
-@property(nonatomic) BOOL failed, mocked, paused;
+@property(nonatomic) BOOL failed, mocked, paused, kept;
 /// What is chosen of each kind, by the kind: `method`, `status`, `type`, `host`.
 @property(nonatomic, readonly) NSMutableDictionary<NSString *, NSString *> *chosen;
 @property(nonatomic, readonly) NSMutableOrderedSet<NSString *> *hidden;
 /// Whether anything of it narrows; and whether anything but what failed does, which the parent does not know of.
 @property(nonatomic, readonly) BOOL on, apart;
+/// Whether every request it may leave is listed, however many more the capture holds: those kept all are.
+@property(nonatomic, readonly) BOOL known;
 /// Whether a request stands in the list: its host and its type as the list has them, each read only where it is asked.
 - (BOOL)takes:(MVRow *)row host:(NSString * (^)(void))host type:(NSString * (^)(void))type;
 - (void)clear;
@@ -77,7 +79,7 @@ BOOL MVNetworkIsOf(NSString *kind, NSString *_Nullable said, NSString *choice);
 - (void)showChosen;
 @end
 
-/// The bar: All, Failed, and Mocked and Paused while there are any; the menus of what a request is; at its end the hosts
+/// The bar: All, Failed, and Mocked, Paused and Kept while there are any; the menus of what a request is; at its end the hosts
 /// hidden, Compare while two are chosen, how many stand in the list, and the menu that groups and sorts it.
 @interface MVNetworkScope : NSView
 - (instancetype)initWithFilter:(MVFilterField *)filter list:(MVNetworkTable *)list;

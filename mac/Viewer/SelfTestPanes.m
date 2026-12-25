@@ -3,7 +3,6 @@
 #import "Activity.h"
 #import "AppsPane.h"
 #import "AuditPane.h"
-#import "Choices.h"
 #import "List.h"
 #import "Place.h"
 #import "SelfTestAudit.h"
@@ -189,6 +188,7 @@ static void checkNetwork(MVWindow *window) {
   MVCheckNetworkScope();
   MVCheckNetworkColumns();
   MVCheckNetworkTimeline();
+  MVCheckNetworkKeep();
   [sent removeAllObjects];
   [window showPane:MVPaneLogs];
   MVPump(0.1);

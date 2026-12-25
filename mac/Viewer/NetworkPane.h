@@ -120,6 +120,11 @@ static NSString *const kHarOnly = @"HAR files are read-only. You can copy addres
   NSDate *_since, *_stopped;
   /// What the list holds: the requests told, and those a search found past them. And how many of those told ended.
   NSArray<NSDictionary *> *_entries, *_told, *_found;
+  /// The requests a person keeps, by their keys, and those of them the parent's list has no room for.
+  NSSet<NSString *> *_pins;
+  NSArray<NSDictionary *> *_past;
+  /// A capture starts once the save of those is answered.
+  BOOL _startsSaved;
   NSUInteger _latest;
   /// How many match of the whole where the parent knows all a person's words, and the whole counted, each host's too.
   NSNumber *_matched;
@@ -243,6 +248,8 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 - (void)send:(NSString *)name;
 /// Start or Stop, as its own button would.
 - (void)go:(nullable id)sender;
+/// A capture started by the way chosen, nothing asked first.
+- (void)start;
 - (void)bodiesChosen:(nullable id)sender;
 - (void)openMenu:(nullable id)sender;
 - (void)menuChosen:(NSMenuItem *)item;
@@ -261,6 +268,26 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 - (void)detailAct:(NSString *)name;
 /// A held request let go or failed in the card: sent with whether it was shown with real values.
 - (void)heldSent:(NSDictionary *)control;
+@end
+
+/// What a person keeps of the requests, and saves of them.
+@interface MVNetworkPane (Keep)
+/// Those kept, as a list says them, which none of is where it names none; and told by themselves, beside the list that stands.
+- (void)takePins:(NSDictionary *)m;
+- (void)showPins:(NSDictionary *)m;
+/// The requests a deed on one of them is of: every one chosen where it is among them, else it alone. And one of those
+/// that ended, where any did.
+- (NSArray<NSString *> *)deedKeys:(nullable NSString *)key;
+- (nullable NSString *)endedOf:(nullable NSString *)key;
+/// A deed's words, which for one kept say that it is let go.
+- (NSString *)titleOf:(NSString *)name on:(nullable NSString *)key;
+/// Those a deed on that request is of kept, or every one chosen with none named, or let go where each of them is kept already.
+- (void)turnKept:(nullable NSString *)key;
+- (void)saveSome:(NSArray<NSString *> *)keys on:(nullable NSWindow *)window;
+/// A capture started, asked first where it lets go of what is kept: saved, as a person chose there, it starts once that is
+/// `answered` well.
+- (void)askStart;
+- (void)answered:(NSDictionary *)m;
 @end
 
 /// The rules, in the card's place beside the list.

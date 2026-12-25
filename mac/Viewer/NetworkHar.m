@@ -63,6 +63,7 @@
   _found = @[];
   _matched = nil;
   _counts = nil;
+  [self takePins:m];
   _total = _told.count;
   _latest = 0;
   [self showTold];

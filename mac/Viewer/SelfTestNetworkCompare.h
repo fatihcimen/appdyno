@@ -30,6 +30,8 @@ void MVCheckNetworkScope(void);
 void MVCheckNetworkColumns(void);
 /// The column that shows when each request ran, and which ran at the same time.
 void MVCheckNetworkTimeline(void);
+/// What a person keeps of the requests, and the requests chosen saved.
+void MVCheckNetworkKeep(void);
 /// A request open in the window as the sweep looks at it, at each size: beside the list, or under it in a narrow window.
 void MVSweepNetworkOpen(MVNetworkPane *pane);
 /// A view by its name under another.

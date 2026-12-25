@@ -10,6 +10,9 @@ import { captures, redactNetwork, ruleId, takesRules, type Policy } from '@appdy
 import { paneFind } from './window-network-find.js';
 import { paneCapture } from './window-network-capture.js';
 import { paneHar } from './window-network-har.js';
+import { keptRequests } from './window-network-keep.js';
+import { paneList } from './window-network-list.js';
+import { stampNow } from './window-network-save.js';
 import { heldBy, RULE_MOVED, ruleControls, type Named } from './window-network-rules.js';
 import { heldControls } from './window-network-hold.js';
 import { repeatControls } from './window-network-repeat.js';
@@ -24,9 +27,6 @@ type Call = ReturnType<typeof windowSends>['call'];
 
 const MOST = 200;
 export const NO_PROBE = 'Start an in-app capture first';
-
-/** The time a file saved now is named by. */
-const stamp = () => new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-');
 
 /** A capture that runs is asked by the op; a file, a HAR or what a stopped one is kept in, is looked in here. */
 const finding =
@@ -84,20 +84,11 @@ export function windowNetwork(
   const tools = networkTools(device, policy, tell, answer, op);
   // a HAR a person opened holds the list while it is open: the capture goes on, and is told again once it closes
   const har = paneHar(policy, tell, answer, tools);
-  /** The list a capture this window stopped left, told again with what is kept of it as the pane shows again. */
-  let left: ViewerTold<'network'> = {};
-  const live = (m: ViewerTold<'network'>) => {
-    // a capture that runs is no longer the one kept past its stop: one there now, not a read of it told late
-    if (typeof m.capturing === 'string' && captures.read(serial)) tools.forget();
-    const kept = m.capturing === false ? tools.kept() : undefined;
-    if (kept && m.entries) left = m;
-    const told = kept ? { ...(!m.entries && left), ...m, kept: true, bodies: kept.bodies } : m;
-    // the project's scenarios with each list, and the one whose rules hold
-    if (!har.isOpen()) tell(m.entries ? { ...told, ...scenarios.said() } : told);
-  };
+  const keeps = keptRequests(serial, tools.entries);
+  const list = paneList(serial, tell, tools, har, keeps, scenarios);
   const clean = (text: string) => redactNetwork(policy, text);
   const finds = paneFind(device, clean);
-  const capture = paneCapture(device, held, finds, live, answer, op, {
+  const capture = paneCapture(device, held, finds, keeps, list.live, answer, op, {
     wanted: () => wanted,
     recording: () => o.recording(),
     measuring: () => o.measuring(),
@@ -148,11 +139,11 @@ export function windowNetwork(
           return;
         }
         if (save && tools.kept())
-          await tools.save(stamp(), { file, said: 'Capture stopped. Saved to the Desktop' });
+          await tools.save({ stamp: stampNow(), file }, 'Capture stopped. Saved to the Desktop');
         else answer({ ok: true, text: 'Capture stopped' });
         return;
       }
-      const har = save ? tools.har(stamp(), file) : undefined;
+      const har = save ? tools.har(stampNow(), file) : undefined;
       const data = await capture.stop(har?.made);
       if (har && data && !data.unread && !har.keep(data, 'Capture stopped. Saved to the Desktop'))
         answer({ ok: true, text: 'Capture stopped' });
@@ -169,13 +160,7 @@ export function windowNetwork(
       tools.copy(m.id, 'urlsession', m.real),
     networkCompare: (m: ViewerControl<'networkCompare'>) =>
       har.isOpen() ? har.compare(m.id, m.diff, m.real) : tools.compare(m.id, m.diff, m.real),
-    networkSave: ({ file }: ViewerControl<'networkSave'>) => tools.save(stamp(), { file }),
-    // a stopped capture's list goes with what was kept of it
-    networkClear: () => {
-      if (captures.read(serial)) return capture.clear();
-      tools.forget();
-      return capture.look();
-    },
+    ...list.controls(capture),
     networkHar: async ({ file }: ViewerControl<'networkHar'>) => {
       if (file === undefined) {
         har.close();

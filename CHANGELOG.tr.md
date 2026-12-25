@@ -6,6 +6,8 @@
 
 ### Eklenenler
 
+- Ağ penceresinde **Sakla**, Boşluk tuşuyla ya da isteğin menüsünden, bir isteği listenin son 200'ünden çıksa da **Listeyi Temizle** kullanılsa da listede tutuyor, satırına bir yer imi koyuyor; listenin üstündeki **Saklanan** yalnızca onları gösteriyor. İncelediğiniz bir istek, yenileri geldikçe listeden çıkıyordu. Yeni bir yakalama onları bırakmadan önce soruyor.
+- Ağ penceresinde **HAR Olarak Kaydet…** (⇧⌘S) yalnızca seçili istekleri kaydediyor, bir ödemenin üç denemesi gibi. **HAR Kaydet…** bütün yakalamayı yazar.
 - Dosya › **Aç…**, bir HAR dosyasını cihaz seçili değilken de kendi Ağ penceresinde açıyor: aynı liste, arama, kart ve karşılaştırma var, bir yakalamanın denetimleri yok. Önce bir cihaz istiyordu.
 - Ağ listesinde **Zaman Çizelgesi**: her istek için sürdüğü kadar uzun, hepsi tek ölçekte bir çubuk. Aynı anda süren istekler birleşiyor ve başladıkları yerde duruyor; yavaş olan da onu bekleyen de sayıları karşılaştırmadan görülüyor. En az 1.080 punto geniş bir listede görünüyor.
 - Ağ penceresindeki listenin üstünde duran **Grupla**, istekleri her endpoint için bir satırın altına koyuyor, hangi sipariş olursa olsun `GET /v2/orders/{id}`: kaç çağrısı oldu, kaçı başarısız oldu, ortalama ve en çok ne kadar sürdüler. Siz istemedikçe listede grup yok. Aynı menü başlangıca, süreye, duruma ya da boyuta göre de sıralıyor; süreye göre en yavaş endpoint en üstte duruyor. Liste yalnızca host'a göre, üstünde yazı olmayan bir düğmeyle gruplanabiliyordu.
@@ -38,6 +40,7 @@
 
 ### Düzeltilenler
 
+- Bir yakalamayı durdurmak, **Listeyi Temizle** ile çıkarılanları artık Ağ penceresinin listesine geri getirmiyor.
 - Önde olmayan bir Ağ penceresinde bir isteğe ilk tıklama, nereye denk gelirse gelsin onu seçiyor. İki sütunun arasında yalnızca pencereyi öne getiriyordu.
 - Ağ penceresinin listesinde seçili istekler, metin boyutu değişince seçili kalıyor. Seçimleri kalkıyor, birinin ayrıntıları hiçbir satırı seçili olmayan bir listenin yanında duruyordu.
 - Hub'ın araç çubuğundaki kapsülün sözü her genişlikte bütün okunur: Yakalama düğmeleri » arkasına geçince yerlerini söz alır, uzun söz de kesilmeden önce kısa söylenir. "Yalnızca burada", yanında boş yer varken üç noktayla bitiyordu.

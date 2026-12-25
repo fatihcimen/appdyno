@@ -12,6 +12,7 @@ import {
 } from '@appdyno/ops';
 import { toldApart } from './window-network-apart.js';
 import type { networkShows } from './window-network-shows.js';
+import { networkSaves, type SaveTo } from './window-network-save.js';
 import { NO_REQUEST } from './window-network-tools.js';
 
 export const HAR_OPENED = 'The HAR file is open';
@@ -34,7 +35,12 @@ export function paneHar(
   answer: (m: Record<string, unknown>) => void,
   shows: Pick<ReturnType<typeof networkShows>, 'showWhole' | 'showCompared'>,
 ) {
-  let open: ({ file: string; stamp: string } & Pick<HarFile, 'whole' | 'entries'>) | undefined;
+  let open:
+    | ({ file: string; stamp: string; count: number; kept: Set<number> } & Pick<
+        HarFile,
+        'whole' | 'entries'
+      >)
+    | undefined;
   /** The file asked for last, which another, or the window's close, takes the place of while it is read. */
   let asking: object | undefined;
   /** The search asked last, which any later one, and the file's close, puts an end to. */
@@ -45,6 +51,7 @@ export function paneHar(
     return s ? `${s.size} ${s.mtimeMs}` : undefined;
   };
   const clean = (text: string) => redactNetwork(policy, text);
+  const saves = networkSaves(policy, answer);
   /** The file open, as it was opened; none, with why said, where it changed since: its places are other requests'. */
   const unchanged = () => {
     if (!open || stampOf(open.file) === open.stamp) return open;
@@ -96,7 +103,14 @@ export function paneHar(
         answer({ ok: false, text: note ?? HAR_EMPTY });
         return;
       }
-      open = { file, stamp, whole: read.whole, entries: read.entries };
+      open = {
+        file,
+        stamp,
+        whole: read.whole,
+        entries: read.entries,
+        count: entries.length,
+        kept: new Set(),
+      };
       search = undefined;
       answer({ ok: true, text: HAR_OPENED });
       tell({
@@ -148,6 +162,21 @@ export function paneHar(
         ...(!found && { unread: true }),
         sought: { words },
       });
+    },
+
+    /** Requests of the file a person keeps, while it is open, or lets go: told by their ids, as its list has them all. */
+    keep: (ids: readonly number[], on: boolean) => {
+      if (!open) return;
+      const { kept, count } = open;
+      for (const id of ids) if (on && id < count) kept.add(id);
+      if (!on) for (const id of ids) kept.delete(id);
+      tell({ pins: [...kept].sort((a, b) => a - b) });
+    },
+
+    /** A few of its requests in a HAR of their own, beside it. */
+    saveSome: async (to: SaveTo, ids: readonly number[]) => {
+      const of = unchanged();
+      if (of) await saves.someOf(of.file, ids, to);
     },
 
     close: () => {

@@ -8,7 +8,7 @@ import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { windowNetwork } from '../src/window-network.js';
 import { copyAs } from '../src/window-network-copy.js';
 import { NOT_KEPT } from '../src/window-network-shows.js';
-import { SAVED } from '../src/window-network-tools.js';
+import { SAVED } from '../src/window-network-save.js';
 import { windowSends } from '../src/window-sends.js';
 
 let state: string;

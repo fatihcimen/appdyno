@@ -1,16 +1,28 @@
-import { copyFileSync, mkdirSync, renameSync, rmSync } from 'node:fs';
-import { homedir } from 'node:os';
+import { rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { stateDir, type Device, type NetworkEntry } from '@appdyno/core';
-import { captures, cleanHeaders, wayOf, openHar, type HarFile, type Policy } from '@appdyno/ops';
+import {
+  captures,
+  cleanHeaders,
+  wayOf,
+  openHar,
+  shownEntry,
+  type HarFile,
+  type Policy,
+} from '@appdyno/ops';
 
+import { capturedApart } from './window-network-apart.js';
 import { copyAs, type CopyForm } from './window-network-copy.js';
+import { networkSaves, SAVED, type SaveTo } from './window-network-save.js';
 import { networkShows, type Whole } from './window-network-shows.js';
 
 export const NO_REQUEST = 'That request is no longer in the capture';
-export const SAVED = 'HAR saved';
 
-type Called = { answer: { ok: boolean; text: string }; data: Record<string, unknown> | undefined };
+type Called = {
+  answer: { ok: boolean; text: string };
+  data: Record<string, unknown> | undefined;
+  code?: string | undefined;
+};
 
 /**
  * A capture this window stopped, kept as the HAR its stop wrote, as clean as an agent's: whether it kept headers and
@@ -55,6 +67,15 @@ function keptCapture(serial: string) {
         ),
       };
     },
+    /** One of its requests as a list has it; and where some of them are in its file, all of them or none. */
+    entry: (id: number) => {
+      const at = kept?.places.get(id);
+      return kept?.listed.get(id) ?? (at === undefined ? undefined : kept?.file?.entries[at]);
+    },
+    placesOf: (ids: readonly number[]) => {
+      const places = ids.flatMap((id) => kept?.places.get(id) ?? []);
+      return places.length === ids.length ? places : undefined;
+    },
     /** The file it is kept in, and the id of the request at each place there, where it has headers and bodies. */
     keptSearch: () => (kept?.bodies ? { file: keptFile, ids: kept.file?.ids ?? [] } : undefined),
     /** The requests of the capture that is kept, as its list had them. */
@@ -72,16 +93,6 @@ function keptCapture(serial: string) {
   };
 }
 
-/** A file moved, or copied and removed where it goes to another disk, which a rename cannot reach. */
-const moveFile = (from: string, to: string) => {
-  try {
-    renameSync(from, to);
-  } catch {
-    copyFileSync(from, to);
-    rmSync(from, { force: true });
-  }
-};
-
 /**
  * What a person does with one request in the Network pane beyond reading the list: see it whole, copy it as a command,
  * make a rule of its answer, and keep the capture as a file. All of it is read from the capture an agent reads.
@@ -97,8 +108,9 @@ export function networkTools(
   answer: (m: Record<string, unknown>) => void,
   op: (args: Record<string, unknown>) => Promise<Called>,
 ) {
-  const { as, showWhole, showCompared } = networkShows(policy, tell, answer);
+  const { clean, as, showWhole, showCompared } = networkShows(policy, tell, answer);
   const stopped = keptCapture(device.serial);
+  const saves = networkSaves(policy, answer);
 
   const whole = async (id: number): Promise<Whole | undefined> => {
     const c = captures.read(device.serial);
@@ -108,6 +120,23 @@ export function networkTools(
     const entry = (await way.read(c.handle)).entries.find((e) => e.id === id);
     return entry && { entry, detail: await way.detail?.(c.handle, id) };
   };
+  /** The requests of those ids as the list has them, each with what tells it from the others of the capture. */
+  const entries = async (ids: readonly number[]) => {
+    const c = captures.read(device.serial);
+    const all = c?.handle
+      ? ((await wayOf({ device }, c)?.read(c.handle))?.entries ?? []).map((e, i) => ({
+          ...e,
+          id: e.id ?? i,
+        }))
+      : ids.flatMap((id) => {
+          const e = stopped.entry(id);
+          return e ? [{ ...e, id }] : [];
+        });
+    const of = all.map((e) => shownEntry(e, clean));
+    return capturedApart(device.serial, c, { entries: of }).entries.filter(
+      (e) => e.id !== undefined && ids.includes(e.id),
+    );
+  };
   /** Runs `then` on the request of that id, or says it is gone. */
   const withRequest = async (id: number, then: (w: Whole) => void) => {
     const w = await whole(id);
@@ -115,32 +144,14 @@ export function networkTools(
     else answer({ ok: false, text: NO_REQUEST });
   };
 
-  /**
-   * A HAR for a person, where they chose in a save panel or on their Desktop by its name of that time, moved or copied
-   * there, with what the pane then says.
-   */
-  const deliver = (
-    o: { stamp: string; file?: string | undefined },
-    from: string,
-    said: string,
-    move: boolean,
-  ) => {
-    const desktop = join(homedir(), 'Desktop');
-    const file = o.file ?? join(desktop, `appdyno network ${o.stamp}.har`);
-    if (!o.file) mkdirSync(desktop, { recursive: true });
-    if (move) moveFile(from, file);
-    else copyFileSync(from, file);
-    answer({ ok: true, text: o.file ? SAVED : said, file });
-  };
-
   /** Where the op writes a HAR for a person, and what moves it where it goes once the op said it was written. */
   const har = (stamp: string, file?: string) => {
-    const made = join(stateDir(), 'exports', `appdyno network ${stamp}.har`);
+    const made = saves.madeAt(stamp);
     return {
       made,
       keep: (data: Record<string, unknown>, said: string) => {
         if (!data.saved) return false;
-        deliver({ stamp, file }, made, said, true);
+        saves.deliver({ stamp, file }, made, file ? SAVED : said, true);
         return true;
       },
     };
@@ -181,6 +192,7 @@ export function networkTools(
     /** Two requests read elsewhere than the capture, a HAR file's, compared as two of the capture's are. */
     showCompared,
 
+    entries,
     har,
     keptFile: stopped.keptFile,
     keep: stopped.keep,
@@ -219,16 +231,35 @@ export function networkTools(
      * The capture as a HAR where the person chose, or on the Desktop, by the op's own export: as clean as an agent's.
      * One stopped, as it was kept.
      */
-    async save(stamp: string, o: { file?: string | undefined; said?: string } = {}) {
-      const said = o.said ?? 'Saved to the Desktop';
+    async save(to: SaveTo, text = 'Saved to the Desktop') {
+      const said = to.file ? SAVED : text;
       if (!captures.read(device.serial) && stopped.kept()) {
-        deliver({ stamp, file: o.file }, stopped.keptFile, said, false);
+        saves.deliver(to, stopped.keptFile, said, false);
         return;
       }
-      const { made, keep } = har(stamp, o.file);
+      const { made, keep } = har(to.stamp, to.file);
       const { answer: told, data } = await op({ action: 'read', save: made, overwrite: true });
       if (data?.saved) keep(data, said);
       else answer(told);
+    },
+
+    /** A few of its requests as a HAR of their own, by their ids. */
+    async saveSome(to: SaveTo, ids: readonly number[]) {
+      if (!captures.read(device.serial) && stopped.kept()) {
+        const places = stopped.placesOf(ids);
+        if (places) await saves.someOf(stopped.keptFile, places, to);
+        else answer({ ok: false, text: NO_REQUEST });
+        return;
+      }
+      if (!saves.named(ids)) return;
+      const made = saves.madeAt(to.stamp);
+      const {
+        answer: told,
+        data,
+        code,
+      } = await op({ action: 'read', ids, save: made, overwrite: true });
+      if (data?.saved) await saves.some(to, made, ids.length);
+      else answer(code === 'NOT_FOUND' ? { ok: false, text: NO_REQUEST } : told);
     },
   };
 }

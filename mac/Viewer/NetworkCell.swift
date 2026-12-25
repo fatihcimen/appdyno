@@ -9,6 +9,9 @@ private let queryLeast = 24.0
 /// A chip: how high, how round, what it has at each side of its words, and how much of its hue its ground is.
 private let chipHigh = 16.0, chipRound = 4.0, chipSide = 5.0, chipAlpha = 0.1
 
+/// The mark of a request kept: how large, and what it takes at the end of its path.
+private let keptMark = 10.0, keptWide = 18.0
+
 /// A mark in one ink, its shape kept.
 private func inked(_ mark: NSImage, _ ink: NSColor) -> NSImage {
   NSImage(size: mark.size, flipped: false) { box in
@@ -85,6 +88,9 @@ private let takenWide = 3.0
   var chip = false {
     didSet { if chip != oldValue { needsDisplay = true } }
   }
+  var kept = false {
+    didSet { if kept != oldValue { needsDisplay = true } }
+  }
   var aside: String? {
     didSet { if aside != oldValue { needsDisplay = true } }
   }
@@ -152,7 +158,7 @@ private let takenWide = 3.0
     if marked, let mark { drawMark(over.map { inked(mark, $0) } ?? mark, middle: bounds.width / 2) }
     if words.isEmpty { return }
     let high = ceil(font.ascender - font.descender + font.leading)
-    let room = bounds.width - before - (chip ? chipSide : 0)
+    let room = bounds.width - before - (chip ? chipSide : 0) - (kept ? drawKept(over) : 0)
     if chip { drawChip(over) }
     var line = NSRect(x: before, y: floor((bounds.height - high) / 2), width: room, height: high)
     if let aside, !aside.isEmpty {
@@ -168,6 +174,15 @@ private let takenWide = 3.0
     if let query, !query.isEmpty, (aside ?? "").isEmpty, left > queryLeast {
       drawAfter(query, from: ends, wide: left, line, over)
     }
+  }
+
+  /// The mark at the cell's end, and what it takes there.
+  private final func drawKept(_ over: NSColor?) -> CGFloat {
+    let scale = MVPaneTextScale(), wide = keptWide * scale
+    if let mark = MVSymbol("bookmark.fill", over ?? MVInkColor(), keptMark * scale, .medium) {
+      drawMark(mark, middle: bounds.width - wide / 2)
+    }
+    return wide
   }
 
   private final func drawChip(_ over: NSColor?) {

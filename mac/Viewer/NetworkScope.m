@@ -18,7 +18,7 @@ static const double kFourWide = 840;
 @implementation MVNetworkScope {
   __weak MVFilterField *_filter;
   __weak MVNetworkTable *_list;
-  MVScopeChip *_all, *_failed, *_mocked, *_paused, *_compare, *_hidden;
+  MVScopeChip *_all, *_failed, *_mocked, *_paused, *_kept, *_compare, *_hidden;
   MVScopeMenu *_group;
   MVScopeKinds *_kinds;
   NSTextField *_few;
@@ -34,6 +34,7 @@ static const double kFourWide = 840;
     _failed = [self chip:@"networkFailed" words:@"Failed" tip:@"Shows only the requests that failed" symbol:@"exclamationmark.triangle.fill" hue:MVRed()];
     _mocked = [self chip:@"networkMocked" words:@"Mocked" tip:@"Shows only the listed requests a rule answered or changed" symbol:@"arrow.triangle.turn.up.right.diamond.fill" hue:MVAgent()];
     _paused = [self chip:@"networkPaused" words:@"Paused" tip:@"Shows only the requests a rule has paused" symbol:@"pause.circle.fill" hue:MVOrange()];
+    _kept = [self chip:@"networkKept" words:@"Kept" tip:@"Shows only the requests you keep" symbol:@"bookmark.fill" hue:nil];
     _kinds = [[MVScopeKinds alloc] initWithFilter:filter list:list];
     __weak MVNetworkScope *weak = self;
     _kinds.onChange = ^{
@@ -112,15 +113,17 @@ static const double kFourWide = 840;
 }
 
 - (void)count:(NSArray<MVRow *> *)rows total:(NSUInteger)total failed:(NSUInteger)failed latest:(NSUInteger)latest {
-  NSUInteger mocked = 0, paused = 0;
+  NSUInteger mocked = 0, paused = 0, kept = 0;
   for (MVRow *row in rows) {
     mocked += MVNetworkByRule(row.entry);
     paused += MVNetworkPaused(row.entry);
+    kept += row.kept;
   }
   _all.count = MVCount(total);
   _failed.count = MVCount(failed);
   _mocked.count = MVCount(mocked);
   _paused.count = MVCount(paused);
+  _kept.count = MVCount(kept);
   // nothing failed: no mark says something did
   _failed.hue = failed ? MVRed() : nil;
   _failed.symbol = failed ? @"exclamationmark.triangle.fill" : nil;
@@ -138,7 +141,8 @@ static const double kFourWide = 840;
   _failed.state = state(narrow.failed);
   _mocked.state = state(narrow.mocked);
   _paused.state = state(narrow.paused);
-  _all.state = state(!narrow.failed && !narrow.mocked && !narrow.paused);
+  _kept.state = state(narrow.kept);
+  _all.state = state(!narrow.failed && !narrow.mocked && !narrow.paused && !narrow.kept);
   NSUInteger hidden = narrow.hidden.count;
   if (hidden) _hidden.title = hidden == 1 ? MVWord(@"1 host hidden") : MVFormat(@"%@ hosts hidden", @[MVCount(hidden)]);
   _hidden.toolTip = hidden ? [narrow.hidden.array componentsJoinedByString:@"\n"] : nil;
@@ -157,21 +161,14 @@ static const double kFourWide = 840;
   // a chip the bar had no room for is pressed by its name in the Filter menu
   NSString *name = [sender identifier];
   MVNetworkNarrow *narrow = _filter.narrow;
-  BOOL adds = (NSApp.currentEvent.modifierFlags & NSEventModifierFlagCommand) != 0;
-  BOOL failed = narrow.failed, mocked = narrow.mocked, paused = narrow.paused;
-  MVScopeChip *chip = [name isEqual:@"networkFailed"] ? _failed : [name isEqual:@"networkMocked"] ? _mocked
-                                                              : [name isEqual:@"networkPaused"]   ? _paused
-                                                                                                  : _all;
-  BOOL was = chip == _failed ? failed : chip == _mocked ? mocked
-                                    : chip == _paused   ? paused
-                                                        : NO;
-  if (!adds || chip == _all) failed = mocked = paused = NO;
-  if (chip == _failed) failed = !was;
-  if (chip == _mocked) mocked = !was;
-  if (chip == _paused) paused = !was;
-  narrow.failed = failed;
-  narrow.mocked = mocked;
-  narrow.paused = paused;
+  BOOL adds = (NSApp.currentEvent.modifierFlags & NSEventModifierFlagCommand) != 0 && ![name isEqual:_all.identifier];
+  BOOL (^next)(MVScopeChip *, BOOL) = ^BOOL(MVScopeChip *chip, BOOL was) {
+    return [name isEqual:chip.identifier] ? !was : adds && was;
+  };
+  narrow.failed = next(_failed, narrow.failed);
+  narrow.mocked = next(_mocked, narrow.mocked);
+  narrow.paused = next(_paused, narrow.paused);
+  narrow.kept = next(_kept, narrow.kept);
   [self changed];
 }
 
@@ -205,21 +202,22 @@ static const double kFourWide = 840;
 }
 
 /// Its parts from its start and from its end, each as wide as it asks, in the middle of the bar. Where they do not all
-/// fit, Group is its mark alone; then the four menus stand in one, and Paused, Mocked and the hosts hidden go into it,
+/// fit, Group is its mark alone; then the four menus stand in one, and Paused, Mocked, Kept and the hosts hidden go into it,
 /// then Compare, which a row's menu has too, and the count is the last to go.
 - (void)layout {
   [super layout];
   CGFloat room = NSWidth(self.bounds) - 2 * kSide + kApart;
   NSArray<NSView *> *last = @[_group, _few, _compare, _hidden];
-  NSArray<MVScopeChip *> *spare = @[_paused, _mocked, _hidden];
+  NSArray<MVScopeChip *> *spare = @[_paused, _mocked, _kept, _hidden];
   MVNetworkNarrow *narrow = _filter.narrow;
   // one that holds nothing goes, unless it is what narrows the list
   _mocked.hidden = !_mocked.count.integerValue && !narrow.mocked;
   _paused.hidden = !_paused.count.integerValue && !narrow.paused;
+  _kept.hidden = !_kept.count.integerValue && !narrow.kept;
   _few.hidden = !_few.stringValue.length;
   _hidden.hidden = !narrow.hidden.count;
   _compare.hidden = !_compares;
-  NSArray<NSView *> *firsts = [@[_all, _failed, _mocked, _paused] arrayByAddingObjectsFromArray:_kinds.menus];
+  NSArray<NSView *> *firsts = [@[_all, _failed, _mocked, _paused, _kept] arrayByAddingObjectsFromArray:_kinds.menus];
   _kinds.one.hidden = YES;
   [self nameGroup:NO];
   for (NSView *menu in _kinds.menus) menu.hidden = NO;
@@ -230,7 +228,7 @@ static const double kFourWide = 840;
     [self nameGroup:NO];
     for (NSView *menu in _kinds.menus) menu.hidden = YES;
     _kinds.one.hidden = NO;
-    firsts = @[_all, _failed, _mocked, _paused, _kinds.one];
+    firsts = @[_all, _failed, _mocked, _paused, _kept, _kinds.one];
     if ([self wideOf:firsts] + [self wideOf:last] > room) [self nameGroup:YES];
     for (MVScopeChip *chip in spare) {
       if (chip.hidden || [self wideOf:firsts] + [self wideOf:last] <= room) continue;

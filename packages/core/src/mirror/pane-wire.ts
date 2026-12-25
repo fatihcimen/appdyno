@@ -135,6 +135,12 @@ export type NetworkToldMore = {
   phone?: unknown;
   /** What a person's search looked for in this read, for the window to know its search is done. */
   sought?: { words?: string; failed?: boolean };
+  /**
+   * The requests a person keeps, by their ids, and those of them the list has no room for. Told with each list while
+   * any is kept, and by itself as one is kept or let go.
+   */
+  pins?: number[];
+  past?: unknown[];
   /** The scenarios of the project, its `appdyno-network/*.rules` by name, and the one whose rules hold. */
   scenarios?: string[];
   scenario?: string;

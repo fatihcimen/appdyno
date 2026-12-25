@@ -9,10 +9,15 @@
 /// A list this long has its rows made off the main thread: a HAR of 3,000 made there held it over 100 ms.
 static const NSUInteger kRowsApart = 500;
 
-static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries) {
+/// A row to each request, those a person keeps with their mark, which a screen reader says last.
+static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries, NSSet<NSString *> *pins) {
   NSMutableArray<MVRow *> *rows = [NSMutableArray arrayWithCapacity:entries.count];
   [entries enumerateObjectsUsingBlock:^(NSDictionary *e, NSUInteger at, __unused BOOL *stop) {
-    if ([e isKindOfClass:NSDictionary.class]) [rows addObject:MVNetworkRow(e, at)];
+    if (![e isKindOfClass:NSDictionary.class]) return;
+    MVRow *row = MVNetworkRow(e, at);
+    row.kept = [pins containsObject:row.key];
+    if (row.kept) row.says = [NSString stringWithFormat:@"%@, %@", row.says ?: row.title, MVWord(@"kept")];
+    [rows addObject:row];
   }];
   return rows;
 }
@@ -48,10 +53,11 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries) {
   [self join];
   NSUInteger told = ++_toldCount;
   NSArray<NSDictionary *> *entries = _entries;
-  if (entries.count < kRowsApart) return [self showRows:rowsOf(entries)];
+  NSSet<NSString *> *pins = _pins;
+  if (entries.count < kRowsApart) return [self showRows:rowsOf(entries, pins)];
   __weak MVNetworkPane *weak = self;
   dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
-    NSArray<MVRow *> *rows = rowsOf(entries);
+    NSArray<MVRow *> *rows = rowsOf(entries, pins);
     dispatch_async(dispatch_get_main_queue(), ^{
       MVNetworkPane *pane = weak;
       if (pane && pane->_toldCount == told) [pane showRows:rows];
@@ -116,7 +122,7 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries) {
 - (nullable NSString *)listSays:(NSUInteger)shown {
   if (!_filter.narrow.apart) return [self cutSays:shown narrowed:_filter.narrows];
   if (!shown) return nil;
-  return MVFormat(_latest ? @"At least %@ of %@ match" : @"%@ of %@ match", @[MVCount(shown), MVCount(_total)]);
+  return MVFormat(_latest && !_filter.narrow.known ? @"At least %@ of %@ match" : @"%@ of %@ match", @[MVCount(shown), MVCount(_total)]);
 }
 
 /// The filter changed: the list again, and the request chosen as it stands in it; the op is asked past it once typing stops.
