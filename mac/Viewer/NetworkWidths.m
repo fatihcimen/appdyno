@@ -210,7 +210,7 @@ static id of(NSDictionary *kept, NSString *key, Class kind) {
   for (NSTableColumn *column in _table.tableColumns) {
     NSString *key = column.identifier;
     if (MVNetworkColumnStays(key)) continue;
-    NSMenuItem *item = [menu addItemWithTitle:column.title action:@selector(turned:) keyEquivalent:@""];
+    NSMenuItem *item = [menu addItemWithTitle:MVNetworkColumnName(key) action:@selector(turned:) keyEquivalent:@""];
     item.target = self;
     item.identifier = key;
     item.state = [self shows:key] ? NSControlStateValueOn : NSControlStateValueOff;

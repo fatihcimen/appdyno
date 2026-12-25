@@ -35,6 +35,7 @@ static const double kHostHigh = 26;
   BOOL _quiet;
   MVNetworkWidths *_widths;
   MVNetworkGroups *_groups;
+  MVNetworkTimeline *_timeline;
 }
 
 - (instancetype)initWithFrame:(NSRect)frame {
@@ -58,6 +59,7 @@ static const double kHostHigh = 26;
     _table.identifier = @"networkRequests";
     _table.accessibilityLabel = MVWord(@"Requests");
     MVNetworkAddColumns(_table);
+    _timeline = [[MVNetworkTimeline alloc] initWithColumn:[_table tableColumnWithIdentifier:@"timeline"]];
     // as each began, the newest last
     _table.sortDescriptors = @[[NSSortDescriptor sortDescriptorWithKey:@"at" ascending:YES]];
     MVNetworkNameColumns(_table);
@@ -164,6 +166,7 @@ static const double kHostHigh = 26;
         down:[by.key isEqual:@"host"] && !by.ascending];
     _requests = _groups.requests;
   }
+  [_timeline take:_requests inOrder:_groups.grouping == MVNetworkGroupingNone && [self.sortKey isEqual:@"at"]];
   _quiet = YES;
   [self redraw:was];
   [self chooseKeys:last ? [chosen arrayByAddingObject:last] : chosen];
@@ -203,10 +206,10 @@ static const double kHostHigh = 26;
       if ([group isKindOfClass:MVNetworkGroupCell.class]) [group show:row];
       return;
     }
-    // what a search found of it is no part of its entry
+    // what a search found of it is no part of its entry, and its place in time is among the others
     BOOL same = [filled[row.key] isEqual:row.entry];
     for (NSUInteger c = 0; c < columns.count && (NSInteger)c < view.numberOfColumns; c++) {
-      if (same && ![columns[c].identifier isEqual:@"path"]) continue;
+      if (same && ![@[@"path", @"timeline"] containsObject:columns[c].identifier]) continue;
       MVNetworkCell *cell = [view viewAtColumn:(NSInteger)c];
       if ([cell isKindOfClass:MVNetworkCell.class]) [self fill:cell key:columns[c].identifier row:row];
     }
@@ -314,7 +317,8 @@ static const double kHostHigh = 26;
 
 /// A row's cell in a column, as it stands now.
 - (void)fill:(MVNetworkCell *)cell key:(NSString *)key row:(MVRow *)row {
-  MVNetworkFillCell(cell, key, row, _types[MVNetworkTypeKey(row)]);
+  if ([key isEqual:@"timeline"]) [_timeline fill:(MVNetworkSpanCell *)cell row:row];
+  else MVNetworkFillCell(cell, key, row, _types[MVNetworkTypeKey(row)]);
 }
 
 - (NSTableRowView *)tableView:(NSTableView *)table rowViewForRow:(NSInteger)at {

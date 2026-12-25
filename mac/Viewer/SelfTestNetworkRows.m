@@ -68,11 +68,12 @@ void MVCheckNetworkRows(MVWindow *window, MVNetworkPane *pane) {
     for (NSInteger c = 0; c < list.tableView.numberOfColumns; c++) [words addObject:((MVNetworkCell *)[list.tableView viewAtColumn:c row:(NSInteger)at makeIfNecessary:YES]).words ?: @"hidden"];
     return [words componentsJoinedByString:@"|"];
   };
-  NSArray<NSString *> *columns = [list.tableView.tableColumns valueForKey:@"title"];
-  NSArray<NSString *> *named = @[@"", MVWord(@"ID"), MVWord(@"Status"), MVWord(@"Method"), MVWord(@"Path"), MVWord(@"Host"), MVWord(@"Started"), MVWord(@"Duration"), MVWord(@"Size"), MVWord(@"Type")];
+  NSArray<NSString *> *named = @[@"", MVWord(@"ID"), MVWord(@"Status"), MVWord(@"Method"), MVWord(@"Path"), MVWord(@"Host"), MVWord(@"Started"), MVWord(@"Duration"), MVWord(@"Size"), MVWord(@"Type"), @"Timeline · 60 s"];
   NSString *hero = cells(1), *mocked = cells(5);
+  // read after its cells, as the timeline's name says the scale they are drawn at
+  NSArray<NSString *> *columns = [list.tableView.tableColumns valueForKey:@"title"];
   NSImage *mark = ((MVNetworkCell *)[list.tableView viewAtColumn:0 row:3 makeIfNecessary:YES]).mark;
-  MVCheck(@"columns: a request's mark, number, status, method, path to its file's name, host with its port, start, duration and size each stand in a column of their own, its type in one a person asks for", [columns isEqual:named] && [hero isEqual:@"|#2|304|GET|/assets/hero.png|api.test:8443||37.3 s||hidden"] && [mocked isEqual:@"|#6|200|GET|/v1/profile|pay.test||1 ms|29 B|hidden"] && mark.size.width > 0, [NSString stringWithFormat:@"%@ ; %@", hero, mocked]);
+  MVCheck(@"columns: a request's mark, number, status, method, path to its file's name, host with its port, start, duration and size each stand in a column of their own, its type in one a person asks for", [columns isEqual:named] && [hero isEqual:@"|#2|304|GET|/assets/hero.png|api.test:8443||37.3 s||hidden|"] && [mocked isEqual:@"|#6|200|GET|/v1/profile|pay.test||1 ms|29 B|hidden|"] && mark.size.width > 0, [NSString stringWithFormat:@"%@ ; %@ ; %@", hero, mocked, columns.lastObject]);
   list.tableView.sortDescriptors = @[[NSSortDescriptor sortDescriptorWithKey:@"status" ascending:NO]];
   NSString *byStatus = MVNetworkTitles(pane);
   [pane choose:@"networkByHost"];

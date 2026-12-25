@@ -257,6 +257,8 @@ const MVWordRow MVWordTableNetwork[] = {
     {"Any Host", "Her Host"},
     {"ID", "No"},
     {"Started", "Başlangıç"},
+    {"1 other request ran at the same time", "Aynı anda 1 istek daha sürüyordu"},
+    {"%@ other requests ran at the same time", "Aynı anda %@ istek daha sürüyordu"},
     {"Columns", "Sütunlar"},
     {"Restore Default Columns", "Varsayılan Sütunlara Dön"},
     {"Hide This Host", "Bu Host'u Gizle"},

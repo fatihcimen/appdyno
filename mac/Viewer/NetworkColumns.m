@@ -26,6 +26,7 @@ static const struct {
     {"ms", "Duration", 72, 52, 140, YES, 0},
     {"size", "Size", 64, 44, 140, YES, 720},
     {"type", "Type", 58, 40, 200, NO, -1},
+    {"timeline", "Timeline", 180, 80, 600, NO, 1080},
 };
 
 enum { kColumnCount = sizeof kColumns / sizeof kColumns[0] };
@@ -44,6 +45,10 @@ NSArray<NSString *> *MVNetworkColumnKeys(void) {
 
 double MVNetworkColumnRoom(NSString *key) {
   return kColumns[indexOf(key)].room;
+}
+
+NSString *MVNetworkColumnName(NSString *key) {
+  return MVWord(@(kColumns[indexOf(key)].title));
 }
 
 double MVNetworkColumnStart(NSString *key) {
@@ -99,6 +104,35 @@ NSString *MVNetworkEndpointOf(MVRow *row) {
 double MVNetworkOwnMs(MVRow *row) {
   NSDictionary *e = row.entry;
   return !e[@"ms"] || [e[@"inFlight"] boolValue] || MVNetworkPaused(e) || [row.ends isEqual:@"—"] ? -1 : [e[@"ms"] doubleValue];
+}
+
+/// A part of a date by its place in it, and less than none where no figures stand there.
+static NSInteger figuresAt(const char *text, NSUInteger from, NSUInteger many) {
+  NSInteger all = 0;
+  for (NSUInteger i = from; i < from + many; i++) {
+    if (text[i] < '0' || text[i] > '9') return -1;
+    all = all * 10 + text[i] - '0';
+  }
+  return all;
+}
+
+/// When a date as the parent writes it is, `2026-12-19T16:00:15.812Z`, in milliseconds from 1970. By its figures: a
+/// date formatter takes 25 ms for the 5,000 a list may have.
+static double momentOf(NSString *_Nullable at) {
+  const char *text = [at isKindOfClass:NSString.class] ? at.UTF8String : NULL;
+  if (!text || strlen(text) != 24 || text[10] != 'T' || text[23] != 'Z') return NAN;
+  NSInteger year = figuresAt(text, 0, 4), month = figuresAt(text, 5, 2), day = figuresAt(text, 8, 2), hour = figuresAt(text, 11, 2), minute = figuresAt(text, 14, 2), second = figuresAt(text, 17, 2), rest = figuresAt(text, 20, 3);
+  if (MIN(MIN(MIN(year, month), MIN(day, hour)), MIN(MIN(minute, second), rest)) < 0) return NAN;
+  // the days since 1970, by a year that begins in March: a leap day then ends one
+  NSInteger from = month > 2 ? year : year - 1, along = (153 * (month > 2 ? month - 3 : month + 9) + 2) / 5 + day - 1;
+  NSInteger days = from * 365 + from / 4 - from / 100 + from / 400 + along - 719468;
+  return (((double)days * 24 + (double)hour) * 60 + (double)minute) * 60000 + (double)second * 1000 + (double)rest;
+}
+
+MVNetworkSpan MVNetworkSpanOf(MVRow *row) {
+  NSDictionary *e = row.entry;
+  BOOL open = [e[@"inFlight"] boolValue] || MVNetworkPaused(e);
+  return (MVNetworkSpan){momentOf(e[@"at"]), open ? MAX(0, [e[@"ms"] doubleValue]) : MAX(0, MVNetworkOwnMs(row)), open};
 }
 
 /// Its path, which ends in its file's name, as the pane's list has it, or a count's words where it went to no address.
@@ -160,6 +194,17 @@ NSString *MVNetworkTypeKey(MVRow *row) {
   _moves = NO;
 }
 
+/// A first press, in a window that is not in front, chooses the row wherever it lands, as one on its words does: between
+/// two columns there is only the row's own view, which leaves such a press to bring the window forward alone.
+- (NSView *)hitTest:(NSPoint)point {
+  NSView *hit = [super hitTest:point];
+  for (NSView *view = hit; view && view != self; view = view.superview) {
+    if ([view isKindOfClass:NSTableCellView.class]) return hit;
+    if ([view isKindOfClass:NSTableRowView.class]) return self;
+  }
+  return hit;
+}
+
 /// Every other row faintly striped over the page, and a group's row on a band over its requests: each where the table has
 /// the row, as a group's is not as high as a request. Closed endpoints, each a line of the list, are striped as requests
 /// are. Past the last one the page is left plain: stripes with nothing in them read as rows that did not load.
@@ -196,7 +241,8 @@ void MVNetworkAddColumns(NSTableView *table) {
     column.width = kColumns[i].wide;
     // the path alone follows the list's width: the others stand as wide as a person left them
     column.resizingMask = [key isEqual:@"mark"] ? NSTableColumnNoResizing : NSTableColumnUserResizingMask | ([key isEqual:@"path"] ? NSTableColumnAutoresizingMask : 0);
-    if (![key isEqual:@"mark"]) column.sortDescriptorPrototype = [NSSortDescriptor sortDescriptorWithKey:key ascending:![@[@"size", @"ms"] containsObject:key]];
+    // when each began and how long it took have columns of their own to sort by
+    if (![@[@"mark", @"timeline"] containsObject:key]) column.sortDescriptorPrototype = [NSSortDescriptor sortDescriptorWithKey:key ascending:![@[@"size", @"ms"] containsObject:key]];
     if (kColumns[i].right) column.headerCell.alignment = NSTextAlignmentRight;
     [table addTableColumn:column];
   }
@@ -264,6 +310,7 @@ id MVNetworkSortValue(MVRow *row, NSString *key, NSString *_Nullable told) {
 
 MVNetworkCell *MVNetworkMakeCell(NSString *key) {
   NSFont *font = cellFont(key);
+  if ([key isEqual:@"timeline"]) return [[MVNetworkSpanCell alloc] initWithKey:key font:font alignment:NSTextAlignmentLeft cut:NSLineBreakByTruncatingTail marked:NO];
   NSLineBreakMode cut = [key isEqual:@"path"] || [key isEqual:@"host"] ? NSLineBreakByTruncatingMiddle : NSLineBreakByTruncatingTail;
   NSTextAlignment alignment = kColumns[indexOf(key)].right ? NSTextAlignmentRight : NSTextAlignmentLeft;
   return [[MVNetworkCell alloc] initWithKey:key font:font alignment:alignment cut:cut marked:[key isEqual:@"mark"]];
@@ -272,7 +319,7 @@ MVNetworkCell *MVNetworkMakeCell(NSString *key) {
 /// What a column says of a request, and whether those are its server's words and not the window's own.
 static NSString *wordsOf(NSString *key, MVRow *row, NSString *_Nullable told, BOOL *theirs) {
   NSDictionary *e = row.entry;
-  if ([key isEqual:@"mark"]) return @"";
+  if ([key isEqual:@"mark"] || [key isEqual:@"timeline"]) return @"";
   if ([key isEqual:@"id"]) return row.key.length && !row.header ? [@"#" stringByAppendingString:row.key] : @"";
   if ([key isEqual:@"path"]) return pathOf(row);
   if ([key isEqual:@"method"]) return row.method ?: @"";

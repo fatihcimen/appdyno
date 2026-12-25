@@ -188,6 +188,7 @@ static void checkNetwork(MVWindow *window) {
   MVCheckNetworkEndpoints();
   MVCheckNetworkScope();
   MVCheckNetworkColumns();
+  MVCheckNetworkTimeline();
   [sent removeAllObjects];
   [window showPane:MVPaneLogs];
   MVPump(0.1);
