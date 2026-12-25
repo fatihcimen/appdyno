@@ -3,6 +3,7 @@
 #import "HubPage.h"
 #import "HubParts.h"
 #import "Inspector.h"
+#import "Recent.h"
 #import "RunPage.h"
 #import "Updates.h"
 #import "Window.h"
@@ -347,6 +348,7 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
   if (run[@"line"]) [row heardText:[run[@"line"] stringByAppendingString:@"\n"]];
   if (!run[@"code"]) return;
   [row ended:run];
+  if (row.file) [MVRecentFiles opened:row.file];
   [self refreshRows];
   BOOL good = [run[@"code"] intValue] == 0, stopped = [run[@"stopped"] boolValue];
   if (good && !stopped && [name isEqual:@"clients-preview"]) [row armAs:@"Add to All"];

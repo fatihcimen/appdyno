@@ -6,7 +6,7 @@ const double MVPageApart = 24, MVPageWords = 28;
 static const double kSentenceWide = 560, kUnderTitle = 4, kUnderHeading = 8, kRowTall = 10, kMark = 14, kMarkWide = 16;
 /// A word's share of its row, and what is between it and what it means.
 static const double kWordShare = 0.3, kWordGap = 16;
-static const double kFormRow = 32, kFormGap = 8, kFormInset = 4;
+static const double kFormRow = 32, kFormInset = 4;
 static const double kPointedAlpha = 0.14, kPointedOut = 12, kPointedRound = 10, kPointedSeconds = 1.6;
 
 /// `view` in `holder`, free to be placed by what the caller says of its edges.

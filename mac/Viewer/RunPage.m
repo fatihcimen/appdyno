@@ -6,6 +6,7 @@
 #import "RunPage.h"
 #import "Defaults.h"
 #import "Place.h"
+#import "Recent.h"
 #import "Updates.h"
 #import "Wait.h"
 #import "Window.h"
@@ -36,9 +37,7 @@ static NSString *_Nullable againSaid(int code, BOOL stopped, NSString *_Nullable
            @3: @"Could not judge"}[@(code)];
 }
 
-/// What the window is named by: the project's folder, where a run's own stands under one of appdyno's names in it, and any
-/// other folder of a run, as a copy a person was sent, by its own name.
-static NSString *projectOf(NSString *folder) {
+NSString *MVRunProject(NSString *folder) {
   NSArray<NSString *> *ours = @[@"appdyno-artifacts", @"appdyno-again", @"appdyno-repro", @"appdyno-perf", @"appdyno-test"];
   for (NSString *at = folder; at.length > 1; at = at.stringByDeletingLastPathComponent)
     if ([ours containsObject:at.lastPathComponent]) return at.stringByDeletingLastPathComponent.lastPathComponent;
@@ -183,7 +182,7 @@ static MVRunPage *gShown;
 - (void)load:(NSString *)file {
   _file = [file copy];
   _facts = nil;
-  _window.title = MVFormat(@"%@: Run", @[projectOf(self.folder)]);
+  _window.title = MVFormat(@"%@: Run", @[MVRunProject(self.folder)]);
   // ⌘-click on the title says where it is
   _window.representedURL = [NSURL fileURLWithPath:self.folder];
   if (_confined) [self showPage];
@@ -379,6 +378,7 @@ static NSString *headOf(NSDictionary *facts) {
 @end
 
 void MVOpenPage(NSString *file) {
+  [MVRecentFiles opened:file];
   NSString *record = [file.stringByDeletingLastPathComponent stringByAppendingPathComponent:@"run.json"];
   if (![file.lastPathComponent isEqual:@"index.html"] || ![NSFileManager.defaultManager fileExistsAtPath:record]) return MVOpenOutside(file);
   if (!gShown) gShown = [MVRunPage new];

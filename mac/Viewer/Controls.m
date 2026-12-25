@@ -221,10 +221,13 @@ void MVFillDeviceMenu(NSMenu *menu, NSArray<NSString *> *_Nullable names) {
   [menu addItem:MVControlItem(@"compareDesign")];
 }
 
-/// As a Mac app's File has it, after what `file` makes: Open…, for a run's report, a HAR file or a flow in one panel, and
-/// what else opens; then what is sent to or installed on the device; Close Window last.
+/// As a Mac app's File has it, after what `file` makes: Open…, for a run's report, a HAR file or a flow in one panel, those
+/// opened last, and what else opens; then what is sent to or installed on the device; Close Window last.
 static NSMenu *fileMenu(NSMenu *file, NSArray<NSMenuItem *> *opens) {
   add(file, @"Open…", NSSelectorFromString(@"openDocument:"), @"o", kCmd);
+  NSMenu *recent = [[NSMenu alloc] initWithTitle:MVWord(@"Open Recent")];
+  recent.delegate = MVRecentFiles.shared;
+  add(file, @"Open Recent", NULL, @"", 0).submenu = recent;
   for (NSMenuItem *item in opens) [file addItem:item];
   [file addItem:NSMenuItem.separatorItem];
   for (NSMenuItem *item in MVControlMenu(@"File", nil).itemArray) [file addItem:item];
@@ -233,13 +236,18 @@ static NSMenu *fileMenu(NSMenu *file, NSArray<NSMenuItem *> *opens) {
   return file;
 }
 
-/// View's, under Show Inspector: every view of it by name; and at its end the bar's own and full screen, by the system's
-/// keys, the hub's sidebar between them. Hide Toolbar is the window's own, which keeps what it did.
+/// View's, under Show Inspector: every view of it by name; then the hub's places, for a sidebar put away; and at its end the
+/// bar's own and full screen, by the system's keys, the hub's sidebar between them. Hide Toolbar is the window's own, which
+/// keeps what it did.
 static NSMenu *withInspector(NSMenu *view, BOOL hub) {
   NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:MVWord(@"Inspector") action:NULL keyEquivalent:@""];
   item.submenu = MVInspectorMenu(@selector(control:));
   [view insertItem:item atIndex:[view indexOfItemWithRepresentedObject:@"inspector"] + 1];
   [view addItem:NSMenuItem.separatorItem];
+  if (hub) {
+    for (NSString *place in @[@"Goals", @"Tools", @"AI Clients"]) add(view, place, NSSelectorFromString(@"openPlace:"), @"", 0).representedObject = place;
+    [view addItem:NSMenuItem.separatorItem];
+  }
   add(view, @"Hide Toolbar", @selector(toggleBar:), @"t", kCmd | kOpt);
   add(view, @"Customize Toolbar…", @selector(runToolbarCustomizationPalette:), @"", 0);
   if (hub) add(view, @"Show Sidebar", @selector(toggleSidebar:), @"s", kCmd | kCtl);

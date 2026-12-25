@@ -49,6 +49,9 @@ void MVSlideIn(NSView *view, double from);
 /// Where this Mac has no device at all and can make none, Connect a Phone stands, by itself.
 - (void)offerConnect;
 - (void)goTo:(NSString *)title;
+/// View › a place, by its title: there with the sidebar put away too.
+- (void)openPlace:(NSMenuItem *)item;
+- (BOOL)standsAt:(NSString *)title;
 /// A phone listed by now that got ready, and what to try on it.
 - (void)openWaiting;
 - (void)leaveNote;

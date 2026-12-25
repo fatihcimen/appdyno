@@ -174,11 +174,20 @@
   MVWindow *holder = [self holder];
   __weak MVHub *weak = self;
   MVChooseFile(_window, holder ? @"Choose a run's report, a HAR file or a flow." : @"Choose a run's report or a HAR file. For a flow, choose a device in the hub first.", MVOpenKinds(holder != nil), ^(NSString *file) {
-    MVWindow *now = [weak holder];
-    if (now) [now openFile:file];
-    else if ([file.pathExtension.lowercaseString isEqual:@"har"]) [MVHarWindow open:file];
-    else MVOpenPage(file);
+    [weak openFile:file];
   });
+}
+
+- (BOOL)opensFlows {
+  return [self holder] != nil;
+}
+
+- (void)openFile:(NSString *)file {
+  MVWindow *holder = [self holder];
+  if (holder) return [holder openFile:file];
+  if (![file.pathExtension.lowercaseString isEqual:@"har"]) return MVOpenPage(file);
+  [MVRecentFiles opened:file];
+  [MVHarWindow open:file];
 }
 
 /// The menu bar's Device menu, read as it opens: Start or Shut Down, then what the device chosen has, with Shake said
@@ -216,6 +225,10 @@
 /// what the device chosen can, and says why where it cannot.
 - (BOOL)validateMenuItem:(NSMenuItem *)item {
   if (item.action == @selector(toggleBar:)) return MVValidateBarItem(item, _window);
+  if (item.action == @selector(openPlace:)) {
+    item.state = [self standsAt:item.representedObject] ? NSControlStateValueOn : NSControlStateValueOff;
+    return YES;
+  }
   // the sidebar's search stands whatever is chosen, and Find goes there where the pane shown has none
   if (item.action == @selector(openDocument:)) item.title = MVOpenName(MVOpenKinds([self holder] != nil));
   if (item.action == @selector(searchDevices:) || item.action == @selector(openDocument:)) return YES;

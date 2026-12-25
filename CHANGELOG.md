@@ -6,6 +6,8 @@
 
 ### Added
 
+- File › **Open Recent** lists the last ten reports, HAR files and flows, a report by its project's folder. Each had to be found again by its path.
+- **Goals**, **Tools** and **AI Clients** are in the hub's View menu. With the sidebar put away there was no way to them.
 - **New Request** (⌥⌘C) in the Network window sends a request you write from this Mac, to an address the app has called in the capture. Only a request already in the list could be sent again.
 - **Edit and Repeat** and a paused request have a row for each query item and header, a JSON body in colour that says the line it breaks at, and **Format**. Their headers were one text, and a query was edited inside its address. A paused request also has **Send Unchanged**.
 - A HAR file or a run's report dropped on a Network window opens in it.
