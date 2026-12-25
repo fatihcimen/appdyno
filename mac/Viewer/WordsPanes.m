@@ -65,6 +65,7 @@ const MVWordRow MVWordTablePanes[] = {
     {"Clear View", "Görünümü Temizle"},
     {"Empties this view: the device keeps its log", "Yalnızca bu görünümü boşaltır: cihaz logunu saklar"},
     {"The app's log", "Uygulamanın logu"},
+    {"No log to show", "Gösterilecek log yok"},
     {"The log of %@, as it comes", "%@ logu, geldikçe"},
     {"No line holds “%@”", "“%@” geçen satır yok"},
     {"Open an app of yours to read its log", "Logunu okumak için kendi uygulamalarınızdan birini açın"},
@@ -308,7 +309,8 @@ const MVWordRow MVWordTablePanes[] = {
     {"The picture comes back when the measure ends.", "Ölçüm bitince görüntü geri gelir."},
     // Views, and what the parent and the view probe say of a view's constraints
     {"Views", "Görünümler"},
-    {"Shows the app's views once they are read", "Uygulamanın görünümlerini okunduklarında gösterir"},
+    {"The app's views", "Uygulamanın görünümleri"},
+    {"No views to show", "Gösterilecek görünüm yok"},
     {"Reads the app's views and the screen once more", "Uygulamanın görünümlerini ve ekranı bir kez daha okur"},
     {"Restart With In-App Capture", "Uygulama İçi Yakalamayla Yeniden Başlat"},
     {"Restarts the app in front with in-app capture, which reads its views", "Öndeki uygulamayı, görünümlerini okuyan uygulama içi yakalamayla yeniden başlatır"},
@@ -350,7 +352,9 @@ const MVWordRow MVWordTablePanes[] = {
     {"In-app capture restarts the app: stop the recording first", "Uygulama içi yakalama uygulamayı yeniden başlatır: önce kaydı durdurun"},
     {"The screen changed: read the views again", "Ekran değişti: görünümleri yeniden okuyun"},
     // Data
-    {"Shows the app's data once it is read", "Uygulamanın verisi okununca burada görünür"},
+    {"Reading the app's data", "Uygulamanın verisi okunuyor"},
+    {"No data to show", "Gösterilecek veri yok"},
+    {"This build keeps its data closed", "Bu derleme verisini açmıyor"},
     {"Files", "Dosyalar"},
     {"Preferences", "Tercihler"},
     {"Databases", "Veritabanları"},

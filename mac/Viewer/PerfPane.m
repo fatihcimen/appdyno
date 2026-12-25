@@ -1,6 +1,7 @@
 // The Performance pane, top down: one sentence, three figures, a minute of readings, the measures, and what they came to,
 // now and before. The measures are the ones an agent calls, run by the parent and kept with every other run: this draws what
 // it is told.
+#import "EmptyState.h"
 #import "List.h"
 #import "PaneHead.h"
 #import "Place.h"
@@ -9,7 +10,7 @@
 #import "Words.h"
 
 enum { kResults = 20 };
-static const double kNewsGrows = 1.02, kFirstFrom = 14;
+static const double kNewsGrows = 1.02, kFirstFrom = 14, kAroundAway = 36;
 static const double kBetween = 14, kMaySwayShare = 0.1, kMaySwayFps = 3, kWaiting = 0.6;
 /// The Inspector's width, less what it leaves at its sides.
 static const double kWordsWide = 288;
@@ -31,7 +32,7 @@ static const double kWordsWide = 288;
   MVPaneHead *_head;
   NSString *_shownApp, *_notYours;
   NSView *_slack, *_none, *_againCard;
-  /// Nothing of the person's in front: one card of what to open, and its buttons, where each reading's card said a dash.
+  /// Nothing of the person's in front: what to open, and its buttons, where each reading's card said a dash.
   NSView *_away;
   NSArray<NSButton *> *_measures;
   NSMutableArray<NSDictionary *> *_kept;
@@ -72,12 +73,16 @@ static const double kWordsWide = 288;
     // one more go of the journey the gate could not decide, offered only while that could decide it
     _againCard = MVPerfGrouped(@[_measures.lastObject]);
     _againCard.hidden = YES;
-    _none = MVEmptyCard(@"chart.bar.xaxis", @"No results yet. A measure gives you a number to compare against.");
-    NSView *open = MVEmptyCard(@"app.dashed", @"Open one of your apps on the device: its frame rate, CPU and memory show here.");
+    NSTextField *none = MVPaneNote(@"No results yet. A measure gives you a number to compare against.");
+    none.maximumNumberOfLines = 0;
+    _none = none;
     NSStackView *next = [NSStackView stackViewWithViews:@[MVPlaceButton(@"Open Apps", @"pane:Apps", target, @selector(control:)), MVPlaceButton(@"Install App…", @"install", target, @selector(control:))]];
     next.spacing = 8;
-    _away = MVPlaceColumn(@[open, next], 8);
-    [open.widthAnchor constraintEqualToAnchor:_away.widthAnchor].active = YES;
+    MVEmptyState *open = [[MVEmptyState alloc] initWithName:@"perfNone" symbol:@"app.dashed" acts:@[next] inPane:YES];
+    [open say:MVWord(@"Open one of your apps") words:MVWord(@"Its frame rate, CPU and memory show here.")];
+    _away = open.room;
+    // as tall as it needs: the measures and their results stand under it
+    [_away.heightAnchor constraintEqualToAnchor:open.heightAnchor constant:kAroundAway].active = YES;
     _away.hidden = YES;
     _results = [MVList new];
     _results.inColumn = YES;

@@ -1,13 +1,15 @@
-// Parts the panes share, each checked by itself: an empty card as tall as its lines at the width it is given, and Copy
+// Parts the panes share, each checked by itself: what a pane with nothing read yet says in the middle of its room, and Copy
 // of a list's, an outline's and a grid's rows, by ⌘C as Edit › Copy routes it and by a row's own menu.
 #import "DataGrid.h"
 #import "DataPane.h"
+#import "EmptyState.h"
 #import "List.h"
 #import "Outline.h"
 #import "PaneHead.h"
 #import "Place.h"
 #import "RowCopy.h"
 #import "SelfTest.h"
+#import "SelfTestNetworkCompare.h"
 #import "WindowParts.h"
 #import "Words.h"
 
@@ -26,25 +28,38 @@ static NSWindow *holding(NSView *view, CGFloat wide) {
   return window;
 }
 
-/// One line in a pane wider than the Inspector's least, with no blank band under it; many in a narrow one, none cut.
-static void checkEmptyCard(void) {
-  NSMutableArray<NSString *> *said = [NSMutableArray array];
-  BOOL ok = YES;
-  for (NSArray *one in @[@[@"No apps of your own on this device yet.", @500], @[@"Nothing yet. Ask an AI client to use this device: each thing it does is listed here, newest first.", @240]]) {
-    NSView *card = MVEmptyCard(@"info.circle", one[0]);
-    NSWindow *window = holding(card, [one[1] doubleValue]);
-    NSTextField *note = MVFirstWords(card);
-    CGFloat needs = ceil([note.cell cellSizeForBounds:NSMakeRect(0, 0, NSWidth(note.frame), CGFLOAT_MAX)].height);
-    NSMutableArray<NSString *> *cut = [NSMutableArray array];
-    MVWordsCut(card, card, cut);
-    // the card's insets are its own, 10 points over and under its line: as tall as its words, or as its mark where one
-    // line of words is shorter, the words in its middle
-    CGFloat band = NSHeight(card.frame) - 2 * 10 - NSHeight(note.superview.frame);
-    ok = ok && fabs(NSHeight(note.frame) - needs) <= 1 && band <= 1 && !cut.count;
-    [said addObject:[NSString stringWithFormat:@"at %@: words %.0f high of %.0f they need, the line %.0f, %.0f left under it%@", one[1], NSHeight(note.frame), needs, NSHeight(note.superview.frame), band, cut.count ? [@", cut: " stringByAppendingString:[cut componentsJoinedByString:@"; "]] : @""]];
-    [window close];
+/// A pane with nothing read yet: one empty state in the middle of its room, the wheel turning where it waits, nothing cut, in
+/// both languages. Eight looks stood for it, three of them a small line at the top of an empty pane.
+static void checkEmptyStates(void) {
+  const struct {
+    NSInteger pane;
+    const char *name;
+    BOOL waits;
+  } empties[] = {{MVPaneLogs, "logNone", YES}, {MVPaneData, "dataNone", YES}, {MVPaneAccessibility, "auditNone", YES}, {MVPaneViews, "viewsNone", YES}, {MVPaneApps, "appsNone", YES}, {MVPaneActivity, "activityNone", NO}};
+  NSMutableArray<NSString *> *wrong = [NSMutableArray array];
+  for (NSNumber *turkish in @[@NO, @YES]) {
+    MVTestTurkish(turkish.boolValue);
+    MVWindow *window = [MVWindow new];
+    window.behind = YES;
+    [window configure:@{@"title": @"empty",
+                        @"look": @{@"controls": @[@"home"]}}];
+    [window.nsWindow setContentSize:NSMakeSize(1100, 800)];
+    for (size_t i = 0; i < sizeof empties / sizeof empties[0]; i++) {
+      [window showPane:empties[i].pane];
+      MVPump(0.1);
+      [window.nsWindow layoutIfNeeded];
+      NSView *pane = [window.inspector madePane:empties[i].pane];
+      MVEmptyState *none = (MVEmptyState *)MVFindNamed(pane, @(empties[i].name));
+      NSRect at = [none convertRect:none.bounds toView:pane];
+      NSMutableArray<NSString *> *cut = [NSMutableArray array];
+      if (none) MVWordsCut(none, none, cut);
+      BOOL middle = fabs(NSMidX(at) - NSMidX(pane.bounds)) <= 1 && NSWidth(at) <= 240.5;
+      if (!none || none.isHiddenOrHasHiddenAncestor || !none.title.stringValue.length || none.waits != empties[i].waits || !middle || cut.count) [wrong addObject:[NSString stringWithFormat:@"%s%@: %@ “%@”, waits %d, cut %@", empties[i].name, turkish.boolValue ? @" in Turkish" : @"", NSStringFromRect(at), none.title.stringValue, none.waits, [cut componentsJoinedByString:@", "]]];
+    }
+    [window.nsWindow orderOut:nil];
   }
-  MVCheck(@"empty card: as tall as its lines at the width it is given, one line with no blank band under it, none cut", ok, [said componentsJoinedByString:@" | "]);
+  MVTestTurkish(NO);
+  MVCheck(@"empty state: a pane with nothing read has one, in the middle of its room, that says what it waits for, whole", !wrong.count, [wrong componentsJoinedByString:@"; "]);
 }
 
 /// What ⌘C copies with the list's table first in its window, as Edit › Copy reaches it; and its row's menu's Copy.
@@ -282,7 +297,7 @@ void MVCheckPaneParts(void) {
   checkReadGround();
   checkSections();
   checkFilters();
-  checkEmptyCard();
+  checkEmptyStates();
   checkCopy();
   checkCopyAfterMenu();
 }

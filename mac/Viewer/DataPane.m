@@ -15,7 +15,7 @@
 /// the preview's, down to three of the outline's rows and the preview's first line, or the grid's head and first row,
 /// where the window is held, the rest of each scrolling: held at these heights, a window showing a table's rows was 716
 /// points tall at its least.
-static const CGFloat kListHigh = 164, kPreviewHigh = 170, kNoteInset = 24, kLeastRows = 3;
+static const CGFloat kListHigh = 164, kPreviewHigh = 170, kLeastRows = 3;
 /// The room the outline's inset style leaves over its first row.
 static const CGFloat kOverRows = 10;
 static NSString *const kParts[] = {@"files", @"prefs", @"sql"};
@@ -45,7 +45,7 @@ static NSLayoutConstraint *floorOf(NSView *view) {
     // read again by itself as the screen changes, and on Refresh: what it says has the pane's width, and the lines it needs.
     // Refresh, as Views has none: an app writes its data in the background with no change on the screen, so a read asked
     // for finds what the read the screen brings does not
-    _lasting = MVWord(@"Shows the app's data once it is read");
+    _lasting = MVWord(@"The app's data");
     _head = [[MVPaneHead alloc] initSaying:_lasting refresh:@"dataRead" target:self action:@selector(refresh:)];
     NSMutableArray<NSString *> *names = [NSMutableArray array];
     for (NSInteger i = 0; i < 3; i++) [names addObject:[@"dataShow_" stringByAppendingString:kParts[i]]];
@@ -60,16 +60,7 @@ static NSLayoutConstraint *floorOf(NSView *view) {
     _text = MVReadText(@"dataPreview", @"What the file holds", &card);
     _card = card;
     // what to choose, quiet in the card while nothing is: a blank card read as one that failed
-    _hint = MVPaneNote(@"");
-    _hint.alignment = NSTextAlignmentCenter;
-    _hint.translatesAutoresizingMaskIntoConstraints = NO;
-    [_card addSubview:_hint];
-    [NSLayoutConstraint activateConstraints:@[
-      [_hint.centerXAnchor constraintEqualToAnchor:_card.centerXAnchor],
-      [_hint.centerYAnchor constraintEqualToAnchor:_card.centerYAnchor],
-      [_hint.widthAnchor constraintLessThanOrEqualToAnchor:_card.widthAnchor
-                                                  constant:-24],
-    ]];
+    _hint = MVHintIn(_card);
     _picture = [NSImageView new];
     _picture.imageScaling = NSImageScaleProportionallyDown;
     _picture.accessibilityLabel = MVWord(@"The picture");
@@ -80,7 +71,7 @@ static NSLayoutConstraint *floorOf(NSView *view) {
     _picture.hidden = YES;
     _query = MVSendField(@"dataQuery", @"SELECT …", @"A query of the database chosen", self, @selector(queried:));
     // Show Real Values stands under what it reveals, the values the card and the list show
-    MVPaneFill(self, @[_head, [self containerChoice], _sections, _search, _tree, _query, _card, _picture, [self gridPart], [self realBox], [self fileButtons], [self editRow]], 8);
+    MVPaneFill(self, @[_head, [self containerChoice], _sections, _search, _tree, _room, _query, _card, _picture, [self gridPart], [self realBox], [self fileButtons], [self editRow]], 8);
     // the list gives way first, as it is the one that takes what room the pane has
     giving(_tree, NSLayoutRelationGreaterThanOrEqual, kListHigh, NSLayoutPriorityDragThatCannotResizeWindow + 4);
     for (NSView *preview in @[_card, _picture, _grid]) giving(preview, NSLayoutRelationEqual, kPreviewHigh, NSLayoutPriorityDragThatCannotResizeWindow + 5);
@@ -88,15 +79,7 @@ static NSLayoutConstraint *floorOf(NSView *view) {
     _floors[1] = floorOf(_text.enclosingScrollView);
     _floors[2] = floorOf(_picture);
     _floors[3] = floorOf(_grid);
-    // the note stands over the outline in the pane: in the outline, a scroll view, it was never laid out, 4 points wide
-    [self addSubview:_noMatch];
-    [NSLayoutConstraint activateConstraints:@[
-      [_noMatch.centerXAnchor constraintEqualToAnchor:_tree.centerXAnchor],
-      [_noMatch.centerYAnchor constraintEqualToAnchor:_tree.centerYAnchor],
-      [_noMatch.widthAnchor constraintLessThanOrEqualToAnchor:_tree.widthAnchor
-                                                     constant:-kNoteInset],
-    ]];
-    [self showPart:MVDataFiles];
+    [self sayNone:MVWord(@"Reading the app's data") words:@"" waits:YES];
     [self fontsChanged:nil];
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(fontsChanged:) name:MVPaneFontsChanged object:nil];
   }
@@ -116,7 +99,7 @@ static NSLayoutConstraint *floorOf(NSView *view) {
   _floors[3].constant = NSHeight(table.headerView.frame) + table.rowHeight + table.intercellSpacing.height;
 }
 
-/// The outline of the part shown, the search that filters it over it, and what it says where the search keeps no row.
+/// The outline of the part shown, the search that filters it over it, and what stands in its place while it has no row.
 - (void)makeTree {
   _search = MVPaneFilter(@"dataSearch", @"Filter", self, @selector(searched:));
   _tree = [MVOutline new];
@@ -132,10 +115,8 @@ static NSLayoutConstraint *floorOf(NSView *view) {
   };
   _tree.outlineView.target = self;
   _tree.outlineView.doubleAction = @selector(openRow:);
-  _noMatch = MVPaneNote(@"");
-  _noMatch.alignment = NSTextAlignmentCenter;
-  _noMatch.hidden = YES;
-  _noMatch.translatesAutoresizingMaskIntoConstraints = NO;
+  _none = [[MVEmptyState alloc] initWithName:@"dataNone" symbol:@"magnifyingglass" acts:@[] inPane:YES];
+  _room = _none.room;
 }
 
 /// Add File and Save side by side at the pane's foot, Save, its primary act, trailing; Reveal in Finder over them where the
@@ -206,17 +187,18 @@ static NSLayoutConstraint *floorOf(NSView *view) {
 }
 
 - (void)choosePart:(MVDataPart)part {
-  [self showPart:part];
-  if (!_told[part]) [self ask];
+  _part = part;
+  if (_told[part]) return [self showPart:part];
+  [self sayNone:MVWord(@"Reading the app's data") words:@"" waits:YES];
+  [self ask];
 }
 
-/// Shut: an app whose data the device lets no one read, as Android a build that is not debuggable. What the pane says
-/// is what a person can do; its parts, the card and the buttons go, and come back for an app it reads.
-- (void)shut:(BOOL)shut {
-  _shut = shut;
-  for (NSView *view in @[_sections, _search, _tree, _card, _realBox]) view.hidden = shut;
-  if (!shut) return [self showPart:_part];
-  _noMatch.hidden = _query.hidden = _picture.hidden = _gridPart.hidden = _fileButtons.hidden = _editRow.hidden = _containers.hidden = YES;
+/// Nothing of the part shown is read: that it is being read, or why it is not and what a person can do.
+- (void)sayNone:(NSString *)title words:(NSString *)words waits:(BOOL)waits {
+  _none.waits = waits;
+  [_none mark:_shut ? @"lock" : @"cylinder.split.1x2" color:MVQuietColor()];
+  [_none say:title words:words];
+  [self showPart:_part];
 }
 
 - (void)showPart:(MVDataPart)part {
@@ -330,7 +312,7 @@ static NSLayoutConstraint *floorOf(NSView *view) {
   // a read a person waits for begins: why the last one failed is no longer news
   if ([m[@"line"] isKindOfClass:NSString.class]) {
     [_head clearTone:MVAnswerFailed];
-    return [_head say:MVSentence(m[@"line"])];
+    return _told[_part] || _shut ? [_head say:MVSentence(m[@"line"])] : [self sayNone:MVSentence(m[@"line"]) words:@"" waits:YES];
   }
   // the app as a person knows it: its id where the device gives no name
   NSString *app = [m[@"appName"] isKindOfClass:NSString.class] ? m[@"appName"] : m[@"app"] ?
@@ -338,12 +320,12 @@ static NSLayoutConstraint *floorOf(NSView *view) {
   if ([m[@"part"] isEqual:@"closed"]) {
     [self forgetTree];
     _app = m[@"app"];
-    // said whole in the window's own words, in the band: the parent's refusal, run through the table, came out half translated
+    // said whole in the window's own words: the parent's refusal, run through the table, came out half translated
     _lasting = MVFormat(@"The data of %@", @[app]);
     [_head say:_lasting];
-    [_head tell:MVFormat(@"%@'s data opens only from a debuggable build. Install a debuggable build of yours to see its files, preferences and databases here.", @[app]) what:@"" tone:MVAnswerCaution];
-    [self showText:@""];
-    return [self shut:YES];
+    [_head clear];
+    _shut = YES;
+    return [self sayNone:MVWord(@"This build keeps its data closed") words:MVFormat(@"%@'s data opens only from a debuggable build. Install a debuggable build of yours to see its files, preferences and databases here.", @[app]) waits:NO];
   }
   for (NSInteger i = 0; i < 3; i++)
     if ([m[@"part"] isEqual:kParts[i]]) {
@@ -355,16 +337,14 @@ static NSLayoutConstraint *floorOf(NSView *view) {
       }
       _appName = app;
       // another app's, or one read at last: what was said of the one before, or why it was not read, goes
-      if (moved || _shut) [_head clear];
+      BOOL opened = moved || _shut;
+      if (opened) [_head clear];
       [_head clearTone:MVAnswerFailed];
       _told[i] = m;
-      if (_shut) [self shut:NO];
+      _shut = NO;
       [self showContainers:m];
       // the part shown was the app before's: drawn empty, and asked for again of this one
-      if (moved && i != _part) {
-        [self showPart:_part];
-        [self ask];
-      }
+      if (opened && i != _part) [self choosePart:_part];
       NSInteger hidden = [m[@"hidden"] integerValue], more = [m[@"more"] integerValue];
       _lasting = hidden > 0 ? MVFormat(hidden == 1 ? @"The data of %@: %@ value hidden as a secret" : @"The data of %@: %@ values hidden as secrets", @[app, @(hidden).stringValue])
                  : more > 0 ? MVFormat(more == 1 ? @"The data of %@: %@ more file not listed" : @"The data of %@: %@ more files not listed", @[app, @(more).stringValue])
@@ -382,6 +362,13 @@ static NSLayoutConstraint *floorOf(NSView *view) {
   }
   // what an act came to, or why not, in the parent's words, in the band: the head says whose data it is again
   if ([m[@"text"] isKindOfClass:NSString.class]) {
+    // with nothing of the part read, why stands where it would
+    if (!_told[_part] && [m[@"ok"] isEqual:@NO]) {
+      if (_shut) _lasting = MVWord(@"The app's data");
+      _shut = NO;
+      [self sayNone:MVWord(@"No data to show") words:MVCapitalized(MVSentence(m[@"text"])) waits:NO];
+      return [_head say:_lasting];
+    }
     [_head say:_lasting];
     [_head show:m];
   }

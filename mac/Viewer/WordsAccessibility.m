@@ -5,7 +5,10 @@
 const MVWordRow MVWordTableAccessibility[] = {
     // Accessibility: the pane's own words, then the head of check_screen's answer as summary.ts says it
     {"Waiting for the screen to settle", "Ekranın durulması bekleniyor"},
-    {"The screen keeps changing, so it is not checked by itself", "Ekran sürekli değiştiği için kendiliğinden denetlenmiyor"},
+    {"The screen keeps changing", "Ekran sürekli değişiyor"},
+    {"It is checked by itself once it stands still.", "Durduğunda kendiliğinden denetlenir."},
+    {"Checks the screen shown", "Gösterilen ekranı denetler"},
+    {"The check starts by itself.", "Denetim kendiliğinden başlar."},
     {"Checked at %@. The screen has kept changing since", "%@ saatinde denetlendi. Ekran o zamandan beri değişiyor"},
     {"Auditing the screen shown", "Gösterilen ekran denetleniyor"},
     {"Not read while recording", "Kayıt sürerken okunmaz"},

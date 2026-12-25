@@ -46,14 +46,14 @@ static void checkFresh(MVNetworkPane *pane) {
   MVCheck(@"room: and folded again", !wordsOf(pane, @"networkRoomDetail").length, wordsOf(pane, @"networkRoomDetail"));
   MVTestTurkish(YES);
   [pane show:off(@[@"probe"])];
-  NSString *inTurkish = ((MVNetworkRoomView *)[pane valueForKey:@"_card"]).detail;
+  NSString *inTurkish = ((MVEmptyState *)[pane valueForKey:@"_card"]).detail;
   MVTestTurkish(NO);
   MVCheck(@"room: what a capture sees is said in the Mac's language", [inTurkish isEqual:[@[MVInTurkish(@"Lists each request the app makes through URLSession: method, address, status, time and size. While it is in, the app's own certificate check (pinning) is not asked."), MVInTurkish(@"Background sessions and Network.framework are not captured.")] componentsJoinedByString:@" "]], inTurkish);
   NSString *needs = @"Requests show only through an HTTP proxy you run, set on this device. This window changes no proxy: without one it counts what the app sends and receives.";
   NSMutableDictionary *lacks = [off(@[@"dart"]) mutableCopy];
   lacks[@"needs"] = needs;
   [pane show:lacks];
-  MVNetworkRoomView *room = [pane valueForKey:@"_card"];
+  MVEmptyState *room = [pane valueForKey:@"_card"];
   BOOL aside = ![room.words.stringValue containsString:needs] && [room.detail hasSuffix:needs];
   lacks[@"ways"] = @[@"bytes"];
   [pane show:lacks];

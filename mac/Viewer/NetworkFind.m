@@ -162,7 +162,7 @@ static NSString *partNamed(NSString *part) {
 /// In place of the list, in the middle of its room: a search's mark, why nothing stands, and what brings it back.
 - (NSView *)makeNone {
   _unfilter = MVPlaceButton(@"Clear Search", @"networkUnfilter", self, @selector(unfilter:));
-  _none = [[MVNetworkRoomView alloc] initWithName:@"networkNone" symbol:@"magnifyingglass" acts:@[_unfilter]];
+  _none = [[MVEmptyState alloc] initWithName:@"networkNone" symbol:@"magnifyingglass" acts:@[_unfilter] inPane:NO];
   _none.hidden = YES;
   return _none.room;
 }

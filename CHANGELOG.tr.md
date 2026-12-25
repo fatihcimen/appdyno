@@ -32,6 +32,7 @@
 
 ### Değişenler
 
+- Gösterecek bir şeyi olmayan panel bunu boşluğunun ortasında, hepsinde aynı görünümle söylüyor: neyi okuduğunu ya da beklediğini, yoksa neden bir şey olmadığını ve ne yapılacağını. Panele göre üstte küçük bir satır, bir kart, dönen bir simge ya da kırmızı bir banttı; “Verisini görmek için kendi uygulamalarınızdan birini açın” bir hatanın kırmızısıyla duruyordu.
 - Denetçi'nin seçili sekmesi adını simgesinin yanında söylüyor, paneller de yaklaşık 45 punto yukarıda başlıyor. Ad, cihaz ve durumu sekmelerin altında iki satır tutuyordu; oysa son ikisi pencerenin çubuğunda zaten yazılı. **Yenile** panelin ilk satırının sonunda.
 - Denetçi'nin listeleri üstlerindeki filtreyle ve altlarındaki düğmelerle aynı hizada, kartsız duruyor. Seçili satır 10 ile 24 punto içerideydi, her panelde başka ölçüyle.
 - Bütün pencereler düz tek bir renk üzerinde duruyor, rapor sayfaları da öyle: Denetçi ve ana pencerenin sayfaları beyaz ya da siyaha yakın, gruplar ondan biraz farklı. Arkalarında cihaz ekranının rengini alan parlamalar vardı, bu yüzden başarısızlığı anlatan renk pencerenin bir köşesinden diğerine farklı okunuyordu. Pencere artık o renk için görüntüyü okumuyor.

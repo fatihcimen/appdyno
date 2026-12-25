@@ -93,7 +93,7 @@ static void checkNone(void) {
   BOOL hidden = YES;
   for (MVTrend *trend in [pane valueForKey:@"_trends"]) hidden = hidden && trend.view.hidden;
   NSButton *apps = MVFindControl(away, @"pane:Apps"), *install = MVFindControl(away, @"install");
-  MVCheck(@"performance: with no app in front one card says what to open, with Open Apps and Install App…, where three cards said a dash", hidden && !away.hidden && [apps.title isEqual:@"Open Apps"] && [install.title isEqual:@"Install App…"], [NSString stringWithFormat:@"cards %@, the one %@", hidden ? @"hidden" : @"shown", away.hidden ? @"hidden" : @"shown"]);
+  MVCheck(@"performance: with no app in front one empty state says what to open, with Open Apps and Install App…, where three cards said a dash", hidden && !away.hidden && [apps.title isEqual:@"Open Apps"] && [install.title isEqual:@"Install App…"], [NSString stringWithFormat:@"cards %@, the one %@", hidden ? @"hidden" : @"shown", away.hidden ? @"hidden" : @"shown"]);
   // an iPhone this build cannot read names no app either: that is no empty state, and each card says why
   [pane show:absent(@"this build holds no way to read an iPhone so")];
   MVTrend *frames = trendOf(pane, @"fps"), *memory = trendOf(pane, @"memoryMb");

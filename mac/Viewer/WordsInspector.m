@@ -4,7 +4,8 @@
 
 const MVWordRow MVWordTableInspector[] = {
     // Logs: the app's first line awaited, and how many times the search's words stand in the lines kept
-    {"Waiting for the app's first line…", "Uygulamanın ilk satırı bekleniyor…"},
+    {"Waiting for the app's first line", "Uygulamanın ilk satırı bekleniyor"},
+    {"Lines show here as the app writes them.", "Satırlar, uygulama yazdıkça burada görünür."},
     {"No matches", "Eşleşme yok"},
     {"1 match", "1 eşleşme"},
     {"%@ matches", "%@ eşleşme"},
@@ -19,8 +20,9 @@ const MVWordRow MVWordTableInspector[] = {
     {"Face Front", "Önden Göster"},
     {"Turns the views to face you, as the screen shows them", "Görünümleri ekranın gösterdiği gibi size çevirir"},
     // Apps: the list awaited, a filter that finds none, and none of a person's own, with what to do about it
-    {"Reading apps…", "Uygulamalar okunuyor…"},
-    {"No apps of your own on this device yet. Drop a build here, or choose Install…", "Bu cihazda henüz size ait bir uygulama yok. Bir derlemeyi buraya bırakın ya da Kur… düğmesini kullanın."},
+    {"Reading the apps", "Uygulamalar okunuyor"},
+    {"No apps of your own yet", "Henüz size ait uygulama yok"},
+    {"Drop a build here, or choose Install…", "Bir derlemeyi buraya bırakın ya da Kur… düğmesini kullanın."},
     {"No app matches “%@”", "“%@” ile eşleşen uygulama yok"},
     // Accessibility: ⋯, what a check with settings and a baseline's write ask first, and a check stopped
     {"Check With Settings…", "Ayarlarla Denetle…"},

@@ -1,27 +1,31 @@
 // The one head the Accessibility, Views, Data, Logs and Performance panes wear, by itself: a line of where each stands,
-// first in its column; Refresh at that line's end where reading again means something, and none where it does not; View's Refresh Pane, ⌘R, pressing it, held where there is none; a refusal said whole in the band under the
-// line; and the primary action at the pane's foot. What each pane says is checked with its own pane.
+// first in its column; Refresh at that line's end where reading again means something, and none where it does not; View's Refresh Pane, ⌘R, pressing it, held where there is none; a refusal said whole, in the band under the
+// line or in the middle of a pane with nothing read; and the primary action at the pane's foot. What each pane says is checked with its own pane.
 #import "AuditPane.h"
 #import "DataPane.h"
+#import "EmptyState.h"
 #import "PaneHead.h"
 #import "SelfTest.h"
+#import "SelfTestNetworkCompare.h"
 #import "ViewsPane.h"
 #import "Window.h"
 #import "WindowParts.h"
 #import "Words.h"
 
 /// The five, by the index `showPane:` takes: the name Refresh is found by and the control it sends, or none; the action
-/// that stands at the pane's foot, and whether it stands trailing there.
+/// that stands at the pane's foot, and whether it stands trailing there; and the empty state that says a refusal with
+/// nothing read yet, or none where the band under the line says it.
 static const struct {
   NSInteger pane;
   const char *name, *refresh, *primary;
   BOOL trailing;
+  const char *none;
 } kHeads[] = {
-    {MVPaneAccessibility, "Accessibility", "auditAgain", "auditExport", YES},
-    {MVPaneViews, "Views", NULL, NULL, NO},
-    {MVPaneData, "Data", "dataRead", "dataPull", YES},
-    {MVPaneLogs, "Logs", NULL, NULL, NO},
-    {MVPanePerf, "Performance", NULL, "dashboard", NO},
+    {MVPaneAccessibility, "Accessibility", "auditAgain", "auditExport", YES, "auditNone"},
+    {MVPaneViews, "Views", NULL, NULL, NO, "viewsNone"},
+    {MVPaneData, "Data", "dataRead", "dataPull", YES, "dataNone"},
+    {MVPaneLogs, "Logs", NULL, NULL, NO, NULL},
+    {MVPanePerf, "Performance", NULL, "dashboard", NO, NULL},
 };
 static const size_t kHeadCount = sizeof kHeads / sizeof kHeads[0];
 
@@ -122,13 +126,21 @@ static NSString *refuse(MVInspector *inspector, NSInteger pane) {
   return kRefused;
 }
 
-/// What each pane's head looks like refused: the line kept, and the refusal whole in the band under it.
+/// What each pane looks like refused: its line kept, and the refusal whole, once: in the band under the line, or with
+/// nothing read yet in the middle of the pane, where what it says to do is the only thing there.
 static void checkRefused(MVWindow *window, size_t i) {
   shown(window, i);
   NSString *words = refuse(window.inspector, kHeads[i].pane);
   [window.nsWindow layoutIfNeeded];
   NSView *pane = [window.inspector madePane:kHeads[i].pane];
   MVPaneHead *head = headOf(window, kHeads[i].pane);
+  if (kHeads[i].none) {
+    MVEmptyState *none = (MVEmptyState *)MVFindNamed(pane, @(kHeads[i].none));
+    NSMutableArray<NSString *> *lost = [NSMutableArray array];
+    MVWordsCut(none, pane, lost);
+    BOOL said = !none.isHiddenOrHasHiddenAncestor && !none.waits && [none.words.stringValue isEqual:words] && none.title.stringValue.length && !lost.count;
+    return MVCheck([nameOf(i) stringByAppendingString:@": with nothing read a refusal is said whole in the pane's middle, and not twice"], said && !head.band.said.length && ![head.said isEqual:words], lost.count ? [lost componentsJoinedByString:@"; "] : none.words.stringValue);
+  }
   MVAnswerView *band = head.band;
   NSMutableArray<NSString *> *cut = [NSMutableArray array];
   MVWordsCut(band, pane, cut);
@@ -158,6 +170,16 @@ static void checkPrimary(MVWindow *window, size_t i) {
                                           @"detail": @"median of 6"}];
     [window.nsWindow layoutIfNeeded];
   }
+  // Data offers its own with files to save
+  if (kHeads[i].pane == MVPaneData) {
+    [window.inspector.data show:@{@"op": @"answer",
+                                  @"name": @"data",
+                                  @"part": @"files",
+                                  @"app": @"dev.app",
+                                  @"entries": @[@{@"path": @"notes.json",
+                                                  @"size": @"12 B"}]}];
+    [window.nsWindow layoutIfNeeded];
+  }
   NSView *primary = MVFindControl(pane, @(kHeads[i].primary));
   NSRect at = [primary convertRect:primary.bounds toView:nil];
   NSMutableArray<NSView *> *others = [NSMutableArray array];
@@ -179,7 +201,7 @@ void MVCheckPaneHeads(void) {
   [window showPane:MVPanePerf];
   MVPump(0.3);
   for (size_t i = 0; i < kHeadCount; i++) checkHead(window, i);
+  for (size_t i = 0; i < kHeadCount; i++) checkRefused(window, i);
   for (size_t i = 0; i < kHeadCount; i++) checkPrimary(window, i);
   checkKeys(window);
-  for (size_t i = 0; i < kHeadCount; i++) checkRefused(window, i);
 }

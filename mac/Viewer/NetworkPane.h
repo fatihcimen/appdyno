@@ -1,5 +1,5 @@
 // The Network pane's own parts, for the files it is written in: what it holds, and what one file asks of another.
-#import "NetworkRoom.h"
+#import "EmptyState.h"
 #import "NetworkScope.h"
 #import "Place.h"
 #import "Window.h"
@@ -99,7 +99,7 @@ static NSString *const kHarNoRule = @"To mock an answer from this file, open it 
   MVNetworkTable *_list;
   NSView *_slack;
   /// In place of a list where nothing has been captured, and where a search left none: why, and the way on.
-  MVNetworkRoomView *_card, *_none;
+  MVEmptyState *_card, *_none;
   NSButton *_unfilter;
   /// Why the capture asked for last did not start; and once one waits long for its first request, when that is said.
   NSString *_unstarted;

@@ -157,8 +157,6 @@ NSView *MVPlate(void);
 NSView *MVFieldPlate(NSTextField *field, NSView *_Nullable end);
 /// A scrolling editor with the same fill and outline as a single-line field.
 NSView *MVEditorPlate(NSScrollView *scroll);
-/// Nothing here yet: a symbol and what would come, on a card.
-NSView *MVEmptyCard(NSString *symbol, NSString *words);
 /// A word to the parent, for AI Clients and Help alike.
 void MVAskClients(NSString *what, NSDictionary *more);
 /// A self test hears those words itself, as it has no parent.

@@ -43,11 +43,23 @@
   [self showFound];
 }
 
-/// Where the search keeps no row of the part, the outline says so; else nothing over its rows.
+/// The part's rows, or why none stands: the search keeps none, or nothing of the part is read, and then what works on it
+/// goes too, and comes back with it.
 - (void)showFound {
+  BOOL told = _told[self.part] != nil;
   NSString *sought = _search.stringValue;
-  _noMatch.hidden = !sought.length || _tree.shown > 0;
-  _noMatch.stringValue = sought.length ? MVFormat(@"No match for “%@”", @[sought]) : @"";
+  BOOL lost = told && sought.length && !_tree.shown;
+  _room.hidden = told && !lost;
+  _tree.hidden = !_room.hidden;
+  _sections.hidden = _shut;
+  _search.hidden = _realBox.hidden = !told;
+  if (_shut) _containers.hidden = YES;
+  if (!told)
+    for (NSView *view in @[_query, _card, _picture, _gridPart, _fileButtons, _editRow]) view.hidden = YES;
+  if (!lost) return;
+  _none.waits = NO;
+  [_none mark:@"magnifyingglass" color:MVQuietColor()];
+  [_none say:MVFormat(@"No match for “%@”", @[sought]) words:@""];
 }
 
 - (void)openRow:(nullable id)sender {

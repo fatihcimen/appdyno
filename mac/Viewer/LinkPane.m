@@ -45,7 +45,7 @@ static const double kBetween = 10;
     NSStackView *ask = [NSStackView stackViewWithViews:@[MVFieldPlate(_field, nil), _open]];
     ask.spacing = 8;
     _answer = [MVAnswerView new];
-    _none = MVEmptyCard(@"clock.arrow.circlepath", @"Links opened here stay, for this device.");
+    _none = MVPaneNote(@"Links opened here stay, for this device.");
     // why the device cannot tell an app's links, whole: a row of the list has one line, and cut it
     _why = MVPaneNote(@"");
     _why.maximumNumberOfLines = 0;

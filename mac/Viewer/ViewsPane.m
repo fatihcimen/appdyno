@@ -4,6 +4,7 @@
 // whole with the constraints that place it, as the same call with a selector gives them. A Flutter app's own widgets,
 // which the same call reads from its Dart VM service, follow as rows, each marked where the screen shows its words.
 #import "ViewsPane.h"
+#import "EmptyState.h"
 #import "Place.h"
 #import "RowCopy.h"
 #import "Toast.h"
@@ -38,6 +39,9 @@ static void least(NSView *view, CGFloat high, CGFloat floor) {
   /// What the card says with no view chosen, in words, not the card's code.
   NSTextField *_hint;
   NSButton *_probe, *_copy;
+  /// In place of the views while none are read, in a room of its own: they are being read, or why they are not.
+  MVEmptyState *_none;
+  NSView *_room;
   /// The picture, the list and the view chosen: shown only while there are views to show, else the pane says why.
   NSArray<NSView *> *_shown;
   /// The picture of the screen the views are cut from, as the parent saved it.
@@ -77,12 +81,15 @@ static void least(NSView *view, CGFloat high, CGFloat floor) {
     _seen = [NSMutableSet set];
     // a refusal may say why and what to do: it is read whole, at the pane's width, in the band under the line. No Refresh:
     // its views are the screen, read again as the screen changes, so a read asked for could show nothing new
-    _head = [[MVPaneHead alloc] initSaying:@"Shows the app's views once they are read" refresh:nil target:nil action:nil];
+    _head = [[MVPaneHead alloc] initSaying:@"The app's views" refresh:nil target:nil action:nil];
     _when = MVPaneNote(@"");
     _when.hidden = YES;
     _probe = MVPlaceButton(@"Restart With In-App Capture", @"viewsProbe", self, @selector(probe:));
     _probe.toolTip = MVWord(@"Restarts the app in front with in-app capture, which reads its views");
     _probe.hidden = YES;
+    _none = [[MVEmptyState alloc] initWithName:@"viewsNone" symbol:@"square.3.layers.3d" acts:@[_probe] inPane:YES];
+    _room = _none.room;
+    [self wait:@"Reading the views"];
     _scene = [[MVViewsScene alloc] initWithFrame:NSMakeRect(0, 0, 288, kSceneHigh)];
     least(_scene, kSceneLeast, kSceneLeast);
     NSLayoutConstraint *high = [_scene.heightAnchor constraintEqualToConstant:kSceneHigh];
@@ -117,18 +124,9 @@ static void least(NSView *view, CGFloat high, CGFloat floor) {
     NSView *card = nil;
     _text = MVReadText(@"viewsDetail", @"The view chosen", &card);
     [card.heightAnchor constraintEqualToConstant:kDetailHigh].active = YES;
-    _hint = MVPaneNote(@"");
-    _hint.alignment = NSTextAlignmentCenter;
-    _hint.translatesAutoresizingMaskIntoConstraints = NO;
-    [card addSubview:_hint];
-    [NSLayoutConstraint activateConstraints:@[
-      [_hint.centerXAnchor constraintEqualToAnchor:card.centerXAnchor],
-      [_hint.centerYAnchor constraintEqualToAnchor:card.centerYAnchor],
-      [_hint.widthAnchor constraintLessThanOrEqualToAnchor:card.widthAnchor
-                                                  constant:-24],
-    ]];
+    _hint = MVHintIn(card);
     _shown = @[[self splitOf:MVPaneStack(@[MVCardInset(_scene, 2, 2), MVPaneNote(@"Drag to turn · Click again for the view behind"), spreadRow], 6)], card];
-    MVPaneFill(self, [@[_head, _when, _probe] arrayByAddingObjectsFromArray:_shown], 10);
+    MVPaneFill(self, [@[_head, _when, _room] arrayByAddingObjectsFromArray:_shown], 10);
     [self showParts];
     [self showDetail];
   }
@@ -198,6 +196,7 @@ static void least(NSView *view, CGFloat high, CGFloat floor) {
   _keys = @[];
   [_seen removeAllObjects];
   _tree.rows = @[];
+  [self wait:@"Reading the views"];
   [self showParts];
   [self showDetail];
 }
@@ -213,7 +212,7 @@ static void least(NSView *view, CGFloat high, CGFloat floor) {
 
 /// The parent's `answer`: a line of progress, the views read or why not, or the constraints of the view chosen.
 - (void)show:(NSDictionary *)m {
-  if ([m[@"line"] isKindOfClass:NSString.class]) return [_head say:MVSentence(m[@"line"])];
+  if ([m[@"line"] isKindOfClass:NSString.class]) return _room.hidden ? [_head say:MVSentence(m[@"line"])] : [self wait:MVSentence(m[@"line"])];
   [self readAt:m[@"read"]];
   // a read by itself that found the views shown: when it read, and the screen as it is now, the view chosen kept
   if (!m[@"ok"] && !m[@"picked"]) return [self showPicture:m[@"picture"]];
@@ -271,10 +270,10 @@ static void least(NSView *view, CGFloat high, CGFloat floor) {
   NSString *framework = [m[@"framework"] isKindOfClass:NSString.class] ? m[@"framework"] : nil;
   NSString *drawn = framework ? MVFormat(@"%@ views. Most are drawn by %@.", @[count, MVWord(framework)]) : MVFormat(@"%@ views drawn", @[count]);
   if (_widgets.count) drawn = [@[drawn, MVFormat(@"%@ Flutter widgets are the app's own.", @[@(_widgets.count).stringValue])] componentsJoinedByString:framework ? @" " : @". "];
-  // why none were read, whole, under a line that says what the pane shows once they are
-  [_head say:ok ? drawn : MVWord(@"Shows the app's views once they are read")];
-  if (ok) [_head clear];
-  else [_head tell:MVCapitalized(MVSentence([m[@"text"] description] ?: @"")) what:@"" tone:MVAnswerFailed];
+  [_head say:ok ? drawn : MVWord(@"The app's views")];
+  // why none were read, whole, where they would stand, over what a person can do
+  _none.waits = NO;
+  [_none say:MVWord(@"No views to show") words:ok ? @"" : MVCapitalized(MVSentence([m[@"text"] description] ?: @""))];
   [self showParts];
   [self showDetail];
   if (_later) [self showPicture:_later];
@@ -317,10 +316,18 @@ static void least(NSView *view, CGFloat high, CGFloat floor) {
   _when.stringValue = MVViewsReadAt(read);
   _when.hidden = !_views.count && !_widgets.count;
 }
+
+/// None stand while they are read: what is done meanwhile, in the pane's words or as given.
+- (void)wait:(NSString *)words {
+  _none.waits = YES;
+  [_none say:MVWord(words) words:@""];
+}
+
 /// Empty cards say nothing: with no views read, the pane is its words alone.
 - (void)showParts {
   BOOL any = _views.count || _widgets.count;
   for (NSView *part in _shown) part.hidden = !any;
+  _room.hidden = any;
   _when.hidden = !any || !_when.stringValue.length;
 }
 

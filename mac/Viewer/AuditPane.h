@@ -1,5 +1,6 @@
 // The Inspector's Accessibility pane: what `check_screen` finds on the screen shown, by outcome, judged against the
 // baseline file chosen for the app; and the screen checked again under each setting, with what was not restored.
+#import "EmptyState.h"
 #import "Inspector.h"
 #import "PaneHead.h"
 #import "Place.h"
@@ -60,8 +61,11 @@ NSString *MVSettingWords(NSString *setting);
   /// The finding chosen, whole: what it fails, how sure, what is wrong, where and how to fix it.
   NSView *_card;
   NSTextField *_cardTitle, *_cardWords;
-  NSView *_none;
-  NSTextField *_noneWords;
+  NSTextField *_none;
+  /// In the findings' place until a check of this screen has any, in a room of its own: what the check waits for, or why the
+  /// screen was not checked.
+  MVEmptyState *_unchecked;
+  NSView *_room;
   NSArray<NSDictionary *> *_issues;
   /// The groups a person opened of those that stand closed, by their English names.
   NSMutableSet<NSString *> *_open;

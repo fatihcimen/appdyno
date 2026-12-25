@@ -1,6 +1,7 @@
 // The Apps pane: the device's apps, launched, quit or removed, and a package installed by `manage_app install`, the op an
 // agent calls, through the parent: dropped here or on the device, chosen by Install… or from the builds found on this Mac.
 #import "AppsPane.h"
+#import "EmptyState.h"
 #import "List.h"
 #import "Open.h"
 #import "PaneHead.h"
@@ -8,10 +9,10 @@
 #import "Present.h"
 #import "RowCopy.h"
 #import "Updates.h"
-#import "Wait.h"
 #import "Window.h"
 #import "Words.h"
 
+static NSString *const kNoApps = @"square.grid.2x2";
 /// How long an app's click is given to come through: a click posted to this process was handled up to 893 ms later on a
 /// slowed Mac.
 static const double kAppClickSeconds = 3;
@@ -42,13 +43,10 @@ void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {
 
 @implementation MVAppsPane {
   MVList *_apps;
-  NSView *_noApps, *_appsGap;
-  /// What the card of no app says: none of the person's own on the device, or none the filter finds.
-  NSTextField *_noAppsWords;
-  /// The apps awaited, before the parent's first list: a list of none said nothing of them yet.
-  MVWaitView *_reading;
-  /// The row that keeps it at the column's edge, gone with it.
-  NSView *_readingRow;
+  /// In the list's place while it has no row, in a room of its own: the apps are read, none is the person's, or none is
+  /// what the filter looks for.
+  MVEmptyState *_none;
+  NSView *_room;
   NSArray<NSDictionary *> *_appList;
   NSSearchField *_filter;
   NSButton *_launch, *_quit, *_remove, *_choose, *_fresh;
@@ -75,11 +73,9 @@ void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {
     _apps = [MVList new];
     _apps.inColumn = YES;
     _apps.rowMenu = [self rowMenu];
-    _noApps = MVEmptyCard(@"square.grid.2x2", @"No apps of your own on this device yet. Drop a build here, or choose Install…");
-    _noAppsWords = MVFirstWords(_noApps);
-    _reading = MVNewWait(MVStyleSub, MVInspectorWidth);
-    _reading.words = MVWord(@"Reading apps…");
-    _readingRow = MVPaneOwnWidth(_reading);
+    _none = [[MVEmptyState alloc] initWithName:@"appsNone" symbol:kNoApps acts:@[] inPane:YES];
+    _none.waits = YES;
+    [_none say:MVWord(@"Reading the apps") words:@""];
     __weak MVAppsPane *weak = self;
     _apps.onSelect = ^(MVRow *row) {
       [weak enableAppButtons:row != nil];
@@ -103,13 +99,12 @@ void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {
     // the least a pointer is sure to land on, its row as tall
     [_fresh.heightAnchor constraintGreaterThanOrEqualToConstant:20].active = YES;
     _answer = [MVAnswerView new];
-    // the room under the list is the list's while it has rows, and the gap's while it has none: both at once, either took it
-    _appsGap = [NSView new];
-    [_appsGap setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
+    // the room under the filter is the list's while it has rows, and what says why there is none's while it has not
+    _room = _none.room;
     [_apps setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
-    NSStackView *stack = MVPaneFill(self, @[_filter, _readingRow, _noApps, _apps, _appsGap], 8);
-    // the buttons are the list's, and stand off it, whether it has rows or the gap has its room
-    for (NSView *over in @[_apps, _appsGap]) [stack setCustomSpacing:12 afterView:over];
+    NSStackView *stack = MVPaneFill(self, @[_filter, _apps, _room], 8);
+    // the buttons are the list's, and stand off it, whether it has rows or not
+    for (NSView *over in @[_apps, _room]) [stack setCustomSpacing:12 afterView:over];
     // the first pass shows the filter and the list; the app's buttons, Install with the builds, and Fresh with the answer
     // come a part a pass once the pane is first in a window: all in the first, its pull-down's and checkbox's first
     // layouts SwiftUI's, held it 46 to 51 ms of the main thread in a real hub
@@ -216,14 +211,20 @@ void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {
   }
   _apps.rows = rows;
   _apps.hidden = rows.count == 0;
-  // the apps are read before any card says there are none; then none of the person's own, or none the filter finds
-  BOOL told = _appList != nil;
-  _reading.hidden = _readingRow.hidden = told;
-  _appsGap.hidden = rows.count > 0;
-  _noApps.hidden = !told || rows.count > 0;
-  _noAppsWords.stringValue = needle.length && _appList.count ? MVFormat(@"No app matches “%@”", @[needle]) : MVWord(@"No apps of your own on this device yet. Drop a build here, or choose Install…");
+  _room.hidden = rows.count > 0;
+  if (!rows.count) [self sayNone:needle];
   [_apps selectKey:chosen];
   [self enableAppButtons:_apps.selected != nil];
+}
+
+/// The apps are read before anything says there are none; then none of the person's own, or none the filter finds.
+- (void)sayNone:(NSString *)sought {
+  BOOL told = _appList != nil, any = sought.length && _appList.count;
+  _none.waits = !told;
+  [_none mark:any ? @"magnifyingglass" : kNoApps color:MVQuietColor()];
+  if (!told) return [_none say:MVWord(@"Reading the apps") words:@""];
+  if (any) return [_none say:MVFormat(@"No app matches “%@”", @[sought]) words:@""];
+  [_none say:MVWord(@"No apps of your own yet") words:MVWord(@"Drop a build here, or choose Install…")];
 }
 
 - (void)pokeApp:(NSString *)app {

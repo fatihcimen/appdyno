@@ -12,7 +12,8 @@ const MVWordRow MVWordTablePerf[] = {
     {"Last minute: still", "Son dakika: hareketsiz"},
     // whose readings they are
     {"No app of yours is in front", "Önde sizin bir uygulamanız yok"},
-    {"Open one of your apps on the device: its frame rate, CPU and memory show here.", "Cihazda uygulamalarınızdan birini açın: kare hızı, işlemci ve belleği burada görünür."},
+    {"Open one of your apps", "Uygulamalarınızdan birini açın"},
+    {"Its frame rate, CPU and memory show here.", "Kare hızı, işlemcisi ve belleği burada görünür."},
     // why a reading is not read, in a person's words
     {"Its frame rate shows after Measure Scroll, which restarts the app to count its frames.", "Kare hızı, uygulamayı karelerini saymak için yeniden başlatan Kaydırmayı Ölç'ten sonra görünür."},
     {"Counting starts with the next second.", "Sayım bir sonraki saniyeyle başlar."},
