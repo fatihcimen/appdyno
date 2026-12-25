@@ -3,7 +3,7 @@
 [Türkçe](mirror.tr.md)
 
 `appdyno mirror` opens one native window per device, driven by mouse, trackpad and keyboard, while an agent
-may drive the same device. A window is a small Objective-C program, which the npm package and the Mac app carry built.
+may drive the same device. A window is a small native program, which the npm package and the Mac app carry built.
 A checkout compiles it by `clang` on first use, for which Command Line Tools are enough. Node is the control plane: it starts and stops streams,
 carries input, names what is wrong, and reconnects. There is no server, no daemon and no listener of ours.
 How a window works inside, and what was run to hold each claim, is in [How the window works](mirror-internals.md).

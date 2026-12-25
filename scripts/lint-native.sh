@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # The linters of all that is not TypeScript, at the versions .mise.toml pins (`mise install`), with this Mac's
-# Xcode and a JDK: the shell scripts, the workflows, the cask, the Swift, the Kotlin and Android Lint, and the
-# Objective-C's format, warnings and static analysis. Exits 1 when any of them finds something. Each check says its
-# time: a whole run took 15 minutes, and which check took them was not said.
+# Xcode and a JDK: the shell scripts, the workflows, the cask, the Swift, the Kotlin and Android Lint, the
+# Objective-C's format, warnings and static analysis, and the warnings of the window's Swift. Exits 1 when any of them
+# finds something. Each check says its time: a whole run took 15 minutes, and which check took them was not said.
 set -u
 cd "$(dirname "$0")/.." || exit 2
 failed=0
@@ -205,6 +205,22 @@ compiles() { # name, xcrun's words with the files among them: each file a pass o
 }
 compiles viewer "${macos[@]}" "${viewer[@]}"
 compiles viewer-test "${macos[@]}" -DMV_SELFTEST "${viewer_test[@]}"
+# the window's Swift is one module, so it is checked as one, a warning an error, and by Swift 6's rules of what may be
+# reached from which thread
+swift=(
+  xcrun swiftc -typecheck -warnings-as-errors -strict-concurrency=complete -parse-as-library -swift-version 5
+  -module-name Viewer -target arm64-apple-macosx13.5 -import-objc-header mac/Viewer/Viewer-Bridging.h
+)
+viewer_swift=() viewer_swift_test=()
+for f in mac/Viewer/*.swift; do
+  [ -f "$f" ] || continue
+  viewer_swift_test+=("$f")
+  case ${f##*/} in SelfTest* | Fixtures*) ;; *) viewer_swift+=("$f") ;; esac
+done
+if [ ${#viewer_swift[@]} -gt 0 ]; then
+  check viewer-swift "${swift[@]}" "${viewer_swift[@]}"
+  check viewer-test-swift "${swift[@]}" -D MV_SELFTEST -Xcc -DMV_SELFTEST "${viewer_swift_test[@]}"
+fi
 compiles app "${macos[@]}" mac/App/Menu.m mac/Viewer/Updates.m mac/Viewer/Defaults.m mac/Viewer/Words*.m
 compiles text-scan "${macos[@]}" mac/TextScan/TextScan.m
 compiles sim-hid clang -fobjc-arc ios/SimHelper/SimHID.m
