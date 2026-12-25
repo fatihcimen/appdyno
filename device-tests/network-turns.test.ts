@@ -20,10 +20,8 @@ const emulator = process.env.APPDYNO_ANDROID_SERIAL ?? '';
 const serial = emulator || udid;
 const APP = 'dev.appdyno.fixture';
 const STATUSES = [401, 500, 201];
-process.env.APPDYNO_STATE_DIR = join(
-  realpathSync(mkdtempSync(join(tmpdir(), 'appdyno-turns-'))),
-  'state',
-);
+const dir = realpathSync(mkdtempSync(join(tmpdir(), 'appdyno-turns-')));
+process.env.APPDYNO_STATE_DIR = join(dir, 'state');
 
 /** A server that answers each request to pay by its turn, and counts them. */
 async function payServer() {
@@ -63,18 +61,23 @@ describe.skipIf(!serial)("a request's answers given back in the order it got the
     (await screenSays(ok, url, emulator ? 'okhttp' : 'fetch', /(fetched \d+|failed: [^\n"]*)/))
       .said;
 
+  // where a saved file goes, and is read from by its name
+  const cwd = process.cwd();
+
   beforeAll(async () => {
     web = await payServer();
     url = `http://${emulator ? '10.0.2.2' : '127.0.0.1'}:${String(web.port)}/v1/pay`;
     if (!emulator) await new Simctl().install(serial, SIM_FIXTURE);
     await ok('launch_app');
+    process.chdir(dir);
   }, 240_000);
   afterAll(async () => {
     await call('capture_network', { action: 'stop' });
     await ctx.end();
     ctx.close();
     web.close();
-    rmSync('pay.har', { force: true });
+    process.chdir(cwd);
+    rmSync(dir, { recursive: true, force: true });
   });
 
   it('gives each once, over a start of the app, and lets nothing out after the last', async () => {
