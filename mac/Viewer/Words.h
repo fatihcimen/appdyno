@@ -44,6 +44,9 @@ NSString *MVDecimal(double value);
 /// Text as a search compares it: no capitals and no marks on its letters, so that `BAŞARISIZ`, `başarısız` and `basarisiz`
 /// are one word, and `FAILED` is `failed` in Turkish too, where a capital I is otherwise a dotless one.
 NSString *MVFolded(NSString *text);
+/// Whether a text holds `folded`, words `MVFolded` gave, as the text folded would: for a list of thousands, each asked at
+/// every key a person types, where folding them all takes six times as long. None holds nothing.
+BOOL MVHoldsFolded(NSString *_Nullable text, NSString *folded);
 /// Whether a text holds each word typed, in whichever order, letters' case and marks aside; with no word typed, it does.
 BOOL MVHoldsWords(NSString *text, NSString *words);
 /// A number with that many decimals, its mark the Mac's language's.

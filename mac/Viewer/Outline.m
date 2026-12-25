@@ -23,7 +23,7 @@ static const CGFloat kRowHigh = 22, kIndent = 12;
 /// one that does; nil where none does and it does not. `words` folded, and held as they are typed, in their order: a folder
 /// of `1 file` is not what `file 1` names.
 static MVOutlineRow *_Nullable holding(MVOutlineRow *row, NSString *words) {
-  if ([MVFolded(row.title) containsString:words] || (row.detail && [MVFolded(row.detail) containsString:words])) return row;
+  if (MVHoldsFolded(row.title, words) || MVHoldsFolded(row.detail, words)) return row;
   NSMutableArray<MVOutlineRow *> *kept = [NSMutableArray array];
   for (MVOutlineRow *child in row.children ?: @[]) {
     MVOutlineRow *found = holding(child, words);
