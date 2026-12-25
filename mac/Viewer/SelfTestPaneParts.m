@@ -187,7 +187,7 @@ static double brightness(NSColor *color) {
   return all;
 }
 
-/// What holds a log, a crash report, a file or a view's lines stands on a ground of its own: on a card's film over the
+/// What holds a log, a crash report, a file or a view's lines, as any card, stands on one flat colour: on a film over a
 /// window's glows a failed line read at 3.6:1 in the dark look.
 static void checkReadGround(void) {
   NSView *card = nil;

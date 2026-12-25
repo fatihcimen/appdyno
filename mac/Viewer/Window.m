@@ -1,5 +1,5 @@
-// The window: the device on a backdrop drawn from its own picture, full bleed, with glass floating over it: its status,
-// its controls and the Inspector. The picture's view is exactly the device's screen, so its maths never hear of a frame.
+// The window: the device on a flat ground, full bleed, with its status and its controls in the bar over it, and the
+// Inspector beside it. The picture's view is exactly the device's screen, so its maths never hear of a frame.
 #import "Choices.h"
 #import "Defaults.h"
 #import "HubParts.h"
@@ -274,7 +274,6 @@ static const double kOpensWide = 780;
 }
 
 - (BOOL)showImage:(CVImageBufferRef)image {
-  [self followImage:image];
   return [self takeImage:image];
 }
 
@@ -283,10 +282,6 @@ static const double kOpensWide = 780;
   bool stale = atomic_exchange(&_stale, false), awaited = atomic_exchange(&_awaited, false);
   if (stale || awaited) dispatch_async(dispatch_get_main_queue(), ^{ [self pictureCame]; });
   return shown;
-}
-
-- (void)followImage:(CVImageBufferRef)image {
-  [_backdrop followImage:image side:_side];
 }
 
 - (void)setStatus:(NSDictionary *)message {

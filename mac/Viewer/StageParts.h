@@ -40,11 +40,8 @@
   uint64_t _taken;
   id _latest;
   os_unfair_lock _taking;
-  /// The main thread follows the latest picture now and then (`follow`), and each one only while a watch reads them.
-  _Atomic(bool) _following, _watching;
-  /// The main thread's: the picture it followed last, and whether it looks again soon.
-  id _followed;
-  BOOL _looksAgain;
+  /// The main thread hears of a picture only while a watch reads them.
+  _Atomic(bool) _watching;
 }
 - (void)makeWindow;
 /// To the parent, as this stage's.

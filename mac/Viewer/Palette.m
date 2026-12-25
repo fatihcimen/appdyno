@@ -1,20 +1,12 @@
-// Every colour of the hub, by look, in one place. What stands behind the glass is a ground painted from these: the system's
-// glass has no colour of its own, so a window is as rich as what it stands on, whatever a device shows. The ground is near
-// neutral and its glows a tint: text stands over both, and the strongest colour in a window is a state's or the device's. The dashboard's page
-// wears the same colours, and `packages/core/test/palette.test.ts` holds the two together.
+// Every colour of the hub, by look, in one place. Whatever is read stands on one flat ground: the page's under a table, a
+// pane or a page of the hub's, the group's under what belongs together on it, and the stage's behind a device. The
+// dashboard's page wears the same colours, and `packages/core/test/palette.test.ts` holds the two together.
 #import "Style.h"
 #import "Window.h"
 
-enum { kHues = 6,
-       kBlooms = 4 };
-// Increase Contrast: lines stand this much stronger, marks this much nearer the ink, and the ground's glows this much fainter
-static const double kStrongRule = 2.5, kStrongMark = 0.35, kStrongGlow = 0.5, kStrongEdge = 0.5;
-
-typedef struct {
-  /// From the window's top left, as shares of it, and how far it reaches as a share of the window's width.
-  float x, y, reach, strength;
-  uint32_t color;
-} MVBloom;
+enum { kHues = 6 };
+// Increase Contrast: lines stand this much stronger, and marks this much nearer the ink
+static const double kStrongRule = 2.5, kStrongMark = 0.35, kStrongEdge = 0.5;
 
 typedef struct {
   uint32_t ink, quiet, accent, fillFrom, fillTo, rule;
@@ -22,12 +14,11 @@ typedef struct {
   uint32_t ground, surface;
   /// What a table and its request are read on, flat, and what stands a little off it: a stripe, a box.
   uint32_t page, group;
-  /// A card's ground over the window's, and the light on its rim.
-  uint32_t card, edge;
-  float cardAlpha, edgeAlpha;
+  /// The light on the rim of what lies over a device.
+  uint32_t edge;
+  float edgeAlpha;
   /// A hue as a mark, and as the ground of a tile with a white symbol on it.
   uint32_t hues[kHues], tiles[kHues];
-  MVBloom blooms[kBlooms];
 } MVSide;
 
 static const MVSide kDark = {
@@ -45,13 +36,10 @@ static const MVSide kDark = {
     .surface = 0x2A2C33,
     .page = 0x1E1F24,
     .group = 0x25262B,
-    .card = 0xFFFFFF,
     .edge = 0xFFFFFF,
-    .cardAlpha = 0.07,
     .edgeAlpha = 0.13,
     .hues = {0x7EA2FF, 0xB79CFF, 0xFF8AD8, 0x5FD0F7, 0x9FB2FF, 0xE0A6FF},
     .tiles = {0x3358F0, 0x7B3DEB, 0xC92AA0, 0x0E86C9, 0x4A55D8, 0x9A35D0},
-    .blooms = {{0.98, 0.04, 0.34, 0.1, 0x1F3FD6}, {0.0, 1.0, 0.36, 0.09, 0x5B1FC4}, {0.94, 1.04, 0.24, 0.05, 0xB81C68}, {0.02, 0.0, 0.2, 0.05, 0x0B6DBD}},
 };
 
 static const MVSide kLight = {
@@ -69,13 +57,10 @@ static const MVSide kLight = {
     .surface = 0xE4E6EC,
     .page = 0xFFFFFF,
     .group = 0xF7F7F7,
-    .card = 0xFFFFFF,
     .edge = 0xFFFFFF,
-    .cardAlpha = 0.62,
     .edgeAlpha = 0.8,
     .hues = {0x2447E0, 0x6A32C8, 0xA8189A, 0x0B6FA8, 0x3A4FC0, 0x7F2AC0},
     .tiles = {0x3358F0, 0x7B3DEB, 0xC92AA0, 0x0E86C9, 0x4A55D8, 0x9A35D0},
-    .blooms = {{0.98, 0.04, 0.42, 0.15, 0xA6B8FF}, {0.0, 1.0, 0.44, 0.14, 0xD3AFFF}, {0.94, 1.04, 0.3, 0.1, 0xFFB3D1}, {0.02, 0.0, 0.26, 0.1, 0xA8DEFF}},
 };
 
 /// What stands out on the accent's own gradient, in either look.
@@ -91,10 +76,6 @@ BOOL MVIsDark(NSAppearance *look) {
 
 static const MVSide *sideOf(NSAppearance *look) {
   return MVIsDark(look) ? &kDark : &kLight;
-}
-
-BOOL MVSolidGrounds(void) {
-  return NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceTransparency;
 }
 
 #ifdef MV_SELFTEST
@@ -165,12 +146,6 @@ NSColor *MVQuietColor(void) {
   });
 }
 
-NSColor *MVCardFill(void) {
-  return byLook(^NSColor *(const MVSide *side) {
-    return MVSolidGrounds() || MVStrongContrast() ? hex(side->surface, 1) : hex(side->card, side->cardAlpha);
-  });
-}
-
 NSColor *MVSurfaceFill(void) {
   return byLook(^NSColor *(const MVSide *side) {
     return hex(side->surface, 1);
@@ -210,18 +185,4 @@ NSColor *MVHueTile(NSInteger at) {
 
 NSColor *MVHeroMark(void) {
   return hex(kHeroMark, 1);
-}
-
-void MVGroundOf(BOOL dark, NSInteger place, MVGroundPlan *plan) {
-  const MVSide *side = dark ? &kDark : &kLight;
-  plan->ground = side->ground;
-  // a person who asked for less transparency gets a plain ground: nothing moves under what they read
-  plan->count = MVSolidGrounds() ? 0 : kBlooms;
-  double strength = MVStrongContrast() ? kStrongGlow : 1;
-  for (int i = 0; i < plan->count; i++) {
-    // a place keeps the palette's shape and moves its colours round it, so the window takes on what stands in it. The last is
-    // a small note of another colour, and stays the small one
-    const MVBloom *shape = &side->blooms[i], *color = i < kBlooms - 1 ? &side->blooms[(i + place) % (kBlooms - 1)] : shape;
-    plan->blooms[i] = (MVGroundBloom){shape->x, shape->y, shape->reach, (float)(shape->strength * strength), color->color};
-  }
 }

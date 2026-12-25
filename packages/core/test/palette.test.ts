@@ -94,6 +94,9 @@ describe('the flat grounds a list and its words stand on', () => {
   }
 });
 
+/** All that a window's words stand on: behind a device, what lies over one, a page or a pane, and a group on it. */
+const GROUNDS = ['ground', 'surface', 'page', 'group'];
+
 describe('the page and the viewer', () => {
   for (const [look, block, rules] of [
     ['light', side('kLight'), light],
@@ -107,7 +110,6 @@ describe('the page and the viewer', () => {
       expect(css(rules, 'good')).toBe(one(block, 'good'));
       expect(css(rules, 'warning')).toBe(one(block, 'watch'));
       expect(css(rules, 'critical')).toBe(one(block, 'bad'));
-      expect([1, 2, 3, 4].map((n) => css(rules, `b${n}`))).toEqual(many(block, 'blooms', 4));
     });
   }
 
@@ -126,8 +128,8 @@ describe('the page and the viewer', () => {
           expect(distance(state, colour), `${colour} beside ${state}`).toBeGreaterThanOrEqual(12);
     });
 
-    it(`reads a state's colour at 4.5:1 on a card's solid ground under Increase Contrast, ${look}`, () => {
-      // Increase Contrast fills a card with the surface, and brings a state's colour nearer the ink by kStrongMark
+    it(`reads a state's colour at 4.5:1 on each ground under Increase Contrast, ${look}`, () => {
+      // Increase Contrast brings a state's colour nearer the ink by kStrongMark
       expect(palette).toMatch(
         /MVSTATE\(MVGreen, good\)\nMVSTATE\(MVOrange, watch\)\nMVSTATE\(MVRed, bad\)/,
       );
@@ -145,34 +147,25 @@ describe('the page and the viewer', () => {
           })
           .join('')}`;
       for (const state of ['good', 'watch', 'bad'])
-        expect(
-          contrast(toward(one(block, state), one(block, 'ink')), one(block, 'surface')),
-          state,
-        ).toBeGreaterThanOrEqual(4.5);
+        for (const under of GROUNDS)
+          expect(
+            contrast(toward(one(block, state), one(block, 'ink')), one(block, under)),
+            `${state} on the ${under}`,
+          ).toBeGreaterThanOrEqual(4.5);
     });
 
-    it(`reads a state's colour, and quiet text, at 4.5:1 on solid grounds without Increase Contrast, ${look}`, () => {
-      // Reduce Transparency alone fills a card with the surface, and leaves every colour as it is
-      expect(palette).toContain('MVSolidGrounds() || MVStrongContrast() ? hex(side->surface, 1)');
-      for (const text of ['good', 'watch', 'bad', 'quiet', 'ink'])
-        for (const under of ['surface', 'ground'])
+    it(`reads each ink and each state's colour at 4.5:1 on each ground, ${look}`, () => {
+      for (const text of ['good', 'watch', 'bad', 'agent', 'accent', 'quiet', 'ink'])
+        for (const under of GROUNDS)
           expect(
             contrast(one(block, text), one(block, under)),
             `${text} on the ${under}`,
           ).toBeGreaterThanOrEqual(4.5);
     });
 
-    it(`stands text on a ground near neutral, its glows a tint and no more, ${look}`, () => {
-      for (const field of ['ground', 'surface'])
+    it(`stands text on grounds near neutral, ${look}`, () => {
+      for (const field of GROUNDS)
         expect(Math.hypot(...oklab(one(block, field)).slice(1)), field).toBeLessThan(0.02);
-      const blooms = [
-        ...block
-          .slice(block.indexOf('.blooms = '))
-          .matchAll(/\{[0-9.]+, [0-9.]+, [0-9.]+, ([0-9.]+), 0x/g),
-      ];
-      expect(blooms).toHaveLength(4);
-      for (const [bloom, strength] of blooms)
-        expect(Number(strength), bloom).toBeLessThanOrEqual(0.16);
     });
 
     it(`holds white words on the main button, ${look}`, () => {

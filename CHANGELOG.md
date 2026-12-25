@@ -32,6 +32,8 @@
 
 ### Changed
 
+- Every window stands on one flat colour, as a report's page does: the Inspector and the hub's pages on white or near black, and groups a little off it. Coloured glows stood behind them and took on the hue of the device's screen, so a colour that says failed read differently from corner to corner. The window no longer reads the picture for that hue.
+- Buttons and section bands have the system's shape and height, 24 points. They were capsules of 28.
 - The Network window starts on a title, one sentence and **Start**, in the middle of its room. What a capture sees and leaves out is under **What it captures**, and each other way to capture says in a line what it sees. It opened on a paragraph of five lines.
 - A capture with no request yet says so, and after ten seconds what it does not see. One that did not start says why where it was started, with **Try Again**, and one that ended has **Start Again** over its list. A search with no match names the words it looked for.
 - In the Inspector's Network pane **Start** is the main button until there are requests to open.

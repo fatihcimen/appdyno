@@ -346,7 +346,7 @@ static MVRow *searchRow(NSString *title, NSString *detail, NSString *symbol) {
   [_list selectKey:listed == NSNotFound ? _shown[@"id"] : _placeKey];
   // a place says its own name, large, at the head of its page
   [_bare setName:@"" about:nil];
-  [((MVRoomView *)_room).backdrop showPlace:listed == NSNotFound ? 0 : (NSInteger)listed + 1];
+  ((MVRoomView *)_room).backdrop.ground = MVGroundPage;
   [_help fillDevice:_lastDevice app:MVFrontApp()];
   if (place.view == _help) [_help fillOpen:open];
   [_clients fillDevice:_lastDevice];
@@ -372,7 +372,7 @@ static MVRow *searchRow(NSString *title, NSString *detail, NSString *symbol) {
   _placeKey = nil;
   ((MVRoomView *)_room).place = nil;
   _room.needsLayout = YES;
-  [((MVRoomView *)_room).backdrop showPlace:0];
+  ((MVRoomView *)_room).backdrop.ground = MVGroundStage;
   [_bare hideInspectorSwitch:NO];
   if (device && _inspectorWasOpen) ((MVRoomView *)_room).slot.item.collapsed = NO;
   // the device a page kept, back under its own bar

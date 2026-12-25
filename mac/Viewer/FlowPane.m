@@ -168,7 +168,7 @@ NSString *MVStepWords(NSArray *says) {
   NSStackView *card = MVPaneStack(@[_what, _kind, _does, _contrast], 3);
   // as wide as the column, whatever its words
   [card setHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
-  _clicks = [[MVSegments alloc] initWithNames:@[@"clickDoes:0", @"clickDoes:1", @"clickDoes:2"] titles:@[@"Touch", @"Copy", @"Assert"] small:YES];
+  _clicks = [[MVSegments alloc] initWithNames:@[@"clickDoes:0", @"clickDoes:1", @"clickDoes:2"] titles:@[@"Touch", @"Copy", @"Assert"]];
   _clicks.accessibilityLabel = MVWord(@"What a click on the device does");
   __weak MVFlowPane *weak = self;
   _clicks.onChoose = ^(NSInteger at) {

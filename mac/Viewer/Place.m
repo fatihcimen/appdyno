@@ -4,8 +4,8 @@
 #import "Window.h"
 #import "Words.h"
 
-static const double kPageWide = 660, kMargin = 28, kCardRound = 16, kCardInset = 14;
-static const double kCopiedSeconds = 1.5, kPlateHigh = 30, kPlateInset = 10;
+static const double kPageWide = 660, kMargin = 24, kCardRound = 10, kCardInset = 12;
+static const double kCopiedSeconds = 1.5, kPlateHigh = 24, kPlateInset = 8;
 static NSString *gFrontApp, *gFrontAppId;
 
 void MVNoteFrontApp(NSString *name, NSString *appId) {
@@ -161,14 +161,19 @@ MVAccentButton *MVPlacePrimary(NSString *title, NSString *name, id target, SEL a
   return buttonNamed(title, name, target, action);
 }
 
+@interface MVCardView : NSView
+@end
+
 @implementation MVCardView
 - (BOOL)wantsUpdateLayer {
   return YES;
 }
 
 - (void)updateLayer {
-  self.layer.backgroundColor = (_solid ? MVGroundColor() : MVCardFill()).CGColor;
+  self.layer.backgroundColor = MVGroupColor().CGColor;
   self.layer.borderColor = MVCardEdge().CGColor;
+  // its ground is near the page's: a person who asked for more contrast has its edge drawn
+  self.layer.borderWidth = MVStrongContrast() ? 1 : 0;
 }
 @end
 
@@ -197,7 +202,6 @@ NSView *MVCardInset(NSView *content, CGFloat tall, CGFloat wide) {
   card.wantsLayer = YES;
   card.layer.cornerRadius = kCardRound;
   card.layer.cornerCurve = kCACornerCurveContinuous;
-  card.layer.borderWidth = 1;
   return MVInsetIn(card, content, NSEdgeInsetsMake(tall, wide, tall, wide));
 }
 

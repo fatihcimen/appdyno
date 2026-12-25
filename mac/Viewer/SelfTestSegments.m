@@ -7,7 +7,7 @@
 
 /// The sections in a window of their own, `wide` points across, or across the window less 20 a side where none.
 static MVSegments *placed(NSWindow *window, NSArray<NSString *> *names, NSArray<NSString *> *titles, CGFloat wide) {
-  MVSegments *segments = [[MVSegments alloc] initWithNames:names titles:titles small:YES];
+  MVSegments *segments = [[MVSegments alloc] initWithNames:names titles:titles];
   segments.translatesAutoresizingMaskIntoConstraints = NO;
   [window.contentView addSubview:segments];
   [NSLayoutConstraint activateConstraints:@[
