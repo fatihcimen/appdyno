@@ -150,6 +150,11 @@ static void sweepHub(NSAppearanceName appearance, NSSize size) {
   [hub showClients:MVTestClients()];
   MVPump(0.05);
   look(window, @"hub: AI Clients, as they stand");
+  for (NSString *screen in @[@"going", @"open", @"failed"]) {
+    [hub showClients:MVTestSteps(screen)];
+    MVPump(0.05);
+    look(window, [@"hub: AI Clients, a test's screen " stringByAppendingString:screen]);
+  }
   for (NSString *kind in @[@"simulator", @"emulator"]) {
     [hub poke:@{@"ask": kind}];
     [hub show:@{@"choices": @{kind: catalog([kind isEqual:@"emulator"])}}];

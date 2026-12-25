@@ -23,6 +23,9 @@ const WRITE_MS = 10_000;
 
 const FOLDER = 'clients';
 
+/** The name a client's Test goes by. Its calls are no client's, and prove nothing of one. */
+export const CHECK_CLIENT = 'appdyno-check';
+
 const plain = (s: string) =>
   s
     .replace(/[\p{Cc}\p{Cf}]/gu, ' ')
@@ -36,7 +39,7 @@ const written = new Map<string, number>();
 /** Called on each tool call. It may not fail one: this is a note about the call, and never the call. */
 export function noteClientCall(said: { name: string; version?: string }, link: ClientLink) {
   const name = plain(said.name);
-  if (!name) return;
+  if (!name || name === CHECK_CLIENT) return;
   const file = fileOf(name, link);
   const now = Date.now();
   if (now - (written.get(file) ?? -WRITE_MS) < WRITE_MS) return;
@@ -50,7 +53,7 @@ export function noteClientCall(said: { name: string; version?: string }, link: C
   }
 }
 
-/** Every client that has called a tool here, for as long as nothing took its record away. */
+/** Every client that has called a tool here, for as long as nothing took its record away. An older server noted a Test too. */
 export function clientCalls(): ClientCall[] {
   const folder = join(stateDir(), FOLDER);
   let names: string[];
@@ -61,7 +64,8 @@ export function clientCalls(): ClientCall[] {
   }
   return names
     .filter((n) => n.endsWith('.json'))
-    .flatMap((n) => readState(join(folder, n), Call) ?? []);
+    .flatMap((n) => readState(join(folder, n), Call) ?? [])
+    .filter((c) => c.name !== CHECK_CLIENT);
 }
 
 /** A client taken out starts again: its old calls prove nothing of the entry it gets next. */

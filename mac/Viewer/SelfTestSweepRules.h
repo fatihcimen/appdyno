@@ -19,5 +19,7 @@ void MVSweepTurning(NSView *view, NSString *surface, NSMutableOrderedSet<NSStrin
 
 /// AI Clients as the parent lists them, a client of each state.
 NSDictionary *MVTestClients(void);
+/// A Test of the second of them, a line for each step, its screen's as named: `going`, `open` with a device to read, or `failed`.
+NSDictionary *MVTestSteps(NSString *screen);
 
 NS_ASSUME_NONNULL_END

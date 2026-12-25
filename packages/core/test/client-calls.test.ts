@@ -3,7 +3,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { must } from '../src/must.js';
-import { clientCalls, forgetClientCall, noteClientCall } from '../src/client-calls.js';
+import {
+  CHECK_CLIENT,
+  clientCalls,
+  forgetClientCall,
+  noteClientCall,
+} from '../src/client-calls.js';
+import { deviceStateFile, writeWhole } from '../src/state.js';
 
 let dir: string;
 
@@ -21,6 +27,17 @@ describe('what is kept of a client', () => {
     ) as object;
     expect(Object.keys(kept).sort()).toEqual(['last', 'link', 'name', 'version']);
     expect(clientCalls()).toMatchObject([{ name: 'Some Client', version: '1.2', link: 'stdio' }]);
+  });
+
+  it('is nothing of a Test, whose calls are no client’s, noted by an older server too', () => {
+    noteClientCall({ name: CHECK_CLIENT }, 'stdio');
+    expect(clientCalls()).toEqual([]);
+    const last = new Date().toISOString();
+    writeWhole(
+      deviceStateFile('clients', `stdio-${CHECK_CLIENT}`),
+      JSON.stringify({ name: CHECK_CLIENT, link: 'stdio', last }),
+    );
+    expect(clientCalls()).toEqual([]);
   });
 
   it('keeps one name that came both ways as two', () => {

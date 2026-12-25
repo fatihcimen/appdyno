@@ -8,7 +8,7 @@ import {
   type Implementation,
   type ServerContext,
 } from '@modelcontextprotocol/server';
-import { noteClientCall, notePromptTried, type Approval } from '@appdyno/core';
+import { CHECK_CLIENT, noteClientCall, notePromptTried, type Approval } from '@appdyno/core';
 import { instructionsFor, SERVER_INFO } from './brand.js';
 import { servePrompts, type Prompts } from './prompts.js';
 import { ASK_MS, inRound, verifyRound } from './rounds.js';
@@ -143,7 +143,7 @@ export function createServer(
         // what earns a client its word in the hub: a call that got here, whatever came of it
         if (client) noteClientCall(client, http ? 'http' : 'stdio');
         // and a call past the list is a prompt tried, as the hub's welcome ticks it
-        if (name !== 'list_devices') notePromptTried();
+        if (name !== 'list_devices' && client?.name !== CHECK_CLIENT) notePromptTried();
         const started = Date.now();
         const said = (outcome: string, more?: object) =>
           log({ tool: name, ms: Date.now() - started, outcome, ...more });

@@ -17,18 +17,16 @@ import {
   changes,
   clientRows,
   CLIENTS,
-  DOCK_PATH,
-  entryCommand,
   fileOf,
   outcomeFor,
   type Stdio,
 } from '@appdyno/cli';
 import { Adb, ownSwitches, PLATFORM_TOOLS } from '@appdyno/driver-android';
 import { keptTeam, xcodeTeams, type XcodeTeam } from '@appdyno/driver-apple';
-import { probeCommand, probeHttp, type Probe } from '@appdyno/mcp';
 import type { Policy } from '@appdyno/ops';
 import { runKeys } from '@appdyno/perf';
 import { runPageOf, type HubServices } from '@appdyno/hub';
+import { TRIED, tryBrowser, tryEntry, type Tried } from './hub-client-test.js';
 import { guideFor, listedPhones, runnerChecks } from './hub-connect.js';
 import { HubHttp, httpToken, renewHttpToken } from './hub-http.js';
 import { HubRuns } from './hub-run.js';
@@ -52,74 +50,6 @@ export const doctorSaid = (c: Check): Check => {
     NEED_FIXES.get(c.fix) ?? c.fix.replace(ADB_COMMAND, 'Get adb in Connect a Phone, or ');
   return fix === c.fix ? c : { ...c, fix };
 };
-
-/** The end of what a server said, which is where the reason is: all of it is for the client's own log. */
-const TAIL_SHOWN = 300;
-
-/** Each in English, as the hub's table has it, with what to do next: `words.test.ts` holds them to that table. */
-export const TRIED = {
-  notPutBack: ['Not undone: its settings file cannot be edited.', ''],
-  listed: ['It started, and lists %@ tools.', 'Restart it, then ask it to list the devices.'],
-  connected: ['It started, and lists %@ tools.', ''],
-  missing: ['It could not find %@.', 'It looked in %@.'],
-  noFile: [
-    'It could not find %@.',
-    'No file is at that path: Update writes the one this copy runs.',
-  ],
-  byName: [
-    'Its entry runs %@ by name, and an app opened from the Dock cannot find it.',
-    'Update writes its full path, then restart the client.',
-  ],
-  registry: [
-    "npm's registry has no appdyno.",
-    'npm config get registry names the registry npm asks, and the public one is https://registry.npmjs.org/. Or use the Mac app. Then add this client again.',
-  ],
-  slow: [
-    'It gave no answer in 60 s.',
-    "A first run downloads what it needs. Try again, then read the client's log and run Doctor in Help.",
-  ],
-  ended: ['It stopped before it answered.', 'Read what it said here, and run Doctor in Help.'],
-  noServer: ['The server is not running.', 'Start it below, then test again.'],
-  serves: [
-    'The server answers on this Mac, and lists %@ tools.',
-    'Now run a tunnel to it, and give the client the address.',
-  ],
-  held: [
-    'Another client holds the server.',
-    "It is free 10 minutes after that client's last call, or when the server stops.",
-  ],
-} as const;
-
-/** `fix`: Update, which writes the command whole, is what makes it work. */
-type Tried = { ok: boolean; said: string; next: string; tail?: string; fix?: boolean };
-
-/** What a try found, in a person's words. */
-function triedWords(
-  probe: Probe,
-  o: { command?: string; connected: boolean; path?: string | undefined },
-): Tried {
-  if (probe.ok) {
-    const [said, next] = o.command ? TRIED[o.connected ? 'connected' : 'listed'] : TRIED.serves;
-    return { ok: true, said: said.replace('%@', String(probe.tools)), next };
-  }
-  if (probe.why === 'missing') {
-    // a command by name was looked for along the PATH, which is said; one by its path was not there
-    const [said, next] = TRIED[o.command?.includes('/') ? 'noFile' : 'missing'];
-    const looked = (o.path ?? '').split(':').filter(Boolean).join(', ');
-    return {
-      ok: false,
-      said: said.replace('%@', o.command ?? ''),
-      next: next.replace('%@', looked),
-    };
-  }
-  if (probe.why === 'ended' && /\b(E404|404)\b/.test(probe.tail ?? '')) {
-    const [said, next] = TRIED.registry;
-    return { ok: false, said, next };
-  }
-  const [said, next] = TRIED[probe.why];
-  const tail = probe.tail?.slice(-TAIL_SHOWN);
-  return { ok: false, said, next, ...(tail && { tail }) };
-}
 
 export type ServicesOptions = {
   /** Given, as `install` is: nothing but the caller can point this at a real home. */
@@ -159,6 +89,7 @@ type Undo = { back?: Record<string, unknown> };
 /** Where the clients' files are, and what a client runs. */
 type Where = Pick<ServicesOptions, 'home' | 'env' | 'server'>;
 
+const serialOf = (given: unknown) => (typeof given === 'string' ? given : undefined);
 const clientNamed = (m: Message) => CLIENTS.find((c) => c.name === m.client);
 
 /** A person's word on a client, read fresh: a client may have written its file since the preview. */
@@ -166,44 +97,6 @@ function planned(where: Where, m: Message, asked: Parameters<typeof outcomeFor>[
   const client = clientNamed(m);
   const file = client && fileOf(client, where);
   return client && file ? outcomeFor(client, file, { ...where, ...asked }) : undefined;
-}
-
-async function tryClient(
-  o: ServicesOptions,
-  where: Where,
-  http: HubHttp,
-  m: Message,
-): Promise<Tried> {
-  const name = String(m.client);
-  if (BROWSER_CLIENTS.some((c) => c.name === name)) {
-    if (!http.address) {
-      const [said, next] = TRIED.noServer;
-      return { ok: false, said, next };
-    }
-    return triedWords(await probeHttp(http.address, httpToken()), { connected: false });
-  }
-  const client = clientNamed(m);
-  const entry = entryCommand(planned(where, m, {})?.had);
-  if (!client || !entry) {
-    const [said, next] = TRIED.missing;
-    return { ok: false, said: said.replace('%@', name), next };
-  }
-  const env = {
-    ...(o.env as Record<string, string>),
-    ...(client.dock && { PATH: DOCK_PATH }),
-    ...entry.env,
-  };
-  // the Dock's PATH holds no command of a person's: said as that, with what fixes it, and not tried
-  if (client.dock && !entry.command.includes('/') && !entry.env?.PATH) {
-    const [said, next] = TRIED.byName;
-    return { ok: false, said: said.replace('%@', entry.command), next, fix: true };
-  }
-  const row = clientRows(where).find((r) => r.name === name);
-  return triedWords(await probeCommand({ ...entry, env, cwd: o.home }), {
-    command: entry.command,
-    connected: row?.state === 'connected',
-    path: env.PATH,
-  });
 }
 
 /** The phone in a person's hand, and how far along they are, as the Connect place shows it. */
@@ -376,8 +269,21 @@ export function hubServices(o: ServicesOptions): HubServices {
       undos.delete(String(m.client));
       say({ ...status(), done: { client: m.client, did: 'undone' } });
     },
-    test: async (m, say) =>
-      say({ tested: { client: m.client, ...(await tryClient(o, where, http, m)) } }),
+    test: async (m, say) => {
+      const tell = (now: Tried) => {
+        say({ tested: { client: m.client, ...now } });
+      };
+      const name = String(m.client);
+      const rows = clientRows(where);
+      const client = clientNamed(m);
+      if (client) {
+        // `read`: the device a person asked to have read; `near`: the one last chosen
+        const which = { read: serialOf(m.read), near: serialOf(m.near) };
+        const had = planned(where, m, {})?.had;
+        tell(await tryEntry(client, had, { ...o, rows, ...which }, tell));
+      } else if (BROWSER_CLIENTS.some((c) => c.name === name))
+        tell(await tryBrowser(name, rows, { address: http.address, token: httpToken }));
+    },
     start: async (_, say) => {
       await http
         .start()

@@ -1,5 +1,7 @@
-// A command an entry could run, for what a client would find. As a stdio server it answers `initialize` and `tools/list`;
-// with `http` it stands in for `appdyno mcp --http`: it says its address, says a taken port is taken, and ends with stdin.
+// A command an entry could run, for what a client would find. As a stdio server it answers `initialize` and `tools/list`.
+// With `FAKE_DEVICES`, a list as `list_devices` gives it, it has that tool and `read_screen` too, which `FAKE_SCREEN` makes
+// refuse or never answer; each call is a line of the file `FAKE_CALLS` names. With `http` it stands in for
+// `appdyno mcp --http`: it says its address, says a taken port is taken, and ends with stdin.
 import { createInterface } from 'node:readline';
 
 const [mode] = process.argv.slice(2);
@@ -23,12 +25,32 @@ if (mode === 'http') {
    */
   const answer = (id, result) =>
     process.stdout.write(`${JSON.stringify({ jsonrpc: '2.0', id, result })}\n`);
+  /** @type {unknown} */
+  const devices = process.env.FAKE_DEVICES && JSON.parse(process.env.FAKE_DEVICES);
+  const names = ['one', ...(devices ? ['list_devices', 'read_screen'] : [])];
+  /**
+   * @param {string} name
+   * @param {unknown} args
+   */
+  const called = async (name, args) => {
+    if (process.env.FAKE_CALLS)
+      (await import('node:fs')).appendFileSync(
+        process.env.FAKE_CALLS,
+        `${name} ${JSON.stringify(args ?? {})}\n`,
+      );
+    if (name === 'list_devices')
+      return { content: [{ type: 'text', text: 'devices' }], structuredContent: { devices } };
+    if (process.env.FAKE_SCREEN === 'slow') return undefined;
+    return process.env.FAKE_SCREEN === 'refused'
+      ? { isError: true, content: [{ type: 'text', text: 'DEVICE_CLAIMED: another has it' }] }
+      : { content: [{ type: 'text', text: 'a screen' }] };
+  };
   for await (const line of createInterface({ input: process.stdin })) {
     // what the client under test sends: `params` as `initialize` has it
     /** @type {unknown} */
     const message = JSON.parse(line);
     const { id, method, params } =
-      /** @type {{ id: unknown; method: unknown; params: { protocolVersion: unknown } }} */ (
+      /** @type {{ id: unknown; method: unknown; params: { protocolVersion: unknown; name: string; arguments: unknown } }} */ (
         message
       );
     if (method === 'initialize')
@@ -38,6 +60,10 @@ if (mode === 'http') {
         serverInfo: { name: 'fake', version: '1' },
       });
     if (method === 'tools/list')
-      answer(id, { tools: [{ name: 'one', inputSchema: { type: 'object' } }] });
+      answer(id, { tools: names.map((name) => ({ name, inputSchema: { type: 'object' } })) });
+    if (method === 'tools/call') {
+      const result = await called(params.name, params.arguments);
+      if (result) answer(id, result);
+    }
   }
 }

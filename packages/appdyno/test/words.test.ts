@@ -40,7 +40,8 @@ import {
   everyWayFound,
   SAVED_WHERE,
 } from '@appdyno/hub';
-import { doctorSaid, TRIED } from '../src/hub-services.js';
+import { TRIED } from '../src/hub-client-test.js';
+import { doctorSaid } from '../src/hub-services.js';
 import { KEPT_IN_ENGLISH, REPLACED_IN_TURKISH } from './turkish-terms.js';
 
 const viewer = join(import.meta.dirname, '../../../mac/Viewer');
