@@ -14,8 +14,8 @@ import { cleanHeaders, harOf } from './network-har.js';
 import type { HarFile } from './network-har-file.js';
 import { hostOnly, hostsUnread, unreadLine } from './network-kept.js';
 import { bodyLines, timingLine } from './network-whole.js';
-import { operations } from './network-graphql.js';
-import { compactList } from './network-list.js';
+import { graphqlParts, heardOperations, operations } from './network-graphql.js';
+import { compactList, endpointKey } from './network-list.js';
 import { messageLines, streamPart, streams, windowMessages } from './network-messages.js';
 import { heldData, heldLines } from './network-hold.js';
 import { ruleHits, unreadRules } from './network-rules.js';
@@ -97,26 +97,39 @@ export function fits(e: NetworkEntry, { after, contains, method, status, ids, am
 /** A request that went wrong as a person's list marks it: it failed on its way or the server refused it, and no rule made it. */
 export const wentWrong = (e: NetworkEntry) => !e.how && (!!e.error || (e.status ?? 0) >= 400);
 
-/** A request's host as a window heads it, with a port its address names. */
-const hostOf = (e: NetworkEntry) =>
-  e.url && URL.canParse(e.url) ? new URL(e.url).host : undefined;
-
 /**
  * What a person's window is told of the whole capture beside the latest it lists: how many requests ended, how many
- * went wrong, each host's of both, and the latest that went wrong, for its list of them.
+ * went wrong, each host's of both, each endpoint's with how long its calls took on average and at most, and the latest
+ * that went wrong, for its list of them. `named` is the GraphQL operation a request is known to ask for.
  */
-export function windowCounts(ended: NetworkEntry[]) {
+export function windowCounts(
+  ended: NetworkEntry[],
+  named: (e: NetworkEntry) => string | undefined = () => undefined,
+) {
   const hosts: Record<string, [number, number]> = {};
+  const all = new Map<string, { n: number; wrong: number; ms: number[] }>();
   for (const e of ended) {
-    const host = hostOf(e);
-    if (!host) continue;
-    const n = (hosts[host] ??= [0, 0]);
-    n[0]++;
-    if (wentWrong(e)) n[1]++;
+    const key = endpointKey(e, named(e));
+    if (!key) continue;
+    const wrong = wentWrong(e) ? 1 : 0;
+    const host = key.slice(key.indexOf(' ') + 1, key.indexOf('/'));
+    const h = (hosts[host] ??= [0, 0]);
+    h[0]++;
+    h[1] += wrong;
+    const one = all.get(key) ?? { n: 0, wrong: 0, ms: [] };
+    all.set(key, one);
+    one.n++;
+    one.wrong += wrong;
+    if (e.ms !== undefined) one.ms.push(e.ms);
+  }
+  const endpoints: Record<string, [number, number, number, number]> = {};
+  for (const [key, { n, wrong, ms }] of all) {
+    const mean = ms.reduce((a, b) => a + b, 0) / (ms.length || 1);
+    endpoints[key] = [n, wrong, Math.round(mean), ms.reduce((a, b) => Math.max(a, b), 0)];
   }
   const wrong = ended.filter(wentWrong);
   return {
-    counts: { total: ended.length, failed: wrong.length, hosts },
+    counts: { total: ended.length, failed: wrong.length, hosts, endpoints },
     failing: wrong.slice(-MAX_LISTED),
   };
 }
@@ -348,7 +361,10 @@ export function networkAnswers(ctx: ServerContext) {
     // a person's window counts the whole of what it lists the latest of, and is told a log not read apart from a list
     // of none: no agent's answer grows by either
     const window = callClient() === WINDOW;
-    const whole = window ? windowCounts(held) : undefined;
+    const heard = s && c ? heardOperations(s.device.serial, c.since) : undefined;
+    const whole = window
+      ? windowCounts(held, (e) => graphqlParts(heard?.(e)).operation)
+      : undefined;
     const holds = heldLines(under);
     // none found is no proof of none: where it looked, and the hosts whose requests no list has
     const { contains, after } = asked;

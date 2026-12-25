@@ -1,6 +1,6 @@
 import type { NetworkEntry } from '@appdyno/core';
 import { describe, expect, it } from 'vitest';
-import { compactList } from '../src/network-list.js';
+import { compactList, endpointKey } from '../src/network-list.js';
 
 const get = (id: number, url: string, more: Partial<NetworkEntry> = {}): NetworkEntry => ({
   id,
@@ -106,5 +106,34 @@ describe('a list of requests as few lines as tell them apart', () => {
       ':',
       '  23 GET not a link 200 123 ms 10 B',
     ]);
+  });
+});
+
+describe('the endpoint a person’s window groups requests by', () => {
+  const key = (url: string, method?: string) => endpointKey({ url, ...(method && { method }) });
+
+  it('is its method, its host and its path, each part that names one thing the same for all', () => {
+    expect(key('https://a.test/v2/orders/81')).toBe('GET a.test/v2/orders/{id}');
+    expect(key('https://a.test/v2/orders/82/items/7', 'DELETE')).toBe(
+      'DELETE a.test/v2/orders/{id}/items/{id}',
+    );
+    expect(key('https://a.test/u/0b1f2c3d-1111-2222-3333-444455556666')).toBe('GET a.test/u/{id}');
+    expect(key('https://a.test:8443/')).toBe('GET a.test:8443/');
+  });
+
+  it('has nothing of its query, whose names and values differ from call to call', () => {
+    expect(key('https://a.test/feed?page=2&cursor=x')).toBe(key('https://a.test/feed'));
+  });
+
+  it('is one for each GraphQL operation at an address', () => {
+    const e = { method: 'POST', url: 'https://a.test/graphql' };
+    expect(endpointKey(e, 'GetCart')).toBe('POST a.test/graphql · GetCart');
+    expect(endpointKey(e)).toBe('POST a.test/graphql');
+  });
+
+  it('is none of a request that went to no address', () => {
+    expect(endpointKey({ host: 'a.test' })).toBeUndefined();
+    expect(key('not an address')).toBeUndefined();
+    expect(key('data:image/png;base64,AA==')).toBeUndefined();
   });
 });

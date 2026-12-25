@@ -5,11 +5,11 @@ import { jsonOf, type RunResult } from '@appdyno/flows';
 import { z } from 'zod';
 import type { ServerContext } from '../context.js';
 import { networkAnswers } from '../network-answer.js';
-import { isObject, ONE, shapePaths } from '../network-body.js';
+import { isObject, shapePaths } from '../network-body.js';
 import { captures, readCapture } from '../network-capture.js';
 import { requestsFrom } from '../network-check.js';
 import { captureDetail } from '../network-detail.js';
-import { placeOf } from '../network-list.js';
+import { pathPattern, placeOf } from '../network-list.js';
 import type { Policy } from '../policy.js';
 import type { Session } from '../session.js';
 import { ToolError } from '../tool.js';
@@ -49,11 +49,7 @@ const SHAPE =
 export const endpointOf = (e: NetworkEntry) => {
   const { host, path } = placeOf(e.url ?? '');
   const [parts = '', ...names] = path.split('?');
-  const general = parts
-    .split('/')
-    .map((p) => (ONE.test(p) ? '{id}' : p))
-    .join('/');
-  return `${e.method ?? 'GET'} ${host}${[general, ...names].join('?')}`;
+  return `${e.method ?? 'GET'} ${host}${[pathPattern(parts), ...names].join('?')}`;
 };
 
 /**

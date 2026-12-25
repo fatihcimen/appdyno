@@ -105,11 +105,12 @@ export { HAR_DIR } from './network-save.js';
 export { ruleFromRequest } from './network-from.js';
 export { cleanHeaders, CUT_SHORT, harEntries } from './network-har.js';
 export { openHar, type HarFile } from './network-har-file.js';
-export { GRAPHQL_ERRORS, heardOperations } from './network-graphql.js';
+export { graphqlParts, heardOperations } from './network-graphql.js';
 export { harFind, type HeldIn } from './network-har-find.js';
 export { captureDetail } from './network-detail.js';
 export { captureFind } from './network-live-find.js';
 export { shapeOf } from './network-body.js';
+export { endpointKey } from './network-list.js';
 export { whatDiffers } from './network-diff.js';
 export { answerWatches } from './watch.js';
 export {

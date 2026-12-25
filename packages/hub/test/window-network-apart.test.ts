@@ -58,6 +58,21 @@ describe('what tells requests of one method and path apart in a list', () => {
   });
 });
 
+describe('the endpoint a listed request is grouped by', () => {
+  it('is one for two things of a kind, and none of a request that went to no address', () => {
+    const said = toldApart([
+      get('https://a.test/orders/81?expand=items'),
+      get('https://a.test/orders/82'),
+      { host: 'a.test' },
+    ]);
+    expect(said.map((e) => e.endpoint)).toEqual([
+      'GET a.test/orders/{id}',
+      'GET a.test/orders/{id}',
+      undefined,
+    ]);
+  });
+});
+
 describe('the requests of a HAR file as the Network pane lists them', () => {
   let state: string;
   beforeEach(() => {
@@ -98,6 +113,12 @@ describe('the requests of a HAR file as the Network pane lists them', () => {
     ]);
     expect(said('graphqlErrors')).toEqual([[15, true]]);
     expect(entries[15]).toMatchObject({ status: 200 });
+    // each says the endpoint it is grouped by: a GraphQL one's has its operation
+    expect(entries.map((e) => e.endpoint).filter((k) => String(k).includes('·'))).toEqual([
+      'POST api.shop.test/graphql · GetCart',
+      'POST api.shop.test/graphql · GetProfile',
+      'POST api.shop.test/graphql · GetCart',
+    ]);
     // a type is of what came back: none of an answer that held nothing, or never came
     expect(said('mime').map(([id]) => id)).toEqual([0, 2, 3, 4, 5, 6, 7, 8, 9, 11, 13, 14, 15]);
     expect(entries[13]).toMatchObject({ mime: 'text/plain' });

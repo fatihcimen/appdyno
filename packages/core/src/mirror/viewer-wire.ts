@@ -305,7 +305,10 @@ export type ViewerOrder = Staged &
         /** Who started the capture and who set its speed, where not a window: a client by its name, a flow by its file. */
         by?: string;
         throttleBy?: string;
-        /** The whole capture counted past the latest `entries` holds: `total`, `failed`, and each host's as both. */
+        /**
+         * The whole capture counted past the latest `entries` holds: `total`, `failed`, each host's as both, and each
+         * endpoint's as both with its calls' time in ms, on average and at most.
+         */
         counts?: unknown;
         /** What a person's search or the scope of what failed found of the whole, and how many match where known. */
         found?: unknown[];

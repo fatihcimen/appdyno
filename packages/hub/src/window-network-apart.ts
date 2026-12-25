@@ -1,5 +1,5 @@
 import type { NetworkEntry } from '@appdyno/core';
-import { GRAPHQL_ERRORS, heardOperations } from '@appdyno/ops';
+import { endpointKey, graphqlParts, heardOperations } from '@appdyno/ops';
 
 /** What a row of the list says of its request beside its path, for a person to know it without opening it. */
 export type Apart = {
@@ -8,6 +8,8 @@ export type Apart = {
   /** The GraphQL operation it names; and that its answer holds errors, which its status does not say. */
   operation?: string;
   graphqlErrors?: true;
+  /** What the window groups it by with others: its method, host and path, each id in it the same, and its operation. */
+  endpoint?: string;
 };
 
 /** A value past this is an id or a cursor, which tells a person nothing at a glance, and a row says two at most. */
@@ -23,14 +25,6 @@ function placeOf(e: NetworkEntry) {
   } catch {
     return undefined;
   }
-}
-
-/** A request's operation and its answer's errors, from what the op's list says of both in one text. */
-function graphqlOf(said: string | undefined): Apart {
-  if (!said) return {};
-  const errors = said.endsWith(GRAPHQL_ERRORS);
-  const operation = errors ? said.slice(0, -GRAPHQL_ERRORS.length).replace(/, $/, '') : said;
-  return { ...(operation && { operation }), ...(errors && { graphqlErrors: true }) };
 }
 
 /**
@@ -60,7 +54,15 @@ export function toldApart<E extends NetworkEntry>(
       return value && value.length <= MAX_VALUE && !value.includes('•') ? [`${name}=${value}`] : [];
     });
     const apart = pairs.slice(0, MAX_PAIRS).join(' ');
-    return { ...e, ...(apart && { apart }), ...graphqlOf(named(e)) };
+    const { operation, errors } = graphqlParts(named(e));
+    const endpoint = endpointKey(e, operation);
+    return {
+      ...e,
+      ...(apart && { apart }),
+      ...(operation && { operation }),
+      ...(errors && { graphqlErrors: true }),
+      ...(endpoint && { endpoint }),
+    };
   });
 }
 
