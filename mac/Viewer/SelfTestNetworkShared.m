@@ -2,6 +2,7 @@
 // person looks for, past the latest requests the list holds, by the op; the question a stop asks before it ends what
 // another set; and the list by time.
 #import "Inspector.h"
+#import "NetworkPane.h"
 #import "Place.h"
 #import "SelfTest.h"
 #import "Toast.h"
@@ -120,13 +121,10 @@ static void checkMakers(MVWindow *window, MVNetworkPane *pane) {
   NSDictionary *told = capture(@[], @{@"by": @"Acme Agent", @"throttle": @"3g", @"throttleBy": @"Acme Agent", @"rules": rules});
   [pane show:told];
   NSArray<NSString *> *says = pane.rules.says;
-  NSTextField *state = [pane valueForKey:@"_state"];
-  NSView *tortoise = [pane valueForKey:@"_tortoise"];
+  NSView *go = [pane valueForKey:@"_go"], *speed = [pane valueForKey:@"_throttle"];
   MVCheck(@"makers: a rule says who made it under its sentence, a client's and a command line's, and nothing for the window's own", says.count == 3 && [says[0] hasSuffix:@"took 2 requests · by Acme Agent"] && [says[1] hasSuffix:@"took 0 requests"] && [says[2] hasSuffix:@"Off · took 1 request · by cli"], [says componentsJoinedByString:@" | "]);
-  MVCheck(@"makers: the capture's row and the mark of a slowed network say who started it and who slowed it", [state.toolTip isEqual:@"Started by Acme Agent"] && [tortoise.toolTip isEqual:@"Slowed by Acme Agent"], [NSString stringWithFormat:@"%@ | %@", state.toolTip, tortoise.toolTip]);
-  MVSegments *sections = [pane valueForKey:@"_sections"];
-  sections.chosen = 1;
-  sections.onChoose(1);
+  MVCheck(@"makers: Stop and the speed of a slowed network say who started it and who slowed it", [go.toolTip hasSuffix:@"\nStarted by Acme Agent"] && [speed.toolTip isEqual:@"Slowed by Acme Agent"], [NSString stringWithFormat:@"%@ | %@", go.toolTip, speed.toolTip]);
+  [pane sectionChosen:1];
   looks(window, @"makers");
   MVTestTurkish(YES);
   [pane show:told];
@@ -141,12 +139,11 @@ static void checkMakers(MVWindow *window, MVNetworkPane *pane) {
       if ([part isKindOfClass:NSStackView.class])
         for (NSTextField *line in ((NSStackView *)part).arrangedSubviews)
           if ([line.stringValue containsString:@"·"] && [line.cell cellSizeForBounds:NSMakeRect(0, 0, 10000, 100)].width > NSWidth(line.frame) + 1) [cut addObject:line.stringValue];
-  sections.chosen = 0;
-  sections.onChoose(0);
-  MVCheck(@"makers: and in Turkish, whole", [turkish[0] hasSuffix:@"2 istek aldı · Acme Agent tarafından"] && [turkish[2] hasSuffix:@"Kapalı · 1 istek aldı · cli tarafından"] && [state.toolTip isEqual:@"Acme Agent başlattı"] && !cut.count, [[turkish arrayByAddingObjectsFromArray:cut] componentsJoinedByString:@" | "]);
+  [pane sectionChosen:0];
+  MVCheck(@"makers: and in Turkish, whole", [turkish[0] hasSuffix:@"2 istek aldı · Acme Agent tarafından"] && [turkish[2] hasSuffix:@"Kapalı · 1 istek aldı · cli tarafından"] && [go.toolTip hasSuffix:@"\nAcme Agent başlattı"] && !cut.count, [[turkish arrayByAddingObjectsFromArray:cut] componentsJoinedByString:@" | "]);
   MVTestTurkish(NO);
   [pane show:capture(@[], @{})];
-  MVCheck(@"makers: a capture this window started and slowed says nothing of it", !state.toolTip && [tortoise.toolTip isEqual:MVWord(@"The app's network is slowed")], state.toolTip);
+  MVCheck(@"makers: a capture this window started and slowed says nothing of it", ![go.toolTip containsString:@"Started by"] && [speed.toolTip isEqual:MVWord(@"Network speed")], [NSString stringWithFormat:@"%@ | %@", go.toolTip, speed.toolTip]);
 }
 
 /// What failed and what a person looks for: counted over the whole capture, and asked of the op past the latest.

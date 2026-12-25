@@ -6,11 +6,17 @@
 #import "Window.h"
 
 static const double kBarHigh = 24, kBarSide = 8, kBarGap = 5, kArrows = 9;
+/// A control of the toolbar: its words, which follow the system's and not the pane's text size, and its mark.
+static const double kToolWords = 13, kToolMark = 14;
 /// A chip of the scope bar at the pane's own text size.
 static const double kChipHigh = 22, kChipMark = 10;
 
-static NSFont *barFont(NSFontWeight weight) {
-  return [NSFont monospacedDigitSystemFontOfSize:12 weight:weight];
+static NSFont *toolFont(void) {
+  return [NSFont monospacedDigitSystemFontOfSize:kToolWords weight:NSFontWeightRegular];
+}
+
+static CGFloat wideOf(NSString *words, NSFont *font) {
+  return words.length ? ceil([words sizeWithAttributes:@{NSFontAttributeName: font}].width) : 0;
 }
 
 /// The ground of a control in a bar that is on or pressed.
@@ -67,15 +73,42 @@ static void drawBarMark(NSView *view, NSImage *mark, CGFloat left) {
   self.needsDisplay = YES;
 }
 
+- (void)setSymbol:(NSString *)symbol {
+  _symbol = [symbol copy];
+  self.needsDisplay = YES;
+}
+
+- (void)setHue:(NSColor *)hue {
+  _hue = hue;
+  self.needsDisplay = YES;
+}
+
+- (void)setBrief:(BOOL)brief {
+  if (brief == _brief) return;
+  _brief = brief;
+  [self invalidateIntrinsicContentSize];
+  self.needsDisplay = YES;
+}
+
+- (NSString *)shownWords {
+  return _brief ? @"" : self.titleOfSelectedItem ?
+                                                 : @"";
+}
+
+- (nullable NSImage *)mark {
+  return _symbol ? MVSymbol(_symbol, _hue ?: MVInkColor(), kToolMark, NSFontWeightMedium) : nil;
+}
+
 - (NSSize)intrinsicContentSize {
-  CGFloat wide = 0;
-  for (NSString *title in self.itemTitles) wide = MAX(wide, [title sizeWithAttributes:@{NSFontAttributeName: barFont(NSFontWeightRegular)}].width);
-  return NSMakeSize(ceil(wide) + 2 * kBarSide + kBarGap + kArrows, kBarHigh);
+  CGFloat words = wideOf(self.shownWords, toolFont());
+  return NSMakeSize(2 * kBarSide + ceil(self.mark.size.width) + kBarGap + (words > 0 ? words + kBarGap : 0) + kArrows, kBarHigh);
 }
 
 - (void)drawRect:(NSRect)dirty {
   drawInBar(self, kBarHigh, self.isHighlighted ? 0.1 : 0, ^{
-    drawBarWords(self, self.titleOfSelectedItem ?: @"", barFont(NSFontWeightRegular), MVInkColor(), kBarSide);
+    NSImage *mark = self.mark;
+    if (mark) drawBarMark(self, mark, kBarSide);
+    drawBarWords(self, self.shownWords, toolFont(), self.hue ?: MVInkColor(), kBarSide + ceil(mark.size.width) + kBarGap);
     NSImage *arrows = MVSymbol(@"chevron.up.chevron.down", MVQuietColor(), 9, NSFontWeightSemibold);
     drawBarMark(self, arrows, NSMaxX(self.bounds) - kBarSide - arrows.size.width);
   });
@@ -93,10 +126,6 @@ static void drawBarMark(NSView *view, NSImage *mark, CGFloat left) {
 
 static NSFont *chipFont(void) {
   return MVPaneDigits(12, NSFontWeightMedium);
-}
-
-static CGFloat wideOf(NSString *words, NSFont *font) {
-  return words.length ? ceil([words sizeWithAttributes:@{NSFontAttributeName: font}].width) : 0;
 }
 
 @implementation MVScopeChip
@@ -163,17 +192,43 @@ static CGFloat wideOf(NSString *words, NSFont *font) {
 }
 
 - (nullable NSImage *)drawnIn:(NSColor *)ink {
-  return _symbol ? MVSymbol(_symbol, ink, (self.title.length ? kChipMark : 12) * MVPaneTextScale(), NSFontWeightSemibold) : nil;
+  return _symbol ? MVSymbol(_symbol, ink, self.markSize, NSFontWeightSemibold) : nil;
 }
 
 - (NSSize)intrinsicContentSize {
-  CGFloat scale = MVPaneTextScale(), wide = 2 * kBarSide;
-  NSFont *font = chipFont();
+  CGFloat wide = 2 * kBarSide, high = self.high;
+  NSFont *font = self.font;
   NSImage *mark = [self drawnIn:MVInkColor()];
-  if (!self.title.length) return NSMakeSize(MAX(24 * scale, ceil(mark.size.width) + kBarSide), kChipHigh * scale);
-  for (NSNumber *part in @[@(mark.size.width), @(wideOf(self.title, font)), @(wideOf(_count, font)), @(wideOf(_does, font)), @([self tail].size.width)])
+  if (!self.words.length && !_count.length) return NSMakeSize(MAX(round(high * 24 / kChipHigh), ceil(mark.size.width) + kBarSide), high);
+  for (NSNumber *part in @[@(mark.size.width), @(wideOf(self.words, font)), @(wideOf(_count, font)), @(wideOf(_does, font)), @([self tail].size.width)])
     if (part.doubleValue > 0) wide += ceil(part.doubleValue) + kBarGap;
-  return NSMakeSize(wide - kBarGap, kChipHigh * scale);
+  return NSMakeSize(wide - kBarGap, high);
+}
+
+- (NSString *)words {
+  return self.title;
+}
+
+- (NSFont *)font {
+  return chipFont();
+}
+
+- (CGFloat)high {
+  return kChipHigh * MVPaneTextScale();
+}
+
+- (CGFloat)markSize {
+  return (self.title.length ? kChipMark : 12) * MVPaneTextScale();
+}
+
+/// On, its words stand in the main ink over its ground, where a hue would not read, and its mark keeps the hue.
+- (NSColor *)wordsInk {
+  return self.state == NSControlStateValueOn ? MVInkColor() : _hue ?
+                                                                   : MVQuietColor();
+}
+
+- (NSColor *)countInk {
+  return self.wordsInk;
 }
 
 /// What stands after its words: nothing, but in one that opens a menu.
@@ -183,10 +238,8 @@ static CGFloat wideOf(NSString *words, NSFont *font) {
 
 - (void)drawRect:(NSRect)dirty {
   BOOL on = self.state == NSControlStateValueOn;
-  CGFloat high = kChipHigh * MVPaneTextScale();
-  // on, its words stand in the main ink over its ground, where a hue would not read, and its mark keeps the hue
-  NSColor *ink = on ? MVInkColor() : _hue ?
-                                          : MVQuietColor();
+  CGFloat high = self.high;
+  NSColor *ink = self.wordsInk;
   drawInBar(self, high, on ? 0.16 : self.isHighlighted ? 0.1
                                                        : 0,
             ^{
@@ -196,21 +249,21 @@ static CGFloat wideOf(NSString *words, NSFont *font) {
               }
               NSImage *mark = [self drawnIn:self.hue ?: ink];
               CGFloat left = kBarSide;
-              if (!self.title.length) return drawBarMark(self, mark, round((NSWidth(self.bounds) - mark.size.width) / 2));
+              if (!self.words.length && !self.count.length) return drawBarMark(self, mark, round((NSWidth(self.bounds) - mark.size.width) / 2));
               if (mark) {
                 drawBarMark(self, mark, left);
                 left += ceil(mark.size.width) + kBarGap;
               }
-              left = drawBarWords(self, self.title, chipFont(), ink, left) + kBarGap;
-              if (self.count.length) left = drawBarWords(self, self.count, chipFont(), ink, left) + kBarGap;
-              if (self.does.length) left = drawBarWords(self, self.does, chipFont(), MVAccent(), left) + kBarGap;
+              if (self.words.length) left = drawBarWords(self, self.words, self.font, ink, left) + kBarGap;
+              if (self.count.length) left = drawBarWords(self, self.count, self.font, self.countInk, left) + kBarGap;
+              if (self.does.length) left = drawBarWords(self, self.does, self.font, MVAccent(), left) + kBarGap;
               NSImage *tail = [self tail];
               if (tail) drawBarMark(self, tail, NSWidth(self.bounds) - kBarSide - tail.size.width);
             });
 }
 
 - (void)drawFocusRingMask {
-  [barPill(self, kChipHigh * MVPaneTextScale()) fill];
+  [barPill(self, self.high) fill];
 }
 
 - (NSRect)focusRingMaskBounds {
@@ -219,6 +272,50 @@ static CGFloat wideOf(NSString *words, NSFont *font) {
 
 - (nullable id)accessibilityValue {
   return @(self.state == NSControlStateValueOn);
+}
+
+@end
+
+@implementation MVBarAct
+
++ (instancetype)actNamed:(NSString *)name symbol:(NSString *)symbol words:(NSString *)words target:(id)target action:(SEL)action {
+  MVBarAct *act = [self chipNamed:name words:words tip:words target:target action:action];
+  act.buttonType = NSButtonTypeMomentaryPushIn;
+  act.symbol = symbol;
+  [act setContentHuggingPriority:NSLayoutPriorityRequired forOrientation:NSLayoutConstraintOrientationHorizontal];
+  return act;
+}
+
+- (void)setBrief:(BOOL)brief {
+  if (brief == _brief) return;
+  _brief = brief;
+  [self invalidateIntrinsicContentSize];
+  self.needsDisplay = YES;
+}
+
+- (NSString *)words {
+  return _brief ? @"" : self.title;
+}
+
+- (NSFont *)font {
+  return toolFont();
+}
+
+- (CGFloat)high {
+  return kBarHigh;
+}
+
+- (CGFloat)markSize {
+  return kToolMark;
+}
+
+/// As the system's own toolbar has them: words in the main ink, whatever its mark says.
+- (NSColor *)wordsInk {
+  return MVInkColor();
+}
+
+- (NSColor *)countInk {
+  return MVQuietColor();
 }
 
 @end

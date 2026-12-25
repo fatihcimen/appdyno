@@ -176,8 +176,9 @@ void MVNetworkMenuLeave(NSMenu *bar);
 /// the Group over the list has them; each sending `menuChosen:`.
 NSArray<NSMenuItem *> *MVNetworkMoreItems(id target);
 NSArray<NSMenuItem *> *MVNetworkGroupItems(id target);
-/// Whether a request's card stands under the list, for a person to turn.
-NSMenuItem *MVNetworkLayoutItem(id target);
+/// What the window's toolbar has, by its name there, as an item of a menu: a deed, sending `menuChosen:`, or a menu of
+/// what may be chosen, which `target` fills as it opens.
+NSMenuItem *MVNetworkBarItem(NSString *name, id target);
 
 /// A request's headers, each group under its name, and a body as it was sent, set out to be read where it is JSON.
 NSAttributedString *MVNetworkHeadersText(NSArray<NSArray *> *groups);
@@ -277,9 +278,6 @@ NSSearchField *MVNetworkMessagesFind(id target, SEL action);
 /// Whether its summary shows in the Inspector: the pane reads the device while that or its window shows.
 @property(nonatomic) BOOL summaryShown;
 - (void)watchAgain;
-/// The toolbar's items where what they hold stands; and the window's title, by what its list is of.
-- (void)showBar;
-- (void)nameHome;
 @end
 
 /// The Network pane's place in the Inspector: how the capture stands, the latest requests, and the way to the window

@@ -1,4 +1,4 @@
-// What the Network pane says: what its capture is doing, in its row; what a way does or the device lacks, in the card
+// What the Network pane says: what its capture is doing, in its toolbar; what a way does or the device lacks, in the card
 // where no request is listed; how fast the app's network is; and at its foot, what the parent answered.
 #import "NetworkPane.h"
 #import "Place.h"
@@ -101,6 +101,11 @@ NSString *MVNetworkWayTitle(NSString *via) {
   return MVWord(at < 0 ? via : kWays[at][1]);
 }
 
+/// In the window's title a capture is named by its way alone: that it restarts the app is said where it starts.
+NSString *MVNetworkWayName(NSString *via) {
+  return [via isEqual:@"probe"] ? MVWord(@"In-App Capture") : MVNetworkWayTitle(via);
+}
+
 @implementation MVNetworkPane (Says)
 
 - (void)fillSpeeds {
@@ -151,32 +156,32 @@ NSString *MVNetworkWayTitle(NSString *via) {
     _throttle.lastItem.toolTip = value;
   }
   [_throttle selectItemAtIndex:at];
-  _tortoise.hidden = at == 0;
   _throttle.accessibilityValue = _throttle.titleOfSelectedItem;
 }
 
-/// What the capture's row says: the time gone, or when it stopped, and how many requests where the row has the room
-/// and nothing else says it. By the probe the sections say how many, beside a speed that takes the row's end; a screen
-/// reader is told all of it either way.
+/// What the capture is doing: the time gone beside Stop, and all of it, how many requests with it, under the pointer, to a
+/// screen reader and in the Inspector's summary.
 - (void)sayState {
   NSInteger chosen = wayAt(_capturing ?: @"");
   BOOL lists = MVNetworkLists(_capturing) || (!_capturing && _allRows.count);
-  NSString *count = MVFormat(_total == 1 ? @"%@ request" : @"%@ requests", @[MVCount(_total)]);
-  NSString *first = _har ?: _capturing ? elapsed(_since ?: NSDate.date)
-                        : _stopped     ? MVFormat(@"Stopped at %@", @[timeOf(_stopped)])
-                                       : MVWord(@"Network capture is off");
-  NSString *whole = [NSString stringWithFormat:@"%@ · %@", first, count];
-  CGFloat room = NSWidth(_captureRow.bounds);
-  for (NSView *other in _captureRow.arrangedSubviews)
-    if (other != _state && !other.hidden) room -= other.fittingSize.width + _captureRow.spacing;
-  BOOL fits = room <= 0 || [whole sizeWithAttributes:@{NSFontAttributeName: _state.font}].width + 6 <= room;
-  // the window's title names a HAR, which its row need not say again beside Close HAR
-  NSString *shown = _har ? count : lists && !self.probing && fits ? whole
-                                                                  : first;
-  if (![_state.stringValue isEqual:shown]) _state.stringValue = shown;
-  NSString *spoken = _capturing && !_har && chosen >= 0 ? MVFormat(kCapturing[chosen], @[timeOf(_since ?: NSDate.date)]) : first;
-  _state.accessibilityLabel = lists ? [NSString stringWithFormat:@"%@, %@", spoken, count] : spoken;
+  NSString *first = _har ?: _capturing && chosen >= 0 ? MVFormat(kCapturing[chosen], @[timeOf(_since ?: NSDate.date)])
+                        : self.stoppedAt              ?
+                                                      : MVWord(@"Network capture is off");
+  _stands = lists ? [NSString stringWithFormat:@"%@, %@", first, MVFormat(_total == 1 ? @"%@ request" : @"%@ requests", @[MVCount(_total)])] : first;
+  _go.count = _capturing && !_har && !_go.brief ? elapsed(_since ?: NSDate.date) : nil;
+  NSMutableArray<NSString *> *lines = [NSMutableArray arrayWithObject:_go.title];
+  // what Start would do, or why it does nothing; and who started what Stop ends, where that was not this window
+  if (_capturing) [lines addObject:_stands];
+  else [lines addObject:_ways.count ? MVNetworkWayTitle(_ways[(NSUInteger)MAX(0, _way.indexOfSelectedItem)]) : MVWord(_ways ? @"No requests to show on this device" : @"Checking what this device can capture")];
+  if (_capturing && _capturedBy) [lines addObject:MVFormat(@"Started by %@", @[_capturedBy])];
+  NSString *tip = [lines componentsJoinedByString:@"\n"];
+  if (![_go.toolTip isEqual:tip]) _go.toolTip = tip;
+  _go.accessibilityLabel = [lines componentsJoinedByString:@", "];
   [_side showState];
+}
+
+- (nullable NSString *)stoppedAt {
+  return !_capturing && !_har && _stopped && _allRows.count ? MVFormat(@"Stopped at %@", @[timeOf(_stopped)]) : nil;
 }
 
 /// What the card says where no request is listed: what the way chosen does, what the device lacks, or that it listens.

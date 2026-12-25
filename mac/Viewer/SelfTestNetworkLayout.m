@@ -81,7 +81,7 @@ static void checkCard(MVNetworkPane *pane) {
   NSSplitView *split = [pane valueForKey:@"_split"];
   double low = [pane splitView:split constrainMinCoordinate:0 ofSubviewAt:0], high = [pane splitView:split constrainMaxCoordinate:NSHeight(split.bounds) ofSubviewAt:0];
   MVCheck(@"layout: the line between the two, moved up and down, leaves the list 160 pt and the card 240", low == 160 && fabs(NSHeight(split.bounds) - split.dividerThickness - high - 240) < 0.5, [NSString stringWithFormat:@"%.0f to %.0f of %.0f", low, high, NSHeight(split.bounds)]);
-  NSMenuItem *item = MVNetworkLayoutItem(pane);
+  NSMenuItem *item = MVNetworkBarItem(@"networkLayout", pane);
   BOOL offThere = ![pane validateMenuItem:item] && item.state == NSControlStateValueOn && item.toolTip.length;
   [home setContentSize:NSMakeSize(1240, 760)];
   Stands again = stands(pane);

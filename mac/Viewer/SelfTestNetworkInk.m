@@ -192,16 +192,17 @@ static void checkBar(void) {
     };
     [fresh openWindow:YES];
     fresh.home.appearance = [NSAppearance appearanceNamed:look];
-    MVAccentButton *go = (MVAccentButton *)MVFindControl(fresh, @"networkGo");
+    MVAccentButton *begin = (MVAccentButton *)MVFindControl(fresh, @"networkBegin");
+    MVBarAct *go = [fresh valueForKey:@"_go"];
     [fresh show:@{@"op": @"network",
                   @"capturing": @NO,
                   @"ways": @[@"probe"]}];
-    BOOL starts = go && !go.quiet;
+    BOOL starts = begin && !begin.quiet && !begin.isHiddenOrHasHiddenAncestor && go.hue;
     [fresh show:with(MVNetworkProbing(@[MVNetworkRequest(1, @"GET", @"https://a.test/down", 503, 5)]), @{@"throttle": @"3g"})];
     [fresh.home layoutIfNeeded];
     MVPump(0.1);
-    BOOL stops = go.quiet;
-    if ([look isEqual:NSAppearanceNameAqua]) MVCheck(@"ink: Start has the gradient, and Stop, once a capture runs, is a plain button", starts && stops, [NSString stringWithFormat:@"start %d stop %d", starts, stops]);
+    BOOL stops = begin.isHiddenOrHasHiddenAncestor && !go.hue && [go.symbol isEqual:@"stop.circle"];
+    if ([look isEqual:NSAppearanceNameAqua]) MVCheck(@"ink: Start has the gradient in the card alone, its mark in the toolbar is red, and Stop, once a capture runs, is plain", starts && stops, [NSString stringWithFormat:@"start %d stop %d", starts, stops]);
     double failed = reads(MVFindControl(fresh, @"networkFailed")), speed = reads([fresh valueForKey:@"_throttle"]);
     MVCheck([NSString stringWithFormat:@"ink: Failed and the network's speed read at 4.5:1 or more with the window behind others, %@", MVIsDark(fresh.home.appearance) ? @"dark" : @"light"], !fresh.home.isKeyWindow && failed >= 4.5 && speed >= 4.5, [NSString stringWithFormat:@"Failed %.2f, 3G %.2f", failed, speed]);
     [fresh leaveHome];

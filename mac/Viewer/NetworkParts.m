@@ -104,7 +104,7 @@ NSTextView *MVNetworkEditor(NSString *label, NSString *identifier, NSView *__str
   if ((self = [super initWithFrame:frame])) {
     _field = [NSSearchField new];
     _field.identifier = @"networkFilter";
-    _field.placeholderString = MVWord(@"Filter");
+    _field.placeholderString = MVWord(@"Search");
     _field.accessibilityLabel = _field.toolTip = MVWord(@"Filter by address, method or status");
     // the list narrows as each word is typed, and the parent is asked past it once typing stops
     _field.sendsSearchStringImmediately = YES;

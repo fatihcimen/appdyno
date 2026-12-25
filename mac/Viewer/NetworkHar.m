@@ -46,7 +46,6 @@
 /// a window that closes still asks first where it ends what others set.
 - (void)showHarList:(NSDictionary *)m {
   [self showHar:m[@"har"]];
-  _state.toolTip = nil;
   _keeps = YES;
   _noteSaid = [m[@"note"] isKindOfClass:NSString.class] ? m[@"note"] : nil;
   _told = [m[@"entries"] isKindOfClass:NSArray.class] ? m[@"entries"] : @[];
