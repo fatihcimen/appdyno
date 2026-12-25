@@ -16,28 +16,27 @@ NS_ASSUME_NONNULL_BEGIN
 /// A screen reader's press on it, which closes it or opens it.
 @property(nonatomic, copy, nullable) void (^onPress)(NSString *host);
 @end
-/// A host's row, which is no request: its name, its counts, and the words a screen reader has of it.
-MVRow *MVNetworkGroupRow(NSString *host, NSUInteger count, NSUInteger failed);
 
-/// The hosts of a list grouped by them, and which are closed over their requests. `narrowed`, all are open, and what was
-/// closed is again after.
-@interface MVNetworkHosts : NSObject
+/// The groups of a list, by their names, and which are closed over their requests. `narrowed`, all are open, and what
+/// was closed is again after.
+@interface MVNetworkGroups : NSObject
 @property(nonatomic) BOOL narrowed;
 @property(nonatomic, readonly) BOOL anyClosed, allClosed;
-- (void)turn:(NSString *)host;
+- (void)turn:(NSString *)name;
 /// Whether it was closed.
-- (BOOL)open:(NSString *)host;
+- (BOOL)open:(NSString *)name;
 - (void)closeAll:(BOOL)closed;
 /// The requests under a row for each host: the hosts by their names, against them where `down`, and each host's requests
 /// as `rows` has them, or none where it is closed. What went to no host stands first, under none. A host's row counts
-/// the whole capture's of it where `counts` has them, else what is listed. `all` is every request in that order, those
-/// under a closed host too.
-- (NSArray<MVRow *> *)rowsOf:(NSArray<MVRow *> *)rows by:(NSString * (^)(MVRow *row))hostOf counts:(nullable NSDictionary<NSString *, NSArray<NSNumber *> *> *)counts down:(BOOL)down all:(NSArray<MVRow *> *_Nonnull *_Nonnull)all;
+/// the whole capture's of it where `counts` has them, else what is listed.
+- (NSArray<MVRow *> *)rowsOf:(NSArray<MVRow *> *)rows by:(NSString * (^NS_NOESCAPE)(MVRow *row))nameOf counts:(nullable NSDictionary<NSString *, NSArray<NSNumber *> *> *)counts down:(BOOL)down;
+/// Every request of the rows last made, in their order, those under a closed host too.
+@property(nonatomic, readonly) NSArray<MVRow *> *requests;
 @end
 
 /// What the list's hosts are turned by: its own rows taken again, and a press on one.
 @interface MVNetworkTable ()
-@property(nonatomic, readonly) MVNetworkHosts *groups;
+@property(nonatomic, readonly) MVNetworkGroups *groups;
 - (void)take:(NSArray<MVRow *> *)rows;
 @end
 @interface MVNetworkTable (Turned)
