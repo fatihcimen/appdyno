@@ -36,12 +36,18 @@ static CGFloat drawBarWords(NSView *view, NSString *words, NSFont *font, NSColor
 /// What one of them draws over its ground, `on` of the ink; one that takes nothing now, fainter.
 static void drawInBar(NSControl *control, CGFloat high, double on, void (^draw)(void)) {
   [NSGraphicsContext saveGraphicsState];
-  if (!control.enabled) CGContextSetAlpha(NSGraphicsContext.currentContext.CGContext, 0.5);
+  // as one layer: a mark drawn by itself takes no alpha of the context's, and stood as bright as one that works
+  CGContextRef page = NSGraphicsContext.currentContext.CGContext;
+  if (!control.enabled) {
+    CGContextSetAlpha(page, 0.5);
+    CGContextBeginTransparencyLayer(page, NULL);
+  }
   if (on > 0) {
     [MVRule(on) setFill];
     [barPill(control, high) fill];
   }
   draw();
+  if (!control.enabled) CGContextEndTransparencyLayer(page);
   [NSGraphicsContext restoreGraphicsState];
 }
 
