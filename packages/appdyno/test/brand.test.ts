@@ -32,6 +32,13 @@ const dmg = (await import(join(root, 'scripts/dmg-art.mjs'))) as {
   };
 };
 
+/** A blue's hue in degrees: its strongest channel is the blue one, and its least the red. */
+const hue = (hex: string) => {
+  const [r = 0, g = 0, b = 0] = (hex.match(/../g) ?? []).map((c) => Number.parseInt(c, 16));
+  expect(b > g && g > r).toBe(true);
+  return 240 - (60 * (g - r)) / (b - r);
+};
+
 describe('the icon', () => {
   it.each(Object.keys(art.GENERATED))('%s is what the source draws', (path) => {
     expect(readFileSync(join(root, path), 'utf8')).toBe(art.GENERATED[path]);
@@ -77,8 +84,13 @@ describe('the icon', () => {
     const colours = new Map(
       [...source.matchAll(/^const (\w+) = '#([0-9A-F]{6})';$/gm)].map((m) => [m[1], m[2]]),
     );
-    for (const name of ['BLUE', 'VIOLET', 'PINK'])
+    for (const name of ['VIOLET', 'PINK'])
       expect(palette, name).toContain(`0x${String(colours.get(name))}`);
+    // the hub's blue has white words on it, so it is a darker one of the same hue
+    const fill = /kDark = \{[^}]*?\.fillFrom = 0x([0-9A-F]{6})/.exec(palette)?.[1];
+    expect(
+      Math.abs(hue(must(fill, 'the fill')) - hue(must(colours.get('BLUE'), 'BLUE'))),
+    ).toBeLessThan(1);
   });
 
   it("shows Dyno's head alone at 64 px and below: the chest turns to a smudge there", () => {
