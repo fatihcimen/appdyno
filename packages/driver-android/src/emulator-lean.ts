@@ -14,12 +14,14 @@ import { emulatorRuns } from './emulator-runs.js';
  * for 576m; `-no-audio` opens no CoreAudio stream, by which a stalled coreaudiod ended an emulator as a call rang;
  * `-no-window` draws no window of its own, as appdyno's shows its picture by the emulator's gRPC. API 37, whose emulator
  * raises 2048 MB to 4096, at 3072 so: this Mac holds 0.7 to 0.9 GB less for it at the same idle CPU, and its feature
- * suites passed with no process ended for low memory, where at 2048 its system ended 16. API 34 and 35 had no feature
- * suite run so.
+ * suites passed with no process ended for low memory, where at 2048 its system ended 16. An API 37 AVD with less, as
+ * Android Studio and avdmanager make one, starts at 3072 by `-memory` (`lifts`), its config left alone: the emulator
+ * raises it past that otherwise. API 34 and 35 had no feature suite run so.
  */
-export const LEAN_PROFILES: Readonly<Record<number, { ram: number; flags: readonly string[] }>> = {
+type Profile = { ram: number; flags: readonly string[]; lifts?: true };
+export const LEAN_PROFILES: Readonly<Partial<Record<number, Profile>>> = {
   36: { ram: 2048, flags: ['-lowram', '-no-audio', '-no-window'] },
-  37: { ram: 3072, flags: ['-lowram', '-no-audio', '-no-window'] },
+  37: { ram: 3072, flags: ['-lowram', '-no-audio', '-no-window'], lifts: true },
 };
 
 /** The file in an AVD's folder that says appdyno starts it lean: only that it is there is read, never what it says. */
@@ -52,6 +54,8 @@ function profileOf(config: string): { flags: readonly string[] } | { why: string
   const profile = api === undefined ? undefined : LEAN_PROFILES[api];
   if (!profile) return { why: `API ${String(api ?? 'unknown')} has no lean profile yet` };
   const ram = ramOf(config);
+  if (ram !== undefined && profile.lifts && ram < profile.ram)
+    return { flags: ['-memory', String(profile.ram), ...profile.flags] };
   if (ram !== profile.ram)
     return {
       why: `its RAM is ${String(ram ?? 'unknown')} MB, and API ${String(api)} was measured lean at ${String(profile.ram)} MB`,
@@ -104,6 +108,16 @@ export const leanRam = (system: string) => {
   const api = apiOfImage(system);
   return api === undefined ? undefined : LEAN_PROFILES[api]?.ram;
 };
+
+/** Settings of an AVD's config, each over the line there is of it, or added; every other line stays. */
+export function setAvdConfig(avds: string, avd: string, settings: Record<string, string>) {
+  const file = join(avds, `${avd}.avd`, 'config.ini');
+  const kept = readFileSync(file, 'utf8')
+    .split(/\r?\n/)
+    .filter((line) => line && !((line.split('=')[0] ?? '').trim() in settings));
+  const set = Object.entries(settings).map(([key, value]) => `${key}=${value}`);
+  writeFileSync(file, `${[...kept, ...set].join('\n')}\n`);
+}
 
 /** A system an AVD may be made lean of, said so for the hub's Lighter, by its API. */
 export const withLean = <S extends { id: string }>(system: S) =>

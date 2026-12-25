@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PROTOCOL } from '@appdyno/protocol';
 import { clipboardShared } from '../packages/driver-android/src/clipboard.js';
+import { grantAsInstalled } from './helpers.js';
 import { agentMayGo } from './one-agent.js';
 import {
   Adb,
@@ -132,7 +133,11 @@ describe.skipIf(!serial)('android agent on a device', () => {
     await d.shell(
       'settings put global window_animation_scale 1; settings put global transition_animation_scale 1',
     );
-    return () => d.close();
+    return () => {
+      d.close();
+      // the prompt's case is answered for one time, which the system takes back once the fixture is left
+      grantAsInstalled(serial);
+    };
   });
 
   it('says hello with the device and the protocol', () => {

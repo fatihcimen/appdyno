@@ -153,6 +153,35 @@ describe.skipIf(!serial.startsWith('emulator-'))("appdyno's proxy on an emulator
     }
   }, 240_000);
 
+  it('leads the device to the proxy again once its connection was lost, and says so at the next read', async () => {
+    const hello = 'http://mocked.test/hello';
+    try {
+      await ok('capture_network', { action: 'start', via: 'proxy' });
+      await ok('capture_network', { action: 'mock', rules: ['mocked.test/hello body=hi'] });
+      expect(await fetched(`${hello}?n=1`)).toBe('fetched 200 2');
+      expect((await ok('capture_network', { action: 'read' })).text).not.toContain('lost its way');
+      // what a cable pulled and put back does: adb drops each port it led with the connection
+      await adb.run(['-s', serial, 'reconnect']);
+      await adb.run(['-s', serial, 'wait-for-device'], 60_000);
+      expect(await adb.run(['-s', serial, 'reverse', '--list'])).not.toMatch(/tcp:\d+ tcp:\d+/);
+      expect(await fetched(`${hello}?n=2`)).toMatch(/^failed: /);
+      const read = (await ok('capture_network', { action: 'read' })).text;
+      expect(read).toContain("the device lost its way to appdyno's proxy");
+      // what the app asked for meanwhile is in no list, so none is no proof but past a request that came later
+      const none = { action: 'check', contains: 'n=2', absent: true, timeoutMs: 1_000 };
+      const refused = await call('capture_network', none);
+      expect(refused.error).toBeDefined();
+      expect(refused.text).toMatch(/lost its way to appdyno's proxy .*: none cannot be told/);
+      expect(await fetched(`${hello}?n=3`)).toBe('fetched 200 2');
+      const later = (await ok('capture_network', { action: 'read' })).text;
+      expect(later).toContain('what the app asked for then is not in the list');
+      await ok('capture_network', { ...none, after: 1 });
+    } finally {
+      await call('capture_network', { action: 'stop' });
+    }
+    expect(await proxySetting()).toBe('null');
+  }, 240_000);
+
   it("puts the device's proxy back at the session's end, as at stop", async () => {
     await ok('capture_network', { action: 'start', via: 'proxy' });
     expect(await proxySetting()).toMatch(/^127\.0\.0\.1:\d+$/);

@@ -1,11 +1,13 @@
 // The frame probe: injected into a simulator app when it is launched (no change to the app). A display
 // link on the main run loop records every frame interval; a timer on another queue writes them to the
 // file named by APPDYNO_PROBE_OUT as JSON lines, so a stalled main thread does not hold the file back
-// and a stall still running shows. A start's phases go there too: process start, this library's first code, UIKit's
-// application object made, did finish launching, first frame.
+// and a stall still running shows. It stops for good once that file is gone, as a session's end takes it. A start's
+// phases go there too: process start, this library's first code, UIKit's application object made, did finish
+// launching, first frame.
 #import <Foundation/Foundation.h>
 #import <QuartzCore/QuartzCore.h>
 #import <UIKit/UIKit.h>
+#import <errno.h>
 #import <fcntl.h>
 #import <objc/runtime.h>
 #import <stdatomic.h>
@@ -27,6 +29,7 @@ static Frame frames[CAPACITY];
 static _Atomic uint64_t written;
 static _Atomic double lastTick, lastInput, launchMs, uikitAt, finishedAt;
 static FILE *out;
+static const char *outPath;
 static double processStart, firstCode;
 static CADisplayLink *displayLink;
 /** What flushes, held for as long as the app runs. */
@@ -82,6 +85,15 @@ static id initTimed(id self, SEL cmd) {
 /** Whichever of the phases has not come yet reads as nothing, not as less than nothing. */
 static double since(double from, double to) { return to > from && from > 0 ? to - from : 0; }
 
+/** The app runs on as without a probe: no display link asks for frames, and nothing is written. */
+static void stop(void) {
+  dispatch_source_cancel(flushTimer);
+  dispatch_async(dispatch_get_main_queue(), ^{
+    [displayLink invalidate];
+    displayLink = nil;
+  });
+}
+
 static void flush(void) {
   static uint64_t flushed;
   static double seenInput, seenLaunch;
@@ -113,6 +125,7 @@ __attribute__((constructor)) static void start(void) {
   // each start begins the file afresh: a relaunch by the host keeps the probe in, and the file is this process's alone
   int fd = path ? open(path, O_WRONLY | O_CREAT | O_TRUNC | O_APPEND, 0600) : -1;
   if (fd < 0) return;
+  outPath = path;
   if (!(out = fdopen(fd, "a"))) {
     close(fd);
     return;
@@ -161,8 +174,9 @@ __attribute__((constructor)) static void start(void) {
       DISPATCH_SOURCE_TYPE_TIMER, 0, 0, dispatch_get_global_queue(QOS_CLASS_UTILITY, 0));
   dispatch_source_set_timer(timer, DISPATCH_TIME_NOW, 250 * NSEC_PER_MSEC, 50 * NSEC_PER_MSEC);
   dispatch_source_set_event_handler(timer, ^{
-    flush();
+    if (access(outPath, F_OK) != 0 && errno == ENOENT) stop();
+    else flush();
   });
-  dispatch_resume(timer);
   flushTimer = timer;
+  dispatch_resume(timer);
 }

@@ -174,6 +174,11 @@ export type DeviceSettings = {
   cannotSet?(name: SettingName): Promise<string | undefined>;
   /** Whether reading `name` drives the device's Settings app, as a person's hands would: no look reads it unasked. */
   inSettingsApp?(name: SettingName, app?: string): boolean;
+  /**
+   * The device's way to a proxy on this Mac made again, where the connection that held it was lost, as a cable pulled
+   * loses it: what that did, in words for the answer; none where nothing was lost.
+   */
+  proxyAgain?(proxy: string): Promise<string | undefined>;
   /** What was set is on the device's disk, where a kill would lose what it took last. */
   persist?(): Promise<void>;
   /** The CA certificates the device trusts beside the system's own, by their SHA-256 as `X509Certificate` writes it. */

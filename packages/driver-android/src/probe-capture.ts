@@ -18,6 +18,7 @@ import {
   unstageProbe,
   type Probed,
 } from './net-probe.js';
+import { leadAgain, leadPort, unleadPort } from './reverse.js';
 
 /** What the probe sees, and what not: `paths` says it, and the docs. */
 export const PROBE_SEES =
@@ -54,7 +55,7 @@ export class ProbeCapture {
     const marker = await stageProbe(this.adb, this.serial, app, basename(dir));
     const p: Probed = { app, port, ca, marker };
     try {
-      await this.adb.run(['-s', this.serial, 'reverse', `tcp:${port}`, `tcp:${port}`]);
+      await leadPort(this.adb, this.serial, port);
       probed.write(this.serial, p);
       probed.write(this.serial, { ...p, pid: await startProbed(this.adb, this.serial, p) });
     } catch (e) {
@@ -70,13 +71,14 @@ export class ProbeCapture {
     // outside the call: a start its client cancelled leaves nothing on the device either
     return inCall({}, async () => {
       await unstageProbe(this.adb, this.serial, p).catch(() => undefined);
-      await this.adb
-        .run(['-s', this.serial, 'reverse', '--remove', `tcp:${String(p.port)}`])
-        .catch(() => undefined);
+      await unleadPort(this.adb, this.serial, p.port);
     });
   }
 
-  /** The requests; with notes, whether any has ended, and whether the app runs as a process the probe is not in. */
+  /**
+   * The requests; with notes, whether any has ended, whether the app runs as a process the probe is not in, and whether
+   * its way to the proxy was lost, which is made again.
+   */
   async read(h: NetworkHandle, bare = false): Promise<NetworkAnswer> {
     const entries = probeEntries(await readLog(h));
     if (bare) return { entries };
@@ -87,16 +89,19 @@ export class ProbeCapture {
       pid && now && now !== pid
         ? `${app} runs as a process the probe is not in: its requests since are not seen`
         : undefined;
+    const lost = await leadAgain(this.adb, this.serial, Number(h.port));
     const notes = [
       ...(entries.some((e) => !e.inFlight)
         ? []
         : ['no request has finished in the app since the probe went in']),
       ...(lacks ? [lacks] : []),
+      ...(lost ? [lost] : []),
     ];
     return {
       entries,
       ...(notes.length > 0 && { note: notes.join('; ') }),
       ...(lacks && { lacks }),
+      ...(lost && { lost }),
     };
   }
 

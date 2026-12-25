@@ -148,6 +148,8 @@ describe('the probe of an Android app', () => {
 
   it('says that its list may lack requests where the app runs as a process the probe is not in', async () => {
     const { adb } = fakeAdb([[/pidof 'dev\.app'/, '5151\n']]);
+    // its port leads here still
+    adb.run = () => Promise.resolve('UsbFfs tcp:40123 tcp:40123\n');
     const net = new AndroidNetwork(adb, SERIAL);
     const handle = { ...proxyFor(), via: 'probe', app: APP };
     const at = { app: APP, port: 40123, ca: '/x/ca.pem', marker: '/m/appdyno-net-0a1b2c3d' };
@@ -162,6 +164,28 @@ describe('the probe of an Android app', () => {
     expect(note).toBe(
       `no request has finished in the app since the probe went in; ${String(lacks)}`,
     );
+  });
+
+  it('leads its port to this Mac again where the connection that held it was lost, as a cable pulled loses it, and says so', async () => {
+    const { adb, ran } = fakeAdb([]);
+    let listed = 'UsbFfs tcp:40123 tcp:40123\n\n';
+    const run = adb.run.bind(adb);
+    adb.run = (args) => run(args).then((r) => (args.includes('--list') ? listed : r));
+    const net = new AndroidNetwork(adb, SERIAL);
+    const handle = { ...proxyFor(), via: 'probe', app: APP, marker: '/m/appdyno-net-0a1b2c3d' };
+    const none = 'no request has finished in the app since the probe went in';
+    expect((await net.read(handle)).note).toBe(none);
+    expect(ran).not.toContain('adb reverse tcp:40123 tcp:40123');
+    expect((await net.read(handle)).lost).toBeUndefined();
+    listed = '\n';
+    expect((await net.read(handle)).lost).toMatch(/^the device lost its way to appdyno's proxy/);
+    expect((await net.read(handle)).note).toBe(
+      `${none}; the device lost its way to appdyno's proxy, as a cable pulled takes it: what the app asked for meanwhile failed, and from now on goes through again`,
+    );
+    expect(ran).toContain('adb reverse tcp:40123 tcp:40123');
+    // a device that is gone has nothing to say, and its requests are read all the same
+    adb.run = () => Promise.reject(new Error('device not found'));
+    expect((await net.read(handle)).note).toBe(none);
   });
 
   it('puts the probe back in a launch by this tool of a new process of its app, and only of that app', async () => {

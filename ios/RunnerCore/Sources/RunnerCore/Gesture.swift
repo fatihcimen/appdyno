@@ -24,6 +24,13 @@ public func touchTurn(device: Int, app: (w: Double, h: Double)?, pad: Bool) -> I
     return 1
 }
 
+/// Whether a touch's screen stands upright: by `touchTurn`, and the app's last read (`app`) is not wide, as a game's is
+/// on a phone held upright. On a turned screen the synthesizer's touches went as on an upright one, a swipe down along
+/// the screen, where XCUI asks the app the way.
+public func standsUpright(device: Int, app: (w: Double, h: Double)?, pad: Bool) -> Bool {
+    touchTurn(device: device, app: app, pad: pad) == 1 && !(app.map { $0.w > $0.h } ?? false)
+}
+
 /**
  * A frame of the home screen app's in the space of an app in landscape, where every other frame and touch is: the home
  * screen app keeps its windows upright (`window`, one's frame) and draws its alert turned in them. `device`,
@@ -53,6 +60,43 @@ public func turnsHomeScreen(window: CGRect, device: Int, root: CGRect, last: CGR
 /// A point of a finger's path; `t` in the host's milliseconds, or in seconds from the down once on a timeline.
 public struct GesturePoint {
     public let x: Double, y: Double, t: Double
+}
+
+/// One finger's touch on a timeline of seconds: down at its first point, along its path, up at `liftAt`.
+public struct FingerTouch {
+    public let path: [GesturePoint], liftAt: Double
+
+    public init(path: [GesturePoint], liftAt: Double) {
+        (self.path, self.liftAt) = (path, liftAt)
+    }
+}
+
+/// A tap's touch, in seconds, which every other lasts at least.
+private let tapS = 0.05
+
+/// A finger that stays where it went down for `ms`.
+public func pressTouch(x: Double, y: Double, ms: Double) -> FingerTouch {
+    FingerTouch(path: [GesturePoint(x: x, y: y, t: 0)], liftAt: max(tapS, ms / 1000))
+}
+
+/// Two taps at one point, near enough in time to be one double tap.
+public func doubleTapTouches(x: Double, y: Double) -> [FingerTouch] {
+    [0, 0.15].map { FingerTouch(path: [GesturePoint(x: x, y: y, t: $0)], liftAt: $0 + tapS) }
+}
+
+/// A swipe's finger as XCUI's drag moves it: down for a tap's length, then on a straight line in `ms`, and up as it
+/// arrives, so that a list goes as far as by XCUI's.
+public func dragTouch(from: (x: Double, y: Double), to: (x: Double, y: Double), ms: Double) -> FingerTouch {
+    let arrives = tapS + max(0.02, ms / 1000)
+    return FingerTouch(path: [GesturePoint(x: from.x, y: from.y, t: 0), GesturePoint(x: from.x, y: from.y, t: tapS),
+                              GesturePoint(x: to.x, y: to.y, t: arrives)], liftAt: arrives)
+}
+
+/// A touch sent once: by the synthesizer, which has a time limit, on an `upright` screen (`standsUpright`), and by
+/// XCUI, which has none, only on another or where the synthesizer refused. One it gave no word of throws its TIMEOUT.
+public func touchOnce(upright: Bool, synthesized: () throws -> Bool, byXCUI: () -> Void) throws {
+    if upright, try synthesized() { return }
+    byXCUI()
 }
 
 /// One finger's straight path as XCUI's drag takes it (`oneFingerDrag`).
