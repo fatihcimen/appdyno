@@ -38,6 +38,8 @@ void MVCheckHubSearch(void);
 
 /// A HAR opened from the hub with no device: a window of the file alone.
 void MVCheckHarWindow(void);
+/// The hub's places in View, and File's Open Recent.
+void MVCheckRecent(void);
 /// The app as it opens its hub, kept behind, with what it says to the parent put in `said` till `MVTapEmits(nil)`.
 MVApp *MVHubBehind(NSMutableArray<NSDictionary *> *said);
 

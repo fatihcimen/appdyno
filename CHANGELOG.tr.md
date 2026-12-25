@@ -7,6 +7,8 @@
 ### Eklenenler
 
 - **Öğe Seç** (⇧⌘I), hangi panel açık olursa olsun, bir öğenin seçicisini tek tıklamayla kopyalıyor: imleç üzerinde durduğunu işaretliyor, bir bildirim neyin kopyalandığını söylüyor, sonraki tıklama yine cihaza dokunuyor. İmlecin Kopyala'sı yalnızca Flow Kaydı'nda duruyordu ve Dokun seçilene kadar kopyalamayı sürdürüyordu.
+- Dosya › **Son Kullanılanı Aç**, son on raporu, HAR dosyasını ve flow'u listeliyor; bir rapor, projesinin klasörüyle anılıyor. Her birini yolundan yeniden bulmak gerekiyordu.
+- **Hedefler**, **Araçlar** ve **Yapay Zekâ İstemcileri** hub'ın Görünüm menüsünde. Kenar çubuğu kapalıyken onlara gidecek bir yol yoktu.
 - Ağ penceresinde **Yeni İstek** (⌥⌘C), yazdığınız bir isteği uygulamanın yakalamada çağırdığı bir adrese bu Mac'ten gönderiyor. Yalnızca listede olan bir istek yeniden gönderilebiliyordu.
 - **Düzenle ve Yinele** ile duraklatılan istekte her sorgu öğesinin ve her başlığın bir satırı, bozulduğu satırı söyleyen renkli bir JSON gövdesi ve **Biçimlendir** var. Başlıklar tek bir metindi, sorgu da adresin içinde düzenleniyordu. Duraklatılan istekte **Değiştirmeden Gönder** de var.
 - Ağ penceresine bırakılan bir HAR dosyası ya da koşu raporu orada açılıyor.

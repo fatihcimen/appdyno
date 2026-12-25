@@ -7,6 +7,10 @@ const MVWordRow MVWordTableMenus[] = {
     {"Check for Updates…", "Güncellemeleri Denetle…"},
     {"Settings…", "Ayarlar…"},
     {"Services", "Servisler"},
+    // File › Open Recent, in the system's own words, and a run's report in it, by its folder
+    {"Open Recent", "Son Kullanılanı Aç"},
+    {"Clear Menu", "Menüyü Temizle"},
+    {"Report of %@", "%@ raporu"},
     {"Hide Appdyno", "Appdyno'yu Gizle"},
     {"Hide Others", "Diğerlerini Gizle"},
     {"Show All", "Tümünü Göster"},

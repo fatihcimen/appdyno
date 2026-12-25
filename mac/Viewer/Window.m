@@ -4,6 +4,7 @@
 #import "Defaults.h"
 #import "HubParts.h"
 #import "Network.h"
+#import "Open.h"
 #import "Place.h"
 #import "SendPanel.h"
 #import "Toast.h"
@@ -134,7 +135,10 @@ static const double kOpensWide = 780;
   _view.controls = _look[@"controls"] ?: @[@"home", @"lock", @"volumeUp", @"volumeDown"];
   if (!_bar) {
     [self addControls];
-    if (!_hosted) NSApp.mainMenu = MVMainMenu(_view.controls);
+    if (!_hosted) {
+      NSApp.mainMenu = MVMainMenu(_view.controls);
+      MVRecentFiles.shared.opener = self;
+    }
   }
   if (!_hosted) _window.poses = self.poses;
   _view.inputOn = ![attach[@"input"] isEqual:@NO];

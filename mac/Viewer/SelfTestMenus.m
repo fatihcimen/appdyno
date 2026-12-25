@@ -9,6 +9,7 @@
 #import "NetworkPane.h"
 #import "Peers.h"
 #import "SelfTest.h"
+#import "SelfTestHub.h"
 #import "WindowParts.h"
 #import "Words.h"
 #import <Carbon/Carbon.h>
@@ -424,4 +425,5 @@ void MVCheckMenuWalk(void) {
   checkArrowInList();
   checkHubKeys();
   checkPeers();
+  MVCheckRecent();
 }

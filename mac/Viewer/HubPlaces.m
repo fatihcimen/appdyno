@@ -194,6 +194,16 @@ static const double kRowClickSeconds = 3;
   _goals.devices = _devices;
 }
 
+- (void)openPlace:(NSMenuItem *)item {
+  [self goTo:item.representedObject];
+}
+
+- (BOOL)standsAt:(NSString *)title {
+  for (MVPlace *place in _places)
+    if ([place.title isEqual:MVWord(title)]) return _placeShown && place.view == _placeShown;
+  return NO;
+}
+
 /// A device chosen at a place's head: the one Tools acts on, its picture left out; for Goals the one chosen, its picture
 /// kept behind the page.
 - (void)placeChose:(NSDictionary *)device {

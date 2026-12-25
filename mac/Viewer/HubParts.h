@@ -2,6 +2,7 @@
 #import "Paths.h"
 #import "Peers.h"
 #import "Place.h"
+#import "Recent.h"
 #import "Wait.h"
 #import "Window.h"
 
@@ -223,7 +224,7 @@ NSString *MVProblemWords(NSDictionary *problem);
 @end
 
 /// What a person asks of a device from the hub, in a file of its own.
-@interface MVHub (Acts) <NSMenuItemValidation>
+@interface MVHub (Acts) <NSMenuItemValidation, MVFileOpener>
 /// The window of the device chosen, which the menu bar's device items go to; nil with none, or a place.
 - (nullable MVWindow *)holder;
 /// The device the parent was told last to stream, by its serial; nil with none, or a place.

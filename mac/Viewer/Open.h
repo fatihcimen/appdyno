@@ -1,4 +1,5 @@
 // File › Open…, in the hub and in a device's own window: one panel for what the app opens.
+#import "Recent.h"
 #import "Viewer.h"
 
 NS_ASSUME_NONNULL_BEGIN
@@ -16,7 +17,7 @@ NSArray<NSString *> *MVHarKinds(void);
 /// Open…'s name in the menu bar where a window takes those kinds: what it opens there.
 NSString *MVOpenName(NSArray<NSString *> *kinds);
 
-@interface MVWindow (Open)
+@interface MVWindow (Open) <MVFileOpener>
 /// File › Open…: a run's report, a HAR file or a flow, chosen in one panel on the window.
 - (void)openDocument:(nullable id)sender;
 /// What was chosen, by its kind: a report on the run page, a HAR file in the Network window, a flow in Flow Recording.
