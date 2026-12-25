@@ -106,6 +106,7 @@ static const double kHostHigh = 26;
   _quiet = YES;
   [_widths takeTextSizeAt:NSWidth(self.frame) rowHeight:rowHigh()];
   _quiet = NO;
+  if (self.onSize) self.onSize();
 }
 
 /// The columns as the list's width has room for them.

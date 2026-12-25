@@ -12,7 +12,7 @@ import {
 import { copyAs, type CopyForm } from './window-network-copy.js';
 
 export const NOT_KEPT =
-  'Compare reads their headers and bodies, which were not kept. Start a capture that keeps them';
+  'Their headers and bodies were not kept, so they cannot be compared. Start a capture with them kept.';
 
 export const NO_REQUEST = 'That request is no longer in the capture';
 

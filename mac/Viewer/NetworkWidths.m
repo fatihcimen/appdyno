@@ -118,10 +118,11 @@ static double roomAt(double wide) {
   // the rows let go first, as no cell then moves with the columns; and with them which were chosen
   [_table reloadData];
   _setting = YES;
+  // before a column goes, which lays the rows out: each is asked for its height then, and kept at it
+  _table.rowHeight = rowHeight;
   _room = roomAt(wide);
   [self show];
   MVNetworkSizeColumns(_table, grown);
-  _table.rowHeight = rowHeight;
   // the last of them last, as the one a card shows
   if (last >= 0) {
     [chosen removeIndex:(NSUInteger)last];
