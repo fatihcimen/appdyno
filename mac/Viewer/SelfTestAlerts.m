@@ -81,9 +81,16 @@ static void checkAll(NSString *language) {
   };
   [window showPane:MVPaneApps];
   [window.inspector showApps:@{@"apps": @[@{@"id": @"dev.app", @"name": @"Shop"}]}];
-  MVChooseRowForSetUp([window.inspector.apps valueForKey:@"_apps"], @"Shop");
+  MVList *apps = [window.inspector.apps valueForKey:@"_apps"];
+  MVChooseRowForSetUp(apps, @"Shop");
+  // as a person's choice tells it, which turns the app's buttons on
+  apps.onSelect(apps.selected);
   [acted removeAllObjects];
-  [window.inspector.apps performSelector:@selector(removeApp:) withObject:nil];
+  // the pane's buttons are placed in a pass after its list
+  MVPumpUntil(2, ^BOOL {
+    return MVFindControl(window.inspector.apps, @"appRemove") != nil;
+  });
+  [MVFindControl(window.inspector.apps, @"appRemove") performClick:nil];
   MVCheckAlertKeys(named(@"Remove an app"), on, @"appRemoveConfirm", NO);
   BOOL removed = [[acted valueForKey:@"action"] containsObject:@"remove"];
   MVCheck([NSString stringWithFormat:@"alerts: neither key removes the app, in %@", language], !removed, acted.description);

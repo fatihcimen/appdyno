@@ -7,7 +7,7 @@
 
 /// Real values turned on with the editor open: the refusal of a hidden value sends a person to that switch, which stood
 /// nowhere in it, and turned on in the More menu it had every later try refused.
-static void checkRepeatReal(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent, NSTextView *body) {
+static void checkRepeatReal(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent, NSTextView *body) {
   NSButton *shows = MVFindControl(pane, @"networkHeldReal"), *again = MVFindControl(pane, @"networkRepeatSend");
   NSTextView *headers = (NSTextView *)MVFindNamed(pane, @"networkHeldHeaders");
   MVCheck(@"repeat: its editor has Show Real Values in sight, off", MVStands(shows, pane) && shows.state == NSControlStateValueOff, shows.title);
@@ -167,7 +167,7 @@ void MVCheckNetworkRepeat(MVWindow *window, MVNetworkPane *pane, NSMutableArray<
   id first = editor.window.firstResponder;
   MVCheck(@"repeat: the keyboard is in its address as it opens", first == address || ([first isKindOfClass:NSTextView.class] && [first delegate] == (id)address), [first description]);
   MVLook(window, @"repeat");
-  checkRepeatReal(window, pane, sent, body);
+  checkRepeatReal(pane, sent, body);
   checkRowsNarrow();
   checkEscape();
   [sent removeAllObjects];
